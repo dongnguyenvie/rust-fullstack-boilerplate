@@ -2,6 +2,7 @@ export { AdminAuditEvent } from './admin-audit-event/admin-audit-event.model';
 export { File } from './file/file.model';
 export { PermissionCount } from './permission/permission-count.output';
 export { Permission } from './permission/permission.model';
+export { Photo } from './photo/photo.model';
 export { RoleCount } from './role/role-count.output';
 export { Role } from './role/role.model';
 export { RolePermission } from './role-permission/role-permission.model';

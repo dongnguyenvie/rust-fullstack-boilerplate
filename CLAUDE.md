@@ -56,7 +56,8 @@ Tailscale at `git://100.98.86.81/heart-flint.git`. `master` is the integration b
 Each worker machine has its own clone and its own branch `worker-<n>`.
 
 1. Before starting a ticket: `git fetch origin && git rebase origin/master`, then
-   `pnpm install` if `pnpm-lock.yaml` changed.
+   `pnpm install` if `pnpm-lock.yaml` changed, and `pnpm --filter @repo/core build`
+   (api, web and mobile typecheck resolve `@repo/core` from its `dist`).
 2. Commit as you go. Message: `<area>: <what>` (e.g. `api(matches): create match once on mutual like`),
    and end it with the Linear key on its own line (`NOL-123`). No Co-Authored-By or AI attribution lines.
 3. When the ticket is done and typecheck passes: `scripts/hf-sync.sh`. It rebases your

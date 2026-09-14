@@ -58,15 +58,20 @@ Modules: `profiles` (fields, onboarding, settings, pause, text rules) and `photo
 
 - **PRO-20** A profile has 2–9 photos. Uploading a 10th → `PHOTOS_MAX`.
 - **PRO-21** Accepted input: JPEG, PNG, WebP, HEIC; ≤ 10 MB; shortest side
-  ≥ 320 px → else `PHOTO_INVALID`. The server re-encodes to JPEG (longest side
-  ≤ 1600 px), strips all EXIF metadata (including GPS), and stores the original
-  nowhere.
+  ≥ 320 px → else `PHOTO_INVALID`. **MVP:** no server-side processing; the
+  client compresses to JPEG (longest side ≤ 1600 px) and strips EXIF (including
+  GPS) before upload, and the server checks type, size and the reported
+  dimensions. **Post-MVP:** the server re-encodes and strips metadata itself
+  and stores the original nowhere.
 - **PRO-22** Photos have `position` 0–8, contiguous. Position 0 is the main photo
   shown first on the card and in match lists. `reorderPhotos(ids[])` takes the
   complete ordered list of the member's photo ids; any missing or foreign id →
   `INVALID_ORDER`.
 - **PRO-23** Deleting a photo that would leave fewer than 2 non-rejected photos →
-  `PHOTOS_MIN`. Positions are compacted after a delete.
+  `PHOTOS_MIN`. Positions are compacted after a delete. The rule applies once
+  onboarding is complete; during onboarding photos can be deleted freely.
+  Deleting a `rejected` photo is always allowed. Deletion is soft (the row keeps
+  `deleted_at`); the storage object is removed by the background file cleanup.
 - **PRO-24** Moderation status: `pending` → `approved` | `rejected`. Every upload
   is screened automatically (NSFW classifier) within 60 s; below the threshold →
   `approved`, otherwise it waits for a moderator. Details belong to the
@@ -79,6 +84,21 @@ Modules: `profiles` (fields, onboarding, settings, pause, text rules) and `photo
   out of decks until the member uploads more; the app prompts them.
 - **PRO-27** A profile with 0 approved photos is not shown in any deck
   ([DIS-2](/specs/heart-flint/discovery)).
+- **PRO-28** Upload flow: `createPhotoUpload(contentType, sizeBytes)` checks
+  PRO-20 / PRO-21 and returns an `uploadId` and a presigned PUT URL (private
+  object, MOD-1). The client PUTs the bytes with the same `Content-Type` and
+  length, then calls `confirmPhotoUpload(uploadId, width, height)`: the server
+  checks the object exists with the declared size and type, creates the photo
+  at the next position with status `pending`, and emits `photo.uploaded`, which
+  starts screening (MOD-3). Confirm is idempotent. Unconfirmed uploads are
+  discarded after 24 h.
+- **PRO-29** A `rejected` photo keeps its position and counts toward
+  `PHOTOS_MAX` (the owner still sees it, MOD-7); the member deletes rejected photos themselves to
+  free the slot. `PHOTO_AUTO_APPROVE=true` (dev only, ignored in production)
+  creates photos as `approved` until screening exists.
+- **PRO-39** A photo's `url` is a short-lived signed GET URL (the storage
+  presign TTL, 15 min by default), or a CDN URL when `PHOTO_CDN_URL` is set.
+  Clients refetch rather than cache URLs.
 
 ## Profile fields
 

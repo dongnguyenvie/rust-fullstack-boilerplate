@@ -15,7 +15,7 @@ import {
 } from 'class-validator';
 import { createDataOutput } from '../@shared/dtos/data-output.factory';
 
-export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic'];
 export const ATTACHMENT_TYPES = [
   ...PHOTO_TYPES,
   'application/pdf',

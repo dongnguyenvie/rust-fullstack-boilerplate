@@ -1,6 +1,7 @@
 import './modules/@shared/enums/register-graphql-enums';
 
 import { Module } from '@nestjs/common';
+import { EventEmitterModule } from '@nestjs/event-emitter';
 import { CoreModule } from './modules/@core/core.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { QueueModule } from './modules/@queue/queue.module';
@@ -10,11 +11,13 @@ import { SeedModule } from './modules/@core/seed/seed.module';
 import { TwoFactorModule } from './modules/two-factor/two-factor.module';
 import { AdminModule } from './modules/admin/admin.module';
 import { FilesModule } from './modules/files/files.module';
+import { PhotosModule } from './modules/photos/photos.module';
 import { AppController } from './app.controller';
 
 @Module({
   imports: [
     CoreModule,
+    EventEmitterModule.forRoot(),
     AuthModule,
     QueueModule,
     GraphqlModule,
@@ -23,6 +26,7 @@ import { AppController } from './app.controller';
     SeedModule,
     TwoFactorModule,
     FilesModule,
+    PhotosModule,
     AdminModule,
   ],
   controllers: [AppController],

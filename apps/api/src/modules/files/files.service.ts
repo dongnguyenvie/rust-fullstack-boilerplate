@@ -2,7 +2,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { DELETABLE_FILE_STATUSES, FileFeatureType, FileStatus } from '@repo/core';
 import { PrismaService } from '../@core/prisma/prisma.service';
 import { S3Service } from '../@core/s3/s3.service';
-import type { File as FileRecord } from '../@core/prisma/generated';
+import type { File as FileRecord, Prisma } from '../@core/prisma/generated';
 import { CreatePresignedUploadInput, FileOutput, PHOTO_TYPES } from './files.dto';
 
 const PHOTO_FEATURES: string[] = [FileFeatureType.PROFILE_PHOTO, FileFeatureType.CHAT_PHOTO];
@@ -21,7 +21,7 @@ export class FilesService {
       isPhoto &&
       (!PHOTO_TYPES.includes(input.contentType) || input.fileSize > 10 * 1024 * 1024)
     ) {
-      throw new BadRequestException('Photos must be JPEG, PNG or WebP, up to 10 MB.');
+      throw new BadRequestException('Photos must be JPEG, PNG, WebP or HEIC, up to 10 MB.');
     }
     // Chat photos stay private (presigned reads); profile photos follow the input flag.
     const isPublic = input.featureType !== FileFeatureType.CHAT_PHOTO && (input.isPublic ?? false);
@@ -91,6 +91,35 @@ export class FilesService {
     // The orphan job deletes again after the maximum presign lifetime.
     await this.s3.deleteObject(record.key, record.bucket);
     return true;
+  }
+
+  /**
+   * Claims a confirmed upload for a feature row, inside the caller's transaction.
+   * Returns false when the file is not the caller's or is not `UPLOADED`.
+   */
+  async attach(id: string, userId: string, tx: Prisma.TransactionClient = this.prisma) {
+    const claimed = await tx.file.updateMany({
+      where: { id, ownerUserId: userId, status: FileStatus.UPLOADED },
+      data: { status: FileStatus.ATTACHED },
+    });
+    return claimed.count > 0;
+  }
+
+  /**
+   * Hands an attached file back to the orphan cleanup, which deletes the object
+   * and the row on its next run after 24 h (counted from the upload).
+   */
+  async release(id: string, tx: Prisma.TransactionClient = this.prisma) {
+    await tx.file.updateMany({
+      where: { id, status: FileStatus.ATTACHED },
+      data: { status: FileStatus.DELETED },
+    });
+  }
+
+  /** Short-lived signed GET URL for a private object, or the public URL when the bucket is public. */
+  async getReadUrl(key: string, bucket: string, isPublic = false, expiresIn?: number) {
+    if (isPublic) return this.s3.getPublicUrl(key, bucket);
+    return (await this.s3.createPresignedDownloadUrl({ key, bucket, expiresIn })).url;
   }
 
   async cleanupOrphans() {
