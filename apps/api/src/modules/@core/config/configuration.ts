@@ -50,6 +50,32 @@ export const configuration = () => {
       // Compared strictly against `'true'` so a stray spelling never disables auth.
       bypass: process.env.BYPASS_AUTH === 'true',
     },
+    // Member sign-in (email OTP, Google, Apple) and device sessions.
+    memberAuth: {
+      accessTtlS: intFromEnv('AUTH_ACCESS_TTL_S', 15 * 60),
+      refreshTtlDays: intFromEnv('AUTH_REFRESH_TTL_DAYS', 30),
+      maxSessions: intFromEnv('AUTH_MAX_SESSIONS', 10),
+      // HMAC key for OTP hashes. Falls back to a digest of the JWT private key so dev boots without it.
+      otpSecret: process.env.AUTH_OTP_SECRET || '',
+      google: {
+        clientIds: [
+          process.env.GOOGLE_CLIENT_ID_IOS,
+          process.env.GOOGLE_CLIENT_ID_ANDROID,
+          process.env.GOOGLE_CLIENT_ID_WEB,
+        ].filter((id): id is string => !!id),
+      },
+      apple: {
+        // Bundle id (native) and services id (web).
+        audiences: [process.env.APPLE_BUNDLE_ID, process.env.APPLE_SERVICES_ID].filter(
+          (id): id is string => !!id,
+        ),
+      },
+      // Current legal versions until the app-config module owns them.
+      legal: {
+        termsVersion: process.env.LEGAL_TERMS_VERSION || '1',
+        privacyVersion: process.env.LEGAL_PRIVACY_VERSION || '1',
+      },
+    },
     graphql: {
       playground: appEnv !== 'production',
       introspection: appEnv !== 'production',

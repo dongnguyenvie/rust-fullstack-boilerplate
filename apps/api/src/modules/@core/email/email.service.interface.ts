@@ -12,6 +12,7 @@ export interface IEmailService {
    * @param to - Recipient email
    * @param code - 6-digit OTP string
    * @param expiresInMinutes - How long until the code expires (used in email body)
+   * @param locale - Template locale (`en` default)
    */
-  sendOtp(to: string, code: string, expiresInMinutes: number): Promise<void>;
+  sendOtp(to: string, code: string, expiresInMinutes: number, locale?: 'en' | 'vi'): Promise<void>;
 }

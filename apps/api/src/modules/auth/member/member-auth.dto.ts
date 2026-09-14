@@ -1,0 +1,98 @@
+import { Field, GraphQLISODateTime, InputType, ObjectType } from '@nestjs/graphql';
+import { IsEnum, IsIn, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
+import { DevicePlatform, MemberStatus } from '@repo/core';
+
+@InputType()
+export class DeviceInput {
+  /** UUID generated and persisted by the client. */
+  @Field() @IsUUID() deviceId: string;
+  @Field(() => DevicePlatform) @IsEnum(DevicePlatform) platform: DevicePlatform;
+  @Field({ nullable: true }) @IsOptional() @IsString() @MaxLength(120) deviceName?: string;
+  @Field({ nullable: true }) @IsOptional() @IsString() @MaxLength(32) appVersion?: string;
+}
+
+@InputType()
+export class ConsentInput {
+  @Field() @IsString() @MaxLength(32) termsVersion: string;
+  @Field() @IsString() @MaxLength(32) privacyVersion: string;
+}
+
+@InputType()
+export class RequestEmailOtpInput {
+  @Field() @IsString() @MaxLength(320) email: string;
+  @Field({ defaultValue: 'en' }) @IsIn(['en', 'vi']) locale: 'en' | 'vi';
+}
+
+@InputType()
+export class VerifyEmailOtpInput {
+  @Field() @IsUUID() challengeId: string;
+  @Field() @IsString() @MaxLength(16) code: string;
+  /** Required when the code creates a new account (ACC-25). */
+  @Field(() => ConsentInput, { nullable: true }) consent?: ConsentInput;
+  @Field(() => DeviceInput) device: DeviceInput;
+}
+
+@InputType()
+export class SignInWithGoogleInput {
+  @Field() @IsString() idToken: string;
+  @Field(() => ConsentInput, { nullable: true }) consent?: ConsentInput;
+  @Field(() => DeviceInput) device: DeviceInput;
+}
+
+@InputType()
+export class AppleFullNameInput {
+  @Field({ nullable: true }) @IsOptional() @IsString() @MaxLength(100) givenName?: string;
+  @Field({ nullable: true }) @IsOptional() @IsString() @MaxLength(100) familyName?: string;
+}
+
+@InputType()
+export class SignInWithAppleInput {
+  @Field() @IsString() identityToken: string;
+  /** The un-hashed nonce; the identity token carries its SHA-256. */
+  @Field() @IsString() rawNonce: string;
+  /** Apple sends the name on the first sign-in only. */
+  @Field(() => AppleFullNameInput, { nullable: true }) fullName?: AppleFullNameInput;
+  @Field(() => ConsentInput, { nullable: true }) consent?: ConsentInput;
+  @Field(() => DeviceInput) device: DeviceInput;
+}
+
+@InputType()
+export class RefreshSessionInput {
+  @Field() @IsString() refreshToken: string;
+  @Field() @IsUUID() deviceId: string;
+}
+
+@ObjectType()
+export class EmailOtpChallenge {
+  @Field() challengeId: string;
+  @Field(() => GraphQLISODateTime) resendAvailableAt: Date;
+}
+
+@ObjectType()
+export class AuthUser {
+  @Field() id: string;
+  @Field() email: string;
+  @Field(() => String, { nullable: true }) name: string | null;
+  @Field(() => MemberStatus) status: MemberStatus;
+}
+
+@ObjectType()
+export class AuthPayload {
+  @Field() accessToken: string;
+  @Field() refreshToken: string;
+  @Field(() => GraphQLISODateTime) accessTokenExpiresAt: Date;
+  @Field(() => AuthUser) user: AuthUser;
+  @Field() isNewUser: boolean;
+  @Field() needsConsent: boolean;
+}
+
+@ObjectType()
+export class MemberSession {
+  @Field() id: string;
+  @Field() deviceId: string;
+  @Field(() => String, { nullable: true }) deviceName: string | null;
+  @Field(() => DevicePlatform) platform: DevicePlatform;
+  @Field(() => GraphQLISODateTime) lastUsedAt: Date;
+  @Field(() => GraphQLISODateTime) createdAt: Date;
+  @Field() isCurrent: boolean;
+}

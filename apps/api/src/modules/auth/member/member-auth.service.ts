@@ -1,0 +1,206 @@
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { AuthErrorCode, AuthProvider, MemberStatus } from '@repo/core';
+import { PrismaService } from '@core/prisma/prisma.service';
+import { isUniqueViolation } from '@modules/@shared/utils/unique-violation.util';
+import { AuthError } from '../errors/auth-error';
+import { assertSignInAllowed } from '../utils/account-status';
+import { canonicalEmail } from '../utils/email.util';
+import { BAN_LIST_CHECKER, BanListChecker } from '../services/ban-list';
+import { ConsentService, ConsentVersions } from '../services/consent.service';
+import { IdentityTokenService } from '../services/identity-token.service';
+import { OtpService } from '../services/otp.service';
+import { ClientMeta, DeviceInfo, SessionService } from '../services/session.service';
+
+interface VerifiedSignIn {
+  provider: AuthProvider;
+  subject: string;
+  email: string | null;
+  emailVerified: boolean;
+  name: string | null;
+}
+
+interface SignInContext {
+  consent?: ConsentVersions | null;
+  device: DeviceInfo;
+  meta: ClientMeta;
+}
+
+type MemberRow = NonNullable<Awaited<ReturnType<PrismaService['user']['findUnique']>>>;
+
+@Injectable()
+export class MemberAuthService {
+  private readonly logger = new Logger(MemberAuthService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly otp: OtpService,
+    private readonly tokens: IdentityTokenService,
+    private readonly sessions: SessionService,
+    private readonly consents: ConsentService,
+    @Inject(BAN_LIST_CHECKER) private readonly banList: BanListChecker,
+  ) {}
+
+  requestEmailOtp(email: string, locale: 'en' | 'vi', ip: string) {
+    return this.otp.request(email, locale, ip);
+  }
+
+  async verifyEmailOtp(challengeId: string, code: string, ctx: SignInContext) {
+    const email = await this.otp.verify(challengeId, code);
+    return this.signIn({ provider: AuthProvider.EMAIL, subject: email, email, emailVerified: true, name: null }, ctx);
+  }
+
+  async signInWithGoogle(idToken: string, ctx: SignInContext) {
+    const verified = await this.tokens.verifyGoogle(idToken);
+    return this.signIn({ provider: AuthProvider.GOOGLE, ...verified }, ctx);
+  }
+
+  async signInWithApple(
+    identityToken: string,
+    rawNonce: string,
+    fullName: { givenName?: string; familyName?: string } | undefined,
+    ctx: SignInContext,
+  ) {
+    const verified = await this.tokens.verifyApple(identityToken, rawNonce);
+    const name = [fullName?.givenName, fullName?.familyName].filter(Boolean).join(' ').trim() || null;
+    return this.signIn({ provider: AuthProvider.APPLE, ...verified, name }, ctx);
+  }
+
+  async refreshSession(refreshToken: string, deviceId: string, meta: ClientMeta) {
+    const refreshed = await this.sessions.refresh(refreshToken, deviceId, meta);
+    return {
+      accessToken: refreshed.accessToken,
+      refreshToken: refreshed.refreshToken,
+      accessTokenExpiresAt: refreshed.accessTokenExpiresAt,
+      user: this.toAuthUser(refreshed.user),
+      isNewUser: false,
+      needsConsent: !(await this.consents.hasCurrent(refreshed.user.id)),
+    };
+  }
+
+  async mySessions(userId: string, currentSessionId: string) {
+    const rows = await this.sessions.listActive(userId);
+    return rows.map((s) => ({
+      id: s.id,
+      deviceId: s.deviceId,
+      deviceName: s.deviceName,
+      platform: s.platform,
+      lastUsedAt: s.lastUsedAt,
+      createdAt: s.createdAt,
+      isCurrent: s.id === currentSessionId,
+    }));
+  }
+
+  signOut(sessionId: string) {
+    return this.sessions.revoke(sessionId);
+  }
+
+  signOutEverywhere(userId: string) {
+    return this.sessions.revokeAllForUser(userId);
+  }
+
+  revokeSession(userId: string, sessionId: string) {
+    return this.sessions.revokeOwn(userId, sessionId);
+  }
+
+  async acceptConsent(userId: string, consent: ConsentVersions, meta: ClientMeta) {
+    await this.consents.accept(userId, consent, meta);
+    return true;
+  }
+
+  private async signIn(verified: VerifiedSignIn, ctx: SignInContext, retried = false) {
+    const subject = verified.provider === AuthProvider.EMAIL ? null : `${verified.provider.toLowerCase()}:${verified.subject}`;
+    const banned = await this.banList.isBanned({
+      email: verified.email ? canonicalEmail(verified.email) : null,
+      subject,
+    });
+    if (banned) throw new AuthError(AuthErrorCode.ACCOUNT_BANNED);
+
+    try {
+      const { user, isNewUser } = await this.resolveUser(verified, ctx);
+      const session = await this.sessions.create(user.id, ctx.device, ctx.meta);
+      const needsConsent = isNewUser ? false : !(await this.consents.hasCurrent(user.id));
+      this.logger.log(`member_sign_in userId=${user.id} provider=${verified.provider} new=${isNewUser}`);
+      return {
+        accessToken: session.accessToken,
+        refreshToken: session.refreshToken,
+        accessTokenExpiresAt: session.accessTokenExpiresAt,
+        user: this.toAuthUser(user),
+        isNewUser,
+        needsConsent,
+      };
+    } catch (error) {
+      if (!isUniqueViolation(error)) throw error;
+      // Two first sign-ins raced; the loser finds the winner's rows on the second pass.
+      if (retried) throw new AuthError(AuthErrorCode.IDENTITY_IN_USE);
+      return this.signIn(verified, ctx, true);
+    }
+  }
+
+  /** Finds the user for the identity, links by verified email (ACC-15), or creates one (ACC-10). */
+  private async resolveUser(verified: VerifiedSignIn, ctx: SignInContext): Promise<{ user: MemberRow; isNewUser: boolean }> {
+    const identity = await this.prisma.identity.findUnique({
+      where: { provider_providerUserId: { provider: verified.provider, providerUserId: verified.subject } },
+      include: { user: true },
+    });
+    let user: MemberRow | null = identity?.user ?? null;
+
+    if (!user && verified.email && verified.emailVerified) {
+      const sameEmail = await this.prisma.identity.findFirst({
+        where: { email: verified.email, emailVerified: true },
+        include: { user: true },
+      });
+      user = sameEmail?.user ?? null;
+    }
+
+    if (user) {
+      assertSignInAllowed(user);
+      if (!identity) await this.linkIdentity(user.id, verified);
+      if (!user.name && verified.name) {
+        user = await this.prisma.user.update({ where: { id: user.id }, data: { name: verified.name } });
+      }
+      return { user, isNewUser: false };
+    }
+
+    // ACC-25: no user row without the current consent.
+    this.consents.assertCurrent(ctx.consent);
+    if (!verified.email) throw new AuthError(AuthErrorCode.INVALID_ID_TOKEN);
+    const consent = ctx.consent;
+    const email = verified.email;
+    const created = await this.prisma.$transaction(async (tx) => {
+      const row = await tx.user.create({
+        data: {
+          email,
+          name: verified.name,
+          status: MemberStatus.ONBOARDING,
+          identities: {
+            create: {
+              provider: verified.provider,
+              providerUserId: verified.subject,
+              email,
+              emailVerified: verified.emailVerified,
+            },
+          },
+        },
+      });
+      await this.consents.record(row.id, consent, { ...ctx.meta, platform: ctx.device.platform, appVersion: ctx.device.appVersion }, tx);
+      return row;
+    });
+    return { user: created, isNewUser: true };
+  }
+
+  private linkIdentity(userId: string, verified: VerifiedSignIn) {
+    return this.prisma.identity.create({
+      data: {
+        userId,
+        provider: verified.provider,
+        providerUserId: verified.subject,
+        email: verified.email,
+        emailVerified: verified.emailVerified,
+      },
+    });
+  }
+
+  private toAuthUser(user: MemberRow) {
+    return { id: user.id, email: user.email, name: user.name, status: user.status as MemberStatus };
+  }
+}

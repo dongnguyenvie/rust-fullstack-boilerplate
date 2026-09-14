@@ -217,6 +217,32 @@ one or more **sessions** (one per device), and — for members — one profile
   admins. A `SUPER_ADMIN` privilege flag on the seeded first admin is a
   break-glass bypass of every permission check.
 
+## API contract (auth module)
+
+- **ACC-90** Operations: `requestEmailOtp`, `verifyEmailOtp`, `signInWithGoogle`,
+  `signInWithApple`, `refreshSession`, `signOut`, `signOutEverywhere`, `mySessions`,
+  `revokeSession`, `acceptConsent`. Sign-in operations return
+  `AuthPayload { accessToken, refreshToken, accessTokenExpiresAt, user, isNewUser, needsConsent }`.
+- **ACC-91** Errors are GraphQL errors whose `extensions.originalError` carries
+  `{ code, ...extra }` with the codes below (`attemptsLeft`, `retryAfterSeconds`,
+  `until`, `purgeAt` as named in the rules).
+- **ACC-92** Existing members whose accepted versions are stale get
+  `needsConsent = true` on sign-in and refresh; the guard then answers every call
+  except the ACC-27 list with `CONSENT_REQUIRED`. Routes outside the list use
+  `@MemberGuard()`, the exceptions `@MemberGuardSkipConsent()`.
+- **ACC-93** A verified email shared by two identities links them (ACC-15) in
+  both directions: an OTP for an address a Google / Apple identity already
+  verified signs in to that user.
+- **ACC-94** The ban list is read through the `BAN_LIST_CHECKER` hook with the
+  canonical email (ACC-73) and `google:<sub>` / `apple:<sub>`, before any user or
+  session is created and on every sign-in. Until moderation binds the real
+  implementation nobody is banned.
+- **ACC-95** Member and staff tokens share the RS256 key pair; `typ = member`
+  tokens are rejected by the staff guard and tokens without it by the member guard.
+- **ACC-96** Not yet built: Apple `authorizationCode` exchange (ACC-17),
+  identity linking / unlinking and change email (ACC-21, ACC-22, ACC-47),
+  deletion and restore (ACC-60 to ACC-64), push-token cleanup on sign-out.
+
 ## Post-MVP
 
 - Phone number + SMS OTP sign-in (ban list then also stores phone hashes).

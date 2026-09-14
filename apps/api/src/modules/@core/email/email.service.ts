@@ -15,13 +15,14 @@ export class EmailService implements IEmailService {
 
   constructor() {}
 
-  async sendOtp(to: string, code: string, expiresInMinutes: number): Promise<void> {
+  async sendOtp(to: string, code: string, expiresInMinutes: number, locale: 'en' | 'vi' = 'en'): Promise<void> {
     const border = '============================';
     this.logger.log(
       `\n${border}\n` +
         `[Email OTP Stub]\n` +
         `To:      ${to}\n` +
         `Code:    ${code}\n` +
+        `Locale:  ${locale}\n` +
         `Expires: in ${expiresInMinutes} minute${expiresInMinutes !== 1 ? 's' : ''}\n` +
         `${border}`,
     );

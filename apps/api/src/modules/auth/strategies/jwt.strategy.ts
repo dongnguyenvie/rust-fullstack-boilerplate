@@ -9,6 +9,8 @@ export interface JwtPayload {
   email: string;
   privileges: number[];
   roleIds: string[];
+  /** Set to `member` on member tokens, which never authorise staff operations. */
+  typ?: string;
 }
 
 @Injectable()
@@ -34,7 +36,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
    * read per request; role → permission resolution stays in `RoleCacheService`.
    */
   async validate(payload: JwtPayload) {
-    if (!payload.sub) throw new UnauthorizedException();
+    if (!payload.sub || payload.typ === 'member') throw new UnauthorizedException();
     const user = await this.users.load(payload.sub);
     if (!user) throw new UnauthorizedException();
     return { id: payload.sub, email: user.email, privileges: user.privileges, roleIds: user.roleIds };

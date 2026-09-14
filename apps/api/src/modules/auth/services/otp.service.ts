@@ -1,0 +1,117 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { createHash, createHmac, randomInt, randomUUID, timingSafeEqual } from 'crypto';
+import { AuthErrorCode } from '@repo/core';
+import { RedisService } from '@core/redis/redis.service';
+import { RateLimiterService } from '@core/rate-limit/rate-limiter.service';
+import { EMAIL_SERVICE, IEmailService } from '@core/email/email.service.interface';
+import { AuthError } from '../errors/auth-error';
+import { isValidEmail, normalizeEmail } from '../utils/email.util';
+
+const OTP_TTL_S = 10 * 60;
+const COOLDOWN_S = 60;
+const MAX_ATTEMPTS = 5;
+const EMAIL_DAILY_CAP = 10;
+const IP_HOURLY_CAP = 30;
+
+const challengeKey = (id: string) => `otp:ch:${id}`;
+const attemptsKey = (id: string) => `otp:att:${id}`;
+const activeKey = (email: string) => `otp:active:${sha256(email)}`;
+const cooldownKey = (email: string) => `otp:cd:${sha256(email)}`;
+
+function sha256(value: string): string {
+  return createHash('sha256').update(value).digest('hex');
+}
+
+interface StoredChallenge {
+  email: string;
+  hash: string;
+}
+
+/** Email one-time codes (ACC-1 to ACC-11). State lives in Redis only. */
+@Injectable()
+export class OtpService {
+  constructor(
+    private readonly redis: RedisService,
+    private readonly rateLimiter: RateLimiterService,
+    private readonly config: ConfigService,
+    @Inject(EMAIL_SERVICE) private readonly email: IEmailService,
+  ) {}
+
+  async request(rawEmail: string, locale: 'en' | 'vi', ip: string) {
+    const email = normalizeEmail(rawEmail);
+    if (!isValidEmail(email)) throw new AuthError(AuthErrorCode.INVALID_EMAIL);
+
+    const client = this.redis.getClient();
+    const cooldownLeft = await client.ttl(cooldownKey(email));
+    if (cooldownLeft > 0) throw new AuthError(AuthErrorCode.OTP_COOLDOWN, { retryAfterSeconds: cooldownLeft });
+
+    await this.consumeOrThrow(`rl:otp-ip:${sha256(ip)}`, IP_HOURLY_CAP, 3600);
+    await this.consumeOrThrow(`rl:otp-email:${sha256(email)}`, EMAIL_DAILY_CAP, 86_400);
+
+    const locked = await client.set(cooldownKey(email), '1', 'EX', COOLDOWN_S, 'NX');
+    if (locked !== 'OK') throw new AuthError(AuthErrorCode.OTP_COOLDOWN, { retryAfterSeconds: COOLDOWN_S });
+
+    // ACC-8: a new code kills every earlier open challenge for the address.
+    const previous = await client.get(activeKey(email));
+    if (previous) await client.del(challengeKey(previous), attemptsKey(previous));
+
+    const challengeId = randomUUID();
+    const code = randomInt(0, 1_000_000).toString().padStart(6, '0');
+    const stored: StoredChallenge = { email, hash: this.hash(challengeId, code) };
+    await client
+      .multi()
+      .set(challengeKey(challengeId), JSON.stringify(stored), 'EX', OTP_TTL_S)
+      .set(activeKey(email), challengeId, 'EX', OTP_TTL_S)
+      .exec();
+
+    await this.email.sendOtp(email, code, OTP_TTL_S / 60, locale);
+    return { challengeId, resendAvailableAt: new Date(Date.now() + COOLDOWN_S * 1000) };
+  }
+
+  /** Checks the code and burns the challenge. Returns the verified email. */
+  async verify(challengeId: string, code: string): Promise<string> {
+    const client = this.redis.getClient();
+    const raw = await client.get(challengeKey(challengeId));
+    if (!raw) throw new AuthError(AuthErrorCode.OTP_EXPIRED);
+    const stored = JSON.parse(raw) as StoredChallenge;
+
+    const attempts = await client.incr(attemptsKey(challengeId));
+    if (attempts === 1) await client.expire(attemptsKey(challengeId), OTP_TTL_S);
+    if (attempts > MAX_ATTEMPTS) throw new AuthError(AuthErrorCode.OTP_LOCKED);
+
+    const expected = Buffer.from(stored.hash, 'hex');
+    const actual = Buffer.from(this.hash(challengeId, code.trim()), 'hex');
+    if (!timingSafeEqual(expected, actual)) {
+      if (attempts >= MAX_ATTEMPTS) {
+        await client.del(challengeKey(challengeId));
+        throw new AuthError(AuthErrorCode.OTP_LOCKED);
+      }
+      throw new AuthError(AuthErrorCode.OTP_INVALID, { attemptsLeft: MAX_ATTEMPTS - attempts });
+    }
+
+    // DEL returns 1 for exactly one caller, which makes the code single-use under concurrency.
+    const burned = await client.del(challengeKey(challengeId));
+    if (burned !== 1) throw new AuthError(AuthErrorCode.OTP_EXPIRED);
+    await client.del(attemptsKey(challengeId));
+    return stored.email;
+  }
+
+  /** ACC-5: HMAC-SHA256(serverSecret, challengeId + code), hex. */
+  private hash(challengeId: string, code: string): string {
+    return createHmac('sha256', this.secret()).update(challengeId + code).digest('hex');
+  }
+
+  private secret(): string {
+    return (
+      this.config.get<string>('memberAuth.otpSecret') ||
+      sha256(this.config.get<string>('jwt.privateKey') ?? 'heart-flint-dev-otp')
+    );
+  }
+
+  private async consumeOrThrow(key: string, limit: number, windowS: number) {
+    if (await this.rateLimiter.consume(key, limit, windowS)) return;
+    const ttl = await this.redis.getClient().ttl(key);
+    throw new AuthError(AuthErrorCode.RATE_LIMITED, { retryAfterSeconds: ttl > 0 ? ttl : windowS });
+  }
+}

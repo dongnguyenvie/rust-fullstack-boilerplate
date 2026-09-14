@@ -7,6 +7,7 @@ import { AuthController } from './auth.controller';
 import { AuthResolver } from './auth.resolver';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { PreAuthTokenService } from './services/pre-auth-token.service';
+import { MemberAuthModule } from './member/member-auth.module';
 import { TwoFactorModule } from '../two-factor/two-factor.module';
 
 @Module({
@@ -25,6 +26,7 @@ import { TwoFactorModule } from '../two-factor/two-factor.module';
       }),
     }),
     TwoFactorModule,
+    MemberAuthModule,
   ],
   controllers: [AuthController],
   providers: [

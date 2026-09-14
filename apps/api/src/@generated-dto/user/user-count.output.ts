@@ -13,4 +13,13 @@ export class UserCount {
 
     @Field(() => Int, {nullable:false})
     adminAuditEvents?: number;
+
+    @Field(() => Int, {nullable:false})
+    identities?: number;
+
+    @Field(() => Int, {nullable:false})
+    sessions?: number;
+
+    @Field(() => Int, {nullable:false})
+    consents?: number;
 }

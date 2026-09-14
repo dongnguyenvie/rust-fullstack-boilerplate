@@ -1,11 +1,14 @@
 export { AdminAuditEvent } from './admin-audit-event/admin-audit-event.model';
+export { Consent } from './consent/consent.model';
 export { File } from './file/file.model';
+export { Identity } from './identity/identity.model';
 export { PermissionCount } from './permission/permission-count.output';
 export { Permission } from './permission/permission.model';
 export { Photo } from './photo/photo.model';
 export { RoleCount } from './role/role-count.output';
 export { Role } from './role/role.model';
 export { RolePermission } from './role-permission/role-permission.model';
+export { Session } from './session/session.model';
 export { TwoFactorChallenge } from './two-factor-challenge/two-factor-challenge.model';
 export { UserCount } from './user/user-count.output';
 export { User } from './user/user.model';

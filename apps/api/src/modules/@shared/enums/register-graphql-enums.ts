@@ -1,6 +1,6 @@
 import { registerEnumType } from '@nestjs/graphql';
 
-import { FileFeatureType, FileStatus, PermissionKey, Privilege, RoleName, TwoFactorMethod } from '@repo/core';
+import { AuthProvider, ConsentDocument, DevicePlatform, MemberStatus, FileFeatureType, FileStatus, PermissionKey, Privilege, RoleName, TwoFactorMethod } from '@repo/core';
 import { AdminAuditAction, AdminAuditEntity } from '@modules/admin/admin-audit-vocabulary';
 
 // Register all enums used in GraphQL schema (code-first approach).
@@ -52,3 +52,8 @@ registerEnumType(AdminAuditEntity, {
   name: 'AdminAuditEntity',
   description: 'Entity type recorded by the admin audit log',
 });
+
+registerEnumType(AuthProvider, { name: 'AuthProvider', description: 'How a member signs in' });
+registerEnumType(DevicePlatform, { name: 'DevicePlatform', description: 'Client platform of a session' });
+registerEnumType(ConsentDocument, { name: 'ConsentDocument', description: 'Legal document a member consents to' });
+registerEnumType(MemberStatus, { name: 'MemberStatus', description: 'Member account lifecycle status' });
