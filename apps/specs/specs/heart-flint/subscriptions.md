@@ -1,0 +1,105 @@
+---
+title: Subscriptions
+description: Free / Plus / Gold entitlements, App Store and Google Play in-app purchase, server verification and notifications, grace, expiry and refunds.
+order: 24
+---
+
+# Subscriptions
+
+Principle 7: real money goes through the app stores. The server verifies receipts
+and grants entitlements; it never takes a card. Phase: 🟢 MVP.
+
+## Entitlements
+
+| Entitlement | Free | Plus | Gold |
+|---|---|---|---|
+| Likes per rolling 12 h | 50 | Unlimited | Unlimited |
+| Super likes per day | 1 | 5 | 5 |
+| Rewind last swipe | – | ✅ | ✅ |
+| See who liked me and like back (MAT-27, MAT-28) | Count + blurred tiles | Count + blurred tiles | ✅ |
+| Priority in discovery | – | – | ⏳ Later |
+
+| Rule | Value |
+|---|---|
+| SUB-1 | Free likes: 50 per rolling 12 h (DIS-30, DIS-31); Plus and Gold unlimited (DIS-33). The numbers live in app config; DIS owns the behaviour. |
+| SUB-2 | Super likes per day: Free 1, Plus 5, Gold 5, reset at local midnight in the member's time zone (DIS-40, DIS-41). Unused ones do not carry over. |
+| SUB-3 | Rewind is Plus and Gold only; limits and refusals are DIS-50 to DIS-55 (`ENTITLEMENT_REQUIRED`, `REWIND_NOT_ALLOWED`). |
+| SUB-4 | Entitlements are computed server-side from the member's subscriptions: `tier` = highest active one (P7.3). Clients cache the result but the API enforces every paid feature. |
+| SUB-5 | Gold includes everything in Plus. Prices are configured in the store consoles, not in the API; the app shows localised prices from the store. |
+
+## Products
+
+| Product id | Tier | Period |
+|---|---|---|
+| `hf_plus_1m` | Plus | 1 month |
+| `hf_plus_6m` | Plus | 6 months |
+| `hf_gold_1m` | Gold | 1 month |
+| `hf_gold_6m` | Gold | 6 months |
+
+Same ids on App Store and Google Play. All are auto-renewing subscriptions in one
+subscription group per store (so a member has at most one active plan per store).
+Free trial and promo codes are ⏳ Later.
+
+## Purchase and verification
+
+| Rule | Value |
+|---|---|
+| SUB-6 | Purchase happens in the mobile app through the store's native sheet (via StoreKit 2 / Play Billing). The web app cannot buy ([Web](/specs/heart-flint/web)). |
+| SUB-7 | After a purchase the app sends the receipt to `verifyPurchase(platform, productId, receipt)`. Apple: signed transaction (JWS) verified with the App Store Server API. Google: purchase token verified with the Play Developer API (`subscriptionsv2.get`). The app finishes/acknowledges the transaction **only after** the server confirms. |
+| SUB-8 | The server stores the store's `originalTransactionId` / purchase token, unique per store. One store subscription belongs to exactly **one** member (P7.5): presenting a receipt bound to another member returns `RECEIPT_IN_USE` and grants nothing. |
+| SUB-9 | A purchase is bound to the account by `appAccountToken` (Apple) / `obfuscatedAccountId` (Google), both set to a per-member UUID at purchase time. |
+| SUB-10 | **Restore purchases** is in Settings: it re-reads the store's transactions and re-runs SUB-7 for them. |
+| SUB-11 | The client can never set a tier; only `verifyPurchase` and store server notifications can. |
+
+## Server notifications
+
+| Rule | Value |
+|---|---|
+| SUB-12 | Apple: App Store Server Notifications v2 at `/webhooks/apple-iap`. Google: Real-time Developer Notifications via Pub/Sub push at `/webhooks/google-play`. Both verify signatures/tokens and are idempotent by notification id. |
+| SUB-13 | A notification triggers a fresh lookup of the subscription state from the store API; the notification payload itself is never trusted for state. |
+| SUB-14 | A reconciliation job runs every 6 h for subscriptions expiring in the next 24 h or in an unknown state, so a missed notification is self-healed. |
+
+## Lifecycle
+
+| Store state | Our status | Entitlement |
+|---|---|---|
+| Active | `active` | Granted until `expiresAt` |
+| Will not renew (cancelled by user) | `active`, `autoRenew=false` | Granted until `expiresAt` |
+| Billing retry, in grace period (Apple grace / Google grace) | `grace` | **Kept** for the grace length: Apple 16 days max, Google 7 days (configured in the consoles) |
+| Billing retry after grace (Google "on hold") | `on_hold` | **Removed** |
+| Expired | `expired` | Removed at `expiresAt` |
+| Refunded / revoked | `refunded` | **Removed immediately**, as of the refund notification |
+| Upgrade (Plus → Gold) | `active` (new), old `replaced` | Gold immediately; the store prorates |
+| Downgrade (Gold → Plus) | `active`, takes effect at next renewal | Gold until then |
+
+| Rule | Value |
+|---|---|
+| SUB-15 | Expiry is evaluated lazily at read time (`expiresAt < now` with no grace) and by a job every 15 min that updates status and emits `subscriptionChanged` events. |
+| SUB-16 | An in-app banner says "Payment issue — update your payment method" during `grace` and `on_hold`, with a link to the store's subscription page. |
+| SUB-17 | A refund or revoke removes the entitlement within 5 minutes of the store notification (P7.4) but does not delete messages, matches or likes. |
+| SUB-18 | A banned member's subscription is not refunded by us; the stores' policies apply. We do not cancel it (only the user or the store can). |
+
+## When an entitlement ends
+
+| Item | Behaviour |
+|---|---|
+| Likes | Back to the Free rolling window (DIS-30). Likes sent in the last 12 h still count; if that is already ≥ 50 the member can't like until the window frees up (`LIKE_LIMIT_REACHED`). |
+| Super likes | Back to 1 per day; today's usage still counts. |
+| Rewind | Disabled. |
+| Who liked me | Gold-only views revert to the count and blurred photos. Likes received while Gold remain in the list and are visible again if they re-subscribe. |
+| Matches, chats, profile | Unchanged. Nothing is deleted. |
+
+## Web
+
+The web app shows the member's tier, renewal/expiry date and a note "Manage your
+subscription in the app or store you purchased from". No buy, upgrade or cancel
+button in the MVP (⏳ Later).
+
+## Acceptance
+
+1. After a verified Plus purchase, `likes` are unlimited; a receipt already linked to another member returns `RECEIPT_IN_USE`.
+2. A forged or unsigned notification is rejected with 401 and changes nothing.
+3. A refund notification removes Gold within 5 minutes (P7.4); "who liked me" reverts to blurred.
+4. Entering grace keeps Gold; leaving grace without payment removes it.
+5. Expiry at `expiresAt` brings the free like limit back with no manual step.
+6. A Free member can't call `rewind` (`ENTITLEMENT_REQUIRED`).

@@ -1,0 +1,38 @@
+/**
+ * Everything `AdminAuditEvent` is allowed to say happened, and to what.
+ *
+ * Enums rather than free strings, so the vocabulary lives in one place instead
+ * of drifting across call sites. The values are persisted: an audit log is a
+ * historical record, and renaming an action would make the rows written before
+ * the rename unfindable by the name used after it. Add members, never change a
+ * value. Use `snake_case` inside a segment.
+ */
+export enum AdminAuditEntity {
+  USER = 'User',
+  ROLE = 'Role',
+  REPORT = 'Report',
+  PHOTO = 'Photo',
+  APP_CONFIG = 'AppConfig',
+}
+
+export type AuditEntity = AdminAuditEntity;
+
+export enum AdminAuditAction {
+  USER_HIDE = 'user.hide',
+  USER_BAN = 'user.ban',
+  USER_RESTORE = 'user.restore',
+  USER_PRIVILEGES_SET = 'user.privileges.set',
+  USER_ROLES_SET = 'user.roles.set',
+
+  ROLE_CREATE = 'role.create',
+  ROLE_UPDATE = 'role.update',
+  ROLE_DELETE = 'role.delete',
+
+  REPORT_RESOLVE = 'report.resolve',
+  PHOTO_APPROVE = 'photo.approve',
+  PHOTO_REJECT = 'photo.reject',
+
+  APP_CONFIG_UPDATE = 'app_config.update',
+}
+
+export type AuditAction = AdminAuditAction;

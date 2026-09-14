@@ -1,0 +1,236 @@
+{
+  "brand": {
+    "name": "Heart Flint"
+  },
+  "common": {
+    "empty": "Nothing here yet.",
+    "retry": "Try again",
+    "loading": "Loading",
+    "searchPlaceholder": "Search…",
+    "dismiss": "Dismiss"
+  },
+  "loadError": {
+    "title": "Something went wrong",
+    "message": "We could not load this. Check your connection and try again."
+  },
+  "pagination": {
+    "label": "Pagination",
+    "total": "Total: {count}",
+    "previous": "Previous page",
+    "next": "Next page",
+    "page": "Page {page}"
+  },
+  "colorMode": {
+    "toLight": "Switch to light mode",
+    "toDark": "Switch to dark mode"
+  },
+  "language": {
+    "label": "Change language"
+  },
+  "nav": {
+    "public": {
+      "label": "Main",
+      "home": "Home",
+      "terms": "Terms of Service",
+      "privacy": "Privacy Policy",
+      "communityGuidelines": "Community Guidelines",
+      "support": "Support"
+    },
+    "app": {
+      "label": "App",
+      "discover": "Discover",
+      "matches": "Matches",
+      "chat": "Chat",
+      "profile": "Profile"
+    },
+    "admin": {
+      "label": "Admin",
+      "dashboard": "Dashboard",
+      "reports": "Reports",
+      "photos": "Photos",
+      "users": "Users",
+      "auditLog": "Audit log",
+      "flags": "Flags",
+      "banList": "Ban list",
+      "support": "Support",
+      "config": "App config",
+      "admins": "Admins"
+    }
+  },
+  "auth": {
+    "signIn": "Sign in",
+    "signOut": "Sign out"
+  },
+  "footer": {
+    "label": "Legal and support",
+    "copyright": "© {year} Heart Flint"
+  },
+  "admin": {
+    "consoleName": "Heart Flint Admin",
+    "expandNav": "Expand navigation",
+    "collapseNav": "Collapse navigation",
+    "signedOut": "Not signed in"
+  },
+  "landing": {
+    "tagline": "Swipe, match, chat",
+    "title": "Meet people worth swiping right on",
+    "subtitle": "See people near you one card at a time. When you both like each other, it's a match and the chat opens.",
+    "cta": "Get started",
+    "features": {
+      "swipe": {
+        "title": "Swipe",
+        "body": "Like, pass or Super Like the people you see, by swipe or by button."
+      },
+      "match": {
+        "title": "Match and chat",
+        "body": "A conversation opens only when the like is mutual."
+      },
+      "safety": {
+        "title": "Safe by default",
+        "body": "Block or report anyone, any time. They never find out."
+      }
+    }
+  },
+  "discover": {
+    "actions": {
+      "pass": "Pass",
+      "superLike": "Super Like",
+      "like": "Like"
+    }
+  },
+  "pages": {
+    "legal": {
+      "terms": {
+        "title": "Terms of Service",
+        "emptyTitle": "Terms are on their way",
+        "emptyBody": "The full Terms of Service will be published here before launch."
+      },
+      "privacy": {
+        "title": "Privacy Policy",
+        "emptyTitle": "Privacy Policy is on its way",
+        "emptyBody": "How we collect and use your data will be described here before launch."
+      },
+      "communityGuidelines": {
+        "title": "Community Guidelines",
+        "emptyTitle": "Guidelines are on their way",
+        "emptyBody": "The rules that keep Heart Flint kind and safe will be published here."
+      }
+    },
+    "support": {
+      "title": "Support",
+      "emptyTitle": "Support is coming soon",
+      "emptyBody": "You will be able to contact us and send feedback from this page."
+    },
+    "signIn": {
+      "title": "Sign in",
+      "subtitle": "Welcome to Heart Flint",
+      "emptyTitle": "Sign-in is coming soon",
+      "emptyBody": "Email code, Google and Apple sign-in will appear here.",
+      "consent": "By continuing you agree to our {terms} and {privacy}."
+    },
+    "app": {
+      "discover": {
+        "title": "Discover",
+        "emptyTitle": "No one new nearby",
+        "emptyBody": "The card deck will appear here. Swipe right to like, left to pass."
+      },
+      "matches": {
+        "title": "Matches",
+        "emptyTitle": "No matches yet",
+        "emptyBody": "When you and someone else both like each other, they show up here."
+      },
+      "chat": {
+        "title": "Chat",
+        "emptyTitle": "No conversations yet",
+        "emptyBody": "Say hi to a match and your conversations will be listed here."
+      },
+      "conversation": {
+        "title": "Conversation",
+        "emptyTitle": "No messages yet",
+        "emptyBody": "Messages with this match will appear here."
+      },
+      "profile": {
+        "title": "Profile",
+        "emptyTitle": "Your profile",
+        "emptyBody": "Your photos, bio and discovery settings will be edited here."
+      },
+      "matchDetail": {
+        "title": "Match",
+        "emptyTitle": "Nothing to show yet",
+        "emptyBody": "This match's profile will appear here."
+      },
+      "likes": {
+        "title": "Likes you",
+        "emptyTitle": "No likes yet",
+        "emptyBody": "People who liked you will appear here."
+      },
+      "settings": {
+        "title": "Settings",
+        "emptyTitle": "Settings are on their way",
+        "emptyBody": "Language, notifications, sessions and account deletion will be managed here."
+      }
+    },
+    "admin": {
+      "dashboard": {
+        "title": "Dashboard",
+        "emptyTitle": "Nothing to review",
+        "emptyBody": "Open reports and photos waiting for review will be summarised here."
+      },
+      "reports": {
+        "title": "Reports",
+        "emptyTitle": "No open reports",
+        "emptyBody": "Reports from members will queue here for review."
+      },
+      "photos": {
+        "title": "Photos",
+        "emptyTitle": "No photos to review",
+        "emptyBody": "Photos flagged by automatic screening will queue here."
+      },
+      "users": {
+        "title": "Users",
+        "emptyTitle": "No users to show",
+        "emptyBody": "Search members and open their details from here."
+      },
+      "userDetail": {
+        "title": "User {id}",
+        "emptyTitle": "No details yet",
+        "emptyBody": "This member's profile and moderation history will appear here."
+      },
+      "auditLog": {
+        "title": "Audit log",
+        "emptyTitle": "No actions recorded",
+        "emptyBody": "Every moderator action will be listed here."
+      },
+      "reportDetail": {
+        "title": "Report {id}",
+        "emptyTitle": "No details yet",
+        "emptyBody": "The reporter, target, reasons, evidence and actions will appear here."
+      },
+      "flags": {
+        "title": "Flags",
+        "emptyTitle": "No flags",
+        "emptyBody": "Accounts flagged as bots or for repeated rejections will queue here."
+      },
+      "banList": {
+        "title": "Ban list",
+        "emptyTitle": "No entries",
+        "emptyBody": "Banned emails and sign-in identities will be listed here."
+      },
+      "support": {
+        "title": "Support tickets",
+        "emptyTitle": "No open tickets",
+        "emptyBody": "Support requests from members will queue here."
+      },
+      "config": {
+        "title": "App config",
+        "emptyTitle": "Nothing to configure yet",
+        "emptyBody": "Minimum versions, maintenance mode and legal document versions will be edited here."
+      },
+      "admins": {
+        "title": "Admins",
+        "emptyTitle": "No admins to show",
+        "emptyBody": "Admin accounts and their roles will be managed here."
+      }
+    }
+  }
+}

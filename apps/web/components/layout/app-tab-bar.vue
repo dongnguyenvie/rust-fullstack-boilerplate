@@ -1,0 +1,31 @@
+<script setup lang="ts">
+import { APP_NAV } from '~/config/routes';
+import { APP_NAV_ICONS } from '~/config/nav-icons';
+
+const route = useRoute();
+
+function isActive(path: string) {
+  return route.path === path || route.path.startsWith(`${path}/`);
+}
+</script>
+
+<template>
+  <nav
+    class="fixed inset-x-0 bottom-0 z-(--z-sticky) border-t border-border bg-card pb-[env(safe-area-inset-bottom)]"
+    :aria-label="$t('nav.app.label')"
+  >
+    <ul class="grid h-16 grid-cols-4">
+      <li v-for="item in APP_NAV" :key="item.to">
+        <NuxtLink
+          :to="item.to"
+          class="flex h-full flex-col items-center justify-center gap-1 text-xs font-medium transition-colors"
+          :class="isActive(item.to) ? 'text-primary' : 'text-muted-foreground hover:text-foreground'"
+          :aria-current="isActive(item.to) ? 'page' : undefined"
+        >
+          <component :is="APP_NAV_ICONS[item.icon]" class="size-6" />
+          <span>{{ $t(item.labelKey) }}</span>
+        </NuxtLink>
+      </li>
+    </ul>
+  </nav>
+</template>

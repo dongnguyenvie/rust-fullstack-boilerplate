@@ -1,0 +1,22 @@
+{
+  "extends": "./tsconfig.json",
+  "exclude": [
+    "node_modules",
+    "test",
+    "dist",
+    "**/*spec.ts",
+    ".prettierrc.mjs",
+    "eslint.config.mjs",
+    "jest.config.mjs",
+    "jest.config.ts",
+    "prisma",
+    "prisma.config.ts",
+    // One-off ops scripts, same reason `prisma` is excluded: compiling them
+    // widens the program's root past `src`, so output moves to `dist/src/**`
+    // while `nest-cli.json` still copies the generated Prisma client to
+    // `dist/modules/**`. The app then boots to `Cannot find module
+    // './generated/client'`.
+    "scripts",
+  ],
+  "compilerOptions": {}
+}

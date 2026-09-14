@@ -1,0 +1,87 @@
+---
+title: Chat
+description: One conversation per match — text and photo messages, realtime delivery over GraphQL subscriptions, read receipts, typing indicator, unread counts, ordering, closing rules and rate limits.
+order: 20
+---
+
+# Chat
+
+Principles P2, P3 and P4 ([Heart Flint](/specs/heart-flint/_index)) govern this whole
+document. Phase: 🟢 MVP.
+
+## Conversation
+
+| Rule | Value |
+|---|---|
+| CHA-1 | Exactly one conversation per match, created in the same transaction as the match. No match → no conversation. |
+| CHA-2 | A conversation has exactly the two matched members as participants (P4.1). Nobody else can read or write it; moderators see only the evidence attached to a report ([Moderation](/specs/heart-flint/moderation)). |
+| CHA-3 | A new conversation is empty. It appears in the **new matches** strip of the match list until the first message is sent, then moves to the conversation list. |
+| CHA-4 | A conversation is `open` or `closed`. A `closed` one is unreachable for both members (CHA-24 to CHA-29). |
+
+## Messages
+
+| Rule | Value |
+|---|---|
+| CHA-5 | Message types: `text` and `photo`. One type per message; a photo message has no caption in the MVP. |
+| CHA-6 | Text: 1–1000 characters after trimming leading/trailing whitespace. Empty or whitespace-only is rejected with `MESSAGE_EMPTY`; longer than 1000 with `MESSAGE_TOO_LONG`. |
+| CHA-7 | Photo: JPEG, PNG or HEIC (HEIC converted to JPEG on upload); max 10 MB before processing; longer edge resized to max 1600 px; EXIF (including GPS) stripped. Other types are rejected with `PHOTO_UNSUPPORTED`. |
+| CHA-8 | One photo per message. Chat photos go through the same automatic NSFW screening as profile photos ([Moderation](/specs/heart-flint/moderation#photo-pipeline)); the recipient sees the message only after the screening result is `approved` or `needs_review` is resolved. While pending, the sender sees it as `sending`. A rejected photo is removed and the sender gets `PHOTO_REJECTED`. |
+| CHA-9 | Every message has a client-generated `clientMessageId`. Sending the same `clientMessageId` twice in one conversation returns the existing message (idempotent retry). |
+| CHA-10 | Messages are immutable in the MVP: no edit, no unsend (Later). When a member deletes their account the match ends (ACC-60), so the conversation is unreadable for both; messages are purged under CHA-27. |
+| CHA-11 | Message status for the sender: `sending` → `sent` → `delivered` (recipient device received it) → `read`. |
+
+## Realtime
+
+| Rule | Value |
+|---|---|
+| CHA-12 | Transport: GraphQL subscriptions over WebSocket (`graphql-ws`), authenticated with the same JWT as HTTP. Mutations and queries stay on HTTP. |
+| CHA-13 | Subscriptions: `messageAdded(conversationId?)`, `conversationUpdated` (new last message, unread change, closed), `typingChanged(conversationId)`. A client with no `conversationId` receives events for all its conversations. |
+| CHA-14 | Events fan out through Redis pub/sub so any API instance can serve any socket. |
+| CHA-15 | On reconnect the client refetches messages with `after: <last known message id>`; no event is assumed to be delivered. The server never relies on the socket for correctness. |
+| CHA-16 | When the recipient has no active subscription, a push is sent ([Notifications](/specs/heart-flint/notifications)). |
+
+## Read receipts, typing, unread
+
+| Rule | Value |
+|---|---|
+| CHA-17 | `markConversationRead(conversationId, upToMessageId)` stores the reader's `lastReadMessageId`; it only moves forward. All messages up to it become `read` for the sender. |
+| CHA-18 | The client calls it when the chat screen is focused and the message is visible. Read receipts cannot be turned off in the MVP. |
+| CHA-19 | Typing: `setTyping(conversationId, isTyping)` is throttled to one call per 3 s on the client; the server expires the typing state after 5 s without a refresh and never persists it. Typing is not sent when the other side is blocked or the conversation is closed. |
+| CHA-20 | Unread count per conversation = messages from the other member with id > `lastReadMessageId`. The app badge = sum over open conversations, capped at display `99+`. Closed conversations count as 0. |
+
+## List
+
+| Rule | Value |
+|---|---|
+| CHA-21 | Conversation list is ordered by `lastMessageAt` descending; conversations without messages are excluded (they live in the new-matches strip). Ties break by conversation id descending. |
+| CHA-22 | Each row: other member's first photo and first name, last message preview (`📷 Photo` for photos), time, unread count. |
+| CHA-23 | Cursor-based pagination, 30 rows per page. Messages: newest first, 50 per page. |
+
+## Closing
+
+| Rule | Value |
+|---|---|
+| CHA-24 | **Unmatch** by either side closes the conversation (MAT-30, P4.3). It vanishes from both lists; the other member gets the generic `match.removed` event and nothing else (P3.1, P3.2). |
+| CHA-25 | **Block** (either direction), ban, and account deletion close the conversation the same way (P2.3, MAT-33); the other member cannot tell the reason. A block cannot be undone in the MVP (P2.6), so a blocked pair never regains the conversation. |
+| CHA-26 | **Report** also blocks, so CHA-25 applies. |
+| CHA-27 | Closed conversations and their messages are kept for 180 days for moderation evidence (P4.3, MAT-34), then hard-deleted. They are unreadable to both members throughout. Evidence snapshots attached to reports outlive this ([Safety](/specs/heart-flint/safety#report)). |
+| CHA-28 | A suspended or banned member cannot sign in ([Accounts](/specs/heart-flint/accounts#member-status)), so they cannot send. A `hidden` (auto-hidden) or `paused` member keeps their matches and chats and can still read and send. |
+| CHA-29 | Sending, reading or subscribing on a closed or non-existent conversation, or one the caller is not part of, fails with `NOT_FOUND` whatever the cause (P3.4, P4.2), so the reason is never revealed. |
+
+## Rate limits
+
+| Rule | Value |
+|---|---|
+| CHA-30 | Per member: max 30 messages per minute across all conversations, max 20 per minute in one conversation, max 1000 per day. Over the limit → `RATE_LIMITED` with `retryAfterSeconds`. |
+| CHA-31 | Photos: max 10 per hour per member. |
+| CHA-32 | Sending the same text (case-insensitive) to 5 different conversations within 10 minutes is flagged as spam ([Safety](/specs/heart-flint/safety#anti-spam)) and further sends are held. |
+
+## Acceptance
+
+1. Two members who match can exchange text; two who do not match cannot create a conversation (API returns `NOT_FOUND`, P4.2).
+2. A 1001-character message is rejected; a 1000-character one is accepted.
+3. After A blocks B, B's `sendMessage` fails with `NOT_FOUND` and B's conversation list no longer shows A.
+4. Replaying a `sendMessage` with the same `clientMessageId` creates one message.
+5. Marking read up to message N makes the sender's messages ≤ N `read`; marking an older id afterwards changes nothing.
+6. The 31st message within a minute is rejected with `RATE_LIMITED`.
+7. The conversation list is ordered by latest message; a new message moves its conversation to the top.

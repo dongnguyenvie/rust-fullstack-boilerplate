@@ -1,0 +1,128 @@
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { DELETABLE_FILE_STATUSES, FileFeatureType, FileStatus } from '@repo/core';
+import { PrismaService } from '../@core/prisma/prisma.service';
+import { S3Service } from '../@core/s3/s3.service';
+import type { File as FileRecord } from '../@core/prisma/generated';
+import { CreatePresignedUploadInput, FileOutput, PHOTO_TYPES } from './files.dto';
+
+const PHOTO_FEATURES: string[] = [FileFeatureType.PROFILE_PHOTO, FileFeatureType.CHAT_PHOTO];
+
+/** CFS pending → client PUT → confirm flow, scoped to the uploading user. */
+@Injectable()
+export class FilesService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly s3: S3Service,
+  ) {}
+
+  async createPresignedUpload(input: CreatePresignedUploadInput, userId: string) {
+    const isPhoto = PHOTO_FEATURES.includes(input.featureType);
+    if (
+      isPhoto &&
+      (!PHOTO_TYPES.includes(input.contentType) || input.fileSize > 10 * 1024 * 1024)
+    ) {
+      throw new BadRequestException('Photos must be JPEG, PNG or WebP, up to 10 MB.');
+    }
+    // Chat photos stay private (presigned reads); profile photos follow the input flag.
+    const isPublic = input.featureType !== FileFeatureType.CHAT_PHOTO && (input.isPublic ?? false);
+    const presigned = await this.s3.createPresignedUploadUrl({
+      folder: `files/${userId}/${input.featureType.toLowerCase()}${input.folder ? `/${input.folder}` : ''}`,
+      filename: input.filename,
+      contentType: input.contentType,
+      contentLength: input.fileSize,
+      expiresIn: input.expiresIn,
+      isPublic,
+    });
+    const record = await this.prisma.file.create({
+      data: {
+        ownerUserId: userId,
+        key: presigned.key,
+        bucket: presigned.bucket,
+        originalName: input.filename,
+        contentType: input.contentType,
+        size: input.fileSize,
+        folder: input.folder,
+        featureType: input.featureType,
+        isPublic,
+        status: FileStatus.PENDING,
+      },
+    });
+    return {
+      file: this.toDto(record),
+      uploadUrl: presigned.url,
+      expiresIn: presigned.expiresIn,
+      expiresAt: presigned.expiresAt,
+    };
+  }
+
+  async confirmUpload(id: string, userId: string): Promise<FileOutput> {
+    const record = await this.getOwned(id, userId);
+    if (record.status === FileStatus.UPLOADED || record.status === FileStatus.ATTACHED) return this.toDto(record);
+    if (record.status !== FileStatus.PENDING) throw new ConflictException('This upload is no longer available.');
+    const meta = await this.s3.getObjectMetadata(record.key, record.bucket);
+    if (!meta || meta.contentLength !== record.size || meta.contentType !== record.contentType) {
+      throw new BadRequestException(
+        'Uploaded file is missing or does not match the declared size and content type.',
+      );
+    }
+    const won = await this.prisma.file.updateMany({
+      where: { id, ownerUserId: userId, status: FileStatus.PENDING },
+      data: { status: FileStatus.UPLOADED, etag: meta.etag },
+    });
+    const current = await this.getOwned(id, userId);
+    if (!won.count && ![FileStatus.UPLOADED, FileStatus.ATTACHED].includes(current.status as FileStatus))
+      throw new ConflictException('Upload changed while confirming.');
+    return this.toDto(current);
+  }
+
+  async getFile(id: string, userId: string) {
+    return this.toDto(await this.getOwned(id, userId));
+  }
+
+  async deleteFile(id: string, userId: string) {
+    const record = await this.getOwned(id, userId);
+    const retired = await this.prisma.file.updateMany({
+      where: { id, ownerUserId: userId, status: { in: [...DELETABLE_FILE_STATUSES] } },
+      data: { status: FileStatus.DELETED },
+    });
+    if (!retired.count)
+      throw new ConflictException('An attached file cannot be deleted from the upload library.');
+    // Keep the tombstone: a still-valid PUT may recreate bytes until its URL expires.
+    // The orphan job deletes again after the maximum presign lifetime.
+    await this.s3.deleteObject(record.key, record.bucket);
+    return true;
+  }
+
+  async cleanupOrphans() {
+    const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    const records = await this.prisma.file.findMany({
+      where: { status: { in: [...DELETABLE_FILE_STATUSES] }, createdAt: { lt: cutoff } },
+      orderBy: { createdAt: 'asc' },
+      take: 100,
+    });
+    for (const record of records) {
+      const retired = await this.prisma.file.updateMany({
+        where: { id: record.id, status: { in: [...DELETABLE_FILE_STATUSES] } },
+        data: { status: FileStatus.DELETED },
+      });
+      if (!retired.count) continue; // An owner won the claim; leave its object intact.
+      await this.s3.deleteObject(record.key, record.bucket);
+      await this.prisma.file.deleteMany({ where: { id: record.id, status: FileStatus.DELETED } });
+    }
+  }
+
+  private async getOwned(id: string, userId: string) {
+    const record = await this.prisma.file.findFirst({ where: { id, ownerUserId: userId } });
+    if (!record) throw new NotFoundException('File not found.');
+    return record;
+  }
+
+  toDto(record: FileRecord): FileOutput {
+    return {
+      ...record,
+      featureType: record.featureType as FileFeatureType,
+      status: record.status as FileStatus,
+      url: record.isPublic ? this.s3.getPublicUrl(record.key, record.bucket) : undefined,
+    };
+  }
+}

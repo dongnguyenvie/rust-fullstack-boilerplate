@@ -1,0 +1,170 @@
+---
+title: Profile
+description: Onboarding, photos, profile fields, looking-for, preview, discovery settings, pause, and the contact-info text rules.
+order: 12
+depends_on: ['heart-flint/_index', 'heart-flint/accounts']
+---
+
+# Profile
+
+Modules: `profiles` (fields, onboarding, settings, pause, text rules) and `photos`
+(photo rows, order, moderation status; uploads go through `files`). Principles:
+[P1, P6](/specs/heart-flint/_index).
+
+## Onboarding
+
+- **PRO-1** A new member (status `onboarding`, see
+  [Accounts](/specs/heart-flint/accounts)) completes these steps in order:
+  1. first name, 2. birthday, 3. gender, 4. who to meet, 5. photos (≥ 2),
+  6. location. "Looking for" and the optional fields (PRO-30) are offered after
+  onboarding, not required.
+- **PRO-2** Each step is saved on the server when submitted. Reopening the app
+  resumes at the first step that is not complete.
+- **PRO-3** First name: 1–30 characters after trimming; Unicode letters
+  (Vietnamese diacritics included), spaces, `-` and `'` only → else
+  `INVALID_FIRST_NAME`. Text rules (PRO-70) apply. Editable later.
+- **PRO-4** Birthday: a calendar date. Age (P1.1) < 18 → `UNDERAGE`, the account
+  is deleted and the identity blocked for 365 days (P1.2). Age > 100 →
+  `INVALID_BIRTHDAY`. Before saving, the client shows "You're {age}. Your
+  birthday can't be changed later." and the member confirms; the API stores
+  `birthday` and `birthday_confirmed_at`. After that no member mutation accepts
+  `birthday` (P1.3) → `BIRTHDAY_LOCKED`.
+- **PRO-5** Gender: one of `woman`, `man`, `nonbinary`. `showGender`
+  (default `true`) controls whether it is printed on the card; it is always used
+  for filtering.
+- **PRO-6** Who to meet (`interestedIn`): a non-empty set of `woman`, `man`,
+  `nonbinary`. "Everyone" in the UI = all three. This is the same field as the
+  discovery-settings genders (PRO-52).
+- **PRO-7** Photos: at least 2 uploaded, non-rejected photos (PRO-20).
+- **PRO-8** Location: the device's latitude / longitude (GPS on mobile, browser
+  geolocation on web). Without granted permission onboarding cannot finish; the
+  screen explains why and links to the OS settings.
+- **PRO-9** When the last step is saved, status becomes `active` and
+  `onboarded_at = now`. Until then the member appears in no deck and every
+  swipe / deck call returns `ONBOARDING_REQUIRED`.
+
+## Location
+
+- **PRO-10** The client sends its location on every app open and when it moved
+  more than 1 km since the last update, at most once per 15 min. The API stores
+  the coordinates and `location_updated_at`.
+- **PRO-11** Exact coordinates are never returned to another member. Distance is
+  shown in whole km, rounded up, minimum 1 ("1 km away").
+- **PRO-12** The member's IANA time zone (from the device) is stored with the
+  location; it sets the super-like day boundary
+  ([DIS-41](/specs/heart-flint/discovery)). Default `UTC`.
+
+## Photos
+
+- **PRO-20** A profile has 2–9 photos. Uploading a 10th → `PHOTOS_MAX`.
+- **PRO-21** Accepted input: JPEG, PNG, WebP, HEIC; ≤ 10 MB; shortest side
+  ≥ 320 px → else `PHOTO_INVALID`. The server re-encodes to JPEG (longest side
+  ≤ 1600 px), strips all EXIF metadata (including GPS), and stores the original
+  nowhere.
+- **PRO-22** Photos have `position` 0–8, contiguous. Position 0 is the main photo
+  shown first on the card and in match lists. `reorderPhotos(ids[])` takes the
+  complete ordered list of the member's photo ids; any missing or foreign id →
+  `INVALID_ORDER`.
+- **PRO-23** Deleting a photo that would leave fewer than 2 non-rejected photos →
+  `PHOTOS_MIN`. Positions are compacted after a delete.
+- **PRO-24** Moderation status: `pending` → `approved` | `rejected`. Every upload
+  is screened automatically (NSFW classifier) within 60 s; below the threshold →
+  `approved`, otherwise it waits for a moderator. Details belong to the
+  moderation spec.
+- **PRO-25** Other members see only `approved` photos, in position order. The
+  owner sees all their photos with a "under review" badge on `pending` ones.
+- **PRO-26** A `rejected` photo is removed from the profile and the owner gets an
+  in-app notice "A photo was removed because it breaks the Community
+  Guidelines." If fewer than 2 non-rejected photos remain, the profile is left
+  out of decks until the member uploads more; the app prompts them.
+- **PRO-27** A profile with 0 approved photos is not shown in any deck
+  ([DIS-2](/specs/heart-flint/discovery)).
+
+## Profile fields
+
+All optional, all editable at any time, all shown on the card when set.
+
+| Field | Rule | ID |
+|---|---|---|
+| Bio | ≤ 500 characters, text rules apply | PRO-30 |
+| Interests | 0–5 keys from the fixed list below | PRO-31 |
+| Job title | ≤ 50 characters, text rules apply | PRO-32 |
+| Company | ≤ 50 characters, text rules apply | PRO-33 |
+| School | ≤ 80 characters, text rules apply | PRO-34 |
+| Height | integer cm, 120–220 | PRO-35 |
+| Looking for | one of `long_term`, `short_term`, `new_friends`, `not_sure` | PRO-36 |
+
+- **PRO-37** Interest keys live in `packages/core` and are translated (EN / VI);
+  the API rejects unknown keys → `INVALID_INTEREST`. MVP list (30):
+  `travel`, `hiking`, `camping`, `beach`, `gym`, `running`, `yoga`, `football`,
+  `badminton`, `swimming`, `cycling`, `cooking`, `coffee`, `food`, `wine`,
+  `music`, `concerts`, `karaoke`, `movies`, `anime`, `reading`, `writing`,
+  `photography`, `art`, `fashion`, `gaming`, `tech`, `pets`, `volunteering`,
+  `startups`.
+- **PRO-38** Height is shown in cm for every locale in MVP.
+
+## Preview
+
+- **PRO-40** "Preview" shows my own card exactly as another member would see it:
+  the API's `myCardPreview` returns the same card shape as the deck
+  ([DIS-13](/specs/heart-flint/discovery)), with approved photos only and
+  distance fixed to "1 km away".
+
+## Discovery settings
+
+- **PRO-50** Max distance: integer km, 2–160, default 80.
+- **PRO-51** Age range: `ageMin`, `ageMax` integers, 18 ≤ `ageMin` ≤ `ageMax` ≤ 80;
+  `80` means "80 and over". Default: own age − 5 to own age + 5, clamped to
+  18–80. Out of range → `INVALID_AGE_RANGE`.
+- **PRO-52** Genders shown: `interestedIn` (PRO-6), non-empty.
+- **PRO-53** `widenWhenEmpty` (UI: "Show people slightly out of my range when I
+  run out"): boolean, default `true` ([DIS-20](/specs/heart-flint/discovery)).
+- **PRO-54** Changes apply to the next deck request; cards already loaded on the
+  client are not re-filtered.
+- **PRO-55** These settings are also what other members are checked against
+  (two-way filters, P6.1).
+
+## Pause
+
+- **PRO-60** A member can pause their profile from Settings; status `paused`.
+- **PRO-61** While paused: they appear in no deck and no likes-you list, their
+  own deck call returns an empty deck with `paused: true` (no swiping), and
+  matches and chats keep working both ways.
+- **PRO-62** Likes they sent before pausing stay stored but are left out of the
+  targets' likes-you lists and decks until they unpause
+  ([MAT-25](/specs/heart-flint/matching)); no match can form with a paused
+  member.
+- **PRO-63** Unpause sets status back to `active` immediately. There is no limit
+  on how often a member pauses.
+
+## Text rules
+
+Apply to first name, bio, job title, company and school. The same checker lives
+in `packages/core` so clients can warn while typing; the API is authoritative.
+
+- **PRO-70** Reject phone numbers: any run of ≥ 8 digits after removing spaces,
+  `.`, `-`, `(`, `)` and `+`.
+- **PRO-71** Reject links: `http://`, `https://`, `www.`, or `<word>.<tld>` where
+  tld is one of `com`, `net`, `org`, `io`, `me`, `co`, `vn`, `app`, `link`, `ly`,
+  `gg`, `xyz` (case-insensitive).
+- **PRO-72** Reject email addresses (`<x>@<y>.<z>`).
+- **PRO-73** Reject social handles: `@` followed by ≥ 3 of `[A-Za-z0-9._]`, or one
+  of `instagram`, `insta`, `ig`, `snapchat`, `snap`, `sc`, `tiktok`, `telegram`,
+  `tele`, `zalo`, `facebook`, `fb`, `whatsapp`, `wa`, `line`, `kakao`, `wechat`
+  followed (after optional spaces) by `:` or `@` or `-` and a word.
+- **PRO-74** A rejected field returns `TEXT_CONTACT_INFO` with the field name and
+  the rule that matched; nothing is saved from that mutation.
+
+## Error codes
+
+| Code | Rule |
+|---|---|
+| `ONBOARDING_REQUIRED` | PRO-9 |
+| `INVALID_FIRST_NAME` | PRO-3 |
+| `UNDERAGE` / `INVALID_BIRTHDAY` / `BIRTHDAY_LOCKED` | PRO-4 |
+| `PHOTOS_MAX` / `PHOTOS_MIN` | PRO-20, PRO-23 |
+| `PHOTO_INVALID` | PRO-21 |
+| `INVALID_ORDER` | PRO-22 |
+| `INVALID_INTEREST` | PRO-37 |
+| `INVALID_AGE_RANGE` | PRO-51 |
+| `TEXT_CONTACT_INFO` | PRO-74 |

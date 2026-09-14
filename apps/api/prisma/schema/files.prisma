@@ -1,0 +1,25 @@
+// An S3 object uploaded through a presigned URL: PENDING until the client
+// confirms the PUT, ATTACHED once a feature (profile photo, chat photo) owns it.
+model File {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  ownerUserId  String   @map("owner_user_id") @db.Uuid
+  key          String
+  bucket       String
+  originalName String   @map("original_name")
+  contentType  String   @map("content_type")
+  size         Int
+  folder       String?
+  /// @FieldType({ name: 'FileFeatureType', from: '@repo/core', output: true, input: true })
+  featureType  String   @map("feature_type")
+  isPublic     Boolean  @default(false) @map("is_public")
+  /// @FieldType({ name: 'FileStatus', from: '@repo/core', output: true, input: true })
+  status       String   @default("PENDING")
+  etag         String?
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([bucket, key])
+  @@index([ownerUserId, status])
+  @@index([status, createdAt])
+  @@map("files")
+}

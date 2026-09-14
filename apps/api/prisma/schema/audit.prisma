@@ -1,0 +1,34 @@
+/// Append-only record of who changed what through an admin surface.
+///
+/// `beforeState`/`afterState` are redacted at write time — an audit log that
+/// captures a member's phone number or message text has turned an accountability
+/// control into a second copy of the data it was meant to protect.
+model AdminAuditEvent {
+  id      String  @id @default(uuid(7)) @db.Uuid
+  actorId String? @map("actor_id") @db.Uuid
+
+  /// @FieldType({ name: 'AdminAuditAction', from: '@modules/admin/admin-audit-vocabulary', output: true, input: true })
+  action     String  @map("action")
+  /// @FieldType({ name: 'AdminAuditEntity', from: '@modules/admin/admin-audit-vocabulary', output: true, input: true })
+  entityType String  @map("entity_type")
+  entityId   String? @map("entity_id")
+
+  /// Ties an audit row to the request and to any provider call it caused.
+  requestId String? @map("request_id")
+
+  beforeState Json? @map("before_state") @db.JsonB
+  afterState  Json? @map("after_state") @db.JsonB
+
+  /// Hashed, not stored raw: enough to spot one actor across events without
+  /// keeping an identifier nobody needs to read back.
+  actorIpHash   String? @map("actor_ip_hash")
+  userAgentHash String? @map("user_agent_hash")
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  actor User? @relation(fields: [actorId], references: [id])
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@map("admin_audit_events")
+}

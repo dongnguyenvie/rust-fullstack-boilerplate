@@ -1,0 +1,64 @@
+ls:
+  apps/api/src:
+    .dir: kebab-case | regex:^@[a-z][a-z0-9-]*$
+    .ts: kebab-case
+    .module.ts: kebab-case
+    .service.ts: kebab-case
+    .controller.ts: kebab-case
+    .resolver.ts: kebab-case
+    .guard.ts: kebab-case
+    .decorator.ts: kebab-case
+    .interceptor.ts: kebab-case
+    .filter.ts: kebab-case
+    .pipe.ts: kebab-case
+    .strategy.ts: kebab-case
+    .dto.ts: kebab-case
+    .enum.ts: kebab-case
+    .input.ts: kebab-case
+    .model.ts: kebab-case
+    .output.ts: kebab-case
+
+  apps/mobile/src:
+    .dir: kebab-case
+    .ts: kebab-case
+    .tsx: kebab-case
+    .css: kebab-case
+
+  apps/mobile/app:
+    # Expo Router syntax, not naming choices: route groups (tabs), dynamic
+    # segments [id] / [...slug], and the _layout / +not-found special files.
+    .dir: kebab-case | regex:^\(.*\)$ | regex:^\[.*\]$
+    .ts: kebab-case | regex:^_layout$ | regex:^\+[a-z-]+$ | regex:^\[.*\]$
+    .tsx: kebab-case | regex:^_layout$ | regex:^\+[a-z-]+$ | regex:^\[.*\]$
+
+  apps/specs/src:
+    .dir: kebab-case
+    .ts: kebab-case
+    .tsx: kebab-case
+    .css: kebab-case
+
+  apps/specs/specs:
+    .dir: kebab-case
+    .md: kebab-case | regex:^_index$
+
+  packages/core/src:
+    .dir: kebab-case
+    .ts: kebab-case
+
+  packages/email/src:
+    .dir: kebab-case
+    .ts: kebab-case
+    .tsx: kebab-case
+
+ignore:
+  - node_modules
+  - dist
+  - .next
+  - .turbo
+  - .claude
+  - .opencode
+  - .git
+  - apps/api/src/@generated-dto
+  - apps/api/src/modules/@core/prisma/generated
+  - apps/mobile/.expo
+  - apps/api/prisma/migrations

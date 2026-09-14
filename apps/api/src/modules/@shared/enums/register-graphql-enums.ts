@@ -1,0 +1,54 @@
+import { registerEnumType } from '@nestjs/graphql';
+
+import { FileFeatureType, FileStatus, PermissionKey, Privilege, RoleName, TwoFactorMethod } from '@repo/core';
+import { AdminAuditAction, AdminAuditEntity } from '@modules/admin/admin-audit-vocabulary';
+
+// Register all enums used in GraphQL schema (code-first approach).
+// Import this file once in AppModule to ensure enums are registered before schema generation.
+//
+// Most enums live in @repo/core because web and mobile share them.
+// Only this registration is Nest-specific, so only it stays here.
+registerEnumType(Privilege, {
+  name: 'Privilege',
+  description: 'Numeric privilege flags for access control',
+});
+
+registerEnumType(RoleName, {
+  name: 'RoleName',
+  description: 'Seeded staff roles',
+});
+
+registerEnumType(PermissionKey, {
+  name: 'PermissionKey',
+  description: 'Permission keys used by the policy guards',
+});
+
+registerEnumType(TwoFactorMethod, {
+  name: 'TwoFactorMethod',
+  description: 'Two-factor authentication method',
+});
+
+registerEnumType(FileStatus, {
+  name: 'FileStatus',
+  description: 'Lifecycle of an uploaded file',
+});
+
+registerEnumType(FileFeatureType, {
+  name: 'FileFeatureType',
+  description: 'Feature surface an uploaded file belongs to',
+});
+
+// ── Stored on a row ─────────────────────────────────────────────────────────
+//
+// Internal state rather than anything a member chooses, but the generated
+// Prisma models expose them, so they must be registered too.
+
+registerEnumType(AdminAuditAction, {
+  name: 'AdminAuditAction',
+  description: 'Action recorded by the admin audit log',
+});
+
+registerEnumType(AdminAuditEntity, {
+  name: 'AdminAuditEntity',
+  description: 'Entity type recorded by the admin audit log',
+});

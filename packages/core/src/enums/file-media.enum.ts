@@ -1,0 +1,27 @@
+/**
+ * File vocabularies stored in the database and exposed over GraphQL. Centralised
+ * because the API writes the rows and the clients build uploads from the same
+ * closed sets.
+ */
+
+export enum FileStatus {
+  PENDING = 'PENDING',
+  UPLOADED = 'UPLOADED',
+  ATTACHED = 'ATTACHED',
+  DELETED = 'DELETED',
+}
+
+export enum FileFeatureType {
+  PROFILE_PHOTO = 'PROFILE_PHOTO',
+  CHAT_PHOTO = 'CHAT_PHOTO',
+}
+
+/**
+ * `ATTACHED` must never be here: an attached file backs a live profile photo or
+ * chat message, so the orphan cleanup deleting its S3 object would break it.
+ */
+export const DELETABLE_FILE_STATUSES: readonly FileStatus[] = [
+  FileStatus.PENDING,
+  FileStatus.UPLOADED,
+  FileStatus.DELETED,
+];

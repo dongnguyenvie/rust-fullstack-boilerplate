@@ -1,0 +1,15 @@
+{
+  "expo": {
+    "name": "Heart Flint",
+    "slug": "heart-flint",
+    "scheme": "heartflint",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "plugins": ["expo-router", "expo-localization"],
+    "experiments": { "typedRoutes": true },
+    "ios": { "bundleIdentifier": "app.heartflint.mobile", "supportsTablet": false },
+    "android": { "package": "app.heartflint.mobile" }
+  }
+}

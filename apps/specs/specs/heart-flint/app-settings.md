@@ -1,0 +1,78 @@
+---
+title: App settings
+description: EN and VI languages, legal pages and their versions, contact support and feedback, force update and maintenance mode.
+order: 25
+---
+
+# App settings
+
+Phase: 🟢 MVP.
+
+## Language
+
+| Rule | Value |
+|---|---|
+| APP-1 | Supported locales: `en` and `vi`. Default is **`en`**. |
+| APP-2 | First launch: use `en` regardless of the device locale. The language picker is on the first screen and in Settings → Language. (Decision: no auto-detect, so the default stays predictable.) |
+| APP-3 | The choice is stored on the device immediately and, once signed in, on the member profile (`locale`), so push text and emails follow it across devices. The server's value wins when the member signs in on a new device. |
+| APP-4 | Switching language applies at once without restart. Dates, relative times and numbers use the locale. |
+| APP-5 | **No UI text is hard-coded.** Every user-visible string is a translation key present in both `en` and `vi`; a missing `vi` key falls back to `en`. API errors return a stable `code`; the clients map it to text. |
+| APP-6 | Server-originated texts (push, email OTP subject/body, report reasons, moderation notices) exist in both languages. |
+| APP-7 | The web app uses the same keys, `/` is English, `/vi/...` is Vietnamese for public pages. |
+
+## Legal pages
+
+| Document | Slug | Where |
+|---|---|---|
+| Terms of Service | `terms` | Web `/terms`; app: Settings → Legal and sign-up |
+| Privacy Policy | `privacy` | Web `/privacy`; same |
+| Community Guidelines | `community-guidelines` | Web `/community-guidelines`; same, and linked from rejection and warning notices |
+
+| Rule | Value |
+|---|---|
+| APP-8 | Each document has a `version` (e.g. `2026-11-01`), a `locale`, a body and `publishedAt`. Both languages are published together under the same version. |
+| APP-9 | The app renders the same content as the web page (WebView or markdown); there is a single source of truth in the API. |
+| APP-10 | Acceptance of Terms and Privacy at sign-up is recorded as defined in Accounts (ACC-25, ACC-26): the client sends the current `tosVersion` and `privacyVersion` from `appConfig`. |
+| APP-11 | Publishing a new Terms or Privacy version makes every member accept it again: until they do, the API returns `CONSENT_REQUIRED` (ACC-27) and the app shows a blocking "We updated our terms" screen with Accept (`acceptConsent`) or Sign out. |
+| APP-12 | Community Guidelines are not accepted separately; they are linked from the Terms, from the report flow, and from photo-rejection and warning notices (PRO-26). |
+| APP-13 | Legal pages are public (no sign-in), indexable, and show their version and date. |
+| APP-14 | The sign-up screen shows the checkbox "I agree to the Terms and Privacy Policy" with links, before a code is requested or the Google/Apple sheet opens (ACC-25). |
+
+## Support
+
+| Rule | Value |
+|---|---|
+| APP-15 | Settings → Help has **Contact support** and **Send feedback**. Both open one form: category (`account`, `payment`, `safety`, `bug`, `feedback`), message (10–2000 chars), optional screenshot (≤ 5 MB), and prefilled app version, platform and member id. |
+| APP-16 | Signed-out users can use the same form from the public `/support` page and from the sign-in screen, with an email field. |
+| APP-17 | Submission creates a `support_ticket` and emails the support inbox. The requester gets an on-screen confirmation and a confirmation email in their language. |
+| APP-18 | Rate limit: 5 tickets per member (or per IP when signed out) per day. |
+| APP-19 | Tickets are managed in the admin console ([Admin](/specs/heart-flint/admin#screens)) with statuses `open`, `answered`, `closed`. Replies are sent by email. |
+| APP-20 | `safety` category tickets are sorted first. Reporting a member must still use the report flow, which the form links to. |
+
+## Force update and maintenance mode
+
+| Rule | Value |
+|---|---|
+| APP-21 | The app calls the public `appConfig` query (no auth) at every cold start and on every foreground after ≥ 15 min. Result: `minVersion{ios,android,web}`, `recommendedVersion{...}`, `maintenance{enabled,message{en,vi},until}`, `storeUrl{ios,android}`, `tosVersion`, `privacyVersion`. |
+| APP-22 | If the app version < `minVersion` for its platform: a **blocking** "Update required" screen with a button to the store; nothing else is reachable. |
+| APP-23 | If the version < `recommendedVersion` (but ≥ min): a dismissible banner, shown at most once per 7 days. |
+| APP-24 | Versions compare as semantic versions (`major.minor.patch`); builds are ignored. |
+| APP-25 | If `maintenance.enabled`: a blocking maintenance screen with the localised message and `until` when set. Admins (web) are exempt. The screen retries `appConfig` every 30 s. |
+| APP-26 | The API also rejects requests from a client version < `minVersion` with HTTP 426 / `CLIENT_OUTDATED`, so old builds can't bypass the screen. The client sends `x-app-version` and `x-app-platform` on every request and WebSocket connect. |
+| APP-27 | `appConfig` is fail-open: if it can't be fetched (network), the app continues with the last cached values; it is not a reason to lock a user out. |
+| APP-28 | Values are edited in the admin console ([Admin](/specs/heart-flint/admin)) by role `admin` and written to the audit log. |
+
+## Other settings kept in the Settings screen
+
+Notification toggles ([Notifications](/specs/heart-flint/notifications)), past matches
+for reporting ([Safety](/specs/heart-flint/safety#report)), sessions and sign-out
+(Accounts), delete account (Accounts), subscription status
+([Subscriptions](/specs/heart-flint/subscriptions)), app version.
+
+## Acceptance
+
+1. A fresh install on a Vietnamese phone starts in English; switching to Vietnamese updates every screen with no restart and no English-only strings.
+2. With `minVersion.ios = 1.2.0`, an iOS 1.1.9 build shows the update screen; 1.2.0 does not; Android is unaffected.
+3. With maintenance on, a signed-in app shows the maintenance screen; turning it off lets the app resume within 30 s.
+4. Publishing a new Terms version blocks existing members with `CONSENT_REQUIRED` until they accept; the acceptance row stores the version (ACC-26).
+5. A support ticket from a signed-out user appears in the admin tickets screen.

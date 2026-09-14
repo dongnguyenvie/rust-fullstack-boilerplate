@@ -1,0 +1,233 @@
+---
+title: Accounts
+description: Sign-in with email OTP, Google and Apple; linked identities, consent, device sessions, recovery, change email, delete account, ban list, admin accounts.
+order: 11
+depends_on: ['heart-flint/_index']
+---
+
+# Accounts
+
+Module: `auth` (challenges, identities, sessions, admin login) and `users` (user
+row, status, consent, deletion). Principles: [P1, P3](/specs/heart-flint/_index).
+
+A **user** is one account. It has one or more **identities** (ways to sign in),
+one or more **sessions** (one per device), and — for members — one profile
+([Profile](/specs/heart-flint/profile)).
+
+## Member status
+
+| Status | Set by | Can sign in | Visible to others |
+|---|---|---|---|
+| `onboarding` | account creation | yes | no |
+| `active` | onboarding complete | yes | yes |
+| `paused` | member ([PRO-60](/specs/heart-flint/profile)) | yes | matches / chats only |
+| `hidden` | moderation auto-hide | yes | matches / chats only |
+| `suspended` | moderator | no — `ACCOUNT_SUSPENDED` with `until` | no |
+| `banned` | moderator | no — `ACCOUNT_BANNED` | no |
+| `deleted` | member (ACC-60) | only to restore (ACC-62) | no |
+
+## Email OTP
+
+- **ACC-1** The client sends `requestEmailOtp(email, locale)`. The API trims and
+  lower-cases the email and checks it against RFC 5322 "addr-spec" with a max
+  length of 254; invalid → `INVALID_EMAIL`.
+- **ACC-2** The response is identical whether or not the email belongs to an
+  account, is banned or is deleted (`{ challengeId, resendAvailableAt }`). Ban /
+  deletion is revealed only after the code is verified, i.e. only to the owner
+  of the inbox.
+- **ACC-3** The code is 6 digits (`000000`–`999999`), drawn from a CSPRNG.
+- **ACC-4** The code expires 10 minutes after it was issued → `OTP_EXPIRED`.
+- **ACC-5** The code is stored only as `HMAC-SHA256(serverSecret, challengeId + code)`;
+  the plain code is never stored, logged or returned by the API.
+- **ACC-6** A challenge allows 5 wrong attempts. The 5th wrong attempt
+  invalidates it → `OTP_LOCKED`; the member must request a new code. Each wrong
+  attempt returns `OTP_INVALID` with `attemptsLeft`.
+- **ACC-7** A new code for the same email can be requested 60 s after the
+  previous one at the earliest → `OTP_COOLDOWN` with `retryAfterSeconds`.
+- **ACC-8** Requesting a new code invalidates every earlier open challenge for
+  that email.
+- **ACC-9** Rate limits: 10 codes per email per rolling 24 h, 30 code requests
+  per IP per rolling hour → `RATE_LIMITED` with `retryAfterSeconds`.
+- **ACC-10** A correct code is single-use. `verifyEmailOtp(challengeId, code, consent?, device)`
+  then signs in to the user owning that email identity, or creates a user in
+  status `onboarding` if none exists (consent required, ACC-25).
+- **ACC-11** The OTP email is sent in the `locale` passed in ACC-1 (`en` or `vi`,
+  default `en`), subject and body from translation keys, and contains no link.
+
+## Google and Apple
+
+- **ACC-13** The client performs the native Google / Apple sign-in and sends the
+  **id token** (plus the raw nonce for Apple) to `signInWithGoogle` /
+  `signInWithApple`. The API verifies: signature against the provider JWKS
+  (cached ≤ 24 h), `iss`, `aud` ∈ the configured client IDs (iOS, Android, web),
+  `exp` in the future, and for Apple `nonce == sha256(rawNonce)`. Any failure →
+  `INVALID_ID_TOKEN`. No Auth0 or third-party broker.
+- **ACC-14** An identity is keyed by `(provider, sub)`, never by email.
+- **ACC-15** If `(provider, sub)` is unknown and the token has `email_verified = true`
+  and that email equals an existing user's email identity, the new identity is
+  linked to that user. Otherwise a new user is created (consent required,
+  ACC-25).
+- **ACC-16** Apple sends name and email only on the first sign-in; the API
+  stores them then. An Apple private-relay email is a valid contact email.
+- **ACC-17** For Apple, the client also sends the `authorizationCode` on sign-in;
+  the API exchanges it for a refresh token and stores it encrypted, so it can
+  revoke the Apple grant on account deletion (ACC-63).
+
+## Identities
+
+- **ACC-20** A user has 1–3 identities: at most one `email`, one `google`, one
+  `apple`. An email (lower-cased) and a `(provider, sub)` belong to at most one
+  user (unique constraints).
+- **ACC-21** A signed-in member can link another identity from Settings: Google /
+  Apple by id token (ACC-13), email by OTP to that address (ACC-1–ACC-10). If it
+  belongs to another user → `IDENTITY_IN_USE`.
+- **ACC-22** Unlinking is allowed only while at least 1 other identity remains →
+  else `LAST_IDENTITY`.
+- **ACC-23** `user.email` (where account emails go) is the email identity if
+  present, else the email from the Google identity, else from the Apple one.
+
+## Consent
+
+- **ACC-25** Creating a user requires `consent = { tosVersion, privacyVersion }`
+  equal to the current versions in app config. Missing → `CONSENT_REQUIRED`;
+  stale → `CONSENT_OUTDATED`. No user row is created in either case. The client
+  shows the ToS / Privacy checkbox before it requests a code or opens the
+  Google / Apple sheet, so the consent is always sent.
+- **ACC-26** Each acceptance is an append-only row: `user_id`, `document`
+  (`tos` | `privacy`), `version`, `accepted_at` (server time, UTC), `ip`,
+  `platform` (`ios` | `android` | `web`), `app_version`.
+- **ACC-27** When a new ToS or Privacy version is published, every member must
+  accept it again: all API calls except `acceptConsent`, `signOut`,
+  `deleteAccount` and the legal-document queries return `CONSENT_REQUIRED` until
+  they do.
+
+## Sessions
+
+- **ACC-30** Access token: JWT signed by the API (HS256 or EdDSA), TTL 15 min,
+  claims `sub` (user id), `sid` (session id), `typ = member`.
+- **ACC-31** Refresh token: 256-bit random opaque string, stored as SHA-256 hash,
+  TTL 30 days sliding (each refresh extends it by 30 days from now). Every
+  refresh returns a new pair and invalidates the old refresh token (rotation).
+- **ACC-32** Presenting an already-rotated refresh token revokes that session →
+  `SESSION_REVOKED`. Clients must serialise refresh calls.
+- **ACC-33** A session belongs to one device: `device_id` (UUID generated and
+  persisted by the client), `platform`, `device_name`, `app_version`,
+  `last_used_at`, `ip`. Signing in again on the same `device_id` revokes that
+  device's previous session.
+- **ACC-34** A user has at most 10 active sessions; creating the 11th revokes
+  the one with the oldest `last_used_at`.
+- **ACC-35** Settings lists active sessions (device name, platform, last used,
+  "this device").
+- **ACC-36** Every request checks that the `sid` is still active (Redis-cached
+  session state); revocation takes effect on the next request, not at
+  access-token expiry.
+- **ACC-37** Sign out revokes the current session and deletes its push token.
+- **ACC-38** Sign out everywhere revokes every session of the user, including
+  the current one, and deletes all their push tokens.
+- **ACC-39** Suspension, ban and deletion revoke all sessions of the user in
+  the same transaction as the status change.
+
+## Recovery and change email
+
+- **ACC-45** A member who lost access to their email signs in with a linked
+  Google or Apple identity and lands in the same account.
+- **ACC-46** A member with no other identity has no self-service recovery; the
+  sign-in screen links to Support.
+- **ACC-47** Change email: the signed-in member enters a new email, receives an
+  OTP there (ACC-1–ACC-10), and on success the email identity is replaced. If the
+  new email belongs to another user → `IDENTITY_IN_USE`. A notice is sent to the
+  old address: "Your email was changed. If this wasn't you, contact support."
+- **ACC-48** A member signed in only with Google / Apple can add an email
+  identity the same way (ACC-21).
+
+## Delete account
+
+- **ACC-60** Settings → Delete account → confirm screen → `deleteAccount`. No
+  OTP or password is required. In one transaction: status `deleted`,
+  `deleted_at = now`, all sessions revoked and push tokens deleted, every match
+  ended (the other member gets the generic `match.removed`, P3.2). The profile
+  disappears from every deck and likes-you list immediately. The confirm screen
+  states that an App Store / Google Play subscription must be cancelled in the
+  store.
+- **ACC-61** 30 days after `deleted_at`, a purge job hard-deletes the profile,
+  photos (database rows and storage objects), swipes, identities, sessions and
+  consent rows. Kept: ban-list hashes (ACC-70), reports about the user and their
+  evidence (180 days, P4.3), audit log entries, and anonymous counters.
+- **ACC-62** Signing in with an identity of a `deleted` account within the 30
+  days returns `ACCOUNT_PENDING_DELETION` with `purgeAt`. The client offers
+  "Restore account"; `restoreAccount` sets status back to `active` (or
+  `onboarding` if it never finished) with profile, photos, swipes and blocks
+  intact. Ended matches stay ended.
+- **ACC-63** On deletion the API revokes the user's Apple grant (Apple
+  `revoke` endpoint) if an Apple identity exists. Failure is retried by the
+  purge queue and does not block deletion.
+- **ACC-64** Deleting a banned or suspended account is allowed; the ban-list
+  entries remain.
+
+## Ban list
+
+- **ACC-70** Banning a user adds every identity value of that user to the ban
+  list as `HMAC-SHA256(serverSecret, value)`: the canonical email (ACC-73), each
+  `google:<sub>` and `apple:<sub>`.
+- **ACC-71** OTP verification or Google / Apple sign-in whose value is on the
+  ban list returns `ACCOUNT_BANNED` and creates no user.
+- **ACC-72** Linking or changing to a banned identity returns `ACCOUNT_BANNED`
+  and does not change the account.
+- **ACC-73** Canonical email for ban checks: trim, lower-case, drop everything
+  from `+` to `@` in the local part; for `gmail.com` and `googlemail.com` also
+  remove dots in the local part and use `gmail.com`. Identity uniqueness
+  (ACC-20) uses the plain lower-cased email, not the canonical one.
+- **ACC-74** The under-18 block (P1.2) uses the same hash list with an expiry of
+  365 days.
+
+## Admin accounts
+
+- **ACC-80** Admins are a separate table and token type. There is no admin
+  self sign-up: the first admin is seeded, later admins are created by an admin
+  in the console.
+- **ACC-81** Admin sign-in is email + password. Password ≥ 12 characters,
+  hashed with argon2id.
+- **ACC-82** TOTP 2FA (RFC 6238, SHA-1, 6 digits, 30 s step, ±1 step tolerance)
+  is mandatory; an admin without TOTP must set it up before any other admin
+  call. Setup issues 10 single-use recovery codes (stored hashed).
+- **ACC-83** 5 failed password or TOTP attempts within 15 min lock the admin
+  account for 15 min → `ADMIN_LOCKED`.
+- **ACC-84** Admin access token: `typ = admin`, TTL 15 min; refresh token
+  absolute TTL 12 h (no sliding). Member tokens are rejected on admin
+  operations and admin tokens on member operations → `UNAUTHENTICATED`.
+- **ACC-85** Admin roles: `moderator`, `admin`. Every admin sign-in, failed
+  sign-in, TOTP reset and admin creation is written to the audit log.
+- **ACC-86** Admin authority is RBAC: a role grants a fixed set of
+  `resource:verb` permissions (catalog in `packages/core`
+  `rbac.constant.ts`), and every admin operation checks one permission.
+  The role → permission table is the one in admin.md (Roles and
+  permissions); role and admin management needs `admin:write` (ADM-3).
+  `moderator` is the default role for newly created
+  admins. A `SUPER_ADMIN` privilege flag on the seeded first admin is a
+  break-glass bypass of every permission check.
+
+## Post-MVP
+
+- Phone number + SMS OTP sign-in (ban list then also stores phone hashes).
+- Sign in with Facebook.
+- Download my personal data.
+
+## Error codes
+
+| Code | Rule |
+|---|---|
+| `INVALID_EMAIL` | ACC-1 |
+| `OTP_EXPIRED` | ACC-4 |
+| `OTP_INVALID` | ACC-6 |
+| `OTP_LOCKED` | ACC-6 |
+| `OTP_COOLDOWN` | ACC-7 |
+| `RATE_LIMITED` | ACC-9 |
+| `INVALID_ID_TOKEN` | ACC-13 |
+| `IDENTITY_IN_USE` | ACC-21, ACC-47 |
+| `LAST_IDENTITY` | ACC-22 |
+| `CONSENT_REQUIRED` / `CONSENT_OUTDATED` | ACC-25, ACC-27 |
+| `SESSION_REVOKED` | ACC-32 |
+| `ACCOUNT_SUSPENDED` / `ACCOUNT_BANNED` | status table, ACC-71 |
+| `ACCOUNT_PENDING_DELETION` | ACC-62 |
+| `UNDERAGE` | P1.2, PRO-4 |
+| `ADMIN_LOCKED` | ACC-83 |

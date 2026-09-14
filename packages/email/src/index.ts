@@ -1,0 +1,87 @@
+import { createElement, type ComponentType } from 'react';
+import { render } from '@react-email/render';
+import { OtpCode, otpCodeCopy, type OtpCodeProps } from './templates/otp-code';
+
+/**
+ * Every template, keyed by the name a queued job carries.
+ *
+ * The name is a stable wire value: a job enqueued before a deploy must still
+ * resolve after it, so renaming a key is a breaking change even though nothing
+ * in the type system says so.
+ */
+export interface EmailTemplates {
+  'otp-code': OtpCodeProps;
+}
+
+export type EmailTemplateName = keyof EmailTemplates;
+
+interface TemplateEntry<P> {
+  component: ComponentType<P>;
+  subject: (props: P) => string;
+}
+
+const registry: { [K in EmailTemplateName]: TemplateEntry<EmailTemplates[K]> } = {
+  'otp-code': {
+    component: OtpCode,
+    subject: (p) => otpCodeCopy[p.locale ?? 'en'].subject(p.code),
+  },
+};
+
+export interface RenderedEmail {
+  subject: string;
+  html: string;
+  /**
+   * Always sent alongside the HTML. Some clients render it instead, and a
+   * multipart message without it is far more likely to be marked as spam.
+   */
+  text: string;
+}
+
+/**
+ * Every template's single `<Heading as="h1">` (`components/heading.tsx`)
+ * would otherwise come out SHOUTING IN ALL CAPS — html-to-text's default
+ * `format: 'heading'` upper-cases by convention. Purely a text-conversion
+ * setting: nothing here touches the HTML, which never applied that styling.
+ */
+const PLAIN_TEXT_OPTIONS = {
+  selectors: (['h1', 'h2', 'h3', 'h4', 'h5', 'h6'] as const).map((selector) => ({
+    selector,
+    format: 'heading' as const,
+    options: { uppercase: false },
+  })),
+};
+
+/**
+ * Render a template to the three parts a transport needs.
+ *
+ * This package deliberately does not send: it has no transport, no API key and
+ * no retry policy. Delivery belongs to whoever owns the queue, so that a
+ * template change never touches sending credentials.
+ */
+export async function renderEmail<K extends EmailTemplateName>(
+  name: K,
+  props: EmailTemplates[K],
+): Promise<RenderedEmail> {
+  const entry = registry[name];
+  // The registry is keyed by the same union `name` comes from, but TS resolves
+  // the lookup to a union of entries rather than the matching one, so the
+  // component type has to be re-asserted here.
+  const element = createElement(entry.component as ComponentType<EmailTemplates[K]>, props);
+
+  const [html, text] = await Promise.all([
+    render(element),
+    render(element, { plainText: true, htmlToTextOptions: PLAIN_TEXT_OPTIONS }),
+  ]);
+
+  return { subject: entry.subject(props), html, text };
+}
+
+/** Template names, for validating a job payload before it reaches renderEmail. */
+export const emailTemplateNames = Object.keys(registry) as EmailTemplateName[];
+
+export function isEmailTemplateName(value: unknown): value is EmailTemplateName {
+  return typeof value === 'string' && Object.prototype.hasOwnProperty.call(registry, value);
+}
+
+export { theme } from './theme';
+export type { EmailLocale, OtpCodeProps } from './templates/otp-code';

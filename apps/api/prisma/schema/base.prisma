@@ -1,0 +1,19 @@
+// Generators and datasource. Models live in one file per module next to this
+// one (users, auth, roles, files, audit, …); Prisma reads the whole folder.
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../../src/modules/@core/prisma/generated"
+}
+
+generator nestgraphql {
+  provider    = "node node_modules/prisma-nestjs-graphql"
+  output      = "../../src/@generated-dto"
+  emitBlocks  = ["models"]
+  purgeOutput = true
+  reExport    = Single
+}
+
+datasource db {
+  provider = "postgresql"
+}

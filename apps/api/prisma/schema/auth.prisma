@@ -1,0 +1,18 @@
+// One pending second-factor code (EMAIL method) for a staff sign-in.
+model TwoFactorChallenge {
+  id       String @id @default(uuid(7)) @db.Uuid
+  userId   String @map("user_id") @db.Uuid
+  /// @FieldType({ name: 'TwoFactorMethod', from: '@repo/core', output: true, input: true })
+  method   String
+  codeHash String @map("code_hash")
+  attempts Int    @default(0)
+
+  expiresAt  DateTime  @map("expires_at")
+  consumedAt DateTime? @map("consumed_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@map("two_factor_challenges")
+}

@@ -1,0 +1,68 @@
+# Heart Flint monorepo
+
+Tinder-style dating app. Product scope and business-logic principles:
+`SUMMARY.md`. Business spec: `apps/specs/specs/heart-flint/` (start at `_index.md`).
+Tickets: Linear project `heart-flint`, team `NOL`.
+
+This repo started as a copy of st-booking (a vacation-rental booking engine). The
+original lives read-only at `../_reference/st-booking/`; diff with
+`git diff st-booking-baseline -- <path>`. Booking-domain code (listings, booking,
+availability, payments, integrations, partner-api, messaging email inbox,
+contact/enquiry, coupons, channel sync, Hostaway, Cleanover, Mailgun, Stripe) is
+being removed. Never copy booking logic back in.
+
+## Apps
+
+| Path | What |
+|---|---|
+| `apps/api` | NestJS + GraphQL (Apollo) + Prisma 7 + Postgres + Redis + BullMQ, port 7001 |
+| `apps/web` | Nuxt 3 + shadcn-vue + Tailwind: web version of the app (swipe, matches, chat, profile), public legal pages, admin console |
+| `apps/mobile` | Expo (latest SDK) + Expo Router + NativeWind + React Native Reusables |
+| `apps/specs` | Spec hub (markdown), port 3002 |
+| `packages/core` | Shared enums and constants used by api, web and mobile |
+
+## Naming
+
+- Folders and files are kebab-case (`.ls-lint.yml` enforces it; run `pnpm lint:names`).
+- API infrastructure modules carry an `@` prefix: `@core`, `@shared`, `@queue`.
+- API domain modules are kebab-case, plural where the noun counts:
+  `auth`, `users`, `profiles`, `photos`, `discovery`, `swipes`, `matches`, `chats`,
+  `safety`, `moderation`, `notifications`, `subscriptions`, `app-config`, `support`, `admin`.
+- One module per folder: `<name>.module.ts`, `<name>.service.ts`, `<name>.resolver.ts`,
+  `dtos/`. Match the style of `@core` and `auth`.
+- Prisma: one schema file per domain in `apps/api/prisma/schema/<module>.prisma`.
+  Models PascalCase singular, tables and columns snake_case via `@@map` / `@map`.
+- Web: feature code under `apps/web/modules/<feature>/`; routes in `apps/web/pages/`.
+- Mobile: routes in `apps/mobile/app/`; feature code in `apps/mobile/src/features/<feature>/`;
+  shared UI in `apps/mobile/src/components/ui/` (React Native Reusables).
+- UI text is never hard-coded: EN and VI translation keys, default locale EN.
+
+## Speed rules (MVP phase)
+
+- No tests, no `build`. The only gate is typecheck of the apps you touched:
+  - api: `pnpm --filter api typecheck`
+  - web: `pnpm --filter web check-types`
+  - mobile: `pnpm --filter mobile typecheck`
+- No Prisma migrations yet. Edit `prisma/schema/*.prisma`, run `pnpm --filter api prisma:generate`,
+  and use `prisma db push` against your local DB if you need to run it. A baseline
+  migration is created in a later ticket.
+- Spec first: if your ticket changes behaviour that the spec does not describe, add or fix
+  the spec section in the same commit.
+
+## Working as a worker (several agents on several machines, one git origin)
+
+There is no hosted remote. `origin` is a bare repo on the coordinator's Mac, served over
+Tailscale at `git://100.98.86.81/heart-flint.git`. `master` is the integration branch.
+Each worker machine has its own clone and its own branch `worker-<n>`.
+
+1. Before starting a ticket: `git fetch origin && git rebase origin/master`, then
+   `pnpm install` if `pnpm-lock.yaml` changed.
+2. Commit as you go. Message: `<area>: <what>` (e.g. `api(matches): create match once on mutual like`),
+   and end it with the Linear key on its own line (`NOL-123`). No Co-Authored-By or AI attribution lines.
+3. When the ticket is done and typecheck passes: `scripts/hf-sync.sh`. It rebases your
+   branch on `origin/master` and pushes it to `master`, retrying when another worker pushed first.
+4. On a rebase conflict, resolve it keeping both sides' intent. For `pnpm-lock.yaml`,
+   take either side then run `pnpm install` and commit the result. Then rerun `scripts/hf-sync.sh`.
+5. Stay inside the files your ticket owns. If you must touch shared wiring
+   (`app.module.ts`, `packages/core`, root config), keep the change minimal so others
+   can rebase over it.

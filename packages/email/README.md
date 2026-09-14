@@ -1,0 +1,73 @@
+# @repo/email
+
+Transactional email templates for Heart Flint, built with
+[React Email](https://react.email/docs/introduction).
+
+## What this package does and does not do
+
+It **renders**. Given a template name and its props it returns a subject, an
+HTML body and a plain-text body.
+
+It **does not send**. There is no transport, no API key, no retry policy and no
+address book here. Delivery belongs to whoever owns the queue, so that editing a
+template never puts you near sending credentials.
+
+```typescript
+import { renderEmail } from '@repo/email';
+
+const mail = await renderEmail(templateName, props);
+
+await transport.send({ to: user.email, ...mail });
+```
+
+## Previewing
+
+```bash
+pnpm --filter @repo/email dev     # http://localhost:3003
+```
+
+Each template declares `PreviewProps`, so the dev server renders it with
+realistic data on load. The preview UI's **Linter** tab flags dead links and
+mail-client incompatibilities.
+
+## Templates
+
+| Name | Sent when | Locales |
+|---|---|---|
+| `otp-code` | A member asks to sign in with email; carries the one-time code | EN, VI (`locale` prop, default EN) |
+
+Copy lives next to each template, keyed by locale, so a template and its
+translations change together.
+
+Add further templates here as they're needed, registering each in
+`src/index.ts`'s `EmailTemplates`/`registry`.
+
+Template names are a **wire value**: a job enqueued before a deploy has to still
+resolve after it, so renaming a key is a breaking change even though the type
+system will not say so. Use `isEmailTemplateName()` to validate a name coming off
+a queue before handing it to `renderEmail`.
+
+## Conventions worth knowing
+
+- **Every colour arrives inline.** Mail clients strip `<style>` blocks and
+  cannot be relied on for `var()`. `src/theme.ts` holds the palette as literal hex.
+- **No `{{placeholders}}`.** Anything variable is a prop, including
+  `manageNotificationsUrl`. A mustache placeholder would ship as a dead link
+  because nothing in this package substitutes it.
+- **Absolute dates, never relative.** Mail is read at an unknown delay from when
+  it was sent, so "in 3 days" can be wrong by the time anyone sees it.
+- **Plain text is always sent.** Some clients render it instead of the HTML, and
+  a multipart message without it is far likelier to be marked as spam.
+
+## Wiring into apps/api
+
+`apps/api` is CommonJS with `moduleResolution: Node10` and no `jsx` setting, so
+it cannot compile this package's TSX source directly (`ERR_MODULE_NOT_FOUND` on
+a plain `require`). Instead this package ships a prebuilt `dist/` via
+[tsup](https://tsup.egoist.dev) — `pnpm --filter @repo/email build` emits
+`dist/index.{cjs,js,d.ts,d.cts}` — and `apps/api` depends on
+`"@repo/email": "workspace:*"`, importing only `renderEmail` and the
+`EmailTemplateName`/`EmailTemplates` types from the package root. `react` and
+`react-dom` are external to the tsup build, resolved from the consumer's own
+`node_modules`. Build order matters: `@repo/email` must build before `api`
+(see `apps/api/Dockerfile` and the root `turbo.json` pipeline).

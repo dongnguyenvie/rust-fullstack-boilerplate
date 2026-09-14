@@ -1,0 +1,236 @@
+{
+  "brand": {
+    "name": "Heart Flint"
+  },
+  "common": {
+    "empty": "Chưa có gì ở đây.",
+    "retry": "Thử lại",
+    "loading": "Đang tải",
+    "searchPlaceholder": "Tìm kiếm…",
+    "dismiss": "Đóng"
+  },
+  "loadError": {
+    "title": "Đã xảy ra lỗi",
+    "message": "Không tải được nội dung. Kiểm tra kết nối mạng rồi thử lại."
+  },
+  "pagination": {
+    "label": "Phân trang",
+    "total": "Tổng: {count}",
+    "previous": "Trang trước",
+    "next": "Trang sau",
+    "page": "Trang {page}"
+  },
+  "colorMode": {
+    "toLight": "Chuyển sang chế độ sáng",
+    "toDark": "Chuyển sang chế độ tối"
+  },
+  "language": {
+    "label": "Đổi ngôn ngữ"
+  },
+  "nav": {
+    "public": {
+      "label": "Điều hướng chính",
+      "home": "Trang chủ",
+      "terms": "Điều khoản dịch vụ",
+      "privacy": "Chính sách quyền riêng tư",
+      "communityGuidelines": "Tiêu chuẩn cộng đồng",
+      "support": "Hỗ trợ"
+    },
+    "app": {
+      "label": "Ứng dụng",
+      "discover": "Khám phá",
+      "matches": "Tương hợp",
+      "chat": "Trò chuyện",
+      "profile": "Hồ sơ"
+    },
+    "admin": {
+      "label": "Quản trị",
+      "dashboard": "Tổng quan",
+      "reports": "Báo cáo",
+      "photos": "Ảnh",
+      "users": "Người dùng",
+      "auditLog": "Nhật ký thao tác",
+      "flags": "Gắn cờ",
+      "banList": "Danh sách cấm",
+      "support": "Hỗ trợ",
+      "config": "Cấu hình ứng dụng",
+      "admins": "Quản trị viên"
+    }
+  },
+  "auth": {
+    "signIn": "Đăng nhập",
+    "signOut": "Đăng xuất"
+  },
+  "footer": {
+    "label": "Pháp lý và hỗ trợ",
+    "copyright": "© {year} Heart Flint"
+  },
+  "admin": {
+    "consoleName": "Heart Flint Admin",
+    "expandNav": "Mở rộng thanh điều hướng",
+    "collapseNav": "Thu gọn thanh điều hướng",
+    "signedOut": "Chưa đăng nhập"
+  },
+  "landing": {
+    "tagline": "Quẹt, tương hợp, trò chuyện",
+    "title": "Gặp những người đáng để quẹt phải",
+    "subtitle": "Xem từng người ở gần bạn qua từng thẻ. Khi cả hai cùng thích nhau, hai bạn tương hợp và cuộc trò chuyện được mở.",
+    "cta": "Bắt đầu",
+    "features": {
+      "swipe": {
+        "title": "Quẹt",
+        "body": "Thích, bỏ qua hoặc Siêu thích người bạn thấy, bằng cách quẹt hoặc bấm nút."
+      },
+      "match": {
+        "title": "Tương hợp và trò chuyện",
+        "body": "Cuộc trò chuyện chỉ mở khi cả hai cùng thích nhau."
+      },
+      "safety": {
+        "title": "An toàn mặc định",
+        "body": "Chặn hoặc báo cáo bất kỳ ai, bất cứ lúc nào. Họ sẽ không bao giờ biết."
+      }
+    }
+  },
+  "discover": {
+    "actions": {
+      "pass": "Bỏ qua",
+      "superLike": "Siêu thích",
+      "like": "Thích"
+    }
+  },
+  "pages": {
+    "legal": {
+      "terms": {
+        "title": "Điều khoản dịch vụ",
+        "emptyTitle": "Điều khoản đang được soạn",
+        "emptyBody": "Toàn bộ Điều khoản dịch vụ sẽ được đăng tại đây trước khi ra mắt."
+      },
+      "privacy": {
+        "title": "Chính sách quyền riêng tư",
+        "emptyTitle": "Chính sách đang được soạn",
+        "emptyBody": "Cách chúng tôi thu thập và sử dụng dữ liệu của bạn sẽ được mô tả tại đây trước khi ra mắt."
+      },
+      "communityGuidelines": {
+        "title": "Tiêu chuẩn cộng đồng",
+        "emptyTitle": "Tiêu chuẩn đang được soạn",
+        "emptyBody": "Các quy tắc giữ cho Heart Flint thân thiện và an toàn sẽ được đăng tại đây."
+      }
+    },
+    "support": {
+      "title": "Hỗ trợ",
+      "emptyTitle": "Sắp có hỗ trợ",
+      "emptyBody": "Bạn sẽ có thể liên hệ và gửi góp ý cho chúng tôi từ trang này."
+    },
+    "signIn": {
+      "title": "Đăng nhập",
+      "subtitle": "Chào mừng bạn đến với Heart Flint",
+      "emptyTitle": "Sắp có đăng nhập",
+      "emptyBody": "Đăng nhập bằng mã email, Google và Apple sẽ xuất hiện tại đây.",
+      "consent": "Khi tiếp tục, bạn đồng ý với {terms} và {privacy} của chúng tôi."
+    },
+    "app": {
+      "discover": {
+        "title": "Khám phá",
+        "emptyTitle": "Chưa có ai mới ở gần",
+        "emptyBody": "Bộ thẻ sẽ xuất hiện tại đây. Quẹt phải để thích, quẹt trái để bỏ qua."
+      },
+      "matches": {
+        "title": "Tương hợp",
+        "emptyTitle": "Chưa có tương hợp",
+        "emptyBody": "Khi bạn và ai đó cùng thích nhau, họ sẽ xuất hiện tại đây."
+      },
+      "chat": {
+        "title": "Trò chuyện",
+        "emptyTitle": "Chưa có cuộc trò chuyện",
+        "emptyBody": "Hãy chào một người tương hợp, các cuộc trò chuyện sẽ được liệt kê tại đây."
+      },
+      "conversation": {
+        "title": "Cuộc trò chuyện",
+        "emptyTitle": "Chưa có tin nhắn",
+        "emptyBody": "Tin nhắn với người tương hợp này sẽ xuất hiện tại đây."
+      },
+      "profile": {
+        "title": "Hồ sơ",
+        "emptyTitle": "Hồ sơ của bạn",
+        "emptyBody": "Ảnh, giới thiệu và cài đặt khám phá của bạn sẽ được chỉnh sửa tại đây."
+      },
+      "matchDetail": {
+        "title": "Tương hợp",
+        "emptyTitle": "Chưa có gì để hiển thị",
+        "emptyBody": "Hồ sơ của người tương hợp này sẽ xuất hiện tại đây."
+      },
+      "likes": {
+        "title": "Ai thích bạn",
+        "emptyTitle": "Chưa có lượt thích",
+        "emptyBody": "Những người đã thích bạn sẽ xuất hiện tại đây."
+      },
+      "settings": {
+        "title": "Cài đặt",
+        "emptyTitle": "Cài đặt đang được hoàn thiện",
+        "emptyBody": "Ngôn ngữ, thông báo, phiên đăng nhập và xoá tài khoản sẽ được quản lý tại đây."
+      }
+    },
+    "admin": {
+      "dashboard": {
+        "title": "Tổng quan",
+        "emptyTitle": "Không có gì cần duyệt",
+        "emptyBody": "Các báo cáo đang mở và ảnh chờ duyệt sẽ được tóm tắt tại đây."
+      },
+      "reports": {
+        "title": "Báo cáo",
+        "emptyTitle": "Không có báo cáo đang mở",
+        "emptyBody": "Báo cáo từ thành viên sẽ xếp hàng tại đây để duyệt."
+      },
+      "photos": {
+        "title": "Ảnh",
+        "emptyTitle": "Không có ảnh cần duyệt",
+        "emptyBody": "Ảnh bị hệ thống tự động gắn cờ sẽ xếp hàng tại đây."
+      },
+      "users": {
+        "title": "Người dùng",
+        "emptyTitle": "Không có người dùng để hiển thị",
+        "emptyBody": "Tìm thành viên và mở chi tiết của họ từ đây."
+      },
+      "userDetail": {
+        "title": "Người dùng {id}",
+        "emptyTitle": "Chưa có thông tin",
+        "emptyBody": "Hồ sơ và lịch sử kiểm duyệt của thành viên này sẽ xuất hiện tại đây."
+      },
+      "auditLog": {
+        "title": "Nhật ký thao tác",
+        "emptyTitle": "Chưa có thao tác nào",
+        "emptyBody": "Mọi thao tác của người kiểm duyệt sẽ được liệt kê tại đây."
+      },
+      "reportDetail": {
+        "title": "Báo cáo {id}",
+        "emptyTitle": "Chưa có thông tin",
+        "emptyBody": "Người báo cáo, đối tượng, lý do, bằng chứng và thao tác xử lý sẽ xuất hiện tại đây."
+      },
+      "flags": {
+        "title": "Gắn cờ",
+        "emptyTitle": "Không có tài khoản bị gắn cờ",
+        "emptyBody": "Tài khoản bị nghi là bot hoặc bị từ chối nhiều lần sẽ xếp hàng tại đây."
+      },
+      "banList": {
+        "title": "Danh sách cấm",
+        "emptyTitle": "Chưa có mục nào",
+        "emptyBody": "Email và danh tính đăng nhập bị cấm sẽ được liệt kê tại đây."
+      },
+      "support": {
+        "title": "Yêu cầu hỗ trợ",
+        "emptyTitle": "Không có yêu cầu đang mở",
+        "emptyBody": "Yêu cầu hỗ trợ từ thành viên sẽ xếp hàng tại đây."
+      },
+      "config": {
+        "title": "Cấu hình ứng dụng",
+        "emptyTitle": "Chưa có gì để cấu hình",
+        "emptyBody": "Phiên bản tối thiểu, chế độ bảo trì và phiên bản tài liệu pháp lý sẽ được chỉnh sửa tại đây."
+      },
+      "admins": {
+        "title": "Quản trị viên",
+        "emptyTitle": "Không có quản trị viên để hiển thị",
+        "emptyBody": "Tài khoản quản trị và vai trò của họ sẽ được quản lý tại đây."
+      }
+    }
+  }
+}

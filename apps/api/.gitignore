@@ -1,0 +1,9 @@
+node_modules
+# Keep environment variables out of version control
+.env
+
+src/generated
+src/modules/@core/prisma/generated/
+# Per-environment secrets used by operational scripts
+.env.*
+!.env.*.example

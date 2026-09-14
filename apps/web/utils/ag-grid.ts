@@ -1,0 +1,118 @@
+import {
+  CellStyleModule,
+  ClientSideRowModelModule,
+  ModuleRegistry,
+  RenderApiModule,
+  ScrollApiModule,
+  TooltipModule,
+  themeQuartz,
+} from 'ag-grid-community';
+
+/**
+ * One AG Grid setup for every admin table — theme, gridlines, modules —
+ * so every data table reads as one product, and the module
+ * list (kept deliberately small: AllCommunityModule minifies past 1 MB)
+ * lives in exactly one place.
+ */
+
+/**
+ * Admin theme: tokens from the back office, full gridlines on both axes.
+ * Row and column borders are explicit because our cells are dense data —
+ * without the lattice, wide tables lose their rows at a glance.
+ */
+export const adminGridTheme = themeQuartz.withParams({
+  accentColor: 'var(--primary)',
+  backgroundColor: 'var(--card)',
+  foregroundColor: 'var(--foreground)',
+  headerBackgroundColor: 'var(--card)',
+  headerTextColor: 'var(--muted-foreground)',
+  borderColor: 'var(--border)',
+  fontFamily: 'inherit',
+  fontSize: 12,
+  headerFontSize: 11,
+  rowHoverColor: 'color-mix(in oklch, var(--muted) 50%, transparent)',
+  columnBorder: true,
+  rowBorder: true,
+  headerColumnBorder: true,
+});
+
+let registered = false;
+
+/**
+ * Register once per app lifetime, however many grids mount. Required since
+ * AG Grid v33 — no modules registered means a blank grid. Sorting, pinning,
+ * header/cell components and grid events are core and need no module.
+ */
+export function registerAdminGridModules(): void {
+  if (registered) return;
+  registered = true;
+  ModuleRegistry.registerModules([
+    ClientSideRowModelModule,
+    CellStyleModule,
+    TooltipModule,
+    RenderApiModule,
+    ScrollApiModule,
+  ]);
+
+  // Dev only: a missing-module mistake becomes a console error naming the
+  // module instead of a grid that silently renders nothing. The static-false
+  // branch is dropped from production builds.
+  if (import.meta.dev) {
+    import('ag-grid-community').then(({ ValidationModule }) =>
+      ModuleRegistry.registerModules([ValidationModule]),
+    );
+  }
+}
+
+// ── Cell renderer helpers ───────────────────────────────────────────────────
+// Six tables were each hand-rolling the same defineComponent scaffold to put
+// a Badge in a cell; the ceremony (and the `flex h-full items-center`
+// vertical-centering trick) lives here once instead.
+
+import { defineComponent, h, type PropType } from 'vue';
+import Badge from '~/components/ui/badge/Badge.vue';
+
+export interface CellParams<T> {
+  data?: T;
+}
+
+/** The one prop AG Grid hands a Vue cell renderer. */
+export function cellProps<T>() {
+  return { params: { type: Object as PropType<CellParams<T>>, required: true as const } };
+}
+
+/** One Badge, centred in its cell. `pick` returns null to render nothing. */
+export function badgeCell<T>(
+  pick: (row: T) => { label: string; variant?: string; class?: string } | null,
+) {
+  return defineComponent({
+    props: cellProps<T>(),
+    setup: (props) => () => {
+      const row = props.params.data;
+      const badge = row ? pick(row) : null;
+      if (!badge) return null;
+      return h('div', { class: 'flex h-full items-center' }, [
+        h(Badge, { variant: badge.variant as never, class: badge.class }, () => badge.label),
+      ]);
+    },
+  });
+}
+
+/** A row of outline badges (policies, privileges); empty list renders a dash. */
+export function badgeListCell<T>(pick: (row: T) => string[]) {
+  return defineComponent({
+    props: cellProps<T>(),
+    setup: (props) => () => {
+      const row = props.params.data;
+      const labels = row ? pick(row) : [];
+      if (labels.length === 0) {
+        return h('div', { class: 'flex h-full items-center text-muted-foreground' }, '—');
+      }
+      return h(
+        'div',
+        { class: 'flex h-full flex-wrap items-center gap-1' },
+        labels.map((label) => h(Badge, { variant: 'outline', key: label }, () => label)),
+      );
+    },
+  });
+}

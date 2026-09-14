@@ -1,0 +1,355 @@
+/* ==========================================================================
+   Heart Flint — design tokens (single source of truth)
+
+   Palette from the tinder-expo reference: purple #7444C0, gray #757E90,
+   dark #363636, like green #21D07C, pass red #F06795, super-like blue
+   #3CA3E8, white cards, rounded-2xl, round action buttons.
+
+   Three tiers:
+     TIER 1  Primitives   — raw hex ramps (purple / neutral / action / status).
+                            Only this file may reference them.
+     TIER 2  Semantic     — the shadcn token set (+ success/warning/info and the
+                            swipe actions like/pass/super-like). The ONLY tier
+                            components may use, via Tailwind utilities
+                            (bg-primary, text-muted-foreground, text-like, …).
+     TIER 3  Scopes       — .theme-app (public pages + member app, Karla,
+                            rounded) and .theme-admin (admin console, Source
+                            Sans 3, denser). Each overrides the SAME semantic
+                            variable set; `.dark` on <html> flips both.
+
+   Contrast: text pairings pass WCAG AA (4.5:1). The swipe-action colours are
+   icon colours on white round buttons, never text colours — use
+   success/destructive/info for text that carries meaning.
+   Do not hardcode hex or Tailwind palette classes (bg-gray-*) in .vue files.
+   ========================================================================== */
+
+@import '@fontsource-variable/karla';
+@import '@fontsource-variable/source-sans-3';
+
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'overlayscrollbars/overlayscrollbars.css';
+
+@custom-variant dark (&:is(.dark *));
+
+/* --------------------------------------------------------------------------
+   TIER 2 registration — semantic tokens exposed as Tailwind utilities
+   -------------------------------------------------------------------------- */
+@theme inline {
+  --spacing: 0.25rem;
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --font-sans: var(--font-family-app);
+  --font-display: var(--font-family-display);
+
+  /* Purple-tinted elevation instead of pure black */
+  --shadow-sm: 0 1px 3px 0 rgb(42 24 73 / 8%), 0 1px 2px -1px rgb(42 24 73 / 8%);
+  --shadow-md: 0 4px 10px -2px rgb(42 24 73 / 10%), 0 2px 4px -2px rgb(42 24 73 / 8%);
+  --shadow-lg: 0 12px 24px -6px rgb(42 24 73 / 14%), 0 4px 8px -4px rgb(42 24 73 / 10%);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-like: var(--like);
+  --color-pass: var(--pass);
+  --color-super-like: var(--super-like);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+:root {
+  /* ------------------------------------------------------------------------
+     TIER 1 — primitives
+     ------------------------------------------------------------------------ */
+  --neutral-0: #ffffff;
+  --neutral-50: #f7f7f9;
+  --neutral-100: #eff0f3;
+  --neutral-200: #dfe1e6;
+  --neutral-300: #c3c7cf;
+  --neutral-400: #9aa0ac;
+  --neutral-500: #757e90; /* tinder-expo gray */
+  --neutral-600: #5d6473;
+  --neutral-700: #464b56;
+  --neutral-800: #363636; /* tinder-expo dark */
+  --neutral-900: #262626;
+  --neutral-950: #161616;
+
+  --purple-50: #f4effb;
+  --purple-100: #e9dff7;
+  --purple-200: #d3bfef;
+  --purple-300: #b497e3;
+  --purple-400: #9469d4;
+  --purple-500: #7444c0; /* brand */
+  --purple-600: #5f35a3;
+  --purple-700: #4b2a82;
+  --purple-800: #3a2165;
+  --purple-900: #2a1849;
+  --purple-950: #1a0f2e;
+
+  /* Swipe actions — icon colours, same in every scope and mode */
+  --action-like: #21d07c;
+  --action-pass: #f06795;
+  --action-super-like: #3ca3e8;
+
+  /* Status — text-safe shades of the action hues */
+  --green-400: #5fe3a1;
+  --green-600: #127a48;
+  --pink-400: #f0a7c4;
+  --pink-600: #c42b5f;
+  --blue-400: #7cc4f2;
+  --blue-600: #1c6da8;
+  --amber-400: #f2b54a;
+  --amber-600: #9a5b00;
+
+  /* ------------------------------------------------------------------------
+     Non-color foundations
+     ------------------------------------------------------------------------ */
+  --radius: 1rem; /* rounded-2xl cards in the member app */
+  --font-family-app: 'Karla Variable', 'Karla', system-ui, sans-serif;
+  --font-family-display: 'Karla Variable', 'Karla', system-ui, sans-serif;
+
+  /* Stacking scale — use via z-(--z-modal) (Tailwind v4 has no z namespace) */
+  --z-sticky: 30;
+  --z-dropdown: 40;
+  --z-overlay: 50;
+  --z-modal: 60;
+  --z-popover: 70;
+  --z-toast: 80;
+
+  /* ------------------------------------------------------------------------
+     TIER 3 — semantic defaults = light (member app)
+     ------------------------------------------------------------------------ */
+  --background: var(--neutral-50);
+  --foreground: var(--neutral-800);
+  --card: var(--neutral-0);
+  --card-foreground: var(--neutral-800);
+  --popover: var(--neutral-0);
+  --popover-foreground: var(--neutral-800);
+  --primary: var(--purple-500);
+  --primary-foreground: var(--neutral-0);
+  --secondary: var(--neutral-100);
+  --secondary-foreground: var(--neutral-800);
+  --muted: var(--neutral-100);
+  --muted-foreground: var(--neutral-600);
+  --accent: var(--purple-50);
+  --accent-foreground: var(--purple-700);
+  --destructive: var(--pink-600);
+  --destructive-foreground: var(--neutral-0);
+  --success: var(--green-600);
+  --success-foreground: var(--neutral-0);
+  --warning: var(--amber-600);
+  --warning-foreground: var(--neutral-0);
+  --info: var(--blue-600);
+  --info-foreground: var(--neutral-0);
+  --like: var(--action-like);
+  --pass: var(--action-pass);
+  --super-like: var(--action-super-like);
+  --border: var(--neutral-200);
+  --input: var(--neutral-300);
+  --ring: var(--purple-500);
+  --chart-1: var(--purple-500);
+  --chart-2: var(--action-like);
+  --chart-3: var(--action-pass);
+  --chart-4: var(--action-super-like);
+  --chart-5: var(--amber-400);
+  /* Admin sidebar rail: deep purple in both modes — the console's brand anchor */
+  --sidebar: var(--purple-950);
+  --sidebar-foreground: var(--purple-50);
+  --sidebar-primary: var(--purple-300);
+  --sidebar-primary-foreground: var(--purple-950);
+  --sidebar-accent: var(--purple-800);
+  --sidebar-accent-foreground: var(--neutral-0);
+  --sidebar-border: var(--purple-900);
+  --sidebar-ring: var(--purple-400);
+}
+
+/* --------------------------------------------------------------------------
+   TIER 3 — dark (both scopes)
+   -------------------------------------------------------------------------- */
+.dark {
+  --background: var(--neutral-950);
+  --foreground: var(--neutral-50);
+  --card: var(--neutral-900);
+  --card-foreground: var(--neutral-50);
+  --popover: var(--neutral-900);
+  --popover-foreground: var(--neutral-50);
+  --primary: var(--purple-300);
+  --primary-foreground: var(--purple-950);
+  --secondary: var(--neutral-800);
+  --secondary-foreground: var(--neutral-50);
+  --muted: var(--neutral-800);
+  --muted-foreground: var(--neutral-300);
+  --accent: var(--purple-900);
+  --accent-foreground: var(--purple-50);
+  --destructive: var(--pink-400);
+  --destructive-foreground: var(--neutral-950);
+  --success: var(--green-400);
+  --success-foreground: var(--neutral-950);
+  --warning: var(--amber-400);
+  --warning-foreground: var(--neutral-950);
+  --info: var(--blue-400);
+  --info-foreground: var(--neutral-950);
+  --border: var(--neutral-800);
+  --input: var(--neutral-700);
+  --ring: var(--purple-300);
+  --chart-1: var(--purple-300);
+}
+
+/* --------------------------------------------------------------------------
+   TIER 3 — .theme-app (public pages + member app): colours are the :root /
+   .dark defaults; only the font, the wash and the motion live here.
+   -------------------------------------------------------------------------- */
+.theme-app {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-family-app);
+}
+
+.theme-app ::selection {
+  background: color-mix(in oklab, var(--primary) 18%, transparent);
+}
+
+.theme-app {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--foreground) 25%, transparent) transparent;
+}
+
+/* --------------------------------------------------------------------------
+   Overlay scrollbar theme — used by SharedScrollArea for in-page scroll boxes.
+   Handle colours derive from the semantic tokens, so this one theme follows
+   both scopes and both modes.
+   -------------------------------------------------------------------------- */
+.os-theme-hf {
+  --os-size: 10px;
+  --os-padding-perpendicular: 2px;
+  --os-padding-axis: 3px;
+  --os-track-border-radius: 999px;
+  --os-track-bg: transparent;
+  --os-track-bg-hover: color-mix(in oklab, var(--foreground) 5%, transparent);
+  --os-track-bg-active: color-mix(in oklab, var(--foreground) 7%, transparent);
+  --os-handle-border-radius: 999px;
+  --os-handle-bg: color-mix(in oklab, var(--foreground) 22%, transparent);
+  --os-handle-bg-hover: color-mix(in oklab, var(--foreground) 34%, transparent);
+  --os-handle-bg-active: color-mix(in oklab, var(--primary) 55%, transparent);
+  --os-handle-min-size: 44px;
+}
+
+/* --------------------------------------------------------------------------
+   Member-facing page motion. Scoped to .theme-app so the admin console keeps
+   its instant feel: the `hf-page` transition name is configured app-wide, but
+   without matching CSS Vue resolves it immediately.
+   -------------------------------------------------------------------------- */
+.theme-app .hf-page-enter-active,
+.theme-app .hf-page-leave-active {
+  transition:
+    opacity 0.18s ease,
+    transform 0.18s ease;
+}
+
+.theme-app .hf-page-enter-from {
+  opacity: 0;
+  transform: translateY(6px);
+}
+
+.theme-app .hf-page-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-app .hf-page-enter-active,
+  .theme-app .hf-page-leave-active {
+    transition: none;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   TIER 3 — .theme-admin (admin console: colours inherit :root/.dark; only
+   typography and density differ)
+   -------------------------------------------------------------------------- */
+.theme-admin {
+  --radius: 0.5rem;
+  --font-family-app: 'Source Sans 3 Variable', 'Source Sans 3', system-ui, sans-serif;
+  --font-family-display: 'Source Sans 3 Variable', 'Source Sans 3', system-ui, sans-serif;
+  font-family: var(--font-family-app);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-family: var(--font-family-app);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Admin grid viewport — "fill what's left of the screen", opt-in only.
+
+   `AdminDataGrid` defaults to `domLayout: 'autoHeight'`; this class applies
+   only when a table passes `:auto-height="false"` — a paginated table where
+   filling the screen with an internally-scrolling viewport is the point.
+   300px ≈ admin header + page heading + toolbar row + paddings; a page with
+   more chrome overrides --admin-table-offset instead of copying the calc.
+   -------------------------------------------------------------------------- */
+.theme-admin .admin-grid-viewport {
+  height: calc(100vh - var(--admin-table-offset, 300px));
+  min-height: 0;
+}
+
+/* --------------------------------------------------------------------------
+   AG Grid — last-row border + autoHeight blank strip.
+
+   1. On `domLayout: 'autoHeight'` AG Grid adds `.ag-body-vertical-content-no-gap`,
+      whose built-in rule makes the last row's bottom border transparent —
+      reads as a missing divider on short tables.
+   2. `.ag-layout-auto-height` row containers carry `min-height: 150px`, which
+      leaves blank space under a table with one or two rows.
+   `!important` because the grid's stylesheet is injected after this one.
+   -------------------------------------------------------------------------- */
+.ag-body-vertical-content-no-gap .ag-row-last {
+  border-bottom-color: var(--border) !important;
+}
+
+.ag-layout-auto-height .ag-center-cols-container,
+.ag-layout-auto-height .ag-center-cols-viewport {
+  min-height: 0 !important;
+}

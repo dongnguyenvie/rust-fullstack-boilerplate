@@ -1,0 +1,100 @@
+---
+title: Safety
+description: Block, report (reasons, evidence, auto-hide), anti-spam rules and profile text rules.
+order: 22
+---
+
+# Safety
+
+Applies principle 2 (*block beats everything*) and principle 3 (*negative actions
+are never revealed*). Phase: 🟢 MVP. Moderator handling of reports is in
+[Moderation](/specs/heart-flint/moderation).
+
+## Block
+
+| Rule | Value |
+|---|---|
+| SAF-1 | A member can block any other member from the card's full profile, the match list, and the chat header. |
+| SAF-2 | A block is symmetric in effect (P2.1): neither side ever sees the other again. |
+| SAF-3 | A block removes the pair from: discovery decks, likes-you and its count, match list, conversation list, chat ([Chat](/specs/heart-flint/chat) CHA-25), push ([Notifications](/specs/heart-flint/notifications#quiet-rules)), and profile lookups by id (`NOT_FOUND`, P2.2). The filter is applied in the database query (P2.5). |
+| SAF-4 | Blocking ends any match between the pair (MAT-33) and ignores pending likes (P2.4), in the same transaction. |
+| SAF-5 | The blocked member is told nothing (P3.1). Their client sees the generic `match.removed` event and nothing else, identical to an unmatch (P3.2, MAT-33). |
+| SAF-6 | **There is no unblock in the MVP** (P2.6). A blocked pair stays blocked and both swipe rows are kept. Blocks are deleted only by the account purge (P2.7, ACC-61). |
+| SAF-7 | Blocking an already-blocked member is a no-op that returns success. Blocking yourself returns `INVALID_TARGET`. |
+| SAF-8 | A ban hashes the banned member's identities into the ban list ([Moderation](/specs/heart-flint/moderation#ban-list)); that is separate from member-to-member blocks. |
+
+## Report
+
+### Reasons
+
+| Key | EN label | VI label |
+|---|---|---|
+| `fake_profile` | Fake profile / not a real person | Hồ sơ giả / không phải người thật |
+| `inappropriate_photos` | Inappropriate photos | Ảnh không phù hợp |
+| `inappropriate_messages` | Inappropriate or offensive messages | Tin nhắn không phù hợp hoặc xúc phạm |
+| `harassment` | Harassment or threats | Quấy rối hoặc đe dọa |
+| `spam_scam` | Spam, scam or selling something | Spam, lừa đảo hoặc rao bán |
+| `underage` | Appears to be under 18 | Có vẻ dưới 18 tuổi |
+| `offline_behavior` | Bad behaviour in person | Hành vi xấu ngoài đời |
+| `other` | Something else | Lý do khác |
+
+An optional free-text note (max 500 characters) is allowed with any reason and
+required for `other`.
+
+### Rules
+
+| Rule | Value |
+|---|---|
+| SAF-9 | Report entry points: card profile, match list, chat header menu, and a **member's profile reached from an old chat** (SAF-13). |
+| SAF-10 | A report **also blocks** the target (SAF-1–SAF-5 apply immediately) in the same transaction. The reporter cannot choose to report without blocking. |
+| SAF-11 | One open report per (reporter, target); reporting again within 30 days adds the new reason to the existing report instead of a second row. |
+| SAF-12 | **From a chat**: the report attaches the last **50** messages of the conversation (both sides, in order, with timestamps and photo links) as an immutable evidence snapshot, plus the conversation id. Evidence is kept even though the conversation is closed by SAF-10 and outlives the normal 180-day message retention for as long as the report is open or actioned. |
+| SAF-13 | **After unmatch**: Settings → Past matches lists people the member was matched with in the last 180 days (MAT-34), whatever the cause and whoever ended it, excluding pairs with a block. Each row has only Report. The same evidence snapshot rule applies; if the messages were already purged, the report is filed without evidence and says so. |
+| SAF-14 | The reporter sees only "Thanks, we'll review this". They get no outcome message in the MVP. The target is never told (principle 3). |
+| SAF-15 | Reports are rate limited: max 10 per reporter per day. Beyond that `RATE_LIMITED`. |
+| SAF-16 | A report with `underage` hides the target from discovery immediately (P1.5) and raises the queue item to `urgent` ([Moderation](/specs/heart-flint/moderation#queues)). |
+| SAF-17 | Reports from a member who is themselves banned, or who filed 5+ reports in the last 30 days that moderators dismissed as `not_a_violation`, are still stored but sorted lower and do not count toward auto-hide (SAF-19). |
+
+## Auto-hide
+
+| Rule | Value |
+|---|---|
+| SAF-18 | A profile is **auto-hidden** when it has open reports from **3 distinct members** within a rolling 30 days. |
+| SAF-19 | Counted: reports from distinct reporters who are not excluded by SAF-17. Multiple reports by one reporter count once. |
+| SAF-20 | Auto-hide sets the member's status to `hidden` ([Accounts](/specs/heart-flint/accounts#member-status)): removed from every deck and from likes-you; existing matches and chats are unchanged and still work (CHA-28). |
+| SAF-21 | The hidden member sees no banner and no explanation; their app behaves normally except that they stop getting new people to like them (principle 3). |
+| SAF-22 | The auto-hide ends only when a moderator resolves the case: `dismiss` or `restore` lifts it; `warn`, `suspend`, `ban` apply their own state ([Moderation](/specs/heart-flint/moderation#actions)). Reports resolved as `not_a_violation` no longer count toward SAF-18. |
+| SAF-23 | Auto-hide creates an `urgent` queue item "auto-hidden profile". Target time to first review: 24 h. |
+
+## Anti-spam
+
+| Rule | Value |
+|---|---|
+| SAF-24 | **Like rate limit**: max 60 swipes (like + super like + pass) per minute and 1,000 per day per member. Beyond it the swipe call returns `RATE_LIMITED` and the deck pauses; free members' daily like cap is separate ([Subscriptions](/specs/heart-flint/subscriptions#entitlements)). |
+| SAF-25 | **Message rate limits**: as [Chat](/specs/heart-flint/chat#rate-limits) CHA-30 to CHA-32. |
+| SAF-26 | **Indiscriminate liker flag**: a member with **≥ 200 swipes** whose like ratio, `(likes + super likes) / total swipes`, is **> 95 %** is flagged `suspected_bot`. Computed over the member's last 200+ swipes (rolling window of the most recent 500 swipes if there are more) by a nightly job and re-checked on every 50th swipe. |
+| SAF-27 | A flag creates a moderator queue item (`normal` priority) and **throttles** the member: swipes limited to 20 per hour until review. No message or notice is shown beyond a generic "slow down" on the rate limit error. |
+| SAF-28 | Review outcomes: `clear` (flag removed, ratio ignored for 30 days), `warn`, `suspend`, `ban`. |
+| SAF-29 | A device or IP creating more than 3 accounts in 24 h gets `RATE_LIMITED` at sign-up. Email OTP requests are limited to 5 per hour per email and 20 per hour per IP. |
+
+## Profile text rules
+
+The checks themselves (phone numbers, links, emails, social handles, error
+`TEXT_CONTACT_INFO`) are defined once, in [Profile](/specs/heart-flint/profile#text-rules)
+(PRO-70 to PRO-74), and apply to first name, bio, job title, company and school.
+This spec adds only the moderation side:
+
+| Rule | Value |
+|---|---|
+| SAF-30 | Text rules apply to **profile fields**. Chat messages are not blocked for phone numbers or links in the MVP; they are covered by spam detection (CHA-32) and reports. |
+| SAF-31 | Profanity and hate speech are not auto-rejected in the MVP; they are handled by reports. A moderator can blank a field with `clear_content` ([Moderation](/specs/heart-flint/moderation#actions)). |
+| SAF-32 | A profile edit that fails a text rule is not saved and does not count against the member in any flag. |
+
+## Acceptance
+
+1. After A blocks B, neither appears in the other's discovery deck, "Likes you", matches or chat; B's request for A's profile by id returns `NOT_FOUND`.
+2. Reporting B from a chat blocks B and stores the last 50 messages (or all if fewer) as evidence.
+3. Three reports from three distinct members within 30 days hide the profile from discovery; three reports from one member do not.
+4. A member with 200 swipes and 191 likes (95.5 %) is flagged; 190 likes (95.0 %) is not; 199 swipes at 100 % is not.
+5. Bio "text me 0901 234 567" is rejected; "I love 90s music" is accepted.
+6. Reporting after the other member unmatched works from Settings → Past matches.

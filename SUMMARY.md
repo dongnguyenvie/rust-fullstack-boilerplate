@@ -1,0 +1,249 @@
+# Heart Flint
+
+A Tinder-style dating app: swipe through profiles, two people who both swipe right
+become a **match**, and only matched people can message each other.
+
+This file says **what we are building** and **how we work**. Detailed business
+logic lives in the spec (see [Spec](#spec)); tickets live in Linear. It sits at the
+root of the monorepo; paths below are relative to it.
+
+| | |
+|---|---|
+| Linear | [heart-flint](https://linear.app/nolan-wp/project/heart-flint-d035574c218a/overview) (team `NOL`) |
+| Spec | `apps/specs/specs/heart-flint/` (browse with `pnpm --filter @repo/specs dev` → http://127.0.0.1:3002) |
+| API | `apps/api/` — NestJS + GraphQL + Prisma + Postgres, rewritten from the st-booking source |
+| Web | `apps/web/` — Nuxt + shadcn-vue + Tailwind: the web version of the app (swipe included), public legal pages, admin console |
+| Mobile | `apps/mobile/` — Expo + Expo Router + NativeWind + React Native Reusables, UI modelled on [stevenpersia/tinder-expo](https://github.com/stevenpersia/tinder-expo) |
+| References | `../_reference/st-booking/` (original source), [stevenpersia/tinder-expo](https://github.com/stevenpersia/tinder-expo) (UI reference) — read-only |
+
+## Product
+
+### In one sentence
+
+Members build a profile with photos, see suitable people nearby one card at a
+time, swipe right to like or left to pass; when both swipe right a conversation
+opens.
+
+### Core loop
+
+```
+Sign up (18+) → Build profile (≥ 2 photos) → Discover (card deck)
+      → Like / Pass / Super Like → Match (on mutual like)
+      → Chat → (Unmatch / Block / Report when needed)
+```
+
+## Features
+
+- 🟢 **MVP** — must ship in the first release.
+- ⏳ **Later** — after launch.
+
+We build the whole MVP first, then the Later features. See [Decisions](#decisions).
+
+### 1. Sign-in & sign-up
+
+| Feature | Phase |
+|---|---|
+| Sign in with email + OTP | 🟢 **MVP** |
+| Sign in with phone number + OTP (SMS) | ⏳ Later |
+| Sign in with Google and Apple | 🟢 **MVP** |
+| Accept Terms of Service and Privacy Policy at sign-up (consent recorded) | 🟢 **MVP** |
+| Onboarding: first name, birthday (under-18 blocked), gender, who to meet, at least 2 photos, location permission | 🟢 **MVP** |
+| Sessions on several devices, sign out, sign out everywhere | 🟢 **MVP** |
+| Change email / recover account via a linked Google or Apple identity | 🟢 **MVP** |
+| Delete account in-app (required by the App Store) | 🟢 **MVP** |
+| Download my personal data | ⏳ Later |
+| Sign in with Facebook | ⏳ Later |
+
+### 2. My profile
+
+| Feature | Phase |
+|---|---|
+| Upload, reorder and delete photos (2–9) | 🟢 **MVP** |
+| Edit bio, interests, job, school, height | 🟢 **MVP** |
+| "Looking for": long-term, short-term, new friends, not sure yet | 🟢 **MVP** |
+| Preview my profile the way others see it | 🟢 **MVP** |
+| Discovery settings: max distance, age range, genders to show | 🟢 **MVP** |
+| Pause my profile (hide from discovery, keep chats) | 🟢 **MVP** |
+| Lifestyle fields: smoking, drinking, pets, zodiac, religion | ⏳ Later |
+| Profile prompts (Q&A), video, Instagram / Spotify links | ⏳ Later |
+| Verified badge via selfie check | ⏳ Later |
+
+### 3. Discover (swipe screen)
+
+| Feature | Phase |
+|---|---|
+| Deck of profile cards near me, matching both people's filters | 🟢 **MVP** |
+| Like, Pass, Super Like — by swipe or by button | 🟢 **MVP** |
+| Open a card's full profile | 🟢 **MVP** |
+| Daily like limit for free members, with a countdown to reset | 🟢 **MVP** |
+| Auto-widen filters when nobody is left | 🟢 **MVP** |
+| Rewind the last swipe | 🟢 **MVP** (paid only) |
+| "Recently active" indicator | ⏳ Later |
+| Hide my age / hide my distance (paid) | ⏳ Later |
+| Incognito: only people I liked can see me (paid) | ⏳ Later |
+| Block contacts: hide me from people in my phone book | ⏳ Later |
+| Boost (my profile shown first for 30 minutes) | ⏳ Later |
+| Passport (swipe in another city) | ⏳ Later |
+| Top Picks, themed Explore | ⏳ Later |
+
+### 4. Matches
+
+| Feature | Phase |
+|---|---|
+| Mutual like creates a match, with an "It's a match" screen | 🟢 **MVP** |
+| Match list (new matches, then conversations) | 🟢 **MVP** |
+| "Likes you": free members see the count and blurred photos; Gold sees who and can like back | 🟢 **MVP** |
+| Unmatch | 🟢 **MVP** |
+| Expiring matches (Bumble-style) | ⏳ Later |
+
+### 5. Chat
+
+| Feature | Phase |
+|---|---|
+| Realtime messaging with matched people only: text and photos | 🟢 **MVP** |
+| Read receipts, typing indicator, unread counts | 🟢 **MVP** |
+| Conversation list sorted by latest message | 🟢 **MVP** |
+| Icebreakers / suggested first messages | ⏳ Later |
+| "Are you sure?" prompt before sending an offensive message | ⏳ Later |
+| GIFs, voice notes, unsend message | ⏳ Later |
+| Video call | ⏳ Later |
+
+### 6. Safety & moderation
+
+| Feature | Phase |
+|---|---|
+| Block a user | 🟢 **MVP** |
+| Report a user with a reason (also blocks them) | 🟢 **MVP** |
+| Report from inside a chat, with the messages attached as evidence | 🟢 **MVP** |
+| Report someone even after they unmatched me | 🟢 **MVP** |
+| Photo moderation: automatic NSFW screening (e.g. AWS Rekognition) + moderator review | 🟢 **MVP** |
+| Reject phone numbers / links / social handles in profile text | 🟢 **MVP** |
+| Anti-spam / anti-bot: rate limits on likes and messages, flag accounts that like everyone | 🟢 **MVP** |
+| Auto-hide accounts reported by several people until reviewed | 🟢 **MVP** |
+| Ban list (a banned phone number cannot sign up again) | 🟢 **MVP** |
+| Appeal a ban | ⏳ Later |
+| Automated selfie verification | ⏳ Later |
+
+### 7. Notifications
+
+| Feature | Phase |
+|---|---|
+| Push for new match, new message, Super Like received | 🟢 **MVP** |
+| Tapping a push opens the exact chat or match (deep link) | 🟢 **MVP** |
+| Turn each notification type on or off | 🟢 **MVP** |
+| Marketing email | ⏳ Later |
+
+### 8. Monetisation
+
+| Feature | Phase |
+|---|---|
+| Plus: unlimited likes, Rewind, more Super Likes | 🟢 **MVP** |
+| Gold: everything in Plus + see who liked me | 🟢 **MVP** |
+| Purchases via App Store / Google Play (in-app purchase) | 🟢 **MVP** |
+| Free trial, promo codes, invite-a-friend rewards | ⏳ Later |
+| Platinum, one-off Super Like / Boost packs | ⏳ Later |
+
+### 9. App & settings
+
+| Feature | Phase |
+|---|---|
+| English and Vietnamese UI, default English (i18n built in from the start) | 🟢 **MVP** |
+| Terms of Service, Privacy Policy and Community Guidelines pages in the app | 🟢 **MVP** |
+| Contact support / send feedback | 🟢 **MVP** |
+| Force update and maintenance mode (block outdated app versions) | 🟢 **MVP** |
+
+### 10. Admin & operations
+
+| Feature | Phase |
+|---|---|
+| Admin console: report and photo queues, suspend / ban / restore | 🟢 **MVP** |
+| Find a user, view their details and moderation history | 🟢 **MVP** |
+| Audit log of every moderator action | 🟢 **MVP** |
+| Metrics dashboard: DAU, matches, messages, revenue | ⏳ Later |
+
+### 11. Engineering (not user-facing)
+
+| Feature | Phase |
+|---|---|
+| Error tracking for app and API (Sentry) | 🟢 **MVP** |
+| Product analytics for the funnel: sign-up → match → first message | 🟢 **MVP** |
+
+### Decisions
+
+1. **Paid plans are in the MVP** (Plus and Gold through in-app purchase). The whole
+   MVP ships first, then the Later features.
+2. **Email OTP** for the first release; phone + SMS OTP comes later.
+3. **Admin console** lives in `apps/web` next to the web app and the legal pages.
+4. **Market**: English and Vietnamese from day one, English by default.
+5. **Auth0 is dropped.** The API verifies Google / Apple id tokens itself and issues
+   its own JWT sessions; admins use email + password + TOTP.
+6. **One monorepo** for API, web, mobile and spec.
+
+## Business-logic principles
+
+1. **18+ is a hard rule.** No account under 18; the birthday cannot be edited
+   after confirmation.
+2. **Block beats everything.** Blocked people never see each other again in
+   discovery, matches or chat.
+3. **Negative actions are never revealed.** Nobody learns they were passed,
+   unmatched, blocked or reported.
+4. **No match, no messages.** Every conversation comes from a match.
+5. **A match needs a mutual like and is created exactly once**, even when both
+   swipe at the same instant.
+6. **Preferences match both ways.** A sees B only if B fits A's filters **and**
+   A fits B's.
+7. **Real money goes through the app stores.** Subscriptions use in-app purchase;
+   the server only verifies receipts and grants entitlements.
+
+The spec will expand each principle into concrete rules.
+
+## Engineering
+
+### API — rewritten on top of st-booking
+
+This monorepo is a copy of st-booking (pnpm + turbo). We keep the infrastructure
+that is domain-agnostic, delete the whole booking domain, and write the dating
+domain fresh. The spec holds the keep / adapt / delete table per module.
+
+The original code is at tag `st-booking-baseline` (commit `bb39c068`); on the
+coordinator's Mac it is also checked out read-only at `../_reference/st-booking/`.
+
+```bash
+# compare a module with the original
+git diff st-booking-baseline -- apps/api/src/modules/auth
+```
+
+### Web — Nuxt + shadcn-vue
+
+- The same app as mobile in the browser: swipe deck (drag + keyboard), matches,
+  chat, profile. No in-app purchase on the web.
+- Public pages: landing, Terms, Privacy, Community Guidelines, support.
+- Admin console under `/admin`.
+
+### Mobile — Expo + NativeWind
+
+- Latest Expo SDK, Expo Router (tabs: Discover, Matches, Chat, Profile).
+- NativeWind for Tailwind plus React Native Reusables (shadcn-style components);
+  colours and layout taken from tinder-expo (purple `#7444C0`, rounded cards,
+  round action buttons).
+- GraphQL to the API (queries/mutations over HTTP, subscriptions over WebSocket).
+- tinder-expo is a **visual reference only**: it uses Expo 45, React Navigation 5
+  and `StyleSheet`, with hard-coded demo data. We rebuild it on the new stack
+  instead of copying code.
+
+## How we work
+
+1. **Spec first.** A feature has a spec in `apps/specs/specs/heart-flint/` before
+   it is built. If the spec is wrong, fix the spec, then the code.
+2. **Tickets in Linear.** Every ticket lives in project `heart-flint`, carries a
+   milestone and a label `api` / `web` / `app` / `spec`, and links to its spec section.
+3. **Milestone order:** M0 Foundation → M1 Accounts & profile → M2 Discovery &
+   matching → M3 Chat → M4 Safety & moderation → M5 Subscriptions → M6 Launch →
+   M7 Post-MVP.
+4. **Workers.** Four agents on four machines, coordinated with Orca orchestration,
+   sync through one git origin (see `CLAUDE.md`). MVP phase: no tests, no build,
+   typecheck only; test tickets come after the feature tickets.
+
+## Spec
+
+Lives in `apps/specs/specs/heart-flint/`, starting from `_index.md`.

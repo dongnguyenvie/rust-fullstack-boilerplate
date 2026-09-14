@@ -1,0 +1,35 @@
+// A User is an account: a member of the app or a staff member of the admin
+// console. Staff authority comes from Role (see UserRole); `privileges` is a
+// bootstrap-only escape hatch carrying SUPER_ADMIN alone. Member profile data
+// (name, birthday, photos, …) lives in the profiles module, not here.
+model User {
+  id    String  @id @default(uuid(7)) @db.Uuid
+  email String  @unique
+  phone String? @map("phone")
+
+  /// Staff only: members sign in with OTP or Google / Apple and have no password.
+  /// @HideField({ output: true })
+  password   String?
+  name       String?
+  // Numeric bootstrap flags. Only Privilege.SUPER_ADMIN is meaningful; staff
+  // authority is granted through Role.
+  privileges Int[]     @default([]) @map("privileges")
+  isActive   Boolean   @default(true) @map("is_active")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+  deletedAt  DateTime? @map("deleted_at")
+
+  // 2FA fields — opt-in, all nullable
+  twoFactorEnabled   Boolean   @default(false) @map("two_factor_enabled")
+  /// @FieldType({ name: 'TwoFactorMethod', from: '@repo/core', output: true, input: true })
+  twoFactorMethod    String?   @map("two_factor_method")
+  /// @HideField({ output: true })
+  twoFactorSecret    String?   @map("two_factor_secret") // AES-256-GCM encrypted, base64
+  twoFactorEnabledAt DateTime? @map("two_factor_enabled_at")
+
+  userRoles           UserRole[]           @relation("user_roles")
+  twoFactorChallenges TwoFactorChallenge[]
+  adminAuditEvents    AdminAuditEvent[]
+
+  @@map("users")
+}
