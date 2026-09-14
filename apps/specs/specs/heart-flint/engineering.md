@@ -1,6 +1,6 @@
 ---
 title: Engineering
-description: Sentry error tracking for api, web and mobile, and the analytics funnel events.
+description: Sentry error tracking for api, web and mobile, the analytics funnel events, and the mobile API client.
 order: 28
 ---
 
@@ -58,6 +58,15 @@ Funnel: sign-up → profile → first like → match → first message.
 | ENG-15 | `match_created` fires once per match, matching the "exactly once" rule (principle 5). |
 | ENG-16 | Events are enqueued (BullMQ) so a provider outage never blocks a request; failed sends retry 5 times, then drop. |
 | ENG-17 | Funnel conversion is reported in PostHog as: `sign_up_started → onboarding_completed → first_like → match_created → first_message_sent`, with a 7-day window. |
+
+## Mobile API client
+
+| Rule | Value |
+|---|---|
+| ENG-20 | `apps/mobile` talks to the API only through urql (`src/lib/graphql/`): queries and mutations over HTTP at `EXPO_PUBLIC_API_URL` + `/graphql`, subscriptions over `graphql-ws` at the same path with `ws` / `wss`. |
+| ENG-21 | Every HTTP request and the WebSocket `connectionParams.headers` carry `x-device-id` (ACC-33), `x-platform` (`ios` / `android`) and `x-app-version` (native app version). Signed-in calls add `Authorization: Bearer <access token>`. |
+| ENG-22 | Token refresh follows ACC-40 / ACC-41. The WebSocket connects lazily on the first subscription while signed in, reconnects with the new token after a refresh, and closes on sign out. Sign-in and sign-out also start a fresh urql cache so no data of the previous member stays on screen. |
+| ENG-23 | Types come from `@graphql-codegen` (`client-preset`) run against the schema the API writes (`apps/api/schema.gql`). Operations sit next to their feature in `src/features/**/*.graphql.ts`; output goes to `src/graphql/` and is committed. Regenerate with `pnpm --filter mobile codegen`. |
 
 ## Acceptance
 

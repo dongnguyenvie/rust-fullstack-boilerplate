@@ -127,6 +127,17 @@ one or more **sessions** (one per device), and — for members — one profile
 - **ACC-39** Suspension, ban and deletion revoke all sessions of the user in
   the same transaction as the status change.
 
+- **ACC-40** Refresh call: `refreshSession(input: { refreshToken })` returns
+  `{ accessToken, refreshToken }` (the new pair, ACC-31). The device is read
+  from the `x-device-id` header. Any refusal (`SESSION_REVOKED`, expired or
+  unknown token) is a GraphQL error; the client then deletes its stored tokens
+  and shows the signed-out state. A network failure keeps the session.
+- **ACC-41** Client storage: the refresh token and the device id live in the
+  OS secure store (Keychain / Keystore); the access token is kept in memory
+  only. The client refreshes when the access token expires within 30 s or a
+  call returns `UNAUTHENTICATED`, with one refresh in flight at a time
+  (ACC-32), then retries the call once.
+
 ## Recovery and change email
 
 - **ACC-45** A member who lost access to their email signs in with a linked
@@ -226,7 +237,7 @@ one or more **sessions** (one per device), and — for members — one profile
 | `IDENTITY_IN_USE` | ACC-21, ACC-47 |
 | `LAST_IDENTITY` | ACC-22 |
 | `CONSENT_REQUIRED` / `CONSENT_OUTDATED` | ACC-25, ACC-27 |
-| `SESSION_REVOKED` | ACC-32 |
+| `SESSION_REVOKED` | ACC-32, ACC-40 |
 | `ACCOUNT_SUSPENDED` / `ACCOUNT_BANNED` | status table, ACC-71 |
 | `ACCOUNT_PENDING_DELETION` | ACC-62 |
 | `UNDERAGE` | P1.2, PRO-4 |

@@ -7,7 +7,7 @@
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
-    "plugins": ["expo-router", "expo-localization"],
+    "plugins": ["expo-router", "expo-localization", "expo-secure-store"],
     "experiments": { "typedRoutes": true },
     "ios": { "bundleIdentifier": "app.heartflint.mobile", "supportsTablet": false },
     "android": { "package": "app.heartflint.mobile" }

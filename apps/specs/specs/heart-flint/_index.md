@@ -40,7 +40,7 @@ describes **MVP** behaviour unless a rule says "post-MVP".
 | [Admin](/specs/heart-flint/admin) | `ADM` | Admin console screens, RBAC, user search and detail |
 | [Web](/specs/heart-flint/web) | `WEB` | Web app parity, swipe by drag and keyboard, public pages, what web does not do |
 | [Web shell](/specs/heart-flint/web-shell) | — | `apps/web` route map, layouts, access rules, EN/VI, design tokens |
-| [Engineering](/specs/heart-flint/engineering) | `ENG` | Sentry, analytics funnel events |
+| [Engineering](/specs/heart-flint/engineering) | `ENG` | Sentry, analytics funnel events, mobile API client |
 
 Where a rule in a later spec seems to disagree with a principle below, the principle wins
 and the spec is the one to fix.

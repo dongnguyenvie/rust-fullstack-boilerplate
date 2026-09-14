@@ -7,7 +7,8 @@
     "dev": "expo start",
     "ios": "expo start --ios",
     "android": "expo start --android",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "codegen": "pnpm --filter @repo/core build && pnpm --filter api schema:generate && graphql-codegen"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",
@@ -22,18 +23,24 @@
     "@rn-primitives/switch": "^1.5.2",
     "@rn-primitives/tabs": "^1.5.2",
     "@rn-primitives/types": "^1.5.2",
+    "@urql/exchange-auth": "^3.0.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "expo": "~58.0.16",
+    "expo-application": "~58.1.2",
     "expo-constants": "~58.0.12",
+    "expo-crypto": "~58.0.7",
     "expo-font": "~58.0.9",
     "expo-image": "~58.0.16",
     "expo-linking": "~58.0.13",
     "expo-localization": "~58.0.5",
     "expo-router": "~58.0.24",
+    "expo-secure-store": "~58.0.2",
     "expo-splash-screen": "~58.0.10",
     "expo-status-bar": "~58.0.3",
     "expo-system-ui": "~58.0.6",
+    "graphql": "^16.13.2",
+    "graphql-ws": "^6.0.8",
     "i18next": "^26.5.3",
     "lucide-react-native": "^1.59.0",
     "nativewind": "^4.2.7",
@@ -49,9 +56,13 @@
     "react-native-worklets": "0.13.0",
     "tailwind-merge": "^3.5.0",
     "tailwindcss": "^3.4.17",
-    "tailwindcss-animate": "^1.0.7"
+    "tailwindcss-animate": "^1.0.7",
+    "urql": "^5.0.4"
   },
   "devDependencies": {
+    "@graphql-codegen/cli": "^5.0.0",
+    "@graphql-codegen/client-preset": "^4.0.0",
+    "@graphql-typed-document-node/core": "^3.2.0",
     "@types/react": "~19.2.0",
     "typescript": "^7.0.2"
   }
