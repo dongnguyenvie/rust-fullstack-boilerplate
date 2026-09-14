@@ -48,7 +48,8 @@ export const useAuthStore = defineStore('auth', {
   },
 
   // pinia-plugin-persistedstate v3: persist session fields to localStorage.
-  // api-service/auth-token.ts reads the token back from the same 'auth' key.
+  // Not read by the GraphQL client: member requests use modules/session (in
+  // memory only); this store goes when the admin console gets its own auth.
   persist: {
     paths: ['token', 'user', 'roles'],
   },

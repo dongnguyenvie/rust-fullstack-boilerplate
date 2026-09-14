@@ -1,0 +1,852 @@
+/* eslint-disable */
+import type { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-node/core';
+export type Maybe<T> = T | null;
+export type InputMaybe<T> = Maybe<T>;
+export type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] };
+export type MakeOptional<T, K extends keyof T> = Omit<T, K> & { [SubKey in K]?: Maybe<T[SubKey]> };
+export type MakeMaybe<T, K extends keyof T> = Omit<T, K> & { [SubKey in K]: Maybe<T[SubKey]> };
+export type MakeEmpty<T extends { [key: string]: unknown }, K extends keyof T> = { [_ in K]?: never };
+export type Incremental<T> = T | { [P in keyof T]?: P extends ' $fragmentName' | '__typename' ? T[P] : never };
+/** All built-in and custom scalars, mapped to their actual values */
+export type Scalars = {
+  ID: { input: string; output: string; }
+  String: { input: string; output: string; }
+  Boolean: { input: boolean; output: boolean; }
+  Int: { input: number; output: number; }
+  Float: { input: number; output: number; }
+  /** Absolute instant. Input requires Z or an explicit offset; output is ISO 8601 UTC. */
+  DateTime: { input: string; output: string; }
+  /** The `JSON` scalar type represents JSON values as specified by [ECMA-404](http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf). */
+  JSON: { input: unknown; output: unknown; }
+};
+
+/** Action recorded by the admin audit log */
+export enum AdminAuditAction {
+  APP_CONFIG_UPDATE = 'APP_CONFIG_UPDATE',
+  PHOTO_APPROVE = 'PHOTO_APPROVE',
+  PHOTO_REJECT = 'PHOTO_REJECT',
+  REPORT_RESOLVE = 'REPORT_RESOLVE',
+  ROLE_CREATE = 'ROLE_CREATE',
+  ROLE_DELETE = 'ROLE_DELETE',
+  ROLE_UPDATE = 'ROLE_UPDATE',
+  USER_BAN = 'USER_BAN',
+  USER_HIDE = 'USER_HIDE',
+  USER_PRIVILEGES_SET = 'USER_PRIVILEGES_SET',
+  USER_RESTORE = 'USER_RESTORE',
+  USER_ROLES_SET = 'USER_ROLES_SET'
+}
+
+/** Entity type recorded by the admin audit log */
+export enum AdminAuditEntity {
+  APP_CONFIG = 'APP_CONFIG',
+  PHOTO = 'PHOTO',
+  REPORT = 'REPORT',
+  ROLE = 'ROLE',
+  USER = 'USER'
+}
+
+/**
+ * Append-only record of who changed what through an admin surface.
+ * `beforeState`/`afterState` are redacted at write time — an audit log that
+ * captures a member's phone number or message text has turned an accountability
+ * control into a second copy of the data it was meant to protect.
+ */
+export type AdminAuditEvent = {
+  action: AdminAuditAction;
+  actor?: Maybe<User>;
+  actorId?: Maybe<Scalars['String']['output']>;
+  /**
+   * Hashed, not stored raw: enough to spot one actor across events without
+   * keeping an identifier nobody needs to read back.
+   */
+  actorIpHash?: Maybe<Scalars['String']['output']>;
+  afterState?: Maybe<Scalars['JSON']['output']>;
+  beforeState?: Maybe<Scalars['JSON']['output']>;
+  createdAt: Scalars['DateTime']['output'];
+  entityId?: Maybe<Scalars['String']['output']>;
+  entityType: AdminAuditEntity;
+  id: Scalars['ID']['output'];
+  /** Ties an audit row to the request and to any provider call it caused. */
+  requestId?: Maybe<Scalars['String']['output']>;
+  userAgentHash?: Maybe<Scalars['String']['output']>;
+};
+
+export type Admin_CreateRoleInput = {
+  description?: InputMaybe<Scalars['String']['input']>;
+  name: Scalars['String']['input'];
+  permissionKeys?: Array<PermissionKey>;
+};
+
+export type Admin_GetDashboardStatsDataOutput = {
+  data: GetDashboardStatsOutput;
+};
+
+export type Admin_GetUsersOutput = {
+  data: Array<User>;
+  meta: MetaOutput;
+};
+
+export type Admin_PermissionsPaginatedOutput = {
+  data: Array<Permission>;
+  meta: MetaOutput;
+};
+
+export type Admin_RoleDataOutput = {
+  data: Role;
+};
+
+export type Admin_RolesPaginatedOutput = {
+  data: Array<Role>;
+  meta: MetaOutput;
+};
+
+export type Admin_SetRolePermissionsInput = {
+  permissionKeys?: Array<PermissionKey>;
+  roleId: Scalars['String']['input'];
+};
+
+export type Admin_UpdateRoleInput = {
+  description?: InputMaybe<Scalars['String']['input']>;
+  name?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type Admin_UpdateUserPrivilegesDataOutput = {
+  data: User;
+};
+
+export type Admin_UpdateUserPrivilegesInput = {
+  privileges: Array<Scalars['Int']['input']>;
+  userId: Scalars['String']['input'];
+};
+
+export type AppleFullNameInput = {
+  familyName?: InputMaybe<Scalars['String']['input']>;
+  givenName?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type AuthPayload = {
+  accessToken: Scalars['String']['output'];
+  accessTokenExpiresAt: Scalars['DateTime']['output'];
+  isNewUser: Scalars['Boolean']['output'];
+  needsConsent: Scalars['Boolean']['output'];
+  refreshToken: Scalars['String']['output'];
+  user: AuthUser;
+};
+
+/** How a member signs in */
+export enum AuthProvider {
+  APPLE = 'APPLE',
+  EMAIL = 'EMAIL',
+  GOOGLE = 'GOOGLE'
+}
+
+export type AuthUser = {
+  email: Scalars['String']['output'];
+  id: Scalars['String']['output'];
+  name?: Maybe<Scalars['String']['output']>;
+  status: MemberStatus;
+};
+
+export type ConfirmPhotoUploadInput = {
+  height: Scalars['Int']['input'];
+  uploadId: Scalars['ID']['input'];
+  width: Scalars['Int']['input'];
+};
+
+export type Consent = {
+  acceptedAt: Scalars['DateTime']['output'];
+  appVersion?: Maybe<Scalars['String']['output']>;
+  document: ConsentDocument;
+  id: Scalars['ID']['output'];
+  ip?: Maybe<Scalars['String']['output']>;
+  platform?: Maybe<Scalars['String']['output']>;
+  user: User;
+  userAgent?: Maybe<Scalars['String']['output']>;
+  userId: Scalars['String']['output'];
+  version: Scalars['String']['output'];
+};
+
+/** Legal document a member consents to */
+export enum ConsentDocument {
+  PRIVACY = 'PRIVACY',
+  TERMS = 'TERMS'
+}
+
+export type ConsentInput = {
+  privacyVersion: Scalars['String']['input'];
+  termsVersion: Scalars['String']['input'];
+};
+
+export type CreatePhotoUploadInput = {
+  contentType: Scalars['String']['input'];
+  sizeBytes: Scalars['Int']['input'];
+};
+
+export type CreatePresignedUploadInput = {
+  contentType: Scalars['String']['input'];
+  expiresIn?: InputMaybe<Scalars['Int']['input']>;
+  featureType: FileFeatureType;
+  fileSize: Scalars['Int']['input'];
+  filename: Scalars['String']['input'];
+  folder?: InputMaybe<Scalars['String']['input']>;
+  isPublic?: Scalars['Boolean']['input'];
+};
+
+export type DeviceInput = {
+  appVersion?: InputMaybe<Scalars['String']['input']>;
+  deviceId: Scalars['String']['input'];
+  deviceName?: InputMaybe<Scalars['String']['input']>;
+  platform: DevicePlatform;
+};
+
+/** Client platform of a session */
+export enum DevicePlatform {
+  ANDROID = 'ANDROID',
+  IOS = 'IOS',
+  WEB = 'WEB'
+}
+
+export type EmailOtpChallenge = {
+  challengeId: Scalars['String']['output'];
+  resendAvailableAt: Scalars['DateTime']['output'];
+};
+
+export type FileDataOutput = {
+  data: FileOutput;
+};
+
+/** Feature surface an uploaded file belongs to */
+export enum FileFeatureType {
+  CHAT_PHOTO = 'CHAT_PHOTO',
+  PROFILE_PHOTO = 'PROFILE_PHOTO'
+}
+
+export type FileIdInput = {
+  id: Scalars['String']['input'];
+};
+
+export type FileOutput = {
+  bucket: Scalars['String']['output'];
+  contentType: Scalars['String']['output'];
+  etag?: Maybe<Scalars['String']['output']>;
+  featureType: FileFeatureType;
+  id: Scalars['String']['output'];
+  isPublic: Scalars['Boolean']['output'];
+  key: Scalars['String']['output'];
+  originalName: Scalars['String']['output'];
+  size: Scalars['Int']['output'];
+  status: FileStatus;
+  url?: Maybe<Scalars['String']['output']>;
+};
+
+/** Lifecycle of an uploaded file */
+export enum FileStatus {
+  ATTACHED = 'ATTACHED',
+  DELETED = 'DELETED',
+  PENDING = 'PENDING',
+  UPLOADED = 'UPLOADED'
+}
+
+export type GetDashboardStatsOutput = {
+  activeUsers: Scalars['Int']['output'];
+  totalRoles: Scalars['Int']['output'];
+  totalUsers: Scalars['Int']['output'];
+};
+
+export type Identity = {
+  createdAt: Scalars['DateTime']['output'];
+  email?: Maybe<Scalars['String']['output']>;
+  emailVerified: Scalars['Boolean']['output'];
+  id: Scalars['ID']['output'];
+  provider: AuthProvider;
+  /** Lower-cased email for EMAIL, the provider `sub` for GOOGLE / APPLE. */
+  providerUserId: Scalars['String']['output'];
+  updatedAt: Scalars['DateTime']['output'];
+  user: User;
+  userId: Scalars['String']['output'];
+};
+
+export type MemberSession = {
+  createdAt: Scalars['DateTime']['output'];
+  deviceId: Scalars['String']['output'];
+  deviceName?: Maybe<Scalars['String']['output']>;
+  id: Scalars['String']['output'];
+  isCurrent: Scalars['Boolean']['output'];
+  lastUsedAt: Scalars['DateTime']['output'];
+  platform: DevicePlatform;
+};
+
+/** Member account lifecycle status */
+export enum MemberStatus {
+  ACTIVE = 'ACTIVE',
+  BANNED = 'BANNED',
+  DELETED = 'DELETED',
+  HIDDEN = 'HIDDEN',
+  ONBOARDING = 'ONBOARDING',
+  PAUSED = 'PAUSED',
+  SUSPENDED = 'SUSPENDED'
+}
+
+export type MetaOutput = {
+  limit: Scalars['Int']['output'];
+  page: Scalars['Int']['output'];
+  total: Scalars['Int']['output'];
+};
+
+export type Mutation = {
+  acceptConsent: Scalars['Boolean']['output'];
+  /** Assign a role to a user */
+  admin_assignRoleToUser: Admin_RoleDataOutput;
+  /** Create a new role */
+  admin_createRole: Admin_RoleDataOutput;
+  /** Soft-delete a role */
+  admin_deleteRole: Admin_RoleDataOutput;
+  /** Remove a role from a user */
+  admin_removeRoleFromUser: Admin_RoleDataOutput;
+  /** Make this the role granted to new self-signups */
+  admin_setDefaultRole: Admin_RoleDataOutput;
+  /** Replace a role's permission set */
+  admin_setRolePermissions: Admin_RoleDataOutput;
+  /** Update a role */
+  admin_updateRole: Admin_RoleDataOutput;
+  admin_updateUserPrivileges: Admin_UpdateUserPrivilegesDataOutput;
+  confirmFileUpload: FileDataOutput;
+  confirmPhotoUpload: PhotoDataOutput;
+  createPhotoUpload: PhotoUploadDataOutput;
+  createPresignedUpload: PresignedUploadDataOutput;
+  deleteFile: Scalars['Boolean']['output'];
+  deletePhoto: Scalars['Boolean']['output'];
+  refreshSession: AuthPayload;
+  reorderPhotos: PhotoListOutput;
+  requestEmailOtp: EmailOtpChallenge;
+  resendTwoFactorEmail: ResendTwoFactorEmailOutput;
+  revokeSession: Scalars['Boolean']['output'];
+  signIn: SignInDataOutput;
+  signInWithApple: AuthPayload;
+  signInWithGoogle: AuthPayload;
+  signOut: Scalars['Boolean']['output'];
+  signOutEverywhere: Scalars['Boolean']['output'];
+  twoFactorDisable: TwoFactorResultOutput;
+  twoFactorSetupInit: TwoFactorSetupInitOutput;
+  twoFactorSetupVerify: TwoFactorResultOutput;
+  verifyEmailOtp: AuthPayload;
+  verifyTwoFactor: VerifyTwoFactorDataOutput;
+};
+
+
+export type MutationAcceptConsentArgs = {
+  input: ConsentInput;
+};
+
+
+export type MutationAdmin_AssignRoleToUserArgs = {
+  roleId: Scalars['String']['input'];
+  userId: Scalars['String']['input'];
+};
+
+
+export type MutationAdmin_CreateRoleArgs = {
+  input: Admin_CreateRoleInput;
+};
+
+
+export type MutationAdmin_DeleteRoleArgs = {
+  id: Scalars['String']['input'];
+};
+
+
+export type MutationAdmin_RemoveRoleFromUserArgs = {
+  roleId: Scalars['String']['input'];
+  userId: Scalars['String']['input'];
+};
+
+
+export type MutationAdmin_SetDefaultRoleArgs = {
+  id: Scalars['String']['input'];
+};
+
+
+export type MutationAdmin_SetRolePermissionsArgs = {
+  input: Admin_SetRolePermissionsInput;
+};
+
+
+export type MutationAdmin_UpdateRoleArgs = {
+  id: Scalars['String']['input'];
+  input: Admin_UpdateRoleInput;
+};
+
+
+export type MutationAdmin_UpdateUserPrivilegesArgs = {
+  input: Admin_UpdateUserPrivilegesInput;
+};
+
+
+export type MutationConfirmFileUploadArgs = {
+  input: FileIdInput;
+};
+
+
+export type MutationConfirmPhotoUploadArgs = {
+  input: ConfirmPhotoUploadInput;
+};
+
+
+export type MutationCreatePhotoUploadArgs = {
+  input: CreatePhotoUploadInput;
+};
+
+
+export type MutationCreatePresignedUploadArgs = {
+  input: CreatePresignedUploadInput;
+};
+
+
+export type MutationDeleteFileArgs = {
+  input: FileIdInput;
+};
+
+
+export type MutationDeletePhotoArgs = {
+  input: PhotoIdInput;
+};
+
+
+export type MutationRefreshSessionArgs = {
+  input: RefreshSessionInput;
+};
+
+
+export type MutationReorderPhotosArgs = {
+  input: ReorderPhotosInput;
+};
+
+
+export type MutationRequestEmailOtpArgs = {
+  input: RequestEmailOtpInput;
+};
+
+
+export type MutationResendTwoFactorEmailArgs = {
+  input: ResendTwoFactorEmailInput;
+};
+
+
+export type MutationRevokeSessionArgs = {
+  id: Scalars['String']['input'];
+};
+
+
+export type MutationSignInArgs = {
+  input: SignInInput;
+};
+
+
+export type MutationSignInWithAppleArgs = {
+  input: SignInWithAppleInput;
+};
+
+
+export type MutationSignInWithGoogleArgs = {
+  input: SignInWithGoogleInput;
+};
+
+
+export type MutationTwoFactorDisableArgs = {
+  input: TwoFactorDisableInput;
+};
+
+
+export type MutationTwoFactorSetupInitArgs = {
+  method: TwoFactorMethod;
+};
+
+
+export type MutationTwoFactorSetupVerifyArgs = {
+  input: TwoFactorSetupVerifyInput;
+};
+
+
+export type MutationVerifyEmailOtpArgs = {
+  input: VerifyEmailOtpInput;
+};
+
+
+export type MutationVerifyTwoFactorArgs = {
+  input: VerifyTwoFactorInput;
+};
+
+export type MyAccessDataOutput = {
+  data: MyAccessOutput;
+};
+
+export type MyAccessOutput = {
+  permissions: Array<PermissionKey>;
+  roles: Array<RoleName>;
+};
+
+export type PaginationInput = {
+  limit?: Scalars['Int']['input'];
+  page?: Scalars['Int']['input'];
+};
+
+export type Permission = {
+  _count: PermissionCount;
+  action: Scalars['String']['output'];
+  createdAt: Scalars['DateTime']['output'];
+  description?: Maybe<Scalars['String']['output']>;
+  id: Scalars['ID']['output'];
+  key: Scalars['String']['output'];
+  resource: Scalars['String']['output'];
+  rolePermissions?: Maybe<Array<RolePermission>>;
+  updatedAt: Scalars['DateTime']['output'];
+};
+
+export type PermissionCount = {
+  rolePermissions: Scalars['Int']['output'];
+};
+
+/** Permission keys used by the policy guards */
+export enum PermissionKey {
+  ADMIN_WRITE = 'ADMIN_WRITE',
+  APP_CONFIG_WRITE = 'APP_CONFIG_WRITE',
+  AUDIT_READ = 'AUDIT_READ',
+  BAN_LIST_READ = 'BAN_LIST_READ',
+  BAN_LIST_WRITE = 'BAN_LIST_WRITE',
+  CONTENT_CLEAR = 'CONTENT_CLEAR',
+  EVIDENCE_READ = 'EVIDENCE_READ',
+  FLAG_REVIEW = 'FLAG_REVIEW',
+  PHOTO_REVIEW = 'PHOTO_REVIEW',
+  REPORT_READ = 'REPORT_READ',
+  REPORT_RESOLVE = 'REPORT_RESOLVE',
+  SUBSCRIPTION_READ = 'SUBSCRIPTION_READ',
+  SUPPORT_READ = 'SUPPORT_READ',
+  SUPPORT_REPLY = 'SUPPORT_REPLY',
+  USER_BAN = 'USER_BAN',
+  USER_READ = 'USER_READ',
+  USER_READ_PRIVATE = 'USER_READ_PRIVATE',
+  USER_RESTORE = 'USER_RESTORE',
+  USER_SUSPEND = 'USER_SUSPEND',
+  USER_WARN = 'USER_WARN'
+}
+
+export type PhotoDataOutput = {
+  data: PhotoOutput;
+};
+
+export type PhotoIdInput = {
+  id: Scalars['ID']['input'];
+};
+
+export type PhotoListOutput = {
+  data: Array<PhotoOutput>;
+};
+
+/** Moderation status of a profile photo */
+export enum PhotoModerationStatus {
+  APPROVED = 'APPROVED',
+  PENDING = 'PENDING',
+  REJECTED = 'REJECTED'
+}
+
+export type PhotoOutput = {
+  contentType: Scalars['String']['output'];
+  createdAt: Scalars['DateTime']['output'];
+  height: Scalars['Int']['output'];
+  id: Scalars['ID']['output'];
+  moderationStatus: PhotoModerationStatus;
+  position: Scalars['Int']['output'];
+  rejectionReason?: Maybe<Scalars['String']['output']>;
+  sizeBytes: Scalars['Int']['output'];
+  updatedAt: Scalars['DateTime']['output'];
+  url: Scalars['String']['output'];
+  width: Scalars['Int']['output'];
+};
+
+export type PhotoUploadDataOutput = {
+  data: PhotoUploadOutput;
+};
+
+export type PhotoUploadOutput = {
+  expiresAt: Scalars['DateTime']['output'];
+  uploadId: Scalars['ID']['output'];
+  uploadUrl: Scalars['String']['output'];
+};
+
+export type PresignedUploadDataOutput = {
+  data: PresignedUploadOutput;
+};
+
+export type PresignedUploadOutput = {
+  expiresAt: Scalars['DateTime']['output'];
+  expiresIn: Scalars['Int']['output'];
+  file: FileOutput;
+  uploadUrl: Scalars['String']['output'];
+};
+
+export type Query = {
+  /** Get dashboard statistics */
+  admin_getDashboardStats: Admin_GetDashboardStatsDataOutput;
+  /** List the permission catalog */
+  admin_getPermissions: Admin_PermissionsPaginatedOutput;
+  /** Get a single role by id */
+  admin_getRole: Admin_RoleDataOutput;
+  /** List all roles */
+  admin_getRoles: Admin_RolesPaginatedOutput;
+  /** Get roles assigned to a user */
+  admin_getUserRoles: Admin_RolesPaginatedOutput;
+  /** List all users */
+  admin_getUsers: Admin_GetUsersOutput;
+  getFile: FileDataOutput;
+  /** GraphQL health check */
+  gqlHealth: Scalars['String']['output'];
+  me: User;
+  /** Current user roles and permissions */
+  myAccess: MyAccessDataOutput;
+  myPhotos: PhotoListOutput;
+  mySessions: Array<MemberSession>;
+};
+
+
+export type QueryAdmin_GetPermissionsArgs = {
+  pagination?: InputMaybe<PaginationInput>;
+};
+
+
+export type QueryAdmin_GetRoleArgs = {
+  id: Scalars['String']['input'];
+};
+
+
+export type QueryAdmin_GetRolesArgs = {
+  pagination?: InputMaybe<PaginationInput>;
+};
+
+
+export type QueryAdmin_GetUserRolesArgs = {
+  pagination?: InputMaybe<PaginationInput>;
+  userId: Scalars['String']['input'];
+};
+
+
+export type QueryAdmin_GetUsersArgs = {
+  pagination?: InputMaybe<PaginationInput>;
+};
+
+
+export type QueryGetFileArgs = {
+  input: FileIdInput;
+};
+
+export type RefreshSessionInput = {
+  deviceId: Scalars['String']['input'];
+  refreshToken: Scalars['String']['input'];
+};
+
+export type ReorderPhotosInput = {
+  photoIds: Array<Scalars['ID']['input']>;
+};
+
+export type RequestEmailOtpInput = {
+  email: Scalars['String']['input'];
+  locale?: Scalars['String']['input'];
+};
+
+export type ResendTwoFactorEmailInput = {
+  preAuthToken: Scalars['String']['input'];
+};
+
+export type ResendTwoFactorEmailOutput = {
+  sent: Scalars['Boolean']['output'];
+};
+
+export type Role = {
+  _count: RoleCount;
+  createdAt: Scalars['DateTime']['output'];
+  createdByUserId?: Maybe<Scalars['String']['output']>;
+  description?: Maybe<Scalars['String']['output']>;
+  id: Scalars['ID']['output'];
+  /**
+   * Role granted by default when staff are invited. Exactly one role should
+   * carry this — enforced in RoleService.setDefault (a transaction that clears
+   * the rest), since Prisma cannot express a partial unique index.
+   */
+  isDefault: Scalars['Boolean']['output'];
+  name: Scalars['String']['output'];
+  rolePermissions?: Maybe<Array<RolePermission>>;
+  updatedAt: Scalars['DateTime']['output'];
+  userRoles?: Maybe<Array<UserRole>>;
+};
+
+export type RoleCount = {
+  rolePermissions: Scalars['Int']['output'];
+  userRoles: Scalars['Int']['output'];
+};
+
+/** Seeded staff roles */
+export enum RoleName {
+  ADMIN = 'ADMIN',
+  MODERATOR = 'MODERATOR'
+}
+
+export type RolePermission = {
+  permission: Permission;
+  permissionId: Scalars['String']['output'];
+  role: Role;
+  roleId: Scalars['String']['output'];
+};
+
+export type Session = {
+  appVersion?: Maybe<Scalars['String']['output']>;
+  createdAt: Scalars['DateTime']['output'];
+  deviceId: Scalars['String']['output'];
+  deviceName?: Maybe<Scalars['String']['output']>;
+  expiresAt: Scalars['DateTime']['output'];
+  id: Scalars['ID']['output'];
+  ip?: Maybe<Scalars['String']['output']>;
+  lastUsedAt: Scalars['DateTime']['output'];
+  platform: DevicePlatform;
+  revokedAt?: Maybe<Scalars['DateTime']['output']>;
+  user: User;
+  userAgent?: Maybe<Scalars['String']['output']>;
+  userId: Scalars['String']['output'];
+};
+
+export type SignInDataOutput = {
+  data: SignInOutput;
+};
+
+export type SignInInput = {
+  email: Scalars['String']['input'];
+  password: Scalars['String']['input'];
+};
+
+export type SignInOutput = {
+  accessToken?: Maybe<Scalars['String']['output']>;
+  preAuthToken?: Maybe<Scalars['String']['output']>;
+  twoFactorMethod?: Maybe<TwoFactorMethod>;
+  twoFactorRequired: Scalars['Boolean']['output'];
+  user?: Maybe<User>;
+};
+
+export type SignInWithAppleInput = {
+  consent?: InputMaybe<ConsentInput>;
+  device: DeviceInput;
+  fullName?: InputMaybe<AppleFullNameInput>;
+  identityToken: Scalars['String']['input'];
+  rawNonce: Scalars['String']['input'];
+};
+
+export type SignInWithGoogleInput = {
+  consent?: InputMaybe<ConsentInput>;
+  device: DeviceInput;
+  idToken: Scalars['String']['input'];
+};
+
+export type TwoFactorChallenge = {
+  attempts: Scalars['Int']['output'];
+  codeHash: Scalars['String']['output'];
+  consumedAt?: Maybe<Scalars['DateTime']['output']>;
+  createdAt: Scalars['DateTime']['output'];
+  expiresAt: Scalars['DateTime']['output'];
+  id: Scalars['ID']['output'];
+  method: TwoFactorMethod;
+  user: User;
+  userId: Scalars['String']['output'];
+};
+
+export type TwoFactorDisableInput = {
+  code?: InputMaybe<Scalars['String']['input']>;
+  password: Scalars['String']['input'];
+};
+
+/** Two-factor authentication method */
+export enum TwoFactorMethod {
+  EMAIL = 'EMAIL',
+  TOTP = 'TOTP'
+}
+
+export type TwoFactorResultOutput = {
+  success: Scalars['Boolean']['output'];
+};
+
+export type TwoFactorSetupInitOutput = {
+  challengeId?: Maybe<Scalars['String']['output']>;
+  qrCodeDataUrl?: Maybe<Scalars['String']['output']>;
+  secret?: Maybe<Scalars['String']['output']>;
+};
+
+export type TwoFactorSetupVerifyInput = {
+  code: Scalars['String']['input'];
+  method: TwoFactorMethod;
+};
+
+export type User = {
+  _count: UserCount;
+  adminAuditEvents?: Maybe<Array<AdminAuditEvent>>;
+  consents?: Maybe<Array<Consent>>;
+  createdAt: Scalars['DateTime']['output'];
+  deletedAt?: Maybe<Scalars['DateTime']['output']>;
+  email: Scalars['String']['output'];
+  id: Scalars['ID']['output'];
+  identities?: Maybe<Array<Identity>>;
+  isActive: Scalars['Boolean']['output'];
+  name?: Maybe<Scalars['String']['output']>;
+  phone?: Maybe<Scalars['String']['output']>;
+  privileges?: Maybe<Array<Scalars['Int']['output']>>;
+  sessions?: Maybe<Array<Session>>;
+  status: MemberStatus;
+  suspendedUntil?: Maybe<Scalars['DateTime']['output']>;
+  twoFactorChallenges?: Maybe<Array<TwoFactorChallenge>>;
+  twoFactorEnabled: Scalars['Boolean']['output'];
+  twoFactorEnabledAt?: Maybe<Scalars['DateTime']['output']>;
+  twoFactorMethod?: Maybe<TwoFactorMethod>;
+  updatedAt: Scalars['DateTime']['output'];
+  userRoles?: Maybe<Array<UserRole>>;
+};
+
+export type UserCount = {
+  adminAuditEvents: Scalars['Int']['output'];
+  consents: Scalars['Int']['output'];
+  identities: Scalars['Int']['output'];
+  sessions: Scalars['Int']['output'];
+  twoFactorChallenges: Scalars['Int']['output'];
+  userRoles: Scalars['Int']['output'];
+};
+
+export type UserRole = {
+  createdAt: Scalars['DateTime']['output'];
+  role: Role;
+  roleId: Scalars['String']['output'];
+  user: User;
+  userId: Scalars['String']['output'];
+};
+
+export type VerifyEmailOtpInput = {
+  challengeId: Scalars['String']['input'];
+  code: Scalars['String']['input'];
+  consent?: InputMaybe<ConsentInput>;
+  device: DeviceInput;
+};
+
+export type VerifyTwoFactorDataOutput = {
+  data: VerifyTwoFactorOutput;
+};
+
+export type VerifyTwoFactorInput = {
+  code: Scalars['String']['input'];
+  preAuthToken: Scalars['String']['input'];
+};
+
+export type VerifyTwoFactorOutput = {
+  accessToken: Scalars['String']['output'];
+  user: User;
+};
+
+export type ApiHealthQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type ApiHealthQuery = { gqlHealth: string };
+
+
+export const ApiHealthDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"ApiHealth"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"gqlHealth"}}]}}]} as unknown as DocumentNode<ApiHealthQuery, ApiHealthQueryVariables>;

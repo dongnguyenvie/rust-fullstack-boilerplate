@@ -41,7 +41,7 @@ export default [
       '**/*.vue',
       '.nuxt/**',
       '.output/**',
-      'api-service/generated/**',
+      'graphql/**',
       'node_modules/**',
     ],
   },

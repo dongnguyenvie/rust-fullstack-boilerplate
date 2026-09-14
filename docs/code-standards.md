@@ -18,7 +18,7 @@ definitions.
 ## Client enum rule W1
 
 Values read from GraphQL must be compared with enums generated from the schema
-(on the web: `apps/web/api-service/generated/graphql.ts`). Use `@repo/core` enums
+(on the web: `apps/web/graphql/graphql.ts`). Use `@repo/core` enums
 on a client only for values the client creates locally, or for enums where member
 name and value are identical.
 

@@ -63,6 +63,35 @@ as mobile; this file lists only what is different or web-specific.
 | WEB-15 | A web client below `minVersion.web` is told to refresh (hard reload) rather than shown a store link. |
 | WEB-16 | The web never shows prices or store links for purchase except in the "Manage in the app" note of the subscription status. |
 
+## Tokens and the API client
+
+How the web holds the member session ([Accounts](/specs/heart-flint/accounts#sessions)).
+Code: `apps/web/modules/session`, `apps/web/modules/graphql`, `apps/web/server/api/session`.
+
+| Rule | Value |
+|---|---|
+| WEB-17 | The **refresh token** never reaches page JavaScript. Nuxt server routes `POST /api/session/sign-in`, `/refresh`, `/sign-out` call the API and keep it in the cookie `hf_refresh`: `httpOnly`, `SameSite=Lax`, `Secure` outside dev, `Path=/api/session`, max-age 30 days (ACC-31). They return `{ accessToken, expiresAt, userId, memberStatus, isNewUser, needsConsent }` from the API `AuthPayload` (ACC-90). |
+| WEB-18 | The **access token** is held in memory only (Pinia `session` store, not persisted); never in `localStorage` or a readable cookie. A reload restores the session with one `POST /api/session/refresh` before any route middleware runs. |
+| WEB-19 | **Device**: a random UUID per browser in `localStorage` (`hf_device_id`), sent as `x-device-id` with `x-platform: web` on every API call and in the graphql-ws `connectionParams`. Sign-in sends `device = { deviceId, platform: WEB, deviceName }` and refresh sends `deviceId`, `deviceName` like "Chrome on macOS" (ACC-33, ACC-35). |
+| WEB-20 | **Refresh** is single-flight per tab and serialised across tabs with a Web Lock (ACC-32). It runs when the access token is < 60 s from expiry before a request, and once after a request fails with `UNAUTHENTICATED` (that request is then retried once). A refresh rejected by the API (`UNAUTHENTICATED`, `SESSION_REVOKED`) clears the session and goes to `/sign-in?redirect=<current path>`; an unreachable API leaves the session alone. |
+| WEB-21 | **Subscriptions** use `graphql-ws`, created in the browser only and only while signed in; the access token goes in `connectionParams.headers.Authorization`. After every refresh the socket reconnects with the new token and resubscribes; sign-out closes it. |
+| WEB-22 | Sign-out calls `/api/session/sign-out` with the access token; the cookie is cleared even if the API call fails, and the in-memory session is cleared last. |
+| WEB-23 | `useSession()` exposes `status` (`loading` \| `signedOut` \| `signedIn`), `userId`, `signIn(method, input)` and `signOut()` for pages and route middleware. Sign-in errors carry the API domain code and extras from `extensions.originalError` (ACC-91), e.g. `OTP_INVALID` with `attemptsLeft`. |
+
+**API operations the session routes call** ([ACC-90](/specs/heart-flint/accounts#api-contract-auth-module)):
+
+| Route | API operation |
+|---|---|
+| sign-in, method `emailOtp` | `verifyEmailOtp(input)` — `{ challengeId, code, consent?, device }` |
+| sign-in, method `google` | `signInWithGoogle(input)` — `{ idToken, consent?, device }` |
+| sign-in, method `apple` | `signInWithApple(input)` — `{ identityToken, rawNonce, fullName?, consent?, device }` |
+| refresh | `refreshSession(input)` — `{ refreshToken, deviceId }` |
+| sign-out | `signOut`, session from the bearer access token (ACC-37) |
+
+`requestEmailOtp` needs no session and is called through the GraphQL client directly.
+
+Admin console tokens (ACC-84) are separate and not handled here.
+
 ## What the web does not do (MVP)
 
 - No in-app purchase, no web checkout, no upgrade or cancel button.

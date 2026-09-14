@@ -20,6 +20,5 @@ logs
 .vscode
 .idea
 
-# Generated (do NOT ignore - schema is a contract, generated types must be committed for CI/CD)
-# api-service/generated/
-# api-service/schema.gql
+# graphql/ is codegen output from apps/api/schema.gql and is committed, so a
+# typecheck never depends on running the API first.

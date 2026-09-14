@@ -1,0 +1,5 @@
+# Smallest operation the API serves without a session: a connectivity probe,
+# and it keeps the generated `graphql()` map non-empty until features add theirs.
+query ApiHealth {
+  gqlHealth
+}
