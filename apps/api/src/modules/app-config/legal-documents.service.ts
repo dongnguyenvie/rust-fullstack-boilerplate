@@ -1,0 +1,99 @@
+import { BadRequestException, Injectable } from '@nestjs/common';
+import { CacheService } from '@core/cache/cache.service';
+import { PrismaService } from '@core/prisma/prisma.service';
+import { AdminAuditService } from '../admin/admin-audit.service';
+import { AdminAuditAction, AdminAuditEntity } from '../admin/admin-audit-vocabulary';
+import { DEFAULT_LEGAL_LOCALE, LegalDocumentType, LegalLocale, UNPUBLISHED_LEGAL_VERSION } from './app-config.constants';
+import type { LegalDocumentOutput, LegalDocumentVersionOutput, PublishLegalDocumentInput } from './dtos/legal-document.dto';
+
+const VERSIONS_CACHE_KEY = 'legal:versions';
+const VERSIONS_CACHE_TTL_S = 300;
+
+export interface ConsentVersions {
+  termsVersion: string;
+  privacyVersion: string;
+}
+
+/** Versioned legal documents (APP-8..14). Publishing inserts a row; the latest `published_at` is current. */
+@Injectable()
+export class LegalDocumentsService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly cache: CacheService,
+    private readonly audit: AdminAuditService,
+  ) {}
+
+  /** The current document in `locale`, falling back to English when that locale has none (APP-7). */
+  async current(type: LegalDocumentType, locale: LegalLocale): Promise<LegalDocumentOutput | null> {
+    const row =
+      (await this.latest(type, locale)) ?? (locale === DEFAULT_LEGAL_LOCALE ? null : await this.latest(type, DEFAULT_LEGAL_LOCALE));
+    return row ? toOutput(row) : null;
+  }
+
+  /** Current version of each type; the English document decides, both languages being published together. */
+  async currentVersions(): Promise<LegalDocumentVersionOutput[]> {
+    const cached = await this.cache.get<Array<{ type: LegalDocumentType; version: string | null; publishedAt: string | null }>>(
+      VERSIONS_CACHE_KEY,
+    );
+    if (cached) return cached.map((v) => ({ ...v, publishedAt: v.publishedAt ? new Date(v.publishedAt) : null }));
+    const versions = await Promise.all(
+      Object.values(LegalDocumentType).map(async (type) => {
+        const row = await this.latest(type, DEFAULT_LEGAL_LOCALE);
+        return { type, version: row?.version ?? null, publishedAt: row?.publishedAt ?? null };
+      }),
+    );
+    await this.cache.set(VERSIONS_CACHE_KEY, versions, { ttl: VERSIONS_CACHE_TTL_S, tags: ['legal'] });
+    return versions;
+  }
+
+  /** Terms and Privacy versions a member must have accepted (ACC-25..27). Before the first publish both are `1`. */
+  async consentVersions(): Promise<ConsentVersions> {
+    const versions = await this.currentVersions();
+    const find = (type: LegalDocumentType) => versions.find((v) => v.type === type)?.version ?? UNPUBLISHED_LEGAL_VERSION;
+    return { termsVersion: find(LegalDocumentType.TERMS), privacyVersion: find(LegalDocumentType.PRIVACY) };
+  }
+
+  async publish(actorId: string, input: PublishLegalDocumentInput, meta: { ip?: string | null; userAgent?: string | null } = {}) {
+    const exists = await this.prisma.legalDocument.findUnique({
+      where: { type_locale_version: { type: input.type, locale: input.locale, version: input.version } },
+      select: { id: true },
+    });
+    if (exists) throw new BadRequestException({ code: 'VERSION_EXISTS', message: 'VERSION_EXISTS' });
+
+    const row = await this.prisma.$transaction(async (tx) => {
+      const created = await tx.legalDocument.create({
+        data: { type: input.type, locale: input.locale, version: input.version, content: input.content, publishedBy: actorId },
+      });
+      await this.audit.record(
+        {
+          actorId,
+          action: AdminAuditAction.LEGAL_DOCUMENT_PUBLISH,
+          entityType: AdminAuditEntity.LEGAL_DOCUMENT,
+          entityId: created.id,
+          after: { type: input.type, locale: input.locale, version: input.version },
+          actorIp: meta.ip,
+          userAgent: meta.userAgent,
+        },
+        tx,
+      );
+      return created;
+    });
+    await this.cache.invalidateByTags('legal');
+    return toOutput(row);
+  }
+
+  private latest(type: LegalDocumentType, locale: LegalLocale) {
+    return this.prisma.legalDocument.findFirst({ where: { type, locale }, orderBy: { publishedAt: 'desc' } });
+  }
+}
+
+function toOutput(row: { id: string; type: string; locale: string; version: string; content: string; publishedAt: Date }): LegalDocumentOutput {
+  return {
+    id: row.id,
+    type: row.type as LegalDocumentType,
+    locale: row.locale as LegalLocale,
+    version: row.version,
+    content: row.content,
+    publishedAt: row.publishedAt,
+  };
+}

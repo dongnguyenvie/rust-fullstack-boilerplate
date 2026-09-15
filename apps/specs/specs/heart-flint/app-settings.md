@@ -31,6 +31,7 @@ Phase: 🟢 MVP.
 | Rule | Value |
 |---|---|
 | APP-8 | Each document has a `version` (e.g. `2026-11-01`), a `locale`, a body and `publishedAt`. Both languages are published together under the same version. |
+| APP-8a | `publishLegalDocument(type, locale, version, content)` inserts one row per type, locale and version (never edited). The current version of a type is the latest English document; `legalDocument(type, locale)` is public and falls back to English. Before the first publish Terms and Privacy are version `1`. |
 | APP-9 | The app renders the same content as the web page (WebView or markdown); there is a single source of truth in the API. |
 | APP-10 | Acceptance of Terms and Privacy at sign-up is recorded as defined in Accounts (ACC-25, ACC-26): the client sends the current `tosVersion` and `privacyVersion` from `appConfig`. |
 | APP-11 | Publishing a new Terms or Privacy version makes every member accept it again: until they do, the API returns `CONSENT_REQUIRED` (ACC-27) and the app shows a blocking "We updated our terms" screen with Accept (`acceptConsent`) or Sign out. |
@@ -44,23 +45,23 @@ Phase: 🟢 MVP.
 |---|---|
 | APP-15 | Settings → Help has **Contact support** and **Send feedback**. Both open one form: category (`account`, `payment`, `safety`, `bug`, `feedback`), message (10–2000 chars), optional screenshot (≤ 5 MB), and prefilled app version, platform and member id. |
 | APP-16 | Signed-out users can use the same form from the public `/support` page and from the sign-in screen, with an email field. |
-| APP-17 | Submission creates a `support_ticket` and emails the support inbox. The requester gets an on-screen confirmation and a confirmation email in their language. |
+| APP-17 | Submission creates a `support_requests` row (`submitSupportRequest`; categories `ACCOUNT`, `BILLING`, `SAFETY`, `BUG`, `FEEDBACK`, `OTHER`; message ≤ 4000; email required when signed out) and emails the support inbox. The requester gets an on-screen confirmation and a confirmation email in their language. |
 | APP-18 | Rate limit: 5 tickets per member (or per IP when signed out) per day. |
-| APP-19 | Tickets are managed in the admin console ([Admin](/specs/heart-flint/admin#screens)) with statuses `open`, `answered`, `closed`. Replies are sent by email. |
+| APP-19 | Tickets are managed in the admin console ([Admin](/specs/heart-flint/admin#screens)) with statuses `OPEN` and `CLOSED` (`closeSupportRequest(id, note)` stores an admin note; MVP has no `answered` state). Listing needs `support:read`, closing `support:reply`. Replies are sent by email. |
 | APP-20 | `safety` category tickets are sorted first. Reporting a member must still use the report flow, which the form links to. |
 
 ## Force update and maintenance mode
 
 | Rule | Value |
 |---|---|
-| APP-21 | The app calls the public `appConfig` query (no auth) at every cold start and on every foreground after ≥ 15 min. Result: `minVersion{ios,android,web}`, `recommendedVersion{...}`, `maintenance{enabled,message{en,vi},until}`, `storeUrl{ios,android}`, `tosVersion`, `privacyVersion`. |
+| APP-21 | The app calls the public `appConfig` query (no auth) at every cold start and on every foreground after ≥ 15 min. MVP shape: `appStatus(platform, version)` returns `{ forceUpdate, softUpdate, maintenance{enabled,messageEn,messageVi,endsAt}, storeUrl }` computed server-side (only `ios` and `android` have a minimum or latest version); current legal versions come from `legalDocumentVersions`. Both queries are public. |
 | APP-22 | If the app version < `minVersion` for its platform: a **blocking** "Update required" screen with a button to the store; nothing else is reachable. |
 | APP-23 | If the version < `recommendedVersion` (but ≥ min): a dismissible banner, shown at most once per 7 days. |
 | APP-24 | Versions compare as semantic versions (`major.minor.patch`); builds are ignored. |
 | APP-25 | If `maintenance.enabled`: a blocking maintenance screen with the localised message and `until` when set. Admins (web) are exempt. The screen retries `appConfig` every 30 s. |
-| APP-26 | The API also rejects requests from a client version < `minVersion` with HTTP 426 / `CLIENT_OUTDATED`, so old builds can't bypass the screen. The client sends `x-app-version` and `x-app-platform` on every request and WebSocket connect. |
+| APP-26 | The API also rejects requests from a client version < `minVersion` with HTTP 426 / `UPGRADE_REQUIRED` (and `MAINTENANCE`, HTTP 503, while maintenance is on), so old builds can't bypass the screen. Exempt: `appStatus`, the legal queries and admin operations. The client sends `x-app-version` and `x-platform` (`ios` or `android`; `x-app-platform` is accepted too) on every request and WebSocket connect. |
 | APP-27 | `appConfig` is fail-open: if it can't be fetched (network), the app continues with the last cached values; it is not a reason to lock a user out. |
-| APP-28 | Values are edited in the admin console ([Admin](/specs/heart-flint/admin)) by role `admin` and written to the audit log. |
+| APP-28 | Values are edited in the admin console ([Admin](/specs/heart-flint/admin)) by a role holding `app_config:write` (`updateAppConfig`, `publishLegalDocument`) and written to the audit log. The app config is one cached row (Redis, 60 s; changes invalidate it). |
 
 ## Other settings kept in the Settings screen
 

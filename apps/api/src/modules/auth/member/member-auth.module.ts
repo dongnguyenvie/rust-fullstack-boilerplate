@@ -2,6 +2,7 @@ import { Global, Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
+import { AppConfigModule } from '../../app-config/app-config.module';
 import { BAN_LIST_CHECKER, NoopBanListChecker } from '../services/ban-list';
 import { ConsentService } from '../services/consent.service';
 import { IdentityTokenService } from '../services/identity-token.service';
@@ -19,6 +20,7 @@ import { MemberAuthService } from './member-auth.service';
 @Global()
 @Module({
   imports: [
+    AppConfigModule,
     PassportModule.register({ defaultStrategy: 'member-jwt' }),
     JwtModule.registerAsync({
       imports: [ConfigModule],

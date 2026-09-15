@@ -162,9 +162,9 @@ export class MemberAuthService {
     }
 
     // ACC-25: no user row without the current consent.
-    this.consents.assertCurrent(ctx.consent);
+    await this.consents.assertCurrent(ctx.consent);
     if (!verified.email) throw new AuthError(AuthErrorCode.INVALID_ID_TOKEN);
-    const consent = ctx.consent;
+    const consent = ctx.consent as ConsentVersions;
     const email = verified.email;
     const created = await this.prisma.$transaction(async (tx) => {
       const row = await tx.user.create({

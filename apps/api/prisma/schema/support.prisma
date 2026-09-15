@@ -1,0 +1,24 @@
+// A message from a member (app) or a visitor (website form) to support (APP-15..20).
+// No Prisma relation to User so the users schema stays untouched; `user_id` is null
+// for anonymous submissions, which carry an email instead.
+model SupportRequest {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  userId     String?   @map("user_id") @db.Uuid
+  email      String?
+  /// ACCOUNT | BILLING | SAFETY | BUG | FEEDBACK | OTHER
+  category   String
+  message    String
+  appVersion String?   @map("app_version")
+  platform   String?
+  locale     String?
+  /// OPEN | CLOSED
+  status     String    @default("OPEN")
+  adminNote  String?   @map("admin_note")
+  closedBy   String?   @map("closed_by") @db.Uuid
+  closedAt   DateTime? @map("closed_at") @db.Timestamptz(6)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([status, createdAt])
+  @@index([userId])
+  @@map("support_requests")
+}

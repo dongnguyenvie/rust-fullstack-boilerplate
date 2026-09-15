@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { AuthErrorCode, ConsentDocument } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
+import { LegalDocumentsService } from '../../app-config/legal-documents.service';
 import { AuthError } from '../errors/auth-error';
 import type { ClientMeta } from './session.service';
 
@@ -15,26 +15,23 @@ export interface ConsentVersions {
 
 type ConsentDb = Pick<PrismaService, 'consent'>;
 
-/** Terms / Privacy acceptance (ACC-25 to ACC-27). Versions come from config until app-config owns them. */
+/** Terms / Privacy acceptance (ACC-25 to ACC-27). Current versions come from the published legal documents (app-config). */
 @Injectable()
 export class ConsentService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly redis: RedisService,
-    private readonly config: ConfigService,
+    private readonly legal: LegalDocumentsService,
   ) {}
 
-  currentVersions(): ConsentVersions {
-    return {
-      termsVersion: this.config.get<string>('memberAuth.legal.termsVersion') ?? '1',
-      privacyVersion: this.config.get<string>('memberAuth.legal.privacyVersion') ?? '1',
-    };
+  currentVersions(): Promise<ConsentVersions> {
+    return this.legal.consentVersions();
   }
 
   /** Throws when a would-be new user did not send the current versions. */
-  assertCurrent(consent: ConsentVersions | undefined | null): asserts consent is ConsentVersions {
+  async assertCurrent(consent: ConsentVersions | undefined | null): Promise<void> {
     if (!consent) throw new AuthError(AuthErrorCode.CONSENT_REQUIRED);
-    const current = this.currentVersions();
+    const current = await this.currentVersions();
     if (consent.termsVersion !== current.termsVersion || consent.privacyVersion !== current.privacyVersion) {
       throw new AuthError(AuthErrorCode.CONSENT_OUTDATED);
     }
@@ -42,7 +39,7 @@ export class ConsentService {
 
   /** True when the user has accepted both current versions. */
   async hasCurrent(userId: string): Promise<boolean> {
-    const { termsVersion, privacyVersion } = this.currentVersions();
+    const { termsVersion, privacyVersion } = await this.currentVersions();
     const key = `auth-consent:${userId}:${termsVersion}:${privacyVersion}`;
     try {
       if ((await this.redis.getClient().get(key)) === '1') return true;
@@ -82,7 +79,7 @@ export class ConsentService {
 
   /** `acceptConsent`: only the current versions can be accepted. */
   async accept(userId: string, consent: ConsentVersions, meta: Parameters<ConsentService['record']>[2]): Promise<void> {
-    this.assertCurrent(consent);
+    await this.assertCurrent(consent);
     await this.record(userId, consent, meta);
   }
 }

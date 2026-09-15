@@ -70,11 +70,6 @@ export const configuration = () => {
           (id): id is string => !!id,
         ),
       },
-      // Current legal versions until the app-config module owns them.
-      legal: {
-        termsVersion: process.env.LEGAL_TERMS_VERSION || '1',
-        privacyVersion: process.env.LEGAL_PRIVACY_VERSION || '1',
-      },
     },
     graphql: {
       playground: appEnv !== 'production',

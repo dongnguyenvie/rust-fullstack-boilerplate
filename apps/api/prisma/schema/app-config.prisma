@@ -1,0 +1,40 @@
+// Single-row runtime settings (APP-21..28): force update, soft update, store URLs
+// and maintenance mode. The row has the fixed id `default`; it is created on first read.
+// Store URLs and versions are per platform (ios, android); the web client is never force-updated.
+model AppConfig {
+  id                   String    @id @default("default")
+  minVersionIos        String?   @map("min_version_ios")
+  minVersionAndroid    String?   @map("min_version_android")
+  latestVersionIos     String?   @map("latest_version_ios")
+  latestVersionAndroid String?   @map("latest_version_android")
+  storeUrlIos          String?   @map("store_url_ios")
+  storeUrlAndroid      String?   @map("store_url_android")
+  maintenanceEnabled   Boolean   @default(false) @map("maintenance_enabled")
+  maintenanceMessageEn String?   @map("maintenance_message_en")
+  maintenanceMessageVi String?   @map("maintenance_message_vi")
+  maintenanceEndsAt    DateTime? @map("maintenance_ends_at") @db.Timestamptz(6)
+  updatedBy            String?   @map("updated_by") @db.Uuid
+  updatedAt            DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("app_config")
+}
+
+// A published version of a legal document in one locale (APP-8). Rows are never edited:
+// publishing inserts a new version. The current document of a type and locale is the
+// row with the latest `published_at`.
+model LegalDocument {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  /// TERMS | PRIVACY | COMMUNITY_GUIDELINES
+  type        String
+  /// en | vi
+  locale      String
+  version     String
+  /// Markdown.
+  content     String
+  publishedBy String?  @map("published_by") @db.Uuid
+  publishedAt DateTime @default(now()) @map("published_at") @db.Timestamptz(6)
+
+  @@unique([type, locale, version])
+  @@index([type, locale, publishedAt])
+  @@map("legal_documents")
+}

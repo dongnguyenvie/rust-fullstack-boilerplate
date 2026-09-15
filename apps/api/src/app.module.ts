@@ -12,6 +12,8 @@ import { TwoFactorModule } from './modules/two-factor/two-factor.module';
 import { AdminModule } from './modules/admin/admin.module';
 import { FilesModule } from './modules/files/files.module';
 import { PhotosModule } from './modules/photos/photos.module';
+import { AppConfigModule } from './modules/app-config/app-config.module';
+import { SupportModule } from './modules/support/support.module';
 import { AppController } from './app.controller';
 
 @Module({
@@ -28,6 +30,8 @@ import { AppController } from './app.controller';
     FilesModule,
     PhotosModule,
     AdminModule,
+    AppConfigModule,
+    SupportModule,
   ],
   controllers: [AppController],
   providers: [],

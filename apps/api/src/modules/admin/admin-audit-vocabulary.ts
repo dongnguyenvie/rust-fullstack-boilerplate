@@ -13,6 +13,8 @@ export enum AdminAuditEntity {
   REPORT = 'Report',
   PHOTO = 'Photo',
   APP_CONFIG = 'AppConfig',
+  LEGAL_DOCUMENT = 'LegalDocument',
+  SUPPORT_REQUEST = 'SupportRequest',
 }
 
 export type AuditEntity = AdminAuditEntity;
@@ -33,6 +35,8 @@ export enum AdminAuditAction {
   PHOTO_REJECT = 'photo.reject',
 
   APP_CONFIG_UPDATE = 'app_config.update',
+  LEGAL_DOCUMENT_PUBLISH = 'legal_document.publish',
+  SUPPORT_REQUEST_CLOSE = 'support_request.close',
 }
 
 export type AuditAction = AdminAuditAction;
