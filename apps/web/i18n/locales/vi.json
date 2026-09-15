@@ -75,19 +75,47 @@
     "tagline": "Quẹt, tương hợp, trò chuyện",
     "title": "Gặp những người đáng để quẹt phải",
     "subtitle": "Xem từng người ở gần bạn qua từng thẻ. Khi cả hai cùng thích nhau, hai bạn tương hợp và cuộc trò chuyện được mở.",
-    "cta": "Bắt đầu",
-    "features": {
+    "description": "Heart Flint là ứng dụng hẹn hò để quẹt, tương hợp và trò chuyện. Thích một người, và khi họ cũng thích bạn, cuộc trò chuyện được mở.",
+    "orWeb": "Hoặc dùng Heart Flint ngay trên trình duyệt",
+    "useOnWeb": "Dùng trên web",
+    "how": {
+      "title": "Cách hoạt động",
       "swipe": {
         "title": "Quẹt",
-        "body": "Thích, bỏ qua hoặc Siêu thích người bạn thấy, bằng cách quẹt hoặc bấm nút."
+        "body": "Xem từng người một. Thích, bỏ qua hoặc Siêu thích, bằng cách quẹt hoặc bấm nút."
       },
       "match": {
-        "title": "Tương hợp và trò chuyện",
-        "body": "Cuộc trò chuyện chỉ mở khi cả hai cùng thích nhau."
+        "title": "Tương hợp",
+        "body": "Khi cả hai cùng thích nhau, hai bạn tương hợp."
       },
-      "safety": {
-        "title": "An toàn mặc định",
-        "body": "Chặn hoặc báo cáo bất kỳ ai, bất cứ lúc nào. Họ sẽ không bao giờ biết."
+      "chat": {
+        "title": "Trò chuyện",
+        "body": "Cuộc trò chuyện chỉ mở với người đã tương hợp, nên tin nhắn nào cũng được chào đón."
+      }
+    },
+    "safety": {
+      "title": "Cam kết an toàn của chúng tôi",
+      "body": "Heart Flint được xây dựng để tử tế. Bạn quyết định nói chuyện với ai và có thể rời khỏi bất kỳ cuộc trò chuyện nào bất cứ lúc nào.",
+      "link": "Đọc Quy tắc cộng đồng",
+      "promises": {
+        "block": "Chặn bất kỳ ai, bất cứ lúc nào. Họ sẽ không được báo.",
+        "report": "Báo cáo hồ sơ và tin nhắn. Mỗi báo cáo đều do người thật xem xét.",
+        "verified": "Ảnh được kiểm tra trước khi người khác nhìn thấy.",
+        "private": "Vị trí chính xác của bạn không bao giờ hiển thị, chỉ có khoảng cách tương đối."
+      }
+    },
+    "final": {
+      "title": "Tải Heart Flint"
+    },
+    "stores": {
+      "comingSoon": "Sắp ra mắt",
+      "appStore": {
+        "kicker": "Tải trên",
+        "name": "App Store"
+      },
+      "playStore": {
+        "kicker": "Tải trên",
+        "name": "Google Play"
       }
     }
   },
@@ -117,9 +145,7 @@
       }
     },
     "support": {
-      "title": "Hỗ trợ",
-      "emptyTitle": "Sắp có hỗ trợ",
-      "emptyBody": "Bạn sẽ có thể liên hệ và gửi góp ý cho chúng tôi từ trang này."
+      "title": "Hỗ trợ"
     },
     "signIn": {
       "title": "Đăng nhập",
@@ -232,5 +258,82 @@
         "emptyBody": "Tài khoản quản trị và vai trò của họ sẽ được quản lý tại đây."
       }
     }
+  },
+  "legal": {
+    "version": "Phiên bản {version}",
+    "published": "Công bố ngày {date}",
+    "englishOnly": "Tài liệu này chưa có bằng ngôn ngữ của bạn. Đang hiển thị bản tiếng Anh.",
+    "loadFailedTitle": "Không thể tải tài liệu này",
+    "loadFailedBody": "Hãy kiểm tra kết nối và thử lại sau ít phút.",
+    "missingTitle": "Tài liệu này chưa được công bố",
+    "missingBody": "Vui lòng quay lại sau.",
+    "descriptions": {
+      "terms": "Điều khoản áp dụng khi bạn sử dụng Heart Flint.",
+      "privacy": "Heart Flint thu thập dữ liệu nào, vì sao, và các lựa chọn của bạn.",
+      "communityGuidelines": "Những quy tắc giữ Heart Flint tử tế và an toàn cho mọi người."
+    }
+  },
+  "support": {
+    "description": "Liên hệ hỗ trợ Heart Flint: tài khoản, an toàn, thanh toán, lỗi và góp ý.",
+    "intro": "Hãy cho chúng tôi biết điều đã xảy ra, chúng tôi sẽ trả lời qua email. Để báo cáo một người, hãy dùng nút Báo cáo trong hồ sơ hoặc cuộc trò chuyện của họ để chúng tôi xử lý nhanh hơn.",
+    "categories": {
+      "SAFETY": "An toàn",
+      "ACCOUNT": "Tài khoản",
+      "BILLING": "Thanh toán",
+      "BUG": "Có lỗi xảy ra",
+      "FEEDBACK": "Góp ý",
+      "OTHER": "Khác"
+    },
+    "form": {
+      "email": "Email của bạn",
+      "emailPlaceholder": "ban{'@'}example.com",
+      "category": "Chủ đề",
+      "categoryPlaceholder": "Chọn một chủ đề",
+      "message": "Nội dung",
+      "messagePlaceholder": "Mô tả vấn đề hoặc ý tưởng của bạn",
+      "safetyHint": "Để báo cáo một thành viên, hãy mở hồ sơ hoặc cuộc trò chuyện của họ và chọn Báo cáo. Dùng biểu mẫu này cho các vấn đề an toàn khác.",
+      "submit": "Gửi",
+      "sending": "Đang gửi…",
+      "errors": {
+        "email": "Hãy nhập địa chỉ email hợp lệ.",
+        "category": "Hãy chọn một chủ đề.",
+        "message": "Hãy viết ít nhất {min} ký tự.",
+        "rateLimited": "Hôm nay bạn đã gửi tối đa số yêu cầu. Vui lòng thử lại vào ngày mai.",
+        "generic": "Không thể gửi yêu cầu. Vui lòng thử lại."
+      }
+    },
+    "success": {
+      "title": "Cảm ơn bạn, chúng tôi đã nhận được",
+      "body": "Chúng tôi đã gửi email xác nhận tới {email} và sẽ trả lời tại đó.",
+      "bodySignedIn": "Chúng tôi sẽ trả lời qua email của tài khoản bạn.",
+      "another": "Gửi yêu cầu khác"
+    },
+    "faq": {
+      "title": "Câu hỏi thường gặp",
+      "placeholder": "Sẽ có thêm câu trả lời sớm.",
+      "items": {
+        "account": {
+          "q": "Tôi không đăng nhập được",
+          "a": "Hãy yêu cầu mã mới ở màn hình đăng nhập. Nếu vẫn lỗi, hãy cho chúng tôi biết email bạn dùng trong biểu mẫu phía trên."
+        },
+        "safety": {
+          "q": "Có người làm phiền tôi",
+          "a": "Hãy chặn họ từ hồ sơ hoặc cuộc trò chuyện, rồi báo cáo. Họ sẽ không được báo."
+        },
+        "delete": {
+          "q": "Làm sao để xoá tài khoản?",
+          "a": "Mở Cài đặt trong ứng dụng hoặc trên web và chọn Xoá tài khoản."
+        },
+        "report": {
+          "q": "Làm sao để báo cáo một người?",
+          "a": "Mở hồ sơ của họ hoặc cuộc trò chuyện, rồi chọn Báo cáo."
+        }
+      }
+    }
+  },
+  "maintenance": {
+    "title": "Sẽ sớm quay lại",
+    "body": "Heart Flint đang bảo trì. Chúng tôi sẽ sớm hoạt động trở lại.",
+    "until": "Dự kiến hoạt động lại lúc {date}"
   }
 }

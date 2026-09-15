@@ -23,12 +23,14 @@ export type Scalars = {
 /** Action recorded by the admin audit log */
 export enum AdminAuditAction {
   APP_CONFIG_UPDATE = 'APP_CONFIG_UPDATE',
+  LEGAL_DOCUMENT_PUBLISH = 'LEGAL_DOCUMENT_PUBLISH',
   PHOTO_APPROVE = 'PHOTO_APPROVE',
   PHOTO_REJECT = 'PHOTO_REJECT',
   REPORT_RESOLVE = 'REPORT_RESOLVE',
   ROLE_CREATE = 'ROLE_CREATE',
   ROLE_DELETE = 'ROLE_DELETE',
   ROLE_UPDATE = 'ROLE_UPDATE',
+  SUPPORT_REQUEST_CLOSE = 'SUPPORT_REQUEST_CLOSE',
   USER_BAN = 'USER_BAN',
   USER_HIDE = 'USER_HIDE',
   USER_PRIVILEGES_SET = 'USER_PRIVILEGES_SET',
@@ -39,9 +41,11 @@ export enum AdminAuditAction {
 /** Entity type recorded by the admin audit log */
 export enum AdminAuditEntity {
   APP_CONFIG = 'APP_CONFIG',
+  LEGAL_DOCUMENT = 'LEGAL_DOCUMENT',
   PHOTO = 'PHOTO',
   REPORT = 'REPORT',
   ROLE = 'ROLE',
+  SUPPORT_REQUEST = 'SUPPORT_REQUEST',
   USER = 'USER'
 }
 
@@ -119,6 +123,24 @@ export type Admin_UpdateUserPrivilegesInput = {
   userId: Scalars['String']['input'];
 };
 
+export type AppConfigOutput = {
+  latestVersionAndroid?: Maybe<Scalars['String']['output']>;
+  latestVersionIos?: Maybe<Scalars['String']['output']>;
+  maintenance: MaintenanceOutput;
+  minVersionAndroid?: Maybe<Scalars['String']['output']>;
+  minVersionIos?: Maybe<Scalars['String']['output']>;
+  storeUrlAndroid?: Maybe<Scalars['String']['output']>;
+  storeUrlIos?: Maybe<Scalars['String']['output']>;
+  updatedAt: Scalars['DateTime']['output'];
+};
+
+export type AppStatusOutput = {
+  forceUpdate: Scalars['Boolean']['output'];
+  maintenance: MaintenanceOutput;
+  softUpdate: Scalars['Boolean']['output'];
+  storeUrl?: Maybe<Scalars['String']['output']>;
+};
+
 export type AppleFullNameInput = {
   familyName?: InputMaybe<Scalars['String']['input']>;
   givenName?: InputMaybe<Scalars['String']['input']>;
@@ -145,6 +167,11 @@ export type AuthUser = {
   id: Scalars['String']['output'];
   name?: Maybe<Scalars['String']['output']>;
   status: MemberStatus;
+};
+
+export type CloseSupportRequestInput = {
+  id: Scalars['ID']['input'];
+  note?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type ConfirmPhotoUploadInput = {
@@ -266,6 +293,41 @@ export type Identity = {
   userId: Scalars['String']['output'];
 };
 
+export type LegalDocumentOutput = {
+  content: Scalars['String']['output'];
+  id: Scalars['ID']['output'];
+  locale: LegalLocale;
+  publishedAt: Scalars['DateTime']['output'];
+  type: LegalDocumentType;
+  version: Scalars['String']['output'];
+};
+
+/** Versioned legal document */
+export enum LegalDocumentType {
+  COMMUNITY_GUIDELINES = 'COMMUNITY_GUIDELINES',
+  PRIVACY = 'PRIVACY',
+  TERMS = 'TERMS'
+}
+
+export type LegalDocumentVersionOutput = {
+  publishedAt?: Maybe<Scalars['DateTime']['output']>;
+  type: LegalDocumentType;
+  version?: Maybe<Scalars['String']['output']>;
+};
+
+/** Language of a legal document */
+export enum LegalLocale {
+  EN = 'EN',
+  VI = 'VI'
+}
+
+export type MaintenanceOutput = {
+  enabled: Scalars['Boolean']['output'];
+  endsAt?: Maybe<Scalars['DateTime']['output']>;
+  messageEn?: Maybe<Scalars['String']['output']>;
+  messageVi?: Maybe<Scalars['String']['output']>;
+};
+
 export type MemberSession = {
   createdAt: Scalars['DateTime']['output'];
   deviceId: Scalars['String']['output'];
@@ -310,12 +372,14 @@ export type Mutation = {
   /** Update a role */
   admin_updateRole: Admin_RoleDataOutput;
   admin_updateUserPrivileges: Admin_UpdateUserPrivilegesDataOutput;
+  closeSupportRequest: SupportRequestOutput;
   confirmFileUpload: FileDataOutput;
   confirmPhotoUpload: PhotoDataOutput;
   createPhotoUpload: PhotoUploadDataOutput;
   createPresignedUpload: PresignedUploadDataOutput;
   deleteFile: Scalars['Boolean']['output'];
   deletePhoto: Scalars['Boolean']['output'];
+  publishLegalDocument: LegalDocumentOutput;
   refreshSession: AuthPayload;
   reorderPhotos: PhotoListOutput;
   requestEmailOtp: EmailOtpChallenge;
@@ -326,9 +390,11 @@ export type Mutation = {
   signInWithGoogle: AuthPayload;
   signOut: Scalars['Boolean']['output'];
   signOutEverywhere: Scalars['Boolean']['output'];
+  submitSupportRequest: SupportRequestOutput;
   twoFactorDisable: TwoFactorResultOutput;
   twoFactorSetupInit: TwoFactorSetupInitOutput;
   twoFactorSetupVerify: TwoFactorResultOutput;
+  updateAppConfig: AppConfigOutput;
   verifyEmailOtp: AuthPayload;
   verifyTwoFactor: VerifyTwoFactorDataOutput;
 };
@@ -382,6 +448,11 @@ export type MutationAdmin_UpdateUserPrivilegesArgs = {
 };
 
 
+export type MutationCloseSupportRequestArgs = {
+  input: CloseSupportRequestInput;
+};
+
+
 export type MutationConfirmFileUploadArgs = {
   input: FileIdInput;
 };
@@ -409,6 +480,11 @@ export type MutationDeleteFileArgs = {
 
 export type MutationDeletePhotoArgs = {
   input: PhotoIdInput;
+};
+
+
+export type MutationPublishLegalDocumentArgs = {
+  input: PublishLegalDocumentInput;
 };
 
 
@@ -452,6 +528,11 @@ export type MutationSignInWithGoogleArgs = {
 };
 
 
+export type MutationSubmitSupportRequestArgs = {
+  input: SubmitSupportRequestInput;
+};
+
+
 export type MutationTwoFactorDisableArgs = {
   input: TwoFactorDisableInput;
 };
@@ -464,6 +545,11 @@ export type MutationTwoFactorSetupInitArgs = {
 
 export type MutationTwoFactorSetupVerifyArgs = {
   input: TwoFactorSetupVerifyInput;
+};
+
+
+export type MutationUpdateAppConfigArgs = {
+  input: UpdateAppConfigInput;
 };
 
 
@@ -584,7 +670,15 @@ export type PresignedUploadOutput = {
   uploadUrl: Scalars['String']['output'];
 };
 
+export type PublishLegalDocumentInput = {
+  content: Scalars['String']['input'];
+  locale: LegalLocale;
+  type: LegalDocumentType;
+  version: Scalars['String']['input'];
+};
+
 export type Query = {
+  adminAppConfig: AppConfigOutput;
   /** Get dashboard statistics */
   admin_getDashboardStats: Admin_GetDashboardStatsDataOutput;
   /** List the permission catalog */
@@ -597,14 +691,18 @@ export type Query = {
   admin_getUserRoles: Admin_RolesPaginatedOutput;
   /** List all users */
   admin_getUsers: Admin_GetUsersOutput;
+  appStatus: AppStatusOutput;
   getFile: FileDataOutput;
   /** GraphQL health check */
   gqlHealth: Scalars['String']['output'];
+  legalDocument?: Maybe<LegalDocumentOutput>;
+  legalDocumentVersions: Array<LegalDocumentVersionOutput>;
   me: User;
   /** Current user roles and permissions */
   myAccess: MyAccessDataOutput;
   myPhotos: PhotoListOutput;
   mySessions: Array<MemberSession>;
+  supportRequests: SupportRequestConnection;
 };
 
 
@@ -634,8 +732,25 @@ export type QueryAdmin_GetUsersArgs = {
 };
 
 
+export type QueryAppStatusArgs = {
+  platform: DevicePlatform;
+  version: Scalars['String']['input'];
+};
+
+
 export type QueryGetFileArgs = {
   input: FileIdInput;
+};
+
+
+export type QueryLegalDocumentArgs = {
+  locale?: LegalLocale;
+  type: LegalDocumentType;
+};
+
+
+export type QuerySupportRequestsArgs = {
+  filter?: InputMaybe<SupportRequestsFilterInput>;
 };
 
 export type RefreshSessionInput = {
@@ -743,6 +858,59 @@ export type SignInWithGoogleInput = {
   idToken: Scalars['String']['input'];
 };
 
+export type SubmitSupportRequestInput = {
+  appVersion?: InputMaybe<Scalars['String']['input']>;
+  category: SupportCategory;
+  email?: InputMaybe<Scalars['String']['input']>;
+  locale?: InputMaybe<Scalars['String']['input']>;
+  message: Scalars['String']['input'];
+  platform?: InputMaybe<DevicePlatform>;
+};
+
+/** Topic of a support request */
+export enum SupportCategory {
+  ACCOUNT = 'ACCOUNT',
+  BILLING = 'BILLING',
+  BUG = 'BUG',
+  FEEDBACK = 'FEEDBACK',
+  OTHER = 'OTHER',
+  SAFETY = 'SAFETY'
+}
+
+export type SupportRequestConnection = {
+  endCursor?: Maybe<Scalars['String']['output']>;
+  hasNextPage: Scalars['Boolean']['output'];
+  nodes: Array<SupportRequestOutput>;
+  totalCount: Scalars['Int']['output'];
+};
+
+export type SupportRequestOutput = {
+  adminNote?: Maybe<Scalars['String']['output']>;
+  appVersion?: Maybe<Scalars['String']['output']>;
+  category: SupportCategory;
+  closedAt?: Maybe<Scalars['DateTime']['output']>;
+  createdAt: Scalars['DateTime']['output'];
+  email?: Maybe<Scalars['String']['output']>;
+  id: Scalars['ID']['output'];
+  locale?: Maybe<Scalars['String']['output']>;
+  message: Scalars['String']['output'];
+  platform?: Maybe<Scalars['String']['output']>;
+  status: SupportRequestStatus;
+  userId?: Maybe<Scalars['String']['output']>;
+};
+
+/** Support request status */
+export enum SupportRequestStatus {
+  CLOSED = 'CLOSED',
+  OPEN = 'OPEN'
+}
+
+export type SupportRequestsFilterInput = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  first?: Scalars['Int']['input'];
+  status?: InputMaybe<SupportRequestStatus>;
+};
+
 export type TwoFactorChallenge = {
   attempts: Scalars['Int']['output'];
   codeHash: Scalars['String']['output'];
@@ -779,6 +947,19 @@ export type TwoFactorSetupInitOutput = {
 export type TwoFactorSetupVerifyInput = {
   code: Scalars['String']['input'];
   method: TwoFactorMethod;
+};
+
+export type UpdateAppConfigInput = {
+  latestVersionAndroid?: InputMaybe<Scalars['String']['input']>;
+  latestVersionIos?: InputMaybe<Scalars['String']['input']>;
+  maintenanceEnabled?: InputMaybe<Scalars['Boolean']['input']>;
+  maintenanceEndsAt?: InputMaybe<Scalars['DateTime']['input']>;
+  maintenanceMessageEn?: InputMaybe<Scalars['String']['input']>;
+  maintenanceMessageVi?: InputMaybe<Scalars['String']['input']>;
+  minVersionAndroid?: InputMaybe<Scalars['String']['input']>;
+  minVersionIos?: InputMaybe<Scalars['String']['input']>;
+  storeUrlAndroid?: InputMaybe<Scalars['String']['input']>;
+  storeUrlIos?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type User = {
@@ -848,5 +1029,31 @@ export type ApiHealthQueryVariables = Exact<{ [key: string]: never; }>;
 
 export type ApiHealthQuery = { gqlHealth: string };
 
+export type LegalDocumentQueryVariables = Exact<{
+  type: LegalDocumentType;
+  locale: LegalLocale;
+}>;
+
+
+export type LegalDocumentQuery = { legalDocument?: { id: string, type: LegalDocumentType, locale: LegalLocale, version: string, content: string, publishedAt: string } | null };
+
+export type PublicAppStatusQueryVariables = Exact<{
+  platform: DevicePlatform;
+  version: Scalars['String']['input'];
+}>;
+
+
+export type PublicAppStatusQuery = { appStatus: { maintenance: { enabled: boolean, messageEn?: string | null, messageVi?: string | null, endsAt?: string | null } } };
+
+export type SubmitSupportRequestMutationVariables = Exact<{
+  input: SubmitSupportRequestInput;
+}>;
+
+
+export type SubmitSupportRequestMutation = { submitSupportRequest: { id: string } };
+
 
 export const ApiHealthDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"ApiHealth"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"gqlHealth"}}]}}]} as unknown as DocumentNode<ApiHealthQuery, ApiHealthQueryVariables>;
+export const LegalDocumentDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"LegalDocument"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"type"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"LegalDocumentType"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"locale"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"LegalLocale"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"legalDocument"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"type"},"value":{"kind":"Variable","name":{"kind":"Name","value":"type"}}},{"kind":"Argument","name":{"kind":"Name","value":"locale"},"value":{"kind":"Variable","name":{"kind":"Name","value":"locale"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"type"}},{"kind":"Field","name":{"kind":"Name","value":"locale"}},{"kind":"Field","name":{"kind":"Name","value":"version"}},{"kind":"Field","name":{"kind":"Name","value":"content"}},{"kind":"Field","name":{"kind":"Name","value":"publishedAt"}}]}}]}}]} as unknown as DocumentNode<LegalDocumentQuery, LegalDocumentQueryVariables>;
+export const PublicAppStatusDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"PublicAppStatus"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"platform"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"DevicePlatform"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"version"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"appStatus"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"platform"},"value":{"kind":"Variable","name":{"kind":"Name","value":"platform"}}},{"kind":"Argument","name":{"kind":"Name","value":"version"},"value":{"kind":"Variable","name":{"kind":"Name","value":"version"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"maintenance"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"enabled"}},{"kind":"Field","name":{"kind":"Name","value":"messageEn"}},{"kind":"Field","name":{"kind":"Name","value":"messageVi"}},{"kind":"Field","name":{"kind":"Name","value":"endsAt"}}]}}]}}]}}]} as unknown as DocumentNode<PublicAppStatusQuery, PublicAppStatusQueryVariables>;
+export const SubmitSupportRequestDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SubmitSupportRequest"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"SubmitSupportRequestInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"submitSupportRequest"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}}]}}]}}]} as unknown as DocumentNode<SubmitSupportRequestMutation, SubmitSupportRequestMutationVariables>;

@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { HeartHandshake } from 'lucide-vue-next';
+import { LegalDocumentType } from '~/graphql/graphql';
 
 definePageMeta({ layout: 'default' });
 </script>
 
 <template>
-  <SharedPagePlaceholder page-key="legal.communityGuidelines" :icon="HeartHandshake" />
+  <LegalDocumentView :type="LegalDocumentType.COMMUNITY_GUIDELINES" page-key="communityGuidelines" />
 </template>

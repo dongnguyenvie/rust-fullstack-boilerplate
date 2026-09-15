@@ -2,6 +2,7 @@
 import { PUBLIC_FOOTER_LINKS } from '~/config/routes';
 
 const year = new Date().getFullYear();
+const localePath = useLocalePath();
 </script>
 
 <template>
@@ -11,7 +12,7 @@ const year = new Date().getFullYear();
       <nav :aria-label="$t('footer.label')">
         <ul class="flex flex-wrap gap-x-5 gap-y-2">
           <li v-for="link in PUBLIC_FOOTER_LINKS" :key="link.to">
-            <NuxtLink :to="link.to" class="text-sm text-muted-foreground hover:text-foreground">
+            <NuxtLink :to="localePath(link.to)" class="text-sm text-muted-foreground hover:text-foreground">
               {{ $t(link.labelKey) }}
             </NuxtLink>
           </li>

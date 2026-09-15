@@ -15,6 +15,7 @@ export const ROUTES = {
     privacy: '/privacy',
     communityGuidelines: '/community-guidelines',
     support: '/support',
+    maintenance: '/maintenance',
   },
   auth: {
     signIn: '/sign-in',

@@ -75,19 +75,47 @@
     "tagline": "Swipe, match, chat",
     "title": "Meet people worth swiping right on",
     "subtitle": "See people near you one card at a time. When you both like each other, it's a match and the chat opens.",
-    "cta": "Get started",
-    "features": {
+    "description": "Heart Flint is a dating app where you swipe, match and chat. Like someone, and when they like you back, the conversation opens.",
+    "orWeb": "Or use Heart Flint right in your browser",
+    "useOnWeb": "Use on the web",
+    "how": {
+      "title": "How it works",
       "swipe": {
         "title": "Swipe",
-        "body": "Like, pass or Super Like the people you see, by swipe or by button."
+        "body": "See one person at a time. Like, pass or Super Like, by swipe or by button."
       },
       "match": {
-        "title": "Match and chat",
-        "body": "A conversation opens only when the like is mutual."
+        "title": "Match",
+        "body": "When you both like each other, it is a match."
       },
-      "safety": {
-        "title": "Safe by default",
-        "body": "Block or report anyone, any time. They never find out."
+      "chat": {
+        "title": "Chat",
+        "body": "The conversation opens only for matches, so every message is welcome."
+      }
+    },
+    "safety": {
+      "title": "Our safety promise",
+      "body": "Heart Flint is built to be kind. You decide who you talk to, and you can leave any conversation at any time.",
+      "link": "Read the Community Guidelines",
+      "promises": {
+        "block": "Block anyone, any time. They are never told.",
+        "report": "Report profiles and messages. A person reviews every report.",
+        "verified": "Photos are checked before other people see them.",
+        "private": "Your exact location is never shown, only roughly how far away you are."
+      }
+    },
+    "final": {
+      "title": "Get Heart Flint"
+    },
+    "stores": {
+      "comingSoon": "Coming soon",
+      "appStore": {
+        "kicker": "Download on the",
+        "name": "App Store"
+      },
+      "playStore": {
+        "kicker": "Get it on",
+        "name": "Google Play"
       }
     }
   },
@@ -117,9 +145,7 @@
       }
     },
     "support": {
-      "title": "Support",
-      "emptyTitle": "Support is coming soon",
-      "emptyBody": "You will be able to contact us and send feedback from this page."
+      "title": "Support"
     },
     "signIn": {
       "title": "Sign in",
@@ -232,5 +258,82 @@
         "emptyBody": "Admin accounts and their roles will be managed here."
       }
     }
+  },
+  "legal": {
+    "version": "Version {version}",
+    "published": "Published {date}",
+    "englishOnly": "This document is not available in your language yet. The English version is shown.",
+    "loadFailedTitle": "We could not load this document",
+    "loadFailedBody": "Check your connection and try again in a moment.",
+    "missingTitle": "This document is not published yet",
+    "missingBody": "Please check back soon.",
+    "descriptions": {
+      "terms": "The terms that apply when you use Heart Flint.",
+      "privacy": "What data Heart Flint collects, why, and the choices you have.",
+      "communityGuidelines": "The rules that keep Heart Flint kind and safe for everyone."
+    }
+  },
+  "support": {
+    "description": "Contact Heart Flint support: account, safety, billing, bugs and feedback.",
+    "intro": "Tell us what happened and we will reply by email. To report a person, use Report in their profile or chat, so we can act on it faster.",
+    "categories": {
+      "SAFETY": "Safety",
+      "ACCOUNT": "Account",
+      "BILLING": "Billing",
+      "BUG": "Something is broken",
+      "FEEDBACK": "Feedback",
+      "OTHER": "Other"
+    },
+    "form": {
+      "email": "Your email",
+      "emailPlaceholder": "you{'@'}example.com",
+      "category": "Topic",
+      "categoryPlaceholder": "Choose a topic",
+      "message": "Message",
+      "messagePlaceholder": "Describe the problem or your idea",
+      "safetyHint": "To report a member, open their profile or chat and use Report. Use this form for anything else about safety.",
+      "submit": "Send",
+      "sending": "Sending…",
+      "errors": {
+        "email": "Enter a valid email address.",
+        "category": "Choose a topic.",
+        "message": "Write at least {min} characters.",
+        "rateLimited": "You have sent the maximum number of requests today. Please try again tomorrow.",
+        "generic": "We could not send your request. Please try again."
+      }
+    },
+    "success": {
+      "title": "Thank you, we got it",
+      "body": "We sent a confirmation to {email} and will reply there.",
+      "bodySignedIn": "We will reply to the email on your account.",
+      "another": "Send another request"
+    },
+    "faq": {
+      "title": "Frequently asked questions",
+      "placeholder": "More answers are coming soon.",
+      "items": {
+        "account": {
+          "q": "I cannot sign in",
+          "a": "Request a new code on the sign-in screen. If it still fails, tell us the email you use in the form above."
+        },
+        "safety": {
+          "q": "Someone is bothering me",
+          "a": "Block them from their profile or chat, then report them. They are not told."
+        },
+        "delete": {
+          "q": "How do I delete my account?",
+          "a": "Open Settings in the app or on the web and choose Delete account."
+        },
+        "report": {
+          "q": "How do I report someone?",
+          "a": "Open their profile or your chat, then choose Report."
+        }
+      }
+    }
+  },
+  "maintenance": {
+    "title": "Back soon",
+    "body": "Heart Flint is undergoing maintenance. We will be back shortly.",
+    "until": "Expected back by {date}"
   }
 }

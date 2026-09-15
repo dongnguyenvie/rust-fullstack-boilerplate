@@ -1,0 +1,10 @@
+query LegalDocument($type: LegalDocumentType!, $locale: LegalLocale!) {
+  legalDocument(type: $type, locale: $locale) {
+    id
+    type
+    locale
+    version
+    content
+    publishedAt
+  }
+}

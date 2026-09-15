@@ -33,6 +33,8 @@ being removed. Never copy booking logic back in.
 - Prisma: one schema file per domain in `apps/api/prisma/schema/<module>.prisma`.
   Models PascalCase singular, tables and columns snake_case via `@@map` / `@map`.
 - Web: feature code under `apps/web/modules/<feature>/`; routes in `apps/web/pages/`.
+  Only public pages get a `/vi/` prefix: every new `/app/**` or `/admin/**` page needs an
+  entry set to `false` under `i18n.pages` in `apps/web/nuxt.config.ts`.
 - Mobile: routes in `apps/mobile/app/`; feature code in `apps/mobile/src/features/<feature>/`;
   shared UI in `apps/mobile/src/components/ui/` (React Native Reusables).
 - UI text is never hard-coded: EN and VI translation keys, default locale EN.

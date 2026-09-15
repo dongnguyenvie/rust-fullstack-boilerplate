@@ -1,0 +1,73 @@
+<script setup lang="ts">
+import { FileText } from 'lucide-vue-next';
+import { LegalDocumentDocument, LegalLocale, type LegalDocumentType } from '~/graphql/graphql';
+import { usePublicSeo } from '~/modules/marketing/composables/use-public-seo';
+import { publicQuery } from '~/modules/marketing/public-api';
+import { renderMarkdown } from '../render-markdown';
+
+const props = defineProps<{
+  type: LegalDocumentType;
+  /** Key under `pages.legal.*` (title) and `legal.descriptions.*`. */
+  pageKey: 'terms' | 'privacy' | 'communityGuidelines';
+}>();
+
+const { t, locale } = useI18n();
+
+const requestedLocale = computed(() => (locale.value === 'vi' ? LegalLocale.VI : LegalLocale.EN));
+
+// Rendered on the server so crawlers and the store reviewers get the text
+// without running JS (WEB-10); the key carries the locale so /vi/ never reuses
+// the English payload.
+const { data, error, refresh, status } = await useAsyncData(
+  () => `legal-${props.type}-${requestedLocale.value}`,
+  async () => (await publicQuery(LegalDocumentDocument, { type: props.type, locale: requestedLocale.value })).legalDocument ?? null,
+  { watch: [requestedLocale] },
+);
+
+if (import.meta.server && (error.value || (status.value === 'success' && !data.value))) {
+  // A crawler must not index an error page as the document.
+  setResponseStatus(useRequestEvent()!, error.value ? 503 : 404);
+}
+
+const html = computed(() => (data.value ? renderMarkdown(data.value.content) : ''));
+const showsFallback = computed(() => !!data.value && data.value.locale !== requestedLocale.value);
+
+const dateFormat = computed(() => new Intl.DateTimeFormat(locale.value, { dateStyle: 'long', timeZone: 'UTC' }));
+const publishedOn = computed(() => (data.value ? dateFormat.value.format(new Date(data.value.publishedAt)) : ''));
+
+usePublicSeo(() => ({
+  title: t(`pages.legal.${props.pageKey}.title`),
+  description: t(`legal.descriptions.${props.pageKey}`),
+}));
+</script>
+
+<template>
+  <article class="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
+    <header class="border-b border-border pb-6">
+      <h1 class="text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
+        {{ $t(`pages.legal.${pageKey}.title`) }}
+      </h1>
+      <p v-if="data" class="mt-3 text-sm text-muted-foreground">
+        {{ $t('legal.version', { version: data.version }) }} · {{ $t('legal.published', { date: publishedOn }) }}
+      </p>
+      <p v-if="showsFallback" class="mt-2 text-sm text-muted-foreground">{{ $t('legal.englishOnly') }}</p>
+    </header>
+
+    <!-- eslint-disable-next-line vue/no-v-html -- renderMarkdown escapes the source; only whitelisted tags come out -->
+    <div
+      v-if="data"
+      class="mt-8 text-base leading-7 text-foreground [&_a]:font-semibold [&_a]:text-primary [&_a]:underline [&_blockquote]:border-l-4 [&_blockquote]:border-border [&_blockquote]:pl-4 [&_blockquote]:text-muted-foreground [&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_h1]:mt-10 [&_h1]:text-2xl [&_h1]:font-bold [&_h2]:mt-10 [&_h2]:text-xl [&_h2]:font-bold [&_h3]:mt-8 [&_h3]:text-lg [&_h3]:font-semibold [&_h4]:mt-6 [&_h4]:font-semibold [&_hr]:my-8 [&_hr]:border-border [&_li]:mt-1.5 [&_ol]:mt-4 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:mt-4 [&_ul]:mt-4 [&_ul]:list-disc [&_ul]:pl-6"
+      v-html="html"
+    />
+
+    <Card v-else-if="status !== 'pending'" class="mt-8 rounded-2xl">
+      <SharedEmptyState
+        :icon="FileText"
+        :title="$t(error ? 'legal.loadFailedTitle' : 'legal.missingTitle')"
+        :description="$t(error ? 'legal.loadFailedBody' : 'legal.missingBody')"
+      >
+        <Button v-if="error" variant="outline" class="rounded-full" @click="refresh()">{{ $t('common.retry') }}</Button>
+      </SharedEmptyState>
+    </Card>
+  </article>
+</template>

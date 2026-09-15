@@ -19,6 +19,8 @@ export default defineEventHandler((event) => {
     return 'User-agent: *\nDisallow: /\n';
   }
 
+  const origin = String(config.public.siteUrl ?? '').replace(/\/+$/, '');
+
   return [
     'User-agent: *',
     'Allow: /',
@@ -26,6 +28,8 @@ export default defineEventHandler((event) => {
     'Disallow: /app',
     'Disallow: /admin',
     'Disallow: /sign-in',
+    'Disallow: /maintenance',
     '',
+    ...(origin ? [`Sitemap: ${origin}/sitemap.xml`, ''] : []),
   ].join('\n');
 });

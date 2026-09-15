@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { ShieldCheck } from 'lucide-vue-next';
+import { LegalDocumentType } from '~/graphql/graphql';
 
 definePageMeta({ layout: 'default' });
 </script>
 
 <template>
-  <SharedPagePlaceholder page-key="legal.privacy" :icon="ShieldCheck" />
+  <LegalDocumentView :type="LegalDocumentType.PRIVACY" page-key="privacy" />
 </template>

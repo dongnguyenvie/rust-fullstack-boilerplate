@@ -1,0 +1,10 @@
+query PublicAppStatus($platform: DevicePlatform!, $version: String!) {
+  appStatus(platform: $platform, version: $version) {
+    maintenance {
+      enabled
+      messageEn
+      messageVi
+      endsAt
+    }
+  }
+}

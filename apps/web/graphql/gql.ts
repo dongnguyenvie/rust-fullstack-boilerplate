@@ -15,9 +15,15 @@ import type { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-
  */
 type Documents = {
     "query ApiHealth {\n  gqlHealth\n}": typeof types.ApiHealthDocument,
+    "query LegalDocument($type: LegalDocumentType!, $locale: LegalLocale!) {\n  legalDocument(type: $type, locale: $locale) {\n    id\n    type\n    locale\n    version\n    content\n    publishedAt\n  }\n}": typeof types.LegalDocumentDocument,
+    "query PublicAppStatus($platform: DevicePlatform!, $version: String!) {\n  appStatus(platform: $platform, version: $version) {\n    maintenance {\n      enabled\n      messageEn\n      messageVi\n      endsAt\n    }\n  }\n}": typeof types.PublicAppStatusDocument,
+    "mutation SubmitSupportRequest($input: SubmitSupportRequestInput!) {\n  submitSupportRequest(input: $input) {\n    id\n  }\n}": typeof types.SubmitSupportRequestDocument,
 };
 const documents: Documents = {
     "query ApiHealth {\n  gqlHealth\n}": types.ApiHealthDocument,
+    "query LegalDocument($type: LegalDocumentType!, $locale: LegalLocale!) {\n  legalDocument(type: $type, locale: $locale) {\n    id\n    type\n    locale\n    version\n    content\n    publishedAt\n  }\n}": types.LegalDocumentDocument,
+    "query PublicAppStatus($platform: DevicePlatform!, $version: String!) {\n  appStatus(platform: $platform, version: $version) {\n    maintenance {\n      enabled\n      messageEn\n      messageVi\n      endsAt\n    }\n  }\n}": types.PublicAppStatusDocument,
+    "mutation SubmitSupportRequest($input: SubmitSupportRequestInput!) {\n  submitSupportRequest(input: $input) {\n    id\n  }\n}": types.SubmitSupportRequestDocument,
 };
 
 /**
@@ -38,6 +44,18 @@ export function graphql(source: string): unknown;
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "query ApiHealth {\n  gqlHealth\n}"): (typeof documents)["query ApiHealth {\n  gqlHealth\n}"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "query LegalDocument($type: LegalDocumentType!, $locale: LegalLocale!) {\n  legalDocument(type: $type, locale: $locale) {\n    id\n    type\n    locale\n    version\n    content\n    publishedAt\n  }\n}"): (typeof documents)["query LegalDocument($type: LegalDocumentType!, $locale: LegalLocale!) {\n  legalDocument(type: $type, locale: $locale) {\n    id\n    type\n    locale\n    version\n    content\n    publishedAt\n  }\n}"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "query PublicAppStatus($platform: DevicePlatform!, $version: String!) {\n  appStatus(platform: $platform, version: $version) {\n    maintenance {\n      enabled\n      messageEn\n      messageVi\n      endsAt\n    }\n  }\n}"): (typeof documents)["query PublicAppStatus($platform: DevicePlatform!, $version: String!) {\n  appStatus(platform: $platform, version: $version) {\n    maintenance {\n      enabled\n      messageEn\n      messageVi\n      endsAt\n    }\n  }\n}"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "mutation SubmitSupportRequest($input: SubmitSupportRequestInput!) {\n  submitSupportRequest(input: $input) {\n    id\n  }\n}"): (typeof documents)["mutation SubmitSupportRequest($input: SubmitSupportRequestInput!) {\n  submitSupportRequest(input: $input) {\n    id\n  }\n}"];
 
 export function graphql(source: string) {
   return (documents as any)[source] ?? {};

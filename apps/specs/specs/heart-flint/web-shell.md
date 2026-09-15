@@ -53,7 +53,7 @@ Paths live in `apps/web/config/routes.ts`; nothing else hard-codes them.
   `apps/web/i18n/locales/{en,vi}.json`; both files carry the same keys.
 - No browser detection (APP-2): the first visit is English. The language
   switcher stores the choice in the `hf_locale` cookie, re-applied on load.
-- One URL per page for now (`no_prefix` strategy) — see open items.
+- Public pages: `/` is English, `/vi/...` Vietnamese (`prefix_except_default`); the member app, admin and sign-in are unprefixed (WEB-12a). The public pages are server-rendered via route rules (the rest stays SPA, WEB-10).
 - No UI string is hard-coded in components. The one exception is the dev-only
   `/design-system` gallery, whose sample copy is fixture data (it 404s in
   production builds).
@@ -80,12 +80,5 @@ hues. Two scopes: `.theme-app` (public + member app, Karla) and `.theme-admin`
 
 ## Open items
 
-- **WEB-12 `/vi/...` URLs** for the public pages: today the public pages use
-  `no_prefix` like the rest of the app. Moving them to a `/vi/` prefix (and
-  keeping `/app` and `/admin` unprefixed, driven by the member's `locale`)
-  comes with the public-pages ticket.
-- **WEB-10 server-rendered legal pages**: the app is built with `ssr: false`;
-  rendering `/`, `/terms`, `/privacy`, `/community-guidelines` and `/support`
-  on the server comes with the same ticket.
 - **WEB-14 return after sign-in**: the guard sends signed-out visitors to
   `/sign-in` but does not yet carry the original path.

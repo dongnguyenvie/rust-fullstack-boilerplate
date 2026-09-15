@@ -19,9 +19,26 @@ export default defineNuxtConfig({
     },
   },
 
-  // SPA mode — the app and the admin console are auth-gated, and the public
-  // pages are few enough not to need SSR yet.
-  ssr: false,
+  // Public pages are server-rendered (WEB-10: SEO, works with JS off). The
+  // member app, the admin console and sign-in need a session that only exists
+  // in the browser, so they stay SPA via route rules.
+  ssr: true,
+
+  routeRules: {
+    '/app/**': { ssr: false },
+    '/admin/**': { ssr: false },
+    '/sign-in': { ssr: false },
+    '/maintenance': { ssr: false },
+    '/design-system': { ssr: false },
+    // Legal text changes rarely; a short shared cache keeps the API out of the
+    // crawl path while a new version still shows within minutes.
+    '/terms': { swr: 300 },
+    '/vi/terms': { swr: 300 },
+    '/privacy': { swr: 300 },
+    '/vi/privacy': { swr: 300 },
+    '/community-guidelines': { swr: 300 },
+    '/vi/community-guidelines': { swr: 300 },
+  },
 
   vite: {
     plugins: [tailwindcss()],
@@ -63,13 +80,42 @@ export default defineNuxtConfig({
     fallback: 'light',
   },
 
-  // EN and VI from day one, EN by default. `no_prefix` keeps one URL per page
-  // (/app/discover, not /vi/app/discover). No browser detection (APP-2): the
-  // first visit is English, and a choice made in the language switcher is
-  // kept in the `hf_locale` cookie (composables/use-locale-preference.ts).
+  // EN and VI from day one, EN by default. Public pages use `/` for English
+  // and `/vi/...` for Vietnamese (WEB-12); the member app, admin console and
+  // sign-in stay unprefixed (`pages` below) and follow the saved choice.
+  // No browser detection (APP-2): the first visit is English, and a choice
+  // made in the language switcher is kept in the `hf_locale` cookie
+  // (composables/use-locale-preference.ts).
   i18n: {
     defaultLocale: 'en',
-    strategy: 'no_prefix',
+    strategy: 'prefix_except_default',
+    customRoutes: 'config',
+    pages: {
+      'sign-in': false,
+      maintenance: false,
+      'design-system': false,
+      'app/index': false,
+      'app/discover': false,
+      'app/likes': false,
+      'app/profile': false,
+      'app/settings': false,
+      'app/matches/index': false,
+      'app/matches/[id]': false,
+      'app/chats/index': false,
+      'app/chats/[id]': false,
+      'admin/index': false,
+      'admin/admins': false,
+      'admin/audit': false,
+      'admin/ban-list': false,
+      'admin/config': false,
+      'admin/flags': false,
+      'admin/photos': false,
+      'admin/support': false,
+      'admin/reports/index': false,
+      'admin/reports/[id]': false,
+      'admin/users/index': false,
+      'admin/users/[id]': false,
+    },
     langDir: 'locales',
     locales: [
       { code: 'en', language: 'en-US', name: 'English', file: 'en.json' },
@@ -87,7 +133,12 @@ export default defineNuxtConfig({
 
   // Feature modules register their components here as they land
   // (e.g. `{ path: '~/modules/discover/components', prefix: 'Discover' }`).
-  components: [{ path: '~/components' }],
+  components: [
+    { path: '~/components' },
+    { path: '~/modules/marketing/components', prefix: 'Marketing' },
+    { path: '~/modules/legal/components', prefix: 'Legal' },
+    { path: '~/modules/support/components', prefix: 'Support' },
+  ],
 
   imports: {
     dirs: ['composables', 'modules/*/composables', 'stores/*'],
@@ -103,6 +154,9 @@ export default defineNuxtConfig({
       // Anything other than 'production' closes the site to crawlers, so a
       // preview deployment cannot compete with the real one.
       siteEnv: 'development', // NUXT_PUBLIC_SITE_ENV
+      // Store listings for the landing badges; a badge without a URL shows "coming soon".
+      appStoreUrl: '', // NUXT_PUBLIC_APP_STORE_URL
+      playStoreUrl: '', // NUXT_PUBLIC_PLAY_STORE_URL
     },
   },
 

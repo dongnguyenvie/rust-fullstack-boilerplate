@@ -53,6 +53,12 @@ as mobile; this file lists only what is different or web-specific.
 | WEB-10 | Legal pages render the current version from the API with version and date ([App settings](/specs/heart-flint/app-settings#legal-pages)); they are server-rendered for SEO and work with JS off. |
 | WEB-11 | `/support` hosts the support form for signed-out users. |
 | WEB-12 | Language: `en` default; `/vi/...` for Vietnamese; the member app takes the member's `locale`. |
+| WEB-12a | Public pages use `/` for English and `/vi/...` for Vietnamese (`/vi`, `/vi/terms`, …); `/app/**`, `/admin/**`, `/sign-in` and `/maintenance` are never prefixed and follow the saved language (`hf_locale` cookie, then the member's `locale`). The header switcher moves between `/x` and `/vi/x`. |
+| WEB-12b | SEO: each public page has a title, description, canonical, `hreflang` `en` / `vi` / `x-default` and Open Graph + Twitter tags (image `/og-image.png`, 1200×630). `/sitemap.xml` lists the five public pages in both languages; `/robots.txt` allows them, disallows `/app`, `/admin`, `/sign-in`, `/maintenance` and points to the sitemap. Anything but `NUXT_PUBLIC_SITE_ENV=production` disallows everything. |
+| WEB-12c | Legal pages render the `legalDocument(type, locale)` Markdown to HTML on the server. The source is HTML-escaped first and only headings, paragraphs, lists, quotes, rules, bold, italic, code and http(s)/mailto/relative links come out. If the API fails the page answers 503 with a retry; an unpublished document answers 404. |
+| WEB-12d | Landing: hero with store badges and "Use on the web" (`/sign-in`), how it works (swipe, match, chat), safety promise, footer with Terms, Privacy, Community Guidelines and Support. A badge shows "Coming soon" until `NUXT_PUBLIC_APP_STORE_URL` / `NUXT_PUBLIC_PLAY_STORE_URL` is set. |
+| WEB-12e | `/support`: email (hidden when signed in), topic (`SAFETY`, `ACCOUNT`, `BILLING`, `BUG`, `FEEDBACK`, `OTHER`), message 10–2000 characters → `submitSupportRequest` with `platform: WEB` and the page language; signed in, the bearer token links the ticket to the member. Shows a success state, a rate-limit message on HTTP 429, and a static FAQ placeholder. |
+| WEB-12f | Maintenance: before entering `/app/**` the client asks `appStatus(WEB)`; while `maintenance.enabled` it shows `/maintenance` (localised message, end time, re-check every 30 s, returns by itself). Public pages and `/admin/**` stay up; an unreachable API is not maintenance (APP-27). |
 
 ## Sessions and limits
 

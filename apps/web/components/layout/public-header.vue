@@ -2,20 +2,21 @@
 import { PUBLIC_NAV, ROUTES } from '~/config/routes';
 
 const route = useRoute();
+const localePath = useLocalePath();
 </script>
 
 <template>
   <header class="sticky top-0 z-(--z-sticky) border-b border-border bg-card/90 backdrop-blur">
     <div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-      <SharedAppLogo />
+      <SharedAppLogo :to="localePath(ROUTES.public.home)" />
 
       <nav class="hidden items-center gap-1 md:flex" :aria-label="$t('nav.public.label')">
         <NuxtLink
           v-for="item in PUBLIC_NAV"
           :key="item.to"
-          :to="item.to"
+          :to="localePath(item.to)"
           class="rounded-full px-3 py-1.5 text-sm font-semibold transition-colors"
-          :class="route.path === item.to ? 'text-primary' : 'text-muted-foreground hover:text-foreground'"
+          :class="route.path === localePath(item.to) ? 'text-primary' : 'text-muted-foreground hover:text-foreground'"
         >
           {{ $t(item.labelKey) }}
         </NuxtLink>

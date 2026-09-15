@@ -1,0 +1,5 @@
+mutation SubmitSupportRequest($input: SubmitSupportRequestInput!) {
+  submitSupportRequest(input: $input) {
+    id
+  }
+}
