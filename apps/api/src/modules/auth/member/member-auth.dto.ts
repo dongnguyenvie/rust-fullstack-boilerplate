@@ -1,4 +1,4 @@
-import { Field, GraphQLISODateTime, InputType, ObjectType } from '@nestjs/graphql';
+import { Field, InputType, ObjectType } from '@nestjs/graphql';
 import { IsEnum, IsIn, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
 import { DevicePlatform, MemberStatus } from '@repo/core';
 
@@ -65,7 +65,7 @@ export class RefreshSessionInput {
 @ObjectType()
 export class EmailOtpChallenge {
   @Field() challengeId: string;
-  @Field(() => GraphQLISODateTime) resendAvailableAt: Date;
+  @Field(() => Date) resendAvailableAt: Date;
 }
 
 @ObjectType()
@@ -80,7 +80,7 @@ export class AuthUser {
 export class AuthPayload {
   @Field() accessToken: string;
   @Field() refreshToken: string;
-  @Field(() => GraphQLISODateTime) accessTokenExpiresAt: Date;
+  @Field(() => Date) accessTokenExpiresAt: Date;
   @Field(() => AuthUser) user: AuthUser;
   @Field() isNewUser: boolean;
   @Field() needsConsent: boolean;
@@ -92,7 +92,7 @@ export class MemberSession {
   @Field() deviceId: string;
   @Field(() => String, { nullable: true }) deviceName: string | null;
   @Field(() => DevicePlatform) platform: DevicePlatform;
-  @Field(() => GraphQLISODateTime) lastUsedAt: Date;
-  @Field(() => GraphQLISODateTime) createdAt: Date;
+  @Field(() => Date) lastUsedAt: Date;
+  @Field(() => Date) createdAt: Date;
   @Field() isCurrent: boolean;
 }
