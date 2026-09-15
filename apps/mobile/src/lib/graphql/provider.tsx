@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Provider } from 'urql';
-import { sessionStore, useSession } from '@/features/session';
+import { sessionStore, useSessionState } from '@/features/session';
 import { createGraphqlClient } from './client';
 
 /** urql provider; swaps in a new client (empty cache) when the member signs in or out. */
 export function GraphqlProvider({ children }: { children: ReactNode }) {
-  const { status } = useSession();
+  const { status } = useSessionState();
   const [client, setClient] = useState(createGraphqlClient);
   const settled = useRef<typeof status | null>(null);
 

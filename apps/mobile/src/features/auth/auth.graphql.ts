@@ -1,0 +1,64 @@
+import { graphql } from '@/graphql';
+
+export const AuthPayloadFields = graphql(`
+  fragment AuthPayloadFields on AuthPayload {
+    accessToken
+    refreshToken
+    isNewUser
+    needsConsent
+    user {
+      id
+      email
+      name
+      status
+    }
+  }
+`);
+
+export const RequestEmailOtpMutation = graphql(`
+  mutation RequestEmailOtp($input: RequestEmailOtpInput!) {
+    requestEmailOtp(input: $input) {
+      challengeId
+      resendAvailableAt
+    }
+  }
+`);
+
+export const VerifyEmailOtpMutation = graphql(`
+  mutation VerifyEmailOtp($input: VerifyEmailOtpInput!) {
+    verifyEmailOtp(input: $input) {
+      ...AuthPayloadFields
+    }
+  }
+`);
+
+export const SignInWithGoogleMutation = graphql(`
+  mutation SignInWithGoogle($input: SignInWithGoogleInput!) {
+    signInWithGoogle(input: $input) {
+      ...AuthPayloadFields
+    }
+  }
+`);
+
+export const SignInWithAppleMutation = graphql(`
+  mutation SignInWithApple($input: SignInWithAppleInput!) {
+    signInWithApple(input: $input) {
+      ...AuthPayloadFields
+    }
+  }
+`);
+
+export const AcceptConsentMutation = graphql(`
+  mutation AcceptConsent($input: ConsentInput!) {
+    acceptConsent(input: $input)
+  }
+`);
+
+export const LegalDocumentVersionsQuery = graphql(`
+  query LegalDocumentVersions {
+    legalDocumentVersions {
+      type
+      version
+    }
+  }
+`);

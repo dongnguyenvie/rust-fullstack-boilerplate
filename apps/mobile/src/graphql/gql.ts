@@ -14,10 +14,24 @@ import type { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-
  * Learn more about it here: https://the-guild.dev/graphql/codegen/plugins/presets/preset-client#reducing-bundle-size
  */
 type Documents = {
-    "\n  query Me {\n    me {\n      id\n      email\n    }\n  }\n": typeof types.MeDocument,
+    "\n  fragment AuthPayloadFields on AuthPayload {\n    accessToken\n    refreshToken\n    isNewUser\n    needsConsent\n    user {\n      id\n      email\n      name\n      status\n    }\n  }\n": typeof types.AuthPayloadFieldsFragmentDoc,
+    "\n  mutation RequestEmailOtp($input: RequestEmailOtpInput!) {\n    requestEmailOtp(input: $input) {\n      challengeId\n      resendAvailableAt\n    }\n  }\n": typeof types.RequestEmailOtpDocument,
+    "\n  mutation VerifyEmailOtp($input: VerifyEmailOtpInput!) {\n    verifyEmailOtp(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n": typeof types.VerifyEmailOtpDocument,
+    "\n  mutation SignInWithGoogle($input: SignInWithGoogleInput!) {\n    signInWithGoogle(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n": typeof types.SignInWithGoogleDocument,
+    "\n  mutation SignInWithApple($input: SignInWithAppleInput!) {\n    signInWithApple(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n": typeof types.SignInWithAppleDocument,
+    "\n  mutation AcceptConsent($input: ConsentInput!) {\n    acceptConsent(input: $input)\n  }\n": typeof types.AcceptConsentDocument,
+    "\n  query LegalDocumentVersions {\n    legalDocumentVersions {\n      type\n      version\n    }\n  }\n": typeof types.LegalDocumentVersionsDocument,
+    "\n  mutation SignOut {\n    signOut\n  }\n": typeof types.SignOutDocument,
 };
 const documents: Documents = {
-    "\n  query Me {\n    me {\n      id\n      email\n    }\n  }\n": types.MeDocument,
+    "\n  fragment AuthPayloadFields on AuthPayload {\n    accessToken\n    refreshToken\n    isNewUser\n    needsConsent\n    user {\n      id\n      email\n      name\n      status\n    }\n  }\n": types.AuthPayloadFieldsFragmentDoc,
+    "\n  mutation RequestEmailOtp($input: RequestEmailOtpInput!) {\n    requestEmailOtp(input: $input) {\n      challengeId\n      resendAvailableAt\n    }\n  }\n": types.RequestEmailOtpDocument,
+    "\n  mutation VerifyEmailOtp($input: VerifyEmailOtpInput!) {\n    verifyEmailOtp(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n": types.VerifyEmailOtpDocument,
+    "\n  mutation SignInWithGoogle($input: SignInWithGoogleInput!) {\n    signInWithGoogle(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n": types.SignInWithGoogleDocument,
+    "\n  mutation SignInWithApple($input: SignInWithAppleInput!) {\n    signInWithApple(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n": types.SignInWithAppleDocument,
+    "\n  mutation AcceptConsent($input: ConsentInput!) {\n    acceptConsent(input: $input)\n  }\n": types.AcceptConsentDocument,
+    "\n  query LegalDocumentVersions {\n    legalDocumentVersions {\n      type\n      version\n    }\n  }\n": types.LegalDocumentVersionsDocument,
+    "\n  mutation SignOut {\n    signOut\n  }\n": types.SignOutDocument,
 };
 
 /**
@@ -37,7 +51,35 @@ export function graphql(source: string): unknown;
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  query Me {\n    me {\n      id\n      email\n    }\n  }\n"): (typeof documents)["\n  query Me {\n    me {\n      id\n      email\n    }\n  }\n"];
+export function graphql(source: "\n  fragment AuthPayloadFields on AuthPayload {\n    accessToken\n    refreshToken\n    isNewUser\n    needsConsent\n    user {\n      id\n      email\n      name\n      status\n    }\n  }\n"): (typeof documents)["\n  fragment AuthPayloadFields on AuthPayload {\n    accessToken\n    refreshToken\n    isNewUser\n    needsConsent\n    user {\n      id\n      email\n      name\n      status\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation RequestEmailOtp($input: RequestEmailOtpInput!) {\n    requestEmailOtp(input: $input) {\n      challengeId\n      resendAvailableAt\n    }\n  }\n"): (typeof documents)["\n  mutation RequestEmailOtp($input: RequestEmailOtpInput!) {\n    requestEmailOtp(input: $input) {\n      challengeId\n      resendAvailableAt\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation VerifyEmailOtp($input: VerifyEmailOtpInput!) {\n    verifyEmailOtp(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n"): (typeof documents)["\n  mutation VerifyEmailOtp($input: VerifyEmailOtpInput!) {\n    verifyEmailOtp(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation SignInWithGoogle($input: SignInWithGoogleInput!) {\n    signInWithGoogle(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n"): (typeof documents)["\n  mutation SignInWithGoogle($input: SignInWithGoogleInput!) {\n    signInWithGoogle(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation SignInWithApple($input: SignInWithAppleInput!) {\n    signInWithApple(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n"): (typeof documents)["\n  mutation SignInWithApple($input: SignInWithAppleInput!) {\n    signInWithApple(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation AcceptConsent($input: ConsentInput!) {\n    acceptConsent(input: $input)\n  }\n"): (typeof documents)["\n  mutation AcceptConsent($input: ConsentInput!) {\n    acceptConsent(input: $input)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query LegalDocumentVersions {\n    legalDocumentVersions {\n      type\n      version\n    }\n  }\n"): (typeof documents)["\n  query LegalDocumentVersions {\n    legalDocumentVersions {\n      type\n      version\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation SignOut {\n    signOut\n  }\n"): (typeof documents)["\n  mutation SignOut {\n    signOut\n  }\n"];
 
 export function graphql(source: string) {
   return (documents as any)[source] ?? {};

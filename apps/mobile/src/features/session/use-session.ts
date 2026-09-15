@@ -1,11 +1,22 @@
 import { useCallback, useSyncExternalStore } from 'react';
-import { sessionStore, type SessionTokens } from './session-store';
+import { useClient } from 'urql';
+import { SignOutMutation } from './session.graphql';
+import { sessionStore, type SessionPayload } from './session-store';
 
-/** Session status for auth routing, plus sign-in / sign-out. */
+/** Session state without the API client; for code outside the urql provider. */
+export function useSessionState() {
+  return useSyncExternalStore(sessionStore.subscribe, sessionStore.getState);
+}
+
+/** Session status and member snapshot for auth routing, plus sign-in / sign-out. */
 export function useSession() {
-  const { status } = useSyncExternalStore(sessionStore.subscribe, sessionStore.getState);
-  const signIn = useCallback((payload: SessionTokens) => sessionStore.setTokens(payload), []);
-  // TODO(M1 auth): call the API `signOut` mutation (ACC-37) before clearing local state.
-  const signOut = useCallback(() => sessionStore.clear(), []);
-  return { status, signIn, signOut };
+  const { status, member, needsConsent } = useSessionState();
+  const client = useClient();
+  const signIn = useCallback((payload: SessionPayload) => sessionStore.setTokens(payload), []);
+  // ACC-37: revoke the session on the API first; local state is cleared even when that fails (offline).
+  const signOut = useCallback(async () => {
+    await client.mutation(SignOutMutation, {}).toPromise().catch(() => undefined);
+    await sessionStore.clear();
+  }, [client]);
+  return { status, member, needsConsent, signIn, signOut };
 }

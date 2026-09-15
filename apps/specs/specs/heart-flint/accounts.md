@@ -243,6 +243,32 @@ one or more **sessions** (one per device), and — for members — one profile
   identity linking / unlinking and change email (ACC-21, ACC-22, ACC-47),
   deletion and restore (ACC-60 to ACC-64), push-token cleanup on sign-out.
 
+## Mobile client (auth screens)
+
+- **ACC-100** Welcome offers "Continue with Apple" (iOS only, when available),
+  "Continue with Google" and "Continue with email", with small print "By
+  continuing you agree to the Terms of Service and Privacy Policy" linking both
+  pages. Tapping a sign-in button is the acceptance for a new account, so every
+  sign-in call sends the current `consent` (ACC-25): the email code is burned
+  before the API knows whether the account is new, so it cannot be asked for
+  afterwards. For existing members the API ignores it.
+- **ACC-101** The client reads the current versions from the public
+  `legalDocumentVersions` query right before each sign-in and `acceptConsent`;
+  a document with no published version counts as version `1`, as on the API.
+- **ACC-102** Email: the address is checked locally, then `requestEmailOtp` is sent
+  with the current UI language. The code screen autofills the one-time code,
+  submits on the 6th digit, counts down to `resendAvailableAt` before "Send a new
+  code", and shows `OTP_INVALID` with `attemptsLeft`; after `OTP_LOCKED` or
+  `OTP_EXPIRED` only a new code can be requested.
+- **ACC-103** Routing reads the `user` and `needsConsent` of the last sign-in or
+  refresh payload, kept with the refresh token in the secure store: signed out →
+  Welcome; `needsConsent` → Consent (Terms and Privacy checkboxes, links open the
+  web legal pages in the in-app browser, then `acceptConsent`; Sign out is offered);
+  status `ONBOARDING` → onboarding; else the tabs. A cold start while signed in
+  refreshes at once so a stale snapshot is corrected.
+- **ACC-104** Sign out calls `signOut` (ACC-37) and clears the local session even
+  when the call fails (offline).
+
 ## Post-MVP
 
 - Phone number + SMS OTP sign-in (ban list then also stores phone hashes).

@@ -1,0 +1,46 @@
+import { useState } from 'react';
+import { ActivityIndicator, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Button } from '@/components/ui/button';
+import { Text } from '@/components/ui/text';
+import { authErrorMessage, ConsentCheckboxes, useAcceptConsent } from '@/features/auth';
+import { useSession } from '@/features/session';
+
+/** Shown while `needsConsent` (ACC-27, ACC-92): the API refuses other calls until accepted. */
+export default function ConsentScreen() {
+  const { t } = useTranslation();
+  const { signOut } = useSession();
+  const [checked, setChecked] = useState({ terms: false, privacy: false });
+  const [error, setError] = useState<string | null>(null);
+  const { acceptConsent, fetching } = useAcceptConsent();
+
+  async function submit() {
+    setError(null);
+    const result = await acceptConsent();
+    // On success the root layout moves on to onboarding or the tabs.
+    if (!result.ok) setError(authErrorMessage(t, result.error));
+  }
+
+  return (
+    <SafeAreaView className="flex-1 bg-background">
+      <View className="flex-1 gap-6 px-6 pt-8">
+        <View className="gap-2">
+          <Text className="text-3xl font-extrabold">{t('auth.consent.updatedTitle')}</Text>
+          <Text className="text-muted-foreground">{t('auth.consent.updatedSubtitle')}</Text>
+        </View>
+        <ConsentCheckboxes terms={checked.terms} privacy={checked.privacy} onChange={setChecked} />
+        {error ? <Text className="text-pass">{error}</Text> : null}
+      </View>
+      <View className="gap-2 px-6 pb-6">
+        <Button size="lg" disabled={!checked.terms || !checked.privacy || fetching} onPress={submit}>
+          {fetching ? <ActivityIndicator color="#FFFFFF" /> : null}
+          <Text>{t('auth.consent.submit')}</Text>
+        </Button>
+        <Button variant="ghost" onPress={signOut}>
+          <Text>{t('auth.consent.signOut')}</Text>
+        </Button>
+      </View>
+    </SafeAreaView>
+  );
+}

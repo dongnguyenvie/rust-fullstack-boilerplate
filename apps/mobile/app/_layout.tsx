@@ -7,8 +7,37 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { useAuthRoute } from '@/features/auth';
 import { restoreLocale } from '@/features/i18n';
-import { GraphqlProvider } from '@/lib/graphql';
+import { sessionStore } from '@/features/session';
+import { GraphqlProvider, refreshSession } from '@/lib/graphql';
+
+/** Signed-out, consent, onboarding and tabs groups; a guard flip sends the member to `index`, which redirects. */
+function RootStack() {
+  const route = useAuthRoute();
+
+  // Cold start while signed in: refresh now so status / needsConsent come from the API (ACC-92).
+  useEffect(() => {
+    const { status, accessToken } = sessionStore.getState();
+    if (status === 'signedIn' && !accessToken) refreshSession();
+  }, [route === 'loading']);
+
+  if (route === 'loading') return null;
+  return (
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="index" />
+      <Stack.Protected guard={route === 'auth' || route === 'consent'}>
+        <Stack.Screen name="(auth)" />
+      </Stack.Protected>
+      <Stack.Protected guard={route === 'onboarding'}>
+        <Stack.Screen name="(onboarding)" />
+      </Stack.Protected>
+      <Stack.Protected guard={route === 'tabs'}>
+        <Stack.Screen name="(tabs)" />
+      </Stack.Protected>
+    </Stack>
+  );
+}
 
 export default function RootLayout() {
   useEffect(() => {
@@ -20,10 +49,7 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <GraphqlProvider>
           <StatusBar style="dark" />
-          <Stack screenOptions={{ headerShown: false }}>
-            <Stack.Screen name="(auth)" />
-            <Stack.Screen name="(tabs)" />
-          </Stack>
+          <RootStack />
           <PortalHost />
         </GraphqlProvider>
       </SafeAreaProvider>

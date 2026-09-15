@@ -1,18 +1,20 @@
-import { getClientHeaders, sessionStore, type SessionTokens } from '@/features/session';
+import { getClientHeaders, getClientInfo, sessionStore, type SessionPayload } from '@/features/session';
 import { API_URL } from './config';
 
-// Hand-written, not codegen: the API does not expose `refreshSession` yet (spec ACC-40).
-// The M1 API auth ticket adds it; if it renames it, update this document.
+// Plain fetch, not urql: it runs inside the auth exchange (spec ACC-40). The payload also
+// refreshes the member snapshot used for routing (status, needsConsent; ACC-92).
 const REFRESH_SESSION = `
   mutation RefreshSession($input: RefreshSessionInput!) {
     refreshSession(input: $input) {
       accessToken
       refreshToken
+      needsConsent
+      user { id email name status }
     }
   }
 `;
 
-type RefreshResponse = { data?: { refreshSession?: SessionTokens | null } | null; errors?: unknown[] };
+type RefreshResponse = { data?: { refreshSession?: SessionPayload | null } | null; errors?: unknown[] };
 
 let inFlight: Promise<boolean> | null = null;
 
@@ -40,7 +42,7 @@ async function run(): Promise<boolean> {
     const res = await fetch(API_URL, {
       method: 'POST',
       headers: { 'content-type': 'application/json', ...getClientHeaders() },
-      body: JSON.stringify({ query: REFRESH_SESSION, variables: { input: { refreshToken } } }),
+      body: JSON.stringify({ query: REFRESH_SESSION, variables: { input: { refreshToken, deviceId: getClientInfo().deviceId } } }),
     });
     body = await res.json();
   } catch {

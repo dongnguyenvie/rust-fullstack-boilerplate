@@ -1,4 +1,3 @@
-import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -11,10 +10,11 @@ import { Separator } from '@/components/ui/separator';
 import { Switch } from '@/components/ui/switch';
 import { Text } from '@/components/ui/text';
 import { LanguageSwitcher } from '@/features/i18n/language-switcher';
+import { useSession } from '@/features/session';
 
 export default function ProfileScreen() {
   const { t } = useTranslation();
-  const router = useRouter();
+  const { signOut } = useSession();
   const [push, setPush] = useState(true);
   return (
     <Screen title={t('profile.title')}>
@@ -42,7 +42,7 @@ export default function ProfileScreen() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel><Text>{t('profile.cancel')}</Text></AlertDialogCancel>
-            <AlertDialogAction onPress={() => router.replace('/(auth)/welcome')}><Text>{t('profile.confirm')}</Text></AlertDialogAction>
+            <AlertDialogAction onPress={signOut}><Text>{t('profile.confirm')}</Text></AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
