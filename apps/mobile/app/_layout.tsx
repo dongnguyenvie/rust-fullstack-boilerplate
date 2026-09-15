@@ -11,6 +11,9 @@ import { useAuthRoute } from '@/features/auth';
 import { restoreLocale } from '@/features/i18n';
 import { sessionStore } from '@/features/session';
 import { GraphqlProvider, refreshSession } from '@/lib/graphql';
+import { initSentry, useObservability, wrapWithSentry } from '@/lib/observability';
+
+initSentry();
 
 /** Signed-out, consent, onboarding and tabs groups; a guard flip sends the member to `index`, which redirects. */
 function RootStack() {
@@ -39,7 +42,8 @@ function RootStack() {
   );
 }
 
-export default function RootLayout() {
+function RootLayout() {
+  useObservability();
   useEffect(() => {
     restoreLocale();
   }, []);
@@ -56,3 +60,5 @@ export default function RootLayout() {
     </GestureHandlerRootView>
   );
 }
+
+export default wrapWithSentry(RootLayout);

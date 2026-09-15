@@ -68,6 +68,17 @@ Funnel: sign-up → profile → first like → match → first message.
 | ENG-22 | Token refresh follows ACC-40 / ACC-41. The WebSocket connects lazily on the first subscription while signed in, reconnects with the new token after a refresh, and closes on sign out. Sign-in and sign-out also start a fresh urql cache so no data of the previous member stays on screen. |
 | ENG-23 | Types come from `@graphql-codegen` (`client-preset`) run against the schema the API writes (`apps/api/schema.gql`). Operations sit next to their feature in `src/features/**/*.graphql.ts`; output goes to `src/graphql/` and is committed. Regenerate with `pnpm --filter mobile codegen`. |
 
+## Mobile observability
+
+| Rule | Value |
+|---|---|
+| ENG-24 | Code lives in `apps/mobile/src/lib/observability/`. `initSentry()` runs at module load of `app/_layout.tsx`, which is exported through `Sentry.wrap`; `useObservability()` mounts once in the root layout. |
+| ENG-25 | Sentry: `environment` from `EXPO_PUBLIC_APP_ENV` (default `development` in dev builds, `production` otherwise); `release` = `<bundle id>@<version>+<build>`, `dist` = build; Expo Router navigation via `expoRouterIntegration`; trace sample rate 10 % in production, 100 % elsewhere; replay off. `beforeSend` / `beforeBreadcrumb` replace `Authorization`, cookies, tokens, OTP codes, receipts, message text, request bodies and GraphQL `variables` with `[Filtered]`; user is `{ id }` only, set after sign-in and cleared at sign-out. |
+| ENG-26 | Source maps: `metro.config.js` uses the Sentry serializer (Debug IDs) and the `@sentry/react-native/expo` plugin uploads maps during EAS builds when `SENTRY_AUTH_TOKEN` (EAS secret), `SENTRY_ORG` and `SENTRY_PROJECT=heart-flint-mobile` are set. Without them the build still succeeds and no maps are uploaded. Never run an upload from a dev machine. |
+| ENG-27 | PostHog (`posthog-react-native`, host `EXPO_PUBLIC_POSTHOG_HOST`, default EU cloud): `identify(member id)` after sign-in, `reset()` on sign-out only (a signed-out cold start keeps the anonymous id so sign-up merges into it), `screen(path)` on each Expo Router path change (path only, no params). Opted out by default; `setAnalyticsConsent(true)` is called by the onboarding consent step and the Settings switch (ENG-11) and persisted in AsyncStorage. |
+| ENG-28 | Client events are `AnalyticsEvent` in `packages/core`: `app_opened`, `sign_in_started` (`method`), `onboarding_step_viewed` (`step`), `push_permission_result` (`result`), `paywall_viewed` (`entry_point`), `purchase_started` (`product_id`), `purchase_failed` (`product_id`, `reason`), `upsell_viewed` (`entry_point`). `sign_in_started` replaces the funnel's client-side `sign_up_started` for mobile; call sites use `track()` from `@/lib/observability`. |
+| ENG-29 | Env: `EXPO_PUBLIC_SENTRY_DSN`, `EXPO_PUBLIC_POSTHOG_KEY`, `EXPO_PUBLIC_POSTHOG_HOST`, `EXPO_PUBLIC_APP_ENV`. Unset DSN / key disables the tool. |
+
 ## Acceptance
 
 1. Throwing in a resolver produces one Sentry event tagged with `operationName`; `RATE_LIMITED` produces none.

@@ -1,2 +1,3 @@
 export * from './app.constant';
 export * from './rbac.constant';
+export * from './analytics-event.constant';

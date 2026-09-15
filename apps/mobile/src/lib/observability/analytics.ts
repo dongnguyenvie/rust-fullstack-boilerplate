@@ -1,0 +1,61 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { AnalyticsEvent, type AnalyticsEventName, type AnalyticsEventProperties } from '@repo/core';
+import i18n from 'i18next';
+import PostHog from 'posthog-react-native';
+import { APP_VERSION, ENVIRONMENT, PLATFORM, POSTHOG_HOST, POSTHOG_KEY } from './config';
+
+/** ENG-11: analytics is off until the member accepts "Help improve the app"; the choice is kept on device. */
+const CONSENT_KEY = 'hf.analyticsConsent';
+
+export const analyticsEnabled = Boolean(POSTHOG_KEY);
+
+const client = POSTHOG_KEY
+  ? new PostHog(POSTHOG_KEY, {
+      host: POSTHOG_HOST,
+      defaultOptIn: false,
+      captureAppLifecycleEvents: false,
+      enableSessionReplay: false,
+    })
+  : null;
+
+/** Applies the saved consent choice; call once at app start. */
+export async function restoreAnalyticsConsent() {
+  if (!client) return;
+  const saved = await AsyncStorage.getItem(CONSENT_KEY).catch(() => null);
+  if (saved === 'true') await client.optIn();
+  else await client.optOut();
+}
+
+/** Onboarding consent step and the Settings switch both call this. */
+export async function setAnalyticsConsent(granted: boolean) {
+  await AsyncStorage.setItem(CONSENT_KEY, String(granted)).catch(() => undefined);
+  if (!client) return;
+  if (granted) await client.optIn();
+  else await client.optOut();
+}
+
+/** ENG-12: every event carries platform, app_version and locale. */
+const common = () => ({ platform: PLATFORM, app_version: APP_VERSION, locale: i18n.language, environment: ENVIRONMENT });
+
+export function track<E extends AnalyticsEventName>(
+  event: E,
+  ...[properties]: AnalyticsEventProperties[E] extends Record<string, never> ? [] : [AnalyticsEventProperties[E]]
+) {
+  client?.capture(event, { ...common(), ...properties });
+}
+
+/** ENG-10: the opaque member id; PostHog merges the anonymous id into it. No traits are sent. */
+export function identifyMember(memberId: string) {
+  client?.identify(memberId);
+}
+
+export function resetAnalytics() {
+  client?.reset();
+}
+
+/** Expo Router path, never params, so ids and search text stay out of the event. */
+export function trackScreen(path: string) {
+  client?.screen(path, common());
+}
+
+export { AnalyticsEvent };
