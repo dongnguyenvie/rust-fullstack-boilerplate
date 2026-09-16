@@ -56,6 +56,38 @@ Modules: `profiles` (fields, onboarding, settings, pause, text rules) and `photo
   `onboarded_at = now`. Until then the member appears in no deck and every
   swipe / deck call returns `ONBOARDING_REQUIRED`.
 
+## Mobile client (onboarding)
+
+- **PRO-100** One screen per PRO-1 step under `(onboarding)`, with a progress bar
+  (step n of 6) and a back arrow from step 2 on. The first step offers Sign out
+  instead. Back pops to the previous step; after a resume the previous step is
+  opened instead, prefilled from the saved values.
+- **PRO-101** The group entry reads `me.onboarding.nextStep` and opens that step
+  (PRO-2), so a restart resumes where the member left off.
+- **PRO-102** First name is checked locally against PRO-3 before it is sent and
+  prefilled from the Google / Apple name when there is one.
+- **PRO-103** Birthday: native date picker (iOS spinner, Android dialog) limited
+  to the last 100 years, the age shown live, then the PRO-4 confirm dialog. The
+  date is sent as the calendar date the member picked (`YYYY-MM-DD`). Under 18 is
+  not checked locally: the API decides, and `UNDERAGE` opens a blocking screen
+  ("Heart Flint is for adults only … your account has been deleted") whose only
+  action clears the local session. A confirmed birthday is shown read-only.
+- **PRO-104** "Who to meet" offers the three genders plus "Everyone", which
+  toggles all three (PRO-6).
+- **PRO-105** Photos: a 3×3 grid of server photos in position order, uploads in
+  flight, then empty slots. An empty slot offers the library (multi-select up to
+  the free slots) or the camera. Each image is resized to 1080 px on the long
+  edge and re-encoded as JPEG 0.8 (EXIF dropped, PRO-21), then uploaded per
+  PRO-28 with per-tile progress. A failed tile shows the reason, Retry and
+  Remove; a retry after a stored PUT only repeats the confirm. Pending photos
+  carry "Under review", rejected ones the removal notice. Continue needs 2
+  non-rejected photos and no upload in flight. The profile tab reuses the grid.
+- **PRO-106** Location: an explain screen, then the foreground permission. When it
+  is denied for good the button opens the OS settings and the screen re-checks
+  when the app returns. On grant the client sends the current position (last
+  known as a fallback) and the device time zone, then `completeOnboarding`, and
+  opens Discover.
+
 ## Location
 
 - **PRO-10** The client sends its location on every app open and when it moved

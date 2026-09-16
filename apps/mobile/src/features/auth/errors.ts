@@ -7,6 +7,8 @@ export type AuthError = {
   retryAfterSeconds?: number;
   until?: string;
   purgeAt?: string;
+  /** With `ACCOUNT_PENDING_DELETION`: single-use, 15 min; null once the purge date passed (ACC-103). */
+  restoreToken?: string | null;
 };
 
 /**
@@ -38,6 +40,7 @@ const KNOWN = new Set([
   'ACCOUNT_SUSPENDED',
   'ACCOUNT_BANNED',
   'ACCOUNT_PENDING_DELETION',
+  'RESTORE_UNAVAILABLE',
 ]);
 
 /** Translated message for an auth error (`auth.errors.<CODE>`). */

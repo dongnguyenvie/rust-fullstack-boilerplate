@@ -1,0 +1,29 @@
+import { useTranslation } from 'react-i18next';
+import { Text } from '@/components/ui/text';
+import { OnboardingLayout, useOnboardingNav } from '@/features/onboarding';
+import { PhotoGrid, PHOTOS_MIN, usePhotoGrid } from '@/features/photos';
+
+/** PRO-7: at least 2 non-rejected photos; each is saved on upload, so there is nothing to submit. */
+export default function PhotosStep() {
+  const { t } = useTranslation();
+  const { goNext, goBack } = useOnboardingNav('photos');
+  const grid = usePhotoGrid();
+  const missing = Math.max(0, PHOTOS_MIN - grid.usableCount);
+
+  return (
+    <OnboardingLayout
+      step="photos"
+      title={t('onboarding.photos.title')}
+      subtitle={t('onboarding.photos.subtitle')}
+      onBack={goBack}
+      action={{
+        label: missing > 0 ? t('onboarding.photos.needMore', { count: missing }) : t('onboarding.continue'),
+        onPress: goNext,
+        disabled: missing > 0 || grid.uploading,
+      }}
+    >
+      <PhotoGrid grid={grid} />
+      <Text className="text-sm text-muted-foreground">{t('onboarding.photos.hint')}</Text>
+    </OnboardingLayout>
+  );
+}

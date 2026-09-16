@@ -329,6 +329,17 @@ one or more **sessions** (one per device), and — for members — one profile
   refreshes at once so a stale snapshot is corrected.
 - **ACC-104** Sign out calls `signOut` (ACC-37) and clears the local session even
   when the call fails (offline).
+- **ACC-110** A sign-in that returns `ACCOUNT_PENDING_DELETION` opens the Restore
+  screen: "Restore your account?" with the purge date, "Restore account"
+  (`restoreAccount` with the error's `restoreToken`, then the payload is stored as
+  a sign-in) and "Not now" (back to Welcome). Without a token (purge date passed)
+  only the unavailable message and "Not now" are shown.
+- **ACC-111** Apple sign-in sends the `authorizationCode` from the native sheet
+  (ACC-17, ACC-107).
+- **ACC-112** Members in status `ONBOARDING` land on the onboarding entry, which
+  reads `me.onboarding.nextStep` and opens that step
+  ([PRO-101](/specs/heart-flint/profile)); a `me.status` other than `ONBOARDING`
+  updates the stored snapshot so routing moves on to the tabs.
 
 ## Post-MVP
 

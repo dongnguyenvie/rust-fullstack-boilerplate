@@ -1,12 +1,15 @@
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useClient, useMutation } from 'urql';
 import { getClientInfo, sessionStore, useSession } from '@/features/session';
+import { AnalyticsEvent, track } from '@/lib/observability';
 import type { AuthPayloadFieldsFragment, DeviceInput } from '@/graphql/graphql';
 import { getAppleCredential } from './apple';
 import {
   AcceptConsentMutation,
   RequestEmailOtpMutation,
+  RestoreAccountMutation,
   SignInWithAppleMutation,
   SignInWithGoogleMutation,
   VerifyEmailOtpMutation,
@@ -33,6 +36,16 @@ function useCompleteSignIn() {
   return (payload: AuthPayloadFieldsFragment) => signIn(payload);
 }
 
+/** ACC-62: a deleted account within its 30 days opens the restore screen instead of an error. */
+function useOpenRestore() {
+  const router = useRouter();
+  return (error: AuthError) => {
+    if (error.code !== 'ACCOUNT_PENDING_DELETION') return false;
+    router.push({ pathname: '/(auth)/restore', params: { purgeAt: error.purgeAt ?? '', restoreToken: error.restoreToken ?? '' } });
+    return true;
+  };
+}
+
 export function useRequestEmailOtp() {
   const { i18n } = useTranslation();
   const [{ fetching }, run] = useMutation(RequestEmailOtpMutation);
@@ -49,11 +62,16 @@ export function useVerifyEmailOtp() {
   const client = useClient();
   const [{ fetching }, run] = useMutation(VerifyEmailOtpMutation);
   const complete = useCompleteSignIn();
+  const openRestore = useOpenRestore();
   async function verifyEmailOtp(challengeId: string, code: string): Promise<Result> {
     // Consent is always sent: the code is burned before the API knows the account is new (ACC-25).
     const consent = await fetchCurrentConsent(client);
     const { data, error } = await run({ input: { challengeId, code, consent, device: deviceInput() } });
-    if (!data) return { ok: false, error: error ? readAuthError(error) : { code: 'UNKNOWN' } };
+    if (!data) {
+      const authError: AuthError = error ? readAuthError(error) : { code: 'UNKNOWN' };
+      openRestore(authError);
+      return { ok: false, error: authError };
+    }
     await complete(data.verifyEmailOtp);
     return { ok: true };
   }
@@ -69,13 +87,15 @@ export function useSocialSignIn() {
   const [, runGoogle] = useMutation(SignInWithGoogleMutation);
   const [, runApple] = useMutation(SignInWithAppleMutation);
   const complete = useCompleteSignIn();
+  const openRestore = useOpenRestore();
 
   async function attempt(provider: 'google' | 'apple', flow: () => Promise<Result | null>) {
+    track(AnalyticsEvent.SIGN_IN_STARTED, { method: provider });
     setPending(provider);
     setError(null);
     try {
       const result = await flow();
-      if (result && !result.ok) setError(authErrorMessage(t, result.error));
+      if (result && !result.ok && !openRestore(result.error)) setError(authErrorMessage(t, result.error));
     } catch {
       setError(t('auth.errors.SOCIAL_FAILED'));
     } finally {
@@ -103,6 +123,8 @@ export function useSocialSignIn() {
         input: {
           identityToken: credential.idToken,
           rawNonce: credential.rawNonce,
+          // ACC-17: exchanged for a refresh token so deletion can revoke the Apple grant.
+          authorizationCode: credential.authorizationCode,
           fullName: credential.firstName || credential.lastName ? { givenName: credential.firstName, familyName: credential.lastName } : null,
           consent,
           device: deviceInput(),
@@ -126,4 +148,17 @@ export function useAcceptConsent() {
     return { ok: true };
   }
   return { acceptConsent, fetching };
+}
+
+/** ACC-62, ACC-103: `restoreAccount` with the token from the sign-in error, then signs in. */
+export function useRestoreAccount() {
+  const [{ fetching }, run] = useMutation(RestoreAccountMutation);
+  const complete = useCompleteSignIn();
+  async function restoreAccount(restoreToken: string): Promise<Result> {
+    const { data, error } = await run({ input: { restoreToken, device: deviceInput() } });
+    if (!data) return { ok: false, error: error ? readAuthError(error) : { code: 'UNKNOWN' } };
+    await complete(data.restoreAccount);
+    return { ok: true };
+  }
+  return { restoreAccount, fetching };
 }

@@ -62,3 +62,11 @@ export const LegalDocumentVersionsQuery = graphql(`
     }
   }
 `);
+
+export const RestoreAccountMutation = graphql(`
+  mutation RestoreAccount($input: RestoreAccountInput!) {
+    restoreAccount(input: $input) {
+      ...AuthPayloadFields
+    }
+  }
+`);

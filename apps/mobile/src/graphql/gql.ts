@@ -21,6 +21,18 @@ type Documents = {
     "\n  mutation SignInWithApple($input: SignInWithAppleInput!) {\n    signInWithApple(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n": typeof types.SignInWithAppleDocument,
     "\n  mutation AcceptConsent($input: ConsentInput!) {\n    acceptConsent(input: $input)\n  }\n": typeof types.AcceptConsentDocument,
     "\n  query LegalDocumentVersions {\n    legalDocumentVersions {\n      type\n      version\n    }\n  }\n": typeof types.LegalDocumentVersionsDocument,
+    "\n  mutation RestoreAccount($input: RestoreAccountInput!) {\n    restoreAccount(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n": typeof types.RestoreAccountDocument,
+    "\n  fragment OnboardingMeFields on Me {\n    id\n    status\n    firstName\n    birthday\n    birthdayConfirmedAt\n    gender\n    interestedIn\n    onboarding {\n      completed\n      nextStep\n    }\n  }\n": typeof types.OnboardingMeFieldsFragmentDoc,
+    "\n  query OnboardingMe {\n    me {\n      ...OnboardingMeFields\n    }\n  }\n": typeof types.OnboardingMeDocument,
+    "\n  mutation UpdateOnboarding($input: UpdateOnboardingInput!) {\n    updateOnboarding(input: $input) {\n      ...OnboardingMeFields\n    }\n  }\n": typeof types.UpdateOnboardingDocument,
+    "\n  mutation ConfirmBirthday($input: ConfirmBirthdayInput!) {\n    confirmBirthday(input: $input) {\n      ...OnboardingMeFields\n    }\n  }\n": typeof types.ConfirmBirthdayDocument,
+    "\n  mutation UpdateLocation($input: UpdateLocationInput!) {\n    updateLocation(input: $input) {\n      ...OnboardingMeFields\n    }\n  }\n": typeof types.UpdateLocationDocument,
+    "\n  mutation CompleteOnboarding {\n    completeOnboarding {\n      ...OnboardingMeFields\n    }\n  }\n": typeof types.CompleteOnboardingDocument,
+    "\n  fragment PhotoFields on PhotoOutput {\n    id\n    url\n    position\n    width\n    height\n    moderationStatus\n  }\n": typeof types.PhotoFieldsFragmentDoc,
+    "\n  query MyPhotos {\n    myPhotos {\n      data {\n        ...PhotoFields\n      }\n    }\n  }\n": typeof types.MyPhotosDocument,
+    "\n  mutation CreatePhotoUpload($input: CreatePhotoUploadInput!) {\n    createPhotoUpload(input: $input) {\n      data {\n        uploadId\n        uploadUrl\n      }\n    }\n  }\n": typeof types.CreatePhotoUploadDocument,
+    "\n  mutation ConfirmPhotoUpload($input: ConfirmPhotoUploadInput!) {\n    confirmPhotoUpload(input: $input) {\n      data {\n        ...PhotoFields\n      }\n    }\n  }\n": typeof types.ConfirmPhotoUploadDocument,
+    "\n  mutation DeletePhoto($input: PhotoIdInput!) {\n    deletePhoto(input: $input)\n  }\n": typeof types.DeletePhotoDocument,
     "\n  mutation SignOut {\n    signOut\n  }\n": typeof types.SignOutDocument,
 };
 const documents: Documents = {
@@ -31,6 +43,18 @@ const documents: Documents = {
     "\n  mutation SignInWithApple($input: SignInWithAppleInput!) {\n    signInWithApple(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n": types.SignInWithAppleDocument,
     "\n  mutation AcceptConsent($input: ConsentInput!) {\n    acceptConsent(input: $input)\n  }\n": types.AcceptConsentDocument,
     "\n  query LegalDocumentVersions {\n    legalDocumentVersions {\n      type\n      version\n    }\n  }\n": types.LegalDocumentVersionsDocument,
+    "\n  mutation RestoreAccount($input: RestoreAccountInput!) {\n    restoreAccount(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n": types.RestoreAccountDocument,
+    "\n  fragment OnboardingMeFields on Me {\n    id\n    status\n    firstName\n    birthday\n    birthdayConfirmedAt\n    gender\n    interestedIn\n    onboarding {\n      completed\n      nextStep\n    }\n  }\n": types.OnboardingMeFieldsFragmentDoc,
+    "\n  query OnboardingMe {\n    me {\n      ...OnboardingMeFields\n    }\n  }\n": types.OnboardingMeDocument,
+    "\n  mutation UpdateOnboarding($input: UpdateOnboardingInput!) {\n    updateOnboarding(input: $input) {\n      ...OnboardingMeFields\n    }\n  }\n": types.UpdateOnboardingDocument,
+    "\n  mutation ConfirmBirthday($input: ConfirmBirthdayInput!) {\n    confirmBirthday(input: $input) {\n      ...OnboardingMeFields\n    }\n  }\n": types.ConfirmBirthdayDocument,
+    "\n  mutation UpdateLocation($input: UpdateLocationInput!) {\n    updateLocation(input: $input) {\n      ...OnboardingMeFields\n    }\n  }\n": types.UpdateLocationDocument,
+    "\n  mutation CompleteOnboarding {\n    completeOnboarding {\n      ...OnboardingMeFields\n    }\n  }\n": types.CompleteOnboardingDocument,
+    "\n  fragment PhotoFields on PhotoOutput {\n    id\n    url\n    position\n    width\n    height\n    moderationStatus\n  }\n": types.PhotoFieldsFragmentDoc,
+    "\n  query MyPhotos {\n    myPhotos {\n      data {\n        ...PhotoFields\n      }\n    }\n  }\n": types.MyPhotosDocument,
+    "\n  mutation CreatePhotoUpload($input: CreatePhotoUploadInput!) {\n    createPhotoUpload(input: $input) {\n      data {\n        uploadId\n        uploadUrl\n      }\n    }\n  }\n": types.CreatePhotoUploadDocument,
+    "\n  mutation ConfirmPhotoUpload($input: ConfirmPhotoUploadInput!) {\n    confirmPhotoUpload(input: $input) {\n      data {\n        ...PhotoFields\n      }\n    }\n  }\n": types.ConfirmPhotoUploadDocument,
+    "\n  mutation DeletePhoto($input: PhotoIdInput!) {\n    deletePhoto(input: $input)\n  }\n": types.DeletePhotoDocument,
     "\n  mutation SignOut {\n    signOut\n  }\n": types.SignOutDocument,
 };
 
@@ -76,6 +100,54 @@ export function graphql(source: "\n  mutation AcceptConsent($input: ConsentInput
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  query LegalDocumentVersions {\n    legalDocumentVersions {\n      type\n      version\n    }\n  }\n"): (typeof documents)["\n  query LegalDocumentVersions {\n    legalDocumentVersions {\n      type\n      version\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation RestoreAccount($input: RestoreAccountInput!) {\n    restoreAccount(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n"): (typeof documents)["\n  mutation RestoreAccount($input: RestoreAccountInput!) {\n    restoreAccount(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  fragment OnboardingMeFields on Me {\n    id\n    status\n    firstName\n    birthday\n    birthdayConfirmedAt\n    gender\n    interestedIn\n    onboarding {\n      completed\n      nextStep\n    }\n  }\n"): (typeof documents)["\n  fragment OnboardingMeFields on Me {\n    id\n    status\n    firstName\n    birthday\n    birthdayConfirmedAt\n    gender\n    interestedIn\n    onboarding {\n      completed\n      nextStep\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query OnboardingMe {\n    me {\n      ...OnboardingMeFields\n    }\n  }\n"): (typeof documents)["\n  query OnboardingMe {\n    me {\n      ...OnboardingMeFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation UpdateOnboarding($input: UpdateOnboardingInput!) {\n    updateOnboarding(input: $input) {\n      ...OnboardingMeFields\n    }\n  }\n"): (typeof documents)["\n  mutation UpdateOnboarding($input: UpdateOnboardingInput!) {\n    updateOnboarding(input: $input) {\n      ...OnboardingMeFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation ConfirmBirthday($input: ConfirmBirthdayInput!) {\n    confirmBirthday(input: $input) {\n      ...OnboardingMeFields\n    }\n  }\n"): (typeof documents)["\n  mutation ConfirmBirthday($input: ConfirmBirthdayInput!) {\n    confirmBirthday(input: $input) {\n      ...OnboardingMeFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation UpdateLocation($input: UpdateLocationInput!) {\n    updateLocation(input: $input) {\n      ...OnboardingMeFields\n    }\n  }\n"): (typeof documents)["\n  mutation UpdateLocation($input: UpdateLocationInput!) {\n    updateLocation(input: $input) {\n      ...OnboardingMeFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CompleteOnboarding {\n    completeOnboarding {\n      ...OnboardingMeFields\n    }\n  }\n"): (typeof documents)["\n  mutation CompleteOnboarding {\n    completeOnboarding {\n      ...OnboardingMeFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  fragment PhotoFields on PhotoOutput {\n    id\n    url\n    position\n    width\n    height\n    moderationStatus\n  }\n"): (typeof documents)["\n  fragment PhotoFields on PhotoOutput {\n    id\n    url\n    position\n    width\n    height\n    moderationStatus\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query MyPhotos {\n    myPhotos {\n      data {\n        ...PhotoFields\n      }\n    }\n  }\n"): (typeof documents)["\n  query MyPhotos {\n    myPhotos {\n      data {\n        ...PhotoFields\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CreatePhotoUpload($input: CreatePhotoUploadInput!) {\n    createPhotoUpload(input: $input) {\n      data {\n        uploadId\n        uploadUrl\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation CreatePhotoUpload($input: CreatePhotoUploadInput!) {\n    createPhotoUpload(input: $input) {\n      data {\n        uploadId\n        uploadUrl\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation ConfirmPhotoUpload($input: ConfirmPhotoUploadInput!) {\n    confirmPhotoUpload(input: $input) {\n      data {\n        ...PhotoFields\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation ConfirmPhotoUpload($input: ConfirmPhotoUploadInput!) {\n    confirmPhotoUpload(input: $input) {\n      data {\n        ...PhotoFields\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation DeletePhoto($input: PhotoIdInput!) {\n    deletePhoto(input: $input)\n  }\n"): (typeof documents)["\n  mutation DeletePhoto($input: PhotoIdInput!) {\n    deletePhoto(input: $input)\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

@@ -1,19 +1,34 @@
+import { Redirect } from 'expo-router';
+import { useEffect } from 'react';
+import { ActivityIndicator, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Screen } from '@/components/screen';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
-import { useSession } from '@/features/session';
+import { onboardingErrorMessage, stepRoute, syncMemberStatus, useOnboardingState } from '@/features/onboarding';
 
-// Placeholder until the onboarding ticket; members in status ONBOARDING land here.
-export default function OnboardingScreen() {
+/** Entry of the group: resumes at `me.onboarding.nextStep` (PRO-2, PRO-101). */
+export default function OnboardingEntry() {
   const { t } = useTranslation();
-  const { signOut } = useSession();
+  const { loading, error, retry, me, nextStep } = useOnboardingState();
+
+  // Finished elsewhere (another device, the web): the snapshot moves the member to the tabs.
+  useEffect(() => {
+    if (me) void syncMemberStatus(me);
+  }, [me?.status]);
+
+  if (me && me.status === 'ONBOARDING') return <Redirect href={stepRoute(nextStep)} />;
   return (
-    <Screen title={t('auth.onboarding.title')}>
-      <Text className="text-muted-foreground">{t('auth.onboarding.body')}</Text>
-      <Button variant="outline" onPress={signOut}>
-        <Text>{t('auth.consent.signOut')}</Text>
-      </Button>
-    </Screen>
+    <View className="flex-1 items-center justify-center gap-4 bg-background px-8">
+      {error && !loading ? (
+        <>
+          <Text className="text-center text-muted-foreground">{onboardingErrorMessage(t, error)}</Text>
+          <Button variant="outline" onPress={retry}>
+            <Text>{t('onboarding.retry')}</Text>
+          </Button>
+        </>
+      ) : (
+        <ActivityIndicator color="#7444C0" />
+      )}
+    </View>
   );
 }

@@ -1,0 +1,66 @@
+import { ArrowLeft } from 'lucide-react-native';
+import { useEffect, type ReactNode } from 'react';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Button } from '@/components/ui/button';
+import { Text } from '@/components/ui/text';
+import { AnalyticsEvent, track } from '@/lib/observability';
+import { ONBOARDING_STEPS, stepIndex, type OnboardingStep } from './steps';
+
+type Props = {
+  step: OnboardingStep;
+  title: string;
+  subtitle?: string;
+  onBack?: () => void;
+  /** Primary button at the bottom. */
+  action: { label: string; onPress: () => void; disabled?: boolean; loading?: boolean };
+  /** Shown under the content, above the button. */
+  error?: string | null;
+  /** Extra controls under the primary button (e.g. sign out on the first step). */
+  footer?: ReactNode;
+  children: ReactNode;
+};
+
+/** Progress bar, back arrow, title, content and the continue button shared by every step. */
+export function OnboardingLayout({ step, title, subtitle, onBack, action, error, footer, children }: Props) {
+  const { t } = useTranslation();
+  const progress = (stepIndex(step) + 1) / ONBOARDING_STEPS.length;
+
+  useEffect(() => {
+    track(AnalyticsEvent.ONBOARDING_STEP_VIEWED, { step });
+  }, [step]);
+  return (
+    <SafeAreaView className="flex-1 bg-background">
+      <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <View className="gap-3 px-6 pt-2">
+          <View className="h-1.5 overflow-hidden rounded-full bg-muted" aria-label={t('onboarding.progress', { step: stepIndex(step) + 1, total: ONBOARDING_STEPS.length })}>
+            <View className="h-full rounded-full bg-brand" style={{ width: `${progress * 100}%` }} />
+          </View>
+          <View className="h-10 justify-center">
+            {onBack ? (
+              <Pressable className="size-10 justify-center" onPress={onBack} aria-label={t('onboarding.back')}>
+                <ArrowLeft size={24} color="#363636" />
+              </Pressable>
+            ) : null}
+          </View>
+        </View>
+        <ScrollView className="flex-1" contentContainerClassName="gap-6 px-6 pb-6" keyboardShouldPersistTaps="handled">
+          <View className="gap-2">
+            <Text className="text-3xl font-extrabold">{title}</Text>
+            {subtitle ? <Text className="text-muted-foreground">{subtitle}</Text> : null}
+          </View>
+          {children}
+        </ScrollView>
+        <View className="gap-2 px-6 pb-6 pt-2">
+          {error ? <Text className="text-pass">{error}</Text> : null}
+          <Button size="lg" disabled={action.disabled || action.loading} onPress={action.onPress}>
+            {action.loading ? <ActivityIndicator color="#FFFFFF" /> : null}
+            <Text>{action.label}</Text>
+          </Button>
+          {footer}
+        </View>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}

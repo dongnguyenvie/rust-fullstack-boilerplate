@@ -1,0 +1,62 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Text } from '@/components/ui/text';
+import { onboardingErrorMessage, OnboardingLayout, useOnboardingNav, useOnboardingState, useSaveFirstName } from '@/features/onboarding';
+import { useSession } from '@/features/session';
+
+/** PRO-3: 1–30 letters (any script, diacritics included), spaces, `-` and `'`. */
+const FIRST_NAME = /^[\p{L}\p{M}][\p{L}\p{M} '-]{0,29}$/u;
+
+export default function NameStep() {
+  const { t } = useTranslation();
+  const { member, signOut } = useSession();
+  const { profile } = useOnboardingState();
+  const { goNext } = useOnboardingNav('name');
+  const [name, setName] = useState(profile.firstName ?? member?.name?.split(' ')[0] ?? '');
+  const [error, setError] = useState<string | null>(null);
+  const { run, fetching } = useSaveFirstName();
+  const trimmed = name.normalize('NFC').trim().replace(/\s+/g, ' ');
+
+  async function submit() {
+    if (!FIRST_NAME.test(trimmed)) {
+      setError(t('onboarding.errors.INVALID_FIRST_NAME'));
+      return;
+    }
+    setError(null);
+    const result = await run(trimmed);
+    if (!result.ok) return setError(onboardingErrorMessage(t, result.error));
+    goNext();
+  }
+
+  return (
+    <OnboardingLayout
+      step="name"
+      title={t('onboarding.name.title')}
+      subtitle={t('onboarding.name.subtitle')}
+      error={error}
+      action={{ label: t('onboarding.continue'), onPress: submit, disabled: trimmed.length === 0, loading: fetching }}
+      footer={
+        <Button variant="ghost" onPress={signOut}>
+          <Text>{t('onboarding.signOut')}</Text>
+        </Button>
+      }
+    >
+      <Input
+        value={name}
+        onChangeText={setName}
+        placeholder={t('onboarding.name.placeholder')}
+        textContentType="givenName"
+        autoComplete="given-name"
+        autoCapitalize="words"
+        autoCorrect={false}
+        maxLength={30}
+        autoFocus
+        returnKeyType="next"
+        onSubmitEditing={submit}
+      />
+      <Text className="text-sm text-muted-foreground">{t('onboarding.name.hint')}</Text>
+    </OnboardingLayout>
+  );
+}

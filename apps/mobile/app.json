@@ -7,7 +7,25 @@
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
-    "plugins": ["expo-router", "expo-localization", "expo-secure-store", "expo-web-browser", "expo-apple-authentication", "expo-device", "@sentry/react-native/expo"],
+    "plugins": [
+      "expo-router",
+      "expo-localization",
+      "expo-secure-store",
+      "expo-web-browser",
+      "expo-apple-authentication",
+      "expo-device",
+      "@sentry/react-native/expo",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Heart Flint uses your photos so you can add them to your profile.",
+          "cameraPermission": "Heart Flint uses the camera so you can take profile photos.",
+          "microphonePermission": false
+        }
+      ],
+      ["expo-location", { "locationWhenInUsePermission": "Heart Flint uses your location to show you people nearby. Others only see a distance, never your exact location." }],
+      "@react-native-community/datetimepicker"
+    ],
     "experiments": { "typedRoutes": true },
     "ios": { "bundleIdentifier": "app.heartflint.mobile", "supportsTablet": false, "usesAppleSignIn": true },
     "android": { "package": "app.heartflint.mobile" }

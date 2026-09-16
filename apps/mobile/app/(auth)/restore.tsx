@@ -1,0 +1,57 @@
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { RotateCcw } from 'lucide-react-native';
+import { useState } from 'react';
+import { ActivityIndicator, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Button } from '@/components/ui/button';
+import { Text } from '@/components/ui/text';
+import { authErrorMessage, useRestoreAccount } from '@/features/auth';
+
+/**
+ * ACC-62: sign-in hit a deleted account within its 30 days. Restoring signs in with the token
+ * from the error; the root layout then routes to onboarding or the tabs.
+ */
+export default function RestoreScreen() {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const { purgeAt, restoreToken } = useLocalSearchParams<{ purgeAt: string; restoreToken: string }>();
+  const [error, setError] = useState<string | null>(null);
+  const { restoreAccount, fetching } = useRestoreAccount();
+  const date = purgeAt ? new Date(purgeAt).toLocaleDateString() : '';
+
+  async function restore() {
+    if (!restoreToken) return;
+    setError(null);
+    const result = await restoreAccount(restoreToken);
+    if (!result.ok) setError(authErrorMessage(t, result.error));
+  }
+
+  const leave = () => (router.canGoBack() ? router.dismissAll() : router.replace('/(auth)/welcome'));
+
+  return (
+    <SafeAreaView className="flex-1 bg-background">
+      <View className="flex-1 items-center justify-center gap-4 px-8">
+        <View className="size-20 items-center justify-center rounded-full bg-brand/10">
+          <RotateCcw size={40} color="#7444C0" />
+        </View>
+        <Text className="text-center text-2xl font-extrabold">{t('auth.restore.title')}</Text>
+        <Text className="text-center text-muted-foreground">
+          {restoreToken ? t('auth.restore.body', { date }) : t('auth.restore.unavailable')}
+        </Text>
+        {error ? <Text className="text-center text-pass">{error}</Text> : null}
+      </View>
+      <View className="gap-2 px-6 pb-6">
+        {restoreToken ? (
+          <Button size="lg" disabled={fetching} onPress={restore}>
+            {fetching ? <ActivityIndicator color="#FFFFFF" /> : null}
+            <Text>{t('auth.restore.submit')}</Text>
+          </Button>
+        ) : null}
+        <Button variant="ghost" onPress={leave}>
+          <Text>{t('auth.restore.cancel')}</Text>
+        </Button>
+      </View>
+    </SafeAreaView>
+  );
+}

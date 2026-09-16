@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { isAppleAvailable, openLegal, useSocialSignIn } from '@/features/auth';
+import { AnalyticsEvent, track } from '@/lib/observability';
 
 export default function WelcomeScreen() {
   const { t } = useTranslation();
@@ -45,7 +46,10 @@ export default function WelcomeScreen() {
           size="lg"
           className="border-white bg-transparent"
           disabled={pending !== null}
-          onPress={() => router.push('/(auth)/email')}
+          onPress={() => {
+            track(AnalyticsEvent.SIGN_IN_STARTED, { method: 'email' });
+            router.push('/(auth)/email');
+          }}
         >
           <Mail size={20} color="#FFFFFF" />
           <Text className="text-white">{t('auth.welcome.email')}</Text>
