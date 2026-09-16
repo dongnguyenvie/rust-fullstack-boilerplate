@@ -69,6 +69,10 @@ export const configuration = () => {
         audiences: [process.env.APPLE_BUNDLE_ID, process.env.APPLE_SERVICES_ID].filter(
           (id): id is string => !!id,
         ),
+        // Sign in with Apple key, for the code exchange and grant revoke (ACC-17, ACC-63).
+        teamId: process.env.APPLE_TEAM_ID || '',
+        keyId: process.env.APPLE_KEY_ID || '',
+        privateKey: Buffer.from(process.env.APPLE_PRIVATE_KEY || '', 'base64').toString('utf8'),
       },
     },
     graphql: {

@@ -224,13 +224,10 @@ export class PhotosService {
     return tx.photo.count({ where: { userId, deletedAt: null } });
   }
 
-  /**
-   * PRO-23 applies once onboarding is complete; during onboarding a member may
-   * delete freely. Member status does not exist yet (users / profiles tickets),
-   * so this is true for everyone until then.
-   */
-  private async minimumApplies(_userId: string, _tx: Prisma.TransactionClient): Promise<boolean> {
-    return true;
+  /** PRO-23 applies once onboarding is complete; during onboarding a member may delete freely. */
+  private async minimumApplies(userId: string, tx: Prisma.TransactionClient): Promise<boolean> {
+    const user = await tx.user.findUnique({ where: { id: userId }, select: { onboardingCompletedAt: true } });
+    return !!user?.onboardingCompletedAt;
   }
 
   private async lockMember(tx: Prisma.TransactionClient, userId: string) {

@@ -15,4 +15,10 @@ export interface IEmailService {
    * @param locale - Template locale (`en` default)
    */
   sendOtp(to: string, code: string, expiresInMinutes: number, locale?: 'en' | 'vi'): Promise<void>;
+
+  /**
+   * ACC-47: tells the previous address that the account email changed
+   * ("If this wasn't you, contact support"). No link, no code.
+   */
+  sendEmailChangedNotice(to: string, locale?: 'en' | 'vi'): Promise<void>;
 }

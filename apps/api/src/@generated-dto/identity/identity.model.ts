@@ -2,6 +2,7 @@ import { Field } from '@nestjs/graphql';
 import { ObjectType } from '@nestjs/graphql';
 import { ID } from '@nestjs/graphql';
 import { AuthProvider } from '@repo/core';
+import { HideField } from '@nestjs/graphql';
 import { User } from '../user/user.model';
 
 @ObjectType()
@@ -27,6 +28,18 @@ export class Identity {
 
     @Field(() => Boolean, {defaultValue:false,nullable:false})
     emailVerified!: boolean;
+
+    /**
+     * APPLE only: refresh token from the authorizationCode exchange, AES-GCM encrypted (ACC-17).
+     */
+    @HideField()
+    refreshTokenEnc!: string | null;
+
+    /**
+     * APPLE only: the client id (bundle or services id) the token was issued to; needed to revoke.
+     */
+    @Field(() => String, {description:'APPLE only: the client id (bundle or services id) the token was issued to; needed to revoke.',nullable:true})
+    clientId!: string | null;
 
     @Field(() => Date, {nullable:false})
     createdAt!: Date;

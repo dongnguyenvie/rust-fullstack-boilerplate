@@ -28,6 +28,11 @@ model Identity {
   providerUserId String   @map("provider_user_id")
   email          String?
   emailVerified  Boolean  @default(false) @map("email_verified")
+  /// APPLE only: refresh token from the authorizationCode exchange, AES-GCM encrypted (ACC-17).
+  /// @HideField({ output: true })
+  refreshTokenEnc String? @map("refresh_token_enc")
+  /// APPLE only: the client id (bundle or services id) the token was issued to; needed to revoke.
+  clientId        String? @map("client_id")
   createdAt      DateTime @default(now()) @map("created_at")
   updatedAt      DateTime @updatedAt @map("updated_at")
 

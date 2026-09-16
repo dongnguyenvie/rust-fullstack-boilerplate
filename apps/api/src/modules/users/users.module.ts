@@ -1,0 +1,32 @@
+import { BullModule } from '@nestjs/bullmq';
+import { Module } from '@nestjs/common';
+import { QUEUE_NAMES } from '@modules/@queue/core';
+import { FilesModule } from '../files/files.module';
+import { PhotosModule } from '../photos/photos.module';
+import { AccountPurgeJob } from './jobs/account-purge.job';
+import { UsersProcessor } from './jobs/users.processor';
+import { AccountDeletionService } from './services/account-deletion.service';
+import { IdentitiesService } from './services/identities.service';
+import { UnderageBlockService } from './services/underage-block.service';
+import { UsersResolver } from './users.resolver';
+import { UsersService } from './users.service';
+
+/**
+ * Member account: onboarding basics, locale, identities and change email,
+ * delete / restore and the purge job. Sessions, consent and OTP come from the
+ * global member auth module.
+ */
+@Module({
+  imports: [BullModule.registerQueue({ name: QUEUE_NAMES.users }), PhotosModule, FilesModule],
+  providers: [
+    UsersService,
+    IdentitiesService,
+    AccountDeletionService,
+    UnderageBlockService,
+    AccountPurgeJob,
+    UsersProcessor,
+    UsersResolver,
+  ],
+  exports: [UsersService],
+})
+export class UsersModule {}

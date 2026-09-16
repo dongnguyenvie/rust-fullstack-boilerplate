@@ -1,0 +1,51 @@
+import { Field, ID, ObjectType } from '@nestjs/graphql';
+import { AuthProvider, Gender, Locale, MemberStatus, OnboardingStep } from '@repo/core';
+import { CalendarDateScalar } from '@modules/@shared/scalars/time.scalars';
+
+@ObjectType()
+export class OnboardingStatus {
+  @Field() completed: boolean;
+  /** First step that is not complete (PRO-2); `DONE` once every step is. */
+  @Field(() => OnboardingStep) nextStep: OnboardingStep;
+}
+
+/** The signed-in member's own account. Coordinates are the member's own and never shown to others (PRO-11). */
+@ObjectType()
+export class Me {
+  @Field(() => ID) id: string;
+  @Field() email: string;
+  @Field(() => MemberStatus) status: MemberStatus;
+  @Field(() => String, { nullable: true }) firstName: string | null;
+  @Field(() => CalendarDateScalar, { nullable: true }) birthday: string | null;
+  @Field(() => Date, { nullable: true }) birthdayConfirmedAt: Date | null;
+  @Field(() => Gender, { nullable: true }) gender: Gender | null;
+  @Field(() => [Gender]) interestedIn: Gender[];
+  @Field(() => Number, { nullable: true }) lat: number | null;
+  @Field(() => Number, { nullable: true }) lng: number | null;
+  @Field(() => Date, { nullable: true }) locationUpdatedAt: Date | null;
+  @Field() timeZone: string;
+  @Field(() => Locale) locale: Locale;
+  @Field(() => Date, { nullable: true }) onboardingCompletedAt: Date | null;
+  @Field(() => OnboardingStatus) onboarding: OnboardingStatus;
+}
+
+@ObjectType()
+export class MemberIdentity {
+  @Field(() => ID) id: string;
+  @Field(() => AuthProvider) provider: AuthProvider;
+  @Field(() => String, { nullable: true }) email: string | null;
+  @Field(() => Date) createdAt: Date;
+}
+
+@ObjectType()
+export class EmailChangeRequest {
+  @Field(() => Date) resendAvailableAt: Date;
+  @Field(() => Date) expiresAt: Date;
+}
+
+@ObjectType()
+export class AccountDeletion {
+  @Field(() => Date) deletedAt: Date;
+  /** When the purge removes the data for good (ACC-61). */
+  @Field(() => Date) purgeAt: Date;
+}

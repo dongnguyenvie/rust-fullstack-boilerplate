@@ -4,6 +4,8 @@ import { ID } from '@nestjs/graphql';
 import { HideField } from '@nestjs/graphql';
 import { Int } from '@nestjs/graphql';
 import { MemberStatus } from '@repo/core';
+import { Gender } from '@repo/core';
+import { Float } from '@nestjs/graphql';
 import { TwoFactorMethod } from '@repo/core';
 import { UserRole } from '../user-role/user-role.model';
 import { TwoFactorChallenge } from '../two-factor-challenge/two-factor-challenge.model';
@@ -54,6 +56,75 @@ export class User {
 
     @Field(() => Date, {nullable:true})
     suspendedUntil!: Date | null;
+
+    @Field(() => String, {nullable:true})
+    firstName!: string | null;
+
+    /**
+     * Calendar date, stored at 00:00 UTC (P1.1).
+     */
+    @Field(() => Date, {description:'Calendar date, stored at 00:00 UTC (P1.1).',nullable:true})
+    birthday!: Date | null;
+
+    /**
+     * Set once by confirmBirthday; after that the birthday is immutable (P1.3).
+     */
+    @Field(() => Date, {description:'Set once by confirmBirthday; after that the birthday is immutable (P1.3).',nullable:true})
+    birthdayConfirmedAt!: Date | null;
+
+    @Field(() => Gender, {nullable:true})
+    gender!: string | null;
+
+    @Field(() => [Gender], {nullable:true})
+    interestedIn!: Array<string>;
+
+    /**
+     * Exact coordinates are never exposed to other members (PRO-11).
+     */
+    @HideField()
+    lat!: number | null;
+
+    @HideField()
+    lng!: number | null;
+
+    @Field(() => Date, {nullable:true})
+    locationUpdatedAt!: Date | null;
+
+    /**
+     * IANA zone from the device (PRO-12).
+     */
+    @Field(() => String, {defaultValue:'UTC',description:'IANA zone from the device (PRO-12).',nullable:false})
+    timeZone!: string;
+
+    /**
+     * en | vi (SUMMARY decision 4).
+     */
+    @Field(() => String, {defaultValue:'en',description:'en | vi (SUMMARY decision 4).',nullable:false})
+    locale!: string;
+
+    @Field(() => Date, {nullable:true})
+    onboardingCompletedAt!: Date | null;
+
+    /**
+     * deletedAt + 30 days (ACC-61); the purge job runs then.
+     */
+    @Field(() => Date, {description:'deletedAt + 30 days (ACC-61); the purge job runs then.',nullable:true})
+    purgeAfter!: Date | null;
+
+    @Field(() => Date, {nullable:true})
+    purgedAt!: Date | null;
+
+    /**
+     * Optional free text from the delete-account screen.
+     */
+    @Field(() => String, {description:'Optional free text from the delete-account screen.',nullable:true})
+    deletionReason!: string | null;
+
+    /**
+     * Status at deletion time, so a restore keeps a suspension or ban in force.
+     */
+    @Field(() => String, {description:'Status at deletion time, so a restore keeps a suspension or ban in force.',nullable:true})
+    statusBeforeDeletion!: string | null;
 
     @Field(() => Boolean, {defaultValue:false,nullable:false})
     twoFactorEnabled!: boolean;

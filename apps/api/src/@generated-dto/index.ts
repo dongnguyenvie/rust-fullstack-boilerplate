@@ -13,6 +13,7 @@ export { RolePermission } from './role-permission/role-permission.model';
 export { Session } from './session/session.model';
 export { SupportRequest } from './support-request/support-request.model';
 export { TwoFactorChallenge } from './two-factor-challenge/two-factor-challenge.model';
+export { UnderageBlock } from './underage-block/underage-block.model';
 export { UserCount } from './user/user-count.output';
 export { User } from './user/user.model';
 export { UserRole } from './user-role/user-role.model';

@@ -1,12 +1,15 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { AuthErrorCode, AuthProvider, MemberStatus } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
+import { RedisService } from '@core/redis/redis.service';
+import { issueRestoreToken } from '@modules/users/services/restore-token';
 import { isUniqueViolation } from '@modules/@shared/utils/unique-violation.util';
 import { AuthError } from '../errors/auth-error';
-import { assertSignInAllowed } from '../utils/account-status';
+import { assertSignInAllowed, DELETION_GRACE_DAYS } from '../utils/account-status';
 import { canonicalEmail } from '../utils/email.util';
 import { BAN_LIST_CHECKER, BanListChecker } from '../services/ban-list';
 import { ConsentService, ConsentVersions } from '../services/consent.service';
+import { AppleGrantService } from '../services/apple-grant.service';
 import { IdentityTokenService } from '../services/identity-token.service';
 import { OtpService } from '../services/otp.service';
 import { ClientMeta, DeviceInfo, SessionService } from '../services/session.service';
@@ -37,6 +40,8 @@ export class MemberAuthService {
     private readonly tokens: IdentityTokenService,
     private readonly sessions: SessionService,
     private readonly consents: ConsentService,
+    private readonly redis: RedisService,
+    private readonly appleGrant: AppleGrantService,
     @Inject(BAN_LIST_CHECKER) private readonly banList: BanListChecker,
   ) {}
 
@@ -59,10 +64,25 @@ export class MemberAuthService {
     rawNonce: string,
     fullName: { givenName?: string; familyName?: string } | undefined,
     ctx: SignInContext,
+    authorizationCode?: string,
   ) {
     const verified = await this.tokens.verifyApple(identityToken, rawNonce);
     const name = [fullName?.givenName, fullName?.familyName].filter(Boolean).join(' ').trim() || null;
-    return this.signIn({ provider: AuthProvider.APPLE, ...verified, name }, ctx);
+    const payload = await this.signIn({ provider: AuthProvider.APPLE, ...verified, name }, ctx);
+    if (authorizationCode && verified.audience) {
+      await this.storeAppleGrant(verified.subject, authorizationCode, verified.audience);
+    }
+    return payload;
+  }
+
+  /** ACC-17: best effort; a failed exchange never fails the sign-in. */
+  async storeAppleGrant(subject: string, authorizationCode: string, clientId: string) {
+    const refreshTokenEnc = await this.appleGrant.exchangeCode(authorizationCode, clientId);
+    if (!refreshTokenEnc) return;
+    await this.prisma.identity.updateMany({
+      where: { provider: AuthProvider.APPLE, providerUserId: subject },
+      data: { refreshTokenEnc, clientId },
+    });
   }
 
   async refreshSession(refreshToken: string, deviceId: string, meta: ClientMeta) {
@@ -153,6 +173,7 @@ export class MemberAuthService {
     }
 
     if (user) {
+      if (user.status === MemberStatus.DELETED) await this.refuseDeleted(user);
       assertSignInAllowed(user);
       if (!identity) await this.linkIdentity(user.id, verified);
       if (!user.name && verified.name) {
@@ -186,6 +207,14 @@ export class MemberAuthService {
       return row;
     });
     return { user: created, isNewUser: true };
+  }
+
+  /** ACC-62: pending deletion, with a restore token for `restoreAccount` (users module). */
+  private async refuseDeleted(user: MemberRow): Promise<never> {
+    const purgeAt = user.purgeAfter ?? new Date((user.deletedAt ?? new Date()).getTime() + DELETION_GRACE_DAYS * 86_400_000);
+    const restorable = !user.purgedAt && purgeAt > new Date();
+    const restoreToken = restorable ? await issueRestoreToken(this.redis, user.id) : null;
+    throw new AuthError(AuthErrorCode.ACCOUNT_PENDING_DELETION, { purgeAt: purgeAt.toISOString(), restoreToken });
   }
 
   private linkIdentity(userId: string, verified: VerifiedSignIn) {

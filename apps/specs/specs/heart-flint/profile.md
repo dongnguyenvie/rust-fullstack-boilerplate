@@ -29,6 +29,19 @@ Modules: `profiles` (fields, onboarding, settings, pause, text rules) and `photo
   birthday can't be changed later." and the member confirms; the API stores
   `birthday` and `birthday_confirmed_at`. After that no member mutation accepts
   `birthday` (P1.3) → `BIRTHDAY_LOCKED`.
+- **PRO-4a** API: `confirmBirthday(birthday)` is the only call that sets the
+  birthday; the client asks for confirmation before calling it. A future date →
+  `INVALID_BIRTHDAY`. On `UNDERAGE` the account is set to `deleted` and purged
+  at once (no restore), and each identity value (canonical email,
+  `google:<sub>`, `apple:<sub>`) is stored as an HMAC for 365 days; a new
+  account carrying one of them gets `UNDERAGE` from `confirmBirthday` whatever
+  date it sends (P1.2).
+- **PRO-4b** API: `me` returns `onboarding { completed, nextStep }` with
+  `nextStep` one of `NAME`, `BIRTHDAY`, `GENDER`, `INTERESTED_IN`, `PHOTOS`,
+  `LOCATION`, `DONE`. `updateOnboarding` saves any subset of first name, gender
+  and who to meet. `completeOnboarding` requires every step plus the current
+  consent → else `ONBOARDING_INCOMPLETE` with `nextStep` (or
+  `consentRequired: true`); it is idempotent once done.
 - **PRO-5** Gender: one of `woman`, `man`, `nonbinary`. `showGender`
   (default `true`) controls whether it is printed on the card; it is always used
   for filtering.
@@ -48,6 +61,10 @@ Modules: `profiles` (fields, onboarding, settings, pause, text rules) and `photo
 - **PRO-10** The client sends its location on every app open and when it moved
   more than 1 km since the last update, at most once per 15 min. The API stores
   the coordinates and `location_updated_at`.
+- **PRO-10a** API: `updateLocation(lat, lng, timeZone?)` stores the coordinates
+  as given; lat outside −90…90 or lng outside −180…180 → `INVALID_LOCATION`. An
+  update within `USERS_LOCATION_MIN_INTERVAL_S` (default 900 s) of the previous
+  one is ignored unless it moved more than 1 km; it is not an error.
 - **PRO-11** Exact coordinates are never returned to another member. Distance is
   shown in whole km, rounded up, minimum 1 ("1 km away").
 - **PRO-12** The member's IANA time zone (from the device) is stored with the
@@ -182,6 +199,8 @@ in `packages/core` so clients can warn while typing; the API is authoritative.
 | `ONBOARDING_REQUIRED` | PRO-9 |
 | `INVALID_FIRST_NAME` | PRO-3 |
 | `UNDERAGE` / `INVALID_BIRTHDAY` / `BIRTHDAY_LOCKED` | PRO-4 |
+| `ONBOARDING_INCOMPLETE` | PRO-4b |
+| `INVALID_LOCATION` | PRO-10a |
 | `PHOTOS_MAX` / `PHOTOS_MIN` | PRO-20, PRO-23 |
 | `PHOTO_INVALID` | PRO-21 |
 | `INVALID_ORDER` | PRO-22 |

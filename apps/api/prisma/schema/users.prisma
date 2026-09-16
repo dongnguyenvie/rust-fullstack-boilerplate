@@ -24,6 +24,35 @@ model User {
   status         String    @default("ONBOARDING")
   suspendedUntil DateTime? @map("suspended_until")
 
+  // Onboarding basics (PRO-1..12). Unused for staff.
+  firstName             String?   @map("first_name")
+  /// Calendar date, stored at 00:00 UTC (P1.1).
+  birthday              DateTime? @db.Date
+  /// Set once by confirmBirthday; after that the birthday is immutable (P1.3).
+  birthdayConfirmedAt   DateTime? @map("birthday_confirmed_at")
+  /// @FieldType({ name: 'Gender', from: '@repo/core', output: true, input: true })
+  gender                String?
+  /// @FieldType({ name: 'Gender', from: '@repo/core', output: true, input: true })
+  interestedIn          String[]  @default([]) @map("interested_in")
+  /// Exact coordinates are never exposed to other members (PRO-11).
+  /// @HideField({ output: true })
+  lat                   Float?
+  /// @HideField({ output: true })
+  lng                   Float?
+  locationUpdatedAt     DateTime? @map("location_updated_at")
+  /// IANA zone from the device (PRO-12).
+  timeZone              String    @default("UTC") @map("time_zone")
+  /// en | vi (SUMMARY decision 4).
+  locale                String    @default("en")
+  onboardingCompletedAt DateTime? @map("onboarding_completed_at")
+  /// deletedAt + 30 days (ACC-61); the purge job runs then.
+  purgeAfter            DateTime? @map("purge_after")
+  purgedAt              DateTime? @map("purged_at")
+  /// Optional free text from the delete-account screen.
+  deletionReason        String?   @map("deletion_reason")
+  /// Status at deletion time, so a restore keeps a suspension or ban in force.
+  statusBeforeDeletion  String?   @map("status_before_deletion")
+
   // 2FA fields — opt-in, all nullable
   twoFactorEnabled   Boolean   @default(false) @map("two_factor_enabled")
   /// @FieldType({ name: 'TwoFactorMethod', from: '@repo/core', output: true, input: true })
@@ -39,5 +68,18 @@ model User {
   sessions            Session[]
   consents            Consent[]
 
+  @@index([lat, lng])
+  @@index([status, purgeAfter])
   @@map("users")
+}
+
+// P1.2 / ACC-74: an identity value (HMAC of the canonical email, `google:<sub>`,
+// `apple:<sub>`) that failed the 18+ check cannot finish onboarding for 365 days.
+// Kept by the purge (no relation to User), like the ban list.
+model UnderageBlock {
+  valueHash String   @id @map("value_hash")
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("underage_blocks")
 }

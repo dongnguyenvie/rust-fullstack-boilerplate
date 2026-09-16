@@ -52,6 +52,8 @@ export class SignInWithAppleInput {
   @Field() @IsString() rawNonce: string;
   /** Apple sends the name on the first sign-in only. */
   @Field(() => AppleFullNameInput, { nullable: true }) fullName?: AppleFullNameInput;
+  /** Exchanged for a refresh token so the grant can be revoked on deletion (ACC-17). */
+  @Field({ nullable: true }) @IsOptional() @IsString() @MaxLength(512) authorizationCode?: string;
   @Field(() => ConsentInput, { nullable: true }) consent?: ConsentInput;
   @Field(() => DeviceInput) device: DeviceInput;
 }

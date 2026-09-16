@@ -14,6 +14,8 @@ export interface VerifiedIdentity {
   email: string | null;
   emailVerified: boolean;
   name: string | null;
+  /** Apple: the `aud` the token was issued to (bundle or services id), the client id for ACC-17. */
+  audience?: string;
 }
 
 /** Verifies Google / Apple id tokens against the provider keys (ACC-13). */
@@ -59,6 +61,7 @@ export class IdentityTokenService {
         // Apple sends the flag as a boolean or the string "true".
         emailVerified: payload.email_verified === true || payload.email_verified === 'true',
         name: null,
+        audience: typeof payload.aud === 'string' ? payload.aud : payload.aud?.[0],
       };
     } catch {
       throw new AuthError(AuthErrorCode.INVALID_ID_TOKEN);

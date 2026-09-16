@@ -239,9 +239,65 @@ one or more **sessions** (one per device), and — for members — one profile
   implementation nobody is banned.
 - **ACC-95** Member and staff tokens share the RS256 key pair; `typ = member`
   tokens are rejected by the staff guard and tokens without it by the member guard.
-- **ACC-96** Not yet built: Apple `authorizationCode` exchange (ACC-17),
-  identity linking / unlinking and change email (ACC-21, ACC-22, ACC-47),
-  deletion and restore (ACC-60 to ACC-64), push-token cleanup on sign-out.
+- **ACC-96** Not yet built: push-token cleanup on sign-out and deletion (comes
+  with the notifications module, on `user.deleted`).
+
+## API contract (users module)
+
+- **ACC-100** Operations: `me`, `updateOnboarding`, `confirmBirthday`,
+  `updateLocation`, `completeOnboarding`, `updateLocale`, `myIdentities`,
+  `linkGoogleIdentity`, `linkAppleIdentity`, `unlinkIdentity`,
+  `requestEmailChange`, `confirmEmailChange`, `deleteAccount`, `restoreAccount`. Errors use the ACC-91 shape. `deleteAccount` is open before
+  consent (ACC-27); `restoreAccount` needs no session.
+- **ACC-101** Change email: `requestEmailChange(newEmail, locale?)` checks the
+  address (`INVALID_EMAIL`; `IDENTITY_IN_USE` when another user has it as an
+  email identity, an identity email or `user.email`; `ACCOUNT_BANNED` per
+  ACC-72), then sends the OTP through the auth OTP service, so ACC-1 to ACC-11
+  (cooldown, rate limits, attempts) apply. The pending change lives 10 minutes
+  per user; a new request replaces it. `confirmEmailChange(code)` verifies it
+  (`OTP_*` errors as in auth; no pending change → `OTP_EXPIRED`), replaces or
+  adds the `EMAIL` identity, sets `user.email` to it (ACC-23) and sends the
+  ACC-47 notice to the previous address.
+- **ACC-106** Linking (ACC-21): `linkGoogleIdentity(idToken)` and
+  `linkAppleIdentity(identityToken, rawNonce, authorizationCode?)` verify the
+  token as in ACC-13 and return the linked identity. Already linked to the
+  caller → returned as is. Linked to another user, or the caller already has a
+  different identity of that provider (ACC-20) → `IDENTITY_IN_USE`. A banned
+  value → `ACCOUNT_BANNED` (ACC-72). Adding an email identity is
+  `requestEmailChange` / `confirmEmailChange` (ACC-48).
+- **ACC-107** Apple grant (ACC-17, ACC-63): `signInWithApple` and
+  `linkAppleIdentity` take an optional `authorizationCode`. The API exchanges it
+  at Apple's token endpoint with a client secret signed by the Sign in with Apple
+  key (`APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY`) for the token's
+  `aud`, and stores the refresh token AES-GCM encrypted on the identity with that
+  client id. A failed exchange is logged and never fails the sign-in. Deleting
+  the account, or unlinking the Apple identity, queues a revoke job on the
+  `users` queue (10 attempts, exponential backoff) that does not block the
+  deletion. Without the key configured both steps are skipped.
+- **ACC-102** `unlinkIdentity(id)` → `LAST_IDENTITY` when it is the only one,
+  `NOT_FOUND` when it is not the caller's. After unlinking, `user.email` is
+  recomputed by ACC-23.
+- **ACC-103** Restore: signing in to a `deleted` account returns
+  `ACCOUNT_PENDING_DELETION` with `purgeAt` and a `restoreToken` (single-use,
+  15 min; `null` once the purge date passed). `restoreAccount(restoreToken, device)`
+  returns an `AuthPayload` for the restored account. An unknown, used or expired
+  token, or an account past its purge date → `RESTORE_UNAVAILABLE`. A suspension
+  in force at deletion comes back with the account (`ACCOUNT_SUSPENDED`, no
+  session); a banned account cannot be restored (`ACCOUNT_BANNED`).
+- **ACC-104** `deleteAccount(reason?)` stores the optional reason (≤ 500
+  characters, removed by the purge) and returns `{ deletedAt, purgeAt }`. It
+  emits `user.deleted`; the matches, chats and notifications modules end matches
+  and drop push tokens on it. Other modules use `UsersService.isActiveMember`
+  (status `ACTIVE`) or filter on status.
+- **ACC-105** The purge is a BullMQ delayed job on the `users` queue at
+  `purgeAfter` (`deleted_at` + 30 days). It re-reads the user and does nothing if
+  the account was restored. It deletes every storage object and file row the
+  member uploaded (photos included), photo rows, sessions, identities and
+  consent rows, clears the onboarding fields and replaces the email with a
+  tombstone address. The user row stays so reports, ban-list entries, underage
+  blocks and audit entries keep their reference. It then emits `user.purged`;
+  swipes, push tokens and messages (anonymised, author shown as "Deleted user")
+  are handled by their modules on that event.
 
 ## Mobile client (auth screens)
 
@@ -292,5 +348,6 @@ one or more **sessions** (one per device), and — for members — one profile
 | `SESSION_REVOKED` | ACC-32, ACC-40 |
 | `ACCOUNT_SUSPENDED` / `ACCOUNT_BANNED` | status table, ACC-71 |
 | `ACCOUNT_PENDING_DELETION` | ACC-62 |
+| `RESTORE_UNAVAILABLE` | ACC-103 |
 | `UNDERAGE` | P1.2, PRO-4 |
 | `ADMIN_LOCKED` | ACC-83 |

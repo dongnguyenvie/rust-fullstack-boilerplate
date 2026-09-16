@@ -29,4 +29,8 @@ export class EmailService implements IEmailService {
     // Store for test helper access
     testOtpStore.set(to, { code, timestamp: Date.now() });
   }
+
+  async sendEmailChangedNotice(to: string, locale: 'en' | 'vi' = 'en'): Promise<void> {
+    this.logger.log(`[Email change notice stub] To: ${to} Locale: ${locale}`);
+  }
 }

@@ -45,7 +45,7 @@ export class MemberAuthResolver {
       consent: input.consent,
       device: input.device,
       meta,
-    });
+    }, input.authorizationCode);
   }
 
   @Mutation(() => AuthPayload)
