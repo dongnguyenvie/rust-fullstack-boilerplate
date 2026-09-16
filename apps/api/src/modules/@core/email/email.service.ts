@@ -1,36 +1,32 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { IEmailService } from './email.service.interface';
+import { InjectQueue } from '@nestjs/bullmq';
+import { Injectable } from '@nestjs/common';
+import type { EmailTemplateName, EmailTemplates } from '@repo/email';
+import type { Queue } from 'bullmq';
+import { JOB_NAMES, QUEUE_NAMES } from '@queue/core';
+import type { IEmailService, SendEmailOptions } from './email.service.interface';
+import type { MailJob } from './mail.types';
 
-/**
- * OTP email stub — logs the code instead of sending it and keeps it in
- * `testOtpStore` for the test helper. It does not check NODE_ENV: whatever
- * binds it (`EmailModule`) gets a logger, not a mailer, in every environment.
- */
-// Global in-memory store for test OTP codes (dev only)
-export const testOtpStore = new Map<string, { code: string; timestamp: number }>();
-
+/** Producer for the `mail` queue. Throws if Redis rejects the job, so callers know the mail was not queued. */
 @Injectable()
 export class EmailService implements IEmailService {
-  private readonly logger = new Logger(EmailService.name);
+  constructor(@InjectQueue(QUEUE_NAMES.mail) private readonly queue: Queue<MailJob>) {}
 
-  constructor() {}
+  sendOtp(to: string, code: string, expiresInMinutes: number, locale: 'en' | 'vi' = 'en'): Promise<void> {
+    return this.send('otp-code', to, { code, expiresInMinutes, locale }, { highPriority: true });
+  }
 
-  async sendOtp(to: string, code: string, expiresInMinutes: number, locale: 'en' | 'vi' = 'en'): Promise<void> {
-    const border = '============================';
-    this.logger.log(
-      `\n${border}\n` +
-        `[Email OTP Stub]\n` +
-        `To:      ${to}\n` +
-        `Code:    ${code}\n` +
-        `Locale:  ${locale}\n` +
-        `Expires: in ${expiresInMinutes} minute${expiresInMinutes !== 1 ? 's' : ''}\n` +
-        `${border}`,
-    );
-    // Store for test helper access
-    testOtpStore.set(to, { code, timestamp: Date.now() });
+  async send<K extends EmailTemplateName>(
+    template: K,
+    to: string,
+    props: EmailTemplates[K],
+    options: SendEmailOptions = {},
+  ): Promise<void> {
+    await this.queue.add(JOB_NAMES.mailSend, { template, to, props } as MailJob, {
+      priority: options.highPriority ? 1 : undefined,
+    });
   }
 
   async sendEmailChangedNotice(to: string, locale: 'en' | 'vi' = 'en'): Promise<void> {
-    this.logger.log(`[Email change notice stub] To: ${to} Locale: ${locale}`);
+    await this.send('email-changed-notice', to, { locale });
   }
 }

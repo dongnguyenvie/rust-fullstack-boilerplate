@@ -2,6 +2,11 @@ import { createElement, type ComponentType } from 'react';
 import { render } from '@react-email/render';
 import { OtpCode, otpCodeCopy, type OtpCodeProps } from './templates/otp-code';
 import {
+  EmailChangedNotice,
+  emailChangedNoticeCopy,
+  type EmailChangedNoticeProps,
+} from './templates/email-changed-notice';
+import {
   SupportRequestReceived,
   supportRequestReceivedSubject,
   type SupportRequestReceivedProps,
@@ -21,6 +26,7 @@ import {
  */
 export interface EmailTemplates {
   'otp-code': OtpCodeProps;
+  'email-changed-notice': EmailChangedNoticeProps;
   'support-request-received': SupportRequestReceivedProps;
   'support-request-reply': SupportRequestReplyProps;
 }
@@ -36,6 +42,10 @@ const registry: { [K in EmailTemplateName]: TemplateEntry<EmailTemplates[K]> } =
   'otp-code': {
     component: OtpCode,
     subject: (p) => otpCodeCopy[p.locale ?? 'en'].subject(p.code),
+  },
+  'email-changed-notice': {
+    component: EmailChangedNotice,
+    subject: (p) => emailChangedNoticeCopy[p.locale ?? 'en'].subject,
   },
   'support-request-received': {
     component: SupportRequestReceived,
@@ -105,5 +115,6 @@ export function isEmailTemplateName(value: unknown): value is EmailTemplateName 
 
 export { theme } from './theme';
 export type { EmailLocale, OtpCodeProps } from './templates/otp-code';
+export type { EmailChangedNoticeProps } from './templates/email-changed-notice';
 export type { SupportRequestReceivedProps } from './templates/support-request-received';
 export type { SupportRequestReplyProps } from './templates/support-request-reply';

@@ -11,6 +11,9 @@
 #   S3_ENDPOINT=http://localhost:9000
 #   S3_FORCE_PATH_STYLE=true
 
+# Mailpit catches all outgoing mail: SMTP localhost:1025, inbox UI http://localhost:8025.
+# The API defaults (SMTP_HOST=localhost, SMTP_PORT=1025) already point at it.
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -63,6 +66,13 @@ services:
       sh -c "mc alias set local http://minio:9000 minioadmin minioadmin &&
              mc mb --ignore-existing local/heart-flint-photos"
     restart: "no"
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: heart-flint-mailpit
+    restart: unless-stopped
+    ports:
+      - "1025:1025"
+      - "8025:8025"
 
 volumes:
   postgres_data:

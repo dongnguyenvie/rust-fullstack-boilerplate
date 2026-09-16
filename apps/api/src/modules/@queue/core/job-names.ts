@@ -14,6 +14,7 @@ export const QUEUE_NAMES = {
   support: 'support',
   /** Account lifecycle: the delayed purge 30 days after deletion (ACC-61). */
   users: 'users',
+  mail: 'mail',
 } as const;
 
 export const JOB_NAMES = {
@@ -22,6 +23,7 @@ export const JOB_NAMES = {
     purgeAccount: 'users.purge-account',
     revokeAppleGrant: 'users.revoke-apple-grant',
   },
+  mailSend: 'mail.send',
 } as const;
 
 export type QueueName = (typeof QUEUE_NAMES)[keyof typeof QUEUE_NAMES];
