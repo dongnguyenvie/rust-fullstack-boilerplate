@@ -59,7 +59,54 @@
   },
   "auth": {
     "signIn": "Sign in",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "signInTitle": "Sign in",
+    "subtitle": "Welcome to Heart Flint",
+    "or": "or",
+    "apple": "Continue with Apple",
+    "legalNote": "By continuing you agree to our {terms} and {privacy}.",
+    "troubleSigningIn": "Can't sign in? Contact support",
+    "email": {
+      "label": "Email",
+      "placeholder": "you{'@'}example.com",
+      "submit": "Continue with email",
+      "sending": "Sending code…"
+    },
+    "code": {
+      "title": "Enter your code",
+      "subtitle": "It expires in 10 minutes.",
+      "label": "6-digit code",
+      "sentTo": "We sent a 6-digit code to {email}.",
+      "submit": "Verify",
+      "verifying": "Verifying…",
+      "changeEmail": "Use another email",
+      "resend": "Send a new code",
+      "resendIn": "New code in {time}"
+    },
+    "consent": {
+      "title": "Updated terms",
+      "subtitle": "Our Terms of Service or Privacy Policy changed. Please review and accept them to continue.",
+      "acceptTerms": "I accept the {link}",
+      "acceptPrivacy": "I accept the {link}",
+      "accept": "Accept and continue"
+    },
+    "errors": {
+      "generic": "Something went wrong. Please try again.",
+      "NETWORK": "We couldn't reach Heart Flint. Check your connection and try again.",
+      "INVALID_EMAIL": "Enter a valid email address.",
+      "OTP_EXPIRED": "This code has expired. Request a new one.",
+      "OTP_INVALID": "That code isn't right. {attemptsLeft} attempts left.",
+      "OTP_LOCKED": "Too many wrong attempts. Request a new code.",
+      "OTP_COOLDOWN": "Please wait {seconds} seconds before requesting another code.",
+      "RATE_LIMITED": "Too many attempts. Try again in {seconds} seconds.",
+      "INVALID_ID_TOKEN": "Sign-in failed. Please try again.",
+      "CONSENT_REQUIRED": "Please accept the Terms of Service and Privacy Policy to continue.",
+      "CONSENT_OUTDATED": "Our terms just changed. Please try again.",
+      "ACCOUNT_SUSPENDED": "Your account is suspended until {until}.",
+      "ACCOUNT_BANNED": "This account has been banned for breaking our Community Guidelines.",
+      "ACCOUNT_PENDING_DELETION": "This account is scheduled for deletion on {purgeAt}. Contact support to restore it.",
+      "PROVIDER_UNAVAILABLE": "This sign-in option is unavailable right now. Try email instead."
+    }
   },
   "footer": {
     "label": "Legal and support",
@@ -117,6 +164,21 @@
         "kicker": "Get it on",
         "name": "Google Play"
       }
+    },
+    "cta": "Get started",
+    "features": {
+      "swipe": {
+        "title": "Swipe",
+        "body": "Like, pass or Super Like the people you see, by swipe or by button."
+      },
+      "match": {
+        "title": "Match and chat",
+        "body": "A conversation opens only when the like is mutual."
+      },
+      "safety": {
+        "title": "Safe by default",
+        "body": "Block or report anyone, any time. They never find out."
+      }
     }
   },
   "discover": {
@@ -145,14 +207,9 @@
       }
     },
     "support": {
-      "title": "Support"
-    },
-    "signIn": {
-      "title": "Sign in",
-      "subtitle": "Welcome to Heart Flint",
-      "emptyTitle": "Sign-in is coming soon",
-      "emptyBody": "Email code, Google and Apple sign-in will appear here.",
-      "consent": "By continuing you agree to our {terms} and {privacy}."
+      "title": "Support",
+      "emptyTitle": "Support is coming soon",
+      "emptyBody": "You will be able to contact us and send feedback from this page."
     },
     "app": {
       "discover": {
@@ -335,5 +392,28 @@
     "title": "Back soon",
     "body": "Heart Flint is undergoing maintenance. We will be back shortly.",
     "until": "Expected back by {date}"
+  },
+  "photos": {
+    "gridLabel": "Your photos",
+    "photoLabel": "Photo {position}. Drag, or press Alt and an arrow key, to move it.",
+    "main": "Main",
+    "underReview": "Under review",
+    "rejected": "Removed: breaks the Community Guidelines",
+    "delete": "Delete photo",
+    "add": "Add a photo",
+    "hint": "Add 2 to 9 photos. Drop files here or click an empty slot. Drag to reorder; the first photo is your main one.",
+    "errors": {
+      "generic": "Something went wrong with this photo.",
+      "NETWORK": "No connection. Try again.",
+      "UPLOAD_FAILED": "Upload failed. Try again.",
+      "PHOTO_UNREADABLE": "We can't read this file. Use a JPEG, PNG or WebP photo.",
+      "PHOTO_TOO_SMALL": "This photo is too small (at least 320 px on its shortest side).",
+      "PHOTO_TOO_LARGE": "This photo is larger than 10 MB.",
+      "PHOTO_INVALID": "This photo can't be used. Try another one.",
+      "PHOTOS_MAX": "You can have up to 9 photos.",
+      "PHOTOS_MIN": "Keep at least 2 photos on your profile.",
+      "INVALID_ORDER": "Your photos changed. Reload and try again.",
+      "NOT_FOUND": "This photo no longer exists."
+    }
   }
 }

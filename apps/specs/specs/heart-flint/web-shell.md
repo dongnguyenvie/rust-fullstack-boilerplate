@@ -19,6 +19,8 @@ file records how the shell implements them.
 | Public | `/terms`, `/privacy`, `/community-guidelines` | `default` | anyone |
 | Public | `/support` | `default` | anyone |
 | Auth | `/sign-in` | `auth` | signed out (a session is sent on to its home) |
+| Auth | `/sign-in/consent` | `auth` | session with `needsConsent` (ACC-27) |
+| Onboarding | `/onboarding` | `auth` | session in status `ONBOARDING` |
 | App | `/app` → redirects to `/app/discover` | — | session |
 | App | `/app/discover`, `/app/matches`, `/app/matches/[id]`, `/app/chats`, `/app/chats/[id]` (conversation id), `/app/likes`, `/app/profile`, `/app/settings` | `app` | session |
 | Admin | `/admin`, `/admin/reports`, `/admin/reports/[id]`, `/admin/photos`, `/admin/flags`, `/admin/users`, `/admin/users/[id]`, `/admin/ban-list`, `/admin/audit`, `/admin/support`, `/admin/config`, `/admin/admins` | `admin` | session with an admin role |
@@ -27,13 +29,25 @@ Paths live in `apps/web/config/routes.ts`; nothing else hard-codes them.
 
 ## Access rules
 
-- `/app/*` without a session → `/sign-in`.
+Member routes: `middleware/member-auth.global.ts`, reading `useSession()` state
+after the graphql plugin restored the session. Same order as mobile (ACC-103).
+
+- `/app/*` without a session → `/sign-in?redirect=<path>`; after sign-in the
+  member lands on `<path>` (WEB-14). Only `/app` paths are honoured as
+  `redirect`, anything else falls back to `/app/discover`.
+- A session with `needsConsent` → `/sign-in/consent` from every member route.
+- A session in status `ONBOARDING` → `/onboarding` from `/app/*`; a member who
+  finished onboarding is sent from `/onboarding` to `/app/discover`.
+- `/sign-in` with a session → the next step above, else `/app/discover`.
+- The member guard redirects in dev too.
+
+Admin routes: `middleware/auth.global.ts` (admin auth store).
+
 - `/admin/*` without a session → `/sign-in`; with a session but no admin role
   (`admin` or `moderator`) → `/app/discover`.
-- `/sign-in` with a session → `/admin` for admins, `/app/discover` otherwise.
-- **Dev only:** until the sign-in flows ship, a signed-out visitor in `nuxt dev`
-  is not redirected (the guard logs the redirect instead), so the skeleton
-  stays browsable. Production builds always enforce the rules above.
+- **Dev only:** until admin sign-in ships, a signed-out visitor to `/admin` in
+  `nuxt dev` is not redirected (the guard logs the redirect instead), so the
+  console skeleton stays browsable.
 
 ## Layouts
 
@@ -77,8 +91,3 @@ white buttons, never text colours: text that carries meaning uses
 `success` / `destructive` / `info`, which are AA-contrast shades of the same
 hues. Two scopes: `.theme-app` (public + member app, Karla) and `.theme-admin`
 (admin console, Source Sans 3); `.dark` flips both.
-
-## Open items
-
-- **WEB-14 return after sign-in**: the guard sends signed-out visitors to
-  `/sign-in` but does not yet carry the original path.

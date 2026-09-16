@@ -96,6 +96,33 @@ Code: `apps/web/modules/session`, `apps/web/modules/graphql`, `apps/web/server/a
 
 `requestEmailOtp` needs no session and is called through the GraphQL client directly.
 
+## Sign-in screens
+
+Code: `apps/web/modules/auth`, `apps/web/pages/sign-in`. Same rules as mobile
+(ACC-100 to ACC-103); web specifics:
+
+| Rule | Value |
+|---|---|
+| WEB-24 | `/sign-in` shows Google, Apple, then the email form, with the ACC-100 small print. Continuing is the acceptance: every sign-in sends `consent` from `legalDocumentVersions` (ACC-101). |
+| WEB-25 | **Google**: Google Identity Services (`accounts.google.com/gsi/client`), Google's own rendered button in popup mode, client id `NUXT_PUBLIC_GOOGLE_CLIENT_ID` (the API's `GOOGLE_CLIENT_ID_WEB`); its `credential` is the id token for `signInWithGoogle`. |
+| WEB-26 | **Apple**: Sign in with Apple JS (`appleid.auth.js`), popup mode, services id `NUXT_PUBLIC_APPLE_SERVICES_ID` and redirect URI `NUXT_PUBLIC_APPLE_REDIRECT_URI` (default: the site origin). A fresh 32-byte raw nonce per attempt; Apple gets its SHA-256 hex, the API the raw value. The name Apple returns on the first sign-in is sent as `fullName`. Closing the popup is not an error. |
+| WEB-27 | A provider whose id is not configured is hidden; email always works. |
+| WEB-28 | **Code**: shadcn-vue PinInput, 6 numeric slots with one-time-code autofill, submits on the 6th digit; errors and the resend countdown as ACC-102. "Use another email" goes back with the address kept. |
+| WEB-29 | **Consent** (`/sign-in/consent`): Terms and Privacy checkboxes linking `/terms` and `/privacy` in a new tab; "Accept and continue" calls `acceptConsent` with the current versions; "Sign out" is offered. |
+| WEB-30 | `ACCOUNT_PENDING_DELETION` shows the purge date and points to Support until restore (ACC-62) is built. |
+
+## Photo upload
+
+Code: `apps/web/modules/photos` (`useMyPhotos()`, `PhotosPhotoGrid`), shared by
+onboarding and the profile editor.
+
+| Rule | Value |
+|---|---|
+| WEB-31 | Files come from the file picker (multiple) or a drop anywhere on the grid; only as many as there are free slots are taken (PRO-20), the rest is reported as `PHOTOS_MAX`. |
+| WEB-32 | Each file is decoded with `createImageBitmap` (EXIF orientation applied) and re-encoded on a canvas as JPEG quality 0.85, longest side ≤ 1080 px, never upscaled and never below 320 px on the shortest side; the re-encode drops all metadata (PRO-21). A file the browser cannot decode (HEIC outside Safari) or with a shortest side < 320 px is refused before upload. |
+| WEB-33 | Upload: `createPhotoUpload` → XHR `PUT` with `Content-Type: image/jpeg` and progress → `confirmPhotoUpload` with the resized width / height (PRO-28). Files go up one at a time, in the order picked. |
+| WEB-34 | Reorder by dragging a tile onto another, or Alt + arrow keys on a focused tile; the full order goes to `reorderPhotos` and the grid rolls back on error. Delete reloads the list (positions compact, PRO-23). |
+
 Admin console tokens (ACC-84) are separate and not handled here.
 
 ## What the web does not do (MVP)

@@ -19,6 +19,12 @@ export const ROUTES = {
   },
   auth: {
     signIn: '/sign-in',
+    /** New ToS / Privacy versions to accept (ACC-27). */
+    consent: '/sign-in/consent',
+  },
+  /** First-run profile setup; members in status ONBOARDING only. */
+  onboarding: {
+    home: '/onboarding',
   },
   /** The web version of the member app — needs a session. */
   app: {
@@ -50,6 +56,7 @@ export const ROUTES = {
 
 export const APP_ROUTES_PREFIX = '/app';
 export const ADMIN_ROUTES_PREFIX = '/admin';
+export const ONBOARDING_ROUTES_PREFIX = '/onboarding';
 
 /** Header nav on the public pages. */
 export const PUBLIC_NAV = [

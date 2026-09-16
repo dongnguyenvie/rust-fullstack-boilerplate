@@ -59,7 +59,54 @@
   },
   "auth": {
     "signIn": "Đăng nhập",
-    "signOut": "Đăng xuất"
+    "signOut": "Đăng xuất",
+    "signInTitle": "Đăng nhập",
+    "subtitle": "Chào mừng đến với Heart Flint",
+    "or": "hoặc",
+    "apple": "Tiếp tục với Apple",
+    "legalNote": "Khi tiếp tục, bạn đồng ý với {terms} và {privacy} của chúng tôi.",
+    "troubleSigningIn": "Không đăng nhập được? Liên hệ hỗ trợ",
+    "email": {
+      "label": "Email",
+      "placeholder": "ban{'@'}example.com",
+      "submit": "Tiếp tục với email",
+      "sending": "Đang gửi mã…"
+    },
+    "code": {
+      "title": "Nhập mã xác minh",
+      "subtitle": "Mã hết hạn sau 10 phút.",
+      "label": "Mã 6 chữ số",
+      "sentTo": "Chúng tôi đã gửi mã 6 chữ số tới {email}.",
+      "submit": "Xác minh",
+      "verifying": "Đang xác minh…",
+      "changeEmail": "Dùng email khác",
+      "resend": "Gửi mã mới",
+      "resendIn": "Gửi mã mới sau {time}"
+    },
+    "consent": {
+      "title": "Điều khoản đã cập nhật",
+      "subtitle": "Điều khoản dịch vụ hoặc Chính sách quyền riêng tư đã thay đổi. Vui lòng xem và chấp nhận để tiếp tục.",
+      "acceptTerms": "Tôi chấp nhận {link}",
+      "acceptPrivacy": "Tôi chấp nhận {link}",
+      "accept": "Chấp nhận và tiếp tục"
+    },
+    "errors": {
+      "generic": "Đã có lỗi xảy ra. Vui lòng thử lại.",
+      "NETWORK": "Không kết nối được tới Heart Flint. Kiểm tra mạng và thử lại.",
+      "INVALID_EMAIL": "Nhập địa chỉ email hợp lệ.",
+      "OTP_EXPIRED": "Mã đã hết hạn. Hãy yêu cầu mã mới.",
+      "OTP_INVALID": "Mã không đúng. Còn {attemptsLeft} lần thử.",
+      "OTP_LOCKED": "Nhập sai quá nhiều lần. Hãy yêu cầu mã mới.",
+      "OTP_COOLDOWN": "Vui lòng đợi {seconds} giây trước khi yêu cầu mã khác.",
+      "RATE_LIMITED": "Quá nhiều lần thử. Thử lại sau {seconds} giây.",
+      "INVALID_ID_TOKEN": "Đăng nhập không thành công. Vui lòng thử lại.",
+      "CONSENT_REQUIRED": "Vui lòng chấp nhận Điều khoản dịch vụ và Chính sách quyền riêng tư để tiếp tục.",
+      "CONSENT_OUTDATED": "Điều khoản vừa thay đổi. Vui lòng thử lại.",
+      "ACCOUNT_SUSPENDED": "Tài khoản của bạn bị tạm khóa đến {until}.",
+      "ACCOUNT_BANNED": "Tài khoản này đã bị cấm vì vi phạm Nguyên tắc cộng đồng.",
+      "ACCOUNT_PENDING_DELETION": "Tài khoản này sẽ bị xóa vào {purgeAt}. Liên hệ hỗ trợ để khôi phục.",
+      "PROVIDER_UNAVAILABLE": "Cách đăng nhập này hiện không khả dụng. Hãy thử bằng email."
+    }
   },
   "footer": {
     "label": "Pháp lý và hỗ trợ",
@@ -117,6 +164,21 @@
         "kicker": "Tải trên",
         "name": "Google Play"
       }
+    },
+    "cta": "Bắt đầu",
+    "features": {
+      "swipe": {
+        "title": "Quẹt",
+        "body": "Thích, bỏ qua hoặc Siêu thích người bạn thấy, bằng cách quẹt hoặc bấm nút."
+      },
+      "match": {
+        "title": "Tương hợp và trò chuyện",
+        "body": "Cuộc trò chuyện chỉ mở khi cả hai cùng thích nhau."
+      },
+      "safety": {
+        "title": "An toàn mặc định",
+        "body": "Chặn hoặc báo cáo bất kỳ ai, bất cứ lúc nào. Họ sẽ không bao giờ biết."
+      }
     }
   },
   "discover": {
@@ -145,14 +207,9 @@
       }
     },
     "support": {
-      "title": "Hỗ trợ"
-    },
-    "signIn": {
-      "title": "Đăng nhập",
-      "subtitle": "Chào mừng bạn đến với Heart Flint",
-      "emptyTitle": "Sắp có đăng nhập",
-      "emptyBody": "Đăng nhập bằng mã email, Google và Apple sẽ xuất hiện tại đây.",
-      "consent": "Khi tiếp tục, bạn đồng ý với {terms} và {privacy} của chúng tôi."
+      "title": "Hỗ trợ",
+      "emptyTitle": "Sắp có hỗ trợ",
+      "emptyBody": "Bạn sẽ có thể liên hệ và gửi góp ý cho chúng tôi từ trang này."
     },
     "app": {
       "discover": {
@@ -335,5 +392,28 @@
     "title": "Sẽ sớm quay lại",
     "body": "Heart Flint đang bảo trì. Chúng tôi sẽ sớm hoạt động trở lại.",
     "until": "Dự kiến hoạt động lại lúc {date}"
+  },
+  "photos": {
+    "gridLabel": "Ảnh của bạn",
+    "photoLabel": "Ảnh {position}. Kéo, hoặc nhấn Alt và phím mũi tên, để di chuyển.",
+    "main": "Ảnh chính",
+    "underReview": "Đang xét duyệt",
+    "rejected": "Đã gỡ: vi phạm Nguyên tắc cộng đồng",
+    "delete": "Xóa ảnh",
+    "add": "Thêm ảnh",
+    "hint": "Thêm từ 2 đến 9 ảnh. Thả tệp vào đây hoặc bấm vào ô trống. Kéo để sắp xếp; ảnh đầu tiên là ảnh chính.",
+    "errors": {
+      "generic": "Đã có lỗi với ảnh này.",
+      "NETWORK": "Không có kết nối. Hãy thử lại.",
+      "UPLOAD_FAILED": "Tải lên thất bại. Hãy thử lại.",
+      "PHOTO_UNREADABLE": "Không đọc được tệp này. Hãy dùng ảnh JPEG, PNG hoặc WebP.",
+      "PHOTO_TOO_SMALL": "Ảnh quá nhỏ (cạnh ngắn nhất tối thiểu 320 px).",
+      "PHOTO_TOO_LARGE": "Ảnh lớn hơn 10 MB.",
+      "PHOTO_INVALID": "Không dùng được ảnh này. Hãy thử ảnh khác.",
+      "PHOTOS_MAX": "Bạn có thể có tối đa 9 ảnh.",
+      "PHOTOS_MIN": "Hồ sơ cần ít nhất 2 ảnh.",
+      "INVALID_ORDER": "Ảnh của bạn đã thay đổi. Tải lại và thử lại.",
+      "NOT_FOUND": "Ảnh này không còn tồn tại."
+    }
   }
 }

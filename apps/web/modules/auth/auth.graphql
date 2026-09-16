@@ -1,0 +1,20 @@
+# ACC-1: no session needed; the code goes to the inbox.
+mutation RequestEmailOtp($input: RequestEmailOtpInput!) {
+  requestEmailOtp(input: $input) {
+    challengeId
+    resendAvailableAt
+  }
+}
+
+# ACC-27: re-accepting new ToS / Privacy versions on an existing account.
+mutation AcceptConsent($input: ConsentInput!) {
+  acceptConsent(input: $input)
+}
+
+# ACC-101: current Terms / Privacy versions, read right before each sign-in and acceptConsent.
+query LegalDocumentVersions {
+  legalDocumentVersions {
+    type
+    version
+  }
+}

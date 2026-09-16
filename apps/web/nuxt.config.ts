@@ -138,6 +138,9 @@ export default defineNuxtConfig({
     { path: '~/modules/marketing/components', prefix: 'Marketing' },
     { path: '~/modules/legal/components', prefix: 'Legal' },
     { path: '~/modules/support/components', prefix: 'Support' },
+    { path: '~/modules/auth/components', prefix: 'Auth' },
+    { path: '~/modules/onboarding/components', prefix: 'Onboarding' },
+    { path: '~/modules/photos/components', prefix: 'Photos' },
   ],
 
   imports: {
@@ -157,6 +160,11 @@ export default defineNuxtConfig({
       // Store listings for the landing badges; a badge without a URL shows "coming soon".
       appStoreUrl: '', // NUXT_PUBLIC_APP_STORE_URL
       playStoreUrl: '', // NUXT_PUBLIC_PLAY_STORE_URL
+      // Member sign-in (ACC-13): the web OAuth client id and the Apple services
+      // id + redirect URI registered for this origin. Empty hides the button.
+      googleClientId: '', // NUXT_PUBLIC_GOOGLE_CLIENT_ID
+      appleServicesId: '', // NUXT_PUBLIC_APPLE_SERVICES_ID
+      appleRedirectUri: '', // NUXT_PUBLIC_APPLE_REDIRECT_URI
     },
   },
 
