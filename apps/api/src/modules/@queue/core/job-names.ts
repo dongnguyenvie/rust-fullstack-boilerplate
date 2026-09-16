@@ -10,8 +10,12 @@
  * queue, a new worker, or new Redis connection settings. Domain queues
  * (notifications, moderation, …) are added by their own tickets.
  */
-export const QUEUE_NAMES = {} as const;
+export const QUEUE_NAMES = {
+  support: 'support',
+} as const;
 
-export const JOB_NAMES = {} as const;
+export const JOB_NAMES = {
+  supportSendEmail: 'support.send-email',
+} as const;
 
 export type QueueName = (typeof QUEUE_NAMES)[keyof typeof QUEUE_NAMES];

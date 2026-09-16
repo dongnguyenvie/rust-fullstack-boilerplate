@@ -3,7 +3,8 @@ import { Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { AdminAuditService } from '../admin/admin-audit.service';
 import { AdminAuditAction, AdminAuditEntity } from '../admin/admin-audit-vocabulary';
-import { SupportRequestStatus, SUPPORT_ERRORS } from './support.constants';
+import { SupportCategory, SupportRequestStatus, SUPPORT_ERRORS } from './support.constants';
+import { SupportMailService } from './support-mail.service';
 import type { CloseSupportRequestInput, SubmitSupportRequestInput, SupportRequestsFilterInput } from './dtos/support.dto';
 
 type SupportRow = Awaited<ReturnType<PrismaService['supportRequest']['findFirstOrThrow']>>;
@@ -13,6 +14,7 @@ export class SupportService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AdminAuditService,
+    private readonly mail: SupportMailService,
   ) {}
 
   /** Anonymous submissions (website form) must carry an email; a member's account email is reachable through their id. */
@@ -32,30 +34,56 @@ export class SupportService {
         locale: input.locale ?? null,
       },
     });
+    await this.mail.requestReceived({
+      category: row.category,
+      message: row.message,
+      appVersion: row.appVersion,
+      platform: row.platform,
+      locale: row.locale,
+      requesterEmail: await this.requesterEmail(row),
+    });
     return toOutput(row);
   }
 
-  /** Newest first; the cursor is the id of the last row (UUID v7 is time-ordered). */
+  /**
+   * `SAFETY` first, then oldest first, so the longest-waiting request in each group is on top.
+   * The cursor is `<group>:<id>` (group 0 = SAFETY, 1 = the rest; UUID v7 ids are time-ordered).
+   */
   async list(filter: SupportRequestsFilterInput) {
     const first = filter.first ?? 20;
-    const where: Prisma.SupportRequestWhereInput = filter.status ? { status: filter.status } : {};
+    const base: Prisma.SupportRequestWhereInput = {
+      ...(filter.status ? { status: filter.status } : {}),
+      ...(filter.category ? { category: filter.category } : {}),
+    };
     const after = filter.after ? decodeCursor(filter.after) : null;
 
-    const [totalCount, rows] = await Promise.all([
-      this.prisma.supportRequest.count({ where }),
+    const safety: Prisma.SupportRequestWhereInput = { category: SupportCategory.SAFETY };
+    const rest: Prisma.SupportRequestWhereInput = { category: { not: SupportCategory.SAFETY } };
+    const afterId = (group: number): Prisma.SupportRequestWhereInput =>
+      after && after.group === group ? { id: { gt: after.id } } : {};
+
+    const fetchGroup = (group: SupportRequestGroup, take: number) =>
       this.prisma.supportRequest.findMany({
-        where: { ...where, ...(after ? { id: { lt: after } } : {}) },
-        orderBy: { id: 'desc' },
-        take: first + 1,
-      }),
-    ]);
-    const hasNextPage = rows.length > first;
+        where: { AND: [base, group === 0 ? safety : rest, afterId(group)] },
+        orderBy: { id: 'asc' },
+        take,
+      });
+
+    const rows: { row: SupportRow; group: SupportRequestGroup }[] = [];
+    if (!after || after.group === 0) {
+      for (const row of await fetchGroup(0, first + 1)) rows.push({ row, group: 0 });
+    }
+    if (rows.length < first + 1) {
+      for (const row of await fetchGroup(1, first + 1 - rows.length)) rows.push({ row, group: 1 });
+    }
+
+    const totalCount = await this.prisma.supportRequest.count({ where: base });
     const page = rows.slice(0, first);
     const last = page.at(-1);
     return {
-      nodes: page.map(toOutput),
-      endCursor: last ? encodeCursor(last.id) : null,
-      hasNextPage,
+      nodes: page.map((r) => toOutput(r.row)),
+      endCursor: last ? encodeCursor(last.group, last.row.id) : null,
+      hasNextPage: rows.length > first,
       totalCount,
     };
   }
@@ -64,10 +92,20 @@ export class SupportService {
     const existing = await this.prisma.supportRequest.findUnique({ where: { id: input.id } });
     if (!existing) throw new NotFoundException({ code: SUPPORT_ERRORS.notFound, message: SUPPORT_ERRORS.notFound });
 
+    const reply = input.replyToMember === true;
+    const note = input.note?.trim() || null;
+    if (reply && !note) {
+      throw new BadRequestException({ code: SUPPORT_ERRORS.noteRequired, message: SUPPORT_ERRORS.noteRequired });
+    }
+    const replyTo = reply ? await this.requesterEmail(existing) : null;
+    if (reply && !replyTo) {
+      throw new BadRequestException({ code: SUPPORT_ERRORS.noRecipient, message: SUPPORT_ERRORS.noRecipient });
+    }
+
     const row = await this.prisma.$transaction(async (tx) => {
       const updated = await tx.supportRequest.update({
         where: { id: input.id },
-        data: { status: SupportRequestStatus.CLOSED, adminNote: input.note ?? existing.adminNote, closedBy: actorId, closedAt: new Date() },
+        data: { status: SupportRequestStatus.CLOSED, adminNote: note ?? existing.adminNote, closedBy: actorId, closedAt: new Date() },
       });
       await this.audit.record(
         {
@@ -84,20 +122,31 @@ export class SupportService {
       );
       return updated;
     });
+    if (replyTo && note) await this.mail.reply(replyTo, note, existing.message, existing.locale);
     return toOutput(row);
   }
+
+  /** The address to write back to: the one typed on the form, else the member's account email. */
+  private async requesterEmail(row: SupportRow): Promise<string | null> {
+    if (row.email) return row.email;
+    if (!row.userId) return null;
+    const user = await this.prisma.user.findUnique({ where: { id: row.userId }, select: { email: true } });
+    return user?.email ?? null;
+  }
 }
 
-function encodeCursor(id: string): string {
-  return Buffer.from(id).toString('base64url');
+type SupportRequestGroup = 0 | 1;
+
+function encodeCursor(group: SupportRequestGroup, id: string): string {
+  return Buffer.from(`${group}:${id}`).toString('base64url');
 }
 
-function decodeCursor(cursor: string): string {
-  const id = Buffer.from(cursor, 'base64url').toString();
-  if (!/^[0-9a-f-]{36}$/i.test(id)) {
+function decodeCursor(cursor: string): { group: SupportRequestGroup; id: string } {
+  const match = /^([01]):([0-9a-f-]{36})$/i.exec(Buffer.from(cursor, 'base64url').toString());
+  if (!match) {
     throw new BadRequestException({ code: SUPPORT_ERRORS.invalidCursor, message: SUPPORT_ERRORS.invalidCursor });
   }
-  return id;
+  return { group: Number(match[1]) as SupportRequestGroup, id: match[2]! };
 }
 
 function toOutput(row: SupportRow) {

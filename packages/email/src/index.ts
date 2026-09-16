@@ -1,6 +1,16 @@
 import { createElement, type ComponentType } from 'react';
 import { render } from '@react-email/render';
 import { OtpCode, otpCodeCopy, type OtpCodeProps } from './templates/otp-code';
+import {
+  SupportRequestReceived,
+  supportRequestReceivedSubject,
+  type SupportRequestReceivedProps,
+} from './templates/support-request-received';
+import {
+  SupportRequestReply,
+  supportRequestReplyCopy,
+  type SupportRequestReplyProps,
+} from './templates/support-request-reply';
 
 /**
  * Every template, keyed by the name a queued job carries.
@@ -11,6 +21,8 @@ import { OtpCode, otpCodeCopy, type OtpCodeProps } from './templates/otp-code';
  */
 export interface EmailTemplates {
   'otp-code': OtpCodeProps;
+  'support-request-received': SupportRequestReceivedProps;
+  'support-request-reply': SupportRequestReplyProps;
 }
 
 export type EmailTemplateName = keyof EmailTemplates;
@@ -24,6 +36,14 @@ const registry: { [K in EmailTemplateName]: TemplateEntry<EmailTemplates[K]> } =
   'otp-code': {
     component: OtpCode,
     subject: (p) => otpCodeCopy[p.locale ?? 'en'].subject(p.code),
+  },
+  'support-request-received': {
+    component: SupportRequestReceived,
+    subject: supportRequestReceivedSubject,
+  },
+  'support-request-reply': {
+    component: SupportRequestReply,
+    subject: (p) => supportRequestReplyCopy[p.locale ?? 'en'].subject,
   },
 };
 
@@ -85,3 +105,5 @@ export function isEmailTemplateName(value: unknown): value is EmailTemplateName 
 
 export { theme } from './theme';
 export type { EmailLocale, OtpCodeProps } from './templates/otp-code';
+export type { SupportRequestReceivedProps } from './templates/support-request-received';
+export type { SupportRequestReplyProps } from './templates/support-request-reply';

@@ -45,10 +45,10 @@ Phase: 🟢 MVP.
 |---|---|
 | APP-15 | Settings → Help has **Contact support** and **Send feedback**. Both open one form: category (`account`, `payment`, `safety`, `bug`, `feedback`), message (10–2000 chars), optional screenshot (≤ 5 MB), and prefilled app version, platform and member id. |
 | APP-16 | Signed-out users can use the same form from the public `/support` page and from the sign-in screen, with an email field. |
-| APP-17 | Submission creates a `support_requests` row (`submitSupportRequest`; categories `ACCOUNT`, `BILLING`, `SAFETY`, `BUG`, `FEEDBACK`, `OTHER`; message ≤ 4000; email required when signed out) and emails the support inbox. The requester gets an on-screen confirmation and a confirmation email in their language. |
+| APP-17 | Submission creates a `support_requests` row (`submitSupportRequest`; categories `ACCOUNT`, `BILLING`, `SAFETY`, `BUG`, `FEEDBACK`, `OTHER`; message ≤ 4000; email required when signed out) and emails the support inbox (`SUPPORT_INBOX_EMAIL`: category, message, app version, platform, locale, link to `/admin/support`; `[SAFETY]` in the subject for safety). The requester gets an on-screen confirmation and a confirmation email in their language. |
 | APP-18 | Rate limit: 5 tickets per member (or per IP when signed out) per day. |
-| APP-19 | Tickets are managed in the admin console ([Admin](/specs/heart-flint/admin#screens)) with statuses `OPEN` and `CLOSED` (`closeSupportRequest(id, note)` stores an admin note; MVP has no `answered` state). Listing needs `support:read`, closing `support:reply`. Replies are sent by email. |
-| APP-20 | `safety` category tickets are sorted first. Reporting a member must still use the report flow, which the form links to. |
+| APP-19 | Tickets are managed in the admin console ([Admin](/specs/heart-flint/admin#screens)) with statuses `OPEN` and `CLOSED` (`closeSupportRequest(id, note)` stores an admin note; MVP has no `answered` state). Listing needs `support:read`, closing `support:reply`. `closeSupportRequest(id, note, replyToMember)` with `replyToMember: true` also emails the note to the requester in their language (the note is then required, and the request needs an address: form email or account email); otherwise the note stays internal. All support mail is queued (`@queue/core`, queue `support`) so mutations never wait on the mail server; a failed enqueue is logged and does not fail the mutation. |
+| APP-20 | `safety` category tickets are sorted first, then oldest first (longest waiting on top); the admin list also filters by `category` and `status`. Reporting a member must still use the report flow, which the form links to. |
 
 ## Force update and maintenance mode
 

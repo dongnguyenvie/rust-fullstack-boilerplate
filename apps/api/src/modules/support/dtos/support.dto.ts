@@ -1,6 +1,6 @@
 import { Field, ID, InputType, Int, ObjectType } from '@nestjs/graphql';
 import { DevicePlatform } from '@repo/core';
-import { IsEmail, IsEnum, IsIn, IsOptional, IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
+import { IsBoolean, IsEmail, IsEnum, IsIn, IsOptional, IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
 import { CursorPaginationInput } from '@modules/@shared/dtos/cursor-pagination.input';
 import { SupportCategory, SupportRequestStatus, SUPPORT_MESSAGE_MAX, SUPPORT_NOTE_MAX } from '../support.constants';
 
@@ -18,12 +18,15 @@ export class SubmitSupportRequestInput {
 @InputType()
 export class SupportRequestsFilterInput extends CursorPaginationInput {
   @Field(() => SupportRequestStatus, { nullable: true }) @IsOptional() @IsEnum(SupportRequestStatus) status?: SupportRequestStatus;
+  @Field(() => SupportCategory, { nullable: true }) @IsOptional() @IsEnum(SupportCategory) category?: SupportCategory;
 }
 
 @InputType()
 export class CloseSupportRequestInput {
   @Field(() => ID) @IsUUID() id: string;
   @Field(() => String, { nullable: true }) @IsOptional() @IsString() @MaxLength(SUPPORT_NOTE_MAX) note?: string;
+  /** Email the note to the requester in their language. Needs a note. */
+  @Field(() => Boolean, { nullable: true }) @IsOptional() @IsBoolean() replyToMember?: boolean;
 }
 
 @ObjectType()

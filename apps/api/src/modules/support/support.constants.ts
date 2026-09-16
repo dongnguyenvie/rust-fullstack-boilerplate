@@ -29,4 +29,6 @@ export const SUPPORT_ERRORS = {
   notFound: 'NOT_FOUND',
   alreadyClosed: 'ALREADY_CLOSED',
   invalidCursor: 'INVALID_CURSOR',
+  noteRequired: 'NOTE_REQUIRED',
+  noRecipient: 'NO_RECIPIENT',
 } as const;
