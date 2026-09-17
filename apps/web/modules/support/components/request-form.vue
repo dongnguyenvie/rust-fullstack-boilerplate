@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { CheckCircle2 } from 'lucide-vue-next';
+import { AnalyticsEvent, track } from '~/modules/analytics/analytics';
 import { DevicePlatform, SubmitSupportRequestDocument, SupportCategory } from '~/graphql/graphql';
 import { publicQuery } from '~/modules/marketing/public-api';
 import { deviceHeaders } from '~/modules/session/device';
@@ -67,6 +68,7 @@ async function submit() {
       headers,
     );
     submitted.value = true;
+    track(AnalyticsEvent.SUPPORT_SUBMITTED, { category: category.value });
   } catch (error) {
     const { code, status } = error as { code?: string | null; status?: number | null };
     const limited = status === 429 || code === 'RATE_LIMITED' || code === 'TOO_MANY_REQUESTS';

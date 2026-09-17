@@ -9,6 +9,9 @@ export const AnalyticsEvent = {
   PURCHASE_STARTED: 'purchase_started',
   PURCHASE_FAILED: 'purchase_failed',
   UPSELL_VIEWED: 'upsell_viewed',
+  DECK_VIEWED: 'deck_viewed',
+  PROFILE_OPENED: 'profile_opened',
+  SUPPORT_SUBMITTED: 'support_submitted',
 } as const;
 
 export type AnalyticsEventName = (typeof AnalyticsEvent)[keyof typeof AnalyticsEvent];
@@ -23,4 +26,7 @@ export interface AnalyticsEventProperties {
   [AnalyticsEvent.PURCHASE_STARTED]: { product_id: string };
   [AnalyticsEvent.PURCHASE_FAILED]: { product_id: string; reason: string };
   [AnalyticsEvent.UPSELL_VIEWED]: { entry_point: string };
+  [AnalyticsEvent.DECK_VIEWED]: Record<string, never>;
+  [AnalyticsEvent.PROFILE_OPENED]: { source: string };
+  [AnalyticsEvent.SUPPORT_SUBMITTED]: { category: string };
 }

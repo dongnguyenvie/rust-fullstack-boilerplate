@@ -2,6 +2,7 @@
 import { ChevronLeft } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
 import { OnboardingStep } from '~/graphql/graphql';
+import { AnalyticsEvent, track } from '~/modules/analytics/analytics';
 import { safeRedirect } from '~/modules/auth/auth-redirect';
 import { useOnboarding } from '~/modules/onboarding/composables/use-onboarding';
 import { useOnboardingFailureMessage } from '~/modules/onboarding/composables/use-onboarding-failure-message';
@@ -37,6 +38,15 @@ onMounted(async () => {
   await state.load();
   loaded.value = true;
 });
+
+// One view per step shown, including the step the member resumes at (PRO-2).
+watch(
+  () => (loaded.value ? stepKey.value : null),
+  (step) => {
+    if (step) track(AnalyticsEvent.ONBOARDING_STEP_VIEWED, { step });
+  },
+  { immediate: true },
+);
 
 watch(underage, (value) => {
   if (value) void signOut();

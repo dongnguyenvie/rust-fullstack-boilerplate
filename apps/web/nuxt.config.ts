@@ -70,7 +70,18 @@ export default defineNuxtConfig({
     port: 3001,
   },
 
-  modules: ['@pinia/nuxt', 'shadcn-nuxt', '@nuxtjs/color-mode', '@nuxtjs/i18n'],
+  modules: ['@pinia/nuxt', 'shadcn-nuxt', '@nuxtjs/color-mode', '@nuxtjs/i18n', '@sentry/nuxt/module'],
+
+  // ENG-3 / ENG-6: hidden source maps are generated for the client and, when
+  // SENTRY_AUTH_TOKEN is set (CI release step only), uploaded then deleted from
+  // the output so they are never served. Without a token nothing is uploaded.
+  sourcemap: { client: 'hidden' },
+  sentry: {
+    org: process.env.SENTRY_ORG,
+    project: process.env.SENTRY_PROJECT || 'heart-flint-web',
+    authToken: process.env.SENTRY_AUTH_TOKEN,
+    sourcemaps: { filesToDeleteAfterUpload: ['.output/**/*.map', '.nuxt/dist/**/*.map'] },
+  },
 
   // Dark mode: toggles the `.dark` class on <html>; preference persists in
   // localStorage ('nuxt-color-mode'). Tokens in assets/css/main.css react to it.
@@ -165,6 +176,11 @@ export default defineNuxtConfig({
       googleClientId: '', // NUXT_PUBLIC_GOOGLE_CLIENT_ID
       appleServicesId: '', // NUXT_PUBLIC_APPLE_SERVICES_ID
       appleRedirectUri: '', // NUXT_PUBLIC_APPLE_REDIRECT_URI
+      // Observability (ENG-3, ENG-8, ENG-9). Empty DSN / key disables the tool.
+      sentryDsn: '', // NUXT_PUBLIC_SENTRY_DSN
+      sentryRelease: '', // NUXT_PUBLIC_SENTRY_RELEASE (git SHA)
+      posthogKey: '', // NUXT_PUBLIC_POSTHOG_KEY
+      posthogHost: 'https://eu.i.posthog.com', // NUXT_PUBLIC_POSTHOG_HOST
     },
   },
 

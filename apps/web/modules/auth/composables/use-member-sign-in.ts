@@ -1,4 +1,5 @@
 import type { CombinedError } from 'villus';
+import { AnalyticsEvent, track } from '~/modules/analytics/analytics';
 import { useSessionStore } from '~/modules/session/session-store';
 import type { SignInMethod } from '~/modules/session/session-types';
 import { nextMemberRoute, safeRedirect } from '../auth-redirect';
@@ -21,6 +22,7 @@ export function useMemberSignIn() {
   async function run(method: SignInMethod, input: Record<string, unknown>): Promise<boolean> {
     pending.value = true;
     failure.value = null;
+    track(AnalyticsEvent.SIGN_IN_STARTED, { method: method === 'emailOtp' ? 'email' : method });
     try {
       const current = await consent.fetch().catch((error: CombinedError) => {
         throw operationFailure(error);

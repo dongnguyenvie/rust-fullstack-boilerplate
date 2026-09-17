@@ -79,6 +79,17 @@ Funnel: sign-up → profile → first like → match → first message.
 | ENG-28 | Client events are `AnalyticsEvent` in `packages/core`: `app_opened`, `sign_in_started` (`method`), `onboarding_step_viewed` (`step`), `push_permission_result` (`result`), `paywall_viewed` (`entry_point`), `purchase_started` (`product_id`), `purchase_failed` (`product_id`, `reason`), `upsell_viewed` (`entry_point`). `sign_in_started` replaces the funnel's client-side `sign_up_started` for mobile; call sites use `track()` from `@/lib/observability`. |
 | ENG-29 | Env: `EXPO_PUBLIC_SENTRY_DSN`, `EXPO_PUBLIC_POSTHOG_KEY`, `EXPO_PUBLIC_POSTHOG_HOST`, `EXPO_PUBLIC_APP_ENV`. Unset DSN / key disables the tool. |
 
+## Web observability
+
+| Rule | Value |
+|---|---|
+| ENG-30 | Code lives in `apps/web/modules/analytics/`, `sentry.client.config.ts`, `sentry.server.config.ts` and `plugins/posthog.client.ts`. Sentry: `@sentry/nuxt` for client and server, project `heart-flint-web`, `environment` from `NUXT_PUBLIC_SITE_ENV` (`production`, `staging`, else `development`), `release` from `NUXT_PUBLIC_SENTRY_RELEASE` (git SHA), traces 10 % in production and 100 % elsewhere, replay off. `beforeSend` / `beforeBreadcrumb` replace `Authorization`, cookies, request bodies (which carry GraphQL `variables`) and query strings with `[Filtered]`; the user is `{ id }` only. |
+| ENG-31 | Source maps: generated hidden for the client and uploaded then deleted from the output only when `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` and `SENTRY_PROJECT` are set (CI release step); never run from a dev machine. |
+| ENG-32 | PostHog (`posthog-js`, host `NUXT_PUBLIC_POSTHOG_HOST`, default EU cloud): autocapture, session recording and automatic page views off; `$pageview` is sent on each route change; `identify(member id)` after sign-in, `reset()` on sign-out only. Every event carries `platform: web`, `app_version` and `locale`. Opted out by default (ENG-11); `setAnalyticsConsent(true)` is called by the consent step and the Settings switch and persisted in localStorage (`hf_analytics_consent`). |
+| ENG-33 | `/admin/**` is excluded from analytics: no page views or events, and any event raised there is dropped. |
+| ENG-34 | Web client events from `AnalyticsEvent` in `packages/core`: `sign_in_started` (`method`), `onboarding_step_viewed` (`step`), `deck_viewed`, `profile_opened` (`source`), `upsell_viewed` (`entry_point`), `support_submitted` (`category`). Call sites use `track()` from `~/modules/analytics/analytics`. |
+| ENG-35 | Env: `NUXT_PUBLIC_SENTRY_DSN`, `NUXT_PUBLIC_SENTRY_RELEASE`, `NUXT_PUBLIC_POSTHOG_KEY`, `NUXT_PUBLIC_POSTHOG_HOST`. Unset DSN / key disables the tool. |
+
 ## Acceptance
 
 1. Throwing in a resolver produces one Sentry event tagged with `operationName`; `RATE_LIMITED` produces none.

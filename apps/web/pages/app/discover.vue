@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import { Flame, Heart, Star, X } from 'lucide-vue-next';
 
+import { AnalyticsEvent, track } from '~/modules/analytics/analytics';
+
 definePageMeta({ layout: 'app' });
+
+onMounted(() => track(AnalyticsEvent.DECK_VIEWED));
 
 // Placeholder deck: the round action buttons are here so the swipe colours
 // can be checked in place; they do nothing until the discover ticket.
