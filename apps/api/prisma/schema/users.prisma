@@ -53,6 +53,9 @@ model User {
   /// Status at deletion time, so a restore keeps a suspension or ban in force.
   statusBeforeDeletion  String?   @map("status_before_deletion")
 
+  /// Seeded demo member (`pnpm --filter api seed:demo`); never created by real sign-up.
+  isDemo Boolean @default(false) @map("is_demo")
+
   // 2FA fields — opt-in, all nullable
   twoFactorEnabled   Boolean   @default(false) @map("two_factor_enabled")
   /// @FieldType({ name: 'TwoFactorMethod', from: '@repo/core', output: true, input: true })

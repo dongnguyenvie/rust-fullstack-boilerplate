@@ -126,6 +126,12 @@ export class User {
     @Field(() => String, {description:'Status at deletion time, so a restore keeps a suspension or ban in force.',nullable:true})
     statusBeforeDeletion!: string | null;
 
+    /**
+     * Seeded demo member (`pnpm --filter api seed:demo`); never created by real sign-up.
+     */
+    @Field(() => Boolean, {defaultValue:false,description:'Seeded demo member (`pnpm --filter api seed:demo`); never created by real sign-up.',nullable:false})
+    isDemo!: boolean;
+
     @Field(() => Boolean, {defaultValue:false,nullable:false})
     twoFactorEnabled!: boolean;
 

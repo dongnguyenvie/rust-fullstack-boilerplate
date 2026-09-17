@@ -18,11 +18,14 @@ like, limits, rewind). Principles: [P2, P3, P5, P6, P7](/specs/heart-flint/_inde
 
 ## Deck query
 
+The deck is the `discoveryDeck` query. Block and match exclusions (DIS-3) come
+from the swipes, matches and safety modules, which register a
+`DiscoveryExclusionProvider`; until they do, nobody is excluded.
+
 - **DIS-2** A member C is a **candidate** for viewer V only if all hold:
   - C's status is `active` (not `onboarding`, `paused`, `hidden`, `suspended`,
     `banned`, `deleted`);
-  - C has ≥ 1 approved photo and ≥ 2 non-rejected photos
-    ([PRO-26, PRO-27](/specs/heart-flint/profile));
+  - C has ≥ 2 approved photos ([PRO-26, PRO-27](/specs/heart-flint/profile));
   - C has a stored location and `last_active_at` within the last 30 days.
 - **DIS-3** Exclusions — C is never in V's deck if:
   - C = V;
@@ -42,15 +45,20 @@ like, limits, rewind). Principles: [P2, P3, P5, P6, P7](/specs/heart-flint/_inde
 ## Ordering and paging
 
 - **DIS-10** Order of candidates:
-  1. members who super liked V (and V has not swiped them), newest super like first;
-  2. everyone else, grouped by `last_active_at`: within 24 h, then within 7 days,
-     then within 30 days; inside a group by distance ascending, then by user id.
-  Members who sent V a normal like get no boost (the order must not reveal likes).
-- **DIS-11** The order is deterministic for the same data; the API caches nothing
-  beyond the current request.
-- **DIS-12** Page size 20. The client requests the next page when ≤ 5 unswiped
-  cards remain, passing the ids of cards it still holds (`excludeIds`, ≤ 40) so
-  they are not returned twice.
+  1. a share (half, chosen per viewer and day) of the members who already liked
+     V and whom V has not swiped: they jump to the front;
+  2. everyone else, including the rest of the likers, grouped by activity: within
+     24 h, then within 7 days, then within 30 days; inside a group by distance
+     blurred with a per-viewer, per-day random jitter (distance × 0.8–1.2), then
+     by user id. "Activity" is the newest live session, else the last location update.
+  A like never fully decides the order, so the deck does not reveal who liked V.
+  Super likes get their own boost when they ship ([DIS-42](/specs/heart-flint/discovery)).
+- **DIS-11** The order is deterministic for the same viewer, day and data. The
+  API keeps the ids it served to V in Redis for 30 minutes so a refetch does not
+  repeat cards V has not swiped yet; nothing else is cached.
+- **DIS-12** `discoveryDeck(first = 10, after)`; `first` ≤ 40. `after` is the opaque
+  `nextCursor` of the previous page; it remembers the widen step and the jitter
+  day. The client requests the next page when ≤ 3 unswiped cards remain.
 - **DIS-13** Card payload: `userId`, `firstName`, `age`, `distanceKm` (whole km,
   rounded up, minimum 1), approved photos in position order, `bio`, `interests`,
   `jobTitle`, `company`, `school`, `heightCm`, `lookingFor`, `gender` (only if
@@ -62,19 +70,21 @@ like, limits, rewind). Principles: [P2, P3, P5, P6, P7](/specs/heart-flint/_inde
 
 ## Auto-widen
 
-- **DIS-20** When the query in DIS-2–DIS-4 returns 0 candidates and
-  `V.widenWhenEmpty = true`, the API retries with V's own filters widened, in
-  this order, stopping at the first step that returns ≥ 1 candidate:
-  1. distance × 2 (max 160 km);
-  2. additionally age range −5 / +5 (clamped to 18–80);
-  3. additionally distance 160 km.
+- **DIS-20** When fewer than `first` candidates remain and `V.widenWhenEmpty = true`,
+  the API retries with V's own filters widened, stopping as soon as the page is full:
+  1. distance × 1.5, × 2, × 3, then 160 km, each clamped to 160 km;
+  2. at the cap, additionally age range −2 / +2 (clamped to 18–80; `80` stays
+     open-ended).
+  Cards found at an earlier step keep their place; the page is topped up.
 - **DIS-21** Widening is per request and never saved to V's settings. It never
   widens genders and never relaxes C's filters (P6.3).
-- **DIS-22** A widened response carries `widened: { maxDistanceKm, ageMin, ageMax }`;
-  the client shows "Showing people a bit outside your settings".
-- **DIS-23** If still empty (or `widenWhenEmpty = false`): `cards: []`,
-  `exhausted: true`; the client shows "You've seen everyone nearby" with a link to
-  discovery settings.
+- **DIS-22** A page that needed widening carries `widened: { distance, age }`
+  (booleans, `null` otherwise); the client shows "Showing people a bit outside
+  your settings".
+- **DIS-23** If the page still holds fewer than `first` cards: `exhausted: true`
+  and `nextCursor: null`; the client shows "You've seen everyone nearby" with a
+  link to discovery settings.
+- **DIS-24** A viewer without a stored location gets `LOCATION_REQUIRED`.
 
 ## Swipes
 
@@ -138,9 +148,18 @@ like, limits, rewind). Principles: [P2, P3, P5, P6, P7](/specs/heart-flint/_inde
 | Code | Rule |
 |---|---|
 | `ONBOARDING_REQUIRED` | DIS-1 |
+| `LOCATION_REQUIRED` | DIS-24 |
 | `NOT_FOUND` | DIS-14, DIS-26 |
 | `LIKE_LIMIT_REACHED` | DIS-31 |
 | `RATE_LIMITED` | DIS-33 |
 | `SUPER_LIKE_LIMIT_REACHED` | DIS-41 |
 | `ENTITLEMENT_REQUIRED` | DIS-51 |
 | `REWIND_NOT_ALLOWED` | DIS-53 |
+
+## Demo members (dev only)
+
+`pnpm --filter api seed:demo` creates ~200 active, onboarded members (`users.is_demo`)
+around Ho Chi Minh City and Hanoi (`SEED_DEMO_CENTRES`, `SEED_DEMO_COUNT`), with
+profiles, discovery settings and 2–6 approved photos each in object storage. Re-running
+replaces them. With `SEED_DEV_EMAIL` set, some of them like that account once the swipes
+table exists.
