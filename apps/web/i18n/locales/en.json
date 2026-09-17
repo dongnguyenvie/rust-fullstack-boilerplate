@@ -415,5 +415,90 @@
       "INVALID_ORDER": "Your photos changed. Reload and try again.",
       "NOT_FOUND": "This photo no longer exists."
     }
+  },
+  "onboarding": {
+    "title": "Set up your profile",
+    "continue": "Continue",
+    "back": "Back",
+    "retry": "Try again",
+    "loadFailed": "We could not load your profile",
+    "progress": "Step {step} of {total}",
+    "name": {
+      "title": "What's your first name?",
+      "subtitle": "This is how you'll appear on Heart Flint.",
+      "label": "First name",
+      "placeholder": "Your first name",
+      "hint": "Letters, spaces, hyphens and apostrophes. You can change it later."
+    },
+    "birthday": {
+      "title": "When's your birthday?",
+      "subtitle": "You must be 18 or older to use Heart Flint. Only your age is shown.",
+      "label": "Birthday",
+      "hint": "Your birthday can't be changed later.",
+      "confirmTitle": "You're {age}",
+      "confirmBody": "Your birthday can't be changed later. Is it correct?",
+      "edit": "Edit",
+      "confirm": "Confirm"
+    },
+    "gender": {
+      "title": "What's your gender?",
+      "subtitle": "Used to show you to the right people."
+    },
+    "genders": {
+      "WOMAN": "Woman",
+      "MAN": "Man",
+      "NONBINARY": "Nonbinary"
+    },
+    "interestedIn": {
+      "title": "Who do you want to meet?",
+      "subtitle": "Pick one or more. You can change this in Discovery settings.",
+      "hint": "Choose at least one.",
+      "everyone": "Everyone",
+      "options": {
+        "WOMAN": "Women",
+        "MAN": "Men",
+        "NONBINARY": "Nonbinary people"
+      }
+    },
+    "photos": {
+      "title": "Add your photos",
+      "subtitle": "Add at least 2. The first one is your main photo.",
+      "count": "{count} of {min} required photos added"
+    },
+    "location": {
+      "title": "Enable location",
+      "subtitle": "Heart Flint shows people near you.",
+      "why": "We use your location to find people nearby. Other members only see how far away you are, never where you are.",
+      "allow": "Share my location",
+      "locating": "Finding your location…",
+      "retry": "Try again",
+      "denied": {
+        "title": "Location is blocked",
+        "body": "Allow location for this site in your browser: click the icon next to the address bar, set Location to Allow, then try again. On a phone, also check that your browser may use location in the system settings."
+      },
+      "unavailable": {
+        "title": "We couldn't find your location",
+        "body": "Check that location services are turned on for your device, then try again."
+      },
+      "unsupported": {
+        "title": "Location isn't available",
+        "body": "This browser can't share a location. Try another browser or use the Heart Flint app."
+      }
+    },
+    "underage": {
+      "title": "Heart Flint is for adults",
+      "body": "You must be 18 or older to use Heart Flint, so your account has been deleted.",
+      "home": "Back to home"
+    },
+    "errors": {
+      "generic": "Something went wrong. Please try again.",
+      "NETWORK": "No connection. Check your internet and try again.",
+      "INVALID_FIRST_NAME": "Use 1–30 letters, spaces, hyphens or apostrophes.",
+      "INVALID_BIRTHDAY": "Enter a valid birthday.",
+      "BIRTHDAY_LOCKED": "Your birthday is already confirmed and can't be changed.",
+      "INVALID_LOCATION": "We couldn't use that location. Please try again.",
+      "ONBOARDING_INCOMPLETE": "A step is still missing. Please check your answers.",
+      "UNDERAGE": "You must be 18 or older to use Heart Flint."
+    }
   }
 }

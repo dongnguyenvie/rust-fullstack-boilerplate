@@ -1,0 +1,45 @@
+fragment OnboardingMe on Me {
+  id
+  status
+  firstName
+  birthday
+  birthdayConfirmedAt
+  gender
+  interestedIn
+  lat
+  lng
+  onboarding {
+    completed
+    nextStep
+  }
+}
+
+query OnboardingMe {
+  me {
+    ...OnboardingMe
+  }
+}
+
+mutation UpdateOnboarding($input: UpdateOnboardingInput!) {
+  updateOnboarding(input: $input) {
+    ...OnboardingMe
+  }
+}
+
+mutation ConfirmBirthday($input: ConfirmBirthdayInput!) {
+  confirmBirthday(input: $input) {
+    ...OnboardingMe
+  }
+}
+
+mutation UpdateLocation($input: UpdateLocationInput!) {
+  updateLocation(input: $input) {
+    ...OnboardingMe
+  }
+}
+
+mutation CompleteOnboarding {
+  completeOnboarding {
+    ...OnboardingMe
+  }
+}

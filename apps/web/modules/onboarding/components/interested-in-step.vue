@@ -1,0 +1,58 @@
+<script setup lang="ts">
+import { Gender } from '~/graphql/graphql';
+import type { OnboardingState } from '../composables/use-onboarding';
+
+const props = defineProps<{ state: OnboardingState }>();
+
+/** PRO-6: a non-empty set; "Everyone" is all three. */
+const OPTIONS = [Gender.WOMAN, Gender.MAN, Gender.NONBINARY] as const;
+const selected = ref<Gender[]>([...(props.state.me.value?.interestedIn ?? [])]);
+const everyone = computed(() => OPTIONS.every((option) => selected.value.includes(option)));
+
+function toggle(option: Gender) {
+  selected.value = selected.value.includes(option)
+    ? selected.value.filter((value) => value !== option)
+    : [...selected.value, option];
+}
+
+function toggleEveryone() {
+  selected.value = everyone.value ? [] : [...OPTIONS];
+}
+
+async function submit() {
+  if (selected.value.length) await props.state.saveBasics({ interestedIn: selected.value });
+}
+</script>
+
+<template>
+  <form class="flex flex-col gap-3" @submit.prevent="submit">
+    <div role="group" :aria-label="$t('onboarding.interestedIn.title')" class="flex flex-col gap-2">
+      <Button
+        v-for="option in OPTIONS"
+        :key="option"
+        type="button"
+        :aria-pressed="selected.includes(option)"
+        :variant="selected.includes(option) ? 'default' : 'outline'"
+        size="lg"
+        class="h-12 justify-start rounded-full px-6"
+        @click="toggle(option)"
+      >
+        {{ $t(`onboarding.interestedIn.options.${option}`) }}
+      </Button>
+      <Button
+        type="button"
+        :aria-pressed="everyone"
+        :variant="everyone ? 'default' : 'outline'"
+        size="lg"
+        class="h-12 justify-start rounded-full px-6"
+        @click="toggleEveryone"
+      >
+        {{ $t('onboarding.interestedIn.everyone') }}
+      </Button>
+    </div>
+    <p class="text-sm text-muted-foreground">{{ $t('onboarding.interestedIn.hint') }}</p>
+    <Button type="submit" size="lg" class="h-11 rounded-full" :disabled="state.saving.value || !selected.length">
+      {{ $t('onboarding.continue') }}
+    </Button>
+  </form>
+</template>

@@ -123,6 +123,20 @@ onboarding and the profile editor.
 | WEB-33 | Upload: `createPhotoUpload` → XHR `PUT` with `Content-Type: image/jpeg` and progress → `confirmPhotoUpload` with the resized width / height (PRO-28). Files go up one at a time, in the order picked. |
 | WEB-34 | Reorder by dragging a tile onto another, or Alt + arrow keys on a focused tile; the full order goes to `reorderPhotos` and the grid rolls back on error. Delete reloads the list (positions compact, PRO-23). |
 
+## Onboarding
+
+Code: `apps/web/pages/onboarding/index.vue`, `apps/web/modules/onboarding`. Same
+steps and rules as mobile ([PRO-1 to PRO-9](/specs/heart-flint/profile)).
+
+| Rule | Value |
+|---|---|
+| WEB-35 | One card, one step at a time, with a progress bar. On load the wizard reads `me.onboarding.nextStep` and opens that step (PRO-2). Back goes to earlier steps to edit them, skipping the birthday once confirmed (P1.3); saving an edited step moves to the step after it. |
+| WEB-36 | Name, gender and who to meet are saved with `updateOnboarding`; the name is checked locally against PRO-3 first. Who to meet offers Women, Men, Nonbinary people and "Everyone" (all three). |
+| WEB-37 | Birthday: a native date input. Continue shows "You're {age}. Your birthday can't be changed later." with Edit / Confirm, and only Confirm calls `confirmBirthday` (PRO-4). An age above 100 is refused locally. `UNDERAGE` replaces the wizard with a closing screen and signs the browser out (the API has already deleted the account). |
+| WEB-38 | Photos: the photo grid (WEB-31 to WEB-34); Continue is enabled at 2 non-rejected photos with no upload in flight and rechecks `me`. |
+| WEB-39 | Location: `navigator.geolocation.getCurrentPosition` (15 s timeout), sent with `updateLocation` and the browser's IANA time zone (PRO-12). Denied → how to allow location for the site in the browser, then retry; unavailable / timeout and unsupported browsers get their own message. There is no typed-city fallback: PRO-8 requires a granted location, and the API takes coordinates only. |
+| WEB-40 | When `nextStep` is `DONE` the wizard calls `completeOnboarding`, sets the session's member status from the result and goes to the `redirect` path (WEB-14) or `/app/discover`. `ONBOARDING_INCOMPLETE` with `consentRequired` sends the member to `/sign-in/consent`. |
+
 Admin console tokens (ACC-84) are separate and not handled here.
 
 ## What the web does not do (MVP)

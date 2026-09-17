@@ -415,5 +415,90 @@
       "INVALID_ORDER": "Ảnh của bạn đã thay đổi. Tải lại và thử lại.",
       "NOT_FOUND": "Ảnh này không còn tồn tại."
     }
+  },
+  "onboarding": {
+    "title": "Thiết lập hồ sơ",
+    "continue": "Tiếp tục",
+    "back": "Quay lại",
+    "retry": "Thử lại",
+    "loadFailed": "Không tải được hồ sơ của bạn",
+    "progress": "Bước {step} / {total}",
+    "name": {
+      "title": "Tên của bạn là gì?",
+      "subtitle": "Đây là tên hiển thị của bạn trên Heart Flint.",
+      "label": "Tên",
+      "placeholder": "Tên của bạn",
+      "hint": "Chữ cái, khoảng trắng, dấu gạch ngang và dấu nháy đơn. Bạn có thể đổi sau."
+    },
+    "birthday": {
+      "title": "Sinh nhật của bạn là ngày nào?",
+      "subtitle": "Bạn phải từ 18 tuổi trở lên để dùng Heart Flint. Chỉ tuổi của bạn được hiển thị.",
+      "label": "Ngày sinh",
+      "hint": "Bạn không thể đổi ngày sinh sau này.",
+      "confirmTitle": "Bạn {age} tuổi",
+      "confirmBody": "Bạn không thể đổi ngày sinh sau này. Thông tin này có đúng không?",
+      "edit": "Sửa",
+      "confirm": "Xác nhận"
+    },
+    "gender": {
+      "title": "Giới tính của bạn là gì?",
+      "subtitle": "Dùng để giới thiệu bạn với đúng người."
+    },
+    "genders": {
+      "WOMAN": "Nữ",
+      "MAN": "Nam",
+      "NONBINARY": "Phi nhị nguyên"
+    },
+    "interestedIn": {
+      "title": "Bạn muốn gặp ai?",
+      "subtitle": "Chọn một hoặc nhiều. Bạn có thể đổi trong cài đặt khám phá.",
+      "hint": "Chọn ít nhất một.",
+      "everyone": "Mọi người",
+      "options": {
+        "WOMAN": "Nữ",
+        "MAN": "Nam",
+        "NONBINARY": "Người phi nhị nguyên"
+      }
+    },
+    "photos": {
+      "title": "Thêm ảnh của bạn",
+      "subtitle": "Thêm ít nhất 2 ảnh. Ảnh đầu tiên là ảnh chính.",
+      "count": "Đã thêm {count} / {min} ảnh bắt buộc"
+    },
+    "location": {
+      "title": "Bật vị trí",
+      "subtitle": "Heart Flint giới thiệu những người ở gần bạn.",
+      "why": "Chúng tôi dùng vị trí để tìm người ở gần. Thành viên khác chỉ thấy khoảng cách, không bao giờ thấy bạn ở đâu.",
+      "allow": "Chia sẻ vị trí",
+      "locating": "Đang xác định vị trí…",
+      "retry": "Thử lại",
+      "denied": {
+        "title": "Vị trí đang bị chặn",
+        "body": "Cho phép trang này dùng vị trí trong trình duyệt: bấm biểu tượng cạnh thanh địa chỉ, đặt Vị trí thành Cho phép, rồi thử lại. Trên điện thoại, hãy kiểm tra cả quyền vị trí của trình duyệt trong cài đặt hệ thống."
+      },
+      "unavailable": {
+        "title": "Không xác định được vị trí",
+        "body": "Hãy bật dịch vụ vị trí trên thiết bị rồi thử lại."
+      },
+      "unsupported": {
+        "title": "Không dùng được vị trí",
+        "body": "Trình duyệt này không chia sẻ được vị trí. Hãy thử trình duyệt khác hoặc dùng ứng dụng Heart Flint."
+      }
+    },
+    "underage": {
+      "title": "Heart Flint dành cho người trưởng thành",
+      "body": "Bạn phải từ 18 tuổi trở lên để dùng Heart Flint, nên tài khoản của bạn đã bị xoá.",
+      "home": "Về trang chủ"
+    },
+    "errors": {
+      "generic": "Đã có lỗi. Vui lòng thử lại.",
+      "NETWORK": "Không có kết nối. Kiểm tra mạng rồi thử lại.",
+      "INVALID_FIRST_NAME": "Dùng 1–30 chữ cái, khoảng trắng, dấu gạch ngang hoặc dấu nháy đơn.",
+      "INVALID_BIRTHDAY": "Nhập ngày sinh hợp lệ.",
+      "BIRTHDAY_LOCKED": "Ngày sinh đã được xác nhận và không thể thay đổi.",
+      "INVALID_LOCATION": "Không dùng được vị trí này. Vui lòng thử lại.",
+      "ONBOARDING_INCOMPLETE": "Còn thiếu một bước. Vui lòng kiểm tra lại.",
+      "UNDERAGE": "Bạn phải từ 18 tuổi trở lên để dùng Heart Flint."
+    }
   }
 }

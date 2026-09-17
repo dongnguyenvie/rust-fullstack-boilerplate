@@ -1,0 +1,143 @@
+<script setup lang="ts">
+import { ChevronLeft } from 'lucide-vue-next';
+import { ROUTES } from '~/config/routes';
+import { OnboardingStep } from '~/graphql/graphql';
+import { safeRedirect } from '~/modules/auth/auth-redirect';
+import { useOnboarding } from '~/modules/onboarding/composables/use-onboarding';
+import { useOnboardingFailureMessage } from '~/modules/onboarding/composables/use-onboarding-failure-message';
+import { ONBOARDING_STEPS } from '~/modules/onboarding/onboarding-steps';
+
+/** PRO-1: the six steps, resumed at the server's next step (PRO-2). */
+definePageMeta({ layout: 'auth' });
+
+const { t } = useI18n();
+const route = useRoute();
+const { signOut } = useSession();
+const state = useOnboarding();
+const message = useOnboardingFailureMessage(state.failure);
+
+const STEP_KEYS = {
+  [OnboardingStep.NAME]: 'name',
+  [OnboardingStep.BIRTHDAY]: 'birthday',
+  [OnboardingStep.GENDER]: 'gender',
+  [OnboardingStep.INTERESTED_IN]: 'interestedIn',
+  [OnboardingStep.PHOTOS]: 'photos',
+  [OnboardingStep.LOCATION]: 'location',
+} as const;
+
+const stepKey = computed(() => STEP_KEYS[state.step.value]);
+const loaded = ref(false);
+/** PRO-4 / P1.2: an under-18 birthday deletes the account; the API has already revoked the session. */
+const underage = computed(() => state.failure.value?.code === 'UNDERAGE');
+const progress = computed(() => Math.round(((state.index.value + 1) / ONBOARDING_STEPS.length) * 100));
+
+useHead({ title: () => `${t('onboarding.title')} · ${t('brand.name')}` });
+
+onMounted(async () => {
+  await state.load();
+  loaded.value = true;
+});
+
+watch(underage, (value) => {
+  if (value) void signOut();
+});
+
+watch(state.done, (value) => {
+  if (value) void navigateTo(safeRedirect(route.query.redirect) ?? ROUTES.app.discover, { replace: true });
+});
+
+watch(
+  () => state.failure.value,
+  (failure) => {
+    // completeOnboarding refuses until the current Terms / Privacy are accepted (ACC-27).
+    if (failure?.code === 'ONBOARDING_INCOMPLETE' && failure.extras.consentRequired) {
+      void navigateTo({ path: ROUTES.auth.consent, query: route.query }, { replace: true });
+    }
+  },
+);
+
+async function leave() {
+  await signOut();
+  await navigateTo(ROUTES.auth.signIn, { replace: true });
+}
+</script>
+
+<template>
+  <Card class="w-full max-w-sm rounded-2xl">
+    <template v-if="underage">
+      <CardHeader class="text-center">
+        <CardTitle class="text-2xl font-extrabold tracking-tight">{{ $t('onboarding.underage.title') }}</CardTitle>
+        <CardDescription>{{ $t('onboarding.underage.body') }}</CardDescription>
+      </CardHeader>
+      <CardFooter>
+        <Button as-child size="lg" class="h-11 w-full rounded-full">
+          <NuxtLink :to="ROUTES.public.home">{{ $t('onboarding.underage.home') }}</NuxtLink>
+        </Button>
+      </CardFooter>
+    </template>
+
+    <template v-else-if="!loaded || state.done.value">
+      <CardContent class="flex flex-col gap-4 py-10">
+        <Skeleton class="h-6 w-2/3" />
+        <Skeleton class="h-11 w-full" />
+        <Skeleton class="h-11 w-full" />
+      </CardContent>
+    </template>
+
+    <template v-else-if="!state.me.value">
+      <CardHeader class="text-center">
+        <CardTitle>{{ $t('onboarding.loadFailed') }}</CardTitle>
+        <CardDescription v-if="message">{{ message }}</CardDescription>
+      </CardHeader>
+      <CardFooter>
+        <Button size="lg" class="h-11 w-full rounded-full" @click="state.load()">{{ $t('onboarding.retry') }}</Button>
+      </CardFooter>
+    </template>
+
+    <template v-else>
+      <CardHeader class="gap-3">
+        <div class="flex items-center gap-2">
+          <Button
+            variant="ghost"
+            size="icon"
+            class="-ml-2 rounded-full"
+            :class="{ invisible: !state.canGoBack.value }"
+            :aria-label="$t('onboarding.back')"
+            @click="state.back()"
+          >
+            <ChevronLeft class="size-5" />
+          </Button>
+          <div
+            class="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"
+            role="progressbar"
+            :aria-valuenow="state.index.value + 1"
+            aria-valuemin="1"
+            :aria-valuemax="ONBOARDING_STEPS.length"
+            :aria-label="$t('onboarding.progress', { step: state.index.value + 1, total: ONBOARDING_STEPS.length })"
+          >
+            <div class="h-full rounded-full bg-primary transition-all" :style="{ width: `${progress}%` }" />
+          </div>
+        </div>
+        <CardTitle class="text-2xl font-extrabold tracking-tight">{{ $t(`onboarding.${stepKey}.title`) }}</CardTitle>
+        <CardDescription>{{ $t(`onboarding.${stepKey}.subtitle`) }}</CardDescription>
+      </CardHeader>
+      <CardContent class="flex flex-col gap-4">
+        <!-- Keyed by step so each form starts from the saved values. -->
+        <OnboardingNameStep v-if="state.step.value === OnboardingStep.NAME" :key="stepKey" :state="state" />
+        <OnboardingBirthdayStep v-else-if="state.step.value === OnboardingStep.BIRTHDAY" :key="stepKey" :state="state" />
+        <OnboardingGenderStep v-else-if="state.step.value === OnboardingStep.GENDER" :key="stepKey" :state="state" />
+        <OnboardingInterestedInStep
+          v-else-if="state.step.value === OnboardingStep.INTERESTED_IN"
+          :key="stepKey"
+          :state="state"
+        />
+        <OnboardingPhotosStep v-else-if="state.step.value === OnboardingStep.PHOTOS" :key="stepKey" :state="state" />
+        <OnboardingLocationStep v-else :key="stepKey" :state="state" />
+        <p v-if="message" class="text-sm text-destructive" role="alert">{{ message }}</p>
+      </CardContent>
+      <CardFooter class="justify-center">
+        <Button variant="link" size="sm" class="text-muted-foreground" @click="leave">{{ $t('auth.signOut') }}</Button>
+      </CardFooter>
+    </template>
+  </Card>
+</template>
