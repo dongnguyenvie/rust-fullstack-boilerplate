@@ -1,0 +1,37 @@
+// A member's profile fields (PRO-30..37) and discovery settings (PRO-50..53),
+// both 1:1 with User and keyed by `user_id`. No Prisma relation to User so the
+// users schema stays untouched; account purge (ACC-61) deletes both by user_id.
+// The genders a member is shown are `users.interested_in` (PRO-52), not a column
+// here. Pause is `users.status = PAUSED` (PRO-60); `paused_at` records when.
+model Profile {
+  userId     String    @id @map("user_id") @db.Uuid
+  bio        String?
+  jobTitle   String?   @map("job_title")
+  company    String?
+  school     String?
+  heightCm   Int?      @map("height_cm")
+  /// LONG_TERM | SHORT_TERM | NEW_FRIENDS | NOT_SURE
+  lookingFor String?   @map("looking_for")
+  /// 0–5 keys from INTERESTS in @repo/core
+  interests  String[]  @default([])
+  /// PRO-5: print the member's gender on their card
+  showGender Boolean   @default(true) @map("show_gender")
+  pausedAt   DateTime? @map("paused_at") @db.Timestamptz(6)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("profiles")
+}
+
+model DiscoverySettings {
+  userId         String   @id @map("user_id") @db.Uuid
+  maxDistanceKm  Int      @default(80) @map("max_distance_km")
+  ageMin         Int      @default(18) @map("age_min")
+  /// 80 means "80 and over" (PRO-51)
+  ageMax         Int      @default(80) @map("age_max")
+  widenWhenEmpty Boolean  @default(true) @map("widen_when_empty")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("discovery_settings")
+}

@@ -171,6 +171,23 @@ All optional, all editable at any time, all shown on the card when set.
   `photography`, `art`, `fashion`, `gaming`, `tech`, `pets`, `volunteering`,
   `startups`.
 - **PRO-38** Height is shown in cm for every locale in MVP.
+- **PRO-38a** API: `myProfile` and `updateProfile(input)`. The update is partial:
+  an omitted field is kept, `null` or an empty string clears it. Text is trimmed
+  and whitespace runs collapsed (at most one blank line kept in the bio). A text
+  field over its length or a height outside 120–220 → `INVALID_PROFILE_FIELD`
+  with `field`; more than 5 interests or an unknown key → `INVALID_INTEREST`.
+  `showGender` (PRO-5) is saved here too. Nothing is stored when any field fails.
+- **PRO-38b** API: `profile(userId)` returns another member's public view:
+  `firstName`, `age`, `distanceKm` (from the viewer, PRO-11; `null` when either
+  side has no location), approved photos in order, `bio`, `interests`,
+  `jobTitle`, `company`, `school`, `heightCm`, `lookingFor`, and `gender` only
+  when `showGender`. Never birthday, coordinates, email or status. Visible only
+  when the target's status is `active`, `paused` or `hidden` (matches and chats
+  keep working, PRO-61) and the two are not a blocked pair in either direction
+  (P2.1); otherwise `NOT_FOUND` (P3.4). Block checks go through a
+  `BlockChecker` that safety binds; until then nobody is blocked.
+  `ProfilesService.publicProfiles(viewerId, userIds)` is the batch form other
+  modules use (fixed number of queries).
 
 ## Preview
 
@@ -192,6 +209,10 @@ All optional, all editable at any time, all shown on the card when set.
   client are not re-filtered.
 - **PRO-55** These settings are also what other members are checked against
   (two-way filters, P6.1).
+- **PRO-56** API: `myDiscoverySettings` and `updateDiscoverySettings(input)`
+  (partial; `showGenders` writes `interestedIn`). Distance out of range →
+  `INVALID_DISTANCE`. A `discovery_settings` row with the defaults is stored when
+  onboarding completes; before that the defaults are computed on read.
 
 ## Pause
 
@@ -205,14 +226,24 @@ All optional, all editable at any time, all shown on the card when set.
   member.
 - **PRO-63** Unpause sets status back to `active` immediately. There is no limit
   on how often a member pauses.
+- **PRO-64** API: `pauseProfile` (`active` → `paused`, stores `paused_at`) and
+  `resumeProfile` (`paused` → `active`); both idempotent. An `onboarding` member
+  → `ONBOARDING_REQUIRED`; any other status (`hidden`, `suspended`, `banned`) →
+  `PAUSE_NOT_ALLOWED`, so pausing can never lift a moderation state.
 
 ## Text rules
 
 Apply to first name, bio, job title, company and school. The same checker lives
-in `packages/core` so clients can warn while typing; the API is authoritative.
+in `packages/core` (`findContactInfo`) so clients can warn while typing; the API
+is authoritative (`assertNoContactInfo(text, field)`).
+
+- **PRO-69** Text is normalised before the rules run: NFKC (full-width digits
+  and letters become ASCII), lowercase, diacritics stripped (`đ` → `d`),
+  `(dot)` / `[dot]` / ` dot ` → `.`, `(at)` / `[at]` → `@`, and spaces around
+  `.` and `@` removed (`gmail . com` → `gmail.com`).
 
 - **PRO-70** Reject phone numbers: any run of ≥ 8 digits after removing spaces,
-  `.`, `-`, `(`, `)` and `+`.
+  `.`, `-`, `(`, `)`, `/` and `+` (covers `+84 90 123 4567`, `0901.234.567`).
 - **PRO-71** Reject links: `http://`, `https://`, `www.`, or `<word>.<tld>` where
   tld is one of `com`, `net`, `org`, `io`, `me`, `co`, `vn`, `app`, `link`, `ly`,
   `gg`, `xyz` (case-insensitive).
@@ -220,9 +251,13 @@ in `packages/core` so clients can warn while typing; the API is authoritative.
 - **PRO-73** Reject social handles: `@` followed by ≥ 3 of `[A-Za-z0-9._]`, or one
   of `instagram`, `insta`, `ig`, `snapchat`, `snap`, `sc`, `tiktok`, `telegram`,
   `tele`, `zalo`, `facebook`, `fb`, `whatsapp`, `wa`, `line`, `kakao`, `wechat`
-  followed (after optional spaces) by `:` or `@` or `-` and a word.
-- **PRO-74** A rejected field returns `TEXT_CONTACT_INFO` with the field name and
-  the rule that matched; nothing is saved from that mutation.
+  followed (after optional spaces) by `:` or `@` or `-` and a word. Also
+  `instagram`, `insta`, `ig`, `snapchat`, `tiktok`, `telegram`, `zalo`,
+  `facebook`, `fb`, `whatsapp`, `kakao`, `wechat` followed by a space and a
+  handle-like word (≥ 3 characters containing a digit, `.` or `_`), e.g.
+  `ig john_99`. Everyday words (`line`, `snap`, `tele`) need the separator.
+- **PRO-74** A rejected field returns `TEXT_CONTACT_INFO` with `field` and `rule`
+  (`PHONE`, `LINK`, `EMAIL`, `SOCIAL_HANDLE`); nothing is saved from that mutation.
 
 ## Error codes
 
@@ -236,6 +271,10 @@ in `packages/core` so clients can warn while typing; the API is authoritative.
 | `PHOTOS_MAX` / `PHOTOS_MIN` | PRO-20, PRO-23 |
 | `PHOTO_INVALID` | PRO-21 |
 | `INVALID_ORDER` | PRO-22 |
-| `INVALID_INTEREST` | PRO-37 |
+| `INVALID_INTEREST` | PRO-37, PRO-38a |
+| `INVALID_PROFILE_FIELD` | PRO-38a |
 | `INVALID_AGE_RANGE` | PRO-51 |
+| `INVALID_DISTANCE` | PRO-56 |
+| `PAUSE_NOT_ALLOWED` | PRO-64 |
+| `NOT_FOUND` | PRO-38b |
 | `TEXT_CONTACT_INFO` | PRO-74 |

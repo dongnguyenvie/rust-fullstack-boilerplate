@@ -1,0 +1,53 @@
+import { Field } from '@nestjs/graphql';
+import { ObjectType } from '@nestjs/graphql';
+import { ID } from '@nestjs/graphql';
+import { Int } from '@nestjs/graphql';
+
+@ObjectType()
+export class Profile {
+
+    @Field(() => ID, {nullable:false})
+    userId!: string;
+
+    @Field(() => String, {nullable:true})
+    bio!: string | null;
+
+    @Field(() => String, {nullable:true})
+    jobTitle!: string | null;
+
+    @Field(() => String, {nullable:true})
+    company!: string | null;
+
+    @Field(() => String, {nullable:true})
+    school!: string | null;
+
+    @Field(() => Int, {nullable:true})
+    heightCm!: number | null;
+
+    /**
+     * LONG_TERM | SHORT_TERM | NEW_FRIENDS | NOT_SURE
+     */
+    @Field(() => String, {description:'LONG_TERM | SHORT_TERM | NEW_FRIENDS | NOT_SURE',nullable:true})
+    lookingFor!: string | null;
+
+    /**
+     * 0–5 keys from INTERESTS in @repo/core
+     */
+    @Field(() => [String], {description:'0–5 keys from INTERESTS in @repo/core',nullable:true})
+    interests!: Array<string>;
+
+    /**
+     * PRO-5: print the member's gender on their card
+     */
+    @Field(() => Boolean, {defaultValue:true,description:"PRO-5: print the member's gender on their card",nullable:false})
+    showGender!: boolean;
+
+    @Field(() => Date, {nullable:true})
+    pausedAt!: Date | null;
+
+    @Field(() => Date, {nullable:false})
+    createdAt!: Date;
+
+    @Field(() => Date, {nullable:false})
+    updatedAt!: Date;
+}

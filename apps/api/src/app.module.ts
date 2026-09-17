@@ -15,6 +15,7 @@ import { PhotosModule } from './modules/photos/photos.module';
 import { AppConfigModule } from './modules/app-config/app-config.module';
 import { SupportModule } from './modules/support/support.module';
 import { UsersModule } from './modules/users/users.module';
+import { ProfilesModule } from './modules/profiles/profiles.module';
 import { AppController } from './app.controller';
 
 @Module({
@@ -31,6 +32,7 @@ import { AppController } from './app.controller';
     FilesModule,
     PhotosModule,
     UsersModule,
+    ProfilesModule,
     AdminModule,
     AppConfigModule,
     SupportModule,

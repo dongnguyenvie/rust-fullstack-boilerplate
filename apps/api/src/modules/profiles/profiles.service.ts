@@ -1,0 +1,336 @@
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { OnEvent } from '@nestjs/event-emitter';
+import { DISCOVERY_LIMITS, Gender, isInterest, LookingFor, MemberStatus, PROFILE_LIMITS } from '@repo/core';
+import type { DiscoverySettings, Profile, Prisma } from '@core/prisma/generated';
+import { PrismaService } from '@core/prisma/prisma.service';
+import { PhotosService } from '@modules/photos';
+import { toDateOnly } from '@modules/@shared/utils/date.util';
+import { assertNoContactInfo } from '@modules/@shared/validators/no-contact-info.validator';
+import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.constants';
+import { ageOn } from '@modules/users/users.service';
+import { BLOCK_CHECKER, type BlockChecker } from './block-checker';
+import { DiscoverySettingsOutput, MyProfile, PublicProfile } from './dtos/profile.dto';
+import { UpdateDiscoverySettingsInput, UpdateProfileInput } from './dtos/profile.input';
+import { ProfileError } from './errors/profile-error';
+import { PROFILE_ERRORS } from './profiles.constants';
+
+/** Statuses whose profile other members may open: matches and chats keep working while paused or hidden. */
+const VISIBLE_STATUSES: string[] = [MemberStatus.ACTIVE, MemberStatus.PAUSED, MemberStatus.HIDDEN];
+
+/** Text fields, their limit (PRO-30, PRO-32..34) and the name reported with `TEXT_CONTACT_INFO`. */
+const TEXT_FIELDS = [
+  { key: 'bio', max: PROFILE_LIMITS.bioMax },
+  { key: 'jobTitle', max: PROFILE_LIMITS.jobTitleMax },
+  { key: 'company', max: PROFILE_LIMITS.companyMax },
+  { key: 'school', max: PROFILE_LIMITS.schoolMax },
+] as const;
+
+const publicUserSelect = {
+  id: true,
+  status: true,
+  firstName: true,
+  birthday: true,
+  gender: true,
+  lat: true,
+  lng: true,
+} satisfies Prisma.UserSelect;
+
+/**
+ * Profile fields (PRO-30..38), discovery settings (PRO-50..55), pause
+ * (PRO-60..63) and the public profile other members see. Onboarding basics
+ * (name, birthday, gender, who to meet, location) live on the user row and are
+ * edited through the users module.
+ */
+@Injectable()
+export class ProfilesService {
+  private readonly logger = new Logger(ProfilesService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly photos: PhotosService,
+    @Inject(BLOCK_CHECKER) private readonly blocks: BlockChecker,
+  ) {}
+
+  async myProfile(userId: string): Promise<MyProfile> {
+    const user = await this.member(userId);
+    const profile = await this.prisma.profile.findUnique({ where: { userId } });
+    return toMyProfile(profile, user.status);
+  }
+
+  /** Partial save. Nothing is stored when any field breaks a rule (PRO-74). */
+  async updateProfile(userId: string, input: UpdateProfileInput): Promise<MyProfile> {
+    await this.member(userId);
+    const data: Prisma.ProfileUncheckedUpdateInput = {};
+
+    for (const { key, max } of TEXT_FIELDS) {
+      const raw = input[key];
+      if (raw === undefined) continue;
+      const value = cleanText(raw);
+      if (value !== null) {
+        if ([...value].length > max) throw new ProfileError(PROFILE_ERRORS.invalidProfileField, { field: key, max });
+        assertNoContactInfo(value, key);
+      }
+      data[key] = value;
+    }
+
+    if (input.heightCm !== undefined) {
+      const h = input.heightCm;
+      if (h !== null && (h < PROFILE_LIMITS.heightMinCm || h > PROFILE_LIMITS.heightMaxCm)) {
+        throw new ProfileError(PROFILE_ERRORS.invalidProfileField, { field: 'heightCm' });
+      }
+      data.heightCm = h;
+    }
+
+    if (input.lookingFor !== undefined) data.lookingFor = input.lookingFor;
+    if (input.showGender !== undefined) data.showGender = input.showGender;
+
+    if (input.interests !== undefined) {
+      const keys = [...new Set((input.interests ?? []).map((k) => k.trim().toLowerCase()))];
+      const unknown = keys.filter((k) => !isInterest(k));
+      if (unknown.length) throw new ProfileError(PROFILE_ERRORS.invalidInterest, { keys: unknown });
+      if (keys.length > PROFILE_LIMITS.interestsMax) {
+        throw new ProfileError(PROFILE_ERRORS.invalidInterest, { max: PROFILE_LIMITS.interestsMax });
+      }
+      data.interests = keys;
+    }
+
+    if (Object.keys(data).length) {
+      await this.prisma.profile.upsert({
+        where: { userId },
+        create: { ...(data as Prisma.ProfileUncheckedCreateInput), userId },
+        update: data,
+      });
+    }
+    return this.myProfile(userId);
+  }
+
+  async myDiscoverySettings(userId: string): Promise<DiscoverySettingsOutput> {
+    const user = await this.member(userId);
+    const row = await this.prisma.discoverySettings.findUnique({ where: { userId } });
+    return toSettingsOutput(row ?? defaultSettings(userId, user.birthday), user.interestedIn as Gender[]);
+  }
+
+  /** PRO-50..52. The genders shown are the member's `interestedIn`, so they are saved on the user row. */
+  async updateDiscoverySettings(userId: string, input: UpdateDiscoverySettingsInput): Promise<DiscoverySettingsOutput> {
+    const user = await this.member(userId);
+    const current =
+      (await this.prisma.discoverySettings.findUnique({ where: { userId } })) ?? defaultSettings(userId, user.birthday);
+
+    const maxDistanceKm = input.maxDistanceKm ?? current.maxDistanceKm;
+    const ageMin = input.ageMin ?? current.ageMin;
+    const ageMax = input.ageMax ?? current.ageMax;
+    const widenWhenEmpty = input.widenWhenEmpty ?? current.widenWhenEmpty;
+
+    if (maxDistanceKm < DISCOVERY_LIMITS.maxDistanceMinKm || maxDistanceKm > DISCOVERY_LIMITS.maxDistanceMaxKm) {
+      throw new ProfileError(PROFILE_ERRORS.invalidDistance);
+    }
+    if (ageMin < DISCOVERY_LIMITS.ageMin || ageMax > DISCOVERY_LIMITS.ageMax || ageMin > ageMax) {
+      throw new ProfileError(PROFILE_ERRORS.invalidAgeRange);
+    }
+
+    const values = { maxDistanceKm, ageMin, ageMax, widenWhenEmpty };
+    await this.prisma.$transaction([
+      this.prisma.discoverySettings.upsert({ where: { userId }, create: { userId, ...values }, update: values }),
+      ...(input.showGenders
+        ? [this.prisma.user.update({ where: { id: userId }, data: { interestedIn: [...new Set(input.showGenders)] } })]
+        : []),
+    ]);
+    return this.myDiscoverySettings(userId);
+  }
+
+  /** PRO-60: `ACTIVE` → `PAUSED`. Idempotent; any other status (onboarding, hidden, suspended, …) is refused. */
+  async pauseProfile(userId: string): Promise<MyProfile> {
+    const user = await this.member(userId);
+    if (user.status === MemberStatus.PAUSED) return this.myProfile(userId);
+    if (user.status !== MemberStatus.ACTIVE) this.refusePause(user.status);
+
+    const now = new Date();
+    await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.user.updateMany({
+        where: { id: userId, status: MemberStatus.ACTIVE },
+        data: { status: MemberStatus.PAUSED },
+      });
+      if (!count) throw new ProfileError(PROFILE_ERRORS.pauseNotAllowed);
+      await tx.profile.upsert({ where: { userId }, create: { userId, pausedAt: now }, update: { pausedAt: now } });
+    });
+    return this.myProfile(userId);
+  }
+
+  /** PRO-63: `PAUSED` → `ACTIVE` at once. Idempotent for an active member. */
+  async resumeProfile(userId: string): Promise<MyProfile> {
+    const user = await this.member(userId);
+    if (user.status === MemberStatus.ACTIVE) return this.myProfile(userId);
+    if (user.status !== MemberStatus.PAUSED) this.refusePause(user.status);
+
+    await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.user.updateMany({
+        where: { id: userId, status: MemberStatus.PAUSED },
+        data: { status: MemberStatus.ACTIVE },
+      });
+      if (!count) throw new ProfileError(PROFILE_ERRORS.pauseNotAllowed);
+      await tx.profile.updateMany({ where: { userId }, data: { pausedAt: null } });
+    });
+    return this.myProfile(userId);
+  }
+
+  /** The public view of one member, or `NOT_FOUND` when hidden from this viewer (P3.4). */
+  async publicProfile(viewerId: string, userId: string): Promise<PublicProfile> {
+    const profile = (await this.publicProfiles(viewerId, [userId])).get(userId);
+    if (!profile) throw new ProfileError(PROFILE_ERRORS.notFound);
+    return profile;
+  }
+
+  /**
+   * Batch public view for discovery, matches and chats: a fixed number of
+   * queries whatever the size of `userIds`. Members who are not visible (not
+   * active / paused / hidden, or a blocked pair with the viewer, P2.1) are
+   * absent from the map.
+   */
+  async publicProfiles(viewerId: string, userIds: string[]): Promise<Map<string, PublicProfile>> {
+    const result = new Map<string, PublicProfile>();
+    const ids = [...new Set(userIds)];
+    if (!ids.length) return result;
+
+    const [viewer, users, blocked] = await Promise.all([
+      this.prisma.user.findUnique({ where: { id: viewerId }, select: { lat: true, lng: true } }),
+      this.prisma.user.findMany({ where: { id: { in: ids }, status: { in: VISIBLE_STATUSES } }, select: publicUserSelect }),
+      this.blocks.blockedAmong(viewerId, ids.filter((id) => id !== viewerId)),
+    ]);
+    const visible = users.filter((u) => !blocked.has(u.id));
+    if (!visible.length) return result;
+
+    const visibleIds = visible.map((u) => u.id);
+    const [profiles, photos] = await Promise.all([
+      this.prisma.profile.findMany({ where: { userId: { in: visibleIds } } }),
+      this.photos.visiblePhotos(visibleIds),
+    ]);
+    const profileById = new Map(profiles.map((p) => [p.userId, p]));
+    const now = new Date();
+
+    for (const user of visible) {
+      const profile = profileById.get(user.id);
+      result.set(user.id, {
+        userId: user.id,
+        firstName: user.firstName,
+        age: user.birthday ? ageOn(toDateOnly(user.birthday), now) : null,
+        distanceKm:
+          viewer?.lat != null && viewer.lng != null && user.lat != null && user.lng != null
+            ? displayDistanceKm(viewer.lat, viewer.lng, user.lat, user.lng)
+            : null,
+        photos: photos.get(user.id) ?? [],
+        bio: profile?.bio ?? null,
+        interests: profile?.interests ?? [],
+        jobTitle: profile?.jobTitle ?? null,
+        company: profile?.company ?? null,
+        school: profile?.school ?? null,
+        heightCm: profile?.heightCm ?? null,
+        lookingFor: (profile?.lookingFor as LookingFor | null) ?? null,
+        gender: (profile?.showGender ?? true) ? ((user.gender as Gender | null) ?? null) : null,
+      });
+    }
+    return result;
+  }
+
+  /** PRO-50..51: store the default settings once the birthday is known, so discovery can join on a real row. */
+  @OnEvent(USER_EVENTS.onboarded)
+  async onOnboarded({ userId }: UserLifecycleEvent): Promise<void> {
+    try {
+      const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { birthday: true } });
+      if (!user) return;
+      const { userId: _, ...defaults } = defaultSettings(userId, user.birthday);
+      await this.prisma.discoverySettings.upsert({ where: { userId }, create: { userId, ...defaults }, update: {} });
+    } catch (error) {
+      this.logger.error(`Default discovery settings for ${userId} failed: ${(error as Error).message}`);
+    }
+  }
+
+  /** ACC-61: the purge removes the member's profile and settings. */
+  @OnEvent(USER_EVENTS.purged)
+  async onPurged({ userId }: UserLifecycleEvent): Promise<void> {
+    try {
+      await this.prisma.$transaction([
+        this.prisma.profile.deleteMany({ where: { userId } }),
+        this.prisma.discoverySettings.deleteMany({ where: { userId } }),
+      ]);
+    } catch (error) {
+      this.logger.error(`Profile purge for ${userId} failed: ${(error as Error).message}`);
+    }
+  }
+
+  private refusePause(status: string): never {
+    if (status === MemberStatus.ONBOARDING) throw new ProfileError(PROFILE_ERRORS.onboardingRequired);
+    throw new ProfileError(PROFILE_ERRORS.pauseNotAllowed);
+  }
+
+  private async member(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { status: true, birthday: true, interestedIn: true },
+    });
+    if (!user || user.status === MemberStatus.DELETED) throw new ProfileError(PROFILE_ERRORS.notFound);
+    return user;
+  }
+}
+
+/** Trim and collapse whitespace runs (newlines kept, at most one blank line); empty → null. */
+function cleanText(raw: string | null): string | null {
+  if (raw === null) return null;
+  const value = raw
+    .normalize('NFC')
+    .replace(/[^\S\n]+/g, ' ')
+    .replace(/ *\n */g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  return value || null;
+}
+
+/** PRO-51: own age ± 5, clamped to 18–80; the full range when the birthday is unknown. */
+function defaultSettings(userId: string, birthday: Date | null): Omit<DiscoverySettings, 'createdAt' | 'updatedAt'> {
+  const { ageMin: lo, ageMax: hi, ageDefaultSpread: spread } = DISCOVERY_LIMITS;
+  const age = birthday ? ageOn(toDateOnly(birthday), new Date()) : null;
+  const clamp = (n: number) => Math.min(hi, Math.max(lo, n));
+  return {
+    userId,
+    maxDistanceKm: DISCOVERY_LIMITS.maxDistanceDefaultKm,
+    ageMin: age === null ? lo : clamp(age - spread),
+    ageMax: age === null ? hi : clamp(age + spread),
+    widenWhenEmpty: DISCOVERY_LIMITS.widenWhenEmptyDefault,
+  };
+}
+
+function toSettingsOutput(
+  row: Pick<DiscoverySettings, 'maxDistanceKm' | 'ageMin' | 'ageMax' | 'widenWhenEmpty'>,
+  showGenders: Gender[],
+): DiscoverySettingsOutput {
+  return {
+    maxDistanceKm: row.maxDistanceKm,
+    ageMin: row.ageMin,
+    ageMax: row.ageMax,
+    widenWhenEmpty: row.widenWhenEmpty,
+    showGenders,
+  };
+}
+
+function toMyProfile(profile: Profile | null, status: string): MyProfile {
+  return {
+    bio: profile?.bio ?? null,
+    jobTitle: profile?.jobTitle ?? null,
+    company: profile?.company ?? null,
+    school: profile?.school ?? null,
+    heightCm: profile?.heightCm ?? null,
+    lookingFor: (profile?.lookingFor as LookingFor | null) ?? null,
+    interests: profile?.interests ?? [],
+    showGender: profile?.showGender ?? true,
+    paused: status === MemberStatus.PAUSED,
+    pausedAt: status === MemberStatus.PAUSED ? (profile?.pausedAt ?? null) : null,
+  };
+}
+
+/** PRO-11: great-circle distance in whole km, rounded up, minimum 1. */
+export function displayDistanceKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const rad = Math.PI / 180;
+  const dLat = (lat2 - lat1) * rad;
+  const dLng = (lng2 - lng1) * rad;
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLng / 2) ** 2;
+  return Math.max(1, Math.ceil(2 * 6371 * Math.asin(Math.sqrt(a))));
+}

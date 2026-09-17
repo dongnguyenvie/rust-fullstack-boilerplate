@@ -1,12 +1,14 @@
 export { AdminAuditEvent } from './admin-audit-event/admin-audit-event.model';
 export { AppConfig } from './app-config/app-config.model';
 export { Consent } from './consent/consent.model';
+export { DiscoverySettings } from './discovery-settings/discovery-settings.model';
 export { File } from './file/file.model';
 export { Identity } from './identity/identity.model';
 export { LegalDocument } from './legal-document/legal-document.model';
 export { PermissionCount } from './permission/permission-count.output';
 export { Permission } from './permission/permission.model';
 export { Photo } from './photo/photo.model';
+export { Profile } from './profile/profile.model';
 export { RoleCount } from './role/role-count.output';
 export { Role } from './role/role.model';
 export { RolePermission } from './role-permission/role-permission.model';

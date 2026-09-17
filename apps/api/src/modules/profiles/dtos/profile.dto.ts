@@ -1,0 +1,54 @@
+import { Field, ID, Int, ObjectType } from '@nestjs/graphql';
+import { Gender, LookingFor } from '@repo/core';
+import { PhotoOutput } from '@modules/photos/dtos/photo.dto';
+
+/** The signed-in member's own profile fields (PRO-30..37) and pause state (PRO-60). */
+@ObjectType()
+export class MyProfile {
+  @Field(() => String, { nullable: true }) bio: string | null;
+  @Field(() => String, { nullable: true }) jobTitle: string | null;
+  @Field(() => String, { nullable: true }) company: string | null;
+  @Field(() => String, { nullable: true }) school: string | null;
+  @Field(() => Int, { nullable: true }) heightCm: number | null;
+  @Field(() => LookingFor, { nullable: true }) lookingFor: LookingFor | null;
+  /** Keys from the interest catalog in `@repo/core`; labels come from the client locale files. */
+  @Field(() => [String]) interests: string[];
+  @Field() showGender: boolean;
+  @Field() paused: boolean;
+  @Field(() => Date, { nullable: true }) pausedAt: Date | null;
+}
+
+/**
+ * What another member may see (P3, PRO-11, PRO-25). Never birthday, coordinates,
+ * email or account status.
+ */
+@ObjectType()
+export class PublicProfile {
+  @Field(() => ID) userId: string;
+  @Field(() => String, { nullable: true }) firstName: string | null;
+  @Field(() => Int, { nullable: true }) age: number | null;
+  /** Whole km from the viewer, rounded up, minimum 1; null when either side has no location. */
+  @Field(() => Int, { nullable: true }) distanceKm: number | null;
+  /** Approved photos only, in position order. */
+  @Field(() => [PhotoOutput]) photos: PhotoOutput[];
+  @Field(() => String, { nullable: true }) bio: string | null;
+  @Field(() => [String]) interests: string[];
+  @Field(() => String, { nullable: true }) jobTitle: string | null;
+  @Field(() => String, { nullable: true }) company: string | null;
+  @Field(() => String, { nullable: true }) school: string | null;
+  @Field(() => Int, { nullable: true }) heightCm: number | null;
+  @Field(() => LookingFor, { nullable: true }) lookingFor: LookingFor | null;
+  /** Only when the member chose to show it (PRO-5). */
+  @Field(() => Gender, { nullable: true }) gender: Gender | null;
+}
+
+/** PRO-50..53. `showGenders` is the member's `interestedIn` (PRO-52). */
+@ObjectType()
+export class DiscoverySettingsOutput {
+  @Field(() => Int) maxDistanceKm: number;
+  @Field(() => Int) ageMin: number;
+  /** 80 means "80 and over". */
+  @Field(() => Int) ageMax: number;
+  @Field(() => [Gender]) showGenders: Gender[];
+  @Field() widenWhenEmpty: boolean;
+}
