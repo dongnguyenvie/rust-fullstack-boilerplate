@@ -7,6 +7,7 @@ import { PrismaService } from '@core/prisma/prisma.service';
 import { ConsentService } from '@modules/auth/services/consent.service';
 import { PhotosService, PhotoModerationStatus, PHOTOS_MIN } from '@modules/photos';
 import { fromDateOnly, toDateOnly } from '@modules/@shared/utils/date.util';
+import { assertNoContactInfo } from '@modules/@shared/validators/no-contact-info.validator';
 import { UserError } from './errors/user-error';
 import { Me, OnboardingStatus } from './dtos/me.dto';
 import { UpdateLocationInput, UpdateOnboardingInput } from './dtos/onboarding.input';
@@ -175,13 +176,14 @@ export class UsersService {
     return user;
   }
 
-  /** PRO-3: 1–30 characters after trimming; letters, spaces, `-`, `'`. Text rules (PRO-70) come with profiles. */
+  /** PRO-3: 1–30 characters after trimming; letters, spaces, `-`, `'`; then the contact-info rules (PRO-70). */
   private firstName(raw: string): string {
     const name = raw.trim().replace(/\s+/g, ' ').normalize('NFC');
     const length = [...name].length;
     if (length < 1 || length > FIRST_NAME_MAX || !FIRST_NAME_PATTERN.test(name)) {
       throw new UserError(USER_ERRORS.invalidFirstName);
     }
+    assertNoContactInfo(name, 'firstName');
     return name;
   }
 

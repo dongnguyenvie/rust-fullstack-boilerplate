@@ -3,8 +3,7 @@ import { MemberStatus } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
 import { ProfilesService } from '../profiles/profiles.service';
-import { PublicProfile } from '../profiles/dtos/profile.dto';
-import { DiscoveryDeck } from './dtos/deck.dto';
+import { DeckCard, DiscoveryDeck } from './dtos/deck.dto';
 import { deckQuery, type DeckFilters, type DeckRow, type DeckViewer } from './deck.query';
 import { decodeCursor, encodeCursor } from './discovery.cursor';
 import {
@@ -14,6 +13,7 @@ import {
   DECK_PAGE_MAX,
   DISCOVERY_ERRORS,
   MAX_DISTANCE_KM,
+  PREVIEW_DISTANCE_KM,
   SERVED_MAX,
   SERVED_TTL_S,
   WIDEN_AGE_YEARS,
@@ -78,14 +78,16 @@ export class DiscoveryService {
     const day = cursor?.day ?? new Date().toISOString().slice(0, 10);
     let step = Math.min(cursor?.step ?? 0, ladder.length - 1);
 
-    const [excluded, served, likedYouIds] = await Promise.all([
+    const [excluded, served, likedYouIds, superLikedYouIds] = await Promise.all([
       this.exclusions.excludedUserIds(viewerId),
       this.servedIds(viewerId),
       this.exclusions.likedViewerIds(viewerId),
+      this.exclusions.superLikedViewerIds(viewerId),
     ]);
     const skip = new Set<string>([...excluded, ...served]);
+    const superLiked = new Set(superLikedYouIds);
 
-    const cards: PublicProfile[] = [];
+    const cards: DeckCard[] = [];
     let reached = step;
     for (; step < ladder.length && cards.length < size; step++) {
       reached = step;
@@ -98,6 +100,7 @@ export class DiscoveryService {
             filters: ladder[step]!.filters,
             excludeIds: [...skip],
             likedYouIds,
+            superLikedYouIds,
             day,
             limit: need + 5,
           }),
@@ -108,7 +111,7 @@ export class DiscoveryService {
         const found = await this.profiles.publicProfiles(viewerId, ids);
         for (const id of ids) {
           const card = found.get(id);
-          if (card && cards.length < size) cards.push(card);
+          if (card && cards.length < size) cards.push({ ...card, superLikedYou: superLiked.has(id) });
           else if (card) skip.delete(id); // fetched but not used: still unserved
         }
         if (rows.length < need + 5) break;
@@ -125,6 +128,16 @@ export class DiscoveryService {
       exhausted,
       paused: false,
     };
+  }
+
+  /**
+   * PRO-40: the viewer's own card exactly as the deck renders it: approved
+   * photos only, distance fixed to 1 km, never super liked.
+   */
+  async myCardPreview(viewerId: string): Promise<DeckCard> {
+    const card = (await this.profiles.publicProfiles(viewerId, [viewerId])).get(viewerId);
+    if (!card) throw new DiscoveryError(DISCOVERY_ERRORS.onboardingRequired);
+    return { ...card, distanceKm: PREVIEW_DISTANCE_KM, superLikedYou: false };
   }
 
   private async servedIds(viewerId: string): Promise<string[]> {

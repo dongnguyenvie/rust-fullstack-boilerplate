@@ -135,7 +135,7 @@ async function likeDevAccount(demoIds: string[]) {
   }
   try {
     for (const id of sample(demoIds, Math.min(15, demoIds.length))) {
-      await prisma.$executeRaw`INSERT INTO swipes (swiper_id, target_id, action) VALUES (${id}::uuid, ${dev.id}::uuid, 'LIKE') ON CONFLICT DO NOTHING`;
+      await prisma.$executeRaw`INSERT INTO swipes (id, swiper_id, target_id, action) VALUES (gen_random_uuid(), ${id}::uuid, ${dev.id}::uuid, 'LIKE') ON CONFLICT DO NOTHING`;
     }
     console.log('demo members pre-liked the dev account');
   } catch (error) {

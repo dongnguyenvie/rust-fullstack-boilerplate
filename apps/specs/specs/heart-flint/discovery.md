@@ -14,7 +14,9 @@ like, limits, rewind). Principles: [P2, P3, P5, P6, P7](/specs/heart-flint/_inde
 
 - **DIS-1** Only a member with status `active` and a stored location can request
   a deck or swipe. `onboarding` → `ONBOARDING_REQUIRED`; `paused` → empty deck
-  with `paused: true` ([PRO-61](/specs/heart-flint/profile)).
+  with `paused: true` ([PRO-61](/specs/heart-flint/profile)). `swipe` and
+  `rewind` by a paused member → `PROFILE_PAUSED`; no stored location →
+  `LOCATION_REQUIRED` (as DIS-24).
 
 ## Deck query
 
@@ -45,6 +47,8 @@ from the swipes, matches and safety modules, which register a
 ## Ordering and paging
 
 - **DIS-10** Order of candidates:
+  0. members who super liked V and whom V has not swiped, newest super like
+     first (DIS-42);
   1. a share (half, chosen per viewer and day) of the members who already liked
      V and whom V has not swiped: they jump to the front;
   2. everyone else, including the rest of the likers, grouped by activity: within
@@ -52,7 +56,9 @@ from the swipes, matches and safety modules, which register a
      blurred with a per-viewer, per-day random jitter (distance × 0.8–1.2), then
      by user id. "Activity" is the newest live session, else the last location update.
   A like never fully decides the order, so the deck does not reveal who liked V.
-  Super likes get their own boost when they ship ([DIS-42](/specs/heart-flint/discovery)).
+  The liked and super-liked lists come from the swipes module's
+  `DiscoveryExclusionProvider` (`likedViewerIds`, `superLikedViewerIds`), which
+  also excludes everyone V swiped (DIS-3).
 - **DIS-11** The order is deterministic for the same viewer, day and data. The
   API keeps the ids it served to V in Redis for 30 minutes so a refetch does not
   repeat cards V has not swiped yet; nothing else is cached.
@@ -62,7 +68,9 @@ from the swipes, matches and safety modules, which register a
 - **DIS-13** Card payload: `userId`, `firstName`, `age`, `distanceKm` (whole km,
   rounded up, minimum 1), approved photos in position order, `bio`, `interests`,
   `jobTitle`, `company`, `school`, `heightCm`, `lookingFor`, `gender` (only if
-  `showGender`), `superLikedYou` (boolean). Never included: birthday, email,
+  `showGender`), `superLikedYou` (boolean). GraphQL type `DeckCard` (the
+  `PublicProfile` fields plus `superLikedYou`); `myCardPreview` (PRO-40) returns
+  the same type with `distanceKm = 1` and `superLikedYou = false`. Never included: birthday, email,
   coordinates, `last_active_at`, whether C liked V.
 - **DIS-14** Opening a card's full profile (`profileCard(userId)`) returns the
   same shape and applies DIS-2, DIS-3 (except "already swiped") and the block
@@ -91,12 +99,18 @@ from the swipes, matches and safety modules, which register a
 - **DIS-25** `swipe(targetId, action)` with `action` ∈ `like`, `pass`,
   `super_like`. One swipe per ordered pair (unique `swiper_id, target_id`).
 - **DIS-26** The target must be a candidate by DIS-2 and DIS-3 (or currently in
-  V's likes-you list); otherwise `NOT_FOUND`.
-- **DIS-27** Repeating a swipe on the same target returns the original result and
-  consumes no allowance. A swipe cannot be changed except by rewind (DIS-50).
+  V's likes-you list); otherwise `NOT_FOUND`. The 30-day activity rule of DIS-2
+  and the two-way filters (DIS-4) are not re-checked at swipe time, so a card the
+  client already holds can always be swiped.
+- **DIS-27** Repeating a swipe on the same target with the same action returns the
+  original result and consumes no allowance. A swipe cannot be changed except by
+  rewind (DIS-50): a different action on a swiped target → `ALREADY_SWIPED` (with
+  the stored `action`).
 - **DIS-28** A `like` or `super_like` may create a match
   ([MAT-1](/specs/heart-flint/matching)); the response is
-  `{ swipeId, match: Match | null }`.
+  `{ swipe: { id, targetId, action, createdAt }, match: { matchId, createdAt } | null, limits }`
+  where `limits` is the `swipeLimits` shape (DIS-36). The matches module builds
+  the "It's a match" payload (MAT-10) from `matchId`.
 - **DIS-29** A `pass` is never shown, counted or notified to the target (P3.3).
 
 ## Free like limit
@@ -113,6 +127,15 @@ from the swipes, matches and safety modules, which register a
   `RATE_LIMITED`.
 - **DIS-34** A like that creates a match counts against the limit like any other.
 - **DIS-35** Rewinding a like (DIS-50) gives that like back.
+- **DIS-36** `swipeLimits` query: `likesRemaining` (`null` = unlimited),
+  `likesResetAt`, `superLikesRemaining` (`null` = unlimited), `superLikesResetAt`
+  (always the next local midnight), `canRewind` (has the entitlement and DIS-52 /
+  DIS-53 allow the last swipe to be undone).
+- **DIS-37** Allowances are counted in Redis: likes in a rolling window per
+  member (recorded for every tier, so a lapsed plan falls back with the last 12 h
+  already counted), super likes per local day, and the DIS-33 anti-bot window.
+  The allowance is reserved before the swipe is stored and given back if the
+  insert fails. Losing Redis data only ever gives allowance back, never takes it.
 
 ## Super likes
 
@@ -129,12 +152,16 @@ from the swipes, matches and safety modules, which register a
 
 ## Rewind
 
-- **DIS-50** Rewind undoes V's most recent swipe: the swipe row is deleted and the
-  card comes back as the first card of V's deck.
+- **DIS-50** Rewind undoes V's most recent swipe: the swipe row is moved from
+  `swipes` to `swipe_rewinds` (with `undone_at`), so the unique pair is free and
+  the card can be swiped again. The response is `{ swipe, limits }` with the undone
+  swipe; the client puts the card it still holds back on top of its deck. The
+  next deck page includes the member again (no longer excluded by DIS-3).
 - **DIS-51** Only `plus` and `gold` members can rewind → else
   `ENTITLEMENT_REQUIRED` (P7.3).
 - **DIS-52** Only one level: after a rewind, the swipe before it cannot be
-  rewound. A new swipe makes rewind available again for that new swipe.
+  rewound. A new swipe makes rewind available again for that new swipe. (Only a
+  swipe newer than the latest `swipe_rewinds.undone_at` is rewindable.)
 - **DIS-53** A swipe that created a match cannot be rewound →
   `REWIND_NOT_ALLOWED`. Also refused if the target has since liked V back and a
   match exists.
@@ -143,12 +170,21 @@ from the swipes, matches and safety modules, which register a
   super like is not recalled.
 - **DIS-55** No limit on the number of rewinds per day for paid members.
 
+## Events
+
+- **DIS-60** After commit, `swipes` emits `swipe.liked` and `swipe.superLiked`
+  (`swipeId`, `swiperId`, `targetId`, `action`, `matchId | null`, `createdAt`) and
+  `swipe.rewound` for an undone like or super like. Passes emit nothing (DIS-29).
+  Notifications (DIS-42 push) and analytics listen.
+
 ## Error codes
 
 | Code | Rule |
 |---|---|
 | `ONBOARDING_REQUIRED` | DIS-1 |
-| `LOCATION_REQUIRED` | DIS-24 |
+| `LOCATION_REQUIRED` | DIS-1, DIS-24 |
+| `PROFILE_PAUSED` | DIS-1 |
+| `ALREADY_SWIPED` | DIS-27 |
 | `NOT_FOUND` | DIS-14, DIS-26 |
 | `LIKE_LIMIT_REACHED` | DIS-31 |
 | `RATE_LIMITED` | DIS-33 |

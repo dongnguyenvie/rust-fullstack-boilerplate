@@ -1,0 +1,57 @@
+/**
+ * Swipes and plan limits (discovery.md DIS-25..55, subscriptions.md SUB-1..3).
+ * Stored as strings in the database and exposed as GraphQL enums by the API.
+ */
+
+/** DIS-25: what a member does with a card. */
+export enum SwipeAction {
+  LIKE = 'LIKE',
+  PASS = 'PASS',
+  SUPER_LIKE = 'SUPER_LIKE',
+}
+
+/** SUB-4: a member's tier is the highest active subscription; `FREE` without one. */
+export enum SubscriptionTier {
+  FREE = 'FREE',
+  PLUS = 'PLUS',
+  GOLD = 'GOLD',
+}
+
+/** Paid features the API enforces (P7.3, SUB table "Entitlements"). */
+export enum Entitlement {
+  UNLIMITED_LIKES = 'UNLIMITED_LIKES',
+  REWIND = 'REWIND',
+  /** MAT-28: see who liked me and like back. */
+  LIKES_YOU = 'LIKES_YOU',
+}
+
+/** Counted allowances. `null` quota means unlimited. */
+export enum QuotaKind {
+  /** Likes per rolling `SWIPE_LIMITS.likeWindowHours` (DIS-30). */
+  LIKES = 'LIKES',
+  /** Super likes per local day (DIS-40). */
+  SUPER_LIKES = 'SUPER_LIKES',
+}
+
+/** SUB entitlements table: which tier grants what. Gold includes everything in Plus (SUB-5). */
+export const TIER_ENTITLEMENTS: Record<SubscriptionTier, readonly Entitlement[]> = {
+  [SubscriptionTier.FREE]: [],
+  [SubscriptionTier.PLUS]: [Entitlement.UNLIMITED_LIKES, Entitlement.REWIND],
+  [SubscriptionTier.GOLD]: [Entitlement.UNLIMITED_LIKES, Entitlement.REWIND, Entitlement.LIKES_YOU],
+};
+
+/** SUB-1, SUB-2: allowance per tier; `null` = unlimited. */
+export const TIER_QUOTAS: Record<SubscriptionTier, Record<QuotaKind, number | null>> = {
+  [SubscriptionTier.FREE]: { [QuotaKind.LIKES]: 50, [QuotaKind.SUPER_LIKES]: 1 },
+  [SubscriptionTier.PLUS]: { [QuotaKind.LIKES]: null, [QuotaKind.SUPER_LIKES]: 5 },
+  [SubscriptionTier.GOLD]: { [QuotaKind.LIKES]: null, [QuotaKind.SUPER_LIKES]: 5 },
+};
+
+/** DIS-30..33: windows and the anti-bot cap that applies to every tier. */
+export const SWIPE_LIMITS = {
+  /** DIS-30: the free like limit is per rolling window of this length. */
+  likeWindowHours: 12,
+  /** DIS-33: likes + super likes per rolling 24 h, any tier. */
+  antiBotSendsPerDay: 1000,
+  antiBotWindowHours: 24,
+} as const;

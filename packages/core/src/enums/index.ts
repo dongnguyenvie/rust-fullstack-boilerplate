@@ -6,3 +6,4 @@ export * from './file-media.enum';
 export * from './auth.enum';
 export * from './member.enum';
 export * from './profile.enum';
+export * from './swipe.enum';

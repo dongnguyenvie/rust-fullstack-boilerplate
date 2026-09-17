@@ -30,6 +30,8 @@ export interface DeckQueryInput {
   filters: DeckFilters;
   excludeIds: string[];
   likedYouIds: string[];
+  /** Super likers, newest first: always at the very front, in that order (DIS-42). */
+  superLikedYouIds: string[];
   /** UTC day (YYYY-MM-DD) seeding the per-viewer jitter. */
   day: string;
   limit: number;
@@ -62,7 +64,8 @@ export function boundingBox(lat: number, lng: number, km: number) {
  * The bounding box uses the `users(lat, lng)` index, haversine then trims the
  * box to the true radius, and both sides' filters are applied before ordering.
  *
- * Order: a share of the members who liked the viewer first, then by how
+ * Order: members who super liked the viewer (newest first), then a share of
+ * the members who liked the viewer, then by how
  * recently active (24 h / 7 d / 30 d), then by distance blurred with a
  * per-viewer, per-day jitter so two viewers (or two days) do not see the same deck.
  */
@@ -78,6 +81,7 @@ export function deckQuery(input: DeckQueryInput): Prisma.Sql {
   const viewerAge = Prisma.sql`date_part('year', age(CURRENT_DATE, ${viewer.birthday}::date))`;
   const exclude = Prisma.sql`${input.excludeIds}::uuid[]`;
   const likedYou = Prisma.sql`${input.likedYouIds}::uuid[]`;
+  const superLikedYou = Prisma.sql`${input.superLikedYouIds}::uuid[]`;
 
   return Prisma.sql`
     SELECT c.id, c.distance_km
@@ -119,11 +123,13 @@ export function deckQuery(input: DeckQueryInput): Prisma.Sql {
       AND c.active_at >= now() - make_interval(days => ${ACTIVE_WITHIN_DAYS})
     ORDER BY
       CASE
-        WHEN c.id = ANY(${likedYou}) AND ${jitter('liked')} < ${LIKED_YOU_FRONT_SHARE}::float8 THEN 0
-        WHEN c.active_at >= now() - interval '24 hours' THEN 1
-        WHEN c.active_at >= now() - interval '7 days' THEN 2
-        ELSE 3
+        WHEN c.id = ANY(${superLikedYou}) THEN 0
+        WHEN c.id = ANY(${likedYou}) AND ${jitter('liked')} < ${LIKED_YOU_FRONT_SHARE}::float8 THEN 1
+        WHEN c.active_at >= now() - interval '24 hours' THEN 2
+        WHEN c.active_at >= now() - interval '7 days' THEN 3
+        ELSE 4
       END,
+      array_position(${superLikedYou}, c.id) NULLS LAST,
       c.distance_km * (1 - ${DISTANCE_JITTER / 2}::float8 + ${DISTANCE_JITTER}::float8 * ${jitter('dist')}),
       c.id
     LIMIT ${limit}`;

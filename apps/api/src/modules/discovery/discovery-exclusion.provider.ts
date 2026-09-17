@@ -12,6 +12,8 @@ export interface DiscoveryExclusionProvider {
    * Optional: only the swipes module implements it.
    */
   likedViewerIds?(viewerId: string): Promise<string[]>;
+  /** Members who super liked the viewer and are still unswiped, newest first (DIS-42). Optional, swipes only. */
+  superLikedViewerIds?(viewerId: string): Promise<string[]>;
 }
 
 /** Collects providers; modules call `register` from `onModuleInit`. */
@@ -30,6 +32,11 @@ export class DiscoveryExclusions {
 
   async likedViewerIds(viewerId: string): Promise<string[]> {
     const lists = await Promise.all(this.providers.map((p) => p.likedViewerIds?.(viewerId) ?? []));
+    return [...new Set(lists.flat())];
+  }
+
+  async superLikedViewerIds(viewerId: string): Promise<string[]> {
+    const lists = await Promise.all(this.providers.map((p) => p.superLikedViewerIds?.(viewerId) ?? []));
     return [...new Set(lists.flat())];
   }
 }

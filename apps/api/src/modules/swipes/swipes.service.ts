@@ -1,0 +1,289 @@
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
+import { Entitlement, MemberStatus, QuotaKind, SwipeAction } from '@repo/core';
+import type { Prisma, Swipe } from '@core/prisma/generated';
+import { PrismaService } from '@core/prisma/prisma.service';
+import { MIN_APPROVED_PHOTOS } from '@modules/discovery';
+import { PhotoModerationStatus } from '@modules/photos';
+import { BLOCK_CHECKER, type BlockChecker } from '@modules/profiles';
+import { isUniqueViolation } from '@modules/@shared/utils/unique-violation.util';
+import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.constants';
+import { RewindResult, SwipeLimits, SwipeMatch, SwipeOutput, SwipeResult } from './dtos/swipe.dto';
+import { ENTITLEMENT_SERVICE, type EntitlementService } from './entitlements';
+import { SwipeError } from './errors/swipe-error';
+import { SwipeAllowanceService } from './services/swipe-allowance.service';
+import { SWIPE_MATCHER, type SwipeMatcher } from './swipe-matcher';
+import { SWIPE_ERRORS, SWIPE_EVENTS, type SwipeEvent } from './swipes.constants';
+
+const POSITIVE: string[] = [SwipeAction.LIKE, SwipeAction.SUPER_LIKE];
+
+interface Swiper {
+  id: string;
+  timeZone: string;
+}
+
+/**
+ * Like, pass and super like (DIS-25..29), the free like limit (DIS-30..35),
+ * super likes (DIS-40..43) and rewind (DIS-50..55). Match creation is the
+ * matches module's, through `SWIPE_MATCHER`; plan values come from
+ * `ENTITLEMENT_SERVICE`.
+ */
+@Injectable()
+export class SwipesService {
+  private readonly logger = new Logger(SwipesService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly allowance: SwipeAllowanceService,
+    private readonly events: EventEmitter2,
+    @Inject(BLOCK_CHECKER) private readonly blocks: BlockChecker,
+    @Inject(SWIPE_MATCHER) private readonly matcher: SwipeMatcher,
+    @Inject(ENTITLEMENT_SERVICE) private readonly entitlements: EntitlementService,
+  ) {}
+
+  async swipe(userId: string, targetId: string, action: SwipeAction): Promise<SwipeResult> {
+    if (targetId === userId) throw new SwipeError(SWIPE_ERRORS.notFound);
+    const swiper = await this.swiper(userId);
+
+    const existing = await this.findSwipe(userId, targetId);
+    if (existing) return this.replay(swiper, existing, action);
+
+    await this.assertTarget(userId, targetId);
+    const now = new Date();
+    const refund = await this.reserve(swiper, targetId, action, now);
+
+    let swipe: Swipe;
+    let match: SwipeMatch | null;
+    try {
+      ({ swipe, match } = await this.prisma.$transaction(async (tx) => {
+        await lockSwiper(tx, userId);
+        const row = await tx.swipe.create({ data: { swiperId: userId, targetId, action, createdAt: now } });
+        const made = POSITIVE.includes(action) ? await this.matcher.onPositiveSwipe(tx, row) : null;
+        return { swipe: row, match: made };
+      }));
+    } catch (error) {
+      await refund();
+      if (!isUniqueViolation(error)) throw error;
+      // DIS-27: a concurrent identical request won the insert.
+      const winner = await this.findSwipe(userId, targetId);
+      if (!winner) throw error;
+      return this.replay(swiper, winner, action);
+    }
+
+    this.emit(swipe, match?.matchId ?? null);
+    return { swipe: toSwipeOutput(swipe), match, limits: await this.limitsFor(swiper) };
+  }
+
+  async swipeLimits(userId: string): Promise<SwipeLimits> {
+    return this.limitsFor(await this.swiper(userId));
+  }
+
+  /** DIS-50..55: undo the member's most recent swipe. */
+  async rewind(userId: string): Promise<RewindResult> {
+    const swiper = await this.swiper(userId);
+    if (!(await this.entitlements.has(userId, Entitlement.REWIND))) {
+      throw new SwipeError(SWIPE_ERRORS.entitlementRequired, { entitlement: Entitlement.REWIND });
+    }
+
+    const swipe = await this.prisma.$transaction(async (tx) => {
+      await lockSwiper(tx, userId);
+      const last = await this.rewindable(tx, userId);
+      if (!last) throw new SwipeError(SWIPE_ERRORS.rewindNotAllowed);
+      await tx.swipe.delete({ where: { id: last.id } });
+      await tx.swipeRewind.create({
+        data: { swipeId: last.id, swiperId: userId, targetId: last.targetId, action: last.action, swipedAt: last.createdAt },
+      });
+      return last;
+    });
+
+    // DIS-35, DIS-54: give the allowance back.
+    if (swipe.action === SwipeAction.LIKE) await this.allowance.refundLike(userId, swipe.targetId);
+    if (swipe.action === SwipeAction.SUPER_LIKE) await this.allowance.refundSuperLike(userId, swiper.timeZone);
+    if (POSITIVE.includes(swipe.action)) {
+      await this.allowance.refundSend(userId, swipe.targetId);
+      this.events.emit(SWIPE_EVENTS.rewound, toEvent(swipe, null));
+    }
+    return { swipe: toSwipeOutput(swipe), limits: await this.limitsFor(swiper) };
+  }
+
+  /** The subset of `candidateIds` that `viewerId` has swiped (DIS-3). One query for the whole batch. */
+  async swipedAmong(viewerId: string, candidateIds: string[]): Promise<Set<string>> {
+    if (!candidateIds.length) return new Set();
+    const rows = await this.prisma.swipe.findMany({
+      where: { swiperId: viewerId, targetId: { in: candidateIds } },
+      select: { targetId: true },
+    });
+    return new Set(rows.map((r) => r.targetId));
+  }
+
+  /** ACC-61: the purge removes swipes sent and received. */
+  @OnEvent(USER_EVENTS.purged)
+  async onPurged({ userId }: UserLifecycleEvent): Promise<void> {
+    try {
+      const either = { OR: [{ swiperId: userId }, { targetId: userId }] };
+      await this.prisma.$transaction([
+        this.prisma.swipe.deleteMany({ where: either }),
+        this.prisma.swipeRewind.deleteMany({ where: either }),
+      ]);
+    } catch (error) {
+      this.logger.error(`Swipe purge for ${userId} failed: ${(error as Error).message}`);
+    }
+  }
+
+  private findSwipe(swiperId: string, targetId: string) {
+    return this.prisma.swipe.findUnique({ where: { swiperId_targetId: { swiperId, targetId } } });
+  }
+
+  /** DIS-27: the same action again returns the original result and uses no allowance; another action is refused. */
+  private async replay(swiper: Swiper, existing: Swipe, action: SwipeAction): Promise<SwipeResult> {
+    if (existing.action !== action) throw new SwipeError(SWIPE_ERRORS.alreadySwiped, { action: existing.action });
+    const match = POSITIVE.includes(existing.action)
+      ? await this.matcher.matchBetween(this.prisma, swiper.id, existing.targetId)
+      : null;
+    return { swipe: toSwipeOutput(existing), match, limits: await this.limitsFor(swiper) };
+  }
+
+  /** Takes the like / super-like / anti-bot allowance and returns how to give it back. Passes are free (DIS-30). */
+  private async reserve(swiper: Swiper, targetId: string, action: SwipeAction, now: Date): Promise<() => Promise<void>> {
+    if (action === SwipeAction.PASS) return async () => undefined;
+    const userId = swiper.id;
+
+    const botResetsAt = await this.allowance.reserveSend(userId, targetId, now);
+    if (botResetsAt) throw new SwipeError(SWIPE_ERRORS.rateLimited, { resetsAt: botResetsAt });
+
+    if (action === SwipeAction.LIKE) {
+      const limit = await this.entitlements.quota(userId, QuotaKind.LIKES);
+      const resetsAt = await this.allowance.reserveLike(userId, targetId, limit, now);
+      if (resetsAt) {
+        await this.allowance.refundSend(userId, targetId);
+        throw new SwipeError(SWIPE_ERRORS.likeLimitReached, { resetsAt });
+      }
+      return async () => {
+        await Promise.all([this.allowance.refundLike(userId, targetId), this.allowance.refundSend(userId, targetId)]);
+      };
+    }
+
+    const limit = (await this.entitlements.quota(userId, QuotaKind.SUPER_LIKES)) ?? Number.MAX_SAFE_INTEGER;
+    if (!(await this.allowance.reserveSuperLike(userId, swiper.timeZone, limit, now))) {
+      await this.allowance.refundSend(userId, targetId);
+      throw new SwipeError(SWIPE_ERRORS.superLikeLimitReached, {
+        resetsAt: this.allowance.nextLocalMidnight(swiper.timeZone, now),
+      });
+    }
+    return async () => {
+      await Promise.all([
+        this.allowance.refundSuperLike(userId, swiper.timeZone, now),
+        this.allowance.refundSend(userId, targetId),
+      ]);
+    };
+  }
+
+  private async limitsFor(swiper: Swiper): Promise<SwipeLimits> {
+    const now = new Date();
+    const [likeLimit, superLimit, rewindPlan] = await Promise.all([
+      this.entitlements.quota(swiper.id, QuotaKind.LIKES),
+      this.entitlements.quota(swiper.id, QuotaKind.SUPER_LIKES),
+      this.entitlements.has(swiper.id, Entitlement.REWIND),
+    ]);
+    const [likes, superUsed, rewindable] = await Promise.all([
+      likeLimit === null ? null : this.allowance.likeWindow(swiper.id, now),
+      this.allowance.superLikesUsed(swiper.id, swiper.timeZone, now),
+      rewindPlan ? this.rewindable(this.prisma, swiper.id) : null,
+    ]);
+
+    const likesRemaining = likeLimit === null || !likes ? null : Math.max(0, likeLimit - likes.used);
+    return {
+      likesRemaining,
+      likesResetAt: likesRemaining === null || likesRemaining === likeLimit ? null : (likes?.oldestExpiresAt ?? null),
+      superLikesRemaining: superLimit === null ? null : Math.max(0, superLimit - superUsed),
+      superLikesResetAt: this.allowance.nextLocalMidnight(swiper.timeZone, now),
+      canRewind: !!rewindable,
+    };
+  }
+
+  /**
+   * DIS-50..53: the most recent swipe, if it was made after the last rewind
+   * (one level only) and the pair has no match.
+   */
+  private async rewindable(tx: Prisma.TransactionClient, userId: string): Promise<Swipe | null> {
+    const [last, fence] = await Promise.all([
+      tx.swipe.findFirst({ where: { swiperId: userId }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }] }),
+      tx.swipeRewind.findFirst({ where: { swiperId: userId }, orderBy: { undoneAt: 'desc' }, select: { undoneAt: true } }),
+    ]);
+    if (!last || (fence && last.createdAt <= fence.undoneAt)) return null;
+    if (await this.matcher.matchBetween(tx, userId, last.targetId)) return null;
+    return last;
+  }
+
+  /** DIS-1, DIS-24: only an active member with a stored location swipes. */
+  private async swiper(userId: string): Promise<Swiper> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, status: true, lat: true, lng: true, timeZone: true },
+    });
+    if (!user || user.status === MemberStatus.DELETED) throw new SwipeError(SWIPE_ERRORS.notFound);
+    if (user.status === MemberStatus.ONBOARDING) throw new SwipeError(SWIPE_ERRORS.onboardingRequired);
+    if (user.status === MemberStatus.PAUSED) throw new SwipeError(SWIPE_ERRORS.profilePaused);
+    if (user.status !== MemberStatus.ACTIVE) throw new SwipeError(SWIPE_ERRORS.notFound);
+    if (user.lat == null || user.lng == null) throw new SwipeError(SWIPE_ERRORS.locationRequired);
+    return { id: user.id, timeZone: user.timeZone };
+  }
+
+  /**
+   * DIS-26: the target is an active, onboarded member who is not a blocked pair
+   * with the swiper, and either a deck candidate (DIS-2 photos and location;
+   * the 30-day activity rule is the deck's alone) or
+   * someone who liked the swiper (likes-you). Anything else is `NOT_FOUND` (P3.4).
+   */
+  private async assertTarget(userId: string, targetId: string): Promise<void> {
+    const [target, blocked] = await Promise.all([
+      this.prisma.user.findUnique({
+        where: { id: targetId },
+        select: { status: true, onboardingCompletedAt: true, lat: true, lng: true },
+      }),
+      this.blocks.blockedAmong(userId, [targetId]),
+    ]);
+    if (!target || target.status !== MemberStatus.ACTIVE || !target.onboardingCompletedAt || blocked.has(targetId)) {
+      throw new SwipeError(SWIPE_ERRORS.notFound);
+    }
+
+    const likedMe = await this.prisma.swipe.findFirst({
+      where: { swiperId: targetId, targetId: userId, action: { in: POSITIVE } },
+      select: { id: true },
+    });
+    if (likedMe) return;
+
+    const approved = await this.prisma.photo.count({
+      where: { userId: targetId, deletedAt: null, moderationStatus: PhotoModerationStatus.APPROVED },
+    });
+    if (target.lat == null || target.lng == null || approved < MIN_APPROVED_PHOTOS) {
+      throw new SwipeError(SWIPE_ERRORS.notFound);
+    }
+  }
+
+  private emit(swipe: Swipe, matchId: string | null): void {
+    if (swipe.action === SwipeAction.LIKE) this.events.emit(SWIPE_EVENTS.liked, toEvent(swipe, matchId));
+    if (swipe.action === SwipeAction.SUPER_LIKE) this.events.emit(SWIPE_EVENTS.superLiked, toEvent(swipe, matchId));
+  }
+}
+
+/** Serialises a member's swipes and rewinds so "the last swipe" is well defined (DIS-52). */
+async function lockSwiper(tx: Prisma.TransactionClient, userId: string): Promise<void> {
+  const key = `swipes:${userId}`;
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${key}))`;
+}
+
+function toSwipeOutput(swipe: Swipe): SwipeOutput {
+  return { id: swipe.id, targetId: swipe.targetId, action: swipe.action as SwipeAction, createdAt: swipe.createdAt };
+}
+
+function toEvent(swipe: Swipe, matchId: string | null): SwipeEvent {
+  return {
+    swipeId: swipe.id,
+    swiperId: swipe.swiperId,
+    targetId: swipe.targetId,
+    action: swipe.action as SwipeAction,
+    matchId,
+    createdAt: swipe.createdAt,
+  };
+}

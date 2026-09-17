@@ -24,6 +24,9 @@ export const AGE_FLOOR = 18;
 /** PRO-51: `80` means "80 and over". */
 export const AGE_OPEN_ENDED = 80;
 
+/** PRO-40: the own-card preview always reads "1 km away". */
+export const PREVIEW_DISTANCE_KM = 1;
+
 /** Served card ids are remembered this long so a refetch does not repeat unswiped cards. */
 export const SERVED_TTL_S = 30 * 60;
 /** Upper bound on remembered ids per viewer. */
