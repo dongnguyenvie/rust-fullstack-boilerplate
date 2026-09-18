@@ -18,8 +18,10 @@ owned by `chats`). Principles: [P2, P3, P4, P5, P7](/specs/heart-flint/_index).
   is created (P5.1, P2.4).
 - **MAT-2** The match row stores the pair ordered: `user_low_id < user_high_id`,
   with a unique constraint on `(user_low_id, user_high_id)` (P5.2). It also stores
-  `created_at`, `ended_at`, `ended_reason` (`unmatch` | `block` | `deleted` |
-  `banned`) and `seen_at` per member.
+  `created_at`, `is_super_like`, `unmatched_at`, `unmatched_by` (null for deletion
+  and ban), `ended_reason` (`unmatch` | `block` | `deleted` | `banned`) and
+  `seen_at` per member (`seen_at` and the conversation row arrive with chats). An
+  active match has `unmatched_at is null`; "ended" below means `unmatched_at` is set.
 - **MAT-3** The transaction takes a transaction-scoped advisory lock on the pair
   key before checking, and inserts with "on conflict do nothing then select".
   When V and C swipe at the same instant, exactly one match row exists and both
@@ -67,6 +69,22 @@ owned by `chats`). Principles: [P2, P3, P4, P5, P7](/specs/heart-flint/_index).
 - **MAT-24** The list never includes a blocked pair (P2.2) and the query applies
   that in the database (P2.5).
 
+## Realtime and events
+
+- **MAT-40** `matchCreated` subscription: the member who liked first receives the
+  MAT-10 payload while the app is open. The second swiper gets it in the swipe
+  response (`SwipeResult.match`: `id`, `matchId`, `createdAt`, `isSuperLike`,
+  `other`).
+- **MAT-41** `matchRemoved` subscription: both members receive `{ matchId }` when
+  a match ends, so open apps drop it (MAT-31).
+- **MAT-42** Domain events after commit, once each: `match.created`
+  (`matchId`, pair, `firstSwiperId`, `secondSwiperId`, `isSuperLike`) and
+  `match.unmatched` (`matchId`, pair, `endedBy`, `reason`). Notifications, chats and
+  analytics listen; nothing in the unmatch path notifies the other member.
+- **MAT-43** `user.deleted` and `user.purged` end the member's active matches with
+  reason `deleted` (MAT-33). Ended and unmatched pairs are excluded from discovery
+  for good (DIS-3, MAT-6).
+
 ## Likes you
 
 - **MAT-25** Likes-you for V = members C with a swipe `C → V` of `like` or
@@ -80,6 +98,12 @@ owned by `chats`). Principles: [P2, P3, P4, P5, P7](/specs/heart-flint/_index).
 - **MAT-28** `gold` members see the full list as cards (DIS-13 shape), super likes
   first, then newest like first, 20 per page. Like or pass from this list is a
   normal swipe (DIS-25); a like creates the match at once (MAT-1).
+- **MAT-44** `likesYou(first, after)` returns `count`, `previews` (free: up to 10
+  `{ imageUrl }` tiles, the image is cached in storage under a hash of the photo
+  id), `profiles` (Gold: full public profiles with `isSuperLike`, `likedAt`),
+  `nextCursor` and `unlocked`. The entitlement is `LIKES_YOU`, read through
+  `ENTITLEMENT_SERVICE`. A liker without an approved photo gives a tile with a null
+  `imageUrl`.
 - **MAT-29** The count and the list update after every swipe, match, block and
   unmatch; the client refetches on tab focus.
 

@@ -90,6 +90,15 @@ Funnel: sign-up → profile → first like → match → first message.
 | ENG-34 | Web client events from `AnalyticsEvent` in `packages/core`: `sign_in_started` (`method`), `onboarding_step_viewed` (`step`), `deck_viewed`, `profile_opened` (`source`), `upsell_viewed` (`entry_point`), `support_submitted` (`category`). Call sites use `track()` from `~/modules/analytics/analytics`. |
 | ENG-35 | Env: `NUXT_PUBLIC_SENTRY_DSN`, `NUXT_PUBLIC_SENTRY_RELEASE`, `NUXT_PUBLIC_POSTHOG_KEY`, `NUXT_PUBLIC_POSTHOG_HOST`. Unset DSN / key disables the tool. |
 
+## Realtime (GraphQL subscriptions)
+
+| Rule | Value |
+|---|---|
+| ENG-36 | The API serves subscriptions over `graphql-ws` at `/graphql` (`ws` / `wss`), on the Apollo driver. Events cross API instances through Redis pub/sub (`graphql-redis-subscriptions`, `PubSubService` in `@core/graphql`). A publish that fails is logged and never fails the request that caused it. |
+| ENG-37 | Auth: the client sends the access token in `connectionParams` (`headers.Authorization: Bearer <token>`, or `Authorization` / `accessToken`). A socket without one is refused at connect. Each subscription then runs the same `MemberGuard` as a query (token, live session, accepted consent), so a revoked session cannot subscribe. |
+| ENG-38 | Every payload carries `recipientId`; `forRecipient()` is the shared `@Subscription` filter that delivers it only to that signed-in member. Chats reuses both for its own topics. |
+| ENG-39 | Topics so far: `match.created` (payload: the "It's a match" object, to the member who liked first) and `match.removed` (payload: `matchId` only, to both members; no reason, no actor). |
+
 ## Acceptance
 
 1. Throwing in a resolver produces one Sentry event tagged with `operationName`; `RATE_LIMITED` produces none.

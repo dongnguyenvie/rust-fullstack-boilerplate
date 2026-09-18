@@ -1,0 +1,23 @@
+// A mutual like (MAT-1..6). The pair is stored ordered, `userLowId < userHighId`,
+// so the unique constraint makes a second match for the same pair impossible
+// whoever swiped first. No Prisma relations to User so the users schema stays
+// untouched; account purge ends matches through the `user.deleted` event.
+model Match {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  userLowId   String    @map("user_low_id") @db.Uuid
+  userHighId  String    @map("user_high_id") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  /// True if either of the two swipes was a super like.
+  isSuperLike Boolean   @default(false) @map("is_super_like")
+  /// Set when the match ended; rows are kept so the pair never matches again (MAT-6).
+  unmatchedAt DateTime? @map("unmatched_at") @db.Timestamptz(6)
+  /// The member who unmatched or blocked; null for deletion and ban.
+  unmatchedBy String?   @map("unmatched_by") @db.Uuid
+  /// unmatch | block | deleted | banned (MAT-2). Never shown to the other member.
+  endedReason String?   @map("ended_reason")
+
+  @@unique([userLowId, userHighId])
+  @@index([userLowId, unmatchedAt, createdAt])
+  @@index([userHighId, unmatchedAt, createdAt])
+  @@map("matches")
+}

@@ -22,6 +22,27 @@ const HTTP_STATUS_TO_GRAPHQL_CODE: Record<number, string> = {
   429: 'TOO_MANY_REQUESTS',
 };
 
+/** The access token in `connectionParams`: `headers.Authorization`, `Authorization` or `accessToken`. */
+function bearerFrom(params: Record<string, any> | undefined): string | null {
+  const headers = params?.headers ?? {};
+  const raw = headers.Authorization ?? headers.authorization ?? params?.Authorization ?? params?.authorization;
+  if (typeof raw === 'string' && raw.trim()) return raw.replace(/^Bearer\s+/i, '').trim();
+  return typeof params?.accessToken === 'string' && params.accessToken ? params.accessToken : null;
+}
+
+/** A request-shaped object for a subscription operation: upgrade headers plus the `connectionParams` ones. */
+function socketRequest(ctx: any) {
+  const upgrade = ctx?.extra?.request ?? {};
+  const params = ctx?.connectionParams ?? {};
+  const token = bearerFrom(params);
+  const headers: Record<string, unknown> = { ...upgrade.headers, ...(params.headers ?? {}) };
+  for (const key of Object.keys(headers)) {
+    if (key.toLowerCase() === 'authorization' && key !== 'authorization') delete headers[key];
+  }
+  if (token) headers.authorization = `Bearer ${token}`;
+  return { headers, connectionParams: params };
+}
+
 /**
  * GraphQL options factory — code-first schema generation with Apollo v5.
  * Auto-generates schema.gql from decorators (@ObjectType, @Resolver, etc).
@@ -42,10 +63,13 @@ export class GraphqlConfigService implements GqlOptionsFactory {
       buildSchemaOptions: { scalarsMap: [{ type: Date, scalar: DateTimeScalar }] },
 
       // Pass req/res into GQL context so guards can access them
-      context: ({ req, res }: { req: Request; res: Response }) => ({
-        req,
-        res,
-      }),
+      // Over HTTP the argument is `{ req, res }`. Over graphql-ws it is the socket context, where
+      // there is no HTTP request per operation, so build one from the upgrade request and the
+      // `connectionParams` access token for the guards to read (ENG-20, ENG-21).
+      context: (ctx: any) => {
+        if (ctx?.connectionParams !== undefined || ctx?.extra) return { req: socketRequest(ctx) };
+        return { req: ctx.req, res: ctx.res };
+      },
 
       // Introspection + sandbox in non-production
       introspection: !isProduction,
@@ -94,15 +118,9 @@ export class GraphqlConfigService implements GqlOptionsFactory {
       // Subscriptions via graphql-ws (modern protocol)
       subscriptions: {
         'graphql-ws': {
-          onConnect: (ctx: any) => {
-            // Merge connection params headers into request for JWT extraction
-            const req = ctx?.extra?.request ?? {};
-            const headers = {
-              ...req.headers,
-              ...(ctx?.connectionParams?.headers ?? {}),
-            };
-            return { req: { ...req, headers } };
-          },
+          // Refuse a socket that carries no access token; the member guard on each
+          // subscription then verifies it and the live session.
+          onConnect: (ctx: any) => Boolean(bearerFrom(ctx?.connectionParams)),
         },
       },
     };

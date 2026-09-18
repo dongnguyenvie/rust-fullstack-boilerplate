@@ -18,6 +18,7 @@ import { UsersModule } from './modules/users/users.module';
 import { ProfilesModule } from './modules/profiles/profiles.module';
 import { DiscoveryModule } from './modules/discovery/discovery.module';
 import { SwipesModule } from './modules/swipes/swipes.module';
+import { MatchesModule } from './modules/matches/matches.module';
 import { AppController } from './app.controller';
 
 @Module({
@@ -37,6 +38,7 @@ import { AppController } from './app.controller';
     ProfilesModule,
     DiscoveryModule,
     SwipesModule,
+    MatchesModule,
     AdminModule,
     AppConfigModule,
     SupportModule,

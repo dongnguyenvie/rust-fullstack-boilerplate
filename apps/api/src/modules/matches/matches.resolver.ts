@@ -1,0 +1,71 @@
+import { Args, ID, Int, Mutation, Query, Resolver, Subscription } from '@nestjs/graphql';
+import { CurrentUser } from '@core/decorators/current-user.decorator';
+import { forRecipient, PubSubService } from '@core/graphql/pubsub.service';
+import { MemberGuard, type MemberPrincipal } from '@modules/auth/guards/member-auth.guard';
+import { LikesYouOutput, MatchOutput, MatchPage, MatchRemoved } from './dtos/match.dto';
+import { LIKES_YOU_PAGE_SIZE, MATCH_TOPICS, MATCHES_PAGE_SIZE } from './matches.constants';
+import { MatchesService } from './matches.service';
+
+@Resolver()
+export class MatchesResolver {
+  constructor(
+    private readonly matches: MatchesService,
+    private readonly pubsub: PubSubService,
+  ) {}
+
+  /** MAT-20..24: active matches, newest first. `after` is the previous page's `nextCursor`. */
+  @MemberGuard()
+  @Query(() => MatchPage, { name: 'matches' })
+  listMatches(
+    @CurrentUser() user: MemberPrincipal,
+    @Args('first', { type: () => Int, defaultValue: MATCHES_PAGE_SIZE }) first: number,
+    @Args('after', { type: () => String, nullable: true }) after?: string,
+  ) {
+    return this.matches.list(user.id, first, after);
+  }
+
+  /** MAT-10 / MAT-13: the "It's a match" screen for one match. */
+  @MemberGuard()
+  @Query(() => MatchOutput)
+  match(@CurrentUser() user: MemberPrincipal, @Args('id', { type: () => ID }) id: string) {
+    return this.matches.matchOutput(user.id, id);
+  }
+
+  /** MAT-25..28: count and blurred tiles, or full profiles with the `LIKES_YOU` entitlement. */
+  @MemberGuard()
+  @Query(() => LikesYouOutput)
+  likesYou(
+    @CurrentUser() user: MemberPrincipal,
+    @Args('first', { type: () => Int, defaultValue: LIKES_YOU_PAGE_SIZE }) first: number,
+    @Args('after', { type: () => String, nullable: true }) after?: string,
+  ) {
+    return this.matches.likesYou(user.id, first, after);
+  }
+
+  /** MAT-30: silent unmatch; returns true once the match is ended. */
+  @MemberGuard()
+  @Mutation(() => Boolean)
+  unmatch(@CurrentUser() user: MemberPrincipal, @Args('matchId', { type: () => ID }) matchId: string) {
+    return this.matches.unmatch(user.id, matchId);
+  }
+
+  /** The member who liked first sees "It's a match" in an open app. */
+  @MemberGuard()
+  @Subscription(() => MatchOutput, {
+    filter: forRecipient(),
+    resolve: (payload: { match: MatchOutput }) => payload.match,
+  })
+  matchCreated() {
+    return this.pubsub.asyncIterator(MATCH_TOPICS.created);
+  }
+
+  /** A match ended; no reason and no actor (MAT-31). */
+  @MemberGuard()
+  @Subscription(() => MatchRemoved, {
+    filter: forRecipient(),
+    resolve: (payload: { matchId: string }) => ({ matchId: payload.matchId }),
+  })
+  matchRemoved() {
+    return this.pubsub.asyncIterator(MATCH_TOPICS.removed);
+  }
+}

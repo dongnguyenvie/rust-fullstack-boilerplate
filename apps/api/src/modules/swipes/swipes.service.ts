@@ -70,6 +70,7 @@ export class SwipesService {
       return this.replay(swiper, winner, action);
     }
 
+    if (match) await this.matcher.afterCommit?.(match);
     this.emit(swipe, match?.matchId ?? null);
     return { swipe: toSwipeOutput(swipe), match, limits: await this.limitsFor(swiper) };
   }

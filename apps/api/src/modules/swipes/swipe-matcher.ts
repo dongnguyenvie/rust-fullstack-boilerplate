@@ -20,6 +20,8 @@ export interface SwipeMatcher {
   onPositiveSwipe(tx: Prisma.TransactionClient, swipe: Swipe): Promise<SwipeMatchRef | null>;
   /** Any match between the pair, active or ended (DIS-53, DIS-27 replay). */
   matchBetween(tx: Prisma.TransactionClient, userA: string, userB: string): Promise<SwipeMatchRef | null>;
+  /** After the swipe transaction committed: events and realtime for a match this swipe created (MAT-5). */
+  afterCommit?(match: SwipeMatchRef): Promise<void>;
 }
 
 @Injectable()

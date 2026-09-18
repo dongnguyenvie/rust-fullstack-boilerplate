@@ -5,6 +5,7 @@ export { DiscoverySettings } from './discovery-settings/discovery-settings.model
 export { File } from './file/file.model';
 export { Identity } from './identity/identity.model';
 export { LegalDocument } from './legal-document/legal-document.model';
+export { Match } from './match/match.model';
 export { PermissionCount } from './permission/permission-count.output';
 export { Permission } from './permission/permission.model';
 export { Photo } from './photo/photo.model';
