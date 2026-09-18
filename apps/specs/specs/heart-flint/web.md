@@ -14,7 +14,7 @@ as mobile; this file lists only what is different or web-specific.
 | Area | Routes | Audience |
 |---|---|---|
 | Public | `/`, `/terms`, `/privacy`, `/community-guidelines`, `/support`, `/vi/...` | Anyone, indexable |
-| Member app | `/app/discover`, `/app/matches`, `/app/chats/:id`, `/app/likes`, `/app/profile`, `/app/settings` | Signed-in members |
+| Member app | `/app/discover`, `/app/matches`, `/app/chats/:id`, `/app/likes`, `/app/profile`, `/app/profile/preview`, `/app/settings` | Signed-in members |
 | Admin | `/admin/**` ([Admin](/specs/heart-flint/admin)) | Admins |
 
 ## Parity with mobile
@@ -109,7 +109,7 @@ Code: `apps/web/modules/auth`, `apps/web/pages/sign-in`. Same rules as mobile
 | WEB-27 | A provider whose id is not configured is hidden; email always works. |
 | WEB-28 | **Code**: shadcn-vue PinInput, 6 numeric slots with one-time-code autofill, submits on the 6th digit; errors and the resend countdown as ACC-122. "Use another email" goes back with the address kept. |
 | WEB-29 | **Consent** (`/sign-in/consent`): Terms and Privacy checkboxes linking `/terms` and `/privacy` in a new tab; "Accept and continue" calls `acceptConsent` with the current versions; "Sign out" is offered. |
-| WEB-30 | `ACCOUNT_PENDING_DELETION` shows the purge date and points to Support until restore (ACC-62) is built. |
+| WEB-30 | `ACCOUNT_PENDING_DELETION` keeps the `restoreToken` and `purgeAt` in memory and opens `/sign-in/restore`: the purge date, "Restore account" (calls `restoreAccount` through `/api/session/restore`, ACC-62, then routes like any sign-in) and "Not now" (back to `/sign-in`). Opening the page without a pending token goes to `/sign-in`; `RESTORE_UNAVAILABLE` says the account can no longer be restored. Apple sign-in also sends Apple's `authorizationCode` (ACC-17). |
 
 ## Photo upload
 
@@ -136,6 +136,24 @@ steps and rules as mobile ([PRO-1 to PRO-9](/specs/heart-flint/profile)).
 | WEB-38 | Photos: the photo grid (WEB-31 to WEB-34); Continue is enabled at 2 non-rejected photos with no upload in flight and rechecks `me`. |
 | WEB-39 | Location: `navigator.geolocation.getCurrentPosition` (15 s timeout), sent with `updateLocation` and the browser's IANA time zone (PRO-12). Denied → how to allow location for the site in the browser, then retry; unavailable / timeout and unsupported browsers get their own message. There is no typed-city fallback: PRO-8 requires a granted location, and the API takes coordinates only. |
 | WEB-40 | When `nextStep` is `DONE` the wizard calls `completeOnboarding`, sets the session's member status from the result and goes to the `redirect` path (WEB-14) or `/app/discover`. `ONBOARDING_INCOMPLETE` with `consentRequired` sends the member to `/sign-in/consent`. |
+
+## Profile and settings
+
+Code: `apps/web/pages/app/profile/**`, `apps/web/pages/app/settings/**`,
+`apps/web/modules/{profile,profile-card,settings}`. Same fields and rules as mobile
+([Profile](/specs/heart-flint/profile), [Accounts](/specs/heart-flint/accounts)).
+
+| Rule | Value |
+|---|---|
+| WEB-41 | `/app/profile`: two columns on viewports ≥ 1024 px (photo grid WEB-31 to WEB-34 on the left, fields on the right), one column below. A grid with fewer than 2 photos shows a warning; photo badges show moderation state. |
+| WEB-42 | Fields: first name, bio with a live `n / 500` counter, up to 5 interests, looking for, job title, company, school, height (120–220 cm, empty clears it), gender and show-gender. Edits collect in a form with a sticky Discard / Save bar; Save calls `updateProfile`, then `updateOnboarding` only if name or gender changed. Lengths, height, interests and contact info (PRO-74) are checked locally first; `TEXT_CONTACT_INFO` and other field errors from the API show under the field named in `extras.field` and clear when it is edited. Leaving with unsaved changes asks first. |
+| WEB-43 | `/app/profile/preview` shows the shared profile card and the full profile, side by side on desktop and card-then-sheet on phones. It is built in the browser from `me`, `myProfile` and the photo list: approved photos only (hidden ones are counted in a note), distance shown as 1 km, gender only when show-gender is on. |
+| WEB-44 | `/app/settings` holds Discovery, Pause and Language on the left and Account on the right (one column on phones). Discovery: shadcn Sliders for distance (2–160 km, default 80) and age (18–80, 80 shown as 80+), saved on release with `updateDiscoverySettings`; show-me genders can never be emptied, with an "Everyone" shortcut; widen-when-empty switch. Changes are optimistic and roll back on error. |
+| WEB-45 | Pause: a switch with an explanation of what pausing does (PRO-60); `pauseProfile` / `resumeProfile`, rolled back on error. |
+| WEB-46 | Language EN / VI switches the i18n locale (and the cookie) immediately, then saves it with `updateLocale`; a failed save keeps the local choice and says so. |
+| WEB-46a | Privacy: the "Help improve the app" switch calls `setAnalyticsConsent` (ENG-11); the choice is stored in this browser and is off until turned on. |
+| WEB-47 | Account: change or add email (code to the new address, then `confirmEmailChange`), linked sign-in methods (link Google / Apple, unlink unless it is the last one), signed-in devices with sign-out per device, Sign out, Sign out everywhere. |
+| WEB-48 | Delete account: a dialog with an optional reason (≤ 500 characters), the 30-day restore note, what happens to matches and store subscriptions, and an acknowledge checkbox before Delete is enabled. Success signs the browser out, shows the purge date and goes to `/`. |
 
 Admin console tokens (ACC-84) are separate and not handled here.
 

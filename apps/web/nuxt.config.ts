@@ -103,13 +103,15 @@ export default defineNuxtConfig({
     customRoutes: 'config',
     pages: {
       'sign-in': false,
+      'sign-in/restore': false,
       maintenance: false,
       'design-system': false,
       'app/index': false,
       'app/discover': false,
       'app/likes': false,
-      'app/profile': false,
-      'app/settings': false,
+      'app/profile/index': false,
+      'app/profile/preview': false,
+      'app/settings/index': false,
       'app/matches/index': false,
       'app/matches/[id]': false,
       'app/chats/index': false,
@@ -152,6 +154,9 @@ export default defineNuxtConfig({
     { path: '~/modules/auth/components', prefix: 'Auth' },
     { path: '~/modules/onboarding/components', prefix: 'Onboarding' },
     { path: '~/modules/photos/components', prefix: 'Photos' },
+    { path: '~/modules/profile/components', prefix: 'Profile' },
+    { path: '~/modules/profile-card/components', prefix: 'ProfileCard' },
+    { path: '~/modules/settings/components', prefix: 'Settings' },
   ],
 
   imports: {

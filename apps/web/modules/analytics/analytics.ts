@@ -45,6 +45,11 @@ export function initAnalytics(options: { key: string; host: string; release: str
   enabled = true;
 }
 
+/** The stored choice, for the Settings switch (ENG-11). */
+export function hasAnalyticsConsent(): boolean {
+  return storedConsent();
+}
+
 /** Wired to the consent step and the Settings switch (ENG-11). */
 export function setAnalyticsConsent(granted: boolean) {
   try {

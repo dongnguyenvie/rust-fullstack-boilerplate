@@ -1,0 +1,70 @@
+query AccountSettings {
+  me {
+    id
+    email
+    locale
+  }
+  myIdentities {
+    id
+    provider
+    email
+    createdAt
+  }
+  mySessions {
+    id
+    deviceName
+    platform
+    lastUsedAt
+    createdAt
+    isCurrent
+  }
+}
+
+mutation UpdateLocale($input: UpdateLocaleInput!) {
+  updateLocale(input: $input) {
+    id
+    locale
+  }
+}
+
+mutation RequestEmailChange($input: RequestEmailChangeInput!) {
+  requestEmailChange(input: $input) {
+    expiresAt
+    resendAvailableAt
+  }
+}
+
+mutation ConfirmEmailChange($input: ConfirmEmailChangeInput!) {
+  confirmEmailChange(input: $input)
+}
+
+mutation LinkGoogleIdentity($input: LinkGoogleIdentityInput!) {
+  linkGoogleIdentity(input: $input) {
+    id
+  }
+}
+
+mutation LinkAppleIdentity($input: LinkAppleIdentityInput!) {
+  linkAppleIdentity(input: $input) {
+    id
+  }
+}
+
+mutation UnlinkIdentity($input: IdentityIdInput!) {
+  unlinkIdentity(input: $input)
+}
+
+mutation RevokeSession($id: String!) {
+  revokeSession(id: $id)
+}
+
+mutation SignOutEverywhere {
+  signOutEverywhere
+}
+
+mutation DeleteAccount($input: DeleteAccountInput) {
+  deleteAccount(input: $input) {
+    deletedAt
+    purgeAt
+  }
+}

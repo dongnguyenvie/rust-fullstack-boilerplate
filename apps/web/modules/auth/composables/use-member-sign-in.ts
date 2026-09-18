@@ -1,10 +1,12 @@
 import type { CombinedError } from 'villus';
 import { AnalyticsEvent, track } from '~/modules/analytics/analytics';
+import { ROUTES } from '~/config/routes';
 import { useSessionStore } from '~/modules/session/session-store';
 import type { SignInMethod } from '~/modules/session/session-types';
 import { nextMemberRoute, safeRedirect } from '../auth-redirect';
 import { isAuthFailure, operationFailure, signInFailure, type AuthFailure } from '../auth-errors';
 import { useCurrentConsent } from '../consent';
+import { usePendingRestore } from './use-pending-restore';
 
 /**
  * One sign-in, whatever the method: sends the current consent (ACC-120: the
@@ -16,10 +18,11 @@ export function useMemberSignIn() {
   const { signIn } = useSession();
   const consent = useCurrentConsent();
   const route = useRoute();
+  const pendingRestore = usePendingRestore();
   const pending = ref(false);
   const failure = ref<AuthFailure | null>(null);
 
-  async function run(method: SignInMethod, input: Record<string, unknown>): Promise<boolean> {
+  async function run(method: Exclude<SignInMethod, 'restore'>, input: Record<string, unknown>): Promise<boolean> {
     pending.value = true;
     failure.value = null;
     track(AnalyticsEvent.SIGN_IN_STARTED, { method: method === 'emailOtp' ? 'email' : method });
@@ -30,6 +33,16 @@ export function useMemberSignIn() {
       await signIn(method, { ...input, consent: current });
     } catch (error) {
       failure.value = isAuthFailure(error) ? error : signInFailure(error);
+      // ACC-62 / WEB-30: a deleted account within its 30 days can be restored.
+      if (failure.value.code === 'ACCOUNT_PENDING_DELETION') {
+        const { restoreToken, purgeAt } = failure.value.extras;
+        pendingRestore.value = {
+          restoreToken: typeof restoreToken === 'string' ? restoreToken : null,
+          purgeAt: typeof purgeAt === 'string' ? purgeAt : null,
+          redirect: safeRedirect(route.query.redirect),
+        };
+        await navigateTo(ROUTES.auth.restore);
+      }
       return false;
     } finally {
       pending.value = false;

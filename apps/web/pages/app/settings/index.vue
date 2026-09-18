@@ -1,0 +1,163 @@
+<script setup lang="ts">
+import { ArrowLeft } from 'lucide-vue-next';
+import { ROUTES } from '~/config/routes';
+import { useDiscoverySettings } from '~/modules/profile/composables/use-discovery-settings';
+import { useProfilePause } from '~/modules/profile/composables/use-profile-pause';
+import { useAccountSettings } from '~/modules/settings/composables/use-account-settings';
+
+definePageMeta({ layout: 'app', wide: true });
+
+/**
+ * Settings: discovery and pause on the left, language and account on the
+ * right from `lg` up; one column on phones.
+ */
+const { t } = useI18n();
+useHead({ title: () => t('settings.title') });
+
+const { signOut } = useSession();
+const discovery = useDiscoverySettings();
+const pause = useProfilePause();
+const account = useAccountSettings();
+const emailOpen = ref(false);
+const deleteOpen = ref(false);
+const signingOut = ref(false);
+
+async function loadAll() {
+  await Promise.all([discovery.load(), pause.load(), account.load()]);
+}
+onMounted(loadAll);
+
+const failed = computed(() => discovery.loadFailed.value || account.loadFailed.value);
+const hasEmailIdentity = computed(() => !!account.account.value?.myIdentities.some((i) => i.provider === 'EMAIL'));
+
+async function onEmailChanged() {
+  pushAlert(t('settings.email.changed'), { status: 'success' });
+  await account.load();
+}
+
+async function signOutHere() {
+  signingOut.value = true;
+  await signOut();
+  await navigateTo(ROUTES.auth.signIn, { replace: true });
+}
+
+async function signOutEverywhere() {
+  signingOut.value = true;
+  const ok = await account.signOutEverywhere();
+  signingOut.value = false;
+  if (ok) await navigateTo(ROUTES.auth.signIn, { replace: true });
+}
+</script>
+
+<template>
+  <div class="flex flex-col gap-6 px-4 py-6 md:px-8">
+    <header class="flex items-center gap-3">
+      <Button variant="ghost" size="icon" as-child>
+        <NuxtLink :to="ROUTES.app.profile" :aria-label="$t('profile.title')">
+          <ArrowLeft class="size-5" />
+        </NuxtLink>
+      </Button>
+      <h1 class="text-2xl font-bold">{{ $t('settings.title') }}</h1>
+    </header>
+
+    <SharedLoadError v-if="failed" @retry="loadAll" />
+
+    <div v-else class="grid items-start gap-6 lg:grid-cols-2">
+      <div class="flex flex-col gap-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>{{ $t('discoverySettings.title') }}</CardTitle>
+            <CardDescription>{{ $t('discoverySettings.subtitle') }}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ProfileDiscoverySettingsForm v-if="discovery.settings.value" :state="discovery" />
+            <Skeleton v-else class="h-48 w-full" />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>{{ $t('pause.title') }}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ProfilePauseSwitch :state="pause" />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>{{ $t('settings.language.title') }}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <SettingsLanguageSetting />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>{{ $t('settings.analytics.title') }}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <SettingsAnalyticsSetting />
+          </CardContent>
+        </Card>
+      </div>
+
+      <div class="flex flex-col gap-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>{{ $t('settings.account.title') }}</CardTitle>
+          </CardHeader>
+          <CardContent v-if="account.account.value" class="flex flex-col gap-6">
+            <section class="flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <p class="text-sm font-medium">{{ $t('settings.email.title') }}</p>
+                <p class="truncate text-sm text-muted-foreground">{{ account.account.value.me.email }}</p>
+              </div>
+              <Button variant="outline" size="sm" class="rounded-full" @click="emailOpen = true">
+                {{ hasEmailIdentity ? $t('settings.email.change') : $t('settings.methods.addEmail') }}
+              </Button>
+            </section>
+
+            <section class="flex flex-col gap-2">
+              <h3 class="text-sm font-medium">{{ $t('settings.methods.title') }}</h3>
+              <SettingsSignInMethods :state="account" @add-email="emailOpen = true" />
+            </section>
+
+            <section class="flex flex-col gap-2">
+              <h3 class="text-sm font-medium">{{ $t('settings.sessions.title') }}</h3>
+              <SettingsSessionsList :state="account" />
+            </section>
+          </CardContent>
+          <CardContent v-else>
+            <Skeleton class="h-40 w-full" />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent class="flex flex-col gap-2">
+            <Button variant="outline" class="rounded-full" :disabled="signingOut" @click="signOutHere">
+              {{ $t('settings.signOut') }}
+            </Button>
+            <Button variant="outline" class="rounded-full" :disabled="signingOut" @click="signOutEverywhere">
+              {{ $t('settings.signOutEverywhere') }}
+            </Button>
+            <p class="text-xs text-muted-foreground">{{ $t('settings.signOutEverywhereHint') }}</p>
+            <Separator class="my-2" />
+            <Button variant="ghost" class="rounded-full text-destructive hover:text-destructive" @click="deleteOpen = true">
+              {{ $t('settings.delete.button') }}
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+
+    <SettingsEmailChangeDialog
+      v-model:open="emailOpen"
+      :current-email="account.account.value?.me.email ?? null"
+      :has-email-identity="hasEmailIdentity"
+      @changed="onEmailChanged"
+    />
+    <SettingsDeleteAccountDialog v-model:open="deleteOpen" :state="account" />
+  </div>
+</template>

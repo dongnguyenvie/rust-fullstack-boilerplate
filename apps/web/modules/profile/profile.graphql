@@ -1,0 +1,73 @@
+fragment MyProfileFields on MyProfile {
+  bio
+  company
+  heightCm
+  interests
+  jobTitle
+  lookingFor
+  paused
+  pausedAt
+  school
+  showGender
+}
+
+fragment ProfileMe on Me {
+  id
+  firstName
+  birthday
+  gender
+  status
+}
+
+query ProfileEditor {
+  me {
+    ...ProfileMe
+  }
+  myProfile {
+    ...MyProfileFields
+  }
+}
+
+mutation UpdateProfile($input: UpdateProfileInput!) {
+  updateProfile(input: $input) {
+    ...MyProfileFields
+  }
+}
+
+mutation UpdateProfileBasics($input: UpdateOnboardingInput!) {
+  updateOnboarding(input: $input) {
+    ...ProfileMe
+  }
+}
+
+mutation PauseProfile {
+  pauseProfile {
+    ...MyProfileFields
+  }
+}
+
+mutation ResumeProfile {
+  resumeProfile {
+    ...MyProfileFields
+  }
+}
+
+fragment DiscoverySettingsFields on DiscoverySettingsOutput {
+  ageMax
+  ageMin
+  maxDistanceKm
+  showGenders
+  widenWhenEmpty
+}
+
+query MyDiscoverySettings {
+  myDiscoverySettings {
+    ...DiscoverySettingsFields
+  }
+}
+
+mutation UpdateDiscoverySettings($input: UpdateDiscoverySettingsInput!) {
+  updateDiscoverySettings(input: $input) {
+    ...DiscoverySettingsFields
+  }
+}

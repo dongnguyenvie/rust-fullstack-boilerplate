@@ -19,11 +19,13 @@ export interface ClientSession {
   needsConsent: boolean;
 }
 
-/** Sign-in methods and the API mutation each one maps to (ACC-10, ACC-13). */
+/** Sign-in methods and the API mutation each one maps to (ACC-10, ACC-13, ACC-103). */
 export const SIGN_IN_MUTATIONS = {
   emailOtp: 'verifyEmailOtp',
   google: 'signInWithGoogle',
   apple: 'signInWithApple',
+  /** ACC-103: the `restoreToken` from an `ACCOUNT_PENDING_DELETION` sign-in. */
+  restore: 'restoreAccount',
 } as const;
 
 export type SignInMethod = keyof typeof SIGN_IN_MUTATIONS;

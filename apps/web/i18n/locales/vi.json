@@ -104,8 +104,17 @@
       "CONSENT_OUTDATED": "Điều khoản vừa thay đổi. Vui lòng thử lại.",
       "ACCOUNT_SUSPENDED": "Tài khoản của bạn bị tạm khóa đến {until}.",
       "ACCOUNT_BANNED": "Tài khoản này đã bị cấm vì vi phạm Nguyên tắc cộng đồng.",
-      "ACCOUNT_PENDING_DELETION": "Tài khoản này sẽ bị xóa vào {purgeAt}. Liên hệ hỗ trợ để khôi phục.",
-      "PROVIDER_UNAVAILABLE": "Cách đăng nhập này hiện không khả dụng. Hãy thử bằng email."
+      "ACCOUNT_PENDING_DELETION": "Tài khoản này sẽ bị xóa vào {purgeAt}.",
+      "PROVIDER_UNAVAILABLE": "Cách đăng nhập này hiện không khả dụng. Hãy thử bằng email.",
+      "RESTORE_UNAVAILABLE": "Không thể khôi phục tài khoản này nữa. Hãy đăng nhập lại để nhận liên kết mới."
+    },
+    "restore": {
+      "title": "Khôi phục tài khoản?",
+      "body": "Tài khoản của bạn sẽ bị xóa vào {date}. Khôi phục để tiếp tục; các tương hợp đã kết thúc sẽ không quay lại.",
+      "unavailable": "Tài khoản này đã bị xóa và không thể khôi phục.",
+      "restore": "Khôi phục tài khoản",
+      "restoring": "Đang khôi phục…",
+      "notNow": "Để sau"
     }
   },
   "footer": {
@@ -499,6 +508,221 @@
       "INVALID_LOCATION": "Không dùng được vị trí này. Vui lòng thử lại.",
       "ONBOARDING_INCOMPLETE": "Còn thiếu một bước. Vui lòng kiểm tra lại.",
       "UNDERAGE": "Bạn phải từ 18 tuổi trở lên để dùng Heart Flint."
+    }
+  },
+  "interests": {
+    "travel": "Du lịch",
+    "hiking": "Leo núi",
+    "camping": "Cắm trại",
+    "beach": "Biển",
+    "gym": "Gym",
+    "running": "Chạy bộ",
+    "yoga": "Yoga",
+    "football": "Bóng đá",
+    "badminton": "Cầu lông",
+    "swimming": "Bơi lội",
+    "cycling": "Đạp xe",
+    "cooking": "Nấu ăn",
+    "coffee": "Cà phê",
+    "food": "Ẩm thực",
+    "wine": "Rượu vang",
+    "music": "Âm nhạc",
+    "concerts": "Hòa nhạc",
+    "karaoke": "Karaoke",
+    "movies": "Phim ảnh",
+    "anime": "Anime",
+    "reading": "Đọc sách",
+    "writing": "Viết lách",
+    "photography": "Nhiếp ảnh",
+    "art": "Nghệ thuật",
+    "fashion": "Thời trang",
+    "gaming": "Chơi game",
+    "tech": "Công nghệ",
+    "pets": "Thú cưng",
+    "volunteering": "Tình nguyện",
+    "startups": "Khởi nghiệp"
+  },
+  "lookingFor": {
+    "LONG_TERM": "Mối quan hệ lâu dài",
+    "SHORT_TERM": "Vui vẻ ngắn hạn",
+    "NEW_FRIENDS": "Bạn bè mới",
+    "NOT_SURE": "Chưa chắc chắn"
+  },
+  "profileCard": {
+    "label": "Hồ sơ của {name}",
+    "photoAlt": "{name}, ảnh {position}/{total}",
+    "noPhotos": "Chưa có ảnh",
+    "previousPhoto": "Ảnh trước",
+    "nextPhoto": "Ảnh sau",
+    "openProfile": "Xem hồ sơ",
+    "closeProfile": "Đóng hồ sơ",
+    "distance": "Cách {km} km | Cách {km} km",
+    "height": "{cm} cm",
+    "about": "Giới thiệu",
+    "interests": "Sở thích"
+  },
+  "profile": {
+    "title": "Hồ sơ",
+    "photos": "Ảnh",
+    "details": "Về bạn",
+    "preview": "Xem trước",
+    "previewTitle": "Xem trước",
+    "previewSubtitle": "Đây là cách thành viên khác nhìn thấy hồ sơ của bạn.",
+    "backToEdit": "Quay lại chỉnh sửa hồ sơ",
+    "previewHiddenPhotos": "{count} ảnh đang chờ duyệt hoặc đã bị gỡ và chưa hiển thị với người khác. | {count} ảnh đang chờ duyệt hoặc đã bị gỡ và chưa hiển thị với người khác.",
+    "photosBelowMinimum": "Thêm ít nhất {min} ảnh để mọi người thấy bạn trong Khám phá.",
+    "pausedNote": "Hồ sơ của bạn đang tạm dừng: người mới không thấy bạn. Tiếp tục trong",
+    "save": "Lưu",
+    "saving": "Đang lưu…",
+    "saved": "Đã lưu hồ sơ",
+    "discard": "Hủy thay đổi",
+    "leaveConfirm": "Bạn có thay đổi chưa lưu. Rời đi mà không lưu?",
+    "fields": {
+      "firstName": "Tên",
+      "bio": "Giới thiệu",
+      "bioPlaceholder": "Vài dòng về bạn",
+      "interests": "Sở thích",
+      "interestsCount": "Đã chọn {count}/{max}",
+      "lookingFor": "Đang tìm kiếm",
+      "jobTitle": "Chức danh",
+      "company": "Công ty",
+      "school": "Trường học",
+      "height": "Chiều cao",
+      "gender": "Giới tính",
+      "showGender": "Hiển thị giới tính trên hồ sơ"
+    },
+    "errors": {
+      "generic": "Không lưu được. Hãy thử lại.",
+      "NETWORK": "Không có kết nối. Hãy thử lại.",
+      "INVALID_FIRST_NAME": "Dùng 1–30 chữ cái, khoảng trắng, dấu gạch ngang hoặc dấu nháy.",
+      "TOO_LONG": "Tối đa {max} ký tự.",
+      "INVALID_PROFILE_FIELD": "Giá trị này không hợp lệ.",
+      "INVALID_HEIGHT": "Nhập chiều cao từ 120 đến 220 cm.",
+      "INVALID_INTEREST": "Chọn tối đa 5 sở thích trong danh sách.",
+      "TEXT_CONTACT_INFO": {
+        "generic": "Không được ghi thông tin liên hệ ở đây.",
+        "PHONE": "Không được ghi số điện thoại ở đây. Hãy chia sẻ trong trò chuyện khi đã tương hợp.",
+        "LINK": "Không được ghi đường dẫn ở đây.",
+        "EMAIL": "Không được ghi địa chỉ email ở đây.",
+        "SOCIAL_HANDLE": "Không được ghi tài khoản mạng xã hội ở đây."
+      }
+    }
+  },
+  "discoverySettings": {
+    "title": "Khám phá",
+    "subtitle": "Những người bạn thấy trong Khám phá. Thay đổi áp dụng cho các thẻ tải tiếp theo.",
+    "distance": "Khoảng cách tối đa",
+    "distanceValue": "{km} km",
+    "age": "Độ tuổi",
+    "ageRange": "{min}–{max}",
+    "ageRangeOpen": "{min}–80+",
+    "ageMin": "Tuổi tối thiểu",
+    "ageMax": "Tuổi tối đa",
+    "showMe": "Hiển thị cho tôi",
+    "showMeHint": "Chọn ít nhất một.",
+    "widen": "Hiển thị người hơi ngoài phạm vi khi đã hết",
+    "widenHint": "Bạn sẽ thấy một vài hồ sơ ngay ngoài khoảng cách và độ tuổi đã chọn.",
+    "errors": {
+      "generic": "Không lưu được cài đặt này. Hãy thử lại.",
+      "NETWORK": "Không có kết nối. Hãy thử lại.",
+      "INVALID_DISTANCE": "Khoảng cách phải từ 2 đến 160 km.",
+      "INVALID_AGE_RANGE": "Độ tuổi phải từ 18 đến 80."
+    }
+  },
+  "pause": {
+    "title": "Tạm dừng hồ sơ",
+    "label": "Tạm dừng hồ sơ",
+    "explanation": "Khi tạm dừng, người mới không thấy bạn và bạn không thể quẹt. Các tương hợp và trò chuyện vẫn hoạt động. Bạn có thể tiếp tục bất cứ lúc nào.",
+    "pausedExplanation": "Hồ sơ của bạn đang tạm dừng. Người mới không thấy bạn và lượt thích của bạn được giữ lại cho đến khi bạn tiếp tục. Tương hợp và trò chuyện vẫn hoạt động.",
+    "errors": {
+      "generic": "Không thay đổi được. Hãy thử lại.",
+      "NETWORK": "Không có kết nối. Hãy thử lại.",
+      "PAUSE_NOT_ALLOWED": "Hiện không thể tạm dừng hồ sơ của bạn.",
+      "ONBOARDING_REQUIRED": "Hãy hoàn tất hồ sơ trước."
+    }
+  },
+  "settings": {
+    "title": "Cài đặt",
+    "language": {
+      "title": "Ngôn ngữ",
+      "saveFailed": "Đã đổi trên thiết bị này nhưng chưa lưu được vào tài khoản."
+    },
+    "account": {
+      "title": "Tài khoản"
+    },
+    "email": {
+      "title": "Email",
+      "change": "Đổi",
+      "changeTitle": "Đổi email",
+      "addTitle": "Thêm email",
+      "enterNew": "Nhập địa chỉ mới. Chúng tôi sẽ gửi mã 6 chữ số đến đó.",
+      "newEmail": "Email mới",
+      "sendCode": "Gửi mã",
+      "codeSent": "Nhập mã chúng tôi đã gửi đến {email}.",
+      "back": "Dùng địa chỉ khác",
+      "confirm": "Xác nhận",
+      "changed": "Đã cập nhật email"
+    },
+    "methods": {
+      "title": "Phương thức đăng nhập",
+      "unlink": "Hủy liên kết",
+      "addEmail": "Thêm email",
+      "linkGoogle": "Liên kết Google",
+      "linkApple": "Liên kết Apple",
+      "providers": {
+        "EMAIL": "Email",
+        "GOOGLE": "Google",
+        "APPLE": "Apple"
+      }
+    },
+    "sessions": {
+      "title": "Nơi bạn đang đăng nhập",
+      "thisDevice": "Thiết bị này",
+      "lastUsed": "Dùng lần cuối {date}",
+      "signOut": "Đăng xuất",
+      "platforms": {
+        "WEB": "Web",
+        "IOS": "iPhone",
+        "ANDROID": "Android"
+      }
+    },
+    "signOut": "Đăng xuất",
+    "signOutEverywhere": "Đăng xuất khỏi mọi thiết bị",
+    "signOutEverywhereHint": "Đăng xuất bạn trên mọi thiết bị, kể cả thiết bị này.",
+    "delete": {
+      "button": "Xóa tài khoản",
+      "confirmTitle": "Xóa tài khoản của bạn?",
+      "confirmBody": "Hồ sơ của bạn biến mất khỏi Khám phá và các tương hợp kết thúc ngay lập tức.",
+      "restoreNote": "Bạn có 30 ngày để đổi ý: đăng nhập lại để khôi phục tài khoản. Sau đó tài khoản bị xóa vĩnh viễn.",
+      "matchesNote": "Các tương hợp đã kết thúc sẽ không quay lại, kể cả khi bạn khôi phục tài khoản.",
+      "subscriptionNote": "Nếu bạn đăng ký qua App Store hoặc Google Play, hãy hủy ở đó: xóa tài khoản không dừng việc thanh toán.",
+      "reason": "Vì sao bạn rời đi? (không bắt buộc)",
+      "reasonPlaceholder": "Câu trả lời giúp chúng tôi cải thiện.",
+      "acknowledge": "Tôi hiểu tài khoản của tôi sẽ bị xóa.",
+      "cancel": "Hủy",
+      "confirm": "Xóa tài khoản",
+      "done": "Tài khoản của bạn đã bị xóa. Đăng nhập trước {date} để khôi phục."
+    },
+    "errors": {
+      "generic": "Đã có lỗi. Hãy thử lại.",
+      "NETWORK": "Không có kết nối. Hãy thử lại.",
+      "INVALID_EMAIL": "Nhập địa chỉ email hợp lệ.",
+      "IDENTITY_IN_USE": "Phương thức đăng nhập này đã được tài khoản khác sử dụng.",
+      "ACCOUNT_BANNED": "Không thể dùng phương thức đăng nhập này.",
+      "LAST_IDENTITY": "Bạn cần ít nhất một cách để đăng nhập.",
+      "OTP_INVALID": "Mã không đúng. Hãy thử lại.",
+      "OTP_EXPIRED": "Mã đã hết hạn. Hãy gửi mã mới.",
+      "OTP_LOCKED": "Nhập sai quá nhiều lần. Hãy gửi mã mới.",
+      "OTP_COOLDOWN": "Chờ một chút trước khi yêu cầu mã mới.",
+      "RATE_LIMITED": "Quá nhiều lần thử. Hãy thử lại sau.",
+      "INVALID_ID_TOKEN": "Đăng nhập không thành công. Hãy thử lại.",
+      "PROVIDER_UNAVAILABLE": "Phương thức đăng nhập này hiện không khả dụng.",
+      "NOT_FOUND": "Mục này đã được gỡ."
+    },
+    "analytics": {
+      "title": "Quyền riêng tư",
+      "label": "Giúp cải thiện ứng dụng",
+      "explanation": "Chia sẻ dữ liệu sử dụng ẩn danh từ trình duyệt này. Dữ liệu không bao gồm tin nhắn, ảnh hay nội dung hồ sơ của bạn."
     }
   }
 }

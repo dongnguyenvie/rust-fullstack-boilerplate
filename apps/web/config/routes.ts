@@ -21,6 +21,8 @@ export const ROUTES = {
     signIn: '/sign-in',
     /** New ToS / Privacy versions to accept (ACC-27). */
     consent: '/sign-in/consent',
+    /** Restore an account pending deletion (ACC-62, WEB-30). */
+    restore: '/sign-in/restore',
   },
   /** First-run profile setup; members in status ONBOARDING only. */
   onboarding: {
@@ -35,6 +37,7 @@ export const ROUTES = {
     conversation: (id: string) => `/app/chats/${id}`,
     likes: '/app/likes',
     profile: '/app/profile',
+    profilePreview: '/app/profile/preview',
     settings: '/app/settings',
   },
   /** Admin console — needs a session with an admin role. */

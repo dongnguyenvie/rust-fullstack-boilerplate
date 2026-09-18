@@ -1,0 +1,19 @@
+# The public view of another member (PRO-38b), shaped for the shared card.
+fragment PublicProfileCard on PublicProfile {
+  userId
+  firstName
+  age
+  distanceKm
+  gender
+  bio
+  interests
+  jobTitle
+  company
+  school
+  heightCm
+  lookingFor
+  photos {
+    id
+    url
+  }
+}

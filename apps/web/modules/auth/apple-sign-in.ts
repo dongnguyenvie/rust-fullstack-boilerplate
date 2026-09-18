@@ -36,6 +36,8 @@ declare global {
 export interface AppleSignInResult {
   identityToken: string;
   rawNonce: string;
+  /** One-time code the API exchanges for Apple's refresh token, used to revoke the grant later (ACC-107). */
+  authorizationCode?: string;
   fullName?: { givenName?: string; familyName?: string };
 }
 
@@ -77,6 +79,7 @@ export async function signInWithAppleJs(options: {
   return {
     identityToken: response.authorization.id_token,
     rawNonce,
+    authorizationCode: response.authorization.code || undefined,
     fullName: name ? { givenName: name.firstName, familyName: name.lastName } : undefined,
   };
 }
