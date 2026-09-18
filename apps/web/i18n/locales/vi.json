@@ -194,7 +194,69 @@
     "actions": {
       "pass": "Bỏ qua",
       "superLike": "Siêu thích",
-      "like": "Thích"
+      "like": "Thích",
+      "rewind": "Hoàn tác"
+    },
+    "stamps": {
+      "like": "Thích",
+      "pass": "Bỏ",
+      "superLike": "Siêu thích"
+    },
+    "superLikedYou": "Đã siêu thích bạn",
+    "superLikesLeft": "Còn {count} lượt siêu thích | Còn {count} lượt siêu thích",
+    "deckLabel": "Hồ sơ để quẹt",
+    "nowShowing": "{name}, {age}",
+    "widened": "Đang hiển thị một số người nằm ngoài cài đặt của bạn",
+    "matched": "Bạn và {name} đã tương hợp!",
+    "keys": {
+      "pass": "Bỏ qua",
+      "like": "Thích",
+      "superLike": "Siêu thích",
+      "open": "Mở hồ sơ",
+      "rewind": "Hoàn tác",
+      "profileHint": "Dùng phím mũi tên trái và phải để xem thêm ảnh, Escape để đóng."
+    },
+    "empty": {
+      "title": "Bạn đã xem hết mọi người gần đây",
+      "body": "Hãy quay lại sau, hoặc nới rộng khoảng cách hay độ tuổi để gặp thêm người mới.",
+      "settings": "Cài đặt khám phá",
+      "refresh": "Xem lại"
+    },
+    "paused": {
+      "title": "Hồ sơ của bạn đang tạm dừng",
+      "body": "Không ai thấy bạn trong Khám phá và bạn không thể quẹt cho đến khi tiếp tục.",
+      "action": "Đến cài đặt"
+    },
+    "location": {
+      "title": "Cần vị trí của bạn",
+      "body": "Khám phá hiển thị những người ở gần bạn. Chia sẻ vị trí để bắt đầu quẹt.",
+      "share": "Chia sẻ vị trí",
+      "locating": "Đang tìm vị trí…",
+      "denied": "Trang này đang bị chặn truy cập vị trí. Hãy cho phép trong cài đặt trình duyệt rồi thử lại.",
+      "unavailable": "Không lấy được vị trí của bạn. Hãy thử lại sau giây lát."
+    },
+    "limit": {
+      "like": {
+        "title": "Bạn đã hết lượt thích",
+        "body": "Thành viên miễn phí có 50 lượt thích mỗi 12 giờ. Trong lúc chờ, bạn vẫn có thể bỏ qua."
+      },
+      "superLike": {
+        "title": "Hôm nay đã hết lượt siêu thích",
+        "body": "Lượt siêu thích sẽ được làm mới lúc nửa đêm."
+      },
+      "resetsIn": "Có thêm sau",
+      "ok": "Đã hiểu"
+    },
+    "rewindUpsell": {
+      "title": "Hoàn tác lần quẹt vừa rồi",
+      "body": "Hoàn tác có trong gói Plus và Gold. Hãy dùng trong ứng dụng Heart Flint.",
+      "ok": "OK"
+    },
+    "errors": {
+      "rateLimited": "Bạn đang quẹt quá nhanh. Hãy nghỉ một chút rồi thử lại.",
+      "rewindNotAllowed": "Không thể hoàn tác lần quẹt này.",
+      "network": "Mất kết nối. Lần quẹt chưa được lưu.",
+      "generic": "Đã có lỗi xảy ra. Vui lòng thử lại."
     }
   },
   "pages": {

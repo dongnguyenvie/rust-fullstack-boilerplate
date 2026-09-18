@@ -156,6 +156,7 @@ export default defineNuxtConfig({
     { path: '~/modules/photos/components', prefix: 'Photos' },
     { path: '~/modules/profile/components', prefix: 'Profile' },
     { path: '~/modules/profile-card/components', prefix: 'ProfileCard' },
+    { path: '~/modules/discover/components', prefix: 'Discover' },
     { path: '~/modules/settings/components', prefix: 'Settings' },
   ],
 

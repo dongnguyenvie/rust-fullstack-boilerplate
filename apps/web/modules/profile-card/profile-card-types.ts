@@ -1,11 +1,11 @@
-import type { PublicProfileCardFragment } from '~/graphql/graphql';
+import type { DeckCardFieldsFragment } from '~/graphql/graphql';
 
 /**
  * What the card and the full profile render: the public view of a member
- * (PRO-38b). Discover feeds it from the deck; the profile preview (PRO-40)
- * builds it from the member's own data.
+ * (PRO-38b, DIS-13). Discover feeds it from the deck; the profile preview
+ * (PRO-40) from `myCardPreview`.
  */
-export type ProfileCardData = PublicProfileCardFragment;
+export type ProfileCardData = DeckCardFieldsFragment;
 
 /** PRO-11: whole km, rounded up, minimum 1. */
 export function distanceLabelKm(distanceKm: number | null | undefined): number | null {

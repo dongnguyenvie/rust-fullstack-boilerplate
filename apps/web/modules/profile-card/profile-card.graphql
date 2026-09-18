@@ -1,5 +1,5 @@
-# The public view of another member (PRO-38b), shaped for the shared card.
-fragment PublicProfileCard on PublicProfile {
+# The public view of another member (PRO-38b, DIS-13), shaped for the shared card.
+fragment DeckCardFields on DeckCard {
   userId
   firstName
   age
@@ -12,6 +12,7 @@ fragment PublicProfileCard on PublicProfile {
   school
   heightCm
   lookingFor
+  superLikedYou
   photos {
     id
     url

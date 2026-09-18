@@ -71,3 +71,10 @@ mutation UpdateDiscoverySettings($input: UpdateDiscoverySettingsInput!) {
     ...DiscoverySettingsFields
   }
 }
+
+# PRO-40: my own card exactly as the deck serves it.
+query MyCardPreview {
+  myCardPreview {
+    ...DeckCardFields
+  }
+}

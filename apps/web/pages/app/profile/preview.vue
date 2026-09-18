@@ -2,9 +2,8 @@
 import { ArrowLeft, X } from 'lucide-vue-next';
 import { useQuery } from 'villus';
 import { ROUTES } from '~/config/routes';
-import { ProfileEditorDocument } from '~/graphql/graphql';
+import { MyCardPreviewDocument } from '~/graphql/graphql';
 import { useMyPhotos } from '~/modules/photos/composables/use-my-photos';
-import { myCardPreview } from '~/modules/profile/my-card-preview';
 
 definePageMeta({ layout: 'app', wide: true });
 
@@ -16,7 +15,7 @@ const { t } = useI18n();
 useHead({ title: () => t('profile.previewTitle') });
 
 const photos = useMyPhotos();
-const query = useQuery({ query: ProfileEditorDocument, fetchOnMount: false });
+const query = useQuery({ query: MyCardPreviewDocument, fetchOnMount: false });
 const failed = ref(false);
 const fullOpen = ref(false);
 const cardPhoto = ref(0);
@@ -29,10 +28,7 @@ async function load() {
 }
 onMounted(load);
 
-const preview = computed(() => {
-  const data = query.data.value;
-  return data ? myCardPreview(data.me, data.myProfile, photos.photos.value) : null;
-});
+const preview = computed(() => query.data.value?.myCardPreview ?? null);
 const hiddenPhotos = computed(() => photos.photos.value.length - (preview.value?.photos.length ?? 0));
 </script>
 

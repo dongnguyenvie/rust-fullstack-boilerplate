@@ -194,7 +194,69 @@
     "actions": {
       "pass": "Pass",
       "superLike": "Super Like",
-      "like": "Like"
+      "like": "Like",
+      "rewind": "Rewind"
+    },
+    "stamps": {
+      "like": "Like",
+      "pass": "Nope",
+      "superLike": "Super like"
+    },
+    "superLikedYou": "Super liked you",
+    "superLikesLeft": "{count} super like left | {count} super likes left",
+    "deckLabel": "Profiles to swipe",
+    "nowShowing": "{name}, {age}",
+    "widened": "Showing people a bit outside your settings",
+    "matched": "It's a match with {name}!",
+    "keys": {
+      "pass": "Pass",
+      "like": "Like",
+      "superLike": "Super like",
+      "open": "Open profile",
+      "rewind": "Rewind",
+      "profileHint": "Use the left and right arrow keys to see more photos, Escape to close."
+    },
+    "empty": {
+      "title": "You've seen everyone nearby",
+      "body": "Check back later, or widen your distance or age range to meet more people.",
+      "settings": "Discovery settings",
+      "refresh": "Look again"
+    },
+    "paused": {
+      "title": "Your profile is paused",
+      "body": "Nobody sees you in Discover and you can't swipe until you resume.",
+      "action": "Go to settings"
+    },
+    "location": {
+      "title": "We need your location",
+      "body": "Discover shows people near you. Share your location to start swiping.",
+      "share": "Share my location",
+      "locating": "Finding you…",
+      "denied": "Location is blocked for this site. Allow it in your browser settings and try again.",
+      "unavailable": "We couldn't get your location. Try again in a moment."
+    },
+    "limit": {
+      "like": {
+        "title": "You're out of likes",
+        "body": "Free members get 50 likes every 12 hours. You can keep passing in the meantime."
+      },
+      "superLike": {
+        "title": "No super likes left today",
+        "body": "Your super likes refill at midnight."
+      },
+      "resetsIn": "More in",
+      "ok": "Got it"
+    },
+    "rewindUpsell": {
+      "title": "Rewind your last swipe",
+      "body": "Rewind comes with Plus and Gold. Get it in the Heart Flint app.",
+      "ok": "OK"
+    },
+    "errors": {
+      "rateLimited": "You're swiping very fast. Take a short break and try again.",
+      "rewindNotAllowed": "That swipe can't be undone.",
+      "network": "No connection. Your swipe wasn't saved.",
+      "generic": "Something went wrong. Please try again."
     }
   },
   "pages": {

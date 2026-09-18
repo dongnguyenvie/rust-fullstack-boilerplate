@@ -36,13 +36,16 @@ as mobile; this file lists only what is different or web-specific.
 
 | Rule | Value |
 |---|---|
-| WEB-1 | **Drag**: press and drag the top card; the card follows the pointer with rotation. Released beyond 30 % of card width (or velocity > 0.5 px/ms) → commit; right = Like, left = Pass. Otherwise the card springs back. Works with mouse and touch. |
-| WEB-2 | **Buttons**: Pass ✕, Super Like ★, Like ♥ (and Rewind ↺ if entitled) below the deck; same actions as drag. |
-| WEB-3 | **Keyboard**: `ArrowRight` = Like, `ArrowLeft` = Pass, `ArrowUp` = Super Like, `Enter` or `Space` = open full profile, `Escape` = close profile, `Z` = Rewind (paid), `ArrowLeft`/`ArrowRight` inside a profile = previous/next photo. |
+| WEB-1 | **Drag**: press and drag the top card (Pointer Events: mouse, touch, pen); the card follows the pointer with rotation and shows a LIKE / NOPE / SUPER LIKE stamp that fades in with the offset. Released beyond 30 % of card width (or velocity > 0.5 px/ms) → commit; right = Like, left = Pass; up beyond 30 % of card height (or an upward flick) = Super Like. Otherwise the card springs back. A drag never counts as a click on the photo halves. A spent allowance springs the card back and opens the limit dialog (WEB-7). |
+| WEB-2 | **Buttons**: Rewind ↺, Pass ✕, Super Like ★ (with the super likes left), Like ♥ below the deck; same actions as drag. Rewind is always shown: for free members it opens a "get it in the app" dialog (filled by the subscriptions work); for paid members it is disabled while `canRewind` is false. The full profile has Pass, Super Like and Like too. |
+| WEB-3 | **Keyboard**: `ArrowRight` = Like, `ArrowLeft` = Pass, `ArrowUp` = Super Like, `Enter` or `Space` = open full profile, `Escape` = close profile, `Backspace` or `Z` = Rewind, `ArrowLeft`/`ArrowRight` inside a profile = previous/next photo. |
 | WEB-4 | Shortcuts work when no input or dialog has focus. A visible hint row shows the keys on viewports ≥ 1024 px. |
 | WEB-5 | Shortcuts are ignored while a swipe animation is running (150–300 ms) so a double press can't swipe two cards. |
 | WEB-6 | The deck is accessible: the top card is a labelled region; the buttons have text alternatives; `prefers-reduced-motion` replaces the fly-off with a fade. |
 | WEB-7 | Rate limits, daily like limit and its countdown are identical to mobile ([Subscriptions](/specs/heart-flint/subscriptions#entitlements)); at the limit the buttons show the countdown. |
+| WEB-7a | Swipes are optimistic: the card leaves at once and comes back on top if the API refuses (`LIKE_LIMIT_REACHED`, `SUPER_LIKE_LIMIT_REACHED` → limit dialog with a live `h:mm:ss` countdown; network or other errors → a toast). `ALREADY_SWIPED` and `NOT_FOUND` drop the card silently. When the countdown reaches zero the dialog closes and the limits are refetched. |
+| WEB-7b | The next page is requested when ≤ 3 cards remain (DIS-12). The first photo of the next two cards is preloaded with `<link rel="preload" as="image">`; the top card's other photos and the next cards' first two photos through `Image`. |
+| WEB-7c | Deck states: loading skeleton; load error with retry; `LOCATION_REQUIRED` → "Share my location" (browser geolocation, then `updateLocation` and reload); `paused` → link to settings; exhausted → "You've seen everyone nearby" with a link to discovery settings; widened → a note above the deck (DIS-22). A card with `superLikedYou` carries a "Super liked you" badge. A match from a swipe is handed to the page; the It's-a-match screen comes with the matches work. |
 | WEB-8 | Layout: ≤ 767 px single column with bottom tabs (Discover, Matches, Chat, Profile); ≥ 768 px two panes (list left, content right). |
 
 ## Public pages

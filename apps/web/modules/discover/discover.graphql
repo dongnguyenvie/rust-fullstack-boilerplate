@@ -1,0 +1,59 @@
+# The card deck (DIS-12) and the swipe actions (DIS-25, DIS-50).
+fragment SwipeLimitsFields on SwipeLimits {
+  likesRemaining
+  likesResetAt
+  superLikesRemaining
+  superLikesResetAt
+  canRewind
+}
+
+query DiscoveryDeck($first: Int!, $after: String) {
+  discoveryDeck(first: $first, after: $after) {
+    cards {
+      ...DeckCardFields
+    }
+    nextCursor
+    exhausted
+    paused
+    widened {
+      distance
+      age
+    }
+  }
+}
+
+query SwipeLimits {
+  swipeLimits {
+    ...SwipeLimitsFields
+  }
+}
+
+mutation Swipe($targetId: ID!, $action: SwipeAction!) {
+  swipe(targetId: $targetId, action: $action) {
+    swipe {
+      id
+      targetId
+      action
+    }
+    match {
+      matchId
+      createdAt
+    }
+    limits {
+      ...SwipeLimitsFields
+    }
+  }
+}
+
+mutation Rewind {
+  rewind {
+    swipe {
+      id
+      targetId
+      action
+    }
+    limits {
+      ...SwipeLimitsFields
+    }
+  }
+}
