@@ -177,6 +177,50 @@ from the swipes, matches and safety modules, which register a
   `swipe.rewound` for an undone like or super like. Passes emit nothing (DIS-29).
   Notifications (DIS-42 push) and analytics listen.
 
+## Mobile deck
+
+The Discover tab of `apps/mobile` (`app/(tabs)/discover/`, `src/features/discover/`).
+
+- **DIS-70** The top three cards are stacked; only the top one takes gestures. Drag
+  right = like, left = pass, up = super like. A release past 28 % of the screen width
+  (up: about 17 % of the height) or faster than 900 pt/s commits; anything less springs
+  back. The card rotates with the drag (max 12°) and the LIKE / NOPE / SUPER LIKE stamp
+  fades in with it. The cards behind grow as the top card leaves. Tapping the left or
+  right third of the photo steps through photos (progress bars at the top); a card with
+  `superLikedYou` shows a "Super liked you" badge.
+- **DIS-71** Buttons under the deck: rewind, pass, super like (with
+  `superLikesRemaining` as a badge when limited), like. Each one flies the top card out
+  the same way a gesture does. The info control on the card opens the full profile
+  (DIS-14 shape from the deck card) with pass / super like / like at its bottom; acting
+  from it closes the sheet and flies the card out. Each committed swipe gives a light
+  haptic.
+- **DIS-72** Swipes are optimistic: the card leaves at once and `swipe` runs in the
+  background. On failure the card comes back on top (sliding in from the side it left
+  by) with a short message, except: `ALREADY_SWIPED` and `NOT_FOUND` leave it gone;
+  `LIKE_LIMIT_REACHED` / `SUPER_LIKE_LIMIT_REACHED` open the limit sheet;
+  `LOCATION_REQUIRED` shows the location state; `PROFILE_PAUSED` reloads the deck.
+  `limits` from each response replace the local `swipeLimits`.
+- **DIS-73** With `likesRemaining = 0` (or `superLikesRemaining = 0`) a like (super like)
+  is refused before the card leaves: it springs back and the limit sheet opens with a
+  live countdown to `likesResetAt` (`superLikesResetAt`) and an upgrade placeholder
+  (paywall in M5). When the countdown ends the sheet closes and `swipeLimits` is refetched.
+- **DIS-74** Rewind waits for swipes still in flight, then calls `rewind` and puts the
+  undone card back on top from the cards the client still holds (else it reloads the
+  deck). With `canRewind = false` a free member (limited likes) gets the rewind upgrade
+  placeholder; a paid member is told there is nothing to rewind.
+- **DIS-75** The client asks for the next page when ≤ 3 cards remain (DIS-12) and drops
+  cards it already holds. It prefetches the first photo of every card in a page and all
+  photos of the top three.
+- **DIS-76** States: loading skeleton; "Showing people a bit outside your settings" while
+  the last page had `widened`; "You've seen everyone nearby" with a link to discovery
+  settings when the deck is empty and `exhausted` (DIS-23); a paused state with a link to
+  the profile tab (PRO-61); `LOCATION_REQUIRED` asks for foreground location permission
+  (or links to the OS settings once refused), saves it with `updateLocation` and
+  reloads. Coming back to the tab reloads an exhausted, paused or failed deck and
+  refetches `swipeLimits` otherwise.
+- **DIS-77** `swipe` → `match` calls the screen's `onMatch(match, card)`; until the
+  matching screen exists it shows a short "It's a match" message.
+
 ## Error codes
 
 | Code | Rule |

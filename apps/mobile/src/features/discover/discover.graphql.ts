@@ -1,0 +1,92 @@
+import { graphql } from '@/graphql';
+
+export const DeckCardFields = graphql(`
+  fragment DeckCardFields on DeckCard {
+    userId
+    firstName
+    age
+    distanceKm
+    gender
+    photos {
+      id
+      url
+    }
+    bio
+    interests
+    jobTitle
+    company
+    school
+    heightCm
+    lookingFor
+    superLikedYou
+  }
+`);
+
+export const SwipeLimitsFields = graphql(`
+  fragment SwipeLimitsFields on SwipeLimits {
+    likesRemaining
+    likesResetAt
+    superLikesRemaining
+    superLikesResetAt
+    canRewind
+  }
+`);
+
+export const DiscoveryDeckQuery = graphql(`
+  query DiscoveryDeck($first: Int!, $after: String) {
+    discoveryDeck(first: $first, after: $after) {
+      cards {
+        ...DeckCardFields
+      }
+      nextCursor
+      exhausted
+      paused
+      widened {
+        distance
+        age
+      }
+    }
+  }
+`);
+
+export const SwipeLimitsQuery = graphql(`
+  query SwipeLimits {
+    swipeLimits {
+      ...SwipeLimitsFields
+    }
+  }
+`);
+
+export const SwipeMutation = graphql(`
+  mutation Swipe($targetId: ID!, $action: SwipeAction!) {
+    swipe(targetId: $targetId, action: $action) {
+      swipe {
+        id
+        targetId
+        action
+      }
+      match {
+        matchId
+        createdAt
+      }
+      limits {
+        ...SwipeLimitsFields
+      }
+    }
+  }
+`);
+
+export const RewindMutation = graphql(`
+  mutation Rewind {
+    rewind {
+      swipe {
+        id
+        targetId
+        action
+      }
+      limits {
+        ...SwipeLimitsFields
+      }
+    }
+  }
+`);

@@ -1,0 +1,157 @@
+import { useFocusEffect } from 'expo-router';
+import { Sparkles } from 'lucide-react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { useSharedValue } from 'react-native-reanimated';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Text } from '@/components/ui/text';
+import {
+  ActionBar,
+  Deck,
+  DeckError,
+  DeckExhausted,
+  DeckLocationRequired,
+  DeckPaused,
+  DeckProfileSheet,
+  DeckSkeleton,
+  discoverErrorMessage,
+  LimitSheet,
+  Toast,
+  useDeck,
+  useToast,
+  type DeckCard,
+  type DeckErrorInfo,
+  type Direction,
+  type LimitKind,
+  type SwipeCardHandle,
+  type SwipeMatch,
+} from '@/features/discover';
+
+/** Wait for the full-profile sheet to slide away before the card flies out behind it. */
+const SHEET_CLOSE_MS = 250;
+
+/** Discover tab: the swipe deck (DIS-10..13), swipes (DIS-25..29), limits (DIS-30..43) and rewind (DIS-50). */
+export default function DiscoverScreen() {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const topRef = useRef<SwipeCardHandle>(null);
+  const [limit, setLimit] = useState<{ kind: LimitKind; resetsAt?: string | null } | null>(null);
+  const [opened, setOpened] = useState<DeckCard | null>(null);
+
+  // DIS-28: the It's-a-match screen (matching ticket) replaces this toast.
+  const onMatch = useCallback((_match: SwipeMatch, card: DeckCard) => toast.show(t('discover.matched', { name: card.firstName ?? '' })), [t]);
+  const onLimit = useCallback(
+    (error: DeckErrorInfo) => setLimit({ kind: error.code === 'LIKE_LIMIT_REACHED' ? 'likes' : 'superLikes', resetsAt: error.resetsAt }),
+    [],
+  );
+  const onFailed = useCallback((error: DeckErrorInfo) => toast.show(discoverErrorMessage(t, error)), [t]);
+
+  const deck = useDeck({ onMatch, onLimit, onFailed });
+  const { limits, status, cards } = deck;
+
+  // Refused before the card leaves: no likes or super likes left (DIS-31, DIS-41).
+  const blocked = useSharedValue<Record<Direction, boolean>>({ left: false, right: false, up: false });
+  useEffect(() => {
+    blocked.value = { left: false, right: limits?.likesRemaining === 0, up: limits?.superLikesRemaining === 0 };
+  }, [limits?.likesRemaining, limits?.superLikesRemaining]);
+
+  // Back from discovery settings or the profile tab: retry a deck that had nothing to show.
+  const statusRef = useRef(status);
+  statusRef.current = status;
+  const focused = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      // The first focus is the mount, which already loads.
+      if (!focused.current) return void (focused.current = true);
+      const s = statusRef.current;
+      if (s === 'exhausted' || s === 'paused' || s === 'error') deck.reload();
+      else void deck.refreshLimits();
+    }, [deck.reload, deck.refreshLimits]),
+  );
+
+  const onBlocked = useCallback(
+    (direction: Direction) => {
+      if (direction === 'right') setLimit({ kind: 'likes', resetsAt: limits?.likesResetAt });
+      if (direction === 'up') setLimit({ kind: 'superLikes', resetsAt: limits?.superLikesResetAt });
+    },
+    [limits],
+  );
+
+  async function rewind() {
+    // DIS-51: free members get the upgrade pitch; a paid member with nothing to undo just hears so.
+    if (!limits?.canRewind) {
+      if (limits?.likesRemaining === null) return toast.show(t('discover.nothingToRewind'));
+      return setLimit({ kind: 'rewind' });
+    }
+    const error = await deck.rewind();
+    if (!error) return;
+    if (error.code === 'ENTITLEMENT_REQUIRED') setLimit({ kind: 'rewind' });
+    else toast.show(discoverErrorMessage(t, error));
+  }
+
+  function swipeFromSheet(direction: Direction) {
+    setOpened(null);
+    setTimeout(() => topRef.current?.fling(direction), SHEET_CLOSE_MS);
+  }
+
+  const showDeck = status === 'ready' && cards.length > 0;
+  const widened = deck.widened && (deck.widened.distance || deck.widened.age);
+
+  let body;
+  if (status === 'locationRequired') body = <DeckLocationRequired onSaved={deck.reload} />;
+  else if (status === 'paused') body = <DeckPaused />;
+  else if (status === 'exhausted') body = <DeckExhausted onRetry={deck.reload} />;
+  else if (status === 'error') body = <DeckError message={discoverErrorMessage(t, deck.error ?? { code: 'UNKNOWN' })} onRetry={deck.reload} />;
+  else if (!showDeck) body = <DeckSkeleton />;
+  else {
+    body = (
+      <Deck
+        topRef={topRef}
+        cards={cards}
+        returning={deck.returning}
+        blocked={blocked}
+        onSwiped={deck.swipe}
+        onBlocked={onBlocked}
+        onOpen={setOpened}
+      />
+    );
+  }
+
+  return (
+    <SafeAreaView className="flex-1 bg-background" edges={['top']}>
+      <View className="px-5 pb-2 pt-3">
+        <Text className="text-3xl font-extrabold text-brand">{t('discover.title')}</Text>
+      </View>
+      {widened && showDeck ? (
+        <View className="mx-4 mb-2 flex-row items-center gap-2 rounded-full bg-brand/10 px-4 py-2">
+          <Sparkles size={16} color="#7444C0" />
+          <Text className="flex-1 text-sm text-brand">{t('discover.widened')}</Text>
+        </View>
+      ) : null}
+      <View className="flex-1 px-3 pb-4">{body}</View>
+      {showDeck || status === 'loading' ? (
+        <View className="pb-5">
+          <ActionBar
+            onSwipe={(direction) => topRef.current?.fling(direction)}
+            onRewind={rewind}
+            superLikesRemaining={limits?.superLikesRemaining}
+            rewinding={deck.rewinding}
+            disabled={!showDeck}
+          />
+        </View>
+      ) : null}
+      <Toast message={toast.message} />
+      <DeckProfileSheet card={opened} onClose={() => setOpened(null)} onSwipe={swipeFromSheet} superLikesRemaining={limits?.superLikesRemaining} />
+      <LimitSheet
+        kind={limit?.kind ?? null}
+        resetsAt={limit?.resetsAt}
+        onClose={() => setLimit(null)}
+        onReset={() => {
+          setLimit(null);
+          void deck.refreshLimits();
+        }}
+      />
+    </SafeAreaView>
+  );
+}
