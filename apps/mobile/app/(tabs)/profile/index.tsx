@@ -1,0 +1,130 @@
+import { Image } from 'expo-image';
+import { useRouter } from 'expo-router';
+import { ChevronRight, Eye, Pencil, Settings, SlidersHorizontal } from 'lucide-react-native';
+import { useState, type ReactNode } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Separator } from '@/components/ui/separator';
+import { Switch } from '@/components/ui/switch';
+import { Text } from '@/components/ui/text';
+import { usePhotoGrid } from '@/features/photos';
+import { ageFromBirthday, profileCompletion, useMyProfile, usePauseProfile } from '@/features/profile';
+import { nameAge } from '@/features/profile-card';
+
+const BRAND = '#7444C0';
+const MUTED = '#757E90';
+
+function MenuRow({ icon, label, onPress }: { icon: ReactNode; label: string; onPress: () => void }) {
+  return (
+    <Pressable className="flex-row items-center gap-3 py-3 active:opacity-70" onPress={onPress} role="button">
+      {icon}
+      <Text className="flex-1 text-lg">{label}</Text>
+      <ChevronRight size={20} color={MUTED} />
+    </Pressable>
+  );
+}
+
+export default function ProfileScreen() {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const { me, profile, loading, error, retry } = useMyProfile();
+  const grid = usePhotoGrid();
+  const pause = usePauseProfile();
+  const [pauseError, setPauseError] = useState<string | null>(null);
+
+  const main = grid.photos.find((p) => p.moderationStatus !== 'REJECTED');
+  const completion = profileCompletion(profile, grid.usableCount);
+  const paused = profile?.paused ?? false;
+
+  async function togglePause(next: boolean) {
+    setPauseError(null);
+    const result = await pause.setPaused(next);
+    if (!result.ok) setPauseError(t(`profile.pause.errors.${result.error.code === 'PAUSE_NOT_ALLOWED' ? 'PAUSE_NOT_ALLOWED' : 'UNKNOWN'}`));
+  }
+
+  return (
+    <SafeAreaView className="flex-1 bg-background" edges={['top']}>
+      <View className="flex-row items-center justify-between px-5 pb-2 pt-3">
+        <Text className="text-3xl font-extrabold text-brand">{t('profile.title')}</Text>
+        <Pressable onPress={() => router.push('/settings')} aria-label={t('settings.title')} hitSlop={8}>
+          <Settings size={26} color={MUTED} />
+        </Pressable>
+      </View>
+      {loading ? (
+        <View className="flex-1 items-center justify-center">
+          <ActivityIndicator color={BRAND} />
+        </View>
+      ) : error || !me ? (
+        <View className="flex-1 items-center justify-center gap-3 p-6">
+          <Text className="text-center text-muted-foreground">{t('profile.loadError')}</Text>
+          <Button variant="outline" onPress={retry}>
+            <Text>{t('profile.retry')}</Text>
+          </Button>
+        </View>
+      ) : (
+        <ScrollView contentContainerClassName="gap-4 p-5">
+          <View className="items-center gap-3">
+            <Pressable onPress={() => router.push('/profile/edit')} aria-label={t('profile.editProfile')}>
+              <View className="size-32 overflow-hidden rounded-full border-4 border-brand bg-muted">
+                {main ? <Image source={{ uri: main.url }} style={{ flex: 1 }} contentFit="cover" /> : null}
+              </View>
+              <View className="absolute bottom-1 right-1 size-9 items-center justify-center rounded-full bg-brand">
+                <Pencil size={16} color="#FFFFFF" />
+              </View>
+            </Pressable>
+            <Text className="text-2xl font-extrabold">{nameAge({ firstName: me.firstName ?? null, age: ageFromBirthday(me.birthday) })}</Text>
+            {paused ? (
+              <View className="rounded-full bg-muted px-3 py-1">
+                <Text className="text-sm font-semibold text-muted-foreground">{t('profile.pause.badge')}</Text>
+              </View>
+            ) : null}
+          </View>
+
+          {completion.next ? (
+            <Card>
+              <CardContent className="gap-2">
+                <View className="flex-row items-center justify-between">
+                  <Text className="font-semibold">{t('profile.completion.title', { percent: completion.percent })}</Text>
+                </View>
+                <View className="h-2 overflow-hidden rounded-full bg-muted">
+                  <View className="h-full rounded-full bg-brand" style={{ width: `${completion.percent}%` }} />
+                </View>
+                <Pressable onPress={() => router.push('/profile/edit')}>
+                  <Text className="text-sm text-brand">{t(`profile.completion.hints.${completion.next}`)}</Text>
+                </Pressable>
+              </CardContent>
+            </Card>
+          ) : null}
+
+          <Card>
+            <CardContent>
+              <MenuRow icon={<Pencil size={22} color={BRAND} />} label={t('profile.editProfile')} onPress={() => router.push('/profile/edit')} />
+              <Separator />
+              <MenuRow icon={<Eye size={22} color={BRAND} />} label={t('profile.preview.title')} onPress={() => router.push('/profile/preview')} />
+              <Separator />
+              <MenuRow
+                icon={<SlidersHorizontal size={22} color={BRAND} />}
+                label={t('profile.discovery.title')}
+                onPress={() => router.push('/profile/discovery')}
+              />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardContent className="gap-2">
+              <View className="flex-row items-center justify-between gap-4">
+                <Text className="flex-1 text-lg font-semibold">{t('profile.pause.title')}</Text>
+                <Switch checked={paused} onCheckedChange={(next) => void togglePause(next)} disabled={pause.pending} aria-label={t('profile.pause.title')} />
+              </View>
+              <Text className="text-sm text-muted-foreground">{t(paused ? 'profile.pause.onBody' : 'profile.pause.offBody')}</Text>
+              {pauseError ? <Text className="text-sm text-pass">{pauseError}</Text> : null}
+            </CardContent>
+          </Card>
+        </ScrollView>
+      )}
+    </SafeAreaView>
+  );
+}

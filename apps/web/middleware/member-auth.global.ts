@@ -3,7 +3,7 @@ import { nextMemberRoute, ONBOARDING_STATUS, safeRedirect } from '~/modules/auth
 import { useSessionStore } from '~/modules/session/session-store';
 
 /**
- * Member routing (WEB-14, ACC-103). The graphql plugin has already restored
+ * Member routing (WEB-14, ACC-123). The graphql plugin has already restored
  * the session, so the status here is settled.
  *
  * - `/app/**` needs a signed-in member who accepted the current consent and

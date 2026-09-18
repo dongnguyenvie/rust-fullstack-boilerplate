@@ -3,7 +3,7 @@ import { ROUTES } from '~/config/routes';
 </script>
 
 <template>
-  <!-- ACC-100: continuing is the acceptance for a new account. -->
+  <!-- ACC-120: continuing is the acceptance for a new account. -->
   <i18n-t keypath="auth.legalNote" tag="p" class="text-center text-xs text-muted-foreground">
     <template #terms>
       <NuxtLink :to="ROUTES.public.terms" target="_blank" class="underline hover:text-foreground">{{

@@ -88,6 +88,46 @@ Modules: `profiles` (fields, onboarding, settings, pause, text rules) and `photo
   known as a fallback) and the device time zone, then `completeOnboarding`, and
   opens Discover.
 
+## Mobile client (profile tab)
+
+- **PRO-110** The Profile tab shows the main photo (first non-rejected), first
+  name and age, a "Paused" badge while paused, and a completion card with a
+  progress bar and one hint for the most valuable missing item. Completion is a
+  client-only score: 4+ photos 30 %, bio 20 %, interests 15 %, looking for 10 %,
+  job title or company 10 %, school 8 %, height 7 %; the card is hidden at 100 %.
+  A gear icon opens Settings ([Accounts](/specs/heart-flint/accounts), ACC-128).
+- **PRO-111** Edit profile, photos: the PRO-105 grid, plus drag to reorder: hold a
+  photo ~250 ms, drag it to another photo slot, release → `reorderPhotos` with the
+  full order (PRO-22); a refused or failed save puts the tiles back. Uploads in
+  flight and empty slots come after the photos and do not move. Deleting the
+  last photos that would leave fewer than 2 non-rejected ones is stopped locally
+  with the `PHOTOS_MIN` text (PRO-23).
+- **PRO-112** Edit profile, fields: bio (multiline), interests, looking for,
+  job title, company, school, height (digits only, 120–220 checked locally) and
+  the `showGender` switch, each with a character counter at its limit. One Save
+  button sends only the changed fields (an emptied field as `null`). While typing,
+  `findContactInfo` from `@repo/core` warns under the field; `TEXT_CONTACT_INFO`
+  and `INVALID_PROFILE_FIELD` are shown under the field named in the error's
+  `field`, with a message per `rule`.
+- **PRO-113** Interests: chips for the 30 catalog keys (translated
+  `interests.<key>`), "n of 5 selected"; once 5 are chosen the others are
+  disabled. Looking for: four chips, tapping the selected one clears it.
+- **PRO-114** The card and the full profile live in `features/profile-card`, so
+  Discover renders the very same components: photo with tap-left / tap-right
+  paging and progress bars, name and age, work line (job "at" company) or else
+  school, distance; the full profile (sheet) adds every photo, gender when shown,
+  height, looking for, bio and interests.
+- **PRO-115** Preview renders that card from `myCardPreview` (PRO-40, refetched
+  on every open), with a note counting the photos not shown yet (pending or
+  rejected, from `myPhotos`).
+- **PRO-116** Discovery settings: distance slider 2–160 km, a two-thumb age slider
+  18–80 (shown as "80+"), the three genders plus "Everyone" (the last one cannot
+  be removed, PRO-52) and the `widenWhenEmpty` switch. Each change is saved when
+  the thumb is released or the option tapped (PRO-54).
+- **PRO-117** Pause: a switch with the explanation "hidden from Discover, matches
+  and chats stay" → `pauseProfile` / `resumeProfile`; `PAUSE_NOT_ALLOWED` is shown
+  under it.
+
 ## Location
 
 - **PRO-10** The client sends its location on every app open and when it moved
@@ -216,7 +256,8 @@ All optional, all editable at any time, all shown on the card when set.
 
 ## Pause
 
-- **PRO-60** A member can pause their profile from Settings; status `paused`.
+- **PRO-60** A member can pause their profile from the Profile tab (PRO-117);
+  status `paused`.
 - **PRO-61** While paused: they appear in no deck and no likes-you list, their
   own deck call returns an empty deck with `paused: true` (no swiping), and
   matches and chats keep working both ways.

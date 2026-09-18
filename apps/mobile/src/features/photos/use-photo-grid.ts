@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 import { useClient, useQuery, type CombinedError } from 'urql';
 import { readAuthError } from '@/features/auth';
 import type { PhotoFieldsFragment } from '@/graphql/graphql';
-import { ConfirmPhotoUploadMutation, CreatePhotoUploadMutation, DeletePhotoMutation, MyPhotosQuery } from './photos.graphql';
+import { ConfirmPhotoUploadMutation, CreatePhotoUploadMutation, DeletePhotoMutation, MyPhotosQuery, ReorderPhotosMutation } from './photos.graphql';
 import { PHOTO_MIN_SIDE_PX, preparePhoto, type LocalImage } from './prepare';
 import { putWithProgress, readFile } from './upload';
 
@@ -123,6 +123,18 @@ export function usePhotoGrid() {
     [client, reload],
   );
 
+  /** PRO-22: the complete ordered list of the member's photo ids; position 0 becomes the main photo. */
+  const reorder = useCallback(
+    async (photoIds: string[]) => {
+      setErrorCode(null);
+      const result = await client.mutation(ReorderPhotosMutation, { input: { photoIds } }).toPromise();
+      if (result.error) setErrorCode(readAuthError(result.error).code);
+      await reload();
+      return !result.error;
+    },
+    [client, reload],
+  );
+
   return {
     photos,
     uploads,
@@ -136,6 +148,8 @@ export function usePhotoGrid() {
     retry,
     discard,
     remove,
+    reorder,
+    setErrorCode,
   };
 }
 

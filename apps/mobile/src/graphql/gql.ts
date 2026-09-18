@@ -33,7 +33,27 @@ type Documents = {
     "\n  mutation CreatePhotoUpload($input: CreatePhotoUploadInput!) {\n    createPhotoUpload(input: $input) {\n      data {\n        uploadId\n        uploadUrl\n      }\n    }\n  }\n": typeof types.CreatePhotoUploadDocument,
     "\n  mutation ConfirmPhotoUpload($input: ConfirmPhotoUploadInput!) {\n    confirmPhotoUpload(input: $input) {\n      data {\n        ...PhotoFields\n      }\n    }\n  }\n": typeof types.ConfirmPhotoUploadDocument,
     "\n  mutation DeletePhoto($input: PhotoIdInput!) {\n    deletePhoto(input: $input)\n  }\n": typeof types.DeletePhotoDocument,
+    "\n  mutation ReorderPhotos($input: ReorderPhotosInput!) {\n    reorderPhotos(input: $input) {\n      data {\n        ...PhotoFields\n      }\n    }\n  }\n": typeof types.ReorderPhotosDocument,
+    "\n  fragment ProfileMeFields on Me {\n    id\n    status\n    firstName\n    birthday\n    gender\n    interestedIn\n  }\n": typeof types.ProfileMeFieldsFragmentDoc,
+    "\n  fragment MyProfileFields on MyProfile {\n    bio\n    interests\n    jobTitle\n    company\n    school\n    heightCm\n    lookingFor\n    showGender\n    paused\n    pausedAt\n  }\n": typeof types.MyProfileFieldsFragmentDoc,
+    "\n  fragment DiscoverySettingsFields on DiscoverySettingsOutput {\n    maxDistanceKm\n    ageMin\n    ageMax\n    showGenders\n    widenWhenEmpty\n  }\n": typeof types.DiscoverySettingsFieldsFragmentDoc,
+    "\n  query MyProfile {\n    me {\n      ...ProfileMeFields\n    }\n    myProfile {\n      ...MyProfileFields\n    }\n  }\n": typeof types.MyProfileDocument,
+    "\n  mutation UpdateProfile($input: UpdateProfileInput!) {\n    updateProfile(input: $input) {\n      ...MyProfileFields\n    }\n  }\n": typeof types.UpdateProfileDocument,
+    "\n  mutation PauseProfile {\n    pauseProfile {\n      ...MyProfileFields\n    }\n  }\n": typeof types.PauseProfileDocument,
+    "\n  mutation ResumeProfile {\n    resumeProfile {\n      ...MyProfileFields\n    }\n  }\n": typeof types.ResumeProfileDocument,
+    "\n  query MyDiscoverySettings {\n    myDiscoverySettings {\n      ...DiscoverySettingsFields\n    }\n  }\n": typeof types.MyDiscoverySettingsDocument,
+    "\n  mutation UpdateDiscoverySettings($input: UpdateDiscoverySettingsInput!) {\n    updateDiscoverySettings(input: $input) {\n      ...DiscoverySettingsFields\n    }\n  }\n": typeof types.UpdateDiscoverySettingsDocument,
+    "\n  query MyCardPreview {\n    myCardPreview {\n      userId\n      firstName\n      age\n      distanceKm\n      gender\n      photos {\n        id\n        url\n      }\n      bio\n      interests\n      jobTitle\n      company\n      school\n      heightCm\n      lookingFor\n    }\n  }\n": typeof types.MyCardPreviewDocument,
     "\n  mutation SignOut {\n    signOut\n  }\n": typeof types.SignOutDocument,
+    "\n  query SettingsMe {\n    me {\n      id\n      email\n      locale\n    }\n    myIdentities {\n      id\n      provider\n      email\n      createdAt\n    }\n  }\n": typeof types.SettingsMeDocument,
+    "\n  mutation UpdateLocale($input: UpdateLocaleInput!) {\n    updateLocale(input: $input) {\n      id\n      locale\n    }\n  }\n": typeof types.UpdateLocaleDocument,
+    "\n  mutation RequestEmailChange($input: RequestEmailChangeInput!) {\n    requestEmailChange(input: $input) {\n      expiresAt\n      resendAvailableAt\n    }\n  }\n": typeof types.RequestEmailChangeDocument,
+    "\n  mutation ConfirmEmailChange($input: ConfirmEmailChangeInput!) {\n    confirmEmailChange(input: $input)\n  }\n": typeof types.ConfirmEmailChangeDocument,
+    "\n  mutation LinkGoogleIdentity($input: LinkGoogleIdentityInput!) {\n    linkGoogleIdentity(input: $input) {\n      id\n      provider\n      email\n      createdAt\n    }\n  }\n": typeof types.LinkGoogleIdentityDocument,
+    "\n  mutation LinkAppleIdentity($input: LinkAppleIdentityInput!) {\n    linkAppleIdentity(input: $input) {\n      id\n      provider\n      email\n      createdAt\n    }\n  }\n": typeof types.LinkAppleIdentityDocument,
+    "\n  mutation UnlinkIdentity($input: IdentityIdInput!) {\n    unlinkIdentity(input: $input)\n  }\n": typeof types.UnlinkIdentityDocument,
+    "\n  mutation SignOutEverywhere {\n    signOutEverywhere\n  }\n": typeof types.SignOutEverywhereDocument,
+    "\n  mutation DeleteAccount($input: DeleteAccountInput) {\n    deleteAccount(input: $input) {\n      deletedAt\n      purgeAt\n    }\n  }\n": typeof types.DeleteAccountDocument,
 };
 const documents: Documents = {
     "\n  fragment AuthPayloadFields on AuthPayload {\n    accessToken\n    refreshToken\n    isNewUser\n    needsConsent\n    user {\n      id\n      email\n      name\n      status\n    }\n  }\n": types.AuthPayloadFieldsFragmentDoc,
@@ -55,7 +75,27 @@ const documents: Documents = {
     "\n  mutation CreatePhotoUpload($input: CreatePhotoUploadInput!) {\n    createPhotoUpload(input: $input) {\n      data {\n        uploadId\n        uploadUrl\n      }\n    }\n  }\n": types.CreatePhotoUploadDocument,
     "\n  mutation ConfirmPhotoUpload($input: ConfirmPhotoUploadInput!) {\n    confirmPhotoUpload(input: $input) {\n      data {\n        ...PhotoFields\n      }\n    }\n  }\n": types.ConfirmPhotoUploadDocument,
     "\n  mutation DeletePhoto($input: PhotoIdInput!) {\n    deletePhoto(input: $input)\n  }\n": types.DeletePhotoDocument,
+    "\n  mutation ReorderPhotos($input: ReorderPhotosInput!) {\n    reorderPhotos(input: $input) {\n      data {\n        ...PhotoFields\n      }\n    }\n  }\n": types.ReorderPhotosDocument,
+    "\n  fragment ProfileMeFields on Me {\n    id\n    status\n    firstName\n    birthday\n    gender\n    interestedIn\n  }\n": types.ProfileMeFieldsFragmentDoc,
+    "\n  fragment MyProfileFields on MyProfile {\n    bio\n    interests\n    jobTitle\n    company\n    school\n    heightCm\n    lookingFor\n    showGender\n    paused\n    pausedAt\n  }\n": types.MyProfileFieldsFragmentDoc,
+    "\n  fragment DiscoverySettingsFields on DiscoverySettingsOutput {\n    maxDistanceKm\n    ageMin\n    ageMax\n    showGenders\n    widenWhenEmpty\n  }\n": types.DiscoverySettingsFieldsFragmentDoc,
+    "\n  query MyProfile {\n    me {\n      ...ProfileMeFields\n    }\n    myProfile {\n      ...MyProfileFields\n    }\n  }\n": types.MyProfileDocument,
+    "\n  mutation UpdateProfile($input: UpdateProfileInput!) {\n    updateProfile(input: $input) {\n      ...MyProfileFields\n    }\n  }\n": types.UpdateProfileDocument,
+    "\n  mutation PauseProfile {\n    pauseProfile {\n      ...MyProfileFields\n    }\n  }\n": types.PauseProfileDocument,
+    "\n  mutation ResumeProfile {\n    resumeProfile {\n      ...MyProfileFields\n    }\n  }\n": types.ResumeProfileDocument,
+    "\n  query MyDiscoverySettings {\n    myDiscoverySettings {\n      ...DiscoverySettingsFields\n    }\n  }\n": types.MyDiscoverySettingsDocument,
+    "\n  mutation UpdateDiscoverySettings($input: UpdateDiscoverySettingsInput!) {\n    updateDiscoverySettings(input: $input) {\n      ...DiscoverySettingsFields\n    }\n  }\n": types.UpdateDiscoverySettingsDocument,
+    "\n  query MyCardPreview {\n    myCardPreview {\n      userId\n      firstName\n      age\n      distanceKm\n      gender\n      photos {\n        id\n        url\n      }\n      bio\n      interests\n      jobTitle\n      company\n      school\n      heightCm\n      lookingFor\n    }\n  }\n": types.MyCardPreviewDocument,
     "\n  mutation SignOut {\n    signOut\n  }\n": types.SignOutDocument,
+    "\n  query SettingsMe {\n    me {\n      id\n      email\n      locale\n    }\n    myIdentities {\n      id\n      provider\n      email\n      createdAt\n    }\n  }\n": types.SettingsMeDocument,
+    "\n  mutation UpdateLocale($input: UpdateLocaleInput!) {\n    updateLocale(input: $input) {\n      id\n      locale\n    }\n  }\n": types.UpdateLocaleDocument,
+    "\n  mutation RequestEmailChange($input: RequestEmailChangeInput!) {\n    requestEmailChange(input: $input) {\n      expiresAt\n      resendAvailableAt\n    }\n  }\n": types.RequestEmailChangeDocument,
+    "\n  mutation ConfirmEmailChange($input: ConfirmEmailChangeInput!) {\n    confirmEmailChange(input: $input)\n  }\n": types.ConfirmEmailChangeDocument,
+    "\n  mutation LinkGoogleIdentity($input: LinkGoogleIdentityInput!) {\n    linkGoogleIdentity(input: $input) {\n      id\n      provider\n      email\n      createdAt\n    }\n  }\n": types.LinkGoogleIdentityDocument,
+    "\n  mutation LinkAppleIdentity($input: LinkAppleIdentityInput!) {\n    linkAppleIdentity(input: $input) {\n      id\n      provider\n      email\n      createdAt\n    }\n  }\n": types.LinkAppleIdentityDocument,
+    "\n  mutation UnlinkIdentity($input: IdentityIdInput!) {\n    unlinkIdentity(input: $input)\n  }\n": types.UnlinkIdentityDocument,
+    "\n  mutation SignOutEverywhere {\n    signOutEverywhere\n  }\n": types.SignOutEverywhereDocument,
+    "\n  mutation DeleteAccount($input: DeleteAccountInput) {\n    deleteAccount(input: $input) {\n      deletedAt\n      purgeAt\n    }\n  }\n": types.DeleteAccountDocument,
 };
 
 /**
@@ -151,7 +191,87 @@ export function graphql(source: "\n  mutation DeletePhoto($input: PhotoIdInput!)
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
+export function graphql(source: "\n  mutation ReorderPhotos($input: ReorderPhotosInput!) {\n    reorderPhotos(input: $input) {\n      data {\n        ...PhotoFields\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation ReorderPhotos($input: ReorderPhotosInput!) {\n    reorderPhotos(input: $input) {\n      data {\n        ...PhotoFields\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  fragment ProfileMeFields on Me {\n    id\n    status\n    firstName\n    birthday\n    gender\n    interestedIn\n  }\n"): (typeof documents)["\n  fragment ProfileMeFields on Me {\n    id\n    status\n    firstName\n    birthday\n    gender\n    interestedIn\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  fragment MyProfileFields on MyProfile {\n    bio\n    interests\n    jobTitle\n    company\n    school\n    heightCm\n    lookingFor\n    showGender\n    paused\n    pausedAt\n  }\n"): (typeof documents)["\n  fragment MyProfileFields on MyProfile {\n    bio\n    interests\n    jobTitle\n    company\n    school\n    heightCm\n    lookingFor\n    showGender\n    paused\n    pausedAt\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  fragment DiscoverySettingsFields on DiscoverySettingsOutput {\n    maxDistanceKm\n    ageMin\n    ageMax\n    showGenders\n    widenWhenEmpty\n  }\n"): (typeof documents)["\n  fragment DiscoverySettingsFields on DiscoverySettingsOutput {\n    maxDistanceKm\n    ageMin\n    ageMax\n    showGenders\n    widenWhenEmpty\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query MyProfile {\n    me {\n      ...ProfileMeFields\n    }\n    myProfile {\n      ...MyProfileFields\n    }\n  }\n"): (typeof documents)["\n  query MyProfile {\n    me {\n      ...ProfileMeFields\n    }\n    myProfile {\n      ...MyProfileFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation UpdateProfile($input: UpdateProfileInput!) {\n    updateProfile(input: $input) {\n      ...MyProfileFields\n    }\n  }\n"): (typeof documents)["\n  mutation UpdateProfile($input: UpdateProfileInput!) {\n    updateProfile(input: $input) {\n      ...MyProfileFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation PauseProfile {\n    pauseProfile {\n      ...MyProfileFields\n    }\n  }\n"): (typeof documents)["\n  mutation PauseProfile {\n    pauseProfile {\n      ...MyProfileFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation ResumeProfile {\n    resumeProfile {\n      ...MyProfileFields\n    }\n  }\n"): (typeof documents)["\n  mutation ResumeProfile {\n    resumeProfile {\n      ...MyProfileFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query MyDiscoverySettings {\n    myDiscoverySettings {\n      ...DiscoverySettingsFields\n    }\n  }\n"): (typeof documents)["\n  query MyDiscoverySettings {\n    myDiscoverySettings {\n      ...DiscoverySettingsFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation UpdateDiscoverySettings($input: UpdateDiscoverySettingsInput!) {\n    updateDiscoverySettings(input: $input) {\n      ...DiscoverySettingsFields\n    }\n  }\n"): (typeof documents)["\n  mutation UpdateDiscoverySettings($input: UpdateDiscoverySettingsInput!) {\n    updateDiscoverySettings(input: $input) {\n      ...DiscoverySettingsFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query MyCardPreview {\n    myCardPreview {\n      userId\n      firstName\n      age\n      distanceKm\n      gender\n      photos {\n        id\n        url\n      }\n      bio\n      interests\n      jobTitle\n      company\n      school\n      heightCm\n      lookingFor\n    }\n  }\n"): (typeof documents)["\n  query MyCardPreview {\n    myCardPreview {\n      userId\n      firstName\n      age\n      distanceKm\n      gender\n      photos {\n        id\n        url\n      }\n      bio\n      interests\n      jobTitle\n      company\n      school\n      heightCm\n      lookingFor\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
 export function graphql(source: "\n  mutation SignOut {\n    signOut\n  }\n"): (typeof documents)["\n  mutation SignOut {\n    signOut\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query SettingsMe {\n    me {\n      id\n      email\n      locale\n    }\n    myIdentities {\n      id\n      provider\n      email\n      createdAt\n    }\n  }\n"): (typeof documents)["\n  query SettingsMe {\n    me {\n      id\n      email\n      locale\n    }\n    myIdentities {\n      id\n      provider\n      email\n      createdAt\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation UpdateLocale($input: UpdateLocaleInput!) {\n    updateLocale(input: $input) {\n      id\n      locale\n    }\n  }\n"): (typeof documents)["\n  mutation UpdateLocale($input: UpdateLocaleInput!) {\n    updateLocale(input: $input) {\n      id\n      locale\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation RequestEmailChange($input: RequestEmailChangeInput!) {\n    requestEmailChange(input: $input) {\n      expiresAt\n      resendAvailableAt\n    }\n  }\n"): (typeof documents)["\n  mutation RequestEmailChange($input: RequestEmailChangeInput!) {\n    requestEmailChange(input: $input) {\n      expiresAt\n      resendAvailableAt\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation ConfirmEmailChange($input: ConfirmEmailChangeInput!) {\n    confirmEmailChange(input: $input)\n  }\n"): (typeof documents)["\n  mutation ConfirmEmailChange($input: ConfirmEmailChangeInput!) {\n    confirmEmailChange(input: $input)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation LinkGoogleIdentity($input: LinkGoogleIdentityInput!) {\n    linkGoogleIdentity(input: $input) {\n      id\n      provider\n      email\n      createdAt\n    }\n  }\n"): (typeof documents)["\n  mutation LinkGoogleIdentity($input: LinkGoogleIdentityInput!) {\n    linkGoogleIdentity(input: $input) {\n      id\n      provider\n      email\n      createdAt\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation LinkAppleIdentity($input: LinkAppleIdentityInput!) {\n    linkAppleIdentity(input: $input) {\n      id\n      provider\n      email\n      createdAt\n    }\n  }\n"): (typeof documents)["\n  mutation LinkAppleIdentity($input: LinkAppleIdentityInput!) {\n    linkAppleIdentity(input: $input) {\n      id\n      provider\n      email\n      createdAt\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation UnlinkIdentity($input: IdentityIdInput!) {\n    unlinkIdentity(input: $input)\n  }\n"): (typeof documents)["\n  mutation UnlinkIdentity($input: IdentityIdInput!) {\n    unlinkIdentity(input: $input)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation SignOutEverywhere {\n    signOutEverywhere\n  }\n"): (typeof documents)["\n  mutation SignOutEverywhere {\n    signOutEverywhere\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation DeleteAccount($input: DeleteAccountInput) {\n    deleteAccount(input: $input) {\n      deletedAt\n      purgeAt\n    }\n  }\n"): (typeof documents)["\n  mutation DeleteAccount($input: DeleteAccountInput) {\n    deleteAccount(input: $input) {\n      deletedAt\n      purgeAt\n    }\n  }\n"];
 
 export function graphql(source: string) {
   return (documents as any)[source] ?? {};

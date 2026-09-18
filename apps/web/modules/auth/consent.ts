@@ -1,12 +1,12 @@
 import { useQuery } from 'villus';
 import { LegalDocumentType, LegalDocumentVersionsDocument, type ConsentInput } from '~/graphql/graphql';
 
-/** The API's version for a document nobody has published yet (ACC-101). */
+/** The API's version for a document nobody has published yet (ACC-121). */
 const UNPUBLISHED = '1';
 
 /**
  * Current Terms / Privacy versions, fetched fresh each time: sent with every
- * sign-in (ACC-25, ACC-100) and with `acceptConsent`. Needs a component setup
+ * sign-in (ACC-25, ACC-120) and with `acceptConsent`. Needs a component setup
  * (villus client injection); call `fetch()` later from handlers.
  */
 export function useCurrentConsent() {

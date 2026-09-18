@@ -47,3 +47,13 @@ export const DeletePhotoMutation = graphql(`
     deletePhoto(input: $input)
   }
 `);
+
+export const ReorderPhotosMutation = graphql(`
+  mutation ReorderPhotos($input: ReorderPhotosInput!) {
+    reorderPhotos(input: $input) {
+      data {
+        ...PhotoFields
+      }
+    }
+  }
+`);

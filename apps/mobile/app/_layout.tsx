@@ -37,6 +37,7 @@ function RootStack() {
       </Stack.Protected>
       <Stack.Protected guard={route === 'tabs'}>
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="settings" />
       </Stack.Protected>
     </Stack>
   );

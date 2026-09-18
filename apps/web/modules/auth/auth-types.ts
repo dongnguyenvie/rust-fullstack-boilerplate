@@ -1,4 +1,4 @@
-/** An emailed code waiting to be typed (ACC-1, ACC-102). */
+/** An emailed code waiting to be typed (ACC-1, ACC-122). */
 export interface EmailChallenge {
   email: string;
   challengeId: string;

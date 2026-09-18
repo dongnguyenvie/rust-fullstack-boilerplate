@@ -1,0 +1,165 @@
+import { useState } from 'react';
+import { useClient, useQuery, type CombinedError } from 'urql';
+import { readAuthError, type AuthError } from '@/features/auth';
+import { getAppleCredential } from '@/features/auth/apple';
+import { getGoogleIdToken } from '@/features/auth/google';
+import { setLocale, type Locale } from '@/features/i18n';
+import { sessionStore } from '@/features/session';
+import { resetAnalytics } from '@/lib/observability';
+import {
+  ConfirmEmailChangeMutation,
+  DeleteAccountMutation,
+  LinkAppleIdentityMutation,
+  LinkGoogleIdentityMutation,
+  RequestEmailChangeMutation,
+  SettingsMeQuery,
+  SignOutEverywhereMutation,
+  UnlinkIdentityMutation,
+  UpdateLocaleMutation,
+} from './settings.graphql';
+
+export type Result<T = object> = ({ ok: true } & T) | { ok: false; error: AuthError };
+
+const toError = (error: CombinedError | undefined): AuthError => (error ? readAuthError(error) : { code: 'UNKNOWN' });
+
+/** Account email and linked sign-in methods (ACC-20..23). */
+export function useSettingsMe() {
+  const [{ data, fetching, error }, refetch] = useQuery({ query: SettingsMeQuery, requestPolicy: 'cache-and-network' });
+  return {
+    email: data?.me.email ?? null,
+    identities: data?.myIdentities ?? [],
+    loading: fetching && !data,
+    error: data ? null : error ? toError(error) : null,
+    reload: () => refetch({ requestPolicy: 'network-only' }),
+  };
+}
+
+/** APP-3, APP-4: switch at once and keep it on the device, then store it on the member (`updateLocale`). */
+export function useChangeLanguage() {
+  const client = useClient();
+  return async (locale: Locale) => {
+    await setLocale(locale);
+    // Best effort: the device choice already applies; the server copy only drives push and email language.
+    await client.mutation(UpdateLocaleMutation, { input: { locale: locale === 'vi' ? 'VI' : 'EN' } }).toPromise().catch(() => undefined);
+  };
+}
+
+/** ACC-47, ACC-101: OTP to the new address, then the code replaces (or adds) the email identity. */
+export function useEmailChange() {
+  const client = useClient();
+  const [fetching, setFetching] = useState(false);
+
+  async function busy<T>(work: () => Promise<T>): Promise<T> {
+    setFetching(true);
+    try {
+      return await work();
+    } finally {
+      setFetching(false);
+    }
+  }
+
+  const request = (newEmail: string, locale: Locale): Promise<Result<{ resendAvailableAt: string }>> =>
+    busy(async () => {
+      const { data, error } = await client
+        .mutation(RequestEmailChangeMutation, { input: { newEmail, locale: locale === 'vi' ? 'VI' : 'EN' } })
+        .toPromise();
+      return data ? { ok: true, resendAvailableAt: data.requestEmailChange.resendAvailableAt } : { ok: false, error: toError(error) };
+    });
+
+  const confirm = (code: string): Promise<Result> =>
+    busy(async () => {
+      const { data, error } = await client.mutation(ConfirmEmailChangeMutation, { input: { code } }).toPromise();
+      if (!data) return { ok: false, error: toError(error) };
+      await client.query(SettingsMeQuery, {}, { requestPolicy: 'network-only' }).toPromise();
+      return { ok: true };
+    });
+
+  return { request, confirm, fetching };
+}
+
+/** ACC-21, ACC-22, ACC-106: link Google / Apple with the native sheet, unlink while another method remains. */
+export function useIdentities() {
+  const client = useClient();
+  const [pending, setPending] = useState<string | null>(null);
+  const reload = () => client.query(SettingsMeQuery, {}, { requestPolicy: 'network-only' }).toPromise();
+
+  async function run(key: string, work: () => Promise<Result | null>): Promise<Result | null> {
+    setPending(key);
+    try {
+      const result = await work();
+      if (result?.ok) await reload();
+      return result;
+    } catch {
+      return { ok: false, error: { code: 'SOCIAL_FAILED' } };
+    } finally {
+      setPending(null);
+    }
+  }
+
+  const linkGoogle = () =>
+    run('GOOGLE', async () => {
+      const idToken = await getGoogleIdToken();
+      if (!idToken) return null;
+      const { data, error } = await client.mutation(LinkGoogleIdentityMutation, { input: { idToken } }).toPromise();
+      return data ? { ok: true } : { ok: false, error: toError(error) };
+    });
+
+  const linkApple = () =>
+    run('APPLE', async () => {
+      const credential = await getAppleCredential();
+      if (!credential) return null;
+      const { data, error } = await client
+        .mutation(LinkAppleIdentityMutation, {
+          input: { identityToken: credential.idToken, rawNonce: credential.rawNonce, authorizationCode: credential.authorizationCode },
+        })
+        .toPromise();
+      return data ? { ok: true } : { ok: false, error: toError(error) };
+    });
+
+  const unlink = (id: string) =>
+    run(id, async () => {
+      const { data, error } = await client.mutation(UnlinkIdentityMutation, { input: { id } }).toPromise();
+      return data?.unlinkIdentity ? { ok: true } : { ok: false, error: toError(error) };
+    });
+
+  return { linkGoogle, linkApple, unlink, pending };
+}
+
+/** ACC-38: revokes every session, this one included; local state is cleared even when offline. */
+export function useSignOutEverywhere() {
+  const client = useClient();
+  const [fetching, setFetching] = useState(false);
+  async function signOutEverywhere(): Promise<Result> {
+    setFetching(true);
+    try {
+      const { error } = await client.mutation(SignOutEverywhereMutation, {}).toPromise();
+      // Without the network the other devices stay signed in, so keep this one too and say so.
+      if (error?.networkError) return { ok: false, error: toError(error) };
+      await sessionStore.clear();
+      return { ok: true };
+    } finally {
+      setFetching(false);
+    }
+  }
+  return { signOutEverywhere, fetching };
+}
+
+/** ACC-60, ACC-104: optional reason, then the session is cleared and the root layout opens Welcome. */
+export function useDeleteAccount() {
+  const client = useClient();
+  const [fetching, setFetching] = useState(false);
+  async function deleteAccount(reason: string): Promise<Result> {
+    setFetching(true);
+    try {
+      const trimmed = reason.trim();
+      const { data, error } = await client.mutation(DeleteAccountMutation, { input: trimmed ? { reason: trimmed } : {} }).toPromise();
+      if (!data) return { ok: false, error: toError(error) };
+      resetAnalytics();
+      await sessionStore.clear();
+      return { ok: true };
+    } finally {
+      setFetching(false);
+    }
+  }
+  return { deleteAccount, fetching };
+}

@@ -7,7 +7,7 @@ import { isAuthFailure, operationFailure, signInFailure, type AuthFailure } from
 import { useCurrentConsent } from '../consent';
 
 /**
- * One sign-in, whatever the method: sends the current consent (ACC-100: the
+ * One sign-in, whatever the method: sends the current consent (ACC-120: the
  * small print on the sign-in screen is the acceptance; the API ignores it for
  * an existing account), then routes on to consent, onboarding or the
  * requested page.

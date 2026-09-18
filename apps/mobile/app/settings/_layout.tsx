@@ -1,0 +1,16 @@
+import { Stack } from 'expo-router';
+import { useTranslation } from 'react-i18next';
+
+const BRAND = '#7444C0';
+
+export default function SettingsLayout() {
+  const { t } = useTranslation();
+  return (
+    <Stack screenOptions={{ headerTintColor: BRAND, headerBackButtonDisplayMode: 'minimal', headerShadowVisible: false }}>
+      <Stack.Screen name="index" options={{ title: t('settings.title') }} />
+      <Stack.Screen name="email" options={{ title: t('settings.email.title') }} />
+      <Stack.Screen name="sign-in-methods" options={{ title: t('settings.methods.title') }} />
+      <Stack.Screen name="delete-account" options={{ title: t('settings.delete.title') }} />
+    </Stack>
+  );
+}

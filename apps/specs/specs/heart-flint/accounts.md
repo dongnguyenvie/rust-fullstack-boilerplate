@@ -306,40 +306,59 @@ one or more **sessions** (one per device), and — for members — one profile
 
 ## Mobile client (auth screens)
 
-- **ACC-100** Welcome offers "Continue with Apple" (iOS only, when available),
+- **ACC-120** Welcome offers "Continue with Apple" (iOS only, when available),
   "Continue with Google" and "Continue with email", with small print "By
   continuing you agree to the Terms of Service and Privacy Policy" linking both
   pages. Tapping a sign-in button is the acceptance for a new account, so every
   sign-in call sends the current `consent` (ACC-25): the email code is burned
   before the API knows whether the account is new, so it cannot be asked for
   afterwards. For existing members the API ignores it.
-- **ACC-101** The client reads the current versions from the public
+- **ACC-121** The client reads the current versions from the public
   `legalDocumentVersions` query right before each sign-in and `acceptConsent`;
   a document with no published version counts as version `1`, as on the API.
-- **ACC-102** Email: the address is checked locally, then `requestEmailOtp` is sent
+- **ACC-122** Email: the address is checked locally, then `requestEmailOtp` is sent
   with the current UI language. The code screen autofills the one-time code,
   submits on the 6th digit, counts down to `resendAvailableAt` before "Send a new
   code", and shows `OTP_INVALID` with `attemptsLeft`; after `OTP_LOCKED` or
   `OTP_EXPIRED` only a new code can be requested.
-- **ACC-103** Routing reads the `user` and `needsConsent` of the last sign-in or
+- **ACC-123** Routing reads the `user` and `needsConsent` of the last sign-in or
   refresh payload, kept with the refresh token in the secure store: signed out →
   Welcome; `needsConsent` → Consent (Terms and Privacy checkboxes, links open the
   web legal pages in the in-app browser, then `acceptConsent`; Sign out is offered);
   status `ONBOARDING` → onboarding; else the tabs. A cold start while signed in
   refreshes at once so a stale snapshot is corrected.
-- **ACC-104** Sign out calls `signOut` (ACC-37) and clears the local session even
+- **ACC-124** Sign out calls `signOut` (ACC-37) and clears the local session even
   when the call fails (offline).
-- **ACC-110** A sign-in that returns `ACCOUNT_PENDING_DELETION` opens the Restore
+- **ACC-125** A sign-in that returns `ACCOUNT_PENDING_DELETION` opens the Restore
   screen: "Restore your account?" with the purge date, "Restore account"
   (`restoreAccount` with the error's `restoreToken`, then the payload is stored as
   a sign-in) and "Not now" (back to Welcome). Without a token (purge date passed)
   only the unavailable message and "Not now" are shown.
-- **ACC-111** Apple sign-in sends the `authorizationCode` from the native sheet
+- **ACC-126** Apple sign-in sends the `authorizationCode` from the native sheet
   (ACC-17, ACC-107).
-- **ACC-112** Members in status `ONBOARDING` land on the onboarding entry, which
+- **ACC-127** Members in status `ONBOARDING` land on the onboarding entry, which
   reads `me.onboarding.nextStep` and opens that step
   ([PRO-101](/specs/heart-flint/profile)); a `me.status` other than `ONBOARDING`
   updates the stored snapshot so routing moves on to the tabs.
+- **ACC-128** Settings (opened from the Profile tab) lists the account email and
+  the linked sign-in methods. Change email: new address checked locally →
+  `requestEmailChange` with the UI language → the code screen (autofill, submits
+  on the 6th digit, resend countdown) → `confirmEmailChange`; errors use the auth
+  texts plus `IDENTITY_IN_USE`. A member without an email identity adds one the
+  same way (ACC-48).
+- **ACC-129** Sign-in methods: each identity with Unlink (confirm dialog;
+  `LAST_IDENTITY` is also checked locally), then "Link Google" / "Link Apple"
+  (iOS, when available) for the missing providers through the native sheets
+  (`linkGoogleIdentity`, `linkAppleIdentity` with the `authorizationCode`).
+- **ACC-130** Sign out asks for confirmation, then ACC-124. Sign out everywhere
+  asks for confirmation, calls `signOutEverywhere` (ACC-38) and clears the local
+  session; offline it keeps the session and shows the network error, because the
+  other devices would stay signed in.
+- **ACC-131** Delete account is its own screen: what happens now (hidden at once,
+  matches end), the 30-day restore window (ACC-61, ACC-62), the store
+  subscription notice (ACC-60) and an optional reason (≤ 500 characters). A
+  confirm dialog calls `deleteAccount(reason?)`; on success the analytics id is
+  reset and the local session cleared, which routes to Welcome.
 
 ## Post-MVP
 

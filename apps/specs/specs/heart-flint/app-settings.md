@@ -19,6 +19,7 @@ Phase: 🟢 MVP.
 | APP-5 | **No UI text is hard-coded.** Every user-visible string is a translation key present in both `en` and `vi`; a missing `vi` key falls back to `en`. API errors return a stable `code`; the clients map it to text. |
 | APP-6 | Server-originated texts (push, email OTP subject/body, report reasons, moderation notices) exist in both languages. |
 | APP-7 | The web app uses the same keys, `/` is English, `/vi/...` is Vietnamese for public pages. |
+| APP-7a | Mobile Settings → Language switches i18next at once, stores the choice on the device and calls `updateLocale` (best effort: offline, the device choice still applies). Settings also has the "Help improve the app" switch, which calls `setAnalyticsConsent` (ENG-11), and shows the app version and build at the bottom. |
 
 ## Legal pages
 

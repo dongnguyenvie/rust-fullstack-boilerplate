@@ -26,6 +26,12 @@ export async function restoreAnalyticsConsent() {
   else await client.optOut();
 }
 
+/** The saved choice; false until the member opts in. */
+export async function getAnalyticsConsent(): Promise<boolean> {
+  const saved = await AsyncStorage.getItem(CONSENT_KEY).catch(() => null);
+  return saved === 'true';
+}
+
 /** Onboarding consent step and the Settings switch both call this. */
 export async function setAnalyticsConsent(granted: boolean) {
   await AsyncStorage.setItem(CONSENT_KEY, String(granted)).catch(() => undefined);

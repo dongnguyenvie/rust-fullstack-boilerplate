@@ -4,13 +4,16 @@ import { ActivityIndicator, Alert, Linking, Pressable, View } from 'react-native
 import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/ui/text';
 import type { PhotoFieldsFragment } from '@/graphql/graphql';
+import { cn } from '@/lib/utils';
 import { pickPhotos, type PhotoSource } from './prepare';
 import { PHOTOS_MAX, type PhotoGridState, type PhotoUpload } from './use-photo-grid';
 
 const BRAND = '#7444C0';
-const TILE = 'aspect-[2/3] w-[31.5%] overflow-hidden rounded-md';
+const TILE = 'overflow-hidden rounded-md';
+/** Size of a tile in the wrapping grid; the profile's sortable grid passes its own. */
+const GRID_TILE = 'aspect-[2/3] w-[31.5%]';
 
-const KNOWN_ERRORS = new Set(['NETWORK', 'PHOTOS_MAX', 'PHOTOS_MIN', 'PHOTO_INVALID']);
+const KNOWN_ERRORS = new Set(['NETWORK', 'PHOTOS_MAX', 'PHOTOS_MIN', 'PHOTO_INVALID', 'INVALID_ORDER']);
 
 export function photoErrorKey(code: string) {
   return `photos.errors.${KNOWN_ERRORS.has(code) ? code : 'UNKNOWN'}` as const;
@@ -29,10 +32,22 @@ function RemoveButton({ onPress, label }: { onPress: () => void; label: string }
   );
 }
 
-function PhotoTile({ photo, main, removing, onRemove }: { photo: PhotoFieldsFragment; main: boolean; removing: boolean; onRemove: () => void }) {
+export function PhotoTile({
+  photo,
+  main,
+  removing,
+  onRemove,
+  className = GRID_TILE,
+}: {
+  photo: PhotoFieldsFragment;
+  main: boolean;
+  removing: boolean;
+  onRemove: () => void;
+  className?: string;
+}) {
   const { t } = useTranslation();
   return (
-    <View className={TILE}>
+    <View className={cn(TILE, className)}>
       <Image source={{ uri: photo.url }} style={{ flex: 1 }} contentFit="cover" />
       {photo.moderationStatus === 'PENDING' ? (
         <View className="absolute bottom-1 left-1 rounded-full bg-black/60 px-2 py-0.5">
@@ -60,11 +75,21 @@ function PhotoTile({ photo, main, removing, onRemove }: { photo: PhotoFieldsFrag
   );
 }
 
-function UploadTile({ upload, onRetry, onDiscard }: { upload: PhotoUpload; onRetry: () => void; onDiscard: () => void }) {
+export function UploadTile({
+  upload,
+  onRetry,
+  onDiscard,
+  className = GRID_TILE,
+}: {
+  upload: PhotoUpload;
+  onRetry: () => void;
+  onDiscard: () => void;
+  className?: string;
+}) {
   const { t } = useTranslation();
   const failed = upload.status === 'failed';
   return (
-    <View className={TILE}>
+    <View className={cn(TILE, className)}>
       <Image source={{ uri: upload.original.uri }} style={{ flex: 1, opacity: 0.6 }} contentFit="cover" />
       {failed ? (
         <Pressable className="absolute inset-0 items-center justify-center gap-1 bg-black/50 p-2" onPress={onRetry} aria-label={t('photos.retry')}>
@@ -84,11 +109,11 @@ function UploadTile({ upload, onRetry, onDiscard }: { upload: PhotoUpload; onRet
   );
 }
 
-function EmptyTile({ onPress }: { onPress?: () => void }) {
+export function EmptyTile({ onPress, className = GRID_TILE }: { onPress?: () => void; className?: string }) {
   const { t } = useTranslation();
   return (
     <Pressable
-      className={`${TILE} items-center justify-center border-2 border-dashed border-input bg-muted`}
+      className={cn(TILE, className, 'items-center justify-center border-2 border-dashed border-input bg-muted')}
       onPress={onPress}
       disabled={!onPress}
       aria-label={t('photos.add')}
@@ -100,8 +125,8 @@ function EmptyTile({ onPress }: { onPress?: () => void }) {
   );
 }
 
-/** 3×3 grid: server photos in position order, uploads in flight, then empty slots that open the picker. */
-export function PhotoGrid({ grid }: { grid: PhotoGridState }) {
+/** Library / camera choice for an empty slot; picked images are queued on the grid. */
+export function usePhotoPicker(grid: PhotoGridState) {
   const { t } = useTranslation();
 
   async function pick(source: PhotoSource) {
@@ -120,14 +145,18 @@ export function PhotoGrid({ grid }: { grid: PhotoGridState }) {
     }
   }
 
-  function choose() {
+  return () =>
     Alert.alert(t('photos.addTitle'), undefined, [
       { text: t('photos.library'), onPress: () => void pick('library') },
       { text: t('photos.camera'), onPress: () => void pick('camera') },
       { text: t('photos.cancel'), style: 'cancel' },
     ]);
-  }
+}
 
+/** 3×3 grid: server photos in position order, uploads in flight, then empty slots that open the picker. */
+export function PhotoGrid({ grid }: { grid: PhotoGridState }) {
+  const { t } = useTranslation();
+  const choose = usePhotoPicker(grid);
   const emptyCount = Math.max(0, PHOTOS_MAX - grid.photos.length - grid.uploads.length);
 
   return (

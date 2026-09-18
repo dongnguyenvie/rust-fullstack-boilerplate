@@ -11,7 +11,7 @@ mutation AcceptConsent($input: ConsentInput!) {
   acceptConsent(input: $input)
 }
 
-# ACC-101: current Terms / Privacy versions, read right before each sign-in and acceptConsent.
+# ACC-121: current Terms / Privacy versions, read right before each sign-in and acceptConsent.
 query LegalDocumentVersions {
   legalDocumentVersions {
     type

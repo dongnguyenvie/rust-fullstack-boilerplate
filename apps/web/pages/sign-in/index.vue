@@ -7,7 +7,7 @@ definePageMeta({ layout: 'auth' });
 const { t } = useI18n();
 useHead({ title: () => `${t('auth.signInTitle')} · ${t('brand.name')}` });
 
-/** Email first, then the code sent to it (ACC-102). */
+/** Email first, then the code sent to it (ACC-122). */
 const challenge = ref<EmailChallenge | null>(null);
 const lastEmail = ref('');
 

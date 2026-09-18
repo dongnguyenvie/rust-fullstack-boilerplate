@@ -30,7 +30,7 @@ Paths live in `apps/web/config/routes.ts`; nothing else hard-codes them.
 ## Access rules
 
 Member routes: `middleware/member-auth.global.ts`, reading `useSession()` state
-after the graphql plugin restored the session. Same order as mobile (ACC-103).
+after the graphql plugin restored the session. Same order as mobile (ACC-123).
 
 - `/app/*` without a session → `/sign-in?redirect=<path>`; after sign-in the
   member lands on `<path>` (WEB-14). Only `/app` paths are honoured as
