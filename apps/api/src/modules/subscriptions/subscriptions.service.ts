@@ -119,12 +119,9 @@ export class SubscriptionsService {
     userId: string,
     store: SubscriptionStore,
     signedTransactions: string[],
-    purchaseTokens: string[],
   ): Promise<MySubscription> {
-    if (store === SubscriptionStore.PLAY_STORE) {
-      if (purchaseTokens.length) throw new SubscriptionError(SUBSCRIPTION_ERRORS.storeNotSupported);
-      return this.mySubscription(userId);
-    }
+    // Play tokens are restored by GooglePlayPurchasesService (the resolver routes by store).
+    if (store === SubscriptionStore.PLAY_STORE) return this.mySubscription(userId);
     let firstFailure: SubscriptionError | null = null;
     let restored = 0;
     for (const signed of signedTransactions.slice(0, 20)) {
@@ -278,7 +275,7 @@ export class SubscriptionsService {
   }
 
   /** Upsert the transaction and the entitlement it grants, drop the cache, then announce started / ended. */
-  private async apply(userId: string, store: SubscriptionStore, state: StoreSubscriptionState): Promise<void> {
+  async apply(userId: string, store: SubscriptionStore, state: StoreSubscriptionState): Promise<void> {
     const product = subscriptionProductById(state.productId);
     if (!product) throw new SubscriptionError(SUBSCRIPTION_ERRORS.unknownProduct);
 

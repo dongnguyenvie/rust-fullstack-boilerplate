@@ -39,3 +39,6 @@ export const MANAGEMENT_URLS = {
   APP_STORE: 'https://apps.apple.com/account/subscriptions',
   PLAY_STORE: 'https://play.google.com/store/account/subscriptions',
 } as const;
+
+/** SUB-14: the reconciliation runs every 6 hours; the lock keeps several instances from repeating it. */
+export const RECONCILE_LOCK = { key: 'subscriptions:reconcile', ttlS: 60 * 60 } as const;

@@ -92,6 +92,15 @@ export const configuration = () => {
         .map((c) => c.trim())
         .filter(Boolean),
     },
+    // Google Play purchase verification and Real-time Developer Notifications (subscriptions.md SUB-7, SUB-12).
+    googlePlay: {
+      packageName: process.env.GOOGLE_PLAY_PACKAGE_NAME || '',
+      // Service account JSON with Play Console API access, base64.
+      serviceAccount: Buffer.from(process.env.GOOGLE_PLAY_SERVICE_ACCOUNT || '', 'base64').toString('utf8'),
+      // Pub/Sub push subscription: the endpoint URL set as the OIDC audience, and the account it signs as.
+      pubsubAudience: process.env.GOOGLE_PLAY_PUBSUB_AUDIENCE || '',
+      pubsubServiceAccountEmail: process.env.GOOGLE_PLAY_PUBSUB_SERVICE_ACCOUNT_EMAIL || '',
+    },
     graphql: {
       playground: appEnv !== 'production',
       introspection: appEnv !== 'production',

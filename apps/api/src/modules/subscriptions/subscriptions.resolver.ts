@@ -2,11 +2,16 @@ import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { CurrentUser } from '@core/decorators/current-user.decorator';
 import { MemberGuard, type MemberPrincipal } from '@modules/auth/guards/member-auth.guard';
 import { MySubscription, RestorePurchasesInput, SubscriptionProduct } from './dtos/subscription.dto';
+import { SubscriptionStore } from '@repo/core';
+import { GooglePlayPurchasesService } from './google-play/google-play-purchases.service';
 import { SubscriptionsService } from './subscriptions.service';
 
 @Resolver()
 export class SubscriptionsResolver {
-  constructor(private readonly subscriptions: SubscriptionsService) {}
+  constructor(
+    private readonly subscriptions: SubscriptionsService,
+    private readonly googlePlay: GooglePlayPurchasesService,
+  ) {}
 
   /** SUB-4, SUB-16: plan, status, renewal and the store's management link. */
   @MemberGuard()
@@ -32,15 +37,24 @@ export class SubscriptionsResolver {
     return this.subscriptions.verifyAppStorePurchase(user.id, signedTransaction);
   }
 
+  /** SUB-7 (Google): verified, bound and acknowledged on the server; the app finishes the purchase after this returns. */
+  @MemberGuard()
+  @Mutation(() => MySubscription)
+  verifyPlayPurchase(
+    @CurrentUser() user: MemberPrincipal,
+    @Args('productId') productId: string,
+    @Args('purchaseToken') purchaseToken: string,
+  ) {
+    return this.googlePlay.verifyPlayPurchase(user.id, productId, purchaseToken);
+  }
+
   /** SUB-10: Settings > Restore purchases. */
   @MemberGuard()
   @Mutation(() => MySubscription)
   restorePurchases(@CurrentUser() user: MemberPrincipal, @Args('input') input: RestorePurchasesInput) {
-    return this.subscriptions.restorePurchases(
-      user.id,
-      input.store,
-      input.signedTransactions ?? [],
-      input.purchaseTokens ?? [],
-    );
+    if (input.store === SubscriptionStore.PLAY_STORE) {
+      return this.googlePlay.restorePurchases(user.id, input.purchaseTokens ?? []);
+    }
+    return this.subscriptions.restorePurchases(user.id, input.store, input.signedTransactions ?? []);
   }
 }
