@@ -397,6 +397,24 @@ export enum LegalLocale {
   VI = 'VI'
 }
 
+export type LikePreview = {
+  imageUrl?: Maybe<Scalars['String']['output']>;
+};
+
+export type LikesYouOutput = {
+  count: Scalars['Int']['output'];
+  nextCursor?: Maybe<Scalars['String']['output']>;
+  previews: Array<LikePreview>;
+  profiles: Array<LikesYouProfile>;
+  unlocked: Scalars['Boolean']['output'];
+};
+
+export type LikesYouProfile = {
+  isSuperLike: Scalars['Boolean']['output'];
+  likedAt: Scalars['DateTime']['output'];
+  profile: PublicProfile;
+};
+
 export type LinkAppleIdentityInput = {
   authorizationCode?: InputMaybe<Scalars['String']['input']>;
   identityToken: Scalars['String']['input'];
@@ -426,6 +444,22 @@ export type MaintenanceOutput = {
   endsAt?: Maybe<Scalars['DateTime']['output']>;
   messageEn?: Maybe<Scalars['String']['output']>;
   messageVi?: Maybe<Scalars['String']['output']>;
+};
+
+export type MatchOutput = {
+  createdAt: Scalars['DateTime']['output'];
+  id: Scalars['ID']['output'];
+  isSuperLike: Scalars['Boolean']['output'];
+  other: PublicProfile;
+};
+
+export type MatchPage = {
+  items: Array<MatchOutput>;
+  nextCursor?: Maybe<Scalars['String']['output']>;
+};
+
+export type MatchRemoved = {
+  matchId: Scalars['ID']['output'];
 };
 
 export type Me = {
@@ -532,6 +566,7 @@ export type Mutation = {
   twoFactorSetupInit: TwoFactorSetupInitOutput;
   twoFactorSetupVerify: TwoFactorResultOutput;
   unlinkIdentity: Scalars['Boolean']['output'];
+  unmatch: Scalars['Boolean']['output'];
   updateAppConfig: AppConfigOutput;
   updateDiscoverySettings: DiscoverySettingsOutput;
   updateLocale: Me;
@@ -734,6 +769,11 @@ export type MutationTwoFactorSetupVerifyArgs = {
 
 export type MutationUnlinkIdentityArgs = {
   input: IdentityIdInput;
+};
+
+
+export type MutationUnmatchArgs = {
+  matchId: Scalars['ID']['input'];
 };
 
 
@@ -957,6 +997,9 @@ export type Query = {
   gqlHealth: Scalars['String']['output'];
   legalDocument?: Maybe<LegalDocumentOutput>;
   legalDocumentVersions: Array<LegalDocumentVersionOutput>;
+  likesYou: LikesYouOutput;
+  match: MatchOutput;
+  matches: MatchPage;
   me: Me;
   /** Current user roles and permissions */
   myAccess: MyAccessDataOutput;
@@ -1018,6 +1061,23 @@ export type QueryGetFileArgs = {
 export type QueryLegalDocumentArgs = {
   locale?: LegalLocale;
   type: LegalDocumentType;
+};
+
+
+export type QueryLikesYouArgs = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  first?: Scalars['Int']['input'];
+};
+
+
+export type QueryMatchArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type QueryMatchesArgs = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  first?: Scalars['Int']['input'];
 };
 
 
@@ -1160,6 +1220,11 @@ export type SubmitSupportRequestInput = {
   platform?: InputMaybe<DevicePlatform>;
 };
 
+export type Subscription = {
+  matchCreated: MatchOutput;
+  matchRemoved: MatchRemoved;
+};
+
 /** Topic of a support request */
 export enum SupportCategory {
   ACCOUNT = 'ACCOUNT',
@@ -1222,7 +1287,10 @@ export type SwipeLimits = {
 
 export type SwipeMatch = {
   createdAt: Scalars['DateTime']['output'];
+  id: Scalars['ID']['output'];
+  isSuperLike: Scalars['Boolean']['output'];
   matchId: Scalars['ID']['output'];
+  other: PublicProfile;
 };
 
 export type SwipeOutput = {
