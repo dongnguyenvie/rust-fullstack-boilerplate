@@ -49,7 +49,8 @@ owned by `chats`). Principles: [P2, P3, P4, P5, P7](/specs/heart-flint/_index).
   for at most 3 unseen matches, newest first; others just carry the "new" dot in
   the match list.
 - **MAT-13** The push deep-links to `/matches/<matchId>`
-  (web) / `matches/[matchId]` (mobile), which shows the same screen.
+  (web) / `match/[matchId]` (mobile, a full-screen modal route), which shows the same
+  screen. On mobile `matches/[matchId]` is the match profile (MAT-52).
 
 ## Match list
 
@@ -123,6 +124,36 @@ owned by `chats`). Principles: [P2, P3, P4, P5, P7](/specs/heart-flint/_index).
 - **MAT-34** Ended match rows and their messages are kept for 180 days so a member
   can still report the other person after an unmatch (the safety spec defines
   the "report after unmatch" entry point); then they are purged.
+
+## Mobile client
+
+- **MAT-50** "It's a match" is a full-screen modal over the tabs: my first photo
+  (`myPhotos`) and theirs side by side, a one-shot confetti shower, a success haptic,
+  a "Super like" badge when `isSuperLike`. It opens from `SwipeResult.match` (Discover
+  and likes-you) and from `matchCreated`; each match id is celebrated at most once per
+  app session, one screen at a time, the rest queued. "Keep swiping" (or Android back)
+  closes it and shows the next queued one; "Send a message" drops the queue and opens
+  the conversation (the Chat tab until chats ship). Until `markMatchSeen` exists
+  (MAT-12), nothing is replayed on the next app open.
+- **MAT-51** Matches tab: "New matches" is a horizontal row led by the likes-you tile
+  (count per MAT-26 over the first preview image), then match photos newest first,
+  ringed blue for super-like matches; it pages on horizontal scroll. Below it the
+  "Messages" section is a placeholder until chats (M3). Pull to refresh, skeleton
+  circles while loading, a one-line empty and error state. The list and the count
+  refetch silently on every tab focus (MAT-29); `matchCreated` adds to the row and
+  `matchRemoved` drops from it live.
+- **MAT-52** Tapping a match opens its full profile (`matches/[matchId]`, from the
+  list row, else `match(id)`), with "Send a message" and a menu holding Unmatch.
+  Unmatch asks to confirm, then calls `unmatch`; on success (or `NOT_FOUND`, already
+  ended) the match leaves the list at once, the list refetches and the screen closes.
+  Block and report join the menu with safety (M4).
+- **MAT-53** Likes you (`matches/likes`): free and Plus members see the count, the
+  blurred tiles in a two-column grid and "See who likes you"; any tap opens the Gold
+  pitch (the paywall arrives with subscriptions, M5). Gold members see cards (photo,
+  name and age, a super-like badge) that page by 20 on scroll; a card opens the full
+  profile with pass and like. The card leaves the grid at once; a like that matches
+  opens "It's a match"; a failure other than `ALREADY_SWIPED` / `NOT_FOUND` shows a
+  message and refetches.
 
 ## Error codes
 

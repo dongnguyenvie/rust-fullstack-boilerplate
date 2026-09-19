@@ -38,6 +38,7 @@ function RootStack() {
       <Stack.Protected guard={route === 'tabs'}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="settings" />
+        <Stack.Screen name="match" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
       </Stack.Protected>
     </Stack>
   );

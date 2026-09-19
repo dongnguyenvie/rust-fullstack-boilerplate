@@ -26,8 +26,18 @@ type Documents = {
     "\n  fragment SwipeLimitsFields on SwipeLimits {\n    likesRemaining\n    likesResetAt\n    superLikesRemaining\n    superLikesResetAt\n    canRewind\n  }\n": typeof types.SwipeLimitsFieldsFragmentDoc,
     "\n  query DiscoveryDeck($first: Int!, $after: String) {\n    discoveryDeck(first: $first, after: $after) {\n      cards {\n        ...DeckCardFields\n      }\n      nextCursor\n      exhausted\n      paused\n      widened {\n        distance\n        age\n      }\n    }\n  }\n": typeof types.DiscoveryDeckDocument,
     "\n  query SwipeLimits {\n    swipeLimits {\n      ...SwipeLimitsFields\n    }\n  }\n": typeof types.SwipeLimitsDocument,
-    "\n  mutation Swipe($targetId: ID!, $action: SwipeAction!) {\n    swipe(targetId: $targetId, action: $action) {\n      swipe {\n        id\n        targetId\n        action\n      }\n      match {\n        matchId\n        createdAt\n      }\n      limits {\n        ...SwipeLimitsFields\n      }\n    }\n  }\n": typeof types.SwipeDocument,
+    "\n  mutation Swipe($targetId: ID!, $action: SwipeAction!) {\n    swipe(targetId: $targetId, action: $action) {\n      swipe {\n        id\n        targetId\n        action\n      }\n      match {\n        id\n        createdAt\n        isSuperLike\n        other {\n          ...MatchProfileFields\n        }\n      }\n      limits {\n        ...SwipeLimitsFields\n      }\n    }\n  }\n": typeof types.SwipeDocument,
     "\n  mutation Rewind {\n    rewind {\n      swipe {\n        id\n        targetId\n        action\n      }\n      limits {\n        ...SwipeLimitsFields\n      }\n    }\n  }\n": typeof types.RewindDocument,
+    "\n  fragment MatchProfileFields on PublicProfile {\n    userId\n    firstName\n    age\n    distanceKm\n    gender\n    photos {\n      id\n      url\n    }\n    bio\n    interests\n    jobTitle\n    company\n    school\n    heightCm\n    lookingFor\n  }\n": typeof types.MatchProfileFieldsFragmentDoc,
+    "\n  fragment MatchFields on MatchOutput {\n    id\n    createdAt\n    isSuperLike\n    other {\n      ...MatchProfileFields\n    }\n  }\n": typeof types.MatchFieldsFragmentDoc,
+    "\n  query Matches($first: Int!, $after: String) {\n    matches(first: $first, after: $after) {\n      items {\n        ...MatchFields\n      }\n      nextCursor\n    }\n  }\n": typeof types.MatchesDocument,
+    "\n  query Match($id: ID!) {\n    match(id: $id) {\n      ...MatchFields\n    }\n  }\n": typeof types.MatchDocument,
+    "\n  query LikesYou($first: Int!, $after: String) {\n    likesYou(first: $first, after: $after) {\n      count\n      unlocked\n      nextCursor\n      previews {\n        imageUrl\n      }\n      profiles {\n        isSuperLike\n        likedAt\n        profile {\n          ...MatchProfileFields\n        }\n      }\n    }\n  }\n": typeof types.LikesYouDocument,
+    "\n  mutation LikesYouSwipe($targetId: ID!, $action: SwipeAction!) {\n    swipe(targetId: $targetId, action: $action) {\n      swipe {\n        id\n      }\n      match {\n        id\n        createdAt\n        isSuperLike\n        other {\n          ...MatchProfileFields\n        }\n      }\n    }\n  }\n": typeof types.LikesYouSwipeDocument,
+    "\n  mutation Unmatch($matchId: ID!) {\n    unmatch(matchId: $matchId)\n  }\n": typeof types.UnmatchDocument,
+    "\n  query MyMainPhoto {\n    myPhotos {\n      data {\n        id\n        url\n      }\n    }\n  }\n": typeof types.MyMainPhotoDocument,
+    "\n  subscription MatchCreated {\n    matchCreated {\n      ...MatchFields\n    }\n  }\n": typeof types.MatchCreatedDocument,
+    "\n  subscription MatchRemoved {\n    matchRemoved {\n      matchId\n    }\n  }\n": typeof types.MatchRemovedDocument,
     "\n  fragment OnboardingMeFields on Me {\n    id\n    status\n    firstName\n    birthday\n    birthdayConfirmedAt\n    gender\n    interestedIn\n    onboarding {\n      completed\n      nextStep\n    }\n  }\n": typeof types.OnboardingMeFieldsFragmentDoc,
     "\n  query OnboardingMe {\n    me {\n      ...OnboardingMeFields\n    }\n  }\n": typeof types.OnboardingMeDocument,
     "\n  mutation UpdateOnboarding($input: UpdateOnboardingInput!) {\n    updateOnboarding(input: $input) {\n      ...OnboardingMeFields\n    }\n  }\n": typeof types.UpdateOnboardingDocument,
@@ -74,8 +84,18 @@ const documents: Documents = {
     "\n  fragment SwipeLimitsFields on SwipeLimits {\n    likesRemaining\n    likesResetAt\n    superLikesRemaining\n    superLikesResetAt\n    canRewind\n  }\n": types.SwipeLimitsFieldsFragmentDoc,
     "\n  query DiscoveryDeck($first: Int!, $after: String) {\n    discoveryDeck(first: $first, after: $after) {\n      cards {\n        ...DeckCardFields\n      }\n      nextCursor\n      exhausted\n      paused\n      widened {\n        distance\n        age\n      }\n    }\n  }\n": types.DiscoveryDeckDocument,
     "\n  query SwipeLimits {\n    swipeLimits {\n      ...SwipeLimitsFields\n    }\n  }\n": types.SwipeLimitsDocument,
-    "\n  mutation Swipe($targetId: ID!, $action: SwipeAction!) {\n    swipe(targetId: $targetId, action: $action) {\n      swipe {\n        id\n        targetId\n        action\n      }\n      match {\n        matchId\n        createdAt\n      }\n      limits {\n        ...SwipeLimitsFields\n      }\n    }\n  }\n": types.SwipeDocument,
+    "\n  mutation Swipe($targetId: ID!, $action: SwipeAction!) {\n    swipe(targetId: $targetId, action: $action) {\n      swipe {\n        id\n        targetId\n        action\n      }\n      match {\n        id\n        createdAt\n        isSuperLike\n        other {\n          ...MatchProfileFields\n        }\n      }\n      limits {\n        ...SwipeLimitsFields\n      }\n    }\n  }\n": types.SwipeDocument,
     "\n  mutation Rewind {\n    rewind {\n      swipe {\n        id\n        targetId\n        action\n      }\n      limits {\n        ...SwipeLimitsFields\n      }\n    }\n  }\n": types.RewindDocument,
+    "\n  fragment MatchProfileFields on PublicProfile {\n    userId\n    firstName\n    age\n    distanceKm\n    gender\n    photos {\n      id\n      url\n    }\n    bio\n    interests\n    jobTitle\n    company\n    school\n    heightCm\n    lookingFor\n  }\n": types.MatchProfileFieldsFragmentDoc,
+    "\n  fragment MatchFields on MatchOutput {\n    id\n    createdAt\n    isSuperLike\n    other {\n      ...MatchProfileFields\n    }\n  }\n": types.MatchFieldsFragmentDoc,
+    "\n  query Matches($first: Int!, $after: String) {\n    matches(first: $first, after: $after) {\n      items {\n        ...MatchFields\n      }\n      nextCursor\n    }\n  }\n": types.MatchesDocument,
+    "\n  query Match($id: ID!) {\n    match(id: $id) {\n      ...MatchFields\n    }\n  }\n": types.MatchDocument,
+    "\n  query LikesYou($first: Int!, $after: String) {\n    likesYou(first: $first, after: $after) {\n      count\n      unlocked\n      nextCursor\n      previews {\n        imageUrl\n      }\n      profiles {\n        isSuperLike\n        likedAt\n        profile {\n          ...MatchProfileFields\n        }\n      }\n    }\n  }\n": types.LikesYouDocument,
+    "\n  mutation LikesYouSwipe($targetId: ID!, $action: SwipeAction!) {\n    swipe(targetId: $targetId, action: $action) {\n      swipe {\n        id\n      }\n      match {\n        id\n        createdAt\n        isSuperLike\n        other {\n          ...MatchProfileFields\n        }\n      }\n    }\n  }\n": types.LikesYouSwipeDocument,
+    "\n  mutation Unmatch($matchId: ID!) {\n    unmatch(matchId: $matchId)\n  }\n": types.UnmatchDocument,
+    "\n  query MyMainPhoto {\n    myPhotos {\n      data {\n        id\n        url\n      }\n    }\n  }\n": types.MyMainPhotoDocument,
+    "\n  subscription MatchCreated {\n    matchCreated {\n      ...MatchFields\n    }\n  }\n": types.MatchCreatedDocument,
+    "\n  subscription MatchRemoved {\n    matchRemoved {\n      matchId\n    }\n  }\n": types.MatchRemovedDocument,
     "\n  fragment OnboardingMeFields on Me {\n    id\n    status\n    firstName\n    birthday\n    birthdayConfirmedAt\n    gender\n    interestedIn\n    onboarding {\n      completed\n      nextStep\n    }\n  }\n": types.OnboardingMeFieldsFragmentDoc,
     "\n  query OnboardingMe {\n    me {\n      ...OnboardingMeFields\n    }\n  }\n": types.OnboardingMeDocument,
     "\n  mutation UpdateOnboarding($input: UpdateOnboardingInput!) {\n    updateOnboarding(input: $input) {\n      ...OnboardingMeFields\n    }\n  }\n": types.UpdateOnboardingDocument,
@@ -175,11 +195,51 @@ export function graphql(source: "\n  query SwipeLimits {\n    swipeLimits {\n   
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  mutation Swipe($targetId: ID!, $action: SwipeAction!) {\n    swipe(targetId: $targetId, action: $action) {\n      swipe {\n        id\n        targetId\n        action\n      }\n      match {\n        matchId\n        createdAt\n      }\n      limits {\n        ...SwipeLimitsFields\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation Swipe($targetId: ID!, $action: SwipeAction!) {\n    swipe(targetId: $targetId, action: $action) {\n      swipe {\n        id\n        targetId\n        action\n      }\n      match {\n        matchId\n        createdAt\n      }\n      limits {\n        ...SwipeLimitsFields\n      }\n    }\n  }\n"];
+export function graphql(source: "\n  mutation Swipe($targetId: ID!, $action: SwipeAction!) {\n    swipe(targetId: $targetId, action: $action) {\n      swipe {\n        id\n        targetId\n        action\n      }\n      match {\n        id\n        createdAt\n        isSuperLike\n        other {\n          ...MatchProfileFields\n        }\n      }\n      limits {\n        ...SwipeLimitsFields\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation Swipe($targetId: ID!, $action: SwipeAction!) {\n    swipe(targetId: $targetId, action: $action) {\n      swipe {\n        id\n        targetId\n        action\n      }\n      match {\n        id\n        createdAt\n        isSuperLike\n        other {\n          ...MatchProfileFields\n        }\n      }\n      limits {\n        ...SwipeLimitsFields\n      }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation Rewind {\n    rewind {\n      swipe {\n        id\n        targetId\n        action\n      }\n      limits {\n        ...SwipeLimitsFields\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation Rewind {\n    rewind {\n      swipe {\n        id\n        targetId\n        action\n      }\n      limits {\n        ...SwipeLimitsFields\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  fragment MatchProfileFields on PublicProfile {\n    userId\n    firstName\n    age\n    distanceKm\n    gender\n    photos {\n      id\n      url\n    }\n    bio\n    interests\n    jobTitle\n    company\n    school\n    heightCm\n    lookingFor\n  }\n"): (typeof documents)["\n  fragment MatchProfileFields on PublicProfile {\n    userId\n    firstName\n    age\n    distanceKm\n    gender\n    photos {\n      id\n      url\n    }\n    bio\n    interests\n    jobTitle\n    company\n    school\n    heightCm\n    lookingFor\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  fragment MatchFields on MatchOutput {\n    id\n    createdAt\n    isSuperLike\n    other {\n      ...MatchProfileFields\n    }\n  }\n"): (typeof documents)["\n  fragment MatchFields on MatchOutput {\n    id\n    createdAt\n    isSuperLike\n    other {\n      ...MatchProfileFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query Matches($first: Int!, $after: String) {\n    matches(first: $first, after: $after) {\n      items {\n        ...MatchFields\n      }\n      nextCursor\n    }\n  }\n"): (typeof documents)["\n  query Matches($first: Int!, $after: String) {\n    matches(first: $first, after: $after) {\n      items {\n        ...MatchFields\n      }\n      nextCursor\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query Match($id: ID!) {\n    match(id: $id) {\n      ...MatchFields\n    }\n  }\n"): (typeof documents)["\n  query Match($id: ID!) {\n    match(id: $id) {\n      ...MatchFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query LikesYou($first: Int!, $after: String) {\n    likesYou(first: $first, after: $after) {\n      count\n      unlocked\n      nextCursor\n      previews {\n        imageUrl\n      }\n      profiles {\n        isSuperLike\n        likedAt\n        profile {\n          ...MatchProfileFields\n        }\n      }\n    }\n  }\n"): (typeof documents)["\n  query LikesYou($first: Int!, $after: String) {\n    likesYou(first: $first, after: $after) {\n      count\n      unlocked\n      nextCursor\n      previews {\n        imageUrl\n      }\n      profiles {\n        isSuperLike\n        likedAt\n        profile {\n          ...MatchProfileFields\n        }\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation LikesYouSwipe($targetId: ID!, $action: SwipeAction!) {\n    swipe(targetId: $targetId, action: $action) {\n      swipe {\n        id\n      }\n      match {\n        id\n        createdAt\n        isSuperLike\n        other {\n          ...MatchProfileFields\n        }\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation LikesYouSwipe($targetId: ID!, $action: SwipeAction!) {\n    swipe(targetId: $targetId, action: $action) {\n      swipe {\n        id\n      }\n      match {\n        id\n        createdAt\n        isSuperLike\n        other {\n          ...MatchProfileFields\n        }\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation Unmatch($matchId: ID!) {\n    unmatch(matchId: $matchId)\n  }\n"): (typeof documents)["\n  mutation Unmatch($matchId: ID!) {\n    unmatch(matchId: $matchId)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query MyMainPhoto {\n    myPhotos {\n      data {\n        id\n        url\n      }\n    }\n  }\n"): (typeof documents)["\n  query MyMainPhoto {\n    myPhotos {\n      data {\n        id\n        url\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  subscription MatchCreated {\n    matchCreated {\n      ...MatchFields\n    }\n  }\n"): (typeof documents)["\n  subscription MatchCreated {\n    matchCreated {\n      ...MatchFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  subscription MatchRemoved {\n    matchRemoved {\n      matchId\n    }\n  }\n"): (typeof documents)["\n  subscription MatchRemoved {\n    matchRemoved {\n      matchId\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

@@ -27,6 +27,7 @@ import {
   type SwipeCardHandle,
   type SwipeMatch,
 } from '@/features/discover';
+import { celebrate } from '@/features/matches';
 
 /** Wait for the full-profile sheet to slide away before the card flies out behind it. */
 const SHEET_CLOSE_MS = 250;
@@ -39,8 +40,8 @@ export default function DiscoverScreen() {
   const [limit, setLimit] = useState<{ kind: LimitKind; resetsAt?: string | null } | null>(null);
   const [opened, setOpened] = useState<DeckCard | null>(null);
 
-  // DIS-28: the It's-a-match screen (matching ticket) replaces this toast.
-  const onMatch = useCallback((_match: SwipeMatch, card: DeckCard) => toast.show(t('discover.matched', { name: card.firstName ?? '' })), [t]);
+  // DIS-28: a like that made a match opens "It's a match" (MAT-11).
+  const onMatch = useCallback((match: SwipeMatch) => celebrate(match), []);
   const onLimit = useCallback(
     (error: DeckErrorInfo) => setLimit({ kind: error.code === 'LIKE_LIMIT_REACHED' ? 'likes' : 'superLikes', resetsAt: error.resetsAt }),
     [],

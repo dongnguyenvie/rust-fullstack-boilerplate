@@ -66,8 +66,12 @@ export const SwipeMutation = graphql(`
         action
       }
       match {
-        matchId
+        id
         createdAt
+        isSuperLike
+        other {
+          ...MatchProfileFields
+        }
       }
       limits {
         ...SwipeLimitsFields

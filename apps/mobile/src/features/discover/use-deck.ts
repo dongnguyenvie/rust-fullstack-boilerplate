@@ -2,13 +2,14 @@ import { Image } from 'expo-image';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useClient } from 'urql';
 import { readAuthError, type AuthError } from '@/features/auth';
-import type { DeckCardFieldsFragment, SwipeAction, SwipeLimitsFieldsFragment } from '@/graphql/graphql';
+import type { DeckCardFieldsFragment, SwipeAction, SwipeLimitsFieldsFragment, SwipeMutation as SwipeMutationResult } from '@/graphql/graphql';
 import { DiscoveryDeckQuery, RewindMutation, SwipeLimitsQuery, SwipeMutation } from './discover.graphql';
 
 export type DeckCard = DeckCardFieldsFragment;
 export type SwipeLimits = SwipeLimitsFieldsFragment;
 export type Direction = 'left' | 'right' | 'up';
-export type SwipeMatch = { matchId: string; createdAt: string };
+/** DIS-28 / MAT-10: the "It's a match" payload. */
+export type SwipeMatch = NonNullable<SwipeMutationResult['swipe']['match']>;
 
 /** Discover error: an API code plus `resetsAt` for the limit codes (DIS-31, DIS-41). */
 export type DeckError = AuthError & { resetsAt?: string };
