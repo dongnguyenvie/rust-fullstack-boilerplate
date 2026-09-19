@@ -9,7 +9,7 @@ import { BLOCK_CHECKER, type BlockChecker } from '@modules/profiles';
 import { isUniqueViolation } from '@modules/@shared/utils/unique-violation.util';
 import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.constants';
 import { RewindResult, SwipeLimits, SwipeMatch, SwipeOutput, SwipeResult } from './dtos/swipe.dto';
-import { ENTITLEMENT_SERVICE, type EntitlementService } from './entitlements';
+import { ENTITLEMENT_SERVICE, type EntitlementService } from '@modules/subscriptions/entitlements';
 import { SwipeError } from './errors/swipe-error';
 import { SwipeAllowanceService } from './services/swipe-allowance.service';
 import { SWIPE_MATCHER, type SwipeMatcher } from './swipe-matcher';

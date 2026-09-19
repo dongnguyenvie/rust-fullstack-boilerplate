@@ -1,6 +1,6 @@
 import { registerEnumType } from '@nestjs/graphql';
 
-import { AuthProvider, ConsentDocument, DevicePlatform, Gender, Locale, LookingFor, MemberStatus, OnboardingStep, FileFeatureType, FileStatus, PermissionKey, Privilege, RoleName, SwipeAction, TwoFactorMethod } from '@repo/core';
+import { AuthProvider, ConsentDocument, DevicePlatform, Gender, Locale, LookingFor, MemberStatus, OnboardingStep, FileFeatureType, FileStatus, PermissionKey, Privilege, RoleName, SwipeAction, TwoFactorMethod, SubscriptionTier, SubscriptionStore, StoreEnvironment, StoreTransactionStatus, EntitlementStatus } from '@repo/core';
 import { AdminAuditAction, AdminAuditEntity } from '@modules/admin/admin-audit-vocabulary';
 
 // Register all enums used in GraphQL schema (code-first approach).
@@ -62,3 +62,8 @@ registerEnumType(OnboardingStep, { name: 'OnboardingStep', description: 'Onboard
 registerEnumType(Locale, { name: 'Locale', description: 'UI and email language' });
 registerEnumType(LookingFor, { name: 'LookingFor', description: 'What a member is looking for' });
 registerEnumType(SwipeAction, { name: 'SwipeAction', description: 'Like, pass or super like' });
+registerEnumType(SubscriptionTier, { name: 'SubscriptionTier', description: 'Free, Plus or Gold' });
+registerEnumType(SubscriptionStore, { name: 'SubscriptionStore', description: 'App Store or Google Play' });
+registerEnumType(StoreEnvironment, { name: 'StoreEnvironment', description: 'Store sandbox or production' });
+registerEnumType(StoreTransactionStatus, { name: 'StoreTransactionStatus', description: 'State of a store subscription' });
+registerEnumType(EntitlementStatus, { name: 'EntitlementStatus', description: 'State of a granted plan' });

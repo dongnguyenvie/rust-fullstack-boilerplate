@@ -7,3 +7,4 @@ export * from './auth.enum';
 export * from './member.enum';
 export * from './profile.enum';
 export * from './swipe.enum';
+export * from './subscription.enum';

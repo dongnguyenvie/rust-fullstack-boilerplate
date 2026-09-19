@@ -75,6 +75,23 @@ export const configuration = () => {
         privateKey: Buffer.from(process.env.APPLE_PRIVATE_KEY || '', 'base64').toString('utf8'),
       },
     },
+    // App Store in-app purchase verification and Server Notifications v2 (subscriptions.md SUB-7, SUB-12).
+    appStore: {
+      bundleId: process.env.APP_STORE_BUNDLE_ID || process.env.APPLE_BUNDLE_ID || '',
+      // In-App Purchase key from App Store Connect (Users and Access > Integrations), base64 of the .p8.
+      issuerId: process.env.APP_STORE_ISSUER_ID || '',
+      keyId: process.env.APP_STORE_KEY_ID || '',
+      privateKey: Buffer.from(process.env.APP_STORE_PRIVATE_KEY || '', 'base64').toString('utf8'),
+      // 'Production' | 'Sandbox'. Production also accepts Sandbox transactions (App Review, TestFlight).
+      environment: process.env.APP_STORE_ENVIRONMENT === 'Production' ? 'Production' : 'Sandbox',
+      // Required to verify Production signed data.
+      appAppleId: intFromEnv('APP_STORE_APP_APPLE_ID', 0) || undefined,
+      // Apple root certificates (DER, base64), comma separated: https://www.apple.com/certificateauthority/
+      rootCertificates: (process.env.APP_STORE_ROOT_CERTS || '')
+        .split(',')
+        .map((c) => c.trim())
+        .filter(Boolean),
+    },
     graphql: {
       playground: appEnv !== 'production',
       introspection: appEnv !== 'production',

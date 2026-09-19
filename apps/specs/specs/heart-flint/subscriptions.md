@@ -35,6 +35,8 @@ and grants entitlements; it never takes a card. Phase: 🟢 MVP.
 | `hf_plus_6m` | Plus | 6 months |
 | `hf_gold_1m` | Gold | 1 month |
 | `hf_gold_6m` | Gold | 6 months |
+| `hf_plus_12m` | Plus | 12 months |
+| `hf_gold_12m` | Gold | 12 months |
 
 Same ids on App Store and Google Play. All are auto-renewing subscriptions in one
 subscription group per store (so a member has at most one active plan per store).
@@ -45,17 +47,19 @@ Free trial and promo codes are ⏳ Later.
 | Rule | Value |
 |---|---|
 | SUB-6 | Purchase happens in the mobile app through the store's native sheet (via StoreKit 2 / Play Billing). The web app cannot buy ([Web](/specs/heart-flint/web)). |
-| SUB-7 | After a purchase the app sends the receipt to `verifyPurchase(platform, productId, receipt)`. Apple: signed transaction (JWS) verified with the App Store Server API. Google: purchase token verified with the Play Developer API (`subscriptionsv2.get`). The app finishes/acknowledges the transaction **only after** the server confirms. |
-| SUB-8 | The server stores the store's `originalTransactionId` / purchase token, unique per store. One store subscription belongs to exactly **one** member (P7.5): presenting a receipt bound to another member returns `RECEIPT_IN_USE` and grants nothing. |
+| SUB-7 | After a purchase the app sends the receipt to the server: `verifyAppStorePurchase(signedTransaction)` for Apple, a Play purchase-token mutation for Google (⏳ Play verification is not built yet; `restorePurchases` answers `STORE_NOT_SUPPORTED` for tokens). Only products in the catalog are accepted (`UNKNOWN_PRODUCT`); a receipt without the member's `appAccountToken`, or one the store did not sign, is `INVALID_PURCHASE`. Apple: signed transaction (JWS) verified with the App Store Server API. Google: purchase token verified with the Play Developer API (`subscriptionsv2.get`). The app finishes/acknowledges the transaction **only after** the server confirms. |
+| SUB-8 | The server stores the store's `originalTransactionId` / purchase token, unique per store. One store subscription belongs to exactly **one** member (P7.5): presenting a receipt bound to another member returns `PURCHASE_BELONGS_TO_ANOTHER_ACCOUNT` and grants nothing. |
 | SUB-9 | A purchase is bound to the account by `appAccountToken` (Apple) / `obfuscatedAccountId` (Google), both set to a per-member UUID at purchase time. |
-| SUB-10 | **Restore purchases** is in Settings: it re-reads the store's transactions and re-runs SUB-7 for them. |
+| SUB-10 | **Restore purchases** is in Settings: `restorePurchases(store, signedTransactions, purchaseTokens)` re-runs SUB-7 for each; transactions that fail or belong to another member are skipped, and it fails only if none could be restored. |
 | SUB-11 | The client can never set a tier; only `verifyPurchase` and store server notifications can. |
 
 ## Server notifications
 
+Apple handling: `SUBSCRIBED`, `DID_RENEW`, `DID_CHANGE_RENEWAL_STATUS`, `DID_CHANGE_RENEWAL_PREF`, `DID_FAIL_TO_RENEW` (subtype `GRACE_PERIOD` keeps access), `GRACE_PERIOD_EXPIRED`, `EXPIRED`, `REFUND`, `REFUND_REVERSED`, `REVOKE`, `RENEWAL_EXTENDED`; others are stored and acknowledged. `REFUND` and `REVOKE` remove access at once. Production also accepts Sandbox signed data (App Review, TestFlight). Config: `APP_STORE_BUNDLE_ID`, `APP_STORE_ISSUER_ID`, `APP_STORE_KEY_ID`, `APP_STORE_PRIVATE_KEY`, `APP_STORE_ENVIRONMENT`, `APP_STORE_APP_APPLE_ID`, `APP_STORE_ROOT_CERTS`. Without API credentials (local development) state comes from the verified signed transaction alone; without root certificates nothing is accepted.
+
 | Rule | Value |
 |---|---|
-| SUB-12 | Apple: App Store Server Notifications v2 at `/webhooks/apple-iap`. Google: Real-time Developer Notifications via Pub/Sub push at `/webhooks/google-play`. Both verify signatures/tokens and are idempotent by notification id. |
+| SUB-12 | Apple: App Store Server Notifications v2 at `POST /webhooks/app-store` (body `{ signedPayload }`; a forged payload gets 401, a processing failure gets 5xx so Apple retries). Google: Real-time Developer Notifications via Pub/Sub push at `/webhooks/google-play`. Both verify signatures/tokens and are idempotent by notification id. |
 | SUB-13 | A notification triggers a fresh lookup of the subscription state from the store API; the notification payload itself is never trusted for state. |
 | SUB-14 | A reconciliation job runs every 6 h for subscriptions expiring in the next 24 h or in an unknown state, so a missed notification is self-healed. |
 
@@ -74,7 +78,7 @@ Free trial and promo codes are ⏳ Later.
 
 | Rule | Value |
 |---|---|
-| SUB-15 | Expiry is evaluated lazily at read time (`expiresAt < now` with no grace) and by a job every 15 min that updates status and emits `subscriptionChanged` events. |
+| SUB-15 | Expiry is evaluated lazily at read time (`expiresAt < now` with no grace) and by a job every 15 min that first re-reads the subscription from the store (self-heals a missed renewal), then updates status and emits `subscription.started` / `subscription.ended` (a member's plan going from Free to paid, or back). Entitlements are cached in Redis for at most 5 minutes and never past their end; every change drops the cache. |
 | SUB-16 | An in-app banner says "Payment issue — update your payment method" during `grace` and `on_hold`, with a link to the store's subscription page. |
 | SUB-17 | A refund or revoke removes the entitlement within 5 minutes of the store notification (P7.4) but does not delete messages, matches or likes. |
 | SUB-18 | A banned member's subscription is not refunded by us; the stores' policies apply. We do not cancel it (only the user or the store can). |

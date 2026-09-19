@@ -21,6 +21,8 @@ export enum SubscriptionTier {
 export enum Entitlement {
   UNLIMITED_LIKES = 'UNLIMITED_LIKES',
   REWIND = 'REWIND',
+  /** SUB-2: the 5-a-day super like allowance of Plus and Gold. */
+  EXTRA_SUPER_LIKES = 'EXTRA_SUPER_LIKES',
   /** MAT-28: see who liked me and like back. */
   LIKES_YOU = 'LIKES_YOU',
 }
@@ -36,8 +38,13 @@ export enum QuotaKind {
 /** SUB entitlements table: which tier grants what. Gold includes everything in Plus (SUB-5). */
 export const TIER_ENTITLEMENTS: Record<SubscriptionTier, readonly Entitlement[]> = {
   [SubscriptionTier.FREE]: [],
-  [SubscriptionTier.PLUS]: [Entitlement.UNLIMITED_LIKES, Entitlement.REWIND],
-  [SubscriptionTier.GOLD]: [Entitlement.UNLIMITED_LIKES, Entitlement.REWIND, Entitlement.LIKES_YOU],
+  [SubscriptionTier.PLUS]: [Entitlement.UNLIMITED_LIKES, Entitlement.REWIND, Entitlement.EXTRA_SUPER_LIKES],
+  [SubscriptionTier.GOLD]: [
+    Entitlement.UNLIMITED_LIKES,
+    Entitlement.REWIND,
+    Entitlement.EXTRA_SUPER_LIKES,
+    Entitlement.LIKES_YOU,
+  ],
 };
 
 /** SUB-1, SUB-2: allowance per tier; `null` = unlimited. */

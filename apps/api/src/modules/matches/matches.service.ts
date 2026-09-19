@@ -7,7 +7,7 @@ import { PubSubService } from '@core/graphql/pubsub.service';
 import { DiscoveryExclusions } from '@modules/discovery';
 import { BLOCK_CHECKER, ProfilesService, type BlockChecker } from '@modules/profiles';
 import { PhotosService } from '@modules/photos';
-import { ENTITLEMENT_SERVICE, type EntitlementService } from '@modules/swipes/entitlements';
+import { ENTITLEMENT_SERVICE, type EntitlementService } from '@modules/subscriptions/entitlements';
 import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.constants';
 import { LikePreview, LikesYouOutput, LikesYouProfile, MatchOutput, MatchPage } from './dtos/match.dto';
 import { LikesBlurService } from './likes-blur.service';
