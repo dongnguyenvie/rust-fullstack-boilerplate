@@ -1,0 +1,88 @@
+import { createHash } from 'node:crypto';
+import { Injectable, Logger } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { RateLimiterService } from '@core/rate-limit/rate-limiter.service';
+import { RedisService } from '@core/redis/redis.service';
+import { CHAT_ERRORS, CHAT_EVENTS, CHAT_LIMITS, type SpamSuspectedEvent } from '../chats.constants';
+import { ChatError } from '../errors/chat-error';
+
+const MINUTE_S = 60;
+const HOUR_S = 60 * 60;
+const DAY_S = 24 * HOUR_S;
+
+/**
+ * Same text to N different conversations in the window (CHA-32). KEYS[1] set;
+ * ARGV now, windowMs, conversationId, limit. Returns the distinct count after
+ * adding, or -1 when the conversation would be one too many.
+ */
+const SPAM_WINDOW = `
+local now = tonumber(ARGV[1])
+redis.call('ZREMRANGEBYSCORE', KEYS[1], '-inf', now - tonumber(ARGV[2]))
+if not redis.call('ZSCORE', KEYS[1], ARGV[3]) and redis.call('ZCARD', KEYS[1]) >= tonumber(ARGV[4]) then
+  return -1
+end
+redis.call('ZADD', KEYS[1], now, ARGV[3])
+redis.call('PEXPIRE', KEYS[1], ARGV[2])
+return redis.call('ZCARD', KEYS[1])`;
+
+/**
+ * Message rate limits (CHA-30..32) on the `@core` fixed-window limiter.
+ * Throws `RATE_LIMITED` with `retryAfterSeconds`. Fails open with Redis down,
+ * like the limiter itself.
+ */
+@Injectable()
+export class ChatLimitsService {
+  private readonly logger = new Logger(ChatLimitsService.name);
+
+  constructor(
+    private readonly limiter: RateLimiterService,
+    private readonly redis: RedisService,
+    private readonly events: EventEmitter2,
+  ) {}
+
+  /** CHA-30, CHA-31: one message from `userId` into `conversationId`. */
+  async consumeMessage(userId: string, conversationId: string, isPhoto: boolean): Promise<void> {
+    const windows: [string, number, number][] = [
+      [`chats:rl:min:${userId}`, CHAT_LIMITS.perMinute, MINUTE_S],
+      [`chats:rl:conv:${userId}:${conversationId}`, CHAT_LIMITS.perConversationPerMinute, MINUTE_S],
+      [`chats:rl:day:${userId}`, CHAT_LIMITS.perDay, DAY_S],
+    ];
+    if (isPhoto) windows.push([`chats:rl:photo:${userId}`, CHAT_LIMITS.photosPerHour, HOUR_S]);
+    for (const [key, limit, windowS] of windows) {
+      if (!(await this.limiter.consume(key, limit, windowS))) await this.refuse(key, windowS);
+    }
+  }
+
+  /** CHA-32: refuses the sixth conversation and flags the member once the fifth is reached. */
+  async checkSpam(userId: string, conversationId: string, text: string): Promise<void> {
+    const digest = createHash('sha1').update(text.toLowerCase()).digest('hex');
+    const key = `chats:spam:${userId}:${digest}`;
+    let count: number;
+    try {
+      count = Number(
+        await this.redis
+          .getClient()
+          .eval(SPAM_WINDOW, 1, key, Date.now(), CHAT_LIMITS.spamWindowS * 1000, conversationId, CHAT_LIMITS.spamConversations),
+      );
+    } catch (error) {
+      this.logger.warn(`Spam check unavailable (${String(error)}), failing open`);
+      return;
+    }
+    if (count === CHAT_LIMITS.spamConversations) {
+      const event: SpamSuspectedEvent = { userId, conversationId };
+      this.events.emit(CHAT_EVENTS.spamSuspected, event);
+    }
+    if (count < 0) await this.refuse(key, CHAT_LIMITS.spamWindowS);
+  }
+
+  private async refuse(key: string, windowS: number): Promise<never> {
+    let retryAfterSeconds = windowS;
+    try {
+      const ttl = await this.redis.getClient().ttl(key);
+      if (ttl > 0) retryAfterSeconds = ttl;
+    } catch {
+      // Keep the full window.
+    }
+    throw new ChatError(CHAT_ERRORS.rateLimited, { retryAfterSeconds });
+  }
+}

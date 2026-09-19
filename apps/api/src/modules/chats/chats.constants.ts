@@ -1,0 +1,91 @@
+import { registerEnumType } from '@nestjs/graphql';
+
+/** CHA-5: one type per message. */
+export enum MessageKind {
+  TEXT = 'TEXT',
+  PHOTO = 'PHOTO',
+}
+
+/** CHA-11 as the sender sees it. `delivered` is Later (see chat.md CHA-11). */
+export enum MessageStatus {
+  SENDING = 'SENDING',
+  SENT = 'SENT',
+  READ = 'READ',
+}
+
+/** CHA-8: screening state of a chat photo. */
+export enum ChatPhotoStatus {
+  PENDING = 'PENDING',
+  APPROVED = 'APPROVED',
+  REJECTED = 'REJECTED',
+}
+
+registerEnumType(MessageKind, { name: 'MessageKind', description: 'Text or photo message (CHA-5)' });
+registerEnumType(MessageStatus, { name: 'MessageStatus', description: 'Delivery state of a message for its sender (CHA-11)' });
+
+/** CHA-6, CHA-7, CHA-23, CHA-30..32. */
+export const CHAT_LIMITS = {
+  textMax: 1000,
+  photoMaxBytes: 10 * 1024 * 1024,
+  conversationsPageSize: 30,
+  messagesPageSize: 50,
+  pageSizeMax: 100,
+  perMinute: 30,
+  perConversationPerMinute: 20,
+  perDay: 1000,
+  photosPerHour: 10,
+  spamConversations: 5,
+  spamWindowS: 10 * 60,
+  /** CHA-19: typing expires without a refresh. */
+  typingTtlS: 5,
+  /** NTF-2 presence: refreshed every half TTL while the typing subscription is open. */
+  viewingTtlS: 60,
+  /** Lifetime of a signed chat photo URL. */
+  photoUrlTtlS: 5 * 60,
+  /** CHA-27: closed conversations are kept this long, then purged. */
+  retentionDays: 180,
+  /** `📷 Photo` preview and MAT-21 preview length. */
+  previewMax: 100,
+} as const;
+
+/** CHA-7: JPEG, PNG, HEIC. */
+export const CHAT_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/heic'];
+
+/** Error codes from chat.md. */
+export const CHAT_ERRORS = {
+  notFound: 'NOT_FOUND',
+  messageEmpty: 'MESSAGE_EMPTY',
+  messageTooLong: 'MESSAGE_TOO_LONG',
+  photoUnsupported: 'PHOTO_UNSUPPORTED',
+  photoRejected: 'PHOTO_REJECTED',
+  rateLimited: 'RATE_LIMITED',
+} as const;
+
+export type ChatErrorCode = (typeof CHAT_ERRORS)[keyof typeof CHAT_ERRORS];
+
+/** Domain events, emitted after commit. Notifications (NTF-2) and analytics listen. */
+export const CHAT_EVENTS = {
+  /** A message became visible to the recipient (text at once, a photo once approved). */
+  messageSent: 'message.sent',
+  /** CHA-32: the same text went to too many conversations; safety listens. */
+  spamSuspected: 'message.spamSuspected',
+} as const;
+
+export interface MessageSentEvent {
+  messageId: string;
+  conversationId: string;
+  matchId: string;
+  senderId: string;
+  recipientId: string;
+  kind: MessageKind;
+  /** Preview for the push: first 80 characters, or null for a photo. */
+  text: string | null;
+  /** True for the first message of the conversation (analytics `first_message_sent`). */
+  first: boolean;
+  createdAt: Date;
+}
+
+export interface SpamSuspectedEvent {
+  userId: string;
+  conversationId: string;
+}

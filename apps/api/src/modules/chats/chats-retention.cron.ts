@@ -1,0 +1,20 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { Cron, CronExpression } from '@nestjs/schedule';
+import { ChatsService } from './chats.service';
+
+/** CHA-27: purges conversations closed more than 180 days ago. */
+@Injectable()
+export class ChatsRetentionCron {
+  private readonly logger = new Logger(ChatsRetentionCron.name);
+  constructor(private readonly chats: ChatsService) {}
+
+  @Cron(CronExpression.EVERY_DAY_AT_3AM, { waitForCompletion: true })
+  async purge() {
+    try {
+      const purged = await this.chats.purgeClosed();
+      if (purged) this.logger.log(`Purged ${purged} closed conversations.`);
+    } catch {
+      this.logger.warn('Chat retention purge failed; will retry on the next run.');
+    }
+  }
+}

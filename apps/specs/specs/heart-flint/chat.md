@@ -13,7 +13,7 @@ document. Phase: 🟢 MVP.
 
 | Rule | Value |
 |---|---|
-| CHA-1 | Exactly one conversation per match, created in the same transaction as the match. No match → no conversation. |
+| CHA-1 | Exactly one conversation per match (unique on `match_id`). It is opened by the `match.created` listener right after the match commits, or on demand when a client first reads the match's `conversationId`, whichever comes first. No match → no conversation. |
 | CHA-2 | A conversation has exactly the two matched members as participants (P4.1). Nobody else can read or write it; moderators see only the evidence attached to a report ([Moderation](/specs/heart-flint/moderation)). |
 | CHA-3 | A new conversation is empty. It appears in the **new matches** strip of the match list until the first message is sent, then moves to the conversation list. |
 | CHA-4 | A conversation is `open` or `closed`. A `closed` one is unreachable for both members (CHA-24 to CHA-29). |
@@ -26,19 +26,19 @@ document. Phase: 🟢 MVP.
 | CHA-6 | Text: 1–1000 characters after trimming leading/trailing whitespace. Empty or whitespace-only is rejected with `MESSAGE_EMPTY`; longer than 1000 with `MESSAGE_TOO_LONG`. |
 | CHA-7 | Photo: JPEG, PNG or HEIC (HEIC converted to JPEG on upload); max 10 MB before processing; longer edge resized to max 1600 px; EXIF (including GPS) stripped. Other types are rejected with `PHOTO_UNSUPPORTED`. |
 | CHA-8 | One photo per message. Chat photos go through the same automatic NSFW screening as profile photos ([Moderation](/specs/heart-flint/moderation#photo-pipeline)); the recipient sees the message only after the screening result is `approved` or `needs_review` is resolved. While pending, the sender sees it as `sending`. A rejected photo is removed and the sender gets `PHOTO_REJECTED`. |
-| CHA-9 | Every message has a client-generated `clientMessageId`. Sending the same `clientMessageId` twice in one conversation returns the existing message (idempotent retry). |
+| CHA-9 | Every message has a client-generated `clientMessageId` (unique per sender, ≤ 64 characters). Sending the same `clientMessageId` again returns the existing message (idempotent retry); reusing it in another conversation is `NOT_FOUND`. |
 | CHA-10 | Messages are immutable in the MVP: no edit, no unsend (Later). When a member deletes their account the match ends (ACC-60), so the conversation is unreadable for both; messages are purged under CHA-27. |
-| CHA-11 | Message status for the sender: `sending` → `sent` → `delivered` (recipient device received it) → `read`. |
+| CHA-11 | Message status for the sender: `sending` (photo awaiting screening) → `sent` → `read`. `delivered` (recipient device received it) is Later; the MVP shows `sent` until the recipient reads. |
 
 ## Realtime
 
 | Rule | Value |
 |---|---|
 | CHA-12 | Transport: GraphQL subscriptions over WebSocket (`graphql-ws`), authenticated with the same JWT as HTTP. Mutations and queries stay on HTTP. |
-| CHA-13 | Subscriptions: `messageAdded(conversationId?)`, `conversationUpdated` (new last message, unread change, closed), `typingChanged(conversationId)`. A client with no `conversationId` receives events for all its conversations. |
+| CHA-13 | Subscriptions: `messageAdded(conversationId?)` (the member's own sends included, for their other devices), `typingChanged(conversationId)`, `conversationRead(conversationId)` (read receipts of both members). A client with no `conversationId` receives messages for all its conversations. A closed conversation is announced by the matches module's `matchRemoved`. Every event checks membership again on delivery; subscribing to a conversation the member cannot reach is `NOT_FOUND`. |
 | CHA-14 | Events fan out through Redis pub/sub so any API instance can serve any socket. |
 | CHA-15 | On reconnect the client refetches messages with `after: <last known message id>`; no event is assumed to be delivered. The server never relies on the socket for correctness. |
-| CHA-16 | When the recipient has no active subscription, a push is sent ([Notifications](/specs/heart-flint/notifications)). |
+| CHA-16 | When the recipient has no active subscription, a push is sent ([Notifications](/specs/heart-flint/notifications)). While a member is subscribed to `typingChanged(X)` they count as viewing X (Redis key, 60 s TTL refreshed every 30 s, cleared on unsubscribe); notifications read it through `ChatsService.isViewing` to skip the push (NTF-2). |
 
 ## Read receipts, typing, unread
 
@@ -74,7 +74,26 @@ document. Phase: 🟢 MVP.
 |---|---|
 | CHA-30 | Per member: max 30 messages per minute across all conversations, max 20 per minute in one conversation, max 1000 per day. Over the limit → `RATE_LIMITED` with `retryAfterSeconds`. |
 | CHA-31 | Photos: max 10 per hour per member. |
-| CHA-32 | Sending the same text (case-insensitive) to 5 different conversations within 10 minutes is flagged as spam ([Safety](/specs/heart-flint/safety#anti-spam)) and further sends are held. |
+| CHA-32 | Sending the same text (case-insensitive) to 5 different conversations within 10 minutes is flagged as spam ([Safety](/specs/heart-flint/safety#anti-spam)) and further sends are held: the sixth conversation is refused with `RATE_LIMITED` until the window passes, and a `message.spamSuspected` event goes to safety when the fifth is reached. |
+
+## API
+
+| Operation | Notes |
+|---|---|
+| `conversations(first, after)` | CHA-21..23. Each row: `matchId`, `otherUserId`, `other` (public profile, null while not visible), `lastMessage`, `lastMessageAt`, `unreadCount`, `otherLastReadMessageId`. |
+| `conversation(conversationId)` | One open conversation (chat screen header). |
+| `messages(conversationId, first, before, after)` | Newest first. `before` pages back; `after` returns the oldest page newer than a known id (CHA-15), with `hasPreviousPage` when more remain. |
+| `createChatPhotoUpload(input: { contentType, sizeBytes })` | Private presigned PUT (feature `CHAT_PHOTO`); returns `uploadId`. |
+| `sendMessage(input: { conversationId, clientMessageId, text?, photoUploadId? })` | Exactly one of `text` / `photoUploadId`. A photo message's `photoUrl` is a signed URL valid 5 minutes, only reachable through the two members' queries. |
+| `markConversationRead(conversationId, messageId)` | CHA-17. Returns the reader's receipt. |
+| `setTyping(conversationId, isTyping)` | CHA-19. Redis key with a 5 s TTL. |
+| `unreadSummary { conversations, messages }` | CHA-20, for tab badges. |
+
+The match types carry the conversation (MAT-21): `MatchOutput.conversationId`, `lastMessage`, `unreadCount`, and `SwipeMatch.conversationId` for "Send a message" (MAT-11).
+
+Events (after commit): `message.sent` (once the message is visible to the recipient: text at once, a photo when approved) with `first` set for the first message of the conversation (analytics `first_message_sent`); `message.spamSuspected` (CHA-32).
+
+Photo processing (HEIC → JPEG, resize, EXIF strip, CHA-7) runs in the moderation photo pipeline (M4) with the screening; until then the stored original is served through the signed URL only.
 
 ## Acceptance
 

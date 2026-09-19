@@ -20,6 +20,7 @@ import { DiscoveryModule } from './modules/discovery/discovery.module';
 import { SwipesModule } from './modules/swipes/swipes.module';
 import { MatchesModule } from './modules/matches/matches.module';
 import { SubscriptionsModule } from './modules/subscriptions/subscriptions.module';
+import { ChatsModule } from './modules/chats/chats.module';
 import { AppController } from './app.controller';
 
 @Module({
@@ -41,6 +42,7 @@ import { AppController } from './app.controller';
     SwipesModule,
     MatchesModule,
     SubscriptionsModule,
+    ChatsModule,
     AdminModule,
     AppConfigModule,
     SupportModule,
