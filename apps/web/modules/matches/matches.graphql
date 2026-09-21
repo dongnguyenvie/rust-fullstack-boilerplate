@@ -1,0 +1,98 @@
+# Matches, "It's a match", likes-you and unmatch (MAT-10..44).
+fragment MatchProfileFields on PublicProfile {
+  userId
+  firstName
+  age
+  distanceKm
+  gender
+  bio
+  interests
+  jobTitle
+  company
+  school
+  heightCm
+  lookingFor
+  photos {
+    id
+    url
+  }
+}
+
+fragment MatchFields on MatchOutput {
+  id
+  conversationId
+  createdAt
+  isSuperLike
+  unreadCount
+  lastMessage {
+    id
+    kind
+    text
+    mine
+    createdAt
+  }
+  other {
+    ...MatchProfileFields
+  }
+}
+
+query Matches($first: Int!, $after: String) {
+  matches(first: $first, after: $after) {
+    items {
+      ...MatchFields
+    }
+    nextCursor
+  }
+}
+
+query Match($id: ID!) {
+  match(id: $id) {
+    ...MatchFields
+  }
+}
+
+# My first name and main photo for the "It's a match" screen (MAT-10 `me`).
+query MatchMe {
+  myCardPreview {
+    userId
+    firstName
+    photos {
+      id
+      url
+    }
+  }
+}
+
+query LikesYou($first: Int!, $after: String) {
+  likesYou(first: $first, after: $after) {
+    count
+    unlocked
+    nextCursor
+    previews {
+      imageUrl
+    }
+    profiles {
+      isSuperLike
+      likedAt
+      profile {
+        ...MatchProfileFields
+      }
+    }
+  }
+}
+
+mutation Unmatch($matchId: ID!) {
+  unmatch(matchId: $matchId)
+}
+
+subscription MatchCreated {
+  matchCreated {
+    ...MatchFields
+  }
+}
+
+subscription MatchRemoved {
+  matchRemoved {
+    matchId
+  }
+}

@@ -1,16 +1,78 @@
 <script setup lang="ts">
-import { Heart } from 'lucide-vue-next';
-
+import { ArrowLeft, HeartOff, MessageCircle } from 'lucide-vue-next';
+import { useQuery } from 'villus';
+import { ROUTES } from '~/config/routes';
+import { MatchDocument } from '~/graphql/graphql';
 import { AnalyticsEvent, track } from '~/modules/analytics/analytics';
+import { operationFailure } from '~/modules/auth/auth-errors';
+import { toCard } from '~/modules/matches/matches-types';
 
 definePageMeta({ layout: 'app' });
 
+const { t } = useI18n();
 const route = useRoute();
 const id = computed(() => String(route.params.id));
 
+/** MAT-13: the push target; also the match profile with Unmatch (MAT-30). */
+const query = useQuery({ query: MatchDocument, variables: () => ({ id: id.value }), cachePolicy: 'network-only' });
+const match = computed(() => query.data.value?.match ?? null);
+const card = computed(() => (match.value ? toCard(match.value.other) : null));
+const gone = computed(() => !!query.error.value && operationFailure(query.error.value).code === 'NOT_FOUND');
+const photoIndex = ref(0);
+const unmatchOpen = ref(false);
+
+useHead({ title: () => `${match.value?.other.firstName ?? t('pages.app.matchDetail.title')} · ${t('brand.name')}` });
+
+// MAT-31: the match ended while this page was open.
+const { version } = useItsAMatch();
+watch(version, () => void query.execute());
+
 onMounted(() => track(AnalyticsEvent.PROFILE_OPENED, { source: 'match' }));
+
+function messageTo() {
+  return match.value?.conversationId ? ROUTES.app.conversation(match.value.conversationId) : ROUTES.app.chats;
+}
 </script>
 
 <template>
-  <SharedPagePlaceholder page-key="app.matchDetail" :icon="Heart" :params="{ id }" />
+  <section class="flex flex-col gap-4 px-4 py-4 sm:px-6 md:py-8">
+    <NuxtLink :to="ROUTES.app.matches" class="flex items-center gap-1 text-sm font-semibold text-muted-foreground hover:text-foreground">
+      <ArrowLeft class="size-4" />
+      {{ $t('matches.back') }}
+    </NuxtLink>
+
+    <Skeleton v-if="query.isFetching.value && !match" class="aspect-[3/4] w-full max-w-md self-center rounded-3xl" />
+
+    <SharedEmptyState
+      v-else-if="gone"
+      :icon="HeartOff"
+      :title="$t('matches.gone.title')"
+      :description="$t('matches.gone.body')"
+    >
+      <Button as-child class="rounded-full">
+        <NuxtLink :to="ROUTES.app.matches">{{ $t('matches.back') }}</NuxtLink>
+      </Button>
+    </SharedEmptyState>
+
+    <SharedLoadError v-else-if="query.error.value || !card" @retry="query.execute" />
+
+    <div v-else class="mx-auto flex w-full max-w-md flex-col gap-4">
+      <ProfileCardFullProfile v-model:photo-index="photoIndex" :profile="card" />
+      <Button as-child size="lg" class="rounded-full">
+        <NuxtLink :to="messageTo()">
+          <MessageCircle class="size-4" />
+          {{ $t('matches.itsAMatch.sendMessage') }}
+        </NuxtLink>
+      </Button>
+      <Button variant="ghost" class="rounded-full text-destructive hover:text-destructive" @click="unmatchOpen = true">
+        {{ $t('matches.unmatch.action', { name: card.firstName ?? '' }) }}
+      </Button>
+      <MatchesUnmatchDialog
+        v-model:open="unmatchOpen"
+        :match-id="id"
+        :name="card.firstName"
+        @unmatched="navigateTo(ROUTES.app.matches)"
+      />
+    </div>
+  </section>
 </template>

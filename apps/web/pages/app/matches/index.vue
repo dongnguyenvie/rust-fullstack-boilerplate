@@ -1,9 +1,89 @@
 <script setup lang="ts">
-import { Heart } from 'lucide-vue-next';
+import { Heart, MessageCircle } from 'lucide-vue-next';
+import { ROUTES } from '~/config/routes';
+import { mainPhoto } from '~/modules/matches/matches-types';
 
 definePageMeta({ layout: 'app' });
+
+const { t } = useI18n();
+useHead({ title: () => `${t('pages.app.matches.title')} · ${t('brand.name')}` });
+
+const matches = useMatches();
+const likes = useLikesYou();
+
+const likesImage = computed(() => {
+  const result = likes.result.value;
+  if (!result) return null;
+  return result.unlocked ? mainPhoto(result.profiles[0]?.profile) : (result.previews[0]?.imageUrl ?? null);
+});
 </script>
 
 <template>
-  <SharedPagePlaceholder page-key="app.matches" :icon="Heart" />
+  <section class="flex flex-col gap-6 px-4 py-4 sm:px-6 md:py-8">
+    <h1 class="text-2xl font-bold">{{ $t('pages.app.matches.title') }}</h1>
+
+    <template v-if="matches.status.value === 'loading'">
+      <div class="flex gap-3 overflow-hidden">
+        <Skeleton v-for="n in 5" :key="n" class="h-32 w-24 shrink-0 rounded-2xl" />
+      </div>
+      <div class="flex flex-col gap-3">
+        <div v-for="n in 4" :key="n" class="flex items-center gap-3">
+          <Skeleton class="size-14 rounded-full" />
+          <div class="flex flex-1 flex-col gap-2">
+            <Skeleton class="h-4 w-1/3" />
+            <Skeleton class="h-3 w-2/3" />
+          </div>
+        </div>
+      </div>
+    </template>
+
+    <SharedLoadError v-else-if="matches.status.value === 'error'" @retry="matches.load" />
+
+    <SharedEmptyState
+      v-else-if="!matches.items.value.length && !likes.count.value"
+      :icon="Heart"
+      :title="$t('matches.empty.title')"
+      :description="$t('matches.empty.body')"
+    >
+      <Button as-child class="rounded-full">
+        <NuxtLink :to="ROUTES.app.discover">{{ $t('matches.empty.action') }}</NuxtLink>
+      </Button>
+    </SharedEmptyState>
+
+    <template v-else>
+      <div class="flex flex-col gap-3">
+        <h2 class="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{{ $t('matches.newMatches') }}</h2>
+        <MatchesNewMatchesRow
+          v-if="matches.newMatches.value.length || likes.count.value"
+          :items="matches.newMatches.value"
+          :likes-count="likes.count.value"
+          :likes-image-url="likesImage"
+          :has-more="matches.hasMore.value"
+          @more="matches.loadMore"
+        />
+        <p v-else class="text-sm text-muted-foreground">{{ $t('matches.empty.newBody') }}</p>
+      </div>
+
+      <div class="flex flex-col gap-3">
+        <h2 class="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{{ $t('matches.messages') }}</h2>
+        <MatchesConversationList v-if="matches.conversations.value.length" :items="matches.conversations.value" />
+        <SharedEmptyState
+          v-else
+          :icon="MessageCircle"
+          :title="$t('matches.empty.messagesTitle')"
+          :description="$t('matches.empty.messagesBody')"
+          class="py-8"
+        />
+        <Button
+          v-if="matches.hasMore.value"
+          variant="outline"
+          class="mx-auto rounded-full"
+          :disabled="matches.loadingMore.value"
+          @click="matches.loadMore"
+        >
+          {{ $t('matches.loadMore') }}
+        </Button>
+      </div>
+    </template>
+  </section>
 </template>

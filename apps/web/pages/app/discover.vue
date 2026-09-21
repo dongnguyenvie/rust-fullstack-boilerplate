@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { AnalyticsEvent, track } from '~/modules/analytics/analytics';
 import type { DeckMatch } from '~/modules/discover/composables/use-deck';
-import { pushAlert } from '~/stores/alerts-store';
 
 definePageMeta({ layout: 'app' });
 
@@ -10,9 +9,10 @@ useHead({ title: () => `${t('pages.app.discover.title')} · ${t('brand.name')}` 
 
 onMounted(() => track(AnalyticsEvent.DECK_VIEWED));
 
-/** MAT-10: the matches ticket replaces this note with the "It's a match" screen. */
-function onMatch({ card }: DeckMatch) {
-  pushAlert(t('discover.matched', { name: card.firstName ?? '' }), { status: 'success' });
+/** MAT-11: the second swiper sees "It's a match" right after the swipe. */
+const itsAMatch = useItsAMatch();
+function onMatch({ matchId, conversationId, isSuperLike, card }: DeckMatch) {
+  itsAMatch.show({ matchId, conversationId, isSuperLike, other: card });
 }
 </script>
 

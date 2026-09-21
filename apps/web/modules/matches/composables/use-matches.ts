@@ -1,0 +1,131 @@
+import { useEventListener } from '@vueuse/core';
+import { useQuery } from 'villus';
+import { LikesYouDocument, MatchesDocument, type LikesYouQuery } from '~/graphql/graphql';
+import type { MatchItem } from '../matches-types';
+
+/** MAT-22: page size of the match list. */
+const MATCHES_PAGE = 30;
+/** MAT-28: page size of the Gold likes list. */
+const LIKES_PAGE = 20;
+
+/**
+ * The member's active matches (MAT-20..24), split into the two sections:
+ * new matches (no message yet, newest first) and conversations (latest
+ * message first). The API serves one list; the split happens here. Refetches
+ * whenever a match is created or removed (MAT-29).
+ */
+export function useMatches() {
+  const items = ref<MatchItem[]>([]);
+  const cursor = ref<string | null>(null);
+  const status = ref<'loading' | 'ready' | 'error'>('loading');
+  const loadingMore = ref(false);
+  const { version } = useItsAMatch();
+
+  const query = useQuery({ query: MatchesDocument, variables: { first: MATCHES_PAGE, after: null as string | null }, fetchOnMount: false });
+
+  async function load() {
+    if (!items.value.length) status.value = 'loading';
+    const { data, error } = await query.execute({ variables: { first: MATCHES_PAGE, after: null }, cachePolicy: 'network-only' });
+    if (error || !data) {
+      if (!items.value.length) status.value = 'error';
+      return;
+    }
+    items.value = data.matches.items;
+    cursor.value = data.matches.nextCursor ?? null;
+    status.value = 'ready';
+  }
+
+  async function loadMore() {
+    if (!cursor.value || loadingMore.value) return;
+    loadingMore.value = true;
+    const { data } = await query.execute({ variables: { first: MATCHES_PAGE, after: cursor.value }, cachePolicy: 'network-only' });
+    loadingMore.value = false;
+    if (!data) return;
+    const held = new Set(items.value.map((item) => item.id));
+    items.value = [...items.value, ...data.matches.items.filter((item) => !held.has(item.id))];
+    cursor.value = data.matches.nextCursor ?? null;
+  }
+
+  function drop(matchId: string) {
+    items.value = items.value.filter((item) => item.id !== matchId);
+  }
+
+  const newMatches = computed(() =>
+    items.value.filter((item) => !item.lastMessage).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+  );
+  const conversations = computed(() =>
+    items.value
+      .filter((item) => item.lastMessage)
+      .sort((a, b) => b.lastMessage!.createdAt.localeCompare(a.lastMessage!.createdAt)),
+  );
+
+  onMounted(load);
+  watch(version, () => void load());
+  useEventListener(window, 'focus', () => void load());
+
+  return { items, status, newMatches, conversations, hasMore: computed(() => !!cursor.value), loadingMore, load, loadMore, drop };
+}
+
+/**
+ * Likes you (MAT-25..29, MAT-44): the count for everyone, blurred tiles for
+ * free and Plus, real profiles for Gold (`unlocked`). Refetched on focus and
+ * after every match change.
+ */
+export function useLikesYou() {
+  const result = ref<LikesYouQuery['likesYou'] | null>(null);
+  const status = ref<'loading' | 'ready' | 'error'>('loading');
+  const loadingMore = ref(false);
+  const { version } = useItsAMatch();
+
+  const query = useQuery({ query: LikesYouDocument, variables: { first: LIKES_PAGE, after: null as string | null }, fetchOnMount: false });
+
+  async function load() {
+    if (!result.value) status.value = 'loading';
+    const { data, error } = await query.execute({ variables: { first: LIKES_PAGE, after: null }, cachePolicy: 'network-only' });
+    if (error || !data) {
+      if (!result.value) status.value = 'error';
+      return;
+    }
+    result.value = data.likesYou;
+    status.value = 'ready';
+  }
+
+  async function loadMore() {
+    const current = result.value;
+    if (!current?.nextCursor || loadingMore.value) return;
+    loadingMore.value = true;
+    const { data } = await query.execute({ variables: { first: LIKES_PAGE, after: current.nextCursor }, cachePolicy: 'network-only' });
+    loadingMore.value = false;
+    if (!data) return;
+    const held = new Set(current.profiles.map((like) => like.profile.userId));
+    result.value = {
+      ...data.likesYou,
+      profiles: [...current.profiles, ...data.likesYou.profiles.filter((like) => !held.has(like.profile.userId))],
+    };
+  }
+
+  /** A like or pass from the list takes the card out at once (MAT-28). */
+  function drop(userId: string) {
+    const current = result.value;
+    if (!current) return;
+    const profiles = current.profiles.filter((like) => like.profile.userId !== userId);
+    const count = Math.max(0, current.count - (current.profiles.length - profiles.length));
+    result.value = { ...current, profiles, count };
+  }
+
+  onMounted(load);
+  watch(version, () => void load());
+  useEventListener(window, 'focus', () => void load());
+
+  return {
+    result,
+    status,
+    count: computed(() => result.value?.count ?? 0),
+    unlocked: computed(() => result.value?.unlocked ?? false),
+    hasMore: computed(() => !!result.value?.nextCursor),
+    loadingMore,
+    load,
+    loadMore,
+    drop,
+  };
+}

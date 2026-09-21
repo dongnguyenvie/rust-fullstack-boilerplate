@@ -22,6 +22,8 @@ export type LimitKind = 'like' | 'superLike';
 
 export interface DeckMatch {
   matchId: string;
+  conversationId: string | null;
+  isSuperLike: boolean;
   card: ProfileCardData;
 }
 
@@ -137,7 +139,10 @@ export function useDeck(options: { onMatch?: (match: DeckMatch) => void } = {}) 
     if (data) {
       limits.value = data.swipe.limits;
       remember(card);
-      if (data.swipe.match) options.onMatch?.({ matchId: data.swipe.match.matchId, card });
+      const match = data.swipe.match;
+      if (match) {
+        options.onMatch?.({ matchId: match.matchId, conversationId: match.conversationId ?? null, isSuperLike: match.isSuperLike, card });
+      }
       return;
     }
 

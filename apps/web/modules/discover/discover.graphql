@@ -37,7 +37,9 @@ mutation Swipe($targetId: ID!, $action: SwipeAction!) {
     }
     match {
       matchId
+      conversationId
       createdAt
+      isSuperLike
     }
     limits {
       ...SwipeLimitsFields

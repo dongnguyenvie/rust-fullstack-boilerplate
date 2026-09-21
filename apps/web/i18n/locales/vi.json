@@ -786,5 +786,63 @@
       "label": "Giúp cải thiện ứng dụng",
       "explanation": "Chia sẻ dữ liệu sử dụng ẩn danh từ trình duyệt này. Dữ liệu không bao gồm tin nhắn, ảnh hay nội dung hồ sơ của bạn."
     }
+  },
+  "matches": {
+    "itsAMatch": {
+      "title": "Tương hợp rồi!",
+      "body": "Bạn và {name} đã thích nhau.",
+      "superLike": "Có người đã dùng Siêu thích ⭐",
+      "you": "Bạn",
+      "sendMessage": "Gửi tin nhắn",
+      "keepSwiping": "Tiếp tục quẹt"
+    },
+    "newMatches": "Tương hợp mới",
+    "messages": "Tin nhắn",
+    "loadMore": "Xem thêm",
+    "back": "Tương hợp",
+    "photoMessage": "📷 Ảnh",
+    "youSaid": "Bạn: {text}",
+    "unread": "{count} tin nhắn chưa đọc | {count} tin nhắn chưa đọc",
+    "sidebar": {
+      "matches": "Tương hợp",
+      "messages": "Tin nhắn"
+    },
+    "empty": {
+      "title": "Chưa có tương hợp nào",
+      "body": "Khi bạn và ai đó cùng thích nhau, họ sẽ xuất hiện ở đây.",
+      "action": "Bắt đầu quẹt",
+      "newBody": "Tương hợp mới sẽ xuất hiện ở đây.",
+      "messagesTitle": "Chưa có cuộc trò chuyện nào",
+      "messagesBody": "Gửi tin nhắn cho một tương hợp mới và cuộc trò chuyện sẽ xuất hiện ở đây."
+    },
+    "gone": {
+      "title": "Tương hợp này không còn nữa",
+      "body": "Có thể nó đã kết thúc. Bạn có thể xem các tương hợp khác ở trang Tương hợp."
+    },
+    "unmatch": {
+      "action": "Hủy tương hợp với {name}",
+      "title": "Hủy tương hợp với {name}?",
+      "body": "Hai bạn sẽ biến mất khỏi danh sách tương hợp của nhau và cuộc trò chuyện sẽ bị xóa. {name} sẽ không được thông báo. Không thể hoàn tác.",
+      "cancel": "Hủy",
+      "confirm": "Hủy tương hợp",
+      "failed": "Không thể hủy tương hợp. Hãy kiểm tra kết nối và thử lại."
+    },
+    "likesYou": {
+      "tile": "Lượt thích",
+      "tileLabel": "{count} người thích bạn | {count} người thích bạn",
+      "count": "{count} người thích bạn | {count} người thích bạn",
+      "emptyTitle": "Chưa có lượt thích nào",
+      "emptyBody": "Khi có người thích bạn, bạn sẽ thấy ở đây.",
+      "locked": "Lượt thích bị ẩn",
+      "goldTitle": "Xem ai thích bạn với Gold",
+      "goldBody": "Nâng cấp Heart Flint Gold trong ứng dụng di động để xem tất cả những người thích bạn và tương hợp ngay.",
+      "ok": "Đã hiểu",
+      "superLike": "Siêu thích",
+      "errors": {
+        "limit": "Bạn đã hết lượt thích. Hãy thử lại sau.",
+        "network": "Bạn đang ngoại tuyến. Hãy kiểm tra kết nối và thử lại.",
+        "generic": "Đã có lỗi xảy ra. Hãy thử lại."
+      }
+    }
   }
 }

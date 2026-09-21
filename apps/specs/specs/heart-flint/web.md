@@ -45,7 +45,7 @@ as mobile; this file lists only what is different or web-specific.
 | WEB-7 | Rate limits, daily like limit and its countdown are identical to mobile ([Subscriptions](/specs/heart-flint/subscriptions#entitlements)); at the limit the buttons show the countdown. |
 | WEB-7a | Swipes are optimistic: the card leaves at once and comes back on top if the API refuses (`LIKE_LIMIT_REACHED`, `SUPER_LIKE_LIMIT_REACHED` → limit dialog with a live `h:mm:ss` countdown; network or other errors → a toast). `ALREADY_SWIPED` and `NOT_FOUND` drop the card silently. When the countdown reaches zero the dialog closes and the limits are refetched. |
 | WEB-7b | The next page is requested when ≤ 3 cards remain (DIS-12). The first photo of the next two cards is preloaded with `<link rel="preload" as="image">`; the top card's other photos and the next cards' first two photos through `Image`. |
-| WEB-7c | Deck states: loading skeleton; load error with retry; `LOCATION_REQUIRED` → "Share my location" (browser geolocation, then `updateLocation` and reload); `paused` → link to settings; exhausted → "You've seen everyone nearby" with a link to discovery settings; widened → a note above the deck (DIS-22). A card with `superLikedYou` carries a "Super liked you" badge. A match from a swipe is handed to the page; the It's-a-match screen comes with the matches work. |
+| WEB-7c | Deck states: loading skeleton; load error with retry; `LOCATION_REQUIRED` → "Share my location" (browser geolocation, then `updateLocation` and reload); `paused` → link to settings; exhausted → "You've seen everyone nearby" with a link to discovery settings; widened → a note above the deck (DIS-22). A card with `superLikedYou` carries a "Super liked you" badge. A match from a swipe is handed to the page, which opens It's a match (WEB-49). |
 | WEB-8 | Layout: ≤ 767 px single column with bottom tabs (Discover, Matches, Chat, Profile); ≥ 768 px two panes (list left, content right). |
 
 ## Public pages
@@ -159,6 +159,21 @@ Code: `apps/web/pages/app/profile/**`, `apps/web/pages/app/settings/**`,
 | WEB-48 | Delete account: a dialog with an optional reason (≤ 500 characters), the 30-day restore note, what happens to matches and store subscriptions, and an acknowledge checkbox before Delete is enabled. Success signs the browser out, shows the purge date and goes to `/`. |
 
 Admin console tokens (ACC-84) are separate and not handled here.
+
+## Matches, likes you and unmatch
+
+Code: `apps/web/pages/app/matches/**`, `apps/web/pages/app/likes.vue`,
+`apps/web/modules/matches`. Same rules as mobile ([Matching](/specs/heart-flint/matching)).
+
+| Rule | Value |
+|---|---|
+| WEB-49 | **It's a match** (MAT-10, MAT-11): a dialog mounted once in the app layout, fed by `SwipeResult.match` (deck and likes-you swipes) and the `matchCreated` subscription. It shows my main photo (`myCardPreview`) and theirs, a super-like note, "Send a message" (`/app/chats/<conversationId>`, or the match page when there is no conversation id) and "Keep swiping". Several matches queue; one match id is shown once per tab. |
+| WEB-50 | **Matches page** `/app/matches`: "New matches" as a horizontal photo row with the Likes-you tile first (count from `likesYou`, blurred preview image; the first liker's photo for Gold), then "Messages" with the last message (≤ 100 characters, "📷 Photo", "You: …" for mine) and the unread count. The API's single `matches` list (30 per page) is split on the client: no `lastMessage` → new matches (newest first), otherwise messages (latest message first). Skeletons while loading, load error with retry, an empty state linking to Discover. |
+| WEB-51 | **Desktop sidebar**: from 1024 px every member page except `/app/matches` shows a Matches / Messages sidebar next to the nav rail, with the same lists. |
+| WEB-52 | **Live updates**: `matchCreated` opens WEB-49; `matchRemoved` drops the match from the dialog queue and every list. Lists and likes-you also refetch after any match change, unmatch and on window focus (MAT-29). |
+| WEB-53 | **Likes you** `/app/likes`: free and Plus see the count and the server-blurred tiles; a tile, and the note under them, say Gold is available in the mobile app (no price, no purchase, WEB-16). With `unlocked` (Gold, `LIKES_YOU`) the likers are cards, super likes badged; a card opens the full profile sheet; Pass / Like (and Super Like in the sheet) are normal swipes that take the card out at once, and a like that matches opens WEB-49. |
+| WEB-54 | **Match page** `/app/matches/<matchId>` (MAT-13): the full profile, "Send a message" and "Unmatch {name}". Unmatch asks first (it is silent for the other member and cannot be undone), then calls `unmatch` and returns to `/app/matches`; `NOT_FOUND` counts as done. An ended or foreign match shows "This match is no longer available". |
+| WEB-55 | The "new" dot and `markMatchSeen` (MAT-12) are not on the web yet: the API has no `markMatchSeen` and no `isNew` field. Until it does, the web shows no dots and opens It's-a-match only from the swipe result and the live event, not for unseen matches on app open. |
 
 ## What the web does not do (MVP)
 

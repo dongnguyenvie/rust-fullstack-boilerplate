@@ -3,13 +3,19 @@
 // bottom tab bar; from `md` up the tabs move to a left rail and the content
 // stays in a phone-width column, the way the swipe deck is meant to be seen.
 // Pages with `wide: true` in their meta (profile, settings) get room for two columns.
+// From `lg` up a matches / messages sidebar sits next to the rail (except on
+// the matches page, which shows the same lists).
+import { ROUTES } from '~/config/routes';
+
 useHead({ htmlAttrs: { class: 'theme-app' } });
 const route = useRoute();
+const showMatchesSidebar = computed(() => route.path !== ROUTES.app.matches);
 </script>
 
 <template>
   <div class="theme-app flex min-h-[100dvh] bg-background">
     <LayoutAppRail class="hidden md:flex" />
+    <MatchesSidebar v-if="showMatchesSidebar" class="hidden lg:flex" />
     <div class="flex min-w-0 flex-1 flex-col">
       <!-- Clears the fixed tab bar: h-16 plus the home-indicator inset. -->
       <main
@@ -22,4 +28,5 @@ const route = useRoute();
     <LayoutAppTabBar class="md:hidden" />
   </div>
   <SharedAppAlerts />
+  <MatchesMatchListener />
 </template>

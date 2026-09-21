@@ -786,5 +786,63 @@
       "label": "Help improve the app",
       "explanation": "Share anonymous usage data from this browser. It never includes your messages, photos or profile text."
     }
+  },
+  "matches": {
+    "itsAMatch": {
+      "title": "It's a match!",
+      "body": "You and {name} like each other.",
+      "superLike": "Someone used a Super Like ⭐",
+      "you": "You",
+      "sendMessage": "Send a message",
+      "keepSwiping": "Keep swiping"
+    },
+    "newMatches": "New matches",
+    "messages": "Messages",
+    "loadMore": "Show more",
+    "back": "Matches",
+    "photoMessage": "📷 Photo",
+    "youSaid": "You: {text}",
+    "unread": "{count} unread message | {count} unread messages",
+    "sidebar": {
+      "matches": "Matches",
+      "messages": "Messages"
+    },
+    "empty": {
+      "title": "No matches yet",
+      "body": "When you and someone else both like each other, they show up here.",
+      "action": "Start swiping",
+      "newBody": "New matches will show up here.",
+      "messagesTitle": "No conversations yet",
+      "messagesBody": "Send a message to a new match and your conversation shows up here."
+    },
+    "gone": {
+      "title": "This match is no longer available",
+      "body": "It may have ended. You can find your other matches on the Matches page."
+    },
+    "unmatch": {
+      "action": "Unmatch {name}",
+      "title": "Unmatch {name}?",
+      "body": "You'll disappear from each other's matches and the conversation will be removed. {name} won't be told. This can't be undone.",
+      "cancel": "Cancel",
+      "confirm": "Unmatch",
+      "failed": "Couldn't unmatch. Check your connection and try again."
+    },
+    "likesYou": {
+      "tile": "Likes",
+      "tileLabel": "{count} person likes you | {count} people like you",
+      "count": "{count} person likes you | {count} people like you",
+      "emptyTitle": "No likes yet",
+      "emptyBody": "When someone likes you, you'll see it here.",
+      "locked": "Hidden like",
+      "goldTitle": "See who likes you with Gold",
+      "goldBody": "Get Heart Flint Gold in the mobile app to see everyone who likes you and match with them at once.",
+      "ok": "Got it",
+      "superLike": "Super Like",
+      "errors": {
+        "limit": "You're out of likes for now. Try again later.",
+        "network": "You're offline. Check your connection and try again.",
+        "generic": "Something went wrong. Try again."
+      }
+    }
   }
 }
