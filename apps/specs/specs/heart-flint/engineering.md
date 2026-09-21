@@ -38,26 +38,30 @@ Funnel: sign-up → profile → first like → match → first message.
 | Event | When | Source | Properties |
 |---|---|---|---|
 | `sign_up_started` | First sign-in screen submit (email requested, or Google/Apple tapped) | client | `method` |
-| `sign_up_completed` | Account created after valid OTP/token and consent | server | `method` |
+| `signed_up` | Account created after valid OTP/token and consent | server | `method` |
 | `onboarding_step_completed` | Each onboarding step finished | client | `step` (`name`, `birthday`, `gender`, `interest`, `photos`, `location`) |
-| `onboarding_completed` | Profile reaches the minimum (≥ 2 approved-or-pending photos, all required fields) | server | `photo_count`, `seconds_since_sign_up` |
+| `onboarding_completed` | Profile reaches the minimum (≥ 2 approved-or-pending photos, all required fields), on `user.onboarded` | server | `photo_count`, `seconds_since_sign_up` |
 | `photo_approved` / `photo_rejected` | Screening result | server | `source` (`auto`, `moderator`) |
 | `first_like` | A member's first like or super like ever | server | `kind` (`like`, `super_like`) |
 | `swipe_made` | Every swipe (sampled: all on staging, 1 in 10 on production) | server | `action` |
-| `match_created` | Match created (once per match) | server | `seconds_since_first_like` |
-| `first_message_sent` | A member's first message ever | server | `type` |
+| `match_created` | Match created (once per match), sent for both members | server | `is_super_like` |
+| `first_message_sent` | The sender of a conversation's first message (the `first` flag of `message.sent`) | server | `type` |
 | `conversation_first_reply` | First reply in a conversation by the other member | server | `minutes_to_reply` |
 | `push_opened` | Push tapped | client | `type` |
 | `profile_reported` / `profile_blocked` | Report / block | server | `reason` / – |
-| `subscription_started` | First verified purchase of a product | server | `product_id`, `tier`, `store` |
-| `subscription_ended` | Entitlement ends | server | `reason` (`expired`, `refunded`, `on_hold`) |
+| `subscription_started` | Free plan to a paid one (`subscription.started`) | server | `plan`, `product_id`, `store` |
+| `subscription_ended` | Last paid plan ends (`subscription.ended`) | server | `plan`, `product_id`, `store` |
+| `account_deleted` | Member deleted the account (`user.deleted`) | server | – |
 
 | Rule | Value |
 |---|---|
 | ENG-14 | The `first_*` events fire **once per member** (guarded by a stored marker), never on retries. |
 | ENG-15 | `match_created` fires once per match, matching the "exactly once" rule (principle 5). |
 | ENG-16 | Events are enqueued (BullMQ) so a provider outage never blocks a request; failed sends retry 5 times, then drop. |
-| ENG-17 | Funnel conversion is reported in PostHog as: `sign_up_started → onboarding_completed → first_like → match_created → first_message_sent`, with a 7-day window. |
+| ENG-40 | API code lives in `apps/api/src/modules/@core/observability/`; `src/instrument.ts` is the first import of `main.ts`. Env: `SENTRY_DSN` (empty disables), `SENTRY_ENVIRONMENT` (default `APP_ENV`), `SENTRY_RELEASE`, `SENTRY_TRACES_SAMPLE_RATE` (default 0.1 in production, 1 elsewhere), `POSTHOG_KEY` (empty disables), `POSTHOG_HOST` (default EU cloud). |
+| ENG-41 | API Sentry reporting: an Apollo plugin (resolver errors, tagged `operationName`), the global HTTP filter (5xx, which covers webhooks) and `@sentry/nestjs`'s own BullMQ processor instrumentation. A 4xx `HttpException` (business refusals such as `LIKE_LIMIT_REACHED`, `UNAUTHENTICATED`, `RATE_LIMITED`) is never sent. Events carry `user.id` and a `request_id` tag (`X-Request-Id`, taken from the request or generated) only; `beforeSend` removes headers, cookies, bodies, variables, query strings and breadcrumb data, and masks emails and tokens in messages. |
+| ENG-42 | API PostHog: `posthog-node`, `distinctId` = member id, flushed on shutdown. Listeners map domain events (`auth.signedUp`, `user.onboarded`, `match.created`, `message.sent`, `subscription.started/ended`, `user.deleted`) to the events above. Sends go through the client's own background batching, which retries and never blocks a request (the BullMQ queue of ENG-16 is not used). Server events carry only the opaque member id and non-personal properties, so they are sent regardless of the client consent setting (ENG-11). |
+| ENG-17 | Funnel conversion is reported in PostHog as: `sign_up_started → signed_up → onboarding_completed → first_like → match_created → first_message_sent`, with a 7-day window. |
 
 ## Mobile API client
 

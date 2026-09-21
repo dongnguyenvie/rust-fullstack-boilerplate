@@ -12,6 +12,14 @@ export const AnalyticsEvent = {
   DECK_VIEWED: 'deck_viewed',
   PROFILE_OPENED: 'profile_opened',
   SUPPORT_SUBMITTED: 'support_submitted',
+  // Server events (ENG-9): sent by the api from domain events, never by clients
+  SIGNED_UP: 'signed_up',
+  ONBOARDING_COMPLETED: 'onboarding_completed',
+  MATCH_CREATED: 'match_created',
+  FIRST_MESSAGE_SENT: 'first_message_sent',
+  SUBSCRIPTION_STARTED: 'subscription_started',
+  SUBSCRIPTION_ENDED: 'subscription_ended',
+  ACCOUNT_DELETED: 'account_deleted',
 } as const;
 
 export type AnalyticsEventName = (typeof AnalyticsEvent)[keyof typeof AnalyticsEvent];
@@ -29,4 +37,11 @@ export interface AnalyticsEventProperties {
   [AnalyticsEvent.DECK_VIEWED]: Record<string, never>;
   [AnalyticsEvent.PROFILE_OPENED]: { source: string };
   [AnalyticsEvent.SUPPORT_SUBMITTED]: { category: string };
+  [AnalyticsEvent.SIGNED_UP]: { method: 'email' | 'google' | 'apple' };
+  [AnalyticsEvent.ONBOARDING_COMPLETED]: { photo_count: number; seconds_since_sign_up: number };
+  [AnalyticsEvent.MATCH_CREATED]: { is_super_like: boolean };
+  [AnalyticsEvent.FIRST_MESSAGE_SENT]: { type: 'text' | 'photo' };
+  [AnalyticsEvent.SUBSCRIPTION_STARTED]: { plan: string; store: string; product_id: string };
+  [AnalyticsEvent.SUBSCRIPTION_ENDED]: { plan: string; store: string; product_id: string };
+  [AnalyticsEvent.ACCOUNT_DELETED]: Record<string, never>;
 }

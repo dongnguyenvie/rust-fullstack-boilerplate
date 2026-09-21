@@ -1,6 +1,7 @@
 import { Catch, ArgumentsHost, HttpException, HttpStatus, Logger } from '@nestjs/common';
 import { BaseExceptionFilter } from '@nestjs/core';
 import { Request, Response } from 'express';
+import { captureError } from '../observability/capture-error';
 
 // Global exception filter — handles HTTP and GraphQL contexts
 @Catch()
@@ -47,6 +48,7 @@ export class AllExceptionsFilter extends BaseExceptionFilter {
         : 'Internal server error';
 
     if (status >= 500) {
+      captureError(exception, { userId: (request as any).user?.id, requestId: (request as any).id });
       this.logger.error(
         `${request.method} ${request.url} — ${status}`,
         exception instanceof Error ? exception.stack : String(exception),

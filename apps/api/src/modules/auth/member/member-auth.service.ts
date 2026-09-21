@@ -5,7 +5,7 @@ import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
 import { issueRestoreToken } from '@modules/users/services/restore-token';
 import { isUniqueViolation } from '@modules/@shared/utils/unique-violation.util';
-import { AUTH_EVENTS, type SignedOutEvent, type SignedOutEverywhereEvent } from '../auth.events';
+import { AUTH_EVENTS, type SignedOutEvent, type SignedOutEverywhereEvent, type SignedUpEvent } from '../auth.events';
 import { AuthError } from '../errors/auth-error';
 import { assertSignInAllowed, DELETION_GRACE_DAYS } from '../utils/account-status';
 import { canonicalEmail } from '../utils/email.util';
@@ -147,6 +147,9 @@ export class MemberAuthService {
     try {
       const { user, isNewUser } = await this.resolveUser(verified, ctx);
       const session = await this.sessions.create(user.id, ctx.device, ctx.meta);
+      if (isNewUser) {
+        this.events.emit(AUTH_EVENTS.signedUp, { userId: user.id, method: verified.provider.toLowerCase() as SignedUpEvent['method'] } satisfies SignedUpEvent);
+      }
       const needsConsent = isNewUser ? false : !(await this.consents.hasCurrent(user.id));
       this.logger.log(`member_sign_in userId=${user.id} provider=${verified.provider} new=${isNewUser}`);
       return {

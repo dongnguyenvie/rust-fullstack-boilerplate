@@ -4,6 +4,8 @@ export const AUTH_EVENTS = {
   signedOut: 'auth.signedOut',
   /** Sign out everywhere. */
   signedOutEverywhere: 'auth.signedOutEverywhere',
+  /** A first sign-in created the account (analytics `signed_up`). */
+  signedUp: 'auth.signedUp',
 } as const;
 
 export interface SignedOutEvent {
@@ -13,4 +15,9 @@ export interface SignedOutEvent {
 
 export interface SignedOutEverywhereEvent {
   userId: string;
+}
+
+export interface SignedUpEvent {
+  userId: string;
+  method: 'email' | 'google' | 'apple';
 }

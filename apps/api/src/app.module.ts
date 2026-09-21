@@ -22,12 +22,14 @@ import { MatchesModule } from './modules/matches/matches.module';
 import { SubscriptionsModule } from './modules/subscriptions/subscriptions.module';
 import { ChatsModule } from './modules/chats/chats.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
+import { ObservabilityModule } from './modules/@core/observability/observability.module';
 import { AppController } from './app.controller';
 
 @Module({
   imports: [
     CoreModule,
     EventEmitterModule.forRoot(),
+    ObservabilityModule,
     AuthModule,
     QueueModule,
     GraphqlModule,

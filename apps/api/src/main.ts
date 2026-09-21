@@ -7,6 +7,7 @@
 //   baseUrl: join(__dirname, '..'), // resolves to apps/api/
 //   paths: { '@prisma/client': ['src/generated/prisma-client'] },
 // });
+import './instrument';
 import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { Logger, ValidationPipe } from '@nestjs/common';
