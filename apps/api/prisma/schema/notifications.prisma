@@ -1,0 +1,35 @@
+// Push tokens, one row per (member, device) (NTF-8). `token` is unique across
+// members: a token that moves to another member (shared device, new sign-in) is
+// reassigned. `disabledAt` is set when Expo reports `DeviceNotRegistered`
+// (NTF-10); sign-out and account deletion delete the rows (NTF-9). No Prisma
+// relation to User so the users schema stays untouched; `user.purged` deletes
+// by user id.
+model PushToken {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  /// Ties the token to a session: `Session.deviceId`.
+  deviceId   String    @map("device_id")
+  token      String    @unique
+  /// @FieldType({ name: 'DevicePlatform', from: '@repo/core', output: true, input: true })
+  platform   String
+  /// en | vi, the member's app language when the token was registered.
+  locale     String    @default("en")
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  lastSeenAt DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(6)
+  disabledAt DateTime? @map("disabled_at") @db.Timestamptz(6)
+
+  @@unique([userId, deviceId])
+  @@index([lastSeenAt])
+  @@map("push_tokens")
+}
+
+// Per-type toggles (NTF-13), all on by default; a missing row means all on.
+model NotificationPreference {
+  userId     String   @id @map("user_id") @db.Uuid
+  newMatch   Boolean  @default(true) @map("new_match")
+  newMessage Boolean  @default(true) @map("new_message")
+  superLike  Boolean  @default(true) @map("super_like")
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("notification_preferences")
+}

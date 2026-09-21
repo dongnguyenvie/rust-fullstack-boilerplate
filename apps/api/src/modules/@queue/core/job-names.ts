@@ -15,6 +15,8 @@ export const QUEUE_NAMES = {
   /** Account lifecycle: the delayed purge 30 days after deletion (ACC-61). */
   users: 'users',
   mail: 'mail',
+  /** Push delivery through Expo and the receipts check (NTF-1, NTF-10). */
+  notifications: 'notifications',
 } as const;
 
 export const JOB_NAMES = {
@@ -24,6 +26,10 @@ export const JOB_NAMES = {
     revokeAppleGrant: 'users.revoke-apple-grant',
   },
   mailSend: 'mail.send',
+  notifications: {
+    push: 'notifications.push',
+    receipts: 'notifications.receipts',
+  },
 } as const;
 
 export type QueueName = (typeof QUEUE_NAMES)[keyof typeof QUEUE_NAMES];

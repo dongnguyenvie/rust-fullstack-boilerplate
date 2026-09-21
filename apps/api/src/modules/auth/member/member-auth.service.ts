@@ -1,9 +1,11 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { AuthErrorCode, AuthProvider, MemberStatus } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
 import { issueRestoreToken } from '@modules/users/services/restore-token';
 import { isUniqueViolation } from '@modules/@shared/utils/unique-violation.util';
+import { AUTH_EVENTS, type SignedOutEvent, type SignedOutEverywhereEvent } from '../auth.events';
 import { AuthError } from '../errors/auth-error';
 import { assertSignInAllowed, DELETION_GRACE_DAYS } from '../utils/account-status';
 import { canonicalEmail } from '../utils/email.util';
@@ -42,6 +44,7 @@ export class MemberAuthService {
     private readonly consents: ConsentService,
     private readonly redis: RedisService,
     private readonly appleGrant: AppleGrantService,
+    private readonly events: EventEmitter2,
     @Inject(BAN_LIST_CHECKER) private readonly banList: BanListChecker,
   ) {}
 
@@ -110,16 +113,22 @@ export class MemberAuthService {
     }));
   }
 
-  signOut(sessionId: string) {
-    return this.sessions.revoke(sessionId);
+  async signOut(sessionId: string) {
+    const session = await this.prisma.session.findUnique({ where: { id: sessionId }, select: { userId: true, deviceId: true } });
+    await this.sessions.revoke(sessionId);
+    if (session) this.events.emit(AUTH_EVENTS.signedOut, { userId: session.userId, deviceId: session.deviceId } satisfies SignedOutEvent);
   }
 
-  signOutEverywhere(userId: string) {
-    return this.sessions.revokeAllForUser(userId);
+  async signOutEverywhere(userId: string) {
+    await this.sessions.revokeAllForUser(userId);
+    this.events.emit(AUTH_EVENTS.signedOutEverywhere, { userId } satisfies SignedOutEverywhereEvent);
   }
 
-  revokeSession(userId: string, sessionId: string) {
-    return this.sessions.revokeOwn(userId, sessionId);
+  async revokeSession(userId: string, sessionId: string) {
+    const session = await this.prisma.session.findFirst({ where: { id: sessionId, userId }, select: { deviceId: true } });
+    const revoked = await this.sessions.revokeOwn(userId, sessionId);
+    if (revoked && session) this.events.emit(AUTH_EVENTS.signedOut, { userId, deviceId: session.deviceId } satisfies SignedOutEvent);
+    return revoked;
   }
 
   async acceptConsent(userId: string, consent: ConsentVersions, meta: ClientMeta) {

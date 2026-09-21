@@ -21,6 +21,7 @@ import { SwipesModule } from './modules/swipes/swipes.module';
 import { MatchesModule } from './modules/matches/matches.module';
 import { SubscriptionsModule } from './modules/subscriptions/subscriptions.module';
 import { ChatsModule } from './modules/chats/chats.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
 import { AppController } from './app.controller';
 
 @Module({
@@ -43,6 +44,7 @@ import { AppController } from './app.controller';
     MatchesModule,
     SubscriptionsModule,
     ChatsModule,
+    NotificationsModule,
     AdminModule,
     AppConfigModule,
     SupportModule,

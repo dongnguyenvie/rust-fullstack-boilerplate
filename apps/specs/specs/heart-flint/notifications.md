@@ -71,6 +71,25 @@ suppressed (principle 3).
 | NTF-17 | A link requires a signed-in session; otherwise the app signs in first and then continues to the target. |
 | NTF-18 | Web uses the same targets as paths: `/app/matches/{id}`, `/app/chats/{id}`, `/app/discover`. |
 
+## API
+
+GraphQL, member-guarded. Code: `apps/api/src/modules/notifications`, worker in `@queue/notifications`.
+
+| Operation | Behaviour |
+|---|---|
+| `registerPushToken(token, deviceId, platform)` | Upsert on (member, deviceId). The token must be an Expo push token (`INVALID_PUSH_TOKEN` otherwise). A token already held by another member or device is moved to this one. Stores the member's language for the row and clears `disabledAt`. |
+| `unregisterPushToken(token)` | Deletes the member's row for that token. |
+| `notificationPreferences` / `updateNotificationPreferences(input)` | Reads / changes `newMatch`, `newMessage`, `superLike`; a member with no row has all three on. |
+
+Implementation choices (not spelled out above):
+
+- Triggers are `match.created` (one job per member), `message.sent` and `swipe.superLiked`. A Super Like that completed a match sends only `new_match`.
+- The NTF-4 caps are applied when the Super Like is queued (Redis); every quiet rule is applied when the job runs. Block checks go through `BLOCK_CHECKER`.
+- `data` is `{ type, matchId?, conversationId?, url }`; `url` is the deep link of the Types table. Android channel ids: `matches` (match, super like) and `messages`.
+- Collapsing (NTF-3) uses Expo `collapseId` = conversation id plus a 60 s counter that switches the text to "{firstName} sent {n} messages".
+- Sign-out, revoking one session, sign-out everywhere, account deletion and purge delete tokens (auth emits `auth.signedOut` / `auth.signedOutEverywhere`). `DeviceNotRegistered` (ticket or receipt, receipts read 15 minutes after sending) sets `disabledAt`, which stops sends until the app registers again; a daily job deletes rows not seen for 90 days.
+- Failed sends are retried by the queue (3 attempts, exponential backoff).
+
 ## Acceptance
 
 1. A mutual like sends `new_match` to both members exactly once each (P5.4); with `newMatch` off for one, only the other receives it.
