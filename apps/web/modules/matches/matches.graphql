@@ -23,6 +23,7 @@ fragment MatchFields on MatchOutput {
   conversationId
   createdAt
   isSuperLike
+  isNew
   unreadCount
   lastMessage {
     id
@@ -79,6 +80,17 @@ query LikesYou($first: Int!, $after: String) {
       }
     }
   }
+}
+
+# MAT-12: matches not seen yet, newest first, replayed as "It's a match" on app open.
+query UnseenMatches {
+  unseenMatches {
+    ...MatchFields
+  }
+}
+
+mutation MarkMatchSeen($matchId: ID!) {
+  markMatchSeen(matchId: $matchId)
 }
 
 mutation Unmatch($matchId: ID!) {

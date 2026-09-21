@@ -40,4 +40,14 @@ export class Match {
      */
     @Field(() => String, {description:'unmatch | block | deleted | banned (MAT-2). Never shown to the other member.',nullable:true})
     endedReason!: string | null;
+
+    /**
+     * When each member saw the match (MAT-12); null means the "new" dot is still on.
+     * The second swiper counts as seen at creation because the swipe response shows them the modal.
+     */
+    @Field(() => Date, {description:'When each member saw the match (MAT-12); null means the "new" dot is still on.\nThe second swiper counts as seen at creation because the swipe response shows them the modal.',nullable:true})
+    seenByLowAt!: Date | null;
+
+    @Field(() => Date, {nullable:true})
+    seenByHighAt!: Date | null;
 }

@@ -27,6 +27,7 @@ import {
   MATCHES_PAGE_MAX,
   MATCHES_PAGE_SIZE,
   MatchEndedReason,
+  UNSEEN_MATCHES_MAX,
   type MatchCreatedEvent,
   type MatchUnmatchedEvent,
 } from './matches.constants';
@@ -45,6 +46,11 @@ export interface MatchCreation {
 /** The pair in storage order (MAT-2). */
 export function orderedPair(a: string, b: string): { low: string; high: string } {
   return a < b ? { low: a, high: b } : { low: b, high: a };
+}
+
+/** MAT-12: the viewer's own seen timestamp is still empty. */
+function isNewFor(viewerId: string, match: Match): boolean {
+  return (match.userLowId === viewerId ? match.seenByLowAt : match.seenByHighAt) === null;
 }
 
 /** Upper bound on one member's likes-you read; the count shown stops at 99+ anyway. */
@@ -121,12 +127,17 @@ export class MatchesService implements OnModuleInit {
 
     const isSuper = superLikeNow || reverse[0]!.is_super;
     const inserted = await tx.$queryRaw<Match[]>`
-      INSERT INTO matches (id, user_low_id, user_high_id, is_super_like)
-      VALUES (gen_random_uuid(), ${low}::uuid, ${high}::uuid, ${isSuper})
+      INSERT INTO matches (id, user_low_id, user_high_id, is_super_like, seen_by_low_at, seen_by_high_at)
+      VALUES (
+        gen_random_uuid(), ${low}::uuid, ${high}::uuid, ${isSuper},
+        CASE WHEN ${low}::uuid = ${swiperId}::uuid THEN now() END,
+        CASE WHEN ${high}::uuid = ${swiperId}::uuid THEN now() END
+      )
       ON CONFLICT (user_low_id, user_high_id) DO NOTHING
       RETURNING id, user_low_id AS "userLowId", user_high_id AS "userHighId", created_at AS "createdAt",
         is_super_like AS "isSuperLike", unmatched_at AS "unmatchedAt", unmatched_by AS "unmatchedBy",
-        ended_reason AS "endedReason"`;
+        ended_reason AS "endedReason",
+        seen_by_low_at AS "seenByLowAt", seen_by_high_at AS "seenByHighAt"`;
     const created = inserted.length > 0;
     const match = created ? inserted[0]! : await tx.match.findUnique({ where: { userLowId_userHighId: { userLowId: low, userHighId: high } } });
     if (!match || match.unmatchedAt) return null;
@@ -168,7 +179,7 @@ export class MatchesService implements OnModuleInit {
     const items: MatchOutput[] = [];
     for (const m of rows) {
       const other = profiles.get(otherOf(m));
-      if (other) items.push({ id: m.id, other, createdAt: m.createdAt, isSuperLike: m.isSuperLike });
+      if (other) items.push({ id: m.id, other, createdAt: m.createdAt, isSuperLike: m.isSuperLike, isNew: isNewFor(viewerId, m) });
     }
     return items;
   }
@@ -186,6 +197,34 @@ export class MatchesService implements OnModuleInit {
     const output = await this.toOutput(viewerId, await this.activeMatch(viewerId, matchId));
     if (!output) throw new MatchError(MATCH_ERRORS.notFound);
     return output;
+  }
+
+  /** MAT-12: unseen active matches, newest first; the client replays the first 3 on app open. */
+  async unseen(viewerId: string, first = UNSEEN_MATCHES_MAX): Promise<MatchOutput[]> {
+    const size = Math.min(Math.max(Math.trunc(first) || UNSEEN_MATCHES_MAX, 1), UNSEEN_MATCHES_MAX);
+    const rows = await this.prisma.match.findMany({
+      where: {
+        unmatchedAt: null,
+        OR: [
+          { userLowId: viewerId, seenByLowAt: null },
+          { userHighId: viewerId, seenByHighAt: null },
+        ],
+      },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: size,
+    });
+    return this.toOutputs(viewerId, rows);
+  }
+
+  /** MAT-12: idempotent; the first call sets the viewer's timestamp, later calls keep it. */
+  async markSeen(viewerId: string, matchId: string): Promise<boolean> {
+    const match = await this.activeMatch(viewerId, matchId);
+    const isLow = match.userLowId === viewerId;
+    await this.prisma.match.updateMany({
+      where: { id: match.id, ...(isLow ? { seenByLowAt: null } : { seenByHighAt: null }) },
+      data: isLow ? { seenByLowAt: new Date() } : { seenByHighAt: new Date() },
+    });
+    return true;
   }
 
   /** MAT-20..24: active matches, newest first, 30 per page. Suspended or blocked members drop out (MAT-23, MAT-24). */

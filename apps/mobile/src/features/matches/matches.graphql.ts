@@ -28,9 +28,25 @@ export const MatchFields = graphql(`
     id
     createdAt
     isSuperLike
+    isNew
     other {
       ...MatchProfileFields
     }
+  }
+`);
+
+/** MAT-12: matches I have not seen yet, newest first, for the replay on app open. */
+export const UnseenMatchesQuery = graphql(`
+  query UnseenMatches {
+    unseenMatches {
+      ...MatchFields
+    }
+  }
+`);
+
+export const MarkMatchSeenMutation = graphql(`
+  mutation MarkMatchSeen($matchId: ID!) {
+    markMatchSeen(matchId: $matchId)
   }
 `);
 

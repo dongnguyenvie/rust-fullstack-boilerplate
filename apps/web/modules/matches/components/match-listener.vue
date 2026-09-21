@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { useSubscription } from 'villus';
+import { useQuery, useSubscription } from 'villus';
 import {
   MatchCreatedDocument,
   MatchRemovedDocument,
+  UnseenMatchesDocument,
   type MatchCreatedSubscription,
   type MatchRemovedSubscription,
 } from '~/graphql/graphql';
@@ -14,6 +15,21 @@ import { toCard } from '../matches-types';
  * dialog; an ended one drops out of every open list, silently (MAT-31).
  */
 const itsAMatch = useItsAMatch();
+
+/** MAT-12: on app open, replay "It's a match" for at most this many unseen matches; the rest keep the "new" dot. */
+const REPLAY_MAX = 3;
+const unseen = useQuery({ query: UnseenMatchesDocument, cachePolicy: 'network-only', fetchOnMount: false });
+onMounted(async () => {
+  await unseen.execute();
+  for (const match of (unseen.data.value?.unseenMatches ?? []).slice(0, REPLAY_MAX)) {
+    itsAMatch.show({
+      matchId: match.id,
+      conversationId: match.conversationId ?? null,
+      isSuperLike: match.isSuperLike,
+      other: toCard(match.other),
+    });
+  }
+});
 
 useSubscription<MatchCreatedSubscription, MatchCreatedSubscription | null>({ query: MatchCreatedDocument }, ({ data }) => {
   const match = data?.matchCreated;

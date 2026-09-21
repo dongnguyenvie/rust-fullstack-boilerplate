@@ -1,7 +1,7 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { useClient, type Client } from 'urql';
 import type { MatchFieldsFragment } from '@/graphql/graphql';
-import { MatchesQuery } from './matches.graphql';
+import { MarkMatchSeenMutation, MatchesQuery } from './matches.graphql';
 
 export type Match = MatchFieldsFragment;
 export type MatchesStatus = 'loading' | 'ready' | 'error';
@@ -54,9 +54,17 @@ async function load(client: Client, reset: boolean, silent = false) {
 }
 
 /** A new match (swipe response, `matchCreated`): newest first, once. */
-export function addMatch(match: Match) {
+export function addMatch(match: Omit<Match, 'isNew'> & { isNew?: boolean }) {
   if (state.items.some((m) => m.id === match.id)) return;
-  set({ items: [match, ...state.items] });
+  // My own swipe response carries no flag: I saw the modal at swipe time (MAT-12).
+  set({ items: [{ ...match, isNew: match.isNew ?? false }, ...state.items] });
+}
+
+/** MAT-12: the "new" dot goes out at once; the server call is idempotent and fire-and-forget. */
+export function markMatchSeen(client: Client, matchId: string) {
+  const known = state.items.find((m) => m.id === matchId);
+  if (known?.isNew) set({ items: state.items.map((m) => (m.id === matchId ? { ...m, isNew: false } : m)) });
+  void client.mutation(MarkMatchSeenMutation, { matchId }).toPromise();
 }
 
 /** Unmatch, or `matchRemoved` from the other side (MAT-31). */

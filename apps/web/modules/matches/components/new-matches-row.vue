@@ -42,6 +42,7 @@ function onScroll(event: Event) {
           class="size-full object-cover"
           loading="lazy"
         />
+        <span v-if="item.isNew" class="absolute right-1.5 top-1.5 size-3 rounded-full border-2 border-background bg-primary" />
       </span>
       <span class="max-w-24 truncate text-xs font-semibold">{{ item.other.firstName }}</span>
     </NuxtLink>

@@ -48,6 +48,12 @@ owned by `chats`). Principles: [P2, P3, P4, P5, P7](/specs/heart-flint/_index).
   screen or the match list shows it. On app open the client shows "It's a match"
   for at most 3 unseen matches, newest first; others just carry the "new" dot in
   the match list.
+  API: `matches.seen_by_low_at` / `seen_by_high_at` (null = new); `markMatchSeen(matchId): Boolean`
+  is idempotent and keeps the first timestamp; `MatchOutput.isNew` is the viewer's flag;
+  `unseenMatches: [MatchOutput!]!` returns the viewer's unseen active matches, newest first (max 50;
+  the client replays the first 3). The member who swiped second sees the modal in the swipe
+  response, so the match is created already seen for them. Clients mark a match seen when the
+  "It's a match" screen closes and when the match profile or its list tile is opened.
 - **MAT-13** The push deep-links to `/matches/<matchId>`
   (web) / `match/[matchId]` (mobile, a full-screen modal route), which shows the same
   screen. On mobile `matches/[matchId]` is the match profile (MAT-52).

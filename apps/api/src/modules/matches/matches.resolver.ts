@@ -24,6 +24,13 @@ export class MatchesResolver {
     return this.matches.list(user.id, first, after);
   }
 
+  /** MAT-12: matches the viewer has not seen, newest first, for the replay on app open. */
+  @MemberGuard()
+  @Query(() => [MatchOutput])
+  unseenMatches(@CurrentUser() user: MemberPrincipal) {
+    return this.matches.unseen(user.id);
+  }
+
   /** MAT-10 / MAT-13: the "It's a match" screen for one match. */
   @MemberGuard()
   @Query(() => MatchOutput)
@@ -40,6 +47,13 @@ export class MatchesResolver {
     @Args('after', { type: () => String, nullable: true }) after?: string,
   ) {
     return this.matches.likesYou(user.id, first, after);
+  }
+
+  /** MAT-12: the viewer saw the match screen or the list row; idempotent. */
+  @MemberGuard()
+  @Mutation(() => Boolean)
+  markMatchSeen(@CurrentUser() user: MemberPrincipal, @Args('matchId', { type: () => ID }) matchId: string) {
+    return this.matches.markSeen(user.id, matchId);
   }
 
   /** MAT-30: silent unmatch; returns true once the match is ended. */

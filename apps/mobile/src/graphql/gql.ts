@@ -29,7 +29,9 @@ type Documents = {
     "\n  mutation Swipe($targetId: ID!, $action: SwipeAction!) {\n    swipe(targetId: $targetId, action: $action) {\n      swipe {\n        id\n        targetId\n        action\n      }\n      match {\n        id\n        createdAt\n        isSuperLike\n        other {\n          ...MatchProfileFields\n        }\n      }\n      limits {\n        ...SwipeLimitsFields\n      }\n    }\n  }\n": typeof types.SwipeDocument,
     "\n  mutation Rewind {\n    rewind {\n      swipe {\n        id\n        targetId\n        action\n      }\n      limits {\n        ...SwipeLimitsFields\n      }\n    }\n  }\n": typeof types.RewindDocument,
     "\n  fragment MatchProfileFields on PublicProfile {\n    userId\n    firstName\n    age\n    distanceKm\n    gender\n    photos {\n      id\n      url\n    }\n    bio\n    interests\n    jobTitle\n    company\n    school\n    heightCm\n    lookingFor\n  }\n": typeof types.MatchProfileFieldsFragmentDoc,
-    "\n  fragment MatchFields on MatchOutput {\n    id\n    createdAt\n    isSuperLike\n    other {\n      ...MatchProfileFields\n    }\n  }\n": typeof types.MatchFieldsFragmentDoc,
+    "\n  fragment MatchFields on MatchOutput {\n    id\n    createdAt\n    isSuperLike\n    isNew\n    other {\n      ...MatchProfileFields\n    }\n  }\n": typeof types.MatchFieldsFragmentDoc,
+    "\n  query UnseenMatches {\n    unseenMatches {\n      ...MatchFields\n    }\n  }\n": typeof types.UnseenMatchesDocument,
+    "\n  mutation MarkMatchSeen($matchId: ID!) {\n    markMatchSeen(matchId: $matchId)\n  }\n": typeof types.MarkMatchSeenDocument,
     "\n  query Matches($first: Int!, $after: String) {\n    matches(first: $first, after: $after) {\n      items {\n        ...MatchFields\n      }\n      nextCursor\n    }\n  }\n": typeof types.MatchesDocument,
     "\n  query Match($id: ID!) {\n    match(id: $id) {\n      ...MatchFields\n    }\n  }\n": typeof types.MatchDocument,
     "\n  query LikesYou($first: Int!, $after: String) {\n    likesYou(first: $first, after: $after) {\n      count\n      unlocked\n      nextCursor\n      previews {\n        imageUrl\n      }\n      profiles {\n        isSuperLike\n        likedAt\n        profile {\n          ...MatchProfileFields\n        }\n      }\n    }\n  }\n": typeof types.LikesYouDocument,
@@ -87,7 +89,9 @@ const documents: Documents = {
     "\n  mutation Swipe($targetId: ID!, $action: SwipeAction!) {\n    swipe(targetId: $targetId, action: $action) {\n      swipe {\n        id\n        targetId\n        action\n      }\n      match {\n        id\n        createdAt\n        isSuperLike\n        other {\n          ...MatchProfileFields\n        }\n      }\n      limits {\n        ...SwipeLimitsFields\n      }\n    }\n  }\n": types.SwipeDocument,
     "\n  mutation Rewind {\n    rewind {\n      swipe {\n        id\n        targetId\n        action\n      }\n      limits {\n        ...SwipeLimitsFields\n      }\n    }\n  }\n": types.RewindDocument,
     "\n  fragment MatchProfileFields on PublicProfile {\n    userId\n    firstName\n    age\n    distanceKm\n    gender\n    photos {\n      id\n      url\n    }\n    bio\n    interests\n    jobTitle\n    company\n    school\n    heightCm\n    lookingFor\n  }\n": types.MatchProfileFieldsFragmentDoc,
-    "\n  fragment MatchFields on MatchOutput {\n    id\n    createdAt\n    isSuperLike\n    other {\n      ...MatchProfileFields\n    }\n  }\n": types.MatchFieldsFragmentDoc,
+    "\n  fragment MatchFields on MatchOutput {\n    id\n    createdAt\n    isSuperLike\n    isNew\n    other {\n      ...MatchProfileFields\n    }\n  }\n": types.MatchFieldsFragmentDoc,
+    "\n  query UnseenMatches {\n    unseenMatches {\n      ...MatchFields\n    }\n  }\n": types.UnseenMatchesDocument,
+    "\n  mutation MarkMatchSeen($matchId: ID!) {\n    markMatchSeen(matchId: $matchId)\n  }\n": types.MarkMatchSeenDocument,
     "\n  query Matches($first: Int!, $after: String) {\n    matches(first: $first, after: $after) {\n      items {\n        ...MatchFields\n      }\n      nextCursor\n    }\n  }\n": types.MatchesDocument,
     "\n  query Match($id: ID!) {\n    match(id: $id) {\n      ...MatchFields\n    }\n  }\n": types.MatchDocument,
     "\n  query LikesYou($first: Int!, $after: String) {\n    likesYou(first: $first, after: $after) {\n      count\n      unlocked\n      nextCursor\n      previews {\n        imageUrl\n      }\n      profiles {\n        isSuperLike\n        likedAt\n        profile {\n          ...MatchProfileFields\n        }\n      }\n    }\n  }\n": types.LikesYouDocument,
@@ -207,7 +211,15 @@ export function graphql(source: "\n  fragment MatchProfileFields on PublicProfil
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  fragment MatchFields on MatchOutput {\n    id\n    createdAt\n    isSuperLike\n    other {\n      ...MatchProfileFields\n    }\n  }\n"): (typeof documents)["\n  fragment MatchFields on MatchOutput {\n    id\n    createdAt\n    isSuperLike\n    other {\n      ...MatchProfileFields\n    }\n  }\n"];
+export function graphql(source: "\n  fragment MatchFields on MatchOutput {\n    id\n    createdAt\n    isSuperLike\n    isNew\n    other {\n      ...MatchProfileFields\n    }\n  }\n"): (typeof documents)["\n  fragment MatchFields on MatchOutput {\n    id\n    createdAt\n    isSuperLike\n    isNew\n    other {\n      ...MatchProfileFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query UnseenMatches {\n    unseenMatches {\n      ...MatchFields\n    }\n  }\n"): (typeof documents)["\n  query UnseenMatches {\n    unseenMatches {\n      ...MatchFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation MarkMatchSeen($matchId: ID!) {\n    markMatchSeen(matchId: $matchId)\n  }\n"): (typeof documents)["\n  mutation MarkMatchSeen($matchId: ID!) {\n    markMatchSeen(matchId: $matchId)\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

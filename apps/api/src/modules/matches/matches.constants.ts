@@ -28,6 +28,9 @@ export type MatchErrorCode = (typeof MATCH_ERRORS)[keyof typeof MATCH_ERRORS];
 /** MAT-22: matches per page. */
 export const MATCHES_PAGE_SIZE = 30;
 export const MATCHES_PAGE_MAX = 50;
+
+/** MAT-12: cap on the unseen-match replay list. */
+export const UNSEEN_MATCHES_MAX = 50;
 /** MAT-28: Gold likes-you cards per page. */
 export const LIKES_YOU_PAGE_SIZE = 20;
 export const LIKES_YOU_PAGE_MAX = 50;

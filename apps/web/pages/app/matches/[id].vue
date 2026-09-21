@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ArrowLeft, HeartOff, MessageCircle } from 'lucide-vue-next';
-import { useQuery } from 'villus';
+import { useMutation, useQuery } from 'villus';
 import { ROUTES } from '~/config/routes';
-import { MatchDocument } from '~/graphql/graphql';
+import { MarkMatchSeenDocument, MatchDocument } from '~/graphql/graphql';
 import { AnalyticsEvent, track } from '~/modules/analytics/analytics';
 import { operationFailure } from '~/modules/auth/auth-errors';
 import { toCard } from '~/modules/matches/matches-types';
@@ -27,7 +27,12 @@ useHead({ title: () => `${match.value?.other.firstName ?? t('pages.app.matchDeta
 const { version } = useItsAMatch();
 watch(version, () => void query.execute());
 
-onMounted(() => track(AnalyticsEvent.PROFILE_OPENED, { source: 'match' }));
+// MAT-12: opening the match profile counts as seeing it.
+const markSeen = useMutation(MarkMatchSeenDocument);
+onMounted(() => {
+  track(AnalyticsEvent.PROFILE_OPENED, { source: 'match' });
+  void markSeen.execute({ matchId: id.value });
+});
 
 function messageTo() {
   return match.value?.conversationId ? ROUTES.app.conversation(match.value.conversationId) : ROUTES.app.chats;

@@ -5,7 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { likesCount } from './format';
-import type { Match } from './matches-store';
+import { useClient } from 'urql';
+import { markMatchSeen, type Match } from './matches-store';
 
 /** Leads the row: who liked me, with the count (MAT-26) over the first blurred preview. */
 function LikesYouTile({ count, imageUrl, onPress }: { count: number | null; imageUrl?: string | null; onPress: () => void }) {
@@ -27,9 +28,17 @@ function LikesYouTile({ count, imageUrl, onPress }: { count: number | null; imag
 
 function MatchAvatar({ match, onPress }: { match: Match; onPress: () => void }) {
   const photo = match.other.photos[0]?.url;
+  const client = useClient();
   const name = match.other.firstName ?? '';
   return (
-    <Pressable className="w-20 items-center gap-1" onPress={onPress} aria-label={name}>
+    <Pressable
+      className="w-20 items-center gap-1"
+      onPress={() => {
+        if (match.isNew) markMatchSeen(client, match.id);
+        onPress();
+      }}
+      aria-label={name}
+    >
       <View className={`size-20 overflow-hidden rounded-full border-2 ${match.isSuperLike ? 'border-super-like' : 'border-like'} bg-muted`}>
         {photo ? (
           <Image source={{ uri: photo }} style={{ width: '100%', height: '100%' }} contentFit="cover" transition={150} />
@@ -39,6 +48,7 @@ function MatchAvatar({ match, onPress }: { match: Match; onPress: () => void }) 
           </View>
         )}
       </View>
+      {match.isNew ? <View className="absolute right-1 top-1 size-4 rounded-full border-2 border-background bg-brand" /> : null}
       <Text className="text-sm font-semibold" numberOfLines={1}>
         {name}
       </Text>

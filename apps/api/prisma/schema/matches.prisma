@@ -15,6 +15,10 @@ model Match {
   unmatchedBy String?   @map("unmatched_by") @db.Uuid
   /// unmatch | block | deleted | banned (MAT-2). Never shown to the other member.
   endedReason String?   @map("ended_reason")
+  /// When each member saw the match (MAT-12); null means the "new" dot is still on.
+  /// The second swiper counts as seen at creation because the swipe response shows them the modal.
+  seenByLowAt  DateTime? @map("seen_by_low_at") @db.Timestamptz(6)
+  seenByHighAt DateTime? @map("seen_by_high_at") @db.Timestamptz(6)
 
   @@unique([userLowId, userHighId])
   @@index([userLowId, unmatchedAt, createdAt])

@@ -9,6 +9,8 @@ export class MatchOutput {
   @Field(() => Date) createdAt: Date;
   /** True if either swipe was a super like. */
   @Field() isSuperLike: boolean;
+  /** MAT-12: the viewer has not seen this match yet ("new" dot, replay on app open). */
+  @Field() isNew: boolean;
 }
 
 @ObjectType()

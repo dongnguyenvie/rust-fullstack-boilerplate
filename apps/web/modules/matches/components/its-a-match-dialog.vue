@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { Heart, Star } from 'lucide-vue-next';
-import { useQuery } from 'villus';
+import { useMutation, useQuery } from 'villus';
 import { ROUTES } from '~/config/routes';
-import { MatchMeDocument } from '~/graphql/graphql';
+import { MarkMatchSeenDocument, MatchMeDocument } from '~/graphql/graphql';
 import { mainPhoto } from '../matches-types';
 
 /**
@@ -19,10 +19,16 @@ watch(match, (value) => {
   if (value && !me.data.value) void me.execute();
 }, { immediate: true });
 
+const markSeen = useMutation(MarkMatchSeenDocument);
+
 const open = computed({
   get: () => match.value !== null,
   set: (value) => {
-    if (!value) itsAMatch.dismiss();
+    if (!value) {
+      // MAT-12: closing the screen marks the match seen.
+      if (match.value) void markSeen.execute({ matchId: match.value.matchId });
+      itsAMatch.dismiss();
+    }
   },
 });
 

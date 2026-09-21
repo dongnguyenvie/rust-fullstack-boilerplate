@@ -3,7 +3,7 @@ import type { MatchProfileFieldsFragment } from '@/graphql/graphql';
 import { addMatch } from './matches-store';
 
 /** What "It's a match" needs (MAT-10); `MatchOutput` and `SwipeResult.match` both fit. */
-export type Celebration = { id: string; createdAt: string; isSuperLike: boolean; other: MatchProfileFieldsFragment };
+export type Celebration = { id: string; createdAt: string; isSuperLike: boolean; isNew?: boolean; other: MatchProfileFieldsFragment };
 
 const payloads = new Map<string, Celebration>();
 const celebrated = new Set<string>();
