@@ -23,6 +23,7 @@ import { SubscriptionsModule } from './modules/subscriptions/subscriptions.modul
 import { ChatsModule } from './modules/chats/chats.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { ObservabilityModule } from './modules/@core/observability/observability.module';
+import { SafetyModule } from './modules/safety/safety.module';
 import { AppController } from './app.controller';
 
 @Module({
@@ -47,6 +48,7 @@ import { AppController } from './app.controller';
     SubscriptionsModule,
     ChatsModule,
     NotificationsModule,
+    SafetyModule,
     AdminModule,
     AppConfigModule,
     SupportModule,

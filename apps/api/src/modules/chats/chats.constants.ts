@@ -1,4 +1,5 @@
 import { registerEnumType } from '@nestjs/graphql';
+import { RATE_LIMITS } from '../safety/safety.constants';
 
 /** CHA-5: one type per message. */
 export enum MessageKind {
@@ -23,19 +24,14 @@ export enum ChatPhotoStatus {
 registerEnumType(MessageKind, { name: 'MessageKind', description: 'Text or photo message (CHA-5)' });
 registerEnumType(MessageStatus, { name: 'MessageStatus', description: 'Delivery state of a message for its sender (CHA-11)' });
 
-/** CHA-6, CHA-7, CHA-23, CHA-30..32. */
+/** CHA-6, CHA-7, CHA-23; the CHA-30..32 rate limits live with the other hard caps in safety's `RATE_LIMITS`. */
 export const CHAT_LIMITS = {
+  ...RATE_LIMITS.messages,
   textMax: 1000,
   photoMaxBytes: 10 * 1024 * 1024,
   conversationsPageSize: 30,
   messagesPageSize: 50,
   pageSizeMax: 100,
-  perMinute: 30,
-  perConversationPerMinute: 20,
-  perDay: 1000,
-  photosPerHour: 10,
-  spamConversations: 5,
-  spamWindowS: 10 * 60,
   /** CHA-19: typing expires without a refresh. */
   typingTtlS: 5,
   /** NTF-2 presence: refreshed every half TTL while the typing subscription is open. */

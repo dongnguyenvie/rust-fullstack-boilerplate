@@ -1,0 +1,88 @@
+// Member-to-member blocks (SAF-1..7). One row per direction a member chose;
+// "blocked" is symmetric in effect, so every check looks both ways (P2.1).
+// There is no unblock in the MVP (SAF-6): rows go only with the account purge.
+// No Prisma relation to User so the users schema stays untouched.
+model Block {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  blockerId String   @map("blocker_id") @db.Uuid
+  blockedId String   @map("blocked_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@unique([blockerId, blockedId])
+  @@index([blockedId])
+  @@map("blocks")
+}
+
+// A report (SAF-9..17). One open report per (reporter, reported); a repeat
+// within 30 days adds its reason to `reasons` (SAF-11). `priority` orders the
+// moderation queue (MOD-13); `resolution` is set by moderation (MOD-15) and
+// `NOT_A_VIOLATION` stops the report counting toward auto-hide (SAF-22).
+model Report {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  reporterId     String    @map("reporter_id") @db.Uuid
+  reportedId     String    @map("reported_id") @db.Uuid
+  /// FAKE_PROFILE | INAPPROPRIATE_PHOTOS | INAPPROPRIATE_MESSAGES | HARASSMENT | SPAM_SCAM | UNDERAGE | OFFLINE_BEHAVIOR | OTHER
+  reasons        String[]
+  /// Optional note, ≤ 500; required for OTHER.
+  details        String?
+  /// PROFILE | CHAT | MATCH | PAST_CONTACT
+  context        String
+  conversationId String?   @map("conversation_id") @db.Uuid
+  /// OPEN | IN_REVIEW | ACTIONED | DISMISSED
+  status         String    @default("OPEN")
+  /// NORMAL | URGENT
+  priority       String    @default("NORMAL")
+  /// SAF-17: stored but sorted lower and not counted toward auto-hide.
+  lowTrust       Boolean   @default(false) @map("low_trust")
+  /// NOT_A_VIOLATION | NO_ACTION | WARN | SUSPEND | BAN | RESTORE, set by moderation.
+  resolution     String?
+  resolvedBy     String?   @map("resolved_by") @db.Uuid
+  resolvedAt     DateTime? @map("resolved_at") @db.Timestamptz(6)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  evidence ReportEvidence[]
+
+  @@index([reportedId, status, createdAt])
+  @@index([reporterId, createdAt])
+  @@index([status, priority, createdAt])
+  @@map("reports")
+}
+
+// Immutable snapshot taken when the report (or a reason added to it) is filed
+// (SAF-12, SAF-13), so a later unmatch, photo deletion, message purge or account
+// purge cannot erase it. Photos are copied under `evidence/<reportId>/` in the
+// private bucket; the snapshot JSON holds those copies' keys.
+model ReportEvidence {
+  id              String   @id @default(uuid(7)) @db.Uuid
+  reportId        String   @map("report_id") @db.Uuid
+  /// { firstName, bio, jobTitle, company, school, photos: [{ photoId, key, bucket, copied }] }
+  profileSnapshot Json?    @map("profile_snapshot")
+  /// { conversationId, purged, messages: [{ id, senderId, kind, text, createdAt, photo: { key, bucket, copied } | null }] }
+  chatSnapshot    Json?    @map("chat_snapshot")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  report          Report   @relation(fields: [reportId], references: [id], onDelete: Cascade)
+
+  @@index([reportId])
+  @@map("report_evidence")
+}
+
+// Automatic flags for moderators (SAF-18..28). At most one unresolved flag per
+// (user, type); `resolvedAt` is set by moderation.
+model UserFlag {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  /// LIKE_EVERYONE | RATE_LIMITED | AUTO_HIDDEN
+  type       String
+  /// NORMAL | URGENT
+  priority   String    @default("NORMAL")
+  details    Json?
+  /// CLEAR | WARN | SUSPEND | BAN | RESTORE | DISMISS, set by moderation.
+  resolution String?
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  resolvedAt DateTime? @map("resolved_at") @db.Timestamptz(6)
+
+  @@index([userId, type, resolvedAt])
+  @@index([resolvedAt, priority, createdAt])
+  @@map("user_flags")
+}

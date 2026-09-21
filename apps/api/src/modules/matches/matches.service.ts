@@ -341,6 +341,13 @@ export class MatchesService implements OnModuleInit {
     return ended;
   }
 
+  /** SAF-4: ends the pair's active match, if any (block, report). Same steps and events as an unmatch. */
+  async endBetween(a: string, b: string, reason: MatchEndedReason, endedBy: string | null): Promise<boolean> {
+    const { low, high } = orderedPair(a, b);
+    const match = await this.prisma.match.findFirst({ where: { userLowId: low, userHighId: high, unmatchedAt: null } });
+    return match ? this.end(match, reason, endedBy) : false;
+  }
+
   /** Conditional on still being active, so two racing unmatches emit one event. */
   private async end(match: Match, reason: MatchEndedReason, endedBy: string | null): Promise<boolean> {
     const result = await this.prisma.match.updateMany({

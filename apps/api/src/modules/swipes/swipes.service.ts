@@ -12,6 +12,7 @@ import { RewindResult, SwipeLimits, SwipeMatch, SwipeOutput, SwipeResult } from 
 import { ENTITLEMENT_SERVICE, type EntitlementService } from '@modules/subscriptions/entitlements';
 import { SwipeError } from './errors/swipe-error';
 import { SwipeAllowanceService } from './services/swipe-allowance.service';
+import { SWIPE_GUARD, type SwipeGuard } from './swipe-guard';
 import { SWIPE_MATCHER, type SwipeMatcher } from './swipe-matcher';
 import { SWIPE_ERRORS, SWIPE_EVENTS, type SwipeEvent } from './swipes.constants';
 
@@ -38,6 +39,7 @@ export class SwipesService {
     private readonly events: EventEmitter2,
     @Inject(BLOCK_CHECKER) private readonly blocks: BlockChecker,
     @Inject(SWIPE_MATCHER) private readonly matcher: SwipeMatcher,
+    @Inject(SWIPE_GUARD) private readonly guard: SwipeGuard,
     @Inject(ENTITLEMENT_SERVICE) private readonly entitlements: EntitlementService,
   ) {}
 
@@ -50,6 +52,9 @@ export class SwipesService {
 
     await this.assertTarget(userId, targetId);
     const now = new Date();
+    // SAF-24, SAF-27: hard caps on every swipe, passes included.
+    const slowDownUntil = await this.guard.consume(userId, now);
+    if (slowDownUntil) throw new SwipeError(SWIPE_ERRORS.rateLimited, { resetsAt: slowDownUntil });
     const refund = await this.reserve(swiper, targetId, action, now);
 
     let swipe: Swipe;

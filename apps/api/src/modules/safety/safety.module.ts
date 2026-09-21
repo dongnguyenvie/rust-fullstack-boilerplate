@@ -1,0 +1,31 @@
+import { Module } from '@nestjs/common';
+import { S3Module } from '@core/s3/s3.module';
+import { DiscoveryModule } from '../discovery/discovery.module';
+import { MatchesModule } from '../matches/matches.module';
+import { ProfilesModule } from '../profiles/profiles.module';
+import { SafetyBlockChecker } from './safety-block-checker';
+import { SafetyDiscoveryProvider } from './safety-discovery.provider';
+import { SafetyResolver } from './safety.resolver';
+import { SafetyService } from './safety.service';
+import { ReportEvidenceService } from './services/report-evidence.service';
+import { SafetyFlagsService } from './services/safety-flags.service';
+
+/**
+ * Block, report with evidence, past contacts, auto-hide and the automatic flags
+ * (safety.md). Profiles binds `BLOCK_CHECKER` to `SafetyBlockChecker` and swipes
+ * binds `SWIPE_GUARD` to `SafetySwipeGuard` with `useClass` (both need only
+ * global providers), so nothing imports this module back.
+ */
+@Module({
+  imports: [DiscoveryModule, MatchesModule, ProfilesModule, S3Module],
+  providers: [
+    SafetyService,
+    SafetyResolver,
+    SafetyBlockChecker,
+    SafetyDiscoveryProvider,
+    SafetyFlagsService,
+    ReportEvidenceService,
+  ],
+  exports: [SafetyService, SafetyFlagsService],
+})
+export class SafetyModule {}

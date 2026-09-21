@@ -90,6 +90,30 @@ This spec adds only the moderation side:
 | SAF-31 | Profanity and hate speech are not auto-rejected in the MVP; they are handled by reports. A moderator can blank a field with `clear_content` ([Moderation](/specs/heart-flint/moderation#actions)). |
 | SAF-32 | A profile edit that fails a text rule is not saved and does not count against the member in any flag. |
 
+## API
+
+Module `safety`. Schema `safety.prisma`: `blocks`, `reports`, `report_evidence`, `user_flags`.
+
+| Operation | Notes |
+|---|---|
+| `blockUser(userId)` | SAF-1..7. Returns `true`, also when already blocked. Ends the pair's match with reason `block` through the matches module, so both clients get `match.removed` and chats closes the conversation (CHA-25). Errors: `INVALID_TARGET` (self), `NOT_FOUND` (no such account). No `unblockUser` (SAF-6). |
+| `reportUser(input: { userId, reason, details?, context, conversationId? })` | SAF-9..17. `reason` is the upper-case key of the table above (`FAKE_PROFILE`, …, `OFFLINE_BEHAVIOR`, `OTHER`); `context` is `PROFILE \| CHAT \| MATCH \| PAST_CONTACT`. Returns `true` ("Thanks, we'll review this"). Errors: `DETAILS_REQUIRED` (`OTHER` without a note), `RATE_LIMITED` (SAF-15), `NOT_FOUND` (a `conversationId` the two do not share), `INVALID_TARGET`. Without `conversationId`, `MATCH` and `PAST_CONTACT` use the pair's conversation if one still exists. |
+| `reportableContacts` | SAF-13. `[{ userId, matchId, firstName, photo, matchedAt, endedAt }]`, newest end first, at most 100. Members no longer visible (suspended, banned, deleted) and blocked pairs drop out. |
+
+Implementation rules not stated above:
+
+- **SAF-33** The report row, its evidence and the block are written in one transaction; ending the match follows right after commit (the block is already visible to every check, so nothing can slip through in between).
+- **SAF-34** Evidence (`report_evidence`) is a snapshot taken before the block: profile text (first name, bio, job, company, school) and every non-deleted photo, plus the last 50 messages when there is a conversation. Each photo is **copied** in object storage under `evidence/<uuid>/…`, so a photo deletion, the CHA-27 purge or the ACC-61 purge cannot remove it; a failed copy keeps the original key with `copied: false`. A repeat report merged by SAF-11 adds a new snapshot row. A snapshot whose conversation was already purged says `purged: true`.
+- **SAF-35** Queue priority is stored on the report (`NORMAL | URGENT`): `URGENT` for `UNDERAGE` and `HARASSMENT`, and for every open report on a member once they are auto-hidden.
+- **SAF-36** Low-trust reports (SAF-17) are marked `low_trust` at filing time. They neither count toward SAF-18 nor trigger the SAF-16 underage hide (so the hide cannot be used as a weapon by a reporter moderators keep dismissing).
+- **SAF-37** Auto-hide sets `ACTIVE` → `HIDDEN`. A member who is `PAUSED` at that moment stays paused; the open `AUTO_HIDDEN` flag keeps them out of every deck even after they unpause. Moderation lifts it with `SafetyService.liftAutoHide` (`HIDDEN` → `ACTIVE`, flag resolved).
+- **SAF-38** Flags (`user_flags`, one unresolved per member and type): `LIKE_EVERYONE` is the SAF-26 "suspected bot"; `RATE_LIMITED` is raised when a member hits the daily swipe cap (SAF-24), the daily report cap (SAF-15) or the CHA-32 spam check; `AUTO_HIDDEN` is SAF-16 / SAF-18 (`urgent`). SAF-26 re-checks run on every 50th swipe counted by the swipe guard and nightly at 04:00 for everyone who swiped in the last 24 h.
+- **SAF-39** All hard rate limits (SAF-15, SAF-24, SAF-27 and the CHA-30..32 message limits) live in one config, `RATE_LIMITS` in the safety module; chats reads its numbers from it. Swipe limits are fixed windows checked before every new swipe (a DIS-27 replay is free); the error is `RATE_LIMITED` with `resetsAt`.
+- **SAF-40** Other modules ask through `BLOCK_CHECKER` (profiles, discovery, swipes, matches, chats; notifications when it exists) or `SafetyService.isBlockedEitherWay(a, b)` / `blockedIds(userId)`. Discovery also gets a `DiscoveryExclusionProvider` excluding blocked pairs and auto-hidden members.
+- **SAF-41** The account purge deletes the member's blocks (P2.7). Reports and evidence are kept for moderation.
+
+Events (after commit): `safety.blocked`, `safety.reported` (with reasons, so moderation can re-screen photos for `INAPPROPRIATE_PHOTOS`, MOD-10), `safety.autoHidden`, `safety.flagged`.
+
 ## Acceptance
 
 1. After A blocks B, neither appears in the other's discovery deck, "Likes you", matches or chat; B's request for A's profile by id returns `NOT_FOUND`.

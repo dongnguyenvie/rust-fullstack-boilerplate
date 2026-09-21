@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { extname } from 'node:path';
 import type { Readable } from 'node:stream';
-import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { CopyObjectCommand, DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { Injectable, OnModuleDestroy, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -98,6 +98,12 @@ export class S3Service implements OnModuleDestroy {
       if (status === 404) return null;
       throw new ServiceUnavailableException('Unable to verify the uploaded file in S3.');
     }
+  }
+
+  /** Server-side copy; used to keep report evidence after the original is deleted (SAF-12). */
+  async copyObject(sourceKey: string, sourceBucket: string, destKey: string, destBucket = this.getBucket()) {
+    const source = `${sourceBucket}/${sourceKey.split('/').map(encodeURIComponent).join('/')}`;
+    await this.getClient().send(new CopyObjectCommand({ Bucket: destBucket, Key: destKey, CopySource: source }));
   }
 
   async deleteObject(key: string, bucket = this.getBucket()) {

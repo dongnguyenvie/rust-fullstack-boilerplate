@@ -1,5 +1,6 @@
 export { AdminAuditEvent } from './admin-audit-event/admin-audit-event.model';
 export { AppConfig } from './app-config/app-config.model';
+export { Block } from './block/block.model';
 export { Consent } from './consent/consent.model';
 export { ConversationCount } from './conversation/conversation-count.output';
 export { Conversation } from './conversation/conversation.model';
@@ -17,6 +18,9 @@ export { Permission } from './permission/permission.model';
 export { Photo } from './photo/photo.model';
 export { Profile } from './profile/profile.model';
 export { PushToken } from './push-token/push-token.model';
+export { ReportCount } from './report/report-count.output';
+export { Report } from './report/report.model';
+export { ReportEvidence } from './report-evidence/report-evidence.model';
 export { RoleCount } from './role/role-count.output';
 export { Role } from './role/role.model';
 export { RolePermission } from './role-permission/role-permission.model';
@@ -30,4 +34,5 @@ export { TwoFactorChallenge } from './two-factor-challenge/two-factor-challenge.
 export { UnderageBlock } from './underage-block/underage-block.model';
 export { UserCount } from './user/user-count.output';
 export { User } from './user/user.model';
+export { UserFlag } from './user-flag/user-flag.model';
 export { UserRole } from './user-role/user-role.model';
