@@ -53,11 +53,13 @@ async function load(client: Client, reset: boolean, silent = false) {
   });
 }
 
-/** A new match (swipe response, `matchCreated`): newest first, once. */
-export function addMatch(match: Omit<Match, 'isNew'> & { isNew?: boolean }) {
+/** A new match (swipe response, `matchCreated`): newest first, once. A swipe payload has no chat fields yet. */
+export function addMatch(
+  match: Omit<Match, 'isNew' | 'conversationId' | 'unreadCount' | 'lastMessage'> & Partial<Match>,
+) {
   if (state.items.some((m) => m.id === match.id)) return;
   // My own swipe response carries no flag: I saw the modal at swipe time (MAT-12).
-  set({ items: [{ ...match, isNew: match.isNew ?? false }, ...state.items] });
+  set({ items: [{ conversationId: null, unreadCount: 0, lastMessage: null, ...match, isNew: match.isNew ?? false }, ...state.items] });
 }
 
 /** MAT-12: the "new" dot goes out at once; the server call is idempotent and fire-and-forget. */

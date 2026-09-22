@@ -9,6 +9,8 @@ const RESTART_CODE = 4205;
 let client: Client | null = null;
 let socket: WebSocket | null = null;
 let lastToken: string | null = null;
+let connectedOnce = false;
+const reconnectListeners = new Set<() => void>();
 
 function create(): Client {
   return createClient({
@@ -24,6 +26,11 @@ function create(): Client {
       };
     },
     on: {
+      // CHA-15: events may have been missed while the socket was down; listeners refetch.
+      connected: () => {
+        if (connectedOnce) reconnectListeners.forEach((l) => l());
+        connectedOnce = true;
+      },
       opened: (opened) => {
         socket = opened as WebSocket;
       },
@@ -41,6 +48,12 @@ export function getWsClient(): Client | null {
   return client;
 }
 
+/** Called after every reconnect of the socket (not the first connect). */
+export function onWsReconnect(listener: () => void): () => void {
+  reconnectListeners.add(listener);
+  return () => void reconnectListeners.delete(listener);
+}
+
 // Sign out closes the socket; a refreshed token reconnects so the server sees the new one.
 sessionStore.subscribe(() => {
   const { status, accessToken } = sessionStore.getState();
@@ -48,6 +61,7 @@ sessionStore.subscribe(() => {
     client?.dispose();
     client = null;
     socket = null;
+    connectedOnce = false;
   } else if (lastToken && accessToken && accessToken !== lastToken && socket?.readyState === WebSocket.OPEN) {
     socket.close(RESTART_CODE, 'Token refreshed');
   }

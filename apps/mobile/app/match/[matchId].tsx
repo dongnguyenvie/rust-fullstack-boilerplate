@@ -1,7 +1,8 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { useClient } from 'urql';
-import { celebrationClosed, ItsAMatch, markMatchSeen } from '@/features/matches';
+import { useOpenMatchChat } from '@/features/chat';
+import { celebrationClosed, celebrationPayload, findMatch, ItsAMatch, markMatchSeen } from '@/features/matches';
 
 /** "It's a match" as a full-screen modal (MAT-11); also the push deep link (MAT-13). */
 export default function ItsAMatchScreen() {
@@ -9,6 +10,7 @@ export default function ItsAMatchScreen() {
   const { matchId } = useLocalSearchParams<{ matchId: string }>();
   // Any way out (buttons, Android back) lets the next queued match show, except "Send a message".
   const showNext = useRef(true);
+  const openChat = useOpenMatchChat();
   // MAT-12: closing the screen, however it closes, marks the match seen.
   const client = useClient();
   useEffect(
@@ -24,11 +26,10 @@ export default function ItsAMatchScreen() {
   return (
     <ItsAMatch
       matchId={matchId}
-      // Conversations arrive with chats (M3); until then the Chat tab stands in.
       onMessage={() => {
         showNext.current = false;
         leave();
-        router.navigate('/chat');
+        void openChat(matchId, celebrationPayload(matchId)?.conversationId ?? findMatch(matchId)?.conversationId);
       }}
       onClose={leave}
     />

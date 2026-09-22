@@ -6,6 +6,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useAuthRoute } from '@/features/auth';
 import { restoreLocale } from '@/features/i18n';
@@ -38,6 +39,7 @@ function RootStack() {
       <Stack.Protected guard={route === 'tabs'}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="settings" />
+        <Stack.Screen name="chat/[conversationId]" />
         <Stack.Screen name="match" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
       </Stack.Protected>
     </Stack>
@@ -53,11 +55,13 @@ function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
-        <GraphqlProvider>
-          <StatusBar style="dark" />
-          <RootStack />
-          <PortalHost />
-        </GraphqlProvider>
+        <KeyboardProvider>
+          <GraphqlProvider>
+            <StatusBar style="dark" />
+            <RootStack />
+            <PortalHost />
+          </GraphqlProvider>
+        </KeyboardProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

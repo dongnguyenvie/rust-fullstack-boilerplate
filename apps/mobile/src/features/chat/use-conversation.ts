@@ -1,0 +1,385 @@
+import * as Crypto from 'expo-crypto';
+import { useIsFocused } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState } from 'react-native';
+import { CombinedError, useClient, useQuery, useSubscription } from 'urql';
+import { readAuthError } from '@/features/auth';
+import { putWithProgress, readFile, type LocalImage } from '@/features/photos';
+import type { MessageKind } from '@/graphql/graphql';
+import {
+  ConversationQuery,
+  ConversationReadSubscription,
+  CreateChatPhotoUploadMutation,
+  MarkConversationReadMutation,
+  MessagesQuery,
+  SendMessageMutation,
+  SetTypingMutation,
+  TypingChangedSubscription,
+} from './chat.graphql';
+import { onChatEvents } from './chat-events';
+import {
+  applyMessage,
+  findConversation,
+  markReadLocally,
+  onConversationClosed,
+  setActiveConversation,
+  type ChatMessage,
+} from './conversations-store';
+import { prepareChatPhoto } from './photo';
+
+/** CHA-23: messages per page. */
+const PAGE_SIZE = 50;
+/** CHA-19: at most one `setTyping(true)` per 3 s. */
+const TYPING_THROTTLE_MS = 3000;
+/** The server expires typing after 5 s without a refresh and sends nothing; the indicator follows. */
+const TYPING_SHOW_MS = 6000;
+/** Catch-up pages after a reconnect before giving up and reloading (CHA-15). */
+const CATCH_UP_PAGES = 5;
+const PHOTO_TYPE = 'image/jpeg';
+
+/** A send not yet acknowledged by the API (optimistic bubble). */
+type Pending = {
+  clientMessageId: string;
+  kind: MessageKind;
+  text: string | null;
+  image: LocalImage | null;
+  /** Kept once the photo is uploaded, so a retry only resends the message. */
+  uploadId: string | null;
+  createdAt: string;
+  failed: boolean;
+};
+
+export type BubbleState = 'pending' | 'failed' | 'sending' | 'sent' | 'read' | null;
+
+/** One bubble: a server message or a pending send. `key` stays the same when a pending send lands. */
+export type ChatItem = {
+  key: string;
+  id: string | null;
+  mine: boolean;
+  kind: MessageKind;
+  text: string | null;
+  photoUrl: string | null;
+  createdAt: string;
+  state: BubbleState;
+};
+
+function fromMessage(m: ChatMessage): ChatItem {
+  return {
+    key: m.mine ? m.clientMessageId : m.id,
+    id: m.id,
+    mine: m.mine,
+    kind: m.kind,
+    text: m.text ?? null,
+    photoUrl: m.photoUrl ?? null,
+    createdAt: m.createdAt,
+    state: m.status === 'SENDING' ? 'sending' : m.status === 'READ' ? 'read' : m.status === 'SENT' ? 'sent' : null,
+  };
+}
+
+function fromPending(p: Pending): ChatItem {
+  return {
+    key: p.clientMessageId,
+    id: null,
+    mine: true,
+    kind: p.kind,
+    text: p.text,
+    photoUrl: p.image?.uri ?? null,
+    createdAt: p.createdAt,
+    state: p.failed ? 'failed' : 'pending',
+  };
+}
+
+function errorCode(error: unknown): string {
+  return error instanceof CombinedError ? readAuthError(error).code : 'NETWORK';
+}
+
+/** Newest first; ids are UUIDv7, so they sort by time. */
+function mergeMessages(current: ChatMessage[], incoming: ChatMessage[]): ChatMessage[] {
+  const byId = new Map(current.map((m) => [m.id, m]));
+  incoming.forEach((m) => byId.set(m.id, m));
+  return [...byId.values()].sort((a, b) => (a.id < b.id ? 1 : a.id > b.id ? -1 : 0));
+}
+
+/**
+ * One conversation (CHA-5..19): history with paging, realtime messages, optimistic
+ * sends with retry, photo upload, typing both ways and read receipts. `closed` turns
+ * true when the conversation is unreachable (CHA-29); the screen leaves without a reason.
+ */
+export function useConversation(conversationId: string, onError: (code: string) => void) {
+  const client = useClient();
+  const focused = useIsFocused();
+  const listed = findConversation(conversationId);
+  const [fetched] = useQuery({ query: ConversationQuery, variables: { conversationId }, requestPolicy: 'cache-and-network' });
+  const conversation = fetched.data?.conversation ?? listed;
+  const otherUserId = conversation?.otherUserId;
+
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [pending, setPending] = useState<Pending[]>([]);
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [hasOlder, setHasOlder] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const [closed, setClosed] = useState(false);
+  const [otherTyping, setOtherTyping] = useState(false);
+  const [otherReadId, setOtherReadId] = useState<string | null>(null);
+  const [appActive, setAppActive] = useState(AppState.currentState === 'active');
+
+  const messagesRef = useRef(messages);
+  messagesRef.current = messages;
+  const onErrorRef = useRef(onError);
+  onErrorRef.current = onError;
+  const typingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const typingSentAt = useRef(0);
+  const lastMarked = useRef<string | null>(null);
+
+  const closedCodes = (code: string) => {
+    if (code !== 'NOT_FOUND') return false;
+    setClosed(true);
+    return true;
+  };
+
+  const receive = useCallback((incoming: ChatMessage[]) => {
+    if (incoming.length === 0) return;
+    setMessages((current) => mergeMessages(current, incoming));
+    const landed = new Set(incoming.filter((m) => m.mine).map((m) => m.clientMessageId));
+    if (landed.size) setPending((current) => current.filter((p) => !landed.has(p.clientMessageId)));
+  }, []);
+
+  useEffect(() => {
+    if (fetched.error) closedCodes(errorCode(fetched.error));
+  }, [fetched.error]);
+
+  useEffect(() => {
+    const read = conversation?.otherLastReadMessageId;
+    if (read) setOtherReadId((current) => (current && current >= read ? current : read));
+  }, [conversation?.otherLastReadMessageId]);
+
+  const loadLatest = useCallback(async () => {
+    const { data, error } = await client
+      .query(MessagesQuery, { conversationId, first: PAGE_SIZE }, { requestPolicy: 'network-only' })
+      .toPromise();
+    if (error) {
+      if (!closedCodes(errorCode(error))) setStatus((s) => (s === 'ready' ? s : 'error'));
+      return;
+    }
+    if (!data) return;
+    receive(data.messages.data);
+    setHasOlder(data.messages.pageInfo.hasNextPage);
+    setStatus('ready');
+  }, [client, conversationId, receive]);
+
+  useEffect(() => {
+    void loadLatest();
+  }, [loadLatest]);
+
+  const loadOlder = useCallback(async () => {
+    const oldest = messagesRef.current[messagesRef.current.length - 1];
+    if (!hasOlder || loadingOlder || !oldest) return;
+    setLoadingOlder(true);
+    const { data, error } = await client
+      .query(MessagesQuery, { conversationId, first: PAGE_SIZE, before: oldest.id }, { requestPolicy: 'network-only' })
+      .toPromise();
+    setLoadingOlder(false);
+    if (error) return void closedCodes(errorCode(error));
+    if (!data) return;
+    receive(data.messages.data);
+    setHasOlder(data.messages.pageInfo.hasNextPage);
+  }, [client, conversationId, hasOlder, loadingOlder, receive]);
+
+  /** CHA-15: after a reconnect or the app returning, fetch what came after the newest known message. */
+  const catchUp = useCallback(async () => {
+    let after = messagesRef.current[0]?.id;
+    if (!after) return loadLatest();
+    for (let page = 0; page < CATCH_UP_PAGES; page++) {
+      const { data, error } = await client
+        .query(MessagesQuery, { conversationId, first: PAGE_SIZE, after }, { requestPolicy: 'network-only' })
+        .toPromise();
+      if (error) return void closedCodes(errorCode(error));
+      if (!data) return;
+      receive(data.messages.data);
+      if (!data.messages.pageInfo.hasPreviousPage || !data.messages.data[0]) return;
+      after = data.messages.data[0].id;
+    }
+    // Far behind: start over from the newest page.
+    setMessages([]);
+    void loadLatest();
+  }, [client, conversationId, loadLatest, receive]);
+
+  useEffect(
+    () =>
+      onChatEvents({
+        message: (message) => {
+          if (message.conversationId !== conversationId) return;
+          receive([message]);
+          if (!message.mine) setOtherTyping(false);
+        },
+        resync: () => void catchUp(),
+      }),
+    [conversationId, receive, catchUp],
+  );
+
+  useEffect(
+    () =>
+      onConversationClosed((closedId, matchId) => {
+        if (closedId === conversationId || (matchId && matchId === conversation?.matchId)) setClosed(true);
+      }),
+    [conversationId, conversation?.matchId],
+  );
+
+  // Subscribed only while the app is in front: the server counts it as viewing and skips the push (CHA-16).
+  useSubscription({ query: TypingChangedSubscription, variables: { conversationId }, pause: closed || !otherUserId || !appActive }, (_prev, data) => {
+    if (data.typingChanged.userId === otherUserId) {
+      if (typingTimer.current) clearTimeout(typingTimer.current);
+      setOtherTyping(data.typingChanged.isTyping);
+      if (data.typingChanged.isTyping) typingTimer.current = setTimeout(() => setOtherTyping(false), TYPING_SHOW_MS);
+    }
+    return data;
+  });
+
+  useSubscription({ query: ConversationReadSubscription, variables: { conversationId }, pause: closed || !otherUserId }, (_prev, data) => {
+    const read = data.conversationRead.lastReadMessageId;
+    if (data.conversationRead.userId === otherUserId && read) setOtherReadId((current) => (current && current >= read ? current : read));
+    return data;
+  });
+
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (next) => setAppActive(next === 'active'));
+    return () => {
+      sub.remove();
+      if (typingTimer.current) clearTimeout(typingTimer.current);
+    };
+  }, []);
+
+  // Incoming messages on screen never count as unread (CHA-18).
+  useEffect(() => {
+    if (!focused) return;
+    setActiveConversation(conversationId);
+    return () => setActiveConversation(null);
+  }, [focused, conversationId]);
+
+  // CHA-17, CHA-18: read up to the newest incoming message while the screen is focused.
+  const newestIncoming = useMemo(() => messages.find((m) => !m.mine)?.id ?? null, [messages]);
+  useEffect(() => {
+    if (!focused || !appActive || closed || !newestIncoming) return;
+    if (lastMarked.current && lastMarked.current >= newestIncoming) return;
+    lastMarked.current = newestIncoming;
+    markReadLocally(conversationId);
+    void client
+      .mutation(MarkConversationReadMutation, { conversationId, messageId: newestIncoming })
+      .toPromise()
+      .then(({ error }) => {
+        if (error && !closedCodes(errorCode(error))) lastMarked.current = null;
+      });
+  }, [focused, appActive, closed, newestIncoming, conversationId, client]);
+
+  const sendTyping = useCallback(
+    (isTyping: boolean) => {
+      if (closed) return;
+      void client.mutation(SetTypingMutation, { conversationId, isTyping }).toPromise();
+    },
+    [client, conversationId, closed],
+  );
+
+  /** Composer text changed: `setTyping(true)` at most every 3 s, `false` once it is cleared (CHA-19). */
+  const notifyTyping = useCallback(
+    (text: string) => {
+      const now = Date.now();
+      if (text.trim()) {
+        if (now - typingSentAt.current < TYPING_THROTTLE_MS) return;
+        typingSentAt.current = now;
+        sendTyping(true);
+      } else if (typingSentAt.current) {
+        typingSentAt.current = 0;
+        sendTyping(false);
+      }
+    },
+    [sendTyping],
+  );
+
+  const stopTypingRef = useRef(() => {});
+  stopTypingRef.current = () => notifyTyping('');
+  useEffect(() => () => stopTypingRef.current(), []);
+
+  const patchPending = (clientMessageId: string, patch: Partial<Pending>) =>
+    setPending((current) => current.map((p) => (p.clientMessageId === clientMessageId ? { ...p, ...patch } : p)));
+
+  const deliver = useCallback(
+    async (p: Pending) => {
+      patchPending(p.clientMessageId, { failed: false });
+      try {
+        let photoUploadId = p.uploadId;
+        if (p.kind === 'PHOTO' && !photoUploadId && p.image) {
+          const prepared = await prepareChatPhoto(p.image);
+          const body = await readFile(prepared.uri);
+          const upload = await client
+            .mutation(CreateChatPhotoUploadMutation, { input: { contentType: PHOTO_TYPE, sizeBytes: body.size } })
+            .toPromise();
+          if (!upload.data) throw upload.error ?? new Error('Upload failed');
+          await putWithProgress(upload.data.createChatPhotoUpload.uploadUrl, body, PHOTO_TYPE, () => {});
+          photoUploadId = upload.data.createChatPhotoUpload.uploadId;
+          patchPending(p.clientMessageId, { uploadId: photoUploadId });
+        }
+        const { data, error } = await client
+          .mutation(SendMessageMutation, {
+            input: { conversationId, clientMessageId: p.clientMessageId, text: p.text, photoUploadId },
+          })
+          .toPromise();
+        if (!data) throw error ?? new Error('Send failed');
+        receive([data.sendMessage]);
+        applyMessage(data.sendMessage);
+      } catch (error) {
+        const code = errorCode(error);
+        if (closedCodes(code)) return;
+        patchPending(p.clientMessageId, { failed: true });
+        onErrorRef.current(code);
+      }
+    },
+    [client, conversationId, receive],
+  );
+
+  const enqueue = (p: Omit<Pending, 'clientMessageId' | 'createdAt' | 'failed' | 'uploadId'>) => {
+    const item: Pending = { ...p, clientMessageId: Crypto.randomUUID(), createdAt: new Date().toISOString(), failed: false, uploadId: null };
+    setPending((current) => [item, ...current]);
+    void deliver(item);
+  };
+
+  /** CHA-6: the caller trims and keeps it to 1–1000 characters. */
+  const sendText = (text: string) => {
+    notifyTyping('');
+    enqueue({ kind: 'TEXT', text, image: null });
+  };
+
+  const sendPhoto = (image: LocalImage) => enqueue({ kind: 'PHOTO', text: null, image });
+
+  const retry = (key: string) => {
+    const p = pending.find((x) => x.clientMessageId === key);
+    if (p?.failed) void deliver(p);
+  };
+
+  const items = useMemo(() => [...pending.map(fromPending), ...messages.map(fromMessage)], [pending, messages]);
+
+  /** "Seen" sits under my newest sent message once the other member read it. */
+  const seenKey = useMemo(() => {
+    if (pending.length) return null;
+    const mine = messages.find((m) => m.mine && m.status !== 'SENDING');
+    if (!mine) return null;
+    const read = mine.status === 'READ' || (otherReadId != null && otherReadId >= mine.id);
+    return read ? fromMessage(mine).key : null;
+  }, [messages, pending.length, otherReadId]);
+
+  return {
+    conversation,
+    status,
+    items,
+    hasOlder,
+    loadingOlder,
+    loadOlder,
+    reload: loadLatest,
+    closed,
+    otherTyping,
+    seenKey,
+    notifyTyping,
+    sendText,
+    sendPhoto,
+    retry,
+  };
+}

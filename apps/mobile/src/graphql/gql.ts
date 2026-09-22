@@ -22,6 +22,19 @@ type Documents = {
     "\n  mutation AcceptConsent($input: ConsentInput!) {\n    acceptConsent(input: $input)\n  }\n": typeof types.AcceptConsentDocument,
     "\n  query LegalDocumentVersions {\n    legalDocumentVersions {\n      type\n      version\n    }\n  }\n": typeof types.LegalDocumentVersionsDocument,
     "\n  mutation RestoreAccount($input: RestoreAccountInput!) {\n    restoreAccount(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n": typeof types.RestoreAccountDocument,
+    "\n  fragment ChatMessageFields on ChatMessage {\n    id\n    conversationId\n    clientMessageId\n    senderId\n    kind\n    text\n    photoUrl\n    mine\n    status\n    createdAt\n  }\n": typeof types.ChatMessageFieldsFragmentDoc,
+    "\n  fragment ConversationFields on ChatConversation {\n    id\n    matchId\n    otherUserId\n    lastMessageAt\n    unreadCount\n    otherLastReadMessageId\n    lastMessage {\n      ...ChatMessageFields\n    }\n    other {\n      ...MatchProfileFields\n    }\n  }\n": typeof types.ConversationFieldsFragmentDoc,
+    "\n  query Conversations($first: Int, $after: String) {\n    conversations(first: $first, after: $after) {\n      data {\n        ...ConversationFields\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n": typeof types.ConversationsDocument,
+    "\n  query Conversation($conversationId: ID!) {\n    conversation(conversationId: $conversationId) {\n      ...ConversationFields\n    }\n  }\n": typeof types.ConversationDocument,
+    "\n  query Messages($conversationId: ID!, $first: Int, $before: ID, $after: ID) {\n    messages(conversationId: $conversationId, first: $first, before: $before, after: $after) {\n      data {\n        ...ChatMessageFields\n      }\n      pageInfo {\n        hasNextPage\n        hasPreviousPage\n      }\n    }\n  }\n": typeof types.MessagesDocument,
+    "\n  query UnreadSummary {\n    unreadSummary {\n      conversations\n      messages\n    }\n  }\n": typeof types.UnreadSummaryDocument,
+    "\n  mutation SendMessage($input: SendMessageInput!) {\n    sendMessage(input: $input) {\n      ...ChatMessageFields\n    }\n  }\n": typeof types.SendMessageDocument,
+    "\n  mutation CreateChatPhotoUpload($input: CreateChatPhotoUploadInput!) {\n    createChatPhotoUpload(input: $input) {\n      uploadId\n      uploadUrl\n    }\n  }\n": typeof types.CreateChatPhotoUploadDocument,
+    "\n  mutation MarkConversationRead($conversationId: ID!, $messageId: ID!) {\n    markConversationRead(conversationId: $conversationId, messageId: $messageId) {\n      conversationId\n      userId\n      lastReadMessageId\n    }\n  }\n": typeof types.MarkConversationReadDocument,
+    "\n  mutation SetTyping($conversationId: ID!, $isTyping: Boolean!) {\n    setTyping(conversationId: $conversationId, isTyping: $isTyping)\n  }\n": typeof types.SetTypingDocument,
+    "\n  subscription MessageAdded {\n    messageAdded {\n      ...ChatMessageFields\n    }\n  }\n": typeof types.MessageAddedDocument,
+    "\n  subscription TypingChanged($conversationId: ID!) {\n    typingChanged(conversationId: $conversationId) {\n      userId\n      isTyping\n    }\n  }\n": typeof types.TypingChangedDocument,
+    "\n  subscription ConversationRead($conversationId: ID!) {\n    conversationRead(conversationId: $conversationId) {\n      userId\n      lastReadMessageId\n    }\n  }\n": typeof types.ConversationReadDocument,
     "\n  fragment DeckCardFields on DeckCard {\n    userId\n    firstName\n    age\n    distanceKm\n    gender\n    photos {\n      id\n      url\n    }\n    bio\n    interests\n    jobTitle\n    company\n    school\n    heightCm\n    lookingFor\n    superLikedYou\n  }\n": typeof types.DeckCardFieldsFragmentDoc,
     "\n  fragment SwipeLimitsFields on SwipeLimits {\n    likesRemaining\n    likesResetAt\n    superLikesRemaining\n    superLikesResetAt\n    canRewind\n  }\n": typeof types.SwipeLimitsFieldsFragmentDoc,
     "\n  query DiscoveryDeck($first: Int!, $after: String) {\n    discoveryDeck(first: $first, after: $after) {\n      cards {\n        ...DeckCardFields\n      }\n      nextCursor\n      exhausted\n      paused\n      widened {\n        distance\n        age\n      }\n    }\n  }\n": typeof types.DiscoveryDeckDocument,
@@ -29,13 +42,13 @@ type Documents = {
     "\n  mutation Swipe($targetId: ID!, $action: SwipeAction!) {\n    swipe(targetId: $targetId, action: $action) {\n      swipe {\n        id\n        targetId\n        action\n      }\n      match {\n        id\n        createdAt\n        isSuperLike\n        other {\n          ...MatchProfileFields\n        }\n      }\n      limits {\n        ...SwipeLimitsFields\n      }\n    }\n  }\n": typeof types.SwipeDocument,
     "\n  mutation Rewind {\n    rewind {\n      swipe {\n        id\n        targetId\n        action\n      }\n      limits {\n        ...SwipeLimitsFields\n      }\n    }\n  }\n": typeof types.RewindDocument,
     "\n  fragment MatchProfileFields on PublicProfile {\n    userId\n    firstName\n    age\n    distanceKm\n    gender\n    photos {\n      id\n      url\n    }\n    bio\n    interests\n    jobTitle\n    company\n    school\n    heightCm\n    lookingFor\n  }\n": typeof types.MatchProfileFieldsFragmentDoc,
-    "\n  fragment MatchFields on MatchOutput {\n    id\n    createdAt\n    isSuperLike\n    isNew\n    other {\n      ...MatchProfileFields\n    }\n  }\n": typeof types.MatchFieldsFragmentDoc,
+    "\n  fragment MatchFields on MatchOutput {\n    id\n    createdAt\n    isSuperLike\n    isNew\n    conversationId\n    unreadCount\n    lastMessage {\n      id\n    }\n    other {\n      ...MatchProfileFields\n    }\n  }\n": typeof types.MatchFieldsFragmentDoc,
     "\n  query UnseenMatches {\n    unseenMatches {\n      ...MatchFields\n    }\n  }\n": typeof types.UnseenMatchesDocument,
     "\n  mutation MarkMatchSeen($matchId: ID!) {\n    markMatchSeen(matchId: $matchId)\n  }\n": typeof types.MarkMatchSeenDocument,
     "\n  query Matches($first: Int!, $after: String) {\n    matches(first: $first, after: $after) {\n      items {\n        ...MatchFields\n      }\n      nextCursor\n    }\n  }\n": typeof types.MatchesDocument,
     "\n  query Match($id: ID!) {\n    match(id: $id) {\n      ...MatchFields\n    }\n  }\n": typeof types.MatchDocument,
     "\n  query LikesYou($first: Int!, $after: String) {\n    likesYou(first: $first, after: $after) {\n      count\n      unlocked\n      nextCursor\n      previews {\n        imageUrl\n      }\n      profiles {\n        isSuperLike\n        likedAt\n        profile {\n          ...MatchProfileFields\n        }\n      }\n    }\n  }\n": typeof types.LikesYouDocument,
-    "\n  mutation LikesYouSwipe($targetId: ID!, $action: SwipeAction!) {\n    swipe(targetId: $targetId, action: $action) {\n      swipe {\n        id\n      }\n      match {\n        id\n        createdAt\n        isSuperLike\n        other {\n          ...MatchProfileFields\n        }\n      }\n    }\n  }\n": typeof types.LikesYouSwipeDocument,
+    "\n  mutation LikesYouSwipe($targetId: ID!, $action: SwipeAction!) {\n    swipe(targetId: $targetId, action: $action) {\n      swipe {\n        id\n      }\n      match {\n        id\n        createdAt\n        isSuperLike\n        conversationId\n        other {\n          ...MatchProfileFields\n        }\n      }\n    }\n  }\n": typeof types.LikesYouSwipeDocument,
     "\n  mutation Unmatch($matchId: ID!) {\n    unmatch(matchId: $matchId)\n  }\n": typeof types.UnmatchDocument,
     "\n  query MyMainPhoto {\n    myPhotos {\n      data {\n        id\n        url\n      }\n    }\n  }\n": typeof types.MyMainPhotoDocument,
     "\n  subscription MatchCreated {\n    matchCreated {\n      ...MatchFields\n    }\n  }\n": typeof types.MatchCreatedDocument,
@@ -82,6 +95,19 @@ const documents: Documents = {
     "\n  mutation AcceptConsent($input: ConsentInput!) {\n    acceptConsent(input: $input)\n  }\n": types.AcceptConsentDocument,
     "\n  query LegalDocumentVersions {\n    legalDocumentVersions {\n      type\n      version\n    }\n  }\n": types.LegalDocumentVersionsDocument,
     "\n  mutation RestoreAccount($input: RestoreAccountInput!) {\n    restoreAccount(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n": types.RestoreAccountDocument,
+    "\n  fragment ChatMessageFields on ChatMessage {\n    id\n    conversationId\n    clientMessageId\n    senderId\n    kind\n    text\n    photoUrl\n    mine\n    status\n    createdAt\n  }\n": types.ChatMessageFieldsFragmentDoc,
+    "\n  fragment ConversationFields on ChatConversation {\n    id\n    matchId\n    otherUserId\n    lastMessageAt\n    unreadCount\n    otherLastReadMessageId\n    lastMessage {\n      ...ChatMessageFields\n    }\n    other {\n      ...MatchProfileFields\n    }\n  }\n": types.ConversationFieldsFragmentDoc,
+    "\n  query Conversations($first: Int, $after: String) {\n    conversations(first: $first, after: $after) {\n      data {\n        ...ConversationFields\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n": types.ConversationsDocument,
+    "\n  query Conversation($conversationId: ID!) {\n    conversation(conversationId: $conversationId) {\n      ...ConversationFields\n    }\n  }\n": types.ConversationDocument,
+    "\n  query Messages($conversationId: ID!, $first: Int, $before: ID, $after: ID) {\n    messages(conversationId: $conversationId, first: $first, before: $before, after: $after) {\n      data {\n        ...ChatMessageFields\n      }\n      pageInfo {\n        hasNextPage\n        hasPreviousPage\n      }\n    }\n  }\n": types.MessagesDocument,
+    "\n  query UnreadSummary {\n    unreadSummary {\n      conversations\n      messages\n    }\n  }\n": types.UnreadSummaryDocument,
+    "\n  mutation SendMessage($input: SendMessageInput!) {\n    sendMessage(input: $input) {\n      ...ChatMessageFields\n    }\n  }\n": types.SendMessageDocument,
+    "\n  mutation CreateChatPhotoUpload($input: CreateChatPhotoUploadInput!) {\n    createChatPhotoUpload(input: $input) {\n      uploadId\n      uploadUrl\n    }\n  }\n": types.CreateChatPhotoUploadDocument,
+    "\n  mutation MarkConversationRead($conversationId: ID!, $messageId: ID!) {\n    markConversationRead(conversationId: $conversationId, messageId: $messageId) {\n      conversationId\n      userId\n      lastReadMessageId\n    }\n  }\n": types.MarkConversationReadDocument,
+    "\n  mutation SetTyping($conversationId: ID!, $isTyping: Boolean!) {\n    setTyping(conversationId: $conversationId, isTyping: $isTyping)\n  }\n": types.SetTypingDocument,
+    "\n  subscription MessageAdded {\n    messageAdded {\n      ...ChatMessageFields\n    }\n  }\n": types.MessageAddedDocument,
+    "\n  subscription TypingChanged($conversationId: ID!) {\n    typingChanged(conversationId: $conversationId) {\n      userId\n      isTyping\n    }\n  }\n": types.TypingChangedDocument,
+    "\n  subscription ConversationRead($conversationId: ID!) {\n    conversationRead(conversationId: $conversationId) {\n      userId\n      lastReadMessageId\n    }\n  }\n": types.ConversationReadDocument,
     "\n  fragment DeckCardFields on DeckCard {\n    userId\n    firstName\n    age\n    distanceKm\n    gender\n    photos {\n      id\n      url\n    }\n    bio\n    interests\n    jobTitle\n    company\n    school\n    heightCm\n    lookingFor\n    superLikedYou\n  }\n": types.DeckCardFieldsFragmentDoc,
     "\n  fragment SwipeLimitsFields on SwipeLimits {\n    likesRemaining\n    likesResetAt\n    superLikesRemaining\n    superLikesResetAt\n    canRewind\n  }\n": types.SwipeLimitsFieldsFragmentDoc,
     "\n  query DiscoveryDeck($first: Int!, $after: String) {\n    discoveryDeck(first: $first, after: $after) {\n      cards {\n        ...DeckCardFields\n      }\n      nextCursor\n      exhausted\n      paused\n      widened {\n        distance\n        age\n      }\n    }\n  }\n": types.DiscoveryDeckDocument,
@@ -89,13 +115,13 @@ const documents: Documents = {
     "\n  mutation Swipe($targetId: ID!, $action: SwipeAction!) {\n    swipe(targetId: $targetId, action: $action) {\n      swipe {\n        id\n        targetId\n        action\n      }\n      match {\n        id\n        createdAt\n        isSuperLike\n        other {\n          ...MatchProfileFields\n        }\n      }\n      limits {\n        ...SwipeLimitsFields\n      }\n    }\n  }\n": types.SwipeDocument,
     "\n  mutation Rewind {\n    rewind {\n      swipe {\n        id\n        targetId\n        action\n      }\n      limits {\n        ...SwipeLimitsFields\n      }\n    }\n  }\n": types.RewindDocument,
     "\n  fragment MatchProfileFields on PublicProfile {\n    userId\n    firstName\n    age\n    distanceKm\n    gender\n    photos {\n      id\n      url\n    }\n    bio\n    interests\n    jobTitle\n    company\n    school\n    heightCm\n    lookingFor\n  }\n": types.MatchProfileFieldsFragmentDoc,
-    "\n  fragment MatchFields on MatchOutput {\n    id\n    createdAt\n    isSuperLike\n    isNew\n    other {\n      ...MatchProfileFields\n    }\n  }\n": types.MatchFieldsFragmentDoc,
+    "\n  fragment MatchFields on MatchOutput {\n    id\n    createdAt\n    isSuperLike\n    isNew\n    conversationId\n    unreadCount\n    lastMessage {\n      id\n    }\n    other {\n      ...MatchProfileFields\n    }\n  }\n": types.MatchFieldsFragmentDoc,
     "\n  query UnseenMatches {\n    unseenMatches {\n      ...MatchFields\n    }\n  }\n": types.UnseenMatchesDocument,
     "\n  mutation MarkMatchSeen($matchId: ID!) {\n    markMatchSeen(matchId: $matchId)\n  }\n": types.MarkMatchSeenDocument,
     "\n  query Matches($first: Int!, $after: String) {\n    matches(first: $first, after: $after) {\n      items {\n        ...MatchFields\n      }\n      nextCursor\n    }\n  }\n": types.MatchesDocument,
     "\n  query Match($id: ID!) {\n    match(id: $id) {\n      ...MatchFields\n    }\n  }\n": types.MatchDocument,
     "\n  query LikesYou($first: Int!, $after: String) {\n    likesYou(first: $first, after: $after) {\n      count\n      unlocked\n      nextCursor\n      previews {\n        imageUrl\n      }\n      profiles {\n        isSuperLike\n        likedAt\n        profile {\n          ...MatchProfileFields\n        }\n      }\n    }\n  }\n": types.LikesYouDocument,
-    "\n  mutation LikesYouSwipe($targetId: ID!, $action: SwipeAction!) {\n    swipe(targetId: $targetId, action: $action) {\n      swipe {\n        id\n      }\n      match {\n        id\n        createdAt\n        isSuperLike\n        other {\n          ...MatchProfileFields\n        }\n      }\n    }\n  }\n": types.LikesYouSwipeDocument,
+    "\n  mutation LikesYouSwipe($targetId: ID!, $action: SwipeAction!) {\n    swipe(targetId: $targetId, action: $action) {\n      swipe {\n        id\n      }\n      match {\n        id\n        createdAt\n        isSuperLike\n        conversationId\n        other {\n          ...MatchProfileFields\n        }\n      }\n    }\n  }\n": types.LikesYouSwipeDocument,
     "\n  mutation Unmatch($matchId: ID!) {\n    unmatch(matchId: $matchId)\n  }\n": types.UnmatchDocument,
     "\n  query MyMainPhoto {\n    myPhotos {\n      data {\n        id\n        url\n      }\n    }\n  }\n": types.MyMainPhotoDocument,
     "\n  subscription MatchCreated {\n    matchCreated {\n      ...MatchFields\n    }\n  }\n": types.MatchCreatedDocument,
@@ -183,6 +209,58 @@ export function graphql(source: "\n  mutation RestoreAccount($input: RestoreAcco
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
+export function graphql(source: "\n  fragment ChatMessageFields on ChatMessage {\n    id\n    conversationId\n    clientMessageId\n    senderId\n    kind\n    text\n    photoUrl\n    mine\n    status\n    createdAt\n  }\n"): (typeof documents)["\n  fragment ChatMessageFields on ChatMessage {\n    id\n    conversationId\n    clientMessageId\n    senderId\n    kind\n    text\n    photoUrl\n    mine\n    status\n    createdAt\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  fragment ConversationFields on ChatConversation {\n    id\n    matchId\n    otherUserId\n    lastMessageAt\n    unreadCount\n    otherLastReadMessageId\n    lastMessage {\n      ...ChatMessageFields\n    }\n    other {\n      ...MatchProfileFields\n    }\n  }\n"): (typeof documents)["\n  fragment ConversationFields on ChatConversation {\n    id\n    matchId\n    otherUserId\n    lastMessageAt\n    unreadCount\n    otherLastReadMessageId\n    lastMessage {\n      ...ChatMessageFields\n    }\n    other {\n      ...MatchProfileFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query Conversations($first: Int, $after: String) {\n    conversations(first: $first, after: $after) {\n      data {\n        ...ConversationFields\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n"): (typeof documents)["\n  query Conversations($first: Int, $after: String) {\n    conversations(first: $first, after: $after) {\n      data {\n        ...ConversationFields\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query Conversation($conversationId: ID!) {\n    conversation(conversationId: $conversationId) {\n      ...ConversationFields\n    }\n  }\n"): (typeof documents)["\n  query Conversation($conversationId: ID!) {\n    conversation(conversationId: $conversationId) {\n      ...ConversationFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query Messages($conversationId: ID!, $first: Int, $before: ID, $after: ID) {\n    messages(conversationId: $conversationId, first: $first, before: $before, after: $after) {\n      data {\n        ...ChatMessageFields\n      }\n      pageInfo {\n        hasNextPage\n        hasPreviousPage\n      }\n    }\n  }\n"): (typeof documents)["\n  query Messages($conversationId: ID!, $first: Int, $before: ID, $after: ID) {\n    messages(conversationId: $conversationId, first: $first, before: $before, after: $after) {\n      data {\n        ...ChatMessageFields\n      }\n      pageInfo {\n        hasNextPage\n        hasPreviousPage\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query UnreadSummary {\n    unreadSummary {\n      conversations\n      messages\n    }\n  }\n"): (typeof documents)["\n  query UnreadSummary {\n    unreadSummary {\n      conversations\n      messages\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation SendMessage($input: SendMessageInput!) {\n    sendMessage(input: $input) {\n      ...ChatMessageFields\n    }\n  }\n"): (typeof documents)["\n  mutation SendMessage($input: SendMessageInput!) {\n    sendMessage(input: $input) {\n      ...ChatMessageFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CreateChatPhotoUpload($input: CreateChatPhotoUploadInput!) {\n    createChatPhotoUpload(input: $input) {\n      uploadId\n      uploadUrl\n    }\n  }\n"): (typeof documents)["\n  mutation CreateChatPhotoUpload($input: CreateChatPhotoUploadInput!) {\n    createChatPhotoUpload(input: $input) {\n      uploadId\n      uploadUrl\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation MarkConversationRead($conversationId: ID!, $messageId: ID!) {\n    markConversationRead(conversationId: $conversationId, messageId: $messageId) {\n      conversationId\n      userId\n      lastReadMessageId\n    }\n  }\n"): (typeof documents)["\n  mutation MarkConversationRead($conversationId: ID!, $messageId: ID!) {\n    markConversationRead(conversationId: $conversationId, messageId: $messageId) {\n      conversationId\n      userId\n      lastReadMessageId\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation SetTyping($conversationId: ID!, $isTyping: Boolean!) {\n    setTyping(conversationId: $conversationId, isTyping: $isTyping)\n  }\n"): (typeof documents)["\n  mutation SetTyping($conversationId: ID!, $isTyping: Boolean!) {\n    setTyping(conversationId: $conversationId, isTyping: $isTyping)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  subscription MessageAdded {\n    messageAdded {\n      ...ChatMessageFields\n    }\n  }\n"): (typeof documents)["\n  subscription MessageAdded {\n    messageAdded {\n      ...ChatMessageFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  subscription TypingChanged($conversationId: ID!) {\n    typingChanged(conversationId: $conversationId) {\n      userId\n      isTyping\n    }\n  }\n"): (typeof documents)["\n  subscription TypingChanged($conversationId: ID!) {\n    typingChanged(conversationId: $conversationId) {\n      userId\n      isTyping\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  subscription ConversationRead($conversationId: ID!) {\n    conversationRead(conversationId: $conversationId) {\n      userId\n      lastReadMessageId\n    }\n  }\n"): (typeof documents)["\n  subscription ConversationRead($conversationId: ID!) {\n    conversationRead(conversationId: $conversationId) {\n      userId\n      lastReadMessageId\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
 export function graphql(source: "\n  fragment DeckCardFields on DeckCard {\n    userId\n    firstName\n    age\n    distanceKm\n    gender\n    photos {\n      id\n      url\n    }\n    bio\n    interests\n    jobTitle\n    company\n    school\n    heightCm\n    lookingFor\n    superLikedYou\n  }\n"): (typeof documents)["\n  fragment DeckCardFields on DeckCard {\n    userId\n    firstName\n    age\n    distanceKm\n    gender\n    photos {\n      id\n      url\n    }\n    bio\n    interests\n    jobTitle\n    company\n    school\n    heightCm\n    lookingFor\n    superLikedYou\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
@@ -211,7 +289,7 @@ export function graphql(source: "\n  fragment MatchProfileFields on PublicProfil
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  fragment MatchFields on MatchOutput {\n    id\n    createdAt\n    isSuperLike\n    isNew\n    other {\n      ...MatchProfileFields\n    }\n  }\n"): (typeof documents)["\n  fragment MatchFields on MatchOutput {\n    id\n    createdAt\n    isSuperLike\n    isNew\n    other {\n      ...MatchProfileFields\n    }\n  }\n"];
+export function graphql(source: "\n  fragment MatchFields on MatchOutput {\n    id\n    createdAt\n    isSuperLike\n    isNew\n    conversationId\n    unreadCount\n    lastMessage {\n      id\n    }\n    other {\n      ...MatchProfileFields\n    }\n  }\n"): (typeof documents)["\n  fragment MatchFields on MatchOutput {\n    id\n    createdAt\n    isSuperLike\n    isNew\n    conversationId\n    unreadCount\n    lastMessage {\n      id\n    }\n    other {\n      ...MatchProfileFields\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -235,7 +313,7 @@ export function graphql(source: "\n  query LikesYou($first: Int!, $after: String
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  mutation LikesYouSwipe($targetId: ID!, $action: SwipeAction!) {\n    swipe(targetId: $targetId, action: $action) {\n      swipe {\n        id\n      }\n      match {\n        id\n        createdAt\n        isSuperLike\n        other {\n          ...MatchProfileFields\n        }\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation LikesYouSwipe($targetId: ID!, $action: SwipeAction!) {\n    swipe(targetId: $targetId, action: $action) {\n      swipe {\n        id\n      }\n      match {\n        id\n        createdAt\n        isSuperLike\n        other {\n          ...MatchProfileFields\n        }\n      }\n    }\n  }\n"];
+export function graphql(source: "\n  mutation LikesYouSwipe($targetId: ID!, $action: SwipeAction!) {\n    swipe(targetId: $targetId, action: $action) {\n      swipe {\n        id\n      }\n      match {\n        id\n        createdAt\n        isSuperLike\n        conversationId\n        other {\n          ...MatchProfileFields\n        }\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation LikesYouSwipe($targetId: ID!, $action: SwipeAction!) {\n    swipe(targetId: $targetId, action: $action) {\n      swipe {\n        id\n      }\n      match {\n        id\n        createdAt\n        isSuperLike\n        conversationId\n        other {\n          ...MatchProfileFields\n        }\n      }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

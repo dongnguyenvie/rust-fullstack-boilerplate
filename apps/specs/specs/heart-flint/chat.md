@@ -95,6 +95,20 @@ Events (after commit): `message.sent` (once the message is visible to the recipi
 
 Photo processing (HEIC → JPEG, resize, EXIF strip, CHA-7) runs in the moderation photo pipeline (M4) with the screening; until then the stored original is served through the signed URL only.
 
+## Mobile app
+
+| Rule | Value |
+|---|---|
+| CHA-40 | **Chat tab**: the conversation list (CHA-21, CHA-22), 30 per page, pull to refresh, refetched on tab focus. The Matches tab shows the same rows under "Messages"; a match leaves its new-matches strip once its conversation is listed (CHA-3). The tab badge is `unreadSummary.messages` (CHA-20), `99+` above 99. |
+| CHA-41 | One `messageAdded` subscription (no `conversationId`) runs while signed in: it moves the conversation to the top with the new preview and bumps its unread count unless that chat is on screen; a message for an unlisted conversation refetches the list and the badge. A socket reconnect or the app returning to the foreground refetches the list, the badge and the open chat (CHA-15). |
+| CHA-42 | **Chat screen**: inverted list, newest at the bottom, 50 older messages per scroll-up page, day separators (Today, Yesterday, then the date). Header: the other member's first photo and first name; tapping opens their full profile. |
+| CHA-43 | Sending: the bubble shows at once (dimmed) with a fresh `clientMessageId` (UUID). On failure it stays with "Not sent. Tap to retry" and a toast; a retry reuses the same `clientMessageId` (CHA-9), and a photo already uploaded is not uploaded again. Text is trimmed and capped at 1000 characters in the field (CHA-6). |
+| CHA-44 | Photo: one image from the library, resized to 1600 px on the long edge and re-encoded as JPEG 0.8 on the device (EXIF dropped), then `createChatPhotoUpload` → PUT → `sendMessage`. A photo awaiting screening shows "Sending…" (CHA-8, CHA-11). Tapping a photo opens it full screen. |
+| CHA-45 | Typing: `setTyping(true)` at most every 3 s while the field has text, `setTyping(false)` when it is cleared, on send and on leaving. The other side's dots hide on `isTyping: false`, on their next message, or 6 s after the last event (the server sends nothing on expiry). `typingChanged` is subscribed only while the app is in the foreground, so a backgrounded chat does not count as viewing (CHA-16). |
+| CHA-46 | Read: while the screen is focused and the app is in the foreground, the client marks read up to the newest incoming message, again on every new one (CHA-17, CHA-18). "Seen" shows under my newest sent message once the other member's `lastReadMessageId` (from the conversation, `conversationRead` or the message `status`) reaches it, and not while a send of mine is pending. |
+| CHA-47 | Closed: a `NOT_FOUND` on any chat call, `matchRemoved` for its match, or my own unmatch drops the conversation from the list and leaves the chat screen with no message (CHA-24..29). |
+| CHA-48 | "Send a message" on "It's a match" and on a match profile opens the match's conversation (`conversationId`, fetched with `match(id)` when the payload lacks it); the Chat tab is the fallback when the match is gone. |
+
 ## Acceptance
 
 1. Two members who match can exchange text; two who do not match cannot create a conversation (API returns `NOT_FOUND`, P4.2).

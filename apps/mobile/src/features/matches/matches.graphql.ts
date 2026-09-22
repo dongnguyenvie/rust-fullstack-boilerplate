@@ -29,6 +29,11 @@ export const MatchFields = graphql(`
     createdAt
     isSuperLike
     isNew
+    conversationId
+    unreadCount
+    lastMessage {
+      id
+    }
     other {
       ...MatchProfileFields
     }
@@ -100,6 +105,7 @@ export const LikesYouSwipeMutation = graphql(`
         id
         createdAt
         isSuperLike
+        conversationId
         other {
           ...MatchProfileFields
         }

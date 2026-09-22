@@ -8,6 +8,7 @@ import { useMutation, useQuery } from 'urql';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { readAuthError } from '@/features/auth';
+import { closeConversation, useOpenMatchChat } from '@/features/chat';
 import { Toast, useToast } from '@/features/discover';
 import { findMatch, MatchMenu, MatchQuery, removeMatch, UnmatchDialog, UnmatchMutation, useMatches } from '@/features/matches';
 import { nameAge, ProfileDetails } from '@/features/profile-card';
@@ -21,6 +22,7 @@ export default function MatchProfileScreen() {
   const toast = useToast();
   const { matchId } = useLocalSearchParams<{ matchId: string }>();
   const { refresh } = useMatches();
+  const openChat = useOpenMatchChat();
   const listed = findMatch(matchId);
   const [fetched] = useQuery({ query: MatchQuery, variables: { id: matchId }, pause: !!listed });
   const [unmatchState, unmatch] = useMutation(UnmatchMutation);
@@ -33,6 +35,7 @@ export default function MatchProfileScreen() {
     // NOT_FOUND: already ended (the other side, or another device); it is gone either way.
     if (data?.unmatch || (error && readAuthError(error).code === 'NOT_FOUND')) {
       removeMatch(matchId);
+      closeConversation({ matchId });
       void refresh(true);
       router.back();
       return;
@@ -79,7 +82,7 @@ export default function MatchProfileScreen() {
         <ProfileDetails profile={match.other} />
       </ScrollView>
       <View className="absolute inset-x-5 bottom-8">
-        <Button onPress={() => router.navigate('/chat')}>
+        <Button onPress={() => void openChat(matchId, match.conversationId)}>
           <MessageCircle size={18} color="#FFFFFF" />
           <Text>{t('matches.profile.message')}</Text>
         </Button>
