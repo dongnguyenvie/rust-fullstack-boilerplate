@@ -1,0 +1,58 @@
+<script setup lang="ts">
+import { useDebounceFn, useDocumentVisibility, useEventListener } from '@vueuse/core';
+import { useSubscription } from 'villus';
+import { MessageAddedDocument, type MessageAddedSubscription } from '~/graphql/graphql';
+import { getSubscriptionClient } from '~/modules/graphql/subscription-client';
+
+/**
+ * Live chat for the whole member app (CHA-13, CHA-15), mounted once in the
+ * app layout: one `messageAdded` for every conversation keeps the list, the
+ * unread badge and the open conversation current. After a reconnect, a tab
+ * focus or a match change everything is refetched, because no event is
+ * assumed delivered. The unread count also leads the tab title.
+ */
+const inbox = useChatInbox();
+const itsAMatch = useItsAMatch();
+
+useSubscription<MessageAddedSubscription, MessageAddedSubscription | null>({ query: MessageAddedDocument }, ({ data }) => {
+  const message = data?.messageAdded;
+  if (message) {
+    // A conversation's first message: it joins the list and its match leaves the new-matches strip (CHA-3).
+    if (!inbox.applyMessage(message).known) itsAMatch.changed();
+    emitChatEvent({ type: 'message', message });
+  }
+  return data ?? null;
+});
+
+// Focus and visibility often fire together; one refetch is enough.
+const resync = useDebounceFn(() => {
+  void inbox.load();
+  emitChatEvent({ type: 'resync' });
+}, 300);
+
+let offConnected: (() => void) | null = null;
+onMounted(() => {
+  void inbox.load();
+  offConnected =
+    getSubscriptionClient()?.on('connected', (_socket, _payload, wasRetry) => {
+      if (wasRetry) void resync();
+    }) ?? null;
+});
+onBeforeUnmount(() => offConnected?.());
+
+watch(itsAMatch.version, () => void inbox.load());
+useEventListener(window, 'focus', () => void resync());
+useEventListener(window, 'online', () => void resync());
+const visibility = useDocumentVisibility();
+watch(visibility, (state) => {
+  if (state === 'visible') void resync();
+});
+
+useHead({
+  titleTemplate: computed(() => (inbox.unreadLabel.value ? `(${inbox.unreadLabel.value}) %s` : '%s')),
+});
+</script>
+
+<template>
+  <span class="hidden" />
+</template>

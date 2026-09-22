@@ -8,6 +8,7 @@ import { mainPhoto } from '../matches-types';
  * swiping.
  */
 const matches = useMatches();
+const inbox = useChatInbox();
 const likes = useLikesYou();
 const tab = ref<'matches' | 'messages'>('matches');
 
@@ -61,7 +62,7 @@ const likesImage = computed(() => {
         </TabsContent>
 
         <TabsContent v-else value="messages" class="mt-0">
-          <MatchesConversationList v-if="matches.conversations.value.length" :items="matches.conversations.value" />
+          <ChatConversationList v-if="inbox.items.value.length" :items="inbox.items.value" />
           <p v-else class="px-2 py-8 text-center text-sm text-muted-foreground">{{ $t('matches.empty.messagesBody') }}</p>
         </TabsContent>
       </div>

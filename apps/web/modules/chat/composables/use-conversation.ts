@@ -1,0 +1,447 @@
+import { getActiveClient, useMutation, useSubscription, type Client, type CombinedError } from 'villus';
+import {
+  ConversationDocument,
+  ConversationReadDocument,
+  CreateChatPhotoUploadDocument,
+  MarkConversationReadDocument,
+  MessageKind,
+  MessagesDocument,
+  MessageStatus,
+  SendMessageDocument,
+  SetTypingDocument,
+  TypingChangedDocument,
+  type ConversationQuery,
+  type ConversationReadSubscription,
+  type MessagesQuery,
+  type TypingChangedSubscription,
+} from '~/graphql/graphql';
+import { operationFailure } from '~/modules/auth/auth-errors';
+import { putWithProgress } from '~/modules/photos/put-with-progress';
+import {
+  CHAT_PHOTO_TYPE,
+  CLOSED_CODES,
+  MESSAGES_PAGE,
+  TEXT_MAX,
+  TYPING_SHOW_MS,
+  TYPING_THROTTLE_MS,
+  isAfter,
+  newClientMessageId,
+  type ChatBubble,
+  type ChatConversationItem,
+  type ChatMessageItem,
+} from '../chat-types';
+import { ChatPhotoError, resizeChatPhoto } from '../resize-chat-photo';
+
+/** One of my messages that the server has not confirmed yet (CHA-9). */
+interface LocalMessage {
+  clientMessageId: string;
+  kind: MessageKind;
+  text: string | null;
+  /** Photo: the resized JPEG, kept for a retry, and its object URL for the bubble. */
+  blob: Blob | null;
+  previewUrl: string | null;
+  /** Photo: set once the PUT succeeded, so a retry only resends the message. */
+  uploadId: string | null;
+  createdAt: string;
+  state: 'pending' | 'failed';
+  errorKey: string | null;
+}
+
+/** API codes with their own message under `chat.errors.*`. */
+const SEND_ERRORS: Record<string, string> = {
+  MESSAGE_EMPTY: 'chat.errors.empty',
+  MESSAGE_TOO_LONG: 'chat.errors.tooLong',
+  RATE_LIMITED: 'chat.errors.rateLimited',
+  PHOTO_UNSUPPORTED: 'chat.errors.photoUnsupported',
+  PHOTO_TOO_LARGE: 'chat.errors.photoTooLarge',
+  PHOTO_REJECTED: 'chat.errors.photoRejected',
+  NETWORK: 'chat.errors.network',
+};
+
+function sendErrorKey(code: string): string {
+  return SEND_ERRORS[code] ?? 'chat.errors.generic';
+}
+
+function isClosed(error: CombinedError | null | undefined): boolean {
+  return !!error && CLOSED_CODES.includes(operationFailure(error).code);
+}
+
+/**
+ * One open conversation (CHA-5..19, WEB-59..65): history paged back 50 at a
+ * time, optimistic sends keyed by `clientMessageId` with retry, photo sends
+ * (resize → `createChatPhotoUpload` → PUT → `sendMessage`), the other
+ * member's typing and read position, and marking read while `canRead` (the
+ * newest message is on screen and the tab has focus). A conversation that
+ * turns out closed calls `onClosed` and leaves the inbox, without a reason
+ * (CHA-29).
+ */
+export function useConversation(conversationId: string, options: { canRead: Ref<boolean>; onClosed: () => void }) {
+  // The client installed by the graphql plugin; also usable from event callbacks.
+  const client = getActiveClient() as Client;
+  const inbox = useChatInbox();
+  const { version } = useItsAMatch();
+
+  const conversation = ref<ChatConversationItem | null>(null);
+  const status = ref<'loading' | 'ready' | 'error' | 'closed'>('loading');
+  const messages = ref<ChatMessageItem[]>([]);
+  const locals = ref<LocalMessage[]>([]);
+  const hasOlder = ref(false);
+  const loadingOlder = ref(false);
+  const otherTyping = ref(false);
+  const otherLastReadId = ref<string | null>(null);
+
+  const sendMutation = useMutation(SendMessageDocument);
+  const uploadMutation = useMutation(CreateChatPhotoUploadDocument);
+  const readMutation = useMutation(MarkConversationReadDocument);
+  const typingMutation = useMutation(SetTypingDocument);
+
+  function close() {
+    if (status.value === 'closed') return;
+    status.value = 'closed';
+    inbox.remove(conversationId);
+    options.onClosed();
+  }
+
+  function fetchMessages(variables: { before?: string; after?: string; first?: number }) {
+    return client.executeQuery<MessagesQuery>({
+      query: MessagesDocument,
+      variables: { conversationId, first: MESSAGES_PAGE, ...variables },
+      cachePolicy: 'network-only',
+    });
+  }
+
+  /** Inserts or replaces server messages, oldest first. */
+  function upsert(incoming: ChatMessageItem[]) {
+    if (!incoming.length) return;
+    const byId = new Map(messages.value.map((message) => [message.id, message]));
+    for (const message of incoming) byId.set(message.id, message);
+    messages.value = [...byId.values()].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    const confirmed = new Set(incoming.filter((message) => message.mine).map((message) => message.clientMessageId));
+    if (confirmed.size) dropLocals((local) => confirmed.has(local.clientMessageId));
+  }
+
+  function dropLocals(match: (local: LocalMessage) => boolean) {
+    for (const local of locals.value) if (match(local) && local.previewUrl) URL.revokeObjectURL(local.previewUrl);
+    locals.value = locals.value.filter((local) => !match(local));
+  }
+
+  async function loadConversation(): Promise<boolean> {
+    const { data, error } = await client.executeQuery<ConversationQuery>({
+      query: ConversationDocument,
+      variables: { conversationId },
+      cachePolicy: 'network-only',
+    });
+    if (isClosed(error)) {
+      close();
+      return false;
+    }
+    if (!data) return false;
+    conversation.value = data.conversation;
+    const lastRead = data.conversation.otherLastReadMessageId ?? null;
+    if (lastRead && isAfter(lastRead, otherLastReadId.value)) otherLastReadId.value = lastRead;
+    return true;
+  }
+
+  /** Read through a function so TypeScript does not narrow it across awaits. */
+  const gone = () => status.value === 'closed';
+
+  async function load() {
+    if (gone()) return;
+    status.value = 'loading';
+    const [found, page] = await Promise.all([loadConversation(), fetchMessages({})]);
+    if (gone()) return;
+    if (isClosed(page.error)) return close();
+    if (!found || !page.data) {
+      status.value = 'error';
+      return;
+    }
+    upsert([...page.data.messages.data].reverse());
+    hasOlder.value = page.data.messages.pageInfo.hasNextPage;
+    status.value = 'ready';
+  }
+
+  /** CHA-23: the page before the oldest message shown. */
+  async function loadOlder() {
+    const oldest = messages.value[0];
+    if (!oldest || !hasOlder.value || loadingOlder.value) return;
+    loadingOlder.value = true;
+    const { data, error } = await fetchMessages({ before: oldest.id });
+    loadingOlder.value = false;
+    if (isClosed(error)) return close();
+    if (!data) return;
+    upsert([...data.messages.data].reverse());
+    hasOlder.value = data.messages.pageInfo.hasNextPage;
+  }
+
+  /** CHA-15: after a reconnect or focus, everything newer than the last known message. */
+  async function catchUp() {
+    if (status.value === 'closed') return;
+    if (status.value !== 'ready') return load();
+    if (!(await loadConversation())) return;
+    for (let round = 0; round < 20; round += 1) {
+      const newest = messages.value.at(-1);
+      const { data, error } = await fetchMessages(newest ? { after: newest.id } : {});
+      if (isClosed(error)) return close();
+      if (!data) return;
+      upsert(newest ? data.messages.data : [...data.messages.data].reverse());
+      if (!newest || !data.messages.pageInfo.hasPreviousPage) return;
+    }
+  }
+
+  // ── Sending ────────────────────────────────────────────────────────────
+
+  function patchLocal(clientMessageId: string, patch: Partial<LocalMessage>) {
+    locals.value = locals.value.map((local) => (local.clientMessageId === clientMessageId ? { ...local, ...patch } : local));
+  }
+
+  function fail(clientMessageId: string, code: string) {
+    patchLocal(clientMessageId, { state: 'failed', errorKey: sendErrorKey(code) });
+  }
+
+  async function deliver(local: LocalMessage) {
+    patchLocal(local.clientMessageId, { state: 'pending', errorKey: null });
+    let uploadId = local.uploadId;
+    if (local.kind === MessageKind.PHOTO && !uploadId) {
+      const blob = local.blob!;
+      const created = await uploadMutation.execute({ input: { contentType: CHAT_PHOTO_TYPE, sizeBytes: blob.size } });
+      if (isClosed(created.error)) return close();
+      if (created.error || !created.data) return fail(local.clientMessageId, created.error ? operationFailure(created.error).code : 'generic');
+      try {
+        await putWithProgress(created.data.createChatPhotoUpload.uploadUrl, blob, CHAT_PHOTO_TYPE, () => {});
+      } catch {
+        return fail(local.clientMessageId, 'NETWORK');
+      }
+      uploadId = created.data.createChatPhotoUpload.uploadId;
+      patchLocal(local.clientMessageId, { uploadId });
+    }
+    const { data, error } = await sendMutation.execute({
+      input: {
+        conversationId,
+        clientMessageId: local.clientMessageId,
+        ...(uploadId ? { photoUploadId: uploadId } : { text: local.text }),
+      },
+    });
+    if (isClosed(error)) return close();
+    if (error || !data) return fail(local.clientMessageId, error ? operationFailure(error).code : 'generic');
+    upsert([data.sendMessage]);
+    inbox.applyMessage(data.sendMessage);
+  }
+
+  function enqueue(local: Omit<LocalMessage, 'clientMessageId' | 'createdAt' | 'state' | 'errorKey' | 'uploadId'>) {
+    const message: LocalMessage = {
+      ...local,
+      clientMessageId: newClientMessageId(),
+      createdAt: new Date().toISOString(),
+      state: 'pending',
+      errorKey: null,
+      uploadId: null,
+    };
+    locals.value = [...locals.value, message];
+    void deliver(message);
+  }
+
+  /** CHA-6: 1–1000 characters after trimming; returns false when the text is not sendable. */
+  function sendText(raw: string): boolean {
+    const text = raw.trim();
+    if (!text || text.length > TEXT_MAX || status.value !== 'ready') return false;
+    stopTyping();
+    enqueue({ kind: MessageKind.TEXT, text, blob: null, previewUrl: null });
+    return true;
+  }
+
+  /** Resolves to an error key when the file is refused before anything is sent. */
+  async function sendPhoto(file: File): Promise<string | null> {
+    if (status.value !== 'ready') return null;
+    let blob: Blob;
+    try {
+      blob = await resizeChatPhoto(file);
+    } catch (error) {
+      return sendErrorKey(error instanceof ChatPhotoError ? error.code : 'PHOTO_UNSUPPORTED');
+    }
+    enqueue({ kind: MessageKind.PHOTO, text: null, blob, previewUrl: URL.createObjectURL(blob) });
+    return null;
+  }
+
+  /** Same `clientMessageId`, so a send that did reach the server is not doubled (CHA-9). */
+  function retry(clientMessageId: string) {
+    const local = locals.value.find((item) => item.clientMessageId === clientMessageId);
+    if (local?.state === 'failed') void deliver(local);
+  }
+
+  function discard(clientMessageId: string) {
+    dropLocals((local) => local.clientMessageId === clientMessageId);
+  }
+
+  // ── Typing (CHA-19) ────────────────────────────────────────────────────
+
+  let typingSentAt = 0;
+  let typingOn = false;
+
+  function typing() {
+    if (status.value !== 'ready') return;
+    const now = Date.now();
+    if (now - typingSentAt < TYPING_THROTTLE_MS) return;
+    typingSentAt = now;
+    typingOn = true;
+    void typingMutation.execute({ conversationId, isTyping: true });
+  }
+
+  function stopTyping() {
+    if (!typingOn) return;
+    typingOn = false;
+    typingSentAt = 0;
+    void typingMutation.execute({ conversationId, isTyping: false });
+  }
+
+  let typingTimer: ReturnType<typeof setTimeout> | null = null;
+  function showTyping(active: boolean) {
+    if (typingTimer) clearTimeout(typingTimer);
+    typingTimer = null;
+    otherTyping.value = active;
+    if (active) typingTimer = setTimeout(() => (otherTyping.value = false), TYPING_SHOW_MS);
+  }
+
+  const typingSub = useSubscription<TypingChangedSubscription, null>(
+    { query: TypingChangedDocument, variables: { conversationId } },
+    ({ data }) => {
+      const event = data?.typingChanged;
+      if (event && event.userId === conversation.value?.otherUserId) showTyping(event.isTyping);
+      return null;
+    },
+  );
+
+  // ── Read receipts (CHA-17, CHA-18) ─────────────────────────────────────
+
+  /** The newest message I have marked read here or on another device. */
+  let markedUpTo: string | null = null;
+
+  const readSub = useSubscription<ConversationReadSubscription, null>(
+    { query: ConversationReadDocument, variables: { conversationId } },
+    ({ data }) => {
+      const receipt = data?.conversationRead;
+      if (!receipt?.lastReadMessageId) return null;
+      if (receipt.userId === conversation.value?.otherUserId) {
+        if (isAfter(receipt.lastReadMessageId, otherLastReadId.value)) otherLastReadId.value = receipt.lastReadMessageId;
+      } else {
+        // Read on another of my devices.
+        markedUpTo = isAfter(receipt.lastReadMessageId, markedUpTo) ? receipt.lastReadMessageId : markedUpTo;
+        inbox.markedRead(conversationId);
+      }
+      return null;
+    },
+  );
+
+  // A subscription refused or dropped: check whether the conversation is still there.
+  watch([typingSub.error, readSub.error], ([typingError, readError]) => {
+    if (typingError || readError) void loadConversation();
+  });
+
+  const newestFromOther = computed(() => messages.value.findLast((message) => !message.mine)?.id ?? null);
+
+  async function markRead() {
+    const target = newestFromOther.value;
+    if (!target || !options.canRead.value || status.value !== 'ready' || !isAfter(target, markedUpTo)) return;
+    markedUpTo = target;
+    const { error } = await readMutation.execute({ conversationId, messageId: target });
+    if (isClosed(error)) return close();
+    if (error) {
+      markedUpTo = null;
+      return;
+    }
+    inbox.markedRead(conversationId);
+  }
+
+  watch([newestFromOther, options.canRead, status], () => void markRead());
+
+  // ── Live events ────────────────────────────────────────────────────────
+
+  const offEvent = onChatEvent((event) => {
+    if (event.type === 'resync') return void catchUp();
+    if (event.message.conversationId !== conversationId) return;
+    if (!event.message.mine) showTyping(false);
+    upsert([event.message]);
+  });
+
+  // MAT-31: a match change may have closed this conversation.
+  watch(version, () => void loadConversation());
+
+  /** A signed photo URL lasts 5 minutes: the message just newer than an expired one pages back to exactly it. */
+  const refreshed = new Set<string>();
+  async function refreshPhoto(messageId: string) {
+    if (refreshed.has(messageId)) return;
+    refreshed.add(messageId);
+    const index = messages.value.findIndex((message) => message.id === messageId);
+    if (index < 0) return;
+    const newer = messages.value[index + 1];
+    const { data } = await fetchMessages(newer ? { before: newer.id, first: 1 } : { first: 1 });
+    const fresh = data?.messages.data.find((message) => message.id === messageId);
+    if (fresh) upsert([fresh]);
+  }
+
+  // ── What the screen shows ──────────────────────────────────────────────
+
+  const bubbles = computed<ChatBubble[]>(() => {
+    const lastRead = otherLastReadId.value;
+    const server = messages.value.map<ChatBubble>((message) => ({
+      key: message.clientMessageId || message.id,
+      id: message.id,
+      clientMessageId: message.clientMessageId,
+      mine: message.mine,
+      kind: message.kind,
+      text: message.text ?? null,
+      photoUrl: message.photoUrl ?? null,
+      createdAt: message.createdAt,
+      status:
+        message.mine && message.status !== MessageStatus.SENDING && lastRead && lastRead >= message.id
+          ? MessageStatus.READ
+          : (message.status ?? null),
+      local: null,
+      errorKey: null,
+    }));
+    const pending = locals.value.map<ChatBubble>((local) => ({
+      key: local.clientMessageId,
+      id: null,
+      clientMessageId: local.clientMessageId,
+      mine: true,
+      kind: local.kind,
+      text: local.text,
+      photoUrl: local.previewUrl,
+      createdAt: local.createdAt,
+      status: MessageStatus.SENDING,
+      local: local.state,
+      errorKey: local.errorKey,
+    }));
+    return [...server, ...pending];
+  });
+
+  onMounted(() => {
+    inbox.activeId.value = conversationId;
+    void load();
+  });
+
+  onBeforeUnmount(() => {
+    offEvent();
+    stopTyping();
+    if (typingTimer) clearTimeout(typingTimer);
+    if (inbox.activeId.value === conversationId) inbox.activeId.value = null;
+    dropLocals(() => true);
+  });
+
+  return {
+    conversation,
+    status,
+    bubbles,
+    hasOlder,
+    loadingOlder,
+    otherTyping,
+    load,
+    loadOlder,
+    sendText,
+    sendPhoto,
+    retry,
+    discard,
+    typing,
+    stopTyping,
+    refreshPhoto,
+  };
+}

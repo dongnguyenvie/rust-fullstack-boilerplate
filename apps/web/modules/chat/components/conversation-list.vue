@@ -1,0 +1,70 @@
+<script setup lang="ts">
+import { ROUTES } from '~/config/routes';
+import { MessageKind } from '~/graphql/graphql';
+import { countLabel, mainPhoto, type ChatConversationItem } from '../chat-types';
+
+/**
+ * CHA-21, CHA-22: conversations with at least one message, latest first —
+ * photo, first name, last message, time and unread count. Used by the chat
+ * pages, the matches page and the desktop sidebar.
+ */
+defineProps<{ items: ChatConversationItem[]; activeId?: string | null }>();
+
+const { t, locale } = useI18n();
+
+/** MAT-21: ≤ 100 characters; a photo reads "📷 Photo"; mine starts with "You:". */
+function preview(item: ChatConversationItem): string {
+  const last = item.lastMessage;
+  if (!last) return '';
+  const body = last.kind === MessageKind.PHOTO ? t('chat.photoMessage') : (last.text ?? '').slice(0, 100);
+  return last.mine ? t('chat.youSaid', { text: body }) : body;
+}
+
+/** Today: the time; this week: the weekday; older: the date. */
+function when(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const date = new Date(iso);
+  const now = new Date();
+  if (date.toDateString() === now.toDateString()) {
+    return new Intl.DateTimeFormat(locale.value, { hour: 'numeric', minute: '2-digit' }).format(date);
+  }
+  const days = (now.getTime() - date.getTime()) / 86_400_000;
+  return new Intl.DateTimeFormat(locale.value, days < 6 ? { weekday: 'short' } : { day: 'numeric', month: 'short' }).format(date);
+}
+</script>
+
+<template>
+  <ul class="flex flex-col">
+    <li v-for="item in items" :key="item.id">
+      <NuxtLink
+        :to="ROUTES.app.conversation(item.id)"
+        class="flex items-center gap-3 rounded-2xl px-2 py-2.5 transition-colors hover:bg-muted"
+        :class="{ 'bg-muted': item.id === activeId }"
+        :aria-current="item.id === activeId ? 'page' : undefined"
+      >
+        <Avatar class="size-14 shrink-0">
+          <AvatarImage v-if="mainPhoto(item.other)" :src="mainPhoto(item.other)!" :alt="item.other?.firstName ?? ''" />
+          <AvatarFallback>{{ item.other?.firstName?.[0] ?? '' }}</AvatarFallback>
+        </Avatar>
+        <span class="min-w-0 flex-1">
+          <span class="flex items-baseline gap-2">
+            <span class="min-w-0 flex-1 truncate font-semibold">{{ item.other?.firstName ?? $t('chat.someone') }}</span>
+            <span class="shrink-0 text-xs text-muted-foreground">{{ when(item.lastMessageAt) }}</span>
+          </span>
+          <span class="flex items-center gap-2">
+            <span class="min-w-0 flex-1 truncate text-sm" :class="item.unreadCount ? 'font-semibold text-foreground' : 'text-muted-foreground'">
+              {{ preview(item) }}
+            </span>
+            <span
+              v-if="item.unreadCount"
+              class="flex min-w-6 shrink-0 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-bold text-primary-foreground"
+              :aria-label="$t('chat.unread', { count: item.unreadCount }, item.unreadCount)"
+            >
+              {{ countLabel(item.unreadCount) }}
+            </span>
+          </span>
+        </span>
+      </NuxtLink>
+    </li>
+  </ul>
+</template>

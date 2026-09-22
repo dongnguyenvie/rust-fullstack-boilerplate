@@ -1,6 +1,9 @@
 <script setup lang="ts">
-import { APP_NAV } from '~/config/routes';
+import { APP_NAV, ROUTES } from '~/config/routes';
 import { APP_NAV_ICONS } from '~/config/nav-icons';
+
+// CHA-20: the unread badge on the Chat tab.
+const chatUnread = useChatInbox().unreadLabel;
 
 const route = useRoute();
 
@@ -22,7 +25,16 @@ function isActive(path: string) {
           :class="isActive(item.to) ? 'text-primary' : 'text-muted-foreground hover:text-foreground'"
           :aria-current="isActive(item.to) ? 'page' : undefined"
         >
-          <component :is="APP_NAV_ICONS[item.icon]" class="size-6" />
+          <span class="relative">
+            <component :is="APP_NAV_ICONS[item.icon]" class="size-6" />
+            <span
+              v-if="item.to === ROUTES.app.chats && chatUnread"
+              class="absolute -right-3 -top-1.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground"
+              :aria-label="$t('chat.unreadBadge', { count: chatUnread })"
+            >
+              {{ chatUnread }}
+            </span>
+          </span>
           <span>{{ $t(item.labelKey) }}</span>
         </NuxtLink>
       </li>

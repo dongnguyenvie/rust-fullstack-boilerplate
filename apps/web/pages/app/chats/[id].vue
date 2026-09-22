@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { MessagesSquare } from 'lucide-vue-next';
-
-definePageMeta({ layout: 'app' });
+definePageMeta({ layout: 'app', fill: true });
 
 const route = useRoute();
 const id = computed(() => String(route.params.id));
 </script>
 
 <template>
-  <SharedPagePlaceholder page-key="app.conversation" :icon="MessagesSquare" :params="{ id }" />
+  <ChatPanes :active-id="id">
+    <ChatConversation :key="id" :conversation-id="id" />
+  </ChatPanes>
 </template>

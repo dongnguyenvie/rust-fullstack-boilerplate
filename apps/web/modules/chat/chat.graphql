@@ -1,0 +1,116 @@
+# Conversations, messages, read receipts and typing (CHA-1..32, WEB-56..66).
+fragment ChatMessageFields on ChatMessage {
+  id
+  conversationId
+  clientMessageId
+  kind
+  text
+  photoUrl
+  mine
+  status
+  createdAt
+}
+
+fragment ChatConversationFields on ChatConversation {
+  id
+  matchId
+  otherUserId
+  lastMessageAt
+  unreadCount
+  otherLastReadMessageId
+  lastMessage {
+    ...ChatMessageFields
+  }
+  other {
+    userId
+    firstName
+    age
+    photos {
+      id
+      url
+    }
+  }
+}
+
+query Conversations($first: Int, $after: String) {
+  conversations(first: $first, after: $after) {
+    data {
+      ...ChatConversationFields
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}
+
+query Conversation($conversationId: ID!) {
+  conversation(conversationId: $conversationId) {
+    ...ChatConversationFields
+  }
+}
+
+query Messages($conversationId: ID!, $first: Int, $before: ID, $after: ID) {
+  messages(conversationId: $conversationId, first: $first, before: $before, after: $after) {
+    data {
+      ...ChatMessageFields
+    }
+    pageInfo {
+      hasNextPage
+      hasPreviousPage
+    }
+  }
+}
+
+query UnreadSummary {
+  unreadSummary {
+    conversations
+    messages
+  }
+}
+
+mutation CreateChatPhotoUpload($input: CreateChatPhotoUploadInput!) {
+  createChatPhotoUpload(input: $input) {
+    uploadId
+    uploadUrl
+  }
+}
+
+mutation SendMessage($input: SendMessageInput!) {
+  sendMessage(input: $input) {
+    ...ChatMessageFields
+  }
+}
+
+mutation MarkConversationRead($conversationId: ID!, $messageId: ID!) {
+  markConversationRead(conversationId: $conversationId, messageId: $messageId) {
+    conversationId
+    lastReadMessageId
+  }
+}
+
+mutation SetTyping($conversationId: ID!, $isTyping: Boolean!) {
+  setTyping(conversationId: $conversationId, isTyping: $isTyping)
+}
+
+subscription MessageAdded {
+  messageAdded {
+    ...ChatMessageFields
+  }
+}
+
+subscription TypingChanged($conversationId: ID!) {
+  typingChanged(conversationId: $conversationId) {
+    conversationId
+    userId
+    isTyping
+  }
+}
+
+subscription ConversationRead($conversationId: ID!) {
+  conversationRead(conversationId: $conversationId) {
+    conversationId
+    userId
+    lastReadMessageId
+  }
+}

@@ -1,9 +1,14 @@
 <script setup lang="ts">
-import { MessageCircle } from 'lucide-vue-next';
+import { MessagesSquare } from 'lucide-vue-next';
 
-definePageMeta({ layout: 'app' });
+definePageMeta({ layout: 'app', fill: true });
+
+const { t } = useI18n();
+useHead({ title: () => `${t('pages.app.chat.title')} · ${t('brand.name')}` });
 </script>
 
 <template>
-  <SharedPagePlaceholder page-key="app.chat" :icon="MessageCircle" />
+  <ChatPanes>
+    <SharedEmptyState :icon="MessagesSquare" :title="$t('chat.pick.title')" :description="$t('chat.pick.body')" class="m-auto" />
+  </ChatPanes>
 </template>

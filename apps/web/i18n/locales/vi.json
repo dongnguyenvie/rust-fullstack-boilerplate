@@ -207,7 +207,6 @@
     "deckLabel": "Hồ sơ để quẹt",
     "nowShowing": "{name}, {age}",
     "widened": "Đang hiển thị một số người nằm ngoài cài đặt của bạn",
-    "matched": "Bạn và {name} đã tương hợp!",
     "keys": {
       "pass": "Bỏ qua",
       "like": "Thích",
@@ -294,14 +293,10 @@
         "emptyBody": "Khi bạn và ai đó cùng thích nhau, họ sẽ xuất hiện tại đây."
       },
       "chat": {
-        "title": "Trò chuyện",
-        "emptyTitle": "Chưa có cuộc trò chuyện",
-        "emptyBody": "Hãy chào một người tương hợp, các cuộc trò chuyện sẽ được liệt kê tại đây."
+        "title": "Trò chuyện"
       },
       "conversation": {
-        "title": "Cuộc trò chuyện",
-        "emptyTitle": "Chưa có tin nhắn",
-        "emptyBody": "Tin nhắn với người tương hợp này sẽ xuất hiện tại đây."
+        "title": "Cuộc trò chuyện"
       },
       "profile": {
         "title": "Hồ sơ",
@@ -800,9 +795,6 @@
     "messages": "Tin nhắn",
     "loadMore": "Xem thêm",
     "back": "Tương hợp",
-    "photoMessage": "📷 Ảnh",
-    "youSaid": "Bạn: {text}",
-    "unread": "{count} tin nhắn chưa đọc | {count} tin nhắn chưa đọc",
     "sidebar": {
       "matches": "Tương hợp",
       "messages": "Tin nhắn"
@@ -843,6 +835,53 @@
         "network": "Bạn đang ngoại tuyến. Hãy kiểm tra kết nối và thử lại.",
         "generic": "Đã có lỗi xảy ra. Hãy thử lại."
       }
+    }
+  },
+  "chat": {
+    "someone": "Người tương hợp",
+    "photoMessage": "📷 Ảnh",
+    "youSaid": "Bạn: {text}",
+    "unread": "{count} tin nhắn chưa đọc | {count} tin nhắn chưa đọc",
+    "unreadBadge": "{count} chưa đọc",
+    "loadMore": "Xem thêm",
+    "back": "Quay lại trò chuyện",
+    "empty": {
+      "title": "Chưa có cuộc trò chuyện nào",
+      "body": "Gửi tin nhắn cho một người tương hợp và cuộc trò chuyện sẽ hiện ở đây.",
+      "action": "Xem tương hợp"
+    },
+    "pick": {
+      "title": "Tin nhắn của bạn",
+      "body": "Chọn một cuộc trò chuyện để bắt đầu."
+    },
+    "emptyConversation": "Bạn và {name} đã tương hợp. Hãy chào nhau nhé!",
+    "typing": "{name} đang nhập",
+    "openPhoto": "Mở ảnh",
+    "photo": "Ảnh",
+    "photoDescription": "Một ảnh được gửi trong cuộc trò chuyện này.",
+    "dropPhoto": "Thả ảnh vào đây để gửi",
+    "retry": "Thử lại",
+    "discard": "Xóa",
+    "status": {
+      "sending": "Đang gửi…",
+      "sent": "Đã gửi",
+      "seen": "Đã xem"
+    },
+    "composer": {
+      "placeholder": "Nhập tin nhắn",
+      "send": "Gửi",
+      "photo": "Gửi ảnh",
+      "counter": "{count} / {max}"
+    },
+    "errors": {
+      "empty": "Hãy nhập tin nhắn trước.",
+      "tooLong": "Tin nhắn tối đa 1000 ký tự.",
+      "rateLimited": "Bạn đang gửi quá nhanh. Đợi một chút rồi thử lại.",
+      "photoUnsupported": "Không gửi được ảnh này. Hãy thử ảnh JPEG hoặc PNG.",
+      "photoTooLarge": "Ảnh này lớn hơn 10 MB.",
+      "photoRejected": "Ảnh này không được gửi vì vi phạm Nguyên tắc cộng đồng.",
+      "network": "Chưa gửi được. Hãy kiểm tra kết nối.",
+      "generic": "Chưa gửi được. Đã có lỗi xảy ra."
     }
   }
 }

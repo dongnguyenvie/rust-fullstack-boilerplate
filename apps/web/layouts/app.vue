@@ -4,12 +4,15 @@
 // stays in a phone-width column, the way the swipe deck is meant to be seen.
 // Pages with `wide: true` in their meta (profile, settings) get room for two columns.
 // From `lg` up a matches / messages sidebar sits next to the rail (except on
-// the matches page, which shows the same lists).
+// the matches page, which shows the same lists, and the chat pages, which
+// bring their own list). Pages with `fill: true` (chat) take the whole area.
 import { ROUTES } from '~/config/routes';
 
 useHead({ htmlAttrs: { class: 'theme-app' } });
 const route = useRoute();
-const showMatchesSidebar = computed(() => route.path !== ROUTES.app.matches);
+const showMatchesSidebar = computed(
+  () => route.path !== ROUTES.app.matches && route.path !== ROUTES.app.chats && !route.path.startsWith(`${ROUTES.app.chats}/`),
+);
 </script>
 
 <template>
@@ -20,7 +23,7 @@ const showMatchesSidebar = computed(() => route.path !== ROUTES.app.matches);
       <!-- Clears the fixed tab bar: h-16 plus the home-indicator inset. -->
       <main
         class="mx-auto w-full flex-1 pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0"
-        :class="route.meta.wide ? 'max-w-6xl' : 'max-w-2xl'"
+        :class="route.meta.fill ? 'max-w-none' : route.meta.wide ? 'max-w-6xl' : 'max-w-2xl'"
       >
         <slot />
       </main>
@@ -29,4 +32,5 @@ const showMatchesSidebar = computed(() => route.path !== ROUTES.app.matches);
   </div>
   <SharedAppAlerts />
   <MatchesMatchListener />
+  <ChatListener />
 </template>

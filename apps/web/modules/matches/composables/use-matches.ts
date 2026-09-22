@@ -9,10 +9,10 @@ const MATCHES_PAGE = 30;
 const LIKES_PAGE = 20;
 
 /**
- * The member's active matches (MAT-20..24), split into the two sections:
- * new matches (no message yet, newest first) and conversations (latest
- * message first). The API serves one list; the split happens here. Refetches
- * whenever a match is created or removed (MAT-29).
+ * The member's active matches (MAT-20..24). New matches (no message yet,
+ * newest first) come from here; the conversations section is the live chat
+ * inbox (`useChatInbox`). Refetches whenever a match is created or removed
+ * (MAT-29).
  */
 export function useMatches() {
   const items = ref<MatchItem[]>([]);
@@ -53,17 +53,12 @@ export function useMatches() {
   const newMatches = computed(() =>
     items.value.filter((item) => !item.lastMessage).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
   );
-  const conversations = computed(() =>
-    items.value
-      .filter((item) => item.lastMessage)
-      .sort((a, b) => b.lastMessage!.createdAt.localeCompare(a.lastMessage!.createdAt)),
-  );
 
   onMounted(load);
   watch(version, () => void load());
   useEventListener(window, 'focus', () => void load());
 
-  return { items, status, newMatches, conversations, hasMore: computed(() => !!cursor.value), loadingMore, load, loadMore, drop };
+  return { items, status, newMatches, hasMore: computed(() => !!cursor.value), loadingMore, load, loadMore, drop };
 }
 
 /**

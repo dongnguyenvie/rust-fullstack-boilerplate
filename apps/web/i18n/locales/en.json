@@ -207,7 +207,6 @@
     "deckLabel": "Profiles to swipe",
     "nowShowing": "{name}, {age}",
     "widened": "Showing people a bit outside your settings",
-    "matched": "It's a match with {name}!",
     "keys": {
       "pass": "Pass",
       "like": "Like",
@@ -294,14 +293,10 @@
         "emptyBody": "When you and someone else both like each other, they show up here."
       },
       "chat": {
-        "title": "Chat",
-        "emptyTitle": "No conversations yet",
-        "emptyBody": "Say hi to a match and your conversations will be listed here."
+        "title": "Chat"
       },
       "conversation": {
-        "title": "Conversation",
-        "emptyTitle": "No messages yet",
-        "emptyBody": "Messages with this match will appear here."
+        "title": "Conversation"
       },
       "profile": {
         "title": "Profile",
@@ -800,9 +795,6 @@
     "messages": "Messages",
     "loadMore": "Show more",
     "back": "Matches",
-    "photoMessage": "📷 Photo",
-    "youSaid": "You: {text}",
-    "unread": "{count} unread message | {count} unread messages",
     "sidebar": {
       "matches": "Matches",
       "messages": "Messages"
@@ -843,6 +835,53 @@
         "network": "You're offline. Check your connection and try again.",
         "generic": "Something went wrong. Try again."
       }
+    }
+  },
+  "chat": {
+    "someone": "Your match",
+    "photoMessage": "📷 Photo",
+    "youSaid": "You: {text}",
+    "unread": "{count} unread message | {count} unread messages",
+    "unreadBadge": "{count} unread",
+    "loadMore": "Show more",
+    "back": "Back to chats",
+    "empty": {
+      "title": "No conversations yet",
+      "body": "Send a message to a match and your conversation shows up here.",
+      "action": "See your matches"
+    },
+    "pick": {
+      "title": "Your messages",
+      "body": "Pick a conversation to start chatting."
+    },
+    "emptyConversation": "You matched with {name}. Say hi!",
+    "typing": "{name} is typing",
+    "openPhoto": "Open photo",
+    "photo": "Photo",
+    "photoDescription": "A photo sent in this conversation.",
+    "dropPhoto": "Drop a photo to send it",
+    "retry": "Retry",
+    "discard": "Remove",
+    "status": {
+      "sending": "Sending…",
+      "sent": "Sent",
+      "seen": "Seen"
+    },
+    "composer": {
+      "placeholder": "Type a message",
+      "send": "Send",
+      "photo": "Send a photo",
+      "counter": "{count} / {max}"
+    },
+    "errors": {
+      "empty": "Type a message first.",
+      "tooLong": "Messages can be up to 1000 characters.",
+      "rateLimited": "You're sending messages too fast. Wait a moment and try again.",
+      "photoUnsupported": "This photo can't be sent. Try a JPEG or PNG.",
+      "photoTooLarge": "This photo is over 10 MB.",
+      "photoRejected": "This photo wasn't sent because it breaks our Community Guidelines.",
+      "network": "Not sent. Check your connection.",
+      "generic": "Not sent. Something went wrong."
     }
   }
 }

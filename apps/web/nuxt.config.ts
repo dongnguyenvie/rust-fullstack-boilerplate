@@ -159,6 +159,7 @@ export default defineNuxtConfig({
     { path: '~/modules/discover/components', prefix: 'Discover' },
     { path: '~/modules/settings/components', prefix: 'Settings' },
     { path: '~/modules/matches/components', prefix: 'Matches' },
+    { path: '~/modules/chat/components', prefix: 'Chat' },
   ],
 
   imports: {

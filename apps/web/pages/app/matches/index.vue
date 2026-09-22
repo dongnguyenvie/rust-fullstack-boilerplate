@@ -9,6 +9,7 @@ const { t } = useI18n();
 useHead({ title: () => `${t('pages.app.matches.title')} · ${t('brand.name')}` });
 
 const matches = useMatches();
+const inbox = useChatInbox();
 const likes = useLikesYou();
 
 const likesImage = computed(() => {
@@ -66,7 +67,7 @@ const likesImage = computed(() => {
 
       <div class="flex flex-col gap-3">
         <h2 class="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{{ $t('matches.messages') }}</h2>
-        <MatchesConversationList v-if="matches.conversations.value.length" :items="matches.conversations.value" />
+        <ChatConversationList v-if="inbox.items.value.length" :items="inbox.items.value" />
         <SharedEmptyState
           v-else
           :icon="MessageCircle"
@@ -75,11 +76,11 @@ const likesImage = computed(() => {
           class="py-8"
         />
         <Button
-          v-if="matches.hasMore.value"
+          v-if="inbox.hasMore.value"
           variant="outline"
           class="mx-auto rounded-full"
-          :disabled="matches.loadingMore.value"
-          @click="matches.loadMore"
+          :disabled="inbox.loadingMore.value"
+          @click="inbox.loadMore"
         >
           {{ $t('matches.loadMore') }}
         </Button>

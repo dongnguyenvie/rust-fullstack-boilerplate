@@ -14,7 +14,7 @@ as mobile; this file lists only what is different or web-specific.
 | Area | Routes | Audience |
 |---|---|---|
 | Public | `/`, `/terms`, `/privacy`, `/community-guidelines`, `/support`, `/vi/...` | Anyone, indexable |
-| Member app | `/app/discover`, `/app/matches`, `/app/chats/:id`, `/app/likes`, `/app/profile`, `/app/profile/preview`, `/app/settings` | Signed-in members |
+| Member app | `/app/discover`, `/app/matches`, `/app/chats`, `/app/chats/:id`, `/app/likes`, `/app/profile`, `/app/profile/preview`, `/app/settings` | Signed-in members |
 | Admin | `/admin/**` ([Admin](/specs/heart-flint/admin)) | Admins |
 
 ## Parity with mobile
@@ -174,6 +174,25 @@ Code: `apps/web/pages/app/matches/**`, `apps/web/pages/app/likes.vue`,
 | WEB-53 | **Likes you** `/app/likes`: free and Plus see the count and the server-blurred tiles; a tile, and the note under them, say Gold is available in the mobile app (no price, no purchase, WEB-16). With `unlocked` (Gold, `LIKES_YOU`) the likers are cards, super likes badged; a card opens the full profile sheet; Pass / Like (and Super Like in the sheet) are normal swipes that take the card out at once, and a like that matches opens WEB-49. |
 | WEB-54 | **Match page** `/app/matches/<matchId>` (MAT-13): the full profile, "Send a message" and "Unmatch {name}". Unmatch asks first (it is silent for the other member and cannot be undone), then calls `unmatch` and returns to `/app/matches`; `NOT_FOUND` counts as done. An ended or foreign match shows "This match is no longer available". |
 | WEB-55 | The "new" dot and `markMatchSeen` (MAT-12) are not on the web yet: the API has no `markMatchSeen` and no `isNew` field. Until it does, the web shows no dots and opens It's-a-match only from the swipe result and the live event, not for unseen matches on app open. |
+
+## Chat
+
+Code: `apps/web/pages/app/chats/**`, `apps/web/modules/chat`. Same rules as mobile
+([Chat](/specs/heart-flint/chat)).
+
+| Rule | Value |
+|---|---|
+| WEB-56 | **Layout**: from 768 px `/app/chats` and `/app/chats/<conversationId>` show two panes, the conversation list (320 px) and the conversation; `/app/chats` alone shows "Pick a conversation". Below 768 px the list is the page and a conversation replaces it, with a back arrow. The matches sidebar (WEB-51) is hidden on chat pages, which bring their own list. |
+| WEB-57 | **List** (CHA-21, CHA-22): `conversations`, 30 per page with "Show more"; photo, first name ("Your match" while the profile is not visible), last message (≤ 100 characters, "📷 Photo", "You: …"), time (today: time; this week: weekday; older: date) and the unread count. The same list is the Messages section of `/app/matches` and the Messages tab of the sidebar. |
+| WEB-58 | **Live list**: one `messageAdded` subscription without `conversationId`, mounted in the app layout over the client-only `graphql-ws` socket, moves the conversation to the top with the new preview and counts it unread unless it is mine or open in a focused tab. A message for a conversation not in the list (its first) refetches the list and the matches (CHA-3). The list and `unreadSummary` are refetched after a reconnect, on tab focus / visibility, coming back online and after any match change (CHA-15). |
+| WEB-59 | **Unread badge** (CHA-20): `unreadSummary.messages` on the Chat tab of the rail and the phone tab bar, and as a `(n)` prefix of the browser tab title; `99+` above 99. |
+| WEB-60 | **Conversation**: the newest 50 messages, older pages of 50 as the top scrolls into view (reading position kept); day separators; the view stays at the bottom for new messages when it was there or the message is mine. The header links to the match page (WEB-54). After a reconnect or focus, `messages(after: <newest id>)` until `hasPreviousPage` is false (CHA-15). |
+| WEB-61 | **Sending** (CHA-6, CHA-9): optimistic; each message gets a `crypto.randomUUID()` `clientMessageId`, shown faded until the server copy (mutation result or `messageAdded`) replaces it. A failed send shows the reason (rate limit, too long, photo refused, offline, other) with Retry (same `clientMessageId`, so never doubled) and Remove. Text is trimmed and 1–1000 characters; a counter appears in the last 100. |
+| WEB-62 | **Keyboard**: `Enter` sends, `Shift+Enter` breaks the line, nothing is sent while an IME is composing. The deck's arrow keys never fire from the message box. |
+| WEB-63 | **Photos** (CHA-7): from the photo button (several files), a pasted image or a drop on the conversation. Each is re-encoded on a canvas as JPEG 0.85, longest side ≤ 1600 px, never upscaled (EXIF orientation applied, metadata dropped); files over 10 MB or that the browser cannot decode are refused before upload. Then `createChatPhotoUpload` → `PUT` → `sendMessage(photoUploadId)`; a retry after a successful PUT only resends the message. A photo opens full size in a lightbox. An expired signed URL (5 min) is refetched once by paging `messages(before: <next id>, first: 1)`. |
+| WEB-64 | **Typing** (CHA-19): `setTyping(true)` at most every 3 s while the box has text, `setTyping(false)` on send, blur, clearing the box and leaving. The other member's `typingChanged` shows three dots for up to 6 s unless refreshed; their next message hides them. |
+| WEB-65 | **Read** (CHA-11, CHA-17, CHA-18): `markConversationRead` up to the newest message from the other member, only while the bottom of the conversation is on screen and the tab is visible and focused; never twice for the same id. Under my last message: "Sending…", "Sent" or "Seen" (their `otherLastReadMessageId` and live `conversationRead`). A receipt of mine from another device clears the unread count. |
+| WEB-66 | **Closed** (CHA-24..29): `NOT_FOUND` (or `CONVERSATION_CLOSED`) from any chat operation, a refused subscription that the `conversation` refetch confirms, or a match change that leaves the conversation unreachable, removes it from the list and returns to `/app/chats` without a message. No web push (see below). |
 
 ## What the web does not do (MVP)
 
