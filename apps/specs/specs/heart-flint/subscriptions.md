@@ -93,6 +93,14 @@ Apple handling: `SUBSCRIBED`, `DID_RENEW`, `DID_CHANGE_RENEWAL_STATUS`, `DID_CHA
 | Who liked me | Gold-only views revert to the count and blurred photos. Likes received while Gold remain in the list and are visible again if they re-subscribe. |
 | Matches, chats, profile | Unchanged. Nothing is deleted. |
 
+## Mobile
+
+| Rule | Value |
+|---|---|
+| SUB-19 | Purchases use `expo-iap` (dev build, not Expo Go). The paywall is the `/paywall` modal with Plus / Gold tabs, the periods of the catalog with localised store prices (best value = longest period), restore, Terms / Privacy links and the stores' auto-renew disclosure. Entry points: like limit, super-like limit, rewind, likes-you grid, Settings → Subscription. |
+| SUB-20 | iOS sets `appAccountToken` and Android `obfuscatedAccountId` to the member id. A listener for the whole signed-in session sends every purchase (new, pending-then-purchased, or replayed on start) to `verifyAppStorePurchase` / `verifyPlayPurchase` and finishes it only after the server confirms. Cancel is silent, pending shows an info note, `PURCHASE_BELONGS_TO_ANOTHER_ACCOUNT` is explained. After success the paywall closes and the screens below refetch `mySubscription`, `swipeLimits` and `likesYou` on focus. |
+| SUB-21 | Settings → Subscription shows plan, renew / end date, store, a payment-issue note during `grace`, "Manage subscription" (the API `managementUrl`, else the store's subscriptions page) and "Restore purchases" (`restorePurchases` with the store's current transactions). Analytics: `paywall_viewed`, `purchase_started`, `purchase_failed`, `upsell_viewed`. |
+
 ## Web
 
 The web app shows the member's tier, renewal/expiry date and a note "Manage your

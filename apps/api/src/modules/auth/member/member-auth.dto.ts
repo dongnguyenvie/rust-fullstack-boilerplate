@@ -1,5 +1,6 @@
 import { Field, InputType, ObjectType } from '@nestjs/graphql';
-import { IsEnum, IsIn, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
+import { Type } from 'class-transformer';
+import { IsEnum, IsIn, IsOptional, IsString, IsUUID, MaxLength, ValidateNested } from 'class-validator';
 import { DevicePlatform, MemberStatus } from '@repo/core';
 
 @InputType()
@@ -28,15 +29,15 @@ export class VerifyEmailOtpInput {
   @Field() @IsUUID() challengeId: string;
   @Field() @IsString() @MaxLength(16) code: string;
   /** Required when the code creates a new account (ACC-25). */
-  @Field(() => ConsentInput, { nullable: true }) consent?: ConsentInput;
-  @Field(() => DeviceInput) device: DeviceInput;
+  @Field(() => ConsentInput, { nullable: true }) @IsOptional() @ValidateNested() @Type(() => ConsentInput) consent?: ConsentInput;
+  @Field(() => DeviceInput) @ValidateNested() @Type(() => DeviceInput) device: DeviceInput;
 }
 
 @InputType()
 export class SignInWithGoogleInput {
   @Field() @IsString() idToken: string;
-  @Field(() => ConsentInput, { nullable: true }) consent?: ConsentInput;
-  @Field(() => DeviceInput) device: DeviceInput;
+  @Field(() => ConsentInput, { nullable: true }) @IsOptional() @ValidateNested() @Type(() => ConsentInput) consent?: ConsentInput;
+  @Field(() => DeviceInput) @ValidateNested() @Type(() => DeviceInput) device: DeviceInput;
 }
 
 @InputType()
@@ -51,11 +52,11 @@ export class SignInWithAppleInput {
   /** The un-hashed nonce; the identity token carries its SHA-256. */
   @Field() @IsString() rawNonce: string;
   /** Apple sends the name on the first sign-in only. */
-  @Field(() => AppleFullNameInput, { nullable: true }) fullName?: AppleFullNameInput;
+  @Field(() => AppleFullNameInput, { nullable: true }) @IsOptional() @ValidateNested() @Type(() => AppleFullNameInput) fullName?: AppleFullNameInput;
   /** Exchanged for a refresh token so the grant can be revoked on deletion (ACC-17). */
   @Field({ nullable: true }) @IsOptional() @IsString() @MaxLength(512) authorizationCode?: string;
-  @Field(() => ConsentInput, { nullable: true }) consent?: ConsentInput;
-  @Field(() => DeviceInput) device: DeviceInput;
+  @Field(() => ConsentInput, { nullable: true }) @IsOptional() @ValidateNested() @Type(() => ConsentInput) consent?: ConsentInput;
+  @Field(() => DeviceInput) @ValidateNested() @Type(() => DeviceInput) device: DeviceInput;
 }
 
 @InputType()

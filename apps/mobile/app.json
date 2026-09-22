@@ -13,7 +13,7 @@
       "expo-secure-store",
       "expo-web-browser",
       "expo-apple-authentication",
-      "expo-device",
+      "expo-iap",
       "@sentry/react-native/expo",
       [
         "expo-image-picker",

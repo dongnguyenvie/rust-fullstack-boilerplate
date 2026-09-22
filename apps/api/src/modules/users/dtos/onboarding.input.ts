@@ -1,4 +1,5 @@
 import { Field, Float, InputType } from '@nestjs/graphql';
+import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   ArrayMinSize,
@@ -12,6 +13,7 @@ import {
   Matches,
   MaxLength,
   Validate,
+  ValidateNested,
 } from 'class-validator';
 import { Gender, Locale } from '@repo/core';
 import { CalendarDateScalar } from '@modules/@shared/scalars/time.scalars';
@@ -72,7 +74,7 @@ export class DeleteAccountInput {
 export class RestoreAccountInput {
   /** From `extensions.originalError.restoreToken` of the `ACCOUNT_PENDING_DELETION` sign-in error. */
   @Field() @IsString() @MaxLength(128) restoreToken: string;
-  @Field(() => DeviceInput) device: DeviceInput;
+  @Field(() => DeviceInput) @ValidateNested() @Type(() => DeviceInput) device: DeviceInput;
 }
 
 @InputType()

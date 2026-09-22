@@ -69,6 +69,8 @@ export default function SettingsScreen() {
       </SettingsSection>
 
       <SettingsSection title={t('settings.sections.app')}>
+        <SettingsRow label={t('subscriptions.settings.row')} onPress={() => router.push('/settings/subscription')} />
+        <Separator />
         <View className="gap-2 py-3">
           <Text>{t('common.language')}</Text>
           <Tabs value={i18n.language} onValueChange={(v) => void changeLanguage(v as Locale)}>

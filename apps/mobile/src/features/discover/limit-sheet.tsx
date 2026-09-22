@@ -1,8 +1,10 @@
+import { useRouter } from 'expo-router';
 import { Heart, RotateCcw, Star } from 'lucide-react-native';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
+import { useUpsellViewed, type PaywallEntry } from '@/features/subscriptions';
 import { BottomSheet } from './bottom-sheet';
 import { formatCountdown, useCountdown } from './use-countdown';
 
@@ -10,11 +12,11 @@ import { formatCountdown, useCountdown } from './use-countdown';
 export type LimitKind = 'likes' | 'superLikes' | 'rewind';
 
 const ICON = { likes: Heart, superLikes: Star, rewind: RotateCcw };
+const ENTRY: Record<LimitKind, PaywallEntry> = { likes: 'like_limit', superLikes: 'super_like_limit', rewind: 'rewind' };
 const COLOR = { likes: '#21D07C', superLikes: '#3CA3E8', rewind: '#F5B748' };
 
 /**
- * Limit reached: a live countdown to the reset and the upgrade pitch. The paywall is not
- * wired yet (M5), so the upgrade button only closes the sheet.
+ * Limit reached: a live countdown to the reset and the upgrade pitch that leads to the paywall.
  */
 export function LimitSheet({
   kind,
@@ -29,6 +31,8 @@ export function LimitSheet({
   onReset: () => void;
 }) {
   const { t } = useTranslation();
+  const router = useRouter();
+  useUpsellViewed(kind !== null, ENTRY[kind ?? 'likes']);
   const left = useCountdown(kind && kind !== 'rewind' ? resetsAt : null, onReset);
   const shown = kind ?? 'likes';
   const Icon = ICON[shown];
@@ -50,10 +54,14 @@ export function LimitSheet({
           </View>
         ) : null}
         <View className="w-full gap-2 pt-2">
-          <Button onPress={onClose}>
+          <Button
+            onPress={() => {
+              onClose();
+              router.push({ pathname: '/paywall', params: { entry: ENTRY[shown], tier: 'PLUS' } });
+            }}
+          >
             <Text>{t('discover.limits.upgrade')}</Text>
           </Button>
-          <Text className="text-center text-xs text-muted-foreground">{t('discover.limits.upgradeSoon')}</Text>
           <Button variant="ghost" onPress={onClose}>
             <Text>{t('discover.limits.notNow')}</Text>
           </Button>

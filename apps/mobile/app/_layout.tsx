@@ -10,6 +10,7 @@ import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useAuthRoute } from '@/features/auth';
 import { restoreLocale } from '@/features/i18n';
+import { PurchaseSync } from '@/features/subscriptions';
 import { sessionStore } from '@/features/session';
 import { GraphqlProvider, refreshSession } from '@/lib/graphql';
 import { initSentry, useObservability, wrapWithSentry } from '@/lib/observability';
@@ -28,7 +29,9 @@ function RootStack() {
 
   if (route === 'loading') return null;
   return (
-    <Stack screenOptions={{ headerShown: false }}>
+    <>
+      {route === 'tabs' ? <PurchaseSync /> : null}
+      <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="index" />
       <Stack.Protected guard={route === 'auth' || route === 'consent'}>
         <Stack.Screen name="(auth)" />
@@ -40,9 +43,11 @@ function RootStack() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="settings" />
         <Stack.Screen name="chat/[conversationId]" />
+        <Stack.Screen name="paywall" options={{ presentation: 'modal' }} />
         <Stack.Screen name="match" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
       </Stack.Protected>
-    </Stack>
+      </Stack>
+    </>
   );
 }
 
