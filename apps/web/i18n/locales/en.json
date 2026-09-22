@@ -244,7 +244,8 @@
         "body": "Your super likes refill at midnight."
       },
       "resetsIn": "More in",
-      "ok": "Got it"
+      "ok": "Got it",
+      "more": "Get more in the app"
     },
     "rewindUpsell": {
       "title": "Rewind your last swipe",
@@ -834,6 +835,72 @@
         "limit": "You're out of likes for now. Try again later.",
         "network": "You're offline. Check your connection and try again.",
         "generic": "Something went wrong. Try again."
+      },
+      "getGold": "Get Gold in the app"
+    }
+  },
+  "subscriptions": {
+    "title": "Subscription",
+    "viewPlan": "View my plan",
+    "planLabel": "Plan",
+    "statusLabel": "Status",
+    "renewsOn": "Renews on",
+    "endsOn": "Ends on",
+    "boughtIn": "Bought in",
+    "plan": {
+      "FREE": "Free",
+      "PLUS": "Plus",
+      "GOLD": "Gold"
+    },
+    "status": {
+      "active": "Active",
+      "ending": "Active, will not renew",
+      "grace": "Payment issue",
+      "ended": "Ended"
+    },
+    "store": {
+      "APP_STORE": "App Store",
+      "PLAY_STORE": "Google Play"
+    },
+    "graceNote": "Payment issue: update your payment method in the store you bought from to keep your plan.",
+    "freeNote": "You're on the Free plan. Plus and Gold are available in the Heart Flint app.",
+    "manage": {
+      "APP_STORE": "Manage your subscription in the App Store on your iPhone or iPad.",
+      "PLAY_STORE": "Manage your subscription in Google Play on your Android device."
+    },
+    "tiers": {
+      "plus": {
+        "name": "Plus",
+        "perk1": "Unlimited likes",
+        "perk2": "5 super likes a day",
+        "perk3": "Rewind your last swipe"
+      },
+      "gold": {
+        "name": "Gold",
+        "perk1": "Everything in Plus",
+        "perk2": "See who likes you",
+        "perk3": "Like them back and match at once",
+        "perk4": "Priority in discovery (coming later)"
+      }
+    },
+    "upsell": {
+      "scan": "Scan the code with your phone, or tap a badge on your phone. Subscriptions are bought in the app only.",
+      "close": "Not now",
+      "like_limit": {
+        "title": "Want unlimited likes?",
+        "body": "Plus and Gold remove the like limit. Get them in the Heart Flint app."
+      },
+      "super_like_limit": {
+        "title": "Want more super likes?",
+        "body": "Plus and Gold give you 5 super likes a day. Get them in the Heart Flint app."
+      },
+      "rewind": {
+        "title": "Rewind your last swipe",
+        "body": "Rewind comes with Plus and Gold. Get it in the Heart Flint app."
+      },
+      "likes_you": {
+        "title": "See who likes you with Gold",
+        "body": "Get Heart Flint Gold in the mobile app to see everyone who likes you and match with them at once."
       }
     }
   },

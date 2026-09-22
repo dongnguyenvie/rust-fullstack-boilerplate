@@ -92,6 +92,7 @@ const swipeActions = [
       <div class="flex flex-col items-center gap-2 rounded-2xl bg-muted p-5 text-center">
         <p class="font-semibold">{{ $t('matches.likesYou.goldTitle') }}</p>
         <p class="text-sm text-muted-foreground">{{ $t('matches.likesYou.goldBody') }}</p>
+        <Button size="sm" class="rounded-full" @click="upsellOpen = true">{{ $t('matches.likesYou.getGold') }}</Button>
       </div>
     </template>
 
@@ -155,16 +156,6 @@ const swipeActions = [
       @swipe="(action) => selected && swipe(selected, action)"
     />
 
-    <Dialog v-model:open="upsellOpen">
-      <DialogContent class="max-w-sm rounded-2xl text-center">
-        <DialogHeader class="items-center text-center sm:text-center">
-          <DialogTitle>{{ $t('matches.likesYou.goldTitle') }}</DialogTitle>
-          <DialogDescription>{{ $t('matches.likesYou.goldBody') }}</DialogDescription>
-        </DialogHeader>
-        <DialogFooter class="sm:justify-center">
-          <Button class="rounded-full" @click="upsellOpen = false">{{ $t('matches.likesYou.ok') }}</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <SubscriptionsUpsellDialog v-model:open="upsellOpen" entry="likes_you" />
   </div>
 </template>

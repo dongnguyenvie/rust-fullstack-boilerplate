@@ -10,6 +10,7 @@ import type { LimitKind } from '../composables/use-deck';
 const props = defineProps<{ kind: LimitKind; resetsAt: string | null }>();
 const open = defineModel<boolean>('open', { required: true });
 const emit = defineEmits<{ expired: [] }>();
+const upsellOpen = ref(false);
 
 const countdown = useResetCountdown(() => props.resetsAt);
 watch(countdown.expired, (expired) => {
@@ -40,8 +41,10 @@ watch(countdown.expired, (expired) => {
         </span>
       </p>
       <DialogFooter class="sm:justify-center">
-        <Button class="rounded-full" @click="open = false">{{ $t('discover.limit.ok') }}</Button>
+        <Button variant="outline" class="rounded-full" @click="open = false">{{ $t('discover.limit.ok') }}</Button>
+        <Button class="rounded-full" @click="((open = false), (upsellOpen = true))">{{ $t('discover.limit.more') }}</Button>
       </DialogFooter>
     </DialogContent>
   </Dialog>
+  <SubscriptionsUpsellDialog v-model:open="upsellOpen" :entry="kind === 'like' ? 'like_limit' : 'super_like_limit'" />
 </template>

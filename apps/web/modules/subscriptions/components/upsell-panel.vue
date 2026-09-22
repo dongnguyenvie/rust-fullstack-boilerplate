@@ -1,0 +1,41 @@
+<script setup lang="ts">
+import { Check } from 'lucide-vue-next';
+
+/**
+ * What Plus and Gold unlock and where to get the app (WEB-16): store badges
+ * everywhere, a QR code to each store on desktop. No prices, no checkout.
+ */
+const config = useRuntimeConfig();
+const stores = computed(() =>
+  [
+    { key: 'appStore', url: String(config.public.appStoreUrl ?? '') },
+    { key: 'playStore', url: String(config.public.playStoreUrl ?? '') },
+  ].filter((store) => store.url),
+);
+</script>
+
+<template>
+  <div class="flex flex-col gap-4 text-left">
+    <div class="grid gap-3 sm:grid-cols-2">
+      <section v-for="tier in ['plus', 'gold'] as const" :key="tier" class="rounded-2xl bg-muted p-4">
+        <h3 class="mb-2 font-semibold">{{ $t(`subscriptions.tiers.${tier}.name`) }}</h3>
+        <ul class="flex flex-col gap-1.5 text-sm">
+          <li v-for="index in tier === 'plus' ? 3 : 4" :key="index" class="flex gap-2">
+            <Check class="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+            {{ $t(`subscriptions.tiers.${tier}.perk${index}`) }}
+          </li>
+        </ul>
+      </section>
+    </div>
+    <MarketingStoreBadges />
+    <div v-if="stores.length" class="hidden justify-center gap-6 md:flex">
+      <SubscriptionsStoreQr
+        v-for="store in stores"
+        :key="store.key"
+        :url="store.url"
+        :label="$t(`landing.stores.${store.key}.name`)"
+      />
+    </div>
+    <p class="text-center text-xs text-muted-foreground">{{ $t('subscriptions.upsell.scan') }}</p>
+  </div>
+</template>

@@ -39,6 +39,7 @@ export const ROUTES = {
     profile: '/app/profile',
     profilePreview: '/app/profile/preview',
     settings: '/app/settings',
+    subscription: '/app/settings/subscription',
   },
   /** Admin console — needs a session with an admin role. */
   admin: {

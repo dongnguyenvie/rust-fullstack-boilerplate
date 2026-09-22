@@ -112,6 +112,7 @@ export default defineNuxtConfig({
       'app/profile/index': false,
       'app/profile/preview': false,
       'app/settings/index': false,
+      'app/settings/subscription': false,
       'app/matches/index': false,
       'app/matches/[id]': false,
       'app/chats/index': false,
@@ -160,6 +161,7 @@ export default defineNuxtConfig({
     { path: '~/modules/settings/components', prefix: 'Settings' },
     { path: '~/modules/matches/components', prefix: 'Matches' },
     { path: '~/modules/chat/components', prefix: 'Chat' },
+    { path: '~/modules/subscriptions/components', prefix: 'Subscriptions' },
   ],
 
   imports: {

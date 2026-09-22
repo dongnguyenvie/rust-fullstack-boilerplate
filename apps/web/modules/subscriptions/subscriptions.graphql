@@ -1,0 +1,10 @@
+query MySubscription {
+  mySubscription {
+    plan
+    status
+    expiresAt
+    willRenew
+    store
+    managementUrl
+  }
+}

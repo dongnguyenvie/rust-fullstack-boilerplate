@@ -609,6 +609,7 @@ export type Mutation = {
   /** Update a role */
   admin_updateRole: Admin_RoleDataOutput;
   admin_updateUserPrivileges: Admin_UpdateUserPrivilegesDataOutput;
+  blockUser: Scalars['Boolean']['output'];
   closeSupportRequest: SupportRequestOutput;
   completeOnboarding: Me;
   confirmBirthday: Me;
@@ -630,6 +631,7 @@ export type Mutation = {
   refreshSession: AuthPayload;
   registerPushToken: Scalars['Boolean']['output'];
   reorderPhotos: PhotoListOutput;
+  reportUser: Scalars['Boolean']['output'];
   requestEmailChange: EmailChangeRequest;
   requestEmailOtp: EmailOtpChallenge;
   resendTwoFactorEmail: ResendTwoFactorEmailOutput;
@@ -712,6 +714,11 @@ export type MutationAdmin_UpdateRoleArgs = {
 
 export type MutationAdmin_UpdateUserPrivilegesArgs = {
   input: Admin_UpdateUserPrivilegesInput;
+};
+
+
+export type MutationBlockUserArgs = {
+  userId: Scalars['ID']['input'];
 };
 
 
@@ -810,6 +817,11 @@ export type MutationRegisterPushTokenArgs = {
 
 export type MutationReorderPhotosArgs = {
   input: ReorderPhotosInput;
+};
+
+
+export type MutationReportUserArgs = {
+  input: ReportUserInput;
 };
 
 
@@ -1186,6 +1198,7 @@ export type Query = {
   mySubscription: MySubscription;
   notificationPreferences: NotificationPreferences;
   profile: PublicProfile;
+  reportableContacts: Array<ReportableContact>;
   subscriptionProducts: Array<SubscriptionProduct>;
   supportRequests: SupportRequestConnection;
   swipeLimits: SwipeLimits;
@@ -1295,6 +1308,43 @@ export type RefreshSessionInput = {
 
 export type ReorderPhotosInput = {
   photoIds: Array<Scalars['ID']['input']>;
+};
+
+/** Where a report was filed from (SAF-9) */
+export enum ReportContext {
+  CHAT = 'CHAT',
+  MATCH = 'MATCH',
+  PAST_CONTACT = 'PAST_CONTACT',
+  PROFILE = 'PROFILE'
+}
+
+/** Why a member is reported (safety.md Reasons) */
+export enum ReportReason {
+  FAKE_PROFILE = 'FAKE_PROFILE',
+  HARASSMENT = 'HARASSMENT',
+  INAPPROPRIATE_MESSAGES = 'INAPPROPRIATE_MESSAGES',
+  INAPPROPRIATE_PHOTOS = 'INAPPROPRIATE_PHOTOS',
+  OFFLINE_BEHAVIOR = 'OFFLINE_BEHAVIOR',
+  OTHER = 'OTHER',
+  SPAM_SCAM = 'SPAM_SCAM',
+  UNDERAGE = 'UNDERAGE'
+}
+
+export type ReportUserInput = {
+  context: ReportContext;
+  conversationId?: InputMaybe<Scalars['ID']['input']>;
+  details?: InputMaybe<Scalars['String']['input']>;
+  reason: ReportReason;
+  userId: Scalars['ID']['input'];
+};
+
+export type ReportableContact = {
+  endedAt: Scalars['DateTime']['output'];
+  firstName?: Maybe<Scalars['String']['output']>;
+  matchId: Scalars['ID']['output'];
+  matchedAt: Scalars['DateTime']['output'];
+  photo?: Maybe<PhotoOutput>;
+  userId: Scalars['ID']['output'];
 };
 
 export type RequestEmailChangeInput = {
@@ -2142,6 +2192,11 @@ export type DeleteAccountMutationVariables = Exact<{
 
 export type DeleteAccountMutation = { deleteAccount: { deletedAt: string, purgeAt: string } };
 
+export type MySubscriptionQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type MySubscriptionQuery = { mySubscription: { plan: SubscriptionTier, status?: EntitlementStatus | null, expiresAt?: string | null, willRenew: boolean, store?: SubscriptionStore | null, managementUrl?: string | null } };
+
 export type SubmitSupportRequestMutationVariables = Exact<{
   input: SubmitSupportRequestInput;
 }>;
@@ -2218,4 +2273,5 @@ export const UnlinkIdentityDocument = {"kind":"Document","definitions":[{"kind":
 export const RevokeSessionDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"RevokeSession"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"id"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"revokeSession"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"id"},"value":{"kind":"Variable","name":{"kind":"Name","value":"id"}}}]}]}}]} as unknown as DocumentNode<RevokeSessionMutation, RevokeSessionMutationVariables>;
 export const SignOutEverywhereDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SignOutEverywhere"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"signOutEverywhere"}}]}}]} as unknown as DocumentNode<SignOutEverywhereMutation, SignOutEverywhereMutationVariables>;
 export const DeleteAccountDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"DeleteAccount"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"DeleteAccountInput"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"deleteAccount"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"deletedAt"}},{"kind":"Field","name":{"kind":"Name","value":"purgeAt"}}]}}]}}]} as unknown as DocumentNode<DeleteAccountMutation, DeleteAccountMutationVariables>;
+export const MySubscriptionDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"MySubscription"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"mySubscription"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"plan"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}},{"kind":"Field","name":{"kind":"Name","value":"willRenew"}},{"kind":"Field","name":{"kind":"Name","value":"store"}},{"kind":"Field","name":{"kind":"Name","value":"managementUrl"}}]}}]}}]} as unknown as DocumentNode<MySubscriptionQuery, MySubscriptionQueryVariables>;
 export const SubmitSupportRequestDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SubmitSupportRequest"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"SubmitSupportRequestInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"submitSupportRequest"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}}]}}]}}]} as unknown as DocumentNode<SubmitSupportRequestMutation, SubmitSupportRequestMutationVariables>;

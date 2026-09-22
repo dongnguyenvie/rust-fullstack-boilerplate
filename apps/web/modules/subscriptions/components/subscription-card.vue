@@ -1,0 +1,66 @@
+<script setup lang="ts">
+import { EntitlementStatus, SubscriptionStore } from '@repo/core';
+import { useMySubscription } from '../composables/use-my-subscription';
+
+/** Settings → Subscription (SUB web section): status only, nothing to buy. */
+const { t, locale } = useI18n();
+const { subscription, loadFailed, load } = useMySubscription();
+
+const paid = computed(() => !!subscription.value && subscription.value.plan !== 'FREE');
+const planName = computed(() => t(`subscriptions.plan.${subscription.value?.plan ?? 'FREE'}`));
+const storeName = computed(() =>
+  subscription.value?.store === SubscriptionStore.PLAY_STORE ? t('subscriptions.store.PLAY_STORE') : t('subscriptions.store.APP_STORE'),
+);
+const date = computed(() =>
+  subscription.value?.expiresAt
+    ? new Intl.DateTimeFormat(locale.value, { dateStyle: 'long' }).format(new Date(subscription.value.expiresAt))
+    : null,
+);
+const status = computed(() => {
+  const s = subscription.value;
+  if (!s || !s.status) return null;
+  if (s.status === EntitlementStatus.GRACE) return 'grace';
+  if (s.status === EntitlementStatus.ACTIVE) return s.willRenew ? 'active' : 'ending';
+  return 'ended';
+});
+</script>
+
+<template>
+  <Card>
+    <CardHeader>
+      <CardTitle>{{ $t('subscriptions.title') }}</CardTitle>
+    </CardHeader>
+    <CardContent class="flex flex-col gap-4">
+      <SharedLoadError v-if="loadFailed" @retry="load" />
+      <Skeleton v-else-if="!subscription" class="h-24 w-full" />
+      <template v-else>
+        <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+          <dt class="text-muted-foreground">{{ $t('subscriptions.planLabel') }}</dt>
+          <dd class="font-semibold">{{ planName }}</dd>
+          <template v-if="paid && status">
+            <dt class="text-muted-foreground">{{ $t('subscriptions.statusLabel') }}</dt>
+            <dd>{{ $t(`subscriptions.status.${status}`) }}</dd>
+          </template>
+          <template v-if="paid && date">
+            <dt class="text-muted-foreground">
+              {{ $t(subscription.willRenew ? 'subscriptions.renewsOn' : 'subscriptions.endsOn') }}
+            </dt>
+            <dd>{{ date }}</dd>
+          </template>
+          <template v-if="paid && subscription.store">
+            <dt class="text-muted-foreground">{{ $t('subscriptions.boughtIn') }}</dt>
+            <dd>{{ storeName }}</dd>
+          </template>
+        </dl>
+        <p v-if="status === 'grace'" class="rounded-xl bg-muted p-3 text-sm">{{ $t('subscriptions.graceNote') }}</p>
+        <p v-if="paid" class="text-sm text-muted-foreground">
+          {{ $t(subscription.store === 'PLAY_STORE' ? 'subscriptions.manage.PLAY_STORE' : 'subscriptions.manage.APP_STORE') }}
+        </p>
+        <template v-else>
+          <p class="text-sm text-muted-foreground">{{ $t('subscriptions.freeNote') }}</p>
+          <SubscriptionsUpsellPanel />
+        </template>
+      </template>
+    </CardContent>
+  </Card>
+</template>

@@ -244,7 +244,8 @@
         "body": "Lượt siêu thích sẽ được làm mới lúc nửa đêm."
       },
       "resetsIn": "Có thêm sau",
-      "ok": "Đã hiểu"
+      "ok": "Đã hiểu",
+      "more": "Lấy thêm trong ứng dụng"
     },
     "rewindUpsell": {
       "title": "Hoàn tác lần quẹt vừa rồi",
@@ -834,6 +835,72 @@
         "limit": "Bạn đã hết lượt thích. Hãy thử lại sau.",
         "network": "Bạn đang ngoại tuyến. Hãy kiểm tra kết nối và thử lại.",
         "generic": "Đã có lỗi xảy ra. Hãy thử lại."
+      },
+      "getGold": "Lấy Gold trong ứng dụng"
+    }
+  },
+  "subscriptions": {
+    "title": "Gói đăng ký",
+    "viewPlan": "Xem gói của tôi",
+    "planLabel": "Gói",
+    "statusLabel": "Trạng thái",
+    "renewsOn": "Gia hạn vào",
+    "endsOn": "Kết thúc vào",
+    "boughtIn": "Mua tại",
+    "plan": {
+      "FREE": "Miễn phí",
+      "PLUS": "Plus",
+      "GOLD": "Gold"
+    },
+    "status": {
+      "active": "Đang hoạt động",
+      "ending": "Đang hoạt động, sẽ không gia hạn",
+      "grace": "Lỗi thanh toán",
+      "ended": "Đã kết thúc"
+    },
+    "store": {
+      "APP_STORE": "App Store",
+      "PLAY_STORE": "Google Play"
+    },
+    "graceNote": "Lỗi thanh toán: hãy cập nhật phương thức thanh toán trong cửa hàng bạn đã mua để giữ gói.",
+    "freeNote": "Bạn đang dùng gói Miễn phí. Plus và Gold có trong ứng dụng Heart Flint.",
+    "manage": {
+      "APP_STORE": "Quản lý gói đăng ký trong App Store trên iPhone hoặc iPad.",
+      "PLAY_STORE": "Quản lý gói đăng ký trong Google Play trên thiết bị Android."
+    },
+    "tiers": {
+      "plus": {
+        "name": "Plus",
+        "perk1": "Thích không giới hạn",
+        "perk2": "5 siêu thích mỗi ngày",
+        "perk3": "Hoàn tác lượt vuốt gần nhất"
+      },
+      "gold": {
+        "name": "Gold",
+        "perk1": "Mọi thứ trong Plus",
+        "perk2": "Xem ai đã thích bạn",
+        "perk3": "Thích lại và ghép đôi ngay",
+        "perk4": "Ưu tiên trong khám phá (sắp có)"
+      }
+    },
+    "upsell": {
+      "scan": "Quét mã bằng điện thoại, hoặc chạm vào biểu tượng cửa hàng trên điện thoại. Gói chỉ được mua trong ứng dụng.",
+      "close": "Để sau",
+      "like_limit": {
+        "title": "Muốn thích không giới hạn?",
+        "body": "Plus và Gold bỏ giới hạn lượt thích. Hãy lấy chúng trong ứng dụng Heart Flint."
+      },
+      "super_like_limit": {
+        "title": "Muốn thêm siêu thích?",
+        "body": "Plus và Gold có 5 siêu thích mỗi ngày. Hãy lấy chúng trong ứng dụng Heart Flint."
+      },
+      "rewind": {
+        "title": "Hoàn tác lượt vuốt gần nhất",
+        "body": "Hoàn tác có trong Plus và Gold. Hãy lấy trong ứng dụng Heart Flint."
+      },
+      "likes_you": {
+        "title": "Xem ai thích bạn với Gold",
+        "body": "Dùng Heart Flint Gold trong ứng dụng di động để xem mọi người đã thích bạn và ghép đôi ngay."
       }
     }
   },

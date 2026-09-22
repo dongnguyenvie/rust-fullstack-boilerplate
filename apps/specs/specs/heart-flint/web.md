@@ -70,7 +70,9 @@ as mobile; this file lists only what is different or web-specific.
 | WEB-13 | The web session is one of the member's devices in "Sessions"; sign out ends it only. |
 | WEB-14 | `/app/**` requires a session; unauthenticated visitors are redirected to sign-in and returned after. |
 | WEB-15 | A web client below `minVersion.web` is told to refresh (hard reload) rather than shown a store link. |
-| WEB-16 | The web never shows prices or store links for purchase except in the "Manage in the app" note of the subscription status. |
+| WEB-16 | The web never shows prices or a checkout. It shows store badges (plain links on phones, plus a QR code per configured store from `md` up) only in the "get it in the app" upsell and the Free-plan card of the subscription screen. |
+| WEB-16a | **Subscription** `/app/settings/subscription` (linked from Settings): plan, status, renews/ends date, store it was bought in, a payment-issue note during `GRACE`, and the "manage in the App Store / Google Play" help text; Free members see what Plus and Gold unlock and the badges. `mySubscription` is refetched on window focus, so a purchase made in the app applies on its own. |
+| WEB-16b | **Upsell dialog** (like limit, super-like limit, rewind, likes-you tiles): what Plus and Gold unlock, badges and QR codes; no prices. Opened from the limit dialog ("Get more in the app"), the rewind button and the likes-you tiles / Gold note. Each open tracks `upsell_viewed { entry_point: like_limit \| super_like_limit \| rewind \| likes_you }`. |
 
 ## Tokens and the API client
 
