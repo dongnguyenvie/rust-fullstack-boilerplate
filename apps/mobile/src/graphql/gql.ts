@@ -53,6 +53,10 @@ type Documents = {
     "\n  query MyMainPhoto {\n    myPhotos {\n      data {\n        id\n        url\n      }\n    }\n  }\n": typeof types.MyMainPhotoDocument,
     "\n  subscription MatchCreated {\n    matchCreated {\n      ...MatchFields\n    }\n  }\n": typeof types.MatchCreatedDocument,
     "\n  subscription MatchRemoved {\n    matchRemoved {\n      matchId\n    }\n  }\n": typeof types.MatchRemovedDocument,
+    "\n  mutation RegisterPushToken($token: String!, $deviceId: String!, $platform: DevicePlatform!) {\n    registerPushToken(token: $token, deviceId: $deviceId, platform: $platform)\n  }\n": typeof types.RegisterPushTokenDocument,
+    "\n  mutation UnregisterPushToken($token: String!) {\n    unregisterPushToken(token: $token)\n  }\n": typeof types.UnregisterPushTokenDocument,
+    "\n  query NotificationPreferences {\n    notificationPreferences {\n      newMatch\n      newMessage\n      superLike\n    }\n  }\n": typeof types.NotificationPreferencesDocument,
+    "\n  mutation UpdateNotificationPreferences($input: UpdateNotificationPreferencesInput!) {\n    updateNotificationPreferences(input: $input) {\n      newMatch\n      newMessage\n      superLike\n    }\n  }\n": typeof types.UpdateNotificationPreferencesDocument,
     "\n  fragment OnboardingMeFields on Me {\n    id\n    status\n    firstName\n    birthday\n    birthdayConfirmedAt\n    gender\n    interestedIn\n    onboarding {\n      completed\n      nextStep\n    }\n  }\n": typeof types.OnboardingMeFieldsFragmentDoc,
     "\n  query OnboardingMe {\n    me {\n      ...OnboardingMeFields\n    }\n  }\n": typeof types.OnboardingMeDocument,
     "\n  mutation UpdateOnboarding($input: UpdateOnboardingInput!) {\n    updateOnboarding(input: $input) {\n      ...OnboardingMeFields\n    }\n  }\n": typeof types.UpdateOnboardingDocument,
@@ -131,6 +135,10 @@ const documents: Documents = {
     "\n  query MyMainPhoto {\n    myPhotos {\n      data {\n        id\n        url\n      }\n    }\n  }\n": types.MyMainPhotoDocument,
     "\n  subscription MatchCreated {\n    matchCreated {\n      ...MatchFields\n    }\n  }\n": types.MatchCreatedDocument,
     "\n  subscription MatchRemoved {\n    matchRemoved {\n      matchId\n    }\n  }\n": types.MatchRemovedDocument,
+    "\n  mutation RegisterPushToken($token: String!, $deviceId: String!, $platform: DevicePlatform!) {\n    registerPushToken(token: $token, deviceId: $deviceId, platform: $platform)\n  }\n": types.RegisterPushTokenDocument,
+    "\n  mutation UnregisterPushToken($token: String!) {\n    unregisterPushToken(token: $token)\n  }\n": types.UnregisterPushTokenDocument,
+    "\n  query NotificationPreferences {\n    notificationPreferences {\n      newMatch\n      newMessage\n      superLike\n    }\n  }\n": types.NotificationPreferencesDocument,
+    "\n  mutation UpdateNotificationPreferences($input: UpdateNotificationPreferencesInput!) {\n    updateNotificationPreferences(input: $input) {\n      newMatch\n      newMessage\n      superLike\n    }\n  }\n": types.UpdateNotificationPreferencesDocument,
     "\n  fragment OnboardingMeFields on Me {\n    id\n    status\n    firstName\n    birthday\n    birthdayConfirmedAt\n    gender\n    interestedIn\n    onboarding {\n      completed\n      nextStep\n    }\n  }\n": types.OnboardingMeFieldsFragmentDoc,
     "\n  query OnboardingMe {\n    me {\n      ...OnboardingMeFields\n    }\n  }\n": types.OnboardingMeDocument,
     "\n  mutation UpdateOnboarding($input: UpdateOnboardingInput!) {\n    updateOnboarding(input: $input) {\n      ...OnboardingMeFields\n    }\n  }\n": types.UpdateOnboardingDocument,
@@ -340,6 +348,22 @@ export function graphql(source: "\n  subscription MatchCreated {\n    matchCreat
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  subscription MatchRemoved {\n    matchRemoved {\n      matchId\n    }\n  }\n"): (typeof documents)["\n  subscription MatchRemoved {\n    matchRemoved {\n      matchId\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation RegisterPushToken($token: String!, $deviceId: String!, $platform: DevicePlatform!) {\n    registerPushToken(token: $token, deviceId: $deviceId, platform: $platform)\n  }\n"): (typeof documents)["\n  mutation RegisterPushToken($token: String!, $deviceId: String!, $platform: DevicePlatform!) {\n    registerPushToken(token: $token, deviceId: $deviceId, platform: $platform)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation UnregisterPushToken($token: String!) {\n    unregisterPushToken(token: $token)\n  }\n"): (typeof documents)["\n  mutation UnregisterPushToken($token: String!) {\n    unregisterPushToken(token: $token)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query NotificationPreferences {\n    notificationPreferences {\n      newMatch\n      newMessage\n      superLike\n    }\n  }\n"): (typeof documents)["\n  query NotificationPreferences {\n    notificationPreferences {\n      newMatch\n      newMessage\n      superLike\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation UpdateNotificationPreferences($input: UpdateNotificationPreferencesInput!) {\n    updateNotificationPreferences(input: $input) {\n      newMatch\n      newMessage\n      superLike\n    }\n  }\n"): (typeof documents)["\n  mutation UpdateNotificationPreferences($input: UpdateNotificationPreferencesInput!) {\n    updateNotificationPreferences(input: $input) {\n      newMatch\n      newMessage\n      superLike\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

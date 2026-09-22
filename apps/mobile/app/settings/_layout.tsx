@@ -8,6 +8,7 @@ export default function SettingsLayout() {
   return (
     <Stack screenOptions={{ headerTintColor: BRAND, headerBackButtonDisplayMode: 'minimal', headerShadowVisible: false }}>
       <Stack.Screen name="index" options={{ title: t('settings.title') }} />
+      <Stack.Screen name="notifications" options={{ title: t('notifications.settings.title') }} />
       <Stack.Screen name="email" options={{ title: t('settings.email.title') }} />
       <Stack.Screen name="sign-in-methods" options={{ title: t('settings.methods.title') }} />
       <Stack.Screen name="subscription" options={{ title: t('subscriptions.settings.title') }} />

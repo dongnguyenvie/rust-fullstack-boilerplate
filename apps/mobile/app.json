@@ -24,7 +24,8 @@
         }
       ],
       ["expo-location", { "locationWhenInUsePermission": "Heart Flint uses your location to show you people nearby. Others only see a distance, never your exact location." }],
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      ["expo-notifications", { "color": "#7444C0", "defaultChannel": "messages" }]
     ],
     "experiments": { "typedRoutes": true },
     "ios": { "bundleIdentifier": "app.heartflint.mobile", "supportsTablet": false, "usesAppleSignIn": true },

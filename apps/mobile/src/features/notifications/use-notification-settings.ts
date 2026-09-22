@@ -1,0 +1,65 @@
+import { useCallback, useEffect, useState } from 'react';
+import { AppState } from 'react-native';
+import { useClient, useQuery } from 'urql';
+import { NotificationPreferencesQuery, UpdateNotificationPreferencesMutation } from './notifications.graphql';
+import { readPushPermission, registerPush, requestPushPermission, type PushPermission } from './push';
+
+export type PreferenceKey = 'newMatch' | 'newMessage' | 'superLike';
+type Preferences = Record<PreferenceKey, boolean>;
+
+/** NTF-13: per-type toggles, stored on the member; all on until changed. */
+export function useNotificationPreferences() {
+  const client = useClient();
+  const [{ data, fetching, error }, refetch] = useQuery({ query: NotificationPreferencesQuery, requestPolicy: 'cache-and-network' });
+  const [local, setLocal] = useState<Partial<Preferences>>({});
+  const [failed, setFailed] = useState(false);
+  const server = data?.notificationPreferences;
+  const preferences: Preferences = {
+    newMatch: local.newMatch ?? server?.newMatch ?? true,
+    newMessage: local.newMessage ?? server?.newMessage ?? true,
+    superLike: local.superLike ?? server?.superLike ?? true,
+  };
+
+  // Optimistic: the switch moves at once and goes back if the API refuses.
+  async function toggle(key: PreferenceKey, value: boolean) {
+    setFailed(false);
+    setLocal((prev) => ({ ...prev, [key]: value }));
+    const result = await client.mutation(UpdateNotificationPreferencesMutation, { input: { [key]: value } }).toPromise();
+    setLocal((prev) => {
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+    if (result.error) setFailed(true);
+  }
+
+  return {
+    preferences,
+    loading: fetching && !data,
+    loadError: !data && !!error,
+    failed,
+    toggle,
+    reload: () => refetch({ requestPolicy: 'network-only' }),
+  };
+}
+
+/** The OS permission, re-read when the app returns from the OS settings. */
+export function usePushPermission() {
+  const client = useClient();
+  const [permission, setPermission] = useState<PushPermission | null>(null);
+  const refresh = useCallback(() => readPushPermission().then(setPermission, () => setPermission(null)), []);
+
+  useEffect(() => {
+    void refresh();
+    const sub = AppState.addEventListener('change', (state) => state === 'active' && void refresh());
+    return () => sub.remove();
+  }, [refresh]);
+
+  const request = useCallback(async () => {
+    const next = await requestPushPermission();
+    setPermission(next);
+    if (next === 'granted') await registerPush(client).catch(() => undefined);
+  }, [client]);
+
+  return { permission, request };
+}

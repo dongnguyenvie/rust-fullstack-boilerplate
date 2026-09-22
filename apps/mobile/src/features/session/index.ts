@@ -6,4 +6,4 @@ export {
   type SessionStatus,
   type SessionTokens,
 } from './session-store';
-export { useSession, useSessionState } from './use-session';
+export { onBeforeSignOut, useSession, useSessionState } from './use-session';

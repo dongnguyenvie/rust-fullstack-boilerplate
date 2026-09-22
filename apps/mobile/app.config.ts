@@ -11,6 +11,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     ...config,
     name: config.name ?? 'Heart Flint',
     slug: config.slug ?? 'heart-flint',
+    // getExpoPushTokenAsync needs the EAS project id (NTF-7).
+    extra: { ...config.extra, eas: { ...config.extra?.eas, projectId: process.env.EAS_PROJECT_ID ?? config.extra?.eas?.projectId } },
     plugins: [
       ...(config.plugins ?? []),
       ...(iosUrlScheme ? [['@react-native-google-signin/google-signin', { iosUrlScheme }] as [string, unknown]] : []),

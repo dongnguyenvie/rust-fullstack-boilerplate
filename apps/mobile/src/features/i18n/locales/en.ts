@@ -476,6 +476,33 @@ export const en = {
       paymentIssue: 'Payment issue — update your payment method in your store account.',
     },
   },
+  notifications: {
+    channels: { matches: 'Matches', messages: 'Messages' },
+    prompt: {
+      title: 'Never miss a match',
+      body: 'Turn on notifications to know when you get a new match, a message or a Super Like. You can change this any time in Settings.',
+      allow: 'Turn on notifications',
+      skip: 'Not now',
+    },
+    settings: {
+      title: 'Notifications',
+      section: 'Push notifications',
+      types: {
+        newMatch: { title: 'New matches', body: 'When you and someone like each other.' },
+        newMessage: { title: 'Messages', body: 'When a match sends you a message.' },
+        superLike: { title: 'Super Likes', body: 'When someone Super Likes you.' },
+      },
+      hint: 'These choices apply on all your devices. Badges and your lists in the app stay up to date either way.',
+      offTitle: 'Notifications are off on this device',
+      deniedBody: 'Allow notifications for Heart Flint in your phone settings to get them.',
+      askBody: 'Allow notifications to hear about new matches and messages.',
+      openSettings: 'Open settings',
+      turnOn: 'Turn on',
+      loadError: 'Could not load your notification settings.',
+      retry: 'Try again',
+      saveFailed: 'Could not save that change. Please try again.',
+    },
+  },
   settings: {
     title: 'Settings',
     cancel: 'Cancel',

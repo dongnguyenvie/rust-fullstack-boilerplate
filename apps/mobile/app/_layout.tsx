@@ -10,6 +10,7 @@ import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useAuthRoute } from '@/features/auth';
 import { restoreLocale } from '@/features/i18n';
+import { PushSetup } from '@/features/notifications';
 import { PurchaseSync } from '@/features/subscriptions';
 import { sessionStore } from '@/features/session';
 import { GraphqlProvider, refreshSession } from '@/lib/graphql';
@@ -64,6 +65,7 @@ function RootLayout() {
           <GraphqlProvider>
             <StatusBar style="dark" />
             <RootStack />
+            <PushSetup />
             <PortalHost />
           </GraphqlProvider>
         </KeyboardProvider>

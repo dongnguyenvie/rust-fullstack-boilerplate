@@ -90,6 +90,22 @@ Implementation choices (not spelled out above):
 - Sign-out, revoking one session, sign-out everywhere, account deletion and purge delete tokens (auth emits `auth.signedOut` / `auth.signedOutEverywhere`). `DeviceNotRegistered` (ticket or receipt, receipts read 15 minutes after sending) sets `disabledAt`, which stops sends until the app registers again; a daily job deletes rows not seen for 90 days.
 - Failed sends are retried by the queue (3 attempts, exponential backoff).
 
+## Mobile app
+
+Code: `apps/mobile/src/features/notifications`, settings screen `app/settings/notifications.tsx`
+(Profile → Settings → Notifications), link rewriting `app/+native-intent.tsx`.
+
+| Rule | Value |
+|---|---|
+| NTF-19 | Pre-prompt (NTF-11): a full-screen explainer shown once per install, the first time a member who finished onboarding lands on Discover while the OS has not been asked. "Turn on notifications" opens the OS prompt; "Not now" closes it. Each outcome sends `push_permission_result` (`granted`, `denied`, `skipped`). |
+| NTF-20 | Registration (NTF-7): with the permission granted, the app sends `getExpoPushTokenAsync({ projectId })` (EAS project id from `extra.eas.projectId`, env `EAS_PROJECT_ID`) with its device id on start, on sign-in, on a token change and when it returns to the foreground (which also refreshes `lastSeenAt`). Simulators and builds without a project id skip push. |
+| NTF-21 | Sign-out on this device calls `unregisterPushToken` before the session is revoked, clears the badge and dismisses delivered notifications. |
+| NTF-22 | Android channels `matches` and `messages` (high importance, names in the app language) are created at start, before any prompt. |
+| NTF-23 | In the foreground a push is shown as a banner, except a message push for the conversation on screen, which shows nothing (NTF-2 is the server side of this). |
+| NTF-24 | Tapping a push opens `data.url` (falling back to the ids, then to Discover); a `heartflint://` link opened from another app goes to the same targets. `matches/<id>` opens the match profile, `chats/<id>` the conversation, `discover` the Discover tab. Signed out, in consent or in onboarding, the target is kept and opened once the member reaches the tabs (NTF-17). |
+| NTF-25 | The badge is cleared when the Chat tab is shown. |
+| NTF-26 | Settings shows the three toggles (NTF-13), saved at once and switched back if the save fails. When the OS permission is denied a banner offers "Open settings"; when it was never asked, "Turn on". |
+
 ## Acceptance
 
 1. A mutual like sends `new_match` to both members exactly once each (P5.4); with `newMatch` off for one, only the other receives it.
