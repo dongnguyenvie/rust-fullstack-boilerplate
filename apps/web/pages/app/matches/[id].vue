@@ -2,7 +2,7 @@
 import { ArrowLeft, HeartOff, MessageCircle } from 'lucide-vue-next';
 import { useMutation, useQuery } from 'villus';
 import { ROUTES } from '~/config/routes';
-import { MarkMatchSeenDocument, MatchDocument } from '~/graphql/graphql';
+import { MarkMatchSeenDocument, MatchDocument, ReportContext } from '~/graphql/graphql';
 import { AnalyticsEvent, track } from '~/modules/analytics/analytics';
 import { operationFailure } from '~/modules/auth/auth-errors';
 import { toCard } from '~/modules/matches/matches-types';
@@ -41,10 +41,22 @@ function messageTo() {
 
 <template>
   <section class="flex flex-col gap-4 px-4 py-4 sm:px-6 md:py-8">
-    <NuxtLink :to="ROUTES.app.matches" class="flex items-center gap-1 text-sm font-semibold text-muted-foreground hover:text-foreground">
-      <ArrowLeft class="size-4" />
-      {{ $t('matches.back') }}
-    </NuxtLink>
+    <div class="flex items-center justify-between gap-2">
+      <NuxtLink :to="ROUTES.app.matches" class="flex items-center gap-1 text-sm font-semibold text-muted-foreground hover:text-foreground">
+        <ArrowLeft class="size-4" />
+        {{ $t('matches.back') }}
+      </NuxtLink>
+      <SafetyActionsMenu
+        v-if="match && card"
+        :target="{
+          userId: match.other.userId,
+          name: card.firstName ?? null,
+          context: ReportContext.MATCH,
+          conversationId: match.conversationId,
+          leaveTo: ROUTES.app.matches,
+        }"
+      />
+    </div>
 
     <Skeleton v-if="query.isFetching.value && !match" class="aspect-[3/4] w-full max-w-md self-center rounded-3xl" />
 

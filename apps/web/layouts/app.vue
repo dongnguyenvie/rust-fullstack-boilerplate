@@ -33,4 +33,5 @@ const showMatchesSidebar = computed(
   <SharedAppAlerts />
   <MatchesMatchListener />
   <ChatListener />
+  <SafetyHost />
 </template>

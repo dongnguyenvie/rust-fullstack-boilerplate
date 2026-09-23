@@ -40,6 +40,8 @@ export const ROUTES = {
     profilePreview: '/app/profile/preview',
     settings: '/app/settings',
     subscription: '/app/settings/subscription',
+    /** Safety center: report a past match, guidelines (SAF-13, WEB-70). */
+    safety: '/app/safety',
   },
   /** Admin console — needs a session with an admin role. */
   admin: {

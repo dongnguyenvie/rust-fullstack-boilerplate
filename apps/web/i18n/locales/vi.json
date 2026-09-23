@@ -950,5 +950,64 @@
       "network": "Chưa gửi được. Hãy kiểm tra kết nối.",
       "generic": "Chưa gửi được. Đã có lỗi xảy ra."
     }
+  },
+  "safety": {
+    "someone": "người này",
+    "menu": "Tùy chọn khác cho {name}",
+    "cancel": "Hủy",
+    "block": {
+      "action": "Chặn {name}",
+      "title": "Chặn {name}?",
+      "body": "Hai bạn sẽ không còn thấy nhau ở bất kỳ đâu trên Heart Flint, tương hợp và cuộc trò chuyện sẽ kết thúc. {name} sẽ không được thông báo. Không thể hoàn tác.",
+      "confirm": "Chặn",
+      "done": "Đã chặn {name}."
+    },
+    "report": {
+      "action": "Báo cáo {name}",
+      "title": "Báo cáo {name}",
+      "reasonPrompt": "Vì sao bạn báo cáo người này? Họ sẽ không biết là bạn.",
+      "next": "Tiếp",
+      "back": "Quay lại",
+      "alsoBlocks": "Báo cáo cũng sẽ chặn {name}: hai bạn sẽ không còn thấy nhau và cuộc trò chuyện kết thúc.",
+      "details": "Bạn có muốn cho chúng tôi biết thêm? (không bắt buộc)",
+      "detailsRequired": "Hãy cho chúng tôi biết chuyện gì đã xảy ra",
+      "detailsPlaceholder": "Thêm chi tiết cho đội ngũ an toàn",
+      "evidenceNote": "Các tin nhắn gần đây trong cuộc trò chuyện này sẽ được gửi kèm cho đội ngũ an toàn.",
+      "submit": "Báo cáo và chặn",
+      "doneTitle": "Cảm ơn, chúng tôi sẽ xem xét",
+      "doneBody": "Đã chặn {name}. Đội ngũ của chúng tôi sẽ xem xét báo cáo của bạn.",
+      "close": "Xong"
+    },
+    "reasons": {
+      "FAKE_PROFILE": "Hồ sơ giả / không phải người thật",
+      "INAPPROPRIATE_PHOTOS": "Ảnh không phù hợp",
+      "INAPPROPRIATE_MESSAGES": "Tin nhắn không phù hợp hoặc xúc phạm",
+      "HARASSMENT": "Quấy rối hoặc đe dọa",
+      "SPAM_SCAM": "Spam, lừa đảo hoặc rao bán",
+      "UNDERAGE": "Có vẻ dưới 18 tuổi",
+      "OFFLINE_BEHAVIOR": "Hành vi xấu ngoài đời",
+      "OTHER": "Lý do khác"
+    },
+    "errors": {
+      "detailsRequired": "Vui lòng mô tả chuyện đã xảy ra.",
+      "rateLimited": "Hôm nay bạn đã gửi nhiều báo cáo. Vui lòng thử lại vào ngày mai hoặc liên hệ hỗ trợ.",
+      "network": "Bạn đang ngoại tuyến. Kiểm tra kết nối và thử lại.",
+      "generic": "Đã có lỗi xảy ra. Vui lòng thử lại.",
+      "gone": "Người này không còn trên Heart Flint."
+    },
+    "center": {
+      "title": "An toàn",
+      "settingsHint": "Báo cáo người bạn từng tương hợp và đọc Quy tắc cộng đồng.",
+      "open": "Mở trung tâm an toàn",
+      "pastTitle": "Báo cáo người bạn đã hủy tương hợp",
+      "pastBody": "Những người bạn đã tương hợp trong 180 ngày qua, dù ai kết thúc. Báo cáo cũng sẽ chặn họ.",
+      "empty": "Không có tương hợp cũ nào.",
+      "dates": "Tương hợp {matched} · kết thúc {ended}",
+      "report": "Báo cáo",
+      "helpTitle": "Giữ an toàn",
+      "helpBody": "Đọc những điều được phép trên Heart Flint, hoặc liên hệ chúng tôi nếu có vấn đề.",
+      "guidelines": "Quy tắc cộng đồng",
+      "support": "Liên hệ hỗ trợ"
+    }
   }
 }

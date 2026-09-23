@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { useMediaQuery } from '@vueuse/core';
 import { Heart, Star, X } from 'lucide-vue-next';
-import { SwipeAction } from '~/graphql/graphql';
+import { ReportContext, SwipeAction } from '~/graphql/graphql';
 import type { ProfileCardData } from '~/modules/profile-card/profile-card-types';
 
 /**
  * The top card's full profile: a side panel from `md` up, a bottom sheet on
- * phones. Pass, super like and like here close the sheet and swipe the card.
+ * phones. Pass, super like and like here close the sheet and swipe the card;
+ * the menu blocks or reports (SAF-1, SAF-9) and closes the sheet first.
  */
 defineProps<{ profile: ProfileCardData | null }>();
 const open = defineModel<boolean>('open', { required: true });
@@ -31,6 +32,12 @@ const actions = [
     >
       <SheetTitle class="sr-only">{{ $t('profileCard.label', { name: profile?.firstName ?? '' }) }}</SheetTitle>
       <SheetDescription class="sr-only">{{ $t('discover.keys.profileHint') }}</SheetDescription>
+      <SafetyActionsMenu
+        v-if="profile"
+        class="absolute left-3 top-3 z-10 bg-background/80 backdrop-blur"
+        :target="{ userId: profile.userId, name: profile.firstName ?? null, context: ReportContext.PROFILE }"
+        @select="open = false"
+      />
       <div v-if="profile" class="min-h-0 flex-1 overflow-y-auto">
         <ProfileCardFullProfile v-model:photo-index="photoIndex" :profile="profile" class="rounded-none shadow-none" />
       </div>

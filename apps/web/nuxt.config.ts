@@ -117,6 +117,7 @@ export default defineNuxtConfig({
       'app/matches/[id]': false,
       'app/chats/index': false,
       'app/chats/[id]': false,
+      'app/safety/index': false,
       'admin/index': false,
       'admin/admins': false,
       'admin/audit': false,
@@ -162,6 +163,7 @@ export default defineNuxtConfig({
     { path: '~/modules/matches/components', prefix: 'Matches' },
     { path: '~/modules/chat/components', prefix: 'Chat' },
     { path: '~/modules/subscriptions/components', prefix: 'Subscriptions' },
+    { path: '~/modules/safety/components', prefix: 'Safety' },
   ],
 
   imports: {

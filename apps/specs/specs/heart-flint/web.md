@@ -196,6 +196,19 @@ Code: `apps/web/pages/app/chats/**`, `apps/web/modules/chat`. Same rules as mobi
 | WEB-65 | **Read** (CHA-11, CHA-17, CHA-18): `markConversationRead` up to the newest message from the other member, only while the bottom of the conversation is on screen and the tab is visible and focused; never twice for the same id. Under my last message: "Sending…", "Sent" or "Seen" (their `otherLastReadMessageId` and live `conversationRead`). A receipt of mine from another device clears the unread count. |
 | WEB-66 | **Closed** (CHA-24..29): `NOT_FOUND` (or `CONVERSATION_CLOSED`) from any chat operation, a refused subscription that the `conversation` refetch confirms, or a match change that leaves the conversation unreachable, removes it from the list and returns to `/app/chats` without a message. No web push (see below). |
 
+## Safety
+
+[Safety](/specs/heart-flint/safety) SAF-1..17 on the web.
+
+| Rule | Value |
+|---|---|
+| WEB-67 | **Entry points** (SAF-1, SAF-9): a "…" menu with Report and Block on the full profile sheet (deck and Gold likes-you, context `PROFILE`), the match page `/app/matches/<id>` (`MATCH`, with the match's conversation id) and the chat header (`CHAT`, with the conversation id, SAF-12). Choosing an item closes the sheet first. The dialogs are mounted once in the app layout, so they and the report confirmation survive the navigation that follows. |
+| WEB-68 | **Block**: a confirm dialog (silent, permanent, ends the match and conversation) → `blockUser`. `NOT_FOUND` counts as done. Success shows "{name} is blocked." |
+| WEB-69 | **Report**: the eight reasons in the spec's order → an optional note (≤ 500 characters, with counter; required for "Something else") with "Reporting also blocks {name}" and, from a chat, a note that recent messages are attached → `reportUser` → "Thanks, we'll review this" until closed. `RATE_LIMITED` and `DETAILS_REQUIRED` are shown in the dialog; `NOT_FOUND` closes it with "This person is no longer on Heart Flint" and evicts them like a block. |
+| WEB-70 | **Eviction** (SAF-3): as soon as a block or report succeeds, the person leaves this tab's deck, likes-you, match lists and conversation list without waiting for a refetch, the lists then refetch, and the page goes to `/app/matches` (match page) or `/app/chats` (chat); from a profile sheet the deck stays. |
+| WEB-71 | **Safety center** `/app/safety`, linked from Settings: "Report someone you unmatched" lists `reportableContacts` (photo, first name, matched and ended dates) with Report only (`PAST_CONTACT`, SAF-13); it stands in for mobile's Settings → Past matches. Links to the Community Guidelines and Support open in a new tab. |
+| WEB-72 | **Moderation notice**: a warning from moderation (`myModerationNotices`) is shown as a blocking dialog after sign-in. Built in NOL-88. |
+
 ## What the web does not do (MVP)
 
 - No in-app purchase, no web checkout, no upgrade or cancel button.

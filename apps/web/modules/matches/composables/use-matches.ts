@@ -57,6 +57,11 @@ export function useMatches() {
   onMounted(load);
   watch(version, () => void load());
   useEventListener(window, 'focus', () => void load());
+  // SAF-3: a blocked member leaves the lists before the refetch lands.
+  const { blocked } = useSafety();
+  watch(blocked, (ids) => {
+    items.value = items.value.filter((item) => !ids.includes(item.other.userId));
+  });
 
   return { items, status, newMatches, hasMore: computed(() => !!cursor.value), loadingMore, load, loadMore, drop };
 }
@@ -111,6 +116,8 @@ export function useLikesYou() {
   onMounted(load);
   watch(version, () => void load());
   useEventListener(window, 'focus', () => void load());
+  const { blocked } = useSafety();
+  watch(blocked, (ids) => ids.forEach(drop));
 
   return {
     result,

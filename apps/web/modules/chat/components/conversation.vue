@@ -2,7 +2,7 @@
 import { useDocumentVisibility, useIntersectionObserver, useWindowFocus } from '@vueuse/core';
 import { ArrowLeft } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
-import { MessageStatus } from '~/graphql/graphql';
+import { MessageStatus, ReportContext } from '~/graphql/graphql';
 import { pushAlert } from '~/stores/alerts-store';
 import { mainPhoto, type ChatBubble } from '../chat-types';
 
@@ -162,6 +162,16 @@ function onDragOver(event: DragEvent) {
           </Avatar>
           <span class="truncate font-semibold">{{ name }}</span>
         </NuxtLink>
+        <SafetyActionsMenu
+          class="ml-auto shrink-0"
+          :target="{
+            userId: chat.conversation.value.otherUserId,
+            name: other?.firstName ?? null,
+            context: ReportContext.CHAT,
+            conversationId,
+            leaveTo: ROUTES.app.chats,
+          }"
+        />
       </template>
       <Skeleton v-else class="h-10 w-40 rounded-full" />
     </header>

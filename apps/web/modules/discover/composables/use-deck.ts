@@ -55,6 +55,12 @@ export function useDeck(options: { onMatch?: (match: DeckMatch) => void } = {}) 
   const swipeMutation = useMutation(SwipeDocument);
   const rewindMutation = useMutation(RewindDocument);
 
+  // SAF-3: someone blocked or reported from the profile leaves the deck at once.
+  const { blocked } = useSafety();
+  watch(blocked, (ids) => {
+    cards.value = cards.value.filter((card) => !ids.includes(card.userId));
+  });
+
   /** Paid members have no like cap (DIS-32), and only they can rewind (DIS-51). */
   const entitled = computed(() => limits.value !== null && limits.value.likesRemaining === null);
 

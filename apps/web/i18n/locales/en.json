@@ -950,5 +950,64 @@
       "network": "Not sent. Check your connection.",
       "generic": "Not sent. Something went wrong."
     }
+  },
+  "safety": {
+    "someone": "this person",
+    "menu": "More options for {name}",
+    "cancel": "Cancel",
+    "block": {
+      "action": "Block {name}",
+      "title": "Block {name}?",
+      "body": "You won't see each other anywhere in Heart Flint again, and your match and conversation end. {name} won't be told. This can't be undone.",
+      "confirm": "Block",
+      "done": "{name} is blocked."
+    },
+    "report": {
+      "action": "Report {name}",
+      "title": "Report {name}",
+      "reasonPrompt": "Why are you reporting this person? They won't know it was you.",
+      "next": "Next",
+      "back": "Back",
+      "alsoBlocks": "Reporting also blocks {name}: you won't see each other again and your conversation ends.",
+      "details": "Anything else we should know? (optional)",
+      "detailsRequired": "Tell us what happened",
+      "detailsPlaceholder": "Add details for our safety team",
+      "evidenceNote": "Recent messages from this conversation are attached for our safety team.",
+      "submit": "Report and block",
+      "doneTitle": "Thanks, we'll review this",
+      "doneBody": "{name} is blocked. Our team will look into your report.",
+      "close": "Done"
+    },
+    "reasons": {
+      "FAKE_PROFILE": "Fake profile / not a real person",
+      "INAPPROPRIATE_PHOTOS": "Inappropriate photos",
+      "INAPPROPRIATE_MESSAGES": "Inappropriate or offensive messages",
+      "HARASSMENT": "Harassment or threats",
+      "SPAM_SCAM": "Spam, scam or selling something",
+      "UNDERAGE": "Appears to be under 18",
+      "OFFLINE_BEHAVIOR": "Bad behaviour in person",
+      "OTHER": "Something else"
+    },
+    "errors": {
+      "detailsRequired": "Please describe what happened.",
+      "rateLimited": "You've sent a lot of reports today. Please try again tomorrow, or contact support.",
+      "network": "You're offline. Check your connection and try again.",
+      "generic": "Something went wrong. Please try again.",
+      "gone": "This person is no longer on Heart Flint."
+    },
+    "center": {
+      "title": "Safety",
+      "settingsHint": "Report someone you used to match with, and read our Community Guidelines.",
+      "open": "Open safety center",
+      "pastTitle": "Report someone you unmatched",
+      "pastBody": "People you matched with in the last 180 days, whoever ended the match. Reporting also blocks them.",
+      "empty": "No past matches to show.",
+      "dates": "Matched {matched} · ended {ended}",
+      "report": "Report",
+      "helpTitle": "Staying safe",
+      "helpBody": "Read what's allowed on Heart Flint, or contact us if something is wrong.",
+      "guidelines": "Community Guidelines",
+      "support": "Contact support"
+    }
   }
 }

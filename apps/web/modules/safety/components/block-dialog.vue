@@ -1,0 +1,51 @@
+<script setup lang="ts">
+import { useMutation } from 'villus';
+import { BlockUserDocument } from '~/graphql/graphql';
+import { pushAlert } from '~/stores/alerts-store';
+import { safetyOutcome } from '../safety-errors';
+import type { SafetyTarget } from '../safety-types';
+
+/**
+ * SAF-1..7: confirm, then `blockUser`. Silent for the other member and
+ * permanent (no unblock, SAF-6). `NOT_FOUND` counts as done: the account is
+ * gone either way.
+ */
+const props = defineProps<{ target: SafetyTarget }>();
+const open = defineModel<boolean>('open', { required: true });
+const emit = defineEmits<{ blocked: [] }>();
+
+const { t } = useI18n();
+const block = useMutation(BlockUserDocument);
+const name = computed(() => props.target.name ?? t('safety.someone'));
+
+async function confirm() {
+  const { error } = await block.execute({ userId: props.target.userId });
+  const outcome = safetyOutcome(error);
+  if (outcome !== 'done' && outcome !== 'gone') {
+    pushAlert(t(`safety.errors.${outcome === 'network' ? 'network' : 'generic'}`), { status: 'error' });
+    return;
+  }
+  open.value = false;
+  pushAlert(t('safety.block.done', { name: name.value }), { status: 'success' });
+  emit('blocked');
+}
+</script>
+
+<template>
+  <Dialog v-model:open="open">
+    <DialogContent class="max-w-sm rounded-2xl">
+      <DialogHeader>
+        <DialogTitle>{{ $t('safety.block.title', { name }) }}</DialogTitle>
+        <DialogDescription>{{ $t('safety.block.body', { name }) }}</DialogDescription>
+      </DialogHeader>
+      <DialogFooter class="gap-2">
+        <Button variant="outline" class="rounded-full" :disabled="block.isFetching.value" @click="open = false">
+          {{ $t('safety.cancel') }}
+        </Button>
+        <Button variant="destructive" class="rounded-full" :disabled="block.isFetching.value" @click="confirm">
+          {{ $t('safety.block.confirm') }}
+        </Button>
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>
+</template>
