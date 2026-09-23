@@ -27,9 +27,19 @@ export type AccountDeletion = {
   purgeAt: Scalars['DateTime']['output'];
 };
 
+export type AddBanEntryInput = {
+  kind: BanEntryKind;
+  note: Scalars['String']['input'];
+  reason: Scalars['String']['input'];
+  value: Scalars['String']['input'];
+};
+
 /** Action recorded by the admin audit log */
 export enum AdminAuditAction {
   APP_CONFIG_UPDATE = 'APP_CONFIG_UPDATE',
+  BAN_LIST_ADD = 'BAN_LIST_ADD',
+  BAN_LIST_REMOVE = 'BAN_LIST_REMOVE',
+  EVIDENCE_VIEW = 'EVIDENCE_VIEW',
   LEGAL_DOCUMENT_PUBLISH = 'LEGAL_DOCUMENT_PUBLISH',
   PHOTO_APPROVE = 'PHOTO_APPROVE',
   PHOTO_REJECT = 'PHOTO_REJECT',
@@ -42,12 +52,15 @@ export enum AdminAuditAction {
   USER_HIDE = 'USER_HIDE',
   USER_PRIVILEGES_SET = 'USER_PRIVILEGES_SET',
   USER_RESTORE = 'USER_RESTORE',
-  USER_ROLES_SET = 'USER_ROLES_SET'
+  USER_ROLES_SET = 'USER_ROLES_SET',
+  USER_SUSPEND = 'USER_SUSPEND',
+  USER_WARN = 'USER_WARN'
 }
 
 /** Entity type recorded by the admin audit log */
 export enum AdminAuditEntity {
   APP_CONFIG = 'APP_CONFIG',
+  BAN_ENTRY = 'BAN_ENTRY',
   LEGAL_DOCUMENT = 'LEGAL_DOCUMENT',
   PHOTO = 'PHOTO',
   REPORT = 'REPORT',
@@ -174,6 +187,29 @@ export type AuthUser = {
   id: Scalars['String']['output'];
   name?: Maybe<Scalars['String']['output']>;
   status: MemberStatus;
+};
+
+/** Identity kind behind a ban-list hash (ACC-70) */
+export enum BanEntryKind {
+  EMAIL = 'EMAIL',
+  PHONE = 'PHONE',
+  PROVIDER_SUBJECT = 'PROVIDER_SUBJECT'
+}
+
+export type BanEntryOutput = {
+  actionId?: Maybe<Scalars['ID']['output']>;
+  actorId?: Maybe<Scalars['ID']['output']>;
+  createdAt: Scalars['DateTime']['output'];
+  hashPrefix: Scalars['String']['output'];
+  id: Scalars['ID']['output'];
+  kind: BanEntryKind;
+  reason: Scalars['String']['output'];
+  userId?: Maybe<Scalars['ID']['output']>;
+};
+
+export type BanEntryPage = {
+  data: Array<BanEntryOutput>;
+  pageInfo: PageInfo;
 };
 
 export type ChatConversation = {
@@ -339,6 +375,12 @@ export type DiscoverySettingsOutput = {
   widenWhenEmpty: Scalars['Boolean']['output'];
 };
 
+/** How a dismissed report is stored (MOD-15) */
+export enum DismissReason {
+  NOT_A_VIOLATION = 'NOT_A_VIOLATION',
+  NO_ACTION = 'NO_ACTION'
+}
+
 export type EmailChangeRequest = {
   expiresAt: Scalars['DateTime']['output'];
   resendAvailableAt: Scalars['DateTime']['output'];
@@ -356,6 +398,11 @@ export enum EntitlementStatus {
   GRACE = 'GRACE',
   REVOKED = 'REVOKED'
 }
+
+export type EvidencePhoto = {
+  photoId?: Maybe<Scalars['ID']['output']>;
+  url: Scalars['String']['output'];
+};
 
 export type FileDataOutput = {
   data: FileOutput;
@@ -592,8 +639,52 @@ export type MetaOutput = {
   total: Scalars['Int']['output'];
 };
 
+export type ModerateUserInput = {
+  days?: InputMaybe<Scalars['Int']['input']>;
+  note: Scalars['String']['input'];
+  reason: Scalars['String']['input'];
+  reportId?: InputMaybe<Scalars['ID']['input']>;
+  type: ModerationActionType;
+  userId: Scalars['ID']['input'];
+};
+
+export type ModerationActionOutput = {
+  acknowledgedAt?: Maybe<Scalars['DateTime']['output']>;
+  actorId?: Maybe<Scalars['ID']['output']>;
+  createdAt: Scalars['DateTime']['output'];
+  expiresAt?: Maybe<Scalars['DateTime']['output']>;
+  id: Scalars['ID']['output'];
+  note: Scalars['String']['output'];
+  reason: Scalars['String']['output'];
+  reportId?: Maybe<Scalars['ID']['output']>;
+  type: ModerationActionType;
+  userId: Scalars['ID']['output'];
+};
+
+/** Sanction or its lifting (moderation.md Actions) */
+export enum ModerationActionType {
+  BAN = 'BAN',
+  RESTORE = 'RESTORE',
+  SUSPEND = 'SUSPEND',
+  WARN = 'WARN'
+}
+
+export type ModerationNotice = {
+  createdAt: Scalars['DateTime']['output'];
+  id: Scalars['ID']['output'];
+  type: ModerationActionType;
+};
+
+/** Queue priority (MOD-13) */
+export enum ModerationPriority {
+  NORMAL = 'NORMAL',
+  URGENT = 'URGENT'
+}
+
 export type Mutation = {
   acceptConsent: Scalars['Boolean']['output'];
+  acknowledgeModerationNotice: Scalars['Boolean']['output'];
+  addBanEntry: BanEntryOutput;
   /** Assign a role to a user */
   admin_assignRoleToUser: Admin_RoleDataOutput;
   /** Create a new role */
@@ -626,18 +717,22 @@ export type Mutation = {
   linkGoogleIdentity: MemberIdentity;
   markConversationRead: ConversationReadReceipt;
   markMatchSeen: Scalars['Boolean']['output'];
+  moderateUser: ModerationActionOutput;
   pauseProfile: MyProfile;
   publishLegalDocument: LegalDocumentOutput;
   refreshSession: AuthPayload;
   registerPushToken: Scalars['Boolean']['output'];
+  removeBanEntry: Scalars['Boolean']['output'];
   reorderPhotos: PhotoListOutput;
   reportUser: Scalars['Boolean']['output'];
   requestEmailChange: EmailChangeRequest;
   requestEmailOtp: EmailOtpChallenge;
   resendTwoFactorEmail: ResendTwoFactorEmailOutput;
+  resolveReport: ReportQueueItem;
   restoreAccount: AuthPayload;
   restorePurchases: MySubscription;
   resumeProfile: MyProfile;
+  reviewPhoto: PhotoQueueItem;
   revokeSession: Scalars['Boolean']['output'];
   rewind: RewindResult;
   sendMessage: ChatMessage;
@@ -671,6 +766,16 @@ export type Mutation = {
 
 export type MutationAcceptConsentArgs = {
   input: ConsentInput;
+};
+
+
+export type MutationAcknowledgeModerationNoticeArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type MutationAddBanEntryArgs = {
+  input: AddBanEntryInput;
 };
 
 
@@ -798,6 +903,11 @@ export type MutationMarkMatchSeenArgs = {
 };
 
 
+export type MutationModerateUserArgs = {
+  input: ModerateUserInput;
+};
+
+
 export type MutationPublishLegalDocumentArgs = {
   input: PublishLegalDocumentInput;
 };
@@ -812,6 +922,11 @@ export type MutationRegisterPushTokenArgs = {
   deviceId: Scalars['String']['input'];
   platform: DevicePlatform;
   token: Scalars['String']['input'];
+};
+
+
+export type MutationRemoveBanEntryArgs = {
+  input: RemoveBanEntryInput;
 };
 
 
@@ -840,6 +955,11 @@ export type MutationResendTwoFactorEmailArgs = {
 };
 
 
+export type MutationResolveReportArgs = {
+  input: ResolveReportInput;
+};
+
+
 export type MutationRestoreAccountArgs = {
   input: RestoreAccountInput;
 };
@@ -847,6 +967,11 @@ export type MutationRestoreAccountArgs = {
 
 export type MutationRestorePurchasesArgs = {
   input: RestorePurchasesInput;
+};
+
+
+export type MutationReviewPhotoArgs = {
+  input: ReviewPhotoInput;
 };
 
 
@@ -1086,8 +1211,20 @@ export type PhotoDataOutput = {
   data: PhotoOutput;
 };
 
+/** Moderator decision on a queued photo */
+export enum PhotoDecision {
+  APPROVE = 'APPROVE',
+  REJECT = 'REJECT'
+}
+
 export type PhotoIdInput = {
   id: Scalars['ID']['input'];
+};
+
+export type PhotoLabel = {
+  confidence: Scalars['Float']['output'];
+  name: Scalars['String']['output'];
+  parent: Scalars['String']['output'];
 };
 
 export type PhotoListOutput = {
@@ -1114,6 +1251,44 @@ export type PhotoOutput = {
   url: Scalars['String']['output'];
   width: Scalars['Int']['output'];
 };
+
+export type PhotoQueueItem = {
+  createdAt: Scalars['DateTime']['output'];
+  id: Scalars['ID']['output'];
+  imageUrl: Scalars['String']['output'];
+  kind: PhotoReviewKind;
+  labels: Array<PhotoLabel>;
+  messageId?: Maybe<Scalars['ID']['output']>;
+  ownerRejections: Scalars['Int']['output'];
+  photoId?: Maybe<Scalars['ID']['output']>;
+  priority: ModerationPriority;
+  provider: Scalars['String']['output'];
+  reason?: Maybe<Scalars['String']['output']>;
+  reviewedAt?: Maybe<Scalars['DateTime']['output']>;
+  reviewedBy?: Maybe<Scalars['ID']['output']>;
+  status: PhotoReviewStatus;
+  topConfidence?: Maybe<Scalars['Float']['output']>;
+  userId: Scalars['ID']['output'];
+};
+
+export type PhotoQueuePage = {
+  data: Array<PhotoQueueItem>;
+  pageInfo: PageInfo;
+};
+
+/** Profile or chat photo (MOD-11) */
+export enum PhotoReviewKind {
+  CHAT = 'CHAT',
+  PROFILE = 'PROFILE'
+}
+
+/** Screening state of a photo (MOD-3..6) */
+export enum PhotoReviewStatus {
+  APPROVED = 'APPROVED',
+  NEEDS_REVIEW = 'NEEDS_REVIEW',
+  REJECTED = 'REJECTED',
+  SCREENING = 'SCREENING'
+}
 
 export type PhotoUploadDataOutput = {
   data: PhotoUploadOutput;
@@ -1174,6 +1349,7 @@ export type Query = {
   /** List all users */
   admin_getUsers: Admin_GetUsersOutput;
   appStatus: AppStatusOutput;
+  banList: BanEntryPage;
   conversation: ChatConversation;
   conversations: ConversationPage;
   discoveryDeck: DiscoveryDeck;
@@ -1187,17 +1363,22 @@ export type Query = {
   matches: MatchPage;
   me: Me;
   messages: MessagePage;
+  moderationActions: Array<ModerationActionOutput>;
   /** Current user roles and permissions */
   myAccess: MyAccessDataOutput;
   myCardPreview: DeckCard;
   myDiscoverySettings: DiscoverySettingsOutput;
   myIdentities: Array<MemberIdentity>;
+  myModerationNotices: Array<ModerationNotice>;
   myPhotos: PhotoListOutput;
   myProfile: MyProfile;
   mySessions: Array<MemberSession>;
   mySubscription: MySubscription;
   notificationPreferences: NotificationPreferences;
+  photoQueue: PhotoQueuePage;
   profile: PublicProfile;
+  report: ReportDetail;
+  reportQueue: ReportQueuePage;
   reportableContacts: Array<ReportableContact>;
   subscriptionProducts: Array<SubscriptionProduct>;
   supportRequests: SupportRequestConnection;
@@ -1236,6 +1417,12 @@ export type QueryAdmin_GetUsersArgs = {
 export type QueryAppStatusArgs = {
   platform: DevicePlatform;
   version: Scalars['String']['input'];
+};
+
+
+export type QueryBanListArgs = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
 };
 
 
@@ -1292,8 +1479,31 @@ export type QueryMessagesArgs = {
 };
 
 
+export type QueryModerationActionsArgs = {
+  userId: Scalars['ID']['input'];
+};
+
+
+export type QueryPhotoQueueArgs = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+};
+
+
 export type QueryProfileArgs = {
   userId: Scalars['ID']['input'];
+};
+
+
+export type QueryReportArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type QueryReportQueueArgs = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  status?: InputMaybe<ReportStatus>;
 };
 
 
@@ -1304,6 +1514,11 @@ export type QuerySupportRequestsArgs = {
 export type RefreshSessionInput = {
   deviceId: Scalars['String']['input'];
   refreshToken: Scalars['String']['input'];
+};
+
+export type RemoveBanEntryInput = {
+  id: Scalars['ID']['input'];
+  note: Scalars['String']['input'];
 };
 
 export type ReorderPhotosInput = {
@@ -1318,6 +1533,71 @@ export enum ReportContext {
   PROFILE = 'PROFILE'
 }
 
+/** Dismiss a report or act on its target (MOD-15) */
+export enum ReportDecision {
+  ACTION = 'ACTION',
+  DISMISS = 'DISMISS'
+}
+
+export type ReportDetail = {
+  context: ReportContext;
+  conversationId?: Maybe<Scalars['ID']['output']>;
+  createdAt: Scalars['DateTime']['output'];
+  details?: Maybe<Scalars['String']['output']>;
+  evidence: Array<ReportEvidenceView>;
+  id: Scalars['ID']['output'];
+  lowTrust: Scalars['Boolean']['output'];
+  priority: ModerationPriority;
+  reasons: Array<ReportReason>;
+  reportedId: Scalars['ID']['output'];
+  reporterId: Scalars['ID']['output'];
+  resolution?: Maybe<ReportResolution>;
+  resolvedAt?: Maybe<Scalars['DateTime']['output']>;
+  resolvedBy?: Maybe<Scalars['ID']['output']>;
+  status: ReportStatus;
+  targetActions: Array<ModerationActionOutput>;
+  targetAutoHidden: Scalars['Boolean']['output'];
+  targetFirstName?: Maybe<Scalars['String']['output']>;
+  targetOpenReports: Scalars['Int']['output'];
+  targetReports: Array<ReportQueueItem>;
+  targetStatus: Scalars['String']['output'];
+};
+
+export type ReportEvidenceView = {
+  chatPhotos: Array<EvidencePhoto>;
+  chatSnapshot?: Maybe<Scalars['JSON']['output']>;
+  createdAt: Scalars['DateTime']['output'];
+  id: Scalars['ID']['output'];
+  photos: Array<EvidencePhoto>;
+  profileSnapshot?: Maybe<Scalars['JSON']['output']>;
+};
+
+export type ReportQueueItem = {
+  context: ReportContext;
+  conversationId?: Maybe<Scalars['ID']['output']>;
+  createdAt: Scalars['DateTime']['output'];
+  details?: Maybe<Scalars['String']['output']>;
+  id: Scalars['ID']['output'];
+  lowTrust: Scalars['Boolean']['output'];
+  priority: ModerationPriority;
+  reasons: Array<ReportReason>;
+  reportedId: Scalars['ID']['output'];
+  reporterId: Scalars['ID']['output'];
+  resolution?: Maybe<ReportResolution>;
+  resolvedAt?: Maybe<Scalars['DateTime']['output']>;
+  resolvedBy?: Maybe<Scalars['ID']['output']>;
+  status: ReportStatus;
+  targetAutoHidden: Scalars['Boolean']['output'];
+  targetFirstName?: Maybe<Scalars['String']['output']>;
+  targetOpenReports: Scalars['Int']['output'];
+  targetStatus: Scalars['String']['output'];
+};
+
+export type ReportQueuePage = {
+  data: Array<ReportQueueItem>;
+  pageInfo: PageInfo;
+};
+
 /** Why a member is reported (safety.md Reasons) */
 export enum ReportReason {
   FAKE_PROFILE = 'FAKE_PROFILE',
@@ -1328,6 +1608,24 @@ export enum ReportReason {
   OTHER = 'OTHER',
   SPAM_SCAM = 'SPAM_SCAM',
   UNDERAGE = 'UNDERAGE'
+}
+
+/** How moderation closed a report (MOD-15) */
+export enum ReportResolution {
+  BAN = 'BAN',
+  NOT_A_VIOLATION = 'NOT_A_VIOLATION',
+  NO_ACTION = 'NO_ACTION',
+  RESTORE = 'RESTORE',
+  SUSPEND = 'SUSPEND',
+  WARN = 'WARN'
+}
+
+/** Moderation state of a report */
+export enum ReportStatus {
+  ACTIONED = 'ACTIONED',
+  DISMISSED = 'DISMISSED',
+  IN_REVIEW = 'IN_REVIEW',
+  OPEN = 'OPEN'
 }
 
 export type ReportUserInput = {
@@ -1365,6 +1663,14 @@ export type ResendTwoFactorEmailOutput = {
   sent: Scalars['Boolean']['output'];
 };
 
+export type ResolveReportInput = {
+  action?: InputMaybe<SanctionInput>;
+  decision: ReportDecision;
+  dismissReason?: InputMaybe<DismissReason>;
+  note: Scalars['String']['input'];
+  reportId: Scalars['ID']['input'];
+};
+
 export type RestoreAccountInput = {
   device: DeviceInput;
   restoreToken: Scalars['String']['input'];
@@ -1374,6 +1680,12 @@ export type RestorePurchasesInput = {
   purchaseTokens?: InputMaybe<Array<Scalars['String']['input']>>;
   signedTransactions?: InputMaybe<Array<Scalars['String']['input']>>;
   store: SubscriptionStore;
+};
+
+export type ReviewPhotoInput = {
+  decision: PhotoDecision;
+  reason?: InputMaybe<Scalars['String']['input']>;
+  reviewId: Scalars['ID']['input'];
 };
 
 export type RewindResult = {
@@ -1415,6 +1727,12 @@ export type RolePermission = {
   permissionId: Scalars['String']['output'];
   role: Role;
   roleId: Scalars['String']['output'];
+};
+
+export type SanctionInput = {
+  days?: InputMaybe<Scalars['Int']['input']>;
+  reason: Scalars['String']['input'];
+  type: ModerationActionType;
 };
 
 export type SendMessageInput = {
