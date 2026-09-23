@@ -74,6 +74,8 @@ export default function SettingsScreen() {
         <Separator />
         <SettingsRow label={t('notifications.settings.title')} onPress={() => router.push('/settings/notifications')} />
         <Separator />
+        <SettingsRow label={t('safety.center.title')} onPress={() => router.push('/safety')} />
+        <Separator />
         <View className="gap-2 py-3">
           <Text>{t('common.language')}</Text>
           <Tabs value={i18n.language} onValueChange={(v) => void changeLanguage(v as Locale)}>

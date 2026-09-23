@@ -114,6 +114,16 @@ Implementation rules not stated above:
 
 Events (after commit): `safety.blocked`, `safety.reported` (with reasons, so moderation can re-screen photos for `INAPPROPRIATE_PHOTOS`, MOD-10), `safety.autoHidden`, `safety.flagged`.
 
+## Mobile client
+
+| Rule | Value |
+|---|---|
+| SAF-42 | Entry points: **Report {name}** and **Block {name}** at the end of the Discover full profile; the match profile's menu (with Unmatch); the conversation header's ⋯ menu. The past-contacts list is **Profile → Settings → Safety** (SAF-13), which also links the in-app Community Guidelines page (APP-14a). |
+| SAF-43 | **Block**: a confirm dialog ("You won't see each other again … They won't be told. This can't be undone.") then `blockUser`. `NOT_FOUND` counts as done (the member is gone anyway). |
+| SAF-44 | **Report**: reason list (the eight reasons above, in that order) → note step (optional, required for "Something else", 500 characters, says the member will also be blocked) → `reportUser` with `context` `PROFILE`, `MATCH`, `CHAT` (+ `conversationId`) or `PAST_CONTACT` → confirmation "Thanks, we'll review this" that says the member is blocked and will not know. The reason step links the Community Guidelines (closing the sheet, nothing is sent). |
+| SAF-45 | After a block, or when the report confirmation closes, the member leaves the client at once: the deck card (and rewind history), the match list row, the conversation row and unread count; likes-you refetches on focus. The match profile and the conversation then leave; the deck stays. While the report confirmation is up, the screen underneath stays even though the server already ended the match. |
+| SAF-46 | A rejected report (`RATE_LIMITED`, `DETAILS_REQUIRED`, network) keeps the note step open with the message; a failed block shows a toast. |
+
 ## Acceptance
 
 1. After A blocks B, neither appears in the other's discovery deck, "Likes you", matches or chat; B's request for A's profile by id returns `NOT_FOUND`.

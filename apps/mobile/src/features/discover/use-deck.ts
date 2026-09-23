@@ -176,6 +176,12 @@ export function useDeck({ onMatch, onLimit, onFailed }: Options) {
     [client, putBack, refreshLimits, loadPage],
   );
 
+  /** A blocked or reported member (SAF-3) leaves the deck without a swipe and cannot come back by rewind. */
+  const remove = useCallback((userId: string) => {
+    history.current = history.current.filter((h) => h.card.userId !== userId);
+    setCards((held) => held.filter((c) => c.userId !== userId));
+  }, []);
+
   /** DIS-50: undo the last swipe and put that card back on top. */
   const rewind = useCallback(async (): Promise<DeckError | null> => {
     setRewinding(true);
@@ -197,5 +203,5 @@ export function useDeck({ onMatch, onLimit, onFailed }: Options) {
     }
   }, [client, putBack, refreshLimits, loadPage]);
 
-  return { cards, status, error, widened, limits, returning, rewinding, swipe, rewind, reload, refreshLimits };
+  return { cards, status, error, widened, limits, returning, rewinding, swipe, rewind, remove, reload, refreshLimits };
 }

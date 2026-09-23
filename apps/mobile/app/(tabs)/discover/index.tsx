@@ -28,6 +28,7 @@ import {
   type SwipeMatch,
 } from '@/features/discover';
 import { celebrate } from '@/features/matches';
+import { onMemberBlocked, useSafetyFlow } from '@/features/safety';
 
 /** Wait for the full-profile sheet to slide away before the card flies out behind it. */
 const SHEET_CLOSE_MS = 250;
@@ -50,6 +51,16 @@ export default function DiscoverScreen() {
 
   const deck = useDeck({ onMatch, onLimit, onFailed });
   const { limits, status, cards } = deck;
+
+  // SAF-3: a member blocked or reported anywhere leaves the deck at once.
+  useEffect(() => onMemberBlocked(deck.remove), [deck.remove]);
+  const safety = useSafetyFlow({ onDone: () => undefined, onError: toast.show });
+  /** From the full profile: close it first, then the block confirm or the report sheet. */
+  function fromSheet(card: DeckCard, action: 'block' | 'report') {
+    setOpened(null);
+    const target = { userId: card.userId, name: card.firstName ?? '', context: 'PROFILE' as const };
+    setTimeout(() => (action === 'block' ? safety.askBlock(target) : safety.askReport(target)), SHEET_CLOSE_MS);
+  }
 
   // Refused before the card leaves: no likes or super likes left (DIS-31, DIS-41).
   const blocked = useSharedValue<Record<Direction, boolean>>({ left: false, right: false, up: false });
@@ -143,7 +154,15 @@ export default function DiscoverScreen() {
         </View>
       ) : null}
       <Toast message={toast.message} />
-      <DeckProfileSheet card={opened} onClose={() => setOpened(null)} onSwipe={swipeFromSheet} superLikesRemaining={limits?.superLikesRemaining} />
+      <DeckProfileSheet
+        card={opened}
+        onClose={() => setOpened(null)}
+        onSwipe={swipeFromSheet}
+        onReport={(card) => fromSheet(card, 'report')}
+        onBlock={(card) => fromSheet(card, 'block')}
+        superLikesRemaining={limits?.superLikesRemaining}
+      />
+      {safety.element}
       <LimitSheet
         kind={limit?.kind ?? null}
         resetsAt={limit?.resetsAt}

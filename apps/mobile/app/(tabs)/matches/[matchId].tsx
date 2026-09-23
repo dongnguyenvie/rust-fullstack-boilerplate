@@ -1,6 +1,6 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { EllipsisVertical, MessageCircle } from 'lucide-react-native';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -12,10 +12,11 @@ import { closeConversation, useOpenMatchChat } from '@/features/chat';
 import { Toast, useToast } from '@/features/discover';
 import { findMatch, MatchMenu, MatchQuery, removeMatch, UnmatchDialog, UnmatchMutation, useMatches } from '@/features/matches';
 import { nameAge, ProfileDetails } from '@/features/profile-card';
+import { useSafetyFlow } from '@/features/safety';
 
 const BRAND = '#7444C0';
 
-/** A match's full profile, from its avatar; the menu holds Unmatch (MAT-30). */
+/** A match's full profile, from its avatar; the menu holds Unmatch (MAT-30), Report and Block (SAF-1, SAF-9). */
 export default function MatchProfileScreen() {
   const { t } = useTranslation();
   const router = useRouter();
@@ -28,7 +29,15 @@ export default function MatchProfileScreen() {
   const [unmatchState, unmatch] = useMutation(UnmatchMutation);
   const [menu, setMenu] = useState(false);
   const [confirm, setConfirm] = useState(false);
-  const match = listed ?? fetched.data?.match;
+  const safety = useSafetyFlow({ onDone: () => router.back(), onError: toast.show });
+  // The report also ends the match (`matchRemoved`); keep showing it until the confirmation closes.
+  const held = useRef(listed ?? fetched.data?.match);
+  const match = listed ?? fetched.data?.match ?? (safety.reporting ? held.current : undefined);
+  if (match) held.current = match;
+  // SAF-3: once blocked the member is gone from every list; this screen leaves too.
+  const target = match
+    ? { userId: match.other.userId, matchId, conversationId: match.conversationId, name: match.other.firstName ?? '', context: 'MATCH' as const }
+    : null;
 
   async function confirmUnmatch() {
     const { data, error } = await unmatch({ matchId });
@@ -49,8 +58,8 @@ export default function MatchProfileScreen() {
         title: match ? nameAge(match.other) : '',
         headerRight: () =>
           match ? (
-            <Pressable onPress={() => setMenu(true)} hitSlop={10} aria-label={t('matches.profile.menu')} disabled={unmatchState.fetching}>
-              {unmatchState.fetching ? <ActivityIndicator color={BRAND} /> : <EllipsisVertical size={22} color={BRAND} />}
+            <Pressable onPress={() => setMenu(true)} hitSlop={10} aria-label={t('matches.profile.menu')} disabled={unmatchState.fetching || safety.busy}>
+              {unmatchState.fetching || safety.busy ? <ActivityIndicator color={BRAND} /> : <EllipsisVertical size={22} color={BRAND} />}
             </Pressable>
           ) : null,
       }}
@@ -90,13 +99,23 @@ export default function MatchProfileScreen() {
       <Toast message={toast.message} />
       <MatchMenu
         open={menu}
+        name={match.other.firstName ?? ''}
         onClose={() => setMenu(false)}
         onUnmatch={() => {
           setMenu(false);
           setConfirm(true);
         }}
+        onReport={() => {
+          setMenu(false);
+          if (target) safety.askReport(target);
+        }}
+        onBlock={() => {
+          setMenu(false);
+          if (target) safety.askBlock(target);
+        }}
       />
       <UnmatchDialog open={confirm} name={match.other.firstName ?? ''} onOpenChange={setConfirm} onConfirm={() => void confirmUnmatch()} />
+      {safety.element}
     </SafeAreaView>
   );
 }

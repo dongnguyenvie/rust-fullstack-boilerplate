@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ChevronLeft, RefreshCw } from 'lucide-react-native';
+import { ChevronLeft, EllipsisVertical, RefreshCw } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -21,6 +21,7 @@ import {
 } from '@/features/chat';
 import { Toast, useToast } from '@/features/discover';
 import { ProfileSheet } from '@/features/profile-card';
+import { SafetyMenu, useSafetyFlow } from '@/features/safety';
 
 const BRAND = '#7444C0';
 
@@ -31,6 +32,7 @@ function sameDay(a: string, b: string) {
 /**
  * One conversation (CHA-5..19): newest at the bottom, older pages on scroll up, photo
  * messages, typing and "Seen". A closed conversation (CHA-24..29) leaves silently.
+ * The header menu reports or blocks the other member (SAF-1, SAF-9).
  */
 export default function ConversationScreen() {
   const { t } = useTranslation();
@@ -40,17 +42,24 @@ export default function ConversationScreen() {
   const chat = useConversation(conversationId, (code) => toast.show(t(chatErrorKey(code))));
   const [profileOpen, setProfileOpen] = useState(false);
   const [photo, setPhoto] = useState<string | null>(null);
+  const [menu, setMenu] = useState(false);
 
   const leave = () => (router.canGoBack() ? router.back() : router.replace('/chat'));
+  // Blocking closes the conversation, which leaves through the effect below.
+  const safety = useSafetyFlow({ onDone: () => undefined, onError: toast.show });
 
   useEffect(() => {
-    if (!chat.closed) return;
+    // A report closes the conversation at once; stay behind its confirmation until it closes.
+    if (!chat.closed || safety.reporting) return;
     closeConversation({ conversationId });
     leave();
-  }, [chat.closed]);
+  }, [chat.closed, safety.reporting]);
 
   const other = chat.conversation?.other;
   const name = other?.firstName ?? '';
+  const target = other
+    ? { userId: other.userId, matchId: chat.conversation?.matchId, conversationId, name, context: 'CHAT' as const }
+    : null;
 
   const choosePhoto = async () => {
     const image = await pickChatPhoto();
@@ -73,6 +82,15 @@ export default function ConversationScreen() {
           <Text className="flex-1 text-lg font-bold" numberOfLines={1}>
             {name}
           </Text>
+        </Pressable>
+        <Pressable
+          className="size-10 items-center justify-center"
+          onPress={() => setMenu(true)}
+          disabled={!other || safety.busy}
+          hitSlop={8}
+          aria-label={t('safety.menu.open')}
+        >
+          {safety.busy ? <ActivityIndicator color={BRAND} /> : <EllipsisVertical size={22} color={BRAND} />}
         </Pressable>
       </View>
 
@@ -125,6 +143,20 @@ export default function ConversationScreen() {
       <Toast message={toast.message} />
       <ImageViewer url={photo} onClose={() => setPhoto(null)} />
       {other ? <ProfileSheet profile={other} open={profileOpen} onClose={() => setProfileOpen(false)} /> : null}
+      <SafetyMenu
+        open={menu}
+        name={name}
+        onClose={() => setMenu(false)}
+        onReport={() => {
+          setMenu(false);
+          if (target) safety.askReport(target);
+        }}
+        onBlock={() => {
+          setMenu(false);
+          if (target) safety.askBlock(target);
+        }}
+      />
+      {safety.element}
     </SafeAreaView>
   );
 }

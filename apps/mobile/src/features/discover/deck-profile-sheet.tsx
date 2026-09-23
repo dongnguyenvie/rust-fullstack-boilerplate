@@ -3,26 +3,38 @@ import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ProfileDetails } from '@/features/profile-card';
+import { SafetyLinks } from '@/features/safety';
 import { ActionBar } from './action-bar';
 import type { DeckCard, Direction } from './use-deck';
 
-/** The full profile of the top card (DIS-14) with pass / super like / like at the bottom. */
+/** The full profile of the top card (DIS-14) with pass / super like / like at the bottom, report and block at the end (SAF-1). */
 export function DeckProfileSheet({
   card,
   onClose,
   onSwipe,
+  onReport,
+  onBlock,
   superLikesRemaining,
 }: {
   card: DeckCard | null;
   onClose: () => void;
   onSwipe: (direction: Direction) => void;
+  onReport: (card: DeckCard) => void;
+  onBlock: (card: DeckCard) => void;
   superLikesRemaining?: number | null;
 }) {
   const { t } = useTranslation();
   return (
     <Modal visible={card !== null} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <SafeAreaView className="flex-1 bg-background" edges={['bottom']}>
-        <ScrollView contentContainerClassName="pb-36">{card ? <ProfileDetails profile={card} /> : null}</ScrollView>
+        <ScrollView contentContainerClassName="pb-36">
+          {card ? (
+            <>
+              <ProfileDetails profile={card} />
+              <SafetyLinks name={card.firstName ?? ''} onReport={() => onReport(card)} onBlock={() => onBlock(card)} />
+            </>
+          ) : null}
+        </ScrollView>
         <Pressable
           className="absolute right-4 top-4 size-10 items-center justify-center rounded-full bg-white shadow shadow-black/30"
           onPress={onClose}
