@@ -39,6 +39,8 @@ Phase: 🟢 MVP.
 | APP-12 | Community Guidelines are not accepted separately; they are linked from the Terms, from the report flow, and from photo-rejection and warning notices (PRO-26). |
 | APP-13 | Legal pages are public (no sign-in), indexable, and show their version and date. |
 | APP-14 | The sign-up screen shows the checkbox "I agree to the Terms and Privacy Policy" with links, before a code is requested or the Google/Apple sheet opens (ACC-25). |
+| APP-14a | Mobile renders legal pages in-app at `/legal/<slug>` (`terms`, `privacy`, `community-guidelines`), outside the auth guards so they open signed in or out, from Welcome, the sign-up and re-consent checkboxes, the paywall and Settings → Legal. The body is Markdown rendered by a small built-in renderer (headings, paragraphs, nested lists, quotes, rules, bold, italic, code, links; a link to one of our legal pages stays in the app). Each page shows its version and date. The safety center links here once it exists on mobile. |
+| APP-14b | Mobile re-consent (APP-11) also starts when any request answers `CONSENT_REQUIRED` for a signed-in member, not only from the sign-in / refresh payload. The "We updated our terms" screen lists Terms and Privacy with their current version and date as "what changed", each opening the document, above the two checkboxes. |
 
 ## Support
 
@@ -50,6 +52,7 @@ Phase: 🟢 MVP.
 | APP-18 | Rate limit: 5 tickets per member (or per IP when signed out) per day. |
 | APP-19 | Tickets are managed in the admin console ([Admin](/specs/heart-flint/admin#screens)) with statuses `OPEN` and `CLOSED` (`closeSupportRequest(id, note)` stores an admin note; MVP has no `answered` state). Listing needs `support:read`, closing `support:reply`. `closeSupportRequest(id, note, replyToMember)` with `replyToMember: true` also emails the note to the requester in their language (the note is then required, and the request needs an address: form email or account email); otherwise the note stays internal. All support mail is queued (`@queue/core`, queue `support`) so mutations never wait on the mail server; a failed enqueue is logged and does not fail the mutation. |
 | APP-20 | `safety` category tickets are sorted first, then oldest first (longest waiting on top); the admin list also filters by `category` and `status`. Reporting a member must still use the report flow, which the form links to. |
+| APP-20a | Mobile: Settings → Help has Contact support and Send feedback (preselects `FEEDBACK`); Welcome has "Need help? Contact support" for signed-out users. One form at `/support`: topic chips (`ACCOUNT`, `BILLING` shown as Payment, `SAFETY`, `BUG`, `FEEDBACK`, `OTHER`; Safety shows a pointer to the report flow), message 10–2000 chars, email prefilled from the account (optional signed in, required signed out). App version, platform and locale are sent with it. No screenshot in MVP (the API has no field for it). Success shows a confirmation with Done; the daily limit shows its own message. |
 
 ## Force update and maintenance mode
 
@@ -63,6 +66,8 @@ Phase: 🟢 MVP.
 | APP-26 | The API also rejects requests from a client version < `minVersion` with HTTP 426 / `UPGRADE_REQUIRED` (and `MAINTENANCE`, HTTP 503, while maintenance is on), so old builds can't bypass the screen. Exempt: `appStatus`, the legal queries and admin operations. The client sends `x-app-version` and `x-platform` (`ios` or `android`; `x-app-platform` is accepted too) on every request and WebSocket connect. |
 | APP-27 | `appConfig` is fail-open: if it can't be fetched (network), the app continues with the last cached values; it is not a reason to lock a user out. |
 | APP-28 | Values are edited in the admin console ([Admin](/specs/heart-flint/admin)) by a role holding `app_config:write` (`updateAppConfig`, `publishLegalDocument`) and written to the audit log. The app config is one cached row (Redis, 60 s; changes invalidate it). |
+| APP-29 | Mobile gate: one root component above the navigator checks `appStatus` at launch and on foreground after ≥ 15 min, caches the last answer on the device (APP-27), and listens to `UPGRADE_REQUIRED` / `MAINTENANCE` / `CONSENT_REQUIRED` from every GraphQL response (urql exchange) and from the token refresh. Force update wins over maintenance; both cover the whole app. Maintenance shows the admin message in the app language (other language, then a default text, as fallback) and "Expected back by" when `endsAt` is in the future, polls every 30 s and has Retry. The soft-update banner sits at the top; dismissing it hides it for this app version for 7 days. |
+| APP-30 | A token refresh answered with `MAINTENANCE` or `UPGRADE_REQUIRED` keeps the session (the member is not signed out); the gate shows instead. |
 
 ## Other settings kept in the Settings screen
 

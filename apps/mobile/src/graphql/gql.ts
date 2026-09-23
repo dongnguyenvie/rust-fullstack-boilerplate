@@ -14,6 +14,7 @@ import type { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-
  * Learn more about it here: https://the-guild.dev/graphql/codegen/plugins/presets/preset-client#reducing-bundle-size
  */
 type Documents = {
+    "\n  query AppStatus($platform: DevicePlatform!, $version: String!) {\n    appStatus(platform: $platform, version: $version) {\n      forceUpdate\n      softUpdate\n      storeUrl\n      maintenance {\n        enabled\n        messageEn\n        messageVi\n        endsAt\n      }\n    }\n  }\n": typeof types.AppStatusDocument,
     "\n  fragment AuthPayloadFields on AuthPayload {\n    accessToken\n    refreshToken\n    isNewUser\n    needsConsent\n    user {\n      id\n      email\n      name\n      status\n    }\n  }\n": typeof types.AuthPayloadFieldsFragmentDoc,
     "\n  mutation RequestEmailOtp($input: RequestEmailOtpInput!) {\n    requestEmailOtp(input: $input) {\n      challengeId\n      resendAvailableAt\n    }\n  }\n": typeof types.RequestEmailOtpDocument,
     "\n  mutation VerifyEmailOtp($input: VerifyEmailOtpInput!) {\n    verifyEmailOtp(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n": typeof types.VerifyEmailOtpDocument,
@@ -41,6 +42,8 @@ type Documents = {
     "\n  query SwipeLimits {\n    swipeLimits {\n      ...SwipeLimitsFields\n    }\n  }\n": typeof types.SwipeLimitsDocument,
     "\n  mutation Swipe($targetId: ID!, $action: SwipeAction!) {\n    swipe(targetId: $targetId, action: $action) {\n      swipe {\n        id\n        targetId\n        action\n      }\n      match {\n        id\n        createdAt\n        isSuperLike\n        other {\n          ...MatchProfileFields\n        }\n      }\n      limits {\n        ...SwipeLimitsFields\n      }\n    }\n  }\n": typeof types.SwipeDocument,
     "\n  mutation Rewind {\n    rewind {\n      swipe {\n        id\n        targetId\n        action\n      }\n      limits {\n        ...SwipeLimitsFields\n      }\n    }\n  }\n": typeof types.RewindDocument,
+    "\n  query LegalDocument($type: LegalDocumentType!, $locale: LegalLocale!) {\n    legalDocument(type: $type, locale: $locale) {\n      id\n      type\n      locale\n      version\n      publishedAt\n      content\n    }\n  }\n": typeof types.LegalDocumentDocument,
+    "\n  query LegalVersions {\n    legalDocumentVersions {\n      type\n      version\n      publishedAt\n    }\n  }\n": typeof types.LegalVersionsDocument,
     "\n  fragment MatchProfileFields on PublicProfile {\n    userId\n    firstName\n    age\n    distanceKm\n    gender\n    photos {\n      id\n      url\n    }\n    bio\n    interests\n    jobTitle\n    company\n    school\n    heightCm\n    lookingFor\n  }\n": typeof types.MatchProfileFieldsFragmentDoc,
     "\n  fragment MatchFields on MatchOutput {\n    id\n    createdAt\n    isSuperLike\n    isNew\n    conversationId\n    unreadCount\n    lastMessage {\n      id\n    }\n    other {\n      ...MatchProfileFields\n    }\n  }\n": typeof types.MatchFieldsFragmentDoc,
     "\n  query UnseenMatches {\n    unseenMatches {\n      ...MatchFields\n    }\n  }\n": typeof types.UnseenMatchesDocument,
@@ -94,8 +97,10 @@ type Documents = {
     "\n  mutation VerifyAppStorePurchase($signedTransaction: String!) {\n    verifyAppStorePurchase(signedTransaction: $signedTransaction) {\n      plan\n      status\n      expiresAt\n    }\n  }\n": typeof types.VerifyAppStorePurchaseDocument,
     "\n  mutation VerifyPlayPurchase($productId: String!, $purchaseToken: String!) {\n    verifyPlayPurchase(productId: $productId, purchaseToken: $purchaseToken) {\n      plan\n      status\n      expiresAt\n    }\n  }\n": typeof types.VerifyPlayPurchaseDocument,
     "\n  mutation RestorePurchases($input: RestorePurchasesInput!) {\n    restorePurchases(input: $input) {\n      plan\n      status\n      expiresAt\n    }\n  }\n": typeof types.RestorePurchasesDocument,
+    "\n  mutation SubmitSupportRequest($input: SubmitSupportRequestInput!) {\n    submitSupportRequest(input: $input) {\n      id\n      category\n      createdAt\n    }\n  }\n": typeof types.SubmitSupportRequestDocument,
 };
 const documents: Documents = {
+    "\n  query AppStatus($platform: DevicePlatform!, $version: String!) {\n    appStatus(platform: $platform, version: $version) {\n      forceUpdate\n      softUpdate\n      storeUrl\n      maintenance {\n        enabled\n        messageEn\n        messageVi\n        endsAt\n      }\n    }\n  }\n": types.AppStatusDocument,
     "\n  fragment AuthPayloadFields on AuthPayload {\n    accessToken\n    refreshToken\n    isNewUser\n    needsConsent\n    user {\n      id\n      email\n      name\n      status\n    }\n  }\n": types.AuthPayloadFieldsFragmentDoc,
     "\n  mutation RequestEmailOtp($input: RequestEmailOtpInput!) {\n    requestEmailOtp(input: $input) {\n      challengeId\n      resendAvailableAt\n    }\n  }\n": types.RequestEmailOtpDocument,
     "\n  mutation VerifyEmailOtp($input: VerifyEmailOtpInput!) {\n    verifyEmailOtp(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n": types.VerifyEmailOtpDocument,
@@ -123,6 +128,8 @@ const documents: Documents = {
     "\n  query SwipeLimits {\n    swipeLimits {\n      ...SwipeLimitsFields\n    }\n  }\n": types.SwipeLimitsDocument,
     "\n  mutation Swipe($targetId: ID!, $action: SwipeAction!) {\n    swipe(targetId: $targetId, action: $action) {\n      swipe {\n        id\n        targetId\n        action\n      }\n      match {\n        id\n        createdAt\n        isSuperLike\n        other {\n          ...MatchProfileFields\n        }\n      }\n      limits {\n        ...SwipeLimitsFields\n      }\n    }\n  }\n": types.SwipeDocument,
     "\n  mutation Rewind {\n    rewind {\n      swipe {\n        id\n        targetId\n        action\n      }\n      limits {\n        ...SwipeLimitsFields\n      }\n    }\n  }\n": types.RewindDocument,
+    "\n  query LegalDocument($type: LegalDocumentType!, $locale: LegalLocale!) {\n    legalDocument(type: $type, locale: $locale) {\n      id\n      type\n      locale\n      version\n      publishedAt\n      content\n    }\n  }\n": types.LegalDocumentDocument,
+    "\n  query LegalVersions {\n    legalDocumentVersions {\n      type\n      version\n      publishedAt\n    }\n  }\n": types.LegalVersionsDocument,
     "\n  fragment MatchProfileFields on PublicProfile {\n    userId\n    firstName\n    age\n    distanceKm\n    gender\n    photos {\n      id\n      url\n    }\n    bio\n    interests\n    jobTitle\n    company\n    school\n    heightCm\n    lookingFor\n  }\n": types.MatchProfileFieldsFragmentDoc,
     "\n  fragment MatchFields on MatchOutput {\n    id\n    createdAt\n    isSuperLike\n    isNew\n    conversationId\n    unreadCount\n    lastMessage {\n      id\n    }\n    other {\n      ...MatchProfileFields\n    }\n  }\n": types.MatchFieldsFragmentDoc,
     "\n  query UnseenMatches {\n    unseenMatches {\n      ...MatchFields\n    }\n  }\n": types.UnseenMatchesDocument,
@@ -176,6 +183,7 @@ const documents: Documents = {
     "\n  mutation VerifyAppStorePurchase($signedTransaction: String!) {\n    verifyAppStorePurchase(signedTransaction: $signedTransaction) {\n      plan\n      status\n      expiresAt\n    }\n  }\n": types.VerifyAppStorePurchaseDocument,
     "\n  mutation VerifyPlayPurchase($productId: String!, $purchaseToken: String!) {\n    verifyPlayPurchase(productId: $productId, purchaseToken: $purchaseToken) {\n      plan\n      status\n      expiresAt\n    }\n  }\n": types.VerifyPlayPurchaseDocument,
     "\n  mutation RestorePurchases($input: RestorePurchasesInput!) {\n    restorePurchases(input: $input) {\n      plan\n      status\n      expiresAt\n    }\n  }\n": types.RestorePurchasesDocument,
+    "\n  mutation SubmitSupportRequest($input: SubmitSupportRequestInput!) {\n    submitSupportRequest(input: $input) {\n      id\n      category\n      createdAt\n    }\n  }\n": types.SubmitSupportRequestDocument,
 };
 
 /**
@@ -192,6 +200,10 @@ const documents: Documents = {
  */
 export function graphql(source: string): unknown;
 
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query AppStatus($platform: DevicePlatform!, $version: String!) {\n    appStatus(platform: $platform, version: $version) {\n      forceUpdate\n      softUpdate\n      storeUrl\n      maintenance {\n        enabled\n        messageEn\n        messageVi\n        endsAt\n      }\n    }\n  }\n"): (typeof documents)["\n  query AppStatus($platform: DevicePlatform!, $version: String!) {\n    appStatus(platform: $platform, version: $version) {\n      forceUpdate\n      softUpdate\n      storeUrl\n      maintenance {\n        enabled\n        messageEn\n        messageVi\n        endsAt\n      }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -300,6 +312,14 @@ export function graphql(source: "\n  mutation Swipe($targetId: ID!, $action: Swi
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation Rewind {\n    rewind {\n      swipe {\n        id\n        targetId\n        action\n      }\n      limits {\n        ...SwipeLimitsFields\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation Rewind {\n    rewind {\n      swipe {\n        id\n        targetId\n        action\n      }\n      limits {\n        ...SwipeLimitsFields\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query LegalDocument($type: LegalDocumentType!, $locale: LegalLocale!) {\n    legalDocument(type: $type, locale: $locale) {\n      id\n      type\n      locale\n      version\n      publishedAt\n      content\n    }\n  }\n"): (typeof documents)["\n  query LegalDocument($type: LegalDocumentType!, $locale: LegalLocale!) {\n    legalDocument(type: $type, locale: $locale) {\n      id\n      type\n      locale\n      version\n      publishedAt\n      content\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query LegalVersions {\n    legalDocumentVersions {\n      type\n      version\n      publishedAt\n    }\n  }\n"): (typeof documents)["\n  query LegalVersions {\n    legalDocumentVersions {\n      type\n      version\n      publishedAt\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -512,6 +532,10 @@ export function graphql(source: "\n  mutation VerifyPlayPurchase($productId: Str
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation RestorePurchases($input: RestorePurchasesInput!) {\n    restorePurchases(input: $input) {\n      plan\n      status\n      expiresAt\n    }\n  }\n"): (typeof documents)["\n  mutation RestorePurchases($input: RestorePurchasesInput!) {\n    restorePurchases(input: $input) {\n      plan\n      status\n      expiresAt\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation SubmitSupportRequest($input: SubmitSupportRequestInput!) {\n    submitSupportRequest(input: $input) {\n      id\n      category\n      createdAt\n    }\n  }\n"): (typeof documents)["\n  mutation SubmitSupportRequest($input: SubmitSupportRequestInput!) {\n    submitSupportRequest(input: $input) {\n      id\n      category\n      createdAt\n    }\n  }\n"];
 
 export function graphql(source: string) {
   return (documents as any)[source] ?? {};

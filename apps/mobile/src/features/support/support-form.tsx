@@ -1,0 +1,117 @@
+import { useRouter } from 'expo-router';
+import { CircleCheck } from 'lucide-react-native';
+import { useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Text } from '@/components/ui/text';
+import { useSessionState } from '@/features/session';
+import type { SupportCategory } from '@/graphql/graphql';
+import { cn } from '@/lib/utils';
+import { MESSAGE_MAX, MESSAGE_MIN, SUPPORT_CATEGORIES } from './categories';
+import { useSubmitSupport } from './use-submit-support';
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const KNOWN_ERRORS = new Set(['NETWORK', 'RATE_LIMITED']);
+
+/** APP-15..18: category, message and email (prefilled when signed in, required when signed out). */
+export function SupportForm({ initialCategory }: { initialCategory?: SupportCategory }) {
+  const { t, i18n } = useTranslation();
+  const router = useRouter();
+  const { status, member } = useSessionState();
+  const signedIn = status === 'signedIn';
+  const { submit, fetching } = useSubmitSupport();
+  const [category, setCategory] = useState<SupportCategory | null>(initialCategory ?? null);
+  const [message, setMessage] = useState('');
+  const [email, setEmail] = useState(member?.email ?? '');
+  const [error, setError] = useState<string | null>(null);
+  const [sent, setSent] = useState(false);
+
+  async function send() {
+    setError(null);
+    const address = email.trim().toLowerCase();
+    if (!category) return setError(t('support.errors.category'));
+    if (message.trim().length < MESSAGE_MIN) return setError(t('support.errors.messageShort', { count: MESSAGE_MIN }));
+    if (address ? !EMAIL.test(address) : !signedIn) return setError(t('support.errors.email'));
+    const result = await submit({ category, message: message.trim(), email: address || null, locale: i18n.language });
+    if (!result.ok) return setError(t(`support.errors.${KNOWN_ERRORS.has(result.error.code) ? result.error.code : 'UNKNOWN'}`));
+    setSent(true);
+  }
+
+  if (sent) {
+    return (
+      <View className="flex-1 items-center justify-center gap-4 bg-background px-8">
+        <CircleCheck size={56} color="#7444C0" />
+        <Text className="text-center text-2xl font-extrabold">{t('support.sent.title')}</Text>
+        <Text className="text-center text-muted-foreground">{t('support.sent.body')}</Text>
+        <Button size="lg" className="mt-4 self-stretch" onPress={() => router.back()}>
+          <Text>{t('support.sent.done')}</Text>
+        </Button>
+      </View>
+    );
+  }
+
+  return (
+    <ScrollView className="bg-background" contentContainerClassName="gap-5 p-5 pb-12" keyboardShouldPersistTaps="handled">
+      <Text className="text-muted-foreground">{t('support.intro')}</Text>
+
+      <View className="gap-2">
+        <Text className="font-semibold">{t('support.category')}</Text>
+        <View className="flex-row flex-wrap gap-2" role="radiogroup">
+          {SUPPORT_CATEGORIES.map((value) => (
+            <Pressable
+              key={value}
+              role="radio"
+              aria-checked={category === value}
+              onPress={() => setCategory(value)}
+              className={cn('rounded-full border px-4 py-2', category === value ? 'border-brand bg-brand' : 'border-border bg-card')}
+            >
+              <Text className={cn('text-sm', category === value && 'font-semibold text-white')}>{t(`support.categories.${value}`)}</Text>
+            </Pressable>
+          ))}
+        </View>
+        {category === 'SAFETY' ? <Text className="text-sm text-muted-foreground">{t('support.safetyHint')}</Text> : null}
+      </View>
+
+      <View className="gap-2">
+        <Text className="font-semibold">{t('support.message')}</Text>
+        <TextInput
+          value={message}
+          onChangeText={setMessage}
+          multiline
+          maxLength={MESSAGE_MAX}
+          textAlignVertical="top"
+          placeholder={t('support.messagePlaceholder')}
+          aria-label={t('support.message')}
+          className="min-h-40 rounded-lg border border-input bg-background p-4 text-base text-foreground"
+          placeholderClassName="text-muted-foreground"
+        />
+        <Text className="self-end text-xs text-muted-foreground">
+          {message.length} / {MESSAGE_MAX}
+        </Text>
+      </View>
+
+      <View className="gap-2">
+        <Text className="font-semibold">{signedIn ? t('support.emailOptional') : t('support.email')}</Text>
+        <Input
+          value={email}
+          onChangeText={setEmail}
+          placeholder={t('auth.email.placeholder')}
+          keyboardType="email-address"
+          autoCapitalize="none"
+          autoComplete="email"
+          aria-label={t('support.email')}
+        />
+        <Text className="text-xs text-muted-foreground">{t('support.deviceNote')}</Text>
+      </View>
+
+      {error ? <Text className="text-sm text-pass">{error}</Text> : null}
+
+      <Button size="lg" disabled={fetching} onPress={send}>
+        {fetching ? <ActivityIndicator color="#FFFFFF" /> : null}
+        <Text>{t('support.submit')}</Text>
+      </Button>
+    </ScrollView>
+  );
+}

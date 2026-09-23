@@ -64,6 +64,9 @@ export default function WelcomeScreen() {
             }}
           />
         </Text>
+        <Text className="text-center text-xs font-semibold text-white/80 underline" onPress={() => router.push('/support')}>
+          {t('auth.welcome.support')}
+        </Text>
       </View>
     </SafeAreaView>
   );

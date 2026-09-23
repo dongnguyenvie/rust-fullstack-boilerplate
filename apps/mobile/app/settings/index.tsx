@@ -7,6 +7,7 @@ import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Text } from '@/components/ui/text';
 import type { Locale } from '@/features/i18n';
+import { openLegal } from '@/features/legal';
 import { useSession } from '@/features/session';
 import {
   appVersionLabel,
@@ -94,6 +95,20 @@ export default function SettingsScreen() {
           </View>
           <Switch checked={analytics} onCheckedChange={toggleAnalytics} aria-label={t('settings.analytics.title')} />
         </View>
+      </SettingsSection>
+
+      <SettingsSection title={t('settings.sections.help')}>
+        <SettingsRow label={t('support.contactRow')} onPress={() => router.push('/support')} />
+        <Separator />
+        <SettingsRow label={t('support.feedbackRow')} onPress={() => router.push({ pathname: '/support', params: { category: 'FEEDBACK' } })} />
+      </SettingsSection>
+
+      <SettingsSection title={t('settings.sections.legal')}>
+        <SettingsRow label={t('legal.titles.terms')} onPress={() => openLegal('terms')} />
+        <Separator />
+        <SettingsRow label={t('legal.titles.privacy')} onPress={() => openLegal('privacy')} />
+        <Separator />
+        <SettingsRow label={t('legal.titles.community-guidelines')} onPress={() => openLegal('community-guidelines')} />
       </SettingsSection>
 
       <SettingsSection>

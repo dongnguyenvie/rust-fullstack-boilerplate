@@ -1,4 +1,5 @@
 import { getClientHeaders, getClientInfo, sessionStore, type SessionPayload } from '@/features/session';
+import { findGlobalError, reportGlobalError } from './api-errors';
 import { API_URL } from './config';
 
 // Plain fetch, not urql: it runs inside the auth exchange (spec ACC-40). The payload also
@@ -14,7 +15,10 @@ const REFRESH_SESSION = `
   }
 `;
 
-type RefreshResponse = { data?: { refreshSession?: SessionPayload | null } | null; errors?: unknown[] };
+type RefreshResponse = {
+  data?: { refreshSession?: SessionPayload | null } | null;
+  errors?: { extensions?: Record<string, unknown> | null }[];
+};
 
 let inFlight: Promise<boolean> | null = null;
 
@@ -51,6 +55,12 @@ async function run(): Promise<boolean> {
   }
 
   const tokens = body.data?.refreshSession;
+  // Maintenance or a too-old build (APP-26) says nothing about the session: keep it, show the gate.
+  const global = findGlobalError(body.errors);
+  if (!tokens && global && global.code !== 'CONSENT_REQUIRED') {
+    reportGlobalError(global);
+    return false;
+  }
   if (!tokens) {
     await sessionStore.clear();
     return false;

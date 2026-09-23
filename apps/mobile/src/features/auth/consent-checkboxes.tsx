@@ -3,9 +3,9 @@ import { Pressable, View } from 'react-native';
 import { Trans, useTranslation } from 'react-i18next';
 import { Text } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
-import { openLegal, type LegalDocument } from './legal';
+import { openLegal, type LegalDocument } from '@/features/legal';
 
-function Row({ document, checked, onChange }: { document: LegalDocument; checked: boolean; onChange: (v: boolean) => void }) {
+function Row({ document, checked, onChange }: { document: Extract<LegalDocument, 'terms' | 'privacy'>; checked: boolean; onChange: (v: boolean) => void }) {
   const { t } = useTranslation();
   return (
     <Pressable className="flex-row items-center gap-3" role="checkbox" aria-checked={checked} onPress={() => onChange(!checked)}>

@@ -8,6 +8,7 @@ import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { AppStatusGate } from '@/features/app-status';
 import { useAuthRoute } from '@/features/auth';
 import { restoreLocale } from '@/features/i18n';
 import { PushSetup } from '@/features/notifications';
@@ -34,6 +35,8 @@ function RootStack() {
       {route === 'tabs' ? <PurchaseSync /> : null}
       <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="index" />
+      <Stack.Screen name="legal" />
+      <Stack.Screen name="support" />
       <Stack.Protected guard={route === 'auth' || route === 'consent'}>
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
@@ -67,6 +70,7 @@ function RootLayout() {
             <RootStack />
             <PushSetup />
             <PortalHost />
+            <AppStatusGate />
           </GraphqlProvider>
         </KeyboardProvider>
       </SafeAreaProvider>
