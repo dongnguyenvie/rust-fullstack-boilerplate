@@ -79,7 +79,6 @@ export class PhotosService {
     if (file.featureType !== FileFeatureType.PROFILE_PHOTO) {
       throw this.error(PHOTO_ERRORS.invalid, 'This upload is not a profile photo.');
     }
-    const status = this.autoApprove() ? PhotoModerationStatus.APPROVED : PhotoModerationStatus.PENDING;
 
     const result = await this.prisma.$transaction(async (tx) => {
       await this.lockMember(tx, userId);
@@ -103,8 +102,8 @@ export class PhotosService {
           height: input.height,
           contentType: file.contentType,
           sizeBytes: file.size,
-          moderationStatus: status,
-          moderatedAt: status === PhotoModerationStatus.APPROVED ? new Date() : null,
+          // MOD-1: every photo starts pending; moderation's screening job decides.
+          moderationStatus: PhotoModerationStatus.PENDING,
         },
       });
       return { photo, created: true };
@@ -233,13 +232,6 @@ export class PhotosService {
   private async lockMember(tx: Prisma.TransactionClient, userId: string) {
     const key = `photos:${userId}`;
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${key}))`;
-  }
-
-  /** Dev only: `PHOTO_AUTO_APPROVE=true` approves on upload until M4 screening exists. Ignored in production. */
-  private autoApprove() {
-    return (
-      this.config.get<string>('PHOTO_AUTO_APPROVE') === 'true' && !this.config.get<boolean>('env.isProduction')
-    );
   }
 
   private error(code: string, message: string) {

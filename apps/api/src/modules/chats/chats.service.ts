@@ -17,6 +17,7 @@ import {
   ChatPhotoStatus,
   MessageKind,
   MessageStatus,
+  type ChatPhotoPendingEvent,
   type MessageSentEvent,
 } from './chats.constants';
 import {
@@ -301,7 +302,8 @@ export class ChatsService {
     if (!isPhoto) await this.limits.checkSpam(userId, access.conversationId, text);
 
     const photo = isPhoto ? await this.confirmPhoto(userId, input.photoUploadId!) : null;
-    const photoStatus = photo ? (this.autoApprove() ? ChatPhotoStatus.APPROVED : ChatPhotoStatus.PENDING) : null;
+    // MOD-11: every chat photo goes through moderation's screening first.
+    const photoStatus = photo ? ChatPhotoStatus.PENDING : null;
     const visible = photoStatus !== ChatPhotoStatus.PENDING;
 
     let message: Message;
@@ -333,6 +335,15 @@ export class ChatsService {
     }
 
     if (visible) this.delivered(message, access);
+    else if (message.photoKey && message.photoBucket) {
+      const pending: ChatPhotoPendingEvent = {
+        messageId: message.id,
+        senderId: userId,
+        storageKey: message.photoKey,
+        bucket: message.photoBucket,
+      };
+      this.events.emit(CHAT_EVENTS.photoPending, pending);
+    }
     return toChatMessage(message, userId, access.other.lastReadMessageId);
   }
 
@@ -602,10 +613,6 @@ export class ChatsService {
     if (!rows.length) return rows;
     const blocked = await this.blocks.blockedAmong(userId, rows.map((r) => r.sender_id));
     return rows.filter((r) => !blocked.has(r.sender_id));
-  }
-
-  private autoApprove(): boolean {
-    return this.config.get<string>('PHOTO_AUTO_APPROVE') === 'true' && !this.config.get<boolean>('env.isProduction');
   }
 }
 

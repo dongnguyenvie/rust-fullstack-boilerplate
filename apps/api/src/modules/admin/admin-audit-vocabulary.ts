@@ -12,6 +12,7 @@ export enum AdminAuditEntity {
   ROLE = 'Role',
   REPORT = 'Report',
   PHOTO = 'Photo',
+  BAN_ENTRY = 'BanEntry',
   APP_CONFIG = 'AppConfig',
   LEGAL_DOCUMENT = 'LegalDocument',
   SUPPORT_REQUEST = 'SupportRequest',
@@ -23,6 +24,8 @@ export enum AdminAuditAction {
   USER_HIDE = 'user.hide',
   USER_BAN = 'user.ban',
   USER_RESTORE = 'user.restore',
+  USER_WARN = 'user.warn',
+  USER_SUSPEND = 'user.suspend',
   USER_PRIVILEGES_SET = 'user.privileges.set',
   USER_ROLES_SET = 'user.roles.set',
 
@@ -33,6 +36,9 @@ export enum AdminAuditAction {
   REPORT_RESOLVE = 'report.resolve',
   PHOTO_APPROVE = 'photo.approve',
   PHOTO_REJECT = 'photo.reject',
+  EVIDENCE_VIEW = 'evidence.view',
+  BAN_LIST_ADD = 'ban_list.add',
+  BAN_LIST_REMOVE = 'ban_list.remove',
 
   APP_CONFIG_UPDATE = 'app_config.update',
   LEGAL_DOCUMENT_PUBLISH = 'legal_document.publish',

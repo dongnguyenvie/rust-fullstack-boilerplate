@@ -4,7 +4,8 @@ import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 import { AppConfigModule } from '../../app-config/app-config.module';
 import { AppleGrantService } from '../services/apple-grant.service';
-import { BAN_LIST_CHECKER, NoopBanListChecker } from '../services/ban-list';
+import { ModerationBanListChecker } from '../../moderation/services/ban-list-checker';
+import { BAN_LIST_CHECKER } from '../services/ban-list';
 import { ConsentService } from '../services/consent.service';
 import { IdentityTokenService } from '../services/identity-token.service';
 import { OtpService } from '../services/otp.service';
@@ -44,8 +45,8 @@ import { MemberAuthService } from './member-auth.service';
     MemberJwtStrategy,
     MemberAuthGuard,
     ConsentGuard,
-    // The moderation module replaces this binding with the real ban list.
-    { provide: BAN_LIST_CHECKER, useClass: NoopBanListChecker },
+    // The moderation ban list (ACC-70..73); it needs only global providers.
+    { provide: BAN_LIST_CHECKER, useClass: ModerationBanListChecker },
   ],
   exports: [SessionService, ConsentService, OtpService, IdentityTokenService, AppleGrantService, MemberAuthService, MemberAuthGuard, ConsentGuard, BAN_LIST_CHECKER],
 })

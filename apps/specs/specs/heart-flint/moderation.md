@@ -25,7 +25,7 @@ upload → pending → automatic screening → approved
 | MOD-1 | Upload goes to private object storage under a random key; the original is never publicly readable. A photo row starts as `pending`. |
 | MOD-2 | A `pending` profile photo is **visible only to its owner**, with an "under review" badge (PRO-25). It is never shown in discovery, matches or chats until `approved`. |
 | MOD-3 | Screening calls AWS Rekognition `DetectModerationLabels` with `MinConfidence = 50`, within 60 s of upload (BullMQ job, 3 retries). Face detection (`DetectFaces`) also runs for profile photos. |
-| MOD-4 | **Thresholds** on the top-level label confidence: `Explicit Nudity`, `Sexual Activity`, or `Violence` ≥ **90** → `rejected`. Any moderation label (including `Suggestive`, `Visually Disturbing`, `Hate Symbols`, `Drugs & Tobacco`) between **50 and 90**, or `Explicit Nudity`/`Sexual Activity` between 50 and 90 → `needs_review` (the photo's public status stays `pending`, PRO-24; `needs_review` is a queue state). No labels ≥ 50 → `approved`. Thresholds live in app config so they can change without a deploy. |
+| MOD-4 | **Thresholds** on the top-level label confidence: `Explicit Nudity`, `Sexual Activity`, or `Violence` ≥ **90** → `rejected`. Any moderation label (including `Suggestive`, `Visually Disturbing`, `Hate Symbols`, `Drugs & Tobacco`) between **50 and 90**, or `Explicit Nudity`/`Sexual Activity` between 50 and 90 → `needs_review` (the photo's public status stays `pending`, PRO-24; `needs_review` is a queue state). No labels ≥ 50 → `approved`. Thresholds are env settings in the MVP (MOD-29); moving them to app config is post-MVP. |
 | MOD-5 | Profile photo with **no face detected** at confidence ≥ 90 is not rejected; it is `needs_review` only for the **first** photo (main photo). |
 | MOD-6 | If Rekognition fails after retries, the photo goes to `needs_review` (fail closed, never fail open). |
 | MOD-7 | A `rejected` photo (automatic or by a moderator) is deleted from storage after 30 days, kept as evidence until then; the owner sees "Photo not allowed" with a link to Community Guidelines. |
@@ -33,6 +33,8 @@ upload → pending → automatic screening → approved
 | MOD-9 | Re-uploading a photo whose perceptual hash matches a previously `rejected` photo of the same member is rejected immediately. Three automatic rejections in 24 h flag the member for review. |
 | MOD-10 | Photos are re-screened if a report with reason `inappropriate_photos` is filed against their owner (all approved photos queued at `urgent`, they stay visible until a decision). |
 | MOD-11 | Chat photos use the same screening; `needs_review` chat photos are shown to the recipient only after approval and are blurred meanwhile with "Photo under review". |
+| MOD-29 | `PHOTO_SCREENING_PROVIDER` (`stub` or `rekognition`) picks the screening backend; default `stub` outside production, `rekognition` in production. The stub approves everything except a storage key containing `nsfw` (rejected, `Explicit Nudity` 99) or `review` (queued, `Suggestive` 70). Thresholds: `PHOTO_SCREENING_REJECT_AT` (90), `PHOTO_SCREENING_REVIEW_AT` (50), `PHOTO_SCREENING_REJECT_LABELS` (comma list; default `Explicit Nudity, Explicit, Sexual Activity, Violence`, old and new Rekognition taxonomies). Rekognition reads the object through a signed URL and sends it as an EXIF-free JPEG ≤ 2048 px. Each screening is a `photo_reviews` row holding the labels and top confidence for the reviewer. |
+| MOD-30 | A screening whose job was lost (Redis down at upload) is re-queued by a 10-minute sweep. |
 
 ## Queues
 
@@ -68,6 +70,14 @@ upload → pending → automatic screening → approved
 | MOD-18 | A moderator who confirms an `underage` report bans the member with reason key `underage`; the identities enter the ban list for good (ACC-70). |
 | MOD-19 | There is no member-facing appeal in the MVP (post-MVP). The support form ([App settings](/specs/heart-flint/app-settings#support)) is the only contact route. |
 
+| Rule | Value |
+|---|---|
+| MOD-31 | Report queue order: target auto-hidden first, then `urgent`, then the target's open-report count, then low-trust last, then oldest. `resolveReport` with `DISMISS` closes that report only (stored `no_action` unless `not_a_violation` is chosen) and lifts the auto-hide when no open report on the target remains. With `ACTION` it applies the chosen sanction and closes **every** open report on the target as `actioned` with the sanction as resolution, in the same transaction. |
+| MOD-32 | Any sanction (warn, suspend, ban, restore) closes an open auto-hide flag; `warn` and `restore` also move `hidden` back to `active`. A suspension ends through a delayed job at `until`, backed by an hourly sweep, audited with actor `system` and reason `suspension_expired`. A suspension or ban of a member pending deletion is written to the status kept for restore (ACC-62). |
+| MOD-33 | Warnings reach the member through `myModerationNotices` (unacknowledged warnings, oldest first; no reason or note) and `acknowledgeModerationNotice` (the OK). |
+| MOD-34 | Each sanction needs its permission (`user:warn`, `user:suspend`, `user:ban`, `user:restore`) on top of `report:resolve` when taken from a report. Queues need `report:read` / `photo:review`; the chat snapshot in a report needs `evidence:read`. |
+| MOD-35 | Not in the MVP API yet: claims (MOD-12), perceptual-hash re-upload check (MOD-9 first half), face detection (MOD-5), `clear_content`, deleting rejected photos from storage after 30 days (MOD-7). |
+
 ## Ban list
 
 The storage and checks are defined in [Accounts](/specs/heart-flint/accounts#ban-list)
@@ -79,7 +89,7 @@ This spec adds the moderation side:
 |---|---|
 | MOD-20 | `ban` writes the ban-list entries (ACC-70) in the same transaction as the sanction and the audit entry. Phone hashes join the list when phone sign-in ships (post-MVP). |
 | MOD-21 | The admin ban-list screen shows only the hash prefix, the date, the acting admin, the reason key and the banned member id (the list cannot be reversed into an email). |
-| MOD-22 | Entries are removed by `restore` (those created by that ban) or manually by an `admin` with a note, both audited. |
+| MOD-22 | Entries are removed by `restore` (those created by that member's bans, except reason `underage`, MOD-18) or manually by an `admin` with a note, both audited. A value already on the list keeps its original row. |
 | MOD-23 | Adding an entry by hand (e.g. an email known to be abusive) takes the raw value, hashes it, and never stores it. Requires role `admin`. |
 | MOD-24 | Deleting an account never clears a ban (ACC-64); the ban-list rows and audit trail survive the purge (ACC-61). |
 

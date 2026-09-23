@@ -52,6 +52,8 @@ export enum UserFlagType {
   LIKE_EVERYONE = 'LIKE_EVERYONE',
   RATE_LIMITED = 'RATE_LIMITED',
   AUTO_HIDDEN = 'AUTO_HIDDEN',
+  /** MOD-9: three automatic photo rejections in 24 h; raised by moderation. */
+  PHOTO_REJECTIONS = 'PHOTO_REJECTIONS',
 }
 
 /** SAF-28 and moderation actions that close a flag. */

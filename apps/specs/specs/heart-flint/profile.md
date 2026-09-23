@@ -183,8 +183,8 @@ Modules: `profiles` (fields, onboarding, settings, pause, text rules) and `photo
   discarded after 24 h.
 - **PRO-29** A `rejected` photo keeps its position and counts toward
   `PHOTOS_MAX` (the owner still sees it, MOD-7); the member deletes rejected photos themselves to
-  free the slot. `PHOTO_AUTO_APPROVE=true` (dev only, ignored in production)
-  creates photos as `approved` until screening exists.
+  free the slot. In development `PHOTO_SCREENING_PROVIDER=stub` approves
+  every photo within seconds (MOD-29).
 - **PRO-39** A photo's `url` is a short-lived signed GET URL (the storage
   presign TTL, 15 min by default), or a CDN URL when `PHOTO_CDN_URL` is set.
   Clients refetch rather than cache URLs.

@@ -1,0 +1,57 @@
+import { Field } from '@nestjs/graphql';
+import { ObjectType } from '@nestjs/graphql';
+import { ID } from '@nestjs/graphql';
+import { BanEntry } from '../ban-entry/ban-entry.model';
+import { ModerationActionCount } from './moderation-action-count.output';
+
+@ObjectType()
+export class ModerationAction {
+
+    @Field(() => ID, {nullable:false})
+    id!: string;
+
+    @Field(() => String, {nullable:false})
+    userId!: string;
+
+    /**
+     * WARN | SUSPEND | BAN | RESTORE
+     */
+    @Field(() => String, {description:'WARN | SUSPEND | BAN | RESTORE',nullable:false})
+    type!: string;
+
+    /**
+     * Reason key (MOD-16), e.g. `harassment`, `underage`.
+     */
+    @Field(() => String, {description:'Reason key (MOD-16), e.g. `harassment`, `underage`.',nullable:false})
+    reason!: string;
+
+    /**
+     * Moderator's note, never shown to the member.
+     */
+    @Field(() => String, {description:"Moderator's note, never shown to the member.",nullable:false})
+    note!: string;
+
+    /**
+     * SUSPEND only.
+     */
+    @Field(() => Date, {description:'SUSPEND only.',nullable:true})
+    expiresAt!: Date | null;
+
+    @Field(() => String, {nullable:true})
+    actorId!: string | null;
+
+    @Field(() => String, {nullable:true})
+    reportId!: string | null;
+
+    @Field(() => Date, {nullable:true})
+    acknowledgedAt!: Date | null;
+
+    @Field(() => Date, {nullable:false})
+    createdAt!: Date;
+
+    @Field(() => [BanEntry], {nullable:true})
+    banEntries?: Array<BanEntry>;
+
+    @Field(() => ModerationActionCount, {nullable:false})
+    _count?: ModerationActionCount;
+}

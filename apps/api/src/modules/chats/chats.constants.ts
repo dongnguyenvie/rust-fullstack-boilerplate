@@ -65,7 +65,16 @@ export const CHAT_EVENTS = {
   messageSent: 'message.sent',
   /** CHA-32: the same text went to too many conversations; safety listens. */
   spamSuspected: 'message.spamSuspected',
+  /** CHA-8 / MOD-11: a photo message waits for screening; moderation listens and calls `resolvePhoto`. */
+  photoPending: 'message.photoPending',
 } as const;
+
+export interface ChatPhotoPendingEvent {
+  messageId: string;
+  senderId: string;
+  storageKey: string;
+  bucket: string;
+}
 
 export interface MessageSentEvent {
   messageId: string;

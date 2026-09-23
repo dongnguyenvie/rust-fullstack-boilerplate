@@ -1,0 +1,87 @@
+// One screening of a profile or chat photo (MOD-3..11). The `photo-screening`
+// job writes the provider's labels; `NEEDS_REVIEW` rows are the photo queue
+// (the photo itself stays `PENDING`, PRO-24). A photo can be screened again
+// (MOD-10), so there may be several rows per photo; the newest wins.
+// No Prisma relations so the photos and chats schemas stay untouched.
+model PhotoReview {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  /// PROFILE | CHAT
+  kind          String
+  photoId       String?   @map("photo_id") @db.Uuid
+  messageId     String?   @map("message_id") @db.Uuid
+  /// The photo's owner (sender for a chat photo).
+  userId        String    @map("user_id") @db.Uuid
+  storageKey    String    @map("storage_key")
+  bucket        String
+  /// SCREENING | NEEDS_REVIEW | APPROVED | REJECTED
+  status        String    @default("SCREENING")
+  /// NORMAL | URGENT
+  priority      String    @default("NORMAL")
+  /// stub | rekognition
+  provider      String
+  /// [{ name, parent, confidence }] as returned by the provider.
+  labels        Json?
+  topConfidence Float?    @map("top_confidence")
+  /// Why it is in the queue or was rejected (label name, `screening_failed`, a moderator's reason key).
+  reason        String?
+  /// Set when a moderator decided; null for an automatic decision.
+  reviewedBy    String?   @map("reviewed_by") @db.Uuid
+  reviewedAt    DateTime? @map("reviewed_at") @db.Timestamptz(6)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([status, priority, createdAt])
+  @@index([photoId])
+  @@index([messageId])
+  @@index([userId, status, createdAt])
+  @@map("photo_reviews")
+}
+
+// A sanction or its lifting (moderation.md Actions). Append-only; the audit
+// log carries the before / after. A `WARN` is shown to the member once and
+// `acknowledgedAt` records the OK.
+model ModerationAction {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  /// WARN | SUSPEND | BAN | RESTORE
+  type           String
+  /// Reason key (MOD-16), e.g. `harassment`, `underage`.
+  reason         String
+  /// Moderator's note, never shown to the member.
+  note           String
+  /// SUSPEND only.
+  expiresAt      DateTime? @map("expires_at") @db.Timestamptz(6)
+  actorId        String?   @map("actor_id") @db.Uuid
+  reportId       String?   @map("report_id") @db.Uuid
+  acknowledgedAt DateTime? @map("acknowledged_at") @db.Timestamptz(6)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  banEntries BanEntry[]
+
+  @@index([userId, createdAt])
+  @@index([userId, type, acknowledgedAt])
+  @@map("moderation_actions")
+}
+
+// ACC-70..73, MOD-20..24: `HMAC-SHA256(secret, value)` of the canonical email,
+// `google:<sub>`, `apple:<sub>` (phone post-MVP). Never the raw value. Kept by
+// the account purge (no relation to User).
+model BanEntry {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  /// EMAIL | PROVIDER_SUBJECT | PHONE
+  kind      String
+  valueHash String   @unique @map("value_hash")
+  reason    String
+  note      String?
+  userId    String?  @map("user_id") @db.Uuid
+  /// The `BAN` that wrote it; `restore` removes these (MOD-22). Null when added by hand.
+  actionId  String?  @map("action_id") @db.Uuid
+  actorId   String?  @map("actor_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  action ModerationAction? @relation(fields: [actionId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([actionId])
+  @@map("ban_list")
+}

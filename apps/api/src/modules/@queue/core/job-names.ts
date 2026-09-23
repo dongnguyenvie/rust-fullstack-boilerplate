@@ -17,6 +17,8 @@ export const QUEUE_NAMES = {
   mail: 'mail',
   /** Push delivery through Expo and the receipts check (NTF-1, NTF-10). */
   notifications: 'notifications',
+  /** Photo screening (MOD-3) and the suspension expiry (moderation.md Actions). */
+  moderation: 'moderation',
 } as const;
 
 export const JOB_NAMES = {
@@ -29,6 +31,10 @@ export const JOB_NAMES = {
   notifications: {
     push: 'notifications.push',
     receipts: 'notifications.receipts',
+  },
+  moderation: {
+    screenPhoto: 'moderation.photo-screening',
+    endSuspension: 'moderation.end-suspension',
   },
 } as const;
 
