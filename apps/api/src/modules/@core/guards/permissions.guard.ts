@@ -34,6 +34,11 @@ export class PermissionsGuard implements CanActivate {
     const user = this.getUser(context);
     if (!user) throw new ForbiddenException('Not authenticated');
 
+    // ADM-20: a temporary password blocks every admin operation but the password change.
+    if (user.role) {
+      this.moduleRef.get(AdminAccessService, { strict: false }).assertPasswordChanged(user, context.getHandler().name);
+    }
+
     const privileges: number[] = user.privileges ?? [];
     if (privileges.includes(Privilege.SUPER_ADMIN)) return true;
 

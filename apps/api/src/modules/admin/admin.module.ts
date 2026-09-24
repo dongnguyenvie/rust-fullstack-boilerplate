@@ -1,7 +1,7 @@
 import { Global, Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
-import { TwoFactorModule } from '../two-factor/two-factor.module';
+import { AdminTotpHelper } from './admin-totp.helper';
 import { AdminAccessService } from './admin-access.service';
 import { AdminAccountsResolver } from './admin-accounts.resolver';
 import { AdminAccountsService } from './admin-accounts.service';
@@ -21,7 +21,6 @@ import { AdminUsersService } from './admin-users.service';
 @Global()
 @Module({
   imports: [
-    TwoFactorModule,
     JwtModule.registerAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
@@ -36,6 +35,7 @@ import { AdminUsersService } from './admin-users.service';
     AdminAuditService,
     AdminAccessService,
     AdminAuthService,
+    AdminTotpHelper,
     AdminAuthResolver,
     AdminUsersService,
     AdminAuditLogService,

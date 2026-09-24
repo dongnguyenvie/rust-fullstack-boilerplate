@@ -1,7 +1,9 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { randomBytes } from 'node:crypto';
 import { RoleName } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
+import { EMAIL_SERVICE, type IEmailService } from '@core/email/email.service.interface';
 import { isUniqueViolation } from '@modules/@shared/utils/unique-violation.util';
 import { AdminAuditService } from './admin-audit.service';
 import { AdminAuditAction, AdminAuditEntity } from './admin-audit-vocabulary';
@@ -27,8 +29,12 @@ const toOutput = (a: AdminRow) => ({
 /** Admin management (`admin:write`, ADM-3). Every change is audited in the same transaction. */
 @Injectable()
 export class AdminAccountsService {
+  private readonly logger = new Logger(AdminAccountsService.name);
+
   constructor(
     private readonly prisma: PrismaService,
+    private readonly config: ConfigService,
+    @Inject(EMAIL_SERVICE) private readonly email: IEmailService,
     private readonly audit: AdminAuditService,
     private readonly auth: AdminAuthService,
   ) {}
@@ -38,7 +44,7 @@ export class AdminAccountsService {
     return rows.map(toOutput);
   }
 
-  /** Invite: creates the account with a temporary password the inviting admin hands over. */
+  /** Invite: creates the account with a temporary password and mails it to the invitee (ADM-20); the inviting admin also gets it once. */
   async create(actor: AdminPrincipal, email: string, role: RoleName, meta: ClientMeta) {
     const temporaryPassword = randomBytes(18).toString('base64url');
     const passwordHash = await hashPassword(temporaryPassword);
@@ -61,7 +67,8 @@ export class AdminAccountsService {
         );
         return created;
       });
-      return { account: toOutput(account), temporaryPassword };
+      const inviteEmailQueued = await this.sendInvite(account.email, role, temporaryPassword);
+      return { account: toOutput(account), temporaryPassword, inviteEmailQueued };
     } catch (err) {
       if (isUniqueViolation(err)) throw new AdminError(AdminErrorCode.EMAIL_IN_USE);
       throw err;
@@ -170,6 +177,18 @@ export class AdminAccountsService {
       );
       return toOutput(updated);
     });
+  }
+
+  /** A mail failure must not undo the account: the temporary password is also returned to the inviter. */
+  private async sendInvite(to: string, role: RoleName, temporaryPassword: string): Promise<boolean> {
+    try {
+      const base = this.config.get<string>('publicWebUrl') ?? '';
+      await this.email.send('admin-invite', to, { role, temporaryPassword, signInUrl: `${base}/admin` });
+      return true;
+    } catch (err) {
+      this.logger.warn(`admin_invite_not_queued reason=${err instanceof Error ? err.message : 'unknown'}`);
+      return false;
+    }
   }
 
   private assertNotSelf(actor: AdminPrincipal, adminId: string): void {

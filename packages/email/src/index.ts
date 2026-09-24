@@ -6,6 +6,7 @@ import {
   emailChangedNoticeCopy,
   type EmailChangedNoticeProps,
 } from './templates/email-changed-notice';
+import { AdminInvite, adminInviteCopy, type AdminInviteProps } from './templates/admin-invite';
 import {
   SupportRequestReceived,
   supportRequestReceivedSubject,
@@ -29,6 +30,7 @@ export interface EmailTemplates {
   'email-changed-notice': EmailChangedNoticeProps;
   'support-request-received': SupportRequestReceivedProps;
   'support-request-reply': SupportRequestReplyProps;
+  'admin-invite': AdminInviteProps;
 }
 
 export type EmailTemplateName = keyof EmailTemplates;
@@ -54,6 +56,10 @@ const registry: { [K in EmailTemplateName]: TemplateEntry<EmailTemplates[K]> } =
   'support-request-reply': {
     component: SupportRequestReply,
     subject: (p) => supportRequestReplyCopy[p.locale ?? 'en'].subject,
+  },
+  'admin-invite': {
+    component: AdminInvite,
+    subject: (p) => adminInviteCopy[p.locale ?? 'en'].subject,
   },
 };
 
@@ -117,4 +123,5 @@ export { theme } from './theme';
 export type { EmailLocale, OtpCodeProps } from './templates/otp-code';
 export type { EmailChangedNoticeProps } from './templates/email-changed-notice';
 export type { SupportRequestReceivedProps } from './templates/support-request-received';
+export type { AdminInviteProps } from './templates/admin-invite';
 export type { SupportRequestReplyProps } from './templates/support-request-reply';

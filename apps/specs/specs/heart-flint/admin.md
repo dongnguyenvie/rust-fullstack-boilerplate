@@ -110,11 +110,11 @@ for the UI (ADM-7).
 | `adminTotpSetup(challengeId)` → `{ otpauthUri, secret }` | – | First sign-in only (`totpSetupRequired`). Nothing else works for that admin until it is confirmed. |
 | `adminTotpConfirm(challengeId, code)` → tokens + `recoveryCodes` | – | Activates the authenticator, issues 10 recovery codes (shown once, stored hashed). |
 | `adminRefresh(refreshToken)` | – | Rotates the refresh token; the session still ends 12 h after sign-in. Reusing a rotated token revokes the session. |
-| `adminSignOut`, `adminChangePassword(currentPassword, newPassword)`, `adminMe` | any admin | Changing the password ends the admin's other sessions. An invited admin has `mustChangePassword`. |
+| `adminSignOut`, `adminChangePassword(currentPassword, newPassword)`, `adminMe` | any admin | Changing the password ends the admin's other sessions. An invited admin has `mustChangePassword` (ADM-20); `adminSignIn` returns it too. |
 | `adminUsers(filter)` | `user:read` | ADM-8..10. Cursor paged, 25 by default. Searching by email or Google/Apple subject without `user:read_private` → `FORBIDDEN` + `permission_denied`. A report id finds the reported member. |
 | `adminUser(id)` | `user:read` | User detail sections 1–6. Emails (account and sign-in methods) are masked, and birthday, devices, sessions and IPs are left out, without `user:read_private`. |
 | `auditLog(filter)` | `audit:read` | Filters `actorId`, `targetUserId`, `action`, `from`, `to`; newest first, cursor paged. Read only (MOD-26). |
-| `adminAccounts`, `createAdminAccount(email, role)`, `setAdminRole`, `disableAdminAccount`, `enableAdminAccount`, `resetAdminTotp` | `admin:write` | ADM-3. Creating an admin returns a one-time temporary password for the inviting admin to hand over. Every change is audited. |
+| `adminAccounts`, `createAdminAccount(email, role)`, `setAdminRole`, `disableAdminAccount`, `enableAdminAccount`, `resetAdminTotp` | `admin:write` | ADM-3. Creating an admin returns a one-time temporary password and also mails it to the invitee (ADM-21). Every change is audited. |
 
 | Rule | Value |
 |---|---|
@@ -123,6 +123,9 @@ for the UI (ADM-7).
 | ADM-17 | The moderation history in user detail is the audit events whose `targetUserId` is the member (written by moderation actions), shown with the acting admin, plus the reports received and made. |
 | ADM-18 | The first admin is created by `pnpm --filter api seed:admin` from `ADMIN_EMAIL` and `ADMIN_PASSWORD` (≥ 12 characters); it is a no-op when the email exists. |
 | ADM-19 | `adminUser` also returns each profile photo's newest screening labels and status, the member's sanctions (warn / suspend / ban / restore with reason, note, expiry) and whether they are on the ban list. |
+| ADM-20 | An admin with `mustChangePassword` signs in and passes TOTP as usual, but the sign-in result and `adminMe` carry `mustChangePassword: true` and every operation except `adminChangePassword`, `adminMe` and `adminSignOut` returns `PASSWORD_CHANGE_REQUIRED` (403) until the password is changed. |
+| ADM-21 | `createAdminAccount` queues an `admin-invite` mail (EN, temporary password and a link to `/admin`) to the new admin through the mail queue. A queueing failure does not undo the account: `inviteEmailQueued` is false and the inviting admin hands the password over. |
+| ADM-22 | The only staff authentication is the admin one. The old staff `signIn` / `verifyTwoFactor` / `resendTwoFactorEmail`, `me` / `myAccess`, `admin_*` user and role operations and `twoFactor*` mutations no longer exist. |
 ## Acceptance
 
 1. A moderator cannot see the ban button; calling `ban` as a moderator returns `FORBIDDEN` and writes a `permission_denied` audit entry.

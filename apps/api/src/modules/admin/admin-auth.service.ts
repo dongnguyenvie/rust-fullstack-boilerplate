@@ -5,7 +5,7 @@ import * as argon2 from 'argon2';
 import { PermissionKey, ROLE_PERMISSIONS, RoleName } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { decryptString, encryptString } from '@core/crypto/aes-gcm.util';
-import { TotpHelper } from '../two-factor/two-factor.totp.helper';
+import { AdminTotpHelper } from './admin-totp.helper';
 import type { ClientMeta } from '../auth/services/session.service';
 import { AdminAuditService } from './admin-audit.service';
 import { AdminAuditAction, AdminAuditEntity } from './admin-audit-vocabulary';
@@ -41,6 +41,8 @@ export interface AdminPrincipal {
   permissions: PermissionKey[];
   privileges: number[];
   roleIds: string[];
+  /** Temporary password still in use: only `ADMIN_PASSWORD_CHANGE_OPERATIONS` are allowed (ADM-20). */
+  mustChangePassword: boolean;
 }
 
 const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
@@ -70,7 +72,7 @@ export class AdminAuthService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
-    private readonly totp: TotpHelper,
+    private readonly totp: AdminTotpHelper,
     private readonly audit: AdminAuditService,
   ) {}
 
@@ -98,6 +100,7 @@ export class AdminAuthService {
     return {
       totpRequired: true,
       totpSetupRequired: !enrolled,
+      mustChangePassword: admin.mustChangePassword,
       challengeId: this.signChallenge(admin.id, enrolled ? 'verify' : 'enrol'),
     };
   }
@@ -262,6 +265,7 @@ export class AdminAuthService {
       permissions: permissionsOf(admin.role),
       privileges: [],
       roleIds: [],
+      mustChangePassword: admin.mustChangePassword,
     };
   }
 

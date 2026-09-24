@@ -2,13 +2,8 @@ import { Module } from '@nestjs/common';
 import { PassportModule } from '@nestjs/passport';
 import { JwtModule } from '@nestjs/jwt';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import { AuthService } from './auth.service';
-import { AuthController } from './auth.controller';
-import { AuthResolver } from './auth.resolver';
 import { JwtStrategy } from './strategies/jwt.strategy';
-import { PreAuthTokenService } from './services/pre-auth-token.service';
 import { MemberAuthModule } from './member/member-auth.module';
-import { TwoFactorModule } from '../two-factor/two-factor.module';
 
 @Module({
   imports: [
@@ -25,16 +20,11 @@ import { TwoFactorModule } from '../two-factor/two-factor.module';
         },
       }),
     }),
-    TwoFactorModule,
     MemberAuthModule,
   ],
-  controllers: [AuthController],
   providers: [
-    AuthService,
-    AuthResolver,
     JwtStrategy,
-    PreAuthTokenService,
   ],
-  exports: [AuthService, JwtModule],
+  exports: [JwtModule],
 })
 export class AuthModule {}

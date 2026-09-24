@@ -6,9 +6,7 @@ import { CoreModule } from './modules/@core/core.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { QueueModule } from './modules/@queue/queue.module';
 import { GraphqlModule } from './modules/@core/graphql/graphql.module';
-import { RoleModule } from './modules/role/role.module';
 import { SeedModule } from './modules/@core/seed/seed.module';
-import { TwoFactorModule } from './modules/two-factor/two-factor.module';
 import { AdminModule } from './modules/admin/admin.module';
 import { FilesModule } from './modules/files/files.module';
 import { PhotosModule } from './modules/photos/photos.module';
@@ -36,9 +34,7 @@ import { AppController } from './app.controller';
     QueueModule,
     GraphqlModule,
     // Feature modules
-    RoleModule,
     SeedModule,
-    TwoFactorModule,
     FilesModule,
     PhotosModule,
     UsersModule,
