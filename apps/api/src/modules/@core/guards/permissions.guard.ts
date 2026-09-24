@@ -1,7 +1,8 @@
 import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
-import { Reflector } from '@nestjs/core';
 import { GqlContextType, GqlExecutionContext } from '@nestjs/graphql';
-import { Privilege } from '@repo/core';
+import { ModuleRef, Reflector } from '@nestjs/core';
+import { Privilege, ROLE_PERMISSIONS } from '@repo/core';
+import { AdminAccessService } from '../../admin/admin-access.service';
 import { RoleCacheService } from '../services/role-cache.service';
 
 export const PRIVILEGES_KEY = 'privileges';
@@ -26,6 +27,7 @@ export class PermissionsGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
     private readonly roleCache: RoleCacheService,
+    private readonly moduleRef: ModuleRef,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -51,9 +53,14 @@ export class PermissionsGuard implements CanActivate {
         context.getClass(),
       ]) ?? [];
 
-    // Resolve role → permission set (Redis-cached) and expose to handlers.
+    // An admin principal carries its role; the catalog in packages/core is the source of truth.
+    // Anything else resolves role → permission set (Redis-cached) and is exposed to handlers.
     const roleIds: string[] = user.roleIds ?? [];
-    const granted = roleIds.length ? await this.roleCache.permissionsFor(roleIds) : new Set<string>();
+    const granted: Set<string> = user.role
+      ? new Set<string>(ROLE_PERMISSIONS[user.role as keyof typeof ROLE_PERMISSIONS] ?? [])
+      : roleIds.length
+        ? await this.roleCache.permissionsFor(roleIds)
+        : new Set<string>();
     user.permissions = [...granted];
 
     if (requiredPermissions.length === 0) {
@@ -66,6 +73,11 @@ export class PermissionsGuard implements CanActivate {
     const hasAll = requiredPermissions.every((p) => granted.has(p));
     if (hasAll) return true;
 
+    // ADM-6: a denied admin call is audited (the access service throws FORBIDDEN).
+    if (user.role) {
+      const access = this.moduleRef.get(AdminAccessService, { strict: false });
+      await access.deny(user.id, requiredPermissions, context.getHandler().name);
+    }
     throw new ForbiddenException('Missing required permission');
   }
 

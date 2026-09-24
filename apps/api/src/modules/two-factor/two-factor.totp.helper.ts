@@ -21,6 +21,11 @@ export class TotpHelper {
     return qrcode.toDataURL(otpauthUrl);
   }
 
+  /** Verify with a ±`window` step tolerance (admin sign-in, ACC-82: ±1 step of 30 s). */
+  verifyTokenWithWindow(secret: string, token: string, window = 1): boolean {
+    return authenticator.clone({ window }).check(token, secret);
+  }
+
   /** Verify a 6-digit TOTP token against a base32 secret. */
   verifyToken(secret: string, token: string): boolean {
     return authenticator.verify({ token, secret });

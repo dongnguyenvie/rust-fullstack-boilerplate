@@ -66,7 +66,6 @@ model User {
 
   userRoles           UserRole[]           @relation("user_roles")
   twoFactorChallenges TwoFactorChallenge[]
-  adminAuditEvents    AdminAuditEvent[]
   identities          Identity[]
   sessions            Session[]
   consents            Consent[]

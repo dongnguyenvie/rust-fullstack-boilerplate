@@ -4,7 +4,7 @@ import { ID } from '@nestjs/graphql';
 import { AdminAuditAction } from '@modules/admin/admin-audit-vocabulary';
 import { AdminAuditEntity } from '@modules/admin/admin-audit-vocabulary';
 import { GraphQLJSON } from 'graphql-type-json';
-import { User } from '../user/user.model';
+import { AdminAccount } from '../admin-account/admin-account.model';
 
 /**
  * Append-only record of who changed what through an admin surface.
@@ -18,7 +18,10 @@ export class AdminAuditEvent {
     @Field(() => ID, {nullable:false})
     id!: string;
 
-    @Field(() => String, {nullable:true})
+    /**
+     * The AdminAccount that acted; null for system events.
+     */
+    @Field(() => String, {description:'The AdminAccount that acted; null for system events.',nullable:true})
     actorId!: string | null;
 
     @Field(() => AdminAuditAction, {nullable:false})
@@ -29,6 +32,12 @@ export class AdminAuditEvent {
 
     @Field(() => String, {nullable:true})
     entityId!: string | null;
+
+    /**
+     * The member the event is about, so a member's history is one indexed read.
+     */
+    @Field(() => String, {description:"The member the event is about, so a member's history is one indexed read.",nullable:true})
+    targetUserId!: string | null;
 
     /**
      * Ties an audit row to the request and to any provider call it caused.
@@ -55,6 +64,6 @@ export class AdminAuditEvent {
     @Field(() => Date, {nullable:false})
     createdAt!: Date;
 
-    @Field(() => User, {nullable:true})
-    actor?: User | null;
+    @Field(() => AdminAccount, {nullable:true})
+    actor?: AdminAccount | null;
 }

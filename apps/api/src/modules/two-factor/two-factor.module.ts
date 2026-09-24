@@ -12,6 +12,6 @@ import { AttemptsTracker } from './two-factor.attempts';
  */
 @Module({
   providers: [TwoFactorService, TwoFactorResolver, TotpHelper, EmailOtpHelper, AttemptsTracker],
-  exports: [TwoFactorService],
+  exports: [TwoFactorService, TotpHelper],
 })
 export class TwoFactorModule {}

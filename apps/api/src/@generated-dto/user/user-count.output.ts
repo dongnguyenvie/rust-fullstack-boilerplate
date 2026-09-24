@@ -12,9 +12,6 @@ export class UserCount {
     twoFactorChallenges?: number;
 
     @Field(() => Int, {nullable:false})
-    adminAuditEvents?: number;
-
-    @Field(() => Int, {nullable:false})
     identities?: number;
 
     @Field(() => Int, {nullable:false})

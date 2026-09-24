@@ -97,6 +97,32 @@ Sections:
 | ADM-13 | Action forms require the reason and note from [Moderation](/specs/heart-flint/moderation#actions) MOD-16 and show a confirm step stating the effect ("This ends sessions and hides the profile"). |
 | ADM-14 | Optimistic locking: if the case changed since it was opened (another moderator acted), the action fails with `CONFLICT` and reloads. |
 
+## API
+
+GraphQL operations of the `admin` module. Admin tokens carry `typ = admin` and a session id; every
+operation below except the sign-in steps needs one. `adminMe` returns the role and its permissions
+for the UI (ADM-7).
+
+| Operation | Needs | Notes |
+|---|---|---|
+| `adminSignIn(email, password)` → `{ totpRequired, totpSetupRequired, challengeId }` | – | `challengeId` is a 5 min token. Wrong credentials, unknown email and a disabled account all answer `INVALID_CREDENTIALS`. |
+| `adminVerifyTotp(challengeId, code)` → tokens | – | `code` is a 6-digit authenticator code (±1 step) or a recovery code (single use). |
+| `adminTotpSetup(challengeId)` → `{ otpauthUri, secret }` | – | First sign-in only (`totpSetupRequired`). Nothing else works for that admin until it is confirmed. |
+| `adminTotpConfirm(challengeId, code)` → tokens + `recoveryCodes` | – | Activates the authenticator, issues 10 recovery codes (shown once, stored hashed). |
+| `adminRefresh(refreshToken)` | – | Rotates the refresh token; the session still ends 12 h after sign-in. Reusing a rotated token revokes the session. |
+| `adminSignOut`, `adminChangePassword(currentPassword, newPassword)`, `adminMe` | any admin | Changing the password ends the admin's other sessions. An invited admin has `mustChangePassword`. |
+| `adminUsers(filter)` | `user:read` | ADM-8..10. Cursor paged, 25 by default. Searching by email or Google/Apple subject without `user:read_private` → `FORBIDDEN` + `permission_denied`. A report id finds the reported member. |
+| `adminUser(id)` | `user:read` | User detail sections 1–6. Emails (account and sign-in methods) are masked, and birthday, devices, sessions and IPs are left out, without `user:read_private`. |
+| `auditLog(filter)` | `audit:read` | Filters `actorId`, `targetUserId`, `action`, `from`, `to`; newest first, cursor paged. Read only (MOD-26). |
+| `adminAccounts`, `createAdminAccount(email, role)`, `setAdminRole`, `disableAdminAccount`, `enableAdminAccount`, `resetAdminTotp` | `admin:write` | ADM-3. Creating an admin returns a one-time temporary password for the inviting admin to hand over. Every change is audited. |
+
+| Rule | Value |
+|---|---|
+| ADM-15 | Failures are counted per account across password and TOTP steps: 5 in 15 min lock it for 15 min (`ADMIN_LOCKED`, with `until`). Sign-in, failed sign-in, lock, TOTP enrolment / reset, password change, admin create / role / disable / enable and `permission_denied` are all audited. |
+| ADM-16 | An admin cannot change their own role or disable themselves (ADM-5), and the last active `admin` cannot be demoted or disabled (`LAST_ADMIN`). Disabling an admin or resetting their TOTP ends their sessions. |
+| ADM-17 | The moderation history in user detail is the audit events whose `targetUserId` is the member (written by moderation actions), shown with the acting admin, plus the reports received and made. |
+| ADM-18 | The first admin is created by `pnpm --filter api seed:admin` from `ADMIN_EMAIL` and `ADMIN_PASSWORD` (≥ 12 characters); it is a no-op when the email exists. |
+| ADM-19 | `adminUser` also returns each profile photo's newest screening labels and status, the member's sanctions (warn / suspend / ban / restore with reason, note, expiry) and whether they are on the ban list. |
 ## Acceptance
 
 1. A moderator cannot see the ban button; calling `ban` as a moderator returns `FORBIDDEN` and writes a `permission_denied` audit entry.

@@ -9,7 +9,6 @@ import { Float } from '@nestjs/graphql';
 import { TwoFactorMethod } from '@repo/core';
 import { UserRole } from '../user-role/user-role.model';
 import { TwoFactorChallenge } from '../two-factor-challenge/two-factor-challenge.model';
-import { AdminAuditEvent } from '../admin-audit-event/admin-audit-event.model';
 import { Identity } from '../identity/identity.model';
 import { Session } from '../session/session.model';
 import { Consent } from '../consent/consent.model';
@@ -149,9 +148,6 @@ export class User {
 
     @Field(() => [TwoFactorChallenge], {nullable:true})
     twoFactorChallenges?: Array<TwoFactorChallenge>;
-
-    @Field(() => [AdminAuditEvent], {nullable:true})
-    adminAuditEvents?: Array<AdminAuditEvent>;
 
     @Field(() => [Identity], {nullable:true})
     identities?: Array<Identity>;

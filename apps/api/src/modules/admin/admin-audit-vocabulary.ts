@@ -16,11 +16,26 @@ export enum AdminAuditEntity {
   APP_CONFIG = 'AppConfig',
   LEGAL_DOCUMENT = 'LegalDocument',
   SUPPORT_REQUEST = 'SupportRequest',
+  ADMIN_ACCOUNT = 'AdminAccount',
 }
 
 export type AuditEntity = AdminAuditEntity;
 
 export enum AdminAuditAction {
+  ADMIN_SIGN_IN = 'admin.sign_in',
+  ADMIN_SIGN_IN_FAILED = 'admin.sign_in_failed',
+  ADMIN_LOCKED = 'admin.locked',
+  ADMIN_SIGN_OUT = 'admin.sign_out',
+  ADMIN_TOTP_ENROLLED = 'admin.totp_enrolled',
+  ADMIN_TOTP_RESET = 'admin.totp_reset',
+  ADMIN_PASSWORD_CHANGE = 'admin.password_change',
+  ADMIN_CREATE = 'admin.create',
+  ADMIN_ROLE_SET = 'admin.role_set',
+  ADMIN_DISABLE = 'admin.disable',
+  ADMIN_ENABLE = 'admin.enable',
+  /** ADM-6: an admin called something their role does not allow. */
+  PERMISSION_DENIED = 'permission_denied',
+
   USER_HIDE = 'user.hide',
   USER_BAN = 'user.ban',
   USER_RESTORE = 'user.restore',

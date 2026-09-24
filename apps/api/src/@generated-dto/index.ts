@@ -1,4 +1,8 @@
+export { AdminAccountCount } from './admin-account/admin-account-count.output';
+export { AdminAccount } from './admin-account/admin-account.model';
 export { AdminAuditEvent } from './admin-audit-event/admin-audit-event.model';
+export { AdminRecoveryCode } from './admin-recovery-code/admin-recovery-code.model';
+export { AdminSession } from './admin-session/admin-session.model';
 export { AppConfig } from './app-config/app-config.model';
 export { BanEntry } from './ban-entry/ban-entry.model';
 export { Block } from './block/block.model';

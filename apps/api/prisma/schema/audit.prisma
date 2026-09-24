@@ -5,6 +5,7 @@
 /// control into a second copy of the data it was meant to protect.
 model AdminAuditEvent {
   id      String  @id @default(uuid(7)) @db.Uuid
+  /// The AdminAccount that acted; null for system events.
   actorId String? @map("actor_id") @db.Uuid
 
   /// @FieldType({ name: 'AdminAuditAction', from: '@modules/admin/admin-audit-vocabulary', output: true, input: true })
@@ -12,6 +13,8 @@ model AdminAuditEvent {
   /// @FieldType({ name: 'AdminAuditEntity', from: '@modules/admin/admin-audit-vocabulary', output: true, input: true })
   entityType String  @map("entity_type")
   entityId   String? @map("entity_id")
+  /// The member the event is about, so a member's history is one indexed read.
+  targetUserId String? @map("target_user_id") @db.Uuid
 
   /// Ties an audit row to the request and to any provider call it caused.
   requestId String? @map("request_id")
@@ -26,9 +29,11 @@ model AdminAuditEvent {
 
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
-  actor User? @relation(fields: [actorId], references: [id])
+  actor AdminAccount? @relation(fields: [actorId], references: [id])
 
   @@index([entityType, entityId])
   @@index([createdAt])
+  @@index([targetUserId, createdAt])
+  @@index([actorId, createdAt])
   @@map("admin_audit_events")
 }

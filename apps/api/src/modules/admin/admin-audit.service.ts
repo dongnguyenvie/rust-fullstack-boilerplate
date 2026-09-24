@@ -1,3 +1,4 @@
+import { AdminAuditEntity } from './admin-audit-vocabulary';
 import type { AuditAction, AuditEntity } from './admin-audit-vocabulary';
 import { Injectable } from '@nestjs/common';
 import { createHash } from 'node:crypto';
@@ -30,6 +31,8 @@ export interface AuditInput {
   action: AuditAction;
   entityType: AuditEntity;
   entityId?: string | null;
+  /** The member the event is about. Defaults to `entityId` when `entityType` is User. */
+  targetUserId?: string | null;
   requestId?: string | null;
   before?: Record<string, unknown> | null;
   after?: Record<string, unknown> | null;
@@ -57,6 +60,7 @@ export class AdminAuditService {
         action: input.action,
         entityType: input.entityType,
         entityId: input.entityId ?? null,
+        targetUserId: targetOf(input),
         requestId: input.requestId ?? null,
         beforeState: redact(input.before) as never,
         afterState: redact(input.after) as never,
@@ -85,6 +89,7 @@ export class AdminAuditService {
         action: input.action,
         entityType: input.entityType,
         entityId: input.entityId ?? null,
+        targetUserId: targetOf(input),
         requestId: input.requestId ?? null,
         beforeState: redact(input.before) as never,
         afterState: redact(input.after) as never,
@@ -109,6 +114,11 @@ export function redact(value: unknown): unknown {
     out[key] = REDACTED_KEYS.has(key) ? '[redacted]' : redact(inner);
   }
   return out;
+}
+
+function targetOf(input: AuditInput): string | null {
+  if (input.targetUserId !== undefined) return input.targetUserId;
+  return input.entityType === AdminAuditEntity.USER ? (input.entityId ?? null) : null;
 }
 
 function hash(value: string): string {
