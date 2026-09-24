@@ -19,6 +19,13 @@ export const MatchProfileFields = graphql(`
     school
     heightCm
     lookingFor
+    smoking
+    drinking
+    workout
+    pets
+    diet
+    zodiac
+    religion
   }
 `);
 

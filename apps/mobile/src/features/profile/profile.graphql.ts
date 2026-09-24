@@ -20,6 +20,13 @@ export const MyProfileFields = graphql(`
     school
     heightCm
     lookingFor
+    smoking
+    drinking
+    workout
+    pets
+    diet
+    zodiac
+    religion
     showGender
     paused
     pausedAt
@@ -106,6 +113,13 @@ export const MyCardPreviewQuery = graphql(`
       school
       heightCm
       lookingFor
+      smoking
+      drinking
+      workout
+      pets
+      diet
+      zodiac
+      religion
     }
   }
 `);

@@ -1,4 +1,4 @@
-import { PROFILE_LIMITS } from '@repo/core';
+import { LIFESTYLE_FIELD_KEYS, type Lifestyle, PROFILE_LIMITS } from '@repo/core';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -9,6 +9,7 @@ import type { LookingFor, MyProfileFieldsFragment, UpdateProfileInput } from '@/
 import { usePhotoGrid } from '@/features/photos';
 import {
   InterestPicker,
+  LifestylePicker,
   localContactWarning,
   ProfileField,
   profileErrorMessage,
@@ -30,6 +31,7 @@ type Form = {
   height: string;
   interests: string[];
   lookingFor: LookingFor | null;
+  lifestyle: Lifestyle;
   showGender: boolean;
 };
 
@@ -44,6 +46,15 @@ function toForm(profile: MyProfileFieldsFragment): Form {
     height: profile.heightCm ? String(profile.heightCm) : '',
     interests: profile.interests,
     lookingFor: profile.lookingFor ?? null,
+    lifestyle: {
+      smoking: profile.smoking ?? null,
+      drinking: profile.drinking ?? null,
+      workout: profile.workout ?? null,
+      pets: profile.pets ?? null,
+      diet: profile.diet ?? null,
+      zodiac: profile.zodiac ?? null,
+      religion: profile.religion ?? null,
+    },
     showGender: profile.showGender,
   };
 }
@@ -57,6 +68,9 @@ function diff(form: Form, saved: Form): UpdateProfileInput {
   if (form.height !== saved.height) input.heightCm = form.height ? Number(form.height) : null;
   if (form.interests.join(',') !== saved.interests.join(',')) input.interests = form.interests;
   if (form.lookingFor !== saved.lookingFor) input.lookingFor = form.lookingFor;
+  for (const key of LIFESTYLE_FIELD_KEYS) {
+    if (form.lifestyle[key] !== saved.lifestyle[key]) Object.assign(input, { [key]: form.lifestyle[key] });
+  }
   if (form.showGender !== saved.showGender) input.showGender = form.showGender;
   return input;
 }
@@ -169,6 +183,10 @@ export default function EditProfileScreen() {
               );
             })}
           </View>
+        </Section>
+
+        <Section title={t('lifestyle.title')}>
+          <LifestylePicker value={form.lifestyle} onChange={(next) => set('lifestyle', next)} />
         </Section>
 
         <Section title={t('profile.edit.basics')}>

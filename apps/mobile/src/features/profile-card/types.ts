@@ -1,4 +1,4 @@
-import type { Gender, LookingFor } from '@/graphql/graphql';
+import type { Diet, Drinking, Gender, LookingFor, Pets, Religion, Smoking, Workout, Zodiac } from '@/graphql/graphql';
 
 /**
  * What a card and the full profile show: the public view another member gets
@@ -22,4 +22,12 @@ export type CardProfile = {
   school?: string | null;
   heightCm?: number | null;
   lookingFor?: LookingFor | null;
+  /** Lifestyle (PRO-80); null = prefer not to say, not shown. */
+  smoking?: Smoking | null;
+  drinking?: Drinking | null;
+  workout?: Workout | null;
+  pets?: Pets | null;
+  diet?: Diet | null;
+  zodiac?: Zodiac | null;
+  religion?: Religion | null;
 };

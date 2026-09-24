@@ -14,6 +14,14 @@ model Profile {
   lookingFor String?   @map("looking_for")
   /// 0–5 keys from INTERESTS in @repo/core
   interests  String[]  @default([])
+  /// PRO-80 lifestyle fields: enum keys from @repo/core, null = prefer not to say
+  smoking    String?
+  drinking   String?
+  workout    String?
+  pets       String?
+  diet       String?
+  zodiac     String?
+  religion   String?
   /// PRO-5: print the member's gender on their card
   showGender Boolean   @default(true) @map("show_gender")
   pausedAt   DateTime? @map("paused_at") @db.Timestamptz(6)

@@ -5,7 +5,7 @@ import type { useProfileEditor } from '../composables/use-profile-editor';
 import { charCount } from '../profile-form';
 
 /**
- * The profile fields (PRO-3, PRO-5, PRO-30..36). Errors show under their
+ * The profile fields (PRO-3, PRO-5, PRO-30..36, lifestyle PRO-85). Errors show under their
  * field: local checks while typing, API refusals after save.
  */
 const props = defineProps<{ editor: ReturnType<typeof useProfileEditor> }>();
@@ -87,6 +87,11 @@ function toggleLookingFor(value: LookingFor) {
           {{ $t(`lookingFor.${option}`) }}
         </button>
       </div>
+    </section>
+
+    <section class="flex flex-col gap-2">
+      <Label>{{ $t('lifestyle.title') }}</Label>
+      <ProfileLifestylePicker v-model="form.lifestyle" />
     </section>
 
     <section v-for="field in TEXT_INPUTS" :key="field.key" class="flex flex-col gap-2">

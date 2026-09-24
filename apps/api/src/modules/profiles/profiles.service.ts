@@ -1,6 +1,15 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
-import { DISCOVERY_LIMITS, Gender, isInterest, LookingFor, MemberStatus, PROFILE_LIMITS } from '@repo/core';
+import {
+  DISCOVERY_LIMITS,
+  Gender,
+  isInterest,
+  LIFESTYLE_FIELD_KEYS,
+  type LifestyleField,
+  LookingFor,
+  MemberStatus,
+  PROFILE_LIMITS,
+} from '@repo/core';
 import type { DiscoverySettings, Profile, Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { PhotosService } from '@modules/photos';
@@ -83,6 +92,10 @@ export class ProfilesService {
 
     if (input.lookingFor !== undefined) data.lookingFor = input.lookingFor;
     if (input.showGender !== undefined) data.showGender = input.showGender;
+    // PRO-83: enum values are checked by GraphQL; null clears.
+    for (const key of LIFESTYLE_FIELD_KEYS) {
+      if (input[key] !== undefined) data[key] = input[key];
+    }
 
     if (input.interests !== undefined) {
       const keys = [...new Set((input.interests ?? []).map((k) => k.trim().toLowerCase()))];
@@ -225,6 +238,7 @@ export class ProfilesService {
         school: profile?.school ?? null,
         heightCm: profile?.heightCm ?? null,
         lookingFor: (profile?.lookingFor as LookingFor | null) ?? null,
+        ...toLifestyle(profile),
         gender: (profile?.showGender ?? true) ? ((user.gender as Gender | null) ?? null) : null,
       });
     }
@@ -311,6 +325,21 @@ function toSettingsOutput(
   };
 }
 
+/** PRO-80: stored as the enum key strings; null = prefer not to say. */
+type LifestyleOutput = Pick<MyProfile, LifestyleField>;
+
+function toLifestyle(profile: Profile | null | undefined): LifestyleOutput {
+  return {
+    smoking: (profile?.smoking as LifestyleOutput['smoking']) ?? null,
+    drinking: (profile?.drinking as LifestyleOutput['drinking']) ?? null,
+    workout: (profile?.workout as LifestyleOutput['workout']) ?? null,
+    pets: (profile?.pets as LifestyleOutput['pets']) ?? null,
+    diet: (profile?.diet as LifestyleOutput['diet']) ?? null,
+    zodiac: (profile?.zodiac as LifestyleOutput['zodiac']) ?? null,
+    religion: (profile?.religion as LifestyleOutput['religion']) ?? null,
+  };
+}
+
 function toMyProfile(profile: Profile | null, status: string): MyProfile {
   return {
     bio: profile?.bio ?? null,
@@ -320,6 +349,7 @@ function toMyProfile(profile: Profile | null, status: string): MyProfile {
     heightCm: profile?.heightCm ?? null,
     lookingFor: (profile?.lookingFor as LookingFor | null) ?? null,
     interests: profile?.interests ?? [],
+    ...toLifestyle(profile),
     showGender: profile?.showGender ?? true,
     paused: status === MemberStatus.PAUSED,
     pausedAt: status === MemberStatus.PAUSED ? (profile?.pausedAt ?? null) : null,

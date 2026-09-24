@@ -1,5 +1,5 @@
 import { Field, ID, Int, ObjectType } from '@nestjs/graphql';
-import { Gender, LookingFor } from '@repo/core';
+import { Smoking, Drinking, Workout, Pets, Diet, Zodiac, Religion, Gender, LookingFor } from '@repo/core';
 import { PhotoOutput } from '@modules/photos/dtos/photo.dto';
 
 /** The signed-in member's own profile fields (PRO-30..37) and pause state (PRO-60). */
@@ -13,6 +13,14 @@ export class MyProfile {
   @Field(() => LookingFor, { nullable: true }) lookingFor: LookingFor | null;
   /** Keys from the interest catalog in `@repo/core`; labels come from the client locale files. */
   @Field(() => [String]) interests: string[];
+  /** PRO-80 lifestyle; null = prefer not to say. */
+  @Field(() => Smoking, { nullable: true }) smoking: Smoking | null;
+  @Field(() => Drinking, { nullable: true }) drinking: Drinking | null;
+  @Field(() => Workout, { nullable: true }) workout: Workout | null;
+  @Field(() => Pets, { nullable: true }) pets: Pets | null;
+  @Field(() => Diet, { nullable: true }) diet: Diet | null;
+  @Field(() => Zodiac, { nullable: true }) zodiac: Zodiac | null;
+  @Field(() => Religion, { nullable: true }) religion: Religion | null;
   @Field() showGender: boolean;
   @Field() paused: boolean;
   @Field(() => Date, { nullable: true }) pausedAt: Date | null;
@@ -38,6 +46,13 @@ export class PublicProfile {
   @Field(() => String, { nullable: true }) school: string | null;
   @Field(() => Int, { nullable: true }) heightCm: number | null;
   @Field(() => LookingFor, { nullable: true }) lookingFor: LookingFor | null;
+  @Field(() => Smoking, { nullable: true }) smoking: Smoking | null;
+  @Field(() => Drinking, { nullable: true }) drinking: Drinking | null;
+  @Field(() => Workout, { nullable: true }) workout: Workout | null;
+  @Field(() => Pets, { nullable: true }) pets: Pets | null;
+  @Field(() => Diet, { nullable: true }) diet: Diet | null;
+  @Field(() => Zodiac, { nullable: true }) zodiac: Zodiac | null;
+  @Field(() => Religion, { nullable: true }) religion: Religion | null;
   /** Only when the member chose to show it (PRO-5). */
   @Field(() => Gender, { nullable: true }) gender: Gender | null;
 }

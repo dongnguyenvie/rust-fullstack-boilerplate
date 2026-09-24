@@ -12,6 +12,13 @@ fragment DeckCardFields on DeckCard {
   school
   heightCm
   lookingFor
+  smoking
+  drinking
+  workout
+  pets
+  diet
+  zodiac
+  religion
   superLikedYou
   photos {
     id

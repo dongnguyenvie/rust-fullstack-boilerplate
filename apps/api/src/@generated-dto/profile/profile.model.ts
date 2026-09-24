@@ -37,6 +37,30 @@ export class Profile {
     interests!: Array<string>;
 
     /**
+     * PRO-80 lifestyle fields: enum keys from @repo/core, null = prefer not to say
+     */
+    @Field(() => String, {description:'PRO-80 lifestyle fields: enum keys from @repo/core, null = prefer not to say',nullable:true})
+    smoking!: string | null;
+
+    @Field(() => String, {nullable:true})
+    drinking!: string | null;
+
+    @Field(() => String, {nullable:true})
+    workout!: string | null;
+
+    @Field(() => String, {nullable:true})
+    pets!: string | null;
+
+    @Field(() => String, {nullable:true})
+    diet!: string | null;
+
+    @Field(() => String, {nullable:true})
+    zodiac!: string | null;
+
+    @Field(() => String, {nullable:true})
+    religion!: string | null;
+
+    /**
      * PRO-5: print the member's gender on their card
      */
     @Field(() => Boolean, {defaultValue:true,description:"PRO-5: print the member's gender on their card",nullable:false})

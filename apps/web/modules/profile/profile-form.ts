@@ -1,7 +1,7 @@
-import { PROFILE_LIMITS } from '@repo/core';
+import { type Lifestyle, PROFILE_LIMITS } from '@repo/core';
 import type { Gender, LookingFor, MyProfileFieldsFragment, ProfileMeFragment, UpdateProfileInput } from '~/graphql/graphql';
 
-/** The editable profile (PRO-3, PRO-5, PRO-30..36) as the form holds it. */
+/** The editable profile (PRO-3, PRO-5, PRO-30..36, PRO-80) as the form holds it. */
 export interface ProfileForm {
   firstName: string;
   gender: Gender | null;
@@ -14,6 +14,8 @@ export interface ProfileForm {
   /** Kept as typed; empty clears the height. */
   heightCm: string;
   lookingFor: LookingFor | null;
+  /** PRO-80; null = prefer not to say. */
+  lifestyle: Lifestyle;
 }
 
 /** Text fields that the contact-info rules (PRO-70..74) apply to, with their limits. */
@@ -38,6 +40,15 @@ export function toForm(me: ProfileMeFragment, profile: MyProfileFieldsFragment):
     school: profile.school ?? '',
     heightCm: profile.heightCm ? String(profile.heightCm) : '',
     lookingFor: profile.lookingFor ?? null,
+    lifestyle: {
+      smoking: profile.smoking ?? null,
+      drinking: profile.drinking ?? null,
+      workout: profile.workout ?? null,
+      pets: profile.pets ?? null,
+      diet: profile.diet ?? null,
+      zodiac: profile.zodiac ?? null,
+      religion: profile.religion ?? null,
+    },
   };
 }
 
@@ -52,6 +63,7 @@ export function toProfileInput(form: ProfileForm): UpdateProfileInput {
     school: form.school,
     heightCm: height ? Number(height) : null,
     lookingFor: form.lookingFor,
+    ...(form.lifestyle as Pick<UpdateProfileInput, keyof Lifestyle>),
     showGender: form.showGender,
   };
 }

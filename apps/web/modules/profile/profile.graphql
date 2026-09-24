@@ -5,6 +5,13 @@ fragment MyProfileFields on MyProfile {
   interests
   jobTitle
   lookingFor
+  smoking
+  drinking
+  workout
+  pets
+  diet
+  zodiac
+  religion
   paused
   pausedAt
   school

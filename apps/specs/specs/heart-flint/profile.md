@@ -220,14 +220,55 @@ All optional, all editable at any time, all shown on the card when set.
 - **PRO-38b** API: `profile(userId)` returns another member's public view:
   `firstName`, `age`, `distanceKm` (from the viewer, PRO-11; `null` when either
   side has no location), approved photos in order, `bio`, `interests`,
-  `jobTitle`, `company`, `school`, `heightCm`, `lookingFor`, and `gender` only
-  when `showGender`. Never birthday, coordinates, email or status. Visible only
+  `jobTitle`, `company`, `school`, `heightCm`, `lookingFor`, the lifestyle
+  fields (PRO-80), and `gender` only when `showGender`. Never birthday, coordinates, email or status. Visible only
   when the target's status is `active`, `paused` or `hidden` (matches and chats
   keep working, PRO-61) and the two are not a blocked pair in either direction
   (P2.1); otherwise `NOT_FOUND` (P3.4). Block checks go through a
   `BlockChecker` that safety binds; until then nobody is blocked.
   `ProfilesService.publicProfiles(viewerId, userIds)` is the batch form other
   modules use (fixed number of queries).
+
+## Lifestyle
+
+Post-MVP (NOL-66). Seven optional single-choice fields that describe how a member
+lives. Like the other profile fields they are optional, editable at any time and
+shown on the card when set.
+
+| Field | API field | Options (enum keys in `packages/core`) | ID |
+|---|---|---|---|
+| Smoking | `smoking` | `NEVER`, `SOCIALLY`, `REGULARLY`, `TRYING_TO_QUIT` | PRO-80 |
+| Drinking | `drinking` | `NEVER`, `SOBER`, `SOCIALLY`, `REGULARLY` | PRO-80 |
+| Workout | `workout` | `NEVER`, `SOMETIMES`, `OFTEN`, `EVERY_DAY` | PRO-80 |
+| Pets | `pets` | `DOG`, `CAT`, `DOG_AND_CAT`, `OTHER`, `NONE`, `WANT_ONE`, `ALLERGIC` | PRO-80 |
+| Diet | `diet` | `OMNIVORE`, `VEGETARIAN`, `VEGAN`, `PESCATARIAN`, `HALAL`, `KOSHER`, `OTHER` | PRO-80 |
+| Zodiac | `zodiac` | `ARIES`, `TAURUS`, `GEMINI`, `CANCER`, `LEO`, `VIRGO`, `LIBRA`, `SCORPIO`, `SAGITTARIUS`, `CAPRICORN`, `AQUARIUS`, `PISCES` | PRO-80 |
+| Religion | `religion` | `AGNOSTIC`, `ATHEIST`, `BUDDHIST`, `CATHOLIC`, `CHRISTIAN`, `HINDU`, `MUSLIM`, `JEWISH`, `CAO_DAI`, `HOA_HAO`, `SPIRITUAL`, `OTHER` | PRO-80 |
+
+- **PRO-81** Field order and option lists live in `packages/core`
+  (`LIFESTYLE_FIELDS`, one TypeScript enum per field); the clients render pickers
+  and chips from it, so adding an option is a core change plus two locale keys
+  per app (`lifestyle.<field>.options.<KEY>`, EN / VI).
+- **PRO-82** "Prefer not to say" is not stored as a value: it is the picker's
+  first chip and saves `null`, which is also the default. A `null` field is not
+  shown to anyone. There is no separate "hidden" flag; a member who does not
+  want a value shown leaves it empty.
+- **PRO-83** API: `updateProfile` accepts each field (partial, PRO-38a: omitted
+  keeps, `null` clears). A value outside the enum is refused by GraphQL input
+  validation before the service runs. `myProfile`, `profile(userId)`, the deck
+  card (DIS-13), `myCardPreview` and every other `PublicProfile` return them;
+  they are public to whoever may see the profile (PRO-38b).
+- **PRO-84** Lifestyle fields are not discovery filters and do not affect deck
+  order (P6). They do not count toward the profile completion score (PRO-110).
+- **PRO-85** Edit UI (mobile and web): a "Lifestyle" section in Edit profile
+  with one row per field in PRO-80 order; each row shows a chip group of
+  "Prefer not to say" plus the options, single choice. The value is saved with
+  the rest of the form (PRO-112, WEB-42), sent only when changed.
+- **PRO-86** Display: the full profile shows a "Lifestyle" section after
+  interests, one chip per set field: the field's icon plus the option label
+  (a cigarette icon + "Smokes socially"); fields left empty are
+  skipped and the section is hidden when none is set. The compact swipe card
+  stays as it is (name, age, work, distance).
 
 ## Preview
 

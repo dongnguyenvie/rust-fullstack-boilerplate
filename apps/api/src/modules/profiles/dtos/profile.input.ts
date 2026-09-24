@@ -10,7 +10,7 @@ import {
   IsString,
   MaxLength,
 } from 'class-validator';
-import { Gender, LookingFor, PROFILE_LIMITS } from '@repo/core';
+import { Smoking, Drinking, Workout, Pets, Diet, Zodiac, Religion, Gender, LookingFor, PROFILE_LIMITS } from '@repo/core';
 
 /**
  * Partial update: omitted fields stay as they are, `null` or an empty string
@@ -32,6 +32,14 @@ export class UpdateProfileInput {
   @MaxLength(64, { each: true })
   interests?: string[] | null;
   @Field({ nullable: true }) @IsOptional() @IsBoolean() showGender?: boolean;
+  /** PRO-83: lifestyle; `null` clears (prefer not to say). */
+  @Field(() => Smoking, { nullable: true }) @IsOptional() @IsEnum(Smoking) smoking?: Smoking | null;
+  @Field(() => Drinking, { nullable: true }) @IsOptional() @IsEnum(Drinking) drinking?: Drinking | null;
+  @Field(() => Workout, { nullable: true }) @IsOptional() @IsEnum(Workout) workout?: Workout | null;
+  @Field(() => Pets, { nullable: true }) @IsOptional() @IsEnum(Pets) pets?: Pets | null;
+  @Field(() => Diet, { nullable: true }) @IsOptional() @IsEnum(Diet) diet?: Diet | null;
+  @Field(() => Zodiac, { nullable: true }) @IsOptional() @IsEnum(Zodiac) zodiac?: Zodiac | null;
+  @Field(() => Religion, { nullable: true }) @IsOptional() @IsEnum(Religion) religion?: Religion | null;
 }
 
 /** Partial update of PRO-50..53; ranges are checked in the service (`INVALID_AGE_RANGE`, `INVALID_DISTANCE`). */

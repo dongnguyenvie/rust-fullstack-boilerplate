@@ -1,16 +1,20 @@
 <script setup lang="ts">
 import { BriefcaseBusiness, GraduationCap, MapPin, Ruler, Search, User } from 'lucide-vue-next';
+import { LIFESTYLE_FIELD_KEYS } from '@repo/core';
 import { distanceLabelKm, type ProfileCardData } from '../profile-card-types';
 
 /**
  * Everything on a member's public profile (PRO-38b), in the order the deck's
- * "open profile" shows it: photos, name and age, the details, bio, interests.
+ * "open profile" shows it: photos, name and age, the details, bio, interests,
+ * lifestyle (PRO-86).
  */
 const props = defineProps<{ profile: ProfileCardData }>();
 const photoIndex = defineModel<number>('photoIndex', { default: 0 });
 
 const { t } = useI18n();
 const distance = computed(() => distanceLabelKm(props.profile.distanceKm));
+
+const hasLifestyle = computed(() => LIFESTYLE_FIELD_KEYS.some((key) => props.profile[key]));
 
 const details = computed(() => {
   const p = props.profile;
@@ -63,6 +67,13 @@ const details = computed(() => {
             {{ $t(`interests.${key}`) }}
           </li>
         </ul>
+      </section>
+
+      <section v-if="hasLifestyle">
+        <h3 class="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          {{ $t('lifestyle.title') }}
+        </h3>
+        <ProfileCardLifestyleChips :profile="profile" />
       </section>
     </div>
   </article>

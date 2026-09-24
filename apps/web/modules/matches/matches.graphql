@@ -12,6 +12,13 @@ fragment MatchProfileFields on PublicProfile {
   school
   heightCm
   lookingFor
+  smoking
+  drinking
+  workout
+  pets
+  diet
+  zodiac
+  religion
   photos {
     id
     url

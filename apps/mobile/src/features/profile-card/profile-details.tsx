@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text } from '@/components/ui/text';
 import { distanceLabel, nameAge, workLine } from './format';
+import { LifestyleChips, lifestyleEntries } from './lifestyle-chips';
 import { PhotoPager } from './profile-card';
 import type { CardProfile } from './types';
 
@@ -28,7 +29,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-/** Everything a member shows (PRO-30..36), in the order the full profile lists it. */
+/** Everything a member shows (PRO-30..36, PRO-80), in the order the full profile lists it. */
 export function ProfileDetails({ profile }: { profile: CardProfile }) {
   const { t } = useTranslation();
   const work = workLine(t, profile);
@@ -65,6 +66,11 @@ export function ProfileDetails({ profile }: { profile: CardProfile }) {
                 </View>
               ))}
             </View>
+          </Section>
+        ) : null}
+        {lifestyleEntries(profile).length > 0 ? (
+          <Section title={t('lifestyle.title')}>
+            <LifestyleChips profile={profile} color={ICON} />
           </Section>
         ) : null}
       </View>
