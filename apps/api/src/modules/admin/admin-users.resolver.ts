@@ -17,7 +17,7 @@ export class AdminUsersResolver {
 
   @PoliciesGuard({ permissions: [PermissionKey.USER_READ] })
   @Query(() => AdminUsersPage)
-  adminUsers(@Args('filter', { nullable: true }) filter: AdminUsersFilterInput | undefined, @CurrentUser() admin: AdminPrincipal) {
+  adminUsers(@Args('filter', { type: () => AdminUsersFilterInput, nullable: true }) filter: AdminUsersFilterInput | undefined, @CurrentUser() admin: AdminPrincipal) {
     return this.users.search(admin, filter ?? Object.assign(new AdminUsersFilterInput(), {}));
   }
 
