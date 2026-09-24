@@ -78,6 +78,14 @@ upload → pending → automatic screening → approved
 | MOD-34 | Each sanction needs its permission (`user:warn`, `user:suspend`, `user:ban`, `user:restore`) on top of `report:resolve` when taken from a report. Queues need `report:read` / `photo:review`; the chat snapshot in a report needs `evidence:read`. |
 | MOD-35 | Not in the MVP API yet: claims (MOD-12), perceptual-hash re-upload check (MOD-9 first half), face detection (MOD-5), `clear_content`, deleting rejected photos from storage after 30 days (MOD-7). |
 
+### Member notices (apps)
+
+| Rule | Value |
+|---|---|
+| MOD-36 | Mobile checks `myModerationNotices` on open and on every return to the foreground while the member is in the main app (past onboarding). Web checks it when the member app layout mounts (after sign-in) and whenever the tab regains focus. A failed check shows nothing and retries on the next trigger. |
+| MOD-37 | Each warning is a blocking dialog, oldest first, one at a time: title "A warning from our moderators", the generic message (with the warning's date, in the member's language; never the moderator's reason or note, MOD-16), a **Read the Community Guidelines** link (mobile: the in-app page, the dialog hides while it is open and comes back on return; web: `/community-guidelines` in a new tab) and **I understand**, which calls `acknowledgeModerationNotice` and shows the next one. No other way closes it; a failed acknowledge keeps it open with "Couldn't save that". |
+| MOD-38 | Suspend and ban revoke every session, so the apps fall back to the sign-in screen on the next refresh. The next sign-in attempt returns `ACCOUNT_SUSPENDED` (with `until`) or `ACCOUNT_BANNED`, shown on the sign-in screen ("Your account is suspended until {date}." / "This account has been banned for breaking our Community Guidelines."). |
+
 ## Ban list
 
 The storage and checks are defined in [Accounts](/specs/heart-flint/accounts#ban-list)

@@ -207,7 +207,7 @@ Code: `apps/web/pages/app/chats/**`, `apps/web/modules/chat`. Same rules as mobi
 | WEB-69 | **Report**: the eight reasons in the spec's order → an optional note (≤ 500 characters, with counter; required for "Something else") with "Reporting also blocks {name}" and, from a chat, a note that recent messages are attached → `reportUser` → "Thanks, we'll review this" until closed. `RATE_LIMITED` and `DETAILS_REQUIRED` are shown in the dialog; `NOT_FOUND` closes it with "This person is no longer on Heart Flint" and evicts them like a block. |
 | WEB-70 | **Eviction** (SAF-3): as soon as a block or report succeeds, the person leaves this tab's deck, likes-you, match lists and conversation list without waiting for a refetch, the lists then refetch, and the page goes to `/app/matches` (match page) or `/app/chats` (chat); from a profile sheet the deck stays. |
 | WEB-71 | **Safety center** `/app/safety`, linked from Settings: "Report someone you unmatched" lists `reportableContacts` (photo, first name, matched and ended dates) with Report only (`PAST_CONTACT`, SAF-13); it stands in for mobile's Settings → Past matches. Links to the Community Guidelines and Support open in a new tab. |
-| WEB-72 | **Moderation notice**: a warning from moderation (`myModerationNotices`) is shown as a blocking dialog after sign-in. Built in NOL-88. |
+| WEB-72 | **Moderation notice**: a warning from moderation (`myModerationNotices`) is shown as a blocking dialog after sign-in and on tab focus; see [Moderation](/specs/heart-flint/moderation#member-notices-apps) MOD-36..38. |
 
 ## What the web does not do (MVP)
 

@@ -677,6 +677,13 @@ export const en = {
       NETWORK: 'No connection. Try again.',
       generic: 'Something went wrong. Try again.',
     },
+    moderationNotice: {
+      title: 'A warning from our moderators',
+      body: 'On {{date}} our moderators found that something on your account went against our Community Guidelines. Please read them and keep Heart Flint kind and safe. Further breaks can lead to a suspension or a ban.',
+      guidelines: 'Read the Community Guidelines',
+      acknowledge: 'I understand',
+      failed: "Couldn't save that. Check your connection and try again.",
+    },
   },
 };
 

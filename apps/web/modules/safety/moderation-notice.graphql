@@ -1,0 +1,13 @@
+# MOD-33: unacknowledged warnings, oldest first; no reason or note.
+query MyModerationNotices {
+  myModerationNotices {
+    id
+    type
+    createdAt
+  }
+}
+
+# MOD-33: the "I understand"; idempotent.
+mutation AcknowledgeModerationNotice($id: ID!) {
+  acknowledgeModerationNotice(id: $id)
+}

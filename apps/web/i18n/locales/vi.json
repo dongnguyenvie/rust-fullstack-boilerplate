@@ -904,6 +904,13 @@
       }
     }
   },
+  "moderationNotice": {
+    "title": "Cảnh báo từ đội ngũ kiểm duyệt",
+    "body": "Ngày {date}, đội ngũ kiểm duyệt nhận thấy tài khoản của bạn có nội dung vi phạm Nguyên tắc cộng đồng. Hãy đọc lại các nguyên tắc và cùng giữ Heart Flint thân thiện, an toàn. Nếu tiếp tục vi phạm, tài khoản có thể bị tạm khóa hoặc bị cấm.",
+    "guidelines": "Đọc Nguyên tắc cộng đồng",
+    "acknowledge": "Tôi đã hiểu",
+    "failed": "Không lưu được. Hãy kiểm tra kết nối và thử lại."
+  },
   "chat": {
     "someone": "Người tương hợp",
     "photoMessage": "📷 Ảnh",

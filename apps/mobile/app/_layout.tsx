@@ -12,6 +12,7 @@ import { AppStatusGate } from '@/features/app-status';
 import { useAuthRoute } from '@/features/auth';
 import { restoreLocale } from '@/features/i18n';
 import { PushSetup } from '@/features/notifications';
+import { ModerationNotice } from '@/features/safety/moderation-notice';
 import { PurchaseSync } from '@/features/subscriptions';
 import { sessionStore } from '@/features/session';
 import { GraphqlProvider, refreshSession } from '@/lib/graphql';
@@ -33,6 +34,7 @@ function RootStack() {
   return (
     <>
       {route === 'tabs' ? <PurchaseSync /> : null}
+      {route === 'tabs' ? <ModerationNotice /> : null}
       <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="index" />
       <Stack.Screen name="legal" />

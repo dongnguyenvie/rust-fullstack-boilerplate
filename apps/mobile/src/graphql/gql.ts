@@ -82,6 +82,8 @@ type Documents = {
     "\n  query MyDiscoverySettings {\n    myDiscoverySettings {\n      ...DiscoverySettingsFields\n    }\n  }\n": typeof types.MyDiscoverySettingsDocument,
     "\n  mutation UpdateDiscoverySettings($input: UpdateDiscoverySettingsInput!) {\n    updateDiscoverySettings(input: $input) {\n      ...DiscoverySettingsFields\n    }\n  }\n": typeof types.UpdateDiscoverySettingsDocument,
     "\n  query MyCardPreview {\n    myCardPreview {\n      userId\n      firstName\n      age\n      distanceKm\n      gender\n      photos {\n        id\n        url\n      }\n      bio\n      interests\n      jobTitle\n      company\n      school\n      heightCm\n      lookingFor\n    }\n  }\n": typeof types.MyCardPreviewDocument,
+    "\n  query MyModerationNotices {\n    myModerationNotices {\n      id\n      type\n      createdAt\n    }\n  }\n": typeof types.MyModerationNoticesDocument,
+    "\n  mutation AcknowledgeModerationNotice($id: ID!) {\n    acknowledgeModerationNotice(id: $id)\n  }\n": typeof types.AcknowledgeModerationNoticeDocument,
     "\n  mutation BlockUser($userId: ID!) {\n    blockUser(userId: $userId)\n  }\n": typeof types.BlockUserDocument,
     "\n  mutation ReportUser($input: ReportUserInput!) {\n    reportUser(input: $input)\n  }\n": typeof types.ReportUserDocument,
     "\n  query ReportableContacts {\n    reportableContacts {\n      userId\n      matchId\n      firstName\n      matchedAt\n      endedAt\n      photo {\n        id\n        url\n      }\n    }\n  }\n": typeof types.ReportableContactsDocument,
@@ -171,6 +173,8 @@ const documents: Documents = {
     "\n  query MyDiscoverySettings {\n    myDiscoverySettings {\n      ...DiscoverySettingsFields\n    }\n  }\n": types.MyDiscoverySettingsDocument,
     "\n  mutation UpdateDiscoverySettings($input: UpdateDiscoverySettingsInput!) {\n    updateDiscoverySettings(input: $input) {\n      ...DiscoverySettingsFields\n    }\n  }\n": types.UpdateDiscoverySettingsDocument,
     "\n  query MyCardPreview {\n    myCardPreview {\n      userId\n      firstName\n      age\n      distanceKm\n      gender\n      photos {\n        id\n        url\n      }\n      bio\n      interests\n      jobTitle\n      company\n      school\n      heightCm\n      lookingFor\n    }\n  }\n": types.MyCardPreviewDocument,
+    "\n  query MyModerationNotices {\n    myModerationNotices {\n      id\n      type\n      createdAt\n    }\n  }\n": types.MyModerationNoticesDocument,
+    "\n  mutation AcknowledgeModerationNotice($id: ID!) {\n    acknowledgeModerationNotice(id: $id)\n  }\n": types.AcknowledgeModerationNoticeDocument,
     "\n  mutation BlockUser($userId: ID!) {\n    blockUser(userId: $userId)\n  }\n": types.BlockUserDocument,
     "\n  mutation ReportUser($input: ReportUserInput!) {\n    reportUser(input: $input)\n  }\n": types.ReportUserDocument,
     "\n  query ReportableContacts {\n    reportableContacts {\n      userId\n      matchId\n      firstName\n      matchedAt\n      endedAt\n      photo {\n        id\n        url\n      }\n    }\n  }\n": types.ReportableContactsDocument,
@@ -478,6 +482,14 @@ export function graphql(source: "\n  mutation UpdateDiscoverySettings($input: Up
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  query MyCardPreview {\n    myCardPreview {\n      userId\n      firstName\n      age\n      distanceKm\n      gender\n      photos {\n        id\n        url\n      }\n      bio\n      interests\n      jobTitle\n      company\n      school\n      heightCm\n      lookingFor\n    }\n  }\n"): (typeof documents)["\n  query MyCardPreview {\n    myCardPreview {\n      userId\n      firstName\n      age\n      distanceKm\n      gender\n      photos {\n        id\n        url\n      }\n      bio\n      interests\n      jobTitle\n      company\n      school\n      heightCm\n      lookingFor\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query MyModerationNotices {\n    myModerationNotices {\n      id\n      type\n      createdAt\n    }\n  }\n"): (typeof documents)["\n  query MyModerationNotices {\n    myModerationNotices {\n      id\n      type\n      createdAt\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation AcknowledgeModerationNotice($id: ID!) {\n    acknowledgeModerationNotice(id: $id)\n  }\n"): (typeof documents)["\n  mutation AcknowledgeModerationNotice($id: ID!) {\n    acknowledgeModerationNotice(id: $id)\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
