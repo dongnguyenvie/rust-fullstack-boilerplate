@@ -125,7 +125,319 @@
     "consoleName": "Heart Flint Admin",
     "expandNav": "Expand navigation",
     "collapseNav": "Collapse navigation",
-    "signedOut": "Not signed in"
+    "signedOut": "Not signed in",
+    "signIn": {
+      "title": "Sign in to the admin console",
+      "email": "Email",
+      "password": "Password",
+      "continue": "Continue",
+      "code": "Authentication code",
+      "recoveryHint": "No phone? Enter one of your recovery codes instead.",
+      "back": "Back",
+      "verify": "Verify",
+      "confirm": "Confirm and sign in",
+      "enrolIntro": "Two-step verification is required. Scan this QR code with an authenticator app, then enter the 6-digit code it shows.",
+      "qrAlt": "QR code for your authenticator app",
+      "secretLabel": "Can't scan? Enter this key by hand",
+      "recoveryIntro": "Save these recovery codes somewhere safe. Each one signs you in once if you lose your authenticator. They are shown only now.",
+      "copy": "Copy",
+      "copied": "Copied",
+      "savedCodes": "I have saved my recovery codes",
+      "steps": {
+        "credentials": "Use your admin email and password.",
+        "totp": "Enter the code from your authenticator app.",
+        "enrol": "Set up two-step verification.",
+        "recovery": "Your recovery codes"
+      }
+    },
+    "errors": {
+      "INVALID_CREDENTIALS": "Email or password is incorrect.",
+      "ADMIN_LOCKED": "Too many failed attempts. Try again after {until}.",
+      "INVALID_TOTP": "That code is not valid. Try the newest code.",
+      "CHALLENGE_EXPIRED": "Sign-in took too long. Please start again.",
+      "TOTP_ALREADY_ENROLLED": "Two-step verification is already set up for this account.",
+      "WEAK_PASSWORD": "Choose a longer, less common password.",
+      "EMAIL_IN_USE": "An admin with this email already exists.",
+      "SELF_CHANGE": "You can't change your own role or disable yourself.",
+      "LAST_ADMIN": "This is the last active admin; it can't be demoted or disabled.",
+      "NOT_FOUND": "Not found. It may have been removed.",
+      "FORBIDDEN": "You don't have permission to do that.",
+      "CONFLICT": "Someone else changed this just now. Reload and try again.",
+      "RATE_LIMITED": "Too many requests. Wait a moment and try again.",
+      "NETWORK": "Couldn't reach the server. Check your connection.",
+      "PASSWORD_CHANGE_REQUIRED": "Change your password before doing anything else.",
+      "generic": "Something went wrong. Please try again."
+    },
+    "roles": {
+      "admin": "Admin",
+      "moderator": "Moderator"
+    },
+    "memberStatus": {
+      "ONBOARDING": "Onboarding",
+      "ACTIVE": "Active",
+      "PAUSED": "Paused",
+      "HIDDEN": "Hidden",
+      "SUSPENDED": "Suspended",
+      "BANNED": "Banned",
+      "DELETED": "Deleted"
+    },
+    "tier": {
+      "FREE": "Free",
+      "PLUS": "Plus",
+      "GOLD": "Gold"
+    },
+    "reasons": {
+      "fake_profile": "Fake profile",
+      "harassment": "Harassment",
+      "inappropriate_messages": "Inappropriate messages",
+      "inappropriate_photos": "Inappropriate photos",
+      "offline_behavior": "Offline behaviour",
+      "spam_scam": "Spam or scam",
+      "underage": "Underage",
+      "other": "Other"
+    },
+    "users": {
+      "searchPlaceholder": "Search by id, email, name or report id",
+      "allStatuses": "All statuses",
+      "allTiers": "All tiers",
+      "tier": "Tier",
+      "flagged": "Flagged",
+      "openReport": "Open report",
+      "deleted": "(deleted)",
+      "empty": "No members match these filters.",
+      "columns": {
+        "name": "Name",
+        "email": "Email",
+        "status": "Status",
+        "flags": "Flags",
+        "joined": "Joined",
+        "id": "ID"
+      }
+    },
+    "detail": {
+      "back": "Back to users",
+      "noName": "No name yet",
+      "onBanList": "On ban list",
+      "flag": "Flag: {type} ({priority})",
+      "suspendedUntil": "Suspended until {date}",
+      "none": "Nothing here.",
+      "hidden": "Hidden (needs private data permission)",
+      "tabs": {
+        "profile": "Profile",
+        "photos": "Photos",
+        "reports": "Reports",
+        "moderation": "Moderation history",
+        "sessions": "Sessions"
+      },
+      "account": "Account",
+      "profile": "Profile",
+      "activity": "Activity",
+      "email": "Email",
+      "signInMethods": "Sign-in methods",
+      "joined": "Joined",
+      "lastActive": "Last active",
+      "deletedAt": "Deleted",
+      "purgeAfter": "purged after {date}",
+      "subscription": "Subscription",
+      "expires": "expires {date}",
+      "birthday": "Birthday",
+      "gender": "Gender",
+      "locale": "Language",
+      "jobTitle": "Job title",
+      "interests": "Interests",
+      "bio": "Bio",
+      "counts": {
+        "swipes": "Swipes",
+        "likes": "Likes",
+        "matches": "Matches",
+        "messagesSent": "Messages sent",
+        "reportsReceived": "Reports received",
+        "reportsMade": "Reports made",
+        "blocksMade": "Blocks made",
+        "blocksReceived": "Blocked by others"
+      },
+      "photos": {
+        "status": "Status",
+        "screening": "Screening",
+        "labels": "Labels",
+        "uploaded": "Uploaded",
+        "deleted": "Deleted"
+      },
+      "reportsReceived": "Reports received",
+      "reportsMade": "Reports made",
+      "reports": {
+        "reasons": "Reasons",
+        "reporter": "Reporter",
+        "target": "Reported member",
+        "status": "Status",
+        "created": "Created",
+        "resolved": "Resolved"
+      },
+      "sanctions": "Sanctions",
+      "sanction": {
+        "type": "Type",
+        "reason": "Reason",
+        "note": "Note",
+        "expires": "Ends",
+        "created": "Date"
+      },
+      "history": "Moderation history",
+      "session": {
+        "device": "Device",
+        "platform": "Platform",
+        "ip": "IP",
+        "lastUsed": "Last used",
+        "created": "Started"
+      }
+    },
+    "actions": {
+      "reason": "Reason",
+      "reasonPlaceholder": "Choose a reason",
+      "days": "Days",
+      "daysRange": "Between {min} and {max} days.",
+      "note": "Note",
+      "noteHint": "At least {min} characters. Only moderators see it; the member gets a generic message.",
+      "confirmTitle": "Please confirm",
+      "back": "Back",
+      "cancel": "Cancel",
+      "continue": "Continue",
+      "warn": {
+        "button": "Warn",
+        "title": "Warn this member",
+        "effect": "The member sees a warning with the Community Guidelines the next time they open the app.",
+        "confirm": "Send warning",
+        "done": "Warning recorded.",
+        "intro": "Record a warning for this member."
+      },
+      "suspend": {
+        "button": "Suspend",
+        "title": "Suspend this member",
+        "effect": "This ends their sessions and hides the profile for {days} days. Matches stay and come back when it ends.",
+        "confirm": "Suspend",
+        "done": "Member suspended.",
+        "intro": "Suspend this member for a number of days."
+      },
+      "ban": {
+        "button": "Ban",
+        "title": "Ban this member",
+        "effect": "This ends their sessions, removes the profile, ends their matches and adds their identities to the ban list. It is permanent.",
+        "confirm": "Ban permanently",
+        "done": "Member banned.",
+        "intro": "Ban this member permanently."
+      },
+      "restore": {
+        "button": "Restore",
+        "title": "Restore this member",
+        "effect": "This lifts the suspension, ban or auto-hide and removes the ban-list entries from that ban. Matches ended by a ban stay ended.",
+        "confirm": "Restore",
+        "done": "Member restored.",
+        "intro": "Lift this member's suspension, ban or auto-hide."
+      },
+      "field": "Field to clear",
+      "fieldPlaceholder": "Choose a field",
+      "clear_content": {
+        "button": "Clear content",
+        "title": "Clear a profile field",
+        "effect": "This blanks the member's {field}. They get a generic notice, not your note.",
+        "confirm": "Clear field",
+        "done": "Field cleared.",
+        "intro": "Blank one text field of this member's profile."
+      }
+    },
+    "audit": {
+      "columns": {
+        "date": "Date",
+        "action": "Action",
+        "actor": "Actor",
+        "entity": "Entity",
+        "target": "Target member"
+      },
+      "allActions": "All actions",
+      "idPlaceholder": "ID",
+      "from": "From",
+      "to": "To",
+      "apply": "Apply",
+      "clear": "Clear",
+      "empty": "No audit events match these filters.",
+      "system": "System",
+      "requestId": "Request",
+      "field": "Field",
+      "before": "Before",
+      "after": "After",
+      "noChanges": "No before / after recorded."
+    },
+    "admins": {
+      "columns": {
+        "email": "Email",
+        "role": "Role",
+        "status": "Status",
+        "totp": "Two-step",
+        "lastSignIn": "Last sign-in",
+        "actions": "Actions"
+      },
+      "status": {
+        "ACTIVE": "Active",
+        "DISABLED": "Disabled"
+      },
+      "you": "you",
+      "locked": "Locked",
+      "mustChangePassword": "Must change password",
+      "totpOn": "On",
+      "totpOff": "Not set up",
+      "roleChanged": "Role changed for {email}.",
+      "invite": {
+        "button": "Invite admin",
+        "title": "Invite an admin",
+        "body": "They get a temporary password and must change it and set up two-step verification at first sign-in.",
+        "submit": "Create account",
+        "created": "Account created for {email}.",
+        "onceOnly": "This password is shown only once.",
+        "done": "Done",
+        "emailQueued": "An invite email with this temporary password is on its way.",
+        "emailNotQueued": "The invite email could not be sent. Hand this temporary password over on a safe channel."
+      },
+      "disable": {
+        "button": "Disable",
+        "title": "Disable this admin?",
+        "body": "{email} is signed out everywhere and can't sign in until enabled again.",
+        "done": "{email} disabled."
+      },
+      "enable": {
+        "button": "Enable",
+        "done": "{email} enabled."
+      },
+      "resetTotp": {
+        "button": "Reset two-step",
+        "title": "Reset two-step verification?",
+        "body": "{email} is signed out everywhere and must set up an authenticator again at next sign-in.",
+        "done": "Two-step reset for {email}."
+      }
+    },
+    "account": {
+      "menu": "Account",
+      "title": "Your account",
+      "email": "Email",
+      "role": "Role",
+      "totp": "Two-step",
+      "mustChangeTitle": "Change your password to continue",
+      "mustChangeBody": "Your account uses a temporary password. Choose your own before using the console.",
+      "changePassword": "Change password",
+      "changePasswordHint": "At least {min} characters. Your other admin sessions are signed out.",
+      "currentPassword": "Current password",
+      "newPassword": "New password",
+      "confirmPassword": "Confirm new password",
+      "tooShort": "Use at least {min} characters.",
+      "sameAsCurrent": "Choose a password different from the current one.",
+      "mismatch": "The passwords don't match.",
+      "submit": "Change password",
+      "changed": "Password changed."
+    },
+    "clearableField": {
+      "BIO": "Bio",
+      "JOB_TITLE": "Job title",
+      "COMPANY": "Company",
+      "SCHOOL": "School"
+    }
   },
   "landing": {
     "tagline": "Swipe, match, chat",

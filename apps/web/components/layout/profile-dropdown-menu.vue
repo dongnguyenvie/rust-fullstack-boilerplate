@@ -1,18 +1,19 @@
 <script setup lang="ts">
-import { LogOut } from 'lucide-vue-next';
-import { useAuthStore } from '~/stores/auth-store';
+import { KeyRound, LogOut } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
+import { adminSignOut } from '~/modules/admin/session/admin-session';
+import { useAdminSessionStore } from '~/modules/admin/session/admin-session-store';
 
-const authStore = useAuthStore();
+const store = useAdminSessionStore();
 const router = useRouter();
 
-const user = computed(() => authStore.user);
+const admin = computed(() => store.admin);
 
-const initials = computed(() => user.value?.name?.charAt(0)?.toUpperCase() || '?');
+const initials = computed(() => admin.value?.email.charAt(0).toUpperCase() || '?');
 
 async function signOut() {
-  authStore.clearAuth();
-  await router.push(ROUTES.auth.signIn);
+  await adminSignOut();
+  await router.push(ROUTES.admin.signIn);
 }
 </script>
 
@@ -23,16 +24,22 @@ async function signOut() {
         <div class="flex size-6 items-center justify-center rounded-full bg-primary text-xs font-medium text-primary-foreground">
           {{ initials }}
         </div>
-        <span class="hidden text-sm font-medium sm:inline">{{ user?.name ?? $t('admin.signedOut') }}</span>
+        <span class="hidden text-sm font-medium sm:inline">{{ admin?.email ?? $t('admin.signedOut') }}</span>
       </Button>
     </DropdownMenuTrigger>
 
-    <DropdownMenuContent align="end" class="w-52">
-      <DropdownMenuLabel v-if="user" class="font-normal">
-        <p class="text-sm font-medium">{{ user.name }}</p>
-        <p class="truncate text-xs text-muted-foreground">{{ user.email }}</p>
+    <DropdownMenuContent align="end" class="w-60">
+      <DropdownMenuLabel v-if="admin" class="font-normal">
+        <p class="truncate text-sm font-medium">{{ admin.email }}</p>
+        <p class="text-xs text-muted-foreground">{{ $t(`admin.roles.${admin.role.toLowerCase()}`) }}</p>
       </DropdownMenuLabel>
-      <DropdownMenuSeparator v-if="user" />
+      <DropdownMenuSeparator v-if="admin" />
+      <DropdownMenuItem as-child class="cursor-pointer">
+        <NuxtLink :to="ROUTES.admin.account">
+          <KeyRound class="mr-2 size-4" />
+          {{ $t('admin.account.menu') }}
+        </NuxtLink>
+      </DropdownMenuItem>
       <DropdownMenuItem class="cursor-pointer text-destructive focus:text-destructive" @click="signOut">
         <LogOut class="mr-2 size-4" />
         {{ $t('auth.signOut') }}

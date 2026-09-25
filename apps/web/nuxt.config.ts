@@ -120,6 +120,8 @@ export default defineNuxtConfig({
       'app/chats/[id]': false,
       'app/safety/index': false,
       'admin/index': false,
+      'admin/sign-in': false,
+      'admin/account': false,
       'admin/admins': false,
       'admin/audit': false,
       'admin/ban-list': false,
@@ -165,6 +167,7 @@ export default defineNuxtConfig({
     { path: '~/modules/chat/components', prefix: 'Chat' },
     { path: '~/modules/subscriptions/components', prefix: 'Subscriptions' },
     { path: '~/modules/safety/components', prefix: 'Safety' },
+    { path: '~/modules/admin/components', prefix: 'Admin' },
   ],
 
   imports: {

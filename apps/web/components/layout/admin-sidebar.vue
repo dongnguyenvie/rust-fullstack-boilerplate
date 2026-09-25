@@ -1,12 +1,17 @@
 <script setup lang="ts">
 import { ADMIN_NAV, ROUTES } from '~/config/routes';
 import { ADMIN_NAV_ICONS } from '~/config/nav-icons';
+import { useAdminPermissions } from '~/modules/admin/admin-permissions';
 
 defineProps<{
   collapsed: boolean;
 }>();
 
 const route = useRoute();
+const { can } = useAdminPermissions();
+
+/** Only the screens the admin's role can open (ADM-7). */
+const items = computed(() => ADMIN_NAV.filter((item) => can(item.permission)));
 
 /** The dashboard is `/admin` itself, so only an exact match counts for it. */
 function isActive(path: string) {
@@ -31,7 +36,7 @@ function isActive(path: string) {
 
     <nav class="flex-1 space-y-0.5 overflow-auto px-2 py-3" :aria-label="$t('nav.admin.label')">
       <NuxtLink
-        v-for="item in ADMIN_NAV"
+        v-for="item in items"
         :key="item.to"
         :to="item.to"
         class="flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors"

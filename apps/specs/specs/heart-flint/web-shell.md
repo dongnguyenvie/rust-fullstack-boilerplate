@@ -23,7 +23,8 @@ file records how the shell implements them.
 | Onboarding | `/onboarding` | `auth` | session in status `ONBOARDING` |
 | App | `/app` → redirects to `/app/discover` | — | session |
 | App | `/app/discover`, `/app/matches`, `/app/matches/[id]`, `/app/chats`, `/app/chats/[id]` (conversation id), `/app/likes`, `/app/profile`, `/app/settings` | `app` | session |
-| Admin | `/admin`, `/admin/reports`, `/admin/reports/[id]`, `/admin/photos`, `/admin/flags`, `/admin/users`, `/admin/users/[id]`, `/admin/ban-list`, `/admin/audit`, `/admin/support`, `/admin/config`, `/admin/admins` | `admin` | session with an admin role |
+| Admin | `/admin/sign-in` | none (own card) | signed-out admin (a session is sent on to `/admin`) |
+| Admin | `/admin`, `/admin/reports`, `/admin/reports/[id]`, `/admin/photos`, `/admin/flags`, `/admin/users`, `/admin/users/[id]`, `/admin/ban-list`, `/admin/audit`, `/admin/support`, `/admin/config`, `/admin/admins`, `/admin/account` | `admin` | admin session with the screen's permission ([Admin](/specs/heart-flint/admin#screens)) |
 
 Paths live in `apps/web/config/routes.ts`; nothing else hard-codes them.
 
@@ -41,13 +42,22 @@ after the graphql plugin restored the session. Same order as mobile (ACC-123).
 - `/sign-in` with a session → the next step above, else `/app/discover`.
 - The member guard redirects in dev too.
 
-Admin routes: `middleware/auth.global.ts` (admin auth store).
+Admin routes: `middleware/admin-auth.global.ts` (admin session store). The admin
+session is separate from the member one (ADM-1): its refresh token lives in its
+own httpOnly cookie (`hf_admin_refresh`, path `/api/admin-session`), set and read
+only by the `server/api/admin-session/*` routes; the access token stays in memory.
+A reload restores it through that cookie.
 
-- `/admin/*` without a session → `/sign-in`; with a session but no admin role
-  (`admin` or `moderator`) → `/app/discover`.
-- **Dev only:** until admin sign-in ships, a signed-out visitor to `/admin` in
-  `nuxt dev` is not redirected (the guard logs the redirect instead), so the
-  console skeleton stays browsable.
+- `/admin/*` without an admin session → `/admin/sign-in?redirect=<path>`; after
+  sign-in the admin lands on `<path>` (only `/admin` paths are honoured). A member
+  session gives no access.
+- An admin with `mustChangePassword` → `/admin/account` from every admin route
+  until the password is changed.
+- A screen whose permission the admin lacks → `/admin`. Sub-routes inherit their
+  section's permission (`/admin/users/:id` needs `user:read`).
+- `/admin/sign-in` with a session → `/admin`.
+- An expired admin session (refresh fails) sends the admin to `/admin/sign-in`.
+- The guard redirects in dev too.
 
 ## Layouts
 
@@ -57,9 +67,9 @@ Admin routes: `middleware/auth.global.ts` (admin auth store).
 - **app** — mobile-like: a bottom tab bar (Discover, Matches, Chat, Profile —
   same order as the mobile app) below `md`; from `md` up the tabs move to a left
   rail and content stays in a phone-width column.
-- **admin** — collapsible sidebar with every screen in the table above, and a
-  header with language switcher, colour mode and the profile menu. Per-screen
-  permissions (ADM screens table) are not enforced in the UI yet.
+- **admin** — collapsible sidebar with the screens the admin's permissions
+  allow (from `adminMe`), and a header with language switcher, colour mode and the
+  profile menu (email, role, Account, Sign out).
 
 ## Language
 

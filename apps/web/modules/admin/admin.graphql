@@ -1,0 +1,232 @@
+# Admin console operations (admin.md API, ADM-8..19). Sent by `adminRequest`
+# with the admin access token; the sign-in steps go through the admin session
+# routes (server/api/admin-session/*) instead.
+
+fragment AdminMeFields on AdminMe {
+  id
+  email
+  role
+  permissions
+  totpEnabled
+  mustChangePassword
+}
+
+query AdminMe {
+  adminMe {
+    ...AdminMeFields
+  }
+}
+
+mutation AdminChangePassword($input: AdminChangePasswordInput!) {
+  adminChangePassword(input: $input)
+}
+
+query AdminUsers($filter: AdminUsersFilterInput) {
+  adminUsers(filter: $filter) {
+    data {
+      id
+      email
+      firstName
+      status
+      deleted
+      createdAt
+      flagged
+      hasOpenReport
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}
+
+fragment AdminReportFields on AdminReportInfo {
+  id
+  otherUserId
+  reasons
+  status
+  resolution
+  createdAt
+  resolvedAt
+}
+
+query AdminUser($id: String!) {
+  adminUser(id: $id) {
+    id
+    account {
+      status
+      suspendedUntil
+      createdAt
+      lastActiveAt
+      deletedAt
+      purgeAfter
+      email
+      signInMethods {
+        provider
+        email
+        createdAt
+      }
+    }
+    profile {
+      firstName
+      age
+      birthday
+      gender
+      locale
+      bio
+      jobTitle
+      interests
+    }
+    photos {
+      id
+      position
+      moderationStatus
+      rejectionReason
+      moderatedAt
+      screeningLabels
+      screeningStatus
+      deletedAt
+      createdAt
+    }
+    subscription {
+      tier
+      expiresAt
+      status
+    }
+    counts {
+      swipes
+      likes
+      matches
+      messagesSent
+      reportsReceived
+      reportsMade
+      blocksMade
+      blocksReceived
+    }
+    reportsReceived {
+      ...AdminReportFields
+    }
+    reportsMade {
+      ...AdminReportFields
+    }
+    flags {
+      id
+      type
+      priority
+      resolution
+      createdAt
+      resolvedAt
+    }
+    sanctions {
+      id
+      type
+      reason
+      note
+      expiresAt
+      actorId
+      reportId
+      createdAt
+    }
+    onBanList
+    moderationHistory {
+      id
+      action
+      entityType
+      entityId
+      actorId
+      actorEmail
+      before
+      after
+      createdAt
+    }
+    sessions {
+      id
+      deviceName
+      platform
+      appVersion
+      ip
+      lastUsedAt
+      createdAt
+    }
+  }
+}
+
+mutation AdminModerateUser($input: ModerateUserInput!) {
+  moderateUser(input: $input) {
+    id
+  }
+}
+
+query AuditLog($filter: AuditLogFilterInput) {
+  auditLog(filter: $filter) {
+    data {
+      id
+      actorId
+      actorEmail
+      action
+      entityType
+      entityId
+      targetUserId
+      before
+      after
+      requestId
+      createdAt
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}
+
+fragment AdminAccountFields on AdminAccountOutput {
+  id
+  email
+  role
+  status
+  totpEnabled
+  mustChangePassword
+  lockedUntil
+  lastSignInAt
+  createdAt
+}
+
+query AdminAccounts {
+  adminAccounts {
+    ...AdminAccountFields
+  }
+}
+
+mutation CreateAdminAccount($input: CreateAdminAccountInput!) {
+  createAdminAccount(input: $input) {
+    account {
+      ...AdminAccountFields
+    }
+    temporaryPassword
+    inviteEmailQueued
+  }
+}
+
+mutation SetAdminRole($input: SetAdminRoleInput!) {
+  setAdminRole(input: $input) {
+    ...AdminAccountFields
+  }
+}
+
+mutation DisableAdminAccount($adminId: String!) {
+  disableAdminAccount(adminId: $adminId) {
+    ...AdminAccountFields
+  }
+}
+
+mutation EnableAdminAccount($adminId: String!) {
+  enableAdminAccount(adminId: $adminId) {
+    ...AdminAccountFields
+  }
+}
+
+mutation ResetAdminTotp($adminId: String!) {
+  resetAdminTotp(adminId: $adminId) {
+    ...AdminAccountFields
+  }
+}

@@ -125,7 +125,319 @@
     "consoleName": "Heart Flint Admin",
     "expandNav": "Mở rộng thanh điều hướng",
     "collapseNav": "Thu gọn thanh điều hướng",
-    "signedOut": "Chưa đăng nhập"
+    "signedOut": "Chưa đăng nhập",
+    "signIn": {
+      "title": "Đăng nhập trang quản trị",
+      "email": "Email",
+      "password": "Mật khẩu",
+      "continue": "Tiếp tục",
+      "code": "Mã xác thực",
+      "recoveryHint": "Không có điện thoại? Nhập một mã khôi phục của bạn.",
+      "back": "Quay lại",
+      "verify": "Xác minh",
+      "confirm": "Xác nhận và đăng nhập",
+      "enrolIntro": "Bắt buộc xác minh hai bước. Quét mã QR này bằng ứng dụng xác thực, rồi nhập mã 6 chữ số mà ứng dụng hiển thị.",
+      "qrAlt": "Mã QR cho ứng dụng xác thực",
+      "secretLabel": "Không quét được? Nhập khóa này thủ công",
+      "recoveryIntro": "Hãy lưu các mã khôi phục này ở nơi an toàn. Mỗi mã giúp bạn đăng nhập một lần nếu mất ứng dụng xác thực. Mã chỉ hiển thị lúc này.",
+      "copy": "Sao chép",
+      "copied": "Đã sao chép",
+      "savedCodes": "Tôi đã lưu các mã khôi phục",
+      "steps": {
+        "credentials": "Dùng email và mật khẩu quản trị của bạn.",
+        "totp": "Nhập mã từ ứng dụng xác thực.",
+        "enrol": "Thiết lập xác minh hai bước.",
+        "recovery": "Mã khôi phục của bạn"
+      }
+    },
+    "errors": {
+      "INVALID_CREDENTIALS": "Email hoặc mật khẩu không đúng.",
+      "ADMIN_LOCKED": "Quá nhiều lần thử sai. Hãy thử lại sau {until}.",
+      "INVALID_TOTP": "Mã không hợp lệ. Hãy dùng mã mới nhất.",
+      "CHALLENGE_EXPIRED": "Đăng nhập quá lâu. Vui lòng bắt đầu lại.",
+      "TOTP_ALREADY_ENROLLED": "Tài khoản này đã thiết lập xác minh hai bước.",
+      "WEAK_PASSWORD": "Hãy chọn mật khẩu dài hơn và ít phổ biến hơn.",
+      "EMAIL_IN_USE": "Đã có quản trị viên dùng email này.",
+      "SELF_CHANGE": "Bạn không thể đổi vai trò hoặc vô hiệu hóa chính mình.",
+      "LAST_ADMIN": "Đây là quản trị viên hoạt động cuối cùng; không thể hạ quyền hoặc vô hiệu hóa.",
+      "NOT_FOUND": "Không tìm thấy. Có thể mục này đã bị xóa.",
+      "FORBIDDEN": "Bạn không có quyền thực hiện thao tác này.",
+      "CONFLICT": "Người khác vừa thay đổi mục này. Hãy tải lại và thử lại.",
+      "RATE_LIMITED": "Quá nhiều yêu cầu. Hãy chờ một chút rồi thử lại.",
+      "NETWORK": "Không kết nối được máy chủ. Hãy kiểm tra kết nối.",
+      "PASSWORD_CHANGE_REQUIRED": "Hãy đổi mật khẩu trước khi làm việc khác.",
+      "generic": "Đã có lỗi xảy ra. Vui lòng thử lại."
+    },
+    "roles": {
+      "admin": "Quản trị viên",
+      "moderator": "Kiểm duyệt viên"
+    },
+    "memberStatus": {
+      "ONBOARDING": "Đang thiết lập",
+      "ACTIVE": "Hoạt động",
+      "PAUSED": "Tạm dừng",
+      "HIDDEN": "Bị ẩn",
+      "SUSPENDED": "Bị tạm khóa",
+      "BANNED": "Bị cấm",
+      "DELETED": "Đã xóa"
+    },
+    "tier": {
+      "FREE": "Miễn phí",
+      "PLUS": "Plus",
+      "GOLD": "Gold"
+    },
+    "reasons": {
+      "fake_profile": "Hồ sơ giả",
+      "harassment": "Quấy rối",
+      "inappropriate_messages": "Tin nhắn không phù hợp",
+      "inappropriate_photos": "Ảnh không phù hợp",
+      "offline_behavior": "Hành vi ngoài đời",
+      "spam_scam": "Spam hoặc lừa đảo",
+      "underage": "Chưa đủ tuổi",
+      "other": "Khác"
+    },
+    "users": {
+      "searchPlaceholder": "Tìm theo id, email, tên hoặc id báo cáo",
+      "allStatuses": "Mọi trạng thái",
+      "allTiers": "Mọi gói",
+      "tier": "Gói",
+      "flagged": "Bị gắn cờ",
+      "openReport": "Có báo cáo mở",
+      "deleted": "(đã xóa)",
+      "empty": "Không có thành viên nào khớp bộ lọc.",
+      "columns": {
+        "name": "Tên",
+        "email": "Email",
+        "status": "Trạng thái",
+        "flags": "Cờ",
+        "joined": "Ngày tham gia",
+        "id": "ID"
+      }
+    },
+    "detail": {
+      "back": "Quay lại danh sách",
+      "noName": "Chưa có tên",
+      "onBanList": "Trong danh sách cấm",
+      "flag": "Cờ: {type} ({priority})",
+      "suspendedUntil": "Tạm khóa đến {date}",
+      "none": "Không có gì.",
+      "hidden": "Bị ẩn (cần quyền xem dữ liệu riêng tư)",
+      "tabs": {
+        "profile": "Hồ sơ",
+        "photos": "Ảnh",
+        "reports": "Báo cáo",
+        "moderation": "Lịch sử kiểm duyệt",
+        "sessions": "Phiên đăng nhập"
+      },
+      "account": "Tài khoản",
+      "profile": "Hồ sơ",
+      "activity": "Hoạt động",
+      "email": "Email",
+      "signInMethods": "Cách đăng nhập",
+      "joined": "Ngày tham gia",
+      "lastActive": "Hoạt động gần nhất",
+      "deletedAt": "Đã xóa",
+      "purgeAfter": "xóa hẳn sau {date}",
+      "subscription": "Gói đăng ký",
+      "expires": "hết hạn {date}",
+      "birthday": "Ngày sinh",
+      "gender": "Giới tính",
+      "locale": "Ngôn ngữ",
+      "jobTitle": "Công việc",
+      "interests": "Sở thích",
+      "bio": "Giới thiệu",
+      "counts": {
+        "swipes": "Lượt vuốt",
+        "likes": "Lượt thích",
+        "matches": "Lượt ghép đôi",
+        "messagesSent": "Tin nhắn đã gửi",
+        "reportsReceived": "Bị báo cáo",
+        "reportsMade": "Đã báo cáo",
+        "blocksMade": "Đã chặn",
+        "blocksReceived": "Bị chặn"
+      },
+      "photos": {
+        "status": "Trạng thái",
+        "screening": "Sàng lọc",
+        "labels": "Nhãn",
+        "uploaded": "Tải lên",
+        "deleted": "Đã xóa"
+      },
+      "reportsReceived": "Báo cáo nhận được",
+      "reportsMade": "Báo cáo đã gửi",
+      "reports": {
+        "reasons": "Lý do",
+        "reporter": "Người báo cáo",
+        "target": "Thành viên bị báo cáo",
+        "status": "Trạng thái",
+        "created": "Ngày tạo",
+        "resolved": "Ngày xử lý"
+      },
+      "sanctions": "Xử phạt",
+      "sanction": {
+        "type": "Loại",
+        "reason": "Lý do",
+        "note": "Ghi chú",
+        "expires": "Kết thúc",
+        "created": "Ngày"
+      },
+      "history": "Lịch sử kiểm duyệt",
+      "session": {
+        "device": "Thiết bị",
+        "platform": "Nền tảng",
+        "ip": "IP",
+        "lastUsed": "Dùng gần nhất",
+        "created": "Bắt đầu"
+      }
+    },
+    "actions": {
+      "reason": "Lý do",
+      "reasonPlaceholder": "Chọn lý do",
+      "days": "Số ngày",
+      "daysRange": "Từ {min} đến {max} ngày.",
+      "note": "Ghi chú",
+      "noteHint": "Tối thiểu {min} ký tự. Chỉ kiểm duyệt viên thấy; thành viên nhận thông báo chung.",
+      "confirmTitle": "Vui lòng xác nhận",
+      "back": "Quay lại",
+      "cancel": "Hủy",
+      "continue": "Tiếp tục",
+      "warn": {
+        "button": "Cảnh cáo",
+        "title": "Cảnh cáo thành viên",
+        "effect": "Thành viên sẽ thấy cảnh cáo kèm Nguyên tắc cộng đồng ở lần mở ứng dụng tiếp theo.",
+        "confirm": "Gửi cảnh cáo",
+        "done": "Đã ghi nhận cảnh cáo.",
+        "intro": "Ghi nhận cảnh cáo cho thành viên này."
+      },
+      "suspend": {
+        "button": "Tạm khóa",
+        "title": "Tạm khóa thành viên",
+        "effect": "Thao tác này kết thúc các phiên đăng nhập và ẩn hồ sơ trong {days} ngày. Các lượt ghép đôi được giữ và trở lại khi hết hạn.",
+        "confirm": "Tạm khóa",
+        "done": "Đã tạm khóa thành viên.",
+        "intro": "Tạm khóa thành viên này trong một số ngày."
+      },
+      "ban": {
+        "button": "Cấm",
+        "title": "Cấm thành viên",
+        "effect": "Thao tác này kết thúc các phiên đăng nhập, gỡ hồ sơ, kết thúc các lượt ghép đôi và thêm danh tính vào danh sách cấm. Đây là vĩnh viễn.",
+        "confirm": "Cấm vĩnh viễn",
+        "done": "Đã cấm thành viên.",
+        "intro": "Cấm vĩnh viễn thành viên này."
+      },
+      "restore": {
+        "button": "Khôi phục",
+        "title": "Khôi phục thành viên",
+        "effect": "Thao tác này gỡ tạm khóa, lệnh cấm hoặc ẩn tự động và xóa các mục cấm từ lệnh cấm đó. Các lượt ghép đôi đã kết thúc do bị cấm không được mở lại.",
+        "confirm": "Khôi phục",
+        "done": "Đã khôi phục thành viên.",
+        "intro": "Gỡ tạm khóa, lệnh cấm hoặc ẩn tự động của thành viên này."
+      },
+      "field": "Trường cần xóa",
+      "fieldPlaceholder": "Chọn trường",
+      "clear_content": {
+        "button": "Xóa nội dung",
+        "title": "Xóa một trường hồ sơ",
+        "effect": "Thao tác này xóa trắng {field} của thành viên. Họ nhận thông báo chung, không phải ghi chú của bạn.",
+        "confirm": "Xóa trường",
+        "done": "Đã xóa trường.",
+        "intro": "Xóa trắng một trường văn bản trong hồ sơ của thành viên."
+      }
+    },
+    "audit": {
+      "columns": {
+        "date": "Ngày",
+        "action": "Hành động",
+        "actor": "Người thực hiện",
+        "entity": "Đối tượng",
+        "target": "Thành viên liên quan"
+      },
+      "allActions": "Mọi hành động",
+      "idPlaceholder": "ID",
+      "from": "Từ",
+      "to": "Đến",
+      "apply": "Áp dụng",
+      "clear": "Xóa lọc",
+      "empty": "Không có sự kiện nào khớp bộ lọc.",
+      "system": "Hệ thống",
+      "requestId": "Yêu cầu",
+      "field": "Trường",
+      "before": "Trước",
+      "after": "Sau",
+      "noChanges": "Không có dữ liệu trước / sau."
+    },
+    "admins": {
+      "columns": {
+        "email": "Email",
+        "role": "Vai trò",
+        "status": "Trạng thái",
+        "totp": "Hai bước",
+        "lastSignIn": "Đăng nhập gần nhất",
+        "actions": "Thao tác"
+      },
+      "status": {
+        "ACTIVE": "Hoạt động",
+        "DISABLED": "Vô hiệu"
+      },
+      "you": "bạn",
+      "locked": "Bị khóa",
+      "mustChangePassword": "Phải đổi mật khẩu",
+      "totpOn": "Bật",
+      "totpOff": "Chưa thiết lập",
+      "roleChanged": "Đã đổi vai trò cho {email}.",
+      "invite": {
+        "button": "Mời quản trị viên",
+        "title": "Mời quản trị viên",
+        "body": "Họ nhận mật khẩu tạm thời và phải đổi mật khẩu, thiết lập xác minh hai bước ở lần đăng nhập đầu.",
+        "submit": "Tạo tài khoản",
+        "created": "Đã tạo tài khoản cho {email}.",
+        "onceOnly": "Mật khẩu này chỉ hiển thị một lần.",
+        "done": "Xong",
+        "emailQueued": "Email mời kèm mật khẩu tạm thời này đang được gửi.",
+        "emailNotQueued": "Không gửi được email mời. Hãy trao mật khẩu tạm thời này qua kênh an toàn."
+      },
+      "disable": {
+        "button": "Vô hiệu hóa",
+        "title": "Vô hiệu hóa quản trị viên này?",
+        "body": "{email} bị đăng xuất khỏi mọi nơi và không thể đăng nhập cho đến khi được bật lại.",
+        "done": "Đã vô hiệu hóa {email}."
+      },
+      "enable": {
+        "button": "Bật lại",
+        "done": "Đã bật lại {email}."
+      },
+      "resetTotp": {
+        "button": "Đặt lại hai bước",
+        "title": "Đặt lại xác minh hai bước?",
+        "body": "{email} bị đăng xuất khỏi mọi nơi và phải thiết lập lại ứng dụng xác thực ở lần đăng nhập tới.",
+        "done": "Đã đặt lại hai bước cho {email}."
+      }
+    },
+    "account": {
+      "menu": "Tài khoản",
+      "title": "Tài khoản của bạn",
+      "email": "Email",
+      "role": "Vai trò",
+      "totp": "Hai bước",
+      "mustChangeTitle": "Đổi mật khẩu để tiếp tục",
+      "mustChangeBody": "Tài khoản của bạn đang dùng mật khẩu tạm thời. Hãy đặt mật khẩu riêng trước khi dùng trang quản trị.",
+      "changePassword": "Đổi mật khẩu",
+      "changePasswordHint": "Tối thiểu {min} ký tự. Các phiên quản trị khác của bạn sẽ bị đăng xuất.",
+      "currentPassword": "Mật khẩu hiện tại",
+      "newPassword": "Mật khẩu mới",
+      "confirmPassword": "Nhập lại mật khẩu mới",
+      "tooShort": "Dùng ít nhất {min} ký tự.",
+      "sameAsCurrent": "Hãy chọn mật khẩu khác mật khẩu hiện tại.",
+      "mismatch": "Mật khẩu không khớp.",
+      "submit": "Đổi mật khẩu",
+      "changed": "Đã đổi mật khẩu."
+    },
+    "clearableField": {
+      "BIO": "Giới thiệu",
+      "JOB_TITLE": "Công việc",
+      "COMPANY": "Công ty",
+      "SCHOOL": "Trường học"
+    }
   },
   "landing": {
     "tagline": "Quẹt, tương hợp, trò chuyện",

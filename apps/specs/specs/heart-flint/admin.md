@@ -69,6 +69,7 @@ Permissions are `resource:action`. An admin has exactly one role.
 | `/admin/support` | Support tickets, reply by email | `support:read` |
 | `/admin/config` | Min versions, maintenance, legal document versions | `app_config:write` |
 | `/admin/admins` | Admin accounts and roles | `admin:write` |
+| `/admin/account` | Your account: role, TOTP state, change password | any admin |
 
 ## User search
 
@@ -126,6 +127,18 @@ for the UI (ADM-7).
 | ADM-20 | An admin with `mustChangePassword` signs in and passes TOTP as usual, but the sign-in result and `adminMe` carry `mustChangePassword: true` and every operation except `adminChangePassword`, `adminMe` and `adminSignOut` returns `PASSWORD_CHANGE_REQUIRED` (403) until the password is changed. |
 | ADM-21 | `createAdminAccount` queues an `admin-invite` mail (EN, temporary password and a link to `/admin`) to the new admin through the mail queue. A queueing failure does not undo the account: `inviteEmailQueued` is false and the inviting admin hands the password over. |
 | ADM-22 | The only staff authentication is the admin one. The old staff `signIn` / `verifyTwoFactor` / `resendTwoFactorEmail`, `me` / `myAccess`, `admin_*` user and role operations and `twoFactor*` mutations no longer exist. |
+
+## Console (web)
+
+Routing and the admin session cookie: [Web shell](/specs/heart-flint/web-shell#access-rules).
+
+| Rule | Value |
+|---|---|
+| ADM-23 | Sign-in is email + password, then the authenticator code (a recovery code is accepted in the same field). On first sign-in (`totpSetupRequired`) the console shows the QR of the `otpauthUri` and the secret in groups of four, asks for a code, then shows the 10 recovery codes once with Copy and an "I have saved my recovery codes" check before entering. `CHALLENGE_EXPIRED` starts again at email + password. |
+| ADM-24 | An admin with `mustChangePassword` (ADM-20) is held on `/admin/account` with "Change your password to continue" until `adminChangePassword` succeeds (new password ≥ 12 characters, typed twice, different from the current one); then the console opens. A `PASSWORD_CHANGE_REQUIRED` answer to any console call sends the admin there too. |
+| ADM-25 | User detail action buttons follow the member's status and the admin's permissions: Warn, Clear content, Suspend, Ban on a live account; Restore on suspended, hidden or banned; none on deleted. The form asks for a reason key (`fake_profile`, `harassment`, `inappropriate_messages`, `inappropriate_photos`, `offline_behavior`, `spam_scam`, `underage`, `other`), the days for a suspension (1–90, default 7), the field for clear content (bio, job title, company, school) and the note (ADM-13), then a confirm step stating the effect. The page reloads after the action. |
+| ADM-26 | The audit log is a table (date, action, actor, entity, target member) filtered by actor id, target member id, action and a date range (whole local days). A row opens its before / after as a field-by-field diff with changed fields highlighted. |
+| ADM-27 | Admin accounts lists every admin with role, status, lock, TOTP state and last sign-in. Inviting shows the temporary password once with Copy, and says whether the invite email was queued (ADM-21). Role change is inline; disable and TOTP reset ask for confirmation. The signed-in admin's own row has no controls (ADM-16). |
 ## Acceptance
 
 1. A moderator cannot see the ban button; calling `ban` as a moderator returns `FORBIDDEN` and writes a `permission_denied` audit entry.

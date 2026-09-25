@@ -1,4 +1,4 @@
-import { RoleName } from '@repo/core';
+import { PermissionKey } from '@repo/core';
 
 /**
  * Centralized route path registry.
@@ -47,6 +47,10 @@ export const ROUTES = {
   },
   /** Admin console — needs a session with an admin role. */
   admin: {
+    /** Email + password, then TOTP (ACC-81, ACC-82); outside the console guard. */
+    signIn: '/admin/sign-in',
+    /** The signed-in admin's own password; forced while `mustChangePassword`. */
+    account: '/admin/account',
     dashboard: '/admin',
     reports: '/admin/reports',
     reportDetail: (id: string) => `/admin/reports/${id}`,
@@ -93,19 +97,20 @@ export const APP_NAV = [
   { labelKey: 'nav.app.profile', to: ROUTES.app.profile, icon: 'User' },
 ] as const;
 
-/** Admin console sidebar. */
+/**
+ * Admin console sidebar. `permission` is the one the screen needs (admin.md
+ * Screens); the sidebar hides what the admin's role lacks and the admin guard
+ * refuses the route (ADM-7). `null`: any admin.
+ */
 export const ADMIN_NAV = [
-  { labelKey: 'nav.admin.dashboard', to: ROUTES.admin.dashboard, icon: 'LayoutDashboard' },
-  { labelKey: 'nav.admin.reports', to: ROUTES.admin.reports, icon: 'Flag' },
-  { labelKey: 'nav.admin.photos', to: ROUTES.admin.photos, icon: 'Images' },
-  { labelKey: 'nav.admin.flags', to: ROUTES.admin.flags, icon: 'ShieldAlert' },
-  { labelKey: 'nav.admin.users', to: ROUTES.admin.users, icon: 'Users' },
-  { labelKey: 'nav.admin.banList', to: ROUTES.admin.banList, icon: 'Ban' },
-  { labelKey: 'nav.admin.auditLog', to: ROUTES.admin.audit, icon: 'ScrollText' },
-  { labelKey: 'nav.admin.support', to: ROUTES.admin.support, icon: 'LifeBuoy' },
-  { labelKey: 'nav.admin.config', to: ROUTES.admin.config, icon: 'Settings' },
-  { labelKey: 'nav.admin.admins', to: ROUTES.admin.admins, icon: 'UserCog' },
+  { labelKey: 'nav.admin.dashboard', to: ROUTES.admin.dashboard, icon: 'LayoutDashboard', permission: null },
+  { labelKey: 'nav.admin.users', to: ROUTES.admin.users, icon: 'Users', permission: PermissionKey.USER_READ },
+  { labelKey: 'nav.admin.reports', to: ROUTES.admin.reports, icon: 'Flag', permission: PermissionKey.REPORT_READ },
+  { labelKey: 'nav.admin.photos', to: ROUTES.admin.photos, icon: 'Images', permission: PermissionKey.PHOTO_REVIEW },
+  { labelKey: 'nav.admin.flags', to: ROUTES.admin.flags, icon: 'ShieldAlert', permission: PermissionKey.FLAG_REVIEW },
+  { labelKey: 'nav.admin.banList', to: ROUTES.admin.banList, icon: 'Ban', permission: PermissionKey.BAN_LIST_READ },
+  { labelKey: 'nav.admin.support', to: ROUTES.admin.support, icon: 'LifeBuoy', permission: PermissionKey.SUPPORT_READ },
+  { labelKey: 'nav.admin.auditLog', to: ROUTES.admin.audit, icon: 'ScrollText', permission: PermissionKey.AUDIT_READ },
+  { labelKey: 'nav.admin.config', to: ROUTES.admin.config, icon: 'Settings', permission: PermissionKey.APP_CONFIG_WRITE },
+  { labelKey: 'nav.admin.admins', to: ROUTES.admin.admins, icon: 'UserCog', permission: PermissionKey.ADMIN_WRITE },
 ] as const;
-
-/** Roles allowed into the admin console (ACC-85). */
-export const ADMIN_ROLES: readonly string[] = [RoleName.ADMIN, RoleName.MODERATOR];
