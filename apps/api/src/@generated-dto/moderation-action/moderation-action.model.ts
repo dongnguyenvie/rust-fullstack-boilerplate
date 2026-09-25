@@ -14,10 +14,16 @@ export class ModerationAction {
     userId!: string;
 
     /**
-     * WARN | SUSPEND | BAN | RESTORE
+     * WARN | SUSPEND | BAN | RESTORE | CLEAR_CONTENT
      */
-    @Field(() => String, {description:'WARN | SUSPEND | BAN | RESTORE',nullable:false})
+    @Field(() => String, {description:'WARN | SUSPEND | BAN | RESTORE | CLEAR_CONTENT',nullable:false})
     type!: string;
+
+    /**
+     * CLEAR_CONTENT only: the profile field that was blanked (BIO, JOB_TITLE, COMPANY, SCHOOL).
+     */
+    @Field(() => String, {description:'CLEAR_CONTENT only: the profile field that was blanked (BIO, JOB_TITLE, COMPANY, SCHOOL).',nullable:true})
+    field!: string | null;
 
     /**
      * Reason key (MOD-16), e.g. `harassment`, `underage`.

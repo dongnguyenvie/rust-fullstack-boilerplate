@@ -12,14 +12,20 @@ export interface ScreeningLabel {
 export interface ScreeningInput {
   storageKey: string;
   bucket: string;
+  /** EXIF-free JPEG ≤ 2048 px prepared by the job; without it the provider reads the object itself. */
+  bytes?: Buffer;
+  /** MOD-5: also count faces (profile main photo). */
+  detectFaces?: boolean;
 }
 
 export interface ScreeningResult {
   provider: string;
   labels: ScreeningLabel[];
+  /** Faces at confidence ≥ 90 when `detectFaces` was asked, else null. */
+  faces: number | null;
 }
 
-/** Returns moderation labels for a stored object; throws on a provider failure (the job retries, MOD-6). */
+/** Returns moderation labels (and faces) for a stored object; throws on a provider failure (the job retries, MOD-6). */
 export interface PhotoScreeningProvider {
   readonly name: string;
   screen(input: ScreeningInput): Promise<ScreeningResult>;

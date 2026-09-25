@@ -27,6 +27,14 @@ model PhotoReview {
   /// Set when a moderator decided; null for an automatic decision.
   reviewedBy    String?   @map("reviewed_by") @db.Uuid
   reviewedAt    DateTime? @map("reviewed_at") @db.Timestamptz(6)
+  /// 64-bit dHash of the normalized image as 16 hex chars (MOD-9); kept after the purge.
+  phash         String?
+  /// Faces at confidence ≥ 90 (MOD-5); null when face detection did not run.
+  faceCount     Int?      @map("face_count")
+  /// MOD-7: copy of a rejected image under `moderation/rejected/`, kept 30 days as evidence.
+  heldKey       String?   @map("held_key")
+  /// When the purge deleted the held copy (and the rejected profile photo).
+  purgedAt      DateTime? @map("purged_at") @db.Timestamptz(6)
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
 
@@ -34,6 +42,7 @@ model PhotoReview {
   @@index([photoId])
   @@index([messageId])
   @@index([userId, status, createdAt])
+  @@index([status, purgedAt, updatedAt])
   @@map("photo_reviews")
 }
 
@@ -43,8 +52,10 @@ model PhotoReview {
 model ModerationAction {
   id             String    @id @default(uuid(7)) @db.Uuid
   userId         String    @map("user_id") @db.Uuid
-  /// WARN | SUSPEND | BAN | RESTORE
+  /// WARN | SUSPEND | BAN | RESTORE | CLEAR_CONTENT
   type           String
+  /// CLEAR_CONTENT only: the profile field that was blanked (BIO, JOB_TITLE, COMPANY, SCHOOL).
+  field          String?
   /// Reason key (MOD-16), e.g. `harassment`, `underage`.
   reason         String
   /// Moderator's note, never shown to the member.
@@ -84,4 +95,22 @@ model BanEntry {
   @@index([userId])
   @@index([actionId])
   @@map("ban_list")
+}
+
+// MOD-12: one moderator works a queue item at a time. A claim lasts 30 min
+// from the holder's last claim call (the admin screen refreshes it while open)
+// and is dropped when the item is decided; an expired row is free to take.
+model ModerationClaim {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  /// PHOTO (a `photo_reviews` id) | REPORT (a `reports` id)
+  itemType    String   @map("item_type")
+  itemId      String   @map("item_id") @db.Uuid
+  moderatorId String   @map("moderator_id") @db.Uuid
+  expiresAt   DateTime @map("expires_at") @db.Timestamptz(6)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([itemType, itemId])
+  @@index([expiresAt])
+  @@map("moderation_claims")
 }

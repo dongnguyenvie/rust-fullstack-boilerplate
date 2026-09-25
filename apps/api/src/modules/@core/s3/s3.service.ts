@@ -106,6 +106,19 @@ export class S3Service implements OnModuleDestroy {
     await this.getClient().send(new CopyObjectCommand({ Bucket: destBucket, Key: destKey, CopySource: source }));
   }
 
+  /** Whole object in memory; for images the API re-encodes (MOD-29, photo originals). */
+  async getObjectBytes(key: string, bucket = this.getBucket()): Promise<Buffer> {
+    const result = await this.getClient().send(new GetObjectCommand({ Bucket: bucket, Key: key }));
+    if (!result.Body) throw new Error(`Object ${key} has no body`);
+    return Buffer.from(await result.Body.transformToByteArray());
+  }
+
+  async putObject(key: string, body: Buffer, contentType: string, bucket = this.getBucket()) {
+    await this.getClient().send(
+      new PutObjectCommand({ Bucket: bucket, Key: key, Body: body, ContentType: contentType, ContentLength: body.length }),
+    );
+  }
+
   async deleteObject(key: string, bucket = this.getBucket()) {
     await this.getClient().send(new DeleteObjectCommand({ Bucket: bucket, Key: key }));
   }

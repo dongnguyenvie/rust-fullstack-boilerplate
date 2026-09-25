@@ -24,6 +24,8 @@ import {
 import { ModerationError } from '../errors/moderation-error';
 import {
   BanEntryKind,
+  CLEARABLE_COLUMN,
+  ClearableField,
   MODERATION_ERRORS,
   MODERATION_EVENTS,
   MODERATION_RULES,
@@ -41,7 +43,11 @@ const AUDIT_ACTION: Record<ModerationActionType, AdminAuditAction> = {
   [ModerationActionType.SUSPEND]: AdminAuditAction.USER_SUSPEND,
   [ModerationActionType.BAN]: AdminAuditAction.USER_BAN,
   [ModerationActionType.RESTORE]: AdminAuditAction.USER_RESTORE,
+  [ModerationActionType.CLEAR_CONTENT]: AdminAuditAction.USER_CLEAR_CONTENT,
 };
+
+/** Actions the member is told about once on next open (MOD-33). */
+const NOTICE_TYPES: string[] = [ModerationActionType.WARN, ModerationActionType.CLEAR_CONTENT];
 
 /** Statuses a sanction moves away from, and `restore` moves back from. */
 const SANCTIONED: string[] = [MemberStatus.SUSPENDED, MemberStatus.BANNED, MemberStatus.HIDDEN];
@@ -85,6 +91,8 @@ export class ModerationActionsService {
     if (input.type === ModerationActionType.SUSPEND && !input.days) {
       throw new ModerationError(MODERATION_ERRORS.invalidDuration);
     }
+    const field = input.type === ModerationActionType.CLEAR_CONTENT ? (input.field ?? null) : null;
+    if (input.type === ModerationActionType.CLEAR_CONTENT && !field) throw new ModerationError(MODERATION_ERRORS.fieldRequired);
 
     const now = new Date();
     const { action, before, after } = await this.prisma.$transaction(async (tx) => {
@@ -105,6 +113,7 @@ export class ModerationActionsService {
         data: {
           userId: input.userId,
           type: input.type,
+          field,
           reason,
           note,
           expiresAt,
@@ -115,6 +124,7 @@ export class ModerationActionsService {
 
       let next: { status: string; suspendedUntil: Date | null } | null = null;
       const banEntries = { added: 0, removed: 0 };
+      let cleared: { field: ClearableField; value: string | null } | null = null;
       switch (input.type) {
         case ModerationActionType.SUSPEND:
           next = { status: MemberStatus.SUSPENDED, suspendedUntil: expiresAt };
@@ -133,6 +143,9 @@ export class ModerationActionsService {
           // A moderator looked and only warned: an auto-hide ends with it.
           if (current === MemberStatus.HIDDEN) next = { status: MemberStatus.ACTIVE, suspendedUntil: user.suspendedUntil };
           break;
+        case ModerationActionType.CLEAR_CONTENT:
+          cleared = await this.clearField(tx, input.userId, field!);
+          break;
       }
       if (next) {
         await tx.user.update({
@@ -142,11 +155,13 @@ export class ModerationActionsService {
             : { status: next.status, suspendedUntil: next.suspendedUntil },
         });
       }
-      // The moderator's decision closes an open auto-hide (SAF-22).
-      await tx.userFlag.updateMany({
-        where: { userId: input.userId, type: UserFlagType.AUTO_HIDDEN, resolvedAt: null },
-        data: { resolvedAt: now, resolution: input.type as unknown as UserFlagResolution },
-      });
+      // The moderator's decision closes an open auto-hide (SAF-22); clearing a field alone does not.
+      if (input.type !== ModerationActionType.CLEAR_CONTENT) {
+        await tx.userFlag.updateMany({
+          where: { userId: input.userId, type: UserFlagType.AUTO_HIDDEN, resolvedAt: null },
+          data: { resolvedAt: now, resolution: input.type as unknown as UserFlagResolution },
+        });
+      }
 
       const before = { status: current, suspendedUntil: user.suspendedUntil };
       const after = next ?? before;
@@ -156,8 +171,8 @@ export class ModerationActionsService {
           action: AUDIT_ACTION[input.type],
           entityType: AdminAuditEntity.USER,
           entityId: input.userId,
-          before,
-          after: { ...after, actionId: action.id, reason, note, reportId: action.reportId, banEntries },
+          before: cleared ? { ...before, [cleared.field]: cleared.value } : before,
+          after: { ...after, actionId: action.id, reason, note, reportId: action.reportId, banEntries, field },
           actorIp: meta.ip,
           userAgent: meta.userAgent,
         },
@@ -204,6 +219,15 @@ export class ModerationActionsService {
       expiresAt: action.expiresAt,
     };
     this.events.emit(MODERATION_EVENTS.actionTaken, event);
+  }
+
+  /** `clear_content`: blanks one profile text field; the old value goes to the audit entry only. */
+  private async clearField(tx: Tx, userId: string, field: ClearableField): Promise<{ field: ClearableField; value: string | null }> {
+    const column = CLEARABLE_COLUMN[field];
+    const profile = await tx.profile.findUnique({ where: { userId }, select: { [column]: true } });
+    const value = (profile?.[column as keyof typeof profile] as string | null | undefined) ?? null;
+    if (profile) await tx.profile.update({ where: { userId }, data: { [column]: null } });
+    return { field, value };
   }
 
   // ---- suspension expiry -------------------------------------------------
@@ -273,19 +297,24 @@ export class ModerationActionsService {
     return rows.map(toActionOutput);
   }
 
-  /** Warnings not yet acknowledged, oldest first; the app shows them one by one on open. */
+  /** Warnings and cleared-content notices not yet acknowledged, oldest first; the app shows them one by one on open. */
   async notices(userId: string): Promise<ModerationNotice[]> {
     const rows = await this.prisma.moderationAction.findMany({
-      where: { userId, type: ModerationActionType.WARN, acknowledgedAt: null },
+      where: { userId, type: { in: NOTICE_TYPES }, acknowledgedAt: null },
       orderBy: { createdAt: 'asc' },
-      select: { id: true, type: true, createdAt: true },
+      select: { id: true, type: true, field: true, createdAt: true },
     });
-    return rows.map((row) => ({ id: row.id, type: row.type as ModerationActionType, createdAt: row.createdAt }));
+    return rows.map((row) => ({
+      id: row.id,
+      type: row.type as ModerationActionType,
+      field: (row.field as ClearableField | null) ?? null,
+      createdAt: row.createdAt,
+    }));
   }
 
   async acknowledge(userId: string, actionId: string): Promise<boolean> {
     await this.prisma.moderationAction.updateMany({
-      where: { id: actionId, userId, type: ModerationActionType.WARN, acknowledgedAt: null },
+      where: { id: actionId, userId, type: { in: NOTICE_TYPES }, acknowledgedAt: null },
       data: { acknowledgedAt: new Date() },
     });
     return true;
@@ -388,6 +417,7 @@ export function toActionOutput(row: ModerationAction): ModerationActionOutput {
     id: row.id,
     userId: row.userId,
     type: row.type as ModerationActionType,
+    field: (row.field as ClearableField | null) ?? null,
     reason: row.reason,
     note: row.note,
     expiresAt: row.expiresAt,

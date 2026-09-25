@@ -12,14 +12,29 @@ import {
 } from '../../safety/safety.constants';
 import {
   BanEntryKind,
+  ClearableField,
   DismissReason,
   ModerationActionType,
   MODERATION_RULES,
   PhotoDecision,
   PhotoReviewKind,
   PhotoReviewStatus,
+  QueueItemType,
   ReportDecision,
 } from '../moderation.constants';
+
+// ---- claims ---------------------------------------------------------------
+
+/** MOD-12: "being reviewed by {moderatorName}" until `expiresAt`. */
+@ObjectType()
+export class QueueClaim {
+  @Field(() => QueueItemType) itemType: QueueItemType;
+  @Field(() => ID) itemId: string;
+  @Field(() => ID) moderatorId: string;
+  @Field(() => String) moderatorName: string;
+  @Field(() => Date) claimedAt: Date;
+  @Field(() => Date) expiresAt: Date;
+}
 
 // ---- photos ---------------------------------------------------------------
 
@@ -44,8 +59,10 @@ export class PhotoQueueItem {
   @Field(() => String) provider: string;
   @Field(() => [PhotoLabel]) labels: PhotoLabel[];
   @Field(() => Float, { nullable: true }) topConfidence: number | null;
-  /** Label that sent it here, `screening_failed`, or the moderator's reason key. */
+  /** Label that sent it here, `screening_failed`, `no_face`, `reupload_of_rejected`, or the moderator's reason key. */
   @Field(() => String, { nullable: true }) reason: string | null;
+  /** MOD-5: faces found on a main profile photo; null when not checked. */
+  @Field(() => Int, { nullable: true }) faceCount: number | null;
   /** Short-lived signed URL. */
   @Field(() => String) imageUrl: string;
   /** The owner's rejected photos so far (MOD-14 history). */
@@ -53,6 +70,8 @@ export class PhotoQueueItem {
   @Field(() => ID, { nullable: true }) reviewedBy: string | null;
   @Field(() => Date, { nullable: true }) reviewedAt: Date | null;
   @Field(() => Date) createdAt: Date;
+  /** Live claim by a moderator (MOD-12), null when free. */
+  @Field(() => QueueClaim, { nullable: true }) claim: QueueClaim | null;
 }
 
 export const PhotoQueuePage = createCursorOutput(PhotoQueueItem, 'PhotoQueuePage');
@@ -77,6 +96,8 @@ export class ModerationActionOutput {
   @Field(() => ID) id: string;
   @Field(() => ID) userId: string;
   @Field(() => ModerationActionType) type: ModerationActionType;
+  /** `CLEAR_CONTENT` only. */
+  @Field(() => ClearableField, { nullable: true }) field: ClearableField | null;
   @Field(() => String) reason: string;
   @Field(() => String) note: string;
   @Field(() => Date, { nullable: true }) expiresAt: Date | null;
@@ -99,6 +120,11 @@ export class SanctionInput {
   @Min(MODERATION_RULES.suspendDaysMin)
   @Max(MODERATION_RULES.suspendDaysMax)
   days?: number;
+  /** `CLEAR_CONTENT` only: the profile field to blank. */
+  @Field(() => ClearableField, { nullable: true })
+  @IsOptional()
+  @IsEnum(ClearableField)
+  field?: ClearableField;
 }
 
 @InputType()
@@ -109,11 +135,13 @@ export class ModerateUserInput extends SanctionInput {
   @Field(() => ID, { nullable: true }) @IsOptional() @IsUUID() reportId?: string;
 }
 
-/** Member-facing: a generic warning, never the moderator's note (MOD-16). */
+/** Member-facing: a generic warning or content-removed notice, never the moderator's note (MOD-16). */
 @ObjectType()
 export class ModerationNotice {
   @Field(() => ID) id: string;
   @Field(() => ModerationActionType) type: ModerationActionType;
+  /** `CLEAR_CONTENT`: which field was blanked, so the app can point at it. */
+  @Field(() => ClearableField, { nullable: true }) field: ClearableField | null;
   @Field(() => Date) createdAt: Date;
 }
 
@@ -141,6 +169,8 @@ export class ReportQueueItem {
   @Field(() => Int) targetOpenReports: number;
   @Field(() => String) targetStatus: string;
   @Field(() => String, { nullable: true }) targetFirstName: string | null;
+  /** Live claim by a moderator (MOD-12), null when free. */
+  @Field(() => QueueClaim, { nullable: true }) claim: QueueClaim | null;
 }
 
 export const ReportQueuePage = createCursorOutput(ReportQueueItem, 'ReportQueuePage');

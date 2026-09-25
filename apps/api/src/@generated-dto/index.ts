@@ -19,6 +19,7 @@ export { Match } from './match/match.model';
 export { Message } from './message/message.model';
 export { ModerationActionCount } from './moderation-action/moderation-action-count.output';
 export { ModerationAction } from './moderation-action/moderation-action.model';
+export { ModerationClaim } from './moderation-claim/moderation-claim.model';
 export { NotificationPreference } from './notification-preference/notification-preference.model';
 export { PermissionCount } from './permission/permission-count.output';
 export { Permission } from './permission/permission.model';

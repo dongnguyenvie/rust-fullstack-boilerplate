@@ -35,6 +35,7 @@ export enum ReportResolution {
   SUSPEND = 'SUSPEND',
   BAN = 'BAN',
   RESTORE = 'RESTORE',
+  CLEAR_CONTENT = 'CLEAR_CONTENT',
 }
 
 /** Moderation queue priority (MOD-13). */

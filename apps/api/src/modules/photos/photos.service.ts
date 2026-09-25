@@ -168,6 +168,26 @@ export class PhotosService {
     return true;
   }
 
+  /**
+   * MOD-7: moderation's purge removes a photo still `REJECTED` 30 days after
+   * the decision; the file cleanup then deletes the original. False when the
+   * owner already deleted it.
+   */
+  async removeRejected(photoId: string): Promise<boolean> {
+    return this.prisma.$transaction(async (tx) => {
+      const photo = await tx.photo.findFirst({
+        where: { id: photoId, deletedAt: null, moderationStatus: PhotoModerationStatus.REJECTED },
+      });
+      if (!photo) return false;
+      await this.lockMember(tx, photo.userId);
+      const removed = await tx.photo.updateMany({ where: { id: photo.id, deletedAt: null }, data: { deletedAt: new Date() } });
+      if (!removed.count) return false;
+      await this.compactPositions(photo.userId, tx);
+      await this.files.release(photo.fileId, tx);
+      return true;
+    });
+  }
+
   /** All of the owner's photos, every status, in order (PRO-25). */
   async myPhotos(userId: string): Promise<PhotoOutput[]> {
     const rows = await this.prisma.photo.findMany({

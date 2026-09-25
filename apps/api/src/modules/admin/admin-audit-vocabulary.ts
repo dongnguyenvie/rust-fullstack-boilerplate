@@ -40,6 +40,7 @@ export enum AdminAuditAction {
   USER_BAN = 'user.ban',
   USER_RESTORE = 'user.restore',
   USER_WARN = 'user.warn',
+  USER_CLEAR_CONTENT = 'user.clear_content',
   USER_SUSPEND = 'user.suspend',
   USER_PRIVILEGES_SET = 'user.privileges.set',
   USER_ROLES_SET = 'user.roles.set',

@@ -3,6 +3,7 @@ import { ObjectType } from '@nestjs/graphql';
 import { ID } from '@nestjs/graphql';
 import { GraphQLJSON } from 'graphql-type-json';
 import { Float } from '@nestjs/graphql';
+import { Int } from '@nestjs/graphql';
 
 @ObjectType()
 export class PhotoReview {
@@ -75,6 +76,30 @@ export class PhotoReview {
 
     @Field(() => Date, {nullable:true})
     reviewedAt!: Date | null;
+
+    /**
+     * 64-bit dHash of the normalized image as 16 hex chars (MOD-9); kept after the purge.
+     */
+    @Field(() => String, {description:'64-bit dHash of the normalized image as 16 hex chars (MOD-9); kept after the purge.',nullable:true})
+    phash!: string | null;
+
+    /**
+     * Faces at confidence ≥ 90 (MOD-5); null when face detection did not run.
+     */
+    @Field(() => Int, {description:'Faces at confidence ≥ 90 (MOD-5); null when face detection did not run.',nullable:true})
+    faceCount!: number | null;
+
+    /**
+     * MOD-7: copy of a rejected image under `moderation/rejected/`, kept 30 days as evidence.
+     */
+    @Field(() => String, {description:'MOD-7: copy of a rejected image under `moderation/rejected/`, kept 30 days as evidence.',nullable:true})
+    heldKey!: string | null;
+
+    /**
+     * When the purge deleted the held copy (and the rejected profile photo).
+     */
+    @Field(() => Date, {description:'When the purge deleted the held copy (and the rejected profile photo).',nullable:true})
+    purgedAt!: Date | null;
 
     @Field(() => Date, {nullable:false})
     createdAt!: Date;

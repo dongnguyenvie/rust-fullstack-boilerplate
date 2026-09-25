@@ -4,6 +4,7 @@ import { MODERATION_ERRORS, type ModerationErrorCode } from '../moderation.const
 const STATUS: Partial<Record<ModerationErrorCode, HttpStatus>> = {
   [MODERATION_ERRORS.notFound]: HttpStatus.NOT_FOUND,
   [MODERATION_ERRORS.alreadyResolved]: HttpStatus.CONFLICT,
+  [MODERATION_ERRORS.claimed]: HttpStatus.CONFLICT,
 };
 
 /** Domain refusal with a stable `code`, same body shape as `SafetyError`. */

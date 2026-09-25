@@ -20,12 +20,38 @@ export enum PhotoDecision {
   REJECT = 'REJECT',
 }
 
-/** moderation.md Actions. `dismiss`, `approve_photo` and `reject_photo` are queue decisions, not sanctions. */
+/**
+ * moderation.md Actions. `dismiss`, `approve_photo` and `reject_photo` are
+ * queue decisions, not sanctions. `CLEAR_CONTENT` blanks one profile text field.
+ */
 export enum ModerationActionType {
   WARN = 'WARN',
   SUSPEND = 'SUSPEND',
   BAN = 'BAN',
   RESTORE = 'RESTORE',
+  CLEAR_CONTENT = 'CLEAR_CONTENT',
+}
+
+/** `clear_content`: the profile text fields a moderator can blank. */
+export enum ClearableField {
+  BIO = 'BIO',
+  JOB_TITLE = 'JOB_TITLE',
+  COMPANY = 'COMPANY',
+  SCHOOL = 'SCHOOL',
+}
+
+/** `profiles` column behind each `ClearableField`. */
+export const CLEARABLE_COLUMN = {
+  [ClearableField.BIO]: 'bio',
+  [ClearableField.JOB_TITLE]: 'jobTitle',
+  [ClearableField.COMPANY]: 'company',
+  [ClearableField.SCHOOL]: 'school',
+} as const satisfies Record<ClearableField, string>;
+
+/** MOD-12: what a claim holds. */
+export enum QueueItemType {
+  PHOTO = 'PHOTO',
+  REPORT = 'REPORT',
 }
 
 export enum ReportDecision {
@@ -55,6 +81,8 @@ registerEnumType(PhotoReviewKind, { name: 'PhotoReviewKind', description: 'Profi
 registerEnumType(PhotoReviewStatus, { name: 'PhotoReviewStatus', description: 'Screening state of a photo (MOD-3..6)' });
 registerEnumType(PhotoDecision, { name: 'PhotoDecision', description: 'Moderator decision on a queued photo' });
 registerEnumType(ModerationActionType, { name: 'ModerationActionType', description: 'Sanction or its lifting (moderation.md Actions)' });
+registerEnumType(ClearableField, { name: 'ClearableField', description: 'Profile text field `clear_content` blanks' });
+registerEnumType(QueueItemType, { name: 'QueueItemType', description: 'Moderator queue item a claim holds (MOD-12)' });
 registerEnumType(ReportDecision, { name: 'ReportDecision', description: 'Dismiss a report or act on its target (MOD-15)' });
 registerEnumType(DismissReason, { name: 'DismissReason', description: 'How a dismissed report is stored (MOD-15)' });
 registerEnumType(BanEntryKind, { name: 'BanEntryKind', description: 'Identity kind behind a ban-list hash (ACC-70)' });
@@ -74,6 +102,14 @@ export const MODERATION_RULES = {
   /** MOD-9: automatic rejections that flag the member, and the window. */
   autoRejectionsToFlag: 3,
   autoRejectionsWindowH: 24,
+  /** MOD-12: a claim lasts this long after the holder's last claim call. */
+  claimMinutes: 30,
+  /** MOD-9: dHash bits that may differ for a re-upload to count as the rejected photo. */
+  reuploadMaxDistance: 10,
+  /** MOD-7: days a rejected image is kept as evidence before the purge deletes it. */
+  rejectedRetentionDays: 30,
+  /** MOD-5: a face counts at this confidence. */
+  faceMinConfidence: 90,
   /** Signed URL lifetime for queue and evidence images. */
   imageUrlTtlS: 10 * 60,
   pageSizeMax: 100,
@@ -101,6 +137,15 @@ export const MODERATION_ERRORS = {
   alreadyResolved: 'ALREADY_RESOLVED',
   invalidTarget: 'INVALID_TARGET',
   reasonRequired: 'REASON_REQUIRED',
+  fieldRequired: 'FIELD_REQUIRED',
+  claimed: 'CLAIMED',
+} as const;
+
+/** Reason keys written by the pipeline itself (MOD-5, MOD-6, MOD-9). */
+export const SCREENING_REASONS = {
+  failed: 'screening_failed',
+  noFace: 'no_face',
+  reupload: 'reupload_of_rejected',
 } as const;
 
 export type ModerationErrorCode = (typeof MODERATION_ERRORS)[keyof typeof MODERATION_ERRORS];

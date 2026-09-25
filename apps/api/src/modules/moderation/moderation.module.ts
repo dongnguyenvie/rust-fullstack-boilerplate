@@ -7,6 +7,7 @@ import { QUEUE_NAMES } from '@modules/@queue/core';
 import { AdminModule } from '../admin/admin.module';
 import { ChatsModule } from '../chats/chats.module';
 import { MatchesModule } from '../matches/matches.module';
+import { PhotosModule } from '../photos/photos.module';
 import { SafetyModule } from '../safety/safety.module';
 import { PhotoScreeningProviderName } from './moderation.constants';
 import { ModerationResolver } from './moderation.resolver';
@@ -16,6 +17,7 @@ import { StubProvider } from './providers/stub.provider';
 import { ModerationBanListChecker } from './services/ban-list-checker';
 import { ModerationActionsService } from './services/moderation-actions.service';
 import { PhotoScreeningService } from './services/photo-screening.service';
+import { QueueClaimsService } from './services/queue-claims.service';
 import { ReportQueueService } from './services/report-queue.service';
 
 /**
@@ -29,6 +31,7 @@ import { ReportQueueService } from './services/report-queue.service';
     AdminModule,
     ChatsModule,
     MatchesModule,
+    PhotosModule,
     SafetyModule,
     S3Module,
   ],
@@ -48,6 +51,7 @@ import { ReportQueueService } from './services/report-queue.service';
       },
     },
     ModerationBanListChecker,
+    QueueClaimsService,
     PhotoScreeningService,
     ReportQueueService,
     ModerationActionsService,

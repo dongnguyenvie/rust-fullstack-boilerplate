@@ -19,15 +19,17 @@ import { AdminAuditService } from '../../admin/admin-audit.service';
 import { AdminAuditAction, AdminAuditEntity } from '../../admin/admin-audit-vocabulary';
 import {
   EvidencePhoto,
+  QueueClaim,
   ReportDetail,
   ReportQueueItem,
   ReportQueuePage,
   ResolveReportInput,
 } from '../dtos/moderation.dto';
 import { ModerationError } from '../errors/moderation-error';
-import { DismissReason, MODERATION_ERRORS, MODERATION_RULES, ReportDecision } from '../moderation.constants';
+import { DismissReason, MODERATION_ERRORS, MODERATION_RULES, QueueItemType, ReportDecision } from '../moderation.constants';
 import { decodeOffset, encodeOffset } from '../moderation.cursor';
 import { ModerationActionsService, toActionOutput } from './moderation-actions.service';
+import { QueueClaimsService } from './queue-claims.service';
 
 interface Target {
   status: string;
@@ -52,6 +54,7 @@ export class ReportQueueService {
     private readonly audit: AdminAuditService,
     private readonly actions: ModerationActionsService,
     private readonly safety: SafetyService,
+    private readonly claims: QueueClaimsService,
   ) {}
 
   /** `status` null = open (OPEN and IN_REVIEW). */
@@ -79,10 +82,13 @@ export class ReportQueueService {
     const rows = ids.length ? await this.prisma.report.findMany({ where: { id: { in: ids } } }) : [];
     const byId = new Map(rows.map((r) => [r.id, r]));
     const page = ids.map((id) => byId.get(id)).filter((r): r is Report => !!r);
-    const targets = await this.targets(page.map((r) => r.reportedId));
+    const [targets, claims] = await Promise.all([
+      this.targets(page.map((r) => r.reportedId)),
+      this.claims.claimsFor(QueueItemType.REPORT, page.map((r) => r.id)),
+    ]);
     const hasNextPage = ordered.length > take;
     return {
-      data: page.map((r) => toQueueItem(r, targets.get(r.reportedId))),
+      data: page.map((r) => toQueueItem(r, targets.get(r.reportedId), claims.get(r.id))),
       pageInfo: {
         hasNextPage,
         hasPreviousPage: skip > 0,
@@ -100,7 +106,7 @@ export class ReportQueueService {
     });
     if (!report) throw new ModerationError(MODERATION_ERRORS.notFound);
 
-    const [targets, others, actions] = await Promise.all([
+    const [targets, others, actions, claims] = await Promise.all([
       this.targets([report.reportedId]),
       this.prisma.report.findMany({
         where: { reportedId: report.reportedId, id: { not: report.id } },
@@ -112,6 +118,7 @@ export class ReportQueueService {
         orderBy: { createdAt: 'desc' },
         take: 50,
       }),
+      this.claims.claimsFor(QueueItemType.REPORT, [report.id]),
     ]);
     const target = targets.get(report.reportedId);
 
@@ -146,7 +153,7 @@ export class ReportQueueService {
     });
 
     return {
-      ...toQueueItem(report, target),
+      ...toQueueItem(report, target, claims.get(report.id)),
       evidence,
       targetReports: others.map((r) => toQueueItem(r, target)),
       targetActions: actions.map(toActionOutput),
@@ -157,6 +164,8 @@ export class ReportQueueService {
    * MOD-15. `DISMISS` closes this report and lifts the auto-hide when no other
    * open report remains (moderation.md Actions). `ACTION` applies the sanction
    * and closes every open report on the target in the same transaction.
+   * Refused while another moderator holds the report (MOD-12); closing a
+   * report drops its claim.
    */
   async resolve(actorId: string, input: ResolveReportInput, meta: ClientMeta): Promise<ReportQueueItem> {
     const report = await this.prisma.report.findUnique({ where: { id: input.reportId } });
@@ -164,6 +173,7 @@ export class ReportQueueService {
     if (!OPEN_REPORT_STATUSES.includes(report.status)) throw new ModerationError(MODERATION_ERRORS.alreadyResolved);
     const note = input.note.trim();
     if (note.length < MODERATION_RULES.noteMin) throw new ModerationError(MODERATION_ERRORS.noteRequired);
+    await this.claims.assertFree(actorId, QueueItemType.REPORT, [report.id]);
     const now = new Date();
 
     if (input.decision === ReportDecision.DISMISS) {
@@ -174,6 +184,7 @@ export class ReportQueueService {
           data: { status: ReportStatus.DISMISSED, resolution, resolvedBy: actorId, resolvedAt: now },
         });
         if (!closed.count) throw new ModerationError(MODERATION_ERRORS.alreadyResolved);
+        await this.claims.drop(QueueItemType.REPORT, [report.id], tx);
         await this.audit.record(
           {
             actorId,
@@ -214,6 +225,7 @@ export class ReportQueueService {
               resolvedAt: now,
             },
           });
+          await this.claims.drop(QueueItemType.REPORT, open.map((r) => r.id), tx);
           await this.audit.record(
             {
               actorId,
@@ -292,7 +304,7 @@ export class ReportQueueService {
   }
 }
 
-function toQueueItem(row: Report, target: Target | undefined): ReportQueueItem {
+function toQueueItem(row: Report, target: Target | undefined, claim?: QueueClaim): ReportQueueItem {
   return {
     id: row.id,
     reporterId: row.reporterId,
@@ -312,6 +324,7 @@ function toQueueItem(row: Report, target: Target | undefined): ReportQueueItem {
     targetOpenReports: target?.openReports ?? 0,
     targetStatus: target?.status ?? 'UNKNOWN',
     targetFirstName: target?.firstName ?? null,
+    claim: claim ?? null,
   };
 }
 

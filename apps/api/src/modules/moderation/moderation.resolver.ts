@@ -16,6 +16,7 @@ import {
   ModerationNotice,
   PhotoQueueItem,
   PhotoQueuePage,
+  QueueClaim,
   RemoveBanEntryInput,
   ReportDetail,
   ReportQueueItem,
@@ -23,9 +24,10 @@ import {
   ResolveReportInput,
   ReviewPhotoInput,
 } from './dtos/moderation.dto';
-import { ModerationActionType, ReportDecision } from './moderation.constants';
+import { ModerationActionType, QueueItemType, ReportDecision } from './moderation.constants';
 import { ModerationActionsService } from './services/moderation-actions.service';
 import { PhotoScreeningService } from './services/photo-screening.service';
+import { QueueClaimsService } from './services/queue-claims.service';
 import { ReportQueueService } from './services/report-queue.service';
 
 /** Set by `PermissionsGuard` on the request user. */
@@ -41,6 +43,14 @@ const SANCTION_PERMISSION: Record<ModerationActionType, PermissionKey> = {
   [ModerationActionType.SUSPEND]: PermissionKey.USER_SUSPEND,
   [ModerationActionType.BAN]: PermissionKey.USER_BAN,
   [ModerationActionType.RESTORE]: PermissionKey.USER_RESTORE,
+  // The lightest sanction's permission: every moderator who can warn can blank a bio.
+  [ModerationActionType.CLEAR_CONTENT]: PermissionKey.USER_WARN,
+};
+
+/** MOD-12: claiming an item needs the permission to decide it. */
+const CLAIM_PERMISSION: Record<QueueItemType, PermissionKey> = {
+  [QueueItemType.PHOTO]: PermissionKey.PHOTO_REVIEW,
+  [QueueItemType.REPORT]: PermissionKey.REPORT_RESOLVE,
 };
 
 function has(user: StaffPrincipal, key: PermissionKey): boolean {
@@ -57,7 +67,32 @@ export class ModerationResolver {
     private readonly photos: PhotoScreeningService,
     private readonly reports: ReportQueueService,
     private readonly actions: ModerationActionsService,
+    private readonly claims: QueueClaimsService,
   ) {}
+
+  // ---- claims ------------------------------------------------------------
+
+  /** MOD-12: take or refresh a 30-minute claim; `CLAIMED` with the holder when someone else has it. */
+  @PoliciesGuard()
+  @Mutation(() => QueueClaim)
+  claimQueueItem(
+    @CurrentUser() user: StaffPrincipal,
+    @Args('type', { type: () => QueueItemType }) type: QueueItemType,
+    @Args('id', { type: () => ID }) id: string,
+  ) {
+    demand(user, CLAIM_PERMISSION[type]);
+    return this.claims.claim(user.id, type, id);
+  }
+
+  @PoliciesGuard()
+  @Mutation(() => Boolean)
+  releaseQueueItem(
+    @CurrentUser() user: StaffPrincipal,
+    @Args('type', { type: () => QueueItemType }) type: QueueItemType,
+    @Args('id', { type: () => ID }) id: string,
+  ) {
+    return this.claims.release(user.id, type, id);
+  }
 
   // ---- report queue ------------------------------------------------------
 

@@ -61,6 +61,7 @@
     "graphql-subscriptions": "^3.0.0",
     "graphql-type-json": "^0.3.2",
     "graphql-ws": "^6.0.8",
+    "heic-decode": "^2",
     "helmet": "^8.1.0",
     "ioredis": "^5.10.1",
     "jose": "^6.2.12",

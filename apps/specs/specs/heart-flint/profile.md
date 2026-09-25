@@ -147,11 +147,12 @@ Modules: `profiles` (fields, onboarding, settings, pause, text rules) and `photo
 
 - **PRO-20** A profile has 2–9 photos. Uploading a 10th → `PHOTOS_MAX`.
 - **PRO-21** Accepted input: JPEG, PNG, WebP, HEIC; ≤ 10 MB; shortest side
-  ≥ 320 px → else `PHOTO_INVALID`. **MVP:** no server-side processing; the
-  client compresses to JPEG (longest side ≤ 1600 px) and strips EXIF (including
-  GPS) before upload, and the server checks type, size and the reported
-  dimensions. **Post-MVP:** the server re-encodes and strips metadata itself
-  and stores the original nowhere.
+  ≥ 320 px → else `PHOTO_INVALID`. **MVP:** the client compresses to JPEG
+  (longest side ≤ 1600 px) and strips EXIF (including GPS) before upload, and
+  the server checks type, size and the reported dimensions. As a backstop the
+  screening job rewrites any stored original that is HEIC or still carries
+  metadata as a clean image under the same key (MOD-36). **Post-MVP:** resized
+  renditions for display.
 - **PRO-22** Photos have `position` 0–8, contiguous. Position 0 is the main photo
   shown first on the card and in match lists. `reorderPhotos(ids[])` takes the
   complete ordered list of the member's photo ids; any missing or foreign id →

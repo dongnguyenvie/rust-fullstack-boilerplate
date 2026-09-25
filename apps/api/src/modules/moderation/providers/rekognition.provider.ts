@@ -1,19 +1,20 @@
-import { DetectModerationLabelsCommand, RekognitionClient, type Image } from '@aws-sdk/client-rekognition';
+import { DetectFacesCommand, DetectModerationLabelsCommand, RekognitionClient, type Image } from '@aws-sdk/client-rekognition';
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import sharp from 'sharp';
 import { S3Service } from '@core/s3/s3.service';
-import { PhotoScreeningProviderName, SCREENING_DEFAULTS } from '../moderation.constants';
+import { screeningJpeg } from '@modules/photos/photo-image';
+import { MODERATION_RULES, PhotoScreeningProviderName, SCREENING_DEFAULTS } from '../moderation.constants';
 import type { PhotoScreeningProvider, ScreeningInput, ScreeningResult } from './photo-screening.provider';
 
 /**
- * MOD-3: AWS Rekognition `DetectModerationLabels` at `MinConfidence = 50`.
+ * MOD-3: AWS Rekognition `DetectModerationLabels` at `MinConfidence = 50`,
+ * plus `DetectFaces` when asked (MOD-5).
  *
- * The object is read through a signed URL and sent as `Bytes`, so the same
- * code works with MinIO in development and S3 in production; it is
- * re-encoded as an EXIF-free JPEG of at most 2048 px to stay under the 5 MB
- * `Bytes` limit. When the image cannot be decoded (e.g. HEIC without libheif)
- * and the bucket is on AWS, Rekognition reads it from S3 directly.
+ * The job normally passes the image as an EXIF-free JPEG of at most 2048 px
+ * (under the 5 MB `Bytes` limit). Without it the object is read through a
+ * signed URL, so the same code works with MinIO in development and S3 in
+ * production; when it cannot be decoded and the bucket is on AWS, Rekognition
+ * reads it from S3 directly.
  */
 @Injectable()
 export class RekognitionProvider implements PhotoScreeningProvider {
@@ -27,16 +28,20 @@ export class RekognitionProvider implements PhotoScreeningProvider {
   ) {}
 
   async screen(input: ScreeningInput): Promise<ScreeningResult> {
-    const image = await this.image(input);
-    const result = await this.getClient().send(
-      new DetectModerationLabelsCommand({ Image: image, MinConfidence: SCREENING_DEFAULTS.reviewAt }),
-    );
-    const labels = (result.ModerationLabels ?? []).map((label) => ({
+    const image = input.bytes ? { Bytes: input.bytes } : await this.image(input);
+    const [moderation, faces] = await Promise.all([
+      this.getClient().send(new DetectModerationLabelsCommand({ Image: image, MinConfidence: SCREENING_DEFAULTS.reviewAt })),
+      input.detectFaces ? this.getClient().send(new DetectFacesCommand({ Image: image, Attributes: ['DEFAULT'] })) : null,
+    ]);
+    const labels = (moderation.ModerationLabels ?? []).map((label) => ({
       name: label.Name ?? '',
       parent: label.ParentName ?? '',
       confidence: label.Confidence ?? 0,
     }));
-    return { provider: this.name, labels };
+    const faceCount = faces
+      ? (faces.FaceDetails ?? []).filter((f) => (f.Confidence ?? 0) >= MODERATION_RULES.faceMinConfidence).length
+      : null;
+    return { provider: this.name, labels, faces: faceCount };
   }
 
   private async image({ storageKey, bucket }: ScreeningInput): Promise<Image> {
@@ -45,12 +50,7 @@ export class RekognitionProvider implements PhotoScreeningProvider {
     if (!response.ok) throw new Error(`Reading ${storageKey} failed with HTTP ${response.status}`);
     const raw = Buffer.from(await response.arrayBuffer());
     try {
-      const bytes = await sharp(raw)
-        .rotate()
-        .resize({ width: SCREENING_DEFAULTS.maxSidePx, height: SCREENING_DEFAULTS.maxSidePx, fit: 'inside', withoutEnlargement: true })
-        .jpeg({ quality: 85 })
-        .toBuffer();
-      return { Bytes: bytes };
+      return { Bytes: await screeningJpeg(raw, SCREENING_DEFAULTS.maxSidePx) };
     } catch (error) {
       if (raw.length <= SCREENING_DEFAULTS.maxBytes) return { Bytes: raw };
       if (this.config.get<string>('storage.endpoint')) throw error;
