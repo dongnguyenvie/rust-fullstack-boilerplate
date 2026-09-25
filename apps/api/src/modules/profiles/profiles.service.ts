@@ -21,7 +21,7 @@ import { BLOCK_CHECKER, type BlockChecker } from './block-checker';
 import { DiscoverySettingsOutput, MyProfile, PublicProfile } from './dtos/profile.dto';
 import { UpdateDiscoverySettingsInput, UpdateProfileInput } from './dtos/profile.input';
 import { ProfileError } from './errors/profile-error';
-import { PROFILE_ERRORS } from './profiles.constants';
+import { PROFILE_ERRORS, RECENTLY_ACTIVE_WINDOW_MS } from './profiles.constants';
 
 /** Statuses whose profile other members may open: matches and chats keep working while paused or hidden. */
 const VISIBLE_STATUSES: string[] = [MemberStatus.ACTIVE, MemberStatus.PAUSED, MemberStatus.HIDDEN];
@@ -42,6 +42,7 @@ const publicUserSelect = {
   gender: true,
   lat: true,
   lng: true,
+  lastActiveAt: true,
 } satisfies Prisma.UserSelect;
 
 /**
@@ -92,6 +93,7 @@ export class ProfilesService {
 
     if (input.lookingFor !== undefined) data.lookingFor = input.lookingFor;
     if (input.showGender !== undefined) data.showGender = input.showGender;
+    if (input.showRecentlyActive !== undefined) data.showRecentlyActive = input.showRecentlyActive;
     // PRO-83: enum values are checked by GraphQL; null clears.
     for (const key of LIFESTYLE_FIELD_KEYS) {
       if (input[key] !== undefined) data[key] = input[key];
@@ -214,11 +216,14 @@ export class ProfilesService {
 
     const visibleIds = visible.map((u) => u.id);
     const [profiles, photos] = await Promise.all([
-      this.prisma.profile.findMany({ where: { userId: { in: visibleIds } } }),
+      this.prisma.profile.findMany({ where: { userId: { in: [...new Set([...visibleIds, viewerId])] } } }),
       this.photos.visiblePhotos(visibleIds),
     ]);
     const profileById = new Map(profiles.map((p) => [p.userId, p]));
     const now = new Date();
+    // DIS-82: reciprocal opt-out; a viewer who hides their dot sees nobody's.
+    const viewerShowsActivity = profileById.get(viewerId)?.showRecentlyActive ?? true;
+    const activeSince = now.getTime() - RECENTLY_ACTIVE_WINDOW_MS;
 
     for (const user of visible) {
       const profile = profileById.get(user.id);
@@ -240,6 +245,10 @@ export class ProfilesService {
         lookingFor: (profile?.lookingFor as LookingFor | null) ?? null,
         ...toLifestyle(profile),
         gender: (profile?.showGender ?? true) ? ((user.gender as Gender | null) ?? null) : null,
+        recentlyActive:
+          viewerShowsActivity &&
+          (profile?.showRecentlyActive ?? true) &&
+          (user.lastActiveAt?.getTime() ?? 0) >= activeSince,
       });
     }
     return result;
@@ -351,6 +360,7 @@ function toMyProfile(profile: Profile | null, status: string): MyProfile {
     interests: profile?.interests ?? [],
     ...toLifestyle(profile),
     showGender: profile?.showGender ?? true,
+    showRecentlyActive: profile?.showRecentlyActive ?? true,
     paused: status === MemberStatus.PAUSED,
     pausedAt: status === MemberStatus.PAUSED ? (profile?.pausedAt ?? null) : null,
   };

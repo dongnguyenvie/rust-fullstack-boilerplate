@@ -28,6 +28,7 @@ export const MyProfileFields = graphql(`
     zodiac
     religion
     showGender
+    showRecentlyActive
     paused
     pausedAt
   }
@@ -120,6 +121,7 @@ export const MyCardPreviewQuery = graphql(`
       diet
       zodiac
       religion
+      recentlyActive
     }
   }
 `);

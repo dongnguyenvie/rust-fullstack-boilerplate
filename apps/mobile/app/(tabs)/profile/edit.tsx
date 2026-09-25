@@ -33,6 +33,7 @@ type Form = {
   lookingFor: LookingFor | null;
   lifestyle: Lifestyle;
   showGender: boolean;
+  showRecentlyActive: boolean;
 };
 
 const TEXT_FIELDS = ['bio', 'jobTitle', 'company', 'school'] as const;
@@ -56,6 +57,7 @@ function toForm(profile: MyProfileFieldsFragment): Form {
       religion: profile.religion ?? null,
     },
     showGender: profile.showGender,
+    showRecentlyActive: profile.showRecentlyActive,
   };
 }
 
@@ -72,6 +74,7 @@ function diff(form: Form, saved: Form): UpdateProfileInput {
     if (form.lifestyle[key] !== saved.lifestyle[key]) Object.assign(input, { [key]: form.lifestyle[key] });
   }
   if (form.showGender !== saved.showGender) input.showGender = form.showGender;
+  if (form.showRecentlyActive !== saved.showRecentlyActive) input.showRecentlyActive = form.showRecentlyActive;
   return input;
 }
 
@@ -207,6 +210,17 @@ export default function EditProfileScreen() {
               <Text className="text-xs text-muted-foreground">{t('profile.edit.showGenderHint')}</Text>
             </View>
             <Switch checked={form.showGender} onCheckedChange={(next) => set('showGender', next)} aria-label={t('profile.edit.showGender')} />
+          </View>
+          <View className="flex-row items-center justify-between gap-4">
+            <View className="flex-1">
+              <Text>{t('profile.edit.showRecentlyActive')}</Text>
+              <Text className="text-xs text-muted-foreground">{t('profile.edit.showRecentlyActiveHint')}</Text>
+            </View>
+            <Switch
+              checked={form.showRecentlyActive}
+              onCheckedChange={(next) => set('showRecentlyActive', next)}
+              aria-label={t('profile.edit.showRecentlyActive')}
+            />
           </View>
         </Section>
       </ScrollView>

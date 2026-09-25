@@ -66,6 +66,12 @@ export class Profile {
     @Field(() => Boolean, {defaultValue:true,description:"PRO-5: print the member's gender on their card",nullable:false})
     showGender!: boolean;
 
+    /**
+     * DIS-82: show (and see) the recently-active dot
+     */
+    @Field(() => Boolean, {defaultValue:true,description:'DIS-82: show (and see) the recently-active dot',nullable:false})
+    showRecentlyActive!: boolean;
+
     @Field(() => Date, {nullable:true})
     pausedAt!: Date | null;
 

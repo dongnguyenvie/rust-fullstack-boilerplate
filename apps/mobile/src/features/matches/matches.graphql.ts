@@ -26,6 +26,7 @@ export const MatchProfileFields = graphql(`
     diet
     zodiac
     religion
+    recentlyActive
   }
 `);
 

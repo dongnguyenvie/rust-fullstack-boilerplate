@@ -32,6 +32,8 @@ export class UpdateProfileInput {
   @MaxLength(64, { each: true })
   interests?: string[] | null;
   @Field({ nullable: true }) @IsOptional() @IsBoolean() showGender?: boolean;
+  /** DIS-82 */
+  @Field({ nullable: true }) @IsOptional() @IsBoolean() showRecentlyActive?: boolean;
   /** PRO-83: lifestyle; `null` clears (prefer not to say). */
   @Field(() => Smoking, { nullable: true }) @IsOptional() @IsEnum(Smoking) smoking?: Smoking | null;
   @Field(() => Drinking, { nullable: true }) @IsOptional() @IsEnum(Drinking) drinking?: Drinking | null;

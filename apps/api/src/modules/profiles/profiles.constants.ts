@@ -10,3 +10,6 @@ export const PROFILE_ERRORS = {
 } as const;
 
 export type ProfileErrorCode = (typeof PROFILE_ERRORS)[keyof typeof PROFILE_ERRORS];
+
+/** DIS-81: `recentlyActive` means a request within this window. */
+export const RECENTLY_ACTIVE_WINDOW_MS = 24 * 60 * 60 * 1000;

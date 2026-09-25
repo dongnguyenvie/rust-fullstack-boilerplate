@@ -51,3 +51,7 @@ export const USER_EVENTS = {
 export interface UserLifecycleEvent {
   userId: string;
 }
+
+/** DIS-80: `last_active_at` is written at most once per this many seconds per member. */
+export const LAST_ACTIVE_THROTTLE_S = 300;
+export const lastActiveKey = (userId: string) => `last-active:${userId}`;

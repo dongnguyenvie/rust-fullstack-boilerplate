@@ -330,6 +330,8 @@ export const vi: Resources = {
       basics: 'Thông tin cơ bản',
       showGender: 'Hiển thị giới tính trên hồ sơ',
       showGenderHint: 'Giới tính luôn được dùng để ghép bạn với đúng người.',
+      showRecentlyActive: 'Hiển thị khi tôi mới hoạt động',
+      showRecentlyActiveHint: 'Khi tắt, bạn cũng sẽ không thấy trạng thái của người khác.',
       save: 'Lưu',
       saved: 'Đã lưu',
       fields: { bio: 'Giới thiệu', jobTitle: 'Chức danh', company: 'Công ty', school: 'Trường học', height: 'Chiều cao (cm)' },
@@ -379,6 +381,7 @@ export const vi: Resources = {
   },
   profileCard: {
     noPhotos: 'Chưa có ảnh',
+    recentlyActive: 'Mới hoạt động',
     previousPhoto: 'Ảnh trước',
     nextPhoto: 'Ảnh tiếp theo',
     open: 'Mở hồ sơ',

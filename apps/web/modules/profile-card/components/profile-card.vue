@@ -34,6 +34,10 @@ const job = computed(() =>
             {{ profile.firstName }}
             <span v-if="profile.age !== null && profile.age !== undefined" class="font-normal">{{ profile.age }}</span>
           </h2>
+          <p v-if="profile.recentlyActive" class="mt-1 flex items-center gap-1.5 text-sm">
+            <span class="size-2.5 shrink-0 rounded-full bg-like" />
+            {{ $t('profileCard.recentlyActive') }}
+          </p>
           <p v-if="job" class="mt-1 flex items-center gap-1.5 truncate text-sm">
             <BriefcaseBusiness class="size-4 shrink-0" />
             <span class="truncate">{{ job }}</span>

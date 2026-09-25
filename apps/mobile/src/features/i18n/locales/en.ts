@@ -328,6 +328,8 @@ export const en = {
       basics: 'Basics',
       showGender: 'Show my gender on my profile',
       showGenderHint: 'It is always used to match you with the right people.',
+      showRecentlyActive: "Show when I'm recently active",
+      showRecentlyActiveHint: "Turning this off also hides other people's status from you.",
       save: 'Save',
       saved: 'Saved',
       fields: { bio: 'Bio', jobTitle: 'Job title', company: 'Company', school: 'School', height: 'Height (cm)' },
@@ -377,6 +379,7 @@ export const en = {
   },
   profileCard: {
     noPhotos: 'No photos yet',
+    recentlyActive: 'Recently active',
     previousPhoto: 'Previous photo',
     nextPhoto: 'Next photo',
     open: 'Open profile',

@@ -94,12 +94,9 @@ export function deckQuery(input: DeckQueryInput): Prisma.Sql {
           power(sin(radians(u.lng - ${viewer.lng}::float8) / 2), 2)
         ))) AS distance_km,
         ds.max_distance_km AS their_max_km,
-        COALESCE(act.at, u.location_updated_at, u.updated_at) AS active_at
+        COALESCE(u.last_active_at, u.location_updated_at, u.updated_at) AS active_at
       FROM users u
       JOIN discovery_settings ds ON ds.user_id = u.id
-      LEFT JOIN LATERAL (
-        SELECT max(s.last_used_at) AS at FROM sessions s WHERE s.user_id = u.id AND s.revoked_at IS NULL
-      ) act ON true
       WHERE u.status = 'ACTIVE'
         AND u.deleted_at IS NULL
         AND u.onboarding_completed_at IS NOT NULL

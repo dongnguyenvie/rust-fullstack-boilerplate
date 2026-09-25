@@ -40,6 +40,10 @@ model User {
   /// @HideField({ output: true })
   lng                   Float?
   locationUpdatedAt     DateTime? @map("location_updated_at")
+  /// DIS-80: last member request, written at most once per 5 min. Never shown to
+  /// other members; they only get `recentlyActive` (DIS-81).
+  /// @HideField({ output: true })
+  lastActiveAt          DateTime? @map("last_active_at")
   /// IANA zone from the device (PRO-12).
   timeZone              String    @default("UTC") @map("time_zone")
   /// en | vi (SUMMARY decision 4).

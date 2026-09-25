@@ -24,6 +24,8 @@ model Profile {
   religion   String?
   /// PRO-5: print the member's gender on their card
   showGender Boolean   @default(true) @map("show_gender")
+  /// DIS-82: show (and see) the recently-active dot
+  showRecentlyActive Boolean @default(true) @map("show_recently_active")
   pausedAt   DateTime? @map("paused_at") @db.Timestamptz(6)
   createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)

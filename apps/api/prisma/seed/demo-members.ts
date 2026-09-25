@@ -176,6 +176,7 @@ async function main() {
         lat,
         lng,
         locationUpdatedAt: new Date(now - idleHours * 3_600_000),
+        lastActiveAt: new Date(now - idleHours * 3_600_000),
         timeZone: 'Asia/Ho_Chi_Minh',
         locale,
         onboardingCompletedAt: new Date(),

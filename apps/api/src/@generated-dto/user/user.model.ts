@@ -90,6 +90,13 @@ export class User {
     locationUpdatedAt!: Date | null;
 
     /**
+     * DIS-80: last member request, written at most once per 5 min. Never shown to
+     * other members; they only get `recentlyActive` (DIS-81).
+     */
+    @HideField()
+    lastActiveAt!: Date | null;
+
+    /**
      * IANA zone from the device (PRO-12).
      */
     @Field(() => String, {defaultValue:'UTC',description:'IANA zone from the device (PRO-12).',nullable:false})

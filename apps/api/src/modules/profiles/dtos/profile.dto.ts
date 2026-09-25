@@ -22,6 +22,8 @@ export class MyProfile {
   @Field(() => Zodiac, { nullable: true }) zodiac: Zodiac | null;
   @Field(() => Religion, { nullable: true }) religion: Religion | null;
   @Field() showGender: boolean;
+  /** DIS-82: show (and see) the recently-active dot. */
+  @Field() showRecentlyActive: boolean;
   @Field() paused: boolean;
   @Field(() => Date, { nullable: true }) pausedAt: Date | null;
 }
@@ -55,6 +57,8 @@ export class PublicProfile {
   @Field(() => Religion, { nullable: true }) religion: Religion | null;
   /** Only when the member chose to show it (PRO-5). */
   @Field(() => Gender, { nullable: true }) gender: Gender | null;
+  /** DIS-81: active within the last 24 h and both sides show activity; never the timestamp. */
+  @Field() recentlyActive: boolean;
 }
 
 /** PRO-50..53. `showGenders` is the member's `interestedIn` (PRO-52). */

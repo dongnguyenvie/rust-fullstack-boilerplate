@@ -30,4 +30,6 @@ export type CardProfile = {
   diet?: Diet | null;
   zodiac?: Zodiac | null;
   religion?: Religion | null;
+  /** DIS-81: active within 24 h; never a time. */
+  recentlyActive?: boolean | null;
 };

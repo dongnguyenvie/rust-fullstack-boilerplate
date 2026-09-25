@@ -39,10 +39,16 @@ const details = computed(() => {
     </div>
 
     <div class="flex flex-col gap-5 p-5">
-      <h2 class="text-3xl font-bold">
-        {{ profile.firstName }}
-        <span v-if="profile.age !== null && profile.age !== undefined" class="font-normal">{{ profile.age }}</span>
-      </h2>
+      <div>
+        <h2 class="text-3xl font-bold">
+          {{ profile.firstName }}
+          <span v-if="profile.age !== null && profile.age !== undefined" class="font-normal">{{ profile.age }}</span>
+        </h2>
+        <p v-if="profile.recentlyActive" class="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
+          <span class="size-2.5 shrink-0 rounded-full bg-like" />
+          {{ $t('profileCard.recentlyActive') }}
+        </p>
+      </div>
 
       <ul v-if="details.length" class="flex flex-col gap-2 text-sm">
         <li v-for="row in details" :key="row.text" class="flex items-center gap-2">

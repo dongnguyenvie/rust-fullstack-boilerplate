@@ -43,6 +43,11 @@ const likesImage = computed(() => {
               class="relative h-24 overflow-hidden rounded-2xl bg-muted"
             >
               <img v-if="mainPhoto(item.other)" :src="mainPhoto(item.other)!" alt="" class="size-full object-cover" loading="lazy" />
+              <span
+                v-if="item.other.recentlyActive"
+                class="absolute right-1.5 top-1.5 size-3 rounded-full border-2 border-background bg-like"
+                :aria-label="$t('profileCard.recentlyActive')"
+              />
               <span class="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-foreground/70 px-2 pb-1 pt-4 text-xs font-semibold text-background">
                 {{ item.other.firstName }}
               </span>

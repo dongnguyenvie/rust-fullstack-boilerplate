@@ -39,6 +39,18 @@ export function PhotoPager({ photos, className }: { photos: CardProfile['photos'
   );
 }
 
+/** DIS-84: green dot plus "Recently active"; nothing when not recently active. */
+export function RecentlyActive({ profile, className, textClassName }: { profile: CardProfile; className?: string; textClassName?: string }) {
+  const { t } = useTranslation();
+  if (!profile.recentlyActive) return null;
+  return (
+    <View className={cn('flex-row items-center gap-2', className)}>
+      <View className="size-2.5 rounded-full bg-like" />
+      <Text className={cn('text-sm', textClassName)}>{t('profileCard.recentlyActive')}</Text>
+    </View>
+  );
+}
+
 /** The deck card (DIS-13): photos, name and age, then work or school and distance. `onOpen` shows the full profile. */
 export function ProfileCard({ profile, onOpen, className }: { profile: CardProfile; onOpen?: () => void; className?: string }) {
   const { t } = useTranslation();
@@ -59,6 +71,7 @@ export function ProfileCard({ profile, onOpen, className }: { profile: CardProfi
             </View>
           ) : null}
         </View>
+        <RecentlyActive profile={profile} textClassName="text-white" />
         {work ? (
           <View className="flex-row items-center gap-2">
             <Briefcase size={16} color="#FFFFFF" />

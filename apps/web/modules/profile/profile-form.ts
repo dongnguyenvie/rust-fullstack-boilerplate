@@ -6,6 +6,8 @@ export interface ProfileForm {
   firstName: string;
   gender: Gender | null;
   showGender: boolean;
+  /** DIS-82 */
+  showRecentlyActive: boolean;
   bio: string;
   interests: string[];
   jobTitle: string;
@@ -33,6 +35,7 @@ export function toForm(me: ProfileMeFragment, profile: MyProfileFieldsFragment):
     firstName: me.firstName ?? '',
     gender: me.gender ?? null,
     showGender: profile.showGender,
+    showRecentlyActive: profile.showRecentlyActive,
     bio: profile.bio ?? '',
     interests: [...profile.interests],
     jobTitle: profile.jobTitle ?? '',
@@ -65,6 +68,7 @@ export function toProfileInput(form: ProfileForm): UpdateProfileInput {
     lookingFor: form.lookingFor,
     ...(form.lifestyle as Pick<UpdateProfileInput, keyof Lifestyle>),
     showGender: form.showGender,
+    showRecentlyActive: form.showRecentlyActive,
   };
 }
 

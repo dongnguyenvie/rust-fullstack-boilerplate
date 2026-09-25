@@ -697,6 +697,7 @@
     "NOT_SURE": "Chưa chắc chắn"
   },
   "profileCard": {
+    "recentlyActive": "Mới hoạt động",
     "label": "Hồ sơ của {name}",
     "photoAlt": "{name}, ảnh {position}/{total}",
     "noPhotos": "Chưa có ảnh",
@@ -737,7 +738,9 @@
       "school": "Trường học",
       "height": "Chiều cao",
       "gender": "Giới tính",
-      "showGender": "Hiển thị giới tính trên hồ sơ"
+      "showGender": "Hiển thị giới tính trên hồ sơ",
+      "showRecentlyActive": "Hiển thị khi tôi mới hoạt động",
+      "showRecentlyActiveHint": "Khi tắt, bạn cũng sẽ không thấy trạng thái của người khác."
     },
     "errors": {
       "generic": "Không lưu được. Hãy thử lại.",

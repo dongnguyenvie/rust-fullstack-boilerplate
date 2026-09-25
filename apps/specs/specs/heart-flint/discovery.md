@@ -54,7 +54,8 @@ from the swipes, matches and safety modules, which register a
   2. everyone else, including the rest of the likers, grouped by activity: within
      24 h, then within 7 days, then within 30 days; inside a group by distance
      blurred with a per-viewer, per-day random jitter (distance × 0.8–1.2), then
-     by user id. "Activity" is the newest live session, else the last location update.
+     by user id. "Activity" is `users.last_active_at` (DIS-80), else the last
+     location update.
   A like never fully decides the order, so the deck does not reveal who liked V.
   The liked and super-liked lists come from the swipes module's
   `DiscoveryExclusionProvider` (`likedViewerIds`, `superLikedViewerIds`), which
@@ -69,7 +70,8 @@ from the swipes, matches and safety modules, which register a
   rounded up, minimum 1), approved photos in position order, `bio`, `interests`,
   `jobTitle`, `company`, `school`, `heightCm`, `lookingFor`, `gender` (only if
   `showGender`), `superLikedYou` (boolean). GraphQL type `DeckCard` (the
-  `PublicProfile` fields plus `superLikedYou`); `myCardPreview` (PRO-40) returns
+  `PublicProfile` fields plus `superLikedYou`), and `recentlyActive` (DIS-81);
+`myCardPreview` (PRO-40) returns
   the same type with `distanceKm = 1` and `superLikedYou = false`. Never included: birthday, email,
   coordinates, `last_active_at`, whether C liked V.
 - **DIS-14** Opening a card's full profile (`profileCard(userId)`) returns the
@@ -220,6 +222,36 @@ The Discover tab of `apps/mobile` (`app/(tabs)/discover/`, `src/features/discove
   refetches `swipeLimits` otherwise.
 - **DIS-77** `swipe` → `match` calls the screen's `onMatch(match, card)`; until the
   matching screen exists it shows a short "It's a match" message.
+
+## Recently active
+
+Post-MVP (NOL-69). A green dot tells a member who has used the app lately,
+without revealing when.
+
+- **DIS-80** `users.last_active_at` is the member's last activity. Every request
+  authenticated with a member session sets it to now, at most once per 5 minutes
+  per member (a Redis key `last-active:<userId>` with a 5-minute TTL gates the
+  write; with Redis down nothing is written). Staff requests never touch it. The
+  deck's activity groups and 30-day rule (DIS-2, DIS-10) read this column, falling
+  back to `location_updated_at` for members who have not been seen since it existed.
+- **DIS-81** `PublicProfile.recentlyActive: boolean` is `true` when C's
+  `last_active_at` is within the last 24 hours, C shows their activity and the
+  viewer shows theirs (DIS-82). The timestamp itself is never returned to another
+  member, and nothing finer than this one boolean is exposed (no "active 2 h ago").
+- **DIS-82** Opt-out: `showRecentlyActive` (profile field, default `true`, saved
+  with `updateProfile` like `showGender`, returned by `myProfile`). Turning it off
+  hides the member's dot from everyone and, in return, hides everyone's dot from
+  them (it is reciprocal, so it cannot be used to watch others unseen). Activity is
+  still tracked for deck ordering (DIS-10); only the display changes.
+- **DIS-83** Where it shows: the deck card (next to the name), the full profile
+  (`profileCard`, `profile`), and the match list avatar (via `MatchOutput.other`).
+  `myCardPreview` shows the member's own dot as others would see it (on unless
+  opted out). The likes-you grid does not show it.
+- **DIS-84** Clients: a small green dot plus the label "Recently active" (EN / VI)
+  on the card and full profile; on the match list only the dot on the avatar. The
+  switch "Show when I'm recently active" sits under the `showGender` switch in
+  Edit profile (mobile PRO-112, web) with the explanation that turning it off also
+  hides others' status.
 
 ## Error codes
 

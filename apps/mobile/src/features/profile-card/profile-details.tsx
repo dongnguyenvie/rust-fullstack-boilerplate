@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text } from '@/components/ui/text';
 import { distanceLabel, nameAge, workLine } from './format';
 import { LifestyleChips, lifestyleEntries } from './lifestyle-chips';
-import { PhotoPager } from './profile-card';
+import { PhotoPager, RecentlyActive } from './profile-card';
 import type { CardProfile } from './types';
 
 const ICON = '#757E90';
@@ -39,7 +39,10 @@ export function ProfileDetails({ profile }: { profile: CardProfile }) {
     <View className="gap-5">
       <PhotoPager photos={profile.photos} className="aspect-[3/4] w-full rounded-card" />
       <View className="gap-5 px-5">
-        <Text className="text-3xl font-extrabold">{nameAge(profile)}</Text>
+        <View className="gap-1">
+          <Text className="text-3xl font-extrabold">{nameAge(profile)}</Text>
+          <RecentlyActive profile={profile} textClassName="text-muted-foreground" />
+        </View>
         <View className="gap-2">
           {work ? <InfoRow icon={<Briefcase size={18} color={ICON} />}>{work}</InfoRow> : null}
           {profile.school ? <InfoRow icon={<GraduationCap size={18} color={ICON} />}>{profile.school}</InfoRow> : null}

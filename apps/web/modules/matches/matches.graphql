@@ -19,6 +19,7 @@ fragment MatchProfileFields on PublicProfile {
   diet
   zodiac
   religion
+  recentlyActive
   photos {
     id
     url

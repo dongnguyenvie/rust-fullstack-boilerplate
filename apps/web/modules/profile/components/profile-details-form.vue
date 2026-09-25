@@ -144,6 +144,13 @@ function toggleLookingFor(value: LookingFor) {
         <span>{{ $t('profile.fields.showGender') }}</span>
         <Switch v-model="form.showGender" />
       </label>
+      <label class="flex items-center justify-between gap-3 text-sm">
+        <span>
+          {{ $t('profile.fields.showRecentlyActive') }}
+          <span class="block text-xs text-muted-foreground">{{ $t('profile.fields.showRecentlyActiveHint') }}</span>
+        </span>
+        <Switch v-model="form.showRecentlyActive" />
+      </label>
     </section>
   </div>
 </template>

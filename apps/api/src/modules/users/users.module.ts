@@ -1,5 +1,6 @@
 import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
+import { APP_INTERCEPTOR } from '@nestjs/core';
 import { QUEUE_NAMES } from '@modules/@queue/core';
 import { FilesModule } from '../files/files.module';
 import { PhotosModule } from '../photos/photos.module';
@@ -8,6 +9,7 @@ import { UsersProcessor } from './jobs/users.processor';
 import { AccountDeletionService } from './services/account-deletion.service';
 import { IdentitiesService } from './services/identities.service';
 import { UnderageBlockService } from './services/underage-block.service';
+import { LastActiveInterceptor } from './last-active.interceptor';
 import { UsersResolver } from './users.resolver';
 import { UsersService } from './users.service';
 
@@ -26,6 +28,7 @@ import { UsersService } from './users.service';
     AccountPurgeJob,
     UsersProcessor,
     UsersResolver,
+    { provide: APP_INTERCEPTOR, useClass: LastActiveInterceptor },
   ],
   exports: [UsersService],
 })

@@ -217,12 +217,13 @@ All optional, all editable at any time, all shown on the card when set.
   and whitespace runs collapsed (at most one blank line kept in the bio). A text
   field over its length or a height outside 120–220 → `INVALID_PROFILE_FIELD`
   with `field`; more than 5 interests or an unknown key → `INVALID_INTEREST`.
-  `showGender` (PRO-5) is saved here too. Nothing is stored when any field fails.
+  `showGender` (PRO-5) and `showRecentlyActive`
+  ([DIS-82](/specs/heart-flint/discovery)) are saved here too. Nothing is stored when any field fails.
 - **PRO-38b** API: `profile(userId)` returns another member's public view:
   `firstName`, `age`, `distanceKm` (from the viewer, PRO-11; `null` when either
   side has no location), approved photos in order, `bio`, `interests`,
   `jobTitle`, `company`, `school`, `heightCm`, `lookingFor`, the lifestyle
-  fields (PRO-80), and `gender` only when `showGender`. Never birthday, coordinates, email or status. Visible only
+  fields (PRO-80), `recentlyActive` ([DIS-81](/specs/heart-flint/discovery)), and `gender` only when `showGender`. Never birthday, coordinates, email or status. Visible only
   when the target's status is `active`, `paused` or `hidden` (matches and chats
   keep working, PRO-61) and the two are not a blocked pair in either direction
   (P2.1); otherwise `NOT_FOUND` (P3.4). Block checks go through a

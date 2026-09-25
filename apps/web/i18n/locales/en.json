@@ -697,6 +697,7 @@
     "NOT_SURE": "Still figuring it out"
   },
   "profileCard": {
+    "recentlyActive": "Recently active",
     "label": "Profile of {name}",
     "photoAlt": "{name}, photo {position} of {total}",
     "noPhotos": "No photos yet",
@@ -737,7 +738,9 @@
       "school": "School",
       "height": "Height",
       "gender": "Gender",
-      "showGender": "Show my gender on my profile"
+      "showGender": "Show my gender on my profile",
+      "showRecentlyActive": "Show when I'm recently active",
+      "showRecentlyActiveHint": "Turning this off also hides other people's status from you."
     },
     "errors": {
       "generic": "This couldn't be saved. Try again.",

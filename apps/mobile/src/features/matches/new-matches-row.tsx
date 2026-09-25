@@ -27,6 +27,7 @@ function LikesYouTile({ count, imageUrl, onPress }: { count: number | null; imag
 }
 
 function MatchAvatar({ match, onPress }: { match: Match; onPress: () => void }) {
+  const { t } = useTranslation();
   const photo = match.other.photos[0]?.url;
   const client = useClient();
   const name = match.other.firstName ?? '';
@@ -49,6 +50,12 @@ function MatchAvatar({ match, onPress }: { match: Match; onPress: () => void }) 
         )}
       </View>
       {match.isNew ? <View className="absolute right-1 top-1 size-4 rounded-full border-2 border-background bg-brand" /> : null}
+      {match.other.recentlyActive ? (
+        <View
+          className="absolute bottom-7 right-1 size-4 rounded-full border-2 border-background bg-like"
+          aria-label={t('profileCard.recentlyActive')}
+        />
+      ) : null}
       <Text className="text-sm font-semibold" numberOfLines={1}>
         {name}
       </Text>

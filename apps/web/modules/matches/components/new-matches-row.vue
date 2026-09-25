@@ -43,6 +43,11 @@ function onScroll(event: Event) {
           loading="lazy"
         />
         <span v-if="item.isNew" class="absolute right-1.5 top-1.5 size-3 rounded-full border-2 border-background bg-primary" />
+        <span
+          v-if="item.other.recentlyActive"
+          class="absolute bottom-1.5 right-1.5 size-3 rounded-full border-2 border-background bg-like"
+          :aria-label="$t('profileCard.recentlyActive')"
+        />
       </span>
       <span class="max-w-24 truncate text-xs font-semibold">{{ item.other.firstName }}</span>
     </NuxtLink>

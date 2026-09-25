@@ -16,6 +16,7 @@ fragment MyProfileFields on MyProfile {
   pausedAt
   school
   showGender
+  showRecentlyActive
 }
 
 fragment ProfileMe on Me {
