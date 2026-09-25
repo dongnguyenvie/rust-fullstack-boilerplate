@@ -89,3 +89,25 @@ model UnderageBlock {
 
   @@map("underage_blocks")
 }
+
+// A member's request for a copy of their personal data (ACC-140..145). The ZIP
+// lives under the private prefix `exports/<userId>/` and is deleted after
+// `expiresAt`; the row stays for the status display and the 24-hour limit. No
+// Prisma relation to User so the users schema stays untouched; the account
+// purge (ACC-61) deletes these rows and files.
+model DataExport {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  /// PENDING | READY | FAILED | EXPIRED
+  status      String    @default("PENDING")
+  requestedAt DateTime  @default(now()) @map("requested_at") @db.Timestamptz(6)
+  readyAt     DateTime? @map("ready_at") @db.Timestamptz(6)
+  expiresAt   DateTime? @map("expires_at") @db.Timestamptz(6)
+  fileKey     String?   @map("file_key")
+  bucket      String?
+  sizeBytes   Int?      @map("size_bytes")
+
+  @@index([userId, requestedAt(sort: Desc)])
+  @@index([status, expiresAt])
+  @@map("data_exports")
+}

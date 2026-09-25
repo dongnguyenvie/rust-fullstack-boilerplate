@@ -1,3 +1,4 @@
+import { registerEnumType } from '@nestjs/graphql';
 /** Error codes from accounts.md and profile.md that the users module raises. */
 export const USER_ERRORS = {
   invalidFirstName: 'INVALID_FIRST_NAME',
@@ -13,6 +14,9 @@ export const USER_ERRORS = {
   otpExpired: 'OTP_EXPIRED',
   restoreUnavailable: 'RESTORE_UNAVAILABLE',
   notFound: 'NOT_FOUND',
+  exportRateLimited: 'EXPORT_RATE_LIMITED',
+  exportNotReady: 'EXPORT_NOT_READY',
+  exportExpired: 'EXPORT_EXPIRED',
 } as const;
 
 export type UserErrorCode = (typeof USER_ERRORS)[keyof typeof USER_ERRORS];
@@ -55,3 +59,22 @@ export interface UserLifecycleEvent {
 /** DIS-80: `last_active_at` is written at most once per this many seconds per member. */
 export const LAST_ACTIVE_THROTTLE_S = 300;
 export const lastActiveKey = (userId: string) => `last-active:${userId}`;
+
+/** ACC-140..145: personal data export. */
+export enum DataExportStatus {
+  PENDING = 'PENDING',
+  READY = 'READY',
+  FAILED = 'FAILED',
+  EXPIRED = 'EXPIRED',
+}
+registerEnumType(DataExportStatus, { name: 'DataExportStatus', description: 'State of a personal data export (ACC-140)' });
+
+export const DATA_EXPORT = {
+  /** ACC-140: one request per this many hours. */
+  cooldownHours: 24,
+  /** ACC-142: how long a ready export can be downloaded. */
+  ttlDays: 7,
+  /** ACC-143: lifetime of the storage URL handed out per download. */
+  downloadUrlTtlS: 5 * 60,
+  keyPrefix: 'exports',
+} as const;

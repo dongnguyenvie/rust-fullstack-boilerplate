@@ -119,6 +119,18 @@ export class S3Service implements OnModuleDestroy {
     );
   }
 
+  /** Server-side upload of a known-length body (the personal data export ZIP, ACC-141). */
+  async putObjectStream(key: string, body: Readable, contentType: string, contentLength: number, bucket = this.getBucket()) {
+    await this.getClient().send(
+      new PutObjectCommand({ Bucket: bucket, Key: key, Body: body, ContentType: contentType, ContentLength: contentLength }),
+    );
+  }
+
+  async getObjectStream(key: string, bucket = this.getBucket()): Promise<Readable> {
+    const result = await this.getClient().send(new GetObjectCommand({ Bucket: bucket, Key: key }));
+    return result.Body as Readable;
+  }
+
   async deleteObject(key: string, bucket = this.getBucket()) {
     await this.getClient().send(new DeleteObjectCommand({ Bucket: bucket, Key: key }));
   }

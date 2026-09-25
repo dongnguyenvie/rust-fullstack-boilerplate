@@ -418,6 +418,13 @@ export type ChatPhotoUpload = {
   uploadUrl: Scalars['String']['output'];
 };
 
+/** Profile text field `clear_content` blanks */
+export type ClearableField =
+  | 'BIO'
+  | 'COMPANY'
+  | 'JOB_TITLE'
+  | 'SCHOOL';
+
 export type CloseSupportRequestInput = {
   id: Scalars['ID']['input'];
   note?: InputMaybe<Scalars['String']['input']>;
@@ -488,6 +495,22 @@ export type CreatePresignedUploadInput = {
   folder?: InputMaybe<Scalars['String']['input']>;
   isPublic?: Scalars['Boolean']['input'];
 };
+
+export type DataExport = {
+  __typename?: 'DataExport';
+  expiresAt?: Maybe<Scalars['DateTime']['output']>;
+  id: Scalars['ID']['output'];
+  readyAt?: Maybe<Scalars['DateTime']['output']>;
+  requestedAt: Scalars['DateTime']['output'];
+  status: DataExportStatus;
+};
+
+/** State of a personal data export (ACC-140) */
+export type DataExportStatus =
+  | 'EXPIRED'
+  | 'FAILED'
+  | 'PENDING'
+  | 'READY';
 
 export type DeckCard = {
   __typename?: 'DeckCard';
@@ -818,6 +841,7 @@ export type MessageStatus =
 
 export type ModerateUserInput = {
   days?: InputMaybe<Scalars['Int']['input']>;
+  field?: InputMaybe<ClearableField>;
   note: Scalars['String']['input'];
   reason: Scalars['String']['input'];
   reportId?: InputMaybe<Scalars['ID']['input']>;
@@ -831,6 +855,7 @@ export type ModerationActionOutput = {
   actorId?: Maybe<Scalars['ID']['output']>;
   createdAt: Scalars['DateTime']['output'];
   expiresAt?: Maybe<Scalars['DateTime']['output']>;
+  field?: Maybe<ClearableField>;
   id: Scalars['ID']['output'];
   note: Scalars['String']['output'];
   reason: Scalars['String']['output'];
@@ -842,6 +867,7 @@ export type ModerationActionOutput = {
 /** Sanction or its lifting (moderation.md Actions) */
 export type ModerationActionType =
   | 'BAN'
+  | 'CLEAR_CONTENT'
   | 'RESTORE'
   | 'SUSPEND'
   | 'WARN';
@@ -849,6 +875,7 @@ export type ModerationActionType =
 export type ModerationNotice = {
   __typename?: 'ModerationNotice';
   createdAt: Scalars['DateTime']['output'];
+  field?: Maybe<ClearableField>;
   id: Scalars['ID']['output'];
   type: ModerationActionType;
 };
@@ -871,6 +898,7 @@ export type Mutation = {
   adminTotpSetup: AdminTotpSetupPayload;
   adminVerifyTotp: AdminAuthPayload;
   blockUser: Scalars['Boolean']['output'];
+  claimQueueItem: QueueClaim;
   closeSupportRequest: SupportRequestOutput;
   completeOnboarding: Me;
   confirmBirthday: Me;
@@ -885,6 +913,7 @@ export type Mutation = {
   deleteFile: Scalars['Boolean']['output'];
   deletePhoto: Scalars['Boolean']['output'];
   disableAdminAccount: AdminAccountOutput;
+  downloadDataExport: Scalars['String']['output'];
   enableAdminAccount: AdminAccountOutput;
   linkAppleIdentity: MemberIdentity;
   linkGoogleIdentity: MemberIdentity;
@@ -895,9 +924,11 @@ export type Mutation = {
   publishLegalDocument: LegalDocumentOutput;
   refreshSession: AuthPayload;
   registerPushToken: Scalars['Boolean']['output'];
+  releaseQueueItem: Scalars['Boolean']['output'];
   removeBanEntry: Scalars['Boolean']['output'];
   reorderPhotos: PhotoListOutput;
   reportUser: Scalars['Boolean']['output'];
+  requestDataExport: DataExport;
   requestEmailChange: EmailChangeRequest;
   requestEmailOtp: EmailOtpChallenge;
   resetAdminTotp: AdminAccountOutput;
@@ -983,6 +1014,12 @@ export type MutationBlockUserArgs = {
 };
 
 
+export type MutationClaimQueueItemArgs = {
+  id: Scalars['ID']['input'];
+  type: QueueItemType;
+};
+
+
 export type MutationCloseSupportRequestArgs = {
   input: CloseSupportRequestInput;
 };
@@ -1048,6 +1085,11 @@ export type MutationDisableAdminAccountArgs = {
 };
 
 
+export type MutationDownloadDataExportArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
 export type MutationEnableAdminAccountArgs = {
   adminId: Scalars['String']['input'];
 };
@@ -1093,6 +1135,12 @@ export type MutationRegisterPushTokenArgs = {
   deviceId: Scalars['String']['input'];
   platform: DevicePlatform;
   token: Scalars['String']['input'];
+};
+
+
+export type MutationReleaseQueueItemArgs = {
+  id: Scalars['ID']['input'];
+  type: QueueItemType;
 };
 
 
@@ -1375,7 +1423,9 @@ export type PhotoOutput = {
 
 export type PhotoQueueItem = {
   __typename?: 'PhotoQueueItem';
+  claim?: Maybe<QueueClaim>;
   createdAt: Scalars['DateTime']['output'];
+  faceCount?: Maybe<Scalars['Int']['output']>;
   id: Scalars['ID']['output'];
   imageUrl: Scalars['String']['output'];
   kind: PhotoReviewKind;
@@ -1493,6 +1543,7 @@ export type Query = {
   messages: MessagePage;
   moderationActions: Array<ModerationActionOutput>;
   myCardPreview: DeckCard;
+  myDataExport?: Maybe<DataExport>;
   myDiscoverySettings: DiscoverySettingsOutput;
   myIdentities: Array<MemberIdentity>;
   myModerationNotices: Array<ModerationNotice>;
@@ -1626,6 +1677,21 @@ export type QuerySupportRequestsArgs = {
   filter?: InputMaybe<SupportRequestsFilterInput>;
 };
 
+export type QueueClaim = {
+  __typename?: 'QueueClaim';
+  claimedAt: Scalars['DateTime']['output'];
+  expiresAt: Scalars['DateTime']['output'];
+  itemId: Scalars['ID']['output'];
+  itemType: QueueItemType;
+  moderatorId: Scalars['ID']['output'];
+  moderatorName: Scalars['String']['output'];
+};
+
+/** Moderator queue item a claim holds (MOD-12) */
+export type QueueItemType =
+  | 'PHOTO'
+  | 'REPORT';
+
 export type RefreshSessionInput = {
   deviceId: Scalars['String']['input'];
   refreshToken: Scalars['String']['input'];
@@ -1669,6 +1735,7 @@ export type ReportDecision =
 
 export type ReportDetail = {
   __typename?: 'ReportDetail';
+  claim?: Maybe<QueueClaim>;
   context: ReportContext;
   conversationId?: Maybe<Scalars['ID']['output']>;
   createdAt: Scalars['DateTime']['output'];
@@ -1704,6 +1771,7 @@ export type ReportEvidenceView = {
 
 export type ReportQueueItem = {
   __typename?: 'ReportQueueItem';
+  claim?: Maybe<QueueClaim>;
   context: ReportContext;
   conversationId?: Maybe<Scalars['ID']['output']>;
   createdAt: Scalars['DateTime']['output'];
@@ -1744,6 +1812,7 @@ export type ReportReason =
 /** How moderation closed a report (MOD-15) */
 export type ReportResolution =
   | 'BAN'
+  | 'CLEAR_CONTENT'
   | 'NOT_A_VIOLATION'
   | 'NO_ACTION'
   | 'RESTORE'
@@ -1823,6 +1892,7 @@ export type RoleName =
 
 export type SanctionInput = {
   days?: InputMaybe<Scalars['Int']['input']>;
+  field?: InputMaybe<ClearableField>;
   reason: Scalars['String']['input'];
   type: ModerationActionType;
 };
@@ -2589,6 +2659,23 @@ export type DeleteAccountMutationVariables = Exact<{
 
 export type DeleteAccountMutation = { __typename?: 'Mutation', deleteAccount: { __typename?: 'AccountDeletion', deletedAt: string, purgeAt: string } };
 
+export type MyDataExportQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type MyDataExportQuery = { __typename?: 'Query', myDataExport?: { __typename?: 'DataExport', id: string, status: DataExportStatus, requestedAt: string, readyAt?: string | null, expiresAt?: string | null } | null };
+
+export type RequestDataExportMutationVariables = Exact<{ [key: string]: never; }>;
+
+
+export type RequestDataExportMutation = { __typename?: 'Mutation', requestDataExport: { __typename?: 'DataExport', id: string, status: DataExportStatus, requestedAt: string, readyAt?: string | null, expiresAt?: string | null } };
+
+export type DownloadDataExportMutationVariables = Exact<{
+  id: Scalars['ID']['input'];
+}>;
+
+
+export type DownloadDataExportMutation = { __typename?: 'Mutation', downloadDataExport: string };
+
 export type SubscriptionProductsQueryVariables = Exact<{ [key: string]: never; }>;
 
 
@@ -2711,6 +2798,9 @@ export const LinkAppleIdentityDocument = {"kind":"Document","definitions":[{"kin
 export const UnlinkIdentityDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"UnlinkIdentity"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"IdentityIdInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"unlinkIdentity"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}]}]}}]} as unknown as DocumentNode<UnlinkIdentityMutation, UnlinkIdentityMutationVariables>;
 export const SignOutEverywhereDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SignOutEverywhere"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"signOutEverywhere"}}]}}]} as unknown as DocumentNode<SignOutEverywhereMutation, SignOutEverywhereMutationVariables>;
 export const DeleteAccountDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"DeleteAccount"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"DeleteAccountInput"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"deleteAccount"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"deletedAt"}},{"kind":"Field","name":{"kind":"Name","value":"purgeAt"}}]}}]}}]} as unknown as DocumentNode<DeleteAccountMutation, DeleteAccountMutationVariables>;
+export const MyDataExportDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"MyDataExport"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"myDataExport"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"requestedAt"}},{"kind":"Field","name":{"kind":"Name","value":"readyAt"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}}]}}]}}]} as unknown as DocumentNode<MyDataExportQuery, MyDataExportQueryVariables>;
+export const RequestDataExportDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"RequestDataExport"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"requestDataExport"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"requestedAt"}},{"kind":"Field","name":{"kind":"Name","value":"readyAt"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}}]}}]}}]} as unknown as DocumentNode<RequestDataExportMutation, RequestDataExportMutationVariables>;
+export const DownloadDataExportDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"DownloadDataExport"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"id"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"downloadDataExport"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"id"},"value":{"kind":"Variable","name":{"kind":"Name","value":"id"}}}]}]}}]} as unknown as DocumentNode<DownloadDataExportMutation, DownloadDataExportMutationVariables>;
 export const SubscriptionProductsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"SubscriptionProducts"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"subscriptionProducts"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"productId"}},{"kind":"Field","name":{"kind":"Name","value":"plan"}},{"kind":"Field","name":{"kind":"Name","value":"periodMonths"}}]}}]}}]} as unknown as DocumentNode<SubscriptionProductsQuery, SubscriptionProductsQueryVariables>;
 export const MySubscriptionDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"MySubscription"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"mySubscription"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"plan"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"store"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}},{"kind":"Field","name":{"kind":"Name","value":"willRenew"}},{"kind":"Field","name":{"kind":"Name","value":"managementUrl"}}]}}]}}]} as unknown as DocumentNode<MySubscriptionQuery, MySubscriptionQueryVariables>;
 export const VerifyAppStorePurchaseDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"VerifyAppStorePurchase"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"signedTransaction"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"verifyAppStorePurchase"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"signedTransaction"},"value":{"kind":"Variable","name":{"kind":"Name","value":"signedTransaction"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"plan"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}}]}}]}}]} as unknown as DocumentNode<VerifyAppStorePurchaseMutation, VerifyAppStorePurchaseMutationVariables>;

@@ -3,6 +3,7 @@ export { settingsErrorMessage } from './errors';
 export { SettingsRow, SettingsSection } from './settings-row';
 export {
   useChangeLanguage,
+  useDataExport,
   useDeleteAccount,
   useEmailChange,
   useIdentities,

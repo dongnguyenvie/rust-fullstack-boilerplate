@@ -639,6 +639,18 @@ export const vi: Resources = {
       body: 'Bạn sẽ bị đăng xuất trên mọi thiết bị, kể cả thiết bị này.',
       confirm: 'Đăng xuất tất cả',
     },
+    dataExport: {
+      row: 'Tải dữ liệu của tôi',
+      title: 'Tải dữ liệu của tôi',
+      hint: 'Nhận bản sao dữ liệu cá nhân của bạn dưới dạng tệp ZIP: tài khoản, hồ sơ, ảnh, lượt ghép đôi, tin nhắn bạn đã gửi, lượt vuốt, thao tác an toàn, các đồng ý và gói đăng ký. Chúng tôi sẽ gửi email khi sẵn sàng.',
+      request: 'Yêu cầu dữ liệu của tôi',
+      retry: 'Thử lại',
+      download: 'Tải về',
+      pending: 'Đã yêu cầu lúc {{date}}. Chúng tôi đang chuẩn bị tệp và sẽ gửi email cho bạn.',
+      ready: 'Tệp của bạn đã sẵn sàng. Bạn có thể tải về đến {{date}}.',
+      expired: 'Lần tải trước đã hết hạn. Bạn có thể yêu cầu lại.',
+      failed: 'Chúng tôi không thể chuẩn bị tệp của bạn. Hãy thử lại.',
+    },
     delete: {
       row: 'Xóa tài khoản',
       title: 'Xóa tài khoản',
@@ -654,6 +666,9 @@ export const vi: Resources = {
       confirm: 'Xóa',
     },
     errors: {
+      EXPORT_RATE_LIMITED: 'Bạn chỉ có thể yêu cầu dữ liệu mỗi 24 giờ một lần. Hãy thử lại sau.',
+      EXPORT_EXPIRED: 'Lượt tải này đã hết hạn. Hãy yêu cầu lại.',
+      EXPORT_NOT_READY: 'Tệp của bạn chưa sẵn sàng.',
       IDENTITY_IN_USE: 'Phương thức đăng nhập này đã thuộc về một tài khoản khác.',
       LAST_IDENTITY: 'Hãy giữ lại ít nhất một cách đăng nhập.',
       SOCIAL_FAILED: 'Liên kết chưa hoàn tất. Vui lòng thử lại.',

@@ -5,6 +5,7 @@ import { PrismaService } from '@core/prisma/prisma.service';
 import { S3Service } from '@core/s3/s3.service';
 import { USER_EVENTS, type UserLifecycleEvent } from '../users.constants';
 import { AccountDeletionService } from '../services/account-deletion.service';
+import { DataExportService } from '../services/data-export.service';
 
 /**
  * ACC-61: 30 days after deletion, removes the member's data for good.
@@ -27,6 +28,7 @@ export class AccountPurgeJob {
     private readonly s3: S3Service,
     private readonly deletion: AccountDeletionService,
     private readonly events: EventEmitter2,
+    private readonly dataExport: DataExportService,
   ) {}
 
   async run(userId: string): Promise<void> {
@@ -41,6 +43,8 @@ export class AccountPurgeJob {
       await this.deletion.schedulePurge(userId, user.purgeAfter);
       return;
     }
+
+    await this.dataExport.deleteAllFor(userId);
 
     // Storage first: once the rows are gone nothing points at the objects any more.
     const files = await this.prisma.file.findMany({ where: { ownerUserId: userId }, select: { id: true, key: true, bucket: true } });

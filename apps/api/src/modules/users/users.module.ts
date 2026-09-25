@@ -4,9 +4,11 @@ import { APP_INTERCEPTOR } from '@nestjs/core';
 import { QUEUE_NAMES } from '@modules/@queue/core';
 import { FilesModule } from '../files/files.module';
 import { PhotosModule } from '../photos/photos.module';
+import { DataExportCron } from './jobs/data-export.cron';
 import { AccountPurgeJob } from './jobs/account-purge.job';
 import { UsersProcessor } from './jobs/users.processor';
 import { AccountDeletionService } from './services/account-deletion.service';
+import { DataExportService } from './services/data-export.service';
 import { IdentitiesService } from './services/identities.service';
 import { UnderageBlockService } from './services/underage-block.service';
 import { LastActiveInterceptor } from './last-active.interceptor';
@@ -25,6 +27,8 @@ import { UsersService } from './users.service';
     IdentitiesService,
     AccountDeletionService,
     UnderageBlockService,
+    DataExportService,
+    DataExportCron,
     AccountPurgeJob,
     UsersProcessor,
     UsersResolver,

@@ -26,6 +26,7 @@ export const JOB_NAMES = {
   users: {
     purgeAccount: 'users.purge-account',
     revokeAppleGrant: 'users.revoke-apple-grant',
+    buildDataExport: 'users.build-data-export',
   },
   mailSend: 'mail.send',
   notifications: {

@@ -1,11 +1,11 @@
-import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
+import { Args, ID, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { CurrentUser } from '@core/decorators/current-user.decorator';
 import { PublicRateLimit } from '@core/rate-limit/public-rate-limit.guard';
 import { ClientMetaParam } from '@modules/auth/decorators/client-meta.decorator';
 import { MemberGuard, MemberGuardSkipConsent, type MemberPrincipal } from '@modules/auth/guards/member-auth.guard';
 import { AuthPayload } from '@modules/auth/member/member-auth.dto';
 import type { ClientMeta } from '@modules/auth/services/session.service';
-import { AccountDeletion, EmailChangeRequest, Me, MemberIdentity } from './dtos/me.dto';
+import { AccountDeletion, DataExport, EmailChangeRequest, Me, MemberIdentity } from './dtos/me.dto';
 import {
   ConfirmBirthdayInput,
   ConfirmEmailChangeInput,
@@ -20,6 +20,7 @@ import {
   UpdateOnboardingInput,
 } from './dtos/onboarding.input';
 import { AccountDeletionService } from './services/account-deletion.service';
+import { DataExportService } from './services/data-export.service';
 import { IdentitiesService } from './services/identities.service';
 import { UsersService } from './users.service';
 
@@ -29,6 +30,7 @@ export class UsersResolver {
     private readonly users: UsersService,
     private readonly identities: IdentitiesService,
     private readonly deletion: AccountDeletionService,
+    private readonly dataExports: DataExportService,
   ) {}
 
   /** The signed-in member with `onboarding { completed, nextStep }` (PRO-2). */
@@ -110,6 +112,27 @@ export class UsersResolver {
   @Mutation(() => String)
   confirmEmailChange(@CurrentUser() user: MemberPrincipal, @Args('input') input: ConfirmEmailChangeInput) {
     return this.identities.confirmEmailChange(user.id, input.code);
+  }
+
+  /** ACC-145: the latest export, or null. */
+  @MemberGuard()
+  @Query(() => DataExport, { nullable: true })
+  myDataExport(@CurrentUser() user: MemberPrincipal) {
+    return this.dataExports.latest(user.id);
+  }
+
+  /** ACC-140: `EXPORT_RATE_LIMITED` within 24 hours of the last request. */
+  @MemberGuard()
+  @Mutation(() => DataExport)
+  requestDataExport(@CurrentUser() user: MemberPrincipal) {
+    return this.dataExports.request(user.id);
+  }
+
+  /** ACC-143: a storage URL valid 5 minutes. */
+  @MemberGuard()
+  @Mutation(() => String)
+  downloadDataExport(@CurrentUser() user: MemberPrincipal, @Args('id', { type: () => ID }) id: string) {
+    return this.dataExports.downloadUrl(user.id, id);
   }
 
   /** ACC-60. Open before consent (ACC-27). */

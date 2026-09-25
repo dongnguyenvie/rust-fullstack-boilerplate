@@ -40,6 +40,8 @@ export const ROUTES = {
     profilePreview: '/app/profile/preview',
     settings: '/app/settings',
     subscription: '/app/settings/subscription',
+    /** Download my data; the export-ready email links here (ACC-142). */
+    settingsData: '/app/settings/data',
     /** Safety center: report a past match, guidelines (SAF-13, WEB-70). */
     safety: '/app/safety',
   },

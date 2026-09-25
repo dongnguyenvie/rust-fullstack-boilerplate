@@ -637,6 +637,18 @@ export const en = {
       body: 'You will be signed out on every device, including this one.',
       confirm: 'Sign out everywhere',
     },
+    dataExport: {
+      row: 'Download my data',
+      title: 'Download my data',
+      hint: 'Get a copy of your personal data as a ZIP file: account, profile, photos, matches, messages you sent, swipes, safety actions, consents and subscriptions. We email you when it is ready.',
+      request: 'Request my data',
+      retry: 'Try again',
+      download: 'Download',
+      pending: 'Requested {{date}}. We are preparing your file and will email you.',
+      ready: 'Your file is ready. You can download it until {{date}}.',
+      expired: 'The last download has expired. You can request a new one.',
+      failed: 'We could not prepare your file. Please try again.',
+    },
     delete: {
       row: 'Delete account',
       title: 'Delete account',
@@ -652,6 +664,9 @@ export const en = {
       confirm: 'Delete',
     },
     errors: {
+      EXPORT_RATE_LIMITED: 'You can request your data once every 24 hours. Try again later.',
+      EXPORT_EXPIRED: 'This download has expired. Request a new one.',
+      EXPORT_NOT_READY: 'Your file is not ready yet.',
       IDENTITY_IN_USE: 'This sign-in method already belongs to another account.',
       LAST_IDENTITY: 'Keep at least one way to sign in.',
       SOCIAL_FAILED: 'Linking did not complete. Please try again.',

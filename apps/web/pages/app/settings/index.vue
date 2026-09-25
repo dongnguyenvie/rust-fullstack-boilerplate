@@ -109,6 +109,18 @@ async function signOutEverywhere() {
 
         <Card>
           <CardHeader>
+            <CardTitle>{{ $t('settings.dataExport.title') }}</CardTitle>
+            <CardDescription>{{ $t('settings.dataExport.hint') }}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button variant="outline" class="rounded-full" as-child>
+              <NuxtLink :to="ROUTES.app.settingsData">{{ $t('settings.dataExport.open') }}</NuxtLink>
+            </Button>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
             <CardTitle>{{ $t('settings.language.title') }}</CardTitle>
           </CardHeader>
           <CardContent>

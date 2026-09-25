@@ -97,6 +97,9 @@ type Documents = {
     "\n  mutation UnlinkIdentity($input: IdentityIdInput!) {\n    unlinkIdentity(input: $input)\n  }\n": typeof types.UnlinkIdentityDocument,
     "\n  mutation SignOutEverywhere {\n    signOutEverywhere\n  }\n": typeof types.SignOutEverywhereDocument,
     "\n  mutation DeleteAccount($input: DeleteAccountInput) {\n    deleteAccount(input: $input) {\n      deletedAt\n      purgeAt\n    }\n  }\n": typeof types.DeleteAccountDocument,
+    "\n  query MyDataExport {\n    myDataExport {\n      id\n      status\n      requestedAt\n      readyAt\n      expiresAt\n    }\n  }\n": typeof types.MyDataExportDocument,
+    "\n  mutation RequestDataExport {\n    requestDataExport {\n      id\n      status\n      requestedAt\n      readyAt\n      expiresAt\n    }\n  }\n": typeof types.RequestDataExportDocument,
+    "\n  mutation DownloadDataExport($id: ID!) {\n    downloadDataExport(id: $id)\n  }\n": typeof types.DownloadDataExportDocument,
     "\n  query SubscriptionProducts {\n    subscriptionProducts {\n      productId\n      plan\n      periodMonths\n    }\n  }\n": typeof types.SubscriptionProductsDocument,
     "\n  query MySubscription {\n    mySubscription {\n      plan\n      status\n      store\n      expiresAt\n      willRenew\n      managementUrl\n    }\n  }\n": typeof types.MySubscriptionDocument,
     "\n  mutation VerifyAppStorePurchase($signedTransaction: String!) {\n    verifyAppStorePurchase(signedTransaction: $signedTransaction) {\n      plan\n      status\n      expiresAt\n    }\n  }\n": typeof types.VerifyAppStorePurchaseDocument,
@@ -188,6 +191,9 @@ const documents: Documents = {
     "\n  mutation UnlinkIdentity($input: IdentityIdInput!) {\n    unlinkIdentity(input: $input)\n  }\n": types.UnlinkIdentityDocument,
     "\n  mutation SignOutEverywhere {\n    signOutEverywhere\n  }\n": types.SignOutEverywhereDocument,
     "\n  mutation DeleteAccount($input: DeleteAccountInput) {\n    deleteAccount(input: $input) {\n      deletedAt\n      purgeAt\n    }\n  }\n": types.DeleteAccountDocument,
+    "\n  query MyDataExport {\n    myDataExport {\n      id\n      status\n      requestedAt\n      readyAt\n      expiresAt\n    }\n  }\n": types.MyDataExportDocument,
+    "\n  mutation RequestDataExport {\n    requestDataExport {\n      id\n      status\n      requestedAt\n      readyAt\n      expiresAt\n    }\n  }\n": types.RequestDataExportDocument,
+    "\n  mutation DownloadDataExport($id: ID!) {\n    downloadDataExport(id: $id)\n  }\n": types.DownloadDataExportDocument,
     "\n  query SubscriptionProducts {\n    subscriptionProducts {\n      productId\n      plan\n      periodMonths\n    }\n  }\n": types.SubscriptionProductsDocument,
     "\n  query MySubscription {\n    mySubscription {\n      plan\n      status\n      store\n      expiresAt\n      willRenew\n      managementUrl\n    }\n  }\n": types.MySubscriptionDocument,
     "\n  mutation VerifyAppStorePurchase($signedTransaction: String!) {\n    verifyAppStorePurchase(signedTransaction: $signedTransaction) {\n      plan\n      status\n      expiresAt\n    }\n  }\n": types.VerifyAppStorePurchaseDocument,
@@ -542,6 +548,18 @@ export function graphql(source: "\n  mutation SignOutEverywhere {\n    signOutEv
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation DeleteAccount($input: DeleteAccountInput) {\n    deleteAccount(input: $input) {\n      deletedAt\n      purgeAt\n    }\n  }\n"): (typeof documents)["\n  mutation DeleteAccount($input: DeleteAccountInput) {\n    deleteAccount(input: $input) {\n      deletedAt\n      purgeAt\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query MyDataExport {\n    myDataExport {\n      id\n      status\n      requestedAt\n      readyAt\n      expiresAt\n    }\n  }\n"): (typeof documents)["\n  query MyDataExport {\n    myDataExport {\n      id\n      status\n      requestedAt\n      readyAt\n      expiresAt\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation RequestDataExport {\n    requestDataExport {\n      id\n      status\n      requestedAt\n      readyAt\n      expiresAt\n    }\n  }\n"): (typeof documents)["\n  mutation RequestDataExport {\n    requestDataExport {\n      id\n      status\n      requestedAt\n      readyAt\n      expiresAt\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation DownloadDataExport($id: ID!) {\n    downloadDataExport(id: $id)\n  }\n"): (typeof documents)["\n  mutation DownloadDataExport($id: ID!) {\n    downloadDataExport(id: $id)\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

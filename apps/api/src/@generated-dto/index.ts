@@ -10,6 +10,7 @@ export { Consent } from './consent/consent.model';
 export { ConversationCount } from './conversation/conversation-count.output';
 export { Conversation } from './conversation/conversation.model';
 export { ConversationMember } from './conversation-member/conversation-member.model';
+export { DataExport } from './data-export/data-export.model';
 export { DiscoverySettings } from './discovery-settings/discovery-settings.model';
 export { Entitlement } from './entitlement/entitlement.model';
 export { File } from './file/file.model';

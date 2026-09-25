@@ -1,5 +1,6 @@
 import { Field, ID, ObjectType } from '@nestjs/graphql';
 import { AuthProvider, Gender, Locale, MemberStatus, OnboardingStep } from '@repo/core';
+import { DataExportStatus } from '../users.constants';
 import { CalendarDateScalar } from '@modules/@shared/scalars/time.scalars';
 
 @ObjectType()
@@ -48,4 +49,14 @@ export class AccountDeletion {
   @Field(() => Date) deletedAt: Date;
   /** When the purge removes the data for good (ACC-61). */
   @Field(() => Date) purgeAt: Date;
+}
+
+/** ACC-140..145: the member's personal data export. The file key is never exposed. */
+@ObjectType()
+export class DataExport {
+  @Field(() => ID) id: string;
+  @Field(() => DataExportStatus) status: DataExportStatus;
+  @Field(() => Date) requestedAt: Date;
+  @Field(() => Date, { nullable: true }) readyAt: Date | null;
+  @Field(() => Date, { nullable: true }) expiresAt: Date | null;
 }

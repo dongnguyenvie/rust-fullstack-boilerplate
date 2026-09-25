@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Linking } from 'react-native';
 import { useClient, useQuery, type CombinedError } from 'urql';
 import { readAuthError, type AuthError } from '@/features/auth';
 import { getAppleCredential } from '@/features/auth/apple';
@@ -9,6 +10,9 @@ import { resetAnalytics } from '@/lib/observability';
 import {
   ConfirmEmailChangeMutation,
   DeleteAccountMutation,
+  DownloadDataExportMutation,
+  MyDataExportQuery,
+  RequestDataExportMutation,
   LinkAppleIdentityMutation,
   LinkGoogleIdentityMutation,
   RequestEmailChangeMutation,
@@ -162,4 +166,54 @@ export function useDeleteAccount() {
     }
   }
   return { deleteAccount, fetching };
+}
+
+/** ACC-140..145: the latest personal data export, a request (one per 24 hours) and the download of a ready file. */
+export function useDataExport() {
+  const client = useClient();
+  const [{ data, fetching, error }, refetch] = useQuery({ query: MyDataExportQuery, requestPolicy: 'cache-and-network' });
+  const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState<AuthError | null>(null);
+
+  async function run(work: () => Promise<AuthError | null>) {
+    setBusy(true);
+    setActionError(null);
+    try {
+      const failure = await work();
+      if (failure) setActionError(failure);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const request = () =>
+    run(async () => {
+      const result = await client.mutation(RequestDataExportMutation, {}).toPromise();
+      if (!result.data) return toError(result.error);
+      refetch({ requestPolicy: 'network-only' });
+      return null;
+    });
+
+  /** ACC-143: a 5-minute storage URL, opened in the browser. */
+  const download = (id: string) =>
+    run(async () => {
+      const result = await client.mutation(DownloadDataExportMutation, { id }).toPromise();
+      if (!result.data) {
+        refetch({ requestPolicy: 'network-only' });
+        return toError(result.error);
+      }
+      await Linking.openURL(result.data.downloadDataExport);
+      return null;
+    });
+
+  return {
+    latest: data?.myDataExport ?? null,
+    loading: fetching && !data,
+    loadError: data ? null : error ? toError(error) : null,
+    actionError,
+    busy,
+    request,
+    download,
+    reload: () => refetch({ requestPolicy: 'network-only' }),
+  };
 }

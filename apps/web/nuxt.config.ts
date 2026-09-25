@@ -113,6 +113,7 @@ export default defineNuxtConfig({
       'app/profile/preview': false,
       'app/settings/index': false,
       'app/settings/subscription': false,
+      'app/settings/data': false,
       'app/matches/index': false,
       'app/matches/[id]': false,
       'app/chats/index': false,

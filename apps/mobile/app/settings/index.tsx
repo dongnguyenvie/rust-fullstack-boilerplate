@@ -120,6 +120,8 @@ export default function SettingsScreen() {
       </SettingsSection>
 
       <SettingsSection>
+        <SettingsRow label={t('settings.dataExport.row')} onPress={() => router.push('/settings/data-export')} />
+        <Separator />
         <SettingsRow label={t('settings.delete.row')} destructive onPress={() => router.push('/settings/delete-account')} />
       </SettingsSection>
 

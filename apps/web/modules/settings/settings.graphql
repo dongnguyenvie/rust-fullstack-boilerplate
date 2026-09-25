@@ -68,3 +68,27 @@ mutation DeleteAccount($input: DeleteAccountInput) {
     purgeAt
   }
 }
+
+query MyDataExport {
+  myDataExport {
+    id
+    status
+    requestedAt
+    readyAt
+    expiresAt
+  }
+}
+
+mutation RequestDataExport {
+  requestDataExport {
+    id
+    status
+    requestedAt
+    readyAt
+    expiresAt
+  }
+}
+
+mutation DownloadDataExport($id: ID!) {
+  downloadDataExport(id: $id)
+}

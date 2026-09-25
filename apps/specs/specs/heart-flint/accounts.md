@@ -252,7 +252,8 @@ one or more **sessions** (one per device), and — for members — one profile
 - **ACC-100** Operations: `me`, `updateOnboarding`, `confirmBirthday`,
   `updateLocation`, `completeOnboarding`, `updateLocale`, `myIdentities`,
   `linkGoogleIdentity`, `linkAppleIdentity`, `unlinkIdentity`,
-  `requestEmailChange`, `confirmEmailChange`, `deleteAccount`, `restoreAccount`. Errors use the ACC-91 shape. `deleteAccount` is open before
+  `requestEmailChange`, `confirmEmailChange`, `deleteAccount`, `restoreAccount`,
+  `requestDataExport`, `myDataExport`, `downloadDataExport` (ACC-140..145). Errors use the ACC-91 shape. `deleteAccount` is open before
   consent (ACC-27); `restoreAccount` needs no session.
 - **ACC-101** Change email: `requestEmailChange(newEmail, locale?)` checks the
   address (`INVALID_EMAIL`; `IDENTITY_IN_USE` when another user has it as an
@@ -360,11 +361,64 @@ one or more **sessions** (one per device), and — for members — one profile
   confirm dialog calls `deleteAccount(reason?)`; on success the analytics id is
   reset and the local session cleared, which routes to Welcome.
 
+## Data export
+
+A member can ask for a copy of their personal data and gets a download link by email.
+
+- **ACC-140** Settings → "Download my data" calls `requestDataExport`. It creates a
+  `DataExport` row (`status`, `requested_at`, `ready_at`, `expires_at`, `file_key`)
+  with status `PENDING` and queues a job on the `users` queue. A member gets one
+  request per 24 hours (counted from `requested_at` of their latest non-`FAILED`
+  export); another one earlier → `EXPORT_RATE_LIMITED` with `retryAt`. Allowed
+  for `active`, `paused` and `hidden` members; not for `deleted`, `suspended`
+  or `banned` ones (they cannot sign in).
+- **ACC-141** The job builds one ZIP and stores it under the private prefix
+  `exports/<userId>/<exportId>.zip` (never public). Contents:
+  - `account.json`: id, email, phone, first name, birthday, gender, interested in,
+    locale, time zone, status, created at, last location update (coordinates
+    included, because they are the member's own), linked sign-in methods
+    (provider and email only, never tokens or secrets).
+  - `profile.json`: profile fields and discovery settings.
+  - `photos/`: the original files of the member's photos (not deleted ones), named
+    by position, plus `photos/photos.json` (position, moderation status, upload date).
+  - `matches.json`: each match with the other member's **first name only**, when it
+    started, and whether and when it ended. No end reason, no ids of the other member.
+  - `messages.json`: only the messages the member sent (text or "photo"
+    marker, sent at, conversation id, the match's other member's first name).
+    Messages received are not included, and chat photos are not included.
+  - `swipes.json`: the member's own swipes (action, date; the target's first name
+    only).
+  - `blocks_reports_made.json`: blocks the member made and reports they filed
+    (reasons, details, context, date, status). Not included: reports **about**
+    the member, moderation notes, internal flags and risk scores, other members'
+    data beyond a first name, and the ban list.
+  - `consents.json`: accepted document, version, date, platform.
+  - `subscriptions.json`: store transactions (store, product, dates, status) and
+    entitlements. No receipts payloads.
+  - `README.txt`: what each file holds.
+- **ACC-142** When the file is stored the row becomes `READY` with `ready_at` and
+  `expires_at = ready_at + 7 days`, and the member gets the `data-export-ready`
+  email (EN / VI by the member's locale) with a link to the web app's data page
+  (`/app/settings/data`). The page needs a signed-in session; signed out, it asks
+  to sign in first. The email carries no file and no storage URL.
+- **ACC-143** `downloadDataExport(id)` (member only, own export, status `READY`,
+  not expired) returns a storage URL valid 5 minutes. A foreign or unknown id →
+  `NOT_FOUND`; expired → `EXPORT_EXPIRED`; not ready → `EXPORT_NOT_READY`.
+- **ACC-144** An hourly sweep sets exports past `expires_at` to `EXPIRED` and
+  deletes their file from storage; `file_key` becomes null. The row stays for the
+  status display and the 24-hour limit. A job that fails after its retries sets
+  `FAILED` (shown as "Something went wrong, try again"); it does not use up the
+  24-hour allowance. The account purge (ACC-61) deletes export rows and files.
+- **ACC-145** `myDataExport` returns the member's latest export or null. Clients
+  show the status (requested / ready until `expires_at` / expired) and a
+  "Download" button when ready; mobile opens the URL from ACC-143 in the browser,
+  web navigates to it. The Settings entry sits next to Delete account on both
+  mobile and web.
+
 ## Post-MVP
 
 - Phone number + SMS OTP sign-in (ban list then also stores phone hashes).
 - Sign in with Facebook.
-- Download my personal data.
 
 ## Error codes
 
@@ -386,3 +440,4 @@ one or more **sessions** (one per device), and — for members — one profile
 | `RESTORE_UNAVAILABLE` | ACC-103 |
 | `UNDERAGE` | P1.2, PRO-4 |
 | `ADMIN_LOCKED` | ACC-83 |
+| `EXPORT_RATE_LIMITED` / `EXPORT_NOT_READY` / `EXPORT_EXPIRED` | ACC-140, ACC-143 |

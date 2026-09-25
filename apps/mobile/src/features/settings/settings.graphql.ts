@@ -82,3 +82,33 @@ export const DeleteAccountMutation = graphql(`
     }
   }
 `);
+
+export const MyDataExportQuery = graphql(`
+  query MyDataExport {
+    myDataExport {
+      id
+      status
+      requestedAt
+      readyAt
+      expiresAt
+    }
+  }
+`);
+
+export const RequestDataExportMutation = graphql(`
+  mutation RequestDataExport {
+    requestDataExport {
+      id
+      status
+      requestedAt
+      readyAt
+      expiresAt
+    }
+  }
+`);
+
+export const DownloadDataExportMutation = graphql(`
+  mutation DownloadDataExport($id: ID!) {
+    downloadDataExport(id: $id)
+  }
+`);

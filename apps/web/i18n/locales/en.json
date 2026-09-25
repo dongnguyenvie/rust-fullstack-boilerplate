@@ -868,12 +868,26 @@
       "RATE_LIMITED": "Too many attempts. Try again later.",
       "INVALID_ID_TOKEN": "That sign-in didn't work. Try again.",
       "PROVIDER_UNAVAILABLE": "This sign-in option isn't available right now.",
-      "NOT_FOUND": "This was already removed."
+      "NOT_FOUND": "This was already removed.",
+      "EXPORT_RATE_LIMITED": "You can request your data once every 24 hours. Try again later.",
+      "EXPORT_EXPIRED": "This download has expired. Request a new one.",
+      "EXPORT_NOT_READY": "Your file is not ready yet."
     },
     "analytics": {
       "title": "Privacy",
       "label": "Help improve the app",
       "explanation": "Share anonymous usage data from this browser. It never includes your messages, photos or profile text."
+    },
+    "dataExport": {
+      "title": "Download my data",
+      "open": "Download my data",
+      "hint": "Get a copy of your personal data as a ZIP file: account, profile, photos, matches, messages you sent, swipes, safety actions, consents and subscriptions. We email you when it is ready.",
+      "request": "Request my data",
+      "download": "Download",
+      "pending": "Requested {date}. We are preparing your file and will email you.",
+      "ready": "Your file is ready. You can download it until {date}.",
+      "expired": "The last download has expired. You can request a new one.",
+      "failed": "We could not prepare your file. Please try again."
     }
   },
   "matches": {
