@@ -25,6 +25,8 @@ export enum Entitlement {
   EXTRA_SUPER_LIKES = 'EXTRA_SUPER_LIKES',
   /** MAT-28: see who liked me and like back. */
   LIKES_YOU = 'LIKES_YOU',
+  /** DIS-85: hide age and / or distance on the public profile. */
+  HIDE_AGE_DISTANCE = 'HIDE_AGE_DISTANCE',
 }
 
 /** Counted allowances. `null` quota means unlimited. */
@@ -38,12 +40,18 @@ export enum QuotaKind {
 /** SUB entitlements table: which tier grants what. Gold includes everything in Plus (SUB-5). */
 export const TIER_ENTITLEMENTS: Record<SubscriptionTier, readonly Entitlement[]> = {
   [SubscriptionTier.FREE]: [],
-  [SubscriptionTier.PLUS]: [Entitlement.UNLIMITED_LIKES, Entitlement.REWIND, Entitlement.EXTRA_SUPER_LIKES],
+  [SubscriptionTier.PLUS]: [
+    Entitlement.UNLIMITED_LIKES,
+    Entitlement.REWIND,
+    Entitlement.EXTRA_SUPER_LIKES,
+    Entitlement.HIDE_AGE_DISTANCE,
+  ],
   [SubscriptionTier.GOLD]: [
     Entitlement.UNLIMITED_LIKES,
     Entitlement.REWIND,
     Entitlement.EXTRA_SUPER_LIKES,
     Entitlement.LIKES_YOU,
+    Entitlement.HIDE_AGE_DISTANCE,
   ],
 };
 

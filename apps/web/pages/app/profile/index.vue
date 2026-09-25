@@ -25,7 +25,8 @@ onMounted(loadAll);
 
 const formErrorMessage = computed(() => {
   const code = editor.formError.value;
-  return code ? t(code === 'NETWORK' ? 'profile.errors.NETWORK' : 'profile.errors.generic') : null;
+  if (!code) return null;
+  return t(code === 'NETWORK' || code === 'ENTITLEMENT_REQUIRED' ? `profile.errors.${code}` : 'profile.errors.generic');
 });
 
 async function save() {

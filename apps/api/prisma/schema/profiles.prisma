@@ -26,6 +26,9 @@ model Profile {
   showGender Boolean   @default(true) @map("show_gender")
   /// DIS-82: show (and see) the recently-active dot
   showRecentlyActive Boolean @default(true) @map("show_recently_active")
+  /// DIS-85: paid; applies only while the member holds HIDE_AGE_DISTANCE (DIS-87)
+  hideAge      Boolean @default(false) @map("hide_age")
+  hideDistance Boolean @default(false) @map("hide_distance")
   pausedAt   DateTime? @map("paused_at") @db.Timestamptz(6)
   createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)

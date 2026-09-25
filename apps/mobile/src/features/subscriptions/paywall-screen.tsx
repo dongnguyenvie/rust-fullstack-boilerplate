@@ -16,8 +16,8 @@ import { usePaywall, type PaywallOption, type Tier } from './use-paywall';
 import { useMySubscription } from './use-subscription';
 
 const FEATURES: Record<Tier, string[]> = {
-  PLUS: ['unlimitedLikes', 'superLikes', 'rewind'],
-  GOLD: ['unlimitedLikes', 'superLikes', 'rewind', 'seeLikes'],
+  PLUS: ['unlimitedLikes', 'superLikes', 'rewind', 'hideAgeDistance'],
+  GOLD: ['unlimitedLikes', 'superLikes', 'rewind', 'hideAgeDistance', 'seeLikes'],
 };
 const BRAND = '#7444C0';
 

@@ -33,6 +33,8 @@ export function profileErrorMessage(t: TFunction, error: ProfileError): { field:
       return { field: 'interests', message: t('profile.errors.interests', { max: PROFILE_LIMITS.interestsMax }) };
     case 'NETWORK':
       return { field: null, message: t('profile.errors.NETWORK') };
+    case 'ENTITLEMENT_REQUIRED':
+      return { field: null, message: t('profile.errors.ENTITLEMENT_REQUIRED') };
     default:
       return { field: null, message: t('profile.errors.UNKNOWN') };
   }

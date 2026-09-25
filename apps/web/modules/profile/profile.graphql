@@ -17,6 +17,9 @@ fragment MyProfileFields on MyProfile {
   school
   showGender
   showRecentlyActive
+  hideAge
+  hideDistance
+  canHideAgeDistance
 }
 
 fragment ProfileMe on Me {

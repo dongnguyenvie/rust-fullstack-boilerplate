@@ -740,7 +740,11 @@
       "gender": "Giới tính",
       "showGender": "Hiển thị giới tính trên hồ sơ",
       "showRecentlyActive": "Hiển thị khi tôi mới hoạt động",
-      "showRecentlyActiveHint": "Khi tắt, bạn cũng sẽ không thấy trạng thái của người khác."
+      "showRecentlyActiveHint": "Khi tắt, bạn cũng sẽ không thấy trạng thái của người khác.",
+      "hideAge": "Ẩn tuổi của tôi",
+      "hideDistance": "Ẩn khoảng cách của tôi",
+      "hideHint": "Tính năng Plus. Người khác sẽ không thấy; việc ghép đôi vẫn dùng giá trị thật.",
+      "hidePaused": "Tạm ngưng cho đến khi bạn gia hạn Plus hoặc Gold."
     },
     "errors": {
       "generic": "Không lưu được. Hãy thử lại.",
@@ -756,7 +760,8 @@
         "LINK": "Không được ghi đường dẫn ở đây.",
         "EMAIL": "Không được ghi địa chỉ email ở đây.",
         "SOCIAL_HANDLE": "Không được ghi tài khoản mạng xã hội ở đây."
-      }
+      },
+      "ENTITLEMENT_REQUIRED": "Ẩn tuổi hoặc khoảng cách có trong gói Heart Flint Plus và Gold."
     }
   },
   "discoverySettings": {
@@ -1008,6 +1013,10 @@
       "likes_you": {
         "title": "Xem ai thích bạn với Gold",
         "body": "Dùng Heart Flint Gold trong ứng dụng di động để xem mọi người đã thích bạn và ghép đôi ngay."
+      },
+      "hide_age_distance": {
+        "title": "Ẩn tuổi và khoảng cách của bạn",
+        "body": "Gói Plus và Gold cho phép bạn ẩn tuổi và khoảng cách trên hồ sơ. Đăng ký trong ứng dụng Heart Flint."
       }
     }
   },

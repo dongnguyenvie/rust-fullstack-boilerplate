@@ -22,6 +22,14 @@ const TEXT_INPUTS = [
   { key: 'school', max: PROFILE_LIMITS.schoolMax },
 ] as const;
 
+// DIS-89: turning a hide flag on without Plus / Gold opens "get it in the app"; off is always allowed.
+const canHide = computed(() => props.editor.profile.value?.canHideAgeDistance ?? false);
+const upsellOpen = ref(false);
+function setHidden(key: 'hideAge' | 'hideDistance', next: boolean) {
+  if (next && !canHide.value) upsellOpen.value = true;
+  else form.value[key] = next;
+}
+
 function toggleLookingFor(value: LookingFor) {
   form.value.lookingFor = form.value.lookingFor === value ? null : value;
 }
@@ -151,6 +159,16 @@ function toggleLookingFor(value: LookingFor) {
         </span>
         <Switch v-model="form.showRecentlyActive" />
       </label>
+      <label v-for="key in ['hideAge', 'hideDistance'] as const" :key="key" class="flex items-center justify-between gap-3 text-sm">
+        <span>
+          {{ $t(`profile.fields.${key}`) }}
+          <span class="block text-xs text-muted-foreground">
+            {{ $t(!canHide && form[key] ? 'profile.fields.hidePaused' : 'profile.fields.hideHint') }}
+          </span>
+        </span>
+        <Switch :model-value="form[key]" @update:model-value="(next: boolean) => setHidden(key, next)" />
+      </label>
     </section>
+    <SubscriptionsUpsellDialog v-model:open="upsellOpen" entry="hide_age_distance" />
   </div>
 </template>

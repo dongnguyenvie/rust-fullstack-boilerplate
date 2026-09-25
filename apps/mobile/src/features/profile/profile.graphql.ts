@@ -29,6 +29,9 @@ export const MyProfileFields = graphql(`
     religion
     showGender
     showRecentlyActive
+    hideAge
+    hideDistance
+    canHideAgeDistance
     paused
     pausedAt
   }

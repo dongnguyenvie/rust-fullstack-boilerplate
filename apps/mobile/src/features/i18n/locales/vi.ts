@@ -332,6 +332,10 @@ export const vi: Resources = {
       showGenderHint: 'Giới tính luôn được dùng để ghép bạn với đúng người.',
       showRecentlyActive: 'Hiển thị khi tôi mới hoạt động',
       showRecentlyActiveHint: 'Khi tắt, bạn cũng sẽ không thấy trạng thái của người khác.',
+      hideAge: 'Ẩn tuổi của tôi',
+      hideDistance: 'Ẩn khoảng cách của tôi',
+      hideHint: 'Tính năng Plus. Người khác sẽ không thấy; việc ghép đôi vẫn dùng giá trị thật.',
+      hidePaused: 'Tạm ngưng cho đến khi bạn gia hạn Plus hoặc Gold.',
       save: 'Lưu',
       saved: 'Đã lưu',
       fields: { bio: 'Giới thiệu', jobTitle: 'Chức danh', company: 'Công ty', school: 'Trường học', height: 'Chiều cao (cm)' },
@@ -368,6 +372,7 @@ export const vi: Resources = {
     errors: {
       NETWORK: 'Không kết nối được máy chủ. Kiểm tra kết nối và thử lại.',
       UNKNOWN: 'Không lưu được. Vui lòng thử lại.',
+      ENTITLEMENT_REQUIRED: 'Ẩn tuổi hoặc khoảng cách có trong gói Heart Flint Plus và Gold.',
       tooLong: 'Nội dung quá dài.',
       height: 'Nhập chiều cao từ {{min}} đến {{max}} cm.',
       interests: 'Chọn tối đa {{max}} sở thích.',
@@ -537,12 +542,14 @@ export const vi: Resources = {
       rewind: 'Hoàn tác lượt vuốt gần nhất',
       likes_you: 'Xem tất cả người thích bạn',
       settings: 'Nâng cấp Heart Flint',
+      hide_age_distance: 'Ẩn tuổi và khoảng cách của bạn',
     },
     features: {
       unlimitedLikes: 'Lượt thích không giới hạn',
       superLikes: '5 lượt siêu thích mỗi ngày',
       rewind: 'Hoàn tác lượt vuốt gần nhất',
       seeLikes: 'Xem ai thích bạn và ghép đôi ngay',
+      hideAgeDistance: 'Ẩn tuổi và khoảng cách của bạn',
     },
     notice: {
       pending: 'Giao dịch đang chờ xử lý. Bạn sẽ có quyền truy cập ngay khi cửa hàng xác nhận thanh toán.',

@@ -73,7 +73,7 @@ type Documents = {
     "\n  mutation DeletePhoto($input: PhotoIdInput!) {\n    deletePhoto(input: $input)\n  }\n": typeof types.DeletePhotoDocument,
     "\n  mutation ReorderPhotos($input: ReorderPhotosInput!) {\n    reorderPhotos(input: $input) {\n      data {\n        ...PhotoFields\n      }\n    }\n  }\n": typeof types.ReorderPhotosDocument,
     "\n  fragment ProfileMeFields on Me {\n    id\n    status\n    firstName\n    birthday\n    gender\n    interestedIn\n  }\n": typeof types.ProfileMeFieldsFragmentDoc,
-    "\n  fragment MyProfileFields on MyProfile {\n    bio\n    interests\n    jobTitle\n    company\n    school\n    heightCm\n    lookingFor\n    smoking\n    drinking\n    workout\n    pets\n    diet\n    zodiac\n    religion\n    showGender\n    showRecentlyActive\n    paused\n    pausedAt\n  }\n": typeof types.MyProfileFieldsFragmentDoc,
+    "\n  fragment MyProfileFields on MyProfile {\n    bio\n    interests\n    jobTitle\n    company\n    school\n    heightCm\n    lookingFor\n    smoking\n    drinking\n    workout\n    pets\n    diet\n    zodiac\n    religion\n    showGender\n    showRecentlyActive\n    hideAge\n    hideDistance\n    canHideAgeDistance\n    paused\n    pausedAt\n  }\n": typeof types.MyProfileFieldsFragmentDoc,
     "\n  fragment DiscoverySettingsFields on DiscoverySettingsOutput {\n    maxDistanceKm\n    ageMin\n    ageMax\n    showGenders\n    widenWhenEmpty\n  }\n": typeof types.DiscoverySettingsFieldsFragmentDoc,
     "\n  query MyProfile {\n    me {\n      ...ProfileMeFields\n    }\n    myProfile {\n      ...MyProfileFields\n    }\n  }\n": typeof types.MyProfileDocument,
     "\n  mutation UpdateProfile($input: UpdateProfileInput!) {\n    updateProfile(input: $input) {\n      ...MyProfileFields\n    }\n  }\n": typeof types.UpdateProfileDocument,
@@ -167,7 +167,7 @@ const documents: Documents = {
     "\n  mutation DeletePhoto($input: PhotoIdInput!) {\n    deletePhoto(input: $input)\n  }\n": types.DeletePhotoDocument,
     "\n  mutation ReorderPhotos($input: ReorderPhotosInput!) {\n    reorderPhotos(input: $input) {\n      data {\n        ...PhotoFields\n      }\n    }\n  }\n": types.ReorderPhotosDocument,
     "\n  fragment ProfileMeFields on Me {\n    id\n    status\n    firstName\n    birthday\n    gender\n    interestedIn\n  }\n": types.ProfileMeFieldsFragmentDoc,
-    "\n  fragment MyProfileFields on MyProfile {\n    bio\n    interests\n    jobTitle\n    company\n    school\n    heightCm\n    lookingFor\n    smoking\n    drinking\n    workout\n    pets\n    diet\n    zodiac\n    religion\n    showGender\n    showRecentlyActive\n    paused\n    pausedAt\n  }\n": types.MyProfileFieldsFragmentDoc,
+    "\n  fragment MyProfileFields on MyProfile {\n    bio\n    interests\n    jobTitle\n    company\n    school\n    heightCm\n    lookingFor\n    smoking\n    drinking\n    workout\n    pets\n    diet\n    zodiac\n    religion\n    showGender\n    showRecentlyActive\n    hideAge\n    hideDistance\n    canHideAgeDistance\n    paused\n    pausedAt\n  }\n": types.MyProfileFieldsFragmentDoc,
     "\n  fragment DiscoverySettingsFields on DiscoverySettingsOutput {\n    maxDistanceKm\n    ageMin\n    ageMax\n    showGenders\n    widenWhenEmpty\n  }\n": types.DiscoverySettingsFieldsFragmentDoc,
     "\n  query MyProfile {\n    me {\n      ...ProfileMeFields\n    }\n    myProfile {\n      ...MyProfileFields\n    }\n  }\n": types.MyProfileDocument,
     "\n  mutation UpdateProfile($input: UpdateProfileInput!) {\n    updateProfile(input: $input) {\n      ...MyProfileFields\n    }\n  }\n": types.UpdateProfileDocument,
@@ -455,7 +455,7 @@ export function graphql(source: "\n  fragment ProfileMeFields on Me {\n    id\n 
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  fragment MyProfileFields on MyProfile {\n    bio\n    interests\n    jobTitle\n    company\n    school\n    heightCm\n    lookingFor\n    smoking\n    drinking\n    workout\n    pets\n    diet\n    zodiac\n    religion\n    showGender\n    showRecentlyActive\n    paused\n    pausedAt\n  }\n"): (typeof documents)["\n  fragment MyProfileFields on MyProfile {\n    bio\n    interests\n    jobTitle\n    company\n    school\n    heightCm\n    lookingFor\n    smoking\n    drinking\n    workout\n    pets\n    diet\n    zodiac\n    religion\n    showGender\n    showRecentlyActive\n    paused\n    pausedAt\n  }\n"];
+export function graphql(source: "\n  fragment MyProfileFields on MyProfile {\n    bio\n    interests\n    jobTitle\n    company\n    school\n    heightCm\n    lookingFor\n    smoking\n    drinking\n    workout\n    pets\n    diet\n    zodiac\n    religion\n    showGender\n    showRecentlyActive\n    hideAge\n    hideDistance\n    canHideAgeDistance\n    paused\n    pausedAt\n  }\n"): (typeof documents)["\n  fragment MyProfileFields on MyProfile {\n    bio\n    interests\n    jobTitle\n    company\n    school\n    heightCm\n    lookingFor\n    smoking\n    drinking\n    workout\n    pets\n    diet\n    zodiac\n    religion\n    showGender\n    showRecentlyActive\n    hideAge\n    hideDistance\n    canHideAgeDistance\n    paused\n    pausedAt\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

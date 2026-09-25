@@ -72,6 +72,15 @@ export class Profile {
     @Field(() => Boolean, {defaultValue:true,description:'DIS-82: show (and see) the recently-active dot',nullable:false})
     showRecentlyActive!: boolean;
 
+    /**
+     * DIS-85: paid; applies only while the member holds HIDE_AGE_DISTANCE (DIS-87)
+     */
+    @Field(() => Boolean, {defaultValue:false,description:'DIS-85: paid; applies only while the member holds HIDE_AGE_DISTANCE (DIS-87)',nullable:false})
+    hideAge!: boolean;
+
+    @Field(() => Boolean, {defaultValue:false,nullable:false})
+    hideDistance!: boolean;
+
     @Field(() => Date, {nullable:true})
     pausedAt!: Date | null;
 

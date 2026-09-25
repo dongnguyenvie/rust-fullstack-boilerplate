@@ -5,6 +5,7 @@ const STATUS: Partial<Record<ProfileErrorCode, HttpStatus>> = {
   [PROFILE_ERRORS.onboardingRequired]: HttpStatus.FORBIDDEN,
   [PROFILE_ERRORS.pauseNotAllowed]: HttpStatus.CONFLICT,
   [PROFILE_ERRORS.notFound]: HttpStatus.NOT_FOUND,
+  [PROFILE_ERRORS.entitlementRequired]: HttpStatus.FORBIDDEN,
 };
 
 /** Domain refusal with a stable `code`, same body shape as `UserError` (ACC-91). */

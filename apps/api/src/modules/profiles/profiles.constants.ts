@@ -7,6 +7,8 @@ export const PROFILE_ERRORS = {
   onboardingRequired: 'ONBOARDING_REQUIRED',
   pauseNotAllowed: 'PAUSE_NOT_ALLOWED',
   notFound: 'NOT_FOUND',
+  /** DIS-85: hide age / distance without the entitlement. */
+  entitlementRequired: 'ENTITLEMENT_REQUIRED',
 } as const;
 
 export type ProfileErrorCode = (typeof PROFILE_ERRORS)[keyof typeof PROFILE_ERRORS];

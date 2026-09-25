@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import {
   DISCOVERY_LIMITS,
+  Entitlement,
   Gender,
   isInterest,
   LIFESTYLE_FIELD_KEYS,
@@ -15,6 +16,7 @@ import { PrismaService } from '@core/prisma/prisma.service';
 import { PhotosService } from '@modules/photos';
 import { toDateOnly } from '@modules/@shared/utils/date.util';
 import { assertNoContactInfo } from '@modules/@shared/validators/no-contact-info.validator';
+import { ENTITLEMENT_SERVICE, type EntitlementService } from '@modules/subscriptions/entitlements';
 import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.constants';
 import { ageOn } from '@modules/users/users.service';
 import { BLOCK_CHECKER, type BlockChecker } from './block-checker';
@@ -59,12 +61,16 @@ export class ProfilesService {
     private readonly prisma: PrismaService,
     private readonly photos: PhotosService,
     @Inject(BLOCK_CHECKER) private readonly blocks: BlockChecker,
+    @Inject(ENTITLEMENT_SERVICE) private readonly entitlements: EntitlementService,
   ) {}
 
   async myProfile(userId: string): Promise<MyProfile> {
     const user = await this.member(userId);
-    const profile = await this.prisma.profile.findUnique({ where: { userId } });
-    return toMyProfile(profile, user.status);
+    const [profile, canHideAgeDistance] = await Promise.all([
+      this.prisma.profile.findUnique({ where: { userId } }),
+      this.entitlements.has(userId, Entitlement.HIDE_AGE_DISTANCE),
+    ]);
+    return toMyProfile(profile, user.status, canHideAgeDistance);
   }
 
   /** Partial save. Nothing is stored when any field breaks a rule (PRO-74). */
@@ -94,6 +100,16 @@ export class ProfilesService {
     if (input.lookingFor !== undefined) data.lookingFor = input.lookingFor;
     if (input.showGender !== undefined) data.showGender = input.showGender;
     if (input.showRecentlyActive !== undefined) data.showRecentlyActive = input.showRecentlyActive;
+    // DIS-85: turning a flag on is paid; turning it off, or re-sending a stored value, is always allowed.
+    if (input.hideAge || input.hideDistance) {
+      const stored = await this.prisma.profile.findUnique({ where: { userId }, select: { hideAge: true, hideDistance: true } });
+      const turnsOn = (input.hideAge && !stored?.hideAge) || (input.hideDistance && !stored?.hideDistance);
+      if (turnsOn && !(await this.entitlements.has(userId, Entitlement.HIDE_AGE_DISTANCE))) {
+        throw new ProfileError(PROFILE_ERRORS.entitlementRequired, { entitlement: Entitlement.HIDE_AGE_DISTANCE });
+      }
+    }
+    if (input.hideAge !== undefined) data.hideAge = input.hideAge;
+    if (input.hideDistance !== undefined) data.hideDistance = input.hideDistance;
     // PRO-83: enum values are checked by GraphQL; null clears.
     for (const key of LIFESTYLE_FIELD_KEYS) {
       if (input[key] !== undefined) data[key] = input[key];
@@ -224,15 +240,21 @@ export class ProfilesService {
     // DIS-82: reciprocal opt-out; a viewer who hides their dot sees nobody's.
     const viewerShowsActivity = profileById.get(viewerId)?.showRecentlyActive ?? true;
     const activeSince = now.getTime() - RECENTLY_ACTIVE_WINDOW_MS;
+    const hiding = await this.hidingAgeDistance(visible.map((u) => profileById.get(u.id)));
 
     for (const user of visible) {
       const profile = profileById.get(user.id);
+      const hides = hiding.has(user.id);
       result.set(user.id, {
         userId: user.id,
         firstName: user.firstName,
-        age: user.birthday ? ageOn(toDateOnly(user.birthday), now) : null,
+        age: user.birthday && !(hides && profile?.hideAge) ? ageOn(toDateOnly(user.birthday), now) : null,
         distanceKm:
-          viewer?.lat != null && viewer.lng != null && user.lat != null && user.lng != null
+          !(hides && profile?.hideDistance) &&
+          viewer?.lat != null &&
+          viewer.lng != null &&
+          user.lat != null &&
+          user.lng != null
             ? displayDistanceKm(viewer.lat, viewer.lng, user.lat, user.lng)
             : null,
         photos: photos.get(user.id) ?? [],
@@ -278,6 +300,13 @@ export class ProfilesService {
     } catch (error) {
       this.logger.error(`Profile purge for ${userId} failed: ${(error as Error).message}`);
     }
+  }
+
+  /** DIS-86, DIS-87: members with a hide flag stored whose plan still grants it. Filters (DIS-88) never read this. */
+  private async hidingAgeDistance(profiles: (Profile | undefined)[]): Promise<Set<string>> {
+    const flagged = profiles.filter((p): p is Profile => !!p && (p.hideAge || p.hideDistance)).map((p) => p.userId);
+    const entitled = await Promise.all(flagged.map((id) => this.entitlements.has(id, Entitlement.HIDE_AGE_DISTANCE)));
+    return new Set(flagged.filter((_, i) => entitled[i]));
   }
 
   private refusePause(status: string): never {
@@ -349,7 +378,7 @@ function toLifestyle(profile: Profile | null | undefined): LifestyleOutput {
   };
 }
 
-function toMyProfile(profile: Profile | null, status: string): MyProfile {
+function toMyProfile(profile: Profile | null, status: string, canHideAgeDistance: boolean): MyProfile {
   return {
     bio: profile?.bio ?? null,
     jobTitle: profile?.jobTitle ?? null,
@@ -361,6 +390,9 @@ function toMyProfile(profile: Profile | null, status: string): MyProfile {
     ...toLifestyle(profile),
     showGender: profile?.showGender ?? true,
     showRecentlyActive: profile?.showRecentlyActive ?? true,
+    hideAge: profile?.hideAge ?? false,
+    hideDistance: profile?.hideDistance ?? false,
+    canHideAgeDistance,
     paused: status === MemberStatus.PAUSED,
     pausedAt: status === MemberStatus.PAUSED ? (profile?.pausedAt ?? null) : null,
   };

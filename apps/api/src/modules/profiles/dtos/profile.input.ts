@@ -34,6 +34,9 @@ export class UpdateProfileInput {
   @Field({ nullable: true }) @IsOptional() @IsBoolean() showGender?: boolean;
   /** DIS-82 */
   @Field({ nullable: true }) @IsOptional() @IsBoolean() showRecentlyActive?: boolean;
+  /** DIS-85: turning either on needs `HIDE_AGE_DISTANCE` (`ENTITLEMENT_REQUIRED`). */
+  @Field({ nullable: true }) @IsOptional() @IsBoolean() hideAge?: boolean;
+  @Field({ nullable: true }) @IsOptional() @IsBoolean() hideDistance?: boolean;
   /** PRO-83: lifestyle; `null` clears (prefer not to say). */
   @Field(() => Smoking, { nullable: true }) @IsOptional() @IsEnum(Smoking) smoking?: Smoking | null;
   @Field(() => Drinking, { nullable: true }) @IsOptional() @IsEnum(Drinking) drinking?: Drinking | null;

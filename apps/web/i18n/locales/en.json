@@ -740,7 +740,11 @@
       "gender": "Gender",
       "showGender": "Show my gender on my profile",
       "showRecentlyActive": "Show when I'm recently active",
-      "showRecentlyActiveHint": "Turning this off also hides other people's status from you."
+      "showRecentlyActiveHint": "Turning this off also hides other people's status from you.",
+      "hideAge": "Hide my age",
+      "hideDistance": "Hide my distance",
+      "hideHint": "Plus feature. Others won't see it; matching still uses the real value.",
+      "hidePaused": "Paused until you renew Plus or Gold."
     },
     "errors": {
       "generic": "This couldn't be saved. Try again.",
@@ -756,7 +760,8 @@
         "LINK": "Links aren't allowed here.",
         "EMAIL": "Email addresses aren't allowed here.",
         "SOCIAL_HANDLE": "Social media handles aren't allowed here."
-      }
+      },
+      "ENTITLEMENT_REQUIRED": "Hiding your age or distance is part of Heart Flint Plus and Gold."
     }
   },
   "discoverySettings": {
@@ -1008,6 +1013,10 @@
       "likes_you": {
         "title": "See who likes you with Gold",
         "body": "Get Heart Flint Gold in the mobile app to see everyone who likes you and match with them at once."
+      },
+      "hide_age_distance": {
+        "title": "Hide your age and distance",
+        "body": "Plus and Gold let you keep your age and distance off your profile. Get them in the Heart Flint app."
       }
     }
   },

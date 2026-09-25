@@ -253,6 +253,35 @@ without revealing when.
   Edit profile (mobile PRO-112, web) with the explanation that turning it off also
   hides others' status.
 
+## Hide age / distance
+
+Post-MVP (NOL-70), paid. A member can keep their age and / or their distance off
+their public profile. Matching never changes: the two-way filters (DIS-2) and
+auto-widen still use the real birthday and location server-side.
+
+- **DIS-85** Profile flags `hideAge` and `hideDistance` (default `false`, saved with
+  `updateProfile`, returned by `myProfile`). Turning either **on** needs the
+  `HIDE_AGE_DISTANCE` entitlement (Plus and Gold, [SUB entitlements](/specs/heart-flint/subscriptions));
+  without it `updateProfile` fails with `ENTITLEMENT_REQUIRED` and nothing is saved.
+  Turning one **off**, or re-sending the value already stored, is always allowed. `myProfile.canHideAgeDistance` tells clients
+  whether the member holds the entitlement now.
+- **DIS-86** When a flag is on **and** the member still holds the entitlement,
+  `PublicProfile.age` (for `hideAge`) or `PublicProfile.distanceKm` (for
+  `hideDistance`) is `null` for every viewer, everywhere `PublicProfile` is
+  returned (deck, `profileCard`, `profile`, matches, chats, likes-you, `myCardPreview`).
+  Neither the birthday nor the coordinates are ever exposed in another way.
+- **DIS-87** When the plan lapses the flags stay stored but stop applying: age and
+  distance show again at once (the entitlement read is the cached one of SUB-15, so
+  within 5 minutes). Re-subscribing applies them again with no new save.
+- **DIS-88** Two-way filters (DIS-2: age range, max distance) and deck ordering keep
+  using the real values; hiding never takes a member out of, or into, anyone's deck.
+- **DIS-89** Clients: two switches "Hide my age" and "Hide my distance" under the
+  recently-active switch in Edit profile (mobile, web), labelled as a Plus feature.
+  Not entitled: the switches show off and a tap opens the upsell (mobile → the
+  `/paywall` modal, web → the "Get it in the app" dialog); a lapsed member whose
+  flags are still stored sees them on with a note "Paused until you renew". Cards
+  and full profiles simply omit a `null` age or distance (name alone, no distance line).
+
 ## Error codes
 
 | Code | Rule |
@@ -265,7 +294,7 @@ without revealing when.
 | `LIKE_LIMIT_REACHED` | DIS-31 |
 | `RATE_LIMITED` | DIS-33 |
 | `SUPER_LIKE_LIMIT_REACHED` | DIS-41 |
-| `ENTITLEMENT_REQUIRED` | DIS-51 |
+| `ENTITLEMENT_REQUIRED` | DIS-51, DIS-85 |
 | `REWIND_NOT_ALLOWED` | DIS-53 |
 
 ## Demo members (dev only)

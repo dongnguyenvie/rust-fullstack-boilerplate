@@ -24,6 +24,11 @@ export class MyProfile {
   @Field() showGender: boolean;
   /** DIS-82: show (and see) the recently-active dot. */
   @Field() showRecentlyActive: boolean;
+  /** DIS-85: stored flags; they apply only while `canHideAgeDistance` (DIS-87). */
+  @Field() hideAge: boolean;
+  @Field() hideDistance: boolean;
+  /** DIS-85: the member holds `HIDE_AGE_DISTANCE` now. */
+  @Field() canHideAgeDistance: boolean;
   @Field() paused: boolean;
   @Field(() => Date, { nullable: true }) pausedAt: Date | null;
 }
@@ -36,8 +41,9 @@ export class MyProfile {
 export class PublicProfile {
   @Field(() => ID) userId: string;
   @Field(() => String, { nullable: true }) firstName: string | null;
+  /** Null when the member hides it (DIS-86). */
   @Field(() => Int, { nullable: true }) age: number | null;
-  /** Whole km from the viewer, rounded up, minimum 1; null when either side has no location. */
+  /** Whole km from the viewer, rounded up, minimum 1; null when either side has no location or it is hidden (DIS-86). */
   @Field(() => Int, { nullable: true }) distanceKm: number | null;
   /** Approved photos only, in position order. */
   @Field(() => [PhotoOutput]) photos: PhotoOutput[];

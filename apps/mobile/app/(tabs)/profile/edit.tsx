@@ -1,5 +1,6 @@
 import { LIFESTYLE_FIELD_KEYS, type Lifestyle, PROFILE_LIMITS } from '@repo/core';
-import { useEffect, useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
@@ -34,6 +35,8 @@ type Form = {
   lifestyle: Lifestyle;
   showGender: boolean;
   showRecentlyActive: boolean;
+  hideAge: boolean;
+  hideDistance: boolean;
 };
 
 const TEXT_FIELDS = ['bio', 'jobTitle', 'company', 'school'] as const;
@@ -58,6 +61,8 @@ function toForm(profile: MyProfileFieldsFragment): Form {
     },
     showGender: profile.showGender,
     showRecentlyActive: profile.showRecentlyActive,
+    hideAge: profile.hideAge,
+    hideDistance: profile.hideDistance,
   };
 }
 
@@ -75,6 +80,8 @@ function diff(form: Form, saved: Form): UpdateProfileInput {
   }
   if (form.showGender !== saved.showGender) input.showGender = form.showGender;
   if (form.showRecentlyActive !== saved.showRecentlyActive) input.showRecentlyActive = form.showRecentlyActive;
+  if (form.hideAge !== saved.hideAge) input.hideAge = form.hideAge;
+  if (form.hideDistance !== saved.hideDistance) input.hideDistance = form.hideDistance;
   return input;
 }
 
@@ -89,7 +96,8 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 export default function EditProfileScreen() {
   const { t } = useTranslation();
-  const { profile, loading } = useMyProfile();
+  const router = useRouter();
+  const { profile, loading, retry } = useMyProfile();
   const grid = usePhotoGrid();
   const { save, saving } = useUpdateProfile();
   const [saved, setSaved] = useState<Form | null>(null);
@@ -97,6 +105,9 @@ export default function EditProfileScreen() {
   const [errors, setErrors] = useState<Partial<Record<FieldName, string>>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+
+  // DIS-89: back from the paywall, pick up `canHideAgeDistance`.
+  useFocusEffect(useCallback(() => void retry(), []));
 
   useEffect(() => {
     if (profile && !form) {
@@ -120,6 +131,13 @@ export default function EditProfileScreen() {
     setForm((f) => (f ? { ...f, [key]: value } : f));
     setErrors((e) => ({ ...e, [key === 'height' ? 'heightCm' : key]: undefined }));
     setNotice(null);
+  };
+
+  // DIS-85, DIS-89: turning a hide flag on needs Plus / Gold; off is always allowed.
+  const canHide = profile?.canHideAgeDistance ?? false;
+  const setHidden = (key: 'hideAge' | 'hideDistance', next: boolean) => {
+    if (next && !canHide) router.push({ pathname: '/paywall', params: { entry: 'hide_age_distance', tier: 'PLUS' } });
+    else set(key, next);
   };
 
   async function submit() {
@@ -222,6 +240,17 @@ export default function EditProfileScreen() {
               aria-label={t('profile.edit.showRecentlyActive')}
             />
           </View>
+          {(['hideAge', 'hideDistance'] as const).map((key) => (
+            <View key={key} className="flex-row items-center justify-between gap-4">
+              <View className="flex-1">
+                <Text>{t(`profile.edit.${key}`)}</Text>
+                <Text className="text-xs text-muted-foreground">
+                  {!canHide && form[key] ? t('profile.edit.hidePaused') : t('profile.edit.hideHint')}
+                </Text>
+              </View>
+              <Switch checked={form[key]} onCheckedChange={(next) => setHidden(key, next)} aria-label={t(`profile.edit.${key}`)} />
+            </View>
+          ))}
         </Section>
       </ScrollView>
       <View className="absolute inset-x-0 bottom-0 gap-2 border-t border-border bg-background px-5 pb-8 pt-3">
