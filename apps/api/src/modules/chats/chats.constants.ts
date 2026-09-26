@@ -42,6 +42,8 @@ export const CHAT_LIMITS = {
   retentionDays: 180,
   /** `📷 Photo` preview and MAT-21 preview length. */
   previewMax: 100,
+  /** CHA-50. */
+  icebreakers: 3,
 } as const;
 
 /** CHA-7: JPEG, PNG, HEIC. */
@@ -55,6 +57,8 @@ export const CHAT_ERRORS = {
   photoUnsupported: 'PHOTO_UNSUPPORTED',
   photoRejected: 'PHOTO_REJECTED',
   rateLimited: 'RATE_LIMITED',
+  /** CHA-60: the text looks offensive; resend with `confirmed: true`. */
+  confirmRequired: 'CONFIRM_REQUIRED',
 } as const;
 
 export type ChatErrorCode = (typeof CHAT_ERRORS)[keyof typeof CHAT_ERRORS];
@@ -67,6 +71,8 @@ export const CHAT_EVENTS = {
   spamSuspected: 'message.spamSuspected',
   /** CHA-8 / MOD-11: a photo message waits for screening; moderation listens and calls `resolvePhoto`. */
   photoPending: 'message.photoPending',
+  /** CHA-65: "Send anyway" on a risky text; ids only, never the text. Safety counts them. */
+  sentAnyway: 'message.sentAnyway',
 } as const;
 
 export interface ChatPhotoPendingEvent {
@@ -93,4 +99,10 @@ export interface MessageSentEvent {
 export interface SpamSuspectedEvent {
   userId: string;
   conversationId: string;
+}
+
+export interface SentAnywayEvent {
+  userId: string;
+  conversationId: string;
+  messageId: string;
 }

@@ -47,7 +47,12 @@ type Pending = {
   uploadId: string | null;
   createdAt: string;
   failed: boolean;
+  /** CHA-60: "Send anyway" after `CONFIRM_REQUIRED`. */
+  confirmed: boolean;
 };
+
+/** CHA-61: a text the server wants confirmed before it is sent. */
+export type ConfirmRequest = { clientMessageId: string; text: string };
 
 export type BubbleState = 'pending' | 'failed' | 'sending' | 'sent' | 'read' | null;
 
@@ -122,6 +127,7 @@ export function useConversation(conversationId: string, onError: (code: string) 
   const [otherTyping, setOtherTyping] = useState(false);
   const [otherReadId, setOtherReadId] = useState<string | null>(null);
   const [appActive, setAppActive] = useState(AppState.currentState === 'active');
+  const [confirming, setConfirming] = useState<ConfirmRequest | null>(null);
 
   const messagesRef = useRef(messages);
   messagesRef.current = messages;
@@ -320,7 +326,7 @@ export function useConversation(conversationId: string, onError: (code: string) 
         }
         const { data, error } = await client
           .mutation(SendMessageMutation, {
-            input: { conversationId, clientMessageId: p.clientMessageId, text: p.text, photoUploadId },
+            input: { conversationId, clientMessageId: p.clientMessageId, text: p.text, photoUploadId, confirmed: p.confirmed || null },
           })
           .toPromise();
         if (!data) throw error ?? new Error('Send failed');
@@ -329,6 +335,12 @@ export function useConversation(conversationId: string, onError: (code: string) 
       } catch (error) {
         const code = errorCode(error);
         if (closedCodes(code)) return;
+        if (code === 'CONFIRM_REQUIRED' && p.text) {
+          // CHA-61: nothing was sent; the bubble goes and the dialog decides.
+          setPending((current) => current.filter((x) => x.clientMessageId !== p.clientMessageId));
+          setConfirming({ clientMessageId: p.clientMessageId, text: p.text });
+          return;
+        }
         patchPending(p.clientMessageId, { failed: true });
         onErrorRef.current(code);
       }
@@ -336,8 +348,18 @@ export function useConversation(conversationId: string, onError: (code: string) 
     [client, conversationId, receive],
   );
 
-  const enqueue = (p: Omit<Pending, 'clientMessageId' | 'createdAt' | 'failed' | 'uploadId'>) => {
-    const item: Pending = { ...p, clientMessageId: Crypto.randomUUID(), createdAt: new Date().toISOString(), failed: false, uploadId: null };
+  const enqueue = (
+    p: Omit<Pending, 'clientMessageId' | 'createdAt' | 'failed' | 'uploadId' | 'confirmed'>,
+    confirm?: ConfirmRequest,
+  ) => {
+    const item: Pending = {
+      ...p,
+      clientMessageId: confirm?.clientMessageId ?? Crypto.randomUUID(),
+      createdAt: new Date().toISOString(),
+      failed: false,
+      uploadId: null,
+      confirmed: !!confirm,
+    };
     setPending((current) => [item, ...current]);
     void deliver(item);
   };
@@ -349,6 +371,20 @@ export function useConversation(conversationId: string, onError: (code: string) 
   };
 
   const sendPhoto = (image: LocalImage) => enqueue({ kind: 'PHOTO', text: null, image });
+
+  /** CHA-61 "Send anyway": the same `clientMessageId`, now with `confirmed`. */
+  const sendAnyway = () => {
+    if (!confirming) return;
+    setConfirming(null);
+    enqueue({ kind: 'TEXT', text: confirming.text, image: null }, confirming);
+  };
+
+  /** CHA-61 "Edit": closes the dialog and hands the text back to the composer. */
+  const editConfirming = (): string | null => {
+    const text = confirming?.text ?? null;
+    setConfirming(null);
+    return text;
+  };
 
   const retry = (key: string) => {
     const p = pending.find((x) => x.clientMessageId === key);
@@ -381,5 +417,8 @@ export function useConversation(conversationId: string, onError: (code: string) 
     sendText,
     sendPhoto,
     retry,
+    confirming,
+    sendAnyway,
+    editConfirming,
   };
 }

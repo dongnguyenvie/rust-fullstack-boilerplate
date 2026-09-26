@@ -87,6 +87,16 @@ export const SendMessageMutation = graphql(`
   }
 `);
 
+/** CHA-50: suggested openers; `[]` once the conversation has a message. */
+export const IcebreakersQuery = graphql(`
+  query Icebreakers($conversationId: ID!, $locale: String) {
+    icebreakers(conversationId: $conversationId, locale: $locale) {
+      key
+      text
+    }
+  }
+`);
+
 export const CreateChatPhotoUploadMutation = graphql(`
   mutation CreateChatPhotoUpload($input: CreateChatPhotoUploadInput!) {
     createChatPhotoUpload(input: $input) {

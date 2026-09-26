@@ -282,6 +282,13 @@ export const vi: Resources = {
     sending: 'Đang gửi…',
     failed: 'Chưa gửi được. Chạm để thử lại.',
     typing: 'Đang nhập…',
+    icebreakers: 'Chưa biết mở lời? Chạm để dùng gợi ý.',
+    confirm: {
+      title: 'Bạn chắc chứ?',
+      body: 'Tin nhắn này có thể làm {{name}} tổn thương. Những tin nhắn như vậy có thể khiến tài khoản của bạn bị báo cáo hoặc bị khoá.',
+      edit: 'Sửa',
+      send: 'Vẫn gửi',
+    },
     errors: {
       rateLimited: 'Bạn gửi tin nhắn quá nhanh. Đợi một chút rồi thử lại.',
       tooLong: 'Tin nhắn tối đa 1000 ký tự.',

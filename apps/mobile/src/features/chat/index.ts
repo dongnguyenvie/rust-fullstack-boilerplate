@@ -1,9 +1,11 @@
 export { ChatEvents } from './chat-events';
 export { chatErrorKey } from './errors';
-export { Composer } from './composer';
+export { Composer, type ComposerDraft } from './composer';
+export { ConfirmSendDialog } from './confirm-send-dialog';
 export { Avatar, ConversationRow, ConversationRowSkeleton } from './conversation-row';
 export { closeConversation, useConversations, type Conversation } from './conversations-store';
 export { unreadLabel } from './format';
+export { Icebreakers } from './icebreakers';
 export { ImageViewer } from './image-viewer';
 export { DaySeparator, MessageBubble } from './message-bubble';
 export { pickChatPhoto } from './photo';

@@ -1,12 +1,19 @@
 import { Module } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { FilesModule } from '../files/files.module';
 import { ProfilesModule } from '../profiles/profiles.module';
 import { ChatsMatchResolver, ChatsSwipeMatchResolver } from './chats-match.resolver';
 import { ChatsRetentionCron } from './chats-retention.cron';
 import { ChatsResolver } from './chats.resolver';
 import { ChatsService } from './chats.service';
+import {
+  HttpOffensiveTextClassifier,
+  OFFENSIVE_TEXT_CLASSIFIER,
+  WordListClassifier,
+} from './classifier/offensive-text.classifier';
 import { ChatLimitsService } from './services/chat-limits.service';
 import { ChatRealtimeService } from './services/chat-realtime.service';
+import { IcebreakersService } from './services/icebreakers.service';
 
 /**
  * Conversations, messages, read receipts, typing and unread counts (chat.md).
@@ -23,6 +30,16 @@ import { ChatRealtimeService } from './services/chat-realtime.service';
     ChatLimitsService,
     ChatRealtimeService,
     ChatsRetentionCron,
+    IcebreakersService,
+    WordListClassifier,
+    HttpOffensiveTextClassifier,
+    {
+      // CHA-63: `wordlist` by default; `http` adds the scoring service at OFFENSIVE_TEXT_URL.
+      provide: OFFENSIVE_TEXT_CLASSIFIER,
+      inject: [ConfigService, WordListClassifier, HttpOffensiveTextClassifier],
+      useFactory: (config: ConfigService, words: WordListClassifier, http: HttpOffensiveTextClassifier) =>
+        config.get<string>('OFFENSIVE_TEXT_PROVIDER') === 'http' ? http : words,
+    },
   ],
   exports: [ChatsService],
 })

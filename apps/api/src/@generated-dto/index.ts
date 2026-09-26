@@ -22,6 +22,7 @@ export { ModerationActionCount } from './moderation-action/moderation-action-cou
 export { ModerationAction } from './moderation-action/moderation-action.model';
 export { ModerationClaim } from './moderation-claim/moderation-claim.model';
 export { NotificationPreference } from './notification-preference/notification-preference.model';
+export { OffensiveSendConfirmation } from './offensive-send-confirmation/offensive-send-confirmation.model';
 export { PermissionCount } from './permission/permission-count.output';
 export { Permission } from './permission/permission.model';
 export { Photo } from './photo/photo.model';

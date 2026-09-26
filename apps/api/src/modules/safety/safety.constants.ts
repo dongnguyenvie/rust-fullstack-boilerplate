@@ -55,6 +55,8 @@ export enum UserFlagType {
   AUTO_HIDDEN = 'AUTO_HIDDEN',
   /** MOD-9: three automatic photo rejections in 24 h; raised by moderation. */
   PHOTO_REJECTIONS = 'PHOTO_REJECTIONS',
+  /** CHA-66: repeated "Send anyway" on the chat "Are you sure?" prompt. */
+  OFFENSIVE_MESSAGES = 'OFFENSIVE_MESSAGES',
 }
 
 /** SAF-28 and moderation actions that close a flag. */
@@ -120,6 +122,11 @@ export const SAFETY_RULES = {
   likeRatioCheckEvery: 50,
   /** SAF-28: after `clear`, the ratio is ignored this long. */
   likeRatioClearDays: 30,
+  /** CHA-66: "Send anyway" count that raises `OFFENSIVE_MESSAGES`, and its window. */
+  sentAnywayFlagCount: 5,
+  sentAnywayWindowDays: 7,
+  /** CHA-65: `offensive_send_confirmations` rows are kept this long. */
+  sentAnywayRetentionDays: 90,
 } as const;
 
 export const SAFETY_ERRORS = {

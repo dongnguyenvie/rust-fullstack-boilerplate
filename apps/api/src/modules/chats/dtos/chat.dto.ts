@@ -1,5 +1,5 @@
 import { Field, ID, InputType, Int, ObjectType } from '@nestjs/graphql';
-import { IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Max, Min } from 'class-validator';
+import { IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Max, Min } from 'class-validator';
 import { createCursorOutput } from '@modules/@shared/dtos/cursor-output.factory';
 import { PublicProfile } from '@modules/profiles/dtos/profile.dto';
 import { CHAT_LIMITS, CHAT_PHOTO_TYPES, MessageKind, MessageStatus } from '../chats.constants';
@@ -105,6 +105,20 @@ export class SendMessageInput {
   @IsOptional()
   @IsUUID()
   photoUploadId?: string | null;
+
+  /** CHA-60: "Send anyway" after `CONFIRM_REQUIRED`. */
+  @Field(() => Boolean, { nullable: true })
+  @IsOptional()
+  @IsBoolean()
+  confirmed?: boolean | null;
+}
+
+/** CHA-50: a suggested opener for an empty conversation. */
+@ObjectType()
+export class Icebreaker {
+  /** Template key, e.g. `interest.coffee`, `detail.job`, `generic.week`. */
+  @Field() key: string;
+  @Field() text: string;
 }
 
 /** CHA-19: the other member started or stopped typing. */

@@ -92,7 +92,7 @@ This spec adds only the moderation side:
 
 ## API
 
-Module `safety`. Schema `safety.prisma`: `blocks`, `reports`, `report_evidence`, `user_flags`.
+Module `safety`. Schema `safety.prisma`: `blocks`, `reports`, `report_evidence`, `user_flags`, `offensive_send_confirmations` (CHA-65).
 
 | Operation | Notes |
 |---|---|
@@ -107,7 +107,7 @@ Implementation rules not stated above:
 - **SAF-35** Queue priority is stored on the report (`NORMAL | URGENT`): `URGENT` for `UNDERAGE` and `HARASSMENT`, and for every open report on a member once they are auto-hidden.
 - **SAF-36** Low-trust reports (SAF-17) are marked `low_trust` at filing time. They neither count toward SAF-18 nor trigger the SAF-16 underage hide (so the hide cannot be used as a weapon by a reporter moderators keep dismissing).
 - **SAF-37** Auto-hide sets `ACTIVE` → `HIDDEN`. A member who is `PAUSED` at that moment stays paused; the open `AUTO_HIDDEN` flag keeps them out of every deck even after they unpause. Moderation lifts it with `SafetyService.liftAutoHide` (`HIDDEN` → `ACTIVE`, flag resolved).
-- **SAF-38** Flags (`user_flags`, one unresolved per member and type): `LIKE_EVERYONE` is the SAF-26 "suspected bot"; `RATE_LIMITED` is raised when a member hits the daily swipe cap (SAF-24), the daily report cap (SAF-15) or the CHA-32 spam check; `AUTO_HIDDEN` is SAF-16 / SAF-18 (`urgent`). SAF-26 re-checks run on every 50th swipe counted by the swipe guard and nightly at 04:00 for everyone who swiped in the last 24 h.
+- **SAF-38** Flags (`user_flags`, one unresolved per member and type): `LIKE_EVERYONE` is the SAF-26 "suspected bot"; `RATE_LIMITED` is raised when a member hits the daily swipe cap (SAF-24), the daily report cap (SAF-15) or the CHA-32 spam check; `AUTO_HIDDEN` is SAF-16 / SAF-18 (`urgent`); `OFFENSIVE_MESSAGES` is 5 "Send anyway" on the chat "Are you sure?" prompt within 7 days (CHA-66). SAF-26 re-checks run on every 50th swipe counted by the swipe guard and nightly at 04:00 for everyone who swiped in the last 24 h.
 - **SAF-39** All hard rate limits (SAF-15, SAF-24, SAF-27 and the CHA-30..32 message limits) live in one config, `RATE_LIMITS` in the safety module; chats reads its numbers from it. Swipe limits are fixed windows checked before every new swipe (a DIS-27 replay is free); the error is `RATE_LIMITED` with `resetsAt`.
 - **SAF-40** Other modules ask through `BLOCK_CHECKER` (profiles, discovery, swipes, matches, chats; notifications when it exists) or `SafetyService.isBlockedEitherWay(a, b)` / `blockedIds(userId)`. Discovery also gets a `DiscoveryExclusionProvider` excluding blocked pairs and auto-hidden members.
 - **SAF-41** The account purge deletes the member's blocks (P2.7). Reports and evidence are kept for moderation.

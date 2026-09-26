@@ -19,7 +19,9 @@ import {
   MessageStatus,
   type ChatPhotoPendingEvent,
   type MessageSentEvent,
+  type SentAnywayEvent,
 } from './chats.constants';
+import { OFFENSIVE_TEXT_CLASSIFIER, type OffensiveTextClassifier } from './classifier/offensive-text.classifier';
 import {
   ChatConversation,
   ChatMessage,
@@ -27,6 +29,7 @@ import {
   ConversationPage,
   ConversationReadReceipt,
   CreateChatPhotoUploadInput,
+  Icebreaker,
   MessagePage,
   SendMessageInput,
   UnreadSummary,
@@ -34,6 +37,7 @@ import {
 import { ChatError } from './errors/chat-error';
 import { ChatLimitsService } from './services/chat-limits.service';
 import { ChatRealtimeService } from './services/chat-realtime.service';
+import { IcebreakersService } from './services/icebreakers.service';
 
 /** CHA-28: hidden and paused members keep their chats; suspended ones are out of sight until restored (MAT-23). */
 const OPEN_STATUSES: string[] = [MemberStatus.ACTIVE, MemberStatus.PAUSED, MemberStatus.HIDDEN];
@@ -81,7 +85,9 @@ export class ChatsService {
     private readonly realtime: ChatRealtimeService,
     private readonly config: ConfigService,
     private readonly events: EventEmitter2,
+    private readonly icebreakerCatalog: IcebreakersService,
     @Inject(BLOCK_CHECKER) private readonly blocks: BlockChecker,
+    @Inject(OFFENSIVE_TEXT_CLASSIFIER) private readonly classifier: OffensiveTextClassifier,
   ) {}
 
   /** CHA-1: the match's conversation with exactly its two members. Idempotent. */
@@ -283,7 +289,14 @@ export class ChatsService {
     return { uploadId: upload.file.id, uploadUrl: upload.uploadUrl, expiresAt: upload.expiresAt };
   }
 
-  /** CHA-5..9, CHA-30..32. Idempotent on `clientMessageId`. */
+  /** CHA-50..54: suggested openers while the conversation has no message yet. */
+  async icebreakers(userId: string, conversationId: string, locale?: string | null): Promise<Icebreaker[]> {
+    const access = await this.access(userId, conversationId);
+    if (access.lastMessageId) return [];
+    return this.icebreakerCatalog.suggest(access.conversationId, userId, access.other.userId, locale);
+  }
+
+  /** CHA-5..9, CHA-30..32, CHA-60..65. Idempotent on `clientMessageId`. */
   async sendMessage(userId: string, input: SendMessageInput): Promise<ChatMessage> {
     const access = await this.access(userId, input.conversationId);
 
@@ -297,6 +310,9 @@ export class ChatsService {
       if (!text) throw new ChatError(CHAT_ERRORS.messageEmpty);
       if ([...text].length > CHAT_LIMITS.textMax) throw new ChatError(CHAT_ERRORS.messageTooLong);
     }
+    // CHA-60: before any limit is consumed, so an "Edit" costs nothing.
+    const risky = !isPhoto && (await this.classifier.isRisky(text));
+    if (risky && !input.confirmed) throw new ChatError(CHAT_ERRORS.confirmRequired);
 
     await this.limits.consumeMessage(userId, access.conversationId, isPhoto);
     if (!isPhoto) await this.limits.checkSpam(userId, access.conversationId, text);
@@ -343,6 +359,10 @@ export class ChatsService {
         bucket: message.photoBucket,
       };
       this.events.emit(CHAT_EVENTS.photoPending, pending);
+    }
+    if (risky) {
+      const sentAnyway: SentAnywayEvent = { userId, conversationId: access.conversationId, messageId: message.id };
+      this.events.emit(CHAT_EVENTS.sentAnyway, sentAnyway);
     }
     return toChatMessage(message, userId, access.other.lastReadMessageId);
   }

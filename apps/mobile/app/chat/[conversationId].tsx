@@ -12,8 +12,11 @@ import {
   chatErrorKey,
   closeConversation,
   Composer,
+  ConfirmSendDialog,
   DaySeparator,
+  Icebreakers,
   ImageViewer,
+  type ComposerDraft,
   MessageBubble,
   pickChatPhoto,
   TypingDots,
@@ -43,6 +46,8 @@ export default function ConversationScreen() {
   const [profileOpen, setProfileOpen] = useState(false);
   const [photo, setPhoto] = useState<string | null>(null);
   const [menu, setMenu] = useState(false);
+  const [draft, setDraft] = useState<ComposerDraft | null>(null);
+  const fill = (text: string) => setDraft((current) => ({ text, seq: (current?.seq ?? 0) + 1 }));
 
   const leave = () => (router.canGoBack() ? router.back() : router.replace('/chat'));
   // Blocking closes the conversation, which leaves through the effect below.
@@ -123,6 +128,7 @@ export default function ConversationScreen() {
               <View className="items-center gap-3 px-8 py-16">
                 <Avatar url={other?.photos[0]?.url} size={96} />
                 <Text className="text-center text-muted-foreground">{t('chat.conversationEmpty', { name })}</Text>
+                <Icebreakers conversationId={conversationId} onPick={fill} />
               </View>
             }
             renderItem={({ item, index }) => {
@@ -137,9 +143,18 @@ export default function ConversationScreen() {
             }}
           />
         )}
-        <Composer onSend={chat.sendText} onPhoto={() => void choosePhoto()} onTyping={chat.notifyTyping} />
+        <Composer onSend={chat.sendText} onPhoto={() => void choosePhoto()} onTyping={chat.notifyTyping} draft={draft} />
       </KeyboardAvoidingView>
 
+      <ConfirmSendDialog
+        open={!!chat.confirming}
+        name={name}
+        onEdit={() => {
+          const text = chat.editConfirming();
+          if (text) fill(text);
+        }}
+        onSend={chat.sendAnyway}
+      />
       <Toast message={toast.message} />
       <ImageViewer url={photo} onClose={() => setPhoto(null)} />
       {other ? <ProfileSheet profile={other} open={profileOpen} onClose={() => setProfileOpen(false)} /> : null}

@@ -121,6 +121,27 @@ function send(text: string) {
   if (chat.sendText(text)) draft.value = '';
 }
 
+/** CHA-50: an icebreaker goes into the box; nothing is sent until the member sends it. */
+function pickOpener(text: string) {
+  draft.value = text;
+  chat.typing();
+  composer.value?.focus();
+}
+
+// CHA-61: closing the dialog any way but "Send anyway" is "Edit".
+const confirmOpen = computed({
+  get: () => !!chat.confirming.value,
+  set: (open) => {
+    if (!open) editMessage();
+  },
+});
+
+function editMessage() {
+  const text = chat.editConfirming();
+  if (text) draft.value = text;
+  void nextTick(() => composer.value?.focus());
+}
+
 async function sendPhotos(files: File[]) {
   for (const file of files) {
     const errorKey = await chat.sendPhoto(file);
@@ -184,9 +205,10 @@ function onDragOver(event: DragEvent) {
       <template v-else-if="chat.status.value === 'ready'">
         <div ref="topSentinel" class="h-px" />
         <div v-if="chat.loadingOlder.value" class="flex justify-center py-2"><SharedLogoSpinner size="sm" /></div>
-        <p v-if="!rows.length" class="py-16 text-center text-sm text-muted-foreground">
-          {{ $t('chat.emptyConversation', { name }) }}
-        </p>
+        <div v-if="!rows.length" class="flex flex-col gap-6 py-16">
+          <p class="text-center text-sm text-muted-foreground">{{ $t('chat.emptyConversation', { name }) }}</p>
+          <ChatIcebreakers :conversation-id="conversationId" @pick="pickOpener" />
+        </div>
         <ol class="flex flex-col gap-1.5">
           <li v-for="row in rows" :key="row.bubble.key" class="flex flex-col gap-1.5">
             <p v-if="row.day" class="py-2 text-center text-xs font-medium text-muted-foreground">{{ row.day }}</p>
@@ -226,5 +248,18 @@ function onDragOver(event: DragEvent) {
     </div>
 
     <ChatPhotoLightbox v-model:url="lightbox" />
+
+    <Dialog v-model:open="confirmOpen">
+      <DialogContent class="max-w-sm rounded-2xl">
+        <DialogHeader>
+          <DialogTitle>{{ $t('chat.confirm.title') }}</DialogTitle>
+          <DialogDescription>{{ $t('chat.confirm.body', { name }) }}</DialogDescription>
+        </DialogHeader>
+        <DialogFooter class="gap-2">
+          <Button variant="outline" class="rounded-full" @click="editMessage">{{ $t('chat.confirm.edit') }}</Button>
+          <Button variant="destructive" class="rounded-full" @click="chat.sendAnyway">{{ $t('chat.confirm.send') }}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   </section>
 </template>

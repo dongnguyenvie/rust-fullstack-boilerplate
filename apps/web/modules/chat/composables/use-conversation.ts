@@ -45,6 +45,14 @@ interface LocalMessage {
   createdAt: string;
   state: 'pending' | 'failed';
   errorKey: string | null;
+  /** CHA-60: "Send anyway" after `CONFIRM_REQUIRED`. */
+  confirmed: boolean;
+}
+
+/** CHA-61: a text the server wants confirmed before it is sent. */
+export interface ConfirmRequest {
+  clientMessageId: string;
+  text: string;
 }
 
 /** API codes with their own message under `chat.errors.*`. */
@@ -89,6 +97,7 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
   const loadingOlder = ref(false);
   const otherTyping = ref(false);
   const otherLastReadId = ref<string | null>(null);
+  const confirming = ref<ConfirmRequest | null>(null);
 
   const sendMutation = useMutation(SendMessageDocument);
   const uploadMutation = useMutation(CreateChatPhotoUploadDocument);
@@ -218,23 +227,33 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
       input: {
         conversationId,
         clientMessageId: local.clientMessageId,
-        ...(uploadId ? { photoUploadId: uploadId } : { text: local.text }),
+        ...(uploadId ? { photoUploadId: uploadId } : { text: local.text, confirmed: local.confirmed || null }),
       },
     });
     if (isClosed(error)) return close();
+    if (error && operationFailure(error).code === 'CONFIRM_REQUIRED' && local.text) {
+      // CHA-61: nothing was sent; the bubble goes and the dialog decides.
+      dropLocals((item) => item.clientMessageId === local.clientMessageId);
+      confirming.value = { clientMessageId: local.clientMessageId, text: local.text };
+      return;
+    }
     if (error || !data) return fail(local.clientMessageId, error ? operationFailure(error).code : 'generic');
     upsert([data.sendMessage]);
     inbox.applyMessage(data.sendMessage);
   }
 
-  function enqueue(local: Omit<LocalMessage, 'clientMessageId' | 'createdAt' | 'state' | 'errorKey' | 'uploadId'>) {
+  function enqueue(
+    local: Omit<LocalMessage, 'clientMessageId' | 'createdAt' | 'state' | 'errorKey' | 'uploadId' | 'confirmed'>,
+    confirm?: ConfirmRequest,
+  ) {
     const message: LocalMessage = {
       ...local,
-      clientMessageId: newClientMessageId(),
+      clientMessageId: confirm?.clientMessageId ?? newClientMessageId(),
       createdAt: new Date().toISOString(),
       state: 'pending',
       errorKey: null,
       uploadId: null,
+      confirmed: !!confirm,
     };
     locals.value = [...locals.value, message];
     void deliver(message);
@@ -260,6 +279,21 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
     }
     enqueue({ kind: MessageKind.PHOTO, text: null, blob, previewUrl: URL.createObjectURL(blob) });
     return null;
+  }
+
+  /** CHA-61 "Send anyway": the same `clientMessageId`, now with `confirmed`. */
+  function sendAnyway() {
+    const request = confirming.value;
+    if (!request) return;
+    confirming.value = null;
+    enqueue({ kind: MessageKind.TEXT, text: request.text, blob: null, previewUrl: null }, request);
+  }
+
+  /** CHA-61 "Edit": closes the dialog and hands the text back to the composer. */
+  function editConfirming(): string | null {
+    const text = confirming.value?.text ?? null;
+    confirming.value = null;
+    return text;
   }
 
   /** Same `clientMessageId`, so a send that did reach the server is not doubled (CHA-9). */
@@ -440,6 +474,9 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
     sendPhoto,
     retry,
     discard,
+    confirming,
+    sendAnyway,
+    editConfirming,
     typing,
     stopTyping,
     refreshPhoto,

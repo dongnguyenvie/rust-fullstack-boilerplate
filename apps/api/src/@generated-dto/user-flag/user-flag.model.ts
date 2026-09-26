@@ -13,9 +13,9 @@ export class UserFlag {
     userId!: string;
 
     /**
-     * LIKE_EVERYONE | RATE_LIMITED | AUTO_HIDDEN
+     * LIKE_EVERYONE | RATE_LIMITED | AUTO_HIDDEN | PHOTO_REJECTIONS | OFFENSIVE_MESSAGES
      */
-    @Field(() => String, {description:'LIKE_EVERYONE | RATE_LIMITED | AUTO_HIDDEN',nullable:false})
+    @Field(() => String, {description:'LIKE_EVERYONE | RATE_LIMITED | AUTO_HIDDEN | PHOTO_REJECTIONS | OFFENSIVE_MESSAGES',nullable:false})
     type!: string;
 
     /**

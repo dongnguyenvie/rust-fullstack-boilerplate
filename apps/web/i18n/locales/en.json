@@ -1357,6 +1357,13 @@
       "body": "Pick a conversation to start chatting."
     },
     "emptyConversation": "You matched with {name}. Say hi!",
+    "icebreakers": "Need an opener? Pick one to use it.",
+    "confirm": {
+      "title": "Are you sure?",
+      "body": "This message may be hurtful to {name}. Messages like this can get your account reported or banned.",
+      "edit": "Edit",
+      "send": "Send anyway"
+    },
     "typing": "{name} is typing",
     "openPhoto": "Open photo",
     "photo": "Photo",

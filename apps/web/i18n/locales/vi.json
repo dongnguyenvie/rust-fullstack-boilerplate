@@ -1357,6 +1357,13 @@
       "body": "Chọn một cuộc trò chuyện để bắt đầu."
     },
     "emptyConversation": "Bạn và {name} đã tương hợp. Hãy chào nhau nhé!",
+    "icebreakers": "Chưa biết mở lời? Chọn một gợi ý để dùng.",
+    "confirm": {
+      "title": "Bạn chắc chứ?",
+      "body": "Tin nhắn này có thể làm {name} tổn thương. Những tin nhắn như vậy có thể khiến tài khoản của bạn bị báo cáo hoặc bị khoá.",
+      "edit": "Sửa",
+      "send": "Vẫn gửi"
+    },
     "typing": "{name} đang nhập",
     "openPhoto": "Mở ảnh",
     "photo": "Ảnh",

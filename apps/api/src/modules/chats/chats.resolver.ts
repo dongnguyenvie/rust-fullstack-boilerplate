@@ -12,6 +12,7 @@ import {
   ConversationPage,
   ConversationReadReceipt,
   CreateChatPhotoUploadInput,
+  Icebreaker,
   MessagePage,
   SendMessageInput,
   TypingEvent,
@@ -80,6 +81,17 @@ export class ChatsResolver {
     return this.chats.unreadSummary(user.id);
   }
 
+  /** CHA-50..54: 3 suggested openers, `[]` once the conversation has a message. */
+  @MemberGuard()
+  @Query(() => [Icebreaker])
+  icebreakers(
+    @CurrentUser() user: MemberPrincipal,
+    @Args('conversationId', { type: () => ID }, ParseUUIDPipe) conversationId: string,
+    @Args('locale', { type: () => String, nullable: true }) locale?: string,
+  ) {
+    return this.chats.icebreakers(user.id, conversationId, locale);
+  }
+
   /** CHA-7 step 1: presigned PUT for a private chat photo. */
   @MemberGuard()
   @Mutation(() => ChatPhotoUpload)
@@ -87,7 +99,7 @@ export class ChatsResolver {
     return this.chats.createPhotoUpload(user.id, input);
   }
 
-  /** CHA-5..9: text or photo; idempotent on `clientMessageId`; rate limited (CHA-30..32). */
+  /** CHA-5..9: text or photo; idempotent on `clientMessageId`; rate limited (CHA-30..32); `CONFIRM_REQUIRED` (CHA-60). */
   @MemberGuard()
   @Mutation(() => ChatMessage)
   sendMessage(@CurrentUser() user: MemberPrincipal, @Args('input') input: SendMessageInput) {

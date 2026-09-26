@@ -280,6 +280,13 @@ export const en = {
     sending: 'Sending…',
     failed: 'Not sent. Tap to retry.',
     typing: 'Typing…',
+    icebreakers: 'Need an opener? Tap one to use it.',
+    confirm: {
+      title: 'Are you sure?',
+      body: 'This message may be hurtful to {{name}}. Messages like this can get your account reported or banned.',
+      edit: 'Edit',
+      send: 'Send anyway',
+    },
     errors: {
       rateLimited: 'You are sending messages too fast. Wait a moment and try again.',
       tooLong: 'Messages can be up to 1000 characters.',

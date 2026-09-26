@@ -30,6 +30,7 @@ type Documents = {
     "\n  query Messages($conversationId: ID!, $first: Int, $before: ID, $after: ID) {\n    messages(conversationId: $conversationId, first: $first, before: $before, after: $after) {\n      data {\n        ...ChatMessageFields\n      }\n      pageInfo {\n        hasNextPage\n        hasPreviousPage\n      }\n    }\n  }\n": typeof types.MessagesDocument,
     "\n  query UnreadSummary {\n    unreadSummary {\n      conversations\n      messages\n    }\n  }\n": typeof types.UnreadSummaryDocument,
     "\n  mutation SendMessage($input: SendMessageInput!) {\n    sendMessage(input: $input) {\n      ...ChatMessageFields\n    }\n  }\n": typeof types.SendMessageDocument,
+    "\n  query Icebreakers($conversationId: ID!, $locale: String) {\n    icebreakers(conversationId: $conversationId, locale: $locale) {\n      key\n      text\n    }\n  }\n": typeof types.IcebreakersDocument,
     "\n  mutation CreateChatPhotoUpload($input: CreateChatPhotoUploadInput!) {\n    createChatPhotoUpload(input: $input) {\n      uploadId\n      uploadUrl\n    }\n  }\n": typeof types.CreateChatPhotoUploadDocument,
     "\n  mutation MarkConversationRead($conversationId: ID!, $messageId: ID!) {\n    markConversationRead(conversationId: $conversationId, messageId: $messageId) {\n      conversationId\n      userId\n      lastReadMessageId\n    }\n  }\n": typeof types.MarkConversationReadDocument,
     "\n  mutation SetTyping($conversationId: ID!, $isTyping: Boolean!) {\n    setTyping(conversationId: $conversationId, isTyping: $isTyping)\n  }\n": typeof types.SetTypingDocument,
@@ -124,6 +125,7 @@ const documents: Documents = {
     "\n  query Messages($conversationId: ID!, $first: Int, $before: ID, $after: ID) {\n    messages(conversationId: $conversationId, first: $first, before: $before, after: $after) {\n      data {\n        ...ChatMessageFields\n      }\n      pageInfo {\n        hasNextPage\n        hasPreviousPage\n      }\n    }\n  }\n": types.MessagesDocument,
     "\n  query UnreadSummary {\n    unreadSummary {\n      conversations\n      messages\n    }\n  }\n": types.UnreadSummaryDocument,
     "\n  mutation SendMessage($input: SendMessageInput!) {\n    sendMessage(input: $input) {\n      ...ChatMessageFields\n    }\n  }\n": types.SendMessageDocument,
+    "\n  query Icebreakers($conversationId: ID!, $locale: String) {\n    icebreakers(conversationId: $conversationId, locale: $locale) {\n      key\n      text\n    }\n  }\n": types.IcebreakersDocument,
     "\n  mutation CreateChatPhotoUpload($input: CreateChatPhotoUploadInput!) {\n    createChatPhotoUpload(input: $input) {\n      uploadId\n      uploadUrl\n    }\n  }\n": types.CreateChatPhotoUploadDocument,
     "\n  mutation MarkConversationRead($conversationId: ID!, $messageId: ID!) {\n    markConversationRead(conversationId: $conversationId, messageId: $messageId) {\n      conversationId\n      userId\n      lastReadMessageId\n    }\n  }\n": types.MarkConversationReadDocument,
     "\n  mutation SetTyping($conversationId: ID!, $isTyping: Boolean!) {\n    setTyping(conversationId: $conversationId, isTyping: $isTyping)\n  }\n": types.SetTypingDocument,
@@ -280,6 +282,10 @@ export function graphql(source: "\n  query UnreadSummary {\n    unreadSummary {\
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation SendMessage($input: SendMessageInput!) {\n    sendMessage(input: $input) {\n      ...ChatMessageFields\n    }\n  }\n"): (typeof documents)["\n  mutation SendMessage($input: SendMessageInput!) {\n    sendMessage(input: $input) {\n      ...ChatMessageFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query Icebreakers($conversationId: ID!, $locale: String) {\n    icebreakers(conversationId: $conversationId, locale: $locale) {\n      key\n      text\n    }\n  }\n"): (typeof documents)["\n  query Icebreakers($conversationId: ID!, $locale: String) {\n    icebreakers(conversationId: $conversationId, locale: $locale) {\n      key\n      text\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

@@ -3,7 +3,8 @@ import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import type { Prisma, UserFlag } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
-import { CHAT_EVENTS, type SpamSuspectedEvent } from '@modules/chats/chats.constants';
+import { CHAT_EVENTS, type SentAnywayEvent, type SpamSuspectedEvent } from '@modules/chats/chats.constants';
+import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.constants';
 import {
   SAFETY_EVENTS,
   SAFETY_RULES,
@@ -20,8 +21,9 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /**
  * Automatic flags for the moderation queue (moderation.md Flags): the SAF-26
  * like-everyone check (every 50th swipe and nightly), `RATE_LIMITED` when a
- * daily hard cap or the CHA-32 spam check trips, and `AUTO_HIDDEN` for the
- * safety service. One unresolved flag per (user, type).
+ * daily hard cap or the CHA-32 spam check trips, `OFFENSIVE_MESSAGES` for
+ * repeated chat "Send anyway" (CHA-66), and `AUTO_HIDDEN` for the safety
+ * service. One unresolved flag per (user, type).
  */
 @Injectable()
 export class SafetyFlagsService {
@@ -125,6 +127,34 @@ export class SafetyFlagsService {
     await this.safely(() =>
       this.raise(userId, UserFlagType.RATE_LIMITED, SafetyPriority.NORMAL, { cap: 'messages.spam', conversationId }),
     );
+  }
+
+  /** CHA-65, CHA-66: count the "Send anyway" (ids only) and flag at 5 within 7 days. */
+  @OnEvent(CHAT_EVENTS.sentAnyway)
+  async onSentAnyway({ userId, conversationId, messageId }: SentAnywayEvent): Promise<void> {
+    await this.safely(async () => {
+      await this.prisma.offensiveSendConfirmation.create({ data: { userId, conversationId, messageId } });
+      const windowDays = SAFETY_RULES.sentAnywayWindowDays;
+      const count = await this.prisma.offensiveSendConfirmation.count({
+        where: { userId, createdAt: { gt: new Date(Date.now() - windowDays * DAY_MS) } },
+      });
+      if (count >= SAFETY_RULES.sentAnywayFlagCount) {
+        await this.raise(userId, UserFlagType.OFFENSIVE_MESSAGES, SafetyPriority.NORMAL, { count, windowDays });
+      }
+    });
+  }
+
+  /** CHA-65: "Send anyway" rows are kept 90 days. */
+  @Cron(CronExpression.EVERY_DAY_AT_4AM, { waitForCompletion: true })
+  async purgeOldSentAnyway(): Promise<void> {
+    const before = new Date(Date.now() - SAFETY_RULES.sentAnywayRetentionDays * DAY_MS);
+    await this.safely(() => this.prisma.offensiveSendConfirmation.deleteMany({ where: { createdAt: { lt: before } } }));
+  }
+
+  /** CHA-65: the account purge takes the member's "Send anyway" rows. */
+  @OnEvent(USER_EVENTS.purged)
+  async onPurged({ userId }: UserLifecycleEvent): Promise<void> {
+    await this.safely(() => this.prisma.offensiveSendConfirmation.deleteMany({ where: { userId } }));
   }
 
   private async safely(run: () => Promise<unknown>): Promise<void> {

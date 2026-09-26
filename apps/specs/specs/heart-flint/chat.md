@@ -68,6 +68,33 @@ document. Phase: 🟢 MVP.
 | CHA-28 | A suspended or banned member cannot sign in ([Accounts](/specs/heart-flint/accounts#member-status)), so they cannot send. A `hidden` (auto-hidden) or `paused` member keeps their matches and chats and can still read and send. |
 | CHA-29 | Sending, reading or subscribing on a closed or non-existent conversation, or one the caller is not part of, fails with `NOT_FOUND` whatever the cause (P3.4, P4.2), so the reason is never revealed. |
 
+## Icebreakers
+
+Phase: 🔵 Post-MVP (NOL-77).
+
+| Rule | Value |
+|---|---|
+| CHA-50 | An **empty** conversation (no message yet, CHA-3) offers 3 suggested openers above the composer. Tapping one puts its text in the composer; nothing is sent until the member presses send, and they can edit it first. The suggestions disappear once the conversation has a message (from either side). |
+| CHA-51 | Sources, in priority order: (1) an interest both members have (PRO-37), (2) a profile detail of the other member (job title, school), (3) an interest only the other member has, (4) generic openers. The set takes at most one suggestion from each of (1) and (2) before filling from the rest, at most 2 are interest-based, and no two come from the same template. |
+| CHA-52 | Templates live in one catalog in `@repo/core` (`ICEBREAKERS`), each with an EN and a VI text. Interest templates are written per interest (`coffee`: "What's your go-to coffee order?"), prefixed "We both like {interest}!" when shared. Placeholders: `{name}` (other's first name), `{interest}`, `{jobTitle}`, `{school}`. A template whose placeholder has no value is skipped. Profile text is inserted as written (it already passed PRO-70..74). |
+| CHA-53 | The pick is deterministic per (conversation, viewer): reopening the chat shows the same 3, and the two members usually see different ones. |
+| CHA-54 | Language: the `locale` argument (the app's current UI language, `en` or `vi`), else the member's stored locale, else EN. |
+| CHA-55 | Nothing about icebreakers is stored; a sent opener is an ordinary message. |
+
+## Are you sure?
+
+Phase: 🔵 Post-MVP (NOL-77). Applies to text messages only.
+
+| Rule | Value |
+|---|---|
+| CHA-60 | Before a text message is stored, the server runs it through `OffensiveTextClassifier`. A risky text sent without `confirmed: true` is refused with `CONFIRM_REQUIRED` (nothing stored, no rate-limit slot used, the other member sees nothing). |
+| CHA-61 | The composer then shows **"Are you sure?"**, body "This message may be hurtful to {name}. Messages like this can get your account reported or banned.", buttons **Edit** (closes the dialog, the text is back in the field) and **Send anyway** (resends the same `clientMessageId` with `confirmed: true`). VI: "Bạn chắc chứ?", "Tin nhắn này có thể làm {name} tổn thương. Những tin nhắn như vậy có thể khiến tài khoản của bạn bị báo cáo hoặc bị khoá.", "Sửa", "Vẫn gửi". |
+| CHA-62 | Classifier: an EN / VI word and phrase list (insults, slurs, sexual harassment, threats such as "kill yourself"), matched as whole words on the lower-cased text with leetspeak (`0→o`, `1→i`, `3→e`, `4→a`, `@→a`, `$→s`) undone and repeated letters collapsed, so "fuuuck" or "b1tch" still match. Vietnamese terms are matched with their diacritics, so "lớn" never matches "lồn"; only common unaccented abbreviations (`dcm`, `vcl`, …) are listed separately, and ambiguous ones (`dm`, `cm`) are left out. |
+| CHA-63 | Optional ML provider: when `OFFENSIVE_TEXT_PROVIDER=http`, the text is also posted to `OFFENSIVE_TEXT_URL` (`{ text }` → `{ score }`, 0–1, timeout 800 ms); a score ≥ `OFFENSIVE_TEXT_THRESHOLD` (default 0.8) is risky. A failed or slow call falls back to the word list alone. Default provider: `wordlist`. |
+| CHA-64 | A confirmed send is a normal message: it is delivered, counted and reported like any other. A `confirmed: true` on a text the classifier does not flag changes nothing. |
+| CHA-65 | **What is logged**: for each "Send anyway" on a risky text, one row in `offensive_send_confirmations` (`user_id`, `conversation_id`, `message_id`, `created_at`) and the event `message.sentAnyway`. The text, the matched terms and the prompts that ended in **Edit** are not stored anywhere; the message itself is the only copy of what was sent and follows CHA-10 / CHA-27. Rows older than 90 days are deleted nightly and with the account purge. |
+| CHA-66 | Safety flag: 5 "Send anyway" within 7 days raises the `OFFENSIVE_MESSAGES` flag (normal priority, details `{ count, windowDays }`) for the moderation queue (SAF-38). The member is not told. |
+
 ## Rate limits
 
 | Rule | Value |
@@ -84,14 +111,15 @@ document. Phase: 🟢 MVP.
 | `conversation(conversationId)` | One open conversation (chat screen header). |
 | `messages(conversationId, first, before, after)` | Newest first. `before` pages back; `after` returns the oldest page newer than a known id (CHA-15), with `hasPreviousPage` when more remain. |
 | `createChatPhotoUpload(input: { contentType, sizeBytes })` | Private presigned PUT (feature `CHAT_PHOTO`); returns `uploadId`. |
-| `sendMessage(input: { conversationId, clientMessageId, text?, photoUploadId? })` | Exactly one of `text` / `photoUploadId`. A photo message's `photoUrl` is a signed URL valid 5 minutes, only reachable through the two members' queries. |
+| `sendMessage(input: { conversationId, clientMessageId, text?, photoUploadId?, confirmed? })` | Exactly one of `text` / `photoUploadId`. A risky text without `confirmed: true` fails with `CONFIRM_REQUIRED` (CHA-60). A photo message's `photoUrl` is a signed URL valid 5 minutes, only reachable through the two members' queries. |
 | `markConversationRead(conversationId, messageId)` | CHA-17. Returns the reader's receipt. |
 | `setTyping(conversationId, isTyping)` | CHA-19. Redis key with a 5 s TTL. |
 | `unreadSummary { conversations, messages }` | CHA-20, for tab badges. |
+| `icebreakers(conversationId, locale?)` | CHA-50..54. `[{ key, text }]`, 3 items (fewer only if the catalog runs out), `[]` once the conversation has a message. |
 
 The match types carry the conversation (MAT-21): `MatchOutput.conversationId`, `lastMessage`, `unreadCount`, and `SwipeMatch.conversationId` for "Send a message" (MAT-11).
 
-Events (after commit): `message.sent` (once the message is visible to the recipient: text at once, a photo when approved) with `first` set for the first message of the conversation (analytics `first_message_sent`); `message.spamSuspected` (CHA-32).
+Events (after commit): `message.sent` (once the message is visible to the recipient: text at once, a photo when approved) with `first` set for the first message of the conversation (analytics `first_message_sent`); `message.spamSuspected` (CHA-32); `message.sentAnyway` (CHA-65, ids only).
 
 Photo processing (HEIC → JPEG, resize, EXIF strip, CHA-7) runs in the moderation photo pipeline (M4) with the screening; until then the stored original is served through the signed URL only.
 
@@ -108,6 +136,7 @@ Photo processing (HEIC → JPEG, resize, EXIF strip, CHA-7) runs in the moderati
 | CHA-46 | Read: while the screen is focused and the app is in the foreground, the client marks read up to the newest incoming message, again on every new one (CHA-17, CHA-18). "Seen" shows under my newest sent message once the other member's `lastReadMessageId` (from the conversation, `conversationRead` or the message `status`) reaches it, and not while a send of mine is pending. |
 | CHA-47 | Closed: a `NOT_FOUND` on any chat call, `matchRemoved` for its match, or my own unmatch drops the conversation from the list and leaves the chat screen with no message (CHA-24..29). |
 | CHA-48 | "Send a message" on "It's a match" and on a match profile opens the match's conversation (`conversationId`, fetched with `match(id)` when the payload lacks it); the Chat tab is the fallback when the match is gone. |
+| CHA-49 | Icebreakers (CHA-50) are three tappable chips in the empty-conversation view; a tap fills the composer. A `CONFIRM_REQUIRED` send drops the optimistic bubble and opens the CHA-61 dialog; **Edit** puts the text back in the field, **Send anyway** sends it again as a new bubble with the same `clientMessageId`. The web conversation does the same. |
 
 ## Acceptance
 

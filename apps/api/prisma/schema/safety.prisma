@@ -72,7 +72,7 @@ model ReportEvidence {
 model UserFlag {
   id         String    @id @default(uuid(7)) @db.Uuid
   userId     String    @map("user_id") @db.Uuid
-  /// LIKE_EVERYONE | RATE_LIMITED | AUTO_HIDDEN
+  /// LIKE_EVERYONE | RATE_LIMITED | AUTO_HIDDEN | PHOTO_REJECTIONS | OFFENSIVE_MESSAGES
   type       String
   /// NORMAL | URGENT
   priority   String    @default("NORMAL")
@@ -85,4 +85,19 @@ model UserFlag {
   @@index([userId, type, resolvedAt])
   @@index([resolvedAt, priority, createdAt])
   @@map("user_flags")
+}
+
+// One row per "Send anyway" on the chat "Are you sure?" prompt (CHA-65). Ids only:
+// the text lives in the message alone. Counted for the OFFENSIVE_MESSAGES flag
+// (CHA-66); rows go after 90 days and with the account purge.
+model OffensiveSendConfirmation {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  conversationId String   @map("conversation_id") @db.Uuid
+  messageId      String   @map("message_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([userId, createdAt])
+  @@index([createdAt])
+  @@map("offensive_send_confirmations")
 }
