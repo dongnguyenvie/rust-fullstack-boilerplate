@@ -179,7 +179,9 @@
       "RATE_LIMITED": "Quá nhiều yêu cầu. Hãy chờ một chút rồi thử lại.",
       "NETWORK": "Không kết nối được máy chủ. Hãy kiểm tra kết nối.",
       "PASSWORD_CHANGE_REQUIRED": "Hãy đổi mật khẩu trước khi làm việc khác.",
-      "generic": "Đã có lỗi xảy ra. Vui lòng thử lại."
+      "generic": "Đã có lỗi xảy ra. Vui lòng thử lại.",
+      "CLAIMED": "{name} đang xem xét mục này.",
+      "ALREADY_RESOLVED": "Mục này đã được quyết định. Hãy tải lại để xem kết quả."
     },
     "roles": {
       "admin": "Quản trị viên",
@@ -274,7 +276,8 @@
         "screening": "Sàng lọc",
         "labels": "Nhãn",
         "uploaded": "Tải lên",
-        "deleted": "Đã xóa"
+        "deleted": "Đã xóa",
+        "image": "Ảnh"
       },
       "reportsReceived": "Báo cáo nhận được",
       "reportsMade": "Báo cáo đã gửi",
@@ -450,6 +453,134 @@
       "JOB_TITLE": "Công việc",
       "COMPANY": "Công ty",
       "SCHOOL": "Trường học"
+    },
+    "queues": {
+      "dashboard": {
+        "openReports": "Báo cáo đang mở",
+        "autoHidden": "Thành viên bị tự động ẩn",
+        "pendingPhotos": "Ảnh chờ duyệt",
+        "myClaims": "Mục tôi đang xem xét",
+        "oldest": "Cũ nhất {age}"
+      },
+      "report": {
+        "columns": {
+          "target": "Thành viên bị báo cáo",
+          "signals": "Tín hiệu",
+          "reasons": "Lý do",
+          "openAgainst": "Đang mở với thành viên",
+          "status": "Trạng thái",
+          "age": "Gửi lúc",
+          "claim": "Người xem xét"
+        },
+        "tabs": {
+          "open": "Đang mở",
+          "ACTIONED": "Đã xử lý",
+          "DISMISSED": "Đã bỏ qua"
+        },
+        "autoHidden": "Tự động ẩn",
+        "urgent": "Khẩn cấp",
+        "lowTrust": "Người báo cáo độ tin cậy thấp",
+        "allReasons": "Tất cả lý do",
+        "autoHiddenCount": "{count} thành viên bị tự động ẩn",
+        "empty": "Không có báo cáo nào.",
+        "closesAll": "Thao tác này cũng đóng mọi báo cáo đang mở về thành viên này.",
+        "queueEmpty": "Không còn báo cáo đang mở trong hàng đợi.",
+        "back": "Hàng đợi báo cáo",
+        "heading": "Báo cáo về {name}",
+        "dismiss": "Bỏ qua",
+        "takeAction": "Xử lý",
+        "next": "Tiếp",
+        "case": "Báo cáo",
+        "reported": "Thành viên bị báo cáo",
+        "reporter": "Người báo cáo",
+        "context": "Gửi từ",
+        "filed": "Gửi lúc",
+        "resolved": "Giải quyết lúc",
+        "details": "Chi tiết",
+        "openAgainst": "Báo cáo về {name} ({count} đang mở)"
+      },
+      "reportStatus": {
+        "OPEN": "Đang mở",
+        "IN_REVIEW": "Đang xem xét",
+        "ACTIONED": "Đã xử lý",
+        "DISMISSED": "Đã bỏ qua"
+      },
+      "reportContext": {
+        "CHAT": "Trò chuyện",
+        "MATCH": "Tương hợp",
+        "PAST_CONTACT": "Tương hợp trước đây",
+        "PROFILE": "Thẻ hồ sơ"
+      },
+      "claim": {
+        "heldBy": "{name} đang xem xét",
+        "heldByUntil": "{name} đang xem xét đến {until}. Bạn có thể xem nhưng không thể quyết định."
+      },
+      "evidence": {
+        "heading": "Bằng chứng",
+        "none": "Không có bằng chứng nào được lưu cho báo cáo này.",
+        "title": "Ảnh chụp lúc {date}",
+        "profile": "Hồ sơ tại thời điểm đó",
+        "fields": {
+          "firstName": "Tên",
+          "jobTitle": "Chức danh",
+          "company": "Công ty",
+          "school": "Trường",
+          "bio": "Giới thiệu"
+        },
+        "noProfile": "Không có ảnh chụp hồ sơ.",
+        "chat": "Nội dung trò chuyện",
+        "noChat": "Không có nội dung trò chuyện (không đính kèm, hoặc bạn không có quyền xem bằng chứng).",
+        "purged": "Cuộc trò chuyện đã bị xóa khi báo cáo được gửi.",
+        "noMessages": "Cuộc trò chuyện không có tin nhắn.",
+        "reporter": "Người báo cáo"
+      },
+      "dismiss": {
+        "title": "Bỏ qua báo cáo",
+        "intro": "Chỉ đóng báo cáo này. Các báo cáo đang mở khác về thành viên vẫn ở trong hàng đợi.",
+        "reason": "Kết quả",
+        "reasons": {
+          "NO_ACTION": "Không cần xử lý",
+          "NOT_A_VIOLATION": "Không vi phạm"
+        },
+        "lowersTrust": "Không vi phạm sẽ giảm trọng số các báo cáo sau này của người báo cáo.",
+        "confirm": "Bỏ qua báo cáo",
+        "done": "Đã bỏ qua báo cáo."
+      },
+      "photo": {
+        "shortcuts": "A duyệt, R từ chối, phím mũi tên để di chuyển, Space để chọn.",
+        "selectAll": "Chọn tất cả",
+        "select": "Chọn ảnh",
+        "approveSelected": "Duyệt mục đã chọn ({count})",
+        "bulkDone": "Đã duyệt {approved} trên {total}.",
+        "approve": "Duyệt",
+        "reject": "Từ chối",
+        "rejectTitle": "Từ chối ảnh",
+        "rejectIntro": "Chọn lý do. Thành viên sẽ thấy \"Ảnh không được phép\".",
+        "kind": {
+          "PROFILE": "Hồ sơ",
+          "CHAT": "Trò chuyện"
+        },
+        "screeningReason": {
+          "screening_failed": "Sàng lọc thất bại",
+          "no_face": "Không thấy khuôn mặt",
+          "reupload_of_rejected": "Tải lại ảnh đã bị từ chối"
+        },
+        "faces": "Số khuôn mặt: {count}",
+        "owner": "Chủ sở hữu",
+        "rejections": "Đã bị từ chối trước đó: {count}"
+      },
+      "photoReasons": {
+        "nudity": "Khỏa thân",
+        "sexual_content": "Nội dung tình dục",
+        "violence": "Bạo lực hoặc máu me",
+        "hate_symbols": "Biểu tượng thù ghét",
+        "drugs": "Ma túy",
+        "no_person": "Không có người trong ảnh",
+        "not_own_photo": "Không phải ảnh của chính họ",
+        "minor_alone": "Trẻ vị thành niên một mình trong ảnh",
+        "contact_info": "Thông tin liên hệ hoặc quảng cáo",
+        "other": "Khác"
+      }
     }
   },
   "landing": {

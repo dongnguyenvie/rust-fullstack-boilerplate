@@ -18,6 +18,8 @@ export const ADMIN_RECOVERY_CODE_COUNT = 10;
 
 export const ADMIN_USERS_PAGE_SIZE = 25;
 export const ADMIN_MAX_PAGE_SIZE = 100;
+/** ADM-19: lifetime of the signed photo URLs in user detail. */
+export const ADMIN_PHOTO_URL_TTL_S = 10 * 60;
 
 export enum AdminStatus {
   ACTIVE = 'ACTIVE',

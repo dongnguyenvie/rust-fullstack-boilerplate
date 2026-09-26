@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, Loader2 } from 'lucide-vue-next';
+import { ArrowLeft, ImageOff, Loader2 } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
 import type { ModerationActionType } from '~/graphql/graphql';
 import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
@@ -170,6 +170,7 @@ function reasonLabels(reasons: string[]) {
               <TableHeader>
                 <TableRow>
                   <TableHead>#</TableHead>
+                  <TableHead>{{ $t('admin.detail.photos.image') }}</TableHead>
                   <TableHead>{{ $t('admin.detail.photos.status') }}</TableHead>
                   <TableHead>{{ $t('admin.detail.photos.screening') }}</TableHead>
                   <TableHead>{{ $t('admin.detail.photos.labels') }}</TableHead>
@@ -178,10 +179,18 @@ function reasonLabels(reasons: string[]) {
               </TableHeader>
               <TableBody>
                 <TableRow v-if="user.photos.length === 0">
-                  <TableCell colspan="5" class="text-center text-muted-foreground">{{ $t('admin.detail.none') }}</TableCell>
+                  <TableCell colspan="6" class="text-center text-muted-foreground">{{ $t('admin.detail.none') }}</TableCell>
                 </TableRow>
                 <TableRow v-for="photo in user.photos" :key="photo.id" :class="{ 'opacity-50': photo.deletedAt }">
                   <TableCell>{{ photo.position + 1 }}</TableCell>
+                  <TableCell>
+                    <a v-if="photo.url" :href="photo.url" target="_blank" rel="noopener noreferrer">
+                      <img :src="photo.url" alt="" class="h-20 w-16 rounded-md border object-cover" loading="lazy" />
+                    </a>
+                    <div v-else class="flex h-20 w-16 items-center justify-center rounded-md border bg-muted text-muted-foreground">
+                      <ImageOff class="size-4" />
+                    </div>
+                  </TableCell>
                   <TableCell>
                     <Badge :variant="photo.moderationStatus === 'REJECTED' ? 'destructive' : 'outline'">{{ photo.moderationStatus }}</Badge>
                     <p v-if="photo.rejectionReason" class="mt-1 text-xs text-muted-foreground">{{ photo.rejectionReason }}</p>

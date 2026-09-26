@@ -1,5 +1,5 @@
 import { PermissionKey } from '@repo/core';
-import { MemberStatus, ModerationActionType } from '~/graphql/graphql';
+import { MemberStatus, ModerationActionType, ReportReason } from '~/graphql/graphql';
 
 /**
  * Reason keys offered by the action form (MOD-16). They mirror the report
@@ -14,6 +14,37 @@ export const SANCTION_REASONS = [
   'offline_behavior',
   'spam_scam',
   'underage',
+  'other',
+] as const;
+
+export type SanctionReason = (typeof SANCTION_REASONS)[number];
+
+/** The sanction reason a report reason reads as, to prefill Take action from a report (ADM-28). */
+export const REPORT_REASON_SANCTION: Record<ReportReason, SanctionReason> = {
+  [ReportReason.FAKE_PROFILE]: 'fake_profile',
+  [ReportReason.HARASSMENT]: 'harassment',
+  [ReportReason.INAPPROPRIATE_MESSAGES]: 'inappropriate_messages',
+  [ReportReason.INAPPROPRIATE_PHOTOS]: 'inappropriate_photos',
+  [ReportReason.OFFLINE_BEHAVIOR]: 'offline_behavior',
+  [ReportReason.SPAM_SCAM]: 'spam_scam',
+  [ReportReason.UNDERAGE]: 'underage',
+  [ReportReason.OTHER]: 'other',
+};
+
+/**
+ * Reason keys for rejecting a photo (`reviewPhoto` REJECT, ADM-29). The key is
+ * stored on the screening and shown to the member as "Photo not allowed".
+ */
+export const PHOTO_REJECT_REASONS = [
+  'nudity',
+  'sexual_content',
+  'violence',
+  'hate_symbols',
+  'drugs',
+  'no_person',
+  'not_own_photo',
+  'minor_alone',
+  'contact_info',
   'other',
 ] as const;
 

@@ -219,6 +219,28 @@ export class ResolveReportInput {
   @Field(() => String) @IsString() @MinLength(MODERATION_RULES.noteMin) @MaxLength(MODERATION_RULES.noteMax) note: string;
 }
 
+// ---- queue counts ---------------------------------------------------------
+
+@ObjectType()
+export class ReportStatusCount {
+  @Field(() => ReportStatus) status: ReportStatus;
+  @Field(() => Int) count: number;
+}
+
+/** MOD-38: the admin home and the report queue's status tabs. */
+@ObjectType()
+export class ModerationQueueCounts {
+  @Field(() => [ReportStatusCount]) reportsByStatus: ReportStatusCount[];
+  /** Members with an open auto-hide flag (SAF-20). */
+  @Field(() => Int) autoHidden: number;
+  /** `NEEDS_REVIEW` screenings. */
+  @Field(() => Int) pendingPhotos: number;
+  @Field(() => Date, { nullable: true }) oldestOpenReportAt: Date | null;
+  @Field(() => Date, { nullable: true }) oldestPendingPhotoAt: Date | null;
+  /** Live claims held by the caller. */
+  @Field(() => Int) myClaims: number;
+}
+
 // ---- ban list -------------------------------------------------------------
 
 /** MOD-21: the hash prefix only; the list cannot be reversed into an email. */

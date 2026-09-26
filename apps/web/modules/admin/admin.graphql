@@ -85,6 +85,7 @@ query AdminUser($id: String!) {
       moderatedAt
       screeningLabels
       screeningStatus
+      url
       deletedAt
       createdAt
     }

@@ -1,6 +1,7 @@
 import { Global, Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
+import { S3Module } from '@core/s3/s3.module';
 import { AdminTotpHelper } from './admin-totp.helper';
 import { AdminAccessService } from './admin-access.service';
 import { AdminAccountsResolver } from './admin-accounts.resolver';
@@ -21,6 +22,7 @@ import { AdminUsersService } from './admin-users.service';
 @Global()
 @Module({
   imports: [
+    S3Module,
     JwtModule.registerAsync({
       imports: [ConfigModule],
       inject: [ConfigService],

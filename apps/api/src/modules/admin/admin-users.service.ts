@@ -1,11 +1,12 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { EntitlementStatus, MemberStatus, PermissionKey, SubscriptionTier, SwipeAction } from '@repo/core';
 import { Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
+import { S3Service } from '@core/s3/s3.service';
 import { AdminAccessService } from './admin-access.service';
 import type { AdminPrincipal } from './admin-auth.service';
 import { AdminError, AdminErrorCode } from './admin-error';
-import { ADMIN_MAX_PAGE_SIZE, ADMIN_USERS_PAGE_SIZE } from './admin.constants';
+import { ADMIN_MAX_PAGE_SIZE, ADMIN_PHOTO_URL_TTL_S, ADMIN_USERS_PAGE_SIZE } from './admin.constants';
 import type { AdminUsersFilterInput } from './dtos/admin-users.dto';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -34,9 +35,12 @@ const decodeCursor = (cursor: string) => Buffer.from(cursor, 'base64url').toStri
 /** Member search and detail for the admin console (ADM-8..12). */
 @Injectable()
 export class AdminUsersService {
+  private readonly logger = new Logger(AdminUsersService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly access: AdminAccessService,
+    private readonly s3: S3Service,
   ) {}
 
   async search(principal: AdminPrincipal, filter: AdminUsersFilterInput) {
@@ -174,6 +178,8 @@ export class AdminUsersService {
     const screeningOf = new Map<string, (typeof screenings)[number]>();
     for (const r of screenings) if (r.photoId && !screeningOf.has(r.photoId)) screeningOf.set(r.photoId, r);
 
+    const urls = await this.photoUrls(photos);
+
     const mask = (email: string | null) => (email === null ? null : canSeePrivate ? email : maskEmail(email));
     const reportInfo = (otherOf: 'reporterId' | 'reportedId') => (r: (typeof reportsReceived)[number]) => ({
       id: r.id,
@@ -222,6 +228,7 @@ export class AdminUsersService {
             moderatedAt: p.moderatedAt,
             screeningLabels: screeningOf.get(p.id)?.labels ?? null,
             screeningStatus: screeningOf.get(p.id)?.status ?? null,
+            url: urls.get(p.id) ?? null,
             deletedAt: p.deletedAt,
             createdAt: p.createdAt,
           })),
@@ -341,5 +348,23 @@ export class AdminUsersService {
   private async openReportedUserIds(): Promise<string[]> {
     const rows = await this.prisma.report.findMany({ where: { status: 'OPEN' }, distinct: ['reportedId'], select: { reportedId: true } });
     return rows.map((r) => r.reportedId);
+  }
+
+  /** ADM-19: short-lived signed URLs for the photos still on file; a signing failure leaves that one without. */
+  private async photoUrls(photos: { id: string; storageKey: string; bucket: string; deletedAt: Date | null }[]) {
+    const signed = await Promise.all(
+      photos
+        .filter((p) => !p.deletedAt)
+        .map(async (p) => {
+          try {
+            const { url } = await this.s3.createPresignedDownloadUrl({ key: p.storageKey, bucket: p.bucket, expiresIn: ADMIN_PHOTO_URL_TTL_S });
+            return [p.id, url] as const;
+          } catch (error) {
+            this.logger.warn(`Signing photo ${p.id} failed: ${(error as Error).message}`);
+            return null;
+          }
+        }),
+    );
+    return new Map(signed.filter((entry) => entry !== null));
   }
 }

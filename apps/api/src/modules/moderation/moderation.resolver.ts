@@ -6,7 +6,7 @@ import { PoliciesGuard } from '@core/guards/policies.guard';
 import { ClientMetaParam } from '../auth/decorators/client-meta.decorator';
 import { MemberGuard, type MemberPrincipal } from '../auth/guards/member-auth.guard';
 import type { ClientMeta } from '../auth/services/session.service';
-import { ReportStatus } from '../safety/safety.constants';
+import { ReportReason, ReportStatus } from '../safety/safety.constants';
 import {
   AddBanEntryInput,
   BanEntryOutput,
@@ -14,6 +14,7 @@ import {
   ModerateUserInput,
   ModerationActionOutput,
   ModerationNotice,
+  ModerationQueueCounts,
   PhotoQueueItem,
   PhotoQueuePage,
   QueueClaim,
@@ -102,8 +103,16 @@ export class ModerationResolver {
     @Args('status', { type: () => ReportStatus, nullable: true }) status: ReportStatus | null,
     @Args('first', { type: () => Int, nullable: true }) first: number | null,
     @Args('after', { type: () => String, nullable: true }) after: string | null,
+    @Args('reason', { type: () => ReportReason, nullable: true }) reason: ReportReason | null,
   ) {
-    return this.reports.reportQueue(status, first ?? undefined, after);
+    return this.reports.reportQueue(status, first ?? undefined, after, reason);
+  }
+
+  /** MOD-38: counts for the admin home; any admin. */
+  @PoliciesGuard()
+  @Query(() => ModerationQueueCounts)
+  moderationQueueCounts(@CurrentUser() user: StaffPrincipal) {
+    return this.reports.queueCounts(user.id);
   }
 
   @PoliciesGuard({ permissions: [PermissionKey.REPORT_READ] })

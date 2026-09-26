@@ -1,5 +1,11 @@
 <script setup lang="ts">
-import { AdminModerateUserDocument, ClearableField, ModerationActionType } from '~/graphql/graphql';
+import {
+  AdminModerateUserDocument,
+  AdminResolveReportDocument,
+  ClearableField,
+  ModerationActionType,
+  ReportDecision,
+} from '~/graphql/graphql';
 import { adminRequest, type AdminOperationError } from '../../admin-client';
 import { useAdminErrorMessage } from '../../admin-errors';
 import { SANCTION_REASONS, SANCTION_RULES } from '../../admin-moderation';
@@ -8,8 +14,16 @@ import { SANCTION_REASONS, SANCTION_RULES } from '../../admin-moderation';
  * Warn / clear content / suspend / ban / restore (ADM-13, MOD-16): reason key
  * and a note of at least 10 characters (plus the days for a suspension, the
  * field for clear content), then a confirm step that states the effect.
+ * With `reportId` it is the report's Take action (ADM-28): the reason starts at
+ * `presetReason` and the sanction goes through `resolveReport`, closing every
+ * open report on the member.
  */
-const props = defineProps<{ userId: string; action: ModerationActionType | null }>();
+const props = defineProps<{
+  userId: string;
+  action: ModerationActionType | null;
+  reportId?: string | null;
+  presetReason?: string | null;
+}>();
 const emit = defineEmits<{ done: [] }>();
 const open = defineModel<boolean>('open', { required: true });
 
@@ -37,7 +51,7 @@ const valid = computed(
 
 watch(open, (isOpen) => {
   if (!isOpen) return;
-  reason.value = '';
+  reason.value = props.presetReason ?? '';
   note.value = '';
   days.value = 7;
   field.value = '';
@@ -48,16 +62,17 @@ watch(open, (isOpen) => {
 async function submit() {
   if (!props.action || !valid.value) return;
   saving.value = true;
-  const result = await adminRequest(AdminModerateUserDocument, {
-    input: {
-      userId: props.userId,
-      type: props.action,
-      reason: reason.value,
-      note: note.value.trim(),
-      days: isSuspend.value ? days.value : null,
-      field: isClear.value && field.value ? field.value : null,
-    },
-  });
+  const sanction = {
+    type: props.action,
+    reason: reason.value,
+    days: isSuspend.value ? days.value : null,
+    field: isClear.value && field.value ? field.value : null,
+  };
+  const result = props.reportId
+    ? await adminRequest(AdminResolveReportDocument, {
+        input: { reportId: props.reportId, decision: ReportDecision.ACTION, action: sanction, note: note.value.trim() },
+      })
+    : await adminRequest(AdminModerateUserDocument, { input: { ...sanction, userId: props.userId, note: note.value.trim() } });
   saving.value = false;
   if (result.error) {
     error.value = result.error;
@@ -136,6 +151,7 @@ async function submit() {
         <p class="font-medium">{{ $t('admin.actions.confirmTitle') }}</p>
         <p>{{ $t(`admin.actions.${kind}.effect`, { days, field: field ? $t(`admin.clearableField.${field}`) : '' }) }}</p>
         <p class="text-muted-foreground">{{ $t('admin.actions.reason') }}: {{ $t(`admin.reasons.${reason}`) }}</p>
+        <p v-if="reportId">{{ $t('admin.queues.report.closesAll') }}</p>
       </div>
 
       <p v-if="error" class="text-sm text-destructive" role="alert">{{ errorMessage(error) }}</p>

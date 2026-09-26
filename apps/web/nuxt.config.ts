@@ -168,6 +168,7 @@ export default defineNuxtConfig({
     { path: '~/modules/subscriptions/components', prefix: 'Subscriptions' },
     { path: '~/modules/safety/components', prefix: 'Safety' },
     { path: '~/modules/admin/components', prefix: 'Admin' },
+    { path: '~/modules/admin-queues/components', prefix: 'AdminQueues' },
   ],
 
   imports: {

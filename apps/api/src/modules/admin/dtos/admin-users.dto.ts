@@ -178,6 +178,10 @@ export class AdminPhotoInfo {
   @Field(() => String, { nullable: true })
   screeningStatus: string | null;
 
+  /** Short-lived signed URL; null for a removed photo or when signing failed. */
+  @Field(() => String, { nullable: true })
+  url: string | null;
+
   @Field(() => Date, { nullable: true })
   deletedAt: Date | null;
 

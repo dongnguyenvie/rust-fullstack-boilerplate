@@ -19,6 +19,7 @@ import { AdminAuditService } from '../../admin/admin-audit.service';
 import { AdminAuditAction, AdminAuditEntity } from '../../admin/admin-audit-vocabulary';
 import {
   EvidencePhoto,
+  ModerationQueueCounts,
   QueueClaim,
   ReportDetail,
   ReportQueueItem,
@@ -26,7 +27,14 @@ import {
   ResolveReportInput,
 } from '../dtos/moderation.dto';
 import { ModerationError } from '../errors/moderation-error';
-import { DismissReason, MODERATION_ERRORS, MODERATION_RULES, QueueItemType, ReportDecision } from '../moderation.constants';
+import {
+  DismissReason,
+  MODERATION_ERRORS,
+  MODERATION_RULES,
+  PhotoReviewStatus,
+  QueueItemType,
+  ReportDecision,
+} from '../moderation.constants';
 import { decodeOffset, encodeOffset } from '../moderation.cursor';
 import { ModerationActionsService, toActionOutput } from './moderation-actions.service';
 import { QueueClaimsService } from './queue-claims.service';
@@ -57,8 +65,13 @@ export class ReportQueueService {
     private readonly claims: QueueClaimsService,
   ) {}
 
-  /** `status` null = open (OPEN and IN_REVIEW). */
-  async reportQueue(status: ReportStatus | null | undefined, first = 20, after?: string | null): Promise<ReportQueuePage> {
+  /** `status` null = open (OPEN and IN_REVIEW); `reason` keeps reports that list it. */
+  async reportQueue(
+    status: ReportStatus | null | undefined,
+    first = 20,
+    after?: string | null,
+    reason?: ReportReason | null,
+  ): Promise<ReportQueuePage> {
     const take = Math.min(Math.max(first, 1), MODERATION_RULES.pageSizeMax);
     const skip = decodeOffset(after);
     const statuses = status ? [status] : OPEN_REPORT_STATUSES;
@@ -67,6 +80,7 @@ export class ReportQueueService {
       SELECT r.id
       FROM reports r
       WHERE r.status = ANY(${statuses}::text[])
+        AND (${reason ?? null}::text IS NULL OR ${reason ?? null}::text = ANY(r.reasons))
       ORDER BY
         EXISTS (
           SELECT 1 FROM user_flags f
@@ -95,6 +109,36 @@ export class ReportQueueService {
         startCursor: page.length ? encodeOffset(skip) : null,
         endCursor: hasNextPage ? encodeOffset(skip + take) : null,
       },
+    };
+  }
+
+  /** MOD-38: queue counts for the admin home and the report status tabs. */
+  async queueCounts(actorId: string): Promise<ModerationQueueCounts> {
+    const now = new Date();
+    const [byStatus, autoHidden, pendingPhotos, oldestReport, oldestPhoto, myClaims] = await Promise.all([
+      this.prisma.report.groupBy({ by: ['status'], _count: { _all: true } }),
+      this.prisma.userFlag.count({ where: { type: UserFlagType.AUTO_HIDDEN, resolvedAt: null } }),
+      this.prisma.photoReview.count({ where: { status: PhotoReviewStatus.NEEDS_REVIEW } }),
+      this.prisma.report.findFirst({
+        where: { status: { in: OPEN_REPORT_STATUSES } },
+        orderBy: { createdAt: 'asc' },
+        select: { createdAt: true },
+      }),
+      this.prisma.photoReview.findFirst({
+        where: { status: PhotoReviewStatus.NEEDS_REVIEW },
+        orderBy: { createdAt: 'asc' },
+        select: { createdAt: true },
+      }),
+      this.prisma.moderationClaim.count({ where: { moderatorId: actorId, expiresAt: { gt: now } } }),
+    ]);
+    const countOf = new Map(byStatus.map((row) => [row.status, row._count._all]));
+    return {
+      reportsByStatus: Object.values(ReportStatus).map((status) => ({ status, count: countOf.get(status) ?? 0 })),
+      autoHidden,
+      pendingPhotos,
+      oldestOpenReportAt: oldestReport?.createdAt ?? null,
+      oldestPendingPhotoAt: oldestPhoto?.createdAt ?? null,
+      myClaims,
     };
   }
 

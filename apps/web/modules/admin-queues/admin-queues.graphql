@@ -1,0 +1,173 @@
+# Report and photo queues of the admin console (moderation.md Queues, MOD-12..15, MOD-31, MOD-38).
+
+fragment QueueClaimFields on QueueClaim {
+  itemType
+  itemId
+  moderatorId
+  moderatorName
+  claimedAt
+  expiresAt
+}
+
+fragment ReportQueueItemFields on ReportQueueItem {
+  id
+  reporterId
+  reportedId
+  reasons
+  details
+  context
+  conversationId
+  status
+  priority
+  lowTrust
+  resolution
+  resolvedBy
+  resolvedAt
+  createdAt
+  targetAutoHidden
+  targetOpenReports
+  targetStatus
+  targetFirstName
+  claim {
+    ...QueueClaimFields
+  }
+}
+
+query AdminQueueCounts {
+  moderationQueueCounts {
+    reportsByStatus {
+      status
+      count
+    }
+    autoHidden
+    pendingPhotos
+    oldestOpenReportAt
+    oldestPendingPhotoAt
+    myClaims
+  }
+}
+
+query AdminReportQueue($status: ReportStatus, $reason: ReportReason, $first: Int, $after: String) {
+  reportQueue(status: $status, reason: $reason, first: $first, after: $after) {
+    data {
+      ...ReportQueueItemFields
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}
+
+query AdminReport($id: ID!) {
+  report(id: $id) {
+    id
+    reporterId
+    reportedId
+    reasons
+    details
+    context
+    conversationId
+    status
+    priority
+    lowTrust
+    resolution
+    resolvedBy
+    resolvedAt
+    createdAt
+    targetAutoHidden
+    targetOpenReports
+    targetStatus
+    targetFirstName
+    claim {
+      ...QueueClaimFields
+    }
+    evidence {
+      id
+      profileSnapshot
+      chatSnapshot
+      photos {
+        photoId
+        url
+      }
+      chatPhotos {
+        photoId
+        url
+      }
+      createdAt
+    }
+    targetReports {
+      ...ReportQueueItemFields
+    }
+    targetActions {
+      id
+      type
+      field
+      reason
+      note
+      expiresAt
+      actorId
+      reportId
+      createdAt
+    }
+  }
+}
+
+mutation AdminResolveReport($input: ResolveReportInput!) {
+  resolveReport(input: $input) {
+    id
+    status
+    resolution
+  }
+}
+
+query AdminPhotoQueue($first: Int, $after: String) {
+  photoQueue(first: $first, after: $after) {
+    data {
+      id
+      kind
+      status
+      priority
+      photoId
+      messageId
+      userId
+      provider
+      labels {
+        name
+        parent
+        confidence
+      }
+      topConfidence
+      reason
+      faceCount
+      imageUrl
+      ownerRejections
+      createdAt
+      claim {
+        ...QueueClaimFields
+      }
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}
+
+mutation AdminReviewPhoto($input: ReviewPhotoInput!) {
+  reviewPhoto(input: $input) {
+    id
+    status
+    reason
+  }
+}
+
+mutation AdminClaimQueueItem($type: QueueItemType!, $id: ID!) {
+  claimQueueItem(type: $type, id: $id) {
+    ...QueueClaimFields
+  }
+}
+
+mutation AdminReleaseQueueItem($type: QueueItemType!, $id: ID!) {
+  releaseQueueItem(type: $type, id: $id)
+}

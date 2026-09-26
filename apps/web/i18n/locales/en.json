@@ -179,7 +179,9 @@
       "RATE_LIMITED": "Too many requests. Wait a moment and try again.",
       "NETWORK": "Couldn't reach the server. Check your connection.",
       "PASSWORD_CHANGE_REQUIRED": "Change your password before doing anything else.",
-      "generic": "Something went wrong. Please try again."
+      "generic": "Something went wrong. Please try again.",
+      "CLAIMED": "{name} is reviewing this item right now.",
+      "ALREADY_RESOLVED": "This item was already decided. Reload to see the outcome."
     },
     "roles": {
       "admin": "Admin",
@@ -274,7 +276,8 @@
         "screening": "Screening",
         "labels": "Labels",
         "uploaded": "Uploaded",
-        "deleted": "Deleted"
+        "deleted": "Deleted",
+        "image": "Photo"
       },
       "reportsReceived": "Reports received",
       "reportsMade": "Reports made",
@@ -450,6 +453,134 @@
       "JOB_TITLE": "Job title",
       "COMPANY": "Company",
       "SCHOOL": "School"
+    },
+    "queues": {
+      "dashboard": {
+        "openReports": "Open reports",
+        "autoHidden": "Auto-hidden members",
+        "pendingPhotos": "Photos to review",
+        "myClaims": "Items I'm reviewing",
+        "oldest": "Oldest {age}"
+      },
+      "report": {
+        "columns": {
+          "target": "Reported member",
+          "signals": "Signals",
+          "reasons": "Reasons",
+          "openAgainst": "Open on member",
+          "status": "Status",
+          "age": "Filed",
+          "claim": "Reviewer"
+        },
+        "tabs": {
+          "open": "Open",
+          "ACTIONED": "Actioned",
+          "DISMISSED": "Dismissed"
+        },
+        "autoHidden": "Auto-hidden",
+        "urgent": "Urgent",
+        "lowTrust": "Low-trust reporter",
+        "allReasons": "All reasons",
+        "autoHiddenCount": "{count} member(s) auto-hidden",
+        "empty": "No reports here.",
+        "closesAll": "This also closes every open report against this member.",
+        "queueEmpty": "No more open reports in the queue.",
+        "back": "Report queue",
+        "heading": "Report on {name}",
+        "dismiss": "Dismiss",
+        "takeAction": "Take action",
+        "next": "Next",
+        "case": "Report",
+        "reported": "Reported member",
+        "reporter": "Reporter",
+        "context": "Filed from",
+        "filed": "Filed",
+        "resolved": "Resolved",
+        "details": "Details",
+        "openAgainst": "Reports against {name} ({count} open)"
+      },
+      "reportStatus": {
+        "OPEN": "Open",
+        "IN_REVIEW": "In review",
+        "ACTIONED": "Actioned",
+        "DISMISSED": "Dismissed"
+      },
+      "reportContext": {
+        "CHAT": "Chat",
+        "MATCH": "Match",
+        "PAST_CONTACT": "Past matches",
+        "PROFILE": "Profile card"
+      },
+      "claim": {
+        "heldBy": "Being reviewed by {name}",
+        "heldByUntil": "Being reviewed by {name} until {until}. You can read it but not decide it."
+      },
+      "evidence": {
+        "heading": "Evidence",
+        "none": "No evidence was captured for this report.",
+        "title": "Snapshot taken {date}",
+        "profile": "Profile at the time",
+        "fields": {
+          "firstName": "First name",
+          "jobTitle": "Job title",
+          "company": "Company",
+          "school": "School",
+          "bio": "Bio"
+        },
+        "noProfile": "No profile snapshot.",
+        "chat": "Chat transcript",
+        "noChat": "No chat transcript (none attached, or you lack evidence access).",
+        "purged": "The conversation was already purged when the report was filed.",
+        "noMessages": "The conversation had no messages.",
+        "reporter": "Reporter"
+      },
+      "dismiss": {
+        "title": "Dismiss report",
+        "intro": "Closes this report only. Other open reports against the member stay in the queue.",
+        "reason": "Outcome",
+        "reasons": {
+          "NO_ACTION": "No action needed",
+          "NOT_A_VIOLATION": "Not a violation"
+        },
+        "lowersTrust": "Not a violation lowers the weight of this reporter's future reports.",
+        "confirm": "Dismiss report",
+        "done": "Report dismissed."
+      },
+      "photo": {
+        "shortcuts": "A approve, R reject, arrows move, Space selects.",
+        "selectAll": "Select all",
+        "select": "Select photo",
+        "approveSelected": "Approve selected ({count})",
+        "bulkDone": "Approved {approved} of {total}.",
+        "approve": "Approve",
+        "reject": "Reject",
+        "rejectTitle": "Reject photo",
+        "rejectIntro": "Pick the reason. The member sees \"Photo not allowed\".",
+        "kind": {
+          "PROFILE": "Profile",
+          "CHAT": "Chat"
+        },
+        "screeningReason": {
+          "screening_failed": "Screening failed",
+          "no_face": "No face",
+          "reupload_of_rejected": "Re-upload of a rejected photo"
+        },
+        "faces": "Faces found: {count}",
+        "owner": "Owner",
+        "rejections": "Rejected before: {count}"
+      },
+      "photoReasons": {
+        "nudity": "Nudity",
+        "sexual_content": "Sexual content",
+        "violence": "Violence or gore",
+        "hate_symbols": "Hate symbols",
+        "drugs": "Drugs",
+        "no_person": "No person visible",
+        "not_own_photo": "Not their own photo",
+        "minor_alone": "Minor alone in photo",
+        "contact_info": "Contact details or ads",
+        "other": "Other"
+      }
     }
   },
   "landing": {
