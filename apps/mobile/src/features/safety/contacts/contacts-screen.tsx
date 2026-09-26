@@ -1,0 +1,173 @@
+import { Check } from 'lucide-react-native';
+import { useMemo, useState } from 'react';
+import { ActivityIndicator, Alert, FlatList, Linking, Pressable, ScrollView, View } from 'react-native';
+import type { ExistingContact } from 'expo-contacts/legacy';
+import { useTranslation } from 'react-i18next';
+import { useQuery } from 'urql';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Text } from '@/components/ui/text';
+import { Toast, useToast } from '@/features/discover';
+import { SettingsSection } from '@/features/settings';
+import { ContactBlocksQuery } from './contacts.graphql';
+import { loadContacts, requestContactsAccess, useSyncContactBlocks } from './use-contact-blocks';
+
+const BRAND = '#7444C0';
+
+/** Settings → Safety → Block contacts (SAF-47..57): summary first, picker on demand. */
+export function ContactBlocksScreen() {
+  const { t, i18n } = useTranslation();
+  const toast = useToast();
+  const [summary, refetch] = useQuery({ query: ContactBlocksQuery, requestPolicy: 'cache-and-network' });
+  const { sync, removeAll, fetching } = useSyncContactBlocks();
+  const [contacts, setContacts] = useState<ExistingContact[] | null>(null);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [search, setSearch] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const info = summary.data?.contactBlocks;
+  const visible = useMemo(() => {
+    const needle = search.trim().toLowerCase();
+    return (contacts ?? []).filter((c) => !needle || (c.name ?? '').toLowerCase().includes(needle));
+  }, [contacts, search]);
+
+  async function startPicking() {
+    const access = await requestContactsAccess();
+    if (access !== 'granted') {
+      Alert.alert(t('safety.contacts.deniedTitle'), t('safety.contacts.deniedBody'), [
+        { text: t('safety.cancel'), style: 'cancel' },
+        ...(access === 'blocked' ? [{ text: t('safety.contacts.openSettings'), onPress: () => void Linking.openSettings() }] : []),
+      ]);
+      return;
+    }
+    setLoading(true);
+    try {
+      setContacts(await loadContacts());
+      setSelected(new Set());
+      setSearch('');
+    } catch {
+      toast.show(t('safety.contacts.errors.generic'));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function confirm() {
+    const picked = (contacts ?? []).filter((c) => c.id && selected.has(c.id));
+    const { error, truncated } = await sync(picked);
+    if (error) {
+      toast.show(t(error.code === 'NETWORK' ? 'safety.contacts.errors.NETWORK' : 'safety.contacts.errors.generic'));
+      return;
+    }
+    setContacts(null);
+    refetch({ requestPolicy: 'network-only' });
+    toast.show(t(truncated ? 'safety.contacts.savedTruncated' : 'safety.contacts.saved'));
+  }
+
+  function askRemoveAll() {
+    Alert.alert(t('safety.contacts.removeTitle'), t('safety.contacts.removeBody'), [
+      { text: t('safety.cancel'), style: 'cancel' },
+      {
+        text: t('safety.contacts.removeAll'),
+        style: 'destructive',
+        onPress: async () => {
+          const error = await removeAll();
+          if (error) toast.show(t('safety.contacts.errors.generic'));
+          else refetch({ requestPolicy: 'network-only' });
+        },
+      },
+    ]);
+  }
+
+  const toggle = (id: string) =>
+    setSelected((held) => {
+      const next = new Set(held);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+
+  if (contacts) {
+    const allSelected = contacts.length > 0 && selected.size === contacts.length;
+    return (
+      <View className="flex-1 bg-background">
+        <View className="gap-3 p-5 pb-2">
+          <Input value={search} onChangeText={setSearch} placeholder={t('safety.contacts.search')} />
+          <View className="flex-row items-center justify-between">
+            <Text className="text-sm text-muted-foreground">{t('safety.contacts.selected', { count: selected.size })}</Text>
+            <Button
+              variant="ghost"
+              size="sm"
+              onPress={() => setSelected(allSelected ? new Set() : new Set(contacts.flatMap((c) => (c.id ? [c.id] : []))))}
+            >
+              <Text>{t(allSelected ? 'safety.contacts.clearAll' : 'safety.contacts.selectAll')}</Text>
+            </Button>
+          </View>
+        </View>
+        <FlatList
+          data={visible}
+          keyExtractor={(c) => c.id ?? c.name ?? ''}
+          contentContainerClassName="px-5 pb-6"
+          ListEmptyComponent={<Text className="py-6 text-center text-muted-foreground">{t('safety.contacts.noContacts')}</Text>}
+          renderItem={({ item }) => {
+            const on = !!item.id && selected.has(item.id);
+            return (
+              <Pressable className="flex-row items-center gap-3 py-3" onPress={() => item.id && toggle(item.id)}>
+                <View className={`h-6 w-6 items-center justify-center rounded-full border ${on ? 'border-primary bg-primary' : 'border-input'}`}>
+                  {on ? <Check size={14} color="#fff" /> : null}
+                </View>
+                <Text className="flex-1 text-base" numberOfLines={1}>
+                  {item.name || t('safety.contacts.unnamed')}
+                </Text>
+              </Pressable>
+            );
+          }}
+        />
+        <View className="flex-row gap-3 border-t border-border p-5">
+          <Button variant="outline" className="flex-1" onPress={() => setContacts(null)} disabled={fetching}>
+            <Text>{t('safety.cancel')}</Text>
+          </Button>
+          <Button className="flex-1" onPress={confirm} disabled={fetching || selected.size === 0}>
+            {fetching ? <ActivityIndicator color="#fff" /> : <Text>{t('safety.contacts.confirm')}</Text>}
+          </Button>
+        </View>
+        <Toast message={toast.message} />
+      </View>
+    );
+  }
+
+  const count = info?.count ?? 0;
+  const synced = info?.syncedAt
+    ? new Date(info.syncedAt).toLocaleDateString(i18n.language, { day: 'numeric', month: 'short', year: 'numeric' })
+    : null;
+  return (
+    <View className="flex-1 bg-background">
+      <ScrollView contentContainerClassName="gap-6 p-5 pb-12">
+        <SettingsSection title={t('safety.contacts.title')}>
+          <Text className="pt-3 text-sm text-muted-foreground">{t('safety.contacts.intro')}</Text>
+          <Text className="pt-2 text-sm text-muted-foreground">{t('safety.contacts.privacy')}</Text>
+        </SettingsSection>
+        <SettingsSection>
+          {summary.fetching && !info ? (
+            <ActivityIndicator className="py-4" color={BRAND} />
+          ) : (
+            <View className="gap-1 py-3">
+              <Text className="text-base font-semibold">{t('safety.contacts.count', { count })}</Text>
+              {synced ? <Text className="text-xs text-muted-foreground">{t('safety.contacts.synced', { date: synced })}</Text> : null}
+            </View>
+          )}
+          <View className="gap-3 pb-3">
+            <Button onPress={startPicking} disabled={loading}>
+              {loading ? <ActivityIndicator color="#fff" /> : <Text>{t(count ? 'safety.contacts.resync' : 'safety.contacts.choose')}</Text>}
+            </Button>
+            {count ? (
+              <Button variant="outline" onPress={askRemoveAll} disabled={fetching}>
+                <Text>{t('safety.contacts.removeAll')}</Text>
+              </Button>
+            ) : null}
+          </View>
+        </SettingsSection>
+      </ScrollView>
+      <Toast message={toast.message} />
+    </View>
+  );
+}

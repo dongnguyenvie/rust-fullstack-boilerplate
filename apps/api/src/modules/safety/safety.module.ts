@@ -8,6 +8,7 @@ import { SafetyDiscoveryProvider } from './safety-discovery.provider';
 import { SafetyResolver } from './safety.resolver';
 import { SafetyService } from './safety.service';
 import { ReportEvidenceService } from './services/report-evidence.service';
+import { ContactBlocksService } from './services/contact-blocks.service';
 import { SafetyFlagsService } from './services/safety-flags.service';
 
 /**
@@ -25,6 +26,7 @@ import { SafetyFlagsService } from './services/safety-flags.service';
     SafetyDiscoveryProvider,
     SafetyFlagsService,
     ReportEvidenceService,
+    ContactBlocksService,
   ],
   exports: [SafetyService, SafetyFlagsService],
 })

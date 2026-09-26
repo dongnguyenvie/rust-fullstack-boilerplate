@@ -129,11 +129,31 @@ export const SAFETY_RULES = {
   sentAnywayRetentionDays: 90,
 } as const;
 
+/** SAF-47..57: block contacts. */
+export enum ContactKind {
+  PHONE = 'PHONE',
+  EMAIL = 'EMAIL',
+}
+registerEnumType(ContactKind, { name: 'ContactKind', description: 'What a contact hash was made from (SAF-49)' });
+
+export const CONTACT_BLOCK_RULES = {
+  /** SAF-49: bump when the pepper is rotated (SAF-56). */
+  pepperVersion: '1',
+  /** SAF-50. */
+  maxHashes: 5000,
+  /** SAF-54: members re-indexed per batch. */
+  indexBatch: 500,
+} as const;
+
 export const SAFETY_ERRORS = {
   notFound: 'NOT_FOUND',
   invalidTarget: 'INVALID_TARGET',
   detailsRequired: 'DETAILS_REQUIRED',
   rateLimited: 'RATE_LIMITED',
+  /** SAF-56. */
+  pepperOutdated: 'PEPPER_OUTDATED',
+  /** SAF-50. */
+  invalidHashes: 'INVALID_HASHES',
 } as const;
 export type SafetyErrorCode = (typeof SAFETY_ERRORS)[keyof typeof SAFETY_ERRORS];
 

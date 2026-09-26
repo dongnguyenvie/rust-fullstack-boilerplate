@@ -8,6 +8,7 @@ export default function SafetyLayout() {
   return (
     <Stack screenOptions={{ headerTintColor: BRAND, headerBackButtonDisplayMode: 'minimal', headerShadowVisible: false }}>
       <Stack.Screen name="index" options={{ title: t('safety.center.title') }} />
+      <Stack.Screen name="contacts" options={{ title: t('safety.contacts.title') }} />
     </Stack>
   );
 }

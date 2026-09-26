@@ -1,7 +1,8 @@
-import { Field, ID, InputType, ObjectType } from '@nestjs/graphql';
-import { IsEnum, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
+import { Field, ID, InputType, Int, ObjectType } from '@nestjs/graphql';
+import { Type } from 'class-transformer';
+import { IsArray, IsEnum, IsOptional, IsString, IsUUID, Matches, MaxLength, ValidateNested } from 'class-validator';
 import { PhotoOutput } from '../../photos/dtos/photo.dto';
-import { ReportContext, ReportReason, SAFETY_RULES } from '../safety.constants';
+import { ContactKind, ReportContext, ReportReason, SAFETY_RULES } from '../safety.constants';
 
 @InputType()
 export class ReportUserInput {
@@ -23,4 +24,33 @@ export class ReportableContact {
   @Field(() => PhotoOutput, { nullable: true }) photo: PhotoOutput | null;
   @Field(() => Date) matchedAt: Date;
   @Field(() => Date) endedAt: Date;
+}
+
+/** SAF-49: what the device needs to hash its contacts. */
+@ObjectType()
+export class ContactBlockConfig {
+  @Field() pepper: string;
+  @Field() pepperVersion: string;
+  @Field(() => Int) maxHashes: number;
+}
+
+/** SAF-55 */
+@ObjectType()
+export class ContactBlockSummary {
+  @Field(() => Int) count: number;
+  @Field(() => Date, { nullable: true }) syncedAt: Date | null;
+  @Field(() => String, { nullable: true }) pepperVersion: string | null;
+}
+
+@InputType()
+export class ContactHashInput {
+  @Field(() => ContactKind) @IsEnum(ContactKind) kind: ContactKind;
+  /** SHA-256 hex (SAF-49). */
+  @Field() @IsString() @Matches(/^[0-9a-f]{64}$/) hash: string;
+}
+
+@InputType()
+export class SyncContactBlocksInput {
+  @Field() @IsString() pepperVersion: string;
+  @Field(() => [ContactHashInput]) @IsArray() @ValidateNested({ each: true }) @Type(() => ContactHashInput) hashes: ContactHashInput[];
 }

@@ -12,6 +12,7 @@
       "expo-localization",
       "expo-secure-store",
       "expo-web-browser",
+      ["expo-contacts", { "contactsPermission": "Heart Flint reads your contacts on this device so you can pick people to hide from. Contacts are never uploaded." }],
       "expo-apple-authentication",
       "expo-iap",
       "@sentry/react-native/expo",

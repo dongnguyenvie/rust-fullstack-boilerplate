@@ -86,6 +86,10 @@ type Documents = {
     "\n  query MyDiscoverySettings {\n    myDiscoverySettings {\n      ...DiscoverySettingsFields\n    }\n  }\n": typeof types.MyDiscoverySettingsDocument,
     "\n  mutation UpdateDiscoverySettings($input: UpdateDiscoverySettingsInput!) {\n    updateDiscoverySettings(input: $input) {\n      ...DiscoverySettingsFields\n    }\n  }\n": typeof types.UpdateDiscoverySettingsDocument,
     "\n  query MyCardPreview {\n    myCardPreview {\n      userId\n      firstName\n      age\n      distanceKm\n      gender\n      photos {\n        id\n        url\n      }\n      bio\n      interests\n      jobTitle\n      company\n      school\n      heightCm\n      lookingFor\n      smoking\n      drinking\n      workout\n      pets\n      diet\n      zodiac\n      religion\n      recentlyActive\n    }\n  }\n": typeof types.MyCardPreviewDocument,
+    "\n  query ContactBlockConfig {\n    contactBlockConfig {\n      pepper\n      pepperVersion\n      maxHashes\n    }\n  }\n": typeof types.ContactBlockConfigDocument,
+    "\n  query ContactBlocks {\n    contactBlocks {\n      count\n      syncedAt\n      pepperVersion\n    }\n  }\n": typeof types.ContactBlocksDocument,
+    "\n  mutation SyncContactBlocks($input: SyncContactBlocksInput!) {\n    syncContactBlocks(input: $input) {\n      count\n      syncedAt\n      pepperVersion\n    }\n  }\n": typeof types.SyncContactBlocksDocument,
+    "\n  mutation RemoveAllContactBlocks {\n    removeAllContactBlocks\n  }\n": typeof types.RemoveAllContactBlocksDocument,
     "\n  query MyModerationNotices {\n    myModerationNotices {\n      id\n      type\n      createdAt\n    }\n  }\n": typeof types.MyModerationNoticesDocument,
     "\n  mutation AcknowledgeModerationNotice($id: ID!) {\n    acknowledgeModerationNotice(id: $id)\n  }\n": typeof types.AcknowledgeModerationNoticeDocument,
     "\n  mutation BlockUser($userId: ID!) {\n    blockUser(userId: $userId)\n  }\n": typeof types.BlockUserDocument,
@@ -186,6 +190,10 @@ const documents: Documents = {
     "\n  query MyDiscoverySettings {\n    myDiscoverySettings {\n      ...DiscoverySettingsFields\n    }\n  }\n": types.MyDiscoverySettingsDocument,
     "\n  mutation UpdateDiscoverySettings($input: UpdateDiscoverySettingsInput!) {\n    updateDiscoverySettings(input: $input) {\n      ...DiscoverySettingsFields\n    }\n  }\n": types.UpdateDiscoverySettingsDocument,
     "\n  query MyCardPreview {\n    myCardPreview {\n      userId\n      firstName\n      age\n      distanceKm\n      gender\n      photos {\n        id\n        url\n      }\n      bio\n      interests\n      jobTitle\n      company\n      school\n      heightCm\n      lookingFor\n      smoking\n      drinking\n      workout\n      pets\n      diet\n      zodiac\n      religion\n      recentlyActive\n    }\n  }\n": types.MyCardPreviewDocument,
+    "\n  query ContactBlockConfig {\n    contactBlockConfig {\n      pepper\n      pepperVersion\n      maxHashes\n    }\n  }\n": types.ContactBlockConfigDocument,
+    "\n  query ContactBlocks {\n    contactBlocks {\n      count\n      syncedAt\n      pepperVersion\n    }\n  }\n": types.ContactBlocksDocument,
+    "\n  mutation SyncContactBlocks($input: SyncContactBlocksInput!) {\n    syncContactBlocks(input: $input) {\n      count\n      syncedAt\n      pepperVersion\n    }\n  }\n": types.SyncContactBlocksDocument,
+    "\n  mutation RemoveAllContactBlocks {\n    removeAllContactBlocks\n  }\n": types.RemoveAllContactBlocksDocument,
     "\n  query MyModerationNotices {\n    myModerationNotices {\n      id\n      type\n      createdAt\n    }\n  }\n": types.MyModerationNoticesDocument,
     "\n  mutation AcknowledgeModerationNotice($id: ID!) {\n    acknowledgeModerationNotice(id: $id)\n  }\n": types.AcknowledgeModerationNoticeDocument,
     "\n  mutation BlockUser($userId: ID!) {\n    blockUser(userId: $userId)\n  }\n": types.BlockUserDocument,
@@ -516,6 +524,22 @@ export function graphql(source: "\n  mutation UpdateDiscoverySettings($input: Up
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  query MyCardPreview {\n    myCardPreview {\n      userId\n      firstName\n      age\n      distanceKm\n      gender\n      photos {\n        id\n        url\n      }\n      bio\n      interests\n      jobTitle\n      company\n      school\n      heightCm\n      lookingFor\n      smoking\n      drinking\n      workout\n      pets\n      diet\n      zodiac\n      religion\n      recentlyActive\n    }\n  }\n"): (typeof documents)["\n  query MyCardPreview {\n    myCardPreview {\n      userId\n      firstName\n      age\n      distanceKm\n      gender\n      photos {\n        id\n        url\n      }\n      bio\n      interests\n      jobTitle\n      company\n      school\n      heightCm\n      lookingFor\n      smoking\n      drinking\n      workout\n      pets\n      diet\n      zodiac\n      religion\n      recentlyActive\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query ContactBlockConfig {\n    contactBlockConfig {\n      pepper\n      pepperVersion\n      maxHashes\n    }\n  }\n"): (typeof documents)["\n  query ContactBlockConfig {\n    contactBlockConfig {\n      pepper\n      pepperVersion\n      maxHashes\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query ContactBlocks {\n    contactBlocks {\n      count\n      syncedAt\n      pepperVersion\n    }\n  }\n"): (typeof documents)["\n  query ContactBlocks {\n    contactBlocks {\n      count\n      syncedAt\n      pepperVersion\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation SyncContactBlocks($input: SyncContactBlocksInput!) {\n    syncContactBlocks(input: $input) {\n      count\n      syncedAt\n      pepperVersion\n    }\n  }\n"): (typeof documents)["\n  mutation SyncContactBlocks($input: SyncContactBlocksInput!) {\n    syncContactBlocks(input: $input) {\n      count\n      syncedAt\n      pepperVersion\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation RemoveAllContactBlocks {\n    removeAllContactBlocks\n  }\n"): (typeof documents)["\n  mutation RemoveAllContactBlocks {\n    removeAllContactBlocks\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

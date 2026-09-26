@@ -2,6 +2,7 @@ import { Injectable, OnModuleInit } from '@nestjs/common';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { DiscoveryExclusions, type DiscoveryExclusionProvider } from '@modules/discovery';
 import { SafetyBlockChecker } from './safety-block-checker';
+import { ContactBlocksService } from './services/contact-blocks.service';
 import { UserFlagType } from './safety.constants';
 
 /**
@@ -15,6 +16,7 @@ export class SafetyDiscoveryProvider implements DiscoveryExclusionProvider, OnMo
     private readonly prisma: PrismaService,
     private readonly exclusions: DiscoveryExclusions,
     private readonly checker: SafetyBlockChecker,
+    private readonly contacts: ContactBlocksService,
   ) {}
 
   onModuleInit() {
@@ -22,13 +24,15 @@ export class SafetyDiscoveryProvider implements DiscoveryExclusionProvider, OnMo
   }
 
   async excludedUserIds(viewerId: string): Promise<string[]> {
-    const [blocked, hidden] = await Promise.all([
+    const [blocked, hidden, byContact] = await Promise.all([
       this.checker.blockedIds(viewerId),
       this.prisma.userFlag.findMany({
         where: { type: UserFlagType.AUTO_HIDDEN, resolvedAt: null },
         select: { userId: true },
       }),
+      // SAF-51..53: quiet exclusion by phone-book hashes; not a block.
+      this.contacts.excludedUserIds(viewerId),
     ]);
-    return [...blocked, ...hidden.map((f) => f.userId)];
+    return [...blocked, ...hidden.map((f) => f.userId), ...byContact];
   }
 }

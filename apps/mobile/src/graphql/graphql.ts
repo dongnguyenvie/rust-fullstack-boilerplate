@@ -455,6 +455,30 @@ export type ConsentInput = {
   termsVersion: Scalars['String']['input'];
 };
 
+export type ContactBlockConfig = {
+  __typename?: 'ContactBlockConfig';
+  maxHashes: Scalars['Int']['output'];
+  pepper: Scalars['String']['output'];
+  pepperVersion: Scalars['String']['output'];
+};
+
+export type ContactBlockSummary = {
+  __typename?: 'ContactBlockSummary';
+  count: Scalars['Int']['output'];
+  pepperVersion?: Maybe<Scalars['String']['output']>;
+  syncedAt?: Maybe<Scalars['DateTime']['output']>;
+};
+
+export type ContactHashInput = {
+  hash: Scalars['String']['input'];
+  kind: ContactKind;
+};
+
+/** What a contact hash was made from (SAF-49) */
+export type ContactKind =
+  | 'EMAIL'
+  | 'PHONE';
+
 export type ConversationPage = {
   __typename?: 'ConversationPage';
   data: Array<ChatConversation>;
@@ -939,6 +963,7 @@ export type Mutation = {
   refreshSession: AuthPayload;
   registerPushToken: Scalars['Boolean']['output'];
   releaseQueueItem: Scalars['Boolean']['output'];
+  removeAllContactBlocks: Scalars['Boolean']['output'];
   removeBanEntry: Scalars['Boolean']['output'];
   reorderPhotos: PhotoListOutput;
   reportUser: Scalars['Boolean']['output'];
@@ -964,6 +989,7 @@ export type Mutation = {
   signOutEverywhere: Scalars['Boolean']['output'];
   submitSupportRequest: SupportRequestOutput;
   swipe: SwipeResult;
+  syncContactBlocks: ContactBlockSummary;
   unlinkIdentity: Scalars['Boolean']['output'];
   unmatch: Scalars['Boolean']['output'];
   unregisterPushToken: Scalars['Boolean']['output'];
@@ -1265,6 +1291,11 @@ export type MutationSubmitSupportRequestArgs = {
 export type MutationSwipeArgs = {
   action: SwipeAction;
   targetId: Scalars['ID']['input'];
+};
+
+
+export type MutationSyncContactBlocksArgs = {
+  input: SyncContactBlocksInput;
 };
 
 
@@ -1576,6 +1607,8 @@ export type Query = {
   appStatus: AppStatusOutput;
   auditLog: AuditLogPage;
   banList: BanEntryPage;
+  contactBlockConfig: ContactBlockConfig;
+  contactBlocks: ContactBlockSummary;
   conversation: ChatConversation;
   conversations: ConversationPage;
   discoveryDeck: DiscoveryDeck;
@@ -2136,6 +2169,11 @@ export type SwipeResult = {
   swipe: SwipeOutput;
 };
 
+export type SyncContactBlocksInput = {
+  hashes: Array<ContactHashInput>;
+  pepperVersion: Scalars['String']['input'];
+};
+
 export type TypingEvent = {
   __typename?: 'TypingEvent';
   conversationId: Scalars['ID']['output'];
@@ -2670,6 +2708,28 @@ export type MyCardPreviewQueryVariables = Exact<{ [key: string]: never; }>;
 
 export type MyCardPreviewQuery = { __typename?: 'Query', myCardPreview: { __typename?: 'DeckCard', userId: string, firstName?: string | null, age?: number | null, distanceKm?: number | null, gender?: Gender | null, bio?: string | null, interests: Array<string>, jobTitle?: string | null, company?: string | null, school?: string | null, heightCm?: number | null, lookingFor?: LookingFor | null, smoking?: Smoking | null, drinking?: Drinking | null, workout?: Workout | null, pets?: Pets | null, diet?: Diet | null, zodiac?: Zodiac | null, religion?: Religion | null, recentlyActive: boolean, photos: Array<{ __typename?: 'PhotoOutput', id: string, url: string }> } };
 
+export type ContactBlockConfigQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type ContactBlockConfigQuery = { __typename?: 'Query', contactBlockConfig: { __typename?: 'ContactBlockConfig', pepper: string, pepperVersion: string, maxHashes: number } };
+
+export type ContactBlocksQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type ContactBlocksQuery = { __typename?: 'Query', contactBlocks: { __typename?: 'ContactBlockSummary', count: number, syncedAt?: string | null, pepperVersion?: string | null } };
+
+export type SyncContactBlocksMutationVariables = Exact<{
+  input: SyncContactBlocksInput;
+}>;
+
+
+export type SyncContactBlocksMutation = { __typename?: 'Mutation', syncContactBlocks: { __typename?: 'ContactBlockSummary', count: number, syncedAt?: string | null, pepperVersion?: string | null } };
+
+export type RemoveAllContactBlocksMutationVariables = Exact<{ [key: string]: never; }>;
+
+
+export type RemoveAllContactBlocksMutation = { __typename?: 'Mutation', removeAllContactBlocks: boolean };
+
 export type MyModerationNoticesQueryVariables = Exact<{ [key: string]: never; }>;
 
 
@@ -2907,6 +2967,10 @@ export const ResumeProfileDocument = {"kind":"Document","definitions":[{"kind":"
 export const MyDiscoverySettingsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"MyDiscoverySettings"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"myDiscoverySettings"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"DiscoverySettingsFields"}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"DiscoverySettingsFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"DiscoverySettingsOutput"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"maxDistanceKm"}},{"kind":"Field","name":{"kind":"Name","value":"ageMin"}},{"kind":"Field","name":{"kind":"Name","value":"ageMax"}},{"kind":"Field","name":{"kind":"Name","value":"showGenders"}},{"kind":"Field","name":{"kind":"Name","value":"widenWhenEmpty"}}]}}]} as unknown as DocumentNode<MyDiscoverySettingsQuery, MyDiscoverySettingsQueryVariables>;
 export const UpdateDiscoverySettingsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"UpdateDiscoverySettings"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UpdateDiscoverySettingsInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"updateDiscoverySettings"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"DiscoverySettingsFields"}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"DiscoverySettingsFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"DiscoverySettingsOutput"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"maxDistanceKm"}},{"kind":"Field","name":{"kind":"Name","value":"ageMin"}},{"kind":"Field","name":{"kind":"Name","value":"ageMax"}},{"kind":"Field","name":{"kind":"Name","value":"showGenders"}},{"kind":"Field","name":{"kind":"Name","value":"widenWhenEmpty"}}]}}]} as unknown as DocumentNode<UpdateDiscoverySettingsMutation, UpdateDiscoverySettingsMutationVariables>;
 export const MyCardPreviewDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"MyCardPreview"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"myCardPreview"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"userId"}},{"kind":"Field","name":{"kind":"Name","value":"firstName"}},{"kind":"Field","name":{"kind":"Name","value":"age"}},{"kind":"Field","name":{"kind":"Name","value":"distanceKm"}},{"kind":"Field","name":{"kind":"Name","value":"gender"}},{"kind":"Field","name":{"kind":"Name","value":"photos"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}}]}},{"kind":"Field","name":{"kind":"Name","value":"bio"}},{"kind":"Field","name":{"kind":"Name","value":"interests"}},{"kind":"Field","name":{"kind":"Name","value":"jobTitle"}},{"kind":"Field","name":{"kind":"Name","value":"company"}},{"kind":"Field","name":{"kind":"Name","value":"school"}},{"kind":"Field","name":{"kind":"Name","value":"heightCm"}},{"kind":"Field","name":{"kind":"Name","value":"lookingFor"}},{"kind":"Field","name":{"kind":"Name","value":"smoking"}},{"kind":"Field","name":{"kind":"Name","value":"drinking"}},{"kind":"Field","name":{"kind":"Name","value":"workout"}},{"kind":"Field","name":{"kind":"Name","value":"pets"}},{"kind":"Field","name":{"kind":"Name","value":"diet"}},{"kind":"Field","name":{"kind":"Name","value":"zodiac"}},{"kind":"Field","name":{"kind":"Name","value":"religion"}},{"kind":"Field","name":{"kind":"Name","value":"recentlyActive"}}]}}]}}]} as unknown as DocumentNode<MyCardPreviewQuery, MyCardPreviewQueryVariables>;
+export const ContactBlockConfigDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"ContactBlockConfig"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"contactBlockConfig"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"pepper"}},{"kind":"Field","name":{"kind":"Name","value":"pepperVersion"}},{"kind":"Field","name":{"kind":"Name","value":"maxHashes"}}]}}]}}]} as unknown as DocumentNode<ContactBlockConfigQuery, ContactBlockConfigQueryVariables>;
+export const ContactBlocksDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"ContactBlocks"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"contactBlocks"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"count"}},{"kind":"Field","name":{"kind":"Name","value":"syncedAt"}},{"kind":"Field","name":{"kind":"Name","value":"pepperVersion"}}]}}]}}]} as unknown as DocumentNode<ContactBlocksQuery, ContactBlocksQueryVariables>;
+export const SyncContactBlocksDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SyncContactBlocks"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"SyncContactBlocksInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"syncContactBlocks"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"count"}},{"kind":"Field","name":{"kind":"Name","value":"syncedAt"}},{"kind":"Field","name":{"kind":"Name","value":"pepperVersion"}}]}}]}}]} as unknown as DocumentNode<SyncContactBlocksMutation, SyncContactBlocksMutationVariables>;
+export const RemoveAllContactBlocksDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"RemoveAllContactBlocks"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"removeAllContactBlocks"}}]}}]} as unknown as DocumentNode<RemoveAllContactBlocksMutation, RemoveAllContactBlocksMutationVariables>;
 export const MyModerationNoticesDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"MyModerationNotices"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"myModerationNotices"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"type"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}}]}}]}}]} as unknown as DocumentNode<MyModerationNoticesQuery, MyModerationNoticesQueryVariables>;
 export const AcknowledgeModerationNoticeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"AcknowledgeModerationNotice"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"id"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"acknowledgeModerationNotice"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"id"},"value":{"kind":"Variable","name":{"kind":"Name","value":"id"}}}]}]}}]} as unknown as DocumentNode<AcknowledgeModerationNoticeMutation, AcknowledgeModerationNoticeMutationVariables>;
 export const BlockUserDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"BlockUser"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"userId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"blockUser"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"userId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"userId"}}}]}]}}]} as unknown as DocumentNode<BlockUserMutation, BlockUserMutationVariables>;

@@ -23,6 +23,25 @@ are never revealed*). Phase: 🟢 MVP. Moderator handling of reports is in
 | SAF-7 | Blocking an already-blocked member is a no-op that returns success. Blocking yourself returns `INVALID_TARGET`. |
 | SAF-8 | A ban hashes the banned member's identities into the ban list ([Moderation](/specs/heart-flint/moderation#ban-list)); that is separate from member-to-member blocks. |
 
+## Block contacts
+
+Phase: post-MVP, mobile only. A member picks people from their phone book who should
+never see them and whom they should never see, without those people being told.
+
+| Rule | Value |
+|---|---|
+| SAF-47 | Entry: **Profile → Settings → Safety → Block contacts**. The member grants the OS contacts permission (declining changes nothing else), picks contacts or taps **Select all**, and confirms. Contacts are read only on the device while picking. |
+| SAF-48 | What leaves the device: hashes only, never a name, number, email or any raw contact field. For each contact the client takes every phone number and every email address. Phones are parsed to E.164 (the same libphonenumber rules as ACC-150; numbers that do not parse to a valid number are skipped; a number without `+` uses the device region). Emails are trimmed and lower-cased. |
+| SAF-49 | Hash = lower-case hex `SHA-256("<pepper>:<kind>:<value>")` with `kind` = `PHONE` or `EMAIL`. The pepper comes from the server with a **pepper version** (`contactBlockConfig`); every upload names the version it used. The pepper stops precomputed tables of all phone numbers; it is not a secret from the member and does not protect against someone who already holds a short candidate list, so the hashes are treated as personal data (SAF-52). |
+| SAF-50 | `contact_blocks` rows: (owner, kind, hash, pepper version). Duplicates collapse. At most 5000 hashes per member; the client sends the first 5000 and says so. |
+| SAF-51 | **Matching.** The server hashes each member's phone identity (ACC-150) and each email they hold (account email, identity emails; tombstone `.invalid` addresses excluded) with the same pepper into an index. Member A is excluded from member B's discovery, and B from A's (symmetric, as SAF-2), when a hash in B's contact blocks equals one of A's indexed hashes **or the other way round**. A member's own hashes never exclude themself. |
+| SAF-52 | Retention: hashes are kept only while the member keeps them. **Re-sync** replaces the whole set; **Remove all** deletes it at once; the account purge (ACC-61) deletes it. They are never shown to moderation or used for anything but SAF-51. |
+| SAF-53 | The effect is a quiet discovery exclusion through `DiscoveryExclusions`, nothing more. It is **not** a block: existing matches, chats and likes are untouched, there is no `match.removed`, no flag, and neither side gets a signal. A pair that is already matched stays matched. |
+| SAF-54 | The index follows identity changes (new phone or email) lazily: before an exclusion lookup or an upload, members whose identities changed since they were last indexed are re-indexed (bounded batch). A new account is therefore excluded from the next deck request on. |
+| SAF-55 | The member sees the **count** of blocked contact hashes and when they last synced, can **Re-sync** (pick again; replaces the set) and **Remove all**. No contact names are listed: the server holds none. Dropping one person means re-syncing with a smaller selection. |
+| SAF-56 | A stale pepper version is rejected with `PEPPER_OUTDATED`; the client refetches `contactBlockConfig`, re-hashes and retries once. Rotating the pepper = add a version, re-index, members re-sync; rows of the old version keep working until then. |
+| SAF-57 | Copy never names the people picked and never says anyone is told. EN and VI keys under `safety.contacts.*`. |
+
 ## Report
 
 ### Reasons
@@ -92,12 +111,16 @@ This spec adds only the moderation side:
 
 ## API
 
-Module `safety`. Schema `safety.prisma`: `blocks`, `reports`, `report_evidence`, `user_flags`, `offensive_send_confirmations` (CHA-65).
+Module `safety`. Schema `safety.prisma`: `blocks`, `contact_blocks`, `contact_identity_hashes`, `contact_index_states`, `reports`, `report_evidence`, `user_flags`, `offensive_send_confirmations` (CHA-65).
 
 | Operation | Notes |
 |---|---|
 | `blockUser(userId)` | SAF-1..7. Returns `true`, also when already blocked. Ends the pair's match with reason `block` through the matches module, so both clients get `match.removed` and chats closes the conversation (CHA-25). Errors: `INVALID_TARGET` (self), `NOT_FOUND` (no such account). No `unblockUser` (SAF-6). |
 | `reportUser(input: { userId, reason, details?, context, conversationId? })` | SAF-9..17. `reason` is the upper-case key of the table above (`FAKE_PROFILE`, …, `OFFLINE_BEHAVIOR`, `OTHER`); `context` is `PROFILE \| CHAT \| MATCH \| PAST_CONTACT`. Returns `true` ("Thanks, we'll review this"). Errors: `DETAILS_REQUIRED` (`OTHER` without a note), `RATE_LIMITED` (SAF-15), `NOT_FOUND` (a `conversationId` the two do not share), `INVALID_TARGET`. Without `conversationId`, `MATCH` and `PAST_CONTACT` use the pair's conversation if one still exists. |
+| `contactBlockConfig` | SAF-49. `{ pepper, pepperVersion, maxHashes }`. |
+| `contactBlocks` | SAF-55. `{ count, syncedAt, pepperVersion }` (`count` 0 and `syncedAt` null when none). |
+| `syncContactBlocks(input: { pepperVersion, hashes: [{ kind, hash }] })` | SAF-48..51. Replaces the member's whole set in one transaction and returns the new `contactBlocks`. Errors: `PEPPER_OUTDATED`, `INVALID_HASHES` (not 64 hex chars, or more than the max). |
+| `removeAllContactBlocks` | SAF-52. Returns `true`. |
 | `reportableContacts` | SAF-13. `[{ userId, matchId, firstName, photo, matchedAt, endedAt }]`, newest end first, at most 100. Members no longer visible (suspended, banned, deleted) and blocked pairs drop out. |
 
 Implementation rules not stated above:
@@ -132,3 +155,4 @@ Events (after commit): `safety.blocked`, `safety.reported` (with reasons, so mod
 4. A member with 200 swipes and 191 likes (95.5 %) is flagged; 190 likes (95.0 %) is not; 199 swipes at 100 % is not.
 5. Bio "text me 0901 234 567" is rejected; "I love 90s music" is accepted.
 6. Reporting after the other member unmatched works from Settings → Past matches.
+7. After A syncs a contact whose number is B's phone identity, neither appears in the other's deck while an existing match stays; after **Remove all** both can appear again.

@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { RefreshCw } from 'lucide-react-native';
 import { useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-native';
@@ -17,6 +18,7 @@ const BRAND = '#7444C0';
 /** Safety center (Profile → Settings): report someone I unmatched (SAF-13) and the Community Guidelines. */
 export default function SafetyCenterScreen() {
   const { t, i18n } = useTranslation();
+  const router = useRouter();
   const toast = useToast();
   const [contacts, refetch] = useQuery({ query: ReportableContactsQuery, requestPolicy: 'cache-and-network' });
   const [reported, setReported] = useState<Set<string>>(new Set());
@@ -84,6 +86,7 @@ export default function SafetyCenterScreen() {
           {list}
         </SettingsSection>
         <SettingsSection>
+          <SettingsRow label={t('safety.contacts.title')} onPress={() => router.push('/safety/contacts')} />
           <SettingsRow label={t('safety.guidelines')} onPress={() => openLegal('community-guidelines')} />
         </SettingsSection>
       </ScrollView>

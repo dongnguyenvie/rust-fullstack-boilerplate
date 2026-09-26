@@ -101,3 +101,43 @@ model OffensiveSendConfirmation {
   @@index([createdAt])
   @@map("offensive_send_confirmations")
 }
+
+// Block contacts (SAF-47..57): hashes of phone numbers / emails a member picked
+// from their phone book. Hashes only, never names. Replaced whole on re-sync.
+model ContactBlock {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  ownerId       String   @map("owner_id") @db.Uuid
+  /// PHONE | EMAIL
+  kind          String
+  /// SHA-256 hex of "<pepper>:<kind>:<value>" computed on the device.
+  hash          String
+  pepperVersion String   @map("pepper_version")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@unique([ownerId, kind, hash])
+  @@index([kind, hash, pepperVersion])
+  @@map("contact_blocks")
+}
+
+// Same hash of every member's own phone / email identities, so contact blocks
+// can be matched in SQL (SAF-51).
+model ContactIdentityHash {
+  id            String @id @default(uuid(7)) @db.Uuid
+  userId        String @map("user_id") @db.Uuid
+  kind          String
+  hash          String
+  pepperVersion String @map("pepper_version")
+
+  @@unique([userId, kind, hash, pepperVersion])
+  @@index([kind, hash, pepperVersion])
+  @@map("contact_identity_hashes")
+}
+
+// When a member's identities were last hashed into the index (SAF-54).
+model ContactIndexState {
+  userId        String   @id @map("user_id") @db.Uuid
+  pepperVersion String   @map("pepper_version")
+  indexedAt     DateTime @default(now()) @map("indexed_at") @db.Timestamptz(6)
+
+  @@map("contact_index_states")
+}
