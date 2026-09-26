@@ -6,6 +6,8 @@ export interface BanListQuery {
   email: string | null;
   /** `google:<sub>` / `apple:<sub>`; null for plain email sign-in. */
   subject: string | null;
+  /** E.164 phone number (ACC-156); omitted by callers that have none. */
+  phone?: string | null;
 }
 
 export interface BanListChecker {

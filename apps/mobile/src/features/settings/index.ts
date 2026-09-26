@@ -7,6 +7,7 @@ export {
   useDeleteAccount,
   useEmailChange,
   useIdentities,
+  usePhoneChange,
   useSettingsMe,
   useSignOutEverywhere,
 } from './use-settings';

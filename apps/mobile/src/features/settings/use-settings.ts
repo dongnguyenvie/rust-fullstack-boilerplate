@@ -9,6 +9,7 @@ import { sessionStore } from '@/features/session';
 import { resetAnalytics } from '@/lib/observability';
 import {
   ConfirmEmailChangeMutation,
+  ConfirmPhoneChangeMutation,
   DeleteAccountMutation,
   DownloadDataExportMutation,
   MyDataExportQuery,
@@ -16,6 +17,7 @@ import {
   LinkAppleIdentityMutation,
   LinkGoogleIdentityMutation,
   RequestEmailChangeMutation,
+  RequestPhoneChangeMutation,
   SettingsMeQuery,
   SignOutEverywhereMutation,
   UnlinkIdentityMutation,
@@ -32,6 +34,7 @@ export function useSettingsMe() {
   return {
     email: data?.me.email ?? null,
     identities: data?.myIdentities ?? [],
+    phone: data?.myIdentities.find((i) => i.provider === 'PHONE')?.phone ?? null,
     loading: fetching && !data,
     error: data ? null : error ? toError(error) : null,
     reload: () => refetch({ requestPolicy: 'network-only' }),
@@ -73,6 +76,39 @@ export function useEmailChange() {
   const confirm = (code: string): Promise<Result> =>
     busy(async () => {
       const { data, error } = await client.mutation(ConfirmEmailChangeMutation, { input: { code } }).toPromise();
+      if (!data) return { ok: false, error: toError(error) };
+      await client.query(SettingsMeQuery, {}, { requestPolicy: 'network-only' }).toPromise();
+      return { ok: true };
+    });
+
+  return { request, confirm, fetching };
+}
+
+/** ACC-157, ACC-158: OTP to the new number, then the code adds (or replaces) the phone identity. */
+export function usePhoneChange() {
+  const client = useClient();
+  const [fetching, setFetching] = useState(false);
+
+  async function busy<T>(work: () => Promise<T>): Promise<T> {
+    setFetching(true);
+    try {
+      return await work();
+    } finally {
+      setFetching(false);
+    }
+  }
+
+  const request = (newPhone: string, country: string, locale: Locale): Promise<Result<{ resendAvailableAt: string }>> =>
+    busy(async () => {
+      const { data, error } = await client
+        .mutation(RequestPhoneChangeMutation, { input: { newPhone, country, locale: locale === 'vi' ? 'VI' : 'EN' } })
+        .toPromise();
+      return data ? { ok: true, resendAvailableAt: data.requestPhoneChange.resendAvailableAt } : { ok: false, error: toError(error) };
+    });
+
+  const confirm = (code: string): Promise<Result> =>
+    busy(async () => {
+      const { data, error } = await client.mutation(ConfirmPhoneChangeMutation, { input: { code } }).toPromise();
       if (!data) return { ok: false, error: toError(error) };
       await client.query(SettingsMeQuery, {}, { requestPolicy: 'network-only' }).toPromise();
       return { ok: true };

@@ -27,7 +27,7 @@ export type AnalyticsEventName = (typeof AnalyticsEvent)[keyof typeof AnalyticsE
 /** Properties each client event may carry; never free text, email or names (ENG-10). */
 export interface AnalyticsEventProperties {
   [AnalyticsEvent.APP_OPENED]: Record<string, never>;
-  [AnalyticsEvent.SIGN_IN_STARTED]: { method: 'email' | 'google' | 'apple' };
+  [AnalyticsEvent.SIGN_IN_STARTED]: { method: 'email' | 'phone' | 'google' | 'apple' };
   [AnalyticsEvent.ONBOARDING_STEP_VIEWED]: { step: string };
   [AnalyticsEvent.PUSH_PERMISSION_RESULT]: { result: 'granted' | 'denied' | 'skipped' };
   [AnalyticsEvent.PAYWALL_VIEWED]: { entry_point: string };
@@ -37,7 +37,7 @@ export interface AnalyticsEventProperties {
   [AnalyticsEvent.DECK_VIEWED]: Record<string, never>;
   [AnalyticsEvent.PROFILE_OPENED]: { source: string };
   [AnalyticsEvent.SUPPORT_SUBMITTED]: { category: string };
-  [AnalyticsEvent.SIGNED_UP]: { method: 'email' | 'google' | 'apple' };
+  [AnalyticsEvent.SIGNED_UP]: { method: 'email' | 'phone' | 'google' | 'apple' };
   [AnalyticsEvent.ONBOARDING_COMPLETED]: { photo_count: number; seconds_since_sign_up: number };
   [AnalyticsEvent.MATCH_CREATED]: { is_super_like: boolean };
   [AnalyticsEvent.FIRST_MESSAGE_SENT]: { type: 'text' | 'photo' };

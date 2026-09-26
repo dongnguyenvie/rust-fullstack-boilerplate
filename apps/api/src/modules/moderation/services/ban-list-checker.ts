@@ -15,7 +15,7 @@ export interface BanValue {
 
 /**
  * The ban list (ACC-70..73, MOD-20..24): `HMAC-SHA256(secret, value)` of the
- * canonical email and `google:<sub>` / `apple:<sub>`. Auth binds
+ * canonical email, E.164 phone and `google:<sub>` / `apple:<sub>`. Auth binds
  * `BAN_LIST_CHECKER` to this class with `useClass`; it needs only global
  * providers, so auth never imports the moderation module.
  */
@@ -26,10 +26,11 @@ export class ModerationBanListChecker implements BanListChecker {
     private readonly config: ConfigService,
   ) {}
 
-  async isBanned({ email, subject }: BanListQuery): Promise<boolean> {
+  async isBanned({ email, subject, phone }: BanListQuery): Promise<boolean> {
     const hashes: string[] = [];
     if (email) hashes.push(this.hash(canonicalEmail(email)));
     if (subject) hashes.push(this.hash(subject));
+    if (phone) hashes.push(this.hash(phone));
     if (!hashes.length) return false;
     const hit = await this.prisma.banEntry.findFirst({ where: { valueHash: { in: hashes } }, select: { id: true } });
     return !!hit;
@@ -49,7 +50,9 @@ export class ModerationBanListChecker implements BanListChecker {
     addEmail(user?.email);
     for (const identity of identities) {
       addEmail(identity.email);
-      if (identity.provider !== AuthProvider.EMAIL) {
+      if (identity.provider === AuthProvider.PHONE) {
+        values.set(identity.providerUserId, BanEntryKind.PHONE);
+      } else if (identity.provider !== AuthProvider.EMAIL) {
         values.set(`${identity.provider.toLowerCase()}:${identity.providerUserId}`, BanEntryKind.PROVIDER_SUBJECT);
       }
     }

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ROUTES } from '~/config/routes';
-import type { EmailChallenge } from '~/modules/auth/auth-types';
+import type { CodeChallenge } from '~/modules/auth/auth-types';
 
 definePageMeta({ layout: 'auth' });
 
@@ -8,11 +8,13 @@ const { t } = useI18n();
 useHead({ title: () => `${t('auth.signInTitle')} · ${t('brand.name')}` });
 
 /** Email first, then the code sent to it (ACC-122). */
-const challenge = ref<EmailChallenge | null>(null);
+const challenge = ref<CodeChallenge | null>(null);
 const lastEmail = ref('');
+/** ACC-150: the phone form replaces the email form until the member goes back. */
+const usePhone = ref(false);
 
-function onSent(next: EmailChallenge) {
-  lastEmail.value = next.email;
+function onSent(next: CodeChallenge) {
+  if ('email' in next) lastEmail.value = next.email;
   challenge.value = next;
 }
 </script>
@@ -36,7 +38,11 @@ function onSent(next: EmailChallenge) {
           <span>{{ $t('auth.or') }}</span>
           <Separator class="flex-1" />
         </div>
-        <AuthEmailStep :initial-email="lastEmail" @sent="onSent" />
+        <AuthPhoneStep v-if="usePhone" @sent="onSent" />
+        <AuthEmailStep v-else :initial-email="lastEmail" @sent="onSent" />
+        <Button type="button" variant="link" class="h-auto p-0 text-sm" @click="usePhone = !usePhone">
+          {{ usePhone ? $t('auth.phone.useEmail') : $t('auth.phone.usePhone') }}
+        </Button>
       </template>
     </CardContent>
     <CardFooter class="flex flex-col gap-2">

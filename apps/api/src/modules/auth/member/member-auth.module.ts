@@ -9,6 +9,10 @@ import { BAN_LIST_CHECKER } from '../services/ban-list';
 import { ConsentService } from '../services/consent.service';
 import { IdentityTokenService } from '../services/identity-token.service';
 import { OtpService } from '../services/otp.service';
+import { PhoneOtpService } from '../services/phone-otp.service';
+import { SMS_PROVIDER } from '../sms/sms-provider';
+import { StubSmsProvider } from '../sms/stub-sms.provider';
+import { TwilioSmsProvider } from '../sms/twilio-sms.provider';
 import { SessionService } from '../services/session.service';
 import { ConsentGuard, MemberAuthGuard } from '../guards/member-auth.guard';
 import { MemberJwtStrategy } from '../strategies/member-jwt.strategy';
@@ -36,6 +40,20 @@ import { MemberAuthService } from './member-auth.service';
   ],
   providers: [
     OtpService,
+    PhoneOtpService,
+    StubSmsProvider,
+    TwilioSmsProvider,
+    {
+      provide: SMS_PROVIDER,
+      inject: [ConfigService, StubSmsProvider, TwilioSmsProvider],
+      useFactory: (config: ConfigService, stub: StubSmsProvider, twilio: TwilioSmsProvider) => {
+        const name = config.get<string>('sms.provider');
+        if (name === 'twilio') return twilio;
+        // ACC-155: the stub logs codes, so a production boot with it must fail.
+        if (process.env.NODE_ENV === 'production') throw new Error('SMS_PROVIDER=stub is not allowed in production');
+        return stub;
+      },
+    },
     IdentityTokenService,
     AppleGrantService,
     SessionService,
@@ -48,6 +66,6 @@ import { MemberAuthService } from './member-auth.service';
     // The moderation ban list (ACC-70..73); it needs only global providers.
     { provide: BAN_LIST_CHECKER, useClass: ModerationBanListChecker },
   ],
-  exports: [SessionService, ConsentService, OtpService, IdentityTokenService, AppleGrantService, MemberAuthService, MemberAuthGuard, ConsentGuard, BAN_LIST_CHECKER],
+  exports: [SessionService, ConsentService, OtpService, PhoneOtpService, IdentityTokenService, AppleGrantService, MemberAuthService, MemberAuthGuard, ConsentGuard, BAN_LIST_CHECKER],
 })
 export class MemberAuthModule {}

@@ -1,6 +1,6 @@
 import { Field, InputType, ObjectType } from '@nestjs/graphql';
 import { Type } from 'class-transformer';
-import { IsEnum, IsIn, IsOptional, IsString, IsUUID, MaxLength, ValidateNested } from 'class-validator';
+import { IsEnum, IsIn, IsOptional, Length, IsString, IsUUID, MaxLength, ValidateNested } from 'class-validator';
 import { DevicePlatform, MemberStatus } from '@repo/core';
 
 @InputType()
@@ -22,6 +22,30 @@ export class ConsentInput {
 export class RequestEmailOtpInput {
   @Field() @IsString() @MaxLength(320) email: string;
   @Field({ defaultValue: 'en' }) @IsIn(['en', 'vi']) locale: 'en' | 'vi';
+}
+
+@InputType()
+export class RequestPhoneOtpInput {
+  /** International (`+84 912 345 678`) or national digits together with `country`. */
+  @Field() @IsString() @MaxLength(32) phone: string;
+  /** ISO 3166-1 alpha-2 of the picked country; used when `phone` has no `+`. */
+  @Field({ nullable: true }) @IsOptional() @IsString() @Length(2, 2) country?: string;
+  @Field({ defaultValue: 'en' }) @IsIn(['en', 'vi']) locale: 'en' | 'vi';
+}
+
+@InputType()
+export class VerifyPhoneOtpInput {
+  @Field() @IsUUID() challengeId: string;
+  @Field() @IsString() @MaxLength(16) code: string;
+  @Field(() => ConsentInput, { nullable: true }) @IsOptional() @ValidateNested() @Type(() => ConsentInput) consent?: ConsentInput;
+  @Field(() => DeviceInput) @ValidateNested() @Type(() => DeviceInput) device: DeviceInput;
+}
+
+@ObjectType()
+export class PhoneCountry {
+  @Field() code: string;
+  /** Calling code without `+`, e.g. `84`. */
+  @Field() dialCode: string;
 }
 
 @InputType()
@@ -74,7 +98,7 @@ export class EmailOtpChallenge {
 @ObjectType()
 export class AuthUser {
   @Field() id: string;
-  @Field() email: string;
+  @Field(() => String, { nullable: true }) email: string | null;
   @Field(() => String, { nullable: true }) name: string | null;
   @Field(() => MemberStatus) status: MemberStatus;
 }

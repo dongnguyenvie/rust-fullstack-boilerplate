@@ -11,10 +11,13 @@ import {
   EmailOtpChallenge,
   MemberSession,
   RefreshSessionInput,
+  PhoneCountry,
   RequestEmailOtpInput,
+  RequestPhoneOtpInput,
   SignInWithAppleInput,
   SignInWithGoogleInput,
   VerifyEmailOtpInput,
+  VerifyPhoneOtpInput,
 } from './member-auth.dto';
 
 @Resolver()
@@ -30,6 +33,23 @@ export class MemberAuthResolver {
   @Mutation(() => AuthPayload)
   verifyEmailOtp(@Args('input') input: VerifyEmailOtpInput, @ClientMetaParam() meta: ClientMeta) {
     return this.auth.verifyEmailOtp(input.challengeId, input.code, { consent: input.consent, device: input.device, meta });
+  }
+
+  @Mutation(() => EmailOtpChallenge)
+  requestPhoneOtp(@Args('input') input: RequestPhoneOtpInput, @ClientMetaParam() meta: ClientMeta) {
+    return this.auth.requestPhoneOtp(input.phone, input.country, input.locale, meta.ip ?? 'unknown');
+  }
+
+  @PublicRateLimit('member.verifyPhoneOtp')
+  @Mutation(() => AuthPayload)
+  verifyPhoneOtp(@Args('input') input: VerifyPhoneOtpInput, @ClientMetaParam() meta: ClientMeta) {
+    return this.auth.verifyPhoneOtp(input.challengeId, input.code, { consent: input.consent, device: input.device, meta });
+  }
+
+  /** ACC-151: the countries the pickers offer. */
+  @Query(() => [PhoneCountry])
+  phoneCountries() {
+    return this.auth.phoneCountries();
   }
 
   @PublicRateLimit('member.signInWithGoogle')

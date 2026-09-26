@@ -50,7 +50,21 @@ export const configuration = () => {
       // Compared strictly against `'true'` so a stray spelling never disables auth.
       bypass: process.env.BYPASS_AUTH === 'true',
     },
-    // Member sign-in (email OTP, Google, Apple) and device sessions.
+    // SMS for phone sign-in (ACC-150..155). `stub` logs the code and is refused in production.
+    sms: {
+      provider: process.env.SMS_PROVIDER || (process.env.NODE_ENV === 'production' ? 'twilio' : 'stub'),
+      allowedCountries: (process.env.SMS_ALLOWED_COUNTRIES || 'VN')
+        .split(',')
+        .map((c) => c.trim().toUpperCase())
+        .filter(Boolean),
+      twilio: {
+        accountSid: process.env.TWILIO_ACCOUNT_SID || '',
+        authToken: process.env.TWILIO_AUTH_TOKEN || '',
+        messagingServiceSid: process.env.TWILIO_MESSAGING_SERVICE_SID || '',
+        from: process.env.TWILIO_FROM || '',
+      },
+    },
+    // Member sign-in (email OTP, phone OTP, Google, Apple) and device sessions.
     memberAuth: {
       accessTtlS: intFromEnv('AUTH_ACCESS_TTL_S', 15 * 60),
       refreshTtlDays: intFromEnv('AUTH_REFRESH_TTL_DAYS', 30),

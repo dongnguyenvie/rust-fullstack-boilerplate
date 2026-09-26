@@ -14,7 +14,9 @@ export class OnboardingStatus {
 @ObjectType()
 export class Me {
   @Field(() => ID) id: string;
-  @Field() email: string;
+  /** Null for a member who signed up with a phone number only (ACC-152). */
+  @Field(() => String, { nullable: true }) email: string | null;
+  @Field(() => String, { nullable: true }) phone: string | null;
   @Field(() => MemberStatus) status: MemberStatus;
   @Field(() => String, { nullable: true }) firstName: string | null;
   @Field(() => CalendarDateScalar, { nullable: true }) birthday: string | null;
@@ -35,6 +37,8 @@ export class MemberIdentity {
   @Field(() => ID) id: string;
   @Field(() => AuthProvider) provider: AuthProvider;
   @Field(() => String, { nullable: true }) email: string | null;
+  /** E.164, PHONE identity only. */
+  @Field(() => String, { nullable: true }) phone: string | null;
   @Field(() => Date) createdAt: Date;
 }
 

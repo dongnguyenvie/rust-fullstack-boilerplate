@@ -1,3 +1,5 @@
+import { randomUUID } from 'crypto';
+import { getCountryCallingCode, type CountryCode } from 'libphonenumber-js';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { AuthErrorCode, AuthProvider, MemberStatus } from '@repo/core';
@@ -8,12 +10,13 @@ import { isUniqueViolation } from '@modules/@shared/utils/unique-violation.util'
 import { AUTH_EVENTS, type SignedOutEvent, type SignedOutEverywhereEvent, type SignedUpEvent } from '../auth.events';
 import { AuthError } from '../errors/auth-error';
 import { assertSignInAllowed, DELETION_GRACE_DAYS } from '../utils/account-status';
-import { canonicalEmail } from '../utils/email.util';
+import { canonicalEmail, isPhoneUserEmail, phoneUserEmail } from '../utils/email.util';
 import { BAN_LIST_CHECKER, BanListChecker } from '../services/ban-list';
 import { ConsentService, ConsentVersions } from '../services/consent.service';
 import { AppleGrantService } from '../services/apple-grant.service';
 import { IdentityTokenService } from '../services/identity-token.service';
 import { OtpService } from '../services/otp.service';
+import { PhoneOtpService } from '../services/phone-otp.service';
 import { ClientMeta, DeviceInfo, SessionService } from '../services/session.service';
 
 interface VerifiedSignIn {
@@ -39,6 +42,7 @@ export class MemberAuthService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly otp: OtpService,
+    private readonly phoneOtp: PhoneOtpService,
     private readonly tokens: IdentityTokenService,
     private readonly sessions: SessionService,
     private readonly consents: ConsentService,
@@ -55,6 +59,21 @@ export class MemberAuthService {
   async verifyEmailOtp(challengeId: string, code: string, ctx: SignInContext) {
     const email = await this.otp.verify(challengeId, code);
     return this.signIn({ provider: AuthProvider.EMAIL, subject: email, email, emailVerified: true, name: null }, ctx);
+  }
+
+  /** ACC-152. `country` is the picker's ISO code, used when the number has no `+`. */
+  async requestPhoneOtp(phone: string, country: string | undefined, locale: 'en' | 'vi', ip: string) {
+    const { challengeId, resendAvailableAt } = await this.phoneOtp.request(phone, country, locale, ip);
+    return { challengeId, resendAvailableAt };
+  }
+
+  phoneCountries() {
+    return this.phoneOtp.allowedCountries().map((code) => ({ code, dialCode: getCountryCallingCode(code as CountryCode) }));
+  }
+
+  async verifyPhoneOtp(challengeId: string, code: string, ctx: SignInContext) {
+    const phone = await this.phoneOtp.verify(challengeId, code);
+    return this.signIn({ provider: AuthProvider.PHONE, subject: phone, email: null, emailVerified: false, name: null }, ctx);
   }
 
   async signInWithGoogle(idToken: string, ctx: SignInContext) {
@@ -137,10 +156,12 @@ export class MemberAuthService {
   }
 
   private async signIn(verified: VerifiedSignIn, ctx: SignInContext, retried = false) {
-    const subject = verified.provider === AuthProvider.EMAIL ? null : `${verified.provider.toLowerCase()}:${verified.subject}`;
+    const subject = verified.provider === AuthProvider.EMAIL || verified.provider === AuthProvider.PHONE ? null : `${verified.provider.toLowerCase()}:${verified.subject}`;
+    const isPhone = verified.provider === AuthProvider.PHONE;
     const banned = await this.banList.isBanned({
       email: verified.email ? canonicalEmail(verified.email) : null,
-      subject,
+      subject: isPhone ? null : subject,
+      phone: isPhone ? verified.subject : null,
     });
     if (banned) throw new AuthError(AuthErrorCode.ACCOUNT_BANNED);
 
@@ -196,20 +217,25 @@ export class MemberAuthService {
 
     // ACC-25: no user row without the current consent.
     await this.consents.assertCurrent(ctx.consent);
-    if (!verified.email) throw new AuthError(AuthErrorCode.INVALID_ID_TOKEN);
+    const isPhone = verified.provider === AuthProvider.PHONE;
+    if (!verified.email && !isPhone) throw new AuthError(AuthErrorCode.INVALID_ID_TOKEN);
     const consent = ctx.consent as ConsentVersions;
-    const email = verified.email;
+    const id = randomUUID();
+    // ACC-152: a phone-only user has no email; `users.email` is required and unique, so it holds a placeholder.
+    const email = verified.email ?? phoneUserEmail(id);
     const created = await this.prisma.$transaction(async (tx) => {
       const row = await tx.user.create({
         data: {
+          id,
           email,
+          phone: isPhone ? verified.subject : null,
           name: verified.name,
           status: MemberStatus.ONBOARDING,
           identities: {
             create: {
               provider: verified.provider,
               providerUserId: verified.subject,
-              email,
+              email: verified.email,
               emailVerified: verified.emailVerified,
             },
           },
@@ -242,6 +268,6 @@ export class MemberAuthService {
   }
 
   private toAuthUser(user: MemberRow) {
-    return { id: user.id, email: user.email, name: user.name, status: user.status as MemberStatus };
+    return { id: user.id, email: isPhoneUserEmail(user.email) ? null : user.email, name: user.name, status: user.status as MemberStatus };
   }
 }

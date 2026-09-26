@@ -1,6 +1,6 @@
 ---
 title: Accounts
-description: Sign-in with email OTP, Google and Apple; linked identities, consent, device sessions, recovery, change email, delete account, ban list, admin accounts.
+description: Sign-in with email OTP, phone SMS OTP, Google and Apple; linked identities, consent, device sessions, recovery, change email, delete account, ban list, admin accounts.
 order: 11
 depends_on: ['heart-flint/_index']
 ---
@@ -80,7 +80,7 @@ one or more **sessions** (one per device), and — for members — one profile
 
 ## Identities
 
-- **ACC-20** A user has 1–3 identities: at most one `email`, one `google`, one
+- **ACC-20** A user has 1–4 identities: at most one `email`, one `phone`, one `google`, one
   `apple`. An email (lower-cased) and a `(provider, sub)` belong to at most one
   user (unique constraints).
 - **ACC-21** A signed-in member can link another identity from Settings: Google /
@@ -195,6 +195,69 @@ one or more **sessions** (one per device), and — for members — one profile
   (ACC-20) uses the plain lower-cased email, not the canonical one.
 - **ACC-74** The under-18 block (P1.2) uses the same hash list with an expiry of
   365 days.
+
+## Phone sign-in
+
+- **ACC-150** A phone number is a fourth sign-in method (`PHONE` identity, at most one per
+  user, unique across users). The client sends the number in international form (country
+  picker plus national number, typed as `+84 912 345 678` or national digits with the
+  picked country). The API parses it with `libphonenumber-js`, rejects what is not a valid
+  mobile number → `INVALID_PHONE`, and stores the **E.164** form (`+84912345678`) as
+  `provider_user_id` and in `users.phone`. Spaces, dashes, brackets and a trunk `0` never
+  reach the database.
+- **ACC-151** Country allowlist: only numbers of the countries in `SMS_ALLOWED_COUNTRIES`
+  (ISO codes, default `VN`) can receive a code → `PHONE_COUNTRY_NOT_ALLOWED`. This is the
+  main SMS-pumping defence; the list grows with the launch markets. The mobile and web
+  pickers list only these countries (`phoneCountries` query).
+- **ACC-152** `requestPhoneOtp(phone, locale)` and `verifyPhoneOtp(challengeId, code, consent?, device)`
+  mirror ACC-1 / ACC-10. The OTP rules are the email ones, shared in `OtpService`: 6-digit
+  CSPRNG code (ACC-3), 10 min TTL (ACC-4), HMAC-hashed with the challenge id (ACC-5),
+  5 attempts (ACC-6), 60 s cooldown per number (ACC-7), a new code kills older open
+  challenges for that number (ACC-8). The response is identical whether or not the number
+  belongs to an account or is banned (ACC-2); a ban shows only after the code is verified.
+  A correct code signs in to the user owning the number, or creates a user in status
+  `onboarding` (consent required, ACC-25). A phone-only user has no email: `users.email`
+  holds the placeholder `phone-<userId>@phone.invalid` (never mailed, never shown, `.invalid`
+  is skipped by the ban list), and `AuthUser.email` / `Me.email` are null.
+- **ACC-153** Limits (rolling windows, `RATE_LIMITED` with `retryAfterSeconds`): per number
+  5 codes / 24 h; per IP 10 / hour and 30 / day; per prefix (calling code plus the first
+  4 national digits) 60 / hour and 300 / day; per country 2000 / day. Limits are checked
+  before the SMS is sent; a refused request sends nothing.
+- **ACC-154** Spike alert: when any prefix or country counter passes 50%
+  of its cap the API logs `sms_spike` at error level once per window (picked up by the
+  error tracker); at the cap, requests are refused (ACC-153). Delivery failures are
+  logged with the provider message id, never the code.
+- **ACC-155** Provider: `SmsProvider` interface (`send(toE164, body)`), chosen by
+  `SMS_PROVIDER`: `stub` (default outside production; logs the message including the code,
+  and **refuses to start in production**) or `twilio` (Twilio Programmable Messaging,
+  plain REST: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_MESSAGING_SERVICE_SID` or
+  `TWILIO_FROM`). Verify is not used because the code is generated and checked by our own
+  `OtpService`. Another gateway (e.g. eSMS for Vietnam) is a new class behind the same
+  interface. The SMS text is `<code> is your Heart Flint code. It expires in 10 minutes.`
+  in EN or VI per the `locale`.
+- **ACC-156** Ban list: banning a user adds every phone identity as
+  `HMAC-SHA256(secret, E.164)` with kind `PHONE` (ACC-70). Verifying a code, linking and
+  changing check the hash first → `ACCOUNT_BANNED` (ACC-71, ACC-72) and create / change
+  nothing. Admins can add a raw phone (hashRaw keeps `+` and digits only).
+- **ACC-157** Link phone (Settings): `requestPhoneLink(phone, locale)` then
+  `confirmPhoneLink(code)`. It adds the `PHONE` identity. A number that belongs to another
+  user → `IDENTITY_IN_USE`; banned → `ACCOUNT_BANNED`.
+- **ACC-158** Change phone: the same two calls when the member already has a phone identity.
+  The OTP goes to the **new** number; on success the identity is replaced. No SMS notice is
+  sent to the old number (cost, and it may be the number that was lost).
+- **ACC-159** Recovery: a member who lost the phone signs in with a linked Google / Apple /
+  email identity (ACC-45) and changes the number (ACC-158). A phone-only member has no
+  self-service recovery (ACC-46); the sign-in screen links to Support. Unlinking the phone
+  follows ACC-22. Carriers recycle numbers; a number returned to the carrier and re-registered
+  by someone else can sign in to the old account, which is accepted and mitigated only by
+  the member linking a second method.
+- **ACC-160** Clients: phone entry has a country picker (allowed countries only, default
+  from the device region else `VN`), a national-number field and a "Send code" button. The
+  code field uses `textContentType="oneTimeCode"` / `autoComplete="sms-otp"` (iOS and Android
+  autofill; on Android the SMS carries the app hash when one is configured), submits on the
+  6th digit, counts down to `resendAvailableAt`. Errors reuse the email texts plus
+  `INVALID_PHONE` and `PHONE_COUNTRY_NOT_ALLOWED`. Welcome adds "Continue with phone".
+  Settings shows the phone with "Change" and, if absent, "Add phone number".
 
 ## Admin accounts
 
@@ -417,7 +480,6 @@ A member can ask for a copy of their personal data and gets a download link by e
 
 ## Post-MVP
 
-- Phone number + SMS OTP sign-in (ban list then also stores phone hashes).
 - Sign in with Facebook.
 
 ## Error codes
@@ -425,6 +487,7 @@ A member can ask for a copy of their personal data and gets a download link by e
 | Code | Rule |
 |---|---|
 | `INVALID_EMAIL` | ACC-1 |
+| `INVALID_PHONE` / `PHONE_COUNTRY_NOT_ALLOWED` | ACC-150, ACC-151 |
 | `OTP_EXPIRED` | ACC-4 |
 | `OTP_INVALID` | ACC-6 |
 | `OTP_LOCKED` | ACC-6 |

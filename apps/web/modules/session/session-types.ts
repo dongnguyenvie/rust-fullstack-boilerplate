@@ -22,6 +22,8 @@ export interface ClientSession {
 /** Sign-in methods and the API mutation each one maps to (ACC-10, ACC-13, ACC-103). */
 export const SIGN_IN_MUTATIONS = {
   emailOtp: 'verifyEmailOtp',
+  /** ACC-150: the SMS code. */
+  phoneOtp: 'verifyPhoneOtp',
   google: 'signInWithGoogle',
   apple: 'signInWithApple',
   /** ACC-103: the `restoreToken` from an `ACCOUNT_PENDING_DELETION` sign-in. */

@@ -29,6 +29,8 @@ export function readAuthError(error: CombinedError): AuthError {
 const KNOWN = new Set([
   'NETWORK',
   'INVALID_EMAIL',
+  'INVALID_PHONE',
+  'PHONE_COUNTRY_NOT_ALLOWED',
   'OTP_EXPIRED',
   'OTP_INVALID',
   'OTP_LOCKED',

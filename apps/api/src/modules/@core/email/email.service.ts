@@ -21,6 +21,8 @@ export class EmailService implements IEmailService {
     props: EmailTemplates[K],
     options: SendEmailOptions = {},
   ): Promise<void> {
+    // `.invalid` is the placeholder of phone-only members and purged accounts: nobody to mail.
+    if (to.endsWith('.invalid')) return;
     await this.queue.add(JOB_NAMES.mailSend, { template, to, props } as MailJob, {
       priority: options.highPriority ? 1 : undefined,
     });

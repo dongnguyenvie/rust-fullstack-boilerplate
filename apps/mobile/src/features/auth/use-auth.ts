@@ -1,18 +1,21 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useClient, useMutation } from 'urql';
+import { useClient, useMutation, useQuery } from 'urql';
 import { getClientInfo, sessionStore, useSession } from '@/features/session';
 import { AnalyticsEvent, track } from '@/lib/observability';
 import type { AuthPayloadFieldsFragment, DeviceInput } from '@/graphql/graphql';
 import { getAppleCredential } from './apple';
 import {
   AcceptConsentMutation,
+  PhoneCountriesQuery,
+  RequestPhoneOtpMutation,
   RequestEmailOtpMutation,
   RestoreAccountMutation,
   SignInWithAppleMutation,
   SignInWithGoogleMutation,
   VerifyEmailOtpMutation,
+  VerifyPhoneOtpMutation,
 } from './auth.graphql';
 import { fetchCurrentConsent } from './consent';
 import { authErrorMessage, readAuthError, type AuthError } from './errors';
@@ -76,6 +79,44 @@ export function useVerifyEmailOtp() {
     return { ok: true };
   }
   return { verifyEmailOtp, fetching };
+}
+
+/** ACC-151: the countries the picker offers; `VN` until the query answers. */
+export function usePhoneCountries() {
+  const [{ data }] = useQuery({ query: PhoneCountriesQuery });
+  return data?.phoneCountries ?? [{ code: 'VN', dialCode: '84' }];
+}
+
+/** ACC-152: `phone` is what the member typed, `country` the picked ISO code. */
+export function useRequestPhoneOtp() {
+  const { i18n } = useTranslation();
+  const [{ fetching }, run] = useMutation(RequestPhoneOtpMutation);
+  async function requestPhoneOtp(phone: string, country: string): Promise<Result<{ challengeId: string; resendAvailableAt: string }>> {
+    const locale = i18n.language === 'vi' ? 'vi' : 'en';
+    const { data, error } = await run({ input: { phone, country, locale } });
+    if (!data) return { ok: false, error: error ? readAuthError(error) : { code: 'UNKNOWN' } };
+    return { ok: true, ...data.requestPhoneOtp };
+  }
+  return { requestPhoneOtp, fetching };
+}
+
+export function useVerifyPhoneOtp() {
+  const client = useClient();
+  const [{ fetching }, run] = useMutation(VerifyPhoneOtpMutation);
+  const complete = useCompleteSignIn();
+  const openRestore = useOpenRestore();
+  async function verifyPhoneOtp(challengeId: string, code: string): Promise<Result> {
+    const consent = await fetchCurrentConsent(client);
+    const { data, error } = await run({ input: { challengeId, code, consent, device: deviceInput() } });
+    if (!data) {
+      const authError: AuthError = error ? readAuthError(error) : { code: 'UNKNOWN' };
+      openRestore(authError);
+      return { ok: false, error: authError };
+    }
+    await complete(data.verifyPhoneOtp);
+    return { ok: true };
+  }
+  return { verifyPhoneOtp, fetching };
 }
 
 /** Google and Apple buttons on Welcome: native sheet → API; `error` is a translated message. */

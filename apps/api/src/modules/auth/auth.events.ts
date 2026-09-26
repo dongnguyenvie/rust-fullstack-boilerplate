@@ -19,5 +19,5 @@ export interface SignedOutEverywhereEvent {
 
 export interface SignedUpEvent {
   userId: string;
-  method: 'email' | 'google' | 'apple';
+  method: 'email' | 'phone' | 'google' | 'apple';
 }

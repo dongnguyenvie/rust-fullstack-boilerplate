@@ -11,6 +11,7 @@ export const SettingsMeQuery = graphql(`
       id
       provider
       email
+      phone
       createdAt
     }
   }
@@ -34,6 +35,21 @@ export const RequestEmailChangeMutation = graphql(`
   }
 `);
 
+export const RequestPhoneChangeMutation = graphql(`
+  mutation RequestPhoneChange($input: RequestPhoneChangeInput!) {
+    requestPhoneChange(input: $input) {
+      expiresAt
+      resendAvailableAt
+    }
+  }
+`);
+
+export const ConfirmPhoneChangeMutation = graphql(`
+  mutation ConfirmPhoneChange($input: ConfirmPhoneChangeInput!) {
+    confirmPhoneChange(input: $input)
+  }
+`);
+
 export const ConfirmEmailChangeMutation = graphql(`
   mutation ConfirmEmailChange($input: ConfirmEmailChangeInput!) {
     confirmEmailChange(input: $input)
@@ -46,6 +62,7 @@ export const LinkGoogleIdentityMutation = graphql(`
       id
       provider
       email
+      phone
       createdAt
     }
   }
@@ -57,6 +74,7 @@ export const LinkAppleIdentityMutation = graphql(`
       id
       provider
       email
+      phone
       createdAt
     }
   }

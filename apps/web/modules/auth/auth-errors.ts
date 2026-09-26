@@ -15,6 +15,8 @@ export function isAuthFailure(value: unknown): value is AuthFailure {
 /** Codes with their own message under `auth.errors.*`; anything else reads as `generic`. */
 const KNOWN_CODES = [
   'INVALID_EMAIL',
+  'INVALID_PHONE',
+  'PHONE_COUNTRY_NOT_ALLOWED',
   'OTP_EXPIRED',
   'OTP_INVALID',
   'OTP_LOCKED',

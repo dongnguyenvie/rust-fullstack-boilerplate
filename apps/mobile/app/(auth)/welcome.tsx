@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { Apple, Flame, Mail } from 'lucide-react-native';
+import { Apple, Flame, Mail, Phone } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { Trans, useTranslation } from 'react-i18next';
@@ -53,6 +53,19 @@ export default function WelcomeScreen() {
         >
           <Mail size={20} color="#FFFFFF" />
           <Text className="text-white">{t('auth.welcome.email')}</Text>
+        </Button>
+        <Button
+          variant="outline"
+          size="lg"
+          className="border-white bg-transparent"
+          disabled={pending !== null}
+          onPress={() => {
+            track(AnalyticsEvent.SIGN_IN_STARTED, { method: 'phone' });
+            router.push('/(auth)/phone');
+          }}
+        >
+          <Phone size={20} color="#FFFFFF" />
+          <Text className="text-white">{t('auth.welcome.phone')}</Text>
         </Button>
         <Text className="pt-2 text-center text-xs text-white/80">
           <Trans

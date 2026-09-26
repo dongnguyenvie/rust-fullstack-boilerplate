@@ -2,12 +2,14 @@ query AccountSettings {
   me {
     id
     email
+    phone
     locale
   }
   myIdentities {
     id
     provider
     email
+    phone
     createdAt
   }
   mySessions {
@@ -36,6 +38,17 @@ mutation RequestEmailChange($input: RequestEmailChangeInput!) {
 
 mutation ConfirmEmailChange($input: ConfirmEmailChangeInput!) {
   confirmEmailChange(input: $input)
+}
+
+mutation RequestPhoneChange($input: RequestPhoneChangeInput!) {
+  requestPhoneChange(input: $input) {
+    expiresAt
+    resendAvailableAt
+  }
+}
+
+mutation ConfirmPhoneChange($input: ConfirmPhoneChangeInput!) {
+  confirmPhoneChange(input: $input)
 }
 
 mutation LinkGoogleIdentity($input: LinkGoogleIdentityInput!) {

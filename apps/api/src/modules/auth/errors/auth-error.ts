@@ -3,6 +3,8 @@ import { AuthErrorCode } from '@repo/core';
 
 const STATUS: Record<AuthErrorCode, HttpStatus> = {
   [AuthErrorCode.INVALID_EMAIL]: HttpStatus.BAD_REQUEST,
+  [AuthErrorCode.INVALID_PHONE]: HttpStatus.BAD_REQUEST,
+  [AuthErrorCode.PHONE_COUNTRY_NOT_ALLOWED]: HttpStatus.BAD_REQUEST,
   [AuthErrorCode.OTP_EXPIRED]: HttpStatus.BAD_REQUEST,
   [AuthErrorCode.OTP_INVALID]: HttpStatus.BAD_REQUEST,
   [AuthErrorCode.OTP_LOCKED]: HttpStatus.BAD_REQUEST,

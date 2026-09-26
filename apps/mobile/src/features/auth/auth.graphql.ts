@@ -32,6 +32,32 @@ export const VerifyEmailOtpMutation = graphql(`
   }
 `);
 
+export const RequestPhoneOtpMutation = graphql(`
+  mutation RequestPhoneOtp($input: RequestPhoneOtpInput!) {
+    requestPhoneOtp(input: $input) {
+      challengeId
+      resendAvailableAt
+    }
+  }
+`);
+
+export const VerifyPhoneOtpMutation = graphql(`
+  mutation VerifyPhoneOtp($input: VerifyPhoneOtpInput!) {
+    verifyPhoneOtp(input: $input) {
+      ...AuthPayloadFields
+    }
+  }
+`);
+
+export const PhoneCountriesQuery = graphql(`
+  query PhoneCountries {
+    phoneCountries {
+      code
+      dialCode
+    }
+  }
+`);
+
 export const SignInWithGoogleMutation = graphql(`
   mutation SignInWithGoogle($input: SignInWithGoogleInput!) {
     signInWithGoogle(input: $input) {

@@ -18,3 +18,19 @@ query LegalDocumentVersions {
     version
   }
 }
+
+# ACC-152: the SMS code goes to the number; `country` is the picker's ISO code.
+mutation RequestPhoneOtp($input: RequestPhoneOtpInput!) {
+  requestPhoneOtp(input: $input) {
+    challengeId
+    resendAvailableAt
+  }
+}
+
+# ACC-153: countries we send SMS to.
+query PhoneCountries {
+  phoneCountries {
+    code
+    dialCode
+  }
+}

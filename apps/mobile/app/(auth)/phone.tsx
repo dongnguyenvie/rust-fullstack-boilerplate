@@ -1,0 +1,77 @@
+import { useRouter } from 'expo-router';
+import { ArrowLeft } from 'lucide-react-native';
+import { useState } from 'react';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Button } from '@/components/ui/button';
+import { Text } from '@/components/ui/text';
+import { authErrorMessage, nationalDigits, PhoneField, usePhoneCountries, useRequestPhoneOtp } from '@/features/auth';
+
+/** ACC-160: country picker + national number → `requestPhoneOtp` → the code screen. */
+export default function PhoneScreen() {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const countries = usePhoneCountries();
+  const [picked, setPicked] = useState<string | null>(null);
+  const [value, setValue] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const { requestPhoneOtp, fetching } = useRequestPhoneOtp();
+  const country = countries.find((c) => c.code === picked) ?? countries[0];
+  const phone = nationalDigits(value);
+
+  async function submit() {
+    if (phone.replace(/\D/g, '').length < 6) {
+      setError(t('auth.errors.INVALID_PHONE'));
+      return;
+    }
+    setError(null);
+    const result = await requestPhoneOtp(phone, country.code);
+    if (!result.ok) {
+      setError(authErrorMessage(t, result.error));
+      return;
+    }
+    router.push({
+      pathname: '/(auth)/code',
+      params: {
+        phone,
+        country: country.code,
+        label: phone.startsWith('+') ? phone : `+${country.dialCode} ${phone}`,
+        challengeId: result.challengeId,
+        resendAvailableAt: result.resendAvailableAt,
+      },
+    });
+  }
+
+  return (
+    <SafeAreaView className="flex-1 bg-background">
+      <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <View className="flex-1 gap-6 px-6 pt-2">
+          <Pressable className="size-10 justify-center" onPress={() => router.back()} aria-label={t('auth.back')}>
+            <ArrowLeft size={24} color="#363636" />
+          </Pressable>
+          <View className="gap-2">
+            <Text className="text-3xl font-extrabold">{t('auth.phone.title')}</Text>
+            <Text className="text-muted-foreground">{t('auth.phone.subtitle')}</Text>
+          </View>
+          <PhoneField
+            countries={countries}
+            country={country}
+            onCountry={(c) => setPicked(c.code)}
+            value={value}
+            onValue={setValue}
+            placeholder={t('auth.phone.placeholder')}
+            onSubmit={submit}
+          />
+          {error ? <Text className="text-pass">{error}</Text> : null}
+        </View>
+        <View className="px-6 pb-6">
+          <Button size="lg" disabled={fetching || phone.length === 0} onPress={submit}>
+            {fetching ? <ActivityIndicator color="#FFFFFF" /> : null}
+            <Text>{t('auth.phone.submit')}</Text>
+          </Button>
+        </View>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}

@@ -48,7 +48,7 @@ export default function SignInMethodsScreen() {
           <SettingsRowWithSeparator key={identity.id} first={index === 0}>
             <SettingsRow
               label={t(`settings.methods.providers.${identity.provider}`)}
-              value={identity.email}
+              value={identity.provider === 'PHONE' ? identity.phone : identity.email}
               trailing={
                 pending === identity.id ? (
                   <ActivityIndicator color={BRAND} />
@@ -63,9 +63,10 @@ export default function SignInMethodsScreen() {
         ))}
       </SettingsSection>
 
-      {!has('EMAIL') || !has('GOOGLE') || (apple && !has('APPLE')) ? (
+      {!has('EMAIL') || !has('PHONE') || !has('GOOGLE') || (apple && !has('APPLE')) ? (
         <SettingsSection title={t('settings.methods.add')}>
           {!has('EMAIL') ? <SettingsRow label={t('settings.methods.addEmail')} onPress={() => router.push('/settings/email')} /> : null}
+          {!has('PHONE') ? <SettingsRow label={t('settings.methods.addPhone')} onPress={() => router.push('/settings/phone')} /> : null}
           {!has('GOOGLE') ? (
             <SettingsRow
               label={t('settings.methods.addGoogle')}

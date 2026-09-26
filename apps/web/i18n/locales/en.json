@@ -81,7 +81,9 @@
       "verifying": "Verifying…",
       "changeEmail": "Use another email",
       "resend": "Send a new code",
-      "resendIn": "New code in {time}"
+      "resendIn": "New code in {time}",
+      "sentToPhone": "We sent a 6-digit code by SMS to {phone}.",
+      "changePhone": "Use another number"
     },
     "consent": {
       "title": "Updated terms",
@@ -106,7 +108,9 @@
       "ACCOUNT_BANNED": "This account has been banned for breaking our Community Guidelines.",
       "ACCOUNT_PENDING_DELETION": "This account is scheduled for deletion on {purgeAt}.",
       "PROVIDER_UNAVAILABLE": "This sign-in option is unavailable right now. Try email instead.",
-      "RESTORE_UNAVAILABLE": "This account can no longer be restored. Sign in again to get a new link."
+      "RESTORE_UNAVAILABLE": "This account can no longer be restored. Sign in again to get a new link.",
+      "INVALID_PHONE": "Enter a valid phone number.",
+      "PHONE_COUNTRY_NOT_ALLOWED": "We can't send codes to this country yet."
     },
     "restore": {
       "title": "Restore your account?",
@@ -115,6 +119,15 @@
       "restore": "Restore account",
       "restoring": "Restoring…",
       "notNow": "Not now"
+    },
+    "phone": {
+      "label": "Phone number",
+      "placeholder": "912 345 678",
+      "country": "Country",
+      "submit": "Continue with phone",
+      "sending": "Sending code…",
+      "usePhone": "Use your phone number instead",
+      "useEmail": "Use your email instead"
     }
   },
   "footer": {
@@ -1142,8 +1155,10 @@
       "providers": {
         "EMAIL": "Email",
         "GOOGLE": "Google",
-        "APPLE": "Apple"
-      }
+        "APPLE": "Apple",
+        "PHONE": "Phone"
+      },
+      "addPhone": "Add phone number"
     },
     "sessions": {
       "title": "Where you're signed in",
@@ -1190,7 +1205,9 @@
       "NOT_FOUND": "This was already removed.",
       "EXPORT_RATE_LIMITED": "You can request your data once every 24 hours. Try again later.",
       "EXPORT_EXPIRED": "This download has expired. Request a new one.",
-      "EXPORT_NOT_READY": "Your file is not ready yet."
+      "EXPORT_NOT_READY": "Your file is not ready yet.",
+      "INVALID_PHONE": "Enter a valid phone number.",
+      "PHONE_COUNTRY_NOT_ALLOWED": "We can't send codes to this country yet."
     },
     "analytics": {
       "title": "Privacy",
@@ -1207,6 +1224,19 @@
       "ready": "Your file is ready. You can download it until {date}.",
       "expired": "The last download has expired. You can request a new one.",
       "failed": "We could not prepare your file. Please try again."
+    },
+    "phone": {
+      "title": "Phone",
+      "change": "Change",
+      "changeTitle": "Change phone number",
+      "addTitle": "Add a phone number",
+      "enterNew": "Enter the new number. We'll text a 6-digit code to it.",
+      "newPhone": "New phone number",
+      "sendCode": "Send code",
+      "codeSent": "Enter the code we texted to {phone}.",
+      "back": "Use another number",
+      "confirm": "Confirm",
+      "changed": "Your phone number was updated"
     }
   },
   "matches": {

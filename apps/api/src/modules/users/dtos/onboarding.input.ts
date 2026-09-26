@@ -10,6 +10,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Length,
   Matches,
   MaxLength,
   Validate,
@@ -61,7 +62,20 @@ export class RequestEmailChangeInput {
 }
 
 @InputType()
+export class RequestPhoneChangeInput {
+  @Field() @IsString() @MaxLength(32) newPhone: string;
+  /** ISO code of the picked country; used when `newPhone` has no `+`. */
+  @Field({ nullable: true }) @IsOptional() @IsString() @Length(2, 2) country?: string;
+  @Field(() => Locale, { nullable: true }) @IsOptional() @IsIn(Object.values(Locale)) locale?: Locale;
+}
+
+@InputType()
 export class ConfirmEmailChangeInput {
+  @Field() @IsString() @Matches(/^\s*\d{6}\s*$/) code: string;
+}
+
+@InputType()
+export class ConfirmPhoneChangeInput {
   @Field() @IsString() @Matches(/^\s*\d{6}\s*$/) code: string;
 }
 

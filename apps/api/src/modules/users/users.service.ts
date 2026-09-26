@@ -1,3 +1,4 @@
+import { isPhoneUserEmail } from '@modules/auth/utils/email.util';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { EventEmitter2 } from '@nestjs/event-emitter';
@@ -195,7 +196,8 @@ export class UsersService {
   private toMe(user: User, onboarding: OnboardingStatus): Me {
     return {
       id: user.id,
-      email: user.email,
+      email: isPhoneUserEmail(user.email) ? null : user.email,
+      phone: user.phone,
       status: user.status as MemberStatus,
       firstName: user.firstName,
       birthday: user.birthday ? toDateOnly(user.birthday) : null,

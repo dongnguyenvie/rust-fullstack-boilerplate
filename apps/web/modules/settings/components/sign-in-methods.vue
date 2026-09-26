@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Apple, Mail } from 'lucide-vue-next';
+import { Apple, Mail, Phone } from 'lucide-vue-next';
 import { useMutation } from 'villus';
 import { AuthProvider, LinkAppleIdentityDocument, LinkGoogleIdentityDocument } from '~/graphql/graphql';
 import { isAppleCancel, signInWithAppleJs } from '~/modules/auth/apple-sign-in';
@@ -14,7 +14,7 @@ import { settingsErrorKey } from '../settings-errors';
  * changed through the email dialog (ACC-48).
  */
 const props = defineProps<{ state: AccountSettingsState }>();
-const emit = defineEmits<{ addEmail: [] }>();
+const emit = defineEmits<{ addEmail: []; addPhone: [] }>();
 
 const { t, te, locale } = useI18n();
 const config = useRuntimeConfig().public;
@@ -81,11 +81,13 @@ function label(provider: AuthProvider) {
         <div class="min-w-0">
           <p class="flex items-center gap-2 text-sm font-medium">
             <Mail v-if="identity.provider === AuthProvider.EMAIL" class="size-4" />
+            <Phone v-else-if="identity.provider === AuthProvider.PHONE" class="size-4" />
             <Apple v-else-if="identity.provider === AuthProvider.APPLE" class="size-4" />
             <span v-else class="flex size-4 items-center justify-center text-xs font-bold">G</span>
             {{ label(identity.provider) }}
           </p>
           <p v-if="identity.email" class="truncate text-xs text-muted-foreground">{{ identity.email }}</p>
+          <p v-else-if="identity.phone" class="truncate text-xs text-muted-foreground">{{ identity.phone }}</p>
         </div>
         <Button
           variant="ghost"
@@ -103,6 +105,10 @@ function label(provider: AuthProvider) {
       <Button v-if="!linked(AuthProvider.EMAIL)" variant="outline" class="rounded-full" @click="emit('addEmail')">
         <Mail class="size-4" />
         {{ $t('settings.methods.addEmail') }}
+      </Button>
+      <Button v-if="!linked(AuthProvider.PHONE)" variant="outline" class="rounded-full" @click="emit('addPhone')">
+        <Phone class="size-4" />
+        {{ $t('settings.methods.addPhone') }}
       </Button>
       <div v-if="googleClientId && !linked(AuthProvider.GOOGLE)" class="flex min-h-11 justify-center">
         <div ref="googleContainer" class="flex w-full justify-center" :aria-label="$t('settings.methods.linkGoogle')" />

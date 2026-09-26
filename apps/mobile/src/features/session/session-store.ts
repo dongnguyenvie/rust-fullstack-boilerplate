@@ -13,7 +13,7 @@ export type SessionStatus = 'loading' | 'signedOut' | 'signedIn';
 export type SessionTokens = { accessToken: string; refreshToken: string };
 
 /** The signed-in member as the last sign-in / refresh returned it; drives auth routing. */
-export type SessionMember = { id: string; email: string; name?: string | null; status: MemberStatus };
+export type SessionMember = { id: string; email?: string | null; name?: string | null; status: MemberStatus };
 
 /** Sign-in / refresh payload (ACC-90); `user` and `needsConsent` are absent on older callers. */
 export type SessionPayload = SessionTokens & { user?: SessionMember; needsConsent?: boolean };

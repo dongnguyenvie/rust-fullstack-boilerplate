@@ -8,12 +8,19 @@ import { BAN_LIST_CHECKER, BanListChecker } from '@modules/auth/services/ban-lis
 import { IdentityTokenService, type VerifiedIdentity } from '@modules/auth/services/identity-token.service';
 import { MemberAuthService } from '@modules/auth/member/member-auth.service';
 import { OtpService } from '@modules/auth/services/otp.service';
-import { canonicalEmail, isValidEmail, normalizeEmail } from '@modules/auth/utils/email.util';
+import { PhoneOtpService } from '@modules/auth/services/phone-otp.service';
+import { canonicalEmail, isValidEmail, normalizeEmail, phoneUserEmail } from '@modules/auth/utils/email.util';
 import { UserError } from '../errors/user-error';
 import { EMAIL_CHANGE_TTL_S, USER_ERRORS } from '../users.constants';
 import { AccountDeletionService } from './account-deletion.service';
 
 const pendingKey = (userId: string) => `email-change:${userId}`;
+const pendingPhoneKey = (userId: string) => `phone-change:${userId}`;
+
+interface PendingPhoneChange {
+  challengeId: string;
+  phone: string;
+}
 
 interface PendingEmailChange {
   challengeId: string;
@@ -33,6 +40,7 @@ export class IdentitiesService {
     private readonly prisma: PrismaService,
     private readonly redis: RedisService,
     private readonly otp: OtpService,
+    private readonly phoneOtp: PhoneOtpService,
     private readonly tokens: IdentityTokenService,
     private readonly memberAuth: MemberAuthService,
     private readonly deletion: AccountDeletionService,
@@ -46,6 +54,7 @@ export class IdentitiesService {
       id: row.id,
       provider: row.provider as AuthProvider,
       email: row.email,
+      phone: row.provider === AuthProvider.PHONE ? row.providerUserId : null,
       createdAt: row.createdAt,
     }));
   }
@@ -115,6 +124,9 @@ export class IdentitiesService {
       await tx.identity.delete({ where: { id: target.id } });
       const email = contactEmail(identities.filter((i) => i.id !== target.id));
       if (email) await tx.user.update({ where: { id: userId }, data: { email } });
+      // No email left (only a phone remains): fall back to the placeholder (ACC-152).
+      else if (target.provider !== AuthProvider.PHONE) await tx.user.update({ where: { id: userId }, data: { email: phoneUserEmail(userId) } });
+      if (target.provider === AuthProvider.PHONE) await tx.user.update({ where: { id: userId }, data: { phone: null } });
       if (target.refreshTokenEnc && target.clientId) {
         revoke = { refreshTokenEnc: target.refreshTokenEnc, clientId: target.clientId };
       }
@@ -189,6 +201,61 @@ export class IdentitiesService {
     }
     this.logger.log(`email_changed userId=${userId}`);
     return email;
+  }
+
+  /** ACC-157 / ACC-158 step 1: OTP to the new number (links the first phone, or changes it). */
+  async requestPhoneChange(userId: string, rawPhone: string, country: string | undefined, locale: Locale | undefined, ip: string) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { locale: true, status: true } });
+    if (!user || user.status === MemberStatus.DELETED) throw new UserError(USER_ERRORS.notFound);
+    const phone = this.phoneOtp.parse(rawPhone, country);
+    await this.assertPhoneAvailable(userId, phone.e164);
+
+    const otpLocale = (locale ?? user.locale) === Locale.VI ? 'vi' : 'en';
+    const challenge = await this.phoneOtp.request(phone.e164, undefined, otpLocale, ip);
+    const pending: PendingPhoneChange = { challengeId: challenge.challengeId, phone: phone.e164 };
+    await this.redis.getClient().set(pendingPhoneKey(userId), JSON.stringify(pending), 'EX', EMAIL_CHANGE_TTL_S);
+    return {
+      resendAvailableAt: challenge.resendAvailableAt,
+      expiresAt: new Date(Date.now() + EMAIL_CHANGE_TTL_S * 1000),
+    };
+  }
+
+  /** ACC-157 / ACC-158 step 2: adds or replaces the phone identity. Returns the new E.164 number. */
+  async confirmPhoneChange(userId: string, code: string): Promise<string> {
+    const raw = await this.redis.getClient().get(pendingPhoneKey(userId));
+    if (!raw) throw new UserError(USER_ERRORS.otpExpired);
+    const pending = JSON.parse(raw) as PendingPhoneChange;
+
+    const phone = await this.phoneOtp.verify(pending.challengeId, code);
+    await this.assertPhoneAvailable(userId, phone);
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`identities:${userId}`}))`;
+        const current = await tx.identity.findUnique({ where: { userId_provider: { userId, provider: AuthProvider.PHONE } } });
+        if (current) {
+          await tx.identity.update({ where: { id: current.id }, data: { providerUserId: phone } });
+        } else {
+          await tx.identity.create({ data: { userId, provider: AuthProvider.PHONE, providerUserId: phone } });
+        }
+        await tx.user.update({ where: { id: userId }, data: { phone } });
+      });
+    } catch (error) {
+      if (isUniqueViolation(error)) throw new UserError(USER_ERRORS.identityInUse);
+      throw error;
+    }
+    await this.redis.getClient().del(pendingPhoneKey(userId));
+    this.logger.log(`phone_changed userId=${userId}`);
+    return phone;
+  }
+
+  /** ACC-156 / ACC-157: the number must not be banned or belong to another user. */
+  private async assertPhoneAvailable(userId: string, phone: string) {
+    if (await this.banList.isBanned({ email: null, subject: null, phone })) throw new UserError(USER_ERRORS.accountBanned);
+    const owner = await this.prisma.identity.findFirst({
+      where: { provider: AuthProvider.PHONE, providerUserId: phone, userId: { not: userId } },
+      select: { id: true },
+    });
+    if (owner) throw new UserError(USER_ERRORS.identityInUse);
   }
 
   /** ACC-47 / ACC-72: the address must not belong to another user or be on the ban list. */

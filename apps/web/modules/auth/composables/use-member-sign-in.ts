@@ -25,7 +25,7 @@ export function useMemberSignIn() {
   async function run(method: Exclude<SignInMethod, 'restore'>, input: Record<string, unknown>): Promise<boolean> {
     pending.value = true;
     failure.value = null;
-    track(AnalyticsEvent.SIGN_IN_STARTED, { method: method === 'emailOtp' ? 'email' : method });
+    track(AnalyticsEvent.SIGN_IN_STARTED, { method: method === 'emailOtp' ? 'email' : method === 'phoneOtp' ? 'phone' : method });
     try {
       const current = await consent.fetch().catch((error: CombinedError) => {
         throw operationFailure(error);

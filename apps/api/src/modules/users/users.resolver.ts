@@ -9,6 +9,8 @@ import { AccountDeletion, DataExport, EmailChangeRequest, Me, MemberIdentity } f
 import {
   ConfirmBirthdayInput,
   ConfirmEmailChangeInput,
+  ConfirmPhoneChangeInput,
+  RequestPhoneChangeInput,
   DeleteAccountInput,
   IdentityIdInput,
   LinkAppleIdentityInput,
@@ -112,6 +114,24 @@ export class UsersResolver {
   @Mutation(() => String)
   confirmEmailChange(@CurrentUser() user: MemberPrincipal, @Args('input') input: ConfirmEmailChangeInput) {
     return this.identities.confirmEmailChange(user.id, input.code);
+  }
+
+  /** ACC-157 / ACC-158: links the first phone number, or changes it; the code goes to the new number. */
+  @MemberGuard()
+  @Mutation(() => EmailChangeRequest)
+  requestPhoneChange(
+    @CurrentUser() user: MemberPrincipal,
+    @Args('input') input: RequestPhoneChangeInput,
+    @ClientMetaParam() meta: ClientMeta,
+  ) {
+    return this.identities.requestPhoneChange(user.id, input.newPhone, input.country, input.locale, meta.ip ?? 'unknown');
+  }
+
+  /** Returns the new number in E.164. */
+  @MemberGuard()
+  @Mutation(() => String)
+  confirmPhoneChange(@CurrentUser() user: MemberPrincipal, @Args('input') input: ConfirmPhoneChangeInput) {
+    return this.identities.confirmPhoneChange(user.id, input.code);
   }
 
   /** ACC-145: the latest export, or null. */

@@ -24,3 +24,7 @@ export function canonicalEmail(raw: string): string {
   }
   return `${name}@${domain}`;
 }
+
+/** ACC-152: stand-in for `users.email` of a member who signed up with a phone number. Never mailed. */
+export const phoneUserEmail = (userId: string) => `phone-${userId}@phone.invalid`;
+export const isPhoneUserEmail = (email: string) => email.endsWith('@phone.invalid');

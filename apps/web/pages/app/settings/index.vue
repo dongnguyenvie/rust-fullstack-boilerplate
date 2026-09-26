@@ -19,6 +19,7 @@ const discovery = useDiscoverySettings();
 const pause = useProfilePause();
 const account = useAccountSettings();
 const emailOpen = ref(false);
+const phoneOpen = ref(false);
 const deleteOpen = ref(false);
 const signingOut = ref(false);
 
@@ -32,6 +33,11 @@ const hasEmailIdentity = computed(() => !!account.account.value?.myIdentities.so
 
 async function onEmailChanged() {
   pushAlert(t('settings.email.changed'), { status: 'success' });
+  await account.load();
+}
+
+async function onPhoneChanged() {
+  pushAlert(t('settings.phone.changed'), { status: 'success' });
   await account.load();
 }
 
@@ -147,16 +153,26 @@ async function signOutEverywhere() {
             <section class="flex items-center justify-between gap-3">
               <div class="min-w-0">
                 <p class="text-sm font-medium">{{ $t('settings.email.title') }}</p>
-                <p class="truncate text-sm text-muted-foreground">{{ account.account.value.me.email }}</p>
+                <p class="truncate text-sm text-muted-foreground">{{ account.account.value.me.email ?? '—' }}</p>
               </div>
               <Button variant="outline" size="sm" class="rounded-full" @click="emailOpen = true">
                 {{ hasEmailIdentity ? $t('settings.email.change') : $t('settings.methods.addEmail') }}
               </Button>
             </section>
 
+            <section class="flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <p class="text-sm font-medium">{{ $t('settings.phone.title') }}</p>
+                <p class="truncate text-sm text-muted-foreground">{{ account.account.value.me.phone ?? '—' }}</p>
+              </div>
+              <Button variant="outline" size="sm" class="rounded-full" @click="phoneOpen = true">
+                {{ account.account.value.me.phone ? $t('settings.phone.change') : $t('settings.methods.addPhone') }}
+              </Button>
+            </section>
+
             <section class="flex flex-col gap-2">
               <h3 class="text-sm font-medium">{{ $t('settings.methods.title') }}</h3>
-              <SettingsSignInMethods :state="account" @add-email="emailOpen = true" />
+              <SettingsSignInMethods :state="account" @add-email="emailOpen = true" @add-phone="phoneOpen = true" />
             </section>
 
             <section class="flex flex-col gap-2">
@@ -186,6 +202,8 @@ async function signOutEverywhere() {
         </Card>
       </div>
     </div>
+
+    <SettingsPhoneChangeDialog v-model:open="phoneOpen" :has-phone="!!account.account.value?.me.phone" @changed="onPhoneChanged" />
 
     <SettingsEmailChangeDialog
       v-model:open="emailOpen"

@@ -1,51 +1,62 @@
 <script setup lang="ts">
 import { useMutation } from 'villus';
-import { RequestEmailOtpDocument } from '~/graphql/graphql';
+import { RequestEmailOtpDocument, RequestPhoneOtpDocument } from '~/graphql/graphql';
 import { operationFailure } from '../auth-errors';
 import { useAuthFailureMessage } from '../composables/use-auth-failure-message';
 import { useMemberSignIn } from '../composables/use-member-sign-in';
-import type { EmailChallenge } from '../auth-types';
+import type { CodeChallenge, PhoneChallenge } from '../auth-types';
 
 const CODE_LENGTH = 6;
 /** After these the challenge is dead; only a new code helps (ACC-4, ACC-6). */
 const DEAD_CHALLENGE = ['OTP_LOCKED', 'OTP_EXPIRED'];
 
-const props = defineProps<{ challenge: EmailChallenge }>();
-const emit = defineEmits<{ back: []; resent: [challenge: EmailChallenge] }>();
+const props = defineProps<{ challenge: CodeChallenge }>();
+const emit = defineEmits<{ back: []; resent: [challenge: CodeChallenge] }>();
 
 const { locale } = useI18n();
 const digits = ref<number[]>([]);
 const { run, pending, failure } = useMemberSignIn();
 const message = useAuthFailureMessage(failure);
 const resend = useMutation(RequestEmailOtpDocument);
+const resendSms = useMutation(RequestPhoneOtpDocument);
+const phoneChallenge = computed<PhoneChallenge | null>(() => ('phone' in props.challenge ? props.challenge : null));
+const resending = computed(() => resend.isFetching.value || resendSms.isFetching.value);
 const countdown = useCountdown(() => props.challenge.resendAvailableAt);
 const challengeDead = computed(() => !!failure.value && DEAD_CHALLENGE.includes(failure.value.code));
 
 async function submit(value: number[] = digits.value) {
   const code = value.join('');
   if (code.length !== CODE_LENGTH || pending.value || challengeDead.value) return;
-  const ok = await run('emailOtp', { challengeId: props.challenge.challengeId, code });
+  const ok = await run(phoneChallenge.value ? 'phoneOtp' : 'emailOtp', { challengeId: props.challenge.challengeId, code });
   if (!ok) digits.value = [];
 }
 
 async function requestNewCode() {
-  const { data, error } = await resend.execute({ input: { email: props.challenge.email, locale: locale.value } });
-  if (error || !data) {
+  const sms = phoneChallenge.value;
+  const email = 'email' in props.challenge ? props.challenge.email : '';
+  const { data, error } = sms
+    ? await resendSms.execute({ input: { phone: sms.phone, country: sms.country, locale: locale.value } })
+    : await resend.execute({ input: { email, locale: locale.value } });
+  const next = data && ('requestPhoneOtp' in data ? data.requestPhoneOtp : data.requestEmailOtp);
+  if (error || !next) {
     failure.value = error ? operationFailure(error) : { code: 'generic', extras: {} };
     return;
   }
   failure.value = null;
   digits.value = [];
-  emit('resent', { email: props.challenge.email, ...data.requestEmailOtp });
+  emit('resent', sms ? { ...sms, ...next } : { email, ...next });
 }
 </script>
 
 <template>
   <form class="flex flex-col items-center gap-4" @submit.prevent="submit()">
     <p class="text-center text-sm text-muted-foreground">
-      <i18n-t keypath="auth.code.sentTo" tag="span">
+      <i18n-t :keypath="phoneChallenge ? 'auth.code.sentToPhone' : 'auth.code.sentTo'" tag="span">
         <template #email>
-          <span class="font-semibold text-foreground">{{ challenge.email }}</span>
+          <span class="font-semibold text-foreground">{{ 'email' in challenge ? challenge.email : '' }}</span>
+        </template>
+        <template #phone>
+          <span class="font-semibold text-foreground">{{ phoneChallenge?.phone }}</span>
         </template>
       </i18n-t>
     </p>
@@ -82,12 +93,12 @@ async function requestNewCode() {
     </Button>
 
     <div class="flex w-full items-center justify-between text-sm">
-      <Button type="button" variant="link" class="px-0" @click="emit('back')">{{ $t('auth.code.changeEmail') }}</Button>
+      <Button type="button" variant="link" class="px-0" @click="emit('back')">{{ phoneChallenge ? $t('auth.code.changePhone') : $t('auth.code.changeEmail') }}</Button>
       <Button
         type="button"
         variant="link"
         class="px-0"
-        :disabled="!countdown.expired.value || resend.isFetching.value"
+        :disabled="!countdown.expired.value || resending"
         @click="requestNewCode"
       >
         {{

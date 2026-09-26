@@ -23,7 +23,7 @@ import { getAnalyticsConsent, setAnalyticsConsent } from '@/lib/observability';
 export default function SettingsScreen() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
-  const { email, identities } = useSettingsMe();
+  const { email, phone, identities } = useSettingsMe();
   const changeLanguage = useChangeLanguage();
   const { signOut } = useSession();
   const { signOutEverywhere } = useSignOutEverywhere();
@@ -65,6 +65,8 @@ export default function SettingsScreen() {
     <ScrollView className="bg-background" contentContainerClassName="gap-6 p-5 pb-12">
       <SettingsSection title={t('settings.sections.account')}>
         <SettingsRow label={t('settings.email.row')} value={email} onPress={() => router.push('/settings/email')} />
+        <Separator />
+        <SettingsRow label={t('settings.phone.row')} value={phone ?? t('settings.phone.add')} onPress={() => router.push('/settings/phone')} />
         <Separator />
         <SettingsRow label={t('settings.methods.title')} value={methods} onPress={() => router.push('/settings/sign-in-methods')} />
       </SettingsSection>

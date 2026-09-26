@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createHash, createHmac, randomInt, randomUUID, timingSafeEqual } from 'crypto';
 import { AuthErrorCode } from '@repo/core';
@@ -23,6 +23,15 @@ function sha256(value: string): string {
   return createHash('sha256').update(value).digest('hex');
 }
 
+export interface OtpLimit {
+  key: string;
+  limit: number;
+  windowS: number;
+  /** Logs `sms_spike` once when the counter reaches this value (ACC-154). */
+  alertAt?: number;
+  alertLabel?: string;
+}
+
 interface StoredChallenge {
   email: string;
   hash: string;
@@ -31,6 +40,8 @@ interface StoredChallenge {
 /** Email one-time codes (ACC-1 to ACC-11). State lives in Redis only. */
 @Injectable()
 export class OtpService {
+  private readonly logger = new Logger(OtpService.name);
+
   constructor(
     private readonly redis: RedisService,
     private readonly rateLimiter: RateLimiterService,
@@ -41,35 +52,48 @@ export class OtpService {
   async request(rawEmail: string, locale: 'en' | 'vi', ip: string) {
     const email = normalizeEmail(rawEmail);
     if (!isValidEmail(email)) throw new AuthError(AuthErrorCode.INVALID_EMAIL);
+    return this.issue(
+      email,
+      [
+        { key: `rl:otp-ip:${sha256(ip)}`, limit: IP_HOURLY_CAP, windowS: 3600 },
+        { key: `rl:otp-email:${sha256(email)}`, limit: EMAIL_DAILY_CAP, windowS: 86_400 },
+      ],
+      (code) => this.email.sendOtp(email, code, OTP_TTL_S / 60, locale),
+    );
+  }
 
+  /**
+   * Creates a challenge for any subject (an email, or an E.164 phone number): cooldown,
+   * the caller's rate limits, one open challenge per subject (ACC-8), then delivery.
+   */
+  async issue(subject: string, limits: OtpLimit[], send: (code: string) => Promise<unknown>) {
     const client = this.redis.getClient();
-    const cooldownLeft = await client.ttl(cooldownKey(email));
+    const cooldownLeft = await client.ttl(cooldownKey(subject));
     if (cooldownLeft > 0) throw new AuthError(AuthErrorCode.OTP_COOLDOWN, { retryAfterSeconds: cooldownLeft });
 
-    await this.consumeOrThrow(`rl:otp-ip:${sha256(ip)}`, IP_HOURLY_CAP, 3600);
-    await this.consumeOrThrow(`rl:otp-email:${sha256(email)}`, EMAIL_DAILY_CAP, 86_400);
+    for (const limit of limits) await this.consumeOrThrow(limit);
 
-    const locked = await client.set(cooldownKey(email), '1', 'EX', COOLDOWN_S, 'NX');
+    const locked = await client.set(cooldownKey(subject), '1', 'EX', COOLDOWN_S, 'NX');
     if (locked !== 'OK') throw new AuthError(AuthErrorCode.OTP_COOLDOWN, { retryAfterSeconds: COOLDOWN_S });
 
-    // ACC-8: a new code kills every earlier open challenge for the address.
-    const previous = await client.get(activeKey(email));
+    // ACC-8: a new code kills every earlier open challenge for the subject.
+    const previous = await client.get(activeKey(subject));
     if (previous) await client.del(challengeKey(previous), attemptsKey(previous));
 
     const challengeId = randomUUID();
     const code = randomInt(0, 1_000_000).toString().padStart(6, '0');
-    const stored: StoredChallenge = { email, hash: this.hash(challengeId, code) };
+    const stored: StoredChallenge = { email: subject, hash: this.hash(challengeId, code) };
     await client
       .multi()
       .set(challengeKey(challengeId), JSON.stringify(stored), 'EX', OTP_TTL_S)
-      .set(activeKey(email), challengeId, 'EX', OTP_TTL_S)
+      .set(activeKey(subject), challengeId, 'EX', OTP_TTL_S)
       .exec();
 
-    await this.email.sendOtp(email, code, OTP_TTL_S / 60, locale);
-    return { challengeId, resendAvailableAt: new Date(Date.now() + COOLDOWN_S * 1000) };
+    await send(code);
+    return { challengeId, resendAvailableAt: new Date(Date.now() + COOLDOWN_S * 1000), expiresInMinutes: OTP_TTL_S / 60 };
   }
 
-  /** Checks the code and burns the challenge. Returns the verified email. */
+  /** Checks the code and burns the challenge. Returns the verified subject (email or E.164 phone). */
   async verify(challengeId: string, code: string): Promise<string> {
     const client = this.redis.getClient();
     const raw = await client.get(challengeKey(challengeId));
@@ -109,9 +133,15 @@ export class OtpService {
     );
   }
 
-  private async consumeOrThrow(key: string, limit: number, windowS: number) {
-    if (await this.rateLimiter.consume(key, limit, windowS)) return;
-    const ttl = await this.redis.getClient().ttl(key);
+  private async consumeOrThrow({ key, limit, windowS, alertAt, alertLabel }: OtpLimit) {
+    const client = this.redis.getClient();
+    if (await this.rateLimiter.consume(key, limit, windowS)) {
+      if (alertAt !== undefined && Number(await client.get(key)) === alertAt) {
+        this.logger.error(`sms_spike ${alertLabel ?? key} reached ${alertAt}/${limit} in ${windowS}s`);
+      }
+      return;
+    }
+    const ttl = await client.ttl(key);
     throw new AuthError(AuthErrorCode.RATE_LIMITED, { retryAfterSeconds: ttl > 0 ? ttl : windowS });
   }
 }

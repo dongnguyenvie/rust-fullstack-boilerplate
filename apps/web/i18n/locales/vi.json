@@ -81,7 +81,9 @@
       "verifying": "Đang xác minh…",
       "changeEmail": "Dùng email khác",
       "resend": "Gửi mã mới",
-      "resendIn": "Gửi mã mới sau {time}"
+      "resendIn": "Gửi mã mới sau {time}",
+      "sentToPhone": "Chúng tôi đã gửi mã 6 chữ số qua SMS tới {phone}.",
+      "changePhone": "Dùng số khác"
     },
     "consent": {
       "title": "Điều khoản đã cập nhật",
@@ -106,7 +108,9 @@
       "ACCOUNT_BANNED": "Tài khoản này đã bị cấm vì vi phạm Nguyên tắc cộng đồng.",
       "ACCOUNT_PENDING_DELETION": "Tài khoản này sẽ bị xóa vào {purgeAt}.",
       "PROVIDER_UNAVAILABLE": "Cách đăng nhập này hiện không khả dụng. Hãy thử bằng email.",
-      "RESTORE_UNAVAILABLE": "Không thể khôi phục tài khoản này nữa. Hãy đăng nhập lại để nhận liên kết mới."
+      "RESTORE_UNAVAILABLE": "Không thể khôi phục tài khoản này nữa. Hãy đăng nhập lại để nhận liên kết mới.",
+      "INVALID_PHONE": "Nhập số điện thoại hợp lệ.",
+      "PHONE_COUNTRY_NOT_ALLOWED": "Chúng tôi chưa gửi mã tới quốc gia này."
     },
     "restore": {
       "title": "Khôi phục tài khoản?",
@@ -115,6 +119,15 @@
       "restore": "Khôi phục tài khoản",
       "restoring": "Đang khôi phục…",
       "notNow": "Để sau"
+    },
+    "phone": {
+      "label": "Số điện thoại",
+      "placeholder": "912 345 678",
+      "country": "Quốc gia",
+      "submit": "Tiếp tục với số điện thoại",
+      "sending": "Đang gửi mã…",
+      "usePhone": "Dùng số điện thoại",
+      "useEmail": "Dùng email"
     }
   },
   "footer": {
@@ -1142,8 +1155,10 @@
       "providers": {
         "EMAIL": "Email",
         "GOOGLE": "Google",
-        "APPLE": "Apple"
-      }
+        "APPLE": "Apple",
+        "PHONE": "Số điện thoại"
+      },
+      "addPhone": "Thêm số điện thoại"
     },
     "sessions": {
       "title": "Nơi bạn đang đăng nhập",
@@ -1190,7 +1205,9 @@
       "NOT_FOUND": "Mục này đã được gỡ.",
       "EXPORT_RATE_LIMITED": "Bạn chỉ có thể yêu cầu dữ liệu mỗi 24 giờ một lần. Hãy thử lại sau.",
       "EXPORT_EXPIRED": "Lượt tải này đã hết hạn. Hãy yêu cầu lại.",
-      "EXPORT_NOT_READY": "Tệp của bạn chưa sẵn sàng."
+      "EXPORT_NOT_READY": "Tệp của bạn chưa sẵn sàng.",
+      "INVALID_PHONE": "Nhập số điện thoại hợp lệ.",
+      "PHONE_COUNTRY_NOT_ALLOWED": "Chúng tôi chưa gửi mã tới quốc gia này."
     },
     "analytics": {
       "title": "Quyền riêng tư",
@@ -1207,6 +1224,19 @@
       "ready": "Tệp của bạn đã sẵn sàng. Bạn có thể tải về đến {date}.",
       "expired": "Lần tải trước đã hết hạn. Bạn có thể yêu cầu lại.",
       "failed": "Chúng tôi không thể chuẩn bị tệp của bạn. Hãy thử lại."
+    },
+    "phone": {
+      "title": "Số điện thoại",
+      "change": "Đổi",
+      "changeTitle": "Đổi số điện thoại",
+      "addTitle": "Thêm số điện thoại",
+      "enterNew": "Nhập số mới. Chúng tôi sẽ nhắn mã 6 chữ số tới số đó.",
+      "newPhone": "Số điện thoại mới",
+      "sendCode": "Gửi mã",
+      "codeSent": "Nhập mã chúng tôi đã nhắn tới {phone}.",
+      "back": "Dùng số khác",
+      "confirm": "Xác nhận",
+      "changed": "Đã cập nhật số điện thoại"
     }
   },
   "matches": {

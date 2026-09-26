@@ -1,8 +1,9 @@
-/** How a member signs in. PHONE and FACEBOOK are post-MVP and will be added here. */
+/** How a member signs in. FACEBOOK is post-MVP and will be added here. */
 export enum AuthProvider {
   EMAIL = 'EMAIL',
   GOOGLE = 'GOOGLE',
   APPLE = 'APPLE',
+  PHONE = 'PHONE',
 }
 
 export enum DevicePlatform {
@@ -31,6 +32,8 @@ export enum MemberStatus {
 /** Wire values of the `code` field on auth errors. */
 export enum AuthErrorCode {
   INVALID_EMAIL = 'INVALID_EMAIL',
+  INVALID_PHONE = 'INVALID_PHONE',
+  PHONE_COUNTRY_NOT_ALLOWED = 'PHONE_COUNTRY_NOT_ALLOWED',
   OTP_EXPIRED = 'OTP_EXPIRED',
   OTP_INVALID = 'OTP_INVALID',
   OTP_LOCKED = 'OTP_LOCKED',

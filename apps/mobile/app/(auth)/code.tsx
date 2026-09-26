@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
-import { authErrorMessage, useRequestEmailOtp, useVerifyEmailOtp } from '@/features/auth';
+import { authErrorMessage, useRequestEmailOtp, useRequestPhoneOtp, useVerifyEmailOtp, useVerifyPhoneOtp } from '@/features/auth';
 
 const CODE_LENGTH = 6;
 
@@ -19,7 +19,16 @@ function secondsUntil(iso: string | undefined, now: number) {
 export default function CodeScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const params = useLocalSearchParams<{ email: string; challengeId: string; resendAvailableAt: string }>();
+  const params = useLocalSearchParams<{
+    email?: string;
+    phone?: string;
+    country?: string;
+    label?: string;
+    challengeId: string;
+    resendAvailableAt: string;
+  }>();
+  // ACC-152: the same screen serves the SMS code; `phone` marks that flow.
+  const isPhone = !!params.phone;
   const [challengeId, setChallengeId] = useState(params.challengeId);
   const [resendAt, setResendAt] = useState(params.resendAvailableAt);
   const [code, setCode] = useState('');
@@ -28,7 +37,10 @@ export default function CodeScreen() {
   const [dead, setDead] = useState(false);
   const [now, setNow] = useState(Date.now());
   const { requestEmailOtp, fetching: resending } = useRequestEmailOtp();
-  const { verifyEmailOtp, fetching: verifying } = useVerifyEmailOtp();
+  const { requestPhoneOtp, fetching: resendingPhone } = useRequestPhoneOtp();
+  const { verifyEmailOtp, fetching: verifyingEmail } = useVerifyEmailOtp();
+  const { verifyPhoneOtp, fetching: verifyingPhone } = useVerifyPhoneOtp();
+  const verifying = verifyingEmail || verifyingPhone;
   const wait = secondsUntil(resendAt, now);
 
   useEffect(() => {
@@ -40,7 +52,7 @@ export default function CodeScreen() {
   async function verify(value: string) {
     if (value.length !== CODE_LENGTH || dead) return;
     setError(null);
-    const result = await verifyEmailOtp(challengeId, value);
+    const result = isPhone ? await verifyPhoneOtp(challengeId, value) : await verifyEmailOtp(challengeId, value);
     // On success the root layout routes on the new session.
     if (result.ok) return;
     setCode('');
@@ -50,7 +62,7 @@ export default function CodeScreen() {
 
   async function resend() {
     setError(null);
-    const result = await requestEmailOtp(params.email);
+    const result = isPhone ? await requestPhoneOtp(params.phone ?? '', params.country ?? 'VN') : await requestEmailOtp(params.email ?? '');
     if (!result.ok) {
       setError(authErrorMessage(t, result.error));
       if (result.error.retryAfterSeconds) setResendAt(new Date(Date.now() + result.error.retryAfterSeconds * 1000).toISOString());
@@ -78,7 +90,7 @@ export default function CodeScreen() {
           </Pressable>
           <View className="gap-2">
             <Text className="text-3xl font-extrabold">{t('auth.code.title')}</Text>
-            <Text className="text-muted-foreground">{t('auth.code.subtitle', { email: params.email })}</Text>
+            <Text className="text-muted-foreground">{isPhone ? t('auth.code.subtitlePhone', { phone: params.label }) : t('auth.code.subtitle', { email: params.email })}</Text>
           </View>
           <Input
             value={code}
@@ -87,14 +99,14 @@ export default function CodeScreen() {
             className="text-center text-2xl tracking-[8px]"
             keyboardType="number-pad"
             textContentType="oneTimeCode"
-            autoComplete="one-time-code"
+            autoComplete={Platform.OS === 'android' ? 'sms-otp' : 'one-time-code'}
             maxLength={CODE_LENGTH}
             autoFocus
             editable={!dead && !verifying}
           />
           {error ? <Text className="text-pass">{error}</Text> : null}
-          <Button variant="ghost" disabled={wait > 0 || resending} onPress={resend}>
-            {resending ? <ActivityIndicator /> : null}
+          <Button variant="ghost" disabled={wait > 0 || resending || resendingPhone} onPress={resend}>
+            {resending || resendingPhone ? <ActivityIndicator /> : null}
             <Text className="text-brand">{wait > 0 ? t('auth.code.resendIn', { seconds: wait }) : t('auth.code.resend')}</Text>
           </Button>
         </View>
