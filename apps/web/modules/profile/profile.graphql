@@ -20,6 +20,8 @@ fragment MyProfileFields on MyProfile {
   hideAge
   hideDistance
   canHideAgeDistance
+  incognito
+  canGoIncognito
 }
 
 fragment ProfileMe on Me {

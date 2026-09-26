@@ -282,6 +282,35 @@ auto-widen still use the real birthday and location server-side.
   flags are still stored sees them on with a note "Paused until you renew". Cards
   and full profiles simply omit a `null` age or distance (name alone, no distance line).
 
+## Incognito
+
+Post-MVP (NOL-71), paid. An incognito member keeps swiping as usual, but only
+people they have already liked can find them in Discover.
+
+- **DIS-90** Profile flag `incognito` (default `false`, saved with `updateProfile`,
+  returned by `myProfile`). Turning it **on** needs the `INCOGNITO` entitlement
+  (Plus and Gold, [SUB entitlements](/specs/heart-flint/subscriptions)); without it
+  `updateProfile` fails with `ENTITLEMENT_REQUIRED` and nothing is saved. Turning it
+  **off**, or re-sending the stored value, is always allowed. `myProfile.canGoIncognito`
+  tells clients whether the member holds the entitlement now.
+- **DIS-91** Deck: while the flag is on **and** the member holds `INCOGNITO`, they
+  appear in viewer V's deck only if they have a current like or super like on V
+  (a rewound like no longer counts). Every other rule (DIS-2..5 filters, DIS-10 and
+  DIS-42 ordering) still applies to them. Applied through a `DiscoveryExclusions`
+  provider, so it never changes the deck query itself.
+- **DIS-92** Unaffected: the incognito member's own deck, likes they send, likes-you
+  (they show in the likes-you list of everyone they liked), existing matches and
+  chats, and `profile` / `profileCard` for people who can already reach them.
+- **DIS-93** When the plan lapses the flag stays stored but stops applying: the member
+  is visible in Discover again at once (the cached entitlement read of SUB-15, so
+  within 5 minutes). Re-subscribing applies it again with no new save.
+- **DIS-94** Clients: an "Incognito mode" switch with the explanation "Only people
+  you like can see you in Discover" under the hide age / distance switches in Edit
+  profile (mobile, web), labelled as a Plus feature. Not entitled: the switch shows
+  off and a tap opens the upsell (mobile → `/paywall` with entry `incognito`, web →
+  the "Get it in the app" dialog); a lapsed member whose flag is still stored sees it
+  on with the note "Paused until you renew".
+
 ## Error codes
 
 | Code | Rule |
@@ -294,7 +323,7 @@ auto-widen still use the real birthday and location server-side.
 | `LIKE_LIMIT_REACHED` | DIS-31 |
 | `RATE_LIMITED` | DIS-33 |
 | `SUPER_LIKE_LIMIT_REACHED` | DIS-41 |
-| `ENTITLEMENT_REQUIRED` | DIS-51, DIS-85 |
+| `ENTITLEMENT_REQUIRED` | DIS-51, DIS-85, DIS-90 |
 | `REWIND_NOT_ALLOWED` | DIS-53 |
 
 ## Demo members (dev only)

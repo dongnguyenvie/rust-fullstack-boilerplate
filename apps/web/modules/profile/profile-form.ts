@@ -11,6 +11,8 @@ export interface ProfileForm {
   /** DIS-85: paid; only an off → on change needs the entitlement. */
   hideAge: boolean;
   hideDistance: boolean;
+  /** DIS-90: paid; only an off → on change needs the entitlement. */
+  incognito: boolean;
   bio: string;
   interests: string[];
   jobTitle: string;
@@ -41,6 +43,7 @@ export function toForm(me: ProfileMeFragment, profile: MyProfileFieldsFragment):
     showRecentlyActive: profile.showRecentlyActive,
     hideAge: profile.hideAge,
     hideDistance: profile.hideDistance,
+    incognito: profile.incognito,
     bio: profile.bio ?? '',
     interests: [...profile.interests],
     jobTitle: profile.jobTitle ?? '',
@@ -76,6 +79,7 @@ export function toProfileInput(form: ProfileForm): UpdateProfileInput {
     showRecentlyActive: form.showRecentlyActive,
     hideAge: form.hideAge,
     hideDistance: form.hideDistance,
+    incognito: form.incognito,
   };
 }
 

@@ -32,6 +32,8 @@ export const MyProfileFields = graphql(`
     hideAge
     hideDistance
     canHideAgeDistance
+    incognito
+    canGoIncognito
     paused
     pausedAt
   }

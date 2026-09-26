@@ -66,11 +66,12 @@ export class ProfilesService {
 
   async myProfile(userId: string): Promise<MyProfile> {
     const user = await this.member(userId);
-    const [profile, canHideAgeDistance] = await Promise.all([
+    const [profile, canHideAgeDistance, canGoIncognito] = await Promise.all([
       this.prisma.profile.findUnique({ where: { userId } }),
       this.entitlements.has(userId, Entitlement.HIDE_AGE_DISTANCE),
+      this.entitlements.has(userId, Entitlement.INCOGNITO),
     ]);
-    return toMyProfile(profile, user.status, canHideAgeDistance);
+    return toMyProfile(profile, user.status, { canHideAgeDistance, canGoIncognito });
   }
 
   /** Partial save. Nothing is stored when any field breaks a rule (PRO-74). */
@@ -110,6 +111,14 @@ export class ProfilesService {
     }
     if (input.hideAge !== undefined) data.hideAge = input.hideAge;
     if (input.hideDistance !== undefined) data.hideDistance = input.hideDistance;
+    // DIS-90: same rule for incognito.
+    if (input.incognito) {
+      const stored = await this.prisma.profile.findUnique({ where: { userId }, select: { incognito: true } });
+      if (!stored?.incognito && !(await this.entitlements.has(userId, Entitlement.INCOGNITO))) {
+        throw new ProfileError(PROFILE_ERRORS.entitlementRequired, { entitlement: Entitlement.INCOGNITO });
+      }
+    }
+    if (input.incognito !== undefined) data.incognito = input.incognito;
     // PRO-83: enum values are checked by GraphQL; null clears.
     for (const key of LIFESTYLE_FIELD_KEYS) {
       if (input[key] !== undefined) data[key] = input[key];
@@ -378,7 +387,11 @@ function toLifestyle(profile: Profile | null | undefined): LifestyleOutput {
   };
 }
 
-function toMyProfile(profile: Profile | null, status: string, canHideAgeDistance: boolean): MyProfile {
+function toMyProfile(
+  profile: Profile | null,
+  status: string,
+  can: { canHideAgeDistance: boolean; canGoIncognito: boolean },
+): MyProfile {
   return {
     bio: profile?.bio ?? null,
     jobTitle: profile?.jobTitle ?? null,
@@ -392,7 +405,9 @@ function toMyProfile(profile: Profile | null, status: string, canHideAgeDistance
     showRecentlyActive: profile?.showRecentlyActive ?? true,
     hideAge: profile?.hideAge ?? false,
     hideDistance: profile?.hideDistance ?? false,
-    canHideAgeDistance,
+    canHideAgeDistance: can.canHideAgeDistance,
+    incognito: profile?.incognito ?? false,
+    canGoIncognito: can.canGoIncognito,
     paused: status === MemberStatus.PAUSED,
     pausedAt: status === MemberStatus.PAUSED ? (profile?.pausedAt ?? null) : null,
   };

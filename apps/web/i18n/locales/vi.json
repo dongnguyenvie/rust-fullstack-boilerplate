@@ -1056,7 +1056,9 @@
       "hideAge": "Ẩn tuổi của tôi",
       "hideDistance": "Ẩn khoảng cách của tôi",
       "hideHint": "Tính năng Plus. Người khác sẽ không thấy; việc ghép đôi vẫn dùng giá trị thật.",
-      "hidePaused": "Tạm ngưng cho đến khi bạn gia hạn Plus hoặc Gold."
+      "hidePaused": "Tạm ngưng cho đến khi bạn gia hạn Plus hoặc Gold.",
+      "incognito": "Chế độ ẩn danh",
+      "incognitoHint": "Tính năng Plus. Chỉ những người bạn thích mới thấy bạn trong Khám phá."
     },
     "errors": {
       "generic": "Không lưu được. Hãy thử lại.",
@@ -1073,7 +1075,7 @@
         "EMAIL": "Không được ghi địa chỉ email ở đây.",
         "SOCIAL_HANDLE": "Không được ghi tài khoản mạng xã hội ở đây."
       },
-      "ENTITLEMENT_REQUIRED": "Ẩn tuổi hoặc khoảng cách có trong gói Heart Flint Plus và Gold."
+      "ENTITLEMENT_REQUIRED": "Cài đặt này có trong gói Heart Flint Plus và Gold."
     }
   },
   "discoverySettings": {
@@ -1329,6 +1331,10 @@
       "hide_age_distance": {
         "title": "Ẩn tuổi và khoảng cách của bạn",
         "body": "Gói Plus và Gold cho phép bạn ẩn tuổi và khoảng cách trên hồ sơ. Đăng ký trong ứng dụng Heart Flint."
+      },
+      "incognito": {
+        "title": "Bật chế độ ẩn danh",
+        "body": "Với gói Plus và Gold, chỉ những người bạn thích mới thấy bạn trong Khám phá. Đăng ký trong ứng dụng Heart Flint."
       }
     }
   },

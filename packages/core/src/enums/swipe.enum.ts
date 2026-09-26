@@ -27,6 +27,8 @@ export enum Entitlement {
   LIKES_YOU = 'LIKES_YOU',
   /** DIS-85: hide age and / or distance on the public profile. */
   HIDE_AGE_DISTANCE = 'HIDE_AGE_DISTANCE',
+  /** DIS-90: only people the member liked see them in Discover. */
+  INCOGNITO = 'INCOGNITO',
 }
 
 /** Counted allowances. `null` quota means unlimited. */
@@ -45,6 +47,7 @@ export const TIER_ENTITLEMENTS: Record<SubscriptionTier, readonly Entitlement[]>
     Entitlement.REWIND,
     Entitlement.EXTRA_SUPER_LIKES,
     Entitlement.HIDE_AGE_DISTANCE,
+    Entitlement.INCOGNITO,
   ],
   [SubscriptionTier.GOLD]: [
     Entitlement.UNLIMITED_LIKES,
@@ -52,6 +55,7 @@ export const TIER_ENTITLEMENTS: Record<SubscriptionTier, readonly Entitlement[]>
     Entitlement.EXTRA_SUPER_LIKES,
     Entitlement.LIKES_YOU,
     Entitlement.HIDE_AGE_DISTANCE,
+    Entitlement.INCOGNITO,
   ],
 };
 

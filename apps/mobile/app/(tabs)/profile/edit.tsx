@@ -37,6 +37,7 @@ type Form = {
   showRecentlyActive: boolean;
   hideAge: boolean;
   hideDistance: boolean;
+  incognito: boolean;
 };
 
 const TEXT_FIELDS = ['bio', 'jobTitle', 'company', 'school'] as const;
@@ -63,6 +64,7 @@ function toForm(profile: MyProfileFieldsFragment): Form {
     showRecentlyActive: profile.showRecentlyActive,
     hideAge: profile.hideAge,
     hideDistance: profile.hideDistance,
+    incognito: profile.incognito,
   };
 }
 
@@ -82,6 +84,7 @@ function diff(form: Form, saved: Form): UpdateProfileInput {
   if (form.showRecentlyActive !== saved.showRecentlyActive) input.showRecentlyActive = form.showRecentlyActive;
   if (form.hideAge !== saved.hideAge) input.hideAge = form.hideAge;
   if (form.hideDistance !== saved.hideDistance) input.hideDistance = form.hideDistance;
+  if (form.incognito !== saved.incognito) input.incognito = form.incognito;
   return input;
 }
 
@@ -138,6 +141,12 @@ export default function EditProfileScreen() {
   const setHidden = (key: 'hideAge' | 'hideDistance', next: boolean) => {
     if (next && !canHide) router.push({ pathname: '/paywall', params: { entry: 'hide_age_distance', tier: 'PLUS' } });
     else set(key, next);
+  };
+  // DIS-90, DIS-94: same rule for incognito.
+  const canIncognito = profile?.canGoIncognito ?? false;
+  const setIncognito = (next: boolean) => {
+    if (next && !canIncognito) router.push({ pathname: '/paywall', params: { entry: 'incognito', tier: 'PLUS' } });
+    else set('incognito', next);
   };
 
   async function submit() {
@@ -251,6 +260,15 @@ export default function EditProfileScreen() {
               <Switch checked={form[key]} onCheckedChange={(next) => setHidden(key, next)} aria-label={t(`profile.edit.${key}`)} />
             </View>
           ))}
+          <View className="flex-row items-center justify-between gap-4">
+            <View className="flex-1">
+              <Text>{t('profile.edit.incognito')}</Text>
+              <Text className="text-xs text-muted-foreground">
+                {!canIncognito && form.incognito ? t('profile.edit.hidePaused') : t('profile.edit.incognitoHint')}
+              </Text>
+            </View>
+            <Switch checked={form.incognito} onCheckedChange={setIncognito} aria-label={t('profile.edit.incognito')} />
+          </View>
         </Section>
       </ScrollView>
       <View className="absolute inset-x-0 bottom-0 gap-2 border-t border-border bg-background px-5 pb-8 pt-3">

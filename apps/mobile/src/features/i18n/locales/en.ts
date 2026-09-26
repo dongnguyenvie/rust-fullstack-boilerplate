@@ -341,6 +341,8 @@ export const en = {
       hideDistance: 'Hide my distance',
       hideHint: 'Plus feature. Others won’t see it; matching still uses the real value.',
       hidePaused: 'Paused until you renew Plus or Gold.',
+      incognito: 'Incognito mode',
+      incognitoHint: 'Plus feature. Only people you like can see you in Discover.',
       save: 'Save',
       saved: 'Saved',
       fields: { bio: 'Bio', jobTitle: 'Job title', company: 'Company', school: 'School', height: 'Height (cm)' },
@@ -377,7 +379,7 @@ export const en = {
     errors: {
       NETWORK: 'Cannot reach the server. Check your connection and try again.',
       UNKNOWN: 'Could not save. Please try again.',
-      ENTITLEMENT_REQUIRED: 'Hiding your age or distance is part of Heart Flint Plus and Gold.',
+      ENTITLEMENT_REQUIRED: 'This setting is part of Heart Flint Plus and Gold.',
       tooLong: 'This is too long.',
       height: 'Enter a height between {{min}} and {{max}} cm.',
       interests: 'Pick up to {{max}} interests.',
@@ -548,6 +550,7 @@ export const en = {
       likes_you: 'See everyone who likes you',
       settings: 'Upgrade Heart Flint',
       hide_age_distance: 'Hide your age and distance',
+      incognito: 'Go incognito',
     },
     features: {
       unlimitedLikes: 'Unlimited likes',
@@ -555,6 +558,7 @@ export const en = {
       rewind: 'Rewind your last swipe',
       seeLikes: 'See who likes you and match at once',
       hideAgeDistance: 'Hide your age and distance',
+      incognito: 'Incognito: only people you like see you',
     },
     notice: {
       pending: 'Your purchase is pending. You get access as soon as the store confirms the payment.',

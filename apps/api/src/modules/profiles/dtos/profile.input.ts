@@ -37,6 +37,8 @@ export class UpdateProfileInput {
   /** DIS-85: turning either on needs `HIDE_AGE_DISTANCE` (`ENTITLEMENT_REQUIRED`). */
   @Field({ nullable: true }) @IsOptional() @IsBoolean() hideAge?: boolean;
   @Field({ nullable: true }) @IsOptional() @IsBoolean() hideDistance?: boolean;
+  /** DIS-90: turning it on needs `INCOGNITO` (`ENTITLEMENT_REQUIRED`). */
+  @Field({ nullable: true }) @IsOptional() @IsBoolean() incognito?: boolean;
   /** PRO-83: lifestyle; `null` clears (prefer not to say). */
   @Field(() => Smoking, { nullable: true }) @IsOptional() @IsEnum(Smoking) smoking?: Smoking | null;
   @Field(() => Drinking, { nullable: true }) @IsOptional() @IsEnum(Drinking) drinking?: Drinking | null;

@@ -1056,7 +1056,9 @@
       "hideAge": "Hide my age",
       "hideDistance": "Hide my distance",
       "hideHint": "Plus feature. Others won't see it; matching still uses the real value.",
-      "hidePaused": "Paused until you renew Plus or Gold."
+      "hidePaused": "Paused until you renew Plus or Gold.",
+      "incognito": "Incognito mode",
+      "incognitoHint": "Plus feature. Only people you like can see you in Discover."
     },
     "errors": {
       "generic": "This couldn't be saved. Try again.",
@@ -1073,7 +1075,7 @@
         "EMAIL": "Email addresses aren't allowed here.",
         "SOCIAL_HANDLE": "Social media handles aren't allowed here."
       },
-      "ENTITLEMENT_REQUIRED": "Hiding your age or distance is part of Heart Flint Plus and Gold."
+      "ENTITLEMENT_REQUIRED": "This setting is part of Heart Flint Plus and Gold."
     }
   },
   "discoverySettings": {
@@ -1329,6 +1331,10 @@
       "hide_age_distance": {
         "title": "Hide your age and distance",
         "body": "Plus and Gold let you keep your age and distance off your profile. Get them in the Heart Flint app."
+      },
+      "incognito": {
+        "title": "Go incognito",
+        "body": "With Plus and Gold, only people you like can see you in Discover. Get them in the Heart Flint app."
       }
     }
   },

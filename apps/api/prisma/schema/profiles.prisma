@@ -29,6 +29,8 @@ model Profile {
   /// DIS-85: paid; applies only while the member holds HIDE_AGE_DISTANCE (DIS-87)
   hideAge      Boolean @default(false) @map("hide_age")
   hideDistance Boolean @default(false) @map("hide_distance")
+  /// DIS-90: paid; applies only while the member holds INCOGNITO (DIS-93)
+  incognito    Boolean @default(false)
   pausedAt   DateTime? @map("paused_at") @db.Timestamptz(6)
   createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)

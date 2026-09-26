@@ -29,6 +29,10 @@ export class MyProfile {
   @Field() hideDistance: boolean;
   /** DIS-85: the member holds `HIDE_AGE_DISTANCE` now. */
   @Field() canHideAgeDistance: boolean;
+  /** DIS-90: stored flag; it applies only while `canGoIncognito` (DIS-93). */
+  @Field() incognito: boolean;
+  /** DIS-90: the member holds `INCOGNITO` now. */
+  @Field() canGoIncognito: boolean;
   @Field() paused: boolean;
   @Field(() => Date, { nullable: true }) pausedAt: Date | null;
 }

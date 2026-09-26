@@ -81,6 +81,12 @@ export class Profile {
     @Field(() => Boolean, {defaultValue:false,nullable:false})
     hideDistance!: boolean;
 
+    /**
+     * DIS-90: paid; applies only while the member holds INCOGNITO (DIS-93)
+     */
+    @Field(() => Boolean, {defaultValue:false,description:'DIS-90: paid; applies only while the member holds INCOGNITO (DIS-93)',nullable:false})
+    incognito!: boolean;
+
     @Field(() => Date, {nullable:true})
     pausedAt!: Date | null;
 

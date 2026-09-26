@@ -3,7 +3,7 @@ import { AnalyticsEvent, track } from '~/modules/analytics/analytics';
 import type { UpsellEntry } from '../subscriptions-types';
 
 /**
- * "Get it in the app" for like and super-like limits, rewind, likes-you and hide age / distance.
+ * "Get it in the app" for like and super-like limits, rewind, likes-you, hide age / distance and incognito.
  * Tracks `upsell_viewed` each time it opens.
  */
 const props = defineProps<{ entry: UpsellEntry }>();

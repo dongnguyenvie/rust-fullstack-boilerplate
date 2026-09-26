@@ -219,7 +219,7 @@ All optional, all editable at any time, all shown on the card when set.
   with `field`; more than 5 interests or an unknown key → `INVALID_INTEREST`.
   `showGender` (PRO-5), `showRecentlyActive`
   ([DIS-82](/specs/heart-flint/discovery)) and the paid `hideAge` / `hideDistance`
-  ([DIS-85](/specs/heart-flint/discovery)) are saved here too. Nothing is stored when any field fails.
+  ([DIS-85](/specs/heart-flint/discovery)) and `incognito` ([DIS-90](/specs/heart-flint/discovery)) are saved here too. Nothing is stored when any field fails.
 - **PRO-38b** API: `profile(userId)` returns another member's public view:
   `firstName`, `age`, `distanceKm` (from the viewer, PRO-11; `null` when either
   side has no location; either is `null` when hidden, DIS-86), approved photos in order, `bio`, `interests`,

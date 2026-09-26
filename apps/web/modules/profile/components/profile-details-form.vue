@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { PROFILE_LIMITS } from '@repo/core';
 import { Gender, LookingFor } from '~/graphql/graphql';
+import type { UpsellEntry } from '~/modules/subscriptions/subscriptions-types';
 import type { useProfileEditor } from '../composables/use-profile-editor';
 import { charCount } from '../profile-form';
 
@@ -25,9 +26,20 @@ const TEXT_INPUTS = [
 // DIS-89: turning a hide flag on without Plus / Gold opens "get it in the app"; off is always allowed.
 const canHide = computed(() => props.editor.profile.value?.canHideAgeDistance ?? false);
 const upsellOpen = ref(false);
+const upsellEntry = ref<UpsellEntry>('hide_age_distance');
 function setHidden(key: 'hideAge' | 'hideDistance', next: boolean) {
-  if (next && !canHide.value) upsellOpen.value = true;
-  else form.value[key] = next;
+  if (next && !canHide.value) {
+    upsellEntry.value = 'hide_age_distance';
+    upsellOpen.value = true;
+  } else form.value[key] = next;
+}
+// DIS-94: same rule for incognito.
+const canIncognito = computed(() => props.editor.profile.value?.canGoIncognito ?? false);
+function setIncognito(next: boolean) {
+  if (next && !canIncognito.value) {
+    upsellEntry.value = 'incognito';
+    upsellOpen.value = true;
+  } else form.value.incognito = next;
 }
 
 function toggleLookingFor(value: LookingFor) {
@@ -168,7 +180,16 @@ function toggleLookingFor(value: LookingFor) {
         </span>
         <Switch :model-value="form[key]" @update:model-value="(next: boolean) => setHidden(key, next)" />
       </label>
+      <label class="flex items-center justify-between gap-3 text-sm">
+        <span>
+          {{ $t('profile.fields.incognito') }}
+          <span class="block text-xs text-muted-foreground">
+            {{ $t(!canIncognito && form.incognito ? 'profile.fields.hidePaused' : 'profile.fields.incognitoHint') }}
+          </span>
+        </span>
+        <Switch :model-value="form.incognito" @update:model-value="setIncognito" />
+      </label>
     </section>
-    <SubscriptionsUpsellDialog v-model:open="upsellOpen" entry="hide_age_distance" />
+    <SubscriptionsUpsellDialog v-model:open="upsellOpen" :entry="upsellEntry" />
   </div>
 </template>
