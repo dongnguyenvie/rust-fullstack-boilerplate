@@ -125,10 +125,11 @@ export default defineNuxtConfig({
       'admin/admins': false,
       'admin/audit': false,
       'admin/ban-list': false,
-      'admin/config': false,
+      'admin/settings/index': false,
+      'admin/legal/index': false,
       'admin/flags': false,
       'admin/photos': false,
-      'admin/support': false,
+      'admin/support/index': false,
       'admin/reports/index': false,
       'admin/reports/[id]': false,
       'admin/users/index': false,
@@ -169,6 +170,7 @@ export default defineNuxtConfig({
     { path: '~/modules/safety/components', prefix: 'Safety' },
     { path: '~/modules/admin/components', prefix: 'Admin' },
     { path: '~/modules/admin-queues/components', prefix: 'AdminQueues' },
+    { path: '~/modules/admin-config/components', prefix: 'AdminConfig' },
   ],
 
   imports: {

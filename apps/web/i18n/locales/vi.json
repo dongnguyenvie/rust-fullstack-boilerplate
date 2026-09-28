@@ -54,7 +54,8 @@
       "banList": "Danh sách cấm",
       "support": "Hỗ trợ",
       "config": "Cấu hình ứng dụng",
-      "admins": "Quản trị viên"
+      "admins": "Quản trị viên",
+      "legal": "Văn bản pháp lý"
     }
   },
   "auth": {
@@ -181,7 +182,11 @@
       "PASSWORD_CHANGE_REQUIRED": "Hãy đổi mật khẩu trước khi làm việc khác.",
       "generic": "Đã có lỗi xảy ra. Vui lòng thử lại.",
       "CLAIMED": "{name} đang xem xét mục này.",
-      "ALREADY_RESOLVED": "Mục này đã được quyết định. Hãy tải lại để xem kết quả."
+      "ALREADY_RESOLVED": "Mục này đã được quyết định. Hãy tải lại để xem kết quả.",
+      "VERSION_EXISTS": "Phiên bản này đã được công bố cho văn bản và ngôn ngữ đó. Hãy chọn phiên bản mới.",
+      "NOTE_REQUIRED": "Hãy viết ghi chú để gửi email cho người yêu cầu.",
+      "NO_RECIPIENT": "Yêu cầu này không có địa chỉ email để trả lời.",
+      "ALREADY_CLOSED": "Yêu cầu này đã được đóng."
     },
     "roles": {
       "admin": "Quản trị viên",
@@ -581,6 +586,116 @@
         "contact_info": "Thông tin liên hệ hoặc quảng cáo",
         "other": "Khác"
       }
+    },
+    "config": {
+      "updatedAt": "Thay đổi lần cuối {date}",
+      "platform": {
+        "Ios": "iOS",
+        "Android": "Android"
+      },
+      "versionsHint": "Bản dựng thấp hơn phiên bản tối thiểu phải cập nhật để tiếp tục. Bản dựng thấp hơn phiên bản mới nhất sẽ thấy thông báo cập nhật có thể bỏ qua.",
+      "minVersion": "Phiên bản tối thiểu",
+      "latestVersion": "Phiên bản mới nhất",
+      "storeUrl": "Đường dẫn cửa hàng",
+      "versionFormat": "Dùng dạng major.minor.patch, ví dụ 1.2.0.",
+      "urlFormat": "Nhập đường dẫn http(s) đầy đủ.",
+      "latestBelowMin": "Phiên bản mới nhất không được thấp hơn phiên bản tối thiểu.",
+      "maintenance": {
+        "title": "Chế độ bảo trì",
+        "hint": "Khi bật, ứng dụng hiển thị màn hình bảo trì chặn mọi thao tác và API từ chối yêu cầu của thành viên. Trang quản trị vẫn hoạt động.",
+        "on": "Đang bật bảo trì",
+        "off": "Đang tắt bảo trì",
+        "messageEn": "Thông báo (tiếng Anh)",
+        "messageVi": "Thông báo (tiếng Việt)",
+        "endsAt": "Dự kiến hoạt động lại lúc",
+        "endsAtHint": "Không bắt buộc, theo giờ địa phương của bạn. Hiển thị cho thành viên; không tự động tắt bảo trì."
+      },
+      "reset": "Bỏ thay đổi",
+      "save": "Lưu",
+      "saved": "Đã lưu cấu hình ứng dụng.",
+      "confirm": {
+        "title": "Áp dụng các thay đổi này?",
+        "maintenance": "Bật bảo trì sẽ chặn mọi thành viên trong ứng dụng cho đến khi bạn tắt.",
+        "minVersion": "Bản dựng {platform} thấp hơn {version} sẽ bị chặn cho đến khi cập nhật.",
+        "button": "Áp dụng"
+      }
+    },
+    "legal": {
+      "columns": {
+        "document": "Văn bản"
+      },
+      "type": {
+        "TERMS": "Điều khoản dịch vụ",
+        "PRIVACY": "Chính sách quyền riêng tư",
+        "COMMUNITY_GUIDELINES": "Nguyên tắc cộng đồng"
+      },
+      "locale": {
+        "EN": "Tiếng Anh",
+        "VI": "Tiếng Việt"
+      },
+      "language": "Ngôn ngữ",
+      "version": "Phiên bản",
+      "versionFormat": "Tối đa 32 ký tự gồm chữ, số, dấu chấm, gạch ngang hoặc gạch dưới, ví dụ 2026-11-01.",
+      "otherLocaleVersion": "Ngôn ngữ còn lại đang ở phiên bản {version}. Hãy công bố cả hai ngôn ngữ cùng một phiên bản.",
+      "notPublished": "Chưa công bố",
+      "edit": "Sửa văn bản này",
+      "newVersion": "Công bố phiên bản mới",
+      "newVersionHint": "Phiên bản đã công bố không bao giờ được sửa: mỗi lần công bố thêm một phiên bản mới. Bản tiếng Anh quyết định phiên bản hiện hành.",
+      "currentIs": "Hiện hành: phiên bản {version}, công bố {date}",
+      "startFromCurrent": "Bắt đầu từ nội dung hiện hành",
+      "reconsentWarning": "Công bố phiên bản mới của Điều khoản dịch vụ hoặc Chính sách quyền riêng tư buộc mọi thành viên đồng ý lại trước khi tiếp tục dùng ứng dụng.",
+      "publish": "Công bố",
+      "published": "Đã công bố {type} phiên bản {version}.",
+      "confirm": {
+        "title": "Công bố phiên bản này?",
+        "body": "{type} ({locale}) phiên bản {version} sẽ có hiệu lực ngay trên trang web và trong ứng dụng."
+      },
+      "editor": {
+        "write": "Soạn",
+        "preview": "Xem trước",
+        "placeholder": "Markdown: # tiêu đề, danh sách, **đậm**, [liên kết](https://…)",
+        "empty": "Chưa có gì để xem trước."
+      }
+    },
+    "support": {
+      "allStatuses": "Mọi trạng thái",
+      "allCategories": "Mọi danh mục",
+      "columns": {
+        "category": "Danh mục",
+        "message": "Nội dung",
+        "email": "Email",
+        "status": "Trạng thái",
+        "created": "Nhận lúc"
+      },
+      "status": {
+        "OPEN": "Đang mở",
+        "CLOSED": "Đã đóng"
+      },
+      "category": {
+        "ACCOUNT": "Tài khoản",
+        "BILLING": "Thanh toán",
+        "SAFETY": "An toàn",
+        "BUG": "Lỗi",
+        "FEEDBACK": "Góp ý",
+        "OTHER": "Khác"
+      },
+      "empty": "Không có yêu cầu hỗ trợ nào khớp bộ lọc.",
+      "total": "{count} yêu cầu",
+      "member": "Thành viên",
+      "signedOut": "Chưa đăng nhập",
+      "app": "Ứng dụng",
+      "locale": "Ngôn ngữ",
+      "closedAt": "Đã đóng",
+      "message": "Nội dung",
+      "note": "Ghi chú",
+      "notePlaceholder": "Đã xử lý thế nào. Chỉ nội bộ, trừ khi bạn gửi email.",
+      "replyToMember": "Gửi ghi chú này qua email cho người yêu cầu",
+      "replyHint": "Gửi bằng ngôn ngữ của họ tới email trên biểu mẫu hoặc email tài khoản.",
+      "noteRequired": "Hãy viết ghi chú để gửi email cho người yêu cầu.",
+      "close": "Đóng yêu cầu",
+      "closeAndReply": "Đóng và gửi email",
+      "closed": "Đã đóng yêu cầu.",
+      "closedAndReplied": "Đã đóng yêu cầu và xếp hàng gửi trả lời."
     }
   },
   "landing": {
@@ -836,6 +951,9 @@
         "title": "Quản trị viên",
         "emptyTitle": "Không có quản trị viên để hiển thị",
         "emptyBody": "Tài khoản quản trị và vai trò của họ sẽ được quản lý tại đây."
+      },
+      "legal": {
+        "title": "Văn bản pháp lý"
       }
     }
   },

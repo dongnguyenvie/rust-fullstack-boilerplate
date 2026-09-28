@@ -54,7 +54,8 @@
       "banList": "Ban list",
       "support": "Support",
       "config": "App config",
-      "admins": "Admins"
+      "admins": "Admins",
+      "legal": "Legal documents"
     }
   },
   "auth": {
@@ -181,7 +182,11 @@
       "PASSWORD_CHANGE_REQUIRED": "Change your password before doing anything else.",
       "generic": "Something went wrong. Please try again.",
       "CLAIMED": "{name} is reviewing this item right now.",
-      "ALREADY_RESOLVED": "This item was already decided. Reload to see the outcome."
+      "ALREADY_RESOLVED": "This item was already decided. Reload to see the outcome.",
+      "VERSION_EXISTS": "This version is already published for that document and language. Choose a new version.",
+      "NOTE_REQUIRED": "Write a note to email it to the requester.",
+      "NO_RECIPIENT": "This request has no email address to reply to.",
+      "ALREADY_CLOSED": "This request is already closed."
     },
     "roles": {
       "admin": "Admin",
@@ -581,6 +586,116 @@
         "contact_info": "Contact details or ads",
         "other": "Other"
       }
+    },
+    "config": {
+      "updatedAt": "Last changed {date}",
+      "platform": {
+        "Ios": "iOS",
+        "Android": "Android"
+      },
+      "versionsHint": "Builds below the minimum must update to continue. Builds below the latest see a dismissible update banner.",
+      "minVersion": "Minimum version",
+      "latestVersion": "Latest version",
+      "storeUrl": "Store URL",
+      "versionFormat": "Use major.minor.patch, for example 1.2.0.",
+      "urlFormat": "Enter a full http(s) URL.",
+      "latestBelowMin": "The latest version can’t be lower than the minimum.",
+      "maintenance": {
+        "title": "Maintenance mode",
+        "hint": "While on, the apps show a blocking maintenance screen and the API refuses member requests. The admin console keeps working.",
+        "on": "Maintenance is on",
+        "off": "Maintenance is off",
+        "messageEn": "Message (English)",
+        "messageVi": "Message (Vietnamese)",
+        "endsAt": "Expected back by",
+        "endsAtHint": "Optional, in your local time. Shown to members; it doesn’t turn maintenance off by itself."
+      },
+      "reset": "Discard changes",
+      "save": "Save",
+      "saved": "App config saved.",
+      "confirm": {
+        "title": "Apply these changes?",
+        "maintenance": "Turning maintenance on blocks every member in the apps until you turn it off.",
+        "minVersion": "{platform} builds below {version} will be blocked until they update.",
+        "button": "Apply"
+      }
+    },
+    "legal": {
+      "columns": {
+        "document": "Document"
+      },
+      "type": {
+        "TERMS": "Terms of Service",
+        "PRIVACY": "Privacy Policy",
+        "COMMUNITY_GUIDELINES": "Community Guidelines"
+      },
+      "locale": {
+        "EN": "English",
+        "VI": "Vietnamese"
+      },
+      "language": "Language",
+      "version": "Version",
+      "versionFormat": "Up to 32 letters, digits, dots, dashes or underscores, for example 2026-11-01.",
+      "otherLocaleVersion": "The other language is at version {version}. Publish both languages under the same version.",
+      "notPublished": "Not published",
+      "edit": "Edit this document",
+      "newVersion": "Publish a new version",
+      "newVersionHint": "Published versions are never edited: each publish adds a new version. The English version decides which version is current.",
+      "currentIs": "Current: version {version}, published {date}",
+      "startFromCurrent": "Start from current text",
+      "reconsentWarning": "Publishing a new Terms of Service or Privacy Policy version makes every member accept it again before they can continue using the app.",
+      "publish": "Publish",
+      "published": "{type} version {version} published.",
+      "confirm": {
+        "title": "Publish this version?",
+        "body": "{type} ({locale}) version {version} goes live on the website and in the apps right away."
+      },
+      "editor": {
+        "write": "Write",
+        "preview": "Preview",
+        "placeholder": "Markdown: # headings, lists, **bold**, [links](https://…)",
+        "empty": "Nothing to preview yet."
+      }
+    },
+    "support": {
+      "allStatuses": "All statuses",
+      "allCategories": "All categories",
+      "columns": {
+        "category": "Category",
+        "message": "Message",
+        "email": "Email",
+        "status": "Status",
+        "created": "Received"
+      },
+      "status": {
+        "OPEN": "Open",
+        "CLOSED": "Closed"
+      },
+      "category": {
+        "ACCOUNT": "Account",
+        "BILLING": "Payment",
+        "SAFETY": "Safety",
+        "BUG": "Bug",
+        "FEEDBACK": "Feedback",
+        "OTHER": "Other"
+      },
+      "empty": "No support requests match these filters.",
+      "total": "{count} requests",
+      "member": "Member",
+      "signedOut": "Not signed in",
+      "app": "App",
+      "locale": "Language",
+      "closedAt": "Closed",
+      "message": "Message",
+      "note": "Note",
+      "notePlaceholder": "What was done. Stays internal unless you email it.",
+      "replyToMember": "Email this note to the requester",
+      "replyHint": "Sent in their language to the form email, or their account email.",
+      "noteRequired": "Write a note to email it to the requester.",
+      "close": "Close request",
+      "closeAndReply": "Close and email",
+      "closed": "Request closed.",
+      "closedAndReplied": "Request closed and reply queued."
     }
   },
   "landing": {
@@ -836,6 +951,9 @@
         "title": "Admins",
         "emptyTitle": "No admins to show",
         "emptyBody": "Admin accounts and their roles will be managed here."
+      },
+      "legal": {
+        "title": "Legal documents"
       }
     }
   },

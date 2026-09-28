@@ -20,6 +20,10 @@ const KNOWN_CODES = [
   'PASSWORD_CHANGE_REQUIRED',
   'CLAIMED',
   'ALREADY_RESOLVED',
+  'VERSION_EXISTS',
+  'NOTE_REQUIRED',
+  'NO_RECIPIENT',
+  'ALREADY_CLOSED',
 ] as const;
 
 /** The translated message for an admin API failure; `ADMIN_LOCKED` names when the lock ends, `CLAIMED` who holds the item. */

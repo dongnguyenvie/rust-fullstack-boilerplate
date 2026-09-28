@@ -15,10 +15,12 @@ function TabsTrigger({ className, ...props }: TabsPrimitive.TriggerProps & React
   const active = value === props.value;
   return (
     <TextClassContext.Provider value={cn('text-sm font-semibold', active ? 'text-primary' : 'text-muted-foreground')}>
+      {/* `shadow-sm` sets CSS variables, so every trigger carries it from the first render: adding it
+          later makes css-interop remount the component and its dev warning crashes under expo-router. */}
       <TabsPrimitive.Trigger
         className={cn(
-          'h-full flex-1 flex-row items-center justify-center rounded-full px-4',
-          active && 'bg-background shadow-sm shadow-black/10',
+          'h-full flex-1 flex-row items-center justify-center rounded-full px-4 shadow-sm',
+          active ? 'bg-background shadow-black/10' : 'shadow-transparent',
           props.disabled && 'opacity-50',
           className,
         )}

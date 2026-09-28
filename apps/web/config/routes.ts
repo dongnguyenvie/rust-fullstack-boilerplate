@@ -61,7 +61,10 @@ export const ROUTES = {
     banList: '/admin/ban-list',
     audit: '/admin/audit',
     support: '/admin/support',
-    config: '/admin/config',
+    /** Versions, store URLs, maintenance (ADM-30). */
+    config: '/admin/settings',
+    /** Legal document versions (ADM-31). */
+    legal: '/admin/legal',
     admins: '/admin/admins',
   },
 } as const;
@@ -112,5 +115,6 @@ export const ADMIN_NAV = [
   { labelKey: 'nav.admin.support', to: ROUTES.admin.support, icon: 'LifeBuoy', permission: PermissionKey.SUPPORT_READ },
   { labelKey: 'nav.admin.auditLog', to: ROUTES.admin.audit, icon: 'ScrollText', permission: PermissionKey.AUDIT_READ },
   { labelKey: 'nav.admin.config', to: ROUTES.admin.config, icon: 'Settings', permission: PermissionKey.APP_CONFIG_WRITE },
+  { labelKey: 'nav.admin.legal', to: ROUTES.admin.legal, icon: 'FileText', permission: PermissionKey.APP_CONFIG_WRITE },
   { labelKey: 'nav.admin.admins', to: ROUTES.admin.admins, icon: 'UserCog', permission: PermissionKey.ADMIN_WRITE },
 ] as const;
