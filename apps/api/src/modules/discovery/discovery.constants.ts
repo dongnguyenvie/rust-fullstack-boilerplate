@@ -2,6 +2,11 @@
 export const DISCOVERY_ERRORS = {
   locationRequired: 'LOCATION_REQUIRED',
   onboardingRequired: 'ONBOARDING_REQUIRED',
+  profilePaused: 'PROFILE_PAUSED',
+  /** DIS-101: a Boost is still running. */
+  boostActive: 'BOOST_ACTIVE',
+  /** DIS-101: this month's plan Boosts are spent, or the plan has none. */
+  noBoostsLeft: 'NO_BOOSTS_LEFT',
 } as const;
 
 export type DiscoveryErrorCode = (typeof DISCOVERY_ERRORS)[keyof typeof DISCOVERY_ERRORS];

@@ -1,4 +1,4 @@
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { Sparkles } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
@@ -8,6 +8,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text } from '@/components/ui/text';
 import {
   ActionBar,
+  BoostButton,
+  BoostSheet,
   Deck,
   DeckError,
   DeckExhausted,
@@ -18,8 +20,11 @@ import {
   discoverErrorMessage,
   LimitSheet,
   Toast,
+  useBoost,
+  useCountdown,
   useDeck,
   useToast,
+  type BoostSheetMode,
   type DeckCard,
   type DeckErrorInfo,
   type Direction,
@@ -30,12 +35,15 @@ import {
 import { celebrate } from '@/features/matches';
 import { onMemberBlocked, useSafetyFlow } from '@/features/safety';
 
+const BOOST_ERRORS = new Set(['BOOST_ACTIVE', 'NO_BOOSTS_LEFT', 'PROFILE_PAUSED', 'NETWORK']);
+
 /** Wait for the full-profile sheet to slide away before the card flies out behind it. */
 const SHEET_CLOSE_MS = 250;
 
-/** Discover tab: the swipe deck (DIS-10..13), swipes (DIS-25..29), limits (DIS-30..43) and rewind (DIS-50). */
+/** Discover tab: the swipe deck (DIS-10..13), swipes (DIS-25..29), limits (DIS-30..43), rewind (DIS-50) and Boost (DIS-106). */
 export default function DiscoverScreen() {
   const { t } = useTranslation();
+  const router = useRouter();
   const toast = useToast();
   const topRef = useRef<SwipeCardHandle>(null);
   const [limit, setLimit] = useState<{ kind: LimitKind; resetsAt?: string | null } | null>(null);
@@ -51,6 +59,28 @@ export default function DiscoverScreen() {
 
   const deck = useDeck({ onMatch, onLimit, onFailed });
   const { limits, status, cards } = deck;
+
+  // DIS-106: the Boost button, its countdown ring and sheets; the summary shows once a Boost ended.
+  const boost = useBoost();
+  const [boostSheet, setBoostSheet] = useState<BoostSheetMode | null>(null);
+  const boostLeft = useCountdown(boost.boost?.active?.endsAt, () => void boost.refresh());
+  const boostMode: BoostSheetMode | null = boostSheet ?? (boost.boost?.summary && !limit && !opened ? 'summary' : null);
+  function onBoostPress() {
+    const b = boost.boost;
+    if (!b) return;
+    if (boostLeft > 0) return setBoostSheet('running');
+    if (b.remaining > 0) return setBoostSheet('confirm');
+    // Free members go straight to the paywall; paid ones learn when the next Boost arrives.
+    if (b.monthlyAllowance === 0) return router.push({ pathname: '/paywall', params: { entry: 'boost', tier: 'PLUS' } });
+    setBoostSheet('none');
+  }
+  async function activateBoost() {
+    const error = await boost.activate();
+    setBoostSheet(null);
+    if (!error) return;
+    if (error.code === 'NO_BOOSTS_LEFT') return setBoostSheet('none');
+    toast.show(t(`discover.boost.errors.${BOOST_ERRORS.has(error.code) ? error.code : 'UNKNOWN'}`));
+  }
 
   // SAF-3: a member blocked or reported anywhere leaves the deck at once.
   useEffect(() => onMemberBlocked(deck.remove), [deck.remove]);
@@ -79,7 +109,8 @@ export default function DiscoverScreen() {
       const s = statusRef.current;
       if (s === 'exhausted' || s === 'paused' || s === 'error') deck.reload();
       else void deck.refreshLimits();
-    }, [deck.reload, deck.refreshLimits]),
+      void boost.refresh();
+    }, [deck.reload, deck.refreshLimits, boost.refresh]),
   );
 
   const onBlocked = useCallback(
@@ -132,8 +163,9 @@ export default function DiscoverScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
-      <View className="px-5 pb-2 pt-3">
+      <View className="flex-row items-center justify-between px-5 pb-2 pt-3">
         <Text className="text-3xl font-extrabold text-brand">{t('discover.title')}</Text>
+        {status !== 'paused' ? <BoostButton msLeft={boostLeft} onPress={onBoostPress} /> : null}
       </View>
       {widened && showDeck ? (
         <View className="mx-4 mb-2 flex-row items-center gap-2 rounded-full bg-brand/10 px-4 py-2">
@@ -163,6 +195,18 @@ export default function DiscoverScreen() {
         superLikesRemaining={limits?.superLikesRemaining}
       />
       {safety.element}
+      <BoostSheet
+        mode={boostMode}
+        boost={boost.boost}
+        msLeft={boostLeft}
+        activating={boost.activating}
+        onActivate={activateBoost}
+        onDismissSummary={() => {
+          setBoostSheet(null);
+          void boost.dismissSummary();
+        }}
+        onClose={() => setBoostSheet(null)}
+      />
       <LimitSheet
         kind={limit?.kind ?? null}
         resetsAt={limit?.resetsAt}

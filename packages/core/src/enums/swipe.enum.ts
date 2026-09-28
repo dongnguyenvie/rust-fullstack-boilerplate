@@ -37,6 +37,8 @@ export enum QuotaKind {
   LIKES = 'LIKES',
   /** Super likes per local day (DIS-40). */
   SUPER_LIKES = 'SUPER_LIKES',
+  /** Plan Boosts per local calendar month (DIS-100, SUB-22). */
+  BOOSTS = 'BOOSTS',
 }
 
 /** SUB entitlements table: which tier grants what. Gold includes everything in Plus (SUB-5). */
@@ -61,10 +63,22 @@ export const TIER_ENTITLEMENTS: Record<SubscriptionTier, readonly Entitlement[]>
 
 /** SUB-1, SUB-2: allowance per tier; `null` = unlimited. */
 export const TIER_QUOTAS: Record<SubscriptionTier, Record<QuotaKind, number | null>> = {
-  [SubscriptionTier.FREE]: { [QuotaKind.LIKES]: 50, [QuotaKind.SUPER_LIKES]: 1 },
-  [SubscriptionTier.PLUS]: { [QuotaKind.LIKES]: null, [QuotaKind.SUPER_LIKES]: 5 },
-  [SubscriptionTier.GOLD]: { [QuotaKind.LIKES]: null, [QuotaKind.SUPER_LIKES]: 5 },
+  [SubscriptionTier.FREE]: { [QuotaKind.LIKES]: 50, [QuotaKind.SUPER_LIKES]: 1, [QuotaKind.BOOSTS]: 0 },
+  [SubscriptionTier.PLUS]: { [QuotaKind.LIKES]: null, [QuotaKind.SUPER_LIKES]: 5, [QuotaKind.BOOSTS]: 1 },
+  [SubscriptionTier.GOLD]: { [QuotaKind.LIKES]: null, [QuotaKind.SUPER_LIKES]: 5, [QuotaKind.BOOSTS]: 1 },
 };
+
+/** DIS-102: where a spent Boost came from. Packs (NOL-83) add their own source. */
+export enum BoostSource {
+  PLAN = 'PLAN',
+}
+
+/** DIS-101, DIS-103: how long a Boost runs and how much of a deck page it may lead. */
+export const BOOST_RULES = {
+  durationMinutes: 30,
+  /** Share of a page (rounded down, min 1) that boosted members may lead. */
+  pageShare: 0.3,
+} as const;
 
 /** DIS-30..33: windows and the anti-bot cap that applies to every tier. */
 export const SWIPE_LIMITS = {

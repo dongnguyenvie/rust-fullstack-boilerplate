@@ -102,3 +102,45 @@ export const RewindMutation = graphql(`
     }
   }
 `);
+
+export const BoostStatusFields = graphql(`
+  fragment BoostStatusFields on BoostStatus {
+    remaining
+    monthlyAllowance
+    resetsAt
+    active {
+      id
+      startsAt
+      endsAt
+    }
+    summary {
+      id
+      views
+      likes
+    }
+  }
+`);
+
+export const MyBoostQuery = graphql(`
+  query MyBoost {
+    myBoost {
+      ...BoostStatusFields
+    }
+  }
+`);
+
+export const ActivateBoostMutation = graphql(`
+  mutation ActivateBoost {
+    activateBoost {
+      ...BoostStatusFields
+    }
+  }
+`);
+
+export const DismissBoostSummaryMutation = graphql(`
+  mutation DismissBoostSummary($id: ID!) {
+    dismissBoostSummary(id: $id) {
+      ...BoostStatusFields
+    }
+  }
+`);

@@ -46,6 +46,10 @@ type Documents = {
     "\n  query SwipeLimits {\n    swipeLimits {\n      ...SwipeLimitsFields\n    }\n  }\n": typeof types.SwipeLimitsDocument,
     "\n  mutation Swipe($targetId: ID!, $action: SwipeAction!) {\n    swipe(targetId: $targetId, action: $action) {\n      swipe {\n        id\n        targetId\n        action\n      }\n      match {\n        id\n        createdAt\n        isSuperLike\n        other {\n          ...MatchProfileFields\n        }\n      }\n      limits {\n        ...SwipeLimitsFields\n      }\n    }\n  }\n": typeof types.SwipeDocument,
     "\n  mutation Rewind {\n    rewind {\n      swipe {\n        id\n        targetId\n        action\n      }\n      limits {\n        ...SwipeLimitsFields\n      }\n    }\n  }\n": typeof types.RewindDocument,
+    "\n  fragment BoostStatusFields on BoostStatus {\n    remaining\n    monthlyAllowance\n    resetsAt\n    active {\n      id\n      startsAt\n      endsAt\n    }\n    summary {\n      id\n      views\n      likes\n    }\n  }\n": typeof types.BoostStatusFieldsFragmentDoc,
+    "\n  query MyBoost {\n    myBoost {\n      ...BoostStatusFields\n    }\n  }\n": typeof types.MyBoostDocument,
+    "\n  mutation ActivateBoost {\n    activateBoost {\n      ...BoostStatusFields\n    }\n  }\n": typeof types.ActivateBoostDocument,
+    "\n  mutation DismissBoostSummary($id: ID!) {\n    dismissBoostSummary(id: $id) {\n      ...BoostStatusFields\n    }\n  }\n": typeof types.DismissBoostSummaryDocument,
     "\n  query LegalDocument($type: LegalDocumentType!, $locale: LegalLocale!) {\n    legalDocument(type: $type, locale: $locale) {\n      id\n      type\n      locale\n      version\n      publishedAt\n      content\n    }\n  }\n": typeof types.LegalDocumentDocument,
     "\n  query LegalVersions {\n    legalDocumentVersions {\n      type\n      version\n      publishedAt\n    }\n  }\n": typeof types.LegalVersionsDocument,
     "\n  fragment MatchProfileFields on PublicProfile {\n    userId\n    firstName\n    age\n    distanceKm\n    gender\n    photos {\n      id\n      url\n    }\n    bio\n    interests\n    jobTitle\n    company\n    school\n    heightCm\n    lookingFor\n    smoking\n    drinking\n    workout\n    pets\n    diet\n    zodiac\n    religion\n    recentlyActive\n  }\n": typeof types.MatchProfileFieldsFragmentDoc,
@@ -150,6 +154,10 @@ const documents: Documents = {
     "\n  query SwipeLimits {\n    swipeLimits {\n      ...SwipeLimitsFields\n    }\n  }\n": types.SwipeLimitsDocument,
     "\n  mutation Swipe($targetId: ID!, $action: SwipeAction!) {\n    swipe(targetId: $targetId, action: $action) {\n      swipe {\n        id\n        targetId\n        action\n      }\n      match {\n        id\n        createdAt\n        isSuperLike\n        other {\n          ...MatchProfileFields\n        }\n      }\n      limits {\n        ...SwipeLimitsFields\n      }\n    }\n  }\n": types.SwipeDocument,
     "\n  mutation Rewind {\n    rewind {\n      swipe {\n        id\n        targetId\n        action\n      }\n      limits {\n        ...SwipeLimitsFields\n      }\n    }\n  }\n": types.RewindDocument,
+    "\n  fragment BoostStatusFields on BoostStatus {\n    remaining\n    monthlyAllowance\n    resetsAt\n    active {\n      id\n      startsAt\n      endsAt\n    }\n    summary {\n      id\n      views\n      likes\n    }\n  }\n": types.BoostStatusFieldsFragmentDoc,
+    "\n  query MyBoost {\n    myBoost {\n      ...BoostStatusFields\n    }\n  }\n": types.MyBoostDocument,
+    "\n  mutation ActivateBoost {\n    activateBoost {\n      ...BoostStatusFields\n    }\n  }\n": types.ActivateBoostDocument,
+    "\n  mutation DismissBoostSummary($id: ID!) {\n    dismissBoostSummary(id: $id) {\n      ...BoostStatusFields\n    }\n  }\n": types.DismissBoostSummaryDocument,
     "\n  query LegalDocument($type: LegalDocumentType!, $locale: LegalLocale!) {\n    legalDocument(type: $type, locale: $locale) {\n      id\n      type\n      locale\n      version\n      publishedAt\n      content\n    }\n  }\n": types.LegalDocumentDocument,
     "\n  query LegalVersions {\n    legalDocumentVersions {\n      type\n      version\n      publishedAt\n    }\n  }\n": types.LegalVersionsDocument,
     "\n  fragment MatchProfileFields on PublicProfile {\n    userId\n    firstName\n    age\n    distanceKm\n    gender\n    photos {\n      id\n      url\n    }\n    bio\n    interests\n    jobTitle\n    company\n    school\n    heightCm\n    lookingFor\n    smoking\n    drinking\n    workout\n    pets\n    diet\n    zodiac\n    religion\n    recentlyActive\n  }\n": types.MatchProfileFieldsFragmentDoc,
@@ -364,6 +372,22 @@ export function graphql(source: "\n  mutation Swipe($targetId: ID!, $action: Swi
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation Rewind {\n    rewind {\n      swipe {\n        id\n        targetId\n        action\n      }\n      limits {\n        ...SwipeLimitsFields\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation Rewind {\n    rewind {\n      swipe {\n        id\n        targetId\n        action\n      }\n      limits {\n        ...SwipeLimitsFields\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  fragment BoostStatusFields on BoostStatus {\n    remaining\n    monthlyAllowance\n    resetsAt\n    active {\n      id\n      startsAt\n      endsAt\n    }\n    summary {\n      id\n      views\n      likes\n    }\n  }\n"): (typeof documents)["\n  fragment BoostStatusFields on BoostStatus {\n    remaining\n    monthlyAllowance\n    resetsAt\n    active {\n      id\n      startsAt\n      endsAt\n    }\n    summary {\n      id\n      views\n      likes\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query MyBoost {\n    myBoost {\n      ...BoostStatusFields\n    }\n  }\n"): (typeof documents)["\n  query MyBoost {\n    myBoost {\n      ...BoostStatusFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation ActivateBoost {\n    activateBoost {\n      ...BoostStatusFields\n    }\n  }\n"): (typeof documents)["\n  mutation ActivateBoost {\n    activateBoost {\n      ...BoostStatusFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation DismissBoostSummary($id: ID!) {\n    dismissBoostSummary(id: $id) {\n      ...BoostStatusFields\n    }\n  }\n"): (typeof documents)["\n  mutation DismissBoostSummary($id: ID!) {\n    dismissBoostSummary(id: $id) {\n      ...BoostStatusFields\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

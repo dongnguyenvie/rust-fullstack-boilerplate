@@ -828,6 +828,16 @@
       "rewindNotAllowed": "Không thể hoàn tác lần quẹt này.",
       "network": "Mất kết nối. Lần quẹt chưa được lưu.",
       "generic": "Đã có lỗi xảy ra. Vui lòng thử lại."
+    },
+    "boost": {
+      "active": "Đang tăng tốc",
+      "timeLeft": "còn {time}",
+      "activeHint": "Hồ sơ của bạn đang ở gần đầu bộ thẻ của mọi người quanh bạn.",
+      "summaryTitle": "Lượt Tăng tốc đã kết thúc",
+      "views": "{count} người đã xem bạn | {count} người đã xem bạn",
+      "likes": "{count} lượt thích trong lúc tăng tốc | {count} lượt thích trong lúc tăng tốc",
+      "dismiss": "OK",
+      "inApp": "Tăng tốc trong ứng dụng"
     }
   },
   "pages": {
@@ -1614,6 +1624,10 @@
       "incognito": {
         "title": "Bật chế độ ẩn danh",
         "body": "Với gói Plus và Gold, chỉ những người bạn thích mới thấy bạn trong Khám phá. Đăng ký trong ứng dụng Heart Flint."
+      },
+      "boost": {
+        "title": "Tăng tốc hồ sơ",
+        "body": "Trở thành một trong những hồ sơ nổi bật nhất quanh bạn trong 30 phút. Plus và Gold có 1 lượt Tăng tốc mỗi tháng; bắt đầu trong ứng dụng Heart Flint."
       }
     }
   },

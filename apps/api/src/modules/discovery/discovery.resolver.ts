@@ -1,13 +1,18 @@
-import { Args, Int, Query, Resolver } from '@nestjs/graphql';
+import { Args, ID, Int, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { CurrentUser } from '@core/decorators/current-user.decorator';
 import { MemberGuard, type MemberPrincipal } from '@modules/auth/guards/member-auth.guard';
+import { BoostService } from './boost.service';
+import { BoostStatus } from './dtos/boost.dto';
 import { DeckCard, DiscoveryDeck } from './dtos/deck.dto';
 import { DiscoveryService } from './discovery.service';
 import { DECK_PAGE_DEFAULT } from './discovery.constants';
 
 @Resolver(() => DiscoveryDeck)
 export class DiscoveryResolver {
-  constructor(private readonly discovery: DiscoveryService) {}
+  constructor(
+    private readonly discovery: DiscoveryService,
+    private readonly boosts: BoostService,
+  ) {}
 
   /** The next cards for the signed-in member (DIS-1..5). `after` is the previous page's `nextCursor`. */
   @MemberGuard()
@@ -25,5 +30,26 @@ export class DiscoveryResolver {
   @Query(() => DeckCard)
   myCardPreview(@CurrentUser() user: MemberPrincipal) {
     return this.discovery.myCardPreview(user.id);
+  }
+
+  /** DIS-105: Boosts left this month, the running Boost and the summary still to show. */
+  @MemberGuard()
+  @Query(() => BoostStatus)
+  myBoost(@CurrentUser() user: MemberPrincipal) {
+    return this.boosts.status(user.id);
+  }
+
+  /** DIS-101: start a 30-minute Boost from this month's plan allowance. */
+  @MemberGuard()
+  @Mutation(() => BoostStatus)
+  activateBoost(@CurrentUser() user: MemberPrincipal) {
+    return this.boosts.activate(user.id);
+  }
+
+  /** DIS-105: the member has seen an ended Boost's summary. */
+  @MemberGuard()
+  @Mutation(() => BoostStatus)
+  dismissBoostSummary(@CurrentUser() user: MemberPrincipal, @Args('id', { type: () => ID }) id: string) {
+    return this.boosts.dismissSummary(user.id, id);
   }
 }

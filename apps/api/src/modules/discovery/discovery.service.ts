@@ -1,8 +1,9 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { MemberStatus } from '@repo/core';
+import { BOOST_RULES, MemberStatus } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
 import { ProfilesService } from '../profiles/profiles.service';
+import { BoostService } from './boost.service';
 import { DeckCard, DiscoveryDeck } from './dtos/deck.dto';
 import { deckQuery, type DeckFilters, type DeckRow, type DeckViewer } from './deck.query';
 import { decodeCursor, encodeCursor } from './discovery.cursor';
@@ -43,6 +44,7 @@ export class DiscoveryService {
     private readonly redis: RedisService,
     private readonly profiles: ProfilesService,
     private readonly exclusions: DiscoveryExclusions,
+    private readonly boosts: BoostService,
   ) {}
 
   async deck(viewerId: string, first = DECK_PAGE_DEFAULT, after?: string | null): Promise<DiscoveryDeck> {
@@ -86,6 +88,8 @@ export class DiscoveryService {
     ]);
     const skip = new Set<string>([...excluded, ...served]);
     const superLiked = new Set(superLikedYouIds);
+    // DIS-103: boosted members may lead at most this many cards of the page.
+    let boostedLeft = Math.max(1, Math.floor(size * BOOST_RULES.pageShare));
 
     const cards: DeckCard[] = [];
     let reached = step;
@@ -101,6 +105,7 @@ export class DiscoveryService {
             excludeIds: [...skip],
             likedYouIds,
             superLikedYouIds,
+            boostedCap: boostedLeft,
             day,
             limit: need + 5,
           }),
@@ -114,11 +119,15 @@ export class DiscoveryService {
           if (card && cards.length < size) cards.push({ ...card, superLikedYou: superLiked.has(id) });
           else if (card) skip.delete(id); // fetched but not used: still unserved
         }
+        const used = new Set(cards.map((c) => c.userId));
+        boostedLeft -= rows.filter((r) => r.boosted && r.boost_rank <= boostedLeft && used.has(r.id) && !superLiked.has(r.id)).length;
+        boostedLeft = Math.max(0, boostedLeft);
         if (rows.length < need + 5) break;
       }
     }
 
-    await this.markServed(viewerId, cards.map((c) => c.userId));
+    const servedIds = cards.map((c) => c.userId);
+    await Promise.all([this.markServed(viewerId, servedIds), this.boosts.recordViews(servedIds)]);
     const rung = ladder[reached]!;
     const exhausted = cards.length < size;
     return {

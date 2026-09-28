@@ -3,6 +3,9 @@ import { DISCOVERY_ERRORS, type DiscoveryErrorCode } from './discovery.constants
 
 const STATUS: Partial<Record<DiscoveryErrorCode, HttpStatus>> = {
   [DISCOVERY_ERRORS.onboardingRequired]: HttpStatus.FORBIDDEN,
+  [DISCOVERY_ERRORS.profilePaused]: HttpStatus.FORBIDDEN,
+  [DISCOVERY_ERRORS.boostActive]: HttpStatus.CONFLICT,
+  [DISCOVERY_ERRORS.noBoostsLeft]: HttpStatus.FORBIDDEN,
 };
 
 /** Domain refusal with a stable `code`, same body shape as `UserError` (ACC-91). */

@@ -56,6 +56,7 @@ from the swipes, matches and safety modules, which register a
      blurred with a per-viewer, per-day random jitter (distance × 0.8–1.2), then
      by user id. "Activity" is `users.last_active_at` (DIS-80), else the last
      location update.
+  Running Boosts are placed right after group 0, capped per page (DIS-103).
   A like never fully decides the order, so the deck does not reveal who liked V.
   The liked and super-liked lists come from the swipes module's
   `DiscoveryExclusionProvider` (`likedViewerIds`, `superLikedViewerIds`), which
@@ -311,13 +312,61 @@ people they have already liked can find them in Discover.
   the "Get it in the app" dialog); a lapsed member whose flag is still stored sees it
   on with the note "Paused until you renew".
 
+## Boost
+
+Post-MVP (NOL-73), paid. A member spends a Boost to be shown near the top of nearby
+decks for 30 minutes, then sees how it went.
+
+- **DIS-100** Allowance: Plus and Gold get **1 Boost per calendar month** in the
+  member's stored time zone ([PRO-12](/specs/heart-flint/profile)), resetting on the
+  1st at 00:00 local; Free gets 0. Plan Boosts do not carry over. The number lives in
+  `TIER_QUOTAS[tier].BOOSTS` ([SUB-22](/specs/heart-flint/subscriptions)). One-off
+  Boost packs are NOL-83 (⏳ Later); until then the only source is the plan.
+- **DIS-101** `activateBoost` starts a Boost that runs exactly **30 minutes** from the
+  server time of the call. Refusals, checked in this order:
+  `ONBOARDING_REQUIRED` (status `onboarding`), `PROFILE_PAUSED` (status `paused`),
+  `BOOST_ACTIVE` (one is still running; only one at a time),
+  `NO_BOOSTS_LEFT` (this month's allowance is used up, or the plan has none) with
+  `resetsAt` (next allowance, `null` for Free). The check and the insert run in one
+  transaction locked per member, so two taps never start two Boosts.
+- **DIS-102** Ledger: every activation is a `boosts` row (`user_id`, `source` = `PLAN`,
+  `period` = the local month `YYYY-MM` it was spent in, `starts_at`, `ends_at`,
+  `views`, `summary_seen_at`). Remaining = allowance − rows with `source = PLAN` in the
+  current local month. A Boost already running when the plan lapses runs to its end.
+- **DIS-103** Ranking: while a Boost runs, its owner is a **boosted** candidate. For
+  any viewer who can already see them (DIS-2..5, incognito DIS-91, exclusions DIS-3 —
+  a Boost never widens anyone's filters), boosted candidates come right after the
+  super likers (DIS-10 group 0) and ahead of the liked share and everyone else, in
+  per-viewer, per-day random order. At most **30 %** of a page (rounded down, min 1)
+  are boosted-first cards so decks stay varied; the rest of the boosted members fall
+  back into the normal order and may lead the next page.
+- **DIS-104** Views: each time a running Boost's owner is served in a deck page, the
+  Boost's `views` goes up by one (each viewer is served a card once, DIS-11, so this
+  is about the number of people who saw it). Likes during the Boost = likes and super
+  likes received between `starts_at` and `ends_at` that are still stored.
+- **DIS-105** `myBoost` query: `remaining`, `monthlyAllowance`, `resetsAt` (the next
+  local 1st, `null` for Free), `active` (the running Boost or `null`) and `summary`
+  (the latest ended Boost whose summary was not dismissed, or `null`). A `Boost` has
+  `id`, `startsAt`, `endsAt`, `views`, `likes`. `dismissBoostSummary(id)` sets
+  `summary_seen_at`; dismissing twice is a no-op.
+- **DIS-106** Mobile: a Boost button (lightning) on the Discover header. Idle: tap →
+  confirm sheet "Be one of the top profiles in your area for 30 minutes" with the
+  remaining count and "Boost me". Running: a ring around the button counts down the
+  30 minutes, tap shows the time left. Ended: a sheet "Your Boost is over — seen by
+  {views} people, {likes} likes" with "OK" (dismisses). With `remaining = 0` the tap
+  opens `/paywall` with entry `boost` (Free) or a sheet with the next reset date and
+  the paywall link (paid). The paywall lists "1 free Boost every month".
+- **DIS-107** Web: the Discover page shows a running Boost as a badge with the
+  countdown, and the ended summary once (dismissable). Starting a Boost is only in the
+  app; the web shows "Boost in the app" with the "Get it in the app" dialog.
+
 ## Error codes
 
 | Code | Rule |
 |---|---|
-| `ONBOARDING_REQUIRED` | DIS-1 |
+| `ONBOARDING_REQUIRED` | DIS-1, DIS-101 |
 | `LOCATION_REQUIRED` | DIS-1, DIS-24 |
-| `PROFILE_PAUSED` | DIS-1 |
+| `PROFILE_PAUSED` | DIS-1, DIS-101 |
 | `ALREADY_SWIPED` | DIS-27 |
 | `NOT_FOUND` | DIS-14, DIS-26 |
 | `LIKE_LIMIT_REACHED` | DIS-31 |
@@ -325,6 +374,8 @@ people they have already liked can find them in Discover.
 | `SUPER_LIKE_LIMIT_REACHED` | DIS-41 |
 | `ENTITLEMENT_REQUIRED` | DIS-51, DIS-85, DIS-90 |
 | `REWIND_NOT_ALLOWED` | DIS-53 |
+| `BOOST_ACTIVE` | DIS-101 |
+| `NO_BOOSTS_LEFT` | DIS-101 |
 
 ## Demo members (dev only)
 

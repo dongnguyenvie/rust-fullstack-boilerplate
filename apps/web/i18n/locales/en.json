@@ -828,6 +828,16 @@
       "rewindNotAllowed": "That swipe can't be undone.",
       "network": "No connection. Your swipe wasn't saved.",
       "generic": "Something went wrong. Please try again."
+    },
+    "boost": {
+      "active": "Boosted",
+      "timeLeft": "{time} left",
+      "activeHint": "You're near the top of decks around you.",
+      "summaryTitle": "Your Boost is over",
+      "views": "Seen by {count} person | Seen by {count} people",
+      "likes": "{count} like while boosted | {count} likes while boosted",
+      "dismiss": "OK",
+      "inApp": "Boost in the app"
     }
   },
   "pages": {
@@ -1614,6 +1624,10 @@
       "incognito": {
         "title": "Go incognito",
         "body": "With Plus and Gold, only people you like can see you in Discover. Get them in the Heart Flint app."
+      },
+      "boost": {
+        "title": "Boost your profile",
+        "body": "Be one of the top profiles in your area for 30 minutes. Plus and Gold include 1 Boost every month; start it in the Heart Flint app."
       }
     }
   },

@@ -32,6 +32,8 @@ export interface DeckQueryInput {
   likedYouIds: string[];
   /** Super likers, newest first: always at the very front, in that order (DIS-42). */
   superLikedYouIds: string[];
+  /** DIS-103: how many members with a running Boost may still lead this page. */
+  boostedCap: number;
   /** UTC day (YYYY-MM-DD) seeding the per-viewer jitter. */
   day: string;
   limit: number;
@@ -40,6 +42,10 @@ export interface DeckQueryInput {
 export interface DeckRow {
   id: string;
   distance_km: number;
+  /** The member has a running Boost (DIS-103). */
+  boosted: boolean;
+  /** Rank among the boosted members of this query; the first `boostedCap` lead. */
+  boost_rank: number;
 }
 
 /** Latitude/longitude box that contains every point within `km` of the centre. */
@@ -64,7 +70,8 @@ export function boundingBox(lat: number, lng: number, km: number) {
  * The bounding box uses the `users(lat, lng)` index, haversine then trims the
  * box to the true radius, and both sides' filters are applied before ordering.
  *
- * Order: members who super liked the viewer (newest first), then a share of
+ * Order: members who super liked the viewer (newest first), then up to
+ * `boostedCap` members with a running Boost (DIS-103), then a share of
  * the members who liked the viewer, then by how
  * recently active (24 h / 7 d / 30 d), then by distance blurred with a
  * per-viewer, per-day jitter so two viewers (or two days) do not see the same deck.
@@ -84,7 +91,12 @@ export function deckQuery(input: DeckQueryInput): Prisma.Sql {
   const superLikedYou = Prisma.sql`${input.superLikedYouIds}::uuid[]`;
 
   return Prisma.sql`
-    SELECT c.id, c.distance_km
+    SELECT c.id, c.distance_km, c.boosted, c.boost_rank::int AS boost_rank
+    FROM (
+    -- DIS-103: rank boosted members (super likers already lead) so only the first few jump ahead.
+    SELECT c.*, row_number() OVER (
+      PARTITION BY (c.boosted AND c.id <> ALL(${superLikedYou})) ORDER BY ${jitter('boost')}
+    ) AS boost_rank
     FROM (
       SELECT
         u.id,
@@ -94,7 +106,10 @@ export function deckQuery(input: DeckQueryInput): Prisma.Sql {
           power(sin(radians(u.lng - ${viewer.lng}::float8) / 2), 2)
         ))) AS distance_km,
         ds.max_distance_km AS their_max_km,
-        COALESCE(u.last_active_at, u.location_updated_at, u.updated_at) AS active_at
+        COALESCE(u.last_active_at, u.location_updated_at, u.updated_at) AS active_at,
+        EXISTS (
+          SELECT 1 FROM boosts b WHERE b.user_id = u.id AND b.starts_at <= now() AND b.ends_at > now()
+        ) AS boosted
       FROM users u
       JOIN discovery_settings ds ON ds.user_id = u.id
       WHERE u.status = 'ACTIVE'
@@ -118,14 +133,17 @@ export function deckQuery(input: DeckQueryInput): Prisma.Sql {
     WHERE c.distance_km <= ${filters.maxDistanceKm}
       AND c.distance_km <= c.their_max_km
       AND c.active_at >= now() - make_interval(days => ${ACTIVE_WITHIN_DAYS})
+    ) c
     ORDER BY
       CASE
         WHEN c.id = ANY(${superLikedYou}) THEN 0
-        WHEN c.id = ANY(${likedYou}) AND ${jitter('liked')} < ${LIKED_YOU_FRONT_SHARE}::float8 THEN 1
-        WHEN c.active_at >= now() - interval '24 hours' THEN 2
-        WHEN c.active_at >= now() - interval '7 days' THEN 3
-        ELSE 4
+        WHEN c.boosted AND c.boost_rank <= ${input.boostedCap} THEN 1
+        WHEN c.id = ANY(${likedYou}) AND ${jitter('liked')} < ${LIKED_YOU_FRONT_SHARE}::float8 THEN 2
+        WHEN c.active_at >= now() - interval '24 hours' THEN 3
+        WHEN c.active_at >= now() - interval '7 days' THEN 4
+        ELSE 5
       END,
+      CASE WHEN c.boosted AND c.boost_rank <= ${input.boostedCap} THEN c.boost_rank END NULLS LAST,
       array_position(${superLikedYou}, c.id) NULLS LAST,
       c.distance_km * (1 - ${DISTANCE_JITTER / 2}::float8 + ${DISTANCE_JITTER}::float8 * ${jitter('dist')}),
       c.id

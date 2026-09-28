@@ -179,6 +179,31 @@ export const vi: Resources = {
     nothingToRewind: 'Hiện không có gì để hoàn tác.',
     close: 'Đóng',
     closeProfile: 'Quay lại bộ thẻ',
+    boost: {
+      button: 'Tăng tốc',
+      title: 'Tăng tốc hồ sơ',
+      body: 'Trở thành một trong những hồ sơ nổi bật nhất quanh bạn trong 30 phút.',
+      remaining_one: 'Còn {{count}} lượt Tăng tốc tháng này',
+      remaining_other: 'Còn {{count}} lượt Tăng tốc tháng này',
+      start: 'Tăng tốc ngay',
+      running: { title: 'Bạn đang được tăng tốc', body: 'Hồ sơ của bạn đang ở gần đầu bộ thẻ của mọi người quanh bạn.', timeLeft: 'Thời gian còn lại' },
+      summary: {
+        title: 'Lượt Tăng tốc đã kết thúc',
+        views_one: '{{count}} người đã xem bạn',
+        views_other: '{{count}} người đã xem bạn',
+        likes_one: '{{count}} lượt thích trong lúc tăng tốc',
+        likes_other: '{{count}} lượt thích trong lúc tăng tốc',
+        ok: 'OK',
+      },
+      none: { title: 'Hết lượt Tăng tốc', body: 'Plus và Gold có 1 lượt Tăng tốc mỗi tháng.', resets: 'Lượt Tăng tốc tiếp theo có vào {{date}}.' },
+      errors: {
+        BOOST_ACTIVE: 'Một lượt Tăng tốc đang chạy.',
+        NO_BOOSTS_LEFT: 'Bạn đã hết lượt Tăng tốc tháng này.',
+        PROFILE_PAUSED: 'Hãy tiếp tục hồ sơ để dùng Tăng tốc.',
+        NETWORK: 'Không có kết nối. Hãy thử lại.',
+        UNKNOWN: 'Đã xảy ra lỗi. Lượt Tăng tốc chưa bị trừ.',
+      },
+    },
     limits: {
       resetsIn: 'Có thêm sau',
       upgrade: 'Nâng cấp Heart Flint Plus',
@@ -563,6 +588,7 @@ export const vi: Resources = {
       settings: 'Nâng cấp Heart Flint',
       hide_age_distance: 'Ẩn tuổi và khoảng cách của bạn',
       incognito: 'Bật chế độ ẩn danh',
+      boost: 'Nhận 1 lượt Tăng tốc miễn phí mỗi tháng',
     },
     features: {
       unlimitedLikes: 'Lượt thích không giới hạn',
@@ -571,6 +597,7 @@ export const vi: Resources = {
       seeLikes: 'Xem ai thích bạn và ghép đôi ngay',
       hideAgeDistance: 'Ẩn tuổi và khoảng cách của bạn',
       incognito: 'Ẩn danh: chỉ người bạn thích mới thấy bạn',
+      boost: '1 lượt Tăng tốc miễn phí mỗi tháng',
     },
     notice: {
       pending: 'Giao dịch đang chờ xử lý. Bạn sẽ có quyền truy cập ngay khi cửa hàng xác nhận thanh toán.',

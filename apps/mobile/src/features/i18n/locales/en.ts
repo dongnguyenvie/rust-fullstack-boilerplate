@@ -177,6 +177,31 @@ export const en = {
     nothingToRewind: 'Nothing to rewind right now.',
     close: 'Close',
     closeProfile: 'Back to the deck',
+    boost: {
+      button: 'Boost',
+      title: 'Boost your profile',
+      body: 'Be one of the top profiles in your area for 30 minutes.',
+      remaining_one: '{{count}} Boost left this month',
+      remaining_other: '{{count}} Boosts left this month',
+      start: 'Boost me',
+      running: { title: "You're boosted", body: 'You are near the top of decks around you.', timeLeft: 'Time left' },
+      summary: {
+        title: 'Your Boost is over',
+        views_one: 'Seen by {{count}} person',
+        views_other: 'Seen by {{count}} people',
+        likes_one: '{{count}} like while boosted',
+        likes_other: '{{count}} likes while boosted',
+        ok: 'OK',
+      },
+      none: { title: 'No Boosts left', body: 'Plus and Gold include 1 Boost every month.', resets: 'Your next Boost arrives on {{date}}.' },
+      errors: {
+        BOOST_ACTIVE: 'A Boost is already running.',
+        NO_BOOSTS_LEFT: 'You have no Boosts left this month.',
+        PROFILE_PAUSED: 'Resume your profile to use a Boost.',
+        NETWORK: 'No connection. Try again.',
+        UNKNOWN: "Something went wrong. Your Boost wasn't used.",
+      },
+    },
     limits: {
       resetsIn: 'More in',
       upgrade: 'Get Heart Flint Plus',
@@ -561,6 +586,7 @@ export const en = {
       settings: 'Upgrade Heart Flint',
       hide_age_distance: 'Hide your age and distance',
       incognito: 'Go incognito',
+      boost: 'Get a free Boost every month',
     },
     features: {
       unlimitedLikes: 'Unlimited likes',
@@ -569,6 +595,7 @@ export const en = {
       seeLikes: 'See who likes you and match at once',
       hideAgeDistance: 'Hide your age and distance',
       incognito: 'Incognito: only people you like see you',
+      boost: '1 free Boost every month',
     },
     notice: {
       pending: 'Your purchase is pending. You get access as soon as the store confirms the payment.',

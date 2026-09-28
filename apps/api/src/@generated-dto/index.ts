@@ -6,6 +6,7 @@ export { AdminSession } from './admin-session/admin-session.model';
 export { AppConfig } from './app-config/app-config.model';
 export { BanEntry } from './ban-entry/ban-entry.model';
 export { Block } from './block/block.model';
+export { Boost } from './boost/boost.model';
 export { Consent } from './consent/consent.model';
 export { ContactBlock } from './contact-block/contact-block.model';
 export { ContactIdentityHash } from './contact-identity-hash/contact-identity-hash.model';

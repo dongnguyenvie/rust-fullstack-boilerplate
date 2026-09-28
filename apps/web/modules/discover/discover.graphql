@@ -59,3 +59,31 @@ mutation Rewind {
     }
   }
 }
+
+fragment BoostStatusFields on BoostStatus {
+  remaining
+  monthlyAllowance
+  resetsAt
+  active {
+    id
+    startsAt
+    endsAt
+  }
+  summary {
+    id
+    views
+    likes
+  }
+}
+
+query MyBoost {
+  myBoost {
+    ...BoostStatusFields
+  }
+}
+
+mutation DismissBoostSummary($id: ID!) {
+  dismissBoostSummary(id: $id) {
+    ...BoostStatusFields
+  }
+}
