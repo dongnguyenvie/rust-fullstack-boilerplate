@@ -325,6 +325,7 @@ export type AuthPayload = {
 export enum AuthProvider {
   APPLE = 'APPLE',
   EMAIL = 'EMAIL',
+  FACEBOOK = 'FACEBOOK',
   GOOGLE = 'GOOGLE',
   PHONE = 'PHONE'
 }
@@ -637,6 +638,12 @@ export type EvidencePhoto = {
   url: Scalars['String']['output'];
 };
 
+/** Kind of Facebook token sent for sign-in */
+export enum FacebookTokenKind {
+  ACCESS_TOKEN = 'ACCESS_TOKEN',
+  LIMITED_LOGIN = 'LIMITED_LOGIN'
+}
+
 export type FileDataOutput = {
   data: FileOutput;
 };
@@ -757,6 +764,12 @@ export type LinkAppleIdentityInput = {
   authorizationCode?: InputMaybe<Scalars['String']['input']>;
   identityToken: Scalars['String']['input'];
   rawNonce: Scalars['String']['input'];
+};
+
+export type LinkFacebookIdentityInput = {
+  kind: FacebookTokenKind;
+  nonce?: InputMaybe<Scalars['String']['input']>;
+  token: Scalars['String']['input'];
 };
 
 export type LinkGoogleIdentityInput = {
@@ -960,6 +973,7 @@ export type Mutation = {
   downloadDataExport: Scalars['String']['output'];
   enableAdminAccount: AdminAccountOutput;
   linkAppleIdentity: MemberIdentity;
+  linkFacebookIdentity: MemberIdentity;
   linkGoogleIdentity: MemberIdentity;
   markConversationRead: ConversationReadReceipt;
   markMatchSeen: Scalars['Boolean']['output'];
@@ -990,6 +1004,7 @@ export type Mutation = {
   setAdminRole: AdminAccountOutput;
   setTyping: Scalars['Boolean']['output'];
   signInWithApple: AuthPayload;
+  signInWithFacebook: AuthPayload;
   signInWithGoogle: AuthPayload;
   signOut: Scalars['Boolean']['output'];
   signOutEverywhere: Scalars['Boolean']['output'];
@@ -1164,6 +1179,11 @@ export type MutationLinkAppleIdentityArgs = {
 };
 
 
+export type MutationLinkFacebookIdentityArgs = {
+  input: LinkFacebookIdentityInput;
+};
+
+
 export type MutationLinkGoogleIdentityArgs = {
   input: LinkGoogleIdentityInput;
 };
@@ -1291,6 +1311,11 @@ export type MutationSetTypingArgs = {
 
 export type MutationSignInWithAppleArgs = {
   input: SignInWithAppleInput;
+};
+
+
+export type MutationSignInWithFacebookArgs = {
+  input: SignInWithFacebookInput;
 };
 
 
@@ -2039,6 +2064,14 @@ export type SignInWithAppleInput = {
   fullName?: InputMaybe<AppleFullNameInput>;
   identityToken: Scalars['String']['input'];
   rawNonce: Scalars['String']['input'];
+};
+
+export type SignInWithFacebookInput = {
+  consent?: InputMaybe<ConsentInput>;
+  device: DeviceInput;
+  kind: FacebookTokenKind;
+  nonce?: InputMaybe<Scalars['String']['input']>;
+  token: Scalars['String']['input'];
 };
 
 export type SignInWithGoogleInput = {
@@ -2984,6 +3017,13 @@ export type LinkAppleIdentityMutationVariables = Exact<{
 
 export type LinkAppleIdentityMutation = { linkAppleIdentity: { id: string } };
 
+export type LinkFacebookIdentityMutationVariables = Exact<{
+  input: LinkFacebookIdentityInput;
+}>;
+
+
+export type LinkFacebookIdentityMutation = { linkFacebookIdentity: { id: string } };
+
 export type UnlinkIdentityMutationVariables = Exact<{
   input: IdentityIdInput;
 }>;
@@ -3154,6 +3194,7 @@ export const RequestPhoneChangeDocument = {"kind":"Document","definitions":[{"ki
 export const ConfirmPhoneChangeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"ConfirmPhoneChange"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ConfirmPhoneChangeInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"confirmPhoneChange"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}]}]}}]} as unknown as DocumentNode<ConfirmPhoneChangeMutation, ConfirmPhoneChangeMutationVariables>;
 export const LinkGoogleIdentityDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"LinkGoogleIdentity"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"LinkGoogleIdentityInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"linkGoogleIdentity"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}}]}}]}}]} as unknown as DocumentNode<LinkGoogleIdentityMutation, LinkGoogleIdentityMutationVariables>;
 export const LinkAppleIdentityDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"LinkAppleIdentity"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"LinkAppleIdentityInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"linkAppleIdentity"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}}]}}]}}]} as unknown as DocumentNode<LinkAppleIdentityMutation, LinkAppleIdentityMutationVariables>;
+export const LinkFacebookIdentityDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"LinkFacebookIdentity"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"LinkFacebookIdentityInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"linkFacebookIdentity"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}}]}}]}}]} as unknown as DocumentNode<LinkFacebookIdentityMutation, LinkFacebookIdentityMutationVariables>;
 export const UnlinkIdentityDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"UnlinkIdentity"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"IdentityIdInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"unlinkIdentity"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}]}]}}]} as unknown as DocumentNode<UnlinkIdentityMutation, UnlinkIdentityMutationVariables>;
 export const RevokeSessionDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"RevokeSession"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"id"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"revokeSession"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"id"},"value":{"kind":"Variable","name":{"kind":"Name","value":"id"}}}]}]}}]} as unknown as DocumentNode<RevokeSessionMutation, RevokeSessionMutationVariables>;
 export const SignOutEverywhereDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SignOutEverywhere"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"signOutEverywhere"}}]}}]} as unknown as DocumentNode<SignOutEverywhereMutation, SignOutEverywhereMutationVariables>;

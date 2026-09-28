@@ -16,7 +16,7 @@ import {
   Validate,
   ValidateNested,
 } from 'class-validator';
-import { Gender, Locale } from '@repo/core';
+import { FacebookTokenKind, Gender, Locale } from '@repo/core';
 import { CalendarDateScalar } from '@modules/@shared/scalars/time.scalars';
 import { IsDateOnly } from '@modules/@shared/validators/is-date-only.validator';
 import { DeviceInput } from '@modules/auth/member/member-auth.dto';
@@ -94,6 +94,13 @@ export class RestoreAccountInput {
 @InputType()
 export class LinkGoogleIdentityInput {
   @Field() @IsString() idToken: string;
+}
+
+@InputType()
+export class LinkFacebookIdentityInput {
+  @Field() @IsString() @MaxLength(4096) token: string;
+  @Field(() => FacebookTokenKind) @IsEnum(FacebookTokenKind) kind: FacebookTokenKind;
+  @Field({ nullable: true }) @IsOptional() @IsString() @MaxLength(128) nonce?: string;
 }
 
 @InputType()

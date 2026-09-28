@@ -14,6 +14,7 @@ import {
   DeleteAccountInput,
   IdentityIdInput,
   LinkAppleIdentityInput,
+  LinkFacebookIdentityInput,
   LinkGoogleIdentityInput,
   RequestEmailChangeInput,
   RestoreAccountInput,
@@ -84,6 +85,12 @@ export class UsersResolver {
   @Mutation(() => MemberIdentity)
   linkGoogleIdentity(@CurrentUser() user: MemberPrincipal, @Args('input') input: LinkGoogleIdentityInput) {
     return this.identities.linkGoogle(user.id, input.idToken);
+  }
+
+  @MemberGuard()
+  @Mutation(() => MemberIdentity)
+  linkFacebookIdentity(@CurrentUser() user: MemberPrincipal, @Args('input') input: LinkFacebookIdentityInput) {
+    return this.identities.linkFacebook(user.id, input.token, input.kind, input.nonce);
   }
 
   @MemberGuard()

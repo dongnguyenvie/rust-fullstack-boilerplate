@@ -13,12 +13,14 @@ import {
   RequestEmailOtpMutation,
   RestoreAccountMutation,
   SignInWithAppleMutation,
+  SignInWithFacebookMutation,
   SignInWithGoogleMutation,
   VerifyEmailOtpMutation,
   VerifyPhoneOtpMutation,
 } from './auth.graphql';
 import { fetchCurrentConsent } from './consent';
 import { authErrorMessage, readAuthError, type AuthError } from './errors';
+import { getFacebookCredential } from './facebook';
 import { getGoogleIdToken } from './google';
 
 type Result<T = object> = ({ ok: true } & T) | { ok: false; error: AuthError };
@@ -119,18 +121,19 @@ export function useVerifyPhoneOtp() {
   return { verifyPhoneOtp, fetching };
 }
 
-/** Google and Apple buttons on Welcome: native sheet → API; `error` is a translated message. */
+/** Google, Apple and Facebook buttons on Welcome: native sheet → API; `error` is a translated message. */
 export function useSocialSignIn() {
   const { t } = useTranslation();
-  const [pending, setPending] = useState<'google' | 'apple' | null>(null);
+  const [pending, setPending] = useState<'google' | 'apple' | 'facebook' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const client = useClient();
   const [, runGoogle] = useMutation(SignInWithGoogleMutation);
   const [, runApple] = useMutation(SignInWithAppleMutation);
+  const [, runFacebook] = useMutation(SignInWithFacebookMutation);
   const complete = useCompleteSignIn();
   const openRestore = useOpenRestore();
 
-  async function attempt(provider: 'google' | 'apple', flow: () => Promise<Result | null>) {
+  async function attempt(provider: 'google' | 'apple' | 'facebook', flow: () => Promise<Result | null>) {
     track(AnalyticsEvent.SIGN_IN_STARTED, { method: provider });
     setPending(provider);
     setError(null);
@@ -176,7 +179,20 @@ export function useSocialSignIn() {
       return { ok: true };
     });
 
-  return { signInWithGoogle, signInWithApple, pending, error };
+  const signInWithFacebook = () =>
+    attempt('facebook', async () => {
+      const credential = await getFacebookCredential();
+      if (!credential) return null;
+      const consent = await fetchCurrentConsent(client);
+      const { data, error } = await runFacebook({
+        input: { token: credential.token, kind: credential.kind, nonce: credential.nonce, consent, device: deviceInput() },
+      });
+      if (!data) return { ok: false, error: error ? readAuthError(error) : { code: 'UNKNOWN' } };
+      await complete(data.signInWithFacebook);
+      return { ok: true };
+    });
+
+  return { signInWithGoogle, signInWithApple, signInWithFacebook, pending, error };
 }
 
 export function useAcceptConsent() {

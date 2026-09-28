@@ -26,6 +26,7 @@ export const SIGN_IN_MUTATIONS = {
   phoneOtp: 'verifyPhoneOtp',
   google: 'signInWithGoogle',
   apple: 'signInWithApple',
+  facebook: 'signInWithFacebook',
   /** ACC-103: the `restoreToken` from an `ACCOUNT_PENDING_DELETION` sign-in. */
   restore: 'restoreAccount',
 } as const;

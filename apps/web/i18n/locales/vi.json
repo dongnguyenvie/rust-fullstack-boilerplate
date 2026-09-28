@@ -65,6 +65,7 @@
     "subtitle": "Chào mừng đến với Heart Flint",
     "or": "hoặc",
     "apple": "Tiếp tục với Apple",
+    "facebook": "Tiếp tục với Facebook",
     "legalNote": "Khi tiếp tục, bạn đồng ý với {terms} và {privacy} của chúng tôi.",
     "troubleSigningIn": "Không đăng nhập được? Liên hệ hỗ trợ",
     "email": {
@@ -1434,10 +1435,12 @@
       "addEmail": "Thêm email",
       "linkGoogle": "Liên kết Google",
       "linkApple": "Liên kết Apple",
+      "linkFacebook": "Liên kết Facebook",
       "providers": {
         "EMAIL": "Email",
         "GOOGLE": "Google",
         "APPLE": "Apple",
+        "FACEBOOK": "Facebook",
         "PHONE": "Số điện thoại"
       },
       "addPhone": "Thêm số điện thoại"

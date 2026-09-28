@@ -193,6 +193,7 @@ export default defineNuxtConfig({
       // Member sign-in (ACC-13): the web OAuth client id and the Apple services
       // id + redirect URI registered for this origin. Empty hides the button.
       googleClientId: '', // NUXT_PUBLIC_GOOGLE_CLIENT_ID
+      facebookAppId: '', // NUXT_PUBLIC_FACEBOOK_APP_ID
       appleServicesId: '', // NUXT_PUBLIC_APPLE_SERVICES_ID
       appleRedirectUri: '', // NUXT_PUBLIC_APPLE_REDIRECT_URI
       // Observability (ENG-3, ENG-8, ENG-9). Empty DSN / key disables the tool.

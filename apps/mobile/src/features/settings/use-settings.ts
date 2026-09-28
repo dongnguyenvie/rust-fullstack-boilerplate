@@ -3,6 +3,7 @@ import { Linking } from 'react-native';
 import { useClient, useQuery, type CombinedError } from 'urql';
 import { readAuthError, type AuthError } from '@/features/auth';
 import { getAppleCredential } from '@/features/auth/apple';
+import { getFacebookCredential } from '@/features/auth/facebook';
 import { getGoogleIdToken } from '@/features/auth/google';
 import { setLocale, type Locale } from '@/features/i18n';
 import { sessionStore } from '@/features/session';
@@ -15,6 +16,7 @@ import {
   MyDataExportQuery,
   RequestDataExportMutation,
   LinkAppleIdentityMutation,
+  LinkFacebookIdentityMutation,
   LinkGoogleIdentityMutation,
   RequestEmailChangeMutation,
   RequestPhoneChangeMutation,
@@ -117,7 +119,7 @@ export function usePhoneChange() {
   return { request, confirm, fetching };
 }
 
-/** ACC-21, ACC-22, ACC-106: link Google / Apple with the native sheet, unlink while another method remains. */
+/** ACC-21, ACC-22, ACC-106: link Google / Apple / Facebook with the native sheet, unlink while another method remains. */
 export function useIdentities() {
   const client = useClient();
   const [pending, setPending] = useState<string | null>(null);
@@ -144,6 +146,16 @@ export function useIdentities() {
       return data ? { ok: true } : { ok: false, error: toError(error) };
     });
 
+  const linkFacebook = () =>
+    run('FACEBOOK', async () => {
+      const credential = await getFacebookCredential();
+      if (!credential) return null;
+      const { data, error } = await client
+        .mutation(LinkFacebookIdentityMutation, { input: { token: credential.token, kind: credential.kind, nonce: credential.nonce } })
+        .toPromise();
+      return data ? { ok: true } : { ok: false, error: toError(error) };
+    });
+
   const linkApple = () =>
     run('APPLE', async () => {
       const credential = await getAppleCredential();
@@ -162,7 +174,7 @@ export function useIdentities() {
       return data?.unlinkIdentity ? { ok: true } : { ok: false, error: toError(error) };
     });
 
-  return { linkGoogle, linkApple, unlink, pending };
+  return { linkGoogle, linkApple, linkFacebook, unlink, pending };
 }
 
 /** ACC-38: revokes every session, this one included; local state is cleared even when offline. */

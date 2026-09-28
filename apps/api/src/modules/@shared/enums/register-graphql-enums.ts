@@ -1,6 +1,6 @@
 import { registerEnumType } from '@nestjs/graphql';
 
-import { AuthProvider, ConsentDocument, DevicePlatform, Gender, Locale, LookingFor, Smoking, Drinking, Workout, Pets, Diet, Zodiac, Religion, MemberStatus, OnboardingStep, FileFeatureType, FileStatus, PermissionKey, Privilege, RoleName, SwipeAction, TwoFactorMethod, SubscriptionTier, SubscriptionStore, StoreEnvironment, StoreTransactionStatus, EntitlementStatus } from '@repo/core';
+import { AuthProvider, FacebookTokenKind, ConsentDocument, DevicePlatform, Gender, Locale, LookingFor, Smoking, Drinking, Workout, Pets, Diet, Zodiac, Religion, MemberStatus, OnboardingStep, FileFeatureType, FileStatus, PermissionKey, Privilege, RoleName, SwipeAction, TwoFactorMethod, SubscriptionTier, SubscriptionStore, StoreEnvironment, StoreTransactionStatus, EntitlementStatus } from '@repo/core';
 import { AdminAuditAction, AdminAuditEntity } from '@modules/admin/admin-audit-vocabulary';
 
 // Register all enums used in GraphQL schema (code-first approach).
@@ -54,6 +54,7 @@ registerEnumType(AdminAuditEntity, {
 });
 
 registerEnumType(AuthProvider, { name: 'AuthProvider', description: 'How a member signs in' });
+registerEnumType(FacebookTokenKind, { name: 'FacebookTokenKind', description: 'Kind of Facebook token sent for sign-in' });
 registerEnumType(DevicePlatform, { name: 'DevicePlatform', description: 'Client platform of a session' });
 registerEnumType(ConsentDocument, { name: 'ConsentDocument', description: 'Legal document a member consents to' });
 registerEnumType(MemberStatus, { name: 'MemberStatus', description: 'Member account lifecycle status' });

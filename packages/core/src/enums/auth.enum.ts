@@ -1,9 +1,16 @@
-/** How a member signs in. FACEBOOK is post-MVP and will be added here. */
+/** How a member signs in. */
 export enum AuthProvider {
   EMAIL = 'EMAIL',
   GOOGLE = 'GOOGLE',
   APPLE = 'APPLE',
   PHONE = 'PHONE',
+  FACEBOOK = 'FACEBOOK',
+}
+
+/** What a client sends to `signInWithFacebook` (ACC-170): a Graph access token or an iOS Limited Login OIDC token. */
+export enum FacebookTokenKind {
+  ACCESS_TOKEN = 'ACCESS_TOKEN',
+  LIMITED_LOGIN = 'LIMITED_LOGIN',
 }
 
 export enum DevicePlatform {

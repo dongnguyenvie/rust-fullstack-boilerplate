@@ -6,14 +6,14 @@ import { Trans, useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
-import { isAppleAvailable, openLegal, useSocialSignIn } from '@/features/auth';
+import { isAppleAvailable, isFacebookAvailable, openLegal, useSocialSignIn } from '@/features/auth';
 import { AnalyticsEvent, track } from '@/lib/observability';
 
 export default function WelcomeScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const [appleAvailable, setAppleAvailable] = useState(false);
-  const { signInWithApple, signInWithGoogle, pending, error } = useSocialSignIn();
+  const { signInWithApple, signInWithGoogle, signInWithFacebook, pending, error } = useSocialSignIn();
 
   useEffect(() => {
     isAppleAvailable().then(setAppleAvailable, () => setAppleAvailable(false));
@@ -41,6 +41,12 @@ export default function WelcomeScreen() {
           {pending === 'google' ? <ActivityIndicator color="#7444C0" /> : <Text className="text-lg font-extrabold text-brand">G</Text>}
           <Text className="text-brand">{t('auth.welcome.google')}</Text>
         </Button>
+        {isFacebookAvailable() ? (
+          <Button size="lg" className="bg-[#1877F2]" disabled={pending !== null} onPress={signInWithFacebook}>
+            {pending === 'facebook' ? <ActivityIndicator color="#FFFFFF" /> : <Text className="text-lg font-extrabold text-white">f</Text>}
+            <Text className="text-white">{t('auth.welcome.facebook')}</Text>
+          </Button>
+        ) : null}
         <Button
           variant="outline"
           size="lg"

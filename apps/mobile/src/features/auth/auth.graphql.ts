@@ -66,6 +66,14 @@ export const SignInWithGoogleMutation = graphql(`
   }
 `);
 
+export const SignInWithFacebookMutation = graphql(`
+  mutation SignInWithFacebook($input: SignInWithFacebookInput!) {
+    signInWithFacebook(input: $input) {
+      ...AuthPayloadFields
+    }
+  }
+`);
+
 export const SignInWithAppleMutation = graphql(`
   mutation SignInWithApple($input: SignInWithAppleInput!) {
     signInWithApple(input: $input) {

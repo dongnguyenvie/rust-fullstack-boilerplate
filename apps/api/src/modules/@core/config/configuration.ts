@@ -64,7 +64,7 @@ export const configuration = () => {
         from: process.env.TWILIO_FROM || '',
       },
     },
-    // Member sign-in (email OTP, phone OTP, Google, Apple) and device sessions.
+    // Member sign-in (email OTP, phone OTP, Google, Apple, Facebook) and device sessions.
     memberAuth: {
       accessTtlS: intFromEnv('AUTH_ACCESS_TTL_S', 15 * 60),
       refreshTtlDays: intFromEnv('AUTH_REFRESH_TTL_DAYS', 30),
@@ -77,6 +77,10 @@ export const configuration = () => {
           process.env.GOOGLE_CLIENT_ID_ANDROID,
           process.env.GOOGLE_CLIENT_ID_WEB,
         ].filter((id): id is string => !!id),
+      },
+      facebook: {
+        appId: process.env.FACEBOOK_APP_ID || '',
+        appSecret: process.env.FACEBOOK_APP_SECRET || '',
       },
       apple: {
         // Bundle id (native) and services id (web).

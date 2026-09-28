@@ -1,16 +1,18 @@
 <script setup lang="ts">
 import { isAppleCancel, signInWithAppleJs } from '../apple-sign-in';
+import { isFacebookCancel, loadFacebookSdk, loginWithFacebookJs } from '../facebook-login';
 import { renderGoogleButton } from '../google-identity';
 import { useAuthFailureMessage } from '../composables/use-auth-failure-message';
 import { useMemberSignIn } from '../composables/use-member-sign-in';
 
 /**
- * Google (Google's own rendered button) and Apple (popup). Either is hidden
+ * Google (Google's own rendered button), Apple (popup) and Facebook (JS SDK popup). Either is hidden
  * when its client id is not configured, so a local setup without OAuth
  * credentials still offers the email code.
  */
 const config = useRuntimeConfig().public;
 const googleClientId = String(config.googleClientId || '');
+const facebookAppId = String(config.facebookAppId || '');
 const appleServicesId = String(config.appleServicesId || '');
 const appleRedirectUri = String(config.appleRedirectUri || '') || (import.meta.client ? window.location.origin : '');
 
@@ -34,7 +36,12 @@ async function mountGoogle() {
   }
 }
 
-onMounted(mountGoogle);
+const facebookReady = ref(false);
+
+onMounted(() => {
+  void mountGoogle();
+  if (facebookAppId) loadFacebookSdk(facebookAppId).then(() => (facebookReady.value = true), () => undefined);
+});
 watch(locale, mountGoogle);
 
 async function signInWithApple() {
@@ -48,10 +55,22 @@ async function signInWithApple() {
   }
   await run('apple', { ...result });
 }
+
+async function signInWithFacebook() {
+  failure.value = null;
+  let token;
+  try {
+    token = await loginWithFacebookJs();
+  } catch (error) {
+    if (!isFacebookCancel(error)) failure.value = { code: 'PROVIDER_UNAVAILABLE', extras: {} };
+    return;
+  }
+  await run('facebook', { token, kind: 'ACCESS_TOKEN' });
+}
 </script>
 
 <template>
-  <div v-if="googleClientId || appleServicesId" class="flex flex-col items-stretch gap-3">
+  <div v-if="googleClientId || appleServicesId || facebookAppId" class="flex flex-col items-stretch gap-3">
     <div v-if="googleClientId" class="flex min-h-11 justify-center" :class="{ 'pointer-events-none opacity-60': pending }">
       <div ref="googleContainer" class="flex w-full justify-center" />
       <p v-if="googleUnavailable" class="text-sm text-muted-foreground">{{ $t('auth.errors.PROVIDER_UNAVAILABLE') }}</p>
@@ -70,6 +89,17 @@ async function signInWithApple() {
         />
       </svg>
       {{ $t('auth.apple') }}
+    </Button>
+    <Button
+      v-if="facebookAppId"
+      type="button"
+      size="lg"
+      class="h-11 rounded-full bg-[#1877F2] text-white hover:bg-[#1877F2]/90"
+      :disabled="pending || !facebookReady"
+      @click="signInWithFacebook"
+    >
+      <span class="flex size-5 items-center justify-center text-lg font-extrabold leading-none">f</span>
+      {{ $t('auth.facebook') }}
     </Button>
     <p v-if="message" class="text-center text-sm text-destructive" role="alert">{{ message }}</p>
   </div>

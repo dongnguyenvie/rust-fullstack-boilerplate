@@ -22,6 +22,7 @@ type Documents = {
     "\n  mutation VerifyPhoneOtp($input: VerifyPhoneOtpInput!) {\n    verifyPhoneOtp(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n": typeof types.VerifyPhoneOtpDocument,
     "\n  query PhoneCountries {\n    phoneCountries {\n      code\n      dialCode\n    }\n  }\n": typeof types.PhoneCountriesDocument,
     "\n  mutation SignInWithGoogle($input: SignInWithGoogleInput!) {\n    signInWithGoogle(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n": typeof types.SignInWithGoogleDocument,
+    "\n  mutation SignInWithFacebook($input: SignInWithFacebookInput!) {\n    signInWithFacebook(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n": typeof types.SignInWithFacebookDocument,
     "\n  mutation SignInWithApple($input: SignInWithAppleInput!) {\n    signInWithApple(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n": typeof types.SignInWithAppleDocument,
     "\n  mutation AcceptConsent($input: ConsentInput!) {\n    acceptConsent(input: $input)\n  }\n": typeof types.AcceptConsentDocument,
     "\n  query LegalDocumentVersions {\n    legalDocumentVersions {\n      type\n      version\n    }\n  }\n": typeof types.LegalDocumentVersionsDocument,
@@ -107,6 +108,7 @@ type Documents = {
     "\n  mutation ConfirmPhoneChange($input: ConfirmPhoneChangeInput!) {\n    confirmPhoneChange(input: $input)\n  }\n": typeof types.ConfirmPhoneChangeDocument,
     "\n  mutation ConfirmEmailChange($input: ConfirmEmailChangeInput!) {\n    confirmEmailChange(input: $input)\n  }\n": typeof types.ConfirmEmailChangeDocument,
     "\n  mutation LinkGoogleIdentity($input: LinkGoogleIdentityInput!) {\n    linkGoogleIdentity(input: $input) {\n      id\n      provider\n      email\n      phone\n      createdAt\n    }\n  }\n": typeof types.LinkGoogleIdentityDocument,
+    "\n  mutation LinkFacebookIdentity($input: LinkFacebookIdentityInput!) {\n    linkFacebookIdentity(input: $input) {\n      id\n      provider\n      email\n      phone\n      createdAt\n    }\n  }\n": typeof types.LinkFacebookIdentityDocument,
     "\n  mutation LinkAppleIdentity($input: LinkAppleIdentityInput!) {\n    linkAppleIdentity(input: $input) {\n      id\n      provider\n      email\n      phone\n      createdAt\n    }\n  }\n": typeof types.LinkAppleIdentityDocument,
     "\n  mutation UnlinkIdentity($input: IdentityIdInput!) {\n    unlinkIdentity(input: $input)\n  }\n": typeof types.UnlinkIdentityDocument,
     "\n  mutation SignOutEverywhere {\n    signOutEverywhere\n  }\n": typeof types.SignOutEverywhereDocument,
@@ -130,6 +132,7 @@ const documents: Documents = {
     "\n  mutation VerifyPhoneOtp($input: VerifyPhoneOtpInput!) {\n    verifyPhoneOtp(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n": types.VerifyPhoneOtpDocument,
     "\n  query PhoneCountries {\n    phoneCountries {\n      code\n      dialCode\n    }\n  }\n": types.PhoneCountriesDocument,
     "\n  mutation SignInWithGoogle($input: SignInWithGoogleInput!) {\n    signInWithGoogle(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n": types.SignInWithGoogleDocument,
+    "\n  mutation SignInWithFacebook($input: SignInWithFacebookInput!) {\n    signInWithFacebook(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n": types.SignInWithFacebookDocument,
     "\n  mutation SignInWithApple($input: SignInWithAppleInput!) {\n    signInWithApple(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n": types.SignInWithAppleDocument,
     "\n  mutation AcceptConsent($input: ConsentInput!) {\n    acceptConsent(input: $input)\n  }\n": types.AcceptConsentDocument,
     "\n  query LegalDocumentVersions {\n    legalDocumentVersions {\n      type\n      version\n    }\n  }\n": types.LegalDocumentVersionsDocument,
@@ -215,6 +218,7 @@ const documents: Documents = {
     "\n  mutation ConfirmPhoneChange($input: ConfirmPhoneChangeInput!) {\n    confirmPhoneChange(input: $input)\n  }\n": types.ConfirmPhoneChangeDocument,
     "\n  mutation ConfirmEmailChange($input: ConfirmEmailChangeInput!) {\n    confirmEmailChange(input: $input)\n  }\n": types.ConfirmEmailChangeDocument,
     "\n  mutation LinkGoogleIdentity($input: LinkGoogleIdentityInput!) {\n    linkGoogleIdentity(input: $input) {\n      id\n      provider\n      email\n      phone\n      createdAt\n    }\n  }\n": types.LinkGoogleIdentityDocument,
+    "\n  mutation LinkFacebookIdentity($input: LinkFacebookIdentityInput!) {\n    linkFacebookIdentity(input: $input) {\n      id\n      provider\n      email\n      phone\n      createdAt\n    }\n  }\n": types.LinkFacebookIdentityDocument,
     "\n  mutation LinkAppleIdentity($input: LinkAppleIdentityInput!) {\n    linkAppleIdentity(input: $input) {\n      id\n      provider\n      email\n      phone\n      createdAt\n    }\n  }\n": types.LinkAppleIdentityDocument,
     "\n  mutation UnlinkIdentity($input: IdentityIdInput!) {\n    unlinkIdentity(input: $input)\n  }\n": types.UnlinkIdentityDocument,
     "\n  mutation SignOutEverywhere {\n    signOutEverywhere\n  }\n": types.SignOutEverywhereDocument,
@@ -276,6 +280,10 @@ export function graphql(source: "\n  query PhoneCountries {\n    phoneCountries 
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation SignInWithGoogle($input: SignInWithGoogleInput!) {\n    signInWithGoogle(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n"): (typeof documents)["\n  mutation SignInWithGoogle($input: SignInWithGoogleInput!) {\n    signInWithGoogle(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation SignInWithFacebook($input: SignInWithFacebookInput!) {\n    signInWithFacebook(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n"): (typeof documents)["\n  mutation SignInWithFacebook($input: SignInWithFacebookInput!) {\n    signInWithFacebook(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -616,6 +624,10 @@ export function graphql(source: "\n  mutation ConfirmEmailChange($input: Confirm
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation LinkGoogleIdentity($input: LinkGoogleIdentityInput!) {\n    linkGoogleIdentity(input: $input) {\n      id\n      provider\n      email\n      phone\n      createdAt\n    }\n  }\n"): (typeof documents)["\n  mutation LinkGoogleIdentity($input: LinkGoogleIdentityInput!) {\n    linkGoogleIdentity(input: $input) {\n      id\n      provider\n      email\n      phone\n      createdAt\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation LinkFacebookIdentity($input: LinkFacebookIdentityInput!) {\n    linkFacebookIdentity(input: $input) {\n      id\n      provider\n      email\n      phone\n      createdAt\n    }\n  }\n"): (typeof documents)["\n  mutation LinkFacebookIdentity($input: LinkFacebookIdentityInput!) {\n    linkFacebookIdentity(input: $input) {\n      id\n      provider\n      email\n      phone\n      createdAt\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

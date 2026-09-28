@@ -1,16 +1,17 @@
 <script setup lang="ts">
 import { Apple, Mail, Phone } from 'lucide-vue-next';
 import { useMutation } from 'villus';
-import { AuthProvider, LinkAppleIdentityDocument, LinkGoogleIdentityDocument } from '~/graphql/graphql';
+import { AuthProvider, FacebookTokenKind, LinkAppleIdentityDocument, LinkFacebookIdentityDocument, LinkGoogleIdentityDocument } from '~/graphql/graphql';
 import { isAppleCancel, signInWithAppleJs } from '~/modules/auth/apple-sign-in';
 import { operationFailure } from '~/modules/auth/auth-errors';
+import { isFacebookCancel, loadFacebookSdk, loginWithFacebookJs } from '~/modules/auth/facebook-login';
 import { renderGoogleButton } from '~/modules/auth/google-identity';
 import type { AccountSettingsState } from '../composables/use-account-settings';
 import { settingsErrorKey } from '../settings-errors';
 
 /**
  * ACC-20..22, ACC-106: the linked identities with Unlink (refused for the last
- * one), and Link for Google / Apple when not linked yet. Email is added or
+ * one), and Link for Google / Apple / Facebook when not linked yet. Email is added or
  * changed through the email dialog (ACC-48).
  */
 const props = defineProps<{ state: AccountSettingsState }>();
@@ -19,6 +20,7 @@ const emit = defineEmits<{ addEmail: []; addPhone: [] }>();
 const { t, te, locale } = useI18n();
 const config = useRuntimeConfig().public;
 const googleClientId = String(config.googleClientId || '');
+const facebookAppId = String(config.facebookAppId || '');
 const appleServicesId = String(config.appleServicesId || '');
 const appleRedirectUri = String(config.appleRedirectUri || '') || (import.meta.client ? window.location.origin : '');
 
@@ -32,6 +34,12 @@ const message = computed(() => {
 
 const linkGoogle = useMutation(LinkGoogleIdentityDocument);
 const linkApple = useMutation(LinkAppleIdentityDocument);
+const linkFacebook = useMutation(LinkFacebookIdentityDocument);
+const facebookReady = ref(false);
+
+onMounted(() => {
+  if (facebookAppId) loadFacebookSdk(facebookAppId).then(() => (facebookReady.value = true), () => undefined);
+});
 const googleContainer = ref<HTMLElement | null>(null);
 
 async function afterLink(error: Parameters<typeof operationFailure>[0] | null) {
@@ -69,6 +77,16 @@ async function startApple() {
   }
 }
 
+async function startFacebook() {
+  linkError.value = null;
+  try {
+    const token = await loginWithFacebookJs();
+    await afterLink((await linkFacebook.execute({ input: { token, kind: FacebookTokenKind.ACCESS_TOKEN } })).error);
+  } catch (error) {
+    if (!isFacebookCancel(error)) linkError.value = 'PROVIDER_UNAVAILABLE';
+  }
+}
+
 function label(provider: AuthProvider) {
   return t(`settings.methods.providers.${provider}`);
 }
@@ -83,6 +101,7 @@ function label(provider: AuthProvider) {
             <Mail v-if="identity.provider === AuthProvider.EMAIL" class="size-4" />
             <Phone v-else-if="identity.provider === AuthProvider.PHONE" class="size-4" />
             <Apple v-else-if="identity.provider === AuthProvider.APPLE" class="size-4" />
+            <span v-else-if="identity.provider === AuthProvider.FACEBOOK" class="flex size-4 items-center justify-center text-xs font-bold">f</span>
             <span v-else class="flex size-4 items-center justify-center text-xs font-bold">G</span>
             {{ label(identity.provider) }}
           </p>
@@ -122,6 +141,16 @@ function label(provider: AuthProvider) {
       >
         <Apple class="size-4" />
         {{ $t('settings.methods.linkApple') }}
+      </Button>
+      <Button
+        v-if="facebookAppId && !linked(AuthProvider.FACEBOOK)"
+        variant="outline"
+        class="rounded-full"
+        :disabled="linkFacebook.isFetching.value || !facebookReady"
+        @click="startFacebook"
+      >
+        <span class="flex size-4 items-center justify-center text-sm font-bold">f</span>
+        {{ $t('settings.methods.linkFacebook') }}
       </Button>
     </div>
 

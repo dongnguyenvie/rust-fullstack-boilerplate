@@ -15,6 +15,7 @@ import {
   RequestEmailOtpInput,
   RequestPhoneOtpInput,
   SignInWithAppleInput,
+  SignInWithFacebookInput,
   SignInWithGoogleInput,
   VerifyEmailOtpInput,
   VerifyPhoneOtpInput,
@@ -56,6 +57,12 @@ export class MemberAuthResolver {
   @Mutation(() => AuthPayload)
   signInWithGoogle(@Args('input') input: SignInWithGoogleInput, @ClientMetaParam() meta: ClientMeta) {
     return this.auth.signInWithGoogle(input.idToken, { consent: input.consent, device: input.device, meta });
+  }
+
+  @PublicRateLimit('member.signInWithFacebook')
+  @Mutation(() => AuthPayload)
+  signInWithFacebook(@Args('input') input: SignInWithFacebookInput, @ClientMetaParam() meta: ClientMeta) {
+    return this.auth.signInWithFacebook(input.token, input.kind, input.nonce, { consent: input.consent, device: input.device, meta });
   }
 
   @PublicRateLimit('member.signInWithApple')

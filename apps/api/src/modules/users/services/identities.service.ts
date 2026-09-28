@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { AuthProvider, Locale, MemberStatus } from '@repo/core';
+import { AuthProvider, FacebookTokenKind, Locale, MemberStatus } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
 import { EMAIL_SERVICE, IEmailService } from '@core/email/email.service.interface';
@@ -63,6 +63,12 @@ export class IdentitiesService {
   async linkGoogle(userId: string, idToken: string) {
     const verified = await this.tokens.verifyGoogle(idToken);
     return this.link(userId, AuthProvider.GOOGLE, verified);
+  }
+
+  /** ACC-176: links a Facebook identity (ACC-171 / ACC-172 checks). */
+  async linkFacebook(userId: string, token: string, kind: FacebookTokenKind, nonce?: string) {
+    const verified = await this.tokens.verifyFacebook(token, kind, nonce);
+    return this.link(userId, AuthProvider.FACEBOOK, verified);
   }
 
   /** ACC-21: links an Apple identity; the authorization code is exchanged as on sign-in (ACC-17). */
@@ -274,9 +280,9 @@ export class IdentitiesService {
   }
 }
 
-/** ACC-23: email identity first, then Google, then Apple. */
+/** ACC-23: email identity first, then Google, Apple, Facebook. */
 function contactEmail(identities: { provider: string; email: string | null }[]): string | null {
-  for (const provider of [AuthProvider.EMAIL, AuthProvider.GOOGLE, AuthProvider.APPLE]) {
+  for (const provider of [AuthProvider.EMAIL, AuthProvider.GOOGLE, AuthProvider.APPLE, AuthProvider.FACEBOOK]) {
     const email = identities.find((i) => i.provider === provider)?.email;
     if (email) return email;
   }

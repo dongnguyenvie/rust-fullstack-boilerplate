@@ -5,18 +5,18 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Text } from '@/components/ui/text';
-import { isAppleAvailable } from '@/features/auth';
+import { isAppleAvailable, isFacebookAvailable } from '@/features/auth';
 import type { AuthProvider } from '@/graphql/graphql';
 import { settingsErrorMessage, SettingsRow, SettingsSection, useIdentities, useSettingsMe } from '@/features/settings';
 
 const BRAND = '#7444C0';
 
-/** ACC-20..22: linked methods with unlink (one must remain), plus linking the missing Google / Apple. */
+/** ACC-20..22: linked methods with unlink (one must remain), plus linking the missing Google / Apple / Facebook. */
 export default function SignInMethodsScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const { identities, loading } = useSettingsMe();
-  const { linkGoogle, linkApple, unlink, pending } = useIdentities();
+  const { linkGoogle, linkApple, linkFacebook, unlink, pending } = useIdentities();
   const [apple, setApple] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -63,7 +63,7 @@ export default function SignInMethodsScreen() {
         ))}
       </SettingsSection>
 
-      {!has('EMAIL') || !has('PHONE') || !has('GOOGLE') || (apple && !has('APPLE')) ? (
+      {!has('EMAIL') || !has('PHONE') || !has('GOOGLE') || (apple && !has('APPLE')) || (isFacebookAvailable() && !has('FACEBOOK')) ? (
         <SettingsSection title={t('settings.methods.add')}>
           {!has('EMAIL') ? <SettingsRow label={t('settings.methods.addEmail')} onPress={() => router.push('/settings/email')} /> : null}
           {!has('PHONE') ? <SettingsRow label={t('settings.methods.addPhone')} onPress={() => router.push('/settings/phone')} /> : null}
@@ -85,6 +85,16 @@ export default function SignInMethodsScreen() {
                 await handle(await linkApple());
               }}
               trailing={pending === 'APPLE' ? <ActivityIndicator color={BRAND} /> : undefined}
+            />
+          ) : null}
+          {isFacebookAvailable() && !has('FACEBOOK') ? (
+            <SettingsRow
+              label={t('settings.methods.addFacebook')}
+              onPress={async () => {
+                setError(null);
+                await handle(await linkFacebook());
+              }}
+              trailing={pending === 'FACEBOOK' ? <ActivityIndicator color={BRAND} /> : undefined}
             />
           ) : null}
         </SettingsSection>

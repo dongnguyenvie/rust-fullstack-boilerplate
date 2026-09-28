@@ -52,7 +52,7 @@ We build the whole MVP first, then the Later features. See [Decisions](#decision
 | Change email / recover account via a linked Google or Apple identity | 🟢 **MVP** |
 | Delete account in-app (required by the App Store) | 🟢 **MVP** |
 | Download my personal data | ✅ Post-MVP (accounts.md Data export) |
-| Sign in with Facebook | ⏳ Later |
+| Sign in with Facebook | ✅ Post-MVP (accounts.md Facebook sign-in) |
 
 ### 2. My profile
 

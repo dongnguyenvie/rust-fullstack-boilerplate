@@ -68,6 +68,18 @@ export const LinkGoogleIdentityMutation = graphql(`
   }
 `);
 
+export const LinkFacebookIdentityMutation = graphql(`
+  mutation LinkFacebookIdentity($input: LinkFacebookIdentityInput!) {
+    linkFacebookIdentity(input: $input) {
+      id
+      provider
+      email
+      phone
+      createdAt
+    }
+  }
+`);
+
 export const LinkAppleIdentityMutation = graphql(`
   mutation LinkAppleIdentity($input: LinkAppleIdentityInput!) {
     linkAppleIdentity(input: $input) {

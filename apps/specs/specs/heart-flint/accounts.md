@@ -78,6 +78,46 @@ one or more **sessions** (one per device), and — for members — one profile
   the API exchanges it for a refresh token and stores it encrypted, so it can
   revoke the Apple grant on account deletion (ACC-63).
 
+## Facebook sign-in
+
+- **ACC-170** A fourth provider, `FACEBOOK`, on `signInWithFacebook` and
+  `linkFacebookIdentity`. Input: `token`, `kind` (`ACCESS_TOKEN` | `LIMITED_LOGIN`)
+  and `nonce` (Limited Login only), plus `consent` and `device` on sign-in. Any
+  verification failure → `INVALID_ID_TOKEN`.
+- **ACC-171** `ACCESS_TOKEN` (Android, web): the API calls Graph `debug_token` with the
+  app token (`FACEBOOK_APP_ID|FACEBOOK_APP_SECRET`) and requires `is_valid`, `app_id`
+  equal to the configured app, and `expires_at` in the future (0 = never expires). It
+  then reads `/me?fields=id,email,first_name`; `id` is the subject.
+- **ACC-172** `LIMITED_LOGIN` (iOS, which has no access token without App Tracking
+  consent): the token is an OIDC JWT verified against the Facebook JWKS
+  (`https://www.facebook.com/.well-known/oauth/openid/jwks/`, cached ≤ 24 h): signature,
+  `iss = https://www.facebook.com`, `aud` = the Facebook app id, `exp`, and `nonce`
+  equal to the raw nonce the client generated. `sub` is the subject; `email` and
+  `given_name` are read from the claims when present.
+- **ACC-173** Data we read: the subject, the email (only if present) and the first
+  name. Nothing else; no friends, photos or posts, and the access token is never stored.
+- **ACC-174** Facebook returns an email only when the member has a confirmed one and
+  granted the permission, so a returned email counts as verified. Linking follows
+  ACC-14, ACC-15 and ACC-93: unknown `(FACEBOOK, id)` with an email equal to an
+  existing user's email identity is linked to that user, otherwise a user is created
+  (consent required, ACC-25). No email → always a new user, and the member adds an
+  email later (ACC-48).
+- **ACC-175** Ban list: `facebook:<id>` is checked and written like `google:<sub>`
+  (ACC-70, ACC-71, ACC-94), including the under-18 block (ACC-74).
+- **ACC-176** A signed-in member links Facebook from Settings (ACC-21): same
+  verification and `IDENTITY_IN_USE` / `LAST_IDENTITY` rules; a member has at most one
+  Facebook identity (ACC-20 becomes 1–5 identities). `user.email` falls back to the
+  Facebook email after Apple (ACC-23).
+- **ACC-177** Clients: iOS uses Limited Login with a random nonce; Android uses the
+  classic login with `public_profile` and `email` and sends the access token; web loads
+  the Facebook JS SDK on demand, calls `FB.login` with the same permissions and sends
+  the access token. Cancelling is silent. Welcome and Settings (ACC-120, ACC-129)
+  show "Continue with Facebook" / "Link Facebook" wherever Google is shown.
+- **ACC-178** Config: `FACEBOOK_APP_ID`, `FACEBOOK_APP_SECRET` (API),
+  `EXPO_PUBLIC_FACEBOOK_APP_ID`, `EXPO_PUBLIC_FACEBOOK_CLIENT_TOKEN` (mobile),
+  `NUXT_PUBLIC_FACEBOOK_APP_ID` (web). Unset → the button is hidden on the clients and
+  the API answers `INVALID_ID_TOKEN`.
+
 ## Identities
 
 - **ACC-20** A user has 1–4 identities: at most one `email`, one `phone`, one `google`, one
@@ -288,7 +328,7 @@ one or more **sessions** (one per device), and — for members — one profile
 ## API contract (auth module)
 
 - **ACC-90** Operations: `requestEmailOtp`, `verifyEmailOtp`, `signInWithGoogle`,
-  `signInWithApple`, `refreshSession`, `signOut`, `signOutEverywhere`, `mySessions`,
+  `signInWithApple`, `signInWithFacebook`, `refreshSession`, `signOut`, `signOutEverywhere`, `mySessions`,
   `revokeSession`, `acceptConsent`. Sign-in operations return
   `AuthPayload { accessToken, refreshToken, accessTokenExpiresAt, user, isNewUser, needsConsent }`.
 - **ACC-91** Errors are GraphQL errors whose `extensions.originalError` carries
@@ -480,7 +520,7 @@ A member can ask for a copy of their personal data and gets a download link by e
 
 ## Post-MVP
 
-- Sign in with Facebook.
+- Nothing pending in this file.
 
 ## Error codes
 

@@ -63,6 +63,12 @@ mutation LinkAppleIdentity($input: LinkAppleIdentityInput!) {
   }
 }
 
+mutation LinkFacebookIdentity($input: LinkFacebookIdentityInput!) {
+  linkFacebookIdentity(input: $input) {
+    id
+  }
+}
+
 mutation UnlinkIdentity($input: IdentityIdInput!) {
   unlinkIdentity(input: $input)
 }

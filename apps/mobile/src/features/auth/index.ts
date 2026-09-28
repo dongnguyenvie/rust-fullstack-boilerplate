@@ -1,4 +1,5 @@
 export { isAppleAvailable } from './apple';
+export { isFacebookAvailable } from './facebook';
 export { ConsentCheckboxes } from './consent-checkboxes';
 export { authErrorMessage, readAuthError, type AuthError } from './errors';
 export { openLegal, type LegalDocument } from '@/features/legal';

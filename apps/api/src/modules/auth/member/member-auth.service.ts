@@ -2,7 +2,7 @@ import { randomUUID } from 'crypto';
 import { getCountryCallingCode, type CountryCode } from 'libphonenumber-js';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { AuthErrorCode, AuthProvider, MemberStatus } from '@repo/core';
+import { AuthErrorCode, AuthProvider, FacebookTokenKind, MemberStatus } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
 import { issueRestoreToken } from '@modules/users/services/restore-token';
@@ -79,6 +79,11 @@ export class MemberAuthService {
   async signInWithGoogle(idToken: string, ctx: SignInContext) {
     const verified = await this.tokens.verifyGoogle(idToken);
     return this.signIn({ provider: AuthProvider.GOOGLE, ...verified }, ctx);
+  }
+
+  async signInWithFacebook(token: string, kind: FacebookTokenKind, nonce: string | undefined, ctx: SignInContext) {
+    const verified = await this.tokens.verifyFacebook(token, kind, nonce);
+    return this.signIn({ provider: AuthProvider.FACEBOOK, ...verified }, ctx);
   }
 
   async signInWithApple(
