@@ -71,7 +71,7 @@ function reasonLabels(reasons: string[]) {
             <AdminMemberStatusBadge :status="user.account.status" />
             <Badge v-if="user.onBanList" variant="destructive">{{ $t('admin.detail.onBanList') }}</Badge>
             <Badge v-for="flag in openFlags" :key="flag.id" variant="outline" class="border-warning/50 text-warning">
-              {{ $t('admin.detail.flag', { type: flag.type, priority: flag.priority }) }}
+              {{ $t('admin.detail.flag', { type: $t(`admin.queues.flagTypes.${flag.type}`), priority: flag.priority }) }}
             </Badge>
             <span v-if="user.account.suspendedUntil" class="text-sm text-muted-foreground">
               {{ $t('admin.detail.suspendedUntil', { date: formatDateTime(user.account.suspendedUntil) }) }}

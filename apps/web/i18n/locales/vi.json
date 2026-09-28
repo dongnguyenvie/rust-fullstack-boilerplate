@@ -464,6 +464,7 @@
         "openReports": "Báo cáo đang mở",
         "autoHidden": "Thành viên bị tự động ẩn",
         "pendingPhotos": "Ảnh chờ duyệt",
+        "openFlags": "Cờ đang mở",
         "myClaims": "Mục tôi đang xem xét",
         "oldest": "Cũ nhất {age}"
       },
@@ -585,6 +586,28 @@
         "minor_alone": "Trẻ vị thành niên một mình trong ảnh",
         "contact_info": "Thông tin liên hệ hoặc quảng cáo",
         "other": "Khác"
+      },
+      "flagTypes": {
+        "LIKE_EVERYONE": "Thích tất cả",
+        "RATE_LIMITED": "Bị giới hạn tần suất",
+        "AUTO_HIDDEN": "Tự động ẩn",
+        "PHOTO_REJECTIONS": "Ảnh bị từ chối nhiều lần",
+        "OFFENSIVE_MESSAGES": "Tin nhắn xúc phạm"
+      },
+      "flags": {
+        "all": "Tất cả",
+        "empty": "Không có cờ nào đang mở.",
+        "columns": {
+          "member": "Thành viên",
+          "type": "Cờ",
+          "details": "Chi tiết",
+          "age": "Gắn lúc"
+        },
+        "dismiss": "Bỏ qua",
+        "dismissTitle": "Bỏ qua cờ",
+        "dismissIntro": "Đóng cờ này mà không xử phạt. Để xử phạt thành viên, hãy mở trang của họ.",
+        "dismissAutoHidden": "Đóng cờ này và hiển thị lại thành viên. Các báo cáo đang mở về họ vẫn ở trong hàng đợi báo cáo.",
+        "dismissed": "Đã bỏ qua cờ."
       }
     },
     "config": {

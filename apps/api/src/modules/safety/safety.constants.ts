@@ -71,6 +71,7 @@ export enum UserFlagResolution {
 
 registerEnumType(ReportReason, { name: 'ReportReason', description: 'Why a member is reported (safety.md Reasons)' });
 registerEnumType(ReportContext, { name: 'ReportContext', description: 'Where a report was filed from (SAF-9)' });
+registerEnumType(UserFlagType, { name: 'UserFlagType', description: 'Automatic safety flag on a member (moderation.md Flags)' });
 
 /** Open reports: the ones that count toward auto-hide and that SAF-11 merges into. */
 export const OPEN_REPORT_STATUSES: string[] = [ReportStatus.OPEN, ReportStatus.IN_REVIEW];

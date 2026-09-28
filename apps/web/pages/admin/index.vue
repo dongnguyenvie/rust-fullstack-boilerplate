@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { PermissionKey } from '@repo/core';
-import { EyeOff, Flag, Hand, Images, Loader2 } from 'lucide-vue-next';
+import { EyeOff, Flag, Hand, Images, Loader2, ShieldAlert } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
 import { useAdminPermissions } from '~/modules/admin/admin-permissions';
 import { fetchQueueCounts, type QueueCounts } from '~/modules/admin-queues/composables/use-report-queue';
 import { openReportCount, useQueueAge } from '~/modules/admin-queues/queue-format';
 
-/** Admin home (admin.md Screens, MOD-38): open items per queue, the oldest item's age, my claims. */
+/** Admin home (admin.md Screens, MOD-38, MOD-39): open items per queue, the oldest item's age, my claims. */
 definePageMeta({ layout: 'admin' });
 
 const { t } = useI18n();
@@ -38,7 +38,13 @@ const tiles = computed(() => {
       oldest: value.oldestOpenReportAt,
       to: can(PermissionKey.REPORT_READ) ? ROUTES.admin.reports : null,
     },
-    { key: 'autoHidden', icon: EyeOff, count: value.autoHidden, oldest: null, to: can(PermissionKey.REPORT_READ) ? ROUTES.admin.reports : null },
+    {
+      key: 'autoHidden',
+      icon: EyeOff,
+      count: value.autoHidden,
+      oldest: null,
+      to: can(PermissionKey.FLAG_REVIEW) ? `${ROUTES.admin.flags}?type=AUTO_HIDDEN` : can(PermissionKey.REPORT_READ) ? ROUTES.admin.reports : null,
+    },
     {
       key: 'pendingPhotos',
       icon: Images,
@@ -46,6 +52,7 @@ const tiles = computed(() => {
       oldest: value.oldestPendingPhotoAt,
       to: can(PermissionKey.PHOTO_REVIEW) ? ROUTES.admin.photos : null,
     },
+    { key: 'openFlags', icon: ShieldAlert, count: value.openFlags, oldest: null, to: can(PermissionKey.FLAG_REVIEW) ? ROUTES.admin.flags : null },
     { key: 'myClaims', icon: Hand, count: value.myClaims, oldest: null, to: null },
   ];
 });
@@ -58,7 +65,7 @@ const tiles = computed(() => {
     <div v-if="loading" class="flex justify-center py-16"><Loader2 class="size-6 animate-spin text-muted-foreground" /></div>
     <SharedLoadError v-else-if="failed" @retry="load" />
 
-    <div v-else class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div v-else class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
       <component
         :is="tile.to ? NuxtLink : 'div'"
         v-for="tile in tiles"

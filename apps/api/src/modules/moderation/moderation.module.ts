@@ -15,6 +15,7 @@ import { PHOTO_SCREENING_PROVIDER } from './providers/photo-screening.provider';
 import { RekognitionProvider } from './providers/rekognition.provider';
 import { StubProvider } from './providers/stub.provider';
 import { ModerationBanListChecker } from './services/ban-list-checker';
+import { FlagQueueService } from './services/flag-queue.service';
 import { ModerationActionsService } from './services/moderation-actions.service';
 import { PhotoScreeningService } from './services/photo-screening.service';
 import { QueueClaimsService } from './services/queue-claims.service';
@@ -54,6 +55,7 @@ import { ReportQueueService } from './services/report-queue.service';
     QueueClaimsService,
     PhotoScreeningService,
     ReportQueueService,
+    FlagQueueService,
     ModerationActionsService,
     ModerationResolver,
     ModerationProcessor,

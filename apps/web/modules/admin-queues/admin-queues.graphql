@@ -44,6 +44,7 @@ query AdminQueueCounts {
     oldestOpenReportAt
     oldestPendingPhotoAt
     myClaims
+    openFlags
   }
 }
 
@@ -170,4 +171,35 @@ mutation AdminClaimQueueItem($type: QueueItemType!, $id: ID!) {
 
 mutation AdminReleaseQueueItem($type: QueueItemType!, $id: ID!) {
   releaseQueueItem(type: $type, id: $id)
+}
+
+fragment FlagQueueItemFields on FlagQueueItem {
+  id
+  userId
+  userName
+  userStatus
+  type
+  priority
+  details
+  resolution
+  createdAt
+  resolvedAt
+}
+
+query AdminFlagQueue($type: UserFlagType, $first: Int, $after: String) {
+  flagQueue(type: $type, first: $first, after: $after) {
+    data {
+      ...FlagQueueItemFields
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}
+
+mutation AdminDismissFlag($id: ID!) {
+  dismissFlag(id: $id) {
+    ...FlagQueueItemFields
+  }
 }

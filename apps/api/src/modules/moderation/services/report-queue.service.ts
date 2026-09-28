@@ -115,7 +115,7 @@ export class ReportQueueService {
   /** MOD-38: queue counts for the admin home and the report status tabs. */
   async queueCounts(actorId: string): Promise<ModerationQueueCounts> {
     const now = new Date();
-    const [byStatus, autoHidden, pendingPhotos, oldestReport, oldestPhoto, myClaims] = await Promise.all([
+    const [byStatus, autoHidden, pendingPhotos, oldestReport, oldestPhoto, myClaims, openFlags] = await Promise.all([
       this.prisma.report.groupBy({ by: ['status'], _count: { _all: true } }),
       this.prisma.userFlag.count({ where: { type: UserFlagType.AUTO_HIDDEN, resolvedAt: null } }),
       this.prisma.photoReview.count({ where: { status: PhotoReviewStatus.NEEDS_REVIEW } }),
@@ -130,6 +130,7 @@ export class ReportQueueService {
         select: { createdAt: true },
       }),
       this.prisma.moderationClaim.count({ where: { moderatorId: actorId, expiresAt: { gt: now } } }),
+      this.prisma.userFlag.count({ where: { resolvedAt: null } }),
     ]);
     const countOf = new Map(byStatus.map((row) => [row.status, row._count._all]));
     return {
@@ -139,6 +140,7 @@ export class ReportQueueService {
       oldestOpenReportAt: oldestReport?.createdAt ?? null,
       oldestPendingPhotoAt: oldestPhoto?.createdAt ?? null,
       myClaims,
+      openFlags,
     };
   }
 

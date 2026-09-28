@@ -11,6 +11,7 @@ export enum AdminAuditEntity {
   USER = 'User',
   ROLE = 'Role',
   REPORT = 'Report',
+  USER_FLAG = 'UserFlag',
   PHOTO = 'Photo',
   BAN_ENTRY = 'BanEntry',
   APP_CONFIG = 'AppConfig',
@@ -50,6 +51,7 @@ export enum AdminAuditAction {
   ROLE_DELETE = 'role.delete',
 
   REPORT_RESOLVE = 'report.resolve',
+  FLAG_DISMISS = 'flag.dismiss',
   PHOTO_APPROVE = 'photo.approve',
   PHOTO_REJECT = 'photo.reject',
   EVIDENCE_VIEW = 'evidence.view',

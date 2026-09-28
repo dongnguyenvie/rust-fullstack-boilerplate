@@ -28,6 +28,7 @@ export const AUDIT_ACTIONS = [
   'role.update',
   'role.delete',
   'report.resolve',
+  'flag.dismiss',
   'photo.approve',
   'photo.reject',
   'evidence.view',

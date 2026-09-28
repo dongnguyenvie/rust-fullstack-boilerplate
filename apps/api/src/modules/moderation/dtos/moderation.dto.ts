@@ -9,6 +9,7 @@ import {
   ReportResolution,
   ReportStatus,
   SafetyPriority,
+  UserFlagType,
 } from '../../safety/safety.constants';
 import {
   BanEntryKind,
@@ -239,7 +240,31 @@ export class ModerationQueueCounts {
   @Field(() => Date, { nullable: true }) oldestPendingPhotoAt: Date | null;
   /** Live claims held by the caller. */
   @Field(() => Int) myClaims: number;
+  /** Unresolved flags of every type (MOD-39). */
+  @Field(() => Int) openFlags: number;
 }
+
+// ---- flags ----------------------------------------------------------------
+
+/** MOD-39: an unresolved automatic flag with its member. */
+@ObjectType()
+export class FlagQueueItem {
+  @Field(() => ID) id: string;
+  @Field(() => ID) userId: string;
+  @Field(() => String, { nullable: true }) userName: string | null;
+  /** Member status (MemberStatus). */
+  @Field(() => String, { nullable: true }) userStatus: string | null;
+  @Field(() => UserFlagType) type: UserFlagType;
+  @Field(() => SafetyPriority) priority: SafetyPriority;
+  /** What tripped it, e.g. `{ cap }`, `{ conversationId }`, `{ count }`. */
+  @Field(() => GraphQLJSON, { nullable: true }) details: unknown;
+  @Field(() => String, { nullable: true }) resolution: string | null;
+  @Field(() => Date) createdAt: Date;
+  @Field(() => Date, { nullable: true }) resolvedAt: Date | null;
+}
+
+export const FlagQueuePage = createCursorOutput(FlagQueueItem, 'FlagQueuePage');
+export type FlagQueuePage = InstanceType<typeof FlagQueuePage>;
 
 // ---- ban list -------------------------------------------------------------
 

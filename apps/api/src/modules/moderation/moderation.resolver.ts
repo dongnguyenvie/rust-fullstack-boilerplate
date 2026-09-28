@@ -6,11 +6,13 @@ import { PoliciesGuard } from '@core/guards/policies.guard';
 import { ClientMetaParam } from '../auth/decorators/client-meta.decorator';
 import { MemberGuard, type MemberPrincipal } from '../auth/guards/member-auth.guard';
 import type { ClientMeta } from '../auth/services/session.service';
-import { ReportReason, ReportStatus } from '../safety/safety.constants';
+import { ReportReason, ReportStatus, UserFlagType } from '../safety/safety.constants';
 import {
   AddBanEntryInput,
   BanEntryOutput,
   BanEntryPage,
+  FlagQueueItem,
+  FlagQueuePage,
   ModerateUserInput,
   ModerationActionOutput,
   ModerationNotice,
@@ -26,6 +28,7 @@ import {
   ReviewPhotoInput,
 } from './dtos/moderation.dto';
 import { ModerationActionType, QueueItemType, ReportDecision } from './moderation.constants';
+import { FlagQueueService } from './services/flag-queue.service';
 import { ModerationActionsService } from './services/moderation-actions.service';
 import { PhotoScreeningService } from './services/photo-screening.service';
 import { QueueClaimsService } from './services/queue-claims.service';
@@ -69,6 +72,7 @@ export class ModerationResolver {
     private readonly reports: ReportQueueService,
     private readonly actions: ModerationActionsService,
     private readonly claims: QueueClaimsService,
+    private readonly flags: FlagQueueService,
   ) {}
 
   // ---- claims ------------------------------------------------------------
@@ -134,6 +138,29 @@ export class ModerationResolver {
   ) {
     if (input.decision === ReportDecision.ACTION && input.action) demand(user, SANCTION_PERMISSION[input.action.type]);
     return this.reports.resolve(user.id, input, meta);
+  }
+
+  // ---- flags -------------------------------------------------------------
+
+  /** MOD-39: unresolved automatic flags, urgent first. */
+  @PoliciesGuard({ permissions: [PermissionKey.FLAG_REVIEW] })
+  @Query(() => FlagQueuePage)
+  flagQueue(
+    @Args('type', { type: () => UserFlagType, nullable: true }) type: UserFlagType | null,
+    @Args('first', { type: () => Int, nullable: true }) first: number | null,
+    @Args('after', { type: () => String, nullable: true }) after: string | null,
+  ) {
+    return this.flags.flagQueue(type, first ?? undefined, after);
+  }
+
+  @PoliciesGuard({ permissions: [PermissionKey.FLAG_REVIEW] })
+  @Mutation(() => FlagQueueItem)
+  dismissFlag(
+    @CurrentUser() user: StaffPrincipal,
+    @Args('id', { type: () => ID }) id: string,
+    @ClientMetaParam() meta: ClientMeta,
+  ) {
+    return this.flags.dismiss(user.id, id, meta);
   }
 
   // ---- photo queue -------------------------------------------------------
