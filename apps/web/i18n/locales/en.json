@@ -55,7 +55,8 @@
       "support": "Support",
       "config": "App config",
       "admins": "Admins",
-      "legal": "Legal documents"
+      "legal": "Legal documents",
+      "metrics": "Metrics"
     }
   },
   "auth": {
@@ -187,7 +188,8 @@
       "VERSION_EXISTS": "This version is already published for that document and language. Choose a new version.",
       "NOTE_REQUIRED": "Write a note to email it to the requester.",
       "NO_RECIPIENT": "This request has no email address to reply to.",
-      "ALREADY_CLOSED": "This request is already closed."
+      "ALREADY_CLOSED": "This request is already closed.",
+      "INVALID_RANGE": "Choose a range of 1 to 366 days that does not end after today."
     },
     "roles": {
       "admin": "Admin",
@@ -720,6 +722,55 @@
       "closeAndReply": "Close and email",
       "closed": "Request closed.",
       "closedAndReplied": "Request closed and reply queued."
+    },
+    "metrics": {
+      "names": {
+        "DAU": "Daily active users",
+        "WAU": "Weekly active users",
+        "MAU": "Monthly active users",
+        "SIGN_UPS": "Sign-ups",
+        "ONBOARDING_COMPLETIONS": "Onboarding completed",
+        "SWIPES": "Swipes",
+        "MATCHES": "Matches",
+        "FIRST_MESSAGES": "First messages",
+        "MESSAGES": "Messages",
+        "REPORTS": "Reports",
+        "BANS": "Bans",
+        "ACTIVE_SUBSCRIPTIONS": "Active subscriptions",
+        "REVENUE": "Revenue (gross estimate)"
+      },
+      "aggregation": {
+        "SUM": "Total for the period",
+        "AVERAGE": "Daily average for the period",
+        "LAST": "Latest day of the period"
+      },
+      "platforms": {
+        "IOS": "iOS",
+        "ANDROID": "Android",
+        "WEB": "Web"
+      },
+      "swipeActions": {
+        "LIKE": "Like",
+        "PASS": "Pass",
+        "SUPER_LIKE": "Super like"
+      },
+      "stores": {
+        "APP_STORE": "App Store",
+        "PLAY_STORE": "Google Play"
+      },
+      "range": "Date range",
+      "lastDays": "Last {count} days",
+      "custom": "Custom range",
+      "from": "From",
+      "to": "To",
+      "platform": "Platform",
+      "allPlatforms": "All platforms",
+      "exportCsv": "Export CSV",
+      "new": "New",
+      "vsPrevious": "vs previous period",
+      "timeZoneNote": "Days in Vietnam time (UTC+7).",
+      "latestDayNote": "Figures are computed nightly; a day appears after 00:30 Vietnam time. Days not computed yet read 0.",
+      "invalidRange": "Pick a range of 1 to 366 days that does not end after today."
     }
   },
   "landing": {
@@ -988,6 +1039,9 @@
       },
       "legal": {
         "title": "Legal documents"
+      },
+      "metrics": {
+        "title": "Metrics"
       }
     }
   },

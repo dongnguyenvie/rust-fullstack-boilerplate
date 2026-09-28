@@ -24,6 +24,7 @@ const KNOWN_CODES = [
   'NOTE_REQUIRED',
   'NO_RECIPIENT',
   'ALREADY_CLOSED',
+  'INVALID_RANGE',
 ] as const;
 
 /** The translated message for an admin API failure; `ADMIN_LOCKED` names when the lock ends, `CLAIMED` who holds the item. */

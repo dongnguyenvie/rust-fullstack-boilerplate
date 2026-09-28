@@ -124,6 +124,7 @@ export default defineNuxtConfig({
       'admin/account': false,
       'admin/admins': false,
       'admin/audit': false,
+      'admin/metrics/index': false,
       'admin/ban-list': false,
       'admin/settings/index': false,
       'admin/legal/index': false,
@@ -171,6 +172,7 @@ export default defineNuxtConfig({
     { path: '~/modules/admin/components', prefix: 'Admin' },
     { path: '~/modules/admin-queues/components', prefix: 'AdminQueues' },
     { path: '~/modules/admin-config/components', prefix: 'AdminConfig' },
+    { path: '~/modules/admin-metrics/components', prefix: 'AdminMetrics' },
   ],
 
   imports: {

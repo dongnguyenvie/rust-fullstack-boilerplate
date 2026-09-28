@@ -16,6 +16,7 @@ export enum AdminErrorCode {
   LAST_ADMIN = 'LAST_ADMIN',
   INVALID_ROLE = 'INVALID_ROLE',
   PASSWORD_CHANGE_REQUIRED = 'PASSWORD_CHANGE_REQUIRED',
+  INVALID_RANGE = 'INVALID_RANGE',
 }
 
 const STATUS: Record<AdminErrorCode, HttpStatus> = {
@@ -33,6 +34,7 @@ const STATUS: Record<AdminErrorCode, HttpStatus> = {
   [AdminErrorCode.LAST_ADMIN]: HttpStatus.CONFLICT,
   [AdminErrorCode.INVALID_ROLE]: HttpStatus.BAD_REQUEST,
   [AdminErrorCode.PASSWORD_CHANGE_REQUIRED]: HttpStatus.FORBIDDEN,
+  [AdminErrorCode.INVALID_RANGE]: HttpStatus.BAD_REQUEST,
 };
 
 /** Domain refusal with a stable `code`; same body shape as `AuthError` so `formatError` maps it. */

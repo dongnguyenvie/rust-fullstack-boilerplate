@@ -60,6 +60,7 @@ export const ROUTES = {
     userDetail: (id: string) => `/admin/users/${id}`,
     banList: '/admin/ban-list',
     audit: '/admin/audit',
+    metrics: '/admin/metrics',
     support: '/admin/support',
     /** Versions, store URLs, maintenance (ADM-30). */
     config: '/admin/settings',
@@ -113,6 +114,7 @@ export const ADMIN_NAV = [
   { labelKey: 'nav.admin.flags', to: ROUTES.admin.flags, icon: 'ShieldAlert', permission: PermissionKey.FLAG_REVIEW },
   { labelKey: 'nav.admin.banList', to: ROUTES.admin.banList, icon: 'Ban', permission: PermissionKey.BAN_LIST_READ },
   { labelKey: 'nav.admin.support', to: ROUTES.admin.support, icon: 'LifeBuoy', permission: PermissionKey.SUPPORT_READ },
+  { labelKey: 'nav.admin.metrics', to: ROUTES.admin.metrics, icon: 'LineChart', permission: PermissionKey.METRICS_READ },
   { labelKey: 'nav.admin.auditLog', to: ROUTES.admin.audit, icon: 'ScrollText', permission: PermissionKey.AUDIT_READ },
   { labelKey: 'nav.admin.config', to: ROUTES.admin.config, icon: 'Settings', permission: PermissionKey.APP_CONFIG_WRITE },
   { labelKey: 'nav.admin.legal', to: ROUTES.admin.legal, icon: 'FileText', permission: PermissionKey.APP_CONFIG_WRITE },

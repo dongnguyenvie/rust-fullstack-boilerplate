@@ -19,6 +19,8 @@ export const QUEUE_NAMES = {
   notifications: 'notifications',
   /** Photo screening (MOD-3) and the suspension expiry (moderation.md Actions). */
   moderation: 'moderation',
+  /** Nightly admin dashboard aggregates (admin.md ADM-41, ADM-42). */
+  metrics: 'metrics',
 } as const;
 
 export const JOB_NAMES = {
@@ -36,6 +38,10 @@ export const JOB_NAMES = {
   moderation: {
     screenPhoto: 'moderation.photo-screening',
     endSuspension: 'moderation.end-suspension',
+  },
+  metrics: {
+    daily: 'metrics.daily',
+    backfill: 'metrics.backfill',
   },
 } as const;
 

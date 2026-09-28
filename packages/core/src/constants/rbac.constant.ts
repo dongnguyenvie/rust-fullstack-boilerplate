@@ -43,6 +43,8 @@ export const PERMISSIONS: PermissionDef[] = [
   define(PermissionKey.SUPPORT_READ, 'Read support tickets'),
   define(PermissionKey.SUPPORT_REPLY, 'Reply to support tickets'),
   define(PermissionKey.SUBSCRIPTION_READ, 'View member subscriptions'),
+  define(PermissionKey.METRICS_READ, 'View the metrics dashboard'),
+  define(PermissionKey.REVENUE_READ, 'View the revenue estimate on the metrics dashboard'),
   define(PermissionKey.AUDIT_READ, 'Read the admin audit log'),
   define(PermissionKey.APP_CONFIG_WRITE, 'Change app config (versions, maintenance, legal)'),
   define(PermissionKey.ADMIN_WRITE, 'Manage admins and roles, change a birthday'),
@@ -62,6 +64,7 @@ const MODERATOR_PERMS: PermissionKey[] = [
   PermissionKey.SUPPORT_READ,
   PermissionKey.SUPPORT_REPLY,
   PermissionKey.SUBSCRIPTION_READ,
+  PermissionKey.METRICS_READ,
 ];
 
 // Strict superset of moderator: ban/restore, private data and internal ops.
@@ -71,6 +74,7 @@ const ADMIN_PERMS: PermissionKey[] = [
   PermissionKey.USER_BAN,
   PermissionKey.USER_RESTORE,
   PermissionKey.BAN_LIST_WRITE,
+  PermissionKey.REVENUE_READ,
   PermissionKey.AUDIT_READ,
   PermissionKey.APP_CONFIG_WRITE,
   PermissionKey.ADMIN_WRITE,

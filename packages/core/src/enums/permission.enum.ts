@@ -36,6 +36,11 @@ export enum PermissionKey {
   SUPPORT_REPLY = 'support:reply',
   SUBSCRIPTION_READ = 'subscription:read',
 
+  // Metrics dashboard
+  METRICS_READ = 'metrics:read',
+  /** The revenue estimate on the metrics dashboard (ADM-44). */
+  REVENUE_READ = 'revenue:read',
+
   // Admin — internal ops
   AUDIT_READ = 'audit:read',
   /** Versions, maintenance, legal. */

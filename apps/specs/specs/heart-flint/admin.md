@@ -8,7 +8,7 @@ depends_on: ['heart-flint/moderation']
 # Admin
 
 Lives in `apps/web` under `/admin`, same Nuxt app as the member web. Phase: 🟢 MVP.
-The metrics dashboard (DAU, matches, messages, revenue) is ⏳ Later.
+The [metrics dashboard](#metrics-dashboard) (DAU, matches, messages, revenue) is post-MVP.
 
 ## Sign-in and sessions
 
@@ -43,6 +43,8 @@ Permissions are `resource:action`. An admin has exactly one role.
 | `support:read` / `support:reply` | ✅ | ✅ |
 | `subscription:read` | ✅ | ✅ |
 | `audit:read` | – | ✅ |
+| `metrics:read` (metrics dashboard) | ✅ | ✅ |
+| `revenue:read` (revenue estimate on the dashboard and in its CSV) | – | ✅ |
 | `app_config:write` (versions, maintenance, legal) | – | ✅ |
 | `admin:write` (manage admins, change a birthday per P1.3) | – | ✅ |
 
@@ -66,6 +68,7 @@ Permissions are `resource:action`. An admin has exactly one role.
 | `/admin/users/:id` | User detail | `user:read` |
 | `/admin/ban-list` | List, add, remove entries | `ban_list:read` |
 | `/admin/audit` | Audit log with filters (actor, action, target, date) | `audit:read` |
+| `/admin/metrics` | [Metrics dashboard](#metrics-dashboard): KPI tiles, charts, date range, platform, CSV | `metrics:read` |
 | `/admin/support` | Support inbox: status / category filters, ticket detail, close with a note, optionally emailed | `support:read` |
 | `/admin/settings` | App config: min / latest versions, store URLs, maintenance | `app_config:write` |
 | `/admin/legal` | Legal document versions per type and locale, publish a new version | `app_config:write` |
@@ -146,6 +149,65 @@ Routing and the admin session cookie: [Web shell](/specs/heart-flint/web-shell#a
 | ADM-31 | Legal documents (`/admin/legal`) shows the current version and date per type (Terms, Privacy, Community Guidelines) and locale (EN, VI); a locale with no document of its own reads "Not published". The editor picks type, locale and version (default today, `YYYY-MM-DD`; it suggests the other locale's version so both go out together, APP-8), starts empty or from the current text, and has Write / Preview tabs with the same Markdown renderer as the public pages. Publishing asks for confirmation; for Terms and Privacy the editor and the confirm step warn that members must accept again (APP-11). `VERSION_EXISTS` is shown as an error. |
 | ADM-32 | Support inbox (`/admin/support`) lists tickets in the API's order (safety first, then oldest), open ones by default, filterable by status and category, 25 per page. A row opens a side panel with category, status, received date, requester email, a member link when the requester was signed in, platform and app version, language, message and the admin note. With `support:reply`, an open ticket can be closed with a note; "Email this note to the requester" requires the note (APP-19), and `NO_RECIPIENT` is shown when there is no address. |
 | ADM-33 | The flags screen (`flag:review`) lists open flags (MOD-39) with type tabs (all, or one type, kept in the URL), the member linking to user detail with their status, the flag type and urgency, the raw details and age. Dismiss asks for confirmation; for an auto-hide it says the member becomes visible again. The home shows an open-flags tile, and the auto-hidden tile opens the flags screen on `AUTO_HIDDEN`. |
+
+## Metrics dashboard
+
+The database view of product health. PostHog stays the tool for funnels and
+cohorts ([Engineering](/specs/heart-flint/engineering)); this dashboard is built
+only from our own tables, so it works without PostHog.
+
+### Daily aggregates
+
+A nightly job writes one `DailyMetric` row per (day, metric, dimension); the
+dashboard reads only those rows, never the live tables.
+
+| Rule | Value |
+|---|---|
+| ADM-40 | **Business day**: a calendar day in `Asia/Ho_Chi_Minh` (UTC+7, no daylight saving), for every metric and every member regardless of their own time zone. The console shows dates as plain days in that zone and says so ("Days in Vietnam time, UTC+7"). |
+| ADM-41 | The `metrics` BullMQ queue runs the `metrics.daily` job every day at 00:30 business time (a job scheduler, so several API instances run it once). It writes the day that just ended and rewrites the day before it (late writes, retries). Writes are upserts on (date, metric, dimension key): rerunning a day never duplicates. |
+| ADM-42 | When the table is empty (fresh environment) the API queues one backfill of the last 90 days at start-up. A backfill and the rewrite of the day before only recompute **event** metrics; **snapshot** metrics (DAU, WAU, MAU) can only be measured for the day that just ended and are left as they are. |
+| ADM-43 | Demo members (`isDemo`) are excluded from every metric. Deleted and purged members still count in the days they were active; purge removes their rows, so older event counts can drop slightly after a purge — the stored aggregate is kept and only a rewrite changes it. |
+
+Metrics (all counts are of members unless stated; a dimension row is written
+next to the total, which has an empty dimension key):
+
+| Metric | Kind | Definition | Dimensions | Period value |
+|---|---|---|---|---|
+| `DAU` | snapshot | Members whose `lastActiveAt` (DIS-80) is in the day, read at 00:30 the next morning; members active again between midnight and the run are counted for the day too (small, accepted over-count). | `platform`: members with a session (`sessions.lastUsedAt`) used that day on IOS / ANDROID / WEB; a member on two platforms counts on both. | average |
+| `WAU` / `MAU` | snapshot | Members with `lastActiveAt` in the 7 / 30 days ending that day. | – | last day |
+| `SIGN_UPS` | event | Members created that day. | `platform` of their first session. | sum |
+| `ONBOARDING_COMPLETIONS` | event | `onboardingCompletedAt` in the day. | – | sum |
+| `SWIPES` | event | Swipes made that day (rewound ones are gone and not counted). | `action`: LIKE / PASS / SUPER_LIKE. | sum |
+| `MATCHES` | event | Matches created that day (later unmatches do not remove them). | – | sum |
+| `FIRST_MESSAGES` | event | Conversations whose first message was sent that day. | – | sum |
+| `MESSAGES` | event | Messages sent that day (text and photo). | – | sum |
+| `REPORTS` | event | Reports filed that day. | – | sum |
+| `BANS` | event | `BAN` moderation actions that day. | – | sum |
+| `ACTIVE_SUBSCRIPTIONS` | event | Members holding a not-revoked entitlement that covers the end of the day, counted once on their highest plan (SUB-4). | `plan`: PLUS / GOLD. | last day |
+| `REVENUE` | event | Gross revenue estimate: PRODUCTION store transactions (first purchase or renewal) whose `purchasedAt` is in the day and that are not revoked, at the price the store reported (App Store `price` / `currency`; Google Play line item `recurringPrice`). Before store commission and tax, refunds after the day not subtracted. A transaction without a price is skipped and logged. | `store` × `currency` (one row per pair; no total row, currencies are never added together). | sum |
+
+| Rule | Value |
+|---|---|
+| ADM-44 | `REVENUE` needs `revenue:read` (the `admin` role). Without it the console hides the revenue tile, chart and CSV columns, and asking the API for it returns `FORBIDDEN` + `permission_denied` (ADM-6). |
+
+### API
+
+| Operation | Needs | Notes |
+|---|---|---|
+| `adminMetrics(input: { from, to, metrics, platform })` | `metrics:read` (+ `revenue:read` for `REVENUE`) | `from` / `to` are business days (`YYYY-MM-DD`), inclusive, `from ≤ to`, at most 366 days, `to` not after today (otherwise `INVALID_RANGE`). Returns `timeZone`, the range, the previous period (same length, ending the day before `from`), and per metric and dimension a `series` of `{ date, value }` (every day of the range, 0 where no row), its period value and the previous period's. |
+
+| Rule | Value |
+|---|---|
+| ADM-45 | `platform` filters the metrics that have a `platform` dimension (`DAU`, `SIGN_UPS`) to that platform's rows; the other metrics ignore it and the series says `platformApplied: false`, which the console shows as "All platforms". |
+| ADM-46 | Change vs previous period is `(value − previous) / previous`; with a previous value of 0 the console shows "New" instead of a percentage. |
+
+### Console (web)
+
+| Rule | Value |
+|---|---|
+| ADM-47 | `/admin/metrics` has a date range (presets Last 7 / 30 / 90 days ending yesterday, default 30, or custom from / to), a platform filter (All, iOS, Android, Web), a KPI tile per metric (period value, change vs previous period, green up / red down, red up for reports and bans) and a line chart per metric over the range, one line per dimension where it has them (swipes by action, subscriptions by plan, revenue by store and currency). A day with no aggregate yet reads 0; the page notes that the latest day appears after 00:30. |
+| ADM-48 | Export CSV downloads what is on screen: one row per day and metric dimension (`date,metric,dimension,value`), file name `heart-flint-metrics-<from>-<to>.csv`. Revenue rows are only there with `revenue:read`. |
+
 ## Acceptance
 
 1. A moderator cannot see the ban button; calling `ban` as a moderator returns `FORBIDDEN` and writes a `permission_denied` audit entry.
@@ -153,3 +215,4 @@ Routing and the admin session cookie: [Web shell](/specs/heart-flint/web-shell#a
 3. Sign-in to `/admin` requires TOTP; a member JWT cannot call any `admin_*` operation.
 4. User detail shows every report, sanction and the acting admin for the member.
 5. A moderator searching by email returns `FORBIDDEN`.
+6. After the nightly job, `/admin/metrics` shows yesterday's sign-ups, matches and messages equal to a direct count in the database for that business day; a moderator sees no revenue and `adminMetrics(metrics: [REVENUE])` as a moderator returns `FORBIDDEN`.

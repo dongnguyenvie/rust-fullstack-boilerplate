@@ -1,0 +1,22 @@
+// Nightly product aggregates for the admin metrics dashboard (admin.md ADM-40..48).
+// One row per business day (Asia/Ho_Chi_Minh), metric and dimension; the job
+// upserts, so a rerun of a day replaces its rows. The dashboard reads only these.
+model DailyMetric {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  /// Business day, stored at 00:00 UTC like every calendar date.
+  date         DateTime @db.Date
+  /// AdminMetric value, e.g. `DAU`, `REVENUE`.
+  metric       String
+  /// Canonical `name:value` pairs joined by `|` in name order (`currency:VND|store:APP_STORE`);
+  /// empty for the metric's total.
+  dimensionKey String   @default("") @map("dimension_key")
+  /// The same pairs as an object, for reading.
+  dimensions   Json     @default("{}")
+  /// Counts, or an amount in the currency's major unit for `REVENUE`.
+  value        Float
+  computedAt   DateTime @default(now()) @updatedAt @map("computed_at") @db.Timestamptz(6)
+
+  @@unique([date, metric, dimensionKey])
+  @@index([metric, date])
+  @@map("daily_metrics")
+}

@@ -55,7 +55,8 @@
       "support": "Hỗ trợ",
       "config": "Cấu hình ứng dụng",
       "admins": "Quản trị viên",
-      "legal": "Văn bản pháp lý"
+      "legal": "Văn bản pháp lý",
+      "metrics": "Số liệu"
     }
   },
   "auth": {
@@ -187,7 +188,8 @@
       "VERSION_EXISTS": "Phiên bản này đã được công bố cho văn bản và ngôn ngữ đó. Hãy chọn phiên bản mới.",
       "NOTE_REQUIRED": "Hãy viết ghi chú để gửi email cho người yêu cầu.",
       "NO_RECIPIENT": "Yêu cầu này không có địa chỉ email để trả lời.",
-      "ALREADY_CLOSED": "Yêu cầu này đã được đóng."
+      "ALREADY_CLOSED": "Yêu cầu này đã được đóng.",
+      "INVALID_RANGE": "Chọn khoảng từ 1 đến 366 ngày, không kết thúc sau hôm nay."
     },
     "roles": {
       "admin": "Quản trị viên",
@@ -720,6 +722,55 @@
       "closeAndReply": "Đóng và gửi email",
       "closed": "Đã đóng yêu cầu.",
       "closedAndReplied": "Đã đóng yêu cầu và xếp hàng gửi trả lời."
+    },
+    "metrics": {
+      "names": {
+        "DAU": "Người dùng hoạt động hằng ngày",
+        "WAU": "Người dùng hoạt động hằng tuần",
+        "MAU": "Người dùng hoạt động hằng tháng",
+        "SIGN_UPS": "Đăng ký mới",
+        "ONBOARDING_COMPLETIONS": "Hoàn tất giới thiệu",
+        "SWIPES": "Lượt quẹt",
+        "MATCHES": "Lượt ghép đôi",
+        "FIRST_MESSAGES": "Tin nhắn đầu tiên",
+        "MESSAGES": "Tin nhắn",
+        "REPORTS": "Báo cáo",
+        "BANS": "Lệnh cấm",
+        "ACTIVE_SUBSCRIPTIONS": "Gói đăng ký đang hoạt động",
+        "REVENUE": "Doanh thu (ước tính gộp)"
+      },
+      "aggregation": {
+        "SUM": "Tổng trong kỳ",
+        "AVERAGE": "Trung bình mỗi ngày trong kỳ",
+        "LAST": "Ngày gần nhất trong kỳ"
+      },
+      "platforms": {
+        "IOS": "iOS",
+        "ANDROID": "Android",
+        "WEB": "Web"
+      },
+      "swipeActions": {
+        "LIKE": "Thích",
+        "PASS": "Bỏ qua",
+        "SUPER_LIKE": "Siêu thích"
+      },
+      "stores": {
+        "APP_STORE": "App Store",
+        "PLAY_STORE": "Google Play"
+      },
+      "range": "Khoảng thời gian",
+      "lastDays": "{count} ngày qua",
+      "custom": "Tùy chọn",
+      "from": "Từ",
+      "to": "Đến",
+      "platform": "Nền tảng",
+      "allPlatforms": "Mọi nền tảng",
+      "exportCsv": "Xuất CSV",
+      "new": "Mới",
+      "vsPrevious": "so với kỳ trước",
+      "timeZoneNote": "Ngày theo giờ Việt Nam (UTC+7).",
+      "latestDayNote": "Số liệu được tính mỗi đêm; một ngày xuất hiện sau 00:30 giờ Việt Nam. Ngày chưa được tính hiển thị 0.",
+      "invalidRange": "Chọn khoảng từ 1 đến 366 ngày, không kết thúc sau hôm nay."
     }
   },
   "landing": {
@@ -988,6 +1039,9 @@
       },
       "legal": {
         "title": "Văn bản pháp lý"
+      },
+      "metrics": {
+        "title": "Số liệu"
       }
     }
   },
