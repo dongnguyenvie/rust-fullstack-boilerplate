@@ -32,6 +32,9 @@ model Profile {
   /// DIS-90: paid; applies only while the member holds INCOGNITO (DIS-93)
   incognito    Boolean @default(false)
   pausedAt   DateTime? @map("paused_at") @db.Timestamptz(6)
+  /// PRO-130: when selfie verification was approved; the badge is valid only while the main photo is in `verifiedPhotoIds` (PRO-131).
+  verifiedAt        DateTime? @map("verified_at") @db.Timestamptz(6)
+  verifiedPhotoIds  String[]  @default([]) @map("verified_photo_ids")
   createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
 

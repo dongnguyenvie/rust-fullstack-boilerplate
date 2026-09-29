@@ -52,6 +52,7 @@ export const CLEARABLE_COLUMN = {
 export enum QueueItemType {
   PHOTO = 'PHOTO',
   REPORT = 'REPORT',
+  VERIFICATION = 'VERIFICATION',
 }
 
 export enum ReportDecision {
@@ -139,6 +140,12 @@ export const MODERATION_ERRORS = {
   reasonRequired: 'REASON_REQUIRED',
   fieldRequired: 'FIELD_REQUIRED',
   claimed: 'CLAIMED',
+  notEligible: 'NOT_ELIGIBLE',
+  alreadyVerified: 'ALREADY_VERIFIED',
+  alreadyPending: 'ALREADY_PENDING',
+  noApprovedPhoto: 'NO_APPROVED_PHOTO',
+  tooManyAttempts: 'TOO_MANY_ATTEMPTS',
+  uploadMissing: 'UPLOAD_MISSING',
 } as const;
 
 /** Reason keys written by the pipeline itself (MOD-5, MOD-6, MOD-9). */

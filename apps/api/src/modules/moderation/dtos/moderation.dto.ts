@@ -242,6 +242,9 @@ export class ModerationQueueCounts {
   @Field(() => Int) myClaims: number;
   /** Unresolved flags of every type (MOD-39). */
   @Field(() => Int) openFlags: number;
+  /** `PENDING` selfie verifications (MOD-64). */
+  @Field(() => Int) pendingVerifications: number;
+  @Field(() => Date, { nullable: true }) oldestPendingVerificationAt: Date | null;
 }
 
 // ---- flags ----------------------------------------------------------------

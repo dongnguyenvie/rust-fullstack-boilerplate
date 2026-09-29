@@ -34,4 +34,6 @@ export type CardProfile = {
   religion?: Religion | null;
   /** DIS-81: active within 24 h; never a time. */
   recentlyActive?: boolean | null;
+  /** PRO-132: the blue Verified badge. */
+  verified?: boolean | null;
 };

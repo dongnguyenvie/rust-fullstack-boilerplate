@@ -5,6 +5,7 @@ import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
+import { VerifiedBadge } from '@/features/verification/verified-badge';
 import { locationLabel, nameAge, workLine } from './format';
 import type { CardProfile } from './types';
 
@@ -62,9 +63,12 @@ export function ProfileCard({ profile, onOpen, className }: { profile: CardProfi
       <PhotoPager photos={profile.photos} className="flex-1" />
       <Pressable className="absolute inset-x-0 bottom-0 gap-1 bg-black/40 px-5 pb-5 pt-4" onPress={onOpen} disabled={!onOpen}>
         <View className="flex-row items-end justify-between gap-2">
-          <Text className="flex-1 text-3xl font-extrabold text-white" numberOfLines={1}>
-            {nameAge(profile)}
-          </Text>
+          <View className="flex-1 flex-row items-center gap-2">
+            <Text className="shrink text-3xl font-extrabold text-white" numberOfLines={1}>
+              {nameAge(profile)}
+            </Text>
+            <VerifiedBadge verified={profile.verified} />
+          </View>
           {onOpen ? (
             <View className="size-8 items-center justify-center rounded-full bg-white/90" aria-label={t('profileCard.open')}>
               <ChevronUp size={20} color="#363636" />

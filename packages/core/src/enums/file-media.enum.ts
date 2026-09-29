@@ -14,6 +14,8 @@ export enum FileStatus {
 export enum FileFeatureType {
   PROFILE_PHOTO = 'PROFILE_PHOTO',
   CHAT_PHOTO = 'CHAT_PHOTO',
+  /** MOD-60: a posed selfie for verification; never public. */
+  VERIFICATION_SELFIE = 'VERIFICATION_SELFIE',
 }
 
 /**

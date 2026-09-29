@@ -25,6 +25,7 @@ fragment DeckCardFields on DeckCard {
   zodiac
   religion
   recentlyActive
+  verified
   superLikedYou
   photos {
     id

@@ -5,6 +5,7 @@ import { S3Module } from '@core/s3/s3.module';
 import { ModerationProcessor } from '@modules/@queue/moderation/moderation.processor';
 import { QUEUE_NAMES } from '@modules/@queue/core';
 import { AdminModule } from '../admin/admin.module';
+import { FilesModule } from '../files/files.module';
 import { ChatsModule } from '../chats/chats.module';
 import { MatchesModule } from '../matches/matches.module';
 import { PhotosModule } from '../photos/photos.module';
@@ -14,6 +15,12 @@ import { ModerationResolver } from './moderation.resolver';
 import { PHOTO_SCREENING_PROVIDER } from './providers/photo-screening.provider';
 import { RekognitionProvider } from './providers/rekognition.provider';
 import { StubProvider } from './providers/stub.provider';
+import { FACE_VERIFICATION_PROVIDER } from './providers/face-verification.provider';
+import { RekognitionFaceVerificationProvider } from './providers/rekognition-face-verification.provider';
+import { StubFaceVerificationProvider } from './providers/stub-face-verification.provider';
+import { VerificationResolver } from './verification.resolver';
+import { VerificationService } from './services/verification.service';
+import { FaceVerificationProviderName } from './verification.constants';
 import { ModerationBanListChecker } from './services/ban-list-checker';
 import { FlagQueueService } from './services/flag-queue.service';
 import { ModerationActionsService } from './services/moderation-actions.service';
@@ -30,6 +37,7 @@ import { ReportQueueService } from './services/report-queue.service';
   imports: [
     BullModule.registerQueue({ name: QUEUE_NAMES.moderation }),
     AdminModule,
+    FilesModule,
     ChatsModule,
     MatchesModule,
     PhotosModule,
@@ -51,8 +59,28 @@ import { ReportQueueService } from './services/report-queue.service';
         return name === PhotoScreeningProviderName.REKOGNITION ? rekognition : stub;
       },
     },
+    StubFaceVerificationProvider,
+    RekognitionFaceVerificationProvider,
+    {
+      // MOD-68: `stub` by default outside production, `rekognition` in production.
+      provide: FACE_VERIFICATION_PROVIDER,
+      inject: [ConfigService, StubFaceVerificationProvider, RekognitionFaceVerificationProvider],
+      useFactory: (
+        config: ConfigService,
+        stub: StubFaceVerificationProvider,
+        rekognition: RekognitionFaceVerificationProvider,
+      ) => {
+        const fallback = config.get<boolean>('env.isProduction')
+          ? FaceVerificationProviderName.REKOGNITION
+          : FaceVerificationProviderName.STUB;
+        const name = config.get<string>('FACE_VERIFICATION_PROVIDER') || fallback;
+        return name === FaceVerificationProviderName.REKOGNITION ? rekognition : stub;
+      },
+    },
     ModerationBanListChecker,
     QueueClaimsService,
+    VerificationService,
+    VerificationResolver,
     PhotoScreeningService,
     ReportQueueService,
     FlagQueueService,

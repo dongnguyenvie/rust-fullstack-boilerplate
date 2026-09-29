@@ -10,6 +10,7 @@ export default function ProfileLayout() {
       <Stack.Screen name="index" options={{ headerShown: false }} />
       <Stack.Screen name="edit" options={{ title: t('profile.edit.title') }} />
       <Stack.Screen name="preview" options={{ title: t('profile.preview.title') }} />
+      <Stack.Screen name="verification" options={{ title: t('verification.title') }} />
       <Stack.Screen name="discovery" options={{ title: t('profile.discovery.title') }} />
     </Stack>
   );

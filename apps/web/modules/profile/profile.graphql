@@ -91,3 +91,12 @@ query MyCardPreview {
     ...DeckCardFields
   }
 }
+
+# PRO-133: read-only verification status on web; the selfie is taken in the app.
+query MyVerificationStatus {
+  myVerification {
+    status
+    badge
+    reason
+  }
+}

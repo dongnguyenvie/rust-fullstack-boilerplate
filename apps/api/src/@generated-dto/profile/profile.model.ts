@@ -90,6 +90,15 @@ export class Profile {
     @Field(() => Date, {nullable:true})
     pausedAt!: Date | null;
 
+    /**
+     * PRO-130: when selfie verification was approved; the badge is valid only while the main photo is in `verifiedPhotoIds` (PRO-131).
+     */
+    @Field(() => Date, {description:'PRO-130: when selfie verification was approved; the badge is valid only while the main photo is in `verifiedPhotoIds` (PRO-131).',nullable:true})
+    verifiedAt!: Date | null;
+
+    @Field(() => [String], {nullable:true})
+    verifiedPhotoIds!: Array<string>;
+
     @Field(() => Date, {nullable:false})
     createdAt!: Date;
 

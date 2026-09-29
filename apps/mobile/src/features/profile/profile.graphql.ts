@@ -132,6 +132,7 @@ export const MyCardPreviewQuery = graphql(`
       zodiac
       religion
       recentlyActive
+      verified
     }
   }
 `);

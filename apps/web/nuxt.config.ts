@@ -130,6 +130,7 @@ export default defineNuxtConfig({
       'admin/legal/index': false,
       'admin/flags': false,
       'admin/photos': false,
+      'admin/verifications': false,
       'admin/support/index': false,
       'admin/reports/index': false,
       'admin/reports/[id]': false,

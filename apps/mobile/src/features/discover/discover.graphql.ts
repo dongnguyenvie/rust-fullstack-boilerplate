@@ -31,6 +31,7 @@ export const DeckCardFields = graphql(`
     zodiac
     religion
     recentlyActive
+    verified
     superLikedYou
   }
 `);

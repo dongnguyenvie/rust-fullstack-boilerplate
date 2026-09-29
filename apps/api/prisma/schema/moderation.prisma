@@ -102,7 +102,7 @@ model BanEntry {
 // and is dropped when the item is decided; an expired row is free to take.
 model ModerationClaim {
   id          String   @id @default(uuid(7)) @db.Uuid
-  /// PHOTO (a `photo_reviews` id) | REPORT (a `reports` id)
+  /// PHOTO (a `photo_reviews` id) | REPORT (a `reports` id) | VERIFICATION (a `verification_requests` id)
   itemType    String   @map("item_type")
   itemId      String   @map("item_id") @db.Uuid
   moderatorId String   @map("moderator_id") @db.Uuid
@@ -113,4 +113,42 @@ model ModerationClaim {
   @@unique([itemType, itemId])
   @@index([expiresAt])
   @@map("moderation_claims")
+}
+
+// MOD-60..70: one selfie verification attempt. STARTED (pose given, upload
+// pending) -> PENDING (submitted) -> APPROVED | REJECTED. The selfie is deleted
+// 30 days after the decision (`selfieDeletedAt`); the row stays. No Prisma
+// relations so the users and files schemas stay untouched.
+model VerificationRequest {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  userId          String    @map("user_id") @db.Uuid
+  /// PEACE_SIGN | THUMBS_UP | HAND_ON_CHIN | WAVE | TOUCH_NOSE | COVER_ONE_EYE
+  pose            String
+  /// STARTED | PENDING | APPROVED | REJECTED
+  status          String    @default("STARTED")
+  /// MANUAL | AUTOMATIC; set with the decision.
+  method          String?
+  /// Set once the member asks for the upload URL (MOD-60).
+  fileId          String?   @map("file_id") @db.Uuid
+  storageKey      String?   @map("storage_key")
+  bucket          String?
+  /// Approved profile photo ids at submit time (MOD-62); copied to the profile on approval.
+  photoIds        String[]  @default([]) @map("photo_ids")
+  /// Automated check (MOD-68): provider name, best similarity, faces in the selfie.
+  provider        String?
+  similarity      Float?
+  faceCount       Int?      @map("face_count")
+  /// Reject reason key (MOD-65).
+  reason          String?
+  reviewedBy      String?   @map("reviewed_by") @db.Uuid
+  submittedAt     DateTime? @map("submitted_at") @db.Timestamptz(6)
+  decidedAt       DateTime? @map("decided_at") @db.Timestamptz(6)
+  selfieDeletedAt DateTime? @map("selfie_deleted_at") @db.Timestamptz(6)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([status, submittedAt])
+  @@index([userId, status, createdAt])
+  @@index([status, decidedAt, selfieDeletedAt])
+  @@map("verification_requests")
 }

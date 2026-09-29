@@ -56,7 +56,8 @@
       "config": "App config",
       "admins": "Admins",
       "legal": "Legal documents",
-      "metrics": "Metrics"
+      "metrics": "Metrics",
+      "verifications": "Verifications"
     }
   },
   "auth": {
@@ -469,7 +470,8 @@
         "pendingPhotos": "Photos to review",
         "openFlags": "Open flags",
         "myClaims": "Items I'm reviewing",
-        "oldest": "Oldest {age}"
+        "oldest": "Oldest {age}",
+        "pendingVerifications": "Selfies to verify"
       },
       "report": {
         "columns": {
@@ -611,6 +613,37 @@
         "dismissIntro": "Closes this flag without a sanction. To sanction the member, open their page instead.",
         "dismissAutoHidden": "Closes this flag and makes the member visible again. Their open reports stay in the report queue.",
         "dismissed": "Flag dismissed."
+      },
+      "verification": {
+        "shortcuts": "A approve, R reject.",
+        "approve": "Approve",
+        "reject": "Reject",
+        "rejectTitle": "Reject selfie",
+        "rejectIntro": "Pick the reason. The member sees it and can try again.",
+        "selfie": "Selfie",
+        "photos": "Profile photos",
+        "rejections": "Rejected before: {count}",
+        "similarity": "Match {value}%",
+        "method": {
+          "MANUAL": "Manual",
+          "AUTO": "Auto check"
+        },
+        "poses": {
+          "PEACE_SIGN": "Peace sign",
+          "THUMBS_UP": "Thumbs up",
+          "HAND_ON_CHIN": "Hand on chin",
+          "WAVE": "Wave",
+          "TOUCH_NOSE": "Touch nose",
+          "COVER_ONE_EYE": "Cover one eye"
+        },
+        "reasons": {
+          "pose_mismatch": "Pose does not match",
+          "face_mismatch": "Face does not match photos",
+          "not_live": "Not a live selfie",
+          "low_quality": "Too dark or blurry",
+          "multiple_people": "More than one person",
+          "other": "Other"
+        }
       }
     },
     "config": {
@@ -1068,6 +1101,11 @@
       },
       "metrics": {
         "title": "Metrics"
+      },
+      "verifications": {
+        "title": "Verifications",
+        "emptyTitle": "No selfies to review",
+        "emptyBody": "Selfie verification requests will queue here."
       }
     }
   },
@@ -1397,7 +1435,8 @@
     "passportIn": "In {city}",
     "height": "{cm} cm",
     "about": "About",
-    "interests": "Interests"
+    "interests": "Interests",
+    "verified": "Verified"
   },
   "profile": {
     "title": "Profile",
@@ -1453,6 +1492,20 @@
         "SOCIAL_HANDLE": "Social media handles aren't allowed here."
       },
       "ENTITLEMENT_REQUIRED": "This setting is part of Heart Flint Plus and Gold."
+    },
+    "verification": {
+      "verified": {
+        "title": "Verified",
+        "body": "The blue badge shows on your profile."
+      },
+      "pending": {
+        "title": "Verification under review",
+        "body": "We are checking your selfie."
+      },
+      "unverified": {
+        "title": "Get verified",
+        "body": "Verify in the Heart Flint app to get the blue badge."
+      }
     }
   },
   "discoverySettings": {

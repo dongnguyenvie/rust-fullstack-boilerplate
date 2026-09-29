@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { ChevronRight, Eye, Pencil, Settings, SlidersHorizontal } from 'lucide-react-native';
+import { BadgeCheck, ChevronRight, Eye, Pencil, Settings, SlidersHorizontal } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -104,6 +104,12 @@ export default function ProfileScreen() {
               <MenuRow icon={<Pencil size={22} color={BRAND} />} label={t('profile.editProfile')} onPress={() => router.push('/profile/edit')} />
               <Separator />
               <MenuRow icon={<Eye size={22} color={BRAND} />} label={t('profile.preview.title')} onPress={() => router.push('/profile/preview')} />
+              <Separator />
+              <MenuRow
+                icon={<BadgeCheck size={22} color={BRAND} />}
+                label={t('verification.title')}
+                onPress={() => router.push('/profile/verification')}
+              />
               <Separator />
               <MenuRow
                 icon={<SlidersHorizontal size={22} color={BRAND} />}

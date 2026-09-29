@@ -25,6 +25,7 @@ fragment MatchProfileFields on PublicProfile {
   zodiac
   religion
   recentlyActive
+  verified
   photos {
     id
     url

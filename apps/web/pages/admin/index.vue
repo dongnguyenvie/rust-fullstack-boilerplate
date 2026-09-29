@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { PermissionKey } from '@repo/core';
-import { EyeOff, Flag, Hand, Images, Loader2, ShieldAlert } from 'lucide-vue-next';
+import { BadgeCheck, EyeOff, Flag, Hand, Images, Loader2, ShieldAlert } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
 import { useAdminPermissions } from '~/modules/admin/admin-permissions';
 import { fetchQueueCounts, type QueueCounts } from '~/modules/admin-queues/composables/use-report-queue';
@@ -51,6 +51,13 @@ const tiles = computed(() => {
       count: value.pendingPhotos,
       oldest: value.oldestPendingPhotoAt,
       to: can(PermissionKey.PHOTO_REVIEW) ? ROUTES.admin.photos : null,
+    },
+    {
+      key: 'pendingVerifications',
+      icon: BadgeCheck,
+      count: value.pendingVerifications,
+      oldest: value.oldestPendingVerificationAt,
+      to: can(PermissionKey.PHOTO_REVIEW) ? ROUTES.admin.verifications : null,
     },
     { key: 'openFlags', icon: ShieldAlert, count: value.openFlags, oldest: null, to: can(PermissionKey.FLAG_REVIEW) ? ROUTES.admin.flags : null },
     { key: 'myClaims', icon: Hand, count: value.myClaims, oldest: null, to: null },

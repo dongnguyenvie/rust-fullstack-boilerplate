@@ -54,3 +54,4 @@ export { UserCount } from './user/user-count.output';
 export { User } from './user/user.model';
 export { UserFlag } from './user-flag/user-flag.model';
 export { UserRole } from './user-role/user-role.model';
+export { VerificationRequest } from './verification-request/verification-request.model';

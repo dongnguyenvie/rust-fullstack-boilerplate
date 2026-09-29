@@ -25,7 +25,7 @@ import { BLOCK_CHECKER, type BlockChecker } from './block-checker';
 import { DiscoverySettingsOutput, MyProfile, PublicProfile } from './dtos/profile.dto';
 import { UpdateDiscoverySettingsInput, UpdateProfileInput } from './dtos/profile.input';
 import { ProfileError } from './errors/profile-error';
-import { PROFILE_ERRORS, RECENTLY_ACTIVE_WINDOW_MS } from './profiles.constants';
+import { isBadgeValid, PROFILE_ERRORS, RECENTLY_ACTIVE_WINDOW_MS } from './profiles.constants';
 
 /** Statuses whose profile other members may open: matches and chats keep working while paused or hidden. */
 const VISIBLE_STATUSES: string[] = [MemberStatus.ACTIVE, MemberStatus.PAUSED, MemberStatus.HIDDEN];
@@ -290,6 +290,7 @@ export class ProfilesService {
           viewerShowsActivity &&
           (profile?.showRecentlyActive ?? true) &&
           (user.lastActiveAt?.getTime() ?? 0) >= activeSince,
+        verified: isBadgeValid(profile, photos.get(user.id)?.[0]?.id),
       });
     }
     return result;

@@ -1,0 +1,179 @@
+import { Image } from 'expo-image';
+import { CameraView, useCameraPermissions } from 'expo-camera';
+import { Linking, ActivityIndicator, ScrollView, View } from 'react-native';
+import { BadgeCheck, Clock } from 'lucide-react-native';
+import { useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Button } from '@/components/ui/button';
+import { Text } from '@/components/ui/text';
+import type { LocalImage } from '@/features/photos';
+import type { VerificationPose } from '@/graphql/graphql';
+import { useMyVerification, useVerificationFlow } from './use-verification';
+
+const BRAND = '#7444C0';
+const BLUE = '#1D9BF0';
+
+type Phase = 'idle' | 'camera' | 'review' | 'sending';
+
+/**
+ * Selfie verification (MOD-60..63): a random pose from the API, a front-camera
+ * shot (no gallery), then upload and submit. Shows the member's current state otherwise.
+ */
+export function VerificationScreen() {
+  const { t } = useTranslation();
+  const { verification, loading, error, refetch } = useMyVerification();
+  const flow = useVerificationFlow();
+  const [permission, requestPermission] = useCameraPermissions();
+  const camera = useRef<CameraView>(null);
+  const [phase, setPhase] = useState<Phase>('idle');
+  const [request, setRequest] = useState<{ id: string; pose: VerificationPose } | null>(null);
+  const [shot, setShot] = useState<LocalImage | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
+
+  const errorText = (code: string) => t(`verification.errors.${code}`, { defaultValue: t('verification.errors.UNKNOWN') });
+
+  async function begin() {
+    setFailure(null);
+    const granted = permission?.granted ? permission : await requestPermission();
+    if (!granted.granted) {
+      setFailure('PERMISSION');
+      return;
+    }
+    const started = await flow.start();
+    if (!started.ok) {
+      setFailure(started.code);
+      return;
+    }
+    setRequest(started.value);
+    setShot(null);
+    setPhase('camera');
+  }
+
+  async function capture() {
+    const picture = await camera.current?.takePictureAsync({ quality: 1, exif: false });
+    if (!picture) return;
+    setShot({ uri: picture.uri, width: picture.width, height: picture.height });
+    setPhase('review');
+  }
+
+  async function submit() {
+    if (!request || !shot) return;
+    setFailure(null);
+    setPhase('sending');
+    const result = await flow.send(request.id, shot);
+    if (!result.ok) {
+      setFailure(result.code);
+      setPhase('review');
+      return;
+    }
+    setRequest(null);
+    setShot(null);
+    setPhase('idle');
+    refetch();
+  }
+
+  if (phase === 'camera' && request) {
+    return (
+      <View className="flex-1 bg-black">
+        <CameraView ref={camera} style={{ flex: 1 }} facing="front" />
+        <SafeAreaView className="absolute inset-x-0 top-0 items-center px-5" edges={['top']}>
+          <View className="mt-3 rounded-2xl bg-black/60 px-4 py-3">
+            <Text className="text-center text-lg font-bold text-white">{t(`verification.poses.${request.pose}`)}</Text>
+          </View>
+        </SafeAreaView>
+        <SafeAreaView className="absolute inset-x-0 bottom-0 flex-row items-center justify-center gap-4 px-5 pb-4" edges={['bottom']}>
+          <Button variant="secondary" onPress={() => setPhase('idle')}>
+            <Text>{t('verification.cancel')}</Text>
+          </Button>
+          <Button onPress={() => void capture()} aria-label={t('verification.capture')}>
+            <Text>{t('verification.capture')}</Text>
+          </Button>
+        </SafeAreaView>
+      </View>
+    );
+  }
+
+  if ((phase === 'review' || phase === 'sending') && request && shot) {
+    return (
+      <ScrollView contentContainerClassName="gap-4 p-5">
+        <Text className="text-center text-lg font-semibold">{t(`verification.poses.${request.pose}`)}</Text>
+        <View className="aspect-[3/4] w-full overflow-hidden rounded-card bg-muted">
+          <Image source={{ uri: shot.uri }} style={{ flex: 1 }} contentFit="cover" />
+        </View>
+        {failure ? <Text className="text-center text-pass">{errorText(failure)}</Text> : null}
+        {phase === 'sending' ? (
+          <View className="items-center gap-2">
+            <ActivityIndicator color={BRAND} />
+            <Text className="text-sm text-muted-foreground">{t('verification.sending', { percent: Math.round(flow.progress * 100) })}</Text>
+          </View>
+        ) : (
+          <View className="gap-3">
+            <Button onPress={() => void submit()}>
+              <Text>{t('verification.use')}</Text>
+            </Button>
+            <Button variant="outline" onPress={() => setPhase('camera')}>
+              <Text>{t('verification.retake')}</Text>
+            </Button>
+          </View>
+        )}
+      </ScrollView>
+    );
+  }
+
+  return (
+    <ScrollView contentContainerClassName="gap-4 p-5">
+      {loading ? (
+        <View className="items-center py-10">
+          <ActivityIndicator color={BRAND} />
+        </View>
+      ) : error || !verification ? (
+        <View className="items-center gap-3 py-10">
+          <Text className="text-center text-muted-foreground">{t('verification.loadError')}</Text>
+          <Button variant="outline" onPress={refetch}>
+            <Text>{t('profile.retry')}</Text>
+          </Button>
+        </View>
+      ) : verification.badge ? (
+        <View className="items-center gap-3 py-8">
+          <BadgeCheck size={64} color="#FFFFFF" fill={BLUE} />
+          <Text className="text-2xl font-extrabold">{t('verification.verified.title')}</Text>
+          <Text className="text-center text-muted-foreground">{t('verification.verified.body')}</Text>
+        </View>
+      ) : verification.status === 'PENDING' ? (
+        <View className="items-center gap-3 py-8">
+          <Clock size={56} color={BRAND} />
+          <Text className="text-2xl font-extrabold">{t('verification.pending.title')}</Text>
+          <Text className="text-center text-muted-foreground">{t('verification.pending.body')}</Text>
+          <Button variant="outline" onPress={refetch}>
+            <Text>{t('verification.refresh')}</Text>
+          </Button>
+        </View>
+      ) : (
+        <View className="gap-4 py-4">
+          <Text className="text-2xl font-extrabold">{t('verification.intro.title')}</Text>
+          <Text className="text-muted-foreground">{t('verification.intro.body')}</Text>
+          {verification.status === 'APPROVED' ? <Text className="text-muted-foreground">{t('verification.intro.dropped')}</Text> : null}
+          {verification.status === 'REJECTED' ? (
+            <Text className="text-pass">
+              {t('verification.rejected', { reason: t(`verification.reasons.${verification.reason ?? 'other'}`, { defaultValue: t('verification.reasons.other') }) })}
+            </Text>
+          ) : null}
+          {failure === 'PERMISSION' ? (
+            <View className="gap-2">
+              <Text className="text-pass">{t('verification.errors.PERMISSION')}</Text>
+              <Button variant="outline" onPress={() => void Linking.openSettings()}>
+                <Text>{t('verification.openSettings')}</Text>
+              </Button>
+            </View>
+          ) : failure ? (
+            <Text className="text-pass">{errorText(failure)}</Text>
+          ) : null}
+          <Button onPress={() => void begin()} disabled={verification.attemptsLeft === 0}>
+            <Text>{t(verification.status === 'REJECTED' ? 'verification.tryAgain' : 'verification.start')}</Text>
+          </Button>
+        </View>
+      )}
+    </ScrollView>
+  );
+}

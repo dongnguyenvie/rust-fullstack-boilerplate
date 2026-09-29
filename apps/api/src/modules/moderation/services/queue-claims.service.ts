@@ -6,6 +6,7 @@ import { OPEN_REPORT_STATUSES } from '@modules/safety/safety.constants';
 import { QueueClaim } from '../dtos/moderation.dto';
 import { ModerationError } from '../errors/moderation-error';
 import { MODERATION_ERRORS, MODERATION_RULES, PhotoReviewStatus, QueueItemType } from '../moderation.constants';
+import { VerificationStatus } from '../verification.constants';
 
 const MINUTE_MS = 60 * 1000;
 
@@ -112,6 +113,12 @@ export class QueueClaimsService {
       if (review.status !== PhotoReviewStatus.NEEDS_REVIEW && review.status !== PhotoReviewStatus.SCREENING) {
         throw new ModerationError(MODERATION_ERRORS.alreadyResolved);
       }
+      return;
+    }
+    if (type === QueueItemType.VERIFICATION) {
+      const request = await this.prisma.verificationRequest.findUnique({ where: { id: itemId }, select: { status: true } });
+      if (!request) throw new ModerationError(MODERATION_ERRORS.notFound);
+      if (request.status !== VerificationStatus.PENDING) throw new ModerationError(MODERATION_ERRORS.alreadyResolved);
       return;
     }
     const report = await this.prisma.report.findUnique({ where: { id: itemId }, select: { status: true } });

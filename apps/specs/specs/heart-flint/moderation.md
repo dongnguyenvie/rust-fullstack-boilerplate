@@ -44,6 +44,7 @@ upload → pending → automatic screening → approved
 | Photos | `needs_review` photos | normal | 24 h |
 | Reports | open reports, grouped by target | normal; `urgent` for `underage`, `harassment`, or auto-hide | 24 h normal, 4 h urgent |
 | Flags | `suspected_bot`, 3 automatic rejections | normal | 48 h |
+| Verification | `pending` selfie requests (MOD-64) | normal | 48 h |
 
 | Rule | Value |
 |---|---|
@@ -89,6 +90,35 @@ upload → pending → automatic screening → approved
 | MOD-36 | Mobile checks `myModerationNotices` on open and on every return to the foreground while the member is in the main app (past onboarding). Web checks it when the member app layout mounts (after sign-in) and whenever the tab regains focus. A failed check shows nothing and retries on the next trigger. |
 | MOD-37 | Each warning is a blocking dialog, oldest first, one at a time: title "A warning from our moderators", the generic message (with the warning's date, in the member's language; never the moderator's reason or note, MOD-16), a **Read the Community Guidelines** link (mobile: the in-app page, the dialog hides while it is open and comes back on return; web: `/community-guidelines` in a new tab) and **I understand**, which calls `acknowledgeModerationNotice` and shows the next one. No other way closes it; a failed acknowledge keeps it open with "Couldn't save that". |
 | MOD-38 | Suspend and ban revoke every session, so the apps fall back to the sign-in screen on the next refresh. The next sign-in attempt returns `ACCOUNT_SUSPENDED` (with `until`) or `ACCOUNT_BANNED`, shown on the sign-in screen ("Your account is suspended until {date}." / "This account has been banned for breaking our Community Guidelines."). |
+
+## Selfie verification
+
+Phase: 🟡 Post-MVP. A member proves they match their photos with a posed selfie and
+earns the blue **Verified** badge (PRO-130). Moderators review first; an automated
+face check can take over the clear cases later. Badge display rules are in
+[Profile](/specs/heart-flint/profile#verified-badge).
+
+```
+start → pose shown → selfie taken (front camera) → upload → pending
+      → manual:  moderator → approved | rejected
+      → auto:    face check → approved (high similarity) | pending (anything else, manual queue)
+```
+
+| Rule | Value |
+|---|---|
+| MOD-60 | `startVerification` (member) picks one **pose** at random from `PEACE_SIGN`, `THUMBS_UP`, `HAND_ON_CHIN`, `WAVE`, `TOUCH_NOSE`, `COVER_ONE_EYE` and returns `{ id, pose, uploadId, uploadUrl, expiresAt }`: a `STARTED` request holding the pose and a presigned PUT for the selfie (`files`, feature `VERIFICATION_SELFIE`, JPEG / PNG / WebP / HEIC ≤ 10 MB, never public, under the private prefix `files/<user>/verification_selfie/`). The member's app labels the pose with its own EN / VI text. A `STARTED` request older than 24 h is deleted. |
+| MOD-61 | Refused with `NOT_ELIGIBLE` unless the member is `active`, `ALREADY_VERIFIED` while the badge is valid (PRO-131), `ALREADY_PENDING` while a request is `PENDING`, `NO_APPROVED_PHOTO` without an approved profile photo, and `TOO_MANY_ATTEMPTS` after 5 rejected requests in 24 h. |
+| MOD-62 | `submitVerification(id)` confirms the upload exists with the declared size and type, attaches the file, and makes the request `PENDING` (owner only; idempotent). It snapshots the member's currently **approved** photo ids in `photoIds`. The app captures with the front camera only (`expo-camera`, no gallery, no picker); the web has no capture (WEB: Later) and shows the status only. |
+| MOD-63 | `myVerification` returns the member's state: `status` (`NONE`, `PENDING`, `APPROVED`, `REJECTED`), `badge` (valid now, PRO-131), `reason` of the last rejection, `verifiedAt`, `attemptsLeft`. A decision is not pushed in the MVP of this feature; the app refetches on focus. |
+| MOD-64 | **Admin queue** `verificationQueue` (`photo:review`): `PENDING` requests oldest first; each shows the selfie (signed URL, 10 min), the **pose** the member was asked for, the member's approved profile photos side by side (up to 9, position order), the member name, earlier rejected attempts, and for an automatic check the provider and similarity. Items are claimed like photos (MOD-12): `claimQueueItem(type: VERIFICATION, id)`. `moderationQueueCounts.pendingVerifications` and `oldestPendingVerificationAt` feed the admin home. |
+| MOD-65 | `reviewVerification(requestId, decision, reason?)` (`photo:review`): `APPROVE` or `REJECT`; reject needs a reason key from `pose_mismatch`, `face_mismatch`, `not_live`, `low_quality`, `multiple_people`, `other` (`REASON_REQUIRED`). Approve sets `profiles.verified_at` and `verified_photo_ids` (the snapshot) in the same transaction; both decisions are audited (`verification.approve` / `verification.reject`, entity `Verification`) and end the claim. A decided request fails with `ALREADY_RESOLVED`; another moderator's live claim with `CLAIMED`. The member sees only the generic text and a reason label, never the moderator. |
+| MOD-66 | Re-verification: a member whose badge was dropped (PRO-131) or who wants to refresh it can start again; approval replaces `verified_photo_ids`. A new request while verified-and-valid is `ALREADY_VERIFIED`. |
+| MOD-67 | **Retention**: the selfie is deleted from storage **30 days after the decision** (approve or reject; `selfie_deleted_at`) by the daily 03:30 job; the request row (pose, status, reason, reviewer, similarity, no image) stays for the audit trail. Deleting the account deletes selfies at the purge. A selfie is never shown to other members and never used for anything but this check. |
+| MOD-68 | **Automated check** (`VERIFICATION_MODE=auto`; default `manual`). A `FaceVerificationProvider` (`FACE_VERIFICATION_PROVIDER` = `stub` or `rekognition`; default `stub` outside production, `rekognition` in production) compares the selfie with the snapshot photos: `compare({ selfie, references }) → { faces, similarity }` where `faces` is the number of faces in the selfie at confidence ≥ 90 and `similarity` the best 0–100 score against any reference. Exactly one face and `similarity ≥ VERIFICATION_AUTO_APPROVE_AT` (default 95) → `APPROVED` with `method = AUTOMATIC`, no moderator. Anything else, **and any provider error**, leaves the request `PENDING` for a moderator (fail closed to manual; the automated check never rejects). The queue shows provider and similarity. |
+| MOD-69 | Rekognition provider: `CompareFaces` (`SimilarityThreshold` 0, `QualityFilter` AUTO) with the selfie bytes as source and each reference as target, plus `DetectFaces` on the selfie; images are EXIF-free JPEG ≤ 2048 px. Credentials as the photo provider (`REKOGNITION_*`). The stub returns `faces = 1`, `similarity = 99`, except a storage key containing `noface` (0 faces) or `lowmatch` (similarity 50). **Face Liveness** (a Rekognition session driven by the client SDK that replaces the pose) is not built; the pose stays the liveness check and automatic approval does not verify it, which is why `auto` is opt-in. |
+| MOD-70 | Discovery filter "verified only" is **not** in this version (Later); the badge is a trust signal only. |
+
+Errors: `NOT_ELIGIBLE`, `ALREADY_VERIFIED`, `ALREADY_PENDING`, `NO_APPROVED_PHOTO`, `TOO_MANY_ATTEMPTS`, `NOT_FOUND`, `UPLOAD_MISSING` (submit before the upload finished), `ALREADY_RESOLVED`, `CLAIMED`, `REASON_REQUIRED`.
 
 ## Ban list
 

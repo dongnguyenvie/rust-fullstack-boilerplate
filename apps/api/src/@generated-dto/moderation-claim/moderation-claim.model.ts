@@ -9,9 +9,9 @@ export class ModerationClaim {
     id!: string;
 
     /**
-     * PHOTO (a `photo_reviews` id) | REPORT (a `reports` id)
+     * PHOTO (a `photo_reviews` id) | REPORT (a `reports` id) | VERIFICATION (a `verification_requests` id)
      */
-    @Field(() => String, {description:'PHOTO (a `photo_reviews` id) | REPORT (a `reports` id)',nullable:false})
+    @Field(() => String, {description:'PHOTO (a `photo_reviews` id) | REPORT (a `reports` id) | VERIFICATION (a `verification_requests` id)',nullable:false})
     itemType!: string;
 
     @Field(() => String, {nullable:false})

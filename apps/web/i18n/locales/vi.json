@@ -56,7 +56,8 @@
       "config": "Cấu hình ứng dụng",
       "admins": "Quản trị viên",
       "legal": "Văn bản pháp lý",
-      "metrics": "Số liệu"
+      "metrics": "Số liệu",
+      "verifications": "Xác minh"
     }
   },
   "auth": {
@@ -469,7 +470,8 @@
         "pendingPhotos": "Ảnh chờ duyệt",
         "openFlags": "Cờ đang mở",
         "myClaims": "Mục tôi đang xem xét",
-        "oldest": "Cũ nhất {age}"
+        "oldest": "Cũ nhất {age}",
+        "pendingVerifications": "Selfie cần xác minh"
       },
       "report": {
         "columns": {
@@ -611,6 +613,37 @@
         "dismissIntro": "Đóng cờ này mà không xử phạt. Để xử phạt thành viên, hãy mở trang của họ.",
         "dismissAutoHidden": "Đóng cờ này và hiển thị lại thành viên. Các báo cáo đang mở về họ vẫn ở trong hàng đợi báo cáo.",
         "dismissed": "Đã bỏ qua cờ."
+      },
+      "verification": {
+        "shortcuts": "A duyệt, R từ chối.",
+        "approve": "Duyệt",
+        "reject": "Từ chối",
+        "rejectTitle": "Từ chối selfie",
+        "rejectIntro": "Chọn lý do. Thành viên sẽ thấy lý do và có thể thử lại.",
+        "selfie": "Ảnh selfie",
+        "photos": "Ảnh hồ sơ",
+        "rejections": "Đã bị từ chối: {count}",
+        "similarity": "Khớp {value}%",
+        "method": {
+          "MANUAL": "Thủ công",
+          "AUTO": "Kiểm tra tự động"
+        },
+        "poses": {
+          "PEACE_SIGN": "Chữ V",
+          "THUMBS_UP": "Ngón cái",
+          "HAND_ON_CHIN": "Tay chống cằm",
+          "WAVE": "Vẫy tay",
+          "TOUCH_NOSE": "Chạm mũi",
+          "COVER_ONE_EYE": "Che một mắt"
+        },
+        "reasons": {
+          "pose_mismatch": "Tư thế không khớp",
+          "face_mismatch": "Khuôn mặt không khớp ảnh hồ sơ",
+          "not_live": "Không phải ảnh chụp trực tiếp",
+          "low_quality": "Quá tối hoặc mờ",
+          "multiple_people": "Nhiều hơn một người",
+          "other": "Khác"
+        }
       }
     },
     "config": {
@@ -1068,6 +1101,11 @@
       },
       "metrics": {
         "title": "Số liệu"
+      },
+      "verifications": {
+        "title": "Xác minh",
+        "emptyTitle": "Không có selfie cần duyệt",
+        "emptyBody": "Các yêu cầu xác minh bằng selfie sẽ xếp hàng ở đây."
       }
     }
   },
@@ -1397,7 +1435,8 @@
     "passportIn": "Đang ở {city}",
     "height": "{cm} cm",
     "about": "Giới thiệu",
-    "interests": "Sở thích"
+    "interests": "Sở thích",
+    "verified": "Đã xác minh"
   },
   "profile": {
     "title": "Hồ sơ",
@@ -1453,6 +1492,20 @@
         "SOCIAL_HANDLE": "Không được ghi tài khoản mạng xã hội ở đây."
       },
       "ENTITLEMENT_REQUIRED": "Cài đặt này có trong gói Heart Flint Plus và Gold."
+    },
+    "verification": {
+      "verified": {
+        "title": "Đã xác minh",
+        "body": "Huy hiệu xanh hiển thị trên hồ sơ của bạn."
+      },
+      "pending": {
+        "title": "Đang chờ duyệt xác minh",
+        "body": "Chúng tôi đang kiểm tra ảnh selfie của bạn."
+      },
+      "unverified": {
+        "title": "Xác minh tài khoản",
+        "body": "Hãy xác minh trong ứng dụng Heart Flint để nhận huy hiệu xanh."
+      }
     }
   },
   "discoverySettings": {

@@ -55,6 +55,7 @@ const SANCTION_PERMISSION: Record<ModerationActionType, PermissionKey> = {
 const CLAIM_PERMISSION: Record<QueueItemType, PermissionKey> = {
   [QueueItemType.PHOTO]: PermissionKey.PHOTO_REVIEW,
   [QueueItemType.REPORT]: PermissionKey.REPORT_RESOLVE,
+  [QueueItemType.VERIFICATION]: PermissionKey.PHOTO_REVIEW,
 };
 
 function has(user: StaffPrincipal, key: PermissionKey): boolean {

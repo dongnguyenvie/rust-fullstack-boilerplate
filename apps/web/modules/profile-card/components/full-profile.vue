@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BriefcaseBusiness, GraduationCap, MapPin, Plane, Ruler, Search, User } from 'lucide-vue-next';
+import { BadgeCheck, BriefcaseBusiness, GraduationCap, MapPin, Plane, Ruler, Search, User } from 'lucide-vue-next';
 import { LIFESTYLE_FIELD_KEYS } from '@repo/core';
 import { distanceLabelKm, passportCity, type ProfileCardData } from '../profile-card-types';
 
@@ -45,6 +45,11 @@ const details = computed(() => {
         <h2 class="text-3xl font-bold">
           {{ profile.firstName }}
           <span v-if="profile.age !== null && profile.age !== undefined" class="font-normal">{{ profile.age }}</span>
+          <BadgeCheck
+            v-if="profile.verified"
+            class="ml-1 inline size-6 fill-sky-500 align-middle text-white"
+            :aria-label="$t('profileCard.verified')"
+          />
         </h2>
         <p v-if="profile.recentlyActive" class="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
           <span class="size-2.5 shrink-0 rounded-full bg-like" />

@@ -72,6 +72,8 @@ export class PublicProfile {
   @Field(() => Gender, { nullable: true }) gender: Gender | null;
   /** DIS-81: active within the last 24 h and both sides show activity; never the timestamp. */
   @Field() recentlyActive: boolean;
+  /** PRO-130..132: the blue Verified badge is valid right now. */
+  @Field() verified: boolean;
 }
 
 /** PRO-50..53. `showGenders` is the member's `interestedIn` (PRO-52). */

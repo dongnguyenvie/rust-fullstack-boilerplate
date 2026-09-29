@@ -5,7 +5,13 @@ import { S3Service } from '../@core/s3/s3.service';
 import type { File as FileRecord, Prisma } from '../@core/prisma/generated';
 import { CreatePresignedUploadInput, FileOutput, PHOTO_TYPES } from './files.dto';
 
-const PHOTO_FEATURES: string[] = [FileFeatureType.PROFILE_PHOTO, FileFeatureType.CHAT_PHOTO];
+const PHOTO_FEATURES: string[] = [
+  FileFeatureType.PROFILE_PHOTO,
+  FileFeatureType.CHAT_PHOTO,
+  FileFeatureType.VERIFICATION_SELFIE,
+];
+
+const PRIVATE_FEATURES: string[] = [FileFeatureType.CHAT_PHOTO, FileFeatureType.VERIFICATION_SELFIE];
 
 /** CFS pending → client PUT → confirm flow, scoped to the uploading user. */
 @Injectable()
@@ -23,8 +29,8 @@ export class FilesService {
     ) {
       throw new BadRequestException('Photos must be JPEG, PNG, WebP or HEIC, up to 10 MB.');
     }
-    // Chat photos stay private (presigned reads); profile photos follow the input flag.
-    const isPublic = input.featureType !== FileFeatureType.CHAT_PHOTO && (input.isPublic ?? false);
+    // Chat photos and selfies stay private (presigned reads); profile photos follow the input flag.
+    const isPublic = PRIVATE_FEATURES.includes(input.featureType) ? false : (input.isPublic ?? false);
     const presigned = await this.s3.createPresignedUploadUrl({
       folder: `files/${userId}/${input.featureType.toLowerCase()}${input.folder ? `/${input.folder}` : ''}`,
       filename: input.filename,

@@ -36,6 +36,7 @@ import {
   ReportDecision,
 } from '../moderation.constants';
 import { decodeOffset, encodeOffset } from '../moderation.cursor';
+import { VerificationStatus } from '../verification.constants';
 import { ModerationActionsService, toActionOutput } from './moderation-actions.service';
 import { QueueClaimsService } from './queue-claims.service';
 
@@ -115,7 +116,7 @@ export class ReportQueueService {
   /** MOD-38: queue counts for the admin home and the report status tabs. */
   async queueCounts(actorId: string): Promise<ModerationQueueCounts> {
     const now = new Date();
-    const [byStatus, autoHidden, pendingPhotos, oldestReport, oldestPhoto, myClaims, openFlags] = await Promise.all([
+    const [byStatus, autoHidden, pendingPhotos, oldestReport, oldestPhoto, myClaims, openFlags, pendingVerifications, oldestVerification] = await Promise.all([
       this.prisma.report.groupBy({ by: ['status'], _count: { _all: true } }),
       this.prisma.userFlag.count({ where: { type: UserFlagType.AUTO_HIDDEN, resolvedAt: null } }),
       this.prisma.photoReview.count({ where: { status: PhotoReviewStatus.NEEDS_REVIEW } }),
@@ -131,6 +132,12 @@ export class ReportQueueService {
       }),
       this.prisma.moderationClaim.count({ where: { moderatorId: actorId, expiresAt: { gt: now } } }),
       this.prisma.userFlag.count({ where: { resolvedAt: null } }),
+      this.prisma.verificationRequest.count({ where: { status: VerificationStatus.PENDING } }),
+      this.prisma.verificationRequest.findFirst({
+        where: { status: VerificationStatus.PENDING },
+        orderBy: { submittedAt: 'asc' },
+        select: { submittedAt: true },
+      }),
     ]);
     const countOf = new Map(byStatus.map((row) => [row.status, row._count._all]));
     return {
@@ -141,6 +148,8 @@ export class ReportQueueService {
       oldestPendingPhotoAt: oldestPhoto?.createdAt ?? null,
       myClaims,
       openFlags,
+      pendingVerifications,
+      oldestPendingVerificationAt: oldestVerification?.submittedAt ?? null,
     };
   }
 

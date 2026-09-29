@@ -31,6 +31,16 @@ export const REPORT_REASON_SANCTION: Record<ReportReason, SanctionReason> = {
   [ReportReason.OTHER]: 'other',
 };
 
+/** MOD-65 selfie rejection reasons; the API (`VerificationRejectReason`) enforces the same keys. */
+export const VERIFICATION_REJECT_REASONS = [
+  'pose_mismatch',
+  'face_mismatch',
+  'not_live',
+  'low_quality',
+  'multiple_people',
+  'other',
+] as const;
+
 /**
  * Reason keys for rejecting a photo (`reviewPhoto` REJECT, ADM-29). The key is
  * stored on the screening and shown to the member as "Photo not allowed".

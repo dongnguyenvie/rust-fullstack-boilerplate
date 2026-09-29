@@ -4,6 +4,7 @@ import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text } from '@/components/ui/text';
+import { VerifiedBadge } from '@/features/verification/verified-badge';
 import { locationLabel, nameAge, workLine } from './format';
 import { LifestyleChips, lifestyleEntries } from './lifestyle-chips';
 import { PhotoPager, RecentlyActive } from './profile-card';
@@ -40,7 +41,10 @@ export function ProfileDetails({ profile }: { profile: CardProfile }) {
       <PhotoPager photos={profile.photos} className="aspect-[3/4] w-full rounded-card" />
       <View className="gap-5 px-5">
         <View className="gap-1">
-          <Text className="text-3xl font-extrabold">{nameAge(profile)}</Text>
+          <View className="flex-row items-center gap-2">
+            <Text className="shrink text-3xl font-extrabold">{nameAge(profile)}</Text>
+            <VerifiedBadge verified={profile.verified} size={26} />
+          </View>
           <RecentlyActive profile={profile} textClassName="text-muted-foreground" />
         </View>
         <View className="gap-2">

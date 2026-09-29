@@ -63,6 +63,7 @@ onBeforeRouteLeave(() => {
       <section class="flex flex-col gap-3 lg:sticky lg:top-6 lg:self-start" :aria-labelledby="'profile-photos-title'">
         <h2 id="profile-photos-title" class="text-lg font-semibold">{{ $t('profile.photos') }}</h2>
         <PhotosPhotoGrid :state="photos" />
+        <ProfileVerificationStatus />
         <p v-if="!photos.hasMinimum.value && !photos.loading.value" class="text-sm text-destructive" role="alert">
           {{ $t('profile.photosBelowMinimum', { min: PHOTOS_MIN }) }}
         </p>

@@ -32,6 +32,7 @@ export const MatchProfileFields = graphql(`
     zodiac
     religion
     recentlyActive
+    verified
   }
 `);
 

@@ -273,6 +273,25 @@ shown on the card when set.
   skipped and the section is hidden when none is set. The compact swipe card
   stays as it is (name, age, work, distance).
 
+## Verified badge
+
+- **PRO-130** A member whose selfie verification was approved
+  ([Moderation](/specs/heart-flint/moderation#selfie-verification), MOD-60..70) has a
+  blue "Verified" badge. `profiles.verified_at` records when and `profiles.verified_photo_ids`
+  the approved photos that were checked.
+- **PRO-131** The badge is **valid** only while the member's current main photo (position 0,
+  approved) is one of `verified_photo_ids`. Making a photo that was uploaded after
+  the check the main photo drops the badge until the member verifies again (MOD-66); other
+  photo changes (adding, deleting, reordering among checked photos) keep it. Evaluated when a
+  card is built, so no job is needed; `verified_at` stays for history.
+- **PRO-132** Every card shape carries `verified: boolean` (the deck card, a match's profile, the
+  chat header, the full profile, `myCardPreview`): a blue check next to the first name on
+  the card and on the full profile, with the accessible label "Verified". The badge never
+  changes ranking in this version.
+- **PRO-133** Profile tab (mobile): a "Get verified" row opens the verification flow; it shows
+  "Verified", "Under review" or the last rejection reason with "Try again". Web shows the same state
+  read-only with "Verify in the Heart Flint app".
+
 ## Preview
 
 - **PRO-40** "Preview" shows my own card exactly as another member would see it:

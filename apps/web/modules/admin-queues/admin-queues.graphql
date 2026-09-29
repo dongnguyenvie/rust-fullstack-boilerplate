@@ -41,8 +41,10 @@ query AdminQueueCounts {
     }
     autoHidden
     pendingPhotos
+    pendingVerifications
     oldestOpenReportAt
     oldestPendingPhotoAt
+    oldestPendingVerificationAt
     myClaims
     openFlags
   }
@@ -201,5 +203,42 @@ query AdminFlagQueue($type: UserFlagType, $first: Int, $after: String) {
 mutation AdminDismissFlag($id: ID!) {
   dismissFlag(id: $id) {
     ...FlagQueueItemFields
+  }
+}
+
+query AdminVerificationQueue($first: Int, $after: String) {
+  verificationQueue(first: $first, after: $after) {
+    data {
+      id
+      userId
+      userName
+      pose
+      selfieUrl
+      photos {
+        id
+        url
+      }
+      previousRejections
+      provider
+      similarity
+      method
+      status
+      submittedAt
+      claim {
+        ...QueueClaimFields
+      }
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}
+
+mutation AdminReviewVerification($input: ReviewVerificationInput!) {
+  reviewVerification(input: $input) {
+    id
+    status
+    reason
   }
 }
