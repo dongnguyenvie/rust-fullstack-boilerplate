@@ -3,6 +3,7 @@ import { BOOST_RULES, MemberStatus } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
 import { ProfilesService } from '../profiles/profiles.service';
+import { PASSPORT_PLANS, PassportService } from '../users/passport';
 import { BoostService } from './boost.service';
 import { DeckCard, DiscoveryDeck } from './dtos/deck.dto';
 import { deckQuery, type DeckFilters, type DeckRow, type DeckViewer } from './deck.query';
@@ -45,6 +46,7 @@ export class DiscoveryService {
     private readonly profiles: ProfilesService,
     private readonly exclusions: DiscoveryExclusions,
     private readonly boosts: BoostService,
+    private readonly passports: PassportService,
   ) {}
 
   async deck(viewerId: string, first = DECK_PAGE_DEFAULT, after?: string | null): Promise<DiscoveryDeck> {
@@ -62,10 +64,12 @@ export class DiscoveryService {
     if (user.lat === null || user.lng === null) throw new DiscoveryError(DISCOVERY_ERRORS.locationRequired);
     if (!user.gender || !user.birthday) throw new DiscoveryError(DISCOVERY_ERRORS.onboardingRequired);
 
+    // DIS-113: while a passport applies, the viewer is at the passport city.
+    const passport = (await this.passports.applied([viewerId])).get(viewerId);
     const viewer: DeckViewer = {
       id: viewerId,
-      lat: user.lat,
-      lng: user.lng,
+      lat: passport?.lat ?? user.lat,
+      lng: passport?.lng ?? user.lng,
       gender: user.gender,
       interestedIn: user.interestedIn,
       birthday: user.birthday,
@@ -106,6 +110,7 @@ export class DiscoveryService {
             likedYouIds,
             superLikedYouIds,
             boostedCap: boostedLeft,
+            passportPlans: PASSPORT_PLANS,
             day,
             limit: need + 5,
           }),
@@ -141,12 +146,12 @@ export class DiscoveryService {
 
   /**
    * PRO-40: the viewer's own card exactly as the deck renders it: approved
-   * photos only, distance fixed to 1 km, never super liked.
+   * photos only, distance fixed to 1 km (none while passporting, DIS-114), never super liked.
    */
   async myCardPreview(viewerId: string): Promise<DeckCard> {
     const card = (await this.profiles.publicProfiles(viewerId, [viewerId])).get(viewerId);
     if (!card) throw new DiscoveryError(DISCOVERY_ERRORS.onboardingRequired);
-    return { ...card, distanceKm: PREVIEW_DISTANCE_KM, superLikedYou: false };
+    return { ...card, distanceKm: card.passportPlace ? null : PREVIEW_DISTANCE_KM, superLikedYou: false };
   }
 
   private async servedIds(viewerId: string): Promise<string[]> {

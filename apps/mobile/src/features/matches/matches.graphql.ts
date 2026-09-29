@@ -7,6 +7,11 @@ export const MatchProfileFields = graphql(`
     firstName
     age
     distanceKm
+    passportPlace {
+      id
+      name
+      countryName
+    }
     gender
     photos {
       id

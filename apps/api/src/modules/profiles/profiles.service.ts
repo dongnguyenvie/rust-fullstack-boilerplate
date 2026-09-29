@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import {
+  DEFAULT_LOCALE,
   DISCOVERY_LIMITS,
   Entitlement,
   Gender,
@@ -17,6 +18,7 @@ import { PhotosService } from '@modules/photos';
 import { toDateOnly } from '@modules/@shared/utils/date.util';
 import { assertNoContactInfo } from '@modules/@shared/validators/no-contact-info.validator';
 import { ENTITLEMENT_SERVICE, type EntitlementService } from '@modules/subscriptions/entitlements';
+import { PassportService, toPlace } from '@modules/users/passport';
 import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.constants';
 import { ageOn } from '@modules/users/users.service';
 import { BLOCK_CHECKER, type BlockChecker } from './block-checker';
@@ -62,6 +64,7 @@ export class ProfilesService {
     private readonly photos: PhotosService,
     @Inject(BLOCK_CHECKER) private readonly blocks: BlockChecker,
     @Inject(ENTITLEMENT_SERVICE) private readonly entitlements: EntitlementService,
+    private readonly passports: PassportService,
   ) {}
 
   async myProfile(userId: string): Promise<MyProfile> {
@@ -232,7 +235,7 @@ export class ProfilesService {
     if (!ids.length) return result;
 
     const [viewer, users, blocked] = await Promise.all([
-      this.prisma.user.findUnique({ where: { id: viewerId }, select: { lat: true, lng: true } }),
+      this.prisma.user.findUnique({ where: { id: viewerId }, select: { lat: true, lng: true, locale: true } }),
       this.prisma.user.findMany({ where: { id: { in: ids }, status: { in: VISIBLE_STATUSES } }, select: publicUserSelect }),
       this.blocks.blockedAmong(viewerId, ids.filter((id) => id !== viewerId)),
     ]);
@@ -240,10 +243,13 @@ export class ProfilesService {
     if (!visible.length) return result;
 
     const visibleIds = visible.map((u) => u.id);
-    const [profiles, photos] = await Promise.all([
+    const [profiles, photos, passports] = await Promise.all([
       this.prisma.profile.findMany({ where: { userId: { in: [...new Set([...visibleIds, viewerId])] } } }),
       this.photos.visiblePhotos(visibleIds),
+      this.passports.applied([...visibleIds, viewerId]),
     ]);
+    // DIS-113: a passporting viewer measures from the passport city.
+    const from = passports.get(viewerId) ?? viewer;
     const profileById = new Map(profiles.map((p) => [p.userId, p]));
     const now = new Date();
     // DIS-82: reciprocal opt-out; a viewer who hides their dot sees nobody's.
@@ -254,18 +260,22 @@ export class ProfilesService {
     for (const user of visible) {
       const profile = profileById.get(user.id);
       const hides = hiding.has(user.id);
+      const away = passports.get(user.id);
       result.set(user.id, {
         userId: user.id,
         firstName: user.firstName,
         age: user.birthday && !(hides && profile?.hideAge) ? ageOn(toDateOnly(user.birthday), now) : null,
+        // DIS-114: a traveller shows their passport city, never a distance.
         distanceKm:
+          !away &&
           !(hides && profile?.hideDistance) &&
-          viewer?.lat != null &&
-          viewer.lng != null &&
+          from?.lat != null &&
+          from.lng != null &&
           user.lat != null &&
           user.lng != null
-            ? displayDistanceKm(viewer.lat, viewer.lng, user.lat, user.lng)
+            ? displayDistanceKm(from.lat, from.lng, user.lat, user.lng)
             : null,
+        passportPlace: away ? toPlace(away, viewer?.locale ?? DEFAULT_LOCALE) : null,
         photos: photos.get(user.id) ?? [],
         bio: profile?.bio ?? null,
         interests: profile?.interests ?? [],

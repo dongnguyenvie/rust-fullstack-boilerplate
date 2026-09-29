@@ -111,3 +111,29 @@ model DataExport {
   @@index([status, expiresAt])
   @@map("data_exports")
 }
+
+// DIS-110..115: a member's virtual location in a catalog city. One row while the
+// passport is on; deleted to go home. `lat` / `lng` copy the city centre so the
+// deck query can find travellers by box. No Prisma relation to User so the
+// users model stays untouched; the account purge deletes by user id.
+model Passport {
+  userId  String   @id @map("user_id") @db.Uuid
+  placeId String   @map("place_id")
+  lat     Float
+  lng     Float
+  setAt   DateTime @default(now()) @map("set_at") @db.Timestamptz(6)
+
+  @@index([lat, lng])
+  @@map("passports")
+}
+
+// DIS-112: the last places a member passported to (kept after the passport ends).
+model PassportRecent {
+  userId  String   @map("user_id") @db.Uuid
+  placeId String   @map("place_id")
+  usedAt  DateTime @default(now()) @map("used_at") @db.Timestamptz(6)
+
+  @@id([userId, placeId])
+  @@index([userId, usedAt(sort: Desc)])
+  @@map("passport_recents")
+}

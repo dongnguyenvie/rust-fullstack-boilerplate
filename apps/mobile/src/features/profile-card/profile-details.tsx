@@ -1,10 +1,10 @@
-import { Briefcase, GraduationCap, MapPin, Ruler, Search, User, X } from 'lucide-react-native';
+import { Briefcase, GraduationCap, MapPin, Plane, Ruler, Search, User, X } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text } from '@/components/ui/text';
-import { distanceLabel, nameAge, workLine } from './format';
+import { locationLabel, nameAge, workLine } from './format';
 import { LifestyleChips, lifestyleEntries } from './lifestyle-chips';
 import { PhotoPager, RecentlyActive } from './profile-card';
 import type { CardProfile } from './types';
@@ -33,7 +33,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 export function ProfileDetails({ profile }: { profile: CardProfile }) {
   const { t } = useTranslation();
   const work = workLine(t, profile);
-  const distance = distanceLabel(t, profile.distanceKm);
+  const location = locationLabel(t, profile);
 
   return (
     <View className="gap-5">
@@ -48,7 +48,9 @@ export function ProfileDetails({ profile }: { profile: CardProfile }) {
           {profile.school ? <InfoRow icon={<GraduationCap size={18} color={ICON} />}>{profile.school}</InfoRow> : null}
           {profile.gender ? <InfoRow icon={<User size={18} color={ICON} />}>{t(`onboarding.genders.${profile.gender}`)}</InfoRow> : null}
           {profile.heightCm ? <InfoRow icon={<Ruler size={18} color={ICON} />}>{t('profileCard.height', { cm: profile.heightCm })}</InfoRow> : null}
-          {distance ? <InfoRow icon={<MapPin size={18} color={ICON} />}>{distance}</InfoRow> : null}
+          {location ? (
+            <InfoRow icon={location.away ? <Plane size={18} color={ICON} /> : <MapPin size={18} color={ICON} />}>{location.text}</InfoRow>
+          ) : null}
         </View>
         {profile.lookingFor ? (
           <Section title={t('profileCard.lookingForTitle')}>

@@ -4,6 +4,7 @@ import { APP_INTERCEPTOR } from '@nestjs/core';
 import { QUEUE_NAMES } from '@modules/@queue/core';
 import { FilesModule } from '../files/files.module';
 import { PhotosModule } from '../photos/photos.module';
+import { PassportModule } from './passport/passport.module';
 import { DataExportCron } from './jobs/data-export.cron';
 import { AccountPurgeJob } from './jobs/account-purge.job';
 import { UsersProcessor } from './jobs/users.processor';
@@ -18,10 +19,10 @@ import { UsersService } from './users.service';
 /**
  * Member account: onboarding basics, locale, identities and change email,
  * delete / restore and the purge job. Sessions, consent and OTP come from the
- * global member auth module.
+ * global member auth module. Passport (DIS-110..115) is the `passport/` sub-module.
  */
 @Module({
-  imports: [BullModule.registerQueue({ name: QUEUE_NAMES.users }), PhotosModule, FilesModule],
+  imports: [BullModule.registerQueue({ name: QUEUE_NAMES.users }), PhotosModule, FilesModule, PassportModule],
   providers: [
     UsersService,
     IdentitiesService,

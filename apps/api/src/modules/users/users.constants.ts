@@ -17,6 +17,9 @@ export const USER_ERRORS = {
   exportRateLimited: 'EXPORT_RATE_LIMITED',
   exportNotReady: 'EXPORT_NOT_READY',
   exportExpired: 'EXPORT_EXPIRED',
+  onboardingRequired: 'ONBOARDING_REQUIRED',
+  entitlementRequired: 'ENTITLEMENT_REQUIRED',
+  placeNotFound: 'PLACE_NOT_FOUND',
 } as const;
 
 export type UserErrorCode = (typeof USER_ERRORS)[keyof typeof USER_ERRORS];

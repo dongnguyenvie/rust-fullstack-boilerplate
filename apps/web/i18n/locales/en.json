@@ -913,6 +913,32 @@
       "likes": "{count} like while boosted | {count} likes while boosted",
       "dismiss": "OK",
       "inApp": "Boost in the app"
+    },
+    "passport": {
+      "chipLabel": "Choose where to swipe",
+      "myLocation": "My location",
+      "title": "Passport",
+      "body": "Swipe in any city before you get there. People there see the city, never your real location.",
+      "searchPlaceholder": "Search a city",
+      "backHome": "Back to my location",
+      "currently": "Currently swiping in {city}",
+      "recent": "Recent",
+      "current": "Current",
+      "hint": "Type at least 2 letters to find a city.",
+      "noResults": "No city found.",
+      "confirm": {
+        "title": "Swipe in {city}?",
+        "body": "Your deck will show people around {city}, and they will see you there.",
+        "go": "Go",
+        "cancel": "Cancel"
+      },
+      "errors": {
+        "ENTITLEMENT_REQUIRED": "Passport is part of Heart Flint Plus and Gold.",
+        "PLACE_NOT_FOUND": "We couldn't find that city.",
+        "ONBOARDING_REQUIRED": "Finish your profile to use Passport.",
+        "NETWORK": "No connection. Try again.",
+        "UNKNOWN": "Something went wrong. Try again."
+      }
     }
   },
   "pages": {
@@ -1368,6 +1394,7 @@
     "openProfile": "Open profile",
     "closeProfile": "Close profile",
     "distance": "{km} km away | {km} km away",
+    "passportIn": "In {city}",
     "height": "{cm} cm",
     "about": "About",
     "interests": "Interests"
@@ -1708,6 +1735,10 @@
       "boost": {
         "title": "Boost your profile",
         "body": "Be one of the top profiles in your area for 30 minutes. Plus and Gold include 1 Boost every month; start it in the Heart Flint app."
+      },
+      "passport": {
+        "title": "Swipe in any city",
+        "body": "Passport lets you swipe in another city before you travel. It is part of Plus and Gold; subscribe in the Heart Flint app."
       }
     }
   },

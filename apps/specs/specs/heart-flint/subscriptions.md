@@ -20,6 +20,7 @@ and grants entitlements; it never takes a card. Phase: 🟢 MVP.
 | Hide my age / distance (DIS-85..89, `HIDE_AGE_DISTANCE`) | – | ✅ | ✅ |
 | Incognito: only people I liked see me (DIS-90..94, `INCOGNITO`) | – | ✅ | ✅ |
 | Boost: shown first nearby for 30 min (DIS-100..107, `BOOSTS` quota) | – | 1 per month | 1 per month |
+| Passport: swipe in another city (DIS-110..117, `PASSPORT`) | – | ✅ | ✅ |
 | Priority in discovery | – | – | ⏳ Later |
 
 | Rule | Value |
@@ -97,6 +98,7 @@ Apple handling: `SUBSCRIBED`, `DID_RENEW`, `DID_CHANGE_RENEWAL_STATUS`, `DID_CHA
 | Hide age / distance | The stored flags stop applying; age and distance show again (DIS-87). They are not cleared and apply again on re-subscribe. |
 | Boosts | No new monthly Boosts; a running Boost finishes (DIS-102). |
 | Incognito | The stored flag stops applying; the member shows in Discover again (DIS-93). It is not cleared and applies again on re-subscribe. |
+| Passport | Cleared on `subscription.ended`: the member is back at their real location for themselves and for others (DIS-115). Recent places are kept. |
 | Who liked me | Gold-only views revert to the count and blurred photos. Likes received while Gold remain in the list and are visible again if they re-subscribe. |
 | Matches, chats, profile | Unchanged. Nothing is deleted. |
 
@@ -104,7 +106,7 @@ Apple handling: `SUBSCRIBED`, `DID_RENEW`, `DID_CHANGE_RENEWAL_STATUS`, `DID_CHA
 
 | Rule | Value |
 |---|---|
-| SUB-19 | Purchases use `expo-iap` (dev build, not Expo Go). The paywall is the `/paywall` modal with Plus / Gold tabs, the periods of the catalog with localised store prices (best value = longest period), restore, Terms / Privacy links and the stores' auto-renew disclosure. Entry points: like limit, super-like limit, rewind, likes-you grid, hide age / distance switches (DIS-89), incognito switch (DIS-94), Boost button with none left (DIS-106), Settings → Subscription. |
+| SUB-19 | Purchases use `expo-iap` (dev build, not Expo Go). The paywall is the `/paywall` modal with Plus / Gold tabs, the periods of the catalog with localised store prices (best value = longest period), restore, Terms / Privacy links and the stores' auto-renew disclosure. Entry points: like limit, super-like limit, rewind, likes-you grid, hide age / distance switches (DIS-89), incognito switch (DIS-94), Boost button with none left (DIS-106), Passport chip (DIS-116), Settings → Subscription. |
 | SUB-20 | iOS sets `appAccountToken` and Android `obfuscatedAccountId` to the member id. A listener for the whole signed-in session sends every purchase (new, pending-then-purchased, or replayed on start) to `verifyAppStorePurchase` / `verifyPlayPurchase` and finishes it only after the server confirms. Cancel is silent, pending shows an info note, `PURCHASE_BELONGS_TO_ANOTHER_ACCOUNT` is explained. After success the paywall closes and the screens below refetch `mySubscription`, `swipeLimits` and `likesYou` on focus. |
 | SUB-21 | Settings → Subscription shows plan, renew / end date, store, a payment-issue note during `grace`, "Manage subscription" (the API `managementUrl`, else the store's subscriptions page) and "Restore purchases" (`restorePurchases` with the store's current transactions). Analytics: `paywall_viewed`, `purchase_started`, `purchase_failed`, `upsell_viewed`. |
 

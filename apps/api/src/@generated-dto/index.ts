@@ -28,6 +28,8 @@ export { ModerationAction } from './moderation-action/moderation-action.model';
 export { ModerationClaim } from './moderation-claim/moderation-claim.model';
 export { NotificationPreference } from './notification-preference/notification-preference.model';
 export { OffensiveSendConfirmation } from './offensive-send-confirmation/offensive-send-confirmation.model';
+export { Passport } from './passport/passport.model';
+export { PassportRecent } from './passport-recent/passport-recent.model';
 export { PermissionCount } from './permission/permission-count.output';
 export { Permission } from './permission/permission.model';
 export { Photo } from './photo/photo.model';

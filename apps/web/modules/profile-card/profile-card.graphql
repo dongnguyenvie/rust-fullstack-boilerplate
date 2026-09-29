@@ -4,6 +4,11 @@ fragment DeckCardFields on DeckCard {
   firstName
   age
   distanceKm
+  passportPlace {
+    id
+    name
+    countryName
+  }
   gender
   bio
   interests

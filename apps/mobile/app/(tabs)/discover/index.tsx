@@ -19,10 +19,12 @@ import {
   DeckSkeleton,
   discoverErrorMessage,
   LimitSheet,
+  PassportChip,
   Toast,
   useBoost,
   useCountdown,
   useDeck,
+  usePassport,
   useToast,
   type BoostSheetMode,
   type DeckCard,
@@ -40,7 +42,7 @@ const BOOST_ERRORS = new Set(['BOOST_ACTIVE', 'NO_BOOSTS_LEFT', 'PROFILE_PAUSED'
 /** Wait for the full-profile sheet to slide away before the card flies out behind it. */
 const SHEET_CLOSE_MS = 250;
 
-/** Discover tab: the swipe deck (DIS-10..13), swipes (DIS-25..29), limits (DIS-30..43), rewind (DIS-50) and Boost (DIS-106). */
+/** Discover tab: the swipe deck (DIS-10..13), swipes (DIS-25..29), limits (DIS-30..43), rewind (DIS-50), Boost (DIS-106) and Passport (DIS-116). */
 export default function DiscoverScreen() {
   const { t } = useTranslation();
   const router = useRouter();
@@ -82,6 +84,22 @@ export default function DiscoverScreen() {
     toast.show(t(`discover.boost.errors.${BOOST_ERRORS.has(error.code) ? error.code : 'UNKNOWN'}`));
   }
 
+  // DIS-116: the location chip; a new passport city (or home) reloads the deck when the picker closes.
+  const passport = usePassport();
+  const placeId = useRef<string | null | undefined>(undefined);
+  useEffect(() => {
+    if (!passport.passport) return;
+    const id = passport.passport.active?.id ?? null;
+    if (placeId.current !== undefined && placeId.current !== id) deck.reload();
+    placeId.current = id;
+  }, [passport.passport, deck.reload]);
+  function onPassportPress() {
+    if (passport.passport && !passport.passport.canUsePassport && !passport.passport.active) {
+      return router.push({ pathname: '/paywall', params: { entry: 'passport', tier: 'PLUS' } });
+    }
+    router.push('/discover/passport');
+  }
+
   // SAF-3: a member blocked or reported anywhere leaves the deck at once.
   useEffect(() => onMemberBlocked(deck.remove), [deck.remove]);
   const safety = useSafetyFlow({ onDone: () => undefined, onError: toast.show });
@@ -110,7 +128,8 @@ export default function DiscoverScreen() {
       if (s === 'exhausted' || s === 'paused' || s === 'error') deck.reload();
       else void deck.refreshLimits();
       void boost.refresh();
-    }, [deck.reload, deck.refreshLimits, boost.refresh]),
+      void passport.refresh();
+    }, [deck.reload, deck.refreshLimits, boost.refresh, passport.refresh]),
   );
 
   const onBlocked = useCallback(
@@ -165,7 +184,10 @@ export default function DiscoverScreen() {
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
       <View className="flex-row items-center justify-between px-5 pb-2 pt-3">
         <Text className="text-3xl font-extrabold text-brand">{t('discover.title')}</Text>
-        {status !== 'paused' ? <BoostButton msLeft={boostLeft} onPress={onBoostPress} /> : null}
+        <View className="flex-row items-center gap-3">
+          <PassportChip place={passport.passport?.active} onPress={onPassportPress} />
+          {status !== 'paused' ? <BoostButton msLeft={boostLeft} onPress={onBoostPress} /> : null}
+        </View>
       </View>
       {widened && showDeck ? (
         <View className="mx-4 mb-2 flex-row items-center gap-2 rounded-full bg-brand/10 px-4 py-2">

@@ -11,6 +11,8 @@ export type CardProfile = {
   age?: number | null;
   /** Whole km, rounded up, at least 1 (PRO-11); null when either side has no location. */
   distanceKm?: number | null;
+  /** DIS-114: the member swipes from this city with Passport; shown instead of a distance. */
+  passportPlace?: { name: string; countryName: string } | null;
   /** Only when the member shows it (PRO-5). */
   gender?: Gender | null;
   /** Approved photos in position order (PRO-25). */

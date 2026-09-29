@@ -1,3 +1,4 @@
+import { EntitlementStatus } from '@repo/core';
 import { Prisma } from '@core/prisma/generated';
 import {
   ACTIVE_WITHIN_DAYS,
@@ -34,6 +35,8 @@ export interface DeckQueryInput {
   superLikedYouIds: string[];
   /** DIS-103: how many members with a running Boost may still lead this page. */
   boostedCap: number;
+  /** DIS-115: plans whose stored passport moves the candidate (`PASSPORT`). */
+  passportPlans: string[];
   /** UTC day (YYYY-MM-DD) seeding the per-viewer jitter. */
   day: string;
   limit: number;
@@ -67,8 +70,9 @@ export function boundingBox(lat: number, lng: number, km: number) {
 
 /**
  * The deck query (DIS-2..5, DIS-10): everything is decided in the database.
- * The bounding box uses the `users(lat, lng)` index, haversine then trims the
- * box to the true radius, and both sides' filters are applied before ordering.
+ * The bounding box uses the `users(lat, lng)` and `passports(lat, lng)` indexes
+ * (a passporting candidate is at their passport city, DIS-114), haversine then
+ * trims the box to the true radius, and both sides' filters are applied before ordering.
  *
  * Order: members who super liked the viewer (newest first), then up to
  * `boostedCap` members with a running Boost (DIS-103), then a share of
@@ -79,9 +83,15 @@ export function boundingBox(lat: number, lng: number, km: number) {
 export function deckQuery(input: DeckQueryInput): Prisma.Sql {
   const { viewer, filters, day, limit } = input;
   const box = boundingBox(viewer.lat, viewer.lng, filters.maxDistanceKm);
-  const lngBox = box.wraps
-    ? Prisma.sql`(u.lng >= ${box.lngMin}::float8 OR u.lng <= ${box.lngMax}::float8)`
-    : Prisma.sql`u.lng BETWEEN ${box.lngMin}::float8 AND ${box.lngMax}::float8`;
+  const inBox = (alias: string) => {
+    const lat = Prisma.raw(`${alias}.lat`);
+    const lng = Prisma.raw(`${alias}.lng`);
+    const lngBox = box.wraps
+      ? Prisma.sql`(${lng} >= ${box.lngMin}::float8 OR ${lng} <= ${box.lngMax}::float8)`
+      : Prisma.sql`${lng} BETWEEN ${box.lngMin}::float8 AND ${box.lngMax}::float8`;
+    return Prisma.sql`${lat} BETWEEN ${box.latMin}::float8 AND ${box.latMax}::float8 AND ${lngBox}`;
+  };
+  const passportStatuses = [EntitlementStatus.ACTIVE, EntitlementStatus.GRACE];
   // Deterministic 0..1 per (viewer, day, salt, candidate): same deck all day, different next day.
   const jitter = (salt: string) =>
     Prisma.sql`((('x' || substr(md5(${viewer.id} || ${day} || ${salt} || c.id::text), 1, 8))::bit(32)::bigint)::float8 / 4294967296.0)`;
@@ -101,9 +111,9 @@ export function deckQuery(input: DeckQueryInput): Prisma.Sql {
       SELECT
         u.id,
         ${EARTH_RADIUS_KM}::float8 * 2 * asin(least(1, sqrt(
-          power(sin(radians(u.lat - ${viewer.lat}::float8) / 2), 2) +
-          cos(radians(${viewer.lat}::float8)) * cos(radians(u.lat)) *
-          power(sin(radians(u.lng - ${viewer.lng}::float8) / 2), 2)
+          power(sin(radians(COALESCE(pp.lat, u.lat) - ${viewer.lat}::float8) / 2), 2) +
+          cos(radians(${viewer.lat}::float8)) * cos(radians(COALESCE(pp.lat, u.lat))) *
+          power(sin(radians(COALESCE(pp.lng, u.lng) - ${viewer.lng}::float8) / 2), 2)
         ))) AS distance_km,
         ds.max_distance_km AS their_max_km,
         COALESCE(u.last_active_at, u.location_updated_at, u.updated_at) AS active_at,
@@ -112,13 +122,26 @@ export function deckQuery(input: DeckQueryInput): Prisma.Sql {
         ) AS boosted
       FROM users u
       JOIN discovery_settings ds ON ds.user_id = u.id
+      -- DIS-114, DIS-115: a traveller still entitled to Passport is at their passport city.
+      LEFT JOIN passports pp ON pp.user_id = u.id AND EXISTS (
+        SELECT 1 FROM entitlements e
+        WHERE e.user_id = u.id
+          AND e.status = ANY(${passportStatuses}::text[])
+          AND e.expires_at > now()
+          AND e.plan = ANY(${input.passportPlans}::text[])
+      )
       WHERE u.status = 'ACTIVE'
         AND u.deleted_at IS NULL
         AND u.onboarding_completed_at IS NOT NULL
         AND u.id <> ${viewer.id}::uuid
         AND u.id <> ALL(${exclude})
-        AND u.lat BETWEEN ${box.latMin}::float8 AND ${box.latMax}::float8
-        AND ${lngBox}
+        -- Candidates by box: real locations (users index) and passports (passports index);
+        -- the distance check below keeps only the location that applies.
+        AND u.id IN (
+          SELECT x.id FROM users x WHERE ${inBox('x')}
+          UNION ALL
+          SELECT p.user_id FROM passports p WHERE ${inBox('p')}
+        )
         AND u.gender = ANY(${viewer.interestedIn}::text[])
         AND ${viewer.gender} = ANY(u.interested_in)
         AND date_part('year', age(CURRENT_DATE, u.birthday)) >= ${filters.ageMin}

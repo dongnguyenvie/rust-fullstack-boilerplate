@@ -41,7 +41,7 @@ type Documents = {
     "\n  subscription MessageAdded {\n    messageAdded {\n      ...ChatMessageFields\n    }\n  }\n": typeof types.MessageAddedDocument,
     "\n  subscription TypingChanged($conversationId: ID!) {\n    typingChanged(conversationId: $conversationId) {\n      userId\n      isTyping\n    }\n  }\n": typeof types.TypingChangedDocument,
     "\n  subscription ConversationRead($conversationId: ID!) {\n    conversationRead(conversationId: $conversationId) {\n      userId\n      lastReadMessageId\n    }\n  }\n": typeof types.ConversationReadDocument,
-    "\n  fragment DeckCardFields on DeckCard {\n    userId\n    firstName\n    age\n    distanceKm\n    gender\n    photos {\n      id\n      url\n    }\n    bio\n    interests\n    jobTitle\n    company\n    school\n    heightCm\n    lookingFor\n    smoking\n    drinking\n    workout\n    pets\n    diet\n    zodiac\n    religion\n    recentlyActive\n    superLikedYou\n  }\n": typeof types.DeckCardFieldsFragmentDoc,
+    "\n  fragment DeckCardFields on DeckCard {\n    userId\n    firstName\n    age\n    distanceKm\n    passportPlace {\n      id\n      name\n      countryName\n    }\n    gender\n    photos {\n      id\n      url\n    }\n    bio\n    interests\n    jobTitle\n    company\n    school\n    heightCm\n    lookingFor\n    smoking\n    drinking\n    workout\n    pets\n    diet\n    zodiac\n    religion\n    recentlyActive\n    superLikedYou\n  }\n": typeof types.DeckCardFieldsFragmentDoc,
     "\n  fragment SwipeLimitsFields on SwipeLimits {\n    likesRemaining\n    likesResetAt\n    superLikesRemaining\n    superLikesResetAt\n    canRewind\n  }\n": typeof types.SwipeLimitsFieldsFragmentDoc,
     "\n  query DiscoveryDeck($first: Int!, $after: String) {\n    discoveryDeck(first: $first, after: $after) {\n      cards {\n        ...DeckCardFields\n      }\n      nextCursor\n      exhausted\n      paused\n      widened {\n        distance\n        age\n      }\n    }\n  }\n": typeof types.DiscoveryDeckDocument,
     "\n  query SwipeLimits {\n    swipeLimits {\n      ...SwipeLimitsFields\n    }\n  }\n": typeof types.SwipeLimitsDocument,
@@ -51,9 +51,15 @@ type Documents = {
     "\n  query MyBoost {\n    myBoost {\n      ...BoostStatusFields\n    }\n  }\n": typeof types.MyBoostDocument,
     "\n  mutation ActivateBoost {\n    activateBoost {\n      ...BoostStatusFields\n    }\n  }\n": typeof types.ActivateBoostDocument,
     "\n  mutation DismissBoostSummary($id: ID!) {\n    dismissBoostSummary(id: $id) {\n      ...BoostStatusFields\n    }\n  }\n": typeof types.DismissBoostSummaryDocument,
+    "\n  fragment PlaceFields on Place {\n    id\n    name\n    countryCode\n    countryName\n  }\n": typeof types.PlaceFieldsFragmentDoc,
+    "\n  fragment PassportStatusFields on PassportStatus {\n    active {\n      ...PlaceFields\n    }\n    setAt\n    recent {\n      ...PlaceFields\n    }\n    canUsePassport\n  }\n": typeof types.PassportStatusFieldsFragmentDoc,
+    "\n  query MyPassport {\n    myPassport {\n      ...PassportStatusFields\n    }\n  }\n": typeof types.MyPassportDocument,
+    "\n  query SearchPlaces($query: String!, $first: Int!) {\n    searchPlaces(query: $query, first: $first) {\n      ...PlaceFields\n    }\n  }\n": typeof types.SearchPlacesDocument,
+    "\n  mutation SetPassportLocation($input: SetPassportLocationInput!) {\n    setPassportLocation(input: $input) {\n      ...PassportStatusFields\n    }\n  }\n": typeof types.SetPassportLocationDocument,
+    "\n  mutation ClearPassport {\n    clearPassport {\n      ...PassportStatusFields\n    }\n  }\n": typeof types.ClearPassportDocument,
     "\n  query LegalDocument($type: LegalDocumentType!, $locale: LegalLocale!) {\n    legalDocument(type: $type, locale: $locale) {\n      id\n      type\n      locale\n      version\n      publishedAt\n      content\n    }\n  }\n": typeof types.LegalDocumentDocument,
     "\n  query LegalVersions {\n    legalDocumentVersions {\n      type\n      version\n      publishedAt\n    }\n  }\n": typeof types.LegalVersionsDocument,
-    "\n  fragment MatchProfileFields on PublicProfile {\n    userId\n    firstName\n    age\n    distanceKm\n    gender\n    photos {\n      id\n      url\n    }\n    bio\n    interests\n    jobTitle\n    company\n    school\n    heightCm\n    lookingFor\n    smoking\n    drinking\n    workout\n    pets\n    diet\n    zodiac\n    religion\n    recentlyActive\n  }\n": typeof types.MatchProfileFieldsFragmentDoc,
+    "\n  fragment MatchProfileFields on PublicProfile {\n    userId\n    firstName\n    age\n    distanceKm\n    passportPlace {\n      id\n      name\n      countryName\n    }\n    gender\n    photos {\n      id\n      url\n    }\n    bio\n    interests\n    jobTitle\n    company\n    school\n    heightCm\n    lookingFor\n    smoking\n    drinking\n    workout\n    pets\n    diet\n    zodiac\n    religion\n    recentlyActive\n  }\n": typeof types.MatchProfileFieldsFragmentDoc,
     "\n  fragment MatchFields on MatchOutput {\n    id\n    createdAt\n    isSuperLike\n    isNew\n    conversationId\n    unreadCount\n    lastMessage {\n      id\n    }\n    other {\n      ...MatchProfileFields\n    }\n  }\n": typeof types.MatchFieldsFragmentDoc,
     "\n  query UnseenMatches {\n    unseenMatches {\n      ...MatchFields\n    }\n  }\n": typeof types.UnseenMatchesDocument,
     "\n  mutation MarkMatchSeen($matchId: ID!) {\n    markMatchSeen(matchId: $matchId)\n  }\n": typeof types.MarkMatchSeenDocument,
@@ -90,7 +96,7 @@ type Documents = {
     "\n  mutation ResumeProfile {\n    resumeProfile {\n      ...MyProfileFields\n    }\n  }\n": typeof types.ResumeProfileDocument,
     "\n  query MyDiscoverySettings {\n    myDiscoverySettings {\n      ...DiscoverySettingsFields\n    }\n  }\n": typeof types.MyDiscoverySettingsDocument,
     "\n  mutation UpdateDiscoverySettings($input: UpdateDiscoverySettingsInput!) {\n    updateDiscoverySettings(input: $input) {\n      ...DiscoverySettingsFields\n    }\n  }\n": typeof types.UpdateDiscoverySettingsDocument,
-    "\n  query MyCardPreview {\n    myCardPreview {\n      userId\n      firstName\n      age\n      distanceKm\n      gender\n      photos {\n        id\n        url\n      }\n      bio\n      interests\n      jobTitle\n      company\n      school\n      heightCm\n      lookingFor\n      smoking\n      drinking\n      workout\n      pets\n      diet\n      zodiac\n      religion\n      recentlyActive\n    }\n  }\n": typeof types.MyCardPreviewDocument,
+    "\n  query MyCardPreview {\n    myCardPreview {\n      userId\n      firstName\n      age\n      distanceKm\n      passportPlace {\n        id\n        name\n        countryName\n      }\n      gender\n      photos {\n        id\n        url\n      }\n      bio\n      interests\n      jobTitle\n      company\n      school\n      heightCm\n      lookingFor\n      smoking\n      drinking\n      workout\n      pets\n      diet\n      zodiac\n      religion\n      recentlyActive\n    }\n  }\n": typeof types.MyCardPreviewDocument,
     "\n  query ContactBlockConfig {\n    contactBlockConfig {\n      pepper\n      pepperVersion\n      maxHashes\n    }\n  }\n": typeof types.ContactBlockConfigDocument,
     "\n  query ContactBlocks {\n    contactBlocks {\n      count\n      syncedAt\n      pepperVersion\n    }\n  }\n": typeof types.ContactBlocksDocument,
     "\n  mutation SyncContactBlocks($input: SyncContactBlocksInput!) {\n    syncContactBlocks(input: $input) {\n      count\n      syncedAt\n      pepperVersion\n    }\n  }\n": typeof types.SyncContactBlocksDocument,
@@ -151,7 +157,7 @@ const documents: Documents = {
     "\n  subscription MessageAdded {\n    messageAdded {\n      ...ChatMessageFields\n    }\n  }\n": types.MessageAddedDocument,
     "\n  subscription TypingChanged($conversationId: ID!) {\n    typingChanged(conversationId: $conversationId) {\n      userId\n      isTyping\n    }\n  }\n": types.TypingChangedDocument,
     "\n  subscription ConversationRead($conversationId: ID!) {\n    conversationRead(conversationId: $conversationId) {\n      userId\n      lastReadMessageId\n    }\n  }\n": types.ConversationReadDocument,
-    "\n  fragment DeckCardFields on DeckCard {\n    userId\n    firstName\n    age\n    distanceKm\n    gender\n    photos {\n      id\n      url\n    }\n    bio\n    interests\n    jobTitle\n    company\n    school\n    heightCm\n    lookingFor\n    smoking\n    drinking\n    workout\n    pets\n    diet\n    zodiac\n    religion\n    recentlyActive\n    superLikedYou\n  }\n": types.DeckCardFieldsFragmentDoc,
+    "\n  fragment DeckCardFields on DeckCard {\n    userId\n    firstName\n    age\n    distanceKm\n    passportPlace {\n      id\n      name\n      countryName\n    }\n    gender\n    photos {\n      id\n      url\n    }\n    bio\n    interests\n    jobTitle\n    company\n    school\n    heightCm\n    lookingFor\n    smoking\n    drinking\n    workout\n    pets\n    diet\n    zodiac\n    religion\n    recentlyActive\n    superLikedYou\n  }\n": types.DeckCardFieldsFragmentDoc,
     "\n  fragment SwipeLimitsFields on SwipeLimits {\n    likesRemaining\n    likesResetAt\n    superLikesRemaining\n    superLikesResetAt\n    canRewind\n  }\n": types.SwipeLimitsFieldsFragmentDoc,
     "\n  query DiscoveryDeck($first: Int!, $after: String) {\n    discoveryDeck(first: $first, after: $after) {\n      cards {\n        ...DeckCardFields\n      }\n      nextCursor\n      exhausted\n      paused\n      widened {\n        distance\n        age\n      }\n    }\n  }\n": types.DiscoveryDeckDocument,
     "\n  query SwipeLimits {\n    swipeLimits {\n      ...SwipeLimitsFields\n    }\n  }\n": types.SwipeLimitsDocument,
@@ -161,9 +167,15 @@ const documents: Documents = {
     "\n  query MyBoost {\n    myBoost {\n      ...BoostStatusFields\n    }\n  }\n": types.MyBoostDocument,
     "\n  mutation ActivateBoost {\n    activateBoost {\n      ...BoostStatusFields\n    }\n  }\n": types.ActivateBoostDocument,
     "\n  mutation DismissBoostSummary($id: ID!) {\n    dismissBoostSummary(id: $id) {\n      ...BoostStatusFields\n    }\n  }\n": types.DismissBoostSummaryDocument,
+    "\n  fragment PlaceFields on Place {\n    id\n    name\n    countryCode\n    countryName\n  }\n": types.PlaceFieldsFragmentDoc,
+    "\n  fragment PassportStatusFields on PassportStatus {\n    active {\n      ...PlaceFields\n    }\n    setAt\n    recent {\n      ...PlaceFields\n    }\n    canUsePassport\n  }\n": types.PassportStatusFieldsFragmentDoc,
+    "\n  query MyPassport {\n    myPassport {\n      ...PassportStatusFields\n    }\n  }\n": types.MyPassportDocument,
+    "\n  query SearchPlaces($query: String!, $first: Int!) {\n    searchPlaces(query: $query, first: $first) {\n      ...PlaceFields\n    }\n  }\n": types.SearchPlacesDocument,
+    "\n  mutation SetPassportLocation($input: SetPassportLocationInput!) {\n    setPassportLocation(input: $input) {\n      ...PassportStatusFields\n    }\n  }\n": types.SetPassportLocationDocument,
+    "\n  mutation ClearPassport {\n    clearPassport {\n      ...PassportStatusFields\n    }\n  }\n": types.ClearPassportDocument,
     "\n  query LegalDocument($type: LegalDocumentType!, $locale: LegalLocale!) {\n    legalDocument(type: $type, locale: $locale) {\n      id\n      type\n      locale\n      version\n      publishedAt\n      content\n    }\n  }\n": types.LegalDocumentDocument,
     "\n  query LegalVersions {\n    legalDocumentVersions {\n      type\n      version\n      publishedAt\n    }\n  }\n": types.LegalVersionsDocument,
-    "\n  fragment MatchProfileFields on PublicProfile {\n    userId\n    firstName\n    age\n    distanceKm\n    gender\n    photos {\n      id\n      url\n    }\n    bio\n    interests\n    jobTitle\n    company\n    school\n    heightCm\n    lookingFor\n    smoking\n    drinking\n    workout\n    pets\n    diet\n    zodiac\n    religion\n    recentlyActive\n  }\n": types.MatchProfileFieldsFragmentDoc,
+    "\n  fragment MatchProfileFields on PublicProfile {\n    userId\n    firstName\n    age\n    distanceKm\n    passportPlace {\n      id\n      name\n      countryName\n    }\n    gender\n    photos {\n      id\n      url\n    }\n    bio\n    interests\n    jobTitle\n    company\n    school\n    heightCm\n    lookingFor\n    smoking\n    drinking\n    workout\n    pets\n    diet\n    zodiac\n    religion\n    recentlyActive\n  }\n": types.MatchProfileFieldsFragmentDoc,
     "\n  fragment MatchFields on MatchOutput {\n    id\n    createdAt\n    isSuperLike\n    isNew\n    conversationId\n    unreadCount\n    lastMessage {\n      id\n    }\n    other {\n      ...MatchProfileFields\n    }\n  }\n": types.MatchFieldsFragmentDoc,
     "\n  query UnseenMatches {\n    unseenMatches {\n      ...MatchFields\n    }\n  }\n": types.UnseenMatchesDocument,
     "\n  mutation MarkMatchSeen($matchId: ID!) {\n    markMatchSeen(matchId: $matchId)\n  }\n": types.MarkMatchSeenDocument,
@@ -200,7 +212,7 @@ const documents: Documents = {
     "\n  mutation ResumeProfile {\n    resumeProfile {\n      ...MyProfileFields\n    }\n  }\n": types.ResumeProfileDocument,
     "\n  query MyDiscoverySettings {\n    myDiscoverySettings {\n      ...DiscoverySettingsFields\n    }\n  }\n": types.MyDiscoverySettingsDocument,
     "\n  mutation UpdateDiscoverySettings($input: UpdateDiscoverySettingsInput!) {\n    updateDiscoverySettings(input: $input) {\n      ...DiscoverySettingsFields\n    }\n  }\n": types.UpdateDiscoverySettingsDocument,
-    "\n  query MyCardPreview {\n    myCardPreview {\n      userId\n      firstName\n      age\n      distanceKm\n      gender\n      photos {\n        id\n        url\n      }\n      bio\n      interests\n      jobTitle\n      company\n      school\n      heightCm\n      lookingFor\n      smoking\n      drinking\n      workout\n      pets\n      diet\n      zodiac\n      religion\n      recentlyActive\n    }\n  }\n": types.MyCardPreviewDocument,
+    "\n  query MyCardPreview {\n    myCardPreview {\n      userId\n      firstName\n      age\n      distanceKm\n      passportPlace {\n        id\n        name\n        countryName\n      }\n      gender\n      photos {\n        id\n        url\n      }\n      bio\n      interests\n      jobTitle\n      company\n      school\n      heightCm\n      lookingFor\n      smoking\n      drinking\n      workout\n      pets\n      diet\n      zodiac\n      religion\n      recentlyActive\n    }\n  }\n": types.MyCardPreviewDocument,
     "\n  query ContactBlockConfig {\n    contactBlockConfig {\n      pepper\n      pepperVersion\n      maxHashes\n    }\n  }\n": types.ContactBlockConfigDocument,
     "\n  query ContactBlocks {\n    contactBlocks {\n      count\n      syncedAt\n      pepperVersion\n    }\n  }\n": types.ContactBlocksDocument,
     "\n  mutation SyncContactBlocks($input: SyncContactBlocksInput!) {\n    syncContactBlocks(input: $input) {\n      count\n      syncedAt\n      pepperVersion\n    }\n  }\n": types.SyncContactBlocksDocument,
@@ -359,7 +371,7 @@ export function graphql(source: "\n  subscription ConversationRead($conversation
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  fragment DeckCardFields on DeckCard {\n    userId\n    firstName\n    age\n    distanceKm\n    gender\n    photos {\n      id\n      url\n    }\n    bio\n    interests\n    jobTitle\n    company\n    school\n    heightCm\n    lookingFor\n    smoking\n    drinking\n    workout\n    pets\n    diet\n    zodiac\n    religion\n    recentlyActive\n    superLikedYou\n  }\n"): (typeof documents)["\n  fragment DeckCardFields on DeckCard {\n    userId\n    firstName\n    age\n    distanceKm\n    gender\n    photos {\n      id\n      url\n    }\n    bio\n    interests\n    jobTitle\n    company\n    school\n    heightCm\n    lookingFor\n    smoking\n    drinking\n    workout\n    pets\n    diet\n    zodiac\n    religion\n    recentlyActive\n    superLikedYou\n  }\n"];
+export function graphql(source: "\n  fragment DeckCardFields on DeckCard {\n    userId\n    firstName\n    age\n    distanceKm\n    passportPlace {\n      id\n      name\n      countryName\n    }\n    gender\n    photos {\n      id\n      url\n    }\n    bio\n    interests\n    jobTitle\n    company\n    school\n    heightCm\n    lookingFor\n    smoking\n    drinking\n    workout\n    pets\n    diet\n    zodiac\n    religion\n    recentlyActive\n    superLikedYou\n  }\n"): (typeof documents)["\n  fragment DeckCardFields on DeckCard {\n    userId\n    firstName\n    age\n    distanceKm\n    passportPlace {\n      id\n      name\n      countryName\n    }\n    gender\n    photos {\n      id\n      url\n    }\n    bio\n    interests\n    jobTitle\n    company\n    school\n    heightCm\n    lookingFor\n    smoking\n    drinking\n    workout\n    pets\n    diet\n    zodiac\n    religion\n    recentlyActive\n    superLikedYou\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -399,6 +411,30 @@ export function graphql(source: "\n  mutation DismissBoostSummary($id: ID!) {\n 
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
+export function graphql(source: "\n  fragment PlaceFields on Place {\n    id\n    name\n    countryCode\n    countryName\n  }\n"): (typeof documents)["\n  fragment PlaceFields on Place {\n    id\n    name\n    countryCode\n    countryName\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  fragment PassportStatusFields on PassportStatus {\n    active {\n      ...PlaceFields\n    }\n    setAt\n    recent {\n      ...PlaceFields\n    }\n    canUsePassport\n  }\n"): (typeof documents)["\n  fragment PassportStatusFields on PassportStatus {\n    active {\n      ...PlaceFields\n    }\n    setAt\n    recent {\n      ...PlaceFields\n    }\n    canUsePassport\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query MyPassport {\n    myPassport {\n      ...PassportStatusFields\n    }\n  }\n"): (typeof documents)["\n  query MyPassport {\n    myPassport {\n      ...PassportStatusFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query SearchPlaces($query: String!, $first: Int!) {\n    searchPlaces(query: $query, first: $first) {\n      ...PlaceFields\n    }\n  }\n"): (typeof documents)["\n  query SearchPlaces($query: String!, $first: Int!) {\n    searchPlaces(query: $query, first: $first) {\n      ...PlaceFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation SetPassportLocation($input: SetPassportLocationInput!) {\n    setPassportLocation(input: $input) {\n      ...PassportStatusFields\n    }\n  }\n"): (typeof documents)["\n  mutation SetPassportLocation($input: SetPassportLocationInput!) {\n    setPassportLocation(input: $input) {\n      ...PassportStatusFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation ClearPassport {\n    clearPassport {\n      ...PassportStatusFields\n    }\n  }\n"): (typeof documents)["\n  mutation ClearPassport {\n    clearPassport {\n      ...PassportStatusFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
 export function graphql(source: "\n  query LegalDocument($type: LegalDocumentType!, $locale: LegalLocale!) {\n    legalDocument(type: $type, locale: $locale) {\n      id\n      type\n      locale\n      version\n      publishedAt\n      content\n    }\n  }\n"): (typeof documents)["\n  query LegalDocument($type: LegalDocumentType!, $locale: LegalLocale!) {\n    legalDocument(type: $type, locale: $locale) {\n      id\n      type\n      locale\n      version\n      publishedAt\n      content\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
@@ -407,7 +443,7 @@ export function graphql(source: "\n  query LegalVersions {\n    legalDocumentVer
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  fragment MatchProfileFields on PublicProfile {\n    userId\n    firstName\n    age\n    distanceKm\n    gender\n    photos {\n      id\n      url\n    }\n    bio\n    interests\n    jobTitle\n    company\n    school\n    heightCm\n    lookingFor\n    smoking\n    drinking\n    workout\n    pets\n    diet\n    zodiac\n    religion\n    recentlyActive\n  }\n"): (typeof documents)["\n  fragment MatchProfileFields on PublicProfile {\n    userId\n    firstName\n    age\n    distanceKm\n    gender\n    photos {\n      id\n      url\n    }\n    bio\n    interests\n    jobTitle\n    company\n    school\n    heightCm\n    lookingFor\n    smoking\n    drinking\n    workout\n    pets\n    diet\n    zodiac\n    religion\n    recentlyActive\n  }\n"];
+export function graphql(source: "\n  fragment MatchProfileFields on PublicProfile {\n    userId\n    firstName\n    age\n    distanceKm\n    passportPlace {\n      id\n      name\n      countryName\n    }\n    gender\n    photos {\n      id\n      url\n    }\n    bio\n    interests\n    jobTitle\n    company\n    school\n    heightCm\n    lookingFor\n    smoking\n    drinking\n    workout\n    pets\n    diet\n    zodiac\n    religion\n    recentlyActive\n  }\n"): (typeof documents)["\n  fragment MatchProfileFields on PublicProfile {\n    userId\n    firstName\n    age\n    distanceKm\n    passportPlace {\n      id\n      name\n      countryName\n    }\n    gender\n    photos {\n      id\n      url\n    }\n    bio\n    interests\n    jobTitle\n    company\n    school\n    heightCm\n    lookingFor\n    smoking\n    drinking\n    workout\n    pets\n    diet\n    zodiac\n    religion\n    recentlyActive\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -555,7 +591,7 @@ export function graphql(source: "\n  mutation UpdateDiscoverySettings($input: Up
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  query MyCardPreview {\n    myCardPreview {\n      userId\n      firstName\n      age\n      distanceKm\n      gender\n      photos {\n        id\n        url\n      }\n      bio\n      interests\n      jobTitle\n      company\n      school\n      heightCm\n      lookingFor\n      smoking\n      drinking\n      workout\n      pets\n      diet\n      zodiac\n      religion\n      recentlyActive\n    }\n  }\n"): (typeof documents)["\n  query MyCardPreview {\n    myCardPreview {\n      userId\n      firstName\n      age\n      distanceKm\n      gender\n      photos {\n        id\n        url\n      }\n      bio\n      interests\n      jobTitle\n      company\n      school\n      heightCm\n      lookingFor\n      smoking\n      drinking\n      workout\n      pets\n      diet\n      zodiac\n      religion\n      recentlyActive\n    }\n  }\n"];
+export function graphql(source: "\n  query MyCardPreview {\n    myCardPreview {\n      userId\n      firstName\n      age\n      distanceKm\n      passportPlace {\n        id\n        name\n        countryName\n      }\n      gender\n      photos {\n        id\n        url\n      }\n      bio\n      interests\n      jobTitle\n      company\n      school\n      heightCm\n      lookingFor\n      smoking\n      drinking\n      workout\n      pets\n      diet\n      zodiac\n      religion\n      recentlyActive\n    }\n  }\n"): (typeof documents)["\n  query MyCardPreview {\n    myCardPreview {\n      userId\n      firstName\n      age\n      distanceKm\n      passportPlace {\n        id\n        name\n        countryName\n      }\n      gender\n      photos {\n        id\n        url\n      }\n      bio\n      interests\n      jobTitle\n      company\n      school\n      heightCm\n      lookingFor\n      smoking\n      drinking\n      workout\n      pets\n      diet\n      zodiac\n      religion\n      recentlyActive\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

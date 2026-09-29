@@ -1,6 +1,7 @@
 import { Field, ID, Int, ObjectType } from '@nestjs/graphql';
 import { Smoking, Drinking, Workout, Pets, Diet, Zodiac, Religion, Gender, LookingFor } from '@repo/core';
 import { PhotoOutput } from '@modules/photos/dtos/photo.dto';
+import { Place } from '@modules/users/passport';
 
 /** The signed-in member's own profile fields (PRO-30..37) and pause state (PRO-60). */
 @ObjectType()
@@ -47,8 +48,10 @@ export class PublicProfile {
   @Field(() => String, { nullable: true }) firstName: string | null;
   /** Null when the member hides it (DIS-86). */
   @Field(() => Int, { nullable: true }) age: number | null;
-  /** Whole km from the viewer, rounded up, minimum 1; null when either side has no location or it is hidden (DIS-86). */
+  /** Whole km from the viewer, rounded up, minimum 1; null when either side has no location, it is hidden (DIS-86) or the member is passporting (DIS-114). */
   @Field(() => Int, { nullable: true }) distanceKm: number | null;
+  /** DIS-114: the city the member is swiping from with Passport, shown instead of a distance. */
+  @Field(() => Place, { nullable: true }) passportPlace: Place | null;
   /** Approved photos only, in position order. */
   @Field(() => [PhotoOutput]) photos: PhotoOutput[];
   @Field(() => String, { nullable: true }) bio: string | null;

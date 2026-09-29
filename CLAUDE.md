@@ -67,6 +67,8 @@ Each worker machine has its own clone and its own branch `worker-<n>`.
    branch on `origin/master` and pushes it to `master`, retrying when another worker pushed first.
 4. On a rebase conflict, resolve it keeping both sides' intent. For `pnpm-lock.yaml`,
    take either side then run `pnpm install` and commit the result. Then rerun `scripts/hf-sync.sh`.
-5. Stay inside the files your ticket owns. If you must touch shared wiring
+5. If you add a dependency with native code to `apps/mobile`, say so in your report: the
+   dev client must be rebuilt (`npx expo run:ios`) before the app loads again.
+6. Stay inside the files your ticket owns. If you must touch shared wiring
    (`app.module.ts`, `packages/core`, root config), keep the change minimal so others
    can rebase over it.

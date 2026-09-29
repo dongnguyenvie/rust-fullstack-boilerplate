@@ -12,3 +12,8 @@ export function distanceLabelKm(distanceKm: number | null | undefined): number |
   if (distanceKm === null || distanceKm === undefined) return null;
   return Math.max(1, Math.ceil(distanceKm));
 }
+
+/** DIS-114: a passporting member shows their city instead of a distance. */
+export function passportCity(profile: Pick<ProfileCardData, 'passportPlace'>): string | null {
+  return profile.passportPlace?.name ?? null;
+}

@@ -11,3 +11,6 @@ export { Toast, useToast } from './toast';
 export { useBoost } from './use-boost';
 export { formatCountdown, useCountdown } from './use-countdown';
 export { useDeck, type DeckCard, type DeckError as DeckErrorInfo, type Direction, type SwipeMatch } from './use-deck';
+export { PassportChip } from './passport-chip';
+export { PassportScreen } from './passport-screen';
+export { usePassport, type Place, type PassportStatus } from './use-passport';

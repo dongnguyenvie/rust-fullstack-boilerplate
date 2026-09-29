@@ -360,11 +360,71 @@ decks for 30 minutes, then sees how it went.
   countdown, and the ended summary once (dismissable). Starting a Boost is only in the
   app; the web shows "Boost in the app" with the "Get it in the app" dialog.
 
+## Passport
+
+Post-MVP (NOL-74), paid. A member with `PASSPORT` sets a virtual location in another
+city, swipes there as if they were in it, and returns home whenever they like.
+
+- **DIS-110** Places: a city catalog bundled with the API (about 200 cities: every
+  major Vietnamese city plus the larger cities and capitals of the region and the
+  world; id = a stable slug such as `vn-ha-noi`, name, country code, centre
+  coordinates, population for ranking). No paid geocoding: it sits behind a
+  `GeocodingProvider` interface (`search`, `get(placeId)`, `nearest(lat, lng)`), so a
+  hosted provider can replace the bundled one later without touching callers.
+  `searchPlaces(query, first = 10)` (`first` ≤ 20) matches city names and aliases
+  case- and accent-insensitively (`ha noi`, `Hà Nội`, `Hanoi`, `saigon` all work),
+  name prefix matches first, then by population. A query under 2 characters returns
+  `[]`. A `Place` is `id`, `name`, `countryCode`, `countryName`; the country name is in
+  the member's locale (EN / VI); city names are English except Vietnamese cities,
+  which keep their Vietnamese spelling.
+- **DIS-111** `setPassportLocation({ placeId } | { lat, lng })`: with `lat` / `lng` the
+  API snaps to the nearest catalog city within 100 km (the passport is always a
+  city centre, never an exact point). Refusals, in order: `ONBOARDING_REQUIRED`
+  (not `active` or `paused`), `ENTITLEMENT_REQUIRED` (no `PASSPORT`),
+  `PLACE_NOT_FOUND` (unknown id, invalid coordinates, or no city within 100 km).
+  Setting the place already active is a no-op. One passport per member; a new one
+  replaces the old one. `clearPassport` returns the member to their real location;
+  clearing with no passport is a no-op and always allowed.
+- **DIS-112** `myPassport`: `active` (the `Place` in use, or `null` at home), `setAt`,
+  `recent` (the last 5 distinct places set, newest first, the active one included)
+  and `canUsePassport` (holds `PASSPORT` now). Recents survive `clearPassport` and a
+  lapsed plan; the account purge deletes them.
+- **DIS-113** Viewer side: while the passport applies, the deck (DIS-2..5, DIS-10,
+  DIS-20..23) uses the passport city centre as the viewer's location for everything:
+  both sides' distance filters, distance ordering and auto-widen. The real location
+  is not used and is still updated as usual (PRO-10). Distances on cards, full
+  profiles, matches and chats are measured from the passport city too.
+- **DIS-114** Traveller side: the passport city is also where the traveller **is**
+  for other members. They appear in the decks of people around that city (subject to
+  both sides' filters as usual) and no longer in decks around their real location.
+  Locals never see a distance to a traveller: `PublicProfile.distanceKm` is `null`
+  and `PublicProfile.passportPlace` is the city, everywhere `PublicProfile` is
+  returned (deck, `profileCard`, `profile`, matches, chats, likes-you,
+  `myCardPreview`). Clients show "In {city}" with a plane icon in place of the
+  distance line. `hideDistance` (DIS-86) does not hide the city: it reveals no real
+  location.
+- **DIS-115** Entitlement: `PASSPORT` (Plus and Gold,
+  [SUB entitlements](/specs/heart-flint/subscriptions)). The deck query checks the
+  traveller's plan in the database, so a lapsed passport stops moving anyone at
+  once; the viewer side and `PublicProfile` use the cached read of SUB-15 (within 5
+  minutes). On `subscription.ended` the passport is cleared (the member is home
+  again), and `myPassport` clears a stored passport the member is no longer entitled
+  to. Recents are kept, so re-subscribing is one tap away.
+- **DIS-116** Mobile: a location chip in the Discover header ("My location", or the
+  passport city with a plane icon). Tap → the `/passport` screen: a search field
+  (debounced), the recent list while the query is empty, "Back to my location" while
+  a passport is active. Picking a city asks to confirm ("Swipe in {city}?") and then
+  reloads the deck. Not entitled: the chip tap opens `/paywall` with entry
+  `passport`. The paywall lists "Passport: swipe in any city".
+- **DIS-117** Web: the same chip on the Discover page opens a dialog with search,
+  recents, confirm and "Back to my location". Not entitled: the "Get it in the app"
+  dialog.
+
 ## Error codes
 
 | Code | Rule |
 |---|---|
-| `ONBOARDING_REQUIRED` | DIS-1, DIS-101 |
+| `ONBOARDING_REQUIRED` | DIS-1, DIS-101, DIS-111 |
 | `LOCATION_REQUIRED` | DIS-1, DIS-24 |
 | `PROFILE_PAUSED` | DIS-1, DIS-101 |
 | `ALREADY_SWIPED` | DIS-27 |
@@ -372,10 +432,11 @@ decks for 30 minutes, then sees how it went.
 | `LIKE_LIMIT_REACHED` | DIS-31 |
 | `RATE_LIMITED` | DIS-33 |
 | `SUPER_LIKE_LIMIT_REACHED` | DIS-41 |
-| `ENTITLEMENT_REQUIRED` | DIS-51, DIS-85, DIS-90 |
+| `ENTITLEMENT_REQUIRED` | DIS-51, DIS-85, DIS-90, DIS-111 |
 | `REWIND_NOT_ALLOWED` | DIS-53 |
 | `BOOST_ACTIVE` | DIS-101 |
 | `NO_BOOSTS_LEFT` | DIS-101 |
+| `PLACE_NOT_FOUND` | DIS-111 |
 
 ## Demo members (dev only)
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { BriefcaseBusiness, Info, MapPin } from 'lucide-vue-next';
-import { distanceLabelKm, type ProfileCardData } from '../profile-card-types';
+import { BriefcaseBusiness, Info, MapPin, Plane } from 'lucide-vue-next';
+import { distanceLabelKm, passportCity, type ProfileCardData } from '../profile-card-types';
 
 /**
  * The deck card (DIS-13): photos, then name, age, job and distance over a
@@ -13,6 +13,7 @@ const emit = defineEmits<{ open: [] }>();
 const photoIndex = defineModel<number>('photoIndex', { default: 0 });
 
 const distance = computed(() => distanceLabelKm(props.profile.distanceKm));
+const city = computed(() => passportCity(props.profile));
 const job = computed(() =>
   [props.profile.jobTitle, props.profile.company].filter(Boolean).join(' · '),
 );
@@ -42,7 +43,11 @@ const job = computed(() =>
             <BriefcaseBusiness class="size-4 shrink-0" />
             <span class="truncate">{{ job }}</span>
           </p>
-          <p v-if="distance !== null" class="mt-1 flex items-center gap-1.5 text-sm">
+          <p v-if="city" class="mt-1 flex items-center gap-1.5 text-sm">
+            <Plane class="size-4 shrink-0" />
+            {{ $t('profileCard.passportIn', { city }) }}
+          </p>
+          <p v-else-if="distance !== null" class="mt-1 flex items-center gap-1.5 text-sm">
             <MapPin class="size-4 shrink-0" />
             {{ $t('profileCard.distance', { km: distance }, distance) }}
           </p>

@@ -14,12 +14,18 @@ const itsAMatch = useItsAMatch();
 function onMatch({ matchId, conversationId, isSuperLike, card }: DeckMatch) {
   itsAMatch.show({ matchId, conversationId, isSuperLike, other: card });
 }
+
+/** DIS-117: a new passport city (or home) starts the deck again from there. */
+const deckKey = ref(0);
 </script>
 
 <template>
   <section class="flex flex-col gap-4 px-4 py-4 sm:px-6 md:py-8">
     <h1 class="sr-only">{{ $t('pages.app.discover.title') }}</h1>
-    <DiscoverBoostStatus class="mx-auto" />
-    <DiscoverDeck @match="onMatch" />
+    <div class="mx-auto flex w-full max-w-sm flex-wrap items-start justify-between gap-2">
+      <DiscoverPassportPicker @changed="deckKey++" />
+      <DiscoverBoostStatus class="min-w-0 flex-1" />
+    </div>
+    <DiscoverDeck :key="deckKey" @match="onMatch" />
   </section>
 </template>

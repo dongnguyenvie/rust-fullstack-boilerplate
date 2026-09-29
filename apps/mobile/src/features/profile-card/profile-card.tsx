@@ -1,11 +1,11 @@
 import { Image } from 'expo-image';
-import { Briefcase, ChevronUp, GraduationCap, MapPin } from 'lucide-react-native';
+import { Briefcase, ChevronUp, GraduationCap, MapPin, Plane } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
-import { distanceLabel, nameAge, workLine } from './format';
+import { locationLabel, nameAge, workLine } from './format';
 import type { CardProfile } from './types';
 
 /** Tap the left or right third of the photo to step through photos, as on the deck. */
@@ -55,7 +55,7 @@ export function RecentlyActive({ profile, className, textClassName }: { profile:
 export function ProfileCard({ profile, onOpen, className }: { profile: CardProfile; onOpen?: () => void; className?: string }) {
   const { t } = useTranslation();
   const work = workLine(t, profile);
-  const distance = distanceLabel(t, profile.distanceKm);
+  const location = locationLabel(t, profile);
 
   return (
     <View className={cn('aspect-[2/3] w-full overflow-hidden rounded-card bg-muted shadow-lg shadow-black/20', className)}>
@@ -83,10 +83,10 @@ export function ProfileCard({ profile, onOpen, className }: { profile: CardProfi
             <Text className="flex-1 text-white" numberOfLines={1}>{profile.school}</Text>
           </View>
         ) : null}
-        {distance ? (
+        {location ? (
           <View className="flex-row items-center gap-2">
-            <MapPin size={16} color="#FFFFFF" />
-            <Text className="text-white">{distance}</Text>
+            {location.away ? <Plane size={16} color="#FFFFFF" /> : <MapPin size={16} color="#FFFFFF" />}
+            <Text className="text-white">{location.text}</Text>
           </View>
         ) : null}
       </Pressable>

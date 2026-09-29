@@ -6,6 +6,11 @@ export const DeckCardFields = graphql(`
     firstName
     age
     distanceKm
+    passportPlace {
+      id
+      name
+      countryName
+    }
     gender
     photos {
       id

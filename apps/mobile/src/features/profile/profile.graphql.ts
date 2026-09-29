@@ -107,6 +107,11 @@ export const MyCardPreviewQuery = graphql(`
       firstName
       age
       distanceKm
+      passportPlace {
+        id
+        name
+        countryName
+      }
       gender
       photos {
         id

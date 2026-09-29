@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { BriefcaseBusiness, GraduationCap, MapPin, Ruler, Search, User } from 'lucide-vue-next';
+import { BriefcaseBusiness, GraduationCap, MapPin, Plane, Ruler, Search, User } from 'lucide-vue-next';
 import { LIFESTYLE_FIELD_KEYS } from '@repo/core';
-import { distanceLabelKm, type ProfileCardData } from '../profile-card-types';
+import { distanceLabelKm, passportCity, type ProfileCardData } from '../profile-card-types';
 
 /**
  * Everything on a member's public profile (PRO-38b), in the order the deck's
@@ -19,13 +19,15 @@ const hasLifestyle = computed(() => LIFESTYLE_FIELD_KEYS.some((key) => props.pro
 const details = computed(() => {
   const p = props.profile;
   const rows: { icon: typeof User; text: string }[] = [];
+  const city = passportCity(p);
   if (p.lookingFor) rows.push({ icon: Search, text: t(`lookingFor.${p.lookingFor}`) });
   const job = [p.jobTitle, p.company].filter(Boolean).join(' · ');
   if (job) rows.push({ icon: BriefcaseBusiness, text: job });
   if (p.school) rows.push({ icon: GraduationCap, text: p.school });
   if (p.heightCm) rows.push({ icon: Ruler, text: t('profileCard.height', { cm: p.heightCm }) });
   if (p.gender) rows.push({ icon: User, text: t(`onboarding.genders.${p.gender}`) });
-  if (distance.value !== null) {
+  if (city) rows.push({ icon: Plane, text: t('profileCard.passportIn', { city }) });
+  else if (distance.value !== null) {
     rows.push({ icon: MapPin, text: t('profileCard.distance', { km: distance.value }, distance.value) });
   }
   return rows;

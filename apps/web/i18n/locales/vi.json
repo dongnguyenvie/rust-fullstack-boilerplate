@@ -913,6 +913,32 @@
       "likes": "{count} lượt thích trong lúc tăng tốc | {count} lượt thích trong lúc tăng tốc",
       "dismiss": "OK",
       "inApp": "Tăng tốc trong ứng dụng"
+    },
+    "passport": {
+      "chipLabel": "Chọn nơi để quẹt",
+      "myLocation": "Vị trí của tôi",
+      "title": "Hộ chiếu",
+      "body": "Quẹt ở bất kỳ thành phố nào trước khi bạn đến. Mọi người ở đó chỉ thấy thành phố, không bao giờ thấy vị trí thật của bạn.",
+      "searchPlaceholder": "Tìm thành phố",
+      "backHome": "Về vị trí của tôi",
+      "currently": "Đang quẹt ở {city}",
+      "recent": "Gần đây",
+      "current": "Đang dùng",
+      "hint": "Nhập ít nhất 2 chữ cái để tìm thành phố.",
+      "noResults": "Không tìm thấy thành phố.",
+      "confirm": {
+        "title": "Quẹt ở {city}?",
+        "body": "Bộ thẻ sẽ hiện những người quanh {city}, và họ sẽ thấy bạn ở đó.",
+        "go": "Đi",
+        "cancel": "Hủy"
+      },
+      "errors": {
+        "ENTITLEMENT_REQUIRED": "Hộ chiếu có trong gói Heart Flint Plus và Gold.",
+        "PLACE_NOT_FOUND": "Không tìm thấy thành phố này.",
+        "ONBOARDING_REQUIRED": "Hoàn tất hồ sơ để dùng Hộ chiếu.",
+        "NETWORK": "Không có kết nối. Hãy thử lại.",
+        "UNKNOWN": "Đã có lỗi. Hãy thử lại."
+      }
     }
   },
   "pages": {
@@ -1368,6 +1394,7 @@
     "openProfile": "Xem hồ sơ",
     "closeProfile": "Đóng hồ sơ",
     "distance": "Cách {km} km | Cách {km} km",
+    "passportIn": "Đang ở {city}",
     "height": "{cm} cm",
     "about": "Giới thiệu",
     "interests": "Sở thích"
@@ -1708,6 +1735,10 @@
       "boost": {
         "title": "Tăng tốc hồ sơ",
         "body": "Trở thành một trong những hồ sơ nổi bật nhất quanh bạn trong 30 phút. Plus và Gold có 1 lượt Tăng tốc mỗi tháng; bắt đầu trong ứng dụng Heart Flint."
+      },
+      "passport": {
+        "title": "Quẹt ở mọi thành phố",
+        "body": "Hộ chiếu cho phép bạn quẹt ở thành phố khác trước khi đi. Tính năng có trong gói Plus và Gold; hãy đăng ký trong ứng dụng Heart Flint."
       }
     }
   },
