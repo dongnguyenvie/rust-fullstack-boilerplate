@@ -47,6 +47,7 @@ Permissions are `resource:action`. An admin has exactly one role.
 | `revenue:read` (revenue estimate on the dashboard and in its CSV) | – | ✅ |
 | `app_config:write` (versions, maintenance, legal) | – | ✅ |
 | `admin:write` (manage admins, change a birthday per P1.3) | – | ✅ |
+| `campaign:write` (marketing email campaigns) | – | ✅ |
 
 | Rule | Value |
 |---|---|
@@ -72,6 +73,7 @@ Permissions are `resource:action`. An admin has exactly one role.
 | `/admin/support` | Support inbox: status / category filters, ticket detail, close with a note, optionally emailed | `support:read` |
 | `/admin/settings` | App config: min / latest versions, store URLs, maintenance | `app_config:write` |
 | `/admin/legal` | Legal document versions per type and locale, publish a new version | `app_config:write` |
+| `/admin/campaigns` | Marketing email campaigns: list, create, preview, test-send, schedule, cancel, counts ([MKT-7..19](/specs/heart-flint/notifications#marketing-email)) | `campaign:write` |
 | `/admin/admins` | Admin accounts and roles | `admin:write` |
 | `/admin/account` | Your account: role, TOTP state, change password | any admin |
 
@@ -149,6 +151,7 @@ Routing and the admin session cookie: [Web shell](/specs/heart-flint/web-shell#a
 | ADM-31 | Legal documents (`/admin/legal`) shows the current version and date per type (Terms, Privacy, Community Guidelines) and locale (EN, VI); a locale with no document of its own reads "Not published". The editor picks type, locale and version (default today, `YYYY-MM-DD`; it suggests the other locale's version so both go out together, APP-8), starts empty or from the current text, and has Write / Preview tabs with the same Markdown renderer as the public pages. Publishing asks for confirmation; for Terms and Privacy the editor and the confirm step warn that members must accept again (APP-11). `VERSION_EXISTS` is shown as an error. |
 | ADM-32 | Support inbox (`/admin/support`) lists tickets in the API's order (safety first, then oldest), open ones by default, filterable by status and category, 25 per page. A row opens a side panel with category, status, received date, requester email, a member link when the requester was signed in, platform and app version, language, message and the admin note. With `support:reply`, an open ticket can be closed with a note; "Email this note to the requester" requires the note (APP-19), and `NO_RECIPIENT` is shown when there is no address. |
 | ADM-33 | The flags screen (`flag:review`) lists open flags (MOD-39) with type tabs (all, or one type, kept in the URL), the member linking to user detail with their status, the flag type and urgency, the raw details and age. Dismiss asks for confirmation; for an auto-hide it says the member becomes visible again. The home shows an open-flags tile, and the auto-hidden tile opens the flags screen on `AUTO_HIDDEN`. |
+| ADM-34 | Campaigns (`/admin/campaigns`, `campaign:write`) lists campaigns newest first with state, segment, scheduled time and sent / skipped / failed / opened counts. The editor (draft only) has name, segment with the live audience size, EN and VI tabs (subject, preview line, body, optional button), a rendered preview per locale, "Send me a test" per locale, and Schedule (date-time in the admin's local time, or now) with a confirm naming the audience size. A scheduled campaign can be cancelled; a sent one is read-only. |
 
 ## Metrics dashboard
 

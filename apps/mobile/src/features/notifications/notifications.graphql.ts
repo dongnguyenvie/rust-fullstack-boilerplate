@@ -31,3 +31,21 @@ export const UpdateNotificationPreferencesMutation = graphql(`
     }
   }
 `);
+
+export const MarketingEmailConsentQuery = graphql(`
+  query MarketingEmailConsent {
+    marketingEmailConsent {
+      optIn
+      changedAt
+    }
+  }
+`);
+
+export const SetMarketingEmailOptInMutation = graphql(`
+  mutation SetMarketingEmailOptIn($optIn: Boolean!, $source: MemberConsentSource!) {
+    setMarketingEmailOptIn(optIn: $optIn, source: $source) {
+      optIn
+      changedAt
+    }
+  }
+`);

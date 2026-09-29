@@ -75,6 +75,8 @@ type Documents = {
     "\n  mutation UnregisterPushToken($token: String!) {\n    unregisterPushToken(token: $token)\n  }\n": typeof types.UnregisterPushTokenDocument,
     "\n  query NotificationPreferences {\n    notificationPreferences {\n      newMatch\n      newMessage\n      superLike\n    }\n  }\n": typeof types.NotificationPreferencesDocument,
     "\n  mutation UpdateNotificationPreferences($input: UpdateNotificationPreferencesInput!) {\n    updateNotificationPreferences(input: $input) {\n      newMatch\n      newMessage\n      superLike\n    }\n  }\n": typeof types.UpdateNotificationPreferencesDocument,
+    "\n  query MarketingEmailConsent {\n    marketingEmailConsent {\n      optIn\n      changedAt\n    }\n  }\n": typeof types.MarketingEmailConsentDocument,
+    "\n  mutation SetMarketingEmailOptIn($optIn: Boolean!, $source: MemberConsentSource!) {\n    setMarketingEmailOptIn(optIn: $optIn, source: $source) {\n      optIn\n      changedAt\n    }\n  }\n": typeof types.SetMarketingEmailOptInDocument,
     "\n  fragment OnboardingMeFields on Me {\n    id\n    status\n    firstName\n    birthday\n    birthdayConfirmedAt\n    gender\n    interestedIn\n    onboarding {\n      completed\n      nextStep\n    }\n  }\n": typeof types.OnboardingMeFieldsFragmentDoc,
     "\n  query OnboardingMe {\n    me {\n      ...OnboardingMeFields\n    }\n  }\n": typeof types.OnboardingMeDocument,
     "\n  mutation UpdateOnboarding($input: UpdateOnboardingInput!) {\n    updateOnboarding(input: $input) {\n      ...OnboardingMeFields\n    }\n  }\n": typeof types.UpdateOnboardingDocument,
@@ -195,6 +197,8 @@ const documents: Documents = {
     "\n  mutation UnregisterPushToken($token: String!) {\n    unregisterPushToken(token: $token)\n  }\n": types.UnregisterPushTokenDocument,
     "\n  query NotificationPreferences {\n    notificationPreferences {\n      newMatch\n      newMessage\n      superLike\n    }\n  }\n": types.NotificationPreferencesDocument,
     "\n  mutation UpdateNotificationPreferences($input: UpdateNotificationPreferencesInput!) {\n    updateNotificationPreferences(input: $input) {\n      newMatch\n      newMessage\n      superLike\n    }\n  }\n": types.UpdateNotificationPreferencesDocument,
+    "\n  query MarketingEmailConsent {\n    marketingEmailConsent {\n      optIn\n      changedAt\n    }\n  }\n": types.MarketingEmailConsentDocument,
+    "\n  mutation SetMarketingEmailOptIn($optIn: Boolean!, $source: MemberConsentSource!) {\n    setMarketingEmailOptIn(optIn: $optIn, source: $source) {\n      optIn\n      changedAt\n    }\n  }\n": types.SetMarketingEmailOptInDocument,
     "\n  fragment OnboardingMeFields on Me {\n    id\n    status\n    firstName\n    birthday\n    birthdayConfirmedAt\n    gender\n    interestedIn\n    onboarding {\n      completed\n      nextStep\n    }\n  }\n": types.OnboardingMeFieldsFragmentDoc,
     "\n  query OnboardingMe {\n    me {\n      ...OnboardingMeFields\n    }\n  }\n": types.OnboardingMeDocument,
     "\n  mutation UpdateOnboarding($input: UpdateOnboardingInput!) {\n    updateOnboarding(input: $input) {\n      ...OnboardingMeFields\n    }\n  }\n": types.UpdateOnboardingDocument,
@@ -512,6 +516,14 @@ export function graphql(source: "\n  query NotificationPreferences {\n    notifi
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation UpdateNotificationPreferences($input: UpdateNotificationPreferencesInput!) {\n    updateNotificationPreferences(input: $input) {\n      newMatch\n      newMessage\n      superLike\n    }\n  }\n"): (typeof documents)["\n  mutation UpdateNotificationPreferences($input: UpdateNotificationPreferencesInput!) {\n    updateNotificationPreferences(input: $input) {\n      newMatch\n      newMessage\n      superLike\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query MarketingEmailConsent {\n    marketingEmailConsent {\n      optIn\n      changedAt\n    }\n  }\n"): (typeof documents)["\n  query MarketingEmailConsent {\n    marketingEmailConsent {\n      optIn\n      changedAt\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation SetMarketingEmailOptIn($optIn: Boolean!, $source: MemberConsentSource!) {\n    setMarketingEmailOptIn(optIn: $optIn, source: $source) {\n      optIn\n      changedAt\n    }\n  }\n"): (typeof documents)["\n  mutation SetMarketingEmailOptIn($optIn: Boolean!, $source: MemberConsentSource!) {\n    setMarketingEmailOptIn(optIn: $optIn, source: $source) {\n      optIn\n      changedAt\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

@@ -82,6 +82,35 @@ export type AdminAuthPayload = {
   refreshTokenExpiresAt: Scalars['DateTime']['output'];
 };
 
+export type AdminCampaign = {
+  __typename?: 'AdminCampaign';
+  bodyEn: Scalars['String']['output'];
+  bodyVi: Scalars['String']['output'];
+  createdAt: Scalars['DateTime']['output'];
+  ctaLabelEn?: Maybe<Scalars['String']['output']>;
+  ctaLabelVi?: Maybe<Scalars['String']['output']>;
+  ctaUrl?: Maybe<Scalars['String']['output']>;
+  finishedAt?: Maybe<Scalars['DateTime']['output']>;
+  id: Scalars['ID']['output'];
+  name: Scalars['String']['output'];
+  previewEn: Scalars['String']['output'];
+  previewVi: Scalars['String']['output'];
+  scheduledAt?: Maybe<Scalars['DateTime']['output']>;
+  segment: CampaignSegment;
+  startedAt?: Maybe<Scalars['DateTime']['output']>;
+  stats: CampaignStats;
+  status: CampaignStatus;
+  subjectEn: Scalars['String']['output'];
+  subjectVi: Scalars['String']['output'];
+  updatedAt: Scalars['DateTime']['output'];
+};
+
+export type AdminCampaignPage = {
+  __typename?: 'AdminCampaignPage';
+  items: Array<AdminCampaign>;
+  nextCursor?: Maybe<Scalars['String']['output']>;
+};
+
 export type AdminChangePasswordInput = {
   currentPassword: Scalars['String']['input'];
   newPassword: Scalars['String']['input'];
@@ -462,6 +491,53 @@ export type BoostStatus = {
   summary?: Maybe<BoostRun>;
 };
 
+export type CampaignInput = {
+  bodyEn: Scalars['String']['input'];
+  bodyVi: Scalars['String']['input'];
+  ctaLabelEn?: InputMaybe<Scalars['String']['input']>;
+  ctaLabelVi?: InputMaybe<Scalars['String']['input']>;
+  ctaUrl?: InputMaybe<Scalars['String']['input']>;
+  name: Scalars['String']['input'];
+  previewEn?: InputMaybe<Scalars['String']['input']>;
+  previewVi?: InputMaybe<Scalars['String']['input']>;
+  segment: CampaignSegment;
+  subjectEn: Scalars['String']['input'];
+  subjectVi: Scalars['String']['input'];
+};
+
+export type CampaignLocale =
+  | 'EN'
+  | 'VI';
+
+export type CampaignPreview = {
+  __typename?: 'CampaignPreview';
+  html: Scalars['String']['output'];
+  subject: Scalars['String']['output'];
+};
+
+export type CampaignSegment =
+  | 'ALL_OPTED_IN'
+  | 'INACTIVE_14_DAYS'
+  | 'INACTIVE_30_DAYS'
+  | 'NO_PHOTOS';
+
+export type CampaignStats = {
+  __typename?: 'CampaignStats';
+  failed: Scalars['Int']['output'];
+  opened: Scalars['Int']['output'];
+  queued: Scalars['Int']['output'];
+  recipients: Scalars['Int']['output'];
+  sent: Scalars['Int']['output'];
+  skipped: Scalars['Int']['output'];
+};
+
+export type CampaignStatus =
+  | 'CANCELLED'
+  | 'DRAFT'
+  | 'SCHEDULED'
+  | 'SENDING'
+  | 'SENT';
+
 export type ChatConversation = {
   __typename?: 'ChatConversation';
   createdAt: Scalars['DateTime']['output'];
@@ -523,6 +599,7 @@ export type ConfirmPhoneChangeInput = {
 
 export type ConfirmPhotoUploadInput = {
   height: Scalars['Int']['input'];
+  position?: InputMaybe<Scalars['Int']['input']>;
   uploadId: Scalars['ID']['input'];
   width: Scalars['Int']['input'];
 };
@@ -903,6 +980,21 @@ export type MaintenanceOutput = {
   messageVi?: Maybe<Scalars['String']['output']>;
 };
 
+export type MarketingConsentSource =
+  | 'BOUNCE'
+  | 'COMPLAINT'
+  | 'ONBOARDING'
+  | 'ONE_CLICK'
+  | 'SETTINGS'
+  | 'UNSUBSCRIBE_LINK';
+
+export type MarketingEmailConsent = {
+  __typename?: 'MarketingEmailConsent';
+  changedAt?: Maybe<Scalars['DateTime']['output']>;
+  optIn: Scalars['Boolean']['output'];
+  source?: Maybe<MarketingConsentSource>;
+};
+
 export type MatchOutput = {
   __typename?: 'MatchOutput';
   conversationId?: Maybe<Scalars['ID']['output']>;
@@ -945,6 +1037,10 @@ export type Me = {
   status: MemberStatus;
   timeZone: Scalars['String']['output'];
 };
+
+export type MemberConsentSource =
+  | 'ONBOARDING'
+  | 'SETTINGS';
 
 export type MemberIdentity = {
   __typename?: 'MemberIdentity';
@@ -1071,12 +1167,17 @@ export type Mutation = {
   acknowledgeModerationNotice: Scalars['Boolean']['output'];
   activateBoost: BoostStatus;
   addBanEntry: BanEntryOutput;
+  adminCancelCampaign: AdminCampaign;
   adminChangePassword: Scalars['Boolean']['output'];
+  adminCreateCampaign: AdminCampaign;
   adminRefresh: AdminAuthPayload;
+  adminScheduleCampaign: AdminCampaign;
   adminSignIn: AdminSignInPayload;
   adminSignOut: Scalars['Boolean']['output'];
+  adminTestSendCampaign: Scalars['Boolean']['output'];
   adminTotpConfirm: AdminAuthPayload;
   adminTotpSetup: AdminTotpSetupPayload;
+  adminUpdateCampaign: AdminCampaign;
   adminVerifyTotp: AdminAuthPayload;
   blockUser: Scalars['Boolean']['output'];
   claimQueueItem: QueueClaim;
@@ -1132,6 +1233,7 @@ export type Mutation = {
   rewind: RewindResult;
   sendMessage: ChatMessage;
   setAdminRole: AdminAccountOutput;
+  setMarketingEmailOptIn: MarketingEmailConsent;
   setPassportLocation: PassportStatus;
   setTyping: Scalars['Boolean']['output'];
   signInWithApple: AuthPayload;
@@ -1147,6 +1249,7 @@ export type Mutation = {
   unlinkIdentity: Scalars['Boolean']['output'];
   unmatch: Scalars['Boolean']['output'];
   unregisterPushToken: Scalars['Boolean']['output'];
+  unsubscribeMarketingEmail: Scalars['Boolean']['output'];
   updateAppConfig: AppConfigOutput;
   updateDiscoverySettings: DiscoverySettingsOutput;
   updateLocale: Me;
@@ -1176,8 +1279,18 @@ export type MutationAddBanEntryArgs = {
 };
 
 
+export type MutationAdminCancelCampaignArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
 export type MutationAdminChangePasswordArgs = {
   input: AdminChangePasswordInput;
+};
+
+
+export type MutationAdminCreateCampaignArgs = {
+  input: CampaignInput;
 };
 
 
@@ -1186,8 +1299,20 @@ export type MutationAdminRefreshArgs = {
 };
 
 
+export type MutationAdminScheduleCampaignArgs = {
+  id: Scalars['ID']['input'];
+  scheduledAt: Scalars['DateTime']['input'];
+};
+
+
 export type MutationAdminSignInArgs = {
   input: AdminSignInInput;
+};
+
+
+export type MutationAdminTestSendCampaignArgs = {
+  id: Scalars['ID']['input'];
+  locale: CampaignLocale;
 };
 
 
@@ -1198,6 +1323,12 @@ export type MutationAdminTotpConfirmArgs = {
 
 export type MutationAdminTotpSetupArgs = {
   input: AdminTotpSetupInput;
+};
+
+
+export type MutationAdminUpdateCampaignArgs = {
+  id: Scalars['ID']['input'];
+  input: CampaignInput;
 };
 
 
@@ -1446,6 +1577,12 @@ export type MutationSetAdminRoleArgs = {
 };
 
 
+export type MutationSetMarketingEmailOptInArgs = {
+  optIn: Scalars['Boolean']['input'];
+  source: MemberConsentSource;
+};
+
+
 export type MutationSetPassportLocationArgs = {
   input: SetPassportLocationInput;
 };
@@ -1504,6 +1641,11 @@ export type MutationUnmatchArgs = {
 
 
 export type MutationUnregisterPushTokenArgs = {
+  token: Scalars['String']['input'];
+};
+
+
+export type MutationUnsubscribeMarketingEmailArgs = {
   token: Scalars['String']['input'];
 };
 
@@ -1822,8 +1964,12 @@ export type Query = {
   __typename?: 'Query';
   adminAccounts: Array<AdminAccountOutput>;
   adminAppConfig: AppConfigOutput;
+  adminCampaign: AdminCampaign;
+  adminCampaignAudience: Scalars['Int']['output'];
+  adminCampaigns: AdminCampaignPage;
   adminMe: AdminMe;
   adminMetrics: AdminMetricsOutput;
+  adminPreviewCampaign: CampaignPreview;
   adminUser: AdminUserDetail;
   adminUsers: AdminUsersPage;
   appStatus: AppStatusOutput;
@@ -1842,6 +1988,7 @@ export type Query = {
   legalDocument?: Maybe<LegalDocumentOutput>;
   legalDocumentVersions: Array<LegalDocumentVersionOutput>;
   likesYou: LikesYouOutput;
+  marketingEmailConsent: MarketingEmailConsent;
   match: MatchOutput;
   matches: MatchPage;
   me: Me;
@@ -1877,8 +2024,30 @@ export type Query = {
 };
 
 
+export type QueryAdminCampaignArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type QueryAdminCampaignAudienceArgs = {
+  segment: CampaignSegment;
+};
+
+
+export type QueryAdminCampaignsArgs = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+};
+
+
 export type QueryAdminMetricsArgs = {
   input: AdminMetricsInput;
+};
+
+
+export type QueryAdminPreviewCampaignArgs = {
+  id: Scalars['ID']['input'];
+  locale: CampaignLocale;
 };
 
 
@@ -3002,6 +3171,19 @@ export type UpdateNotificationPreferencesMutationVariables = Exact<{
 
 export type UpdateNotificationPreferencesMutation = { __typename?: 'Mutation', updateNotificationPreferences: { __typename?: 'NotificationPreferences', newMatch: boolean, newMessage: boolean, superLike: boolean } };
 
+export type MarketingEmailConsentQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type MarketingEmailConsentQuery = { __typename?: 'Query', marketingEmailConsent: { __typename?: 'MarketingEmailConsent', optIn: boolean, changedAt?: string | null } };
+
+export type SetMarketingEmailOptInMutationVariables = Exact<{
+  optIn: Scalars['Boolean']['input'];
+  source: MemberConsentSource;
+}>;
+
+
+export type SetMarketingEmailOptInMutation = { __typename?: 'Mutation', setMarketingEmailOptIn: { __typename?: 'MarketingEmailConsent', optIn: boolean, changedAt?: string | null } };
+
 export type OnboardingMeFieldsFragment = { __typename?: 'Me', id: string, status: MemberStatus, firstName?: string | null, birthday?: string | null, birthdayConfirmedAt?: string | null, gender?: Gender | null, interestedIn: Array<Gender>, onboarding: { __typename?: 'OnboardingStatus', completed: boolean, nextStep: OnboardingStep } };
 
 export type OnboardingMeQueryVariables = Exact<{ [key: string]: never; }>;
@@ -3399,6 +3581,8 @@ export const RegisterPushTokenDocument = {"kind":"Document","definitions":[{"kin
 export const UnregisterPushTokenDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"UnregisterPushToken"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"token"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"unregisterPushToken"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"token"},"value":{"kind":"Variable","name":{"kind":"Name","value":"token"}}}]}]}}]} as unknown as DocumentNode<UnregisterPushTokenMutation, UnregisterPushTokenMutationVariables>;
 export const NotificationPreferencesDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"NotificationPreferences"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"notificationPreferences"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"newMatch"}},{"kind":"Field","name":{"kind":"Name","value":"newMessage"}},{"kind":"Field","name":{"kind":"Name","value":"superLike"}}]}}]}}]} as unknown as DocumentNode<NotificationPreferencesQuery, NotificationPreferencesQueryVariables>;
 export const UpdateNotificationPreferencesDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"UpdateNotificationPreferences"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UpdateNotificationPreferencesInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"updateNotificationPreferences"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"newMatch"}},{"kind":"Field","name":{"kind":"Name","value":"newMessage"}},{"kind":"Field","name":{"kind":"Name","value":"superLike"}}]}}]}}]} as unknown as DocumentNode<UpdateNotificationPreferencesMutation, UpdateNotificationPreferencesMutationVariables>;
+export const MarketingEmailConsentDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"MarketingEmailConsent"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"marketingEmailConsent"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"optIn"}},{"kind":"Field","name":{"kind":"Name","value":"changedAt"}}]}}]}}]} as unknown as DocumentNode<MarketingEmailConsentQuery, MarketingEmailConsentQueryVariables>;
+export const SetMarketingEmailOptInDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SetMarketingEmailOptIn"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"optIn"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Boolean"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"source"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"MemberConsentSource"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"setMarketingEmailOptIn"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"optIn"},"value":{"kind":"Variable","name":{"kind":"Name","value":"optIn"}}},{"kind":"Argument","name":{"kind":"Name","value":"source"},"value":{"kind":"Variable","name":{"kind":"Name","value":"source"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"optIn"}},{"kind":"Field","name":{"kind":"Name","value":"changedAt"}}]}}]}}]} as unknown as DocumentNode<SetMarketingEmailOptInMutation, SetMarketingEmailOptInMutationVariables>;
 export const OnboardingMeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"OnboardingMe"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"me"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"OnboardingMeFields"}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"OnboardingMeFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Me"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"firstName"}},{"kind":"Field","name":{"kind":"Name","value":"birthday"}},{"kind":"Field","name":{"kind":"Name","value":"birthdayConfirmedAt"}},{"kind":"Field","name":{"kind":"Name","value":"gender"}},{"kind":"Field","name":{"kind":"Name","value":"interestedIn"}},{"kind":"Field","name":{"kind":"Name","value":"onboarding"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"completed"}},{"kind":"Field","name":{"kind":"Name","value":"nextStep"}}]}}]}}]} as unknown as DocumentNode<OnboardingMeQuery, OnboardingMeQueryVariables>;
 export const UpdateOnboardingDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"UpdateOnboarding"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UpdateOnboardingInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"updateOnboarding"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"OnboardingMeFields"}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"OnboardingMeFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Me"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"firstName"}},{"kind":"Field","name":{"kind":"Name","value":"birthday"}},{"kind":"Field","name":{"kind":"Name","value":"birthdayConfirmedAt"}},{"kind":"Field","name":{"kind":"Name","value":"gender"}},{"kind":"Field","name":{"kind":"Name","value":"interestedIn"}},{"kind":"Field","name":{"kind":"Name","value":"onboarding"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"completed"}},{"kind":"Field","name":{"kind":"Name","value":"nextStep"}}]}}]}}]} as unknown as DocumentNode<UpdateOnboardingMutation, UpdateOnboardingMutationVariables>;
 export const ConfirmBirthdayDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"ConfirmBirthday"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ConfirmBirthdayInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"confirmBirthday"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"OnboardingMeFields"}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"OnboardingMeFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Me"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"firstName"}},{"kind":"Field","name":{"kind":"Name","value":"birthday"}},{"kind":"Field","name":{"kind":"Name","value":"birthdayConfirmedAt"}},{"kind":"Field","name":{"kind":"Name","value":"gender"}},{"kind":"Field","name":{"kind":"Name","value":"interestedIn"}},{"kind":"Field","name":{"kind":"Name","value":"onboarding"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"completed"}},{"kind":"Field","name":{"kind":"Name","value":"nextStep"}}]}}]}}]} as unknown as DocumentNode<ConfirmBirthdayMutation, ConfirmBirthdayMutationVariables>;

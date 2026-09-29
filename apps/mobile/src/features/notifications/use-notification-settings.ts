@@ -1,7 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
+import type { MemberConsentSource } from '@/graphql/graphql';
 import { useClient, useQuery } from 'urql';
-import { NotificationPreferencesQuery, UpdateNotificationPreferencesMutation } from './notifications.graphql';
+import {
+  MarketingEmailConsentQuery,
+  NotificationPreferencesQuery,
+  SetMarketingEmailOptInMutation,
+  UpdateNotificationPreferencesMutation,
+} from './notifications.graphql';
 import { readPushPermission, registerPush, requestPushPermission, type PushPermission } from './push';
 
 export type PreferenceKey = 'newMatch' | 'newMessage' | 'superLike';
@@ -41,6 +47,25 @@ export function useNotificationPreferences() {
     toggle,
     reload: () => refetch({ requestPolicy: 'network-only' }),
   };
+}
+
+/** MKT-4: the marketing email consent, off until the member turns it on. */
+export function useMarketingEmailOptIn() {
+  const client = useClient();
+  const [{ data }] = useQuery({ query: MarketingEmailConsentQuery, requestPolicy: 'cache-and-network' });
+  const [local, setLocal] = useState<boolean | null>(null);
+  const [failed, setFailed] = useState(false);
+  const optIn = local ?? data?.marketingEmailConsent.optIn ?? false;
+
+  async function toggle(value: boolean, source: MemberConsentSource = 'SETTINGS') {
+    setFailed(false);
+    setLocal(value);
+    const result = await client.mutation(SetMarketingEmailOptInMutation, { optIn: value, source }).toPromise();
+    setLocal(null);
+    if (result.error) setFailed(true);
+  }
+
+  return { optIn, ready: !!data, failed, toggle };
 }
 
 /** The OS permission, re-read when the app returns from the OS settings. */

@@ -1,5 +1,5 @@
 import {
-  BadgeCheck, Ban, FileText, Flag, Flame, Heart, Images, LayoutDashboard, LifeBuoy, LineChart, MessageCircle, ScrollText, Settings,
+  BadgeCheck, Ban, FileText, Flag, Flame, Heart, Images, LayoutDashboard, LifeBuoy, LineChart, Mail, MessageCircle, ScrollText, Settings,
   ShieldAlert, User, UserCog, Users,
 } from 'lucide-vue-next';
 import type { Component } from 'vue';
@@ -25,6 +25,7 @@ export const ADMIN_NAV_ICONS: Record<(typeof ADMIN_NAV)[number]['icon'], Compone
   ScrollText,
   LifeBuoy,
   LineChart,
+  Mail,
   Settings,
   FileText,
   UserCog,

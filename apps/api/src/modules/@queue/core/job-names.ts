@@ -21,6 +21,8 @@ export const QUEUE_NAMES = {
   moderation: 'moderation',
   /** Nightly admin dashboard aggregates (admin.md ADM-41, ADM-42). */
   metrics: 'metrics',
+  /** Marketing campaigns: the delayed dispatch and one send per member (MKT-12). */
+  marketing: 'marketing',
 } as const;
 
 export const JOB_NAMES = {
@@ -42,6 +44,10 @@ export const JOB_NAMES = {
   metrics: {
     daily: 'metrics.daily',
     backfill: 'metrics.backfill',
+  },
+  marketing: {
+    dispatchCampaign: 'marketing.dispatch-campaign',
+    send: 'marketing.send',
   },
 } as const;
 

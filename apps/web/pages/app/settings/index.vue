@@ -136,6 +136,15 @@ async function signOutEverywhere() {
 
         <Card>
           <CardHeader>
+            <CardTitle>{{ $t('settings.marketingEmail.title') }}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <SettingsMarketingEmailSetting />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
             <CardTitle>{{ $t('settings.analytics.title') }}</CardTitle>
           </CardHeader>
           <CardContent>

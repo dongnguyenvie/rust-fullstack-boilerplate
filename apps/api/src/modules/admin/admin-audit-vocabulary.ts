@@ -19,6 +19,7 @@ export enum AdminAuditEntity {
   LEGAL_DOCUMENT = 'LegalDocument',
   SUPPORT_REQUEST = 'SupportRequest',
   ADMIN_ACCOUNT = 'AdminAccount',
+  CAMPAIGN = 'Campaign',
 }
 
 export type AuditEntity = AdminAuditEntity;
@@ -64,6 +65,12 @@ export enum AdminAuditAction {
   APP_CONFIG_UPDATE = 'app_config.update',
   LEGAL_DOCUMENT_PUBLISH = 'legal_document.publish',
   SUPPORT_REQUEST_CLOSE = 'support_request.close',
+
+  CAMPAIGN_CREATE = 'campaign.create',
+  CAMPAIGN_UPDATE = 'campaign.update',
+  CAMPAIGN_TEST_SEND = 'campaign.test_send',
+  CAMPAIGN_SCHEDULE = 'campaign.schedule',
+  CAMPAIGN_CANCEL = 'campaign.cancel',
 }
 
 export type AuditAction = AdminAuditAction;

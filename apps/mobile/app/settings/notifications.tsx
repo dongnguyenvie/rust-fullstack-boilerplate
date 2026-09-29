@@ -5,17 +5,18 @@ import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Switch } from '@/components/ui/switch';
 import { Text } from '@/components/ui/text';
-import { useNotificationPreferences, usePushPermission, type PreferenceKey } from '@/features/notifications';
+import { useMarketingEmailOptIn, useNotificationPreferences, usePushPermission, type PreferenceKey } from '@/features/notifications';
 import { SettingsSection } from '@/features/settings';
 
 const BRAND = '#7444C0';
 const KEYS: PreferenceKey[] = ['newMatch', 'newMessage', 'superLike'];
 
-/** NTF-11, NTF-13: per-type push toggles, with a way to the OS settings when push is off there. */
+/** NTF-11, NTF-13: per-type push toggles, with a way to the OS settings when push is off there; MKT-4: marketing email. */
 export default function NotificationSettingsScreen() {
   const { t } = useTranslation();
   const { preferences, loading, loadError, failed, toggle, reload } = useNotificationPreferences();
   const { permission, request } = usePushPermission();
+  const marketing = useMarketingEmailOptIn();
 
   return (
     <ScrollView contentInsetAdjustmentBehavior="automatic" className="bg-background" contentContainerClassName="gap-6 p-5 pb-12">
@@ -67,6 +68,22 @@ export default function NotificationSettingsScreen() {
 
       {failed ? <Text className="text-center text-sm text-pass">{t('notifications.settings.saveFailed')}</Text> : null}
       <Text className="px-1 text-xs text-muted-foreground">{t('notifications.settings.hint')}</Text>
+
+      <SettingsSection title={t('notifications.settings.email.section')}>
+        <View className="flex-row items-center gap-4 py-3">
+          <View className="flex-1 gap-0.5">
+            <Text>{t('notifications.settings.email.title')}</Text>
+            <Text className="text-xs text-muted-foreground">{t('notifications.settings.email.body')}</Text>
+          </View>
+          <Switch
+            checked={marketing.optIn}
+            disabled={!marketing.ready}
+            onCheckedChange={(value) => void marketing.toggle(value)}
+            aria-label={t('notifications.settings.email.title')}
+          />
+        </View>
+      </SettingsSection>
+      {marketing.failed ? <Text className="text-center text-sm text-pass">{t('notifications.settings.saveFailed')}</Text> : null}
     </ScrollView>
   );
 }

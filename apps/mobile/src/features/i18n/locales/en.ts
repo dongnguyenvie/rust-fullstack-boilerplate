@@ -119,6 +119,7 @@ export const en = {
       needMore_other: 'Add {{count}} more photos',
     },
     location: {
+      marketingEmail: 'Email me tips, news and offers from Heart Flint (at most one a week, unsubscribe any time).',
       title: 'Enable location',
       subtitle: 'Heart Flint needs your location to show you people nearby.',
       privacy: 'Others only see how far away you are, never your exact location.',
@@ -680,6 +681,11 @@ export const en = {
       loadError: 'Could not load your notification settings.',
       retry: 'Try again',
       saveFailed: 'Could not save that change. Please try again.',
+      email: {
+        section: 'Email',
+        title: 'Tips, news and offers',
+        body: 'Occasional emails from Heart Flint, at most one a week. Unsubscribe any time. Account and safety emails are always sent.',
+      },
     },
   },
   settings: {

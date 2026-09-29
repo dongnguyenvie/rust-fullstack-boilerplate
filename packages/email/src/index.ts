@@ -18,6 +18,11 @@ import {
   supportRequestReplyCopy,
   type SupportRequestReplyProps,
 } from './templates/support-request-reply';
+import {
+  MarketingCampaign,
+  fillCampaignText,
+  type MarketingCampaignProps,
+} from './templates/marketing-campaign';
 
 /**
  * Every template, keyed by the name a queued job carries.
@@ -33,6 +38,7 @@ export interface EmailTemplates {
   'support-request-reply': SupportRequestReplyProps;
   'admin-invite': AdminInviteProps;
   'data-export-ready': DataExportReadyProps;
+  'marketing-campaign': MarketingCampaignProps;
 }
 
 export type EmailTemplateName = keyof EmailTemplates;
@@ -66,6 +72,10 @@ const registry: { [K in EmailTemplateName]: TemplateEntry<EmailTemplates[K]> } =
   'data-export-ready': {
     component: DataExportReady,
     subject: (p) => dataExportReadyCopy[p.locale ?? 'en'].subject,
+  },
+  'marketing-campaign': {
+    component: MarketingCampaign,
+    subject: (p) => fillCampaignText(p.subject, p.firstName, p.locale ?? 'en'),
   },
 };
 
@@ -132,3 +142,4 @@ export type { SupportRequestReceivedProps } from './templates/support-request-re
 export type { AdminInviteProps } from './templates/admin-invite';
 export type { DataExportReadyProps } from './templates/data-export-ready';
 export type { SupportRequestReplyProps } from './templates/support-request-reply';
+export type { MarketingCampaignProps } from './templates/marketing-campaign';

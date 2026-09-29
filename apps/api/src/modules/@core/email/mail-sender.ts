@@ -6,6 +6,10 @@ export interface OutgoingMail {
   subject: string;
   html: string;
   text: string;
+  /** Overrides `MAIL_FROM` (marketing uses `MARKETING_MAIL_FROM`). */
+  from?: string;
+  /** Extra headers, e.g. List-Unsubscribe on marketing mail (MKT-14). */
+  headers?: Record<string, string>;
 }
 
 /**

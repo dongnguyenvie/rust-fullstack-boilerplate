@@ -5,7 +5,9 @@ import { MapPin } from 'lucide-react-native';
 import { useCallback, useEffect, useState } from 'react';
 import { AppState, Linking, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { Switch } from '@/components/ui/switch';
 import { Text } from '@/components/ui/text';
+import { useMarketingEmailOptIn } from '@/features/notifications';
 import {
   onboardingErrorMessage,
   OnboardingLayout,
@@ -36,6 +38,9 @@ export default function LocationStep() {
   const [locating, setLocating] = useState(false);
   const updateLocation = useUpdateLocation();
   const complete = useCompleteOnboarding();
+  // MKT-4: optional and off; saved with source ONBOARDING before the last step completes.
+  const [marketing, setMarketing] = useState(false);
+  const marketingOptIn = useMarketingEmailOptIn();
 
   const refresh = useCallback(() => readPermission().then(setPermission, () => setPermission('ask')), []);
 
@@ -60,6 +65,8 @@ export default function LocationStep() {
       const timeZone = Localization.getCalendars()[0]?.timeZone ?? 'UTC';
       const saved = await updateLocation.run({ lat: position.coords.latitude, lng: position.coords.longitude, timeZone });
       if (!saved.ok) return setError(onboardingErrorMessage(t, saved.error));
+      // Best effort: a failed opt-in must not block onboarding; Settings can turn it on later.
+      if (marketing) await marketingOptIn.toggle(true, 'ONBOARDING');
       const done = await complete.run();
       if (!done.ok) return setError(onboardingErrorMessage(t, done.error));
       router.replace('/(tabs)/discover');
@@ -100,6 +107,10 @@ export default function LocationStep() {
           <MapPin size={48} color="#7444C0" />
         </View>
         <Text className="text-center text-muted-foreground">{t('onboarding.location.privacy')}</Text>
+        <View className="w-full flex-row items-center gap-4 pt-2">
+          <Text className="flex-1 text-sm">{t('onboarding.location.marketingEmail')}</Text>
+          <Switch checked={marketing} onCheckedChange={setMarketing} aria-label={t('onboarding.location.marketingEmail')} />
+        </View>
         {permission === 'blocked' ? <Text className="text-center font-semibold text-pass">{t('onboarding.location.denied')}</Text> : null}
       </View>
     </OnboardingLayout>

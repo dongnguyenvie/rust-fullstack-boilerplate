@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { MapPin } from 'lucide-vue-next';
+import { useMutation } from 'villus';
+import { MemberConsentSource, SetMarketingEmailOptInDocument } from '~/graphql/graphql';
 import type { OnboardingState } from '../composables/use-onboarding';
 import { deviceTimeZone } from '../onboarding-steps';
 
@@ -9,6 +11,9 @@ const props = defineProps<{ state: OnboardingState }>();
 type LocationProblem = 'denied' | 'unavailable' | 'unsupported';
 const problem = ref<LocationProblem | null>(null);
 const locating = ref(false);
+/** MKT-4: optional, unticked; saved with source ONBOARDING just before the last step completes. */
+const marketing = ref(false);
+const marketingOptIn = useMutation(SetMarketingEmailOptInDocument);
 
 function position(): Promise<GeolocationPosition> {
   return new Promise((resolve, reject) =>
@@ -25,6 +30,8 @@ async function locate() {
   locating.value = true;
   try {
     const { coords } = await position();
+    // Best effort: a failed opt-in must not block onboarding; Settings can turn it on later.
+    if (marketing.value) await marketingOptIn.execute({ optIn: true, source: MemberConsentSource.ONBOARDING });
     await props.state.saveLocation({ lat: coords.latitude, lng: coords.longitude, timeZone: deviceTimeZone() });
   } catch (error) {
     const code = (error as GeolocationPositionError | undefined)?.code;
@@ -45,6 +52,10 @@ async function locate() {
       <AlertTitle>{{ $t(`onboarding.location.${problem}.title`) }}</AlertTitle>
       <AlertDescription>{{ $t(`onboarding.location.${problem}.body`) }}</AlertDescription>
     </Alert>
+    <label class="flex items-start gap-2 text-left text-sm">
+      <Checkbox v-model="marketing" class="mt-0.5" />
+      <span>{{ $t('onboarding.location.marketingEmail') }}</span>
+    </label>
     <Button size="lg" class="h-11 w-full rounded-full" :disabled="locating || state.saving.value" @click="locate">
       {{ locating ? $t('onboarding.location.locating') : problem ? $t('onboarding.location.retry') : $t('onboarding.location.allow') }}
     </Button>

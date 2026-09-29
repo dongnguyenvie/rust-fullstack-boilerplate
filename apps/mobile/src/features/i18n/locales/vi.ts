@@ -121,6 +121,7 @@ export const vi: Resources = {
       needMore_other: 'Thêm {{count}} ảnh nữa',
     },
     location: {
+      marketingEmail: 'Gửi cho tôi mẹo, tin tức và ưu đãi từ Heart Flint qua email (tối đa một email mỗi tuần, hủy bất cứ lúc nào).',
       title: 'Bật vị trí',
       subtitle: 'Heart Flint cần vị trí của bạn để hiển thị những người ở gần.',
       privacy: 'Người khác chỉ thấy khoảng cách, không bao giờ thấy vị trí chính xác của bạn.',
@@ -682,6 +683,11 @@ export const vi: Resources = {
       loadError: 'Không tải được cài đặt thông báo.',
       retry: 'Thử lại',
       saveFailed: 'Không lưu được thay đổi. Vui lòng thử lại.',
+      email: {
+        section: 'Email',
+        title: 'Mẹo, tin tức và ưu đãi',
+        body: 'Thỉnh thoảng nhận email từ Heart Flint, tối đa một email mỗi tuần. Hủy đăng ký bất cứ lúc nào. Email về tài khoản và an toàn luôn được gửi.',
+      },
     },
   },
   settings: {

@@ -57,7 +57,8 @@
       "admins": "Admins",
       "legal": "Legal documents",
       "metrics": "Metrics",
-      "verifications": "Verifications"
+      "verifications": "Verifications",
+      "campaigns": "Campaigns"
     }
   },
   "auth": {
@@ -190,7 +191,9 @@
       "NOTE_REQUIRED": "Write a note to email it to the requester.",
       "NO_RECIPIENT": "This request has no email address to reply to.",
       "ALREADY_CLOSED": "This request is already closed.",
-      "INVALID_RANGE": "Choose a range of 1 to 366 days that does not end after today."
+      "INVALID_RANGE": "Choose a range of 1 to 366 days that does not end after today.",
+      "CAMPAIGN_NOT_EDITABLE": "This campaign can no longer be changed. Reload to see its current state.",
+      "INVALID_SCHEDULE": "Choose a time from now up to 30 days ahead."
     },
     "roles": {
       "admin": "Admin",
@@ -804,6 +807,70 @@
       "timeZoneNote": "Days in Vietnam time (UTC+7).",
       "latestDayNote": "Figures are computed nightly; a day appears after 00:30 Vietnam time. Days not computed yet read 0.",
       "invalidRange": "Pick a range of 1 to 366 days that does not end after today."
+    },
+    "campaigns": {
+      "new": "New campaign",
+      "empty": "No campaigns yet.",
+      "loadMore": "Load more",
+      "columns": {
+        "name": "Name",
+        "status": "Status",
+        "segment": "Audience",
+        "scheduledAt": "Send time"
+      },
+      "stats": {
+        "recipients": "Recipients",
+        "queued": "Queued",
+        "sent": "Sent",
+        "skipped": "Skipped",
+        "failed": "Failed",
+        "opened": "Opened"
+      },
+      "status": {
+        "DRAFT": "Draft",
+        "SCHEDULED": "Scheduled",
+        "SENDING": "Sending",
+        "SENT": "Sent",
+        "CANCELLED": "Cancelled"
+      },
+      "segments": {
+        "ALL_OPTED_IN": "Everyone opted in",
+        "INACTIVE_14_DAYS": "Inactive 14+ days",
+        "INACTIVE_30_DAYS": "Inactive 30+ days",
+        "NO_PHOTOS": "No photos yet"
+      },
+      "locales": {
+        "EN": "English",
+        "VI": "Vietnamese"
+      },
+      "fields": {
+        "name": "Internal name",
+        "segment": "Audience",
+        "subject": "Subject",
+        "preview": "Preview line (optional)",
+        "body": "Body",
+        "ctaLabel": "Button label (optional)",
+        "ctaUrl": "Button link (optional, shared by both languages)"
+      },
+      "bodyHint": "Plain text. A blank line starts a new paragraph; {'{firstName}'} is replaced with the member's first name.",
+      "audience": "Members who would get it now: {count}",
+      "save": "Save draft",
+      "saved": "Draft saved.",
+      "preview": "Preview",
+      "testSend": "Send me a test",
+      "testSent": "Test sent to your admin email address.",
+      "schedule": "Schedule",
+      "scheduleTitle": "Schedule this campaign",
+      "scheduleIntro": "It goes to members in \"{segment}\" who are opted in when it starts, about {count} right now. Members who got a marketing email in the last 7 days are skipped.",
+      "sendNow": "Send now",
+      "sendLater": "Send at (your local time)",
+      "scheduleHint": "Up to 30 days ahead. You can cancel until sending starts.",
+      "confirmSchedule": "Schedule",
+      "scheduled": "Campaign scheduled.",
+      "cancel": "Cancel sending",
+      "cancelTitle": "Cancel this campaign?",
+      "cancelIntro": "The campaign goes back to draft and nothing is sent. You can edit and schedule it again.",
+      "cancelled": "Campaign moved back to draft."
     }
   },
   "landing": {
@@ -1106,7 +1173,13 @@
         "title": "Verifications",
         "emptyTitle": "No selfies to review",
         "emptyBody": "Selfie verification requests will queue here."
+      },
+      "campaigns": {
+        "title": "Campaigns"
       }
+    },
+    "unsubscribe": {
+      "title": "Unsubscribe"
     }
   },
   "legal": {
@@ -1276,7 +1349,8 @@
       "unsupported": {
         "title": "Location isn't available",
         "body": "This browser can't share a location. Try another browser or use the Heart Flint app."
-      }
+      },
+      "marketingEmail": "Email me tips, news and offers from Heart Flint (at most one a week, unsubscribe any time)."
     },
     "underage": {
       "title": "Heart Flint is for adults",
@@ -1656,6 +1730,12 @@
       "back": "Use another number",
       "confirm": "Confirm",
       "changed": "Your phone number was updated"
+    },
+    "marketingEmail": {
+      "title": "Email",
+      "label": "Tips, news and offers by email",
+      "consent": "Get occasional emails from Heart Flint with tips, news and offers. At most one a week; unsubscribe at any time. Account and safety emails are always sent.",
+      "saveFailed": "Could not save your email preference. Please try again."
     }
   },
   "matches": {
@@ -1914,5 +1994,14 @@
       "guidelines": "Community Guidelines",
       "support": "Contact support"
     }
+  },
+  "unsubscribe": {
+    "intro": "Stop getting tips, news and offers from Heart Flint by email. Account and safety emails are not affected.",
+    "confirm": "Unsubscribe",
+    "done": "You are unsubscribed. You will not get marketing emails from us any more.",
+    "doneHint": "Changed your mind? Turn emails back on in the app under Settings.",
+    "invalid": "This unsubscribe link is not valid. Open the latest email again, or turn emails off in the app under Settings.",
+    "failed": "Something went wrong. Please try again.",
+    "home": "Go to Heart Flint"
   }
 }

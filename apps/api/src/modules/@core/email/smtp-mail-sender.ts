@@ -27,7 +27,7 @@ export class SmtpMailSender implements MailSender {
   }
 
   async send(mail: OutgoingMail): Promise<{ messageId: string }> {
-    const info = await this.transport.sendMail({ from: this.from, ...mail });
+    const info = await this.transport.sendMail({ ...mail, from: mail.from || this.from });
     // Id only: bodies can carry one-time codes.
     this.logger.log(`Mail sent id=${info.messageId}`);
     return { messageId: info.messageId };

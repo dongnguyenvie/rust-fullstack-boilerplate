@@ -62,6 +62,9 @@ export const ROUTES = {
     banList: '/admin/ban-list',
     audit: '/admin/audit',
     metrics: '/admin/metrics',
+    /** Marketing email campaigns (ADM-34); `new` opens an empty draft. */
+    campaigns: '/admin/campaigns',
+    campaignDetail: (id: string) => `/admin/campaigns/${id}`,
     support: '/admin/support',
     /** Versions, store URLs, maintenance (ADM-30). */
     config: '/admin/settings',
@@ -118,6 +121,7 @@ export const ADMIN_NAV = [
   { labelKey: 'nav.admin.support', to: ROUTES.admin.support, icon: 'LifeBuoy', permission: PermissionKey.SUPPORT_READ },
   { labelKey: 'nav.admin.metrics', to: ROUTES.admin.metrics, icon: 'LineChart', permission: PermissionKey.METRICS_READ },
   { labelKey: 'nav.admin.auditLog', to: ROUTES.admin.audit, icon: 'ScrollText', permission: PermissionKey.AUDIT_READ },
+  { labelKey: 'nav.admin.campaigns', to: ROUTES.admin.campaigns, icon: 'Mail', permission: PermissionKey.CAMPAIGN_WRITE },
   { labelKey: 'nav.admin.config', to: ROUTES.admin.config, icon: 'Settings', permission: PermissionKey.APP_CONFIG_WRITE },
   { labelKey: 'nav.admin.legal', to: ROUTES.admin.legal, icon: 'FileText', permission: PermissionKey.APP_CONFIG_WRITE },
   { labelKey: 'nav.admin.admins', to: ROUTES.admin.admins, icon: 'UserCog', permission: PermissionKey.ADMIN_WRITE },

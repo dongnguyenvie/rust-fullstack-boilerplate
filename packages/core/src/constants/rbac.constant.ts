@@ -48,6 +48,7 @@ export const PERMISSIONS: PermissionDef[] = [
   define(PermissionKey.AUDIT_READ, 'Read the admin audit log'),
   define(PermissionKey.APP_CONFIG_WRITE, 'Change app config (versions, maintenance, legal)'),
   define(PermissionKey.ADMIN_WRITE, 'Manage admins and roles, change a birthday'),
+  define(PermissionKey.CAMPAIGN_WRITE, 'Create, test and schedule marketing email campaigns'),
 ];
 
 const MODERATOR_PERMS: PermissionKey[] = [
@@ -78,6 +79,7 @@ const ADMIN_PERMS: PermissionKey[] = [
   PermissionKey.AUDIT_READ,
   PermissionKey.APP_CONFIG_WRITE,
   PermissionKey.ADMIN_WRITE,
+  PermissionKey.CAMPAIGN_WRITE,
 ];
 
 /** Role → the set of permissions it grants. */

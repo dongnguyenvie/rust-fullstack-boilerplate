@@ -1,12 +1,12 @@
 ---
 title: Notifications
-description: Push notifications for new match, new message and Super Like received — Expo push tokens per device, deep links, per-type settings and the quiet rules.
+description: Push notifications for new match, new message and Super Like received — Expo push tokens per device, deep links, per-type settings and the quiet rules — plus opt-in marketing email with one-click unsubscribe.
 order: 21
 ---
 
 # Notifications
 
-Phase: 🟢 MVP. Push only — marketing email is ⏳ Later. In-app, the badge counts
+Phase: 🟢 MVP for push; marketing email ✅ Post-MVP ([Marketing email](#marketing-email)). In-app, the badge counts
 and match/chat lists are the source of truth; push is a nudge.
 
 ## Types
@@ -106,6 +106,63 @@ Code: `apps/mobile/src/features/notifications`, settings screen `app/settings/no
 | NTF-25 | The badge is cleared when the Chat tab is shown. |
 | NTF-26 | Settings shows the three toggles (NTF-13), saved at once and switched back if the save fails. When the OS permission is denied a banner offers "Open settings"; when it was never asked, "Turn on". |
 
+## Marketing email
+
+Phase: ✅ Post-MVP. Re-engagement and product news by email, **only** to members who
+opted in. Transactional mail (sign-in codes, email change, data export, support) is not
+marketing and ignores everything below.
+
+### Consent
+
+| Rule | Value |
+|---|---|
+| MKT-1 | One consent, `marketingEmailOptIn`, **off by default**. A member with no consent row is opted out. |
+| MKT-2 | Wording (EN): "Email me tips, news and offers from Heart Flint. You can unsubscribe at any time." (VI): "Gửi cho tôi mẹo, tin tức và ưu đãi từ Heart Flint qua email. Bạn có thể hủy đăng ký bất cứ lúc nào." The same sentence is used on every surface. |
+| MKT-3 | Every change is recorded with time and source: `SETTINGS`, `ONBOARDING`, `UNSUBSCRIBE_LINK`, `ONE_CLICK` (List-Unsubscribe-Post), `BOUNCE`, `COMPLAINT`. The current state is one row per member; each change also appends a history row (with IP and user agent when a request caused it). |
+| MKT-4 | Surfaces: a switch in Settings (mobile: Settings → Notifications → Email; web: Settings → Email), saved at once and switched back if the save fails; and an optional, unticked checkbox on the last onboarding step (source `ONBOARDING`, sent only when ticked). |
+| MKT-5 | Opting in again after a bounce or complaint is allowed in Settings, but the address stays suppressed (MKT-14) until the member changes their email. |
+| MKT-6 | Account deletion stops all marketing at once (deleted members are never in a segment); the purge deletes the consent rows and deliveries. |
+
+### Campaigns
+
+A campaign is one email sent once to one segment. Admins with `campaign:write` manage
+them at `/admin/campaigns`.
+
+| Rule | Value |
+|---|---|
+| MKT-7 | Fields: internal name; subject, preview line and body for **EN and VI** (both required); optional button label (EN / VI) + URL (http(s)); segment; scheduled time. The body is plain text, blank line = new paragraph; no HTML, no images, no merge fields except `{firstName}` (falls back to "there" / "bạn"). |
+| MKT-8 | Segments: `ALL_OPTED_IN`; `INACTIVE_14_DAYS` / `INACTIVE_30_DAYS` (onboarded, last active, or onboarding finish when never seen, longer ago than that); `NO_PHOTOS` (still in onboarding, signed up more than 24 h ago, fewer than 2 photos). Every segment is intersected with the eligible audience (MKT-9). The admin page shows the current audience size. |
+| MKT-9 | Eligible: opted in (MKT-1), status `ONBOARDING`, `ACTIVE`, `PAUSED` or `HIDDEN` (never suspended, banned or deleted), a real address (not `.invalid`), address not suppressed, not a demo account. Checked when the campaign is dispatched **and** again for each email when it is sent. |
+| MKT-10 | Frequency cap: at most **1 marketing email per member per 7 days** across all campaigns. A member over the cap is skipped for that campaign (not delayed) and counted as skipped. |
+| MKT-11 | States: `DRAFT` → `SCHEDULED` → `SENDING` → `SENT`. Only a draft can be edited. Cancel on a scheduled campaign takes it back to `DRAFT` (to edit or reschedule); cancel on a draft ends it as `CANCELLED`. A campaign that started sending cannot be cancelled. Scheduling needs a time from now to 30 days ahead; "send now" is a schedule for now. |
+| MKT-12 | Sending: a delayed BullMQ job (`marketing` queue) fires at the scheduled time, builds the recipient list once (one delivery row per member, so a retry never mails twice) and queues one send job per member, throttled to 10 emails per second. Each email is in the member's app language. |
+| MKT-13 | Test send: renders the campaign in EN or VI and mails it to the signed-in admin's own address, subject prefixed `[TEST]`, with a working but inert unsubscribe link (it changes nothing). It does not count toward caps or stats. Preview shows the same rendering in the page. |
+
+### Unsubscribe and provider
+
+| Rule | Value |
+|---|---|
+| MKT-14 | Every marketing email carries `List-Unsubscribe: <{api}/api/email/unsubscribe?token=…>` and `List-Unsubscribe-Post: List-Unsubscribe=One-Click` (RFC 8058). A `POST` there opts the member out (source `ONE_CLICK`) without sign-in and answers 200 with an empty body. |
+| MKT-15 | The footer link opens the public web page `/unsubscribe?token=…` (`/vi/unsubscribe` in VI). It works signed out; it shows "Unsubscribe from Heart Flint marketing emails?" with a button, so link scanners that prefetch the page change nothing. Confirming opts out (source `UNSUBSCRIBE_LINK`) and shows that transactional email (sign-in codes) still arrives, with a way back to the app. A bad token shows "This link is not valid" and nothing else. |
+| MKT-16 | The token is `base64url(userId).base64url(HMAC-SHA256(userId, MARKETING_UNSUBSCRIBE_SECRET))`. It never expires (old emails must keep working) and says nothing about the member except the id. Unsubscribing twice is fine. |
+| MKT-17 | Provider: the same SMTP transport as transactional mail (`MailSender`, Mailpit in dev), from `MARKETING_MAIL_FROM` (falls back to `MAIL_FROM`). Provider events arrive at `POST /api/email/events` with header `x-email-webhook-secret: EMAIL_WEBHOOK_SECRET`, body `{ type: 'bounce' | 'complaint' | 'open', email?, messageId? }` (one event or an array); a provider-specific adapter maps its payload to this shape. |
+| MKT-18 | A hard bounce or a complaint suppresses the address (stored as a SHA-256 hash, kept after the purge so a re-sign-up with the same address stays suppressed until it opts in from a new address) and opts the member out (source `BOUNCE` / `COMPLAINT`). `open` sets `openedAt` on the delivery once; the campaign shows sent, skipped, failed and opened counts. Opened is shown as "not reported" when the provider sends no open events. |
+| MKT-19 | Every admin action on a campaign is audited: `campaign.create`, `campaign.update`, `campaign.test_send`, `campaign.schedule`, `campaign.cancel` (entity `Campaign`). |
+
+### API
+
+Member (GraphQL, member-guarded): `marketingEmailConsent` → `{ optIn, changedAt, source }`;
+`setMarketingEmailOptIn(optIn, source: SETTINGS | ONBOARDING)`. Public:
+`unsubscribeMarketingEmail(token)` → `Boolean` (`INVALID_UNSUBSCRIBE_TOKEN` otherwise).
+Admin (`campaign:write`): `adminCampaigns(first, after)`, `adminCampaign(id)`,
+`adminCampaignAudience(segment)`, `adminCreateCampaign(input)`, `adminUpdateCampaign(id, input)`,
+`adminPreviewCampaign(id, locale)` → `{ subject, html }`, `adminTestSendCampaign(id, locale)`,
+`adminScheduleCampaign(id, scheduledAt)`, `adminCancelCampaign(id)`. Errors:
+`CAMPAIGN_NOT_FOUND`, `CAMPAIGN_NOT_EDITABLE`, `INVALID_SCHEDULE`.
+
+Code: `apps/api/src/modules/notifications/marketing/`, worker `@queue/marketing`, template
+`marketing-campaign` in `packages/email`.
+
 ## Acceptance
 
 1. A mutual like sends `new_match` to both members exactly once each (P5.4); with `newMatch` off for one, only the other receives it.
@@ -114,3 +171,6 @@ Code: `apps/mobile/src/features/notifications`, settings screen `app/settings/no
 4. A push for a conversation the recipient is actively viewing is not sent.
 5. After sign-out on device X, no push reaches X; device Y still receives.
 6. An Expo `DeviceNotRegistered` receipt deletes the token.
+7. Marketing: a member who never opted in receives no campaign; after opting in they receive one, and a second campaign within 7 days skips them.
+8. A one-click `POST` to the List-Unsubscribe URL, or confirming the web page, opts the member out without sign-in; a tampered token changes nothing.
+9. A bounce or complaint event for an address stops all further marketing to it.

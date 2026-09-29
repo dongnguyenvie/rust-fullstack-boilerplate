@@ -47,4 +47,6 @@ export enum PermissionKey {
   APP_CONFIG_WRITE = 'app_config:write',
   /** Manage admins and roles, change a birthday (P1.3). */
   ADMIN_WRITE = 'admin:write',
+  /** Marketing email campaigns (notifications.md MKT-7..19). */
+  CAMPAIGN_WRITE = 'campaign:write',
 }

@@ -57,7 +57,8 @@
       "admins": "Quản trị viên",
       "legal": "Văn bản pháp lý",
       "metrics": "Số liệu",
-      "verifications": "Xác minh"
+      "verifications": "Xác minh",
+      "campaigns": "Chiến dịch email"
     }
   },
   "auth": {
@@ -190,7 +191,9 @@
       "NOTE_REQUIRED": "Hãy viết ghi chú để gửi email cho người yêu cầu.",
       "NO_RECIPIENT": "Yêu cầu này không có địa chỉ email để trả lời.",
       "ALREADY_CLOSED": "Yêu cầu này đã được đóng.",
-      "INVALID_RANGE": "Chọn khoảng từ 1 đến 366 ngày, không kết thúc sau hôm nay."
+      "INVALID_RANGE": "Chọn khoảng từ 1 đến 366 ngày, không kết thúc sau hôm nay.",
+      "CAMPAIGN_NOT_EDITABLE": "Không thể sửa chiến dịch này nữa. Hãy tải lại để xem trạng thái hiện tại.",
+      "INVALID_SCHEDULE": "Hãy chọn thời điểm từ bây giờ đến tối đa 30 ngày tới."
     },
     "roles": {
       "admin": "Quản trị viên",
@@ -804,6 +807,70 @@
       "timeZoneNote": "Ngày theo giờ Việt Nam (UTC+7).",
       "latestDayNote": "Số liệu được tính mỗi đêm; một ngày xuất hiện sau 00:30 giờ Việt Nam. Ngày chưa được tính hiển thị 0.",
       "invalidRange": "Chọn khoảng từ 1 đến 366 ngày, không kết thúc sau hôm nay."
+    },
+    "campaigns": {
+      "new": "Chiến dịch mới",
+      "empty": "Chưa có chiến dịch nào.",
+      "loadMore": "Tải thêm",
+      "columns": {
+        "name": "Tên",
+        "status": "Trạng thái",
+        "segment": "Đối tượng",
+        "scheduledAt": "Thời điểm gửi"
+      },
+      "stats": {
+        "recipients": "Người nhận",
+        "queued": "Đang chờ",
+        "sent": "Đã gửi",
+        "skipped": "Bỏ qua",
+        "failed": "Lỗi",
+        "opened": "Đã mở"
+      },
+      "status": {
+        "DRAFT": "Bản nháp",
+        "SCHEDULED": "Đã lên lịch",
+        "SENDING": "Đang gửi",
+        "SENT": "Đã gửi",
+        "CANCELLED": "Đã hủy"
+      },
+      "segments": {
+        "ALL_OPTED_IN": "Tất cả người đã đồng ý",
+        "INACTIVE_14_DAYS": "Không hoạt động từ 14 ngày",
+        "INACTIVE_30_DAYS": "Không hoạt động từ 30 ngày",
+        "NO_PHOTOS": "Chưa có ảnh"
+      },
+      "locales": {
+        "EN": "Tiếng Anh",
+        "VI": "Tiếng Việt"
+      },
+      "fields": {
+        "name": "Tên nội bộ",
+        "segment": "Đối tượng",
+        "subject": "Tiêu đề",
+        "preview": "Dòng xem trước (không bắt buộc)",
+        "body": "Nội dung",
+        "ctaLabel": "Nhãn nút (không bắt buộc)",
+        "ctaUrl": "Liên kết của nút (không bắt buộc, dùng chung cho hai ngôn ngữ)"
+      },
+      "bodyHint": "Văn bản thuần. Một dòng trống bắt đầu đoạn mới; {'{firstName}'} được thay bằng tên của thành viên.",
+      "audience": "Số thành viên sẽ nhận nếu gửi bây giờ: {count}",
+      "save": "Lưu bản nháp",
+      "saved": "Đã lưu bản nháp.",
+      "preview": "Xem trước",
+      "testSend": "Gửi thử cho tôi",
+      "testSent": "Đã gửi thử đến email quản trị của bạn.",
+      "schedule": "Lên lịch",
+      "scheduleTitle": "Lên lịch chiến dịch",
+      "scheduleIntro": "Email gửi đến thành viên thuộc \"{segment}\" đã đồng ý nhận khi bắt đầu gửi, hiện khoảng {count} người. Thành viên đã nhận email tiếp thị trong 7 ngày qua sẽ được bỏ qua.",
+      "sendNow": "Gửi ngay",
+      "sendLater": "Gửi lúc (giờ địa phương của bạn)",
+      "scheduleHint": "Tối đa 30 ngày tới. Bạn có thể hủy cho đến khi bắt đầu gửi.",
+      "confirmSchedule": "Lên lịch",
+      "scheduled": "Đã lên lịch chiến dịch.",
+      "cancel": "Hủy gửi",
+      "cancelTitle": "Hủy chiến dịch này?",
+      "cancelIntro": "Chiến dịch trở lại bản nháp và không có email nào được gửi. Bạn có thể sửa và lên lịch lại.",
+      "cancelled": "Chiến dịch đã trở lại bản nháp."
     }
   },
   "landing": {
@@ -1106,7 +1173,13 @@
         "title": "Xác minh",
         "emptyTitle": "Không có selfie cần duyệt",
         "emptyBody": "Các yêu cầu xác minh bằng selfie sẽ xếp hàng ở đây."
+      },
+      "campaigns": {
+        "title": "Chiến dịch email"
       }
+    },
+    "unsubscribe": {
+      "title": "Hủy đăng ký"
     }
   },
   "legal": {
@@ -1276,7 +1349,8 @@
       "unsupported": {
         "title": "Không dùng được vị trí",
         "body": "Trình duyệt này không chia sẻ được vị trí. Hãy thử trình duyệt khác hoặc dùng ứng dụng Heart Flint."
-      }
+      },
+      "marketingEmail": "Gửi cho tôi mẹo, tin tức và ưu đãi từ Heart Flint qua email (tối đa một email mỗi tuần, hủy bất cứ lúc nào)."
     },
     "underage": {
       "title": "Heart Flint dành cho người trưởng thành",
@@ -1656,6 +1730,12 @@
       "back": "Dùng số khác",
       "confirm": "Xác nhận",
       "changed": "Đã cập nhật số điện thoại"
+    },
+    "marketingEmail": {
+      "title": "Email",
+      "label": "Mẹo, tin tức và ưu đãi qua email",
+      "consent": "Thỉnh thoảng nhận email từ Heart Flint với mẹo, tin tức và ưu đãi. Tối đa một email mỗi tuần; hủy đăng ký bất cứ lúc nào. Email về tài khoản và an toàn luôn được gửi.",
+      "saveFailed": "Không lưu được lựa chọn email. Vui lòng thử lại."
     }
   },
   "matches": {
@@ -1914,5 +1994,14 @@
       "guidelines": "Quy tắc cộng đồng",
       "support": "Liên hệ hỗ trợ"
     }
+  },
+  "unsubscribe": {
+    "intro": "Ngừng nhận mẹo, tin tức và ưu đãi từ Heart Flint qua email. Email về tài khoản và an toàn không bị ảnh hưởng.",
+    "confirm": "Hủy đăng ký",
+    "done": "Bạn đã hủy đăng ký. Bạn sẽ không nhận email tiếp thị từ chúng tôi nữa.",
+    "doneHint": "Đổi ý? Hãy bật lại email trong ứng dụng ở phần Cài đặt.",
+    "invalid": "Liên kết hủy đăng ký này không hợp lệ. Hãy mở lại email mới nhất, hoặc tắt email trong ứng dụng ở phần Cài đặt.",
+    "failed": "Đã xảy ra lỗi. Vui lòng thử lại.",
+    "home": "Đến Heart Flint"
   }
 }
