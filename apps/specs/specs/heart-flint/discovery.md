@@ -63,7 +63,9 @@ from the swipes, matches and safety modules, which register a
   also excludes everyone V swiped (DIS-3).
 - **DIS-11** The order is deterministic for the same viewer, day and data. The
   API keeps the ids it served to V in Redis for 30 minutes so a refetch does not
-  repeat cards V has not swiped yet; nothing else is cached.
+  repeat cards V has not swiped yet; nothing else is cached. A fetch without
+  `after` (first page: app launch, refresh) clears that set first, so a relaunch
+  never empties the deck; only pages fetched with a cursor skip served ids.
 - **DIS-12** `discoveryDeck(first = 10, after)`; `first` ≤ 40. `after` is the opaque
   `nextCursor` of the previous page; it remembers the widen step and the jitter
   day. The client requests the next page when ≤ 3 unswiped cards remain.

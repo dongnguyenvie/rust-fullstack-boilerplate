@@ -4,16 +4,15 @@ import { ID } from '@nestjs/graphql';
 
 @ObjectType()
 export class Block {
+  @Field(() => ID, { nullable: false })
+  id!: string;
 
-    @Field(() => ID, {nullable:false})
-    id!: string;
+  @Field(() => String, { nullable: false })
+  blockerId!: string;
 
-    @Field(() => String, {nullable:false})
-    blockerId!: string;
+  @Field(() => String, { nullable: false })
+  blockedId!: string;
 
-    @Field(() => String, {nullable:false})
-    blockedId!: string;
-
-    @Field(() => Date, {nullable:false})
-    createdAt!: Date;
+  @Field(() => Date, { nullable: false })
+  createdAt!: Date;
 }

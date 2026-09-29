@@ -4,34 +4,33 @@ import { ID } from '@nestjs/graphql';
 
 @ObjectType()
 export class LegalDocument {
+  @Field(() => ID, { nullable: false })
+  id!: string;
 
-    @Field(() => ID, {nullable:false})
-    id!: string;
+  /**
+   * TERMS | PRIVACY | COMMUNITY_GUIDELINES
+   */
+  @Field(() => String, { description: 'TERMS | PRIVACY | COMMUNITY_GUIDELINES', nullable: false })
+  type!: string;
 
-    /**
-     * TERMS | PRIVACY | COMMUNITY_GUIDELINES
-     */
-    @Field(() => String, {description:'TERMS | PRIVACY | COMMUNITY_GUIDELINES',nullable:false})
-    type!: string;
+  /**
+   * en | vi
+   */
+  @Field(() => String, { description: 'en | vi', nullable: false })
+  locale!: string;
 
-    /**
-     * en | vi
-     */
-    @Field(() => String, {description:'en | vi',nullable:false})
-    locale!: string;
+  @Field(() => String, { nullable: false })
+  version!: string;
 
-    @Field(() => String, {nullable:false})
-    version!: string;
+  /**
+   * Markdown.
+   */
+  @Field(() => String, { description: 'Markdown.', nullable: false })
+  content!: string;
 
-    /**
-     * Markdown.
-     */
-    @Field(() => String, {description:'Markdown.',nullable:false})
-    content!: string;
+  @Field(() => String, { nullable: true })
+  publishedBy!: string | null;
 
-    @Field(() => String, {nullable:true})
-    publishedBy!: string | null;
-
-    @Field(() => Date, {nullable:false})
-    publishedAt!: Date;
+  @Field(() => Date, { nullable: false })
+  publishedAt!: Date;
 }

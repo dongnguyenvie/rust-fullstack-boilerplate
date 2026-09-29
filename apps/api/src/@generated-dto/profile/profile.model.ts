@@ -5,103 +5,125 @@ import { Int } from '@nestjs/graphql';
 
 @ObjectType()
 export class Profile {
+  @Field(() => ID, { nullable: false })
+  userId!: string;
 
-    @Field(() => ID, {nullable:false})
-    userId!: string;
+  @Field(() => String, { nullable: true })
+  bio!: string | null;
 
-    @Field(() => String, {nullable:true})
-    bio!: string | null;
+  @Field(() => String, { nullable: true })
+  jobTitle!: string | null;
 
-    @Field(() => String, {nullable:true})
-    jobTitle!: string | null;
+  @Field(() => String, { nullable: true })
+  company!: string | null;
 
-    @Field(() => String, {nullable:true})
-    company!: string | null;
+  @Field(() => String, { nullable: true })
+  school!: string | null;
 
-    @Field(() => String, {nullable:true})
-    school!: string | null;
+  @Field(() => Int, { nullable: true })
+  heightCm!: number | null;
 
-    @Field(() => Int, {nullable:true})
-    heightCm!: number | null;
+  /**
+   * LONG_TERM | SHORT_TERM | NEW_FRIENDS | NOT_SURE
+   */
+  @Field(() => String, { description: 'LONG_TERM | SHORT_TERM | NEW_FRIENDS | NOT_SURE', nullable: true })
+  lookingFor!: string | null;
 
-    /**
-     * LONG_TERM | SHORT_TERM | NEW_FRIENDS | NOT_SURE
-     */
-    @Field(() => String, {description:'LONG_TERM | SHORT_TERM | NEW_FRIENDS | NOT_SURE',nullable:true})
-    lookingFor!: string | null;
+  /**
+   * 0–5 keys from INTERESTS in @repo/core
+   */
+  @Field(() => [String], { description: '0–5 keys from INTERESTS in @repo/core', nullable: true })
+  interests!: Array<string>;
 
-    /**
-     * 0–5 keys from INTERESTS in @repo/core
-     */
-    @Field(() => [String], {description:'0–5 keys from INTERESTS in @repo/core',nullable:true})
-    interests!: Array<string>;
+  /**
+   * PRO-80 lifestyle fields: enum keys from @repo/core, null = prefer not to say
+   */
+  @Field(() => String, {
+    description: 'PRO-80 lifestyle fields: enum keys from @repo/core, null = prefer not to say',
+    nullable: true,
+  })
+  smoking!: string | null;
 
-    /**
-     * PRO-80 lifestyle fields: enum keys from @repo/core, null = prefer not to say
-     */
-    @Field(() => String, {description:'PRO-80 lifestyle fields: enum keys from @repo/core, null = prefer not to say',nullable:true})
-    smoking!: string | null;
+  @Field(() => String, { nullable: true })
+  drinking!: string | null;
 
-    @Field(() => String, {nullable:true})
-    drinking!: string | null;
+  @Field(() => String, { nullable: true })
+  workout!: string | null;
 
-    @Field(() => String, {nullable:true})
-    workout!: string | null;
+  @Field(() => String, { nullable: true })
+  pets!: string | null;
 
-    @Field(() => String, {nullable:true})
-    pets!: string | null;
+  @Field(() => String, { nullable: true })
+  diet!: string | null;
 
-    @Field(() => String, {nullable:true})
-    diet!: string | null;
+  @Field(() => String, { nullable: true })
+  zodiac!: string | null;
 
-    @Field(() => String, {nullable:true})
-    zodiac!: string | null;
+  @Field(() => String, { nullable: true })
+  religion!: string | null;
 
-    @Field(() => String, {nullable:true})
-    religion!: string | null;
+  /**
+   * PRO-5: print the member's gender on their card
+   */
+  @Field(() => Boolean, {
+    defaultValue: true,
+    description: "PRO-5: print the member's gender on their card",
+    nullable: false,
+  })
+  showGender!: boolean;
 
-    /**
-     * PRO-5: print the member's gender on their card
-     */
-    @Field(() => Boolean, {defaultValue:true,description:"PRO-5: print the member's gender on their card",nullable:false})
-    showGender!: boolean;
+  /**
+   * DIS-82: show (and see) the recently-active dot
+   */
+  @Field(() => Boolean, {
+    defaultValue: true,
+    description: 'DIS-82: show (and see) the recently-active dot',
+    nullable: false,
+  })
+  showRecentlyActive!: boolean;
 
-    /**
-     * DIS-82: show (and see) the recently-active dot
-     */
-    @Field(() => Boolean, {defaultValue:true,description:'DIS-82: show (and see) the recently-active dot',nullable:false})
-    showRecentlyActive!: boolean;
+  /**
+   * DIS-85: paid; applies only while the member holds HIDE_AGE_DISTANCE (DIS-87)
+   */
+  @Field(() => Boolean, {
+    defaultValue: false,
+    description: 'DIS-85: paid; applies only while the member holds HIDE_AGE_DISTANCE (DIS-87)',
+    nullable: false,
+  })
+  hideAge!: boolean;
 
-    /**
-     * DIS-85: paid; applies only while the member holds HIDE_AGE_DISTANCE (DIS-87)
-     */
-    @Field(() => Boolean, {defaultValue:false,description:'DIS-85: paid; applies only while the member holds HIDE_AGE_DISTANCE (DIS-87)',nullable:false})
-    hideAge!: boolean;
+  @Field(() => Boolean, { defaultValue: false, nullable: false })
+  hideDistance!: boolean;
 
-    @Field(() => Boolean, {defaultValue:false,nullable:false})
-    hideDistance!: boolean;
+  /**
+   * DIS-90: paid; applies only while the member holds INCOGNITO (DIS-93)
+   */
+  @Field(() => Boolean, {
+    defaultValue: false,
+    description: 'DIS-90: paid; applies only while the member holds INCOGNITO (DIS-93)',
+    nullable: false,
+  })
+  incognito!: boolean;
 
-    /**
-     * DIS-90: paid; applies only while the member holds INCOGNITO (DIS-93)
-     */
-    @Field(() => Boolean, {defaultValue:false,description:'DIS-90: paid; applies only while the member holds INCOGNITO (DIS-93)',nullable:false})
-    incognito!: boolean;
+  @Field(() => Date, { nullable: true })
+  pausedAt!: Date | null;
 
-    @Field(() => Date, {nullable:true})
-    pausedAt!: Date | null;
+  /**
+   * PRO-130: when selfie verification was approved; the badge is valid only while the main photo is in `verifiedPhotoIds` (PRO-131).
+   */
+  @Field(() => Date, {
+    description:
+      'PRO-130: when selfie verification was approved; the badge is valid only while the main photo is in `verifiedPhotoIds` (PRO-131).',
+    nullable: true,
+  })
+  verifiedAt!: Date | null;
 
-    /**
-     * PRO-130: when selfie verification was approved; the badge is valid only while the main photo is in `verifiedPhotoIds` (PRO-131).
-     */
-    @Field(() => Date, {description:'PRO-130: when selfie verification was approved; the badge is valid only while the main photo is in `verifiedPhotoIds` (PRO-131).',nullable:true})
-    verifiedAt!: Date | null;
+  @Field(() => [String], { nullable: true })
+  verifiedPhotoIds!: Array<string>;
 
-    @Field(() => [String], {nullable:true})
-    verifiedPhotoIds!: Array<string>;
+  @Field(() => Date, { nullable: false })
+  createdAt!: Date;
 
-    @Field(() => Date, {nullable:false})
-    createdAt!: Date;
-
-    @Field(() => Date, {nullable:false})
-    updatedAt!: Date;
+  @Field(() => Date, { nullable: false })
+  updatedAt!: Date;
 }

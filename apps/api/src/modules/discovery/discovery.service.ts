@@ -86,7 +86,7 @@ export class DiscoveryService {
 
     const [excluded, served, likedYouIds, superLikedYouIds] = await Promise.all([
       this.exclusions.excludedUserIds(viewerId),
-      this.servedIds(viewerId),
+      cursor ? this.servedIds(viewerId) : this.resetServed(viewerId),
       this.exclusions.likedViewerIds(viewerId),
       this.exclusions.superLikedViewerIds(viewerId),
     ]);
@@ -152,6 +152,16 @@ export class DiscoveryService {
     const card = (await this.profiles.publicProfiles(viewerId, [viewerId])).get(viewerId);
     if (!card) throw new DiscoveryError(DISCOVERY_ERRORS.onboardingRequired);
     return { ...card, distanceKm: card.passportPlace ? null : PREVIEW_DISTANCE_KM, superLikedYou: false };
+  }
+
+  /** DIS-11: a first-page fetch (no cursor) starts a fresh pass, so the served set is cleared. */
+  private async resetServed(viewerId: string): Promise<string[]> {
+    try {
+      await this.redis.getClient().del(servedKey(viewerId));
+    } catch (error) {
+      this.logger.warn(`served set not reset: ${(error as Error).message}`);
+    }
+    return [];
   }
 
   private async servedIds(viewerId: string): Promise<string[]> {

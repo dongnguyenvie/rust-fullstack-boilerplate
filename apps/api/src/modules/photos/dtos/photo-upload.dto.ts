@@ -1,5 +1,5 @@
 import { Field, ID, InputType, Int, ObjectType } from '@nestjs/graphql';
-import { ArrayMaxSize, ArrayUnique, IsArray, IsIn, IsInt, IsUUID, Max, Min } from 'class-validator';
+import { ArrayMaxSize, ArrayUnique, IsArray, IsIn, IsInt, IsOptional, IsUUID, Max, Min } from 'class-validator';
 import { createDataOutput } from '@modules/@shared/dtos/data-output.factory';
 import { PHOTO_CONTENT_TYPES, PHOTO_MAX_BYTES, PHOTOS_MAX } from '../photos.constants';
 
@@ -45,6 +45,14 @@ export class ConfirmPhotoUploadInput {
   @Min(1)
   @Max(20000)
   height: number;
+
+  /** Intended 0-based slot. Later photos shift down; omitted or too large means last. Lets parallel uploads keep their order. */
+  @Field(() => Int, { nullable: true })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(PHOTOS_MAX - 1)
+  position?: number;
 }
 
 @InputType()

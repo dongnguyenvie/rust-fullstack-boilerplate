@@ -7,31 +7,30 @@ import { User } from '../user/user.model';
 
 @ObjectType()
 export class TwoFactorChallenge {
+  @Field(() => ID, { nullable: false })
+  id!: string;
 
-    @Field(() => ID, {nullable:false})
-    id!: string;
+  @Field(() => String, { nullable: false })
+  userId!: string;
 
-    @Field(() => String, {nullable:false})
-    userId!: string;
+  @Field(() => TwoFactorMethod, { nullable: false })
+  method!: string;
 
-    @Field(() => TwoFactorMethod, {nullable:false})
-    method!: string;
+  @Field(() => String, { nullable: false })
+  codeHash!: string;
 
-    @Field(() => String, {nullable:false})
-    codeHash!: string;
+  @Field(() => Int, { defaultValue: 0, nullable: false })
+  attempts!: number;
 
-    @Field(() => Int, {defaultValue:0,nullable:false})
-    attempts!: number;
+  @Field(() => Date, { nullable: false })
+  expiresAt!: Date;
 
-    @Field(() => Date, {nullable:false})
-    expiresAt!: Date;
+  @Field(() => Date, { nullable: true })
+  consumedAt!: Date | null;
 
-    @Field(() => Date, {nullable:true})
-    consumedAt!: Date | null;
+  @Field(() => Date, { nullable: false })
+  createdAt!: Date;
 
-    @Field(() => Date, {nullable:false})
-    createdAt!: Date;
-
-    @Field(() => User, {nullable:false})
-    user?: User;
+  @Field(() => User, { nullable: false })
+  user?: User;
 }

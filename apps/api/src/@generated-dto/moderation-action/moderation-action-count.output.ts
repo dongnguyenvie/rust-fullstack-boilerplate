@@ -4,7 +4,6 @@ import { Int } from '@nestjs/graphql';
 
 @ObjectType()
 export class ModerationActionCount {
-
-    @Field(() => Int, {nullable:false})
-    banEntries?: number;
+  @Field(() => Int, { nullable: false })
+  banEntries?: number;
 }

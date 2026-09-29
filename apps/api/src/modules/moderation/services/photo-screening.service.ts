@@ -40,6 +40,8 @@ import { QueueClaimsService } from './queue-claims.service';
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 const HELD_PREFIX = 'moderation/rejected';
+/** A screening younger than this is left to the normal path before the sweep steps in. */
+const SWEEP_MIN_AGE_MS = 60 * 1000;
 
 interface ScreeningTarget {
   kind: PhotoReviewKind;
@@ -164,12 +166,17 @@ export class PhotoScreeningService {
     );
   }
 
-  /** Re-adds screenings whose job was lost (Redis down at upload, worker crash). */
-  @Cron(CronExpression.EVERY_10_MINUTES, { waitForCompletion: true })
+  /**
+   * Safety net, every minute: re-adds screenings whose job was lost (Redis
+   * down at upload, worker crash) and screens pending photos that never got a
+   * review row (the `photo.uploaded` handler failed before it could write one).
+   */
+  @Cron(CronExpression.EVERY_MINUTE, { waitForCompletion: true })
   async sweepStuck(): Promise<void> {
+    const cutoff = new Date(Date.now() - SWEEP_MIN_AGE_MS);
     await this.safely(async () => {
       const stuck = await this.prisma.photoReview.findMany({
-        where: { status: PhotoReviewStatus.SCREENING, createdAt: { lt: new Date(Date.now() - 5 * 60 * 1000) } },
+        where: { status: PhotoReviewStatus.SCREENING, createdAt: { lt: cutoff } },
         select: { id: true, priority: true },
         take: 500,
       });
@@ -178,6 +185,23 @@ export class PhotoScreeningService {
         if (job && !(await job.isFailed())) continue;
         await job?.remove();
         await this.add(review);
+      }
+    });
+    await this.safely(async () => {
+      const pending = await this.prisma.photo.findMany({
+        where: { moderationStatus: PhotoModerationStatus.PENDING, deletedAt: null, createdAt: { lt: cutoff } },
+        select: { id: true, userId: true, storageKey: true, bucket: true },
+        take: 200,
+      });
+      const reviewed = pending.length
+        ? await this.prisma.photoReview.findMany({
+            where: { kind: PhotoReviewKind.PROFILE, photoId: { in: pending.map((p) => p.id) } },
+            select: { photoId: true },
+          })
+        : [];
+      const seen = new Set(reviewed.map((r) => r.photoId));
+      for (const photo of pending.filter((p) => !seen.has(p.id))) {
+        await this.enqueue({ kind: PhotoReviewKind.PROFILE, userId: photo.userId, photoId: photo.id, storageKey: photo.storageKey, bucket: photo.bucket });
       }
     });
   }

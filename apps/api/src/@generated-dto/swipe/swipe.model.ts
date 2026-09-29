@@ -5,19 +5,18 @@ import { SwipeAction } from '@repo/core';
 
 @ObjectType()
 export class Swipe {
+  @Field(() => ID, { nullable: false })
+  id!: string;
 
-    @Field(() => ID, {nullable:false})
-    id!: string;
+  @Field(() => String, { nullable: false })
+  swiperId!: string;
 
-    @Field(() => String, {nullable:false})
-    swiperId!: string;
+  @Field(() => String, { nullable: false })
+  targetId!: string;
 
-    @Field(() => String, {nullable:false})
-    targetId!: string;
+  @Field(() => SwipeAction, { nullable: false })
+  action!: string;
 
-    @Field(() => SwipeAction, {nullable:false})
-    action!: string;
-
-    @Field(() => Date, {nullable:false})
-    createdAt!: Date;
+  @Field(() => Date, { nullable: false })
+  createdAt!: Date;
 }

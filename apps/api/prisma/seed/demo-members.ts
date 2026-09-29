@@ -89,6 +89,15 @@ function birthdayForAge(age: number): Date {
   return new Date(Date.UTC(now.getUTCFullYear() - age - 1, now.getUTCMonth(), now.getUTCDate() + 1 + rand(360)));
 }
 
+// randomuser.me has 100 portraits per kind. Dealing from a shuffled deck means a portrait is
+// reused only after all 100 were dealt, instead of at random (which duplicated cards early).
+const portraitDecks: Record<'women' | 'men', number[]> = { women: [], men: [] };
+function dealPortrait(kind: 'women' | 'men'): number {
+  const deck = portraitDecks[kind];
+  if (!deck.length) deck.push(...sample(Array.from({ length: 100 }, (_, i) => i), 100));
+  return deck.pop()!;
+}
+
 const portraitCache = new Map<string, Promise<Buffer>>();
 function portrait(kind: 'women' | 'men', index: number): Promise<Buffer> {
   const url = `https://randomuser.me/api/portraits/${kind}/${index}.jpg`;
@@ -208,9 +217,9 @@ async function main() {
 
     const kinds: Array<'women' | 'men'> = gender === Gender.WOMAN ? ['women'] : gender === Gender.MAN ? ['men'] : ['women', 'men'];
     const photoCount = 2 + rand(5);
-    const indexes = sample(Array.from({ length: 100 }, (_, i) => i), photoCount);
     for (let position = 0; position < photoCount; position++) {
-      const bytes = await portrait(kinds[position % kinds.length]!, indexes[position]!);
+      const kind = kinds[position % kinds.length]!;
+      const bytes = await portrait(kind, dealPortrait(kind));
       const fileId = randomUUID();
       const key = `files/${id}/${FileFeatureType.PROFILE_PHOTO.toLowerCase()}/${fileId}.jpg`;
       await s3.send(new PutObjectCommand({ Bucket: BUCKET, Key: key, Body: bytes, ContentType: 'image/jpeg' }));

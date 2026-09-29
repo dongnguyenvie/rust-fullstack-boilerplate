@@ -6,34 +6,33 @@ import { User } from '../user/user.model';
 
 @ObjectType()
 export class Consent {
+  @Field(() => ID, { nullable: false })
+  id!: string;
 
-    @Field(() => ID, {nullable:false})
-    id!: string;
+  @Field(() => String, { nullable: false })
+  userId!: string;
 
-    @Field(() => String, {nullable:false})
-    userId!: string;
+  @Field(() => ConsentDocument, { nullable: false })
+  document!: string;
 
-    @Field(() => ConsentDocument, {nullable:false})
-    document!: string;
+  @Field(() => String, { nullable: false })
+  version!: string;
 
-    @Field(() => String, {nullable:false})
-    version!: string;
+  @Field(() => Date, { nullable: false })
+  acceptedAt!: Date;
 
-    @Field(() => Date, {nullable:false})
-    acceptedAt!: Date;
+  @Field(() => String, { nullable: true })
+  ip!: string | null;
 
-    @Field(() => String, {nullable:true})
-    ip!: string | null;
+  @Field(() => String, { nullable: true })
+  userAgent!: string | null;
 
-    @Field(() => String, {nullable:true})
-    userAgent!: string | null;
+  @Field(() => String, { nullable: true })
+  platform!: string | null;
 
-    @Field(() => String, {nullable:true})
-    platform!: string | null;
+  @Field(() => String, { nullable: true })
+  appVersion!: string | null;
 
-    @Field(() => String, {nullable:true})
-    appVersion!: string | null;
-
-    @Field(() => User, {nullable:false})
-    user?: User;
+  @Field(() => User, { nullable: false })
+  user?: User;
 }

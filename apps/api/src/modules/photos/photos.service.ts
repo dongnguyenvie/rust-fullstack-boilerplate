@@ -91,13 +91,20 @@ export class PhotosService {
       if (!(await this.files.attach(file.id, userId, tx))) {
         throw new ConflictException('This upload is no longer available.');
       }
+      const position = Math.min(input.position ?? count, count);
+      if (position < count) {
+        await tx.photo.updateMany({
+          where: { userId, deletedAt: null, position: { gte: position } },
+          data: { position: { increment: 1 } },
+        });
+      }
       const photo = await tx.photo.create({
         data: {
           userId,
           fileId: file.id,
           storageKey: file.key,
           bucket: file.bucket,
-          position: count,
+          position,
           width: input.width,
           height: input.height,
           contentType: file.contentType,

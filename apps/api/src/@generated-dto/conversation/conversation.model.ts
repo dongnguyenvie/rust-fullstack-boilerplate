@@ -7,31 +7,30 @@ import { ConversationCount } from './conversation-count.output';
 
 @ObjectType()
 export class Conversation {
+  @Field(() => ID, { nullable: false })
+  id!: string;
 
-    @Field(() => ID, {nullable:false})
-    id!: string;
+  @Field(() => String, { nullable: false })
+  matchId!: string;
 
-    @Field(() => String, {nullable:false})
-    matchId!: string;
+  @Field(() => Date, { nullable: true })
+  lastMessageAt!: Date | null;
 
-    @Field(() => Date, {nullable:true})
-    lastMessageAt!: Date | null;
+  @Field(() => String, { nullable: true })
+  lastMessageId!: string | null;
 
-    @Field(() => String, {nullable:true})
-    lastMessageId!: string | null;
+  @Field(() => Date, { nullable: false })
+  createdAt!: Date;
 
-    @Field(() => Date, {nullable:false})
-    createdAt!: Date;
+  @Field(() => Date, { nullable: true })
+  closedAt!: Date | null;
 
-    @Field(() => Date, {nullable:true})
-    closedAt!: Date | null;
+  @Field(() => [ConversationMember], { nullable: true })
+  members?: Array<ConversationMember>;
 
-    @Field(() => [ConversationMember], {nullable:true})
-    members?: Array<ConversationMember>;
+  @Field(() => [Message], { nullable: true })
+  messages?: Array<Message>;
 
-    @Field(() => [Message], {nullable:true})
-    messages?: Array<Message>;
-
-    @Field(() => ConversationCount, {nullable:false})
-    _count?: ConversationCount;
+  @Field(() => ConversationCount, { nullable: false })
+  _count?: ConversationCount;
 }

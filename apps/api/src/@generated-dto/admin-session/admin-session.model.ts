@@ -6,37 +6,36 @@ import { AdminAccount } from '../admin-account/admin-account.model';
 
 @ObjectType()
 export class AdminSession {
+  @Field(() => ID, { nullable: false })
+  id!: string;
 
-    @Field(() => ID, {nullable:false})
-    id!: string;
+  @Field(() => String, { nullable: false })
+  adminId!: string;
 
-    @Field(() => String, {nullable:false})
-    adminId!: string;
+  @HideField()
+  refreshTokenHash!: string;
 
-    @HideField()
-    refreshTokenHash!: string;
+  @HideField()
+  previousRefreshTokenHash!: string | null;
 
-    @HideField()
-    previousRefreshTokenHash!: string | null;
+  @Field(() => Date, { nullable: false })
+  expiresAt!: Date;
 
-    @Field(() => Date, {nullable:false})
-    expiresAt!: Date;
+  @Field(() => Date, { nullable: true })
+  revokedAt!: Date | null;
 
-    @Field(() => Date, {nullable:true})
-    revokedAt!: Date | null;
+  @Field(() => Date, { nullable: false })
+  lastUsedAt!: Date;
 
-    @Field(() => Date, {nullable:false})
-    lastUsedAt!: Date;
+  @Field(() => String, { nullable: true })
+  ip!: string | null;
 
-    @Field(() => String, {nullable:true})
-    ip!: string | null;
+  @Field(() => String, { nullable: true })
+  userAgent!: string | null;
 
-    @Field(() => String, {nullable:true})
-    userAgent!: string | null;
+  @Field(() => Date, { nullable: false })
+  createdAt!: Date;
 
-    @Field(() => Date, {nullable:false})
-    createdAt!: Date;
-
-    @Field(() => AdminAccount, {nullable:false})
-    admin?: AdminAccount;
+  @Field(() => AdminAccount, { nullable: false })
+  admin?: AdminAccount;
 }

@@ -4,19 +4,18 @@ import { Int } from '@nestjs/graphql';
 
 @ObjectType()
 export class UserCount {
+  @Field(() => Int, { nullable: false })
+  userRoles?: number;
 
-    @Field(() => Int, {nullable:false})
-    userRoles?: number;
+  @Field(() => Int, { nullable: false })
+  twoFactorChallenges?: number;
 
-    @Field(() => Int, {nullable:false})
-    twoFactorChallenges?: number;
+  @Field(() => Int, { nullable: false })
+  identities?: number;
 
-    @Field(() => Int, {nullable:false})
-    identities?: number;
+  @Field(() => Int, { nullable: false })
+  sessions?: number;
 
-    @Field(() => Int, {nullable:false})
-    sessions?: number;
-
-    @Field(() => Int, {nullable:false})
-    consents?: number;
+  @Field(() => Int, { nullable: false })
+  consents?: number;
 }

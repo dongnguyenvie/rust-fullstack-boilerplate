@@ -158,7 +158,10 @@ Modules: `profiles` (fields, onboarding, settings, pause, text rules) and `photo
 - **PRO-22** Photos have `position` 0–8, contiguous. Position 0 is the main photo
   shown first on the card and in match lists. `reorderPhotos(ids[])` takes the
   complete ordered list of the member's photo ids; any missing or foreign id →
-  `INVALID_ORDER`.
+  `INVALID_ORDER`. `confirmPhotoUpload` takes an optional `position` (the intended
+  slot): the photo is inserted there and later photos shift down; omitted or beyond
+  the end means last. Parallel uploads confirmed out of order still end up in the
+  order the member picked.
 - **PRO-23** Deleting a photo that would leave fewer than 2 non-rejected photos →
   `PHOTOS_MIN`. Positions are compacted after a delete. The rule applies once
   onboarding is complete; during onboarding photos can be deleted freely.

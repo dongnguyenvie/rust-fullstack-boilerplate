@@ -4,13 +4,12 @@ import { ID } from '@nestjs/graphql';
 
 @ObjectType()
 export class ContactIndexState {
+  @Field(() => ID, { nullable: false })
+  userId!: string;
 
-    @Field(() => ID, {nullable:false})
-    userId!: string;
+  @Field(() => String, { nullable: false })
+  pepperVersion!: string;
 
-    @Field(() => String, {nullable:false})
-    pepperVersion!: string;
-
-    @Field(() => Date, {nullable:false})
-    indexedAt!: Date;
+  @Field(() => Date, { nullable: false })
+  indexedAt!: Date;
 }

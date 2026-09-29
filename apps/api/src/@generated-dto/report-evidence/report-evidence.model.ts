@@ -6,28 +6,34 @@ import { Report } from '../report/report.model';
 
 @ObjectType()
 export class ReportEvidence {
+  @Field(() => ID, { nullable: false })
+  id!: string;
 
-    @Field(() => ID, {nullable:false})
-    id!: string;
+  @Field(() => String, { nullable: false })
+  reportId!: string;
 
-    @Field(() => String, {nullable:false})
-    reportId!: string;
+  /**
+   * { firstName, bio, jobTitle, company, school, photos: [{ photoId, key, bucket, copied }] }
+   */
+  @Field(() => GraphQLJSON, {
+    description: '{ firstName, bio, jobTitle, company, school, photos: [{ photoId, key, bucket, copied }] }',
+    nullable: true,
+  })
+  profileSnapshot!: any | null;
 
-    /**
-     * { firstName, bio, jobTitle, company, school, photos: [{ photoId, key, bucket, copied }] }
-     */
-    @Field(() => GraphQLJSON, {description:'{ firstName, bio, jobTitle, company, school, photos: [{ photoId, key, bucket, copied }] }',nullable:true})
-    profileSnapshot!: any | null;
+  /**
+   * { conversationId, purged, messages: [{ id, senderId, kind, text, createdAt, photo: { key, bucket, copied } | null }] }
+   */
+  @Field(() => GraphQLJSON, {
+    description:
+      '{ conversationId, purged, messages: [{ id, senderId, kind, text, createdAt, photo: { key, bucket, copied } | null }] }',
+    nullable: true,
+  })
+  chatSnapshot!: any | null;
 
-    /**
-     * { conversationId, purged, messages: [{ id, senderId, kind, text, createdAt, photo: { key, bucket, copied } | null }] }
-     */
-    @Field(() => GraphQLJSON, {description:'{ conversationId, purged, messages: [{ id, senderId, kind, text, createdAt, photo: { key, bucket, copied } | null }] }',nullable:true})
-    chatSnapshot!: any | null;
+  @Field(() => Date, { nullable: false })
+  createdAt!: Date;
 
-    @Field(() => Date, {nullable:false})
-    createdAt!: Date;
-
-    @Field(() => Report, {nullable:false})
-    report?: Report;
+  @Field(() => Report, { nullable: false })
+  report?: Report;
 }

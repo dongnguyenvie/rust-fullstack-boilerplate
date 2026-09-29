@@ -5,16 +5,15 @@ import { Permission } from '../permission/permission.model';
 
 @ObjectType()
 export class RolePermission {
+  @Field(() => String, { nullable: false })
+  roleId!: string;
 
-    @Field(() => String, {nullable:false})
-    roleId!: string;
+  @Field(() => String, { nullable: false })
+  permissionId!: string;
 
-    @Field(() => String, {nullable:false})
-    permissionId!: string;
+  @Field(() => Role, { nullable: false })
+  role?: Role;
 
-    @Field(() => Role, {nullable:false})
-    role?: Role;
-
-    @Field(() => Permission, {nullable:false})
-    permission?: Permission;
+  @Field(() => Permission, { nullable: false })
+  permission?: Permission;
 }

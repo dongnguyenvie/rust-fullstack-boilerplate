@@ -4,7 +4,6 @@ import { Int } from '@nestjs/graphql';
 
 @ObjectType()
 export class ReportCount {
-
-    @Field(() => Int, {nullable:false})
-    evidence?: number;
+  @Field(() => Int, { nullable: false })
+  evidence?: number;
 }

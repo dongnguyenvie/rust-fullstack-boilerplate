@@ -8,52 +8,54 @@ import { GraphQLJSON } from 'graphql-type-json';
 
 @ObjectType()
 export class StoreTransaction {
+  @Field(() => ID, { nullable: false })
+  id!: string;
 
-    @Field(() => ID, {nullable:false})
-    id!: string;
+  @Field(() => String, { nullable: false })
+  userId!: string;
 
-    @Field(() => String, {nullable:false})
-    userId!: string;
+  @Field(() => SubscriptionStore, { nullable: false })
+  store!: string;
 
-    @Field(() => SubscriptionStore, {nullable:false})
-    store!: string;
+  @Field(() => String, { nullable: false })
+  productId!: string;
 
-    @Field(() => String, {nullable:false})
-    productId!: string;
+  @Field(() => String, { nullable: false })
+  originalTransactionId!: string;
 
-    @Field(() => String, {nullable:false})
-    originalTransactionId!: string;
+  /**
+   * Latest transaction id of the subscription (changes on every renewal).
+   */
+  @Field(() => String, {
+    description: 'Latest transaction id of the subscription (changes on every renewal).',
+    nullable: false,
+  })
+  transactionId!: string;
 
-    /**
-     * Latest transaction id of the subscription (changes on every renewal).
-     */
-    @Field(() => String, {description:'Latest transaction id of the subscription (changes on every renewal).',nullable:false})
-    transactionId!: string;
+  @Field(() => StoreEnvironment, { nullable: false })
+  environment!: string;
 
-    @Field(() => StoreEnvironment, {nullable:false})
-    environment!: string;
+  @Field(() => Date, { nullable: false })
+  purchasedAt!: Date;
 
-    @Field(() => Date, {nullable:false})
-    purchasedAt!: Date;
+  @Field(() => Date, { nullable: false })
+  expiresAt!: Date;
 
-    @Field(() => Date, {nullable:false})
-    expiresAt!: Date;
+  @Field(() => Boolean, { defaultValue: true, nullable: false })
+  autoRenew!: boolean;
 
-    @Field(() => Boolean, {defaultValue:true,nullable:false})
-    autoRenew!: boolean;
+  @Field(() => StoreTransactionStatus, { nullable: false })
+  status!: string;
 
-    @Field(() => StoreTransactionStatus, {nullable:false})
-    status!: string;
+  @Field(() => Date, { nullable: true })
+  revokedAt!: Date | null;
 
-    @Field(() => Date, {nullable:true})
-    revokedAt!: Date | null;
+  @Field(() => GraphQLJSON, { nullable: false })
+  payload!: any;
 
-    @Field(() => GraphQLJSON, {nullable:false})
-    payload!: any;
+  @Field(() => Date, { nullable: false })
+  createdAt!: Date;
 
-    @Field(() => Date, {nullable:false})
-    createdAt!: Date;
-
-    @Field(() => Date, {nullable:false})
-    updatedAt!: Date;
+  @Field(() => Date, { nullable: false })
+  updatedAt!: Date;
 }

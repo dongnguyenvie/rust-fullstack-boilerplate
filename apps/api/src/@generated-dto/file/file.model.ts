@@ -7,46 +7,45 @@ import { FileStatus } from '@repo/core';
 
 @ObjectType()
 export class File {
+  @Field(() => ID, { nullable: false })
+  id!: string;
 
-    @Field(() => ID, {nullable:false})
-    id!: string;
+  @Field(() => String, { nullable: false })
+  ownerUserId!: string;
 
-    @Field(() => String, {nullable:false})
-    ownerUserId!: string;
+  @Field(() => String, { nullable: false })
+  key!: string;
 
-    @Field(() => String, {nullable:false})
-    key!: string;
+  @Field(() => String, { nullable: false })
+  bucket!: string;
 
-    @Field(() => String, {nullable:false})
-    bucket!: string;
+  @Field(() => String, { nullable: false })
+  originalName!: string;
 
-    @Field(() => String, {nullable:false})
-    originalName!: string;
+  @Field(() => String, { nullable: false })
+  contentType!: string;
 
-    @Field(() => String, {nullable:false})
-    contentType!: string;
+  @Field(() => Int, { nullable: false })
+  size!: number;
 
-    @Field(() => Int, {nullable:false})
-    size!: number;
+  @Field(() => String, { nullable: true })
+  folder!: string | null;
 
-    @Field(() => String, {nullable:true})
-    folder!: string | null;
+  @Field(() => FileFeatureType, { nullable: false })
+  featureType!: string;
 
-    @Field(() => FileFeatureType, {nullable:false})
-    featureType!: string;
+  @Field(() => Boolean, { defaultValue: false, nullable: false })
+  isPublic!: boolean;
 
-    @Field(() => Boolean, {defaultValue:false,nullable:false})
-    isPublic!: boolean;
+  @Field(() => FileStatus, { defaultValue: 'PENDING', nullable: false })
+  status!: string;
 
-    @Field(() => FileStatus, {defaultValue:'PENDING',nullable:false})
-    status!: string;
+  @Field(() => String, { nullable: true })
+  etag!: string | null;
 
-    @Field(() => String, {nullable:true})
-    etag!: string | null;
+  @Field(() => Date, { nullable: false })
+  createdAt!: Date;
 
-    @Field(() => Date, {nullable:false})
-    createdAt!: Date;
-
-    @Field(() => Date, {nullable:false})
-    updatedAt!: Date;
+  @Field(() => Date, { nullable: false })
+  updatedAt!: Date;
 }
