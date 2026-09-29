@@ -1,16 +1,18 @@
 import type { MyProfileFieldsFragment } from '@/graphql/graphql';
-import { PHOTOS_MAX } from '@/features/photos';
 
 /** What the completion hint can ask for, most valuable first. */
 export type CompletionItem = 'photos' | 'bio' | 'interests' | 'lookingFor' | 'work' | 'school' | 'height';
 
+/** PRO-110: 4 usable photos count as done; fewer add nothing. */
+const PHOTOS_DONE = 4;
+
 /**
- * Client-side completion score for the profile header: photos weigh most (3 of 9 slots
- * filled counts as done), each optional field adds the same share. Not stored anywhere.
+ * Client-side completion score for the profile header (PRO-110): photos weigh most, then
+ * bio, interests, looking for, work, school and height. Not stored anywhere.
  */
 export function profileCompletion(profile: MyProfileFieldsFragment | null, photoCount: number) {
   const done: Record<CompletionItem, boolean> = {
-    photos: photoCount >= Math.min(4, PHOTOS_MAX),
+    photos: photoCount >= PHOTOS_DONE,
     bio: Boolean(profile?.bio),
     interests: (profile?.interests.length ?? 0) > 0,
     lookingFor: Boolean(profile?.lookingFor),

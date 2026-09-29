@@ -27,7 +27,7 @@ export function SubscriptionScreen() {
   }
 
   return (
-    <ScrollView className="bg-background" contentContainerClassName="gap-6 p-5 pb-12">
+    <ScrollView contentInsetAdjustmentBehavior="automatic" className="bg-background" contentContainerClassName="gap-6 p-5 pb-12">
       {payment ? (
         <View className="rounded-card bg-muted p-4">
           <Text className="font-semibold">{t('subscriptions.settings.paymentIssue')}</Text>

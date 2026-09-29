@@ -76,6 +76,7 @@ export default function SafetyCenterScreen() {
   return (
     <View className="flex-1 bg-background">
       <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
         contentContainerClassName="gap-6 p-5 pb-12"
         refreshControl={
           <RefreshControl refreshing={!!contacts.data && contacts.fetching} onRefresh={() => refetch({ requestPolicy: 'network-only' })} tintColor={BRAND} />

@@ -184,7 +184,7 @@ export default function EditProfileScreen() {
 
   return (
     <KeyboardAvoidingView className="flex-1 bg-background" behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={100}>
-      <ScrollView contentContainerClassName="gap-8 p-5 pb-32" keyboardShouldPersistTaps="handled">
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerClassName="gap-8 p-5 pb-32" keyboardShouldPersistTaps="handled">
         <Section title={t('profile.edit.photos')}>
           <SortablePhotoGrid grid={grid} />
         </Section>

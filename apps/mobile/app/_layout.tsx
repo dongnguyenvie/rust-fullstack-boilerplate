@@ -5,6 +5,7 @@ import { PortalHost } from '@rn-primitives/portal';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { LogBox } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -19,6 +20,9 @@ import { GraphqlProvider, refreshSession } from '@/lib/graphql';
 import { initSentry, useObservability, wrapWithSentry } from '@/lib/observability';
 
 initSentry();
+
+// NativeWind's css-interop reads `ImageBackground` from react-native at import time; the dev toast covers bottom buttons.
+LogBox.ignoreLogs(['ImageBackground is deprecated']);
 
 /** Signed-out, consent, onboarding and tabs groups; a guard flip sends the member to `index`, which redirects. */
 function RootStack() {

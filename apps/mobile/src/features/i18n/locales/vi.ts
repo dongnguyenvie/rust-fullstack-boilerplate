@@ -1,7 +1,7 @@
 import type { Resources } from './en';
 
 export const vi: Resources = {
-  common: { appName: 'Heart Flint', language: 'Ngôn ngữ', english: 'English', vietnamese: 'Tiếng Việt' },
+  common: { appName: 'Heart Flint', language: 'Ngôn ngữ', english: 'English', vietnamese: 'Tiếng Việt', back: 'Quay lại' },
   tabs: { discover: 'Khám phá', matches: 'Ghép đôi', chat: 'Trò chuyện', profile: 'Hồ sơ' },
   auth: {
     back: 'Quay lại',

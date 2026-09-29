@@ -42,7 +42,7 @@ export default function SignInMethodsScreen() {
   if (loading) return <ActivityIndicator className="mt-10" color={BRAND} />;
 
   return (
-    <ScrollView className="bg-background" contentContainerClassName="gap-6 p-5">
+    <ScrollView contentInsetAdjustmentBehavior="automatic" className="bg-background" contentContainerClassName="gap-6 p-5">
       <SettingsSection title={t('settings.methods.linked')}>
         {identities.map((identity, index) => (
           <SettingsRowWithSeparator key={identity.id} first={index === 0}>

@@ -90,23 +90,28 @@ export function ContactBlocksScreen() {
     const allSelected = contacts.length > 0 && selected.size === contacts.length;
     return (
       <View className="flex-1 bg-background">
-        <View className="gap-3 p-5 pb-2">
-          <Input value={search} onChangeText={setSearch} placeholder={t('safety.contacts.search')} />
-          <View className="flex-row items-center justify-between">
-            <Text className="text-sm text-muted-foreground">{t('safety.contacts.selected', { count: selected.size })}</Text>
-            <Button
-              variant="ghost"
-              size="sm"
-              onPress={() => setSelected(allSelected ? new Set() : new Set(contacts.flatMap((c) => (c.id ? [c.id] : []))))}
-            >
-              <Text>{t(allSelected ? 'safety.contacts.clearAll' : 'safety.contacts.selectAll')}</Text>
-            </Button>
-          </View>
-        </View>
         <FlatList
+          contentInsetAdjustmentBehavior="automatic"
           data={visible}
           keyExtractor={(c) => c.id ?? c.name ?? ''}
           contentContainerClassName="px-5 pb-6"
+          keyboardShouldPersistTaps="handled"
+          // In the list so the header inset applies to it too (iOS 26 translucent header).
+          ListHeaderComponent={
+            <View className="gap-3 pb-2 pt-5">
+              <Input value={search} onChangeText={setSearch} placeholder={t('safety.contacts.search')} />
+              <View className="flex-row items-center justify-between">
+                <Text className="text-sm text-muted-foreground">{t('safety.contacts.selected', { count: selected.size })}</Text>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onPress={() => setSelected(allSelected ? new Set() : new Set(contacts.flatMap((c) => (c.id ? [c.id] : []))))}
+                >
+                  <Text>{t(allSelected ? 'safety.contacts.clearAll' : 'safety.contacts.selectAll')}</Text>
+                </Button>
+              </View>
+            </View>
+          }
           ListEmptyComponent={<Text className="py-6 text-center text-muted-foreground">{t('safety.contacts.noContacts')}</Text>}
           renderItem={({ item }) => {
             const on = !!item.id && selected.has(item.id);
@@ -141,7 +146,7 @@ export function ContactBlocksScreen() {
     : null;
   return (
     <View className="flex-1 bg-background">
-      <ScrollView contentContainerClassName="gap-6 p-5 pb-12">
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerClassName="gap-6 p-5 pb-12">
         <SettingsSection title={t('safety.contacts.title')}>
           <Text className="pt-3 text-sm text-muted-foreground">{t('safety.contacts.intro')}</Text>
           <Text className="pt-2 text-sm text-muted-foreground">{t('safety.contacts.privacy')}</Text>

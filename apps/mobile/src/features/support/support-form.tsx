@@ -53,7 +53,7 @@ export function SupportForm({ initialCategory }: { initialCategory?: SupportCate
   }
 
   return (
-    <ScrollView className="bg-background" contentContainerClassName="gap-5 p-5 pb-12" keyboardShouldPersistTaps="handled">
+    <ScrollView contentInsetAdjustmentBehavior="automatic" className="bg-background" contentContainerClassName="gap-5 p-5 pb-12" keyboardShouldPersistTaps="handled">
       <Text className="text-muted-foreground">{t('support.intro')}</Text>
 
       <View className="gap-2">

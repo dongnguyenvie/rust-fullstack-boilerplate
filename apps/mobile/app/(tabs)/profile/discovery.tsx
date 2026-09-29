@@ -68,7 +68,7 @@ export default function DiscoverySettingsScreen() {
   const ageMaxLabel = ages[1]! >= DISCOVERY_LIMITS.ageMax ? `${DISCOVERY_LIMITS.ageMax}+` : String(ages[1]);
 
   return (
-    <ScrollView className="bg-background" contentContainerClassName="gap-4 p-5">
+    <ScrollView contentInsetAdjustmentBehavior="automatic" className="bg-background" contentContainerClassName="gap-4 p-5">
       <Card>
         <CardContent className="gap-4">
           <View className="flex-row justify-between">

@@ -37,7 +37,7 @@ export default function ProfilePreviewScreen() {
   const hidden = Math.max(0, grid.photos.length - card.photos.length);
 
   return (
-    <ScrollView className="bg-background" contentContainerClassName="gap-4 p-5">
+    <ScrollView contentInsetAdjustmentBehavior="automatic" className="bg-background" contentContainerClassName="gap-4 p-5">
       <ProfileCard profile={card} onOpen={() => setOpen(true)} />
       <Text className="text-center text-sm text-muted-foreground">{t('profile.preview.hint')}</Text>
       {hidden > 0 ? <Text className="text-center text-sm text-muted-foreground">{t('profile.preview.hiddenPhotos', { count: hidden })}</Text> : null}

@@ -62,7 +62,7 @@ export default function SettingsScreen() {
   const methods = identities.map((i) => t(`settings.methods.providers.${i.provider}`)).join(', ');
 
   return (
-    <ScrollView className="bg-background" contentContainerClassName="gap-6 p-5 pb-12">
+    <ScrollView contentInsetAdjustmentBehavior="automatic" className="bg-background" contentContainerClassName="gap-6 p-5 pb-12">
       <SettingsSection title={t('settings.sections.account')}>
         <SettingsRow label={t('settings.email.row')} value={email} onPress={() => router.push('/settings/email')} />
         <Separator />

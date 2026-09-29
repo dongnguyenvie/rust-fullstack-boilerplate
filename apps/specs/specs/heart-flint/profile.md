@@ -78,7 +78,9 @@ Modules: `profiles` (fields, onboarding, settings, pause, text rules) and `photo
   flight, then empty slots. An empty slot offers the library (multi-select up to
   the free slots) or the camera. Each image is resized to 1080 px on the long
   edge and re-encoded as JPEG 0.8 (EXIF dropped, PRO-21), then uploaded per
-  PRO-28 with per-tile progress. A failed tile shows the reason, Retry and
+  PRO-28 with per-tile progress. Uploads run in parallel but confirms run one at
+  a time in pick order, so the first picked photo takes the lower position (a
+  retry confirms after the uploads already queued). A failed tile shows the reason, Retry and
   Remove; a retry after a stored PUT only repeats the confirm. Pending photos
   carry "Under review", rejected ones the removal notice. Continue needs 2
   non-rejected photos and no upload in flight. The profile tab reuses the grid.
@@ -93,7 +95,7 @@ Modules: `profiles` (fields, onboarding, settings, pause, text rules) and `photo
 - **PRO-110** The Profile tab shows the main photo (first non-rejected), first
   name and age, a "Paused" badge while paused, and a completion card with a
   progress bar and one hint for the most valuable missing item. Completion is a
-  client-only score: 4+ photos 30 %, bio 20 %, interests 15 %, looking for 10 %,
+  client-only score: 4+ non-rejected photos 30 % (fewer add nothing), bio 20 %, interests 15 %, looking for 10 %,
   job title or company 10 %, school 8 %, height 7 %; the card is hidden at 100 %.
   A gear icon opens Settings ([Accounts](/specs/heart-flint/accounts), ACC-128).
 - **PRO-111** Edit profile, photos: the PRO-105 grid, plus drag to reorder: hold a

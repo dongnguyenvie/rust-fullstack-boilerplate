@@ -18,7 +18,7 @@ export default function NotificationSettingsScreen() {
   const { permission, request } = usePushPermission();
 
   return (
-    <ScrollView className="bg-background" contentContainerClassName="gap-6 p-5 pb-12">
+    <ScrollView contentInsetAdjustmentBehavior="automatic" className="bg-background" contentContainerClassName="gap-6 p-5 pb-12">
       {permission === 'denied' || permission === 'undetermined' ? (
         <View className="gap-3 rounded-lg border border-border bg-card p-4">
           <View className="flex-row items-center gap-3">

@@ -87,7 +87,7 @@ export default function MatchProfileScreen() {
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['bottom']}>
       {header}
-      <ScrollView contentContainerClassName="pb-28">
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerClassName="pb-28">
         <ProfileDetails profile={match.other} />
       </ScrollView>
       <View className="absolute inset-x-5 bottom-8">

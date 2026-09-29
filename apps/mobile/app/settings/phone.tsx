@@ -56,7 +56,7 @@ export default function ChangePhoneScreen() {
   const label = phone.startsWith('+') ? phone : `+${country.dialCode} ${phone}`;
 
   return (
-    <ScrollView className="bg-background" contentContainerClassName="gap-4 p-5" keyboardShouldPersistTaps="handled">
+    <ScrollView contentInsetAdjustmentBehavior="automatic" className="bg-background" contentContainerClassName="gap-4 p-5" keyboardShouldPersistTaps="handled">
       {!sent ? (
         <>
           <Text className="text-muted-foreground">{current ? t('settings.phone.current', { phone: current }) : t('settings.phone.none')}</Text>

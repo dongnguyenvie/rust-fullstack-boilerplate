@@ -42,7 +42,7 @@ export function LegalDocumentView({ document }: { document: LegalDocument }) {
     );
   }
   return (
-    <ScrollView className="bg-background" contentContainerClassName="gap-4 p-5 pb-12">
+    <ScrollView contentInsetAdjustmentBehavior="automatic" className="bg-background" contentContainerClassName="gap-4 p-5 pb-12">
       <Text className="text-xs text-muted-foreground">
         {t('legal.versionLine', { version: doc.version, date: formatLegalDate(doc.publishedAt, i18n.language) })}
       </Text>

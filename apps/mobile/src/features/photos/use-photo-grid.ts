@@ -1,5 +1,5 @@
 import { randomUUID } from 'expo-crypto';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useClient, useQuery, type CombinedError } from 'urql';
 import { readAuthError } from '@/features/auth';
 import type { PhotoFieldsFragment } from '@/graphql/graphql';
@@ -37,6 +37,8 @@ const apiError = (error: CombinedError | undefined) => new UploadError(error ? r
 /**
  * The member's photos plus uploads in flight, for the onboarding step and the profile tab.
  * Upload: resize → `createPhotoUpload` → PUT with progress → `confirmPhotoUpload` (PRO-28).
+ * PUTs run in parallel; confirms run one at a time in queue order, because the API appends each
+ * confirmed photo at the next position: picking two at once keeps the first picked one first.
  */
 export function usePhotoGrid() {
   const client = useClient();
@@ -44,6 +46,8 @@ export function usePhotoGrid() {
   const [uploads, setUploads] = useState<PhotoUpload[]>([]);
   const [removing, setRemoving] = useState<string | null>(null);
   const [errorCode, setErrorCode] = useState<string | null>(null);
+  /** Settles when the last queued upload is done confirming (or failed). */
+  const confirmTurn = useRef<Promise<void>>(Promise.resolve());
 
   const photos: PhotoFieldsFragment[] = [...(data?.myPhotos.data ?? [])].sort((a, b) => a.position - b.position);
   /** PRO-7: rejected photos keep their slot but do not count toward the minimum. */
@@ -60,6 +64,10 @@ export function usePhotoGrid() {
     async (upload: PhotoUpload) => {
       const { key } = upload;
       patch(key, { status: 'uploading', progress: upload.uploaded ? 1 : 0, errorCode: null });
+      // Reserve the confirm turn now, before any await, so it follows the queue order.
+      const previous = confirmTurn.current;
+      let release = () => {};
+      confirmTurn.current = new Promise((resolve) => (release = resolve));
       try {
         let uploaded = upload.uploaded;
         if (!uploaded) {
@@ -77,12 +85,16 @@ export function usePhotoGrid() {
           uploaded = { uploadId, width: image.width, height: image.height };
           patch(key, { uploaded, progress: 1 });
         }
+        await previous;
         const confirmed = await client.mutation(ConfirmPhotoUploadMutation, { input: uploaded }).toPromise();
         if (!confirmed.data) throw apiError(confirmed.error);
         await reload();
         setUploads((list) => list.filter((u) => u.key !== key));
       } catch (error) {
         patch(key, { status: 'failed', errorCode: error instanceof UploadError ? error.code : 'UNKNOWN' });
+      } finally {
+        // A failure before the turn still waits for it, so a later upload never jumps ahead.
+        void previous.then(release);
       }
     },
     [client, patch, reload],

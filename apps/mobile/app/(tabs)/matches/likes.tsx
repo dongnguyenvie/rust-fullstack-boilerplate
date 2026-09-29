@@ -1,7 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import { Heart } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
-import { FlatList, RefreshControl, View } from 'react-native';
+import { FlatList, RefreshControl, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
@@ -46,9 +46,9 @@ export default function LikesYouScreen() {
   let body;
   if (likes.status === 'loading') {
     body = (
-      <View className="p-4">
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerClassName="p-4" scrollEnabled={false}>
         <LikesGridSkeleton />
-      </View>
+      </ScrollView>
     );
   } else if (likes.status === 'error' || !data) {
     body = (
@@ -72,6 +72,7 @@ export default function LikesYouScreen() {
   } else if (data.unlocked) {
     body = (
       <FlatList
+        contentInsetAdjustmentBehavior="automatic"
         data={data.profiles}
         keyExtractor={(card) => card.profile.userId}
         numColumns={2}
@@ -87,6 +88,7 @@ export default function LikesYouScreen() {
   } else {
     body = (
       <FlatList
+        contentInsetAdjustmentBehavior="automatic"
         data={data.previews.map((preview, i) => ({ preview, key: String(i) }))}
         numColumns={2}
         columnWrapperClassName="justify-between"

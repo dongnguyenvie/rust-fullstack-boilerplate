@@ -17,7 +17,7 @@ export default function DataExportScreen() {
   const error = loadError ?? actionError;
 
   return (
-    <ScrollView className="bg-background" contentContainerClassName="gap-4 p-5 pb-12">
+    <ScrollView contentInsetAdjustmentBehavior="automatic" className="bg-background" contentContainerClassName="gap-4 p-5 pb-12">
       <Text>{t('settings.dataExport.hint')}</Text>
 
       {loading ? <ActivityIndicator /> : null}

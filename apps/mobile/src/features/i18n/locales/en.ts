@@ -1,5 +1,5 @@
 export const en = {
-  common: { appName: 'Heart Flint', language: 'Language', english: 'English', vietnamese: 'Tiếng Việt' },
+  common: { appName: 'Heart Flint', language: 'Language', english: 'English', vietnamese: 'Tiếng Việt', back: 'Back' },
   tabs: { discover: 'Discover', matches: 'Matches', chat: 'Chat', profile: 'Profile' },
   auth: {
     back: 'Back',
