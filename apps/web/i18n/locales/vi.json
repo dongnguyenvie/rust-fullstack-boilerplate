@@ -1775,6 +1775,19 @@
       "confirm": "Hủy tương hợp",
       "failed": "Không thể hủy tương hợp. Hãy kiểm tra kết nối và thử lại."
     },
+    "expiry": {
+      "soon": "Sắp hết hạn",
+      "expiresIn": "Hết hạn sau {time}",
+      "time": {
+        "daysHours": "{days} ngày {hours} giờ",
+        "hoursMinutes": "{hours} giờ {minutes} phút",
+        "minutes": "{minutes} phút"
+      },
+      "extend": "Gia hạn 24 giờ",
+      "extended": "Đã gia hạn tương hợp thêm 24 giờ.",
+      "notAllowed": "Không thể gia hạn tương hợp này.",
+      "failed": "Không thể gia hạn tương hợp. Hãy kiểm tra kết nối và thử lại."
+    },
     "likesYou": {
       "tile": "Lượt thích",
       "tileLabel": "{count} người thích bạn | {count} người thích bạn",

@@ -8,6 +8,9 @@ export type Celebration = {
   createdAt: string;
   isSuperLike: boolean;
   isNew?: boolean;
+  /** MAT-60: null = never expires; a swipe payload carries it too. */
+  expiresAt?: string | null;
+  canExtend?: boolean;
   other: MatchProfileFieldsFragment;
   /** For "Send a message" (MAT-11); fetched with `match(id)` when the payload lacks it. */
   conversationId?: string | null;

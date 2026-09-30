@@ -14,6 +14,8 @@ interface Strings {
   messagesBody: (count: number) => string;
   superLikeTitle: string;
   superLikeBody: string;
+  matchExpiringTitle: string;
+  matchExpiringBody: (name: string) => string;
   someone: string;
 }
 
@@ -25,6 +27,8 @@ const STRINGS: Record<PushLocale, Strings> = {
     messagesBody: (count) => `Sent ${count} messages`,
     superLikeTitle: 'Someone super liked you!',
     superLikeBody: 'Open Heart Flint to see.',
+    matchExpiringTitle: 'Your match is expiring',
+    matchExpiringBody: (name) => `Say hi to ${name} before your match ends.`,
     someone: 'Someone',
   },
   vi: {
@@ -34,6 +38,8 @@ const STRINGS: Record<PushLocale, Strings> = {
     messagesBody: (count) => `Đã gửi ${count} tin nhắn`,
     superLikeTitle: 'Có người vừa Super Like bạn!',
     superLikeBody: 'Mở Heart Flint để xem.',
+    matchExpiringTitle: 'Match của bạn sắp hết hạn',
+    matchExpiringBody: (name) => `Hãy chào ${name} trước khi match kết thúc.`,
     someone: 'Ai đó',
   },
 };
@@ -58,5 +64,7 @@ export function pushText(
       return { title: name, body: input.text?.trim() || s.photo };
     case NotificationType.SUPER_LIKE:
       return { title: s.superLikeTitle, body: s.superLikeBody };
+    case NotificationType.MATCH_EXPIRING:
+      return { title: s.matchExpiringTitle, body: s.matchExpiringBody(name) };
   }
 }

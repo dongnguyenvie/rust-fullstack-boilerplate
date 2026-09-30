@@ -45,10 +45,11 @@ export class Match {
   unmatchedBy!: string | null;
 
   /**
-   * unmatch | block | deleted | banned (MAT-2). Never shown to the other member.
+   * unmatch | block | deleted | banned | expired (MAT-2, MAT-62). Never shown to the other member.
    */
   @Field(() => String, {
-    description: 'unmatch | block | deleted | banned (MAT-2). Never shown to the other member.',
+    description:
+      'unmatch | block | deleted | banned | expired (MAT-2, MAT-62). Never shown to the other member.',
     nullable: true,
   })
   endedReason!: string | null;
@@ -66,4 +67,23 @@ export class Match {
 
   @Field(() => Date, { nullable: true })
   seenByHighAt!: Date | null;
+
+  /**
+   * MAT-60..64: when the match ends unless someone writes; null once a message is sent, and for older matches.
+   */
+  @Field(() => Date, {
+    description:
+      'MAT-60..64: when the match ends unless someone writes; null once a message is sent, and for older matches.',
+    nullable: true,
+  })
+  expiresAt!: Date | null;
+
+  /**
+   * MAT-64: the one extend per match.
+   */
+  @Field(() => Date, { description: 'MAT-64: the one extend per match.', nullable: true })
+  extendedAt!: Date | null;
+
+  @Field(() => String, { nullable: true })
+  extendedBy!: string | null;
 }

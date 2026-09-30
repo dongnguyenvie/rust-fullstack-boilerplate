@@ -321,6 +321,17 @@ export const vi: Resources = {
       cancel: 'Hủy',
       failed: 'Không hủy ghép đôi được. Thử lại.',
     },
+    expiry: {
+      soon: 'Sắp hết hạn',
+      in: 'Hết hạn sau {{time}}',
+      days: '{{days}} ngày {{hours}} giờ',
+      hours: '{{hours}} giờ {{minutes}} phút',
+      minutes: '{{minutes}} phút',
+      extend: 'Gia hạn 24 giờ',
+      extended: 'Đã gia hạn thêm 24 giờ.',
+      notAllowed: 'Không thể gia hạn ghép đôi này nữa.',
+      failed: 'Không gia hạn được ghép đôi này. Thử lại.',
+    },
   },
   chat: {
     title: 'Trò chuyện',

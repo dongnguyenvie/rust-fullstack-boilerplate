@@ -5,11 +5,13 @@ import { MemberGuard, type MemberPrincipal } from '@modules/auth/guards/member-a
 import { LikesYouOutput, MatchOutput, MatchPage, MatchRemoved } from './dtos/match.dto';
 import { LIKES_YOU_PAGE_SIZE, MATCH_TOPICS, MATCHES_PAGE_SIZE } from './matches.constants';
 import { MatchesService } from './matches.service';
+import { MatchExpiryService } from './match-expiry.service';
 
 @Resolver()
 export class MatchesResolver {
   constructor(
     private readonly matches: MatchesService,
+    private readonly expiry: MatchExpiryService,
     private readonly pubsub: PubSubService,
   ) {}
 
@@ -61,6 +63,13 @@ export class MatchesResolver {
   @Mutation(() => Boolean)
   unmatch(@CurrentUser() user: MemberPrincipal, @Args('matchId', { type: () => ID }) matchId: string) {
     return this.matches.unmatch(user.id, matchId);
+  }
+
+  /** MAT-64: +24 h on a match without messages, once per match. */
+  @MemberGuard()
+  @Mutation(() => MatchOutput)
+  extendMatch(@CurrentUser() user: MemberPrincipal, @Args('matchId', { type: () => ID }) matchId: string) {
+    return this.expiry.extend(user.id, matchId);
   }
 
   /** The member who liked first sees "It's a match" in an open app. */

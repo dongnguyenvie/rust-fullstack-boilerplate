@@ -319,6 +319,17 @@ export const en = {
       cancel: 'Cancel',
       failed: "Couldn't unmatch. Try again.",
     },
+    expiry: {
+      soon: 'Expires soon',
+      in: 'Expires in {{time}}',
+      days: '{{days}}d {{hours}}h',
+      hours: '{{hours}}h {{minutes}}m',
+      minutes: '{{minutes}}m',
+      extend: 'Extend 24 h',
+      extended: 'Extended by 24 hours.',
+      notAllowed: "This match can't be extended anymore.",
+      failed: "Couldn't extend this match. Try again.",
+    },
   },
   chat: {
     title: 'Chat',

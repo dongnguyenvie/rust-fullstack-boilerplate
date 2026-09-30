@@ -1,6 +1,6 @@
 ---
 title: Matching
-description: Match creation on mutual like (exactly once), the "It's a match" payload, match list order, likes-you for free and Gold members, and silent unmatch.
+description: Match creation on mutual like (exactly once), the "It's a match" payload, match list order, likes-you for free and Gold members, silent unmatch and expiring matches.
 order: 14
 depends_on: ['heart-flint/_index', 'heart-flint/discovery']
 ---
@@ -19,7 +19,7 @@ owned by `chats`). Principles: [P2, P3, P4, P5, P7](/specs/heart-flint/_index).
 - **MAT-2** The match row stores the pair ordered: `user_low_id < user_high_id`,
   with a unique constraint on `(user_low_id, user_high_id)` (P5.2). It also stores
   `created_at`, `is_super_like`, `unmatched_at`, `unmatched_by` (null for deletion
-  and ban), `ended_reason` (`unmatch` | `block` | `deleted` | `banned`) and
+  and ban), `ended_reason` (`unmatch` | `block` | `deleted` | `banned` | `expired`) and
   `seen_at` per member (`seen_at` and the conversation row arrive with chats). An
   active match has `unmatched_at is null`; "ended" below means `unmatched_at` is set.
 - **MAT-3** The transaction takes a transaction-scoped advisory lock on the pair
@@ -131,6 +131,56 @@ owned by `chats`). Principles: [P2, P3, P4, P5, P7](/specs/heart-flint/_index).
   can still report the other person after an unmatch (the safety spec defines
   the "report after unmatch" entry point); then they are purged.
 
+## Expiring matches
+
+Post-MVP (NOL-76). A new match has to be used: if nobody writes within the window,
+it ends quietly, like an unmatch nobody chose.
+
+- **MAT-60** Window: a match created after this feature ships stores
+  `expires_at = created_at + 48 hours`. Matches created before it have
+  `expires_at` null and never expire.
+- **MAT-61** Either member may write first (no gender rule). The first message
+  that becomes visible to the recipient (`message.sent`; a chat photo counts once
+  approved) sets `expires_at` to null for good; a match with messages never expires.
+- **MAT-62** At `expires_at` a delayed job (`matches.expire`, BullMQ queue `matches`)
+  ends the match through the unmatch path (MAT-30, MAT-31) with
+  `ended_reason = expired` and `unmatched_by` null: the conversation closes, both
+  apps get the generic `matchRemoved`, and nobody gets a push, email or notice.
+  The job re-reads the row: it does nothing if the match already ended, if
+  `expires_at` moved later (an extend schedules its own job) or became null, or if
+  the conversation already has a message (then it clears `expires_at`). An hourly
+  sweep ends any due match a lost job missed.
+- **MAT-63** An expired pair is like any ended pair (MAT-6): they never match
+  again and never meet in discovery again (DIS-3).
+- **MAT-64** Extend: `extendMatch(matchId)` adds 24 hours to `expires_at`. Free,
+  either member, **once per match** (`extended_at`, `extended_by` are stored).
+  Fails with `NOT_FOUND` for an ended or foreign match, `EXTEND_NOT_ALLOWED` when the
+  match has no `expires_at` (it has messages, or predates MAT-60), was already
+  extended, or `expires_at` has passed. Returns the updated `MatchOutput`. The other
+  member sees the new time on the next list fetch.
+- **MAT-65** Reminder: 3 hours before `expires_at` both members get a
+  `match_expiring` push (see [Notifications](/specs/heart-flint/notifications)), once
+  per expiry time; an extend schedules a new reminder for the new time. It is skipped
+  at send time when the match ended, has a message, or its `expires_at` changed, and
+  it follows the member's `newMatch` toggle (NTF-13) and the quiet rules.
+- **MAT-66** API: `MatchOutput.expiresAt: DateTime` (null = never expires) and
+  `MatchOutput.canExtend: Boolean` (MAT-64 would succeed now). Events: `match.created`
+  carries `expiresAt`; `extendMatch` emits `match.extended`
+  (`matchId`, pair, `extendedBy`, `expiresAt`).
+- **MAT-67** Clients, mobile and web, in "New matches": each photo with
+  `expiresAt` has a countdown ring (the arc is the time left out of 48 hours, or 72
+  after an extend) and, under 6 hours left, an "Expires soon" label instead of the
+  name. The match profile shows "Expires in {time}" and, when `canExtend`, an
+  "Extend 24 h" button; after a success the list refetches. A match that expires
+  while on screen leaves through `matchRemoved` like an unmatch. The "Messages"
+  section never shows a countdown.
+  Clients treat a match as extended when `expiresAt - createdAt` exceeds 48 hours.
+  The ring replaces the photo border (super-like colour kept) and turns to the
+  warning colour with "Expires soon"; times read "1d 3h", "5h 20m" or "12m", rounded
+  up. The countdown runs on the device clock and ticks once a minute; the server's
+  `expires_at` is what counts. A match from the member's own swipe (`SwipeMatch`)
+  has no expiry fields and gets its ring on the next list fetch.
+
 ## Mobile client
 
 - **MAT-50** "It's a match" is a full-screen modal over the tabs: my first photo
@@ -167,3 +217,4 @@ owned by `chats`). Principles: [P2, P3, P4, P5, P7](/specs/heart-flint/_index).
 |---|---|
 | `NOT_FOUND` | any match id that is ended, foreign or blocked (P3.4) |
 | `ENTITLEMENT_REQUIRED` | MAT-28 identities for non-Gold |
+| `EXTEND_NOT_ALLOWED` | MAT-64 |

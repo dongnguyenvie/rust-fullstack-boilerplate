@@ -1775,6 +1775,19 @@
       "confirm": "Unmatch",
       "failed": "Couldn't unmatch. Check your connection and try again."
     },
+    "expiry": {
+      "soon": "Expires soon",
+      "expiresIn": "Expires in {time}",
+      "time": {
+        "daysHours": "{days}d {hours}h",
+        "hoursMinutes": "{hours}h {minutes}m",
+        "minutes": "{minutes}m"
+      },
+      "extend": "Extend 24 h",
+      "extended": "Match extended by 24 hours.",
+      "notAllowed": "This match can't be extended.",
+      "failed": "Couldn't extend the match. Check your connection and try again."
+    },
     "likesYou": {
       "tile": "Likes",
       "tileLabel": "{count} person likes you | {count} people like you",

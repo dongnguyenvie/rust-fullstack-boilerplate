@@ -60,13 +60,14 @@ type Documents = {
     "\n  query LegalDocument($type: LegalDocumentType!, $locale: LegalLocale!) {\n    legalDocument(type: $type, locale: $locale) {\n      id\n      type\n      locale\n      version\n      publishedAt\n      content\n    }\n  }\n": typeof types.LegalDocumentDocument,
     "\n  query LegalVersions {\n    legalDocumentVersions {\n      type\n      version\n      publishedAt\n    }\n  }\n": typeof types.LegalVersionsDocument,
     "\n  fragment MatchProfileFields on PublicProfile {\n    userId\n    firstName\n    age\n    distanceKm\n    passportPlace {\n      id\n      name\n      countryName\n    }\n    gender\n    photos {\n      id\n      url\n    }\n    bio\n    interests\n    jobTitle\n    company\n    school\n    heightCm\n    lookingFor\n    smoking\n    drinking\n    workout\n    pets\n    diet\n    zodiac\n    religion\n    recentlyActive\n    verified\n  }\n": typeof types.MatchProfileFieldsFragmentDoc,
-    "\n  fragment MatchFields on MatchOutput {\n    id\n    createdAt\n    isSuperLike\n    isNew\n    conversationId\n    unreadCount\n    lastMessage {\n      id\n    }\n    other {\n      ...MatchProfileFields\n    }\n  }\n": typeof types.MatchFieldsFragmentDoc,
+    "\n  fragment MatchFields on MatchOutput {\n    id\n    createdAt\n    isSuperLike\n    isNew\n    expiresAt\n    canExtend\n    conversationId\n    unreadCount\n    lastMessage {\n      id\n    }\n    other {\n      ...MatchProfileFields\n    }\n  }\n": typeof types.MatchFieldsFragmentDoc,
     "\n  query UnseenMatches {\n    unseenMatches {\n      ...MatchFields\n    }\n  }\n": typeof types.UnseenMatchesDocument,
     "\n  mutation MarkMatchSeen($matchId: ID!) {\n    markMatchSeen(matchId: $matchId)\n  }\n": typeof types.MarkMatchSeenDocument,
     "\n  query Matches($first: Int!, $after: String) {\n    matches(first: $first, after: $after) {\n      items {\n        ...MatchFields\n      }\n      nextCursor\n    }\n  }\n": typeof types.MatchesDocument,
     "\n  query Match($id: ID!) {\n    match(id: $id) {\n      ...MatchFields\n    }\n  }\n": typeof types.MatchDocument,
     "\n  query LikesYou($first: Int!, $after: String) {\n    likesYou(first: $first, after: $after) {\n      count\n      unlocked\n      nextCursor\n      previews {\n        imageUrl\n      }\n      profiles {\n        isSuperLike\n        likedAt\n        profile {\n          ...MatchProfileFields\n        }\n      }\n    }\n  }\n": typeof types.LikesYouDocument,
     "\n  mutation LikesYouSwipe($targetId: ID!, $action: SwipeAction!) {\n    swipe(targetId: $targetId, action: $action) {\n      swipe {\n        id\n      }\n      match {\n        id\n        createdAt\n        isSuperLike\n        conversationId\n        other {\n          ...MatchProfileFields\n        }\n      }\n    }\n  }\n": typeof types.LikesYouSwipeDocument,
+    "\n  mutation ExtendMatch($matchId: ID!) {\n    extendMatch(matchId: $matchId) {\n      id\n      expiresAt\n      canExtend\n    }\n  }\n": typeof types.ExtendMatchDocument,
     "\n  mutation Unmatch($matchId: ID!) {\n    unmatch(matchId: $matchId)\n  }\n": typeof types.UnmatchDocument,
     "\n  query MyMainPhoto {\n    myPhotos {\n      data {\n        id\n        url\n      }\n    }\n  }\n": typeof types.MyMainPhotoDocument,
     "\n  subscription MatchCreated {\n    matchCreated {\n      ...MatchFields\n    }\n  }\n": typeof types.MatchCreatedDocument,
@@ -182,13 +183,14 @@ const documents: Documents = {
     "\n  query LegalDocument($type: LegalDocumentType!, $locale: LegalLocale!) {\n    legalDocument(type: $type, locale: $locale) {\n      id\n      type\n      locale\n      version\n      publishedAt\n      content\n    }\n  }\n": types.LegalDocumentDocument,
     "\n  query LegalVersions {\n    legalDocumentVersions {\n      type\n      version\n      publishedAt\n    }\n  }\n": types.LegalVersionsDocument,
     "\n  fragment MatchProfileFields on PublicProfile {\n    userId\n    firstName\n    age\n    distanceKm\n    passportPlace {\n      id\n      name\n      countryName\n    }\n    gender\n    photos {\n      id\n      url\n    }\n    bio\n    interests\n    jobTitle\n    company\n    school\n    heightCm\n    lookingFor\n    smoking\n    drinking\n    workout\n    pets\n    diet\n    zodiac\n    religion\n    recentlyActive\n    verified\n  }\n": types.MatchProfileFieldsFragmentDoc,
-    "\n  fragment MatchFields on MatchOutput {\n    id\n    createdAt\n    isSuperLike\n    isNew\n    conversationId\n    unreadCount\n    lastMessage {\n      id\n    }\n    other {\n      ...MatchProfileFields\n    }\n  }\n": types.MatchFieldsFragmentDoc,
+    "\n  fragment MatchFields on MatchOutput {\n    id\n    createdAt\n    isSuperLike\n    isNew\n    expiresAt\n    canExtend\n    conversationId\n    unreadCount\n    lastMessage {\n      id\n    }\n    other {\n      ...MatchProfileFields\n    }\n  }\n": types.MatchFieldsFragmentDoc,
     "\n  query UnseenMatches {\n    unseenMatches {\n      ...MatchFields\n    }\n  }\n": types.UnseenMatchesDocument,
     "\n  mutation MarkMatchSeen($matchId: ID!) {\n    markMatchSeen(matchId: $matchId)\n  }\n": types.MarkMatchSeenDocument,
     "\n  query Matches($first: Int!, $after: String) {\n    matches(first: $first, after: $after) {\n      items {\n        ...MatchFields\n      }\n      nextCursor\n    }\n  }\n": types.MatchesDocument,
     "\n  query Match($id: ID!) {\n    match(id: $id) {\n      ...MatchFields\n    }\n  }\n": types.MatchDocument,
     "\n  query LikesYou($first: Int!, $after: String) {\n    likesYou(first: $first, after: $after) {\n      count\n      unlocked\n      nextCursor\n      previews {\n        imageUrl\n      }\n      profiles {\n        isSuperLike\n        likedAt\n        profile {\n          ...MatchProfileFields\n        }\n      }\n    }\n  }\n": types.LikesYouDocument,
     "\n  mutation LikesYouSwipe($targetId: ID!, $action: SwipeAction!) {\n    swipe(targetId: $targetId, action: $action) {\n      swipe {\n        id\n      }\n      match {\n        id\n        createdAt\n        isSuperLike\n        conversationId\n        other {\n          ...MatchProfileFields\n        }\n      }\n    }\n  }\n": types.LikesYouSwipeDocument,
+    "\n  mutation ExtendMatch($matchId: ID!) {\n    extendMatch(matchId: $matchId) {\n      id\n      expiresAt\n      canExtend\n    }\n  }\n": types.ExtendMatchDocument,
     "\n  mutation Unmatch($matchId: ID!) {\n    unmatch(matchId: $matchId)\n  }\n": types.UnmatchDocument,
     "\n  query MyMainPhoto {\n    myPhotos {\n      data {\n        id\n        url\n      }\n    }\n  }\n": types.MyMainPhotoDocument,
     "\n  subscription MatchCreated {\n    matchCreated {\n      ...MatchFields\n    }\n  }\n": types.MatchCreatedDocument,
@@ -459,7 +461,7 @@ export function graphql(source: "\n  fragment MatchProfileFields on PublicProfil
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  fragment MatchFields on MatchOutput {\n    id\n    createdAt\n    isSuperLike\n    isNew\n    conversationId\n    unreadCount\n    lastMessage {\n      id\n    }\n    other {\n      ...MatchProfileFields\n    }\n  }\n"): (typeof documents)["\n  fragment MatchFields on MatchOutput {\n    id\n    createdAt\n    isSuperLike\n    isNew\n    conversationId\n    unreadCount\n    lastMessage {\n      id\n    }\n    other {\n      ...MatchProfileFields\n    }\n  }\n"];
+export function graphql(source: "\n  fragment MatchFields on MatchOutput {\n    id\n    createdAt\n    isSuperLike\n    isNew\n    expiresAt\n    canExtend\n    conversationId\n    unreadCount\n    lastMessage {\n      id\n    }\n    other {\n      ...MatchProfileFields\n    }\n  }\n"): (typeof documents)["\n  fragment MatchFields on MatchOutput {\n    id\n    createdAt\n    isSuperLike\n    isNew\n    expiresAt\n    canExtend\n    conversationId\n    unreadCount\n    lastMessage {\n      id\n    }\n    other {\n      ...MatchProfileFields\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -484,6 +486,10 @@ export function graphql(source: "\n  query LikesYou($first: Int!, $after: String
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation LikesYouSwipe($targetId: ID!, $action: SwipeAction!) {\n    swipe(targetId: $targetId, action: $action) {\n      swipe {\n        id\n      }\n      match {\n        id\n        createdAt\n        isSuperLike\n        conversationId\n        other {\n          ...MatchProfileFields\n        }\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation LikesYouSwipe($targetId: ID!, $action: SwipeAction!) {\n    swipe(targetId: $targetId, action: $action) {\n      swipe {\n        id\n      }\n      match {\n        id\n        createdAt\n        isSuperLike\n        conversationId\n        other {\n          ...MatchProfileFields\n        }\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation ExtendMatch($matchId: ID!) {\n    extendMatch(matchId: $matchId) {\n      id\n      expiresAt\n      canExtend\n    }\n  }\n"): (typeof documents)["\n  mutation ExtendMatch($matchId: ID!) {\n    extendMatch(matchId: $matchId) {\n      id\n      expiresAt\n      canExtend\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

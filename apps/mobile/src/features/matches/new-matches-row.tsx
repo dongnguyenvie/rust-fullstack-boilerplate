@@ -2,8 +2,10 @@ import { Image } from 'expo-image';
 import { Heart, User } from 'lucide-react-native';
 import { FlatList, Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import Svg, { Circle } from 'react-native-svg';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
+import { expiryOf, formatExpiry, useMinuteClock, type Expiry } from './expiry';
 import { likesCount } from './format';
 import { useClient } from 'urql';
 import { markMatchSeen, type Match } from './matches-store';
@@ -26,11 +28,49 @@ function LikesYouTile({ count, imageUrl, onPress }: { count: number | null; imag
   );
 }
 
-function MatchAvatar({ match, onPress }: { match: Match; onPress: () => void }) {
+const AVATAR = 80;
+const RING = 3;
+const RING_RADIUS = (AVATAR - RING) / 2;
+const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
+const LIKE = '#21D07C';
+const SUPER_LIKE = '#3CA3E8';
+const SOON = '#F06795';
+
+/** MAT-67: the arc is the time left of the window; super-like matches keep their blue. */
+function CountdownRing({ expiry, superLike }: { expiry: Expiry; superLike: boolean }) {
+  const color = expiry.soon ? SOON : superLike ? SUPER_LIKE : LIKE;
+  const c = AVATAR / 2;
+  return (
+    <Svg width={AVATAR} height={AVATAR} style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }} pointerEvents="none">
+      <Circle cx={c} cy={c} r={RING_RADIUS} stroke={color} strokeOpacity={0.2} strokeWidth={RING} fill="none" />
+      <Circle
+        cx={c}
+        cy={c}
+        r={RING_RADIUS}
+        stroke={color}
+        strokeWidth={RING}
+        fill="none"
+        strokeLinecap="round"
+        strokeDasharray={RING_LENGTH}
+        strokeDashoffset={RING_LENGTH * (1 - expiry.fraction)}
+      />
+    </Svg>
+  );
+}
+
+function MatchAvatar({ match, now, onPress }: { match: Match; now: number; onPress: () => void }) {
   const { t } = useTranslation();
   const photo = match.other.photos[0]?.url;
   const client = useClient();
   const name = match.other.firstName ?? '';
+  const expiry = expiryOf(match, now);
+  const picture = photo ? (
+    <Image source={{ uri: photo }} style={{ width: '100%', height: '100%' }} contentFit="cover" transition={150} />
+  ) : (
+    <View className="flex-1 items-center justify-center">
+      <User size={32} color="#757E90" />
+    </View>
+  );
   return (
     <Pressable
       className="w-20 items-center gap-1"
@@ -38,17 +78,18 @@ function MatchAvatar({ match, onPress }: { match: Match; onPress: () => void }) 
         if (match.isNew) markMatchSeen(client, match.id);
         onPress();
       }}
-      aria-label={name}
+      aria-label={expiry ? `${name}, ${t('matches.expiry.in', { time: formatExpiry(expiry.left, t) })}` : name}
     >
-      <View className={`size-20 overflow-hidden rounded-full border-2 ${match.isSuperLike ? 'border-super-like' : 'border-like'} bg-muted`}>
-        {photo ? (
-          <Image source={{ uri: photo }} style={{ width: '100%', height: '100%' }} contentFit="cover" transition={150} />
-        ) : (
-          <View className="flex-1 items-center justify-center">
-            <User size={32} color="#757E90" />
-          </View>
-        )}
-      </View>
+      {expiry ? (
+        <View className="size-20 items-center justify-center">
+          <View className="size-[70px] overflow-hidden rounded-full bg-muted">{picture}</View>
+          <CountdownRing expiry={expiry} superLike={match.isSuperLike} />
+        </View>
+      ) : (
+        <View className={`size-20 overflow-hidden rounded-full border-2 ${match.isSuperLike ? 'border-super-like' : 'border-like'} bg-muted`}>
+          {picture}
+        </View>
+      )}
       {match.isNew ? <View className="absolute right-1 top-1 size-4 rounded-full border-2 border-background bg-brand" /> : null}
       {match.other.recentlyActive ? (
         <View
@@ -56,9 +97,15 @@ function MatchAvatar({ match, onPress }: { match: Match; onPress: () => void }) 
           aria-label={t('profileCard.recentlyActive')}
         />
       ) : null}
-      <Text className="text-sm font-semibold" numberOfLines={1}>
-        {name}
-      </Text>
+      {expiry?.soon ? (
+        <Text className="text-xs font-semibold text-pass" numberOfLines={1}>
+          {t('matches.expiry.soon')}
+        </Text>
+      ) : (
+        <Text className="text-sm font-semibold" numberOfLines={1}>
+          {name}
+        </Text>
+      )}
     </Pressable>
   );
 }
@@ -81,6 +128,8 @@ export function NewMatchesRow({
   onMatch: (match: Match) => void;
   onEndReached: () => void;
 }) {
+  // MAT-67: one clock for the whole row, only while some match counts down.
+  const now = useMinuteClock(matches.some((m) => !!m.expiresAt));
   const items: Item[] = [
     { kind: 'likes' },
     ...(loading ? [0, 1, 2, 3].map((key) => ({ kind: 'skeleton' as const, key })) : matches.map((match) => ({ kind: 'match' as const, match }))),
@@ -89,6 +138,7 @@ export function NewMatchesRow({
     <FlatList
       horizontal
       data={items}
+      extraData={now}
       keyExtractor={(item) => (item.kind === 'match' ? item.match.id : item.kind === 'skeleton' ? `s${item.key}` : 'likes')}
       showsHorizontalScrollIndicator={false}
       contentContainerClassName="gap-3 px-5"
@@ -103,7 +153,7 @@ export function NewMatchesRow({
               <Skeleton className="h-3 w-12" />
             </View>
           );
-        return <MatchAvatar match={item.match} onPress={() => onMatch(item.match)} />;
+        return <MatchAvatar match={item.match} now={now} onPress={() => onMatch(item.match)} />;
       }}
     />
   );

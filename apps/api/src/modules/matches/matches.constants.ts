@@ -4,6 +4,8 @@ export const MATCH_EVENTS = {
   created: 'match.created',
   /** A match ended (unmatch, block, deletion or ban); emitted once per match. */
   unmatched: 'match.unmatched',
+  /** MAT-64: a member extended the expiry; notifications schedules the new reminder. */
+  extended: 'match.extended',
 } as const;
 
 /** GraphQL subscription topics on the Redis pub/sub. */
@@ -17,11 +19,14 @@ export enum MatchEndedReason {
   BLOCK = 'block',
   DELETED = 'deleted',
   BANNED = 'banned',
+  /** MAT-62: nobody wrote before `expires_at`. */
+  EXPIRED = 'expired',
 }
 
 export const MATCH_ERRORS = {
   notFound: 'NOT_FOUND',
   entitlementRequired: 'ENTITLEMENT_REQUIRED',
+  extendNotAllowed: 'EXTEND_NOT_ALLOWED',
 } as const;
 export type MatchErrorCode = (typeof MATCH_ERRORS)[keyof typeof MATCH_ERRORS];
 
@@ -40,6 +45,23 @@ export const LIKES_YOU_PREVIEW_COUNT = 10;
 export const LIKES_YOU_BLUR_WIDTH_PX = 48;
 export const LIKES_YOU_BLUR_SIGMA = 8;
 
+/** MAT-60..65: expiring matches. */
+export const MATCH_EXPIRY = {
+  windowMs: 48 * 60 * 60 * 1000,
+  extendMs: 24 * 60 * 60 * 1000,
+  /** MAT-65: the reminder push goes out this long before `expires_at`. */
+  reminderLeadMs: 3 * 60 * 60 * 1000,
+  /** MAT-62: the backstop sweep ends at most this many due matches per run. */
+  sweepBatch: 500,
+} as const;
+
+/** MAT-62: delayed job at `expires_at`; the job id carries the time so an extend gets a new job. */
+export interface ExpireMatchJob {
+  matchId: string;
+  /** `expires_at` in ms when the job was scheduled. */
+  expiresAt: number;
+}
+
 export interface MatchCreatedEvent {
   matchId: string;
   userLowId: string;
@@ -50,6 +72,17 @@ export interface MatchCreatedEvent {
   firstSwiperId: string;
   isSuperLike: boolean;
   createdAt: Date;
+  /** MAT-60: null for a match that never expires. */
+  expiresAt: Date | null;
+}
+
+/** MAT-64. */
+export interface MatchExtendedEvent {
+  matchId: string;
+  userLowId: string;
+  userHighId: string;
+  extendedBy: string;
+  expiresAt: Date;
 }
 
 export interface MatchUnmatchedEvent {

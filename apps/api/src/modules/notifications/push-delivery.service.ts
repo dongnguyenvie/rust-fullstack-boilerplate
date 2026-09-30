@@ -27,6 +27,8 @@ const PREFERENCE_FIELD = {
   [NotificationType.NEW_MATCH]: 'newMatch',
   [NotificationType.NEW_MESSAGE]: 'newMessage',
   [NotificationType.SUPER_LIKE]: 'superLike',
+  // MAT-65: the expiry reminder follows the new-match toggle.
+  [NotificationType.MATCH_EXPIRING]: 'newMatch',
 } as const;
 
 /**
@@ -150,6 +152,16 @@ export class PushDeliveryService {
       const match = await this.prisma.match.findUnique({ where: { id: job.matchId }, select: { unmatchedAt: true } });
       return !!match && !match.unmatchedAt;
     }
+    if (job.type === NotificationType.MATCH_EXPIRING) {
+      // MAT-65: still due at the queued time, and nobody has written yet.
+      const match = await this.prisma.match.findUnique({ where: { id: job.matchId }, select: { unmatchedAt: true, expiresAt: true } });
+      if (!match || match.unmatchedAt || match.expiresAt?.getTime() !== job.expiresAt) return false;
+      const written = await this.prisma.conversation.findFirst({
+        where: { matchId: job.matchId, lastMessageId: { not: null } },
+        select: { id: true },
+      });
+      return !written;
+    }
     if (job.type === NotificationType.NEW_MESSAGE) {
       const conversation = await this.prisma.conversation.findUnique({
         where: { id: job.conversationId },
@@ -192,7 +204,7 @@ export class PushDeliveryService {
   }
 
   private target(job: PushJob): string {
-    if (job.type === NotificationType.NEW_MATCH) return deepLink.match(job.matchId!);
+    if (job.type === NotificationType.NEW_MATCH || job.type === NotificationType.MATCH_EXPIRING) return deepLink.match(job.matchId!);
     if (job.type === NotificationType.NEW_MESSAGE) return deepLink.chat(job.conversationId!);
     return deepLink.discover();
   }

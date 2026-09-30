@@ -1,5 +1,5 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { EllipsisVertical, MessageCircle } from 'lucide-react-native';
+import { Clock, EllipsisVertical, MessageCircle } from 'lucide-react-native';
 import { useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -10,7 +10,20 @@ import { Text } from '@/components/ui/text';
 import { readAuthError } from '@/features/auth';
 import { closeConversation, useOpenMatchChat } from '@/features/chat';
 import { Toast, useToast } from '@/features/discover';
-import { findMatch, MatchMenu, MatchQuery, removeMatch, UnmatchDialog, UnmatchMutation, useMatches } from '@/features/matches';
+import {
+  ExtendMatchMutation,
+  expiryOf,
+  findMatch,
+  formatExpiry,
+  MatchMenu,
+  MatchQuery,
+  patchMatch,
+  removeMatch,
+  UnmatchDialog,
+  UnmatchMutation,
+  useMatches,
+  useMinuteClock,
+} from '@/features/matches';
 import { nameAge, ProfileDetails } from '@/features/profile-card';
 import { useSafetyFlow } from '@/features/safety';
 
@@ -27,6 +40,9 @@ export default function MatchProfileScreen() {
   const listed = findMatch(matchId);
   const [fetched] = useQuery({ query: MatchQuery, variables: { id: matchId }, pause: !!listed });
   const [unmatchState, unmatch] = useMutation(UnmatchMutation);
+  const [extendState, extend] = useMutation(ExtendMatchMutation);
+  /** MAT-64: my extend, shown at once even when the match came from `match(id)` rather than the list. */
+  const [extended, setExtended] = useState<{ expiresAt?: string | null; canExtend: boolean } | null>(null);
   const [menu, setMenu] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const safety = useSafetyFlow({ onDone: () => router.back(), onError: toast.show });
@@ -34,6 +50,10 @@ export default function MatchProfileScreen() {
   const held = useRef(listed ?? fetched.data?.match);
   const match = listed ?? fetched.data?.match ?? (safety.reporting ? held.current : undefined);
   if (match) held.current = match;
+  const expiresAt = extended ? extended.expiresAt : match?.expiresAt;
+  const canExtend = extended ? extended.canExtend : !!match?.canExtend;
+  const now = useMinuteClock(!!expiresAt);
+  const expiry = match ? expiryOf({ createdAt: match.createdAt, expiresAt }, now) : null;
   // SAF-3: once blocked the member is gone from every list; this screen leaves too.
   const target = match
     ? { userId: match.other.userId, matchId, conversationId: match.conversationId, name: match.other.firstName ?? '', context: 'MATCH' as const }
@@ -50,6 +70,36 @@ export default function MatchProfileScreen() {
       return;
     }
     toast.show(t('matches.unmatch.failed'));
+  }
+
+  async function extendMatch() {
+    const { data, error } = await extend({ matchId });
+    if (data?.extendMatch) {
+      const next = { expiresAt: data.extendMatch.expiresAt, canExtend: data.extendMatch.canExtend };
+      setExtended(next);
+      patchMatch(matchId, next);
+      void refresh(true);
+      toast.show(t('matches.expiry.extended'));
+      return;
+    }
+    const code = error ? readAuthError(error).code : 'UNKNOWN';
+    if (code === 'EXTEND_NOT_ALLOWED') {
+      // Already extended (maybe by the other member), a message landed, or it is due: refetch the truth.
+      setExtended({ expiresAt, canExtend: false });
+      patchMatch(matchId, { canExtend: false });
+      void refresh(true);
+      toast.show(t('matches.expiry.notAllowed'));
+      return;
+    }
+    if (code === 'NOT_FOUND') {
+      // It ended meanwhile (expired, or the other side unmatched): it is gone either way.
+      removeMatch(matchId);
+      closeConversation({ matchId });
+      void refresh(true);
+      toast.show(t('matches.profile.gone'));
+      return;
+    }
+    toast.show(t('matches.expiry.failed'));
   }
 
   const header = (
@@ -87,10 +137,24 @@ export default function MatchProfileScreen() {
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['bottom']}>
       {header}
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerClassName="pb-28">
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerClassName={expiry ? 'pb-48' : 'pb-28'}>
         <ProfileDetails profile={match.other} />
       </ScrollView>
-      <View className="absolute inset-x-5 bottom-8">
+      <View className="absolute inset-x-5 bottom-8 gap-3">
+        {expiry ? (
+          // MAT-67: how long the match stays open, and the one free extend.
+          <View className="flex-row items-center gap-3 rounded-card bg-muted px-4 py-3">
+            <Clock size={18} color={expiry.soon ? '#F06795' : BRAND} />
+            <Text className={`flex-1 font-semibold ${expiry.soon ? 'text-pass' : 'text-foreground'}`} numberOfLines={1}>
+              {t('matches.expiry.in', { time: formatExpiry(expiry.left, t) })}
+            </Text>
+            {canExtend ? (
+              <Button variant="outline" size="sm" onPress={() => void extendMatch()} disabled={extendState.fetching}>
+                {extendState.fetching ? <ActivityIndicator color={BRAND} /> : <Text>{t('matches.expiry.extend')}</Text>}
+              </Button>
+            ) : null}
+          </View>
+        ) : null}
         <Button onPress={() => void openChat(matchId, match.conversationId)}>
           <MessageCircle size={18} color="#FFFFFF" />
           <Text>{t('matches.profile.message')}</Text>

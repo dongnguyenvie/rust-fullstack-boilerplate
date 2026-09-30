@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { ArrowLeft, HeartOff, MessageCircle } from 'lucide-vue-next';
+import { ArrowLeft, HeartOff, Hourglass, MessageCircle } from 'lucide-vue-next';
 import { useMutation, useQuery } from 'villus';
 import { ROUTES } from '~/config/routes';
-import { MarkMatchSeenDocument, MatchDocument, ReportContext } from '~/graphql/graphql';
+import { ExtendMatchDocument, MarkMatchSeenDocument, MatchDocument, ReportContext } from '~/graphql/graphql';
 import { AnalyticsEvent, track } from '~/modules/analytics/analytics';
 import { operationFailure } from '~/modules/auth/auth-errors';
-import { toCard } from '~/modules/matches/matches-types';
+import { matchExpiry, timeLeftParts, toCard } from '~/modules/matches/matches-types';
+import { pushAlert } from '~/stores/alerts-store';
 
 definePageMeta({ layout: 'app' });
 
@@ -33,6 +34,31 @@ onMounted(() => {
   track(AnalyticsEvent.PROFILE_OPENED, { source: 'match' });
   void markSeen.execute({ matchId: id.value });
 });
+
+// MAT-67: "Expires in {time}" and, once per match, "Extend 24 h".
+const now = useMinuteClock();
+const expiry = computed(() => (match.value ? matchExpiry(match.value, now.value) : null));
+const expiresInLabel = computed(() => {
+  if (!expiry.value || expiry.value.leftMs <= 0) return null;
+  const { key, params } = timeLeftParts(expiry.value.leftMs);
+  return t('matches.expiry.expiresIn', { time: t(key, params) });
+});
+const extend = useMutation(ExtendMatchDocument);
+const itsAMatch = useItsAMatch();
+
+async function extendMatch() {
+  const { data, error } = await extend.execute({ matchId: id.value });
+  if (error || !data) {
+    const code = error ? operationFailure(error).code : 'generic';
+    pushAlert(t(code === 'EXTEND_NOT_ALLOWED' ? 'matches.expiry.notAllowed' : 'matches.expiry.failed'), { status: 'error' });
+    // The match may have changed (extended by the other member, a message, or ended).
+    if (code !== 'NETWORK') void query.execute();
+    return;
+  }
+  query.data.value = { match: data.extendMatch };
+  itsAMatch.changed();
+  pushAlert(t('matches.expiry.extended'), { status: 'success' });
+}
 
 function messageTo() {
   return match.value?.conversationId ? ROUTES.app.conversation(match.value.conversationId) : ROUTES.app.chats;
@@ -75,6 +101,22 @@ function messageTo() {
 
     <div v-else class="mx-auto flex w-full max-w-md flex-col gap-4">
       <ProfileCardFullProfile v-model:photo-index="photoIndex" :profile="card" />
+      <div v-if="expiresInLabel" class="flex items-center justify-between gap-3 rounded-2xl bg-muted px-4 py-3">
+        <span class="flex items-center gap-2 text-sm font-semibold" :class="expiry?.soon ? 'text-destructive' : ''">
+          <Hourglass class="size-4" />
+          {{ expiresInLabel }}
+        </span>
+        <Button
+          v-if="match?.canExtend"
+          size="sm"
+          variant="outline"
+          class="rounded-full"
+          :disabled="extend.isFetching.value"
+          @click="extendMatch"
+        >
+          {{ $t('matches.expiry.extend') }}
+        </Button>
+      </div>
       <Button as-child size="lg" class="rounded-full">
         <NuxtLink :to="messageTo()">
           <MessageCircle class="size-4" />

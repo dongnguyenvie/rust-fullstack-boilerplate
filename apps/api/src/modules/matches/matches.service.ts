@@ -23,6 +23,7 @@ import {
   LIKES_YOU_PREVIEW_COUNT,
   MATCH_ERRORS,
   MATCH_EVENTS,
+  MATCH_EXPIRY,
   MATCH_TOPICS,
   MATCHES_PAGE_MAX,
   MATCHES_PAGE_SIZE,
@@ -51,6 +52,11 @@ export function orderedPair(a: string, b: string): { low: string; high: string }
 /** MAT-12: the viewer's own seen timestamp is still empty. */
 function isNewFor(viewerId: string, match: Match): boolean {
   return (match.userLowId === viewerId ? match.seenByLowAt : match.seenByHighAt) === null;
+}
+
+/** MAT-64: one extend per match, before it is due. */
+export function canExtend(match: Match, now = new Date()): boolean {
+  return !match.unmatchedAt && !match.extendedAt && !!match.expiresAt && match.expiresAt > now;
 }
 
 /** Upper bound on one member's likes-you read; the count shown stops at 99+ anyway. */
@@ -127,17 +133,19 @@ export class MatchesService implements OnModuleInit {
 
     const isSuper = superLikeNow || reverse[0]!.is_super;
     const inserted = await tx.$queryRaw<Match[]>`
-      INSERT INTO matches (id, user_low_id, user_high_id, is_super_like, seen_by_low_at, seen_by_high_at)
+      INSERT INTO matches (id, user_low_id, user_high_id, is_super_like, seen_by_low_at, seen_by_high_at, expires_at)
       VALUES (
         gen_random_uuid(), ${low}::uuid, ${high}::uuid, ${isSuper},
         CASE WHEN ${low}::uuid = ${swiperId}::uuid THEN now() END,
-        CASE WHEN ${high}::uuid = ${swiperId}::uuid THEN now() END
+        CASE WHEN ${high}::uuid = ${swiperId}::uuid THEN now() END,
+        now() + ${MATCH_EXPIRY.windowMs} * interval '1 millisecond'
       )
       ON CONFLICT (user_low_id, user_high_id) DO NOTHING
       RETURNING id, user_low_id AS "userLowId", user_high_id AS "userHighId", created_at AS "createdAt",
         is_super_like AS "isSuperLike", unmatched_at AS "unmatchedAt", unmatched_by AS "unmatchedBy",
         ended_reason AS "endedReason",
-        seen_by_low_at AS "seenByLowAt", seen_by_high_at AS "seenByHighAt"`;
+        seen_by_low_at AS "seenByLowAt", seen_by_high_at AS "seenByHighAt",
+        expires_at AS "expiresAt", extended_at AS "extendedAt", extended_by AS "extendedBy"`;
     const created = inserted.length > 0;
     const match = created ? inserted[0]! : await tx.match.findUnique({ where: { userLowId_userHighId: { userLowId: low, userHighId: high } } });
     if (!match || match.unmatchedAt) return null;
@@ -160,6 +168,7 @@ export class MatchesService implements OnModuleInit {
       secondSwiperId,
       isSuperLike: match.isSuperLike,
       createdAt: match.createdAt,
+      expiresAt: match.expiresAt,
     };
     this.events.emit(MATCH_EVENTS.created, event);
     const payload = await this.toOutput(firstSwiperId, match);
@@ -179,7 +188,17 @@ export class MatchesService implements OnModuleInit {
     const items: MatchOutput[] = [];
     for (const m of rows) {
       const other = profiles.get(otherOf(m));
-      if (other) items.push({ id: m.id, other, createdAt: m.createdAt, isSuperLike: m.isSuperLike, isNew: isNewFor(viewerId, m) });
+      if (other) {
+        items.push({
+          id: m.id,
+          other,
+          createdAt: m.createdAt,
+          isSuperLike: m.isSuperLike,
+          isNew: isNewFor(viewerId, m),
+          expiresAt: m.expiresAt,
+          canExtend: canExtend(m),
+        });
+      }
     }
     return items;
   }
@@ -348,10 +367,13 @@ export class MatchesService implements OnModuleInit {
     return match ? this.end(match, reason, endedBy) : false;
   }
 
-  /** Conditional on still being active, so two racing unmatches emit one event. */
-  private async end(match: Match, reason: MatchEndedReason, endedBy: string | null): Promise<boolean> {
+  /**
+   * Conditional on still being active, so two racing unmatches emit one event.
+   * `guard` narrows it further (the expiry passes "still due", MAT-62).
+   */
+  async end(match: Match, reason: MatchEndedReason, endedBy: string | null, guard: Prisma.MatchWhereInput = {}): Promise<boolean> {
     const result = await this.prisma.match.updateMany({
-      where: { id: match.id, unmatchedAt: null },
+      where: { ...guard, id: match.id, unmatchedAt: null },
       data: { unmatchedAt: new Date(), unmatchedBy: endedBy, endedReason: reason },
     });
     if (!result.count) return false;

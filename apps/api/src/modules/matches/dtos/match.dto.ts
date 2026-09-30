@@ -11,6 +11,10 @@ export class MatchOutput {
   @Field() isSuperLike: boolean;
   /** MAT-12: the viewer has not seen this match yet ("new" dot, replay on app open). */
   @Field() isNew: boolean;
+  /** MAT-60: when the match ends unless someone writes; null = never expires. */
+  @Field(() => Date, { nullable: true }) expiresAt: Date | null;
+  /** MAT-64: `extendMatch` would succeed now. */
+  @Field() canExtend: boolean;
 }
 
 @ObjectType()

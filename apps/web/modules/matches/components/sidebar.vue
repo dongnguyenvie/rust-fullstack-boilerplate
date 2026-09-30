@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ROUTES } from '~/config/routes';
-import { mainPhoto } from '../matches-types';
+import { mainPhoto, matchExpiry } from '../matches-types';
 
 /**
  * Desktop sidebar (≥ 1024 px) like Tinder web: Matches and Messages tabs next
@@ -11,6 +11,9 @@ const matches = useMatches();
 const inbox = useChatInbox();
 const likes = useLikesYou();
 const tab = ref<'matches' | 'messages'>('matches');
+// MAT-67: countdown ring and "Expires soon" on new matches.
+const now = useMinuteClock();
+const expiries = computed(() => new Map(matches.newMatches.value.map((item) => [item.id, matchExpiry(item, now.value)])));
 
 const likesImage = computed(() => {
   const result = likes.result.value;
@@ -49,8 +52,14 @@ const likesImage = computed(() => {
                 :aria-label="$t('profileCard.recentlyActive')"
               />
               <span class="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-foreground/70 px-2 pb-1 pt-4 text-xs font-semibold text-background">
-                {{ item.other.firstName }}
+                {{ expiries.get(item.id)?.soon ? $t('matches.expiry.soon') : item.other.firstName }}
               </span>
+              <MatchesExpiryRing
+                v-if="expiries.get(item.id)"
+                :fraction="expiries.get(item.id)!.fraction"
+                :soon="expiries.get(item.id)!.soon"
+                :super-like="item.isSuperLike"
+              />
             </NuxtLink>
           </div>
           <p v-else class="px-2 py-8 text-center text-sm text-muted-foreground">{{ $t('matches.empty.newBody') }}</p>

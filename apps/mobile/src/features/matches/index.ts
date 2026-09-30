@@ -1,12 +1,13 @@
 export { celebrate, celebrationClosed, celebrationPayload, type Celebration } from './celebrate';
+export { expiryOf, formatExpiry, useMinuteClock, type Expiry } from './expiry';
 export { likesCount } from './format';
 export { ItsAMatch } from './its-a-match';
 export { LikeProfileSheet } from './like-profile-sheet';
 export { BlurredTile, LikerTile, LikesGridSkeleton } from './likes-grid';
 export { MatchEvents } from './match-events';
 export { MatchMenu } from './match-menu';
-export { findMatch, markMatchSeen, removeMatch, useMatches, type Match } from './matches-store';
-export { MatchQuery, MatchRemovedSubscription, UnmatchMutation } from './matches.graphql';
+export { findMatch, markMatchSeen, patchMatch, removeMatch, useMatches, type Match } from './matches-store';
+export { ExtendMatchMutation, MatchQuery, MatchRemovedSubscription, UnmatchMutation } from './matches.graphql';
 export { NewMatchesRow } from './new-matches-row';
 export { UnmatchDialog } from './unmatch-dialog';
 export { UpsellSheet } from './upsell-sheet';

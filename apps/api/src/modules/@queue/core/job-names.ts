@@ -23,6 +23,8 @@ export const QUEUE_NAMES = {
   metrics: 'metrics',
   /** Marketing campaigns: the delayed dispatch and one send per member (MKT-12). */
   marketing: 'marketing',
+  /** The match expiry at `expires_at` (matching.md MAT-62). */
+  matches: 'matches',
 } as const;
 
 export const JOB_NAMES = {
@@ -48,6 +50,9 @@ export const JOB_NAMES = {
   marketing: {
     dispatchCampaign: 'marketing.dispatch-campaign',
     send: 'marketing.send',
+  },
+  matches: {
+    expire: 'matches.expire',
   },
 } as const;
 

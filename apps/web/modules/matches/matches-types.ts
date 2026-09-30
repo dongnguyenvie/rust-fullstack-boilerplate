@@ -16,3 +16,45 @@ export function mainPhoto(profile: { photos: { url: string }[] } | null | undefi
 export function likesCountLabel(count: number): string {
   return count > 99 ? '99+' : String(count);
 }
+
+const HOUR_MS = 60 * 60 * 1000;
+/** MAT-60: a new match expires 48 hours after it was made. */
+export const MATCH_WINDOW_MS = 48 * HOUR_MS;
+/** MAT-64: one extend adds 24 hours. */
+export const MATCH_EXTEND_MS = 24 * HOUR_MS;
+/** MAT-67: under 6 hours left the name gives way to "Expires soon". */
+export const EXPIRES_SOON_MS = 6 * HOUR_MS;
+
+export interface MatchExpiry {
+  /** Milliseconds left, never negative. */
+  leftMs: number;
+  /** Time left out of the whole window (48 h, or 72 h after an extend), 0..1. */
+  fraction: number;
+  soon: boolean;
+}
+
+/**
+ * MAT-67: the countdown for a match, or null when it never expires (no
+ * `expiresAt`) or has a message (the "Messages" section never counts down).
+ */
+export function matchExpiry(
+  match: Pick<MatchItem, 'createdAt' | 'expiresAt'> & { lastMessage?: unknown },
+  now: number,
+): MatchExpiry | null {
+  if (!match.expiresAt || match.lastMessage) return null;
+  const expiresAt = new Date(match.expiresAt).getTime();
+  const span = expiresAt - new Date(match.createdAt).getTime();
+  const total = span > MATCH_WINDOW_MS ? MATCH_WINDOW_MS + MATCH_EXTEND_MS : MATCH_WINDOW_MS;
+  const leftMs = Math.max(0, expiresAt - now);
+  return { leftMs, fraction: Math.min(1, leftMs / total), soon: leftMs < EXPIRES_SOON_MS };
+}
+
+/** "1d 3h", "5h 20m" or "12m" as i18n key and params (keys under `matches.expiry.time`). */
+export function timeLeftParts(leftMs: number): { key: string; params: Record<string, number> } {
+  const minutes = Math.max(1, Math.ceil(leftMs / 60000));
+  const days = Math.floor(minutes / 1440);
+  const hours = Math.floor((minutes % 1440) / 60);
+  if (days > 0) return { key: 'matches.expiry.time.daysHours', params: { days, hours } };
+  if (hours > 0) return { key: 'matches.expiry.time.hoursMinutes', params: { hours, minutes: minutes % 60 } };
+  return { key: 'matches.expiry.time.minutes', params: { minutes } };
+}

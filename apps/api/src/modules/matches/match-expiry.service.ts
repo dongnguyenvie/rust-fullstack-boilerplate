@@ -1,0 +1,121 @@
+import { InjectQueue } from '@nestjs/bullmq';
+import { Injectable, Logger } from '@nestjs/common';
+import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
+import { Queue } from 'bullmq';
+import { PrismaService } from '@core/prisma/prisma.service';
+import { JOB_NAMES, QUEUE_NAMES } from '@modules/@queue/core';
+import { CHAT_EVENTS, type MessageSentEvent } from '@modules/chats/chats.constants';
+import { MatchOutput } from './dtos/match.dto';
+import {
+  MATCH_ERRORS,
+  MATCH_EVENTS,
+  MATCH_EXPIRY,
+  MatchEndedReason,
+  type ExpireMatchJob,
+  type MatchCreatedEvent,
+  type MatchExtendedEvent,
+} from './matches.constants';
+import { MatchError } from './matches.error';
+import { canExtend, MatchesService } from './matches.service';
+
+/**
+ * Expiring matches (MAT-60..65): the delayed `matches.expire` job per expiry
+ * time, the hourly backstop sweep, the first message clearing `expires_at`,
+ * and the one extend per match. Ending goes through the unmatch path.
+ */
+@Injectable()
+export class MatchExpiryService {
+  private readonly logger = new Logger(MatchExpiryService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly events: EventEmitter2,
+    private readonly matches: MatchesService,
+    @InjectQueue(QUEUE_NAMES.matches) private readonly queue: Queue,
+  ) {}
+
+  @OnEvent(MATCH_EVENTS.created)
+  async onMatchCreated({ matchId, expiresAt }: MatchCreatedEvent): Promise<void> {
+    if (expiresAt) await this.schedule(matchId, expiresAt);
+  }
+
+  /** MAT-61: the first visible message keeps the match for good. */
+  @OnEvent(CHAT_EVENTS.messageSent)
+  async onMessageSent({ matchId }: MessageSentEvent): Promise<void> {
+    try {
+      await this.prisma.match.updateMany({ where: { id: matchId, expiresAt: { not: null } }, data: { expiresAt: null } });
+    } catch (error) {
+      this.logger.error(`Clearing the expiry of ${matchId} failed: ${(error as Error).message}`);
+    }
+  }
+
+  /** MAT-64: +24 h, once per match, either member, before it is due. */
+  async extend(viewerId: string, matchId: string): Promise<MatchOutput> {
+    const match = await this.matches.activeMatch(viewerId, matchId);
+    const now = new Date();
+    if (!canExtend(match, now)) throw new MatchError(MATCH_ERRORS.extendNotAllowed);
+    const expiresAt = new Date(match.expiresAt!.getTime() + MATCH_EXPIRY.extendMs);
+    const { count } = await this.prisma.match.updateMany({
+      where: { id: match.id, unmatchedAt: null, extendedAt: null, expiresAt: { gt: now } },
+      data: { expiresAt, extendedAt: now, extendedBy: viewerId },
+    });
+    if (!count) throw new MatchError(MATCH_ERRORS.extendNotAllowed);
+
+    const event: MatchExtendedEvent = {
+      matchId: match.id,
+      userLowId: match.userLowId,
+      userHighId: match.userHighId,
+      extendedBy: viewerId,
+      expiresAt,
+    };
+    this.events.emit(MATCH_EVENTS.extended, event);
+    await this.schedule(match.id, expiresAt);
+    return this.matches.matchOutput(viewerId, match.id);
+  }
+
+  /**
+   * MAT-62, run by the job and the sweep. Re-reads the row: an ended match, a
+   * moved or cleared `expires_at`, or a conversation with a message is left alone.
+   */
+  async expire({ matchId, expiresAt }: ExpireMatchJob): Promise<boolean> {
+    const match = await this.prisma.match.findUnique({ where: { id: matchId } });
+    if (!match || match.unmatchedAt || !match.expiresAt) return false;
+    if (match.expiresAt.getTime() !== expiresAt || match.expiresAt > new Date()) return false;
+
+    const written = await this.prisma.conversation.findFirst({
+      where: { matchId, lastMessageId: { not: null } },
+      select: { id: true },
+    });
+    if (written) {
+      await this.prisma.match.updateMany({ where: { id: matchId }, data: { expiresAt: null } });
+      return false;
+    }
+    return this.matches.end(match, MatchEndedReason.EXPIRED, null, { expiresAt: { lte: new Date() } });
+  }
+
+  /** MAT-62 backstop: due matches a lost job missed. Returns how many ended. */
+  async sweep(): Promise<number> {
+    const due = await this.prisma.match.findMany({
+      where: { unmatchedAt: null, expiresAt: { lte: new Date() } },
+      select: { id: true, expiresAt: true },
+      orderBy: { expiresAt: 'asc' },
+      take: MATCH_EXPIRY.sweepBatch,
+    });
+    let ended = 0;
+    for (const m of due) if (await this.expire({ matchId: m.id, expiresAt: m.expiresAt!.getTime() })) ended += 1;
+    return ended;
+  }
+
+  private async schedule(matchId: string, expiresAt: Date): Promise<void> {
+    const at = expiresAt.getTime();
+    try {
+      await this.queue.add(JOB_NAMES.matches.expire, { matchId, expiresAt: at } satisfies ExpireMatchJob, {
+        jobId: `expire-${matchId}-${at}`,
+        delay: Math.max(0, at - Date.now()),
+      });
+    } catch (error) {
+      // The hourly sweep ends it instead.
+      this.logger.error(`Scheduling the expiry of ${matchId} failed: ${(error as Error).message}`);
+    }
+  }
+}

@@ -9,7 +9,12 @@ import { RedisService } from '@core/redis/redis.service';
 import { JOB_NAMES, QUEUE_NAMES } from '@modules/@queue/core';
 import { AUTH_EVENTS, type SignedOutEvent, type SignedOutEverywhereEvent } from '@modules/auth/auth.events';
 import { CHAT_EVENTS, type MessageSentEvent } from '@modules/chats/chats.constants';
-import { MATCH_EVENTS, type MatchCreatedEvent } from '@modules/matches/matches.constants';
+import {
+  MATCH_EVENTS,
+  MATCH_EXPIRY,
+  type MatchCreatedEvent,
+  type MatchExtendedEvent,
+} from '@modules/matches/matches.constants';
 import { SWIPE_EVENTS, type SwipeEvent } from '@modules/swipes/swipes.constants';
 import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.constants';
 import { NotificationError } from './errors';
@@ -135,6 +140,28 @@ export class NotificationsService {
         `match-${event.matchId}-${recipientId}`,
       );
     }
+    if (event.expiresAt) await this.scheduleExpiryReminders(event.matchId, [event.userLowId, event.userHighId], event.expiresAt);
+  }
+
+  /** MAT-65: a new reminder for the new expiry; the one queued for the old time skips itself. */
+  @OnEvent(MATCH_EVENTS.extended)
+  async onMatchExtended(event: MatchExtendedEvent): Promise<void> {
+    await this.scheduleExpiryReminders(event.matchId, [event.userLowId, event.userHighId], event.expiresAt);
+  }
+
+  /** MAT-65: `match_expiring` to both members 3 h before `expiresAt`, once per expiry time. */
+  private async scheduleExpiryReminders(matchId: string, pair: [string, string], expiresAt: Date): Promise<void> {
+    const at = expiresAt.getTime();
+    const delay = at - MATCH_EXPIRY.reminderLeadMs - Date.now();
+    if (delay <= 0) return;
+    const pairs: [string, string][] = [pair, [pair[1], pair[0]]];
+    for (const [recipientId, actorId] of pairs) {
+      await this.enqueue(
+        { type: NotificationType.MATCH_EXPIRING, recipientId, actorId, matchId, expiresAt: at },
+        `match-expiring-${matchId}-${recipientId}-${at}`,
+        delay,
+      );
+    }
   }
 
   @OnEvent(CHAT_EVENTS.messageSent)
@@ -180,9 +207,9 @@ export class NotificationsService {
     );
   }
 
-  private async enqueue(job: PushJob, jobId: string): Promise<void> {
+  private async enqueue(job: PushJob, jobId: string, delay?: number): Promise<void> {
     try {
-      await this.queue.add(JOB_NAMES.notifications.push, job, { jobId });
+      await this.queue.add(JOB_NAMES.notifications.push, job, { jobId, ...(delay && { delay }) });
     } catch (error) {
       this.logger.error(`Enqueueing ${job.type} for ${job.recipientId} failed: ${(error as Error).message}`);
     }

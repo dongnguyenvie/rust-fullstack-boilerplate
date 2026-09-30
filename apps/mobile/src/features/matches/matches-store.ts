@@ -55,11 +55,16 @@ async function load(client: Client, reset: boolean, silent = false) {
 
 /** A new match (swipe response, `matchCreated`): newest first, once. A swipe payload has no chat fields yet. */
 export function addMatch(
-  match: Omit<Match, 'isNew' | 'conversationId' | 'unreadCount' | 'lastMessage'> & Partial<Match>,
+  match: Omit<Match, 'isNew' | 'conversationId' | 'unreadCount' | 'lastMessage' | 'canExtend'> & Partial<Match>,
 ) {
   if (state.items.some((m) => m.id === match.id)) return;
   // My own swipe response carries no flag: I saw the modal at swipe time (MAT-12).
-  set({ items: [{ conversationId: null, unreadCount: 0, lastMessage: null, ...match, isNew: match.isNew ?? false }, ...state.items] });
+  set({
+    items: [
+      { conversationId: null, unreadCount: 0, lastMessage: null, ...match, isNew: match.isNew ?? false, canExtend: match.canExtend ?? !!match.expiresAt },
+      ...state.items,
+    ],
+  });
 }
 
 /** MAT-12: the "new" dot goes out at once; the server call is idempotent and fire-and-forget. */
@@ -73,6 +78,12 @@ export function markMatchSeen(client: Client, matchId: string) {
 export function removeMatch(matchId: string) {
   if (!state.items.some((m) => m.id === matchId)) return;
   set({ items: state.items.filter((m) => m.id !== matchId) });
+}
+
+/** MAT-64: an extend (mine, or seen on refetch) moves the expiry; the list ring follows at once. */
+export function patchMatch(matchId: string, patch: Partial<Pick<Match, 'expiresAt' | 'canExtend'>>) {
+  if (!state.items.some((m) => m.id === matchId)) return;
+  set({ items: state.items.map((m) => (m.id === matchId ? { ...m, ...patch } : m)) });
 }
 
 export function findMatch(matchId: string): Match | undefined {

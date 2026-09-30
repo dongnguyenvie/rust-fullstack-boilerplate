@@ -39,6 +39,9 @@ fragment MatchFields on MatchOutput {
   isSuperLike
   isNew
   unreadCount
+  # MAT-60..67: null = never expires.
+  expiresAt
+  canExtend
   lastMessage {
     id
     kind
@@ -105,6 +108,13 @@ query UnseenMatches {
 
 mutation MarkMatchSeen($matchId: ID!) {
   markMatchSeen(matchId: $matchId)
+}
+
+# MAT-64: once per match, adds 24 hours to expiresAt.
+mutation ExtendMatch($matchId: ID!) {
+  extendMatch(matchId: $matchId) {
+    ...MatchFields
+  }
 }
 
 mutation Unmatch($matchId: ID!) {

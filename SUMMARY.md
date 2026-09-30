@@ -94,7 +94,7 @@ We build the whole MVP first, then the Later features. See [Decisions](#decision
 | Match list (new matches, then conversations) | 🟢 **MVP** |
 | "Likes you": free members see the count and blurred photos; Gold sees who and can like back | 🟢 **MVP** |
 | Unmatch | 🟢 **MVP** |
-| Expiring matches (Bumble-style) | ⏳ Later |
+| Expiring matches (Bumble-style) | ✅ Post-MVP (matching.md Expiring matches) |
 
 ### 5. Chat
 

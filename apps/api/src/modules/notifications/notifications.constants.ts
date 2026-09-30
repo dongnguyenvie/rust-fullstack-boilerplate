@@ -3,6 +3,8 @@ export enum NotificationType {
   NEW_MATCH = 'new_match',
   NEW_MESSAGE = 'new_message',
   SUPER_LIKE = 'super_like',
+  /** MAT-65: a match without messages ends in a few hours. */
+  MATCH_EXPIRING = 'match_expiring',
 }
 
 export const NOTIFICATION_ERRORS = {
@@ -24,6 +26,7 @@ export const NOTIFICATION_LIMITS = {
   /** Text preview length is set by chats (`MessageSentEvent.text`); this is the safety cap. */
   previewMax: 80,
 } as const;
+
 
 export const ANDROID_CHANNELS = {
   matches: 'matches',
@@ -55,6 +58,8 @@ export interface PushJob {
   conversationId?: string;
   /** Text preview for `new_message`; null for a photo. */
   text?: string | null;
+  /** `match_expiring`: the match's `expires_at` in ms when queued; a changed expiry skips the push. */
+  expiresAt?: number;
 }
 
 export interface ReceiptsJob {

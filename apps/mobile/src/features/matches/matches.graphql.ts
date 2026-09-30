@@ -43,6 +43,8 @@ export const MatchFields = graphql(`
     createdAt
     isSuperLike
     isNew
+    expiresAt
+    canExtend
     conversationId
     unreadCount
     lastMessage {
@@ -124,6 +126,17 @@ export const LikesYouSwipeMutation = graphql(`
           ...MatchProfileFields
         }
       }
+    }
+  }
+`);
+
+/** MAT-64: one free 24-hour extension per match. */
+export const ExtendMatchMutation = graphql(`
+  mutation ExtendMatch($matchId: ID!) {
+    extendMatch(matchId: $matchId) {
+      id
+      expiresAt
+      canExtend
     }
   }
 `);
