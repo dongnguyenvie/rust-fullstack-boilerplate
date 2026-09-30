@@ -35,6 +35,35 @@ export enum EntitlementStatus {
   REVOKED = 'REVOKED',
 }
 
+/** SUB-25: how a store transaction was discounted. */
+export enum StoreOfferType {
+  INTRODUCTORY = 'INTRODUCTORY',
+  PROMOTIONAL = 'PROMOTIONAL',
+  OFFER_CODE = 'OFFER_CODE',
+}
+
+/** SUB-29, SUB-34: what granted an entitlement. Only `STORE` rows have a store transaction. */
+export enum EntitlementSource {
+  STORE = 'STORE',
+  PROMO = 'PROMO',
+  REFERRAL = 'REFERRAL',
+}
+
+/** SUB-33: where an invite is on its way to a reward. */
+export enum ReferralStatus {
+  PENDING = 'PENDING',
+  REWARDED = 'REWARDED',
+  /** The inviter had reached the reward cap. */
+  CAPPED = 'CAPPED',
+  REJECTED = 'REJECTED',
+}
+
+/** SUB-34 / SUB-33 / SUB-28: invite and promo numbers shared by api, web and mobile. */
+export const INVITE_REWARD_DAYS = 7;
+export const INVITE_MAX_REWARDS = 5;
+export const INVITE_QUALIFY_DAYS = 7;
+export const INVITE_APPLY_WINDOW_DAYS = 7;
+
 /** Billing period of a product, in months. */
 export enum SubscriptionPeriod {
   MONTH_1 = 1,

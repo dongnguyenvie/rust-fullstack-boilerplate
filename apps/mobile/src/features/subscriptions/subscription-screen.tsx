@@ -3,16 +3,20 @@ import { useState } from 'react';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
 import { Text } from '@/components/ui/text';
 import { SettingsRow, SettingsSection } from '@/features/settings';
+import { useRedeemCode } from './use-redeem-code';
 import { useMySubscription } from './use-subscription';
 
 /** Settings → Subscription: plan, renewal date, store, manage and restore (SUB-10, SUB-16). */
 export function SubscriptionScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { subscription, status, restoring, restore, manage } = useMySubscription();
+  const { subscription, status, restoring, restore, manage, refresh } = useMySubscription();
+  const { busy, error, openStoreSheet, redeemPromo } = useRedeemCode(() => void refresh());
+  const [promo, setPromo] = useState('');
   const [note, setNote] = useState<string | null>(null);
 
   if (status === 'loading') return <ActivityIndicator className="mt-10" />;
@@ -21,6 +25,21 @@ export function SubscriptionScreen() {
   const paid = subscription.plan !== 'FREE';
   const date = subscription.expiresAt ? new Date(subscription.expiresAt).toLocaleDateString() : null;
   const payment = subscription.status === 'GRACE';
+
+  const endsKey = subscription.isTrial
+    ? 'trialEndsOn'
+    : subscription.source === 'PROMO'
+      ? 'promoEndsOn'
+      : subscription.source === 'REFERRAL'
+        ? 'referralEndsOn'
+        : null;
+
+  async function onRedeem() {
+    if (await redeemPromo(promo.trim())) {
+      setPromo('');
+      setNote(t('subscriptions.redeem.success'));
+    }
+  }
 
   async function onRestore() {
     setNote(t(`subscriptions.restore.${await restore()}`));
@@ -39,7 +58,13 @@ export function SubscriptionScreen() {
           <>
             <Separator />
             <SettingsRow
-              label={subscription.willRenew ? t('subscriptions.settings.renews') : t('subscriptions.settings.ends')}
+              label={
+                endsKey
+                  ? t(`subscriptions.settings.${endsKey}`)
+                  : subscription.willRenew
+                    ? t('subscriptions.settings.renews')
+                    : t('subscriptions.settings.ends')
+              }
               value={date}
             />
             <Separator />
@@ -47,7 +72,7 @@ export function SubscriptionScreen() {
           </>
         ) : null}
       </SettingsSection>
-      {paid ? (
+      {paid && subscription.store ? (
         <Button variant="outline" onPress={() => void manage()}>
           <Text>{t('subscriptions.settings.manage')}</Text>
         </Button>
@@ -56,6 +81,17 @@ export function SubscriptionScreen() {
           <Text>{t('subscriptions.settings.upgrade')}</Text>
         </Button>
       )}
+      <View className="gap-3">
+        <Text className="font-semibold">{t('subscriptions.redeem.title')}</Text>
+        <Button variant="outline" onPress={() => void openStoreSheet()}>
+          <Text>{t('subscriptions.redeem.storeSheet')}</Text>
+        </Button>
+        <Input value={promo} onChangeText={(v) => setPromo(v.toUpperCase())} autoCapitalize="characters" autoCorrect={false} placeholder={t('subscriptions.redeem.placeholder')} />
+        <Button variant="outline" disabled={busy || !promo.trim()} onPress={() => void onRedeem()}>
+          {busy ? <ActivityIndicator /> : <Text>{t('subscriptions.redeem.action')}</Text>}
+        </Button>
+        {error ? <Text className="text-sm text-pass">{t(`subscriptions.redeem.errors.${error}`, { defaultValue: t('subscriptions.redeem.errors.default') })}</Text> : null}
+      </View>
       <Button variant="ghost" disabled={restoring} onPress={() => void onRestore()}>
         {restoring ? <ActivityIndicator /> : <Text>{t('subscriptions.restore.action')}</Text>}
       </Button>

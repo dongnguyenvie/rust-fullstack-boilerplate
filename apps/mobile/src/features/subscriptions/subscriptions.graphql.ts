@@ -19,6 +19,8 @@ export const MySubscriptionQuery = graphql(`
       expiresAt
       willRenew
       managementUrl
+      isTrial
+      source
     }
   }
 `);
@@ -49,6 +51,46 @@ export const RestorePurchasesMutation = graphql(`
       plan
       status
       expiresAt
+    }
+  }
+`);
+
+export const RedeemPromoCodeMutation = graphql(`
+  mutation RedeemPromoCode($code: String!) {
+    redeemPromoCode(code: $code) {
+      plan
+      status
+      expiresAt
+    }
+  }
+`);
+
+export const MyInviteQuery = graphql(`
+  query MyInvite {
+    myInvite {
+      code
+      link
+      rewardDays
+      maxRewards
+      rewardedCount
+      pendingCount
+      canApplyCode
+      invited
+    }
+  }
+`);
+
+export const ApplyInviteCodeMutation = graphql(`
+  mutation ApplyInviteCode($code: String!) {
+    applyInviteCode(code: $code) {
+      code
+      link
+      rewardDays
+      maxRewards
+      rewardedCount
+      pendingCount
+      canApplyCode
+      invited
     }
   }
 `);

@@ -125,7 +125,14 @@ export function PaywallScreen() {
         ) : null}
 
         <Button disabled={!current || busy} onPress={() => current && void buy(current)}>
-          {busy ? <ActivityIndicator color="white" /> : <Text>{t('subscriptions.subscribe', { plan: tier === 'GOLD' ? 'Gold' : 'Plus' })}</Text>}
+          {busy ? <ActivityIndicator color="white" /> : <Text>
+              {current?.trial
+                ? t('subscriptions.trial.subscribe', {
+                    count: current.trial.count,
+                    unit: t(`subscriptions.trial.unit_${current.trial.unit}`, { count: current.trial.count }),
+                  })
+                : t('subscriptions.subscribe', { plan: tier === 'GOLD' ? 'Gold' : 'Plus' })}
+            </Text>}
         </Button>
         <Button variant="ghost" disabled={restoring || busy} onPress={() => void onRestore()}>
           <Text>{t('subscriptions.restore.action')}</Text>

@@ -2,6 +2,7 @@ import { Field } from '@nestjs/graphql';
 import { ObjectType } from '@nestjs/graphql';
 import { ID } from '@nestjs/graphql';
 import { SubscriptionTier } from '@repo/core';
+import { EntitlementSource } from '@repo/core';
 import { EntitlementStatus } from '@repo/core';
 
 @ObjectType()
@@ -15,8 +16,17 @@ export class Entitlement {
   @Field(() => SubscriptionTier, { nullable: false })
   plan!: string;
 
-  @Field(() => String, { nullable: false })
-  transactionId!: string;
+  /**
+   * Null for PROMO and REFERRAL grants (no store transaction behind them).
+   */
+  @Field(() => String, {
+    description: 'Null for PROMO and REFERRAL grants (no store transaction behind them).',
+    nullable: true,
+  })
+  transactionId!: string | null;
+
+  @Field(() => EntitlementSource, { defaultValue: 'STORE', nullable: false })
+  source!: string;
 
   @Field(() => Date, { nullable: false })
   startsAt!: Date;

@@ -74,6 +74,8 @@ export default function SettingsScreen() {
       <SettingsSection title={t('settings.sections.app')}>
         <SettingsRow label={t('subscriptions.settings.row')} onPress={() => router.push('/settings/subscription')} />
         <Separator />
+        <SettingsRow label={t('invite.title')} onPress={() => router.push('/settings/invite')} />
+        <Separator />
         <SettingsRow label={t('notifications.settings.title')} onPress={() => router.push('/settings/notifications')} />
         <Separator />
         <SettingsRow label={t('safety.center.title')} onPress={() => router.push('/safety')} />

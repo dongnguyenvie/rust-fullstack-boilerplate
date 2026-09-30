@@ -1886,6 +1886,22 @@
         "title": "Quẹt ở mọi thành phố",
         "body": "Hộ chiếu cho phép bạn quẹt ở thành phố khác trước khi đi. Tính năng có trong gói Plus và Gold; hãy đăng ký trong ứng dụng Heart Flint."
       }
+    },
+    "trialEndsOn": "Dùng thử miễn phí, kết thúc ngày",
+    "promoEndsOn": "Mã khuyến mãi, kết thúc ngày",
+    "referralEndsOn": "Thưởng mời bạn, kết thúc ngày",
+    "sourceLabel": "Nguồn",
+    "promo": {
+      "title": "Bạn có mã khuyến mãi?",
+      "placeholder": "Nhập mã",
+      "redeem": "Đổi mã",
+      "success": "Đã đổi mã. Gói của bạn đã có hiệu lực.",
+      "errors": {
+        "PROMO_CODE_INVALID": "Mã này không hợp lệ.",
+        "PROMO_CODE_ALREADY_REDEEMED": "Bạn đã dùng mã này rồi.",
+        "TOO_MANY_ATTEMPTS": "Thử quá nhiều lần. Hãy thử lại sau một giờ.",
+        "default": "Đã có lỗi xảy ra. Hãy thử lại."
+      }
     }
   },
   "moderationNotice": {
@@ -2016,5 +2032,35 @@
     "invalid": "Liên kết hủy đăng ký này không hợp lệ. Hãy mở lại email mới nhất, hoặc tắt email trong ứng dụng ở phần Cài đặt.",
     "failed": "Đã xảy ra lỗi. Vui lòng thử lại.",
     "home": "Đến Heart Flint"
+  },
+  "invite": {
+    "title": "Mời bạn bè",
+    "hint": "Chia sẻ liên kết của bạn. Khi bạn bè hoàn tất hồ sơ và hoạt động 7 ngày, bạn nhận {days} ngày Plus miễn phí.",
+    "yourLink": "Liên kết mời của bạn",
+    "yourCode": "Mã của bạn",
+    "copy": "Sao chép liên kết",
+    "copied": "Đã sao chép",
+    "progress": "Đã nhận {done}/{max} phần thưởng",
+    "pending": "{count} bạn bè đang chờ đủ điều kiện",
+    "haveCode": "Bạn được mời?",
+    "enterCode": "Nhập mã của bạn bè",
+    "apply": "Áp dụng",
+    "applied": "Đã áp dụng lời mời. Bạn của bạn nhận thưởng sau khi bạn hoạt động đủ 7 ngày.",
+    "invitedNote": "Bạn được một người bạn mời.",
+    "open": "Mời bạn bè",
+    "landing": {
+      "title": "Bạn được mời tham gia Heart Flint",
+      "body": "Đăng nhập và nhập mã này để tham gia qua lời mời của bạn bè.",
+      "continue": "Tiếp tục"
+    },
+    "errors": {
+      "INVITE_CODE_INVALID": "Mã này không hợp lệ.",
+      "INVITE_ALREADY_APPLIED": "Bạn đã dùng một mã mời.",
+      "INVITE_WINDOW_CLOSED": "Mã mời chỉ dùng được trong 7 ngày đầu.",
+      "INVITE_SELF": "Bạn không thể dùng mã của chính mình.",
+      "INVITE_DEVICE_MATCH": "Không thể dùng mã này trên thiết bị này.",
+      "TOO_MANY_ATTEMPTS": "Thử quá nhiều lần. Hãy thử lại sau một giờ.",
+      "default": "Đã có lỗi xảy ra. Hãy thử lại."
+    }
   }
 }

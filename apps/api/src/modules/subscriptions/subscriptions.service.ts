@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { NotificationTypeV2, Subtype } from '@apple/app-store-server-library';
 import {
+  EntitlementSource,
   EntitlementStatus,
   StoreTransactionStatus,
   SUBSCRIPTION_PRODUCTS,
@@ -43,6 +44,17 @@ const HANDLED_NOTIFICATIONS = new Set<string>([
   NotificationTypeV2.RENEWAL_EXTENDED,
 ]);
 
+const FREE_SUBSCRIPTION: MySubscription = {
+  plan: SubscriptionTier.FREE,
+  status: null,
+  expiresAt: null,
+  willRenew: false,
+  store: null,
+  managementUrl: null,
+  isTrial: false,
+  source: null,
+};
+
 const ENTITLEMENT_OF: Record<StoreTransactionStatus, EntitlementStatus> = {
   [StoreTransactionStatus.ACTIVE]: EntitlementStatus.ACTIVE,
   [StoreTransactionStatus.GRACE]: EntitlementStatus.GRACE,
@@ -72,7 +84,7 @@ export class SubscriptionsService {
   async mySubscription(userId: string): Promise<MySubscription> {
     const plan = await this.entitlements.planOf(userId);
     if (plan === SubscriptionTier.FREE) {
-      return { plan, status: null, expiresAt: null, willRenew: false, store: null, managementUrl: null };
+      return { ...FREE_SUBSCRIPTION, plan };
     }
     const row = await this.prisma.entitlement.findFirst({
       where: {
@@ -83,10 +95,19 @@ export class SubscriptionsService {
       },
       orderBy: { expiresAt: 'desc' },
     });
-    const transaction = row ? await this.prisma.storeTransaction.findUnique({ where: { id: row.transactionId } }) : null;
-    if (!row || !transaction) {
-      return { plan, status: null, expiresAt: null, willRenew: false, store: null, managementUrl: null };
+    if (!row) return { ...FREE_SUBSCRIPTION, plan };
+    // SUB-30: a promo or referral grant has no store behind it.
+    if (!row.transactionId) {
+      return {
+        ...FREE_SUBSCRIPTION,
+        plan,
+        status: row.status as EntitlementStatus,
+        expiresAt: row.expiresAt,
+        source: row.source as EntitlementSource,
+      };
     }
+    const transaction = await this.prisma.storeTransaction.findUnique({ where: { id: row.transactionId } });
+    if (!transaction) return { ...FREE_SUBSCRIPTION, plan };
     const store = transaction.store as SubscriptionStore;
     return {
       plan,
@@ -95,6 +116,8 @@ export class SubscriptionsService {
       willRenew: transaction.autoRenew && row.status === EntitlementStatus.ACTIVE,
       store,
       managementUrl: MANAGEMENT_URLS[store],
+      isTrial: transaction.isTrial,
+      source: EntitlementSource.STORE,
     };
   }
 
@@ -182,7 +205,8 @@ export class SubscriptionsService {
       });
       for (const entitlement of due) {
         try {
-          await this.expire(entitlement.userId, entitlement.transactionId);
+          if (entitlement.transactionId) await this.expire(entitlement.userId, entitlement.transactionId);
+          else await this.endGrant(entitlement.userId, entitlement.id);
         } catch (error) {
           this.logger.warn(`expiry failed for entitlement ${entitlement.id}: ${(error as Error)?.message}`);
         }
@@ -191,6 +215,16 @@ export class SubscriptionsService {
     } finally {
       await this.redis.releaseLockIfOwner(EXPIRY_SWEEP_LOCK.key, token);
     }
+  }
+
+  /** SUB-30: a promo or referral grant simply runs out. */
+  private async endGrant(userId: string, entitlementId: string): Promise<void> {
+    const before = await this.entitlements.planFromDatabase(userId);
+    await this.prisma.entitlement.updateMany({
+      where: { id: entitlementId, status: EntitlementStatus.ACTIVE, expiresAt: { lte: new Date() } },
+      data: { status: EntitlementStatus.EXPIRED },
+    });
+    await this.afterChange(userId, before, null, null);
   }
 
   /** ACC-61: the purge removes the member's entitlements and store links. */
@@ -316,6 +350,8 @@ export class SubscriptionsService {
         autoRenew: state.autoRenew,
         status: state.status,
         revokedAt: state.revokedAt,
+        isTrial: state.isTrial,
+        offerType: state.offerType,
         payload: JSON.parse(JSON.stringify(state.payload)) as Prisma.InputJsonValue,
       };
       const transaction: StoreTransaction = existing
@@ -339,7 +375,7 @@ export class SubscriptionsService {
     });
   }
 
-  private async afterChange(userId: string, before: SubscriptionTier, productId: string, store: string): Promise<void> {
+  async afterChange(userId: string, before: SubscriptionTier, productId: string | null, store: string | null): Promise<void> {
     await this.entitlements.invalidate(userId);
     const after = await this.entitlements.planFromDatabase(userId);
     if (before === SubscriptionTier.FREE && after !== SubscriptionTier.FREE) {

@@ -103,6 +103,18 @@ async function signOutEverywhere() {
 
         <Card>
           <CardHeader>
+            <CardTitle>{{ $t('invite.title') }}</CardTitle>
+            <CardDescription>{{ $t('invite.hint', { days: 7 }) }}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button variant="outline" class="rounded-full" as-child>
+              <NuxtLink :to="ROUTES.app.invite">{{ $t('invite.open') }}</NuxtLink>
+            </Button>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
             <CardTitle>{{ $t('safety.center.title') }}</CardTitle>
             <CardDescription>{{ $t('safety.center.settingsHint') }}</CardDescription>
           </CardHeader>

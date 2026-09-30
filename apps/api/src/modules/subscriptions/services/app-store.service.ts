@@ -11,7 +11,7 @@ import {
   type JWSTransactionDecodedPayload,
   type ResponseBodyV2DecodedPayload,
 } from '@apple/app-store-server-library';
-import { StoreEnvironment, StoreTransactionStatus } from '@repo/core';
+import { StoreEnvironment, StoreOfferType, StoreTransactionStatus } from '@repo/core';
 import { SUBSCRIPTION_ERRORS } from '../subscriptions.constants';
 import { SubscriptionError } from '../subscriptions.error';
 
@@ -30,6 +30,9 @@ export interface StoreSubscriptionState {
   /** End of the billing grace period while `status` is GRACE. */
   graceExpiresAt: Date | null;
   revokedAt: Date | null;
+  /** SUB-25: free-trial introductory offer period. */
+  isTrial: boolean;
+  offerType: StoreOfferType | null;
   payload: Record<string, unknown>;
 }
 
@@ -62,6 +65,13 @@ const STATUS_OF: Record<number, StoreTransactionStatus> = {
  * current subscription state. Production accepts Sandbox signed data as well,
  * because App Review and TestFlight purchases are sandbox ones.
  */
+/** SUB-25: Apple's `offerType` 1, 2, 3. */
+const APPLE_OFFER_TYPE: Record<number, StoreOfferType> = {
+  1: StoreOfferType.INTRODUCTORY,
+  2: StoreOfferType.PROMOTIONAL,
+  3: StoreOfferType.OFFER_CODE,
+};
+
 @Injectable()
 export class AppStoreService {
   private readonly logger = new Logger(AppStoreService.name);
@@ -146,6 +156,8 @@ export class AppStoreService {
       status,
       graceExpiresAt: status === StoreTransactionStatus.GRACE && graceMs ? new Date(graceMs) : null,
       revokedAt: revokedMs ? new Date(revokedMs) : status === StoreTransactionStatus.REVOKED ? new Date() : null,
+      isTrial: transaction.offerType === 1 && transaction.offerDiscountType === 'FREE_TRIAL',
+      offerType: APPLE_OFFER_TYPE[transaction.offerType as number] ?? null,
       payload: { transaction, renewal },
     };
   }

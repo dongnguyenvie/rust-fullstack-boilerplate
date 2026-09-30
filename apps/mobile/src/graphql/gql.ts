@@ -126,10 +126,13 @@ type Documents = {
     "\n  mutation RequestDataExport {\n    requestDataExport {\n      id\n      status\n      requestedAt\n      readyAt\n      expiresAt\n    }\n  }\n": typeof types.RequestDataExportDocument,
     "\n  mutation DownloadDataExport($id: ID!) {\n    downloadDataExport(id: $id)\n  }\n": typeof types.DownloadDataExportDocument,
     "\n  query SubscriptionProducts {\n    subscriptionProducts {\n      productId\n      plan\n      periodMonths\n    }\n  }\n": typeof types.SubscriptionProductsDocument,
-    "\n  query MySubscription {\n    mySubscription {\n      plan\n      status\n      store\n      expiresAt\n      willRenew\n      managementUrl\n    }\n  }\n": typeof types.MySubscriptionDocument,
+    "\n  query MySubscription {\n    mySubscription {\n      plan\n      status\n      store\n      expiresAt\n      willRenew\n      managementUrl\n      isTrial\n      source\n    }\n  }\n": typeof types.MySubscriptionDocument,
     "\n  mutation VerifyAppStorePurchase($signedTransaction: String!) {\n    verifyAppStorePurchase(signedTransaction: $signedTransaction) {\n      plan\n      status\n      expiresAt\n    }\n  }\n": typeof types.VerifyAppStorePurchaseDocument,
     "\n  mutation VerifyPlayPurchase($productId: String!, $purchaseToken: String!) {\n    verifyPlayPurchase(productId: $productId, purchaseToken: $purchaseToken) {\n      plan\n      status\n      expiresAt\n    }\n  }\n": typeof types.VerifyPlayPurchaseDocument,
     "\n  mutation RestorePurchases($input: RestorePurchasesInput!) {\n    restorePurchases(input: $input) {\n      plan\n      status\n      expiresAt\n    }\n  }\n": typeof types.RestorePurchasesDocument,
+    "\n  mutation RedeemPromoCode($code: String!) {\n    redeemPromoCode(code: $code) {\n      plan\n      status\n      expiresAt\n    }\n  }\n": typeof types.RedeemPromoCodeDocument,
+    "\n  query MyInvite {\n    myInvite {\n      code\n      link\n      rewardDays\n      maxRewards\n      rewardedCount\n      pendingCount\n      canApplyCode\n      invited\n    }\n  }\n": typeof types.MyInviteDocument,
+    "\n  mutation ApplyInviteCode($code: String!) {\n    applyInviteCode(code: $code) {\n      code\n      link\n      rewardDays\n      maxRewards\n      rewardedCount\n      pendingCount\n      canApplyCode\n      invited\n    }\n  }\n": typeof types.ApplyInviteCodeDocument,
     "\n  mutation SubmitSupportRequest($input: SubmitSupportRequestInput!) {\n    submitSupportRequest(input: $input) {\n      id\n      category\n      createdAt\n    }\n  }\n": typeof types.SubmitSupportRequestDocument,
     "\n  query MyVerification {\n    myVerification {\n      status\n      badge\n      verifiedAt\n      reason\n      attemptsLeft\n    }\n  }\n": typeof types.MyVerificationDocument,
     "\n  mutation StartVerification {\n    startVerification {\n      id\n      pose\n    }\n  }\n": typeof types.StartVerificationDocument,
@@ -249,10 +252,13 @@ const documents: Documents = {
     "\n  mutation RequestDataExport {\n    requestDataExport {\n      id\n      status\n      requestedAt\n      readyAt\n      expiresAt\n    }\n  }\n": types.RequestDataExportDocument,
     "\n  mutation DownloadDataExport($id: ID!) {\n    downloadDataExport(id: $id)\n  }\n": types.DownloadDataExportDocument,
     "\n  query SubscriptionProducts {\n    subscriptionProducts {\n      productId\n      plan\n      periodMonths\n    }\n  }\n": types.SubscriptionProductsDocument,
-    "\n  query MySubscription {\n    mySubscription {\n      plan\n      status\n      store\n      expiresAt\n      willRenew\n      managementUrl\n    }\n  }\n": types.MySubscriptionDocument,
+    "\n  query MySubscription {\n    mySubscription {\n      plan\n      status\n      store\n      expiresAt\n      willRenew\n      managementUrl\n      isTrial\n      source\n    }\n  }\n": types.MySubscriptionDocument,
     "\n  mutation VerifyAppStorePurchase($signedTransaction: String!) {\n    verifyAppStorePurchase(signedTransaction: $signedTransaction) {\n      plan\n      status\n      expiresAt\n    }\n  }\n": types.VerifyAppStorePurchaseDocument,
     "\n  mutation VerifyPlayPurchase($productId: String!, $purchaseToken: String!) {\n    verifyPlayPurchase(productId: $productId, purchaseToken: $purchaseToken) {\n      plan\n      status\n      expiresAt\n    }\n  }\n": types.VerifyPlayPurchaseDocument,
     "\n  mutation RestorePurchases($input: RestorePurchasesInput!) {\n    restorePurchases(input: $input) {\n      plan\n      status\n      expiresAt\n    }\n  }\n": types.RestorePurchasesDocument,
+    "\n  mutation RedeemPromoCode($code: String!) {\n    redeemPromoCode(code: $code) {\n      plan\n      status\n      expiresAt\n    }\n  }\n": types.RedeemPromoCodeDocument,
+    "\n  query MyInvite {\n    myInvite {\n      code\n      link\n      rewardDays\n      maxRewards\n      rewardedCount\n      pendingCount\n      canApplyCode\n      invited\n    }\n  }\n": types.MyInviteDocument,
+    "\n  mutation ApplyInviteCode($code: String!) {\n    applyInviteCode(code: $code) {\n      code\n      link\n      rewardDays\n      maxRewards\n      rewardedCount\n      pendingCount\n      canApplyCode\n      invited\n    }\n  }\n": types.ApplyInviteCodeDocument,
     "\n  mutation SubmitSupportRequest($input: SubmitSupportRequestInput!) {\n    submitSupportRequest(input: $input) {\n      id\n      category\n      createdAt\n    }\n  }\n": types.SubmitSupportRequestDocument,
     "\n  query MyVerification {\n    myVerification {\n      status\n      badge\n      verifiedAt\n      reason\n      attemptsLeft\n    }\n  }\n": types.MyVerificationDocument,
     "\n  mutation StartVerification {\n    startVerification {\n      id\n      pose\n    }\n  }\n": types.StartVerificationDocument,
@@ -725,7 +731,7 @@ export function graphql(source: "\n  query SubscriptionProducts {\n    subscript
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  query MySubscription {\n    mySubscription {\n      plan\n      status\n      store\n      expiresAt\n      willRenew\n      managementUrl\n    }\n  }\n"): (typeof documents)["\n  query MySubscription {\n    mySubscription {\n      plan\n      status\n      store\n      expiresAt\n      willRenew\n      managementUrl\n    }\n  }\n"];
+export function graphql(source: "\n  query MySubscription {\n    mySubscription {\n      plan\n      status\n      store\n      expiresAt\n      willRenew\n      managementUrl\n      isTrial\n      source\n    }\n  }\n"): (typeof documents)["\n  query MySubscription {\n    mySubscription {\n      plan\n      status\n      store\n      expiresAt\n      willRenew\n      managementUrl\n      isTrial\n      source\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -738,6 +744,18 @@ export function graphql(source: "\n  mutation VerifyPlayPurchase($productId: Str
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation RestorePurchases($input: RestorePurchasesInput!) {\n    restorePurchases(input: $input) {\n      plan\n      status\n      expiresAt\n    }\n  }\n"): (typeof documents)["\n  mutation RestorePurchases($input: RestorePurchasesInput!) {\n    restorePurchases(input: $input) {\n      plan\n      status\n      expiresAt\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation RedeemPromoCode($code: String!) {\n    redeemPromoCode(code: $code) {\n      plan\n      status\n      expiresAt\n    }\n  }\n"): (typeof documents)["\n  mutation RedeemPromoCode($code: String!) {\n    redeemPromoCode(code: $code) {\n      plan\n      status\n      expiresAt\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query MyInvite {\n    myInvite {\n      code\n      link\n      rewardDays\n      maxRewards\n      rewardedCount\n      pendingCount\n      canApplyCode\n      invited\n    }\n  }\n"): (typeof documents)["\n  query MyInvite {\n    myInvite {\n      code\n      link\n      rewardDays\n      maxRewards\n      rewardedCount\n      pendingCount\n      canApplyCode\n      invited\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation ApplyInviteCode($code: String!) {\n    applyInviteCode(code: $code) {\n      code\n      link\n      rewardDays\n      maxRewards\n      rewardedCount\n      pendingCount\n      canApplyCode\n      invited\n    }\n  }\n"): (typeof documents)["\n  mutation ApplyInviteCode($code: String!) {\n    applyInviteCode(code: $code) {\n      code\n      link\n      rewardDays\n      maxRewards\n      rewardedCount\n      pendingCount\n      canApplyCode\n      invited\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

@@ -640,6 +640,15 @@ export type CreatePresignedUploadInput = {
   isPublic?: Scalars['Boolean']['input'];
 };
 
+export type CreatePromoCodeInput = {
+  code: Scalars['String']['input'];
+  durationDays: Scalars['Int']['input'];
+  expiresAt?: InputMaybe<Scalars['DateTime']['input']>;
+  maxRedemptions?: InputMaybe<Scalars['Int']['input']>;
+  note?: InputMaybe<Scalars['String']['input']>;
+  plan: SubscriptionTier;
+};
+
 export type CreateVerificationUploadInput = {
   contentType: Scalars['String']['input'];
   requestId: Scalars['ID']['input'];
@@ -762,6 +771,13 @@ export type EmailOtpChallenge = {
   challengeId: Scalars['String']['output'];
   resendAvailableAt: Scalars['DateTime']['output'];
 };
+
+/** What granted a plan */
+export enum EntitlementSource {
+  PROMO = 'PROMO',
+  REFERRAL = 'REFERRAL',
+  STORE = 'STORE'
+}
 
 /** State of a granted plan */
 export enum EntitlementStatus {
@@ -1134,6 +1150,7 @@ export type Mutation = {
   adminTotpSetup: AdminTotpSetupPayload;
   adminUpdateCampaign: AdminCampaign;
   adminVerifyTotp: AdminAuthPayload;
+  applyInviteCode: MyInvite;
   blockUser: Scalars['Boolean']['output'];
   claimQueueItem: QueueClaim;
   clearPassport: PassportStatus;
@@ -1148,6 +1165,7 @@ export type Mutation = {
   createChatPhotoUpload: ChatPhotoUpload;
   createPhotoUpload: PhotoUploadDataOutput;
   createPresignedUpload: PresignedUploadDataOutput;
+  createPromoCode: PromoCodeOutput;
   createVerificationUpload: VerificationUpload;
   deleteAccount: AccountDeletion;
   deleteFile: Scalars['Boolean']['output'];
@@ -1166,6 +1184,7 @@ export type Mutation = {
   moderateUser: ModerationActionOutput;
   pauseProfile: MyProfile;
   publishLegalDocument: LegalDocumentOutput;
+  redeemPromoCode: MySubscription;
   refreshSession: AuthPayload;
   registerPushToken: Scalars['Boolean']['output'];
   releaseQueueItem: Scalars['Boolean']['output'];
@@ -1191,6 +1210,7 @@ export type Mutation = {
   setAdminRole: AdminAccountOutput;
   setMarketingEmailOptIn: MarketingEmailConsent;
   setPassportLocation: PassportStatus;
+  setPromoCodeActive: PromoCodeOutput;
   setTyping: Scalars['Boolean']['output'];
   signInWithApple: AuthPayload;
   signInWithFacebook: AuthPayload;
@@ -1293,6 +1313,11 @@ export type MutationAdminVerifyTotpArgs = {
 };
 
 
+export type MutationApplyInviteCodeArgs = {
+  code: Scalars['String']['input'];
+};
+
+
 export type MutationBlockUserArgs = {
   userId: Scalars['ID']['input'];
 };
@@ -1351,6 +1376,11 @@ export type MutationCreatePhotoUploadArgs = {
 
 export type MutationCreatePresignedUploadArgs = {
   input: CreatePresignedUploadInput;
+};
+
+
+export type MutationCreatePromoCodeArgs = {
+  input: CreatePromoCodeInput;
 };
 
 
@@ -1437,6 +1467,11 @@ export type MutationModerateUserArgs = {
 
 export type MutationPublishLegalDocumentArgs = {
   input: PublishLegalDocumentInput;
+};
+
+
+export type MutationRedeemPromoCodeArgs = {
+  code: Scalars['String']['input'];
 };
 
 
@@ -1546,6 +1581,12 @@ export type MutationSetMarketingEmailOptInArgs = {
 
 export type MutationSetPassportLocationArgs = {
   input: SetPassportLocationInput;
+};
+
+
+export type MutationSetPromoCodeActiveArgs = {
+  active: Scalars['Boolean']['input'];
+  id: Scalars['String']['input'];
 };
 
 
@@ -1666,6 +1707,17 @@ export type MutationVerifyPlayPurchaseArgs = {
   purchaseToken: Scalars['String']['input'];
 };
 
+export type MyInvite = {
+  canApplyCode: Scalars['Boolean']['output'];
+  code: Scalars['String']['output'];
+  invited: Scalars['Boolean']['output'];
+  link: Scalars['String']['output'];
+  maxRewards: Scalars['Int']['output'];
+  pendingCount: Scalars['Int']['output'];
+  rewardDays: Scalars['Int']['output'];
+  rewardedCount: Scalars['Int']['output'];
+};
+
 export type MyProfile = {
   bio?: Maybe<Scalars['String']['output']>;
   canGoIncognito: Scalars['Boolean']['output'];
@@ -1694,8 +1746,10 @@ export type MyProfile = {
 
 export type MySubscription = {
   expiresAt?: Maybe<Scalars['DateTime']['output']>;
+  isTrial: Scalars['Boolean']['output'];
   managementUrl?: Maybe<Scalars['String']['output']>;
   plan: SubscriptionTier;
+  source?: Maybe<EntitlementSource>;
   status?: Maybe<EntitlementStatus>;
   store?: Maybe<SubscriptionStore>;
   willRenew: Scalars['Boolean']['output'];
@@ -1874,6 +1928,19 @@ export type PresignedUploadOutput = {
   uploadUrl: Scalars['String']['output'];
 };
 
+export type PromoCodeOutput = {
+  active: Scalars['Boolean']['output'];
+  code: Scalars['String']['output'];
+  createdAt: Scalars['DateTime']['output'];
+  durationDays: Scalars['Int']['output'];
+  expiresAt?: Maybe<Scalars['DateTime']['output']>;
+  id: Scalars['String']['output'];
+  maxRedemptions?: Maybe<Scalars['Int']['output']>;
+  note?: Maybe<Scalars['String']['output']>;
+  plan: SubscriptionTier;
+  redeemedCount: Scalars['Int']['output'];
+};
+
 export type PublicProfile = {
   age?: Maybe<Scalars['Int']['output']>;
   bio?: Maybe<Scalars['String']['output']>;
@@ -1916,6 +1983,7 @@ export type Query = {
   adminMe: AdminMe;
   adminMetrics: AdminMetricsOutput;
   adminPreviewCampaign: CampaignPreview;
+  adminPromoCodes: Array<PromoCodeOutput>;
   adminUser: AdminUserDetail;
   adminUsers: AdminUsersPage;
   appStatus: AppStatusOutput;
@@ -1946,6 +2014,7 @@ export type Query = {
   myDataExport?: Maybe<DataExport>;
   myDiscoverySettings: DiscoverySettingsOutput;
   myIdentities: Array<MemberIdentity>;
+  myInvite: MyInvite;
   myModerationNotices: Array<ModerationNotice>;
   myPassport: PassportStatus;
   myPhotos: PhotoListOutput;
@@ -3626,7 +3695,26 @@ export type DownloadDataExportMutation = { downloadDataExport: string };
 export type MySubscriptionQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type MySubscriptionQuery = { mySubscription: { plan: SubscriptionTier, status?: EntitlementStatus | null, expiresAt?: string | null, willRenew: boolean, store?: SubscriptionStore | null, managementUrl?: string | null } };
+export type MySubscriptionQuery = { mySubscription: { plan: SubscriptionTier, status?: EntitlementStatus | null, expiresAt?: string | null, willRenew: boolean, store?: SubscriptionStore | null, managementUrl?: string | null, isTrial: boolean, source?: EntitlementSource | null } };
+
+export type RedeemPromoCodeMutationVariables = Exact<{
+  code: Scalars['String']['input'];
+}>;
+
+
+export type RedeemPromoCodeMutation = { redeemPromoCode: { plan: SubscriptionTier, status?: EntitlementStatus | null, expiresAt?: string | null } };
+
+export type MyInviteQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type MyInviteQuery = { myInvite: { code: string, link: string, rewardDays: number, maxRewards: number, rewardedCount: number, pendingCount: number, canApplyCode: boolean, invited: boolean } };
+
+export type ApplyInviteCodeMutationVariables = Exact<{
+  code: Scalars['String']['input'];
+}>;
+
+
+export type ApplyInviteCodeMutation = { applyInviteCode: { code: string, link: string, rewardDays: number, maxRewards: number, rewardedCount: number, pendingCount: number, canApplyCode: boolean, invited: boolean } };
 
 export type SubmitSupportRequestMutationVariables = Exact<{
   input: SubmitSupportRequestInput;
@@ -3782,5 +3870,8 @@ export const DeleteAccountDocument = {"kind":"Document","definitions":[{"kind":"
 export const MyDataExportDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"MyDataExport"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"myDataExport"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"requestedAt"}},{"kind":"Field","name":{"kind":"Name","value":"readyAt"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}}]}}]}}]} as unknown as DocumentNode<MyDataExportQuery, MyDataExportQueryVariables>;
 export const RequestDataExportDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"RequestDataExport"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"requestDataExport"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"requestedAt"}},{"kind":"Field","name":{"kind":"Name","value":"readyAt"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}}]}}]}}]} as unknown as DocumentNode<RequestDataExportMutation, RequestDataExportMutationVariables>;
 export const DownloadDataExportDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"DownloadDataExport"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"id"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"downloadDataExport"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"id"},"value":{"kind":"Variable","name":{"kind":"Name","value":"id"}}}]}]}}]} as unknown as DocumentNode<DownloadDataExportMutation, DownloadDataExportMutationVariables>;
-export const MySubscriptionDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"MySubscription"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"mySubscription"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"plan"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}},{"kind":"Field","name":{"kind":"Name","value":"willRenew"}},{"kind":"Field","name":{"kind":"Name","value":"store"}},{"kind":"Field","name":{"kind":"Name","value":"managementUrl"}}]}}]}}]} as unknown as DocumentNode<MySubscriptionQuery, MySubscriptionQueryVariables>;
+export const MySubscriptionDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"MySubscription"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"mySubscription"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"plan"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}},{"kind":"Field","name":{"kind":"Name","value":"willRenew"}},{"kind":"Field","name":{"kind":"Name","value":"store"}},{"kind":"Field","name":{"kind":"Name","value":"managementUrl"}},{"kind":"Field","name":{"kind":"Name","value":"isTrial"}},{"kind":"Field","name":{"kind":"Name","value":"source"}}]}}]}}]} as unknown as DocumentNode<MySubscriptionQuery, MySubscriptionQueryVariables>;
+export const RedeemPromoCodeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"RedeemPromoCode"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"code"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"redeemPromoCode"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"code"},"value":{"kind":"Variable","name":{"kind":"Name","value":"code"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"plan"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}}]}}]}}]} as unknown as DocumentNode<RedeemPromoCodeMutation, RedeemPromoCodeMutationVariables>;
+export const MyInviteDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"MyInvite"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"myInvite"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"code"}},{"kind":"Field","name":{"kind":"Name","value":"link"}},{"kind":"Field","name":{"kind":"Name","value":"rewardDays"}},{"kind":"Field","name":{"kind":"Name","value":"maxRewards"}},{"kind":"Field","name":{"kind":"Name","value":"rewardedCount"}},{"kind":"Field","name":{"kind":"Name","value":"pendingCount"}},{"kind":"Field","name":{"kind":"Name","value":"canApplyCode"}},{"kind":"Field","name":{"kind":"Name","value":"invited"}}]}}]}}]} as unknown as DocumentNode<MyInviteQuery, MyInviteQueryVariables>;
+export const ApplyInviteCodeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"ApplyInviteCode"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"code"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"applyInviteCode"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"code"},"value":{"kind":"Variable","name":{"kind":"Name","value":"code"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"code"}},{"kind":"Field","name":{"kind":"Name","value":"link"}},{"kind":"Field","name":{"kind":"Name","value":"rewardDays"}},{"kind":"Field","name":{"kind":"Name","value":"maxRewards"}},{"kind":"Field","name":{"kind":"Name","value":"rewardedCount"}},{"kind":"Field","name":{"kind":"Name","value":"pendingCount"}},{"kind":"Field","name":{"kind":"Name","value":"canApplyCode"}},{"kind":"Field","name":{"kind":"Name","value":"invited"}}]}}]}}]} as unknown as DocumentNode<ApplyInviteCodeMutation, ApplyInviteCodeMutationVariables>;
 export const SubmitSupportRequestDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SubmitSupportRequest"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"SubmitSupportRequestInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"submitSupportRequest"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}}]}}]}}]} as unknown as DocumentNode<SubmitSupportRequestMutation, SubmitSupportRequestMutationVariables>;

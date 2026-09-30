@@ -1886,6 +1886,22 @@
         "title": "Swipe in any city",
         "body": "Passport lets you swipe in another city before you travel. It is part of Plus and Gold; subscribe in the Heart Flint app."
       }
+    },
+    "trialEndsOn": "Free trial, ends on",
+    "promoEndsOn": "Promo code, ends on",
+    "referralEndsOn": "Invite reward, ends on",
+    "sourceLabel": "Source",
+    "promo": {
+      "title": "Have a promo code?",
+      "placeholder": "Enter code",
+      "redeem": "Redeem",
+      "success": "Code redeemed. Your plan is active.",
+      "errors": {
+        "PROMO_CODE_INVALID": "This code is not valid.",
+        "PROMO_CODE_ALREADY_REDEEMED": "You already used this code.",
+        "TOO_MANY_ATTEMPTS": "Too many attempts. Try again in an hour.",
+        "default": "Something went wrong. Try again."
+      }
     }
   },
   "moderationNotice": {
@@ -2016,5 +2032,35 @@
     "invalid": "This unsubscribe link is not valid. Open the latest email again, or turn emails off in the app under Settings.",
     "failed": "Something went wrong. Please try again.",
     "home": "Go to Heart Flint"
+  },
+  "invite": {
+    "title": "Invite friends",
+    "hint": "Share your link. When a friend finishes setting up and stays active for 7 days, you get {days} days of Plus free.",
+    "yourLink": "Your invite link",
+    "yourCode": "Your code",
+    "copy": "Copy link",
+    "copied": "Copied",
+    "progress": "{done} of {max} rewards earned",
+    "pending": "{count} friends still to qualify",
+    "haveCode": "Were you invited?",
+    "enterCode": "Enter a friend's code",
+    "apply": "Apply",
+    "applied": "Invite applied. Your friend is rewarded once you have been active for 7 days.",
+    "invitedNote": "You were invited by a friend.",
+    "open": "Invite friends",
+    "landing": {
+      "title": "You're invited to Heart Flint",
+      "body": "Sign in and enter this code to join through your friend's invite.",
+      "continue": "Continue"
+    },
+    "errors": {
+      "INVITE_CODE_INVALID": "This code is not valid.",
+      "INVITE_ALREADY_APPLIED": "You already used an invite code.",
+      "INVITE_WINDOW_CLOSED": "Invite codes only work in your first 7 days.",
+      "INVITE_SELF": "You can't use your own code.",
+      "INVITE_DEVICE_MATCH": "This code can't be used on this device.",
+      "TOO_MANY_ATTEMPTS": "Too many attempts. Try again in an hour.",
+      "default": "Something went wrong. Try again."
+    }
   }
 }

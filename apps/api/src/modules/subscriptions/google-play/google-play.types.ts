@@ -12,6 +12,7 @@ export interface PlaySubscriptionPurchaseV2 {
     productId?: string;
     expiryTime?: string;
     autoRenewingPlan?: { autoRenewEnabled?: boolean };
+    offerDetails?: { basePlanId?: string; offerId?: string; offerTags?: string[] };
   }>;
   externalAccountIdentifiers?: {
     obfuscatedExternalAccountId?: string;

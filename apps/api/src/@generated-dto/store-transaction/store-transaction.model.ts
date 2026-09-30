@@ -4,6 +4,7 @@ import { ID } from '@nestjs/graphql';
 import { SubscriptionStore } from '@repo/core';
 import { StoreEnvironment } from '@repo/core';
 import { StoreTransactionStatus } from '@repo/core';
+import { StoreOfferType } from '@repo/core';
 import { GraphQLJSON } from 'graphql-type-json';
 
 @ObjectType()
@@ -49,6 +50,19 @@ export class StoreTransaction {
 
   @Field(() => Date, { nullable: true })
   revokedAt!: Date | null;
+
+  /**
+   * SUB-25: the transaction is in a free-trial introductory offer period.
+   */
+  @Field(() => Boolean, {
+    defaultValue: false,
+    description: 'SUB-25: the transaction is in a free-trial introductory offer period.',
+    nullable: false,
+  })
+  isTrial!: boolean;
+
+  @Field(() => StoreOfferType, { nullable: true })
+  offerType!: string | null;
 
   @Field(() => GraphQLJSON, { nullable: false })
   payload!: any;

@@ -1,6 +1,6 @@
 import { registerEnumType } from '@nestjs/graphql';
 
-import { AuthProvider, FacebookTokenKind, ConsentDocument, DevicePlatform, Gender, Locale, LookingFor, Smoking, Drinking, Workout, Pets, Diet, Zodiac, Religion, MemberStatus, OnboardingStep, FileFeatureType, FileStatus, PermissionKey, Privilege, RoleName, SwipeAction, TwoFactorMethod, SubscriptionTier, SubscriptionStore, StoreEnvironment, StoreTransactionStatus, EntitlementStatus } from '@repo/core';
+import { AuthProvider, FacebookTokenKind, ConsentDocument, DevicePlatform, Gender, Locale, LookingFor, Smoking, Drinking, Workout, Pets, Diet, Zodiac, Religion, MemberStatus, OnboardingStep, FileFeatureType, FileStatus, PermissionKey, Privilege, RoleName, SwipeAction, TwoFactorMethod, SubscriptionTier, SubscriptionStore, StoreEnvironment, StoreTransactionStatus, EntitlementStatus, StoreOfferType, EntitlementSource, ReferralStatus } from '@repo/core';
 import { AdminAuditAction, AdminAuditEntity } from '@modules/admin/admin-audit-vocabulary';
 
 // Register all enums used in GraphQL schema (code-first approach).
@@ -74,4 +74,7 @@ registerEnumType(SubscriptionTier, { name: 'SubscriptionTier', description: 'Fre
 registerEnumType(SubscriptionStore, { name: 'SubscriptionStore', description: 'App Store or Google Play' });
 registerEnumType(StoreEnvironment, { name: 'StoreEnvironment', description: 'Store sandbox or production' });
 registerEnumType(StoreTransactionStatus, { name: 'StoreTransactionStatus', description: 'State of a store subscription' });
+registerEnumType(StoreOfferType, { name: 'StoreOfferType', description: 'How a store transaction was discounted' });
+registerEnumType(EntitlementSource, { name: 'EntitlementSource', description: 'What granted a plan' });
+registerEnumType(ReferralStatus, { name: 'ReferralStatus', description: 'State of an invite' });
 registerEnumType(EntitlementStatus, { name: 'EntitlementStatus', description: 'State of a granted plan' });

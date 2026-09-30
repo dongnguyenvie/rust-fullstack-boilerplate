@@ -45,7 +45,7 @@ and grants entitlements; it never takes a card. Phase: 🟢 MVP.
 
 Same ids on App Store and Google Play. All are auto-renewing subscriptions in one
 subscription group per store (so a member has at most one active plan per store).
-Free trial and promo codes are ⏳ Later.
+Free trial, store offer codes, server promo codes and invite rewards are below.
 
 ## Purchase and verification
 
@@ -116,6 +116,39 @@ The web app shows the member's tier, renewal/expiry date and a note "Manage your
 subscription in the app or store you purchased from". No buy, upgrade or cancel
 button in the MVP (⏳ Later).
 
+## Free trial
+
+Trials are **store-managed introductory offers**; the API never starts one itself.
+
+| Rule | Value |
+|---|---|
+| SUB-23 | App Store: an introductory offer of type free trial on the subscription group. Google Play: a base-plan offer tagged `trial`. Prices, length and who is eligible are set in App Store Connect / Play Console. |
+| SUB-24 | The paywall asks the store whether the member is eligible (StoreKit intro-offer eligibility, Play offer availability) and shows "Try 7 days free" style copy with the store's own period and price only when eligible; otherwise the normal price. The server is not asked. |
+| SUB-25 | The server records what the verified transaction says: `StoreTransaction.isTrial` is true when Apple's `offerType` is introductory with `offerDiscountType` FREE_TRIAL, or the Play line item's offer carries the tag `trial`. `offerType` stores `INTRODUCTORY`, `PROMOTIONAL` or `OFFER_CODE` (Apple 1, 2, 3; Play tag `promo`), else null. Both are refreshed on every purchase, notification and reconcile, so the end of the trial (first paid renewal) flips `isTrial` to false. A trial grants the plan's full entitlements until `expiresAt`. |
+| SUB-26 | `mySubscription` returns `isTrial`; Settings → Subscription says "Free trial, ends on {date}" and the web plan status shows the same. A trial that is cancelled (`autoRenew=false`) simply ends at `expiresAt` (SUB-15). |
+
+## Promo codes
+
+| Rule | Value |
+|---|---|
+| SUB-27 | **Store codes**: App Store offer codes are redeemed with the native sheet (`presentCodeRedemptionSheet`) from Settings → Subscription → "Redeem a code"; Play promo codes through the Play redeem link (`https://play.google.com/redeem?code=`, code optional) opened from the same row. The result reaches the server like any purchase: the purchase listener (SUB-20) and the store notifications (SUB-12); nothing store-specific is added server-side beyond `offerType` (SUB-25). |
+| SUB-28 | **Server promo codes** grant a plan for a fixed time without a store purchase. A code has: `code` (A–Z and 0–9, 4–32 characters, case-insensitive, unique), `plan` (PLUS or GOLD), `durationDays` (1–365), optional `maxRedemptions`, optional `expiresAt` (last day it can be redeemed) and an `active` switch. Admins with `app_config:write` manage them (`adminPromoCodes`, `createPromoCode`, `setPromoCodeActive`); every change is audited. |
+| SUB-29 | `redeemPromoCode(code)` by a signed-in member creates an `Entitlement` with `source = PROMO`, starting now and ending `durationDays` later, and counts the redemption. Refusals: `PROMO_CODE_INVALID` (unknown, inactive, expired or used up: one answer so codes cannot be probed), `PROMO_CODE_ALREADY_REDEEMED` (a member redeems a code once). Failed attempts are limited to 10 per member per hour (`TOO_MANY_ATTEMPTS`). A promo entitlement stacks with a store one: the plan is the highest (SUB-4), the two never extend each other. |
+| SUB-30 | A promo entitlement ends at its end date through the expiry sweep (SUB-15), emitting `subscription.ended` like any plan; nothing is billed, so there is nothing to restore or to refund. `mySubscription` shows it with `store = null` and `source = PROMO`; Settings says "Promo code, ends on {date}" and offers no "Manage subscription". |
+
+## Invite rewards
+
+Never cash. The reward is free **Plus time** for the inviter.
+
+| Rule | Value |
+|---|---|
+| SUB-31 | Every member has one personal invite code (8 characters, no look-alikes, created on first request) and link `{PUBLIC_WEB_URL}/invite/{code}`. `myInvite` returns the code, link, reward size, cap and progress. |
+| SUB-32 | The invitee enters the code with `applyInviteCode(code)` (Settings → Invite friends, mobile and web), only while their account is younger than 7 days and no code is applied yet. Errors: `INVITE_CODE_INVALID`, `INVITE_ALREADY_APPLIED`, `INVITE_WINDOW_CLOSED`, `INVITE_SELF`, `INVITE_DEVICE_MATCH`. |
+| SUB-33 | A referral is `PENDING` until the invitee has finished onboarding (`onboardingCompletedAt` set) **and** stayed `ACTIVE` (not banned, suspended, deleted or hidden by us) for 7 days after it. A job every hour then moves it to `REWARDED` (or `CAPPED` when the inviter is at the cap, or `REJECTED` when a check fails). Nothing is granted before that. |
+| SUB-34 | Reward: 7 days of Plus per rewarded invite, as an `Entitlement` with `source = REFERRAL`. If the inviter already has a running referral entitlement it is extended by 7 days instead of adding a row; it stacks with a paid plan the same way as SUB-29. The inviter can earn at most 5 rewards in total (35 days); further qualified invites become `CAPPED` and the invitee is unaffected. The invitee gets no reward, to keep the offer from being farmed with throwaway accounts. |
+| SUB-35 | Abuse rules, checked when the code is applied and again when the reward is due: inviter and invitee are different members; they have never shared a device id between their sessions (`INVITE_DEVICE_MATCH` / `REJECTED`); the inviter's own account must still be active; each invitee can be referred once, ever. A banned or deleted invitee before the 7 days means `REJECTED`. Referrals and codes are removed with the account (ACC-61). |
+| SUB-36 | Mobile: Settings → Invite friends (share sheet with the link, progress "2 of 5 rewards earned", enter a code). Web: `/app/invite` shows the same and the link with Copy; `/invite/{code}` is a public landing page that shows the code and sends the visitor to sign-in. |
+
 ## Acceptance
 
 1. After a verified Plus purchase, `likes` are unlimited; a receipt already linked to another member returns `RECEIPT_IN_USE`.
@@ -124,3 +157,6 @@ button in the MVP (⏳ Later).
 4. Entering grace keeps Gold; leaving grace without payment removes it.
 5. Expiry at `expiresAt` brings the free like limit back with no manual step.
 6. A Free member can't call `rewind` (`ENTITLEMENT_REQUIRED`).
+7. A verified transaction with a free-trial intro offer has `isTrial = true`; after the first paid renewal it is false.
+8. Redeeming a valid promo code makes the member Plus until the code's duration is over; redeeming it twice gives `PROMO_CODE_ALREADY_REDEEMED`.
+9. An invitee who finishes onboarding and stays active 7 days earns the inviter 7 days of Plus; the sixth reward is `CAPPED`; two accounts on one device never reward.

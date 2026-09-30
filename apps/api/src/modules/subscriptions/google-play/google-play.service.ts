@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { GoogleAuth, OAuth2Client } from 'google-auth-library';
-import { StoreEnvironment, StoreTransactionStatus } from '@repo/core';
+import { StoreEnvironment, StoreOfferType, StoreTransactionStatus } from '@repo/core';
 import { SUBSCRIPTION_ERRORS } from '../subscriptions.constants';
 import { SubscriptionError } from '../subscriptions.error';
 import type { PlayState, PlaySubscriptionPurchaseV2 } from './google-play.types';
@@ -78,6 +78,7 @@ export class GooglePlayService {
     const now = Date.now();
     const expiresAt = new Date(line.expiryTime);
     const raw = purchase.subscriptionState ?? '';
+    const tags = line.offerDetails?.offerTags ?? [];
     const pending = raw === 'SUBSCRIPTION_STATE_PENDING';
 
     let status: StoreTransactionStatus;
@@ -116,6 +117,9 @@ export class GooglePlayService {
       status,
       graceExpiresAt: status === StoreTransactionStatus.GRACE ? expiresAt : null,
       revokedAt: null,
+      // SUB-25: the offer's tags carry the convention `trial` / `promo`.
+      isTrial: tags.includes('trial'),
+      offerType: tags.includes('trial') ? StoreOfferType.INTRODUCTORY : tags.includes('promo') ? StoreOfferType.OFFER_CODE : null,
       payload: { purchase },
       linkedPurchaseToken: purchase.linkedPurchaseToken ?? null,
       acknowledged: purchase.acknowledgementState === 'ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED',

@@ -6,5 +6,41 @@ query MySubscription {
     willRenew
     store
     managementUrl
+    isTrial
+    source
+  }
+}
+
+mutation RedeemPromoCode($code: String!) {
+  redeemPromoCode(code: $code) {
+    plan
+    status
+    expiresAt
+  }
+}
+
+query MyInvite {
+  myInvite {
+    code
+    link
+    rewardDays
+    maxRewards
+    rewardedCount
+    pendingCount
+    canApplyCode
+    invited
+  }
+}
+
+mutation ApplyInviteCode($code: String!) {
+  applyInviteCode(code: $code) {
+    code
+    link
+    rewardDays
+    maxRewards
+    rewardedCount
+    pendingCount
+    canApplyCode
+    invited
   }
 }

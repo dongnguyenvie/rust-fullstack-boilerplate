@@ -5,6 +5,14 @@ export const SUBSCRIPTION_ERRORS = {
   purchaseBelongsToAnotherAccount: 'PURCHASE_BELONGS_TO_ANOTHER_ACCOUNT',
   storeUnavailable: 'STORE_UNAVAILABLE',
   storeNotSupported: 'STORE_NOT_SUPPORTED',
+  promoCodeInvalid: 'PROMO_CODE_INVALID',
+  promoCodeAlreadyRedeemed: 'PROMO_CODE_ALREADY_REDEEMED',
+  tooManyAttempts: 'TOO_MANY_ATTEMPTS',
+  inviteCodeInvalid: 'INVITE_CODE_INVALID',
+  inviteAlreadyApplied: 'INVITE_ALREADY_APPLIED',
+  inviteWindowClosed: 'INVITE_WINDOW_CLOSED',
+  inviteSelf: 'INVITE_SELF',
+  inviteDeviceMatch: 'INVITE_DEVICE_MATCH',
 } as const;
 export type SubscriptionErrorCode = (typeof SUBSCRIPTION_ERRORS)[keyof typeof SUBSCRIPTION_ERRORS];
 
@@ -42,3 +50,13 @@ export const MANAGEMENT_URLS = {
 
 /** SUB-14: the reconciliation runs every 6 hours; the lock keeps several instances from repeating it. */
 export const RECONCILE_LOCK = { key: 'subscriptions:reconcile', ttlS: 60 * 60 } as const;
+
+/** SUB-29: failed promo / invite code attempts per member per hour. */
+export const CODE_ATTEMPTS = { limit: 10, ttlS: 60 * 60, key: (userId: string) => `subscriptions:code-attempts:${userId}` } as const;
+
+/** SUB-33: the referral settlement job runs hourly; the lock keeps several instances from repeating it. */
+export const REFERRAL_LOCK = { key: 'subscriptions:referrals', ttlS: 30 * 60 } as const;
+
+/** SUB-31: no 0/O, 1/I/L look-alikes. */
+export const INVITE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+export const INVITE_CODE_LENGTH = 8;

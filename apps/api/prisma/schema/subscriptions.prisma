@@ -21,6 +21,10 @@ model StoreTransaction {
   /// @FieldType({ name: 'StoreTransactionStatus', from: '@repo/core', output: true, input: true })
   status                String
   revokedAt             DateTime? @map("revoked_at") @db.Timestamptz(6)
+  /// SUB-25: the transaction is in a free-trial introductory offer period.
+  isTrial               Boolean   @default(false) @map("is_trial")
+  /// @FieldType({ name: 'StoreOfferType', from: '@repo/core', output: true, input: true })
+  offerType             String?   @map("offer_type")
   payload               Json
   createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt             DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
@@ -39,7 +43,10 @@ model Entitlement {
   userId        String   @map("user_id") @db.Uuid
   /// @FieldType({ name: 'SubscriptionTier', from: '@repo/core', output: true, input: true })
   plan          String
-  transactionId String   @unique @map("transaction_id") @db.Uuid
+  /// Null for PROMO and REFERRAL grants (no store transaction behind them).
+  transactionId String?  @unique @map("transaction_id") @db.Uuid
+  /// @FieldType({ name: 'EntitlementSource', from: '@repo/core', output: true, input: true })
+  source        String   @default("STORE")
   startsAt      DateTime @map("starts_at") @db.Timestamptz(6)
   /// End of access: the store's expiry, or the end of grace.
   expiresAt     DateTime @map("expires_at") @db.Timestamptz(6)
@@ -68,4 +75,69 @@ model StoreNotification {
 
   @@unique([store, notificationId])
   @@map("store_notifications")
+}
+
+// SUB-28: a server-side code that grants a plan for a fixed time without a store purchase.
+model PromoCode {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  /// Upper-case, A-Z and 0-9.
+  code           String    @unique
+  /// @FieldType({ name: 'SubscriptionTier', from: '@repo/core', output: true, input: true })
+  plan           String
+  durationDays   Int       @map("duration_days")
+  maxRedemptions Int?      @map("max_redemptions")
+  redeemedCount  Int       @default(0) @map("redeemed_count")
+  /// Last moment the code can be redeemed.
+  expiresAt      DateTime? @map("expires_at") @db.Timestamptz(6)
+  active         Boolean   @default(true)
+  note           String?
+  createdBy      String?   @map("created_by") @db.Uuid
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  redemptions PromoRedemption[]
+
+  @@map("promo_codes")
+}
+
+// SUB-29: one member redeems a code once.
+model PromoRedemption {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  promoCodeId   String   @map("promo_code_id") @db.Uuid
+  userId        String   @map("user_id") @db.Uuid
+  entitlementId String   @map("entitlement_id") @db.Uuid
+  redeemedAt    DateTime @default(now()) @map("redeemed_at") @db.Timestamptz(6)
+
+  promoCode PromoCode @relation(fields: [promoCodeId], references: [id], onDelete: Cascade)
+
+  @@unique([promoCodeId, userId])
+  @@index([userId])
+  @@map("promo_redemptions")
+}
+
+// SUB-31: a member's personal invite code.
+model InviteCode {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  userId    String   @unique @map("user_id") @db.Uuid
+  code      String   @unique
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("invite_codes")
+}
+
+// SUB-32..35: one invitee, referred once, ever.
+model Referral {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  inviterId    String    @map("inviter_id") @db.Uuid
+  inviteeId    String    @unique @map("invitee_id") @db.Uuid
+  /// @FieldType({ name: 'ReferralStatus', from: '@repo/core', output: true, input: true })
+  status       String
+  rejectReason String?   @map("reject_reason")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  /// Set when the reward was granted or the referral was settled.
+  settledAt    DateTime? @map("settled_at") @db.Timestamptz(6)
+
+  @@index([inviterId, status])
+  @@index([status, createdAt])
+  @@map("referrals")
 }

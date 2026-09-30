@@ -1,0 +1,65 @@
+<script setup lang="ts">
+import { useClipboard } from '@vueuse/core';
+import { useInvite } from '../composables/use-invite';
+
+/** Invite a friend (SUB-36): the member's link with Copy, reward progress and entering a friend's code. */
+const { t, te } = useI18n();
+const { invite, loadFailed, errorCode, load, applyCode } = useInvite();
+const { copy, copied } = useClipboard({ copiedDuring: 2000 });
+const code = ref('');
+const applying = ref(false);
+const applied = ref(false);
+const route = useRoute();
+
+watch(invite, (value) => {
+  if (value?.canApplyCode && !code.value && typeof route.query.code === 'string') code.value = route.query.code.toUpperCase();
+}, { once: true });
+
+async function onApply() {
+  if (!code.value.trim() || applying.value) return;
+  applying.value = true;
+  applied.value = await applyCode(code.value);
+  applying.value = false;
+}
+const errorText = computed(() =>
+  errorCode.value ? t(te(`invite.errors.${errorCode.value}`) ? `invite.errors.${errorCode.value}` : 'invite.errors.default') : null,
+);
+</script>
+
+<template>
+  <div class="flex flex-col gap-6">
+    <SharedLoadError v-if="loadFailed" @retry="load" />
+    <Skeleton v-else-if="!invite" class="h-40 w-full" />
+    <template v-else>
+      <Card>
+        <CardHeader>
+          <CardTitle>{{ $t('invite.yourLink') }}</CardTitle>
+          <CardDescription>{{ $t('invite.hint', { days: invite.rewardDays }) }}</CardDescription>
+        </CardHeader>
+        <CardContent class="flex flex-col gap-4">
+          <div class="flex items-center gap-2">
+            <Input :model-value="invite.link" readonly class="font-mono text-sm" @focus="($event.target as HTMLInputElement).select()" />
+            <Button class="rounded-full" @click="copy(invite.link)">{{ copied ? $t('invite.copied') : $t('invite.copy') }}</Button>
+          </div>
+          <p class="text-sm text-muted-foreground">{{ $t('invite.yourCode') }}: <span class="font-mono font-semibold">{{ invite.code }}</span></p>
+          <p class="text-sm font-medium">{{ $t('invite.progress', { done: invite.rewardedCount, max: invite.maxRewards }) }}</p>
+          <p v-if="invite.pendingCount" class="text-sm text-muted-foreground">{{ $t('invite.pending', { count: invite.pendingCount }) }}</p>
+        </CardContent>
+      </Card>
+      <Card v-if="invite.canApplyCode || applied || invite.invited">
+        <CardHeader>
+          <CardTitle>{{ $t('invite.haveCode') }}</CardTitle>
+        </CardHeader>
+        <CardContent class="flex flex-col gap-3">
+          <p v-if="applied" class="text-sm">{{ $t('invite.applied') }}</p>
+          <p v-else-if="invite.invited" class="text-sm text-muted-foreground">{{ $t('invite.invitedNote') }}</p>
+          <form v-else class="flex items-center gap-2" @submit.prevent="onApply">
+            <Input v-model="code" :placeholder="$t('invite.enterCode')" maxlength="16" autocapitalize="characters" class="font-mono" />
+            <Button type="submit" class="rounded-full" :disabled="applying || !code.trim()">{{ $t('invite.apply') }}</Button>
+          </form>
+          <p v-if="errorText" class="text-sm text-destructive" role="alert">{{ errorText }}</p>
+        </CardContent>
+      </Card>
+    </template>
+  </div>
+</template>

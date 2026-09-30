@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { EntitlementStatus, StoreEnvironment, StoreTransactionStatus, SubscriptionStore } from '@repo/core';
+import { EntitlementStatus, StoreEnvironment, StoreOfferType, StoreTransactionStatus, SubscriptionStore } from '@repo/core';
 import { Prisma, type StoreTransaction } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { SubscriptionEntitlementService } from '../entitlements';
@@ -181,6 +181,8 @@ export class GooglePlayPurchasesService {
       status: StoreTransactionStatus.REVOKED,
       graceExpiresAt: null,
       revokedAt: row.revokedAt ?? now,
+      isTrial: row.isTrial,
+      offerType: row.offerType as StoreOfferType | null,
       payload: row.payload as Record<string, unknown>,
     });
   }

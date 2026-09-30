@@ -20,6 +20,7 @@ export enum AdminAuditEntity {
   SUPPORT_REQUEST = 'SupportRequest',
   ADMIN_ACCOUNT = 'AdminAccount',
   CAMPAIGN = 'Campaign',
+  PROMO_CODE = 'PromoCode',
 }
 
 export type AuditEntity = AdminAuditEntity;
@@ -38,6 +39,9 @@ export enum AdminAuditAction {
   ADMIN_ENABLE = 'admin.enable',
   /** ADM-6: an admin called something their role does not allow. */
   PERMISSION_DENIED = 'permission_denied',
+
+  PROMO_CODE_CREATE = 'promo_code.create',
+  PROMO_CODE_SET_ACTIVE = 'promo_code.set_active',
 
   USER_HIDE = 'user.hide',
   USER_BAN = 'user.ban',

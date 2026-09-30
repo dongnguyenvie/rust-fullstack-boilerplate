@@ -1,10 +1,38 @@
 <script setup lang="ts">
 import { EntitlementStatus, SubscriptionStore } from '@repo/core';
 import { useMySubscription } from '../composables/use-my-subscription';
+import { useRedeemPromo } from '../composables/use-redeem-promo';
 
 /** Settings → Subscription (SUB web section): status only, nothing to buy. */
-const { t, locale } = useI18n();
+const { t, te, locale } = useI18n();
 const { subscription, loadFailed, load } = useMySubscription();
+
+const promo = useRedeemPromo();
+const promoCode = ref('');
+const promoDone = ref(false);
+const redeeming = ref(false);
+async function onRedeem() {
+  if (!promoCode.value.trim() || redeeming.value) return;
+  redeeming.value = true;
+  promoDone.value = await promo.run(promoCode.value);
+  redeeming.value = false;
+  if (promoDone.value) {
+    promoCode.value = '';
+    await load();
+  }
+}
+const promoError = computed(() => {
+  const code = promo.errorCode.value;
+  return code ? t(te(`subscriptions.promo.errors.${code}`) ? `subscriptions.promo.errors.${code}` : 'subscriptions.promo.errors.default') : null;
+});
+/** SUB-26, SUB-30: what the plan came from, shown instead of the store. */
+const origin = computed(() => {
+  const s = subscription.value;
+  if (!s) return null;
+  if (s.source === 'PROMO') return 'promo';
+  if (s.source === 'REFERRAL') return 'referral';
+  return s.isTrial ? 'trial' : null;
+});
 
 const paid = computed(() => !!subscription.value && subscription.value.plan !== 'FREE');
 const planName = computed(() => t(`subscriptions.plan.${subscription.value?.plan ?? 'FREE'}`));
@@ -43,7 +71,15 @@ const status = computed(() => {
           </template>
           <template v-if="paid && date">
             <dt class="text-muted-foreground">
-              {{ $t(subscription.willRenew ? 'subscriptions.renewsOn' : 'subscriptions.endsOn') }}
+              {{
+                origin === 'trial'
+                  ? $t('subscriptions.trialEndsOn')
+                  : origin === 'promo'
+                    ? $t('subscriptions.promoEndsOn')
+                    : origin === 'referral'
+                      ? $t('subscriptions.referralEndsOn')
+                      : $t(subscription.willRenew ? 'subscriptions.renewsOn' : 'subscriptions.endsOn')
+              }}
             </dt>
             <dd>{{ date }}</dd>
           </template>
@@ -53,13 +89,24 @@ const status = computed(() => {
           </template>
         </dl>
         <p v-if="status === 'grace'" class="rounded-xl bg-muted p-3 text-sm">{{ $t('subscriptions.graceNote') }}</p>
-        <p v-if="paid" class="text-sm text-muted-foreground">
+        <p v-if="paid && subscription.store" class="text-sm text-muted-foreground">
           {{ $t(subscription.store === 'PLAY_STORE' ? 'subscriptions.manage.PLAY_STORE' : 'subscriptions.manage.APP_STORE') }}
         </p>
         <template v-else>
           <p class="text-sm text-muted-foreground">{{ $t('subscriptions.freeNote') }}</p>
           <SubscriptionsUpsellPanel />
         </template>
+        <form class="flex flex-col gap-2" @submit.prevent="onRedeem">
+          <h3 class="text-sm font-medium">{{ $t('subscriptions.promo.title') }}</h3>
+          <div class="flex items-center gap-2">
+            <Input v-model="promoCode" :placeholder="$t('subscriptions.promo.placeholder')" maxlength="32" autocapitalize="characters" class="font-mono" />
+            <Button type="submit" variant="outline" class="rounded-full" :disabled="redeeming || !promoCode.trim()">
+              {{ $t('subscriptions.promo.redeem') }}
+            </Button>
+          </div>
+          <p v-if="promoDone" class="text-sm">{{ $t('subscriptions.promo.success') }}</p>
+          <p v-if="promoError" class="text-sm text-destructive" role="alert">{{ promoError }}</p>
+        </form>
       </template>
     </CardContent>
   </Card>
