@@ -3,7 +3,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { RateLimiterService } from '@core/rate-limit/rate-limiter.service';
 import { RedisService } from '@core/redis/redis.service';
-import { CHAT_ERRORS, CHAT_EVENTS, CHAT_LIMITS, type SpamSuspectedEvent } from '../chats.constants';
+import { CHAT_ERRORS, CHAT_EVENTS, CHAT_LIMITS, MessageKind, type SpamSuspectedEvent } from '../chats.constants';
 import { ChatError } from '../errors/chat-error';
 
 const MINUTE_S = 60;
@@ -40,17 +40,24 @@ export class ChatLimitsService {
     private readonly events: EventEmitter2,
   ) {}
 
-  /** CHA-30, CHA-31: one message from `userId` into `conversationId`. */
-  async consumeMessage(userId: string, conversationId: string, isPhoto: boolean): Promise<void> {
+  /** CHA-30, CHA-31, CHA-84: one message from `userId` into `conversationId`. */
+  async consumeMessage(userId: string, conversationId: string, kind: MessageKind): Promise<void> {
     const windows: [string, number, number][] = [
       [`chats:rl:min:${userId}`, CHAT_LIMITS.perMinute, MINUTE_S],
       [`chats:rl:conv:${userId}:${conversationId}`, CHAT_LIMITS.perConversationPerMinute, MINUTE_S],
       [`chats:rl:day:${userId}`, CHAT_LIMITS.perDay, DAY_S],
     ];
-    if (isPhoto) windows.push([`chats:rl:photo:${userId}`, CHAT_LIMITS.photosPerHour, HOUR_S]);
+    if (kind === MessageKind.PHOTO) windows.push([`chats:rl:photo:${userId}`, CHAT_LIMITS.photosPerHour, HOUR_S]);
+    if (kind === MessageKind.VOICE) windows.push([`chats:rl:voice:${userId}`, CHAT_LIMITS.voicePerHour, HOUR_S]);
     for (const [key, limit, windowS] of windows) {
       if (!(await this.limiter.consume(key, limit, windowS))) await this.refuse(key, windowS);
     }
+  }
+
+  /** CHA-72: GIF searches per member per minute. */
+  async consumeGifSearch(userId: string): Promise<void> {
+    const key = `chats:rl:gif:${userId}`;
+    if (!(await this.limiter.consume(key, CHAT_LIMITS.gifSearchesPerMinute, MINUTE_S))) await this.refuse(key, MINUTE_S);
   }
 
   /** CHA-32: refuses the sixth conversation and flags the member once the fifth is reached. */

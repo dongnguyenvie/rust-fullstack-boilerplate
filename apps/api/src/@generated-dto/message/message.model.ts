@@ -1,6 +1,7 @@
 import { Field } from '@nestjs/graphql';
 import { ObjectType } from '@nestjs/graphql';
 import { ID } from '@nestjs/graphql';
+import { Int } from '@nestjs/graphql';
 import { Conversation } from '../conversation/conversation.model';
 
 @ObjectType()
@@ -15,9 +16,9 @@ export class Message {
   senderId!: string;
 
   /**
-   * TEXT | PHOTO
+   * TEXT | PHOTO | GIF | VOICE
    */
-  @Field(() => String, { description: 'TEXT | PHOTO', nullable: false })
+  @Field(() => String, { description: 'TEXT | PHOTO | GIF | VOICE', nullable: false })
   kind!: string;
 
   @Field(() => String, { nullable: true })
@@ -38,6 +39,39 @@ export class Message {
   @Field(() => String, { description: 'PENDING | APPROVED | REJECTED', nullable: true })
   photoStatus!: string | null;
 
+  @Field(() => String, { nullable: true })
+  gifProvider!: string | null;
+
+  @Field(() => String, { nullable: true })
+  gifId!: string | null;
+
+  @Field(() => String, { nullable: true })
+  gifUrl!: string | null;
+
+  @Field(() => String, { nullable: true })
+  gifStillUrl!: string | null;
+
+  @Field(() => Int, { nullable: true })
+  gifWidth!: number | null;
+
+  @Field(() => Int, { nullable: true })
+  gifHeight!: number | null;
+
+  @Field(() => String, { nullable: true })
+  voiceFileId!: string | null;
+
+  @Field(() => String, { nullable: true })
+  voiceKey!: string | null;
+
+  @Field(() => String, { nullable: true })
+  voiceBucket!: string | null;
+
+  @Field(() => Int, { nullable: true })
+  voiceDurationMs!: number | null;
+
+  @Field(() => [Int], { nullable: true })
+  voiceWaveform!: Array<number>;
+
   @Field(() => String, { nullable: false })
   clientMessageId!: string;
 
@@ -46,6 +80,18 @@ export class Message {
 
   @Field(() => Date, { nullable: true })
   deletedAt!: Date | null;
+
+  @Field(() => Date, { nullable: true })
+  unsentAt!: Date | null;
+
+  /**
+   * CHA-93: set once the unsent content has been scrubbed after 180 days.
+   */
+  @Field(() => Date, {
+    description: 'CHA-93: set once the unsent content has been scrubbed after 180 days.',
+    nullable: true,
+  })
+  scrubbedAt!: Date | null;
 
   @Field(() => Conversation, { nullable: false })
   conversation?: Conversation;

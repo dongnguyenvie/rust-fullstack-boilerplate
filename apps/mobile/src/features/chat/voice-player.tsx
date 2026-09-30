@@ -1,0 +1,74 @@
+import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus, type AudioPlayer } from 'expo-audio';
+import { useEffect, useSyncExternalStore } from 'react';
+
+type State = {
+  /** The bubble whose voice note is loaded; null when nothing plays. */
+  activeKey: string | null;
+  playing: boolean;
+  currentMs: number;
+  durationMs: number;
+};
+
+let state: State = { activeKey: null, playing: false, currentMs: 0, durationMs: 0 };
+let player: AudioPlayer | null = null;
+const listeners = new Set<() => void>();
+
+function set(patch: Partial<State>) {
+  state = { ...state, ...patch };
+  listeners.forEach((l) => l());
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+}
+
+/** Play or pause one bubble's voice note; starting another stops the current one (CHA-85). */
+function toggle(key: string, url: string) {
+  if (!player) return;
+  if (key === state.activeKey) {
+    if (player.playing) player.pause();
+    else player.play();
+    return;
+  }
+  player.replace({ uri: url });
+  player.play();
+  set({ activeKey: key, currentMs: 0 });
+}
+
+/** The voice note player as a bubble sees it. */
+export function useVoicePlayer() {
+  return { ...useSyncExternalStore(subscribe, () => state), toggle };
+}
+
+/**
+ * The one player of the chat screen (CHA-85: only one voice note plays at a time). Mounted
+ * once by the screen; renders nothing. Leaving the screen releases it.
+ */
+export function VoicePlayerHost() {
+  const audio = useAudioPlayer(null, { updateInterval: 100 });
+  const status = useAudioPlayerStatus(audio);
+
+  useEffect(() => {
+    player = audio;
+    void setAudioModeAsync({ playsInSilentMode: true }).catch(() => undefined);
+    return () => {
+      player = null;
+      set({ activeKey: null, playing: false, currentMs: 0, durationMs: 0 });
+    };
+  }, [audio]);
+
+  useEffect(() => {
+    set({ playing: status.playing, currentMs: status.currentTime * 1000, durationMs: status.duration * 1000 });
+  }, [status.playing, status.currentTime, status.duration]);
+
+  // Back to the start once it ends, so the bubble shows its full length again.
+  useEffect(() => {
+    if (!status.didJustFinish) return;
+    audio.pause();
+    void audio.seekTo(0).catch(() => undefined);
+    set({ activeKey: null, playing: false, currentMs: 0 });
+  }, [status.didJustFinish, audio]);
+
+  return null;
+}

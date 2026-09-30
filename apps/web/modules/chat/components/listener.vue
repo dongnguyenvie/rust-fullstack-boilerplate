@@ -1,13 +1,19 @@
 <script setup lang="ts">
 import { useDebounceFn, useDocumentVisibility, useEventListener } from '@vueuse/core';
 import { useSubscription } from 'villus';
-import { MessageAddedDocument, type MessageAddedSubscription } from '~/graphql/graphql';
+import {
+  MessageAddedDocument,
+  MessageUnsentDocument,
+  type MessageAddedSubscription,
+  type MessageUnsentSubscription,
+} from '~/graphql/graphql';
 import { getSubscriptionClient } from '~/modules/graphql/subscription-client';
 
 /**
  * Live chat for the whole member app (CHA-13, CHA-15), mounted once in the
- * app layout: one `messageAdded` for every conversation keeps the list, the
- * unread badge and the open conversation current. After a reconnect, a tab
+ * app layout: one `messageAdded` and one `messageUnsent` (CHA-92) for every
+ * conversation keep the list, the unread badge and the open conversation
+ * current. After a reconnect, a tab
  * focus or a match change everything is refetched, because no event is
  * assumed delivered. The unread count also leads the tab title.
  */
@@ -20,6 +26,16 @@ useSubscription<MessageAddedSubscription, MessageAddedSubscription | null>({ que
     // A conversation's first message: it joins the list and its match leaves the new-matches strip (CHA-3).
     if (!inbox.applyMessage(message).known) itsAMatch.changed();
     emitChatEvent({ type: 'message', message });
+  }
+  return data ?? null;
+});
+
+// CHA-92: the placeholder replaces the message by id, in the list preview and the open conversation.
+useSubscription<MessageUnsentSubscription, MessageUnsentSubscription | null>({ query: MessageUnsentDocument }, ({ data }) => {
+  const message = data?.messageUnsent;
+  if (message) {
+    inbox.applyUnsent(message);
+    emitChatEvent({ type: 'unsent', message });
   }
   return data ?? null;
 });

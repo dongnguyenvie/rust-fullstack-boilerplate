@@ -1,8 +1,28 @@
 import { Field, ID, InputType, Int, ObjectType } from '@nestjs/graphql';
-import { IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Max, Min } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Max, Min } from 'class-validator';
 import { createCursorOutput } from '@modules/@shared/dtos/cursor-output.factory';
 import { PublicProfile } from '@modules/profiles/dtos/profile.dto';
-import { CHAT_LIMITS, CHAT_PHOTO_TYPES, MessageKind, MessageStatus } from '../chats.constants';
+import { CHAT_LIMITS, CHAT_PHOTO_TYPES, CHAT_VOICE_TYPES, MessageKind, MessageStatus } from '../chats.constants';
+
+/** CHA-72, CHA-73: a provider GIF, in search results and on a GIF message. */
+@ObjectType()
+export class Gif {
+  /** Provider id; pass to `sendMessage` as `gifId`. */
+  @Field() id: string;
+  /** Animated GIF. */
+  @Field() url: string;
+  @Field() stillUrl: string;
+  @Field(() => Int) width: number;
+  @Field(() => Int) height: number;
+  @Field() title: string;
+}
+
+@ObjectType()
+export class GifPage {
+  @Field(() => [Gif]) data: Gif[];
+  /** Pass as `offset` for the next page; null at the end. */
+  @Field(() => Int, { nullable: true }) nextOffset: number | null;
+}
 
 @ObjectType()
 export class ChatMessage {
@@ -10,7 +30,18 @@ export class ChatMessage {
   @Field(() => ID) conversationId: string;
   @Field(() => ID) senderId: string;
   @Field(() => MessageKind) kind: MessageKind;
+  /** Null on other kinds and once unsent (CHA-91). */
   @Field(() => String, { nullable: true }) text: string | null;
+  /** CHA-73, null once unsent. */
+  @Field(() => Gif, { nullable: true }) gif: Gif | null;
+  /** CHA-80, null once unsent. */
+  @Field(() => Int, { nullable: true }) voiceDurationMs: number | null;
+  /** CHA-83: amplitudes 0–100, empty once unsent. */
+  @Field(() => [Int]) voiceWaveform: number[];
+  /** CHA-91: set when the sender unsent it; the content fields are then empty. */
+  @Field(() => Date, { nullable: true }) unsentAt: Date | null;
+  /** CHA-90, CHA-94: own messages only, until when `unsendMessage` is accepted. */
+  @Field(() => Date, { nullable: true }) unsendableUntil: Date | null;
   /** True when the viewer sent it. */
   @Field() mine: boolean;
   /** CHA-11, only on the viewer's own messages. */
@@ -18,9 +49,11 @@ export class ChatMessage {
   @Field() clientMessageId: string;
   @Field(() => Date) createdAt: Date;
 
-  // Resolved by ChatsResolver.photoUrl as a short-lived signed URL; not exposed.
+  // Resolved by ChatsResolver.photoUrl / voiceUrl as short-lived signed URLs; not exposed.
   photoKey: string | null;
   photoBucket: string | null;
+  voiceKey: string | null;
+  voiceBucket: string | null;
 }
 
 @ObjectType()
@@ -84,6 +117,19 @@ export class CreateChatPhotoUploadInput {
 }
 
 @InputType()
+export class CreateChatVoiceUploadInput {
+  @Field()
+  @IsIn(CHAT_VOICE_TYPES)
+  contentType: string;
+
+  @Field(() => Int)
+  @IsInt()
+  @Min(1)
+  @Max(CHAT_LIMITS.voiceMaxBytes)
+  sizeBytes: number;
+}
+
+@InputType()
 export class SendMessageInput {
   @Field(() => ID)
   @IsUUID()
@@ -95,7 +141,7 @@ export class SendMessageInput {
   @Length(1, 64)
   clientMessageId: string;
 
-  /** Text message; exactly one of `text` and `photoUploadId`. Length is checked after trimming (CHA-6). */
+  /** Text message; exactly one of `text`, `photoUploadId`, `gifId` and `voiceUploadId`. Length is checked after trimming (CHA-6). */
   @Field(() => String, { nullable: true })
   @IsOptional()
   @IsString()
@@ -105,6 +151,33 @@ export class SendMessageInput {
   @IsOptional()
   @IsUUID()
   photoUploadId?: string | null;
+
+  /** CHA-73: provider GIF id from `trendingGifs` / `searchGifs`. */
+  @Field(() => String, { nullable: true })
+  @IsOptional()
+  @IsString()
+  @Length(1, 64)
+  gifId?: string | null;
+
+  /** CHA-82: confirmed `createChatVoiceUpload` id. */
+  @Field(() => ID, { nullable: true })
+  @IsOptional()
+  @IsUUID()
+  voiceUploadId?: string | null;
+
+  /** CHA-80: required with `voiceUploadId`. */
+  @Field(() => Int, { nullable: true })
+  @IsOptional()
+  @IsInt()
+  voiceDurationMs?: number | null;
+
+  /** CHA-83: up to 48 samples 0–100; clamped and trimmed by the server. */
+  @Field(() => [Int], { nullable: true })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(200)
+  @IsInt({ each: true })
+  voiceWaveform?: number[] | null;
 
   /** CHA-60: "Send anyway" after `CONFIRM_REQUIRED`. */
   @Field(() => Boolean, { nullable: true })

@@ -37,3 +37,9 @@ export function dayLabel(iso: string, t: TFunction): string {
 export function unreadLabel(count: number): string {
   return count > 99 ? '99+' : String(count);
 }
+
+/** Voice note length or time left (CHA-83): m:ss. */
+export function durationLabel(ms: number): string {
+  const total = Math.max(0, Math.ceil(ms / 1000));
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+}

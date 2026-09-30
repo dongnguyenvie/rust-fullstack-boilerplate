@@ -1914,6 +1914,9 @@
   "chat": {
     "someone": "Người tương hợp",
     "photoMessage": "📷 Ảnh",
+    "gifMessage": "GIF",
+    "voiceMessage": "🎤 Tin nhắn thoại",
+    "unsentMessage": "Tin nhắn đã bị thu hồi",
     "youSaid": "Bạn: {text}",
     "unread": "{count} tin nhắn chưa đọc | {count} tin nhắn chưa đọc",
     "unreadBadge": "{count} chưa đọc",
@@ -1941,6 +1944,34 @@
     "photo": "Ảnh",
     "photoDescription": "Một ảnh được gửi trong cuộc trò chuyện này.",
     "dropPhoto": "Thả ảnh vào đây để gửi",
+    "gif": {
+      "button": "GIF",
+      "title": "Gửi GIF",
+      "description": "Tìm GIF và chọn một ảnh để gửi.",
+      "search": "Tìm trên GIPHY",
+      "empty": "Không tìm thấy GIF nào. Hãy thử từ khác.",
+      "send": "Gửi GIF này",
+      "attribution": "Powered by GIPHY"
+    },
+    "voice": {
+      "record": "Ghi tin nhắn thoại",
+      "recording": "Đang ghi âm…",
+      "cancel": "Hủy ghi âm",
+      "send": "Gửi tin nhắn thoại",
+      "play": "Phát tin nhắn thoại",
+      "pause": "Tạm dừng tin nhắn thoại",
+      "permission": "Hãy cho phép trình duyệt dùng micrô để ghi tin nhắn thoại.",
+      "unsupported": "Trình duyệt này không ghi được tin nhắn thoại.",
+      "tooShort": "Tin nhắn thoại cần dài ít nhất 1 giây."
+    },
+    "unsend": {
+      "menu": "Tùy chọn tin nhắn",
+      "action": "Thu hồi",
+      "title": "Thu hồi tin nhắn này?",
+      "body": "Tin nhắn sẽ bị gỡ ở cả hai phía.",
+      "cancel": "Hủy",
+      "confirm": "Thu hồi"
+    },
     "retry": "Thử lại",
     "discard": "Xóa",
     "status": {
@@ -1952,7 +1983,8 @@
       "placeholder": "Nhập tin nhắn",
       "send": "Gửi",
       "photo": "Gửi ảnh",
-      "counter": "{count} / {max}"
+      "counter": "{count} / {max}",
+      "gif": "Gửi GIF"
     },
     "errors": {
       "empty": "Hãy nhập tin nhắn trước.",
@@ -1962,7 +1994,11 @@
       "photoTooLarge": "Ảnh này lớn hơn 10 MB.",
       "photoRejected": "Ảnh này không được gửi vì vi phạm Nguyên tắc cộng đồng.",
       "network": "Chưa gửi được. Hãy kiểm tra kết nối.",
-      "generic": "Chưa gửi được. Đã có lỗi xảy ra."
+      "generic": "Chưa gửi được. Đã có lỗi xảy ra.",
+      "gifUnavailable": "GIF này không còn nữa. Hãy chọn GIF khác.",
+      "voiceInvalid": "Không gửi được tin nhắn thoại này. Hãy ghi lại.",
+      "unsendExpired": "Chỉ có thể thu hồi tin nhắn trong vòng 15 phút.",
+      "unsendFailed": "Không thu hồi được tin nhắn. Hãy thử lại."
     }
   },
   "safety": {

@@ -5,20 +5,23 @@ import { AppState } from 'react-native';
 import { CombinedError, useClient, useQuery, useSubscription } from 'urql';
 import { readAuthError } from '@/features/auth';
 import { putWithProgress, readFile, type LocalImage } from '@/features/photos';
-import type { MessageKind } from '@/graphql/graphql';
+import type { GifFieldsFragment, MessageKind } from '@/graphql/graphql';
 import {
   ConversationQuery,
   ConversationReadSubscription,
   CreateChatPhotoUploadMutation,
+  CreateChatVoiceUploadMutation,
   MarkConversationReadMutation,
   MessagesQuery,
   SendMessageMutation,
   SetTypingMutation,
   TypingChangedSubscription,
+  UnsendMessageMutation,
 } from './chat.graphql';
 import { onChatEvents } from './chat-events';
 import {
   applyMessage,
+  applyUnsent,
   findConversation,
   markReadLocally,
   onConversationClosed,
@@ -26,6 +29,7 @@ import {
   type ChatMessage,
 } from './conversations-store';
 import { prepareChatPhoto } from './photo';
+import type { RecordedVoice } from './use-voice-recorder';
 
 /** CHA-23: messages per page. */
 const PAGE_SIZE = 50;
@@ -36,6 +40,10 @@ const TYPING_SHOW_MS = 6000;
 /** Catch-up pages after a reconnect before giving up and reloading (CHA-15). */
 const CATCH_UP_PAGES = 5;
 const PHOTO_TYPE = 'image/jpeg';
+/** CHA-81: AAC in MP4 (.m4a). */
+const VOICE_TYPE = 'audio/mp4';
+
+export type Gif = GifFieldsFragment;
 
 /** A send not yet acknowledged by the API (optimistic bubble). */
 type Pending = {
@@ -43,7 +51,9 @@ type Pending = {
   kind: MessageKind;
   text: string | null;
   image: LocalImage | null;
-  /** Kept once the photo is uploaded, so a retry only resends the message. */
+  gif: Gif | null;
+  voice: RecordedVoice | null;
+  /** Kept once the photo or voice note is uploaded, so a retry only resends the message. */
   uploadId: string | null;
   createdAt: string;
   failed: boolean;
@@ -64,6 +74,15 @@ export type ChatItem = {
   kind: MessageKind;
   text: string | null;
   photoUrl: string | null;
+  gif: Gif | null;
+  /** Signed URL from the API, or the local file while a voice note is pending. */
+  voiceUrl: string | null;
+  voiceDurationMs: number | null;
+  voiceWaveform: number[];
+  /** CHA-91: shown as the "Message unsent" placeholder on both sides. */
+  unsent: boolean;
+  /** CHA-94: own messages only; Unsend is offered while now is before it. */
+  unsendableUntil: string | null;
   createdAt: string;
   state: BubbleState;
 };
@@ -76,6 +95,12 @@ function fromMessage(m: ChatMessage): ChatItem {
     kind: m.kind,
     text: m.text ?? null,
     photoUrl: m.photoUrl ?? null,
+    gif: m.gif ?? null,
+    voiceUrl: m.voiceUrl ?? null,
+    voiceDurationMs: m.voiceDurationMs ?? null,
+    voiceWaveform: m.voiceWaveform,
+    unsent: !!m.unsentAt,
+    unsendableUntil: m.unsendableUntil ?? null,
     createdAt: m.createdAt,
     state: m.status === 'SENDING' ? 'sending' : m.status === 'READ' ? 'read' : m.status === 'SENT' ? 'sent' : null,
   };
@@ -89,6 +114,12 @@ function fromPending(p: Pending): ChatItem {
     kind: p.kind,
     text: p.text,
     photoUrl: p.image?.uri ?? null,
+    gif: p.gif,
+    voiceUrl: p.voice?.uri ?? null,
+    voiceDurationMs: p.voice?.durationMs ?? null,
+    voiceWaveform: p.voice?.waveform ?? [],
+    unsent: false,
+    unsendableUntil: null,
     createdAt: p.createdAt,
     state: p.failed ? 'failed' : 'pending',
   };
@@ -218,6 +249,10 @@ export function useConversation(conversationId: string, onError: (code: string) 
           receive([message]);
           if (!message.mine) setOtherTyping(false);
         },
+        // CHA-92: the placeholder replaces the bubble by id.
+        unsent: (message) => {
+          if (message.conversationId === conversationId) receive([message]);
+        },
         resync: () => void catchUp(),
       }),
     [conversationId, receive, catchUp],
@@ -312,8 +347,8 @@ export function useConversation(conversationId: string, onError: (code: string) 
     async (p: Pending) => {
       patchPending(p.clientMessageId, { failed: false });
       try {
-        let photoUploadId = p.uploadId;
-        if (p.kind === 'PHOTO' && !photoUploadId && p.image) {
+        let uploadId = p.uploadId;
+        if (p.kind === 'PHOTO' && !uploadId && p.image) {
           const prepared = await prepareChatPhoto(p.image);
           const body = await readFile(prepared.uri);
           const upload = await client
@@ -321,12 +356,32 @@ export function useConversation(conversationId: string, onError: (code: string) 
             .toPromise();
           if (!upload.data) throw upload.error ?? new Error('Upload failed');
           await putWithProgress(upload.data.createChatPhotoUpload.uploadUrl, body, PHOTO_TYPE, () => {});
-          photoUploadId = upload.data.createChatPhotoUpload.uploadId;
-          patchPending(p.clientMessageId, { uploadId: photoUploadId });
+          uploadId = upload.data.createChatPhotoUpload.uploadId;
+          patchPending(p.clientMessageId, { uploadId });
+        }
+        if (p.kind === 'VOICE' && !uploadId && p.voice) {
+          const body = await readFile(p.voice.uri);
+          const upload = await client
+            .mutation(CreateChatVoiceUploadMutation, { input: { contentType: VOICE_TYPE, sizeBytes: body.size } })
+            .toPromise();
+          if (!upload.data) throw upload.error ?? new Error('Upload failed');
+          await putWithProgress(upload.data.createChatVoiceUpload.uploadUrl, body, VOICE_TYPE, () => {});
+          uploadId = upload.data.createChatVoiceUpload.uploadId;
+          patchPending(p.clientMessageId, { uploadId });
         }
         const { data, error } = await client
           .mutation(SendMessageMutation, {
-            input: { conversationId, clientMessageId: p.clientMessageId, text: p.text, photoUploadId, confirmed: p.confirmed || null },
+            input: {
+              conversationId,
+              clientMessageId: p.clientMessageId,
+              text: p.text,
+              photoUploadId: p.kind === 'PHOTO' ? uploadId : null,
+              gifId: p.gif?.id ?? null,
+              voiceUploadId: p.kind === 'VOICE' ? uploadId : null,
+              voiceDurationMs: p.voice?.durationMs ?? null,
+              voiceWaveform: p.voice?.waveform ?? null,
+              confirmed: p.confirmed || null,
+            },
           })
           .toPromise();
         if (!data) throw error ?? new Error('Send failed');
@@ -349,10 +404,14 @@ export function useConversation(conversationId: string, onError: (code: string) 
   );
 
   const enqueue = (
-    p: Omit<Pending, 'clientMessageId' | 'createdAt' | 'failed' | 'uploadId' | 'confirmed'>,
+    p: Pick<Pending, 'kind'> & Partial<Pick<Pending, 'text' | 'image' | 'gif' | 'voice'>>,
     confirm?: ConfirmRequest,
   ) => {
     const item: Pending = {
+      text: null,
+      image: null,
+      gif: null,
+      voice: null,
       ...p,
       clientMessageId: confirm?.clientMessageId ?? Crypto.randomUUID(),
       createdAt: new Date().toISOString(),
@@ -367,16 +426,35 @@ export function useConversation(conversationId: string, onError: (code: string) 
   /** CHA-6: the caller trims and keeps it to 1–1000 characters. */
   const sendText = (text: string) => {
     notifyTyping('');
-    enqueue({ kind: 'TEXT', text, image: null });
+    enqueue({ kind: 'TEXT', text });
   };
 
-  const sendPhoto = (image: LocalImage) => enqueue({ kind: 'PHOTO', text: null, image });
+  const sendPhoto = (image: LocalImage) => enqueue({ kind: 'PHOTO', image });
+
+  /** CHA-73: a tap in the picker sends at once. */
+  const sendGif = (gif: Gif) => enqueue({ kind: 'GIF', gif });
+
+  /** CHA-80..82: a finished recording (already 1–60 s). */
+  const sendVoice = (voice: RecordedVoice) => enqueue({ kind: 'VOICE', voice });
+
+  /** CHA-90: unsend my message; the placeholder replaces it here and in the list preview. */
+  const unsend = async (messageId: string) => {
+    const { data, error } = await client.mutation(UnsendMessageMutation, { messageId }).toPromise();
+    if (data) {
+      receive([data.unsendMessage]);
+      applyUnsent(data.unsendMessage);
+      return;
+    }
+    const code = errorCode(error);
+    if (closedCodes(code)) return;
+    onErrorRef.current(code === 'UNSEND_EXPIRED' ? code : 'UNSEND_FAILED');
+  };
 
   /** CHA-61 "Send anyway": the same `clientMessageId`, now with `confirmed`. */
   const sendAnyway = () => {
     if (!confirming) return;
     setConfirming(null);
-    enqueue({ kind: 'TEXT', text: confirming.text, image: null }, confirming);
+    enqueue({ kind: 'TEXT', text: confirming.text }, confirming);
   };
 
   /** CHA-61 "Edit": closes the dialog and hands the text back to the composer. */
@@ -416,6 +494,9 @@ export function useConversation(conversationId: string, onError: (code: string) 
     notifyTyping,
     sendText,
     sendPhoto,
+    sendGif,
+    sendVoice,
+    unsend,
     retry,
     confirming,
     sendAnyway,

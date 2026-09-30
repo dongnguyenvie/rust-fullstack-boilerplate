@@ -14,6 +14,7 @@ import {
   CHAT_EVENTS,
   CHAT_LIMITS,
   CHAT_PHOTO_TYPES,
+  CHAT_VOICE_TYPES,
   ChatPhotoStatus,
   MessageKind,
   MessageStatus,
@@ -29,6 +30,7 @@ import {
   ConversationPage,
   ConversationReadReceipt,
   CreateChatPhotoUploadInput,
+  CreateChatVoiceUploadInput,
   Icebreaker,
   MessagePage,
   SendMessageInput,
@@ -37,12 +39,20 @@ import {
 import { ChatError } from './errors/chat-error';
 import { ChatLimitsService } from './services/chat-limits.service';
 import { ChatRealtimeService } from './services/chat-realtime.service';
+import { GifsService } from './services/gifs.service';
 import { IcebreakersService } from './services/icebreakers.service';
 
 /** CHA-28: hidden and paused members keep their chats; suspended ones are out of sight until restored (MAT-23). */
 const OPEN_STATUSES: string[] = [MemberStatus.ACTIVE, MemberStatus.PAUSED, MemberStatus.HIDDEN];
 
-const EXTENSIONS: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/heic': 'heic' };
+const EXTENSIONS: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/heic': 'heic',
+  'audio/mp4': 'm4a',
+  'audio/aac': 'aac',
+  'audio/webm': 'webm',
+};
 
 /** What the recipient may see: text, and photos once approved (CHA-8). The sender sees everything not removed. */
 const VISIBLE_TO_RECIPIENT: Prisma.MessageWhereInput = {
@@ -64,7 +74,8 @@ interface UnreadRow {
 }
 
 /**
- * One conversation per match (CHA-1..4), text and photo messages (CHA-5..11),
+ * One conversation per match (CHA-1..4), text, photo, GIF and voice messages
+ * (CHA-5..11, CHA-70..85), unsend (CHA-90..93),
  * read receipts, typing and unread counts (CHA-17..20), the list (CHA-21..23),
  * closing (CHA-24..29) and rate limits (CHA-30..32).
  *
@@ -86,6 +97,7 @@ export class ChatsService {
     private readonly config: ConfigService,
     private readonly events: EventEmitter2,
     private readonly icebreakerCatalog: IcebreakersService,
+    private readonly gifs: GifsService,
     @Inject(BLOCK_CHECKER) private readonly blocks: BlockChecker,
     @Inject(OFFENSIVE_TEXT_CLASSIFIER) private readonly classifier: OffensiveTextClassifier,
   ) {}
@@ -289,6 +301,24 @@ export class ChatsService {
     return { uploadId: upload.file.id, uploadUrl: upload.uploadUrl, expiresAt: upload.expiresAt };
   }
 
+  /** CHA-82 step 1: a private presigned PUT for a voice note (CHA-81). */
+  async createVoiceUpload(userId: string, input: CreateChatVoiceUploadInput): Promise<ChatPhotoUpload> {
+    if (!CHAT_VOICE_TYPES.includes(input.contentType) || input.sizeBytes > CHAT_LIMITS.voiceMaxBytes) {
+      throw new ChatError(CHAT_ERRORS.voiceInvalid);
+    }
+    const upload = await this.files.createPresignedUpload(
+      {
+        filename: `voice.${EXTENSIONS[input.contentType]}`,
+        contentType: input.contentType,
+        fileSize: input.sizeBytes,
+        featureType: FileFeatureType.CHAT_VOICE,
+        isPublic: false,
+      },
+      userId,
+    );
+    return { uploadId: upload.file.id, uploadUrl: upload.uploadUrl, expiresAt: upload.expiresAt };
+  }
+
   /** CHA-50..54: suggested openers while the conversation has no message yet. */
   async icebreakers(userId: string, conversationId: string, locale?: string | null): Promise<Icebreaker[]> {
     const access = await this.access(userId, conversationId);
@@ -304,20 +334,27 @@ export class ChatsService {
     if (replay) return this.replay(replay, access);
 
     const text = input.text?.trim() ?? '';
-    const isPhoto = !!input.photoUploadId;
-    if (isPhoto && text) throw new ChatError(CHAT_ERRORS.photoUnsupported);
-    if (!isPhoto) {
+    const kind = messageKind(input);
+    if (kind === MessageKind.TEXT) {
       if (!text) throw new ChatError(CHAT_ERRORS.messageEmpty);
       if ([...text].length > CHAT_LIMITS.textMax) throw new ChatError(CHAT_ERRORS.messageTooLong);
     }
+    const duration = input.voiceDurationMs ?? 0;
+    if (kind === MessageKind.VOICE && (duration < CHAT_LIMITS.voiceMinMs || duration > CHAT_LIMITS.voiceMaxMs)) {
+      throw new ChatError(CHAT_ERRORS.voiceInvalid);
+    }
     // CHA-60: before any limit is consumed, so an "Edit" costs nothing.
-    const risky = !isPhoto && (await this.classifier.isRisky(text));
+    const risky = kind === MessageKind.TEXT && (await this.classifier.isRisky(text));
     if (risky && !input.confirmed) throw new ChatError(CHAT_ERRORS.confirmRequired);
+    // CHA-73: checked before a slot is used, so a stale picker result costs nothing either.
+    const gif = kind === MessageKind.GIF ? await this.gifs.byId(input.gifId!) : null;
+    if (kind === MessageKind.GIF && !gif) throw new ChatError(CHAT_ERRORS.gifUnavailable);
 
-    await this.limits.consumeMessage(userId, access.conversationId, isPhoto);
-    if (!isPhoto) await this.limits.checkSpam(userId, access.conversationId, text);
+    await this.limits.consumeMessage(userId, access.conversationId, kind);
+    if (kind === MessageKind.TEXT) await this.limits.checkSpam(userId, access.conversationId, text);
 
-    const photo = isPhoto ? await this.confirmPhoto(userId, input.photoUploadId!) : null;
+    const photo = kind === MessageKind.PHOTO ? await this.confirmPhoto(userId, input.photoUploadId!) : null;
+    const voice = kind === MessageKind.VOICE ? await this.confirmVoice(userId, input.voiceUploadId!) : null;
     // MOD-11: every chat photo goes through moderation's screening first.
     const photoStatus = photo ? ChatPhotoStatus.PENDING : null;
     const visible = photoStatus !== ChatPhotoStatus.PENDING;
@@ -326,16 +363,28 @@ export class ChatsService {
     try {
       message = await this.prisma.$transaction(async (tx) => {
         if (photo && !(await this.files.attach(photo.id, userId, tx))) throw new ChatError(CHAT_ERRORS.photoUnsupported);
+        if (voice && !(await this.files.attach(voice.id, userId, tx))) throw new ChatError(CHAT_ERRORS.voiceInvalid);
         const row = await tx.message.create({
           data: {
             conversationId: access.conversationId,
             senderId: userId,
-            kind: photo ? MessageKind.PHOTO : MessageKind.TEXT,
-            text: photo ? null : text,
+            kind,
+            text: kind === MessageKind.TEXT ? text : null,
             photoFileId: photo?.id,
             photoKey: photo?.key,
             photoBucket: photo?.bucket,
             photoStatus,
+            gifProvider: gif?.provider,
+            gifId: gif?.id,
+            gifUrl: gif?.url,
+            gifStillUrl: gif?.stillUrl,
+            gifWidth: gif?.width,
+            gifHeight: gif?.height,
+            voiceFileId: voice?.id,
+            voiceKey: voice?.key,
+            voiceBucket: voice?.bucket,
+            voiceDurationMs: voice ? duration : null,
+            voiceWaveform: voice ? waveform(input.voiceWaveform) : [],
             clientMessageId: input.clientMessageId,
           },
         });
@@ -375,6 +424,12 @@ export class ChatsService {
   async resolvePhoto(messageId: string, approved: boolean): Promise<void> {
     const message = await this.prisma.message.findUnique({ where: { id: messageId } });
     if (!message || message.photoStatus !== ChatPhotoStatus.PENDING) return;
+    if (message.unsentAt) {
+      // CHA-91: unsent while pending; the file stays for evidence (CHA-93) but nothing is delivered.
+      const photoStatus = approved ? ChatPhotoStatus.APPROVED : ChatPhotoStatus.REJECTED;
+      await this.prisma.message.update({ where: { id: messageId }, data: { photoStatus } });
+      return;
+    }
     if (!approved) {
       await this.prisma.$transaction(async (tx) => {
         await tx.message.update({
@@ -402,6 +457,27 @@ export class ChatsService {
       other,
       lastMessageId: null,
     });
+  }
+
+  /**
+   * CHA-90..92: hides the content of the caller's own message for both members
+   * within 15 minutes. The row keeps it for report evidence (CHA-93).
+   */
+  async unsendMessage(userId: string, messageId: string): Promise<ChatMessage> {
+    const message = await this.prisma.message.findFirst({ where: { id: messageId, senderId: userId, deletedAt: null } });
+    if (!message) throw new ChatError(CHAT_ERRORS.notFound);
+    const access = await this.access(userId, message.conversationId);
+    if (message.unsentAt) return toChatMessage(message, userId, access.other.lastReadMessageId);
+    if (Date.now() - message.createdAt.getTime() > CHAT_LIMITS.unsendWindowMs) throw new ChatError(CHAT_ERRORS.unsendExpired);
+
+    const updated = await this.prisma.message.update({ where: { id: messageId }, data: { unsentAt: new Date() } });
+    // A photo still in screening was never shown to the recipient; only the sender's devices need the event.
+    const recipients =
+      message.photoStatus === ChatPhotoStatus.PENDING ? [userId] : [userId, access.other.userId];
+    void this.realtime
+      .messageUnsent(recipients, updated)
+      .catch((error: Error) => this.logger.warn(`messageUnsent publish failed: ${error.message}`));
+    return toChatMessage(updated, userId, access.other.lastReadMessageId);
   }
 
   /** CHA-17: moves the caller's read position forward only. */
@@ -462,6 +538,53 @@ export class ChatsService {
     return this.files.getReadUrl(message.photoKey, message.photoBucket, false, CHAT_LIMITS.photoUrlTtlS);
   }
 
+  /** CHA-82: signed URL for a voice note, same rules as `photoUrl`. */
+  async voiceUrl(message: Pick<ChatMessage, 'voiceKey' | 'voiceBucket'>): Promise<string | null> {
+    if (!message.voiceKey || !message.voiceBucket) return null;
+    return this.files.getReadUrl(message.voiceKey, message.voiceBucket, false, CHAT_LIMITS.photoUrlTtlS);
+  }
+
+  /**
+   * CHA-93: unsent content older than 180 days is cleared and its file
+   * released; evidence snapshots taken before keep their own copy.
+   */
+  async scrubUnsent(now = new Date()): Promise<number> {
+    const cutoff = new Date(now.getTime() - CHAT_LIMITS.unsentRetentionDays * 24 * 60 * 60 * 1000);
+    const rows = await this.prisma.message.findMany({
+      where: { unsentAt: { lt: cutoff }, scrubbedAt: null },
+      select: { id: true, photoFileId: true, voiceFileId: true },
+      take: 500,
+    });
+    if (!rows.length) return 0;
+    await this.prisma.$transaction(async (tx) => {
+      for (const row of rows) {
+        if (row.photoFileId) await this.files.release(row.photoFileId, tx);
+        if (row.voiceFileId) await this.files.release(row.voiceFileId, tx);
+      }
+      await tx.message.updateMany({
+        where: { id: { in: rows.map((r) => r.id) } },
+        data: {
+          scrubbedAt: now,
+          text: null,
+          photoFileId: null,
+          photoKey: null,
+          photoBucket: null,
+          gifProvider: null,
+          gifId: null,
+          gifUrl: null,
+          gifStillUrl: null,
+          gifWidth: null,
+          gifHeight: null,
+          voiceFileId: null,
+          voiceKey: null,
+          voiceBucket: null,
+          voiceWaveform: [],
+        },
+      });
+    });
+    return rows.length;
+  }
+
   /** CHA-27: hard-deletes conversations closed more than 180 days ago, and their photo files. */
   async purgeClosed(now = new Date()): Promise<number> {
     const cutoff = new Date(now.getTime() - CHAT_LIMITS.retentionDays * 24 * 60 * 60 * 1000);
@@ -473,11 +596,14 @@ export class ChatsService {
     if (!closed.length) return 0;
     const ids = closed.map((c) => c.id);
     await this.prisma.$transaction(async (tx) => {
-      const photos = await tx.message.findMany({
-        where: { conversationId: { in: ids }, photoFileId: { not: null } },
-        select: { photoFileId: true },
+      const files = await tx.message.findMany({
+        where: { conversationId: { in: ids }, OR: [{ photoFileId: { not: null } }, { voiceFileId: { not: null } }] },
+        select: { photoFileId: true, voiceFileId: true },
       });
-      for (const { photoFileId } of photos) await this.files.release(photoFileId!, tx);
+      for (const { photoFileId, voiceFileId } of files) {
+        if (photoFileId) await this.files.release(photoFileId, tx);
+        if (voiceFileId) await this.files.release(voiceFileId, tx);
+      }
       await tx.conversation.deleteMany({ where: { id: { in: ids } } });
     });
     return ids.length;
@@ -533,6 +659,20 @@ export class ChatsService {
     }
     if (file.featureType !== FileFeatureType.CHAT_PHOTO || !CHAT_PHOTO_TYPES.includes(file.contentType)) {
       throw new ChatError(CHAT_ERRORS.photoUnsupported);
+    }
+    return file;
+  }
+
+  /** CHA-82: the confirmed upload must be the caller's chat voice note of an accepted type. */
+  private async confirmVoice(userId: string, uploadId: string) {
+    let file;
+    try {
+      file = await this.files.confirmUpload(uploadId, userId);
+    } catch {
+      throw new ChatError(CHAT_ERRORS.voiceInvalid);
+    }
+    if (file.featureType !== FileFeatureType.CHAT_VOICE || !CHAT_VOICE_TYPES.includes(file.contentType)) {
+      throw new ChatError(CHAT_ERRORS.voiceInvalid);
     }
     return file;
   }
@@ -618,6 +758,7 @@ export class ChatsService {
         WHERE me.user_id = $1::uuid
           AND m.sender_id <> me.user_id
           AND m.deleted_at IS NULL
+          AND m.unsent_at IS NULL
           AND (m.photo_status IS NULL OR m.photo_status = '${ChatPhotoStatus.APPROVED}')
           AND (me.last_read_message_id IS NULL OR m.id > me.last_read_message_id)
           AND u.status = ANY($2::text[])
@@ -644,6 +785,27 @@ async function bumpLastMessage(tx: Prisma.TransactionClient, message: Message): 
   });
 }
 
+/** CHA-5: exactly one content field decides the kind. */
+function messageKind(input: SendMessageInput): MessageKind {
+  const kinds = [
+    input.text?.trim() ? MessageKind.TEXT : null,
+    input.photoUploadId ? MessageKind.PHOTO : null,
+    input.gifId ? MessageKind.GIF : null,
+    input.voiceUploadId ? MessageKind.VOICE : null,
+  ].filter((k): k is MessageKind => !!k);
+  if (kinds.length > 1) {
+    throw new ChatError(input.voiceUploadId ? CHAT_ERRORS.voiceInvalid : CHAT_ERRORS.photoUnsupported);
+  }
+  return kinds[0] ?? MessageKind.TEXT;
+}
+
+/** CHA-83: at most 48 samples, each clamped to 0–100. */
+function waveform(samples: number[] | null | undefined): number[] {
+  return (samples ?? [])
+    .slice(0, CHAT_LIMITS.voiceWaveformSamples)
+    .map((v) => Math.min(100, Math.max(0, Math.round(v))));
+}
+
 export function toChatMessage(message: Message, viewerId: string, otherLastReadId: string | null): ChatMessage {
   const mine = message.senderId === viewerId;
   let status: MessageStatus | null = null;
@@ -651,18 +813,38 @@ export function toChatMessage(message: Message, viewerId: string, otherLastReadI
     if (message.photoStatus === ChatPhotoStatus.PENDING) status = MessageStatus.SENDING;
     else status = otherLastReadId && otherLastReadId >= message.id ? MessageStatus.READ : MessageStatus.SENT;
   }
+  // CHA-91: an unsent message keeps its kind and nothing else, for both members.
+  const unsent = !!message.unsentAt;
+  const unsendableUntil = new Date(message.createdAt.getTime() + CHAT_LIMITS.unsendWindowMs);
   return {
     id: message.id,
     conversationId: message.conversationId,
     senderId: message.senderId,
     kind: message.kind as MessageKind,
-    text: message.text,
+    text: unsent ? null : message.text,
+    gif:
+      !unsent && message.gifId && message.gifUrl && message.gifStillUrl
+        ? {
+            id: message.gifId,
+            url: message.gifUrl,
+            stillUrl: message.gifStillUrl,
+            width: message.gifWidth ?? 200,
+            height: message.gifHeight ?? 200,
+            title: '',
+          }
+        : null,
+    voiceDurationMs: unsent ? null : message.voiceDurationMs,
+    voiceWaveform: unsent ? [] : (message.voiceWaveform ?? []),
+    unsentAt: message.unsentAt,
+    unsendableUntil: mine && !unsent ? unsendableUntil : null,
     mine,
     status,
     clientMessageId: message.clientMessageId,
     createdAt: message.createdAt,
-    photoKey: message.photoKey,
-    photoBucket: message.photoBucket,
+    photoKey: unsent ? null : message.photoKey,
+    photoBucket: unsent ? null : message.photoBucket,
+    voiceKey: unsent ? null : message.voiceKey,
+    voiceBucket: unsent ? null : message.voiceBucket,
   };
 }
 

@@ -27,7 +27,8 @@ type Documents = {
     "\n  mutation AcceptConsent($input: ConsentInput!) {\n    acceptConsent(input: $input)\n  }\n": typeof types.AcceptConsentDocument,
     "\n  query LegalDocumentVersions {\n    legalDocumentVersions {\n      type\n      version\n    }\n  }\n": typeof types.LegalDocumentVersionsDocument,
     "\n  mutation RestoreAccount($input: RestoreAccountInput!) {\n    restoreAccount(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n": typeof types.RestoreAccountDocument,
-    "\n  fragment ChatMessageFields on ChatMessage {\n    id\n    conversationId\n    clientMessageId\n    senderId\n    kind\n    text\n    photoUrl\n    mine\n    status\n    createdAt\n  }\n": typeof types.ChatMessageFieldsFragmentDoc,
+    "\n  fragment GifFields on Gif {\n    id\n    url\n    stillUrl\n    width\n    height\n    title\n  }\n": typeof types.GifFieldsFragmentDoc,
+    "\n  fragment ChatMessageFields on ChatMessage {\n    id\n    conversationId\n    clientMessageId\n    senderId\n    kind\n    text\n    photoUrl\n    gif {\n      ...GifFields\n    }\n    voiceUrl\n    voiceDurationMs\n    voiceWaveform\n    unsentAt\n    unsendableUntil\n    mine\n    status\n    createdAt\n  }\n": typeof types.ChatMessageFieldsFragmentDoc,
     "\n  fragment ConversationFields on ChatConversation {\n    id\n    matchId\n    otherUserId\n    lastMessageAt\n    unreadCount\n    otherLastReadMessageId\n    lastMessage {\n      ...ChatMessageFields\n    }\n    other {\n      ...MatchProfileFields\n    }\n  }\n": typeof types.ConversationFieldsFragmentDoc,
     "\n  query Conversations($first: Int, $after: String) {\n    conversations(first: $first, after: $after) {\n      data {\n        ...ConversationFields\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n": typeof types.ConversationsDocument,
     "\n  query Conversation($conversationId: ID!) {\n    conversation(conversationId: $conversationId) {\n      ...ConversationFields\n    }\n  }\n": typeof types.ConversationDocument,
@@ -36,9 +37,14 @@ type Documents = {
     "\n  mutation SendMessage($input: SendMessageInput!) {\n    sendMessage(input: $input) {\n      ...ChatMessageFields\n    }\n  }\n": typeof types.SendMessageDocument,
     "\n  query Icebreakers($conversationId: ID!, $locale: String) {\n    icebreakers(conversationId: $conversationId, locale: $locale) {\n      key\n      text\n    }\n  }\n": typeof types.IcebreakersDocument,
     "\n  mutation CreateChatPhotoUpload($input: CreateChatPhotoUploadInput!) {\n    createChatPhotoUpload(input: $input) {\n      uploadId\n      uploadUrl\n    }\n  }\n": typeof types.CreateChatPhotoUploadDocument,
+    "\n  mutation CreateChatVoiceUpload($input: CreateChatVoiceUploadInput!) {\n    createChatVoiceUpload(input: $input) {\n      uploadId\n      uploadUrl\n    }\n  }\n": typeof types.CreateChatVoiceUploadDocument,
+    "\n  mutation UnsendMessage($messageId: ID!) {\n    unsendMessage(messageId: $messageId) {\n      ...ChatMessageFields\n    }\n  }\n": typeof types.UnsendMessageDocument,
+    "\n  query TrendingGifs($first: Int, $offset: Int) {\n    trendingGifs(first: $first, offset: $offset) {\n      data {\n        ...GifFields\n      }\n      nextOffset\n    }\n  }\n": typeof types.TrendingGifsDocument,
+    "\n  query SearchGifs($query: String!, $first: Int, $offset: Int, $locale: String) {\n    searchGifs(query: $query, first: $first, offset: $offset, locale: $locale) {\n      data {\n        ...GifFields\n      }\n      nextOffset\n    }\n  }\n": typeof types.SearchGifsDocument,
     "\n  mutation MarkConversationRead($conversationId: ID!, $messageId: ID!) {\n    markConversationRead(conversationId: $conversationId, messageId: $messageId) {\n      conversationId\n      userId\n      lastReadMessageId\n    }\n  }\n": typeof types.MarkConversationReadDocument,
     "\n  mutation SetTyping($conversationId: ID!, $isTyping: Boolean!) {\n    setTyping(conversationId: $conversationId, isTyping: $isTyping)\n  }\n": typeof types.SetTypingDocument,
     "\n  subscription MessageAdded {\n    messageAdded {\n      ...ChatMessageFields\n    }\n  }\n": typeof types.MessageAddedDocument,
+    "\n  subscription MessageUnsent {\n    messageUnsent {\n      ...ChatMessageFields\n    }\n  }\n": typeof types.MessageUnsentDocument,
     "\n  subscription TypingChanged($conversationId: ID!) {\n    typingChanged(conversationId: $conversationId) {\n      userId\n      isTyping\n    }\n  }\n": typeof types.TypingChangedDocument,
     "\n  subscription ConversationRead($conversationId: ID!) {\n    conversationRead(conversationId: $conversationId) {\n      userId\n      lastReadMessageId\n    }\n  }\n": typeof types.ConversationReadDocument,
     "\n  fragment DeckCardFields on DeckCard {\n    userId\n    firstName\n    age\n    distanceKm\n    passportPlace {\n      id\n      name\n      countryName\n    }\n    gender\n    photos {\n      id\n      url\n    }\n    bio\n    interests\n    jobTitle\n    company\n    school\n    heightCm\n    lookingFor\n    smoking\n    drinking\n    workout\n    pets\n    diet\n    zodiac\n    religion\n    recentlyActive\n    verified\n    superLikedYou\n  }\n": typeof types.DeckCardFieldsFragmentDoc,
@@ -153,7 +159,8 @@ const documents: Documents = {
     "\n  mutation AcceptConsent($input: ConsentInput!) {\n    acceptConsent(input: $input)\n  }\n": types.AcceptConsentDocument,
     "\n  query LegalDocumentVersions {\n    legalDocumentVersions {\n      type\n      version\n    }\n  }\n": types.LegalDocumentVersionsDocument,
     "\n  mutation RestoreAccount($input: RestoreAccountInput!) {\n    restoreAccount(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n": types.RestoreAccountDocument,
-    "\n  fragment ChatMessageFields on ChatMessage {\n    id\n    conversationId\n    clientMessageId\n    senderId\n    kind\n    text\n    photoUrl\n    mine\n    status\n    createdAt\n  }\n": types.ChatMessageFieldsFragmentDoc,
+    "\n  fragment GifFields on Gif {\n    id\n    url\n    stillUrl\n    width\n    height\n    title\n  }\n": types.GifFieldsFragmentDoc,
+    "\n  fragment ChatMessageFields on ChatMessage {\n    id\n    conversationId\n    clientMessageId\n    senderId\n    kind\n    text\n    photoUrl\n    gif {\n      ...GifFields\n    }\n    voiceUrl\n    voiceDurationMs\n    voiceWaveform\n    unsentAt\n    unsendableUntil\n    mine\n    status\n    createdAt\n  }\n": types.ChatMessageFieldsFragmentDoc,
     "\n  fragment ConversationFields on ChatConversation {\n    id\n    matchId\n    otherUserId\n    lastMessageAt\n    unreadCount\n    otherLastReadMessageId\n    lastMessage {\n      ...ChatMessageFields\n    }\n    other {\n      ...MatchProfileFields\n    }\n  }\n": types.ConversationFieldsFragmentDoc,
     "\n  query Conversations($first: Int, $after: String) {\n    conversations(first: $first, after: $after) {\n      data {\n        ...ConversationFields\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n": types.ConversationsDocument,
     "\n  query Conversation($conversationId: ID!) {\n    conversation(conversationId: $conversationId) {\n      ...ConversationFields\n    }\n  }\n": types.ConversationDocument,
@@ -162,9 +169,14 @@ const documents: Documents = {
     "\n  mutation SendMessage($input: SendMessageInput!) {\n    sendMessage(input: $input) {\n      ...ChatMessageFields\n    }\n  }\n": types.SendMessageDocument,
     "\n  query Icebreakers($conversationId: ID!, $locale: String) {\n    icebreakers(conversationId: $conversationId, locale: $locale) {\n      key\n      text\n    }\n  }\n": types.IcebreakersDocument,
     "\n  mutation CreateChatPhotoUpload($input: CreateChatPhotoUploadInput!) {\n    createChatPhotoUpload(input: $input) {\n      uploadId\n      uploadUrl\n    }\n  }\n": types.CreateChatPhotoUploadDocument,
+    "\n  mutation CreateChatVoiceUpload($input: CreateChatVoiceUploadInput!) {\n    createChatVoiceUpload(input: $input) {\n      uploadId\n      uploadUrl\n    }\n  }\n": types.CreateChatVoiceUploadDocument,
+    "\n  mutation UnsendMessage($messageId: ID!) {\n    unsendMessage(messageId: $messageId) {\n      ...ChatMessageFields\n    }\n  }\n": types.UnsendMessageDocument,
+    "\n  query TrendingGifs($first: Int, $offset: Int) {\n    trendingGifs(first: $first, offset: $offset) {\n      data {\n        ...GifFields\n      }\n      nextOffset\n    }\n  }\n": types.TrendingGifsDocument,
+    "\n  query SearchGifs($query: String!, $first: Int, $offset: Int, $locale: String) {\n    searchGifs(query: $query, first: $first, offset: $offset, locale: $locale) {\n      data {\n        ...GifFields\n      }\n      nextOffset\n    }\n  }\n": types.SearchGifsDocument,
     "\n  mutation MarkConversationRead($conversationId: ID!, $messageId: ID!) {\n    markConversationRead(conversationId: $conversationId, messageId: $messageId) {\n      conversationId\n      userId\n      lastReadMessageId\n    }\n  }\n": types.MarkConversationReadDocument,
     "\n  mutation SetTyping($conversationId: ID!, $isTyping: Boolean!) {\n    setTyping(conversationId: $conversationId, isTyping: $isTyping)\n  }\n": types.SetTypingDocument,
     "\n  subscription MessageAdded {\n    messageAdded {\n      ...ChatMessageFields\n    }\n  }\n": types.MessageAddedDocument,
+    "\n  subscription MessageUnsent {\n    messageUnsent {\n      ...ChatMessageFields\n    }\n  }\n": types.MessageUnsentDocument,
     "\n  subscription TypingChanged($conversationId: ID!) {\n    typingChanged(conversationId: $conversationId) {\n      userId\n      isTyping\n    }\n  }\n": types.TypingChangedDocument,
     "\n  subscription ConversationRead($conversationId: ID!) {\n    conversationRead(conversationId: $conversationId) {\n      userId\n      lastReadMessageId\n    }\n  }\n": types.ConversationReadDocument,
     "\n  fragment DeckCardFields on DeckCard {\n    userId\n    firstName\n    age\n    distanceKm\n    passportPlace {\n      id\n      name\n      countryName\n    }\n    gender\n    photos {\n      id\n      url\n    }\n    bio\n    interests\n    jobTitle\n    company\n    school\n    heightCm\n    lookingFor\n    smoking\n    drinking\n    workout\n    pets\n    diet\n    zodiac\n    religion\n    recentlyActive\n    verified\n    superLikedYou\n  }\n": types.DeckCardFieldsFragmentDoc,
@@ -335,7 +347,11 @@ export function graphql(source: "\n  mutation RestoreAccount($input: RestoreAcco
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  fragment ChatMessageFields on ChatMessage {\n    id\n    conversationId\n    clientMessageId\n    senderId\n    kind\n    text\n    photoUrl\n    mine\n    status\n    createdAt\n  }\n"): (typeof documents)["\n  fragment ChatMessageFields on ChatMessage {\n    id\n    conversationId\n    clientMessageId\n    senderId\n    kind\n    text\n    photoUrl\n    mine\n    status\n    createdAt\n  }\n"];
+export function graphql(source: "\n  fragment GifFields on Gif {\n    id\n    url\n    stillUrl\n    width\n    height\n    title\n  }\n"): (typeof documents)["\n  fragment GifFields on Gif {\n    id\n    url\n    stillUrl\n    width\n    height\n    title\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  fragment ChatMessageFields on ChatMessage {\n    id\n    conversationId\n    clientMessageId\n    senderId\n    kind\n    text\n    photoUrl\n    gif {\n      ...GifFields\n    }\n    voiceUrl\n    voiceDurationMs\n    voiceWaveform\n    unsentAt\n    unsendableUntil\n    mine\n    status\n    createdAt\n  }\n"): (typeof documents)["\n  fragment ChatMessageFields on ChatMessage {\n    id\n    conversationId\n    clientMessageId\n    senderId\n    kind\n    text\n    photoUrl\n    gif {\n      ...GifFields\n    }\n    voiceUrl\n    voiceDurationMs\n    voiceWaveform\n    unsentAt\n    unsendableUntil\n    mine\n    status\n    createdAt\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -371,6 +387,22 @@ export function graphql(source: "\n  mutation CreateChatPhotoUpload($input: Crea
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
+export function graphql(source: "\n  mutation CreateChatVoiceUpload($input: CreateChatVoiceUploadInput!) {\n    createChatVoiceUpload(input: $input) {\n      uploadId\n      uploadUrl\n    }\n  }\n"): (typeof documents)["\n  mutation CreateChatVoiceUpload($input: CreateChatVoiceUploadInput!) {\n    createChatVoiceUpload(input: $input) {\n      uploadId\n      uploadUrl\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation UnsendMessage($messageId: ID!) {\n    unsendMessage(messageId: $messageId) {\n      ...ChatMessageFields\n    }\n  }\n"): (typeof documents)["\n  mutation UnsendMessage($messageId: ID!) {\n    unsendMessage(messageId: $messageId) {\n      ...ChatMessageFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query TrendingGifs($first: Int, $offset: Int) {\n    trendingGifs(first: $first, offset: $offset) {\n      data {\n        ...GifFields\n      }\n      nextOffset\n    }\n  }\n"): (typeof documents)["\n  query TrendingGifs($first: Int, $offset: Int) {\n    trendingGifs(first: $first, offset: $offset) {\n      data {\n        ...GifFields\n      }\n      nextOffset\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query SearchGifs($query: String!, $first: Int, $offset: Int, $locale: String) {\n    searchGifs(query: $query, first: $first, offset: $offset, locale: $locale) {\n      data {\n        ...GifFields\n      }\n      nextOffset\n    }\n  }\n"): (typeof documents)["\n  query SearchGifs($query: String!, $first: Int, $offset: Int, $locale: String) {\n    searchGifs(query: $query, first: $first, offset: $offset, locale: $locale) {\n      data {\n        ...GifFields\n      }\n      nextOffset\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
 export function graphql(source: "\n  mutation MarkConversationRead($conversationId: ID!, $messageId: ID!) {\n    markConversationRead(conversationId: $conversationId, messageId: $messageId) {\n      conversationId\n      userId\n      lastReadMessageId\n    }\n  }\n"): (typeof documents)["\n  mutation MarkConversationRead($conversationId: ID!, $messageId: ID!) {\n    markConversationRead(conversationId: $conversationId, messageId: $messageId) {\n      conversationId\n      userId\n      lastReadMessageId\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
@@ -380,6 +412,10 @@ export function graphql(source: "\n  mutation SetTyping($conversationId: ID!, $i
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  subscription MessageAdded {\n    messageAdded {\n      ...ChatMessageFields\n    }\n  }\n"): (typeof documents)["\n  subscription MessageAdded {\n    messageAdded {\n      ...ChatMessageFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  subscription MessageUnsent {\n    messageUnsent {\n      ...ChatMessageFields\n    }\n  }\n"): (typeof documents)["\n  subscription MessageUnsent {\n    messageUnsent {\n      ...ChatMessageFields\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

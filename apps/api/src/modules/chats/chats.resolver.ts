@@ -12,6 +12,8 @@ import {
   ConversationPage,
   ConversationReadReceipt,
   CreateChatPhotoUploadInput,
+  CreateChatVoiceUploadInput,
+  GifPage,
   Icebreaker,
   MessagePage,
   SendMessageInput,
@@ -19,6 +21,7 @@ import {
   UnreadSummary,
 } from './dtos/chat.dto';
 import { ChatError } from './errors/chat-error';
+import { GifsService } from './services/gifs.service';
 import {
   CHAT_TOPICS,
   type MessageAddedPayload,
@@ -37,6 +40,7 @@ function recipientOf(payload: { recipientId?: string }, context: SocketContext):
 export class ChatsResolver {
   constructor(
     private readonly chats: ChatsService,
+    private readonly gifs: GifsService,
     private readonly pubsub: PubSubService,
   ) {}
 
@@ -92,6 +96,46 @@ export class ChatsResolver {
     return this.chats.icebreakers(user.id, conversationId, locale);
   }
 
+  /** CHA-72: the provider's trending GIFs, `pg-13` or milder. */
+  @MemberGuard()
+  @Query(() => GifPage)
+  trendingGifs(
+    @Args('first', { type: () => Int, nullable: true }) first?: number,
+    @Args('offset', { type: () => Int, nullable: true }) offset?: number,
+  ) {
+    return this.gifs.trending(first, offset);
+  }
+
+  /** CHA-72: GIF search; an empty query is the trending list. Rate limited per member. */
+  @MemberGuard()
+  @Query(() => GifPage)
+  searchGifs(
+    @CurrentUser() user: MemberPrincipal,
+    @Args('query') query: string,
+    @Args('first', { type: () => Int, nullable: true }) first?: number,
+    @Args('offset', { type: () => Int, nullable: true }) offset?: number,
+    @Args('locale', { type: () => String, nullable: true }) locale?: string,
+  ) {
+    return this.gifs.search(user.id, query, first, offset, locale);
+  }
+
+  /** CHA-82 step 1: presigned PUT for a private voice note. */
+  @MemberGuard()
+  @Mutation(() => ChatPhotoUpload)
+  createChatVoiceUpload(@CurrentUser() user: MemberPrincipal, @Args('input') input: CreateChatVoiceUploadInput) {
+    return this.chats.createVoiceUpload(user.id, input);
+  }
+
+  /** CHA-90..92: own message, within 15 minutes; `UNSEND_EXPIRED` after. */
+  @MemberGuard()
+  @Mutation(() => ChatMessage)
+  unsendMessage(
+    @CurrentUser() user: MemberPrincipal,
+    @Args('messageId', { type: () => ID }, ParseUUIDPipe) messageId: string,
+  ) {
+    return this.chats.unsendMessage(user.id, messageId);
+  }
+
   /** CHA-7 step 1: presigned PUT for a private chat photo. */
   @MemberGuard()
   @Mutation(() => ChatPhotoUpload)
@@ -99,7 +143,7 @@ export class ChatsResolver {
     return this.chats.createPhotoUpload(user.id, input);
   }
 
-  /** CHA-5..9: text or photo; idempotent on `clientMessageId`; rate limited (CHA-30..32); `CONFIRM_REQUIRED` (CHA-60). */
+  /** CHA-5..9: text, photo, GIF or voice note; idempotent on `clientMessageId`; rate limited (CHA-30..32); `CONFIRM_REQUIRED` (CHA-60). */
   @MemberGuard()
   @Mutation(() => ChatMessage)
   sendMessage(@CurrentUser() user: MemberPrincipal, @Args('input') input: SendMessageInput) {
@@ -140,8 +184,7 @@ export class ChatsResolver {
       if (variables.conversationId && variables.conversationId !== payload.conversationId) return false;
       return this.chats.canAccess(userId, payload.conversationId);
     },
-    resolve: (payload: MessageAddedPayload) =>
-      toChatMessage({ ...payload.message, createdAt: new Date(payload.message.createdAt) }, payload.recipientId, null),
+    resolve: (payload: MessageAddedPayload) => fromPayload(payload),
   })
   async messageAdded(
     @CurrentUser() user: MemberPrincipal,
@@ -149,6 +192,25 @@ export class ChatsResolver {
   ) {
     if (conversationId) await this.assertAccess(user.id, conversationId);
     return this.pubsub.asyncIterator(CHAT_TOPICS.messageAdded);
+  }
+
+  /** CHA-92: a message was unsent; the placeholder replaces it by id. Same filtering as `messageAdded`. */
+  @MemberGuard()
+  @Subscription(() => ChatMessage, {
+    async filter(this: ChatsResolver, payload: MessageAddedPayload, variables: { conversationId?: string }, context: SocketContext) {
+      const userId = recipientOf(payload, context);
+      if (!userId) return false;
+      if (variables.conversationId && variables.conversationId !== payload.conversationId) return false;
+      return this.chats.canAccess(userId, payload.conversationId);
+    },
+    resolve: (payload: MessageAddedPayload) => fromPayload(payload),
+  })
+  async messageUnsent(
+    @CurrentUser() user: MemberPrincipal,
+    @Args('conversationId', { type: () => ID, nullable: true }, new ParseUUIDPipe({ optional: true })) conversationId?: string,
+  ) {
+    if (conversationId) await this.assertAccess(user.id, conversationId);
+    return this.pubsub.asyncIterator(CHAT_TOPICS.messageUnsent);
   }
 
   /**
@@ -206,10 +268,26 @@ export class ChatsResolver {
     return this.chats.photoUrl(message);
   }
 
+  /** CHA-82: short-lived signed URL of a voice note, null otherwise. */
+  @ResolveField(() => String, { nullable: true })
+  voiceUrl(@Parent() message: ChatMessage) {
+    return this.chats.voiceUrl(message);
+  }
+
   /** CHA-29: subscribing to a conversation the member cannot reach is `NOT_FOUND`. */
   private async assertAccess(userId: string, conversationId: string): Promise<void> {
     if (!(await this.chats.canAccess(userId, conversationId))) throw new ChatError(CHAT_ERRORS.notFound);
   }
+}
+
+/** Dates arrive as ISO strings after the Redis round trip. */
+function fromPayload(payload: MessageAddedPayload): ChatMessage {
+  const { message } = payload;
+  return toChatMessage(
+    { ...message, createdAt: new Date(message.createdAt), unsentAt: message.unsentAt ? new Date(message.unsentAt) : null },
+    payload.recipientId,
+    null,
+  );
 }
 
 /** Keeps a presence marker alive while the subscription iterator is open, and clears it when it closes. */

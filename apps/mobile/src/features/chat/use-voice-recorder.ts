@@ -1,0 +1,163 @@
+import {
+  AudioQuality,
+  getRecordingPermissionsAsync,
+  IOSOutputFormat,
+  requestRecordingPermissionsAsync,
+  setAudioModeAsync,
+  useAudioRecorder,
+  type RecordingOptions,
+} from 'expo-audio';
+import * as Haptics from 'expo-haptics';
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+/** A finished recording, ready to upload (CHA-80..83). */
+export type RecordedVoice = { uri: string; durationMs: number; waveform: number[] };
+
+/** CHA-80: 1–60 s; the recorder stops by itself at 60 s, shorter than 1 s is dropped. */
+const MAX_MS = 60_000;
+const MIN_MS = 1000;
+/** CHA-83: at most 48 samples, 0–100. */
+const WAVEFORM_SAMPLES = 48;
+const TICK_MS = 100;
+/** Metering is in dBFS (about -160..0); anything quieter than this draws as silence. */
+const FLOOR_DB = -50;
+
+/** CHA-81: AAC in MP4 (.m4a), mono, 64 kbit/s, with metering for the waveform. */
+const VOICE_OPTIONS: RecordingOptions = {
+  extension: '.m4a',
+  sampleRate: 44100,
+  numberOfChannels: 1,
+  bitRate: 64000,
+  isMeteringEnabled: true,
+  android: { outputFormat: 'mpeg4', audioEncoder: 'aac' },
+  ios: { outputFormat: IOSOutputFormat.MPEG4AAC, audioQuality: AudioQuality.MEDIUM },
+  web: { mimeType: 'audio/mp4', bitsPerSecond: 64000 },
+};
+
+function level(db: number): number {
+  return Math.round(Math.min(1, Math.max(0, (db - FLOOR_DB) / -FLOOR_DB)) * 100);
+}
+
+/** Loudest value per bucket, so short peaks survive the reduction to 48 bars. */
+function downsample(levels: number[]): number[] {
+  if (levels.length <= WAVEFORM_SAMPLES) return levels;
+  return Array.from({ length: WAVEFORM_SAMPLES }, (_, i) => {
+    const from = Math.floor((i * levels.length) / WAVEFORM_SAMPLES);
+    const to = Math.max(from + 1, Math.floor(((i + 1) * levels.length) / WAVEFORM_SAMPLES));
+    return Math.max(...levels.slice(from, to));
+  });
+}
+
+type Phase = 'idle' | 'starting' | 'recording' | 'stopping';
+
+/**
+ * Press-and-hold voice recording (CHA-85). `start` on press asks for the microphone the
+ * first time (that press only asks); `finish('send')` on release hands a 1–60 s recording to
+ * `onDone`, `finish('cancel')` throws it away. Errors are chat error codes for the toast.
+ */
+export function useVoiceRecorder({ onDone, onError }: { onDone: (voice: RecordedVoice) => void; onError: (code: string) => void }) {
+  const recorder = useAudioRecorder(VOICE_OPTIONS);
+  const [recording, setRecording] = useState(false);
+  const [elapsedMs, setElapsedMs] = useState(0);
+  const phase = useRef<Phase>('idle');
+  /** Released while the recorder was still starting. */
+  const releasedEarly = useRef(false);
+  const levels = useRef<number[]>([]);
+  const startedAt = useRef(0);
+  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+  const callbacks = useRef({ onDone, onError });
+  callbacks.current = { onDone, onError };
+
+  const clearTimer = () => {
+    if (timer.current) clearInterval(timer.current);
+    timer.current = null;
+  };
+
+  const finish = useCallback(
+    async (how: 'send' | 'cancel') => {
+      if (phase.current === 'starting') {
+        releasedEarly.current = true;
+        return;
+      }
+      if (phase.current !== 'recording') return;
+      phase.current = 'stopping';
+      clearTimer();
+      let durationMs = Date.now() - startedAt.current;
+      try {
+        durationMs = recorder.getStatus().durationMillis || durationMs;
+        await recorder.stop();
+      } catch {
+        how = 'cancel';
+      }
+      setRecording(false);
+      setElapsedMs(0);
+      void setAudioModeAsync({ allowsRecording: false }).catch(() => undefined);
+      phase.current = 'idle';
+      const uri = recorder.uri;
+      if (how === 'cancel' || !uri || durationMs < MIN_MS) return;
+      callbacks.current.onDone({
+        uri,
+        durationMs: Math.min(durationMs, MAX_MS),
+        waveform: downsample(levels.current),
+      });
+    },
+    [recorder],
+  );
+
+  const tick = useCallback(() => {
+    if (phase.current !== 'recording') return;
+    const status = recorder.getStatus();
+    if (typeof status.metering === 'number') levels.current.push(level(status.metering));
+    const elapsed = status.durationMillis || Date.now() - startedAt.current;
+    setElapsedMs(elapsed);
+    if (elapsed >= MAX_MS) void finish('send');
+  }, [recorder, finish]);
+
+  const start = useCallback(async () => {
+    if (phase.current !== 'idle') return;
+    phase.current = 'starting';
+    releasedEarly.current = false;
+    try {
+      const permission = await getRecordingPermissionsAsync();
+      if (!permission.granted) {
+        phase.current = 'idle';
+        if (!permission.canAskAgain) return callbacks.current.onError('MIC_DENIED');
+        // CHA-85: the first press only asks; the next one records.
+        const asked = await requestRecordingPermissionsAsync();
+        if (!asked.granted) callbacks.current.onError('MIC_DENIED');
+        return;
+      }
+      await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
+      await recorder.prepareToRecordAsync();
+      if (releasedEarly.current) {
+        phase.current = 'idle';
+        void setAudioModeAsync({ allowsRecording: false }).catch(() => undefined);
+        return;
+      }
+      recorder.record();
+      levels.current = [];
+      startedAt.current = Date.now();
+      phase.current = 'recording';
+      setRecording(true);
+      setElapsedMs(0);
+      timer.current = setInterval(tick, TICK_MS);
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
+    } catch {
+      phase.current = 'idle';
+      callbacks.current.onError('RECORD_FAILED');
+    }
+  }, [recorder, tick]);
+
+  // Leaving the screen mid-recording throws the recording away.
+  const finishRef = useRef(finish);
+  finishRef.current = finish;
+  useEffect(
+    () => () => {
+      clearTimer();
+      void finishRef.current('cancel');
+    },
+    [],
+  );
+
+  return { recording, elapsedMs, start, finish };
+}

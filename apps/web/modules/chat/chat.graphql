@@ -6,9 +6,27 @@ fragment ChatMessageFields on ChatMessage {
   kind
   text
   photoUrl
+  gif {
+    ...ChatGifFields
+  }
+  voiceUrl
+  voiceDurationMs
+  voiceWaveform
+  unsentAt
+  unsendableUntil
   mine
   status
   createdAt
+}
+
+# CHA-70..75: a GIF in the picker or on a message.
+fragment ChatGifFields on Gif {
+  id
+  url
+  stillUrl
+  width
+  height
+  title
 }
 
 fragment ChatConversationFields on ChatConversation {
@@ -84,6 +102,40 @@ mutation CreateChatPhotoUpload($input: CreateChatPhotoUploadInput!) {
   }
 }
 
+# CHA-81, CHA-82: a private presigned PUT for a voice note.
+mutation CreateChatVoiceUpload($input: CreateChatVoiceUploadInput!) {
+  createChatVoiceUpload(input: $input) {
+    uploadId
+    uploadUrl
+  }
+}
+
+# CHA-72: trending on open, search as the member types.
+query TrendingGifs($first: Int, $offset: Int) {
+  trendingGifs(first: $first, offset: $offset) {
+    data {
+      ...ChatGifFields
+    }
+    nextOffset
+  }
+}
+
+query SearchGifs($query: String!, $first: Int, $offset: Int, $locale: String) {
+  searchGifs(query: $query, first: $first, offset: $offset, locale: $locale) {
+    data {
+      ...ChatGifFields
+    }
+    nextOffset
+  }
+}
+
+# CHA-90: returns the placeholder message.
+mutation UnsendMessage($messageId: ID!) {
+  unsendMessage(messageId: $messageId) {
+    ...ChatMessageFields
+  }
+}
+
 mutation SendMessage($input: SendMessageInput!) {
   sendMessage(input: $input) {
     ...ChatMessageFields
@@ -103,6 +155,13 @@ mutation SetTyping($conversationId: ID!, $isTyping: Boolean!) {
 
 subscription MessageAdded {
   messageAdded {
+    ...ChatMessageFields
+  }
+}
+
+# CHA-92: the placeholder replaces the message by id, for every conversation.
+subscription MessageUnsent {
+  messageUnsent {
     ...ChatMessageFields
   }
 }

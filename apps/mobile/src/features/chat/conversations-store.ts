@@ -85,6 +85,19 @@ export function applyMessage(message: ChatMessage): boolean {
   return true;
 }
 
+/**
+ * CHA-91, CHA-92: an unsent message. When it is the row's last message the preview turns
+ * into "Message unsent". True when the row's unread count may have changed (theirs, while unread).
+ */
+export function applyUnsent(message: ChatMessage): boolean {
+  const current = state.items.find((c) => c.id === message.conversationId);
+  if (!current) return false;
+  if (current.lastMessage?.id === message.id) {
+    set({ items: state.items.map((c) => (c === current ? { ...c, lastMessage: message } : c)) });
+  }
+  return !message.mine && current.unreadCount > 0;
+}
+
 /** After `markConversationRead`: the row's count leaves the badge. */
 export function markReadLocally(conversationId: string) {
   const current = state.items.find((c) => c.id === conversationId);

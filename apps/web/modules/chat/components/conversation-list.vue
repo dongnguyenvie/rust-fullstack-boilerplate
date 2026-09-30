@@ -12,11 +12,23 @@ defineProps<{ items: ChatConversationItem[]; activeId?: string | null }>();
 
 const { t, locale } = useI18n();
 
-/** MAT-21: ≤ 100 characters; a photo reads "📷 Photo"; mine starts with "You:". */
+const KIND_PREVIEW: Partial<Record<MessageKind, string>> = {
+  [MessageKind.PHOTO]: 'chat.photoMessage',
+  [MessageKind.GIF]: 'chat.gifMessage',
+  [MessageKind.VOICE]: 'chat.voiceMessage',
+};
+
+/**
+ * MAT-21: ≤ 100 characters; a photo reads "📷 Photo", a GIF "GIF", a voice
+ * note "🎤 Voice message"; mine starts with "You:". An unsent last message
+ * reads "Message unsent" (CHA-91), in italics.
+ */
 function preview(item: ChatConversationItem): string {
   const last = item.lastMessage;
   if (!last) return '';
-  const body = last.kind === MessageKind.PHOTO ? t('chat.photoMessage') : (last.text ?? '').slice(0, 100);
+  if (last.unsentAt) return t('chat.unsentMessage');
+  const kindKey = KIND_PREVIEW[last.kind];
+  const body = kindKey ? t(kindKey) : (last.text ?? '').slice(0, 100);
   return last.mine ? t('chat.youSaid', { text: body }) : body;
 }
 
@@ -52,7 +64,10 @@ function when(iso: string | null | undefined): string {
             <span class="shrink-0 text-xs text-muted-foreground">{{ when(item.lastMessageAt) }}</span>
           </span>
           <span class="flex items-center gap-2">
-            <span class="min-w-0 flex-1 truncate text-sm" :class="item.unreadCount ? 'font-semibold text-foreground' : 'text-muted-foreground'">
+            <span class="min-w-0 flex-1 truncate text-sm" :class="[
+                item.unreadCount ? 'font-semibold text-foreground' : 'text-muted-foreground',
+                { italic: item.lastMessage?.unsentAt },
+              ]">
               {{ preview(item) }}
             </span>
             <span

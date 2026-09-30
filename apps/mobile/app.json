@@ -21,11 +21,12 @@
         {
           "photosPermission": "Heart Flint uses your photos so you can add them to your profile.",
           "cameraPermission": "Heart Flint uses the camera so you can take profile photos.",
-          "microphonePermission": false
+          "microphonePermission": "Heart Flint uses the microphone so you can send voice messages in chat."
         }
       ],
       ["expo-location", { "locationWhenInUsePermission": "Heart Flint uses your location to show you people nearby. Others only see a distance, never your exact location." }],
-      ["expo-camera", { "cameraPermission": "Heart Flint uses the front camera so you can take a verification selfie.", "microphonePermission": false, "recordAudioAndroid": false }],
+      ["expo-camera", { "cameraPermission": "Heart Flint uses the front camera so you can take a verification selfie.", "microphonePermission": "Heart Flint uses the microphone so you can send voice messages in chat." }],
+      ["expo-audio", { "microphonePermission": "Heart Flint uses the microphone so you can send voice messages in chat.", "enableBackgroundPlayback": false }],
       "@react-native-community/datetimepicker",
       ["expo-notifications", { "color": "#7444C0", "defaultChannel": "messages" }]
     ],

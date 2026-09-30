@@ -33,6 +33,12 @@ export interface ChatSnapshot {
     createdAt: string;
     photoStatus: string | null;
     photo: EvidenceObject | null;
+    /** CHA-73. */
+    gifUrl?: string | null;
+    /** CHA-82: the audio is copied like a photo. */
+    voice?: EvidenceObject | null;
+    /** CHA-93: unsent messages keep their content in evidence. */
+    unsentAt?: string | null;
   }[];
 }
 
@@ -116,6 +122,9 @@ export class ReportEvidenceService {
         createdAt: m.createdAt.toISOString(),
         photoStatus: m.photoStatus,
         photo: m.photoKey && m.photoBucket ? await this.keep(m.photoKey, m.photoBucket, `${folder}/chat/${m.id}`) : null,
+        gifUrl: m.gifUrl,
+        voice: m.voiceKey && m.voiceBucket ? await this.keep(m.voiceKey, m.voiceBucket, `${folder}/chat/${m.id}-voice`) : null,
+        unsentAt: m.unsentAt?.toISOString() ?? null,
       })),
     );
     return { conversationId, purged: !exists, messages };

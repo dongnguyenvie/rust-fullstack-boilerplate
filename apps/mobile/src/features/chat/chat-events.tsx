@@ -3,10 +3,10 @@ import { AppState } from 'react-native';
 import { useClient, useSubscription } from 'urql';
 import { MatchRemovedSubscription } from '@/features/matches';
 import { onWsReconnect } from '@/lib/graphql';
-import { MessageAddedSubscription } from './chat.graphql';
-import { applyMessage, closeConversation, loadUnread, useConversations, type ChatMessage } from './conversations-store';
+import { MessageAddedSubscription, MessageUnsentSubscription } from './chat.graphql';
+import { applyMessage, applyUnsent, closeConversation, loadUnread, useConversations, type ChatMessage } from './conversations-store';
 
-type Listener = { message: (message: ChatMessage) => void; resync: () => void };
+type Listener = { message: (message: ChatMessage) => void; unsent: (message: ChatMessage) => void; resync: () => void };
 const screens = new Set<Listener>();
 
 /** The open chat screen hears new messages and resync requests from the one socket subscription. */
@@ -33,6 +33,16 @@ export function ChatEvents() {
       void loadUnread(client);
     }
     screens.forEach((s) => s.message(message));
+    return data;
+  });
+  // CHA-92: the placeholder replaces the bubble and, as the last message, the preview. An unread one stops counting (CHA-91).
+  useSubscription({ query: MessageUnsentSubscription }, (_prev, data) => {
+    const message = data.messageUnsent;
+    if (applyUnsent(message)) {
+      void refresh(true);
+      void loadUnread(client);
+    }
+    screens.forEach((s) => s.unsent(message));
     return data;
   });
   useSubscription({ query: MatchRemovedSubscription }, (_prev, data) => {

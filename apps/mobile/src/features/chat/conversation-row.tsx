@@ -25,7 +25,16 @@ export function ConversationRow({ conversation, onPress }: { conversation: Conve
   const last = conversation.lastMessage;
   const name = conversation.other?.firstName ?? t('chat.someone');
   const unread = conversation.unreadCount > 0;
-  const preview = !last ? '' : last.kind === 'PHOTO' ? t('chat.photoPreview') : (last.text ?? '');
+  const unsent = !!last?.unsentAt;
+  const preview = !last
+    ? ''
+    : last.kind === 'PHOTO'
+      ? t('chat.photoPreview')
+      : last.kind === 'GIF'
+        ? t('chat.gifPreview')
+        : last.kind === 'VOICE'
+          ? t('chat.voicePreview')
+          : (last.text ?? '');
   return (
     <Pressable className="flex-row items-center gap-3 px-5 py-3 active:bg-muted/60" onPress={onPress} aria-label={name}>
       <Avatar url={conversation.other?.photos[0]?.url} size={56} />
@@ -39,9 +48,15 @@ export function ConversationRow({ conversation, onPress }: { conversation: Conve
           ) : null}
         </View>
         <View className="flex-row items-center gap-2">
-          <Text className={`flex-1 text-sm ${unread ? 'font-semibold text-foreground' : 'text-muted-foreground'}`} numberOfLines={1}>
-            {last?.mine ? t('chat.youPrefix', { text: preview }) : preview}
-          </Text>
+          {unsent ? (
+            <Text className="flex-1 text-sm italic text-muted-foreground" numberOfLines={1}>
+              {t('chat.unsent')}
+            </Text>
+          ) : (
+            <Text className={`flex-1 text-sm ${unread ? 'font-semibold text-foreground' : 'text-muted-foreground'}`} numberOfLines={1}>
+              {last?.mine ? t('chat.youPrefix', { text: preview }) : preview}
+            </Text>
+          )}
           {unread ? (
             <View className="h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1.5">
               <Text className="text-xs font-bold text-white">{unreadLabel(conversation.unreadCount)}</Text>

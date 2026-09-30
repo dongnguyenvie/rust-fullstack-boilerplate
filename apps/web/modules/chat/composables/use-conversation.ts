@@ -3,6 +3,7 @@ import {
   ConversationDocument,
   ConversationReadDocument,
   CreateChatPhotoUploadDocument,
+  CreateChatVoiceUploadDocument,
   MarkConversationReadDocument,
   MessageKind,
   MessagesDocument,
@@ -10,6 +11,7 @@ import {
   SendMessageDocument,
   SetTypingDocument,
   TypingChangedDocument,
+  UnsendMessageDocument,
   type ConversationQuery,
   type ConversationReadSubscription,
   type MessagesQuery,
@@ -28,7 +30,9 @@ import {
   newClientMessageId,
   type ChatBubble,
   type ChatConversationItem,
+  type ChatGif,
   type ChatMessageItem,
+  type VoiceNote,
 } from '../chat-types';
 import { ChatPhotoError, resizeChatPhoto } from '../resize-chat-photo';
 
@@ -37,11 +41,15 @@ interface LocalMessage {
   clientMessageId: string;
   kind: MessageKind;
   text: string | null;
-  /** Photo: the resized JPEG, kept for a retry, and its object URL for the bubble. */
+  /** Photo or voice: the file, kept for a retry, and its object URL for the bubble. */
   blob: Blob | null;
   previewUrl: string | null;
-  /** Photo: set once the PUT succeeded, so a retry only resends the message. */
+  /** Photo or voice: set once the PUT succeeded, so a retry only resends the message. */
   uploadId: string | null;
+  /** GIF (CHA-73): shown as picked; the server looks it up again by id. */
+  gif: ChatGif | null;
+  /** Voice (CHA-81..83): the recording's type, length and waveform. */
+  voice: Omit<VoiceNote, 'blob'> | null;
   createdAt: string;
   state: 'pending' | 'failed';
   errorKey: string | null;
@@ -63,6 +71,8 @@ const SEND_ERRORS: Record<string, string> = {
   PHOTO_UNSUPPORTED: 'chat.errors.photoUnsupported',
   PHOTO_TOO_LARGE: 'chat.errors.photoTooLarge',
   PHOTO_REJECTED: 'chat.errors.photoRejected',
+  GIF_UNAVAILABLE: 'chat.errors.gifUnavailable',
+  VOICE_INVALID: 'chat.errors.voiceInvalid',
   NETWORK: 'chat.errors.network',
 };
 
@@ -77,7 +87,9 @@ function isClosed(error: CombinedError | null | undefined): boolean {
 /**
  * One open conversation (CHA-5..19, WEB-59..65): history paged back 50 at a
  * time, optimistic sends keyed by `clientMessageId` with retry, photo sends
- * (resize → `createChatPhotoUpload` → PUT → `sendMessage`), the other
+ * (resize → `createChatPhotoUpload` → PUT → `sendMessage`), GIFs (CHA-73),
+ * voice notes (`createChatVoiceUpload` → PUT → `sendMessage`, CHA-82),
+ * unsend (CHA-90) and live placeholders (CHA-92), the other
  * member's typing and read position, and marking read while `canRead` (the
  * newest message is on screen and the tab has focus). A conversation that
  * turns out closed calls `onClosed` and leaves the inbox, without a reason
@@ -101,6 +113,8 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
 
   const sendMutation = useMutation(SendMessageDocument);
   const uploadMutation = useMutation(CreateChatPhotoUploadDocument);
+  const voiceUploadMutation = useMutation(CreateChatVoiceUploadDocument);
+  const unsendMutation = useMutation(UnsendMessageDocument);
   const readMutation = useMutation(MarkConversationReadDocument);
   const typingMutation = useMutation(SetTypingDocument);
 
@@ -223,11 +237,25 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
       uploadId = created.data.createChatPhotoUpload.uploadId;
       patchLocal(local.clientMessageId, { uploadId });
     }
+    if (local.kind === MessageKind.VOICE && !uploadId) {
+      const blob = local.blob!;
+      const contentType = local.voice!.contentType;
+      const created = await voiceUploadMutation.execute({ input: { contentType, sizeBytes: blob.size } });
+      if (isClosed(created.error)) return close();
+      if (created.error || !created.data) return fail(local.clientMessageId, created.error ? operationFailure(created.error).code : 'generic');
+      try {
+        await putWithProgress(created.data.createChatVoiceUpload.uploadUrl, blob, contentType, () => {});
+      } catch {
+        return fail(local.clientMessageId, 'NETWORK');
+      }
+      uploadId = created.data.createChatVoiceUpload.uploadId;
+      patchLocal(local.clientMessageId, { uploadId });
+    }
     const { data, error } = await sendMutation.execute({
       input: {
         conversationId,
         clientMessageId: local.clientMessageId,
-        ...(uploadId ? { photoUploadId: uploadId } : { text: local.text, confirmed: local.confirmed || null }),
+        ...contentInput(local, uploadId),
       },
     });
     if (isClosed(error)) return close();
@@ -242,12 +270,35 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
     inbox.applyMessage(data.sendMessage);
   }
 
+  /** What `sendMessage` carries besides the ids, by kind (CHA-5). */
+  function contentInput(local: LocalMessage, uploadId: string | null) {
+    switch (local.kind) {
+      case MessageKind.PHOTO:
+        return { photoUploadId: uploadId };
+      case MessageKind.GIF:
+        return { gifId: local.gif!.id };
+      case MessageKind.VOICE:
+        return {
+          voiceUploadId: uploadId,
+          voiceDurationMs: local.voice!.durationMs,
+          voiceWaveform: local.voice!.waveform,
+        };
+      default:
+        return { text: local.text, confirmed: local.confirmed || null };
+    }
+  }
+
   function enqueue(
-    local: Omit<LocalMessage, 'clientMessageId' | 'createdAt' | 'state' | 'errorKey' | 'uploadId' | 'confirmed'>,
+    partial: Pick<LocalMessage, 'kind'> & Partial<Pick<LocalMessage, 'text' | 'blob' | 'previewUrl' | 'gif' | 'voice'>>,
     confirm?: ConfirmRequest,
   ) {
     const message: LocalMessage = {
-      ...local,
+      text: null,
+      blob: null,
+      previewUrl: null,
+      gif: null,
+      voice: null,
+      ...partial,
       clientMessageId: confirm?.clientMessageId ?? newClientMessageId(),
       createdAt: new Date().toISOString(),
       state: 'pending',
@@ -264,7 +315,7 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
     const text = raw.trim();
     if (!text || text.length > TEXT_MAX || status.value !== 'ready') return false;
     stopTyping();
-    enqueue({ kind: MessageKind.TEXT, text, blob: null, previewUrl: null });
+    enqueue({ kind: MessageKind.TEXT, text });
     return true;
   }
 
@@ -277,7 +328,38 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
     } catch (error) {
       return sendErrorKey(error instanceof ChatPhotoError ? error.code : 'PHOTO_UNSUPPORTED');
     }
-    enqueue({ kind: MessageKind.PHOTO, text: null, blob, previewUrl: URL.createObjectURL(blob) });
+    enqueue({ kind: MessageKind.PHOTO, blob, previewUrl: URL.createObjectURL(blob) });
+    return null;
+  }
+
+  /** CHA-75: a picked GIF goes at once. */
+  function sendGif(gif: ChatGif) {
+    if (status.value !== 'ready') return;
+    stopTyping();
+    enqueue({ kind: MessageKind.GIF, gif });
+  }
+
+  /** CHA-80..83: a finished recording; the upload happens once, a retry only resends. */
+  function sendVoice(note: VoiceNote) {
+    if (status.value !== 'ready') return;
+    stopTyping();
+    const { blob, ...voice } = note;
+    enqueue({ kind: MessageKind.VOICE, blob, previewUrl: URL.createObjectURL(blob), voice });
+  }
+
+  /** CHA-90: resolves to an error key when it did not work. */
+  async function unsend(messageId: string): Promise<string | null> {
+    const { data, error } = await unsendMutation.execute({ messageId });
+    if (error) {
+      const code = operationFailure(error).code;
+      if (code === 'UNSEND_EXPIRED') return 'chat.errors.unsendExpired';
+      // NOT_FOUND may mean the conversation is gone (CHA-29): check, and close if so.
+      if (CLOSED_CODES.includes(code)) void loadConversation();
+      return 'chat.errors.unsendFailed';
+    }
+    if (!data) return 'chat.errors.unsendFailed';
+    upsert([data.unsendMessage]);
+    inbox.applyUnsent(data.unsendMessage);
     return null;
   }
 
@@ -286,7 +368,7 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
     const request = confirming.value;
     if (!request) return;
     confirming.value = null;
-    enqueue({ kind: MessageKind.TEXT, text: request.text, blob: null, previewUrl: null }, request);
+    enqueue({ kind: MessageKind.TEXT, text: request.text }, request);
   }
 
   /** CHA-61 "Edit": closes the dialog and hands the text back to the composer. */
@@ -392,6 +474,11 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
   const offEvent = onChatEvent((event) => {
     if (event.type === 'resync') return void catchUp();
     if (event.message.conversationId !== conversationId) return;
+    if (event.type === 'unsent') {
+      // CHA-92: replace by id; one outside the loaded pages shows on its own when paged in.
+      if (messages.value.some((message) => message.id === event.message.id)) upsert([event.message]);
+      return;
+    }
     if (!event.message.mine) showTyping(false);
     upsert([event.message]);
   });
@@ -399,7 +486,7 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
   // MAT-31: a match change may have closed this conversation.
   watch(version, () => void loadConversation());
 
-  /** A signed photo URL lasts 5 minutes: the message just newer than an expired one pages back to exactly it. */
+  /** A signed photo or voice URL lasts 5 minutes: the message just newer than an expired one pages back to exactly it. */
   const refreshed = new Set<string>();
   async function refreshPhoto(messageId: string) {
     if (refreshed.has(messageId)) return;
@@ -424,6 +511,12 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
       kind: message.kind,
       text: message.text ?? null,
       photoUrl: message.photoUrl ?? null,
+      gif: message.gif ?? null,
+      voiceUrl: message.voiceUrl ?? null,
+      voiceDurationMs: message.voiceDurationMs ?? null,
+      voiceWaveform: message.voiceWaveform,
+      unsentAt: message.unsentAt ?? null,
+      unsendableUntil: message.unsendableUntil ?? null,
       createdAt: message.createdAt,
       status:
         message.mine && message.status !== MessageStatus.SENDING && lastRead && lastRead >= message.id
@@ -439,7 +532,13 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
       mine: true,
       kind: local.kind,
       text: local.text,
-      photoUrl: local.previewUrl,
+      photoUrl: local.kind === MessageKind.PHOTO ? local.previewUrl : null,
+      gif: local.gif,
+      voiceUrl: local.kind === MessageKind.VOICE ? local.previewUrl : null,
+      voiceDurationMs: local.voice?.durationMs ?? null,
+      voiceWaveform: local.voice?.waveform ?? [],
+      unsentAt: null,
+      unsendableUntil: null,
       createdAt: local.createdAt,
       status: MessageStatus.SENDING,
       local: local.state,
@@ -472,6 +571,9 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
     loadOlder,
     sendText,
     sendPhoto,
+    sendGif,
+    sendVoice,
+    unsend,
     retry,
     discard,
     confirming,

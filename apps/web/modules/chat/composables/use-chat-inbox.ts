@@ -7,7 +7,10 @@ import {
 } from '~/graphql/graphql';
 import { CONVERSATIONS_PAGE, countLabel, type ChatConversationItem, type ChatMessageItem } from '../chat-types';
 
-type ChatEvent = { type: 'message'; message: ChatMessageItem } | { type: 'resync' };
+type ChatEvent =
+  | { type: 'message'; message: ChatMessageItem }
+  | { type: 'unsent'; message: ChatMessageItem }
+  | { type: 'resync' };
 
 /** The open conversation screens, told about every live message and every reconnect. */
 const listeners = new Set<(event: ChatEvent) => void>();
@@ -108,6 +111,19 @@ export function useChatInbox() {
     return { known: true };
   }
 
+  /**
+   * CHA-91, CHA-92: an unsent message. As the last message it previews as
+   * "Message unsent"; one from the other member no longer counts as unread,
+   * so the counts are refetched.
+   */
+  function applyUnsent(message: ChatMessageItem) {
+    const current = items.value.find((item) => item.id === message.conversationId);
+    if (current?.lastMessage?.id === message.id) {
+      items.value = items.value.map((item) => (item.id === message.conversationId ? { ...item, lastMessage: message } : item));
+    }
+    if (!message.mine && current?.unreadCount) void load();
+  }
+
   /** After `markConversationRead`: nothing left unread in it. */
   function markedRead(conversationId: string) {
     const current = items.value.find((item) => item.id === conversationId);
@@ -135,6 +151,7 @@ export function useChatInbox() {
     loadMore,
     loadUnread,
     applyMessage,
+    applyUnsent,
     markedRead,
     remove,
   };

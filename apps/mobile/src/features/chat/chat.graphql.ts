@@ -1,5 +1,17 @@
 import { graphql } from '@/graphql';
 
+/** One GIF from the provider (CHA-72, CHA-73). */
+export const GifFields = graphql(`
+  fragment GifFields on Gif {
+    id
+    url
+    stillUrl
+    width
+    height
+    title
+  }
+`);
+
 /** One message as the chat screen and the list preview show it (CHA-5, CHA-11). */
 export const ChatMessageFields = graphql(`
   fragment ChatMessageFields on ChatMessage {
@@ -10,6 +22,14 @@ export const ChatMessageFields = graphql(`
     kind
     text
     photoUrl
+    gif {
+      ...GifFields
+    }
+    voiceUrl
+    voiceDurationMs
+    voiceWaveform
+    unsentAt
+    unsendableUntil
     mine
     status
     createdAt
@@ -106,6 +126,48 @@ export const CreateChatPhotoUploadMutation = graphql(`
   }
 `);
 
+/** CHA-82: private presigned PUT for a voice note. */
+export const CreateChatVoiceUploadMutation = graphql(`
+  mutation CreateChatVoiceUpload($input: CreateChatVoiceUploadInput!) {
+    createChatVoiceUpload(input: $input) {
+      uploadId
+      uploadUrl
+    }
+  }
+`);
+
+/** CHA-90: the placeholder comes back with `unsentAt` set and no content. */
+export const UnsendMessageMutation = graphql(`
+  mutation UnsendMessage($messageId: ID!) {
+    unsendMessage(messageId: $messageId) {
+      ...ChatMessageFields
+    }
+  }
+`);
+
+/** CHA-72: the picker's first view. */
+export const TrendingGifsQuery = graphql(`
+  query TrendingGifs($first: Int, $offset: Int) {
+    trendingGifs(first: $first, offset: $offset) {
+      data {
+        ...GifFields
+      }
+      nextOffset
+    }
+  }
+`);
+
+export const SearchGifsQuery = graphql(`
+  query SearchGifs($query: String!, $first: Int, $offset: Int, $locale: String) {
+    searchGifs(query: $query, first: $first, offset: $offset, locale: $locale) {
+      data {
+        ...GifFields
+      }
+      nextOffset
+    }
+  }
+`);
+
 export const MarkConversationReadMutation = graphql(`
   mutation MarkConversationRead($conversationId: ID!, $messageId: ID!) {
     markConversationRead(conversationId: $conversationId, messageId: $messageId) {
@@ -126,6 +188,15 @@ export const SetTypingMutation = graphql(`
 export const MessageAddedSubscription = graphql(`
   subscription MessageAdded {
     messageAdded {
+      ...ChatMessageFields
+    }
+  }
+`);
+
+/** CHA-92: an unsent message in any of my conversations, as its placeholder. */
+export const MessageUnsentSubscription = graphql(`
+  subscription MessageUnsent {
+    messageUnsent {
       ...ChatMessageFields
     }
   }

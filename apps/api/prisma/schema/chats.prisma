@@ -33,14 +33,18 @@ model ConversationMember {
   @@map("conversation_members")
 }
 
-// Immutable in the MVP (CHA-10). A photo message holds a private `File`
+// Never edited (CHA-10); the sender may unsend it within 15 minutes (CHA-90),
+// which sets `unsentAt` and hides the content from both members while the row
+// keeps it for report evidence (CHA-93). A photo message holds a private `File`
 // (feature CHAT_PHOTO); `photoStatus` hides it from the recipient until
-// screening approves it (CHA-8). Text messages have `photoStatus` null.
+// screening approves it (CHA-8). A GIF stores the provider's data (CHA-73); a
+// voice note a private `File` (feature CHAT_VOICE) with its duration and
+// waveform (CHA-80..83).
 model Message {
   id              String       @id @default(uuid(7)) @db.Uuid
   conversationId  String       @map("conversation_id") @db.Uuid
   senderId        String       @map("sender_id") @db.Uuid
-  /// TEXT | PHOTO
+  /// TEXT | PHOTO | GIF | VOICE
   kind            String
   text            String?
   photoFileId     String?      @map("photo_file_id") @db.Uuid
@@ -48,14 +52,29 @@ model Message {
   photoBucket     String?      @map("photo_bucket")
   /// PENDING | APPROVED | REJECTED
   photoStatus     String?      @map("photo_status")
+  gifProvider     String?      @map("gif_provider")
+  gifId           String?      @map("gif_id")
+  gifUrl          String?      @map("gif_url")
+  gifStillUrl     String?      @map("gif_still_url")
+  gifWidth        Int?         @map("gif_width")
+  gifHeight       Int?         @map("gif_height")
+  voiceFileId     String?      @map("voice_file_id") @db.Uuid
+  voiceKey        String?      @map("voice_key")
+  voiceBucket     String?      @map("voice_bucket")
+  voiceDurationMs Int?         @map("voice_duration_ms")
+  voiceWaveform   Int[]        @default([]) @map("voice_waveform")
   clientMessageId String       @map("client_message_id")
   createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
   deletedAt       DateTime?    @map("deleted_at") @db.Timestamptz(6)
+  unsentAt        DateTime?    @map("unsent_at") @db.Timestamptz(6)
+  /// CHA-93: set once the unsent content has been scrubbed after 180 days.
+  scrubbedAt      DateTime?    @map("scrubbed_at") @db.Timestamptz(6)
   conversation    Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
 
   /// CHA-9: a retried send returns the stored message.
   @@unique([senderId, clientMessageId])
   @@index([conversationId, createdAt(sort: Desc)])
   @@index([conversationId, id(sort: Desc)])
+  @@index([unsentAt])
   @@map("messages")
 }

@@ -14,13 +14,17 @@ import {
   Composer,
   ConfirmSendDialog,
   DaySeparator,
+  GifPicker,
   Icebreakers,
   ImageViewer,
   type ComposerDraft,
   MessageBubble,
   pickChatPhoto,
   TypingDots,
+  UnsendMenu,
   useConversation,
+  VoicePlayerHost,
+  type ChatItem,
 } from '@/features/chat';
 import { Toast, useToast } from '@/features/discover';
 import { ProfileSheet } from '@/features/profile-card';
@@ -32,9 +36,14 @@ function sameDay(a: string, b: string) {
   return new Date(a).toDateString() === new Date(b).toDateString();
 }
 
+/** CHA-94: my own sent message, not unsent yet, still inside its 15 minutes. */
+function canUnsend(item: ChatItem) {
+  return item.mine && !!item.id && !item.unsent && !!item.unsendableUntil && Date.now() < Date.parse(item.unsendableUntil);
+}
+
 /**
- * One conversation (CHA-5..19): newest at the bottom, older pages on scroll up, photo
- * messages, typing and "Seen". A closed conversation (CHA-24..29) leaves silently.
+ * One conversation (CHA-5..19): newest at the bottom, older pages on scroll up, photo,
+ * GIF and voice messages (CHA-70..85), unsend on long press (CHA-94), typing and "Seen". A closed conversation (CHA-24..29) leaves silently.
  * The header menu reports or blocks the other member (SAF-1, SAF-9).
  */
 export default function ConversationScreen() {
@@ -42,11 +51,14 @@ export default function ConversationScreen() {
   const router = useRouter();
   const toast = useToast();
   const { conversationId } = useLocalSearchParams<{ conversationId: string }>();
-  const chat = useConversation(conversationId, (code) => toast.show(t(chatErrorKey(code))));
+  const showError = (code: string) => toast.show(t(chatErrorKey(code)));
+  const chat = useConversation(conversationId, showError);
   const [profileOpen, setProfileOpen] = useState(false);
   const [photo, setPhoto] = useState<string | null>(null);
   const [menu, setMenu] = useState(false);
   const [draft, setDraft] = useState<ComposerDraft | null>(null);
+  const [gifsOpen, setGifsOpen] = useState(false);
+  const [unsendId, setUnsendId] = useState<string | null>(null);
   const fill = (text: string) => setDraft((current) => ({ text, seq: (current?.seq ?? 0) + 1 }));
 
   const leave = () => (router.canGoBack() ? router.back() : router.replace('/chat'));
@@ -137,13 +149,27 @@ export default function ConversationScreen() {
               return (
                 <View>
                   {separator ? <DaySeparator iso={item.createdAt} /> : null}
-                  <MessageBubble item={item} seen={item.key === chat.seenKey} onRetry={() => chat.retry(item.key)} onOpenPhoto={setPhoto} />
+                  <MessageBubble
+                    item={item}
+                    seen={item.key === chat.seenKey}
+                    onRetry={() => chat.retry(item.key)}
+                    onOpenPhoto={setPhoto}
+                    onLongPress={canUnsend(item) ? () => item.id && canUnsend(item) && setUnsendId(item.id) : undefined}
+                  />
                 </View>
               );
             }}
           />
         )}
-        <Composer onSend={chat.sendText} onPhoto={() => void choosePhoto()} onTyping={chat.notifyTyping} draft={draft} />
+        <Composer
+          onSend={chat.sendText}
+          onPhoto={() => void choosePhoto()}
+          onGif={() => setGifsOpen(true)}
+          onVoice={chat.sendVoice}
+          onError={showError}
+          onTyping={chat.notifyTyping}
+          draft={draft}
+        />
       </KeyboardAvoidingView>
 
       <ConfirmSendDialog
@@ -155,6 +181,9 @@ export default function ConversationScreen() {
         }}
         onSend={chat.sendAnyway}
       />
+      <GifPicker open={gifsOpen} onClose={() => setGifsOpen(false)} onPick={chat.sendGif} />
+      <UnsendMenu messageId={unsendId} onClose={() => setUnsendId(null)} onUnsend={(id) => void chat.unsend(id)} />
+      <VoicePlayerHost />
       <Toast message={toast.message} />
       <ImageViewer url={photo} onClose={() => setPhoto(null)} />
       {other ? <ProfileSheet profile={other} open={profileOpen} onClose={() => setProfileOpen(false)} /> : null}

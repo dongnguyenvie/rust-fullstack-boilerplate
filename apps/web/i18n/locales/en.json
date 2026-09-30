@@ -1914,6 +1914,9 @@
   "chat": {
     "someone": "Your match",
     "photoMessage": "📷 Photo",
+    "gifMessage": "GIF",
+    "voiceMessage": "🎤 Voice message",
+    "unsentMessage": "Message unsent",
     "youSaid": "You: {text}",
     "unread": "{count} unread message | {count} unread messages",
     "unreadBadge": "{count} unread",
@@ -1941,6 +1944,34 @@
     "photo": "Photo",
     "photoDescription": "A photo sent in this conversation.",
     "dropPhoto": "Drop a photo to send it",
+    "gif": {
+      "button": "GIF",
+      "title": "Send a GIF",
+      "description": "Search GIFs and pick one to send it.",
+      "search": "Search GIPHY",
+      "empty": "No GIFs found. Try another word.",
+      "send": "Send this GIF",
+      "attribution": "Powered by GIPHY"
+    },
+    "voice": {
+      "record": "Record a voice message",
+      "recording": "Recording…",
+      "cancel": "Cancel recording",
+      "send": "Send voice message",
+      "play": "Play voice message",
+      "pause": "Pause voice message",
+      "permission": "Allow microphone access in your browser to record a voice message.",
+      "unsupported": "This browser can't record voice messages.",
+      "tooShort": "Voice messages need to be at least 1 second long."
+    },
+    "unsend": {
+      "menu": "Message options",
+      "action": "Unsend",
+      "title": "Unsend this message?",
+      "body": "It will be removed for both of you.",
+      "cancel": "Cancel",
+      "confirm": "Unsend"
+    },
     "retry": "Retry",
     "discard": "Remove",
     "status": {
@@ -1952,7 +1983,8 @@
       "placeholder": "Type a message",
       "send": "Send",
       "photo": "Send a photo",
-      "counter": "{count} / {max}"
+      "counter": "{count} / {max}",
+      "gif": "Send a GIF"
     },
     "errors": {
       "empty": "Type a message first.",
@@ -1962,7 +1994,11 @@
       "photoTooLarge": "This photo is over 10 MB.",
       "photoRejected": "This photo wasn't sent because it breaks our Community Guidelines.",
       "network": "Not sent. Check your connection.",
-      "generic": "Not sent. Something went wrong."
+      "generic": "Not sent. Something went wrong.",
+      "gifUnavailable": "This GIF isn't available any more. Pick another one.",
+      "voiceInvalid": "This voice message can't be sent. Record it again.",
+      "unsendExpired": "Messages can only be unsent within 15 minutes.",
+      "unsendFailed": "Couldn't unsend this message. Try again."
     }
   },
   "safety": {

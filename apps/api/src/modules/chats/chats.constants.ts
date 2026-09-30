@@ -5,6 +5,10 @@ import { RATE_LIMITS } from '../safety/safety.constants';
 export enum MessageKind {
   TEXT = 'TEXT',
   PHOTO = 'PHOTO',
+  /** CHA-70..75. */
+  GIF = 'GIF',
+  /** CHA-80..85. */
+  VOICE = 'VOICE',
 }
 
 /** CHA-11 as the sender sees it. `delivered` is Later (see chat.md CHA-11). */
@@ -21,7 +25,7 @@ export enum ChatPhotoStatus {
   REJECTED = 'REJECTED',
 }
 
-registerEnumType(MessageKind, { name: 'MessageKind', description: 'Text or photo message (CHA-5)' });
+registerEnumType(MessageKind, { name: 'MessageKind', description: 'Text, photo, GIF or voice message (CHA-5)' });
 registerEnumType(MessageStatus, { name: 'MessageStatus', description: 'Delivery state of a message for its sender (CHA-11)' });
 
 /** CHA-6, CHA-7, CHA-23; the CHA-30..32 rate limits live with the other hard caps in safety's `RATE_LIMITS`. */
@@ -44,10 +48,32 @@ export const CHAT_LIMITS = {
   previewMax: 100,
   /** CHA-50. */
   icebreakers: 3,
+  /** CHA-72. */
+  gifsPageSize: 24,
+  gifsPageSizeMax: 50,
+  gifQueryMax: 50,
+  gifCacheTtlS: 10 * 60,
+  gifSearchesPerMinute: 60,
+  /** CHA-80: server tolerance around the 60 s cap. */
+  voiceMinMs: 500,
+  voiceMaxMs: 61_000,
+  /** CHA-81. */
+  voiceMaxBytes: 2 * 1024 * 1024,
+  /** CHA-83. */
+  voiceWaveformSamples: 48,
+  /** CHA-84. */
+  voicePerHour: 10,
+  /** CHA-90: 15 minutes. */
+  unsendWindowMs: 15 * 60 * 1000,
+  /** CHA-93: unsent content kept for evidence this long, then scrubbed. */
+  unsentRetentionDays: 180,
 } as const;
 
 /** CHA-7: JPEG, PNG, HEIC. */
 export const CHAT_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/heic'];
+
+/** CHA-81: AAC (MP4 container) from mobile and Safari, Opus WebM from other browsers. */
+export const CHAT_VOICE_TYPES = ['audio/mp4', 'audio/aac', 'audio/webm'];
 
 /** Error codes from chat.md. */
 export const CHAT_ERRORS = {
@@ -59,6 +85,12 @@ export const CHAT_ERRORS = {
   rateLimited: 'RATE_LIMITED',
   /** CHA-60: the text looks offensive; resend with `confirmed: true`. */
   confirmRequired: 'CONFIRM_REQUIRED',
+  /** CHA-73: unknown GIF id or one the rating filter refuses. */
+  gifUnavailable: 'GIF_UNAVAILABLE',
+  /** CHA-80..82: wrong type, size, duration or upload. */
+  voiceInvalid: 'VOICE_INVALID',
+  /** CHA-90: older than 15 minutes. */
+  unsendExpired: 'UNSEND_EXPIRED',
 } as const;
 
 export type ChatErrorCode = (typeof CHAT_ERRORS)[keyof typeof CHAT_ERRORS];
@@ -89,7 +121,7 @@ export interface MessageSentEvent {
   senderId: string;
   recipientId: string;
   kind: MessageKind;
-  /** Preview for the push: first 80 characters, or null for a photo. */
+  /** Preview for the push: first 80 characters, or null for a photo, GIF or voice note. */
   text: string | null;
   /** True for the first message of the conversation (analytics `first_message_sent`). */
   first: boolean;

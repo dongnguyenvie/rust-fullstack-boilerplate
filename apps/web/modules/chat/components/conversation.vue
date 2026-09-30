@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useDocumentVisibility, useIntersectionObserver, useWindowFocus } from '@vueuse/core';
+import { useDocumentVisibility, useIntersectionObserver, useNow, useWindowFocus } from '@vueuse/core';
 import { ArrowLeft } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
 import { MessageStatus, ReportContext } from '~/graphql/graphql';
@@ -10,7 +10,8 @@ import { mainPhoto, type ChatBubble } from '../chat-types';
  * The chat screen (WEB-59..65): header with the match, messages with day
  * separators, older pages loaded on scrolling up, "Seen" under my last
  * message once read, the typing dots, the composer, photos by picker, paste
- * or drop, and the lightbox. Keyed by conversation id in the page.
+ * or drop, GIFs and voice notes, Unsend with its confirmation (CHA-94), and
+ * the lightbox. Keyed by conversation id in the page.
  */
 const props = defineProps<{ conversationId: string }>();
 
@@ -149,6 +150,40 @@ async function sendPhotos(files: File[]) {
   }
 }
 
+// ── Unsend (CHA-90, CHA-94) ────────────────────────────────────────────
+
+/** One clock for every bubble: Unsend disappears once `unsendableUntil` passes. */
+const now = useNow({ interval: 15_000 });
+const unsending = ref<string | null>(null);
+const unsendBusy = ref(false);
+
+function canUnsend(bubble: ChatBubble): boolean {
+  return (
+    bubble.mine &&
+    !!bubble.id &&
+    !bubble.unsentAt &&
+    !!bubble.unsendableUntil &&
+    new Date(bubble.unsendableUntil).getTime() > now.value.getTime()
+  );
+}
+
+const unsendOpen = computed({
+  get: () => !!unsending.value,
+  set: (open) => {
+    if (!open && !unsendBusy.value) unsending.value = null;
+  },
+});
+
+async function confirmUnsend() {
+  const messageId = unsending.value;
+  if (!messageId || unsendBusy.value) return;
+  unsendBusy.value = true;
+  const errorKey = await chat.unsend(messageId);
+  unsendBusy.value = false;
+  unsending.value = null;
+  if (errorKey) pushAlert(t(errorKey), { status: 'error' });
+}
+
 function onDrop(event: DragEvent) {
   dragging.value = false;
   const files = [...(event.dataTransfer?.files ?? [])].filter((file) => file.type.startsWith('image/'));
@@ -214,6 +249,8 @@ function onDragOver(event: DragEvent) {
             <p v-if="row.day" class="py-2 text-center text-xs font-medium text-muted-foreground">{{ row.day }}</p>
             <ChatMessageBubble
               :bubble="row.bubble"
+              :unsendable="canUnsend(row.bubble)"
+              @unsend="unsending = row.bubble.id"
               @open="lightbox = $event"
               @expired="chat.refreshPhoto"
               @retry="chat.retry(row.bubble.clientMessageId)"
@@ -236,6 +273,8 @@ function onDragOver(event: DragEvent) {
       :disabled="chat.status.value !== 'ready'"
       @send="send"
       @photos="sendPhotos"
+      @gif="chat.sendGif"
+      @voice="chat.sendVoice"
       @typing="chat.typing"
       @idle="chat.stopTyping"
     />
@@ -258,6 +297,19 @@ function onDragOver(event: DragEvent) {
         <DialogFooter class="gap-2">
           <Button variant="outline" class="rounded-full" @click="editMessage">{{ $t('chat.confirm.edit') }}</Button>
           <Button variant="destructive" class="rounded-full" @click="chat.sendAnyway">{{ $t('chat.confirm.send') }}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+
+    <Dialog v-model:open="unsendOpen">
+      <DialogContent class="max-w-sm rounded-2xl">
+        <DialogHeader>
+          <DialogTitle>{{ $t('chat.unsend.title') }}</DialogTitle>
+          <DialogDescription>{{ $t('chat.unsend.body') }}</DialogDescription>
+        </DialogHeader>
+        <DialogFooter class="gap-2">
+          <Button variant="outline" class="rounded-full" :disabled="unsendBusy" @click="unsending = null">{{ $t('chat.unsend.cancel') }}</Button>
+          <Button variant="destructive" class="rounded-full" :disabled="unsendBusy" @click="confirmUnsend">{{ $t('chat.unsend.confirm') }}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

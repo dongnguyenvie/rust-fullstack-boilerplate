@@ -12,7 +12,9 @@ import {
   WordListClassifier,
 } from './classifier/offensive-text.classifier';
 import { ChatLimitsService } from './services/chat-limits.service';
+import { GIF_PROVIDER, GiphyGifProvider, StubGifProvider } from './gifs/gif.provider';
 import { ChatRealtimeService } from './services/chat-realtime.service';
+import { GifsService } from './services/gifs.service';
 import { IcebreakersService } from './services/icebreakers.service';
 
 /**
@@ -31,6 +33,16 @@ import { IcebreakersService } from './services/icebreakers.service';
     ChatRealtimeService,
     ChatsRetentionCron,
     IcebreakersService,
+    GifsService,
+    GiphyGifProvider,
+    StubGifProvider,
+    {
+      // CHA-70: GIPHY with a server-side key; the stub serves placeholders in dev.
+      provide: GIF_PROVIDER,
+      inject: [ConfigService, GiphyGifProvider, StubGifProvider],
+      useFactory: (config: ConfigService, giphy: GiphyGifProvider, stub: StubGifProvider) =>
+        config.get<string>('GIPHY_API_KEY') ? giphy : stub,
+    },
     WordListClassifier,
     HttpOffensiveTextClassifier,
     {

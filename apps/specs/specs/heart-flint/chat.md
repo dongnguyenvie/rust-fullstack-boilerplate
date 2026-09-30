@@ -1,6 +1,6 @@
 ---
 title: Chat
-description: One conversation per match — text and photo messages, realtime delivery over GraphQL subscriptions, read receipts, typing indicator, unread counts, ordering, closing rules and rate limits.
+description: One conversation per match — text, photo, GIF and voice messages, unsend, realtime delivery over GraphQL subscriptions, read receipts, typing indicator, unread counts, ordering, closing rules and rate limits.
 order: 20
 ---
 
@@ -22,12 +22,12 @@ document. Phase: 🟢 MVP.
 
 | Rule | Value |
 |---|---|
-| CHA-5 | Message types: `text` and `photo`. One type per message; a photo message has no caption in the MVP. |
+| CHA-5 | Message types: `text`, `photo`, `gif` (CHA-70) and `voice` (CHA-80). One type per message; photo, GIF and voice messages have no caption. |
 | CHA-6 | Text: 1–1000 characters after trimming leading/trailing whitespace. Empty or whitespace-only is rejected with `MESSAGE_EMPTY`; longer than 1000 with `MESSAGE_TOO_LONG`. |
 | CHA-7 | Photo: JPEG, PNG or HEIC (HEIC converted to JPEG on upload); max 10 MB before processing; longer edge resized to max 1600 px; EXIF (including GPS) stripped. Other types are rejected with `PHOTO_UNSUPPORTED`. |
 | CHA-8 | One photo per message. Chat photos go through the same automatic NSFW screening as profile photos ([Moderation](/specs/heart-flint/moderation#photo-pipeline)); the recipient sees the message only after the screening result is `approved` or `needs_review` is resolved. While pending, the sender sees it as `sending`. A rejected photo is removed and the sender gets `PHOTO_REJECTED`. |
 | CHA-9 | Every message has a client-generated `clientMessageId` (unique per sender, ≤ 64 characters). Sending the same `clientMessageId` again returns the existing message (idempotent retry); reusing it in another conversation is `NOT_FOUND`. |
-| CHA-10 | Messages are immutable in the MVP: no edit, no unsend (Later). When a member deletes their account the match ends (ACC-60), so the conversation is unreadable for both; messages are purged under CHA-27. |
+| CHA-10 | Messages cannot be edited. The sender can unsend a message within 15 minutes (CHA-90). When a member deletes their account the match ends (ACC-60), so the conversation is unreadable for both; messages are purged under CHA-27. |
 | CHA-11 | Message status for the sender: `sending` (photo awaiting screening) → `sent` → `read`. `delivered` (recipient device received it) is Later; the MVP shows `sent` until the recipient reads. |
 
 ## Realtime
@@ -54,7 +54,7 @@ document. Phase: 🟢 MVP.
 | Rule | Value |
 |---|---|
 | CHA-21 | Conversation list is ordered by `lastMessageAt` descending; conversations without messages are excluded (they live in the new-matches strip). Ties break by conversation id descending. |
-| CHA-22 | Each row: other member's first photo and first name, last message preview (`📷 Photo` for photos), time, unread count. |
+| CHA-22 | Each row: other member's first photo and first name, last message preview (`📷 Photo`, `GIF`, `🎤 Voice message`, or `Message unsent` in italics), time, unread count. |
 | CHA-23 | Cursor-based pagination, 30 rows per page. Messages: newest first, 50 per page. |
 
 ## Closing
@@ -95,6 +95,44 @@ Phase: 🔵 Post-MVP (NOL-77). Applies to text messages only.
 | CHA-65 | **What is logged**: for each "Send anyway" on a risky text, one row in `offensive_send_confirmations` (`user_id`, `conversation_id`, `message_id`, `created_at`) and the event `message.sentAnyway`. The text, the matched terms and the prompts that ended in **Edit** are not stored anywhere; the message itself is the only copy of what was sent and follows CHA-10 / CHA-27. Rows older than 90 days are deleted nightly and with the account purge. |
 | CHA-66 | Safety flag: 5 "Send anyway" within 7 days raises the `OFFENSIVE_MESSAGES` flag (normal priority, details `{ count, windowDays }`) for the moderation queue (SAF-38). The member is not told. |
 
+## GIFs
+
+Phase: 🔵 Post-MVP (NOL-78).
+
+| Rule | Value |
+|---|---|
+| CHA-70 | Provider: **GIPHY**, behind a `GifProvider` interface so Tenor can replace it. The API key stays on the server (`GIPHY_API_KEY`); clients only talk to the API. Without a key (dev) the `stub` provider serves a fixed set of placeholder images. |
+| CHA-71 | Content rating: every provider call asks for rating `pg-13`; a GIF whose rating is anything else (`r`, unrated) is dropped from results and refused on send. |
+| CHA-72 | `trendingGifs(first, offset)` and `searchGifs(query, first, offset, locale?)`: 24 per page, max 50. Query 1–50 characters after trimming; an empty query is the trending list. The locale (`en` / `vi`) is passed to the provider as the search language. Results are cached in Redis for 10 minutes per (query, page). Search costs one slot of a 60-per-minute per-member limit (`RATE_LIMITED`). |
+| CHA-73 | Sending: `sendMessage(gifId)`. The server looks the GIF up again by id at the provider (never trusts URLs from the client), checks the rating, and stores provider, id, the animated URL, the still URL, width and height on the message. Unknown or refused id → `GIF_UNAVAILABLE`. |
+| CHA-74 | GIFs need no screening (the provider rating is the filter): the recipient sees them at once. They count towards CHA-30 like any message. |
+| CHA-75 | The picker shows trending on open, a search field (debounced 400 ms), a grid of stills animating in place, and the "Powered by GIPHY" attribution the provider requires. A tap sends at once. |
+
+## Voice notes
+
+Phase: 🔵 Post-MVP (NOL-78).
+
+| Rule | Value |
+|---|---|
+| CHA-80 | Length 1–60 s. Recording stops by itself at 60 s; shorter than 1 s is discarded on the device. The server accepts `durationMs` 500–61 000 (tolerance for encoder padding), else `VOICE_INVALID`. |
+| CHA-81 | Format: AAC in an MP4 container (`audio/mp4`, `.m4a`), mono, 64 kbit/s, on mobile (`expo-audio`). On the web `MediaRecorder` records `audio/mp4` where the browser supports it (Safari, recent Chrome), else `audio/webm` (Opus). Accepted types: `audio/mp4`, `audio/aac`, `audio/webm`. Max 2 MB. Transcoding WebM to AAC (for older iOS players) is Later. |
+| CHA-82 | Upload through `files` like a chat photo: `createChatVoiceUpload({ contentType, sizeBytes })` → private presigned PUT (feature `CHAT_VOICE`) → `sendMessage(voiceUploadId, voiceDurationMs, voiceWaveform)`. Playback through a signed URL valid 5 minutes, only in the two members' queries. |
+| CHA-83 | Waveform: the client sends up to 48 amplitude samples, integers 0–100, taken from the recorder's metering (mobile) or an `AnalyserNode` (web); the server clamps values and drops extra samples. The bubble draws them as bars that fill with playback progress, next to a play/pause button and the remaining time. |
+| CHA-84 | Screening: voice notes are not screened automatically (no audio classifier in the MVP); they are delivered at once and reported like any message (SAF-12 copies the audio into evidence). Max 10 voice notes per hour per member (same window shape as CHA-31). |
+| CHA-85 | Recording needs the microphone permission, asked on the first press. Mobile: press and hold the mic button to record, release to send, slide left to cancel. Web: click to start, click send or cancel. Only one voice note plays at a time. |
+
+## Unsend
+
+Phase: 🔵 Post-MVP (NOL-78).
+
+| Rule | Value |
+|---|---|
+| CHA-90 | The sender can unsend their own message within **15 minutes** of `createdAt` with `unsendMessage(messageId)`. Later → `UNSEND_EXPIRED`. Someone else's message or an unreachable conversation → `NOT_FOUND` (CHA-29). Unsending twice returns the same result. |
+| CHA-91 | For both members the message becomes a placeholder: kind kept, content gone (`text`, `photoUrl`, `gif`, `voice*` all null), `unsentAt` set. The clients show "Message unsent" in italics in place of the bubble, on both sides. It no longer counts as unread (CHA-20); as the last message it previews as `Message unsent`. A photo still waiting for screening is dropped from the screening (its result is ignored). |
+| CHA-92 | Event: subscription `messageUnsent(conversationId?)` delivers the placeholder message to both members (same filtering as `messageAdded`). Clients replace the bubble by id; a client that missed it sees the placeholder on the next refetch (CHA-15). A push already delivered is not recalled. |
+| CHA-93 | **Evidence retention**: unsending hides the content from members only. The row, its text and its file stay in the database for **180 days** after `unsentAt`, readable only by the report evidence snapshot (SAF-12, SAF-34), which copies them like any message (and marks them `unsentAt`). After 180 days a nightly job scrubs the content (text, GIF data, waveform cleared; photo / voice file released); the CHA-27 purge removes everything when the conversation closes for good. The member's data export (ACC) does not include unsent messages. |
+| CHA-94 | Unsend is offered from the message's long-press menu (mobile) or hover menu (web), only on own messages younger than 15 minutes (`unsendableUntil`), with a confirmation "Unsend this message? It will be removed for both of you." |
+
 ## Rate limits
 
 | Rule | Value |
@@ -111,13 +149,18 @@ Phase: 🔵 Post-MVP (NOL-77). Applies to text messages only.
 | `conversation(conversationId)` | One open conversation (chat screen header). |
 | `messages(conversationId, first, before, after)` | Newest first. `before` pages back; `after` returns the oldest page newer than a known id (CHA-15), with `hasPreviousPage` when more remain. |
 | `createChatPhotoUpload(input: { contentType, sizeBytes })` | Private presigned PUT (feature `CHAT_PHOTO`); returns `uploadId`. |
-| `sendMessage(input: { conversationId, clientMessageId, text?, photoUploadId?, confirmed? })` | Exactly one of `text` / `photoUploadId`. A risky text without `confirmed: true` fails with `CONFIRM_REQUIRED` (CHA-60). A photo message's `photoUrl` is a signed URL valid 5 minutes, only reachable through the two members' queries. |
+| `createChatVoiceUpload(input: { contentType, sizeBytes })` | Private presigned PUT (feature `CHAT_VOICE`, CHA-81, CHA-82); returns `uploadId`. |
+| `trendingGifs(first, offset)` / `searchGifs(query, first, offset, locale?)` | CHA-72. `GifPage { data: [Gif { id, url, stillUrl, width, height, title }], nextOffset }`. |
+| `unsendMessage(messageId)` | CHA-90..92. Returns the placeholder message. |
+| `sendMessage(input: { conversationId, clientMessageId, text?, photoUploadId?, gifId?, voiceUploadId?, voiceDurationMs?, voiceWaveform?, confirmed? })` | Exactly one of `text` / `photoUploadId` / `gifId` / `voiceUploadId`; a voice note needs `voiceDurationMs`. A risky text without `confirmed: true` fails with `CONFIRM_REQUIRED` (CHA-60). A photo message's `photoUrl` (and a voice note's `voiceUrl`) is a signed URL valid 5 minutes, only reachable through the two members' queries. A message carries `gif`, `voiceDurationMs`, `voiceWaveform`, `unsentAt` and, on own messages, `unsendableUntil`. |
 | `markConversationRead(conversationId, messageId)` | CHA-17. Returns the reader's receipt. |
 | `setTyping(conversationId, isTyping)` | CHA-19. Redis key with a 5 s TTL. |
 | `unreadSummary { conversations, messages }` | CHA-20, for tab badges. |
 | `icebreakers(conversationId, locale?)` | CHA-50..54. `[{ key, text }]`, 3 items (fewer only if the catalog runs out), `[]` once the conversation has a message. |
 
 The match types carry the conversation (MAT-21): `MatchOutput.conversationId`, `lastMessage`, `unreadCount`, and `SwipeMatch.conversationId` for "Send a message" (MAT-11).
+
+Error codes added by NOL-78: `GIF_UNAVAILABLE`, `VOICE_INVALID`, `UNSEND_EXPIRED`.
 
 Events (after commit): `message.sent` (once the message is visible to the recipient: text at once, a photo when approved) with `first` set for the first message of the conversation (analytics `first_message_sent`); `message.spamSuspected` (CHA-32); `message.sentAnyway` (CHA-65, ids only).
 

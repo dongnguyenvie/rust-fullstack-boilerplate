@@ -212,7 +212,7 @@ export class DataExportService {
         db.storeTransaction.findMany({ where: { userId }, orderBy: { purchasedAt: 'asc' } }),
         db.entitlement.findMany({ where: { userId }, orderBy: { startsAt: 'asc' } }),
         db.message.findMany({
-          where: { senderId: userId, deletedAt: null },
+          where: { senderId: userId, deletedAt: null, unsentAt: null },
           orderBy: { createdAt: 'asc' },
           include: { conversation: { select: { matchId: true } } },
         }),

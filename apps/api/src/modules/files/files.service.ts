@@ -11,7 +11,11 @@ const PHOTO_FEATURES: string[] = [
   FileFeatureType.VERIFICATION_SELFIE,
 ];
 
-const PRIVATE_FEATURES: string[] = [FileFeatureType.CHAT_PHOTO, FileFeatureType.VERIFICATION_SELFIE];
+const PRIVATE_FEATURES: string[] = [
+  FileFeatureType.CHAT_PHOTO,
+  FileFeatureType.CHAT_VOICE,
+  FileFeatureType.VERIFICATION_SELFIE,
+];
 
 /** CFS pending → client PUT → confirm flow, scoped to the uploading user. */
 @Injectable()

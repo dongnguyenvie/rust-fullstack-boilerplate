@@ -6,6 +6,8 @@ import type { ConversationReadReceipt } from '../dtos/chat.dto';
 /** GraphQL subscription topics on the Redis pub/sub (CHA-13, CHA-14). */
 export const CHAT_TOPICS = {
   messageAdded: 'chat.messageAdded',
+  /** CHA-92. */
+  messageUnsent: 'chat.messageUnsent',
   typing: 'chat.typing',
   read: 'chat.read',
 } as const;
@@ -41,6 +43,19 @@ export class ChatRealtimeService {
     await Promise.all(
       userIds.map((recipientId) =>
         this.pubsub.publish<MessageAddedPayload>(CHAT_TOPICS.messageAdded, {
+          recipientId,
+          conversationId: message.conversationId,
+          message,
+        }),
+      ),
+    );
+  }
+
+  /** CHA-92: same payload as `messageAdded`, carrying the unsent row. */
+  async messageUnsent(userIds: string[], message: Message): Promise<void> {
+    await Promise.all(
+      userIds.map((recipientId) =>
+        this.pubsub.publish<MessageAddedPayload>(CHAT_TOPICS.messageUnsent, {
           recipientId,
           conversationId: message.conversationId,
           message,
