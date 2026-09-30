@@ -11,6 +11,7 @@ export {
   useRequestPhoneOtp,
   useRestoreAccount,
   useSocialSignIn,
+  useSubmitBanAppeal,
   useVerifyEmailOtp,
   useVerifyPhoneOtp,
 } from './use-auth';

@@ -18,6 +18,9 @@ interface ChatMessage {
   text: string | null;
   createdAt: string;
   photoStatus: string | null;
+  gifUrl?: string | null;
+  voiceDurationMs?: number | null;
+  unsentAt?: string | null;
 }
 interface ChatSnapshot {
   purged?: boolean;
@@ -33,17 +36,29 @@ const props = defineProps<{ evidence: AdminReportDetail['evidence']; reporterId:
 
 const { formatDateTime } = useAdminFormat();
 
+/** `m:ss` of a voice note. */
+function duration(ms: number | null | undefined): string {
+  if (!ms) return '';
+  const seconds = Math.round(ms / 1000);
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
 const PROFILE_FIELDS = ['firstName', 'jobTitle', 'company', 'school', 'bio'] as const;
 
 const items = computed(() =>
   props.evidence.map((row) => {
     const chat = (row.chatSnapshot ?? null) as ChatSnapshot | null;
     const chatPhotoOf = new Map(row.chatPhotos.map((photo) => [photo.photoId, photo.url]));
+    const voiceOf = new Map(row.chatVoices.map((voice) => [voice.photoId, voice.url]));
     return {
       ...row,
       profile: (row.profileSnapshot ?? null) as ProfileSnapshot | null,
       chat,
-      messages: (chat?.messages ?? []).map((message) => ({ ...message, photoUrl: chatPhotoOf.get(message.id) ?? null })),
+      messages: (chat?.messages ?? []).map((message) => ({
+        ...message,
+        photoUrl: chatPhotoOf.get(message.id) ?? null,
+        voiceUrl: voiceOf.get(message.id) ?? null,
+      })),
     };
   }),
 );
@@ -89,6 +104,9 @@ const items = computed(() =>
               <span class="text-[11px] text-muted-foreground">
                 {{ message.senderId === reportedId ? targetName : message.senderId === reporterId ? $t('admin.queues.evidence.reporter') : message.senderId }}
                 · {{ formatDateTime(message.createdAt) }}
+                <Badge v-if="message.unsentAt" variant="outline" class="ml-1 px-1 py-0 text-[10px]">
+                  {{ $t('admin.queues.evidence.unsent', { date: formatDateTime(message.unsentAt) }) }}
+                </Badge>
               </span>
               <div
                 class="max-w-[85%] rounded-lg px-3 py-2 text-sm"
@@ -97,6 +115,13 @@ const items = computed(() =>
                 <a v-if="message.photoUrl" :href="message.photoUrl" target="_blank" rel="noopener noreferrer">
                   <img :src="message.photoUrl" alt="" class="max-h-48 rounded-md" loading="lazy" />
                 </a>
+                <a v-else-if="message.gifUrl" :href="message.gifUrl" target="_blank" rel="noopener noreferrer">
+                  <img :src="message.gifUrl" alt="GIF" class="max-h-48 rounded-md" loading="lazy" />
+                </a>
+                <div v-else-if="message.voiceUrl" class="flex items-center gap-2">
+                  <audio :src="message.voiceUrl" controls preload="none" class="h-9 max-w-64" />
+                  <span v-if="message.voiceDurationMs" class="text-xs text-muted-foreground tabular-nums">{{ duration(message.voiceDurationMs) }}</span>
+                </div>
                 <span v-else-if="message.kind !== 'TEXT' && !message.text" class="inline-flex items-center gap-1 text-muted-foreground">
                   <ImageOff class="size-4" /> {{ message.kind }}
                 </span>

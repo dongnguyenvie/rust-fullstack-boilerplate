@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createHash, createHmac } from 'crypto';
 import { AuthProvider } from '@repo/core';
-import type { Prisma } from '@core/prisma/generated';
+import type { BanEntry, Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import type { BanListChecker, BanListQuery } from '@modules/auth/services/ban-list';
 import { canonicalEmail } from '@modules/auth/utils/email.util';
@@ -26,14 +26,22 @@ export class ModerationBanListChecker implements BanListChecker {
     private readonly config: ConfigService,
   ) {}
 
-  async isBanned({ email, subject, phone }: BanListQuery): Promise<boolean> {
+  async isBanned(query: BanListQuery): Promise<boolean> {
+    return !!(await this.findEntry(query));
+  }
+
+  /** The listed row behind a hit, oldest first; the appeal offer (MOD-81) reads its member and action. */
+  async findEntry({ email, subject, phone }: BanListQuery): Promise<Pick<BanEntry, 'id' | 'userId' | 'actionId' | 'reason'> | null> {
     const hashes: string[] = [];
     if (email) hashes.push(this.hash(canonicalEmail(email)));
     if (subject) hashes.push(this.hash(subject));
     if (phone) hashes.push(this.hash(phone));
-    if (!hashes.length) return false;
-    const hit = await this.prisma.banEntry.findFirst({ where: { valueHash: { in: hashes } }, select: { id: true } });
-    return !!hit;
+    if (!hashes.length) return null;
+    return this.prisma.banEntry.findFirst({
+      where: { valueHash: { in: hashes } },
+      orderBy: { createdAt: 'asc' },
+      select: { id: true, userId: true, actionId: true, reason: true },
+    });
   }
 
   /** Every identity value of a member (ACC-70): the account email, each identity email and each provider subject. */

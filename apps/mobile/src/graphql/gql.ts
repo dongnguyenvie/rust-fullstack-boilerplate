@@ -27,6 +27,7 @@ type Documents = {
     "\n  mutation AcceptConsent($input: ConsentInput!) {\n    acceptConsent(input: $input)\n  }\n": typeof types.AcceptConsentDocument,
     "\n  query LegalDocumentVersions {\n    legalDocumentVersions {\n      type\n      version\n    }\n  }\n": typeof types.LegalDocumentVersionsDocument,
     "\n  mutation RestoreAccount($input: RestoreAccountInput!) {\n    restoreAccount(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n": typeof types.RestoreAccountDocument,
+    "\n  mutation SubmitBanAppeal($input: SubmitBanAppealInput!) {\n    submitBanAppeal(input: $input) {\n      id\n      status\n    }\n  }\n": typeof types.SubmitBanAppealDocument,
     "\n  fragment GifFields on Gif {\n    id\n    url\n    stillUrl\n    width\n    height\n    title\n  }\n": typeof types.GifFieldsFragmentDoc,
     "\n  fragment ChatMessageFields on ChatMessage {\n    id\n    conversationId\n    clientMessageId\n    senderId\n    kind\n    text\n    photoUrl\n    gif {\n      ...GifFields\n    }\n    voiceUrl\n    voiceDurationMs\n    voiceWaveform\n    unsentAt\n    unsendableUntil\n    mine\n    status\n    createdAt\n  }\n": typeof types.ChatMessageFieldsFragmentDoc,
     "\n  fragment ConversationFields on ChatConversation {\n    id\n    matchId\n    otherUserId\n    lastMessageAt\n    unreadCount\n    otherLastReadMessageId\n    lastMessage {\n      ...ChatMessageFields\n    }\n    other {\n      ...MatchProfileFields\n    }\n  }\n": typeof types.ConversationFieldsFragmentDoc,
@@ -159,6 +160,7 @@ const documents: Documents = {
     "\n  mutation AcceptConsent($input: ConsentInput!) {\n    acceptConsent(input: $input)\n  }\n": types.AcceptConsentDocument,
     "\n  query LegalDocumentVersions {\n    legalDocumentVersions {\n      type\n      version\n    }\n  }\n": types.LegalDocumentVersionsDocument,
     "\n  mutation RestoreAccount($input: RestoreAccountInput!) {\n    restoreAccount(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n": types.RestoreAccountDocument,
+    "\n  mutation SubmitBanAppeal($input: SubmitBanAppealInput!) {\n    submitBanAppeal(input: $input) {\n      id\n      status\n    }\n  }\n": types.SubmitBanAppealDocument,
     "\n  fragment GifFields on Gif {\n    id\n    url\n    stillUrl\n    width\n    height\n    title\n  }\n": types.GifFieldsFragmentDoc,
     "\n  fragment ChatMessageFields on ChatMessage {\n    id\n    conversationId\n    clientMessageId\n    senderId\n    kind\n    text\n    photoUrl\n    gif {\n      ...GifFields\n    }\n    voiceUrl\n    voiceDurationMs\n    voiceWaveform\n    unsentAt\n    unsendableUntil\n    mine\n    status\n    createdAt\n  }\n": types.ChatMessageFieldsFragmentDoc,
     "\n  fragment ConversationFields on ChatConversation {\n    id\n    matchId\n    otherUserId\n    lastMessageAt\n    unreadCount\n    otherLastReadMessageId\n    lastMessage {\n      ...ChatMessageFields\n    }\n    other {\n      ...MatchProfileFields\n    }\n  }\n": types.ConversationFieldsFragmentDoc,
@@ -344,6 +346,10 @@ export function graphql(source: "\n  query LegalDocumentVersions {\n    legalDoc
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation RestoreAccount($input: RestoreAccountInput!) {\n    restoreAccount(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n"): (typeof documents)["\n  mutation RestoreAccount($input: RestoreAccountInput!) {\n    restoreAccount(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation SubmitBanAppeal($input: SubmitBanAppealInput!) {\n    submitBanAppeal(input: $input) {\n      id\n      status\n    }\n  }\n"): (typeof documents)["\n  mutation SubmitBanAppeal($input: SubmitBanAppealInput!) {\n    submitBanAppeal(input: $input) {\n      id\n      status\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

@@ -104,3 +104,12 @@ export const RestoreAccountMutation = graphql(`
     }
   }
 `);
+
+export const SubmitBanAppealMutation = graphql(`
+  mutation SubmitBanAppeal($input: SubmitBanAppealInput!) {
+    submitBanAppeal(input: $input) {
+      id
+      status
+    }
+  }
+`);

@@ -226,7 +226,8 @@ one or more **sessions** (one per device), and — for members — one profile
   list as `HMAC-SHA256(serverSecret, value)`: the canonical email (ACC-73), each
   `google:<sub>` and `apple:<sub>`.
 - **ACC-71** OTP verification or Google / Apple sign-in whose value is on the
-  ban list returns `ACCOUNT_BANNED` and creates no user.
+  ban list returns `ACCOUNT_BANNED` and creates no user. The refusal carries the
+  appeal fields of [MOD-81](/specs/heart-flint/moderation#appeals).
 - **ACC-72** Linking or changing to a banned identity returns `ACCOUNT_BANNED`
   and does not change the account.
 - **ACC-73** Canonical email for ban checks: trim, lower-case, drop everything

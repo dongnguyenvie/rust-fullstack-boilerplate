@@ -9,6 +9,11 @@ export type AuthError = {
   purgeAt?: string;
   /** With `ACCOUNT_PENDING_DELETION`: single-use, 15 min; null once the purge date passed (ACC-103). */
   restoreToken?: string | null;
+  /** With `ACCOUNT_BANNED` / `ACCOUNT_SUSPENDED` (MOD-81). */
+  appealStatus?: 'NONE' | 'PENDING' | 'UPHELD' | 'OVERTURNED' | 'UNAVAILABLE';
+  reasonCategory?: string | null;
+  /** Single-use, 30 min; only while `appealStatus` is `NONE`. */
+  appealToken?: string | null;
 };
 
 /**

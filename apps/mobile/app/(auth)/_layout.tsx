@@ -10,6 +10,7 @@ export default function AuthLayout() {
         <Stack.Screen name="email" />
         <Stack.Screen name="code" />
         <Stack.Screen name="restore" />
+        <Stack.Screen name="banned" />
       </Stack.Protected>
       <Stack.Protected guard={route === 'consent'}>
         <Stack.Screen name="consent" />

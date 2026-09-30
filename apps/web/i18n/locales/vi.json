@@ -58,6 +58,7 @@
       "legal": "Văn bản pháp lý",
       "metrics": "Số liệu",
       "verifications": "Xác minh",
+      "appeals": "Khiếu nại",
       "campaigns": "Chiến dịch email"
     }
   },
@@ -116,6 +117,44 @@
       "RESTORE_UNAVAILABLE": "Không thể khôi phục tài khoản này nữa. Hãy đăng nhập lại để nhận liên kết mới.",
       "INVALID_PHONE": "Nhập số điện thoại hợp lệ.",
       "PHONE_COUNTRY_NOT_ALLOWED": "Chúng tôi chưa gửi mã tới quốc gia này."
+    },
+    "appeal": {
+      "pageTitle": "Khiếu nại",
+      "title": "Tài khoản của bạn đã bị cấm",
+      "suspendedTitle": "Tài khoản của bạn bị tạm khóa đến {date}",
+      "reason": "Lý do: {reason}",
+      "reasons": {
+        "fake_profile": "Hồ sơ giả",
+        "harassment": "Quấy rối",
+        "inappropriate_messages": "Tin nhắn không phù hợp",
+        "inappropriate_photos": "Ảnh không phù hợp",
+        "offline_behavior": "Hành vi ngoài đời",
+        "spam_scam": "Spam hoặc lừa đảo",
+        "underage": "Dưới 18 tuổi",
+        "other": "Khác"
+      },
+      "guidelines": "Đọc Nguyên tắc cộng đồng",
+      "formTitle": "Khiếu nại quyết định này",
+      "hint": "Hãy cho chúng tôi biết vì sao bạn nghĩ đây là nhầm lẫn. Bạn chỉ được khiếu nại một lần.",
+      "placeholder": "Nội dung (ít nhất {min} ký tự)",
+      "submit": "Gửi khiếu nại",
+      "sending": "Đang gửi…",
+      "close": "Quay lại đăng nhập",
+      "sent": "Cảm ơn bạn. Chúng tôi sẽ xem xét khiếu nại trong vòng 3 ngày và gửi email cho bạn.",
+      "pending": "Khiếu nại của bạn đang được xem xét. Chúng tôi sẽ gửi email cho bạn.",
+      "upheld": "Khiếu nại của bạn đã được xem xét và quyết định được giữ nguyên.",
+      "unavailable": "Quyết định này không thể khiếu nại. Hãy liên hệ hỗ trợ.",
+      "contactSupport": "Liên hệ hỗ trợ",
+      "signInFirst": "Hãy đăng nhập để khiếu nại. Nếu tài khoản của bạn bị cấm hoặc tạm khóa, bạn có thể khiếu nại từ đó.",
+      "signIn": "Đăng nhập để khiếu nại",
+      "errors": {
+        "MESSAGE_LENGTH": "Hãy viết ít nhất {min} ký tự.",
+        "APPEAL_TOKEN_INVALID": "Liên kết khiếu nại đã hết hạn. Hãy đăng nhập lại để khiếu nại.",
+        "ALREADY_APPEALED": "Bạn đã khiếu nại quyết định này rồi.",
+        "NOT_ELIGIBLE": "Quyết định này không còn khiếu nại được.",
+        "RATE_LIMITED": "Quá nhiều lần thử. Vui lòng thử lại sau.",
+        "generic": "Đã có lỗi xảy ra. Vui lòng thử lại."
+      }
     },
     "restore": {
       "title": "Khôi phục tài khoản?",
@@ -474,7 +513,47 @@
         "openFlags": "Cờ đang mở",
         "myClaims": "Mục tôi đang xem xét",
         "oldest": "Cũ nhất {age}",
-        "pendingVerifications": "Selfie cần xác minh"
+        "pendingVerifications": "Selfie cần xác minh",
+        "pendingAppeals": "Khiếu nại cần xem xét"
+      },
+      "appeal": {
+        "intro": "Thành viên khiếu nại lệnh cấm hoặc tạm khóa, cũ nhất trước. Trả lời trong vòng 3 ngày.",
+        "statusFilter": "Trạng thái",
+        "status": {
+          "PENDING": "Đang chờ",
+          "UPHELD": "Giữ nguyên",
+          "OVERTURNED": "Đã huỷ bỏ"
+        },
+        "type": {
+          "BAN": "Cấm",
+          "SUSPEND": "Tạm khóa",
+          "WARN": "Cảnh cáo",
+          "RESTORE": "Khôi phục",
+          "CLEAR_CONTENT": "Xoá nội dung"
+        },
+        "message": "Khiếu nại của thành viên",
+        "action": "Quyết định ban đầu",
+        "until": "Đến {date}",
+        "by": "Bởi {name}",
+        "banEntries": "Không có mục trong danh sách cấm | 1 mục trong danh sách cấm | {count} mục trong danh sách cấm",
+        "sourceReport": "Mở báo cáo dẫn đến quyết định này",
+        "reports": "Báo cáo về thành viên này ({count})",
+        "evidence": "{count} bằng chứng | {count} bằng chứng",
+        "decisionNote": "Ghi chú quyết định",
+        "uphold": {
+          "button": "Giữ nguyên",
+          "title": "Giữ nguyên quyết định",
+          "effect": "Hình phạt được giữ. Thành viên nhận email báo quyết định được giữ nguyên.",
+          "confirm": "Giữ nguyên",
+          "done": "Đã giữ nguyên khiếu nại."
+        },
+        "overturn": {
+          "button": "Huỷ bỏ",
+          "title": "Huỷ bỏ quyết định",
+          "effect": "Thao tác này khôi phục thành viên và xoá các mục trong danh sách cấm của lệnh cấm đó. Thành viên nhận email báo có thể đăng nhập lại.",
+          "confirm": "Huỷ bỏ và khôi phục",
+          "done": "Đã huỷ bỏ quyết định; thành viên đã được khôi phục."
+        }
       },
       "report": {
         "columns": {
@@ -545,6 +624,7 @@
         "chat": "Nội dung trò chuyện",
         "noChat": "Không có nội dung trò chuyện (không đính kèm, hoặc bạn không có quyền xem bằng chứng).",
         "purged": "Cuộc trò chuyện đã bị xóa khi báo cáo được gửi.",
+        "unsent": "Đã thu hồi {date}",
         "noMessages": "Cuộc trò chuyện không có tin nhắn.",
         "reporter": "Người báo cáo"
       },
@@ -1168,6 +1248,11 @@
       },
       "metrics": {
         "title": "Số liệu"
+      },
+      "appeals": {
+        "title": "Khiếu nại",
+        "emptyTitle": "Không có khiếu nại cần xem xét",
+        "emptyBody": "Khiếu nại của thành viên bị cấm hoặc tạm khóa sẽ xuất hiện ở đây."
       },
       "verifications": {
         "title": "Xác minh",

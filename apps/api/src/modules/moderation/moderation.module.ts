@@ -12,6 +12,7 @@ import { PhotosModule } from '../photos/photos.module';
 import { SafetyModule } from '../safety/safety.module';
 import { PhotoScreeningProviderName } from './moderation.constants';
 import { ModerationResolver } from './moderation.resolver';
+import { AppealResolver } from './appeal.resolver';
 import { PHOTO_SCREENING_PROVIDER } from './providers/photo-screening.provider';
 import { RekognitionProvider } from './providers/rekognition.provider';
 import { StubProvider } from './providers/stub.provider';
@@ -21,6 +22,7 @@ import { StubFaceVerificationProvider } from './providers/stub-face-verification
 import { VerificationResolver } from './verification.resolver';
 import { VerificationService } from './services/verification.service';
 import { FaceVerificationProviderName } from './verification.constants';
+import { AppealsService } from './services/appeals.service';
 import { ModerationBanListChecker } from './services/ban-list-checker';
 import { FlagQueueService } from './services/flag-queue.service';
 import { ModerationActionsService } from './services/moderation-actions.service';
@@ -86,6 +88,8 @@ import { ReportQueueService } from './services/report-queue.service';
     FlagQueueService,
     ModerationActionsService,
     ModerationResolver,
+    AppealsService,
+    AppealResolver,
     ModerationProcessor,
   ],
   exports: [ModerationActionsService, PhotoScreeningService],

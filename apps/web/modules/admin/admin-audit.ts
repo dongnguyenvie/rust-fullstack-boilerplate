@@ -34,6 +34,8 @@ export const AUDIT_ACTIONS = [
   'evidence.view',
   'ban_list.add',
   'ban_list.remove',
+  'appeal.uphold',
+  'appeal.overturn',
   'app_config.update',
   'legal_document.publish',
   'support_request.close',

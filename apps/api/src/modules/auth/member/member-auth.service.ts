@@ -11,7 +11,8 @@ import { AUTH_EVENTS, type SignedOutEvent, type SignedOutEverywhereEvent, type S
 import { AuthError } from '../errors/auth-error';
 import { assertSignInAllowed, DELETION_GRACE_DAYS } from '../utils/account-status';
 import { canonicalEmail, isPhoneUserEmail, phoneUserEmail } from '../utils/email.util';
-import { BAN_LIST_CHECKER, BanListChecker } from '../services/ban-list';
+import { BAN_LIST_CHECKER, BanListChecker, type BanListQuery } from '../services/ban-list';
+import { SANCTION_APPEALS, type AppealOffer, type SanctionAppeals } from '../services/sanction-appeals';
 import { ConsentService, ConsentVersions } from '../services/consent.service';
 import { AppleGrantService } from '../services/apple-grant.service';
 import { IdentityTokenService } from '../services/identity-token.service';
@@ -50,6 +51,7 @@ export class MemberAuthService {
     private readonly appleGrant: AppleGrantService,
     private readonly events: EventEmitter2,
     @Inject(BAN_LIST_CHECKER) private readonly banList: BanListChecker,
+    @Inject(SANCTION_APPEALS) private readonly appeals: SanctionAppeals,
   ) {}
 
   requestEmailOtp(email: string, locale: 'en' | 'vi', ip: string) {
@@ -163,12 +165,13 @@ export class MemberAuthService {
   private async signIn(verified: VerifiedSignIn, ctx: SignInContext, retried = false) {
     const subject = verified.provider === AuthProvider.EMAIL || verified.provider === AuthProvider.PHONE ? null : `${verified.provider.toLowerCase()}:${verified.subject}`;
     const isPhone = verified.provider === AuthProvider.PHONE;
-    const banned = await this.banList.isBanned({
+    const banQuery: BanListQuery = {
       email: verified.email ? canonicalEmail(verified.email) : null,
       subject: isPhone ? null : subject,
       phone: isPhone ? verified.subject : null,
-    });
-    if (banned) throw new AuthError(AuthErrorCode.ACCOUNT_BANNED);
+    };
+    const banned = await this.banList.isBanned(banQuery);
+    if (banned) throw new AuthError(AuthErrorCode.ACCOUNT_BANNED, await this.appealOffer(() => this.appeals.forBanList(banQuery)));
 
     try {
       const { user, isNewUser } = await this.resolveUser(verified, ctx);
@@ -212,7 +215,7 @@ export class MemberAuthService {
 
     if (user) {
       if (user.status === MemberStatus.DELETED) await this.refuseDeleted(user);
-      assertSignInAllowed(user);
+      await this.assertAllowed(user);
       if (!identity) await this.linkIdentity(user.id, verified);
       if (!user.name && verified.name) {
         user = await this.prisma.user.update({ where: { id: user.id }, data: { name: verified.name } });
@@ -250,6 +253,29 @@ export class MemberAuthService {
       return row;
     });
     return { user: created, isNewUser: true };
+  }
+
+  /** The status-table refusal; a ban or suspension also carries the appeal fields (MOD-81). */
+  private async assertAllowed(user: MemberRow): Promise<void> {
+    try {
+      assertSignInAllowed(user);
+    } catch (error) {
+      if (!(error instanceof AuthError) || (error.code !== AuthErrorCode.ACCOUNT_BANNED && error.code !== AuthErrorCode.ACCOUNT_SUSPENDED)) {
+        throw error;
+      }
+      const { statusCode: _s, code: _c, message: _m, error: _e, ...extra } = error.getResponse() as Record<string, unknown>;
+      throw new AuthError(error.code, { ...extra, ...(await this.appealOffer(() => this.appeals.forUser(user.id))) });
+    }
+  }
+
+  /** A failed lookup never changes the refusal; the screen then offers no appeal this time. */
+  private async appealOffer(load: () => Promise<AppealOffer>): Promise<Partial<AppealOffer>> {
+    try {
+      return await load();
+    } catch (error) {
+      this.logger.warn(`appeal_offer_failed: ${(error as Error).message}`);
+      return {};
+    }
   }
 
   /** ACC-62: pending deletion, with a restore token for `restoreAccount` (users module). */

@@ -2,6 +2,7 @@ import { Field } from '@nestjs/graphql';
 import { ObjectType } from '@nestjs/graphql';
 import { ID } from '@nestjs/graphql';
 import { BanEntry } from '../ban-entry/ban-entry.model';
+import { BanAppeal } from '../ban-appeal/ban-appeal.model';
 import { ModerationActionCount } from './moderation-action-count.output';
 
 @ObjectType()
@@ -62,6 +63,9 @@ export class ModerationAction {
 
   @Field(() => [BanEntry], { nullable: true })
   banEntries?: Array<BanEntry>;
+
+  @Field(() => BanAppeal, { nullable: true })
+  appeal?: BanAppeal | null;
 
   @Field(() => ModerationActionCount, { nullable: false })
   _count?: ModerationActionCount;

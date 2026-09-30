@@ -4,6 +4,7 @@ export { AdminAuditEvent } from './admin-audit-event/admin-audit-event.model';
 export { AdminRecoveryCode } from './admin-recovery-code/admin-recovery-code.model';
 export { AdminSession } from './admin-session/admin-session.model';
 export { AppConfig } from './app-config/app-config.model';
+export { BanAppeal } from './ban-appeal/ban-appeal.model';
 export { BanEntry } from './ban-entry/ban-entry.model';
 export { Block } from './block/block.model';
 export { Boost } from './boost/boost.model';

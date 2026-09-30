@@ -4,9 +4,11 @@ import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 import { AppConfigModule } from '../../app-config/app-config.module';
 import { AppleGrantService } from '../services/apple-grant.service';
+import { ModerationAppealOffers } from '../../moderation/services/appeal-offers';
 import { ModerationBanListChecker } from '../../moderation/services/ban-list-checker';
 import { BAN_LIST_CHECKER } from '../services/ban-list';
 import { ConsentService } from '../services/consent.service';
+import { SANCTION_APPEALS } from '../services/sanction-appeals';
 import { IdentityTokenService } from '../services/identity-token.service';
 import { OtpService } from '../services/otp.service';
 import { PhoneOtpService } from '../services/phone-otp.service';
@@ -65,6 +67,8 @@ import { MemberAuthService } from './member-auth.service';
     ConsentGuard,
     // The moderation ban list (ACC-70..73); it needs only global providers.
     { provide: BAN_LIST_CHECKER, useClass: ModerationBanListChecker },
+    // MOD-81: the appeal token on a banned / suspended sign-in; same constraint.
+    { provide: SANCTION_APPEALS, useClass: ModerationAppealOffers },
   ],
   exports: [SessionService, ConsentService, OtpService, PhoneOtpService, IdentityTokenService, AppleGrantService, MemberAuthService, MemberAuthGuard, ConsentGuard, BAN_LIST_CHECKER],
 })

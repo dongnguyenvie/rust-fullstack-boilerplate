@@ -71,7 +71,7 @@ upload → pending → automatic screening → approved
 | MOD-16 | All sanction actions require a written note (≥ 10 characters) and a reason key. The member is shown a generic message, not the moderator's note. |
 | MOD-17 | Actions are atomic with their audit entry (one transaction). |
 | MOD-18 | A moderator who confirms an `underage` report bans the member with reason key `underage`; the identities enter the ban list for good (ACC-70). |
-| MOD-19 | There is no member-facing appeal in the MVP (post-MVP). The support form ([App settings](/specs/heart-flint/app-settings#support)) is the only contact route. |
+| MOD-19 | A banned or suspended member can appeal the sanction once ([Appeals](#appeals), MOD-80..MOD-90). The support form ([App settings](/specs/heart-flint/app-settings#support)) stays open for anything else. |
 
 | Rule | Value |
 |---|---|
@@ -90,6 +90,34 @@ upload → pending → automatic screening → approved
 | MOD-36 | Mobile checks `myModerationNotices` on open and on every return to the foreground while the member is in the main app (past onboarding). Web checks it when the member app layout mounts (after sign-in) and whenever the tab regains focus. A failed check shows nothing and retries on the next trigger. |
 | MOD-37 | Each warning is a blocking dialog, oldest first, one at a time: title "A warning from our moderators", the generic message (with the warning's date, in the member's language; never the moderator's reason or note, MOD-16), a **Read the Community Guidelines** link (mobile: the in-app page, the dialog hides while it is open and comes back on return; web: `/community-guidelines` in a new tab) and **I understand**, which calls `acknowledgeModerationNotice` and shows the next one. No other way closes it; a failed acknowledge keeps it open with "Couldn't save that". |
 | MOD-38 | Suspend and ban revoke every session, so the apps fall back to the sign-in screen on the next refresh. The next sign-in attempt returns `ACCOUNT_SUSPENDED` (with `until`) or `ACCOUNT_BANNED`, shown on the sign-in screen ("Your account is suspended until {date}." / "This account has been banned for breaking our Community Guidelines."). |
+
+## Appeals
+
+Phase: 🟡 Post-MVP. A member who is banned or suspended appeals the sanction from the
+sign-in error screen; a moderator upholds or overturns it; the member hears back by email.
+
+```
+sign-in → ACCOUNT_BANNED / ACCOUNT_SUSPENDED + appealToken
+        → banned screen (reason category, Community Guidelines, appeal form)
+        → submitBanAppeal(token, message) → PENDING
+        → moderator: UPHOLD (sanction stays) | OVERTURN (restore) → email to the member
+```
+
+| Rule | Value |
+|---|---|
+| MOD-80 | **Eligibility.** One appeal per sanction action: the member's current `BAN`, or `SUSPEND` while it lasts. A ban with reason key `underage` cannot be appealed in the app (age disputes need ID checks through the support form; its ban-list entries stay for good, MOD-18). A ban-list hit with no member behind it (an entry added by hand, MOD-23) has nothing to appeal. Warnings and cleared content are not appealable. |
+| MOD-81 | **How a banned member authenticates.** They cannot hold a session, so the sign-in itself is the proof: an OTP, Google, Apple or Facebook sign-in refused with `ACCOUNT_BANNED` or `ACCOUNT_SUSPENDED` carries, next to `until`, `appealStatus` (`NONE`, `PENDING`, `UPHELD`, `OVERTURNED`, `UNAVAILABLE`), `reasonCategory` (the sanction's reason key, e.g. `harassment`; null for a hand-added entry) and, only when `appealStatus` is `NONE`, an `appealToken`. The token is random (32 bytes, base64url), stored in Redis as its SHA-256 for **30 minutes**, bound to the member and the sanction action, and **single-use**. Redis down: no token this time, signing in again retries. A session refresh refusal carries none of this. |
+| MOD-82 | `submitBanAppeal(input: { appealToken, message, locale? })` needs no session. `message` is 20–2000 characters (trimmed). It burns the token and creates a `BanAppeal` (`PENDING`) for that action, returning `{ id, status, sanctionType, createdAt }`. A second appeal for the same action fails with `ALREADY_APPEALED`; an unknown, expired or used token with `APPEAL_TOKEN_INVALID`; a sanction that was lifted meanwhile with `NOT_ELIGIBLE`; a message out of range with `MESSAGE_LENGTH`. Rate limit: **5 submissions per IP per hour** (`RATE_LIMITED`). |
+| MOD-83 | **SLA.** Appeals are worked oldest first, target first response **72 h**. A suspension that ends before the decision ends normally; its appeal stays in the queue and is decided like any other (an overturn then only clears the record and sends the mail). |
+| MOD-84 | **Admin queue** `appealQueue(status = PENDING, first, after)` (`report:read`): oldest first; each item shows the member (name, current status), the appeal message and date, the original action (type, reason key, moderator note, date, `until`, acting moderator), the member's reports (up to 20 newest, with reasons, status and a link to the report case where the evidence is, MOD-27 logs viewing it) and the ban-list entry count of that action. No claims in this version (like flags). `moderationQueueCounts.pendingAppeals` counts the `PENDING` appeals. |
+| MOD-85 | **Decision** `decideBanAppeal(input: { appealId, decision: UPHOLD \| OVERTURN, note })` (`report:resolve`; `OVERTURN` also needs `user:restore`). The note (≥ 10 characters) is internal, never shown to the member (MOD-16). A decided appeal fails with `ALREADY_RESOLVED`. |
+| MOD-86 | **Overturn** runs `restore` (moderation.md Actions) with reason key `appeal_overturned` and the note, in the same transaction as the appeal update: status back to `active` (or `onboarding`), the ban-list entries that ban wrote are removed (MOD-22), matches ended by the ban stay ended. If the member is no longer sanctioned (suspension over, already restored) only the appeal is closed. |
+| MOD-87 | **Audit.** Both decisions write `appeal.uphold` / `appeal.overturn` (entity `Appeal`, the appeal id, before/after status, the note, the action id); an overturn also writes the `user.restore` entry of the restore. The submission is not an admin action and is not audited; the row keeps the submitting IP. |
+| MOD-88 | **Email.** After the decision commits, the member gets the `appeal-decided` mail (EN / VI by the appeal's locale, else the member's): overturned → "your account is restored, you can sign in again"; upheld → "the decision stands", with the Community Guidelines link. Generic text only, never the note. A member without a real email (phone-only, ACC-152) gets no mail and sees the outcome as `appealStatus` on the next sign-in attempt. A failed mail never fails the decision. |
+| MOD-89 | **Apps.** Mobile: a refused sign-in with either code opens the **banned screen** (`/(auth)/banned`) instead of an inline error: title ("Your account is banned" / "Your account is suspended until {date}"), the reason category label ("Reason: Harassment"; unknown keys read "Other"), a **Community Guidelines** link (the in-app page), and by `appealStatus`: the appeal form (message box with a counter, Send) when a token is present; "Your appeal is being reviewed. We'll email you." for `PENDING`; "Your appeal was reviewed and the decision stands." for `UPHELD`; "Appeals aren't available for this decision. Contact support." with the support link for `UNAVAILABLE`. After sending: "Thanks. We'll review your appeal within 3 days and email you." Web: the same page at `/appeal` (unprefixed like sign-in, state kept in memory only, never in the URL); opened directly without a refused sign-in it shows "Sign in to appeal" with the sign-in link. |
+| MOD-90 | Retention: appeals are kept with the moderation history (5 years, MOD-26) and survive the account purge like the actions. |
+
+Errors: `APPEAL_TOKEN_INVALID`, `ALREADY_APPEALED`, `NOT_ELIGIBLE`, `MESSAGE_LENGTH`, `RATE_LIMITED`, `NOT_FOUND`, `ALREADY_RESOLVED`, `NOTE_REQUIRED`.
 
 ## Selfie verification
 

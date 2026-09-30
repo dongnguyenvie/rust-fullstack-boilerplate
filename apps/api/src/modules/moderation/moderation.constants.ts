@@ -73,6 +73,21 @@ export enum BanEntryKind {
   PHONE = 'PHONE',
 }
 
+/** MOD-81: what the sign-in refusal says about appealing the sanction. */
+export enum AppealStatus {
+  NONE = 'NONE',
+  PENDING = 'PENDING',
+  UPHELD = 'UPHELD',
+  OVERTURNED = 'OVERTURNED',
+  UNAVAILABLE = 'UNAVAILABLE',
+}
+
+/** MOD-85. */
+export enum AppealDecision {
+  UPHOLD = 'UPHOLD',
+  OVERTURN = 'OVERTURN',
+}
+
 export enum PhotoScreeningProviderName {
   STUB = 'stub',
   REKOGNITION = 'rekognition',
@@ -86,6 +101,8 @@ registerEnumType(ClearableField, { name: 'ClearableField', description: 'Profile
 registerEnumType(QueueItemType, { name: 'QueueItemType', description: 'Moderator queue item a claim holds (MOD-12)' });
 registerEnumType(ReportDecision, { name: 'ReportDecision', description: 'Dismiss a report or act on its target (MOD-15)' });
 registerEnumType(DismissReason, { name: 'DismissReason', description: 'How a dismissed report is stored (MOD-15)' });
+registerEnumType(AppealStatus, { name: 'AppealStatus', description: 'State of a ban or suspension appeal (MOD-81)' });
+registerEnumType(AppealDecision, { name: 'AppealDecision', description: 'Moderator decision on an appeal (MOD-85)' });
 registerEnumType(BanEntryKind, { name: 'BanEntryKind', description: 'Identity kind behind a ban-list hash (ACC-70)' });
 // Safety's queue enums, registered here because only the admin queues expose them.
 registerEnumType(ReportStatus, { name: 'ReportStatus', description: 'Moderation state of a report' });
@@ -114,7 +131,22 @@ export const MODERATION_RULES = {
   /** Signed URL lifetime for queue and evidence images. */
   imageUrlTtlS: 10 * 60,
   pageSizeMax: 100,
+  /** MOD-82: appeal message length. */
+  appealMessageMin: 20,
+  appealMessageMax: 2000,
+  /** MOD-81: appeal token lifetime. */
+  appealTokenTtlS: 30 * 60,
+  /** MOD-82: submissions per IP per window. */
+  appealRateMax: 5,
+  appealRateWindowS: 60 * 60,
+  /** MOD-84: reports shown with an appeal. */
+  appealReportsShown: 20,
 } as const;
+
+/** MOD-80: a ban with this reason cannot be appealed in the app (MOD-18). */
+export const UNAPPEALABLE_REASON = 'underage';
+/** MOD-86: reason key of the restore an overturn runs. */
+export const APPEAL_OVERTURNED_REASON = 'appeal_overturned';
 
 /**
  * MOD-4 defaults; each can be overridden by env (MOD-29). Confidences are the
@@ -146,6 +178,10 @@ export const MODERATION_ERRORS = {
   noApprovedPhoto: 'NO_APPROVED_PHOTO',
   tooManyAttempts: 'TOO_MANY_ATTEMPTS',
   uploadMissing: 'UPLOAD_MISSING',
+  appealTokenInvalid: 'APPEAL_TOKEN_INVALID',
+  alreadyAppealed: 'ALREADY_APPEALED',
+  messageLength: 'MESSAGE_LENGTH',
+  rateLimited: 'RATE_LIMITED',
 } as const;
 
 /** Reason keys written by the pipeline itself (MOD-5, MOD-6, MOD-9). */

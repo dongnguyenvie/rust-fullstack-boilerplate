@@ -15,6 +15,7 @@ export enum AdminAuditEntity {
   PHOTO = 'Photo',
   VERIFICATION = 'Verification',
   BAN_ENTRY = 'BanEntry',
+  APPEAL = 'Appeal',
   APP_CONFIG = 'AppConfig',
   LEGAL_DOCUMENT = 'LegalDocument',
   SUPPORT_REQUEST = 'SupportRequest',
@@ -65,6 +66,8 @@ export enum AdminAuditAction {
   EVIDENCE_VIEW = 'evidence.view',
   BAN_LIST_ADD = 'ban_list.add',
   BAN_LIST_REMOVE = 'ban_list.remove',
+  APPEAL_UPHOLD = 'appeal.uphold',
+  APPEAL_OVERTURN = 'appeal.overturn',
 
   APP_CONFIG_UPDATE = 'app_config.update',
   LEGAL_DOCUMENT_PUBLISH = 'legal_document.publish',

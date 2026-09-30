@@ -23,6 +23,8 @@ export const ROUTES = {
     consent: '/sign-in/consent',
     /** Restore an account pending deletion (ACC-62, WEB-30). */
     restore: '/sign-in/restore',
+    /** Banned / suspended sign-in: reason and appeal form (MOD-89). */
+    appeal: '/appeal',
   },
   /** First-run profile setup; members in status ONBOARDING only. */
   onboarding: {
@@ -58,6 +60,8 @@ export const ROUTES = {
     reportDetail: (id: string) => `/admin/reports/${id}`,
     photos: '/admin/photos',
     verifications: '/admin/verifications',
+    /** Ban and suspension appeals (MOD-84). */
+    appeals: '/admin/appeals',
     flags: '/admin/flags',
     users: '/admin/users',
     userDetail: (id: string) => `/admin/users/${id}`,
@@ -118,6 +122,7 @@ export const ADMIN_NAV = [
   { labelKey: 'nav.admin.reports', to: ROUTES.admin.reports, icon: 'Flag', permission: PermissionKey.REPORT_READ },
   { labelKey: 'nav.admin.photos', to: ROUTES.admin.photos, icon: 'Images', permission: PermissionKey.PHOTO_REVIEW },
   { labelKey: 'nav.admin.verifications', to: ROUTES.admin.verifications, icon: 'BadgeCheck', permission: PermissionKey.PHOTO_REVIEW },
+  { labelKey: 'nav.admin.appeals', to: ROUTES.admin.appeals, icon: 'Gavel', permission: PermissionKey.REPORT_READ },
   { labelKey: 'nav.admin.flags', to: ROUTES.admin.flags, icon: 'ShieldAlert', permission: PermissionKey.FLAG_REVIEW },
   { labelKey: 'nav.admin.banList', to: ROUTES.admin.banList, icon: 'Ban', permission: PermissionKey.BAN_LIST_READ },
   { labelKey: 'nav.admin.support', to: ROUTES.admin.support, icon: 'LifeBuoy', permission: PermissionKey.SUPPORT_READ },

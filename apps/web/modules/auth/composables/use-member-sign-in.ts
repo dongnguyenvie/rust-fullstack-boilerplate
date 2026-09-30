@@ -6,6 +6,7 @@ import type { SignInMethod } from '~/modules/session/session-types';
 import { nextMemberRoute, safeRedirect } from '../auth-redirect';
 import { isAuthFailure, operationFailure, signInFailure, type AuthFailure } from '../auth-errors';
 import { useCurrentConsent } from '../consent';
+import { usePendingAppeal } from './use-pending-appeal';
 import { usePendingRestore } from './use-pending-restore';
 
 /**
@@ -19,6 +20,7 @@ export function useMemberSignIn() {
   const consent = useCurrentConsent();
   const route = useRoute();
   const pendingRestore = usePendingRestore();
+  const pendingAppeal = usePendingAppeal();
   const pending = ref(false);
   const failure = ref<AuthFailure | null>(null);
 
@@ -42,6 +44,18 @@ export function useMemberSignIn() {
           redirect: safeRedirect(route.query.redirect),
         };
         await navigateTo(ROUTES.auth.restore);
+      }
+      // MOD-89: a banned or suspended member gets the appeal page instead of an inline error.
+      if (failure.value.code === 'ACCOUNT_BANNED' || failure.value.code === 'ACCOUNT_SUSPENDED') {
+        const { until, reasonCategory, appealStatus, appealToken } = failure.value.extras;
+        pendingAppeal.value = {
+          code: failure.value.code,
+          until: typeof until === 'string' ? until : null,
+          reasonCategory: typeof reasonCategory === 'string' ? reasonCategory : null,
+          appealStatus: typeof appealStatus === 'string' ? appealStatus : 'UNAVAILABLE',
+          appealToken: typeof appealToken === 'string' ? appealToken : null,
+        };
+        await navigateTo(ROUTES.auth.appeal);
       }
       return false;
     } finally {

@@ -65,6 +65,7 @@ Permissions are `resource:action`. An admin has exactly one role.
 | `/admin/reports/:id` | Report case: reporter, target, reasons, notes, evidence, target profile and history, actions | `report:read` |
 | `/admin/photos` | Photo review queue as a grid with labels and confidence; approve/reject in one key press | `photo:review` |
 | `/admin/flags` | Flags (bots, repeated rejections) | `flag:review` |
+| `/admin/appeals` | Ban and suspension appeals with the original action and reports; uphold / overturn with a note ([MOD-84..86](/specs/heart-flint/moderation#appeals)) | `report:read` |
 | `/admin/users` | Search | `user:read` |
 | `/admin/users/:id` | User detail | `user:read` |
 | `/admin/ban-list` | List, add, remove entries | `ban_list:read` |

@@ -28,6 +28,7 @@ export default defineNuxtConfig({
     '/app/**': { ssr: false },
     '/admin/**': { ssr: false },
     '/sign-in': { ssr: false },
+    '/appeal': { ssr: false },
     '/maintenance': { ssr: false },
     '/design-system': { ssr: false },
     // Legal text changes rarely; a short shared cache keeps the API out of the
@@ -104,6 +105,7 @@ export default defineNuxtConfig({
     pages: {
       'sign-in': false,
       'sign-in/restore': false,
+      appeal: false,
       maintenance: false,
       'design-system': false,
       'app/index': false,
@@ -134,6 +136,7 @@ export default defineNuxtConfig({
       'admin/flags': false,
       'admin/photos': false,
       'admin/verifications': false,
+      'admin/appeals': false,
       'admin/support/index': false,
       'admin/reports/index': false,
       'admin/reports/[id]': false,

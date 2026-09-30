@@ -121,7 +121,7 @@ We build the whole MVP first, then the Later features. See [Decisions](#decision
 | Anti-spam / anti-bot: rate limits on likes and messages, flag accounts that like everyone | 🟢 **MVP** |
 | Auto-hide accounts reported by several people until reviewed | 🟢 **MVP** |
 | Ban list (a banned phone number cannot sign up again) | 🟢 **MVP** |
-| Appeal a ban | ⏳ Later |
+| Appeal a ban | ✅ Post-MVP (moderation.md Appeals) |
 | Automated selfie verification | ⏳ Later |
 
 ### 7. Notifications

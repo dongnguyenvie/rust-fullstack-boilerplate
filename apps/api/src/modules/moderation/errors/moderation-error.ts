@@ -7,6 +7,8 @@ const STATUS: Partial<Record<ModerationErrorCode, HttpStatus>> = {
   [MODERATION_ERRORS.claimed]: HttpStatus.CONFLICT,
   [MODERATION_ERRORS.alreadyVerified]: HttpStatus.CONFLICT,
   [MODERATION_ERRORS.alreadyPending]: HttpStatus.CONFLICT,
+  [MODERATION_ERRORS.alreadyAppealed]: HttpStatus.CONFLICT,
+  [MODERATION_ERRORS.rateLimited]: HttpStatus.TOO_MANY_REQUESTS,
 };
 
 /** Domain refusal with a stable `code`, same body shape as `SafetyError`. */

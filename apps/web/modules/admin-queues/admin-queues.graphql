@@ -42,6 +42,7 @@ query AdminQueueCounts {
     autoHidden
     pendingPhotos
     pendingVerifications
+    pendingAppeals
     oldestOpenReportAt
     oldestPendingPhotoAt
     oldestPendingVerificationAt
@@ -94,6 +95,10 @@ query AdminReport($id: ID!) {
         url
       }
       chatPhotos {
+        photoId
+        url
+      }
+      chatVoices {
         photoId
         url
       }
@@ -240,5 +245,59 @@ mutation AdminReviewVerification($input: ReviewVerificationInput!) {
     id
     status
     reason
+  }
+}
+
+# Ban and suspension appeals (moderation.md Appeals, MOD-84..86).
+fragment AppealQueueItemFields on AppealQueueItem {
+  id
+  status
+  message
+  locale
+  userId
+  userName
+  userStatus
+  note
+  decidedBy
+  decidedAt
+  createdAt
+  action {
+    id
+    type
+    reason
+    note
+    expiresAt
+    actorId
+    actorName
+    reportId
+    banEntries
+    createdAt
+  }
+  reports {
+    id
+    reasons
+    details
+    status
+    resolution
+    evidenceCount
+    createdAt
+  }
+}
+
+query AdminAppealQueue($status: AppealStatus, $first: Int, $after: String) {
+  appealQueue(status: $status, first: $first, after: $after) {
+    data {
+      ...AppealQueueItemFields
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}
+
+mutation AdminDecideBanAppeal($input: DecideBanAppealInput!) {
+  decideBanAppeal(input: $input) {
+    ...AppealQueueItemFields
   }
 }

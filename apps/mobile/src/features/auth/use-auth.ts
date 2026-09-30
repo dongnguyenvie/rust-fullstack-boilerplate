@@ -12,6 +12,7 @@ import {
   RequestPhoneOtpMutation,
   RequestEmailOtpMutation,
   RestoreAccountMutation,
+  SubmitBanAppealMutation,
   SignInWithAppleMutation,
   SignInWithFacebookMutation,
   SignInWithGoogleMutation,
@@ -41,10 +42,26 @@ function useCompleteSignIn() {
   return (payload: AuthPayloadFieldsFragment) => signIn(payload);
 }
 
-/** ACC-62: a deleted account within its 30 days opens the restore screen instead of an error. */
+/**
+ * ACC-62: a deleted account within its 30 days opens the restore screen instead of an error.
+ * MOD-89: a banned or suspended one opens the banned screen with the appeal form.
+ */
 function useOpenRestore() {
   const router = useRouter();
   return (error: AuthError) => {
+    if (error.code === 'ACCOUNT_BANNED' || error.code === 'ACCOUNT_SUSPENDED') {
+      router.push({
+        pathname: '/(auth)/banned',
+        params: {
+          code: error.code,
+          until: error.until ?? '',
+          reasonCategory: error.reasonCategory ?? '',
+          appealStatus: error.appealStatus ?? 'UNAVAILABLE',
+          appealToken: error.appealToken ?? '',
+        },
+      });
+      return true;
+    }
     if (error.code !== 'ACCOUNT_PENDING_DELETION') return false;
     router.push({ pathname: '/(auth)/restore', params: { purgeAt: error.purgeAt ?? '', restoreToken: error.restoreToken ?? '' } });
     return true;
@@ -218,4 +235,17 @@ export function useRestoreAccount() {
     return { ok: true };
   }
   return { restoreAccount, fetching };
+}
+
+/** MOD-82: appeal with the token from the refused sign-in; no session. */
+export function useSubmitBanAppeal() {
+  const { i18n } = useTranslation();
+  const [{ fetching }, run] = useMutation(SubmitBanAppealMutation);
+  async function submitBanAppeal(appealToken: string, message: string): Promise<Result> {
+    const locale = i18n.language === 'vi' ? 'vi' : 'en';
+    const { data, error } = await run({ input: { appealToken, message, locale } });
+    if (!data) return { ok: false, error: error ? readAuthError(error) : { code: 'UNKNOWN' } };
+    return { ok: true };
+  }
+  return { submitBanAppeal, fetching };
 }

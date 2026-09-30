@@ -68,6 +68,7 @@ model ModerationAction {
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
 
   banEntries BanEntry[]
+  appeal     BanAppeal?
 
   @@index([userId, createdAt])
   @@index([userId, type, acknowledgedAt])
@@ -95,6 +96,36 @@ model BanEntry {
   @@index([userId])
   @@index([actionId])
   @@map("ban_list")
+}
+
+// MOD-80..90: the member's one appeal against a BAN or SUSPEND action,
+// submitted without a session through the sign-in's appeal token.
+// PENDING -> UPHELD | OVERTURNED. Kept by the account purge like the action.
+model BanAppeal {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  /// The sanction appealed; one appeal per action.
+  actionId     String    @unique @map("action_id") @db.Uuid
+  /// BAN | SUSPEND (copied from the action).
+  sanctionType String    @map("sanction_type")
+  message      String
+  /// en | vi: the language the member wrote in, for the outcome mail.
+  locale       String    @default("en")
+  /// PENDING | UPHELD | OVERTURNED
+  status       String    @default("PENDING")
+  /// Moderator's internal note (MOD-85), never shown to the member.
+  note         String?
+  decidedBy    String?   @map("decided_by") @db.Uuid
+  decidedAt    DateTime? @map("decided_at") @db.Timestamptz(6)
+  ip           String?
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  action ModerationAction @relation(fields: [actionId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@index([userId])
+  @@map("ban_appeals")
 }
 
 // MOD-12: one moderator works a queue item at a time. A claim lasts 30 min

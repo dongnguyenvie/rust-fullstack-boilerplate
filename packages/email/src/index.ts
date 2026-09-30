@@ -18,6 +18,7 @@ import {
   supportRequestReplyCopy,
   type SupportRequestReplyProps,
 } from './templates/support-request-reply';
+import { AppealDecided, appealDecidedSubject, type AppealDecidedProps } from './templates/appeal-decided';
 import {
   MarketingCampaign,
   fillCampaignText,
@@ -39,6 +40,7 @@ export interface EmailTemplates {
   'admin-invite': AdminInviteProps;
   'data-export-ready': DataExportReadyProps;
   'marketing-campaign': MarketingCampaignProps;
+  'appeal-decided': AppealDecidedProps;
 }
 
 export type EmailTemplateName = keyof EmailTemplates;
@@ -76,6 +78,10 @@ const registry: { [K in EmailTemplateName]: TemplateEntry<EmailTemplates[K]> } =
   'marketing-campaign': {
     component: MarketingCampaign,
     subject: (p) => fillCampaignText(p.subject, p.firstName, p.locale ?? 'en'),
+  },
+  'appeal-decided': {
+    component: AppealDecided,
+    subject: appealDecidedSubject,
   },
 };
 
@@ -143,3 +149,4 @@ export type { AdminInviteProps } from './templates/admin-invite';
 export type { DataExportReadyProps } from './templates/data-export-ready';
 export type { SupportRequestReplyProps } from './templates/support-request-reply';
 export type { MarketingCampaignProps } from './templates/marketing-campaign';
+export type { AppealDecidedProps } from './templates/appeal-decided';

@@ -192,6 +192,8 @@ export class ReportEvidenceView {
   @Field(() => GraphQLJSON, { nullable: true }) chatSnapshot: unknown;
   @Field(() => [EvidencePhoto]) photos: EvidencePhoto[];
   @Field(() => [EvidencePhoto]) chatPhotos: EvidencePhoto[];
+  /** CHA-82: voice notes in the transcript, `photoId` is the message id. */
+  @Field(() => [EvidencePhoto]) chatVoices: EvidencePhoto[];
   @Field(() => Date) createdAt: Date;
 }
 
@@ -245,6 +247,8 @@ export class ModerationQueueCounts {
   /** `PENDING` selfie verifications (MOD-64). */
   @Field(() => Int) pendingVerifications: number;
   @Field(() => Date, { nullable: true }) oldestPendingVerificationAt: Date | null;
+  /** `PENDING` ban and suspension appeals (MOD-84). */
+  @Field(() => Int) pendingAppeals: number;
 }
 
 // ---- flags ----------------------------------------------------------------

@@ -34,3 +34,11 @@ query PhoneCountries {
     dialCode
   }
 }
+
+# MOD-82: no session; the token comes from the refused sign-in.
+mutation SubmitBanAppeal($input: SubmitBanAppealInput!) {
+  submitBanAppeal(input: $input) {
+    id
+    status
+  }
+}

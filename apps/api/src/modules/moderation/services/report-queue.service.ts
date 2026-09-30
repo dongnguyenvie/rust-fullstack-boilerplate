@@ -28,6 +28,7 @@ import {
 } from '../dtos/moderation.dto';
 import { ModerationError } from '../errors/moderation-error';
 import {
+  AppealStatus,
   DismissReason,
   MODERATION_ERRORS,
   MODERATION_RULES,
@@ -116,7 +117,7 @@ export class ReportQueueService {
   /** MOD-38: queue counts for the admin home and the report status tabs. */
   async queueCounts(actorId: string): Promise<ModerationQueueCounts> {
     const now = new Date();
-    const [byStatus, autoHidden, pendingPhotos, oldestReport, oldestPhoto, myClaims, openFlags, pendingVerifications, oldestVerification] = await Promise.all([
+    const [byStatus, autoHidden, pendingPhotos, oldestReport, oldestPhoto, myClaims, openFlags, pendingVerifications, oldestVerification, pendingAppeals] = await Promise.all([
       this.prisma.report.groupBy({ by: ['status'], _count: { _all: true } }),
       this.prisma.userFlag.count({ where: { type: UserFlagType.AUTO_HIDDEN, resolvedAt: null } }),
       this.prisma.photoReview.count({ where: { status: PhotoReviewStatus.NEEDS_REVIEW } }),
@@ -138,6 +139,7 @@ export class ReportQueueService {
         orderBy: { submittedAt: 'asc' },
         select: { submittedAt: true },
       }),
+      this.prisma.banAppeal.count({ where: { status: AppealStatus.PENDING } }),
     ]);
     const countOf = new Map(byStatus.map((row) => [row.status, row._count._all]));
     return {
@@ -150,6 +152,7 @@ export class ReportQueueService {
       openFlags,
       pendingVerifications,
       oldestPendingVerificationAt: oldestVerification?.submittedAt ?? null,
+      pendingAppeals,
     };
   }
 
@@ -190,6 +193,11 @@ export class ReportQueueService {
             (chat?.messages ?? [])
               .filter((m) => m.photo)
               .map((m) => ({ photoId: m.id, key: m.photo!.key, bucket: m.photo!.bucket })),
+          ),
+          chatVoices: await this.signAll(
+            (chat?.messages ?? [])
+              .filter((m) => m.voice)
+              .map((m) => ({ photoId: m.id, key: m.voice!.key, bucket: m.voice!.bucket })),
           ),
           createdAt: row.createdAt,
         };
