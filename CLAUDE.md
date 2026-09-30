@@ -45,6 +45,10 @@ being removed. Never copy booking logic back in.
   - api: `pnpm --filter api typecheck`
   - web: `pnpm --filter web check-types`
   - mobile: `pnpm --filter mobile typecheck`
+  - email: `pnpm --filter @repo/email check-types`
+  - all four at once: `pnpm typecheck:all` (builds `@repo/core` first).
+- One `@types/react` / `@types/react-dom` version for the whole workspace, pinned in
+  root `package.json` `pnpm.overrides`. Bump it there, never per package.
 - No Prisma migrations yet. Edit `prisma/schema/*.prisma`, run `pnpm --filter api prisma:generate`,
   and use `prisma db push` against your local DB if you need to run it. A baseline
   migration is created in a later ticket.
@@ -63,7 +67,7 @@ Each worker machine has its own clone and its own branch `worker-<n>`.
    (typecheck and `schema:generate` resolve these packages from their `dist`).
 2. Commit as you go. Message: `<area>: <what>` (e.g. `api(matches): create match once on mutual like`),
    and end it with the Linear key on its own line (`NOL-123`). No Co-Authored-By or AI attribution lines.
-3. When the ticket is done and typecheck passes: `scripts/hf-sync.sh`. It rebases your
+3. When the ticket is done and `pnpm typecheck:all` passes: `scripts/hf-sync.sh`. It rebases your
    branch on `origin/master` and pushes it to `master`, retrying when another worker pushed first.
 4. On a rebase conflict, resolve it keeping both sides' intent. For `pnpm-lock.yaml`,
    take either side then run `pnpm install` and commit the result. Then rerun `scripts/hf-sync.sh`.
