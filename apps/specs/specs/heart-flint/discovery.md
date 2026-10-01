@@ -1,6 +1,6 @@
 ---
 title: Discovery
-description: The card deck — who is eligible, two-way filters, exclusions, ordering, paging, auto-widen, the free like limit, super likes and rewind.
+description: The card deck — who is eligible, two-way filters, exclusions, ordering, paging, auto-widen, the free like limit, super likes and rewind, Top Picks and themed Explore.
 order: 13
 depends_on: ['heart-flint/_index', 'heart-flint/profile']
 ---
@@ -422,11 +422,101 @@ city, swipes there as if they were in it, and returns home whenever they like.
   recents, confirm and "Back to my location". Not entitled: the "Get it in the app"
   dialog.
 
+## Top Picks
+
+A small daily set of members chosen for the viewer by a score, not by distance.
+Module `discovery` (`top-picks.service.ts`), job on the `discovery` queue.
+
+- **DIS-120** Daily set: `TOP_PICKS.dailySize` = **10** picks per viewer. The
+  `discovery.top-picks` job runs every day at 04:00 `Asia/Ho_Chi_Minh` and fans out
+  into batches (`discovery.top-picks-batch`, 100 viewers each) for every `active`,
+  onboarded member with a stored location who was active within the last 7 days.
+  Each run replaces the viewer's set; a set expires `TOP_PICKS.ttlHours` = 26 h
+  after it was made, so a late run never leaves a gap. A viewer who asks for picks
+  with no live set (new member, inactive last night, job lost) gets one computed on
+  the spot; an empty result is remembered for 1 hour so it is not recomputed on
+  every open.
+- **DIS-121** Candidates: exactly the deck's candidates for V at rung 0 (DIS-2,
+  DIS-3, DIS-4 with V's own filters, no auto-widen; DIS-91 incognito, DIS-113 /
+  DIS-114 passport), minus members who liked or super liked V (they are already in
+  the deck and in likes-you). The same `DiscoveryExclusions` feed both.
+- **DIS-122** Score (0–1), computed in the database:
+  - 0.25 × profile completeness: share of bio, job title, school, height, looking
+    for, ≥ 3 interests, ≥ 3 lifestyle fields (PRO-80), ≥ 4 approved photos;
+  - 0.20 × verified (the PRO-131 badge is valid);
+  - 0.20 × activity: 1 within 24 h, 0.6 within 7 days, 0.2 otherwise;
+  - 0.25 × shared interests with V: shared / min(3, V's interest count), capped at 1
+    (0 when V has none);
+  - 0.10 × same `lookingFor` as V (both set).
+  Ties: a per-viewer, per-day random value, then user id. The top `dailySize`
+  are stored with their rank.
+- **DIS-123** Read time: `topPicks` returns the live set in rank order and drops,
+  without refilling, every pick that is no longer a candidate: swiped by V
+  anywhere (deck, Explore, Top Picks), blocked, matched, paused, banned, deleted,
+  photos below the minimum. Two-way filters and distance are not re-checked until
+  the next set (like DIS-26).
+- **DIS-124** Access: entitlement `TOP_PICKS` (Gold and Platinum,
+  [SUB entitlements](/specs/heart-flint/subscriptions)). With it, every pick is a
+  full `DeckCard` and can be liked, super liked or passed from the grid. Without it
+  (Free and Plus) only the set's first pick (rank 1) is a full card, while it is
+  still a candidate; the others are server-blurred tiles (the MAT-27 blur: no user
+  id, name, age or original photo URL) that open the paywall entry `top_picks`.
+  Swiping the free pick reveals nothing new until the next set.
+- **DIS-125** `topPicks` → `{ cards: [DeckCard], locked: [LikePreview], total,
+  unlocked, refreshesAt }`: `cards` = full cards (all for `TOP_PICKS`, else at most
+  one), `locked` = blurred tiles for the rest, `total` = remaining picks, `unlocked`
+  = holds `TOP_PICKS`, `refreshesAt` = next 04:00 `Asia/Ho_Chi_Minh`. Paused →
+  empty; onboarding / no location → as DIS-1 / DIS-24.
+- **DIS-126** Swiping a pick is the ordinary `swipe` mutation: same limits
+  (DIS-30..41), same match flow. A pick is a candidate, so DIS-26 accepts it.
+
+## Explore
+
+Themed decks: the normal deck with one extra filter. Free for every member.
+
+- **DIS-130** The catalog is `EXPLORE_THEMES` in `@repo/core` (keys
+  and the filter); labels are EN / VI keys `explore.themes.<key>.title` /
+  `.subtitle` in each client. Themes:
+
+  | Key | Filter |
+  |---|---|
+  | `long_term` | `lookingFor = LONG_TERM` |
+  | `new_friends` | `lookingFor = NEW_FRIENDS` |
+  | `short_term` | `lookingFor = SHORT_TERM` |
+  | `verified` | valid verified badge (PRO-131) |
+  | `shared_interests` | shares ≥ 1 interest with V (empty deck if V has none) |
+  | `travel` | an interest in travel, hiking, camping, beach |
+  | `foodies` | cooking, coffee, food, wine |
+  | `music_lovers` | music, concerts, karaoke |
+  | `fitness` | gym, running, yoga, football, badminton, swimming, cycling |
+  | `creatives` | photography, art, writing, fashion |
+  | `gamers` | gaming, anime, tech |
+  | `pet_lovers` | pets interest, or lifestyle pets dog / cat / dog and cat |
+
+- **DIS-131** `exploreDeck(theme, first = 10, after)` returns `DiscoveryDeck` and
+  follows DIS-1..5, DIS-10..13 and DIS-20..23 exactly, with the theme's filter
+  added to the candidate query in the database. Unknown theme → `THEME_NOT_FOUND`.
+  Served ids (DIS-11) are kept per viewer **and theme**.
+- **DIS-132** Swiping in Explore is the ordinary `swipe`: the same limits, matches
+  and exclusions; a member swiped in a theme is gone from the deck and every other
+  theme (DIS-3).
+- **DIS-133** Mobile: the Discover tab gets a segmented header "For you · Top Picks
+  · Explore". Top Picks is a 2-column grid of cards (photo, name, age, an interest chip, a shared one
+  first); tap → the full profile sheet with pass / super like / like
+  (entitled) or the paywall `top_picks` (locked tiles and the free pick's "See all"
+  banner). Explore is a grid of theme tiles; a tile opens
+  `/discover/explore/[theme]`, the normal swipe deck with the theme title.
+- **DIS-134** Web: sidebar entries "Top Picks" (`/app/top-picks`) and "Explore"
+  (`/app/explore`, theme deck at `/app/explore/[theme]`, the same deck component as
+  Discover), as sub-entries under Discover in the sidebar and as "For you · Top Picks
+  · Explore" tabs on those pages; the phone bottom bar keeps its four tabs. Locked
+  tiles and the "See all" banner open the "Get it in the app" dialog (`top_picks`).
+
 ## Error codes
 
 | Code | Rule |
 |---|---|
-| `ONBOARDING_REQUIRED` | DIS-1, DIS-101, DIS-111 |
+| `ONBOARDING_REQUIRED` | DIS-1, DIS-101, DIS-111, DIS-125 |
 | `LOCATION_REQUIRED` | DIS-1, DIS-24 |
 | `PROFILE_PAUSED` | DIS-1, DIS-101 |
 | `ALREADY_SWIPED` | DIS-27 |
@@ -439,6 +529,7 @@ city, swipes there as if they were in it, and returns home whenever they like.
 | `BOOST_ACTIVE` | DIS-101 |
 | `NO_BOOSTS_LEFT` | DIS-101 |
 | `PLACE_NOT_FOUND` | DIS-111 |
+| `THEME_NOT_FOUND` | DIS-131 |
 
 ## Demo members (dev only)
 

@@ -13,12 +13,14 @@ import type SwipeCard from './swipe-card.vue';
 /**
  * The Discover deck (DIS-10..54, WEB-1..7): the top three cards, the action
  * buttons, keyboard shortcuts, the full profile sheet, the limit and rewind
- * dialogs, and the empty / widened / paused / no-location states.
+ * dialogs, and the empty / widened / paused / no-location states. With
+ * `theme` it is that Explore deck (DIS-131, DIS-134).
  */
+const props = defineProps<{ theme?: string }>();
 const emit = defineEmits<{ match: [match: DeckMatch] }>();
 
 const { t } = useI18n();
-const deck = useDeck({ onMatch: (match) => emit('match', match) });
+const deck = useDeck({ onMatch: (match) => emit('match', match), theme: props.theme });
 const motion = usePreferredReducedMotion();
 const reducedMotion = computed(() => motion.value === 'reduce');
 
@@ -268,6 +270,20 @@ async function shareLocation() {
       <Skeleton v-else-if="deck.loadingMore.value" class="aspect-[3/4] w-full max-w-sm rounded-3xl" />
 
       <SharedLoadError v-else-if="!deck.exhausted.value" @retry="deck.load" />
+
+      <SharedEmptyState
+        v-else-if="theme"
+        :icon="Compass"
+        :title="$t('explore.empty.title')"
+        :description="$t('explore.empty.body')"
+      >
+        <div class="flex flex-wrap justify-center gap-2">
+          <Button as-child class="rounded-full">
+            <NuxtLink :to="ROUTES.app.explore">{{ $t('explore.empty.back') }}</NuxtLink>
+          </Button>
+          <Button variant="outline" class="rounded-full" @click="deck.load">{{ $t('discover.empty.refresh') }}</Button>
+        </div>
+      </SharedEmptyState>
 
       <SharedEmptyState
         v-else

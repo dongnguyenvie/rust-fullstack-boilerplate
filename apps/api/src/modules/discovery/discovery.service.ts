@@ -1,12 +1,12 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { BOOST_RULES, MemberStatus } from '@repo/core';
+import { BOOST_RULES, EXPLORE_THEMES, MemberStatus, isExploreTheme, type ExploreThemeKey } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
 import { ProfilesService } from '../profiles/profiles.service';
 import { PASSPORT_PLANS, PassportService } from '../users/passport';
 import { BoostService } from './boost.service';
 import { DeckCard, DiscoveryDeck } from './dtos/deck.dto';
-import { deckQuery, type DeckFilters, type DeckRow, type DeckViewer } from './deck.query';
+import { deckQuery, themeCondition, type DeckFilters, type DeckRow, type DeckViewer } from './deck.query';
 import { decodeCursor, encodeCursor } from './discovery.cursor';
 import {
   AGE_FLOOR,
@@ -20,10 +20,21 @@ import {
   SERVED_TTL_S,
   WIDEN_AGE_YEARS,
   WIDEN_DISTANCE_FACTORS,
+  exploreServedKey,
   servedKey,
 } from './discovery.constants';
 import { DiscoveryError } from './discovery.error';
 import { DiscoveryExclusions } from './discovery-exclusion.provider';
+
+/** The viewer side of every deck query (DIS-1..5, DIS-113). */
+export interface ViewerContext {
+  viewer: DeckViewer;
+  /** The viewer's own filters: rung 0 of the widen ladder. */
+  filters: DeckFilters;
+  widenWhenEmpty: boolean;
+  interests: string[];
+  lookingFor: string | null;
+}
 
 interface Rung {
   filters: DeckFilters;
@@ -32,7 +43,8 @@ interface Rung {
 }
 
 /**
- * The card deck (DIS-1..5, DIS-10, DIS-20..23). Candidates come from one raw
+ * The card deck (DIS-1..5, DIS-10, DIS-20..23) and the Explore theme decks
+ * (DIS-130..132), which add one filter. Candidates come from one raw
  * query per widen rung; cards are `ProfilesService.publicProfiles`, which also
  * drops blocked pairs, so a rung is re-queried until the page is full.
  */
@@ -50,7 +62,20 @@ export class DiscoveryService {
   ) {}
 
   async deck(viewerId: string, first = DECK_PAGE_DEFAULT, after?: string | null): Promise<DiscoveryDeck> {
-    const size = Math.min(Math.max(Math.trunc(first) || DECK_PAGE_DEFAULT, 1), DECK_PAGE_MAX);
+    return this.serve(viewerId, first, after, null);
+  }
+
+  /** DIS-131: the normal deck with one Explore theme's filter; served ids are per theme. */
+  async exploreDeck(viewerId: string, theme: string, first = DECK_PAGE_DEFAULT, after?: string | null): Promise<DiscoveryDeck> {
+    if (!isExploreTheme(theme)) throw new DiscoveryError(DISCOVERY_ERRORS.themeNotFound);
+    return this.serve(viewerId, first, after, theme);
+  }
+
+  /**
+   * DIS-1, DIS-24, DIS-113: who is asking, where they are and their own filters.
+   * `null` for a paused member (empty deck, PRO-61).
+   */
+  async viewerContext(viewerId: string): Promise<ViewerContext | null> {
     const user = await this.prisma.user.findUnique({
       where: { id: viewerId },
       select: { status: true, lat: true, lng: true, gender: true, interestedIn: true, birthday: true },
@@ -58,27 +83,46 @@ export class DiscoveryService {
     if (!user || user.status === MemberStatus.ONBOARDING) {
       throw new DiscoveryError(DISCOVERY_ERRORS.onboardingRequired);
     }
-    if (user.status === MemberStatus.PAUSED) {
-      return { cards: [], nextCursor: null, widened: null, exhausted: true, paused: true };
-    }
+    if (user.status === MemberStatus.PAUSED) return null;
     if (user.lat === null || user.lng === null) throw new DiscoveryError(DISCOVERY_ERRORS.locationRequired);
     if (!user.gender || !user.birthday) throw new DiscoveryError(DISCOVERY_ERRORS.onboardingRequired);
 
     // DIS-113: while a passport applies, the viewer is at the passport city.
-    const passport = (await this.passports.applied([viewerId])).get(viewerId);
-    const viewer: DeckViewer = {
-      id: viewerId,
-      lat: passport?.lat ?? user.lat,
-      lng: passport?.lng ?? user.lng,
-      gender: user.gender,
-      interestedIn: user.interestedIn,
-      birthday: user.birthday,
+    const [passports, settings, profile] = await Promise.all([
+      this.passports.applied([viewerId]),
+      this.profiles.myDiscoverySettings(viewerId),
+      this.prisma.profile.findUnique({ where: { userId: viewerId }, select: { interests: true, lookingFor: true } }),
+    ]);
+    const passport = passports.get(viewerId);
+    return {
+      viewer: {
+        id: viewerId,
+        lat: passport?.lat ?? user.lat,
+        lng: passport?.lng ?? user.lng,
+        gender: user.gender,
+        interestedIn: user.interestedIn,
+        birthday: user.birthday,
+      },
+      filters: { maxDistanceKm: settings.maxDistanceKm, ageMin: settings.ageMin, ageMax: settings.ageMax },
+      widenWhenEmpty: settings.widenWhenEmpty,
+      interests: profile?.interests ?? [],
+      lookingFor: profile?.lookingFor ?? null,
     };
-    const settings = await this.profiles.myDiscoverySettings(viewerId);
-    const ladder = buildLadder(
-      { maxDistanceKm: settings.maxDistanceKm, ageMin: settings.ageMin, ageMax: settings.ageMax },
-      settings.widenWhenEmpty,
-    );
+  }
+
+  private async serve(
+    viewerId: string,
+    first: number,
+    after: string | null | undefined,
+    theme: ExploreThemeKey | null,
+  ): Promise<DiscoveryDeck> {
+    const size = Math.min(Math.max(Math.trunc(first) || DECK_PAGE_DEFAULT, 1), DECK_PAGE_MAX);
+    const context = await this.viewerContext(viewerId);
+    if (!context) return { cards: [], nextCursor: null, widened: null, exhausted: true, paused: true };
+    const { viewer } = context;
+    const where = theme ? themeCondition(EXPLORE_THEMES[theme], context.interests) : undefined;
+    const servedSet = theme ? exploreServedKey(viewerId, theme) : servedKey(viewerId);
+    const ladder = buildLadder(context.filters, context.widenWhenEmpty);
 
     const cursor = decodeCursor(after);
     const day = cursor?.day ?? new Date().toISOString().slice(0, 10);
@@ -86,7 +130,7 @@ export class DiscoveryService {
 
     const [excluded, served, likedYouIds, superLikedYouIds] = await Promise.all([
       this.exclusions.excludedUserIds(viewerId),
-      cursor ? this.servedIds(viewerId) : this.resetServed(viewerId),
+      cursor ? this.servedIds(servedSet) : this.resetServed(servedSet),
       this.exclusions.likedViewerIds(viewerId),
       this.exclusions.superLikedViewerIds(viewerId),
     ]);
@@ -111,6 +155,7 @@ export class DiscoveryService {
             superLikedYouIds,
             boostedCap: boostedLeft,
             passportPlans: PASSPORT_PLANS,
+            where,
             day,
             limit: need + 5,
           }),
@@ -132,7 +177,7 @@ export class DiscoveryService {
     }
 
     const servedIds = cards.map((c) => c.userId);
-    await Promise.all([this.markServed(viewerId, servedIds), this.boosts.recordViews(servedIds)]);
+    await Promise.all([this.markServed(servedSet, servedIds), this.boosts.recordViews(servedIds)]);
     const rung = ladder[reached]!;
     const exhausted = cards.length < size;
     return {
@@ -155,28 +200,27 @@ export class DiscoveryService {
   }
 
   /** DIS-11: a first-page fetch (no cursor) starts a fresh pass, so the served set is cleared. */
-  private async resetServed(viewerId: string): Promise<string[]> {
+  private async resetServed(key: string): Promise<string[]> {
     try {
-      await this.redis.getClient().del(servedKey(viewerId));
+      await this.redis.getClient().del(key);
     } catch (error) {
       this.logger.warn(`served set not reset: ${(error as Error).message}`);
     }
     return [];
   }
 
-  private async servedIds(viewerId: string): Promise<string[]> {
+  private async servedIds(key: string): Promise<string[]> {
     try {
-      return await this.redis.getClient().smembers(servedKey(viewerId));
+      return await this.redis.getClient().smembers(key);
     } catch (error) {
       this.logger.warn(`served set unavailable: ${(error as Error).message}`);
       return [];
     }
   }
 
-  private async markServed(viewerId: string, ids: string[]) {
+  private async markServed(key: string, ids: string[]) {
     if (!ids.length) return;
     try {
-      const key = servedKey(viewerId);
       const client = this.redis.getClient();
       await client.sadd(key, ...ids);
       await client.expire(key, SERVED_TTL_S);

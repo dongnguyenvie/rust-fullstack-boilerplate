@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { APP_NAV, ROUTES } from '~/config/routes';
-import { APP_NAV_ICONS } from '~/config/nav-icons';
+import { APP_NAV, DISCOVER_NAV, ROUTES } from '~/config/routes';
+import { APP_NAV_ICONS, DISCOVER_NAV_ICONS } from '~/config/nav-icons';
 
 // CHA-20: the unread badge on the Chat tab.
 const chatUnread = useChatInbox().unreadLabel;
@@ -39,6 +39,22 @@ function isActive(path: string) {
               {{ chatUnread }}
             </span>
           </NuxtLink>
+          <!-- DIS-134: Top Picks and Explore sit under Discover. -->
+          <ul v-if="item.to === ROUTES.app.discover" class="mt-1 space-y-1">
+            <li v-for="sub in DISCOVER_NAV" :key="sub.to">
+              <NuxtLink
+                :to="sub.to"
+                class="flex items-center gap-3 rounded-2xl py-2 pl-6 pr-3 text-sm font-medium transition-colors"
+                :class="isActive(sub.to)
+                  ? 'bg-accent text-accent-foreground'
+                  : 'text-muted-foreground hover:bg-muted hover:text-foreground'"
+                :aria-current="isActive(sub.to) ? 'page' : undefined"
+              >
+                <component :is="DISCOVER_NAV_ICONS[sub.icon]" class="size-4" />
+                {{ $t(sub.labelKey) }}
+              </NuxtLink>
+            </li>
+          </ul>
         </li>
       </ul>
     </nav>

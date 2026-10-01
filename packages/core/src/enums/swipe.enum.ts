@@ -36,6 +36,8 @@ export enum Entitlement {
   PRIORITY_LIKES = 'PRIORITY_LIKES',
   /** SUB-40: the likes the member sent in the last 7 days. */
   SENT_LIKES = 'SENT_LIKES',
+  /** DIS-124: the whole daily Top Picks set, swipeable from the grid (Gold and Platinum). */
+  TOP_PICKS = 'TOP_PICKS',
 }
 
 /** Counted allowances. `null` quota means unlimited. */
@@ -67,6 +69,7 @@ export const TIER_ENTITLEMENTS: Record<SubscriptionTier, readonly Entitlement[]>
     Entitlement.HIDE_AGE_DISTANCE,
     Entitlement.INCOGNITO,
     Entitlement.PASSPORT,
+    Entitlement.TOP_PICKS,
   ],
   [SubscriptionTier.PLATINUM]: [
     Entitlement.UNLIMITED_LIKES,
@@ -78,6 +81,7 @@ export const TIER_ENTITLEMENTS: Record<SubscriptionTier, readonly Entitlement[]>
     Entitlement.PASSPORT,
     Entitlement.PRIORITY_LIKES,
     Entitlement.SENT_LIKES,
+    Entitlement.TOP_PICKS,
   ],
 };
 

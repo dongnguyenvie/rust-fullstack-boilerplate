@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { APP_NAV, ROUTES } from '~/config/routes';
+import { APP_NAV, DISCOVER_NAV, ROUTES } from '~/config/routes';
 import { APP_NAV_ICONS } from '~/config/nav-icons';
 
 // CHA-20: the unread badge on the Chat tab.
@@ -7,8 +7,13 @@ const chatUnread = useChatInbox().unreadLabel;
 
 const route = useRoute();
 
-function isActive(path: string) {
+function under(path: string) {
   return route.path === path || route.path.startsWith(`${path}/`);
+}
+
+/** DIS-134: Top Picks and Explore are part of the Discover tab. */
+function isActive(path: string) {
+  return under(path) || (path === ROUTES.app.discover && DISCOVER_NAV.some((sub) => under(sub.to)));
 }
 </script>
 

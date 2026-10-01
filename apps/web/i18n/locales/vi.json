@@ -41,7 +41,9 @@
       "discover": "Khám phá",
       "matches": "Tương hợp",
       "chat": "Trò chuyện",
-      "profile": "Hồ sơ"
+      "profile": "Hồ sơ",
+      "topPicks": "Top Picks",
+      "explore": "Khám phá"
     },
     "admin": {
       "label": "Quản trị",
@@ -1145,6 +1147,10 @@
         "NETWORK": "Không có kết nối. Hãy thử lại.",
         "UNKNOWN": "Đã có lỗi. Hãy thử lại."
       }
+    },
+    "sections": {
+      "label": "Các mục khám phá",
+      "forYou": "Dành cho bạn"
     }
   },
   "pages": {
@@ -1206,6 +1212,13 @@
         "title": "Cài đặt",
         "emptyTitle": "Cài đặt đang được hoàn thiện",
         "emptyBody": "Ngôn ngữ, thông báo, phiên đăng nhập và xoá tài khoản sẽ được quản lý tại đây."
+      },
+      "topPicks": {
+        "title": "Top Picks"
+      },
+      "explore": {
+        "title": "Khám phá",
+        "subtitle": "Quẹt trong bộ thẻ theo một chủ đề."
       }
     },
     "admin": {
@@ -2006,6 +2019,10 @@
       "passport": {
         "title": "Quẹt ở mọi thành phố",
         "body": "Hộ chiếu cho phép bạn quẹt ở thành phố khác trước khi đi. Tính năng có trong gói Plus và Gold; hãy đăng ký trong ứng dụng Heart Flint."
+      },
+      "top_picks": {
+        "title": "Xem mọi Top Pick",
+        "body": "Xem đầy đủ Top Picks có trong gói Gold; đăng ký trong ứng dụng Heart Flint."
       }
     },
     "trialEndsOn": "Dùng thử miễn phí, kết thúc ngày",
@@ -2224,6 +2241,76 @@
       "INVITE_DEVICE_MATCH": "Không thể dùng mã này trên thiết bị này.",
       "TOO_MANY_ATTEMPTS": "Thử quá nhiều lần. Hãy thử lại sau một giờ.",
       "default": "Đã có lỗi xảy ra. Hãy thử lại."
+    }
+  },
+  "topPicks": {
+    "refreshesIn": "Lượt chọn mới sau",
+    "locked": "Lượt chọn bị khóa. Gold hiện tất cả Top Picks.",
+    "goldTitle": "Xem tất cả Top Picks với Gold",
+    "goldBody": "Gold mở khóa toàn bộ lượt chọn mỗi ngày và cho phép thích ngay trên lưới. Đăng ký trong ứng dụng Heart Flint.",
+    "seeAll": "Xem tất cả với Gold",
+    "toDiscover": "Đến Khám phá",
+    "empty": {
+      "title": "Hôm nay chưa có Top Picks",
+      "body": "Quay lại sau lần làm mới tiếp theo, hoặc mở rộng cài đặt khám phá."
+    }
+  },
+  "explore": {
+    "back": "Quay lại Khám phá",
+    "empty": {
+      "title": "Chưa có ai mới trong chủ đề này",
+      "body": "Thử chủ đề khác hoặc quay lại sau.",
+      "back": "Chủ đề khác"
+    },
+    "themes": {
+      "long_term": {
+        "title": "Tìm mối quan hệ lâu dài",
+        "subtitle": "Những người muốn nghiêm túc"
+      },
+      "new_friends": {
+        "title": "Bạn mới",
+        "subtitle": "Muốn làm quen thêm bạn bè"
+      },
+      "short_term": {
+        "title": "Nhẹ nhàng, thoải mái",
+        "subtitle": "Cởi mở với mối quan hệ ngắn hạn"
+      },
+      "verified": {
+        "title": "Đã xác minh",
+        "subtitle": "Chỉ hồ sơ đã xác minh ảnh"
+      },
+      "shared_interests": {
+        "title": "Chung sở thích",
+        "subtitle": "Những người thích điều bạn thích"
+      },
+      "travel": {
+        "title": "Mê du lịch",
+        "subtitle": "Du lịch, leo núi, cắm trại và biển"
+      },
+      "foodies": {
+        "title": "Tín đồ ẩm thực",
+        "subtitle": "Nấu ăn, cà phê, đồ ăn và rượu vang"
+      },
+      "music_lovers": {
+        "title": "Yêu âm nhạc",
+        "subtitle": "Âm nhạc, concert và karaoke"
+      },
+      "fitness": {
+        "title": "Thể thao",
+        "subtitle": "Gym, chạy bộ, yoga và các môn thể thao"
+      },
+      "creatives": {
+        "title": "Sáng tạo",
+        "subtitle": "Nhiếp ảnh, nghệ thuật, viết lách và thời trang"
+      },
+      "gamers": {
+        "title": "Game thủ",
+        "subtitle": "Game, anime và công nghệ"
+      },
+      "pet_lovers": {
+        "title": "Yêu thú cưng",
+        "subtitle": "Hội mê chó và mèo"
+      }
     }
   }
 }

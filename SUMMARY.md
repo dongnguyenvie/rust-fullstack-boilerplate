@@ -84,7 +84,7 @@ We build the whole MVP first, then the Later features. See [Decisions](#decision
 | Block contacts: hide me from people in my phone book | ⏳ Later |
 | Boost (my profile shown first for 30 minutes) | ⏳ Later |
 | Passport (swipe in another city) | ⏳ Later |
-| Top Picks, themed Explore | ⏳ Later |
+| Top Picks, themed Explore | ✅ |
 
 ### 4. Matches
 

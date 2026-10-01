@@ -200,6 +200,7 @@ export const en = {
   },
   discover: {
     title: 'Discover',
+    segments: { deck: 'For you', picks: 'Top Picks', explore: 'Explore' },
     pass: 'Pass',
     like: 'Like',
     superLike: 'Super like',
@@ -713,6 +714,7 @@ export const en = {
       incognito: 'Go incognito',
       boost: 'Get a free Boost every month',
       passport: 'Swipe in any city with Passport',
+      top_picks: 'See all your Top Picks',
     },
     features: {
       unlimitedLikes: 'Unlimited likes',
@@ -727,6 +729,7 @@ export const en = {
       sentLikes: 'See the likes you sent in the last 7 days',
       superLikesPlatinum: '10 super likes a day',
       boostsPlatinum: '2 free Boosts every month',
+      topPicks: 'All your daily Top Picks',
     },
     notice: {
       pending: 'Your purchase is pending. You get access as soon as the store confirms the payment.',
@@ -1130,6 +1133,38 @@ export const en = {
       guidelines: 'Read the Community Guidelines',
       acknowledge: 'I understand',
       failed: "Couldn't save that. Check your connection and try again.",
+    },
+  },
+  topPicks: {
+    subtitle: 'Hand-picked for you, refreshed every day.',
+    refreshesIn: 'New picks in {{time}}',
+    locked: 'Hidden Top Pick',
+    retry: 'Try again',
+    unlock: {
+      title_one: 'See your {{count}} Top Pick with Gold',
+      title_other: 'See all {{count}} Top Picks with Gold',
+      body: 'Gold shows every pick and lets you like them right here.',
+    },
+    empty: {
+      title: 'No picks left today',
+      body: 'New Top Picks arrive in {{time}}.',
+    },
+  },
+  explore: {
+    subtitle: 'Swipe through people who share a vibe.',
+    themes: {
+      long_term: { title: 'Long-term partner', subtitle: 'Looking for something serious' },
+      new_friends: { title: 'New friends', subtitle: 'Here to meet people' },
+      short_term: { title: 'Short-term fun', subtitle: 'Open to something casual' },
+      verified: { title: 'Verified', subtitle: 'Photo-verified profiles' },
+      shared_interests: { title: 'Shared interests', subtitle: 'Likes what you like' },
+      travel: { title: 'Travel buddies', subtitle: 'Travel, hiking, camping, beach' },
+      foodies: { title: 'Foodies', subtitle: 'Cooking, coffee, food, wine' },
+      music_lovers: { title: 'Music lovers', subtitle: 'Music, concerts, karaoke' },
+      fitness: { title: 'Fitness', subtitle: 'Gym, running, yoga and sports' },
+      creatives: { title: 'Creatives', subtitle: 'Photography, art, writing, fashion' },
+      gamers: { title: 'Gamers', subtitle: 'Gaming, anime, tech' },
+      pet_lovers: { title: 'Pet lovers', subtitle: 'Dogs, cats and other pets' },
     },
   },
 };

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useClient } from 'urql';
 import { readAuthError, type AuthError } from '@/features/auth';
 import type { DeckCardFieldsFragment, SwipeAction, SwipeLimitsFieldsFragment, SwipeMutation as SwipeMutationResult } from '@/graphql/graphql';
-import { DiscoveryDeckQuery, RewindMutation, SwipeLimitsQuery, SwipeMutation } from './discover.graphql';
+import { DiscoveryDeckQuery, ExploreDeckQuery, RewindMutation, SwipeLimitsQuery, SwipeMutation } from './discover.graphql';
 
 export type DeckCard = DeckCardFieldsFragment;
 export type SwipeLimits = SwipeLimitsFieldsFragment;
@@ -33,16 +33,18 @@ type Options = {
   onLimit: (error: DeckError) => void;
   /** Any other failure that put the card back. */
   onFailed: (error: DeckError) => void;
+  /** DIS-131: an Explore theme key; the deck then comes from `exploreDeck`. */
+  theme?: string;
 };
 
 /** The top card returned to the deck, and the side it should come back from. */
 export type Returning = { userId: string; from: Direction };
 
 /**
- * The Discover deck: pages from `discoveryDeck`, optimistic swipes (the card leaves at
+ * The Discover deck: pages from `discoveryDeck` (or `exploreDeck` for a theme), optimistic swipes (the card leaves at
  * once, `swipe` runs in the background, a failure puts it back), `swipeLimits` and rewind.
  */
-export function useDeck({ onMatch, onLimit, onFailed }: Options) {
+export function useDeck({ onMatch, onLimit, onFailed, theme }: Options) {
   const client = useClient();
   const [cards, setCards] = useState<DeckCard[]>([]);
   const [status, setStatus] = useState<DeckStatus>('loading');
@@ -77,9 +79,13 @@ export function useDeck({ onMatch, onLimit, onFailed }: Options) {
         setStatus('loading');
       }
       try {
-        const { data, error: failure } = await client
-          .query(DiscoveryDeckQuery, { first: PAGE_SIZE, after: cursor.current }, { requestPolicy: 'network-only' })
-          .toPromise();
+        const vars = { first: PAGE_SIZE, after: cursor.current };
+        const { data, error: failure } = theme
+          ? await client
+              .query(ExploreDeckQuery, { ...vars, theme }, { requestPolicy: 'network-only' })
+              .toPromise()
+              .then((r) => ({ data: r.data ? { discoveryDeck: r.data.exploreDeck } : undefined, error: r.error }))
+          : await client.query(DiscoveryDeckQuery, vars, { requestPolicy: 'network-only' }).toPromise();
         if (gen !== generation.current) return;
         if (!data) {
           const err = failure ? (readAuthError(failure) as DeckError) : { code: 'UNKNOWN' };
@@ -105,7 +111,7 @@ export function useDeck({ onMatch, onLimit, onFailed }: Options) {
         if (gen === generation.current) fetchingPage.current = false;
       }
     },
-    [client],
+    [client, theme],
   );
 
   const reload = useCallback(() => {

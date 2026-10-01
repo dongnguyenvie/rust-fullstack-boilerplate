@@ -1,0 +1,22 @@
+# Today's Top Picks (DIS-125): full cards, blurred tiles for the rest without TOP_PICKS.
+query TopPicks {
+  topPicks {
+    cards {
+      ...DeckCardFields
+    }
+    locked {
+      imageUrl
+    }
+    total
+    unlocked
+    refreshesAt
+    paused
+  }
+}
+
+# Only the interests, for the shared-interest chip on a pick.
+query MyInterests {
+  myProfile {
+    interests
+  }
+}

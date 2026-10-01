@@ -1,10 +1,12 @@
-import { useMutation, useQuery } from 'villus';
+import { useMutation, useQuery, type CombinedError } from 'villus';
 import {
   DiscoveryDeckDocument,
+  ExploreDeckDocument,
   RewindDocument,
   SwipeAction,
   SwipeDocument,
   SwipeLimitsDocument,
+  type DeckPageFieldsFragment,
   type DeckWidened,
   type SwipeLimitsFieldsFragment,
 } from '~/graphql/graphql';
@@ -31,9 +33,10 @@ export interface DeckMatch {
  * The Discover deck (DIS-10..54, WEB-1..7). Cards leave the deck the moment
  * the member swipes (optimistic); a refusal puts the card back on top. The
  * next page is fetched while a few cards remain. Limits come from every swipe
- * result, so the buttons and the countdown are always current.
+ * result, so the buttons and the countdown are always current. With `theme`
+ * the cards come from that Explore deck (DIS-131) instead; swiping is the same.
  */
-export function useDeck(options: { onMatch?: (match: DeckMatch) => void } = {}) {
+export function useDeck(options: { onMatch?: (match: DeckMatch) => void; theme?: string } = {}) {
   const cards = ref<ProfileCardData[]>([]);
   const status = ref<DeckStatus>('loading');
   const cursor = ref<string | null>(null);
@@ -51,6 +54,11 @@ export function useDeck(options: { onMatch?: (match: DeckMatch) => void } = {}) 
   let generation = 0;
 
   const deckQuery = useQuery({ query: DiscoveryDeckDocument, variables: { first: PAGE_SIZE, after: null as string | null }, fetchOnMount: false });
+  const exploreQuery = useQuery({
+    query: ExploreDeckDocument,
+    variables: { theme: options.theme ?? '', first: PAGE_SIZE, after: null as string | null },
+    fetchOnMount: false,
+  });
   const limitsQuery = useQuery({ query: SwipeLimitsDocument, fetchOnMount: false });
   const swipeMutation = useMutation(SwipeDocument);
   const rewindMutation = useMutation(RewindDocument);
@@ -67,15 +75,14 @@ export function useDeck(options: { onMatch?: (match: DeckMatch) => void } = {}) 
   async function fetchPage(after: string | null): Promise<boolean> {
     const run = generation;
     pageLoading.value = true;
-    const { data, error } = await deckQuery.execute({ variables: { first: PAGE_SIZE, after }, cachePolicy: 'network-only' });
+    const { page, error } = await requestPage(after);
     pageLoading.value = false;
     if (run !== generation) return false;
-    if (error || !data) {
+    if (error || !page) {
       if (operationFailure(error!).code === 'LOCATION_REQUIRED') status.value = 'locationRequired';
       else if (!cards.value.length) status.value = 'error';
       return false;
     }
-    const page = data.discoveryDeck;
     const held = new Set([...cards.value, ...swiped].map((card) => card.userId));
     cards.value = [...cards.value, ...page.cards.filter((card) => !held.has(card.userId))];
     cursor.value = page.nextCursor ?? null;
@@ -84,6 +91,18 @@ export function useDeck(options: { onMatch?: (match: DeckMatch) => void } = {}) 
     widened.value = page.widened?.distance || page.widened?.age ? page.widened : null;
     status.value = 'ready';
     return true;
+  }
+
+  async function requestPage(after: string | null): Promise<{ page: DeckPageFieldsFragment | null; error: CombinedError | null }> {
+    if (options.theme) {
+      const { data, error } = await exploreQuery.execute({
+        variables: { theme: options.theme, first: PAGE_SIZE, after },
+        cachePolicy: 'network-only',
+      });
+      return { page: data?.exploreDeck ?? null, error };
+    }
+    const { data, error } = await deckQuery.execute({ variables: { first: PAGE_SIZE, after }, cachePolicy: 'network-only' });
+    return { page: data?.discoveryDeck ?? null, error };
   }
 
   async function refreshLimits() {

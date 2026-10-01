@@ -4,7 +4,9 @@ import { MemberGuard, type MemberPrincipal } from '@modules/auth/guards/member-a
 import { BoostService } from './boost.service';
 import { BoostStatus } from './dtos/boost.dto';
 import { DeckCard, DiscoveryDeck } from './dtos/deck.dto';
+import { TopPicks } from './dtos/top-picks.dto';
 import { DiscoveryService } from './discovery.service';
+import { TopPicksService } from './top-picks.service';
 import { DECK_PAGE_DEFAULT } from './discovery.constants';
 
 @Resolver(() => DiscoveryDeck)
@@ -12,6 +14,7 @@ export class DiscoveryResolver {
   constructor(
     private readonly discovery: DiscoveryService,
     private readonly boosts: BoostService,
+    private readonly topPicksService: TopPicksService,
   ) {}
 
   /** The next cards for the signed-in member (DIS-1..5). `after` is the previous page's `nextCursor`. */
@@ -23,6 +26,25 @@ export class DiscoveryResolver {
     @Args('after', { type: () => String, nullable: true }) after?: string,
   ) {
     return this.discovery.deck(user.id, first, after);
+  }
+
+  /** DIS-131: an Explore deck, the normal deck with the theme's filter (`EXPLORE_THEMES` key). */
+  @MemberGuard()
+  @Query(() => DiscoveryDeck)
+  exploreDeck(
+    @CurrentUser() user: MemberPrincipal,
+    @Args('theme') theme: string,
+    @Args('first', { type: () => Int, defaultValue: DECK_PAGE_DEFAULT }) first: number,
+    @Args('after', { type: () => String, nullable: true }) after?: string,
+  ) {
+    return this.discovery.exploreDeck(user.id, theme, first, after);
+  }
+
+  /** DIS-125: today's Top Picks; the whole set with `TOP_PICKS`, else the first pick and blurred tiles. */
+  @MemberGuard()
+  @Query(() => TopPicks)
+  topPicks(@CurrentUser() user: MemberPrincipal) {
+    return this.topPicksService.topPicks(user.id);
   }
 
   /** PRO-40: my own card as other members see it in their deck. */

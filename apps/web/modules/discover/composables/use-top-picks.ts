@@ -1,0 +1,49 @@
+import { useQuery } from 'villus';
+import { MyInterestsDocument, TopPicksDocument, type TopPicksQuery } from '~/graphql/graphql';
+import { operationFailure } from '~/modules/auth/auth-errors';
+
+export type TopPicksStatus = 'loading' | 'ready' | 'error' | 'locationRequired';
+
+/**
+ * Today's Top Picks (DIS-123..126): the set as the API returns it, plus the
+ * viewer's own interests for the shared-interest chip. A swipe drops the pick
+ * at once; the API leaves it out from then on.
+ */
+export function useTopPicks() {
+  const result = ref<TopPicksQuery['topPicks'] | null>(null);
+  const status = ref<TopPicksStatus>('loading');
+  const myInterests = ref<string[]>([]);
+
+  const query = useQuery({ query: TopPicksDocument, fetchOnMount: false });
+  const interestsQuery = useQuery({ query: MyInterestsDocument, fetchOnMount: false });
+
+  async function load() {
+    if (!result.value) status.value = 'loading';
+    const [{ data, error }, mine] = await Promise.all([
+      query.execute({ cachePolicy: 'network-only' }),
+      myInterests.value.length ? Promise.resolve(null) : interestsQuery.execute(),
+    ]);
+    if (mine?.data) myInterests.value = mine.data.myProfile.interests;
+    if (error || !data) {
+      if (error && operationFailure(error).code === 'LOCATION_REQUIRED') status.value = 'locationRequired';
+      else if (!result.value) status.value = 'error';
+      return;
+    }
+    result.value = data.topPicks;
+    status.value = 'ready';
+  }
+
+  function drop(userId: string) {
+    const current = result.value;
+    if (!current) return;
+    const cards = current.cards.filter((card) => card.userId !== userId);
+    result.value = { ...current, cards, total: Math.max(0, current.total - (current.cards.length - cards.length)) };
+  }
+
+  /** First interest the pick shares with the viewer, for the chip. */
+  function sharedInterest(interests: string[]): string | null {
+    return interests.find((key) => myInterests.value.includes(key)) ?? null;
+  }
+
+  return { result, status, load, drop, sharedInterest };
+}

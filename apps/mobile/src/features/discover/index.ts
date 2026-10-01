@@ -2,6 +2,7 @@ export { ActionBar } from './action-bar';
 export { BoostButton } from './boost-button';
 export { BoostSheet, type BoostSheetMode } from './boost-sheet';
 export { Deck } from './deck';
+export { DiscoverScreen } from './discover-screen';
 export { DeckProfileSheet } from './deck-profile-sheet';
 export { DeckError, DeckExhausted, DeckLocationRequired, DeckPaused, DeckSkeleton } from './deck-states';
 export { discoverErrorMessage } from './errors';

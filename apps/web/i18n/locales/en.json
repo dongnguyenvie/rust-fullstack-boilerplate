@@ -41,7 +41,9 @@
       "discover": "Discover",
       "matches": "Matches",
       "chat": "Chat",
-      "profile": "Profile"
+      "profile": "Profile",
+      "topPicks": "Top Picks",
+      "explore": "Explore"
     },
     "admin": {
       "label": "Admin",
@@ -1145,6 +1147,10 @@
         "NETWORK": "No connection. Try again.",
         "UNKNOWN": "Something went wrong. Try again."
       }
+    },
+    "sections": {
+      "label": "Discover sections",
+      "forYou": "For you"
     }
   },
   "pages": {
@@ -1206,6 +1212,13 @@
         "title": "Settings",
         "emptyTitle": "Settings are on their way",
         "emptyBody": "Language, notifications, sessions and account deletion will be managed here."
+      },
+      "topPicks": {
+        "title": "Top Picks"
+      },
+      "explore": {
+        "title": "Explore",
+        "subtitle": "Swipe in a deck built around one theme."
       }
     },
     "admin": {
@@ -2006,6 +2019,10 @@
       "passport": {
         "title": "Swipe in any city",
         "body": "Passport lets you swipe in another city before you travel. It is part of Plus and Gold; subscribe in the Heart Flint app."
+      },
+      "top_picks": {
+        "title": "See every Top Pick",
+        "body": "Top Picks in full are part of Gold; subscribe in the Heart Flint app."
       }
     },
     "trialEndsOn": "Free trial, ends on",
@@ -2224,6 +2241,76 @@
       "INVITE_DEVICE_MATCH": "This code can't be used on this device.",
       "TOO_MANY_ATTEMPTS": "Too many attempts. Try again in an hour.",
       "default": "Something went wrong. Try again."
+    }
+  },
+  "topPicks": {
+    "refreshesIn": "New picks in",
+    "locked": "Locked pick. Gold shows every Top Pick.",
+    "goldTitle": "See all your Top Picks with Gold",
+    "goldBody": "Gold unlocks the whole daily set and lets you like from the grid. Subscribe in the Heart Flint app.",
+    "seeAll": "See all with Gold",
+    "toDiscover": "Go to Discover",
+    "empty": {
+      "title": "No Top Picks today",
+      "body": "Check back after the next refresh, or widen your discovery settings."
+    }
+  },
+  "explore": {
+    "back": "Back to Explore",
+    "empty": {
+      "title": "No one new in this theme",
+      "body": "Try another theme or come back later.",
+      "back": "Other themes"
+    },
+    "themes": {
+      "long_term": {
+        "title": "Looking for long-term",
+        "subtitle": "People who want something serious"
+      },
+      "new_friends": {
+        "title": "New friends",
+        "subtitle": "Here to meet new people"
+      },
+      "short_term": {
+        "title": "Something casual",
+        "subtitle": "Open to short-term fun"
+      },
+      "verified": {
+        "title": "Verified",
+        "subtitle": "Photo-verified profiles only"
+      },
+      "shared_interests": {
+        "title": "Shared interests",
+        "subtitle": "People who like what you like"
+      },
+      "travel": {
+        "title": "Travellers",
+        "subtitle": "Travel, hiking, camping and beaches"
+      },
+      "foodies": {
+        "title": "Foodies",
+        "subtitle": "Cooking, coffee, food and wine"
+      },
+      "music_lovers": {
+        "title": "Music lovers",
+        "subtitle": "Music, concerts and karaoke"
+      },
+      "fitness": {
+        "title": "Fitness",
+        "subtitle": "Gym, running, yoga and sports"
+      },
+      "creatives": {
+        "title": "Creatives",
+        "subtitle": "Photography, art, writing and fashion"
+      },
+      "gamers": {
+        "title": "Gamers",
+        "subtitle": "Gaming, anime and tech"
+      },
+      "pet_lovers": {
+        "title": "Pet lovers",
+        "subtitle": "Dog and cat people"
+      }
     }
   }
 }

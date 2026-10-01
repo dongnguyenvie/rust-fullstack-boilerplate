@@ -25,6 +25,8 @@ export const QUEUE_NAMES = {
   marketing: 'marketing',
   /** The match expiry at `expires_at` (matching.md MAT-62). */
   matches: 'matches',
+  /** Daily Top Picks (discovery.md DIS-120). */
+  discovery: 'discovery',
 } as const;
 
 export const JOB_NAMES = {
@@ -53,6 +55,10 @@ export const JOB_NAMES = {
   },
   matches: {
     expire: 'matches.expire',
+  },
+  discovery: {
+    topPicks: 'discovery.top-picks',
+    topPicksBatch: 'discovery.top-picks-batch',
   },
 } as const;
 

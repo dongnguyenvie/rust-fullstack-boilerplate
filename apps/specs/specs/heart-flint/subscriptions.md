@@ -23,6 +23,8 @@ and grants entitlements; it never takes a card. Phase: 🟢 MVP.
 | Passport: swipe in another city (DIS-110..117, `PASSPORT`) | – | ✅ | ✅ | ✅ |
 | Priority likes: my likes are listed first in the other member's likes-you after super likes (SUB-39, `PRIORITY_LIKES`) | – | – | – | ✅ |
 | Likes I sent in the last 7 days (SUB-40, `SENT_LIKES`) | – | – | – | ✅ |
+| Top Picks: the whole daily set, like from the grid (DIS-120..126, `TOP_PICKS`) | First pick + blurred tiles | First pick + blurred tiles | ✅ | ✅ |
+| Explore themed decks (DIS-130..134) | ✅ | ✅ | ✅ | ✅ |
 | Priority in discovery | – | – | ⏳ Later | ⏳ Later |
 
 | Rule | Value |
@@ -111,7 +113,7 @@ Apple handling: `SUBSCRIBED`, `DID_RENEW`, `DID_CHANGE_RENEWAL_STATUS`, `DID_CHA
 
 | Rule | Value |
 |---|---|
-| SUB-19 | Purchases use `expo-iap` (dev build, not Expo Go). The paywall is the `/paywall` modal with Plus / Gold / Platinum tabs, the periods of the catalog with localised store prices (best value = longest period), restore, Terms / Privacy links and the stores' auto-renew disclosure. Entry points: like limit, super-like limit, rewind, likes-you grid, hide age / distance switches (DIS-89), incognito switch (DIS-94), Boost button with none left (DIS-106), Passport chip (DIS-116), Settings → Subscription. |
+| SUB-19 | Purchases use `expo-iap` (dev build, not Expo Go). The paywall is the `/paywall` modal with Plus / Gold / Platinum tabs, the periods of the catalog with localised store prices (best value = longest period), restore, Terms / Privacy links and the stores' auto-renew disclosure. Entry points: like limit, super-like limit, rewind, likes-you grid, hide age / distance switches (DIS-89), incognito switch (DIS-94), Boost button with none left (DIS-106), Passport chip (DIS-116), Top Picks locked tiles (DIS-133), Settings → Subscription. |
 | SUB-20 | iOS sets `appAccountToken` and Android `obfuscatedAccountId` to the member id. A listener for the whole signed-in session sends every purchase (new, pending-then-purchased, or replayed on start) to `verifyAppStorePurchase` / `verifyPlayPurchase` and finishes it only after the server confirms. Cancel is silent, pending shows an info note, `PURCHASE_BELONGS_TO_ANOTHER_ACCOUNT` is explained. After success the paywall closes and the screens below refetch `mySubscription`, `swipeLimits` and `likesYou` on focus. |
 | SUB-21 | Settings → Subscription shows plan, renew / end date, store, a payment-issue note during `grace`, "Manage subscription" (the API `managementUrl`, else the store's subscriptions page) and "Restore purchases" (`restorePurchases` with the store's current transactions). Analytics: `paywall_viewed`, `purchase_started`, `purchase_failed`, `upsell_viewed`. |
 

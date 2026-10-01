@@ -6,6 +6,7 @@ const STATUS: Partial<Record<DiscoveryErrorCode, HttpStatus>> = {
   [DISCOVERY_ERRORS.profilePaused]: HttpStatus.FORBIDDEN,
   [DISCOVERY_ERRORS.boostActive]: HttpStatus.CONFLICT,
   [DISCOVERY_ERRORS.noBoostsLeft]: HttpStatus.FORBIDDEN,
+  [DISCOVERY_ERRORS.themeNotFound]: HttpStatus.NOT_FOUND,
 };
 
 /** Domain refusal with a stable `code`, same body shape as `UserError` (ACC-91). */

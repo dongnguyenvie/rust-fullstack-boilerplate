@@ -64,6 +64,42 @@ export const DiscoveryDeckQuery = graphql(`
   }
 `);
 
+/** DIS-131: the deck of one Explore theme (`EXPLORE_THEMES` key). */
+export const ExploreDeckQuery = graphql(`
+  query ExploreDeck($theme: String!, $first: Int!, $after: String) {
+    exploreDeck(theme: $theme, first: $first, after: $after) {
+      cards {
+        ...DeckCardFields
+      }
+      nextCursor
+      exhausted
+      paused
+      widened {
+        distance
+        age
+      }
+    }
+  }
+`);
+
+/** DIS-125: today's Top Picks. */
+export const TopPicksQuery = graphql(`
+  query TopPicks {
+    topPicks {
+      cards {
+        ...DeckCardFields
+      }
+      locked {
+        imageUrl
+      }
+      total
+      unlocked
+      refreshesAt
+      paused
+    }
+  }
+`);
+
 export const SwipeLimitsQuery = graphql(`
   query SwipeLimits {
     swipeLimits {

@@ -6,6 +6,8 @@ export default function DiscoverLayout() {
       <Stack.Screen name="index" />
       {/* DIS-116: the Passport city picker. */}
       <Stack.Screen name="passport" options={{ presentation: 'modal' }} />
+      {/* DIS-133: one Explore theme deck. */}
+      <Stack.Screen name="explore/[theme]" />
     </Stack>
   );
 }

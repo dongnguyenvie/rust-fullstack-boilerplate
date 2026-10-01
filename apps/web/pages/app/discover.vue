@@ -22,6 +22,7 @@ const deckKey = ref(0);
 <template>
   <section class="flex flex-col gap-4 px-4 py-4 sm:px-6 md:py-8">
     <h1 class="sr-only">{{ $t('pages.app.discover.title') }}</h1>
+    <DiscoverSectionTabs />
     <div class="mx-auto flex w-full max-w-sm flex-wrap items-start justify-between gap-2">
       <DiscoverPassportPicker @changed="deckKey++" />
       <DiscoverBoostStatus class="min-w-0 flex-1" />

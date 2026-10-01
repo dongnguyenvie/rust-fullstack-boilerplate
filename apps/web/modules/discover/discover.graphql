@@ -7,18 +7,29 @@ fragment SwipeLimitsFields on SwipeLimits {
   canRewind
 }
 
+fragment DeckPageFields on DiscoveryDeck {
+  cards {
+    ...DeckCardFields
+  }
+  nextCursor
+  exhausted
+  paused
+  widened {
+    distance
+    age
+  }
+}
+
 query DiscoveryDeck($first: Int!, $after: String) {
   discoveryDeck(first: $first, after: $after) {
-    cards {
-      ...DeckCardFields
-    }
-    nextCursor
-    exhausted
-    paused
-    widened {
-      distance
-      age
-    }
+    ...DeckPageFields
+  }
+}
+
+# DIS-131: the same deck with one Explore theme's filter.
+query ExploreDeck($theme: String!, $first: Int!, $after: String) {
+  exploreDeck(theme: $theme, first: $first, after: $after) {
+    ...DeckPageFields
   }
 }
 

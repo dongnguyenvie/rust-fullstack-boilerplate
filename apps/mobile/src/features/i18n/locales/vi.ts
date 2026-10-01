@@ -202,6 +202,7 @@ export const vi: Resources = {
   },
   discover: {
     title: 'Khám phá',
+    segments: { deck: 'Dành cho bạn', picks: 'Top Picks', explore: 'Khám phá thêm' },
     pass: 'Bỏ qua',
     like: 'Thích',
     superLike: 'Siêu thích',
@@ -715,6 +716,7 @@ export const vi: Resources = {
       incognito: 'Bật chế độ ẩn danh',
       boost: 'Nhận 1 lượt Tăng tốc miễn phí mỗi tháng',
       passport: 'Quẹt ở mọi thành phố với Hộ chiếu',
+      top_picks: 'Xem tất cả Top Picks của bạn',
     },
     features: {
       unlimitedLikes: 'Lượt thích không giới hạn',
@@ -729,6 +731,7 @@ export const vi: Resources = {
       sentLikes: 'Xem những lượt thích bạn đã gửi trong 7 ngày qua',
       superLikesPlatinum: '10 Super Like mỗi ngày',
       boostsPlatinum: '2 Boost miễn phí mỗi tháng',
+      topPicks: 'Toàn bộ Top Picks mỗi ngày',
     },
     notice: {
       pending: 'Giao dịch đang chờ xử lý. Bạn sẽ có quyền truy cập ngay khi cửa hàng xác nhận thanh toán.',
@@ -1132,6 +1135,38 @@ export const vi: Resources = {
       guidelines: 'Đọc Nguyên tắc cộng đồng',
       acknowledge: 'Tôi đã hiểu',
       failed: 'Không lưu được. Hãy kiểm tra kết nối và thử lại.',
+    },
+  },
+  topPicks: {
+    subtitle: 'Được chọn riêng cho bạn, làm mới mỗi ngày.',
+    refreshesIn: 'Lượt chọn mới sau {{time}}',
+    locked: 'Top Pick đang ẩn',
+    retry: 'Thử lại',
+    unlock: {
+      title_one: 'Xem {{count}} Top Pick của bạn với Gold',
+      title_other: 'Xem tất cả {{count}} Top Picks với Gold',
+      body: 'Gold hiện mọi lượt chọn và cho bạn thích ngay tại đây.',
+    },
+    empty: {
+      title: 'Hôm nay đã hết lượt chọn',
+      body: 'Top Picks mới sẽ có sau {{time}}.',
+    },
+  },
+  explore: {
+    subtitle: 'Quẹt cùng những người hợp gu với bạn.',
+    themes: {
+      long_term: { title: 'Người yêu lâu dài', subtitle: 'Tìm một mối quan hệ nghiêm túc' },
+      new_friends: { title: 'Bạn mới', subtitle: 'Muốn làm quen thêm bạn bè' },
+      short_term: { title: 'Vui vẻ ngắn hạn', subtitle: 'Thoải mái, không ràng buộc' },
+      verified: { title: 'Đã xác minh', subtitle: 'Hồ sơ đã xác minh ảnh' },
+      shared_interests: { title: 'Cùng sở thích', subtitle: 'Thích những gì bạn thích' },
+      travel: { title: 'Bạn đồng hành', subtitle: 'Du lịch, leo núi, cắm trại, biển' },
+      foodies: { title: 'Tín đồ ẩm thực', subtitle: 'Nấu ăn, cà phê, ăn uống, rượu vang' },
+      music_lovers: { title: 'Yêu âm nhạc', subtitle: 'Âm nhạc, concert, karaoke' },
+      fitness: { title: 'Thể thao', subtitle: 'Gym, chạy bộ, yoga và thể thao' },
+      creatives: { title: 'Sáng tạo', subtitle: 'Nhiếp ảnh, nghệ thuật, viết, thời trang' },
+      gamers: { title: 'Game thủ', subtitle: 'Game, anime, công nghệ' },
+      pet_lovers: { title: 'Yêu thú cưng', subtitle: 'Chó, mèo và thú cưng khác' },
     },
   },
 };

@@ -17,7 +17,7 @@ import { useMySubscription } from './use-subscription';
 
 const FEATURES: Record<Tier, string[]> = {
   PLUS: ['unlimitedLikes', 'superLikes', 'rewind', 'hideAgeDistance', 'incognito', 'boost', 'passport'],
-  GOLD: ['unlimitedLikes', 'superLikes', 'rewind', 'hideAgeDistance', 'incognito', 'boost', 'passport', 'seeLikes'],
+  GOLD: ['unlimitedLikes', 'superLikes', 'rewind', 'hideAgeDistance', 'incognito', 'boost', 'passport', 'seeLikes', 'topPicks'],
   PLATINUM: ['priorityLikes', 'sentLikes', 'superLikesPlatinum', 'boostsPlatinum'],
 };
 const PLAN_NAME: Record<Tier, string> = { PLUS: 'Plus', GOLD: 'Gold', PLATINUM: 'Platinum' };

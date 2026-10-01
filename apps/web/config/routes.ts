@@ -38,6 +38,11 @@ export const ROUTES = {
     chats: '/app/chats',
     conversation: (id: string) => `/app/chats/${id}`,
     likes: '/app/likes',
+    /** Today's Top Picks (DIS-134). */
+    topPicks: '/app/top-picks',
+    /** Explore themes and one theme's deck (DIS-134). */
+    explore: '/app/explore',
+    exploreTheme: (theme: string) => `/app/explore/${theme}`,
     profile: '/app/profile',
     profilePreview: '/app/profile/preview',
     settings: '/app/settings',
@@ -111,6 +116,15 @@ export const APP_NAV = [
   { labelKey: 'nav.app.matches', to: ROUTES.app.matches, icon: 'Heart' },
   { labelKey: 'nav.app.chat', to: ROUTES.app.chats, icon: 'MessageCircle' },
   { labelKey: 'nav.app.profile', to: ROUTES.app.profile, icon: 'User' },
+] as const;
+
+/**
+ * Discover's own sections (DIS-134): extra rail entries on desktop, and the
+ * "For you · Top Picks · Explore" switch on top of each section's page.
+ */
+export const DISCOVER_NAV = [
+  { labelKey: 'nav.app.topPicks', to: ROUTES.app.topPicks, icon: 'Crown' },
+  { labelKey: 'nav.app.explore', to: ROUTES.app.explore, icon: 'Compass' },
 ] as const;
 
 /**

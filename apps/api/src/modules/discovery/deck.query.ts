@@ -1,4 +1,4 @@
-import { EntitlementStatus } from '@repo/core';
+import { EntitlementStatus, type ExploreThemeFilter } from '@repo/core';
 import { Prisma } from '@core/prisma/generated';
 import {
   ACTIVE_WITHIN_DAYS,
@@ -8,6 +8,8 @@ import {
   KM_PER_DEGREE,
   LIKED_YOU_FRONT_SHARE,
   MIN_APPROVED_PHOTOS,
+  TOP_PICK_COMPLETE_PHOTOS,
+  TOP_PICK_WEIGHTS,
 } from './discovery.constants';
 
 export interface DeckViewer {
@@ -26,17 +28,23 @@ export interface DeckFilters {
   ageMax: number;
 }
 
-export interface DeckQueryInput {
+/** What every candidate query shares: the viewer, one rung of filters and the exclusions (DIS-2..5). */
+export interface CandidateQueryInput {
   viewer: DeckViewer;
   filters: DeckFilters;
   excludeIds: string[];
+  /** DIS-115: plans whose stored passport moves the candidate (`PASSPORT`). */
+  passportPlans: string[];
+  /** Extra condition on `u` (users) and `pr` (profiles, may be null), e.g. an Explore theme (DIS-131). */
+  where?: Prisma.Sql;
+}
+
+export interface DeckQueryInput extends CandidateQueryInput {
   likedYouIds: string[];
   /** Super likers, newest first: always at the very front, in that order (DIS-42). */
   superLikedYouIds: string[];
   /** DIS-103: how many members with a running Boost may still lead this page. */
   boostedCap: number;
-  /** DIS-115: plans whose stored passport moves the candidate (`PASSPORT`). */
-  passportPlans: string[];
   /** UTC day (YYYY-MM-DD) seeding the per-viewer jitter. */
   day: string;
   limit: number;
@@ -69,19 +77,14 @@ export function boundingBox(lat: number, lng: number, km: number) {
 }
 
 /**
- * The deck query (DIS-2..5, DIS-10): everything is decided in the database.
+ * Every candidate of the viewer for one rung (DIS-2..5): one row per member with
+ * `id`, `distance_km`, `active_at` and `boosted`. Everything is decided in the database.
  * The bounding box uses the `users(lat, lng)` and `passports(lat, lng)` indexes
  * (a passporting candidate is at their passport city, DIS-114), haversine then
- * trims the box to the true radius, and both sides' filters are applied before ordering.
- *
- * Order: members who super liked the viewer (newest first), then up to
- * `boostedCap` members with a running Boost (DIS-103), then a share of
- * the members who liked the viewer, then by how
- * recently active (24 h / 7 d / 30 d), then by distance blurred with a
- * per-viewer, per-day jitter so two viewers (or two days) do not see the same deck.
+ * trims the box to the true radius, and both sides' filters are applied.
  */
-export function deckQuery(input: DeckQueryInput): Prisma.Sql {
-  const { viewer, filters, day, limit } = input;
+export function candidatesQuery(input: CandidateQueryInput): Prisma.Sql {
+  const { viewer, filters } = input;
   const box = boundingBox(viewer.lat, viewer.lng, filters.maxDistanceKm);
   const inBox = (alias: string) => {
     const lat = Prisma.raw(`${alias}.lat`);
@@ -92,21 +95,11 @@ export function deckQuery(input: DeckQueryInput): Prisma.Sql {
     return Prisma.sql`${lat} BETWEEN ${box.latMin}::float8 AND ${box.latMax}::float8 AND ${lngBox}`;
   };
   const passportStatuses = [EntitlementStatus.ACTIVE, EntitlementStatus.GRACE];
-  // Deterministic 0..1 per (viewer, day, salt, candidate): same deck all day, different next day.
-  const jitter = (salt: string) =>
-    Prisma.sql`((('x' || substr(md5(${viewer.id} || ${day} || ${salt} || c.id::text), 1, 8))::bit(32)::bigint)::float8 / 4294967296.0)`;
   const viewerAge = Prisma.sql`date_part('year', age(CURRENT_DATE, ${viewer.birthday}::date))`;
   const exclude = Prisma.sql`${input.excludeIds}::uuid[]`;
-  const likedYou = Prisma.sql`${input.likedYouIds}::uuid[]`;
-  const superLikedYou = Prisma.sql`${input.superLikedYouIds}::uuid[]`;
 
   return Prisma.sql`
-    SELECT c.id, c.distance_km, c.boosted, c.boost_rank::int AS boost_rank
-    FROM (
-    -- DIS-103: rank boosted members (super likers already lead) so only the first few jump ahead.
-    SELECT c.*, row_number() OVER (
-      PARTITION BY (c.boosted AND c.id <> ALL(${superLikedYou})) ORDER BY ${jitter('boost')}
-    ) AS boost_rank
+    SELECT c.id, c.distance_km, c.active_at, c.boosted
     FROM (
       SELECT
         u.id,
@@ -122,6 +115,7 @@ export function deckQuery(input: DeckQueryInput): Prisma.Sql {
         ) AS boosted
       FROM users u
       JOIN discovery_settings ds ON ds.user_id = u.id
+      LEFT JOIN profiles pr ON pr.user_id = u.id
       -- DIS-114, DIS-115: a traveller still entitled to Passport is at their passport city.
       LEFT JOIN passports pp ON pp.user_id = u.id AND EXISTS (
         SELECT 1 FROM entitlements e
@@ -152,10 +146,41 @@ export function deckQuery(input: DeckQueryInput): Prisma.Sql {
           SELECT count(*) FROM photos p
           WHERE p.user_id = u.id AND p.deleted_at IS NULL AND p.moderation_status = 'APPROVED'
         ) >= ${MIN_APPROVED_PHOTOS}
+        AND ${input.where ?? Prisma.sql`TRUE`}
     ) c
     WHERE c.distance_km <= ${filters.maxDistanceKm}
       AND c.distance_km <= c.their_max_km
-      AND c.active_at >= now() - make_interval(days => ${ACTIVE_WITHIN_DAYS})
+      AND c.active_at >= now() - make_interval(days => ${ACTIVE_WITHIN_DAYS})`;
+}
+
+/** Deterministic 0..1 per (viewer, day, salt, candidate `c.id`): same order all day, different next day. */
+function dayJitter(viewerId: string, day: string, salt: string): Prisma.Sql {
+  return Prisma.sql`((('x' || substr(md5(${viewerId} || ${day} || ${salt} || c.id::text), 1, 8))::bit(32)::bigint)::float8 / 4294967296.0)`;
+}
+
+/**
+ * The deck query (DIS-2..5, DIS-10) over `candidatesQuery`.
+ *
+ * Order: members who super liked the viewer (newest first), then up to
+ * `boostedCap` members with a running Boost (DIS-103), then a share of
+ * the members who liked the viewer, then by how
+ * recently active (24 h / 7 d / 30 d), then by distance blurred with a
+ * per-viewer, per-day jitter so two viewers (or two days) do not see the same deck.
+ */
+export function deckQuery(input: DeckQueryInput): Prisma.Sql {
+  const { viewer, day, limit } = input;
+  const jitter = (salt: string) => dayJitter(viewer.id, day, salt);
+  const likedYou = Prisma.sql`${input.likedYouIds}::uuid[]`;
+  const superLikedYou = Prisma.sql`${input.superLikedYouIds}::uuid[]`;
+
+  return Prisma.sql`
+    SELECT c.id, c.distance_km, c.boosted, c.boost_rank::int AS boost_rank
+    FROM (
+    -- DIS-103: rank boosted members (super likers already lead) so only the first few jump ahead.
+    SELECT c.*, row_number() OVER (
+      PARTITION BY (c.boosted AND c.id <> ALL(${superLikedYou})) ORDER BY ${jitter('boost')}
+    ) AS boost_rank
+    FROM (${candidatesQuery(input)}) c
     ) c
     ORDER BY
       CASE
@@ -171,4 +196,80 @@ export function deckQuery(input: DeckQueryInput): Prisma.Sql {
       c.distance_km * (1 - ${DISTANCE_JITTER / 2}::float8 + ${DISTANCE_JITTER}::float8 * ${jitter('dist')}),
       c.id
     LIMIT ${limit}`;
+}
+
+/** PRO-131: the badge holds only while the main approved photo is one the selfie verified (as `isBadgeValid`). */
+const verifiedBadge = Prisma.sql`(pr.verified_at IS NOT NULL AND (
+  SELECT vp.id::text FROM photos vp
+  WHERE vp.user_id = pr.user_id AND vp.deleted_at IS NULL AND vp.moderation_status = 'APPROVED'
+  ORDER BY vp.position LIMIT 1
+) = ANY(pr.verified_photo_ids))`;
+
+/** DIS-131: an Explore theme as a condition on the candidate (`u`, `pr`). */
+export function themeCondition(theme: ExploreThemeFilter, viewerInterests: string[]): Prisma.Sql {
+  const conditions: Prisma.Sql[] = [];
+  if (theme.lookingFor) conditions.push(Prisma.sql`pr.looking_for = ${theme.lookingFor}`);
+  if (theme.verified) conditions.push(verifiedBadge);
+  if (theme.sharedInterests) conditions.push(Prisma.sql`pr.interests && ${viewerInterests}::text[]`);
+  const any: Prisma.Sql[] = [];
+  if (theme.interestsAny?.length) any.push(Prisma.sql`pr.interests && ${[...theme.interestsAny]}::text[]`);
+  if (theme.petsAny?.length) any.push(Prisma.sql`pr.pets = ANY(${[...theme.petsAny]}::text[])`);
+  if (any.length) conditions.push(Prisma.sql`(${Prisma.join(any, ' OR ')})`);
+  // A candidate without a profile row never matches a theme: COALESCE turns the NULLs into false.
+  return conditions.length ? Prisma.sql`COALESCE(${Prisma.join(conditions, ' AND ')}, false)` : Prisma.sql`TRUE`;
+}
+
+export interface TopPicksQueryInput extends CandidateQueryInput {
+  viewerInterests: string[];
+  viewerLookingFor: string | null;
+  /** UTC day (YYYY-MM-DD) seeding the tie-break. */
+  day: string;
+  limit: number;
+}
+
+export interface TopPickRow {
+  id: string;
+  score: number;
+}
+
+/** DIS-121, DIS-122: the viewer's candidates at rung 0, best score first. */
+export function topPicksQuery(input: TopPicksQueryInput): Prisma.Sql {
+  const w = TOP_PICK_WEIGHTS;
+  const interests = Prisma.sql`${input.viewerInterests}::text[]`;
+  const sharedBase = Math.max(1, Math.min(3, input.viewerInterests.length));
+  const completeness = Prisma.sql`(
+    (COALESCE(btrim(pr.bio), '') <> '')::int +
+    (pr.job_title IS NOT NULL)::int +
+    (pr.school IS NOT NULL)::int +
+    (pr.height_cm IS NOT NULL)::int +
+    (pr.looking_for IS NOT NULL)::int +
+    (cardinality(pr.interests) >= 3)::int +
+    (num_nonnulls(pr.smoking, pr.drinking, pr.workout, pr.pets, pr.diet, pr.zodiac, pr.religion) >= 3)::int +
+    ((
+      SELECT count(*) FROM photos p
+      WHERE p.user_id = c.id AND p.deleted_at IS NULL AND p.moderation_status = 'APPROVED'
+    ) >= ${TOP_PICK_COMPLETE_PHOTOS})::int
+  )::float8 / 8`;
+  const activity = Prisma.sql`CASE
+    WHEN c.active_at >= now() - interval '24 hours' THEN 1
+    WHEN c.active_at >= now() - interval '7 days' THEN 0.6
+    ELSE 0.2 END`;
+  const shared = Prisma.sql`least(1, cardinality(ARRAY(
+    SELECT unnest(pr.interests) INTERSECT SELECT unnest(${interests})
+  ))::float8 / ${sharedBase})`;
+  const sameGoal = Prisma.sql`COALESCE(pr.looking_for = ${input.viewerLookingFor}::text, false)::int`;
+  const score = Prisma.sql`(
+    ${w.completeness}::float8 * ${completeness} +
+    ${w.verified}::float8 * COALESCE(${verifiedBadge}, false)::int +
+    ${w.activity}::float8 * ${activity} +
+    ${w.sharedInterests}::float8 * ${shared} +
+    ${w.lookingFor}::float8 * ${sameGoal}
+  )`;
+
+  return Prisma.sql`
+    SELECT c.id, ${score} AS score
+    FROM (${candidatesQuery(input)}) c
+    JOIN profiles pr ON pr.user_id = c.id
+    ORDER BY score DESC, ${dayJitter(input.viewer.id, input.day, 'picks')}, c.id
+    LIMIT ${input.limit}`;
 }

@@ -61,6 +61,7 @@ export { StoreTransaction } from './store-transaction/store-transaction.model';
 export { SupportRequest } from './support-request/support-request.model';
 export { Swipe } from './swipe/swipe.model';
 export { SwipeRewind } from './swipe-rewind/swipe-rewind.model';
+export { TopPick } from './top-pick/top-pick.model';
 export { TwoFactorChallenge } from './two-factor-challenge/two-factor-challenge.model';
 export { UnderageBlock } from './underage-block/underage-block.model';
 export { UserCount } from './user/user-count.output';
