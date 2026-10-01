@@ -1,6 +1,6 @@
 ---
 title: Profile
-description: Onboarding, photos, profile fields, looking-for, preview, discovery settings, pause, and the contact-info text rules.
+description: Onboarding, photos, profile fields, prompts, video, Spotify, looking-for, preview, discovery settings, pause, and the contact-info text rules.
 order: 12
 depends_on: ['heart-flint/_index', 'heart-flint/accounts']
 ---
@@ -297,6 +297,134 @@ shown on the card when set.
   "Verified", "Under review" or the last rejection reason with "Try again". Web shows the same state
   read-only with "Verify in the Heart Flint app".
 
+## Prompts, video and connected accounts
+
+Post-MVP (NOL-67). Three optional additions that give a profile more personality:
+answered prompts, one short video and a connected Spotify account. None of them is
+required, none counts toward the completion score (PRO-110) and none is a discovery
+filter or changes deck order (P6).
+
+### Prompts
+
+- **PRO-140** The prompt catalog lives in `packages/core` (`PROFILE_PROMPTS`): a
+  stable key plus the EN and VI question text, e.g. `perfect_sunday` "My perfect
+  Sunday" / "Chủ nhật hoàn hảo của tôi". The clients render the question from the
+  catalog in the member's locale; the API stores and returns only the key.
+  Adding a prompt is a core change; removing one is not allowed while answers
+  use it (retire it with `retired: true`: kept for display, hidden from the picker).
+- **PRO-141** A member answers up to **3** prompts, each prompt at most once. An
+  answer is 1–150 characters after the PRO-38a clean-up (trimmed, whitespace runs
+  collapsed, no blank lines), and the text rules (PRO-69..74) apply.
+- **PRO-142** API: `updateProfile(input.prompts)` replaces the whole list in the
+  order given (that order is the display order); `[]` or `null` clears it,
+  omitted keeps it. More than 3, a repeated key or an unknown or retired key →
+  `INVALID_PROMPT`; an empty or too long answer → `INVALID_PROFILE_FIELD` with
+  `field: "prompts.<index>"`; contact info → `TEXT_CONTACT_INFO` with the same
+  `field`. Nothing is stored when any of them fails (PRO-38a). `myProfile` and
+  every `PublicProfile` return `prompts { key answer }` in order.
+- **PRO-143** Display: the full profile interleaves prompts with photos: photo 1,
+  prompt 1, photo 2, prompt 2, photo 3, prompt 3, then the remaining photos (a
+  prompt with no photo left to follow simply comes next). Each prompt is a card
+  with the question in small text and the answer large. The compact swipe card
+  stays as it is.
+- **PRO-144** Edit UI (mobile and web): a "Prompts" section in Edit profile with
+  up to 3 rows (question + answer, a `n / 150` counter, `findContactInfo` warning
+  while typing), "Add a prompt" opening the catalog (prompts already used are
+  disabled), a remove button per row and up / down to reorder. Saved with the rest
+  of the form, sent only when the list changed.
+- **PRO-145** Moderation: `clear_content` gets the field `PROMPTS`, which removes
+  all of the member's answers (the old ones go to the audit entry only); the member
+  gets the usual clear-content notice.
+
+### Video
+
+- **PRO-150** One profile video per member: MP4 or QuickTime (H.264 / HEVC) or
+  WebM, ≤ **30 MB**, ≤ **15 s**. It does not count toward the 2–9 photos and is
+  never the main photo. Other input → `VIDEO_INVALID`.
+- **PRO-151** Upload flow, like photos (PRO-28): `createVideoUpload(contentType,
+  sizeBytes, durationMs)` checks PRO-150 and returns an `uploadId` and a presigned
+  PUT URL (private object, feature `PROFILE_VIDEO`); the client PUTs, then
+  `confirmVideoUpload(uploadId, durationMs, width, height)` checks the stored object
+  and creates the video `pending`. The duration is the client's measurement
+  (picker / `<video>` metadata), refused above 15 000 ms; the server does not
+  decode the clip. Confirming a new video replaces the previous one at once (soft
+  delete, its file goes to the file cleanup). `deleteVideo` removes it.
+  Confirm is idempotent; unconfirmed uploads are discarded after 24 h.
+- **PRO-152** Screening is asynchronous and uses the photo pipeline
+  ([Moderation](/specs/heart-flint/moderation), MOD-71..75): `pending` →
+  `approved` | `rejected`, `needs_review` waits in the photo queue for a moderator.
+  The owner sees the status ("Under review", "Video not allowed"); others see only an
+  `approved` video. A rejected video stays visible to the owner until they delete
+  or replace it, or the 30-day purge removes it (MOD-7).
+- **PRO-153** API: `myVideo` (the owner's video in any status, or `null`) and
+  `PublicProfile.video { url durationMs width height }` (approved only, else
+  `null`). `url` is a short-lived signed GET URL (or the CDN URL, PRO-39).
+- **PRO-154** Clients: mobile records nothing; it picks a clip from the library with
+  the system picker limited to 15 s (`videoMaxDuration`), web takes a file and reads
+  its duration and size from a `<video>` element before uploading. Playback uses
+  `expo-video` on mobile and an HTML5 `<video>` on web: **muted, looped, inline,
+  autoplay**, no sound toggle in this version. In the full profile the video sits
+  right after the first photo; the compact card does not play it. The Edit profile
+  "Video" section shows the clip with its status, Replace and Delete.
+
+### Spotify
+
+- **PRO-160** A member may connect Spotify to show their **top artists** and one
+  **anthem** track. Connect uses the Authorization Code flow with **PKCE** (S256),
+  run by the API so tokens never reach a client: `connectSpotify(client: MOBILE |
+  WEB)` returns an authorize URL (scope `user-top-read`, `state` and the code
+  verifier kept 10 min in Redis). The client opens it (mobile:
+  `WebBrowser.openAuthSessionAsync` back to `heartflint://spotify`; web: a full-page
+  redirect). Spotify redirects to `GET /api/oauth/spotify/callback`, which exchanges
+  the code, stores the tokens encrypted (AES-GCM, `APP_ENCRYPTION_KEY`) in
+  `connected_accounts`, reads the top artists and redirects to
+  `heartflint://spotify?result=<r>` or `<PUBLIC_WEB_URL>/app/profile?spotify=<r>`
+  with `r` one of `connected`, `denied`, `failed`. A Spotify account already
+  connected to another member is moved to the new one.
+- **PRO-161** Stored: up to 10 top artists (`medium_term`: id, name, image URL) and
+  the anthem (track id, title, artists, album image URL, 30 s preview URL when
+  Spotify gives one). The profile shows the first 6 artists and the anthem.
+- **PRO-162** Anthem: `spotifyTopTracks` lists the member's top 20 tracks and
+  `searchSpotifyTracks(query)` searches the catalog (both with the member's token);
+  `setSpotifyAnthem(trackId)` stores one, `null` clears it. Without an anthem only
+  the artists are shown. These calls without a connected account →
+  `SPOTIFY_NOT_CONNECTED`.
+- **PRO-163** Refresh is server-side: an expired access token is refreshed with the
+  refresh token before any call; a daily job re-reads top artists for accounts not
+  refreshed for 7 days. A refresh refused by Spotify (`invalid_grant`: the member
+  removed the app) disconnects the account.
+- **PRO-164** `disconnectSpotify` deletes the row and every cached artist and track
+  at once (Spotify has no token revoke endpoint; the member can also remove the app
+  under Spotify account → Apps). Account purge (ACC-61) deletes it too.
+- **PRO-165** API: `myConnectedAccounts` → `spotify { displayName topArtists anthem
+  connectedAt }` or `null`; `PublicProfile.spotify { topArtists anthem }` or `null`.
+  Every item carries a `spotifyUrl` that the **server** builds from the Spotify id
+  (`https://open.spotify.com/artist/<id>`, `…/track/<id>`).
+- **PRO-166** Display: the full profile shows "My top artists on Spotify" (round
+  images with names, each opens its `spotifyUrl`) and "My anthem" (album art, title,
+  artists, opens in Spotify), after interests and lifestyle. Edit profile has a
+  "Spotify" section: Connect, or the artists, the anthem picker and Disconnect.
+- **PRO-167** Providers are chosen by env: with `SPOTIFY_CLIENT_ID` set the real
+  Spotify Web API is used; without it (development) a stub returns fixed artists and
+  tracks and its authorize URL points straight back to the callback with
+  `code=stub`. Env: `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` (optional; with PKCE
+  the app can be a public client), `SPOTIFY_REDIRECT_URI` (registered in the Spotify
+  dashboard; default `http://127.0.0.1:7001/api/oauth/spotify/callback`),
+  `APP_ENCRYPTION_KEY`, `PUBLIC_WEB_URL`. A Spotify app in development mode only
+  admits allow-listed users; production needs Spotify's extended quota.
+- **PRO-168** Connected-account links are the only links on a profile: they are
+  built by the server, never typed by the member. The free-text rules (PRO-70..74)
+  are unchanged and still refuse links in bio, prompts and the other text fields.
+
+### Instagram
+
+- **PRO-170** Not built. The Instagram Basic Display API, the only API that let a
+  personal account share its photos with a third-party app, was shut down by Meta
+  on 4 December 2024. The remaining Instagram API (Instagram Login / Graph API)
+  serves only Business and Creator accounts and each permission needs App Review,
+  so it cannot back a dating-profile photo strip. Revisit if Meta offers a consumer
+  API again; the `connected_accounts` table already has a `provider` column.
+
 ## Preview
 
 - **PRO-40** "Preview" shows my own card exactly as another member would see it:
@@ -387,3 +515,6 @@ is authoritative (`assertNoContactInfo(text, field)`).
 | `PAUSE_NOT_ALLOWED` | PRO-64 |
 | `NOT_FOUND` | PRO-38b |
 | `TEXT_CONTACT_INFO` | PRO-74 |
+| `INVALID_PROMPT` | PRO-142 |
+| `VIDEO_INVALID` | PRO-150, PRO-151 |
+| `SPOTIFY_NOT_CONNECTED` | PRO-162 |

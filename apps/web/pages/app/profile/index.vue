@@ -10,9 +10,12 @@ definePageMeta({ layout: 'app', wide: true });
 /**
  * Edit profile: photos on the left, fields on the right from `lg` up, one
  * column on phones. Photo changes save as they happen (WEB-31..34); the
- * fields save together from the bar at the bottom.
+ * fields save together from the bar at the bottom. The video and Spotify
+ * sections (PRO-154, PRO-166) also apply at once.
  */
 const { t } = useI18n();
+const route = useRoute();
+const router = useRouter();
 const photos = useMyPhotos();
 const editor = useProfileEditor();
 
@@ -21,7 +24,21 @@ useHead({ title: () => t('profile.title') });
 async function loadAll() {
   await Promise.all([editor.load(), photos.load()]);
 }
-onMounted(loadAll);
+onMounted(() => {
+  void loadAll();
+  spotifyReturn();
+});
+
+/** PRO-160: the API sends the browser back here with `?spotify=connected|denied|failed`. */
+function spotifyReturn() {
+  const result = route.query.spotify;
+  if (typeof result !== 'string') return;
+  if (result === 'connected') pushAlert(t('profile.spotify.result.connected'), { status: 'success' });
+  else if (result === 'denied') pushAlert(t('profile.spotify.result.denied'), { status: 'info' });
+  else pushAlert(t('profile.spotify.result.failed'), { status: 'error' });
+  const { spotify: _spotify, ...query } = route.query;
+  void router.replace({ query });
+}
 
 const formErrorMessage = computed(() => {
   const code = editor.formError.value;
@@ -94,6 +111,8 @@ onBeforeRouteLeave(() => {
             </div>
           </div>
         </form>
+        <ProfileVideoCard class="mt-3" />
+        <ProfileSpotifyCard />
       </section>
     </div>
   </div>

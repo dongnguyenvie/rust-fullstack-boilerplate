@@ -218,6 +218,19 @@ export class DataExportService {
         }),
       ]);
 
+    // NOL-67: prompts, the video's metadata and the cached Spotify data; never the tokens.
+    const [prompts, video, spotify] = await Promise.all([
+      db.profilePrompt.findMany({ where: { userId }, orderBy: { position: 'asc' }, select: { promptKey: true, answer: true } }),
+      db.profileVideo.findFirst({
+        where: { userId, deletedAt: null },
+        select: { durationMs: true, contentType: true, moderationStatus: true, createdAt: true },
+      }),
+      db.connectedAccount.findMany({
+        where: { userId },
+        select: { provider: true, displayName: true, topArtists: true, anthem: true, createdAt: true },
+      }),
+    ]);
+
     const otherOf = (m: { userLowId: string; userHighId: string }) => (m.userLowId === userId ? m.userHighId : m.userLowId);
     const otherIds = new Set<string>([
       ...matches.map(otherOf),
@@ -250,7 +263,7 @@ export class DataExportService {
           onboardingCompletedAt: user.onboardingCompletedAt,
           signInMethods: identities.map((i) => ({ provider: i.provider, email: i.email, linkedAt: i.createdAt })),
         },
-        'profile.json': { profile, discoverySettings: discovery },
+        'profile.json': { profile, prompts, video, connectedAccounts: spotify, discoverySettings: discovery },
         'matches.json': matches.map((m) => ({
           id: m.id,
           withFirstName: firstName(otherOf(m)),

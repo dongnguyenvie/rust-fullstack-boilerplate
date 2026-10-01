@@ -138,6 +138,7 @@ query AdminPhotoQueue($first: Int, $after: String) {
       priority
       photoId
       messageId
+      videoId
       userId
       provider
       labels {

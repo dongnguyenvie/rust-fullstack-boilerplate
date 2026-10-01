@@ -12,6 +12,10 @@ fragment MyProfileFields on MyProfile {
   diet
   zodiac
   religion
+  prompts {
+    key
+    answer
+  }
   paused
   pausedAt
   school
@@ -98,5 +102,97 @@ query MyVerificationStatus {
     status
     badge
     reason
+  }
+}
+
+# PRO-150..154: one profile video, uploaded like photos (presigned PUT).
+fragment MyVideoFields on ProfileVideoOutput {
+  id
+  url
+  durationMs
+  width
+  height
+  contentType
+  sizeBytes
+  moderationStatus
+  rejectionReason
+  createdAt
+}
+
+query MyVideo {
+  myVideo {
+    data {
+      ...MyVideoFields
+    }
+  }
+}
+
+mutation CreateVideoUpload($input: CreateVideoUploadInput!) {
+  createVideoUpload(input: $input) {
+    data {
+      uploadId
+      uploadUrl
+      expiresAt
+    }
+  }
+}
+
+mutation ConfirmVideoUpload($input: ConfirmVideoUploadInput!) {
+  confirmVideoUpload(input: $input) {
+    data {
+      ...MyVideoFields
+    }
+  }
+}
+
+mutation DeleteVideo {
+  deleteVideo
+}
+
+# PRO-160..166: Spotify top artists and anthem.
+fragment MySpotifyFields on MySpotify {
+  displayName
+  connectedAt
+  topArtists {
+    ...SpotifyArtistFields
+  }
+  anthem {
+    ...SpotifyTrackFields
+  }
+}
+
+query MyConnectedAccounts {
+  myConnectedAccounts {
+    spotify {
+      ...MySpotifyFields
+    }
+  }
+}
+
+mutation ConnectSpotify($input: ConnectSpotifyInput!) {
+  connectSpotify(input: $input) {
+    url
+  }
+}
+
+mutation DisconnectSpotify {
+  disconnectSpotify
+}
+
+query SpotifyTopTracks {
+  spotifyTopTracks {
+    ...SpotifyTrackFields
+  }
+}
+
+query SearchSpotifyTracks($input: SearchSpotifyTracksInput!) {
+  searchSpotifyTracks(input: $input) {
+    ...SpotifyTrackFields
+  }
+}
+
+mutation SetSpotifyAnthem($input: SetSpotifyAnthemInput!) {
+  setSpotifyAnthem(input: $input) {
+    ...MySpotifyFields
   }
 }

@@ -30,6 +30,25 @@ fragment MatchProfileFields on PublicProfile {
     id
     url
   }
+  prompts {
+    key
+    answer
+  }
+  video {
+    id
+    url
+    durationMs
+    width
+    height
+  }
+  spotify {
+    topArtists {
+      ...SpotifyArtistFields
+    }
+    anthem {
+      ...SpotifyTrackFields
+    }
+  }
 }
 
 fragment MatchFields on MatchOutput {

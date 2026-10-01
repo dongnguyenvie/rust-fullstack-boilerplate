@@ -36,4 +36,14 @@ export type CardProfile = {
   recentlyActive?: boolean | null;
   /** PRO-132: the blue Verified badge. */
   verified?: boolean | null;
+  /** PRO-142: answered prompts in display order; the question comes from the core catalog. */
+  prompts?: { key: string; answer: string }[] | null;
+  /** PRO-153: approved video only. */
+  video?: { url: string; width: number; height: number } | null;
+  /** PRO-165: connected Spotify; links are built by the server. */
+  spotify?: CardSpotify | null;
 };
+
+export type CardSpotifyArtist = { id: string; name: string; imageUrl?: string | null; spotifyUrl: string };
+export type CardSpotifyTrack = { id: string; title: string; artists: string[]; imageUrl?: string | null; spotifyUrl: string };
+export type CardSpotify = { topArtists: CardSpotifyArtist[]; anthem?: CardSpotifyTrack | null };

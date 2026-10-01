@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Check, Images, Loader2, X } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
-import { PhotoDecision } from '~/graphql/graphql';
+import { PhotoDecision, PhotoReviewKind } from '~/graphql/graphql';
 import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
 import { useAdminSessionStore } from '~/modules/admin/session/admin-session-store';
 import { usePhotoQueue, type PhotoQueueRow } from '~/modules/admin-queues/composables/use-photo-queue';
@@ -185,7 +185,19 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
           @click="focused = index"
         >
           <div class="relative">
-            <a :href="row.imageUrl" target="_blank" rel="noopener noreferrer" @click.stop>
+            <!-- MOD-74: a video item plays muted in place of the image. -->
+            <video
+              v-if="row.kind === PhotoReviewKind.VIDEO"
+              :src="row.imageUrl"
+              class="aspect-[3/4] w-full bg-muted object-cover"
+              controls
+              muted
+              loop
+              playsinline
+              preload="metadata"
+              @click.stop
+            />
+            <a v-else :href="row.imageUrl" target="_blank" rel="noopener noreferrer" @click.stop>
               <img :src="row.imageUrl" alt="" class="aspect-[3/4] w-full bg-muted object-cover" loading="lazy" />
             </a>
             <div class="absolute left-2 top-2 rounded bg-background/80 p-1" @click.stop>

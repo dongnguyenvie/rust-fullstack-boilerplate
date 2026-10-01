@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { DELETABLE_FILE_STATUSES, FileFeatureType, FileStatus } from '@repo/core';
+import { DELETABLE_FILE_STATUSES, FileFeatureType, FileStatus, PROFILE_VIDEO_LIMITS } from '@repo/core';
 import { PrismaService } from '../@core/prisma/prisma.service';
 import { S3Service } from '../@core/s3/s3.service';
 import type { File as FileRecord, Prisma } from '../@core/prisma/generated';
@@ -13,6 +13,7 @@ const PHOTO_FEATURES: string[] = [
 
 const PRIVATE_FEATURES: string[] = [
   FileFeatureType.CHAT_PHOTO,
+  FileFeatureType.PROFILE_VIDEO,
   FileFeatureType.CHAT_VOICE,
   FileFeatureType.VERIFICATION_SELFIE,
 ];
@@ -32,6 +33,13 @@ export class FilesService {
       (!PHOTO_TYPES.includes(input.contentType) || input.fileSize > 10 * 1024 * 1024)
     ) {
       throw new BadRequestException('Photos must be JPEG, PNG, WebP or HEIC, up to 10 MB.');
+    }
+    if (
+      input.featureType === FileFeatureType.PROFILE_VIDEO &&
+      (!(PROFILE_VIDEO_LIMITS.contentTypes as readonly string[]).includes(input.contentType) ||
+        input.fileSize > PROFILE_VIDEO_LIMITS.maxBytes)
+    ) {
+      throw new BadRequestException('Videos must be MP4, QuickTime or WebM, up to 30 MB.');
     }
     // Chat photos and selfies stay private (presigned reads); profile photos follow the input flag.
     const isPublic = PRIVATE_FEATURES.includes(input.featureType) ? false : (input.isPublic ?? false);

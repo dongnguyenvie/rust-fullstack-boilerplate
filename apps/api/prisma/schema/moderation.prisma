@@ -5,9 +5,11 @@
 // No Prisma relations so the photos and chats schemas stay untouched.
 model PhotoReview {
   id            String    @id @default(uuid(7)) @db.Uuid
-  /// PROFILE | CHAT
+  /// PROFILE | CHAT | VIDEO
   kind          String
   photoId       String?   @map("photo_id") @db.Uuid
+  /// MOD-71: a profile video (kind VIDEO).
+  videoId       String?   @map("video_id") @db.Uuid
   messageId     String?   @map("message_id") @db.Uuid
   /// The photo's owner (sender for a chat photo).
   userId        String    @map("user_id") @db.Uuid
@@ -40,6 +42,7 @@ model PhotoReview {
 
   @@index([status, priority, createdAt])
   @@index([photoId])
+  @@index([videoId])
   @@index([messageId])
   @@index([userId, status, createdAt])
   @@index([status, purgedAt, updatedAt])

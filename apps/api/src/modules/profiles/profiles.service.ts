@@ -11,10 +11,12 @@ import {
   LookingFor,
   MemberStatus,
   PROFILE_LIMITS,
+  PROMPT_LIMITS,
+  isActivePrompt,
 } from '@repo/core';
-import type { DiscoverySettings, Profile, Prisma } from '@core/prisma/generated';
+import type { DiscoverySettings, Profile, ProfilePrompt, Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
-import { PhotosService } from '@modules/photos';
+import { PhotosService, ProfileVideosService } from '@modules/photos';
 import { toDateOnly } from '@modules/@shared/utils/date.util';
 import { assertNoContactInfo } from '@modules/@shared/validators/no-contact-info.validator';
 import { ENTITLEMENT_SERVICE, type EntitlementService } from '@modules/subscriptions/entitlements';
@@ -22,10 +24,11 @@ import { PassportService, toPlace } from '@modules/users/passport';
 import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.constants';
 import { ageOn } from '@modules/users/users.service';
 import { BLOCK_CHECKER, type BlockChecker } from './block-checker';
-import { DiscoverySettingsOutput, MyProfile, PublicProfile } from './dtos/profile.dto';
-import { UpdateDiscoverySettingsInput, UpdateProfileInput } from './dtos/profile.input';
+import { DiscoverySettingsOutput, MyProfile, ProfilePromptAnswer, PublicProfile } from './dtos/profile.dto';
+import { ProfilePromptInput, UpdateDiscoverySettingsInput, UpdateProfileInput } from './dtos/profile.input';
 import { ProfileError } from './errors/profile-error';
 import { isBadgeValid, PROFILE_ERRORS, RECENTLY_ACTIVE_WINDOW_MS } from './profiles.constants';
+import { SpotifyService } from './spotify/spotify.service';
 
 /** Statuses whose profile other members may open: matches and chats keep working while paused or hidden. */
 const VISIBLE_STATUSES: string[] = [MemberStatus.ACTIVE, MemberStatus.PAUSED, MemberStatus.HIDDEN];
@@ -62,6 +65,8 @@ export class ProfilesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly photos: PhotosService,
+    private readonly videos: ProfileVideosService,
+    private readonly spotify: SpotifyService,
     @Inject(BLOCK_CHECKER) private readonly blocks: BlockChecker,
     @Inject(ENTITLEMENT_SERVICE) private readonly entitlements: EntitlementService,
     private readonly passports: PassportService,
@@ -69,12 +74,13 @@ export class ProfilesService {
 
   async myProfile(userId: string): Promise<MyProfile> {
     const user = await this.member(userId);
-    const [profile, canHideAgeDistance, canGoIncognito] = await Promise.all([
+    const [profile, prompts, canHideAgeDistance, canGoIncognito] = await Promise.all([
       this.prisma.profile.findUnique({ where: { userId } }),
+      this.prisma.profilePrompt.findMany({ where: { userId }, orderBy: { position: 'asc' } }),
       this.entitlements.has(userId, Entitlement.HIDE_AGE_DISTANCE),
       this.entitlements.has(userId, Entitlement.INCOGNITO),
     ]);
-    return toMyProfile(profile, user.status, { canHideAgeDistance, canGoIncognito });
+    return toMyProfile(profile, prompts, user.status, { canHideAgeDistance, canGoIncognito });
   }
 
   /** Partial save. Nothing is stored when any field breaks a rule (PRO-74). */
@@ -137,14 +143,52 @@ export class ProfilesService {
       data.interests = keys;
     }
 
-    if (Object.keys(data).length) {
-      await this.prisma.profile.upsert({
-        where: { userId },
-        create: { ...(data as Prisma.ProfileUncheckedCreateInput), userId },
-        update: data,
+    const prompts = input.prompts !== undefined ? await this.checkPrompts(userId, input.prompts ?? []) : undefined;
+
+    if (Object.keys(data).length || prompts) {
+      await this.prisma.$transaction(async (tx) => {
+        await tx.profile.upsert({
+          where: { userId },
+          create: { ...(data as Prisma.ProfileUncheckedCreateInput), userId },
+          update: data,
+        });
+        if (prompts) {
+          await tx.profilePrompt.deleteMany({ where: { userId } });
+          if (prompts.length) {
+            await tx.profilePrompt.createMany({
+              data: prompts.map((p, position) => ({ userId, promptKey: p.key, answer: p.answer, position })),
+            });
+          }
+        }
       });
     }
     return this.myProfile(userId);
+  }
+
+  /** PRO-141, PRO-142: up to 3 distinct catalog keys, 1–150 characters each, text rules applied. */
+  private async checkPrompts(userId: string, input: ProfilePromptInput[]): Promise<ProfilePromptAnswer[]> {
+    if (input.length > PROMPT_LIMITS.answersMax) {
+      throw new ProfileError(PROFILE_ERRORS.invalidPrompt, { max: PROMPT_LIMITS.answersMax });
+    }
+    // A retired prompt may stay on a profile that already answered it (PRO-140).
+    const stored = new Set(
+      (await this.prisma.profilePrompt.findMany({ where: { userId }, select: { promptKey: true } })).map((p) => p.promptKey),
+    );
+    const seen = new Set<string>();
+    return input.map((item, index) => {
+      const key = item.key.trim();
+      if (seen.has(key) || !(isActivePrompt(key) || stored.has(key))) {
+        throw new ProfileError(PROFILE_ERRORS.invalidPrompt, { keys: [key] });
+      }
+      seen.add(key);
+      const field = `prompts.${index}`;
+      const answer = cleanText(item.answer)?.replace(/\n{2,}/g, '\n') ?? null;
+      if (!answer || [...answer].length > PROMPT_LIMITS.answerMax) {
+        throw new ProfileError(PROFILE_ERRORS.invalidProfileField, { field, max: PROMPT_LIMITS.answerMax });
+      }
+      assertNoContactInfo(answer, field);
+      return { key, answer };
+    });
   }
 
   async myDiscoverySettings(userId: string): Promise<DiscoverySettingsOutput> {
@@ -243,11 +287,16 @@ export class ProfilesService {
     if (!visible.length) return result;
 
     const visibleIds = visible.map((u) => u.id);
-    const [profiles, photos, passports] = await Promise.all([
+    const [profiles, photos, passports, prompts, videos, spotify] = await Promise.all([
       this.prisma.profile.findMany({ where: { userId: { in: [...new Set([...visibleIds, viewerId])] } } }),
       this.photos.visiblePhotos(visibleIds),
       this.passports.applied([...visibleIds, viewerId]),
+      this.prisma.profilePrompt.findMany({ where: { userId: { in: visibleIds } }, orderBy: [{ userId: 'asc' }, { position: 'asc' }] }),
+      this.videos.visibleVideos(visibleIds),
+      this.spotify.publicSpotify(visibleIds),
     ]);
+    const promptsBy = new Map<string, ProfilePromptAnswer[]>();
+    for (const row of prompts) promptsBy.set(row.userId, [...(promptsBy.get(row.userId) ?? []), toPromptAnswer(row)]);
     // DIS-113: a passporting viewer measures from the passport city.
     const from = passports.get(viewerId) ?? viewer;
     const profileById = new Map(profiles.map((p) => [p.userId, p]));
@@ -285,6 +334,9 @@ export class ProfilesService {
         heightCm: profile?.heightCm ?? null,
         lookingFor: (profile?.lookingFor as LookingFor | null) ?? null,
         ...toLifestyle(profile),
+        prompts: promptsBy.get(user.id) ?? [],
+        video: videos.get(user.id) ?? null,
+        spotify: spotify.get(user.id) ?? null,
         gender: (profile?.showGender ?? true) ? ((user.gender as Gender | null) ?? null) : null,
         recentlyActive:
           viewerShowsActivity &&
@@ -315,6 +367,7 @@ export class ProfilesService {
     try {
       await this.prisma.$transaction([
         this.prisma.profile.deleteMany({ where: { userId } }),
+        this.prisma.profilePrompt.deleteMany({ where: { userId } }),
         this.prisma.discoverySettings.deleteMany({ where: { userId } }),
       ]);
     } catch (error) {
@@ -398,8 +451,13 @@ function toLifestyle(profile: Profile | null | undefined): LifestyleOutput {
   };
 }
 
+function toPromptAnswer(row: ProfilePrompt): ProfilePromptAnswer {
+  return { key: row.promptKey, answer: row.answer };
+}
+
 function toMyProfile(
   profile: Profile | null,
+  prompts: ProfilePrompt[],
   status: string,
   can: { canHideAgeDistance: boolean; canGoIncognito: boolean },
 ): MyProfile {
@@ -412,6 +470,7 @@ function toMyProfile(
     lookingFor: (profile?.lookingFor as LookingFor | null) ?? null,
     interests: profile?.interests ?? [],
     ...toLifestyle(profile),
+    prompts: prompts.map(toPromptAnswer),
     showGender: profile?.showGender ?? true,
     showRecentlyActive: profile?.showRecentlyActive ?? true,
     hideAge: profile?.hideAge ?? false,

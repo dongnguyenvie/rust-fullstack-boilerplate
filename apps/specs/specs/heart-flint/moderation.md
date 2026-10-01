@@ -37,6 +37,18 @@ upload → pending → automatic screening → approved
 | MOD-30 | A screening whose job was lost (Redis down at upload) is re-queued by a 10-minute sweep. |
 | MOD-36 | **Stored originals carry no metadata.** Before screening, the job reads the original once and, when it is HEIC or carries EXIF / XMP / IPTC or a rotation, rewrites it under the same key: HEIC becomes JPEG, the orientation is applied, all metadata (GPS included) is dropped; JPEG, PNG and WebP keep their format. The profile photo row gets the new type, size and dimensions. An image that cannot be decoded is left as it is and screened as uploaded. The window between upload and this rewrite is short and the object is private (MOD-1) meanwhile. |
 
+## Video pipeline
+
+Profile videos (PRO-150..154) go through the photo pipeline with these differences.
+
+| Rule | Value |
+|---|---|
+| MOD-71 | Each screening is a `photo_reviews` row with kind `VIDEO` and `video_id`; it uses the same queue, job, retries, sweep, thresholds (MOD-4), fail-closed rule (MOD-6), evidence copy and 30-day purge (MOD-7, the purge deletes a video still rejected), automatic-rejection flag (MOD-9) and re-screen on an `inappropriate_photos` report (MOD-10). No face check (MOD-5), no metadata rewrite (MOD-36) and no perceptual hash (MOD-9 re-upload match). |
+| MOD-72 | `VIDEO_SCREENING_PROVIDER` (`stub` or `rekognition`) picks the backend; default `stub` outside production, `rekognition` in production. The stub follows MOD-29 (`nsfw` rejects, `review` queues, by storage key). |
+| MOD-73 | Rekognition: `StartContentModeration` on the S3 object (`MinConfidence = 50`; the bucket must be in AWS S3 in the Rekognition region, so MinIO uses the stub), then `GetContentModeration` polled every 5 s for up to 5 min inside the job. Labels are aggregated per name as the highest confidence anywhere in the clip, then classified as MOD-4. A timeout or a `FAILED` job counts as a provider failure (retry, then MOD-6). |
+| MOD-74 | The photo queue shows video items with a muted player instead of the image (`kind: VIDEO`, `imageUrl` is the clip's signed URL); approve / reject work the same and set the video's status. |
+| MOD-75 | Prompt answers are free text under the text rules (PRO-141); a moderator removes them with `clear_content` field `PROMPTS` (PRO-145). |
+
 ## Queues
 
 | Queue | Fed by | Default priority | Target first-response time |
@@ -60,7 +72,7 @@ upload → pending → automatic screening → approved
 |---|---|---|
 | `dismiss` | Closes the item. Lifts auto-hide if no other open reports remain. | Reason `not_a_violation` makes the reporter's reports count lower (SAF-17). |
 | `approve_photo` / `reject_photo` | Sets the photo's status. | Reject requires a reason key. |
-| `clear_content` | Blanks the target's bio (or other text field). | Member is not told which rule was broken beyond a generic notice. Fields: `BIO`, `JOB_TITLE`, `COMPANY`, `SCHOOL`. Needs `user:warn`. Does not change the status or close an auto-hide. |
+| `clear_content` | Blanks the target's bio (or other text field). | Member is not told which rule was broken beyond a generic notice. Fields: `BIO`, `JOB_TITLE`, `COMPANY`, `SCHOOL`, `PROMPTS` (all prompt answers, PRO-145). Needs `user:warn`. Does not change the status or close an auto-hide. |
 | `warn` | Records a warning; the member sees a one-time dialog with a generic message and the Community Guidelines link on next open, dismissed with OK. | 3 warnings in 90 days: the case page prompts the moderator to suspend. |
 | `suspend` | Suspends for **N days** (1–90, chosen by the moderator). Status `suspended` (ACC status table): all sessions are revoked; sign-in returns `ACCOUNT_SUSPENDED` with `until`, and the app shows "Your account is suspended until {date}"; the profile is out of discovery and matches/chats are unreachable for the other side while it lasts; no pushes. Ends automatically at `until`, with the matches intact. |
 | `ban` | Permanent. Status `banned`: all sessions revoked, profile removed from discovery, matches ended (MAT-33). Every identity is added to the ban list (below). |

@@ -11,13 +11,19 @@ export class PhotoReview {
   id!: string;
 
   /**
-   * PROFILE | CHAT
+   * PROFILE | CHAT | VIDEO
    */
-  @Field(() => String, { description: 'PROFILE | CHAT', nullable: false })
+  @Field(() => String, { description: 'PROFILE | CHAT | VIDEO', nullable: false })
   kind!: string;
 
   @Field(() => String, { nullable: true })
   photoId!: string | null;
+
+  /**
+   * MOD-71: a profile video (kind VIDEO).
+   */
+  @Field(() => String, { description: 'MOD-71: a profile video (kind VIDEO).', nullable: true })
+  videoId!: string | null;
 
   @Field(() => String, { nullable: true })
   messageId!: string | null;

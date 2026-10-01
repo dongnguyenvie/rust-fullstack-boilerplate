@@ -33,6 +33,32 @@ export const DeckCardFields = graphql(`
     recentlyActive
     verified
     superLikedYou
+    prompts {
+      key
+      answer
+    }
+    video {
+      id
+      url
+      durationMs
+      width
+      height
+    }
+    spotify {
+      topArtists {
+        id
+        name
+        imageUrl
+        spotifyUrl
+      }
+      anthem {
+        id
+        title
+        artists
+        imageUrl
+        spotifyUrl
+      }
+    }
   }
 `);
 

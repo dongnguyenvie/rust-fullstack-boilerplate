@@ -221,8 +221,14 @@ export class ModerationActionsService {
     this.events.emit(MODERATION_EVENTS.actionTaken, event);
   }
 
-  /** `clear_content`: blanks one profile text field; the old value goes to the audit entry only. */
+  /** `clear_content`: blanks one profile text field (or removes every prompt answer); the old value goes to the audit entry only. */
   private async clearField(tx: Tx, userId: string, field: ClearableField): Promise<{ field: ClearableField; value: string | null }> {
+    if (field === ClearableField.PROMPTS) {
+      // PRO-145: all answers go; the audit entry keeps them as `key: answer` lines.
+      const prompts = await tx.profilePrompt.findMany({ where: { userId }, orderBy: { position: 'asc' } });
+      await tx.profilePrompt.deleteMany({ where: { userId } });
+      return { field, value: prompts.length ? prompts.map((p) => `${p.promptKey}: ${p.answer}`).join('\n') : null };
+    }
     const column = CLEARABLE_COLUMN[field];
     const profile = await tx.profile.findUnique({ where: { userId }, select: { [column]: true } });
     const value = (profile?.[column as keyof typeof profile] as string | null | undefined) ?? null;

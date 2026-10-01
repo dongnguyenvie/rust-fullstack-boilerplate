@@ -53,3 +53,49 @@ model DiscoverySettings {
 
   @@map("discovery_settings")
 }
+
+// PRO-141: up to 3 answered prompts; `position` 0–2 is the display order. Keys
+// come from PROFILE_PROMPTS in @repo/core. Replaced as a whole by updateProfile.
+model ProfilePrompt {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  promptKey String   @map("prompt_key")
+  answer    String
+  position  Int
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([userId, promptKey])
+  @@index([userId, position])
+  @@map("profile_prompts")
+}
+
+// PRO-160..167: a third-party account a member connected to show on their
+// profile (Spotify only; Instagram was dropped, PRO-170). Tokens are AES-GCM
+// encrypted; the cached artists and anthem are what the profile shows.
+model ConnectedAccount {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  userId          String    @map("user_id") @db.Uuid
+  /// SPOTIFY
+  provider        String
+  externalId      String    @map("external_id")
+  displayName     String?   @map("display_name")
+  /// @HideField({ input: true, output: true })
+  accessToken     String    @map("access_token")
+  /// @HideField({ input: true, output: true })
+  refreshToken    String?   @map("refresh_token")
+  tokenExpiresAt  DateTime  @map("token_expires_at") @db.Timestamptz(6)
+  scopes          String[]  @default([])
+  /// [{ id, name, imageUrl }], at most 10 (PRO-161).
+  topArtists      Json      @default("[]") @map("top_artists")
+  /// { id, title, artists, imageUrl, previewUrl } or null.
+  anthem          Json?
+  refreshedAt     DateTime  @default(now()) @map("refreshed_at") @db.Timestamptz(6)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([userId, provider])
+  @@unique([provider, externalId])
+  @@index([provider, refreshedAt])
+  @@map("connected_accounts")
+}

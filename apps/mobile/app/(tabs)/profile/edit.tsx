@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Text } from '@/components/ui/text';
 import type { LookingFor, MyProfileFieldsFragment, UpdateProfileInput } from '@/graphql/graphql';
+import { Toast, useToast } from '@/features/discover';
 import { usePhotoGrid } from '@/features/photos';
 import {
   InterestPicker,
@@ -14,9 +15,13 @@ import {
   localContactWarning,
   ProfileField,
   profileErrorMessage,
+  PromptEditor,
   SortablePhotoGrid,
+  SpotifyEditor,
   useMyProfile,
   useUpdateProfile,
+  VideoEditor,
+  type PromptAnswer,
   type ProfileFieldName as FieldName,
 } from '@/features/profile';
 import { cn } from '@/lib/utils';
@@ -33,6 +38,7 @@ type Form = {
   interests: string[];
   lookingFor: LookingFor | null;
   lifestyle: Lifestyle;
+  prompts: PromptAnswer[];
   showGender: boolean;
   showRecentlyActive: boolean;
   hideAge: boolean;
@@ -60,6 +66,7 @@ function toForm(profile: MyProfileFieldsFragment): Form {
       zodiac: profile.zodiac ?? null,
       religion: profile.religion ?? null,
     },
+    prompts: profile.prompts.map(({ key, answer }) => ({ key, answer })),
     showGender: profile.showGender,
     showRecentlyActive: profile.showRecentlyActive,
     hideAge: profile.hideAge,
@@ -79,6 +86,11 @@ function diff(form: Form, saved: Form): UpdateProfileInput {
   if (form.lookingFor !== saved.lookingFor) input.lookingFor = form.lookingFor;
   for (const key of LIFESTYLE_FIELD_KEYS) {
     if (form.lifestyle[key] !== saved.lifestyle[key]) Object.assign(input, { [key]: form.lifestyle[key] });
+  }
+  // PRO-144: the whole ordered list, only when it changed; [] clears it.
+  const promptsKey = (list: PromptAnswer[]) => JSON.stringify(list.map((p) => [p.key, p.answer.trim()]));
+  if (promptsKey(form.prompts) !== promptsKey(saved.prompts)) {
+    input.prompts = form.prompts.map((p) => ({ key: p.key, answer: p.answer.trim() }));
   }
   if (form.showGender !== saved.showGender) input.showGender = form.showGender;
   if (form.showRecentlyActive !== saved.showRecentlyActive) input.showRecentlyActive = form.showRecentlyActive;
@@ -108,6 +120,7 @@ export default function EditProfileScreen() {
   const [errors, setErrors] = useState<Partial<Record<FieldName, string>>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const toast = useToast();
 
   // DIS-89: back from the paywall, pick up `canHideAgeDistance`.
   useFocusEffect(useCallback(() => void retry(), []));
@@ -132,7 +145,11 @@ export default function EditProfileScreen() {
   const dirty = Object.keys(changes).length > 0;
   const set = <K extends keyof Form>(key: K, value: Form[K]) => {
     setForm((f) => (f ? { ...f, [key]: value } : f));
-    setErrors((e) => ({ ...e, [key === 'height' ? 'heightCm' : key]: undefined }));
+    setErrors((e) =>
+      key === 'prompts'
+        ? Object.fromEntries(Object.entries(e).filter(([field]) => field !== 'prompts' && !field.startsWith('prompts.')))
+        : { ...e, [key === 'height' ? 'heightCm' : key]: undefined },
+    );
     setNotice(null);
   };
 
@@ -156,6 +173,11 @@ export default function EditProfileScreen() {
     const height = form.height ? Number(form.height) : null;
     if (height !== null && (!Number.isInteger(height) || height < PROFILE_LIMITS.heightMinCm || height > PROFILE_LIMITS.heightMaxCm)) {
       setErrors({ heightCm: t('profile.errors.height', { min: PROFILE_LIMITS.heightMinCm, max: PROFILE_LIMITS.heightMaxCm }) });
+      return;
+    }
+    const emptyPrompt = form.prompts.findIndex((p) => p.answer.trim().length === 0);
+    if (emptyPrompt >= 0) {
+      setErrors({ [`prompts.${emptyPrompt}`]: t('profile.errors.promptEmpty') });
       return;
     }
     const result = await save(changes);
@@ -189,7 +211,20 @@ export default function EditProfileScreen() {
           <SortablePhotoGrid grid={grid} />
         </Section>
 
+        <Section title={t('profile.edit.video.title')}>
+          <VideoEditor />
+        </Section>
+
         <Section title={t('profile.edit.about')}>{textField('bio', PROFILE_LIMITS.bioMax, { multiline: true })}</Section>
+
+        <Section title={t('profile.edit.prompts.title')}>
+          <PromptEditor
+            value={form.prompts}
+            onChange={(next) => set('prompts', next)}
+            errors={Object.fromEntries(form.prompts.map((_, i) => [i, errors[`prompts.${i}`]]))}
+            error={errors.prompts}
+          />
+        </Section>
 
         <Section title={t('profile.edit.interests')}>
           <InterestPicker value={form.interests} onChange={(next) => set('interests', next)} />
@@ -217,6 +252,10 @@ export default function EditProfileScreen() {
 
         <Section title={t('lifestyle.title')}>
           <LifestylePicker value={form.lifestyle} onChange={(next) => set('lifestyle', next)} />
+        </Section>
+
+        <Section title={t('profile.edit.spotify.title')}>
+          <SpotifyEditor onMessage={toast.show} />
         </Section>
 
         <Section title={t('profile.edit.basics')}>
@@ -271,6 +310,7 @@ export default function EditProfileScreen() {
           </View>
         </Section>
       </ScrollView>
+      <Toast message={toast.message} />
       <View className="absolute inset-x-0 bottom-0 gap-2 border-t border-border bg-background px-5 pb-8 pt-3">
         {formError ? <Text className="text-center text-sm text-pass">{formError}</Text> : null}
         {notice && !dirty ? <Text className="text-center text-sm text-like">{notice}</Text> : null}

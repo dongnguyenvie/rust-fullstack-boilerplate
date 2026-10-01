@@ -1,4 +1,5 @@
 import { Field, InputType, Int } from '@nestjs/graphql';
+import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   ArrayMinSize,
@@ -9,8 +10,28 @@ import {
   IsOptional,
   IsString,
   MaxLength,
+  ValidateNested,
 } from 'class-validator';
-import { Smoking, Drinking, Workout, Pets, Diet, Zodiac, Religion, Gender, LookingFor, PROFILE_LIMITS } from '@repo/core';
+import {
+  Smoking,
+  Drinking,
+  Workout,
+  Pets,
+  Diet,
+  Zodiac,
+  Religion,
+  Gender,
+  LookingFor,
+  PROFILE_LIMITS,
+  PROMPT_LIMITS,
+} from '@repo/core';
+
+/** PRO-141: lengths, keys and contact info are checked in the service (`INVALID_PROMPT`, `INVALID_PROFILE_FIELD`). */
+@InputType()
+export class ProfilePromptInput {
+  @Field() @IsString() @MaxLength(64) key: string;
+  @Field() @IsString() @MaxLength(1000) answer: string;
+}
 
 /**
  * Partial update: omitted fields stay as they are, `null` or an empty string
@@ -47,6 +68,13 @@ export class UpdateProfileInput {
   @Field(() => Diet, { nullable: true }) @IsOptional() @IsEnum(Diet) diet?: Diet | null;
   @Field(() => Zodiac, { nullable: true }) @IsOptional() @IsEnum(Zodiac) zodiac?: Zodiac | null;
   @Field(() => Religion, { nullable: true }) @IsOptional() @IsEnum(Religion) religion?: Religion | null;
+  /** PRO-142: replaces the whole list in this order; `[]` or `null` clears. */
+  @Field(() => [ProfilePromptInput], { nullable: true })
+  @IsOptional()
+  @ArrayMaxSize(PROMPT_LIMITS.answersMax * 2)
+  @ValidateNested({ each: true })
+  @Type(() => ProfilePromptInput)
+  prompts?: ProfilePromptInput[] | null;
 }
 
 /** Partial update of PRO-50..53; ranges are checked in the service (`INVALID_AGE_RANGE`, `INVALID_DISTANCE`). */

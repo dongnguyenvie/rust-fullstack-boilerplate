@@ -1,0 +1,14 @@
+<script setup lang="ts">
+import { promptText } from '@repo/core';
+
+/** PRO-143: one answered prompt: the question small, the answer large. */
+defineProps<{ promptKey: string; answer: string }>();
+const { locale } = useI18n();
+</script>
+
+<template>
+  <section class="rounded-2xl border border-border bg-background p-4">
+    <h3 class="text-sm font-medium text-muted-foreground">{{ promptText(promptKey, locale) }}</h3>
+    <p class="mt-1 whitespace-pre-line text-xl font-semibold leading-snug">{{ answer }}</p>
+  </section>
+</template>

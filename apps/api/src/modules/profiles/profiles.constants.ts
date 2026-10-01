@@ -9,6 +9,12 @@ export const PROFILE_ERRORS = {
   notFound: 'NOT_FOUND',
   /** DIS-85: hide age / distance without the entitlement. */
   entitlementRequired: 'ENTITLEMENT_REQUIRED',
+  /** PRO-142 */
+  invalidPrompt: 'INVALID_PROMPT',
+  /** PRO-162: an anthem or track call without a connected Spotify account. */
+  spotifyNotConnected: 'SPOTIFY_NOT_CONNECTED',
+  /** Spotify answered with an error or timed out. */
+  spotifyUnavailable: 'SPOTIFY_UNAVAILABLE',
 } as const;
 
 export type ProfileErrorCode = (typeof PROFILE_ERRORS)[keyof typeof PROFILE_ERRORS];
@@ -26,3 +32,17 @@ export function isBadgeValid(
 ): boolean {
   return !!profile?.verifiedAt && !!mainPhotoId && profile.verifiedPhotoIds.includes(mainPhotoId);
 }
+
+/** PRO-160..163: Spotify connection. */
+export const SPOTIFY_RULES = {
+  /** OAuth `state` and code verifier lifetime in Redis. */
+  stateTtlS: 10 * 60,
+  topArtistsStored: 10,
+  topArtistsShown: 6,
+  topTracks: 20,
+  searchLimit: 20,
+  /** The daily job re-reads top artists older than this. */
+  refreshAfterDays: 7,
+  /** Refresh the access token this long before it expires. */
+  tokenSkewMs: 60 * 1000,
+} as const;

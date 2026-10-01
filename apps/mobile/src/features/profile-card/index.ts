@@ -1,5 +1,7 @@
 export { distanceLabel, nameAge, workLine } from './format';
 export { LifestyleChips, lifestyleEntries } from './lifestyle-chips';
+export { LoopingVideo } from './looping-video';
 export { PhotoPager, ProfileCard } from './profile-card';
-export { ProfileDetails, ProfileSheet } from './profile-details';
-export type { CardProfile } from './types';
+export { mediaStream, ProfileDetails, ProfileSheet } from './profile-details';
+export { ArtistBubble, ArtistGrid, PromptCard, TrackRow } from './profile-extras';
+export type { CardProfile, CardSpotify, CardSpotifyArtist, CardSpotifyTrack } from './types';

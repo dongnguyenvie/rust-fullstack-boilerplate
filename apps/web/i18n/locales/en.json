@@ -506,7 +506,8 @@
       "BIO": "Bio",
       "JOB_TITLE": "Job title",
       "COMPANY": "Company",
-      "SCHOOL": "School"
+      "SCHOOL": "School",
+      "PROMPTS": "Prompts"
     },
     "queues": {
       "dashboard": {
@@ -655,7 +656,8 @@
         "rejectIntro": "Pick the reason. The member sees \"Photo not allowed\".",
         "kind": {
           "PROFILE": "Profile",
-          "CHAT": "Chat"
+          "CHAT": "Chat",
+          "VIDEO": "Video"
         },
         "screeningReason": {
           "screening_failed": "Screening failed",
@@ -1637,7 +1639,11 @@
     "height": "{cm} cm",
     "about": "About",
     "interests": "Interests",
-    "verified": "Verified"
+    "verified": "Verified",
+    "videoLabel": "{name}'s video",
+    "spotifyArtists": "My top artists on Spotify",
+    "anthem": "My anthem",
+    "openInSpotify": "{name}, open in Spotify"
   },
   "profile": {
     "title": "Profile",
@@ -1692,7 +1698,9 @@
         "EMAIL": "Email addresses aren't allowed here.",
         "SOCIAL_HANDLE": "Social media handles aren't allowed here."
       },
-      "ENTITLEMENT_REQUIRED": "This setting is part of Heart Flint Plus and Gold."
+      "ENTITLEMENT_REQUIRED": "This setting is part of Heart Flint Plus and Gold.",
+      "PROMPT_EMPTY": "Write an answer, or remove this prompt.",
+      "INVALID_PROMPT": "Pick up to 3 different prompts from the list."
     },
     "verification": {
       "verified": {
@@ -1706,6 +1714,90 @@
       "unverified": {
         "title": "Get verified",
         "body": "Verify in the Heart Flint app to get the blue badge."
+      }
+    },
+    "cancel": "Cancel",
+    "prompts": {
+      "title": "Prompts",
+      "hint": "Answer up to {max} prompts. They show between your photos.",
+      "add": "Add a prompt",
+      "remove": "Remove prompt",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "answerPlaceholder": "Your answer",
+      "pickerTitle": "Choose a prompt",
+      "pickerIntro": "Prompts you already answered are greyed out.",
+      "pickerSearch": "Search prompts",
+      "pickerEmpty": "No prompt matches.",
+      "used": "Already answered"
+    },
+    "video": {
+      "title": "Video",
+      "hint": "A short clip of up to {seconds} seconds (MP4, MOV or WebM, up to {mb} MB). It plays muted after your first photo.",
+      "add": "Add a video",
+      "replace": "Replace",
+      "delete": "Delete video",
+      "deleteTitle": "Delete your video?",
+      "deleteBody": "It is removed from your profile right away.",
+      "deleted": "Video deleted.",
+      "uploaded": "Video uploaded. It shows on your profile once it is approved.",
+      "uploading": "Uploading… {percent}%",
+      "underReview": "Under review",
+      "underReviewHint": "Others see your video once it is approved.",
+      "rejected": "Not allowed",
+      "reasons": {
+        "generic": "This video breaks the Community Guidelines. Only you can see it; replace or delete it.",
+        "nudity": "This video shows nudity. Only you can see it; replace or delete it.",
+        "sexual_content": "This video has sexual content. Only you can see it; replace or delete it.",
+        "violence": "This video shows violence. Only you can see it; replace or delete it.",
+        "hate_symbols": "This video shows hate symbols. Only you can see it; replace or delete it.",
+        "drugs": "This video shows drugs. Only you can see it; replace or delete it.",
+        "contact_info": "This video shows contact details or ads. Only you can see it; replace or delete it."
+      },
+      "errors": {
+        "generic": "Something went wrong with this video. Try again.",
+        "NETWORK": "No connection. Try again.",
+        "UPLOAD_FAILED": "Upload failed. Try again.",
+        "VIDEO_TYPE": "Use an MP4, MOV or WebM video.",
+        "VIDEO_TOO_LARGE": "This video is larger than {mb} MB.",
+        "VIDEO_TOO_LONG": "This video is longer than {seconds} seconds.",
+        "VIDEO_UNREADABLE": "We can't read this video in the browser. Try an MP4 file.",
+        "VIDEO_INVALID": "This video can't be used. Check its length, size and format."
+      }
+    },
+    "spotify": {
+      "title": "Spotify",
+      "hint": "Show your top artists and an anthem on your profile.",
+      "connectedHint": "Connected.",
+      "connectedAs": "Connected as {name}.",
+      "connect": "Connect Spotify",
+      "disconnect": "Disconnect",
+      "disconnectTitle": "Disconnect Spotify?",
+      "disconnectBody": "Your top artists and anthem are removed from your profile. You can also remove Heart Flint under Apps in your Spotify account.",
+      "disconnected": "Spotify disconnected.",
+      "topArtists": "Top artists",
+      "noArtists": "No top artists yet. Listen a bit more and they show up here.",
+      "anthem": "My anthem",
+      "chooseAnthem": "Choose anthem",
+      "changeAnthem": "Change anthem",
+      "clearAnthem": "Remove anthem",
+      "anthemSaved": "Anthem saved.",
+      "pickerTitle": "Choose your anthem",
+      "yourTopTracks": "Your top tracks, or search for any song.",
+      "searchResults": "Search results",
+      "searchPlaceholder": "Search songs",
+      "currentAnthem": "Current anthem",
+      "noTracks": "No songs found.",
+      "result": {
+        "connected": "Spotify connected.",
+        "denied": "Spotify was not connected.",
+        "failed": "Spotify couldn't be connected. Try again."
+      },
+      "errors": {
+        "generic": "Something went wrong with Spotify. Try again.",
+        "NETWORK": "No connection. Try again.",
+        "SPOTIFY_NOT_CONNECTED": "Spotify is not connected any more. Connect it again.",
+        "SPOTIFY_UNAVAILABLE": "Spotify isn't responding right now. Try again later."
       }
     }
   },

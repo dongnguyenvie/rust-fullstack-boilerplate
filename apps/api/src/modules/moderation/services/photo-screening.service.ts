@@ -12,8 +12,15 @@ import type { ClientMeta } from '@modules/auth/services/session.service';
 import { CHAT_EVENTS, type ChatPhotoPendingEvent } from '@modules/chats/chats.constants';
 import { ChatsService } from '@modules/chats/chats.service';
 import { dHash, hammingDistance, normalizeOriginal, screeningJpeg } from '@modules/photos/photo-image';
-import { PHOTO_EVENTS, PhotoModerationStatus, type PhotoUploadedEvent } from '@modules/photos/photos.constants';
+import {
+  PHOTO_EVENTS,
+  PhotoModerationStatus,
+  VIDEO_EVENTS,
+  type PhotoUploadedEvent,
+  type VideoUploadedEvent,
+} from '@modules/photos/photos.constants';
 import { PhotosService } from '@modules/photos/photos.service';
+import { ProfileVideosService } from '@modules/photos/profile-videos.service';
 import { SafetyFlagsService } from '@modules/safety/services/safety-flags.service';
 import { ReportReason, SAFETY_EVENTS, SafetyPriority, UserFlagType, type ReportedEvent } from '@modules/safety/safety.constants';
 import { AdminAuditService } from '../../admin/admin-audit.service';
@@ -35,6 +42,7 @@ import {
 } from '../moderation.constants';
 import { decodeOffset, encodeOffset } from '../moderation.cursor';
 import { PHOTO_SCREENING_PROVIDER, type PhotoScreeningProvider, type ScreeningLabel } from '../providers/photo-screening.provider';
+import { VIDEO_SCREENING_PROVIDER, type VideoScreeningProvider } from '../providers/video-screening.provider';
 import { QueueClaimsService } from './queue-claims.service';
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -48,6 +56,7 @@ interface ScreeningTarget {
   userId: string;
   photoId?: string | null;
   messageId?: string | null;
+  videoId?: string | null;
   storageKey: string;
   bucket: string;
 }
@@ -76,6 +85,10 @@ interface Prepared {
  * rejected photos is rejected without calling the provider (MOD-9). A main
  * profile photo with no face waits for a moderator (MOD-5). A rejected image
  * is copied aside as evidence and deleted 30 days later (MOD-7).
+ *
+ * Profile videos (MOD-71) share the rows, queue and decisions with kind
+ * `VIDEO`; they skip the rewrite, the hash and the face check, and go to the
+ * video provider (MOD-72, MOD-73).
  */
 @Injectable()
 export class PhotoScreeningService {
@@ -90,8 +103,10 @@ export class PhotoScreeningService {
     private readonly chats: ChatsService,
     private readonly flags: SafetyFlagsService,
     private readonly photos: PhotosService,
+    private readonly videos: ProfileVideosService,
     private readonly claims: QueueClaimsService,
     @Inject(PHOTO_SCREENING_PROVIDER) private readonly provider: PhotoScreeningProvider,
+    @Inject(VIDEO_SCREENING_PROVIDER) private readonly videoProvider: VideoScreeningProvider,
     @InjectQueue(QUEUE_NAMES.moderation) private readonly queue: Queue<ScreenPhotoJob>,
   ) {}
 
@@ -105,6 +120,19 @@ export class PhotoScreeningService {
         kind: PhotoReviewKind.PROFILE,
         userId: event.userId,
         photoId: event.photoId,
+        storageKey: event.storageKey,
+        bucket: event.bucket,
+      }),
+    );
+  }
+
+  @OnEvent(VIDEO_EVENTS.uploaded)
+  async onVideoUploaded(event: VideoUploadedEvent): Promise<void> {
+    await this.safely(() =>
+      this.enqueue({
+        kind: PhotoReviewKind.VIDEO,
+        userId: event.userId,
+        videoId: event.videoId,
         storageKey: event.storageKey,
         bucket: event.bucket,
       }),
@@ -138,6 +166,16 @@ export class PhotoScreeningService {
           SafetyPriority.URGENT,
         );
       }
+      // MOD-71: the approved profile video is re-screened the same way.
+      const video = await this.prisma.profileVideo.findFirst({
+        where: { userId: event.reportedId, deletedAt: null, moderationStatus: PhotoModerationStatus.APPROVED },
+      });
+      if (video) {
+        await this.enqueue(
+          { kind: PhotoReviewKind.VIDEO, userId: video.userId, videoId: video.id, storageKey: video.storageKey, bucket: video.bucket },
+          SafetyPriority.URGENT,
+        );
+      }
     });
   }
 
@@ -148,10 +186,11 @@ export class PhotoScreeningService {
         userId: target.userId,
         photoId: target.photoId ?? null,
         messageId: target.messageId ?? null,
+        videoId: target.videoId ?? null,
         storageKey: target.storageKey,
         bucket: target.bucket,
         priority,
-        provider: this.provider.name,
+        provider: target.kind === PhotoReviewKind.VIDEO ? this.videoProvider.name : this.provider.name,
       },
     });
     await this.add(review);
@@ -204,6 +243,23 @@ export class PhotoScreeningService {
         await this.enqueue({ kind: PhotoReviewKind.PROFILE, userId: photo.userId, photoId: photo.id, storageKey: photo.storageKey, bucket: photo.bucket });
       }
     });
+    await this.safely(async () => {
+      const pending = await this.prisma.profileVideo.findMany({
+        where: { moderationStatus: PhotoModerationStatus.PENDING, deletedAt: null, createdAt: { lt: cutoff } },
+        select: { id: true, userId: true, storageKey: true, bucket: true },
+        take: 200,
+      });
+      const reviewed = pending.length
+        ? await this.prisma.photoReview.findMany({
+            where: { kind: PhotoReviewKind.VIDEO, videoId: { in: pending.map((v) => v.id) } },
+            select: { videoId: true },
+          })
+        : [];
+      const seen = new Set(reviewed.map((r) => r.videoId));
+      for (const video of pending.filter((v) => !seen.has(v.id))) {
+        await this.enqueue({ kind: PhotoReviewKind.VIDEO, userId: video.userId, videoId: video.id, storageKey: video.storageKey, bucket: video.bucket });
+      }
+    });
   }
 
   // ---- the job -----------------------------------------------------------
@@ -215,6 +271,7 @@ export class PhotoScreeningService {
   async run(reviewId: string, lastAttempt: boolean): Promise<void> {
     const review = await this.prisma.photoReview.findUnique({ where: { id: reviewId } });
     if (!review || review.status !== PhotoReviewStatus.SCREENING) return;
+    if (review.kind === PhotoReviewKind.VIDEO) return this.runVideo(review, lastAttempt);
 
     const prepared = await this.prepare(review, lastAttempt);
 
@@ -258,6 +315,25 @@ export class PhotoScreeningService {
       topConfidence: labels.length ? top : null,
       phash: prepared.phash,
       faceCount: faces,
+    });
+  }
+
+  /** MOD-71..73: labels for the whole clip from the video provider, classified like a photo's. */
+  private async runVideo(review: PhotoReview, lastAttempt: boolean): Promise<void> {
+    let labels: ScreeningLabel[] = [];
+    let outcome: Outcome;
+    try {
+      labels = (await this.videoProvider.screen({ storageKey: review.storageKey, bucket: review.bucket })).labels;
+      outcome = this.classify(labels);
+    } catch (error) {
+      if (!lastAttempt) throw error;
+      this.logger.warn(`Video screening ${review.id} failed after retries: ${(error as Error).message}`);
+      outcome = { status: PhotoReviewStatus.NEEDS_REVIEW, reason: SCREENING_REASONS.failed };
+    }
+    const top = labels.reduce((max, l) => Math.max(max, l.confidence), 0);
+    await this.decide(review, outcome, {
+      labels: labels as unknown as Prisma.InputJsonValue,
+      topConfidence: labels.length ? top : null,
     });
   }
 
@@ -440,6 +516,17 @@ export class PhotoScreeningService {
               : { moderationStatus: PhotoModerationStatus.REJECTED, rejectionReason: outcome.reason, moderatedAt: now },
         });
       }
+      if (review.videoId && outcome.status !== PhotoReviewStatus.NEEDS_REVIEW) {
+        const video = await tx.profileVideo.findUnique({ where: { id: review.videoId }, select: { moderationStatus: true } });
+        before = video?.moderationStatus ?? null;
+        await tx.profileVideo.updateMany({
+          where: { id: review.videoId, deletedAt: null },
+          data:
+            outcome.status === PhotoReviewStatus.APPROVED
+              ? { moderationStatus: PhotoModerationStatus.APPROVED, rejectionReason: null, moderatedAt: now }
+              : { moderationStatus: PhotoModerationStatus.REJECTED, rejectionReason: outcome.reason, moderatedAt: now },
+        });
+      }
       if (outcome.status !== PhotoReviewStatus.NEEDS_REVIEW) await this.claims.drop(QueueItemType.PHOTO, [review.id], tx);
       if (moderator) {
         await this.audit.record(
@@ -447,7 +534,7 @@ export class PhotoScreeningService {
             actorId: moderator.actorId,
             action: outcome.status === PhotoReviewStatus.APPROVED ? AdminAuditAction.PHOTO_APPROVE : AdminAuditAction.PHOTO_REJECT,
             entityType: AdminAuditEntity.PHOTO,
-            entityId: review.photoId ?? review.messageId,
+            entityId: review.photoId ?? review.videoId ?? review.messageId,
             before: { reviewStatus: review.status, photoStatus: before },
             after: { reviewStatus: outcome.status, reason: outcome.reason, reviewId: review.id, kind: review.kind, userId: review.userId },
             actorIp: moderator.meta.ip,
@@ -472,6 +559,7 @@ export class PhotoScreeningService {
       userId: review.userId,
       photoId: review.photoId,
       messageId: review.messageId,
+      videoId: review.videoId,
       status: outcome.status,
       automatic: !moderator,
     };
@@ -524,6 +612,7 @@ export class PhotoScreeningService {
         try {
           if (row.heldKey) await this.s3.deleteObject(row.heldKey, row.bucket);
           if (row.kind === PhotoReviewKind.PROFILE && row.photoId) await this.photos.removeRejected(row.photoId);
+          if (row.kind === PhotoReviewKind.VIDEO && row.videoId) await this.videos.removeRejected(row.videoId);
           await this.prisma.photoReview.update({ where: { id: row.id }, data: { purgedAt: new Date() } });
           purged++;
         } catch (error) {
@@ -568,6 +657,7 @@ export class PhotoScreeningService {
       priority: row.priority as SafetyPriority,
       photoId: row.photoId,
       messageId: row.messageId,
+      videoId: row.videoId,
       userId: row.userId,
       provider: row.provider,
       labels: (row.labels as unknown as ScreeningLabel[] | null) ?? [],

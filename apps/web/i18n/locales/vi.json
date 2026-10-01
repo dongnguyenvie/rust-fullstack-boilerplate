@@ -506,7 +506,8 @@
       "BIO": "Giới thiệu",
       "JOB_TITLE": "Công việc",
       "COMPANY": "Công ty",
-      "SCHOOL": "Trường học"
+      "SCHOOL": "Trường học",
+      "PROMPTS": "Câu hỏi gợi ý"
     },
     "queues": {
       "dashboard": {
@@ -655,7 +656,8 @@
         "rejectIntro": "Chọn lý do. Thành viên sẽ thấy \"Ảnh không được phép\".",
         "kind": {
           "PROFILE": "Hồ sơ",
-          "CHAT": "Trò chuyện"
+          "CHAT": "Trò chuyện",
+          "VIDEO": "Video"
         },
         "screeningReason": {
           "screening_failed": "Sàng lọc thất bại",
@@ -1637,7 +1639,11 @@
     "height": "{cm} cm",
     "about": "Giới thiệu",
     "interests": "Sở thích",
-    "verified": "Đã xác minh"
+    "verified": "Đã xác minh",
+    "videoLabel": "Video của {name}",
+    "spotifyArtists": "Nghệ sĩ hàng đầu của tôi trên Spotify",
+    "anthem": "Bài hát chủ đề của tôi",
+    "openInSpotify": "{name}, mở trong Spotify"
   },
   "profile": {
     "title": "Hồ sơ",
@@ -1692,7 +1698,9 @@
         "EMAIL": "Không được ghi địa chỉ email ở đây.",
         "SOCIAL_HANDLE": "Không được ghi tài khoản mạng xã hội ở đây."
       },
-      "ENTITLEMENT_REQUIRED": "Cài đặt này có trong gói Heart Flint Plus và Gold."
+      "ENTITLEMENT_REQUIRED": "Cài đặt này có trong gói Heart Flint Plus và Gold.",
+      "PROMPT_EMPTY": "Hãy viết câu trả lời, hoặc bỏ câu hỏi này.",
+      "INVALID_PROMPT": "Chọn tối đa 3 câu hỏi khác nhau trong danh sách."
     },
     "verification": {
       "verified": {
@@ -1706,6 +1714,90 @@
       "unverified": {
         "title": "Xác minh tài khoản",
         "body": "Hãy xác minh trong ứng dụng Heart Flint để nhận huy hiệu xanh."
+      }
+    },
+    "cancel": "Hủy",
+    "prompts": {
+      "title": "Câu hỏi gợi ý",
+      "hint": "Trả lời tối đa {max} câu hỏi. Chúng hiển thị xen giữa các ảnh của bạn.",
+      "add": "Thêm câu hỏi",
+      "remove": "Bỏ câu hỏi",
+      "moveUp": "Chuyển lên",
+      "moveDown": "Chuyển xuống",
+      "answerPlaceholder": "Câu trả lời của bạn",
+      "pickerTitle": "Chọn một câu hỏi",
+      "pickerIntro": "Câu hỏi bạn đã trả lời được làm mờ.",
+      "pickerSearch": "Tìm câu hỏi",
+      "pickerEmpty": "Không có câu hỏi phù hợp.",
+      "used": "Đã trả lời"
+    },
+    "video": {
+      "title": "Video",
+      "hint": "Một đoạn ngắn tối đa {seconds} giây (MP4, MOV hoặc WebM, tối đa {mb} MB). Video phát không tiếng sau ảnh đầu tiên.",
+      "add": "Thêm video",
+      "replace": "Thay video",
+      "delete": "Xóa video",
+      "deleteTitle": "Xóa video của bạn?",
+      "deleteBody": "Video sẽ bị gỡ khỏi hồ sơ ngay lập tức.",
+      "deleted": "Đã xóa video.",
+      "uploaded": "Đã tải video lên. Video hiển thị trên hồ sơ khi được duyệt.",
+      "uploading": "Đang tải lên… {percent}%",
+      "underReview": "Đang xét duyệt",
+      "underReviewHint": "Người khác sẽ thấy video khi nó được duyệt.",
+      "rejected": "Không được phép",
+      "reasons": {
+        "generic": "Video này vi phạm Nguyên tắc cộng đồng. Chỉ bạn thấy được; hãy thay hoặc xóa video.",
+        "nudity": "Video này có cảnh khỏa thân. Chỉ bạn thấy được; hãy thay hoặc xóa video.",
+        "sexual_content": "Video này có nội dung tình dục. Chỉ bạn thấy được; hãy thay hoặc xóa video.",
+        "violence": "Video này có cảnh bạo lực. Chỉ bạn thấy được; hãy thay hoặc xóa video.",
+        "hate_symbols": "Video này có biểu tượng thù ghét. Chỉ bạn thấy được; hãy thay hoặc xóa video.",
+        "drugs": "Video này có hình ảnh ma túy. Chỉ bạn thấy được; hãy thay hoặc xóa video.",
+        "contact_info": "Video này có thông tin liên hệ hoặc quảng cáo. Chỉ bạn thấy được; hãy thay hoặc xóa video."
+      },
+      "errors": {
+        "generic": "Có lỗi với video này. Hãy thử lại.",
+        "NETWORK": "Không có kết nối. Hãy thử lại.",
+        "UPLOAD_FAILED": "Tải lên thất bại. Hãy thử lại.",
+        "VIDEO_TYPE": "Hãy dùng video MP4, MOV hoặc WebM.",
+        "VIDEO_TOO_LARGE": "Video này lớn hơn {mb} MB.",
+        "VIDEO_TOO_LONG": "Video này dài hơn {seconds} giây.",
+        "VIDEO_UNREADABLE": "Trình duyệt không đọc được video này. Hãy thử tệp MP4.",
+        "VIDEO_INVALID": "Không dùng được video này. Hãy kiểm tra độ dài, dung lượng và định dạng."
+      }
+    },
+    "spotify": {
+      "title": "Spotify",
+      "hint": "Hiển thị nghệ sĩ yêu thích và bài hát chủ đề trên hồ sơ của bạn.",
+      "connectedHint": "Đã kết nối.",
+      "connectedAs": "Đã kết nối với tên {name}.",
+      "connect": "Kết nối Spotify",
+      "disconnect": "Ngắt kết nối",
+      "disconnectTitle": "Ngắt kết nối Spotify?",
+      "disconnectBody": "Nghệ sĩ yêu thích và bài hát chủ đề sẽ bị gỡ khỏi hồ sơ. Bạn cũng có thể gỡ Heart Flint trong mục Ứng dụng của tài khoản Spotify.",
+      "disconnected": "Đã ngắt kết nối Spotify.",
+      "topArtists": "Nghệ sĩ hàng đầu",
+      "noArtists": "Chưa có nghệ sĩ hàng đầu. Hãy nghe thêm và họ sẽ xuất hiện ở đây.",
+      "anthem": "Bài hát chủ đề của tôi",
+      "chooseAnthem": "Chọn bài hát chủ đề",
+      "changeAnthem": "Đổi bài hát chủ đề",
+      "clearAnthem": "Bỏ bài hát chủ đề",
+      "anthemSaved": "Đã lưu bài hát chủ đề.",
+      "pickerTitle": "Chọn bài hát chủ đề",
+      "yourTopTracks": "Các bài bạn nghe nhiều nhất, hoặc tìm bất kỳ bài hát nào.",
+      "searchResults": "Kết quả tìm kiếm",
+      "searchPlaceholder": "Tìm bài hát",
+      "currentAnthem": "Bài hát chủ đề hiện tại",
+      "noTracks": "Không tìm thấy bài hát.",
+      "result": {
+        "connected": "Đã kết nối Spotify.",
+        "denied": "Spotify chưa được kết nối.",
+        "failed": "Không kết nối được Spotify. Hãy thử lại."
+      },
+      "errors": {
+        "generic": "Có lỗi với Spotify. Hãy thử lại.",
+        "NETWORK": "Không có kết nối. Hãy thử lại.",
+        "SPOTIFY_NOT_CONNECTED": "Spotify không còn được kết nối. Hãy kết nối lại.",
+        "SPOTIFY_UNAVAILABLE": "Spotify hiện không phản hồi. Hãy thử lại sau."
       }
     }
   },

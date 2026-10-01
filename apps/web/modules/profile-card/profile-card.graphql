@@ -31,4 +31,40 @@ fragment DeckCardFields on DeckCard {
     id
     url
   }
+  prompts {
+    key
+    answer
+  }
+  video {
+    id
+    url
+    durationMs
+    width
+    height
+  }
+  spotify {
+    topArtists {
+      ...SpotifyArtistFields
+    }
+    anthem {
+      ...SpotifyTrackFields
+    }
+  }
+}
+
+# PRO-165: links are built by the server from the Spotify id.
+fragment SpotifyArtistFields on SpotifyArtistOutput {
+  id
+  name
+  imageUrl
+  spotifyUrl
+}
+
+fragment SpotifyTrackFields on SpotifyTrackOutput {
+  id
+  title
+  artists
+  imageUrl
+  previewUrl
+  spotifyUrl
 }

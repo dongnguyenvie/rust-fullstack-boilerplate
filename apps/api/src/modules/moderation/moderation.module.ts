@@ -10,12 +10,15 @@ import { ChatsModule } from '../chats/chats.module';
 import { MatchesModule } from '../matches/matches.module';
 import { PhotosModule } from '../photos/photos.module';
 import { SafetyModule } from '../safety/safety.module';
-import { PhotoScreeningProviderName } from './moderation.constants';
+import { PhotoScreeningProviderName, VideoScreeningProviderName } from './moderation.constants';
 import { ModerationResolver } from './moderation.resolver';
 import { AppealResolver } from './appeal.resolver';
 import { PHOTO_SCREENING_PROVIDER } from './providers/photo-screening.provider';
 import { RekognitionProvider } from './providers/rekognition.provider';
 import { StubProvider } from './providers/stub.provider';
+import { RekognitionVideoProvider } from './providers/rekognition-video.provider';
+import { StubVideoProvider } from './providers/stub-video.provider';
+import { VIDEO_SCREENING_PROVIDER } from './providers/video-screening.provider';
 import { FACE_VERIFICATION_PROVIDER } from './providers/face-verification.provider';
 import { RekognitionFaceVerificationProvider } from './providers/rekognition-face-verification.provider';
 import { StubFaceVerificationProvider } from './providers/stub-face-verification.provider';
@@ -59,6 +62,20 @@ import { ReportQueueService } from './services/report-queue.service';
           : PhotoScreeningProviderName.STUB;
         const name = config.get<string>('PHOTO_SCREENING_PROVIDER') || fallback;
         return name === PhotoScreeningProviderName.REKOGNITION ? rekognition : stub;
+      },
+    },
+    StubVideoProvider,
+    RekognitionVideoProvider,
+    {
+      // MOD-72: `stub` by default outside production, `rekognition` in production.
+      provide: VIDEO_SCREENING_PROVIDER,
+      inject: [ConfigService, StubVideoProvider, RekognitionVideoProvider],
+      useFactory: (config: ConfigService, stub: StubVideoProvider, rekognition: RekognitionVideoProvider) => {
+        const fallback = config.get<boolean>('env.isProduction')
+          ? VideoScreeningProviderName.REKOGNITION
+          : VideoScreeningProviderName.STUB;
+        const name = config.get<string>('VIDEO_SCREENING_PROVIDER') || fallback;
+        return name === VideoScreeningProviderName.REKOGNITION ? rekognition : stub;
       },
     },
     StubFaceVerificationProvider,

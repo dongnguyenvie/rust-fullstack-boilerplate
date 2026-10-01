@@ -27,6 +27,10 @@ export const MyProfileFields = graphql(`
     diet
     zodiac
     religion
+    prompts {
+      key
+      answer
+    }
     showGender
     showRecentlyActive
     hideAge
@@ -133,6 +137,32 @@ export const MyCardPreviewQuery = graphql(`
       religion
       recentlyActive
       verified
+      prompts {
+        key
+        answer
+      }
+      video {
+        id
+        url
+        durationMs
+        width
+        height
+      }
+      spotify {
+        topArtists {
+          id
+          name
+          imageUrl
+          spotifyUrl
+        }
+        anthem {
+          id
+          title
+          artists
+          imageUrl
+          spotifyUrl
+        }
+      }
     }
   }
 `);

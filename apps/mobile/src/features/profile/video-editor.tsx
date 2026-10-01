@@ -1,0 +1,88 @@
+import { PROFILE_VIDEO_LIMITS } from '@repo/core';
+import { Film, RefreshCw, Trash2 } from 'lucide-react-native';
+import { ActivityIndicator, Alert, Pressable, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { Button } from '@/components/ui/button';
+import { Text } from '@/components/ui/text';
+import { LoopingVideo } from '@/features/profile-card';
+import { useProfileVideo } from './use-profile-media';
+
+const BRAND = '#7444C0';
+
+const KNOWN_ERRORS = new Set(['NETWORK', 'VIDEO_INVALID', 'VIDEO_TYPE', 'VIDEO_TOO_LONG', 'VIDEO_TOO_LARGE']);
+
+/**
+ * PRO-154: the clip with its moderation status, Replace and Delete; empty state "Add a video".
+ * Uploads and deletes apply at once, outside the form Save.
+ */
+export function VideoEditor() {
+  const { t } = useTranslation();
+  const { video, loading, upload, removing, errorCode, pickAndUpload, remove } = useProfileVideo();
+  const busy = upload !== null || removing;
+  const seconds = PROFILE_VIDEO_LIMITS.maxDurationMs / 1000;
+  const megabytes = PROFILE_VIDEO_LIMITS.maxBytes / (1024 * 1024);
+
+  const confirmDelete = () =>
+    Alert.alert(t('profile.edit.video.deleteTitle'), t('profile.edit.video.deleteBody'), [
+      { text: t('photos.cancel'), style: 'cancel' },
+      { text: t('profile.edit.video.delete'), style: 'destructive', onPress: () => void remove() },
+    ]);
+
+  if (loading) return <ActivityIndicator color={BRAND} />;
+
+  return (
+    <View className="gap-3">
+      <Text className="text-sm text-muted-foreground">{t('profile.edit.video.hint', { seconds, megabytes })}</Text>
+      {video ? (
+        <View className="w-2/3 self-center">
+          <LoopingVideo key={video.id} url={video.url} width={video.width} height={video.height} className="rounded-card" />
+          {video.moderationStatus === 'PENDING' ? (
+            <View className="absolute bottom-2 left-2 rounded-full bg-black/60 px-2 py-0.5">
+              <Text className="text-xs text-white">{t('profile.edit.video.underReview')}</Text>
+            </View>
+          ) : null}
+          {video.moderationStatus === 'REJECTED' ? (
+            <View className="absolute inset-0 items-center justify-center gap-1 rounded-card bg-black/60 p-3">
+              <Text className="text-center font-semibold text-white">{t('profile.edit.video.rejected')}</Text>
+              {video.rejectionReason ? <Text className="text-center text-xs text-white/80">{video.rejectionReason}</Text> : null}
+            </View>
+          ) : null}
+        </View>
+      ) : upload ? null : (
+        <Pressable
+          className="aspect-[3/4] w-2/3 items-center justify-center gap-2 self-center rounded-card border-2 border-dashed border-input bg-muted"
+          onPress={() => void pickAndUpload()}
+          aria-label={t('profile.edit.video.add')}
+        >
+          <Film size={28} color={BRAND} />
+          <Text className="font-semibold text-brand">{t('profile.edit.video.add')}</Text>
+        </Pressable>
+      )}
+      {upload ? (
+        <View className="gap-1.5">
+          <Text className="text-sm text-muted-foreground">{t('profile.edit.video.uploading', { percent: Math.round(upload.progress * 100) })}</Text>
+          <View className="h-1.5 overflow-hidden rounded-full bg-muted">
+            <View className="h-full bg-brand" style={{ width: `${Math.round(upload.progress * 100)}%` }} />
+          </View>
+        </View>
+      ) : null}
+      {errorCode ? (
+        <Text className="text-sm text-pass">
+          {t(`profile.edit.video.errors.${KNOWN_ERRORS.has(errorCode) ? errorCode : 'UNKNOWN'}`, { seconds, megabytes })}
+        </Text>
+      ) : null}
+      {video ? (
+        <View className="flex-row gap-3">
+          <Button variant="outline" className="flex-1" onPress={() => void pickAndUpload()} disabled={busy}>
+            <RefreshCw size={16} color={BRAND} />
+            <Text>{t('profile.edit.video.replace')}</Text>
+          </Button>
+          <Button variant="outline" className="flex-1" onPress={confirmDelete} disabled={busy}>
+            {removing ? <ActivityIndicator color={BRAND} /> : <Trash2 size={16} color={BRAND} />}
+            <Text>{t('profile.edit.video.delete')}</Text>
+          </Button>
+        </View>
+      ) : null}
+    </View>
+  );
+}

@@ -1,7 +1,16 @@
 import { Field, ID, Int, ObjectType } from '@nestjs/graphql';
 import { Smoking, Drinking, Workout, Pets, Diet, Zodiac, Religion, Gender, LookingFor } from '@repo/core';
 import { PhotoOutput } from '@modules/photos/dtos/photo.dto';
+import { ProfileVideoOutput } from '@modules/photos/dtos/profile-video.dto';
 import { Place } from '@modules/users/passport';
+import { PublicSpotify } from '../spotify/dtos/spotify.dto';
+
+/** PRO-141: one answered prompt; the question text comes from `PROFILE_PROMPTS` in `@repo/core`. */
+@ObjectType()
+export class ProfilePromptAnswer {
+  @Field() key: string;
+  @Field() answer: string;
+}
 
 /** The signed-in member's own profile fields (PRO-30..37) and pause state (PRO-60). */
 @ObjectType()
@@ -22,6 +31,8 @@ export class MyProfile {
   @Field(() => Diet, { nullable: true }) diet: Diet | null;
   @Field(() => Zodiac, { nullable: true }) zodiac: Zodiac | null;
   @Field(() => Religion, { nullable: true }) religion: Religion | null;
+  /** PRO-142: in display order. */
+  @Field(() => [ProfilePromptAnswer]) prompts: ProfilePromptAnswer[];
   @Field() showGender: boolean;
   /** DIS-82: show (and see) the recently-active dot. */
   @Field() showRecentlyActive: boolean;
@@ -68,6 +79,12 @@ export class PublicProfile {
   @Field(() => Diet, { nullable: true }) diet: Diet | null;
   @Field(() => Zodiac, { nullable: true }) zodiac: Zodiac | null;
   @Field(() => Religion, { nullable: true }) religion: Religion | null;
+  /** PRO-142, PRO-143: in display order, shown between photos. */
+  @Field(() => [ProfilePromptAnswer]) prompts: ProfilePromptAnswer[];
+  /** PRO-153: the approved video only, else null. */
+  @Field(() => ProfileVideoOutput, { nullable: true }) video: ProfileVideoOutput | null;
+  /** PRO-165: top artists and anthem when Spotify is connected. */
+  @Field(() => PublicSpotify, { nullable: true }) spotify: PublicSpotify | null;
   /** Only when the member chose to show it (PRO-5). */
   @Field(() => Gender, { nullable: true }) gender: Gender | null;
   /** DIS-81: active within the last 24 h and both sides show activity; never the timestamp. */

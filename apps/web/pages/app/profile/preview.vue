@@ -8,7 +8,8 @@ import { useMyPhotos } from '~/modules/photos/composables/use-my-photos';
 definePageMeta({ layout: 'app', wide: true });
 
 /**
- * PRO-40: my card and full profile exactly as the deck shows them. Phones see
+ * PRO-40: my card and full profile exactly as the deck shows them (prompts,
+ * an approved video and Spotify included, PRO-143..166). Phones see
  * the card and open the full profile from it; from `lg` up both sit side by side.
  */
 const { t } = useI18n();

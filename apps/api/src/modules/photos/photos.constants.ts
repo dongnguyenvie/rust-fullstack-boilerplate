@@ -36,11 +36,25 @@ export interface PhotoUploadedEvent {
   moderationStatus: PhotoModerationStatus;
 }
 
+/** PRO-151: a video row was created from a confirmed upload; moderation screens it (MOD-71). */
+export const VIDEO_EVENTS = {
+  uploaded: 'video.uploaded',
+} as const;
+
+export interface VideoUploadedEvent {
+  videoId: string;
+  userId: string;
+  storageKey: string;
+  bucket: string;
+}
+
 /** Error codes from the profile spec (PRO-20..23). */
 export const PHOTO_ERRORS = {
   max: 'PHOTOS_MAX',
   min: 'PHOTOS_MIN',
   invalid: 'PHOTO_INVALID',
   invalidOrder: 'INVALID_ORDER',
+  /** PRO-150 */
+  videoInvalid: 'VIDEO_INVALID',
   notFound: 'NOT_FOUND',
 } as const;

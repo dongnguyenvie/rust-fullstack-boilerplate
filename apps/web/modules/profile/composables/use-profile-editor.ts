@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from 'villus';
-import { findContactInfo, PROFILE_LIMITS } from '@repo/core';
+import { findContactInfo, PROFILE_LIMITS, PROMPT_LIMITS } from '@repo/core';
 import {
   ProfileEditorDocument,
   UpdateProfileBasicsDocument,
@@ -14,6 +14,7 @@ import {
   PROFILE_TEXT_FIELDS,
   toForm,
   toProfileInput,
+  type ProfileErrorKey,
   type ProfileFieldKey,
   type ProfileForm,
 } from '../profile-form';
@@ -25,11 +26,12 @@ export interface FieldError {
 }
 
 /** API error codes that belong to one field; anything else is a form-level error. */
-function fieldOf(failure: AuthFailure): ProfileFieldKey | null {
+function fieldOf(failure: AuthFailure): ProfileErrorKey | null {
   const field = failure.extras.field;
   if ((failure.code === 'TEXT_CONTACT_INFO' || failure.code === 'INVALID_PROFILE_FIELD') && typeof field === 'string') {
-    return field as ProfileFieldKey;
+    return field as ProfileErrorKey;
   }
+  if (failure.code === 'INVALID_PROMPT') return 'prompts';
   if (failure.code === 'INVALID_INTEREST') return 'interests';
   if (failure.code === 'INVALID_FIRST_NAME') return 'firstName';
   return null;
@@ -46,7 +48,7 @@ export function useProfileEditor() {
   const profile = ref<MyProfileFieldsFragment | null>(null);
   const form = ref<ProfileForm | null>(null);
   const saved = ref<string>('');
-  const serverErrors = ref<Partial<Record<ProfileFieldKey, FieldError>>>({});
+  const serverErrors = ref<Partial<Record<ProfileErrorKey, FieldError>>>({});
   const formError = ref<string | null>(null);
   const loadFailed = ref(false);
 
@@ -78,7 +80,7 @@ export function useProfileEditor() {
 
   /** Local checks, shown while typing; a server error on a field wins until that field changes. */
   const localErrors = computed(() => {
-    const errors: Partial<Record<ProfileFieldKey, FieldError>> = {};
+    const errors: Partial<Record<ProfileErrorKey, FieldError>> = {};
     const f = form.value;
     if (!f) return errors;
     if (!isValidFirstName(f.firstName)) errors.firstName = { code: 'INVALID_FIRST_NAME' };
@@ -101,19 +103,31 @@ export function useProfileEditor() {
       }
     }
     if (f.interests.length > PROFILE_LIMITS.interestsMax) errors.interests = { code: 'INVALID_INTEREST' };
+    // PRO-141: 1–150 characters, text rules apply.
+    if (f.prompts.length > PROMPT_LIMITS.answersMax) errors.prompts = { code: 'INVALID_PROMPT' };
+    f.prompts.forEach((prompt, i) => {
+      const key = `prompts.${i}` as const;
+      if (charCount(prompt.answer) === 0) errors[key] = { code: 'PROMPT_EMPTY' };
+      else if (charCount(prompt.answer) > PROMPT_LIMITS.answerMax) errors[key] = { code: 'TOO_LONG', params: { max: PROMPT_LIMITS.answerMax } };
+      else {
+        const rule = findContactInfo(prompt.answer);
+        if (rule) errors[key] = { code: 'TEXT_CONTACT_INFO', params: { rule } };
+      }
+    });
     return errors;
   });
 
   const errors = computed(() => ({ ...localErrors.value, ...serverErrors.value }));
   const canSave = computed(() => dirty.value && !saving.value && Object.keys(localErrors.value).length === 0);
 
-  /** Drops a server error once the member edits that field. */
+  /** Drops a server error once the member edits that field (a prompt error: that row, or any reorder). */
   watch(
-    () => form.value && { ...form.value, interests: [...form.value.interests] },
+    () => form.value && (JSON.parse(JSON.stringify(form.value)) as ProfileForm),
     (next, previous) => {
       if (!next || !previous) return;
-      for (const key of Object.keys(serverErrors.value) as ProfileFieldKey[]) {
-        if (JSON.stringify(next[key]) !== JSON.stringify(previous[key])) delete serverErrors.value[key];
+      for (const key of Object.keys(serverErrors.value) as ProfileErrorKey[]) {
+        const field = (key.startsWith('prompts.') ? 'prompts' : key) as ProfileFieldKey;
+        if (JSON.stringify(next[field]) !== JSON.stringify(previous[field])) delete serverErrors.value[key];
       }
     },
   );
@@ -127,7 +141,7 @@ export function useProfileEditor() {
 
   async function save(): Promise<boolean> {
     const f = form.value;
-    if (!f || !me.value || !canSave.value) return false;
+    if (!f || !me.value || !profile.value || !canSave.value) return false;
     formError.value = null;
     serverErrors.value = {};
 
@@ -137,7 +151,7 @@ export function useProfileEditor() {
 
     // Profile fields first: nothing is stored when one fails (PRO-38a), so a
     // refusal there leaves the name untouched as well.
-    const result = await updateProfile.execute({ input: toProfileInput(f) });
+    const result = await updateProfile.execute({ input: toProfileInput(f, profile.value) });
     if (result.error || !result.data) {
       fail(result.error!);
       return false;

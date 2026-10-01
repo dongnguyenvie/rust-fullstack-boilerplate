@@ -56,6 +56,8 @@ export class PhotoQueueItem {
   @Field(() => SafetyPriority) priority: SafetyPriority;
   @Field(() => ID, { nullable: true }) photoId: string | null;
   @Field(() => ID, { nullable: true }) messageId: string | null;
+  /** MOD-71: set for kind `VIDEO`; `imageUrl` is then the clip. */
+  @Field(() => ID, { nullable: true }) videoId: string | null;
   @Field(() => ID) userId: string;
   @Field(() => String) provider: string;
   @Field(() => [PhotoLabel]) labels: PhotoLabel[];

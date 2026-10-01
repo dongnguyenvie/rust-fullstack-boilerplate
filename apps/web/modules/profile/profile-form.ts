@@ -23,6 +23,14 @@ export interface ProfileForm {
   lookingFor: LookingFor | null;
   /** PRO-80; null = prefer not to say. */
   lifestyle: Lifestyle;
+  /** PRO-141: up to 3 answered prompts, in display order. */
+  prompts: PromptAnswer[];
+}
+
+/** One answered prompt as the form holds it (key from the core catalog, PRO-140). */
+export interface PromptAnswer {
+  key: string;
+  answer: string;
 }
 
 /** Text fields that the contact-info rules (PRO-70..74) apply to, with their limits. */
@@ -34,6 +42,9 @@ export const PROFILE_TEXT_FIELDS = [
 ] as const;
 
 export type ProfileFieldKey = keyof ProfileForm;
+
+/** Where an error lands: a form field, or one prompt row (`prompts.<index>`, PRO-142). */
+export type ProfileErrorKey = ProfileFieldKey | `prompts.${number}`;
 
 export function toForm(me: ProfileMeFragment, profile: MyProfileFieldsFragment): ProfileForm {
   return {
@@ -60,11 +71,15 @@ export function toForm(me: ProfileMeFragment, profile: MyProfileFieldsFragment):
       zodiac: profile.zodiac ?? null,
       religion: profile.religion ?? null,
     },
+    prompts: profile.prompts.map(({ key, answer }) => ({ key, answer })),
   };
 }
 
-/** `updateProfile` input: every field sent, empty strings clear (PRO-38a). */
-export function toProfileInput(form: ProfileForm): UpdateProfileInput {
+/**
+ * `updateProfile` input: every field sent, empty strings clear (PRO-38a).
+ * Prompts replace the whole list, so they go only when the list changed (PRO-144).
+ */
+export function toProfileInput(form: ProfileForm, saved: MyProfileFieldsFragment): UpdateProfileInput {
   const height = form.heightCm.trim();
   return {
     bio: form.bio,
@@ -80,7 +95,12 @@ export function toProfileInput(form: ProfileForm): UpdateProfileInput {
     hideAge: form.hideAge,
     hideDistance: form.hideDistance,
     incognito: form.incognito,
+    ...(promptsChanged(form.prompts, saved.prompts) ? { prompts: form.prompts.map(({ key, answer }) => ({ key, answer })) } : {}),
   };
+}
+
+function promptsChanged(next: readonly PromptAnswer[], saved: readonly PromptAnswer[]): boolean {
+  return next.length !== saved.length || next.some((item, i) => item.key !== saved[i]!.key || item.answer !== saved[i]!.answer);
 }
 
 /** Number of characters as the API counts them (code points). */

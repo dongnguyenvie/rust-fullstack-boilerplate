@@ -27,3 +27,31 @@ model Photo {
   @@index([moderationStatus, createdAt])
   @@map("photos")
 }
+
+// PRO-150..154: one profile video per member, bytes in a `File` (feature
+// PROFILE_VIDEO). Screened like photos (MOD-71); a new upload soft-deletes the
+// previous row. No relation to User; account purge deletes by user_id.
+model ProfileVideo {
+  id               String    @id @default(uuid(7)) @db.Uuid
+  userId           String    @map("user_id") @db.Uuid
+  fileId           String    @unique @map("file_id") @db.Uuid
+  storageKey       String    @map("storage_key")
+  bucket           String
+  contentType      String    @map("content_type")
+  sizeBytes        Int       @map("size_bytes")
+  /// Client-measured (PRO-151), ≤ 15 000.
+  durationMs       Int       @map("duration_ms")
+  width            Int
+  height           Int
+  /// PENDING | APPROVED | REJECTED
+  moderationStatus String    @default("PENDING") @map("moderation_status")
+  rejectionReason  String?   @map("rejection_reason")
+  moderatedAt      DateTime? @map("moderated_at") @db.Timestamptz(6)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt        DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  @@index([userId, deletedAt])
+  @@index([moderationStatus, createdAt])
+  @@map("profile_videos")
+}

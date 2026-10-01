@@ -10,7 +10,7 @@ import { DataExportService } from '../services/data-export.service';
 /**
  * ACC-61: 30 days after deletion, removes the member's data for good.
  *
- * Deleted here: photos (rows and storage objects, and every other file the
+ * Deleted here: photos and the profile video (rows and storage objects, and every other file the
  * member uploaded), identities, sessions, consent rows, and the onboarding
  * fields. The user row itself stays as an anonymised tombstone so reports,
  * ban-list entries, underage blocks and audit entries keep their reference.
@@ -54,6 +54,7 @@ export class AccountPurgeJob {
 
     await this.prisma.$transaction(async (tx) => {
       await tx.photo.deleteMany({ where: { userId } });
+      await tx.profileVideo.deleteMany({ where: { userId } });
       await tx.file.deleteMany({ where: { ownerUserId: userId } });
       await tx.session.deleteMany({ where: { userId } });
       await tx.identity.deleteMany({ where: { userId } });

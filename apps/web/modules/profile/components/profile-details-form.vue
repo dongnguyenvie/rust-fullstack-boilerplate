@@ -6,7 +6,7 @@ import type { useProfileEditor } from '../composables/use-profile-editor';
 import { charCount } from '../profile-form';
 
 /**
- * The profile fields (PRO-3, PRO-5, PRO-30..36, lifestyle PRO-85). Errors show under their
+ * The profile fields (PRO-3, PRO-5, PRO-30..36, lifestyle PRO-85, prompts PRO-144). Errors show under their
  * field: local checks while typing, API refusals after save.
  */
 const props = defineProps<{ editor: ReturnType<typeof useProfileEditor> }>();
@@ -83,6 +83,11 @@ function toggleLookingFor(value: LookingFor) {
         aria-describedby="profile-bio-error"
       />
       <ProfileFieldError id="profile-bio-error" :error="errors.bio" />
+    </section>
+
+    <section class="flex flex-col gap-2">
+      <Label>{{ $t('profile.prompts.title') }}</Label>
+      <ProfilePromptsEditor v-model="form.prompts" :errors="errors" />
     </section>
 
     <section class="flex flex-col gap-2">

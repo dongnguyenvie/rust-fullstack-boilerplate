@@ -1,10 +1,12 @@
 import { registerEnumType } from '@nestjs/graphql';
 import { ReportResolution, ReportStatus, SafetyPriority } from '../safety/safety.constants';
 
-/** What a `PhotoReview` screens (MOD-3, MOD-11). */
+/** What a `PhotoReview` screens (MOD-3, MOD-11, MOD-71). */
 export enum PhotoReviewKind {
   PROFILE = 'PROFILE',
   CHAT = 'CHAT',
+  /** MOD-71: a profile video. */
+  VIDEO = 'VIDEO',
 }
 
 /** Queue state of one screening; the photo's public status stays `PENDING` while `NEEDS_REVIEW` (PRO-24). */
@@ -38,15 +40,17 @@ export enum ClearableField {
   JOB_TITLE = 'JOB_TITLE',
   COMPANY = 'COMPANY',
   SCHOOL = 'SCHOOL',
+  /** PRO-145: every prompt answer (rows in `profile_prompts`, not a column). */
+  PROMPTS = 'PROMPTS',
 }
 
-/** `profiles` column behind each `ClearableField`. */
+/** `profiles` column behind each text `ClearableField`. */
 export const CLEARABLE_COLUMN = {
   [ClearableField.BIO]: 'bio',
   [ClearableField.JOB_TITLE]: 'jobTitle',
   [ClearableField.COMPANY]: 'company',
   [ClearableField.SCHOOL]: 'school',
-} as const satisfies Record<ClearableField, string>;
+} as const satisfies Record<Exclude<ClearableField, ClearableField.PROMPTS>, string>;
 
 /** MOD-12: what a claim holds. */
 export enum QueueItemType {
@@ -88,12 +92,24 @@ export enum AppealDecision {
   OVERTURN = 'OVERTURN',
 }
 
+/** MOD-72: `VIDEO_SCREENING_PROVIDER`. */
+export enum VideoScreeningProviderName {
+  STUB = 'stub',
+  REKOGNITION = 'rekognition',
+}
+
+/** MOD-73: Rekognition video moderation polling. */
+export const VIDEO_SCREENING_RULES = {
+  pollIntervalMs: 5_000,
+  timeoutMs: 5 * 60 * 1000,
+} as const;
+
 export enum PhotoScreeningProviderName {
   STUB = 'stub',
   REKOGNITION = 'rekognition',
 }
 
-registerEnumType(PhotoReviewKind, { name: 'PhotoReviewKind', description: 'Profile or chat photo (MOD-11)' });
+registerEnumType(PhotoReviewKind, { name: 'PhotoReviewKind', description: 'Profile photo, chat photo or profile video (MOD-11, MOD-71)' });
 registerEnumType(PhotoReviewStatus, { name: 'PhotoReviewStatus', description: 'Screening state of a photo (MOD-3..6)' });
 registerEnumType(PhotoDecision, { name: 'PhotoDecision', description: 'Moderator decision on a queued photo' });
 registerEnumType(ModerationActionType, { name: 'ModerationActionType', description: 'Sanction or its lifting (moderation.md Actions)' });
@@ -205,6 +221,7 @@ export interface PhotoDecidedEvent {
   userId: string;
   photoId: string | null;
   messageId: string | null;
+  videoId: string | null;
   status: PhotoReviewStatus;
   automatic: boolean;
 }
