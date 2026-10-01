@@ -1,6 +1,7 @@
 import '../global.css';
 import '@/features/i18n';
 
+import { registerGlobals } from '@livekit/react-native';
 import { PortalHost } from '@rn-primitives/portal';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -20,6 +21,8 @@ import { GraphqlProvider, refreshSession } from '@/lib/graphql';
 import { initSentry, useObservability, wrapWithSentry } from '@/lib/observability';
 
 initSentry();
+// WebRTC globals for LiveKit video calls (CHA-104); once, before any room is created.
+registerGlobals();
 
 // NativeWind's css-interop reads `ImageBackground` from react-native at import time; the dev toast covers bottom buttons.
 LogBox.ignoreLogs(['ImageBackground is deprecated']);
@@ -57,6 +60,7 @@ function RootStack() {
         <Stack.Screen name="paywall" options={{ presentation: 'modal' }} />
         <Stack.Screen name="store" options={{ presentation: 'modal' }} />
         <Stack.Screen name="match" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
+        <Stack.Screen name="call/[callId]" options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }} />
       </Stack.Protected>
       </Stack>
     </>

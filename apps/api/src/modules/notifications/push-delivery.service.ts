@@ -7,6 +7,7 @@ import { DevicePlatform, MemberStatus, SwipeAction } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
 import { JOB_NAMES, QUEUE_NAMES } from '@modules/@queue/core';
+import { CallStatus } from '@modules/chats/calls.constants';
 import { ChatsService } from '@modules/chats/chats.service';
 import { BLOCK_CHECKER, type BlockChecker } from '@modules/profiles';
 import {
@@ -29,6 +30,9 @@ const PREFERENCE_FIELD = {
   [NotificationType.SUPER_LIKE]: 'superLike',
   // MAT-65: the expiry reminder follows the new-match toggle.
   [NotificationType.MATCH_EXPIRING]: 'newMatch',
+  // CHA-116, CHA-117: calls follow the new-message toggle.
+  [NotificationType.INCOMING_CALL]: 'newMessage',
+  [NotificationType.MISSED_CALL]: 'newMessage',
 } as const;
 
 /**
@@ -67,15 +71,21 @@ export class PushDeliveryService {
     const badge = await this.badge(job.recipientId);
     const target = this.target(job);
 
+    const ringing = job.type === NotificationType.INCOMING_CALL;
     const messages: ExpoPushMessage[] = valid.map((t) => ({
       to: t.token,
       title: text.title,
       body: text.body,
       sound: 'default',
       badge,
-      data: { type: job.type, matchId: job.matchId, conversationId: job.conversationId, url: target },
-      ...(t.platform === DevicePlatform.ANDROID && {
-        channelId: job.type === NotificationType.NEW_MESSAGE ? ANDROID_CHANNELS.messages : ANDROID_CHANNELS.matches,
+      data: { type: job.type, matchId: job.matchId, conversationId: job.conversationId, callId: job.callId, url: target },
+      ...(t.platform === DevicePlatform.ANDROID && { channelId: this.channel(job.type) }),
+      // CHA-116: rings now or never.
+      ...(ringing && {
+        priority: 'high' as const,
+        ttl: NOTIFICATION_LIMITS.incomingCallTtlS,
+        interruptionLevel: 'time-sensitive' as const,
+        collapseId: job.callId,
       }),
       // NTF-3: a newer push in the same conversation replaces the earlier one.
       ...(job.type === NotificationType.NEW_MESSAGE && job.conversationId && { collapseId: job.conversationId }),
@@ -162,7 +172,11 @@ export class PushDeliveryService {
       });
       return !written;
     }
-    if (job.type === NotificationType.NEW_MESSAGE) {
+    if (job.type === NotificationType.INCOMING_CALL) {
+      const call = await this.prisma.callSession.findUnique({ where: { id: job.callId }, select: { status: true } });
+      return call?.status === CallStatus.RINGING;
+    }
+    if (job.type === NotificationType.NEW_MESSAGE || job.type === NotificationType.MISSED_CALL) {
       const conversation = await this.prisma.conversation.findUnique({
         where: { id: job.conversationId },
         select: { closedAt: true, matchId: true },
@@ -203,9 +217,16 @@ export class PushDeliveryService {
     }
   }
 
+  private channel(type: NotificationType): string {
+    if (type === NotificationType.INCOMING_CALL) return ANDROID_CHANNELS.calls;
+    if (type === NotificationType.NEW_MESSAGE || type === NotificationType.MISSED_CALL) return ANDROID_CHANNELS.messages;
+    return ANDROID_CHANNELS.matches;
+  }
+
   private target(job: PushJob): string {
     if (job.type === NotificationType.NEW_MATCH || job.type === NotificationType.MATCH_EXPIRING) return deepLink.match(job.matchId!);
-    if (job.type === NotificationType.NEW_MESSAGE) return deepLink.chat(job.conversationId!);
+    if (job.type === NotificationType.INCOMING_CALL) return deepLink.call(job.callId!);
+    if (job.type === NotificationType.NEW_MESSAGE || job.type === NotificationType.MISSED_CALL) return deepLink.chat(job.conversationId!);
     return deepLink.discover();
   }
 }

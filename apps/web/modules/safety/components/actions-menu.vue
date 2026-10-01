@@ -5,7 +5,8 @@ import type { SafetyTarget } from '../safety-types';
 /**
  * The "…" menu with Block and Report (SAF-1, SAF-9) for the full profile,
  * the match page and the chat header. `select` fires before the dialog
- * opens, so a sheet around the menu can close first.
+ * opens, so a sheet around the menu can close first. The default slot puts
+ * extra items above them (the chat's video call switch, CHA-100).
  */
 const props = defineProps<{ target: SafetyTarget }>();
 const emit = defineEmits<{ select: [] }>();
@@ -29,6 +30,10 @@ function choose(kind: 'block' | 'report') {
       </Button>
     </DropdownMenuTrigger>
     <DropdownMenuContent align="end" class="min-w-44">
+      <template v-if="$slots.default">
+        <slot />
+        <DropdownMenuSeparator />
+      </template>
       <DropdownMenuItem class="text-destructive focus:text-destructive" @select="choose('report')">
         <Flag class="size-4" />
         {{ $t('safety.report.action', { name }) }}

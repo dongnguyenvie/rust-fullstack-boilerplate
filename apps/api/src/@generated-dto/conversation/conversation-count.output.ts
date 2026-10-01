@@ -9,4 +9,7 @@ export class ConversationCount {
 
   @Field(() => Int, { nullable: false })
   messages?: number;
+
+  @Field(() => Int, { nullable: false })
+  calls?: number;
 }

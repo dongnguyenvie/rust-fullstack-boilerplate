@@ -10,7 +10,13 @@ import { AnalyticsEvent, track } from '@/lib/observability';
 import { RegisterPushTokenMutation, UnregisterPushTokenMutation } from './notifications.graphql';
 
 /** Push `data` as the API sends it (notifications.md, API). */
-export type PushData = { type?: 'new_match' | 'new_message' | 'super_like'; matchId?: string; conversationId?: string; url?: string };
+export type PushData = {
+  type?: 'new_match' | 'new_message' | 'super_like' | 'incoming_call' | 'missed_call';
+  matchId?: string;
+  conversationId?: string;
+  callId?: string;
+  url?: string;
+};
 
 export type PushPermission = 'granted' | 'undetermined' | 'denied';
 
@@ -24,6 +30,12 @@ export const setActiveConversation = (id: string | null) => {
   activeConversationId = id;
 };
 
+/** The call screen on screen; its `incoming_call` push shows no banner (CHA-118). */
+let activeCallId: string | null = null;
+export const setActiveCall = (id: string | null) => {
+  activeCallId = id;
+};
+
 /** The token this device last registered, so sign-out can unregister it. */
 let registeredToken: string | null = null;
 
@@ -32,14 +44,17 @@ export function setUpNotifications() {
   Notifications.setNotificationHandler({
     handleNotification: async (notification) => {
       const data = notification.request.content.data as PushData | undefined;
-      const viewing = !!data?.conversationId && data.conversationId === activeConversationId;
+      const viewing =
+        data?.type === 'incoming_call'
+          ? !!data.callId && data.callId === activeCallId
+          : !!data?.conversationId && data.conversationId === activeConversationId;
       return { shouldShowBanner: !viewing, shouldShowList: !viewing, shouldPlaySound: !viewing, shouldSetBadge: true };
     },
   });
   void createChannels();
 }
 
-/** Android channel ids the API uses: `matches` (match, super like) and `messages`. */
+/** Android channel ids the API uses: `matches` (match, super like), `messages` and `calls` (incoming video call, CHA-116). */
 export async function createChannels() {
   if (Platform.OS !== 'android') return;
   await Promise.all([
@@ -50,6 +65,12 @@ export async function createChannels() {
     Notifications.setNotificationChannelAsync('messages', {
       name: i18n.t('notifications.channels.messages'),
       importance: Notifications.AndroidImportance.HIGH,
+    }),
+    Notifications.setNotificationChannelAsync('calls', {
+      name: i18n.t('notifications.channels.calls'),
+      importance: Notifications.AndroidImportance.MAX,
+      vibrationPattern: [0, 1000, 1000, 1000],
+      lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
     }),
   ]).catch(() => undefined);
 }

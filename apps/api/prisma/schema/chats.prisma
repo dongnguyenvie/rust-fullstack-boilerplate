@@ -13,6 +13,7 @@ model Conversation {
 
   members  ConversationMember[]
   messages Message[]
+  calls    CallSession[]
 
   @@index([closedAt])
   @@map("conversations")
@@ -20,11 +21,13 @@ model Conversation {
 
 // Exactly the two matched members (CHA-2). `lastReadMessageId` only moves
 // forward (CHA-17); message ids are UUID v7, so id order is time order.
+// `videoCallsEnabled` is the member's video call switch (CHA-100).
 model ConversationMember {
   conversationId    String       @map("conversation_id") @db.Uuid
   userId            String       @map("user_id") @db.Uuid
   lastReadMessageId String?      @map("last_read_message_id") @db.Uuid
   lastReadAt        DateTime?    @map("last_read_at") @db.Timestamptz(6)
+  videoCallsEnabled Boolean      @default(false) @map("video_calls_enabled")
   createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
   conversation      Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
 
@@ -39,12 +42,13 @@ model ConversationMember {
 // (feature CHAT_PHOTO); `photoStatus` hides it from the recipient until
 // screening approves it (CHA-8). A GIF stores the provider's data (CHA-73); a
 // voice note a private `File` (feature CHAT_VOICE) with its duration and
-// waveform (CHA-80..83).
+// waveform (CHA-80..83). A call log entry (CHA-114) points at its call and
+// copies its final status and duration.
 model Message {
   id              String       @id @default(uuid(7)) @db.Uuid
   conversationId  String       @map("conversation_id") @db.Uuid
   senderId        String       @map("sender_id") @db.Uuid
-  /// TEXT | PHOTO | GIF | VOICE
+  /// TEXT | PHOTO | GIF | VOICE | CALL
   kind            String
   text            String?
   photoFileId     String?      @map("photo_file_id") @db.Uuid
@@ -63,6 +67,10 @@ model Message {
   voiceBucket     String?      @map("voice_bucket")
   voiceDurationMs Int?         @map("voice_duration_ms")
   voiceWaveform   Int[]        @default([]) @map("voice_waveform")
+  callId          String?      @unique @map("call_id") @db.Uuid
+  /// ENDED | MISSED | DECLINED | CANCELLED
+  callStatus      String?      @map("call_status")
+  callDurationS   Int?         @map("call_duration_s")
   clientMessageId String       @map("client_message_id")
   createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
   deletedAt       DateTime?    @map("deleted_at") @db.Timestamptz(6)
@@ -77,4 +85,30 @@ model Message {
   @@index([conversationId, id(sort: Desc)])
   @@index([unsentAt])
   @@map("messages")
+}
+
+// One video call between the two members of a conversation (CHA-108..115).
+// Media goes through the video provider's room `call_<id>`; nothing is stored
+// but the lifecycle. `lastAliveAt` is the latest keep-alive (CHA-113).
+model CallSession {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  conversationId String       @map("conversation_id") @db.Uuid
+  callerId       String       @map("caller_id") @db.Uuid
+  calleeId       String       @map("callee_id") @db.Uuid
+  /// RINGING | ONGOING | ENDED | DECLINED | CANCELLED | MISSED
+  status         String
+  /// LOCKED | UNAVAILABLE | DROPPED | TIME_LIMIT, or null for a hang-up
+  endReason      String?      @map("end_reason")
+  provider       String
+  room           String
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  answeredAt     DateTime?    @map("answered_at") @db.Timestamptz(6)
+  endedAt        DateTime?    @map("ended_at") @db.Timestamptz(6)
+  lastAliveAt    DateTime?    @map("last_alive_at") @db.Timestamptz(6)
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([callerId, status])
+  @@index([calleeId, status])
+  @@index([conversationId, createdAt])
+  @@map("call_sessions")
 }

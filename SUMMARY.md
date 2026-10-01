@@ -106,7 +106,7 @@ We build the whole MVP first, then the Later features. See [Decisions](#decision
 | Icebreakers / suggested first messages | ⏳ Later |
 | "Are you sure?" prompt before sending an offensive message | ⏳ Later |
 | GIFs, voice notes, unsend message | ⏳ Later |
-| Video call | ⏳ Later |
+| Video call (both members opt in per conversation) | ✅ Post-MVP (chat.md Video call) |
 
 ### 6. Safety & moderation
 

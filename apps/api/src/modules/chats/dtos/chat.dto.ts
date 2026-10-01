@@ -3,6 +3,7 @@ import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, Is
 import { createCursorOutput } from '@modules/@shared/dtos/cursor-output.factory';
 import { PublicProfile } from '@modules/profiles/dtos/profile.dto';
 import { CHAT_LIMITS, CHAT_PHOTO_TYPES, CHAT_VOICE_TYPES, MessageKind, MessageStatus } from '../chats.constants';
+import { CallLog, VideoCallSettings } from './call.dto';
 
 /** CHA-72, CHA-73: a provider GIF, in search results and on a GIF message. */
 @ObjectType()
@@ -38,6 +39,8 @@ export class ChatMessage {
   @Field(() => Int, { nullable: true }) voiceDurationMs: number | null;
   /** CHA-83: amplitudes 0–100, empty once unsent. */
   @Field(() => [Int]) voiceWaveform: number[];
+  /** CHA-114: set on `CALL` messages. */
+  @Field(() => CallLog, { nullable: true }) call: CallLog | null;
   /** CHA-91: set when the sender unsent it; the content fields are then empty. */
   @Field(() => Date, { nullable: true }) unsentAt: Date | null;
   /** CHA-90, CHA-94: own messages only, until when `unsendMessage` is accepted. */
@@ -69,6 +72,8 @@ export class ChatConversation {
   @Field(() => Int) unreadCount: number;
   /** The other member's read position, for "read" ticks (CHA-17). */
   @Field(() => ID, { nullable: true }) otherLastReadMessageId: string | null;
+  /** CHA-101: the two video call switches. */
+  @Field(() => VideoCallSettings) videoCalls: VideoCallSettings;
   @Field(() => Date) createdAt: Date;
 }
 

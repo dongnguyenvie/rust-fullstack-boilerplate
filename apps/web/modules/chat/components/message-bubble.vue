@@ -1,21 +1,38 @@
 <script setup lang="ts">
-import { AlertCircle, MoreHorizontal, Undo2 } from 'lucide-vue-next';
-import { MessageKind } from '~/graphql/graphql';
+import { AlertCircle, MoreHorizontal, Undo2, Video } from 'lucide-vue-next';
+import { CallStatus, MessageKind } from '~/graphql/graphql';
+import { formatCallDuration } from '~/modules/calls/call-types';
 import type { ChatBubble } from '../chat-types';
 
 /**
  * One message: text with line breaks kept, a photo that opens the lightbox,
  * a GIF (CHA-73), a voice note (CHA-83), or the "Message unsent" placeholder
  * on both sides (CHA-91). My own messages still `unsendable` get a hover
- * menu with Unsend (CHA-94).
+ * menu with Unsend (CHA-94). A call log (CHA-114) is a centred row with the
+ * time, never unsendable.
  */
 const props = defineProps<{ bubble: ChatBubble; unsendable?: boolean }>();
 const emit = defineEmits<{ open: [url: string]; expired: [id: string]; retry: []; discard: []; unsend: [] }>();
 
-const { locale } = useI18n();
+const { t, locale } = useI18n();
 const time = computed(() =>
   new Intl.DateTimeFormat(locale.value, { hour: 'numeric', minute: '2-digit' }).format(new Date(props.bubble.createdAt)),
 );
+
+/** CHA-114: "Video call · 12:34", "Missed video call", "Declined video call" or "Cancelled video call". */
+const callLabel = computed(() => {
+  const call = props.bubble.call;
+  switch (call?.status) {
+    case CallStatus.MISSED:
+      return t('calls.log.missed');
+    case CallStatus.DECLINED:
+      return t('calls.log.declined');
+    case CallStatus.CANCELLED:
+      return t('calls.log.cancelled');
+    default:
+      return call?.durationS != null ? t('calls.log.ended', { duration: formatCallDuration(call.durationS) }) : t('calls.log.call');
+  }
+});
 
 function onExpired() {
   if (props.bubble.id) emit('expired', props.bubble.id);
@@ -23,7 +40,14 @@ function onExpired() {
 </script>
 
 <template>
-  <div class="group flex flex-col" :class="bubble.mine ? 'items-end' : 'items-start'">
+  <div v-if="bubble.kind === MessageKind.CALL" class="flex justify-center py-1">
+    <span class="flex items-center gap-2 rounded-full bg-muted px-4 py-1.5 text-sm text-muted-foreground">
+      <Video class="size-4" :class="{ 'text-destructive': bubble.call?.status === CallStatus.MISSED }" />
+      <span class="font-medium text-foreground">{{ callLabel }}</span>
+      <span class="text-xs">{{ time }}</span>
+    </span>
+  </div>
+  <div v-else class="group flex flex-col" :class="bubble.mine ? 'items-end' : 'items-start'">
     <div class="flex max-w-[80%] items-center gap-1">
       <DropdownMenu v-if="unsendable">
         <DropdownMenuTrigger as-child>

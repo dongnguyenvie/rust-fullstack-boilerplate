@@ -17,6 +17,8 @@ and match/chat lists are the source of truth; push is a nudge.
 | `new_message` | A message is stored in an open conversation | The other member | "{firstName}" / text preview (first 80 chars) or "📷 Photo" | `heartflint://chats/{conversationId}` |
 | `match_expiring` | 3 h before a match without messages expires (MAT-65) | **Both** members | "Your match is expiring" / "Say hi to {firstName} before your match ends." | `heartflint://matches/{matchId}` |
 | `super_like` | Someone Super Likes me | Receiver | "Someone super liked you!" / "Open Heart Flint to see." | `heartflint://discover` (the sender is first in the deck, DIS-42) |
+| `incoming_call` | A video call starts ringing ([Chat](/specs/heart-flint/chat#video-call) CHA-116) | The callee | "{firstName}" / "Incoming video call" (high priority, expires after 30 s, channel `calls`) | `heartflint://calls/{callId}` |
+| `missed_call` | A video call ends unanswered (CHA-117) | The callee | "{firstName}" / "Missed video call" | `heartflint://chats/{conversationId}` |
 
 Texts exist in EN and VI, chosen by the receiver's app language
 ([App settings](/specs/heart-flint/app-settings)). The `super_like` push never carries a name or photo, for any plan (DIS-42).
@@ -47,7 +49,7 @@ Texts exist in EN and VI, chosen by the receiver's app language
 
 | Rule | Value |
 |---|---|
-| NTF-13 | Per-type toggles `newMatch`, `newMessage`, `superLike`; all default **on**. `match_expiring` follows `newMatch`. Stored server-side per member, so they apply to every device. |
+| NTF-13 | Per-type toggles `newMatch`, `newMessage`, `superLike`; all default **on**. `match_expiring` follows `newMatch`; `incoming_call` and `missed_call` follow `newMessage`. Stored server-side per member, so they apply to every device. |
 | NTF-14 | The server checks the toggle at send time; a type switched off sends nothing. In-app badges and lists are unaffected. |
 | NTF-15 | There is no per-conversation mute in the MVP (⏳ Later). |
 

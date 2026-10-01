@@ -2145,6 +2145,67 @@
       "unsendFailed": "Không thu hồi được tin nhắn. Hãy thử lại."
     }
   },
+  "calls": {
+    "title": "Gọi video với {name}",
+    "start": "Gọi video cho {name}",
+    "switch": "Gọi video",
+    "banner": {
+      "body": "{name} muốn gọi video với bạn",
+      "turnOn": "Bật",
+      "dismiss": "Bỏ qua"
+    },
+    "incoming": {
+      "title": "Cuộc gọi video đến",
+      "accept": "Trả lời",
+      "decline": "Từ chối"
+    },
+    "ringing": "Đang đổ chuông…",
+    "connecting": "Đang kết nối…",
+    "reconnecting": "Đang kết nối lại…",
+    "stub": "Chế độ thử: chỉ hiển thị camera của bạn.",
+    "cameraOff": "{name} đã tắt camera",
+    "notice": {
+      "declined": "Hiện không thể nghe máy",
+      "missed": "Không có người trả lời",
+      "ended": "Cuộc gọi đã kết thúc",
+      "permission": "Camera và micro đang bị chặn"
+    },
+    "permission": {
+      "body": "Gọi video cần camera và micro. Nhấn vào biểu tượng camera trên thanh địa chỉ của trình duyệt (hoặc mở cài đặt trang web), cho phép cả hai cho trang này, rồi gọi lại.",
+      "close": "Đóng"
+    },
+    "controls": {
+      "micOn": "Bật micro",
+      "micOff": "Tắt micro",
+      "cameraOn": "Bật camera",
+      "cameraOff": "Tắt camera",
+      "blurOn": "Làm mờ nền",
+      "blurOff": "Bỏ làm mờ nền",
+      "report": "Báo cáo {name}",
+      "end": "Kết thúc cuộc gọi"
+    },
+    "log": {
+      "ended": "Cuộc gọi video · {duration}",
+      "call": "Cuộc gọi video",
+      "missed": "Cuộc gọi video nhỡ",
+      "declined": "Cuộc gọi video bị từ chối",
+      "cancelled": "Cuộc gọi video đã huỷ"
+    },
+    "preview": {
+      "call": "📹 Cuộc gọi video",
+      "missed": "📹 Cuộc gọi video nhỡ"
+    },
+    "errors": {
+      "locked": "Cả hai cần bật gọi video trước.",
+      "busy": "Một trong hai người đang trong cuộc gọi khác.",
+      "rateLimited": "Bạn đã gọi quá nhiều lần. Hãy thử lại sau.",
+      "unavailable": "Cuộc trò chuyện này không còn nữa.",
+      "network": "Không kết nối được máy chủ. Kiểm tra kết nối mạng.",
+      "gone": "Cuộc gọi này đã kết thúc.",
+      "switchFailed": "Không đổi được cài đặt gọi video. Hãy thử lại.",
+      "generic": "Không gọi được. Đã có lỗi xảy ra."
+    }
+  },
   "safety": {
     "someone": "người này",
     "menu": "Tùy chọn khác cho {name}",

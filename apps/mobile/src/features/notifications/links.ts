@@ -1,10 +1,10 @@
 import { sessionStore } from '@/features/session';
 
 /**
- * Deep links (NTF-16..18): `heartflint://matches/<id>`, `heartflint://chats/<id>` and
- * `heartflint://discover` map to app routes. The link host is the first path segment.
+ * Deep links (NTF-16..18): `heartflint://matches/<id>`, `heartflint://chats/<id>`,
+ * `heartflint://calls/<id>` (CHA-116) and `heartflint://discover` map to app routes. The link host is the first path segment.
  */
-const LINK = /^(matches|chats|discover)(?:\/([^/?#]+))?\/?(?:[?#].*)?$/;
+const LINK = /^(matches|chats|calls|discover)(?:\/([^/?#]+))?\/?(?:[?#].*)?$/;
 
 /** App path for a deep link, a push `data.url` or a system path; null when it is not one of ours. */
 export function pathFromLink(link: string | null | undefined): string | null {
@@ -18,6 +18,7 @@ export function pathFromLink(link: string | null | undefined): string | null {
   if (!found) return null;
   const [, target, id] = found;
   if (target === 'discover') return '/discover';
+  if (target === 'calls') return id ? `/call/${encodeURIComponent(id)}` : '/chat';
   if (!id) return target === 'chats' ? '/chat' : '/matches';
   return target === 'chats' ? `/chat/${encodeURIComponent(id)}` : `/matches/${encodeURIComponent(id)}`;
 }

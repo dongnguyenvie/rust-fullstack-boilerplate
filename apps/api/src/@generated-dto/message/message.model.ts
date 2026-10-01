@@ -16,9 +16,9 @@ export class Message {
   senderId!: string;
 
   /**
-   * TEXT | PHOTO | GIF | VOICE
+   * TEXT | PHOTO | GIF | VOICE | CALL
    */
-  @Field(() => String, { description: 'TEXT | PHOTO | GIF | VOICE', nullable: false })
+  @Field(() => String, { description: 'TEXT | PHOTO | GIF | VOICE | CALL', nullable: false })
   kind!: string;
 
   @Field(() => String, { nullable: true })
@@ -71,6 +71,18 @@ export class Message {
 
   @Field(() => [Int], { nullable: true })
   voiceWaveform!: Array<number>;
+
+  @Field(() => String, { nullable: true })
+  callId!: string | null;
+
+  /**
+   * ENDED | MISSED | DECLINED | CANCELLED
+   */
+  @Field(() => String, { description: 'ENDED | MISSED | DECLINED | CANCELLED', nullable: true })
+  callStatus!: string | null;
+
+  @Field(() => Int, { nullable: true })
+  callDurationS!: number | null;
 
   @Field(() => String, { nullable: false })
   clientMessageId!: string;

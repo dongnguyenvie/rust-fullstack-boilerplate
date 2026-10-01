@@ -12,6 +12,15 @@ export const GifFields = graphql(`
   }
 `);
 
+/** CHA-101: both video call switches of a conversation. */
+export const VideoCallSettingsFields = graphql(`
+  fragment VideoCallSettingsFields on VideoCallSettings {
+    mine
+    theirs
+    unlocked
+  }
+`);
+
 /** One message as the chat screen and the list preview show it (CHA-5, CHA-11). */
 export const ChatMessageFields = graphql(`
   fragment ChatMessageFields on ChatMessage {
@@ -28,6 +37,11 @@ export const ChatMessageFields = graphql(`
     voiceUrl
     voiceDurationMs
     voiceWaveform
+    call {
+      id
+      status
+      durationS
+    }
     unsentAt
     unsendableUntil
     mine
@@ -45,6 +59,9 @@ export const ConversationFields = graphql(`
     lastMessageAt
     unreadCount
     otherLastReadMessageId
+    videoCalls {
+      ...VideoCallSettingsFields
+    }
     lastMessage {
       ...ChatMessageFields
     }

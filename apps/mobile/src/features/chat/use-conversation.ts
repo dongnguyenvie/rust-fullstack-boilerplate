@@ -5,7 +5,7 @@ import { AppState } from 'react-native';
 import { CombinedError, useClient, useQuery, useSubscription } from 'urql';
 import { readAuthError } from '@/features/auth';
 import { putWithProgress, readFile, type LocalImage } from '@/features/photos';
-import type { GifFieldsFragment, MessageKind } from '@/graphql/graphql';
+import type { CallStatus, GifFieldsFragment, MessageKind } from '@/graphql/graphql';
 import {
   ConversationQuery,
   ConversationReadSubscription,
@@ -79,6 +79,8 @@ export type ChatItem = {
   voiceUrl: string | null;
   voiceDurationMs: number | null;
   voiceWaveform: number[];
+  /** CHA-114: the call a `CALL` message logs. */
+  call: { status: CallStatus; durationS: number | null } | null;
   /** CHA-91: shown as the "Message unsent" placeholder on both sides. */
   unsent: boolean;
   /** CHA-94: own messages only; Unsend is offered while now is before it. */
@@ -99,6 +101,7 @@ function fromMessage(m: ChatMessage): ChatItem {
     voiceUrl: m.voiceUrl ?? null,
     voiceDurationMs: m.voiceDurationMs ?? null,
     voiceWaveform: m.voiceWaveform,
+    call: m.call ? { status: m.call.status, durationS: m.call.durationS ?? null } : null,
     unsent: !!m.unsentAt,
     unsendableUntil: m.unsendableUntil ?? null,
     createdAt: m.createdAt,
@@ -118,6 +121,7 @@ function fromPending(p: Pending): ChatItem {
     voiceUrl: p.voice?.uri ?? null,
     voiceDurationMs: p.voice?.durationMs ?? null,
     voiceWaveform: p.voice?.waveform ?? [],
+    call: null,
     unsent: false,
     unsendableUntil: null,
     createdAt: p.createdAt,
@@ -474,7 +478,7 @@ export function useConversation(conversationId: string, onError: (code: string) 
   /** "Seen" sits under my newest sent message once the other member read it. */
   const seenKey = useMemo(() => {
     if (pending.length) return null;
-    const mine = messages.find((m) => m.mine && m.status !== 'SENDING');
+    const mine = messages.find((m) => m.mine && m.kind !== 'CALL' && m.status !== 'SENDING');
     if (!mine) return null;
     const read = mine.status === 'READ' || (otherReadId != null && otherReadId >= mine.id);
     return read ? fromMessage(mine).key : null;

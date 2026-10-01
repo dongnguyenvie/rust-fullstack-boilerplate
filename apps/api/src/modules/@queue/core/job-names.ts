@@ -27,6 +27,8 @@ export const QUEUE_NAMES = {
   matches: 'matches',
   /** Daily Top Picks (discovery.md DIS-120). */
   discovery: 'discovery',
+  /** Video call ring timeout and time limit (chat.md CHA-110, CHA-113). */
+  chats: 'chats',
 } as const;
 
 export const JOB_NAMES = {
@@ -59,6 +61,9 @@ export const JOB_NAMES = {
   discovery: {
     topPicks: 'discovery.top-picks',
     topPicksBatch: 'discovery.top-picks-batch',
+  },
+  chats: {
+    callTimeout: 'chats.call-timeout',
   },
 } as const;
 

@@ -9,6 +9,7 @@ export { BanAppeal } from './ban-appeal/ban-appeal.model';
 export { BanEntry } from './ban-entry/ban-entry.model';
 export { Block } from './block/block.model';
 export { Boost } from './boost/boost.model';
+export { CallSession } from './call-session/call-session.model';
 export { CampaignCount } from './campaign/campaign-count.output';
 export { Campaign } from './campaign/campaign.model';
 export { CampaignDelivery } from './campaign-delivery/campaign-delivery.model';

@@ -8,6 +8,7 @@ import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
 import { JOB_NAMES, QUEUE_NAMES } from '@modules/@queue/core';
 import { AUTH_EVENTS, type SignedOutEvent, type SignedOutEverywhereEvent } from '@modules/auth/auth.events';
+import { CALL_EVENTS, type CallMissedEvent, type CallRingingEvent } from '@modules/chats/calls.constants';
 import { CHAT_EVENTS, type MessageSentEvent } from '@modules/chats/chats.constants';
 import {
   MATCH_EVENTS,
@@ -176,6 +177,36 @@ export class NotificationsService {
         text: event.text?.slice(0, NOTIFICATION_LIMITS.previewMax) ?? null,
       },
       `message-${event.messageId}`,
+    );
+  }
+
+  /** CHA-116: the job checks the call still rings when it runs. */
+  @OnEvent(CALL_EVENTS.ringing)
+  async onCallRinging(event: CallRingingEvent): Promise<void> {
+    await this.enqueue(
+      {
+        type: NotificationType.INCOMING_CALL,
+        recipientId: event.calleeId,
+        actorId: event.callerId,
+        conversationId: event.conversationId,
+        callId: event.callId,
+      },
+      `call-${event.callId}`,
+    );
+  }
+
+  /** CHA-117. */
+  @OnEvent(CALL_EVENTS.missed)
+  async onCallMissed(event: CallMissedEvent): Promise<void> {
+    await this.enqueue(
+      {
+        type: NotificationType.MISSED_CALL,
+        recipientId: event.calleeId,
+        actorId: event.callerId,
+        conversationId: event.conversationId,
+        callId: event.callId,
+      },
+      `missed-call-${event.callId}`,
     );
   }
 

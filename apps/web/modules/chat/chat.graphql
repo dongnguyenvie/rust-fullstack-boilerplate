@@ -14,6 +14,12 @@ fragment ChatMessageFields on ChatMessage {
   voiceWaveform
   unsentAt
   unsendableUntil
+  # CHA-114: set on CALL messages.
+  call {
+    id
+    status
+    durationS
+  }
   mine
   status
   createdAt
@@ -36,6 +42,12 @@ fragment ChatConversationFields on ChatConversation {
   lastMessageAt
   unreadCount
   otherLastReadMessageId
+  # CHA-101.
+  videoCalls {
+    mine
+    theirs
+    unlocked
+  }
   lastMessage {
     ...ChatMessageFields
   }

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ROUTES } from '~/config/routes';
-import { MessageKind } from '~/graphql/graphql';
+import { CallStatus, MessageKind } from '~/graphql/graphql';
 import { countLabel, mainPhoto, type ChatConversationItem } from '../chat-types';
 
 /**
@@ -21,12 +21,14 @@ const KIND_PREVIEW: Partial<Record<MessageKind, string>> = {
 /**
  * MAT-21: ≤ 100 characters; a photo reads "📷 Photo", a GIF "GIF", a voice
  * note "🎤 Voice message"; mine starts with "You:". An unsent last message
- * reads "Message unsent" (CHA-91), in italics.
+ * reads "Message unsent" (CHA-91), in italics. A call log reads "📹 Video call"
+ * or "📹 Missed video call" (CHA-114), without "You:".
  */
 function preview(item: ChatConversationItem): string {
   const last = item.lastMessage;
   if (!last) return '';
   if (last.unsentAt) return t('chat.unsentMessage');
+  if (last.kind === MessageKind.CALL) return t(last.call?.status === CallStatus.MISSED ? 'calls.preview.missed' : 'calls.preview.call');
   const kindKey = KIND_PREVIEW[last.kind];
   const body = kindKey ? t(kindKey) : (last.text ?? '').slice(0, 100);
   return last.mine ? t('chat.youSaid', { text: body }) : body;

@@ -3,6 +3,7 @@ import { ObjectType } from '@nestjs/graphql';
 import { ID } from '@nestjs/graphql';
 import { ConversationMember } from '../conversation-member/conversation-member.model';
 import { Message } from '../message/message.model';
+import { CallSession } from '../call-session/call-session.model';
 import { ConversationCount } from './conversation-count.output';
 
 @ObjectType()
@@ -30,6 +31,9 @@ export class Conversation {
 
   @Field(() => [Message], { nullable: true })
   messages?: Array<Message>;
+
+  @Field(() => [CallSession], { nullable: true })
+  calls?: Array<CallSession>;
 
   @Field(() => ConversationCount, { nullable: false })
   _count?: ConversationCount;

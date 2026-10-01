@@ -26,9 +26,12 @@ export function ConversationRow({ conversation, onPress }: { conversation: Conve
   const name = conversation.other?.firstName ?? t('chat.someone');
   const unread = conversation.unreadCount > 0;
   const unsent = !!last?.unsentAt;
+  const call = last?.kind === 'CALL';
   const preview = !last
     ? ''
-    : last.kind === 'PHOTO'
+    : call
+      ? t(last.call?.status === 'MISSED' ? 'chat.missedCallPreview' : 'chat.callPreview')
+      : last.kind === 'PHOTO'
       ? t('chat.photoPreview')
       : last.kind === 'GIF'
         ? t('chat.gifPreview')
@@ -54,7 +57,7 @@ export function ConversationRow({ conversation, onPress }: { conversation: Conve
             </Text>
           ) : (
             <Text className={`flex-1 text-sm ${unread ? 'font-semibold text-foreground' : 'text-muted-foreground'}`} numberOfLines={1}>
-              {last?.mine ? t('chat.youPrefix', { text: preview }) : preview}
+              {last?.mine && !call ? t('chat.youPrefix', { text: preview }) : preview}
             </Text>
           )}
           {unread ? (

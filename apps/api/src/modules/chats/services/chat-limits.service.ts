@@ -4,6 +4,7 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { RateLimiterService } from '@core/rate-limit/rate-limiter.service';
 import { RedisService } from '@core/redis/redis.service';
 import { CHAT_ERRORS, CHAT_EVENTS, CHAT_LIMITS, MessageKind, type SpamSuspectedEvent } from '../chats.constants';
+import { CALL_LIMITS } from '../calls.constants';
 import { ChatError } from '../errors/chat-error';
 
 const MINUTE_S = 60;
@@ -58,6 +59,17 @@ export class ChatLimitsService {
   async consumeGifSearch(userId: string): Promise<void> {
     const key = `chats:rl:gif:${userId}`;
     if (!(await this.limiter.consume(key, CHAT_LIMITS.gifSearchesPerMinute, MINUTE_S))) await this.refuse(key, MINUTE_S);
+  }
+
+  /** CHA-109: call starts per member per hour and per conversation per hour. */
+  async consumeCallStart(userId: string, conversationId: string): Promise<void> {
+    const windows: [string, number][] = [
+      [`chats:rl:call:${userId}`, CALL_LIMITS.startsPerHour],
+      [`chats:rl:call:${userId}:${conversationId}`, CALL_LIMITS.startsPerConversationPerHour],
+    ];
+    for (const [key, limit] of windows) {
+      if (!(await this.limiter.consume(key, limit, HOUR_S))) await this.refuse(key, HOUR_S);
+    }
   }
 
   /** CHA-32: refuses the sixth conversation and flags the member once the fifth is reached. */

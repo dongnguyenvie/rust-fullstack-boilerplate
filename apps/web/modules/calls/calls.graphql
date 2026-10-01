@@ -1,0 +1,111 @@
+# Video calls between matches (CHA-100..120).
+fragment VideoCallSettingsFields on VideoCallSettings {
+  mine
+  theirs
+  unlocked
+}
+
+fragment CallFields on Call {
+  id
+  conversationId
+  callerId
+  calleeId
+  status
+  endReason
+  outgoing
+  createdAt
+  answeredAt
+  endedAt
+  durationS
+  other {
+    userId
+    firstName
+    photos {
+      id
+      url
+    }
+  }
+}
+
+# CHA-105: only on startCall, answerCall and joinCall.
+fragment CallJoinFields on CallJoin {
+  provider
+  url
+  token
+  room
+  expiresAt
+}
+
+# CHA-100..102.
+mutation SetVideoCalls($conversationId: ID!, $enabled: Boolean!) {
+  setVideoCalls(conversationId: $conversationId, enabled: $enabled) {
+    ...VideoCallSettingsFields
+  }
+}
+
+# CHA-109.
+mutation StartCall($conversationId: ID!) {
+  startCall(conversationId: $conversationId) {
+    ...CallFields
+    join {
+      ...CallJoinFields
+    }
+  }
+}
+
+# CHA-111.
+mutation AnswerCall($callId: ID!) {
+  answerCall(callId: $callId) {
+    ...CallFields
+    join {
+      ...CallJoinFields
+    }
+  }
+}
+
+mutation DeclineCall($callId: ID!) {
+  declineCall(callId: $callId) {
+    ...CallFields
+  }
+}
+
+# CHA-112.
+mutation EndCall($callId: ID!) {
+  endCall(callId: $callId) {
+    ...CallFields
+  }
+}
+
+mutation JoinCall($callId: ID!) {
+  joinCall(callId: $callId) {
+    ...CallFields
+    join {
+      ...CallJoinFields
+    }
+  }
+}
+
+# CHA-113: every 20 s while ongoing; false once the call is final.
+mutation KeepCallAlive($callId: ID!) {
+  keepCallAlive(callId: $callId)
+}
+
+# CHA-118: my ringing or ongoing call.
+query ActiveCall {
+  activeCall {
+    ...CallFields
+  }
+}
+
+subscription CallEvents {
+  callEvents {
+    type
+    conversationId
+    call {
+      ...CallFields
+    }
+    videoCalls {
+      ...VideoCallSettingsFields
+    }
+  }
+}

@@ -22,6 +22,7 @@ import {
   type MessageSentEvent,
   type SentAnywayEvent,
 } from './chats.constants';
+import type { CallStatus } from './calls.constants';
 import { OFFENSIVE_TEXT_CLASSIFIER, type OffensiveTextClassifier } from './classifier/offensive-text.classifier';
 import {
   ChatConversation,
@@ -36,6 +37,7 @@ import {
   SendMessageInput,
   UnreadSummary,
 } from './dtos/chat.dto';
+import type { VideoCallSettings } from './dtos/call.dto';
 import { ChatError } from './errors/chat-error';
 import { ChatLimitsService } from './services/chat-limits.service';
 import { ChatRealtimeService } from './services/chat-realtime.service';
@@ -59,7 +61,7 @@ const VISIBLE_TO_RECIPIENT: Prisma.MessageWhereInput = {
   OR: [{ photoStatus: null }, { photoStatus: ChatPhotoStatus.APPROVED }],
 };
 
-interface Access {
+export interface Access {
   conversationId: string;
   matchId: string;
   me: ConversationMember;
@@ -465,7 +467,8 @@ export class ChatsService {
    */
   async unsendMessage(userId: string, messageId: string): Promise<ChatMessage> {
     const message = await this.prisma.message.findFirst({ where: { id: messageId, senderId: userId, deletedAt: null } });
-    if (!message) throw new ChatError(CHAT_ERRORS.notFound);
+    // CHA-114: a call log entry is never unsendable.
+    if (!message || message.kind === MessageKind.CALL) throw new ChatError(CHAT_ERRORS.notFound);
     const access = await this.access(userId, message.conversationId);
     if (message.unsentAt) return toChatMessage(message, userId, access.other.lastReadMessageId);
     if (Date.now() - message.createdAt.getTime() > CHAT_LIMITS.unsendWindowMs) throw new ChatError(CHAT_ERRORS.unsendExpired);
@@ -478,6 +481,37 @@ export class ChatsService {
       .messageUnsent(recipients, updated)
       .catch((error: Error) => this.logger.warn(`messageUnsent publish failed: ${error.message}`));
     return toChatMessage(updated, userId, access.other.lastReadMessageId);
+  }
+
+  /**
+   * CHA-114: the log entry of a final call, sent by the caller. Idempotent on
+   * the call id; moves the conversation to the top and reaches both members.
+   */
+  async addCallLog(call: { id: string; conversationId: string; callerId: string; calleeId: string; status: string; durationS: number | null }): Promise<void> {
+    let message: Message;
+    try {
+      message = await this.prisma.$transaction(async (tx) => {
+        const row = await tx.message.create({
+          data: {
+            conversationId: call.conversationId,
+            senderId: call.callerId,
+            kind: MessageKind.CALL,
+            callId: call.id,
+            callStatus: call.status,
+            callDurationS: call.durationS,
+            clientMessageId: `call:${call.id}`,
+          },
+        });
+        await bumpLastMessage(tx, row);
+        return row;
+      });
+    } catch (error) {
+      if (isUniqueViolation(error)) return;
+      throw error;
+    }
+    void this.realtime
+      .messageAdded([call.callerId, call.calleeId], message)
+      .catch((error: Error) => this.logger.warn(`messageAdded publish failed: ${error.message}`));
   }
 
   /** CHA-17: moves the caller's read position forward only. */
@@ -613,7 +647,7 @@ export class ChatsService {
    * CHA-29: the caller is a member of an open conversation, both members are
    * reachable and the pair is not blocked. Every refusal is `NOT_FOUND`.
    */
-  private async access(userId: string, conversationId: string): Promise<Access> {
+  async access(userId: string, conversationId: string): Promise<Access> {
     const conversation = await this.prisma.conversation.findUnique({
       where: { id: conversationId },
       include: { members: true },
@@ -726,7 +760,7 @@ export class ChatsService {
 
     return pairs
       .filter((p) => !endedIds.has(p.row.matchId) && reachableIds.has(p.other.userId) && !blocked.has(p.other.userId))
-      .map(({ row, other }) => {
+      .map(({ row, me, other }) => {
         const last = row.lastMessageId ? lastById.get(row.lastMessageId) : undefined;
         return {
           id: row.id,
@@ -737,6 +771,7 @@ export class ChatsService {
           lastMessageAt: row.lastMessageAt,
           unreadCount: unreadById.get(row.id) ?? 0,
           otherLastReadMessageId: other.lastReadMessageId,
+          videoCalls: videoCallSettings(me, other),
           createdAt: row.createdAt,
         };
       });
@@ -835,8 +870,12 @@ export function toChatMessage(message: Message, viewerId: string, otherLastReadI
         : null,
     voiceDurationMs: unsent ? null : message.voiceDurationMs,
     voiceWaveform: unsent ? [] : (message.voiceWaveform ?? []),
+    call:
+      message.callId && message.callStatus
+        ? { id: message.callId, status: message.callStatus as CallStatus, durationS: message.callDurationS }
+        : null,
     unsentAt: message.unsentAt,
-    unsendableUntil: mine && !unsent ? unsendableUntil : null,
+    unsendableUntil: mine && !unsent && message.kind !== MessageKind.CALL ? unsendableUntil : null,
     mine,
     status,
     clientMessageId: message.clientMessageId,
@@ -846,6 +885,14 @@ export function toChatMessage(message: Message, viewerId: string, otherLastReadI
     voiceKey: unsent ? null : message.voiceKey,
     voiceBucket: unsent ? null : message.voiceBucket,
   };
+}
+
+/** CHA-100, CHA-101. */
+export function videoCallSettings(
+  me: Pick<ConversationMember, 'videoCallsEnabled'>,
+  other: Pick<ConversationMember, 'videoCallsEnabled'>,
+): VideoCallSettings {
+  return { mine: me.videoCallsEnabled, theirs: other.videoCallsEnabled, unlocked: me.videoCallsEnabled && other.videoCallsEnabled };
 }
 
 function toReceipt(member: ConversationMember): ConversationReadReceipt {

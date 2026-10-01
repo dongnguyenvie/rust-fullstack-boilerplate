@@ -473,6 +473,12 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
 
   const offEvent = onChatEvent((event) => {
     if (event.type === 'resync') return void catchUp();
+    if (event.type === 'videoCalls') {
+      if (event.conversationId === conversationId && conversation.value) {
+        conversation.value = { ...conversation.value, videoCalls: event.videoCalls };
+      }
+      return;
+    }
     if (event.message.conversationId !== conversationId) return;
     if (event.type === 'unsent') {
       // CHA-92: replace by id; one outside the loaded pages shows on its own when paged in.
@@ -517,6 +523,7 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
       voiceWaveform: message.voiceWaveform,
       unsentAt: message.unsentAt ?? null,
       unsendableUntil: message.unsendableUntil ?? null,
+      call: message.call ?? null,
       createdAt: message.createdAt,
       status:
         message.mine && message.status !== MessageStatus.SENDING && lastRead && lastRead >= message.id
@@ -539,6 +546,7 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
       voiceWaveform: local.voice?.waveform ?? [],
       unsentAt: null,
       unsendableUntil: null,
+      call: null,
       createdAt: local.createdAt,
       status: MessageStatus.SENDING,
       local: local.state,

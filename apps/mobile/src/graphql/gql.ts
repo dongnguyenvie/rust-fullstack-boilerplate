@@ -28,9 +28,21 @@ type Documents = {
     "\n  query LegalDocumentVersions {\n    legalDocumentVersions {\n      type\n      version\n    }\n  }\n": typeof types.LegalDocumentVersionsDocument,
     "\n  mutation RestoreAccount($input: RestoreAccountInput!) {\n    restoreAccount(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n": typeof types.RestoreAccountDocument,
     "\n  mutation SubmitBanAppeal($input: SubmitBanAppealInput!) {\n    submitBanAppeal(input: $input) {\n      id\n      status\n    }\n  }\n": typeof types.SubmitBanAppealDocument,
+    "\n  fragment CallFields on Call {\n    id\n    conversationId\n    callerId\n    calleeId\n    status\n    endReason\n    outgoing\n    createdAt\n    answeredAt\n    endedAt\n    durationS\n    other {\n      userId\n      firstName\n      photos {\n        id\n        url\n      }\n    }\n  }\n": typeof types.CallFieldsFragmentDoc,
+    "\n  fragment CallJoinFields on CallJoin {\n    provider\n    url\n    token\n    room\n    expiresAt\n  }\n": typeof types.CallJoinFieldsFragmentDoc,
+    "\n  mutation SetVideoCalls($conversationId: ID!, $enabled: Boolean!) {\n    setVideoCalls(conversationId: $conversationId, enabled: $enabled) {\n      ...VideoCallSettingsFields\n    }\n  }\n": typeof types.SetVideoCallsDocument,
+    "\n  mutation StartCall($conversationId: ID!) {\n    startCall(conversationId: $conversationId) {\n      ...CallFields\n      join {\n        ...CallJoinFields\n      }\n    }\n  }\n": typeof types.StartCallDocument,
+    "\n  mutation AnswerCall($callId: ID!) {\n    answerCall(callId: $callId) {\n      ...CallFields\n      join {\n        ...CallJoinFields\n      }\n    }\n  }\n": typeof types.AnswerCallDocument,
+    "\n  mutation DeclineCall($callId: ID!) {\n    declineCall(callId: $callId) {\n      ...CallFields\n    }\n  }\n": typeof types.DeclineCallDocument,
+    "\n  mutation EndCall($callId: ID!) {\n    endCall(callId: $callId) {\n      ...CallFields\n    }\n  }\n": typeof types.EndCallDocument,
+    "\n  mutation JoinCall($callId: ID!) {\n    joinCall(callId: $callId) {\n      ...CallFields\n      join {\n        ...CallJoinFields\n      }\n    }\n  }\n": typeof types.JoinCallDocument,
+    "\n  mutation KeepCallAlive($callId: ID!) {\n    keepCallAlive(callId: $callId)\n  }\n": typeof types.KeepCallAliveDocument,
+    "\n  query ActiveCall {\n    activeCall {\n      ...CallFields\n    }\n  }\n": typeof types.ActiveCallDocument,
+    "\n  subscription CallEvents {\n    callEvents {\n      type\n      conversationId\n      call {\n        ...CallFields\n      }\n      videoCalls {\n        ...VideoCallSettingsFields\n      }\n    }\n  }\n": typeof types.CallEventsDocument,
     "\n  fragment GifFields on Gif {\n    id\n    url\n    stillUrl\n    width\n    height\n    title\n  }\n": typeof types.GifFieldsFragmentDoc,
-    "\n  fragment ChatMessageFields on ChatMessage {\n    id\n    conversationId\n    clientMessageId\n    senderId\n    kind\n    text\n    photoUrl\n    gif {\n      ...GifFields\n    }\n    voiceUrl\n    voiceDurationMs\n    voiceWaveform\n    unsentAt\n    unsendableUntil\n    mine\n    status\n    createdAt\n  }\n": typeof types.ChatMessageFieldsFragmentDoc,
-    "\n  fragment ConversationFields on ChatConversation {\n    id\n    matchId\n    otherUserId\n    lastMessageAt\n    unreadCount\n    otherLastReadMessageId\n    lastMessage {\n      ...ChatMessageFields\n    }\n    other {\n      ...MatchProfileFields\n    }\n  }\n": typeof types.ConversationFieldsFragmentDoc,
+    "\n  fragment VideoCallSettingsFields on VideoCallSettings {\n    mine\n    theirs\n    unlocked\n  }\n": typeof types.VideoCallSettingsFieldsFragmentDoc,
+    "\n  fragment ChatMessageFields on ChatMessage {\n    id\n    conversationId\n    clientMessageId\n    senderId\n    kind\n    text\n    photoUrl\n    gif {\n      ...GifFields\n    }\n    voiceUrl\n    voiceDurationMs\n    voiceWaveform\n    call {\n      id\n      status\n      durationS\n    }\n    unsentAt\n    unsendableUntil\n    mine\n    status\n    createdAt\n  }\n": typeof types.ChatMessageFieldsFragmentDoc,
+    "\n  fragment ConversationFields on ChatConversation {\n    id\n    matchId\n    otherUserId\n    lastMessageAt\n    unreadCount\n    otherLastReadMessageId\n    videoCalls {\n      ...VideoCallSettingsFields\n    }\n    lastMessage {\n      ...ChatMessageFields\n    }\n    other {\n      ...MatchProfileFields\n    }\n  }\n": typeof types.ConversationFieldsFragmentDoc,
     "\n  query Conversations($first: Int, $after: String) {\n    conversations(first: $first, after: $after) {\n      data {\n        ...ConversationFields\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n": typeof types.ConversationsDocument,
     "\n  query Conversation($conversationId: ID!) {\n    conversation(conversationId: $conversationId) {\n      ...ConversationFields\n    }\n  }\n": typeof types.ConversationDocument,
     "\n  query Messages($conversationId: ID!, $first: Int, $before: ID, $after: ID) {\n    messages(conversationId: $conversationId, first: $first, before: $before, after: $after) {\n      data {\n        ...ChatMessageFields\n      }\n      pageInfo {\n        hasNextPage\n        hasPreviousPage\n      }\n    }\n  }\n": typeof types.MessagesDocument,
@@ -167,9 +179,21 @@ const documents: Documents = {
     "\n  query LegalDocumentVersions {\n    legalDocumentVersions {\n      type\n      version\n    }\n  }\n": types.LegalDocumentVersionsDocument,
     "\n  mutation RestoreAccount($input: RestoreAccountInput!) {\n    restoreAccount(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n": types.RestoreAccountDocument,
     "\n  mutation SubmitBanAppeal($input: SubmitBanAppealInput!) {\n    submitBanAppeal(input: $input) {\n      id\n      status\n    }\n  }\n": types.SubmitBanAppealDocument,
+    "\n  fragment CallFields on Call {\n    id\n    conversationId\n    callerId\n    calleeId\n    status\n    endReason\n    outgoing\n    createdAt\n    answeredAt\n    endedAt\n    durationS\n    other {\n      userId\n      firstName\n      photos {\n        id\n        url\n      }\n    }\n  }\n": types.CallFieldsFragmentDoc,
+    "\n  fragment CallJoinFields on CallJoin {\n    provider\n    url\n    token\n    room\n    expiresAt\n  }\n": types.CallJoinFieldsFragmentDoc,
+    "\n  mutation SetVideoCalls($conversationId: ID!, $enabled: Boolean!) {\n    setVideoCalls(conversationId: $conversationId, enabled: $enabled) {\n      ...VideoCallSettingsFields\n    }\n  }\n": types.SetVideoCallsDocument,
+    "\n  mutation StartCall($conversationId: ID!) {\n    startCall(conversationId: $conversationId) {\n      ...CallFields\n      join {\n        ...CallJoinFields\n      }\n    }\n  }\n": types.StartCallDocument,
+    "\n  mutation AnswerCall($callId: ID!) {\n    answerCall(callId: $callId) {\n      ...CallFields\n      join {\n        ...CallJoinFields\n      }\n    }\n  }\n": types.AnswerCallDocument,
+    "\n  mutation DeclineCall($callId: ID!) {\n    declineCall(callId: $callId) {\n      ...CallFields\n    }\n  }\n": types.DeclineCallDocument,
+    "\n  mutation EndCall($callId: ID!) {\n    endCall(callId: $callId) {\n      ...CallFields\n    }\n  }\n": types.EndCallDocument,
+    "\n  mutation JoinCall($callId: ID!) {\n    joinCall(callId: $callId) {\n      ...CallFields\n      join {\n        ...CallJoinFields\n      }\n    }\n  }\n": types.JoinCallDocument,
+    "\n  mutation KeepCallAlive($callId: ID!) {\n    keepCallAlive(callId: $callId)\n  }\n": types.KeepCallAliveDocument,
+    "\n  query ActiveCall {\n    activeCall {\n      ...CallFields\n    }\n  }\n": types.ActiveCallDocument,
+    "\n  subscription CallEvents {\n    callEvents {\n      type\n      conversationId\n      call {\n        ...CallFields\n      }\n      videoCalls {\n        ...VideoCallSettingsFields\n      }\n    }\n  }\n": types.CallEventsDocument,
     "\n  fragment GifFields on Gif {\n    id\n    url\n    stillUrl\n    width\n    height\n    title\n  }\n": types.GifFieldsFragmentDoc,
-    "\n  fragment ChatMessageFields on ChatMessage {\n    id\n    conversationId\n    clientMessageId\n    senderId\n    kind\n    text\n    photoUrl\n    gif {\n      ...GifFields\n    }\n    voiceUrl\n    voiceDurationMs\n    voiceWaveform\n    unsentAt\n    unsendableUntil\n    mine\n    status\n    createdAt\n  }\n": types.ChatMessageFieldsFragmentDoc,
-    "\n  fragment ConversationFields on ChatConversation {\n    id\n    matchId\n    otherUserId\n    lastMessageAt\n    unreadCount\n    otherLastReadMessageId\n    lastMessage {\n      ...ChatMessageFields\n    }\n    other {\n      ...MatchProfileFields\n    }\n  }\n": types.ConversationFieldsFragmentDoc,
+    "\n  fragment VideoCallSettingsFields on VideoCallSettings {\n    mine\n    theirs\n    unlocked\n  }\n": types.VideoCallSettingsFieldsFragmentDoc,
+    "\n  fragment ChatMessageFields on ChatMessage {\n    id\n    conversationId\n    clientMessageId\n    senderId\n    kind\n    text\n    photoUrl\n    gif {\n      ...GifFields\n    }\n    voiceUrl\n    voiceDurationMs\n    voiceWaveform\n    call {\n      id\n      status\n      durationS\n    }\n    unsentAt\n    unsendableUntil\n    mine\n    status\n    createdAt\n  }\n": types.ChatMessageFieldsFragmentDoc,
+    "\n  fragment ConversationFields on ChatConversation {\n    id\n    matchId\n    otherUserId\n    lastMessageAt\n    unreadCount\n    otherLastReadMessageId\n    videoCalls {\n      ...VideoCallSettingsFields\n    }\n    lastMessage {\n      ...ChatMessageFields\n    }\n    other {\n      ...MatchProfileFields\n    }\n  }\n": types.ConversationFieldsFragmentDoc,
     "\n  query Conversations($first: Int, $after: String) {\n    conversations(first: $first, after: $after) {\n      data {\n        ...ConversationFields\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n": types.ConversationsDocument,
     "\n  query Conversation($conversationId: ID!) {\n    conversation(conversationId: $conversationId) {\n      ...ConversationFields\n    }\n  }\n": types.ConversationDocument,
     "\n  query Messages($conversationId: ID!, $first: Int, $before: ID, $after: ID) {\n    messages(conversationId: $conversationId, first: $first, before: $before, after: $after) {\n      data {\n        ...ChatMessageFields\n      }\n      pageInfo {\n        hasNextPage\n        hasPreviousPage\n      }\n    }\n  }\n": types.MessagesDocument,
@@ -365,15 +389,63 @@ export function graphql(source: "\n  mutation SubmitBanAppeal($input: SubmitBanA
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
+export function graphql(source: "\n  fragment CallFields on Call {\n    id\n    conversationId\n    callerId\n    calleeId\n    status\n    endReason\n    outgoing\n    createdAt\n    answeredAt\n    endedAt\n    durationS\n    other {\n      userId\n      firstName\n      photos {\n        id\n        url\n      }\n    }\n  }\n"): (typeof documents)["\n  fragment CallFields on Call {\n    id\n    conversationId\n    callerId\n    calleeId\n    status\n    endReason\n    outgoing\n    createdAt\n    answeredAt\n    endedAt\n    durationS\n    other {\n      userId\n      firstName\n      photos {\n        id\n        url\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  fragment CallJoinFields on CallJoin {\n    provider\n    url\n    token\n    room\n    expiresAt\n  }\n"): (typeof documents)["\n  fragment CallJoinFields on CallJoin {\n    provider\n    url\n    token\n    room\n    expiresAt\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation SetVideoCalls($conversationId: ID!, $enabled: Boolean!) {\n    setVideoCalls(conversationId: $conversationId, enabled: $enabled) {\n      ...VideoCallSettingsFields\n    }\n  }\n"): (typeof documents)["\n  mutation SetVideoCalls($conversationId: ID!, $enabled: Boolean!) {\n    setVideoCalls(conversationId: $conversationId, enabled: $enabled) {\n      ...VideoCallSettingsFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation StartCall($conversationId: ID!) {\n    startCall(conversationId: $conversationId) {\n      ...CallFields\n      join {\n        ...CallJoinFields\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation StartCall($conversationId: ID!) {\n    startCall(conversationId: $conversationId) {\n      ...CallFields\n      join {\n        ...CallJoinFields\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation AnswerCall($callId: ID!) {\n    answerCall(callId: $callId) {\n      ...CallFields\n      join {\n        ...CallJoinFields\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation AnswerCall($callId: ID!) {\n    answerCall(callId: $callId) {\n      ...CallFields\n      join {\n        ...CallJoinFields\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation DeclineCall($callId: ID!) {\n    declineCall(callId: $callId) {\n      ...CallFields\n    }\n  }\n"): (typeof documents)["\n  mutation DeclineCall($callId: ID!) {\n    declineCall(callId: $callId) {\n      ...CallFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation EndCall($callId: ID!) {\n    endCall(callId: $callId) {\n      ...CallFields\n    }\n  }\n"): (typeof documents)["\n  mutation EndCall($callId: ID!) {\n    endCall(callId: $callId) {\n      ...CallFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation JoinCall($callId: ID!) {\n    joinCall(callId: $callId) {\n      ...CallFields\n      join {\n        ...CallJoinFields\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation JoinCall($callId: ID!) {\n    joinCall(callId: $callId) {\n      ...CallFields\n      join {\n        ...CallJoinFields\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation KeepCallAlive($callId: ID!) {\n    keepCallAlive(callId: $callId)\n  }\n"): (typeof documents)["\n  mutation KeepCallAlive($callId: ID!) {\n    keepCallAlive(callId: $callId)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query ActiveCall {\n    activeCall {\n      ...CallFields\n    }\n  }\n"): (typeof documents)["\n  query ActiveCall {\n    activeCall {\n      ...CallFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  subscription CallEvents {\n    callEvents {\n      type\n      conversationId\n      call {\n        ...CallFields\n      }\n      videoCalls {\n        ...VideoCallSettingsFields\n      }\n    }\n  }\n"): (typeof documents)["\n  subscription CallEvents {\n    callEvents {\n      type\n      conversationId\n      call {\n        ...CallFields\n      }\n      videoCalls {\n        ...VideoCallSettingsFields\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
 export function graphql(source: "\n  fragment GifFields on Gif {\n    id\n    url\n    stillUrl\n    width\n    height\n    title\n  }\n"): (typeof documents)["\n  fragment GifFields on Gif {\n    id\n    url\n    stillUrl\n    width\n    height\n    title\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  fragment ChatMessageFields on ChatMessage {\n    id\n    conversationId\n    clientMessageId\n    senderId\n    kind\n    text\n    photoUrl\n    gif {\n      ...GifFields\n    }\n    voiceUrl\n    voiceDurationMs\n    voiceWaveform\n    unsentAt\n    unsendableUntil\n    mine\n    status\n    createdAt\n  }\n"): (typeof documents)["\n  fragment ChatMessageFields on ChatMessage {\n    id\n    conversationId\n    clientMessageId\n    senderId\n    kind\n    text\n    photoUrl\n    gif {\n      ...GifFields\n    }\n    voiceUrl\n    voiceDurationMs\n    voiceWaveform\n    unsentAt\n    unsendableUntil\n    mine\n    status\n    createdAt\n  }\n"];
+export function graphql(source: "\n  fragment VideoCallSettingsFields on VideoCallSettings {\n    mine\n    theirs\n    unlocked\n  }\n"): (typeof documents)["\n  fragment VideoCallSettingsFields on VideoCallSettings {\n    mine\n    theirs\n    unlocked\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  fragment ConversationFields on ChatConversation {\n    id\n    matchId\n    otherUserId\n    lastMessageAt\n    unreadCount\n    otherLastReadMessageId\n    lastMessage {\n      ...ChatMessageFields\n    }\n    other {\n      ...MatchProfileFields\n    }\n  }\n"): (typeof documents)["\n  fragment ConversationFields on ChatConversation {\n    id\n    matchId\n    otherUserId\n    lastMessageAt\n    unreadCount\n    otherLastReadMessageId\n    lastMessage {\n      ...ChatMessageFields\n    }\n    other {\n      ...MatchProfileFields\n    }\n  }\n"];
+export function graphql(source: "\n  fragment ChatMessageFields on ChatMessage {\n    id\n    conversationId\n    clientMessageId\n    senderId\n    kind\n    text\n    photoUrl\n    gif {\n      ...GifFields\n    }\n    voiceUrl\n    voiceDurationMs\n    voiceWaveform\n    call {\n      id\n      status\n      durationS\n    }\n    unsentAt\n    unsendableUntil\n    mine\n    status\n    createdAt\n  }\n"): (typeof documents)["\n  fragment ChatMessageFields on ChatMessage {\n    id\n    conversationId\n    clientMessageId\n    senderId\n    kind\n    text\n    photoUrl\n    gif {\n      ...GifFields\n    }\n    voiceUrl\n    voiceDurationMs\n    voiceWaveform\n    call {\n      id\n      status\n      durationS\n    }\n    unsentAt\n    unsendableUntil\n    mine\n    status\n    createdAt\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  fragment ConversationFields on ChatConversation {\n    id\n    matchId\n    otherUserId\n    lastMessageAt\n    unreadCount\n    otherLastReadMessageId\n    videoCalls {\n      ...VideoCallSettingsFields\n    }\n    lastMessage {\n      ...ChatMessageFields\n    }\n    other {\n      ...MatchProfileFields\n    }\n  }\n"): (typeof documents)["\n  fragment ConversationFields on ChatConversation {\n    id\n    matchId\n    otherUserId\n    lastMessageAt\n    unreadCount\n    otherLastReadMessageId\n    videoCalls {\n      ...VideoCallSettingsFields\n    }\n    lastMessage {\n      ...ChatMessageFields\n    }\n    other {\n      ...MatchProfileFields\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

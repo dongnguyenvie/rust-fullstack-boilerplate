@@ -1,6 +1,7 @@
 import { Tabs } from 'expo-router';
 import { Flame, MessageCircle, Sparkles, User } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
+import { CallEvents } from '@/features/calls';
 import { ChatEvents, unreadLabel, useConversations } from '@/features/chat';
 import { MatchEvents } from '@/features/matches';
 
@@ -15,6 +16,7 @@ export default function TabsLayout() {
     <>
       <MatchEvents />
       <ChatEvents />
+      <CallEvents />
       <Tabs
         screenOptions={{
           headerShown: false,

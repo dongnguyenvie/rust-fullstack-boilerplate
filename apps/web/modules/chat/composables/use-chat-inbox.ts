@@ -10,6 +10,7 @@ import { CONVERSATIONS_PAGE, countLabel, type ChatConversationItem, type ChatMes
 type ChatEvent =
   | { type: 'message'; message: ChatMessageItem }
   | { type: 'unsent'; message: ChatMessageItem }
+  | { type: 'videoCalls'; conversationId: string; videoCalls: ChatConversationItem['videoCalls'] }
   | { type: 'resync' };
 
 /** The open conversation screens, told about every live message and every reconnect. */
@@ -124,6 +125,17 @@ export function useChatInbox() {
     if (!message.mine && current?.unreadCount) void load();
   }
 
+  /**
+   * CHA-101, CHA-102: the video call switches changed (mine from `setVideoCalls`,
+   * either from `callEvents`): the list row and the open conversation follow.
+   */
+  function applyVideoCalls(conversationId: string, videoCalls: ChatConversationItem['videoCalls']) {
+    if (items.value.some((item) => item.id === conversationId)) {
+      items.value = items.value.map((item) => (item.id === conversationId ? { ...item, videoCalls } : item));
+    }
+    emitChatEvent({ type: 'videoCalls', conversationId, videoCalls });
+  }
+
   /** After `markConversationRead`: nothing left unread in it. */
   function markedRead(conversationId: string) {
     const current = items.value.find((item) => item.id === conversationId);
@@ -152,6 +164,7 @@ export function useChatInbox() {
     loadUnread,
     applyMessage,
     applyUnsent,
+    applyVideoCalls,
     markedRead,
     remove,
   };

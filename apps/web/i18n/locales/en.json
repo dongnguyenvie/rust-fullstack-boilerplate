@@ -2145,6 +2145,67 @@
       "unsendFailed": "Couldn't unsend this message. Try again."
     }
   },
+  "calls": {
+    "title": "Video call with {name}",
+    "start": "Video call {name}",
+    "switch": "Video calls",
+    "banner": {
+      "body": "{name} would like to video chat",
+      "turnOn": "Turn on",
+      "dismiss": "Dismiss"
+    },
+    "incoming": {
+      "title": "Incoming video call",
+      "accept": "Accept",
+      "decline": "Decline"
+    },
+    "ringing": "Ringing…",
+    "connecting": "Connecting…",
+    "reconnecting": "Reconnecting…",
+    "stub": "Test mode: only your camera is shown.",
+    "cameraOff": "{name} turned their camera off",
+    "notice": {
+      "declined": "Not available right now",
+      "missed": "No answer",
+      "ended": "Call ended",
+      "permission": "Camera and microphone are blocked"
+    },
+    "permission": {
+      "body": "Video calls need your camera and microphone. Click the camera icon in your browser's address bar (or open the site settings), allow both for this site, then start the call again.",
+      "close": "Close"
+    },
+    "controls": {
+      "micOn": "Turn microphone on",
+      "micOff": "Turn microphone off",
+      "cameraOn": "Turn camera on",
+      "cameraOff": "Turn camera off",
+      "blurOn": "Blur background",
+      "blurOff": "Stop blurring background",
+      "report": "Report {name}",
+      "end": "End call"
+    },
+    "log": {
+      "ended": "Video call · {duration}",
+      "call": "Video call",
+      "missed": "Missed video call",
+      "declined": "Declined video call",
+      "cancelled": "Cancelled video call"
+    },
+    "preview": {
+      "call": "📹 Video call",
+      "missed": "📹 Missed video call"
+    },
+    "errors": {
+      "locked": "You both need to turn on video calls first.",
+      "busy": "One of you is already on a call.",
+      "rateLimited": "You've started too many calls. Try again later.",
+      "unavailable": "This conversation isn't available any more.",
+      "network": "Couldn't reach the server. Check your connection.",
+      "gone": "This call has already ended.",
+      "switchFailed": "Couldn't change video calls. Try again.",
+      "generic": "Couldn't start the call. Something went wrong."
+    }
+  },
   "safety": {
     "someone": "this person",
     "menu": "More options for {name}",

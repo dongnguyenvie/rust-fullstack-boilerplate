@@ -178,6 +178,7 @@ export default defineNuxtConfig({
     { path: '~/modules/settings/components', prefix: 'Settings' },
     { path: '~/modules/matches/components', prefix: 'Matches' },
     { path: '~/modules/chat/components', prefix: 'Chat' },
+    { path: '~/modules/calls/components', prefix: 'Calls' },
     { path: '~/modules/subscriptions/components', prefix: 'Subscriptions' },
     { path: '~/modules/safety/components', prefix: 'Safety' },
     { path: '~/modules/admin/components', prefix: 'Admin' },

@@ -9,6 +9,8 @@ export enum MessageKind {
   GIF = 'GIF',
   /** CHA-80..85. */
   VOICE = 'VOICE',
+  /** CHA-114: a video call log entry, written by the server. */
+  CALL = 'CALL',
 }
 
 /** CHA-11 as the sender sees it. `delivered` is Later (see chat.md CHA-11). */
@@ -25,7 +27,7 @@ export enum ChatPhotoStatus {
   REJECTED = 'REJECTED',
 }
 
-registerEnumType(MessageKind, { name: 'MessageKind', description: 'Text, photo, GIF or voice message (CHA-5)' });
+registerEnumType(MessageKind, { name: 'MessageKind', description: 'Text, photo, GIF, voice message or call log entry (CHA-5)' });
 registerEnumType(MessageStatus, { name: 'MessageStatus', description: 'Delivery state of a message for its sender (CHA-11)' });
 
 /** CHA-6, CHA-7, CHA-23; the CHA-30..32 rate limits live with the other hard caps in safety's `RATE_LIMITS`. */
@@ -91,6 +93,10 @@ export const CHAT_ERRORS = {
   voiceInvalid: 'VOICE_INVALID',
   /** CHA-90: older than 15 minutes. */
   unsendExpired: 'UNSEND_EXPIRED',
+  /** CHA-109: both members have not turned video calls on. */
+  callsLocked: 'CALLS_LOCKED',
+  /** CHA-109: either member is already in a ringing or ongoing call. */
+  callBusy: 'CALL_BUSY',
 } as const;
 
 export type ChatErrorCode = (typeof CHAT_ERRORS)[keyof typeof CHAT_ERRORS];

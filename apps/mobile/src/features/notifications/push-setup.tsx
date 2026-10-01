@@ -13,6 +13,7 @@ import {
   readPushPermission,
   registerPush,
   requestPushPermission,
+  setActiveCall,
   setActiveConversation,
   setUpNotifications,
   skipPushPrompt,
@@ -31,7 +32,15 @@ function targetOf(response: Notifications.NotificationResponse): string | null {
   const data = response.notification.request.content.data as PushData | undefined;
   return (
     pathFromLink(data?.url) ??
-    (data?.conversationId ? `/chat/${data.conversationId}` : data?.matchId ? `/matches/${data.matchId}` : data?.type ? '/discover' : null)
+    (data?.type === 'incoming_call' && data.callId
+      ? `/call/${data.callId}`
+      : data?.conversationId
+        ? `/chat/${data.conversationId}`
+        : data?.matchId
+          ? `/matches/${data.matchId}`
+          : data?.type
+            ? '/discover'
+            : null)
   );
 }
 
@@ -45,6 +54,7 @@ function onResponse(response: Notifications.NotificationResponse | null) {
 }
 
 const CHAT = /^\/chat\/([^/]+)$/;
+const CALL = /^\/call\/([^/]+)$/;
 
 /**
  * Push for the signed-in app (notifications.md): registers the token on sign-in and token
@@ -92,6 +102,7 @@ export function PushSetup() {
 
   useEffect(() => {
     setActiveConversation(CHAT.exec(pathname)?.[1] ?? null);
+    setActiveCall(CALL.exec(pathname)?.[1] ?? null);
     if (pathname === '/chat') clearBadge();
   }, [pathname]);
 

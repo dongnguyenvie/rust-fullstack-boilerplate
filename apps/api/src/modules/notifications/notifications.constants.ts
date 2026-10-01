@@ -5,6 +5,10 @@ export enum NotificationType {
   SUPER_LIKE = 'super_like',
   /** MAT-65: a match without messages ends in a few hours. */
   MATCH_EXPIRING = 'match_expiring',
+  /** CHA-116: a video call rings. */
+  INCOMING_CALL = 'incoming_call',
+  /** CHA-117: a video call went unanswered. */
+  MISSED_CALL = 'missed_call',
 }
 
 export const NOTIFICATION_ERRORS = {
@@ -25,12 +29,16 @@ export const NOTIFICATION_LIMITS = {
   receiptsDelayMs: 15 * 60 * 1000,
   /** Text preview length is set by chats (`MessageSentEvent.text`); this is the safety cap. */
   previewMax: 80,
+  /** CHA-116: an incoming call push is useless once the ring is over. */
+  incomingCallTtlS: 30,
 } as const;
 
 
 export const ANDROID_CHANNELS = {
   matches: 'matches',
   messages: 'messages',
+  /** CHA-116: max importance, created by the app. */
+  calls: 'calls',
 } as const;
 
 const SCHEME = 'heartflint://';
@@ -39,6 +47,7 @@ const SCHEME = 'heartflint://';
 export const deepLink = {
   match: (matchId: string) => `${SCHEME}matches/${matchId}`,
   chat: (conversationId: string) => `${SCHEME}chats/${conversationId}`,
+  call: (callId: string) => `${SCHEME}calls/${callId}`,
   discover: () => `${SCHEME}discover`,
 };
 
@@ -58,6 +67,8 @@ export interface PushJob {
   conversationId?: string;
   /** Text preview for `new_message`; null for a photo. */
   text?: string | null;
+  /** `incoming_call` / `missed_call`. */
+  callId?: string;
   /** `match_expiring`: the match's `expires_at` in ms when queued; a changed expiry skips the push. */
   expiresAt?: number;
 }

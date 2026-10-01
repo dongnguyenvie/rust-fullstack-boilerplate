@@ -16,6 +16,9 @@ export class ConversationMember {
   @Field(() => Date, { nullable: true })
   lastReadAt!: Date | null;
 
+  @Field(() => Boolean, { defaultValue: false, nullable: false })
+  videoCallsEnabled!: boolean;
+
   @Field(() => Date, { nullable: false })
   createdAt!: Date;
 

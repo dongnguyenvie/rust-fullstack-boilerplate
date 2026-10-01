@@ -130,6 +130,12 @@ export function onConversationClosed(listener: (conversationId: string | null, m
   return () => void closedListeners.delete(listener);
 }
 
+/** CHA-102: a switch change from `callEvents` or my own `setVideoCalls`. */
+export function patchConversation(conversationId: string, patch: Partial<Conversation>) {
+  if (!state.items.some((c) => c.id === conversationId)) return;
+  set({ items: state.items.map((c) => (c.id === conversationId ? { ...c, ...patch } : c)) });
+}
+
 export function findConversation(conversationId: string): Conversation | undefined {
   return state.items.find((c) => c.id === conversationId);
 }

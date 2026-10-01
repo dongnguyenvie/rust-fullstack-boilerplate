@@ -58,6 +58,8 @@ export interface ChatBubble {
   unsentAt: string | null;
   /** CHA-90: my own messages only; Unsend is offered while now < it. */
   unsendableUntil: string | null;
+  /** CHA-114: the call a `CALL` message logs. */
+  call: ChatMessageItem['call'] | null;
   createdAt: string;
   status: ChatMessageItem['status'];
   local: 'pending' | 'failed' | null;

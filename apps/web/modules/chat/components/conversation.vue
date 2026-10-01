@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { useDocumentVisibility, useIntersectionObserver, useNow, useWindowFocus } from '@vueuse/core';
-import { ArrowLeft } from 'lucide-vue-next';
+import { ArrowLeft, Video, X } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
-import { MessageStatus, ReportContext } from '~/graphql/graphql';
+import { MessageKind, MessageStatus, ReportContext } from '~/graphql/graphql';
 import { pushAlert } from '~/stores/alerts-store';
 import { mainPhoto, type ChatBubble } from '../chat-types';
 
@@ -11,7 +11,9 @@ import { mainPhoto, type ChatBubble } from '../chat-types';
  * separators, older pages loaded on scrolling up, "Seen" under my last
  * message once read, the typing dots, the composer, photos by picker, paste
  * or drop, GIFs and voice notes, Unsend with its confirmation (CHA-94), and
- * the lightbox. Keyed by conversation id in the page.
+ * the lightbox, and video calls (CHA-100, CHA-101): the call button while
+ * unlocked, the switch in the menu and the "would like to video chat"
+ * banner. Keyed by conversation id in the page.
  */
 const props = defineProps<{ conversationId: string }>();
 
@@ -41,6 +43,49 @@ const other = computed(() => chat.conversation.value?.other ?? null);
 const name = computed(() => other.value?.firstName ?? t('chat.someone'));
 
 useHead({ title: () => `${chat.conversation.value ? name.value : t('pages.app.conversation.title')} · ${t('brand.name')}` });
+
+// ── Video calls (CHA-100, CHA-101, CHA-109) ───────────────────────────
+
+const calls = useCalls();
+const videoCalls = computed(() => chat.conversation.value?.videoCalls ?? null);
+const switching = ref(false);
+const starting = ref(false);
+
+async function setVideoCalls(enabled: boolean) {
+  if (switching.value) return;
+  switching.value = true;
+  const errorKey = await calls.setVideoCalls(props.conversationId, enabled);
+  switching.value = false;
+  if (errorKey) pushAlert(t(errorKey), { status: 'error' });
+}
+
+async function startCall() {
+  if (starting.value) return;
+  starting.value = true;
+  const errorKey = await calls.start(props.conversationId);
+  starting.value = false;
+  if (errorKey) pushAlert(t(errorKey), { status: 'error' });
+}
+
+/** CHA-101: the banner's dismiss is remembered per conversation on this device. */
+const BANNER_KEY = `hf_video_banner_dismissed:${props.conversationId}`;
+function readDismissed(): boolean {
+  try {
+    return localStorage.getItem(BANNER_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+const bannerDismissed = ref(readDismissed());
+function dismissBanner() {
+  bannerDismissed.value = true;
+  try {
+    localStorage.setItem(BANNER_KEY, '1');
+  } catch {
+    // Private mode or storage blocked: dismissed for this visit only.
+  }
+}
+const showBanner = computed(() => !!videoCalls.value?.theirs && !videoCalls.value.mine && !bannerDismissed.value);
 
 // ── Scrolling ──────────────────────────────────────────────────────────
 
@@ -107,8 +152,8 @@ const rows = computed<Row[]>(() => {
   });
 });
 
-/** CHA-11: the state of my last message — Sending, Sent or Seen; a failure shows on the bubble. */
-const lastMine = computed(() => chat.bubbles.value.findLast((bubble) => bubble.mine) ?? null);
+/** CHA-11: the state of my last message — Sending, Sent or Seen; a failure shows on the bubble. A call log row has none. */
+const lastMine = computed(() => chat.bubbles.value.findLast((bubble) => bubble.mine && bubble.kind !== MessageKind.CALL) ?? null);
 const receipt = computed(() => {
   const bubble = lastMine.value;
   if (!bubble || bubble.local === 'failed') return null;
@@ -160,6 +205,7 @@ const unsendBusy = ref(false);
 function canUnsend(bubble: ChatBubble): boolean {
   return (
     bubble.mine &&
+    bubble.kind !== MessageKind.CALL &&
     !!bubble.id &&
     !bubble.unsentAt &&
     !!bubble.unsendableUntil &&
@@ -218,8 +264,21 @@ function onDragOver(event: DragEvent) {
           </Avatar>
           <span class="truncate font-semibold">{{ name }}</span>
         </NuxtLink>
+        <Button
+          v-if="videoCalls?.unlocked"
+          variant="ghost"
+          size="icon"
+          class="ml-auto shrink-0 rounded-full"
+          :disabled="starting || !!calls.session.value"
+          :aria-label="$t('calls.start', { name })"
+          :title="$t('calls.start', { name })"
+          @click="startCall"
+        >
+          <Video class="size-5" />
+        </Button>
         <SafetyActionsMenu
-          class="ml-auto shrink-0"
+          class="shrink-0"
+          :class="{ 'ml-auto': !videoCalls?.unlocked }"
           :target="{
             userId: chat.conversation.value.otherUserId,
             name: other?.firstName ?? null,
@@ -227,10 +286,25 @@ function onDragOver(event: DragEvent) {
             conversationId,
             leaveTo: ROUTES.app.chats,
           }"
-        />
+        >
+          <DropdownMenuItem :disabled="switching" @select.prevent="setVideoCalls(!videoCalls?.mine)">
+            <Video class="size-4" />
+            <span class="flex-1">{{ $t('calls.switch') }}</span>
+            <Switch :model-value="!!videoCalls?.mine" class="pointer-events-none" tabindex="-1" aria-hidden="true" />
+          </DropdownMenuItem>
+        </SafetyActionsMenu>
       </template>
       <Skeleton v-else class="h-10 w-40 rounded-full" />
     </header>
+
+    <div v-if="showBanner" class="flex items-center gap-3 border-b border-border bg-muted/60 px-4 py-2.5 text-sm" role="status">
+      <Video class="size-4 shrink-0 text-primary" />
+      <span class="min-w-0 flex-1">{{ $t('calls.banner.body', { name }) }}</span>
+      <Button size="sm" class="rounded-full" :disabled="switching" @click="setVideoCalls(true)">{{ $t('calls.banner.turnOn') }}</Button>
+      <Button variant="ghost" size="icon" class="size-8 rounded-full" :aria-label="$t('calls.banner.dismiss')" @click="dismissBanner">
+        <X class="size-4" />
+      </Button>
+    </div>
 
     <div ref="scroller" class="min-h-0 flex-1 overflow-y-auto px-4 py-4" @scroll.passive="onScroll">
       <div v-if="chat.status.value === 'loading'" class="flex flex-col gap-3">

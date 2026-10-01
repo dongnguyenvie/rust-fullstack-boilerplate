@@ -1,10 +1,10 @@
 import { Image } from 'expo-image';
-import { RotateCw } from 'lucide-react-native';
+import { RotateCw, Video } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/ui/text';
-import { dayLabel } from './format';
+import { dayLabel, durationLabel, timeLabel } from './format';
 import type { ChatItem } from './use-conversation';
 import { VoiceBubble } from './voice-bubble';
 
@@ -28,11 +28,38 @@ export function DaySeparator({ iso }: { iso: string }) {
   );
 }
 
+/** CHA-114: a call log as a centred row with the time; never unsendable. */
+function CallRow({ item }: { item: ChatItem }) {
+  const { t } = useTranslation();
+  const status = item.call?.status;
+  const missed = status === 'MISSED' || status === 'DECLINED' || status === 'CANCELLED';
+  const label =
+    status === 'MISSED'
+      ? t('chat.callLog.missed')
+      : status === 'DECLINED'
+        ? t('chat.callLog.declined')
+        : status === 'CANCELLED'
+          ? t('chat.callLog.cancelled')
+          : item.call?.durationS
+            ? t('chat.callLog.ended', { duration: durationLabel(item.call.durationS * 1000) })
+            : t('chat.callLog.endedShort');
+  return (
+    <View className="items-center px-4 py-2">
+      <View className="flex-row items-center gap-2 rounded-full bg-muted px-4 py-2">
+        <Video size={16} color={missed && !item.mine ? '#F06795' : '#757E90'} />
+        <Text className={`text-sm font-semibold ${missed && !item.mine ? 'text-pass' : 'text-foreground'}`}>{label}</Text>
+        <Text className="text-xs text-muted-foreground">{timeLabel(item.createdAt)}</Text>
+      </View>
+    </View>
+  );
+}
+
 /**
  * One message. Mine on the right in brand colour, theirs on the left. A pending send is
  * dimmed; a failed one offers a tap to retry; "Seen" sits under my newest read message.
  * Text, photo, GIF or voice note; an unsent message is an italic placeholder (CHA-91).
  * `onLongPress` opens the unsend menu (CHA-94), given only for my unsendable messages.
+ * A `CALL` message is a centred call log row (CHA-114).
  */
 export function MessageBubble({
   item,
@@ -48,6 +75,7 @@ export function MessageBubble({
   onLongPress?: () => void;
 }) {
   const { t } = useTranslation();
+  if (item.kind === 'CALL') return <CallRow item={item} />;
   const failed = item.state === 'failed';
   const waiting = item.state === 'pending' || item.state === 'sending';
   const align = item.mine ? 'items-end' : 'items-start';

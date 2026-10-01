@@ -1,12 +1,13 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ChevronLeft, EllipsisVertical, RefreshCw } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
+import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
+import { ChevronLeft, EllipsisVertical, RefreshCw, Video } from 'lucide-react-native';
+import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
+import { callErrorKey, useSetVideoCalls, useStartCall, useVideoCalls, VideoCallBanner, VideoCallsSwitch } from '@/features/calls';
 import {
   Avatar,
   chatErrorKey,
@@ -36,15 +37,16 @@ function sameDay(a: string, b: string) {
   return new Date(a).toDateString() === new Date(b).toDateString();
 }
 
-/** CHA-94: my own sent message, not unsent yet, still inside its 15 minutes. */
+/** CHA-94: my own sent message, not unsent yet, still inside its 15 minutes. A call log is never unsendable (CHA-114). */
 function canUnsend(item: ChatItem) {
-  return item.mine && !!item.id && !item.unsent && !!item.unsendableUntil && Date.now() < Date.parse(item.unsendableUntil);
+  return item.kind !== 'CALL' && item.mine && !!item.id && !item.unsent && !!item.unsendableUntil && Date.now() < Date.parse(item.unsendableUntil);
 }
 
 /**
  * One conversation (CHA-5..19): newest at the bottom, older pages on scroll up, photo,
  * GIF and voice messages (CHA-70..85), unsend on long press (CHA-94), typing and "Seen". A closed conversation (CHA-24..29) leaves silently.
- * The header menu reports or blocks the other member (SAF-1, SAF-9).
+ * The header menu reports or blocks the other member (SAF-1, SAF-9) and holds my video call
+ * switch; the call button shows once both switches are on (CHA-100, CHA-101).
  */
 export default function ConversationScreen() {
   const { t } = useTranslation();
@@ -59,6 +61,11 @@ export default function ConversationScreen() {
   const [draft, setDraft] = useState<ComposerDraft | null>(null);
   const [gifsOpen, setGifsOpen] = useState(false);
   const [unsendId, setUnsendId] = useState<string | null>(null);
+  const focused = useIsFocused();
+  const showCallError = useCallback((code: string) => toast.show(t(callErrorKey(code))), [toast.show, t]);
+  const call = useStartCall(showCallError);
+  const setVideoCalls = useSetVideoCalls(useCallback((code: string) => toast.show(t(code === 'NETWORK' ? 'chat.errors.network' : 'calls.errors.settings')), [toast.show, t]));
+  const videoCalls = useVideoCalls(conversationId, chat.conversation?.videoCalls);
   const fill = (text: string) => setDraft((current) => ({ text, seq: (current?.seq ?? 0) + 1 }));
 
   const leave = () => (router.canGoBack() ? router.back() : router.replace('/chat'));
@@ -66,11 +73,11 @@ export default function ConversationScreen() {
   const safety = useSafetyFlow({ onDone: () => undefined, onError: toast.show });
 
   useEffect(() => {
-    // A report closes the conversation at once; stay behind its confirmation until it closes.
-    if (!chat.closed || safety.reporting) return;
+    // A report closes the conversation at once; stay behind its confirmation (or the call screen on top) until it closes.
+    if (!chat.closed || safety.reporting || !focused) return;
     closeConversation({ conversationId });
     leave();
-  }, [chat.closed, safety.reporting]);
+  }, [chat.closed, safety.reporting, focused]);
 
   const other = chat.conversation?.other;
   const name = other?.firstName ?? '';
@@ -100,6 +107,17 @@ export default function ConversationScreen() {
             {name}
           </Text>
         </Pressable>
+        {videoCalls.unlocked ? (
+          <Pressable
+            className="size-10 items-center justify-center"
+            onPress={() => void call.start(conversationId)}
+            disabled={!other || call.starting}
+            hitSlop={8}
+            aria-label={t('calls.start', { name })}
+          >
+            {call.starting ? <ActivityIndicator color={BRAND} /> : <Video size={24} color={BRAND} />}
+          </Pressable>
+        ) : null}
         <Pressable
           className="size-10 items-center justify-center"
           onPress={() => setMenu(true)}
@@ -110,6 +128,13 @@ export default function ConversationScreen() {
           {safety.busy ? <ActivityIndicator color={BRAND} /> : <EllipsisVertical size={22} color={BRAND} />}
         </Pressable>
       </View>
+
+      <VideoCallBanner
+        conversationId={conversationId}
+        name={name}
+        visible={!!other && videoCalls.theirs && !videoCalls.mine}
+        onTurnOn={() => void setVideoCalls(conversationId, videoCalls, true)}
+      />
 
       <KeyboardAvoidingView behavior="padding" className="flex-1">
         {chat.status === 'loading' ? (
@@ -199,7 +224,9 @@ export default function ConversationScreen() {
           setMenu(false);
           if (target) safety.askBlock(target);
         }}
-      />
+      >
+        <VideoCallsSwitch enabled={videoCalls.mine} onChange={(enabled) => void setVideoCalls(conversationId, videoCalls, enabled)} />
+      </SafetyMenu>
       {safety.element}
     </SafeAreaView>
   );

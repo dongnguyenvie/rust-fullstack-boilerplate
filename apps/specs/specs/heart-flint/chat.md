@@ -1,6 +1,6 @@
 ---
 title: Chat
-description: One conversation per match — text, photo, GIF and voice messages, unsend, realtime delivery over GraphQL subscriptions, read receipts, typing indicator, unread counts, ordering, closing rules and rate limits.
+description: One conversation per match — text, photo, GIF and voice messages, unsend, opt-in video calls, realtime delivery over GraphQL subscriptions, read receipts, typing indicator, unread counts, ordering, closing rules and rate limits.
 order: 20
 ---
 
@@ -22,7 +22,7 @@ document. Phase: 🟢 MVP.
 
 | Rule | Value |
 |---|---|
-| CHA-5 | Message types: `text`, `photo`, `gif` (CHA-70) and `voice` (CHA-80). One type per message; photo, GIF and voice messages have no caption. |
+| CHA-5 | Message types: `text`, `photo`, `gif` (CHA-70), `voice` (CHA-80) and `call` (the call log, CHA-114, written by the server only). One type per message; photo, GIF and voice messages have no caption. |
 | CHA-6 | Text: 1–1000 characters after trimming leading/trailing whitespace. Empty or whitespace-only is rejected with `MESSAGE_EMPTY`; longer than 1000 with `MESSAGE_TOO_LONG`. |
 | CHA-7 | Photo: JPEG, PNG or HEIC (HEIC converted to JPEG on upload); max 10 MB before processing; longer edge resized to max 1600 px; EXIF (including GPS) stripped. Other types are rejected with `PHOTO_UNSUPPORTED`. |
 | CHA-8 | One photo per message. Chat photos go through the same automatic NSFW screening as profile photos ([Moderation](/specs/heart-flint/moderation#photo-pipeline)); the recipient sees the message only after the screening result is `approved` or `needs_review` is resolved. While pending, the sender sees it as `sending`. A rejected photo is removed and the sender gets `PHOTO_REJECTED`. |
@@ -132,6 +132,78 @@ Phase: 🔵 Post-MVP (NOL-78).
 | CHA-92 | Event: subscription `messageUnsent(conversationId?)` delivers the placeholder message to both members (same filtering as `messageAdded`). Clients replace the bubble by id; a client that missed it sees the placeholder on the next refetch (CHA-15). A push already delivered is not recalled. |
 | CHA-93 | **Evidence retention**: unsending hides the content from members only. The row, its text and its file stay in the database for **180 days** after `unsentAt`, readable only by the report evidence snapshot (SAF-12, SAF-34), which copies them like any message (and marks them `unsentAt`). After 180 days a nightly job scrubs the content (text, GIF data, waveform cleared; photo / voice file released); the CHA-27 purge removes everything when the conversation closes for good. The member's data export (ACC) does not include unsent messages. |
 | CHA-94 | Unsend is offered from the message's long-press menu (mobile) or hover menu (web), only on own messages younger than 15 minutes (`unsendableUntil`), with a confirmation "Unsend this message? It will be removed for both of you." |
+
+## Video call
+
+Phase: 🔵 Post-MVP (NOL-79). Matched members can see each other live without
+swapping phone numbers or another app's handle (P3, P4). Calls are video with
+audio, one to one, never recorded.
+
+### Opt-in
+
+| Rule | Value |
+|---|---|
+| CHA-100 | Each member has a **Video calls** switch per conversation, **off** by default, set with `setVideoCalls(conversationId, enabled)`. Calls are **unlocked** only while both members have it on. The switch lives in the chat header menu (mobile) / conversation menu (web). |
+| CHA-101 | A member sees their own switch and whether the other member turned theirs on (`ChatConversation.videoCalls { mine, theirs, unlocked }`). When the other is on and I am off, the chat shows a banner "{firstName} would like to video chat" with **Turn on** and a dismiss (dismissed per conversation on the device). The call button shows only while `unlocked`. |
+| CHA-102 | Turning the switch on or off is delivered live to both members through `callEvents` (`SETTINGS_CHANGED`). Turning it off while a call rings or runs ends that call (`ENDED`, reason `LOCKED`). |
+| CHA-103 | A call needs an open, reachable conversation (CHA-29): closed, unmatched, blocked or a member suspended / banned → `NOT_FOUND`. A switch is stored on the conversation member, so it goes with the conversation (CHA-27); a new match starts locked again. |
+
+### Provider
+
+| Rule | Value |
+|---|---|
+| CHA-104 | Media goes through **LiveKit** (LiveKit Cloud or a self-hosted server, a managed WebRTC SFU), behind a `VideoProvider` interface so Daily or Agora can replace it. The API never relays media; it creates the room name and mints access tokens with `LIVEKIT_API_KEY` / `LIVEKIT_API_SECRET`; clients connect to `LIVEKIT_URL`. |
+| CHA-105 | Room `call_<callId>`, at most 2 participants. A token is for one member and one room: identity = member id, grants join + publish camera and microphone + subscribe, no data channel, no screen share, no recording / egress. Token lifetime **2 minutes** (it is only needed to join; a rejoin asks for a fresh one with `joinCall`). |
+| CHA-106 | Without `LIVEKIT_URL` (dev) the `stub` provider is used: tokens are `stub`, `url` is null, and the clients run the whole flow (ringing, answer, controls, end, call log) showing only the local camera preview. |
+| CHA-107 | Video up to 720p with simulcast, camera on and microphone on when the call connects. **Background blur** on the web through LiveKit's track processor where the browser supports it; on mobile it is ⏳ Later (not available in the React Native SDK). |
+
+### Lifecycle
+
+| Rule | Value |
+|---|---|
+| CHA-108 | States: `RINGING` → `ONGOING` → `ENDED`; or from `RINGING` to `DECLINED` (callee), `CANCELLED` (caller hung up first), `MISSED` (no answer in time) or `ENDED` (CHA-102, CHA-115). `ENDED`, `DECLINED`, `CANCELLED` and `MISSED` are final. |
+| CHA-109 | `startCall(conversationId)` (caller): `CALLS_LOCKED` unless unlocked (CHA-100); `CALL_BUSY` when either member already has a `RINGING` or `ONGOING` call (any conversation; the other member is not told which); `RATE_LIMITED` above **10 starts per hour per member** or **5 per hour in one conversation**. Returns the call with the caller's join (`{ url, token, room }`); the caller connects at once and waits in the room. |
+| CHA-110 | **Ringing** lasts **30 s**. The callee gets a `RINGING` event on every signed-in client and the `incoming_call` push (CHA-116). No answer in 30 s → `MISSED` (a delayed job; a client that still shows the ringing screen drops it on the event or on its own 30 s timer). |
+| CHA-111 | `answerCall(callId)` (callee, while `RINGING`) → `ONGOING` with `answeredAt`, returns the callee's join. The first device to answer wins; the others stop ringing on the `ACCEPTED` event. `declineCall(callId)` (callee, while `RINGING`) → `DECLINED`. Acting on a call that already left `RINGING` returns it unchanged (idempotent, no error). |
+| CHA-112 | `endCall(callId)` (either member): while `RINGING` by the caller → `CANCELLED`, by the callee → `DECLINED`; while `ONGOING` → `ENDED` with `durationS` = `endedAt - answeredAt`. The provider room is closed (stub: nothing to do). Final calls return unchanged. |
+| CHA-113 | **Liveness**: while `ONGOING`, each client calls `keepCallAlive(callId)` every **20 s**. A call whose members both went **60 s** without one is ended with `endedAt` = the last keep-alive (reason `DROPPED`), checked when either member starts or reads a call. A hard cap of **2 h** ends any call (reason `TIME_LIMIT`). A provider webhook (`room_finished`) is ⏳ Later. A client whose connection to the provider drops for more than 20 s ends the call itself. |
+| CHA-114 | **Call log**: a final call adds one message of kind `CALL` to the conversation, sent by the caller, carrying `call { id, status, durationS }`. The chat shows it as a centred row: "Video call · 12:34", "Missed video call", "Declined video call" or "Cancelled video call", with the time. It moves the conversation to the top like any message (CHA-22), previews as "📹 Video call" / "📹 Missed video call", and counts as unread for the callee (CHA-20). It is never unsendable, never screened, and does not count towards CHA-30. It reaches both members through `messageAdded`. |
+| CHA-115 | **Safety**: unmatch, block, report, ban, suspension or deletion during a call ends it at once for both (`ENDED`, reason `UNAVAILABLE`) and closes the room; the other member sees only "Call ended" (P3.1). The **Report** and **End** buttons are always visible on the call screen. Report ends the call first (camera and microphone stop), then opens the report flow (SAF-44) with `context: CHAT` and the conversation id; the filed report blocks (SAF-10). Evidence (SAF-12) holds the call log messages, never audio or video. Nothing is recorded. |
+
+### Notifications
+
+| Rule | Value |
+|---|---|
+| CHA-116 | `incoming_call` push to the callee ([Notifications](/specs/heart-flint/notifications) Types): title "{firstName}", body "Incoming video call", high priority, sound, expiry 30 s, Android channel `calls` (max importance), iOS `time-sensitive`, deep link `heartflint://calls/{callId}`. Sent unless the callee turned `newMessage` off; it is skipped when the call already left `RINGING` by the time the job runs. Native ringing (CallKit / VoIP push, Android full-screen intent through `react-native-callkeep`) is ⏳ Later: it needs VoIP push credentials Expo push does not carry. |
+| CHA-117 | `missed_call` push to the callee when a call ends `MISSED`: title "{firstName}", body "Missed video call", deep link to the chat, same toggle. |
+
+### Clients
+
+| Rule | Value |
+|---|---|
+| CHA-118 | One `callEvents` subscription runs while signed in (with `messageAdded`, CHA-41). `RINGING` for me as callee opens the **incoming call** screen (mobile: full screen; web: a dialog over any `/app` page): the caller's first photo and first name, "Incoming video call", **Decline** and **Accept**, vibration on mobile. Opening the app from the push, or returning to the foreground, reads `activeCall` and shows the same screen while it still rings. |
+| CHA-119 | **Call screen**: the other member full screen, my preview in a corner; controls microphone on / off, camera on / off, flip camera (mobile), background blur (web, where supported), **End** and **Report** (CHA-115), always visible. While the caller waits: the callee's photo and "Ringing…"; on `DECLINED` "Not available right now", on `MISSED` "No answer"; then the screen closes after 2 s. A running timer shows `mm:ss` from `answeredAt`. |
+| CHA-120 | Camera and microphone permissions are asked on the first start or accept. Refused → a message with a link to the OS / browser settings, and the call is ended (`endCall`). Leaving the call screen (back, closing the tab) ends the call. |
+
+### API
+
+| Operation | Notes |
+|---|---|
+| `setVideoCalls(conversationId, enabled)` | CHA-100..102. Returns `VideoCallSettings { mine, theirs, unlocked }`. |
+| `ChatConversation.videoCalls` | CHA-101. |
+| `startCall(conversationId)` | CHA-109. Returns `Call` with `join`. |
+| `answerCall(callId)` / `declineCall(callId)` / `endCall(callId)` | CHA-111, CHA-112. `answerCall` returns `Call` with `join`. |
+| `joinCall(callId)` | A fresh join for a member of a `RINGING` (caller) or `ONGOING` call, e.g. after the app restarted. Otherwise `NOT_FOUND`. |
+| `keepCallAlive(callId)` | CHA-113. `true`; `false` once the call is final. |
+| `activeCall` | My `RINGING` or `ONGOING` call, or null. |
+| `callEvents` | Subscription, my events only: `CallEvent { type: RINGING \| ACCEPTED \| DECLINED \| CANCELLED \| MISSED \| ENDED \| SETTINGS_CHANGED, conversationId, call, videoCalls }`. |
+
+`Call { id, conversationId, callerId, calleeId, status, endReason, createdAt, answeredAt, endedAt, durationS, other (public profile), join }`;
+`join` is only set on the responses of `startCall`, `answerCall` and `joinCall`. `ChatMessage.call` is set on `CALL` messages.
+
+Error codes added by NOL-79: `CALLS_LOCKED`, `CALL_BUSY`.
+
+Events (after commit): `call.ringing` (notifications sends `incoming_call`), `call.missed` (`missed_call`).
 
 ## Rate limits
 
