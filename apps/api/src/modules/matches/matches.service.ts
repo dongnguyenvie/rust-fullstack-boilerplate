@@ -65,8 +65,12 @@ const LIKERS_CAP = 1000;
 interface LikerRow {
   swiper_id: string;
   is_super: boolean;
+  is_priority: boolean;
   liked_at: Date;
 }
+
+/** SUB-39: super likes, then Platinum likes, then the rest. */
+const likeRank = (r: LikerRow): number => (r.is_super ? 2 : r.is_priority ? 1 : 0);
 
 /**
  * Matches (MAT-1..34). Creation is called by `swipes` inside the swipe
@@ -278,7 +282,7 @@ export class MatchesService implements OnModuleInit {
   /** Members who liked the viewer, still unswiped, active, not blocked, not matched (MAT-25), super likes first then newest. */
   private likers(viewerId: string): Promise<LikerRow[]> {
     return this.prisma.$queryRaw<LikerRow[]>`
-      SELECT s.swiper_id, (s.action = 'SUPER_LIKE') AS is_super, s.created_at AS liked_at
+      SELECT s.swiper_id, (s.action = 'SUPER_LIKE') AS is_super, s.priority AS is_priority, s.created_at AS liked_at
       FROM swipes s
       JOIN users u ON u.id = s.swiper_id AND u.status = 'ACTIVE' AND u.deleted_at IS NULL
       WHERE s.target_id = ${viewerId}::uuid
@@ -288,7 +292,7 @@ export class MatchesService implements OnModuleInit {
           SELECT 1 FROM matches m
           WHERE m.user_low_id = LEAST(s.swiper_id, ${viewerId}::uuid) AND m.user_high_id = GREATEST(s.swiper_id, ${viewerId}::uuid)
         )
-      ORDER BY (s.action = 'SUPER_LIKE') DESC, s.created_at DESC, s.swiper_id DESC
+      ORDER BY (s.action = 'SUPER_LIKE') DESC, s.priority DESC, s.created_at DESC, s.swiper_id DESC
       LIMIT ${LIKERS_CAP}`;
   }
 
@@ -319,8 +323,8 @@ export class MatchesService implements OnModuleInit {
     const start = cursor
       ? rows.findIndex(
           (r) =>
-            Number(cursor.superLike) > Number(r.is_super) ||
-            (cursor.superLike === r.is_super &&
+            cursor.rank > likeRank(r) ||
+            (cursor.rank === likeRank(r) &&
               (r.liked_at < cursor.likedAt || (r.liked_at.getTime() === cursor.likedAt.getTime() && r.swiper_id < cursor.id))),
         )
       : 0;
@@ -337,7 +341,7 @@ export class MatchesService implements OnModuleInit {
       count: rows.length,
       previews: [],
       profiles: items,
-      nextCursor: more && last ? encodeLikesCursor({ s: last.is_super ? 1 : 0, t: last.liked_at.toISOString(), id: last.swiper_id }) : null,
+      nextCursor: more && last ? encodeLikesCursor({ s: likeRank(last), t: last.liked_at.toISOString(), id: last.swiper_id }) : null,
       unlocked: true,
     };
   }

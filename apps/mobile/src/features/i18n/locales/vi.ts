@@ -669,6 +669,27 @@ export const vi: Resources = {
     volunteering: 'Tình nguyện',
     startups: 'Khởi nghiệp',
   },
+  store: {
+    title: 'Mua thêm',
+    getMore: 'Mua thêm',
+    disclosure: 'Giao dịch mua một lần, tính vào tài khoản App Store hoặc Google Play của bạn. Gói không hết hạn và không hoàn lại sau khi đã dùng.',
+    superLikes: {
+      tab: 'Super Like',
+      body: 'Nổi bật hơn với Super Like. Lượt trong gói thành viên được dùng trước, sau đó đến gói đã mua.',
+      owned: 'Bạn có {{count}} Super Like trong gói',
+      owned_other: 'Bạn có {{count}} Super Like trong gói',
+      pack_one: '{{count}} Super Like',
+      pack_other: '{{count}} Super Like',
+    },
+    boosts: {
+      tab: 'Boost',
+      body: 'Là một trong những hồ sơ đầu tiên mọi người thấy trong 30 phút. Boost của gói thành viên được dùng trước, sau đó đến gói đã mua.',
+      owned: 'Bạn có {{count}} Boost trong gói',
+      owned_other: 'Bạn có {{count}} Boost trong gói',
+      pack_one: '{{count}} Boost',
+      pack_other: '{{count}} Boost',
+    },
+  },
   subscriptions: {
     close: 'Đóng',
     subscribe: 'Đăng ký {{plan}}',
@@ -678,6 +699,7 @@ export const vi: Resources = {
     period_one: '{{count}} tháng',
     period_other: '{{count}} tháng',
     includesPlus: 'Có mọi thứ của Plus, và hơn thế.',
+    includesGold: 'Có mọi thứ của Gold, và hơn thế.',
     pricesUnavailable: 'Hiện chưa có giá.',
     disclosure:
       'Khoản thanh toán được tính vào tài khoản App Store hoặc Google Play của bạn khi xác nhận. Gói tự động gia hạn với cùng giá và thời hạn, trừ khi bạn tắt tự gia hạn ít nhất 24 giờ trước khi kỳ hiện tại kết thúc. Quản lý hoặc hủy trong cài đặt tài khoản cửa hàng.',
@@ -703,6 +725,10 @@ export const vi: Resources = {
       incognito: 'Ẩn danh: chỉ người bạn thích mới thấy bạn',
       boost: '1 lượt Tăng tốc miễn phí mỗi tháng',
       passport: 'Hộ chiếu: quẹt ở mọi thành phố',
+      priorityLikes: 'Thích ưu tiên: bạn hiện lên đầu với người bạn thích',
+      sentLikes: 'Xem những lượt thích bạn đã gửi trong 7 ngày qua',
+      superLikesPlatinum: '10 Super Like mỗi ngày',
+      boostsPlatinum: '2 Boost miễn phí mỗi tháng',
     },
     notice: {
       pending: 'Giao dịch đang chờ xử lý. Bạn sẽ có quyền truy cập ngay khi cửa hàng xác nhận thanh toán.',
@@ -716,7 +742,7 @@ export const vi: Resources = {
       none: 'Không tìm thấy giao dịch nào để khôi phục trên tài khoản cửa hàng này.',
       failed: 'Không khôi phục được giao dịch. Vui lòng thử lại.',
     },
-    plans: { FREE: 'Miễn phí', PLUS: 'Plus', GOLD: 'Gold' },
+    plans: { FREE: 'Miễn phí', PLUS: 'Plus', GOLD: 'Gold', PLATINUM: 'Platinum' },
     stores: { APP_STORE: 'App Store', PLAY_STORE: 'Google Play' },
     settings: {
       row: 'Gói đăng ký',

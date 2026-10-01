@@ -42,6 +42,7 @@ export const SwipeLimitsFields = graphql(`
     likesResetAt
     superLikesRemaining
     superLikesResetAt
+    superLikesBalance
     canRewind
   }
 `);
@@ -113,6 +114,7 @@ export const BoostStatusFields = graphql(`
   fragment BoostStatusFields on BoostStatus {
     remaining
     monthlyAllowance
+    balance
     resetsAt
     active {
       id

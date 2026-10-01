@@ -59,7 +59,8 @@
       "metrics": "Số liệu",
       "verifications": "Xác minh",
       "appeals": "Khiếu nại",
-      "campaigns": "Chiến dịch email"
+      "campaigns": "Chiến dịch email",
+      "promoCodes": "Mã khuyến mãi"
     }
   },
   "auth": {
@@ -951,6 +952,31 @@
       "cancelTitle": "Hủy chiến dịch này?",
       "cancelIntro": "Chiến dịch trở lại bản nháp và không có email nào được gửi. Bạn có thể sửa và lên lịch lại.",
       "cancelled": "Chiến dịch đã trở lại bản nháp."
+    },
+    "promoCodes": {
+      "new": "Mã mới",
+      "create": "Tạo",
+      "cancel": "Hủy",
+      "empty": "Chưa có mã khuyến mãi.",
+      "hint": "Mỗi thành viên dùng một mã một lần và nhận gói trong số ngày đã chọn (A–Z và 0–9, 4–32 ký tự).",
+      "maxRedemptions": "Số lần dùng tối đa",
+      "unlimited": "Không giới hạn",
+      "days_one": "{count} ngày",
+      "days_other": "{count} ngày",
+      "columns": {
+        "code": "Mã",
+        "plan": "Gói",
+        "duration": "Thời hạn",
+        "redeemed": "Đã dùng",
+        "expires": "Ngày cuối",
+        "note": "Ghi chú",
+        "active": "Đang bật"
+      },
+      "plans": {
+        "PLUS": "Plus",
+        "GOLD": "Gold",
+        "PLATINUM": "Platinum"
+      }
     }
   },
   "landing": {
@@ -1261,6 +1287,9 @@
       },
       "campaigns": {
         "title": "Chiến dịch email"
+      },
+      "promoCodes": {
+        "title": "Mã khuyến mãi"
       }
     },
     "unsubscribe": {
@@ -1903,7 +1932,8 @@
     "plan": {
       "FREE": "Miễn phí",
       "PLUS": "Plus",
-      "GOLD": "Gold"
+      "GOLD": "Gold",
+      "PLATINUM": "Platinum"
     },
     "status": {
       "active": "Đang hoạt động",
@@ -1934,6 +1964,12 @@
         "perk2": "Xem ai đã thích bạn",
         "perk3": "Thích lại và ghép đôi ngay",
         "perk4": "Ưu tiên trong khám phá (sắp có)"
+      },
+      "platinum": {
+        "name": "Platinum",
+        "perk1": "Có mọi thứ của Gold",
+        "perk2": "Lượt thích của bạn hiện lên đầu với người bạn thích",
+        "perk3": "Xem lượt thích đã gửi, 10 Super Like mỗi ngày, 2 Boost mỗi tháng"
       }
     },
     "upsell": {
@@ -1987,6 +2023,12 @@
         "TOO_MANY_ATTEMPTS": "Thử quá nhiều lần. Hãy thử lại sau một giờ.",
         "default": "Đã có lỗi xảy ra. Hãy thử lại."
       }
+    },
+    "packs": {
+      "title": "Gói bạn đã mua",
+      "superLikes": "Super Like",
+      "boosts": "Boost",
+      "inApp": "Mua thêm gói trong ứng dụng Heart Flint."
     }
   },
   "moderationNotice": {

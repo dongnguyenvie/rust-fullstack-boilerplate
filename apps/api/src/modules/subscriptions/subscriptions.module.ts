@@ -2,6 +2,8 @@ import { Module } from '@nestjs/common';
 import { ScheduleModule } from '@nestjs/schedule';
 import { AppStoreWebhookController } from './app-store-webhook.controller';
 import { ENTITLEMENT_SERVICE, SubscriptionEntitlementService } from './entitlements';
+import { BalanceService } from './consumables/balance.service';
+import { ConsumablesService } from './consumables/consumables.service';
 import { CodeAttemptsService } from './code-attempts.service';
 import { EntitlementGrantsService } from './entitlement-grants.service';
 import { PromoCodesService } from './promo/promo-codes.service';
@@ -36,12 +38,14 @@ import { SubscriptionsService } from './subscriptions.service';
     SubscriptionsReconcileCron,
     SubscriptionEntitlementService,
     CodeAttemptsService,
+    BalanceService,
+    ConsumablesService,
     EntitlementGrantsService,
     PromoCodesService,
     ReferralsService,
     SubscriptionsReferralsCron,
     { provide: ENTITLEMENT_SERVICE, useExisting: SubscriptionEntitlementService },
   ],
-  exports: [ENTITLEMENT_SERVICE, SubscriptionsService],
+  exports: [ENTITLEMENT_SERVICE, SubscriptionsService, BalanceService],
 })
 export class SubscriptionsModule {}

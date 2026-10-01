@@ -18,7 +18,9 @@ import { useMySubscription } from './use-subscription';
 const FEATURES: Record<Tier, string[]> = {
   PLUS: ['unlimitedLikes', 'superLikes', 'rewind', 'hideAgeDistance', 'incognito', 'boost', 'passport'],
   GOLD: ['unlimitedLikes', 'superLikes', 'rewind', 'hideAgeDistance', 'incognito', 'boost', 'passport', 'seeLikes'],
+  PLATINUM: ['priorityLikes', 'sentLikes', 'superLikesPlatinum', 'boostsPlatinum'],
 };
+const PLAN_NAME: Record<Tier, string> = { PLUS: 'Plus', GOLD: 'Gold', PLATINUM: 'Platinum' };
 const BRAND = '#7444C0';
 
 /** The paywall (modal): Plus / Gold tabs, period options, store disclosure. Params: `entry`, `tier`. */
@@ -27,7 +29,7 @@ export function PaywallScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ entry?: string; tier?: string }>();
   const entry = (params.entry ?? 'settings') as PaywallEntry;
-  const [tier, setTier] = useState<Tier>(params.tier === 'GOLD' ? 'GOLD' : 'PLUS');
+  const [tier, setTier] = useState<Tier>(params.tier === 'PLATINUM' ? 'PLATINUM' : params.tier === 'GOLD' ? 'GOLD' : 'PLUS');
   const { options, status, reload, buy } = usePaywall();
   const purchase = usePurchaseState();
   const { restore, restoring } = useMySubscription();
@@ -71,6 +73,9 @@ export function PaywallScreen() {
             <TabsTrigger value="GOLD">
               <Text>Gold</Text>
             </TabsTrigger>
+            <TabsTrigger value="PLATINUM">
+              <Text>Platinum</Text>
+            </TabsTrigger>
           </TabsList>
         </Tabs>
         <View className="gap-3">
@@ -80,7 +85,7 @@ export function PaywallScreen() {
               <Text className="flex-1">{t(`subscriptions.features.${f}`)}</Text>
             </View>
           ))}
-          {tier === 'GOLD' ? <Text className="text-sm text-muted-foreground">{t('subscriptions.includesPlus')}</Text> : null}
+          {tier !== 'PLUS' ? <Text className="text-sm text-muted-foreground">{t(tier === 'GOLD' ? 'subscriptions.includesPlus' : 'subscriptions.includesGold')}</Text> : null}
         </View>
 
         {status === 'loading' ? <ActivityIndicator color={BRAND} /> : null}
@@ -131,7 +136,7 @@ export function PaywallScreen() {
                     count: current.trial.count,
                     unit: t(`subscriptions.trial.unit_${current.trial.unit}`, { count: current.trial.count }),
                   })
-                : t('subscriptions.subscribe', { plan: tier === 'GOLD' ? 'Gold' : 'Plus' })}
+                : t('subscriptions.subscribe', { plan: PLAN_NAME[tier] })}
             </Text>}
         </Button>
         <Button variant="ghost" disabled={restoring || busy} onPress={() => void onRestore()}>

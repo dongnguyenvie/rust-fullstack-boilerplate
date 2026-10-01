@@ -1,8 +1,9 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
-import { BOOST_RULES, BoostSource, dayjs, MemberStatus, QuotaKind, SwipeAction } from '@repo/core';
+import { BOOST_RULES, BoostSource, ConsumableKind, dayjs, MemberStatus, QuotaKind, SwipeAction } from '@repo/core';
 import type { Boost } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
+import { BalanceService } from '@modules/subscriptions/consumables/balance.service';
 import { ENTITLEMENT_SERVICE, type EntitlementService } from '@modules/subscriptions/entitlements';
 import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.constants';
 import { BoostRun, BoostStatus } from './dtos/boost.dto';
@@ -23,19 +24,22 @@ export class BoostService {
   constructor(
     private readonly prisma: PrismaService,
     @Inject(ENTITLEMENT_SERVICE) private readonly entitlements: EntitlementService,
+    private readonly balances: BalanceService,
   ) {}
 
   async status(userId: string, now = new Date()): Promise<BoostStatus> {
     const user = await this.member(userId);
     const period = localMonth(user.timeZone, now);
-    const [allowance, spent, active, summary] = await Promise.all([
+    const [allowance, balance, spent, active, summary] = await Promise.all([
       this.allowance(userId),
+      this.balances.balance(userId, ConsumableKind.BOOSTS),
       this.prisma.boost.count({ where: { userId, source: BoostSource.PLAN, period } }),
       this.prisma.boost.findFirst({ where: { userId, startsAt: { lte: now }, endsAt: { gt: now } }, orderBy: { startsAt: 'desc' } }),
       this.prisma.boost.findFirst({ where: { userId, endsAt: { lte: now }, summarySeenAt: null }, orderBy: { endsAt: 'desc' } }),
     ]);
     return {
       remaining: Math.max(0, allowance - spent),
+      balance,
       monthlyAllowance: allowance,
       resetsAt: allowance > 0 ? nextMonthStart(user.timeZone, period) : null,
       active: active ? await this.run(active) : null,
@@ -56,13 +60,18 @@ export class BoostService {
       const running = await tx.boost.findFirst({ where: { userId, startsAt: { lte: now }, endsAt: { gt: now } }, select: { id: true } });
       if (running) throw new DiscoveryError(DISCOVERY_ERRORS.boostActive);
       const spent = await tx.boost.count({ where: { userId, source: BoostSource.PLAN, period } });
+      // SUB-44: the plan's monthly allowance first, then the purchased balance.
+      let source = BoostSource.PLAN;
       if (spent >= allowance) {
-        throw new DiscoveryError(DISCOVERY_ERRORS.noBoostsLeft, {
-          resetsAt: allowance > 0 ? nextMonthStart(user.timeZone, period).toISOString() : null,
-        });
+        if (!(await this.balances.spend(userId, ConsumableKind.BOOSTS, period, tx))) {
+          throw new DiscoveryError(DISCOVERY_ERRORS.noBoostsLeft, {
+            resetsAt: allowance > 0 ? nextMonthStart(user.timeZone, period).toISOString() : null,
+          });
+        }
+        source = BoostSource.PACK;
       }
       await tx.boost.create({
-        data: { userId, source: BoostSource.PLAN, period, startsAt: now, endsAt: new Date(now.getTime() + BOOST_MS) },
+        data: { userId, source, period, startsAt: now, endsAt: new Date(now.getTime() + BOOST_MS) },
       });
     });
     return this.status(userId);

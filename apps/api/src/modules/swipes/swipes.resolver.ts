@@ -1,9 +1,9 @@
 import { ParseUUIDPipe } from '@nestjs/common';
-import { Args, ID, Mutation, Query, Resolver } from '@nestjs/graphql';
+import { Args, ID, Int, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { SwipeAction } from '@repo/core';
 import { CurrentUser } from '@core/decorators/current-user.decorator';
 import { MemberGuard, type MemberPrincipal } from '@modules/auth/guards/member-auth.guard';
-import { RewindResult, SwipeLimits, SwipeResult } from './dtos/swipe.dto';
+import { RewindResult, SentLikesOutput, SwipeLimits, SwipeResult } from './dtos/swipe.dto';
 import { SwipesService } from './swipes.service';
 
 @Resolver(() => SwipeResult)
@@ -26,6 +26,17 @@ export class SwipesResolver {
   @Mutation(() => RewindResult)
   rewind(@CurrentUser() user: MemberPrincipal) {
     return this.swipes.rewind(user.id);
+  }
+
+  /** SUB-40: Platinum only (`ENTITLEMENT_REQUIRED`); likes sent in the last 7 days without a match yet. */
+  @MemberGuard()
+  @Query(() => SentLikesOutput)
+  sentLikes(
+    @CurrentUser() user: MemberPrincipal,
+    @Args('first', { type: () => Int, nullable: true }) first?: number,
+    @Args('after', { nullable: true }) after?: string,
+  ) {
+    return this.swipes.sentLikes(user.id, first ?? undefined, after);
   }
 
   /** DIS-32, DIS-41: likes and super likes left, reset times and whether rewind is available. */

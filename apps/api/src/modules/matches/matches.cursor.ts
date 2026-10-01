@@ -30,7 +30,7 @@ export function decodeMatchCursor(raw?: string | null): { createdAt: Date; id: s
 }
 
 export interface LikesCursor {
-  /** 1 = super like. */
+  /** Rank: 2 = super like, 1 = priority like (SUB-39), 0 = other. */
   s: number;
   t: string;
   id: string;
@@ -40,9 +40,9 @@ export function encodeLikesCursor(cursor: LikesCursor): string {
   return encode(cursor);
 }
 
-export function decodeLikesCursor(raw?: string | null): { superLike: boolean; likedAt: Date; id: string } | null {
+export function decodeLikesCursor(raw?: string | null): { rank: number; likedAt: Date; id: string } | null {
   const value = decode<Partial<LikesCursor>>(raw);
   const likedAt = value?.t ? new Date(value.t) : null;
   if (!likedAt || Number.isNaN(likedAt.getTime()) || typeof value?.id !== 'string') return null;
-  return { superLike: value.s === 1, likedAt, id: value.id };
+  return { rank: typeof value.s === 'number' ? value.s : 0, likedAt, id: value.id };
 }

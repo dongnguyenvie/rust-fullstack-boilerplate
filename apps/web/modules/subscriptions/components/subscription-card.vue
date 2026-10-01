@@ -5,7 +5,7 @@ import { useRedeemPromo } from '../composables/use-redeem-promo';
 
 /** Settings → Subscription (SUB web section): status only, nothing to buy. */
 const { t, te, locale } = useI18n();
-const { subscription, loadFailed, load } = useMySubscription();
+const { subscription, balances, loadFailed, load } = useMySubscription();
 
 const promo = useRedeemPromo();
 const promoCode = ref('');
@@ -88,6 +88,16 @@ const status = computed(() => {
             <dd>{{ storeName }}</dd>
           </template>
         </dl>
+        <section v-if="balances" class="rounded-xl bg-muted p-3 text-sm">
+          <h3 class="mb-1 font-medium">{{ $t('subscriptions.packs.title') }}</h3>
+          <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+            <dt class="text-muted-foreground">{{ $t('subscriptions.packs.superLikes') }}</dt>
+            <dd class="font-semibold tabular-nums">{{ balances.superLikes }}</dd>
+            <dt class="text-muted-foreground">{{ $t('subscriptions.packs.boosts') }}</dt>
+            <dd class="font-semibold tabular-nums">{{ balances.boosts }}</dd>
+          </dl>
+          <p class="mt-2 text-muted-foreground">{{ $t('subscriptions.packs.inApp') }}</p>
+        </section>
         <p v-if="status === 'grace'" class="rounded-xl bg-muted p-3 text-sm">{{ $t('subscriptions.graceNote') }}</p>
         <p v-if="paid && subscription.store" class="text-sm text-muted-foreground">
           {{ $t(subscription.store === 'PLAY_STORE' ? 'subscriptions.manage.PLAY_STORE' : 'subscriptions.manage.APP_STORE') }}

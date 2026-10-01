@@ -1,14 +1,15 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
-import { Entitlement, MemberStatus, QuotaKind, SwipeAction } from '@repo/core';
+import { ConsumableKind, dayjs, Entitlement, MemberStatus, QuotaKind, SENT_LIKES_DAYS, SuperLikeSource, SwipeAction } from '@repo/core';
 import type { Prisma, Swipe } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { MIN_APPROVED_PHOTOS } from '@modules/discovery';
 import { PhotoModerationStatus } from '@modules/photos';
-import { BLOCK_CHECKER, type BlockChecker } from '@modules/profiles';
+import { BLOCK_CHECKER, type BlockChecker, ProfilesService } from '@modules/profiles';
+import { BalanceService } from '@modules/subscriptions/consumables/balance.service';
 import { isUniqueViolation } from '@modules/@shared/utils/unique-violation.util';
 import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.constants';
-import { RewindResult, SwipeLimits, SwipeMatch, SwipeOutput, SwipeResult } from './dtos/swipe.dto';
+import { RewindResult, SentLike, SentLikesOutput, SwipeLimits, SwipeMatch, SwipeOutput, SwipeResult } from './dtos/swipe.dto';
 import { ENTITLEMENT_SERVICE, type EntitlementService } from '@modules/subscriptions/entitlements';
 import { SwipeError } from './errors/swipe-error';
 import { SwipeAllowanceService } from './services/swipe-allowance.service';
@@ -17,6 +18,12 @@ import { SWIPE_MATCHER, type SwipeMatcher } from './swipe-matcher';
 import { SWIPE_ERRORS, SWIPE_EVENTS, type SwipeEvent } from './swipes.constants';
 
 const POSITIVE: string[] = [SwipeAction.LIKE, SwipeAction.SUPER_LIKE];
+
+interface Reservation {
+  refund: () => Promise<void>;
+  superLikeSource: SuperLikeSource | null;
+  priority: boolean;
+}
 
 interface Swiper {
   id: string;
@@ -41,6 +48,8 @@ export class SwipesService {
     @Inject(SWIPE_MATCHER) private readonly matcher: SwipeMatcher,
     @Inject(SWIPE_GUARD) private readonly guard: SwipeGuard,
     @Inject(ENTITLEMENT_SERVICE) private readonly entitlements: EntitlementService,
+    private readonly balances: BalanceService,
+    private readonly profiles: ProfilesService,
   ) {}
 
   async swipe(userId: string, targetId: string, action: SwipeAction): Promise<SwipeResult> {
@@ -55,14 +64,14 @@ export class SwipesService {
     // SAF-24, SAF-27: hard caps on every swipe, passes included.
     const slowDownUntil = await this.guard.consume(userId, now);
     if (slowDownUntil) throw new SwipeError(SWIPE_ERRORS.rateLimited, { resetsAt: slowDownUntil });
-    const refund = await this.reserve(swiper, targetId, action, now);
+    const { refund, superLikeSource, priority } = await this.reserve(swiper, targetId, action, now);
 
     let swipe: Swipe;
     let match: SwipeMatch | null;
     try {
       ({ swipe, match } = await this.prisma.$transaction(async (tx) => {
         await lockSwiper(tx, userId);
-        const row = await tx.swipe.create({ data: { swiperId: userId, targetId, action, createdAt: now } });
+        const row = await tx.swipe.create({ data: { swiperId: userId, targetId, action, priority, superLikeSource, createdAt: now } });
         const made = POSITIVE.includes(action) ? await this.matcher.onPositiveSwipe(tx, row) : null;
         return { swipe: row, match: made };
       }));
@@ -104,7 +113,11 @@ export class SwipesService {
 
     // DIS-35, DIS-54: give the allowance back.
     if (swipe.action === SwipeAction.LIKE) await this.allowance.refundLike(userId, swipe.targetId);
-    if (swipe.action === SwipeAction.SUPER_LIKE) await this.allowance.refundSuperLike(userId, swiper.timeZone);
+    if (swipe.action === SwipeAction.SUPER_LIKE) {
+      // SUB-45: back to where it came from.
+      if (swipe.superLikeSource === SuperLikeSource.PACK) await this.balances.restore(userId, ConsumableKind.SUPER_LIKES, swipe.targetId);
+      else await this.allowance.refundSuperLike(userId, swiper.timeZone);
+    }
     if (POSITIVE.includes(swipe.action)) {
       await this.allowance.refundSend(userId, swipe.targetId);
       this.events.emit(SWIPE_EVENTS.rewound, toEvent(swipe, null));
@@ -150,12 +163,14 @@ export class SwipesService {
   }
 
   /** Takes the like / super-like / anti-bot allowance and returns how to give it back. Passes are free (DIS-30). */
-  private async reserve(swiper: Swiper, targetId: string, action: SwipeAction, now: Date): Promise<() => Promise<void>> {
-    if (action === SwipeAction.PASS) return async () => undefined;
+  private async reserve(swiper: Swiper, targetId: string, action: SwipeAction, now: Date): Promise<Reservation> {
+    if (action === SwipeAction.PASS) return { refund: async () => undefined, superLikeSource: null, priority: false };
     const userId = swiper.id;
 
     const botResetsAt = await this.allowance.reserveSend(userId, targetId, now);
     if (botResetsAt) throw new SwipeError(SWIPE_ERRORS.rateLimited, { resetsAt: botResetsAt });
+    // SUB-39: stored on the swipe, so a lapsed plan does not change past likes.
+    const priority = await this.entitlements.has(userId, Entitlement.PRIORITY_LIKES);
 
     if (action === SwipeAction.LIKE) {
       const limit = await this.entitlements.quota(userId, QuotaKind.LIKES);
@@ -164,24 +179,79 @@ export class SwipesService {
         await this.allowance.refundSend(userId, targetId);
         throw new SwipeError(SWIPE_ERRORS.likeLimitReached, { resetsAt });
       }
-      return async () => {
-        await Promise.all([this.allowance.refundLike(userId, targetId), this.allowance.refundSend(userId, targetId)]);
+      return {
+        refund: async () => {
+          await Promise.all([this.allowance.refundLike(userId, targetId), this.allowance.refundSend(userId, targetId)]);
+        },
+        superLikeSource: null,
+        priority,
       };
     }
 
+    // SUB-44: the plan's daily allowance first, then the purchased balance.
     const limit = (await this.entitlements.quota(userId, QuotaKind.SUPER_LIKES)) ?? Number.MAX_SAFE_INTEGER;
+    let source = SuperLikeSource.PLAN;
     if (!(await this.allowance.reserveSuperLike(userId, swiper.timeZone, limit, now))) {
-      await this.allowance.refundSend(userId, targetId);
-      throw new SwipeError(SWIPE_ERRORS.superLikeLimitReached, {
-        resetsAt: this.allowance.nextLocalMidnight(swiper.timeZone, now),
-      });
+      if (!(await this.balances.spend(userId, ConsumableKind.SUPER_LIKES, targetId))) {
+        await this.allowance.refundSend(userId, targetId);
+        throw new SwipeError(SWIPE_ERRORS.superLikeLimitReached, {
+          resetsAt: this.allowance.nextLocalMidnight(swiper.timeZone, now),
+        });
+      }
+      source = SuperLikeSource.PACK;
     }
-    return async () => {
-      await Promise.all([
-        this.allowance.refundSuperLike(userId, swiper.timeZone, now),
-        this.allowance.refundSend(userId, targetId),
-      ]);
+    return {
+      refund: async () => {
+        await Promise.all([
+          source === SuperLikeSource.PACK
+            ? this.balances.restore(userId, ConsumableKind.SUPER_LIKES, targetId)
+            : this.allowance.refundSuperLike(userId, swiper.timeZone, now),
+          this.allowance.refundSend(userId, targetId),
+        ]);
+      },
+      superLikeSource: source,
+      priority,
     };
+  }
+
+  /** SUB-40: likes the member sent in the last 7 days that are still waiting for an answer. */
+  async sentLikes(userId: string, first = 20, after?: string | null): Promise<SentLikesOutput> {
+    if (!(await this.entitlements.has(userId, Entitlement.SENT_LIKES))) {
+      throw new SwipeError(SWIPE_ERRORS.entitlementRequired, { entitlement: Entitlement.SENT_LIKES });
+    }
+    const size = Math.min(Math.max(Math.trunc(first) || 20, 1), 50);
+    const cursor = decodeSentCursor(after);
+    const since = dayjs().subtract(SENT_LIKES_DAYS, 'day').toDate();
+    const rows = await this.prisma.$queryRaw<{ target_id: string; action: string; created_at: Date }[]>`
+      SELECT s.target_id, s.action, s.created_at
+      FROM swipes s
+      JOIN users u ON u.id = s.target_id AND u.status = 'ACTIVE' AND u.deleted_at IS NULL
+      WHERE s.swiper_id = ${userId}::uuid
+        AND s.action IN ('LIKE', 'SUPER_LIKE')
+        AND s.created_at >= ${since}
+        AND NOT EXISTS (
+          SELECT 1 FROM matches m
+          WHERE m.user_low_id = LEAST(s.target_id, ${userId}::uuid) AND m.user_high_id = GREATEST(s.target_id, ${userId}::uuid)
+        )
+      ORDER BY s.created_at DESC, s.target_id DESC
+      LIMIT 500`;
+    const blocked = await this.blocks.blockedAmong(userId, rows.map((r) => r.target_id));
+    const visible = rows.filter((r) => !blocked.has(r.target_id));
+    const start = cursor
+      ? visible.findIndex(
+          (r) => r.created_at < cursor.at || (r.created_at.getTime() === cursor.at.getTime() && r.target_id < cursor.id),
+        )
+      : 0;
+    const slice = start < 0 ? [] : visible.slice(start, start + size);
+    const profiles = await this.profiles.publicProfiles(userId, slice.map((r) => r.target_id));
+    const items: SentLike[] = [];
+    for (const r of slice) {
+      const profile = profiles.get(r.target_id);
+      if (profile) items.push({ profile, isSuperLike: r.action === SwipeAction.SUPER_LIKE, likedAt: r.created_at });
+    }
+    const last = slice[slice.length - 1];
+    const more = start >= 0 && start + size < visible.length;
+    return { items, nextCursor: more && last ? encodeSentCursor(last.created_at, last.target_id) : null };
   }
 
   private async limitsFor(swiper: Swiper): Promise<SwipeLimits> {
@@ -191,9 +261,10 @@ export class SwipesService {
       this.entitlements.quota(swiper.id, QuotaKind.SUPER_LIKES),
       this.entitlements.has(swiper.id, Entitlement.REWIND),
     ]);
-    const [likes, superUsed, rewindable] = await Promise.all([
+    const [likes, superUsed, superBalance, rewindable] = await Promise.all([
       likeLimit === null ? null : this.allowance.likeWindow(swiper.id, now),
       this.allowance.superLikesUsed(swiper.id, swiper.timeZone, now),
+      this.balances.balance(swiper.id, ConsumableKind.SUPER_LIKES),
       rewindPlan ? this.rewindable(this.prisma, swiper.id) : null,
     ]);
 
@@ -203,6 +274,7 @@ export class SwipesService {
       likesResetAt: likesRemaining === null || likesRemaining === likeLimit ? null : (likes?.oldestExpiresAt ?? null),
       superLikesRemaining: superLimit === null ? null : Math.max(0, superLimit - superUsed),
       superLikesResetAt: this.allowance.nextLocalMidnight(swiper.timeZone, now),
+      superLikesBalance: superBalance,
       canRewind: !!rewindable,
     };
   }
@@ -292,4 +364,19 @@ function toEvent(swipe: Swipe, matchId: string | null): SwipeEvent {
     matchId,
     createdAt: swipe.createdAt,
   };
+}
+
+function encodeSentCursor(at: Date, id: string): string {
+  return Buffer.from(JSON.stringify({ t: at.toISOString(), id })).toString('base64url');
+}
+
+function decodeSentCursor(raw?: string | null): { at: Date; id: string } | null {
+  if (!raw) return null;
+  try {
+    const value = JSON.parse(Buffer.from(raw, 'base64url').toString('utf8')) as { t?: string; id?: string };
+    const at = value.t ? new Date(value.t) : null;
+    return at && !Number.isNaN(at.getTime()) && typeof value.id === 'string' ? { at, id: value.id } : null;
+  } catch {
+    return null;
+  }
 }

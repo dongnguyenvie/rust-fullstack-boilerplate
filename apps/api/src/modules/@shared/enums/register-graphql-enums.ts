@@ -1,6 +1,6 @@
 import { registerEnumType } from '@nestjs/graphql';
 
-import { AuthProvider, FacebookTokenKind, ConsentDocument, DevicePlatform, Gender, Locale, LookingFor, Smoking, Drinking, Workout, Pets, Diet, Zodiac, Religion, MemberStatus, OnboardingStep, FileFeatureType, FileStatus, PermissionKey, Privilege, RoleName, SwipeAction, TwoFactorMethod, SubscriptionTier, SubscriptionStore, StoreEnvironment, StoreTransactionStatus, EntitlementStatus, StoreOfferType, EntitlementSource, ReferralStatus } from '@repo/core';
+import { AuthProvider, FacebookTokenKind, ConsentDocument, DevicePlatform, Gender, Locale, LookingFor, Smoking, Drinking, Workout, Pets, Diet, Zodiac, Religion, MemberStatus, OnboardingStep, FileFeatureType, FileStatus, PermissionKey, Privilege, RoleName, SwipeAction, TwoFactorMethod, SubscriptionTier, SubscriptionStore, StoreEnvironment, StoreTransactionStatus, EntitlementStatus, StoreOfferType, EntitlementSource, ReferralStatus, ConsumableKind } from '@repo/core';
 import { AdminAuditAction, AdminAuditEntity } from '@modules/admin/admin-audit-vocabulary';
 
 // Register all enums used in GraphQL schema (code-first approach).
@@ -70,11 +70,12 @@ registerEnumType(Diet, { name: 'Diet', description: 'Lifestyle: diet (PRO-80)' }
 registerEnumType(Zodiac, { name: 'Zodiac', description: 'Lifestyle: zodiac sign (PRO-80)' });
 registerEnumType(Religion, { name: 'Religion', description: 'Lifestyle: religion (PRO-80)' });
 registerEnumType(SwipeAction, { name: 'SwipeAction', description: 'Like, pass or super like' });
-registerEnumType(SubscriptionTier, { name: 'SubscriptionTier', description: 'Free, Plus or Gold' });
+registerEnumType(SubscriptionTier, { name: 'SubscriptionTier', description: 'Free, Plus, Gold or Platinum' });
 registerEnumType(SubscriptionStore, { name: 'SubscriptionStore', description: 'App Store or Google Play' });
 registerEnumType(StoreEnvironment, { name: 'StoreEnvironment', description: 'Store sandbox or production' });
 registerEnumType(StoreTransactionStatus, { name: 'StoreTransactionStatus', description: 'State of a store subscription' });
 registerEnumType(StoreOfferType, { name: 'StoreOfferType', description: 'How a store transaction was discounted' });
 registerEnumType(EntitlementSource, { name: 'EntitlementSource', description: 'What granted a plan' });
 registerEnumType(ReferralStatus, { name: 'ReferralStatus', description: 'State of an invite' });
+registerEnumType(ConsumableKind, { name: 'ConsumableKind', description: 'What a consumable pack credits' });
 registerEnumType(EntitlementStatus, { name: 'EntitlementStatus', description: 'State of a granted plan' });

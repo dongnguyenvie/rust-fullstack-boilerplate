@@ -59,7 +59,8 @@
       "metrics": "Metrics",
       "verifications": "Verifications",
       "appeals": "Appeals",
-      "campaigns": "Campaigns"
+      "campaigns": "Campaigns",
+      "promoCodes": "Promo codes"
     }
   },
   "auth": {
@@ -951,6 +952,31 @@
       "cancelTitle": "Cancel this campaign?",
       "cancelIntro": "The campaign goes back to draft and nothing is sent. You can edit and schedule it again.",
       "cancelled": "Campaign moved back to draft."
+    },
+    "promoCodes": {
+      "new": "New code",
+      "create": "Create",
+      "cancel": "Cancel",
+      "empty": "No promo codes yet.",
+      "hint": "A member redeems a code once and gets the plan for the chosen days (A–Z and 0–9, 4–32 characters).",
+      "maxRedemptions": "Max redemptions",
+      "unlimited": "Unlimited",
+      "days_one": "{count} day",
+      "days_other": "{count} days",
+      "columns": {
+        "code": "Code",
+        "plan": "Plan",
+        "duration": "Duration",
+        "redeemed": "Redeemed",
+        "expires": "Last day",
+        "note": "Note",
+        "active": "Active"
+      },
+      "plans": {
+        "PLUS": "Plus",
+        "GOLD": "Gold",
+        "PLATINUM": "Platinum"
+      }
     }
   },
   "landing": {
@@ -1261,6 +1287,9 @@
       },
       "campaigns": {
         "title": "Campaigns"
+      },
+      "promoCodes": {
+        "title": "Promo codes"
       }
     },
     "unsubscribe": {
@@ -1903,7 +1932,8 @@
     "plan": {
       "FREE": "Free",
       "PLUS": "Plus",
-      "GOLD": "Gold"
+      "GOLD": "Gold",
+      "PLATINUM": "Platinum"
     },
     "status": {
       "active": "Active",
@@ -1934,6 +1964,12 @@
         "perk2": "See who likes you",
         "perk3": "Like them back and match at once",
         "perk4": "Priority in discovery (coming later)"
+      },
+      "platinum": {
+        "name": "Platinum",
+        "perk1": "Everything in Gold",
+        "perk2": "Your likes show first to the people you like",
+        "perk3": "See the likes you sent, 10 super likes a day, 2 Boosts a month"
       }
     },
     "upsell": {
@@ -1987,6 +2023,12 @@
         "TOO_MANY_ATTEMPTS": "Too many attempts. Try again in an hour.",
         "default": "Something went wrong. Try again."
       }
+    },
+    "packs": {
+      "title": "Packs you bought",
+      "superLikes": "Super Likes",
+      "boosts": "Boosts",
+      "inApp": "Buy more packs in the Heart Flint app."
     }
   },
   "moderationNotice": {

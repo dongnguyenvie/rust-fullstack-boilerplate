@@ -35,7 +35,7 @@ describes **MVP** behaviour unless a rule says "post-MVP".
 | [Notifications](/specs/heart-flint/notifications) | `NTF` | Push for match / message / super like, Expo tokens, deep links, per-type settings, quiet rules |
 | [Safety](/specs/heart-flint/safety) | `SAF` | Block, report reasons and evidence, auto-hide, anti-spam, profanity and text-rule scope |
 | [Moderation](/specs/heart-flint/moderation) | `MOD` | Photo pipeline and Rekognition thresholds, queues, warn / suspend / ban / restore, ban list, audit log |
-| [Subscriptions](/specs/heart-flint/subscriptions) | `SUB` | Free / Plus / Gold, in-app purchase verification, store notifications, grace / expiry / refund |
+| [Subscriptions](/specs/heart-flint/subscriptions) | `SUB` | Free / Plus / Gold / Platinum, Super Like and Boost packs, in-app purchase verification, store notifications, grace / expiry / refund |
 | [App settings](/specs/heart-flint/app-settings) | `APP` | EN + VI, legal pages and versions, support, force update, maintenance mode |
 | [Admin](/specs/heart-flint/admin) | `ADM` | Admin console screens, RBAC, user search and detail |
 | [Web](/specs/heart-flint/web) | `WEB` | Web app parity, swipe by drag and keyboard, public pages, what web does not do |
@@ -193,7 +193,7 @@ live in app config; the number here is the default.
 | `MAX_DISTANCE_KM` range | 2–160, default 80 | PRO-50 |
 | `AGE_RANGE` bounds | 18–80 | PRO-51 |
 | `FREE_LIKES_PER_WINDOW` | 50 per rolling 12 h | DIS-30 |
-| `SUPER_LIKES_PER_DAY` | free 1, Plus / Gold 5 | DIS-40 |
+| `SUPER_LIKES_PER_DAY` | free 1, Plus / Gold 5, Platinum 10 | DIS-40 |
 | `DECK_PAGE_SIZE` | 20 | DIS-12 |
 
 ## API module map

@@ -141,3 +141,30 @@ model Referral {
   @@index([status, createdAt])
   @@map("referrals")
 }
+
+// SUB-43: append-only balance of purchased Super Likes and Boosts. The balance is
+// the sum of `delta` per member and kind. A purchase or refund is unique per store
+// transaction, so replays and repeated notifications write once.
+model BalanceLedger {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  userId        String   @map("user_id") @db.Uuid
+  /// @FieldType({ name: 'ConsumableKind', from: '@repo/core', output: true, input: true })
+  kind          String
+  /// @FieldType({ name: 'BalanceReason', from: '@repo/core', output: true, input: true })
+  reason        String
+  delta         Int
+  /// Null for spends and restores.
+  /// @FieldType({ name: 'SubscriptionStore', from: '@repo/core', output: true, input: true })
+  store         String?
+  /// Apple transactionId / Google purchase token; null for spends and restores.
+  transactionId String?  @map("transaction_id")
+  productId     String?  @map("product_id")
+  /// What a spend or restore was for (swipe target id, Boost id).
+  ref           String?
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  /// Postgres treats null as distinct, so spends never collide.
+  @@unique([reason, store, transactionId])
+  @@index([userId, kind])
+  @@map("balance_ledger")
+}

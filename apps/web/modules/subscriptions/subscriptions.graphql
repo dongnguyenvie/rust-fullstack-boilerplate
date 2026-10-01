@@ -44,3 +44,10 @@ mutation ApplyInviteCode($code: String!) {
     invited
   }
 }
+
+query MyBalances {
+  myBalances {
+    superLikes
+    boosts
+  }
+}

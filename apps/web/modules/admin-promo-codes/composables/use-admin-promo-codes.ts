@@ -1,0 +1,75 @@
+import {
+  AdminPromoCodesDocument,
+  CreatePromoCodeDocument,
+  SetPromoCodeActiveDocument,
+  SubscriptionTier,
+  type AdminPromoCodeFieldsFragment,
+} from '~/graphql/graphql';
+import { adminRequest, type AdminOperationError } from '~/modules/admin/admin-client';
+
+export type AdminPromoCodeRow = AdminPromoCodeFieldsFragment;
+
+/** SUB-28: the plans a code can grant. */
+export const PROMO_PLANS = [SubscriptionTier.PLUS, SubscriptionTier.GOLD, SubscriptionTier.PLATINUM] as const;
+
+export interface PromoCodeForm {
+  code: string;
+  plan: SubscriptionTier;
+  durationDays: number;
+  maxRedemptions: string;
+  /** `YYYY-MM-DD`, the last day the code can be redeemed. */
+  expiresOn: string;
+  note: string;
+}
+
+export function emptyPromoCodeForm(): PromoCodeForm {
+  return { code: '', plan: SubscriptionTier.PLUS, durationDays: 30, maxRedemptions: '', expiresOn: '', note: '' };
+}
+
+/** SUB-28: codes newest first, create, and the active switch. */
+export function useAdminPromoCodes() {
+  const rows = ref<AdminPromoCodeRow[]>([]);
+  const loading = ref(false);
+  const saving = ref(false);
+  const pending = ref<string | null>(null);
+  const error = ref<AdminOperationError | null>(null);
+
+  async function reload() {
+    loading.value = true;
+    const result = await adminRequest(AdminPromoCodesDocument);
+    loading.value = false;
+    error.value = result.error;
+    rows.value = result.data?.adminPromoCodes ?? [];
+  }
+
+  async function create(form: PromoCodeForm): Promise<boolean> {
+    saving.value = true;
+    const max = Number.parseInt(form.maxRedemptions, 10);
+    const result = await adminRequest(CreatePromoCodeDocument, {
+      input: {
+        code: form.code.trim().toUpperCase(),
+        plan: form.plan,
+        durationDays: form.durationDays,
+        maxRedemptions: Number.isFinite(max) && max > 0 ? max : null,
+        // End of the chosen day in the admin's local time.
+        expiresAt: form.expiresOn ? new Date(`${form.expiresOn}T23:59:59`).toISOString() : null,
+        note: form.note.trim() || null,
+      },
+    });
+    saving.value = false;
+    error.value = result.error;
+    if (result.error) return false;
+    rows.value = [result.data.createPromoCode, ...rows.value];
+    return true;
+  }
+
+  async function setActive(row: AdminPromoCodeRow, active: boolean) {
+    pending.value = row.id;
+    const result = await adminRequest(SetPromoCodeActiveDocument, { id: row.id, active });
+    pending.value = null;
+    error.value = result.error;
+    if (result.data) rows.value = rows.value.map((r) => (r.id === row.id ? result.data.setPromoCodeActive : r));
+  }
+
+  return { rows, loading, saving, pending, error, reload, create, setActive };
+}

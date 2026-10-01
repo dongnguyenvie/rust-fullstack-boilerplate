@@ -130,6 +130,7 @@ export default defineNuxtConfig({
       'admin/metrics/index': false,
       'admin/campaigns/index': false,
       'admin/campaigns/[id]': false,
+      'admin/promo-codes': false,
       'admin/ban-list': false,
       'admin/settings/index': false,
       'admin/legal/index': false,

@@ -113,8 +113,8 @@ export default function DiscoverScreen() {
   // Refused before the card leaves: no likes or super likes left (DIS-31, DIS-41).
   const blocked = useSharedValue<Record<Direction, boolean>>({ left: false, right: false, up: false });
   useEffect(() => {
-    blocked.value = { left: false, right: limits?.likesRemaining === 0, up: limits?.superLikesRemaining === 0 };
-  }, [limits?.likesRemaining, limits?.superLikesRemaining]);
+    blocked.value = { left: false, right: limits?.likesRemaining === 0, up: limits?.superLikesRemaining === 0 && limits?.superLikesBalance === 0 };
+  }, [limits?.likesRemaining, limits?.superLikesRemaining, limits?.superLikesBalance]);
 
   // Back from discovery settings or the profile tab: retry a deck that had nothing to show.
   const statusRef = useRef(status);
@@ -201,7 +201,7 @@ export default function DiscoverScreen() {
           <ActionBar
             onSwipe={(direction) => topRef.current?.fling(direction)}
             onRewind={rewind}
-            superLikesRemaining={limits?.superLikesRemaining}
+            superLikesRemaining={limits?.superLikesRemaining == null ? null : limits.superLikesRemaining + limits.superLikesBalance}
             rewinding={deck.rewinding}
             disabled={!showDeck}
           />
@@ -214,7 +214,7 @@ export default function DiscoverScreen() {
         onSwipe={swipeFromSheet}
         onReport={(card) => fromSheet(card, 'report')}
         onBlock={(card) => fromSheet(card, 'block')}
-        superLikesRemaining={limits?.superLikesRemaining}
+        superLikesRemaining={limits?.superLikesRemaining == null ? null : limits.superLikesRemaining + limits.superLikesBalance}
       />
       {safety.element}
       <BoostSheet

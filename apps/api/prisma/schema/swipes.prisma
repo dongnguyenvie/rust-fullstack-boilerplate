@@ -4,12 +4,17 @@
 // one that may still be rewound (DIS-52). No Prisma relation to User so the
 // users schema stays untouched; account purge (ACC-61) deletes both by user id.
 model Swipe {
-  id        String   @id @default(uuid(7)) @db.Uuid
-  swiperId  String   @map("swiper_id") @db.Uuid
-  targetId  String   @map("target_id") @db.Uuid
+  id              String   @id @default(uuid(7)) @db.Uuid
+  swiperId        String   @map("swiper_id") @db.Uuid
+  targetId        String   @map("target_id") @db.Uuid
   /// @FieldType({ name: 'SwipeAction', from: '@repo/core', output: true, input: true })
-  action    String
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  action          String
+  /// SUB-39: sent while the swiper was Platinum.
+  priority        Boolean  @default(false)
+  /// SUB-45: where a super like came from; null for other actions.
+  /// @FieldType({ name: 'SuperLikeSource', from: '@repo/core', output: true, input: true })
+  superLikeSource String?  @map("super_like_source")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
   @@unique([swiperId, targetId])
   /// Likes-you and match checks look up swipes received by a member.
@@ -21,14 +26,14 @@ model Swipe {
 // A rewound swipe, moved out of `swipes` (DIS-50). `undoneAt` of the newest row
 // is the rewind fence: a swipe made before it cannot be rewound (DIS-52).
 model SwipeRewind {
-  id        String   @id @default(uuid(7)) @db.Uuid
-  swipeId   String   @map("swipe_id") @db.Uuid
-  swiperId  String   @map("swiper_id") @db.Uuid
-  targetId  String   @map("target_id") @db.Uuid
+  id       String   @id @default(uuid(7)) @db.Uuid
+  swipeId  String   @map("swipe_id") @db.Uuid
+  swiperId String   @map("swiper_id") @db.Uuid
+  targetId String   @map("target_id") @db.Uuid
   /// @FieldType({ name: 'SwipeAction', from: '@repo/core', output: true, input: true })
-  action    String
-  swipedAt  DateTime @map("swiped_at") @db.Timestamptz(6)
-  undoneAt  DateTime @default(now()) @map("undone_at") @db.Timestamptz(6)
+  action   String
+  swipedAt DateTime @map("swiped_at") @db.Timestamptz(6)
+  undoneAt DateTime @default(now()) @map("undone_at") @db.Timestamptz(6)
 
   @@index([swiperId, undoneAt])
   @@map("swipe_rewinds")

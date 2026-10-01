@@ -103,7 +103,7 @@ owned by `chats`). Principles: [P2, P3, P4, P5, P7](/specs/heart-flint/_index).
   and the API returns only that image URL — no user id, name, age or original
   photo URL (P7.3). Tapping a tile opens the Gold paywall.
 - **MAT-28** `gold` members see the full list as cards (DIS-13 shape), super likes
-  first, then newest like first, 20 per page. Like or pass from this list is a
+  first, then likes from Platinum members (SUB-39), then newest like first, 20 per page. Like or pass from this list is a
   normal swipe (DIS-25); a like creates the match at once (MAT-1).
 - **MAT-44** `likesYou(first, after)` returns `count`, `previews` (free: up to 10
   `{ imageUrl }` tiles, the image is cached in storage under a hash of the photo

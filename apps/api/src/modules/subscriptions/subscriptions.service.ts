@@ -4,6 +4,7 @@ import { NotificationTypeV2, Subtype } from '@apple/app-store-server-library';
 import {
   EntitlementSource,
   EntitlementStatus,
+  consumableProductById,
   StoreTransactionStatus,
   SUBSCRIPTION_PRODUCTS,
   subscriptionProductById,
@@ -14,6 +15,8 @@ import { Prisma, type StoreTransaction } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
 import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.constants';
+import { BalanceService } from './consumables/balance.service';
+import { ConsumablesService } from './consumables/consumables.service';
 import { SubscriptionEntitlementService } from './entitlements';
 import { AppStoreService, type StoreSubscriptionState } from './services/app-store.service';
 import { MySubscription, SubscriptionProduct } from './dtos/subscription.dto';
@@ -73,6 +76,8 @@ export class SubscriptionsService {
     private readonly events: EventEmitter2,
     private readonly appStore: AppStoreService,
     private readonly entitlements: SubscriptionEntitlementService,
+    private readonly consumables: ConsumablesService,
+    private readonly balances: BalanceService,
   ) {}
 
   /** The paywall catalog. Prices come from the store, not from here (SUB-5). */
@@ -235,6 +240,7 @@ export class SubscriptionsService {
         this.prisma.entitlement.deleteMany({ where: { userId } }),
         this.prisma.storeTransaction.deleteMany({ where: { userId } }),
       ]);
+      await this.balances.purge(userId);
       await this.entitlements.invalidate(userId);
     } catch (error) {
       this.logger.warn(`purge of subscriptions failed for ${userId}: ${(error as Error)?.message}`);
@@ -250,6 +256,11 @@ export class SubscriptionsService {
     const decoded = await this.appStore.verifyTransaction(signedTransaction);
     const originalTransactionId = decoded.originalTransactionId ?? decoded.transactionId;
     if (!originalTransactionId) return;
+    // SUB-46: a consumable's refund debits the balance; it has no subscription state.
+    if (consumableProductById(decoded.productId ?? '')) {
+      await this.consumables.onAppStoreNotification(type, decoded);
+      return;
+    }
 
     const existing = await this.prisma.storeTransaction.findUnique({
       where: { store_originalTransactionId: { store: SubscriptionStore.APP_STORE, originalTransactionId } },

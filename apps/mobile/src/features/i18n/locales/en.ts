@@ -667,6 +667,27 @@ export const en = {
     volunteering: 'Volunteering',
     startups: 'Startups',
   },
+  store: {
+    title: 'Get more',
+    getMore: 'Get more',
+    disclosure: 'One-time purchase charged to your App Store or Google Play account. Packs never expire and are not refundable once used.',
+    superLikes: {
+      tab: 'Super Likes',
+      body: 'Stand out with a Super Like. Your plan allowance is used first, then your packs.',
+      owned: 'You have {{count}} Super Like in packs',
+      owned_other: 'You have {{count}} Super Likes in packs',
+      pack_one: '{{count}} Super Like',
+      pack_other: '{{count}} Super Likes',
+    },
+    boosts: {
+      tab: 'Boosts',
+      body: 'Be one of the first profiles people see for 30 minutes. Your plan Boosts are used first, then your packs.',
+      owned: 'You have {{count}} Boost in packs',
+      owned_other: 'You have {{count}} Boosts in packs',
+      pack_one: '{{count}} Boost',
+      pack_other: '{{count}} Boosts',
+    },
+  },
   subscriptions: {
     close: 'Close',
     subscribe: 'Subscribe to {{plan}}',
@@ -676,6 +697,7 @@ export const en = {
     period_one: '{{count}} month',
     period_other: '{{count}} months',
     includesPlus: 'Everything in Plus, and more.',
+    includesGold: 'Everything in Gold, and more.',
     pricesUnavailable: "Prices aren't available right now.",
     disclosure:
       'Payment is charged to your App Store or Google Play account at confirmation. The subscription renews automatically at the same price and period unless you turn off auto-renew at least 24 hours before the end of the current period. Manage or cancel it in your store account settings.',
@@ -701,6 +723,10 @@ export const en = {
       incognito: 'Incognito: only people you like see you',
       boost: '1 free Boost every month',
       passport: 'Passport: swipe in any city',
+      priorityLikes: 'Priority likes: you show first for the people you like',
+      sentLikes: 'See the likes you sent in the last 7 days',
+      superLikesPlatinum: '10 super likes a day',
+      boostsPlatinum: '2 free Boosts every month',
     },
     notice: {
       pending: 'Your purchase is pending. You get access as soon as the store confirms the payment.',
@@ -714,7 +740,7 @@ export const en = {
       none: 'No purchases to restore were found for this store account.',
       failed: "We couldn't restore your purchases. Please try again.",
     },
-    plans: { FREE: 'Free', PLUS: 'Plus', GOLD: 'Gold' },
+    plans: { FREE: 'Free', PLUS: 'Plus', GOLD: 'Gold', PLATINUM: 'Platinum' },
     stores: { APP_STORE: 'App Store', PLAY_STORE: 'Google Play' },
     settings: {
       row: 'Subscription',

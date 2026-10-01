@@ -1,5 +1,6 @@
 import { Field, ID, Int, ObjectType } from '@nestjs/graphql';
 import { SwipeAction } from '@repo/core';
+import { PublicProfile } from '../../profiles/dtos/profile.dto';
 
 @ObjectType()
 export class SwipeOutput {
@@ -27,6 +28,8 @@ export class SwipeLimits {
   @Field(() => Int, { nullable: true }) superLikesRemaining: number | null;
   /** Next local midnight in the member's time zone. */
   @Field(() => Date) superLikesResetAt: Date;
+  /** SUB-44: purchased Super Likes left; spent after the daily allowance. */
+  @Field(() => Int) superLikesBalance: number;
   /** The member has the REWIND entitlement and their last swipe can be undone (DIS-50..53). */
   @Field() canRewind: boolean;
 }
@@ -44,4 +47,18 @@ export class RewindResult {
   /** The swipe that was undone; the client puts that card back on top of its deck (DIS-50). */
   @Field(() => SwipeOutput) swipe: SwipeOutput;
   @Field(() => SwipeLimits) limits: SwipeLimits;
+}
+
+/** SUB-40: one like the Platinum member sent in the last 7 days. */
+@ObjectType()
+export class SentLike {
+  @Field(() => PublicProfile) profile: PublicProfile;
+  @Field() isSuperLike: boolean;
+  @Field(() => Date) likedAt: Date;
+}
+
+@ObjectType()
+export class SentLikesOutput {
+  @Field(() => [SentLike]) items: SentLike[];
+  @Field(() => String, { nullable: true }) nextCursor: string | null;
 }

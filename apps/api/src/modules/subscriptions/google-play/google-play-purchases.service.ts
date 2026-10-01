@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { EntitlementStatus, StoreEnvironment, StoreOfferType, StoreTransactionStatus, SubscriptionStore } from '@repo/core';
 import { Prisma, type StoreTransaction } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
+import { ConsumablesService, VOIDED_ONE_TIME } from '../consumables/consumables.service';
 import { SubscriptionEntitlementService } from '../entitlements';
 import type { MySubscription } from '../dtos/subscription.dto';
 import { SUBSCRIPTION_ERRORS } from '../subscriptions.constants';
@@ -49,6 +50,7 @@ export class GooglePlayPurchasesService {
     private readonly play: GooglePlayService,
     private readonly subscriptions: SubscriptionsService,
     private readonly entitlements: SubscriptionEntitlementService,
+    private readonly consumables: ConsumablesService,
   ) {}
 
   /** SUB-7: verify a purchase token, bind it to the member, grant what it buys, then acknowledge it. */
@@ -136,6 +138,8 @@ export class GooglePlayPurchasesService {
         if (sub?.purchaseToken) await this.onSubscriptionNotification(sub.purchaseToken, sub.notificationType);
         else if (voided?.purchaseToken && voided.productType === VOIDED_SUBSCRIPTION) {
           await this.onVoided(voided.purchaseToken);
+        } else if (voided?.purchaseToken && voided.productType === VOIDED_ONE_TIME) {
+          await this.consumables.onPlayVoided(voided.purchaseToken);
         }
       } catch (error) {
         // A purchase we can never accept is logged and acknowledged; anything transient is a 5xx so Pub/Sub retries.

@@ -94,3 +94,40 @@ export const ApplyInviteCodeMutation = graphql(`
     }
   }
 `);
+
+export const ConsumableProductsQuery = graphql(`
+  query ConsumableProducts {
+    consumableProducts {
+      productId
+      kind
+      quantity
+    }
+  }
+`);
+
+export const MyBalancesQuery = graphql(`
+  query MyBalances {
+    myBalances {
+      superLikes
+      boosts
+    }
+  }
+`);
+
+export const VerifyAppStoreConsumableMutation = graphql(`
+  mutation VerifyAppStoreConsumable($signedTransaction: String!) {
+    verifyAppStoreConsumable(signedTransaction: $signedTransaction) {
+      superLikes
+      boosts
+    }
+  }
+`);
+
+export const VerifyPlayConsumableMutation = graphql(`
+  mutation VerifyPlayConsumable($productId: String!, $purchaseToken: String!) {
+    verifyPlayConsumable(productId: $productId, purchaseToken: $purchaseToken) {
+      superLikes
+      boosts
+    }
+  }
+`);

@@ -42,3 +42,14 @@ export interface PlayState extends StoreSubscriptionState {
   /** `PENDING` purchases (slow payment methods) grant nothing yet. */
   pending: boolean;
 }
+
+/** `purchases.products.get` (one-time products, SUB-42). */
+export interface PlayProductPurchase {
+  /** 0 purchased, 1 canceled, 2 pending. */
+  purchaseState?: number;
+  orderId?: string;
+  purchaseTimeMillis?: string;
+  /** 0 = real purchase, 1 = test. */
+  purchaseType?: number;
+  obfuscatedExternalAccountId?: string;
+}

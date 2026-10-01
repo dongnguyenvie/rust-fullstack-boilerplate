@@ -15,13 +15,14 @@ export enum SubscriptionTier {
   FREE = 'FREE',
   PLUS = 'PLUS',
   GOLD = 'GOLD',
+  PLATINUM = 'PLATINUM',
 }
 
 /** Paid features the API enforces (P7.3, SUB table "Entitlements"). */
 export enum Entitlement {
   UNLIMITED_LIKES = 'UNLIMITED_LIKES',
   REWIND = 'REWIND',
-  /** SUB-2: the 5-a-day super like allowance of Plus and Gold. */
+  /** SUB-2: the 5-a-day super like allowance of Plus, Gold and Platinum. */
   EXTRA_SUPER_LIKES = 'EXTRA_SUPER_LIKES',
   /** MAT-28: see who liked me and like back. */
   LIKES_YOU = 'LIKES_YOU',
@@ -31,6 +32,10 @@ export enum Entitlement {
   INCOGNITO = 'INCOGNITO',
   /** DIS-110..115: swipe from another city. */
   PASSPORT = 'PASSPORT',
+  /** SUB-39: likes sent by a Platinum member are listed first in likes-you. */
+  PRIORITY_LIKES = 'PRIORITY_LIKES',
+  /** SUB-40: the likes the member sent in the last 7 days. */
+  SENT_LIKES = 'SENT_LIKES',
 }
 
 /** Counted allowances. `null` quota means unlimited. */
@@ -63,6 +68,17 @@ export const TIER_ENTITLEMENTS: Record<SubscriptionTier, readonly Entitlement[]>
     Entitlement.INCOGNITO,
     Entitlement.PASSPORT,
   ],
+  [SubscriptionTier.PLATINUM]: [
+    Entitlement.UNLIMITED_LIKES,
+    Entitlement.REWIND,
+    Entitlement.EXTRA_SUPER_LIKES,
+    Entitlement.LIKES_YOU,
+    Entitlement.HIDE_AGE_DISTANCE,
+    Entitlement.INCOGNITO,
+    Entitlement.PASSPORT,
+    Entitlement.PRIORITY_LIKES,
+    Entitlement.SENT_LIKES,
+  ],
 };
 
 /** SUB-1, SUB-2: allowance per tier; `null` = unlimited. */
@@ -70,11 +86,13 @@ export const TIER_QUOTAS: Record<SubscriptionTier, Record<QuotaKind, number | nu
   [SubscriptionTier.FREE]: { [QuotaKind.LIKES]: 50, [QuotaKind.SUPER_LIKES]: 1, [QuotaKind.BOOSTS]: 0 },
   [SubscriptionTier.PLUS]: { [QuotaKind.LIKES]: null, [QuotaKind.SUPER_LIKES]: 5, [QuotaKind.BOOSTS]: 1 },
   [SubscriptionTier.GOLD]: { [QuotaKind.LIKES]: null, [QuotaKind.SUPER_LIKES]: 5, [QuotaKind.BOOSTS]: 1 },
+  [SubscriptionTier.PLATINUM]: { [QuotaKind.LIKES]: null, [QuotaKind.SUPER_LIKES]: 10, [QuotaKind.BOOSTS]: 2 },
 };
 
-/** DIS-102: where a spent Boost came from. Packs (NOL-83) add their own source. */
+/** DIS-102: where a spent Boost came from. `PACK` is spent from the purchased balance (SUB-44). */
 export enum BoostSource {
   PLAN = 'PLAN',
+  PACK = 'PACK',
 }
 
 /** DIS-101, DIS-103: how long a Boost runs and how much of a deck page it may lead. */

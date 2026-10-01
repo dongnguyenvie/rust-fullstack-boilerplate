@@ -147,7 +147,12 @@ export function useDeck({ onMatch, onLimit, onFailed }: Options) {
       setLimits((l) => {
         if (!l) return l;
         if (action === 'LIKE' && l.likesRemaining != null) return { ...l, likesRemaining: Math.max(0, l.likesRemaining - 1) };
-        if (action === 'SUPER_LIKE' && l.superLikesRemaining != null) return { ...l, superLikesRemaining: Math.max(0, l.superLikesRemaining - 1) };
+        // SUB-45: the plan allowance goes first, then the purchased balance.
+        if (action === 'SUPER_LIKE' && l.superLikesRemaining != null) {
+          return l.superLikesRemaining > 0
+            ? { ...l, superLikesRemaining: l.superLikesRemaining - 1 }
+            : { ...l, superLikesBalance: Math.max(0, l.superLikesBalance - 1) };
+        }
         return l;
       });
 

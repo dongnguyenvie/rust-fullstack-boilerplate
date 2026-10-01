@@ -20,7 +20,7 @@ export class PromoCodeOutput {
 @InputType()
 export class CreatePromoCodeInput {
   @Field() @IsString() @Matches(/^[A-Za-z0-9]{4,32}$/) code: string;
-  @Field(() => SubscriptionTier) @IsIn([SubscriptionTier.PLUS, SubscriptionTier.GOLD]) plan: SubscriptionTier;
+  @Field(() => SubscriptionTier) @IsIn([SubscriptionTier.PLUS, SubscriptionTier.GOLD, SubscriptionTier.PLATINUM]) plan: SubscriptionTier;
   @Field(() => Int) @IsInt() @Min(1) @Max(365) durationDays: number;
   @Field(() => Int, { nullable: true }) @IsOptional() @IsInt() @Min(1) maxRedemptions?: number;
   @Field(() => Date, { nullable: true }) @IsOptional() @IsDate() expiresAt?: Date;

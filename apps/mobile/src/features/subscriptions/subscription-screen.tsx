@@ -81,6 +81,9 @@ export function SubscriptionScreen() {
           <Text>{t('subscriptions.settings.upgrade')}</Text>
         </Button>
       )}
+      <Button variant="outline" onPress={() => router.push('/store')}>
+        <Text>{t('store.getMore')}</Text>
+      </Button>
       <View className="gap-3">
         <Text className="font-semibold">{t('subscriptions.redeem.title')}</Text>
         <Button variant="outline" onPress={() => void openStoreSheet()}>

@@ -16,6 +16,8 @@ export class BoostRun {
 @ObjectType()
 export class BoostStatus {
   @Field(() => Int) remaining: number;
+  /** SUB-44: purchased Boosts left; spent after the monthly allowance. */
+  @Field(() => Int) balance: number;
   @Field(() => Int) monthlyAllowance: number;
   /** Next local 1st of the month; null when the plan includes no Boosts. */
   @Field(() => Date, { nullable: true }) resetsAt: Date | null;

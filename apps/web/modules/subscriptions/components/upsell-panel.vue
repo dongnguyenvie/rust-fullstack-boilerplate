@@ -16,11 +16,11 @@ const stores = computed(() =>
 
 <template>
   <div class="flex flex-col gap-4 text-left">
-    <div class="grid gap-3 sm:grid-cols-2">
-      <section v-for="tier in ['plus', 'gold'] as const" :key="tier" class="rounded-2xl bg-muted p-4">
+    <div class="grid gap-3 sm:grid-cols-3">
+      <section v-for="tier in ['plus', 'gold', 'platinum'] as const" :key="tier" class="rounded-2xl bg-muted p-4">
         <h3 class="mb-2 font-semibold">{{ $t(`subscriptions.tiers.${tier}.name`) }}</h3>
         <ul class="flex flex-col gap-1.5 text-sm">
-          <li v-for="index in tier === 'plus' ? 3 : 4" :key="index" class="flex gap-2">
+          <li v-for="index in tier === 'plus' ? 3 : tier === 'gold' ? 4 : 3" :key="index" class="flex gap-2">
             <Check class="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
             {{ $t(`subscriptions.tiers.${tier}.perk${index}`) }}
           </li>

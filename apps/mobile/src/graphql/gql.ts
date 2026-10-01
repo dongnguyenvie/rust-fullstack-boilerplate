@@ -49,12 +49,12 @@ type Documents = {
     "\n  subscription TypingChanged($conversationId: ID!) {\n    typingChanged(conversationId: $conversationId) {\n      userId\n      isTyping\n    }\n  }\n": typeof types.TypingChangedDocument,
     "\n  subscription ConversationRead($conversationId: ID!) {\n    conversationRead(conversationId: $conversationId) {\n      userId\n      lastReadMessageId\n    }\n  }\n": typeof types.ConversationReadDocument,
     "\n  fragment DeckCardFields on DeckCard {\n    userId\n    firstName\n    age\n    distanceKm\n    passportPlace {\n      id\n      name\n      countryName\n    }\n    gender\n    photos {\n      id\n      url\n    }\n    bio\n    interests\n    jobTitle\n    company\n    school\n    heightCm\n    lookingFor\n    smoking\n    drinking\n    workout\n    pets\n    diet\n    zodiac\n    religion\n    recentlyActive\n    verified\n    superLikedYou\n  }\n": typeof types.DeckCardFieldsFragmentDoc,
-    "\n  fragment SwipeLimitsFields on SwipeLimits {\n    likesRemaining\n    likesResetAt\n    superLikesRemaining\n    superLikesResetAt\n    canRewind\n  }\n": typeof types.SwipeLimitsFieldsFragmentDoc,
+    "\n  fragment SwipeLimitsFields on SwipeLimits {\n    likesRemaining\n    likesResetAt\n    superLikesRemaining\n    superLikesResetAt\n    superLikesBalance\n    canRewind\n  }\n": typeof types.SwipeLimitsFieldsFragmentDoc,
     "\n  query DiscoveryDeck($first: Int!, $after: String) {\n    discoveryDeck(first: $first, after: $after) {\n      cards {\n        ...DeckCardFields\n      }\n      nextCursor\n      exhausted\n      paused\n      widened {\n        distance\n        age\n      }\n    }\n  }\n": typeof types.DiscoveryDeckDocument,
     "\n  query SwipeLimits {\n    swipeLimits {\n      ...SwipeLimitsFields\n    }\n  }\n": typeof types.SwipeLimitsDocument,
     "\n  mutation Swipe($targetId: ID!, $action: SwipeAction!) {\n    swipe(targetId: $targetId, action: $action) {\n      swipe {\n        id\n        targetId\n        action\n      }\n      match {\n        id\n        createdAt\n        isSuperLike\n        other {\n          ...MatchProfileFields\n        }\n      }\n      limits {\n        ...SwipeLimitsFields\n      }\n    }\n  }\n": typeof types.SwipeDocument,
     "\n  mutation Rewind {\n    rewind {\n      swipe {\n        id\n        targetId\n        action\n      }\n      limits {\n        ...SwipeLimitsFields\n      }\n    }\n  }\n": typeof types.RewindDocument,
-    "\n  fragment BoostStatusFields on BoostStatus {\n    remaining\n    monthlyAllowance\n    resetsAt\n    active {\n      id\n      startsAt\n      endsAt\n    }\n    summary {\n      id\n      views\n      likes\n    }\n  }\n": typeof types.BoostStatusFieldsFragmentDoc,
+    "\n  fragment BoostStatusFields on BoostStatus {\n    remaining\n    monthlyAllowance\n    balance\n    resetsAt\n    active {\n      id\n      startsAt\n      endsAt\n    }\n    summary {\n      id\n      views\n      likes\n    }\n  }\n": typeof types.BoostStatusFieldsFragmentDoc,
     "\n  query MyBoost {\n    myBoost {\n      ...BoostStatusFields\n    }\n  }\n": typeof types.MyBoostDocument,
     "\n  mutation ActivateBoost {\n    activateBoost {\n      ...BoostStatusFields\n    }\n  }\n": typeof types.ActivateBoostDocument,
     "\n  mutation DismissBoostSummary($id: ID!) {\n    dismissBoostSummary(id: $id) {\n      ...BoostStatusFields\n    }\n  }\n": typeof types.DismissBoostSummaryDocument,
@@ -140,6 +140,10 @@ type Documents = {
     "\n  mutation RedeemPromoCode($code: String!) {\n    redeemPromoCode(code: $code) {\n      plan\n      status\n      expiresAt\n    }\n  }\n": typeof types.RedeemPromoCodeDocument,
     "\n  query MyInvite {\n    myInvite {\n      code\n      link\n      rewardDays\n      maxRewards\n      rewardedCount\n      pendingCount\n      canApplyCode\n      invited\n    }\n  }\n": typeof types.MyInviteDocument,
     "\n  mutation ApplyInviteCode($code: String!) {\n    applyInviteCode(code: $code) {\n      code\n      link\n      rewardDays\n      maxRewards\n      rewardedCount\n      pendingCount\n      canApplyCode\n      invited\n    }\n  }\n": typeof types.ApplyInviteCodeDocument,
+    "\n  query ConsumableProducts {\n    consumableProducts {\n      productId\n      kind\n      quantity\n    }\n  }\n": typeof types.ConsumableProductsDocument,
+    "\n  query MyBalances {\n    myBalances {\n      superLikes\n      boosts\n    }\n  }\n": typeof types.MyBalancesDocument,
+    "\n  mutation VerifyAppStoreConsumable($signedTransaction: String!) {\n    verifyAppStoreConsumable(signedTransaction: $signedTransaction) {\n      superLikes\n      boosts\n    }\n  }\n": typeof types.VerifyAppStoreConsumableDocument,
+    "\n  mutation VerifyPlayConsumable($productId: String!, $purchaseToken: String!) {\n    verifyPlayConsumable(productId: $productId, purchaseToken: $purchaseToken) {\n      superLikes\n      boosts\n    }\n  }\n": typeof types.VerifyPlayConsumableDocument,
     "\n  mutation SubmitSupportRequest($input: SubmitSupportRequestInput!) {\n    submitSupportRequest(input: $input) {\n      id\n      category\n      createdAt\n    }\n  }\n": typeof types.SubmitSupportRequestDocument,
     "\n  query MyVerification {\n    myVerification {\n      status\n      badge\n      verifiedAt\n      reason\n      attemptsLeft\n    }\n  }\n": typeof types.MyVerificationDocument,
     "\n  mutation StartVerification {\n    startVerification {\n      id\n      pose\n    }\n  }\n": typeof types.StartVerificationDocument,
@@ -182,12 +186,12 @@ const documents: Documents = {
     "\n  subscription TypingChanged($conversationId: ID!) {\n    typingChanged(conversationId: $conversationId) {\n      userId\n      isTyping\n    }\n  }\n": types.TypingChangedDocument,
     "\n  subscription ConversationRead($conversationId: ID!) {\n    conversationRead(conversationId: $conversationId) {\n      userId\n      lastReadMessageId\n    }\n  }\n": types.ConversationReadDocument,
     "\n  fragment DeckCardFields on DeckCard {\n    userId\n    firstName\n    age\n    distanceKm\n    passportPlace {\n      id\n      name\n      countryName\n    }\n    gender\n    photos {\n      id\n      url\n    }\n    bio\n    interests\n    jobTitle\n    company\n    school\n    heightCm\n    lookingFor\n    smoking\n    drinking\n    workout\n    pets\n    diet\n    zodiac\n    religion\n    recentlyActive\n    verified\n    superLikedYou\n  }\n": types.DeckCardFieldsFragmentDoc,
-    "\n  fragment SwipeLimitsFields on SwipeLimits {\n    likesRemaining\n    likesResetAt\n    superLikesRemaining\n    superLikesResetAt\n    canRewind\n  }\n": types.SwipeLimitsFieldsFragmentDoc,
+    "\n  fragment SwipeLimitsFields on SwipeLimits {\n    likesRemaining\n    likesResetAt\n    superLikesRemaining\n    superLikesResetAt\n    superLikesBalance\n    canRewind\n  }\n": types.SwipeLimitsFieldsFragmentDoc,
     "\n  query DiscoveryDeck($first: Int!, $after: String) {\n    discoveryDeck(first: $first, after: $after) {\n      cards {\n        ...DeckCardFields\n      }\n      nextCursor\n      exhausted\n      paused\n      widened {\n        distance\n        age\n      }\n    }\n  }\n": types.DiscoveryDeckDocument,
     "\n  query SwipeLimits {\n    swipeLimits {\n      ...SwipeLimitsFields\n    }\n  }\n": types.SwipeLimitsDocument,
     "\n  mutation Swipe($targetId: ID!, $action: SwipeAction!) {\n    swipe(targetId: $targetId, action: $action) {\n      swipe {\n        id\n        targetId\n        action\n      }\n      match {\n        id\n        createdAt\n        isSuperLike\n        other {\n          ...MatchProfileFields\n        }\n      }\n      limits {\n        ...SwipeLimitsFields\n      }\n    }\n  }\n": types.SwipeDocument,
     "\n  mutation Rewind {\n    rewind {\n      swipe {\n        id\n        targetId\n        action\n      }\n      limits {\n        ...SwipeLimitsFields\n      }\n    }\n  }\n": types.RewindDocument,
-    "\n  fragment BoostStatusFields on BoostStatus {\n    remaining\n    monthlyAllowance\n    resetsAt\n    active {\n      id\n      startsAt\n      endsAt\n    }\n    summary {\n      id\n      views\n      likes\n    }\n  }\n": types.BoostStatusFieldsFragmentDoc,
+    "\n  fragment BoostStatusFields on BoostStatus {\n    remaining\n    monthlyAllowance\n    balance\n    resetsAt\n    active {\n      id\n      startsAt\n      endsAt\n    }\n    summary {\n      id\n      views\n      likes\n    }\n  }\n": types.BoostStatusFieldsFragmentDoc,
     "\n  query MyBoost {\n    myBoost {\n      ...BoostStatusFields\n    }\n  }\n": types.MyBoostDocument,
     "\n  mutation ActivateBoost {\n    activateBoost {\n      ...BoostStatusFields\n    }\n  }\n": types.ActivateBoostDocument,
     "\n  mutation DismissBoostSummary($id: ID!) {\n    dismissBoostSummary(id: $id) {\n      ...BoostStatusFields\n    }\n  }\n": types.DismissBoostSummaryDocument,
@@ -273,6 +277,10 @@ const documents: Documents = {
     "\n  mutation RedeemPromoCode($code: String!) {\n    redeemPromoCode(code: $code) {\n      plan\n      status\n      expiresAt\n    }\n  }\n": types.RedeemPromoCodeDocument,
     "\n  query MyInvite {\n    myInvite {\n      code\n      link\n      rewardDays\n      maxRewards\n      rewardedCount\n      pendingCount\n      canApplyCode\n      invited\n    }\n  }\n": types.MyInviteDocument,
     "\n  mutation ApplyInviteCode($code: String!) {\n    applyInviteCode(code: $code) {\n      code\n      link\n      rewardDays\n      maxRewards\n      rewardedCount\n      pendingCount\n      canApplyCode\n      invited\n    }\n  }\n": types.ApplyInviteCodeDocument,
+    "\n  query ConsumableProducts {\n    consumableProducts {\n      productId\n      kind\n      quantity\n    }\n  }\n": types.ConsumableProductsDocument,
+    "\n  query MyBalances {\n    myBalances {\n      superLikes\n      boosts\n    }\n  }\n": types.MyBalancesDocument,
+    "\n  mutation VerifyAppStoreConsumable($signedTransaction: String!) {\n    verifyAppStoreConsumable(signedTransaction: $signedTransaction) {\n      superLikes\n      boosts\n    }\n  }\n": types.VerifyAppStoreConsumableDocument,
+    "\n  mutation VerifyPlayConsumable($productId: String!, $purchaseToken: String!) {\n    verifyPlayConsumable(productId: $productId, purchaseToken: $purchaseToken) {\n      superLikes\n      boosts\n    }\n  }\n": types.VerifyPlayConsumableDocument,
     "\n  mutation SubmitSupportRequest($input: SubmitSupportRequestInput!) {\n    submitSupportRequest(input: $input) {\n      id\n      category\n      createdAt\n    }\n  }\n": types.SubmitSupportRequestDocument,
     "\n  query MyVerification {\n    myVerification {\n      status\n      badge\n      verifiedAt\n      reason\n      attemptsLeft\n    }\n  }\n": types.MyVerificationDocument,
     "\n  mutation StartVerification {\n    startVerification {\n      id\n      pose\n    }\n  }\n": types.StartVerificationDocument,
@@ -437,7 +445,7 @@ export function graphql(source: "\n  fragment DeckCardFields on DeckCard {\n    
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  fragment SwipeLimitsFields on SwipeLimits {\n    likesRemaining\n    likesResetAt\n    superLikesRemaining\n    superLikesResetAt\n    canRewind\n  }\n"): (typeof documents)["\n  fragment SwipeLimitsFields on SwipeLimits {\n    likesRemaining\n    likesResetAt\n    superLikesRemaining\n    superLikesResetAt\n    canRewind\n  }\n"];
+export function graphql(source: "\n  fragment SwipeLimitsFields on SwipeLimits {\n    likesRemaining\n    likesResetAt\n    superLikesRemaining\n    superLikesResetAt\n    superLikesBalance\n    canRewind\n  }\n"): (typeof documents)["\n  fragment SwipeLimitsFields on SwipeLimits {\n    likesRemaining\n    likesResetAt\n    superLikesRemaining\n    superLikesResetAt\n    superLikesBalance\n    canRewind\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -457,7 +465,7 @@ export function graphql(source: "\n  mutation Rewind {\n    rewind {\n      swip
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  fragment BoostStatusFields on BoostStatus {\n    remaining\n    monthlyAllowance\n    resetsAt\n    active {\n      id\n      startsAt\n      endsAt\n    }\n    summary {\n      id\n      views\n      likes\n    }\n  }\n"): (typeof documents)["\n  fragment BoostStatusFields on BoostStatus {\n    remaining\n    monthlyAllowance\n    resetsAt\n    active {\n      id\n      startsAt\n      endsAt\n    }\n    summary {\n      id\n      views\n      likes\n    }\n  }\n"];
+export function graphql(source: "\n  fragment BoostStatusFields on BoostStatus {\n    remaining\n    monthlyAllowance\n    balance\n    resetsAt\n    active {\n      id\n      startsAt\n      endsAt\n    }\n    summary {\n      id\n      views\n      likes\n    }\n  }\n"): (typeof documents)["\n  fragment BoostStatusFields on BoostStatus {\n    remaining\n    monthlyAllowance\n    balance\n    resetsAt\n    active {\n      id\n      startsAt\n      endsAt\n    }\n    summary {\n      id\n      views\n      likes\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -798,6 +806,22 @@ export function graphql(source: "\n  query MyInvite {\n    myInvite {\n      cod
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation ApplyInviteCode($code: String!) {\n    applyInviteCode(code: $code) {\n      code\n      link\n      rewardDays\n      maxRewards\n      rewardedCount\n      pendingCount\n      canApplyCode\n      invited\n    }\n  }\n"): (typeof documents)["\n  mutation ApplyInviteCode($code: String!) {\n    applyInviteCode(code: $code) {\n      code\n      link\n      rewardDays\n      maxRewards\n      rewardedCount\n      pendingCount\n      canApplyCode\n      invited\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query ConsumableProducts {\n    consumableProducts {\n      productId\n      kind\n      quantity\n    }\n  }\n"): (typeof documents)["\n  query ConsumableProducts {\n    consumableProducts {\n      productId\n      kind\n      quantity\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query MyBalances {\n    myBalances {\n      superLikes\n      boosts\n    }\n  }\n"): (typeof documents)["\n  query MyBalances {\n    myBalances {\n      superLikes\n      boosts\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation VerifyAppStoreConsumable($signedTransaction: String!) {\n    verifyAppStoreConsumable(signedTransaction: $signedTransaction) {\n      superLikes\n      boosts\n    }\n  }\n"): (typeof documents)["\n  mutation VerifyAppStoreConsumable($signedTransaction: String!) {\n    verifyAppStoreConsumable(signedTransaction: $signedTransaction) {\n      superLikes\n      boosts\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation VerifyPlayConsumable($productId: String!, $purchaseToken: String!) {\n    verifyPlayConsumable(productId: $productId, purchaseToken: $purchaseToken) {\n      superLikes\n      boosts\n    }\n  }\n"): (typeof documents)["\n  mutation VerifyPlayConsumable($productId: String!, $purchaseToken: String!) {\n    verifyPlayConsumable(productId: $productId, purchaseToken: $purchaseToken) {\n      superLikes\n      boosts\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

@@ -91,6 +91,9 @@ export const SUBSCRIPTION_PRODUCTS: readonly SubscriptionProductDef[] = [
   product(SubscriptionTier.GOLD, SubscriptionPeriod.MONTH_1),
   product(SubscriptionTier.GOLD, SubscriptionPeriod.MONTH_6),
   product(SubscriptionTier.GOLD, SubscriptionPeriod.MONTH_12),
+  product(SubscriptionTier.PLATINUM, SubscriptionPeriod.MONTH_1),
+  product(SubscriptionTier.PLATINUM, SubscriptionPeriod.MONTH_6),
+  product(SubscriptionTier.PLATINUM, SubscriptionPeriod.MONTH_12),
 ];
 
 export const subscriptionProductById = (id: string): SubscriptionProductDef | undefined =>
@@ -101,4 +104,55 @@ export const TIER_RANK: Record<SubscriptionTier, number> = {
   [SubscriptionTier.FREE]: 0,
   [SubscriptionTier.PLUS]: 1,
   [SubscriptionTier.GOLD]: 2,
+  [SubscriptionTier.PLATINUM]: 3,
 };
+
+/** SUB-43: what a consumable pack credits. */
+export enum ConsumableKind {
+  SUPER_LIKES = 'SUPER_LIKES',
+  BOOSTS = 'BOOSTS',
+}
+
+/** SUB-43: why a ledger entry exists. */
+export enum BalanceReason {
+  PURCHASE = 'PURCHASE',
+  SPEND = 'SPEND',
+  RESTORE = 'RESTORE',
+  REFUND = 'REFUND',
+  ADJUST = 'ADJUST',
+}
+
+/** SUB-45: where a super like came from. */
+export enum SuperLikeSource {
+  PLAN = 'PLAN',
+  PACK = 'PACK',
+}
+
+export interface ConsumableProductDef {
+  /** Same id on App Store and Google Play (Consumable packs table). */
+  id: string;
+  kind: ConsumableKind;
+  quantity: number;
+}
+
+const pack = (kind: ConsumableKind, quantity: number): ConsumableProductDef => ({
+  id: `hf_${kind === ConsumableKind.SUPER_LIKES ? 'super_likes' : 'boosts'}_${quantity}`,
+  kind,
+  quantity,
+});
+
+/** SUB-42: consumable catalog. Prices live in the store consoles (SUB-5). */
+export const CONSUMABLE_PRODUCTS: readonly ConsumableProductDef[] = [
+  pack(ConsumableKind.SUPER_LIKES, 5),
+  pack(ConsumableKind.SUPER_LIKES, 15),
+  pack(ConsumableKind.SUPER_LIKES, 30),
+  pack(ConsumableKind.BOOSTS, 1),
+  pack(ConsumableKind.BOOSTS, 5),
+  pack(ConsumableKind.BOOSTS, 10),
+];
+
+export const consumableProductById = (id: string): ConsumableProductDef | undefined =>
+  CONSUMABLE_PRODUCTS.find((p) => p.id === id);
+
+/** SUB-40: how far back `sentLikes` looks. */
+export const SENT_LIKES_DAYS = 7;

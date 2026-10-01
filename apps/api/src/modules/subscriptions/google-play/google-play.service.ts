@@ -4,7 +4,7 @@ import { GoogleAuth, OAuth2Client } from 'google-auth-library';
 import { StoreEnvironment, StoreOfferType, StoreTransactionStatus } from '@repo/core';
 import { SUBSCRIPTION_ERRORS } from '../subscriptions.constants';
 import { SubscriptionError } from '../subscriptions.error';
-import type { PlayState, PlaySubscriptionPurchaseV2 } from './google-play.types';
+import type { PlayProductPurchase, PlayState, PlaySubscriptionPurchaseV2 } from './google-play.types';
 
 interface GooglePlayConfig {
   packageName: string;
@@ -61,6 +61,14 @@ export class GooglePlayService {
       `purchases/subscriptionsv2/tokens/${encodeURIComponent(purchaseToken)}`,
     );
     return this.toState(purchaseToken, purchase);
+  }
+
+  /** SUB-42: a one-time product purchase as Play reports it now. */
+  fetchProduct(productId: string, purchaseToken: string): Promise<PlayProductPurchase> {
+    return this.call<PlayProductPurchase>(
+      'GET',
+      `purchases/products/${encodeURIComponent(productId)}/tokens/${encodeURIComponent(purchaseToken)}`,
+    );
   }
 
   /** Acknowledge within the 3-day window or Play refunds the purchase. */

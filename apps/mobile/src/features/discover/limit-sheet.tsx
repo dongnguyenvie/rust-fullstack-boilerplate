@@ -62,6 +62,17 @@ export function LimitSheet({
           >
             <Text>{t('discover.limits.upgrade')}</Text>
           </Button>
+          {shown === 'superLikes' ? (
+            <Button
+              variant="outline"
+              onPress={() => {
+                onClose();
+                router.push({ pathname: '/store', params: { kind: 'SUPER_LIKES' } });
+              }}
+            >
+              <Text>{t('store.getMore')}</Text>
+            </Button>
+          ) : null}
           <Button variant="ghost" onPress={onClose}>
             <Text>{t('discover.limits.notNow')}</Text>
           </Button>

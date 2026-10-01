@@ -1,4 +1,4 @@
-import { AnalyticsEvent } from '@repo/core';
+import { AnalyticsEvent, consumableProductById } from '@repo/core';
 import {
   ErrorCode,
   finishTransaction,
@@ -14,7 +14,12 @@ import { useClient } from 'urql';
 import { readAuthError } from '@/features/auth';
 import { track } from '@/lib/observability';
 import { purchaseStore } from './purchase-store';
-import { VerifyAppStorePurchaseMutation, VerifyPlayPurchaseMutation } from './subscriptions.graphql';
+import {
+  VerifyAppStoreConsumableMutation,
+  VerifyAppStorePurchaseMutation,
+  VerifyPlayConsumableMutation,
+  VerifyPlayPurchaseMutation,
+} from './subscriptions.graphql';
 
 const inFlight = new Set<string>();
 
@@ -47,9 +52,15 @@ export function PurchaseSync() {
       if (!token || inFlight.has(purchase.id)) return;
       inFlight.add(purchase.id);
       if (!silent) purchaseStore.set({ status: 'verifying', notice: null });
+      // SUB-46: packs are consumables; the app finishes them itself once the server credited the balance.
+      const consumable = consumableProductById(purchase.productId) !== undefined;
       try {
-        const { data, error } =
-          Platform.OS === 'ios'
+        const ios = Platform.OS === 'ios';
+        const { data, error } = consumable
+          ? ios
+            ? await client.mutation(VerifyAppStoreConsumableMutation, { signedTransaction: token }).toPromise()
+            : await client.mutation(VerifyPlayConsumableMutation, { productId: purchase.productId, purchaseToken: token }).toPromise()
+          : ios
             ? await client.mutation(VerifyAppStorePurchaseMutation, { signedTransaction: token }).toPromise()
             : await client.mutation(VerifyPlayPurchaseMutation, { productId: purchase.productId, purchaseToken: token }).toPromise();
         if (!alive) return;
@@ -61,7 +72,7 @@ export function PurchaseSync() {
           }
           return;
         }
-        await finishTransaction({ purchase, isConsumable: false });
+        await finishTransaction({ purchase, isConsumable: consumable });
         purchaseStore.set({ status: 'success', notice: null });
       } catch {
         if (!silent) purchaseStore.set({ status: 'idle', notice: { kind: 'error', key: 'failed' } });
@@ -86,7 +97,10 @@ export function PurchaseSync() {
         await initConnection();
         const owned = await getAvailablePurchases();
         for (const purchase of owned) {
+          // Unconsumed packs stay owned on Android until finished, so they replay the same way.
           if (Platform.OS === 'android' && 'isAcknowledgedAndroid' in purchase && purchase.isAcknowledgedAndroid === false) {
+            await verify(purchase, true);
+          } else if (Platform.OS === 'android' && consumableProductById(purchase.productId)) {
             await verify(purchase, true);
           }
         }

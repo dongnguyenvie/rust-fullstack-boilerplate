@@ -111,6 +111,15 @@ export function BoostSheet({
               >
                 <Text>{t('discover.limits.upgrade')}</Text>
               </Button>
+              <Button
+                variant="outline"
+                onPress={() => {
+                  onClose();
+                  router.push({ pathname: '/store', params: { kind: 'BOOSTS' } });
+                }}
+              >
+                <Text>{t('store.getMore')}</Text>
+              </Button>
               <Button variant="ghost" onPress={onClose}>
                 <Text>{t('discover.limits.notNow')}</Text>
               </Button>

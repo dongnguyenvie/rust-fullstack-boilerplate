@@ -9,7 +9,7 @@ import { track } from '@/lib/observability';
 import { purchaseStore } from './purchase-store';
 import { SubscriptionProductsQuery } from './subscriptions.graphql';
 
-export type Tier = 'PLUS' | 'GOLD';
+export type Tier = 'PLUS' | 'GOLD' | 'PLATINUM';
 
 export type PaywallOption = {
   productId: string;
@@ -117,7 +117,7 @@ export function usePaywall() {
     }
     list.sort((a, b) => a.periodMonths - b.periodMonths);
     // Best value: the longest period of each tier.
-    for (const tier of ['PLUS', 'GOLD'] as const) {
+    for (const tier of ['PLUS', 'GOLD', 'PLATINUM'] as const) {
       const longest = list.filter((o) => o.plan === tier).at(-1);
       if (longest && list.filter((o) => o.plan === tier).length > 1) longest.bestValue = true;
     }
