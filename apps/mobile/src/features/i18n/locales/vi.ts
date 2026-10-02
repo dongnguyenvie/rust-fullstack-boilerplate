@@ -419,6 +419,8 @@ export const vi: Resources = {
     sendPhoto: 'Gửi ảnh',
     openPhoto: 'Mở ảnh',
     closePhoto: 'Đóng ảnh',
+    zoomPhoto: 'Ảnh. Chụm hoặc chạm hai lần để phóng to.',
+    uploadingPhoto: 'Đang tải ảnh lên, {{percent}}%',
     seen: 'Đã xem',
     sending: 'Đang gửi…',
     failed: 'Chưa gửi được. Chạm để thử lại.',

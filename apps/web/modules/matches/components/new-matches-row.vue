@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { ROUTES } from '~/config/routes';
-import { mainPhoto, matchExpiry, type MatchItem } from '../matches-types';
+import { mainPhoto, matchExpiry, matchTileTo, type MatchItem } from '../matches-types';
 
 /**
  * MAT-20 "New matches": matches with no message yet as a horizontal row of
@@ -32,7 +31,7 @@ function onScroll(event: Event) {
     <NuxtLink
       v-for="item in items"
       :key="item.id"
-      :to="ROUTES.app.match(item.id)"
+      :to="matchTileTo(item)"
       class="flex shrink-0 flex-col items-center gap-1.5"
     >
       <span

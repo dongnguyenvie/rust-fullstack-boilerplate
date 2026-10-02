@@ -179,6 +179,7 @@ export default function ConversationScreen() {
                     seen={item.key === chat.seenKey}
                     onRetry={() => chat.retry(item.key)}
                     onOpenPhoto={setPhoto}
+                    voiceUrl={chat.voiceUrl}
                     onLongPress={canUnsend(item) ? () => item.id && canUnsend(item) && setUnsendId(item.id) : undefined}
                   />
                 </View>

@@ -417,6 +417,8 @@ export const en = {
     sendPhoto: 'Send a photo',
     openPhoto: 'Open photo',
     closePhoto: 'Close photo',
+    zoomPhoto: 'Photo. Pinch or double tap to zoom.',
+    uploadingPhoto: 'Uploading photo, {{percent}}%',
     seen: 'Seen',
     sending: 'Sending…',
     failed: 'Not sent. Tap to retry.',

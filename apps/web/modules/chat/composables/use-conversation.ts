@@ -23,6 +23,7 @@ import {
   CHAT_PHOTO_TYPE,
   CLOSED_CODES,
   MESSAGES_PAGE,
+  SIGNED_URL_FRESH_MS,
   TEXT_MAX,
   TYPING_SHOW_MS,
   TYPING_THROTTLE_MS,
@@ -493,10 +494,11 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
   watch(version, () => void loadConversation());
 
   /** A signed photo or voice URL lasts 5 minutes: the message just newer than an expired one pages back to exactly it. */
-  const refreshed = new Set<string>();
+  const refreshedAt = new Map<string, number>();
   async function refreshPhoto(messageId: string) {
-    if (refreshed.has(messageId)) return;
-    refreshed.add(messageId);
+    // At most once per signed URL lifetime, so a URL that keeps failing does not loop.
+    if (Date.now() - (refreshedAt.get(messageId) ?? 0) < SIGNED_URL_FRESH_MS) return;
+    refreshedAt.set(messageId, Date.now());
     const index = messages.value.findIndex((message) => message.id === messageId);
     if (index < 0) return;
     const newer = messages.value[index + 1];

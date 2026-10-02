@@ -1,3 +1,4 @@
+import { ROUTES } from '~/config/routes';
 import type { MatchFieldsFragment, MatchProfileFieldsFragment } from '~/graphql/graphql';
 import type { ProfileCardData } from '~/modules/profile-card/profile-card-types';
 
@@ -10,6 +11,11 @@ export function toCard(profile: MatchProfileFieldsFragment, superLikedYou = fals
 
 export function mainPhoto(profile: { photos: { url: string }[] } | null | undefined): string | null {
   return profile?.photos[0]?.url ?? null;
+}
+
+/** A new-match tile opens the conversation when the match has one, else the match page (WEB-50). */
+export function matchTileTo(item: { id: string; conversationId?: string | null }): string {
+  return item.conversationId ? ROUTES.app.conversation(item.conversationId) : ROUTES.app.match(item.id);
 }
 
 /** MAT-26: exact up to 99, then "99+". */

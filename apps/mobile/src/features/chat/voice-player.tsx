@@ -23,14 +23,26 @@ function subscribe(listener: () => void) {
   return () => void listeners.delete(listener);
 }
 
-/** Play or pause one bubble's voice note; starting another stops the current one (CHA-85). */
-function toggle(key: string, url: string) {
+/** The bubble whose URL is being resolved, so a second tap meanwhile does not start it twice. */
+let resolving: string | null = null;
+
+/**
+ * Play or pause one bubble's voice note; starting another stops the current one (CHA-85).
+ * `resolveUrl` hands a URL that is still signed (NOL-78: refetched after 5 minutes).
+ */
+async function toggle(key: string, resolveUrl: () => Promise<string | null>) {
   if (!player) return;
   if (key === state.activeKey) {
     if (player.playing) player.pause();
     else player.play();
     return;
   }
+  if (resolving === key) return;
+  resolving = key;
+  const url = await resolveUrl().catch(() => null);
+  if (resolving !== key) return;
+  resolving = null;
+  if (!url || !player) return;
   player.replace({ uri: url });
   player.play();
   set({ activeKey: key, currentMs: 0 });

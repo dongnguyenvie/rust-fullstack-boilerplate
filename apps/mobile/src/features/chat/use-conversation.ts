@@ -42,6 +42,8 @@ const CATCH_UP_PAGES = 5;
 const PHOTO_TYPE = 'image/jpeg';
 /** CHA-81: AAC in MP4 (.m4a). */
 const VOICE_TYPE = 'audio/mp4';
+/** Photo and voice URLs are signed for 5 minutes (CHA-82); older than this, refetch before playing. */
+const SIGNED_URL_FRESH_MS = 4 * 60 * 1000;
 
 export type Gif = GifFieldsFragment;
 
@@ -55,6 +57,8 @@ type Pending = {
   voice: RecordedVoice | null;
   /** Kept once the photo or voice note is uploaded, so a retry only resends the message. */
   uploadId: string | null;
+  /** 0–1 of the photo PUT while it uploads; null otherwise. */
+  progress: number | null;
   createdAt: string;
   failed: boolean;
   /** CHA-60: "Send anyway" after `CONFIRM_REQUIRED`. */
@@ -74,6 +78,8 @@ export type ChatItem = {
   kind: MessageKind;
   text: string | null;
   photoUrl: string | null;
+  /** CHA-7: 0–1 while my photo uploads; null otherwise. */
+  uploadProgress: number | null;
   gif: Gif | null;
   /** Signed URL from the API, or the local file while a voice note is pending. */
   voiceUrl: string | null;
@@ -97,6 +103,7 @@ function fromMessage(m: ChatMessage): ChatItem {
     kind: m.kind,
     text: m.text ?? null,
     photoUrl: m.photoUrl ?? null,
+    uploadProgress: null,
     gif: m.gif ?? null,
     voiceUrl: m.voiceUrl ?? null,
     voiceDurationMs: m.voiceDurationMs ?? null,
@@ -117,6 +124,7 @@ function fromPending(p: Pending): ChatItem {
     kind: p.kind,
     text: p.text,
     photoUrl: p.image?.uri ?? null,
+    uploadProgress: p.progress,
     gif: p.gif,
     voiceUrl: p.voice?.uri ?? null,
     voiceDurationMs: p.voice?.durationMs ?? null,
@@ -171,6 +179,8 @@ export function useConversation(conversationId: string, onError: (code: string) 
   const typingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const typingSentAt = useRef(0);
   const lastMarked = useRef<string | null>(null);
+  /** When each message (and so its signed URLs) was last fetched. */
+  const fetchedAt = useRef(new Map<string, number>());
 
   const closedCodes = (code: string) => {
     if (code !== 'NOT_FOUND') return false;
@@ -180,6 +190,8 @@ export function useConversation(conversationId: string, onError: (code: string) 
 
   const receive = useCallback((incoming: ChatMessage[]) => {
     if (incoming.length === 0) return;
+    const now = Date.now();
+    incoming.forEach((m) => fetchedAt.current.set(m.id, now));
     setMessages((current) => mergeMessages(current, incoming));
     const landed = new Set(incoming.filter((m) => m.mine).map((m) => m.clientMessageId));
     if (landed.size) setPending((current) => current.filter((p) => !landed.has(p.clientMessageId)));
@@ -359,9 +371,16 @@ export function useConversation(conversationId: string, onError: (code: string) 
             .mutation(CreateChatPhotoUploadMutation, { input: { contentType: PHOTO_TYPE, sizeBytes: body.size } })
             .toPromise();
           if (!upload.data) throw upload.error ?? new Error('Upload failed');
-          await putWithProgress(upload.data.createChatPhotoUpload.uploadUrl, body, PHOTO_TYPE, () => {});
+          patchPending(p.clientMessageId, { progress: 0 });
+          let shown = 0;
+          await putWithProgress(upload.data.createChatPhotoUpload.uploadUrl, body, PHOTO_TYPE, (progress) => {
+            // A re-render per 5 %, not per progress event.
+            if (progress - shown < 0.05 && progress < 1) return;
+            shown = progress;
+            patchPending(p.clientMessageId, { progress });
+          });
           uploadId = upload.data.createChatPhotoUpload.uploadId;
-          patchPending(p.clientMessageId, { uploadId });
+          patchPending(p.clientMessageId, { uploadId, progress: null });
         }
         if (p.kind === 'VOICE' && !uploadId && p.voice) {
           const body = await readFile(p.voice.uri);
@@ -400,7 +419,7 @@ export function useConversation(conversationId: string, onError: (code: string) 
           setConfirming({ clientMessageId: p.clientMessageId, text: p.text });
           return;
         }
-        patchPending(p.clientMessageId, { failed: true });
+        patchPending(p.clientMessageId, { failed: true, progress: null });
         onErrorRef.current(code);
       }
     },
@@ -421,6 +440,7 @@ export function useConversation(conversationId: string, onError: (code: string) 
       createdAt: new Date().toISOString(),
       failed: false,
       uploadId: null,
+      progress: null,
       confirmed: !!confirm,
     };
     setPending((current) => [item, ...current]);
@@ -473,6 +493,32 @@ export function useConversation(conversationId: string, onError: (code: string) 
     if (p?.failed) void deliver(p);
   };
 
+  /**
+   * NOL-78: the URL to play a voice note with. A signed URL older than its 5 minutes is
+   * refetched first (the message alone: one message just older than its newer neighbour).
+   * A pending note plays its local file.
+   */
+  const voiceUrl = useCallback(
+    async (key: string): Promise<string | null> => {
+      const pendingVoice = pending.find((p) => p.clientMessageId === key)?.voice;
+      if (pendingVoice) return pendingVoice.uri;
+      const list = messagesRef.current;
+      const index = list.findIndex((m) => fromMessage(m).key === key);
+      const message = list[index];
+      if (!message) return null;
+      if (Date.now() - (fetchedAt.current.get(message.id) ?? 0) < SIGNED_URL_FRESH_MS) return message.voiceUrl ?? null;
+      const newer = list[index - 1];
+      const { data } = await client
+        .query(MessagesQuery, { conversationId, first: 1, before: newer?.id }, { requestPolicy: 'network-only' })
+        .toPromise();
+      const fresh = data?.messages.data.find((m) => m.id === message.id);
+      if (!fresh) return message.voiceUrl ?? null;
+      receive([fresh]);
+      return fresh.voiceUrl ?? null;
+    },
+    [client, conversationId, pending, receive],
+  );
+
   const items = useMemo(() => [...pending.map(fromPending), ...messages.map(fromMessage)], [pending, messages]);
 
   /** "Seen" sits under my newest sent message once the other member read it. */
@@ -500,6 +546,7 @@ export function useConversation(conversationId: string, onError: (code: string) 
     sendPhoto,
     sendGif,
     sendVoice,
+    voiceUrl,
     unsend,
     retry,
     confirming,

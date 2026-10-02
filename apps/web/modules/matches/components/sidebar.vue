@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { ROUTES } from '~/config/routes';
-import { mainPhoto, matchExpiry } from '../matches-types';
+import { mainPhoto, matchExpiry, matchTileTo } from '../matches-types';
 
 /**
  * Desktop sidebar (≥ 1024 px) like Tinder web: Matches and Messages tabs next
@@ -42,7 +41,7 @@ const likesImage = computed(() => {
             <NuxtLink
               v-for="item in matches.newMatches.value"
               :key="item.id"
-              :to="ROUTES.app.match(item.id)"
+              :to="matchTileTo(item)"
               class="relative h-24 overflow-hidden rounded-2xl bg-muted"
             >
               <img v-if="mainPhoto(item.other)" :src="mainPhoto(item.other)!" alt="" class="size-full object-cover" loading="lazy" />

@@ -24,6 +24,8 @@ export const VOICE_MIN_MS = 1000;
 export const VOICE_MAX_MS = 60_000;
 export const VOICE_MAX_BYTES = 2 * 1024 * 1024;
 export const VOICE_WAVEFORM_SAMPLES = 48;
+/** Photo and voice URLs are signed for 5 minutes (CHA-82); older than this, ask for a fresh one first. */
+export const SIGNED_URL_FRESH_MS = 4 * 60 * 1000;
 
 /** A finished recording, ready to upload (CHA-81..83). */
 export interface VoiceNote {

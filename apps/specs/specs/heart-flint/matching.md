@@ -180,8 +180,10 @@ it ends quietly, like an unmatch nobody chose.
   The ring replaces the photo border (super-like colour kept) and turns to the
   warning colour with "Expires soon"; times read "1d 3h", "5h 20m" or "12m", rounded
   up. The countdown runs on the device clock and ticks once a minute; the server's
-  `expires_at` is what counts. A match from the member's own swipe (`SwipeMatch`)
-  has no expiry fields and gets its ring on the next list fetch.
+  `expires_at` is what counts. A match from the member's own swipe takes `expiresAt`
+  and `canExtend` from `SwipeMatch` (MAT-66), so mobile shows the ring in "New matches"
+  as soon as "It's a match" closes; the web refetches its lists on every new match
+  (WEB-52), which carries the same fields.
 
 ## Mobile client
 

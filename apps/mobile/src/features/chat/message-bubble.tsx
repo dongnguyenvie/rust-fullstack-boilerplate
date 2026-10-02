@@ -66,12 +66,15 @@ export function MessageBubble({
   seen,
   onRetry,
   onOpenPhoto,
+  voiceUrl,
   onLongPress,
 }: {
   item: ChatItem;
   seen: boolean;
   onRetry: () => void;
   onOpenPhoto: (url: string) => void;
+  /** NOL-78: a still-signed URL for a voice note. */
+  voiceUrl: (key: string) => Promise<string | null>;
   onLongPress?: () => void;
 }) {
   const { t } = useTranslation();
@@ -105,7 +108,7 @@ export function MessageBubble({
       />,
     )
   ) : item.kind === 'VOICE' ? (
-    holdable(<VoiceBubble item={item} waiting={waiting} />)
+    holdable(<VoiceBubble item={item} waiting={waiting} voiceUrl={voiceUrl} />)
   ) : item.kind === 'PHOTO' && item.photoUrl ? (
     <Pressable
       onPress={() => item.photoUrl && onOpenPhoto(item.photoUrl)}
@@ -120,7 +123,14 @@ export function MessageBubble({
         contentFit="cover"
         transition={150}
       />
-      {waiting ? (
+      {waiting && item.uploadProgress != null ? (
+        <View
+          className="absolute inset-x-4 bottom-4 h-1.5 overflow-hidden rounded-full bg-white/40"
+          aria-label={t('chat.uploadingPhoto', { percent: Math.round(item.uploadProgress * 100) })}
+        >
+          <View className="h-full rounded-full bg-white" style={{ width: `${Math.round(item.uploadProgress * 100)}%` }} />
+        </View>
+      ) : waiting ? (
         <View className="absolute inset-0 items-center justify-center">
           <ActivityIndicator color="#FFFFFF" />
         </View>

@@ -5,10 +5,12 @@
     "scheme": "heartflint",
     "version": "0.1.0",
     "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
     "plugins": [
       "expo-router",
+      ["expo-splash-screen", { "image": "./assets/images/splash-icon.png", "imageWidth": 160, "resizeMode": "contain", "backgroundColor": "#7444C0" }],
       "expo-localization",
       "expo-secure-store",
       "expo-web-browser",
@@ -35,6 +37,13 @@
     ],
     "experiments": { "typedRoutes": true },
     "ios": { "bundleIdentifier": "app.heartflint.mobile", "supportsTablet": false, "usesAppleSignIn": true },
-    "android": { "package": "app.heartflint.mobile" }
+    "android": {
+      "package": "app.heartflint.mobile",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/adaptive-icon.png",
+        "monochromeImage": "./assets/images/adaptive-icon-monochrome.png",
+        "backgroundColor": "#7444C0"
+      }
+    }
   }
 }

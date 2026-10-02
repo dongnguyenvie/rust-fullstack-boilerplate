@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { Pause, Play } from 'lucide-vue-next';
-import { VOICE_WAVEFORM_SAMPLES } from '../chat-types';
+import { SIGNED_URL_FRESH_MS, VOICE_WAVEFORM_SAMPLES } from '../chat-types';
 import { claimPlayback, formatVoiceTime, releasePlayback } from '../voice-playback';
 
 /**
  * A voice note (CHA-83, CHA-85): play / pause, the waveform bars filling
  * with progress, and the time left. Starting one pauses any other. A signed
- * URL that has expired asks for a fresh one (`expired`).
+ * URL that has expired, or is older than 4 minutes when played, asks for a
+ * fresh one (`expired`) and plays once it arrives (NOL-78).
  */
 const props = defineProps<{ url: string | null; durationMs: number | null; waveform: number[]; mine: boolean }>();
 const emit = defineEmits<{ expired: [] }>();
@@ -15,6 +16,10 @@ const playing = ref(false);
 const positionMs = ref(0);
 let audio: HTMLAudioElement | null = null;
 let frame = 0;
+/** When `url` arrived; a blob URL (my pending note) never expires. */
+let urlAt = Date.now();
+/** A fresh URL was asked for since `url` arrived; play it when it comes. */
+let awaitingFresh = false;
 
 /** WebM often reports no duration, so the length the sender measured wins. */
 const totalMs = computed(() => props.durationMs ?? (audio && Number.isFinite(audio.duration) ? audio.duration * 1000 : 0));
@@ -59,13 +64,20 @@ function load(url: string): HTMLAudioElement {
   });
   element.addEventListener('error', () => {
     teardown();
-    emit('expired');
+    askFresh();
   });
   return element;
 }
 
+function askFresh() {
+  if (awaitingFresh) return;
+  awaitingFresh = true;
+  emit('expired');
+}
+
 function toggle() {
   if (!props.url) return;
+  if (!audio && !props.url.startsWith('blob:') && Date.now() - urlAt > SIGNED_URL_FRESH_MS && !awaitingFresh) return askFresh();
   audio ??= load(props.url);
   if (playing.value) audio.pause();
   else void audio.play().catch(() => {});
@@ -74,7 +86,13 @@ function toggle() {
 // A refreshed signed URL (or the server copy replacing my local one) starts over.
 watch(
   () => props.url,
-  () => teardown(),
+  (url) => {
+    teardown();
+    urlAt = Date.now();
+    const resume = awaitingFresh;
+    awaitingFresh = false;
+    if (resume && url) toggle();
+  },
 );
 onBeforeUnmount(teardown);
 </script>

@@ -146,6 +146,9 @@ export const SwipeMutation = graphql(`
         id
         createdAt
         isSuperLike
+        # MAT-66: the ring shows at once, before the list refetches.
+        expiresAt
+        canExtend
         other {
           ...MatchProfileFields
         }

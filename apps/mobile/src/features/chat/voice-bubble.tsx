@@ -16,7 +16,7 @@ const BAR_MAX = 26;
  * CHA-83: play / pause, the waveform filling with progress, and the time left. Mine in
  * brand colour like a text bubble, theirs on muted.
  */
-export function VoiceBubble({ item, waiting }: { item: ChatItem; waiting: boolean }) {
+export function VoiceBubble({ item, waiting, voiceUrl }: { item: ChatItem; waiting: boolean; voiceUrl: (key: string) => Promise<string | null> }) {
   const { t } = useTranslation();
   const player = useVoicePlayer();
   const active = player.activeKey === item.key;
@@ -35,7 +35,7 @@ export function VoiceBubble({ item, waiting }: { item: ChatItem; waiting: boolea
     >
       <Pressable
         className={`size-9 items-center justify-center rounded-full ${item.mine ? 'bg-white/20' : 'bg-brand/15'}`}
-        onPress={() => item.voiceUrl && player.toggle(item.key, item.voiceUrl)}
+        onPress={() => void player.toggle(item.key, () => voiceUrl(item.key))}
         disabled={!item.voiceUrl}
         hitSlop={6}
         aria-label={playing ? t('chat.pauseVoice') : t('chat.playVoice')}

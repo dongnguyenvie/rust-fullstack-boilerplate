@@ -103,6 +103,16 @@ Funnel: sign-up → profile → first like → match → first message.
 | ENG-38 | Every payload carries `recipientId`; `forRecipient()` is the shared `@Subscription` filter that delivers it only to that signed-in member. Chats reuses both for its own topics. |
 | ENG-39 | Topics so far: `match.created` (payload: the "It's a match" object, to the member who liked first) and `match.removed` (payload: `matchId` only, to both members; no reason, no actor). |
 
+## Mobile app icon and splash
+
+The brand mark is the white heart with a flint spark cut out (same as the web favicon) on
+purple `#7444C0`. The SVG sources live in `apps/mobile/assets/brand/`; `pnpm --filter mobile
+brand:assets` renders the 1024 px PNGs in `assets/images/` that `app.json` uses: `icon`
+(full bleed, no alpha, a light diagonal gradient), the Android adaptive icon (white mark inside
+the 66 % safe zone on `#7444C0`, also used as the monochrome icon) and the splash (white mark,
+160 pt wide, on `#7444C0`, through the `expo-splash-screen` plugin). Changing them needs a new
+native build.
+
 ## Acceptance
 
 1. Throwing in a resolver produces one Sentry event tagged with `operationName`; `RATE_LIMITED` produces none.
