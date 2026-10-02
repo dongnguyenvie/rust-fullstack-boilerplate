@@ -18,7 +18,7 @@ function AlertDialogContent({ className, portalHost, ...props }: AlertDialogPrim
     <AlertDialogPortal hostName={portalHost}>
       <AlertDialogOverlay>
         <AlertDialogPrimitive.Content
-          className={cn('z-50 w-full max-w-lg gap-4 rounded-card border border-border bg-background p-6 shadow-lg shadow-black/20', className)}
+          className={cn('z-50 w-full max-w-lg gap-4 rounded-card border border-border bg-background p-6 shadow-lg shadow-ink/20', className)}
           {...props}
         />
       </AlertDialogOverlay>

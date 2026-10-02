@@ -2,25 +2,49 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Ember & Plum tokens (HSL channels). Light is the default; dark follows the system scheme. */
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 0 0% 21%;
+    --background: 24 33% 97%; /* canvas #FBF8F6 */
+    --foreground: 254 39% 14%; /* ink #1B1530 */
     --card: 0 0% 100%;
-    --card-foreground: 0 0% 21%;
+    --card-foreground: 254 39% 14%;
     --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 21%;
-    --primary: 267 49% 50%;
+    --popover-foreground: 254 39% 14%;
+    --primary: 257 85% 57%; /* plum 600 #6A35F0 */
     --primary-foreground: 0 0% 100%;
-    --secondary: 220 12% 95%;
-    --secondary-foreground: 0 0% 21%;
-    --muted: 220 12% 95%;
-    --muted-foreground: 220 8% 51%;
-    --accent: 267 49% 95%;
-    --accent-foreground: 267 49% 40%;
-    --destructive: 340 82% 66%;
-    --border: 220 14% 91%;
-    --input: 220 14% 91%;
-    --ring: 267 49% 50%;
+    --secondary: 24 25% 94%; /* surface-2 #F6F1EE */
+    --secondary-foreground: 254 39% 14%;
+    --muted: 24 25% 94%;
+    --muted-foreground: 262 10% 49%; /* #7A718B, AA on canvas */
+    --accent: 258 100% 97%; /* plum 50 */
+    --accent-foreground: 257 70% 46%; /* plum 700 */
+    --destructive: 349 89% 60%; /* pass #F43F5E */
+    --border: 22 24% 90%; /* line #ECE4DF */
+    --input: 22 24% 90%;
+    --ring: 255 100% 65%; /* plum 500 */
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --background: 267 31% 8%; /* #110D19 */
+      --foreground: 266 41% 96%; /* #F4F0FA */
+      --card: 266 28% 11%; /* surface #1A1424 */
+      --card-foreground: 266 41% 96%;
+      --popover: 266 28% 11%;
+      --popover-foreground: 266 41% 96%;
+      --primary: 255 100% 65%; /* plum 500, readable on dark */
+      --primary-foreground: 0 0% 100%;
+      --secondary: 267 29% 14%; /* surface-2 #221A2F */
+      --secondary-foreground: 266 41% 96%;
+      --muted: 267 29% 14%;
+      --muted-foreground: 268 14% 63%; /* #9A90AD */
+      --accent: 262 36% 17%; /* #241A3A */
+      --accent-foreground: 258 100% 80%; /* plum 300 */
+      --destructive: 349 89% 60%;
+      --border: 265 26% 20%; /* #2E2540 */
+      --input: 265 26% 20%;
+      --ring: 255 100% 65%;
+    }
   }
 }

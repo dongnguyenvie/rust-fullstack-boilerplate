@@ -7,7 +7,7 @@ function Card({ className, ...props }: ViewProps) {
   return (
     <TextClassContext.Provider value="text-card-foreground">
       <View
-        className={cn('flex flex-col gap-4 rounded-card border border-border bg-card py-5 shadow-sm shadow-black/10', className)}
+        className={cn('flex flex-col gap-4 rounded-card border border-border bg-card py-5 shadow-sm shadow-ink/10', className)}
         {...props}
       />
     </TextClassContext.Provider>
@@ -19,7 +19,7 @@ function CardHeader({ className, ...props }: ViewProps) {
 }
 
 function CardTitle({ className, ...props }: React.ComponentProps<typeof Text>) {
-  return <Text role="heading" aria-level={3} className={cn('text-xl font-bold leading-none', className)} {...props} />;
+  return <Text role="heading" aria-level={3} className={cn('font-display text-xl leading-none', className)} {...props} />;
 }
 
 function CardDescription({ className, ...props }: React.ComponentProps<typeof Text>) {

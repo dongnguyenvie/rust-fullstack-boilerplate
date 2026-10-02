@@ -6,11 +6,11 @@
     "version": "0.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "plugins": [
       "expo-router",
-      ["expo-splash-screen", { "image": "./assets/images/splash-icon.png", "imageWidth": 160, "resizeMode": "contain", "backgroundColor": "#7444C0" }],
+      ["expo-splash-screen", { "image": "./assets/images/splash-icon.png", "imageWidth": 160, "resizeMode": "contain", "backgroundColor": "#6A35F0" }],
       "expo-localization",
       "expo-secure-store",
       "expo-web-browser",
@@ -31,7 +31,7 @@
       ["expo-audio", { "microphonePermission": "Heart Flint uses the microphone so you can send voice messages and make video calls with your matches.", "enableBackgroundPlayback": false }],
       ["expo-video", { "supportsBackgroundPlayback": false, "supportsPictureInPicture": false }],
       "@react-native-community/datetimepicker",
-      ["expo-notifications", { "color": "#7444C0", "defaultChannel": "messages" }],
+      ["expo-notifications", { "color": "#6A35F0", "defaultChannel": "messages" }],
       "@livekit/react-native-expo-plugin",
       ["@config-plugins/react-native-webrtc", { "cameraPermission": "Heart Flint uses the camera so you can take profile photos and a verification selfie, and make video calls with your matches.", "microphonePermission": "Heart Flint uses the microphone so you can send voice messages and make video calls with your matches." }]
     ],
@@ -42,7 +42,7 @@
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "monochromeImage": "./assets/images/adaptive-icon-monochrome.png",
-        "backgroundColor": "#7444C0"
+        "backgroundColor": "#6A35F0"
       }
     }
   }

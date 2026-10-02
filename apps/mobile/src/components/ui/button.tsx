@@ -1,6 +1,7 @@
 import { cva, type VariantProps } from 'class-variance-authority';
 import * as React from 'react';
-import { Platform, Pressable } from 'react-native';
+import { Pressable } from 'react-native';
+import { GradientFill } from '@/components/ui/gradient';
 import { TextClassContext } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
 
@@ -9,21 +10,24 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
+        // Gradient CTA: one per screen
+        primary: '',
+        plum: '',
         default: 'bg-primary',
         destructive: 'bg-pass',
-        outline: 'border border-input bg-background',
+        outline: 'border-[1.5px] border-border bg-card',
         secondary: 'bg-secondary',
         ghost: 'active:bg-accent',
         link: '',
         // Round Tinder-style action buttons
-        like: 'bg-white shadow-lg shadow-black/20',
-        pass: 'bg-white shadow-lg shadow-black/20',
-        superLike: 'bg-white shadow-lg shadow-black/20',
+        like: 'bg-card shadow-lg shadow-black/20',
+        pass: 'bg-card shadow-lg shadow-black/20',
+        superLike: 'bg-card shadow-lg shadow-black/20',
       },
       size: {
         default: 'h-12 px-6',
-        sm: 'h-9 px-4',
-        lg: 'h-14 px-8',
+        sm: 'h-[38px] px-4',
+        lg: 'h-[52px] px-8',
         icon: 'h-12 w-12',
         action: 'h-16 w-16',
       },
@@ -32,34 +36,53 @@ const buttonVariants = cva(
   },
 );
 
-const buttonTextVariants = cva('text-base font-semibold text-foreground', {
+const buttonTextVariants = cva('text-[15px] font-bold text-foreground', {
   variants: {
     variant: {
+      primary: 'text-white',
+      plum: 'text-white',
       default: 'text-primary-foreground',
       destructive: 'text-white',
       outline: 'text-foreground',
       secondary: 'text-secondary-foreground',
-      ghost: 'text-foreground',
+      ghost: 'text-primary',
       link: 'text-primary underline',
       like: 'text-like',
       pass: 'text-pass',
-      superLike: 'text-super-like',
+      superLike: 'text-superlike',
     },
-    size: { default: '', sm: 'text-sm', lg: 'text-lg', icon: '', action: '' },
+    size: { default: '', sm: 'text-[13px]', lg: 'text-base', icon: '', action: '' },
   },
   defaultVariants: { variant: 'default', size: 'default' },
 });
 
 type ButtonProps = React.ComponentProps<typeof Pressable> & VariantProps<typeof buttonVariants>;
 
-function Button({ className, variant, size, ...props }: ButtonProps) {
+const GRADIENT_SHADOW = {
+  primary: { shadowColor: '#F43F73', shadowOpacity: 0.45, shadowRadius: 12, shadowOffset: { width: 0, height: 8 }, elevation: 6 },
+  plum: { shadowColor: '#6A35F0', shadowOpacity: 0.4, shadowRadius: 12, shadowOffset: { width: 0, height: 8 }, elevation: 6 },
+} as const;
+
+function Button({ className, variant, size, children, style, ...props }: ButtonProps) {
+  const gradient = variant === 'primary' || variant === 'plum' ? variant : null;
   return (
     <TextClassContext.Provider value={buttonTextVariants({ variant, size })}>
       <Pressable
         className={cn(props.disabled && 'opacity-50', buttonVariants({ variant, size }), className)}
         role="button"
+        style={(state) => [
+          gradient && !props.disabled ? GRADIENT_SHADOW[gradient] : null,
+          typeof style === 'function' ? style(state) : style,
+        ]}
         {...props}
-      />
+      >
+        {(state) => (
+          <>
+            {gradient ? <GradientFill kind={gradient === 'plum' ? 'plum' : 'brand'} /> : null}
+            {typeof children === 'function' ? children(state) : children}
+          </>
+        )}
+      </Pressable>
     </TextClassContext.Provider>
   );
 }

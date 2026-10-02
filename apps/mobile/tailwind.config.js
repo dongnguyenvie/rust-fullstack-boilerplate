@@ -1,4 +1,5 @@
 const { hairlineWidth } = require('nativewind/theme');
+const plugin = require('tailwindcss/plugin');
 
 /** @type {import('tailwindcss').Config} */
 module.exports = {
@@ -20,18 +21,45 @@ module.exports = {
         popover: { DEFAULT: 'hsl(var(--popover))', foreground: 'hsl(var(--popover-foreground))' },
         card: { DEFAULT: 'hsl(var(--card))', foreground: 'hsl(var(--card-foreground))' },
         // Heart Flint brand tokens
-        brand: '#7444C0',
-        gray: '#757E90',
-        dark: '#363636',
-        like: '#21D07C',
-        pass: '#F06795',
-        'super-like': '#3CA3E8',
+        // Ember & Plum (mockups/heart-flint-redesign.html, section 07)
+        plum: { 50: '#F5F0FF', 100: '#EBE1FF', 300: '#B69CFF', 500: '#7C4DFF', 600: '#6A35F0', 700: '#5524C9', 900: '#26124F' },
+        ember: { 400: '#FF7A59', 500: '#FF5A5F', rose: '#F43F73', orange: '#FF8A3D' },
+        ink: '#1B1530',
+        canvas: '#FBF8F6',
+        surface: { DEFAULT: 'hsl(var(--card))', 2: 'hsl(var(--muted))' },
+        like: '#10B981',
+        pass: '#F43F5E',
+        superlike: '#3B82F6',
+        boost: '#A855F7',
+        gold: '#F5B83D',
+        // Legacy aliases kept so existing screens pick up the new palette.
+        brand: '#6A35F0',
+        'super-like': '#3B82F6',
+        gray: '#7A718B',
+        dark: '#1B1530',
         white: '#FFFFFF',
         black: '#000000',
       },
-      borderRadius: { lg: '16px', md: '12px', sm: '8px', card: '24px' },
+      borderRadius: { xl: '32px', lg: '16px', md: '14px', sm: '10px', card: '24px' },
+      fontFamily: {
+        sans: ['PlusJakartaSans_400Regular'],
+        display: ['Fraunces_700Bold'],
+        'display-semibold': ['Fraunces_600SemiBold'],
+      },
       borderWidth: { hairline: hairlineWidth() },
     },
   },
-  plugins: [require('tailwindcss-animate')],
+  plugins: [
+    require('tailwindcss-animate'),
+    // React Native picks a font weight by family name, so each weight utility selects its Plus Jakarta Sans face.
+    plugin(({ addUtilities }) => {
+      addUtilities({
+        '.font-normal': { fontFamily: 'PlusJakartaSans_400Regular' },
+        '.font-medium': { fontFamily: 'PlusJakartaSans_500Medium' },
+        '.font-semibold': { fontFamily: 'PlusJakartaSans_600SemiBold' },
+        '.font-bold': { fontFamily: 'PlusJakartaSans_700Bold' },
+        '.font-extrabold': { fontFamily: 'PlusJakartaSans_800ExtraBold' },
+      });
+    }),
+  ],
 };

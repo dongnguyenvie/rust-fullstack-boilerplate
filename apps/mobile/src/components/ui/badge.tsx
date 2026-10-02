@@ -11,19 +11,23 @@ const badgeVariants = cva('flex-row items-center justify-center rounded-full bor
       secondary: 'bg-secondary',
       destructive: 'bg-pass',
       like: 'bg-like',
+      plum: 'bg-accent',
+      gold: 'bg-gold',
       outline: 'border-border',
     },
   },
   defaultVariants: { variant: 'default' },
 });
 
-const badgeTextVariants = cva('text-xs font-semibold', {
+const badgeTextVariants = cva('text-xs font-bold', {
   variants: {
     variant: {
       default: 'text-primary-foreground',
       secondary: 'text-secondary-foreground',
       destructive: 'text-white',
       like: 'text-white',
+      plum: 'text-accent-foreground',
+      gold: 'text-ink',
       outline: 'text-foreground',
     },
   },

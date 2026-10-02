@@ -12,7 +12,7 @@ function Text({
 }: React.ComponentProps<typeof RNText> & { asChild?: boolean }) {
   const textClass = React.useContext(TextClassContext);
   const Component = asChild ? Slot.Text : RNText;
-  return <Component className={cn('text-base text-foreground', textClass, className)} {...props} />;
+  return <Component className={cn('font-sans text-base text-foreground', textClass, className)} {...props} />;
 }
 
 export { Text, TextClassContext };

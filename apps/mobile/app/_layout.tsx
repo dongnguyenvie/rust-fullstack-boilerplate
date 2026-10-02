@@ -3,7 +3,17 @@ import '@/features/i18n';
 
 import { registerGlobals } from '@livekit/react-native';
 import { PortalHost } from '@rn-primitives/portal';
+import { Fraunces_600SemiBold, Fraunces_700Bold } from '@expo-google-fonts/fraunces';
+import {
+  PlusJakartaSans_400Regular,
+  PlusJakartaSans_500Medium,
+  PlusJakartaSans_600SemiBold,
+  PlusJakartaSans_700Bold,
+  PlusJakartaSans_800ExtraBold,
+} from '@expo-google-fonts/plus-jakarta-sans';
+import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { LogBox } from 'react-native';
@@ -21,6 +31,8 @@ import { GraphqlProvider, refreshSession } from '@/lib/graphql';
 import { initSentry, useObservability, wrapWithSentry } from '@/lib/observability';
 
 initSentry();
+// Keep the splash up until the Ember & Plum fonts are ready.
+SplashScreen.preventAutoHideAsync().catch(() => {});
 // WebRTC globals for LiveKit video calls (CHA-104); once, before any room is created.
 registerGlobals();
 
@@ -69,6 +81,21 @@ function RootStack() {
 
 function RootLayout() {
   useObservability();
+  const [fontsLoaded, fontError] = useFonts({
+    PlusJakartaSans_400Regular,
+    PlusJakartaSans_500Medium,
+    PlusJakartaSans_600SemiBold,
+    PlusJakartaSans_700Bold,
+    PlusJakartaSans_800ExtraBold,
+    Fraunces_600SemiBold,
+    Fraunces_700Bold,
+  });
+  const fontsReady = fontsLoaded || fontError !== null;
+  useEffect(() => {
+    if (fontsReady) SplashScreen.hideAsync().catch(() => {});
+  }, [fontsReady]);
+  if (!fontsReady) return null;
+
   useEffect(() => {
     restoreLocale();
   }, []);
@@ -78,7 +105,7 @@ function RootLayout() {
       <SafeAreaProvider>
         <KeyboardProvider>
           <GraphqlProvider>
-            <StatusBar style="dark" />
+            <StatusBar style="auto" />
             <RootStack />
             <PushSetup />
             <PortalHost />

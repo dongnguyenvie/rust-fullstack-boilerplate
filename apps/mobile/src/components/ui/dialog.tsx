@@ -22,7 +22,7 @@ function DialogContent({ className, portalHost, children, ...props }: DialogPrim
     <DialogPortal hostName={portalHost}>
       <DialogOverlay>
         <DialogPrimitive.Content
-          className={cn('z-50 w-full max-w-lg gap-4 rounded-card border border-border bg-background p-6 shadow-lg shadow-black/20', className)}
+          className={cn('z-50 w-full max-w-lg gap-4 rounded-card border border-border bg-background p-6 shadow-lg shadow-ink/20', className)}
           {...props}
         >
           {children}
