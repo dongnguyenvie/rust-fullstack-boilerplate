@@ -12,6 +12,8 @@ export const SWIPE_ERRORS = {
   rateLimited: 'RATE_LIMITED',
   entitlementRequired: 'ENTITLEMENT_REQUIRED',
   rewindNotAllowed: 'REWIND_NOT_ALLOWED',
+  /** DIS-38: Redis (allowance counters) is unreachable. */
+  temporarilyUnavailable: 'TEMPORARILY_UNAVAILABLE',
 } as const;
 
 export type SwipeErrorCode = (typeof SWIPE_ERRORS)[keyof typeof SWIPE_ERRORS];

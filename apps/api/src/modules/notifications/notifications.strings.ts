@@ -18,6 +18,10 @@ interface Strings {
   matchExpiringBody: (name: string) => string;
   incomingCall: string;
   missedCall: string;
+  verificationApprovedTitle: string;
+  verificationApprovedBody: string;
+  verificationRejectedTitle: string;
+  verificationRejectedBody: string;
   someone: string;
 }
 
@@ -33,6 +37,10 @@ const STRINGS: Record<PushLocale, Strings> = {
     matchExpiringBody: (name) => `Say hi to ${name} before your match ends.`,
     incomingCall: 'Incoming video call',
     missedCall: 'Missed video call',
+    verificationApprovedTitle: "You're verified!",
+    verificationApprovedBody: 'Your profile now shows the verified badge.',
+    verificationRejectedTitle: "We couldn't verify you",
+    verificationRejectedBody: 'Open Heart Flint to see why and try again.',
     someone: 'Someone',
   },
   vi: {
@@ -46,6 +54,10 @@ const STRINGS: Record<PushLocale, Strings> = {
     matchExpiringBody: (name) => `Hãy chào ${name} trước khi match kết thúc.`,
     incomingCall: 'Cuộc gọi video đến',
     missedCall: 'Cuộc gọi video nhỡ',
+    verificationApprovedTitle: 'Bạn đã được xác minh!',
+    verificationApprovedBody: 'Hồ sơ của bạn giờ có huy hiệu đã xác minh.',
+    verificationRejectedTitle: 'Chưa thể xác minh bạn',
+    verificationRejectedBody: 'Mở Heart Flint để xem lý do và thử lại.',
     someone: 'Ai đó',
   },
 };
@@ -58,7 +70,7 @@ export function normalizeLocale(locale: string | null | undefined): PushLocale {
 export function pushText(
   type: NotificationType,
   locale: PushLocale,
-  input: { name?: string | null; text?: string | null; count?: number },
+  input: { name?: string | null; text?: string | null; count?: number; approved?: boolean },
 ): PushText {
   const s = STRINGS[locale];
   const name = input.name?.trim() || s.someone;
@@ -76,5 +88,9 @@ export function pushText(
       return { title: name, body: s.incomingCall };
     case NotificationType.MISSED_CALL:
       return { title: name, body: s.missedCall };
+    case NotificationType.VERIFICATION_DECIDED:
+      return input.approved
+        ? { title: s.verificationApprovedTitle, body: s.verificationApprovedBody }
+        : { title: s.verificationRejectedTitle, body: s.verificationRejectedBody };
   }
 }

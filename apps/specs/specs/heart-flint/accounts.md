@@ -284,8 +284,12 @@ one or more **sessions** (one per device), and — for members — one profile
   `confirmPhoneLink(code)`. It adds the `PHONE` identity. A number that belongs to another
   user → `IDENTITY_IN_USE`; banned → `ACCOUNT_BANNED`.
 - **ACC-158** Change phone: the same two calls when the member already has a phone identity.
-  The OTP goes to the **new** number; on success the identity is replaced. No SMS notice is
-  sent to the old number (cost, and it may be the number that was lost).
+  The OTP goes to the **new** number; on success the identity is replaced and the **old**
+  number gets one SMS notice in the member's language: "Your Heart Flint account phone number
+  was changed to one ending in {last 2 digits}. If this wasn't you, contact support." It is
+  best effort (sent after the change commits, a gateway failure is logged and never fails or
+  delays the change) and only sent when a previous number existed and differs. Linking a
+  first phone (ACC-157) sends no notice.
 - **ACC-159** Recovery: a member who lost the phone signs in with a linked Google / Apple /
   email identity (ACC-45) and changes the number (ACC-158). A phone-only member has no
   self-service recovery (ACC-46); the sign-in screen links to Support. Unlinking the phone
@@ -408,6 +412,10 @@ one or more **sessions** (one per device), and — for members — one profile
   blocks and audit entries keep their reference. It then emits `user.purged`;
   swipes, push tokens and messages (anonymised, author shown as "Deleted user")
   are handled by their modules on that event.
+- **ACC-108** An hourly sweep re-enqueues purges lost from Redis: accounts in
+  `deleted` with `purgeAfter` more than 1 hour in the past and no `purgedAt`
+  (500 per run, oldest first). A missing job is added again with the same job
+  id, a failed one is retried. The job's own re-check keeps a duplicate harmless.
 
 ## Mobile client (auth screens)
 

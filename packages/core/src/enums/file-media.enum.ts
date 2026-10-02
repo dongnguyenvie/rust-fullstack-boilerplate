@@ -20,6 +20,8 @@ export enum FileFeatureType {
   PROFILE_VIDEO = 'PROFILE_VIDEO',
   /** MOD-60: a posed selfie for verification; never public. */
   VERIFICATION_SELFIE = 'VERIFICATION_SELFIE',
+  /** APP-15: a screenshot on a support request; never public, image ≤ 5 MB. */
+  SUPPORT_SCREENSHOT = 'SUPPORT_SCREENSHOT',
 }
 
 /**

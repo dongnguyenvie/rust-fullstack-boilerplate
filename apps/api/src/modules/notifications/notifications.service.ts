@@ -16,6 +16,7 @@ import {
   type MatchCreatedEvent,
   type MatchExtendedEvent,
 } from '@modules/matches/matches.constants';
+import { VERIFICATION_EVENTS, type VerificationDecidedEvent } from '@modules/moderation/verification.constants';
 import { SWIPE_EVENTS, type SwipeEvent } from '@modules/swipes/swipes.constants';
 import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.constants';
 import { NotificationError } from './errors';
@@ -29,7 +30,7 @@ import {
 } from './notifications.constants';
 import { normalizeLocale } from './notifications.strings';
 
-const DEFAULT_PREFERENCES = { newMatch: true, newMessage: true, superLike: true };
+const DEFAULT_PREFERENCES = { newMatch: true, newMessage: true, superLike: true, accountUpdates: true };
 
 /**
  * Push tokens (NTF-7..10), per-type settings (NTF-13) and the triggers that
@@ -71,7 +72,9 @@ export class NotificationsService {
 
   async preferences(userId: string) {
     const row = await this.prisma.notificationPreference.findUnique({ where: { userId } });
-    return row ? { newMatch: row.newMatch, newMessage: row.newMessage, superLike: row.superLike } : { ...DEFAULT_PREFERENCES };
+    return row
+      ? { newMatch: row.newMatch, newMessage: row.newMessage, superLike: row.superLike, accountUpdates: row.accountUpdates }
+      : { ...DEFAULT_PREFERENCES };
   }
 
   async updatePreferences(userId: string, input: UpdateNotificationPreferencesInput) {
@@ -79,13 +82,14 @@ export class NotificationsService {
       ...(input.newMatch != null && { newMatch: input.newMatch }),
       ...(input.newMessage != null && { newMessage: input.newMessage }),
       ...(input.superLike != null && { superLike: input.superLike }),
+      ...(input.accountUpdates != null && { accountUpdates: input.accountUpdates }),
     };
     const row = await this.prisma.notificationPreference.upsert({
       where: { userId },
       create: { userId, ...data },
       update: data,
     });
-    return { newMatch: row.newMatch, newMessage: row.newMessage, superLike: row.superLike };
+    return { newMatch: row.newMatch, newMessage: row.newMessage, superLike: row.superLike, accountUpdates: row.accountUpdates };
   }
 
   /** NTF-10: not seen for 90 days, or disabled for as long. Returns how many rows went. */
@@ -235,6 +239,20 @@ export class NotificationsService {
     await this.enqueue(
       { type: NotificationType.SUPER_LIKE, recipientId: event.targetId, actorId: event.swiperId },
       `super-like-${event.swipeId}`,
+    );
+  }
+
+  /** NTF-27: the member hears about the decision; the actor is the member themself. */
+  @OnEvent(VERIFICATION_EVENTS.decided)
+  async onVerificationDecided(event: VerificationDecidedEvent): Promise<void> {
+    await this.enqueue(
+      {
+        type: NotificationType.VERIFICATION_DECIDED,
+        recipientId: event.userId,
+        actorId: event.userId,
+        verificationRequestId: event.requestId,
+      },
+      `verification-${event.requestId}`,
     );
   }
 

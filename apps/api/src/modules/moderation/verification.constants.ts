@@ -69,10 +69,18 @@ export const VERIFICATION_RULES = {
 
 export const VERIFICATION_EVENTS = {
   submitted: 'moderation.verificationSubmitted',
+  /** MOD-63, NTF-27: emitted after commit; notifications push the member. */
+  decided: 'moderation.verificationDecided',
 } as const;
 
 export interface VerificationSubmittedEvent {
   requestId: string;
+}
+
+export interface VerificationDecidedEvent {
+  requestId: string;
+  userId: string;
+  approved: boolean;
 }
 
 registerEnumType(VerificationPose, { name: 'VerificationPose', description: 'Pose a verification selfie must show (MOD-60)' });

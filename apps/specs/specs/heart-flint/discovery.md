@@ -141,6 +141,13 @@ from the swipes, matches and safety modules, which register a
   already counted), super likes per local day, and the DIS-33 anti-bot window.
   The allowance is reserved before the swipe is stored and given back if the
   insert fails. Losing Redis data only ever gives allowance back, never takes it.
+- **DIS-38** Redis unreachable (error, or no answer within 2 s): a like or super
+  like fails closed with `TEMPORARILY_UNAVAILABLE` (HTTP 503) and nothing is
+  stored, so no allowance is ever skipped; the client keeps the card and shows
+  "Something went wrong, try again". Reading `swipeLimits` returns the same code.
+  A pass needs no allowance and keeps working. A refund that cannot reach Redis
+  (rewind, failed insert) is dropped and logged; the rewind itself still
+  succeeds and the window expiry returns the allowance later. Never a 500.
 
 ## Super likes
 
@@ -412,6 +419,12 @@ city, swipes there as if they were in it, and returns home whenever they like.
   minutes). On `subscription.ended` the passport is cleared (the member is home
   again), and `myPassport` clears a stored passport the member is no longer entitled
   to. Recents are kept, so re-subscribing is one tap away.
+- **DIS-118** Rate limit: at most 10 passport changes per member per 24 h (a
+  fixed window that starts with the first change). Only a real move counts: setting
+  the place already active and `clearPassport` are free. The 11th change →
+  `RATE_LIMITED` (checked after `PLACE_NOT_FOUND`); the client shows "Too many
+  changes, try again later". Counted in Redis; when Redis is down the limit is not
+  applied (fails open: a passport move is not worth an outage).
 - **DIS-116** Mobile: a location chip in the Discover header ("My location", or the
   passport city with a plane icon). Tap → the `/passport` screen: a search field
   (debounced), the recent list while the query is empty, "Back to my location" while
@@ -522,10 +535,11 @@ Themed decks: the normal deck with one extra filter. Free for every member.
 | `ALREADY_SWIPED` | DIS-27 |
 | `NOT_FOUND` | DIS-14, DIS-26 |
 | `LIKE_LIMIT_REACHED` | DIS-31 |
-| `RATE_LIMITED` | DIS-33 |
+| `RATE_LIMITED` | DIS-33, DIS-118 |
 | `SUPER_LIKE_LIMIT_REACHED` | DIS-41 |
 | `ENTITLEMENT_REQUIRED` | DIS-51, DIS-85, DIS-90, DIS-111 |
 | `REWIND_NOT_ALLOWED` | DIS-53 |
+| `TEMPORARILY_UNAVAILABLE` | DIS-38 |
 | `BOOST_ACTIVE` | DIS-101 |
 | `NO_BOOSTS_LEFT` | DIS-101 |
 | `PLACE_NOT_FOUND` | DIS-111 |

@@ -6,6 +6,7 @@ import { FilesModule } from '../files/files.module';
 import { PhotosModule } from '../photos/photos.module';
 import { PassportModule } from './passport/passport.module';
 import { DataExportCron } from './jobs/data-export.cron';
+import { AccountPurgeCron } from './jobs/account-purge.cron';
 import { AccountPurgeJob } from './jobs/account-purge.job';
 import { UsersProcessor } from './jobs/users.processor';
 import { AccountDeletionService } from './services/account-deletion.service';
@@ -31,6 +32,7 @@ import { UsersService } from './users.service';
     DataExportService,
     DataExportCron,
     AccountPurgeJob,
+    AccountPurgeCron,
     UsersProcessor,
     UsersResolver,
     { provide: APP_INTERCEPTOR, useClass: LastActiveInterceptor },

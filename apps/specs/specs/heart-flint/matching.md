@@ -164,7 +164,9 @@ it ends quietly, like an unmatch nobody chose.
   at send time when the match ended, has a message, or its `expires_at` changed, and
   it follows the member's `newMatch` toggle (NTF-13) and the quiet rules.
 - **MAT-66** API: `MatchOutput.expiresAt: DateTime` (null = never expires) and
-  `MatchOutput.canExtend: Boolean` (MAT-64 would succeed now). Events: `match.created`
+  `MatchOutput.canExtend: Boolean` (MAT-64 would succeed now); the swipe response's
+  `SwipeMatch` carries the same `expiresAt` and `canExtend`, so the ring shows at once
+  without refetching the match list. Events: `match.created`
   carries `expiresAt`; `extendMatch` emits `match.extended`
   (`matchId`, pair, `extendedBy`, `expiresAt`).
 - **MAT-67** Clients, mobile and web, in "New matches": each photo with

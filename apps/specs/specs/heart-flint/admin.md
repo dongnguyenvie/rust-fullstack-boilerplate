@@ -90,7 +90,7 @@ Permissions are `resource:action`. An admin has exactly one role.
 
 Sections:
 
-1. **Profile**: photos (with status), bio, age (birthday needs `user:read_private`), gender, city, language, joined date, last active.
+1. **Profile**: photos (with status), bio, age (birthday needs `user:read_private`), gender, city, language, joined date, last active (`users.last_active_at`, DIS-80).
 2. **Status**: current state and when it ends; active sanctions.
 3. **Account** (`user:read_private`): email, linked Google/Apple identities, devices and sessions, sign-up IP.
 4. **Subscription**: tier, store, renewal, status ([Subscriptions](/specs/heart-flint/subscriptions)).

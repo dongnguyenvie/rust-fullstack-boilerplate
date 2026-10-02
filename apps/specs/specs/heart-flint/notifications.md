@@ -19,6 +19,7 @@ and match/chat lists are the source of truth; push is a nudge.
 | `super_like` | Someone Super Likes me | Receiver | "Someone super liked you!" / "Open Heart Flint to see." | `heartflint://discover` (the sender is first in the deck, DIS-42) |
 | `incoming_call` | A video call starts ringing ([Chat](/specs/heart-flint/chat#video-call) CHA-116) | The callee | "{firstName}" / "Incoming video call" (high priority, expires after 30 s, channel `calls`) | `heartflint://calls/{callId}` |
 | `missed_call` | A video call ends unanswered (CHA-117) | The callee | "{firstName}" / "Missed video call" | `heartflint://chats/{conversationId}` |
+| `verification_decided` | A moderator or the automatic check decided the member's selfie verification (MOD-65, MOD-68; NTF-27) | The member | Approved: "You're verified!" / "Your profile now shows the verified badge." Rejected: "We couldn't verify you" / "Open Heart Flint to see why and try again." | `heartflint://verification` |
 
 Texts exist in EN and VI, chosen by the receiver's app language
 ([App settings](/specs/heart-flint/app-settings)). The `super_like` push never carries a name or photo, for any plan (DIS-42).
@@ -49,7 +50,7 @@ Texts exist in EN and VI, chosen by the receiver's app language
 
 | Rule | Value |
 |---|---|
-| NTF-13 | Per-type toggles `newMatch`, `newMessage`, `superLike`; all default **on**. `match_expiring` follows `newMatch`; `incoming_call` and `missed_call` follow `newMessage`. Stored server-side per member, so they apply to every device. |
+| NTF-13 | Per-type toggles `newMatch`, `newMessage`, `superLike`, `accountUpdates`; all default **on**. `match_expiring` follows `newMatch`; `incoming_call` and `missed_call` follow `newMessage`; `verification_decided` follows `accountUpdates`. Stored server-side per member, so they apply to every device. |
 | NTF-14 | The server checks the toggle at send time; a type switched off sends nothing. In-app badges and lists are unaffected. |
 | NTF-15 | There is no per-conversation mute in the MVP (⏳ Later). |
 
@@ -73,6 +74,7 @@ suppressed (principle 3).
 | NTF-16 | Tapping a push opens the target from a cold start, background or foreground. If the target is no longer valid (unmatched, blocked), the app opens the matching list screen and shows nothing about why (P3.1). |
 | NTF-17 | A link requires a signed-in session; otherwise the app signs in first and then continues to the target. |
 | NTF-18 | Web uses the same targets as paths: `/app/matches/{id}`, `/app/chats/{id}`, `/app/discover`. |
+| NTF-27 | `verification_decided` is about the member themself: one push per request (job id `verification-{requestId}`), sent after the decision commits. At send time the request must still belong to the member and be `APPROVED` or `REJECTED`; quiet rules 3, 4 and 5 apply, block and match rules do not. The rejection reason is never in the push; the app shows it on the verification screen (MOD-63). The app opens `heartflint://verification` as the verification status screen. |
 
 ## API
 
@@ -82,13 +84,13 @@ GraphQL, member-guarded. Code: `apps/api/src/modules/notifications`, worker in `
 |---|---|
 | `registerPushToken(token, deviceId, platform)` | Upsert on (member, deviceId). The token must be an Expo push token (`INVALID_PUSH_TOKEN` otherwise). A token already held by another member or device is moved to this one. Stores the member's language for the row and clears `disabledAt`. |
 | `unregisterPushToken(token)` | Deletes the member's row for that token. |
-| `notificationPreferences` / `updateNotificationPreferences(input)` | Reads / changes `newMatch`, `newMessage`, `superLike`; a member with no row has all three on. |
+| `notificationPreferences` / `updateNotificationPreferences(input)` | Reads / changes `newMatch`, `newMessage`, `superLike`, `accountUpdates`; a member with no row has all four on. |
 
 Implementation choices (not spelled out above):
 
-- Triggers are `match.created` (one job per member, plus the delayed `match_expiring` reminder per member when the match has `expiresAt`), `match.extended` (a new reminder for the new time; the job id carries the expiry time), `message.sent` and `swipe.superLiked`. A Super Like that completed a match sends only `new_match`.
+- Triggers are `match.created` (one job per member, plus the delayed `match_expiring` reminder per member when the match has `expiresAt`), `match.extended` (a new reminder for the new time; the job id carries the expiry time), `message.sent`, `swipe.superLiked` and `moderation.verificationDecided`. A Super Like that completed a match sends only `new_match`.
 - The NTF-4 caps are applied when the Super Like is queued (Redis); every quiet rule is applied when the job runs. Block checks go through `BLOCK_CHECKER`.
-- `data` is `{ type, matchId?, conversationId?, url }`; `url` is the deep link of the Types table. Android channel ids: `matches` (match, super like) and `messages`.
+- `data` is `{ type, matchId?, conversationId?, verificationRequestId?, url }`; `url` is the deep link of the Types table. Android channel ids: `matches` (match, super like) and `messages`.
 - Collapsing (NTF-3) uses Expo `collapseId` = conversation id plus a 60 s counter that switches the text to "{firstName} sent {n} messages".
 - Sign-out, revoking one session, sign-out everywhere, account deletion and purge delete tokens (auth emits `auth.signedOut` / `auth.signedOutEverywhere`). `DeviceNotRegistered` (ticket or receipt, receipts read 15 minutes after sending) sets `disabledAt`, which stops sends until the app registers again; a daily job deletes rows not seen for 90 days.
 - Failed sends are retried by the queue (3 attempts, exponential backoff).
@@ -151,6 +153,7 @@ them at `/admin/campaigns`.
 | MKT-17 | Provider: the same SMTP transport as transactional mail (`MailSender`, Mailpit in dev), from `MARKETING_MAIL_FROM` (falls back to `MAIL_FROM`). Provider events arrive at `POST /api/email/events` with header `x-email-webhook-secret: EMAIL_WEBHOOK_SECRET`, body `{ type: 'bounce' | 'complaint' | 'open', email?, messageId? }` (one event or an array); a provider-specific adapter maps its payload to this shape. |
 | MKT-18 | A hard bounce or a complaint suppresses the address (stored as a SHA-256 hash, kept after the purge so a re-sign-up with the same address stays suppressed until it opts in from a new address) and opts the member out (source `BOUNCE` / `COMPLAINT`). `open` sets `openedAt` on the delivery once; the campaign shows sent, skipped, failed and opened counts. Opened is shown as "not reported" when the provider sends no open events. |
 | MKT-19 | Every admin action on a campaign is audited: `campaign.create`, `campaign.update`, `campaign.test_send`, `campaign.schedule`, `campaign.cancel` (entity `Campaign`). |
+| MKT-20 | Amazon SES adapter (the SMTP transport points at SES in production): SES publishes bounce, complaint and open events to an SNS topic subscribed over HTTPS to `POST /api/email/events/ses`. The API accepts only topics listed in `SES_SNS_TOPIC_ARNS` (empty = endpoint off, 401) and verifies the SNS signature (versions 1 and 2) with the AWS signing certificate (`https://sns.<region>.amazonaws.com/…pem`, cached). A `SubscriptionConfirmation` is confirmed by fetching its `SubscribeURL` (SNS host only). A `Notification` carrying an SES event (`eventType` for configuration-set events, `notificationType` for identity notifications) maps to MKT-17: `Bounce` with `bounceType = Permanent` → one `bounce` per bounced recipient (transient bounces are ignored), `Complaint` → one `complaint` per complained recipient, `Open` → `open` with `messageId` = `mail.commonHeaders.messageId` (the SMTP Message-ID stored on the delivery). Other events are acknowledged and ignored. Enable "Include original headers" on the identity notification or use a configuration set so `commonHeaders` is present. |
 
 ### API
 

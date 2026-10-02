@@ -1,11 +1,15 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { addCalendarDays, dayjs, SWIPE_LIMITS, todayInTimeZone } from '@repo/core';
 import { RedisService } from '@core/redis/redis.service';
+import { SwipeError } from '../errors/swipe-error';
+import { SWIPE_ERRORS } from '../swipes.constants';
 
 const HOUR_MS = 60 * 60 * 1000;
 const LIKE_WINDOW_MS = SWIPE_LIMITS.likeWindowHours * HOUR_MS;
 const SENDS_WINDOW_MS = SWIPE_LIMITS.antiBotWindowHours * HOUR_MS;
 const DAY_KEY_TTL_S = 48 * 60 * 60;
+/** DIS-38: a Redis call slower than this counts as Redis being down. */
+const REDIS_TIMEOUT_MS = 2_000;
 
 /**
  * Rolling window on a sorted set (member = target id, score = ms). Drops
@@ -53,6 +57,8 @@ export interface WindowState {
  */
 @Injectable()
 export class SwipeAllowanceService {
+  private readonly logger = new Logger(SwipeAllowanceService.name);
+
   constructor(private readonly redis: RedisService) {}
 
   /** DIS-31: reserves one like; returns `resetsAt` when `limit` (null = unlimited) is used up. */
@@ -67,39 +73,41 @@ export class SwipeAllowanceService {
 
   /** DIS-40..41: reserves one super like for the member's local day; false when the day's allowance is used. */
   async reserveSuperLike(userId: string, timeZone: string, limit: number, now = new Date()): Promise<boolean> {
-    const used = await this.redis.getClient().eval(RESERVE_COUNTER, 1, superKey(userId, localDay(timeZone, now)), limit, DAY_KEY_TTL_S);
+    const used = await this.guard(() => this.redis.getClient().eval(RESERVE_COUNTER, 1, superKey(userId, localDay(timeZone, now)), limit, DAY_KEY_TTL_S));
     return Number(used) >= 0;
   }
 
   refundLike(userId: string, targetId: string): Promise<unknown> {
-    return this.redis.getClient().zrem(likesKey(userId), targetId);
+    return this.refund('like', () => this.redis.getClient().zrem(likesKey(userId), targetId));
   }
 
   refundSend(userId: string, targetId: string): Promise<unknown> {
-    return this.redis.getClient().zrem(sendsKey(userId), targetId);
+    return this.refund('send', () => this.redis.getClient().zrem(sendsKey(userId), targetId));
   }
 
   /** DIS-54: gives one super like back for the current local day. */
   refundSuperLike(userId: string, timeZone: string, now = new Date()): Promise<unknown> {
-    return this.redis.getClient().eval(REFUND_COUNTER, 1, superKey(userId, localDay(timeZone, now)));
+    return this.refund('super_like', () => this.redis.getClient().eval(REFUND_COUNTER, 1, superKey(userId, localDay(timeZone, now))));
   }
 
   async likeWindow(userId: string, now = new Date()): Promise<WindowState> {
     const key = likesKey(userId);
-    const res = await this.redis
-      .getClient()
-      .multi()
-      .zremrangebyscore(key, '-inf', now.getTime() - LIKE_WINDOW_MS)
-      .zcard(key)
-      .zrange(key, 0, 0, 'WITHSCORES')
-      .exec();
+    const res = await this.guard(() =>
+      this.redis
+        .getClient()
+        .multi()
+        .zremrangebyscore(key, '-inf', now.getTime() - LIKE_WINDOW_MS)
+        .zcard(key)
+        .zrange(key, 0, 0, 'WITHSCORES')
+        .exec(),
+    );
     const used = Number(res?.[1]?.[1] ?? 0);
     const oldest = (res?.[2]?.[1] as string[] | undefined)?.[1];
     return { used, oldestExpiresAt: oldest ? new Date(Number(oldest) + LIKE_WINDOW_MS) : null };
   }
 
   async superLikesUsed(userId: string, timeZone: string, now = new Date()): Promise<number> {
-    return Number((await this.redis.get(superKey(userId, localDay(timeZone, now)))) ?? 0);
+    return Number((await this.guard(() => this.redis.getClient().get(superKey(userId, localDay(timeZone, now))))) ?? 0);
   }
 
   /** DIS-41: the next 00:00 in the member's time zone. */
@@ -110,8 +118,36 @@ export class SwipeAllowanceService {
 
   private async reserveWindow(key: string, member: string, windowMs: number, limit: number | null, now: Date) {
     const ttl = windowMs + HOUR_MS;
-    const res = Number(await this.redis.getClient().eval(RESERVE_WINDOW, 1, key, now.getTime(), windowMs, limit ?? -1, member, ttl));
+    const res = Number(await this.guard(() => this.redis.getClient().eval(RESERVE_WINDOW, 1, key, now.getTime(), windowMs, limit ?? -1, member, ttl)));
     return res < 0 ? null : new Date(res + windowMs);
+  }
+
+  /** DIS-38: Redis down or slow fails closed with `TEMPORARILY_UNAVAILABLE`, never a 500. */
+  private async guard<T>(call: () => Promise<T>): Promise<T> {
+    let timer: NodeJS.Timeout | undefined;
+    try {
+      return await Promise.race([
+        call(),
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(new Error(`redis timeout after ${REDIS_TIMEOUT_MS} ms`)), REDIS_TIMEOUT_MS);
+        }),
+      ]);
+    } catch (error) {
+      this.logger.warn(`swipe allowance unavailable: ${(error as Error).message}`);
+      throw new SwipeError(SWIPE_ERRORS.temporarilyUnavailable);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  /** DIS-38: a refund that cannot reach Redis is dropped; the window expiry gives it back anyway. */
+  private async refund(kind: string, call: () => Promise<unknown>): Promise<unknown> {
+    try {
+      return await this.guard(call);
+    } catch {
+      this.logger.warn(`swipe allowance refund dropped kind=${kind}`);
+      return null;
+    }
   }
 }
 

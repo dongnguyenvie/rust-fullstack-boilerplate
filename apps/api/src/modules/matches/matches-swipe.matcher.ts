@@ -2,13 +2,16 @@ import { Injectable } from '@nestjs/common';
 import type { Match, Prisma, Swipe } from '@core/prisma/generated';
 import { SwipeAction } from '@repo/core';
 import type { SwipeMatcher, SwipeMatchRef } from '@modules/swipes/swipe-matcher';
-import { MatchesService, orderedPair, type MatchCreation } from './matches.service';
+import { canExtend, MatchesService, orderedPair, type MatchCreation } from './matches.service';
 
 /** What the swipe response carries for a match; `SwipeMatchResolver` reads the extra fields (MAT-10). */
 export interface MatchRef extends SwipeMatchRef {
   isSuperLike: boolean;
   /** The member the viewer matched with. */
   otherUserId: string;
+  /** MAT-60..64: so the client shows the expiry ring from the swipe response. */
+  expiresAt: Date | null;
+  canExtend: boolean;
   /** Set when this swipe created the match; read by `afterCommit`. */
   creation?: MatchCreation;
 }
@@ -47,5 +50,7 @@ function refOf(match: Match, viewerId: string): MatchRef {
     createdAt: match.createdAt,
     isSuperLike: match.isSuperLike,
     otherUserId: match.userLowId === viewerId ? match.userHighId : match.userLowId,
+    expiresAt: match.expiresAt,
+    canExtend: canExtend(match),
   };
 }

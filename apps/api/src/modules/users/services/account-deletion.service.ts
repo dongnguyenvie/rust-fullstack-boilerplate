@@ -148,6 +148,34 @@ export class AccountDeletionService {
     );
   }
 
+  /**
+   * ACC-108: re-enqueues purges lost from Redis (flush, failover, retries used up).
+   * Picks accounts past `purgeAfter` by more than the grace below and not purged:
+   * a missing job is added again, a failed one is retried. The purge job re-checks
+   * the row, so a duplicate is harmless.
+   */
+  async requeueOverduePurges(graceMs = 60 * 60_000, batch = 500): Promise<number> {
+    const overdue = await this.prisma.user.findMany({
+      where: { status: MemberStatus.DELETED, purgedAt: null, purgeAfter: { lt: new Date(Date.now() - graceMs) } },
+      select: { id: true, purgeAfter: true },
+      orderBy: { purgeAfter: 'asc' },
+      take: batch,
+    });
+    let requeued = 0;
+    for (const user of overdue) {
+      if (!user.purgeAfter) continue;
+      const job = await this.queue.getJob(purgeJobId(user.id, user.purgeAfter));
+      if (!job) {
+        await this.schedulePurge(user.id, user.purgeAfter);
+        requeued++;
+      } else if (await job.isFailed()) {
+        await job.retry('failed');
+        requeued++;
+      }
+    }
+    return requeued;
+  }
+
   /** ACC-63: queued so a failing Apple call is retried and never blocks the deletion. */
   async scheduleAppleRevoke(job: RevokeAppleGrantJob) {
     try {

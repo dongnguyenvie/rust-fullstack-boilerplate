@@ -11,6 +11,8 @@ model SupportRequest {
   appVersion String?   @map("app_version")
   platform   String?
   locale     String?
+  /// APP-20b: optional screenshot, a `files` row (SUPPORT_SCREENSHOT, private) owned by the member
+  attachmentFileId String? @map("attachment_file_id") @db.Uuid
   /// OPEN | CLOSED
   status     String    @default("OPEN")
   adminNote  String?   @map("admin_note")

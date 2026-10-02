@@ -9,6 +9,7 @@ const PHOTO_FEATURES: string[] = [
   FileFeatureType.PROFILE_PHOTO,
   FileFeatureType.CHAT_PHOTO,
   FileFeatureType.VERIFICATION_SELFIE,
+  FileFeatureType.SUPPORT_SCREENSHOT,
 ];
 
 const PRIVATE_FEATURES: string[] = [
@@ -16,7 +17,11 @@ const PRIVATE_FEATURES: string[] = [
   FileFeatureType.PROFILE_VIDEO,
   FileFeatureType.CHAT_VOICE,
   FileFeatureType.VERIFICATION_SELFIE,
+  FileFeatureType.SUPPORT_SCREENSHOT,
 ];
+
+/** APP-15: support screenshots are smaller than the 10 MB photo cap. */
+const MAX_BYTES: Partial<Record<string, number>> = { [FileFeatureType.SUPPORT_SCREENSHOT]: 5 * 1024 * 1024 };
 
 /** CFS pending → client PUT → confirm flow, scoped to the uploading user. */
 @Injectable()
@@ -28,11 +33,12 @@ export class FilesService {
 
   async createPresignedUpload(input: CreatePresignedUploadInput, userId: string) {
     const isPhoto = PHOTO_FEATURES.includes(input.featureType);
+    const maxBytes = MAX_BYTES[input.featureType] ?? 10 * 1024 * 1024;
     if (
       isPhoto &&
-      (!PHOTO_TYPES.includes(input.contentType) || input.fileSize > 10 * 1024 * 1024)
+      (!PHOTO_TYPES.includes(input.contentType) || input.fileSize > maxBytes)
     ) {
-      throw new BadRequestException('Photos must be JPEG, PNG, WebP or HEIC, up to 10 MB.');
+      throw new BadRequestException(`Photos must be JPEG, PNG, WebP or HEIC, up to ${maxBytes / 1024 / 1024} MB.`);
     }
     if (
       input.featureType === FileFeatureType.PROFILE_VIDEO &&

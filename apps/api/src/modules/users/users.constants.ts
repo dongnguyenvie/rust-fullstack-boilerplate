@@ -20,6 +20,7 @@ export const USER_ERRORS = {
   onboardingRequired: 'ONBOARDING_REQUIRED',
   entitlementRequired: 'ENTITLEMENT_REQUIRED',
   placeNotFound: 'PLACE_NOT_FOUND',
+  rateLimited: 'RATE_LIMITED',
 } as const;
 
 export type UserErrorCode = (typeof USER_ERRORS)[keyof typeof USER_ERRORS];

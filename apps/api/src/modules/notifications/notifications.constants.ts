@@ -9,6 +9,8 @@ export enum NotificationType {
   INCOMING_CALL = 'incoming_call',
   /** CHA-117: a video call went unanswered. */
   MISSED_CALL = 'missed_call',
+  /** NTF-27: a moderator or the automatic check decided the member's verification. */
+  VERIFICATION_DECIDED = 'verification_decided',
 }
 
 export const NOTIFICATION_ERRORS = {
@@ -49,6 +51,7 @@ export const deepLink = {
   chat: (conversationId: string) => `${SCHEME}chats/${conversationId}`,
   call: (callId: string) => `${SCHEME}calls/${callId}`,
   discover: () => `${SCHEME}discover`,
+  verification: () => `${SCHEME}verification`,
 };
 
 export const notificationKeys = {
@@ -71,6 +74,8 @@ export interface PushJob {
   callId?: string;
   /** `match_expiring`: the match's `expires_at` in ms when queued; a changed expiry skips the push. */
   expiresAt?: number;
+  /** `verification_decided`: the request; the push re-reads its status. */
+  verificationRequestId?: string;
 }
 
 export interface ReceiptsJob {

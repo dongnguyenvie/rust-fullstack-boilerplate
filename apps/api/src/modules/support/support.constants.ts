@@ -31,4 +31,5 @@ export const SUPPORT_ERRORS = {
   invalidCursor: 'INVALID_CURSOR',
   noteRequired: 'NOTE_REQUIRED',
   noRecipient: 'NO_RECIPIENT',
+  invalidAttachment: 'INVALID_ATTACHMENT',
 } as const;

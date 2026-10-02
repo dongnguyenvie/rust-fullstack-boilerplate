@@ -234,16 +234,19 @@ export class IdentitiesService {
 
     const phone = await this.phoneOtp.verify(pending.challengeId, code);
     await this.assertPhoneAvailable(userId, phone);
+    let previous: string | null = null;
+    let locale = 'en';
     try {
       await this.prisma.$transaction(async (tx) => {
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`identities:${userId}`}))`;
         const current = await tx.identity.findUnique({ where: { userId_provider: { userId, provider: AuthProvider.PHONE } } });
         if (current) {
+          previous = current.providerUserId;
           await tx.identity.update({ where: { id: current.id }, data: { providerUserId: phone } });
         } else {
           await tx.identity.create({ data: { userId, provider: AuthProvider.PHONE, providerUserId: phone } });
         }
-        await tx.user.update({ where: { id: userId }, data: { phone } });
+        ({ locale } = await tx.user.update({ where: { id: userId }, data: { phone }, select: { locale: true } }));
       });
     } catch (error) {
       if (isUniqueViolation(error)) throw new UserError(USER_ERRORS.identityInUse);
@@ -251,6 +254,8 @@ export class IdentitiesService {
     }
     await this.redis.getClient().del(pendingPhoneKey(userId));
     this.logger.log(`phone_changed userId=${userId}`);
+    // ACC-158: a notice to the old number, not awaited so a slow gateway never delays the change.
+    if (previous && previous !== phone) void this.phoneOtp.sendChangedNotice(previous, phone, locale === Locale.VI ? 'vi' : 'en');
     return phone;
   }
 

@@ -1048,6 +1048,7 @@ export type FileFeatureType =
   | 'CHAT_VOICE'
   | 'PROFILE_PHOTO'
   | 'PROFILE_VIDEO'
+  | 'SUPPORT_SCREENSHOT'
   | 'VERIFICATION_SELFIE';
 
 export type FileIdInput = {
@@ -2157,6 +2158,7 @@ export type MyVideoOutput = {
 
 export type NotificationPreferences = {
   __typename?: 'NotificationPreferences';
+  accountUpdates: Scalars['Boolean']['output'];
   newMatch: Scalars['Boolean']['output'];
   newMessage: Scalars['Boolean']['output'];
   superLike: Scalars['Boolean']['output'];
@@ -3058,6 +3060,7 @@ export type SubmitBanAppealInput = {
 
 export type SubmitSupportRequestInput = {
   appVersion?: InputMaybe<Scalars['String']['input']>;
+  attachmentFileId?: InputMaybe<Scalars['ID']['input']>;
   category: SupportCategory;
   email?: InputMaybe<Scalars['String']['input']>;
   locale?: InputMaybe<Scalars['String']['input']>;
@@ -3136,6 +3139,7 @@ export type SupportRequestOutput = {
   __typename?: 'SupportRequestOutput';
   adminNote?: Maybe<Scalars['String']['output']>;
   appVersion?: Maybe<Scalars['String']['output']>;
+  attachmentUrl?: Maybe<Scalars['String']['output']>;
   category: SupportCategory;
   closedAt?: Maybe<Scalars['DateTime']['output']>;
   createdAt: Scalars['DateTime']['output'];
@@ -3178,8 +3182,10 @@ export type SwipeLimits = {
 
 export type SwipeMatch = {
   __typename?: 'SwipeMatch';
+  canExtend: Scalars['Boolean']['output'];
   conversationId?: Maybe<Scalars['ID']['output']>;
   createdAt: Scalars['DateTime']['output'];
+  expiresAt?: Maybe<Scalars['DateTime']['output']>;
   id: Scalars['ID']['output'];
   isSuperLike: Scalars['Boolean']['output'];
   matchId: Scalars['ID']['output'];
@@ -3261,6 +3267,7 @@ export type UpdateLocationInput = {
 };
 
 export type UpdateNotificationPreferencesInput = {
+  accountUpdates?: InputMaybe<Scalars['Boolean']['input']>;
   newMatch?: InputMaybe<Scalars['Boolean']['input']>;
   newMessage?: InputMaybe<Scalars['Boolean']['input']>;
   superLike?: InputMaybe<Scalars['Boolean']['input']>;

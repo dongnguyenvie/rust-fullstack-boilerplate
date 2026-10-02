@@ -25,6 +25,18 @@ export class SwipeMatchResolver {
     return (match as MatchRef).isSuperLike === true;
   }
 
+  /** MAT-60: null once a message was sent or for an ended match. */
+  @ResolveField(() => Date, { nullable: true })
+  expiresAt(@Parent() match: SwipeMatch): Date | null {
+    return (match as MatchRef).expiresAt ?? null;
+  }
+
+  /** MAT-64, same rule as `Match.canExtend`. */
+  @ResolveField(() => Boolean)
+  canExtend(@Parent() match: SwipeMatch): boolean {
+    return (match as MatchRef).canExtend === true;
+  }
+
   @ResolveField(() => PublicProfile)
   other(@CurrentUser() user: MemberPrincipal, @Parent() match: SwipeMatch): Promise<PublicProfile> {
     return this.profiles.publicProfile(user.id, (match as MatchRef).otherUserId);

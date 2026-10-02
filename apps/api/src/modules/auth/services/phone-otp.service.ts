@@ -64,6 +64,23 @@ export class PhoneOtpService {
     return this.otp.verify(challengeId, code);
   }
 
+  /**
+   * ACC-158: tells the old number its account moved to another one. Best effort:
+   * a failure is logged and never fails the change. Only the last 2 digits of the new number are shown.
+   */
+  async sendChangedNotice(previousE164: string, newE164: string, locale: 'en' | 'vi'): Promise<void> {
+    const tail = newE164.slice(-2);
+    const body =
+      locale === 'vi'
+        ? `Số điện thoại của tài khoản Heart Flint đã được đổi sang số kết thúc bằng ${tail}. Nếu không phải bạn, hãy liên hệ hỗ trợ.`
+        : `Your Heart Flint account phone number was changed to one ending in ${tail}. If this wasn't you, contact support.`;
+    try {
+      await this.sms.send(previousE164, body);
+    } catch (error) {
+      this.logger.warn(`sms_change_notice_failed ${(error as Error).message}`);
+    }
+  }
+
   private message(code: string, locale: 'en' | 'vi'): string {
     return locale === 'vi'
       ? `${code} là mã Heart Flint của bạn. Mã có hiệu lực trong 10 phút.`

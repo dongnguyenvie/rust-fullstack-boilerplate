@@ -35,6 +35,16 @@ export class SupportRequest {
   locale!: string | null;
 
   /**
+   * APP-20b: optional screenshot, a `files` row (SUPPORT_SCREENSHOT, private) owned by the member
+   */
+  @Field(() => String, {
+    description:
+      'APP-20b: optional screenshot, a `files` row (SUPPORT_SCREENSHOT, private) owned by the member',
+    nullable: true,
+  })
+  attachmentFileId!: string | null;
+
+  /**
    * OPEN | CLOSED
    */
   @Field(() => String, { defaultValue: 'OPEN', description: 'OPEN | CLOSED', nullable: false })

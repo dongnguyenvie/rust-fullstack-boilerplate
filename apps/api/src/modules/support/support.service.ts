@@ -1,13 +1,18 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { FileFeatureType } from '@repo/core';
 import { Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { AdminAuditService } from '../admin/admin-audit.service';
 import { AdminAuditAction, AdminAuditEntity } from '../admin/admin-audit-vocabulary';
+import { FilesService } from '../files/files.service';
 import { SupportCategory, SupportRequestStatus, SUPPORT_ERRORS } from './support.constants';
 import { SupportMailService } from './support-mail.service';
 import type { CloseSupportRequestInput, SubmitSupportRequestInput, SupportRequestsFilterInput } from './dtos/support.dto';
 
 type SupportRow = Awaited<ReturnType<PrismaService['supportRequest']['findFirstOrThrow']>>;
+
+/** APP-20b: lifetime of the screenshot URL handed to the admin console. */
+const ATTACHMENT_URL_TTL_S = 10 * 60;
 
 @Injectable()
 export class SupportService {
@@ -15,6 +20,7 @@ export class SupportService {
     private readonly prisma: PrismaService,
     private readonly audit: AdminAuditService,
     private readonly mail: SupportMailService,
+    private readonly files: FilesService,
   ) {}
 
   /** Anonymous submissions (website form) must carry an email; a member's account email is reachable through their id. */
@@ -23,16 +29,27 @@ export class SupportService {
     if (!userId && !email) {
       throw new BadRequestException({ code: SUPPORT_ERRORS.emailRequired, message: SUPPORT_ERRORS.emailRequired });
     }
-    const row = await this.prisma.supportRequest.create({
-      data: {
-        userId,
-        email,
-        category: input.category,
-        message: input.message.trim(),
-        appVersion: input.appVersion ?? null,
-        platform: input.platform ?? null,
-        locale: input.locale ?? null,
-      },
+    const attachmentFileId = input.attachmentFileId ?? null;
+    if (attachmentFileId && !userId) throw invalidAttachment();
+    const row = await this.prisma.$transaction(async (tx) => {
+      if (attachmentFileId) {
+        // APP-20b: a confirmed screenshot upload of this member, claimed once.
+        const file = await tx.file.findUnique({ where: { id: attachmentFileId }, select: { featureType: true } });
+        if (file?.featureType !== FileFeatureType.SUPPORT_SCREENSHOT) throw invalidAttachment();
+        if (!(await this.files.attach(attachmentFileId, userId!, tx))) throw invalidAttachment();
+      }
+      return tx.supportRequest.create({
+        data: {
+          userId,
+          email,
+          category: input.category,
+          message: input.message.trim(),
+          appVersion: input.appVersion ?? null,
+          platform: input.platform ?? null,
+          locale: input.locale ?? null,
+          attachmentFileId,
+        },
+      });
     });
     await this.mail.requestReceived({
       category: row.category,
@@ -42,7 +59,7 @@ export class SupportService {
       locale: row.locale,
       requesterEmail: await this.requesterEmail(row),
     });
-    return toOutput(row);
+    return toOutput(row, await this.attachmentUrl(row));
   }
 
   /**
@@ -81,7 +98,7 @@ export class SupportService {
     const page = rows.slice(0, first);
     const last = page.at(-1);
     return {
-      nodes: page.map((r) => toOutput(r.row)),
+      nodes: await Promise.all(page.map(async (r) => toOutput(r.row, await this.attachmentUrl(r.row)))),
       endCursor: last ? encodeCursor(last.group, last.row.id) : null,
       hasNextPage: rows.length > first,
       totalCount,
@@ -123,7 +140,14 @@ export class SupportService {
       return updated;
     });
     if (replyTo && note) await this.mail.reply(replyTo, note, existing.message, existing.locale);
-    return toOutput(row);
+    return toOutput(row, await this.attachmentUrl(row));
+  }
+
+  /** APP-20b: null when there is none or the account purge removed it. */
+  private async attachmentUrl(row: SupportRow): Promise<string | null> {
+    if (!row.attachmentFileId) return null;
+    const file = await this.prisma.file.findUnique({ where: { id: row.attachmentFileId }, select: { key: true, bucket: true } });
+    return file ? this.files.getReadUrl(file.key, file.bucket, false, ATTACHMENT_URL_TTL_S) : null;
   }
 
   /** The address to write back to: the one typed on the form, else the member's account email. */
@@ -149,7 +173,11 @@ function decodeCursor(cursor: string): { group: SupportRequestGroup; id: string 
   return { group: Number(match[1]) as SupportRequestGroup, id: match[2]! };
 }
 
-function toOutput(row: SupportRow) {
+function invalidAttachment() {
+  return new BadRequestException({ code: SUPPORT_ERRORS.invalidAttachment, message: SUPPORT_ERRORS.invalidAttachment });
+}
+
+function toOutput(row: SupportRow, attachmentUrl: string | null = null) {
   return {
     id: row.id,
     userId: row.userId,
@@ -161,6 +189,7 @@ function toOutput(row: SupportRow) {
     locale: row.locale,
     status: row.status as SupportRequestStatus,
     adminNote: row.adminNote,
+    attachmentUrl,
     closedAt: row.closedAt,
     createdAt: row.createdAt,
   };

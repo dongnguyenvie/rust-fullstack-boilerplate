@@ -11,6 +11,7 @@ const STATUS: Partial<Record<UserErrorCode, HttpStatus>> = {
   [USER_ERRORS.onboardingRequired]: HttpStatus.FORBIDDEN,
   [USER_ERRORS.entitlementRequired]: HttpStatus.FORBIDDEN,
   [USER_ERRORS.placeNotFound]: HttpStatus.NOT_FOUND,
+  [USER_ERRORS.rateLimited]: HttpStatus.TOO_MANY_REQUESTS,
 };
 
 /** Domain refusal with a stable `code`, same body shape as `AuthError` (ACC-91). */

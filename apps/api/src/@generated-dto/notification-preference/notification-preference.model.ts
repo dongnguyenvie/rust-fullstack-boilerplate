@@ -16,6 +16,9 @@ export class NotificationPreference {
   @Field(() => Boolean, { defaultValue: true, nullable: false })
   superLike!: boolean;
 
+  @Field(() => Boolean, { defaultValue: true, nullable: false })
+  accountUpdates!: boolean;
+
   @Field(() => Date, { nullable: false })
   updatedAt!: Date;
 }

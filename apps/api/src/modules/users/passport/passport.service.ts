@@ -2,13 +2,20 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { Entitlement, Locale, MemberStatus, SubscriptionTier, TIER_ENTITLEMENTS } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
+import { RateLimiterService } from '@core/rate-limit/rate-limiter.service';
 import { ENTITLEMENT_SERVICE, type EntitlementService } from '@modules/subscriptions/entitlements';
 import { SUBSCRIPTION_EVENTS, type SubscriptionEvent } from '@modules/subscriptions/subscriptions.constants';
 import { UserError } from '../errors/user-error';
 import { USER_ERRORS, USER_EVENTS, type UserLifecycleEvent } from '../users.constants';
 import { PassportStatus, Place, PLACE_SEARCH_DEFAULT, PLACE_SEARCH_MAX, SetPassportLocationInput } from './dtos/passport.dto';
 import { GEOCODING_PROVIDER, type GeocodingProvider, type GeoPlace } from './geocoding';
-import { PASSPORT_RECENT_MAX, PASSPORT_SNAP_KM, PLACE_QUERY_MIN } from './passport.constants';
+import {
+  PASSPORT_CHANGE_WINDOW_S,
+  PASSPORT_CHANGES_PER_DAY,
+  PASSPORT_RECENT_MAX,
+  PASSPORT_SNAP_KM,
+  PLACE_QUERY_MIN,
+} from './passport.constants';
 
 /** Plans whose members may passport; the deck query checks these in SQL (DIS-115). */
 export const PASSPORT_PLANS: string[] = Object.values(SubscriptionTier).filter((t) =>
@@ -45,6 +52,7 @@ export class PassportService {
     private readonly prisma: PrismaService,
     @Inject(GEOCODING_PROVIDER) private readonly geocoding: GeocodingProvider,
     @Inject(ENTITLEMENT_SERVICE) private readonly entitlements: EntitlementService,
+    private readonly rateLimiter: RateLimiterService,
   ) {}
 
   async searchPlaces(userId: string, query: string, first = PLACE_SEARCH_DEFAULT): Promise<Place[]> {
@@ -86,6 +94,10 @@ export class PassportService {
 
     const current = await this.prisma.passport.findUnique({ where: { userId }, select: { placeId: true } });
     if (current?.placeId !== place.id) {
+      // DIS-118: only real moves count; the limiter fails open when Redis is down.
+      if (!(await this.rateLimiter.consume(`passport:changes:${userId}`, PASSPORT_CHANGES_PER_DAY, PASSPORT_CHANGE_WINDOW_S))) {
+        throw new UserError(USER_ERRORS.rateLimited);
+      }
       const now = new Date();
       const location = { placeId: place.id, lat: place.lat, lng: place.lng, setAt: now };
       await this.prisma.$transaction([

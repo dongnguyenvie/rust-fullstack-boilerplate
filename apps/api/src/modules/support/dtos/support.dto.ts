@@ -13,6 +13,8 @@ export class SubmitSupportRequestInput {
   @Field(() => String, { nullable: true }) @IsOptional() @IsString() @MaxLength(32) appVersion?: string;
   @Field(() => DevicePlatform, { nullable: true }) @IsOptional() @IsEnum(DevicePlatform) platform?: DevicePlatform;
   @Field(() => String, { nullable: true }) @IsOptional() @IsIn(['en', 'vi']) locale?: 'en' | 'vi';
+  /** APP-20b: a confirmed `SUPPORT_SCREENSHOT` upload of the signed-in member. */
+  @Field(() => ID, { nullable: true }) @IsOptional() @IsUUID() attachmentFileId?: string;
 }
 
 @InputType()
@@ -41,6 +43,8 @@ export class SupportRequestOutput {
   @Field(() => String, { nullable: true }) locale: string | null;
   @Field(() => SupportRequestStatus) status: SupportRequestStatus;
   @Field(() => String, { nullable: true }) adminNote: string | null;
+  /** APP-20b: signed read URL of the screenshot (10 min), or null. */
+  @Field(() => String, { nullable: true }) attachmentUrl: string | null;
   @Field(() => Date, { nullable: true }) closedAt: Date | null;
   @Field(() => Date) createdAt: Date;
 }

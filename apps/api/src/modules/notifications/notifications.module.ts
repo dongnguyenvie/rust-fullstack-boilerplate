@@ -8,6 +8,7 @@ import { ProfilesModule } from '../profiles/profiles.module';
 import { AdminCampaignsResolver } from './marketing/admin-campaigns.resolver';
 import { CampaignsService } from './marketing/campaigns.service';
 import { EmailEventsController } from './marketing/email-events.controller';
+import { SesSnsAdapter } from './marketing/ses-sns.adapter';
 import { MarketingConsentService } from './marketing/marketing-consent.service';
 import { MarketingResolver } from './marketing/marketing.resolver';
 import { UnsubscribeTokenService } from './marketing/unsubscribe-token.service';
@@ -37,6 +38,7 @@ import { PushDeliveryService } from './push-delivery.service';
     PushDeliveryService,
     NotificationsResolver,
     NotificationsCron,
+    SesSnsAdapter,
     NotificationsProcessor,
     UnsubscribeTokenService,
     MarketingConsentService,

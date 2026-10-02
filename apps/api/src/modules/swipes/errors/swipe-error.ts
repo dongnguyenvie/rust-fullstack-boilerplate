@@ -11,6 +11,7 @@ const STATUS: Partial<Record<SwipeErrorCode, HttpStatus>> = {
   [SWIPE_ERRORS.rateLimited]: HttpStatus.TOO_MANY_REQUESTS,
   [SWIPE_ERRORS.entitlementRequired]: HttpStatus.FORBIDDEN,
   [SWIPE_ERRORS.rewindNotAllowed]: HttpStatus.CONFLICT,
+  [SWIPE_ERRORS.temporarilyUnavailable]: HttpStatus.SERVICE_UNAVAILABLE,
 };
 
 /** Domain refusal with a stable `code`, same body shape as `UserError` (ACC-91). */

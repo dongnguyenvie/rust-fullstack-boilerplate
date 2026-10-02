@@ -29,6 +29,8 @@ model NotificationPreference {
   newMatch   Boolean  @default(true) @map("new_match")
   newMessage Boolean  @default(true) @map("new_message")
   superLike  Boolean  @default(true) @map("super_like")
+  // NTF-13: account notices (verification decided, NTF-19).
+  accountUpdates Boolean @default(true) @map("account_updates")
   updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   @@map("notification_preferences")

@@ -38,6 +38,7 @@ import {
   VerificationPose,
   VerificationRejectReason,
   VerificationStatus,
+  type VerificationDecidedEvent,
   type VerificationSubmittedEvent,
 } from '../verification.constants';
 import { QueueClaimsService } from './queue-claims.service';
@@ -283,7 +284,7 @@ export class VerificationService {
   ): Promise<VerificationRequest> {
     const now = new Date();
     const status = approve ? VerificationStatus.APPROVED : VerificationStatus.REJECTED;
-    return this.prisma.$transaction(async (tx) => {
+    const decided = await this.prisma.$transaction(async (tx) => {
       const won = await tx.verificationRequest.updateMany({
         where: { id: request.id, status: VerificationStatus.PENDING },
         data: { status, method, reason: approve ? null : reason, reviewedBy: moderator?.actorId ?? null, decidedAt: now },
@@ -311,6 +312,12 @@ export class VerificationService {
       );
       return tx.verificationRequest.findUniqueOrThrow({ where: { id: request.id } });
     });
+    this.events.emit(VERIFICATION_EVENTS.decided, {
+      requestId: request.id,
+      userId: request.userId,
+      approved: approve,
+    } satisfies VerificationDecidedEvent);
+    return decided;
   }
 
   private async deleteSelfie(request: VerificationRequest): Promise<void> {

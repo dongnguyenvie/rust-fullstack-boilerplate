@@ -123,7 +123,6 @@ export class AdminUsersService {
       photos,
       discovery,
       identities,
-      lastSession,
       sessions,
       entitlement,
       reportsReceived,
@@ -144,7 +143,6 @@ export class AdminUsersService {
       this.prisma.photo.findMany({ where: { userId: id }, orderBy: [{ deletedAt: { sort: 'asc', nulls: 'first' } }, { position: 'asc' }] }),
       this.prisma.discoverySettings.findUnique({ where: { userId: id } }),
       this.prisma.identity.findMany({ where: { userId: id }, orderBy: { createdAt: 'asc' } }),
-      this.prisma.session.findFirst({ where: { userId: id }, orderBy: { lastUsedAt: 'desc' }, select: { lastUsedAt: true } }),
       canSeePrivate
         ? this.prisma.session.findMany({
             where: { userId: id, revokedAt: null, expiresAt: { gt: now } },
@@ -197,7 +195,8 @@ export class AdminUsersService {
         status: user.status as MemberStatus,
         suspendedUntil: user.suspendedUntil,
         createdAt: user.createdAt,
-        lastActiveAt: lastSession?.lastUsedAt ?? null,
+        // DIS-80: the throttled activity stamp, not the newest session.
+        lastActiveAt: user.lastActiveAt,
         deletedAt: user.deletedAt,
         purgeAfter: user.purgeAfter,
         email: deleted ? null : mask(user.email),

@@ -9,6 +9,7 @@ import { RedisService } from '@core/redis/redis.service';
 import { JOB_NAMES, QUEUE_NAMES } from '@modules/@queue/core';
 import { CallStatus } from '@modules/chats/calls.constants';
 import { ChatsService } from '@modules/chats/chats.service';
+import { VerificationStatus } from '@modules/moderation/verification.constants';
 import { BLOCK_CHECKER, type BlockChecker } from '@modules/profiles';
 import {
   ANDROID_CHANNELS,
@@ -33,6 +34,7 @@ const PREFERENCE_FIELD = {
   // CHA-116, CHA-117: calls follow the new-message toggle.
   [NotificationType.INCOMING_CALL]: 'newMessage',
   [NotificationType.MISSED_CALL]: 'newMessage',
+  [NotificationType.VERIFICATION_DECIDED]: 'accountUpdates',
 } as const;
 
 /**
@@ -67,7 +69,7 @@ export class PushDeliveryService {
 
     const locale = normalizeLocale(context.recipientLocale);
     const count = job.type === NotificationType.NEW_MESSAGE ? await this.burstCount(job) : 1;
-    const text = pushText(job.type, locale, { name: context.actorName, text: job.text, count });
+    const text = pushText(job.type, locale, { name: context.actorName, text: job.text, count, approved: context.approved });
     const badge = await this.badge(job.recipientId);
     const target = this.target(job);
 
@@ -78,7 +80,14 @@ export class PushDeliveryService {
       body: text.body,
       sound: 'default',
       badge,
-      data: { type: job.type, matchId: job.matchId, conversationId: job.conversationId, callId: job.callId, url: target },
+      data: {
+        type: job.type,
+        matchId: job.matchId,
+        conversationId: job.conversationId,
+        callId: job.callId,
+        verificationRequestId: job.verificationRequestId,
+        url: target,
+      },
       ...(t.platform === DevicePlatform.ANDROID && { channelId: this.channel(job.type) }),
       // CHA-116: rings now or never.
       ...(ringing && {
@@ -139,7 +148,9 @@ export class PushDeliveryService {
   }
 
   /** The quiet rules (notifications.md), checked now rather than when the job was queued. */
-  private async check(job: PushJob): Promise<{ recipientLocale: string; actorName: string | null } | null> {
+  private async check(
+    job: PushJob,
+  ): Promise<{ recipientLocale: string; actorName: string | null; approved?: boolean } | null> {
     const users = await this.prisma.user.findMany({
       where: { id: { in: [job.recipientId, job.actorId] }, status: { in: PUSHABLE_STATUSES } },
       select: { id: true, locale: true, firstName: true },
@@ -150,6 +161,17 @@ export class PushDeliveryService {
 
     const prefs = await this.prisma.notificationPreference.findUnique({ where: { userId: job.recipientId } });
     if (prefs && !prefs[PREFERENCE_FIELD[job.type]]) return null;
+
+    if (job.type === NotificationType.VERIFICATION_DECIDED) {
+      // NTF-27: about the member themself, so no block or pair rule applies; the request must still be decided.
+      const request = await this.prisma.verificationRequest.findUnique({
+        where: { id: job.verificationRequestId },
+        select: { userId: true, status: true },
+      });
+      if (!request || request.userId !== job.recipientId) return null;
+      if (request.status !== VerificationStatus.APPROVED && request.status !== VerificationStatus.REJECTED) return null;
+      return { recipientLocale: recipient.locale, actorName: null, approved: request.status === VerificationStatus.APPROVED };
+    }
 
     if ((await this.blocks.blockedAmong(job.recipientId, [job.actorId])).size) return null;
 
@@ -227,6 +249,7 @@ export class PushDeliveryService {
     if (job.type === NotificationType.NEW_MATCH || job.type === NotificationType.MATCH_EXPIRING) return deepLink.match(job.matchId!);
     if (job.type === NotificationType.INCOMING_CALL) return deepLink.call(job.callId!);
     if (job.type === NotificationType.NEW_MESSAGE || job.type === NotificationType.MISSED_CALL) return deepLink.chat(job.conversationId!);
+    if (job.type === NotificationType.VERIFICATION_DECIDED) return deepLink.verification();
     return deepLink.discover();
   }
 }
