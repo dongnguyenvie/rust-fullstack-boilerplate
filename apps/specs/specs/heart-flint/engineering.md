@@ -113,6 +113,15 @@ the 66 % safe zone on `#7444C0`, also used as the monochrome icon) and the splas
 160 pt wide, on `#7444C0`, through the `expo-splash-screen` plugin). Changing them needs a new
 native build.
 
+## Dev object storage
+
+| ID | Rule |
+|---|---|
+| ENG-43 | Dev environments store every object (photos, videos, voice notes, chat media, report evidence, data exports, demo seed photos) in the shared MinIO at `https://s3.example.com`, bucket `heart-flint-photos`, path-style, region `us-east-1`. The bucket is private: no anonymous read, every read goes through a signed GET. Credentials live only in each machine's gitignored `apps/api/.env`. |
+| ENG-44 | `S3_KEY_PREFIX` (e.g. `dev/alice/`, normalised to one trailing `/`) is prepended to every object key by `S3Service` / `StorageService` (presigned PUT and GET, HEAD, copy source and destination, delete, public URL) and by the demo seed. Stored keys (`files.key`, `photos.storage_key`…) stay unprefixed. Empty in production. |
+| ENG-45 | The shared MinIO uses MinIO's server-level CORS, which reflects any `Origin` for preflight and actual PUT/GET, so browser uploads from `localhost:3001` need no bucket CORS rule. Native apps are not subject to CORS. |
+| ENG-46 | The local MinIO in `docker-compose.dev.yml` is an opt-in `local-s3` profile (with its bucket-init job); the default `up` starts only Postgres, Redis and Mailpit. |
+
 ## Acceptance
 
 1. Throwing in a resolver produces one Sentry event tagged with `operationName`; `RATE_LIMITED` produces none.

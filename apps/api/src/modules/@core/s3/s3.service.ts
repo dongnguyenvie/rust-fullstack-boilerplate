@@ -17,10 +17,19 @@ export class S3Service implements OnModuleDestroy {
     return this.config.get<string>('storage.bucket') ?? '';
   }
 
+  /**
+   * Keys the rest of the API stores and passes in are logical; `S3_KEY_PREFIX`
+   * (e.g. `dev/alice/`) is prepended here on every call, so several dev machines
+   * and the demo seed share one bucket without collisions. Empty in production.
+   */
+  objectKey(key: string): string {
+    return `${this.config.get<string>('storage.keyPrefix') ?? ''}${key}`;
+  }
+
   getPublicUrl(key: string, bucket = this.getBucket()): string {
     const endpoint =
       this.config.get<string>('storage.publicUrl') || this.config.get<string>('storage.endpoint');
-    const encoded = key.split('/').map(encodeURIComponent).join('/');
+    const encoded = this.objectKey(key).split('/').map(encodeURIComponent).join('/');
     if (endpoint) return `${endpoint.replace(/\/+$/, '')}/${encodeURIComponent(bucket)}/${encoded}`;
     return `https://${bucket}.s3.${this.config.get<string>('storage.region') || 'us-east-1'}.amazonaws.com/${encoded}`;
   }
@@ -39,7 +48,7 @@ export class S3Service implements OnModuleDestroy {
       this.getClient(),
       new PutObjectCommand({
         Bucket: bucket,
-        Key: key,
+        Key: this.objectKey(key),
         ContentType: params.contentType,
         ContentLength: params.contentLength,
         ...(params.isPublic ? { ACL: 'public-read' as const } : {}),
@@ -68,7 +77,7 @@ export class S3Service implements OnModuleDestroy {
     const expiresIn = params.expiresIn ?? this.config.get<number>('storage.presignTtlS') ?? 900;
     const url = await getSignedUrl(
       this.getClient(),
-      new GetObjectCommand({ Bucket: bucket, Key: params.key }),
+      new GetObjectCommand({ Bucket: bucket, Key: this.objectKey(params.key) }),
       { expiresIn },
     );
     return {
@@ -84,7 +93,7 @@ export class S3Service implements OnModuleDestroy {
   async getObjectMetadata(key: string, bucket = this.getBucket()): Promise<ObjectMetadata | null> {
     try {
       // Ported from CFS: Vietnix does not support HEAD. Stop the GET body immediately.
-      const result = await this.getClient().send(new GetObjectCommand({ Bucket: bucket, Key: key }));
+      const result = await this.getClient().send(new GetObjectCommand({ Bucket: bucket, Key: this.objectKey(key) }));
       (result.Body as Readable | undefined)?.destroy();
       return {
         key,
@@ -102,37 +111,37 @@ export class S3Service implements OnModuleDestroy {
 
   /** Server-side copy; used to keep report evidence after the original is deleted (SAF-12). */
   async copyObject(sourceKey: string, sourceBucket: string, destKey: string, destBucket = this.getBucket()) {
-    const source = `${sourceBucket}/${sourceKey.split('/').map(encodeURIComponent).join('/')}`;
-    await this.getClient().send(new CopyObjectCommand({ Bucket: destBucket, Key: destKey, CopySource: source }));
+    const source = `${sourceBucket}/${this.objectKey(sourceKey).split('/').map(encodeURIComponent).join('/')}`;
+    await this.getClient().send(new CopyObjectCommand({ Bucket: destBucket, Key: this.objectKey(destKey), CopySource: source }));
   }
 
   /** Whole object in memory; for images the API re-encodes (MOD-29, photo originals). */
   async getObjectBytes(key: string, bucket = this.getBucket()): Promise<Buffer> {
-    const result = await this.getClient().send(new GetObjectCommand({ Bucket: bucket, Key: key }));
+    const result = await this.getClient().send(new GetObjectCommand({ Bucket: bucket, Key: this.objectKey(key) }));
     if (!result.Body) throw new Error(`Object ${key} has no body`);
     return Buffer.from(await result.Body.transformToByteArray());
   }
 
   async putObject(key: string, body: Buffer, contentType: string, bucket = this.getBucket()) {
     await this.getClient().send(
-      new PutObjectCommand({ Bucket: bucket, Key: key, Body: body, ContentType: contentType, ContentLength: body.length }),
+      new PutObjectCommand({ Bucket: bucket, Key: this.objectKey(key), Body: body, ContentType: contentType, ContentLength: body.length }),
     );
   }
 
   /** Server-side upload of a known-length body (the personal data export ZIP, ACC-141). */
   async putObjectStream(key: string, body: Readable, contentType: string, contentLength: number, bucket = this.getBucket()) {
     await this.getClient().send(
-      new PutObjectCommand({ Bucket: bucket, Key: key, Body: body, ContentType: contentType, ContentLength: contentLength }),
+      new PutObjectCommand({ Bucket: bucket, Key: this.objectKey(key), Body: body, ContentType: contentType, ContentLength: contentLength }),
     );
   }
 
   async getObjectStream(key: string, bucket = this.getBucket()): Promise<Readable> {
-    const result = await this.getClient().send(new GetObjectCommand({ Bucket: bucket, Key: key }));
+    const result = await this.getClient().send(new GetObjectCommand({ Bucket: bucket, Key: this.objectKey(key) }));
     return result.Body as Readable;
   }
 
   async deleteObject(key: string, bucket = this.getBucket()) {
-    await this.getClient().send(new DeleteObjectCommand({ Bucket: bucket, Key: key }));
+    await this.getClient().send(new DeleteObjectCommand({ Bucket: bucket, Key: this.objectKey(key) }));
   }
 
   onModuleDestroy() {

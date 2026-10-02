@@ -26,7 +26,7 @@ for (const [template, target] of envFiles) {
 log('');
 
 // ── Start Docker services ───────────────────────────────────────
-log('[*] Starting Docker services (PostgreSQL + Redis + MinIO)...');
+log('[*] Starting Docker services (PostgreSQL + Redis + Mailpit)...');
 run('docker compose -f docker-compose.dev.yml up -d');
 log('[+] Docker services running\n');
 
@@ -50,5 +50,5 @@ log('  API:            http://localhost:7001');
 log('  GraphiQL:       http://localhost:7001/graphql-ui');
 log('  Web:            http://localhost:3001');
 log('  Spec hub:       http://localhost:3002');
-log('  MinIO console:  http://localhost:9001  (minioadmin / minioadmin)');
+log('  Storage:        shared MinIO, set S3_ACCESS_KEY_ID / S3_SECRET_ACCESS_KEY / S3_KEY_PREFIX in apps/api/.env');
 log('');

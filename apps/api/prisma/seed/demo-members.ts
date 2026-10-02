@@ -9,7 +9,8 @@
 //   SEED_DEMO_CENTRES   "lat,lng;lat,lng", default Ho Chi Minh City and Hanoi
 //   SEED_DEMO_RADIUS_KM spread around each centre, default 15
 //   SEED_DEV_EMAIL      some demo members like this account (once a swipes table exists)
-// Photos come from randomuser.me portraits and are uploaded to the S3_* bucket.
+// Photos come from randomuser.me portraits and are uploaded to the S3_* bucket,
+// under S3_KEY_PREFIX like every API object (file rows keep the unprefixed key).
 import { randomUUID } from 'node:crypto';
 import { DeleteObjectsCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { PrismaPg } from '@prisma/adapter-pg';
@@ -29,6 +30,8 @@ const CENTRES = (process.env.SEED_DEMO_CENTRES ?? '10.7769,106.7009;21.0285,105.
   .filter(([lat, lng]) => Number.isFinite(lat) && Number.isFinite(lng));
 
 const BUCKET = process.env.S3_BUCKET ?? '';
+// Same normalisation as storage.keyPrefix in configuration.ts.
+const KEY_PREFIX = (process.env.S3_KEY_PREFIX || '').replace(/^\/+|\/+$/g, '').replace(/(.)$/, '$1/');
 const s3 = new S3Client({
   region: process.env.S3_REGION || 'us-east-1',
   endpoint: process.env.S3_ENDPOINT || undefined,
@@ -119,7 +122,7 @@ async function removeDemoMembers() {
   const files = await prisma.file.findMany({ where: { ownerUserId: { in: ids } }, select: { key: true } });
   for (let i = 0; i < files.length; i += 1000) {
     const batch = files.slice(i, i + 1000);
-    await s3.send(new DeleteObjectsCommand({ Bucket: BUCKET, Delete: { Objects: batch.map((f) => ({ Key: f.key })) } }));
+    await s3.send(new DeleteObjectsCommand({ Bucket: BUCKET, Delete: { Objects: batch.map((f) => ({ Key: `${KEY_PREFIX}${f.key}` })) } }));
   }
   await prisma.$transaction([
     prisma.photo.deleteMany({ where: { userId: { in: ids } } }),
@@ -222,7 +225,7 @@ async function main() {
       const bytes = await portrait(kind, dealPortrait(kind));
       const fileId = randomUUID();
       const key = `files/${id}/${FileFeatureType.PROFILE_PHOTO.toLowerCase()}/${fileId}.jpg`;
-      await s3.send(new PutObjectCommand({ Bucket: BUCKET, Key: key, Body: bytes, ContentType: 'image/jpeg' }));
+      await s3.send(new PutObjectCommand({ Bucket: BUCKET, Key: `${KEY_PREFIX}${key}`, Body: bytes, ContentType: 'image/jpeg' }));
       await prisma.file.create({
         data: {
           id: fileId,
