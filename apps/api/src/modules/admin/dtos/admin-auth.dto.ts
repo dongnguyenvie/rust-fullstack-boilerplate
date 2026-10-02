@@ -32,10 +32,6 @@ export class AdminTotpSetupInput {
   @Field()
   @IsString()
   challengeId: string;
-
-  /** True while the admin still has a temporary password: after TOTP only adminChangePassword works (ADM-20). */
-  @Field()
-  mustChangePassword: boolean;
 }
 
 @InputType()

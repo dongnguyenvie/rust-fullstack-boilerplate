@@ -12,7 +12,7 @@ import { usePassport, usePlaceSearch, type Place } from './use-passport';
 
 const BRAND = '#7444C0';
 const ICON = '#757E90';
-const PASSPORT_ERRORS = new Set(['ENTITLEMENT_REQUIRED', 'PLACE_NOT_FOUND', 'ONBOARDING_REQUIRED', 'NETWORK']);
+const PASSPORT_ERRORS = new Set(['ENTITLEMENT_REQUIRED', 'PLACE_NOT_FOUND', 'ONBOARDING_REQUIRED', 'RATE_LIMITED', 'NETWORK']);
 
 /**
  * DIS-116: the Passport picker (modal over Discover). Search a city, or pick a

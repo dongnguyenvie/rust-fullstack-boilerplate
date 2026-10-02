@@ -3,6 +3,9 @@ import { useTranslation } from 'react-i18next';
 
 const BRAND = '#7444C0';
 
+/** A deep link straight to `verification` (NTF-27) still gets the profile underneath for Back. */
+export const unstable_settings = { initialRouteName: 'index' };
+
 export default function ProfileLayout() {
   const { t } = useTranslation();
   return (

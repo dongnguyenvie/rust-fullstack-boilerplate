@@ -34,13 +34,15 @@ function targetOf(response: Notifications.NotificationResponse): string | null {
     pathFromLink(data?.url) ??
     (data?.type === 'incoming_call' && data.callId
       ? `/call/${data.callId}`
-      : data?.conversationId
-        ? `/chat/${data.conversationId}`
-        : data?.matchId
-          ? `/matches/${data.matchId}`
-          : data?.type
-            ? '/discover'
-            : null)
+      : data?.type === 'verification_decided'
+        ? '/profile/verification'
+        : data?.conversationId
+          ? `/chat/${data.conversationId}`
+          : data?.matchId
+            ? `/matches/${data.matchId}`
+            : data?.type
+              ? '/discover'
+              : null)
   );
 }
 

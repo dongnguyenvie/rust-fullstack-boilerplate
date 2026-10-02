@@ -1,14 +1,25 @@
 <script setup lang="ts">
-import { CheckCircle2 } from 'lucide-vue-next';
+import { CheckCircle2, ImagePlus, X } from 'lucide-vue-next';
 import { AnalyticsEvent, track } from '~/modules/analytics/analytics';
-import { DevicePlatform, SubmitSupportRequestDocument, SupportCategory } from '~/graphql/graphql';
+import {
+  ConfirmSupportScreenshotDocument,
+  CreateSupportScreenshotUploadDocument,
+  DevicePlatform,
+  FileFeatureType,
+  SubmitSupportRequestDocument,
+  SupportCategory,
+} from '~/graphql/graphql';
 import { publicQuery } from '~/modules/marketing/public-api';
+import { putWithProgress } from '~/modules/photos/put-with-progress';
 import { deviceHeaders } from '~/modules/session/device';
 import { getAccessToken } from '~/modules/session/session';
 import { useSessionStore } from '~/modules/session/session-store';
 
 const MESSAGE_MIN = 10;
 const MESSAGE_MAX = 2000;
+// APP-20b: what the API takes for SUPPORT_SCREENSHOT (HEIC is left out: browsers cannot preview it).
+const SCREENSHOT_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const SCREENSHOT_MAX_BYTES = 5 * 1024 * 1024;
 
 const { locale } = useI18n();
 const session = useSessionStore();
@@ -30,6 +41,9 @@ const submitting = ref(false);
 const submitted = ref(false);
 const errorKey = ref<string | null>(null);
 const touched = ref(false);
+const screenshot = ref<File | null>(null);
+const screenshotPreview = ref<string | null>(null);
+const screenshotInput = ref<HTMLInputElement | null>(null);
 
 const signedIn = computed(() => session.status === 'signedIn');
 
@@ -40,6 +54,61 @@ const invalid = computed(() => emailInvalid.value || categoryInvalid.value || me
 
 const inputClass =
   'border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:border-destructive w-full rounded-md border bg-transparent px-3 py-2 text-base shadow-xs outline-none focus-visible:ring-[3px] disabled:opacity-50 md:text-sm';
+
+/** APP-20b: one image from the file input or a paste; replaces the previous one. */
+function setScreenshot(file: File | null) {
+  if (screenshotPreview.value) URL.revokeObjectURL(screenshotPreview.value);
+  screenshot.value = null;
+  screenshotPreview.value = null;
+  if (!file) return;
+  if (!SCREENSHOT_TYPES.includes(file.type)) {
+    errorKey.value = 'support.form.errors.screenshotType';
+    return;
+  }
+  if (file.size > SCREENSHOT_MAX_BYTES) {
+    errorKey.value = 'support.form.errors.screenshotTooLarge';
+    return;
+  }
+  errorKey.value = null;
+  screenshot.value = file;
+  screenshotPreview.value = URL.createObjectURL(file);
+}
+
+function onScreenshotPicked(event: Event) {
+  const input = event.target as HTMLInputElement;
+  setScreenshot(input.files?.[0] ?? null);
+  input.value = '';
+}
+
+function onPaste(event: ClipboardEvent) {
+  if (!signedIn.value) return;
+  const file = [...(event.clipboardData?.files ?? [])].find((f) => f.type.startsWith('image/'));
+  if (!file) return;
+  event.preventDefault();
+  setScreenshot(file);
+}
+
+onBeforeUnmount(() => setScreenshot(null));
+
+/** Presign, PUT and confirm the screenshot; the id goes on the request. */
+async function uploadScreenshot(file: File, headers: Record<string, string>): Promise<string> {
+  const created = await publicQuery(
+    CreateSupportScreenshotUploadDocument,
+    {
+      input: {
+        filename: file.name || 'screenshot',
+        contentType: file.type,
+        fileSize: file.size,
+        featureType: FileFeatureType.SUPPORT_SCREENSHOT,
+      },
+    },
+    headers,
+  );
+  const { uploadUrl, file: stored } = created.createPresignedUpload.data;
+  await putWithProgress(uploadUrl, file, file.type, () => undefined);
+  await publicQuery(ConfirmSupportScreenshotDocument, { input: { id: stored.id } }, headers);
+  return stored.id;
+}
 
 async function submit() {
   touched.value = true;
@@ -54,6 +123,8 @@ async function submit() {
     const headers: Record<string, string> = { ...deviceHeaders() };
     if (token) headers.Authorization = `Bearer ${token}`;
 
+    const attachmentFileId = signedIn.value && screenshot.value ? await uploadScreenshot(screenshot.value, headers) : undefined;
+
     await publicQuery(
       SubmitSupportRequestDocument,
       {
@@ -63,16 +134,22 @@ async function submit() {
           email: signedIn.value ? undefined : email.value.trim(),
           locale: locale.value,
           platform: DevicePlatform.WEB,
+          attachmentFileId,
         },
       },
       headers,
     );
     submitted.value = true;
+    setScreenshot(null);
     track(AnalyticsEvent.SUPPORT_SUBMITTED, { category: category.value });
   } catch (error) {
-    const { code, status } = error as { code?: string | null; status?: number | null };
+    const { code, status, message: reason } = error as { code?: string | null; status?: number | null; message?: string };
     const limited = status === 429 || code === 'RATE_LIMITED' || code === 'TOO_MANY_REQUESTS';
-    errorKey.value = limited ? 'support.form.errors.rateLimited' : 'support.form.errors.generic';
+    errorKey.value = limited
+      ? 'support.form.errors.rateLimited'
+      : reason === 'INVALID_ATTACHMENT'
+        ? 'support.form.errors.invalidAttachment'
+        : 'support.form.errors.generic';
   } finally {
     submitting.value = false;
   }
@@ -98,7 +175,7 @@ function reset() {
     <Button variant="outline" class="mt-6 rounded-full" @click="reset">{{ $t('support.success.another') }}</Button>
   </div>
 
-  <form v-else class="space-y-5" novalidate @submit.prevent="submit">
+  <form v-else class="space-y-5" novalidate @submit.prevent="submit" @paste="onPaste">
     <div v-if="!signedIn" class="space-y-2">
       <Label for="support-email">{{ $t('support.form.email') }}</Label>
       <Input
@@ -138,6 +215,34 @@ function reset() {
         <span v-else />
         <span class="text-muted-foreground">{{ message.length }} / {{ MESSAGE_MAX }}</span>
       </div>
+    </div>
+
+    <div v-if="signedIn" class="space-y-2">
+      <Label for="support-screenshot">{{ $t('support.form.screenshot.label') }}</Label>
+      <input
+        id="support-screenshot"
+        ref="screenshotInput"
+        type="file"
+        class="sr-only"
+        :accept="SCREENSHOT_TYPES.join(',')"
+        @change="onScreenshotPicked"
+      />
+      <div v-if="screenshotPreview" class="relative w-fit">
+        <img :src="screenshotPreview" :alt="$t('support.form.screenshot.label')" class="h-40 rounded-md border object-cover" />
+        <button
+          type="button"
+          class="absolute -top-2 -right-2 flex size-6 items-center justify-center rounded-full bg-foreground text-background"
+          :aria-label="$t('support.form.screenshot.remove')"
+          @click="setScreenshot(null)"
+        >
+          <X class="size-3.5" />
+        </button>
+      </div>
+      <Button v-else type="button" variant="outline" class="rounded-full" @click="screenshotInput?.click()">
+        <ImagePlus class="size-4" />
+        {{ $t('support.form.screenshot.add') }}
+      </Button>
+      <p class="text-sm text-muted-foreground">{{ $t('support.form.screenshot.hint') }}</p>
     </div>
 
     <p v-if="errorKey" class="text-sm text-destructive" role="alert">{{ $t(errorKey) }}</p>

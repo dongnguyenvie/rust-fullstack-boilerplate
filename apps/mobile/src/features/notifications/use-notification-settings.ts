@@ -10,7 +10,7 @@ import {
 } from './notifications.graphql';
 import { readPushPermission, registerPush, requestPushPermission, type PushPermission } from './push';
 
-export type PreferenceKey = 'newMatch' | 'newMessage' | 'superLike';
+export type PreferenceKey = 'newMatch' | 'newMessage' | 'superLike' | 'accountUpdates';
 type Preferences = Record<PreferenceKey, boolean>;
 
 /** NTF-13: per-type toggles, stored on the member; all on until changed. */
@@ -24,6 +24,7 @@ export function useNotificationPreferences() {
     newMatch: local.newMatch ?? server?.newMatch ?? true,
     newMessage: local.newMessage ?? server?.newMessage ?? true,
     superLike: local.superLike ?? server?.superLike ?? true,
+    accountUpdates: local.accountUpdates ?? server?.accountUpdates ?? true,
   };
 
   // Optimistic: the switch moves at once and goes back if the API refuses.

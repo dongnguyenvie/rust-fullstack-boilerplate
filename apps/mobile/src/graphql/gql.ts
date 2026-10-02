@@ -95,8 +95,8 @@ type Documents = {
     "\n  subscription MatchRemoved {\n    matchRemoved {\n      matchId\n    }\n  }\n": typeof types.MatchRemovedDocument,
     "\n  mutation RegisterPushToken($token: String!, $deviceId: String!, $platform: DevicePlatform!) {\n    registerPushToken(token: $token, deviceId: $deviceId, platform: $platform)\n  }\n": typeof types.RegisterPushTokenDocument,
     "\n  mutation UnregisterPushToken($token: String!) {\n    unregisterPushToken(token: $token)\n  }\n": typeof types.UnregisterPushTokenDocument,
-    "\n  query NotificationPreferences {\n    notificationPreferences {\n      newMatch\n      newMessage\n      superLike\n    }\n  }\n": typeof types.NotificationPreferencesDocument,
-    "\n  mutation UpdateNotificationPreferences($input: UpdateNotificationPreferencesInput!) {\n    updateNotificationPreferences(input: $input) {\n      newMatch\n      newMessage\n      superLike\n    }\n  }\n": typeof types.UpdateNotificationPreferencesDocument,
+    "\n  query NotificationPreferences {\n    notificationPreferences {\n      newMatch\n      newMessage\n      superLike\n      accountUpdates\n    }\n  }\n": typeof types.NotificationPreferencesDocument,
+    "\n  mutation UpdateNotificationPreferences($input: UpdateNotificationPreferencesInput!) {\n    updateNotificationPreferences(input: $input) {\n      newMatch\n      newMessage\n      superLike\n      accountUpdates\n    }\n  }\n": typeof types.UpdateNotificationPreferencesDocument,
     "\n  query MarketingEmailConsent {\n    marketingEmailConsent {\n      optIn\n      changedAt\n    }\n  }\n": typeof types.MarketingEmailConsentDocument,
     "\n  mutation SetMarketingEmailOptIn($optIn: Boolean!, $source: MemberConsentSource!) {\n    setMarketingEmailOptIn(optIn: $optIn, source: $source) {\n      optIn\n      changedAt\n    }\n  }\n": typeof types.SetMarketingEmailOptInDocument,
     "\n  fragment OnboardingMeFields on Me {\n    id\n    status\n    firstName\n    birthday\n    birthdayConfirmedAt\n    gender\n    interestedIn\n    onboarding {\n      completed\n      nextStep\n    }\n  }\n": typeof types.OnboardingMeFieldsFragmentDoc,
@@ -172,6 +172,8 @@ type Documents = {
     "\n  mutation VerifyAppStoreConsumable($signedTransaction: String!) {\n    verifyAppStoreConsumable(signedTransaction: $signedTransaction) {\n      superLikes\n      boosts\n    }\n  }\n": typeof types.VerifyAppStoreConsumableDocument,
     "\n  mutation VerifyPlayConsumable($productId: String!, $purchaseToken: String!) {\n    verifyPlayConsumable(productId: $productId, purchaseToken: $purchaseToken) {\n      superLikes\n      boosts\n    }\n  }\n": typeof types.VerifyPlayConsumableDocument,
     "\n  mutation SubmitSupportRequest($input: SubmitSupportRequestInput!) {\n    submitSupportRequest(input: $input) {\n      id\n      category\n      createdAt\n    }\n  }\n": typeof types.SubmitSupportRequestDocument,
+    "\n  mutation CreateSupportScreenshotUpload($input: CreatePresignedUploadInput!) {\n    createPresignedUpload(input: $input) {\n      data {\n        uploadUrl\n        file {\n          id\n        }\n      }\n    }\n  }\n": typeof types.CreateSupportScreenshotUploadDocument,
+    "\n  mutation ConfirmSupportScreenshot($input: FileIdInput!) {\n    confirmFileUpload(input: $input) {\n      data {\n        id\n        status\n      }\n    }\n  }\n": typeof types.ConfirmSupportScreenshotDocument,
     "\n  query MyVerification {\n    myVerification {\n      status\n      badge\n      verifiedAt\n      reason\n      attemptsLeft\n    }\n  }\n": typeof types.MyVerificationDocument,
     "\n  mutation StartVerification {\n    startVerification {\n      id\n      pose\n    }\n  }\n": typeof types.StartVerificationDocument,
     "\n  mutation CreateVerificationUpload($input: CreateVerificationUploadInput!) {\n    createVerificationUpload(input: $input) {\n      uploadId\n      uploadUrl\n    }\n  }\n": typeof types.CreateVerificationUploadDocument,
@@ -259,8 +261,8 @@ const documents: Documents = {
     "\n  subscription MatchRemoved {\n    matchRemoved {\n      matchId\n    }\n  }\n": types.MatchRemovedDocument,
     "\n  mutation RegisterPushToken($token: String!, $deviceId: String!, $platform: DevicePlatform!) {\n    registerPushToken(token: $token, deviceId: $deviceId, platform: $platform)\n  }\n": types.RegisterPushTokenDocument,
     "\n  mutation UnregisterPushToken($token: String!) {\n    unregisterPushToken(token: $token)\n  }\n": types.UnregisterPushTokenDocument,
-    "\n  query NotificationPreferences {\n    notificationPreferences {\n      newMatch\n      newMessage\n      superLike\n    }\n  }\n": types.NotificationPreferencesDocument,
-    "\n  mutation UpdateNotificationPreferences($input: UpdateNotificationPreferencesInput!) {\n    updateNotificationPreferences(input: $input) {\n      newMatch\n      newMessage\n      superLike\n    }\n  }\n": types.UpdateNotificationPreferencesDocument,
+    "\n  query NotificationPreferences {\n    notificationPreferences {\n      newMatch\n      newMessage\n      superLike\n      accountUpdates\n    }\n  }\n": types.NotificationPreferencesDocument,
+    "\n  mutation UpdateNotificationPreferences($input: UpdateNotificationPreferencesInput!) {\n    updateNotificationPreferences(input: $input) {\n      newMatch\n      newMessage\n      superLike\n      accountUpdates\n    }\n  }\n": types.UpdateNotificationPreferencesDocument,
     "\n  query MarketingEmailConsent {\n    marketingEmailConsent {\n      optIn\n      changedAt\n    }\n  }\n": types.MarketingEmailConsentDocument,
     "\n  mutation SetMarketingEmailOptIn($optIn: Boolean!, $source: MemberConsentSource!) {\n    setMarketingEmailOptIn(optIn: $optIn, source: $source) {\n      optIn\n      changedAt\n    }\n  }\n": types.SetMarketingEmailOptInDocument,
     "\n  fragment OnboardingMeFields on Me {\n    id\n    status\n    firstName\n    birthday\n    birthdayConfirmedAt\n    gender\n    interestedIn\n    onboarding {\n      completed\n      nextStep\n    }\n  }\n": types.OnboardingMeFieldsFragmentDoc,
@@ -336,6 +338,8 @@ const documents: Documents = {
     "\n  mutation VerifyAppStoreConsumable($signedTransaction: String!) {\n    verifyAppStoreConsumable(signedTransaction: $signedTransaction) {\n      superLikes\n      boosts\n    }\n  }\n": types.VerifyAppStoreConsumableDocument,
     "\n  mutation VerifyPlayConsumable($productId: String!, $purchaseToken: String!) {\n    verifyPlayConsumable(productId: $productId, purchaseToken: $purchaseToken) {\n      superLikes\n      boosts\n    }\n  }\n": types.VerifyPlayConsumableDocument,
     "\n  mutation SubmitSupportRequest($input: SubmitSupportRequestInput!) {\n    submitSupportRequest(input: $input) {\n      id\n      category\n      createdAt\n    }\n  }\n": types.SubmitSupportRequestDocument,
+    "\n  mutation CreateSupportScreenshotUpload($input: CreatePresignedUploadInput!) {\n    createPresignedUpload(input: $input) {\n      data {\n        uploadUrl\n        file {\n          id\n        }\n      }\n    }\n  }\n": types.CreateSupportScreenshotUploadDocument,
+    "\n  mutation ConfirmSupportScreenshot($input: FileIdInput!) {\n    confirmFileUpload(input: $input) {\n      data {\n        id\n        status\n      }\n    }\n  }\n": types.ConfirmSupportScreenshotDocument,
     "\n  query MyVerification {\n    myVerification {\n      status\n      badge\n      verifiedAt\n      reason\n      attemptsLeft\n    }\n  }\n": types.MyVerificationDocument,
     "\n  mutation StartVerification {\n    startVerification {\n      id\n      pose\n    }\n  }\n": types.StartVerificationDocument,
     "\n  mutation CreateVerificationUpload($input: CreateVerificationUploadInput!) {\n    createVerificationUpload(input: $input) {\n      uploadId\n      uploadUrl\n    }\n  }\n": types.CreateVerificationUploadDocument,
@@ -683,11 +687,11 @@ export function graphql(source: "\n  mutation UnregisterPushToken($token: String
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  query NotificationPreferences {\n    notificationPreferences {\n      newMatch\n      newMessage\n      superLike\n    }\n  }\n"): (typeof documents)["\n  query NotificationPreferences {\n    notificationPreferences {\n      newMatch\n      newMessage\n      superLike\n    }\n  }\n"];
+export function graphql(source: "\n  query NotificationPreferences {\n    notificationPreferences {\n      newMatch\n      newMessage\n      superLike\n      accountUpdates\n    }\n  }\n"): (typeof documents)["\n  query NotificationPreferences {\n    notificationPreferences {\n      newMatch\n      newMessage\n      superLike\n      accountUpdates\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  mutation UpdateNotificationPreferences($input: UpdateNotificationPreferencesInput!) {\n    updateNotificationPreferences(input: $input) {\n      newMatch\n      newMessage\n      superLike\n    }\n  }\n"): (typeof documents)["\n  mutation UpdateNotificationPreferences($input: UpdateNotificationPreferencesInput!) {\n    updateNotificationPreferences(input: $input) {\n      newMatch\n      newMessage\n      superLike\n    }\n  }\n"];
+export function graphql(source: "\n  mutation UpdateNotificationPreferences($input: UpdateNotificationPreferencesInput!) {\n    updateNotificationPreferences(input: $input) {\n      newMatch\n      newMessage\n      superLike\n      accountUpdates\n    }\n  }\n"): (typeof documents)["\n  mutation UpdateNotificationPreferences($input: UpdateNotificationPreferencesInput!) {\n    updateNotificationPreferences(input: $input) {\n      newMatch\n      newMessage\n      superLike\n      accountUpdates\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -988,6 +992,14 @@ export function graphql(source: "\n  mutation VerifyPlayConsumable($productId: S
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation SubmitSupportRequest($input: SubmitSupportRequestInput!) {\n    submitSupportRequest(input: $input) {\n      id\n      category\n      createdAt\n    }\n  }\n"): (typeof documents)["\n  mutation SubmitSupportRequest($input: SubmitSupportRequestInput!) {\n    submitSupportRequest(input: $input) {\n      id\n      category\n      createdAt\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CreateSupportScreenshotUpload($input: CreatePresignedUploadInput!) {\n    createPresignedUpload(input: $input) {\n      data {\n        uploadUrl\n        file {\n          id\n        }\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation CreateSupportScreenshotUpload($input: CreatePresignedUploadInput!) {\n    createPresignedUpload(input: $input) {\n      data {\n        uploadUrl\n        file {\n          id\n        }\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation ConfirmSupportScreenshot($input: FileIdInput!) {\n    confirmFileUpload(input: $input) {\n      data {\n        id\n        status\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation ConfirmSupportScreenshot($input: FileIdInput!) {\n    confirmFileUpload(input: $input) {\n      data {\n        id\n        status\n      }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

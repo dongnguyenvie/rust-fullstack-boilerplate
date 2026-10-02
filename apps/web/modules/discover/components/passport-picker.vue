@@ -23,7 +23,7 @@ const emit = defineEmits<{ changed: [] }>();
 
 const QUERY_MIN = 2;
 const SEARCH_FIRST = 15;
-const ERRORS = new Set(['ENTITLEMENT_REQUIRED', 'PLACE_NOT_FOUND', 'ONBOARDING_REQUIRED', 'NETWORK']);
+const ERRORS = new Set(['ENTITLEMENT_REQUIRED', 'PLACE_NOT_FOUND', 'ONBOARDING_REQUIRED', 'RATE_LIMITED', 'NETWORK']);
 
 const client = getActiveClient() as Client;
 const query = useQuery({ query: MyPassportDocument, cachePolicy: 'network-only' });

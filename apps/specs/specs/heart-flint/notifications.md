@@ -109,7 +109,7 @@ Code: `apps/mobile/src/features/notifications`, settings screen `app/settings/no
 | NTF-23 | In the foreground a push is shown as a banner, except a message push for the conversation on screen, which shows nothing (NTF-2 is the server side of this). |
 | NTF-24 | Tapping a push opens `data.url` (falling back to the ids, then to Discover); a `heartflint://` link opened from another app goes to the same targets. `matches/<id>` opens the match profile, `chats/<id>` the conversation, `discover` the Discover tab. Signed out, in consent or in onboarding, the target is kept and opened once the member reaches the tabs (NTF-17). |
 | NTF-25 | The badge is cleared when the Chat tab is shown. |
-| NTF-26 | Settings shows the three toggles (NTF-13), saved at once and switched back if the save fails. When the OS permission is denied a banner offers "Open settings"; when it was never asked, "Turn on". |
+| NTF-26 | Settings shows the four toggles (NTF-13, "Account updates" last), saved at once and switched back if the save fails. When the OS permission is denied a banner offers "Open settings"; when it was never asked, "Turn on". |
 
 ## Marketing email
 

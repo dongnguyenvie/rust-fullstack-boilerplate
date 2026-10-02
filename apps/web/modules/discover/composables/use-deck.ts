@@ -194,6 +194,10 @@ export function useDeck(options: { onMatch?: (match: DeckMatch) => void; theme?:
       case 'RATE_LIMITED':
         failure.value = 'rateLimited';
         break;
+      // DIS-38: the allowance counters are down; nothing was stored, so the card comes back for a later try.
+      case 'TEMPORARILY_UNAVAILABLE':
+        failure.value = 'temporarilyUnavailable';
+        break;
       default:
         failure.value = code === 'NETWORK' ? 'network' : 'generic';
     }

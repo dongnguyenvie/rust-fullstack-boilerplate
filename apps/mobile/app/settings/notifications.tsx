@@ -9,7 +9,7 @@ import { useMarketingEmailOptIn, useNotificationPreferences, usePushPermission, 
 import { SettingsSection } from '@/features/settings';
 
 const BRAND = '#7444C0';
-const KEYS: PreferenceKey[] = ['newMatch', 'newMessage', 'superLike'];
+const KEYS: PreferenceKey[] = ['newMatch', 'newMessage', 'superLike', 'accountUpdates'];
 
 /** NTF-11, NTF-13: per-type push toggles, with a way to the OS settings when push is off there; MKT-4: marketing email. */
 export default function NotificationSettingsScreen() {

@@ -1112,7 +1112,8 @@
       "rateLimited": "You're swiping very fast. Take a short break and try again.",
       "rewindNotAllowed": "That swipe can't be undone.",
       "network": "No connection. Your swipe wasn't saved.",
-      "generic": "Something went wrong. Please try again."
+      "generic": "Something went wrong. Please try again.",
+      "temporarilyUnavailable": "Something went wrong on our side. The card is back, try again in a moment."
     },
     "boost": {
       "active": "Boosted",
@@ -1147,6 +1148,7 @@
         "PLACE_NOT_FOUND": "We couldn't find that city.",
         "ONBOARDING_REQUIRED": "Finish your profile to use Passport.",
         "NETWORK": "No connection. Try again.",
+        "RATE_LIMITED": "You've changed city a lot today. Try again later.",
         "UNKNOWN": "Something went wrong. Try again."
       }
     },
@@ -1344,6 +1346,12 @@
       "message": "Message",
       "messagePlaceholder": "Describe the problem or your idea",
       "safetyHint": "To report a member, open their profile or chat and use Report. Use this form for anything else about safety.",
+      "screenshot": {
+        "label": "Screenshot (optional)",
+        "add": "Add a screenshot",
+        "remove": "Remove screenshot",
+        "hint": "Choose an image or paste one here. JPEG, PNG or WebP up to 5 MB; only our support team sees it."
+      },
       "submit": "Send",
       "sending": "Sending…",
       "errors": {
@@ -1351,7 +1359,10 @@
         "category": "Choose a topic.",
         "message": "Write at least {min} characters.",
         "rateLimited": "You have sent the maximum number of requests today. Please try again tomorrow.",
-        "generic": "We could not send your request. Please try again."
+        "generic": "We could not send your request. Please try again.",
+        "screenshotType": "Use a JPEG, PNG or WebP image.",
+        "screenshotTooLarge": "That screenshot is too large (5 MB at most).",
+        "invalidAttachment": "We couldn't attach your screenshot. Remove it or pick it again."
       }
     },
     "success": {
@@ -1949,6 +1960,29 @@
       "back": "Use another number",
       "confirm": "Confirm",
       "changed": "Your phone number was updated"
+    },
+    "notifications": {
+      "title": "Notifications",
+      "hint": "Push notifications on your phones. These choices apply on all your devices.",
+      "saveFailed": "Could not save your notification setting. Please try again.",
+      "types": {
+        "newMatch": {
+          "title": "New matches",
+          "body": "When you and someone like each other."
+        },
+        "newMessage": {
+          "title": "Messages",
+          "body": "When a match sends you a message."
+        },
+        "superLike": {
+          "title": "Super Likes",
+          "body": "When someone Super Likes you."
+        },
+        "accountUpdates": {
+          "title": "Account updates",
+          "body": "When your photo verification is decided."
+        }
+      }
     },
     "marketingEmail": {
       "title": "Email",

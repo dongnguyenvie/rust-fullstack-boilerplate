@@ -11,7 +11,7 @@ import { RegisterPushTokenMutation, UnregisterPushTokenMutation } from './notifi
 
 /** Push `data` as the API sends it (notifications.md, API). */
 export type PushData = {
-  type?: 'new_match' | 'new_message' | 'super_like' | 'incoming_call' | 'missed_call';
+  type?: 'new_match' | 'new_message' | 'super_like' | 'incoming_call' | 'missed_call' | 'verification_decided';
   matchId?: string;
   conversationId?: string;
   callId?: string;

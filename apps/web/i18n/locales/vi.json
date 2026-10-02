@@ -1112,7 +1112,8 @@
       "rateLimited": "Bạn đang quẹt quá nhanh. Hãy nghỉ một chút rồi thử lại.",
       "rewindNotAllowed": "Không thể hoàn tác lần quẹt này.",
       "network": "Mất kết nối. Lần quẹt chưa được lưu.",
-      "generic": "Đã có lỗi xảy ra. Vui lòng thử lại."
+      "generic": "Đã có lỗi xảy ra. Vui lòng thử lại.",
+      "temporarilyUnavailable": "Hệ thống đang gặp sự cố. Thẻ đã được trả lại, hãy thử lại sau ít phút."
     },
     "boost": {
       "active": "Đang tăng tốc",
@@ -1147,6 +1148,7 @@
         "PLACE_NOT_FOUND": "Không tìm thấy thành phố này.",
         "ONBOARDING_REQUIRED": "Hoàn tất hồ sơ để dùng Hộ chiếu.",
         "NETWORK": "Không có kết nối. Hãy thử lại.",
+        "RATE_LIMITED": "Hôm nay bạn đã đổi thành phố nhiều lần. Hãy thử lại sau.",
         "UNKNOWN": "Đã có lỗi. Hãy thử lại."
       }
     },
@@ -1344,6 +1346,12 @@
       "message": "Nội dung",
       "messagePlaceholder": "Mô tả vấn đề hoặc ý tưởng của bạn",
       "safetyHint": "Để báo cáo một thành viên, hãy mở hồ sơ hoặc cuộc trò chuyện của họ và chọn Báo cáo. Dùng biểu mẫu này cho các vấn đề an toàn khác.",
+      "screenshot": {
+        "label": "Ảnh chụp màn hình (không bắt buộc)",
+        "add": "Thêm ảnh chụp màn hình",
+        "remove": "Xóa ảnh chụp màn hình",
+        "hint": "Chọn ảnh hoặc dán ảnh vào đây. JPEG, PNG hoặc WebP, tối đa 5 MB; chỉ đội hỗ trợ nhìn thấy ảnh này."
+      },
       "submit": "Gửi",
       "sending": "Đang gửi…",
       "errors": {
@@ -1351,7 +1359,10 @@
         "category": "Hãy chọn một chủ đề.",
         "message": "Hãy viết ít nhất {min} ký tự.",
         "rateLimited": "Hôm nay bạn đã gửi tối đa số yêu cầu. Vui lòng thử lại vào ngày mai.",
-        "generic": "Không thể gửi yêu cầu. Vui lòng thử lại."
+        "generic": "Không thể gửi yêu cầu. Vui lòng thử lại.",
+        "screenshotType": "Hãy dùng ảnh JPEG, PNG hoặc WebP.",
+        "screenshotTooLarge": "Ảnh chụp màn hình quá lớn (tối đa 5 MB).",
+        "invalidAttachment": "Không đính kèm được ảnh chụp màn hình. Hãy xóa hoặc chọn lại ảnh."
       }
     },
     "success": {
@@ -1949,6 +1960,29 @@
       "back": "Dùng số khác",
       "confirm": "Xác nhận",
       "changed": "Đã cập nhật số điện thoại"
+    },
+    "notifications": {
+      "title": "Thông báo",
+      "hint": "Thông báo đẩy trên điện thoại của bạn. Các lựa chọn này áp dụng trên mọi thiết bị.",
+      "saveFailed": "Không lưu được cài đặt thông báo. Vui lòng thử lại.",
+      "types": {
+        "newMatch": {
+          "title": "Ghép đôi mới",
+          "body": "Khi bạn và ai đó cùng thích nhau."
+        },
+        "newMessage": {
+          "title": "Tin nhắn",
+          "body": "Khi người đã ghép đôi gửi tin nhắn cho bạn."
+        },
+        "superLike": {
+          "title": "Super Like",
+          "body": "Khi ai đó Super Like bạn."
+        },
+        "accountUpdates": {
+          "title": "Cập nhật tài khoản",
+          "body": "Khi yêu cầu xác minh ảnh của bạn có kết quả."
+        }
+      }
     },
     "marketingEmail": {
       "title": "Email",

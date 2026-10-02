@@ -18,6 +18,7 @@ export const NotificationPreferencesQuery = graphql(`
       newMatch
       newMessage
       superLike
+      accountUpdates
     }
   }
 `);
@@ -28,6 +29,7 @@ export const UpdateNotificationPreferencesMutation = graphql(`
       newMatch
       newMessage
       superLike
+      accountUpdates
     }
   }
 `);

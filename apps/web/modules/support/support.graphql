@@ -3,3 +3,24 @@ mutation SubmitSupportRequest($input: SubmitSupportRequestInput!) {
     id
   }
 }
+
+# APP-20b: private presigned PUT for a support screenshot (SUPPORT_SCREENSHOT), then confirm.
+mutation CreateSupportScreenshotUpload($input: CreatePresignedUploadInput!) {
+  createPresignedUpload(input: $input) {
+    data {
+      uploadUrl
+      file {
+        id
+      }
+    }
+  }
+}
+
+mutation ConfirmSupportScreenshot($input: FileIdInput!) {
+  confirmFileUpload(input: $input) {
+    data {
+      id
+      status
+    }
+  }
+}

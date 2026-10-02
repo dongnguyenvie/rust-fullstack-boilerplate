@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router';
-import { CircleCheck } from 'lucide-react-native';
+import { Image } from 'expo-image';
+import { CircleCheck, ImagePlus, X } from 'lucide-react-native';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -10,12 +11,13 @@ import { useSessionState } from '@/features/session';
 import type { SupportCategory } from '@/graphql/graphql';
 import { cn } from '@/lib/utils';
 import { MESSAGE_MAX, MESSAGE_MIN, SUPPORT_CATEGORIES } from './categories';
+import { pickScreenshot } from './screenshot';
 import { useSubmitSupport } from './use-submit-support';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const KNOWN_ERRORS = new Set(['NETWORK', 'RATE_LIMITED']);
+const KNOWN_ERRORS = new Set(['NETWORK', 'RATE_LIMITED', 'INVALID_ATTACHMENT', 'SCREENSHOT_TOO_LARGE']);
 
-/** APP-15..18: category, message and email (prefilled when signed in, required when signed out). */
+/** APP-15..18: category, message and email (prefilled when signed in, required when signed out); APP-20b: a screenshot when signed in. */
 export function SupportForm({ initialCategory }: { initialCategory?: SupportCategory }) {
   const { t, i18n } = useTranslation();
   const router = useRouter();
@@ -27,6 +29,13 @@ export function SupportForm({ initialCategory }: { initialCategory?: SupportCate
   const [email, setEmail] = useState(member?.email ?? '');
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
+  const [screenshot, setScreenshot] = useState<string | null>(null);
+
+  async function addScreenshot() {
+    setError(null);
+    const picked = await pickScreenshot().catch(() => null);
+    if (picked) setScreenshot(picked.uri);
+  }
 
   async function send() {
     setError(null);
@@ -34,7 +43,7 @@ export function SupportForm({ initialCategory }: { initialCategory?: SupportCate
     if (!category) return setError(t('support.errors.category'));
     if (message.trim().length < MESSAGE_MIN) return setError(t('support.errors.messageShort', { count: MESSAGE_MIN }));
     if (address ? !EMAIL.test(address) : !signedIn) return setError(t('support.errors.email'));
-    const result = await submit({ category, message: message.trim(), email: address || null, locale: i18n.language });
+    const result = await submit({ category, message: message.trim(), email: address || null, locale: i18n.language, screenshotUri: signedIn ? screenshot : null });
     if (!result.ok) return setError(t(`support.errors.${KNOWN_ERRORS.has(result.error.code) ? result.error.code : 'UNKNOWN'}`));
     setSent(true);
   }
@@ -105,6 +114,31 @@ export function SupportForm({ initialCategory }: { initialCategory?: SupportCate
         />
         <Text className="text-xs text-muted-foreground">{t('support.deviceNote')}</Text>
       </View>
+
+      {signedIn ? (
+        <View className="gap-2">
+          <Text className="font-semibold">{t('support.screenshot.label')}</Text>
+          {screenshot ? (
+            <View className="self-start">
+              <Image source={{ uri: screenshot }} contentFit="cover" style={{ width: 96, height: 160, borderRadius: 8 }} />
+              <Pressable
+                onPress={() => setScreenshot(null)}
+                aria-label={t('support.screenshot.remove')}
+                role="button"
+                className="absolute -right-2 -top-2 rounded-full bg-foreground p-1"
+              >
+                <X size={14} color="#FFFFFF" />
+              </Pressable>
+            </View>
+          ) : (
+            <Button variant="outline" className="self-start" onPress={addScreenshot}>
+              <ImagePlus size={18} color="#7444C0" />
+              <Text>{t('support.screenshot.add')}</Text>
+            </Button>
+          )}
+          <Text className="text-xs text-muted-foreground">{t('support.screenshot.hint')}</Text>
+        </View>
+      ) : null}
 
       {error ? <Text className="text-sm text-pass">{error}</Text> : null}
 
