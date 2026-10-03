@@ -84,20 +84,49 @@ A reload restores it through that cookie.
 
 ## Design tokens
 
-From the tinder-expo reference, defined once in `apps/web/assets/css/main.css`:
+"Ember & Plum" (reference: `mockups/heart-flint-redesign.html`, sections 01 and
+07), defined once in `apps/web/assets/css/main.css`:
 
-| Token | Value | Use |
-|---|---|---|
-| `primary` | purple `#7444C0` | brand, primary buttons, active tab |
-| gray | `#757E90` | neutral ramp anchor |
-| `foreground` | dark `#363636` | body text (light mode) |
-| `like` | `#21D07C` | like button icon |
-| `pass` | `#F06795` | pass button icon |
-| `super-like` | `#3CA3E8` | super-like button icon |
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `primary` | plum 600 `#6A35F0` | plum 300 `#B69CFF` | links, selected state, flat buttons, focus |
+| `bg-brand` | `#F43F73 → #FF5A5F → #FF8A3D` (135°) | same | the ONE primary action per screen |
+| `bg-plum` | `#6A35F0 → #9B5CFF` | same | secondary emphasis, own chat bubbles |
+| `background` | warm canvas `#FBF8F6` | `#110D19` | page |
+| `card` | `#FFFFFF` | `#1A1424` | surfaces |
+| `secondary` / `muted` | `#F6F1EE` | `#221A2F` | surface 2, chips |
+| `foreground` | ink `#1B1530` | `#F4F0FA` | body text |
+| `soft-foreground` | `#4B4360` | `#CFC6DE` | secondary copy (leads, card subtitles) |
+| `muted-foreground` | `#7A718B` (AA on canvas) | `#9A90AD` | hints, captions |
+| `border` / `input` | `#ECE4DF` | `#2E2540` | hairlines, 1.5px input borders |
+| `ring` | plum 500 `#7C4DFF` | plum 300 | focus ring |
+| `ink` | `#1B1530` | `#FFFFFF` | store buttons, Apple sign-in |
+| `like` / `pass` / `super-like` / `boost` / `gold` | `#10B981` / `#F43F5E` / `#3B82F6` / `#A855F7` / `#F5B83D` | same | swipe actions, Boost, Gold / Platinum |
+| `plum-50 … plum-900` | `#F5F0FF … #26124F` | 50/100 darkened | chips, badges |
 
-White cards, `rounded-2xl` (radius 1rem in the member scopes, 0.5rem in the
-admin console), round action buttons. The swipe colours are icon colours on
-white buttons, never text colours: text that carries meaning uses
-`success` / `destructive` / `info`, which are AA-contrast shades of the same
-hues. Two scopes: `.theme-app` (public + member app, Karla) and `.theme-admin`
-(admin console, Source Sans 3); `.dark` flips both.
+Radius 1rem (cards `rounded-xl` = 24px, inputs 14px, buttons pill) in the
+member scope, 0.625rem in the admin console. Fonts: Plus Jakarta Sans Variable
+for UI, Fraunces Variable (`font-display`) for display headings, both from
+`@fontsource-variable/*`; the admin console uses the same fonts. Swipe colours
+are icon / fill colours, never text colours: text that carries meaning uses
+`success` / `destructive` / `info`, AA-contrast shades of the same hues.
+
+Two scopes: `.theme-app` (public + member app) and `.theme-admin` (admin
+console, denser); `.dark` flips both. Control heights come from scope tokens
+(`--control-h-sm` / `--control-h` / `--control-h-lg`): 38 / 48 / 52px in the
+member scope, 32 / 36 / 40px in admin. A `theme-admin:` Tailwind variant tunes
+shared components for the console.
+
+### Base components (`apps/web/components/ui`)
+
+- **Button** variants: `primary` (brand gradient, one per screen), `plum`
+  (plum gradient), `outline` (the mockup's "ghost": card fill, 1.5px border,
+  plum border on hover), `ghost` (borderless, icon buttons), `store` (ink tile
+  for App Store / Google Play, with `size="store"`, 52px), `default` (flat
+  plum, dense UI), `secondary`, `destructive`, `link`. All are pills with a
+  3px plum focus ring. Sizes `sm` 38px, `default` 48px, `lg` 52px.
+- **Input / Textarea / Select**: 52px inputs (48px selects), 1.5px border,
+  14px radius, plum border and 4px soft plum ring on focus.
+- **PinInput**: separate 48×58px boxes, 10px gap, large digits.
+- **Chip**: 30px pill; `selected` switches to plum 50 / plum 700.
+

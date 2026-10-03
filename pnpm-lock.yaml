@@ -612,10 +612,10 @@ importers:
 
   apps/web:
     dependencies:
-      '@fontsource-variable/karla':
+      '@fontsource-variable/fraunces':
         specifier: ^5.3.0
         version: 5.3.0
-      '@fontsource-variable/source-sans-3':
+      '@fontsource-variable/plus-jakarta-sans':
         specifier: ^5.3.0
         version: 5.3.0
       '@graphql-typed-document-node/core':
@@ -4325,12 +4325,12 @@ packages:
       - vue
     dev: false
 
-  /@fontsource-variable/karla@5.3.0:
-    resolution: {integrity: sha512-CypH/IGhvpU0I4sue6YG+ZDyx5heglFJAiU2NClTkKOh+jsqjZ7AAgWKGG59+X1dGCN/9L4BLLacCXD7TBBETA==}
+  /@fontsource-variable/fraunces@5.3.0:
+    resolution: {integrity: sha512-9BYGySn4AHEJdgp9Z28tQ3X+laJMEOITXkQarZXeloWQZDq5oOvXJ3kDA8c7MGIfpogIaZfjrQBqmda8POOCKA==}
     dev: false
 
-  /@fontsource-variable/source-sans-3@5.3.0:
-    resolution: {integrity: sha512-dpi0GZk7EQe2tYpg6Q0Fx0OmUgnuGu+0rHPgtXqtKhglYmJuP7jZ12Mu1uN+NfRaJRY1Emn8AQJEWzmoZ4wa9g==}
+  /@fontsource-variable/plus-jakarta-sans@5.3.0:
+    resolution: {integrity: sha512-/l/4r0yyWK9JzAlmA0LiYgGgmJe/Gswt4jTJEzr5QhJfwMbvJZDmYWyW0M4X7yCK69BajMVlV/Lx8g7WDc1+sw==}
     dev: false
 
   /@graphql-codegen/add@5.0.3(graphql@16.13.2):

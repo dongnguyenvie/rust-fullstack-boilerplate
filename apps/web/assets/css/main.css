@@ -1,36 +1,44 @@
 /* ==========================================================================
-   Heart Flint — design tokens (single source of truth)
+   Heart Flint — design tokens: "Ember & Plum" (single source of truth)
 
-   Palette from the tinder-expo reference: purple #7444C0, gray #757E90,
-   dark #363636, like green #21D07C, pass red #F06795, super-like blue
-   #3CA3E8, white cards, rounded-2xl, round action buttons.
+   Reference: mockups/heart-flint-redesign.html (sections 01 and 07). Bright
+   plum for navigation, links and selected state; a warm rose → coral → amber
+   gradient for the ONE primary action of a screen; warm canvas instead of cold
+   grey; deep plum ink instead of pure black. Semantic hues only for like /
+   pass / super like / boost / gold.
 
    Three tiers:
-     TIER 1  Primitives   — raw hex ramps (purple / neutral / action / status).
-                            Only this file may reference them.
-     TIER 2  Semantic     — the shadcn token set (+ success/warning/info and the
-                            swipe actions like/pass/super-like). The ONLY tier
-                            components may use, via Tailwind utilities
-                            (bg-primary, text-muted-foreground, text-like, …).
-     TIER 3  Scopes       — .theme-app (public pages + member app, Karla,
-                            rounded) and .theme-admin (admin console, Source
-                            Sans 3, denser). Each overrides the SAME semantic
-                            variable set; `.dark` on <html> flips both.
+     TIER 1  Primitives   — raw hex ramps (plum / ember / warm neutral / action /
+                            status). Only this file may reference them, except
+                            the plum ramp, exposed as bg-plum-50 … for chips.
+     TIER 2  Semantic     — the shadcn token set (+ success/warning/info, the
+                            swipe actions like/pass/super-like/boost/gold and
+                            soft-foreground for secondary body copy). The ONLY
+                            tier components may use, via Tailwind utilities
+                            (bg-primary, text-muted-foreground, text-like, …),
+                            plus the gradient utilities bg-brand, bg-plum and
+                            text-brand.
+     TIER 3  Scopes       — .theme-app (public pages + member app) and
+                            .theme-admin (admin console, denser radius and
+                            controls). Both use Plus Jakarta Sans (UI) with
+                            Fraunces for display headings (font-display);
+                            `.dark` on <html> flips both.
 
-   Contrast: text pairings pass WCAG AA (4.5:1). The swipe-action colours are
-   icon colours on white round buttons, never text colours — use
-   success/destructive/info for text that carries meaning.
+   Contrast: text pairings pass WCAG AA (4.5:1); muted-foreground #7A718B is
+   AA on the canvas. The swipe-action colours are icon / fill colours, never
+   text colours — use success/destructive/info for text that carries meaning.
    Do not hardcode hex or Tailwind palette classes (bg-gray-*) in .vue files.
    ========================================================================== */
 
-@import '@fontsource-variable/karla';
-@import '@fontsource-variable/source-sans-3';
+@import '@fontsource-variable/plus-jakarta-sans';
+@import '@fontsource-variable/fraunces';
 
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import 'overlayscrollbars/overlayscrollbars.css';
 
 @custom-variant dark (&:is(.dark *));
+@custom-variant theme-admin (&:is(.theme-admin *));
 
 /* --------------------------------------------------------------------------
    TIER 2 registration — semantic tokens exposed as Tailwind utilities
@@ -38,21 +46,26 @@
 @theme inline {
   --spacing: 0.25rem;
 
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 6px);
+  --radius-md: calc(var(--radius) - 4px);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-xl: calc(var(--radius) + 8px);
+  --radius-2xl: calc(var(--radius) + 16px);
 
   --font-sans: var(--font-family-app);
   --font-display: var(--font-family-display);
 
-  /* Purple-tinted elevation instead of pure black */
-  --shadow-sm: 0 1px 3px 0 rgb(42 24 73 / 8%), 0 1px 2px -1px rgb(42 24 73 / 8%);
-  --shadow-md: 0 4px 10px -2px rgb(42 24 73 / 10%), 0 2px 4px -2px rgb(42 24 73 / 8%);
-  --shadow-lg: 0 12px 24px -6px rgb(42 24 73 / 14%), 0 4px 8px -4px rgb(42 24 73 / 10%);
+  /* Plum-tinted elevation instead of pure black */
+  --shadow-xs: var(--elevation-xs);
+  --shadow-sm: var(--elevation-sm);
+  --shadow-md: var(--elevation-md);
+  --shadow-lg: var(--elevation-lg);
+  --shadow-brand: var(--elevation-brand);
+  --shadow-plum: var(--elevation-plum);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-soft-foreground: var(--soft-foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
@@ -76,6 +89,17 @@
   --color-like: var(--like);
   --color-pass: var(--pass);
   --color-super-like: var(--super-like);
+  --color-boost: var(--boost);
+  --color-gold: var(--gold);
+  --color-ink: var(--ink);
+  --color-ink-foreground: var(--ink-foreground);
+  --color-plum-50: var(--plum-50);
+  --color-plum-100: var(--plum-100);
+  --color-plum-300: var(--plum-300);
+  --color-plum-500: var(--plum-500);
+  --color-plum-600: var(--plum-600);
+  --color-plum-700: var(--plum-700);
+  --color-plum-900: var(--plum-900);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -94,56 +118,105 @@
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
+/* Gradients: brand = the one primary action per screen; plum = secondary
+   emphasis (own chat bubbles, "plum" buttons). */
+@utility bg-brand {
+  background-image: var(--brand-gradient);
+}
+
+@utility bg-plum {
+  background-image: var(--plum-gradient);
+}
+
+@utility text-brand {
+  background-image: var(--brand-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
 :root {
   /* ------------------------------------------------------------------------
      TIER 1 — primitives
      ------------------------------------------------------------------------ */
-  --neutral-0: #ffffff;
-  --neutral-50: #f7f7f9;
-  --neutral-100: #eff0f3;
-  --neutral-200: #dfe1e6;
-  --neutral-300: #c3c7cf;
-  --neutral-400: #9aa0ac;
-  --neutral-500: #757e90; /* tinder-expo gray */
-  --neutral-600: #5d6473;
-  --neutral-700: #464b56;
-  --neutral-800: #363636; /* tinder-expo dark */
-  --neutral-900: #262626;
-  --neutral-950: #161616;
+  --plum-50: #f5f0ff;
+  --plum-100: #ebe1ff;
+  --plum-300: #b69cff;
+  --plum-500: #7c4dff;
+  --plum-600: #6a35f0; /* brand primary */
+  --plum-700: #5524c9;
+  --plum-900: #26124f;
+  --plum-950: #170a33;
 
-  --purple-50: #f4effb;
-  --purple-100: #e9dff7;
-  --purple-200: #d3bfef;
-  --purple-300: #b497e3;
-  --purple-400: #9469d4;
-  --purple-500: #7444c0; /* brand */
-  --purple-600: #5f35a3;
-  --purple-700: #4b2a82;
-  --purple-800: #3a2165;
-  --purple-900: #2a1849;
-  --purple-950: #1a0f2e;
+  --ember-400: #ff7a59;
+  --ember-500: #ff5a5f;
+  --rose-500: #f43f73;
+  --orange-400: #ff8a3d;
 
-  /* Swipe actions — icon colours, same in every scope and mode */
-  --action-like: #21d07c;
-  --action-pass: #f06795;
-  --action-super-like: #3ca3e8;
+  --warm-0: #ffffff;
+  --warm-50: #fbf8f6; /* canvas */
+  --warm-100: #f6f1ee; /* surface 2 */
+  --warm-200: #ece4df; /* line */
+  --warm-300: #ddd2cb;
+
+  --ink-900: #1b1530; /* text */
+  --ink-700: #4b4360; /* secondary copy */
+  --ink-500: #7a718b; /* muted, AA on canvas */
+
+  --night-950: #0d0a13;
+  --night-900: #110d19; /* dark canvas */
+  --night-800: #1a1424; /* dark surface */
+  --night-700: #221a2f; /* dark surface 2 */
+  --night-600: #2e2540; /* dark line */
+  --night-500: #3d3352;
+  --night-300: #9a90ad;
+  --night-200: #cfc6de;
+  --night-50: #f4f0fa;
+
+  /* Swipe actions — icon / fill colours, same in every scope and mode */
+  --action-like: #10b981;
+  --action-pass: #f43f5e;
+  --action-super-like: #3b82f6;
+  --action-boost: #a855f7;
+  --action-gold: #f5b83d;
 
   /* Status — text-safe shades of the action hues */
-  --green-400: #5fe3a1;
-  --green-600: #127a48;
-  --pink-400: #f0a7c4;
-  --pink-600: #c42b5f;
-  --blue-400: #7cc4f2;
-  --blue-600: #1c6da8;
-  --amber-400: #f2b54a;
-  --amber-600: #9a5b00;
+  --green-300: #86efac;
+  --green-700: #15803d;
+  --red-300: #fda4b8;
+  --red-700: #c81e4b;
+  --blue-300: #93c5fd;
+  --blue-700: #1d4ed8;
+  --amber-300: #fcd57a;
+  --amber-700: #a16207;
+
+  /* Gradients (135°): brand #F43F73 → #FF5A5F → #FF8A3D, plum #6A35F0 → #9B5CFF */
+  --brand-from: var(--rose-500);
+  --brand-via: var(--ember-500);
+  --brand-to: var(--orange-400);
+  --brand-gradient: linear-gradient(135deg, var(--brand-from) 0%, var(--brand-via) 45%, var(--brand-to) 100%);
+  --plum-gradient: linear-gradient(135deg, #6a35f0 0%, #9b5cff 100%);
 
   /* ------------------------------------------------------------------------
      Non-color foundations
      ------------------------------------------------------------------------ */
-  --radius: 1rem; /* rounded-2xl cards in the member app */
-  --font-family-app: 'Karla Variable', 'Karla', system-ui, sans-serif;
-  --font-family-display: 'Karla Variable', 'Karla', system-ui, sans-serif;
+  --radius: 1rem;
+  --font-family-app: 'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-family-display: 'Fraunces Variable', 'Fraunces', 'Plus Jakarta Sans Variable', Georgia, serif;
+
+  /* Control sizes (buttons, inputs). Member-facing: 48–52px touch targets;
+     .theme-admin overrides them denser. Used as h-(--control-h). */
+  --control-h-sm: 2.375rem; /* 38px */
+  --control-h: 3rem; /* 48px */
+  --control-h-lg: 3.25rem; /* 52px */
+  --control-icon: 2.5rem; /* 40px round icon buttons */
+
+  --elevation-xs: 0 1px 2px rgb(27 21 48 / 5%);
+  --elevation-sm: 0 1px 2px rgb(27 21 48 / 6%), 0 1px 1px rgb(27 21 48 / 4%);
+  --elevation-md: 0 10px 30px -12px rgb(27 21 48 / 18%), 0 2px 6px rgb(27 21 48 / 6%);
+  --elevation-lg: 0 30px 60px -20px rgb(85 36 201 / 35%), 0 8px 20px rgb(27 21 48 / 8%);
+  --elevation-brand: 0 10px 24px -10px rgb(244 63 115 / 70%);
+  --elevation-plum: 0 10px 24px -10px rgb(106 53 240 / 60%);
 
   /* Stacking scale — use via z-(--z-modal) (Tailwind v4 has no z namespace) */
   --z-sticky: 30;
@@ -154,82 +227,98 @@
   --z-toast: 80;
 
   /* ------------------------------------------------------------------------
-     TIER 3 — semantic defaults = light (member app)
+     TIER 2 — semantic defaults = light
      ------------------------------------------------------------------------ */
-  --background: var(--neutral-50);
-  --foreground: var(--neutral-800);
-  --card: var(--neutral-0);
-  --card-foreground: var(--neutral-800);
-  --popover: var(--neutral-0);
-  --popover-foreground: var(--neutral-800);
-  --primary: var(--purple-500);
-  --primary-foreground: var(--neutral-0);
-  --secondary: var(--neutral-100);
-  --secondary-foreground: var(--neutral-800);
-  --muted: var(--neutral-100);
-  --muted-foreground: var(--neutral-600);
-  --accent: var(--purple-50);
-  --accent-foreground: var(--purple-700);
-  --destructive: var(--pink-600);
-  --destructive-foreground: var(--neutral-0);
-  --success: var(--green-600);
-  --success-foreground: var(--neutral-0);
-  --warning: var(--amber-600);
-  --warning-foreground: var(--neutral-0);
-  --info: var(--blue-600);
-  --info-foreground: var(--neutral-0);
+  --background: var(--warm-50);
+  --foreground: var(--ink-900);
+  --soft-foreground: var(--ink-700);
+  --card: var(--warm-0);
+  --card-foreground: var(--ink-900);
+  --popover: var(--warm-0);
+  --popover-foreground: var(--ink-900);
+  --primary: var(--plum-600);
+  --primary-foreground: var(--warm-0);
+  --secondary: var(--warm-100);
+  --secondary-foreground: var(--ink-900);
+  --muted: var(--warm-100);
+  --muted-foreground: var(--ink-500);
+  --accent: var(--plum-50);
+  --accent-foreground: var(--plum-700);
+  --destructive: var(--red-700);
+  --destructive-foreground: var(--warm-0);
+  --success: var(--green-700);
+  --success-foreground: var(--warm-0);
+  --warning: var(--amber-700);
+  --warning-foreground: var(--warm-0);
+  --info: var(--blue-700);
+  --info-foreground: var(--warm-0);
   --like: var(--action-like);
   --pass: var(--action-pass);
   --super-like: var(--action-super-like);
-  --border: var(--neutral-200);
-  --input: var(--neutral-300);
-  --ring: var(--purple-500);
-  --chart-1: var(--purple-500);
+  --boost: var(--action-boost);
+  --gold: var(--action-gold);
+  /* Ink surface: store buttons, Apple sign-in. Flips to white in dark. */
+  --ink: var(--ink-900);
+  --ink-foreground: var(--warm-50);
+  --border: var(--warm-200);
+  --input: var(--warm-200);
+  --ring: var(--plum-500);
+  --chart-1: var(--plum-600);
   --chart-2: var(--action-like);
   --chart-3: var(--action-pass);
   --chart-4: var(--action-super-like);
-  --chart-5: var(--amber-400);
-  /* Admin sidebar rail: deep purple in both modes — the console's brand anchor */
-  --sidebar: var(--purple-950);
-  --sidebar-foreground: var(--purple-50);
-  --sidebar-primary: var(--purple-300);
-  --sidebar-primary-foreground: var(--purple-950);
-  --sidebar-accent: var(--purple-800);
-  --sidebar-accent-foreground: var(--neutral-0);
-  --sidebar-border: var(--purple-900);
-  --sidebar-ring: var(--purple-400);
+  --chart-5: var(--action-gold);
+  /* Admin sidebar rail: deep plum in both modes — the console's brand anchor */
+  --sidebar: var(--plum-950);
+  --sidebar-foreground: #f5f0ff; /* literal: .dark re-points --plum-50 */
+  --sidebar-primary: var(--plum-300);
+  --sidebar-primary-foreground: var(--plum-950);
+  --sidebar-accent: var(--plum-900);
+  --sidebar-accent-foreground: var(--warm-0);
+  --sidebar-border: var(--plum-900);
+  --sidebar-ring: var(--plum-500);
 }
 
 /* --------------------------------------------------------------------------
-   TIER 3 — dark (both scopes)
+   TIER 2 — dark (both scopes)
    -------------------------------------------------------------------------- */
 .dark {
-  --background: var(--neutral-950);
-  --foreground: var(--neutral-50);
-  --card: var(--neutral-900);
-  --card-foreground: var(--neutral-50);
-  --popover: var(--neutral-900);
-  --popover-foreground: var(--neutral-50);
-  --primary: var(--purple-300);
-  --primary-foreground: var(--purple-950);
-  --secondary: var(--neutral-800);
-  --secondary-foreground: var(--neutral-50);
-  --muted: var(--neutral-800);
-  --muted-foreground: var(--neutral-300);
-  --accent: var(--purple-900);
-  --accent-foreground: var(--purple-50);
-  --destructive: var(--pink-400);
-  --destructive-foreground: var(--neutral-950);
-  --success: var(--green-400);
-  --success-foreground: var(--neutral-950);
-  --warning: var(--amber-400);
-  --warning-foreground: var(--neutral-950);
-  --info: var(--blue-400);
-  --info-foreground: var(--neutral-950);
-  --border: var(--neutral-800);
-  --input: var(--neutral-700);
-  --ring: var(--purple-300);
-  --chart-1: var(--purple-300);
+  --plum-50: #241a3a;
+  --plum-100: #2c2147;
+
+  --background: var(--night-900);
+  --foreground: var(--night-50);
+  --soft-foreground: var(--night-200);
+  --card: var(--night-800);
+  --card-foreground: var(--night-50);
+  --popover: var(--night-800);
+  --popover-foreground: var(--night-50);
+  --primary: var(--plum-300);
+  --primary-foreground: var(--night-900);
+  --secondary: var(--night-700);
+  --secondary-foreground: var(--night-50);
+  --muted: var(--night-700);
+  --muted-foreground: var(--night-300);
+  --accent: var(--plum-50);
+  --accent-foreground: var(--plum-300);
+  --destructive: var(--red-300);
+  --destructive-foreground: var(--night-900);
+  --success: var(--green-300);
+  --success-foreground: var(--night-900);
+  --warning: var(--amber-300);
+  --warning-foreground: var(--night-900);
+  --info: var(--blue-300);
+  --info-foreground: var(--night-900);
+  --ink: var(--warm-0);
+  --ink-foreground: #120e1a;
+  --border: var(--night-600);
+  --input: var(--night-600);
+  --ring: var(--plum-300);
+  --chart-1: var(--plum-300);
+
+  --elevation-sm: 0 1px 2px rgb(0 0 0 / 30%);
+  --elevation-md: 0 10px 30px -12px rgb(0 0 0 / 60%);
+  --elevation-lg: 0 30px 60px -20px rgb(0 0 0 / 70%);
 }
 
 /* --------------------------------------------------------------------------
@@ -301,13 +390,15 @@
 }
 
 /* --------------------------------------------------------------------------
-   TIER 3 — .theme-admin (admin console: colours inherit :root/.dark; only
-   typography and density differ)
+   TIER 3 — .theme-admin (admin console: colours and fonts inherit :root /
+   .dark; only radius and control density differ)
    -------------------------------------------------------------------------- */
 .theme-admin {
-  --radius: 0.5rem;
-  --font-family-app: 'Source Sans 3 Variable', 'Source Sans 3', system-ui, sans-serif;
-  --font-family-display: 'Source Sans 3 Variable', 'Source Sans 3', system-ui, sans-serif;
+  --radius: 0.625rem;
+  --control-h-sm: 2rem;
+  --control-h: 2.25rem;
+  --control-h-lg: 2.5rem;
+  --control-icon: 2.25rem;
   font-family: var(--font-family-app);
 }
 
@@ -318,6 +409,12 @@
   body {
     @apply bg-background text-foreground;
     font-family: var(--font-family-app);
+    -webkit-font-smoothing: antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.02em;
   }
 }
 

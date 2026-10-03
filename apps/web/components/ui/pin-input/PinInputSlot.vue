@@ -16,6 +16,6 @@ const forwardedProps = useForwardProps(delegatedProps)
   <PinInputInput
     data-slot="pin-input-slot"
     v-bind="forwardedProps"
-    :class="cn('border-input focus:border-ring focus:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:bg-input/30 relative flex size-11 items-center justify-center border-y border-r text-center text-lg font-semibold shadow-xs transition-all outline-none first:rounded-l-md first:border-l last:rounded-r-md focus:z-10 focus:ring-[3px] disabled:cursor-not-allowed', props.class)"
+    :class="cn('border-input bg-card text-foreground focus:border-ring focus:ring-ring/20 aria-invalid:border-destructive aria-invalid:ring-destructive/20 relative flex h-14.5 w-12 items-center justify-center rounded-[calc(var(--radius)-2px)] border-[1.5px] text-center text-2xl font-extrabold transition-[border-color,box-shadow] outline-none focus:z-10 focus:ring-4 disabled:cursor-not-allowed disabled:opacity-60 theme-admin:h-12 theme-admin:w-11 theme-admin:text-xl', props.class)"
   />
 </template>
