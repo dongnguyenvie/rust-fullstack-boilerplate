@@ -3,6 +3,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import type { Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { S3Service } from '@core/s3/s3.service';
+import { storageKeys } from '@core/s3/storage-keys';
 import { SAFETY_RULES } from '../safety.constants';
 
 /** An object referenced by evidence; `key` is the evidence copy when `copied`, else the original. */
@@ -48,8 +49,6 @@ export interface EvidenceSnapshot {
   chatSnapshot: ChatSnapshot | null;
 }
 
-const EVIDENCE_PREFIX = 'evidence';
-
 /**
  * SAF-12, SAF-13: what a report keeps. Taken before the report blocks the pair
  * so nothing is closed yet; photos are copied under `evidence/` so a photo
@@ -66,7 +65,7 @@ export class ReportEvidenceService {
   ) {}
 
   async snapshot(reportedId: string, conversationId: string | null): Promise<EvidenceSnapshot> {
-    const folder = `${EVIDENCE_PREFIX}/${randomUUID()}`;
+    const folder = storageKeys.evidenceFolder(randomUUID());
     const [profileSnapshot, chatSnapshot] = await Promise.all([
       this.profile(reportedId, folder),
       conversationId ? this.chat(conversationId, folder) : null,

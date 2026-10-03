@@ -48,12 +48,9 @@ export class RekognitionFaceVerificationProvider implements FaceVerificationProv
     return { provider: this.name, faces, similarity };
   }
 
-  /** EXIF-free JPEG of at most 2048 px, read through a signed URL (works with MinIO and S3). */
+  /** EXIF-free JPEG of at most 2048 px, read through `S3Service` (works with MinIO and S3). */
   private async bytes({ storageKey, bucket }: StoredImage): Promise<Buffer> {
-    const { url } = await this.s3.createPresignedDownloadUrl({ key: storageKey, bucket, expiresIn: 120 });
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(`Reading ${storageKey} failed with HTTP ${response.status}`);
-    return screeningJpeg(Buffer.from(await response.arrayBuffer()), SCREENING_DEFAULTS.maxSidePx);
+    return screeningJpeg(await this.s3.getObjectBytes(storageKey, bucket), SCREENING_DEFAULTS.maxSidePx);
   }
 
   private getClient(): RekognitionClient {

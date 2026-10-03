@@ -4,6 +4,8 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { FileFeatureType } from '@repo/core';
 import type { Photo, Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
+import { S3Service } from '@core/s3/s3.service';
+import { storageKeys } from '@core/s3/storage-keys';
 import { FilesService } from '@modules/files/files.service';
 import { PhotoOutput } from './dtos/photo.dto';
 import { CreatePhotoUploadInput, ConfirmPhotoUploadInput } from './dtos/photo-upload.dto';
@@ -41,6 +43,7 @@ export class PhotosService {
     private readonly files: FilesService,
     private readonly config: ConfigService,
     private readonly events: EventEmitter2,
+    private readonly s3: S3Service,
   ) {}
 
   async createUpload(userId: string, input: CreatePhotoUploadInput) {
@@ -172,6 +175,7 @@ export class PhotosService {
       // The files orphan cleanup removes the storage object in the background.
       await this.files.release(photo.fileId, tx);
     });
+    await this.deleteBlur(userId, photoId);
     return true;
   }
 
@@ -181,11 +185,13 @@ export class PhotosService {
    * owner already deleted it.
    */
   async removeRejected(photoId: string): Promise<boolean> {
-    return this.prisma.$transaction(async (tx) => {
+    let ownerId: string | null = null;
+    const removedPhoto = await this.prisma.$transaction(async (tx) => {
       const photo = await tx.photo.findFirst({
         where: { id: photoId, deletedAt: null, moderationStatus: PhotoModerationStatus.REJECTED },
       });
       if (!photo) return false;
+      ownerId = photo.userId;
       await this.lockMember(tx, photo.userId);
       const removed = await tx.photo.updateMany({ where: { id: photo.id, deletedAt: null }, data: { deletedAt: new Date() } });
       if (!removed.count) return false;
@@ -193,6 +199,13 @@ export class PhotosService {
       await this.files.release(photo.fileId, tx);
       return true;
     });
+    if (removedPhoto && ownerId) await this.deleteBlur(ownerId, photoId);
+    return removedPhoto;
+  }
+
+  /** Best-effort: the blurred 'Likes You' copy dies with its photo (it is remade on demand). */
+  private async deleteBlur(userId: string, photoId: string): Promise<void> {
+    await this.s3.deleteObject(storageKeys.blur(userId, photoId)).catch(() => undefined);
   }
 
   /** All of the owner's photos, every status, in order (PRO-25). */

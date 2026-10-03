@@ -1,3 +1,4 @@
+import { normalizeKeyPrefix } from '../s3/storage-keys';
 import { publicWebOrigin } from './public-web-url';
 
 // Typed configuration factory — all env vars in one place
@@ -147,7 +148,7 @@ export const configuration = () => {
       presignTtlS: parseInt(process.env.S3_PRESIGN_TTL_S || '900', 10),
       // Prepended to every object key so dev machines can share one bucket
       // (`dev/<name>/`). Normalised to end with a single `/`; empty = no prefix.
-      keyPrefix: (process.env.S3_KEY_PREFIX || '').replace(/^\/+|\/+$/g, '').replace(/(.)$/, '$1/'),
+      keyPrefix: normalizeKeyPrefix(process.env.S3_KEY_PREFIX),
     },
     env: {
       isProduction: appEnv === 'production',

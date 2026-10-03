@@ -7,6 +7,7 @@ import type { Queue } from 'bullmq';
 import type { PhotoReview, Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { S3Service } from '@core/s3/s3.service';
+import { storageKeys } from '@core/s3/storage-keys';
 import { JOB_NAMES, QUEUE_NAMES } from '@modules/@queue/core';
 import type { ClientMeta } from '@modules/auth/services/session.service';
 import { CHAT_EVENTS, type ChatPhotoPendingEvent } from '@modules/chats/chats.constants';
@@ -47,7 +48,6 @@ import { QueueClaimsService } from './queue-claims.service';
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
-const HELD_PREFIX = 'moderation/rejected';
 /** A screening younger than this is left to the normal path before the sweep steps in. */
 const SWEEP_MIN_AGE_MS = 60 * 1000;
 
@@ -587,7 +587,7 @@ export class PhotoScreeningService {
   /** Copies a rejected image under `moderation/rejected/`, where neither the owner nor the file cleanup removes it. */
   private async hold(review: PhotoReview): Promise<void> {
     if (review.heldKey) return;
-    const heldKey = `${HELD_PREFIX}/${review.id}`;
+    const heldKey = storageKeys.heldRejection(review.id);
     await this.s3.copyObject(review.storageKey, review.bucket, heldKey, review.bucket);
     await this.prisma.photoReview.update({ where: { id: review.id }, data: { heldKey } });
   }

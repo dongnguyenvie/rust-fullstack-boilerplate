@@ -11,8 +11,8 @@ import type { PhotoScreeningProvider, ScreeningInput, ScreeningResult } from './
  * plus `DetectFaces` when asked (MOD-5).
  *
  * The job normally passes the image as an EXIF-free JPEG of at most 2048 px
- * (under the 5 MB `Bytes` limit). Without it the object is read through a
- * signed URL, so the same code works with MinIO in development and S3 in
+ * (under the 5 MB `Bytes` limit). Without it the object is read through
+ * `S3Service`, so the same code works with MinIO in development and S3 in
  * production; when it cannot be decoded and the bucket is on AWS, Rekognition
  * reads it from S3 directly.
  */
@@ -45,17 +45,14 @@ export class RekognitionProvider implements PhotoScreeningProvider {
   }
 
   private async image({ storageKey, bucket }: ScreeningInput): Promise<Image> {
-    const { url } = await this.s3.createPresignedDownloadUrl({ key: storageKey, bucket, expiresIn: 120 });
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(`Reading ${storageKey} failed with HTTP ${response.status}`);
-    const raw = Buffer.from(await response.arrayBuffer());
+    const raw = await this.s3.getObjectBytes(storageKey, bucket);
     try {
       return { Bytes: await screeningJpeg(raw, SCREENING_DEFAULTS.maxSidePx) };
     } catch (error) {
       if (raw.length <= SCREENING_DEFAULTS.maxBytes) return { Bytes: raw };
       if (this.config.get<string>('storage.endpoint')) throw error;
       this.logger.warn(`Re-encoding ${storageKey} failed, screening from S3: ${(error as Error).message}`);
-      return { S3Object: { Bucket: bucket, Name: storageKey } };
+      return { S3Object: this.s3.s3ObjectRef(storageKey, bucket) };
     }
   }
 

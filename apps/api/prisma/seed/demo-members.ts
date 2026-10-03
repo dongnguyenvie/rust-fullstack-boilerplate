@@ -17,6 +17,7 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { FileFeatureType, FileStatus, Gender, INTERESTS, LookingFor } from '@repo/core';
 import * as dotenv from 'dotenv';
 import { PrismaClient } from '../../src/modules/@core/prisma/generated';
+import { normalizeKeyPrefix } from '../../src/modules/@core/s3/storage-keys';
 
 dotenv.config();
 
@@ -30,8 +31,7 @@ const CENTRES = (process.env.SEED_DEMO_CENTRES ?? '10.7769,106.7009;21.0285,105.
   .filter(([lat, lng]) => Number.isFinite(lat) && Number.isFinite(lng));
 
 const BUCKET = process.env.S3_BUCKET ?? '';
-// Same normalisation as storage.keyPrefix in configuration.ts.
-const KEY_PREFIX = (process.env.S3_KEY_PREFIX || '').replace(/^\/+|\/+$/g, '').replace(/(.)$/, '$1/');
+const KEY_PREFIX = normalizeKeyPrefix(process.env.S3_KEY_PREFIX);
 const s3 = new S3Client({
   region: process.env.S3_REGION || 'us-east-1',
   endpoint: process.env.S3_ENDPOINT || undefined,

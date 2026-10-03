@@ -26,6 +26,11 @@ export class S3Service implements OnModuleDestroy {
     return `${this.config.get<string>('storage.keyPrefix') ?? ''}${key}`;
   }
 
+  /** `S3Object` reference for AWS services that read the object themselves (Rekognition). */
+  s3ObjectRef(key: string, bucket = this.getBucket()) {
+    return { Bucket: bucket, Name: this.objectKey(key) };
+  }
+
   getPublicUrl(key: string, bucket = this.getBucket()): string {
     const endpoint =
       this.config.get<string>('storage.publicUrl') || this.config.get<string>('storage.endpoint');

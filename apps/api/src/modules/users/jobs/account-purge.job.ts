@@ -3,6 +3,7 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { MemberStatus } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { S3Service } from '@core/s3/s3.service';
+import { storageKeys } from '@core/s3/storage-keys';
 import { USER_EVENTS, type UserLifecycleEvent } from '../users.constants';
 import { AccountDeletionService } from '../services/account-deletion.service';
 import { DataExportService } from '../services/data-export.service';
@@ -50,6 +51,11 @@ export class AccountPurgeJob {
     const files = await this.prisma.file.findMany({ where: { ownerUserId: userId }, select: { id: true, key: true, bucket: true } });
     for (const file of files) {
       await this.s3.deleteObject(file.key, file.bucket);
+    }
+    // Derived blurred copies hold no File row; their keys come from the member's photo ids.
+    const photos = await this.prisma.photo.findMany({ where: { userId }, select: { id: true } });
+    for (const photo of photos) {
+      await this.s3.deleteObject(storageKeys.blur(userId, photo.id));
     }
 
     await this.prisma.$transaction(async (tx) => {

@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { DELETABLE_FILE_STATUSES, FileFeatureType, FileStatus, PROFILE_VIDEO_LIMITS } from '@repo/core';
 import { PrismaService } from '../@core/prisma/prisma.service';
 import { S3Service } from '../@core/s3/s3.service';
+import { storageKeys } from '../@core/s3/storage-keys';
 import type { File as FileRecord, Prisma } from '../@core/prisma/generated';
 import { CreatePresignedUploadInput, FileOutput, PHOTO_TYPES } from './files.dto';
 
@@ -50,7 +51,7 @@ export class FilesService {
     // Chat photos and selfies stay private (presigned reads); profile photos follow the input flag.
     const isPublic = PRIVATE_FEATURES.includes(input.featureType) ? false : (input.isPublic ?? false);
     const presigned = await this.s3.createPresignedUploadUrl({
-      folder: `files/${userId}/${input.featureType.toLowerCase()}${input.folder ? `/${input.folder}` : ''}`,
+      folder: storageKeys.fileFolder(userId, input.featureType, input.folder),
       filename: input.filename,
       contentType: input.contentType,
       contentLength: input.fileSize,

@@ -312,7 +312,7 @@ export class MatchesService implements OnModuleInit {
       const previews: LikePreview[] = await Promise.all(
         tiles.map(async (r) => {
           const main = photos.get(r.swiper_id)?.[0];
-          return { imageUrl: main ? await this.blur.previewUrl({ id: main.id, storageKey: main.storageKey, bucket: main.bucket }) : null };
+          return { imageUrl: main ? await this.blur.previewUrl(r.swiper_id, { id: main.id, storageKey: main.storageKey, bucket: main.bucket }) : null };
         }),
       );
       return { count: rows.length, previews, profiles: [], nextCursor: null, unlocked: false };

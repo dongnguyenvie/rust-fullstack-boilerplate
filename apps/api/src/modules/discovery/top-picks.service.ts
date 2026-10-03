@@ -174,7 +174,7 @@ export class TopPicksService implements OnApplicationBootstrap {
     const locked = await Promise.all(
       hidden.map(async (id) => {
         const main = photos.get(id)?.[0];
-        return { imageUrl: main ? await this.blur.previewUrl({ id: main.id, storageKey: main.storageKey, bucket: main.bucket }) : null };
+        return { imageUrl: main ? await this.blur.previewUrl(id, { id: main.id, storageKey: main.storageKey, bucket: main.bucket }) : null };
       }),
     );
     return { cards, locked, total: cards.length + locked.length, unlocked, refreshesAt, paused: false };

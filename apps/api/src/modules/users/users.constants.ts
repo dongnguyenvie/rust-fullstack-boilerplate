@@ -80,5 +80,4 @@ export const DATA_EXPORT = {
   ttlDays: 7,
   /** ACC-143: lifetime of the storage URL handed out per download. */
   downloadUrlTtlS: 5 * 60,
-  keyPrefix: 'exports',
 } as const;

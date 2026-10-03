@@ -6,6 +6,7 @@ import {
 } from '@aws-sdk/client-rekognition';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { S3Service } from '@core/s3/s3.service';
 import { SCREENING_DEFAULTS, VIDEO_SCREENING_RULES, VideoScreeningProviderName } from '../moderation.constants';
 import type { ScreeningLabel, ScreeningResult } from './photo-screening.provider';
 import type { VideoScreeningInput, VideoScreeningProvider } from './video-screening.provider';
@@ -23,12 +24,15 @@ export class RekognitionVideoProvider implements VideoScreeningProvider {
   readonly name = VideoScreeningProviderName.REKOGNITION;
   private client: RekognitionClient | null = null;
 
-  constructor(private readonly config: ConfigService) {}
+  constructor(
+    private readonly config: ConfigService,
+    private readonly s3: S3Service,
+  ) {}
 
   async screen({ storageKey, bucket }: VideoScreeningInput): Promise<ScreeningResult> {
     const started = await this.getClient().send(
       new StartContentModerationCommand({
-        Video: { S3Object: { Bucket: bucket, Name: storageKey } },
+        Video: { S3Object: this.s3.s3ObjectRef(storageKey, bucket) },
         MinConfidence: SCREENING_DEFAULTS.reviewAt,
       }),
     );

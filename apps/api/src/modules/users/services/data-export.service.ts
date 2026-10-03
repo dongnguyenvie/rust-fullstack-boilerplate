@@ -11,6 +11,7 @@ import { Locale } from '@repo/core';
 import { EMAIL_SERVICE, IEmailService } from '@core/email/email.service.interface';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { S3Service } from '@core/s3/s3.service';
+import { storageKeys } from '@core/s3/storage-keys';
 import { JOB_NAMES, QUEUE_NAMES } from '@modules/@queue/core';
 import { UserError } from '../errors/user-error';
 import { DATA_EXPORT, DataExportStatus, USER_ERRORS } from '../users.constants';
@@ -105,7 +106,7 @@ export class DataExportService {
     try {
       await this.writeZip(row.userId, zipPath);
       const { size } = await stat(zipPath);
-      const key = `${DATA_EXPORT.keyPrefix}/${row.userId}/${exportId}.zip`;
+      const key = storageKeys.dataExport(row.userId, exportId);
       const bucket = this.s3.getBucket();
       await this.s3.putObjectStream(key, createReadStream(zipPath), 'application/zip', size, bucket);
 
