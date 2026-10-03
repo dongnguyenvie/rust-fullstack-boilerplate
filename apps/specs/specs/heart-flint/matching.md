@@ -65,6 +65,14 @@ owned by `chats`). Principles: [P2, P3, P4, P5, P7](/specs/heart-flint/_index).
      ordered by `created_at` descending. Shown as a horizontal row of photos.
   2. **Messages** — active matches with ≥ 1 message, ordered by the latest
      message time descending.
+  Mobile look (Ember & Plum, mockup section 05): a "Matches" title with a round
+  Safety Center button (`/safety`); new matches as 66 px photos with a rose countdown
+  ring (MAT-67), led by the gold likes-you tile; conversation rows with a green dot for
+  a recently active member and a brand-gradient unread badge. The Matches tab icon
+  carries a rose badge with the number of new matches the app knows of (`isNew`), the
+  Chat tab the unread count (CHA-20). "It's a match" (MAT-11) is a plum-to-rose
+  gradient with "You and {name}", the overlapping photos, a gradient "Send a message"
+  and an outlined "Keep swiping".
 - **MAT-21** Item fields: `matchId`, `conversationId`, other member's `userId`,
   `firstName`, `mainPhotoUrl`, `createdAt`, `isNew` (my `seen_at` is null); in
   Messages also `lastMessage` (≤ 100 characters; a photo reads "📷 Photo"),

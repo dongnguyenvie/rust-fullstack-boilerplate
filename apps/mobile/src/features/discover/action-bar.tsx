@@ -1,16 +1,50 @@
 import { Heart, RotateCcw, Star, X } from 'lucide-react-native';
-import { ActivityIndicator, View } from 'react-native';
+import type { ReactNode } from 'react';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
+import { GOLD, LIKE, PASS, SUPER_LIKE } from '@/features/profile-card';
+import { cn } from '@/lib/utils';
 import type { Direction } from './use-deck';
 
-const REWIND = '#F5B748';
-const PASS = '#F06795';
-const SUPER_LIKE = '#3CA3E8';
-const LIKE = '#21D07C';
+/** Mockup `.act.s` / `.act.l`: 46 and 62 px. */
+const SMALL = 46;
+const LARGE = 62;
+const SHADOW = { shadowColor: '#1B1530', shadowOpacity: 0.18, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, elevation: 6 } as const;
 
-/** Round buttons under the deck: rewind, pass, super like (with what is left today), like. */
+/** One round white (dark: surface) button with a semantic-coloured icon. */
+export function RoundAction({
+  size,
+  label,
+  onPress,
+  disabled,
+  children,
+}: {
+  size: 'sm' | 'lg';
+  label: string;
+  onPress?: () => void;
+  disabled?: boolean;
+  children: ReactNode;
+}) {
+  const side = size === 'lg' ? LARGE : SMALL;
+  return (
+    <Pressable
+      className={cn('items-center justify-center rounded-full bg-card active:scale-95', disabled && 'opacity-50')}
+      style={[{ width: side, height: side }, SHADOW]}
+      onPress={onPress}
+      disabled={disabled}
+      role="button"
+      accessibilityLabel={label}
+    >
+      {children}
+    </Pressable>
+  );
+}
+
+/**
+ * Round buttons under the deck (mockup section 04): rewind (gold), pass (large), super like with
+ * what is left today, like (large), then `boost` when given (the Boost button with its countdown ring).
+ */
 export function ActionBar({
   onSwipe,
   onRewind,
@@ -18,6 +52,7 @@ export function ActionBar({
   rewinding,
   disabled,
   showRewind = true,
+  boost,
 }: {
   onSwipe: (direction: Direction) => void;
   onRewind?: () => void;
@@ -26,34 +61,36 @@ export function ActionBar({
   rewinding?: boolean;
   disabled?: boolean;
   showRewind?: boolean;
+  boost?: ReactNode;
 }) {
   const { t } = useTranslation();
   return (
-    <View className="flex-row items-center justify-center gap-5">
+    <View className="flex-row items-center justify-center gap-3.5">
       {showRewind ? (
-        <Button variant="superLike" size="icon" onPress={onRewind} disabled={rewinding} accessibilityLabel={t('discover.rewind')}>
-          {rewinding ? <ActivityIndicator color={REWIND} /> : <RotateCcw size={22} color={REWIND} />}
-        </Button>
+        <RoundAction size="sm" onPress={onRewind} disabled={rewinding} label={t('discover.rewind')}>
+          {rewinding ? <ActivityIndicator color={GOLD} /> : <RotateCcw size={22} color={GOLD} strokeWidth={2.6} />}
+        </RoundAction>
       ) : null}
-      <Button variant="pass" size="action" onPress={() => onSwipe('left')} disabled={disabled} accessibilityLabel={t('discover.pass')}>
-        <X size={32} color={PASS} />
-      </Button>
+      <RoundAction size="lg" onPress={() => onSwipe('left')} disabled={disabled} label={t('discover.pass')}>
+        <X size={30} color={PASS} strokeWidth={3} />
+      </RoundAction>
       <View>
-        <Button variant="superLike" size="icon" onPress={() => onSwipe('up')} disabled={disabled} accessibilityLabel={t('discover.superLike')}>
-          <Star size={24} color={SUPER_LIKE} fill={superLikesRemaining === 0 ? 'transparent' : SUPER_LIKE} />
-        </Button>
+        <RoundAction size="sm" onPress={() => onSwipe('up')} disabled={disabled} label={t('discover.superLike')}>
+          <Star size={22} color={SUPER_LIKE} fill={superLikesRemaining === 0 ? 'transparent' : SUPER_LIKE} />
+        </RoundAction>
         {superLikesRemaining != null ? (
           <View
-            className="absolute -right-1 -top-1 min-w-5 items-center rounded-full bg-super-like px-1"
+            className="absolute -right-1 -top-1 h-[18px] min-w-[18px] items-center justify-center rounded-full bg-superlike px-1"
             aria-label={t('discover.superLikesLeft', { count: superLikesRemaining })}
           >
-            <Text className="text-xs font-bold text-white">{superLikesRemaining}</Text>
+            <Text className="text-[10px] font-extrabold text-white">{superLikesRemaining}</Text>
           </View>
         ) : null}
       </View>
-      <Button variant="like" size="action" onPress={() => onSwipe('right')} disabled={disabled} accessibilityLabel={t('discover.like')}>
-        <Heart size={32} color={LIKE} fill={LIKE} />
-      </Button>
+      <RoundAction size="lg" onPress={() => onSwipe('right')} disabled={disabled} label={t('discover.like')}>
+        <Heart size={30} color={LIKE} fill={LIKE} />
+      </RoundAction>
+      {boost}
     </View>
   );
 }

@@ -10,12 +10,12 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { useUpdateLocation } from '@/features/onboarding';
 
-const BRAND = '#7444C0';
+const BRAND = '#7C4DFF';
 
 function StateView({ icon, title, body, children }: { icon: ReactNode; title: string; body?: string; children?: ReactNode }) {
   return (
     <View className="flex-1 items-center justify-center gap-3 px-8">
-      <View className="size-24 items-center justify-center rounded-full bg-brand/10">{icon}</View>
+      <View className="size-24 items-center justify-center rounded-full bg-accent">{icon}</View>
       <Text className="text-center text-2xl font-extrabold">{title}</Text>
       {body ? <Text className="text-center text-muted-foreground">{body}</Text> : null}
       <View className="w-full gap-2 pt-3">{children}</View>

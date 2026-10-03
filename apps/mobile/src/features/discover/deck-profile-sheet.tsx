@@ -41,7 +41,7 @@ export function DeckProfileSheet({
           aria-label={t('discover.closeProfile')}
           hitSlop={8}
         >
-          <ChevronDown size={22} color="#363636" />
+          <ChevronDown size={22} color="#1B1530" />
         </Pressable>
         <View className="absolute inset-x-0 bottom-10">
           <ActionBar onSwipe={onSwipe} superLikesRemaining={superLikesRemaining} showRewind={false} />

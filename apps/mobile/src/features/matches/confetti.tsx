@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming, type SharedValue } from 'react-native-reanimated';
 
-const COLORS = ['#21D07C', '#F06795', '#3CA3E8', '#F5B748', '#FFFFFF'];
+const COLORS = ['#10B981', '#F43F5E', '#3B82F6', '#F5B83D', '#FFFFFF'];
 const PIECES = 36;
 
 type Piece = { x: number; size: number; color: string; delay: number; duration: number; spin: number; sway: number };

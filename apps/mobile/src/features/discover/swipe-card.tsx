@@ -15,7 +15,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 import { Text } from '@/components/ui/text';
-import { ProfileCard } from '@/features/profile-card';
+import { LIKE, PASS, ProfileCard, SUPER_LIKE } from '@/features/profile-card';
 import { cn } from '@/lib/utils';
 import type { DeckCard, Direction } from './use-deck';
 
@@ -25,9 +25,6 @@ const FLY_MS = 260;
 const DISTANCE = 0.28;
 const VELOCITY = 900;
 const MAX_ROTATION = 12;
-const LIKE = '#21D07C';
-const PASS = '#F06795';
-const SUPER_LIKE = '#3CA3E8';
 
 export type SwipeCardHandle = {
   /** Animate the card out as a gesture would (action buttons, full profile). */
@@ -38,8 +35,8 @@ const haptic = () => void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
 
 function Stamp({ label, className, color, style }: { label: string; className: string; color: string; style: object }) {
   return (
-    <Animated.View pointerEvents="none" className={cn('absolute rounded-lg border-4 px-3 py-1', className)} style={[{ borderColor: color }, style]}>
-      <Text className="text-4xl font-extrabold tracking-widest" style={{ color }}>{label}</Text>
+    <Animated.View pointerEvents="none" className={cn('absolute rounded-[10px] border-[3px] px-3 py-1.5', className)} style={[{ borderColor: color }, style]}>
+      <Text className="text-[28px] font-extrabold leading-8 tracking-widest" style={{ color }}>{label}</Text>
     </Animated.View>
   );
 }
@@ -140,11 +137,11 @@ export function SwipeCard({
   }));
   const likeStyle = useAnimatedStyle(() => ({
     opacity: interpolate(x.value, [0, width * DISTANCE], [0, 1], Extrapolation.CLAMP),
-    transform: [{ rotate: '-15deg' }],
+    transform: [{ rotate: '-14deg' }],
   }));
   const nopeStyle = useAnimatedStyle(() => ({
     opacity: interpolate(x.value, [-width * DISTANCE, 0], [1, 0], Extrapolation.CLAMP),
-    transform: [{ rotate: '15deg' }],
+    transform: [{ rotate: '14deg' }],
   }));
   const superStyle = useAnimatedStyle(() => ({
     opacity: interpolate(-y.value, [0, height * DISTANCE * 0.6], [0, 1], Extrapolation.CLAMP) * (Math.abs(x.value) < -y.value ? 1 : 0),
@@ -156,13 +153,13 @@ export function SwipeCard({
       <Animated.View className="absolute inset-0" style={cardStyle}>
         <ProfileCard profile={card} onOpen={onOpen} className="aspect-auto h-full" />
         {card.superLikedYou ? (
-          <View pointerEvents="none" className="absolute left-4 top-6 flex-row items-center gap-1 rounded-full bg-super-like px-3 py-1">
+          <View pointerEvents="none" className="absolute left-3 top-6 flex-row items-center gap-1 rounded-full bg-superlike px-3 py-1">
             <Star size={14} color="#FFFFFF" fill="#FFFFFF" />
             <Text className="text-sm font-bold text-white">{t('discover.superLikedYou')}</Text>
           </View>
         ) : null}
-        <Stamp label={t('discover.stamps.like')} className="left-6 top-14" color={LIKE} style={likeStyle} />
-        <Stamp label={t('discover.stamps.nope')} className="right-6 top-14" color={PASS} style={nopeStyle} />
+        <Stamp label={t('discover.stamps.like')} className="left-[18px] top-[46px]" color={LIKE} style={likeStyle} />
+        <Stamp label={t('discover.stamps.nope')} className="right-[18px] top-[46px]" color={PASS} style={nopeStyle} />
         <Stamp label={t('discover.stamps.superLike')} className="bottom-40 self-center" color={SUPER_LIKE} style={superStyle} />
       </Animated.View>
     </GestureDetector>

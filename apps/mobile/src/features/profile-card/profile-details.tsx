@@ -13,7 +13,7 @@ import { PhotoPager, RecentlyActive } from './profile-card';
 import { ArtistGrid, PromptCard, TrackRow } from './profile-extras';
 import type { CardProfile } from './types';
 
-const ICON = '#757E90';
+const ICON = '#7A718B';
 
 function InfoRow({ icon, children }: { icon: ReactNode; children: string }) {
   return (
@@ -173,7 +173,7 @@ export function ProfileSheet({ profile, open, onClose }: { profile: CardProfile;
           aria-label={t('profileCard.close')}
           hitSlop={8}
         >
-          <X size={20} color="#363636" />
+          <X size={20} color="#1B1530" />
         </Pressable>
       </SafeAreaView>
     </Modal>

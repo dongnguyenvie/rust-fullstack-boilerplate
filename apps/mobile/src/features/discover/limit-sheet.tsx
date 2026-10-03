@@ -13,7 +13,7 @@ export type LimitKind = 'likes' | 'superLikes' | 'rewind';
 
 const ICON = { likes: Heart, superLikes: Star, rewind: RotateCcw };
 const ENTRY: Record<LimitKind, PaywallEntry> = { likes: 'like_limit', superLikes: 'super_like_limit', rewind: 'rewind' };
-const COLOR = { likes: '#21D07C', superLikes: '#3CA3E8', rewind: '#F5B748' };
+const COLOR = { likes: '#10B981', superLikes: '#3B82F6', rewind: '#F5B83D' };
 
 /**
  * Limit reached: a live countdown to the reset and the upgrade pitch that leads to the paywall.
@@ -48,7 +48,7 @@ export function LimitSheet({
         {shown !== 'rewind' && left > 0 ? (
           <View className="items-center gap-1 py-2">
             <Text className="text-sm uppercase text-muted-foreground">{t('discover.limits.resetsIn')}</Text>
-            <Text className="text-4xl font-extrabold text-brand" style={{ fontVariant: ['tabular-nums'] }}>
+            <Text className="text-4xl font-extrabold text-primary" style={{ fontVariant: ['tabular-nums'] }}>
               {formatCountdown(left)}
             </Text>
           </View>

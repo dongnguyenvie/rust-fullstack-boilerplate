@@ -7,8 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Text } from '@/components/ui/text';
 
-const BRAND = '#7444C0';
-const MUTED = '#757E90';
+const BRAND = '#7C4DFF';
+const MUTED = '#7A718B';
 const DISMISS_KEY = 'hf.videoCallBanner.dismissed.';
 
 /** CHA-100: my switch, as a line of the chat header menu. */

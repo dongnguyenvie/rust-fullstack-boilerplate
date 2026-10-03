@@ -18,7 +18,7 @@ import { formatCountdown, useCountdown } from './use-countdown';
 import type { DeckCard, Direction } from './use-deck';
 import { useTopPicks, type TopPicks } from './use-top-picks';
 
-const BRAND = '#7444C0';
+const BRAND = '#7C4DFF';
 /** Two columns, portrait tiles (as the likes-you grid). */
 const TILE = 'aspect-[3/4] w-[48%] overflow-hidden rounded-card bg-muted';
 /** Wait for the full-profile sheet to slide away before the next sheet opens. */
@@ -101,14 +101,14 @@ export function TopPicksView() {
         <View className="gap-1 pt-1">
           <Text className="text-muted-foreground">{t('topPicks.subtitle')}</Text>
           {data && !data.paused && left > 0 ? (
-            <Text className="text-sm font-semibold text-brand">{t('topPicks.refreshesIn', { time: formatCountdown(left) })}</Text>
+            <Text className="text-sm font-semibold text-primary">{t('topPicks.refreshesIn', { time: formatCountdown(left) })}</Text>
           ) : null}
         </View>
         {data && !data.unlocked && data.locked.length > 0 ? (
-          <Pressable className="flex-row items-center gap-3 rounded-card bg-brand/10 p-4" onPress={toPaywall}>
+          <Pressable className="flex-row items-center gap-3 rounded-card bg-accent p-4" onPress={toPaywall}>
             <Crown size={24} color={BRAND} />
             <View className="flex-1">
-              <Text className="font-bold text-brand">{t('topPicks.unlock.title', { count: data.total })}</Text>
+              <Text className="font-bold text-primary">{t('topPicks.unlock.title', { count: data.total })}</Text>
               <Text className="text-sm text-muted-foreground">{t('topPicks.unlock.body')}</Text>
             </View>
           </Pressable>
@@ -173,7 +173,7 @@ function PickTile({ card, myInterests, onPress }: { card: DeckCard; myInterests:
       {photo ? (
         <Image source={{ uri: photo }} style={{ width: '100%', height: '100%' }} contentFit="cover" transition={150} />
       ) : (
-        <View className="flex-1 items-center justify-center bg-brand/10">
+        <View className="flex-1 items-center justify-center bg-accent">
           <User size={40} color={BRAND} />
         </View>
       )}
@@ -201,7 +201,7 @@ function LockedTile({ imageUrl, onPress }: { imageUrl: string | null; onPress: (
       {imageUrl ? (
         <Image source={{ uri: imageUrl }} style={{ width: '100%', height: '100%' }} contentFit="cover" />
       ) : (
-        <View className="flex-1 bg-brand/10" />
+        <View className="flex-1 bg-accent" />
       )}
       <View className="absolute inset-0 items-center justify-center">
         <View className="size-12 items-center justify-center rounded-full bg-black/40">
@@ -215,7 +215,7 @@ function LockedTile({ imageUrl, onPress }: { imageUrl: string | null; onPress: (
 function PicksState({ icon, title, body, children }: { icon: React.ReactNode; title: string; body?: string; children?: React.ReactNode }) {
   return (
     <View className="items-center gap-3 px-6 pt-16">
-      <View className="size-20 items-center justify-center rounded-full bg-brand/10">{icon}</View>
+      <View className="size-20 items-center justify-center rounded-full bg-accent">{icon}</View>
       <Text className="text-center text-xl font-extrabold">{title}</Text>
       {body ? <Text className="text-center text-muted-foreground">{body}</Text> : null}
       {children}

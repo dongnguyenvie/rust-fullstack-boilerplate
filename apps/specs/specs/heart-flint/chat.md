@@ -55,6 +55,7 @@ document. Phase: 🟢 MVP.
 |---|---|
 | CHA-21 | Conversation list is ordered by `lastMessageAt` descending; conversations without messages are excluded (they live in the new-matches strip). Ties break by conversation id descending. |
 | CHA-22 | Each row: other member's first photo and first name, last message preview (`📷 Photo`, `GIF`, `🎤 Voice message`, or `Message unsent` in italics), time, unread count. |
+| CHA-22a | Mobile look (Ember & Plum, mockup section 05): the conversation header shows the photo, first name and a green "Recently active" line when the member is (DIS-81), then the round video call button (CHA-100) and the menu. My bubbles use the plum gradient, theirs a bordered surface; "Seen" sits under my newest read message; typing is three dots in their bubble. The composer has round GIF and photo buttons, a pill text field and a brand-gradient send button (the mic while empty, CHA-85). The call screen (CHA-118) sits on a plum night gradient. |
 | CHA-23 | Cursor-based pagination, 30 rows per page. Messages: newest first, 50 per page. |
 
 ## Closing

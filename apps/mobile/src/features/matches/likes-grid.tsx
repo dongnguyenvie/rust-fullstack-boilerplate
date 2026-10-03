@@ -18,8 +18,8 @@ export function BlurredTile({ preview, onPress }: { preview: LikePreview; onPres
       {preview.imageUrl ? (
         <Image source={{ uri: preview.imageUrl }} style={{ width: '100%', height: '100%' }} contentFit="cover" />
       ) : (
-        <View className="flex-1 items-center justify-center bg-brand/10">
-          <User size={40} color="#7444C0" />
+        <View className="flex-1 items-center justify-center bg-accent">
+          <User size={40} color="#7C4DFF" />
         </View>
       )}
       <View className="absolute inset-0 items-center justify-center">
@@ -38,8 +38,8 @@ export function LikerTile({ card, onPress }: { card: LikeCard; onPress: () => vo
       {photo ? (
         <Image source={{ uri: photo }} style={{ width: '100%', height: '100%' }} contentFit="cover" transition={150} />
       ) : (
-        <View className="flex-1 items-center justify-center bg-brand/10">
-          <User size={40} color="#7444C0" />
+        <View className="flex-1 items-center justify-center bg-accent">
+          <User size={40} color="#7C4DFF" />
         </View>
       )}
       <View className="absolute inset-x-0 bottom-0 bg-black/40 px-3 py-2">
@@ -48,7 +48,7 @@ export function LikerTile({ card, onPress }: { card: LikeCard; onPress: () => vo
         </Text>
       </View>
       {card.isSuperLike ? (
-        <View className="absolute right-2 top-2 flex-row items-center gap-1 rounded-full bg-super-like px-2 py-1">
+        <View className="absolute right-2 top-2 flex-row items-center gap-1 rounded-full bg-superlike px-2 py-1">
           <Star size={12} color="#FFFFFF" fill="#FFFFFF" />
           <Text className="text-xs font-semibold text-white">{t('matches.likes.superLike')}</Text>
         </View>

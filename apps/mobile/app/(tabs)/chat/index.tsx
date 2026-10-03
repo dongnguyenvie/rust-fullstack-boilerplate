@@ -7,13 +7,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { ConversationRow, ConversationRowSkeleton, useConversations } from '@/features/chat';
-
-const BRAND = '#7444C0';
+import { usePalette } from '@/features/profile-card';
 
 /** Chat tab (CHA-21..23): conversations with messages, latest first; live through `ChatEvents`. */
 export default function ChatListScreen() {
   const { t } = useTranslation();
   const router = useRouter();
+  const palette = usePalette();
   const conversations = useConversations();
 
   useFocusEffect(
@@ -24,8 +24,8 @@ export default function ChatListScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
-      <View className="px-5 pb-2 pt-3">
-        <Text className="text-3xl font-extrabold text-brand">{t('chat.title')}</Text>
+      <View className="px-[18px] py-2">
+        <Text className="text-2xl font-bold">{t('chat.title')}</Text>
       </View>
       {conversations.status === 'loading' ? (
         <View>
@@ -37,7 +37,7 @@ export default function ChatListScreen() {
         <View className="flex-1 items-center justify-center gap-3 px-8">
           <Text className="text-center text-muted-foreground">{t('chat.loadError')}</Text>
           <Button variant="outline" size="sm" onPress={() => void conversations.refresh()}>
-            <RefreshCw size={16} color={BRAND} />
+            <RefreshCw size={16} color={palette.accent} />
             <Text>{t('chat.retry')}</Text>
           </Button>
         </View>
@@ -53,11 +53,11 @@ export default function ChatListScreen() {
           )}
           onEndReached={() => void conversations.loadMore()}
           onEndReachedThreshold={0.5}
-          refreshControl={<RefreshControl refreshing={conversations.refreshing} onRefresh={() => void conversations.refresh()} tintColor={BRAND} />}
+          refreshControl={<RefreshControl refreshing={conversations.refreshing} onRefresh={() => void conversations.refresh()} tintColor={palette.accent} />}
           contentContainerClassName="grow pb-8"
           ListEmptyComponent={
             <View className="flex-1 items-center justify-center gap-3 px-8">
-              <MessageCircle size={40} color={BRAND} />
+              <MessageCircle size={40} color={palette.accent} />
               <Text className="text-center text-muted-foreground">{t('chat.empty')}</Text>
             </View>
           }

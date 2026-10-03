@@ -358,7 +358,8 @@ decks for 30 minutes, then sees how it went.
   (the latest ended Boost whose summary was not dismissed, or `null`). A `Boost` has
   `id`, `startsAt`, `endsAt`, `views`, `likes`. `dismissBoostSummary(id)` sets
   `summary_seen_at`; dismissing twice is a no-op.
-- **DIS-106** Mobile: a Boost button (lightning) on the Discover header. Idle: tap →
+- **DIS-106** Mobile: a Boost button (lightning, boost purple), the fifth round button
+  under the deck after like (DIS-134). Idle: tap →
   confirm sheet "Be one of the top profiles in your area for 30 minutes" with the
   remaining count and "Boost me". Running: a ring around the button counts down the
   30 minutes, tap shows the time left. Ended: a sheet "Your Boost is over — seen by
@@ -425,8 +426,9 @@ city, swipes there as if they were in it, and returns home whenever they like.
   `RATE_LIMITED` (checked after `PLACE_NOT_FOUND`); the client shows "Too many
   changes, try again later". Counted in Redis; when Redis is down the limit is not
   applied (fails open: a passport move is not worth an outage).
-- **DIS-116** Mobile: a location chip in the Discover header ("My location", or the
-  passport city with a plane icon). Tap → the `/passport` screen: a search field
+- **DIS-116** Mobile: a round plane button at the right of the Discover header
+  (outlined at home, filled plum while passporting); while passporting a small chip
+  with the city also sits above the deck and opens the same screen. Tap → the `/passport` screen: a search field
   (debounced), the recent list while the query is empty, "Back to my location" while
   a passport is active. Picking a city asks to confirm ("Swipe in {city}?") and then
   reloads the deck. Not entitled: the chip tap opens `/paywall` with entry
@@ -519,6 +521,15 @@ Themed decks: the normal deck with one extra filter. Free for every member.
   (entitled) or the paywall `top_picks` (locked tiles and the free pick's "See all"
   banner). Explore is a grid of theme tiles; a tile opens
   `/discover/explore/[theme]`, the normal swipe deck with the theme title.
+- **DIS-134** Mobile look (Ember & Plum, `mockups/heart-flint-redesign.html` section 04):
+  the header is a round discovery-settings button (opens `/profile/discovery`), the
+  segment pill (DIS-133) and the Passport button (DIS-116). The card shows photo
+  progress bars, then over a dark gradient the name, age and a blue Verified check
+  (PRO-132), a meta line (recently-active dot DIS-84, distance or passport city, work
+  or school) and up to three interest chips; LIKE / NOPE stamps fade in while dragging.
+  Under the deck five round buttons: rewind (gold, small), pass (large), super like
+  (blue, small, with what is left), like (green, large), Boost (purple, small, DIS-106).
+  An Explore theme deck has no settings, segments, Passport or Boost.
 - **DIS-134** Web: sidebar entries "Top Picks" (`/app/top-picks`) and "Explore"
   (`/app/explore`, theme deck at `/app/explore/[theme]`, the same deck component as
   Discover), as sub-entries under Discover in the sidebar and as "For you · Top Picks

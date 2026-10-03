@@ -3,7 +3,9 @@ import { RotateCw, Video } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { GradientFill } from '@/components/ui/gradient';
 import { Text } from '@/components/ui/text';
+import { PASS, usePalette } from '@/features/profile-card';
 import { dayLabel, durationLabel, timeLabel } from './format';
 import type { ChatItem } from './use-conversation';
 import { VoiceBubble } from './voice-bubble';
@@ -23,7 +25,7 @@ export function DaySeparator({ iso }: { iso: string }) {
   const { t } = useTranslation();
   return (
     <View className="items-center py-3">
-      <Text className="text-xs font-semibold uppercase text-muted-foreground">{dayLabel(iso, t)}</Text>
+      <Text className="overflow-hidden rounded-full bg-muted px-2.5 py-1 text-[11px] font-bold text-muted-foreground">{dayLabel(iso, t)}</Text>
     </View>
   );
 }
@@ -31,6 +33,7 @@ export function DaySeparator({ iso }: { iso: string }) {
 /** CHA-114: a call log as a centred row with the time; never unsendable. */
 function CallRow({ item }: { item: ChatItem }) {
   const { t } = useTranslation();
+  const palette = usePalette();
   const status = item.call?.status;
   const missed = status === 'MISSED' || status === 'DECLINED' || status === 'CANCELLED';
   const label =
@@ -46,7 +49,7 @@ function CallRow({ item }: { item: ChatItem }) {
   return (
     <View className="items-center px-4 py-2">
       <View className="flex-row items-center gap-2 rounded-full bg-muted px-4 py-2">
-        <Video size={16} color={missed && !item.mine ? '#F06795' : '#757E90'} />
+        <Video size={16} color={missed && !item.mine ? PASS : palette.muted} />
         <Text className={`text-sm font-semibold ${missed && !item.mine ? 'text-pass' : 'text-foreground'}`}>{label}</Text>
         <Text className="text-xs text-muted-foreground">{timeLabel(item.createdAt)}</Text>
       </View>
@@ -78,6 +81,7 @@ export function MessageBubble({
   onLongPress?: () => void;
 }) {
   const { t } = useTranslation();
+  const palette = usePalette();
   if (item.kind === 'CALL') return <CallRow item={item} />;
   const failed = item.state === 'failed';
   const waiting = item.state === 'pending' || item.state === 'sending';
@@ -94,7 +98,7 @@ export function MessageBubble({
 
   const gif = item.gif;
   const body = item.unsent ? (
-    <View className="max-w-[78%] rounded-3xl border border-border px-4 py-2.5">
+    <View className="max-w-[76%] rounded-[20px] border border-border px-3.5 py-2.5">
       <Text className="text-base italic text-muted-foreground">{t('chat.unsent')}</Text>
     </View>
   ) : item.kind === 'GIF' && gif ? (
@@ -102,7 +106,7 @@ export function MessageBubble({
       <Image
         source={{ uri: gif.url }}
         placeholder={{ uri: gif.stillUrl }}
-        style={{ ...gifSize(gif.width, gif.height), borderRadius: 18, opacity: waiting ? 0.6 : 1, backgroundColor: '#F0F0F4' }}
+        style={{ ...gifSize(gif.width, gif.height), borderRadius: 18, opacity: waiting ? 0.6 : 1, backgroundColor: palette.surface2 }}
         contentFit="cover"
         accessibilityLabel={gif.title}
       />,
@@ -138,22 +142,23 @@ export function MessageBubble({
     </Pressable>
   ) : (
     <Pressable
-      className={`max-w-[78%] rounded-3xl px-4 py-2.5 ${item.mine ? 'rounded-br-md bg-brand' : 'rounded-bl-md bg-muted'} ${waiting ? 'opacity-60' : ''}`}
+      className={`max-w-[76%] overflow-hidden rounded-[20px] px-3.5 py-2.5 ${item.mine ? 'rounded-br-md' : 'rounded-bl-md border border-border bg-card'} ${waiting ? 'opacity-60' : ''}`}
       onLongPress={onLongPress}
       delayLongPress={LONG_PRESS_MS}
       disabled={!onLongPress}
     >
-      <Text className={`text-base ${item.mine ? 'text-white' : 'text-foreground'}`}>{item.text}</Text>
+      {item.mine ? <GradientFill kind="plum" style={{ borderRadius: 0 }} /> : null}
+      <Text className={`text-[15px] leading-5 ${item.mine ? 'text-white' : 'text-foreground'}`}>{item.text}</Text>
     </Pressable>
   );
 
   return (
-    <View className={`px-4 py-0.5 ${align}`}>
+    <View className={`px-3.5 py-1 ${align}`}>
       {failed ? (
         <Pressable className={`gap-1 ${align}`} onPress={onRetry} aria-label={t('chat.retry')}>
           {body}
           <View className="flex-row items-center gap-1">
-            <RotateCw size={12} color="#F06795" />
+            <RotateCw size={12} color={PASS} />
             <Text className="text-xs text-pass">{t('chat.failed')}</Text>
           </View>
         </Pressable>
@@ -161,7 +166,7 @@ export function MessageBubble({
         body
       )}
       {!failed && (seen || item.state === 'sending') ? (
-        <Text className="mt-0.5 text-xs text-muted-foreground">{seen ? t('chat.seen') : t('chat.sending')}</Text>
+        <Text className="mt-0.5 text-[11px] text-muted-foreground">{seen ? t('chat.seen') : t('chat.sending')}</Text>
       ) : null}
     </View>
   );

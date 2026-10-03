@@ -2,12 +2,12 @@ import { ChevronLeft, ImagePlus, Mic, SendHorizontal } from 'lucide-react-native
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, TextInput, View, type GestureResponderEvent } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { GradientFill } from '@/components/ui/gradient';
 import { Text } from '@/components/ui/text';
+import { PASS, usePalette } from '@/features/profile-card';
 import { durationLabel } from './format';
 import { useVoiceRecorder, type RecordedVoice } from './use-voice-recorder';
 
-const BRAND = '#7444C0';
-const PASS = '#F06795';
 /** CHA-6. */
 export const TEXT_MAX = 1000;
 /** CHA-85: sliding the held mic this far left cancels the recording. */
@@ -38,6 +38,7 @@ export function Composer({
   draft?: ComposerDraft | null;
 }) {
   const { t } = useTranslation();
+  const palette = usePalette();
   const [text, setText] = useState('');
   const trimmed = text.trim();
   const voice = useVoiceRecorder({ onDone: onVoice, onError });
@@ -84,14 +85,14 @@ export function Composer({
   };
 
   return (
-    <View className="flex-row items-end gap-2 border-t border-border bg-background px-3 py-2">
+    <View className="flex-row items-end gap-2 border-t border-border bg-card px-3 py-2.5">
       <View className="flex-1 flex-row items-end gap-2">
         {voice.recording ? (
           <View className="min-h-11 flex-1 flex-row items-center gap-3 px-2">
             <View className="size-2.5 rounded-full bg-pass" />
             <Text className="text-base tabular-nums text-foreground">{durationLabel(voice.elapsedMs)}</Text>
             <View className="flex-1 flex-row items-center justify-center gap-1">
-              <ChevronLeft size={16} color={cancelling ? PASS : '#757E90'} />
+              <ChevronLeft size={16} color={cancelling ? PASS : palette.muted} />
               <Text className={`text-sm ${cancelling ? 'font-semibold text-pass' : 'text-muted-foreground'}`}>
                 {cancelling ? t('chat.releaseToCancel') : t('chat.slideToCancel')}
               </Text>
@@ -99,18 +100,26 @@ export function Composer({
           </View>
         ) : (
           <>
-            <Pressable className="size-11 items-center justify-center" onPress={onPhoto} hitSlop={6} aria-label={t('chat.sendPhoto')}>
-              <ImagePlus size={24} color={BRAND} />
+            <Pressable
+              className="size-[42px] items-center justify-center rounded-full border border-border bg-card"
+              onPress={onGif}
+              hitSlop={4}
+              aria-label={t('chat.sendGif')}
+            >
+              <Text className="text-xs font-extrabold text-muted-foreground">{t('chat.gifLabel')}</Text>
             </Pressable>
-            <Pressable className="h-11 items-center justify-center" onPress={onGif} hitSlop={6} aria-label={t('chat.sendGif')}>
-              <View className="rounded-md border-2 border-brand px-1">
-                <Text className="text-xs font-extrabold text-brand">{t('chat.gifLabel')}</Text>
-              </View>
+            <Pressable
+              className="size-[42px] items-center justify-center rounded-full border border-border bg-card"
+              onPress={onPhoto}
+              hitSlop={4}
+              aria-label={t('chat.sendPhoto')}
+            >
+              <ImagePlus size={20} color={palette.ink2} />
             </Pressable>
             <TextInput
-              className="max-h-32 min-h-11 flex-1 rounded-3xl bg-muted px-4 py-2.5 text-base text-foreground"
+              className="max-h-32 min-h-[42px] flex-1 rounded-[21px] border border-border bg-muted px-3.5 py-2.5 font-sans text-sm text-foreground"
               placeholder={t('chat.placeholder')}
-              placeholderTextColor="#757E90"
+              placeholderTextColor={palette.muted}
               value={text}
               onChangeText={(next) => {
                 setText(next);
@@ -123,18 +132,19 @@ export function Composer({
         )}
       </View>
       {trimmed ? (
-        <Pressable className="size-11 items-center justify-center rounded-full bg-brand" onPress={send} aria-label={t('chat.send')}>
-          <SendHorizontal size={20} color="#FFFFFF" />
+        <Pressable className="size-[42px] items-center justify-center overflow-hidden rounded-full" onPress={send} aria-label={t('chat.send')}>
+          <GradientFill />
+          <SendHorizontal size={18} color="#FFFFFF" />
         </Pressable>
       ) : (
         <View
           {...micHandlers}
-          className={`size-11 items-center justify-center rounded-full ${voice.recording ? (cancelling ? 'bg-pass' : 'bg-brand') : 'bg-muted'}`}
+          className={`size-[42px] items-center justify-center rounded-full ${voice.recording ? (cancelling ? 'bg-pass' : 'bg-primary') : 'border border-border bg-muted'}`}
           style={{ transform: [{ translateX: Math.max(slide, -CANCEL_DX * 1.2) }, { scale: voice.recording ? 1.15 : 1 }] }}
           role="button"
           aria-label={t('chat.holdToRecord')}
         >
-          <Mic size={22} color={voice.recording ? '#FFFFFF' : BRAND} />
+          <Mic size={20} color={voice.recording ? '#FFFFFF' : palette.accent} />
         </View>
       )}
     </View>

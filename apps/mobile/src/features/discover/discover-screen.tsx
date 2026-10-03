@@ -1,5 +1,5 @@
 import { useFocusEffect, useRouter } from 'expo-router';
-import { ChevronLeft, Sparkles } from 'lucide-react-native';
+import { ChevronLeft, Plane, SlidersHorizontal, Sparkles } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -8,6 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import type { ExploreThemeKey } from '@repo/core';
 import { Text } from '@/components/ui/text';
 import { celebrate } from '@/features/matches';
+import { usePalette } from '@/features/profile-card';
 import { onMemberBlocked, useSafetyFlow } from '@/features/safety';
 import { ActionBar } from './action-bar';
 import { BoostButton } from './boost-button';
@@ -42,6 +43,7 @@ export function DiscoverScreen({ theme }: { theme?: ExploreThemeKey }) {
   const { t } = useTranslation();
   const [segment, setSegment] = useState<DiscoverSegment>('deck');
   const router = useRouter();
+  const palette = usePalette();
   const toast = useToast();
   const topRef = useRef<SwipeCardHandle>(null);
   const [limit, setLimit] = useState<{ kind: LimitKind; resetsAt?: string | null } | null>(null);
@@ -182,43 +184,57 @@ export function DiscoverScreen({ theme }: { theme?: ExploreThemeKey }) {
       {theme ? (
         <View className="flex-row items-center gap-2 px-3 pb-2 pt-3">
           <Pressable className="size-10 items-center justify-center" onPress={() => router.back()} aria-label={t('common.back')} hitSlop={8}>
-            <ChevronLeft size={26} color="#363636" />
+            <ChevronLeft size={26} color={palette.ink} />
           </Pressable>
-          <Text className="flex-1 text-2xl font-extrabold" numberOfLines={1}>
+          <Text className="flex-1 font-display text-2xl" numberOfLines={1}>
             {t(`explore.themes.${theme}.title`)}
           </Text>
         </View>
       ) : (
-        <>
-          <View className="flex-row items-center justify-between px-5 pb-2 pt-3">
-            <Text className="text-3xl font-extrabold text-brand">{t('discover.title')}</Text>
-            {onDeck ? (
-              <View className="flex-row items-center gap-3">
-                <PassportChip place={passport.passport?.active} onPress={onPassportPress} />
-                {status !== 'paused' ? <BoostButton msLeft={boostLeft} onPress={onBoostPress} /> : null}
-              </View>
-            ) : null}
-          </View>
+        // Mockup section 04: discovery settings, the segment switch, then Passport.
+        <View className="flex-row items-center justify-between gap-2 px-[18px] py-2">
+          <Pressable
+            className="size-[38px] items-center justify-center rounded-full border border-border bg-card"
+            onPress={() => router.push('/profile/discovery')}
+            aria-label={t('discover.settings')}
+            hitSlop={6}
+          >
+            <SlidersHorizontal size={18} color={palette.ink2} />
+          </Pressable>
           <DiscoverSegments value={segment} onChange={setSegment} />
-        </>
+          {onDeck ? (
+            <PassportChip place={passport.passport?.active} onPress={onPassportPress} />
+          ) : (
+            <View className="size-[38px]" />
+          )}
+        </View>
       )}
       {segment === 'picks' ? <TopPicksView /> : null}
       {segment === 'explore' ? <ExploreView /> : null}
+      {onDeck && !theme && passport.passport?.active ? (
+        <Pressable className="mb-1 flex-row items-center gap-1.5 self-center rounded-full bg-accent px-3 py-1" onPress={onPassportPress}>
+          <Plane size={13} color={palette.accent} />
+          <Text className="text-xs font-bold text-accent-foreground" numberOfLines={1}>
+            {passport.passport.active.name}
+          </Text>
+        </Pressable>
+      ) : null}
       {onDeck && widened && showDeck ? (
-        <View className="mx-4 mb-2 flex-row items-center gap-2 rounded-full bg-brand/10 px-4 py-2">
-          <Sparkles size={16} color="#7444C0" />
-          <Text className="flex-1 text-sm text-brand">{t('discover.widened')}</Text>
+        <View className="mx-4 mb-2 flex-row items-center gap-2 rounded-full bg-accent px-4 py-2">
+          <Sparkles size={16} color={palette.accent} />
+          <Text className="flex-1 text-sm text-accent-foreground">{t('discover.widened')}</Text>
         </View>
       ) : null}
-      {onDeck ? <View className="flex-1 px-3 pb-4">{body}</View> : null}
+      {onDeck ? <View className="flex-1 px-3.5 pt-1.5">{body}</View> : null}
       {onDeck && (showDeck || status === 'loading') ? (
-        <View className="pb-5">
+        <View className="pb-3 pt-4">
           <ActionBar
             onSwipe={(direction) => topRef.current?.fling(direction)}
             onRewind={rewind}
             superLikesRemaining={limits?.superLikesRemaining == null ? null : limits.superLikesRemaining + limits.superLikesBalance}
             rewinding={deck.rewinding}
             disabled={!showDeck}
+            boost={!theme ? <BoostButton msLeft={boostLeft} onPress={onBoostPress} /> : undefined}
           />
         </View>
       ) : null}

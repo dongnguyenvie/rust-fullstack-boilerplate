@@ -15,7 +15,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Text } from '@/components/ui/text';
 
-const PASS = '#F06795';
+const PASS = '#F43F5E';
 
 /**
  * CHA-94: the long-press menu of my own message (still unsendable), then the

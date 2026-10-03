@@ -12,7 +12,7 @@ import type { BoostStatus } from './use-boost';
 /** Which Boost sheet is up (DIS-106). */
 export type BoostSheetMode = 'confirm' | 'running' | 'summary' | 'none';
 
-const PURPLE = '#7444C0';
+const PURPLE = '#7C4DFF';
 
 /**
  * DIS-106: confirm a new Boost, the time left on a running one, the summary once it
@@ -44,14 +44,14 @@ export function BoostSheet({
   return (
     <BottomSheet open={mode !== null} onClose={close}>
       <View className="items-center gap-3">
-        <View className="size-16 items-center justify-center rounded-full bg-brand/10">
+        <View className="size-16 items-center justify-center rounded-full bg-accent">
           <Zap size={32} color={PURPLE} fill={PURPLE} />
         </View>
         {shown === 'confirm' ? (
           <>
             <Text className="text-center text-2xl font-extrabold">{t('discover.boost.title')}</Text>
             <Text className="text-center text-muted-foreground">{t('discover.boost.body')}</Text>
-            <Text className="text-sm font-semibold text-brand">
+            <Text className="text-sm font-semibold text-primary">
               {t('discover.boost.remaining', { count: boost?.remaining ?? 0 })}
             </Text>
             <View className="w-full gap-2 pt-2">
@@ -70,7 +70,7 @@ export function BoostSheet({
             <Text className="text-center text-muted-foreground">{t('discover.boost.running.body')}</Text>
             <View className="items-center gap-1 py-2">
               <Text className="text-sm uppercase text-muted-foreground">{t('discover.boost.running.timeLeft')}</Text>
-              <Text className="text-4xl font-extrabold text-brand" style={{ fontVariant: ['tabular-nums'] }}>
+              <Text className="text-4xl font-extrabold text-primary" style={{ fontVariant: ['tabular-nums'] }}>
                 {formatCountdown(msLeft)}
               </Text>
             </View>
@@ -82,7 +82,7 @@ export function BoostSheet({
         {shown === 'summary' ? (
           <>
             <Text className="text-center text-2xl font-extrabold">{t('discover.boost.summary.title')}</Text>
-            <Text className="text-center text-lg font-semibold text-brand">
+            <Text className="text-center text-lg font-semibold text-primary">
               {t('discover.boost.summary.views', { count: boost?.summary?.views ?? 0 })}
             </Text>
             <Text className="text-center text-muted-foreground">

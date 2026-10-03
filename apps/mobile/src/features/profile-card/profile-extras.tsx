@@ -42,7 +42,7 @@ export function TrackRow({ track, onPress, right }: { track: CardSpotifyTrack; o
   return (
     <Pressable className="flex-row items-center gap-3" onPress={onPress ?? (() => open(track.spotifyUrl))} aria-label={track.title}>
       <View className="size-14 items-center justify-center overflow-hidden rounded-md bg-muted">
-        {track.imageUrl ? <Image source={{ uri: track.imageUrl }} style={{ width: 56, height: 56 }} contentFit="cover" /> : <Music size={22} color="#757E90" />}
+        {track.imageUrl ? <Image source={{ uri: track.imageUrl }} style={{ width: 56, height: 56 }} contentFit="cover" /> : <Music size={22} color="#7A718B" />}
       </View>
       <View className="flex-1">
         <Text className="font-semibold" numberOfLines={1}>

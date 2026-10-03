@@ -201,6 +201,7 @@ export const en = {
   },
   discover: {
     title: 'Discover',
+    settings: 'Discovery settings',
     segments: { deck: 'For you', picks: 'Top Picks', explore: 'Explore' },
     pass: 'Pass',
     like: 'Like',
@@ -311,6 +312,7 @@ export const en = {
     retry: 'Try again',
     celebration: {
       title: "It's a match!",
+      eyebrow: 'You and {{name}}',
       body: 'You and {{name}} like each other.',
       superLike: 'Super like',
       message: 'Send a message',

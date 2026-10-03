@@ -17,7 +17,7 @@ export function Icebreakers({ conversationId, onPick }: { conversationId: string
       {items.map((item) => (
         <Pressable
           key={item.key}
-          className="rounded-2xl border border-brand/40 bg-brand/5 px-4 py-3 active:bg-brand/15"
+          className="rounded-2xl border border-primary/40 bg-accent px-4 py-3 active:bg-primary/15"
           onPress={() => onPick(item.text)}
           aria-label={item.text}
         >

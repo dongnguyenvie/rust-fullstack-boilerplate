@@ -27,7 +27,7 @@ import {
 import { nameAge, ProfileDetails } from '@/features/profile-card';
 import { useSafetyFlow } from '@/features/safety';
 
-const BRAND = '#7444C0';
+const BRAND = '#7C4DFF';
 
 /** A match's full profile, from its avatar; the menu holds Unmatch (MAT-30), Report and Block (SAF-1, SAF-9). */
 export default function MatchProfileScreen() {
@@ -144,7 +144,7 @@ export default function MatchProfileScreen() {
         {expiry ? (
           // MAT-67: how long the match stays open, and the one free extend.
           <View className="flex-row items-center gap-3 rounded-card bg-muted px-4 py-3">
-            <Clock size={18} color={expiry.soon ? '#F06795' : BRAND} />
+            <Clock size={18} color={expiry.soon ? '#F43F5E' : BRAND} />
             <Text className={`flex-1 font-semibold ${expiry.soon ? 'text-pass' : 'text-foreground'}`} numberOfLines={1}>
               {t('matches.expiry.in', { time: formatExpiry(expiry.left, t) })}
             </Text>

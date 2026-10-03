@@ -47,12 +47,12 @@ export function ExploreView() {
           return (
             <Pressable
               key={key}
-              className="aspect-square w-[48%] justify-between rounded-card bg-brand/10 p-4"
+              className="aspect-square w-[48%] justify-between rounded-card bg-accent p-4"
               onPress={() => router.push({ pathname: '/discover/explore/[theme]', params: { theme: key } })}
               aria-label={t(`explore.themes.${key}.title`)}
             >
               <View className="size-12 items-center justify-center rounded-full bg-background">
-                <Icon size={24} color="#7444C0" />
+                <Icon size={24} color="#7C4DFF" />
               </View>
               <View className="gap-1">
                 <Text className="text-lg font-extrabold" numberOfLines={2}>

@@ -24,7 +24,7 @@ export function Toast({ message }: { message: string | null }) {
       entering={FadeInUp}
       exiting={FadeOutUp}
       pointerEvents="none"
-      className="absolute inset-x-6 top-2 z-50 items-center rounded-full bg-dark px-4 py-3 shadow-lg shadow-black/30"
+      className="absolute inset-x-6 top-2 z-50 items-center rounded-full bg-ink px-4 py-3 shadow-lg shadow-black/30"
     >
       <Text className="text-center text-white">{message}</Text>
     </Animated.View>

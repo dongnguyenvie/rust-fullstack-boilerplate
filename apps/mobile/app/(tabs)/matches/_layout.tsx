@@ -1,7 +1,7 @@
 import { Stack } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
-const BRAND = '#7444C0';
+const BRAND = '#7C4DFF';
 
 export default function MatchesLayout() {
   const { t } = useTranslation();

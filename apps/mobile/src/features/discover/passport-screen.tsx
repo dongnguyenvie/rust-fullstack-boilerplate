@@ -10,8 +10,8 @@ import { Text } from '@/components/ui/text';
 import { BottomSheet } from './bottom-sheet';
 import { usePassport, usePlaceSearch, type Place } from './use-passport';
 
-const BRAND = '#7444C0';
-const ICON = '#757E90';
+const BRAND = '#7C4DFF';
+const ICON = '#7A718B';
 const PASSPORT_ERRORS = new Set(['ENTITLEMENT_REQUIRED', 'PLACE_NOT_FOUND', 'ONBOARDING_REQUIRED', 'RATE_LIMITED', 'NETWORK']);
 
 /**
@@ -76,7 +76,7 @@ export function PassportScreen() {
         >
           <LocateFixed size={20} color={BRAND} />
           <View className="flex-1">
-            <Text className="font-semibold text-brand">{t('discover.passport.backHome')}</Text>
+            <Text className="font-semibold text-primary">{t('discover.passport.backHome')}</Text>
             <Text className="text-sm text-muted-foreground">{t('discover.passport.currently', { city: passport.active.name })}</Text>
           </View>
         </Pressable>
@@ -104,7 +104,7 @@ export function PassportScreen() {
                 <Text className="font-semibold">{item.name}</Text>
                 <Text className="text-sm text-muted-foreground">{item.countryName}</Text>
               </View>
-              {current ? <Text className="text-sm text-brand">{t('discover.passport.current')}</Text> : null}
+              {current ? <Text className="text-sm text-primary">{t('discover.passport.current')}</Text> : null}
             </Pressable>
           );
         }}

@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { useUpsellViewed } from '@/features/subscriptions';
 
-const GOLD = '#F5B748';
+const GOLD = '#F5B83D';
 
 /** MAT-27: tapping a blurred tile pitches Gold. The upgrade button opens the paywall on Gold. */
 export function UpsellSheet({ open, count, onClose }: { open: boolean; count: string; onClose: () => void }) {

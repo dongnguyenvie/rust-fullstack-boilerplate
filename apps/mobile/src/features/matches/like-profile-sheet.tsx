@@ -27,15 +27,15 @@ export function LikeProfileSheet({
           aria-label={t('matches.likes.close')}
           hitSlop={8}
         >
-          <ChevronDown size={22} color="#363636" />
+          <ChevronDown size={22} color="#1B1530" />
         </Pressable>
         {card ? (
           <View className="absolute inset-x-0 bottom-10 flex-row items-center justify-center gap-8">
             <Button variant="pass" size="action" onPress={() => onSwipe(card, 'PASS')} accessibilityLabel={t('matches.likes.pass')}>
-              <X size={32} color="#F06795" />
+              <X size={32} color="#F43F5E" />
             </Button>
             <Button variant="like" size="action" onPress={() => onSwipe(card, 'LIKE')} accessibilityLabel={t('matches.likes.like')}>
-              <Heart size={30} color="#21D07C" fill="#21D07C" />
+              <Heart size={30} color="#10B981" fill="#10B981" />
             </Button>
           </View>
         ) : null}

@@ -17,8 +17,8 @@ import {
   type LikeCard,
 } from '@/features/matches';
 
-const BRAND = '#7444C0';
-const GOLD = '#F5B748';
+const BRAND = '#7C4DFF';
+const GOLD = '#F5B83D';
 
 /** Likes you (MAT-25..29): blurred tiles and the Gold pitch, or real cards for Gold. */
 export default function LikesYouScreen() {
@@ -62,7 +62,7 @@ export default function LikesYouScreen() {
   } else if (data.count === 0) {
     body = (
       <View className="flex-1 items-center justify-center gap-3 px-8">
-        <View className="size-24 items-center justify-center rounded-full bg-brand/10">
+        <View className="size-24 items-center justify-center rounded-full bg-accent">
           <Heart size={44} color={BRAND} />
         </View>
         <Text className="text-center text-2xl font-extrabold">{t('matches.likes.emptyTitle')}</Text>
@@ -97,7 +97,7 @@ export default function LikesYouScreen() {
           <View className="items-center gap-3 pb-2">
             <Text className="text-center text-xl font-extrabold">{t('matches.likes.countFree', { count: data.count, shown: count })}</Text>
             <Text className="text-center text-muted-foreground">{t('matches.likes.upsellBody')}</Text>
-            <Button className="w-full bg-[#F5B748]" onPress={() => setUpsell(true)}>
+            <Button className="w-full bg-gold" onPress={() => setUpsell(true)}>
               <Heart size={18} color="#FFFFFF" fill="#FFFFFF" />
               <Text className="text-white">{t('matches.likes.seeWho')}</Text>
             </Button>

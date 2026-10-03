@@ -28,10 +28,8 @@ import {
   type ChatItem,
 } from '@/features/chat';
 import { Toast, useToast } from '@/features/discover';
-import { ProfileSheet } from '@/features/profile-card';
+import { ProfileSheet, usePalette } from '@/features/profile-card';
 import { SafetyMenu, useSafetyFlow } from '@/features/safety';
-
-const BRAND = '#7444C0';
 
 function sameDay(a: string, b: string) {
   return new Date(a).toDateString() === new Date(b).toDateString();
@@ -51,6 +49,8 @@ function canUnsend(item: ChatItem) {
 export default function ConversationScreen() {
   const { t } = useTranslation();
   const router = useRouter();
+  const palette = usePalette();
+  const BRAND = palette.accent;
   const toast = useToast();
   const { conversationId } = useLocalSearchParams<{ conversationId: string }>();
   const showError = (code: string) => toast.show(t(chatErrorKey(code)));
@@ -92,40 +92,47 @@ export default function ConversationScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top', 'bottom']}>
-      <View className="flex-row items-center gap-2 border-b border-border px-2 pb-2 pt-1">
-        <Pressable className="size-10 items-center justify-center" onPress={leave} hitSlop={8} aria-label={t('chat.back')}>
-          <ChevronLeft size={28} color={BRAND} />
+      <View className="flex-row items-center gap-2.5 border-b border-border px-2 pb-2.5 pt-1.5">
+        <Pressable className="size-9 items-center justify-center" onPress={leave} hitSlop={8} aria-label={t('chat.back')}>
+          <ChevronLeft size={26} color={palette.ink2} />
         </Pressable>
         <Pressable
-          className="flex-1 flex-row items-center gap-3"
+          className="flex-1 flex-row items-center gap-2.5"
           onPress={() => setProfileOpen(true)}
           disabled={!other}
           aria-label={t('chat.viewProfile', { name })}
         >
-          <Avatar url={other?.photos[0]?.url} size={40} />
-          <Text className="flex-1 text-lg font-bold" numberOfLines={1}>
-            {name}
-          </Text>
+          <Avatar url={other?.photos[0]?.url} size={38} />
+          <View className="flex-1">
+            <Text className="text-[15px] font-bold" numberOfLines={1}>
+              {name}
+            </Text>
+            {other?.recentlyActive ? (
+              <Text className="text-[11px] font-bold text-like" numberOfLines={1}>
+                {`● ${t('profileCard.recentlyActive')}`}
+              </Text>
+            ) : null}
+          </View>
         </Pressable>
         {videoCalls.unlocked ? (
           <Pressable
-            className="size-10 items-center justify-center"
+            className="size-[38px] items-center justify-center rounded-full border border-border bg-card"
             onPress={() => void call.start(conversationId)}
             disabled={!other || call.starting}
-            hitSlop={8}
+            hitSlop={6}
             aria-label={t('calls.start', { name })}
           >
-            {call.starting ? <ActivityIndicator color={BRAND} /> : <Video size={24} color={BRAND} />}
+            {call.starting ? <ActivityIndicator color={BRAND} /> : <Video size={18} color={palette.ink2} />}
           </Pressable>
         ) : null}
         <Pressable
-          className="size-10 items-center justify-center"
+          className="size-[38px] items-center justify-center"
           onPress={() => setMenu(true)}
           disabled={!other || safety.busy}
-          hitSlop={8}
+          hitSlop={6}
           aria-label={t('safety.menu.open')}
         >
-          {safety.busy ? <ActivityIndicator color={BRAND} /> : <EllipsisVertical size={22} color={BRAND} />}
+          {safety.busy ? <ActivityIndicator color={BRAND} /> : <EllipsisVertical size={20} color={palette.ink2} />}
         </Pressable>
       </View>
 
@@ -156,7 +163,7 @@ export default function ConversationScreen() {
             keyExtractor={(item) => item.key}
             keyboardDismissMode="interactive"
             keyboardShouldPersistTaps="handled"
-            contentContainerClassName="py-2"
+            contentContainerClassName="py-3"
             onEndReached={() => void chat.loadOlder()}
             onEndReachedThreshold={0.4}
             ListHeaderComponent={chat.otherTyping ? <TypingDots /> : undefined}

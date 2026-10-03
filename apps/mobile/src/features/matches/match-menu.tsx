@@ -28,15 +28,15 @@ export function MatchMenu({
         <SafeAreaView edges={['bottom']} className="rounded-t-card bg-background px-4 pb-4 pt-3">
           <View className="mb-3 h-1 w-10 self-center rounded-full bg-muted" />
           <Pressable className="flex-row items-center gap-3 rounded-md px-3 py-4 active:bg-accent" onPress={onUnmatch}>
-            <HeartCrack size={22} color="#F06795" />
+            <HeartCrack size={22} color="#F43F5E" />
             <Text className="text-base font-semibold text-pass">{t('matches.profile.unmatch')}</Text>
           </Pressable>
           <Pressable className="flex-row items-center gap-3 rounded-md px-3 py-4 active:bg-accent" onPress={onReport}>
-            <Flag size={22} color="#F06795" />
+            <Flag size={22} color="#F43F5E" />
             <Text className="text-base font-semibold text-pass">{t('safety.menu.report', { name })}</Text>
           </Pressable>
           <Pressable className="flex-row items-center gap-3 rounded-md px-3 py-4 active:bg-accent" onPress={onBlock}>
-            <Ban size={22} color="#F06795" />
+            <Ban size={22} color="#F43F5E" />
             <Text className="text-base font-semibold text-pass">{t('safety.menu.block', { name })}</Text>
           </Pressable>
           <Pressable className="items-center rounded-md px-3 py-4 active:bg-accent" onPress={onClose}>

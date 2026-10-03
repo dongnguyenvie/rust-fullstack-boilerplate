@@ -203,7 +203,8 @@ export const vi: Resources = {
   },
   discover: {
     title: 'Khám phá',
-    segments: { deck: 'Dành cho bạn', picks: 'Top Picks', explore: 'Khám phá thêm' },
+    settings: 'Cài đặt khám phá',
+    segments: { deck: 'Cho bạn', picks: 'Top Picks', explore: 'Khám phá' },
     pass: 'Bỏ qua',
     like: 'Thích',
     superLike: 'Siêu thích',
@@ -313,6 +314,7 @@ export const vi: Resources = {
     retry: 'Thử lại',
     celebration: {
       title: 'Hợp nhau rồi!',
+      eyebrow: 'Bạn và {{name}}',
       body: 'Bạn và {{name}} đã thích nhau.',
       superLike: 'Siêu thích',
       message: 'Gửi tin nhắn',

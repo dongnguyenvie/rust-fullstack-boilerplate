@@ -1,4 +1,5 @@
 import { VideoTrack, VideoView } from '@livekit/react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { Track } from 'livekit-client';
@@ -11,6 +12,7 @@ import { useClient } from 'urql';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { Avatar, findConversation } from '@/features/chat';
+import { LIKE, PASS } from '@/features/profile-card';
 import { memberBlocked, ReportSheet, type SafetyTarget } from '@/features/safety';
 import { ActiveCallQuery, AnswerCallMutation, DeclineCallMutation, EndCallMutation, KeepCallAliveMutation } from './calls.graphql';
 import { FINAL_STATUSES, markCallLeft, putCall, setScreenCall, useCall } from './calls-store';
@@ -23,8 +25,8 @@ const RING_MS = 30_000;
 const KEEP_ALIVE_MS = 20_000;
 /** CHA-119: "Not available right now", "No answer" and "Call ended" stay this long. */
 const CLOSE_MS = 2000;
-const PASS = '#F06795';
-const LIKE = '#21D07C';
+/** Mockup Ember & Plum night: plum 900 into the dark canvas, behind the photo while no video shows. */
+const NIGHT = ['#26124F', '#110D19'] as const;
 /** Vibrate 1 s, pause 1 s, repeated while it rings (CHA-118). */
 const RING_PATTERN = [0, 1000, 1000];
 
@@ -36,7 +38,7 @@ function clock(ms: number) {
   return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
 }
 
-function RoundButton({ label, onPress, color = 'rgba(255,255,255,0.2)', size = 60, children }: {
+function RoundButton({ label, onPress, color = 'rgba(255,255,255,0.15)', size = 60, children }: {
   label: string;
   onPress: () => void;
   color?: string;
@@ -45,8 +47,8 @@ function RoundButton({ label, onPress, color = 'rgba(255,255,255,0.2)', size = 6
 }) {
   return (
     <Pressable
-      className="items-center justify-center rounded-full active:opacity-70"
-      style={{ width: size, height: size, backgroundColor: color }}
+      className="items-center justify-center rounded-full border border-white/15 active:opacity-70"
+      style={{ width: size, height: size, backgroundColor: color, shadowColor: '#000000', shadowOpacity: 0.3, shadowRadius: 12, shadowOffset: { width: 0, height: 8 }, elevation: 6 }}
       onPress={onPress}
       aria-label={label}
       role="button"
@@ -272,8 +274,9 @@ export function CallScreen({ callId }: { callId: string }) {
   const active = phase === 'live' || phase === 'ringing';
 
   return (
-    <View className="flex-1 bg-dark">
+    <View className="flex-1 bg-plum-900">
       <StatusBar style="light" />
+      <LinearGradient colors={NIGHT} style={StyleSheet.absoluteFill} pointerEvents="none" />
       {showRemote ? (
         <VideoTrack
           trackRef={{ participant: remote.participant, publication: remote.publication, source: Track.Source.Camera }}
@@ -286,7 +289,7 @@ export function CallScreen({ callId }: { callId: string }) {
       <SafeAreaView className="flex-1" edges={['top', 'bottom']}>
         <View className="h-12 flex-row items-center justify-between px-4">
           {phase !== 'over' && phase !== 'loading' ? (
-            <Pressable className="flex-row items-center gap-1.5 rounded-full bg-black/30 px-3 py-2 active:opacity-70" onPress={report} role="button">
+            <Pressable className="flex-row items-center gap-1.5 rounded-full bg-white/15 px-3 py-2 active:opacity-70" onPress={report} role="button">
               <Flag size={16} color="#FFFFFF" />
               <Text className="text-sm font-semibold text-white">{t('calls.report')}</Text>
             </Pressable>
@@ -294,7 +297,7 @@ export function CallScreen({ callId }: { callId: string }) {
             <View />
           )}
           {ongoing && answeredAt ? (
-            <Text className="rounded-full bg-black/30 px-3 py-1 font-semibold text-white">{clock(now - Date.parse(answeredAt))}</Text>
+            <Text className="overflow-hidden rounded-full bg-white/15 px-3 py-1 font-bold tabular-nums text-white">{clock(now - Date.parse(answeredAt))}</Text>
           ) : null}
         </View>
 
@@ -306,13 +309,15 @@ export function CallScreen({ callId }: { callId: string }) {
               <ActivityIndicator color="#FFFFFF" />
             ) : (
               <>
-                <Avatar url={photo} size={160} />
-                <Text className="text-3xl font-bold text-white">{name}</Text>
+                <View className="rounded-full border-4 border-white" style={{ shadowColor: '#000000', shadowOpacity: 0.35, shadowRadius: 20, shadowOffset: { width: 0, height: 16 }, elevation: 12 }}>
+                  <Avatar url={photo} size={152} />
+                </View>
+                <Text className="font-display text-4xl text-white">{name}</Text>
                 {denied ? (
                   <View className="items-center gap-3">
                     <Text className="text-center text-lg font-semibold text-white">{t('calls.permission.title')}</Text>
                     <Text className="text-center text-white/80">{t('calls.permission.body')}</Text>
-                    <Button onPress={() => void Linking.openSettings()}>
+                    <Button variant="primary" onPress={() => void Linking.openSettings()}>
                       <Text>{t('calls.permission.openSettings')}</Text>
                     </Button>
                     <Button variant="ghost" onPress={close}>
@@ -371,7 +376,7 @@ export function CallScreen({ callId }: { callId: string }) {
       </SafeAreaView>
 
       {showLocal && media.local ? (
-        <View className="absolute right-4 top-20 overflow-hidden rounded-2xl border border-white/30" style={{ width: 110, height: 160 }}>
+        <View className="absolute right-4 top-20 overflow-hidden rounded-lg border-2 border-white/40" style={{ width: 110, height: 160 }}>
           <VideoView videoTrack={media.local} style={{ flex: 1 }} objectFit="cover" mirror={media.front} zOrder={1} />
         </View>
       ) : null}

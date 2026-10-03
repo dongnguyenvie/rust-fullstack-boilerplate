@@ -9,15 +9,15 @@ function Dot({ delay }: { delay: number }) {
     lift.value = withDelay(delay, withRepeat(withSequence(withTiming(-4, { duration: 300 }), withTiming(0, { duration: 300 })), -1));
   }, []);
   const style = useAnimatedStyle(() => ({ transform: [{ translateY: lift.value }] }));
-  return <Animated.View className="size-2 rounded-full bg-gray" style={style} />;
+  return <Animated.View className="size-[7px] rounded-full bg-muted-foreground" style={style} />;
 }
 
 /** The other member is typing (CHA-19): three bouncing dots in a bubble on their side. */
 export function TypingDots() {
   const { t } = useTranslation();
   return (
-    <View className="items-start px-4 py-1" aria-label={t('chat.typing')}>
-      <View className="flex-row gap-1 rounded-3xl rounded-bl-md bg-muted px-4 py-3.5">
+    <View className="items-start px-3.5 py-1" aria-label={t('chat.typing')}>
+      <View className="flex-row gap-1 rounded-[20px] rounded-bl-md border border-border bg-card px-3.5 py-3">
         <Dot delay={0} />
         <Dot delay={150} />
         <Dot delay={300} />

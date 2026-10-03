@@ -9,7 +9,8 @@ import { Text } from '@/components/ui/text';
 import { SearchGifsQuery, TrendingGifsQuery } from './chat.graphql';
 import type { Gif } from './use-conversation';
 
-const BRAND = '#7444C0';
+/** Plum 500: readable on both light and dark sheets. */
+const BRAND = '#7C4DFF';
 /** CHA-72: 24 per page; queries are 1–50 characters. */
 const PAGE_SIZE = 24;
 const QUERY_MAX = 50;
@@ -103,11 +104,11 @@ export function GifPicker({ open, onClose, onPick }: { open: boolean; onClose: (
           <View className="mb-3 h-1 w-10 self-center rounded-full bg-muted" />
           <View className="flex-row items-center gap-2 px-3 pb-3">
             <View className="h-11 flex-1 flex-row items-center gap-2 rounded-3xl bg-muted px-4">
-              <Search size={18} color="#757E90" />
+              <Search size={18} color="#7A718B" />
               <TextInput
                 className="flex-1 text-base text-foreground"
                 placeholder={t('chat.gifs.search')}
-                placeholderTextColor="#757E90"
+                placeholderTextColor="#7A718B"
                 value={query}
                 onChangeText={setQuery}
                 maxLength={QUERY_MAX}

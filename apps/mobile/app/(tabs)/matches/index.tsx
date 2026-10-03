@@ -1,20 +1,20 @@
 import { useFocusEffect, useRouter } from 'expo-router';
-import { MessageCircle, RefreshCw } from 'lucide-react-native';
+import { MessageCircle, RefreshCw, Shield } from 'lucide-react-native';
 import { useCallback, useMemo } from 'react';
-import { RefreshControl, ScrollView, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { ConversationRow, useConversations } from '@/features/chat';
 import { NewMatchesRow, useLikesYou, useMatches } from '@/features/matches';
-
-const BRAND = '#7444C0';
+import { usePalette } from '@/features/profile-card';
 
 /** Matches tab (MAT-20): new matches led by the likes-you tile, then conversations (CHA-3, CHA-21). */
 export default function MatchesScreen() {
   const { t } = useTranslation();
   const router = useRouter();
+  const palette = usePalette();
   const matches = useMatches();
   const likes = useLikesYou();
   const conversations = useConversations();
@@ -47,14 +47,22 @@ export default function MatchesScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
-      <View className="px-5 pb-2 pt-3">
-        <Text className="text-3xl font-extrabold text-brand">{t('matches.title')}</Text>
+      <View className="flex-row items-center justify-between px-[18px] py-2">
+        <Text className="text-2xl font-bold">{t('matches.title')}</Text>
+        <Pressable
+          className="size-[38px] items-center justify-center rounded-full border border-border bg-card"
+          onPress={() => router.push('/safety')}
+          aria-label={t('safety.center.title')}
+          hitSlop={6}
+        >
+          <Shield size={18} color={palette.ink2} />
+        </Pressable>
       </View>
       <ScrollView
-        contentContainerClassName="gap-4 pb-8"
-        refreshControl={<RefreshControl refreshing={matches.refreshing || likes.refreshing} onRefresh={onRefresh} tintColor={BRAND} />}
+        contentContainerClassName="gap-2 pb-8"
+        refreshControl={<RefreshControl refreshing={matches.refreshing || likes.refreshing} onRefresh={onRefresh} tintColor={palette.accent} />}
       >
-        <Text className="px-5 pt-2 text-sm font-semibold uppercase text-muted-foreground">{t('matches.newMatches')}</Text>
+        <Text className="px-[18px] pt-1.5 text-xs font-extrabold uppercase tracking-wider text-muted-foreground">{t('matches.newMatches')}</Text>
         <NewMatchesRow
           matches={newMatches}
           loading={matches.status === 'loading'}
@@ -68,13 +76,13 @@ export default function MatchesScreen() {
           <View className="flex-row items-center gap-3 px-5">
             <Text className="flex-1 text-muted-foreground">{t('matches.error')}</Text>
             <Button variant="outline" size="sm" onPress={onRefresh}>
-              <RefreshCw size={16} color={BRAND} />
+              <RefreshCw size={16} color={palette.accent} />
               <Text>{t('matches.retry')}</Text>
             </Button>
           </View>
         ) : null}
 
-        <Text className="px-5 pt-4 text-sm font-semibold uppercase text-muted-foreground">{t('matches.messages')}</Text>
+        <Text className="px-[18px] pt-3 text-xs font-extrabold uppercase tracking-wider text-muted-foreground">{t('matches.messages')}</Text>
         {conversations.items.length > 0 ? (
           <View>
             {conversations.items.map((conversation) => (
@@ -86,8 +94,8 @@ export default function MatchesScreen() {
             ))}
           </View>
         ) : (
-          <View className="mx-5 items-center gap-3 rounded-card bg-muted/50 px-6 py-10">
-            <MessageCircle size={36} color={BRAND} />
+          <View className="mx-[18px] items-center gap-3 rounded-card border border-border bg-card px-6 py-10">
+            <MessageCircle size={36} color={palette.accent} />
             <Text className="text-center text-muted-foreground">{t('matches.messagesEmpty')}</Text>
           </View>
         )}

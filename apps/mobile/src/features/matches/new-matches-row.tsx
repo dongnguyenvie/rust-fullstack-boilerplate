@@ -1,48 +1,53 @@
 import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Heart, User } from 'lucide-react-native';
-import { FlatList, Pressable, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import Svg, { Circle } from 'react-native-svg';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
+import { GOLD_GRADIENT, PASS, ROSE, SUPER_LIKE, usePalette } from '@/features/profile-card';
 import { expiryOf, formatExpiry, useMinuteClock, type Expiry } from './expiry';
 import { likesCount } from './format';
 import { useClient } from 'urql';
 import { markMatchSeen, type Match } from './matches-store';
 
-/** Leads the row: who liked me, with the count (MAT-26) over the first blurred preview. */
+/** Mockup `.nm`: 66 px photos with a 3 px countdown ring. */
+const AVATAR = 66;
+const RING = 3;
+const RING_RADIUS = (AVATAR - RING) / 2;
+const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
+
+/** Leads the row (mockup `.likes-tile`): who liked me, the count (MAT-26) on gold over the first blurred preview. */
 function LikesYouTile({ count, imageUrl, onPress }: { count: number | null; imageUrl?: string | null; onPress: () => void }) {
   const { t } = useTranslation();
   return (
-    <Pressable className="w-20 items-center gap-1" onPress={onPress} aria-label={t('matches.likes.title')}>
-      <View className="size-20 items-center justify-center overflow-hidden rounded-full border-2 border-[#F5B748] bg-[#F5B748]/15">
-        {imageUrl ? <Image source={{ uri: imageUrl }} style={{ position: 'absolute', width: '100%', height: '100%' }} contentFit="cover" /> : null}
-        <View className="size-10 items-center justify-center rounded-full bg-[#F5B748]">
-          {count == null ? <Heart size={18} color="#FFFFFF" fill="#FFFFFF" /> : <Text className="font-extrabold text-white">{likesCount(count)}</Text>}
-        </View>
+    <Pressable className="w-[66px] items-center gap-1.5" onPress={onPress} aria-label={t('matches.likes.title')}>
+      <View className="size-[66px] items-center justify-center overflow-hidden rounded-full">
+        {imageUrl ? <Image source={{ uri: imageUrl }} style={StyleSheet.absoluteFill} contentFit="cover" blurRadius={12} /> : null}
+        <LinearGradient
+          colors={GOLD_GRADIENT}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={[StyleSheet.absoluteFill, { opacity: imageUrl ? 0.85 : 1 }]}
+        />
+        {count == null ? <Heart size={22} color="#FFFFFF" fill="#FFFFFF" /> : <Text className="text-lg font-extrabold text-white">{likesCount(count)}</Text>}
       </View>
-      <Text className="text-sm font-semibold" numberOfLines={1}>
+      <Text className="text-[11px] font-bold" numberOfLines={1}>
         {t('matches.likes.tile')}
       </Text>
     </Pressable>
   );
 }
 
-const AVATAR = 80;
-const RING = 3;
-const RING_RADIUS = (AVATAR - RING) / 2;
-const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
-const LIKE = '#21D07C';
-const SUPER_LIKE = '#3CA3E8';
-const SOON = '#F06795';
-
-/** MAT-67: the arc is the time left of the window; super-like matches keep their blue. */
+/** MAT-67: the rose arc is the time left of the window; super-like matches keep their blue, the last hours turn red. */
 function CountdownRing({ expiry, superLike }: { expiry: Expiry; superLike: boolean }) {
-  const color = expiry.soon ? SOON : superLike ? SUPER_LIKE : LIKE;
+  const palette = usePalette();
+  const color = expiry.soon ? PASS : superLike ? SUPER_LIKE : ROSE;
   const c = AVATAR / 2;
   return (
     <Svg width={AVATAR} height={AVATAR} style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }} pointerEvents="none">
-      <Circle cx={c} cy={c} r={RING_RADIUS} stroke={color} strokeOpacity={0.2} strokeWidth={RING} fill="none" />
+      <Circle cx={c} cy={c} r={RING_RADIUS} stroke={palette.line} strokeWidth={RING} fill="none" />
       <Circle
         cx={c}
         cy={c}
@@ -64,16 +69,17 @@ function MatchAvatar({ match, now, onPress }: { match: Match; now: number; onPre
   const client = useClient();
   const name = match.other.firstName ?? '';
   const expiry = expiryOf(match, now);
+  const palette = usePalette();
   const picture = photo ? (
     <Image source={{ uri: photo }} style={{ width: '100%', height: '100%' }} contentFit="cover" transition={150} />
   ) : (
     <View className="flex-1 items-center justify-center">
-      <User size={32} color="#757E90" />
+      <User size={28} color={palette.muted} />
     </View>
   );
   return (
     <Pressable
-      className="w-20 items-center gap-1"
+      className="w-[66px] items-center gap-1.5"
       onPress={() => {
         if (match.isNew) markMatchSeen(client, match.id);
         onPress();
@@ -81,28 +87,28 @@ function MatchAvatar({ match, now, onPress }: { match: Match; now: number; onPre
       aria-label={expiry ? `${name}, ${t('matches.expiry.in', { time: formatExpiry(expiry.left, t) })}` : name}
     >
       {expiry ? (
-        <View className="size-20 items-center justify-center">
-          <View className="size-[70px] overflow-hidden rounded-full bg-muted">{picture}</View>
+        <View className="size-[66px] items-center justify-center">
+          <View className="size-[60px] overflow-hidden rounded-full bg-muted">{picture}</View>
           <CountdownRing expiry={expiry} superLike={match.isSuperLike} />
         </View>
       ) : (
-        <View className={`size-20 overflow-hidden rounded-full border-2 ${match.isSuperLike ? 'border-super-like' : 'border-like'} bg-muted`}>
+        <View className={`size-[66px] overflow-hidden rounded-full border-[3px] ${match.isSuperLike ? 'border-superlike' : 'border-ember-rose'} bg-muted`}>
           {picture}
         </View>
       )}
-      {match.isNew ? <View className="absolute right-1 top-1 size-4 rounded-full border-2 border-background bg-brand" /> : null}
+      {match.isNew ? <View className="absolute right-0 top-0 size-4 rounded-full border-2 border-background bg-ember-rose" /> : null}
       {match.other.recentlyActive ? (
         <View
-          className="absolute bottom-7 right-1 size-4 rounded-full border-2 border-background bg-like"
+          className="absolute right-0.5 top-[48px] size-3.5 rounded-full border-2 border-background bg-like"
           aria-label={t('profileCard.recentlyActive')}
         />
       ) : null}
       {expiry?.soon ? (
-        <Text className="text-xs font-semibold text-pass" numberOfLines={1}>
+        <Text className="text-[11px] font-bold text-pass" numberOfLines={1}>
           {t('matches.expiry.soon')}
         </Text>
       ) : (
-        <Text className="text-sm font-semibold" numberOfLines={1}>
+        <Text className="text-[11px] font-bold" numberOfLines={1}>
           {name}
         </Text>
       )}
@@ -141,15 +147,15 @@ export function NewMatchesRow({
       extraData={now}
       keyExtractor={(item) => (item.kind === 'match' ? item.match.id : item.kind === 'skeleton' ? `s${item.key}` : 'likes')}
       showsHorizontalScrollIndicator={false}
-      contentContainerClassName="gap-3 px-5"
+      contentContainerClassName="gap-3 px-[18px]"
       onEndReached={onEndReached}
       onEndReachedThreshold={0.5}
       renderItem={({ item }) => {
         if (item.kind === 'likes') return <LikesYouTile count={likes?.count ?? null} imageUrl={likes?.imageUrl} onPress={onLikes} />;
         if (item.kind === 'skeleton')
           return (
-            <View className="w-20 items-center gap-1">
-              <Skeleton className="size-20 rounded-full" />
+            <View className="w-[66px] items-center gap-1.5">
+              <Skeleton className="size-[66px] rounded-full" />
               <Skeleton className="h-3 w-12" />
             </View>
           );
