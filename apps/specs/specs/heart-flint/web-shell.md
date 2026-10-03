@@ -130,3 +130,11 @@ shared components for the console.
 - **PinInput**: separate 48×58px boxes, 10px gap, large digits.
 - **Chip**: 30px pill; `selected` switches to plum 50 / plum 700.
 
+
+### Sign-in card (`/sign-in/**`)
+
+One centred card (420px max, 32–36px padding) with a gradient brand tile and a
+Fraunces title. Social buttons appear only for providers whose client id is
+configured; the "or" divider appears only when both social buttons and the
+email / phone form are shown. A text link switches between phone and email.
+The code step uses six large OTP boxes. Consent and restore use the same card.

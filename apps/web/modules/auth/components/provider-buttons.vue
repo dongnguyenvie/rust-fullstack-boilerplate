@@ -3,6 +3,7 @@ import { isAppleCancel, signInWithAppleJs } from '../apple-sign-in';
 import { isFacebookCancel, loadFacebookSdk, loginWithFacebookJs } from '../facebook-login';
 import { renderGoogleButton } from '../google-identity';
 import { useAuthFailureMessage } from '../composables/use-auth-failure-message';
+import { useConfiguredProviders } from '../composables/use-configured-providers';
 import { useMemberSignIn } from '../composables/use-member-sign-in';
 
 /**
@@ -11,9 +12,7 @@ import { useMemberSignIn } from '../composables/use-member-sign-in';
  * credentials still offers the email code.
  */
 const config = useRuntimeConfig().public;
-const googleClientId = String(config.googleClientId || '');
-const facebookAppId = String(config.facebookAppId || '');
-const appleServicesId = String(config.appleServicesId || '');
+const { googleClientId, facebookAppId, appleServicesId, any: anyProvider } = useConfiguredProviders();
 const appleRedirectUri = String(config.appleRedirectUri || '') || (import.meta.client ? window.location.origin : '');
 
 const { locale } = useI18n();
@@ -70,16 +69,16 @@ async function signInWithFacebook() {
 </script>
 
 <template>
-  <div v-if="googleClientId || appleServicesId || facebookAppId" class="flex flex-col items-stretch gap-3">
-    <div v-if="googleClientId" class="flex min-h-11 justify-center" :class="{ 'pointer-events-none opacity-60': pending }">
+  <div v-if="anyProvider" class="flex flex-col items-stretch gap-2.5">
+    <div v-if="googleClientId" class="flex min-h-12.5 justify-center" :class="{ 'pointer-events-none opacity-60': pending }">
       <div ref="googleContainer" class="flex w-full justify-center" />
       <p v-if="googleUnavailable" class="text-sm text-muted-foreground">{{ $t('auth.errors.PROVIDER_UNAVAILABLE') }}</p>
     </div>
     <Button
       v-if="appleServicesId"
       type="button"
-      size="lg"
-      class="h-11 rounded-full bg-black text-white hover:bg-black/85 dark:bg-white dark:text-black dark:hover:bg-white/85"
+      variant="store"
+      class="h-12.5 w-full rounded-full"
       :disabled="pending"
       @click="signInWithApple"
     >
@@ -93,8 +92,7 @@ async function signInWithFacebook() {
     <Button
       v-if="facebookAppId"
       type="button"
-      size="lg"
-      class="h-11 rounded-full bg-[#1877F2] text-white hover:bg-[#1877F2]/90"
+      class="h-12.5 w-full rounded-full bg-[#1877F2] text-white hover:bg-[#1877F2]/90"
       :disabled="pending || !facebookReady"
       @click="signInWithFacebook"
     >

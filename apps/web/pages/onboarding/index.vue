@@ -76,11 +76,11 @@ async function leave() {
   <Card class="w-full max-w-sm rounded-2xl">
     <template v-if="underage">
       <CardHeader class="text-center">
-        <CardTitle class="text-2xl font-extrabold tracking-tight">{{ $t('onboarding.underage.title') }}</CardTitle>
+        <CardTitle class="font-display text-[1.625rem] leading-tight font-bold">{{ $t('onboarding.underage.title') }}</CardTitle>
         <CardDescription>{{ $t('onboarding.underage.body') }}</CardDescription>
       </CardHeader>
       <CardFooter>
-        <Button as-child size="lg" class="h-11 w-full rounded-full">
+        <Button as-child variant="primary" size="lg" class="w-full">
           <NuxtLink :to="ROUTES.public.home">{{ $t('onboarding.underage.home') }}</NuxtLink>
         </Button>
       </CardFooter>
@@ -100,7 +100,7 @@ async function leave() {
         <CardDescription v-if="message">{{ message }}</CardDescription>
       </CardHeader>
       <CardFooter>
-        <Button size="lg" class="h-11 w-full rounded-full" @click="state.load()">{{ $t('onboarding.retry') }}</Button>
+        <Button variant="primary" size="lg" class="w-full" @click="state.load()">{{ $t('onboarding.retry') }}</Button>
       </CardFooter>
     </template>
 
@@ -125,10 +125,10 @@ async function leave() {
             :aria-valuemax="ONBOARDING_STEPS.length"
             :aria-label="$t('onboarding.progress', { step: state.index.value + 1, total: ONBOARDING_STEPS.length })"
           >
-            <div class="h-full rounded-full bg-primary transition-all" :style="{ width: `${progress}%` }" />
+            <div class="bg-brand h-full rounded-full transition-all" :style="{ width: `${progress}%` }" />
           </div>
         </div>
-        <CardTitle class="text-2xl font-extrabold tracking-tight">{{ $t(`onboarding.${stepKey}.title`) }}</CardTitle>
+        <CardTitle class="font-display text-[1.625rem] leading-tight font-bold">{{ $t(`onboarding.${stepKey}.title`) }}</CardTitle>
         <CardDescription>{{ $t(`onboarding.${stepKey}.subtitle`) }}</CardDescription>
       </CardHeader>
       <CardContent class="flex flex-col gap-4">

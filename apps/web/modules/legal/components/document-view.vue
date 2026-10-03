@@ -44,7 +44,7 @@ usePublicSeo(() => ({
 <template>
   <article class="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
     <header class="border-b border-border pb-6">
-      <h1 class="text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
+      <h1 class="font-display text-3xl font-bold text-foreground sm:text-4xl">
         {{ $t(`pages.legal.${pageKey}.title`) }}
       </h1>
       <p v-if="data" class="mt-3 text-sm text-muted-foreground">
@@ -66,7 +66,7 @@ usePublicSeo(() => ({
         :title="$t(error ? 'legal.loadFailedTitle' : 'legal.missingTitle')"
         :description="$t(error ? 'legal.loadFailedBody' : 'legal.missingBody')"
       >
-        <Button v-if="error" variant="outline" class="rounded-full" @click="refresh()">{{ $t('common.retry') }}</Button>
+        <Button v-if="error" variant="outline" @click="refresh()">{{ $t('common.retry') }}</Button>
       </SharedEmptyState>
     </Card>
   </article>

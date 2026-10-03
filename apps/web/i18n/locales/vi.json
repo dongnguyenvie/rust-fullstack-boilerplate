@@ -1044,6 +1044,20 @@
         "title": "An toàn mặc định",
         "body": "Chặn hoặc báo cáo bất kỳ ai, bất cứ lúc nào. Họ sẽ không bao giờ biết."
       }
+    },
+    "hero": {
+      "badge": "Mới · Gọi video an toàn",
+      "title": "Gặp những người {highlight} quẹt phải.",
+      "highlight": "đáng để",
+      "proof": "Ảnh được duyệt trước khi hiển thị · Vị trí chính xác không bao giờ lộ",
+      "visualLabel": "Xem trước thẻ hồ sơ trên Heart Flint",
+      "card": {
+        "name": "Minh",
+        "age": "27",
+        "meta": "Cách 2 km · Thiết kế sản phẩm"
+      },
+      "match": "Tương hợp rồi!",
+      "superLike": "Lan đã Siêu thích bạn"
     }
   },
   "discover": {

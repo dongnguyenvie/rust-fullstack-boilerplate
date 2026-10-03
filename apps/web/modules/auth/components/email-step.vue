@@ -35,8 +35,8 @@ async function submit() {
 </script>
 
 <template>
-  <form class="flex flex-col gap-3" novalidate @submit.prevent="submit">
-    <Label for="sign-in-email">{{ $t('auth.email.label') }}</Label>
+  <form class="flex flex-col" novalidate @submit.prevent="submit">
+    <Label for="sign-in-email" class="mb-2 text-[0.8125rem] font-bold">{{ $t('auth.email.label') }}</Label>
     <Input
       id="sign-in-email"
       v-model="email"
@@ -46,10 +46,9 @@ async function submit() {
       :placeholder="$t('auth.email.placeholder')"
       :aria-invalid="!!message"
       aria-describedby="sign-in-email-error"
-      class="h-11"
     />
-    <p v-if="message" id="sign-in-email-error" class="text-sm text-destructive" role="alert">{{ message }}</p>
-    <Button type="submit" size="lg" class="h-11 rounded-full" :disabled="isFetching">
+    <p v-if="message" id="sign-in-email-error" class="mt-2 text-sm text-destructive" role="alert">{{ message }}</p>
+    <Button type="submit" variant="primary" size="lg" class="mt-3.5 w-full" :disabled="isFetching">
       {{ isFetching ? $t('auth.email.sending') : $t('auth.email.submit') }}
     </Button>
   </form>

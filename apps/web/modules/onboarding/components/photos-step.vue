@@ -17,8 +17,8 @@ onMounted(() => photos.load());
       {{ $t('onboarding.photos.count', { count: photos.usableCount.value, min: PHOTOS_MIN }) }}
     </p>
     <Button
+      variant="primary"
       size="lg"
-      class="h-11 rounded-full"
       :disabled="state.saving.value || photos.busy.value || !photos.hasMinimum.value"
       @click="props.state.refresh()"
     >

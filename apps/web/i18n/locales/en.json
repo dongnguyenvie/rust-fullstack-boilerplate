@@ -1044,6 +1044,20 @@
         "title": "Safe by default",
         "body": "Block or report anyone, any time. They never find out."
       }
+    },
+    "hero": {
+      "badge": "New · Safe video calls",
+      "title": "Meet people {highlight} swiping right on.",
+      "highlight": "worth",
+      "proof": "Photos are reviewed before they show · Your exact location is never shown",
+      "visualLabel": "Preview of a profile card in Heart Flint",
+      "card": {
+        "name": "Minh",
+        "age": "27",
+        "meta": "2 km away · Product designer"
+      },
+      "match": "It's a match!",
+      "superLike": "Lan Super Liked you"
     }
   },
   "discover": {

@@ -31,7 +31,7 @@ async function submit() {
     <p class="text-sm" :class="invalid ? 'text-destructive' : 'text-muted-foreground'" :role="invalid ? 'alert' : undefined">
       {{ invalid ? $t('onboarding.errors.INVALID_FIRST_NAME') : $t('onboarding.name.hint') }}
     </p>
-    <Button type="submit" size="lg" class="h-11 rounded-full" :disabled="state.saving.value || !name.trim()">
+    <Button type="submit" variant="primary" size="lg" :disabled="state.saving.value || !name.trim()">
       {{ $t('onboarding.continue') }}
     </Button>
   </form>

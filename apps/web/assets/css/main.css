@@ -450,3 +450,19 @@
 .ag-layout-auto-height .ag-center-cols-viewport {
   min-height: 0 !important;
 }
+
+/* --------------------------------------------------------------------------
+   Landing hero wash (mockup section 02): ember + plum glow behind the
+   product visual. Decorative only.
+   -------------------------------------------------------------------------- */
+.hf-hero-glow {
+  background:
+    radial-gradient(circle at 30% 30%, rgb(255 90 95 / 35%), transparent 60%),
+    radial-gradient(circle at 70% 70%, rgb(124 77 255 / 35%), transparent 60%);
+  filter: blur(10px);
+}
+
+/* Steps: the third "chat" tile is green, like the like action. */
+@utility bg-like-gradient {
+  background-image: linear-gradient(135deg, var(--action-like) 0%, #34d399 100%);
+}

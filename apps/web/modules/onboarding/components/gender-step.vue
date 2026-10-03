@@ -22,15 +22,16 @@ async function submit() {
         type="button"
         role="radio"
         :aria-checked="gender === option"
-        :variant="gender === option ? 'default' : 'outline'"
+        variant="outline"
         size="lg"
-        class="h-12 justify-start rounded-full px-6"
+        class="justify-start px-6"
+        :class="{ 'border-primary bg-accent text-accent-foreground hover:border-primary': gender === option }"
         @click="gender = option"
       >
         {{ $t(`onboarding.genders.${option}`) }}
       </Button>
     </div>
-    <Button type="submit" size="lg" class="mt-2 h-11 rounded-full" :disabled="state.saving.value || !gender">
+    <Button type="submit" variant="primary" size="lg" class="mt-2" :disabled="state.saving.value || !gender">
       {{ $t('onboarding.continue') }}
     </Button>
   </form>

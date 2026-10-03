@@ -35,7 +35,7 @@ export const buttonVariants = cva(
         default: 'h-(--control-h) px-[1.375rem] has-[>svg]:px-5',
         sm: 'h-(--control-h-sm) gap-1.5 px-4 text-[0.8125rem] has-[>svg]:px-3.5',
         lg: 'h-(--control-h-lg) px-7 text-base has-[>svg]:px-6',
-        store: 'h-13 gap-2.5 px-[1.125rem] text-left [&_svg:not([class*=\'size-\'])]:size-[1.375rem]',
+        store: 'h-13 gap-2.5 px-[1.125rem] text-left',
         icon: 'size-(--control-icon)',
         'icon-sm': 'size-8',
         'icon-lg': 'size-12',

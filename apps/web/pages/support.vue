@@ -11,7 +11,7 @@ const faq = ['account', 'safety', 'delete', 'report'] as const;
 
 <template>
   <div class="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
-    <h1 class="text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">{{ $t('pages.support.title') }}</h1>
+    <h1 class="font-display text-3xl font-bold text-foreground sm:text-4xl">{{ $t('pages.support.title') }}</h1>
     <p class="mt-3 text-muted-foreground">{{ $t('support.intro') }}</p>
 
     <Card class="mt-8 rounded-2xl">
@@ -21,7 +21,7 @@ const faq = ['account', 'safety', 'delete', 'report'] as const;
     </Card>
 
     <section class="mt-12" :aria-labelledby="'faq-title'">
-      <h2 id="faq-title" class="text-xl font-bold text-foreground">{{ $t('support.faq.title') }}</h2>
+      <h2 id="faq-title" class="font-display text-2xl font-bold text-foreground">{{ $t('support.faq.title') }}</h2>
       <p class="mt-1 text-sm text-muted-foreground">{{ $t('support.faq.placeholder') }}</p>
       <div class="mt-4 divide-y divide-border rounded-2xl border border-border bg-card">
         <details v-for="key in faq" :key="key" class="group px-5 py-4">

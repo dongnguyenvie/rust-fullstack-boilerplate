@@ -25,7 +25,7 @@ watch(
       v-model="country"
       :aria-label="$t('auth.phone.country')"
       :disabled="countries.length < 2"
-      class="h-11 rounded-md border border-input bg-background px-2 text-sm"
+      class="h-(--control-h-lg) rounded-[calc(var(--radius)-2px)] border-[1.5px] border-input bg-card px-3 text-[0.9375rem] font-medium text-foreground outline-none focus-visible:border-ring focus-visible:ring-4 focus-visible:ring-ring/20"
     >
       <option v-for="item in countries" :key="item.code" :value="item.code">{{ item.code }} +{{ item.dialCode }}</option>
     </select>
@@ -38,7 +38,7 @@ watch(
       :placeholder="props.placeholder ?? $t('auth.phone.placeholder')"
       :aria-invalid="props.invalid"
       :aria-describedby="props.describedby"
-      class="h-11 flex-1"
+      class="flex-1"
     />
   </div>
 </template>

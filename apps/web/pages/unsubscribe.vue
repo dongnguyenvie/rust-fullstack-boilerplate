@@ -33,7 +33,7 @@ async function confirm() {
 
 <template>
   <div class="mx-auto w-full max-w-xl px-4 py-10 sm:px-6 sm:py-14">
-    <h1 class="text-3xl font-extrabold tracking-tight text-foreground">{{ $t('pages.unsubscribe.title') }}</h1>
+    <h1 class="font-display text-3xl font-bold text-foreground">{{ $t('pages.unsubscribe.title') }}</h1>
     <Card class="mt-8 rounded-2xl">
       <CardContent class="space-y-4">
         <template v-if="state === 'done'">
@@ -47,7 +47,7 @@ async function confirm() {
         <template v-else>
           <p>{{ $t('unsubscribe.intro') }}</p>
           <p v-if="state === 'failed'" class="text-sm text-destructive">{{ $t('unsubscribe.failed') }}</p>
-          <Button :disabled="state === 'busy'" @click="confirm">
+          <Button variant="primary" :disabled="state === 'busy'" @click="confirm">
             <Loader2 v-if="state === 'busy'" class="size-4 animate-spin" />
             {{ $t('unsubscribe.confirm') }}
           </Button>

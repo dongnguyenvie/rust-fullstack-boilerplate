@@ -32,9 +32,10 @@ async function submit() {
         :key="option"
         type="button"
         :aria-pressed="selected.includes(option)"
-        :variant="selected.includes(option) ? 'default' : 'outline'"
+        variant="outline"
         size="lg"
-        class="h-12 justify-start rounded-full px-6"
+        class="justify-start px-6"
+        :class="{ 'border-primary bg-accent text-accent-foreground hover:border-primary': selected.includes(option) }"
         @click="toggle(option)"
       >
         {{ $t(`onboarding.interestedIn.options.${option}`) }}
@@ -42,16 +43,17 @@ async function submit() {
       <Button
         type="button"
         :aria-pressed="everyone"
-        :variant="everyone ? 'default' : 'outline'"
+        variant="outline"
         size="lg"
-        class="h-12 justify-start rounded-full px-6"
+        class="justify-start px-6"
+        :class="{ 'border-primary bg-accent text-accent-foreground hover:border-primary': everyone }"
         @click="toggleEveryone"
       >
         {{ $t('onboarding.interestedIn.everyone') }}
       </Button>
     </div>
     <p class="text-sm text-muted-foreground">{{ $t('onboarding.interestedIn.hint') }}</p>
-    <Button type="submit" size="lg" class="h-11 rounded-full" :disabled="state.saving.value || !selected.length">
+    <Button type="submit" variant="primary" size="lg" :disabled="state.saving.value || !selected.length">
       {{ $t('onboarding.continue') }}
     </Button>
   </form>

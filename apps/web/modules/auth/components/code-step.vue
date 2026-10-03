@@ -50,7 +50,7 @@ async function requestNewCode() {
 
 <template>
   <form class="flex flex-col items-center gap-4" @submit.prevent="submit()">
-    <p class="text-center text-sm text-muted-foreground">
+    <p class="-mt-3 text-center text-[0.9375rem] text-soft-foreground">
       <i18n-t :keypath="phoneChallenge ? 'auth.code.sentToPhone' : 'auth.code.sentTo'" tag="span">
         <template #email>
           <span class="font-semibold text-foreground">{{ 'email' in challenge ? challenge.email : '' }}</span>
@@ -85,19 +85,20 @@ async function requestNewCode() {
 
     <Button
       type="submit"
+      variant="primary"
       size="lg"
-      class="h-11 w-full rounded-full"
+      class="mt-2 w-full"
       :disabled="pending || challengeDead || digits.join('').length !== CODE_LENGTH"
     >
       {{ pending ? $t('auth.code.verifying') : $t('auth.code.submit') }}
     </Button>
 
     <div class="flex w-full items-center justify-between text-sm">
-      <Button type="button" variant="link" class="px-0" @click="emit('back')">{{ phoneChallenge ? $t('auth.code.changePhone') : $t('auth.code.changeEmail') }}</Button>
+      <Button type="button" variant="link" class="h-auto px-0 font-bold" @click="emit('back')">{{ phoneChallenge ? $t('auth.code.changePhone') : $t('auth.code.changeEmail') }}</Button>
       <Button
         type="button"
         variant="link"
-        class="px-0"
+        class="h-auto px-0 font-bold disabled:text-muted-foreground disabled:opacity-100"
         :disabled="!countdown.expired.value || resending"
         @click="requestNewCode"
       >

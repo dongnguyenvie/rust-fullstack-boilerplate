@@ -1,18 +1,21 @@
 <script setup lang="ts">
-import { PUBLIC_FOOTER_LINKS } from '~/config/routes';
+import { PUBLIC_FOOTER_LINKS, ROUTES } from '~/config/routes';
 
 const year = new Date().getFullYear();
 const localePath = useLocalePath();
 </script>
 
 <template>
-  <footer class="border-t border-border bg-card">
-    <div class="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-      <p class="text-sm text-muted-foreground">{{ $t('footer.copyright', { year }) }}</p>
+  <footer class="border-t border-border bg-secondary/60">
+    <div class="mx-auto flex max-w-6xl flex-col gap-5 px-4 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+      <div class="flex flex-col gap-2">
+        <SharedAppLogo :to="localePath(ROUTES.public.home)" />
+        <p class="text-sm text-muted-foreground">{{ $t('footer.copyright', { year }) }}</p>
+      </div>
       <nav :aria-label="$t('footer.label')">
         <ul class="flex flex-wrap gap-x-5 gap-y-2">
           <li v-for="link in PUBLIC_FOOTER_LINKS" :key="link.to">
-            <NuxtLink :to="localePath(link.to)" class="text-sm text-muted-foreground hover:text-foreground">
+            <NuxtLink :to="localePath(link.to)" class="text-sm font-semibold text-soft-foreground hover:text-foreground">
               {{ $t(link.labelKey) }}
             </NuxtLink>
           </li>

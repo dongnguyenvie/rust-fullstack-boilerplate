@@ -56,7 +56,7 @@ async function locate() {
       <Checkbox v-model="marketing" class="mt-0.5" />
       <span>{{ $t('onboarding.location.marketingEmail') }}</span>
     </label>
-    <Button size="lg" class="h-11 w-full rounded-full" :disabled="locating || state.saving.value" @click="locate">
+    <Button variant="primary" size="lg" class="w-full" :disabled="locating || state.saving.value" @click="locate">
       {{ locating ? $t('onboarding.location.locating') : problem ? $t('onboarding.location.retry') : $t('onboarding.location.allow') }}
     </Button>
   </div>

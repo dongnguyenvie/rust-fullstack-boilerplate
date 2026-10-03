@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Check, Heart, MessageCircle, ShieldCheck } from 'lucide-vue-next';
+import { Check, Heart, MessageCircle, ShieldCheck, Sparkles, Star, User } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
 import { usePublicSeo } from '~/modules/marketing/composables/use-public-seo';
 
@@ -10,77 +10,139 @@ const localePath = useLocalePath();
 
 usePublicSeo(() => ({ title: t('landing.tagline'), description: t('landing.description') }));
 
+/** Each step gets its own colour (mockup section 02): brand, plum, like. */
 const steps = [
-  { key: 'swipe', icon: Heart },
-  { key: 'match', icon: Check },
-  { key: 'chat', icon: MessageCircle },
+  { key: 'swipe', icon: Heart, tile: 'bg-brand' },
+  { key: 'match', icon: Check, tile: 'bg-plum' },
+  { key: 'chat', icon: MessageCircle, tile: 'bg-like-gradient' },
 ] as const;
 
 const promises = ['block', 'report', 'verified', 'private'] as const;
+
+/** Social-proof dots: decorative tiles in the semantic colours, no stock faces. */
+const proofDots = [
+  { icon: Heart, tile: 'bg-brand' },
+  { icon: Star, tile: 'bg-super-like' },
+  { icon: Check, tile: 'bg-plum' },
+  { icon: ShieldCheck, tile: 'bg-like' },
+] as const;
 </script>
 
 <template>
   <div>
-    <section class="mx-auto max-w-6xl px-4 py-16 text-center sm:px-6 sm:py-24">
-      <span class="mx-auto flex size-16 items-center justify-center rounded-2xl bg-primary p-3 text-primary-foreground shadow-lg">
-        <SharedBrandMark class="size-full" />
-      </span>
-      <h1 class="mt-6 text-4xl font-extrabold tracking-tight text-foreground sm:text-5xl">{{ $t('landing.title') }}</h1>
-      <p class="mx-auto mt-4 max-w-xl text-lg text-muted-foreground">{{ $t('landing.subtitle') }}</p>
+    <section class="relative overflow-hidden">
+      <div class="hf-hero-glow pointer-events-none absolute -top-48 -right-40 size-[38rem]" aria-hidden="true" />
+      <div class="relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 sm:px-6 md:py-20 lg:grid-cols-[1.05fr_0.95fr]">
+        <div class="text-center sm:text-left">
+          <Chip selected>
+            <Sparkles aria-hidden="true" />
+            {{ $t('landing.hero.badge') }}
+          </Chip>
+          <i18n-t
+            keypath="landing.hero.title"
+            tag="h1"
+            class="mt-4 font-display text-[2.375rem] leading-[1.1] font-bold text-foreground sm:text-5xl lg:text-6xl"
+          >
+            <template #highlight>
+              <em class="text-brand not-italic">{{ $t('landing.hero.highlight') }}</em>
+            </template>
+          </i18n-t>
+          <p class="mx-auto mt-5 max-w-md text-lg text-soft-foreground sm:mx-0">{{ $t('landing.subtitle') }}</p>
 
-      <div class="mt-8">
-        <MarketingStoreBadges />
-        <p class="mt-4 text-sm text-muted-foreground">{{ $t('landing.orWeb') }}</p>
-        <Button as-child size="lg" variant="outline" class="mt-2 rounded-full px-8">
-          <NuxtLink :to="ROUTES.auth.signIn">{{ $t('landing.useOnWeb') }}</NuxtLink>
-        </Button>
+          <div class="mt-7 flex flex-col items-center gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+            <Button as-child variant="primary">
+              <NuxtLink :to="ROUTES.auth.signIn">{{ $t('landing.useOnWeb') }}</NuxtLink>
+            </Button>
+            <MarketingStoreBadges align="start" />
+          </div>
+
+          <div class="mt-7 flex flex-col items-center gap-3 text-[0.8125rem] text-muted-foreground sm:flex-row">
+            <div class="flex" aria-hidden="true">
+              <span
+                v-for="(dot, index) in proofDots"
+                :key="index"
+                class="flex size-7.5 items-center justify-center rounded-full border-2 border-card text-white"
+                :class="[dot.tile, index > 0 && '-ml-2']"
+              >
+                <component :is="dot.icon" class="size-3.5" />
+              </span>
+            </div>
+            <span>{{ $t('landing.hero.proof') }}</span>
+          </div>
+        </div>
+
+        <!-- Product visual: a stacked swipe card with match / super-like badges. -->
+        <div class="relative mx-auto h-[26rem] w-full max-w-[26rem] sm:h-[29rem]" role="img" :aria-label="$t('landing.hero.visualLabel')">
+          <div class="absolute top-2.5 left-[12%] h-[23rem] w-[16.5rem] -rotate-6 rounded-xl bg-plum shadow-lg sm:h-[26rem] sm:w-[18.75rem]" />
+          <div
+            class="absolute top-7.5 left-[24%] flex h-[23rem] w-[16.5rem] rotate-4 flex-col justify-end overflow-hidden rounded-xl bg-brand shadow-lg sm:h-[26rem] sm:w-[18.75rem]"
+          >
+            <User class="absolute top-[18%] left-1/2 size-40 -translate-x-1/2 text-white/30" stroke-width="1.25" />
+            <div class="relative bg-linear-to-b from-transparent to-black/60 px-4.5 pt-15 pb-4.5 text-white">
+              <p class="text-2xl font-extrabold">
+                {{ $t('landing.hero.card.name') }} <span class="font-medium">{{ $t('landing.hero.card.age') }}</span>
+              </p>
+              <p class="text-[0.8125rem] opacity-90">{{ $t('landing.hero.card.meta') }}</p>
+            </div>
+          </div>
+          <div class="absolute top-[15.5rem] left-0 flex items-center gap-2.5 rounded-2xl bg-card px-3.5 py-2.5 text-[0.8125rem] font-bold text-foreground shadow-md">
+            <span class="flex size-7.5 items-center justify-center rounded-[0.625rem] bg-brand text-white">
+              <Heart class="size-4 fill-current" />
+            </span>
+            {{ $t('landing.hero.match') }}
+          </div>
+          <div class="absolute top-17 right-0 flex items-center gap-2.5 rounded-2xl bg-card px-3.5 py-2.5 text-[0.8125rem] font-bold text-foreground shadow-md">
+            <span class="flex size-7.5 items-center justify-center rounded-[0.625rem] bg-super-like text-white">
+              <Star class="size-4 fill-current" />
+            </span>
+            {{ $t('landing.hero.superLike') }}
+          </div>
+        </div>
       </div>
     </section>
 
     <section class="mx-auto max-w-6xl px-4 pb-16 sm:px-6" aria-labelledby="how-title">
-      <h2 id="how-title" class="text-center text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
+      <h2 id="how-title" class="text-center font-display text-3xl font-bold text-foreground sm:text-4xl">
         {{ $t('landing.how.title') }}
       </h2>
-      <ol class="mt-8 grid gap-4 sm:grid-cols-3">
-        <li v-for="(step, index) in steps" :key="step.key">
-          <Card class="h-full rounded-2xl">
-            <CardHeader>
-              <span class="flex size-11 items-center justify-center rounded-full bg-accent text-accent-foreground">
-                <component :is="step.icon" class="size-5" />
-              </span>
-              <CardTitle class="mt-3">{{ index + 1 }}. {{ $t(`landing.how.${step.key}.title`) }}</CardTitle>
-              <CardDescription>{{ $t(`landing.how.${step.key}.body`) }}</CardDescription>
-            </CardHeader>
-          </Card>
+      <ol class="mt-8 grid gap-4 md:grid-cols-3">
+        <li v-for="(step, index) in steps" :key="step.key" class="rounded-xl border border-border bg-secondary p-5.5">
+          <span class="flex size-11 items-center justify-center rounded-[0.875rem] text-white" :class="step.tile">
+            <component :is="step.icon" class="size-5.5" />
+          </span>
+          <h3 class="mt-3.5 text-base font-bold text-foreground">{{ index + 1 }}. {{ $t(`landing.how.${step.key}.title`) }}</h3>
+          <p class="mt-1.5 text-sm text-soft-foreground">{{ $t(`landing.how.${step.key}.body`) }}</p>
         </li>
       </ol>
     </section>
 
-    <section class="bg-card py-16" aria-labelledby="safety-title">
-      <div class="mx-auto grid max-w-6xl gap-8 px-4 sm:px-6 md:grid-cols-2 md:items-center">
+    <section class="mx-auto max-w-6xl px-4 pb-16 sm:px-6" aria-labelledby="safety-title">
+      <div class="grid gap-8 rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-10 md:grid-cols-2 md:items-center">
         <div>
-          <span class="flex size-11 items-center justify-center rounded-full bg-accent text-accent-foreground">
-            <ShieldCheck class="size-5" />
+          <span class="flex size-11 items-center justify-center rounded-[0.875rem] bg-plum text-white">
+            <ShieldCheck class="size-5.5" />
           </span>
-          <h2 id="safety-title" class="mt-4 text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
+          <h2 id="safety-title" class="mt-4 font-display text-3xl font-bold text-foreground">
             {{ $t('landing.safety.title') }}
           </h2>
-          <p class="mt-3 text-muted-foreground">{{ $t('landing.safety.body') }}</p>
-          <Button as-child variant="link" class="mt-2 px-0">
+          <p class="mt-3 text-soft-foreground">{{ $t('landing.safety.body') }}</p>
+          <Button as-child variant="link" class="mt-2 h-auto px-0">
             <NuxtLink :to="localePath(ROUTES.public.communityGuidelines)">{{ $t('landing.safety.link') }}</NuxtLink>
           </Button>
         </div>
         <ul class="space-y-3">
-          <li v-for="key in promises" :key="key" class="flex items-start gap-3">
-            <Check class="mt-0.5 size-5 shrink-0 text-success" aria-hidden="true" />
-            <span class="text-foreground">{{ $t(`landing.safety.promises.${key}`) }}</span>
+          <li v-for="key in promises" :key="key" class="flex items-start gap-3 rounded-lg bg-secondary px-4 py-3">
+            <span class="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-like text-white" aria-hidden="true">
+              <Check class="size-3.5" stroke-width="3" />
+            </span>
+            <span class="text-sm font-medium text-foreground">{{ $t(`landing.safety.promises.${key}`) }}</span>
           </li>
         </ul>
       </div>
     </section>
 
-    <section class="mx-auto max-w-6xl px-4 py-16 text-center sm:px-6">
-      <h2 class="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">{{ $t('landing.final.title') }}</h2>
+    <section class="mx-auto max-w-6xl px-4 pb-20 text-center sm:px-6">
+      <h2 class="font-display text-3xl font-bold text-foreground sm:text-4xl">{{ $t('landing.final.title') }}</h2>
       <div class="mt-6">
         <MarketingStoreBadges />
       </div>

@@ -91,7 +91,7 @@ async function send() {
   <Card class="w-full max-w-md rounded-2xl">
     <template v-if="pendingAppeal">
       <CardHeader class="text-center">
-        <CardTitle class="text-2xl font-extrabold tracking-tight">
+        <CardTitle class="font-display text-[1.625rem] leading-tight font-bold">
           {{ suspended ? $t('auth.appeal.suspendedTitle', { date: until }) : $t('auth.appeal.title') }}
         </CardTitle>
         <CardDescription>
@@ -128,12 +128,12 @@ async function send() {
           />
           <span class="self-end text-xs text-muted-foreground">{{ message.length }} / {{ MESSAGE_MAX }}</span>
           <p v-if="errorKey" class="text-sm text-destructive" role="alert">{{ $t(errorKey, { min: MESSAGE_MIN }) }}</p>
-          <Button type="submit" size="lg" class="h-11 rounded-full" :disabled="submit.isFetching.value">
+          <Button type="submit" variant="primary" size="lg" :disabled="submit.isFetching.value">
             {{ submit.isFetching.value ? $t('auth.appeal.sending') : $t('auth.appeal.submit') }}
           </Button>
         </form>
 
-        <Button as-child variant="ghost" class="rounded-full">
+        <Button as-child variant="outline">
           <NuxtLink :to="ROUTES.auth.signIn" @click="pendingAppeal = null">{{ $t('auth.appeal.close') }}</NuxtLink>
         </Button>
       </CardContent>
@@ -141,11 +141,11 @@ async function send() {
 
     <template v-else>
       <CardHeader class="text-center">
-        <CardTitle class="text-2xl font-extrabold tracking-tight">{{ $t('auth.appeal.pageTitle') }}</CardTitle>
+        <CardTitle class="font-display text-[1.625rem] leading-tight font-bold">{{ $t('auth.appeal.pageTitle') }}</CardTitle>
         <CardDescription>{{ $t('auth.appeal.signInFirst') }}</CardDescription>
       </CardHeader>
       <CardContent class="flex flex-col">
-        <Button as-child size="lg" class="h-11 rounded-full">
+        <Button as-child variant="primary" size="lg">
           <NuxtLink :to="ROUTES.auth.signIn">{{ $t('auth.appeal.signIn') }}</NuxtLink>
         </Button>
       </CardContent>

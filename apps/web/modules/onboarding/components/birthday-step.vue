@@ -37,7 +37,7 @@ async function confirm() {
     <p class="text-sm" :class="invalid ? 'text-destructive' : 'text-muted-foreground'" :role="invalid ? 'alert' : undefined">
       {{ invalid ? $t('onboarding.errors.INVALID_BIRTHDAY') : $t('onboarding.birthday.hint') }}
     </p>
-    <Button type="submit" size="lg" class="h-11 rounded-full" :disabled="state.saving.value || !birthday">
+    <Button type="submit" variant="primary" size="lg" :disabled="state.saving.value || !birthday">
       {{ $t('onboarding.continue') }}
     </Button>
 
@@ -48,10 +48,10 @@ async function confirm() {
           <DialogDescription>{{ $t('onboarding.birthday.confirmBody') }}</DialogDescription>
         </DialogHeader>
         <DialogFooter class="gap-2">
-          <Button variant="outline" class="rounded-full" @click="confirming = false">
+          <Button variant="outline" @click="confirming = false">
             {{ $t('onboarding.birthday.edit') }}
           </Button>
-          <Button class="rounded-full" @click="confirm">{{ $t('onboarding.birthday.confirm') }}</Button>
+          <Button variant="primary" @click="confirm">{{ $t('onboarding.birthday.confirm') }}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

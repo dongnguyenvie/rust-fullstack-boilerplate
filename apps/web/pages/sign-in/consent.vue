@@ -51,39 +51,33 @@ async function leave() {
 </script>
 
 <template>
-  <Card class="w-full max-w-sm rounded-2xl">
-    <CardHeader class="text-center">
-      <CardTitle class="text-2xl font-extrabold tracking-tight">{{ $t('auth.consent.title') }}</CardTitle>
-      <CardDescription>{{ $t('auth.consent.subtitle') }}</CardDescription>
-    </CardHeader>
-    <CardContent class="flex flex-col gap-4">
-      <label class="flex items-start gap-3 text-sm">
+  <AuthCard :title="$t('auth.consent.title')" :subtitle="$t('auth.consent.subtitle')" mark="plum">
+    <div class="flex flex-col gap-3">
+      <label class="flex items-start gap-3 rounded-lg border border-border bg-secondary px-4 py-3.5 text-sm">
         <Checkbox v-model="terms" class="mt-0.5" />
         <i18n-t keypath="auth.consent.acceptTerms" tag="span">
           <template #link>
-            <NuxtLink :to="ROUTES.public.terms" target="_blank" class="font-semibold text-primary underline">
+            <NuxtLink :to="ROUTES.public.terms" target="_blank" class="font-bold text-primary underline underline-offset-2">
               {{ $t('nav.public.terms') }}
             </NuxtLink>
           </template>
         </i18n-t>
       </label>
-      <label class="flex items-start gap-3 text-sm">
+      <label class="flex items-start gap-3 rounded-lg border border-border bg-secondary px-4 py-3.5 text-sm">
         <Checkbox v-model="privacy" class="mt-0.5" />
         <i18n-t keypath="auth.consent.acceptPrivacy" tag="span">
           <template #link>
-            <NuxtLink :to="ROUTES.public.privacy" target="_blank" class="font-semibold text-primary underline">
+            <NuxtLink :to="ROUTES.public.privacy" target="_blank" class="font-bold text-primary underline underline-offset-2">
               {{ $t('nav.public.privacy') }}
             </NuxtLink>
           </template>
         </i18n-t>
       </label>
       <p v-if="message" class="text-sm text-destructive" role="alert">{{ message }}</p>
-    </CardContent>
-    <CardFooter class="flex flex-col gap-2">
-      <Button size="lg" class="h-11 w-full rounded-full" :disabled="!terms || !privacy || isFetching" @click="accept">
+      <Button variant="primary" size="lg" class="mt-2 w-full" :disabled="!terms || !privacy || isFetching" @click="accept">
         {{ $t('auth.consent.accept') }}
       </Button>
       <Button variant="ghost" class="w-full" @click="leave">{{ $t('auth.signOut') }}</Button>
-    </CardFooter>
-  </Card>
+    </div>
+  </AuthCard>
 </template>

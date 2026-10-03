@@ -60,31 +60,18 @@ async function notNow() {
 </script>
 
 <template>
-  <Card class="w-full max-w-sm rounded-2xl">
-    <CardHeader class="text-center">
-      <CardTitle class="text-2xl font-extrabold tracking-tight">{{ $t('auth.restore.title') }}</CardTitle>
-      <CardDescription>
-        {{
-          pendingRestore?.restoreToken
-            ? $t('auth.restore.body', { date: purgeDate })
-            : $t('auth.restore.unavailable')
-        }}
-      </CardDescription>
-    </CardHeader>
-    <CardContent class="flex flex-col gap-3">
+  <AuthCard
+    :title="$t('auth.restore.title')"
+    :subtitle="pendingRestore?.restoreToken ? $t('auth.restore.body', { date: purgeDate }) : $t('auth.restore.unavailable')"
+  >
+    <div class="flex flex-col gap-3">
       <p v-if="message" class="text-sm text-destructive" role="alert">{{ message }}</p>
-      <Button
-        v-if="pendingRestore?.restoreToken"
-        size="lg"
-        class="h-11 rounded-full"
-        :disabled="pending"
-        @click="restore"
-      >
+      <Button v-if="pendingRestore?.restoreToken" variant="primary" size="lg" class="w-full" :disabled="pending" @click="restore">
         {{ pending ? $t('auth.restore.restoring') : $t('auth.restore.restore') }}
       </Button>
-      <Button variant="ghost" class="rounded-full" :disabled="pending" @click="notNow">
+      <Button variant="outline" class="w-full" :disabled="pending" @click="notNow">
         {{ $t('auth.restore.notNow') }}
       </Button>
-    </CardContent>
-  </Card>
+    </div>
+  </AuthCard>
 </template>

@@ -32,8 +32,8 @@ async function submit() {
 </script>
 
 <template>
-  <form class="flex flex-col gap-3" novalidate @submit.prevent="submit">
-    <Label for="sign-in-phone">{{ $t('auth.phone.label') }}</Label>
+  <form class="flex flex-col" novalidate @submit.prevent="submit">
+    <Label for="sign-in-phone" class="mb-2 text-[0.8125rem] font-bold">{{ $t('auth.phone.label') }}</Label>
     <AuthPhoneField
       id="sign-in-phone"
       v-model:phone="phone"
@@ -41,8 +41,8 @@ async function submit() {
       :invalid="!!message"
       describedby="sign-in-phone-error"
     />
-    <p v-if="message" id="sign-in-phone-error" class="text-sm text-destructive" role="alert">{{ message }}</p>
-    <Button type="submit" size="lg" class="h-11 rounded-full" :disabled="isFetching">
+    <p v-if="message" id="sign-in-phone-error" class="mt-2 text-sm text-destructive" role="alert">{{ message }}</p>
+    <Button type="submit" variant="primary" size="lg" class="mt-3.5 w-full" :disabled="isFetching">
       {{ isFetching ? $t('auth.phone.sending') : $t('auth.phone.submit') }}
     </Button>
   </form>
