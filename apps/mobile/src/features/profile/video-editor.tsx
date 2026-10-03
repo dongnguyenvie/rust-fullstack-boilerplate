@@ -7,7 +7,7 @@ import { Text } from '@/components/ui/text';
 import { LoopingVideo } from '@/features/profile-card';
 import { useProfileVideo } from './use-profile-media';
 
-const BRAND = '#7444C0';
+const BRAND = '#6A35F0';
 
 const KNOWN_ERRORS = new Set(['NETWORK', 'VIDEO_INVALID', 'VIDEO_TYPE', 'VIDEO_TOO_LONG', 'VIDEO_TOO_LARGE']);
 
@@ -55,14 +55,14 @@ export function VideoEditor() {
           aria-label={t('profile.edit.video.add')}
         >
           <Film size={28} color={BRAND} />
-          <Text className="font-semibold text-brand">{t('profile.edit.video.add')}</Text>
+          <Text className="font-semibold text-primary">{t('profile.edit.video.add')}</Text>
         </Pressable>
       )}
       {upload ? (
         <View className="gap-1.5">
           <Text className="text-sm text-muted-foreground">{t('profile.edit.video.uploading', { percent: Math.round(upload.progress * 100) })}</Text>
           <View className="h-1.5 overflow-hidden rounded-full bg-muted">
-            <View className="h-full bg-brand" style={{ width: `${Math.round(upload.progress * 100)}%` }} />
+            <View className="h-full bg-primary" style={{ width: `${Math.round(upload.progress * 100)}%` }} />
           </View>
         </View>
       ) : null}

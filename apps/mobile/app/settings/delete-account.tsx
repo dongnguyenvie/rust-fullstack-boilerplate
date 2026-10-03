@@ -35,7 +35,7 @@ export default function DeleteAccountScreen() {
 
   return (
     <ScrollView contentInsetAdjustmentBehavior="automatic" className="bg-background" contentContainerClassName="gap-4 p-5" keyboardShouldPersistTaps="handled">
-      <Text className="text-2xl font-extrabold">{t('settings.delete.heading')}</Text>
+      <Text className="font-display text-2xl">{t('settings.delete.heading')}</Text>
       <Text>{t('settings.delete.body')}</Text>
       <Text>{t('settings.delete.restore')}</Text>
       <Text className="text-muted-foreground">{t('settings.delete.subscription')}</Text>

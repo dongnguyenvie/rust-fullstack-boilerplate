@@ -4,6 +4,7 @@ import { ActivityIndicator, Platform, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { OtpInput } from '@/features/auth';
 import { Text } from '@/components/ui/text';
 import { nationalDigits, PhoneField, usePhoneCountries } from '@/features/auth';
 import type { Locale } from '@/features/i18n';
@@ -78,22 +79,17 @@ export default function ChangePhoneScreen() {
       ) : (
         <>
           <Text className="text-muted-foreground">{t('auth.code.subtitlePhone', { phone: label })}</Text>
-          <Input
+          <OtpInput
             value={code}
             onChangeText={(text) => {
               const digits = text.replace(/\D/g, '').slice(0, CODE_LENGTH);
               setCode(digits);
               if (digits.length === CODE_LENGTH) void submit(digits);
             }}
-            keyboardType="number-pad"
-            textContentType="oneTimeCode"
-            autoComplete={Platform.OS === 'android' ? 'sms-otp' : 'one-time-code'}
             autoFocus
-            className="text-center text-2xl tracking-[8px]"
-            aria-label={t('auth.code.title')}
           />
           {error ? <Text className="text-sm text-pass">{error}</Text> : null}
-          <Button onPress={() => void submit(code)} disabled={fetching || code.length !== CODE_LENGTH}>
+          <Button variant="primary" onPress={() => void submit(code)} disabled={fetching || code.length !== CODE_LENGTH}>
             {fetching ? <ActivityIndicator color="#FFFFFF" /> : <Text>{t('settings.phone.confirm')}</Text>}
           </Button>
           <View className="items-center">

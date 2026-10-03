@@ -8,7 +8,7 @@ import { Text } from '@/components/ui/text';
 import { useMarketingEmailOptIn, useNotificationPreferences, usePushPermission, type PreferenceKey } from '@/features/notifications';
 import { SettingsSection } from '@/features/settings';
 
-const BRAND = '#7444C0';
+const BRAND = '#6A35F0';
 const KEYS: PreferenceKey[] = ['newMatch', 'newMessage', 'superLike', 'accountUpdates'];
 
 /** NTF-11, NTF-13: per-type push toggles, with a way to the OS settings when push is off there; MKT-4: marketing email. */

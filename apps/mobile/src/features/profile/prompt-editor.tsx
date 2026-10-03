@@ -5,26 +5,28 @@ import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
+import { useThemeColors } from '@/lib/theme';
 import { Text } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
 import { localContactWarning } from './field-errors';
 import { ProfileField } from './profile-field';
 
-const ICON = '#757E90';
-const BRAND = '#7444C0';
+const ICON = '#7A718B';
+const BRAND = '#6A35F0';
 
 export type PromptAnswer = { key: string; answer: string };
 
 /** PRO-140: the active catalog; prompts already answered are shown disabled. */
 function PromptPicker({ open, used, onPick, onClose }: { open: boolean; used: string[]; onPick: (key: string) => void; onClose: () => void }) {
   const { t, i18n } = useTranslation();
+  const colors = useThemeColors();
   return (
     <Modal visible={open} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <SafeAreaView className="flex-1 bg-background" edges={['bottom']}>
         <View className="flex-row items-center justify-between px-5 pb-2 pt-5">
           <Text className="text-xl font-extrabold">{t('profile.edit.prompts.pickTitle')}</Text>
           <Pressable onPress={onClose} aria-label={t('profileCard.close')} hitSlop={8}>
-            <X size={22} color="#363636" />
+            <X size={22} color={colors.ink} />
           </Pressable>
         </View>
         <ScrollView contentContainerClassName="gap-2 px-5 pb-10">

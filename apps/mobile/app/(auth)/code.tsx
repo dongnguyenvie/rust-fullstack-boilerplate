@@ -5,9 +5,9 @@ import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, View } fr
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { useThemeColors } from '@/lib/theme';
 import { Text } from '@/components/ui/text';
-import { authErrorMessage, useRequestEmailOtp, useRequestPhoneOtp, useVerifyEmailOtp, useVerifyPhoneOtp } from '@/features/auth';
+import { OtpInput, authErrorMessage, useRequestEmailOtp, useRequestPhoneOtp, useVerifyEmailOtp, useVerifyPhoneOtp } from '@/features/auth';
 
 const CODE_LENGTH = 6;
 
@@ -18,6 +18,7 @@ function secondsUntil(iso: string | undefined, now: number) {
 
 export default function CodeScreen() {
   const { t } = useTranslation();
+  const colors = useThemeColors();
   const router = useRouter();
   const params = useLocalSearchParams<{
     email?: string;
@@ -86,32 +87,21 @@ export default function CodeScreen() {
       <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View className="flex-1 gap-6 px-6 pt-2">
           <Pressable className="size-10 justify-center" onPress={() => router.back()} aria-label={t('auth.back')}>
-            <ArrowLeft size={24} color="#363636" />
+            <ArrowLeft size={24} color={colors.ink} />
           </Pressable>
           <View className="gap-2">
-            <Text className="text-3xl font-extrabold">{t('auth.code.title')}</Text>
+            <Text className="font-display text-3xl">{t('auth.code.title')}</Text>
             <Text className="text-muted-foreground">{isPhone ? t('auth.code.subtitlePhone', { phone: params.label }) : t('auth.code.subtitle', { email: params.email })}</Text>
           </View>
-          <Input
-            value={code}
-            onChangeText={onChange}
-            placeholder="000000"
-            className="text-center text-2xl tracking-[8px]"
-            keyboardType="number-pad"
-            textContentType="oneTimeCode"
-            autoComplete={Platform.OS === 'android' ? 'sms-otp' : 'one-time-code'}
-            maxLength={CODE_LENGTH}
-            autoFocus
-            editable={!dead && !verifying}
-          />
+          <OtpInput value={code} onChangeText={onChange} autoFocus editable={!dead && !verifying} />
           {error ? <Text className="text-pass">{error}</Text> : null}
           <Button variant="ghost" disabled={wait > 0 || resending || resendingPhone} onPress={resend}>
             {resending || resendingPhone ? <ActivityIndicator /> : null}
-            <Text className="text-brand">{wait > 0 ? t('auth.code.resendIn', { seconds: wait }) : t('auth.code.resend')}</Text>
+            <Text className="text-primary">{wait > 0 ? t('auth.code.resendIn', { seconds: wait }) : t('auth.code.resend')}</Text>
           </Button>
         </View>
         <View className="px-6 pb-6">
-          <Button size="lg" disabled={code.length !== CODE_LENGTH || verifying || dead} onPress={() => verify(code)}>
+          <Button variant="primary" size="lg" disabled={code.length !== CODE_LENGTH || verifying || dead} onPress={() => verify(code)}>
             {verifying ? <ActivityIndicator color="#FFFFFF" /> : null}
             <Text>{t('auth.code.submit')}</Text>
           </Button>

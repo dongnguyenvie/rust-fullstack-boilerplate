@@ -27,7 +27,7 @@ export default function OnboardingEntry() {
           </Button>
         </>
       ) : (
-        <ActivityIndicator color="#7444C0" />
+        <ActivityIndicator color="#6A35F0" />
       )}
     </View>
   );

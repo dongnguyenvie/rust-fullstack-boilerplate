@@ -26,7 +26,7 @@ import {
 } from '@/features/profile';
 import { cn } from '@/lib/utils';
 
-const BRAND = '#7444C0';
+const BRAND = '#6A35F0';
 const LOOKING_FOR: LookingFor[] = ['LONG_TERM', 'SHORT_TERM', 'NEW_FRIENDS', 'NOT_SURE'];
 
 type Form = {
@@ -238,12 +238,12 @@ export default function EditProfileScreen() {
               return (
                 <Pressable
                   key={value}
-                  className={cn('rounded-full border px-4 py-2', selected ? 'border-brand bg-brand/10' : 'border-input')}
+                  className={cn('rounded-full border px-4 py-2', selected ? 'border-primary bg-accent' : 'border-input')}
                   onPress={() => set('lookingFor', selected ? null : value)}
                   role="radio"
                   aria-checked={selected}
                 >
-                  <Text className={cn(selected && 'font-semibold text-brand')}>{t(`profileCard.lookingFor.${value}`)}</Text>
+                  <Text className={cn(selected && 'font-semibold text-primary')}>{t(`profileCard.lookingFor.${value}`)}</Text>
                 </Pressable>
               );
             })}
@@ -314,7 +314,7 @@ export default function EditProfileScreen() {
       <View className="absolute inset-x-0 bottom-0 gap-2 border-t border-border bg-background px-5 pb-8 pt-3">
         {formError ? <Text className="text-center text-sm text-pass">{formError}</Text> : null}
         {notice && !dirty ? <Text className="text-center text-sm text-like">{notice}</Text> : null}
-        <Button onPress={() => void submit()} disabled={!dirty || saving}>
+        <Button variant="primary" onPress={() => void submit()} disabled={!dirty || saving}>
           {saving ? <ActivityIndicator color="#FFFFFF" /> : <Text>{t('profile.edit.save')}</Text>}
         </Button>
       </View>

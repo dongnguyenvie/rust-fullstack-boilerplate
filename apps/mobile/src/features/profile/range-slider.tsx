@@ -54,7 +54,7 @@ function Thumb({
   return (
     <GestureDetector gesture={pan}>
       <Animated.View
-        className="absolute top-0 rounded-full border-2 border-brand bg-white shadow shadow-black/20"
+        className="absolute top-0 rounded-full border-2 border-primary bg-white shadow shadow-black/20"
         style={[{ width: THUMB, height: THUMB }, style]}
         accessibilityRole="adjustable"
         aria-label={label}
@@ -112,7 +112,7 @@ export function RangeSlider({ min, max, values, onChange, onCommit, label }: Pro
   return (
     <View className="h-7 justify-center" onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}>
       <View className="mx-3.5 h-1.5 rounded-full bg-muted" />
-      <Animated.View className="absolute h-1.5 rounded-full bg-brand" style={fill} />
+      <Animated.View className="absolute h-1.5 rounded-full bg-primary" style={fill} />
       {width > 0 ? (
         <>
           {range ? <Thumb x={low} lower={zero} upper={high} onMove={handlers.move} onEnd={handlers.end} label={label} /> : null}

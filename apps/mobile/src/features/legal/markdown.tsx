@@ -69,14 +69,14 @@ function renderInline(text: string, key = 'i'): ReactNode[] {
     if (bold1 ?? bold2) nodes.push(<Text key={k} className="font-bold">{renderInline((bold1 ?? bold2)!, k)}</Text>);
     else if (italic) nodes.push(<Text key={k} className="italic">{renderInline(italic, k)}</Text>);
     else if (code) nodes.push(<Text key={k} className="font-mono text-sm">{code}</Text>);
-    else nodes.push(<Text key={k} className="font-semibold text-brand underline" onPress={() => openLink(url!)}>{renderInline(label!, k)}</Text>);
+    else nodes.push(<Text key={k} className="font-semibold text-primary underline" onPress={() => openLink(url!)}>{renderInline(label!, k)}</Text>);
     last = index + m[0].length;
   }
   if (last < text.length) nodes.push(text.slice(last));
   return nodes;
 }
 
-const HEADING_CLASS = ['text-2xl font-extrabold', 'text-xl font-bold', 'text-lg font-bold', 'text-base font-bold'];
+const HEADING_CLASS = ['font-display text-2xl', 'text-xl font-bold', 'text-lg font-bold', 'text-base font-bold'];
 
 export function Markdown({ source }: { source: string }) {
   return (
@@ -94,7 +94,7 @@ export function Markdown({ source }: { source: string }) {
             return <View key={key} className="my-1 h-px bg-border" />;
           case 'quote':
             return (
-              <View key={key} className="border-l-4 border-brand/40 pl-3">
+              <View key={key} className="border-l-4 border-primary/40 pl-3">
                 <Text className="text-muted-foreground">{renderInline(block.text, key)}</Text>
               </View>
             );

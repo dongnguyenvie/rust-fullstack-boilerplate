@@ -77,23 +77,23 @@ export default function BannedScreen() {
       <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerClassName="grow gap-4 px-6 py-8" keyboardShouldPersistTaps="handled">
           <View className="items-center gap-4">
-            <View className="size-20 items-center justify-center rounded-full bg-brand/10">
-              <ShieldAlert size={40} color="#7444C0" />
+            <View className="size-20 items-center justify-center rounded-full bg-accent">
+              <ShieldAlert size={40} color="#6A35F0" />
             </View>
-            <Text className="text-center text-2xl font-extrabold">
+            <Text className="text-center font-display text-2xl">
               {suspended ? t('auth.banned.suspendedTitle', { date: until }) : t('auth.banned.title')}
             </Text>
             <Text className="text-center text-muted-foreground">
               {t('auth.banned.reason', { reason: t(`auth.banned.reasons.${reason}`) })}
             </Text>
-            <Text className="text-center font-semibold text-brand underline" onPress={() => openLegal('community-guidelines')}>
+            <Text className="text-center font-semibold text-primary underline" onPress={() => openLegal('community-guidelines')}>
               {t('auth.banned.guidelines')}
             </Text>
           </View>
 
           {statusText ? <Text className="text-center">{statusText}</Text> : null}
           {params.appealStatus === 'UNAVAILABLE' && !sent ? (
-            <Text className="text-center font-semibold text-brand underline" onPress={() => router.push('/support')}>
+            <Text className="text-center font-semibold text-primary underline" onPress={() => router.push('/support')}>
               {t('auth.banned.contactSupport')}
             </Text>
           ) : null}
@@ -122,7 +122,7 @@ export default function BannedScreen() {
         </ScrollView>
         <View className="gap-2 px-6 pb-6">
           {canAppeal ? (
-            <Button size="lg" disabled={fetching} onPress={send}>
+            <Button variant="primary" size="lg" disabled={fetching} onPress={send}>
               {fetching ? <ActivityIndicator color="#FFFFFF" /> : null}
               <Text>{t('auth.banned.submit')}</Text>
             </Button>

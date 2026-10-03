@@ -4,6 +4,8 @@ import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollVie
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
+import { GradientFill } from '@/components/ui/gradient';
+import { useThemeColors } from '@/lib/theme';
 import { Text } from '@/components/ui/text';
 import { AnalyticsEvent, track } from '@/lib/observability';
 import { ONBOARDING_STEPS, stepIndex, type OnboardingStep } from './steps';
@@ -25,6 +27,7 @@ type Props = {
 /** Progress bar, back arrow, title, content and the continue button shared by every step. */
 export function OnboardingLayout({ step, title, subtitle, onBack, action, error, footer, children }: Props) {
   const { t } = useTranslation();
+  const colors = useThemeColors();
   const progress = (stepIndex(step) + 1) / ONBOARDING_STEPS.length;
 
   useEffect(() => {
@@ -35,26 +38,28 @@ export function OnboardingLayout({ step, title, subtitle, onBack, action, error,
       <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View className="gap-3 px-6 pt-2">
           <View className="h-1.5 overflow-hidden rounded-full bg-muted" aria-label={t('onboarding.progress', { step: stepIndex(step) + 1, total: ONBOARDING_STEPS.length })}>
-            <View className="h-full rounded-full bg-brand" style={{ width: `${progress * 100}%` }} />
+            <View className="h-full overflow-hidden rounded-full" style={{ width: `${progress * 100}%` }}>
+              <GradientFill />
+            </View>
           </View>
           <View className="h-10 justify-center">
             {onBack ? (
               <Pressable className="size-10 justify-center" onPress={onBack} aria-label={t('onboarding.back')}>
-                <ArrowLeft size={24} color="#363636" />
+                <ArrowLeft size={24} color={colors.ink} />
               </Pressable>
             ) : null}
           </View>
         </View>
         <ScrollView className="flex-1" contentContainerClassName="gap-6 px-6 pb-6" keyboardShouldPersistTaps="handled">
           <View className="gap-2">
-            <Text className="text-3xl font-extrabold">{title}</Text>
+            <Text className="font-display text-3xl">{title}</Text>
             {subtitle ? <Text className="text-muted-foreground">{subtitle}</Text> : null}
           </View>
           {children}
         </ScrollView>
         <View className="gap-2 px-6 pb-6 pt-2">
           {error ? <Text className="text-pass">{error}</Text> : null}
-          <Button size="lg" disabled={action.disabled || action.loading} onPress={action.onPress}>
+          <Button variant="primary" size="lg" disabled={action.disabled || action.loading} onPress={action.onPress}>
             {action.loading ? <ActivityIndicator color="#FFFFFF" /> : null}
             <Text>{action.label}</Text>
           </Button>

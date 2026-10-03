@@ -7,7 +7,7 @@ import { usePhotoGrid } from '@/features/photos';
 import { useCardPreview } from '@/features/profile';
 import { ProfileCard, ProfileSheet } from '@/features/profile-card';
 
-const BRAND = '#7444C0';
+const BRAND = '#6A35F0';
 
 /** PRO-40: my card exactly as the deck renders it (`myCardPreview`), with the full profile sheet behind it. */
 export default function ProfilePreviewScreen() {

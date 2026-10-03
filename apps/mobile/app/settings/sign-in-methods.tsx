@@ -9,7 +9,7 @@ import { isAppleAvailable, isFacebookAvailable } from '@/features/auth';
 import type { AuthProvider } from '@/graphql/graphql';
 import { settingsErrorMessage, SettingsRow, SettingsSection, useIdentities, useSettingsMe } from '@/features/settings';
 
-const BRAND = '#7444C0';
+const BRAND = '#6A35F0';
 
 /** ACC-20..22: linked methods with unlink (one must remain), plus linking the missing Google / Apple / Facebook. */
 export default function SignInMethodsScreen() {

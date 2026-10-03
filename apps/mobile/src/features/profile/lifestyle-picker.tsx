@@ -7,12 +7,12 @@ import { cn } from '@/lib/utils';
 function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
   return (
     <Pressable
-      className={cn('rounded-full border px-3 py-1.5', selected ? 'border-brand bg-brand/10' : 'border-input')}
+      className={cn('rounded-full border px-3 py-1.5', selected ? 'border-primary bg-accent' : 'border-input')}
       onPress={onPress}
       role="radio"
       aria-checked={selected}
     >
-      <Text className={cn('text-sm', selected && 'font-semibold text-brand')}>{label}</Text>
+      <Text className={cn('text-sm', selected && 'font-semibold text-primary')}>{label}</Text>
     </Pressable>
   );
 }

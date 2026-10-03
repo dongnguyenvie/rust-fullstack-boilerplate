@@ -32,8 +32,8 @@ export function ConsentChanges() {
               <Text className="font-semibold">{t(`legal.titles.${document}`)}</Text>
               {detail ? <Text className="text-xs text-muted-foreground">{detail}</Text> : null}
             </View>
-            <Text className="text-sm font-semibold text-brand">{t('legal.changes.read')}</Text>
-            <ChevronRight size={18} color="#7444C0" />
+            <Text className="text-sm font-semibold text-primary">{t('legal.changes.read')}</Text>
+            <ChevronRight size={18} color="#6A35F0" />
           </Pressable>
         );
       })}

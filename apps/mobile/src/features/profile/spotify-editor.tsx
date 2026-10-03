@@ -6,12 +6,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQuery } from 'urql';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { useThemeColors } from '@/lib/theme';
 import { Text } from '@/components/ui/text';
 import { ArtistGrid, TrackRow } from '@/features/profile-card';
 import { SearchSpotifyTracksQuery, SpotifyTopTracksQuery } from './profile-media.graphql';
 import { useSpotify } from './use-profile-media';
 
-const BRAND = '#7444C0';
+const BRAND = '#6A35F0';
 const SEARCH_DEBOUNCE_MS = 350;
 
 const KNOWN_ERRORS = new Set(['NETWORK', 'SPOTIFY_NOT_CONNECTED', 'SPOTIFY_UNAVAILABLE']);
@@ -38,6 +39,7 @@ function AnthemPicker({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
+  const colors = useThemeColors();
   const [query, setQuery] = useState('');
   const search = useDebounced(query.trim(), SEARCH_DEBOUNCE_MS);
   const [top] = useQuery({ query: SpotifyTopTracksQuery, pause: !open, requestPolicy: 'cache-and-network' });
@@ -53,13 +55,13 @@ function AnthemPicker({
           <View className="flex-row items-center justify-between">
             <Text className="text-xl font-extrabold">{t('profile.edit.spotify.chooseAnthem')}</Text>
             <Pressable onPress={onClose} aria-label={t('profileCard.close')} hitSlop={8}>
-              <X size={22} color="#363636" />
+              <X size={22} color={colors.ink} />
             </Pressable>
           </View>
           <View className="justify-center">
             <Input value={query} onChangeText={setQuery} placeholder={t('profile.edit.spotify.searchPlaceholder')} className="pl-11" autoCorrect={false} />
             <View className="absolute left-4" pointerEvents="none">
-              <Search size={18} color="#757E90" />
+              <Search size={18} color="#7A718B" />
             </View>
           </View>
           <Text className="text-sm font-semibold uppercase text-muted-foreground">
@@ -146,7 +148,7 @@ export function SpotifyEditor({ onMessage }: { onMessage: (text: string) => void
             onPress={() => setPicking(true)}
             right={
               <Pressable onPress={() => void setAnthem(null)} disabled={pending} aria-label={t('profile.edit.spotify.clearAnthem')} hitSlop={8}>
-                <X size={18} color="#757E90" />
+                <X size={18} color="#7A718B" />
               </Pressable>
             }
           />

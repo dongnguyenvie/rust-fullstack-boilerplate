@@ -90,7 +90,7 @@ export default function BirthdayStep() {
         />
       ) : (
         <Pressable
-          className="h-14 justify-center rounded-full border-2 border-input px-6"
+          className="h-[52px] justify-center rounded-md border-[1.5px] border-input bg-card px-4"
           onPress={openAndroidPicker}
           disabled={!!locked}
           aria-label={t('onboarding.birthday.pick')}
@@ -100,7 +100,7 @@ export default function BirthdayStep() {
       )}
       {age !== null ? (
         <View className="items-center">
-          <Text className="text-xl font-bold text-brand">{t('onboarding.birthday.age', { count: age })}</Text>
+          <Text className="text-xl font-bold text-primary">{t('onboarding.birthday.age', { count: age })}</Text>
         </View>
       ) : null}
 

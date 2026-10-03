@@ -51,10 +51,10 @@ export function SupportForm({ initialCategory }: { initialCategory?: SupportCate
   if (sent) {
     return (
       <View className="flex-1 items-center justify-center gap-4 bg-background px-8">
-        <CircleCheck size={56} color="#7444C0" />
-        <Text className="text-center text-2xl font-extrabold">{t('support.sent.title')}</Text>
+        <CircleCheck size={56} color="#6A35F0" />
+        <Text className="text-center font-display text-2xl">{t('support.sent.title')}</Text>
         <Text className="text-center text-muted-foreground">{t('support.sent.body')}</Text>
-        <Button size="lg" className="mt-4 self-stretch" onPress={() => router.back()}>
+        <Button variant="primary" size="lg" className="mt-4 self-stretch" onPress={() => router.back()}>
           <Text>{t('support.sent.done')}</Text>
         </Button>
       </View>
@@ -74,7 +74,7 @@ export function SupportForm({ initialCategory }: { initialCategory?: SupportCate
               role="radio"
               aria-checked={category === value}
               onPress={() => setCategory(value)}
-              className={cn('rounded-full border px-4 py-2', category === value ? 'border-brand bg-brand' : 'border-border bg-card')}
+              className={cn('rounded-full border px-4 py-2', category === value ? 'border-primary bg-primary' : 'border-border bg-card')}
             >
               <Text className={cn('text-sm', category === value && 'font-semibold text-white')}>{t(`support.categories.${value}`)}</Text>
             </Pressable>
@@ -132,7 +132,7 @@ export function SupportForm({ initialCategory }: { initialCategory?: SupportCate
             </View>
           ) : (
             <Button variant="outline" className="self-start" onPress={addScreenshot}>
-              <ImagePlus size={18} color="#7444C0" />
+              <ImagePlus size={18} color="#6A35F0" />
               <Text>{t('support.screenshot.add')}</Text>
             </Button>
           )}
@@ -142,7 +142,7 @@ export function SupportForm({ initialCategory }: { initialCategory?: SupportCate
 
       {error ? <Text className="text-sm text-pass">{error}</Text> : null}
 
-      <Button size="lg" disabled={fetching} onPress={send}>
+      <Button variant="primary" size="lg" disabled={fetching} onPress={send}>
         {fetching ? <ActivityIndicator color="#FFFFFF" /> : null}
         <Text>{t('support.submit')}</Text>
       </Button>

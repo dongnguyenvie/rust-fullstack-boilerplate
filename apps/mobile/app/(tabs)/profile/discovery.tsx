@@ -10,7 +10,7 @@ import type { Gender, UpdateDiscoverySettingsInput } from '@/graphql/graphql';
 import { ChoiceRow, GENDERS } from '@/features/onboarding';
 import { RangeSlider, useDiscoverySettings } from '@/features/profile';
 
-const BRAND = '#7444C0';
+const BRAND = '#6A35F0';
 
 /** PRO-50..56: every committed change is saved at once and applies to the next deck request. */
 export default function DiscoverySettingsScreen() {

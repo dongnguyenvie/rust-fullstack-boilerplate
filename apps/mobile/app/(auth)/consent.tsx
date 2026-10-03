@@ -27,7 +27,7 @@ export default function ConsentScreen() {
     <SafeAreaView className="flex-1 bg-background">
       <ScrollView className="flex-1" contentContainerClassName="gap-6 px-6 pt-8 pb-4">
         <View className="gap-2">
-          <Text className="text-3xl font-extrabold">{t('auth.consent.updatedTitle')}</Text>
+          <Text className="font-display text-3xl">{t('auth.consent.updatedTitle')}</Text>
           <Text className="text-muted-foreground">{t('auth.consent.updatedSubtitle')}</Text>
         </View>
         <ConsentChanges />
@@ -35,7 +35,7 @@ export default function ConsentScreen() {
         {error ? <Text className="text-pass">{error}</Text> : null}
       </ScrollView>
       <View className="gap-2 px-6 pb-6">
-        <Button size="lg" disabled={!checked.terms || !checked.privacy || fetching} onPress={submit}>
+        <Button variant="primary" size="lg" disabled={!checked.terms || !checked.privacy || fetching} onPress={submit}>
           {fetching ? <ActivityIndicator color="#FFFFFF" /> : null}
           <Text>{t('auth.consent.submit')}</Text>
         </Button>

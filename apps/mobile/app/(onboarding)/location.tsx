@@ -103,8 +103,8 @@ export default function LocationStep() {
       }}
     >
       <View className="items-center gap-4 py-6">
-        <View className="size-24 items-center justify-center rounded-full bg-brand/10">
-          <MapPin size={48} color="#7444C0" />
+        <View className="size-24 items-center justify-center rounded-full bg-accent">
+          <MapPin size={48} color="#6A35F0" />
         </View>
         <Text className="text-center text-muted-foreground">{t('onboarding.location.privacy')}</Text>
         <View className="w-full flex-row items-center gap-4 pt-2">

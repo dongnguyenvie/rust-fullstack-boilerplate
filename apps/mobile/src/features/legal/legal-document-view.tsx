@@ -20,7 +20,7 @@ export function LegalDocumentView({ document }: { document: LegalDocument }) {
   if (!data && fetching) {
     return (
       <View className="flex-1 items-center justify-center bg-background">
-        <ActivityIndicator color="#7444C0" />
+        <ActivityIndicator color="#6A35F0" />
       </View>
     );
   }

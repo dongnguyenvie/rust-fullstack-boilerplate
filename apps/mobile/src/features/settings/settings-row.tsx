@@ -4,7 +4,7 @@ import { Pressable, View } from 'react-native';
 import { Text } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
 
-const MUTED = '#757E90';
+const MUTED = '#7A718B';
 
 /** A tappable settings line: label, optional value on the right, chevron unless `trailing` replaces it. */
 export function SettingsRow({

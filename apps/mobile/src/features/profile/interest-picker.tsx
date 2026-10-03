@@ -24,13 +24,13 @@ export function InterestPicker({ value, onChange }: { value: string[]; onChange:
           return (
             <Pressable
               key={key}
-              className={cn('rounded-full border px-3 py-1.5', selected ? 'border-brand bg-brand/10' : 'border-input', disabled && 'opacity-40')}
+              className={cn('rounded-full border px-3 py-1.5', selected ? 'border-primary bg-accent' : 'border-input', disabled && 'opacity-40')}
               onPress={() => toggle(key)}
               disabled={disabled}
               role="checkbox"
               aria-checked={selected}
             >
-              <Text className={cn('text-sm', selected && 'font-semibold text-brand')}>{t(`interests.${key}`)}</Text>
+              <Text className={cn('text-sm', selected && 'font-semibold text-primary')}>{t(`interests.${key}`)}</Text>
             </Pressable>
           );
         })}

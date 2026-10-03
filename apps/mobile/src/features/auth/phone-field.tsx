@@ -2,6 +2,7 @@ import { ChevronDown } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Input } from '@/components/ui/input';
+import { useThemeColors } from '@/lib/theme';
 import { Text } from '@/components/ui/text';
 
 export interface PhoneCountry {
@@ -28,6 +29,7 @@ interface Props {
 /** Country picker (allowed countries only) next to the national-number field. */
 export function PhoneField({ countries, country, onCountry, value, onValue, placeholder, onSubmit }: Props) {
   const [open, setOpen] = useState(false);
+  const colors = useThemeColors();
   return (
     <View className="gap-2">
       <View className="flex-row items-center gap-2">
@@ -38,7 +40,7 @@ export function PhoneField({ countries, country, onCountry, value, onValue, plac
           aria-label={country.code}
         >
           <Text className="font-semibold">{`${country.code} +${country.dialCode}`}</Text>
-          {countries.length > 1 ? <ChevronDown size={16} color="#363636" /> : null}
+          {countries.length > 1 ? <ChevronDown size={16} color={colors.ink} /> : null}
         </Pressable>
         <Input
           className="flex-1"

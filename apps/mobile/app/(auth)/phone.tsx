@@ -5,12 +5,14 @@ import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, View } fr
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
+import { useThemeColors } from '@/lib/theme';
 import { Text } from '@/components/ui/text';
 import { authErrorMessage, nationalDigits, PhoneField, usePhoneCountries, useRequestPhoneOtp } from '@/features/auth';
 
 /** ACC-160: country picker + national number → `requestPhoneOtp` → the code screen. */
 export default function PhoneScreen() {
   const { t } = useTranslation();
+  const colors = useThemeColors();
   const router = useRouter();
   const countries = usePhoneCountries();
   const [picked, setPicked] = useState<string | null>(null);
@@ -48,10 +50,10 @@ export default function PhoneScreen() {
       <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View className="flex-1 gap-6 px-6 pt-2">
           <Pressable className="size-10 justify-center" onPress={() => router.back()} aria-label={t('auth.back')}>
-            <ArrowLeft size={24} color="#363636" />
+            <ArrowLeft size={24} color={colors.ink} />
           </Pressable>
           <View className="gap-2">
-            <Text className="text-3xl font-extrabold">{t('auth.phone.title')}</Text>
+            <Text className="font-display text-3xl">{t('auth.phone.title')}</Text>
             <Text className="text-muted-foreground">{t('auth.phone.subtitle')}</Text>
           </View>
           <PhoneField
@@ -66,7 +68,7 @@ export default function PhoneScreen() {
           {error ? <Text className="text-pass">{error}</Text> : null}
         </View>
         <View className="px-6 pb-6">
-          <Button size="lg" disabled={fetching || phone.length === 0} onPress={submit}>
+          <Button variant="primary" size="lg" disabled={fetching || phone.length === 0} onPress={submit}>
             {fetching ? <ActivityIndicator color="#FFFFFF" /> : null}
             <Text>{t('auth.phone.submit')}</Text>
           </Button>

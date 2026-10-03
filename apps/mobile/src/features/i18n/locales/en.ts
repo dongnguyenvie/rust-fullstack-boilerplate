@@ -13,6 +13,7 @@ export const en = {
       phone: 'Continue with phone',
       legal: 'By continuing you agree to our <terms>Terms of Service</terms> and <privacy>Privacy Policy</privacy>.',
       support: 'Need help? Contact support',
+      or: 'OR',
     },
     email: {
       title: 'What is your email?',

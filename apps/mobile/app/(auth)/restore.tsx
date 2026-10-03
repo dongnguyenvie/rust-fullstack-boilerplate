@@ -32,10 +32,10 @@ export default function RestoreScreen() {
   return (
     <SafeAreaView className="flex-1 bg-background">
       <View className="flex-1 items-center justify-center gap-4 px-8">
-        <View className="size-20 items-center justify-center rounded-full bg-brand/10">
-          <RotateCcw size={40} color="#7444C0" />
+        <View className="size-20 items-center justify-center rounded-full bg-accent">
+          <RotateCcw size={40} color="#6A35F0" />
         </View>
-        <Text className="text-center text-2xl font-extrabold">{t('auth.restore.title')}</Text>
+        <Text className="text-center font-display text-2xl">{t('auth.restore.title')}</Text>
         <Text className="text-center text-muted-foreground">
           {restoreToken ? t('auth.restore.body', { date }) : t('auth.restore.unavailable')}
         </Text>
@@ -43,7 +43,7 @@ export default function RestoreScreen() {
       </View>
       <View className="gap-2 px-6 pb-6">
         {restoreToken ? (
-          <Button size="lg" disabled={fetching} onPress={restore}>
+          <Button variant="primary" size="lg" disabled={fetching} onPress={restore}>
             {fetching ? <ActivityIndicator color="#FFFFFF" /> : null}
             <Text>{t('auth.restore.submit')}</Text>
           </Button>

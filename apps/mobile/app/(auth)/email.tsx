@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { useThemeColors } from '@/lib/theme';
 import { Text } from '@/components/ui/text';
 import { authErrorMessage, useRequestEmailOtp } from '@/features/auth';
 
@@ -13,6 +14,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function EmailScreen() {
   const { t } = useTranslation();
+  const colors = useThemeColors();
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -41,10 +43,10 @@ export default function EmailScreen() {
       <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View className="flex-1 gap-6 px-6 pt-2">
           <Pressable className="size-10 justify-center" onPress={() => router.back()} aria-label={t('auth.back')}>
-            <ArrowLeft size={24} color="#363636" />
+            <ArrowLeft size={24} color={colors.ink} />
           </Pressable>
           <View className="gap-2">
-            <Text className="text-3xl font-extrabold">{t('auth.email.title')}</Text>
+            <Text className="font-display text-3xl">{t('auth.email.title')}</Text>
             <Text className="text-muted-foreground">{t('auth.email.subtitle')}</Text>
           </View>
           <Input
@@ -63,7 +65,7 @@ export default function EmailScreen() {
           {error ? <Text className="text-pass">{error}</Text> : null}
         </View>
         <View className="px-6 pb-6">
-          <Button size="lg" disabled={fetching || trimmed.length === 0} onPress={submit}>
+          <Button variant="primary" size="lg" disabled={fetching || trimmed.length === 0} onPress={submit}>
             {fetching ? <ActivityIndicator color="#FFFFFF" /> : null}
             <Text>{t('auth.email.submit')}</Text>
           </Button>

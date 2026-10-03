@@ -2,6 +2,11 @@ import { GoogleSignin, isCancelledResponse, isErrorWithCode, statusCodes } from 
 
 let configured = false;
 
+/** The Google button is hidden until a client id is configured. */
+export function isGoogleAvailable(): boolean {
+  return !!(process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID || process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID);
+}
+
 function configure() {
   if (configured) return;
   // The web client id is the `aud` of the id token on Android; the API accepts every configured id (ACC-13).

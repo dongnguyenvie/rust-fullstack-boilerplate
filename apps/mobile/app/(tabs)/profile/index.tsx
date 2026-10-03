@@ -6,6 +6,7 @@ import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
+import { GradientFill } from '@/components/ui/gradient';
 import { Card, CardContent } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Switch } from '@/components/ui/switch';
@@ -14,8 +15,8 @@ import { usePhotoGrid } from '@/features/photos';
 import { ageFromBirthday, profileCompletion, useMyProfile, usePauseProfile } from '@/features/profile';
 import { nameAge } from '@/features/profile-card';
 
-const BRAND = '#7444C0';
-const MUTED = '#757E90';
+const BRAND = '#6A35F0';
+const MUTED = '#7A718B';
 
 function MenuRow({ icon, label, onPress }: { icon: ReactNode; label: string; onPress: () => void }) {
   return (
@@ -48,7 +49,7 @@ export default function ProfileScreen() {
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
       <View className="flex-row items-center justify-between px-5 pb-2 pt-3">
-        <Text className="text-3xl font-extrabold text-brand">{t('profile.title')}</Text>
+        <Text className="font-display text-3xl">{t('profile.title')}</Text>
         <Pressable onPress={() => router.push('/settings')} aria-label={t('settings.title')} hitSlop={8}>
           <Settings size={26} color={MUTED} />
         </Pressable>
@@ -68,14 +69,17 @@ export default function ProfileScreen() {
         <ScrollView contentContainerClassName="gap-4 p-5">
           <View className="items-center gap-3">
             <Pressable onPress={() => router.push('/profile/edit')} aria-label={t('profile.editProfile')}>
-              <View className="size-32 overflow-hidden rounded-full border-4 border-brand bg-muted">
-                {main ? <Image source={{ uri: main.url }} style={{ flex: 1 }} contentFit="cover" /> : null}
+              <View className="size-[136px] items-center justify-center rounded-full">
+                <GradientFill />
+                <View className="size-32 overflow-hidden rounded-full border-4 border-background bg-muted">
+                  {main ? <Image source={{ uri: main.url }} style={{ flex: 1 }} contentFit="cover" /> : null}
+                </View>
               </View>
-              <View className="absolute bottom-1 right-1 size-9 items-center justify-center rounded-full bg-brand">
+              <View className="absolute bottom-1 right-1 size-9 items-center justify-center rounded-full border-2 border-background bg-primary">
                 <Pencil size={16} color="#FFFFFF" />
               </View>
             </Pressable>
-            <Text className="text-2xl font-extrabold">{nameAge({ firstName: me.firstName ?? null, age: ageFromBirthday(me.birthday) })}</Text>
+            <Text className="font-display text-2xl">{nameAge({ firstName: me.firstName ?? null, age: ageFromBirthday(me.birthday) })}</Text>
             {paused ? (
               <View className="rounded-full bg-muted px-3 py-1">
                 <Text className="text-sm font-semibold text-muted-foreground">{t('profile.pause.badge')}</Text>
@@ -90,10 +94,12 @@ export default function ProfileScreen() {
                   <Text className="font-semibold">{t('profile.completion.title', { percent: completion.percent })}</Text>
                 </View>
                 <View className="h-2 overflow-hidden rounded-full bg-muted">
-                  <View className="h-full rounded-full bg-brand" style={{ width: `${completion.percent}%` }} />
+                  <View className="h-full overflow-hidden rounded-full" style={{ width: `${completion.percent}%` }}>
+                    <GradientFill />
+                  </View>
                 </View>
                 <Pressable onPress={() => router.push('/profile/edit')}>
-                  <Text className="text-sm text-brand">{t(`profile.completion.hints.${completion.next}`)}</Text>
+                  <Text className="text-sm text-primary">{t(`profile.completion.hints.${completion.next}`)}</Text>
                 </Pressable>
               </CardContent>
             </Card>

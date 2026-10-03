@@ -12,11 +12,11 @@ import {
   PlusJakartaSans_800ExtraBold,
 } from '@expo-google-fonts/plus-jakarta-sans';
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { LogBox } from 'react-native';
+import { LogBox, useColorScheme } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -79,7 +79,13 @@ function RootStack() {
   );
 }
 
+const NAV_THEMES = {
+  light: { ...DefaultTheme, colors: { ...DefaultTheme.colors, primary: '#6A35F0', background: '#FBF8F6', card: '#FBF8F6', text: '#1B1530', border: '#ECE4DF' } },
+  dark: { ...DarkTheme, colors: { ...DarkTheme.colors, primary: '#7C4DFF', background: '#110D19', card: '#110D19', text: '#F4F0FA', border: '#2E2540' } },
+};
+
 function RootLayout() {
+  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
   useObservability();
   const [fontsLoaded, fontError] = useFonts({
     PlusJakartaSans_400Regular,
@@ -106,7 +112,9 @@ function RootLayout() {
         <KeyboardProvider>
           <GraphqlProvider>
             <StatusBar style="auto" />
-            <RootStack />
+            <ThemeProvider value={NAV_THEMES[scheme]}>
+              <RootStack />
+            </ThemeProvider>
             <PushSetup />
             <PortalHost />
             <AppStatusGate />

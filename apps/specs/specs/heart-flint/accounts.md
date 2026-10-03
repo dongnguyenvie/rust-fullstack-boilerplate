@@ -78,6 +78,11 @@ one or more **sessions** (one per device), and — for members — one profile
   the API exchanges it for a refresh token and stores it encrypted, so it can
   revoke the Apple grant on account deletion (ACC-63).
 
+## Welcome screen (mobile)
+
+- Social buttons (Apple, Google, Facebook) show only when that provider is configured on the device build (Google: a client id env var; Facebook: app id; Apple: platform availability). The "OR" divider before the e-mail / phone buttons shows only when at least one social button is visible.
+- E-mail and phone codes are entered in six digit boxes (one hidden input underneath, so autofill and paste work).
+
 ## Facebook sign-in
 
 - **ACC-170** A fourth provider, `FACEBOOK`, on `signInWithFacebook` and

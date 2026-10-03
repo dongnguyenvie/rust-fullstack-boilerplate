@@ -15,6 +15,7 @@ export const vi: Resources = {
       phone: 'Tiếp tục với số điện thoại',
       legal: 'Khi tiếp tục, bạn đồng ý với <terms>Điều khoản dịch vụ</terms> và <privacy>Chính sách quyền riêng tư</privacy> của chúng tôi.',
       support: 'Cần trợ giúp? Liên hệ hỗ trợ',
+      or: 'HOẶC',
     },
     email: {
       title: 'Email của bạn là gì?',
