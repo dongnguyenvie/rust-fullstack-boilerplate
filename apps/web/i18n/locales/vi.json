@@ -72,6 +72,7 @@
   },
   "auth": {
     "signIn": "Đăng nhập",
+    "openApp": "Mở ứng dụng",
     "signOut": "Đăng xuất",
     "signInTitle": "Đăng nhập",
     "subtitle": "Chào mừng đến với Heart Flint",
@@ -154,6 +155,8 @@
       "unavailable": "Quyết định này không thể khiếu nại. Hãy liên hệ hỗ trợ.",
       "contactSupport": "Liên hệ hỗ trợ",
       "signInFirst": "Hãy đăng nhập để khiếu nại. Nếu tài khoản của bạn bị cấm hoặc tạm khóa, bạn có thể khiếu nại từ đó.",
+      "nothingTitle": "Không có gì để kháng nghị",
+      "nothingBody": "Tài khoản của bạn đang hoạt động bình thường. Kháng nghị chỉ dành cho tài khoản bị cấm hoặc tạm khóa.",
       "signIn": "Đăng nhập để khiếu nại",
       "errors": {
         "MESSAGE_LENGTH": "Hãy viết ít nhất {min} ký tự.",
@@ -1417,6 +1420,14 @@
     "title": "Sẽ sớm quay lại",
     "body": "Heart Flint đang bảo trì. Chúng tôi sẽ sớm hoạt động trở lại.",
     "until": "Dự kiến hoạt động lại lúc {date}"
+  },
+  "errorPage": {
+    "notFoundTitle": "Không tìm thấy trang",
+    "notFoundBody": "Trang bạn tìm không tồn tại hoặc đã được chuyển đi.",
+    "genericTitle": "Đã xảy ra lỗi",
+    "genericBody": "Chúng tôi không thể hiển thị trang này. Vui lòng thử lại sau giây lát.",
+    "home": "Về trang chủ",
+    "code": "Lỗi {code}"
   },
   "photos": {
     "gridLabel": "Ảnh của bạn",

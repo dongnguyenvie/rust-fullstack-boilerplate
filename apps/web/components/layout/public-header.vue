@@ -1,8 +1,16 @@
 <script setup lang="ts">
+import { useMounted } from '@vueuse/core';
 import { PUBLIC_NAV, ROUTES } from '~/config/routes';
+import { useSessionStore } from '~/modules/session/session-store';
 
 const route = useRoute();
 const localePath = useLocalePath();
+const session = useSessionStore();
+
+// WEB-12h: "Open app" for a signed-in member; the server renders "Sign in",
+// so wait until mounted to keep hydration matching.
+const mounted = useMounted();
+const signedIn = computed(() => mounted.value && session.status === 'signedIn');
 </script>
 
 <template>
@@ -24,7 +32,10 @@ const localePath = useLocalePath();
 
       <div class="ml-auto flex items-center gap-2">
         <SharedLanguageSwitcher />
-        <Button as-child variant="outline" size="sm">
+        <Button v-if="signedIn" as-child variant="primary" size="sm">
+          <NuxtLink :to="ROUTES.app.discover">{{ $t('auth.openApp') }}</NuxtLink>
+        </Button>
+        <Button v-else as-child variant="outline" size="sm">
           <NuxtLink :to="ROUTES.auth.signIn">{{ $t('auth.signIn') }}</NuxtLink>
         </Button>
       </div>

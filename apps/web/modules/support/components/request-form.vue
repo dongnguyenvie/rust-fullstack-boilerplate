@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useMounted } from '@vueuse/core';
 import { CheckCircle2, ImagePlus, X } from 'lucide-vue-next';
 import { AnalyticsEvent, track } from '~/modules/analytics/analytics';
 import {
@@ -45,7 +46,9 @@ const screenshot = ref<File | null>(null);
 const screenshotPreview = ref<string | null>(null);
 const screenshotInput = ref<HTMLInputElement | null>(null);
 
-const signedIn = computed(() => session.status === 'signedIn');
+// The server never knows the session: render signed out until mounted so hydration matches (WEB-12h).
+const mounted = useMounted();
+const signedIn = computed(() => mounted.value && session.status === 'signedIn');
 
 const emailInvalid = computed(() => !signedIn.value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim()));
 const categoryInvalid = computed(() => category.value === '');

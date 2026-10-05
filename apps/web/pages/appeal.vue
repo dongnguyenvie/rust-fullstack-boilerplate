@@ -4,6 +4,7 @@ import { ROUTES } from '~/config/routes';
 import { SubmitBanAppealDocument } from '~/graphql/graphql';
 import { operationFailure } from '~/modules/auth/auth-errors';
 import { usePendingAppeal } from '~/modules/auth/composables/use-pending-appeal';
+import { useSessionStore } from '~/modules/session/session-store';
 
 /**
  * MOD-89: sign-in was refused with `ACCOUNT_BANNED` or `ACCOUNT_SUSPENDED`.
@@ -31,6 +32,7 @@ const APPEAL_ERRORS = ['APPEAL_TOKEN_INVALID', 'ALREADY_APPEALED', 'NOT_ELIGIBLE
 
 const { t, locale } = useI18n();
 const pendingAppeal = usePendingAppeal();
+const session = useSessionStore();
 useHead({ title: () => `${t('auth.appeal.pageTitle')} · ${t('brand.name')}` });
 
 const submit = useMutation(SubmitBanAppealDocument);
@@ -135,6 +137,19 @@ async function send() {
 
         <Button as-child variant="outline">
           <NuxtLink :to="ROUTES.auth.signIn" @click="pendingAppeal = null">{{ $t('auth.appeal.close') }}</NuxtLink>
+        </Button>
+      </CardContent>
+    </template>
+
+    <!-- WEB-12h: a signed-in member is in good standing (a ban ends the session). -->
+    <template v-else-if="session.status === 'signedIn'">
+      <CardHeader class="text-center">
+        <CardTitle class="font-display text-[1.625rem] leading-tight font-bold">{{ $t('auth.appeal.nothingTitle') }}</CardTitle>
+        <CardDescription>{{ $t('auth.appeal.nothingBody') }}</CardDescription>
+      </CardHeader>
+      <CardContent class="flex flex-col">
+        <Button as-child variant="primary" size="lg">
+          <NuxtLink :to="ROUTES.app.discover">{{ $t('auth.openApp') }}</NuxtLink>
         </Button>
       </CardContent>
     </template>

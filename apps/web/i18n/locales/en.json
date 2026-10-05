@@ -72,6 +72,7 @@
   },
   "auth": {
     "signIn": "Sign in",
+    "openApp": "Open app",
     "signOut": "Sign out",
     "signInTitle": "Sign in",
     "subtitle": "Welcome to Heart Flint",
@@ -154,6 +155,8 @@
       "unavailable": "Appeals aren't available for this decision. Contact support.",
       "contactSupport": "Contact support",
       "signInFirst": "Sign in to appeal. If your account is banned or suspended, you can appeal from there.",
+      "nothingTitle": "Nothing to appeal",
+      "nothingBody": "Your account is in good standing. Appeals are only for banned or suspended accounts.",
       "signIn": "Sign in to appeal",
       "errors": {
         "MESSAGE_LENGTH": "Write at least {min} characters.",
@@ -1417,6 +1420,14 @@
     "title": "Back soon",
     "body": "Heart Flint is undergoing maintenance. We will be back shortly.",
     "until": "Expected back by {date}"
+  },
+  "errorPage": {
+    "notFoundTitle": "Page not found",
+    "notFoundBody": "The page you are looking for does not exist or has moved.",
+    "genericTitle": "Something went wrong",
+    "genericBody": "We could not show this page. Please try again in a moment.",
+    "home": "Back to home",
+    "code": "Error {code}"
   },
   "photos": {
     "gridLabel": "Your photos",

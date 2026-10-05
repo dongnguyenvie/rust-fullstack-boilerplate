@@ -18,16 +18,19 @@ const requestedLocale = computed(() => (locale.value === 'vi' ? LegalLocale.VI :
 // Rendered on the server so crawlers and the store reviewers get the text
 // without running JS (WEB-10); the key carries the locale so /vi/ never reuses
 // the English payload.
-const { data, error, refresh, status } = await useAsyncData(
+// Wrapped so "not published" is a value: useAsyncData must not resolve to null.
+const { data: result, error, refresh, status } = await useAsyncData(
   () => `legal-${props.type}-${requestedLocale.value}`,
-  async () => (await publicQuery(LegalDocumentDocument, { type: props.type, locale: requestedLocale.value })).legalDocument ?? null,
+  async () => ({
+    doc: (await publicQuery(LegalDocumentDocument, { type: props.type, locale: requestedLocale.value })).legalDocument ?? null,
+  }),
   { watch: [requestedLocale] },
 );
+const data = computed(() => result.value?.doc ?? null);
 
-if (import.meta.server && (error.value || (status.value === 'success' && !data.value))) {
-  // A crawler must not index an error page as the document.
-  setResponseStatus(useRequestEvent()!, error.value ? 503 : 404);
-}
+// WEB-12c: an API failure answers 503 so a crawler does not index it as the
+// document; an unpublished document is a normal 200 page kept out of the index.
+if (import.meta.server && error.value) setResponseStatus(useRequestEvent()!, 503);
 
 const html = computed(() => (data.value ? renderMarkdown(data.value.content) : ''));
 const showsFallback = computed(() => !!data.value && data.value.locale !== requestedLocale.value);
@@ -38,6 +41,7 @@ const publishedOn = computed(() => (data.value ? dateFormat.value.format(new Dat
 usePublicSeo(() => ({
   title: t(`pages.legal.${props.pageKey}.title`),
   description: t(`legal.descriptions.${props.pageKey}`),
+  noindex: !data.value,
 }));
 </script>
 
