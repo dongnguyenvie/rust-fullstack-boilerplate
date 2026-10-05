@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
-import { ConsumableKind, dayjs, Entitlement, MemberStatus, QuotaKind, SENT_LIKES_DAYS, SuperLikeSource, SwipeAction } from '@repo/core';
+import { ConsumableKind, dayjs, Entitlement, MemberStatus, QuotaKind, SENT_LIKES_DAYS, SuperLikeSource, SwipeAction, SwipeErrorCode } from '@repo/core';
 import type { Prisma, Swipe } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { MIN_APPROVED_PHOTOS } from '@modules/discovery';
@@ -11,11 +11,11 @@ import { isUniqueViolation } from '@modules/@shared/utils/unique-violation.util'
 import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.constants';
 import { RewindResult, SentLike, SentLikesOutput, SwipeLimits, SwipeMatch, SwipeOutput, SwipeResult } from './dtos/swipe.dto';
 import { ENTITLEMENT_SERVICE, type EntitlementService } from '@modules/subscriptions/entitlements';
-import { SwipeError } from './errors/swipe-error';
+import { SwipeError } from './swipes.errors';
 import { SwipeAllowanceService } from './services/swipe-allowance.service';
 import { SWIPE_GUARD, type SwipeGuard } from './swipe-guard';
 import { SWIPE_MATCHER, type SwipeMatcher } from './swipe-matcher';
-import { SWIPE_ERRORS, SWIPE_EVENTS, type SwipeEvent } from './swipes.constants';
+import { SWIPE_EVENTS, type SwipeEvent } from './swipes.constants';
 
 const POSITIVE: string[] = [SwipeAction.LIKE, SwipeAction.SUPER_LIKE];
 
@@ -53,7 +53,7 @@ export class SwipesService {
   ) {}
 
   async swipe(userId: string, targetId: string, action: SwipeAction): Promise<SwipeResult> {
-    if (targetId === userId) throw new SwipeError(SWIPE_ERRORS.notFound);
+    if (targetId === userId) throw new SwipeError(SwipeErrorCode.NOT_FOUND);
     const swiper = await this.swiper(userId);
 
     const existing = await this.findSwipe(userId, targetId);
@@ -63,7 +63,7 @@ export class SwipesService {
     const now = new Date();
     // SAF-24, SAF-27: hard caps on every swipe, passes included.
     const slowDownUntil = await this.guard.consume(userId, now);
-    if (slowDownUntil) throw new SwipeError(SWIPE_ERRORS.rateLimited, { resetsAt: slowDownUntil });
+    if (slowDownUntil) throw new SwipeError(SwipeErrorCode.RATE_LIMITED, { resetsAt: slowDownUntil });
     const { refund, superLikeSource, priority } = await this.reserve(swiper, targetId, action, now);
 
     let swipe: Swipe;
@@ -97,13 +97,13 @@ export class SwipesService {
   async rewind(userId: string): Promise<RewindResult> {
     const swiper = await this.swiper(userId);
     if (!(await this.entitlements.has(userId, Entitlement.REWIND))) {
-      throw new SwipeError(SWIPE_ERRORS.entitlementRequired, { entitlement: Entitlement.REWIND });
+      throw new SwipeError(SwipeErrorCode.ENTITLEMENT_REQUIRED, { entitlement: Entitlement.REWIND });
     }
 
     const swipe = await this.prisma.$transaction(async (tx) => {
       await lockSwiper(tx, userId);
       const last = await this.rewindable(tx, userId);
-      if (!last) throw new SwipeError(SWIPE_ERRORS.rewindNotAllowed);
+      if (!last) throw new SwipeError(SwipeErrorCode.REWIND_NOT_ALLOWED);
       await tx.swipe.delete({ where: { id: last.id } });
       await tx.swipeRewind.create({
         data: { swipeId: last.id, swiperId: userId, targetId: last.targetId, action: last.action, swipedAt: last.createdAt },
@@ -155,7 +155,7 @@ export class SwipesService {
 
   /** DIS-27: the same action again returns the original result and uses no allowance; another action is refused. */
   private async replay(swiper: Swiper, existing: Swipe, action: SwipeAction): Promise<SwipeResult> {
-    if (existing.action !== action) throw new SwipeError(SWIPE_ERRORS.alreadySwiped, { action: existing.action });
+    if (existing.action !== action) throw new SwipeError(SwipeErrorCode.ALREADY_SWIPED, { action: existing.action });
     const match = POSITIVE.includes(existing.action)
       ? await this.matcher.matchBetween(this.prisma, swiper.id, existing.targetId)
       : null;
@@ -168,7 +168,7 @@ export class SwipesService {
     const userId = swiper.id;
 
     const botResetsAt = await this.allowance.reserveSend(userId, targetId, now);
-    if (botResetsAt) throw new SwipeError(SWIPE_ERRORS.rateLimited, { resetsAt: botResetsAt });
+    if (botResetsAt) throw new SwipeError(SwipeErrorCode.RATE_LIMITED, { resetsAt: botResetsAt });
     // SUB-39: stored on the swipe, so a lapsed plan does not change past likes.
     const priority = await this.entitlements.has(userId, Entitlement.PRIORITY_LIKES);
 
@@ -177,7 +177,7 @@ export class SwipesService {
       const resetsAt = await this.allowance.reserveLike(userId, targetId, limit, now);
       if (resetsAt) {
         await this.allowance.refundSend(userId, targetId);
-        throw new SwipeError(SWIPE_ERRORS.likeLimitReached, { resetsAt });
+        throw new SwipeError(SwipeErrorCode.LIKE_LIMIT_REACHED, { resetsAt });
       }
       return {
         refund: async () => {
@@ -194,7 +194,7 @@ export class SwipesService {
     if (!(await this.allowance.reserveSuperLike(userId, swiper.timeZone, limit, now))) {
       if (!(await this.balances.spend(userId, ConsumableKind.SUPER_LIKES, targetId))) {
         await this.allowance.refundSend(userId, targetId);
-        throw new SwipeError(SWIPE_ERRORS.superLikeLimitReached, {
+        throw new SwipeError(SwipeErrorCode.SUPER_LIKE_LIMIT_REACHED, {
           resetsAt: this.allowance.nextLocalMidnight(swiper.timeZone, now),
         });
       }
@@ -217,7 +217,7 @@ export class SwipesService {
   /** SUB-40: likes the member sent in the last 7 days that are still waiting for an answer. */
   async sentLikes(userId: string, first = 20, after?: string | null): Promise<SentLikesOutput> {
     if (!(await this.entitlements.has(userId, Entitlement.SENT_LIKES))) {
-      throw new SwipeError(SWIPE_ERRORS.entitlementRequired, { entitlement: Entitlement.SENT_LIKES });
+      throw new SwipeError(SwipeErrorCode.ENTITLEMENT_REQUIRED, { entitlement: Entitlement.SENT_LIKES });
     }
     const size = Math.min(Math.max(Math.trunc(first) || 20, 1), 50);
     const cursor = decodeSentCursor(after);
@@ -299,11 +299,11 @@ export class SwipesService {
       where: { id: userId },
       select: { id: true, status: true, lat: true, lng: true, timeZone: true },
     });
-    if (!user || user.status === MemberStatus.DELETED) throw new SwipeError(SWIPE_ERRORS.notFound);
-    if (user.status === MemberStatus.ONBOARDING) throw new SwipeError(SWIPE_ERRORS.onboardingRequired);
-    if (user.status === MemberStatus.PAUSED) throw new SwipeError(SWIPE_ERRORS.profilePaused);
-    if (user.status !== MemberStatus.ACTIVE) throw new SwipeError(SWIPE_ERRORS.notFound);
-    if (user.lat == null || user.lng == null) throw new SwipeError(SWIPE_ERRORS.locationRequired);
+    if (!user || user.status === MemberStatus.DELETED) throw new SwipeError(SwipeErrorCode.NOT_FOUND);
+    if (user.status === MemberStatus.ONBOARDING) throw new SwipeError(SwipeErrorCode.ONBOARDING_REQUIRED);
+    if (user.status === MemberStatus.PAUSED) throw new SwipeError(SwipeErrorCode.PROFILE_PAUSED);
+    if (user.status !== MemberStatus.ACTIVE) throw new SwipeError(SwipeErrorCode.NOT_FOUND);
+    if (user.lat == null || user.lng == null) throw new SwipeError(SwipeErrorCode.LOCATION_REQUIRED);
     return { id: user.id, timeZone: user.timeZone };
   }
 
@@ -322,7 +322,7 @@ export class SwipesService {
       this.blocks.blockedAmong(userId, [targetId]),
     ]);
     if (!target || target.status !== MemberStatus.ACTIVE || !target.onboardingCompletedAt || blocked.has(targetId)) {
-      throw new SwipeError(SWIPE_ERRORS.notFound);
+      throw new SwipeError(SwipeErrorCode.NOT_FOUND);
     }
 
     const likedMe = await this.prisma.swipe.findFirst({
@@ -335,7 +335,7 @@ export class SwipesService {
       where: { userId: targetId, deletedAt: null, moderationStatus: PhotoModerationStatus.APPROVED },
     });
     if (target.lat == null || target.lng == null || approved < MIN_APPROVED_PHOTOS) {
-      throw new SwipeError(SWIPE_ERRORS.notFound);
+      throw new SwipeError(SwipeErrorCode.NOT_FOUND);
     }
   }
 

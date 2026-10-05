@@ -2,7 +2,7 @@ import { BadRequestException, Inject, Injectable, Logger } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { Cron } from '@nestjs/schedule';
-import { FileFeatureType, MemberStatus } from '@repo/core';
+import { FileFeatureType, MemberStatus, ModerationErrorCode } from '@repo/core';
 import type { VerificationRequest } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { S3Service } from '@core/s3/s3.service';
@@ -22,8 +22,8 @@ import type {
   VerificationUpload,
 } from '../dtos/verification.dto';
 import type { QueueClaim } from '../dtos/moderation.dto';
-import { ModerationError } from '../errors/moderation-error';
-import { MODERATION_ERRORS, MODERATION_RULES, QueueItemType } from '../moderation.constants';
+import { ModerationError } from '../moderation.errors';
+import { MODERATION_RULES, QueueItemType } from '../moderation.constants';
 import { decodeOffset, encodeOffset } from '../moderation.cursor';
 import {
   FACE_VERIFICATION_PROVIDER,
@@ -73,7 +73,7 @@ export class VerificationService {
   /** MOD-60, MOD-61: checks eligibility and hands out a random pose. */
   async start(userId: string): Promise<VerificationStart> {
     const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { status: true } });
-    if (user?.status !== MemberStatus.ACTIVE) throw new ModerationError(MODERATION_ERRORS.notEligible);
+    if (user?.status !== MemberStatus.ACTIVE) throw new ModerationError(ModerationErrorCode.NOT_ELIGIBLE);
 
     const [profile, pending, rejected, main] = await Promise.all([
       this.prisma.profile.findUnique({ where: { userId }, select: { verifiedAt: true, verifiedPhotoIds: true } }),
@@ -81,10 +81,10 @@ export class VerificationService {
       this.rejectedRecently(userId),
       this.mainPhotoId(userId),
     ]);
-    if (isBadgeValid(profile, main)) throw new ModerationError(MODERATION_ERRORS.alreadyVerified);
-    if (pending) throw new ModerationError(MODERATION_ERRORS.alreadyPending);
-    if (!main) throw new ModerationError(MODERATION_ERRORS.noApprovedPhoto);
-    if (rejected >= VERIFICATION_RULES.maxRejectedAttempts) throw new ModerationError(MODERATION_ERRORS.tooManyAttempts);
+    if (isBadgeValid(profile, main)) throw new ModerationError(ModerationErrorCode.ALREADY_VERIFIED);
+    if (pending) throw new ModerationError(ModerationErrorCode.ALREADY_PENDING);
+    if (!main) throw new ModerationError(ModerationErrorCode.NO_APPROVED_PHOTO);
+    if (rejected >= VERIFICATION_RULES.maxRejectedAttempts) throw new ModerationError(ModerationErrorCode.TOO_MANY_ATTEMPTS);
 
     const pose = POSES[Math.floor(Math.random() * POSES.length)] ?? VerificationPose.PEACE_SIGN;
     await this.prisma.verificationRequest.deleteMany({ where: { userId, status: VerificationStatus.STARTED } });
@@ -110,21 +110,21 @@ export class VerificationService {
   async submit(userId: string, requestId: string): Promise<MyVerification> {
     const request = await this.owned(userId, requestId);
     if (request.status !== VerificationStatus.STARTED) return this.mine(userId);
-    if (!request.fileId) throw new ModerationError(MODERATION_ERRORS.uploadMissing);
+    if (!request.fileId) throw new ModerationError(ModerationErrorCode.UPLOAD_MISSING);
     try {
       await this.files.confirmUpload(request.fileId, userId);
     } catch (error) {
-      if (error instanceof BadRequestException) throw new ModerationError(MODERATION_ERRORS.uploadMissing);
+      if (error instanceof BadRequestException) throw new ModerationError(ModerationErrorCode.UPLOAD_MISSING);
       throw error;
     }
     const photoIds = [...((await this.photos.visiblePhotos([userId])).get(userId) ?? [])].map((p) => p.id);
-    if (!photoIds.length) throw new ModerationError(MODERATION_ERRORS.noApprovedPhoto);
+    if (!photoIds.length) throw new ModerationError(ModerationErrorCode.NO_APPROVED_PHOTO);
 
     await this.prisma.$transaction(async (tx) => {
       if (await tx.verificationRequest.findFirst({ where: { userId, status: VerificationStatus.PENDING }, select: { id: true } })) {
-        throw new ModerationError(MODERATION_ERRORS.alreadyPending);
+        throw new ModerationError(ModerationErrorCode.ALREADY_PENDING);
       }
-      if (!(await this.files.attach(request.fileId!, userId, tx))) throw new ModerationError(MODERATION_ERRORS.uploadMissing);
+      if (!(await this.files.attach(request.fileId!, userId, tx))) throw new ModerationError(ModerationErrorCode.UPLOAD_MISSING);
       await tx.verificationRequest.update({
         where: { id: request.id },
         data: { status: VerificationStatus.PENDING, photoIds, submittedAt: new Date() },
@@ -191,11 +191,11 @@ export class VerificationService {
     meta: ClientMeta,
   ): Promise<VerificationQueueItem> {
     const request = await this.prisma.verificationRequest.findUnique({ where: { id: requestId } });
-    if (!request) throw new ModerationError(MODERATION_ERRORS.notFound);
-    if (request.status !== VerificationStatus.PENDING) throw new ModerationError(MODERATION_ERRORS.alreadyResolved);
+    if (!request) throw new ModerationError(ModerationErrorCode.NOT_FOUND);
+    if (request.status !== VerificationStatus.PENDING) throw new ModerationError(ModerationErrorCode.ALREADY_RESOLVED);
     const key = reason?.trim() || null;
     if (decision === VerificationDecision.REJECT && (!key || !REJECT_REASONS.includes(key))) {
-      throw new ModerationError(MODERATION_ERRORS.reasonRequired);
+      throw new ModerationError(ModerationErrorCode.REASON_REQUIRED);
     }
     await this.claims.assertFree(actorId, QueueItemType.VERIFICATION, [request.id]);
     const updated = await this.decide(request, decision === VerificationDecision.APPROVE, key, VerificationMethod.MANUAL, {
@@ -289,7 +289,7 @@ export class VerificationService {
         where: { id: request.id, status: VerificationStatus.PENDING },
         data: { status, method, reason: approve ? null : reason, reviewedBy: moderator?.actorId ?? null, decidedAt: now },
       });
-      if (!won.count) throw new ModerationError(MODERATION_ERRORS.alreadyResolved);
+      if (!won.count) throw new ModerationError(ModerationErrorCode.ALREADY_RESOLVED);
       if (approve) {
         await tx.profile.updateMany({
           where: { userId: request.userId },
@@ -333,8 +333,8 @@ export class VerificationService {
 
   private async owned(userId: string, id: string, status?: VerificationStatus): Promise<VerificationRequest> {
     const request = await this.prisma.verificationRequest.findFirst({ where: { id, userId } });
-    if (!request) throw new ModerationError(MODERATION_ERRORS.notFound);
-    if (status && request.status !== status) throw new ModerationError(MODERATION_ERRORS.alreadyResolved);
+    if (!request) throw new ModerationError(ModerationErrorCode.NOT_FOUND);
+    if (status && request.status !== status) throw new ModerationError(ModerationErrorCode.ALREADY_RESOLVED);
     return request;
   }
 

@@ -50,15 +50,6 @@ export enum CampaignLocale {
 }
 registerEnumType(CampaignLocale, { name: 'CampaignLocale' });
 
-export const MARKETING_ERRORS = {
-  campaignNotFound: 'CAMPAIGN_NOT_FOUND',
-  campaignNotEditable: 'CAMPAIGN_NOT_EDITABLE',
-  invalidSchedule: 'INVALID_SCHEDULE',
-  invalidUnsubscribeToken: 'INVALID_UNSUBSCRIBE_TOKEN',
-  noTestRecipient: 'NO_TEST_RECIPIENT',
-} as const;
-export type MarketingErrorCode = (typeof MARKETING_ERRORS)[keyof typeof MARKETING_ERRORS];
-
 export const MARKETING_LIMITS = {
   /** MKT-10: one marketing email per member per this many days. */
   frequencyCapDays: 7,

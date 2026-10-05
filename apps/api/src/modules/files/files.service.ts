@@ -1,10 +1,11 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { DELETABLE_FILE_STATUSES, FileFeatureType, FileStatus, PROFILE_VIDEO_LIMITS } from '@repo/core';
+import { Injectable } from '@nestjs/common';
+import { DELETABLE_FILE_STATUSES, FileErrorCode, FileFeatureType, FileStatus, PROFILE_VIDEO_LIMITS } from '@repo/core';
 import { PrismaService } from '../@core/prisma/prisma.service';
 import { S3Service } from '../@core/s3/s3.service';
 import { storageKeys } from '../@core/s3/storage-keys';
 import type { File as FileRecord, Prisma } from '../@core/prisma/generated';
 import { CreatePresignedUploadInput, FileOutput, PHOTO_TYPES } from './files.dto';
+import { FileError } from './files.errors';
 
 const PHOTO_FEATURES: string[] = [
   FileFeatureType.PROFILE_PHOTO,
@@ -39,14 +40,17 @@ export class FilesService {
       isPhoto &&
       (!PHOTO_TYPES.includes(input.contentType) || input.fileSize > maxBytes)
     ) {
-      throw new BadRequestException(`Photos must be JPEG, PNG, WebP or HEIC, up to ${maxBytes / 1024 / 1024} MB.`);
+      throw new FileError(FileErrorCode.FILE_INVALID, { contentTypes: PHOTO_TYPES, maxBytes });
     }
     if (
       input.featureType === FileFeatureType.PROFILE_VIDEO &&
       (!(PROFILE_VIDEO_LIMITS.contentTypes as readonly string[]).includes(input.contentType) ||
         input.fileSize > PROFILE_VIDEO_LIMITS.maxBytes)
     ) {
-      throw new BadRequestException('Videos must be MP4, QuickTime or WebM, up to 30 MB.');
+      throw new FileError(FileErrorCode.FILE_INVALID, {
+        contentTypes: PROFILE_VIDEO_LIMITS.contentTypes,
+        maxBytes: PROFILE_VIDEO_LIMITS.maxBytes,
+      });
     }
     // Chat photos and selfies stay private (presigned reads); profile photos follow the input flag.
     const isPublic = PRIVATE_FEATURES.includes(input.featureType) ? false : (input.isPublic ?? false);
@@ -83,12 +87,10 @@ export class FilesService {
   async confirmUpload(id: string, userId: string): Promise<FileOutput> {
     const record = await this.getOwned(id, userId);
     if (record.status === FileStatus.UPLOADED || record.status === FileStatus.ATTACHED) return this.toDto(record);
-    if (record.status !== FileStatus.PENDING) throw new ConflictException('This upload is no longer available.');
+    if (record.status !== FileStatus.PENDING) throw new FileError(FileErrorCode.FILE_UNAVAILABLE);
     const meta = await this.s3.getObjectMetadata(record.key, record.bucket);
     if (!meta || meta.contentLength !== record.size || meta.contentType !== record.contentType) {
-      throw new BadRequestException(
-        'Uploaded file is missing or does not match the declared size and content type.',
-      );
+      throw new FileError(FileErrorCode.FILE_MISMATCH);
     }
     const won = await this.prisma.file.updateMany({
       where: { id, ownerUserId: userId, status: FileStatus.PENDING },
@@ -96,7 +98,7 @@ export class FilesService {
     });
     const current = await this.getOwned(id, userId);
     if (!won.count && ![FileStatus.UPLOADED, FileStatus.ATTACHED].includes(current.status as FileStatus))
-      throw new ConflictException('Upload changed while confirming.');
+      throw new FileError(FileErrorCode.FILE_UNAVAILABLE);
     return this.toDto(current);
   }
 
@@ -111,7 +113,7 @@ export class FilesService {
       data: { status: FileStatus.DELETED },
     });
     if (!retired.count)
-      throw new ConflictException('An attached file cannot be deleted from the upload library.');
+      throw new FileError(FileErrorCode.FILE_ATTACHED);
     // Keep the tombstone: a still-valid PUT may recreate bytes until its URL expires.
     // The orphan job deletes again after the maximum presign lifetime.
     await this.s3.deleteObject(record.key, record.bucket);
@@ -167,7 +169,7 @@ export class FilesService {
 
   private async getOwned(id: string, userId: string) {
     const record = await this.prisma.file.findFirst({ where: { id, ownerUserId: userId } });
-    if (!record) throw new NotFoundException('File not found.');
+    if (!record) throw new FileError(FileErrorCode.NOT_FOUND);
     return record;
   }
 

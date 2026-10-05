@@ -7,14 +7,14 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import archiver from 'archiver';
 import { Queue } from 'bullmq';
-import { Locale } from '@repo/core';
+import { Locale, UserErrorCode } from '@repo/core';
 import { EMAIL_SERVICE, IEmailService } from '@core/email/email.service.interface';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { S3Service } from '@core/s3/s3.service';
 import { storageKeys } from '@core/s3/storage-keys';
 import { JOB_NAMES, QUEUE_NAMES } from '@modules/@queue/core';
-import { UserError } from '../errors/user-error';
-import { DATA_EXPORT, DataExportStatus, USER_ERRORS } from '../users.constants';
+import { UserError } from '../users.errors';
+import { DATA_EXPORT, DataExportStatus } from '../users.constants';
 
 export interface BuildDataExportJob {
   exportId: string;
@@ -67,7 +67,7 @@ export class DataExportService {
     });
     if (last) {
       const retryAt = new Date(last.requestedAt.getTime() + DATA_EXPORT.cooldownHours * HOUR_MS);
-      if (retryAt.getTime() > Date.now()) throw new UserError(USER_ERRORS.exportRateLimited, { retryAt });
+      if (retryAt.getTime() > Date.now()) throw new UserError(UserErrorCode.EXPORT_RATE_LIMITED, { retryAt });
     }
 
     const row = await this.prisma.dataExport.create({ data: { userId } });
@@ -81,11 +81,11 @@ export class DataExportService {
   /** ACC-143: a short-lived storage URL for the member's own, ready export. */
   async downloadUrl(userId: string, id: string): Promise<string> {
     const row = await this.prisma.dataExport.findFirst({ where: { id, userId } });
-    if (!row) throw new UserError(USER_ERRORS.notFound);
+    if (!row) throw new UserError(UserErrorCode.NOT_FOUND);
     if (row.status === DataExportStatus.EXPIRED || (row.expiresAt && row.expiresAt.getTime() <= Date.now())) {
-      throw new UserError(USER_ERRORS.exportExpired);
+      throw new UserError(UserErrorCode.EXPORT_EXPIRED);
     }
-    if (row.status !== DataExportStatus.READY || !row.fileKey) throw new UserError(USER_ERRORS.exportNotReady);
+    if (row.status !== DataExportStatus.READY || !row.fileKey) throw new UserError(UserErrorCode.EXPORT_NOT_READY);
 
     const { url } = await this.s3.createPresignedDownloadUrl({
       key: row.fileKey,

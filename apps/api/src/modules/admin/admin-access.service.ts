@@ -1,7 +1,7 @@
-import { ForbiddenException, Injectable } from '@nestjs/common';
-import type { PermissionKey } from '@repo/core';
+import { Injectable } from '@nestjs/common';
+import { type PermissionKey, AdminErrorCode } from '@repo/core';
 import { AdminAuditService } from './admin-audit.service';
-import { AdminError, AdminErrorCode } from './admin-error';
+import { AdminError } from './admin.errors';
 import { AdminAuditAction, AdminAuditEntity } from './admin-audit-vocabulary';
 import type { AdminPrincipal } from './admin-auth.service';
 import { ADMIN_PASSWORD_CHANGE_OPERATIONS } from './admin.constants';
@@ -36,6 +36,6 @@ export class AdminAccessService {
       entityId: adminId,
       after: { operation, required },
     });
-    throw new ForbiddenException('Missing required permission');
+    throw new AdminError(AdminErrorCode.PERMISSION_REQUIRED);
   }
 }

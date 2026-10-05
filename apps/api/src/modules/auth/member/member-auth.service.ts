@@ -8,7 +8,7 @@ import { RedisService } from '@core/redis/redis.service';
 import { issueRestoreToken } from '@modules/users/services/restore-token';
 import { isUniqueViolation } from '@modules/@shared/utils/unique-violation.util';
 import { AUTH_EVENTS, type SignedOutEvent, type SignedOutEverywhereEvent, type SignedUpEvent } from '../auth.events';
-import { AuthError } from '../errors/auth-error';
+import { AuthError } from '../auth.errors';
 import { assertSignInAllowed, DELETION_GRACE_DAYS } from '../utils/account-status';
 import { canonicalEmail, isPhoneUserEmail, phoneUserEmail } from '../utils/email.util';
 import { BAN_LIST_CHECKER, BanListChecker, type BanListQuery } from '../services/ban-list';

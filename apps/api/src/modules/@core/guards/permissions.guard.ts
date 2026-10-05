@@ -1,8 +1,9 @@
-import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
+import { CanActivate, ExecutionContext, ForbiddenException, HttpStatus, Injectable } from '@nestjs/common';
 import { GqlContextType, GqlExecutionContext } from '@nestjs/graphql';
 import { ModuleRef, Reflector } from '@nestjs/core';
-import { Privilege, ROLE_PERMISSIONS } from '@repo/core';
+import { ErrorCode, Privilege, ROLE_PERMISSIONS } from '@repo/core';
 import { AdminAccessService } from '../../admin/admin-access.service';
+import { DomainError } from '../errors/domain-error';
 import { RoleCacheService } from '../services/role-cache.service';
 
 export const PRIVILEGES_KEY = 'privileges';
@@ -72,7 +73,7 @@ export class PermissionsGuard implements CanActivate {
       // No specific permission required. If the route also required a privilege
       // we already failed that above; otherwise any authenticated user passes.
       if (requiredPrivileges.length === 0) return true;
-      throw new ForbiddenException('Insufficient privileges');
+      throw new DomainError(ErrorCode.PERMISSION_REQUIRED, HttpStatus.FORBIDDEN);
     }
 
     const hasAll = requiredPermissions.every((p) => granted.has(p));
@@ -83,7 +84,7 @@ export class PermissionsGuard implements CanActivate {
       const access = this.moduleRef.get(AdminAccessService, { strict: false });
       await access.deny(user.id, requiredPermissions, context.getHandler().name);
     }
-    throw new ForbiddenException('Missing required permission');
+    throw new DomainError(ErrorCode.PERMISSION_REQUIRED, HttpStatus.FORBIDDEN);
   }
 
   private getUser(context: ExecutionContext): any {

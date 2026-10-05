@@ -2,20 +2,13 @@ import { InjectQueue } from '@nestjs/bullmq';
 import { Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { Queue } from 'bullmq';
+import { MatchErrorCode } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { JOB_NAMES, QUEUE_NAMES } from '@modules/@queue/core';
 import { CHAT_EVENTS, type MessageSentEvent } from '@modules/chats/chats.constants';
 import { MatchOutput } from './dtos/match.dto';
-import {
-  MATCH_ERRORS,
-  MATCH_EVENTS,
-  MATCH_EXPIRY,
-  MatchEndedReason,
-  type ExpireMatchJob,
-  type MatchCreatedEvent,
-  type MatchExtendedEvent,
-} from './matches.constants';
-import { MatchError } from './matches.error';
+import { MATCH_EVENTS, MATCH_EXPIRY, MatchEndedReason, type ExpireMatchJob, type MatchCreatedEvent, type MatchExtendedEvent } from './matches.constants';
+import { MatchError } from './matches.errors';
 import { canExtend, MatchesService } from './matches.service';
 
 /**
@@ -53,13 +46,13 @@ export class MatchExpiryService {
   async extend(viewerId: string, matchId: string): Promise<MatchOutput> {
     const match = await this.matches.activeMatch(viewerId, matchId);
     const now = new Date();
-    if (!canExtend(match, now)) throw new MatchError(MATCH_ERRORS.extendNotAllowed);
+    if (!canExtend(match, now)) throw new MatchError(MatchErrorCode.EXTEND_NOT_ALLOWED);
     const expiresAt = new Date(match.expiresAt!.getTime() + MATCH_EXPIRY.extendMs);
     const { count } = await this.prisma.match.updateMany({
       where: { id: match.id, unmatchedAt: null, extendedAt: null, expiresAt: { gt: now } },
       data: { expiresAt, extendedAt: now, extendedBy: viewerId },
     });
-    if (!count) throw new MatchError(MATCH_ERRORS.extendNotAllowed);
+    if (!count) throw new MatchError(MatchErrorCode.EXTEND_NOT_ALLOWED);
 
     const event: MatchExtendedEvent = {
       matchId: match.id,

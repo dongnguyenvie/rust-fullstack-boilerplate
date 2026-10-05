@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
+import { SubscriptionErrorCode } from '@repo/core';
 import { RedisService } from '@core/redis/redis.service';
-import { CODE_ATTEMPTS, SUBSCRIPTION_ERRORS } from './subscriptions.constants';
-import { SubscriptionError } from './subscriptions.error';
+import { CODE_ATTEMPTS } from './subscriptions.constants';
+import { SubscriptionError } from './subscriptions.errors';
 
 /** SUB-29: failed promo / invite code attempts are counted per member so codes cannot be guessed. */
 @Injectable()
@@ -13,7 +14,7 @@ export class CodeAttemptsService {
     const client = this.redis.getClient();
     const key = CODE_ATTEMPTS.key(userId);
     const used = Number((await client.get(key)) ?? 0);
-    if (used >= CODE_ATTEMPTS.limit) throw new SubscriptionError(SUBSCRIPTION_ERRORS.tooManyAttempts);
+    if (used >= CODE_ATTEMPTS.limit) throw new SubscriptionError(SubscriptionErrorCode.TOO_MANY_ATTEMPTS);
     try {
       return await attempt();
     } catch (error) {

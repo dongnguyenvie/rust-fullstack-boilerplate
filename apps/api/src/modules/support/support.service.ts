@@ -1,11 +1,12 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { FileFeatureType } from '@repo/core';
+import { Injectable } from '@nestjs/common';
+import { FileFeatureType, SupportErrorCode } from '@repo/core';
 import { Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { AdminAuditService } from '../admin/admin-audit.service';
 import { AdminAuditAction, AdminAuditEntity } from '../admin/admin-audit-vocabulary';
 import { FilesService } from '../files/files.service';
-import { SupportCategory, SupportRequestStatus, SUPPORT_ERRORS } from './support.constants';
+import { SupportCategory, SupportRequestStatus } from './support.constants';
+import { SupportError } from './support.errors';
 import { SupportMailService } from './support-mail.service';
 import type { CloseSupportRequestInput, SubmitSupportRequestInput, SupportRequestsFilterInput } from './dtos/support.dto';
 
@@ -27,7 +28,7 @@ export class SupportService {
   async submit(userId: string | null, input: SubmitSupportRequestInput) {
     const email = input.email?.trim().toLowerCase() || null;
     if (!userId && !email) {
-      throw new BadRequestException({ code: SUPPORT_ERRORS.emailRequired, message: SUPPORT_ERRORS.emailRequired });
+      throw new SupportError(SupportErrorCode.EMAIL_REQUIRED);
     }
     const attachmentFileId = input.attachmentFileId ?? null;
     if (attachmentFileId && !userId) throw invalidAttachment();
@@ -107,16 +108,16 @@ export class SupportService {
 
   async close(actorId: string, input: CloseSupportRequestInput, meta: { ip?: string | null; userAgent?: string | null } = {}) {
     const existing = await this.prisma.supportRequest.findUnique({ where: { id: input.id } });
-    if (!existing) throw new NotFoundException({ code: SUPPORT_ERRORS.notFound, message: SUPPORT_ERRORS.notFound });
+    if (!existing) throw new SupportError(SupportErrorCode.NOT_FOUND);
 
     const reply = input.replyToMember === true;
     const note = input.note?.trim() || null;
     if (reply && !note) {
-      throw new BadRequestException({ code: SUPPORT_ERRORS.noteRequired, message: SUPPORT_ERRORS.noteRequired });
+      throw new SupportError(SupportErrorCode.NOTE_REQUIRED);
     }
     const replyTo = reply ? await this.requesterEmail(existing) : null;
     if (reply && !replyTo) {
-      throw new BadRequestException({ code: SUPPORT_ERRORS.noRecipient, message: SUPPORT_ERRORS.noRecipient });
+      throw new SupportError(SupportErrorCode.NO_RECIPIENT);
     }
 
     const row = await this.prisma.$transaction(async (tx) => {
@@ -168,13 +169,13 @@ function encodeCursor(group: SupportRequestGroup, id: string): string {
 function decodeCursor(cursor: string): { group: SupportRequestGroup; id: string } {
   const match = /^([01]):([0-9a-f-]{36})$/i.exec(Buffer.from(cursor, 'base64url').toString());
   if (!match) {
-    throw new BadRequestException({ code: SUPPORT_ERRORS.invalidCursor, message: SUPPORT_ERRORS.invalidCursor });
+    throw new SupportError(SupportErrorCode.INVALID_CURSOR);
   }
   return { group: Number(match[1]) as SupportRequestGroup, id: match[2]! };
 }
 
 function invalidAttachment() {
-  return new BadRequestException({ code: SUPPORT_ERRORS.invalidAttachment, message: SUPPORT_ERRORS.invalidAttachment });
+  return new SupportError(SupportErrorCode.INVALID_ATTACHMENT);
 }
 
 function toOutput(row: SupportRow, attachmentUrl: string | null = null) {

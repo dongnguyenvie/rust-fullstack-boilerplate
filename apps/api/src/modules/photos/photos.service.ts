@@ -1,7 +1,7 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { FileFeatureType } from '@repo/core';
+import { FileFeatureType, PhotoErrorCode } from '@repo/core';
 import type { Photo, Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { S3Service } from '@core/s3/s3.service';
@@ -9,17 +9,8 @@ import { storageKeys } from '@core/s3/storage-keys';
 import { FilesService } from '@modules/files/files.service';
 import { PhotoOutput } from './dtos/photo.dto';
 import { CreatePhotoUploadInput, ConfirmPhotoUploadInput } from './dtos/photo-upload.dto';
-import {
-  PHOTO_CONTENT_TYPES,
-  PHOTO_ERRORS,
-  PHOTO_EVENTS,
-  PHOTO_MAX_BYTES,
-  PHOTO_MIN_SIDE_PX,
-  PHOTOS_MAX,
-  PHOTOS_MIN,
-  PhotoModerationStatus,
-  type PhotoUploadedEvent,
-} from './photos.constants';
+import { PHOTO_CONTENT_TYPES, PHOTO_EVENTS, PHOTO_MAX_BYTES, PHOTO_MIN_SIDE_PX, PHOTOS_MAX, PHOTOS_MIN, PhotoModerationStatus, type PhotoUploadedEvent } from './photos.constants';
+import { PhotoError } from './photos.errors';
 
 const EXTENSIONS: Record<string, string> = {
   'image/jpeg': 'jpg',
@@ -51,10 +42,10 @@ export class PhotosService {
       !(PHOTO_CONTENT_TYPES as readonly string[]).includes(input.contentType) ||
       input.sizeBytes > PHOTO_MAX_BYTES
     ) {
-      throw this.error(PHOTO_ERRORS.invalid, 'Photos must be JPEG, PNG, WebP or HEIC, up to 10 MB.');
+      throw new PhotoError(PhotoErrorCode.PHOTO_INVALID, { contentTypes: PHOTO_CONTENT_TYPES, maxBytes: PHOTO_MAX_BYTES });
     }
     if ((await this.countActive(userId)) >= PHOTOS_MAX) {
-      throw this.error(PHOTO_ERRORS.max, `A profile holds at most ${PHOTOS_MAX} photos.`);
+      throw new PhotoError(PhotoErrorCode.PHOTOS_MAX, { max: PHOTOS_MAX });
     }
     const upload = await this.files.createPresignedUpload(
       {
@@ -71,7 +62,7 @@ export class PhotosService {
 
   async confirmUpload(userId: string, input: ConfirmPhotoUploadInput): Promise<PhotoOutput> {
     if (Math.min(input.width, input.height) < PHOTO_MIN_SIDE_PX) {
-      throw this.error(PHOTO_ERRORS.invalid, `The shortest side must be at least ${PHOTO_MIN_SIDE_PX} px.`);
+      throw new PhotoError(PhotoErrorCode.PHOTO_INVALID, { minSidePx: PHOTO_MIN_SIDE_PX });
     }
     // Idempotent: a retried confirm returns the photo the first one created.
     const existing = await this.prisma.photo.findFirst({ where: { fileId: input.uploadId, userId } });
@@ -80,7 +71,7 @@ export class PhotosService {
     // Checks the object exists with the declared size and type (S3 metadata read).
     const file = await this.files.confirmUpload(input.uploadId, userId);
     if (file.featureType !== FileFeatureType.PROFILE_PHOTO) {
-      throw this.error(PHOTO_ERRORS.invalid, 'This upload is not a profile photo.');
+      throw new PhotoError(PhotoErrorCode.PHOTO_INVALID);
     }
 
     const result = await this.prisma.$transaction(async (tx) => {
@@ -89,10 +80,10 @@ export class PhotosService {
       if (again) return { photo: again, created: false };
       const count = await this.countActive(userId, tx);
       if (count >= PHOTOS_MAX) {
-        throw this.error(PHOTO_ERRORS.max, `A profile holds at most ${PHOTOS_MAX} photos.`);
+        throw new PhotoError(PhotoErrorCode.PHOTOS_MAX, { max: PHOTOS_MAX });
       }
       if (!(await this.files.attach(file.id, userId, tx))) {
-        throw new ConflictException('This upload is no longer available.');
+        throw new PhotoError(PhotoErrorCode.FILE_UNAVAILABLE);
       }
       const position = Math.min(input.position ?? count, count);
       if (position < count) {
@@ -143,7 +134,7 @@ export class PhotosService {
         new Set(photoIds).size !== photoIds.length ||
         photoIds.some((id) => !ids.has(id))
       ) {
-        throw this.error(PHOTO_ERRORS.invalidOrder, 'The list must be exactly your current photos.');
+        throw new PhotoError(PhotoErrorCode.INVALID_ORDER);
       }
       // No unique index on position, so rows can be rewritten in place.
       for (const [position, id] of photoIds.entries()) {
@@ -158,7 +149,7 @@ export class PhotosService {
     await this.prisma.$transaction(async (tx) => {
       await this.lockMember(tx, userId);
       const photo = await tx.photo.findFirst({ where: { id: photoId, userId, deletedAt: null } });
-      if (!photo) throw new NotFoundException({ code: PHOTO_ERRORS.notFound, message: 'Photo not found.' });
+      if (!photo) throw new PhotoError(PhotoErrorCode.NOT_FOUND);
 
       // Removing a rejected photo never lowers the usable count (PRO-23).
       if (photo.moderationStatus !== PhotoModerationStatus.REJECTED && (await this.minimumApplies(userId, tx))) {
@@ -166,7 +157,7 @@ export class PhotosService {
           where: { userId, deletedAt: null, moderationStatus: { not: PhotoModerationStatus.REJECTED } },
         });
         if (usable - 1 < PHOTOS_MIN) {
-          throw this.error(PHOTO_ERRORS.min, `A profile needs at least ${PHOTOS_MIN} photos.`);
+          throw new PhotoError(PhotoErrorCode.PHOTOS_MIN, { min: PHOTOS_MIN });
         }
       }
 
@@ -272,10 +263,6 @@ export class PhotosService {
   private async lockMember(tx: Prisma.TransactionClient, userId: string) {
     const key = `photos:${userId}`;
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${key}))`;
-  }
-
-  private error(code: string, message: string) {
-    return new BadRequestException({ code, message });
   }
 
   private toDto(row: Photo): PhotoOutput {

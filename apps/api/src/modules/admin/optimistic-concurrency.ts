@@ -1,6 +1,5 @@
-import { ConflictException } from '@nestjs/common';
-
-export const VERSION_CONFLICT_CODE = 'RESOURCE_VERSION_CONFLICT';
+import { AdminErrorCode } from '@repo/core';
+import { AdminError } from './admin.errors';
 
 /**
  * Raised when a caller's expected version no longer matches.
@@ -11,11 +10,10 @@ export const VERSION_CONFLICT_CODE = 'RESOURCE_VERSION_CONFLICT';
  * over whatever the other person did, which is the outcome the check existed to
  * prevent.
  */
-export class VersionConflictError extends ConflictException {
+export class VersionConflictError extends AdminError {
   constructor(entity: string, expected: number, actual: number, changedFields: string[]) {
-    super({
-      code: VERSION_CONFLICT_CODE,
-      message: `${entity} was changed by someone else.`,
+    super(AdminErrorCode.RESOURCE_VERSION_CONFLICT, {
+      entity,
       expectedVersion: expected,
       actualVersion: actual,
       changedFields,

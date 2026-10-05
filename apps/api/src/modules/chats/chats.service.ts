@@ -1,7 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
-import { FileFeatureType, MemberStatus } from '@repo/core';
+import { FileFeatureType, MemberStatus, ChatErrorCode } from '@repo/core';
 import type { ConversationMember, Message, Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
@@ -9,19 +9,7 @@ import { isUniqueViolation } from '@modules/@shared/utils/unique-violation.util'
 import { FilesService } from '@modules/files/files.service';
 import { MATCH_EVENTS, type MatchCreatedEvent, type MatchUnmatchedEvent } from '@modules/matches/matches.constants';
 import { BLOCK_CHECKER, type BlockChecker, ProfilesService } from '@modules/profiles';
-import {
-  CHAT_ERRORS,
-  CHAT_EVENTS,
-  CHAT_LIMITS,
-  CHAT_PHOTO_TYPES,
-  CHAT_VOICE_TYPES,
-  ChatPhotoStatus,
-  MessageKind,
-  MessageStatus,
-  type ChatPhotoPendingEvent,
-  type MessageSentEvent,
-  type SentAnywayEvent,
-} from './chats.constants';
+import { CHAT_EVENTS, CHAT_LIMITS, CHAT_PHOTO_TYPES, CHAT_VOICE_TYPES, ChatPhotoStatus, MessageKind, MessageStatus, type ChatPhotoPendingEvent, type MessageSentEvent, type SentAnywayEvent } from './chats.constants';
 import type { CallStatus } from './calls.constants';
 import { OFFENSIVE_TEXT_CLASSIFIER, type OffensiveTextClassifier } from './classifier/offensive-text.classifier';
 import {
@@ -38,7 +26,7 @@ import {
   UnreadSummary,
 } from './dtos/chat.dto';
 import type { VideoCallSettings } from './dtos/call.dto';
-import { ChatError } from './errors/chat-error';
+import { ChatError } from './chats.errors';
 import { ChatLimitsService } from './services/chat-limits.service';
 import { ChatRealtimeService } from './services/chat-realtime.service';
 import { GifsService } from './services/gifs.service';
@@ -240,7 +228,7 @@ export class ChatsService {
     await this.access(userId, conversationId);
     const row = await this.prisma.conversation.findUniqueOrThrow({ where: { id: conversationId }, include: { members: true } });
     const [conversation] = await this.toConversations(userId, [row]);
-    if (!conversation) throw new ChatError(CHAT_ERRORS.notFound);
+    if (!conversation) throw new ChatError(ChatErrorCode.NOT_FOUND);
     return conversation;
   }
 
@@ -288,7 +276,7 @@ export class ChatsService {
   /** Step 1 of a photo message: a private presigned PUT (CHA-7). */
   async createPhotoUpload(userId: string, input: CreateChatPhotoUploadInput): Promise<ChatPhotoUpload> {
     if (!CHAT_PHOTO_TYPES.includes(input.contentType) || input.sizeBytes > CHAT_LIMITS.photoMaxBytes) {
-      throw new ChatError(CHAT_ERRORS.photoUnsupported);
+      throw new ChatError(ChatErrorCode.PHOTO_UNSUPPORTED);
     }
     const upload = await this.files.createPresignedUpload(
       {
@@ -306,7 +294,7 @@ export class ChatsService {
   /** CHA-82 step 1: a private presigned PUT for a voice note (CHA-81). */
   async createVoiceUpload(userId: string, input: CreateChatVoiceUploadInput): Promise<ChatPhotoUpload> {
     if (!CHAT_VOICE_TYPES.includes(input.contentType) || input.sizeBytes > CHAT_LIMITS.voiceMaxBytes) {
-      throw new ChatError(CHAT_ERRORS.voiceInvalid);
+      throw new ChatError(ChatErrorCode.VOICE_INVALID);
     }
     const upload = await this.files.createPresignedUpload(
       {
@@ -338,19 +326,19 @@ export class ChatsService {
     const text = input.text?.trim() ?? '';
     const kind = messageKind(input);
     if (kind === MessageKind.TEXT) {
-      if (!text) throw new ChatError(CHAT_ERRORS.messageEmpty);
-      if ([...text].length > CHAT_LIMITS.textMax) throw new ChatError(CHAT_ERRORS.messageTooLong);
+      if (!text) throw new ChatError(ChatErrorCode.MESSAGE_EMPTY);
+      if ([...text].length > CHAT_LIMITS.textMax) throw new ChatError(ChatErrorCode.MESSAGE_TOO_LONG);
     }
     const duration = input.voiceDurationMs ?? 0;
     if (kind === MessageKind.VOICE && (duration < CHAT_LIMITS.voiceMinMs || duration > CHAT_LIMITS.voiceMaxMs)) {
-      throw new ChatError(CHAT_ERRORS.voiceInvalid);
+      throw new ChatError(ChatErrorCode.VOICE_INVALID);
     }
     // CHA-60: before any limit is consumed, so an "Edit" costs nothing.
     const risky = kind === MessageKind.TEXT && (await this.classifier.isRisky(text));
-    if (risky && !input.confirmed) throw new ChatError(CHAT_ERRORS.confirmRequired);
+    if (risky && !input.confirmed) throw new ChatError(ChatErrorCode.CONFIRM_REQUIRED);
     // CHA-73: checked before a slot is used, so a stale picker result costs nothing either.
     const gif = kind === MessageKind.GIF ? await this.gifs.byId(input.gifId!) : null;
-    if (kind === MessageKind.GIF && !gif) throw new ChatError(CHAT_ERRORS.gifUnavailable);
+    if (kind === MessageKind.GIF && !gif) throw new ChatError(ChatErrorCode.GIF_UNAVAILABLE);
 
     await this.limits.consumeMessage(userId, access.conversationId, kind);
     if (kind === MessageKind.TEXT) await this.limits.checkSpam(userId, access.conversationId, text);
@@ -364,8 +352,8 @@ export class ChatsService {
     let message: Message;
     try {
       message = await this.prisma.$transaction(async (tx) => {
-        if (photo && !(await this.files.attach(photo.id, userId, tx))) throw new ChatError(CHAT_ERRORS.photoUnsupported);
-        if (voice && !(await this.files.attach(voice.id, userId, tx))) throw new ChatError(CHAT_ERRORS.voiceInvalid);
+        if (photo && !(await this.files.attach(photo.id, userId, tx))) throw new ChatError(ChatErrorCode.PHOTO_UNSUPPORTED);
+        if (voice && !(await this.files.attach(voice.id, userId, tx))) throw new ChatError(ChatErrorCode.VOICE_INVALID);
         const row = await tx.message.create({
           data: {
             conversationId: access.conversationId,
@@ -468,10 +456,10 @@ export class ChatsService {
   async unsendMessage(userId: string, messageId: string): Promise<ChatMessage> {
     const message = await this.prisma.message.findFirst({ where: { id: messageId, senderId: userId, deletedAt: null } });
     // CHA-114: a call log entry is never unsendable.
-    if (!message || message.kind === MessageKind.CALL) throw new ChatError(CHAT_ERRORS.notFound);
+    if (!message || message.kind === MessageKind.CALL) throw new ChatError(ChatErrorCode.NOT_FOUND);
     const access = await this.access(userId, message.conversationId);
     if (message.unsentAt) return toChatMessage(message, userId, access.other.lastReadMessageId);
-    if (Date.now() - message.createdAt.getTime() > CHAT_LIMITS.unsendWindowMs) throw new ChatError(CHAT_ERRORS.unsendExpired);
+    if (Date.now() - message.createdAt.getTime() > CHAT_LIMITS.unsendWindowMs) throw new ChatError(ChatErrorCode.UNSEND_EXPIRED);
 
     const updated = await this.prisma.message.update({ where: { id: messageId }, data: { unsentAt: new Date() } });
     // A photo still in screening was never shown to the recipient; only the sender's devices need the event.
@@ -521,7 +509,7 @@ export class ChatsService {
       where: { id: messageId, conversationId, deletedAt: null, OR: [{ senderId: userId }, VISIBLE_TO_RECIPIENT] },
       select: { id: true },
     });
-    if (!target) throw new ChatError(CHAT_ERRORS.notFound);
+    if (!target) throw new ChatError(ChatErrorCode.NOT_FOUND);
 
     const now = new Date();
     const moved = await this.prisma.conversationMember.updateMany({
@@ -654,7 +642,7 @@ export class ChatsService {
     });
     const me = conversation?.members.find((m) => m.userId === userId);
     const other = conversation?.members.find((m) => m.userId !== userId);
-    if (!conversation || conversation.closedAt || !me || !other) throw new ChatError(CHAT_ERRORS.notFound);
+    if (!conversation || conversation.closedAt || !me || !other) throw new ChatError(ChatErrorCode.NOT_FOUND);
 
     const [match, users, blocked] = await Promise.all([
       this.prisma.match.findUnique({ where: { id: conversation.matchId }, select: { unmatchedAt: true } }),
@@ -662,7 +650,7 @@ export class ChatsService {
       this.blocks.blockedAmong(userId, [other.userId]),
     ]);
     if (!match || match.unmatchedAt || users !== 2 || blocked.has(other.userId)) {
-      throw new ChatError(CHAT_ERRORS.notFound);
+      throw new ChatError(ChatErrorCode.NOT_FOUND);
     }
     return {
       conversationId: conversation.id,
@@ -679,7 +667,7 @@ export class ChatsService {
 
   /** CHA-9: the stored message, if it belongs to this conversation; another conversation's id is `NOT_FOUND`. */
   private replay(message: Message, access: Access): ChatMessage {
-    if (message.conversationId !== access.conversationId) throw new ChatError(CHAT_ERRORS.notFound);
+    if (message.conversationId !== access.conversationId) throw new ChatError(ChatErrorCode.NOT_FOUND);
     return toChatMessage(message, access.me.userId, access.other.lastReadMessageId);
   }
 
@@ -689,10 +677,10 @@ export class ChatsService {
     try {
       file = await this.files.confirmUpload(uploadId, userId);
     } catch {
-      throw new ChatError(CHAT_ERRORS.photoUnsupported);
+      throw new ChatError(ChatErrorCode.PHOTO_UNSUPPORTED);
     }
     if (file.featureType !== FileFeatureType.CHAT_PHOTO || !CHAT_PHOTO_TYPES.includes(file.contentType)) {
-      throw new ChatError(CHAT_ERRORS.photoUnsupported);
+      throw new ChatError(ChatErrorCode.PHOTO_UNSUPPORTED);
     }
     return file;
   }
@@ -703,10 +691,10 @@ export class ChatsService {
     try {
       file = await this.files.confirmUpload(uploadId, userId);
     } catch {
-      throw new ChatError(CHAT_ERRORS.voiceInvalid);
+      throw new ChatError(ChatErrorCode.VOICE_INVALID);
     }
     if (file.featureType !== FileFeatureType.CHAT_VOICE || !CHAT_VOICE_TYPES.includes(file.contentType)) {
-      throw new ChatError(CHAT_ERRORS.voiceInvalid);
+      throw new ChatError(ChatErrorCode.VOICE_INVALID);
     }
     return file;
   }
@@ -829,7 +817,7 @@ function messageKind(input: SendMessageInput): MessageKind {
     input.voiceUploadId ? MessageKind.VOICE : null,
   ].filter((k): k is MessageKind => !!k);
   if (kinds.length > 1) {
-    throw new ChatError(input.voiceUploadId ? CHAT_ERRORS.voiceInvalid : CHAT_ERRORS.photoUnsupported);
+    throw new ChatError(input.voiceUploadId ? ChatErrorCode.VOICE_INVALID : ChatErrorCode.PHOTO_UNSUPPORTED);
   }
   return kinds[0] ?? MessageKind.TEXT;
 }
@@ -918,6 +906,6 @@ function encodeConversationCursor(at: Date, id: string): string {
 function decodeConversationCursor(cursor: string): { at: Date; id: string } {
   const [iso, id] = Buffer.from(cursor, 'base64url').toString().split('|');
   const at = new Date(iso ?? '');
-  if (!id || Number.isNaN(at.getTime()) || !/^[0-9a-f-]{36}$/i.test(id)) throw new ChatError(CHAT_ERRORS.notFound);
+  if (!id || Number.isNaN(at.getTime()) || !/^[0-9a-f-]{36}$/i.test(id)) throw new ChatError(ChatErrorCode.NOT_FOUND);
   return { at, id };
 }

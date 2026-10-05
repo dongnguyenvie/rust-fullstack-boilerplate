@@ -1,9 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { NotificationTypeV2 } from '@apple/app-store-server-library';
 import type { JWSTransactionDecodedPayload } from '@apple/app-store-server-library';
-import { CONSUMABLE_PRODUCTS, consumableProductById, ConsumableKind, SubscriptionStore } from '@repo/core';
-import { SUBSCRIPTION_ERRORS } from '../subscriptions.constants';
-import { SubscriptionError } from '../subscriptions.error';
+import { CONSUMABLE_PRODUCTS, consumableProductById, ConsumableKind, SubscriptionStore, SubscriptionErrorCode } from '@repo/core';
+import { SubscriptionError } from '../subscriptions.errors';
 import { GooglePlayService } from '../google-play/google-play.service';
 import { AppStoreService } from '../services/app-store.service';
 import { BalanceService } from './balance.service';
@@ -40,13 +39,13 @@ export class ConsumablesService {
   async verifyAppStoreConsumable(userId: string, signedTransaction: string): Promise<Balances> {
     const decoded = await this.appStore.verifyTransaction(signedTransaction);
     const pack = consumableProductById(decoded.productId ?? '');
-    if (!pack) throw new SubscriptionError(SUBSCRIPTION_ERRORS.unknownProduct);
-    if (!decoded.transactionId || !decoded.appAccountToken) throw new SubscriptionError(SUBSCRIPTION_ERRORS.invalidPurchase);
+    if (!pack) throw new SubscriptionError(SubscriptionErrorCode.UNKNOWN_PRODUCT);
+    if (!decoded.transactionId || !decoded.appAccountToken) throw new SubscriptionError(SubscriptionErrorCode.INVALID_PURCHASE);
     if (decoded.appAccountToken.toLowerCase() !== userId.toLowerCase()) {
-      throw new SubscriptionError(SUBSCRIPTION_ERRORS.purchaseBelongsToAnotherAccount);
+      throw new SubscriptionError(SubscriptionErrorCode.PURCHASE_BELONGS_TO_ANOTHER_ACCOUNT);
     }
     // A refunded transaction replayed by the device grants nothing.
-    if (decoded.revocationDate) throw new SubscriptionError(SUBSCRIPTION_ERRORS.invalidPurchase);
+    if (decoded.revocationDate) throw new SubscriptionError(SubscriptionErrorCode.INVALID_PURCHASE);
     await this.credit(userId, SubscriptionStore.APP_STORE, decoded.transactionId, pack.id);
     return this.balances(userId);
   }
@@ -54,13 +53,13 @@ export class ConsumablesService {
   /** SUB-42: verify a Play one-time purchase token and credit it once. Pending purchases grant nothing yet. */
   async verifyPlayConsumable(userId: string, productId: string, purchaseToken: string): Promise<Balances> {
     const pack = consumableProductById(productId);
-    if (!pack) throw new SubscriptionError(SUBSCRIPTION_ERRORS.unknownProduct);
+    if (!pack) throw new SubscriptionError(SubscriptionErrorCode.UNKNOWN_PRODUCT);
     const purchase = await this.play.fetchProduct(productId, purchaseToken);
     // 0 = purchased; 1 canceled, 2 pending.
-    if (purchase.purchaseState !== 0) throw new SubscriptionError(SUBSCRIPTION_ERRORS.invalidPurchase);
-    if (!purchase.obfuscatedExternalAccountId) throw new SubscriptionError(SUBSCRIPTION_ERRORS.invalidPurchase);
+    if (purchase.purchaseState !== 0) throw new SubscriptionError(SubscriptionErrorCode.INVALID_PURCHASE);
+    if (!purchase.obfuscatedExternalAccountId) throw new SubscriptionError(SubscriptionErrorCode.INVALID_PURCHASE);
     if (purchase.obfuscatedExternalAccountId.toLowerCase() !== userId.toLowerCase()) {
-      throw new SubscriptionError(SUBSCRIPTION_ERRORS.purchaseBelongsToAnotherAccount);
+      throw new SubscriptionError(SubscriptionErrorCode.PURCHASE_BELONGS_TO_ANOTHER_ACCOUNT);
     }
     await this.credit(userId, SubscriptionStore.PLAY_STORE, purchaseToken, pack.id);
     return this.balances(userId);
@@ -82,7 +81,7 @@ export class ConsumablesService {
     const existing = await this.balance.findPurchase(store, transactionId);
     // SUB-8 (same rule): a store transaction belongs to exactly one member.
     if (existing && existing.userId !== userId) {
-      throw new SubscriptionError(SUBSCRIPTION_ERRORS.purchaseBelongsToAnotherAccount);
+      throw new SubscriptionError(SubscriptionErrorCode.PURCHASE_BELONGS_TO_ANOTHER_ACCOUNT);
     }
     if (existing) return;
     const created = await this.balance.credit(userId, pack.kind, pack.quantity, store, transactionId, productId);
@@ -90,7 +89,7 @@ export class ConsumablesService {
       // A concurrent verification won the insert; make sure it was this member's.
       const winner = await this.balance.findPurchase(store, transactionId);
       if (winner && winner.userId !== userId) {
-        throw new SubscriptionError(SUBSCRIPTION_ERRORS.purchaseBelongsToAnotherAccount);
+        throw new SubscriptionError(SubscriptionErrorCode.PURCHASE_BELONGS_TO_ANOTHER_ACCOUNT);
       }
     }
   }

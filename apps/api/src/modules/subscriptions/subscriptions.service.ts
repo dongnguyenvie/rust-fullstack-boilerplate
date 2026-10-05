@@ -1,16 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { NotificationTypeV2, Subtype } from '@apple/app-store-server-library';
-import {
-  EntitlementSource,
-  EntitlementStatus,
-  consumableProductById,
-  StoreTransactionStatus,
-  SUBSCRIPTION_PRODUCTS,
-  subscriptionProductById,
-  SubscriptionStore,
-  SubscriptionTier,
-} from '@repo/core';
+import { EntitlementSource, EntitlementStatus, consumableProductById, StoreTransactionStatus, SUBSCRIPTION_PRODUCTS, subscriptionProductById, SubscriptionStore, SubscriptionTier, SubscriptionErrorCode } from '@repo/core';
 import { Prisma, type StoreTransaction } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
@@ -20,14 +11,8 @@ import { ConsumablesService } from './consumables/consumables.service';
 import { SubscriptionEntitlementService } from './entitlements';
 import { AppStoreService, type StoreSubscriptionState } from './services/app-store.service';
 import { MySubscription, SubscriptionProduct } from './dtos/subscription.dto';
-import {
-  EXPIRY_SWEEP_LOCK,
-  MANAGEMENT_URLS,
-  SUBSCRIPTION_ERRORS,
-  SUBSCRIPTION_EVENTS,
-  type SubscriptionEvent,
-} from './subscriptions.constants';
-import { SubscriptionError } from './subscriptions.error';
+import { EXPIRY_SWEEP_LOCK, MANAGEMENT_URLS, SUBSCRIPTION_EVENTS, type SubscriptionEvent } from './subscriptions.constants';
+import { SubscriptionError } from './subscriptions.errors';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -130,9 +115,9 @@ export class SubscriptionsService {
   async verifyAppStorePurchase(userId: string, signedTransaction: string): Promise<MySubscription> {
     const decoded = await this.appStore.verifyTransaction(signedTransaction);
     // SUB-9: the purchase must carry this member's id as its account token.
-    if (!decoded.appAccountToken) throw new SubscriptionError(SUBSCRIPTION_ERRORS.invalidPurchase);
+    if (!decoded.appAccountToken) throw new SubscriptionError(SubscriptionErrorCode.INVALID_PURCHASE);
     if (decoded.appAccountToken.toLowerCase() !== userId.toLowerCase()) {
-      throw new SubscriptionError(SUBSCRIPTION_ERRORS.purchaseBelongsToAnotherAccount);
+      throw new SubscriptionError(SubscriptionErrorCode.PURCHASE_BELONGS_TO_ANOTHER_ACCOUNT);
     }
     const state = await this.appStore.currentState(decoded);
     await this.apply(userId, SubscriptionStore.APP_STORE, state);
@@ -157,7 +142,7 @@ export class SubscriptionsService {
         await this.verifyAppStorePurchase(userId, signed);
         restored += 1;
       } catch (error) {
-        if (!(error instanceof SubscriptionError) || error.code === SUBSCRIPTION_ERRORS.storeUnavailable) throw error;
+        if (!(error instanceof SubscriptionError) || error.code === SubscriptionErrorCode.STORE_UNAVAILABLE) throw error;
         firstFailure ??= error;
       }
     }
@@ -174,7 +159,7 @@ export class SubscriptionsService {
     const notification = await this.appStore.verifyNotification(signedPayload);
     const notificationId = notification.notificationUUID;
     const type = notification.notificationType;
-    if (!notificationId || !type) throw new SubscriptionError(SUBSCRIPTION_ERRORS.invalidPurchase);
+    if (!notificationId || !type) throw new SubscriptionError(SubscriptionErrorCode.INVALID_PURCHASE);
 
     const key = { store: SubscriptionStore.APP_STORE, notificationId };
     let record = await this.prisma.storeNotification.findUnique({ where: { store_notificationId: key } });
@@ -322,7 +307,7 @@ export class SubscriptionsService {
   /** Upsert the transaction and the entitlement it grants, drop the cache, then announce started / ended. */
   async apply(userId: string, store: SubscriptionStore, state: StoreSubscriptionState): Promise<void> {
     const product = subscriptionProductById(state.productId);
-    if (!product) throw new SubscriptionError(SUBSCRIPTION_ERRORS.unknownProduct);
+    if (!product) throw new SubscriptionError(SubscriptionErrorCode.UNKNOWN_PRODUCT);
 
     const before = await this.entitlements.planFromDatabase(userId);
     try {
@@ -350,7 +335,7 @@ export class SubscriptionsService {
       });
       // SUB-8: one store subscription belongs to exactly one member.
       if (existing && existing.userId !== userId) {
-        throw new SubscriptionError(SUBSCRIPTION_ERRORS.purchaseBelongsToAnotherAccount);
+        throw new SubscriptionError(SubscriptionErrorCode.PURCHASE_BELONGS_TO_ANOTHER_ACCOUNT);
       }
       const data = {
         productId: state.productId,

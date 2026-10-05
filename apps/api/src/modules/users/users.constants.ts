@@ -1,29 +1,4 @@
 import { registerEnumType } from '@nestjs/graphql';
-/** Error codes from accounts.md and profile.md that the users module raises. */
-export const USER_ERRORS = {
-  invalidFirstName: 'INVALID_FIRST_NAME',
-  underage: 'UNDERAGE',
-  invalidBirthday: 'INVALID_BIRTHDAY',
-  birthdayLocked: 'BIRTHDAY_LOCKED',
-  invalidLocation: 'INVALID_LOCATION',
-  onboardingIncomplete: 'ONBOARDING_INCOMPLETE',
-  identityInUse: 'IDENTITY_IN_USE',
-  lastIdentity: 'LAST_IDENTITY',
-  accountBanned: 'ACCOUNT_BANNED',
-  invalidEmail: 'INVALID_EMAIL',
-  otpExpired: 'OTP_EXPIRED',
-  restoreUnavailable: 'RESTORE_UNAVAILABLE',
-  notFound: 'NOT_FOUND',
-  exportRateLimited: 'EXPORT_RATE_LIMITED',
-  exportNotReady: 'EXPORT_NOT_READY',
-  exportExpired: 'EXPORT_EXPIRED',
-  onboardingRequired: 'ONBOARDING_REQUIRED',
-  entitlementRequired: 'ENTITLEMENT_REQUIRED',
-  placeNotFound: 'PLACE_NOT_FOUND',
-  rateLimited: 'RATE_LIMITED',
-} as const;
-
-export type UserErrorCode = (typeof USER_ERRORS)[keyof typeof USER_ERRORS];
 
 /** PRO-3: Unicode letters (Vietnamese diacritics included), combining marks, spaces, `-` and `'`. */
 export const FIRST_NAME_PATTERN = /^[\p{L}\p{M}][\p{L}\p{M} '-]*$/u;

@@ -1,5 +1,6 @@
-import { HttpException, HttpStatus } from '@nestjs/common';
+import { HttpStatus } from '@nestjs/common';
 import { AuthErrorCode } from '@repo/core';
+import { DomainError } from '@core/errors/domain-error';
 
 const STATUS: Record<AuthErrorCode, HttpStatus> = {
   [AuthErrorCode.INVALID_EMAIL]: HttpStatus.BAD_REQUEST,
@@ -20,17 +21,8 @@ const STATUS: Record<AuthErrorCode, HttpStatus> = {
   [AuthErrorCode.ACCOUNT_PENDING_DELETION]: HttpStatus.FORBIDDEN,
 };
 
-/**
- * Domain refusal with a stable `code` (accounts spec "Error codes"). The object body keeps
- * `statusCode` so the GraphQL `formatError` maps the status, and passes the body (code plus
- * extras such as `attemptsLeft`) to clients as `extensions.originalError`.
- */
-export class AuthError extends HttpException {
-  constructor(
-    readonly code: AuthErrorCode,
-    extra: Record<string, unknown> = {},
-  ) {
-    const status = STATUS[code];
-    super({ statusCode: status, code, message: code, error: code, ...extra }, status);
+export class AuthError extends DomainError<AuthErrorCode> {
+  constructor(code: AuthErrorCode, extra?: Record<string, unknown>) {
+    super(code, STATUS[code], extra);
   }
 }

@@ -1,9 +1,10 @@
 import { ParseUUIDPipe } from '@nestjs/common';
 import { Args, ID, Int, Mutation, Parent, Query, ResolveField, Resolver, Subscription } from '@nestjs/graphql';
+import { ChatErrorCode } from '@repo/core';
 import { CurrentUser } from '@core/decorators/current-user.decorator';
 import { PubSubService } from '@core/graphql/pubsub.service';
 import { MemberGuard, type MemberPrincipal } from '@modules/auth/guards/member-auth.guard';
-import { CHAT_ERRORS, CHAT_LIMITS } from './chats.constants';
+import { CHAT_LIMITS } from './chats.constants';
 import { ChatsService, toChatMessage } from './chats.service';
 import {
   ChatConversation,
@@ -20,7 +21,7 @@ import {
   TypingEvent,
   UnreadSummary,
 } from './dtos/chat.dto';
-import { ChatError } from './errors/chat-error';
+import { ChatError } from './chats.errors';
 import { GifsService } from './services/gifs.service';
 import {
   CHAT_TOPICS,
@@ -276,7 +277,7 @@ export class ChatsResolver {
 
   /** CHA-29: subscribing to a conversation the member cannot reach is `NOT_FOUND`. */
   private async assertAccess(userId: string, conversationId: string): Promise<void> {
-    if (!(await this.chats.canAccess(userId, conversationId))) throw new ChatError(CHAT_ERRORS.notFound);
+    if (!(await this.chats.canAccess(userId, conversationId))) throw new ChatError(ChatErrorCode.NOT_FOUND);
   }
 }
 

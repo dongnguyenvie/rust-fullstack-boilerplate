@@ -1,6 +1,6 @@
-import { Entitlement } from '@repo/core';
 import { Inject, Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
+import { Entitlement, MatchErrorCode } from '@repo/core';
 import type { Match, Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { PubSubService } from '@core/graphql/pubsub.service';
@@ -17,22 +17,8 @@ import {
   encodeLikesCursor,
   encodeMatchCursor,
 } from './matches.cursor';
-import {
-  LIKES_YOU_PAGE_MAX,
-  LIKES_YOU_PAGE_SIZE,
-  LIKES_YOU_PREVIEW_COUNT,
-  MATCH_ERRORS,
-  MATCH_EVENTS,
-  MATCH_EXPIRY,
-  MATCH_TOPICS,
-  MATCHES_PAGE_MAX,
-  MATCHES_PAGE_SIZE,
-  MatchEndedReason,
-  UNSEEN_MATCHES_MAX,
-  type MatchCreatedEvent,
-  type MatchUnmatchedEvent,
-} from './matches.constants';
-import { MatchError } from './matches.error';
+import { LIKES_YOU_PAGE_MAX, LIKES_YOU_PAGE_SIZE, LIKES_YOU_PREVIEW_COUNT, MATCH_EVENTS, MATCH_EXPIRY, MATCH_TOPICS, MATCHES_PAGE_MAX, MATCHES_PAGE_SIZE, MatchEndedReason, UNSEEN_MATCHES_MAX, type MatchCreatedEvent, type MatchUnmatchedEvent } from './matches.constants';
+import { MatchError } from './matches.errors';
 
 type Tx = Prisma.TransactionClient;
 
@@ -212,13 +198,13 @@ export class MatchesService implements OnModuleInit {
     const match = await this.prisma.match.findFirst({
       where: { id: matchId, unmatchedAt: null, OR: [{ userLowId: viewerId }, { userHighId: viewerId }] },
     });
-    if (!match) throw new MatchError(MATCH_ERRORS.notFound);
+    if (!match) throw new MatchError(MatchErrorCode.NOT_FOUND);
     return match;
   }
 
   async matchOutput(viewerId: string, matchId: string): Promise<MatchOutput> {
     const output = await this.toOutput(viewerId, await this.activeMatch(viewerId, matchId));
-    if (!output) throw new MatchError(MATCH_ERRORS.notFound);
+    if (!output) throw new MatchError(MatchErrorCode.NOT_FOUND);
     return output;
   }
 

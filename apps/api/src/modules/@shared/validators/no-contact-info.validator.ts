@@ -1,17 +1,14 @@
-import { HttpException, HttpStatus } from '@nestjs/common';
-import { findContactInfo, type TextRule } from '@repo/core';
+import { HttpStatus } from '@nestjs/common';
+import { ErrorCode, findContactInfo, type TextRule } from '@repo/core';
+import { DomainError } from '@core/errors/domain-error';
 
-/** PRO-74: wire value of the `code` on a contact-info refusal. */
-export const TEXT_CONTACT_INFO = 'TEXT_CONTACT_INFO';
-
-/** Same body shape as the other domain errors (ACC-91), plus the field and the rule that matched. */
-export class TextContactInfoError extends HttpException {
+/** PRO-74: a contact-info refusal, carrying the field and the rule that matched. */
+export class TextContactInfoError extends DomainError<typeof ErrorCode.TEXT_CONTACT_INFO> {
   constructor(
     readonly field: string,
     readonly rule: TextRule,
   ) {
-    const code = TEXT_CONTACT_INFO;
-    super({ statusCode: HttpStatus.BAD_REQUEST, code, message: code, error: code, field, rule }, HttpStatus.BAD_REQUEST);
+    super(ErrorCode.TEXT_CONTACT_INFO, HttpStatus.BAD_REQUEST, { field, rule });
   }
 }
 

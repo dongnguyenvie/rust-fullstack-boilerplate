@@ -1,11 +1,12 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
+import { ModerationErrorCode } from '@repo/core';
 import type { Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { OPEN_REPORT_STATUSES } from '@modules/safety/safety.constants';
 import { QueueClaim } from '../dtos/moderation.dto';
-import { ModerationError } from '../errors/moderation-error';
-import { MODERATION_ERRORS, MODERATION_RULES, PhotoReviewStatus, QueueItemType } from '../moderation.constants';
+import { ModerationError } from '../moderation.errors';
+import { MODERATION_RULES, PhotoReviewStatus, QueueItemType } from '../moderation.constants';
 import { VerificationStatus } from '../verification.constants';
 
 const MINUTE_MS = 60 * 1000;
@@ -41,7 +42,7 @@ export class QueueClaimsService {
         WHERE moderation_claims.moderator_id = EXCLUDED.moderator_id OR moderation_claims.expires_at <= now()
       RETURNING item_id`;
     const claim = (await this.claimsFor(type, [itemId])).get(itemId);
-    if (!taken.length || !claim) throw new ModerationError(MODERATION_ERRORS.claimed, { claim: claim ?? null });
+    if (!taken.length || !claim) throw new ModerationError(ModerationErrorCode.CLAIMED, { claim: claim ?? null });
     return claim;
   }
 
@@ -60,7 +61,7 @@ export class QueueClaimsService {
     });
     if (held) {
       const claim = (await this.claimsFor(type, [held.itemId])).get(held.itemId) ?? null;
-      throw new ModerationError(MODERATION_ERRORS.claimed, { claim });
+      throw new ModerationError(ModerationErrorCode.CLAIMED, { claim });
     }
   }
 
@@ -109,20 +110,20 @@ export class QueueClaimsService {
   private async assertOpen(type: QueueItemType, itemId: string): Promise<void> {
     if (type === QueueItemType.PHOTO) {
       const review = await this.prisma.photoReview.findUnique({ where: { id: itemId }, select: { status: true } });
-      if (!review) throw new ModerationError(MODERATION_ERRORS.notFound);
+      if (!review) throw new ModerationError(ModerationErrorCode.NOT_FOUND);
       if (review.status !== PhotoReviewStatus.NEEDS_REVIEW && review.status !== PhotoReviewStatus.SCREENING) {
-        throw new ModerationError(MODERATION_ERRORS.alreadyResolved);
+        throw new ModerationError(ModerationErrorCode.ALREADY_RESOLVED);
       }
       return;
     }
     if (type === QueueItemType.VERIFICATION) {
       const request = await this.prisma.verificationRequest.findUnique({ where: { id: itemId }, select: { status: true } });
-      if (!request) throw new ModerationError(MODERATION_ERRORS.notFound);
-      if (request.status !== VerificationStatus.PENDING) throw new ModerationError(MODERATION_ERRORS.alreadyResolved);
+      if (!request) throw new ModerationError(ModerationErrorCode.NOT_FOUND);
+      if (request.status !== VerificationStatus.PENDING) throw new ModerationError(ModerationErrorCode.ALREADY_RESOLVED);
       return;
     }
     const report = await this.prisma.report.findUnique({ where: { id: itemId }, select: { status: true } });
-    if (!report) throw new ModerationError(MODERATION_ERRORS.notFound);
-    if (!OPEN_REPORT_STATUSES.includes(report.status)) throw new ModerationError(MODERATION_ERRORS.alreadyResolved);
+    if (!report) throw new ModerationError(ModerationErrorCode.NOT_FOUND);
+    if (!OPEN_REPORT_STATUSES.includes(report.status)) throw new ModerationError(ModerationErrorCode.ALREADY_RESOLVED);
   }
 }

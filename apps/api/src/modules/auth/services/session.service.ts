@@ -5,7 +5,7 @@ import { createHash, randomBytes } from 'crypto';
 import { AuthErrorCode } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
-import { AuthError } from '../errors/auth-error';
+import { AuthError } from '../auth.errors';
 import { assertSignInAllowed } from '../utils/account-status';
 
 /** How long a "this session is live" answer is trusted; revocation deletes the entry at once. */

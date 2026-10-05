@@ -3,7 +3,7 @@ import { Reflector } from '@nestjs/core';
 import { GqlContextType, GqlExecutionContext } from '@nestjs/graphql';
 import { AuthGuard } from '@nestjs/passport';
 import { AuthErrorCode } from '@repo/core';
-import { AuthError } from '../errors/auth-error';
+import { AuthError } from '../auth.errors';
 import { ConsentService } from '../services/consent.service';
 
 export const SKIP_CONSENT_KEY = 'auth:skipConsent';

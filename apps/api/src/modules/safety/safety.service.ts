@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
-import { MemberStatus } from '@repo/core';
+import { MemberStatus, SafetyErrorCode } from '@repo/core';
 import type { Report } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RateLimiterService } from '@core/rate-limit/rate-limiter.service';
@@ -8,25 +8,8 @@ import { MatchEndedReason, MatchesService, orderedPair } from '@modules/matches'
 import { ProfilesService } from '@modules/profiles';
 import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.constants';
 import { ReportableContact, ReportUserInput } from './dtos/safety.dto';
-import { SafetyError } from './errors/safety-error';
-import {
-  OPEN_REPORT_STATUSES,
-  RATE_LIMITS,
-  ReportContext,
-  ReportReason,
-  ReportResolution,
-  SAFETY_ERRORS,
-  SAFETY_EVENTS,
-  SAFETY_RULES,
-  SafetyPriority,
-  URGENT_REASONS,
-  UserFlagResolution,
-  UserFlagType,
-  type AutoHiddenEvent,
-  type BlockedEvent,
-  type CapReachedEvent,
-  type ReportedEvent,
-} from './safety.constants';
+import { SafetyError } from './safety.errors';
+import { OPEN_REPORT_STATUSES, RATE_LIMITS, ReportContext, ReportReason, ReportResolution, SAFETY_EVENTS, SAFETY_RULES, SafetyPriority, URGENT_REASONS, UserFlagResolution, UserFlagType, type AutoHiddenEvent, type BlockedEvent, type CapReachedEvent, type ReportedEvent } from './safety.constants';
 import { SafetyBlockChecker } from './safety-block-checker';
 import { ReportEvidenceService } from './services/report-evidence.service';
 import { SafetyFlagsService } from './services/safety-flags.service';
@@ -93,14 +76,14 @@ export class SafetyService {
   async report(reporterId: string, input: ReportUserInput): Promise<boolean> {
     const { userId: reportedId, reason, context } = input;
     const details = input.details?.trim() || null;
-    if (reason === ReportReason.OTHER && !details) throw new SafetyError(SAFETY_ERRORS.detailsRequired);
+    if (reason === ReportReason.OTHER && !details) throw new SafetyError(SafetyErrorCode.DETAILS_REQUIRED);
     await this.assertTarget(reporterId, reportedId);
 
     const key = `safety:rl:report:${reporterId}`;
     if (!(await this.limiter.consume(key, RATE_LIMITS.reportsPerDay, DAY_S))) {
       const event: CapReachedEvent = { userId: reporterId, cap: 'reports.perDay' };
       this.events.emit(SAFETY_EVENTS.capReached, event);
-      throw new SafetyError(SAFETY_ERRORS.rateLimited);
+      throw new SafetyError(SafetyErrorCode.RATE_LIMITED);
     }
 
     const conversationId = await this.conversationFor(reporterId, reportedId, context, input.conversationId ?? null);
@@ -268,9 +251,9 @@ export class SafetyService {
 
   /** SAF-7: not yourself; the target must be a member account that still exists. */
   private async assertTarget(actorId: string, targetId: string): Promise<void> {
-    if (actorId === targetId) throw new SafetyError(SAFETY_ERRORS.invalidTarget);
+    if (actorId === targetId) throw new SafetyError(SafetyErrorCode.INVALID_TARGET);
     const target = await this.prisma.user.findUnique({ where: { id: targetId }, select: { purgedAt: true } });
-    if (!target || target.purgedAt) throw new SafetyError(SAFETY_ERRORS.notFound);
+    if (!target || target.purgedAt) throw new SafetyError(SafetyErrorCode.NOT_FOUND);
   }
 
   /**
@@ -289,7 +272,7 @@ export class SafetyService {
         where: { conversationId, userId: { in: [reporterId, reportedId] } },
         select: { userId: true },
       });
-      if (members.length !== 2) throw new SafetyError(SAFETY_ERRORS.notFound);
+      if (members.length !== 2) throw new SafetyError(SafetyErrorCode.NOT_FOUND);
       return conversationId;
     }
     if (context === ReportContext.PROFILE) return null;

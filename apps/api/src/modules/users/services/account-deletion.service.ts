@@ -2,15 +2,15 @@ import { InjectQueue } from '@nestjs/bullmq';
 import { Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Queue } from 'bullmq';
-import { AuthProvider, MemberStatus } from '@repo/core';
+import { AuthProvider, MemberStatus, UserErrorCode } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
 import { JOB_NAMES, QUEUE_NAMES } from '@modules/@queue/core';
 import { ConsentService } from '@modules/auth/services/consent.service';
 import { ClientMeta, DeviceInfo, SessionService } from '@modules/auth/services/session.service';
 import { assertSignInAllowed, DELETION_GRACE_DAYS } from '@modules/auth/utils/account-status';
-import { UserError } from '../errors/user-error';
-import { USER_ERRORS, USER_EVENTS, type UserLifecycleEvent } from '../users.constants';
+import { UserError } from '../users.errors';
+import { USER_EVENTS, type UserLifecycleEvent } from '../users.constants';
 import { redeemRestoreToken } from './restore-token';
 import { UnderageBlockService } from './underage-block.service';
 
@@ -53,7 +53,7 @@ export class AccountDeletionService {
     const purgeAfter = new Date(now.getTime() + DELETION_GRACE_DAYS * 86_400_000);
     await this.prisma.$transaction(async (tx) => {
       const user = await tx.user.findUnique({ where: { id: userId }, select: { status: true } });
-      if (!user || user.status === MemberStatus.DELETED) throw new UserError(USER_ERRORS.notFound);
+      if (!user || user.status === MemberStatus.DELETED) throw new UserError(UserErrorCode.NOT_FOUND);
       await tx.user.update({
         where: { id: userId },
         data: {
@@ -99,12 +99,12 @@ export class AccountDeletionService {
    */
   async restoreAccount(restoreToken: string, device: DeviceInfo, meta: ClientMeta) {
     const userId = await redeemRestoreToken(this.redis, restoreToken);
-    if (!userId) throw new UserError(USER_ERRORS.restoreUnavailable);
+    if (!userId) throw new UserError(UserErrorCode.RESTORE_UNAVAILABLE);
 
     const now = new Date();
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user || user.status !== MemberStatus.DELETED || user.purgedAt || !user.purgeAfter || user.purgeAfter <= now) {
-      throw new UserError(USER_ERRORS.restoreUnavailable);
+      throw new UserError(UserErrorCode.RESTORE_UNAVAILABLE);
     }
     // A suspension or ban that was in force when the member deleted comes back with the account.
     const previous = user.statusBeforeDeletion;
@@ -114,13 +114,13 @@ export class AccountDeletionService {
         : user.onboardingCompletedAt
           ? MemberStatus.ACTIVE
           : MemberStatus.ONBOARDING;
-    if (status === MemberStatus.BANNED) throw new UserError(USER_ERRORS.accountBanned);
+    if (status === MemberStatus.BANNED) throw new UserError(UserErrorCode.ACCOUNT_BANNED);
 
     const { count } = await this.prisma.user.updateMany({
       where: { id: userId, status: MemberStatus.DELETED, purgedAt: null },
       data: { status, deletedAt: null, purgeAfter: null, deletionReason: null, statusBeforeDeletion: null },
     });
-    if (!count) throw new UserError(USER_ERRORS.restoreUnavailable);
+    if (!count) throw new UserError(UserErrorCode.RESTORE_UNAVAILABLE);
     await this.cancelPurge(userId, user.purgeAfter);
     this.events.emit(USER_EVENTS.restored, { userId } satisfies UserLifecycleEvent);
     this.logger.log(`account_restored userId=${userId}`);

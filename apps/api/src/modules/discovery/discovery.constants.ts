@@ -1,18 +1,3 @@
-/** Error codes from discovery.md that the discovery module raises. */
-export const DISCOVERY_ERRORS = {
-  locationRequired: 'LOCATION_REQUIRED',
-  onboardingRequired: 'ONBOARDING_REQUIRED',
-  profilePaused: 'PROFILE_PAUSED',
-  /** DIS-101: a Boost is still running. */
-  boostActive: 'BOOST_ACTIVE',
-  /** DIS-101: this month's plan Boosts are spent, or the plan has none. */
-  noBoostsLeft: 'NO_BOOSTS_LEFT',
-  /** DIS-131: not a key of `EXPLORE_THEMES`. */
-  themeNotFound: 'THEME_NOT_FOUND',
-} as const;
-
-export type DiscoveryErrorCode = (typeof DISCOVERY_ERRORS)[keyof typeof DISCOVERY_ERRORS];
-
 export const DECK_PAGE_DEFAULT = 10;
 export const DECK_PAGE_MAX = 40;
 

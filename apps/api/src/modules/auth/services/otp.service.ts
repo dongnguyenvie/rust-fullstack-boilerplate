@@ -5,7 +5,7 @@ import { AuthErrorCode } from '@repo/core';
 import { RedisService } from '@core/redis/redis.service';
 import { RateLimiterService } from '@core/rate-limit/rate-limiter.service';
 import { EMAIL_SERVICE, IEmailService } from '@core/email/email.service.interface';
-import { AuthError } from '../errors/auth-error';
+import { AuthError } from '../auth.errors';
 import { isValidEmail, normalizeEmail } from '../utils/email.util';
 
 const OTP_TTL_S = 10 * 60;

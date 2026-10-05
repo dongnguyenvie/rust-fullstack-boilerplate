@@ -178,36 +178,12 @@ export const SCREENING_DEFAULTS = {
   maxSidePx: 2048,
 } as const;
 
-export const MODERATION_ERRORS = {
-  notFound: 'NOT_FOUND',
-  noteRequired: 'NOTE_REQUIRED',
-  invalidDuration: 'INVALID_DURATION',
-  actionRequired: 'ACTION_REQUIRED',
-  alreadyResolved: 'ALREADY_RESOLVED',
-  invalidTarget: 'INVALID_TARGET',
-  reasonRequired: 'REASON_REQUIRED',
-  fieldRequired: 'FIELD_REQUIRED',
-  claimed: 'CLAIMED',
-  notEligible: 'NOT_ELIGIBLE',
-  alreadyVerified: 'ALREADY_VERIFIED',
-  alreadyPending: 'ALREADY_PENDING',
-  noApprovedPhoto: 'NO_APPROVED_PHOTO',
-  tooManyAttempts: 'TOO_MANY_ATTEMPTS',
-  uploadMissing: 'UPLOAD_MISSING',
-  appealTokenInvalid: 'APPEAL_TOKEN_INVALID',
-  alreadyAppealed: 'ALREADY_APPEALED',
-  messageLength: 'MESSAGE_LENGTH',
-  rateLimited: 'RATE_LIMITED',
-} as const;
-
 /** Reason keys written by the pipeline itself (MOD-5, MOD-6, MOD-9). */
 export const SCREENING_REASONS = {
   failed: 'screening_failed',
   noFace: 'no_face',
   reupload: 'reupload_of_rejected',
 } as const;
-
-export type ModerationErrorCode = (typeof MODERATION_ERRORS)[keyof typeof MODERATION_ERRORS];
 
 /** Domain events, emitted after commit. */
 export const MODERATION_EVENTS = {

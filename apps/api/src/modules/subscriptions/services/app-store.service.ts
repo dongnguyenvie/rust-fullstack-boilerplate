@@ -11,9 +11,8 @@ import {
   type JWSTransactionDecodedPayload,
   type ResponseBodyV2DecodedPayload,
 } from '@apple/app-store-server-library';
-import { StoreEnvironment, StoreOfferType, StoreTransactionStatus } from '@repo/core';
-import { SUBSCRIPTION_ERRORS } from '../subscriptions.constants';
-import { SubscriptionError } from '../subscriptions.error';
+import { StoreEnvironment, StoreOfferType, StoreTransactionStatus, SubscriptionErrorCode } from '@repo/core';
+import { SubscriptionError } from '../subscriptions.errors';
 
 /** One store subscription as the store reports it, in our vocabulary. */
 export interface StoreSubscriptionState {
@@ -103,7 +102,7 @@ export class AppStoreService {
     renewalHint?: string | null,
   ): Promise<StoreSubscriptionState> {
     const originalTransactionId = transaction.originalTransactionId ?? transaction.transactionId;
-    if (!originalTransactionId) throw new SubscriptionError(SUBSCRIPTION_ERRORS.invalidPurchase);
+    if (!originalTransactionId) throw new SubscriptionError(SubscriptionErrorCode.INVALID_PURCHASE);
     const environment = this.environmentOf(transaction);
     const client = this.clientFor(environment);
     if (!client) return this.fromSignedData(transaction, renewalHint ? await this.decodeRenewal(renewalHint) : null);
@@ -122,9 +121,9 @@ export class AppStoreService {
     } catch (error) {
       if (error instanceof SubscriptionError) throw error;
       this.logger.warn(`App Store status lookup failed: ${(error as Error)?.message}`);
-      throw new SubscriptionError(SUBSCRIPTION_ERRORS.storeUnavailable);
+      throw new SubscriptionError(SubscriptionErrorCode.STORE_UNAVAILABLE);
     }
-    throw new SubscriptionError(SUBSCRIPTION_ERRORS.invalidPurchase);
+    throw new SubscriptionError(SubscriptionErrorCode.INVALID_PURCHASE);
   }
 
   private fromSignedData(
@@ -166,7 +165,7 @@ export class AppStoreService {
     try {
       return await this.verifyWithAnyEnvironment((verifier) => verifier.verifyAndDecodeRenewalInfo(signedRenewalInfo));
     } catch (error) {
-      if (error instanceof SubscriptionError && error.code === SUBSCRIPTION_ERRORS.invalidPurchase) return null;
+      if (error instanceof SubscriptionError && error.code === SubscriptionErrorCode.INVALID_PURCHASE) return null;
       throw error;
     }
   }
@@ -185,7 +184,7 @@ export class AppStoreService {
     let failure: unknown;
     for (const environment of this.environments()) {
       const verifier = this.verifierFor(environment);
-      if (!verifier) throw new SubscriptionError(SUBSCRIPTION_ERRORS.storeUnavailable);
+      if (!verifier) throw new SubscriptionError(SubscriptionErrorCode.STORE_UNAVAILABLE);
       try {
         return await run(verifier);
       } catch (error) {
@@ -197,7 +196,7 @@ export class AppStoreService {
     if (failure instanceof VerificationException) {
       this.logger.warn(`App Store signed data rejected: ${VerificationStatus[failure.status]}`);
     }
-    throw new SubscriptionError(SUBSCRIPTION_ERRORS.invalidPurchase);
+    throw new SubscriptionError(SubscriptionErrorCode.INVALID_PURCHASE);
   }
 
   private verifierFor(environment: Environment): SignedDataVerifier | null {

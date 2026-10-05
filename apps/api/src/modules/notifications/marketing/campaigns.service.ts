@@ -3,7 +3,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Queue } from 'bullmq';
 import { renderEmail } from '@repo/email';
-import { MemberStatus } from '@repo/core';
+import { MemberStatus, MarketingErrorCode } from '@repo/core';
 import { EMAIL_SERVICE, type IEmailService } from '@core/email/email.service.interface';
 import { MAIL_SENDER, type MailSender } from '@core/email/mail-sender';
 import { Prisma, type Campaign } from '@core/prisma/generated';
@@ -13,17 +13,8 @@ import { AdminAuditService } from '@modules/admin/admin-audit.service';
 import { AdminAuditAction, AdminAuditEntity } from '@modules/admin/admin-audit-vocabulary';
 import type { ClientMeta } from '@modules/auth/services/session.service';
 import type { AdminCampaign, CampaignInput, CampaignStats } from './dtos/marketing.dto';
-import {
-  CampaignDeliveryStatus,
-  CampaignLocale,
-  CampaignSegment,
-  CampaignStatus,
-  MARKETING_ERRORS,
-  MARKETING_LIMITS,
-  type DispatchCampaignJob,
-  type MarketingSendJob,
-} from './marketing.constants';
-import { MarketingError } from './marketing.error';
+import { CampaignDeliveryStatus, CampaignLocale, CampaignSegment, CampaignStatus, MARKETING_LIMITS, type DispatchCampaignJob, type MarketingSendJob } from './marketing.constants';
+import { MarketingError } from './marketing.errors';
 import { MarketingConsentService } from './marketing-consent.service';
 import { UnsubscribeTokenService } from './unsubscribe-token.service';
 
@@ -110,7 +101,7 @@ export class CampaignsService {
 
   async update(actorId: string, id: string, input: CampaignInput, meta: ClientMeta): Promise<AdminCampaign> {
     const current = await this.find(id);
-    if (current.status !== CampaignStatus.DRAFT) throw new MarketingError(MARKETING_ERRORS.campaignNotEditable);
+    if (current.status !== CampaignStatus.DRAFT) throw new MarketingError(MarketingErrorCode.CAMPAIGN_NOT_EDITABLE);
     const row = await this.prisma.$transaction(async (tx) => {
       const updated = await tx.campaign.update({ where: { id }, data: this.contentOf(input) });
       await this.audit.record(
@@ -145,7 +136,7 @@ export class CampaignsService {
   async testSend(actorId: string, id: string, locale: CampaignLocale, meta: ClientMeta): Promise<boolean> {
     const campaign = await this.find(id);
     const admin = await this.prisma.adminAccount.findUnique({ where: { id: actorId }, select: { email: true } });
-    if (!admin?.email) throw new MarketingError(MARKETING_ERRORS.noTestRecipient);
+    if (!admin?.email) throw new MarketingError(MarketingErrorCode.NO_TEST_RECIPIENT);
     const props = this.propsOf(campaign, locale);
     await this.email.send('marketing-campaign', admin.email, {
       ...props,
@@ -167,12 +158,12 @@ export class CampaignsService {
 
   async schedule(actorId: string, id: string, scheduledAt: Date, meta: ClientMeta): Promise<AdminCampaign> {
     const campaign = await this.find(id);
-    if (campaign.status !== CampaignStatus.DRAFT) throw new MarketingError(MARKETING_ERRORS.campaignNotEditable);
+    if (campaign.status !== CampaignStatus.DRAFT) throw new MarketingError(MarketingErrorCode.CAMPAIGN_NOT_EDITABLE);
     const now = Date.now();
     const at = scheduledAt.getTime();
     // A minute of slack so "send now" from a slow form is not refused.
     if (Number.isNaN(at) || at < now - 60_000 || at > now + MARKETING_LIMITS.maxScheduleAheadDays * DAY_MS) {
-      throw new MarketingError(MARKETING_ERRORS.invalidSchedule);
+      throw new MarketingError(MarketingErrorCode.INVALID_SCHEDULE);
     }
     const jobId = `campaign-${id}-${at}`;
     await this.queue.add(JOB_NAMES.marketing.dispatchCampaign, { campaignId: id } satisfies DispatchCampaignJob, {
@@ -207,7 +198,7 @@ export class CampaignsService {
     let next: CampaignStatus;
     if (campaign.status === CampaignStatus.SCHEDULED) next = CampaignStatus.DRAFT;
     else if (campaign.status === CampaignStatus.DRAFT) next = CampaignStatus.CANCELLED;
-    else throw new MarketingError(MARKETING_ERRORS.campaignNotEditable);
+    else throw new MarketingError(MarketingErrorCode.CAMPAIGN_NOT_EDITABLE);
 
     if (campaign.dispatchJobId) {
       // The dispatch re-checks the status, so a job that cannot be removed does nothing anyway.
@@ -220,7 +211,7 @@ export class CampaignsService {
       where: { id, status: campaign.status },
       data: { status: next, dispatchJobId: null, ...(next === CampaignStatus.DRAFT && { scheduledAt: null }) },
     });
-    if (updated.count === 0) throw new MarketingError(MARKETING_ERRORS.campaignNotEditable);
+    if (updated.count === 0) throw new MarketingError(MarketingErrorCode.CAMPAIGN_NOT_EDITABLE);
     await this.audit.record({
       actorId,
       action: AdminAuditAction.CAMPAIGN_CANCEL,
@@ -433,7 +424,7 @@ export class CampaignsService {
 
   private async find(id: string): Promise<Campaign> {
     const row = await this.prisma.campaign.findUnique({ where: { id } });
-    if (!row) throw new MarketingError(MARKETING_ERRORS.campaignNotFound);
+    if (!row) throw new MarketingError(MarketingErrorCode.CAMPAIGN_NOT_FOUND);
     return row;
   }
 

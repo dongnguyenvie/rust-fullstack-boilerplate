@@ -4,7 +4,7 @@ import { createHash } from 'crypto';
 import { OAuth2Client } from 'google-auth-library';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { AuthErrorCode, FacebookTokenKind } from '@repo/core';
-import { AuthError } from '../errors/auth-error';
+import { AuthError } from '../auth.errors';
 
 const APPLE_ISSUER = 'https://appleid.apple.com';
 const FACEBOOK_ISSUER = 'https://www.facebook.com';

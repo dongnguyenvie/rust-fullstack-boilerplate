@@ -1,21 +1,3 @@
-/** Error codes of subscriptions.md the module raises (`RECEIPT_IN_USE` of SUB-8 is the ticket's `PURCHASE_BELONGS_TO_ANOTHER_ACCOUNT`). */
-export const SUBSCRIPTION_ERRORS = {
-  invalidPurchase: 'INVALID_PURCHASE',
-  unknownProduct: 'UNKNOWN_PRODUCT',
-  purchaseBelongsToAnotherAccount: 'PURCHASE_BELONGS_TO_ANOTHER_ACCOUNT',
-  storeUnavailable: 'STORE_UNAVAILABLE',
-  storeNotSupported: 'STORE_NOT_SUPPORTED',
-  promoCodeInvalid: 'PROMO_CODE_INVALID',
-  promoCodeAlreadyRedeemed: 'PROMO_CODE_ALREADY_REDEEMED',
-  tooManyAttempts: 'TOO_MANY_ATTEMPTS',
-  inviteCodeInvalid: 'INVITE_CODE_INVALID',
-  inviteAlreadyApplied: 'INVITE_ALREADY_APPLIED',
-  inviteWindowClosed: 'INVITE_WINDOW_CLOSED',
-  inviteSelf: 'INVITE_SELF',
-  inviteDeviceMatch: 'INVITE_DEVICE_MATCH',
-} as const;
-export type SubscriptionErrorCode = (typeof SUBSCRIPTION_ERRORS)[keyof typeof SUBSCRIPTION_ERRORS];
-
 /** Domain events, emitted after commit. Analytics listens (ENG). */
 export const SUBSCRIPTION_EVENTS = {
   /** A member went from the free plan to a paid one. */

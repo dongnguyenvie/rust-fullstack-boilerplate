@@ -1,9 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { GoogleAuth, OAuth2Client } from 'google-auth-library';
-import { StoreEnvironment, StoreOfferType, StoreTransactionStatus } from '@repo/core';
-import { SUBSCRIPTION_ERRORS } from '../subscriptions.constants';
-import { SubscriptionError } from '../subscriptions.error';
+import { StoreEnvironment, StoreOfferType, StoreTransactionStatus, SubscriptionErrorCode } from '@repo/core';
+import { SubscriptionError } from '../subscriptions.errors';
 import type { PlayProductPurchase, PlayState, PlaySubscriptionPurchaseV2 } from './google-play.types';
 
 interface GooglePlayConfig {
@@ -82,7 +81,7 @@ export class GooglePlayService {
 
   private toState(purchaseToken: string, purchase: PlaySubscriptionPurchaseV2): PlayState {
     const line = purchase.lineItems?.[0];
-    if (!line?.productId || !line.expiryTime) throw new SubscriptionError(SUBSCRIPTION_ERRORS.invalidPurchase);
+    if (!line?.productId || !line.expiryTime) throw new SubscriptionError(SubscriptionErrorCode.INVALID_PURCHASE);
     const now = Date.now();
     const expiresAt = new Date(line.expiryTime);
     const raw = purchase.subscriptionState ?? '';
@@ -148,16 +147,16 @@ export class GooglePlayService {
       const status = (error as { response?: { status?: number }; status?: number })?.response?.status;
       // 400 / 404 / 410: Play does not know the token for this package (forged, other app, too old).
       if (status === 400 || status === 404 || status === 410) {
-        throw new SubscriptionError(SUBSCRIPTION_ERRORS.invalidPurchase);
+        throw new SubscriptionError(SubscriptionErrorCode.INVALID_PURCHASE);
       }
       this.logger.warn(`Play Developer API ${method} failed: ${(error as Error)?.message}`);
-      throw new SubscriptionError(SUBSCRIPTION_ERRORS.storeUnavailable);
+      throw new SubscriptionError(SubscriptionErrorCode.STORE_UNAVAILABLE);
     }
   }
 
   private async client() {
     const { packageName, serviceAccount } = this.config;
-    if (!packageName || !serviceAccount) throw new SubscriptionError(SUBSCRIPTION_ERRORS.storeUnavailable);
+    if (!packageName || !serviceAccount) throw new SubscriptionError(SubscriptionErrorCode.STORE_UNAVAILABLE);
     try {
       this.auth ??= new GoogleAuth({
         credentials: JSON.parse(serviceAccount) as Record<string, unknown>,
@@ -166,7 +165,7 @@ export class GooglePlayService {
       return await this.auth.getClient();
     } catch (error) {
       this.logger.warn(`Play service account unusable: ${(error as Error)?.message}`);
-      throw new SubscriptionError(SUBSCRIPTION_ERRORS.storeUnavailable);
+      throw new SubscriptionError(SubscriptionErrorCode.STORE_UNAVAILABLE);
     }
   }
 }

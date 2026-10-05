@@ -1,6 +1,6 @@
 ---
 title: Engineering
-description: Sentry error tracking for api, web and mobile, the analytics funnel events, and the mobile API client.
+description: Sentry error tracking for api, web and mobile, the analytics funnel events, the mobile API client, and the API error contract.
 order: 28
 ---
 
@@ -126,6 +126,18 @@ native build.
 | ENG-45 | The shared MinIO uses MinIO's server-level CORS, which reflects any `Origin` for preflight and actual PUT/GET, so browser uploads from `localhost:3001` need no bucket CORS rule. Native apps are not subject to CORS. |
 | ENG-46 | The local MinIO in `docker-compose.dev.yml` is an opt-in `local-s3` profile (with its bucket-init job); the default `up` starts only Postgres, Redis and Mailpit. |
 
+## API errors
+
+| ID | Rule |
+|---|---|
+| ENG-51 | Every client-visible refusal is a `DomainError` (`@core/errors/domain-error.ts`) or a module subclass of it. The body is `{ statusCode, code, message: code, error: code, ...extra }`; clients read it as `extensions.originalError` and branch on `code`. `message` is never human text: the client turns `code` into EN / VI copy, and limits it needs for that copy (`max`, `maxBytes`, `retryAfterSeconds`…) travel as extras. Nest's built-in exceptions with a text body are not used for refusals. |
+| ENG-52 | Every code lives in one registry, `ErrorCode` in `@repo/core` (`constants/error-code.constant.ts`), a const object whose keys equal its values, with a per-module group (`SwipeErrorCode`, `AdminErrorCode`…) listing what that module may throw. Clients import these rather than retyping strings. Generic codes are declared once and reused by every module (`NOT_FOUND`, `RATE_LIMITED`, `TOO_MANY_ATTEMPTS`, `TEMPORARILY_UNAVAILABLE`, `OPERATION_IN_PROGRESS`, `PERMISSION_REQUIRED`, `RESOURCE_VERSION_CONFLICT`, `ONBOARDING_REQUIRED`, `ENTITLEMENT_REQUIRED`, `LOCATION_REQUIRED`, `PROFILE_PAUSED`, `TEXT_CONTACT_INFO`…). A new domain-specific code is UPPER_SNAKE `<MODULE>_<REASON>` (`FILE_UNAVAILABLE`). Existing wire values stay unchanged because clients already map them. |
+| ENG-53 | Each API module has one `<module>.errors.ts` holding a full `Record<Code, HttpStatus>` for its group and a thin `<Module>Error extends DomainError` subclass. There are no `*_ERRORS` maps in `<module>.constants.ts` and no inline code literals at throw sites. |
+| ENG-54 | Rate-limit refusals, from `@RateLimit`, `@PublicRateLimit`, a service limiter or a module, all carry `code: 'RATE_LIMITED'` and `retryAfterSeconds` (the seconds left in the window, or the whole window when unknown), status 429. |
+| ENG-55 | A missing staff permission or privilege returns `PERMISSION_REQUIRED` (status 403, so `extensions.code` stays `FORBIDDEN`). A concurrent call blocked by `@IdempotencyGuard` returns `OPERATION_IN_PROGRESS` (409). An admin write on a stale version returns `RESOURCE_VERSION_CONFLICT` (409) with `entity`, `expectedVersion`, `actualVersion` and `changedFields`. |
+| ENG-56 | Uploads (`files`): wrong type or size → `FILE_INVALID` with `contentTypes` and `maxBytes`; the stored object is missing or differs from the declared size and type → `FILE_MISMATCH`; the upload is no longer pending or changed during confirmation → `FILE_UNAVAILABLE` (409, also from photo and video confirmation); deleting an attached file → `FILE_ATTACHED` (409); unknown or foreign file → `NOT_FOUND`. |
+| ENG-57 | Out of scope for ENG-51: authentication failures (`UnauthorizedException`, read by clients as `extensions.code: UNAUTHENTICATED`), store and email webhooks (server-to-server), and infrastructure faults (5xx). |
+
 ## Acceptance
 
 1. Throwing in a resolver produces one Sentry event tagged with `operationName`; `RATE_LIMITED` produces none.
@@ -133,3 +145,4 @@ native build.
 3. Sign-up through to first message fires `sign_up_started`, `sign_up_completed`, `onboarding_completed`, `first_like`, `match_created`, `first_message_sent` once each, in that order; repeating the actions fires no `first_*` event again.
 4. With analytics consent off, no client events leave the device.
 5. With no DSN set, the API starts normally.
+6. Every throw site in `apps/api` that a client can reach produces `extensions.originalError.code` equal to its `message` and present in `ErrorCode`; a guard rate-limit refusal carries `RATE_LIMITED` and `retryAfterSeconds`.

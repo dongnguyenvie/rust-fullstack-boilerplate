@@ -1,11 +1,11 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { EntitlementStatus, MemberStatus, PermissionKey, SubscriptionTier, SwipeAction } from '@repo/core';
+import { EntitlementStatus, MemberStatus, PermissionKey, SubscriptionTier, SwipeAction, AdminErrorCode } from '@repo/core';
 import { Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { S3Service } from '@core/s3/s3.service';
 import { AdminAccessService } from './admin-access.service';
 import type { AdminPrincipal } from './admin-auth.service';
-import { AdminError, AdminErrorCode } from './admin-error';
+import { AdminError } from './admin.errors';
 import { ADMIN_MAX_PAGE_SIZE, ADMIN_PHOTO_URL_TTL_S, ADMIN_USERS_PAGE_SIZE } from './admin.constants';
 import type { AdminUsersFilterInput } from './dtos/admin-users.dto';
 

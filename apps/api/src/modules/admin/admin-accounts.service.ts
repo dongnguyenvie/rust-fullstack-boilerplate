@@ -1,14 +1,14 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { randomBytes } from 'node:crypto';
-import { RoleName } from '@repo/core';
+import { RoleName, AdminErrorCode } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { EMAIL_SERVICE, type IEmailService } from '@core/email/email.service.interface';
 import { isUniqueViolation } from '@modules/@shared/utils/unique-violation.util';
 import { AdminAuditService } from './admin-audit.service';
 import { AdminAuditAction, AdminAuditEntity } from './admin-audit-vocabulary';
 import { AdminAuthService, AdminPrincipal, hashPassword } from './admin-auth.service';
-import { AdminError, AdminErrorCode } from './admin-error';
+import { AdminError } from './admin.errors';
 import { AdminStatus } from './admin.constants';
 import type { ClientMeta } from '../auth/services/session.service';
 

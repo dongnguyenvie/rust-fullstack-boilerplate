@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { AuthProvider, FacebookTokenKind, Locale, MemberStatus } from '@repo/core';
+import { AuthProvider, FacebookTokenKind, Locale, MemberStatus, UserErrorCode } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
 import { EMAIL_SERVICE, IEmailService } from '@core/email/email.service.interface';
@@ -10,8 +10,8 @@ import { MemberAuthService } from '@modules/auth/member/member-auth.service';
 import { OtpService } from '@modules/auth/services/otp.service';
 import { PhoneOtpService } from '@modules/auth/services/phone-otp.service';
 import { canonicalEmail, isValidEmail, normalizeEmail, phoneUserEmail } from '@modules/auth/utils/email.util';
-import { UserError } from '../errors/user-error';
-import { EMAIL_CHANGE_TTL_S, USER_ERRORS } from '../users.constants';
+import { UserError } from '../users.errors';
+import { EMAIL_CHANGE_TTL_S } from '../users.constants';
 import { AccountDeletionService } from './account-deletion.service';
 
 const pendingKey = (userId: string) => `email-change:${userId}`;
@@ -91,12 +91,12 @@ export class IdentitiesService {
       email: verified.email ? canonicalEmail(verified.email) : null,
       subject: `${provider.toLowerCase()}:${verified.subject}`,
     });
-    if (banned) throw new UserError(USER_ERRORS.accountBanned);
+    if (banned) throw new UserError(UserErrorCode.ACCOUNT_BANNED);
 
     const existing = await this.prisma.identity.findUnique({
       where: { provider_providerUserId: { provider, providerUserId: verified.subject } },
     });
-    if (existing && existing.userId !== userId) throw new UserError(USER_ERRORS.identityInUse);
+    if (existing && existing.userId !== userId) throw new UserError(UserErrorCode.IDENTITY_IN_USE);
     if (!existing) {
       try {
         await this.prisma.identity.create({
@@ -109,7 +109,7 @@ export class IdentitiesService {
           },
         });
       } catch (error) {
-        if (isUniqueViolation(error)) throw new UserError(USER_ERRORS.identityInUse);
+        if (isUniqueViolation(error)) throw new UserError(UserErrorCode.IDENTITY_IN_USE);
         throw error;
       }
     }
@@ -125,8 +125,8 @@ export class IdentitiesService {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`identities:${userId}`}))`;
       const identities = await tx.identity.findMany({ where: { userId } });
       const target = identities.find((i) => i.id === identityId);
-      if (!target) throw new UserError(USER_ERRORS.notFound);
-      if (identities.length <= 1) throw new UserError(USER_ERRORS.lastIdentity);
+      if (!target) throw new UserError(UserErrorCode.NOT_FOUND);
+      if (identities.length <= 1) throw new UserError(UserErrorCode.LAST_IDENTITY);
       await tx.identity.delete({ where: { id: target.id } });
       const email = contactEmail(identities.filter((i) => i.id !== target.id));
       if (email) await tx.user.update({ where: { id: userId }, data: { email } });
@@ -145,9 +145,9 @@ export class IdentitiesService {
   /** ACC-47 step 1: OTP to the new address (the auth OTP rules ACC-1..11 apply). */
   async requestEmailChange(userId: string, rawEmail: string, locale: Locale | undefined, ip: string) {
     const email = normalizeEmail(rawEmail);
-    if (!isValidEmail(email)) throw new UserError(USER_ERRORS.invalidEmail);
+    if (!isValidEmail(email)) throw new UserError(UserErrorCode.INVALID_EMAIL);
     const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { locale: true, status: true } });
-    if (!user || user.status === MemberStatus.DELETED) throw new UserError(USER_ERRORS.notFound);
+    if (!user || user.status === MemberStatus.DELETED) throw new UserError(UserErrorCode.NOT_FOUND);
     await this.assertAvailable(userId, email);
 
     const otpLocale = (locale ?? user.locale) === Locale.VI ? 'vi' : 'en';
@@ -163,7 +163,7 @@ export class IdentitiesService {
   /** ACC-47 step 2: replaces (or adds, ACC-48) the email identity and notifies the old address. */
   async confirmEmailChange(userId: string, code: string): Promise<string> {
     const raw = await this.redis.getClient().get(pendingKey(userId));
-    if (!raw) throw new UserError(USER_ERRORS.otpExpired);
+    if (!raw) throw new UserError(UserErrorCode.OTP_EXPIRED);
     const pending = JSON.parse(raw) as PendingEmailChange;
 
     // Throws OTP_INVALID / OTP_LOCKED / OTP_EXPIRED with the auth error shape.
@@ -195,7 +195,7 @@ export class IdentitiesService {
         await tx.user.update({ where: { id: userId }, data: { email } });
       });
     } catch (error) {
-      if (isUniqueViolation(error)) throw new UserError(USER_ERRORS.identityInUse);
+      if (isUniqueViolation(error)) throw new UserError(UserErrorCode.IDENTITY_IN_USE);
       throw error;
     }
     await this.redis.getClient().del(pendingKey(userId));
@@ -212,7 +212,7 @@ export class IdentitiesService {
   /** ACC-157 / ACC-158 step 1: OTP to the new number (links the first phone, or changes it). */
   async requestPhoneChange(userId: string, rawPhone: string, country: string | undefined, locale: Locale | undefined, ip: string) {
     const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { locale: true, status: true } });
-    if (!user || user.status === MemberStatus.DELETED) throw new UserError(USER_ERRORS.notFound);
+    if (!user || user.status === MemberStatus.DELETED) throw new UserError(UserErrorCode.NOT_FOUND);
     const phone = this.phoneOtp.parse(rawPhone, country);
     await this.assertPhoneAvailable(userId, phone.e164);
 
@@ -229,7 +229,7 @@ export class IdentitiesService {
   /** ACC-157 / ACC-158 step 2: adds or replaces the phone identity. Returns the new E.164 number. */
   async confirmPhoneChange(userId: string, code: string): Promise<string> {
     const raw = await this.redis.getClient().get(pendingPhoneKey(userId));
-    if (!raw) throw new UserError(USER_ERRORS.otpExpired);
+    if (!raw) throw new UserError(UserErrorCode.OTP_EXPIRED);
     const pending = JSON.parse(raw) as PendingPhoneChange;
 
     const phone = await this.phoneOtp.verify(pending.challengeId, code);
@@ -249,7 +249,7 @@ export class IdentitiesService {
         ({ locale } = await tx.user.update({ where: { id: userId }, data: { phone }, select: { locale: true } }));
       });
     } catch (error) {
-      if (isUniqueViolation(error)) throw new UserError(USER_ERRORS.identityInUse);
+      if (isUniqueViolation(error)) throw new UserError(UserErrorCode.IDENTITY_IN_USE);
       throw error;
     }
     await this.redis.getClient().del(pendingPhoneKey(userId));
@@ -261,18 +261,18 @@ export class IdentitiesService {
 
   /** ACC-156 / ACC-157: the number must not be banned or belong to another user. */
   private async assertPhoneAvailable(userId: string, phone: string) {
-    if (await this.banList.isBanned({ email: null, subject: null, phone })) throw new UserError(USER_ERRORS.accountBanned);
+    if (await this.banList.isBanned({ email: null, subject: null, phone })) throw new UserError(UserErrorCode.ACCOUNT_BANNED);
     const owner = await this.prisma.identity.findFirst({
       where: { provider: AuthProvider.PHONE, providerUserId: phone, userId: { not: userId } },
       select: { id: true },
     });
-    if (owner) throw new UserError(USER_ERRORS.identityInUse);
+    if (owner) throw new UserError(UserErrorCode.IDENTITY_IN_USE);
   }
 
   /** ACC-47 / ACC-72: the address must not belong to another user or be on the ban list. */
   private async assertAvailable(userId: string, email: string) {
     if (await this.banList.isBanned({ email: canonicalEmail(email), subject: null })) {
-      throw new UserError(USER_ERRORS.accountBanned);
+      throw new UserError(UserErrorCode.ACCOUNT_BANNED);
     }
     const [identity, owner] = await Promise.all([
       this.prisma.identity.findFirst({
@@ -281,7 +281,7 @@ export class IdentitiesService {
       }),
       this.prisma.user.findFirst({ where: { email, id: { not: userId } }, select: { id: true } }),
     ]);
-    if (identity || owner) throw new UserError(USER_ERRORS.identityInUse);
+    if (identity || owner) throw new UserError(UserErrorCode.IDENTITY_IN_USE);
   }
 }
 

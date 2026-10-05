@@ -1,7 +1,7 @@
 import { Body, Controller, HttpCode, HttpStatus, Post, UnauthorizedException } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
-import { SUBSCRIPTION_ERRORS } from './subscriptions.constants';
-import { SubscriptionError } from './subscriptions.error';
+import { SubscriptionErrorCode } from '@repo/core';
+import { SubscriptionError } from './subscriptions.errors';
 import { SubscriptionsService } from './subscriptions.service';
 
 /** App Store Server Notifications v2 (SUB-12): `{ signedPayload }`, signed by Apple, no member auth. */
@@ -18,7 +18,7 @@ export class AppStoreWebhookController {
       await this.subscriptions.handleAppStoreNotification(body.signedPayload);
     } catch (error) {
       // A forged or unsigned payload changes nothing and is refused. Anything else is a 5xx so Apple retries.
-      if (error instanceof SubscriptionError && error.code === SUBSCRIPTION_ERRORS.invalidPurchase) {
+      if (error instanceof SubscriptionError && error.code === SubscriptionErrorCode.INVALID_PURCHASE) {
         throw new UnauthorizedException();
       }
       throw error;

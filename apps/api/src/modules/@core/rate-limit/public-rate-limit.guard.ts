@@ -15,8 +15,6 @@ import { TooManyRequestsException } from './too-many-requests.exception';
 export const PUBLIC_RATE_LIMIT_OPERATION_KEY = 'publicRateLimit:operation';
 export const PUBLIC_RATE_LIMIT_WINDOW_KEY = 'publicRateLimit:window';
 
-export const PUBLIC_RATE_LIMIT_MESSAGE = 'Too many attempts. Please wait a few minutes and try again.';
-
 export interface PublicRateLimitWindow {
   readonly windowSeconds: number;
   readonly max: number;
@@ -52,7 +50,7 @@ export class PublicRateLimitGuard implements CanActivate {
 
     const allowed = await this.rateLimiter.consume(key, window.max, window.windowSeconds);
     if (!allowed) {
-      throw new TooManyRequestsException(PUBLIC_RATE_LIMIT_MESSAGE);
+      throw new TooManyRequestsException(await this.rateLimiter.retryAfter(key, window.windowSeconds));
     }
     return true;
   }

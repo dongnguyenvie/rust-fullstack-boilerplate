@@ -1,18 +1,13 @@
-import { HttpException, HttpStatus } from '@nestjs/common';
+import { HttpStatus } from '@nestjs/common';
+import { ErrorCode } from '@repo/core';
+import { DomainError } from '../errors/domain-error';
 
 /**
- * 429 with an object body shaped like Nest's built-in exceptions
- * (`{ statusCode, message, error }`). The shape matters on GraphQL: the Apollo
- * driver only copies an exception's status into `extensions.status` when its
- * response carries `statusCode`, and `formatError` derives `extensions.code`
- * (`TOO_MANY_REQUESTS`) from that status. A bare `new HttpException('…', 429)`
- * has a string response, so clients saw `INTERNAL_SERVER_ERROR` instead.
+ * 429 from a rate-limit guard or limiter, with the same body as a module's `RATE_LIMITED`
+ * refusal: `code: 'RATE_LIMITED'` plus `retryAfterSeconds` (engineering spec "API errors").
  */
-export class TooManyRequestsException extends HttpException {
-  constructor(message: string) {
-    super(
-      { statusCode: HttpStatus.TOO_MANY_REQUESTS, message, error: 'Too Many Requests' },
-      HttpStatus.TOO_MANY_REQUESTS,
-    );
+export class TooManyRequestsException extends DomainError<typeof ErrorCode.RATE_LIMITED> {
+  constructor(retryAfterSeconds: number) {
+    super(ErrorCode.RATE_LIMITED, HttpStatus.TOO_MANY_REQUESTS, { retryAfterSeconds });
   }
 }

@@ -505,8 +505,9 @@ is authoritative (`assertNoContactInfo(text, field)`).
 | `UNDERAGE` / `INVALID_BIRTHDAY` / `BIRTHDAY_LOCKED` | PRO-4 |
 | `ONBOARDING_INCOMPLETE` | PRO-4b |
 | `INVALID_LOCATION` | PRO-10a |
-| `PHOTOS_MAX` / `PHOTOS_MIN` | PRO-20, PRO-23 |
-| `PHOTO_INVALID` | PRO-21 |
+| `PHOTOS_MAX` / `PHOTOS_MIN` | PRO-20, PRO-23 (extra `max` / `min`) |
+| `PHOTO_INVALID` | PRO-21 (extras: `contentTypes` and `maxBytes`, or `minSidePx`) |
+| `FILE_UNAVAILABLE` | PRO-21, PRO-150: the upload is no longer pending (ENG-56) |
 | `INVALID_ORDER` | PRO-22 |
 | `INVALID_INTEREST` | PRO-37, PRO-38a |
 | `INVALID_PROFILE_FIELD` | PRO-38a |

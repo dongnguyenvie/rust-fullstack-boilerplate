@@ -1,9 +1,9 @@
 import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { GqlContextType, GqlExecutionContext } from '@nestjs/graphql';
-import { DevicePlatform } from '@repo/core';
+import { DevicePlatform, AppConfigErrorCode } from '@repo/core';
 import { PERMISSIONS_KEY, PRIVILEGES_KEY } from '@core/guards/permissions.guard';
-import { APP_CONFIG_ERRORS, APP_STATUS_EXEMPT_OPERATIONS } from './app-config.constants';
+import { APP_STATUS_EXEMPT_OPERATIONS } from './app-config.constants';
 import { AppConfigError } from './app-config.errors';
 import { AppConfigService } from './app-config.service';
 
@@ -51,7 +51,7 @@ export class AppStatusGuard implements CanActivate {
     }
 
     if (this.appConfig.isMaintenanceActive(config)) {
-      throw new AppConfigError(APP_CONFIG_ERRORS.maintenance, {
+      throw new AppConfigError(AppConfigErrorCode.MAINTENANCE, {
         messageEn: config.maintenanceMessageEn,
         messageVi: config.maintenanceMessageVi,
         endsAt: config.maintenanceEndsAt,
@@ -62,7 +62,7 @@ export class AppStatusGuard implements CanActivate {
     const platform = toPlatform(header(headers, 'x-platform', 'x-app-platform'));
     const version = header(headers, 'x-app-version');
     if (platform && version && this.appConfig.isBelowMinimum(config, platform, version)) {
-      throw new AppConfigError(APP_CONFIG_ERRORS.upgradeRequired);
+      throw new AppConfigError(AppConfigErrorCode.UPGRADE_REQUIRED);
     }
     return true;
   }

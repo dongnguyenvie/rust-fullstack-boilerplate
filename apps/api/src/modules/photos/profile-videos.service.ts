@@ -1,11 +1,12 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { FileFeatureType, PROFILE_VIDEO_LIMITS } from '@repo/core';
+import { FileFeatureType, PROFILE_VIDEO_LIMITS, PhotoErrorCode } from '@repo/core';
 import type { Prisma, ProfileVideo } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { FilesService } from '@modules/files/files.service';
 import { ConfirmVideoUploadInput, CreateVideoUploadInput, ProfileVideoOutput } from './dtos/profile-video.dto';
-import { PHOTO_ERRORS, PhotoModerationStatus, VIDEO_EVENTS, type VideoUploadedEvent } from './photos.constants';
+import { PhotoModerationStatus, VIDEO_EVENTS, type VideoUploadedEvent } from './photos.constants';
+import { PhotoError } from './photos.errors';
 import { PhotosService } from './photos.service';
 
 const EXTENSIONS: Record<string, string> = {
@@ -49,7 +50,7 @@ export class ProfileVideosService {
 
     const file = await this.files.confirmUpload(input.uploadId, userId);
     if (file.featureType !== FileFeatureType.PROFILE_VIDEO) {
-      throw this.error('This upload is not a profile video.');
+      throw new PhotoError(PhotoErrorCode.VIDEO_INVALID);
     }
     this.check(file.contentType, file.size, input.durationMs);
 
@@ -58,7 +59,7 @@ export class ProfileVideosService {
       const again = await tx.profileVideo.findFirst({ where: { fileId: file.id, userId } });
       if (again) return { video: again, created: false };
       if (!(await this.files.attach(file.id, userId, tx))) {
-        throw new ConflictException('This upload is no longer available.');
+        throw new PhotoError(PhotoErrorCode.FILE_UNAVAILABLE);
       }
       await this.retire(userId, tx);
       const video = await tx.profileVideo.create({
@@ -94,7 +95,7 @@ export class ProfileVideosService {
     await this.prisma.$transaction(async (tx) => {
       await this.lockMember(tx, userId);
       if (!(await this.retire(userId, tx))) {
-        throw new NotFoundException({ code: PHOTO_ERRORS.notFound, message: 'Video not found.' });
+        throw new PhotoError(PhotoErrorCode.NOT_FOUND);
       }
     });
     return true;
@@ -152,17 +153,17 @@ export class ProfileVideosService {
       sizeBytes > PROFILE_VIDEO_LIMITS.maxBytes ||
       durationMs > PROFILE_VIDEO_LIMITS.maxDurationMs
     ) {
-      throw this.error('Videos must be MP4, QuickTime or WebM, up to 30 MB and 15 seconds.');
+      throw new PhotoError(PhotoErrorCode.VIDEO_INVALID, {
+        contentTypes: PROFILE_VIDEO_LIMITS.contentTypes,
+        maxBytes: PROFILE_VIDEO_LIMITS.maxBytes,
+        maxDurationMs: PROFILE_VIDEO_LIMITS.maxDurationMs,
+      });
     }
   }
 
   private async lockMember(tx: Prisma.TransactionClient, userId: string) {
     const key = `videos:${userId}`;
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${key}))`;
-  }
-
-  private error(message: string) {
-    return new BadRequestException({ code: PHOTO_ERRORS.videoInvalid, message });
   }
 
   private toDto(row: ProfileVideo): ProfileVideoOutput {

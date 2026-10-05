@@ -1,9 +1,11 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { AppConfigErrorCode } from '@repo/core';
 import { CacheService } from '@core/cache/cache.service';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { AdminAuditService } from '../admin/admin-audit.service';
 import { AdminAuditAction, AdminAuditEntity } from '../admin/admin-audit-vocabulary';
 import { DEFAULT_LEGAL_LOCALE, LegalDocumentType, LegalLocale, UNPUBLISHED_LEGAL_VERSION } from './app-config.constants';
+import { AppConfigError } from './app-config.errors';
 import type { LegalDocumentOutput, LegalDocumentVersionOutput, PublishLegalDocumentInput } from './dtos/legal-document.dto';
 
 const VERSIONS_CACHE_KEY = 'legal:versions';
@@ -58,7 +60,7 @@ export class LegalDocumentsService {
       where: { type_locale_version: { type: input.type, locale: input.locale, version: input.version } },
       select: { id: true },
     });
-    if (exists) throw new BadRequestException({ code: 'VERSION_EXISTS', message: 'VERSION_EXISTS' });
+    if (exists) throw new AppConfigError(AppConfigErrorCode.VERSION_EXISTS);
 
     const row = await this.prisma.$transaction(async (tx) => {
       const created = await tx.legalDocument.create({

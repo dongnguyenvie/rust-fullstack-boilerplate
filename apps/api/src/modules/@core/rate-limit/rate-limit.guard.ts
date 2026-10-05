@@ -53,13 +53,10 @@ export class RateLimitGuard implements CanActivate {
     if (!options) return true;
 
     const prefix = options.keyPrefix ?? `${context.getClass().name}.${context.getHandler().name}`;
-    const ok = await this.rateLimiter.consume(
-      `rl:${prefix}:${resolveClientIp(context)}`,
-      options.limit,
-      options.windowS,
-    );
+    const key = `rl:${prefix}:${resolveClientIp(context)}`;
+    const ok = await this.rateLimiter.consume(key, options.limit, options.windowS);
     if (!ok) {
-      throw new TooManyRequestsException('Too many requests — slow down');
+      throw new TooManyRequestsException(await this.rateLimiter.retryAfter(key, options.windowS));
     }
     return true;
   }

@@ -2,29 +2,15 @@ import { randomInt } from 'node:crypto';
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { OnEvent } from '@nestjs/event-emitter';
-import {
-  EntitlementSource,
-  INVITE_APPLY_WINDOW_DAYS,
-  INVITE_MAX_REWARDS,
-  INVITE_QUALIFY_DAYS,
-  INVITE_REWARD_DAYS,
-  MemberStatus,
-  ReferralStatus,
-  SubscriptionTier,
-} from '@repo/core';
+import { EntitlementSource, INVITE_APPLY_WINDOW_DAYS, INVITE_MAX_REWARDS, INVITE_QUALIFY_DAYS, INVITE_REWARD_DAYS, MemberStatus, ReferralStatus, SubscriptionTier, SubscriptionErrorCode } from '@repo/core';
 import { Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
 import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.constants';
 import { CodeAttemptsService } from '../code-attempts.service';
 import { EntitlementGrantsService } from '../entitlement-grants.service';
-import {
-  INVITE_ALPHABET,
-  INVITE_CODE_LENGTH,
-  REFERRAL_LOCK,
-  SUBSCRIPTION_ERRORS,
-} from '../subscriptions.constants';
-import { SubscriptionError } from '../subscriptions.error';
+import { INVITE_ALPHABET, INVITE_CODE_LENGTH, REFERRAL_LOCK } from '../subscriptions.constants';
+import { SubscriptionError } from '../subscriptions.errors';
 import { MyInvite } from './referral.dto';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -79,20 +65,20 @@ export class ReferralsService {
       ? await this.prisma.user.findUnique({ where: { id: invite.userId }, select: { id: true, status: true, isActive: true, deletedAt: true } })
       : null;
     if (!invite || !inviter || !inviter.isActive || inviter.deletedAt || BAD_STATUSES.has(inviter.status)) {
-      throw new SubscriptionError(SUBSCRIPTION_ERRORS.inviteCodeInvalid);
+      throw new SubscriptionError(SubscriptionErrorCode.INVITE_CODE_INVALID);
     }
-    if (inviter.id === userId) throw new SubscriptionError(SUBSCRIPTION_ERRORS.inviteSelf);
+    if (inviter.id === userId) throw new SubscriptionError(SubscriptionErrorCode.INVITE_SELF);
     if (await this.prisma.referral.findUnique({ where: { inviteeId: userId } })) {
-      throw new SubscriptionError(SUBSCRIPTION_ERRORS.inviteAlreadyApplied);
+      throw new SubscriptionError(SubscriptionErrorCode.INVITE_ALREADY_APPLIED);
     }
     const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { createdAt: true } });
-    if (!user || !this.inWindow(user.createdAt)) throw new SubscriptionError(SUBSCRIPTION_ERRORS.inviteWindowClosed);
-    if (await this.sharesDevice(inviter.id, userId)) throw new SubscriptionError(SUBSCRIPTION_ERRORS.inviteDeviceMatch);
+    if (!user || !this.inWindow(user.createdAt)) throw new SubscriptionError(SubscriptionErrorCode.INVITE_WINDOW_CLOSED);
+    if (await this.sharesDevice(inviter.id, userId)) throw new SubscriptionError(SubscriptionErrorCode.INVITE_DEVICE_MATCH);
     try {
       await this.prisma.referral.create({ data: { inviterId: inviter.id, inviteeId: userId, status: ReferralStatus.PENDING } });
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-        throw new SubscriptionError(SUBSCRIPTION_ERRORS.inviteAlreadyApplied);
+        throw new SubscriptionError(SubscriptionErrorCode.INVITE_ALREADY_APPLIED);
       }
       throw error;
     }

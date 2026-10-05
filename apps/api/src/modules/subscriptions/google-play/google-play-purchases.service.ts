@@ -1,12 +1,11 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { EntitlementStatus, StoreEnvironment, StoreOfferType, StoreTransactionStatus, SubscriptionStore } from '@repo/core';
+import { EntitlementStatus, StoreEnvironment, StoreOfferType, StoreTransactionStatus, SubscriptionStore, SubscriptionErrorCode } from '@repo/core';
 import { Prisma, type StoreTransaction } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { ConsumablesService, VOIDED_ONE_TIME } from '../consumables/consumables.service';
 import { SubscriptionEntitlementService } from '../entitlements';
 import type { MySubscription } from '../dtos/subscription.dto';
-import { SUBSCRIPTION_ERRORS } from '../subscriptions.constants';
-import { SubscriptionError } from '../subscriptions.error';
+import { SubscriptionError } from '../subscriptions.errors';
 import { SubscriptionsService } from '../subscriptions.service';
 import { GooglePlayService } from './google-play.service';
 import type { DeveloperNotification, PlayState, PubSubPushBody } from './google-play.types';
@@ -57,12 +56,12 @@ export class GooglePlayPurchasesService {
   async verifyPlayPurchase(userId: string, productId: string, purchaseToken: string): Promise<MySubscription> {
     const state = await this.play.fetchState(purchaseToken);
     if (state.pending || state.productId !== productId) {
-      throw new SubscriptionError(SUBSCRIPTION_ERRORS.invalidPurchase);
+      throw new SubscriptionError(SubscriptionErrorCode.INVALID_PURCHASE);
     }
     // SUB-9: the purchase must carry this member's id as its obfuscated account id.
-    if (!state.accountToken) throw new SubscriptionError(SUBSCRIPTION_ERRORS.invalidPurchase);
+    if (!state.accountToken) throw new SubscriptionError(SubscriptionErrorCode.INVALID_PURCHASE);
     if (state.accountToken.toLowerCase() !== userId.toLowerCase()) {
-      throw new SubscriptionError(SUBSCRIPTION_ERRORS.purchaseBelongsToAnotherAccount);
+      throw new SubscriptionError(SubscriptionErrorCode.PURCHASE_BELONGS_TO_ANOTHER_ACCOUNT);
     }
     await this.sync(userId, state);
     return this.subscriptions.mySubscription(userId);
@@ -75,14 +74,14 @@ export class GooglePlayPurchasesService {
     for (const token of purchaseTokens.slice(0, 20)) {
       try {
         const state = await this.play.fetchState(token);
-        if (state.pending || !state.accountToken) throw new SubscriptionError(SUBSCRIPTION_ERRORS.invalidPurchase);
+        if (state.pending || !state.accountToken) throw new SubscriptionError(SubscriptionErrorCode.INVALID_PURCHASE);
         if (state.accountToken.toLowerCase() !== userId.toLowerCase()) {
-          throw new SubscriptionError(SUBSCRIPTION_ERRORS.purchaseBelongsToAnotherAccount);
+          throw new SubscriptionError(SubscriptionErrorCode.PURCHASE_BELONGS_TO_ANOTHER_ACCOUNT);
         }
         await this.sync(userId, state);
         restored += 1;
       } catch (error) {
-        if (!(error instanceof SubscriptionError) || error.code === SUBSCRIPTION_ERRORS.storeUnavailable) throw error;
+        if (!(error instanceof SubscriptionError) || error.code === SubscriptionErrorCode.STORE_UNAVAILABLE) throw error;
         firstFailure ??= error;
       }
     }
@@ -103,12 +102,12 @@ export class GooglePlayPurchasesService {
    */
   async handlePush(body: PubSubPushBody): Promise<void> {
     const messageId = body?.message?.messageId;
-    if (!messageId || !body.message?.data) throw new SubscriptionError(SUBSCRIPTION_ERRORS.invalidPurchase);
+    if (!messageId || !body.message?.data) throw new SubscriptionError(SubscriptionErrorCode.INVALID_PURCHASE);
     let event: DeveloperNotification;
     try {
       event = JSON.parse(Buffer.from(body.message.data, 'base64').toString('utf8')) as DeveloperNotification;
     } catch {
-      throw new SubscriptionError(SUBSCRIPTION_ERRORS.invalidPurchase);
+      throw new SubscriptionError(SubscriptionErrorCode.INVALID_PURCHASE);
     }
 
     const sub = event.subscriptionNotification;
@@ -143,7 +142,7 @@ export class GooglePlayPurchasesService {
         }
       } catch (error) {
         // A purchase we can never accept is logged and acknowledged; anything transient is a 5xx so Pub/Sub retries.
-        if (!(error instanceof SubscriptionError) || error.code === SUBSCRIPTION_ERRORS.storeUnavailable) throw error;
+        if (!(error instanceof SubscriptionError) || error.code === SubscriptionErrorCode.STORE_UNAVAILABLE) throw error;
         this.logger.warn(`Play notification ${messageId} (${type}) dropped: ${error.code}`);
       }
     } else if (event.packageName) {

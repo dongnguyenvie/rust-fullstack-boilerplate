@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Locale, MemberStatus } from '@repo/core';
+import { Locale, MemberStatus, ModerationErrorCode } from '@repo/core';
 import type { BanAppeal as BanAppealRow, Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
@@ -22,16 +22,8 @@ import {
   SubmitBanAppealInput,
 } from '../dtos/appeal.dto';
 import { ModerateUserInput } from '../dtos/moderation.dto';
-import { ModerationError } from '../errors/moderation-error';
-import {
-  APPEAL_OVERTURNED_REASON,
-  AppealDecision,
-  AppealStatus,
-  MODERATION_ERRORS,
-  MODERATION_RULES,
-  ModerationActionType,
-  UNAPPEALABLE_REASON,
-} from '../moderation.constants';
+import { ModerationError } from '../moderation.errors';
+import { APPEAL_OVERTURNED_REASON, AppealDecision, AppealStatus, MODERATION_RULES, ModerationActionType, UNAPPEALABLE_REASON } from '../moderation.constants';
 import { decodeOffset, encodeOffset } from '../moderation.cursor';
 import { redeemAppealToken } from './appeal-offers';
 import { ModerationActionsService } from './moderation-actions.service';
@@ -69,7 +61,7 @@ export class AppealsService {
   async submit(input: SubmitBanAppealInput, meta: ClientMeta): Promise<BanAppeal> {
     const message = input.message.trim();
     if (message.length < MODERATION_RULES.appealMessageMin || message.length > MODERATION_RULES.appealMessageMax) {
-      throw new ModerationError(MODERATION_ERRORS.messageLength, {
+      throw new ModerationError(ModerationErrorCode.MESSAGE_LENGTH, {
         min: MODERATION_RULES.appealMessageMin,
         max: MODERATION_RULES.appealMessageMax,
       });
@@ -79,18 +71,18 @@ export class AppealsService {
       MODERATION_RULES.appealRateMax,
       MODERATION_RULES.appealRateWindowS,
     );
-    if (!allowed) throw new ModerationError(MODERATION_ERRORS.rateLimited);
+    if (!allowed) throw new ModerationError(ModerationErrorCode.RATE_LIMITED);
 
     const claim = await redeemAppealToken(this.redis, input.appealToken.trim());
-    if (!claim) throw new ModerationError(MODERATION_ERRORS.appealTokenInvalid);
+    if (!claim) throw new ModerationError(ModerationErrorCode.APPEAL_TOKEN_INVALID);
     const action = await this.prisma.moderationAction.findUnique({ where: { id: claim.actionId }, include: { appeal: true } });
-    if (!action || action.userId !== claim.userId) throw new ModerationError(MODERATION_ERRORS.appealTokenInvalid);
-    if (action.appeal) throw new ModerationError(MODERATION_ERRORS.alreadyAppealed);
+    if (!action || action.userId !== claim.userId) throw new ModerationError(ModerationErrorCode.APPEAL_TOKEN_INVALID);
+    if (action.appeal) throw new ModerationError(ModerationErrorCode.ALREADY_APPEALED);
     if (!(await this.stillApplies(action.userId, action.type as ModerationActionType))) {
-      throw new ModerationError(MODERATION_ERRORS.notEligible);
+      throw new ModerationError(ModerationErrorCode.NOT_ELIGIBLE);
     }
     if (action.type === ModerationActionType.BAN && action.reason === UNAPPEALABLE_REASON) {
-      throw new ModerationError(MODERATION_ERRORS.notEligible);
+      throw new ModerationError(ModerationErrorCode.NOT_ELIGIBLE);
     }
 
     try {
@@ -107,7 +99,7 @@ export class AppealsService {
       this.logger.log(`appeal_submitted id=${row.id} user=${row.userId} action=${row.actionId}`);
       return toBanAppeal(row);
     } catch (error) {
-      if (isUniqueViolation(error)) throw new ModerationError(MODERATION_ERRORS.alreadyAppealed);
+      if (isUniqueViolation(error)) throw new ModerationError(ModerationErrorCode.ALREADY_APPEALED);
       throw error;
     }
   }
@@ -231,10 +223,10 @@ export class AppealsService {
   /** MOD-85..88. The caller has checked `report:resolve` (and `user:restore` for an overturn). */
   async decide(actorId: string, input: DecideBanAppealInput, meta: ClientMeta): Promise<AppealQueueItem> {
     const note = input.note.trim();
-    if (note.length < MODERATION_RULES.noteMin) throw new ModerationError(MODERATION_ERRORS.noteRequired);
+    if (note.length < MODERATION_RULES.noteMin) throw new ModerationError(ModerationErrorCode.NOTE_REQUIRED);
     const appeal = await this.prisma.banAppeal.findUnique({ where: { id: input.appealId }, include: { action: true } });
-    if (!appeal) throw new ModerationError(MODERATION_ERRORS.notFound);
-    if (appeal.status !== AppealStatus.PENDING) throw new ModerationError(MODERATION_ERRORS.alreadyResolved);
+    if (!appeal) throw new ModerationError(ModerationErrorCode.NOT_FOUND);
+    if (appeal.status !== AppealStatus.PENDING) throw new ModerationError(ModerationErrorCode.ALREADY_RESOLVED);
 
     const status = input.decision === AppealDecision.OVERTURN ? AppealStatus.OVERTURNED : AppealStatus.UPHELD;
     const close = (tx: Tx) => this.close(tx, appeal, status, actorId, note, meta);
@@ -271,7 +263,7 @@ export class AppealsService {
       data: { status, note, decidedBy: actorId, decidedAt: new Date() },
     });
     // Another moderator decided it first: roll back (and the restore with it).
-    if (!updated.count) throw new ModerationError(MODERATION_ERRORS.alreadyResolved);
+    if (!updated.count) throw new ModerationError(ModerationErrorCode.ALREADY_RESOLVED);
     await this.audit.record(
       {
         actorId,

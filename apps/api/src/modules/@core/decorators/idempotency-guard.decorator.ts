@@ -2,7 +2,6 @@ import {
   applyDecorators,
   CanActivate,
   ExecutionContext,
-  HttpException,
   HttpStatus,
   Injectable,
   Logger,
@@ -12,6 +11,8 @@ import {
 import { Reflector } from '@nestjs/core';
 import { GqlExecutionContext } from '@nestjs/graphql';
 import { randomBytes } from 'crypto';
+import { ErrorCode } from '@repo/core';
+import { DomainError } from '@core/errors/domain-error';
 import { RedisService } from '@core/redis/redis.service';
 import { hashToMd5 } from '@core/utils/hash';
 
@@ -61,10 +62,7 @@ export class IdempotencyLockGuard implements CanActivate {
     const acquired = await this.redis.acquireLock(lockKey, ttlSeconds, token);
     if (!acquired) {
       this.logger.warn(`Blocked concurrent request: ${lockKey}`);
-      throw new HttpException(
-        options.message ?? 'Operation already in progress. Please wait.',
-        HttpStatus.CONFLICT,
-      );
+      throw new DomainError(ErrorCode.OPERATION_IN_PROGRESS, HttpStatus.CONFLICT);
     }
 
     // Release when the response finishes, success or error. Without a response
@@ -129,8 +127,6 @@ export interface IdempotencyGuardOptions {
   fields?: string[];
   /** Lock TTL in ms — auto-releases if the handler crashes or hangs. @default 10_000 */
   ttl?: number;
-  /** Message returned on 409. */
-  message?: string;
 }
 
 /**
@@ -152,7 +148,6 @@ export function IdempotencyGuard(options: IdempotencyGuardOptions = {}) {
     SetMetadata(IDEMPOTENCY_OPTIONS_KEY, {
       fields: options.fields ?? [],
       ttl: options.ttl ?? 10_000,
-      message: options.message ?? 'Operation already in progress. Please wait.',
     }),
     UseGuards(IdempotencyLockGuard),
   );

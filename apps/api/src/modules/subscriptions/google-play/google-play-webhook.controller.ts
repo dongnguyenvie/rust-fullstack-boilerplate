@@ -1,7 +1,7 @@
 import { BadRequestException, Body, Controller, Headers, HttpCode, HttpStatus, Post, UnauthorizedException } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
-import { SUBSCRIPTION_ERRORS } from '../subscriptions.constants';
-import { SubscriptionError } from '../subscriptions.error';
+import { SubscriptionErrorCode } from '@repo/core';
+import { SubscriptionError } from '../subscriptions.errors';
 import { GooglePlayPurchasesService } from './google-play-purchases.service';
 import { GooglePlayService } from './google-play.service';
 import type { PubSubPushBody } from './google-play.types';
@@ -26,7 +26,7 @@ export class GooglePlayWebhookController {
       await this.purchases.handlePush(body);
     } catch (error) {
       // A malformed message changes nothing and is refused (400). Anything else is a 5xx so Pub/Sub retries.
-      if (error instanceof SubscriptionError && error.code === SUBSCRIPTION_ERRORS.invalidPurchase) {
+      if (error instanceof SubscriptionError && error.code === SubscriptionErrorCode.INVALID_PURCHASE) {
         throw new BadRequestException();
       }
       throw error;

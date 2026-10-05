@@ -1,10 +1,11 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
+import { MarketingErrorCode } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import type { ClientMeta } from '@modules/auth/services/session.service';
 import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.constants';
-import { MARKETING_ERRORS, MarketingConsentSource } from './marketing.constants';
-import { MarketingError } from './marketing.error';
+import { MarketingConsentSource } from './marketing.constants';
+import { MarketingError } from './marketing.errors';
 import { UnsubscribeTokenService, emailHash } from './unsubscribe-token.service';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -69,7 +70,7 @@ export class MarketingConsentService {
   /** MKT-14..16: signed token, no session. A test-send token (no member) is accepted and changes nothing. */
   async unsubscribe(token: string, source: MarketingConsentSource, meta?: ClientMeta | null): Promise<boolean> {
     const userId = this.tokens.verify(token);
-    if (!userId) throw new MarketingError(MARKETING_ERRORS.invalidUnsubscribeToken);
+    if (!userId) throw new MarketingError(MarketingErrorCode.INVALID_UNSUBSCRIBE_TOKEN);
     if (!UUID.test(userId)) return true;
     const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { id: true } });
     if (user) await this.set(userId, false, source, meta);

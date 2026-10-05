@@ -2,6 +2,7 @@ import { InjectQueue } from '@nestjs/bullmq';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { Queue } from 'bullmq';
+import { ChatErrorCode } from '@repo/core';
 import type { CallSession, Prisma } from '@core/prisma/generated';
 import { PubSubService } from '@core/graphql/pubsub.service';
 import { PrismaService } from '@core/prisma/prisma.service';
@@ -19,10 +20,9 @@ import {
   type CallRingingEvent,
   type CallTimeoutJob,
 } from '../calls.constants';
-import { CHAT_ERRORS } from '../chats.constants';
 import { ChatsService, videoCallSettings } from '../chats.service';
 import type { Call, CallJoin, VideoCallSettings } from '../dtos/call.dto';
-import { ChatError } from '../errors/chat-error';
+import { ChatError } from '../chats.errors';
 import { roomName, VIDEO_PROVIDER, type VideoProvider } from '../video/video.provider';
 import { ChatLimitsService } from './chat-limits.service';
 
@@ -90,7 +90,7 @@ export class CallsService {
   async startCall(userId: string, conversationId: string): Promise<Call> {
     const access = await this.chats.access(userId, conversationId);
     if (!access.me.videoCallsEnabled || !access.other.videoCallsEnabled)
-      throw new ChatError(CHAT_ERRORS.callsLocked);
+      throw new ChatError(ChatErrorCode.CALLS_LOCKED);
     const calleeId = access.other.userId;
     await this.sweep([userId, calleeId]);
     await this.limits.consumeCallStart(userId, conversationId);
@@ -105,7 +105,7 @@ export class CallsService {
           OR: [{ callerId: { in: [userId, calleeId] } }, { calleeId: { in: [userId, calleeId] } }],
         },
       });
-      if (busy) throw new ChatError(CHAT_ERRORS.callBusy);
+      if (busy) throw new ChatError(ChatErrorCode.CALL_BUSY);
       const id = crypto.randomUUID();
       return tx.callSession.create({
         data: {
@@ -171,7 +171,7 @@ export class CallsService {
     const call = await this.participantCall(userId, callId, 'either');
     const allowed =
       call.status === CallStatus.ONGOING || (call.status === CallStatus.RINGING && call.callerId === userId);
-    if (!allowed) throw new ChatError(CHAT_ERRORS.notFound);
+    if (!allowed) throw new ChatError(ChatErrorCode.NOT_FOUND);
     await this.assertReachable(call, userId);
     return { ...toCall(call, userId), join: await this.join(call, userId) };
   }
@@ -316,7 +316,7 @@ export class CallsService {
   ): Promise<CallSession> {
     const call = await this.prisma.callSession.findUnique({ where: { id: callId } });
     const inIt = call && (call.calleeId === userId || (role === 'either' && call.callerId === userId));
-    if (!call || !inIt) throw new ChatError(CHAT_ERRORS.notFound);
+    if (!call || !inIt) throw new ChatError(ChatErrorCode.NOT_FOUND);
     return call;
   }
 
@@ -324,7 +324,7 @@ export class CallsService {
   private async assertReachable(call: CallSession, userId: string): Promise<void> {
     if (await this.chats.canAccess(userId, call.conversationId)) return;
     await this.finish(call, CallStatus.ENDED, CallEndReason.UNAVAILABLE);
-    throw new ChatError(CHAT_ERRORS.notFound);
+    throw new ChatError(ChatErrorCode.NOT_FOUND);
   }
 
   private async join(call: CallSession, userId: string): Promise<CallJoin> {

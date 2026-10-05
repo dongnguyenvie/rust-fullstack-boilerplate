@@ -3,7 +3,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { Queue } from 'bullmq';
 import { Expo } from 'expo-server-sdk';
-import { DevicePlatform } from '@repo/core';
+import { DevicePlatform, NotificationErrorCode } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
 import { JOB_NAMES, QUEUE_NAMES } from '@modules/@queue/core';
@@ -19,15 +19,9 @@ import {
 import { VERIFICATION_EVENTS, type VerificationDecidedEvent } from '@modules/moderation/verification.constants';
 import { SWIPE_EVENTS, type SwipeEvent } from '@modules/swipes/swipes.constants';
 import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.constants';
-import { NotificationError } from './errors';
+import { NotificationError } from './notifications.errors';
 import type { UpdateNotificationPreferencesInput } from './dtos/notification.dto';
-import {
-  NOTIFICATION_ERRORS,
-  NOTIFICATION_LIMITS,
-  NotificationType,
-  notificationKeys,
-  type PushJob,
-} from './notifications.constants';
+import { NOTIFICATION_LIMITS, NotificationType, notificationKeys, type PushJob } from './notifications.constants';
 import { normalizeLocale } from './notifications.strings';
 
 const DEFAULT_PREFERENCES = { newMatch: true, newMessage: true, superLike: true, accountUpdates: true };
@@ -49,7 +43,7 @@ export class NotificationsService {
 
   /** NTF-7, NTF-8: one row per (member, device); a token seen on another member or device is reassigned. */
   async registerPushToken(userId: string, token: string, deviceId: string, platform: DevicePlatform): Promise<boolean> {
-    if (!Expo.isExpoPushToken(token)) throw new NotificationError(NOTIFICATION_ERRORS.invalidToken);
+    if (!Expo.isExpoPushToken(token)) throw new NotificationError(NotificationErrorCode.INVALID_PUSH_TOKEN);
     const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { locale: true } });
     const locale = normalizeLocale(user?.locale);
     const now = new Date();

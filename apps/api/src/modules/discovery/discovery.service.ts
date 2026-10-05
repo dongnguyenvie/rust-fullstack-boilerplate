@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { BOOST_RULES, EXPLORE_THEMES, MemberStatus, isExploreTheme, type ExploreThemeKey } from '@repo/core';
+import { BOOST_RULES, EXPLORE_THEMES, MemberStatus, isExploreTheme, type ExploreThemeKey, DiscoveryErrorCode } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
 import { ProfilesService } from '../profiles/profiles.service';
@@ -8,22 +8,8 @@ import { BoostService } from './boost.service';
 import { DeckCard, DiscoveryDeck } from './dtos/deck.dto';
 import { deckQuery, themeCondition, type DeckFilters, type DeckRow, type DeckViewer } from './deck.query';
 import { decodeCursor, encodeCursor } from './discovery.cursor';
-import {
-  AGE_FLOOR,
-  AGE_OPEN_ENDED,
-  DECK_PAGE_DEFAULT,
-  DECK_PAGE_MAX,
-  DISCOVERY_ERRORS,
-  MAX_DISTANCE_KM,
-  PREVIEW_DISTANCE_KM,
-  SERVED_MAX,
-  SERVED_TTL_S,
-  WIDEN_AGE_YEARS,
-  WIDEN_DISTANCE_FACTORS,
-  exploreServedKey,
-  servedKey,
-} from './discovery.constants';
-import { DiscoveryError } from './discovery.error';
+import { AGE_FLOOR, AGE_OPEN_ENDED, DECK_PAGE_DEFAULT, DECK_PAGE_MAX, MAX_DISTANCE_KM, PREVIEW_DISTANCE_KM, SERVED_MAX, SERVED_TTL_S, WIDEN_AGE_YEARS, WIDEN_DISTANCE_FACTORS, exploreServedKey, servedKey } from './discovery.constants';
+import { DiscoveryError } from './discovery.errors';
 import { DiscoveryExclusions } from './discovery-exclusion.provider';
 
 /** The viewer side of every deck query (DIS-1..5, DIS-113). */
@@ -67,7 +53,7 @@ export class DiscoveryService {
 
   /** DIS-131: the normal deck with one Explore theme's filter; served ids are per theme. */
   async exploreDeck(viewerId: string, theme: string, first = DECK_PAGE_DEFAULT, after?: string | null): Promise<DiscoveryDeck> {
-    if (!isExploreTheme(theme)) throw new DiscoveryError(DISCOVERY_ERRORS.themeNotFound);
+    if (!isExploreTheme(theme)) throw new DiscoveryError(DiscoveryErrorCode.THEME_NOT_FOUND);
     return this.serve(viewerId, first, after, theme);
   }
 
@@ -81,11 +67,11 @@ export class DiscoveryService {
       select: { status: true, lat: true, lng: true, gender: true, interestedIn: true, birthday: true },
     });
     if (!user || user.status === MemberStatus.ONBOARDING) {
-      throw new DiscoveryError(DISCOVERY_ERRORS.onboardingRequired);
+      throw new DiscoveryError(DiscoveryErrorCode.ONBOARDING_REQUIRED);
     }
     if (user.status === MemberStatus.PAUSED) return null;
-    if (user.lat === null || user.lng === null) throw new DiscoveryError(DISCOVERY_ERRORS.locationRequired);
-    if (!user.gender || !user.birthday) throw new DiscoveryError(DISCOVERY_ERRORS.onboardingRequired);
+    if (user.lat === null || user.lng === null) throw new DiscoveryError(DiscoveryErrorCode.LOCATION_REQUIRED);
+    if (!user.gender || !user.birthday) throw new DiscoveryError(DiscoveryErrorCode.ONBOARDING_REQUIRED);
 
     // DIS-113: while a passport applies, the viewer is at the passport city.
     const [passports, settings, profile] = await Promise.all([
@@ -195,7 +181,7 @@ export class DiscoveryService {
    */
   async myCardPreview(viewerId: string): Promise<DeckCard> {
     const card = (await this.profiles.publicProfiles(viewerId, [viewerId])).get(viewerId);
-    if (!card) throw new DiscoveryError(DISCOVERY_ERRORS.onboardingRequired);
+    if (!card) throw new DiscoveryError(DiscoveryErrorCode.ONBOARDING_REQUIRED);
     return { ...card, distanceKm: card.passportPlace ? null : PREVIEW_DISTANCE_KM, superLikedYou: false };
   }
 

@@ -3,13 +3,14 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { OnEvent } from '@nestjs/event-emitter';
 import { Cron, CronExpression } from '@nestjs/schedule';
+import { ProfileErrorCode } from '@repo/core';
 import { Prisma, type ConnectedAccount } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
 import { decryptString, encryptString } from '@core/crypto/aes-gcm.util';
 import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.constants';
-import { ProfileError } from '../errors/profile-error';
-import { PROFILE_ERRORS, SPOTIFY_RULES } from '../profiles.constants';
+import { ProfileError } from '../profiles.errors';
+import { SPOTIFY_RULES } from '../profiles.constants';
 import { SPOTIFY_API, SpotifyRevokedError, type SpotifyApi, type SpotifyArtist, type SpotifyTokens, type SpotifyTrack } from './spotify.api';
 import {
   MySpotify,
@@ -128,7 +129,7 @@ export class SpotifyService {
     let anthem: SpotifyTrack | null = null;
     if (trackId) {
       anthem = await this.call(() => this.api.track(token, trackId));
-      if (!anthem) throw new ProfileError(PROFILE_ERRORS.notFound, { field: 'trackId' });
+      if (!anthem) throw new ProfileError(ProfileErrorCode.NOT_FOUND, { field: 'trackId' });
     }
     await this.prisma.connectedAccount.update({
       where: { userId_provider: { userId, provider: PROVIDER } },
@@ -202,9 +203,9 @@ export class SpotifyService {
 
   private async accessToken(userId: string): Promise<string> {
     const row = await this.account(userId);
-    if (!row) throw new ProfileError(PROFILE_ERRORS.spotifyNotConnected);
+    if (!row) throw new ProfileError(ProfileErrorCode.SPOTIFY_NOT_CONNECTED);
     const token = await this.call(() => this.fresh(row));
-    if (!token) throw new ProfileError(PROFILE_ERRORS.spotifyNotConnected);
+    if (!token) throw new ProfileError(ProfileErrorCode.SPOTIFY_NOT_CONNECTED);
     return token;
   }
 
@@ -244,7 +245,7 @@ export class SpotifyService {
     } catch (error) {
       if (error instanceof ProfileError) throw error;
       this.logger.warn(`Spotify call failed: ${(error as Error).message}`);
-      throw new ProfileError(PROFILE_ERRORS.spotifyUnavailable);
+      throw new ProfileError(ProfileErrorCode.SPOTIFY_UNAVAILABLE);
     }
   }
 

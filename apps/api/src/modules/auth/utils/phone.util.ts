@@ -1,6 +1,6 @@
 import { parsePhoneNumberFromString, type CountryCode } from 'libphonenumber-js';
 import { AuthErrorCode } from '@repo/core';
-import { AuthError } from '../errors/auth-error';
+import { AuthError } from '../auth.errors';
 
 export interface ParsedPhone {
   /** `+84912345678` (ACC-150). */

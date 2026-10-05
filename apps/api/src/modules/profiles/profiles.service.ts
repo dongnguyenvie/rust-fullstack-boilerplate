@@ -1,19 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
-import {
-  DEFAULT_LOCALE,
-  DISCOVERY_LIMITS,
-  Entitlement,
-  Gender,
-  isInterest,
-  LIFESTYLE_FIELD_KEYS,
-  type LifestyleField,
-  LookingFor,
-  MemberStatus,
-  PROFILE_LIMITS,
-  PROMPT_LIMITS,
-  isActivePrompt,
-} from '@repo/core';
+import { DEFAULT_LOCALE, DISCOVERY_LIMITS, Entitlement, Gender, isInterest, LIFESTYLE_FIELD_KEYS, type LifestyleField, LookingFor, MemberStatus, PROFILE_LIMITS, PROMPT_LIMITS, isActivePrompt, ProfileErrorCode } from '@repo/core';
 import type { DiscoverySettings, Profile, ProfilePrompt, Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { PhotosService, ProfileVideosService } from '@modules/photos';
@@ -26,8 +13,8 @@ import { ageOn } from '@modules/users/users.service';
 import { BLOCK_CHECKER, type BlockChecker } from './block-checker';
 import { DiscoverySettingsOutput, MyProfile, ProfilePromptAnswer, PublicProfile } from './dtos/profile.dto';
 import { ProfilePromptInput, UpdateDiscoverySettingsInput, UpdateProfileInput } from './dtos/profile.input';
-import { ProfileError } from './errors/profile-error';
-import { isBadgeValid, PROFILE_ERRORS, RECENTLY_ACTIVE_WINDOW_MS } from './profiles.constants';
+import { ProfileError } from './profiles.errors';
+import { isBadgeValid, RECENTLY_ACTIVE_WINDOW_MS } from './profiles.constants';
 import { SpotifyService } from './spotify/spotify.service';
 
 /** Statuses whose profile other members may open: matches and chats keep working while paused or hidden. */
@@ -93,7 +80,7 @@ export class ProfilesService {
       if (raw === undefined) continue;
       const value = cleanText(raw);
       if (value !== null) {
-        if ([...value].length > max) throw new ProfileError(PROFILE_ERRORS.invalidProfileField, { field: key, max });
+        if ([...value].length > max) throw new ProfileError(ProfileErrorCode.INVALID_PROFILE_FIELD, { field: key, max });
         assertNoContactInfo(value, key);
       }
       data[key] = value;
@@ -102,7 +89,7 @@ export class ProfilesService {
     if (input.heightCm !== undefined) {
       const h = input.heightCm;
       if (h !== null && (h < PROFILE_LIMITS.heightMinCm || h > PROFILE_LIMITS.heightMaxCm)) {
-        throw new ProfileError(PROFILE_ERRORS.invalidProfileField, { field: 'heightCm' });
+        throw new ProfileError(ProfileErrorCode.INVALID_PROFILE_FIELD, { field: 'heightCm' });
       }
       data.heightCm = h;
     }
@@ -115,7 +102,7 @@ export class ProfilesService {
       const stored = await this.prisma.profile.findUnique({ where: { userId }, select: { hideAge: true, hideDistance: true } });
       const turnsOn = (input.hideAge && !stored?.hideAge) || (input.hideDistance && !stored?.hideDistance);
       if (turnsOn && !(await this.entitlements.has(userId, Entitlement.HIDE_AGE_DISTANCE))) {
-        throw new ProfileError(PROFILE_ERRORS.entitlementRequired, { entitlement: Entitlement.HIDE_AGE_DISTANCE });
+        throw new ProfileError(ProfileErrorCode.ENTITLEMENT_REQUIRED, { entitlement: Entitlement.HIDE_AGE_DISTANCE });
       }
     }
     if (input.hideAge !== undefined) data.hideAge = input.hideAge;
@@ -124,7 +111,7 @@ export class ProfilesService {
     if (input.incognito) {
       const stored = await this.prisma.profile.findUnique({ where: { userId }, select: { incognito: true } });
       if (!stored?.incognito && !(await this.entitlements.has(userId, Entitlement.INCOGNITO))) {
-        throw new ProfileError(PROFILE_ERRORS.entitlementRequired, { entitlement: Entitlement.INCOGNITO });
+        throw new ProfileError(ProfileErrorCode.ENTITLEMENT_REQUIRED, { entitlement: Entitlement.INCOGNITO });
       }
     }
     if (input.incognito !== undefined) data.incognito = input.incognito;
@@ -136,9 +123,9 @@ export class ProfilesService {
     if (input.interests !== undefined) {
       const keys = [...new Set((input.interests ?? []).map((k) => k.trim().toLowerCase()))];
       const unknown = keys.filter((k) => !isInterest(k));
-      if (unknown.length) throw new ProfileError(PROFILE_ERRORS.invalidInterest, { keys: unknown });
+      if (unknown.length) throw new ProfileError(ProfileErrorCode.INVALID_INTEREST, { keys: unknown });
       if (keys.length > PROFILE_LIMITS.interestsMax) {
-        throw new ProfileError(PROFILE_ERRORS.invalidInterest, { max: PROFILE_LIMITS.interestsMax });
+        throw new ProfileError(ProfileErrorCode.INVALID_INTEREST, { max: PROFILE_LIMITS.interestsMax });
       }
       data.interests = keys;
     }
@@ -168,7 +155,7 @@ export class ProfilesService {
   /** PRO-141, PRO-142: up to 3 distinct catalog keys, 1–150 characters each, text rules applied. */
   private async checkPrompts(userId: string, input: ProfilePromptInput[]): Promise<ProfilePromptAnswer[]> {
     if (input.length > PROMPT_LIMITS.answersMax) {
-      throw new ProfileError(PROFILE_ERRORS.invalidPrompt, { max: PROMPT_LIMITS.answersMax });
+      throw new ProfileError(ProfileErrorCode.INVALID_PROMPT, { max: PROMPT_LIMITS.answersMax });
     }
     // A retired prompt may stay on a profile that already answered it (PRO-140).
     const stored = new Set(
@@ -178,13 +165,13 @@ export class ProfilesService {
     return input.map((item, index) => {
       const key = item.key.trim();
       if (seen.has(key) || !(isActivePrompt(key) || stored.has(key))) {
-        throw new ProfileError(PROFILE_ERRORS.invalidPrompt, { keys: [key] });
+        throw new ProfileError(ProfileErrorCode.INVALID_PROMPT, { keys: [key] });
       }
       seen.add(key);
       const field = `prompts.${index}`;
       const answer = cleanText(item.answer)?.replace(/\n{2,}/g, '\n') ?? null;
       if (!answer || [...answer].length > PROMPT_LIMITS.answerMax) {
-        throw new ProfileError(PROFILE_ERRORS.invalidProfileField, { field, max: PROMPT_LIMITS.answerMax });
+        throw new ProfileError(ProfileErrorCode.INVALID_PROFILE_FIELD, { field, max: PROMPT_LIMITS.answerMax });
       }
       assertNoContactInfo(answer, field);
       return { key, answer };
@@ -209,10 +196,10 @@ export class ProfilesService {
     const widenWhenEmpty = input.widenWhenEmpty ?? current.widenWhenEmpty;
 
     if (maxDistanceKm < DISCOVERY_LIMITS.maxDistanceMinKm || maxDistanceKm > DISCOVERY_LIMITS.maxDistanceMaxKm) {
-      throw new ProfileError(PROFILE_ERRORS.invalidDistance);
+      throw new ProfileError(ProfileErrorCode.INVALID_DISTANCE);
     }
     if (ageMin < DISCOVERY_LIMITS.ageMin || ageMax > DISCOVERY_LIMITS.ageMax || ageMin > ageMax) {
-      throw new ProfileError(PROFILE_ERRORS.invalidAgeRange);
+      throw new ProfileError(ProfileErrorCode.INVALID_AGE_RANGE);
     }
 
     const values = { maxDistanceKm, ageMin, ageMax, widenWhenEmpty };
@@ -237,7 +224,7 @@ export class ProfilesService {
         where: { id: userId, status: MemberStatus.ACTIVE },
         data: { status: MemberStatus.PAUSED },
       });
-      if (!count) throw new ProfileError(PROFILE_ERRORS.pauseNotAllowed);
+      if (!count) throw new ProfileError(ProfileErrorCode.PAUSE_NOT_ALLOWED);
       await tx.profile.upsert({ where: { userId }, create: { userId, pausedAt: now }, update: { pausedAt: now } });
     });
     return this.myProfile(userId);
@@ -254,7 +241,7 @@ export class ProfilesService {
         where: { id: userId, status: MemberStatus.PAUSED },
         data: { status: MemberStatus.ACTIVE },
       });
-      if (!count) throw new ProfileError(PROFILE_ERRORS.pauseNotAllowed);
+      if (!count) throw new ProfileError(ProfileErrorCode.PAUSE_NOT_ALLOWED);
       await tx.profile.updateMany({ where: { userId }, data: { pausedAt: null } });
     });
     return this.myProfile(userId);
@@ -263,7 +250,7 @@ export class ProfilesService {
   /** The public view of one member, or `NOT_FOUND` when hidden from this viewer (P3.4). */
   async publicProfile(viewerId: string, userId: string): Promise<PublicProfile> {
     const profile = (await this.publicProfiles(viewerId, [userId])).get(userId);
-    if (!profile) throw new ProfileError(PROFILE_ERRORS.notFound);
+    if (!profile) throw new ProfileError(ProfileErrorCode.NOT_FOUND);
     return profile;
   }
 
@@ -383,8 +370,8 @@ export class ProfilesService {
   }
 
   private refusePause(status: string): never {
-    if (status === MemberStatus.ONBOARDING) throw new ProfileError(PROFILE_ERRORS.onboardingRequired);
-    throw new ProfileError(PROFILE_ERRORS.pauseNotAllowed);
+    if (status === MemberStatus.ONBOARDING) throw new ProfileError(ProfileErrorCode.ONBOARDING_REQUIRED);
+    throw new ProfileError(ProfileErrorCode.PAUSE_NOT_ALLOWED);
   }
 
   private async member(userId: string) {
@@ -392,7 +379,7 @@ export class ProfilesService {
       where: { id: userId },
       select: { status: true, birthday: true, interestedIn: true },
     });
-    if (!user || user.status === MemberStatus.DELETED) throw new ProfileError(PROFILE_ERRORS.notFound);
+    if (!user || user.status === MemberStatus.DELETED) throw new ProfileError(ProfileErrorCode.NOT_FOUND);
     return user;
   }
 }

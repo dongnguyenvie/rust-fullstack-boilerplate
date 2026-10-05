@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { ModerationErrorCode } from '@repo/core';
 import type { Report } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { S3Service } from '@core/s3/s3.service';
@@ -26,16 +27,8 @@ import {
   ReportQueuePage,
   ResolveReportInput,
 } from '../dtos/moderation.dto';
-import { ModerationError } from '../errors/moderation-error';
-import {
-  AppealStatus,
-  DismissReason,
-  MODERATION_ERRORS,
-  MODERATION_RULES,
-  PhotoReviewStatus,
-  QueueItemType,
-  ReportDecision,
-} from '../moderation.constants';
+import { ModerationError } from '../moderation.errors';
+import { AppealStatus, DismissReason, MODERATION_RULES, PhotoReviewStatus, QueueItemType, ReportDecision } from '../moderation.constants';
 import { decodeOffset, encodeOffset } from '../moderation.cursor';
 import { VerificationStatus } from '../verification.constants';
 import { ModerationActionsService, toActionOutput } from './moderation-actions.service';
@@ -162,7 +155,7 @@ export class ReportQueueService {
       where: { id },
       include: { evidence: { orderBy: { createdAt: 'asc' } } },
     });
-    if (!report) throw new ModerationError(MODERATION_ERRORS.notFound);
+    if (!report) throw new ModerationError(ModerationErrorCode.NOT_FOUND);
 
     const [targets, others, actions, claims] = await Promise.all([
       this.targets([report.reportedId]),
@@ -232,10 +225,10 @@ export class ReportQueueService {
    */
   async resolve(actorId: string, input: ResolveReportInput, meta: ClientMeta): Promise<ReportQueueItem> {
     const report = await this.prisma.report.findUnique({ where: { id: input.reportId } });
-    if (!report) throw new ModerationError(MODERATION_ERRORS.notFound);
-    if (!OPEN_REPORT_STATUSES.includes(report.status)) throw new ModerationError(MODERATION_ERRORS.alreadyResolved);
+    if (!report) throw new ModerationError(ModerationErrorCode.NOT_FOUND);
+    if (!OPEN_REPORT_STATUSES.includes(report.status)) throw new ModerationError(ModerationErrorCode.ALREADY_RESOLVED);
     const note = input.note.trim();
-    if (note.length < MODERATION_RULES.noteMin) throw new ModerationError(MODERATION_ERRORS.noteRequired);
+    if (note.length < MODERATION_RULES.noteMin) throw new ModerationError(ModerationErrorCode.NOTE_REQUIRED);
     await this.claims.assertFree(actorId, QueueItemType.REPORT, [report.id]);
     const now = new Date();
 
@@ -246,7 +239,7 @@ export class ReportQueueService {
           where: { id: report.id, status: { in: OPEN_REPORT_STATUSES } },
           data: { status: ReportStatus.DISMISSED, resolution, resolvedBy: actorId, resolvedAt: now },
         });
-        if (!closed.count) throw new ModerationError(MODERATION_ERRORS.alreadyResolved);
+        if (!closed.count) throw new ModerationError(ModerationErrorCode.ALREADY_RESOLVED);
         await this.claims.drop(QueueItemType.REPORT, [report.id], tx);
         await this.audit.record(
           {
@@ -268,7 +261,7 @@ export class ReportQueueService {
       if (!stillOpen) await this.safety.liftAutoHide(report.reportedId, UserFlagResolution.DISMISS);
     } else {
       const action = input.action;
-      if (!action) throw new ModerationError(MODERATION_ERRORS.actionRequired);
+      if (!action) throw new ModerationError(ModerationErrorCode.ACTION_REQUIRED);
       await this.actions.act(
         actorId,
         { ...action, userId: report.reportedId, note, reportId: report.id },
@@ -278,7 +271,7 @@ export class ReportQueueService {
             where: { reportedId: report.reportedId, status: { in: OPEN_REPORT_STATUSES } },
             select: { id: true },
           });
-          if (!open.some((r) => r.id === report.id)) throw new ModerationError(MODERATION_ERRORS.alreadyResolved);
+          if (!open.some((r) => r.id === report.id)) throw new ModerationError(ModerationErrorCode.ALREADY_RESOLVED);
           await tx.report.updateMany({
             where: { id: { in: open.map((r) => r.id) } },
             data: {

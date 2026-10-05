@@ -1,12 +1,12 @@
-import { ForbiddenException } from '@nestjs/common';
 import { Args, Int, Mutation, Query, Resolver } from '@nestjs/graphql';
-import { PermissionKey, Privilege } from '@repo/core';
+import { ModerationErrorCode, PermissionKey, Privilege } from '@repo/core';
 import { CurrentUser } from '@core/decorators/current-user.decorator';
 import { PoliciesGuard } from '@core/guards/policies.guard';
 import { ClientMetaParam } from '../auth/decorators/client-meta.decorator';
 import type { ClientMeta } from '../auth/services/session.service';
 import { AppealQueueItem, AppealQueuePage, BanAppeal, DecideBanAppealInput, SubmitBanAppealInput } from './dtos/appeal.dto';
 import { AppealDecision, AppealStatus } from './moderation.constants';
+import { ModerationError } from './moderation.errors';
 import { AppealsService } from './services/appeals.service';
 
 /** Set by `PermissionsGuard` on the request user. */
@@ -47,7 +47,7 @@ export class AppealResolver {
   ) {
     const canRestore =
       !!user.privileges?.includes(Privilege.SUPER_ADMIN) || !!user.permissions?.includes(PermissionKey.USER_RESTORE);
-    if (input.decision === AppealDecision.OVERTURN && !canRestore) throw new ForbiddenException('Missing required permission');
+    if (input.decision === AppealDecision.OVERTURN && !canRestore) throw new ModerationError(ModerationErrorCode.PERMISSION_REQUIRED);
     return this.appeals.decide(user.id, input, meta);
   }
 }

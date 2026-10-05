@@ -4,6 +4,7 @@ import { ConfigService } from '@nestjs/config';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import type { Queue } from 'bullmq';
+import { ModerationErrorCode } from '@repo/core';
 import type { PhotoReview, Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { S3Service } from '@core/s3/s3.service';
@@ -27,20 +28,8 @@ import { ReportReason, SAFETY_EVENTS, SafetyPriority, UserFlagType, type Reporte
 import { AdminAuditService } from '../../admin/admin-audit.service';
 import { AdminAuditAction, AdminAuditEntity } from '../../admin/admin-audit-vocabulary';
 import { PhotoQueueItem, PhotoQueuePage } from '../dtos/moderation.dto';
-import { ModerationError } from '../errors/moderation-error';
-import {
-  MODERATION_ERRORS,
-  MODERATION_EVENTS,
-  MODERATION_RULES,
-  PhotoDecision,
-  PhotoReviewKind,
-  PhotoReviewStatus,
-  QueueItemType,
-  SCREENING_DEFAULTS,
-  SCREENING_REASONS,
-  type PhotoDecidedEvent,
-  type ScreenPhotoJob,
-} from '../moderation.constants';
+import { ModerationError } from '../moderation.errors';
+import { MODERATION_EVENTS, MODERATION_RULES, PhotoDecision, PhotoReviewKind, PhotoReviewStatus, QueueItemType, SCREENING_DEFAULTS, SCREENING_REASONS, type PhotoDecidedEvent, type ScreenPhotoJob } from '../moderation.constants';
 import { decodeOffset, encodeOffset } from '../moderation.cursor';
 import { PHOTO_SCREENING_PROVIDER, type PhotoScreeningProvider, type ScreeningLabel } from '../providers/photo-screening.provider';
 import { VIDEO_SCREENING_PROVIDER, type VideoScreeningProvider } from '../providers/video-screening.provider';
@@ -464,12 +453,12 @@ export class PhotoScreeningService {
     meta: ClientMeta,
   ): Promise<PhotoQueueItem> {
     const review = await this.prisma.photoReview.findUnique({ where: { id: reviewId } });
-    if (!review) throw new ModerationError(MODERATION_ERRORS.notFound);
+    if (!review) throw new ModerationError(ModerationErrorCode.NOT_FOUND);
     if (review.status !== PhotoReviewStatus.NEEDS_REVIEW && review.status !== PhotoReviewStatus.SCREENING) {
-      throw new ModerationError(MODERATION_ERRORS.alreadyResolved);
+      throw new ModerationError(ModerationErrorCode.ALREADY_RESOLVED);
     }
     const key = reason?.trim() || null;
-    if (decision === PhotoDecision.REJECT && !key) throw new ModerationError(MODERATION_ERRORS.reasonRequired);
+    if (decision === PhotoDecision.REJECT && !key) throw new ModerationError(ModerationErrorCode.REASON_REQUIRED);
     await this.claims.assertFree(actorId, QueueItemType.PHOTO, [review.id]);
     const outcome: Outcome =
       decision === PhotoDecision.APPROVE

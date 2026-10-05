@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { ModerationErrorCode } from '@repo/core';
 import type { UserFlag } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import type { ClientMeta } from '@modules/auth/services/session.service';
@@ -8,8 +9,8 @@ import { SafetyPriority, UserFlagResolution, UserFlagType } from '@modules/safet
 import { AdminAuditService } from '../../admin/admin-audit.service';
 import { AdminAuditAction, AdminAuditEntity } from '../../admin/admin-audit-vocabulary';
 import { FlagQueueItem, FlagQueuePage } from '../dtos/moderation.dto';
-import { ModerationError } from '../errors/moderation-error';
-import { MODERATION_ERRORS, MODERATION_RULES } from '../moderation.constants';
+import { ModerationError } from '../moderation.errors';
+import { MODERATION_RULES } from '../moderation.constants';
 import { decodeOffset, encodeOffset } from '../moderation.cursor';
 
 type Member = { firstName: string | null; status: string };
@@ -55,8 +56,8 @@ export class FlagQueueService {
   /** MOD-39: dismiss one open flag, audited as `flag.dismiss`. */
   async dismiss(actorId: string, id: string, meta: ClientMeta): Promise<FlagQueueItem> {
     const flag = await this.prisma.userFlag.findUnique({ where: { id } });
-    if (!flag) throw new ModerationError(MODERATION_ERRORS.notFound);
-    if (flag.resolvedAt) throw new ModerationError(MODERATION_ERRORS.alreadyResolved);
+    if (!flag) throw new ModerationError(ModerationErrorCode.NOT_FOUND);
+    if (flag.resolvedAt) throw new ModerationError(ModerationErrorCode.ALREADY_RESOLVED);
 
     if (flag.type === UserFlagType.AUTO_HIDDEN) {
       await this.safety.liftAutoHide(flag.userId, UserFlagResolution.DISMISS);

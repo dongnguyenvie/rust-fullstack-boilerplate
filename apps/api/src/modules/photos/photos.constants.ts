@@ -48,13 +48,3 @@ export interface VideoUploadedEvent {
   bucket: string;
 }
 
-/** Error codes from the profile spec (PRO-20..23). */
-export const PHOTO_ERRORS = {
-  max: 'PHOTOS_MAX',
-  min: 'PHOTOS_MIN',
-  invalid: 'PHOTO_INVALID',
-  invalidOrder: 'INVALID_ORDER',
-  /** PRO-150 */
-  videoInvalid: 'VIDEO_INVALID',
-  notFound: 'NOT_FOUND',
-} as const;

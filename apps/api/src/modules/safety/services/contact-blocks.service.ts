@@ -4,12 +4,12 @@ import { OnEvent } from '@nestjs/event-emitter';
 import { createHash } from 'crypto';
 import { Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
-import { AuthProvider } from '@repo/core';
+import { AuthProvider, SafetyErrorCode } from '@repo/core';
 import { normalizeEmail } from '@modules/auth/utils/email.util';
 import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.constants';
 import { ContactBlockConfig, ContactBlockSummary, SyncContactBlocksInput } from '../dtos/safety.dto';
-import { SafetyError } from '../errors/safety-error';
-import { CONTACT_BLOCK_RULES, ContactKind, SAFETY_ERRORS } from '../safety.constants';
+import { SafetyError } from '../safety.errors';
+import { CONTACT_BLOCK_RULES, ContactKind } from '../safety.constants';
 
 /**
  * Block contacts (SAF-47..57): stores the hashes a member uploaded, keeps an index of
@@ -41,8 +41,8 @@ export class ContactBlocksService {
 
   /** SAF-48..51: replaces the whole set in one transaction. */
   async sync(ownerId: string, input: SyncContactBlocksInput): Promise<ContactBlockSummary> {
-    if (input.pepperVersion !== CONTACT_BLOCK_RULES.pepperVersion) throw new SafetyError(SAFETY_ERRORS.pepperOutdated);
-    if (input.hashes.length > CONTACT_BLOCK_RULES.maxHashes) throw new SafetyError(SAFETY_ERRORS.invalidHashes);
+    if (input.pepperVersion !== CONTACT_BLOCK_RULES.pepperVersion) throw new SafetyError(SafetyErrorCode.PEPPER_OUTDATED);
+    if (input.hashes.length > CONTACT_BLOCK_RULES.maxHashes) throw new SafetyError(SafetyErrorCode.INVALID_HASHES);
     const unique = new Map(input.hashes.map((h) => [`${h.kind}:${h.hash}`, h]));
     await this.prisma.$transaction([
       this.prisma.contactBlock.deleteMany({ where: { ownerId } }),

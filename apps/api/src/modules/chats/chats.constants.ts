@@ -77,30 +77,6 @@ export const CHAT_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/heic'];
 /** CHA-81: AAC (MP4 container) from mobile and Safari, Opus WebM from other browsers. */
 export const CHAT_VOICE_TYPES = ['audio/mp4', 'audio/aac', 'audio/webm'];
 
-/** Error codes from chat.md. */
-export const CHAT_ERRORS = {
-  notFound: 'NOT_FOUND',
-  messageEmpty: 'MESSAGE_EMPTY',
-  messageTooLong: 'MESSAGE_TOO_LONG',
-  photoUnsupported: 'PHOTO_UNSUPPORTED',
-  photoRejected: 'PHOTO_REJECTED',
-  rateLimited: 'RATE_LIMITED',
-  /** CHA-60: the text looks offensive; resend with `confirmed: true`. */
-  confirmRequired: 'CONFIRM_REQUIRED',
-  /** CHA-73: unknown GIF id or one the rating filter refuses. */
-  gifUnavailable: 'GIF_UNAVAILABLE',
-  /** CHA-80..82: wrong type, size, duration or upload. */
-  voiceInvalid: 'VOICE_INVALID',
-  /** CHA-90: older than 15 minutes. */
-  unsendExpired: 'UNSEND_EXPIRED',
-  /** CHA-109: both members have not turned video calls on. */
-  callsLocked: 'CALLS_LOCKED',
-  /** CHA-109: either member is already in a ringing or ongoing call. */
-  callBusy: 'CALL_BUSY',
-} as const;
-
-export type ChatErrorCode = (typeof CHAT_ERRORS)[keyof typeof CHAT_ERRORS];
-
 /** Domain events, emitted after commit. Notifications (NTF-2) and analytics listen. */
 export const CHAT_EVENTS = {
   /** A message became visible to the recipient (text at once, a photo once approved). */

@@ -1,12 +1,12 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
-import { Entitlement, Locale, MemberStatus, SubscriptionTier, TIER_ENTITLEMENTS } from '@repo/core';
+import { Entitlement, Locale, MemberStatus, SubscriptionTier, TIER_ENTITLEMENTS, UserErrorCode } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RateLimiterService } from '@core/rate-limit/rate-limiter.service';
 import { ENTITLEMENT_SERVICE, type EntitlementService } from '@modules/subscriptions/entitlements';
 import { SUBSCRIPTION_EVENTS, type SubscriptionEvent } from '@modules/subscriptions/subscriptions.constants';
-import { UserError } from '../errors/user-error';
-import { USER_ERRORS, USER_EVENTS, type UserLifecycleEvent } from '../users.constants';
+import { UserError } from '../users.errors';
+import { USER_EVENTS, type UserLifecycleEvent } from '../users.constants';
 import { PassportStatus, Place, PLACE_SEARCH_DEFAULT, PLACE_SEARCH_MAX, SetPassportLocationInput } from './dtos/passport.dto';
 import { GEOCODING_PROVIDER, type GeocodingProvider, type GeoPlace } from './geocoding';
 import {
@@ -87,16 +87,16 @@ export class PassportService {
 
   async set(userId: string, input: SetPassportLocationInput): Promise<PassportStatus> {
     const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { status: true } });
-    if (!user || !PASSPORT_STATUSES.includes(user.status)) throw new UserError(USER_ERRORS.onboardingRequired);
-    if (!(await this.entitlements.has(userId, Entitlement.PASSPORT))) throw new UserError(USER_ERRORS.entitlementRequired);
+    if (!user || !PASSPORT_STATUSES.includes(user.status)) throw new UserError(UserErrorCode.ONBOARDING_REQUIRED);
+    if (!(await this.entitlements.has(userId, Entitlement.PASSPORT))) throw new UserError(UserErrorCode.ENTITLEMENT_REQUIRED);
     const place = await this.resolve(input);
-    if (!place) throw new UserError(USER_ERRORS.placeNotFound);
+    if (!place) throw new UserError(UserErrorCode.PLACE_NOT_FOUND);
 
     const current = await this.prisma.passport.findUnique({ where: { userId }, select: { placeId: true } });
     if (current?.placeId !== place.id) {
       // DIS-118: only real moves count; the limiter fails open when Redis is down.
       if (!(await this.rateLimiter.consume(`passport:changes:${userId}`, PASSPORT_CHANGES_PER_DAY, PASSPORT_CHANGE_WINDOW_S))) {
-        throw new UserError(USER_ERRORS.rateLimited);
+        throw new UserError(UserErrorCode.RATE_LIMITED);
       }
       const now = new Date();
       const location = { placeId: place.id, lat: place.lat, lng: place.lng, setAt: now };

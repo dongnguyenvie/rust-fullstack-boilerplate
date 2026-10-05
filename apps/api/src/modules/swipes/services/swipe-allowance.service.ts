@@ -1,8 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { addCalendarDays, dayjs, SWIPE_LIMITS, todayInTimeZone } from '@repo/core';
+import { addCalendarDays, dayjs, SWIPE_LIMITS, todayInTimeZone, SwipeErrorCode } from '@repo/core';
 import { RedisService } from '@core/redis/redis.service';
-import { SwipeError } from '../errors/swipe-error';
-import { SWIPE_ERRORS } from '../swipes.constants';
+import { SwipeError } from '../swipes.errors';
 
 const HOUR_MS = 60 * 60 * 1000;
 const LIKE_WINDOW_MS = SWIPE_LIMITS.likeWindowHours * HOUR_MS;
@@ -134,7 +133,7 @@ export class SwipeAllowanceService {
       ]);
     } catch (error) {
       this.logger.warn(`swipe allowance unavailable: ${(error as Error).message}`);
-      throw new SwipeError(SWIPE_ERRORS.temporarilyUnavailable);
+      throw new SwipeError(SwipeErrorCode.TEMPORARILY_UNAVAILABLE);
     } finally {
       clearTimeout(timer);
     }

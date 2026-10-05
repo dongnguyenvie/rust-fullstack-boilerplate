@@ -1,11 +1,12 @@
 import { createHash } from 'node:crypto';
 import { Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import { ChatErrorCode } from '@repo/core';
 import { RateLimiterService } from '@core/rate-limit/rate-limiter.service';
 import { RedisService } from '@core/redis/redis.service';
-import { CHAT_ERRORS, CHAT_EVENTS, CHAT_LIMITS, MessageKind, type SpamSuspectedEvent } from '../chats.constants';
+import { CHAT_EVENTS, CHAT_LIMITS, MessageKind, type SpamSuspectedEvent } from '../chats.constants';
 import { CALL_LIMITS } from '../calls.constants';
-import { ChatError } from '../errors/chat-error';
+import { ChatError } from '../chats.errors';
 
 const MINUTE_S = 60;
 const HOUR_S = 60 * 60;
@@ -102,6 +103,6 @@ export class ChatLimitsService {
     } catch {
       // Keep the full window.
     }
-    throw new ChatError(CHAT_ERRORS.rateLimited, { retryAfterSeconds });
+    throw new ChatError(ChatErrorCode.RATE_LIMITED, { retryAfterSeconds });
   }
 }

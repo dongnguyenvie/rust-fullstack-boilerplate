@@ -1,6 +1,5 @@
-import { ForbiddenException } from '@nestjs/common';
 import { Args, ID, Int, Mutation, Query, Resolver } from '@nestjs/graphql';
-import { PermissionKey, Privilege } from '@repo/core';
+import { ModerationErrorCode, PermissionKey, Privilege } from '@repo/core';
 import { CurrentUser } from '@core/decorators/current-user.decorator';
 import { PoliciesGuard } from '@core/guards/policies.guard';
 import { ClientMetaParam } from '../auth/decorators/client-meta.decorator';
@@ -28,6 +27,7 @@ import {
   ReviewPhotoInput,
 } from './dtos/moderation.dto';
 import { ModerationActionType, QueueItemType, ReportDecision } from './moderation.constants';
+import { ModerationError } from './moderation.errors';
 import { FlagQueueService } from './services/flag-queue.service';
 import { ModerationActionsService } from './services/moderation-actions.service';
 import { PhotoScreeningService } from './services/photo-screening.service';
@@ -63,7 +63,7 @@ function has(user: StaffPrincipal, key: PermissionKey): boolean {
 }
 
 function demand(user: StaffPrincipal, key: PermissionKey): void {
-  if (!has(user, key)) throw new ForbiddenException('Missing required permission');
+  if (!has(user, key)) throw new ModerationError(ModerationErrorCode.PERMISSION_REQUIRED);
 }
 
 @Resolver()

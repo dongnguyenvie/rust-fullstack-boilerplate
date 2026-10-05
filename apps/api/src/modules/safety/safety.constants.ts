@@ -146,18 +146,6 @@ export const CONTACT_BLOCK_RULES = {
   indexBatch: 500,
 } as const;
 
-export const SAFETY_ERRORS = {
-  notFound: 'NOT_FOUND',
-  invalidTarget: 'INVALID_TARGET',
-  detailsRequired: 'DETAILS_REQUIRED',
-  rateLimited: 'RATE_LIMITED',
-  /** SAF-56. */
-  pepperOutdated: 'PEPPER_OUTDATED',
-  /** SAF-50. */
-  invalidHashes: 'INVALID_HASHES',
-} as const;
-export type SafetyErrorCode = (typeof SAFETY_ERRORS)[keyof typeof SAFETY_ERRORS];
-
 /** Domain events, emitted after commit. Moderation, notifications and analytics listen. */
 export const SAFETY_EVENTS = {
   blocked: 'safety.blocked',

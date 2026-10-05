@@ -23,13 +23,6 @@ export enum MatchEndedReason {
   EXPIRED = 'expired',
 }
 
-export const MATCH_ERRORS = {
-  notFound: 'NOT_FOUND',
-  entitlementRequired: 'ENTITLEMENT_REQUIRED',
-  extendNotAllowed: 'EXTEND_NOT_ALLOWED',
-} as const;
-export type MatchErrorCode = (typeof MATCH_ERRORS)[keyof typeof MATCH_ERRORS];
-
 /** MAT-22: matches per page. */
 export const MATCHES_PAGE_SIZE = 30;
 export const MATCHES_PAGE_MAX = 50;

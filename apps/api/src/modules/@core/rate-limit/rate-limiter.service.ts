@@ -28,4 +28,14 @@ export class RateLimiterService {
       return true;
     }
   }
+
+  /** Seconds until the window of `key` resets; `windowS` when unknown (no TTL, or Redis down). */
+  async retryAfter(key: string, windowS: number): Promise<number> {
+    try {
+      const ttl = await this.redis.getClient().ttl(key);
+      return ttl > 0 ? ttl : windowS;
+    } catch {
+      return windowS;
+    }
+  }
 }

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { EntitlementSource, SubscriptionTier } from '@repo/core';
+import { EntitlementSource, SubscriptionTier, SubscriptionErrorCode } from '@repo/core';
 import { Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import type { ClientMeta } from '../../auth/services/session.service';
@@ -8,8 +8,7 @@ import { AdminAuditAction, AdminAuditEntity } from '../../admin/admin-audit-voca
 import { CodeAttemptsService } from '../code-attempts.service';
 import { EntitlementGrantsService } from '../entitlement-grants.service';
 import { SubscriptionEntitlementService } from '../entitlements';
-import { SUBSCRIPTION_ERRORS } from '../subscriptions.constants';
-import { SubscriptionError } from '../subscriptions.error';
+import { SubscriptionError } from '../subscriptions.errors';
 import { CreatePromoCodeInput, PromoCodeOutput } from './promo-code.dto';
 
 const normalise = (code: string) => code.trim().toUpperCase();
@@ -39,7 +38,7 @@ export class PromoCodesService {
       (promo.expiresAt && promo.expiresAt <= now) ||
       (promo.maxRedemptions !== null && promo.redeemedCount >= promo.maxRedemptions)
     ) {
-      throw new SubscriptionError(SUBSCRIPTION_ERRORS.promoCodeInvalid);
+      throw new SubscriptionError(SubscriptionErrorCode.PROMO_CODE_INVALID);
     }
     const before = await this.entitlements.planFromDatabase(userId);
     try {
@@ -53,7 +52,7 @@ export class PromoCodesService {
           },
           data: { redeemedCount: { increment: 1 } },
         });
-        if (!taken.count) throw new SubscriptionError(SUBSCRIPTION_ERRORS.promoCodeInvalid);
+        if (!taken.count) throw new SubscriptionError(SubscriptionErrorCode.PROMO_CODE_INVALID);
         const entitlementId = await this.grants.grant(
           userId,
           promo.plan as SubscriptionTier,
@@ -65,7 +64,7 @@ export class PromoCodesService {
       });
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-        throw new SubscriptionError(SUBSCRIPTION_ERRORS.promoCodeAlreadyRedeemed);
+        throw new SubscriptionError(SubscriptionErrorCode.PROMO_CODE_ALREADY_REDEEMED);
       }
       throw error;
     }
@@ -109,7 +108,7 @@ export class PromoCodesService {
       return toOutput(row);
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-        throw new SubscriptionError(SUBSCRIPTION_ERRORS.promoCodeInvalid);
+        throw new SubscriptionError(SubscriptionErrorCode.PROMO_CODE_INVALID);
       }
       throw error;
     }

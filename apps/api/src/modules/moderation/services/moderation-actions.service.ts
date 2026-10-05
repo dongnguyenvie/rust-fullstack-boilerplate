@@ -3,7 +3,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import type { Queue } from 'bullmq';
-import { MemberStatus } from '@repo/core';
+import { MemberStatus, ModerationErrorCode } from '@repo/core';
 import type { BanEntry, ModerationAction, Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { JOB_NAMES, QUEUE_NAMES } from '@modules/@queue/core';
@@ -21,18 +21,8 @@ import {
   ModerationNotice,
   RemoveBanEntryInput,
 } from '../dtos/moderation.dto';
-import { ModerationError } from '../errors/moderation-error';
-import {
-  BanEntryKind,
-  CLEARABLE_COLUMN,
-  ClearableField,
-  MODERATION_ERRORS,
-  MODERATION_EVENTS,
-  MODERATION_RULES,
-  ModerationActionType,
-  type EndSuspensionJob,
-  type ModerationActionEvent,
-} from '../moderation.constants';
+import { ModerationError } from '../moderation.errors';
+import { BanEntryKind, CLEARABLE_COLUMN, ClearableField, MODERATION_EVENTS, MODERATION_RULES, ModerationActionType, type EndSuspensionJob, type ModerationActionEvent } from '../moderation.constants';
 import { decodeOffset, encodeOffset } from '../moderation.cursor';
 import { ModerationBanListChecker } from './ban-list-checker';
 
@@ -86,13 +76,13 @@ export class ModerationActionsService {
   ): Promise<ModerationActionOutput> {
     const note = input.note?.trim() ?? '';
     const reason = input.reason?.trim() ?? '';
-    if (note.length < MODERATION_RULES.noteMin) throw new ModerationError(MODERATION_ERRORS.noteRequired);
-    if (!reason) throw new ModerationError(MODERATION_ERRORS.reasonRequired);
+    if (note.length < MODERATION_RULES.noteMin) throw new ModerationError(ModerationErrorCode.NOTE_REQUIRED);
+    if (!reason) throw new ModerationError(ModerationErrorCode.REASON_REQUIRED);
     if (input.type === ModerationActionType.SUSPEND && !input.days) {
-      throw new ModerationError(MODERATION_ERRORS.invalidDuration);
+      throw new ModerationError(ModerationErrorCode.INVALID_DURATION);
     }
     const field = input.type === ModerationActionType.CLEAR_CONTENT ? (input.field ?? null) : null;
-    if (input.type === ModerationActionType.CLEAR_CONTENT && !field) throw new ModerationError(MODERATION_ERRORS.fieldRequired);
+    if (input.type === ModerationActionType.CLEAR_CONTENT && !field) throw new ModerationError(ModerationErrorCode.FIELD_REQUIRED);
 
     const now = new Date();
     const { action, before, after } = await this.prisma.$transaction(async (tx) => {
@@ -100,11 +90,11 @@ export class ModerationActionsService {
         where: { id: input.userId },
         select: { status: true, suspendedUntil: true, deletedAt: true, purgedAt: true, statusBeforeDeletion: true, onboardingCompletedAt: true },
       });
-      if (!user || user.purgedAt) throw new ModerationError(MODERATION_ERRORS.notFound);
+      if (!user || user.purgedAt) throw new ModerationError(ModerationErrorCode.NOT_FOUND);
       // A pending deletion keeps its status in `statusBeforeDeletion` (ACC-62); a sanction lands there.
       const current = user.deletedAt ? (user.statusBeforeDeletion ?? MemberStatus.ACTIVE) : user.status;
       if (input.type === ModerationActionType.SUSPEND && current === MemberStatus.BANNED) {
-        throw new ModerationError(MODERATION_ERRORS.invalidTarget);
+        throw new ModerationError(ModerationErrorCode.INVALID_TARGET);
       }
 
       const expiresAt =
@@ -394,7 +384,7 @@ export class ModerationActionsService {
   async removeBanEntry(actorId: string, input: RemoveBanEntryInput, meta: ClientMeta): Promise<boolean> {
     await this.prisma.$transaction(async (tx) => {
       const row = await tx.banEntry.findUnique({ where: { id: input.id } });
-      if (!row) throw new ModerationError(MODERATION_ERRORS.notFound);
+      if (!row) throw new ModerationError(ModerationErrorCode.NOT_FOUND);
       await tx.banEntry.delete({ where: { id: row.id } });
       await this.audit.record(
         {

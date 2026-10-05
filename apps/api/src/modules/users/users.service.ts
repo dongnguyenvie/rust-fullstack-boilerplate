@@ -2,26 +2,19 @@ import { isPhoneUserEmail } from '@modules/auth/utils/email.util';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { Gender, Locale, MAX_MEMBER_AGE, MemberStatus, MIN_MEMBER_AGE, OnboardingStep } from '@repo/core';
+import { Gender, Locale, MAX_MEMBER_AGE, MemberStatus, MIN_MEMBER_AGE, OnboardingStep, UserErrorCode } from '@repo/core';
 import type { User } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { ConsentService } from '@modules/auth/services/consent.service';
 import { PhotosService, PhotoModerationStatus, PHOTOS_MIN } from '@modules/photos';
 import { fromDateOnly, toDateOnly } from '@modules/@shared/utils/date.util';
 import { assertNoContactInfo } from '@modules/@shared/validators/no-contact-info.validator';
-import { UserError } from './errors/user-error';
+import { UserError } from './users.errors';
 import { Me, OnboardingStatus } from './dtos/me.dto';
 import { UpdateLocationInput, UpdateOnboardingInput } from './dtos/onboarding.input';
 import { AccountDeletionService } from './services/account-deletion.service';
 import { UnderageBlockService } from './services/underage-block.service';
-import {
-  FIRST_NAME_MAX,
-  FIRST_NAME_PATTERN,
-  LOCATION_THROTTLE_BYPASS_KM,
-  USER_ERRORS,
-  USER_EVENTS,
-  type UserLifecycleEvent,
-} from './users.constants';
+import { FIRST_NAME_MAX, FIRST_NAME_PATTERN, LOCATION_THROTTLE_BYPASS_KM, USER_EVENTS, type UserLifecycleEvent } from './users.constants';
 
 /** Default for `USERS_LOCATION_MIN_INTERVAL_S` (PRO-10: at most once per 15 min). */
 const LOCATION_MIN_INTERVAL_S = 15 * 60;
@@ -74,15 +67,15 @@ export class UsersService {
    */
   async confirmBirthday(userId: string, birthday: string): Promise<Me> {
     const user = await this.member(userId);
-    if (user.birthdayConfirmedAt) throw new UserError(USER_ERRORS.birthdayLocked);
+    if (user.birthdayConfirmedAt) throw new UserError(UserErrorCode.BIRTHDAY_LOCKED);
 
     const age = ageOn(birthday, new Date());
-    if (age < 0 || age > MAX_MEMBER_AGE) throw new UserError(USER_ERRORS.invalidBirthday);
+    if (age < 0 || age > MAX_MEMBER_AGE) throw new UserError(UserErrorCode.INVALID_BIRTHDAY);
 
     const identities = await this.prisma.identity.findMany({ where: { userId } });
     if (age < MIN_MEMBER_AGE || (await this.underage.isBlocked(identities))) {
       await this.deletion.deleteUnderage(userId, identities);
-      throw new UserError(USER_ERRORS.underage);
+      throw new UserError(UserErrorCode.UNDERAGE);
     }
 
     // The where clause makes a concurrent second confirm a no-op instead of a change.
@@ -90,7 +83,7 @@ export class UsersService {
       where: { id: userId, birthdayConfirmedAt: null },
       data: { birthday: fromDateOnly(birthday), birthdayConfirmedAt: new Date() },
     });
-    if (!count) throw new UserError(USER_ERRORS.birthdayLocked);
+    if (!count) throw new UserError(UserErrorCode.BIRTHDAY_LOCKED);
     return this.me(userId);
   }
 
@@ -101,7 +94,7 @@ export class UsersService {
   async updateLocation(userId: string, input: UpdateLocationInput): Promise<Me> {
     const { lat, lng } = input;
     if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
-      throw new UserError(USER_ERRORS.invalidLocation);
+      throw new UserError(UserErrorCode.INVALID_LOCATION);
     }
     const timeZone = input.timeZone && isTimeZone(input.timeZone) ? input.timeZone : undefined;
     const user = await this.member(userId);
@@ -132,10 +125,10 @@ export class UsersService {
 
     const status = await this.onboardingStatus(user);
     if (status.nextStep !== OnboardingStep.DONE) {
-      throw new UserError(USER_ERRORS.onboardingIncomplete, { nextStep: status.nextStep });
+      throw new UserError(UserErrorCode.ONBOARDING_INCOMPLETE, { nextStep: status.nextStep });
     }
     if (!(await this.consents.hasCurrent(userId))) {
-      throw new UserError(USER_ERRORS.onboardingIncomplete, { consentRequired: true });
+      throw new UserError(UserErrorCode.ONBOARDING_INCOMPLETE, { consentRequired: true });
     }
 
     const { count } = await this.prisma.user.updateMany({
@@ -173,7 +166,7 @@ export class UsersService {
   /** The caller's own row; a deleted or purged account answers NOT_FOUND (its sessions are revoked anyway). */
   private async member(userId: string): Promise<User> {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
-    if (!user || user.status === MemberStatus.DELETED) throw new UserError(USER_ERRORS.notFound);
+    if (!user || user.status === MemberStatus.DELETED) throw new UserError(UserErrorCode.NOT_FOUND);
     return user;
   }
 
@@ -182,7 +175,7 @@ export class UsersService {
     const name = raw.trim().replace(/\s+/g, ' ').normalize('NFC');
     const length = [...name].length;
     if (length < 1 || length > FIRST_NAME_MAX || !FIRST_NAME_PATTERN.test(name)) {
-      throw new UserError(USER_ERRORS.invalidFirstName);
+      throw new UserError(UserErrorCode.INVALID_FIRST_NAME);
     }
     assertNoContactInfo(name, 'firstName');
     return name;

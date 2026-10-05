@@ -13,11 +13,6 @@ export enum NotificationType {
   VERIFICATION_DECIDED = 'verification_decided',
 }
 
-export const NOTIFICATION_ERRORS = {
-  invalidToken: 'INVALID_PUSH_TOKEN',
-} as const;
-export type NotificationErrorCode = (typeof NOTIFICATION_ERRORS)[keyof typeof NOTIFICATION_ERRORS];
-
 export const NOTIFICATION_LIMITS = {
   /** NTF-3: message pushes in one conversation inside this window collapse into one. */
   messageCollapseWindowS: 60,
@@ -34,7 +29,6 @@ export const NOTIFICATION_LIMITS = {
   /** CHA-116: an incoming call push is useless once the ring is over. */
   incomingCallTtlS: 30,
 } as const;
-
 
 export const ANDROID_CHANNELS = {
   matches: 'matches',

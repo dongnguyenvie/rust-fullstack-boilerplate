@@ -1,14 +1,13 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
-import { BOOST_RULES, BoostSource, ConsumableKind, dayjs, MemberStatus, QuotaKind, SwipeAction } from '@repo/core';
+import { BOOST_RULES, BoostSource, ConsumableKind, dayjs, MemberStatus, QuotaKind, SwipeAction, DiscoveryErrorCode } from '@repo/core';
 import type { Boost } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { BalanceService } from '@modules/subscriptions/consumables/balance.service';
 import { ENTITLEMENT_SERVICE, type EntitlementService } from '@modules/subscriptions/entitlements';
 import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.constants';
 import { BoostRun, BoostStatus } from './dtos/boost.dto';
-import { DISCOVERY_ERRORS } from './discovery.constants';
-import { DiscoveryError } from './discovery.error';
+import { DiscoveryError } from './discovery.errors';
 
 const BOOST_MS = BOOST_RULES.durationMinutes * 60 * 1000;
 
@@ -50,7 +49,7 @@ export class BoostService {
   /** DIS-101: one Boost at a time, from this month's plan allowance; locked per member. */
   async activate(userId: string): Promise<BoostStatus> {
     const user = await this.member(userId);
-    if (user.status === MemberStatus.PAUSED) throw new DiscoveryError(DISCOVERY_ERRORS.profilePaused);
+    if (user.status === MemberStatus.PAUSED) throw new DiscoveryError(DiscoveryErrorCode.PROFILE_PAUSED);
     const allowance = await this.allowance(userId);
 
     await this.prisma.$transaction(async (tx) => {
@@ -58,13 +57,13 @@ export class BoostService {
       const now = new Date();
       const period = localMonth(user.timeZone, now);
       const running = await tx.boost.findFirst({ where: { userId, startsAt: { lte: now }, endsAt: { gt: now } }, select: { id: true } });
-      if (running) throw new DiscoveryError(DISCOVERY_ERRORS.boostActive);
+      if (running) throw new DiscoveryError(DiscoveryErrorCode.BOOST_ACTIVE);
       const spent = await tx.boost.count({ where: { userId, source: BoostSource.PLAN, period } });
       // SUB-44: the plan's monthly allowance first, then the purchased balance.
       let source = BoostSource.PLAN;
       if (spent >= allowance) {
         if (!(await this.balances.spend(userId, ConsumableKind.BOOSTS, period, tx))) {
-          throw new DiscoveryError(DISCOVERY_ERRORS.noBoostsLeft, {
+          throw new DiscoveryError(DiscoveryErrorCode.NO_BOOSTS_LEFT, {
             resetsAt: allowance > 0 ? nextMonthStart(user.timeZone, period).toISOString() : null,
           });
         }
@@ -114,7 +113,7 @@ export class BoostService {
 
   private async member(userId: string) {
     const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { status: true, timeZone: true } });
-    if (!user || user.status === MemberStatus.ONBOARDING) throw new DiscoveryError(DISCOVERY_ERRORS.onboardingRequired);
+    if (!user || user.status === MemberStatus.ONBOARDING) throw new DiscoveryError(DiscoveryErrorCode.ONBOARDING_REQUIRED);
     return user;
   }
 

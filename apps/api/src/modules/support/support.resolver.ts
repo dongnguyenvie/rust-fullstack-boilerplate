@@ -36,12 +36,11 @@ export class SupportResolver {
     @ClientMetaParam() meta: ClientMeta,
   ): Promise<SupportRequestOutput> {
     const subject = user ? `user:${user.id}` : `ip:${meta.ip ?? 'unknown'}`;
-    const allowed = await this.rateLimiter.consume(
-      `rl:support.submit:${hashToMd5(subject)}`,
-      SUPPORT_RATE_LIMIT.max,
-      SUPPORT_RATE_LIMIT.windowSeconds,
-    );
-    if (!allowed) throw new TooManyRequestsException('Too many support requests today. Please try again tomorrow.');
+    const key = `rl:support.submit:${hashToMd5(subject)}`;
+    const allowed = await this.rateLimiter.consume(key, SUPPORT_RATE_LIMIT.max, SUPPORT_RATE_LIMIT.windowSeconds);
+    if (!allowed) {
+      throw new TooManyRequestsException(await this.rateLimiter.retryAfter(key, SUPPORT_RATE_LIMIT.windowSeconds));
+    }
     return this.support.submit(user?.id ?? null, input);
   }
 

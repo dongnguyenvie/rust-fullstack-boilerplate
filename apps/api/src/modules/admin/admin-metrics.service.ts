@@ -1,10 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import { PermissionKey, type DevicePlatform } from '@repo/core';
+import { PermissionKey, type DevicePlatform, AdminErrorCode } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { addDays, daysBetween, eachDateOnly, fromDateOnly, toDateOnly, todayInZone } from '@modules/@shared/utils/date.util';
 import { AdminAccessService } from './admin-access.service';
 import type { AdminPrincipal } from './admin-auth.service';
-import { AdminError, AdminErrorCode } from './admin-error';
+import { AdminError } from './admin.errors';
 import {
   AdminMetric,
   METRIC_AGGREGATION,

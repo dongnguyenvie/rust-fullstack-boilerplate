@@ -25,12 +25,5 @@ export const APP_CONFIG_CACHE_KEY = 'app-config:current';
 export const APP_CONFIG_CACHE_TAG = 'app-config';
 export const APP_CONFIG_CACHE_TTL_S = 60;
 
-/** APP-26: stable `code` of the two client-blocking refusals. */
-export const APP_CONFIG_ERRORS = {
-  upgradeRequired: 'UPGRADE_REQUIRED',
-  maintenance: 'MAINTENANCE',
-  invalidVersion: 'INVALID_VERSION',
-} as const;
-
 /** Operations that stay open during maintenance and for outdated builds (the app must be able to explain itself). */
 export const APP_STATUS_EXEMPT_OPERATIONS = new Set(['appStatus', 'legalDocument', 'legalDocumentVersions']);

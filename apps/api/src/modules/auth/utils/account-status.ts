@@ -1,5 +1,5 @@
 import { AuthErrorCode, MemberStatus } from '@repo/core';
-import { AuthError } from '../errors/auth-error';
+import { AuthError } from '../auth.errors';
 
 export const DELETION_GRACE_DAYS = 30;
 
