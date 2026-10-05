@@ -73,7 +73,7 @@ function open(event: RowClickedEvent<AuditLogRow>) {
 </script>
 
 <template>
-  <section class="mx-auto w-full max-w-7xl space-y-4">
+  <section class="w-full space-y-4">
     <h1 class="text-2xl font-extrabold">{{ $t('pages.admin.auditLog.title') }}</h1>
 
     <form class="flex flex-wrap items-end gap-3" @submit.prevent="search">

@@ -71,7 +71,7 @@ function open(event: RowClickedEvent<AdminUserRow>) {
 </script>
 
 <template>
-  <section class="mx-auto w-full max-w-7xl space-y-4">
+  <section class="w-full space-y-4">
     <h1 class="text-2xl font-extrabold">{{ $t('pages.admin.users.title') }}</h1>
 
     <div class="flex flex-wrap items-center gap-3">

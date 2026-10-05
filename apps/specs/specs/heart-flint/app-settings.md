@@ -21,6 +21,12 @@ Phase: 🟢 MVP.
 | APP-7 | The web app uses the same keys, `/` is English, `/vi/...` is Vietnamese for public pages. |
 | APP-7a | Mobile Settings → Language switches i18next at once, stores the choice on the device and calls `updateLocale` (best effort: offline, the device choice still applies). Settings also has the "Help improve the app" switch, which calls `setAnalyticsConsent` (ENG-11), and shows the app version and build at the bottom. |
 
+## Appearance (web)
+
+| Rule | Value |
+|---|---|
+| APP-3a | Light, dark or "same as device". The default is light. Settings → Appearance on the member app (every width) sets it; the desktop rail, the admin header, the public header and the sign-in header have a light / dark toggle for the same preference. It is kept on the device only (`nuxt-color-mode` in localStorage) and applies to public, member and admin pages alike. |
+
 ## Legal pages
 
 | Document | Slug | Where |

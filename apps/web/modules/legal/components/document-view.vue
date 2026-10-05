@@ -64,7 +64,7 @@ usePublicSeo(() => ({
       v-html="html"
     />
 
-    <Card v-else-if="status !== 'pending'" class="mt-8 rounded-2xl">
+    <Card v-else-if="status !== 'pending'" class="mt-8 py-0">
       <SharedEmptyState
         :icon="FileText"
         :title="$t(error ? 'legal.loadFailedTitle' : 'legal.missingTitle')"

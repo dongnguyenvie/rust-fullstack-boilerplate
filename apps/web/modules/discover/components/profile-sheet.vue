@@ -34,7 +34,7 @@ const actions = [
       <SheetDescription class="sr-only">{{ $t('discover.keys.profileHint') }}</SheetDescription>
       <SafetyActionsMenu
         v-if="profile"
-        class="absolute left-3 top-3 z-10 bg-background/80 backdrop-blur"
+        class="absolute right-14 top-3 z-10 size-9 bg-background/80 backdrop-blur"
         :target="{ userId: profile.userId, name: profile.firstName ?? null, context: ReportContext.PROFILE }"
         @select="open = false"
       />

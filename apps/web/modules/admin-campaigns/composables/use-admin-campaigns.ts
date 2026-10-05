@@ -1,3 +1,4 @@
+import type { SoftBadge } from '~/components/ui/badge';
 import {
   AdminCampaignsDocument,
   CampaignSegment,
@@ -6,7 +7,6 @@ import {
   type CampaignInput,
 } from '~/graphql/graphql';
 import { adminRequest, type AdminOperationError } from '~/modules/admin/admin-client';
-import { pill } from '~/modules/admin/admin-status';
 
 export type AdminCampaignRow = AdminCampaignFieldsFragment;
 
@@ -15,12 +15,12 @@ export const CAMPAIGN_SEGMENTS = Object.values(CampaignSegment);
 /** MKT-11: only a draft is edited; a scheduled one can still be cancelled. */
 export const isEditable = (campaign: Pick<AdminCampaignRow, 'status'> | null) => !campaign || campaign.status === CampaignStatus.DRAFT;
 
-export const STATUS_VARIANT: Record<CampaignStatus, ReturnType<typeof pill>> = {
-  [CampaignStatus.DRAFT]: pill('muted'),
-  [CampaignStatus.SCHEDULED]: pill('warning'),
-  [CampaignStatus.SENDING]: pill('plum'),
-  [CampaignStatus.SENT]: pill('success'),
-  [CampaignStatus.CANCELLED]: pill('danger'),
+export const STATUS_VARIANT: Record<CampaignStatus, SoftBadge> = {
+  [CampaignStatus.DRAFT]: { variant: 'soft', tone: 'muted' },
+  [CampaignStatus.SCHEDULED]: { variant: 'soft', tone: 'warning' },
+  [CampaignStatus.SENDING]: { variant: 'soft', tone: 'plum' },
+  [CampaignStatus.SENT]: { variant: 'soft', tone: 'success' },
+  [CampaignStatus.CANCELLED]: { variant: 'soft', tone: 'danger' },
 };
 
 /** The editor form; empty optional fields go to the API as null. */

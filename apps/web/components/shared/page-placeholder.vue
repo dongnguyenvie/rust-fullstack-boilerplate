@@ -16,9 +16,9 @@ useHead({ title: () => `${title.value} · ${t('brand.name')}` });
 </script>
 
 <template>
-  <section class="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
+  <section class="w-full">
     <h1 class="text-2xl font-extrabold tracking-tight text-foreground">{{ title }}</h1>
-    <Card class="mt-6 rounded-2xl">
+    <Card class="mt-6 py-0">
       <SharedEmptyState
         :icon="icon"
         :title="$t(`pages.${pageKey}.emptyTitle`)"

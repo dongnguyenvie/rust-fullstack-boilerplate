@@ -48,13 +48,14 @@ const hiddenPhotos = computed(() => photos.photos.value.length - (preview.value?
     </header>
 
     <SharedLoadError v-if="failed" @retry="load" />
-    <Skeleton v-else-if="!preview" class="mx-auto aspect-[3/4] w-full max-w-sm rounded-3xl" />
+    <Skeleton v-else-if="!preview" class="mx-auto aspect-[3/4] w-full max-w-sm rounded-[1.625rem]" />
     <template v-else>
       <p v-if="hiddenPhotos > 0" class="rounded-lg bg-muted p-3 text-sm">
         {{ $t('profile.previewHiddenPhotos', { count: hiddenPhotos }, hiddenPhotos) }}
       </p>
       <div class="grid items-start gap-8 lg:grid-cols-2">
-        <div class="mx-auto w-full max-w-sm" :class="{ 'hidden lg:block': fullOpen }">
+        <!-- The card stays in view while the full profile next to it scrolls (QA-20). -->
+        <div class="mx-auto w-full max-w-sm lg:sticky lg:top-6" :class="{ 'hidden lg:block': fullOpen }">
           <ProfileCard v-model:photo-index="cardPhoto" :profile="preview" @open="fullOpen = true" />
         </div>
         <div class="relative mx-auto w-full max-w-sm" :class="fullOpen ? 'block' : 'hidden lg:block'">

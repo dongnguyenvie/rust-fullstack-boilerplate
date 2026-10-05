@@ -6,7 +6,7 @@ defineProps<{ status: MemberStatus }>();
 </script>
 
 <template>
-  <Badge :variant="MEMBER_STATUS_BADGE[status].variant" :class="MEMBER_STATUS_BADGE[status].class">
+  <Badge v-bind="MEMBER_STATUS_BADGE[status]">
     {{ $t(`admin.memberStatus.${status}`) }}
   </Badge>
 </template>

@@ -264,35 +264,37 @@ function onDragOver(event: DragEvent) {
           </Avatar>
           <span class="truncate text-[15px] font-bold">{{ name }}</span>
         </NuxtLink>
-        <Button
-          v-if="videoCalls?.unlocked"
-          variant="outline"
-          size="icon"
-          class="ml-auto size-9.5 shrink-0 text-soft-foreground"
-          :disabled="starting || !!calls.session.value"
-          :aria-label="$t('calls.start', { name })"
-          :title="$t('calls.start', { name })"
-          @click="startCall"
-        >
-          <Video class="size-[1.125rem]" />
-        </Button>
-        <SafetyActionsMenu
-          class="shrink-0"
-          :class="{ 'ml-auto': !videoCalls?.unlocked }"
-          :target="{
-            userId: chat.conversation.value.otherUserId,
-            name: other?.firstName ?? null,
-            context: ReportContext.CHAT,
-            conversationId,
-            leaveTo: ROUTES.app.chats,
-          }"
-        >
-          <DropdownMenuItem :disabled="switching" @select.prevent="setVideoCalls(!videoCalls?.mine)">
-            <Video class="size-4" />
-            <span class="flex-1">{{ $t('calls.switch') }}</span>
-            <Switch :model-value="!!videoCalls?.mine" class="pointer-events-none" tabindex="-1" aria-hidden="true" />
-          </DropdownMenuItem>
-        </SafetyActionsMenu>
+        <!-- A wrapper carries ml-auto: SafetyActionsMenu renders no element of its own, so a class on it is dropped. -->
+        <div class="ml-auto flex shrink-0 items-center gap-2.5">
+          <Button
+            v-if="videoCalls?.unlocked"
+            variant="outline"
+            size="icon"
+            class="size-9.5 shrink-0 text-soft-foreground"
+            :disabled="starting || !!calls.session.value"
+            :aria-label="$t('calls.start', { name })"
+            :title="$t('calls.start', { name })"
+            @click="startCall"
+          >
+            <Video class="size-[1.125rem]" />
+          </Button>
+          <SafetyActionsMenu
+            class="shrink-0"
+            :target="{
+              userId: chat.conversation.value.otherUserId,
+              name: other?.firstName ?? null,
+              context: ReportContext.CHAT,
+              conversationId,
+              leaveTo: ROUTES.app.chats,
+            }"
+          >
+            <DropdownMenuItem :disabled="switching" @select.prevent="setVideoCalls(!videoCalls?.mine)">
+              <Video class="size-4" />
+              <span class="flex-1">{{ $t('calls.switch') }}</span>
+              <Switch :model-value="!!videoCalls?.mine" class="pointer-events-none" tabindex="-1" aria-hidden="true" />
+            </DropdownMenuItem>
+          </SafetyActionsMenu>
+        </div>
       </template>
       <Skeleton v-else class="h-10 w-40 rounded-full" />
     </header>

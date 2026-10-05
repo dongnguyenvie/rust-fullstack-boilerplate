@@ -90,7 +90,7 @@ async function send() {
 </script>
 
 <template>
-  <Card class="w-full max-w-md rounded-2xl">
+  <Card class="w-full max-w-md">
     <template v-if="pendingAppeal">
       <CardHeader class="text-center">
         <CardTitle class="font-display text-[1.625rem] leading-tight font-bold">

@@ -1877,6 +1877,12 @@
   },
   "settings": {
     "title": "Settings",
+    "appearance": {
+      "title": "Appearance",
+      "light": "Light",
+      "dark": "Dark",
+      "system": "Same as device"
+    },
     "language": {
       "title": "Language",
       "saveFailed": "Changed on this device, but it couldn't be saved to your account."
@@ -2125,7 +2131,8 @@
         "name": "Plus",
         "perk1": "Unlimited likes",
         "perk2": "5 super likes a day",
-        "perk3": "Rewind your last swipe"
+        "perk3": "Rewind your last swipe",
+        "perk4": "Passport: swipe in another city"
       },
       "gold": {
         "name": "Gold",
@@ -2142,7 +2149,8 @@
       }
     },
     "upsell": {
-      "scan": "Scan the code with your phone, or tap a badge on your phone. Subscriptions are bought in the app only.",
+      "scan": "Scan a code with your phone, or open a store link on your phone.",
+      "appOnly": "Subscriptions are bought in the Heart Flint app only.",
       "close": "Not now",
       "like_limit": {
         "title": "Want unlimited likes?",

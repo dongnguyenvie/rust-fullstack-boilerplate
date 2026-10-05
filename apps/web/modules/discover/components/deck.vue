@@ -205,7 +205,7 @@ async function shareLocation() {
 
 <template>
   <div class="flex flex-col items-center gap-4">
-    <Skeleton v-if="deck.status.value === 'loading'" class="aspect-[3/4] w-full max-w-sm rounded-3xl" />
+    <Skeleton v-if="deck.status.value === 'loading'" class="aspect-[3/4] w-full max-w-sm rounded-[1.625rem]" />
 
     <SharedLoadError v-else-if="deck.status.value === 'error'" @retry="deck.load" />
 
@@ -267,7 +267,7 @@ async function shareLocation() {
         </p>
       </section>
 
-      <Skeleton v-else-if="deck.loadingMore.value" class="aspect-[3/4] w-full max-w-sm rounded-3xl" />
+      <Skeleton v-else-if="deck.loadingMore.value" class="aspect-[3/4] w-full max-w-sm rounded-[1.625rem]" />
 
       <SharedLoadError v-else-if="!deck.exhausted.value" @retry="deck.load" />
 

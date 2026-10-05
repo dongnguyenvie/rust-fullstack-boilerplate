@@ -73,7 +73,7 @@ async function leave() {
 </script>
 
 <template>
-  <Card class="w-full max-w-sm rounded-2xl">
+  <Card class="w-full max-w-sm">
     <template v-if="underage">
       <CardHeader class="text-center">
         <CardTitle class="font-display text-[1.625rem] leading-tight font-bold">{{ $t('onboarding.underage.title') }}</CardTitle>
@@ -87,7 +87,7 @@ async function leave() {
     </template>
 
     <template v-else-if="!loaded || state.done.value">
-      <CardContent class="flex flex-col gap-4 py-10">
+      <CardContent class="flex flex-col gap-4 py-4">
         <Skeleton class="h-6 w-2/3" />
         <Skeleton class="h-11 w-full" />
         <Skeleton class="h-11 w-full" />

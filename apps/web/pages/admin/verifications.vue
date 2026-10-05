@@ -69,7 +69,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
 </script>
 
 <template>
-  <section class="mx-auto w-full max-w-5xl space-y-4">
+  <section class="w-full space-y-4">
     <div>
       <h1 class="text-2xl font-extrabold">{{ $t('pages.admin.verifications.title') }}</h1>
       <p class="text-sm text-muted-foreground">{{ $t('admin.queues.verification.shortcuts') }}</p>

@@ -194,7 +194,7 @@ const field = (name: LocalizedField, value: CampaignLocale) => `${name}${suffix(
 </script>
 
 <template>
-  <section class="mx-auto w-full max-w-5xl space-y-4">
+  <section class="w-full max-w-5xl space-y-4">
     <NuxtLink :to="ROUTES.admin.campaigns" class="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline">
       <ArrowLeft class="size-4" />{{ $t('pages.admin.campaigns.title') }}
     </NuxtLink>

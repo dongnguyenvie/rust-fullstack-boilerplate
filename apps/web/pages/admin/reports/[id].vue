@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { pill } from '~/modules/admin/admin-status';
 import { PermissionKey } from '@repo/core';
 import { ArrowLeft, ChevronDown, ChevronRight, Loader2 } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
@@ -92,7 +91,7 @@ const reasonLabels = (reasons: string[]) => reasons.map((reason) => t(`safety.re
 </script>
 
 <template>
-  <section class="mx-auto w-full max-w-6xl space-y-4">
+  <section class="w-full space-y-4">
     <NuxtLink
       :to="{ path: ROUTES.admin.reports, query: { reason: reasonFilter ?? undefined } }"
       class="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
@@ -112,13 +111,13 @@ const reasonLabels = (reasons: string[]) => reasons.map((reason) => t(`safety.re
             {{ $t('admin.queues.report.heading', { name: targetName }) }}
           </h1>
           <div class="flex flex-wrap items-center gap-2">
-            <Badge v-bind="pill(report.status === ReportStatus.ACTIONED ? 'success' : report.status === ReportStatus.DISMISSED ? 'muted' : 'warning')">
+            <Badge variant="soft" :tone="report.status === ReportStatus.ACTIONED ? 'success' : report.status === ReportStatus.DISMISSED ? 'muted' : 'warning'">
               {{ $t(`admin.queues.reportStatus.${report.status}`) }}
             </Badge>
-            <Badge v-if="report.resolution" v-bind="pill('muted')">{{ report.resolution }}</Badge>
-            <Badge v-if="report.targetAutoHidden" v-bind="pill('danger')">{{ $t('admin.queues.report.autoHidden') }}</Badge>
-            <Badge v-if="report.priority === 'URGENT'" v-bind="pill('danger')">{{ $t('admin.queues.report.urgent') }}</Badge>
-            <Badge v-if="report.lowTrust" v-bind="pill('warning')">{{ $t('admin.queues.report.lowTrust') }}</Badge>
+            <Badge v-if="report.resolution" variant="soft" tone="muted">{{ report.resolution }}</Badge>
+            <Badge v-if="report.targetAutoHidden" variant="soft" tone="danger">{{ $t('admin.queues.report.autoHidden') }}</Badge>
+            <Badge v-if="report.priority === 'URGENT'" variant="soft" tone="danger">{{ $t('admin.queues.report.urgent') }}</Badge>
+            <Badge v-if="report.lowTrust" variant="soft" tone="warning">{{ $t('admin.queues.report.lowTrust') }}</Badge>
             <span class="text-sm text-muted-foreground">{{ age(report.createdAt) }}</span>
           </div>
           <p class="font-mono text-xs text-muted-foreground">{{ report.id }}</p>

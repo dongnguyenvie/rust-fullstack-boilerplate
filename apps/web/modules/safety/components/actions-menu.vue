@@ -7,7 +7,11 @@ import type { SafetyTarget } from '../safety-types';
  * the match page and the chat header. `select` fires before the dialog
  * opens, so a sheet around the menu can close first. The default slot puts
  * extra items above them (the chat's video call switch, CHA-100).
+ * Classes and other attrs go to the trigger button: the menu root renders no
+ * element of its own, so they would be dropped otherwise.
  */
+defineOptions({ inheritAttrs: false });
+
 const props = defineProps<{ target: SafetyTarget }>();
 const emit = defineEmits<{ select: [] }>();
 
@@ -25,7 +29,7 @@ function choose(kind: 'block' | 'report') {
 <template>
   <DropdownMenu>
     <DropdownMenuTrigger as-child>
-      <Button variant="ghost" size="icon" class="rounded-full" :aria-label="$t('safety.menu', { name })">
+      <Button v-bind="$attrs" variant="ghost" size="icon" class="rounded-full" :aria-label="$t('safety.menu', { name })">
         <EllipsisVertical class="size-5" />
       </Button>
     </DropdownMenuTrigger>

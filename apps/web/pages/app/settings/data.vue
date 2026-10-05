@@ -20,7 +20,7 @@ useHead({ title: () => t('settings.dataExport.title') });
       <h1 class="text-2xl font-extrabold">{{ $t('settings.dataExport.title') }}</h1>
     </header>
     <Card>
-      <CardContent class="pt-6">
+      <CardContent>
         <SettingsDataExportCard />
       </CardContent>
     </Card>

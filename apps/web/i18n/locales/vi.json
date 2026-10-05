@@ -1877,6 +1877,12 @@
   },
   "settings": {
     "title": "Cài đặt",
+    "appearance": {
+      "title": "Giao diện",
+      "light": "Sáng",
+      "dark": "Tối",
+      "system": "Theo thiết bị"
+    },
     "language": {
       "title": "Ngôn ngữ",
       "saveFailed": "Đã đổi trên thiết bị này nhưng chưa lưu được vào tài khoản."
@@ -2125,7 +2131,8 @@
         "name": "Plus",
         "perk1": "Thích không giới hạn",
         "perk2": "5 siêu thích mỗi ngày",
-        "perk3": "Hoàn tác lượt vuốt gần nhất"
+        "perk3": "Hoàn tác lượt vuốt gần nhất",
+        "perk4": "Hộ chiếu: vuốt ở thành phố khác"
       },
       "gold": {
         "name": "Gold",
@@ -2142,7 +2149,8 @@
       }
     },
     "upsell": {
-      "scan": "Quét mã bằng điện thoại, hoặc chạm vào biểu tượng cửa hàng trên điện thoại. Gói chỉ được mua trong ứng dụng.",
+      "scan": "Quét mã bằng điện thoại, hoặc mở liên kết cửa hàng trên điện thoại.",
+      "appOnly": "Gói chỉ được mua trong ứng dụng Heart Flint.",
       "close": "Để sau",
       "like_limit": {
         "title": "Muốn thích không giới hạn?",

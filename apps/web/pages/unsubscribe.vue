@@ -34,7 +34,7 @@ async function confirm() {
 <template>
   <div class="mx-auto w-full max-w-xl px-4 py-10 sm:px-6 sm:py-14">
     <h1 class="font-display text-3xl font-bold text-foreground">{{ $t('pages.unsubscribe.title') }}</h1>
-    <Card class="mt-8 rounded-2xl">
+    <Card class="mt-8">
       <CardContent class="space-y-4">
         <template v-if="state === 'done'">
           <div class="flex items-start gap-3">

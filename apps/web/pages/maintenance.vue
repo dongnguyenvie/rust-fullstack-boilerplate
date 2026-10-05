@@ -42,7 +42,7 @@ onUnmounted(() => clearInterval(timer.value));
 
 <template>
   <section class="mx-auto w-full max-w-xl px-4 py-16 sm:px-6">
-    <Card class="rounded-2xl">
+    <Card class="py-0">
       <SharedEmptyState :icon="Wrench" :title="$t('maintenance.title')" :description="message">
         <p v-if="endsAt" class="text-sm text-muted-foreground">{{ $t('maintenance.until', { date: endsAt }) }}</p>
       </SharedEmptyState>

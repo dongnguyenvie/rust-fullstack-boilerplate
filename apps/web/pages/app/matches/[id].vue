@@ -84,7 +84,7 @@ function messageTo() {
       />
     </div>
 
-    <Skeleton v-if="query.isFetching.value && !match" class="aspect-[3/4] w-full max-w-md self-center rounded-3xl" />
+    <Skeleton v-if="query.isFetching.value && !match" class="aspect-[3/4] w-full max-w-md self-center rounded-[1.625rem]" />
 
     <SharedEmptyState
       v-else-if="gone"

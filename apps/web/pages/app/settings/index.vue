@@ -137,43 +137,9 @@ async function signOutEverywhere() {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>{{ $t('settings.language.title') }}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <SettingsLanguageSetting />
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>{{ $t('settings.notifications.title') }}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <SettingsNotificationPreferencesSetting />
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>{{ $t('settings.marketingEmail.title') }}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <SettingsMarketingEmailSetting />
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>{{ $t('settings.analytics.title') }}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <SettingsAnalyticsSetting />
-          </CardContent>
-        </Card>
       </div>
 
+      <!-- QA-20: account plus the device / communication preferences on the right, so the columns end at about the same height -->
       <div class="flex flex-col gap-6">
         <Card>
           <CardHeader>
@@ -212,6 +178,51 @@ async function signOutEverywhere() {
           </CardContent>
           <CardContent v-else>
             <Skeleton class="h-40 w-full" />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>{{ $t('settings.language.title') }}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <SettingsLanguageSetting />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>{{ $t('settings.appearance.title') }}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <SettingsAppearanceSetting />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>{{ $t('settings.notifications.title') }}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <SettingsNotificationPreferencesSetting />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>{{ $t('settings.marketingEmail.title') }}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <SettingsMarketingEmailSetting />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>{{ $t('settings.analytics.title') }}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <SettingsAnalyticsSetting />
           </CardContent>
         </Card>
 

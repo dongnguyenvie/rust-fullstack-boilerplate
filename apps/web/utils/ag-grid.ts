@@ -3,6 +3,7 @@ import {
   ClientSideRowModelModule,
   ModuleRegistry,
   RenderApiModule,
+  RowStyleModule,
   ScrollApiModule,
   TooltipModule,
   themeQuartz,
@@ -16,21 +17,29 @@ import {
  */
 
 /**
- * Admin theme: tokens from the back office, full gridlines on both axes.
- * Row and column borders are explicit because our cells are dense data —
- * without the lattice, wide tables lose their rows at a glance.
+ * Admin theme on the Ember & Plum tokens (mockup section 06): header on
+ * surface 2 with small extra-bold muted labels, plum-50 hover and selection,
+ * plum accent, no outer border (the card around the grid draws it). Gridlines
+ * stay on both axes: our cells are dense data, and without the lattice wide
+ * tables lose their rows at a glance. Every value is a CSS variable, so dark
+ * mode follows on its own.
  */
 export const adminGridTheme = themeQuartz.withParams({
   accentColor: 'var(--primary)',
   backgroundColor: 'var(--card)',
   foregroundColor: 'var(--foreground)',
-  headerBackgroundColor: 'var(--card)',
+  textColor: 'var(--foreground)',
+  headerBackgroundColor: 'var(--secondary)',
   headerTextColor: 'var(--muted-foreground)',
+  headerFontWeight: 800,
   borderColor: 'var(--border)',
+  wrapperBorder: false,
+  wrapperBorderRadius: 0,
   fontFamily: 'inherit',
   fontSize: 12,
   headerFontSize: 11,
-  rowHoverColor: 'color-mix(in oklch, var(--muted) 50%, transparent)',
+  rowHoverColor: 'color-mix(in oklch, var(--accent) 60%, transparent)',
+  selectedRowBackgroundColor: 'var(--accent)',
   columnBorder: true,
   rowBorder: true,
   headerColumnBorder: true,
@@ -49,6 +58,8 @@ export function registerAdminGridModules(): void {
   ModuleRegistry.registerModules([
     ClientSideRowModelModule,
     CellStyleModule,
+    // `row-class` (clickable rows: users, reports, audit) needs it since v33.
+    RowStyleModule,
     TooltipModule,
     RenderApiModule,
     ScrollApiModule,
@@ -71,6 +82,7 @@ export function registerAdminGridModules(): void {
 
 import { defineComponent, h, type PropType } from 'vue';
 import Badge from '~/components/ui/badge/Badge.vue';
+import type { BadgeTone } from '~/components/ui/badge';
 
 export interface CellParams<T> {
   data?: T;
@@ -83,7 +95,7 @@ export function cellProps<T>() {
 
 /** One Badge, centred in its cell. `pick` returns null to render nothing. */
 export function badgeCell<T>(
-  pick: (row: T) => { label: string; variant?: string; class?: string } | null,
+  pick: (row: T) => { label: string; variant?: string; tone?: BadgeTone; class?: string } | null,
 ) {
   return defineComponent({
     props: cellProps<T>(),
@@ -92,7 +104,7 @@ export function badgeCell<T>(
       const badge = row ? pick(row) : null;
       if (!badge) return null;
       return h('div', { class: 'flex h-full items-center' }, [
-        h(Badge, { variant: badge.variant as never, class: badge.class }, () => badge.label),
+        h(Badge, { variant: badge.variant as never, tone: badge.tone, class: badge.class }, () => badge.label),
       ]);
     },
   });

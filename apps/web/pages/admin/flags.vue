@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { pill } from '~/modules/admin/admin-status';
 import { PermissionKey } from '@repo/core';
 import { Loader2, ShieldAlert } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
@@ -72,7 +71,7 @@ async function confirmDismiss() {
 </script>
 
 <template>
-  <section class="mx-auto w-full max-w-7xl space-y-4">
+  <section class="w-full space-y-4">
     <h1 class="text-2xl font-extrabold">{{ $t('pages.admin.flags.title') }}</h1>
 
     <Tabs v-model="typeTab">
@@ -108,7 +107,7 @@ async function confirmDismiss() {
             <TableCell>
               <div class="flex flex-wrap gap-1">
                 <Badge variant="outline">{{ $t(`admin.queues.flagTypes.${flag.type}`) }}</Badge>
-                <Badge v-if="flag.priority === 'URGENT'" v-bind="pill('danger')">{{ $t('admin.queues.report.urgent') }}</Badge>
+                <Badge v-if="flag.priority === 'URGENT'" variant="soft" tone="danger">{{ $t('admin.queues.report.urgent') }}</Badge>
               </div>
             </TableCell>
             <TableCell class="max-w-sm truncate font-mono text-xs text-muted-foreground" :title="detailText(flag.details)">

@@ -52,7 +52,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
       <slot />
 
       <DialogClose
-        class="ring-offset-background focus:ring-ring data-[state=open]:bg-secondary absolute top-4 right-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none"
+        class="ring-offset-background focus-visible:ring-ring absolute top-3 right-3 z-10 flex size-9 items-center justify-center rounded-full bg-background/80 text-foreground opacity-80 backdrop-blur transition-opacity hover:opacity-100 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden disabled:pointer-events-none theme-admin:size-7 theme-admin:bg-transparent theme-admin:backdrop-blur-none"
       >
         <X class="size-4" />
         <span class="sr-only">Close</span>

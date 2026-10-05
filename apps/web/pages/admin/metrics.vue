@@ -37,7 +37,7 @@ function exportCsv() {
 </script>
 
 <template>
-  <section class="mx-auto w-full max-w-6xl space-y-4">
+  <section class="w-full space-y-4">
     <div class="flex flex-wrap items-end justify-between gap-3">
       <div>
         <h1 class="text-2xl font-extrabold">{{ $t('pages.admin.metrics.title') }}</h1>

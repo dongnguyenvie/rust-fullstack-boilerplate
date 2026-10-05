@@ -42,7 +42,7 @@ async function confirm() {
     </Button>
 
     <Dialog v-model:open="confirming">
-      <DialogContent class="max-w-sm rounded-2xl">
+      <DialogContent class="max-w-sm">
         <DialogHeader>
           <DialogTitle>{{ $t('onboarding.birthday.confirmTitle', { age: age ?? 0 }) }}</DialogTitle>
           <DialogDescription>{{ $t('onboarding.birthday.confirmBody') }}</DialogDescription>

@@ -75,7 +75,7 @@ const tiles = computed(() => {
 </script>
 
 <template>
-  <section class="mx-auto w-full max-w-6xl space-y-5">
+  <section class="w-full space-y-5">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <h1 class="text-2xl font-extrabold">{{ $t('pages.admin.dashboard.title') }}</h1>
       <!-- The one primary action of the console's home (mockup section 06). -->

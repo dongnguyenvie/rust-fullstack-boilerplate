@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { pill } from '~/modules/admin/admin-status';
 import { ArrowLeft, ImageOff, Loader2 } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
 import type { ModerationActionType } from '~/graphql/graphql';
@@ -51,7 +50,7 @@ function reasonLabels(reasons: string[]) {
 </script>
 
 <template>
-  <section class="mx-auto w-full max-w-6xl space-y-4">
+  <section class="w-full space-y-4">
     <NuxtLink :to="ROUTES.admin.users" class="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
       <ArrowLeft class="size-4" /> {{ $t('admin.detail.back') }}
     </NuxtLink>
@@ -70,8 +69,8 @@ function reasonLabels(reasons: string[]) {
           </h1>
           <div class="flex flex-wrap items-center gap-2">
             <AdminMemberStatusBadge :status="user.account.status" />
-            <Badge v-if="user.onBanList" v-bind="pill('danger')">{{ $t('admin.detail.onBanList') }}</Badge>
-            <Badge v-for="flag in openFlags" :key="flag.id" v-bind="pill('warning')">
+            <Badge v-if="user.onBanList" variant="soft" tone="danger">{{ $t('admin.detail.onBanList') }}</Badge>
+            <Badge v-for="flag in openFlags" :key="flag.id" variant="soft" tone="warning">
               {{ $t('admin.detail.flag', { type: $t(`admin.queues.flagTypes.${flag.type}`), priority: flag.priority }) }}
             </Badge>
             <span v-if="user.account.suspendedUntil" class="text-sm text-muted-foreground">
@@ -193,7 +192,7 @@ function reasonLabels(reasons: string[]) {
                     </div>
                   </TableCell>
                   <TableCell>
-                    <Badge v-bind="pill(photo.moderationStatus === 'REJECTED' ? 'danger' : photo.moderationStatus === 'APPROVED' ? 'success' : 'warning')">{{ photo.moderationStatus }}</Badge>
+                    <Badge variant="soft" :tone="photo.moderationStatus === 'REJECTED' ? 'danger' : photo.moderationStatus === 'APPROVED' ? 'success' : 'warning'">{{ photo.moderationStatus }}</Badge>
                     <p v-if="photo.rejectionReason" class="mt-1 text-xs text-muted-foreground">{{ photo.rejectionReason }}</p>
                     <p v-if="photo.deletedAt" class="mt-1 text-xs text-muted-foreground">{{ $t('admin.detail.photos.deleted') }}</p>
                   </TableCell>

@@ -32,6 +32,7 @@ const signedIn = computed(() => mounted.value && session.status === 'signedIn');
 
       <div class="ml-auto flex items-center gap-2">
         <SharedLanguageSwitcher />
+        <SharedColorModeToggle class="size-9" />
         <Button v-if="signedIn" as-child variant="primary" size="sm">
           <NuxtLink :to="ROUTES.app.discover">{{ $t('auth.openApp') }}</NuxtLink>
         </Button>

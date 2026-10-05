@@ -4,6 +4,9 @@ import { Check } from 'lucide-vue-next';
 /**
  * What Plus and Gold unlock and where to get the app (WEB-16): store badges
  * everywhere, a QR code to each store on desktop. No prices, no checkout.
+ * The tiers sit side by side only when the panel itself is wide enough
+ * (container query), so a dialog stacks them and the subscription page does not.
+ * The "scan a code" line shows only next to a QR code.
  */
 const config = useRuntimeConfig();
 const stores = computed(() =>
@@ -12,6 +15,8 @@ const stores = computed(() =>
     { key: 'playStore', url: String(config.public.playStoreUrl ?? '') },
   ].filter((store) => store.url),
 );
+
+const PERK_COUNT = { plus: 4, gold: 4, platinum: 3 } as const;
 
 /** Tier accents (mockup section 01): plum for Plus, gold for Gold, ink-neutral for Platinum. */
 const TIER_LOOK = {
@@ -22,12 +27,12 @@ const TIER_LOOK = {
 </script>
 
 <template>
-  <div class="flex flex-col gap-4 text-left">
-    <div class="grid gap-3 sm:grid-cols-3">
+  <div class="@container flex flex-col gap-4 text-left">
+    <div class="grid gap-3 @2xl:grid-cols-3">
       <section v-for="tier in ['plus', 'gold', 'platinum'] as const" :key="tier" class="rounded-lg border p-4" :class="TIER_LOOK[tier].card">
         <h3 class="mb-2 font-extrabold">{{ $t(`subscriptions.tiers.${tier}.name`) }}</h3>
         <ul class="flex flex-col gap-1.5 text-sm">
-          <li v-for="index in tier === 'plus' ? 3 : tier === 'gold' ? 4 : 3" :key="index" class="flex gap-2">
+          <li v-for="index in PERK_COUNT[tier]" :key="index" class="flex gap-2">
             <Check class="mt-0.5 size-4 shrink-0" :class="TIER_LOOK[tier].check" aria-hidden="true" />
             {{ $t(`subscriptions.tiers.${tier}.perk${index}`) }}
           </li>
@@ -43,6 +48,9 @@ const TIER_LOOK = {
         :label="$t(`landing.stores.${store.key}.name`)"
       />
     </div>
-    <p class="text-center text-xs text-muted-foreground">{{ $t('subscriptions.upsell.scan') }}</p>
+    <p class="text-center text-xs text-muted-foreground">
+      <span v-if="stores.length" class="hidden md:inline">{{ $t('subscriptions.upsell.scan') }} </span>
+      {{ $t('subscriptions.upsell.appOnly') }}
+    </p>
   </div>
 </template>

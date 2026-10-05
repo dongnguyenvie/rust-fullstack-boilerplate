@@ -117,7 +117,7 @@ const proofDots = [
     </section>
 
     <section class="mx-auto max-w-6xl px-4 pb-16 sm:px-6" aria-labelledby="safety-title">
-      <div class="grid gap-8 rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-10 md:grid-cols-2 md:items-center">
+      <div class="grid gap-8 rounded-xl border border-border bg-card p-6 shadow-sm sm:p-10 md:grid-cols-2 md:items-center">
         <div>
           <span class="flex size-11 items-center justify-center rounded-[0.875rem] bg-plum text-white">
             <ShieldCheck class="size-5.5" />

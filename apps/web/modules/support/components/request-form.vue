@@ -56,7 +56,7 @@ const messageInvalid = computed(() => message.value.trim().length < MESSAGE_MIN 
 const invalid = computed(() => emailInvalid.value || categoryInvalid.value || messageInvalid.value);
 
 const inputClass =
-  'border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:border-destructive w-full rounded-md border bg-transparent px-3 py-2 text-base shadow-xs outline-none focus-visible:ring-[3px] disabled:opacity-50 md:text-sm';
+  'border-input bg-card text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/20 aria-invalid:border-destructive w-full rounded-[calc(var(--radius)-2px)] border-[1.5px] px-4 py-3 text-base font-medium outline-none focus-visible:ring-4 disabled:opacity-50 md:text-[0.9375rem]';
 
 /** APP-20b: one image from the file input or a paste; replaces the previous one. */
 function setScreenshot(file: File | null) {
@@ -231,7 +231,7 @@ function reset() {
         @change="onScreenshotPicked"
       />
       <div v-if="screenshotPreview" class="relative w-fit">
-        <img :src="screenshotPreview" :alt="$t('support.form.screenshot.label')" class="h-40 rounded-md border object-cover" />
+        <img :src="screenshotPreview" :alt="$t('support.form.screenshot.label')" class="h-40 rounded-lg border object-cover" />
         <button
           type="button"
           class="absolute -top-2 -right-2 flex size-6 items-center justify-center rounded-full bg-foreground text-background"

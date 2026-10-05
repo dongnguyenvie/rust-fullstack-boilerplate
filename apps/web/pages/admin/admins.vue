@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { pill } from '~/modules/admin/admin-status';
 import { Loader2, MoreHorizontal, UserPlus } from 'lucide-vue-next';
 import { RoleName } from '~/graphql/graphql';
 import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
@@ -56,7 +55,7 @@ const isLocked = (account: AdminAccountRow) => !!account.lockedUntil && new Date
 </script>
 
 <template>
-  <section class="mx-auto w-full max-w-6xl space-y-4">
+  <section class="w-full space-y-4">
     <div class="flex items-center justify-between gap-4">
       <h1 class="text-2xl font-extrabold">{{ $t('pages.admin.admins.title') }}</h1>
       <Button @click="inviteOpen = true"><UserPlus class="size-4" /> {{ $t('admin.admins.invite.button') }}</Button>
@@ -103,8 +102,8 @@ const isLocked = (account: AdminAccountRow) => !!account.lockedUntil && new Date
             </TableCell>
             <TableCell>
               <div class="flex flex-wrap gap-1">
-                <Badge v-bind="pill(account.status === 'ACTIVE' ? 'success' : 'muted')">{{ $t(`admin.admins.status.${account.status}`) }}</Badge>
-                <Badge v-if="isLocked(account)" v-bind="pill('warning')">
+                <Badge variant="soft" :tone="account.status === 'ACTIVE' ? 'success' : 'muted'">{{ $t(`admin.admins.status.${account.status}`) }}</Badge>
+                <Badge v-if="isLocked(account)" variant="soft" tone="warning">
                   {{ $t('admin.admins.locked') }}
                 </Badge>
                 <Badge v-if="account.mustChangePassword" variant="secondary">{{ $t('admin.admins.mustChangePassword') }}</Badge>

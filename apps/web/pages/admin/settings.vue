@@ -143,7 +143,7 @@ async function commit() {
 </script>
 
 <template>
-  <section class="mx-auto w-full max-w-4xl space-y-4">
+  <section class="w-full max-w-4xl space-y-4">
     <div class="flex flex-wrap items-baseline justify-between gap-2">
       <h1 class="text-2xl font-extrabold">{{ $t('pages.admin.config.title') }}</h1>
       <p v-if="config" class="text-sm text-muted-foreground">{{ $t('admin.config.updatedAt', { date: formatDateTime(config.updatedAt) }) }}</p>

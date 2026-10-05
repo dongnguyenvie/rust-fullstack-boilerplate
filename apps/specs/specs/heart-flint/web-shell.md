@@ -105,7 +105,21 @@ A reload restores it through that cookie.
 | `plum-50 … plum-900` | `#F5F0FF … #26124F` | 50/100 darkened | chips, badges |
 
 Radius 1rem (cards `rounded-xl` = 24px, inputs 14px, buttons pill) in the
-member scope, 0.625rem in the admin console. Fonts: Plus Jakarta Sans Variable
+member scope, 0.625rem in the admin console. One mapping for the whole web app
+(member scope; admin scales every step down from its 0.625rem base):
+
+| Utility | Member | Used for |
+|---|---|---|
+| `rounded-full` | pill | buttons, chips, badges, avatars, round icon buttons |
+| `rounded-[calc(var(--radius)-2px)]` | 14px | inputs, textareas, selects, native form fields |
+| `rounded-sm` / `rounded-md` | 10 / 12px | menu items, small tiles inside a card, thumbnails |
+| `rounded-lg` | 16px | nested surfaces inside a card (sections, list frames, notes) |
+| `rounded-xl` | 24px | `Card` (default), dialogs (default), standalone surfaces, FAQ list |
+| `rounded-[1.625rem]` | 26px | swipe card, full profile and their skeletons |
+| `rounded-2xl` | 32px | the sign-in card, the landing hero visual and the It's a match dialog only |
+
+A `Card` is inset `py-6` with `px-6` on its header, content and footer;
+cards that hold a table or an empty state pass `py-0`. Fonts: Plus Jakarta Sans Variable
 for UI, Fraunces Variable (`font-display`) for display headings, both from
 `@fontsource-variable/*`; the admin console uses the same fonts. Swipe colours
 are icon / fill colours, never text colours: text that carries meaning uses
@@ -129,6 +143,15 @@ shared components for the console.
   14px radius, plum border and 4px soft plum ring on focus.
 - **PinInput**: separate 48×58px boxes, 10px gap, large digits.
 - **Chip**: 30px pill; `selected` switches to plum 50 / plum 700.
+- **Badge** `variant="soft"` with `tone` = `danger` / `warning` / `success` /
+  `plum` / `muted`: tinted fill with the AA text shade of the same hue, 11px
+  extra-bold; status pills in admin tables and detail pages. Lookup tables
+  type their entries as `SoftBadge` and spread them onto `<Badge>` or a grid
+  `badgeCell`.
+- **Admin data grid** (`utils/ag-grid.ts`): AG Grid Quartz on the tokens:
+  header on `secondary` with 11px extra-bold muted labels, plum-50 hover and
+  selection, no outer border (the card draws it), gridlines on both axes.
+  `row-class` needs `RowStyleModule`, registered with the other modules.
 
 
 ### Sign-in card (`/sign-in/**`)

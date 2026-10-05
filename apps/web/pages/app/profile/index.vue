@@ -8,10 +8,11 @@ import { useProfileEditor } from '~/modules/profile/composables/use-profile-edit
 definePageMeta({ layout: 'app', wide: true });
 
 /**
- * Edit profile: photos on the left, fields on the right from `lg` up, one
- * column on phones. Photo changes save as they happen (WEB-31..34); the
- * fields save together from the bar at the bottom. The video and Spotify
- * sections (PRO-154, PRO-166) also apply at once.
+ * Edit profile: photos, video and Spotify on the left, fields on the right
+ * from `lg` up, one column on phones. Photo changes save as they happen
+ * (WEB-31..34); the fields save together from the sticky bar, shown once
+ * something changed. The video and Spotify sections (PRO-154, PRO-166) also
+ * apply at once.
  */
 const { t } = useI18n();
 const route = useRoute();
@@ -76,8 +77,8 @@ onBeforeRouteLeave(() => {
 
     <SharedLoadError v-if="editor.loadFailed.value" @retry="loadAll" />
 
-    <div v-else class="grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-      <section class="flex flex-col gap-3 lg:sticky lg:top-6 lg:self-start" :aria-labelledby="'profile-photos-title'">
+    <div v-else class="grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:grid-rows-[auto_1fr] lg:items-start">
+      <section class="flex flex-col gap-3 lg:col-start-1 lg:row-start-1" :aria-labelledby="'profile-photos-title'">
         <h2 id="profile-photos-title" class="text-lg font-bold">{{ $t('profile.photos') }}</h2>
         <PhotosPhotoGrid :state="photos" />
         <ProfileVerificationStatus />
@@ -90,30 +91,41 @@ onBeforeRouteLeave(() => {
         </p>
       </section>
 
-      <section class="flex flex-col gap-3" :aria-labelledby="'profile-details-title'">
+      <section class="flex flex-col gap-3 lg:col-start-2 lg:row-span-2 lg:row-start-1" :aria-labelledby="'profile-details-title'">
         <h2 id="profile-details-title" class="text-lg font-bold">{{ $t('profile.details') }}</h2>
         <div v-if="!editor.form.value" class="flex flex-col gap-3">
           <Skeleton v-for="i in 5" :key="i" class="h-12 w-full" />
         </div>
-        <form v-else class="flex flex-col gap-6" @submit.prevent="save">
+        <form v-else id="profile-form" class="flex flex-col gap-6" @submit.prevent="save">
           <ProfileDetailsForm :editor="editor" />
-          <div
-            class="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] flex flex-col gap-2 rounded-lg border border-border bg-background/95 p-3 shadow-lg backdrop-blur md:bottom-4"
-          >
-            <p v-if="formErrorMessage" class="text-sm text-destructive" role="alert">{{ formErrorMessage }}</p>
-            <div class="flex items-center justify-end gap-2">
-              <Button type="button" variant="ghost" :disabled="!editor.dirty.value || editor.saving.value" @click="editor.discard()">
-                {{ $t('profile.discard') }}
-              </Button>
-              <Button type="submit" variant="primary" class="px-6" :disabled="!editor.canSave.value">
-                {{ editor.saving.value ? $t('profile.saving') : $t('profile.save') }}
-              </Button>
-            </div>
-          </div>
         </form>
-        <ProfileVideoCard class="mt-3" />
-        <ProfileSpotifyCard />
       </section>
+
+      <!-- QA-20: on desktop video and Spotify sit under the photos so the left column is not empty; phones keep them last -->
+      <div class="flex flex-col gap-6 lg:col-start-1 lg:row-start-2">
+        <ProfileVideoCard />
+        <ProfileSpotifyCard />
+      </div>
+    </div>
+
+    <!--
+      Save bar: a child of the page column, not of the form, so `sticky` can hold it
+      above the tab bar even while the form starts below the fold (a sticky box never
+      leaves its parent). Shown only with unsaved changes or a save error.
+    -->
+    <div
+      v-if="editor.form.value && (editor.dirty.value || editor.saving.value || formErrorMessage)"
+      class="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-(--z-sticky) flex flex-col gap-2 rounded-xl border border-border bg-card/95 p-3 shadow-md backdrop-blur md:bottom-4 lg:ml-auto lg:w-[calc((100%-2rem)*7/12)]"
+    >
+      <p v-if="formErrorMessage" class="text-sm text-destructive" role="alert">{{ formErrorMessage }}</p>
+      <div class="flex items-center justify-end gap-2">
+        <Button type="button" variant="ghost" :disabled="!editor.dirty.value || editor.saving.value" @click="editor.discard()">
+          {{ $t('profile.discard') }}
+        </Button>
+        <Button type="submit" form="profile-form" variant="primary" class="px-6" :disabled="!editor.canSave.value">
+          {{ editor.saving.value ? $t('profile.saving') : $t('profile.save') }}
+        </Button>
+      </div>
     </div>
   </div>
 </template>

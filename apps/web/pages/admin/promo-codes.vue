@@ -32,7 +32,7 @@ onMounted(reload);
 </script>
 
 <template>
-  <section class="mx-auto w-full max-w-7xl space-y-4">
+  <section class="w-full space-y-4">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <h1 class="text-2xl font-extrabold">{{ $t('pages.admin.promoCodes.title') }}</h1>
       <Button @click="open = true"><Plus class="size-4" />{{ $t('admin.promoCodes.new') }}</Button>
