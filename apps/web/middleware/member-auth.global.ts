@@ -13,6 +13,9 @@ import { useSessionStore } from '~/modules/session/session-store';
  *   members who still have that step to do.
  * - `/sign-in` with a session goes on to wherever the member belongs.
  *
+ * These routes have no `/vi/` variant (WEB-12i), so matching the unprefixed
+ * path covers them.
+ *
  * Admin routes are left to auth.global.ts.
  */
 export default defineNuxtRouteMiddleware((to) => {

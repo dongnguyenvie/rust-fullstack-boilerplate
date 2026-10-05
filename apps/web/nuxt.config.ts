@@ -19,15 +19,16 @@ export default defineNuxtConfig({
     },
   },
 
-  // Public pages are server-rendered (WEB-10: SEO, works with JS off). The
-  // member app, the admin console and sign-in need a session that only exists
-  // in the browser, so they stay SPA via route rules.
+  // Public pages are server-rendered (WEB-10: SEO, works with JS off). Every
+  // page that needs a session, which only exists in the browser, stays SPA via
+  // a glob route rule and has `false` under `i18n.pages` (WEB-12i).
   ssr: true,
 
   routeRules: {
     '/app/**': { ssr: false },
     '/admin/**': { ssr: false },
-    '/sign-in': { ssr: false },
+    '/sign-in/**': { ssr: false },
+    '/onboarding/**': { ssr: false },
     '/appeal': { ssr: false },
     '/maintenance': { ssr: false },
     '/design-system': { ssr: false },
@@ -103,8 +104,10 @@ export default defineNuxtConfig({
     strategy: 'prefix_except_default',
     customRoutes: 'config',
     pages: {
-      'sign-in': false,
+      'sign-in/index': false,
       'sign-in/restore': false,
+      'sign-in/consent': false,
+      'onboarding/index': false,
       appeal: false,
       maintenance: false,
       'design-system': false,
@@ -124,24 +127,24 @@ export default defineNuxtConfig({
       'app/matches/[id]': false,
       'app/chats/index': false,
       'app/chats/[id]': false,
-      'app/safety/index': false,
+      'app/safety': false,
       'admin/index': false,
       'admin/sign-in': false,
       'admin/account': false,
       'admin/admins': false,
       'admin/audit': false,
-      'admin/metrics/index': false,
+      'admin/metrics': false,
       'admin/campaigns/index': false,
       'admin/campaigns/[id]': false,
       'admin/promo-codes': false,
       'admin/ban-list': false,
-      'admin/settings/index': false,
-      'admin/legal/index': false,
+      'admin/settings': false,
+      'admin/legal': false,
       'admin/flags': false,
       'admin/photos': false,
       'admin/verifications': false,
       'admin/appeals': false,
-      'admin/support/index': false,
+      'admin/support': false,
       'admin/reports/index': false,
       'admin/reports/[id]': false,
       'admin/users/index': false,
