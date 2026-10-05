@@ -54,19 +54,19 @@ async function confirmDelete() {
 </script>
 
 <template>
-  <section class="flex flex-col gap-3 rounded-2xl border border-border p-4" aria-labelledby="profile-video-title">
+  <section class="flex flex-col gap-3 rounded-lg border border-border p-4" aria-labelledby="profile-video-title">
     <div>
-      <h2 id="profile-video-title" class="text-lg font-semibold">{{ $t('profile.video.title') }}</h2>
+      <h2 id="profile-video-title" class="text-lg font-bold">{{ $t('profile.video.title') }}</h2>
       <p class="text-sm text-muted-foreground">{{ $t('profile.video.hint', limits) }}</p>
     </div>
 
     <input ref="input" type="file" class="hidden" :accept="accept" @change="onFile" />
 
     <SharedLoadError v-if="state.loadFailed.value" @retry="state.load" />
-    <Skeleton v-else-if="state.loading.value && !video" class="aspect-[3/4] w-40 rounded-xl" />
+    <Skeleton v-else-if="state.loading.value && !video" class="aspect-[3/4] w-40 rounded-lg" />
 
     <div v-else-if="video" class="flex flex-wrap items-start gap-4">
-      <div class="relative w-40 overflow-hidden rounded-xl bg-muted">
+      <div class="relative w-40 overflow-hidden rounded-lg bg-muted">
         <video
           :key="video.id"
           :src="video.url"
@@ -118,7 +118,7 @@ async function confirmDelete() {
     <button
       v-else
       type="button"
-      class="flex aspect-[3/4] w-40 flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border text-sm text-muted-foreground transition-colors hover:border-primary hover:text-foreground disabled:opacity-60"
+      class="flex aspect-[3/4] w-40 flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-border text-sm text-muted-foreground transition-colors hover:border-primary hover:text-foreground disabled:opacity-60"
       :disabled="state.uploading.value"
       @click="pick"
     >

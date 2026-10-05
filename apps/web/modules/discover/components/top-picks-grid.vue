@@ -84,7 +84,7 @@ const swipeActions = [
 <template>
   <div class="flex flex-col gap-5">
     <div v-if="picks.status.value === 'loading'" class="grid grid-cols-2 gap-3 sm:grid-cols-3">
-      <Skeleton v-for="n in 6" :key="n" class="aspect-[3/4] rounded-2xl" />
+      <Skeleton v-for="n in 6" :key="n" class="aspect-[3/4] rounded-lg" />
     </div>
 
     <SharedLoadError v-else-if="picks.status.value === 'error'" @retry="picks.load" />
@@ -128,7 +128,7 @@ const swipeActions = [
         <li v-for="card in picks.result.value.cards" :key="card.userId" class="relative">
           <button
             type="button"
-            class="relative block aspect-[3/4] w-full overflow-hidden rounded-2xl bg-muted text-left"
+            class="relative block aspect-[3/4] w-full overflow-hidden rounded-lg bg-muted text-left"
             :aria-label="$t('profileCard.label', { name: card.firstName ?? '' })"
             @click="openProfile(card)"
           >
@@ -139,7 +139,7 @@ const swipeActions = [
             >
               {{ $t(`interests.${picks.sharedInterest(card.interests)}`) }}
             </span>
-            <span class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-foreground/80 px-3 pb-12 pt-8 font-semibold text-background">
+            <span class="absolute inset-x-0 bottom-0 bg-[linear-gradient(transparent,rgb(10_6_20/85%))] px-3 pb-12 pt-8 font-bold text-white">
               {{ card.firstName }}<template v-if="card.age !== null && card.age !== undefined">, {{ card.age }}</template>
             </span>
           </button>
@@ -148,7 +148,7 @@ const swipeActions = [
               v-for="item in swipeActions"
               :key="item.action"
               type="button"
-              class="flex size-9 items-center justify-center rounded-full bg-card shadow transition-transform hover:scale-105"
+              class="flex size-9 items-center justify-center rounded-full bg-card shadow-md transition-transform hover:scale-[1.08]"
               :class="item.class"
               :aria-label="$t(item.labelKey)"
               @click="swipe(card, item.action)"
@@ -160,21 +160,21 @@ const swipeActions = [
         <li v-for="(tile, index) in picks.result.value.locked" :key="`locked-${index}`">
           <button
             type="button"
-            class="relative block aspect-[3/4] w-full overflow-hidden rounded-2xl bg-muted"
+            class="relative block aspect-[3/4] w-full overflow-hidden rounded-lg bg-muted"
             :aria-label="$t('topPicks.locked')"
             @click="upsellOpen = true"
           >
             <img v-if="tile.imageUrl" :src="tile.imageUrl" alt="" class="absolute inset-0 size-full scale-110 object-cover blur-lg" />
-            <Lock class="absolute left-1/2 top-1/2 size-6 -translate-x-1/2 -translate-y-1/2 text-background drop-shadow" />
+            <Lock class="absolute left-1/2 top-1/2 size-6 -translate-x-1/2 -translate-y-1/2 text-white drop-shadow" />
           </button>
         </li>
       </ul>
 
       <div
         v-if="!picks.result.value.unlocked && picks.result.value.locked.length"
-        class="flex flex-col items-center gap-2 rounded-2xl bg-muted p-5 text-center"
+        class="flex flex-col items-center gap-2 rounded-lg border border-gold/45 bg-gold/10 p-5 text-center"
       >
-        <p class="font-semibold">{{ $t('topPicks.goldTitle') }}</p>
+        <p class="font-extrabold">{{ $t('topPicks.goldTitle') }}</p>
         <p class="text-sm text-muted-foreground">{{ $t('topPicks.goldBody') }}</p>
         <Button size="sm" class="rounded-full" @click="upsellOpen = true">{{ $t('topPicks.seeAll') }}</Button>
       </div>

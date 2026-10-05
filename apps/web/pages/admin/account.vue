@@ -60,7 +60,7 @@ async function submit() {
 
 <template>
   <section class="mx-auto w-full max-w-xl space-y-6">
-    <h1 class="text-2xl font-bold tracking-tight">{{ $t('admin.account.title') }}</h1>
+    <h1 class="text-2xl font-extrabold">{{ $t('admin.account.title') }}</h1>
 
     <Alert v-if="forced" class="border-warning/50">
       <AlertTitle>{{ $t('admin.account.mustChangeTitle') }}</AlertTitle>

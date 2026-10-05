@@ -26,14 +26,11 @@ const chips = computed(() =>
 
 <template>
   <ul v-if="chips.length" class="flex flex-wrap gap-2">
-    <li
-      v-for="chip in chips"
-      :key="chip.key"
-      class="flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-sm"
-      :title="$t(`lifestyle.${chip.key}.title`)"
-    >
-      <component :is="chip.icon" class="size-3.5 shrink-0 text-muted-foreground" />
-      {{ $t(`lifestyle.${chip.key}.options.${chip.value}`) }}
+    <li v-for="chip in chips" :key="chip.key" :title="$t(`lifestyle.${chip.key}.title`)">
+      <Chip>
+        <component :is="chip.icon" class="text-muted-foreground" />
+        {{ $t(`lifestyle.${chip.key}.options.${chip.value}`) }}
+      </Chip>
     </li>
   </ul>
 </template>

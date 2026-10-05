@@ -37,6 +37,7 @@ const tiles = computed(() => {
       count: openReportCount(value),
       oldest: value.oldestOpenReportAt,
       to: can(PermissionKey.REPORT_READ) ? ROUTES.admin.reports : null,
+      hot: value.autoHidden > 0,
     },
     {
       key: 'autoHidden',
@@ -44,6 +45,7 @@ const tiles = computed(() => {
       count: value.autoHidden,
       oldest: null,
       to: can(PermissionKey.FLAG_REVIEW) ? `${ROUTES.admin.flags}?type=AUTO_HIDDEN` : can(PermissionKey.REPORT_READ) ? ROUTES.admin.reports : null,
+      hot: value.autoHidden > 0,
     },
     {
       key: 'pendingPhotos',
@@ -66,40 +68,47 @@ const tiles = computed(() => {
       oldest: null,
       to: can(PermissionKey.REPORT_READ) ? ROUTES.admin.appeals : null,
     },
-    { key: 'openFlags', icon: ShieldAlert, count: value.openFlags, oldest: null, to: can(PermissionKey.FLAG_REVIEW) ? ROUTES.admin.flags : null },
+    { key: 'openFlags', icon: ShieldAlert, count: value.openFlags, oldest: null, to: can(PermissionKey.FLAG_REVIEW) ? ROUTES.admin.flags : null, hot: value.openFlags > 0 },
     { key: 'myClaims', icon: Hand, count: value.myClaims, oldest: null, to: null },
-  ];
+  ].map((tile) => ({ hot: false, ...tile }));
 });
 </script>
 
 <template>
-  <section class="mx-auto w-full max-w-6xl space-y-4">
-    <h1 class="text-2xl font-bold tracking-tight">{{ $t('pages.admin.dashboard.title') }}</h1>
+  <section class="mx-auto w-full max-w-6xl space-y-5">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <h1 class="text-2xl font-extrabold">{{ $t('pages.admin.dashboard.title') }}</h1>
+      <!-- The one primary action of the console's home (mockup section 06). -->
+      <Button v-if="can(PermissionKey.REPORT_READ)" as-child variant="plum" size="sm">
+        <NuxtLink :to="ROUTES.admin.reports"><Flag class="size-4" />{{ $t('nav.admin.reports') }}</NuxtLink>
+      </Button>
+    </div>
 
     <div v-if="loading" class="flex justify-center py-16"><Loader2 class="size-6 animate-spin text-muted-foreground" /></div>
     <SharedLoadError v-else-if="failed" @retry="load" />
 
-    <div v-else class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+    <div v-else class="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
       <component
         :is="tile.to ? NuxtLink : 'div'"
         v-for="tile in tiles"
         :key="tile.key"
         :to="tile.to ?? undefined"
-        class="block rounded-xl"
-        :class="tile.to ? 'transition-colors hover:bg-accent/40' : ''"
+        class="flex flex-col gap-1 rounded-lg border border-border bg-card p-4 shadow-xs"
+        :class="tile.to ? 'transition-[border-color,box-shadow] hover:border-plum-300 hover:shadow-sm' : ''"
       >
-        <Card class="h-full gap-2 bg-transparent">
-          <CardHeader class="flex flex-row items-center justify-between space-y-0">
-            <CardTitle class="text-sm font-medium text-muted-foreground">{{ $t(`admin.queues.dashboard.${tile.key}`) }}</CardTitle>
-            <component :is="tile.icon" class="size-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <p class="text-3xl font-semibold tabular-nums">{{ tile.count }}</p>
-            <p v-if="tile.oldest" class="mt-1 text-xs text-muted-foreground">
-              {{ $t('admin.queues.dashboard.oldest', { age: age(tile.oldest) }) }}
-            </p>
-          </CardContent>
-        </Card>
+        <span class="flex items-center justify-between gap-2">
+          <span class="text-xs font-bold text-muted-foreground">{{ $t(`admin.queues.dashboard.${tile.key}`) }}</span>
+          <span
+            class="flex size-7 items-center justify-center rounded-md"
+            :class="tile.hot && tile.count ? 'bg-destructive/12 text-destructive' : 'bg-plum-50 text-accent-foreground'"
+          >
+            <component :is="tile.icon" class="size-4" />
+          </span>
+        </span>
+        <span class="text-[1.625rem] font-bold leading-tight tracking-tight tabular-nums">{{ tile.count }}</span>
+        <span v-if="tile.oldest" class="text-xs font-semibold text-muted-foreground">
+          {{ $t('admin.queues.dashboard.oldest', { age: age(tile.oldest) }) }}
+        </span>
       </component>
     </div>
   </section>

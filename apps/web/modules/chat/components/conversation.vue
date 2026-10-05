@@ -250,31 +250,31 @@ function onDragOver(event: DragEvent) {
     @dragleave.self="dragging = false"
     @drop.prevent="onDrop"
   >
-    <header class="flex items-center gap-3 border-b border-border bg-card px-3 py-2.5">
+    <header class="flex items-center gap-2.5 border-b border-border bg-card px-3.5 py-2.5">
       <Button as-child variant="ghost" size="icon" class="rounded-full md:hidden">
         <NuxtLink :to="ROUTES.app.chats" :aria-label="$t('chat.back')">
           <ArrowLeft class="size-5" />
         </NuxtLink>
       </Button>
       <template v-if="chat.conversation.value">
-        <NuxtLink :to="ROUTES.app.match(chat.conversation.value.matchId)" class="flex min-w-0 items-center gap-3 rounded-full pr-3 hover:bg-muted">
-          <Avatar class="size-10 shrink-0">
+        <NuxtLink :to="ROUTES.app.match(chat.conversation.value.matchId)" class="flex min-w-0 items-center gap-2.5 rounded-full pr-3 hover:bg-muted">
+          <Avatar class="size-9.5 shrink-0">
             <AvatarImage v-if="mainPhoto(other)" :src="mainPhoto(other)!" :alt="name" />
             <AvatarFallback>{{ name[0] }}</AvatarFallback>
           </Avatar>
-          <span class="truncate font-semibold">{{ name }}</span>
+          <span class="truncate text-[15px] font-bold">{{ name }}</span>
         </NuxtLink>
         <Button
           v-if="videoCalls?.unlocked"
-          variant="ghost"
+          variant="outline"
           size="icon"
-          class="ml-auto shrink-0 rounded-full"
+          class="ml-auto size-9.5 shrink-0 text-soft-foreground"
           :disabled="starting || !!calls.session.value"
           :aria-label="$t('calls.start', { name })"
           :title="$t('calls.start', { name })"
           @click="startCall"
         >
-          <Video class="size-5" />
+          <Video class="size-[1.125rem]" />
         </Button>
         <SafetyActionsMenu
           class="shrink-0"
@@ -297,18 +297,18 @@ function onDragOver(event: DragEvent) {
       <Skeleton v-else class="h-10 w-40 rounded-full" />
     </header>
 
-    <div v-if="showBanner" class="flex items-center gap-3 border-b border-border bg-muted/60 px-4 py-2.5 text-sm" role="status">
+    <div v-if="showBanner" class="flex items-center gap-3 border-b border-plum-100 bg-plum-50 px-4 py-2.5 text-sm" role="status">
       <Video class="size-4 shrink-0 text-primary" />
       <span class="min-w-0 flex-1">{{ $t('calls.banner.body', { name }) }}</span>
-      <Button size="sm" class="rounded-full" :disabled="switching" @click="setVideoCalls(true)">{{ $t('calls.banner.turnOn') }}</Button>
+      <Button size="sm" variant="plum" :disabled="switching" @click="setVideoCalls(true)">{{ $t('calls.banner.turnOn') }}</Button>
       <Button variant="ghost" size="icon" class="size-8 rounded-full" :aria-label="$t('calls.banner.dismiss')" @click="dismissBanner">
         <X class="size-4" />
       </Button>
     </div>
 
-    <div ref="scroller" class="min-h-0 flex-1 overflow-y-auto px-4 py-4" @scroll.passive="onScroll">
+    <div ref="scroller" class="min-h-0 flex-1 overflow-y-auto bg-background px-4 py-4" @scroll.passive="onScroll">
       <div v-if="chat.status.value === 'loading'" class="flex flex-col gap-3">
-        <Skeleton v-for="n in 6" :key="n" class="h-9 rounded-3xl" :class="n % 2 ? 'w-1/2' : 'ml-auto w-2/5'" />
+        <Skeleton v-for="n in 6" :key="n" class="h-10 rounded-[1.25rem]" :class="n % 2 ? 'w-1/2' : 'ml-auto w-2/5'" />
       </div>
       <SharedLoadError v-else-if="chat.status.value === 'error'" @retry="chat.load" />
       <template v-else-if="chat.status.value === 'ready'">
@@ -318,9 +318,9 @@ function onDragOver(event: DragEvent) {
           <p class="text-center text-sm text-muted-foreground">{{ $t('chat.emptyConversation', { name }) }}</p>
           <ChatIcebreakers :conversation-id="conversationId" @pick="pickOpener" />
         </div>
-        <ol class="flex flex-col gap-1.5">
-          <li v-for="row in rows" :key="row.bubble.key" class="flex flex-col gap-1.5">
-            <p v-if="row.day" class="py-2 text-center text-xs font-medium text-muted-foreground">{{ row.day }}</p>
+        <ol class="flex flex-col gap-2">
+          <li v-for="row in rows" :key="row.bubble.key" class="flex flex-col gap-2">
+            <p v-if="row.day" class="my-2 self-center rounded-full bg-secondary px-2.5 py-1 text-[11px] font-bold text-muted-foreground">{{ row.day }}</p>
             <ChatMessageBubble
               :bubble="row.bubble"
               :unsendable="canUnsend(row.bubble)"
@@ -330,12 +330,12 @@ function onDragOver(event: DragEvent) {
               @retry="chat.retry(row.bubble.clientMessageId)"
               @discard="chat.discard(row.bubble.clientMessageId)"
             />
-            <span v-if="row.bubble === lastMine && receipt" class="text-right text-xs text-muted-foreground">{{ receipt }}</span>
+            <span v-if="row.bubble === lastMine && receipt" class="-mt-1 text-right text-[11px] font-medium text-muted-foreground">{{ receipt }}</span>
           </li>
         </ol>
         <div v-if="chat.otherTyping.value" class="mt-2 flex" role="status" :aria-label="$t('chat.typing', { name })">
-          <span class="flex items-center gap-1 rounded-3xl bg-muted px-4 py-3">
-            <span v-for="n in 3" :key="n" class="size-2 animate-bounce rounded-full bg-muted-foreground" :style="{ animationDelay: `${n * 150}ms` }" />
+          <span class="flex items-center gap-1 rounded-[1.25rem] rounded-bl-md border border-border bg-card px-3.5 py-3">
+            <span v-for="n in 3" :key="n" class="typing-dot size-[7px] rounded-full bg-muted-foreground" :style="{ animationDelay: `${(n - 1) * 200}ms` }" />
           </span>
         </div>
       </template>
@@ -355,7 +355,7 @@ function onDragOver(event: DragEvent) {
 
     <div
       v-if="dragging"
-      class="pointer-events-none absolute inset-2 flex items-center justify-center rounded-3xl border-2 border-dashed border-primary bg-background/80 text-sm font-semibold text-primary"
+      class="pointer-events-none absolute inset-2 flex items-center justify-center rounded-xl border-2 border-dashed border-primary bg-background/80 text-sm font-semibold text-primary"
     >
       {{ $t('chat.dropPhoto') }}
     </div>
@@ -363,7 +363,7 @@ function onDragOver(event: DragEvent) {
     <ChatPhotoLightbox v-model:url="lightbox" />
 
     <Dialog v-model:open="confirmOpen">
-      <DialogContent class="max-w-sm rounded-2xl">
+      <DialogContent class="max-w-sm rounded-xl">
         <DialogHeader>
           <DialogTitle>{{ $t('chat.confirm.title') }}</DialogTitle>
           <DialogDescription>{{ $t('chat.confirm.body', { name }) }}</DialogDescription>
@@ -376,7 +376,7 @@ function onDragOver(event: DragEvent) {
     </Dialog>
 
     <Dialog v-model:open="unsendOpen">
-      <DialogContent class="max-w-sm rounded-2xl">
+      <DialogContent class="max-w-sm rounded-xl">
         <DialogHeader>
           <DialogTitle>{{ $t('chat.unsend.title') }}</DialogTitle>
           <DialogDescription>{{ $t('chat.unsend.body') }}</DialogDescription>
@@ -389,3 +389,28 @@ function onDragOver(event: DragEvent) {
     </Dialog>
   </section>
 </template>
+
+<style scoped>
+/* Typing dots (mockup section 05): a soft blink, staggered. */
+.typing-dot {
+  animation: typing-blink 1.2s infinite;
+}
+
+@keyframes typing-blink {
+  0%,
+  80%,
+  100% {
+    opacity: 0.3;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .typing-dot {
+    animation: none;
+    opacity: 0.6;
+  }
+}
+</style>

@@ -55,6 +55,7 @@ Permissions are `resource:action`. An admin has exactly one role.
 | ADM-5 | An admin cannot change their own role or be the target of a moderation action. |
 | ADM-6 | A denied attempt returns `FORBIDDEN` and is written to the audit log as `permission_denied`. |
 | ADM-7 | The UI hides what a role can't do; the server check is authoritative. |
+| ADM-7a | Sidebar: Dashboard on top, then three groups, **Queues** (reports, photos, verifications, appeals, flags), **Manage** (users, ban list, support, campaigns, metrics, audit log) and **Setup** (promo codes, app config, legal, admins); a group with no screen the role can open is hidden. Each queue shows its open count (`moderationQueueCounts`) as a pill, refreshed on every navigation and hidden at 0; the pill is rose when urgent: reports while auto-hidden members wait, flags whenever any is open. Collapsed, the pill becomes a dot. |
 
 ## Screens
 

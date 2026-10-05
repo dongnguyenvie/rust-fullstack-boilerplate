@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { INTERESTS, PROFILE_LIMITS } from '@repo/core';
+import { chipVariants } from '~/components/ui/chip';
 
 /** PRO-31 / PRO-37: up to 5 keys from the fixed catalog, labels from `interests.<key>`. */
 const selected = defineModel<string[]>({ required: true });
@@ -21,10 +22,7 @@ function toggle(key: string) {
       <li v-for="key in INTERESTS" :key="key">
         <button
           type="button"
-          class="rounded-full border px-3 py-1 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-40"
-          :class="selected.includes(key)
-            ? 'border-primary bg-primary text-primary-foreground'
-            : 'border-border hover:border-primary'"
+          :class="[chipVariants({ selected: selected.includes(key) }), 'h-8.5 px-3.5 text-sm disabled:cursor-not-allowed disabled:opacity-40']"
           :aria-pressed="selected.includes(key)"
           :disabled="full && !selected.includes(key)"
           @click="toggle(key)"

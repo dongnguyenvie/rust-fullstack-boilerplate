@@ -205,8 +205,8 @@ const field = (name: LocalizedField, value: CampaignLocale) => `${name}${suffix(
     <template v-else>
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3">
-          <h1 class="text-2xl font-bold tracking-tight">{{ campaign?.name ?? $t('admin.campaigns.new') }}</h1>
-          <Badge v-if="campaign" :variant="STATUS_VARIANT[campaign.status]">{{ $t(`admin.campaigns.status.${campaign.status}`) }}</Badge>
+          <h1 class="text-2xl font-extrabold">{{ campaign?.name ?? $t('admin.campaigns.new') }}</h1>
+          <Badge v-if="campaign" v-bind="STATUS_VARIANT[campaign.status]">{{ $t(`admin.campaigns.status.${campaign.status}`) }}</Badge>
         </div>
         <div class="flex flex-wrap gap-2">
           <Button v-if="campaign?.status === CampaignStatus.SCHEDULED" variant="outline" :disabled="busy" @click="cancelOpen = true">

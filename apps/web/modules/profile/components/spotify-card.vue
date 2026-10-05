@@ -35,10 +35,10 @@ async function confirmDisconnect() {
 </script>
 
 <template>
-  <section class="flex flex-col gap-3 rounded-2xl border border-border p-4" aria-labelledby="profile-spotify-title">
+  <section class="flex flex-col gap-3 rounded-lg border border-border p-4" aria-labelledby="profile-spotify-title">
     <div class="flex items-start justify-between gap-3">
       <div>
-        <h2 id="profile-spotify-title" class="text-lg font-semibold">{{ $t('profile.spotify.title') }}</h2>
+        <h2 id="profile-spotify-title" class="text-lg font-bold">{{ $t('profile.spotify.title') }}</h2>
         <p class="text-sm text-muted-foreground">
           {{
             spotify?.displayName
@@ -61,7 +61,7 @@ async function confirmDisconnect() {
     </div>
 
     <SharedLoadError v-if="state.loadFailed.value" @retry="state.load" />
-    <Skeleton v-else-if="state.loading.value && !spotify" class="h-20 w-full rounded-xl" />
+    <Skeleton v-else-if="state.loading.value && !spotify" class="h-20 w-full rounded-lg" />
 
     <Button
       v-else-if="!spotify"

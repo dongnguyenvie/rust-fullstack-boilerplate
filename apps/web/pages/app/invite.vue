@@ -17,7 +17,7 @@ useHead({ title: () => t('invite.title') });
           <ArrowLeft class="size-5" />
         </NuxtLink>
       </Button>
-      <h1 class="text-2xl font-bold">{{ $t('invite.title') }}</h1>
+      <h1 class="text-2xl font-extrabold">{{ $t('invite.title') }}</h1>
     </header>
     <SubscriptionsInvitePanel />
   </div>

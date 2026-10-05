@@ -368,7 +368,8 @@ decks for 30 minutes, then sees how it went.
   the paywall link (paid). The paywall lists "1 free Boost every month".
 - **DIS-107** Web: the Discover page shows a running Boost as a badge with the
   countdown, and the ended summary once (dismissable). Starting a Boost is only in the
-  app; the web shows "Boost in the app" with the "Get it in the app" dialog.
+  app; on the web the Boost ⚡ button in the deck's action row (WEB-2) opens the "Get it
+  in the app" dialog.
 
 ## Passport
 

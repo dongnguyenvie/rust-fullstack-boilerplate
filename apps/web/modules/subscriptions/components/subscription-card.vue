@@ -88,7 +88,7 @@ const status = computed(() => {
             <dd>{{ storeName }}</dd>
           </template>
         </dl>
-        <section v-if="balances" class="rounded-xl bg-muted p-3 text-sm">
+        <section v-if="balances" class="rounded-lg bg-muted p-3 text-sm">
           <h3 class="mb-1 font-medium">{{ $t('subscriptions.packs.title') }}</h3>
           <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
             <dt class="text-muted-foreground">{{ $t('subscriptions.packs.superLikes') }}</dt>
@@ -98,7 +98,7 @@ const status = computed(() => {
           </dl>
           <p class="mt-2 text-muted-foreground">{{ $t('subscriptions.packs.inApp') }}</p>
         </section>
-        <p v-if="status === 'grace'" class="rounded-xl bg-muted p-3 text-sm">{{ $t('subscriptions.graceNote') }}</p>
+        <p v-if="status === 'grace'" class="rounded-lg bg-muted p-3 text-sm">{{ $t('subscriptions.graceNote') }}</p>
         <p v-if="paid && subscription.store" class="text-sm text-muted-foreground">
           {{ $t(subscription.store === 'PLAY_STORE' ? 'subscriptions.manage.PLAY_STORE' : 'subscriptions.manage.APP_STORE') }}
         </p>

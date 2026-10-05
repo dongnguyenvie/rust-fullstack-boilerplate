@@ -5,7 +5,8 @@ import { likesCountLabel } from '../matches-types';
 
 /**
  * The Likes-you tile at the head of the new matches row (MAT-26): the count
- * on a blurred liker image (or the first liker's photo for Gold).
+ * on a gold disc over a blurred liker image (or the first liker's photo for
+ * Gold), the same size as the new-match avatars next to it.
  */
 const props = defineProps<{ count: number; imageUrl: string | null; size?: 'sm' | 'md' }>();
 const label = computed(() => likesCountLabel(props.count));
@@ -15,19 +16,18 @@ const label = computed(() => likesCountLabel(props.count));
   <NuxtLink
     :to="ROUTES.app.likes"
     class="group flex shrink-0 flex-col items-center gap-1.5"
+    :class="size === 'sm' ? 'w-[4.5rem]' : 'w-[4.125rem]'"
     :aria-label="$t('matches.likesYou.tileLabel', { count: label }, count)"
   >
     <span
-      class="relative flex items-center justify-center overflow-hidden rounded-2xl border-2 border-warning bg-muted"
-      :class="size === 'sm' ? 'h-24 w-[4.5rem]' : 'h-32 w-24'"
+      class="relative flex items-center justify-center overflow-hidden rounded-full bg-[linear-gradient(135deg,var(--gold),var(--orange-400))] transition-transform group-hover:scale-105"
+      :class="size === 'sm' ? 'size-[4.5rem]' : 'size-[4.125rem]'"
     >
-      <img v-if="imageUrl" :src="imageUrl" alt="" class="absolute inset-0 size-full scale-110 object-cover blur-md" />
-      <span class="relative flex size-10 items-center justify-center rounded-full bg-warning text-sm font-bold text-warning-foreground shadow">
-        {{ label }}
-      </span>
+      <img v-if="imageUrl" :src="imageUrl" alt="" class="absolute inset-0 size-full scale-110 object-cover opacity-35 blur-[2px]" />
+      <span class="relative text-lg font-extrabold text-white drop-shadow-sm">{{ label }}</span>
     </span>
-    <span class="flex items-center gap-1 text-xs font-semibold">
-      <Heart class="size-3 text-warning" fill="currentColor" />
+    <span class="flex max-w-full items-center gap-1 truncate text-[11px] font-bold">
+      <Heart class="size-3 shrink-0 text-gold" fill="currentColor" />
       {{ $t('matches.likesYou.tile') }}
     </span>
   </NuxtLink>

@@ -49,14 +49,14 @@ const lines = computed(() =>
 const worseUp = computed(() => HIGHER_IS_WORSE.includes(props.result.metric));
 const tone = (ratio: number | null) => {
   if (ratio === null || ratio === 0) return 'text-muted-foreground';
-  return ratio > 0 !== worseUp.value ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive';
+  return ratio > 0 !== worseUp.value ? 'text-success' : 'text-destructive';
 };
 </script>
 
 <template>
-  <Card class="gap-3">
-    <CardHeader class="space-y-1">
-      <CardTitle class="flex items-center justify-between text-sm font-medium text-muted-foreground">
+  <Card class="gap-3 py-4 shadow-xs">
+    <CardHeader class="space-y-1 px-4">
+      <CardTitle class="flex items-center justify-between text-xs font-bold text-muted-foreground">
         {{ $t(`admin.metrics.names.${result.metric}`) }}
         <!-- ADM-45: a platform filter that does not apply to this metric. -->
         <Badge v-if="platformFiltered && !result.platformApplied" variant="outline" class="font-normal">
@@ -65,18 +65,18 @@ const tone = (ratio: number | null) => {
       </CardTitle>
       <p class="text-xs text-muted-foreground">{{ $t(`admin.metrics.aggregation.${result.aggregation}`) }}</p>
     </CardHeader>
-    <CardContent class="space-y-4">
-      <p v-if="!kpis.length" class="text-3xl font-semibold tabular-nums">—</p>
+    <CardContent class="space-y-3 px-4">
+      <p v-if="!kpis.length" class="text-[1.625rem] font-bold tabular-nums">—</p>
       <div v-for="kpi in kpis" :key="kpi.key" class="flex flex-wrap items-baseline gap-x-3">
-        <p class="text-3xl font-semibold tabular-nums">{{ kpi.value }}</p>
-        <p class="flex items-center gap-1 text-sm tabular-nums" :class="tone(kpi.ratio)">
+        <p class="text-[1.625rem] font-bold leading-tight tracking-tight tabular-nums">{{ kpi.value }}</p>
+        <p class="flex items-center gap-1 text-xs font-bold tabular-nums" :class="tone(kpi.ratio)">
           <template v-if="kpi.ratio === null">{{ $t('admin.metrics.new') }}</template>
           <template v-else>
             <TrendingUp v-if="kpi.ratio > 0" class="size-4" />
             <TrendingDown v-else-if="kpi.ratio < 0" class="size-4" />
             {{ formatChange(kpi.ratio) }}
           </template>
-          <span class="text-xs text-muted-foreground">{{ $t('admin.metrics.vsPrevious') }}</span>
+          <span class="font-medium text-muted-foreground">{{ $t('admin.metrics.vsPrevious') }}</span>
         </p>
       </div>
       <AdminMetricsLineChart :dates="dates" :lines="lines" :format-value="formatValue" :format-day="formatDay" />

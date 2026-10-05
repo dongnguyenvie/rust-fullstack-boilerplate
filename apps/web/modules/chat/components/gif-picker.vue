@@ -82,7 +82,7 @@ function pick(gif: ChatGif) {
 
 <template>
   <Dialog v-model:open="open">
-    <DialogContent class="flex max-h-[85vh] max-w-lg flex-col gap-3 rounded-2xl">
+    <DialogContent class="flex max-h-[85vh] max-w-lg flex-col gap-3 rounded-xl">
       <DialogHeader>
         <DialogTitle>{{ $t('chat.gif.title') }}</DialogTitle>
         <DialogDescription class="sr-only">{{ $t('chat.gif.description') }}</DialogDescription>

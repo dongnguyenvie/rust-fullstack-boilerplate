@@ -21,11 +21,11 @@ const likesImage = computed(() => {
 
 <template>
   <section class="flex flex-col gap-6 px-4 py-4 sm:px-6 md:py-8">
-    <h1 class="text-2xl font-bold">{{ $t('pages.app.matches.title') }}</h1>
+    <h1 class="text-2xl font-extrabold">{{ $t('pages.app.matches.title') }}</h1>
 
     <template v-if="matches.status.value === 'loading'">
       <div class="flex gap-3 overflow-hidden">
-        <Skeleton v-for="n in 5" :key="n" class="h-32 w-24 shrink-0 rounded-2xl" />
+        <Skeleton v-for="n in 5" :key="n" class="size-[4.125rem] shrink-0 rounded-full" />
       </div>
       <div class="flex flex-col gap-3">
         <div v-for="n in 4" :key="n" class="flex items-center gap-3">
@@ -53,7 +53,7 @@ const likesImage = computed(() => {
 
     <template v-else>
       <div class="flex flex-col gap-3">
-        <h2 class="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{{ $t('matches.newMatches') }}</h2>
+        <h2 class="text-xs font-extrabold uppercase tracking-[0.08em] text-muted-foreground">{{ $t('matches.newMatches') }}</h2>
         <MatchesNewMatchesRow
           v-if="matches.newMatches.value.length || likes.count.value"
           :items="matches.newMatches.value"
@@ -66,7 +66,7 @@ const likesImage = computed(() => {
       </div>
 
       <div class="flex flex-col gap-3">
-        <h2 class="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{{ $t('matches.messages') }}</h2>
+        <h2 class="text-xs font-extrabold uppercase tracking-[0.08em] text-muted-foreground">{{ $t('matches.messages') }}</h2>
         <ChatConversationList v-if="inbox.items.value.length" :items="inbox.items.value" />
         <SharedEmptyState
           v-else

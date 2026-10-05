@@ -101,7 +101,7 @@ function messageTo() {
 
     <div v-else class="mx-auto flex w-full max-w-md flex-col gap-4">
       <ProfileCardFullProfile v-model:photo-index="photoIndex" :profile="card" />
-      <div v-if="expiresInLabel" class="flex items-center justify-between gap-3 rounded-2xl bg-muted px-4 py-3">
+      <div v-if="expiresInLabel" class="flex items-center justify-between gap-3 rounded-lg bg-muted px-4 py-3">
         <span class="flex items-center gap-2 text-sm font-semibold" :class="expiry?.soon ? 'text-destructive' : ''">
           <Hourglass class="size-4" />
           {{ expiresInLabel }}

@@ -31,7 +31,7 @@ async function confirm() {
 
 <template>
   <Dialog v-model:open="open">
-    <DialogContent class="max-w-sm rounded-2xl">
+    <DialogContent class="max-w-sm rounded-xl">
       <DialogHeader>
         <DialogTitle>{{ $t('matches.unmatch.title', { name: name ?? '' }) }}</DialogTitle>
         <DialogDescription>{{ $t('matches.unmatch.body') }}</DialogDescription>

@@ -40,7 +40,7 @@ function exportCsv() {
   <section class="mx-auto w-full max-w-6xl space-y-4">
     <div class="flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 class="text-2xl font-bold tracking-tight">{{ $t('pages.admin.metrics.title') }}</h1>
+        <h1 class="text-2xl font-extrabold">{{ $t('pages.admin.metrics.title') }}</h1>
         <p class="text-sm text-muted-foreground">{{ $t('admin.metrics.timeZoneNote') }}</p>
       </div>
       <Button variant="outline" :disabled="!data || busy" @click="exportCsv">

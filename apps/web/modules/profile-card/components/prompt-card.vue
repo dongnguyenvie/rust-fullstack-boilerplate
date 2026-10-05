@@ -7,8 +7,8 @@ const { locale } = useI18n();
 </script>
 
 <template>
-  <section class="rounded-2xl border border-border bg-background p-4">
-    <h3 class="text-sm font-medium text-muted-foreground">{{ promptText(promptKey, locale) }}</h3>
-    <p class="mt-1 whitespace-pre-line text-xl font-semibold leading-snug">{{ answer }}</p>
+  <section class="rounded-lg border border-border bg-secondary p-4">
+    <h3 class="text-sm font-semibold text-muted-foreground">{{ promptText(promptKey, locale) }}</h3>
+    <p class="mt-1 whitespace-pre-line font-display text-xl font-semibold leading-snug">{{ answer }}</p>
   </section>
 </template>

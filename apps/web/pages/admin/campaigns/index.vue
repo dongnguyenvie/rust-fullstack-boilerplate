@@ -21,7 +21,7 @@ onMounted(reload);
 <template>
   <section class="mx-auto w-full max-w-7xl space-y-4">
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <h1 class="text-2xl font-bold tracking-tight">{{ $t('pages.admin.campaigns.title') }}</h1>
+      <h1 class="text-2xl font-extrabold">{{ $t('pages.admin.campaigns.title') }}</h1>
       <Button as-child>
         <NuxtLink :to="ROUTES.admin.campaignDetail('new')"><Plus class="size-4" />{{ $t('admin.campaigns.new') }}</NuxtLink>
       </Button>
@@ -51,7 +51,7 @@ onMounted(reload);
               <NuxtLink :to="ROUTES.admin.campaignDetail(campaign.id)" class="font-medium hover:underline">{{ campaign.name }}</NuxtLink>
             </TableCell>
             <TableCell>
-              <Badge :variant="STATUS_VARIANT[campaign.status]">{{ $t(`admin.campaigns.status.${campaign.status}`) }}</Badge>
+              <Badge v-bind="STATUS_VARIANT[campaign.status]">{{ $t(`admin.campaigns.status.${campaign.status}`) }}</Badge>
             </TableCell>
             <TableCell>{{ $t(`admin.campaigns.segments.${campaign.segment}`) }}</TableCell>
             <TableCell class="whitespace-nowrap">{{ formatDateTime(campaign.scheduledAt) }}</TableCell>

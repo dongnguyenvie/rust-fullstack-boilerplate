@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Heart, Star } from 'lucide-vue-next';
+import { Star } from 'lucide-vue-next';
 import { useMutation, useQuery } from 'villus';
 import { ROUTES } from '~/config/routes';
 import { MarkMatchSeenDocument, MatchMeDocument } from '~/graphql/graphql';
@@ -43,39 +43,44 @@ const otherPhoto = computed(() => mainPhoto(match.value?.other));
 
 <template>
   <Dialog v-model:open="open">
-    <DialogContent class="max-w-sm overflow-hidden rounded-3xl border-0 bg-gradient-to-b from-primary/90 to-primary p-0 text-primary-foreground">
-      <div v-if="match" class="flex flex-col items-center gap-6 px-6 pb-6 pt-10 text-center">
+    <!-- Mockup section 04: plum → rose with an ember glow, white type. -->
+    <DialogContent
+      class="max-w-sm overflow-hidden rounded-2xl border-0 bg-[radial-gradient(circle_at_50%_30%,rgb(255_138_61/55%),transparent_55%),linear-gradient(160deg,var(--plum-900)_0%,var(--plum-600)_55%,var(--rose-500)_100%)] p-0 text-white shadow-lg [&>button]:text-white/80"
+    >
+      <div v-if="match" class="flex flex-col items-center px-6 pb-7 pt-12 text-center">
         <DialogHeader class="items-center text-center sm:text-center">
-          <DialogTitle class="text-4xl font-extrabold italic tracking-tight">{{ $t('matches.itsAMatch.title') }}</DialogTitle>
-          <DialogDescription class="text-primary-foreground/85">
+          <DialogTitle class="font-display text-[2.625rem] font-bold italic leading-tight">{{ $t('matches.itsAMatch.title') }}</DialogTitle>
+          <DialogDescription class="text-white/85">
             {{ $t('matches.itsAMatch.body', { name: match.other.firstName ?? '' }) }}
           </DialogDescription>
         </DialogHeader>
 
-        <div class="relative flex items-center justify-center">
-          <Avatar class="size-28 -rotate-6 border-4 border-primary-foreground shadow-xl">
+        <div class="relative mb-7 mt-6 flex items-center justify-center">
+          <Avatar class="size-[7.375rem] border-4 border-white shadow-[0_16px_40px_rgb(0_0_0/35%)]">
             <AvatarImage v-if="myPhoto" :src="myPhoto" :alt="$t('matches.itsAMatch.you')" />
-            <AvatarFallback>{{ me.data.value?.myCardPreview.firstName?.[0] ?? '' }}</AvatarFallback>
+            <AvatarFallback class="text-foreground">{{ me.data.value?.myCardPreview.firstName?.[0] ?? '' }}</AvatarFallback>
           </Avatar>
-          <span class="z-10 -mx-4 flex size-11 items-center justify-center rounded-full bg-primary-foreground text-primary shadow-lg">
-            <component :is="match.isSuperLike ? Star : Heart" class="size-5" fill="currentColor" />
-          </span>
-          <Avatar class="size-28 rotate-6 border-4 border-primary-foreground shadow-xl">
+          <Avatar class="-ml-6.5 size-[7.375rem] border-4 border-white shadow-[0_16px_40px_rgb(0_0_0/35%)]">
             <AvatarImage v-if="otherPhoto" :src="otherPhoto" :alt="match.other.firstName ?? ''" />
-            <AvatarFallback>{{ match.other.firstName?.[0] ?? '' }}</AvatarFallback>
+            <AvatarFallback class="text-foreground">{{ match.other.firstName?.[0] ?? '' }}</AvatarFallback>
           </Avatar>
+          <span
+            v-if="match.isSuperLike"
+            class="absolute -bottom-2 left-1/2 flex size-10 -translate-x-1/2 items-center justify-center rounded-full border-[3px] border-white bg-super-like shadow-lg"
+          >
+            <Star class="size-5 fill-current" stroke-width="1.5" />
+          </span>
         </div>
 
-        <p v-if="match.isSuperLike" class="text-sm font-semibold">{{ $t('matches.itsAMatch.superLike') }}</p>
+        <p v-if="match.isSuperLike" class="mb-5 text-sm font-semibold text-white/90">{{ $t('matches.itsAMatch.superLike') }}</p>
 
-        <div class="flex w-full flex-col gap-2">
-          <Button as-child size="lg" variant="secondary" class="rounded-full">
+        <div class="flex w-full flex-col gap-2.5">
+          <Button as-child variant="primary" class="w-full">
             <NuxtLink :to="messageTo" @click="itsAMatch.dismiss()">{{ $t('matches.itsAMatch.sendMessage') }}</NuxtLink>
           </Button>
           <Button
-            size="lg"
-            variant="ghost"
-            class="rounded-full text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground"
+            variant="outline"
+            class="w-full border-white/40 bg-transparent text-white hover:border-white/70 hover:bg-white/10 dark:hover:border-white/70"
             @click="itsAMatch.dismiss()"
           >
             {{ $t('matches.itsAMatch.keepSwiping') }}

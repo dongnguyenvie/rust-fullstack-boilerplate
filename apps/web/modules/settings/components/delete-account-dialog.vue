@@ -38,7 +38,7 @@ async function confirmDelete() {
 
 <template>
   <Dialog v-model:open="open">
-    <DialogContent class="max-w-md rounded-2xl">
+    <DialogContent class="max-w-md rounded-xl">
       <DialogHeader>
         <DialogTitle>{{ $t('settings.delete.confirmTitle') }}</DialogTitle>
         <DialogDescription>{{ $t('settings.delete.confirmBody') }}</DialogDescription>

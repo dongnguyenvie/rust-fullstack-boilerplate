@@ -6,6 +6,7 @@ import {
   type CampaignInput,
 } from '~/graphql/graphql';
 import { adminRequest, type AdminOperationError } from '~/modules/admin/admin-client';
+import { pill } from '~/modules/admin/admin-status';
 
 export type AdminCampaignRow = AdminCampaignFieldsFragment;
 
@@ -14,12 +15,12 @@ export const CAMPAIGN_SEGMENTS = Object.values(CampaignSegment);
 /** MKT-11: only a draft is edited; a scheduled one can still be cancelled. */
 export const isEditable = (campaign: Pick<AdminCampaignRow, 'status'> | null) => !campaign || campaign.status === CampaignStatus.DRAFT;
 
-export const STATUS_VARIANT: Record<CampaignStatus, 'default' | 'secondary' | 'outline' | 'destructive'> = {
-  [CampaignStatus.DRAFT]: 'outline',
-  [CampaignStatus.SCHEDULED]: 'secondary',
-  [CampaignStatus.SENDING]: 'default',
-  [CampaignStatus.SENT]: 'default',
-  [CampaignStatus.CANCELLED]: 'destructive',
+export const STATUS_VARIANT: Record<CampaignStatus, ReturnType<typeof pill>> = {
+  [CampaignStatus.DRAFT]: pill('muted'),
+  [CampaignStatus.SCHEDULED]: pill('warning'),
+  [CampaignStatus.SENDING]: pill('plum'),
+  [CampaignStatus.SENT]: pill('success'),
+  [CampaignStatus.CANCELLED]: pill('danger'),
 };
 
 /** The editor form; empty optional fields go to the API as null. */

@@ -54,7 +54,7 @@ async function acknowledge() {
 <template>
   <Dialog :open="!!current">
     <DialogContent
-      class="max-w-md rounded-2xl"
+      class="max-w-md rounded-lg"
       :show-close-button="false"
       @escape-key-down.prevent
       @pointer-down-outside.prevent

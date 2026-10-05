@@ -39,7 +39,7 @@ async function decline() {
 <template>
   <Dialog :open="open">
     <DialogContent
-      class="max-w-xs rounded-3xl"
+      class="max-w-xs rounded-xl"
       :show-close-button="false"
       @interact-outside.prevent
       @escape-key-down.prevent
@@ -69,7 +69,7 @@ async function decline() {
         <div class="flex flex-col items-center gap-1.5">
           <Button
             size="icon"
-            class="size-14 rounded-full bg-emerald-600 text-white hover:bg-emerald-700"
+            class="size-14 rounded-full bg-like text-white shadow-md hover:bg-like/90"
             :disabled="busy"
             :aria-label="$t('calls.incoming.accept')"
             @click="accept"

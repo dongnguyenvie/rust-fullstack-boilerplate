@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { Heart, RotateCcw, Star, X } from 'lucide-vue-next';
+import { Heart, RotateCcw, Star, X, Zap } from 'lucide-vue-next';
 import { SwipeAction, type SwipeLimitsFieldsFragment } from '~/graphql/graphql';
 import { useResetCountdown } from '../composables/use-reset-countdown';
 
 /**
- * The round buttons under the deck (WEB-2): rewind, pass, super like, like.
- * A spent allowance shows its countdown under the button (WEB-7); the button
- * still works and opens the limit dialog.
+ * The round buttons under the deck (WEB-2): rewind, pass, super like, like,
+ * Boost. Pass and like are the large ones. A spent allowance shows its
+ * countdown under the button (WEB-7); the button still works and opens the
+ * limit dialog. Boost opens the "Get it in the app" dialog (DIS-107).
  */
 const props = defineProps<{
   limits: SwipeLimitsFieldsFragment | null;
@@ -24,45 +25,50 @@ const superOut = computed(() => props.limits?.superLikesRemaining === 0);
 const likeCountdown = useResetCountdown(() => (likesOut.value ? props.limits?.likesResetAt : null));
 const superCountdown = useResetCountdown(() => (superOut.value ? props.limits?.superLikesResetAt : null));
 const rewindDisabled = computed(() => props.busy || (props.entitled && !props.limits?.canRewind));
+const boostOpen = ref(false);
+
+const ROUND =
+  'relative flex items-center justify-center rounded-full bg-card shadow-md transition-transform hover:scale-[1.08] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:scale-100';
+const SMALL = `${ROUND} size-11.5`;
+const LARGE = `${ROUND} size-15.5`;
 </script>
 
 <template>
-  <div class="flex items-start justify-center gap-4">
+  <div class="flex items-start justify-center gap-3.5">
     <div class="flex flex-col items-center gap-1 pt-2">
       <button
         type="button"
-        class="flex size-12 items-center justify-center rounded-full bg-card text-amber-500 shadow-lg transition-transform hover:scale-105 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:scale-100"
+        :class="[SMALL, 'text-gold']"
         :aria-label="$t('discover.actions.rewind')"
         :disabled="rewindDisabled"
         @click="emit('rewind')"
       >
-        <RotateCcw class="size-5" stroke-width="2.5" />
+        <RotateCcw class="size-6" stroke-width="2.4" />
       </button>
     </div>
 
     <button
       type="button"
-      class="flex size-16 items-center justify-center rounded-full bg-card text-pass shadow-lg transition-transform hover:scale-105 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:scale-100"
+      :class="[LARGE, 'text-pass']"
       :aria-label="$t('discover.actions.pass')"
       :disabled="disabled"
       @click="emit('swipe', SwipeAction.PASS)"
     >
-      <X class="size-8" stroke-width="2.5" />
+      <X class="size-7.5" stroke-width="2.8" />
     </button>
 
     <div class="flex flex-col items-center gap-1 pt-2">
       <button
         type="button"
-        class="relative flex size-12 items-center justify-center rounded-full bg-card text-super-like shadow-lg transition-transform hover:scale-105 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:scale-100"
-        :class="{ 'opacity-60': superOut }"
+        :class="[SMALL, 'text-super-like', { 'opacity-60': superOut }]"
         :aria-label="$t('discover.actions.superLike')"
         :disabled="disabled"
         @click="emit('swipe', SwipeAction.SUPER_LIKE)"
       >
-        <Star class="size-5" stroke-width="2.5" />
+        <Star class="size-6 fill-current" stroke-width="1.5" />
         <span
           v-if="limits && limits.superLikesRemaining !== null && limits.superLikesRemaining !== undefined && !superOut"
-          class="absolute -right-1 -top-1 flex size-5 items-center justify-center rounded-full bg-super-like text-[10px] font-bold text-white"
+          class="absolute -right-1 -top-1 flex size-5 items-center justify-center rounded-full bg-super-like text-[10px] font-extrabold text-white"
           :aria-label="$t('discover.superLikesLeft', { count: limits.superLikesRemaining }, limits.superLikesRemaining)"
         >
           {{ limits.superLikesRemaining }}
@@ -76,17 +82,23 @@ const rewindDisabled = computed(() => props.busy || (props.entitled && !props.li
     <div class="flex flex-col items-center gap-1">
       <button
         type="button"
-        class="flex size-16 items-center justify-center rounded-full bg-card text-like shadow-lg transition-transform hover:scale-105 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:scale-100"
-        :class="{ 'opacity-60': likesOut }"
+        :class="[LARGE, 'text-like', { 'opacity-60': likesOut }]"
         :aria-label="$t('discover.actions.like')"
         :disabled="disabled"
         @click="emit('swipe', SwipeAction.LIKE)"
       >
-        <Heart class="size-8" stroke-width="2.5" />
+        <Heart class="size-7.5 fill-current" stroke-width="1.5" />
       </button>
       <span v-if="likesOut" class="font-mono text-[11px] tabular-nums text-muted-foreground">
         {{ likeCountdown.label.value }}
       </span>
     </div>
+
+    <div class="flex flex-col items-center gap-1 pt-2">
+      <button type="button" :class="[SMALL, 'text-boost']" :aria-label="$t('discover.boost.inApp')" @click="boostOpen = true">
+        <Zap class="size-6 fill-current" stroke-width="1.5" />
+      </button>
+    </div>
+    <SubscriptionsUpsellDialog v-model:open="boostOpen" entry="boost" />
   </div>
 </template>

@@ -70,7 +70,7 @@ async function submitCode(value: number[] = digits.value) {
 
 <template>
   <Dialog v-model:open="open">
-    <DialogContent class="max-w-sm rounded-2xl">
+    <DialogContent class="max-w-sm rounded-xl">
       <DialogHeader>
         <DialogTitle>
           {{ props.hasEmailIdentity ? $t('settings.email.changeTitle') : $t('settings.email.addTitle') }}

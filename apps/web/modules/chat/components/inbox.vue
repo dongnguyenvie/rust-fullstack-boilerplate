@@ -10,11 +10,11 @@ const inbox = useChatInbox();
 
 <template>
   <div class="flex min-h-0 flex-col">
-    <h1 class="px-4 pb-2 pt-4 text-2xl font-bold md:pt-6">{{ $t('pages.app.chat.title') }}</h1>
+    <h1 class="px-4 pb-2 pt-4 text-2xl font-extrabold md:pt-6">{{ $t('pages.app.chat.title') }}</h1>
     <div class="min-h-0 flex-1 overflow-y-auto px-2 pb-4">
       <div v-if="inbox.status.value === 'loading'" class="flex flex-col gap-3 px-2 pt-2">
         <div v-for="n in 6" :key="n" class="flex items-center gap-3">
-          <Skeleton class="size-14 rounded-full" />
+          <Skeleton class="size-13 rounded-full" />
           <div class="flex flex-1 flex-col gap-2">
             <Skeleton class="h-4 w-1/3" />
             <Skeleton class="h-3 w-2/3" />

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { pill } from '~/modules/admin/admin-status';
 import { PermissionKey } from '@repo/core';
 import { Check, Gavel, Loader2, RotateCcw } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
@@ -64,7 +65,7 @@ onMounted(() => void reload());
   <section class="mx-auto w-full max-w-5xl space-y-4">
     <div class="flex flex-wrap items-end justify-between gap-2">
       <div>
-        <h1 class="text-2xl font-bold tracking-tight">{{ $t('pages.admin.appeals.title') }}</h1>
+        <h1 class="text-2xl font-extrabold">{{ $t('pages.admin.appeals.title') }}</h1>
         <p class="text-sm text-muted-foreground">{{ $t('admin.queues.appeal.intro') }}</p>
       </div>
       <Select v-model="status">
@@ -101,7 +102,7 @@ onMounted(() => void reload());
           <div class="flex flex-wrap gap-1">
             <Badge variant="secondary">{{ $t(`admin.queues.appeal.type.${row.action.type}`) }}</Badge>
             <Badge v-if="row.userStatus" variant="outline">{{ row.userStatus }}</Badge>
-            <Badge v-if="row.status !== AppealStatus.PENDING" variant="outline">{{ $t(`admin.queues.appeal.status.${row.status}`) }}</Badge>
+            <Badge v-if="row.status !== AppealStatus.PENDING" v-bind="pill('muted')">{{ $t(`admin.queues.appeal.status.${row.status}`) }}</Badge>
           </div>
         </div>
 

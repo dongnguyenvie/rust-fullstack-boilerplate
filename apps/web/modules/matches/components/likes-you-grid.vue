@@ -60,7 +60,7 @@ const swipeActions = [
 <template>
   <div class="flex flex-col gap-5">
     <div v-if="likes.status.value === 'loading'" class="grid grid-cols-2 gap-3 sm:grid-cols-3">
-      <Skeleton v-for="n in 6" :key="n" class="aspect-[3/4] rounded-2xl" />
+      <Skeleton v-for="n in 6" :key="n" class="aspect-[3/4] rounded-lg" />
     </div>
 
     <SharedLoadError v-else-if="likes.status.value === 'error'" @retry="likes.load" />
@@ -81,16 +81,16 @@ const swipeActions = [
           v-for="(preview, index) in likes.result.value.previews"
           :key="index"
           type="button"
-          class="relative aspect-[3/4] overflow-hidden rounded-2xl bg-muted"
+          class="relative aspect-[3/4] overflow-hidden rounded-lg bg-muted"
           :aria-label="$t('matches.likesYou.locked')"
           @click="upsellOpen = true"
         >
           <img v-if="preview.imageUrl" :src="preview.imageUrl" alt="" class="absolute inset-0 size-full scale-110 object-cover blur-lg" />
-          <Lock class="absolute left-1/2 top-1/2 size-6 -translate-x-1/2 -translate-y-1/2 text-background drop-shadow" />
+          <Lock class="absolute left-1/2 top-1/2 size-6 -translate-x-1/2 -translate-y-1/2 text-white drop-shadow" />
         </button>
       </div>
-      <div class="flex flex-col items-center gap-2 rounded-2xl bg-muted p-5 text-center">
-        <p class="font-semibold">{{ $t('matches.likesYou.goldTitle') }}</p>
+      <div class="flex flex-col items-center gap-2 rounded-lg border border-gold/45 bg-gold/10 p-5 text-center">
+        <p class="font-extrabold">{{ $t('matches.likesYou.goldTitle') }}</p>
         <p class="text-sm text-muted-foreground">{{ $t('matches.likesYou.goldBody') }}</p>
         <Button size="sm" class="rounded-full" @click="upsellOpen = true">{{ $t('matches.likesYou.getGold') }}</Button>
       </div>
@@ -104,7 +104,7 @@ const swipeActions = [
         <li v-for="like in likes.result.value.profiles" :key="like.profile.userId" class="relative">
           <button
             type="button"
-            class="relative block aspect-[3/4] w-full overflow-hidden rounded-2xl bg-muted text-left"
+            class="relative block aspect-[3/4] w-full overflow-hidden rounded-lg bg-muted text-left"
             :aria-label="$t('profileCard.label', { name: like.profile.firstName ?? '' })"
             @click="openProfile(toCard(like.profile, like.isSuperLike))"
           >
@@ -119,7 +119,7 @@ const swipeActions = [
               <Star class="size-3 text-super-like" fill="currentColor" />
               {{ $t('matches.likesYou.superLike') }}
             </span>
-            <span class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-foreground/80 px-3 pb-12 pt-8 font-semibold text-background">
+            <span class="absolute inset-x-0 bottom-0 bg-[linear-gradient(transparent,rgb(10_6_20/85%))] px-3 pb-12 pt-8 font-bold text-white">
               {{ like.profile.firstName }}<template v-if="like.profile.age !== null && like.profile.age !== undefined">, {{ like.profile.age }}</template>
             </span>
           </button>
@@ -128,7 +128,7 @@ const swipeActions = [
               v-for="item in swipeActions"
               :key="item.action"
               type="button"
-              class="flex size-9 items-center justify-center rounded-full bg-card shadow transition-transform hover:scale-105"
+              class="flex size-9 items-center justify-center rounded-full bg-card shadow-md transition-transform hover:scale-[1.08]"
               :class="item.class"
               :aria-label="$t(item.labelKey)"
               @click="swipe(toCard(like.profile, like.isSuperLike), item.action)"

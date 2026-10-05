@@ -36,12 +36,12 @@ watch(
       {{ $t('profileCard.noPhotos') }}
     </div>
 
-    <div v-if="photos.length > 1" class="absolute inset-x-2 top-2 flex gap-1" aria-hidden="true">
+    <div v-if="photos.length > 1" class="absolute inset-x-3 top-2.5 flex gap-1" aria-hidden="true">
       <span
         v-for="(photo, i) in photos"
         :key="photo.id"
-        class="h-1 flex-1 rounded-full"
-        :class="i === index ? 'bg-white' : 'bg-white/40'"
+        class="h-[3px] flex-1 rounded-full"
+        :class="i === index ? 'bg-white' : 'bg-white/45'"
       />
     </div>
 

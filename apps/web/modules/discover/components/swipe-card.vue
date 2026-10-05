@@ -203,26 +203,26 @@ defineExpose({ throwOut });
 
     <div
       v-if="profile.superLikedYou"
-      class="pointer-events-none absolute left-4 top-6 flex items-center gap-1 rounded-full bg-super-like px-3 py-1 text-xs font-bold uppercase tracking-wide text-white shadow"
+      class="pointer-events-none absolute left-4 top-6 flex items-center gap-1 rounded-full bg-super-like px-3 py-1 text-[11px] font-extrabold uppercase tracking-wide text-white shadow-md"
     >
       {{ $t('discover.superLikedYou') }}
     </div>
 
     <div class="pointer-events-none absolute inset-0" aria-hidden="true">
       <span
-        class="absolute left-6 top-12 -rotate-12 rounded-lg border-4 border-like px-3 py-1 text-4xl font-black uppercase tracking-wider text-like"
+        class="absolute left-5 top-12 -rotate-[14deg] rounded-[0.625rem] border-[3px] border-like px-3 py-1.5 text-[1.75rem] font-extrabold uppercase leading-none tracking-[0.06em] text-like"
         :style="{ opacity: stamps.like }"
       >
         {{ $t('discover.stamps.like') }}
       </span>
       <span
-        class="absolute right-6 top-12 rotate-12 rounded-lg border-4 border-pass px-3 py-1 text-4xl font-black uppercase tracking-wider text-pass"
+        class="absolute right-5 top-12 rotate-[14deg] rounded-[0.625rem] border-[3px] border-pass px-3 py-1.5 text-[1.75rem] font-extrabold uppercase leading-none tracking-[0.06em] text-pass"
         :style="{ opacity: stamps.pass }"
       >
         {{ $t('discover.stamps.pass') }}
       </span>
       <span
-        class="absolute inset-x-0 bottom-32 mx-auto w-fit -rotate-6 rounded-lg border-4 border-super-like px-3 py-1 text-center text-3xl font-black uppercase tracking-wider text-super-like"
+        class="absolute inset-x-0 bottom-36 mx-auto w-fit -rotate-6 rounded-[0.625rem] border-[3px] border-super-like px-3 py-1.5 text-center text-[1.75rem] font-extrabold uppercase leading-none tracking-[0.06em] text-super-like"
         :style="{ opacity: stamps.superLike }"
       >
         {{ $t('discover.stamps.superLike') }}

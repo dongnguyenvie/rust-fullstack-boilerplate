@@ -7,7 +7,7 @@ useHead({ title: () => `${t('pages.app.likes.title')} · ${t('brand.name')}` });
 
 <template>
   <section class="flex flex-col gap-4 px-4 py-4 sm:px-6 md:py-8">
-    <h1 class="text-2xl font-bold">{{ $t('pages.app.likes.title') }}</h1>
+    <h1 class="text-2xl font-extrabold">{{ $t('pages.app.likes.title') }}</h1>
     <MatchesLikesYouGrid />
   </section>
 </template>

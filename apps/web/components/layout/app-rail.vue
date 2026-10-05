@@ -13,7 +13,7 @@ function isActive(path: string) {
 </script>
 
 <template>
-  <aside class="sticky top-0 h-[100dvh] w-64 shrink-0 flex-col border-r border-border bg-card px-3 py-4">
+  <aside class="sticky top-0 h-[100dvh] w-64 shrink-0 flex-col border-r border-border bg-card px-3 py-5">
     <div class="px-2">
       <SharedAppLogo :to="ROUTES.app.discover" />
     </div>
@@ -23,17 +23,17 @@ function isActive(path: string) {
         <li v-for="item in APP_NAV" :key="item.to">
           <NuxtLink
             :to="item.to"
-            class="flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm font-semibold transition-colors"
+            class="flex items-center gap-3 rounded-full px-4 py-2.5 text-sm font-bold transition-colors"
             :class="isActive(item.to)
               ? 'bg-accent text-accent-foreground'
-              : 'text-muted-foreground hover:bg-muted hover:text-foreground'"
+              : 'text-soft-foreground hover:bg-muted hover:text-foreground'"
             :aria-current="isActive(item.to) ? 'page' : undefined"
           >
             <component :is="APP_NAV_ICONS[item.icon]" class="size-5" />
             {{ $t(item.labelKey) }}
             <span
               v-if="item.to === ROUTES.app.chats && chatUnread"
-              class="ml-auto flex min-w-6 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-bold text-primary-foreground"
+              class="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-[11px] font-extrabold text-white"
               :aria-label="$t('chat.unreadBadge', { count: chatUnread })"
             >
               {{ chatUnread }}
@@ -44,7 +44,7 @@ function isActive(path: string) {
             <li v-for="sub in DISCOVER_NAV" :key="sub.to">
               <NuxtLink
                 :to="sub.to"
-                class="flex items-center gap-3 rounded-2xl py-2 pl-6 pr-3 text-sm font-medium transition-colors"
+                class="flex items-center gap-3 rounded-full py-2 pl-7 pr-3 text-sm font-semibold transition-colors"
                 :class="isActive(sub.to)
                   ? 'bg-accent text-accent-foreground'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground'"

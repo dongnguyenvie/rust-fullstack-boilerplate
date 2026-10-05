@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { pill } from '~/modules/admin/admin-status';
 import type { ColDef, RowClickedEvent } from 'ag-grid-community';
 import { Flag } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
@@ -90,7 +91,7 @@ const columnDefs = computed<ColDef<ReportQueueRow>[]>(() => [
     headerName: t('admin.queues.report.columns.status'),
     cellRenderer: badgeCell<ReportQueueRow>((row) => ({
       label: t(`admin.queues.reportStatus.${row.status}`),
-      variant: row.status === ReportStatus.ACTIONED ? 'destructive' : 'outline',
+      ...pill(row.status === ReportStatus.ACTIONED ? 'success' : row.status === ReportStatus.DISMISSED ? 'muted' : row.targetAutoHidden ? 'danger' : 'warning'),
     })),
     width: 130,
   },
@@ -111,7 +112,7 @@ function open(event: RowClickedEvent<ReportQueueRow>) {
 
 <template>
   <section class="mx-auto w-full max-w-7xl space-y-4">
-    <h1 class="text-2xl font-bold tracking-tight">{{ $t('pages.admin.reports.title') }}</h1>
+    <h1 class="text-2xl font-extrabold">{{ $t('pages.admin.reports.title') }}</h1>
 
     <div class="flex flex-wrap items-center gap-3">
       <Tabs v-model="statusTab">

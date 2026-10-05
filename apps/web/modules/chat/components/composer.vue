@@ -86,25 +86,25 @@ defineExpose({ focus: () => box.value?.focus() });
 </script>
 
 <template>
-  <form v-if="recorder.recording.value" class="flex items-center gap-2 border-t border-border bg-card px-3 py-3" @submit.prevent="submit">
-    <Button type="button" variant="ghost" size="icon" class="shrink-0 rounded-full" :aria-label="$t('chat.voice.cancel')" @click="recorder.cancel()">
+  <form v-if="recorder.recording.value" class="flex items-center gap-2 border-t border-border bg-card px-3 py-2.5" @submit.prevent="submit">
+    <Button type="button" variant="outline" size="icon" class="size-10.5 shrink-0" :aria-label="$t('chat.voice.cancel')" @click="recorder.cancel()">
       <X class="size-5" />
     </Button>
-    <div class="flex min-h-10 flex-1 items-center gap-2 rounded-3xl bg-muted px-4" role="status">
+    <div class="flex min-h-10.5 flex-1 items-center gap-2 rounded-full border border-border bg-secondary px-4" role="status">
       <span class="size-2.5 animate-pulse rounded-full bg-destructive" />
       <span class="text-sm font-medium tabular-nums">{{ formatVoiceTime(recorder.elapsedMs.value) }}</span>
       <span class="truncate text-sm text-muted-foreground">{{ $t('chat.voice.recording') }}</span>
     </div>
-    <Button type="submit" size="icon" class="shrink-0 rounded-full" :aria-label="$t('chat.voice.send')">
+    <Button type="submit" variant="primary" size="icon" class="size-10.5 shrink-0" :aria-label="$t('chat.voice.send')">
       <SendHorizontal class="size-5" />
     </Button>
   </form>
-  <form v-else class="flex items-end gap-2 border-t border-border bg-card px-3 py-3" @submit.prevent="submit">
+  <form v-else class="flex items-end gap-2 border-t border-border bg-card px-3 py-2.5" @submit.prevent="submit">
     <Button
       type="button"
       variant="ghost"
       size="icon"
-      class="shrink-0 rounded-full"
+      class="size-10.5 shrink-0 text-soft-foreground"
       :disabled="disabled"
       :aria-label="$t('chat.composer.photo')"
       @click="fileInput?.click()"
@@ -114,9 +114,9 @@ defineExpose({ focus: () => box.value?.focus() });
     <input ref="fileInput" type="file" accept="image/*" multiple class="hidden" @change="onFiles" />
     <Button
       type="button"
-      variant="ghost"
+      variant="outline"
       size="icon"
-      class="shrink-0 rounded-full text-xs font-bold"
+      class="size-10.5 shrink-0 text-xs font-extrabold text-soft-foreground"
       :disabled="disabled"
       :aria-label="$t('chat.composer.gif')"
       @click="gifOpen = true"
@@ -129,7 +129,7 @@ defineExpose({ focus: () => box.value?.focus() });
         ref="box"
         v-model="text"
         rows="1"
-        class="field-sizing-content max-h-40 min-h-10 w-full resize-none rounded-3xl border border-input bg-background px-4 py-2 text-[15px] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        class="field-sizing-content max-h-40 min-h-10.5 w-full resize-none rounded-[1.3125rem] border border-border bg-secondary px-4 py-2.5 text-[15px] leading-snug outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-4 focus-visible:ring-ring/20"
         :placeholder="$t('chat.composer.placeholder')"
         :aria-label="$t('chat.composer.placeholder')"
         :aria-invalid="tooLong || undefined"
@@ -147,15 +147,16 @@ defineExpose({ focus: () => box.value?.focus() });
     <Button
       v-if="!length"
       type="button"
+      variant="primary"
       size="icon"
-      class="shrink-0 rounded-full"
+      class="size-10.5 shrink-0"
       :disabled="disabled"
       :aria-label="$t('chat.voice.record')"
       @click="startRecording"
     >
       <Mic class="size-5" />
     </Button>
-    <Button v-else type="submit" size="icon" class="shrink-0 rounded-full" :disabled="!canSend" :aria-label="$t('chat.composer.send')">
+    <Button v-else type="submit" variant="primary" size="icon" class="size-10.5 shrink-0" :disabled="!canSend" :aria-label="$t('chat.composer.send')">
       <SendHorizontal class="size-5" />
     </Button>
   </form>

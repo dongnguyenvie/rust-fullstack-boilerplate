@@ -63,7 +63,7 @@ async function signOutEverywhere() {
           <ArrowLeft class="size-5" />
         </NuxtLink>
       </Button>
-      <h1 class="text-2xl font-bold">{{ $t('settings.title') }}</h1>
+      <h1 class="text-2xl font-extrabold">{{ $t('settings.title') }}</h1>
     </header>
 
     <SharedLoadError v-if="failed" @retry="loadAll" />

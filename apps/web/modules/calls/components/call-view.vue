@@ -297,7 +297,7 @@ useHead({ title: () => `${t('calls.title', { name: name.value })} · ${t('brand.
 
 <template>
   <div
-    class="fixed inset-0 z-40 flex flex-col overflow-hidden bg-neutral-950 text-white"
+    class="fixed inset-0 z-40 flex flex-col overflow-hidden bg-[var(--night-950)] text-white"
     role="dialog"
     aria-modal="true"
     :aria-label="$t('calls.title', { name })"
@@ -328,7 +328,7 @@ useHead({ title: () => `${t('calls.title', { name: name.value })} · ${t('brand.
       autoplay
       playsinline
       muted
-      class="absolute right-4 bottom-[calc(7rem+env(safe-area-inset-bottom))] aspect-[3/4] w-28 -scale-x-100 rounded-2xl bg-neutral-800 object-cover shadow-lg md:w-44"
+      class="absolute right-4 bottom-[calc(7rem+env(safe-area-inset-bottom))] aspect-[3/4] w-28 -scale-x-100 rounded-lg bg-[var(--night-800)] object-cover shadow-lg md:w-44"
     />
 
     <div
@@ -339,7 +339,7 @@ useHead({ title: () => `${t('calls.title', { name: name.value })} · ${t('brand.
         variant="secondary"
         size="icon"
         class="size-12 rounded-full"
-        :class="{ 'bg-white text-neutral-900': !micOn }"
+        :class="{ 'bg-white text-[var(--ink-900)]': !micOn }"
         :disabled="media !== 'ready'"
         :aria-label="micOn ? $t('calls.controls.micOff') : $t('calls.controls.micOn')"
         :aria-pressed="!micOn"
@@ -352,7 +352,7 @@ useHead({ title: () => `${t('calls.title', { name: name.value })} · ${t('brand.
         variant="secondary"
         size="icon"
         class="size-12 rounded-full"
-        :class="{ 'bg-white text-neutral-900': !cameraOn }"
+        :class="{ 'bg-white text-[var(--ink-900)]': !cameraOn }"
         :disabled="media !== 'ready'"
         :aria-label="cameraOn ? $t('calls.controls.cameraOff') : $t('calls.controls.cameraOn')"
         :aria-pressed="!cameraOn"
@@ -366,7 +366,7 @@ useHead({ title: () => `${t('calls.title', { name: name.value })} · ${t('brand.
         variant="secondary"
         size="icon"
         class="size-12 rounded-full"
-        :class="{ 'bg-white text-neutral-900': blurOn }"
+        :class="{ 'bg-white text-[var(--ink-900)]': blurOn }"
         :disabled="media !== 'ready' || !cameraOn || blurBusy"
         :aria-label="blurOn ? $t('calls.controls.blurOff') : $t('calls.controls.blurOn')"
         :aria-pressed="blurOn"

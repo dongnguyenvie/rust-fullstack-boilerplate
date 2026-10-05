@@ -32,36 +32,39 @@ function onScroll(event: Event) {
       v-for="item in items"
       :key="item.id"
       :to="matchTileTo(item)"
-      class="flex shrink-0 flex-col items-center gap-1.5"
+      class="group flex shrink-0 flex-col items-center gap-1.5"
+      :class="size === 'sm' ? 'w-[4.5rem]' : 'w-[4.125rem]'"
     >
       <span
-        class="relative overflow-hidden rounded-2xl bg-muted"
-        :class="[size === 'sm' ? 'h-24 w-[4.5rem]' : 'h-32 w-24', item.isSuperLike && !expiries.get(item.id) ? 'ring-2 ring-super-like' : '']"
+        class="relative block rounded-full"
+        :class="[size === 'sm' ? 'size-[4.5rem]' : 'size-[4.125rem]', item.isSuperLike && !expiries.get(item.id) ? 'ring-2 ring-super-like' : '']"
       >
-        <img
-          v-if="mainPhoto(item.other)"
-          :src="mainPhoto(item.other)!"
-          :alt="item.other.firstName ?? ''"
-          class="size-full object-cover"
-          loading="lazy"
-        />
-        <span v-if="item.isNew" class="absolute right-1.5 top-1.5 size-3 rounded-full border-2 border-background bg-primary" />
-        <span
-          v-if="item.other.recentlyActive"
-          class="absolute bottom-1.5 right-1.5 size-3 rounded-full border-2 border-background bg-like"
-          :aria-label="$t('profileCard.recentlyActive')"
-        />
+        <span class="absolute inset-[3px] overflow-hidden rounded-full bg-muted transition-transform group-hover:scale-105">
+          <img
+            v-if="mainPhoto(item.other)"
+            :src="mainPhoto(item.other)!"
+            :alt="item.other.firstName ?? ''"
+            class="size-full object-cover"
+            loading="lazy"
+          />
+        </span>
         <MatchesExpiryRing
           v-if="expiries.get(item.id)"
           :fraction="expiries.get(item.id)!.fraction"
           :soon="expiries.get(item.id)!.soon"
           :super-like="item.isSuperLike"
         />
+        <span v-if="item.isNew" class="absolute right-0 top-0 size-3.5 rounded-full border-2 border-background bg-brand" />
+        <span
+          v-if="item.other.recentlyActive"
+          class="absolute bottom-0.5 right-0.5 size-3 rounded-full border-2 border-background bg-like"
+          :aria-label="$t('profileCard.recentlyActive')"
+        />
       </span>
-      <span v-if="expiries.get(item.id)?.soon" class="max-w-24 truncate text-xs font-semibold text-destructive">
+      <span v-if="expiries.get(item.id)?.soon" class="max-w-full truncate text-[11px] font-bold text-destructive">
         {{ $t('matches.expiry.soon') }}
       </span>
-      <span v-else class="max-w-24 truncate text-xs font-semibold">{{ item.other.firstName }}</span>
+      <span v-else class="max-w-full truncate text-[11px] font-bold">{{ item.other.firstName }}</span>
     </NuxtLink>
   </div>
 </template>

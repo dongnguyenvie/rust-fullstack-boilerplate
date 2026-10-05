@@ -42,7 +42,7 @@ const hiddenPhotos = computed(() => photos.photos.value.length - (preview.value?
         </NuxtLink>
       </Button>
       <div>
-        <h1 class="text-2xl font-bold">{{ $t('profile.previewTitle') }}</h1>
+        <h1 class="text-2xl font-extrabold">{{ $t('profile.previewTitle') }}</h1>
         <p class="text-sm text-muted-foreground">{{ $t('profile.previewSubtitle') }}</p>
       </div>
     </header>
@@ -50,7 +50,7 @@ const hiddenPhotos = computed(() => photos.photos.value.length - (preview.value?
     <SharedLoadError v-if="failed" @retry="load" />
     <Skeleton v-else-if="!preview" class="mx-auto aspect-[3/4] w-full max-w-sm rounded-3xl" />
     <template v-else>
-      <p v-if="hiddenPhotos > 0" class="rounded-xl bg-muted p-3 text-sm">
+      <p v-if="hiddenPhotos > 0" class="rounded-lg bg-muted p-3 text-sm">
         {{ $t('profile.previewHiddenPhotos', { count: hiddenPhotos }, hiddenPhotos) }}
       </p>
       <div class="grid items-start gap-8 lg:grid-cols-2">

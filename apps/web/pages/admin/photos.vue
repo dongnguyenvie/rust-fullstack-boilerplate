@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { pill } from '~/modules/admin/admin-status';
 import { Check, Images, Loader2, X } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
 import { PhotoDecision, PhotoReviewKind } from '~/graphql/graphql';
@@ -148,7 +149,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
   <section class="mx-auto w-full max-w-7xl space-y-4">
     <div class="flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 class="text-2xl font-bold tracking-tight">{{ $t('pages.admin.photos.title') }}</h1>
+        <h1 class="text-2xl font-extrabold">{{ $t('pages.admin.photos.title') }}</h1>
         <p class="text-sm text-muted-foreground">{{ $t('admin.queues.photo.shortcuts') }}</p>
       </div>
       <div class="flex items-center gap-3">
@@ -209,7 +210,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
               />
             </div>
             <div class="absolute right-2 top-2 flex flex-wrap justify-end gap-1">
-              <Badge v-if="row.priority === 'URGENT'" variant="destructive">{{ $t('admin.queues.report.urgent') }}</Badge>
+              <Badge v-if="row.priority === 'URGENT'" v-bind="pill('danger')">{{ $t('admin.queues.report.urgent') }}</Badge>
               <Badge variant="secondary">{{ $t(`admin.queues.photo.kind.${row.kind}`) }}</Badge>
             </div>
           </div>

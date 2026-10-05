@@ -15,8 +15,8 @@ const state = computed(() => {
 </script>
 
 <template>
-  <div v-if="state" class="flex items-start gap-3 rounded-xl bg-muted p-3 text-sm">
-    <BadgeCheck class="mt-0.5 size-5 shrink-0" :class="state === 'verified' ? 'fill-sky-500 text-white' : 'text-muted-foreground'" />
+  <div v-if="state" class="flex items-start gap-3 rounded-lg bg-muted p-3 text-sm">
+    <BadgeCheck class="mt-0.5 size-5 shrink-0" :class="state === 'verified' ? 'fill-super-like text-white' : 'text-muted-foreground'" />
     <div>
       <p class="font-medium">{{ $t(`profile.verification.${state}.title`) }}</p>
       <p class="text-muted-foreground">{{ $t(`profile.verification.${state}.body`) }}</p>

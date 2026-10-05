@@ -62,7 +62,12 @@
       "verifications": "Verifications",
       "appeals": "Appeals",
       "campaigns": "Campaigns",
-      "promoCodes": "Promo codes"
+      "promoCodes": "Promo codes",
+      "groups": {
+        "queues": "Queues",
+        "manage": "Manage",
+        "setup": "Setup"
+      }
     }
   },
   "auth": {

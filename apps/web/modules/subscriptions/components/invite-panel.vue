@@ -39,7 +39,7 @@ const errorText = computed(() =>
         <CardContent class="flex flex-col gap-4">
           <div class="flex items-center gap-2">
             <Input :model-value="invite.link" readonly class="font-mono text-sm" @focus="($event.target as HTMLInputElement).select()" />
-            <Button class="rounded-full" @click="copy(invite.link)">{{ copied ? $t('invite.copied') : $t('invite.copy') }}</Button>
+            <Button variant="primary" @click="copy(invite.link)">{{ copied ? $t('invite.copied') : $t('invite.copy') }}</Button>
           </div>
           <p class="text-sm text-muted-foreground">{{ $t('invite.yourCode') }}: <span class="font-mono font-semibold">{{ invite.code }}</span></p>
           <p class="text-sm font-medium">{{ $t('invite.progress', { done: invite.rewardedCount, max: invite.maxRewards }) }}</p>
@@ -55,7 +55,7 @@ const errorText = computed(() =>
           <p v-else-if="invite.invited" class="text-sm text-muted-foreground">{{ $t('invite.invitedNote') }}</p>
           <form v-else class="flex items-center gap-2" @submit.prevent="onApply">
             <Input v-model="code" :placeholder="$t('invite.enterCode')" maxlength="16" autocapitalize="characters" class="font-mono" />
-            <Button type="submit" class="rounded-full" :disabled="applying || !code.trim()">{{ $t('invite.apply') }}</Button>
+            <Button type="submit" variant="plum" :disabled="applying || !code.trim()">{{ $t('invite.apply') }}</Button>
           </form>
           <p v-if="errorText" class="text-sm text-destructive" role="alert">{{ errorText }}</p>
         </CardContent>

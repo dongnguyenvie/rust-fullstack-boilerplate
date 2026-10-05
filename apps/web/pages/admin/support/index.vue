@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { pill } from '~/modules/admin/admin-status';
 import { LifeBuoy, Loader2 } from 'lucide-vue-next';
 import { SupportCategory, SupportRequestStatus } from '~/graphql/graphql';
 import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
@@ -42,7 +43,7 @@ const preview = (row: SupportRequestRow) => (row.message.length > 120 ? `${row.m
 
 <template>
   <section class="mx-auto w-full max-w-6xl space-y-4">
-    <h1 class="text-2xl font-bold tracking-tight">{{ $t('pages.admin.support.title') }}</h1>
+    <h1 class="text-2xl font-extrabold">{{ $t('pages.admin.support.title') }}</h1>
 
     <div class="flex flex-wrap items-center gap-3">
       <Select v-model="status">
@@ -88,14 +89,14 @@ const preview = (row: SupportRequestRow) => (row.message.length > 120 ? `${row.m
         <TableBody>
           <TableRow v-for="row in rows" :key="row.id" class="cursor-pointer" @click="selectedId = row.id">
             <TableCell>
-              <Badge :variant="row.category === 'SAFETY' ? 'destructive' : 'outline'">{{ $t(`admin.support.category.${row.category}`) }}</Badge>
+              <Badge v-bind="pill(row.category === 'SAFETY' ? 'danger' : 'muted')">{{ $t(`admin.support.category.${row.category}`) }}</Badge>
             </TableCell>
             <TableCell class="max-w-md truncate">{{ preview(row) }}</TableCell>
             <TableCell class="max-w-48 truncate">
               {{ row.email ?? (row.userId ? $t('admin.support.member') : '—') }}
             </TableCell>
             <TableCell>
-              <Badge :variant="row.status === 'OPEN' ? 'default' : 'secondary'">{{ $t(`admin.support.status.${row.status}`) }}</Badge>
+              <Badge v-bind="pill(row.status === 'OPEN' ? 'plum' : 'success')">{{ $t(`admin.support.status.${row.status}`) }}</Badge>
             </TableCell>
             <TableCell class="whitespace-nowrap">{{ formatDateTime(row.createdAt) }}</TableCell>
           </TableRow>

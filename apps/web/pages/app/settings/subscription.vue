@@ -17,7 +17,7 @@ useHead({ title: () => t('subscriptions.title') });
           <ArrowLeft class="size-5" />
         </NuxtLink>
       </Button>
-      <h1 class="text-2xl font-bold">{{ $t('subscriptions.title') }}</h1>
+      <h1 class="text-2xl font-extrabold">{{ $t('subscriptions.title') }}</h1>
     </header>
     <SubscriptionsSubscriptionCard />
   </div>

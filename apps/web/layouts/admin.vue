@@ -14,7 +14,7 @@ useHead({ htmlAttrs: { class: 'theme-admin' } });
 
     <div class="flex min-w-0 flex-1 flex-col">
       <LayoutAdminHeader :sidebar-collapsed="appStore.sidebarCollapsed" @toggle-sidebar="appStore.toggleSidebar()" />
-      <main class="flex-1 overflow-auto bg-muted/30 p-6">
+      <main class="flex-1 overflow-auto bg-background px-7 py-6">
         <slot />
       </main>
     </div>

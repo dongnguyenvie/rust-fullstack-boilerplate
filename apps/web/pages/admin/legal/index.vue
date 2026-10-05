@@ -63,7 +63,7 @@ async function runPublish() {
 
 <template>
   <section class="mx-auto w-full max-w-5xl space-y-4">
-    <h1 class="text-2xl font-bold tracking-tight">{{ $t('pages.admin.legal.title') }}</h1>
+    <h1 class="text-2xl font-extrabold">{{ $t('pages.admin.legal.title') }}</h1>
 
     <Alert v-if="error" variant="destructive">
       <AlertDescription>{{ errorMessage(error) }}</AlertDescription>

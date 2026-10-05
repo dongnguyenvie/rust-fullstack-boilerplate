@@ -33,7 +33,7 @@ async function confirm() {
 
 <template>
   <Dialog v-model:open="open">
-    <DialogContent class="max-w-sm rounded-2xl">
+    <DialogContent class="max-w-sm rounded-xl">
       <DialogHeader>
         <DialogTitle>{{ $t('safety.block.title', { name }) }}</DialogTitle>
         <DialogDescription>{{ $t('safety.block.body', { name }) }}</DialogDescription>

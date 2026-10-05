@@ -15,13 +15,13 @@ function isActive(path: string) {
 </script>
 
 <template>
-  <nav class="mx-auto flex w-full max-w-sm rounded-full bg-muted p-1" :aria-label="$t('discover.sections.label')">
+  <nav class="mx-auto flex w-full max-w-sm gap-1 rounded-full border border-border bg-secondary p-1" :aria-label="$t('discover.sections.label')">
     <NuxtLink
       v-for="tab in tabs"
       :key="tab.to"
       :to="tab.to"
-      class="flex-1 rounded-full px-3 py-1.5 text-center text-sm font-semibold transition-colors"
-      :class="isActive(tab.to) ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'"
+      class="flex-1 rounded-full px-3 py-1.5 text-center text-[13px] font-bold transition-colors"
+      :class="isActive(tab.to) ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'"
       :aria-current="isActive(tab.to) ? 'page' : undefined"
     >
       {{ $t(tab.labelKey) }}

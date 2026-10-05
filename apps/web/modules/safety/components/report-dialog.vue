@@ -78,7 +78,7 @@ async function submit() {
 
 <template>
   <Dialog v-model:open="open">
-    <DialogContent class="max-w-md rounded-2xl">
+    <DialogContent class="max-w-md rounded-xl">
       <template v-if="step === 'reason'">
         <DialogHeader>
           <DialogTitle>{{ $t('safety.report.title', { name }) }}</DialogTitle>
@@ -89,7 +89,7 @@ async function submit() {
           <label
             v-for="key in REPORT_REASONS"
             :key="key"
-            class="flex cursor-pointer items-center gap-3 rounded-xl border border-transparent px-3 py-2.5 text-sm hover:bg-muted has-[:checked]:border-primary has-[:checked]:bg-muted"
+            class="flex cursor-pointer items-center gap-3 rounded-lg border border-transparent px-3 py-2.5 text-sm hover:bg-muted has-[:checked]:border-primary has-[:checked]:bg-muted"
           >
             <input v-model="reason" type="radio" name="safety-report-reason" :value="key" class="size-4 accent-primary" />
             {{ $t(`safety.reasons.${key}`) }}

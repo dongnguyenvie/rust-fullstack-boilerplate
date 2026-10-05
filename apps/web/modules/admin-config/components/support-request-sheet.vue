@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { pill } from '~/modules/admin/admin-status';
 import { PermissionKey } from '@repo/core';
 import { ROUTES } from '~/config/routes';
 import { SupportRequestStatus } from '~/graphql/graphql';
@@ -59,7 +60,7 @@ async function submit() {
           <dl class="grid grid-cols-[8rem_1fr] gap-x-3 gap-y-2">
             <dt class="text-muted-foreground">{{ $t('admin.support.columns.status') }}</dt>
             <dd>
-              <Badge :variant="request.status === 'OPEN' ? 'default' : 'secondary'">{{ $t(`admin.support.status.${request.status}`) }}</Badge>
+              <Badge v-bind="pill(request.status === 'OPEN' ? 'plum' : 'success')">{{ $t(`admin.support.status.${request.status}`) }}</Badge>
             </dd>
             <dt class="text-muted-foreground">{{ $t('admin.support.member') }}</dt>
             <dd>

@@ -12,16 +12,23 @@ const stores = computed(() =>
     { key: 'playStore', url: String(config.public.playStoreUrl ?? '') },
   ].filter((store) => store.url),
 );
+
+/** Tier accents (mockup section 01): plum for Plus, gold for Gold, ink-neutral for Platinum. */
+const TIER_LOOK = {
+  plus: { card: 'border-plum-100 bg-plum-50', check: 'text-primary' },
+  gold: { card: 'border-gold/45 bg-gold/10', check: 'text-gold' },
+  platinum: { card: 'border-border bg-secondary', check: 'text-soft-foreground' },
+} as const;
 </script>
 
 <template>
   <div class="flex flex-col gap-4 text-left">
     <div class="grid gap-3 sm:grid-cols-3">
-      <section v-for="tier in ['plus', 'gold', 'platinum'] as const" :key="tier" class="rounded-2xl bg-muted p-4">
-        <h3 class="mb-2 font-semibold">{{ $t(`subscriptions.tiers.${tier}.name`) }}</h3>
+      <section v-for="tier in ['plus', 'gold', 'platinum'] as const" :key="tier" class="rounded-lg border p-4" :class="TIER_LOOK[tier].card">
+        <h3 class="mb-2 font-extrabold">{{ $t(`subscriptions.tiers.${tier}.name`) }}</h3>
         <ul class="flex flex-col gap-1.5 text-sm">
           <li v-for="index in tier === 'plus' ? 3 : tier === 'gold' ? 4 : 3" :key="index" class="flex gap-2">
-            <Check class="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+            <Check class="mt-0.5 size-4 shrink-0" :class="TIER_LOOK[tier].check" aria-hidden="true" />
             {{ $t(`subscriptions.tiers.${tier}.perk${index}`) }}
           </li>
         </ul>

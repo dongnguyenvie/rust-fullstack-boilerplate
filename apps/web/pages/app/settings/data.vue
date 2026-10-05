@@ -17,7 +17,7 @@ useHead({ title: () => t('settings.dataExport.title') });
           <ArrowLeft class="size-5" />
         </NuxtLink>
       </Button>
-      <h1 class="text-2xl font-bold">{{ $t('settings.dataExport.title') }}</h1>
+      <h1 class="text-2xl font-extrabold">{{ $t('settings.dataExport.title') }}</h1>
     </header>
     <Card>
       <CardContent class="pt-6">

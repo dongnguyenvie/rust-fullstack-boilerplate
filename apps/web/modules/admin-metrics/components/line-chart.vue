@@ -79,7 +79,7 @@ function onMove(event: PointerEvent) {
           :d="path.d"
           fill="none"
           :stroke="path.color"
-          stroke-width="2"
+          stroke-width="2.5"
           stroke-linejoin="round"
           vector-effect="non-scaling-stroke"
         />

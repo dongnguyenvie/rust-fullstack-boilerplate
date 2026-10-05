@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { pill } from '~/modules/admin/admin-status';
 import { PermissionKey } from '@repo/core';
 import { ArrowLeft, ChevronDown, ChevronRight, Loader2 } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
@@ -107,17 +108,17 @@ const reasonLabels = (reasons: string[]) => reasons.map((reason) => t(`safety.re
     <template v-else-if="report">
       <header class="flex flex-wrap items-start justify-between gap-4">
         <div class="space-y-2">
-          <h1 class="text-2xl font-bold tracking-tight">
+          <h1 class="text-2xl font-extrabold">
             {{ $t('admin.queues.report.heading', { name: targetName }) }}
           </h1>
           <div class="flex flex-wrap items-center gap-2">
-            <Badge :variant="report.status === ReportStatus.ACTIONED ? 'destructive' : 'outline'">
+            <Badge v-bind="pill(report.status === ReportStatus.ACTIONED ? 'success' : report.status === ReportStatus.DISMISSED ? 'muted' : 'warning')">
               {{ $t(`admin.queues.reportStatus.${report.status}`) }}
             </Badge>
-            <Badge v-if="report.resolution" variant="secondary">{{ report.resolution }}</Badge>
-            <Badge v-if="report.targetAutoHidden" variant="destructive">{{ $t('admin.queues.report.autoHidden') }}</Badge>
-            <Badge v-if="report.priority === 'URGENT'" variant="destructive">{{ $t('admin.queues.report.urgent') }}</Badge>
-            <Badge v-if="report.lowTrust" variant="outline">{{ $t('admin.queues.report.lowTrust') }}</Badge>
+            <Badge v-if="report.resolution" v-bind="pill('muted')">{{ report.resolution }}</Badge>
+            <Badge v-if="report.targetAutoHidden" v-bind="pill('danger')">{{ $t('admin.queues.report.autoHidden') }}</Badge>
+            <Badge v-if="report.priority === 'URGENT'" v-bind="pill('danger')">{{ $t('admin.queues.report.urgent') }}</Badge>
+            <Badge v-if="report.lowTrust" v-bind="pill('warning')">{{ $t('admin.queues.report.lowTrust') }}</Badge>
             <span class="text-sm text-muted-foreground">{{ age(report.createdAt) }}</span>
           </div>
           <p class="font-mono text-xs text-muted-foreground">{{ report.id }}</p>

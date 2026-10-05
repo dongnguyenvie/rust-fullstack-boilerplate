@@ -16,7 +16,7 @@ const sessions = computed(() =>
 </script>
 
 <template>
-  <ul class="flex flex-col divide-y divide-border rounded-xl border border-border">
+  <ul class="flex flex-col divide-y divide-border rounded-lg border border-border">
     <li v-for="session in sessions" :key="session.id" class="flex items-center justify-between gap-3 p-3">
       <div class="flex min-w-0 items-center gap-3">
         <component :is="session.platform === DevicePlatform.WEB ? Laptop : Smartphone" class="size-5 shrink-0 text-muted-foreground" />

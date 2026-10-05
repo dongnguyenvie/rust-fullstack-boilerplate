@@ -11,7 +11,7 @@ import { EXPLORE_THEME_ICONS } from '../explore-themes';
     <li v-for="key in EXPLORE_THEME_KEYS" :key="key">
       <NuxtLink
         :to="ROUTES.app.exploreTheme(key)"
-        class="flex h-full flex-col gap-2 rounded-2xl border border-border bg-card p-4 transition-colors hover:bg-muted"
+        class="flex h-full flex-col gap-2 rounded-lg border border-border bg-card p-4 transition-colors hover:bg-muted"
       >
         <span class="flex size-10 items-center justify-center rounded-full bg-primary/10 text-primary">
           <component :is="EXPLORE_THEME_ICONS[key]" class="size-5" />

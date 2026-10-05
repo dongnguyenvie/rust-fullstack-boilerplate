@@ -52,33 +52,34 @@ function when(iso: string | null | undefined): string {
     <li v-for="item in items" :key="item.id">
       <NuxtLink
         :to="ROUTES.app.conversation(item.id)"
-        class="flex items-center gap-3 rounded-2xl px-2 py-2.5 transition-colors hover:bg-muted"
-        :class="{ 'bg-muted': item.id === activeId }"
+        class="flex items-center gap-3 rounded-lg px-2 py-2.5 transition-colors hover:bg-muted"
+        :class="{ 'bg-accent hover:bg-accent': item.id === activeId }"
         :aria-current="item.id === activeId ? 'page' : undefined"
       >
-        <Avatar class="size-14 shrink-0">
+        <Avatar class="size-13 shrink-0">
           <AvatarImage v-if="mainPhoto(item.other)" :src="mainPhoto(item.other)!" :alt="item.other?.firstName ?? ''" />
           <AvatarFallback>{{ item.other?.firstName?.[0] ?? '' }}</AvatarFallback>
         </Avatar>
         <span class="min-w-0 flex-1">
-          <span class="flex items-baseline gap-2">
-            <span class="min-w-0 flex-1 truncate font-semibold">{{ item.other?.firstName ?? $t('chat.someone') }}</span>
-            <span class="shrink-0 text-xs text-muted-foreground">{{ when(item.lastMessageAt) }}</span>
+          <span class="block truncate text-[15px] font-bold">{{ item.other?.firstName ?? $t('chat.someone') }}</span>
+          <span
+            class="mt-0.5 block truncate text-[13px]"
+            :class="[
+              item.unreadCount ? 'font-bold text-foreground' : 'text-muted-foreground',
+              { italic: item.lastMessage?.unsentAt },
+            ]"
+          >
+            {{ preview(item) }}
           </span>
-          <span class="flex items-center gap-2">
-            <span class="min-w-0 flex-1 truncate text-sm" :class="[
-                item.unreadCount ? 'font-semibold text-foreground' : 'text-muted-foreground',
-                { italic: item.lastMessage?.unsentAt },
-              ]">
-              {{ preview(item) }}
-            </span>
-            <span
-              v-if="item.unreadCount"
-              class="flex min-w-6 shrink-0 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-bold text-primary-foreground"
-              :aria-label="$t('chat.unread', { count: item.unreadCount }, item.unreadCount)"
-            >
-              {{ countLabel(item.unreadCount) }}
-            </span>
+        </span>
+        <span class="flex shrink-0 flex-col items-end gap-1 self-start pt-1">
+          <span class="text-[11px] text-muted-foreground">{{ when(item.lastMessageAt) }}</span>
+          <span
+            v-if="item.unreadCount"
+            class="flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-[11px] font-extrabold text-white"
+            :aria-label="$t('chat.unread', { count: item.unreadCount }, item.unreadCount)"
+          >
+            {{ countLabel(item.unreadCount) }}
           </span>
         </span>
       </NuxtLink>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BadgeCheck, BriefcaseBusiness, GraduationCap, MapPin, Plane, Ruler, Search, User } from 'lucide-vue-next';
+import { BriefcaseBusiness, Check, GraduationCap, MapPin, Plane, Ruler, Search, User } from 'lucide-vue-next';
 import { LIFESTYLE_FIELD_KEYS } from '@repo/core';
 import { distanceLabelKm, passportCity, profileStream, type ProfileCardData } from '../profile-card-types';
 
@@ -55,7 +55,7 @@ const details = computed(() => {
 </script>
 
 <template>
-  <article ref="root" class="flex flex-col overflow-hidden rounded-3xl bg-card shadow-lg">
+  <article ref="root" class="flex flex-col overflow-hidden rounded-[1.625rem] border border-border bg-card shadow-md">
     <div class="aspect-[3/4] w-full bg-muted" data-photo-index="0">
       <img v-if="firstPhoto" :key="firstPhoto.id" :src="firstPhoto.url" :alt="photoAlt(0)" class="size-full object-cover" draggable="false" />
       <div v-else class="flex size-full items-center justify-center text-sm text-muted-foreground">
@@ -78,17 +78,20 @@ const details = computed(() => {
 
     <div class="flex flex-col gap-5 p-5">
       <div>
-        <h2 class="text-3xl font-bold">
+        <h2 class="flex items-center gap-2 text-[1.75rem] font-extrabold leading-tight">
           {{ profile.firstName }}
-          <span v-if="profile.age !== null && profile.age !== undefined" class="font-normal">{{ profile.age }}</span>
-          <BadgeCheck
+          <span v-if="profile.age !== null && profile.age !== undefined" class="font-medium text-soft-foreground">{{ profile.age }}</span>
+          <span
             v-if="profile.verified"
-            class="ml-1 inline size-6 fill-sky-500 align-middle text-white"
+            class="flex size-5 shrink-0 items-center justify-center rounded-full bg-super-like text-white"
+            role="img"
             :aria-label="$t('profileCard.verified')"
-          />
+          >
+            <Check class="size-3" stroke-width="3.5" />
+          </span>
         </h2>
         <p v-if="profile.recentlyActive" class="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
-          <span class="size-2.5 shrink-0 rounded-full bg-like" />
+          <span class="size-[7px] shrink-0 rounded-full bg-like shadow-[0_0_0_3px_rgb(16_185_129/30%)]" />
           {{ $t('profileCard.recentlyActive') }}
         </p>
       </div>
@@ -101,10 +104,10 @@ const details = computed(() => {
       </ul>
 
       <section v-if="profile.bio">
-        <h3 class="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        <h3 class="mb-1 text-xs font-extrabold uppercase tracking-[0.08em] text-muted-foreground">
           {{ $t('profileCard.about') }}
         </h3>
-        <p class="whitespace-pre-line text-sm">{{ profile.bio }}</p>
+        <p class="whitespace-pre-line text-sm text-soft-foreground">{{ profile.bio }}</p>
       </section>
     </div>
 
@@ -119,32 +122,32 @@ const details = computed(() => {
 
     <div v-if="profile.interests.length || hasLifestyle || artists.length || anthem" class="flex flex-col gap-5 p-5">
       <section v-if="profile.interests.length">
-        <h3 class="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        <h3 class="mb-2 text-xs font-extrabold uppercase tracking-[0.08em] text-muted-foreground">
           {{ $t('profileCard.interests') }}
         </h3>
         <ul class="flex flex-wrap gap-2">
-          <li v-for="key in profile.interests" :key="key" class="rounded-full border border-border px-3 py-1 text-sm">
-            {{ $t(`interests.${key}`) }}
+          <li v-for="key in profile.interests" :key="key">
+            <Chip>{{ $t(`interests.${key}`) }}</Chip>
           </li>
         </ul>
       </section>
 
       <section v-if="hasLifestyle">
-        <h3 class="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        <h3 class="mb-2 text-xs font-extrabold uppercase tracking-[0.08em] text-muted-foreground">
           {{ $t('lifestyle.title') }}
         </h3>
         <ProfileCardLifestyleChips :profile="profile" />
       </section>
 
       <section v-if="artists.length">
-        <h3 class="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        <h3 class="mb-2 text-xs font-extrabold uppercase tracking-[0.08em] text-muted-foreground">
           {{ $t('profileCard.spotifyArtists') }}
         </h3>
         <ProfileCardSpotifyArtists :artists="artists" />
       </section>
 
       <section v-if="anthem">
-        <h3 class="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        <h3 class="mb-2 text-xs font-extrabold uppercase tracking-[0.08em] text-muted-foreground">
           {{ $t('profileCard.anthem') }}
         </h3>
         <ProfileCardSpotifyTrack :track="anthem" />

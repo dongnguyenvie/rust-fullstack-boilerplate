@@ -38,7 +38,7 @@ function report(contact: (typeof contacts.value)[number]) {
           <ArrowLeft class="size-5" />
         </NuxtLink>
       </Button>
-      <h1 class="text-2xl font-bold">{{ $t('safety.center.title') }}</h1>
+      <h1 class="text-2xl font-extrabold">{{ $t('safety.center.title') }}</h1>
     </header>
 
     <Card>

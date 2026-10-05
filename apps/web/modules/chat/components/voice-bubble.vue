@@ -99,37 +99,37 @@ onBeforeUnmount(teardown);
 
 <template>
   <div
-    class="flex items-center gap-3 rounded-3xl px-3 py-2"
-    :class="mine ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground'"
+    class="flex items-center gap-2.5 rounded-[1.25rem] px-3 py-2"
+    :class="mine ? 'rounded-br-md bg-plum text-white' : 'rounded-bl-md border border-border bg-card text-card-foreground'"
   >
     <button
       type="button"
-      class="flex size-9 shrink-0 items-center justify-center rounded-full focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
-      :class="mine ? 'bg-primary-foreground/20' : 'bg-background'"
+      class="flex size-7.5 shrink-0 items-center justify-center rounded-full focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+      :class="mine ? 'bg-white/25' : 'bg-plum-50 text-accent-foreground'"
       :disabled="!url"
       :aria-label="playing ? $t('chat.voice.pause') : $t('chat.voice.play')"
       @click="toggle"
     >
-      <Pause v-if="playing" class="size-4 fill-current" />
-      <Play v-else class="size-4 fill-current" />
+      <Pause v-if="playing" class="size-3.5 fill-current" />
+      <Play v-else class="size-3.5 fill-current" />
     </button>
-    <span class="flex h-8 w-40 items-center gap-px" aria-hidden="true">
+    <span class="flex h-5.5 w-36 items-center gap-0.5" aria-hidden="true">
       <span
         v-for="(value, index) in bars"
         :key="index"
-        class="min-w-0.5 flex-1 rounded-full transition-colors"
+        class="w-[3px] min-w-0 flex-1 rounded-full transition-colors"
         :class="
           (index + 0.5) / bars.length <= progress
             ? mine
-              ? 'bg-primary-foreground'
+              ? 'bg-white'
               : 'bg-primary'
             : mine
-              ? 'bg-primary-foreground/40'
+              ? 'bg-white/45'
               : 'bg-muted-foreground/40'
         "
         :style="{ height: `${Math.max(12, value)}%` }"
       />
     </span>
-    <span class="w-9 shrink-0 text-right text-xs tabular-nums">{{ remaining }}</span>
+    <span class="w-9 shrink-0 text-right text-xs tabular-nums opacity-85">{{ remaining }}</span>
   </div>
 </template>

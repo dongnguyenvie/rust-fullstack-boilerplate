@@ -20,7 +20,7 @@ watch(
 
 <template>
   <Dialog v-model:open="open">
-    <DialogContent class="max-h-[90dvh] max-w-md overflow-y-auto rounded-2xl">
+    <DialogContent class="max-h-[90dvh] max-w-md overflow-y-auto rounded-xl">
       <DialogHeader class="items-center text-center sm:text-center">
         <DialogTitle>{{ $t(`subscriptions.upsell.${entry}.title`) }}</DialogTitle>
         <DialogDescription>{{ $t(`subscriptions.upsell.${entry}.body`) }}</DialogDescription>

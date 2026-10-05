@@ -50,7 +50,7 @@ function move(index: number, delta: number) {
     <div
       v-for="(prompt, index) in prompts"
       :key="prompt.key"
-      class="flex flex-col gap-2 rounded-2xl border border-border p-3"
+      class="flex flex-col gap-2 rounded-lg border border-border p-3"
     >
       <div class="flex items-start justify-between gap-2">
         <Label :for="`profile-prompt-${index}`" class="pt-2 font-semibold">{{ promptText(prompt.key, locale) }}</Label>

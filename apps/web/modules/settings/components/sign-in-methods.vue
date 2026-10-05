@@ -94,7 +94,7 @@ function label(provider: AuthProvider) {
 
 <template>
   <div class="flex flex-col gap-3">
-    <ul class="flex flex-col divide-y divide-border rounded-xl border border-border">
+    <ul class="flex flex-col divide-y divide-border rounded-lg border border-border">
       <li v-for="identity in identities" :key="identity.id" class="flex items-center justify-between gap-3 p-3">
         <div class="min-w-0">
           <p class="flex items-center gap-2 text-sm font-medium">

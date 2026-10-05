@@ -114,7 +114,7 @@ async function apply(placeId: string | null) {
     </Button>
 
     <Dialog v-model:open="open">
-      <DialogContent class="flex max-h-[90dvh] max-w-md flex-col gap-4 rounded-2xl">
+      <DialogContent class="flex max-h-[90dvh] max-w-md flex-col gap-4 rounded-xl">
         <DialogHeader>
           <DialogTitle>{{ $t('discover.passport.title') }}</DialogTitle>
           <DialogDescription>{{ $t('discover.passport.body') }}</DialogDescription>
@@ -123,7 +123,7 @@ async function apply(placeId: string | null) {
         <template v-if="picked">
           <div class="flex flex-col items-center gap-3 py-2 text-center">
             <Plane class="size-8 text-primary" />
-            <p class="text-lg font-semibold">{{ $t('discover.passport.confirm.title', { city: picked.name }) }}</p>
+            <p class="text-lg font-bold">{{ $t('discover.passport.confirm.title', { city: picked.name }) }}</p>
             <p class="text-sm text-muted-foreground">{{ $t('discover.passport.confirm.body', { city: picked.name }) }}</p>
           </div>
           <DialogFooter class="gap-2">
@@ -147,7 +147,7 @@ async function apply(placeId: string | null) {
           <button
             v-if="passport.active"
             type="button"
-            class="flex items-center gap-3 rounded-xl border px-4 py-3 text-left transition-colors hover:bg-muted disabled:opacity-50"
+            class="flex items-center gap-3 rounded-lg border px-4 py-3 text-left transition-colors hover:bg-muted disabled:opacity-50"
             :disabled="saving"
             @click="apply(null)"
           >

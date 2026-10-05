@@ -62,7 +62,12 @@
       "verifications": "Xác minh",
       "appeals": "Khiếu nại",
       "campaigns": "Chiến dịch email",
-      "promoCodes": "Mã khuyến mãi"
+      "promoCodes": "Mã khuyến mãi",
+      "groups": {
+        "queues": "Hàng chờ",
+        "manage": "Quản lý",
+        "setup": "Cấu hình"
+      }
     }
   },
   "auth": {

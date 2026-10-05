@@ -23,7 +23,7 @@ watch(countdown.expired, (expired) => {
 
 <template>
   <Dialog v-model:open="open">
-    <DialogContent class="max-w-sm rounded-2xl text-center">
+    <DialogContent class="max-w-sm rounded-xl text-center">
       <DialogHeader class="items-center text-center sm:text-center">
         <span
           class="mb-2 flex size-14 items-center justify-center rounded-full"

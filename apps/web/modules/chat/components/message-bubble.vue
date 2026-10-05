@@ -41,7 +41,7 @@ function onExpired() {
 
 <template>
   <div v-if="bubble.kind === MessageKind.CALL" class="flex justify-center py-1">
-    <span class="flex items-center gap-2 rounded-full bg-muted px-4 py-1.5 text-sm text-muted-foreground">
+    <span class="flex items-center gap-2 rounded-full border border-border bg-secondary px-3.5 py-1.5 text-[13px] text-muted-foreground">
       <Video class="size-4" :class="{ 'text-destructive': bubble.call?.status === CallStatus.MISSED }" />
       <span class="font-medium text-foreground">{{ callLabel }}</span>
       <span class="text-xs">{{ time }}</span>
@@ -70,7 +70,7 @@ function onExpired() {
 
       <p
         v-if="bubble.unsentAt"
-        class="rounded-3xl border border-border px-4 py-2 text-[15px] italic text-muted-foreground"
+        class="rounded-[1.25rem] border border-dashed border-border px-3.5 py-2.5 text-sm italic text-muted-foreground"
         :title="time"
       >
         {{ $t('chat.unsentMessage') }}
@@ -78,7 +78,7 @@ function onExpired() {
       <button
         v-else-if="bubble.kind === MessageKind.PHOTO"
         type="button"
-        class="overflow-hidden rounded-3xl bg-muted"
+        class="overflow-hidden rounded-[1.25rem] bg-muted"
         :class="{ 'opacity-60': bubble.local === 'pending' }"
         :title="time"
         :aria-label="$t('chat.openPhoto')"
@@ -90,7 +90,7 @@ function onExpired() {
       </button>
       <div
         v-else-if="bubble.kind === MessageKind.GIF"
-        class="w-56 overflow-hidden rounded-3xl bg-muted"
+        class="w-56 overflow-hidden rounded-[1.25rem] bg-muted"
         :class="{ 'opacity-60': bubble.local === 'pending' }"
         :title="bubble.gif?.title || time"
         :style="bubble.gif ? { aspectRatio: `${bubble.gif.width} / ${bubble.gif.height}` } : undefined"
@@ -109,9 +109,11 @@ function onExpired() {
       />
       <p
         v-else
-        class="min-w-0 whitespace-pre-wrap break-words rounded-3xl px-4 py-2 text-[15px] leading-snug"
+        class="min-w-0 whitespace-pre-wrap break-words rounded-[1.25rem] px-3.5 py-2.5 text-[15px] leading-snug"
         :class="[
-          bubble.mine ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground',
+          bubble.mine
+            ? 'rounded-br-md bg-plum text-white'
+            : 'rounded-bl-md border border-border bg-card text-card-foreground',
           { 'opacity-60': bubble.local === 'pending' },
         ]"
         :title="time"
