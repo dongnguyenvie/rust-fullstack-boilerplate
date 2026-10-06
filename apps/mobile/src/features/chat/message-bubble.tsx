@@ -30,7 +30,7 @@ export function DaySeparator({ iso }: { iso: string }) {
   );
 }
 
-/** CHA-114: a call log as a centred row with the time; never unsendable. */
+/** CHA-114: a call log as a centred row with the time; never unsendable. The caller's own missed call reads "No answer". */
 function CallRow({ item }: { item: ChatItem }) {
   const { t } = useTranslation();
   const palette = usePalette();
@@ -38,7 +38,7 @@ function CallRow({ item }: { item: ChatItem }) {
   const missed = status === 'MISSED' || status === 'DECLINED' || status === 'CANCELLED';
   const label =
     status === 'MISSED'
-      ? t('chat.callLog.missed')
+      ? t(item.mine ? 'chat.callLog.noAnswer' : 'chat.callLog.missed')
       : status === 'DECLINED'
         ? t('chat.callLog.declined')
         : status === 'CANCELLED'

@@ -31,6 +31,8 @@ export const AUDIT_ACTIONS = [
   'flag.dismiss',
   'photo.approve',
   'photo.reject',
+  'verification.approve',
+  'verification.reject',
   'evidence.view',
   'ban_list.add',
   'ban_list.remove',
@@ -39,4 +41,19 @@ export const AUDIT_ACTIONS = [
   'app_config.update',
   'legal_document.publish',
   'support_request.close',
+  'campaign.create',
+  'campaign.update',
+  'campaign.schedule',
+  'campaign.test_send',
+  'promo_code.create',
+  'promo_code.set_active',
 ] as const;
+
+/** The action's label (`admin.audit.actions.<key with _ for .>`); a key the console does not know shows as is. */
+export function useAuditActionLabel() {
+  const { t, te } = useI18n();
+  return (action: string) => {
+    const key = `admin.audit.actions.${action.replaceAll('.', '_')}`;
+    return te(key) ? t(key) : action;
+  };
+}

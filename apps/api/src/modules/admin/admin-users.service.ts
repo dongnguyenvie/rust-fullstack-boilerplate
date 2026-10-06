@@ -173,10 +173,17 @@ export class AdminUsersService {
 
     const urls = await this.photoUrls(photos);
 
+    const otherIds = [...new Set([...reportsReceived.map((r) => r.reporterId), ...reportsMade.map((r) => r.reportedId)])];
+    const others = otherIds.length
+      ? await this.prisma.user.findMany({ where: { id: { in: otherIds } }, select: { id: true, firstName: true } })
+      : [];
+    const otherName = new Map(others.map((u) => [u.id, u.firstName]));
+
     const mask = (email: string | null) => (email === null ? null : canSeePrivate ? email : maskEmail(email));
     const reportInfo = (otherOf: 'reporterId' | 'reportedId') => (r: (typeof reportsReceived)[number]) => ({
       id: r.id,
       otherUserId: r[otherOf],
+      otherFirstName: otherName.get(r[otherOf]) ?? null,
       reasons: r.reasons,
       status: r.status,
       resolution: r.resolution,

@@ -22,13 +22,18 @@ const KIND_PREVIEW: Partial<Record<MessageKind, string>> = {
  * MAT-21: ≤ 100 characters; a photo reads "📷 Photo", a GIF "GIF", a voice
  * note "🎤 Voice message"; mine starts with "You:". An unsent last message
  * reads "Message unsent" (CHA-91), in italics. A call log reads "📹 Video call"
- * or "📹 Missed video call" (CHA-114), without "You:".
+ * or "📹 Missed video call" ("📹 No answer" for the caller, CHA-114), without
+ * "You:". The open conversation before its first message reads "New match · say
+ * hi" (QA-17).
  */
 function preview(item: ChatConversationItem): string {
   const last = item.lastMessage;
-  if (!last) return '';
+  if (!last) return t('chat.newMatchPreview');
   if (last.unsentAt) return t('chat.unsentMessage');
-  if (last.kind === MessageKind.CALL) return t(last.call?.status === CallStatus.MISSED ? 'calls.preview.missed' : 'calls.preview.call');
+  if (last.kind === MessageKind.CALL) {
+    if (last.call?.status !== CallStatus.MISSED) return t('calls.preview.call');
+    return t(last.mine ? 'calls.preview.noAnswer' : 'calls.preview.missed');
+  }
   const kindKey = KIND_PREVIEW[last.kind];
   const body = kindKey ? t(kindKey) : (last.text ?? '').slice(0, 100);
   return last.mine ? t('chat.youSaid', { text: body }) : body;

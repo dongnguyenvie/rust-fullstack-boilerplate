@@ -54,7 +54,7 @@ const errorText = computed(() =>
           <p v-if="applied" class="text-sm">{{ $t('invite.applied') }}</p>
           <p v-else-if="invite.invited" class="text-sm text-muted-foreground">{{ $t('invite.invitedNote') }}</p>
           <form v-else class="flex items-center gap-2" @submit.prevent="onApply">
-            <Input v-model="code" :placeholder="$t('invite.enterCode')" maxlength="16" autocapitalize="characters" class="font-mono" />
+            <Input v-model="code" :placeholder="$t('invite.enterCode')" maxlength="16" autocapitalize="characters" class="font-mono placeholder:font-sans" />
             <Button type="submit" variant="plum" :disabled="applying || !code.trim()">{{ $t('invite.apply') }}</Button>
           </form>
           <p v-if="errorText" class="text-sm text-destructive" role="alert">{{ errorText }}</p>

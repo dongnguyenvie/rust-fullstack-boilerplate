@@ -202,6 +202,7 @@ export class ReportEvidenceView {
 /** MOD-14: everything a moderator needs for one report. */
 @ObjectType()
 export class ReportDetail extends ReportQueueItem {
+  @Field(() => String, { nullable: true }) reporterFirstName: string | null;
   @Field(() => [ReportEvidenceView]) evidence: ReportEvidenceView[];
   /** The target's earlier and other reports, newest first. */
   @Field(() => [ReportQueueItem]) targetReports: ReportQueueItem[];

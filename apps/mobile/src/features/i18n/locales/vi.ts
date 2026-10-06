@@ -204,7 +204,7 @@ export const vi: Resources = {
   discover: {
     title: 'Khám phá',
     settings: 'Cài đặt khám phá',
-    segments: { deck: 'Cho bạn', picks: 'Top Picks', explore: 'Khám phá' },
+    segments: { deck: 'Cho bạn', picks: 'Gợi ý hàng đầu', explore: 'Khám phá' },
     pass: 'Bỏ qua',
     like: 'Thích',
     superLike: 'Siêu thích',
@@ -384,10 +384,12 @@ export const vi: Resources = {
     voicePreview: '🎤 Tin nhắn thoại',
     callPreview: '📹 Cuộc gọi video',
     missedCallPreview: '📹 Cuộc gọi video nhỡ',
+    noAnswerCallPreview: '📹 Không trả lời',
     callLog: {
       ended: 'Cuộc gọi video · {{duration}}',
       endedShort: 'Cuộc gọi video',
       missed: 'Cuộc gọi video nhỡ',
+      noAnswer: 'Không trả lời',
       declined: 'Cuộc gọi video bị từ chối',
       cancelled: 'Cuộc gọi video đã huỷ',
     },
@@ -837,7 +839,7 @@ export const vi: Resources = {
       incognito: 'Bật chế độ ẩn danh',
       boost: 'Nhận 1 lượt Tăng tốc miễn phí mỗi tháng',
       passport: 'Quẹt ở mọi thành phố với Hộ chiếu',
-      top_picks: 'Xem tất cả Top Picks của bạn',
+      top_picks: 'Xem tất cả Gợi ý hàng đầu của bạn',
     },
     features: {
       unlimitedLikes: 'Lượt thích không giới hạn',
@@ -852,7 +854,7 @@ export const vi: Resources = {
       sentLikes: 'Xem những lượt thích bạn đã gửi trong 7 ngày qua',
       superLikesPlatinum: '10 Super Like mỗi ngày',
       boostsPlatinum: '2 Boost miễn phí mỗi tháng',
-      topPicks: 'Toàn bộ Top Picks mỗi ngày',
+      topPicks: 'Toàn bộ Gợi ý hàng đầu mỗi ngày',
     },
     notice: {
       pending: 'Giao dịch đang chờ xử lý. Bạn sẽ có quyền truy cập ngay khi cửa hàng xác nhận thanh toán.',
@@ -1274,12 +1276,12 @@ export const vi: Resources = {
     retry: 'Thử lại',
     unlock: {
       title_one: 'Xem {{count}} Top Pick của bạn với Gold',
-      title_other: 'Xem tất cả {{count}} Top Picks với Gold',
+      title_other: 'Xem tất cả {{count}} Gợi ý hàng đầu với Gold',
       body: 'Gold hiện mọi lượt chọn và cho bạn thích ngay tại đây.',
     },
     empty: {
       title: 'Hôm nay đã hết lượt chọn',
-      body: 'Top Picks mới sẽ có sau {{time}}.',
+      body: 'Gợi ý hàng đầu mới sẽ có sau {{time}}.',
     },
   },
   explore: {

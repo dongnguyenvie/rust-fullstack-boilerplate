@@ -228,6 +228,10 @@ export class AdminReportInfo {
   @Field()
   otherUserId: string;
 
+  /** The other party's first name, null when unknown or erased. */
+  @Field(() => String, { nullable: true })
+  otherFirstName: string | null;
+
   @Field(() => [String])
   reasons: string[];
 

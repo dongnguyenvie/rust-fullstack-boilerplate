@@ -6,6 +6,15 @@ import { ROUTES } from '~/config/routes';
 defineProps<{ activeId?: string | null }>();
 
 const inbox = useChatInbox();
+/**
+ * QA-17: a conversation without messages is not in the list (CHA-21), but
+ * while it is open it heads the list, highlighted, instead of the empty state.
+ */
+const items = computed(() => {
+  const opened = inbox.opened.value;
+  if (!opened || inbox.items.value.some((item) => item.id === opened.id)) return inbox.items.value;
+  return [opened, ...inbox.items.value];
+});
 </script>
 
 <template>
@@ -23,7 +32,7 @@ const inbox = useChatInbox();
       </div>
       <SharedLoadError v-else-if="inbox.status.value === 'error'" @retry="inbox.load" />
       <SharedEmptyState
-        v-else-if="!inbox.items.value.length"
+        v-else-if="!items.length"
         :icon="MessageCircle"
         :title="$t('chat.empty.title')"
         :description="$t('chat.empty.body')"
@@ -33,7 +42,7 @@ const inbox = useChatInbox();
         </Button>
       </SharedEmptyState>
       <template v-else>
-        <ChatConversationList :items="inbox.items.value" :active-id="activeId" />
+        <ChatConversationList :items="items" :active-id="activeId" />
         <Button
           v-if="inbox.hasMore.value"
           variant="ghost"

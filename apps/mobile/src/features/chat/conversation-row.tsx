@@ -37,7 +37,7 @@ export function ConversationRow({ conversation, onPress }: { conversation: Conve
   const preview = !last
     ? ''
     : call
-      ? t(last.call?.status === 'MISSED' ? 'chat.missedCallPreview' : 'chat.callPreview')
+      ? t(last.call?.status !== 'MISSED' ? 'chat.callPreview' : last.mine ? 'chat.noAnswerCallPreview' : 'chat.missedCallPreview')
       : last.kind === 'PHOTO'
       ? t('chat.photoPreview')
       : last.kind === 'GIF'

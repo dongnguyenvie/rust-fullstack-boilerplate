@@ -43,6 +43,7 @@ query AdminUsers($filter: AdminUsersFilterInput) {
 fragment AdminReportFields on AdminReportInfo {
   id
   otherUserId
+  otherFirstName
   reasons
   status
   resolution

@@ -44,6 +44,8 @@ export function useChatInbox() {
   const unread = useState<UnreadSummaryQuery['unreadSummary']>('chat-unread', () => ({ conversations: 0, messages: 0 }));
   /** The conversation on screen, whose new messages are read rather than counted. */
   const activeId = useState<string | null>('chat-active', () => null);
+  /** The open conversation as loaded, so the list can show it before its first message (CHA-21). */
+  const opened = useState<ChatConversationItem | null>('chat-opened', () => null);
 
   async function load() {
     if (!items.value.length) status.value = 'loading';
@@ -148,6 +150,7 @@ export function useChatInbox() {
   /** CHA-24..29: a closed conversation leaves the list without a word. */
   function remove(conversationId: string) {
     items.value = items.value.filter((item) => item.id !== conversationId);
+    if (opened.value?.id === conversationId) opened.value = null;
     void loadUnread();
   }
 
@@ -159,6 +162,7 @@ export function useChatInbox() {
     unread,
     unreadLabel: computed(() => (unread.value.messages ? countLabel(unread.value.messages) : null)),
     activeId,
+    opened,
     load,
     loadMore,
     loadUnread,

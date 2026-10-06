@@ -2,6 +2,7 @@
 import { ArrowLeft, ImageOff, Loader2 } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
 import type { ModerationActionType } from '~/graphql/graphql';
+import { useAuditActionLabel } from '~/modules/admin/admin-audit';
 import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
 import { useAdminFormat } from '~/modules/admin/admin-format';
 import { ACTION_PERMISSION, availableActions } from '~/modules/admin/admin-moderation';
@@ -15,7 +16,8 @@ const route = useRoute();
 const { t } = useI18n();
 const { can } = useAdminPermissions();
 const errorMessage = useAdminErrorMessage();
-const { formatDate, formatDateTime } = useAdminFormat();
+const { formatDate, formatDateTime, formatEnum, formatLanguage } = useAdminFormat();
+const actionLabel = useAuditActionLabel();
 
 const id = computed(() => String(route.params.id));
 const { user, loading, error, reload } = useAdminUser(id);
@@ -64,8 +66,7 @@ function reasonLabels(reasons: string[]) {
       <header class="flex flex-wrap items-start justify-between gap-4">
         <div class="space-y-2">
           <h1 class="text-2xl font-extrabold">
-            {{ user.profile.firstName ?? $t('admin.detail.noName') }}
-            <span v-if="user.profile.age" class="font-normal text-muted-foreground">, {{ user.profile.age }}</span>
+            {{ user.profile.firstName ?? $t('admin.detail.noName') }}<span v-if="user.profile.age" class="font-normal text-muted-foreground">, {{ user.profile.age }}</span>
           </h1>
           <div class="flex flex-wrap items-center gap-2">
             <AdminMemberStatusBadge :status="user.account.status" />
@@ -111,7 +112,7 @@ function reasonLabels(reasons: string[]) {
                 <dt class="text-muted-foreground">{{ $t('admin.detail.email') }}</dt>
                 <dd>{{ user.account.email ?? $t('admin.detail.hidden') }}</dd>
                 <dt class="text-muted-foreground">{{ $t('admin.detail.signInMethods') }}</dt>
-                <dd>{{ user.account.signInMethods.map((method) => method.provider).join(', ') || '—' }}</dd>
+                <dd>{{ user.account.signInMethods.map((method) => formatEnum('settings.methods.providers', method.provider)).join(', ') || '—' }}</dd>
                 <dt class="text-muted-foreground">{{ $t('admin.detail.joined') }}</dt>
                 <dd>{{ formatDateTime(user.account.createdAt) }}</dd>
                 <dt class="text-muted-foreground">{{ $t('admin.detail.lastActive') }}</dt>
@@ -122,7 +123,7 @@ function reasonLabels(reasons: string[]) {
                 </template>
                 <dt class="text-muted-foreground">{{ $t('admin.detail.subscription') }}</dt>
                 <dd>
-                  {{ $t(`admin.tier.${user.subscription.tier}`) }}
+                  {{ formatEnum('admin.tier', user.subscription.tier) }}
                   <span v-if="user.subscription.expiresAt" class="text-muted-foreground">
                     · {{ $t('admin.detail.expires', { date: formatDate(user.subscription.expiresAt) }) }}
                   </span>
@@ -138,9 +139,9 @@ function reasonLabels(reasons: string[]) {
                 <dt class="text-muted-foreground">{{ $t('admin.detail.birthday') }}</dt>
                 <dd>{{ formatDate(user.profile.birthday) }}</dd>
                 <dt class="text-muted-foreground">{{ $t('admin.detail.gender') }}</dt>
-                <dd>{{ user.profile.gender ?? '—' }}</dd>
+                <dd>{{ formatEnum('onboarding.genders', user.profile.gender) }}</dd>
                 <dt class="text-muted-foreground">{{ $t('admin.detail.locale') }}</dt>
-                <dd>{{ user.profile.locale ?? '—' }}</dd>
+                <dd>{{ formatLanguage(user.profile.locale) }}</dd>
                 <dt class="text-muted-foreground">{{ $t('admin.detail.jobTitle') }}</dt>
                 <dd>{{ user.profile.jobTitle ?? '—' }}</dd>
                 <dt class="text-muted-foreground">{{ $t('admin.detail.interests') }}</dt>
@@ -192,11 +193,11 @@ function reasonLabels(reasons: string[]) {
                     </div>
                   </TableCell>
                   <TableCell>
-                    <Badge variant="soft" :tone="photo.moderationStatus === 'REJECTED' ? 'danger' : photo.moderationStatus === 'APPROVED' ? 'success' : 'warning'">{{ photo.moderationStatus }}</Badge>
+                    <Badge variant="soft" :tone="photo.moderationStatus === 'REJECTED' ? 'danger' : photo.moderationStatus === 'APPROVED' ? 'success' : 'warning'">{{ formatEnum('admin.enums.photoStatus', photo.moderationStatus) }}</Badge>
                     <p v-if="photo.rejectionReason" class="mt-1 text-xs text-muted-foreground">{{ photo.rejectionReason }}</p>
                     <p v-if="photo.deletedAt" class="mt-1 text-xs text-muted-foreground">{{ $t('admin.detail.photos.deleted') }}</p>
                   </TableCell>
-                  <TableCell>{{ photo.screeningStatus ?? '—' }}</TableCell>
+                  <TableCell>{{ formatEnum('admin.enums.screeningStatus', photo.screeningStatus) }}</TableCell>
                   <TableCell>
                     <div class="flex flex-wrap gap-1">
                       <Badge v-for="label in screeningLabels(photo.screeningLabels)" :key="label" variant="secondary">{{ label }}</Badge>
@@ -230,12 +231,13 @@ function reasonLabels(reasons: string[]) {
                 <TableRow v-for="report in user[side]" :key="report.id">
                   <TableCell>{{ reasonLabels(report.reasons) }}</TableCell>
                   <TableCell>
-                    <NuxtLink :to="ROUTES.admin.userDetail(report.otherUserId)" class="font-mono text-xs underline-offset-2 hover:underline">
-                      {{ report.otherUserId }}
+                    <NuxtLink :to="ROUTES.admin.userDetail(report.otherUserId)" class="underline-offset-2 hover:underline">
+                      {{ report.otherFirstName ?? $t('admin.detail.noName') }}
                     </NuxtLink>
                   </TableCell>
                   <TableCell>
-                    {{ report.status }}<span v-if="report.resolution" class="text-muted-foreground"> · {{ report.resolution }}</span>
+                    {{ formatEnum('admin.queues.reportStatus', report.status)
+                    }}<span v-if="report.resolution" class="text-muted-foreground"> · {{ formatEnum('admin.enums.reportResolution', report.resolution) }}</span>
                   </TableCell>
                   <TableCell>{{ formatDateTime(report.createdAt) }}</TableCell>
                   <TableCell>{{ formatDateTime(report.resolvedAt) }}</TableCell>
@@ -263,8 +265,8 @@ function reasonLabels(reasons: string[]) {
                   <TableCell colspan="5" class="text-center text-muted-foreground">{{ $t('admin.detail.none') }}</TableCell>
                 </TableRow>
                 <TableRow v-for="sanction in user.sanctions" :key="sanction.id">
-                  <TableCell><Badge variant="outline">{{ sanction.type }}</Badge></TableCell>
-                  <TableCell>{{ sanction.reason }}</TableCell>
+                  <TableCell><Badge variant="outline">{{ formatEnum('admin.enums.sanctionType', sanction.type) }}</Badge></TableCell>
+                  <TableCell>{{ formatEnum('admin.reasons', sanction.reason) }}</TableCell>
                   <TableCell class="max-w-md whitespace-pre-line">{{ sanction.note }}</TableCell>
                   <TableCell>{{ formatDateTime(sanction.expiresAt) }}</TableCell>
                   <TableCell>{{ formatDateTime(sanction.createdAt) }}</TableCell>
@@ -279,7 +281,7 @@ function reasonLabels(reasons: string[]) {
               <p v-if="user.moderationHistory.length === 0" class="text-sm text-muted-foreground">{{ $t('admin.detail.none') }}</p>
               <details v-for="event in user.moderationHistory" :key="event.id" class="rounded-md border px-3 py-2">
                 <summary class="flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-                  <Badge variant="secondary" class="font-mono">{{ event.action }}</Badge>
+                  <Badge variant="secondary">{{ actionLabel(event.action) }}</Badge>
                   <span>{{ event.actorEmail ?? event.actorId ?? $t('admin.audit.system') }}</span>
                   <span class="ml-auto text-muted-foreground">{{ formatDateTime(event.createdAt) }}</span>
                 </summary>
@@ -307,7 +309,7 @@ function reasonLabels(reasons: string[]) {
                 </TableRow>
                 <TableRow v-for="session in user.sessions" :key="session.id">
                   <TableCell>{{ session.deviceName ?? '—' }}</TableCell>
-                  <TableCell>{{ session.platform }}<span v-if="session.appVersion" class="text-muted-foreground"> · {{ session.appVersion }}</span></TableCell>
+                  <TableCell>{{ formatEnum('admin.metrics.platforms', session.platform) }}<span v-if="session.appVersion" class="text-muted-foreground"> · {{ session.appVersion }}</span></TableCell>
                   <TableCell class="font-mono text-xs">{{ session.ip ?? '—' }}</TableCell>
                   <TableCell>{{ formatDateTime(session.lastUsedAt) }}</TableCell>
                   <TableCell>{{ formatDateTime(session.createdAt) }}</TableCell>

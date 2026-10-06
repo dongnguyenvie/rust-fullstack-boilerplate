@@ -2,7 +2,7 @@
 import type { ColDef, RowClickedEvent } from 'ag-grid-community';
 import { ScrollText } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
-import { AUDIT_ACTIONS } from '~/modules/admin/admin-audit';
+import { AUDIT_ACTIONS, useAuditActionLabel } from '~/modules/admin/admin-audit';
 import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
 import { useAdminFormat } from '~/modules/admin/admin-format';
 import { useAuditLog, type AuditLogRow } from '~/modules/admin/composables/use-audit-log';
@@ -14,6 +14,7 @@ const route = useRoute();
 const { t } = useI18n();
 const errorMessage = useAdminErrorMessage();
 const { formatDateTime } = useAdminFormat();
+const actionLabel = useAuditActionLabel();
 const { filters, rows, loading, busy, error, pages, search, goTo } = useAuditLog({
   targetUserId: typeof route.query.target === 'string' ? route.query.target : '',
   actorId: typeof route.query.actor === 'string' ? route.query.actor : '',
@@ -37,7 +38,7 @@ function clear() {
 
 const columnDefs = computed<ColDef<AuditLogRow>[]>(() => [
   { headerName: t('admin.audit.columns.date'), valueGetter: ({ data }) => formatDateTime(data?.createdAt), width: 180 },
-  { headerName: t('admin.audit.columns.action'), field: 'action', cellClass: 'font-mono', width: 200 },
+  { headerName: t('admin.audit.columns.action'), valueGetter: ({ data }) => (data ? actionLabel(data.action) : ''), width: 220 },
   {
     headerName: t('admin.audit.columns.actor'),
     valueGetter: ({ data }) => data?.actorEmail ?? data?.actorId ?? t('admin.audit.system'),
@@ -91,7 +92,7 @@ function open(event: RowClickedEvent<AuditLogRow>) {
           <SelectTrigger class="w-56" :aria-label="$t('admin.audit.columns.action')"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem :value="ALL">{{ $t('admin.audit.allActions') }}</SelectItem>
-            <SelectItem v-for="key in AUDIT_ACTIONS" :key="key" :value="key" class="font-mono">{{ key }}</SelectItem>
+            <SelectItem v-for="key in AUDIT_ACTIONS" :key="key" :value="key">{{ actionLabel(key) }}</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -133,8 +134,10 @@ function open(event: RowClickedEvent<AuditLogRow>) {
     <Sheet v-model:open="sheetOpen">
       <SheetContent class="w-full overflow-y-auto sm:max-w-2xl">
         <SheetHeader v-if="selected">
-          <SheetTitle class="font-mono">{{ selected.action }}</SheetTitle>
-          <SheetDescription>{{ formatDateTime(selected.createdAt) }}</SheetDescription>
+          <SheetTitle>{{ actionLabel(selected.action) }}</SheetTitle>
+          <SheetDescription>
+            {{ formatDateTime(selected.createdAt) }} · <span class="font-mono text-xs">{{ selected.action }}</span>
+          </SheetDescription>
         </SheetHeader>
         <div v-if="selected" class="space-y-4 px-4 pb-6">
           <dl class="grid grid-cols-[8rem_1fr] gap-x-4 gap-y-2 text-sm">

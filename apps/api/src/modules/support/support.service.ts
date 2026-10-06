@@ -112,8 +112,11 @@ export class SupportService {
     const totalCount = await this.prisma.supportRequest.count({ where: base });
     const page = rows.slice(0, first);
     const last = page.at(-1);
+    const members = await this.members(page.map((r) => r.row));
     return {
-      nodes: await Promise.all(page.map(async (r) => toOutput(r.row, await this.attachmentUrl(r.row)))),
+      nodes: await Promise.all(
+        page.map(async (r) => toOutput(r.row, await this.attachmentUrl(r.row), r.row.userId ? members.get(r.row.userId) : undefined)),
+      ),
       endCursor: last ? encodeSupportCursor(last.group, last.row.id) : null,
       hasNextPage: rows.length > first,
       totalCount,
@@ -155,7 +158,8 @@ export class SupportService {
       return updated;
     });
     if (replyTo && note) await this.mail.reply(replyTo, note, existing.message, existing.locale);
-    return toOutput(row, await this.attachmentUrl(row));
+    const members = await this.members([row]);
+    return toOutput(row, await this.attachmentUrl(row), row.userId ? members.get(row.userId) : undefined);
   }
 
   /** APP-20b: null when there is none or the account purge removed it. */
@@ -166,6 +170,14 @@ export class SupportService {
   }
 
   /** The address to write back to: the one typed on the form, else the member's account email. */
+  /** QA-13: the signed-in requesters' account email and first name, for the admin list. */
+  private async members(rows: SupportRow[]): Promise<Map<string, Member>> {
+    const ids = [...new Set(rows.map((row) => row.userId).filter((id): id is string => !!id))];
+    if (!ids.length) return new Map();
+    const users = await this.prisma.user.findMany({ where: { id: { in: ids } }, select: { id: true, email: true, firstName: true } });
+    return new Map(users.map((user) => [user.id, { email: user.email, firstName: user.firstName }]));
+  }
+
   private async requesterEmail(row: SupportRow): Promise<string | null> {
     if (row.email) return row.email;
     if (!row.userId) return null;
@@ -175,6 +187,7 @@ export class SupportService {
 }
 
 type SupportRequestGroup = 0 | 1;
+type Member = { email: string | null; firstName: string | null };
 
 function encodeSupportCursor(group: SupportRequestGroup, id: string): string {
   return encodeCursor({ g: group, id });
@@ -193,11 +206,13 @@ function invalidAttachment() {
   return new SupportError(SupportErrorCode.INVALID_ATTACHMENT);
 }
 
-function toOutput(row: SupportRow, attachmentUrl: string | null = null) {
+function toOutput(row: SupportRow, attachmentUrl: string | null = null, member?: Member) {
   return {
     id: row.id,
     userId: row.userId,
     email: row.email,
+    accountEmail: member?.email ?? null,
+    memberFirstName: member?.firstName ?? null,
     category: row.category as never,
     message: row.message,
     appVersion: row.appVersion,

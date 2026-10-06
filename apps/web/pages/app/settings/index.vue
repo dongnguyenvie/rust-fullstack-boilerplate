@@ -21,6 +21,7 @@ const account = useAccountSettings();
 const emailOpen = ref(false);
 const phoneOpen = ref(false);
 const deleteOpen = ref(false);
+const signOutEverywhereOpen = ref(false);
 const signingOut = ref(false);
 
 async function loadAll() {
@@ -51,7 +52,9 @@ async function signOutEverywhere() {
   signingOut.value = true;
   const ok = await account.signOutEverywhere();
   signingOut.value = false;
-  if (ok) await navigateTo(ROUTES.auth.signIn, { replace: true });
+  if (!ok) return;
+  signOutEverywhereOpen.value = false;
+  await navigateTo(ROUTES.auth.signIn, { replace: true });
 }
 </script>
 
@@ -231,7 +234,7 @@ async function signOutEverywhere() {
             <Button variant="outline" class="rounded-full" :disabled="signingOut" @click="signOutHere">
               {{ $t('settings.signOut') }}
             </Button>
-            <Button variant="outline" class="rounded-full" :disabled="signingOut" @click="signOutEverywhere">
+            <Button variant="outline" class="rounded-full" :disabled="signingOut" @click="signOutEverywhereOpen = true">
               {{ $t('settings.signOutEverywhere') }}
             </Button>
             <p class="text-xs text-muted-foreground">{{ $t('settings.signOutEverywhereHint') }}</p>
@@ -252,6 +255,7 @@ async function signOutEverywhere() {
       :has-email-identity="hasEmailIdentity"
       @changed="onEmailChanged"
     />
+    <SettingsSignOutEverywhereDialog v-model:open="signOutEverywhereOpen" :pending="signingOut" @confirm="signOutEverywhere" />
     <SettingsDeleteAccountDialog v-model:open="deleteOpen" :state="account" />
   </div>
 </template>

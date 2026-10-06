@@ -382,10 +382,12 @@ export const en = {
     voicePreview: '🎤 Voice message',
     callPreview: '📹 Video call',
     missedCallPreview: '📹 Missed video call',
+    noAnswerCallPreview: '📹 No answer',
     callLog: {
       ended: 'Video call · {{duration}}',
       endedShort: 'Video call',
       missed: 'Missed video call',
+      noAnswer: 'No answer',
       declined: 'Declined video call',
       cancelled: 'Cancelled video call',
     },

@@ -92,7 +92,7 @@ const preview = (row: SupportRequestRow) => (row.message.length > 120 ? `${row.m
             </TableCell>
             <TableCell class="max-w-md truncate">{{ preview(row) }}</TableCell>
             <TableCell class="max-w-48 truncate">
-              {{ row.email ?? (row.userId ? $t('admin.support.member') : '—') }}
+              {{ row.email ?? row.accountEmail ?? (row.userId ? $t('admin.support.member') : '—') }}
             </TableCell>
             <TableCell>
               <Badge variant="soft" :tone="row.status === 'OPEN' ? 'plum' : 'success'">{{ $t(`admin.support.status.${row.status}`) }}</Badge>

@@ -42,7 +42,7 @@
       "matches": "Tương hợp",
       "chat": "Trò chuyện",
       "profile": "Hồ sơ",
-      "topPicks": "Top Picks",
+      "topPicks": "Gợi ý hàng đầu",
       "explore": "Khám phá"
     },
     "admin": {
@@ -258,10 +258,41 @@
       "BANNED": "Bị cấm",
       "DELETED": "Đã xóa"
     },
+    "enums": {
+      "photoStatus": {
+        "PENDING": "Đang chờ",
+        "APPROVED": "Đã duyệt",
+        "REJECTED": "Bị từ chối"
+      },
+      "screeningStatus": {
+        "SCREENING": "Đang kiểm tra",
+        "NEEDS_REVIEW": "Cần xem xét",
+        "APPROVED": "Đã duyệt",
+        "REJECTED": "Bị từ chối"
+      },
+      "reportResolution": {
+        "ACTIONED": "Đã xử lý",
+        "NO_ACTION": "Không cần xử lý",
+        "NOT_A_VIOLATION": "Không vi phạm",
+        "WARN": "Đã cảnh cáo",
+        "SUSPEND": "Đã tạm khóa",
+        "BAN": "Đã cấm",
+        "CLEAR_CONTENT": "Đã xóa nội dung",
+        "RESTORE": "Đã khôi phục"
+      },
+      "sanctionType": {
+        "WARN": "Cảnh cáo",
+        "SUSPEND": "Tạm khóa",
+        "BAN": "Cấm",
+        "CLEAR_CONTENT": "Xóa nội dung",
+        "RESTORE": "Khôi phục"
+      }
+    },
     "tier": {
       "FREE": "Miễn phí",
       "PLUS": "Plus",
-      "GOLD": "Gold"
+      "GOLD": "Gold",
+      "PLATINUM": "Platinum"
     },
     "reasons": {
       "fake_profile": "Hồ sơ giả",
@@ -442,7 +473,52 @@
       "field": "Trường",
       "before": "Trước",
       "after": "Sau",
-      "noChanges": "Không có dữ liệu trước / sau."
+      "noChanges": "Không có dữ liệu trước / sau.",
+      "actions": {
+        "admin_sign_in": "Quản trị viên đăng nhập",
+        "admin_sign_in_failed": "Đăng nhập quản trị thất bại",
+        "admin_locked": "Quản trị viên bị khóa",
+        "admin_sign_out": "Quản trị viên đăng xuất",
+        "admin_totp_enrolled": "Đã thiết lập ứng dụng xác thực",
+        "admin_totp_reset": "Đã đặt lại ứng dụng xác thực",
+        "admin_password_change": "Đã đổi mật khẩu",
+        "admin_create": "Đã mời quản trị viên",
+        "admin_role_set": "Đã đổi vai trò quản trị",
+        "admin_disable": "Đã vô hiệu hóa quản trị viên",
+        "admin_enable": "Đã kích hoạt quản trị viên",
+        "permission_denied": "Bị từ chối quyền",
+        "user_hide": "Đã ẩn thành viên",
+        "user_warn": "Đã cảnh cáo thành viên",
+        "user_suspend": "Đã tạm khóa thành viên",
+        "user_ban": "Đã cấm thành viên",
+        "user_restore": "Đã khôi phục thành viên",
+        "user_clear_content": "Đã xóa nội dung hồ sơ",
+        "user_privileges_set": "Đã đổi đặc quyền thành viên",
+        "user_roles_set": "Đã đổi vai trò thành viên",
+        "role_create": "Đã tạo vai trò",
+        "role_update": "Đã cập nhật vai trò",
+        "role_delete": "Đã xóa vai trò",
+        "report_resolve": "Đã xử lý báo cáo",
+        "flag_dismiss": "Đã bỏ qua cờ",
+        "photo_approve": "Đã duyệt ảnh",
+        "photo_reject": "Đã từ chối ảnh",
+        "verification_approve": "Đã duyệt xác minh",
+        "verification_reject": "Đã từ chối xác minh",
+        "evidence_view": "Đã xem bằng chứng",
+        "ban_list_add": "Đã thêm vào danh sách cấm",
+        "ban_list_remove": "Đã gỡ khỏi danh sách cấm",
+        "appeal_uphold": "Giữ nguyên quyết định khiếu nại",
+        "appeal_overturn": "Đã đảo ngược quyết định",
+        "app_config_update": "Đã cập nhật cài đặt ứng dụng",
+        "legal_document_publish": "Đã công bố văn bản pháp lý",
+        "support_request_close": "Đã đóng yêu cầu hỗ trợ",
+        "campaign_create": "Đã tạo chiến dịch",
+        "campaign_update": "Đã cập nhật chiến dịch",
+        "campaign_schedule": "Đã lên lịch chiến dịch",
+        "campaign_test_send": "Đã gửi thử chiến dịch",
+        "promo_code_create": "Đã tạo mã khuyến mãi",
+        "promo_code_set_active": "Đã bật / tắt mã khuyến mãi"
+      }
     },
     "admins": {
       "columns": {
@@ -602,7 +678,7 @@
         "filed": "Gửi lúc",
         "resolved": "Giải quyết lúc",
         "details": "Chi tiết",
-        "openAgainst": "Báo cáo về {name} ({count} đang mở)"
+        "openAgainst": "Các báo cáo khác về {name} ({count} đang mở)"
       },
       "reportStatus": {
         "OPEN": "Đang mở",
@@ -1240,7 +1316,7 @@
         "emptyBody": "Ngôn ngữ, thông báo, phiên đăng nhập và xoá tài khoản sẽ được quản lý tại đây."
       },
       "topPicks": {
-        "title": "Top Picks"
+        "title": "Gợi ý hàng đầu"
       },
       "explore": {
         "title": "Khám phá",
@@ -1933,6 +2009,12 @@
     "signOut": "Đăng xuất",
     "signOutEverywhere": "Đăng xuất khỏi mọi thiết bị",
     "signOutEverywhereHint": "Đăng xuất bạn trên mọi thiết bị, kể cả thiết bị này.",
+    "signOutEverywhereConfirm": {
+      "title": "Đăng xuất trên mọi thiết bị?",
+      "body": "Mọi phiên đăng nhập trên mọi thiết bị sẽ kết thúc, kể cả thiết bị này. Bạn sẽ cần đăng nhập lại.",
+      "cancel": "Hủy",
+      "confirm": "Đăng xuất khỏi mọi thiết bị"
+    },
     "delete": {
       "button": "Xóa tài khoản",
       "confirmTitle": "Xóa tài khoản của bạn?",
@@ -2186,7 +2268,7 @@
       },
       "top_picks": {
         "title": "Xem mọi Top Pick",
-        "body": "Xem đầy đủ Top Picks có trong gói Gold; đăng ký trong ứng dụng Heart Flint."
+        "body": "Xem đầy đủ Gợi ý hàng đầu có trong gói Gold; đăng ký trong ứng dụng Heart Flint."
       }
     },
     "trialEndsOn": "Dùng thử miễn phí, kết thúc ngày",
@@ -2225,6 +2307,7 @@
     "gifMessage": "GIF",
     "voiceMessage": "🎤 Tin nhắn thoại",
     "unsentMessage": "Tin nhắn đã bị thu hồi",
+    "newMatchPreview": "Tương hợp mới · gửi lời chào",
     "youSaid": "Bạn: {text}",
     "unread": "{count} tin nhắn chưa đọc | {count} tin nhắn chưa đọc",
     "unreadBadge": "{count} chưa đọc",
@@ -2352,12 +2435,14 @@
       "ended": "Cuộc gọi video · {duration}",
       "call": "Cuộc gọi video",
       "missed": "Cuộc gọi video nhỡ",
+      "noAnswer": "Không trả lời",
       "declined": "Cuộc gọi video bị từ chối",
       "cancelled": "Cuộc gọi video đã huỷ"
     },
     "preview": {
       "call": "📹 Cuộc gọi video",
-      "missed": "📹 Cuộc gọi video nhỡ"
+      "missed": "📹 Cuộc gọi video nhỡ",
+      "noAnswer": "📹 Không trả lời"
     },
     "errors": {
       "locked": "Cả hai cần bật gọi video trước.",
@@ -2470,13 +2555,13 @@
   },
   "topPicks": {
     "refreshesIn": "Lượt chọn mới sau",
-    "locked": "Lượt chọn bị khóa. Gold hiện tất cả Top Picks.",
-    "goldTitle": "Xem tất cả Top Picks với Gold",
+    "locked": "Lượt chọn bị khóa. Gold hiện tất cả Gợi ý hàng đầu.",
+    "goldTitle": "Xem tất cả Gợi ý hàng đầu với Gold",
     "goldBody": "Gold mở khóa toàn bộ lượt chọn mỗi ngày và cho phép thích ngay trên lưới. Đăng ký trong ứng dụng Heart Flint.",
     "seeAll": "Xem tất cả với Gold",
     "toDiscover": "Đến Khám phá",
     "empty": {
-      "title": "Hôm nay chưa có Top Picks",
+      "title": "Hôm nay chưa có Gợi ý hàng đầu",
       "body": "Quay lại sau lần làm mới tiếp theo, hoặc mở rộng cài đặt khám phá."
     }
   },

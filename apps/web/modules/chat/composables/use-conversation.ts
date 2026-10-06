@@ -161,6 +161,7 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
     }
     if (!data) return false;
     conversation.value = data.conversation;
+    inbox.opened.value = data.conversation;
     const lastRead = data.conversation.otherLastReadMessageId ?? null;
     if (lastRead && isAfter(lastRead, otherLastReadId.value)) otherLastReadId.value = lastRead;
     return true;
@@ -567,6 +568,7 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
     stopTyping();
     if (typingTimer) clearTimeout(typingTimer);
     if (inbox.activeId.value === conversationId) inbox.activeId.value = null;
+    if (inbox.opened.value?.id === conversationId) inbox.opened.value = null;
     dropLocals(() => true);
   });
 

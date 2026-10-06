@@ -258,10 +258,41 @@
       "BANNED": "Banned",
       "DELETED": "Deleted"
     },
+    "enums": {
+      "photoStatus": {
+        "PENDING": "Pending",
+        "APPROVED": "Approved",
+        "REJECTED": "Rejected"
+      },
+      "screeningStatus": {
+        "SCREENING": "Screening",
+        "NEEDS_REVIEW": "Needs review",
+        "APPROVED": "Approved",
+        "REJECTED": "Rejected"
+      },
+      "reportResolution": {
+        "ACTIONED": "Actioned",
+        "NO_ACTION": "No action needed",
+        "NOT_A_VIOLATION": "Not a violation",
+        "WARN": "Warned",
+        "SUSPEND": "Suspended",
+        "BAN": "Banned",
+        "CLEAR_CONTENT": "Content cleared",
+        "RESTORE": "Restored"
+      },
+      "sanctionType": {
+        "WARN": "Warning",
+        "SUSPEND": "Suspension",
+        "BAN": "Ban",
+        "CLEAR_CONTENT": "Content cleared",
+        "RESTORE": "Restore"
+      }
+    },
     "tier": {
       "FREE": "Free",
       "PLUS": "Plus",
-      "GOLD": "Gold"
+      "GOLD": "Gold",
+      "PLATINUM": "Platinum"
     },
     "reasons": {
       "fake_profile": "Fake profile",
@@ -442,7 +473,52 @@
       "field": "Field",
       "before": "Before",
       "after": "After",
-      "noChanges": "No before / after recorded."
+      "noChanges": "No before / after recorded.",
+      "actions": {
+        "admin_sign_in": "Admin signed in",
+        "admin_sign_in_failed": "Admin sign-in failed",
+        "admin_locked": "Admin locked out",
+        "admin_sign_out": "Admin signed out",
+        "admin_totp_enrolled": "Authenticator set up",
+        "admin_totp_reset": "Authenticator reset",
+        "admin_password_change": "Password changed",
+        "admin_create": "Admin invited",
+        "admin_role_set": "Admin role changed",
+        "admin_disable": "Admin disabled",
+        "admin_enable": "Admin enabled",
+        "permission_denied": "Permission denied",
+        "user_hide": "Member hidden",
+        "user_warn": "Member warned",
+        "user_suspend": "Member suspended",
+        "user_ban": "Member banned",
+        "user_restore": "Member restored",
+        "user_clear_content": "Profile content cleared",
+        "user_privileges_set": "Member privileges changed",
+        "user_roles_set": "Member roles changed",
+        "role_create": "Role created",
+        "role_update": "Role updated",
+        "role_delete": "Role deleted",
+        "report_resolve": "Report resolved",
+        "flag_dismiss": "Flag dismissed",
+        "photo_approve": "Photo approved",
+        "photo_reject": "Photo rejected",
+        "verification_approve": "Verification approved",
+        "verification_reject": "Verification rejected",
+        "evidence_view": "Evidence viewed",
+        "ban_list_add": "Added to ban list",
+        "ban_list_remove": "Removed from ban list",
+        "appeal_uphold": "Appeal upheld",
+        "appeal_overturn": "Appeal overturned",
+        "app_config_update": "App settings updated",
+        "legal_document_publish": "Legal document published",
+        "support_request_close": "Support request closed",
+        "campaign_create": "Campaign created",
+        "campaign_update": "Campaign updated",
+        "campaign_schedule": "Campaign scheduled",
+        "campaign_test_send": "Campaign test sent",
+        "promo_code_create": "Promo code created",
+        "promo_code_set_active": "Promo code turned on / off"
+      }
     },
     "admins": {
       "columns": {
@@ -602,7 +678,7 @@
         "filed": "Filed",
         "resolved": "Resolved",
         "details": "Details",
-        "openAgainst": "Reports against {name} ({count} open)"
+        "openAgainst": "Other reports against {name} ({count} open)"
       },
       "reportStatus": {
         "OPEN": "Open",
@@ -1933,6 +2009,12 @@
     "signOut": "Sign out",
     "signOutEverywhere": "Sign out everywhere",
     "signOutEverywhereHint": "Signs you out on every device, this one included.",
+    "signOutEverywhereConfirm": {
+      "title": "Sign out on every device?",
+      "body": "This ends every session on every device, this one included. You will need to sign in again.",
+      "cancel": "Cancel",
+      "confirm": "Sign out everywhere"
+    },
     "delete": {
       "button": "Delete account",
       "confirmTitle": "Delete your account?",
@@ -2225,6 +2307,7 @@
     "gifMessage": "GIF",
     "voiceMessage": "🎤 Voice message",
     "unsentMessage": "Message unsent",
+    "newMatchPreview": "New match · say hi",
     "youSaid": "You: {text}",
     "unread": "{count} unread message | {count} unread messages",
     "unreadBadge": "{count} unread",
@@ -2352,12 +2435,14 @@
       "ended": "Video call · {duration}",
       "call": "Video call",
       "missed": "Missed video call",
+      "noAnswer": "No answer",
       "declined": "Declined video call",
       "cancelled": "Cancelled video call"
     },
     "preview": {
       "call": "📹 Video call",
-      "missed": "📹 Missed video call"
+      "missed": "📹 Missed video call",
+      "noAnswer": "📹 No answer"
     },
     "errors": {
       "locked": "You both need to turn on video calls first.",

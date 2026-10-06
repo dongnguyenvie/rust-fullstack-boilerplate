@@ -19,12 +19,12 @@ const time = computed(() =>
   new Intl.DateTimeFormat(locale.value, { hour: 'numeric', minute: '2-digit' }).format(new Date(props.bubble.createdAt)),
 );
 
-/** CHA-114: "Video call · 12:34", "Missed video call", "Declined video call" or "Cancelled video call". */
+/** CHA-114: "Video call · 12:34", "Missed video call" ("No answer" for the caller), "Declined video call" or "Cancelled video call". */
 const callLabel = computed(() => {
   const call = props.bubble.call;
   switch (call?.status) {
     case CallStatus.MISSED:
-      return t('calls.log.missed');
+      return t(props.bubble.mine ? 'calls.log.noAnswer' : 'calls.log.missed');
     case CallStatus.DECLINED:
       return t('calls.log.declined');
     case CallStatus.CANCELLED:
@@ -42,7 +42,7 @@ function onExpired() {
 <template>
   <div v-if="bubble.kind === MessageKind.CALL" class="flex justify-center py-1">
     <span class="flex items-center gap-2 rounded-full border border-border bg-secondary px-3.5 py-1.5 text-[13px] text-muted-foreground">
-      <Video class="size-4" :class="{ 'text-destructive': bubble.call?.status === CallStatus.MISSED }" />
+      <Video class="size-4" :class="{ 'text-destructive': bubble.call?.status === CallStatus.MISSED && !bubble.mine }" />
       <span class="font-medium text-foreground">{{ callLabel }}</span>
       <span class="text-xs">{{ time }}</span>
     </span>

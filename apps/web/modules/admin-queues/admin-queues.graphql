@@ -67,6 +67,7 @@ query AdminReport($id: ID!) {
   report(id: $id) {
     id
     reporterId
+    reporterFirstName
     reportedId
     reasons
     details

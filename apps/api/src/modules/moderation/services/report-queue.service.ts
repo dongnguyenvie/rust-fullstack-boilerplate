@@ -157,7 +157,7 @@ export class ReportQueueService {
     });
     if (!report) throw new ModerationError(ModerationErrorCode.NOT_FOUND);
 
-    const [targets, others, actions, claims] = await Promise.all([
+    const [targets, others, actions, claims, reporter] = await Promise.all([
       this.targets([report.reportedId]),
       this.prisma.report.findMany({
         where: { reportedId: report.reportedId, id: { not: report.id } },
@@ -170,6 +170,7 @@ export class ReportQueueService {
         take: 50,
       }),
       this.claims.claimsFor(QueueItemType.REPORT, [report.id]),
+      this.prisma.user.findUnique({ where: { id: report.reporterId }, select: { firstName: true } }),
     ]);
     const target = targets.get(report.reportedId);
 
@@ -210,6 +211,7 @@ export class ReportQueueService {
 
     return {
       ...toQueueItem(report, target, claims.get(report.id)),
+      reporterFirstName: reporter?.firstName ?? null,
       evidence,
       targetReports: others.map((r) => toQueueItem(r, target)),
       targetActions: actions.map(toActionOutput),

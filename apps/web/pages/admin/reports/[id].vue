@@ -27,7 +27,7 @@ const { t } = useI18n();
 const { can } = useAdminPermissions();
 const store = useAdminSessionStore();
 const errorMessage = useAdminErrorMessage();
-const { formatDateTime } = useAdminFormat();
+const { formatDateTime, formatEnum } = useAdminFormat();
 const age = useQueueAge();
 
 const id = computed(() => String(route.params.id));
@@ -52,7 +52,10 @@ const actions = computed(() =>
     : [],
 );
 
-/** This report first, then the target's other open ones; closed ones after. */
+/** QA-13: the count includes this report, the table below does not. */
+const otherOpenCount = computed(() => Math.max(0, (report.value?.targetOpenReports ?? 0) - (isOpen.value ? 1 : 0)));
+
+/** The target's other open reports first; closed ones after. */
 const openAgainstTarget = computed(() => (report.value?.targetReports ?? []).filter((row) => row.status === ReportStatus.OPEN || row.status === ReportStatus.IN_REVIEW));
 const closedAgainstTarget = computed(() => (report.value?.targetReports ?? []).filter((row) => !openAgainstTarget.value.includes(row)));
 
@@ -166,8 +169,8 @@ const reasonLabels = (reasons: string[]) => reasons.map((reason) => t(`safety.re
               </dd>
               <dt class="text-muted-foreground">{{ $t('admin.queues.report.reporter') }}</dt>
               <dd>
-                <NuxtLink :to="ROUTES.admin.userDetail(report.reporterId)" class="font-mono text-xs underline-offset-2 hover:underline">
-                  {{ report.reporterId }}
+                <NuxtLink :to="ROUTES.admin.userDetail(report.reporterId)" class="underline-offset-2 hover:underline">
+                  {{ report.reporterFirstName ?? $t('admin.detail.noName') }}
                 </NuxtLink>
               </dd>
               <dt class="text-muted-foreground">{{ $t('admin.queues.report.columns.reasons') }}</dt>
@@ -189,7 +192,7 @@ const reasonLabels = (reasons: string[]) => reasons.map((reason) => t(`safety.re
         <Card class="gap-0 py-0">
           <CardHeader class="py-4">
             <CardTitle class="text-base">
-              {{ $t('admin.queues.report.openAgainst', { name: targetName, count: report.targetOpenReports }) }}
+              {{ $t('admin.queues.report.openAgainst', { name: targetName, count: otherOpenCount }) }}
             </CardTitle>
           </CardHeader>
           <Table>
@@ -235,8 +238,8 @@ const reasonLabels = (reasons: string[]) => reasons.map((reason) => t(`safety.re
                 <TableCell colspan="4" class="text-center text-muted-foreground">{{ $t('admin.detail.none') }}</TableCell>
               </TableRow>
               <TableRow v-for="sanction in report.targetActions" :key="sanction.id">
-                <TableCell><Badge variant="outline">{{ sanction.type }}</Badge></TableCell>
-                <TableCell>{{ sanction.reason }}</TableCell>
+                <TableCell><Badge variant="outline">{{ formatEnum('admin.enums.sanctionType', sanction.type) }}</Badge></TableCell>
+                <TableCell>{{ formatEnum('admin.reasons', sanction.reason) }}</TableCell>
                 <TableCell class="max-w-md whitespace-pre-line">{{ sanction.note }}</TableCell>
                 <TableCell>{{ formatDateTime(sanction.createdAt) }}</TableCell>
               </TableRow>

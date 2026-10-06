@@ -21,7 +21,7 @@ const props = defineProps<{
 const open = defineModel<boolean>('open', { required: true });
 
 const { t } = useI18n();
-const { formatDateTime } = useAdminFormat();
+const { formatDateTime, formatEnum, formatLanguage } = useAdminFormat();
 const { can } = useAdminPermissions();
 
 const note = ref('');
@@ -66,19 +66,19 @@ async function submit() {
               <NuxtLink
                 v-if="request.userId && can(PermissionKey.USER_READ)"
                 :to="ROUTES.admin.userDetail(request.userId)"
-                class="font-mono text-primary underline"
+                class="text-primary underline"
               >
-                {{ request.userId }}
+                {{ request.memberFirstName ?? $t('admin.detail.noName') }}
               </NuxtLink>
-              <span v-else-if="request.userId" class="font-mono">{{ request.userId }}</span>
+              <span v-else-if="request.userId">{{ request.memberFirstName ?? $t('admin.detail.noName') }}</span>
               <span v-else class="text-muted-foreground">{{ $t('admin.support.signedOut') }}</span>
             </dd>
             <dt class="text-muted-foreground">{{ $t('admin.support.columns.email') }}</dt>
-            <dd class="break-all">{{ request.email ?? '—' }}</dd>
+            <dd class="break-all">{{ request.email ?? request.accountEmail ?? '—' }}</dd>
             <dt class="text-muted-foreground">{{ $t('admin.support.app') }}</dt>
-            <dd>{{ [request.platform, request.appVersion].filter(Boolean).join(' · ') || '—' }}</dd>
+            <dd>{{ [request.platform && formatEnum('admin.metrics.platforms', request.platform), request.appVersion].filter(Boolean).join(' · ') || '—' }}</dd>
             <dt class="text-muted-foreground">{{ $t('admin.support.locale') }}</dt>
-            <dd>{{ request.locale?.toUpperCase() ?? '—' }}</dd>
+            <dd>{{ formatLanguage(request.locale) }}</dd>
             <template v-if="request.closedAt">
               <dt class="text-muted-foreground">{{ $t('admin.support.closedAt') }}</dt>
               <dd>{{ formatDateTime(request.closedAt) }}</dd>

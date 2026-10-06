@@ -23,12 +23,22 @@ const phoneChallenge = computed<PhoneChallenge | null>(() => ('phone' in props.c
 const resending = computed(() => resend.isFetching.value || resendSms.isFetching.value);
 const countdown = useCountdown(() => props.challenge.resendAvailableAt);
 const challengeDead = computed(() => !!failure.value && DEAD_CHALLENGE.includes(failure.value.code));
+const form = useTemplateRef<HTMLFormElement>('form');
+
+/** QA-11: the first slot takes focus so the member can type or paste the code right away. */
+function focusFirstSlot() {
+  nextTick(() => form.value?.querySelector<HTMLInputElement>('input')?.focus());
+}
+onMounted(focusFirstSlot);
 
 async function submit(value: number[] = digits.value) {
   const code = value.join('');
   if (code.length !== CODE_LENGTH || pending.value || challengeDead.value) return;
   const ok = await run(phoneChallenge.value ? 'phoneOtp' : 'emailOtp', { challengeId: props.challenge.challengeId, code });
-  if (!ok) digits.value = [];
+  if (!ok) {
+    digits.value = [];
+    focusFirstSlot();
+  }
 }
 
 async function requestNewCode() {
@@ -44,12 +54,13 @@ async function requestNewCode() {
   }
   failure.value = null;
   digits.value = [];
+  focusFirstSlot();
   emit('resent', sms ? { ...sms, ...next } : { email, ...next });
 }
 </script>
 
 <template>
-  <form class="flex flex-col items-center gap-4" @submit.prevent="submit()">
+  <form ref="form" class="flex flex-col items-center gap-4" @submit.prevent="submit()">
     <p class="-mt-3 text-center text-[0.9375rem] text-soft-foreground">
       <i18n-t :keypath="phoneChallenge ? 'auth.code.sentToPhone' : 'auth.code.sentTo'" tag="span">
         <template #email>
