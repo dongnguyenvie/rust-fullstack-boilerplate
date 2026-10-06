@@ -159,19 +159,21 @@ Date handling uses `dayjs` with the `utc` plugin — see
 
 ## Auth & Guards
 
-| Guard               | Purpose | Usage |
-| ------------------- | ------- | ----- |
-| `UnifiedAuthGuard`  | Passport `jwt` validation (REST + GraphQL) | Applied by `@PoliciesGuard()` |
-| `PermissionsGuard`  | `SUPER_ADMIN` bypasses everything; otherwise the user must hold **every** listed `PermissionKey`, resolved from their roles (Redis-cached) | Applied by `@PoliciesGuard()` |
-| `OptionalAuthGuard` | Attaches `req.user` when a valid JWT is present, never rejects | `@UseGuards(OptionalAuthGuard)` |
-| `PoliciesGuard()`   | Decorator — composes the two guards above and sets metadata | `@PoliciesGuard()` (auth only) · `@PoliciesGuard({ permissions: [PermissionKey.ADMIN_WRITE] })` |
+All guards and guard decorators live in `src/modules/@core/guards/`; the principal types
+(`MemberPrincipal`, `StaffPrincipal`) live in `src/modules/@core/auth/principals.ts`.
 
-`JwtStrategy` is the only passport strategy. Resolvers without any decorator
-are public.
+| Decorator | Caller | `req.user` |
+| --------- | ------ | ---------- |
+| `@MemberGuard()` | Member access token + live session + current consent (`member-jwt`) | `MemberPrincipal` |
+| `@MemberGuardSkipConsent()` | Same, open before consent is accepted | `MemberPrincipal` |
+| `@OptionalMemberGuard()` | Anyone; a valid member token is attached when present | `MemberPrincipal \| undefined` |
+| `@PoliciesGuard({ permissions })` | Admin token (`jwt`, `typ: 'admin'`) holding every listed `PermissionKey` | `StaffPrincipal` |
+| `@PoliciesGuard()` | Any admin: self-service only (sign-out, me, change password) or ops the spec opens to every admin | `StaffPrincipal` |
 
-`BYPASS_AUTH=true` makes `UnifiedAuthGuard` skip passport, which leaves
-`req.user` undefined — `PermissionsGuard` then rejects every protected route,
-so the flag locks rather than opens.
+`@PoliciesGuard()` composes `UnifiedAuthGuard` (passport) and `PermissionsGuard` (RBAC,
+audited denials). A permission that depends on an argument goes through
+`AdminAccessService.require(principal, key, operation)`, which audits and throws like the
+guard. A resolver class serves one audience (member or staff); ops without a decorator are public.
 
 JWT payload: `{ sub, email, privileges, roleIds }` (RS256, `JWT_EXPIRES_IN`
 default 86400 s; no refresh, no server-side revoke yet). Role assignment
@@ -191,4 +193,4 @@ See `.env.example` for all variables. Key groups:
 | JWT        | `JWT_PRIVATE_KEY`, `JWT_PUBLIC_KEY`, `JWT_EXPIRES_IN` (RS256) |
 | Encryption | `APP_ENCRYPTION_KEY` — 2FA secrets |
 | Storage    | `S3_*` |
-| Dev        | `SEED_ON_START` (seed demo staff), `BYPASS_AUTH` (skip auth) |
+| Dev        | `SEED_ON_START` (seed demo staff) |

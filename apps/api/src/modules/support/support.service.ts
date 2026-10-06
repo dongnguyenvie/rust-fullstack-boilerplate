@@ -4,6 +4,7 @@ import { Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { AdminAuditService } from '../admin/admin-audit.service';
 import { AdminAuditAction, AdminAuditEntity } from '../admin/admin-audit-vocabulary';
+import type { CreatePresignedUploadInput } from '../files/files.dto';
 import { FilesService } from '../files/files.service';
 import { decodeCursor, encodeCursor } from '@modules/@shared/pagination/cursor';
 import { SupportCategory, SupportRequestStatus } from './support.constants';
@@ -24,6 +25,18 @@ export class SupportService {
     private readonly mail: SupportMailService,
     private readonly files: FilesService,
   ) {}
+
+  /** APP-20b step 1: a private presigned PUT for the member's screenshot; the feature is always `SUPPORT_SCREENSHOT`. */
+  createScreenshotUpload(userId: string, input: CreatePresignedUploadInput) {
+    return this.files.createPresignedUpload({ ...input, featureType: FileFeatureType.SUPPORT_SCREENSHOT, isPublic: false }, userId);
+  }
+
+  /** APP-20b step 3: confirms the member's own `SUPPORT_SCREENSHOT` upload; any other file is `INVALID_ATTACHMENT`. */
+  async confirmScreenshotUpload(userId: string, fileId: string) {
+    const file = await this.files.getFile(fileId, userId);
+    if (file.featureType !== FileFeatureType.SUPPORT_SCREENSHOT) throw invalidAttachment();
+    return this.files.confirmUpload(fileId, userId);
+  }
 
   /** Anonymous submissions (website form) must carry an email; a member's account email is reachable through their id. */
   async submit(userId: string | null, input: SubmitSupportRequestInput) {

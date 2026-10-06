@@ -3,6 +3,7 @@ import { JwtService } from '@nestjs/jwt';
 import { createHash, randomBytes } from 'node:crypto';
 import * as argon2 from 'argon2';
 import { PermissionKey, ROLE_PERMISSIONS, RoleName, AdminErrorCode } from '@repo/core';
+import type { StaffPrincipal } from '@core/auth/principals';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { decryptString, encryptString } from '@core/crypto/aes-gcm.util';
 import { AdminTotpHelper } from './admin-totp.helper';
@@ -30,19 +31,6 @@ export interface AdminTokenClaims {
   sub: string;
   sid: string;
   typ: 'admin';
-}
-
-/** What `req.user` holds on an admin route (also what `PermissionsGuard` reads). */
-export interface AdminPrincipal {
-  id: string;
-  email: string;
-  role: RoleName;
-  sessionId: string;
-  permissions: PermissionKey[];
-  privileges: number[];
-  roleIds: string[];
-  /** Temporary password still in use: only `ADMIN_PASSWORD_CHANGE_OPERATIONS` are allowed (ADM-20). */
-  mustChangePassword: boolean;
 }
 
 const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
@@ -201,7 +189,7 @@ export class AdminAuthService {
     };
   }
 
-  async signOut(principal: AdminPrincipal, meta: ClientMeta): Promise<void> {
+  async signOut(principal: StaffPrincipal, meta: ClientMeta): Promise<void> {
     await this.revokeSession(principal.sessionId);
     await this.audit.record({
       actorId: principal.id,
@@ -219,7 +207,7 @@ export class AdminAuthService {
   }
 
   /** Changing the password ends every other session of the admin. */
-  async changePassword(principal: AdminPrincipal, currentPassword: string, newPassword: string, meta: ClientMeta) {
+  async changePassword(principal: StaffPrincipal, currentPassword: string, newPassword: string, meta: ClientMeta) {
     const admin = await this.prisma.adminAccount.findUniqueOrThrow({ where: { id: principal.id } });
     if (!(await argon2.verify(admin.passwordHash, currentPassword).catch(() => false))) {
       await this.registerFailure(admin, 'password', meta);
@@ -250,7 +238,7 @@ export class AdminAuthService {
   }
 
   /** Resolves a verified token to a live principal (active admin, live session), or null. */
-  async principal(adminId: string, sessionId: string): Promise<AdminPrincipal | null> {
+  async principal(adminId: string, sessionId: string): Promise<StaffPrincipal | null> {
     const session = await this.prisma.adminSession.findFirst({
       where: { id: sessionId, adminId, revokedAt: null, expiresAt: { gt: new Date() }, admin: { status: AdminStatus.ACTIVE } },
       include: { admin: true },

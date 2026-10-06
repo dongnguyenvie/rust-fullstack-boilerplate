@@ -12,6 +12,7 @@ import { PhotosModule } from '../photos/photos.module';
 import { SafetyModule } from '../safety/safety.module';
 import { PhotoScreeningProviderName, VideoScreeningProviderName } from './moderation.constants';
 import { ModerationResolver } from './moderation.resolver';
+import { ModerationNoticesResolver } from './moderation-notices.resolver';
 import { AppealResolver } from './appeal.resolver';
 import { PHOTO_SCREENING_PROVIDER } from './providers/photo-screening.provider';
 import { RekognitionProvider } from './providers/rekognition.provider';
@@ -23,6 +24,7 @@ import { FACE_VERIFICATION_PROVIDER } from './providers/face-verification.provid
 import { RekognitionFaceVerificationProvider } from './providers/rekognition-face-verification.provider';
 import { StubFaceVerificationProvider } from './providers/stub-face-verification.provider';
 import { VerificationResolver } from './verification.resolver';
+import { AdminVerificationResolver } from './admin-verification.resolver';
 import { VerificationService } from './services/verification.service';
 import { FaceVerificationProviderName } from './verification.constants';
 import { AppealsService } from './services/appeals.service';
@@ -100,11 +102,13 @@ import { ReportQueueService } from './services/report-queue.service';
     QueueClaimsService,
     VerificationService,
     VerificationResolver,
+    AdminVerificationResolver,
     PhotoScreeningService,
     ReportQueueService,
     FlagQueueService,
     ModerationActionsService,
     ModerationResolver,
+    ModerationNoticesResolver,
     AppealsService,
     AppealResolver,
     ModerationProcessor,

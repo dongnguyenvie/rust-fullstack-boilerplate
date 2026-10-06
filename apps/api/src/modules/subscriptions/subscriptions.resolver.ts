@@ -1,13 +1,9 @@
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { CurrentUser } from '@core/decorators/current-user.decorator';
-import { MemberGuard, type MemberPrincipal } from '@modules/auth/guards/member-auth.guard';
-import { PoliciesGuard } from '@core/guards/policies.guard';
-import { PermissionKey } from '@repo/core';
-import { ClientMetaParam } from '../auth/decorators/client-meta.decorator';
-import type { ClientMeta } from '../auth/services/session.service';
+import { MemberGuard } from '@core/guards/member-auth.guard';
+import type { MemberPrincipal } from '@core/auth/principals';
 import { Balances, ConsumableProduct } from './consumables/consumable.dto';
 import { ConsumablesService } from './consumables/consumables.service';
-import { CreatePromoCodeInput, PromoCodeModel } from './promo/promo-code.dto';
 import { PromoCodesService } from './promo/promo-codes.service';
 import { MyInvite } from './referrals/referral.dto';
 import { ReferralsService } from './referrals/referrals.service';
@@ -122,32 +118,5 @@ export class SubscriptionsResolver {
   @Mutation(() => MyInvite)
   applyInviteCode(@CurrentUser() user: MemberPrincipal, @Args('code') code: string) {
     return this.referrals.applyCode(user.id, code);
-  }
-
-  @PoliciesGuard({ permissions: [PermissionKey.APP_CONFIG_WRITE] })
-  @Query(() => [PromoCodeModel])
-  adminPromoCodes() {
-    return this.promoCodes.list();
-  }
-
-  @PoliciesGuard({ permissions: [PermissionKey.APP_CONFIG_WRITE] })
-  @Mutation(() => PromoCodeModel)
-  createPromoCode(
-    @CurrentUser() user: { id: string },
-    @Args('input') input: CreatePromoCodeInput,
-    @ClientMetaParam() meta: ClientMeta,
-  ) {
-    return this.promoCodes.create(user.id, input, meta);
-  }
-
-  @PoliciesGuard({ permissions: [PermissionKey.APP_CONFIG_WRITE] })
-  @Mutation(() => PromoCodeModel)
-  setPromoCodeActive(
-    @CurrentUser() user: { id: string },
-    @Args('id') id: string,
-    @Args('active') active: boolean,
-    @ClientMetaParam() meta: ClientMeta,
-  ) {
-    return this.promoCodes.setActive(user.id, id, active, meta);
   }
 }

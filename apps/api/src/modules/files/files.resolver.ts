@@ -1,6 +1,7 @@
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
-import { CurrentUser } from '../@core/decorators/current-user.decorator';
-import { PoliciesGuard } from '../@core/guards/policies.guard';
+import type { StaffPrincipal } from '@core/auth/principals';
+import { CurrentUser } from '@core/decorators/current-user.decorator';
+import { PoliciesGuard } from '@core/guards/policies.guard';
 import {
   CreatePresignedUploadInput,
   FileDataOutput,
@@ -16,7 +17,7 @@ export class FilesResolver {
   @PoliciesGuard()
   @Mutation(() => PresignedUploadDataOutput)
   async createPresignedUpload(
-    @CurrentUser() user: { id: string },
+    @CurrentUser() user: StaffPrincipal,
     @Args('input') input: CreatePresignedUploadInput,
   ) {
     return {
@@ -26,7 +27,7 @@ export class FilesResolver {
 
   @PoliciesGuard()
   @Mutation(() => FileDataOutput)
-  async confirmFileUpload(@CurrentUser() user: { id: string }, @Args('input') input: FileIdInput) {
+  async confirmFileUpload(@CurrentUser() user: StaffPrincipal, @Args('input') input: FileIdInput) {
     return {
       data: await this.files.confirmUpload(input.id, user.id),
     };
@@ -34,7 +35,7 @@ export class FilesResolver {
 
   @PoliciesGuard()
   @Query(() => FileDataOutput)
-  async getFile(@CurrentUser() user: { id: string }, @Args('input') input: FileIdInput) {
+  async getFile(@CurrentUser() user: StaffPrincipal, @Args('input') input: FileIdInput) {
     return {
       data: await this.files.getFile(input.id, user.id),
     };
@@ -42,7 +43,7 @@ export class FilesResolver {
 
   @PoliciesGuard()
   @Mutation(() => Boolean)
-  async deleteFile(@CurrentUser() user: { id: string }, @Args('input') input: FileIdInput) {
+  async deleteFile(@CurrentUser() user: StaffPrincipal, @Args('input') input: FileIdInput) {
     return this.files.deleteFile(input.id, user.id);
   }
 }

@@ -3,15 +3,11 @@ import { Reflector } from '@nestjs/core';
 import { GqlContextType, GqlExecutionContext } from '@nestjs/graphql';
 import { AuthGuard } from '@nestjs/passport';
 import { AuthErrorCode } from '@repo/core';
-import { AuthError } from '../auth.errors';
-import { ConsentService } from '../services/consent.service';
+import { AuthError } from '@modules/auth/auth.errors';
+import { ConsentService } from '@modules/auth/services/consent.service';
+import type { MemberPrincipal } from '../auth/principals';
 
 export const SKIP_CONSENT_KEY = 'auth:skipConsent';
-
-export interface MemberPrincipal {
-  id: string;
-  sessionId: string;
-}
 
 function requestOf(context: ExecutionContext) {
   return context.getType<GqlContextType>() === 'graphql'

@@ -4,7 +4,7 @@ import { Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { S3Service } from '@core/s3/s3.service';
 import { AdminAccessService } from './admin-access.service';
-import type { AdminPrincipal } from './admin-auth.service';
+import type { StaffPrincipal } from '@core/auth/principals';
 import { AdminError } from './admin.errors';
 import { decodeCursor } from '@modules/@shared/pagination/cursor';
 import { paginate } from '@modules/@shared/pagination/paginate';
@@ -44,7 +44,7 @@ export class AdminUsersService {
     private readonly s3: S3Service,
   ) {}
 
-  async search(principal: AdminPrincipal, filter: AdminUsersFilterInput) {
+  async search(principal: StaffPrincipal, filter: AdminUsersFilterInput) {
     const canSeePrivate = this.access.can(principal, PermissionKey.USER_READ_PRIVATE);
     const first = Math.min(filter.first ?? ADMIN_USERS_PAGE_SIZE, ADMIN_MAX_PAGE_SIZE);
     const and: Prisma.UserWhereInput[] = [{ isDemo: false }];
@@ -106,7 +106,7 @@ export class AdminUsersService {
     };
   }
 
-  async detail(principal: AdminPrincipal, id: string) {
+  async detail(principal: StaffPrincipal, id: string) {
     const canSeePrivate = this.access.can(principal, PermissionKey.USER_READ_PRIVATE);
     const user = await this.prisma.user.findUnique({ where: { id } });
     if (!user || user.isDemo) throw new AdminError(AdminErrorCode.NOT_FOUND);
@@ -298,7 +298,7 @@ export class AdminUsersService {
    * ADM-8: exact member id / report id, first-name prefix; email and Google/Apple subject need
    * `user:read_private` (FORBIDDEN and an audit entry without it).
    */
-  private async queryClause(principal: AdminPrincipal, query: string, canSeePrivate: boolean): Promise<Prisma.UserWhereInput> {
+  private async queryClause(principal: StaffPrincipal, query: string, canSeePrivate: boolean): Promise<Prisma.UserWhereInput> {
     if (query.includes('@')) {
       if (!canSeePrivate) await this.access.require(principal, PermissionKey.USER_READ_PRIVATE, 'adminUsers.searchByEmail');
       return { email: query.toLowerCase() };

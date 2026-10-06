@@ -1,9 +1,10 @@
 import { Args, ID, Int, Mutation, Query, Resolver } from '@nestjs/graphql';
-import { ModerationErrorCode, PermissionKey, Privilege } from '@repo/core';
+import { PermissionKey } from '@repo/core';
+import type { StaffPrincipal } from '@core/auth/principals';
 import { CurrentUser } from '@core/decorators/current-user.decorator';
 import { PoliciesGuard } from '@core/guards/policies.guard';
 import { ClientMetaParam } from '../auth/decorators/client-meta.decorator';
-import { MemberGuard, type MemberPrincipal } from '../auth/guards/member-auth.guard';
+import { AdminAccessService } from '../admin/admin-access.service';
 import type { ClientMeta } from '../auth/services/session.service';
 import { ReportReason, ReportStatus, UserFlagType } from '../safety/safety.constants';
 import {
@@ -14,7 +15,6 @@ import {
   FlagQueuePage,
   ModerateUserInput,
   ModerationActionModel,
-  ModerationNotice,
   ModerationQueueCounts,
   PhotoQueueItem,
   PhotoQueuePage,
@@ -27,19 +27,11 @@ import {
   ReviewPhotoInput,
 } from './dtos/moderation.dto';
 import { ModerationActionType, QueueItemType, ReportDecision } from './moderation.constants';
-import { ModerationError } from './moderation.errors';
 import { FlagQueueService } from './services/flag-queue.service';
 import { ModerationActionsService } from './services/moderation-actions.service';
 import { PhotoScreeningService } from './services/photo-screening.service';
 import { QueueClaimsService } from './services/queue-claims.service';
 import { ReportQueueService } from './services/report-queue.service';
-
-/** Set by `PermissionsGuard` on the request user. */
-interface StaffPrincipal {
-  id: string;
-  privileges?: number[];
-  permissions?: string[];
-}
 
 /** Each sanction needs its own permission on top of the route's (admin.md roles). */
 const SANCTION_PERMISSION: Record<ModerationActionType, PermissionKey> = {
@@ -58,14 +50,6 @@ const CLAIM_PERMISSION: Record<QueueItemType, PermissionKey> = {
   [QueueItemType.VERIFICATION]: PermissionKey.PHOTO_REVIEW,
 };
 
-function has(user: StaffPrincipal, key: PermissionKey): boolean {
-  return !!user.privileges?.includes(Privilege.SUPER_ADMIN) || !!user.permissions?.includes(key);
-}
-
-function demand(user: StaffPrincipal, key: PermissionKey): void {
-  if (!has(user, key)) throw new ModerationError(ModerationErrorCode.PERMISSION_REQUIRED);
-}
-
 @Resolver()
 export class ModerationResolver {
   constructor(
@@ -74,6 +58,7 @@ export class ModerationResolver {
     private readonly actions: ModerationActionsService,
     private readonly claims: QueueClaimsService,
     private readonly flags: FlagQueueService,
+    private readonly access: AdminAccessService,
   ) {}
 
   // ---- claims ------------------------------------------------------------
@@ -81,12 +66,12 @@ export class ModerationResolver {
   /** MOD-12: take or refresh a 30-minute claim; `CLAIMED` with the holder when someone else has it. */
   @PoliciesGuard()
   @Mutation(() => QueueClaim)
-  claimQueueItem(
+  async claimQueueItem(
     @CurrentUser() user: StaffPrincipal,
     @Args('type', { type: () => QueueItemType }) type: QueueItemType,
     @Args('id', { type: () => ID }) id: string,
   ) {
-    demand(user, CLAIM_PERMISSION[type]);
+    await this.access.require(user, CLAIM_PERMISSION[type], 'claimQueueItem');
     return this.claims.claim(user.id, type, id);
   }
 
@@ -127,17 +112,19 @@ export class ModerationResolver {
     @Args('id', { type: () => ID }) id: string,
     @ClientMetaParam() meta: ClientMeta,
   ) {
-    return this.reports.report(user.id, id, has(user, PermissionKey.EVIDENCE_READ), meta);
+    return this.reports.report(user.id, id, this.access.can(user, PermissionKey.EVIDENCE_READ), meta);
   }
 
   @PoliciesGuard({ permissions: [PermissionKey.REPORT_RESOLVE] })
   @Mutation(() => ReportQueueItem)
-  resolveReport(
+  async resolveReport(
     @CurrentUser() user: StaffPrincipal,
     @Args('input') input: ResolveReportInput,
     @ClientMetaParam() meta: ClientMeta,
   ) {
-    if (input.decision === ReportDecision.ACTION && input.action) demand(user, SANCTION_PERMISSION[input.action.type]);
+    if (input.decision === ReportDecision.ACTION && input.action) {
+      await this.access.require(user, SANCTION_PERMISSION[input.action.type], 'resolveReport');
+    }
     return this.reports.resolve(user.id, input, meta);
   }
 
@@ -190,12 +177,12 @@ export class ModerationResolver {
   /** Warn, suspend, ban or restore from the user page; the permission depends on the type. */
   @PoliciesGuard()
   @Mutation(() => ModerationActionModel)
-  moderateUser(
+  async moderateUser(
     @CurrentUser() user: StaffPrincipal,
     @Args('input') input: ModerateUserInput,
     @ClientMetaParam() meta: ClientMeta,
   ) {
-    demand(user, SANCTION_PERMISSION[input.type]);
+    await this.access.require(user, SANCTION_PERMISSION[input.type], 'moderateUser');
     return this.actions.act(user.id, input, meta);
   }
 
@@ -234,20 +221,5 @@ export class ModerationResolver {
     @ClientMetaParam() meta: ClientMeta,
   ) {
     return this.actions.removeBanEntry(user.id, input, meta);
-  }
-
-  // ---- member side -------------------------------------------------------
-
-  /** Warnings to show once on next open, with the Community Guidelines link. */
-  @MemberGuard()
-  @Query(() => [ModerationNotice])
-  myModerationNotices(@CurrentUser() user: MemberPrincipal) {
-    return this.actions.notices(user.id);
-  }
-
-  @MemberGuard()
-  @Mutation(() => Boolean)
-  acknowledgeModerationNotice(@CurrentUser() user: MemberPrincipal, @Args('id', { type: () => ID }) id: string) {
-    return this.actions.acknowledge(user.id, id);
   }
 }

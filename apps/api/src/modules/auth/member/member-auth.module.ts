@@ -16,7 +16,7 @@ import { SMS_PROVIDER } from '../sms/sms-provider';
 import { StubSmsProvider } from '../sms/stub-sms.provider';
 import { TwilioSmsProvider } from '../sms/twilio-sms.provider';
 import { SessionService } from '../services/session.service';
-import { ConsentGuard, MemberAuthGuard } from '../guards/member-auth.guard';
+import { ConsentGuard, MemberAuthGuard } from '@core/guards/member-auth.guard';
 import { MemberJwtStrategy } from '../strategies/member-jwt.strategy';
 import { MemberAuthResolver } from './member-auth.resolver';
 import { MemberAuthService } from './member-auth.service';

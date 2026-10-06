@@ -20,14 +20,8 @@ class EnvironmentVariables {
   @IsString()
   JWT_PUBLIC_KEY: string;
 
-  // Admits every caller through every guard. Local-only debugging aid.
-  // Validated so `BYPASS_AUTH=1` fails boot by name instead of silently
-  // leaving auth on.
-  @IsIn(['true', 'false'])
-  @IsOptional()
-  BYPASS_AUTH?: string;
-
-  // Seeds the demo staff accounts at startup. Same reasoning as BYPASS_AUTH.
+  // Seeds the demo staff accounts at startup. Validated so `SEED_ON_START=1`
+  // fails boot by name instead of being silently ignored.
   @IsIn(['true', 'false'])
   @IsOptional()
   SEED_ON_START?: string;

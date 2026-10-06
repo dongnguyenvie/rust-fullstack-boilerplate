@@ -154,6 +154,17 @@ Target convention for the whole schema (NOL-98). `pnpm check:dto` lists the oper
 | ENG-65 | Uploads follow `create<X>Upload` (returns a `MediaUpload { uploadId, uploadUrl, expiresAt }`) → client PUT → `confirm<X>Upload`. The existing flows (files, photos, videos, chat media without a confirm step, verification) converge on it later; do not invent a sixth shape. |
 | ENG-66 | A GraphQL document sent by a client is always a codegen document, never a hand-written string, including the Nuxt session and admin-session routes (`modules/session/server/session.graphql`, `modules/admin/server/admin-session.graphql`, printed with `print()`) and the mobile refresh call (`RefreshSessionMutation`, printed in `lib/graphql/refresh.ts`). Typecheck then catches a rename that would otherwise sign everyone out. |
 
+## API guards
+
+| ID | Rule |
+|---|---|
+| ENG-67 | Two principals, typed once in `@core/auth/principals.ts`: `MemberPrincipal` (`id`, `sessionId`) on member routes and `StaffPrincipal` (the admin account, with `role`, `permissions`, `privileges`) on admin routes. A handler annotates `@CurrentUser()` with one of them (`MemberPrincipal \| undefined` behind `@OptionalMemberGuard()`); no inline `{ id: string }` and no local copies. |
+| ENG-68 | All guards and guard decorators live in `@core/guards/`: `@MemberGuard()`, `@MemberGuardSkipConsent()`, `@OptionalMemberGuard()` (member `member-jwt` chain) and `@PoliciesGuard()` (admin `jwt` chain: `UnifiedAuthGuard` + `PermissionsGuard`). Resolvers use these decorators, never a raw `@UseGuards(...)`. There is no auth bypass flag. |
+| ENG-69 | Member-facing ops use `@MemberGuard()` (or `@MemberGuardSkipConsent()` / `@OptionalMemberGuard()`); `@PoliciesGuard()` is for admin-console ops only. An admin token is refused on a member op and a member token on an admin op. |
+| ENG-70 | Uploads: the generic `createPresignedUpload`, `confirmFileUpload`, `getFile` and `deleteFile` accept only an admin principal. Members upload through a feature's own member op that fixes the feature type: `createPhotoUpload` / `confirmPhotoUpload`, `createVideoUpload` / `confirmVideoUpload`, `createChatPhotoUpload`, `createChatVoiceUpload`, `createVerificationUpload` and `createSupportScreenshotUpload` / `confirmSupportScreenshotUpload` (APP-20b). |
+| ENG-71 | Bare `@PoliciesGuard()` (any admin) is allowed only for self-service admin ops (`adminSignOut`, `adminMe`, `adminChangePassword`) and ops the spec opens to every admin (`moderationQueueCounts`, MOD-38; `releaseQueueItem` of one's own claim), or when the op's permission depends on an argument. That argument-dependent check (sanction type, queue item type, appeal overturn) calls `AdminAccessService.require(principal, key, operation)`, which writes `permission_denied` (ADM-6) and throws `PERMISSION_REQUIRED` exactly like `PermissionsGuard`; `SUPER_ADMIN` passes both. Handlers do not compare permission lists by hand. |
+| ENG-72 | A resolver class serves one audience: member ops and admin ops sit in separate classes (`ModerationResolver` / `ModerationNoticesResolver`, `VerificationResolver` / `AdminVerificationResolver`, `SubscriptionsResolver` / `AdminSubscriptionsResolver`, `SupportResolver` / `AdminSupportResolver`). Guards stay on each method (a class-level guard plus a method-level one would run the chain twice); an op without a guard decorator is public and must be meant to be. |
+
 ## Acceptance
 
 1. Throwing in a resolver produces one Sentry event tagged with `operationName`; `RATE_LIMITED` produces none.
@@ -162,3 +173,5 @@ Target convention for the whole schema (NOL-98). `pnpm check:dto` lists the oper
 4. With analytics consent off, no client events leave the device.
 5. With no DSN set, the API starts normally.
 6. Every throw site in `apps/api` that a client can reach produces `extensions.originalError.code` equal to its `message` and present in `ErrorCode`; a guard rate-limit refusal carries `RATE_LIMITED` and `retryAfterSeconds`.
+7. A member token calling `createPresignedUpload` gets `UNAUTHENTICATED`; the same member can upload a support screenshot with `createSupportScreenshotUpload` / `confirmSupportScreenshotUpload`.
+8. A moderator without `user:ban` calling `moderateUser` with `BAN` gets `PERMISSION_REQUIRED` and a `permission_denied` audit row.

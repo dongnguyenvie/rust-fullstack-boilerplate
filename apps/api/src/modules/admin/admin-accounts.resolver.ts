@@ -5,7 +5,7 @@ import { PoliciesGuard } from '@core/guards/policies.guard';
 import { ClientMetaParam } from '../auth/decorators/client-meta.decorator';
 import type { ClientMeta } from '../auth/services/session.service';
 import { AdminAccountsService } from './admin-accounts.service';
-import type { AdminPrincipal } from './admin-auth.service';
+import type { StaffPrincipal } from '@core/auth/principals';
 import { AdminAccountModel, CreateAdminAccountInput, CreateAdminAccountPayload, SetAdminRoleInput } from './dtos/admin-accounts.dto';
 
 /** Admin management: `admin:write` (the `admin` role) only (ADM-3). */
@@ -23,7 +23,7 @@ export class AdminAccountsResolver {
   @Mutation(() => CreateAdminAccountPayload)
   createAdminAccount(
     @Args('input') input: CreateAdminAccountInput,
-    @CurrentUser() admin: AdminPrincipal,
+    @CurrentUser() admin: StaffPrincipal,
     @ClientMetaParam() meta: ClientMeta,
   ) {
     return this.accounts.create(admin, input.email, input.role, meta);
@@ -31,25 +31,25 @@ export class AdminAccountsResolver {
 
   @PoliciesGuard({ permissions: [PermissionKey.ADMIN_WRITE] })
   @Mutation(() => AdminAccountModel)
-  setAdminRole(@Args('input') input: SetAdminRoleInput, @CurrentUser() admin: AdminPrincipal, @ClientMetaParam() meta: ClientMeta) {
+  setAdminRole(@Args('input') input: SetAdminRoleInput, @CurrentUser() admin: StaffPrincipal, @ClientMetaParam() meta: ClientMeta) {
     return this.accounts.setRole(admin, input.adminId, input.role, meta);
   }
 
   @PoliciesGuard({ permissions: [PermissionKey.ADMIN_WRITE] })
   @Mutation(() => AdminAccountModel)
-  disableAdminAccount(@Args('adminId') adminId: string, @CurrentUser() admin: AdminPrincipal, @ClientMetaParam() meta: ClientMeta) {
+  disableAdminAccount(@Args('adminId') adminId: string, @CurrentUser() admin: StaffPrincipal, @ClientMetaParam() meta: ClientMeta) {
     return this.accounts.disable(admin, adminId, meta);
   }
 
   @PoliciesGuard({ permissions: [PermissionKey.ADMIN_WRITE] })
   @Mutation(() => AdminAccountModel)
-  enableAdminAccount(@Args('adminId') adminId: string, @CurrentUser() admin: AdminPrincipal, @ClientMetaParam() meta: ClientMeta) {
+  enableAdminAccount(@Args('adminId') adminId: string, @CurrentUser() admin: StaffPrincipal, @ClientMetaParam() meta: ClientMeta) {
     return this.accounts.enable(admin, adminId, meta);
   }
 
   @PoliciesGuard({ permissions: [PermissionKey.ADMIN_WRITE] })
   @Mutation(() => AdminAccountModel)
-  resetAdminTotp(@Args('adminId') adminId: string, @CurrentUser() admin: AdminPrincipal, @ClientMetaParam() meta: ClientMeta) {
+  resetAdminTotp(@Args('adminId') adminId: string, @CurrentUser() admin: StaffPrincipal, @ClientMetaParam() meta: ClientMeta) {
     return this.accounts.resetTotp(admin, adminId, meta);
   }
 }

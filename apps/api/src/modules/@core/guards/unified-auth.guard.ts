@@ -1,5 +1,4 @@
 import { ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { Reflector } from '@nestjs/core';
 import { GqlContextType, GqlExecutionContext } from '@nestjs/graphql';
 import { AuthGuard } from '@nestjs/passport';
@@ -7,25 +6,17 @@ import { AuthGuard } from '@nestjs/passport';
 export const IS_PROTECTED_KEY = 'isProtected';
 
 /**
- * Opt-in JWT guard for both REST and GraphQL.
+ * Opt-in admin JWT guard (passport `jwt`, `typ: 'admin'` only) for both REST and GraphQL.
  * Route is public by default — protected only when @PoliciesGuard() is applied,
  * which sets IS_PROTECTED_KEY metadata.
  */
 @Injectable()
 export class UnifiedAuthGuard extends AuthGuard('jwt') {
-  private readonly bypassAuth: boolean;
-
-  constructor(
-    private readonly reflector: Reflector,
-    config: ConfigService,
-  ) {
+  constructor(private readonly reflector: Reflector) {
     super();
-    this.bypassAuth = config.get<boolean>('auth.bypass') ?? false;
   }
 
   canActivate(context: ExecutionContext) {
-    if (this.bypassAuth) return true;
-
     const isProtected = this.reflector.getAllAndOverride<boolean>(IS_PROTECTED_KEY, [
       context.getHandler(),
       context.getClass(),

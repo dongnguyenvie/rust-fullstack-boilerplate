@@ -3,7 +3,7 @@ import { GqlContextType, GqlExecutionContext } from '@nestjs/graphql';
 import { Observable } from 'rxjs';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
-import type { MemberPrincipal } from '@modules/auth/guards/member-auth.guard';
+import type { MemberPrincipal } from '@core/auth/principals';
 import { LAST_ACTIVE_THROTTLE_S, lastActiveKey } from './users.constants';
 
 /**

@@ -17,6 +17,7 @@ import { SubscriptionsExpiryCron } from './subscriptions-expiry.cron';
 import { SubscriptionsReconcileCron } from './subscriptions-reconcile.cron';
 import { SubscriptionsReconcileService } from './subscriptions-reconcile.service';
 import { SubscriptionsResolver } from './subscriptions.resolver';
+import { AdminSubscriptionsResolver } from './admin-subscriptions.resolver';
 import { SubscriptionsService } from './subscriptions.service';
 
 /**
@@ -30,6 +31,7 @@ import { SubscriptionsService } from './subscriptions.service';
   providers: [
     SubscriptionsService,
     SubscriptionsResolver,
+    AdminSubscriptionsResolver,
     SubscriptionsExpiryCron,
     AppStoreService,
     GooglePlayService,

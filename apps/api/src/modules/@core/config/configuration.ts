@@ -46,11 +46,6 @@ export const configuration = () => {
       publicKey: Buffer.from(process.env.JWT_PUBLIC_KEY || '', 'base64').toString('utf8'),
       expiresIn: parseInt(process.env.JWT_EXPIRES_IN || '86400', 10) || 86400,
     },
-    auth: {
-      // Makes every guard admit every caller. Local-only debugging aid.
-      // Compared strictly against `'true'` so a stray spelling never disables auth.
-      bypass: process.env.BYPASS_AUTH === 'true',
-    },
     // SMS for phone sign-in (ACC-150..155). `stub` logs the code and is refused in production.
     sms: {
       provider: process.env.SMS_PROVIDER || (process.env.NODE_ENV === 'production' ? 'twilio' : 'stub'),

@@ -173,8 +173,8 @@ type Documents = {
     "\n  mutation VerifyAppStoreConsumable($signedTransaction: String!) {\n    verifyAppStoreConsumable(signedTransaction: $signedTransaction) {\n      superLikes\n      boosts\n    }\n  }\n": typeof types.VerifyAppStoreConsumableDocument,
     "\n  mutation VerifyPlayConsumable($productId: String!, $purchaseToken: String!) {\n    verifyPlayConsumable(productId: $productId, purchaseToken: $purchaseToken) {\n      superLikes\n      boosts\n    }\n  }\n": typeof types.VerifyPlayConsumableDocument,
     "\n  mutation SubmitSupportRequest($input: SubmitSupportRequestInput!) {\n    submitSupportRequest(input: $input) {\n      id\n      category\n      createdAt\n    }\n  }\n": typeof types.SubmitSupportRequestDocument,
-    "\n  mutation CreateSupportScreenshotUpload($input: CreatePresignedUploadInput!) {\n    createPresignedUpload(input: $input) {\n      data {\n        uploadUrl\n        file {\n          id\n        }\n      }\n    }\n  }\n": typeof types.CreateSupportScreenshotUploadDocument,
-    "\n  mutation ConfirmSupportScreenshot($input: FileIdInput!) {\n    confirmFileUpload(input: $input) {\n      data {\n        id\n        status\n      }\n    }\n  }\n": typeof types.ConfirmSupportScreenshotDocument,
+    "\n  mutation CreateSupportScreenshotUpload($input: CreatePresignedUploadInput!) {\n    createSupportScreenshotUpload(input: $input) {\n      data {\n        uploadUrl\n        file {\n          id\n        }\n      }\n    }\n  }\n": typeof types.CreateSupportScreenshotUploadDocument,
+    "\n  mutation ConfirmSupportScreenshot($input: FileIdInput!) {\n    confirmSupportScreenshotUpload(input: $input) {\n      data {\n        id\n        status\n      }\n    }\n  }\n": typeof types.ConfirmSupportScreenshotDocument,
     "\n  query MyVerification {\n    myVerification {\n      status\n      badge\n      verifiedAt\n      reason\n      attemptsLeft\n    }\n  }\n": typeof types.MyVerificationDocument,
     "\n  mutation StartVerification {\n    startVerification {\n      id\n      pose\n    }\n  }\n": typeof types.StartVerificationDocument,
     "\n  mutation CreateVerificationUpload($input: CreateVerificationUploadInput!) {\n    createVerificationUpload(input: $input) {\n      uploadId\n      uploadUrl\n    }\n  }\n": typeof types.CreateVerificationUploadDocument,
@@ -340,8 +340,8 @@ const documents: Documents = {
     "\n  mutation VerifyAppStoreConsumable($signedTransaction: String!) {\n    verifyAppStoreConsumable(signedTransaction: $signedTransaction) {\n      superLikes\n      boosts\n    }\n  }\n": types.VerifyAppStoreConsumableDocument,
     "\n  mutation VerifyPlayConsumable($productId: String!, $purchaseToken: String!) {\n    verifyPlayConsumable(productId: $productId, purchaseToken: $purchaseToken) {\n      superLikes\n      boosts\n    }\n  }\n": types.VerifyPlayConsumableDocument,
     "\n  mutation SubmitSupportRequest($input: SubmitSupportRequestInput!) {\n    submitSupportRequest(input: $input) {\n      id\n      category\n      createdAt\n    }\n  }\n": types.SubmitSupportRequestDocument,
-    "\n  mutation CreateSupportScreenshotUpload($input: CreatePresignedUploadInput!) {\n    createPresignedUpload(input: $input) {\n      data {\n        uploadUrl\n        file {\n          id\n        }\n      }\n    }\n  }\n": types.CreateSupportScreenshotUploadDocument,
-    "\n  mutation ConfirmSupportScreenshot($input: FileIdInput!) {\n    confirmFileUpload(input: $input) {\n      data {\n        id\n        status\n      }\n    }\n  }\n": types.ConfirmSupportScreenshotDocument,
+    "\n  mutation CreateSupportScreenshotUpload($input: CreatePresignedUploadInput!) {\n    createSupportScreenshotUpload(input: $input) {\n      data {\n        uploadUrl\n        file {\n          id\n        }\n      }\n    }\n  }\n": types.CreateSupportScreenshotUploadDocument,
+    "\n  mutation ConfirmSupportScreenshot($input: FileIdInput!) {\n    confirmSupportScreenshotUpload(input: $input) {\n      data {\n        id\n        status\n      }\n    }\n  }\n": types.ConfirmSupportScreenshotDocument,
     "\n  query MyVerification {\n    myVerification {\n      status\n      badge\n      verifiedAt\n      reason\n      attemptsLeft\n    }\n  }\n": types.MyVerificationDocument,
     "\n  mutation StartVerification {\n    startVerification {\n      id\n      pose\n    }\n  }\n": types.StartVerificationDocument,
     "\n  mutation CreateVerificationUpload($input: CreateVerificationUploadInput!) {\n    createVerificationUpload(input: $input) {\n      uploadId\n      uploadUrl\n    }\n  }\n": types.CreateVerificationUploadDocument,
@@ -1001,11 +1001,11 @@ export function graphql(source: "\n  mutation SubmitSupportRequest($input: Submi
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  mutation CreateSupportScreenshotUpload($input: CreatePresignedUploadInput!) {\n    createPresignedUpload(input: $input) {\n      data {\n        uploadUrl\n        file {\n          id\n        }\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation CreateSupportScreenshotUpload($input: CreatePresignedUploadInput!) {\n    createPresignedUpload(input: $input) {\n      data {\n        uploadUrl\n        file {\n          id\n        }\n      }\n    }\n  }\n"];
+export function graphql(source: "\n  mutation CreateSupportScreenshotUpload($input: CreatePresignedUploadInput!) {\n    createSupportScreenshotUpload(input: $input) {\n      data {\n        uploadUrl\n        file {\n          id\n        }\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation CreateSupportScreenshotUpload($input: CreatePresignedUploadInput!) {\n    createSupportScreenshotUpload(input: $input) {\n      data {\n        uploadUrl\n        file {\n          id\n        }\n      }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  mutation ConfirmSupportScreenshot($input: FileIdInput!) {\n    confirmFileUpload(input: $input) {\n      data {\n        id\n        status\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation ConfirmSupportScreenshot($input: FileIdInput!) {\n    confirmFileUpload(input: $input) {\n      data {\n        id\n        status\n      }\n    }\n  }\n"];
+export function graphql(source: "\n  mutation ConfirmSupportScreenshot($input: FileIdInput!) {\n    confirmSupportScreenshotUpload(input: $input) {\n      data {\n        id\n        status\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation ConfirmSupportScreenshot($input: FileIdInput!) {\n    confirmSupportScreenshotUpload(input: $input) {\n      data {\n        id\n        status\n      }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

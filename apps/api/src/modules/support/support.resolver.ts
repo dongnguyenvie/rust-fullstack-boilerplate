@@ -1,25 +1,19 @@
-import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
-import { PermissionKey } from '@repo/core';
-import { UseGuards } from '@nestjs/common';
+import { Args, Mutation, Resolver } from '@nestjs/graphql';
+import type { MemberPrincipal } from '@core/auth/principals';
 import { CurrentUser } from '@core/decorators/current-user.decorator';
-import { PoliciesGuard } from '@core/guards/policies.guard';
+import { MemberGuard } from '@core/guards/member-auth.guard';
+import { OptionalMemberGuard } from '@core/guards/optional-member-auth.guard';
 import { hashToMd5 } from '@core/utils/hash';
 import { RateLimiterService } from '@core/rate-limit/rate-limiter.service';
 import { TooManyRequestsException } from '@core/rate-limit/too-many-requests.exception';
 import { ClientMetaParam } from '../auth/decorators/client-meta.decorator';
-import type { MemberPrincipal } from '../auth/guards/member-auth.guard';
 import type { ClientMeta } from '../auth/services/session.service';
-import {
-  CloseSupportRequestInput,
-  SubmitSupportRequestInput,
-  SupportRequestConnection,
-  SupportRequestModel,
-  SupportRequestsFilterInput,
-} from './dtos/support.dto';
-import { OptionalMemberAuthGuard } from './optional-member-auth.guard';
+import { SubmitSupportRequestInput, SupportRequestModel } from './dtos/support.dto';
+import { CreatePresignedUploadInput, FileDataOutput, FileIdInput, PresignedUploadDataOutput } from '../files/files.dto';
 import { SUPPORT_RATE_LIMIT } from './support.constants';
 import { SupportService } from './support.service';
 
+/** The member and website side of support. The admin inbox is `AdminSupportResolver`. */
 @Resolver()
 export class SupportResolver {
   constructor(
@@ -28,7 +22,7 @@ export class SupportResolver {
   ) {}
 
   /** Signed-in (app) or anonymous (website form); limited per member, or per IP when anonymous (APP-18). */
-  @UseGuards(OptionalMemberAuthGuard)
+  @OptionalMemberGuard()
   @Mutation(() => SupportRequestModel)
   async submitSupportRequest(
     @CurrentUser() user: MemberPrincipal | undefined,
@@ -44,19 +38,17 @@ export class SupportResolver {
     return this.support.submit(user?.id ?? null, input);
   }
 
-  @PoliciesGuard({ permissions: [PermissionKey.SUPPORT_READ] })
-  @Query(() => SupportRequestConnection)
-  supportRequests(@Args('filter', { nullable: true }) filter?: SupportRequestsFilterInput): Promise<SupportRequestConnection> {
-    return this.support.list(filter ?? ({} as SupportRequestsFilterInput));
+  /** APP-20b step 1: presigned PUT for a private `SUPPORT_SCREENSHOT` of the signed-in member (`featureType` and `isPublic` are ignored). */
+  @MemberGuard()
+  @Mutation(() => PresignedUploadDataOutput)
+  async createSupportScreenshotUpload(@CurrentUser() user: MemberPrincipal, @Args('input') input: CreatePresignedUploadInput) {
+    return { data: await this.support.createScreenshotUpload(user.id, input) };
   }
 
-  @PoliciesGuard({ permissions: [PermissionKey.SUPPORT_REPLY] })
-  @Mutation(() => SupportRequestModel)
-  closeSupportRequest(
-    @CurrentUser() user: { id: string },
-    @Args('input') input: CloseSupportRequestInput,
-    @ClientMetaParam() meta: ClientMeta,
-  ): Promise<SupportRequestModel> {
-    return this.support.close(user.id, input, meta);
+  /** APP-20b step 3: confirms the member's own screenshot upload; its id goes on `submitSupportRequest`. */
+  @MemberGuard()
+  @Mutation(() => FileDataOutput)
+  async confirmSupportScreenshotUpload(@CurrentUser() user: MemberPrincipal, @Args('input') input: FileIdInput) {
+    return { data: await this.support.confirmScreenshotUpload(user.id, input.id) };
   }
 }

@@ -14,7 +14,6 @@ import { EmailModule } from './email/email.module';
 import { RateLimiterService } from './rate-limit/rate-limiter.service';
 import { RateLimitGuard } from './rate-limit/rate-limit.guard';
 import { CacheModule } from './cache/cache.module';
-import { OptionalAuthGuard } from './guards/optional-auth.guard';
 import { IdempotencyLockGuard } from './decorators/idempotency-guard.decorator';
 
 @Global()
@@ -40,7 +39,6 @@ import { IdempotencyLockGuard } from './decorators/idempotency-guard.decorator';
     PermissionsGuard,
     RateLimiterService,
     RateLimitGuard,
-    OptionalAuthGuard,
     IdempotencyLockGuard,
   ],
   exports: [
@@ -56,7 +54,6 @@ import { IdempotencyLockGuard } from './decorators/idempotency-guard.decorator';
     CacheModule,
     RateLimiterService,
     RateLimitGuard,
-    OptionalAuthGuard,
     IdempotencyLockGuard,
   ],
 })

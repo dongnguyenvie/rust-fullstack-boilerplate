@@ -1,6 +1,7 @@
 import { Args, Mutation, Parent, Query, ResolveField, Resolver } from '@nestjs/graphql';
 import { CurrentUser } from '../@core/decorators/current-user.decorator';
-import { MemberGuard, type MemberPrincipal } from '../auth/guards/member-auth.guard';
+import { MemberGuard } from '@core/guards/member-auth.guard';
+import type { MemberPrincipal } from '@core/auth/principals';
 import { MediaUpload } from './dtos/photo-upload.dto';
 import {
   ConfirmVideoUploadInput,

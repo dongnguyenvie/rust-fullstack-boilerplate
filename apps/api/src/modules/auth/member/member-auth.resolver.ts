@@ -2,7 +2,8 @@ import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { PublicRateLimit } from '@core/rate-limit/public-rate-limit.guard';
 import { CurrentUser } from '@core/decorators/current-user.decorator';
 import { ClientMetaParam } from '../decorators/client-meta.decorator';
-import { MemberGuard, MemberGuardSkipConsent, MemberPrincipal } from '../guards/member-auth.guard';
+import { MemberGuard, MemberGuardSkipConsent } from '@core/guards/member-auth.guard';
+import type { MemberPrincipal } from '@core/auth/principals';
 import type { ClientMeta } from '../services/session.service';
 import { MemberAuthService } from './member-auth.service';
 import {

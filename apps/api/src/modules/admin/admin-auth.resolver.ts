@@ -4,7 +4,8 @@ import { PoliciesGuard } from '@core/guards/policies.guard';
 import { PublicRateLimit } from '@core/rate-limit/public-rate-limit.guard';
 import { ClientMetaParam } from '../auth/decorators/client-meta.decorator';
 import type { ClientMeta } from '../auth/services/session.service';
-import { AdminAuthService, AdminPrincipal } from './admin-auth.service';
+import { AdminAuthService } from './admin-auth.service';
+import type { StaffPrincipal } from '@core/auth/principals';
 import {
   AdminAuthPayload,
   AdminChangePasswordInput,
@@ -56,7 +57,7 @@ export class AdminAuthResolver {
 
   @PoliciesGuard()
   @Mutation(() => Boolean)
-  async adminSignOut(@CurrentUser() admin: AdminPrincipal, @ClientMetaParam() meta: ClientMeta) {
+  async adminSignOut(@CurrentUser() admin: StaffPrincipal, @ClientMetaParam() meta: ClientMeta) {
     await this.auth.signOut(admin, meta);
     return true;
   }
@@ -65,7 +66,7 @@ export class AdminAuthResolver {
   @Mutation(() => Boolean)
   async adminChangePassword(
     @Args('input') input: AdminChangePasswordInput,
-    @CurrentUser() admin: AdminPrincipal,
+    @CurrentUser() admin: StaffPrincipal,
     @ClientMetaParam() meta: ClientMeta,
   ) {
     await this.auth.changePassword(admin, input.currentPassword, input.newPassword, meta);
@@ -75,7 +76,7 @@ export class AdminAuthResolver {
   /** Role and permissions for the UI; the server checks every call regardless (ADM-7). */
   @PoliciesGuard()
   @Query(() => AdminMe)
-  adminMe(@CurrentUser() admin: AdminPrincipal) {
+  adminMe(@CurrentUser() admin: StaffPrincipal) {
     return this.auth.me(admin.id);
   }
 }

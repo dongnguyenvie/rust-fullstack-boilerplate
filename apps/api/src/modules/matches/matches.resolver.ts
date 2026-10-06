@@ -1,7 +1,8 @@
 import { Args, ID, Int, Mutation, Query, Resolver, Subscription } from '@nestjs/graphql';
 import { CurrentUser } from '@core/decorators/current-user.decorator';
 import { forRecipient, PubSubService } from '@core/graphql/pubsub.service';
-import { MemberGuard, type MemberPrincipal } from '@modules/auth/guards/member-auth.guard';
+import { MemberGuard } from '@core/guards/member-auth.guard';
+import type { MemberPrincipal } from '@core/auth/principals';
 import { LikesYouOutput, MatchModel, MatchPage, MatchRemoved } from './dtos/match.dto';
 import { LIKES_YOU_PAGE_SIZE, MATCH_TOPICS, MATCHES_PAGE_SIZE } from './matches.constants';
 import { MatchesService } from './matches.service';

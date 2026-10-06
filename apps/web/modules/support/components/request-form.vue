@@ -107,7 +107,7 @@ async function uploadScreenshot(file: File, headers: Record<string, string>): Pr
     },
     headers,
   );
-  const { uploadUrl, file: stored } = created.createPresignedUpload.data;
+  const { uploadUrl, file: stored } = created.createSupportScreenshotUpload.data;
   await putWithProgress(uploadUrl, file, file.type, () => undefined);
   await publicQuery(ConfirmSupportScreenshotDocument, { input: { id: stored.id } }, headers);
   return stored.id;

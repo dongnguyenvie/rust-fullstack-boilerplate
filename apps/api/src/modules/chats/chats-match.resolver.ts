@@ -1,6 +1,6 @@
 import { ID, Int, Parent, ResolveField, Resolver } from '@nestjs/graphql';
 import { CurrentUser } from '@core/decorators/current-user.decorator';
-import type { MemberPrincipal } from '@modules/auth/guards/member-auth.guard';
+import type { MemberPrincipal } from '@core/auth/principals';
 import { MatchModel } from '@modules/matches/dtos/match.dto';
 import { SwipeMatch } from '@modules/swipes/dtos/swipe.dto';
 import { ChatsService } from './chats.service';

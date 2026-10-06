@@ -1,25 +1,22 @@
 import { Args, Int, Mutation, Query, Resolver } from '@nestjs/graphql';
-import { ModerationErrorCode, PermissionKey, Privilege } from '@repo/core';
+import { PermissionKey } from '@repo/core';
+import type { StaffPrincipal } from '@core/auth/principals';
 import { CurrentUser } from '@core/decorators/current-user.decorator';
 import { PoliciesGuard } from '@core/guards/policies.guard';
+import { AdminAccessService } from '../admin/admin-access.service';
 import { ClientMetaParam } from '../auth/decorators/client-meta.decorator';
 import type { ClientMeta } from '../auth/services/session.service';
 import { AppealQueueItem, AppealQueuePage, BanAppeal, DecideBanAppealInput, SubmitBanAppealInput } from './dtos/appeal.dto';
 import { AppealDecision, AppealStatus } from './moderation.constants';
-import { ModerationError } from './moderation.errors';
 import { AppealsService } from './services/appeals.service';
-
-/** Set by `PermissionsGuard` on the request user. */
-interface StaffPrincipal {
-  id: string;
-  privileges?: number[];
-  permissions?: string[];
-}
 
 /** Ban and suspension appeals (moderation.md Appeals). */
 @Resolver()
 export class AppealResolver {
-  constructor(private readonly appeals: AppealsService) {}
+  constructor(
+    private readonly appeals: AppealsService,
+    private readonly access: AdminAccessService,
+  ) {}
 
   /** MOD-82: no session; the appeal token from the refused sign-in proves who is appealing. */
   @Mutation(() => BanAppeal)
@@ -40,14 +37,12 @@ export class AppealResolver {
   /** MOD-85: an overturn runs `restore`, so it also needs `user:restore`. */
   @PoliciesGuard({ permissions: [PermissionKey.REPORT_RESOLVE] })
   @Mutation(() => AppealQueueItem)
-  decideBanAppeal(
+  async decideBanAppeal(
     @CurrentUser() user: StaffPrincipal,
     @Args('input') input: DecideBanAppealInput,
     @ClientMetaParam() meta: ClientMeta,
   ) {
-    const canRestore =
-      !!user.privileges?.includes(Privilege.SUPER_ADMIN) || !!user.permissions?.includes(PermissionKey.USER_RESTORE);
-    if (input.decision === AppealDecision.OVERTURN && !canRestore) throw new ModerationError(ModerationErrorCode.PERMISSION_REQUIRED);
+    if (input.decision === AppealDecision.OVERTURN) await this.access.require(user, PermissionKey.USER_RESTORE, 'decideBanAppeal');
     return this.appeals.decide(user.id, input, meta);
   }
 }

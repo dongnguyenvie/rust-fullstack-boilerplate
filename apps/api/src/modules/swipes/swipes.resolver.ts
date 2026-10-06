@@ -2,7 +2,8 @@ import { ParseUUIDPipe } from '@nestjs/common';
 import { Args, ID, Int, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { SwipeAction } from '@repo/core';
 import { CurrentUser } from '@core/decorators/current-user.decorator';
-import { MemberGuard, type MemberPrincipal } from '@modules/auth/guards/member-auth.guard';
+import { MemberGuard } from '@core/guards/member-auth.guard';
+import type { MemberPrincipal } from '@core/auth/principals';
 import { RewindResult, SentLikesOutput, SwipeLimits, SwipeResult } from './dtos/swipe.dto';
 import { SwipesService } from './swipes.service';
 

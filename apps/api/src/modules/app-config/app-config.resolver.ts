@@ -1,5 +1,6 @@
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { DevicePlatform, PermissionKey } from '@repo/core';
+import type { StaffPrincipal } from '@core/auth/principals';
 import { CurrentUser } from '@core/decorators/current-user.decorator';
 import { PoliciesGuard } from '@core/guards/policies.guard';
 import { ClientMetaParam } from '../auth/decorators/client-meta.decorator';
@@ -50,7 +51,7 @@ export class AppConfigResolver {
   @PoliciesGuard({ permissions: [PermissionKey.APP_CONFIG_WRITE] })
   @Mutation(() => AppConfigOutput)
   updateAppConfig(
-    @CurrentUser() user: { id: string },
+    @CurrentUser() user: StaffPrincipal,
     @Args('input') input: UpdateAppConfigInput,
     @ClientMetaParam() meta: ClientMeta,
   ): Promise<AppConfigOutput> {
@@ -61,7 +62,7 @@ export class AppConfigResolver {
   @PoliciesGuard({ permissions: [PermissionKey.APP_CONFIG_WRITE] })
   @Mutation(() => LegalDocumentModel)
   publishLegalDocument(
-    @CurrentUser() user: { id: string },
+    @CurrentUser() user: StaffPrincipal,
     @Args('input') input: PublishLegalDocumentInput,
     @ClientMetaParam() meta: ClientMeta,
   ): Promise<LegalDocumentModel> {

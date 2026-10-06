@@ -24,7 +24,7 @@ export function useSubmitSupport() {
         input: { filename: 'screenshot.jpg', contentType: SCREENSHOT_CONTENT_TYPE, fileSize: blob.size, featureType: 'SUPPORT_SCREENSHOT' },
       })
       .toPromise();
-    const upload = created.data?.createPresignedUpload.data;
+    const upload = created.data?.createSupportScreenshotUpload.data;
     if (!upload) return { error: created.error ? readAuthError(created.error) : { code: 'UNKNOWN' } };
     try {
       await putWithProgress(upload.uploadUrl, blob, SCREENSHOT_CONTENT_TYPE, () => undefined);

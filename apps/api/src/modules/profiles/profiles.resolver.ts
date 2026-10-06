@@ -1,7 +1,8 @@
 import { ParseUUIDPipe } from '@nestjs/common';
 import { Args, ID, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { CurrentUser } from '@core/decorators/current-user.decorator';
-import { MemberGuard, type MemberPrincipal } from '@modules/auth/guards/member-auth.guard';
+import { MemberGuard } from '@core/guards/member-auth.guard';
+import type { MemberPrincipal } from '@core/auth/principals';
 import { DiscoverySettingsOutput, MyProfile, PublicProfile } from './dtos/profile.dto';
 import { UpdateDiscoverySettingsInput, UpdateProfileInput } from './dtos/profile.input';
 import { ProfilesService } from './profiles.service';

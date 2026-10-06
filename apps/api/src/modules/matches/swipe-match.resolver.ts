@@ -1,7 +1,7 @@
 import { ID } from '@nestjs/graphql';
 import { Parent, ResolveField, Resolver } from '@nestjs/graphql';
 import { CurrentUser } from '@core/decorators/current-user.decorator';
-import type { MemberPrincipal } from '@modules/auth/guards/member-auth.guard';
+import type { MemberPrincipal } from '@core/auth/principals';
 import { PublicProfile } from '@modules/profiles/dtos/profile.dto';
 import { ProfilesService } from '@modules/profiles';
 import { SwipeMatch } from '@modules/swipes/dtos/swipe.dto';

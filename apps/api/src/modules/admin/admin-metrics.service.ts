@@ -3,7 +3,7 @@ import { PermissionKey, type DevicePlatform, AdminErrorCode } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { addDays, daysBetween, eachDateOnly, fromDateOnly, toDateOnly, todayInZone } from '@modules/@shared/utils/date.util';
 import { AdminAccessService } from './admin-access.service';
-import type { AdminPrincipal } from './admin-auth.service';
+import type { StaffPrincipal } from '@core/auth/principals';
 import { AdminError } from './admin.errors';
 import {
   AdminMetric,
@@ -31,7 +31,7 @@ export class AdminMetricsService {
     private readonly access: AdminAccessService,
   ) {}
 
-  async metrics(principal: AdminPrincipal, input: AdminMetricsInput): Promise<AdminMetricsOutput> {
+  async metrics(principal: StaffPrincipal, input: AdminMetricsInput): Promise<AdminMetricsOutput> {
     const { from, to } = input;
     const length = daysBetween(from, to) + 1;
     if (length < 1 || length > METRICS_MAX_RANGE_DAYS || to > todayInZone(METRICS_TIME_ZONE)) {

@@ -1,7 +1,8 @@
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { CurrentUser } from '@core/decorators/current-user.decorator';
 import { ClientMetaParam } from '@modules/auth/decorators/client-meta.decorator';
-import { MemberGuard, type MemberPrincipal } from '@modules/auth/guards/member-auth.guard';
+import { MemberGuard } from '@core/guards/member-auth.guard';
+import type { MemberPrincipal } from '@core/auth/principals';
 import type { ClientMeta } from '@modules/auth/services/session.service';
 import { MarketingEmailConsent } from './dtos/marketing.dto';
 import { MarketingConsentSource, MemberConsentSource } from './marketing.constants';

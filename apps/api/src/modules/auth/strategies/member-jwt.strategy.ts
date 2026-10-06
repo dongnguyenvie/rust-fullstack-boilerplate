@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { SessionService, MemberTokenClaims } from '../services/session.service';
-import type { MemberPrincipal } from '../guards/member-auth.guard';
+import type { MemberPrincipal } from '@core/auth/principals';
 
 @Injectable()
 export class MemberJwtStrategy extends PassportStrategy(Strategy, 'member-jwt') {

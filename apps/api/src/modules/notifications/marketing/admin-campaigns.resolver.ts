@@ -1,5 +1,6 @@
 import { Args, ID, Int, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { PermissionKey } from '@repo/core';
+import type { StaffPrincipal } from '@core/auth/principals';
 import { CurrentUser } from '@core/decorators/current-user.decorator';
 import { PoliciesGuard } from '@core/guards/policies.guard';
 import { ClientMetaParam } from '@modules/auth/decorators/client-meta.decorator';
@@ -7,11 +8,6 @@ import type { ClientMeta } from '@modules/auth/services/session.service';
 import { AdminCampaign, AdminCampaignPage, CampaignInput, CampaignPreview } from './dtos/marketing.dto';
 import { CampaignLocale, CampaignSegment } from './marketing.constants';
 import { CampaignsService } from './campaigns.service';
-
-/** Set by `PermissionsGuard` on the request user: the AdminAccount id. */
-interface StaffPrincipal {
-  id: string;
-}
 
 /** `/admin/campaigns` (ADM-34, MKT-7..13, MKT-19). Every mutation is audited by the service. */
 @Resolver()

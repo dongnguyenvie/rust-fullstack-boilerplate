@@ -7,7 +7,8 @@ import { EMAIL_SERVICE, type IEmailService } from '@core/email/email.service.int
 import { isUniqueViolation } from '@modules/@shared/utils/unique-violation.util';
 import { AdminAuditService } from './admin-audit.service';
 import { AdminAuditAction, AdminAuditEntity } from './admin-audit-vocabulary';
-import { AdminAuthService, AdminPrincipal, hashPassword } from './admin-auth.service';
+import { AdminAuthService, hashPassword } from './admin-auth.service';
+import type { StaffPrincipal } from '@core/auth/principals';
 import { AdminError } from './admin.errors';
 import { AdminStatus } from './admin.constants';
 import type { ClientMeta } from '../auth/services/session.service';
@@ -45,7 +46,7 @@ export class AdminAccountsService {
   }
 
   /** Invite: creates the account with a temporary password and mails it to the invitee (ADM-20); the inviting admin also gets it once. */
-  async create(actor: AdminPrincipal, email: string, role: RoleName, meta: ClientMeta) {
+  async create(actor: StaffPrincipal, email: string, role: RoleName, meta: ClientMeta) {
     const temporaryPassword = randomBytes(18).toString('base64url');
     const passwordHash = await hashPassword(temporaryPassword);
     try {
@@ -76,7 +77,7 @@ export class AdminAccountsService {
   }
 
   /** ADM-5: nobody changes their own role. The last active admin cannot be demoted. */
-  async setRole(actor: AdminPrincipal, adminId: string, role: RoleName, meta: ClientMeta) {
+  async setRole(actor: StaffPrincipal, adminId: string, role: RoleName, meta: ClientMeta) {
     this.assertNotSelf(actor, adminId);
     return this.prisma.$transaction(async (tx) => {
       const target = await tx.adminAccount.findUnique({ where: { id: adminId } });
@@ -102,7 +103,7 @@ export class AdminAccountsService {
   }
 
   /** Disabling ends the admin's sessions at once. */
-  async disable(actor: AdminPrincipal, adminId: string, meta: ClientMeta) {
+  async disable(actor: StaffPrincipal, adminId: string, meta: ClientMeta) {
     this.assertNotSelf(actor, adminId);
     return this.prisma.$transaction(async (tx) => {
       const target = await tx.adminAccount.findUnique({ where: { id: adminId } });
@@ -128,7 +129,7 @@ export class AdminAccountsService {
     });
   }
 
-  async enable(actor: AdminPrincipal, adminId: string, meta: ClientMeta) {
+  async enable(actor: StaffPrincipal, adminId: string, meta: ClientMeta) {
     return this.prisma.$transaction(async (tx) => {
       const target = await tx.adminAccount.findUnique({ where: { id: adminId } });
       if (!target) throw new AdminError(AdminErrorCode.NOT_FOUND);
@@ -154,7 +155,7 @@ export class AdminAccountsService {
   }
 
   /** Lost authenticator and recovery codes: the admin enrols again at next sign-in (ACC-85). */
-  async resetTotp(actor: AdminPrincipal, adminId: string, meta: ClientMeta) {
+  async resetTotp(actor: StaffPrincipal, adminId: string, meta: ClientMeta) {
     return this.prisma.$transaction(async (tx) => {
       const target = await tx.adminAccount.findUnique({ where: { id: adminId } });
       if (!target) throw new AdminError(AdminErrorCode.NOT_FOUND);
@@ -191,7 +192,7 @@ export class AdminAccountsService {
     }
   }
 
-  private assertNotSelf(actor: AdminPrincipal, adminId: string): void {
+  private assertNotSelf(actor: StaffPrincipal, adminId: string): void {
     if (actor.id === adminId) throw new AdminError(AdminErrorCode.SELF_CHANGE);
   }
 
