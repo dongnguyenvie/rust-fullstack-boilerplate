@@ -15,8 +15,8 @@ export class ChatsRetentionCron {
       if (purged) this.logger.log(`Purged ${purged} closed conversations.`);
       const scrubbed = await this.chats.scrubUnsent();
       if (scrubbed) this.logger.log(`Scrubbed ${scrubbed} unsent messages.`);
-    } catch {
-      this.logger.warn('Chat retention purge failed; will retry on the next run.');
+    } catch (error) {
+      this.logger.error('Chat retention purge failed; will retry on the next run.', (error as Error).stack);
     }
   }
 }

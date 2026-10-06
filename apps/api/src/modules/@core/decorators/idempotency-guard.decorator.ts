@@ -132,7 +132,7 @@ export interface IdempotencyGuardOptions {
 /**
  * Prevent concurrent execution of the same operation.
  *
- * Distinct from the rate limiter: `@RateLimit` caps requests per window,
+ * Distinct from the rate limiter: `@PublicRateLimit` caps requests per window,
  * this permits one at a time for a given resource.
  *
  * @example

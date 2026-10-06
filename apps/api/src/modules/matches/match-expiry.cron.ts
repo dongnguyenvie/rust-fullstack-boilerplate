@@ -13,8 +13,8 @@ export class MatchExpiryCron {
     try {
       const ended = await this.expiry.sweep();
       if (ended) this.logger.log(`Expired ${ended} matches in the sweep.`);
-    } catch {
-      this.logger.warn('Match expiry sweep failed; will retry on the next run.');
+    } catch (error) {
+      this.logger.error('Match expiry sweep failed; will retry on the next run.', (error as Error).stack);
     }
   }
 }

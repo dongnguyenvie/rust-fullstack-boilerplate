@@ -22,7 +22,6 @@ import {
 
 const PROVIDER = 'SPOTIFY';
 const DAY_MS = 24 * 60 * 60 * 1000;
-const DEFAULT_REDIRECT_URI = 'http://127.0.0.1:7001/api/oauth/spotify/callback';
 const MOBILE_RETURN_URL = 'heartflint://spotify';
 
 /** What the callback hands back to the app (PRO-160). */
@@ -250,12 +249,12 @@ export class SpotifyService {
   }
 
   private redirectUri(): string {
-    return this.config.get<string>('SPOTIFY_REDIRECT_URI') || DEFAULT_REDIRECT_URI;
+    return this.config.getOrThrow<string>('spotify.redirectUri');
   }
 
   private returnUrl(client: OAuthClient, result: SpotifyConnectResult): string {
     if (client === OAuthClient.MOBILE) return `${MOBILE_RETURN_URL}?result=${result}`;
-    const origin = this.config.get<string>('publicWebUrl') || 'http://localhost:3000';
+    const origin = this.config.getOrThrow<string>('publicWebUrl');
     return `${origin}/app/profile?spotify=${result}`;
   }
 

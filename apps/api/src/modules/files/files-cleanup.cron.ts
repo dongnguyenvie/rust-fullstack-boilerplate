@@ -9,8 +9,8 @@ export class FilesCleanupCron {
   async cleanup() {
     try {
       await this.files.cleanupOrphans();
-    } catch {
-      this.logger.warn('File cleanup failed; will retry on the next run.');
+    } catch (error) {
+      this.logger.error('File cleanup failed; will retry on the next run.', (error as Error).stack);
     }
   }
 }

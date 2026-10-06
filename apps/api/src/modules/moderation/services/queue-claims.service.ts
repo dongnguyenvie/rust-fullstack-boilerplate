@@ -103,7 +103,7 @@ export class QueueClaimsService {
     try {
       await this.prisma.moderationClaim.deleteMany({ where: { expiresAt: { lt: new Date() } } });
     } catch (error) {
-      this.logger.warn(`Claim sweep failed: ${(error as Error).message}`);
+      this.logger.error(`Claim sweep failed: ${(error as Error).message}`, (error as Error).stack);
     }
   }
 

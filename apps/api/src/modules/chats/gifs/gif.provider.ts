@@ -91,7 +91,7 @@ export class GiphyGifProvider implements GifProvider {
 
   private async get<T>(path: string, params: Record<string, string | number>): Promise<GiphyResponse<T>> {
     const url = new URL(`${this.base}${path}`);
-    url.searchParams.set('api_key', this.config.get<string>('GIPHY_API_KEY') ?? '');
+    url.searchParams.set('api_key', this.config.get<string>('chats.giphyApiKey') ?? '');
     url.searchParams.set('rating', GIF_RATING);
     for (const [key, value] of Object.entries(params)) url.searchParams.set(key, String(value));
     const response = await fetch(url, { signal: AbortSignal.timeout(this.timeoutMs) });

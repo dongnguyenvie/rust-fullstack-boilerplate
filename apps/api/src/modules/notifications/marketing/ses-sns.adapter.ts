@@ -46,12 +46,7 @@ export class SesSnsAdapter {
   private readonly certs = new Map<string, string>();
 
   constructor(config: ConfigService) {
-    this.topics = new Set(
-      (config.get<string>('SES_SNS_TOPIC_ARNS') ?? '')
-        .split(',')
-        .map((t) => t.trim())
-        .filter(Boolean),
-    );
+    this.topics = new Set(config.get<string[]>('mail.sesSnsTopicArns') ?? []);
   }
 
   /** False when nothing is configured: the endpoint then refuses every call. */

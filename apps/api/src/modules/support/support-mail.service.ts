@@ -33,8 +33,8 @@ export class SupportMailService {
 
   /** Inbox copy for staff plus an acknowledgement for the requester. */
   async requestReceived(mail: RequestMail): Promise<void> {
-    const inbox = this.config.get<string>('SUPPORT_INBOX_EMAIL')?.trim();
-    const adminUrl = `${this.config.get<string>('publicWebUrl') ?? ''}/admin/support`;
+    const inbox = this.config.get<string>('mail.supportInbox');
+    const adminUrl = `${this.config.getOrThrow<string>('publicWebUrl')}/admin/support`;
     const jobs: SupportMailJob[] = [];
     if (inbox) {
       jobs.push({

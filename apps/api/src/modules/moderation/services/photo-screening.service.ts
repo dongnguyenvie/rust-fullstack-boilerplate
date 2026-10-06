@@ -1,6 +1,7 @@
 import { InjectQueue } from '@nestjs/bullmq';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import type { IAppConfig } from '@core/config/configuration';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import type { Queue } from 'bullmq';
@@ -615,16 +616,12 @@ export class PhotoScreeningService {
   // ---- helpers -----------------------------------------------------------
 
   private thresholds() {
-    const num = (key: string, fallback: number) => {
-      const value = Number(this.config.get<string>(key));
-      return Number.isFinite(value) && value > 0 ? value : fallback;
-    };
-    const labels = this.config.get<string>('PHOTO_SCREENING_REJECT_LABELS');
+    const configured = this.config.getOrThrow<IAppConfig['moderation']['photoScreening']>('moderation.photoScreening');
     return {
-      rejectAt: num('PHOTO_SCREENING_REJECT_AT', SCREENING_DEFAULTS.rejectAt),
-      reviewAt: num('PHOTO_SCREENING_REVIEW_AT', SCREENING_DEFAULTS.reviewAt),
-      rejectLabels: labels
-        ? labels.split(',').map((l) => l.trim()).filter(Boolean)
+      rejectAt: configured.rejectAt ?? SCREENING_DEFAULTS.rejectAt,
+      reviewAt: configured.reviewAt ?? SCREENING_DEFAULTS.reviewAt,
+      rejectLabels: configured.rejectLabels.length
+        ? configured.rejectLabels
         : ([...SCREENING_DEFAULTS.rejectLabels] as string[]),
     };
   }

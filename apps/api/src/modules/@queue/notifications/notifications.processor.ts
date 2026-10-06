@@ -25,7 +25,7 @@ export class NotificationsProcessor extends WorkerHost {
   @OnWorkerEvent('failed')
   onFailed(job: Job | undefined, error: Error): void {
     const label = job ? `${job.name} (${job.id})` : 'before it could be read';
-    this.logger.error(`Notifications job ${label} failed: ${error?.message ?? error}`);
+    this.logger.error(`Notifications job ${label} failed: ${error?.message ?? error}`, error?.stack);
   }
 
   /** An unhandled `error` on the worker would be fatal; a Redis blip must not take the API down. */

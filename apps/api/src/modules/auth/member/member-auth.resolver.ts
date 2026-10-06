@@ -1,5 +1,5 @@
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
-import { PublicRateLimit } from '@core/rate-limit/public-rate-limit.guard';
+import { PUBLIC_REFRESH_RATE_LIMIT, PublicRateLimit } from '@core/rate-limit/public-rate-limit.guard';
 import { CurrentUser } from '@core/decorators/current-user.decorator';
 import { ClientMetaParam } from '../decorators/client-meta.decorator';
 import { MemberGuard, MemberGuardSkipConsent } from '@core/guards/member-auth.guard';
@@ -26,6 +26,7 @@ import {
 export class MemberAuthResolver {
   constructor(private readonly auth: MemberAuthService) {}
 
+  @PublicRateLimit('member.requestEmailOtp')
   @Mutation(() => OtpChallenge)
   requestEmailOtp(@Args('input') input: RequestEmailOtpInput, @ClientMetaParam() meta: ClientMeta) {
     return this.auth.requestEmailOtp(input.email, input.locale, meta.ip ?? 'unknown');
@@ -37,6 +38,7 @@ export class MemberAuthResolver {
     return this.auth.verifyEmailOtp(input.challengeId, input.code, { consent: input.consent, device: input.device, meta });
   }
 
+  @PublicRateLimit('member.requestPhoneOtp')
   @Mutation(() => OtpChallenge)
   requestPhoneOtp(@Args('input') input: RequestPhoneOtpInput, @ClientMetaParam() meta: ClientMeta) {
     return this.auth.requestPhoneOtp(input.phone, input.country, input.locale, meta.ip ?? 'unknown');
@@ -76,6 +78,8 @@ export class MemberAuthResolver {
     }, input.authorizationCode);
   }
 
+  /** Wide window: every app on a carrier NAT shares an IP and refreshes on its own. */
+  @PublicRateLimit('member.refreshSession', PUBLIC_REFRESH_RATE_LIMIT)
   @Mutation(() => AuthPayload)
   refreshSession(@Args('input') input: RefreshSessionInput, @ClientMetaParam() meta: ClientMeta) {
     return this.auth.refreshSession(input.refreshToken, input.deviceId, meta);

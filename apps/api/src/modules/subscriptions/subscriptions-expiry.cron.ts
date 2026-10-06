@@ -13,8 +13,8 @@ export class SubscriptionsExpiryCron {
   async sweep() {
     try {
       await this.subscriptions.sweepExpired();
-    } catch {
-      this.logger.warn('Subscription expiry sweep failed; will retry on the next run.');
+    } catch (error) {
+      this.logger.error('Subscription expiry sweep failed; will retry on the next run.', (error as Error).stack);
     }
   }
 }

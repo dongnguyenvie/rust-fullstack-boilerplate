@@ -13,8 +13,8 @@ export class NotificationsCron {
     try {
       const purged = await this.notifications.purgeStaleTokens();
       if (purged) this.logger.log(`Purged ${purged} stale push tokens.`);
-    } catch {
-      this.logger.warn('Push token purge failed; will retry on the next run.');
+    } catch (error) {
+      this.logger.error('Push token purge failed; will retry on the next run.', (error as Error).stack);
     }
   }
 }

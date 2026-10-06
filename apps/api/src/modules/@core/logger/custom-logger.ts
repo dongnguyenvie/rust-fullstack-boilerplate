@@ -1,5 +1,6 @@
 import { ConsoleLogger, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { captureLoggedError } from '../observability/capture-error';
 
 @Injectable()
 export class CustomLogger extends ConsoleLogger {
@@ -26,9 +27,10 @@ export class CustomLogger extends ConsoleLogger {
     super.warn(message, context ?? this.context);
   }
 
-  error(message: string, stack?: string, context?: string) {
+  /** Unexpected failures only (ENG-79): also sent to Sentry. Expected fail-open paths use `warn`. */
+  error(message: unknown, stack?: string, context?: string) {
     super.error(message, stack, context ?? this.context);
-    // Extension point: send to Sentry/Slack here
+    captureLoggedError(message, stack, context ?? this.context);
   }
 
   private isProduction(): boolean {

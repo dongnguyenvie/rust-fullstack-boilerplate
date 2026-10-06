@@ -64,7 +64,9 @@ export class SwipesService {
     const now = new Date();
     // SAF-24, SAF-27: hard caps on every swipe, passes included.
     const slowDownUntil = await this.guard.consume(userId, now);
-    if (slowDownUntil) throw new SwipeError(SwipeErrorCode.RATE_LIMITED, { resetsAt: slowDownUntil });
+    if (slowDownUntil) {
+      throw new SwipeError(SwipeErrorCode.RATE_LIMITED, { resetsAt: slowDownUntil, retryAfterSeconds: secondsUntil(slowDownUntil, now) });
+    }
     const { refund, superLikeSource, priority } = await this.reserve(swiper, targetId, action, now);
 
     let swipe: Swipe;
@@ -169,7 +171,9 @@ export class SwipesService {
     const userId = swiper.id;
 
     const botResetsAt = await this.allowance.reserveSend(userId, targetId, now);
-    if (botResetsAt) throw new SwipeError(SwipeErrorCode.RATE_LIMITED, { resetsAt: botResetsAt });
+    if (botResetsAt) {
+      throw new SwipeError(SwipeErrorCode.RATE_LIMITED, { resetsAt: botResetsAt, retryAfterSeconds: secondsUntil(botResetsAt, now) });
+    }
     // SUB-39: stored on the swipe, so a lapsed plan does not change past likes.
     const priority = await this.entitlements.has(userId, Entitlement.PRIORITY_LIKES);
 
@@ -376,4 +380,9 @@ function decodeSentCursor(raw?: string | null): { at: Date; id: string } | null 
   const value = tryDecodeCursor<{ t: string; id: string }>(raw);
   const at = value?.t ? new Date(value.t) : null;
   return at && !Number.isNaN(at.getTime()) && typeof value?.id === 'string' ? { at, id: value.id } : null;
+}
+
+/** `retryAfterSeconds` of a `RATE_LIMITED` refusal: whole seconds until `resetsAt`, at least 1. */
+function secondsUntil(resetsAt: Date, now: Date): number {
+  return Math.max(1, Math.ceil((resetsAt.getTime() - now.getTime()) / 1000));
 }

@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { createHash, createHmac } from 'crypto';
+import { createHmac } from 'crypto';
 import { AuthProvider } from '@repo/core';
 import type { Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
@@ -58,11 +58,8 @@ export class UnderageBlockService {
     return [...values].map((value) => createHmac('sha256', this.secret()).update(value).digest('hex'));
   }
 
-  /** Same key as the OTP hashes until moderation owns a dedicated ban-list secret. */
+  /** `secrets.banList`, the same key the ban list uses, so both lists hash alike. */
   private secret(): string {
-    return (
-      this.config.get<string>('memberAuth.otpSecret') ||
-      createHash('sha256').update(this.config.get<string>('jwt.privateKey') ?? 'heart-flint-dev-otp').digest('hex')
-    );
+    return this.config.getOrThrow<string>('secrets.banList');
   }
 }

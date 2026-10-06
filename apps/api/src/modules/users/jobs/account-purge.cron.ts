@@ -15,7 +15,7 @@ export class AccountPurgeCron {
       const requeued = await this.deletion.requeueOverduePurges();
       if (requeued) this.logger.warn(`account_purge_requeued count=${requeued}`);
     } catch (error) {
-      this.logger.warn(`Account purge sweep failed; will retry on the next run: ${(error as Error).message}`);
+      this.logger.error(`Account purge sweep failed; will retry on the next run: ${(error as Error).message}`, (error as Error).stack);
     }
   }
 }

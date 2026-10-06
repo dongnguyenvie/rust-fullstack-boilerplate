@@ -36,7 +36,7 @@ export class UsersProcessor extends WorkerHost {
   @OnWorkerEvent('failed')
   onFailed(job: Job | undefined, error: Error): void {
     const label = job ? `${job.name} (${job.id})` : 'before it could be read';
-    this.logger.error(`Users job ${label} failed: ${error?.message ?? error}`);
+    this.logger.error(`Users job ${label} failed: ${error?.message ?? error}`, error?.stack);
     // ACC-144: the last attempt of an export marks it failed so the member can ask again.
     if (job?.name === JOB_NAMES.users.buildDataExport && job.attemptsMade >= (job.opts.attempts ?? 1)) {
       void this.dataExport.markFailed((job.data as BuildDataExportJob).exportId).catch(() => undefined);

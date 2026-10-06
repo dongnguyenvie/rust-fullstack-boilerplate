@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { createHash, createHmac } from 'crypto';
+import { createHmac } from 'crypto';
 import { AuthProvider } from '@repo/core';
 import type { BanEntry, Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
@@ -83,12 +83,8 @@ export class ModerationBanListChecker implements BanListChecker {
     return createHmac('sha256', this.secret()).update(value).digest('hex');
   }
 
-  /** `BAN_LIST_SECRET`, else the same key the underage block uses, so both lists hash alike. */
+  /** `secrets.banList`, the same key the underage block uses, so both lists hash alike. */
   private secret(): string {
-    return (
-      this.config.get<string>('BAN_LIST_SECRET') ||
-      this.config.get<string>('memberAuth.otpSecret') ||
-      createHash('sha256').update(this.config.get<string>('jwt.privateKey') ?? 'heart-flint-dev-otp').digest('hex')
-    );
+    return this.config.getOrThrow<string>('secrets.banList');
   }
 }

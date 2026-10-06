@@ -7,8 +7,8 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { GqlContextType, GqlExecutionContext } from '@nestjs/graphql';
 import { hashToMd5 } from '@core/utils/hash';
-import { resolveClientIp } from './rate-limit.guard';
 import { RateLimiterService } from './rate-limiter.service';
 import { TooManyRequestsException } from './too-many-requests.exception';
 
@@ -22,6 +22,29 @@ export interface PublicRateLimitWindow {
 
 /** Default window for unauthenticated operations: 10 calls per 10 minutes per IP. */
 export const PUBLIC_RATE_LIMIT: PublicRateLimitWindow = { windowSeconds: 600, max: 10 };
+
+/** Session refresh (member and admin): many clients behind one carrier NAT refresh on their own timers. */
+export const PUBLIC_REFRESH_RATE_LIMIT: PublicRateLimitWindow = { windowSeconds: 600, max: 100 };
+
+interface RequestLike {
+  ip?: string;
+  socket?: { remoteAddress?: string };
+}
+
+/**
+ * Client IP for a GraphQL or HTTP request: Express's `req.ip`, which honours
+ * the `trust proxy` hop count set at bootstrap (`TRUST_PROXY_HOPS`,
+ * design-contracts §9). `x-forwarded-for` is deliberately not parsed here —
+ * its left-most entry is written by the client and would let a caller pick
+ * their own rate-limit key.
+ */
+export function resolveClientIp(context: ExecutionContext): string {
+  const req: RequestLike | undefined =
+    context.getType<GqlContextType>() === 'graphql'
+      ? GqlExecutionContext.create(context).getContext<{ req?: RequestLike }>().req
+      : context.switchToHttp().getRequest<RequestLike>();
+  return (req?.ip ?? req?.socket?.remoteAddress ?? 'unknown').trim();
+}
 
 /**
  * Fixed-window limit for unauthenticated operations (OTP request, sign-in):

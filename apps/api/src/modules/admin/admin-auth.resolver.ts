@@ -1,7 +1,7 @@
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { CurrentUser } from '@core/decorators/current-user.decorator';
 import { PoliciesGuard } from '@core/guards/policies.guard';
-import { PublicRateLimit } from '@core/rate-limit/public-rate-limit.guard';
+import { PUBLIC_REFRESH_RATE_LIMIT, PublicRateLimit } from '@core/rate-limit/public-rate-limit.guard';
 import { ClientMetaParam } from '../auth/decorators/client-meta.decorator';
 import type { ClientMeta } from '../auth/services/session.service';
 import { AdminAuthService } from './admin-auth.service';
@@ -50,6 +50,7 @@ export class AdminAuthResolver {
     return this.auth.totpConfirm(input.challengeId, input.code, meta);
   }
 
+  @PublicRateLimit('admin.refresh', PUBLIC_REFRESH_RATE_LIMIT)
   @Mutation(() => AdminAuthPayload)
   adminRefresh(@Args('input') input: AdminRefreshInput, @ClientMetaParam() meta: ClientMeta) {
     return this.auth.refresh(input.refreshToken, meta);

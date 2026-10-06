@@ -3,11 +3,12 @@ import { PermissionKey } from '@repo/core';
 import type { StaffPrincipal } from '@core/auth/principals';
 import { CurrentUser } from '@core/decorators/current-user.decorator';
 import { PoliciesGuard } from '@core/guards/policies.guard';
+import { PublicRateLimit } from '@core/rate-limit/public-rate-limit.guard';
 import { AdminAccessService } from '../admin/admin-access.service';
 import { ClientMetaParam } from '../auth/decorators/client-meta.decorator';
 import type { ClientMeta } from '../auth/services/session.service';
 import { AppealQueueItem, AppealQueuePage, BanAppeal, DecideBanAppealInput, SubmitBanAppealInput } from './dtos/appeal.dto';
-import { AppealDecision, AppealStatus } from './moderation.constants';
+import { AppealDecision, AppealStatus, MODERATION_RULES } from './moderation.constants';
 import { AppealsService } from './services/appeals.service';
 
 /** Ban and suspension appeals (moderation.md Appeals). */
@@ -19,6 +20,10 @@ export class AppealResolver {
   ) {}
 
   /** MOD-82: no session; the appeal token from the refused sign-in proves who is appealing. */
+  @PublicRateLimit('moderation.submitBanAppeal', {
+    windowSeconds: MODERATION_RULES.appealRateWindowS,
+    max: MODERATION_RULES.appealRateMax,
+  })
   @Mutation(() => BanAppeal)
   submitBanAppeal(@Args('input') input: SubmitBanAppealInput, @ClientMetaParam() meta: ClientMeta) {
     return this.appeals.submit(input, meta);

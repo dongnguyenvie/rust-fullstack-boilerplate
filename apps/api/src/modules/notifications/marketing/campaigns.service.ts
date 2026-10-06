@@ -48,11 +48,9 @@ export class CampaignsService {
     @InjectQueue(QUEUE_NAMES.marketing) private readonly queue: Queue,
     config: ConfigService,
   ) {
-    this.webBase = config.get<string>('publicWebUrl') ?? 'http://localhost:3001';
-    this.apiBase = (
-      config.get<string>('PUBLIC_API_URL')?.trim() || `http://localhost:${config.get<number>('port') ?? 7001}`
-    ).replace(/\/+$/, '');
-    this.from = config.get<string>('MARKETING_MAIL_FROM')?.trim() || undefined;
+    this.webBase = config.getOrThrow<string>('publicWebUrl');
+    this.apiBase = config.getOrThrow<string>('publicApiUrl');
+    this.from = config.get<string>('mail.marketingFrom');
   }
 
   // ---- admin -------------------------------------------------------------

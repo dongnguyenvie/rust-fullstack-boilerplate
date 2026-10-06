@@ -3,8 +3,6 @@ import { ConfigService } from '@nestjs/config';
 import type { AnalyticsEventName, AnalyticsEventProperties } from '@repo/core';
 import { PostHog } from 'posthog-node';
 
-const DEFAULT_HOST = 'https://eu.i.posthog.com';
-
 /** ENG-9: server-side PostHog client. Disabled (every call a no-op) when `POSTHOG_KEY` is empty. */
 @Injectable()
 export class PosthogService implements OnApplicationShutdown {
@@ -13,9 +11,9 @@ export class PosthogService implements OnApplicationShutdown {
   private readonly environment: string;
 
   constructor(config: ConfigService) {
-    const key = config.get<string>('POSTHOG_KEY')?.trim();
+    const key = config.get<string>('analytics.posthogKey');
     this.environment = config.get<string>('appEnv') ?? 'development';
-    this.client = key ? new PostHog(key, { host: config.get<string>('POSTHOG_HOST')?.trim() || DEFAULT_HOST }) : null;
+    this.client = key ? new PostHog(key, { host: config.getOrThrow<string>('analytics.posthogHost') }) : null;
     this.client?.on('error', (error) => this.logger.warn(`PostHog send failed: ${error}`));
   }
 

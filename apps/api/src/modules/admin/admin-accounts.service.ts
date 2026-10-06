@@ -183,7 +183,7 @@ export class AdminAccountsService {
   /** A mail failure must not undo the account: the temporary password is also returned to the inviter. */
   private async sendInvite(to: string, role: RoleName, temporaryPassword: string): Promise<boolean> {
     try {
-      const base = this.config.get<string>('publicWebUrl') ?? '';
+      const base = this.config.getOrThrow<string>('publicWebUrl');
       await this.email.send('admin-invite', to, { role, temporaryPassword, signInUrl: `${base}/admin` });
       return true;
     } catch (err) {

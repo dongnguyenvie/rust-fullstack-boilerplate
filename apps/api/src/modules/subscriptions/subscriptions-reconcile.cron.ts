@@ -13,8 +13,8 @@ export class SubscriptionsReconcileCron {
   async run() {
     try {
       await this.reconcile.reconcileAll();
-    } catch {
-      this.logger.warn('Subscription reconciliation failed; will retry on the next run.');
+    } catch (error) {
+      this.logger.error('Subscription reconciliation failed; will retry on the next run.', (error as Error).stack);
     }
   }
 }

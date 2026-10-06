@@ -159,7 +159,7 @@ export class DataExportService {
   private async notify(userId: string, expiresAt: Date): Promise<void> {
     const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { email: true, locale: true } });
     if (!user) return;
-    const base = this.config.get<string>('publicWebUrl') ?? '';
+    const base = this.config.getOrThrow<string>('publicWebUrl');
     // The file is already stored: a mail failure must not fail the export, the status screen still shows it.
     await this.email
       .send('data-export-ready', user.email, {

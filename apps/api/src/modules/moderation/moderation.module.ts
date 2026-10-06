@@ -59,10 +59,7 @@ import { ReportQueueService } from './services/report-queue.service';
       provide: PHOTO_SCREENING_PROVIDER,
       inject: [ConfigService, StubProvider, RekognitionProvider],
       useFactory: (config: ConfigService, stub: StubProvider, rekognition: RekognitionProvider) => {
-        const fallback = config.get<boolean>('env.isProduction')
-          ? PhotoScreeningProviderName.REKOGNITION
-          : PhotoScreeningProviderName.STUB;
-        const name = config.get<string>('PHOTO_SCREENING_PROVIDER') || fallback;
+        const name = config.get<string>('moderation.photoScreening.provider');
         return name === PhotoScreeningProviderName.REKOGNITION ? rekognition : stub;
       },
     },
@@ -73,10 +70,7 @@ import { ReportQueueService } from './services/report-queue.service';
       provide: VIDEO_SCREENING_PROVIDER,
       inject: [ConfigService, StubVideoProvider, RekognitionVideoProvider],
       useFactory: (config: ConfigService, stub: StubVideoProvider, rekognition: RekognitionVideoProvider) => {
-        const fallback = config.get<boolean>('env.isProduction')
-          ? VideoScreeningProviderName.REKOGNITION
-          : VideoScreeningProviderName.STUB;
-        const name = config.get<string>('VIDEO_SCREENING_PROVIDER') || fallback;
+        const name = config.get<string>('moderation.videoScreening.provider');
         return name === VideoScreeningProviderName.REKOGNITION ? rekognition : stub;
       },
     },
@@ -91,10 +85,7 @@ import { ReportQueueService } from './services/report-queue.service';
         stub: StubFaceVerificationProvider,
         rekognition: RekognitionFaceVerificationProvider,
       ) => {
-        const fallback = config.get<boolean>('env.isProduction')
-          ? FaceVerificationProviderName.REKOGNITION
-          : FaceVerificationProviderName.STUB;
-        const name = config.get<string>('FACE_VERIFICATION_PROVIDER') || fallback;
+        const name = config.get<string>('moderation.faceVerification.provider');
         return name === FaceVerificationProviderName.REKOGNITION ? rekognition : stub;
       },
     },

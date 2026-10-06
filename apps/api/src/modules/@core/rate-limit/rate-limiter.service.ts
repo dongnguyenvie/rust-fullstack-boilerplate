@@ -16,16 +16,31 @@ export class RateLimiterService {
 
   /** true = allowed; false = over the limit for this window. */
   async consume(key: string, limit: number, windowS: number): Promise<boolean> {
+    const count = await this.hit(key, windowS);
+    return count === null || count <= limit;
+  }
+
+  /** Counts one hit on `key` (the window starts with the first) and returns the count; null with Redis down. */
+  async hit(key: string, windowS: number): Promise<number | null> {
     try {
       const client = this.redis.getClient();
       const count = await client.incr(key);
       if (count === 1) {
         await client.expire(key, windowS);
       }
-      return count <= limit;
+      return count;
     } catch (e) {
       this.logger.warn(`Rate limiter unavailable (${String(e)}) — failing open`);
-      return true;
+      return null;
+    }
+  }
+
+  /** Hits counted on `key` in the current window; 0 when none, or with Redis down. */
+  async used(key: string): Promise<number> {
+    try {
+      return Number((await this.redis.getClient().get(key)) ?? 0);
+    } catch {
+      return 0;
     }
   }
 

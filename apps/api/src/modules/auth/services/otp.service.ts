@@ -127,10 +127,7 @@ export class OtpService {
   }
 
   private secret(): string {
-    return (
-      this.config.get<string>('memberAuth.otpSecret') ||
-      sha256(this.config.get<string>('jwt.privateKey') ?? 'heart-flint-dev-otp')
-    );
+    return this.config.getOrThrow<string>('secrets.otp');
   }
 
   private async consumeOrThrow({ key, limit, windowS, alertAt, alertLabel }: OtpLimit) {

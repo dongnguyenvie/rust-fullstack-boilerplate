@@ -4,17 +4,14 @@ import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 
 /**
  * MKT-16: `base64url(userId).base64url(HMAC-SHA256(userId))`. No expiry, so a link in an old email
- * keeps working. The key is `MARKETING_UNSUBSCRIBE_SECRET`, else the OTP secret, so dev works out of the box.
+ * keeps working. The key is `secrets.marketingUnsubscribe` (`MARKETING_UNSUBSCRIBE_SECRET`, required in production).
  */
 @Injectable()
 export class UnsubscribeTokenService {
   private readonly key: string;
 
   constructor(config: ConfigService) {
-    this.key =
-      config.get<string>('MARKETING_UNSUBSCRIBE_SECRET')?.trim() ||
-      config.get<string>('AUTH_OTP_SECRET')?.trim() ||
-      'dev-marketing-unsubscribe';
+    this.key = config.getOrThrow<string>('secrets.marketingUnsubscribe');
   }
 
   sign(userId: string): string {

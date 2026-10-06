@@ -13,8 +13,8 @@ export class SubscriptionsReferralsCron {
   async settle() {
     try {
       await this.referrals.settleDue();
-    } catch {
-      this.logger.warn('Referral settlement failed; will retry on the next run.');
+    } catch (error) {
+      this.logger.error('Referral settlement failed; will retry on the next run.', (error as Error).stack);
     }
   }
 }

@@ -1,6 +1,7 @@
 import { DetectFacesCommand, DetectModerationLabelsCommand, RekognitionClient, type Image } from '@aws-sdk/client-rekognition';
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import type { IAppConfig } from '@core/config/configuration';
 import { S3Service } from '@core/s3/s3.service';
 import { screeningJpeg } from '@modules/photos/photo-image';
 import { MODERATION_RULES, PhotoScreeningProviderName, SCREENING_DEFAULTS } from '../moderation.constants';
@@ -58,10 +59,8 @@ export class RekognitionProvider implements PhotoScreeningProvider {
 
   private getClient(): RekognitionClient {
     if (this.client) return this.client;
-    const region =
-      this.config.get<string>('REKOGNITION_REGION') || this.config.get<string>('storage.region') || 'us-east-1';
-    const accessKeyId = this.config.get<string>('REKOGNITION_ACCESS_KEY_ID');
-    const secretAccessKey = this.config.get<string>('REKOGNITION_SECRET_ACCESS_KEY');
+    const { region, accessKeyId, secretAccessKey } =
+      this.config.getOrThrow<IAppConfig['moderation']['rekognition']>('moderation.rekognition');
     // Without dedicated keys, the default AWS credential chain applies (instance role, AWS_* env).
     this.client = new RekognitionClient({
       region,

@@ -48,7 +48,7 @@ import { LiveKitVideoProvider, StubVideoProvider, VIDEO_PROVIDER } from './video
       provide: GIF_PROVIDER,
       inject: [ConfigService, GiphyGifProvider, StubGifProvider],
       useFactory: (config: ConfigService, giphy: GiphyGifProvider, stub: StubGifProvider) =>
-        config.get<string>('GIPHY_API_KEY') ? giphy : stub,
+        config.get<string>('chats.giphyApiKey') ? giphy : stub,
     },
     CallsService,
     ChatsCallsResolver,
@@ -60,7 +60,7 @@ import { LiveKitVideoProvider, StubVideoProvider, VIDEO_PROVIDER } from './video
       provide: VIDEO_PROVIDER,
       inject: [ConfigService, LiveKitVideoProvider, StubVideoProvider],
       useFactory: (config: ConfigService, livekit: LiveKitVideoProvider, stub: StubVideoProvider) =>
-        config.get<string>('LIVEKIT_URL') ? livekit : stub,
+        config.get<string>('chats.livekit.url') ? livekit : stub,
     },
     WordListClassifier,
     HttpOffensiveTextClassifier,
@@ -69,7 +69,7 @@ import { LiveKitVideoProvider, StubVideoProvider, VIDEO_PROVIDER } from './video
       provide: OFFENSIVE_TEXT_CLASSIFIER,
       inject: [ConfigService, WordListClassifier, HttpOffensiveTextClassifier],
       useFactory: (config: ConfigService, words: WordListClassifier, http: HttpOffensiveTextClassifier) =>
-        config.get<string>('OFFENSIVE_TEXT_PROVIDER') === 'http' ? http : words,
+        config.get<string>('chats.offensiveText.provider') === 'http' ? http : words,
     },
   ],
   exports: [ChatsService, CallsService],

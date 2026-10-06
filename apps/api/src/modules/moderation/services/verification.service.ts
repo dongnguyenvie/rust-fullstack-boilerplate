@@ -210,7 +210,7 @@ export class VerificationService {
   /** MOD-68: opt-in; any shortfall or provider error leaves the request for a moderator. */
   @OnEvent(VERIFICATION_EVENTS.submitted)
   async onSubmitted({ requestId }: VerificationSubmittedEvent): Promise<void> {
-    if (this.config.get<string>('VERIFICATION_MODE') !== 'auto') return;
+    if (!this.config.get<boolean>('moderation.faceVerification.autoApprove')) return;
     try {
       const request = await this.prisma.verificationRequest.findUnique({ where: { id: requestId } });
       if (!request || request.status !== VerificationStatus.PENDING || !request.storageKey || !request.bucket) return;
@@ -224,7 +224,7 @@ export class VerificationService {
         selfie: { storageKey: request.storageKey, bucket: request.bucket },
         references: rows.map((p) => ({ storageKey: p.storageKey, bucket: p.bucket })),
       });
-      const threshold = Number(this.config.get<string>('VERIFICATION_AUTO_APPROVE_AT')) || VERIFICATION_RULES.autoApproveAt;
+      const threshold = this.config.get<number>('moderation.faceVerification.autoApproveAt') ?? VERIFICATION_RULES.autoApproveAt;
       const checked = await this.prisma.verificationRequest.update({
         where: { id: request.id },
         data: { provider: result.provider, similarity: result.similarity, faceCount: result.faces },

@@ -125,7 +125,7 @@ async function bootstrap() {
 
   // A graceful stop that cannot finish must still end the process: a BullMQ
   // worker waiting on its active job against a closing Redis can hold the port.
-  const shutdownTimeoutMs = Number(process.env.SHUTDOWN_TIMEOUT_MS ?? 15_000);
+  const shutdownTimeoutMs = configService.getOrThrow<number>('shutdownTimeoutMs');
   for (const signal of ['SIGTERM', 'SIGINT'] as const) {
     process.once(signal, () => {
       const timer = setTimeout(() => {

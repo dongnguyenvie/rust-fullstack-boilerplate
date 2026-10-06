@@ -95,8 +95,10 @@ export class PassportService {
     const current = await this.prisma.passport.findUnique({ where: { userId }, select: { placeId: true } });
     if (current?.placeId !== place.id) {
       // DIS-118: only real moves count; the limiter fails open when Redis is down.
-      if (!(await this.rateLimiter.consume(`passport:changes:${userId}`, PASSPORT_CHANGES_PER_DAY, PASSPORT_CHANGE_WINDOW_S))) {
-        throw new UserError(UserErrorCode.RATE_LIMITED);
+      const key = `passport:changes:${userId}`;
+      if (!(await this.rateLimiter.consume(key, PASSPORT_CHANGES_PER_DAY, PASSPORT_CHANGE_WINDOW_S))) {
+        const retryAfterSeconds = await this.rateLimiter.retryAfter(key, PASSPORT_CHANGE_WINDOW_S);
+        throw new UserError(UserErrorCode.RATE_LIMITED, { retryAfterSeconds });
       }
       const now = new Date();
       const location = { placeId: place.id, lat: place.lat, lng: place.lng, setAt: now };

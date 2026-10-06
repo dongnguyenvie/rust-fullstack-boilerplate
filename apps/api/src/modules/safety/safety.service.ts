@@ -83,7 +83,7 @@ export class SafetyService {
     if (!(await this.limiter.consume(key, RATE_LIMITS.reportsPerDay, DAY_S))) {
       const event: CapReachedEvent = { userId: reporterId, cap: 'reports.perDay' };
       this.events.emit(SAFETY_EVENTS.capReached, event);
-      throw new SafetyError(SafetyErrorCode.RATE_LIMITED);
+      throw new SafetyError(SafetyErrorCode.RATE_LIMITED, { retryAfterSeconds: await this.limiter.retryAfter(key, DAY_S) });
     }
 
     const conversationId = await this.conversationFor(reporterId, reportedId, context, input.conversationId ?? null);

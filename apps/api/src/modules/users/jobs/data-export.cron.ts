@@ -14,7 +14,7 @@ export class DataExportCron {
     try {
       await this.exports.expireDue();
     } catch (error) {
-      this.logger.warn(`Data export expiry failed; will retry on the next run: ${(error as Error).message}`);
+      this.logger.error(`Data export expiry failed; will retry on the next run: ${(error as Error).message}`, (error as Error).stack);
     }
   }
 }

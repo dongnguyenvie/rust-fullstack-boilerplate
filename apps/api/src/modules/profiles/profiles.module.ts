@@ -32,7 +32,7 @@ import { SpotifyService } from './spotify/spotify.service';
       provide: SPOTIFY_API,
       inject: [ConfigService, SpotifyWebApi, StubSpotifyApi],
       useFactory: (config: ConfigService, web: SpotifyWebApi, stub: StubSpotifyApi) =>
-        config.get<string>('SPOTIFY_CLIENT_ID') ? web : stub,
+        config.get<string>('spotify.clientId') ? web : stub,
     },
     SpotifyService,
     SpotifyResolver,

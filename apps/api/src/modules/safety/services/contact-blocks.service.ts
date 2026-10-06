@@ -125,8 +125,7 @@ export class ContactBlocksService {
   }
 
   private pepper(): string {
-    const configured = this.config.get<string>('CONTACT_BLOCK_PEPPER_V1');
-    return configured || createHash('sha256').update(this.config.get<string>('jwt.privateKey') ?? 'heart-flint-dev-contact-pepper').digest('hex').slice(0, 32);
+    return this.config.getOrThrow<string>('secrets.contactBlockPepper');
   }
 
   /** SAF-52 / ACC-61 */

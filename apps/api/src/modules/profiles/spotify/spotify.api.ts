@@ -100,7 +100,7 @@ export class SpotifyWebApi implements SpotifyApi {
   constructor(private readonly config: ConfigService) {}
 
   private get clientId(): string {
-    return this.config.get<string>('SPOTIFY_CLIENT_ID') ?? '';
+    return this.config.get<string>('spotify.clientId') ?? '';
   }
 
   authorizeUrl({ state, codeChallenge, redirectUri }: { state: string; codeChallenge: string; redirectUri: string }) {
@@ -156,7 +156,7 @@ export class SpotifyWebApi implements SpotifyApi {
 
   /** Public client (PKCE) unless `SPOTIFY_CLIENT_SECRET` is set, then Basic auth as a confidential client. */
   private async token(form: Record<string, string>): Promise<SpotifyTokens> {
-    const secret = this.config.get<string>('SPOTIFY_CLIENT_SECRET');
+    const secret = this.config.get<string>('spotify.clientSecret');
     const headers: Record<string, string> = { 'Content-Type': 'application/x-www-form-urlencoded' };
     if (secret) headers.Authorization = `Basic ${Buffer.from(`${this.clientId}:${secret}`).toString('base64')}`;
     const response = await fetch(`${this.accounts}/api/token`, {

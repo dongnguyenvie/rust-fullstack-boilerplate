@@ -182,8 +182,7 @@ export class UsersService {
   }
 
   private locationMinIntervalS(): number {
-    const raw = Number.parseInt(this.config.get<string>('USERS_LOCATION_MIN_INTERVAL_S') ?? '', 10);
-    return Number.isFinite(raw) && raw >= 0 ? raw : LOCATION_MIN_INTERVAL_S;
+    return this.config.get<number>('users.locationMinIntervalS') ?? LOCATION_MIN_INTERVAL_S;
   }
 
   private toMe(user: User, onboarding: OnboardingStatus): Me {

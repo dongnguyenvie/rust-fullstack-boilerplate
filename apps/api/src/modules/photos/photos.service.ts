@@ -228,9 +228,9 @@ export class PhotosService {
     return result;
   }
 
-  /** Short-lived signed GET URL, or `PHOTO_CDN_URL/<key>` when a CDN fronts the bucket. */
+  /** Short-lived signed GET URL, or `storage.photoCdnUrl/<key>` (`PHOTO_CDN_URL`) when a CDN fronts the bucket. */
   async url(photo: Pick<PhotoModel, 'storageKey' | 'bucket'>): Promise<string> {
-    const cdn = this.config.get<string>('PHOTO_CDN_URL');
+    const cdn = this.config.get<string>('storage.photoCdnUrl');
     if (cdn) {
       const encoded = photo.storageKey.split('/').map(encodeURIComponent).join('/');
       return `${cdn.replace(/\/+$/, '')}/${encoded}`;

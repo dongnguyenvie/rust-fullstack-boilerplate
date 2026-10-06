@@ -6,23 +6,63 @@ import { publicWebOrigin } from './public-web-url';
 // NODE_ENV controls Node.js runtime behavior (development/production/test)
 // Use APP_ENV when you want to run with prod Node.js optimizations but dev/staging services
 const appEnv = process.env.APP_ENV || process.env.NODE_ENV || 'development';
+const nodeProduction = process.env.NODE_ENV === 'production';
+
+/** Trimmed value of the first set env var in `names` (new name first, then legacy names kept for one release). */
+function strFromEnv(names: string | readonly string[], fallback = ''): string {
+  for (const name of typeof names === 'string' ? [names] : names) {
+    const value = process.env[name]?.trim();
+    if (value) return value;
+  }
+  return fallback;
+}
+
+/** Comma-separated env var → trimmed, non-empty items. */
+function listFromEnv(name: string): string[] {
+  return strFromEnv(name)
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
+/** Positive number env var → its value, or `undefined` so the owning module's rule constant applies. */
+function positiveFromEnv(name: string): number | undefined {
+  const parsed = Number(strFromEnv(name));
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
+}
+
+/**
+ * HMAC / pepper secret for one purpose. Never chained through another secret or the JWT key.
+ * Outside `NODE_ENV=production` an unset secret gets a public dev literal so a fresh clone boots;
+ * in production it stays empty and `env-validation.ts` refuses boot.
+ */
+function secretFromEnv(names: string | readonly string[], purpose: string): string {
+  return strFromEnv(names) || (nodeProduction ? '' : `heart-flint-dev-${purpose}`);
+}
 
 /**
  * Integer env var → its value, or `fallback` when unset or unparseable.
  * Unlike `parseInt(...) || fallback`, a parsed `0` is kept.
  */
-function intFromEnv(name: string, fallback: number): number {
-  const parsed = Number.parseInt(process.env[name] ?? '', 10);
+function intFromEnv(names: string | readonly string[], fallback: number): number {
+  const parsed = Number.parseInt(strFromEnv(names), 10);
   return Number.isFinite(parsed) ? parsed : fallback;
 }
 
 export const configuration = () => {
+  const port = parseInt(process.env.PORT || '7001', 10) || 7001;
+  const storageRegion = process.env.S3_REGION || 'us-east-1';
+  const locationMinIntervalS = intFromEnv('USERS_LOCATION_MIN_INTERVAL_S', -1);
   return {
-    port: parseInt(process.env.PORT || '7001', 10) || 7001,
+    port,
     nodeEnv: process.env.NODE_ENV || 'development',
     appEnv,
     publicWebUrl: publicWebOrigin(process.env.PUBLIC_WEB_URL),
-    corsAllowedOrigins: process.env.CORS_ALLOWED_ORIGINS || 'http://localhost:3000',
+    // Public origin of this API, for links that must hit it directly (List-Unsubscribe).
+    publicApiUrl: strFromEnv('PUBLIC_API_URL', `http://localhost:${port}`).replace(/\/+$/, ''),
+    corsAllowedOrigins: process.env.CORS_ALLOWED_ORIGINS || 'http://localhost:3001',
+    // How long a graceful shutdown may take before the process exits on its own.
+    shutdownTimeoutMs: intFromEnv('SHUTDOWN_TIMEOUT_MS', 15_000),
     // Express `trust proxy` hop count: `req.ip` is the address this many hops
     // from the right of `x-forwarded-for`, so a client-written left-most entry
     // never becomes the rate-limit key.
@@ -44,7 +84,8 @@ export const configuration = () => {
       // RS256: private key for signing, public key for verification (base64-encoded PEM)
       privateKey: Buffer.from(process.env.JWT_PRIVATE_KEY || '', 'base64').toString('utf8'),
       publicKey: Buffer.from(process.env.JWT_PUBLIC_KEY || '', 'base64').toString('utf8'),
-      expiresIn: parseInt(process.env.JWT_EXPIRES_IN || '86400', 10) || 86400,
+      // Seconds. `JWT_EXPIRES_IN` is the pre-NOL-107 name, read for one release.
+      expiresIn: intFromEnv(['JWT_EXPIRES_IN_S', 'JWT_EXPIRES_IN'], 86400) || 86400,
     },
     // SMS for phone sign-in (ACC-150..155). `stub` logs the code and is refused in production.
     sms: {
@@ -65,8 +106,6 @@ export const configuration = () => {
       accessTtlS: intFromEnv('AUTH_ACCESS_TTL_S', 15 * 60),
       refreshTtlDays: intFromEnv('AUTH_REFRESH_TTL_DAYS', 30),
       maxSessions: intFromEnv('AUTH_MAX_SESSIONS', 10),
-      // HMAC key for OTP hashes. Falls back to a digest of the JWT private key so dev boots without it.
-      otpSecret: process.env.AUTH_OTP_SECRET || '',
       google: {
         clientIds: [
           process.env.GOOGLE_CLIENT_ID_IOS,
@@ -125,6 +164,19 @@ export const configuration = () => {
       // source control, so this must never be true outside local dev.
       onStart: process.env.SEED_ON_START === 'true',
     },
+    // One secret per purpose, required in production (env-validation.ts). Never change
+    // `banList` or `marketingUnsubscribe` once in use: stored hashes and sent links depend on them.
+    secrets: {
+      // ACC-5: HMAC key of OTP code hashes.
+      otp: secretFromEnv('AUTH_OTP_SECRET', 'otp'),
+      // ACC-70: HMAC key of the ban list and the underage block; both lists hash alike.
+      banList: secretFromEnv('BAN_LIST_SECRET', 'ban-list'),
+      // SAF-49: pepper of contact-block hashes, shared with devices. Its version is
+      // `CONTACT_BLOCK_RULES.pepperVersion`; `CONTACT_BLOCK_PEPPER_V1` is the pre-NOL-107 name.
+      contactBlockPepper: secretFromEnv(['CONTACT_BLOCK_PEPPER', 'CONTACT_BLOCK_PEPPER_V1'], 'contact-pepper'),
+      // MKT-16: HMAC key of marketing unsubscribe tokens.
+      marketingUnsubscribe: secretFromEnv('MARKETING_UNSUBSCRIBE_SECRET', 'marketing-unsubscribe'),
+    },
     encryption: {
       // AES-256-GCM key: base64-encoded 32 bytes. Generate: openssl rand -base64 32
       // Load-bearing for 2FA secrets.
@@ -135,7 +187,7 @@ export const configuration = () => {
       // S3-compatible object storage. Endpoint only for non-AWS providers
       // (MinIO, R2…); path-style is forced when an endpoint is set.
       endpoint: process.env.S3_ENDPOINT || undefined,
-      region: process.env.S3_REGION || 'us-east-1',
+      region: storageRegion,
       bucket: process.env.S3_BUCKET || '',
       accessKeyId: process.env.S3_ACCESS_KEY_ID || '',
       secretAccessKey: process.env.S3_SECRET_ACCESS_KEY || '',
@@ -144,6 +196,90 @@ export const configuration = () => {
       // Prepended to every object key so dev machines can share one bucket
       // (`dev/<name>/`). Normalised to end with a single `/`; empty = no prefix.
       keyPrefix: normalizeKeyPrefix(process.env.S3_KEY_PREFIX),
+      // Optional CDN origin in front of the bucket: photo URLs become `<cdnUrl>/<key>` instead of presigned.
+      photoCdnUrl: strFromEnv('PHOTO_CDN_URL').replace(/\/+$/, '') || undefined,
+    },
+    // Outgoing mail over SMTP (Mailpit in dev) and email provider events.
+    mail: {
+      // Default (transactional) sender; other channels are `<CHANNEL>_MAIL_FROM`.
+      from: strFromEnv('MAIL_FROM', 'Heart Flint <no-reply@heartflint.app>'),
+      // MKT-14: marketing sender; unset = the default sender.
+      marketingFrom: strFromEnv('MARKETING_MAIL_FROM') || undefined,
+      // APP-17: inbox that receives every support request; unset = saved but not mailed.
+      supportInbox: strFromEnv('SUPPORT_INBOX_EMAIL'),
+      smtp: {
+        host: strFromEnv('SMTP_HOST', 'localhost'),
+        port: intFromEnv('SMTP_PORT', 1025) || 1025,
+        user: strFromEnv('SMTP_USER'),
+        // `SMTP_PASS` is the pre-NOL-107 name, read for one release.
+        password: strFromEnv(['SMTP_PASSWORD', 'SMTP_PASS']),
+        secure: process.env.SMTP_SECURE === 'true',
+      },
+      // Shared secret the provider sends in `x-email-webhook-secret`; empty = webhook refused.
+      webhookSecret: strFromEnv('EMAIL_WEBHOOK_SECRET'),
+      // MKT-20: SNS topics allowed to post SES events; empty disables the endpoint.
+      sesSnsTopicArns: listFromEnv('SES_SNS_TOPIC_ARNS'),
+    },
+    // Expo push service (NTF-1). Optional access token for enhanced push security.
+    push: {
+      expoAccessToken: strFromEnv('EXPO_ACCESS_TOKEN') || undefined,
+    },
+    analytics: {
+      // ENG-9: empty key disables PostHog.
+      posthogKey: strFromEnv('POSTHOG_KEY'),
+      posthogHost: strFromEnv('POSTHOG_HOST', 'https://eu.i.posthog.com'),
+    },
+    users: {
+      // Minimum seconds between stored location updates; `undefined` = the users module rule.
+      locationMinIntervalS: locationMinIntervalS >= 0 ? locationMinIntervalS : undefined,
+    },
+    // Spotify on profiles (PRO-160..167). Empty client id = the dev stub.
+    spotify: {
+      clientId: strFromEnv('SPOTIFY_CLIENT_ID'),
+      clientSecret: strFromEnv('SPOTIFY_CLIENT_SECRET'),
+      redirectUri: strFromEnv('SPOTIFY_REDIRECT_URI', 'http://127.0.0.1:7001/api/oauth/spotify/callback'),
+    },
+    chats: {
+      // CHA-70: empty key = the stub GIF provider.
+      giphyApiKey: strFromEnv('GIPHY_API_KEY'),
+      // CHA-104..106: empty url = the stub video provider.
+      livekit: {
+        url: strFromEnv('LIVEKIT_URL'),
+        apiKey: strFromEnv('LIVEKIT_API_KEY'),
+        apiSecret: strFromEnv('LIVEKIT_API_SECRET'),
+      },
+      // CHA-62, CHA-63: `wordlist` | `http`.
+      offensiveText: {
+        provider: strFromEnv('OFFENSIVE_TEXT_PROVIDER', 'wordlist'),
+        url: strFromEnv('OFFENSIVE_TEXT_URL'),
+        threshold: positiveFromEnv('OFFENSIVE_TEXT_THRESHOLD') ?? 0.8,
+      },
+    },
+    // Providers are `stub` by default outside production and `rekognition` in production.
+    moderation: {
+      photoScreening: {
+        provider: strFromEnv('PHOTO_SCREENING_PROVIDER', appEnv === 'production' ? 'rekognition' : 'stub'),
+        // `undefined` = `SCREENING_DEFAULTS` (MOD-29).
+        rejectAt: positiveFromEnv('PHOTO_SCREENING_REJECT_AT'),
+        reviewAt: positiveFromEnv('PHOTO_SCREENING_REVIEW_AT'),
+        rejectLabels: listFromEnv('PHOTO_SCREENING_REJECT_LABELS'),
+      },
+      videoScreening: {
+        provider: strFromEnv('VIDEO_SCREENING_PROVIDER', appEnv === 'production' ? 'rekognition' : 'stub'),
+      },
+      faceVerification: {
+        provider: strFromEnv('FACE_VERIFICATION_PROVIDER', appEnv === 'production' ? 'rekognition' : 'stub'),
+        // MOD-68: opt-in automatic approval. `VERIFICATION_MODE=auto` is the pre-NOL-107 spelling.
+        autoApprove: process.env.VERIFICATION_AUTO_APPROVE === 'true' || process.env.VERIFICATION_MODE === 'auto',
+        // `undefined` = `VERIFICATION_RULES.autoApproveAt`.
+        autoApproveAt: positiveFromEnv('VERIFICATION_AUTO_APPROVE_AT'),
+      },
+      // Empty keys = the AWS default credential chain.
+      rekognition: {
+        region: strFromEnv('REKOGNITION_REGION', storageRegion),
+        accessKeyId: strFromEnv('REKOGNITION_ACCESS_KEY_ID'),
+        secretAccessKey: strFromEnv('REKOGNITION_SECRET_ACCESS_KEY'),
+      },
     },
     env: {
       isProduction: appEnv === 'production',

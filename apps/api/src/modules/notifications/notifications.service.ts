@@ -5,6 +5,7 @@ import { Queue } from 'bullmq';
 import { Expo } from 'expo-server-sdk';
 import { DevicePlatform, NotificationErrorCode } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
+import { RateLimiterService } from '@core/rate-limit/rate-limiter.service';
 import { RedisService } from '@core/redis/redis.service';
 import { JOB_NAMES, QUEUE_NAMES } from '@modules/@queue/core';
 import { AUTH_EVENTS, type SignedOutEvent, type SignedOutEverywhereEvent } from '@modules/auth/auth.events';
@@ -38,6 +39,7 @@ export class NotificationsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly redis: RedisService,
+    private readonly limiter: RateLimiterService,
     @InjectQueue(QUEUE_NAMES.notifications) private readonly queue: Queue,
   ) {}
 
@@ -224,9 +226,7 @@ export class NotificationsService {
         'NX',
       );
       if (pair !== 'OK') return;
-      const count = await client.incr(dayKey);
-      if (count === 1) await client.expire(dayKey, 24 * 60 * 60);
-      if (count > NOTIFICATION_LIMITS.superLikePerDay) return;
+      if (!(await this.limiter.consume(dayKey, NOTIFICATION_LIMITS.superLikePerDay, 24 * 60 * 60))) return;
     } catch {
       // Redis down: send rather than drop; the worker still checks everything else.
     }

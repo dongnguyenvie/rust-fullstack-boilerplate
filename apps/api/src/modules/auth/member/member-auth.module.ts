@@ -52,7 +52,7 @@ import { MemberAuthService } from './member-auth.service';
         const name = config.get<string>('sms.provider');
         if (name === 'twilio') return twilio;
         // ACC-155: the stub logs codes, so a production boot with it must fail.
-        if (process.env.NODE_ENV === 'production') throw new Error('SMS_PROVIDER=stub is not allowed in production');
+        if (config.get<string>('nodeEnv') === 'production') throw new Error('SMS_PROVIDER=stub is not allowed in production');
         return stub;
       },
     },

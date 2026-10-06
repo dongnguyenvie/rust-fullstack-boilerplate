@@ -56,7 +56,7 @@ one or more **sessions** (one per device), and — for members — one profile
 - **ACC-11a** Delivery: every transactional mail (OTP, support inbox copy, member
   acknowledgement, support reply) is queued on BullMQ (`mail` / `support`, 3 attempts,
   exponential backoff; OTP mail has top priority) and sent over SMTP by one `MailSender`
-  (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_SECURE`, `MAIL_FROM`).
+  (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_SECURE`, `MAIL_FROM`).
   Logs carry the message id, never the code. Dev uses Mailpit (SMTP 1025, UI 8025).
 
 ## Google and Apple

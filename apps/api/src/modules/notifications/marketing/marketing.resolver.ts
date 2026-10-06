@@ -1,5 +1,6 @@
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { CurrentUser } from '@core/decorators/current-user.decorator';
+import { PublicRateLimit } from '@core/rate-limit/public-rate-limit.guard';
 import { ClientMetaParam } from '@modules/auth/decorators/client-meta.decorator';
 import { MemberGuard } from '@core/guards/member-auth.guard';
 import type { MemberPrincipal } from '@core/auth/principals';
@@ -31,6 +32,7 @@ export class MarketingResolver {
   }
 
   /** No session: the signed token is the authority (MKT-16). */
+  @PublicRateLimit('marketing.unsubscribe')
   @Mutation(() => Boolean)
   unsubscribeMarketingEmail(@Args('token') token: string, @ClientMetaParam() meta: ClientMeta) {
     return this.consent.unsubscribe(token, MarketingConsentSource.UNSUBSCRIBE_LINK, meta);

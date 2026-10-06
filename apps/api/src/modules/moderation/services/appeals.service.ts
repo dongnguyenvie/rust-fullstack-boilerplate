@@ -5,8 +5,6 @@ import type { BanAppeal as BanAppealRow, Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
 import { EMAIL_SERVICE, type IEmailService } from '@core/email/email.service.interface';
-import { hashToMd5 } from '@core/utils/hash';
-import { RateLimiterService } from '@core/rate-limit/rate-limiter.service';
 import { isUniqueViolation } from '@modules/@shared/utils/unique-violation.util';
 import type { ClientMeta } from '@modules/auth/services/session.service';
 import { isPhoneUserEmail } from '@modules/auth/utils/email.util';
@@ -48,7 +46,6 @@ export class AppealsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly redis: RedisService,
-    private readonly rateLimiter: RateLimiterService,
     private readonly audit: AdminAuditService,
     private readonly actions: ModerationActionsService,
     private readonly config: ConfigService,
@@ -57,7 +54,7 @@ export class AppealsService {
 
   // ---- member side ---------------------------------------------------------
 
-  /** MOD-82: validates, rate limits per IP, then burns the token and files the appeal. */
+  /** MOD-82: validates, then burns (the resolver's `@PublicRateLimit` limits per IP) the token and files the appeal. */
   async submit(input: SubmitBanAppealInput, meta: ClientMeta): Promise<BanAppeal> {
     const message = input.message.trim();
     if (message.length < MODERATION_RULES.appealMessageMin || message.length > MODERATION_RULES.appealMessageMax) {
@@ -66,13 +63,6 @@ export class AppealsService {
         max: MODERATION_RULES.appealMessageMax,
       });
     }
-    const allowed = await this.rateLimiter.consume(
-      `rl:appeal.submit:${hashToMd5(meta.ip ?? 'unknown')}`,
-      MODERATION_RULES.appealRateMax,
-      MODERATION_RULES.appealRateWindowS,
-    );
-    if (!allowed) throw new ModerationError(ModerationErrorCode.RATE_LIMITED);
-
     const claim = await redeemAppealToken(this.redis, input.appealToken.trim());
     if (!claim) throw new ModerationError(ModerationErrorCode.APPEAL_TOKEN_INVALID);
     const action = await this.prisma.moderationAction.findUnique({ where: { id: claim.actionId }, include: { appeal: true } });
@@ -283,7 +273,7 @@ export class AppealsService {
   private async notify(appeal: BanAppealRow, status: AppealStatus): Promise<void> {
     const user = await this.prisma.user.findUnique({ where: { id: appeal.userId }, select: { email: true, locale: true } });
     if (!user || isPhoneUserEmail(user.email) || !user.email.includes('@') || user.email.endsWith('.invalid')) return;
-    const base = this.config.get<string>('publicWebUrl') ?? '';
+    const base = this.config.getOrThrow<string>('publicWebUrl');
     const overturned = status === AppealStatus.OVERTURNED;
     const locale = (appeal.locale || user.locale) === Locale.VI ? 'vi' : 'en';
     const prefix = locale === 'vi' ? '/vi' : '';

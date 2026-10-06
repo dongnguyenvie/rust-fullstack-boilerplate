@@ -1,4 +1,4 @@
-import { Processor, WorkerHost } from '@nestjs/bullmq';
+import { OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Inject, Logger } from '@nestjs/common';
 import type { Job } from 'bullmq';
 import { renderEmail } from '@repo/email';
@@ -20,5 +20,17 @@ export class MailProcessor extends WorkerHost {
     const mail = await renderEmail(template, props as never);
     const { messageId } = await this.sender.send({ to, ...mail });
     this.logger.log(`${template} delivered id=${messageId}`);
+  }
+
+  @OnWorkerEvent('failed')
+  onFailed(job: Job | undefined, error: Error): void {
+    const label = job ? `${job.name} (${job.id})` : 'before it could be read';
+    this.logger.error(`Mail job ${label} failed: ${error?.message ?? error}`, error?.stack);
+  }
+
+  /** An unhandled `error` on the worker would be fatal; a Redis blip must not take the API down. */
+  @OnWorkerEvent('error')
+  onError(error: Error): void {
+    this.logger.error(`Mail worker error: ${error?.message ?? error}`);
   }
 }

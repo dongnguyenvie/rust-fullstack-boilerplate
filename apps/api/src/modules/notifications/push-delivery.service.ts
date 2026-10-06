@@ -55,7 +55,7 @@ export class PushDeliveryService {
     @InjectQueue(QUEUE_NAMES.notifications) private readonly queue: Queue,
     @Inject(BLOCK_CHECKER) private readonly blocks: BlockChecker,
   ) {
-    this.expo = new Expo({ accessToken: config.get<string>('EXPO_ACCESS_TOKEN') || undefined });
+    this.expo = new Expo({ accessToken: config.get<string>('push.expoAccessToken') });
   }
 
   /** Returns true when a push was handed to Expo. Throws only on transport failure, so BullMQ retries it. */

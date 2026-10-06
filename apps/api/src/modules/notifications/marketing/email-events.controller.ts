@@ -28,7 +28,7 @@ export class EmailEventsController {
     private readonly ses: SesSnsAdapter,
     config: ConfigService,
   ) {
-    this.webhookSecret = config.get<string>('EMAIL_WEBHOOK_SECRET')?.trim() ?? '';
+    this.webhookSecret = config.get<string>('mail.webhookSecret') ?? '';
   }
 
   @Post('unsubscribe')

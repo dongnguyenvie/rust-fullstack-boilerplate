@@ -39,7 +39,7 @@ export class ReferralsService {
       this.prisma.referral.findUnique({ where: { inviteeId: userId } }),
       this.prisma.user.findUnique({ where: { id: userId }, select: { createdAt: true } }),
     ]);
-    const origin = this.config.get<string>('publicWebUrl') ?? '';
+    const origin = this.config.getOrThrow<string>('publicWebUrl');
     return {
       code,
       link: `${origin}/invite/${code}`,

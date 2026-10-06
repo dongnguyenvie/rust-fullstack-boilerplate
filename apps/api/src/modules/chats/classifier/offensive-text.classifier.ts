@@ -60,9 +60,9 @@ export class HttpOffensiveTextClassifier implements OffensiveTextClassifier {
 
   async isRisky(text: string): Promise<boolean> {
     if (this.words.isRiskySync(text)) return true;
-    const url = this.config.get<string>('OFFENSIVE_TEXT_URL');
+    const url = this.config.get<string>('chats.offensiveText.url');
     if (!url) return false;
-    const threshold = Number(this.config.get<string>('OFFENSIVE_TEXT_THRESHOLD') ?? 0.8);
+    const threshold = this.config.getOrThrow<number>('chats.offensiveText.threshold');
     try {
       const response = await fetch(url, {
         method: 'POST',

@@ -12,7 +12,6 @@ import { PermissionsGuard } from './guards/permissions.guard';
 import { CryptoModule } from './crypto/crypto.module';
 import { EmailModule } from './email/email.module';
 import { RateLimiterService } from './rate-limit/rate-limiter.service';
-import { RateLimitGuard } from './rate-limit/rate-limit.guard';
 import { CacheModule } from './cache/cache.module';
 import { IdempotencyLockGuard } from './decorators/idempotency-guard.decorator';
 
@@ -38,7 +37,6 @@ import { IdempotencyLockGuard } from './decorators/idempotency-guard.decorator';
     UnifiedAuthGuard,
     PermissionsGuard,
     RateLimiterService,
-    RateLimitGuard,
     IdempotencyLockGuard,
   ],
   exports: [
@@ -53,7 +51,6 @@ import { IdempotencyLockGuard } from './decorators/idempotency-guard.decorator';
     EmailModule,
     CacheModule,
     RateLimiterService,
-    RateLimitGuard,
     IdempotencyLockGuard,
   ],
 })

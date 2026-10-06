@@ -44,9 +44,9 @@ export class LiveKitVideoProvider implements VideoProvider {
   private readonly timeoutMs = 3000;
 
   constructor(config: ConfigService) {
-    this.url = config.get<string>('LIVEKIT_URL')?.trim() ?? '';
-    this.apiKey = config.get<string>('LIVEKIT_API_KEY')?.trim() ?? '';
-    this.apiSecret = config.get<string>('LIVEKIT_API_SECRET')?.trim() ?? '';
+    this.url = config.get<string>('chats.livekit.url') ?? '';
+    this.apiKey = config.get<string>('chats.livekit.apiKey') ?? '';
+    this.apiSecret = config.get<string>('chats.livekit.apiSecret') ?? '';
   }
 
   async createRoom(room: string): Promise<void> {
