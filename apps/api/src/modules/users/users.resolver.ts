@@ -5,7 +5,7 @@ import { ClientMetaParam } from '@modules/auth/decorators/client-meta.decorator'
 import { MemberGuard, MemberGuardSkipConsent, type MemberPrincipal } from '@modules/auth/guards/member-auth.guard';
 import { AuthPayload } from '@modules/auth/member/member-auth.dto';
 import type { ClientMeta } from '@modules/auth/services/session.service';
-import { AccountDeletion, DataExport, EmailChangeRequest, Me, MemberIdentity } from './dtos/me.dto';
+import { AccountDeletion, DataExport, ContactChangeRequest, Me, MemberIdentity } from './dtos/me.dto';
 import {
   ConfirmBirthdayInput,
   ConfirmEmailChangeInput,
@@ -107,7 +107,7 @@ export class UsersResolver {
   }
 
   @MemberGuard()
-  @Mutation(() => EmailChangeRequest)
+  @Mutation(() => ContactChangeRequest)
   requestEmailChange(
     @CurrentUser() user: MemberPrincipal,
     @Args('input') input: RequestEmailChangeInput,
@@ -125,7 +125,7 @@ export class UsersResolver {
 
   /** ACC-157 / ACC-158: links the first phone number, or changes it; the code goes to the new number. */
   @MemberGuard()
-  @Mutation(() => EmailChangeRequest)
+  @Mutation(() => ContactChangeRequest)
   requestPhoneChange(
     @CurrentUser() user: MemberPrincipal,
     @Args('input') input: RequestPhoneChangeInput,

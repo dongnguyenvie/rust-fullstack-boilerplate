@@ -5,8 +5,8 @@ import { createDataOutput } from '@modules/@shared/dtos/data-output.factory';
 import { PhotoModerationStatus } from '../photos.constants';
 
 /** PRO-150..153: the member's profile video. Others only ever get an `APPROVED` one. */
-@ObjectType()
-export class ProfileVideoOutput {
+@ObjectType('ProfileVideo')
+export class ProfileVideoModel {
   @Field(() => ID) id: string;
   @Field(() => Int) durationMs: number;
   @Field(() => Int) width: number;
@@ -22,13 +22,13 @@ export class ProfileVideoOutput {
   bucket: string;
 }
 
-export const ProfileVideoDataOutput = createDataOutput(ProfileVideoOutput, 'ProfileVideoDataOutput');
+export const ProfileVideoDataOutput = createDataOutput(ProfileVideoModel, 'ProfileVideoDataOutput');
 export type ProfileVideoDataOutput = InstanceType<typeof ProfileVideoDataOutput>;
 
 /** `myVideo`: null when the member has none. */
 @ObjectType()
 export class MyVideoOutput {
-  @Field(() => ProfileVideoOutput, { nullable: true }) data: ProfileVideoOutput | null;
+  @Field(() => ProfileVideoModel, { nullable: true }) data: ProfileVideoModel | null;
 }
 
 @InputType()

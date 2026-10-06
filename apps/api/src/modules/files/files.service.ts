@@ -4,7 +4,7 @@ import { PrismaService } from '../@core/prisma/prisma.service';
 import { S3Service } from '../@core/s3/s3.service';
 import { storageKeys } from '../@core/s3/storage-keys';
 import type { File as FileRecord, Prisma } from '../@core/prisma/generated';
-import { CreatePresignedUploadInput, FileOutput, PHOTO_TYPES } from './files.dto';
+import { CreatePresignedUploadInput, FileModel, PHOTO_TYPES } from './files.dto';
 import { FileError } from './files.errors';
 
 const PHOTO_FEATURES: string[] = [
@@ -84,7 +84,7 @@ export class FilesService {
     };
   }
 
-  async confirmUpload(id: string, userId: string): Promise<FileOutput> {
+  async confirmUpload(id: string, userId: string): Promise<FileModel> {
     const record = await this.getOwned(id, userId);
     if (record.status === FileStatus.UPLOADED || record.status === FileStatus.ATTACHED) return this.toDto(record);
     if (record.status !== FileStatus.PENDING) throw new FileError(FileErrorCode.FILE_UNAVAILABLE);
@@ -173,7 +173,7 @@ export class FilesService {
     return record;
   }
 
-  toDto(record: FileRecord): FileOutput {
+  toDto(record: FileRecord): FileModel {
     return {
       ...record,
       featureType: record.featureType as FileFeatureType,

@@ -6,7 +6,7 @@ import { MatchErrorCode } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { JOB_NAMES, QUEUE_NAMES } from '@modules/@queue/core';
 import { CHAT_EVENTS, type MessageSentEvent } from '@modules/chats/chats.constants';
-import { MatchOutput } from './dtos/match.dto';
+import { MatchModel } from './dtos/match.dto';
 import { MATCH_EVENTS, MATCH_EXPIRY, MatchEndedReason, type ExpireMatchJob, type MatchCreatedEvent, type MatchExtendedEvent } from './matches.constants';
 import { MatchError } from './matches.errors';
 import { canExtend, MatchesService } from './matches.service';
@@ -43,7 +43,7 @@ export class MatchExpiryService {
   }
 
   /** MAT-64: +24 h, once per match, either member, before it is due. */
-  async extend(viewerId: string, matchId: string): Promise<MatchOutput> {
+  async extend(viewerId: string, matchId: string): Promise<MatchModel> {
     const match = await this.matches.activeMatch(viewerId, matchId);
     const now = new Date();
     if (!canExtend(match, now)) throw new MatchError(MatchErrorCode.EXTEND_NOT_ALLOWED);

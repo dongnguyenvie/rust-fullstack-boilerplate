@@ -8,7 +8,7 @@ import {
   SearchSpotifyTracksInput,
   SetSpotifyAnthemInput,
   SpotifyConnectOutput,
-  SpotifyTrackOutput,
+  SpotifyTrackModel,
 } from './dtos/spotify.dto';
 import { SpotifyService } from './spotify.service';
 
@@ -38,14 +38,14 @@ export class SpotifyResolver {
 
   /** PRO-162: anthem candidates. */
   @MemberGuard()
-  @Query(() => [SpotifyTrackOutput])
-  spotifyTopTracks(@CurrentUser() user: MemberPrincipal): Promise<SpotifyTrackOutput[]> {
+  @Query(() => [SpotifyTrackModel])
+  spotifyTopTracks(@CurrentUser() user: MemberPrincipal): Promise<SpotifyTrackModel[]> {
     return this.spotify.topTracks(user.id);
   }
 
   @MemberGuard()
-  @Query(() => [SpotifyTrackOutput])
-  searchSpotifyTracks(@CurrentUser() user: MemberPrincipal, @Args('input') input: SearchSpotifyTracksInput): Promise<SpotifyTrackOutput[]> {
+  @Query(() => [SpotifyTrackModel])
+  searchSpotifyTracks(@CurrentUser() user: MemberPrincipal, @Args('input') input: SearchSpotifyTracksInput): Promise<SpotifyTrackModel[]> {
     return this.spotify.searchTracks(user.id, input.query);
   }
 

@@ -2,7 +2,7 @@ import { graphql } from '@/graphql';
 
 /** PRO-150..154: the owner's profile video in any moderation status. */
 export const MyVideoFields = graphql(`
-  fragment MyVideoFields on ProfileVideoOutput {
+  fragment MyVideoFields on ProfileVideo {
     id
     url
     durationMs
@@ -56,7 +56,7 @@ export const DeleteVideoMutation = graphql(`
 
 /** PRO-160..165: the connected Spotify account. */
 export const SpotifyTrackFields = graphql(`
-  fragment SpotifyTrackFields on SpotifyTrackOutput {
+  fragment SpotifyTrackFields on SpotifyTrack {
     id
     title
     artists

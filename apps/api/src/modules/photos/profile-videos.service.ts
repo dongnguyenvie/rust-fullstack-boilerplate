@@ -4,7 +4,7 @@ import { FileFeatureType, PROFILE_VIDEO_LIMITS, PhotoErrorCode } from '@repo/cor
 import type { Prisma, ProfileVideo } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { FilesService } from '@modules/files/files.service';
-import { ConfirmVideoUploadInput, CreateVideoUploadInput, ProfileVideoOutput } from './dtos/profile-video.dto';
+import { ConfirmVideoUploadInput, CreateVideoUploadInput, ProfileVideoModel } from './dtos/profile-video.dto';
 import { PhotoModerationStatus, VIDEO_EVENTS, type VideoUploadedEvent } from './photos.constants';
 import { PhotoError } from './photos.errors';
 import { PhotosService } from './photos.service';
@@ -44,7 +44,7 @@ export class ProfileVideosService {
     return { uploadId: upload.file.id, uploadUrl: upload.uploadUrl, expiresAt: upload.expiresAt };
   }
 
-  async confirmUpload(userId: string, input: ConfirmVideoUploadInput): Promise<ProfileVideoOutput> {
+  async confirmUpload(userId: string, input: ConfirmVideoUploadInput): Promise<ProfileVideoModel> {
     const existing = await this.prisma.profileVideo.findFirst({ where: { fileId: input.uploadId, userId } });
     if (existing) return this.toDto(existing);
 
@@ -115,14 +115,14 @@ export class ProfileVideosService {
   }
 
   /** The owner's video in any status (PRO-153). */
-  async myVideo(userId: string): Promise<ProfileVideoOutput | null> {
+  async myVideo(userId: string): Promise<ProfileVideoModel | null> {
     const row = await this.prisma.profileVideo.findFirst({ where: { userId, deletedAt: null } });
     return row ? this.toDto(row) : null;
   }
 
   /** What other members may see: the `APPROVED` video per user; users without one are absent. */
-  async visibleVideos(userIds: string[]): Promise<Map<string, ProfileVideoOutput>> {
-    const result = new Map<string, ProfileVideoOutput>();
+  async visibleVideos(userIds: string[]): Promise<Map<string, ProfileVideoModel>> {
+    const result = new Map<string, ProfileVideoModel>();
     if (!userIds.length) return result;
     const rows = await this.prisma.profileVideo.findMany({
       where: { userId: { in: userIds }, deletedAt: null, moderationStatus: PhotoModerationStatus.APPROVED },
@@ -132,7 +132,7 @@ export class ProfileVideosService {
   }
 
   /** Same URL rules as photos (PRO-39). */
-  url(video: Pick<ProfileVideoOutput, 'storageKey' | 'bucket'>): Promise<string> {
+  url(video: Pick<ProfileVideoModel, 'storageKey' | 'bucket'>): Promise<string> {
     return this.photos.url(video);
   }
 
@@ -166,7 +166,7 @@ export class ProfileVideosService {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${key}))`;
   }
 
-  private toDto(row: ProfileVideo): ProfileVideoOutput {
+  private toDto(row: ProfileVideo): ProfileVideoModel {
     return {
       id: row.id,
       durationMs: row.durationMs,

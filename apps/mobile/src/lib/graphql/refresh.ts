@@ -1,22 +1,16 @@
-import { getClientHeaders, getClientInfo, sessionStore, type SessionPayload } from '@/features/session';
+import type { ResultOf, VariablesOf } from '@graphql-typed-document-node/core';
+import { print } from 'graphql';
+import { getClientHeaders, getClientInfo, sessionStore } from '@/features/session';
+import { RefreshSessionMutation } from '@/features/session/session.graphql';
 import { findGlobalError, reportGlobalError } from './api-errors';
 import { API_URL } from './config';
 
-// Plain fetch, not urql: it runs inside the auth exchange (spec ACC-40). The payload also
-// refreshes the member snapshot used for routing (status, needsConsent; ACC-92).
-const REFRESH_SESSION = `
-  mutation RefreshSession($input: RefreshSessionInput!) {
-    refreshSession(input: $input) {
-      accessToken
-      refreshToken
-      needsConsent
-      user { id email name status }
-    }
-  }
-`;
+// Plain fetch, not urql: it runs inside the auth exchange (spec ACC-40). The document is typed
+// (codegen), so a schema rename breaks the typecheck instead of silently signing everyone out.
+const REFRESH_SESSION = print(RefreshSessionMutation);
 
 type RefreshResponse = {
-  data?: { refreshSession?: SessionPayload | null } | null;
+  data?: ResultOf<typeof RefreshSessionMutation> | null;
   errors?: { extensions?: Record<string, unknown> | null }[];
 };
 
@@ -41,12 +35,13 @@ async function run(): Promise<boolean> {
     return false;
   }
 
+  const variables: VariablesOf<typeof RefreshSessionMutation> = { input: { refreshToken, deviceId: getClientInfo().deviceId } };
   let body: RefreshResponse;
   try {
     const res = await fetch(API_URL, {
       method: 'POST',
       headers: { 'content-type': 'application/json', ...getClientHeaders() },
-      body: JSON.stringify({ query: REFRESH_SESSION, variables: { input: { refreshToken, deviceId: getClientInfo().deviceId } } }),
+      body: JSON.stringify({ query: REFRESH_SESSION, variables }),
     });
     body = await res.json();
   } catch {

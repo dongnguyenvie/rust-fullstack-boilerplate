@@ -9,8 +9,8 @@ export enum OAuthClient {
 
 registerEnumType(OAuthClient, { name: 'OAuthClient', description: 'App that started an account connection (PRO-160)' });
 
-@ObjectType()
-export class SpotifyArtistOutput {
+@ObjectType('SpotifyArtist')
+export class SpotifyArtistModel {
   @Field(() => ID) id: string;
   @Field() name: string;
   @Field(() => String, { nullable: true }) imageUrl: string | null;
@@ -18,8 +18,8 @@ export class SpotifyArtistOutput {
   @Field() spotifyUrl: string;
 }
 
-@ObjectType()
-export class SpotifyTrackOutput {
+@ObjectType('SpotifyTrack')
+export class SpotifyTrackModel {
   @Field(() => ID) id: string;
   @Field() title: string;
   @Field(() => [String]) artists: string[];
@@ -32,15 +32,15 @@ export class SpotifyTrackOutput {
 /** What other members see (PRO-161, PRO-165): the first 6 artists and the anthem. */
 @ObjectType()
 export class PublicSpotify {
-  @Field(() => [SpotifyArtistOutput]) topArtists: SpotifyArtistOutput[];
-  @Field(() => SpotifyTrackOutput, { nullable: true }) anthem: SpotifyTrackOutput | null;
+  @Field(() => [SpotifyArtistModel]) topArtists: SpotifyArtistModel[];
+  @Field(() => SpotifyTrackModel, { nullable: true }) anthem: SpotifyTrackModel | null;
 }
 
 @ObjectType()
 export class MySpotify {
   @Field(() => String, { nullable: true }) displayName: string | null;
-  @Field(() => [SpotifyArtistOutput]) topArtists: SpotifyArtistOutput[];
-  @Field(() => SpotifyTrackOutput, { nullable: true }) anthem: SpotifyTrackOutput | null;
+  @Field(() => [SpotifyArtistModel]) topArtists: SpotifyArtistModel[];
+  @Field(() => SpotifyTrackModel, { nullable: true }) anthem: SpotifyTrackModel | null;
   @Field(() => Date) connectedAt: Date;
 }
 

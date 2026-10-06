@@ -1,7 +1,7 @@
 import { graphql } from '@/graphql';
 
 export const PhotoFields = graphql(`
-  fragment PhotoFields on PhotoOutput {
+  fragment PhotoFields on Photo {
     id
     url
     position

@@ -1,7 +1,7 @@
 import { Field, ID, InputType, Int, ObjectType } from '@nestjs/graphql';
 import { Type } from 'class-transformer';
 import { IsArray, IsEnum, IsOptional, IsString, IsUUID, Matches, MaxLength, ValidateNested } from 'class-validator';
-import { PhotoOutput } from '../../photos/dtos/photo.dto';
+import { PhotoModel } from '../../photos/dtos/photo.dto';
 import { ContactKind, ReportContext, ReportReason, SAFETY_RULES } from '../safety.constants';
 
 @InputType()
@@ -21,7 +21,7 @@ export class ReportableContact {
   @Field(() => ID) userId: string;
   @Field(() => ID) matchId: string;
   @Field(() => String, { nullable: true }) firstName: string | null;
-  @Field(() => PhotoOutput, { nullable: true }) photo: PhotoOutput | null;
+  @Field(() => PhotoModel, { nullable: true }) photo: PhotoModel | null;
   @Field(() => Date) matchedAt: Date;
   @Field(() => Date) endedAt: Date;
 }

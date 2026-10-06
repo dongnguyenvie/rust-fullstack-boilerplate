@@ -31,8 +31,8 @@ export class CloseSupportRequestInput {
   @Field(() => Boolean, { nullable: true }) @IsOptional() @IsBoolean() replyToMember?: boolean;
 }
 
-@ObjectType()
-export class SupportRequestOutput {
+@ObjectType('SupportRequest')
+export class SupportRequestModel {
   @Field(() => ID) id: string;
   @Field(() => String, { nullable: true }) userId: string | null;
   @Field(() => String, { nullable: true }) email: string | null;
@@ -51,7 +51,7 @@ export class SupportRequestOutput {
 
 @ObjectType()
 export class SupportRequestConnection {
-  @Field(() => [SupportRequestOutput]) nodes: SupportRequestOutput[];
+  @Field(() => [SupportRequestModel]) nodes: SupportRequestModel[];
   @Field(() => String, { nullable: true }) endCursor: string | null;
   @Field() hasNextPage: boolean;
   @Field(() => Int) totalCount: number;

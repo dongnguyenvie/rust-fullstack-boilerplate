@@ -2,8 +2,8 @@ import { Field, InputType, Int, ObjectType } from '@nestjs/graphql';
 import { IsDate, IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min } from 'class-validator';
 import { SubscriptionTier } from '@repo/core';
 
-@ObjectType()
-export class PromoCodeOutput {
+@ObjectType('PromoCode')
+export class PromoCodeModel {
   @Field() id: string;
   @Field() code: string;
   @Field(() => SubscriptionTier) plan: SubscriptionTier;

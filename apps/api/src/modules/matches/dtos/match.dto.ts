@@ -2,8 +2,8 @@ import { Field, ID, Int, ObjectType } from '@nestjs/graphql';
 import { PublicProfile } from '../../profiles/dtos/profile.dto';
 
 /** MAT-10 "It's a match" payload and one row of the match list. */
-@ObjectType()
-export class MatchOutput {
+@ObjectType('Match')
+export class MatchModel {
   @Field(() => ID) id: string;
   @Field(() => PublicProfile) other: PublicProfile;
   @Field(() => Date) createdAt: Date;
@@ -19,7 +19,7 @@ export class MatchOutput {
 
 @ObjectType()
 export class MatchPage {
-  @Field(() => [MatchOutput]) items: MatchOutput[];
+  @Field(() => [MatchModel]) items: MatchModel[];
   /** Pass back as `after`; null on the last page. */
   @Field(() => String, { nullable: true }) nextCursor: string | null;
 }

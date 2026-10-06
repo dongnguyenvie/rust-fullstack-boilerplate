@@ -1,16 +1,6 @@
-/** Opaque cursors; a malformed one restarts the list. */
-function encode(value: unknown): string {
-  return Buffer.from(JSON.stringify(value)).toString('base64url');
-}
+import { encodeCursor, tryDecodeCursor } from '@modules/@shared/pagination/cursor';
 
-function decode<T>(raw: string | null | undefined): T | null {
-  if (!raw) return null;
-  try {
-    return JSON.parse(Buffer.from(raw, 'base64url').toString('utf8')) as T;
-  } catch {
-    return null;
-  }
-}
+// Opaque cursors; a malformed one restarts the list (tryDecodeCursor returns null).
 
 export interface MatchCursor {
   /** ISO time of the last match on the previous page. */
@@ -19,11 +9,11 @@ export interface MatchCursor {
 }
 
 export function encodeMatchCursor(cursor: MatchCursor): string {
-  return encode(cursor);
+  return encodeCursor(cursor);
 }
 
 export function decodeMatchCursor(raw?: string | null): { createdAt: Date; id: string } | null {
-  const value = decode<Partial<MatchCursor>>(raw);
+  const value = tryDecodeCursor<MatchCursor>(raw);
   const createdAt = value?.t ? new Date(value.t) : null;
   if (!createdAt || Number.isNaN(createdAt.getTime()) || typeof value?.id !== 'string') return null;
   return { createdAt, id: value.id };
@@ -37,11 +27,11 @@ export interface LikesCursor {
 }
 
 export function encodeLikesCursor(cursor: LikesCursor): string {
-  return encode(cursor);
+  return encodeCursor(cursor);
 }
 
 export function decodeLikesCursor(raw?: string | null): { rank: number; likedAt: Date; id: string } | null {
-  const value = decode<Partial<LikesCursor>>(raw);
+  const value = tryDecodeCursor<LikesCursor>(raw);
   const likedAt = value?.t ? new Date(value.t) : null;
   if (!likedAt || Number.isNaN(likedAt.getTime()) || typeof value?.id !== 'string') return null;
   return { rank: typeof value.s === 'number' ? value.s : 0, likedAt, id: value.id };

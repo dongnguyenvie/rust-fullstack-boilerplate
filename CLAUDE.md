@@ -39,6 +39,18 @@ being removed. Never copy booking logic back in.
   shared UI in `apps/mobile/src/components/ui/` (React Native Reusables).
 - UI text is never hard-coded: EN and VI translation keys, default locale EN.
 
+## GraphQL naming
+
+Full rules: `apps/specs/specs/heart-flint/engineering.md` (ENG-58..66).
+
+- Root operation `fooBar(input: FooBarInput!): FooBarOutput`; files `dtos/foo-bar.input.ts` / `foo-bar.output.ts`.
+  Payloads use named fields (`{ message }`, `{ ok }`), pages are `{ data, pageInfo }`. No `@deprecated` aliases.
+- `Output` is only for root payloads; entity types use the plain noun (`Match`). A class that collides with a Prisma
+  type is `MatchModel` with `@ObjectType('Match')`.
+- Staff-only operations start with `admin`. Paging uses `paginate()` and `encodeCursor` / `decodeCursor` from `@shared/pagination`.
+- Clients never send GraphQL as a string: use a codegen document (`print()` it in server routes).
+- `pnpm check:dto` lists operations that break the convention (not part of `typecheck:all` until the rename tickets land).
+
 ## Speed rules (MVP phase)
 
 - No tests, no `build`. The only gate is typecheck of the apps you touched:

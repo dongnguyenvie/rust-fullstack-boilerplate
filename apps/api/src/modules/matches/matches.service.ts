@@ -9,7 +9,7 @@ import { BLOCK_CHECKER, ProfilesService, type BlockChecker } from '@modules/prof
 import { PhotosService } from '@modules/photos';
 import { ENTITLEMENT_SERVICE, type EntitlementService } from '@modules/subscriptions/entitlements';
 import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.constants';
-import { LikePreview, LikesYouOutput, LikesYouProfile, MatchOutput, MatchPage } from './dtos/match.dto';
+import { LikePreview, LikesYouOutput, LikesYouProfile, MatchModel, MatchPage } from './dtos/match.dto';
 import { LikesBlurService } from './likes-blur.service';
 import {
   decodeLikesCursor,
@@ -168,14 +168,14 @@ export class MatchesService implements OnModuleInit {
   // ---- reads -------------------------------------------------------------
 
   /** MAT-10 payload for `viewerId`; null when the other member is not visible to them. */
-  async toOutput(viewerId: string, match: Match): Promise<MatchOutput | null> {
+  async toOutput(viewerId: string, match: Match): Promise<MatchModel | null> {
     return (await this.toOutputs(viewerId, [match]))[0] ?? null;
   }
 
-  private async toOutputs(viewerId: string, rows: Match[]): Promise<MatchOutput[]> {
+  private async toOutputs(viewerId: string, rows: Match[]): Promise<MatchModel[]> {
     const otherOf = (m: Match) => (m.userLowId === viewerId ? m.userHighId : m.userLowId);
     const profiles = await this.profiles.publicProfiles(viewerId, rows.map(otherOf));
-    const items: MatchOutput[] = [];
+    const items: MatchModel[] = [];
     for (const m of rows) {
       const other = profiles.get(otherOf(m));
       if (other) {
@@ -202,14 +202,14 @@ export class MatchesService implements OnModuleInit {
     return match;
   }
 
-  async matchOutput(viewerId: string, matchId: string): Promise<MatchOutput> {
+  async matchOutput(viewerId: string, matchId: string): Promise<MatchModel> {
     const output = await this.toOutput(viewerId, await this.activeMatch(viewerId, matchId));
     if (!output) throw new MatchError(MatchErrorCode.NOT_FOUND);
     return output;
   }
 
   /** MAT-12: unseen active matches, newest first; the client replays the first 3 on app open. */
-  async unseen(viewerId: string, first = UNSEEN_MATCHES_MAX): Promise<MatchOutput[]> {
+  async unseen(viewerId: string, first = UNSEEN_MATCHES_MAX): Promise<MatchModel[]> {
     const size = Math.min(Math.max(Math.trunc(first) || UNSEEN_MATCHES_MAX, 1), UNSEEN_MATCHES_MAX);
     const rows = await this.prisma.match.findMany({
       where: {

@@ -81,7 +81,7 @@ type Documents = {
     "\n  query LegalDocument($type: LegalDocumentType!, $locale: LegalLocale!) {\n    legalDocument(type: $type, locale: $locale) {\n      id\n      type\n      locale\n      version\n      publishedAt\n      content\n    }\n  }\n": typeof types.LegalDocumentDocument,
     "\n  query LegalVersions {\n    legalDocumentVersions {\n      type\n      version\n      publishedAt\n    }\n  }\n": typeof types.LegalVersionsDocument,
     "\n  fragment MatchProfileFields on PublicProfile {\n    userId\n    firstName\n    age\n    distanceKm\n    passportPlace {\n      id\n      name\n      countryName\n    }\n    gender\n    photos {\n      id\n      url\n    }\n    bio\n    interests\n    jobTitle\n    company\n    school\n    heightCm\n    lookingFor\n    smoking\n    drinking\n    workout\n    pets\n    diet\n    zodiac\n    religion\n    recentlyActive\n    verified\n    prompts {\n      key\n      answer\n    }\n    video {\n      id\n      url\n      durationMs\n      width\n      height\n    }\n    spotify {\n      topArtists {\n        id\n        name\n        imageUrl\n        spotifyUrl\n      }\n      anthem {\n        id\n        title\n        artists\n        imageUrl\n        spotifyUrl\n      }\n    }\n  }\n": typeof types.MatchProfileFieldsFragmentDoc,
-    "\n  fragment MatchFields on MatchOutput {\n    id\n    createdAt\n    isSuperLike\n    isNew\n    expiresAt\n    canExtend\n    conversationId\n    unreadCount\n    lastMessage {\n      id\n    }\n    other {\n      ...MatchProfileFields\n    }\n  }\n": typeof types.MatchFieldsFragmentDoc,
+    "\n  fragment MatchFields on Match {\n    id\n    createdAt\n    isSuperLike\n    isNew\n    expiresAt\n    canExtend\n    conversationId\n    unreadCount\n    lastMessage {\n      id\n    }\n    other {\n      ...MatchProfileFields\n    }\n  }\n": typeof types.MatchFieldsFragmentDoc,
     "\n  query UnseenMatches {\n    unseenMatches {\n      ...MatchFields\n    }\n  }\n": typeof types.UnseenMatchesDocument,
     "\n  mutation MarkMatchSeen($matchId: ID!) {\n    markMatchSeen(matchId: $matchId)\n  }\n": typeof types.MarkMatchSeenDocument,
     "\n  query Matches($first: Int!, $after: String) {\n    matches(first: $first, after: $after) {\n      items {\n        ...MatchFields\n      }\n      nextCursor\n    }\n  }\n": typeof types.MatchesDocument,
@@ -105,18 +105,18 @@ type Documents = {
     "\n  mutation ConfirmBirthday($input: ConfirmBirthdayInput!) {\n    confirmBirthday(input: $input) {\n      ...OnboardingMeFields\n    }\n  }\n": typeof types.ConfirmBirthdayDocument,
     "\n  mutation UpdateLocation($input: UpdateLocationInput!) {\n    updateLocation(input: $input) {\n      ...OnboardingMeFields\n    }\n  }\n": typeof types.UpdateLocationDocument,
     "\n  mutation CompleteOnboarding {\n    completeOnboarding {\n      ...OnboardingMeFields\n    }\n  }\n": typeof types.CompleteOnboardingDocument,
-    "\n  fragment PhotoFields on PhotoOutput {\n    id\n    url\n    position\n    width\n    height\n    moderationStatus\n  }\n": typeof types.PhotoFieldsFragmentDoc,
+    "\n  fragment PhotoFields on Photo {\n    id\n    url\n    position\n    width\n    height\n    moderationStatus\n  }\n": typeof types.PhotoFieldsFragmentDoc,
     "\n  query MyPhotos {\n    myPhotos {\n      data {\n        ...PhotoFields\n      }\n    }\n  }\n": typeof types.MyPhotosDocument,
     "\n  mutation CreatePhotoUpload($input: CreatePhotoUploadInput!) {\n    createPhotoUpload(input: $input) {\n      data {\n        uploadId\n        uploadUrl\n      }\n    }\n  }\n": typeof types.CreatePhotoUploadDocument,
     "\n  mutation ConfirmPhotoUpload($input: ConfirmPhotoUploadInput!) {\n    confirmPhotoUpload(input: $input) {\n      data {\n        ...PhotoFields\n      }\n    }\n  }\n": typeof types.ConfirmPhotoUploadDocument,
     "\n  mutation DeletePhoto($input: PhotoIdInput!) {\n    deletePhoto(input: $input)\n  }\n": typeof types.DeletePhotoDocument,
     "\n  mutation ReorderPhotos($input: ReorderPhotosInput!) {\n    reorderPhotos(input: $input) {\n      data {\n        ...PhotoFields\n      }\n    }\n  }\n": typeof types.ReorderPhotosDocument,
-    "\n  fragment MyVideoFields on ProfileVideoOutput {\n    id\n    url\n    durationMs\n    width\n    height\n    contentType\n    sizeBytes\n    moderationStatus\n    rejectionReason\n    createdAt\n  }\n": typeof types.MyVideoFieldsFragmentDoc,
+    "\n  fragment MyVideoFields on ProfileVideo {\n    id\n    url\n    durationMs\n    width\n    height\n    contentType\n    sizeBytes\n    moderationStatus\n    rejectionReason\n    createdAt\n  }\n": typeof types.MyVideoFieldsFragmentDoc,
     "\n  query MyVideo {\n    myVideo {\n      data {\n        ...MyVideoFields\n      }\n    }\n  }\n": typeof types.MyVideoDocument,
     "\n  mutation CreateVideoUpload($input: CreateVideoUploadInput!) {\n    createVideoUpload(input: $input) {\n      data {\n        uploadId\n        uploadUrl\n        expiresAt\n      }\n    }\n  }\n": typeof types.CreateVideoUploadDocument,
     "\n  mutation ConfirmVideoUpload($input: ConfirmVideoUploadInput!) {\n    confirmVideoUpload(input: $input) {\n      data {\n        ...MyVideoFields\n      }\n    }\n  }\n": typeof types.ConfirmVideoUploadDocument,
     "\n  mutation DeleteVideo {\n    deleteVideo\n  }\n": typeof types.DeleteVideoDocument,
-    "\n  fragment SpotifyTrackFields on SpotifyTrackOutput {\n    id\n    title\n    artists\n    imageUrl\n    previewUrl\n    spotifyUrl\n  }\n": typeof types.SpotifyTrackFieldsFragmentDoc,
+    "\n  fragment SpotifyTrackFields on SpotifyTrack {\n    id\n    title\n    artists\n    imageUrl\n    previewUrl\n    spotifyUrl\n  }\n": typeof types.SpotifyTrackFieldsFragmentDoc,
     "\n  fragment MySpotifyFields on MySpotify {\n    displayName\n    connectedAt\n    topArtists {\n      id\n      name\n      imageUrl\n      spotifyUrl\n    }\n    anthem {\n      ...SpotifyTrackFields\n    }\n  }\n": typeof types.MySpotifyFieldsFragmentDoc,
     "\n  query MyConnectedAccounts {\n    myConnectedAccounts {\n      spotify {\n        ...MySpotifyFields\n      }\n    }\n  }\n": typeof types.MyConnectedAccountsDocument,
     "\n  mutation ConnectSpotify($input: ConnectSpotifyInput!) {\n    connectSpotify(input: $input) {\n      url\n    }\n  }\n": typeof types.ConnectSpotifyDocument,
@@ -144,6 +144,7 @@ type Documents = {
     "\n  mutation ReportUser($input: ReportUserInput!) {\n    reportUser(input: $input)\n  }\n": typeof types.ReportUserDocument,
     "\n  query ReportableContacts {\n    reportableContacts {\n      userId\n      matchId\n      firstName\n      matchedAt\n      endedAt\n      photo {\n        id\n        url\n      }\n    }\n  }\n": typeof types.ReportableContactsDocument,
     "\n  mutation SignOut {\n    signOut\n  }\n": typeof types.SignOutDocument,
+    "\n  mutation RefreshSession($input: RefreshSessionInput!) {\n    refreshSession(input: $input) {\n      accessToken\n      refreshToken\n      needsConsent\n      user {\n        id\n        email\n        name\n        status\n      }\n    }\n  }\n": typeof types.RefreshSessionDocument,
     "\n  query SettingsMe {\n    me {\n      id\n      email\n      locale\n    }\n    myIdentities {\n      id\n      provider\n      email\n      phone\n      createdAt\n    }\n  }\n": typeof types.SettingsMeDocument,
     "\n  mutation UpdateLocale($input: UpdateLocaleInput!) {\n    updateLocale(input: $input) {\n      id\n      locale\n    }\n  }\n": typeof types.UpdateLocaleDocument,
     "\n  mutation RequestEmailChange($input: RequestEmailChangeInput!) {\n    requestEmailChange(input: $input) {\n      expiresAt\n      resendAvailableAt\n    }\n  }\n": typeof types.RequestEmailChangeDocument,
@@ -247,7 +248,7 @@ const documents: Documents = {
     "\n  query LegalDocument($type: LegalDocumentType!, $locale: LegalLocale!) {\n    legalDocument(type: $type, locale: $locale) {\n      id\n      type\n      locale\n      version\n      publishedAt\n      content\n    }\n  }\n": types.LegalDocumentDocument,
     "\n  query LegalVersions {\n    legalDocumentVersions {\n      type\n      version\n      publishedAt\n    }\n  }\n": types.LegalVersionsDocument,
     "\n  fragment MatchProfileFields on PublicProfile {\n    userId\n    firstName\n    age\n    distanceKm\n    passportPlace {\n      id\n      name\n      countryName\n    }\n    gender\n    photos {\n      id\n      url\n    }\n    bio\n    interests\n    jobTitle\n    company\n    school\n    heightCm\n    lookingFor\n    smoking\n    drinking\n    workout\n    pets\n    diet\n    zodiac\n    religion\n    recentlyActive\n    verified\n    prompts {\n      key\n      answer\n    }\n    video {\n      id\n      url\n      durationMs\n      width\n      height\n    }\n    spotify {\n      topArtists {\n        id\n        name\n        imageUrl\n        spotifyUrl\n      }\n      anthem {\n        id\n        title\n        artists\n        imageUrl\n        spotifyUrl\n      }\n    }\n  }\n": types.MatchProfileFieldsFragmentDoc,
-    "\n  fragment MatchFields on MatchOutput {\n    id\n    createdAt\n    isSuperLike\n    isNew\n    expiresAt\n    canExtend\n    conversationId\n    unreadCount\n    lastMessage {\n      id\n    }\n    other {\n      ...MatchProfileFields\n    }\n  }\n": types.MatchFieldsFragmentDoc,
+    "\n  fragment MatchFields on Match {\n    id\n    createdAt\n    isSuperLike\n    isNew\n    expiresAt\n    canExtend\n    conversationId\n    unreadCount\n    lastMessage {\n      id\n    }\n    other {\n      ...MatchProfileFields\n    }\n  }\n": types.MatchFieldsFragmentDoc,
     "\n  query UnseenMatches {\n    unseenMatches {\n      ...MatchFields\n    }\n  }\n": types.UnseenMatchesDocument,
     "\n  mutation MarkMatchSeen($matchId: ID!) {\n    markMatchSeen(matchId: $matchId)\n  }\n": types.MarkMatchSeenDocument,
     "\n  query Matches($first: Int!, $after: String) {\n    matches(first: $first, after: $after) {\n      items {\n        ...MatchFields\n      }\n      nextCursor\n    }\n  }\n": types.MatchesDocument,
@@ -271,18 +272,18 @@ const documents: Documents = {
     "\n  mutation ConfirmBirthday($input: ConfirmBirthdayInput!) {\n    confirmBirthday(input: $input) {\n      ...OnboardingMeFields\n    }\n  }\n": types.ConfirmBirthdayDocument,
     "\n  mutation UpdateLocation($input: UpdateLocationInput!) {\n    updateLocation(input: $input) {\n      ...OnboardingMeFields\n    }\n  }\n": types.UpdateLocationDocument,
     "\n  mutation CompleteOnboarding {\n    completeOnboarding {\n      ...OnboardingMeFields\n    }\n  }\n": types.CompleteOnboardingDocument,
-    "\n  fragment PhotoFields on PhotoOutput {\n    id\n    url\n    position\n    width\n    height\n    moderationStatus\n  }\n": types.PhotoFieldsFragmentDoc,
+    "\n  fragment PhotoFields on Photo {\n    id\n    url\n    position\n    width\n    height\n    moderationStatus\n  }\n": types.PhotoFieldsFragmentDoc,
     "\n  query MyPhotos {\n    myPhotos {\n      data {\n        ...PhotoFields\n      }\n    }\n  }\n": types.MyPhotosDocument,
     "\n  mutation CreatePhotoUpload($input: CreatePhotoUploadInput!) {\n    createPhotoUpload(input: $input) {\n      data {\n        uploadId\n        uploadUrl\n      }\n    }\n  }\n": types.CreatePhotoUploadDocument,
     "\n  mutation ConfirmPhotoUpload($input: ConfirmPhotoUploadInput!) {\n    confirmPhotoUpload(input: $input) {\n      data {\n        ...PhotoFields\n      }\n    }\n  }\n": types.ConfirmPhotoUploadDocument,
     "\n  mutation DeletePhoto($input: PhotoIdInput!) {\n    deletePhoto(input: $input)\n  }\n": types.DeletePhotoDocument,
     "\n  mutation ReorderPhotos($input: ReorderPhotosInput!) {\n    reorderPhotos(input: $input) {\n      data {\n        ...PhotoFields\n      }\n    }\n  }\n": types.ReorderPhotosDocument,
-    "\n  fragment MyVideoFields on ProfileVideoOutput {\n    id\n    url\n    durationMs\n    width\n    height\n    contentType\n    sizeBytes\n    moderationStatus\n    rejectionReason\n    createdAt\n  }\n": types.MyVideoFieldsFragmentDoc,
+    "\n  fragment MyVideoFields on ProfileVideo {\n    id\n    url\n    durationMs\n    width\n    height\n    contentType\n    sizeBytes\n    moderationStatus\n    rejectionReason\n    createdAt\n  }\n": types.MyVideoFieldsFragmentDoc,
     "\n  query MyVideo {\n    myVideo {\n      data {\n        ...MyVideoFields\n      }\n    }\n  }\n": types.MyVideoDocument,
     "\n  mutation CreateVideoUpload($input: CreateVideoUploadInput!) {\n    createVideoUpload(input: $input) {\n      data {\n        uploadId\n        uploadUrl\n        expiresAt\n      }\n    }\n  }\n": types.CreateVideoUploadDocument,
     "\n  mutation ConfirmVideoUpload($input: ConfirmVideoUploadInput!) {\n    confirmVideoUpload(input: $input) {\n      data {\n        ...MyVideoFields\n      }\n    }\n  }\n": types.ConfirmVideoUploadDocument,
     "\n  mutation DeleteVideo {\n    deleteVideo\n  }\n": types.DeleteVideoDocument,
-    "\n  fragment SpotifyTrackFields on SpotifyTrackOutput {\n    id\n    title\n    artists\n    imageUrl\n    previewUrl\n    spotifyUrl\n  }\n": types.SpotifyTrackFieldsFragmentDoc,
+    "\n  fragment SpotifyTrackFields on SpotifyTrack {\n    id\n    title\n    artists\n    imageUrl\n    previewUrl\n    spotifyUrl\n  }\n": types.SpotifyTrackFieldsFragmentDoc,
     "\n  fragment MySpotifyFields on MySpotify {\n    displayName\n    connectedAt\n    topArtists {\n      id\n      name\n      imageUrl\n      spotifyUrl\n    }\n    anthem {\n      ...SpotifyTrackFields\n    }\n  }\n": types.MySpotifyFieldsFragmentDoc,
     "\n  query MyConnectedAccounts {\n    myConnectedAccounts {\n      spotify {\n        ...MySpotifyFields\n      }\n    }\n  }\n": types.MyConnectedAccountsDocument,
     "\n  mutation ConnectSpotify($input: ConnectSpotifyInput!) {\n    connectSpotify(input: $input) {\n      url\n    }\n  }\n": types.ConnectSpotifyDocument,
@@ -310,6 +311,7 @@ const documents: Documents = {
     "\n  mutation ReportUser($input: ReportUserInput!) {\n    reportUser(input: $input)\n  }\n": types.ReportUserDocument,
     "\n  query ReportableContacts {\n    reportableContacts {\n      userId\n      matchId\n      firstName\n      matchedAt\n      endedAt\n      photo {\n        id\n        url\n      }\n    }\n  }\n": types.ReportableContactsDocument,
     "\n  mutation SignOut {\n    signOut\n  }\n": types.SignOutDocument,
+    "\n  mutation RefreshSession($input: RefreshSessionInput!) {\n    refreshSession(input: $input) {\n      accessToken\n      refreshToken\n      needsConsent\n      user {\n        id\n        email\n        name\n        status\n      }\n    }\n  }\n": types.RefreshSessionDocument,
     "\n  query SettingsMe {\n    me {\n      id\n      email\n      locale\n    }\n    myIdentities {\n      id\n      provider\n      email\n      phone\n      createdAt\n    }\n  }\n": types.SettingsMeDocument,
     "\n  mutation UpdateLocale($input: UpdateLocaleInput!) {\n    updateLocale(input: $input) {\n      id\n      locale\n    }\n  }\n": types.UpdateLocaleDocument,
     "\n  mutation RequestEmailChange($input: RequestEmailChangeInput!) {\n    requestEmailChange(input: $input) {\n      expiresAt\n      resendAvailableAt\n    }\n  }\n": types.RequestEmailChangeDocument,
@@ -631,7 +633,7 @@ export function graphql(source: "\n  fragment MatchProfileFields on PublicProfil
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  fragment MatchFields on MatchOutput {\n    id\n    createdAt\n    isSuperLike\n    isNew\n    expiresAt\n    canExtend\n    conversationId\n    unreadCount\n    lastMessage {\n      id\n    }\n    other {\n      ...MatchProfileFields\n    }\n  }\n"): (typeof documents)["\n  fragment MatchFields on MatchOutput {\n    id\n    createdAt\n    isSuperLike\n    isNew\n    expiresAt\n    canExtend\n    conversationId\n    unreadCount\n    lastMessage {\n      id\n    }\n    other {\n      ...MatchProfileFields\n    }\n  }\n"];
+export function graphql(source: "\n  fragment MatchFields on Match {\n    id\n    createdAt\n    isSuperLike\n    isNew\n    expiresAt\n    canExtend\n    conversationId\n    unreadCount\n    lastMessage {\n      id\n    }\n    other {\n      ...MatchProfileFields\n    }\n  }\n"): (typeof documents)["\n  fragment MatchFields on Match {\n    id\n    createdAt\n    isSuperLike\n    isNew\n    expiresAt\n    canExtend\n    conversationId\n    unreadCount\n    lastMessage {\n      id\n    }\n    other {\n      ...MatchProfileFields\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -727,7 +729,7 @@ export function graphql(source: "\n  mutation CompleteOnboarding {\n    complete
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  fragment PhotoFields on PhotoOutput {\n    id\n    url\n    position\n    width\n    height\n    moderationStatus\n  }\n"): (typeof documents)["\n  fragment PhotoFields on PhotoOutput {\n    id\n    url\n    position\n    width\n    height\n    moderationStatus\n  }\n"];
+export function graphql(source: "\n  fragment PhotoFields on Photo {\n    id\n    url\n    position\n    width\n    height\n    moderationStatus\n  }\n"): (typeof documents)["\n  fragment PhotoFields on Photo {\n    id\n    url\n    position\n    width\n    height\n    moderationStatus\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -751,7 +753,7 @@ export function graphql(source: "\n  mutation ReorderPhotos($input: ReorderPhoto
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  fragment MyVideoFields on ProfileVideoOutput {\n    id\n    url\n    durationMs\n    width\n    height\n    contentType\n    sizeBytes\n    moderationStatus\n    rejectionReason\n    createdAt\n  }\n"): (typeof documents)["\n  fragment MyVideoFields on ProfileVideoOutput {\n    id\n    url\n    durationMs\n    width\n    height\n    contentType\n    sizeBytes\n    moderationStatus\n    rejectionReason\n    createdAt\n  }\n"];
+export function graphql(source: "\n  fragment MyVideoFields on ProfileVideo {\n    id\n    url\n    durationMs\n    width\n    height\n    contentType\n    sizeBytes\n    moderationStatus\n    rejectionReason\n    createdAt\n  }\n"): (typeof documents)["\n  fragment MyVideoFields on ProfileVideo {\n    id\n    url\n    durationMs\n    width\n    height\n    contentType\n    sizeBytes\n    moderationStatus\n    rejectionReason\n    createdAt\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -771,7 +773,7 @@ export function graphql(source: "\n  mutation DeleteVideo {\n    deleteVideo\n  
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  fragment SpotifyTrackFields on SpotifyTrackOutput {\n    id\n    title\n    artists\n    imageUrl\n    previewUrl\n    spotifyUrl\n  }\n"): (typeof documents)["\n  fragment SpotifyTrackFields on SpotifyTrackOutput {\n    id\n    title\n    artists\n    imageUrl\n    previewUrl\n    spotifyUrl\n  }\n"];
+export function graphql(source: "\n  fragment SpotifyTrackFields on SpotifyTrack {\n    id\n    title\n    artists\n    imageUrl\n    previewUrl\n    spotifyUrl\n  }\n"): (typeof documents)["\n  fragment SpotifyTrackFields on SpotifyTrack {\n    id\n    title\n    artists\n    imageUrl\n    previewUrl\n    spotifyUrl\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -880,6 +882,10 @@ export function graphql(source: "\n  query ReportableContacts {\n    reportableC
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation SignOut {\n    signOut\n  }\n"): (typeof documents)["\n  mutation SignOut {\n    signOut\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation RefreshSession($input: RefreshSessionInput!) {\n    refreshSession(input: $input) {\n      accessToken\n      refreshToken\n      needsConsent\n      user {\n        id\n        email\n        name\n        status\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation RefreshSession($input: RefreshSessionInput!) {\n    refreshSession(input: $input) {\n      accessToken\n      refreshToken\n      needsConsent\n      user {\n        id\n        email\n        name\n        status\n      }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

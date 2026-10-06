@@ -13,7 +13,7 @@ import {
   CloseSupportRequestInput,
   SubmitSupportRequestInput,
   SupportRequestConnection,
-  SupportRequestOutput,
+  SupportRequestModel,
   SupportRequestsFilterInput,
 } from './dtos/support.dto';
 import { OptionalMemberAuthGuard } from './optional-member-auth.guard';
@@ -29,12 +29,12 @@ export class SupportResolver {
 
   /** Signed-in (app) or anonymous (website form); limited per member, or per IP when anonymous (APP-18). */
   @UseGuards(OptionalMemberAuthGuard)
-  @Mutation(() => SupportRequestOutput)
+  @Mutation(() => SupportRequestModel)
   async submitSupportRequest(
     @CurrentUser() user: MemberPrincipal | undefined,
     @Args('input') input: SubmitSupportRequestInput,
     @ClientMetaParam() meta: ClientMeta,
-  ): Promise<SupportRequestOutput> {
+  ): Promise<SupportRequestModel> {
     const subject = user ? `user:${user.id}` : `ip:${meta.ip ?? 'unknown'}`;
     const key = `rl:support.submit:${hashToMd5(subject)}`;
     const allowed = await this.rateLimiter.consume(key, SUPPORT_RATE_LIMIT.max, SUPPORT_RATE_LIMIT.windowSeconds);
@@ -51,12 +51,12 @@ export class SupportResolver {
   }
 
   @PoliciesGuard({ permissions: [PermissionKey.SUPPORT_REPLY] })
-  @Mutation(() => SupportRequestOutput)
+  @Mutation(() => SupportRequestModel)
   closeSupportRequest(
     @CurrentUser() user: { id: string },
     @Args('input') input: CloseSupportRequestInput,
     @ClientMetaParam() meta: ClientMeta,
-  ): Promise<SupportRequestOutput> {
+  ): Promise<SupportRequestModel> {
     return this.support.close(user.id, input, meta);
   }
 }

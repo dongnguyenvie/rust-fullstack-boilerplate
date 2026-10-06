@@ -25,8 +25,8 @@ export class PhotoUploadOutput {
   @Field(() => Date) expiresAt: Date;
 }
 
-export const PhotoUploadDataOutput = createDataOutput(PhotoUploadOutput, 'PhotoUploadDataOutput');
-export type PhotoUploadDataOutput = InstanceType<typeof PhotoUploadDataOutput>;
+export const MediaUpload = createDataOutput(PhotoUploadOutput, 'MediaUpload');
+export type MediaUpload = InstanceType<typeof MediaUpload>;
 
 @InputType()
 export class ConfirmPhotoUploadInput {

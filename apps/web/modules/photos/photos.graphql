@@ -1,4 +1,4 @@
-fragment MyPhoto on PhotoOutput {
+fragment MyPhoto on Photo {
   id
   url
   position

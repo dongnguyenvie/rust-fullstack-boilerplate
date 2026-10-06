@@ -29,7 +29,7 @@ mutation UpdateAppConfig($input: UpdateAppConfigInput!) {
   }
 }
 
-fragment AdminLegalDocumentFields on LegalDocumentOutput {
+fragment AdminLegalDocumentFields on LegalDocument {
   id
   type
   locale
@@ -50,7 +50,7 @@ mutation PublishLegalDocument($input: PublishLegalDocumentInput!) {
   }
 }
 
-fragment SupportRequestFields on SupportRequestOutput {
+fragment SupportRequestFields on SupportRequest {
   id
   category
   status

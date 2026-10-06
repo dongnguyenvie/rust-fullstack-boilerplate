@@ -9,7 +9,7 @@ import { CodeAttemptsService } from '../code-attempts.service';
 import { EntitlementGrantsService } from '../entitlement-grants.service';
 import { SubscriptionEntitlementService } from '../entitlements';
 import { SubscriptionError } from '../subscriptions.errors';
-import { CreatePromoCodeInput, PromoCodeOutput } from './promo-code.dto';
+import { CreatePromoCodeInput, PromoCodeModel } from './promo-code.dto';
 
 const normalise = (code: string) => code.trim().toUpperCase();
 
@@ -71,12 +71,12 @@ export class PromoCodesService {
     await this.grants.announce(userId, before);
   }
 
-  async list(): Promise<PromoCodeOutput[]> {
+  async list(): Promise<PromoCodeModel[]> {
     const rows = await this.prisma.promoCode.findMany({ orderBy: { createdAt: 'desc' }, take: 200 });
     return rows.map(toOutput);
   }
 
-  async create(actorId: string, input: CreatePromoCodeInput, meta: ClientMeta): Promise<PromoCodeOutput> {
+  async create(actorId: string, input: CreatePromoCodeInput, meta: ClientMeta): Promise<PromoCodeModel> {
     const code = normalise(input.code);
     try {
       const row = await this.prisma.$transaction(async (tx) => {
@@ -114,7 +114,7 @@ export class PromoCodesService {
     }
   }
 
-  async setActive(actorId: string, id: string, active: boolean, meta: ClientMeta): Promise<PromoCodeOutput> {
+  async setActive(actorId: string, id: string, active: boolean, meta: ClientMeta): Promise<PromoCodeModel> {
     const row = await this.prisma.$transaction(async (tx) => {
       const updated = await tx.promoCode.update({ where: { id }, data: { active } });
       await this.audit.record(
@@ -135,7 +135,7 @@ export class PromoCodesService {
   }
 }
 
-function toOutput(row: Prisma.PromoCodeGetPayload<object>): PromoCodeOutput {
+function toOutput(row: Prisma.PromoCodeGetPayload<object>): PromoCodeModel {
   return {
     id: row.id,
     code: row.code,

@@ -5,3 +5,21 @@ export const SignOutMutation = graphql(`
     signOut
   }
 `);
+
+// Sent by `lib/graphql/refresh.ts` with a plain fetch (it runs inside the auth exchange, spec ACC-40),
+// so it is printed to a string there; the payload also refreshes the member snapshot (ACC-92).
+export const RefreshSessionMutation = graphql(`
+  mutation RefreshSession($input: RefreshSessionInput!) {
+    refreshSession(input: $input) {
+      accessToken
+      refreshToken
+      needsConsent
+      user {
+        id
+        email
+        name
+        status
+      }
+    }
+  }
+`);

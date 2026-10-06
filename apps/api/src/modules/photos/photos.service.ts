@@ -7,7 +7,7 @@ import { PrismaService } from '@core/prisma/prisma.service';
 import { S3Service } from '@core/s3/s3.service';
 import { storageKeys } from '@core/s3/storage-keys';
 import { FilesService } from '@modules/files/files.service';
-import { PhotoOutput } from './dtos/photo.dto';
+import { PhotoModel } from './dtos/photo.dto';
 import { CreatePhotoUploadInput, ConfirmPhotoUploadInput } from './dtos/photo-upload.dto';
 import { PHOTO_CONTENT_TYPES, PHOTO_EVENTS, PHOTO_MAX_BYTES, PHOTO_MIN_SIDE_PX, PHOTOS_MAX, PHOTOS_MIN, PhotoModerationStatus, type PhotoUploadedEvent } from './photos.constants';
 import { PhotoError } from './photos.errors';
@@ -60,7 +60,7 @@ export class PhotosService {
     return { uploadId: upload.file.id, uploadUrl: upload.uploadUrl, expiresAt: upload.expiresAt };
   }
 
-  async confirmUpload(userId: string, input: ConfirmPhotoUploadInput): Promise<PhotoOutput> {
+  async confirmUpload(userId: string, input: ConfirmPhotoUploadInput): Promise<PhotoModel> {
     if (Math.min(input.width, input.height) < PHOTO_MIN_SIDE_PX) {
       throw new PhotoError(PhotoErrorCode.PHOTO_INVALID, { minSidePx: PHOTO_MIN_SIDE_PX });
     }
@@ -124,7 +124,7 @@ export class PhotosService {
     return this.toDto(result.photo);
   }
 
-  async reorder(userId: string, photoIds: string[]): Promise<PhotoOutput[]> {
+  async reorder(userId: string, photoIds: string[]): Promise<PhotoModel[]> {
     return this.prisma.$transaction(async (tx) => {
       await this.lockMember(tx, userId);
       const current = await tx.photo.findMany({ where: { userId, deletedAt: null }, select: { id: true } });
@@ -200,7 +200,7 @@ export class PhotosService {
   }
 
   /** All of the owner's photos, every status, in order (PRO-25). */
-  async myPhotos(userId: string): Promise<PhotoOutput[]> {
+  async myPhotos(userId: string): Promise<PhotoModel[]> {
     const rows = await this.prisma.photo.findMany({
       where: { userId, deletedAt: null },
       orderBy: { position: 'asc' },
@@ -213,8 +213,8 @@ export class PhotosService {
    * position order, keyed by user id. Users without approved photos are absent
    * from the map. For profiles, discovery cards and match lists.
    */
-  async visiblePhotos(userIds: string[]): Promise<Map<string, PhotoOutput[]>> {
-    const result = new Map<string, PhotoOutput[]>();
+  async visiblePhotos(userIds: string[]): Promise<Map<string, PhotoModel[]>> {
+    const result = new Map<string, PhotoModel[]>();
     if (!userIds.length) return result;
     const rows = await this.prisma.photo.findMany({
       where: { userId: { in: userIds }, deletedAt: null, moderationStatus: PhotoModerationStatus.APPROVED },
@@ -229,7 +229,7 @@ export class PhotosService {
   }
 
   /** Short-lived signed GET URL, or `PHOTO_CDN_URL/<key>` when a CDN fronts the bucket. */
-  async url(photo: Pick<PhotoOutput, 'storageKey' | 'bucket'>): Promise<string> {
+  async url(photo: Pick<PhotoModel, 'storageKey' | 'bucket'>): Promise<string> {
     const cdn = this.config.get<string>('PHOTO_CDN_URL');
     if (cdn) {
       const encoded = photo.storageKey.split('/').map(encodeURIComponent).join('/');
@@ -265,7 +265,7 @@ export class PhotosService {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${key}))`;
   }
 
-  private toDto(row: Photo): PhotoOutput {
+  private toDto(row: Photo): PhotoModel {
     return {
       id: row.id,
       position: row.position,

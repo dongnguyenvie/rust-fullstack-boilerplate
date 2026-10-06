@@ -16,8 +16,8 @@ import {
   MySpotify,
   OAuthClient,
   PublicSpotify,
-  SpotifyArtistOutput,
-  SpotifyTrackOutput,
+  SpotifyArtistModel,
+  SpotifyTrackModel,
 } from './dtos/spotify.dto';
 
 const PROVIDER = 'SPOTIFY';
@@ -111,12 +111,12 @@ export class SpotifyService {
     return result;
   }
 
-  async topTracks(userId: string): Promise<SpotifyTrackOutput[]> {
+  async topTracks(userId: string): Promise<SpotifyTrackModel[]> {
     const token = await this.accessToken(userId);
     return (await this.call(() => this.api.topTracks(token, SPOTIFY_RULES.topTracks))).map(toTrackOutput);
   }
 
-  async searchTracks(userId: string, query: string): Promise<SpotifyTrackOutput[]> {
+  async searchTracks(userId: string, query: string): Promise<SpotifyTrackModel[]> {
     const token = await this.accessToken(userId);
     const q = query.trim();
     if (!q) return [];
@@ -267,12 +267,12 @@ export class SpotifyService {
 const artistUrl = (id: string) => `https://open.spotify.com/artist/${encodeURIComponent(id)}`;
 const trackUrl = (id: string) => `https://open.spotify.com/track/${encodeURIComponent(id)}`;
 
-function toArtists(json: Prisma.JsonValue): SpotifyArtistOutput[] {
+function toArtists(json: Prisma.JsonValue): SpotifyArtistModel[] {
   const list = Array.isArray(json) ? (json as unknown as SpotifyArtist[]) : [];
   return list.map((a) => ({ id: a.id, name: a.name, imageUrl: a.imageUrl ?? null, spotifyUrl: artistUrl(a.id) }));
 }
 
-function toTrackOutput(t: SpotifyTrack): SpotifyTrackOutput {
+function toTrackOutput(t: SpotifyTrack): SpotifyTrackModel {
   return {
     id: t.id,
     title: t.title,
@@ -283,7 +283,7 @@ function toTrackOutput(t: SpotifyTrack): SpotifyTrackOutput {
   };
 }
 
-function toAnthem(json: Prisma.JsonValue | null): SpotifyTrackOutput | null {
+function toAnthem(json: Prisma.JsonValue | null): SpotifyTrackModel | null {
   if (!json || typeof json !== 'object' || Array.isArray(json)) return null;
   return toTrackOutput(json as unknown as SpotifyTrack);
 }

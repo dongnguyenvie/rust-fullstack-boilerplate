@@ -1,4 +1,7 @@
+import type { TypedDocumentNode } from '@graphql-typed-document-node/core';
+import { print } from 'graphql';
 import { createError, deleteCookie, getCookie, getHeader, getRequestIP, setCookie, type H3Event } from 'h3';
+import type { SessionAuthPayloadFragment } from '~/graphql/graphql';
 import { resolveApiUrls } from '~/modules/graphql/api-url';
 import { errorCode, type GraphQLErrorLike } from '~/modules/graphql/graphql-errors';
 import type { ClientSession, SessionErrorData } from '../session-types';
@@ -15,17 +18,7 @@ const REFRESH_COOKIE = 'hf_refresh';
 const REFRESH_COOKIE_MAX_AGE = 30 * 24 * 60 * 60;
 
 /** `AuthPayload` (ACC-90), as far as the session routes read it. */
-export interface ApiAuthPayload {
-  accessToken: string;
-  refreshToken: string;
-  accessTokenExpiresAt: string;
-  user: { id: string; status: string };
-  isNewUser: boolean;
-  needsConsent: boolean;
-}
-
-export const AUTH_PAYLOAD_SELECTION =
-  'accessToken refreshToken accessTokenExpiresAt user { id status } isNewUser needsConsent';
+export type ApiAuthPayload = SessionAuthPayloadFragment;
 
 interface ApiConfig {
   public: { apiEndpoint?: unknown; useSsl?: unknown };
@@ -51,16 +44,16 @@ function forwardedHeaders(event: H3Event): Record<string, string> {
 }
 
 /**
- * Calls one API operation on behalf of the browser. A GraphQL error becomes an
+ * Calls one API operation (a codegen document, so a schema drift fails the typecheck) on behalf of the browser. A GraphQL error becomes an
  * h3 error with the API's status (401 for `UNAUTHENTICATED` / `SESSION_REVOKED`,
  * so the browser treats it as "signed out") and its domain code and extras in
  * `data`; an unreachable API is 502.
  */
-export async function callApi<T>(
+export async function callApi<T, V extends Record<string, unknown> = Record<string, never>>(
   event: H3Event,
   config: ApiConfig,
-  query: string,
-  variables: Record<string, unknown> = {},
+  document: TypedDocumentNode<T, V>,
+  variables?: V,
 ): Promise<T> {
   const { graphqlUrl } = resolveApiUrls(config.public.apiEndpoint, config.public.useSsl);
   let response: GraphQLResponse<T>;
@@ -68,7 +61,7 @@ export async function callApi<T>(
     response = await $fetch<GraphQLResponse<T>>(graphqlUrl, {
       method: 'POST',
       headers: forwardedHeaders(event),
-      body: { query, variables },
+      body: { query: print(document), variables: variables ?? {} },
       // The API answers GraphQL errors with 200 or 4xx bodies alike; read both.
       ignoreResponseError: true,
     });

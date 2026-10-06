@@ -5,6 +5,7 @@ import { PrismaService } from '@core/prisma/prisma.service';
 import { AdminAuditService } from '../admin/admin-audit.service';
 import { AdminAuditAction, AdminAuditEntity } from '../admin/admin-audit-vocabulary';
 import { FilesService } from '../files/files.service';
+import { decodeCursor, encodeCursor } from '@modules/@shared/pagination/cursor';
 import { SupportCategory, SupportRequestStatus } from './support.constants';
 import { SupportError } from './support.errors';
 import { SupportMailService } from './support-mail.service';
@@ -73,7 +74,7 @@ export class SupportService {
       ...(filter.status ? { status: filter.status } : {}),
       ...(filter.category ? { category: filter.category } : {}),
     };
-    const after = filter.after ? decodeCursor(filter.after) : null;
+    const after = filter.after ? decodeSupportCursor(filter.after) : null;
 
     const safety: Prisma.SupportRequestWhereInput = { category: SupportCategory.SAFETY };
     const rest: Prisma.SupportRequestWhereInput = { category: { not: SupportCategory.SAFETY } };
@@ -100,7 +101,7 @@ export class SupportService {
     const last = page.at(-1);
     return {
       nodes: await Promise.all(page.map(async (r) => toOutput(r.row, await this.attachmentUrl(r.row)))),
-      endCursor: last ? encodeCursor(last.group, last.row.id) : null,
+      endCursor: last ? encodeSupportCursor(last.group, last.row.id) : null,
       hasNextPage: rows.length > first,
       totalCount,
     };
@@ -162,16 +163,17 @@ export class SupportService {
 
 type SupportRequestGroup = 0 | 1;
 
-function encodeCursor(group: SupportRequestGroup, id: string): string {
-  return Buffer.from(`${group}:${id}`).toString('base64url');
+function encodeSupportCursor(group: SupportRequestGroup, id: string): string {
+  return encodeCursor({ g: group, id });
 }
 
-function decodeCursor(cursor: string): { group: SupportRequestGroup; id: string } {
-  const match = /^([01]):([0-9a-f-]{36})$/i.exec(Buffer.from(cursor, 'base64url').toString());
-  if (!match) {
-    throw new SupportError(SupportErrorCode.INVALID_CURSOR);
-  }
-  return { group: Number(match[1]) as SupportRequestGroup, id: match[2]! };
+function decodeSupportCursor(cursor: string): { group: SupportRequestGroup; id: string } {
+  const value = decodeCursor<{ g: SupportRequestGroup; id: string }>(
+    cursor,
+    (v): v is { g: SupportRequestGroup; id: string } =>
+      (v.g === 0 || v.g === 1) && typeof v.id === 'string' && /^[0-9a-f-]{36}$/i.test(v.id),
+  );
+  return { group: value.g, id: value.id };
 }
 
 function invalidAttachment() {

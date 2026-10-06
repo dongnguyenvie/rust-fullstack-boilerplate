@@ -51,7 +51,7 @@ fragment MatchProfileFields on PublicProfile {
   }
 }
 
-fragment MatchFields on MatchOutput {
+fragment MatchFields on Match {
   id
   conversationId
   createdAt

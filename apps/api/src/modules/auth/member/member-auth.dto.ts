@@ -101,7 +101,7 @@ export class RefreshSessionInput {
 }
 
 @ObjectType()
-export class EmailOtpChallenge {
+export class OtpChallenge {
   @Field() challengeId: string;
   @Field(() => Date) resendAvailableAt: Date;
 }

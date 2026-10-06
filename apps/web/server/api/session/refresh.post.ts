@@ -1,11 +1,10 @@
 import { createError, defineEventHandler, getHeader } from 'h3';
+import { SessionRefreshDocument } from '~/graphql/graphql';
 import {
-  AUTH_PAYLOAD_SELECTION,
   callApi,
   clearRefreshCookie,
   issueSession,
   readRefreshToken,
-  type ApiAuthPayload,
 } from '~/modules/session/server/session-api';
 
 /**
@@ -23,10 +22,10 @@ export default defineEventHandler(async (event) => {
   }
 
   try {
-    const result = await callApi<{ refreshSession: ApiAuthPayload }>(
+    const result = await callApi(
       event,
       useRuntimeConfig(event),
-      `mutation SessionRefresh($input: RefreshSessionInput!) { refreshSession(input: $input) { ${AUTH_PAYLOAD_SELECTION} } }`,
+      SessionRefreshDocument,
       { input: { refreshToken, deviceId } },
     );
     return issueSession(event, result.refreshSession);

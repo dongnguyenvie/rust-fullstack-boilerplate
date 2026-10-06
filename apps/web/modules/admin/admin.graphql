@@ -180,7 +180,7 @@ query AuditLog($filter: AuditLogFilterInput) {
   }
 }
 
-fragment AdminAccountFields on AdminAccountOutput {
+fragment AdminAccountFields on AdminAccount {
   id
   email
   role

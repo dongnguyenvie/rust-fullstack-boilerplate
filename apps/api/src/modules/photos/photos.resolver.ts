@@ -1,17 +1,17 @@
 import { Args, Mutation, Parent, Query, ResolveField, Resolver } from '@nestjs/graphql';
 import { CurrentUser } from '../@core/decorators/current-user.decorator';
 import { MemberGuard, type MemberPrincipal } from '../auth/guards/member-auth.guard';
-import { PhotoDataOutput, PhotoListOutput, PhotoOutput } from './dtos/photo.dto';
+import { PhotoDataOutput, PhotoListOutput, PhotoModel } from './dtos/photo.dto';
 import {
   ConfirmPhotoUploadInput,
   CreatePhotoUploadInput,
   PhotoIdInput,
-  PhotoUploadDataOutput,
+  MediaUpload,
   ReorderPhotosInput,
 } from './dtos/photo-upload.dto';
 import { PhotosService } from './photos.service';
 
-@Resolver(() => PhotoOutput)
+@Resolver(() => PhotoModel)
 export class PhotosResolver {
   constructor(private readonly photos: PhotosService) {}
 
@@ -24,11 +24,11 @@ export class PhotosResolver {
 
   /** Step 1: presigned PUT URL for a new photo (PRO-20, PRO-21). */
   @MemberGuard()
-  @Mutation(() => PhotoUploadDataOutput)
+  @Mutation(() => MediaUpload)
   async createPhotoUpload(
     @CurrentUser() user: MemberPrincipal,
     @Args('input') input: CreatePhotoUploadInput,
-  ): Promise<PhotoUploadDataOutput> {
+  ): Promise<MediaUpload> {
     return { data: await this.photos.createUpload(user.id, input) };
   }
 
@@ -59,7 +59,7 @@ export class PhotosResolver {
   }
 
   @ResolveField(() => String)
-  async url(@Parent() photo: PhotoOutput): Promise<string> {
+  async url(@Parent() photo: PhotoModel): Promise<string> {
     return this.photos.url(photo);
   }
 }

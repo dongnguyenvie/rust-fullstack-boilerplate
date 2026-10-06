@@ -2,8 +2,8 @@ import { Field, ID, Int, ObjectType } from '@nestjs/graphql';
 import { SwipeAction } from '@repo/core';
 import { PublicProfile } from '../../profiles/dtos/profile.dto';
 
-@ObjectType()
-export class SwipeOutput {
+@ObjectType('Swipe')
+export class SwipeModel {
   @Field(() => ID) id: string;
   @Field(() => ID) targetId: string;
   @Field(() => SwipeAction) action: SwipeAction;
@@ -36,7 +36,7 @@ export class SwipeLimits {
 
 @ObjectType()
 export class SwipeResult {
-  @Field(() => SwipeOutput) swipe: SwipeOutput;
+  @Field(() => SwipeModel) swipe: SwipeModel;
   /** Null for a pass, or when the other member has not liked back. */
   @Field(() => SwipeMatch, { nullable: true }) match: SwipeMatch | null;
   @Field(() => SwipeLimits) limits: SwipeLimits;
@@ -45,7 +45,7 @@ export class SwipeResult {
 @ObjectType()
 export class RewindResult {
   /** The swipe that was undone; the client puts that card back on top of its deck (DIS-50). */
-  @Field(() => SwipeOutput) swipe: SwipeOutput;
+  @Field(() => SwipeModel) swipe: SwipeModel;
   @Field(() => SwipeLimits) limits: SwipeLimits;
 }
 

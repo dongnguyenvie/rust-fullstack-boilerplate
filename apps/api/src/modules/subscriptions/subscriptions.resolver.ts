@@ -7,7 +7,7 @@ import { ClientMetaParam } from '../auth/decorators/client-meta.decorator';
 import type { ClientMeta } from '../auth/services/session.service';
 import { Balances, ConsumableProduct } from './consumables/consumable.dto';
 import { ConsumablesService } from './consumables/consumables.service';
-import { CreatePromoCodeInput, PromoCodeOutput } from './promo/promo-code.dto';
+import { CreatePromoCodeInput, PromoCodeModel } from './promo/promo-code.dto';
 import { PromoCodesService } from './promo/promo-codes.service';
 import { MyInvite } from './referrals/referral.dto';
 import { ReferralsService } from './referrals/referrals.service';
@@ -125,13 +125,13 @@ export class SubscriptionsResolver {
   }
 
   @PoliciesGuard({ permissions: [PermissionKey.APP_CONFIG_WRITE] })
-  @Query(() => [PromoCodeOutput])
+  @Query(() => [PromoCodeModel])
   adminPromoCodes() {
     return this.promoCodes.list();
   }
 
   @PoliciesGuard({ permissions: [PermissionKey.APP_CONFIG_WRITE] })
-  @Mutation(() => PromoCodeOutput)
+  @Mutation(() => PromoCodeModel)
   createPromoCode(
     @CurrentUser() user: { id: string },
     @Args('input') input: CreatePromoCodeInput,
@@ -141,7 +141,7 @@ export class SubscriptionsResolver {
   }
 
   @PoliciesGuard({ permissions: [PermissionKey.APP_CONFIG_WRITE] })
-  @Mutation(() => PromoCodeOutput)
+  @Mutation(() => PromoCodeModel)
   setPromoCodeActive(
     @CurrentUser() user: { id: string },
     @Args('id') id: string,

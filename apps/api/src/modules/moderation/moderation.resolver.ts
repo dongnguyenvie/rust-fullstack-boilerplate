@@ -8,12 +8,12 @@ import type { ClientMeta } from '../auth/services/session.service';
 import { ReportReason, ReportStatus, UserFlagType } from '../safety/safety.constants';
 import {
   AddBanEntryInput,
-  BanEntryOutput,
+  BanEntryModel,
   BanEntryPage,
   FlagQueueItem,
   FlagQueuePage,
   ModerateUserInput,
-  ModerationActionOutput,
+  ModerationActionModel,
   ModerationNotice,
   ModerationQueueCounts,
   PhotoQueueItem,
@@ -189,7 +189,7 @@ export class ModerationResolver {
 
   /** Warn, suspend, ban or restore from the user page; the permission depends on the type. */
   @PoliciesGuard()
-  @Mutation(() => ModerationActionOutput)
+  @Mutation(() => ModerationActionModel)
   moderateUser(
     @CurrentUser() user: StaffPrincipal,
     @Args('input') input: ModerateUserInput,
@@ -200,7 +200,7 @@ export class ModerationResolver {
   }
 
   @PoliciesGuard({ permissions: [PermissionKey.USER_READ] })
-  @Query(() => [ModerationActionOutput])
+  @Query(() => [ModerationActionModel])
   moderationActions(@Args('userId', { type: () => ID }) userId: string) {
     return this.actions.history(userId);
   }
@@ -217,7 +217,7 @@ export class ModerationResolver {
   }
 
   @PoliciesGuard({ permissions: [PermissionKey.BAN_LIST_WRITE] })
-  @Mutation(() => BanEntryOutput)
+  @Mutation(() => BanEntryModel)
   addBanEntry(
     @CurrentUser() user: StaffPrincipal,
     @Args('input') input: AddBanEntryInput,

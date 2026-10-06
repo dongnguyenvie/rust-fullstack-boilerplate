@@ -16,6 +16,7 @@
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
     "setup": "node scripts/setup.mjs",
     "check:docs": "node scripts/check-doc-anchors.mjs",
+    "check:dto": "pnpm --filter api schema:generate && pnpm --filter api check:dto",
     "typecheck:all": "pnpm --filter @repo/core build && pnpm --filter api typecheck && pnpm --filter web check-types && pnpm --filter mobile typecheck && pnpm --filter @repo/email check-types"
   },
   "devDependencies": {

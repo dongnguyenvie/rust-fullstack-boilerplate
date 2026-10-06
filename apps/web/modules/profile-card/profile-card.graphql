@@ -53,14 +53,14 @@ fragment DeckCardFields on DeckCard {
 }
 
 # PRO-165: links are built by the server from the Spotify id.
-fragment SpotifyArtistFields on SpotifyArtistOutput {
+fragment SpotifyArtistFields on SpotifyArtist {
   id
   name
   imageUrl
   spotifyUrl
 }
 
-fragment SpotifyTrackFields on SpotifyTrackOutput {
+fragment SpotifyTrackFields on SpotifyTrack {
   id
   title
   artists

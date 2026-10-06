@@ -9,7 +9,7 @@ import { ChatsService, toChatMessage } from './chats.service';
 import {
   ChatConversation,
   ChatMessage,
-  ChatPhotoUpload,
+  ChatMediaUpload,
   ConversationPage,
   ConversationReadReceipt,
   CreateChatPhotoUploadInput,
@@ -122,7 +122,7 @@ export class ChatsResolver {
 
   /** CHA-82 step 1: presigned PUT for a private voice note. */
   @MemberGuard()
-  @Mutation(() => ChatPhotoUpload)
+  @Mutation(() => ChatMediaUpload)
   createChatVoiceUpload(@CurrentUser() user: MemberPrincipal, @Args('input') input: CreateChatVoiceUploadInput) {
     return this.chats.createVoiceUpload(user.id, input);
   }
@@ -139,7 +139,7 @@ export class ChatsResolver {
 
   /** CHA-7 step 1: presigned PUT for a private chat photo. */
   @MemberGuard()
-  @Mutation(() => ChatPhotoUpload)
+  @Mutation(() => ChatMediaUpload)
   createChatPhotoUpload(@CurrentUser() user: MemberPrincipal, @Args('input') input: CreateChatPhotoUploadInput) {
     return this.chats.createPhotoUpload(user.id, input);
   }

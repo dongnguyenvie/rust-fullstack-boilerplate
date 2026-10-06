@@ -7,7 +7,7 @@ import type { ClientMeta } from '../auth/services/session.service';
 import { LegalDocumentType, LegalLocale } from './app-config.constants';
 import { AppConfigService } from './app-config.service';
 import { AppConfigOutput, AppStatusOutput, UpdateAppConfigInput } from './dtos/app-config.dto';
-import { LegalDocumentOutput, LegalDocumentVersionOutput, PublishLegalDocumentInput } from './dtos/legal-document.dto';
+import { LegalDocumentModel, LegalDocumentVersionOutput, PublishLegalDocumentInput } from './dtos/legal-document.dto';
 import { LegalDocumentsService } from './legal-documents.service';
 
 @Resolver()
@@ -27,11 +27,11 @@ export class AppConfigResolver {
   }
 
   /** Public; falls back to English when the locale has no published document. */
-  @Query(() => LegalDocumentOutput, { nullable: true })
+  @Query(() => LegalDocumentModel, { nullable: true })
   legalDocument(
     @Args('type', { type: () => LegalDocumentType }) type: LegalDocumentType,
     @Args('locale', { type: () => LegalLocale, defaultValue: LegalLocale.EN }) locale: LegalLocale,
-  ): Promise<LegalDocumentOutput | null> {
+  ): Promise<LegalDocumentModel | null> {
     return this.legal.current(type, locale);
   }
 
@@ -59,12 +59,12 @@ export class AppConfigResolver {
 
   /** Publishing a new Terms or Privacy version makes every member accept again (APP-11). */
   @PoliciesGuard({ permissions: [PermissionKey.APP_CONFIG_WRITE] })
-  @Mutation(() => LegalDocumentOutput)
+  @Mutation(() => LegalDocumentModel)
   publishLegalDocument(
     @CurrentUser() user: { id: string },
     @Args('input') input: PublishLegalDocumentInput,
     @ClientMetaParam() meta: ClientMeta,
-  ): Promise<LegalDocumentOutput> {
+  ): Promise<LegalDocumentModel> {
     return this.legal.publish(user.id, input, meta);
   }
 }

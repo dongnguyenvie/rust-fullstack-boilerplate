@@ -68,8 +68,8 @@ export class FileIdInput {
   id: string;
 }
 
-@ObjectType()
-export class FileOutput {
+@ObjectType('File')
+export class FileModel {
   @Field() id: string;
   @Field() key: string;
   @Field() bucket: string;
@@ -82,11 +82,11 @@ export class FileOutput {
   @Field(() => String, { nullable: true }) url?: string;
   @Field(() => String, { nullable: true }) etag?: string | null;
 }
-export const FileDataOutput = createDataOutput(FileOutput, 'FileDataOutput');
+export const FileDataOutput = createDataOutput(FileModel, 'FileDataOutput');
 
 @ObjectType()
 export class PresignedUploadOutput {
-  @Field(() => FileOutput) file: FileOutput;
+  @Field(() => FileModel) file: FileModel;
   @Field() uploadUrl: string;
   @Field(() => Int) expiresIn: number;
   @Field(() => Date) expiresAt: Date;

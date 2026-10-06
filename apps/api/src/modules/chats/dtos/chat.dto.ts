@@ -100,7 +100,7 @@ export class ConversationReadReceipt {
 }
 
 @ObjectType()
-export class ChatPhotoUpload {
+export class ChatMediaUpload {
   /** Pass to `sendMessage` as `photoUploadId` after the PUT succeeds. */
   @Field(() => ID) uploadId: string;
   /** Presigned PUT URL; send the same Content-Type and Content-Length. */

@@ -19,19 +19,14 @@ export interface ClientSession {
   needsConsent: boolean;
 }
 
-/** Sign-in methods and the API mutation each one maps to (ACC-10, ACC-13, ACC-103). */
-export const SIGN_IN_MUTATIONS = {
-  emailOtp: 'verifyEmailOtp',
-  /** ACC-150: the SMS code. */
-  phoneOtp: 'verifyPhoneOtp',
-  google: 'signInWithGoogle',
-  apple: 'signInWithApple',
-  facebook: 'signInWithFacebook',
-  /** ACC-103: the `restoreToken` from an `ACCOUNT_PENDING_DELETION` sign-in. */
-  restore: 'restoreAccount',
-} as const;
+/**
+ * Sign-in methods (ACC-10, ACC-13, ACC-103, ACC-150). The API mutation behind each one is typed in
+ * server/api/session/sign-in.post.ts; `restore` takes the `restoreToken` from an
+ * `ACCOUNT_PENDING_DELETION` sign-in.
+ */
+export const SIGN_IN_METHODS = ['emailOtp', 'phoneOtp', 'google', 'apple', 'facebook', 'restore'] as const;
 
-export type SignInMethod = keyof typeof SIGN_IN_MUTATIONS;
+export type SignInMethod = (typeof SIGN_IN_METHODS)[number];
 
 /** Body of POST /api/session/sign-in. `input` is the mutation input minus `device`. */
 export interface SignInRequest {

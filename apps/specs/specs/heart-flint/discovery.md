@@ -254,7 +254,7 @@ without revealing when.
   them (it is reciprocal, so it cannot be used to watch others unseen). Activity is
   still tracked for deck ordering (DIS-10); only the display changes.
 - **DIS-83** Where it shows: the deck card (next to the name), the full profile
-  (`profileCard`, `profile`), and the match list avatar (via `MatchOutput.other`).
+  (`profileCard`, `profile`), and the match list avatar (via `Match.other`).
   `myCardPreview` shows the member's own dot as others would see it (on unless
   opted out). The likes-you grid does not show it.
 - **DIS-84** Clients: a small green dot plus the label "Recently active" (EN / VI)

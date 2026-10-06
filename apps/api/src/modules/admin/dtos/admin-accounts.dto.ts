@@ -25,8 +25,8 @@ export class SetAdminRoleInput {
   role: RoleName;
 }
 
-@ObjectType()
-export class AdminAccountOutput {
+@ObjectType('AdminAccount')
+export class AdminAccountModel {
   @Field()
   id: string;
 
@@ -58,8 +58,8 @@ export class AdminAccountOutput {
 
 @ObjectType()
 export class CreateAdminAccountPayload {
-  @Field(() => AdminAccountOutput)
-  account: AdminAccountOutput;
+  @Field(() => AdminAccountModel)
+  account: AdminAccountModel;
 
   /** Shown once; the admin must change it at first sign-in. */
   @Field()

@@ -43,7 +43,7 @@ export class MemberIdentity {
 }
 
 @ObjectType()
-export class EmailChangeRequest {
+export class ContactChangeRequest {
   @Field(() => Date) resendAvailableAt: Date;
   @Field(() => Date) expiresAt: Date;
 }

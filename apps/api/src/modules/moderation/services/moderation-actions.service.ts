@@ -14,10 +14,10 @@ import { AdminAuditService } from '../../admin/admin-audit.service';
 import { AdminAuditAction, AdminAuditEntity } from '../../admin/admin-audit-vocabulary';
 import {
   AddBanEntryInput,
-  BanEntryOutput,
+  BanEntryModel,
   BanEntryPage,
   ModerateUserInput,
-  ModerationActionOutput,
+  ModerationActionModel,
   ModerationNotice,
   RemoveBanEntryInput,
 } from '../dtos/moderation.dto';
@@ -73,7 +73,7 @@ export class ModerationActionsService {
     input: ModerateUserInput,
     meta: ClientMeta,
     within?: (tx: Tx, action: ModerationAction) => Promise<void>,
-  ): Promise<ModerationActionOutput> {
+  ): Promise<ModerationActionModel> {
     const note = input.note?.trim() ?? '';
     const reason = input.reason?.trim() ?? '';
     if (note.length < MODERATION_RULES.noteMin) throw new ModerationError(ModerationErrorCode.NOTE_REQUIRED);
@@ -288,7 +288,7 @@ export class ModerationActionsService {
 
   // ---- history and notices -----------------------------------------------
 
-  async history(userId: string): Promise<ModerationActionOutput[]> {
+  async history(userId: string): Promise<ModerationActionModel[]> {
     const rows = await this.prisma.moderationAction.findMany({ where: { userId }, orderBy: { createdAt: 'desc' }, take: 100 });
     return rows.map(toActionOutput);
   }
@@ -355,7 +355,7 @@ export class ModerationActionsService {
   }
 
   /** MOD-23: hashed on the way in; an already-listed value returns its existing row. */
-  async addBanEntry(actorId: string, input: AddBanEntryInput, meta: ClientMeta): Promise<BanEntryOutput> {
+  async addBanEntry(actorId: string, input: AddBanEntryInput, meta: ClientMeta): Promise<BanEntryModel> {
     const valueHash = this.banList.hashRaw(input.kind, input.value);
     const row = await this.prisma.$transaction(async (tx) => {
       const existing = await tx.banEntry.findUnique({ where: { valueHash } });
@@ -408,7 +408,7 @@ function prefix(hash: string): string {
   return hash.slice(0, 12);
 }
 
-export function toActionOutput(row: ModerationAction): ModerationActionOutput {
+export function toActionOutput(row: ModerationAction): ModerationActionModel {
   return {
     id: row.id,
     userId: row.userId,
@@ -424,7 +424,7 @@ export function toActionOutput(row: ModerationAction): ModerationActionOutput {
   };
 }
 
-function toBanEntryOutput(row: BanEntry): BanEntryOutput {
+function toBanEntryOutput(row: BanEntry): BanEntryModel {
   return {
     id: row.id,
     kind: row.kind as BanEntryKind,

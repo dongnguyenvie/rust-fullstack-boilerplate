@@ -1,7 +1,7 @@
 import { Field, ID, Int, ObjectType } from '@nestjs/graphql';
 import { Smoking, Drinking, Workout, Pets, Diet, Zodiac, Religion, Gender, LookingFor } from '@repo/core';
-import { PhotoOutput } from '@modules/photos/dtos/photo.dto';
-import { ProfileVideoOutput } from '@modules/photos/dtos/profile-video.dto';
+import { PhotoModel } from '@modules/photos/dtos/photo.dto';
+import { ProfileVideoModel } from '@modules/photos/dtos/profile-video.dto';
 import { Place } from '@modules/users/passport';
 import { PublicSpotify } from '../spotify/dtos/spotify.dto';
 
@@ -64,7 +64,7 @@ export class PublicProfile {
   /** DIS-114: the city the member is swiping from with Passport, shown instead of a distance. */
   @Field(() => Place, { nullable: true }) passportPlace: Place | null;
   /** Approved photos only, in position order. */
-  @Field(() => [PhotoOutput]) photos: PhotoOutput[];
+  @Field(() => [PhotoModel]) photos: PhotoModel[];
   @Field(() => String, { nullable: true }) bio: string | null;
   @Field(() => [String]) interests: string[];
   @Field(() => String, { nullable: true }) jobTitle: string | null;
@@ -82,7 +82,7 @@ export class PublicProfile {
   /** PRO-142, PRO-143: in display order, shown between photos. */
   @Field(() => [ProfilePromptAnswer]) prompts: ProfilePromptAnswer[];
   /** PRO-153: the approved video only, else null. */
-  @Field(() => ProfileVideoOutput, { nullable: true }) video: ProfileVideoOutput | null;
+  @Field(() => ProfileVideoModel, { nullable: true }) video: ProfileVideoModel | null;
   /** PRO-165: top artists and anthem when Spotify is connected. */
   @Field(() => PublicSpotify, { nullable: true }) spotify: PublicSpotify | null;
   /** Only when the member chose to show it (PRO-5). */

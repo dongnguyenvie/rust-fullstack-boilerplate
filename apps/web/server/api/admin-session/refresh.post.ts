@@ -1,10 +1,9 @@
 import { createError, defineEventHandler } from 'h3';
+import { AdminSessionRefreshDocument } from '~/graphql/graphql';
 import {
-  ADMIN_AUTH_PAYLOAD_SELECTION,
   clearAdminRefreshCookie,
   issueAdminSession,
   readAdminRefreshToken,
-  type ApiAdminAuthPayload,
 } from '~/modules/admin/server/admin-session-api';
 import { callApi } from '~/modules/session/server/session-api';
 
@@ -20,10 +19,10 @@ export default defineEventHandler(async (event) => {
   }
 
   try {
-    const result = await callApi<{ adminRefresh: ApiAdminAuthPayload }>(
+    const result = await callApi(
       event,
       useRuntimeConfig(event),
-      `mutation AdminSessionRefresh($input: AdminRefreshInput!) { adminRefresh(input: $input) { ${ADMIN_AUTH_PAYLOAD_SELECTION} } }`,
+      AdminSessionRefreshDocument,
       { input: { refreshToken } },
     );
     return issueAdminSession(event, result.adminRefresh);

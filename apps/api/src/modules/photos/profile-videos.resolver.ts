@@ -1,17 +1,17 @@
 import { Args, Mutation, Parent, Query, ResolveField, Resolver } from '@nestjs/graphql';
 import { CurrentUser } from '../@core/decorators/current-user.decorator';
 import { MemberGuard, type MemberPrincipal } from '../auth/guards/member-auth.guard';
-import { PhotoUploadDataOutput } from './dtos/photo-upload.dto';
+import { MediaUpload } from './dtos/photo-upload.dto';
 import {
   ConfirmVideoUploadInput,
   CreateVideoUploadInput,
   MyVideoOutput,
   ProfileVideoDataOutput,
-  ProfileVideoOutput,
+  ProfileVideoModel,
 } from './dtos/profile-video.dto';
 import { ProfileVideosService } from './profile-videos.service';
 
-@Resolver(() => ProfileVideoOutput)
+@Resolver(() => ProfileVideoModel)
 export class ProfileVideosResolver {
   constructor(private readonly videos: ProfileVideosService) {}
 
@@ -24,11 +24,11 @@ export class ProfileVideosResolver {
 
   /** Step 1: presigned PUT URL for the video (PRO-150, PRO-151). */
   @MemberGuard()
-  @Mutation(() => PhotoUploadDataOutput)
+  @Mutation(() => MediaUpload)
   async createVideoUpload(
     @CurrentUser() user: MemberPrincipal,
     @Args('input') input: CreateVideoUploadInput,
-  ): Promise<PhotoUploadDataOutput> {
+  ): Promise<MediaUpload> {
     return { data: await this.videos.createUpload(user.id, input) };
   }
 
@@ -49,7 +49,7 @@ export class ProfileVideosResolver {
   }
 
   @ResolveField(() => String)
-  async url(@Parent() video: ProfileVideoOutput): Promise<string> {
+  async url(@Parent() video: ProfileVideoModel): Promise<string> {
     return this.videos.url(video);
   }
 }

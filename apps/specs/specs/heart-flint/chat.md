@@ -231,7 +231,7 @@ Events (after commit): `call.ringing` (notifications sends `incoming_call`), `ca
 | `unreadSummary { conversations, messages }` | CHA-20, for tab badges. |
 | `icebreakers(conversationId, locale?)` | CHA-50..54. `[{ key, text }]`, 3 items (fewer only if the catalog runs out), `[]` once the conversation has a message. |
 
-The match types carry the conversation (MAT-21): `MatchOutput.conversationId`, `lastMessage`, `unreadCount`, and `SwipeMatch.conversationId` for "Send a message" (MAT-11).
+The match types carry the conversation (MAT-21): `Match.conversationId`, `lastMessage`, `unreadCount`, and `SwipeMatch.conversationId` for "Send a message" (MAT-11).
 
 Error codes added by NOL-78: `GIF_UNAVAILABLE`, `VOICE_INVALID`, `UNSEND_EXPIRED`.
 

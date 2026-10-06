@@ -64,7 +64,7 @@ export const MatchProfileFields = graphql(`
 
 /** MAT-10: the "It's a match" payload, also one row of the match list. */
 export const MatchFields = graphql(`
-  fragment MatchFields on MatchOutput {
+  fragment MatchFields on Match {
     id
     createdAt
     isSuperLike

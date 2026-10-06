@@ -106,7 +106,7 @@ query MyVerificationStatus {
 }
 
 # PRO-150..154: one profile video, uploaded like photos (presigned PUT).
-fragment MyVideoFields on ProfileVideoOutput {
+fragment MyVideoFields on ProfileVideo {
   id
   url
   durationMs

@@ -6,7 +6,7 @@ import { AdminAuditService } from '../admin/admin-audit.service';
 import { AdminAuditAction, AdminAuditEntity } from '../admin/admin-audit-vocabulary';
 import { DEFAULT_LEGAL_LOCALE, LegalDocumentType, LegalLocale, UNPUBLISHED_LEGAL_VERSION } from './app-config.constants';
 import { AppConfigError } from './app-config.errors';
-import type { LegalDocumentOutput, LegalDocumentVersionOutput, PublishLegalDocumentInput } from './dtos/legal-document.dto';
+import type { LegalDocumentModel, LegalDocumentVersionOutput, PublishLegalDocumentInput } from './dtos/legal-document.dto';
 
 const VERSIONS_CACHE_KEY = 'legal:versions';
 const VERSIONS_CACHE_TTL_S = 300;
@@ -26,7 +26,7 @@ export class LegalDocumentsService {
   ) {}
 
   /** The current document in `locale`, falling back to English when that locale has none (APP-7). */
-  async current(type: LegalDocumentType, locale: LegalLocale): Promise<LegalDocumentOutput | null> {
+  async current(type: LegalDocumentType, locale: LegalLocale): Promise<LegalDocumentModel | null> {
     const row =
       (await this.latest(type, locale)) ?? (locale === DEFAULT_LEGAL_LOCALE ? null : await this.latest(type, DEFAULT_LEGAL_LOCALE));
     return row ? toOutput(row) : null;
@@ -89,7 +89,7 @@ export class LegalDocumentsService {
   }
 }
 
-function toOutput(row: { id: string; type: string; locale: string; version: string; content: string; publishedAt: Date }): LegalDocumentOutput {
+function toOutput(row: { id: string; type: string; locale: string; version: string; content: string; publishedAt: Date }): LegalDocumentModel {
   return {
     id: row.id,
     type: row.type as LegalDocumentType,

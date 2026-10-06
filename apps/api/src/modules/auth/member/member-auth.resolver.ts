@@ -8,7 +8,7 @@ import { MemberAuthService } from './member-auth.service';
 import {
   AuthPayload,
   ConsentInput,
-  EmailOtpChallenge,
+  OtpChallenge,
   MemberSession,
   RefreshSessionInput,
   PhoneCountry,
@@ -25,7 +25,7 @@ import {
 export class MemberAuthResolver {
   constructor(private readonly auth: MemberAuthService) {}
 
-  @Mutation(() => EmailOtpChallenge)
+  @Mutation(() => OtpChallenge)
   requestEmailOtp(@Args('input') input: RequestEmailOtpInput, @ClientMetaParam() meta: ClientMeta) {
     return this.auth.requestEmailOtp(input.email, input.locale, meta.ip ?? 'unknown');
   }
@@ -36,7 +36,7 @@ export class MemberAuthResolver {
     return this.auth.verifyEmailOtp(input.challengeId, input.code, { consent: input.consent, device: input.device, meta });
   }
 
-  @Mutation(() => EmailOtpChallenge)
+  @Mutation(() => OtpChallenge)
   requestPhoneOtp(@Args('input') input: RequestPhoneOtpInput, @ClientMetaParam() meta: ClientMeta) {
     return this.auth.requestPhoneOtp(input.phone, input.country, input.locale, meta.ip ?? 'unknown');
   }

@@ -9,8 +9,9 @@ import { BLOCK_CHECKER, type BlockChecker, ProfilesService } from '@modules/prof
 import { BalanceService } from '@modules/subscriptions/consumables/balance.service';
 import { isUniqueViolation } from '@modules/@shared/utils/unique-violation.util';
 import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.constants';
-import { RewindResult, SentLike, SentLikesOutput, SwipeLimits, SwipeMatch, SwipeOutput, SwipeResult } from './dtos/swipe.dto';
+import { RewindResult, SentLike, SentLikesOutput, SwipeLimits, SwipeMatch, SwipeModel, SwipeResult } from './dtos/swipe.dto';
 import { ENTITLEMENT_SERVICE, type EntitlementService } from '@modules/subscriptions/entitlements';
+import { encodeCursor, tryDecodeCursor } from '@modules/@shared/pagination/cursor';
 import { SwipeError } from './swipes.errors';
 import { SwipeAllowanceService } from './services/swipe-allowance.service';
 import { SWIPE_GUARD, type SwipeGuard } from './swipe-guard';
@@ -351,7 +352,7 @@ async function lockSwiper(tx: Prisma.TransactionClient, userId: string): Promise
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${key}))`;
 }
 
-function toSwipeOutput(swipe: Swipe): SwipeOutput {
+function toSwipeOutput(swipe: Swipe): SwipeModel {
   return { id: swipe.id, targetId: swipe.targetId, action: swipe.action as SwipeAction, createdAt: swipe.createdAt };
 }
 
@@ -367,16 +368,12 @@ function toEvent(swipe: Swipe, matchId: string | null): SwipeEvent {
 }
 
 function encodeSentCursor(at: Date, id: string): string {
-  return Buffer.from(JSON.stringify({ t: at.toISOString(), id })).toString('base64url');
+  return encodeCursor({ t: at.toISOString(), id });
 }
 
+/** A malformed cursor restarts the list. */
 function decodeSentCursor(raw?: string | null): { at: Date; id: string } | null {
-  if (!raw) return null;
-  try {
-    const value = JSON.parse(Buffer.from(raw, 'base64url').toString('utf8')) as { t?: string; id?: string };
-    const at = value.t ? new Date(value.t) : null;
-    return at && !Number.isNaN(at.getTime()) && typeof value.id === 'string' ? { at, id: value.id } : null;
-  } catch {
-    return null;
-  }
+  const value = tryDecodeCursor<{ t: string; id: string }>(raw);
+  const at = value?.t ? new Date(value.t) : null;
+  return at && !Number.isNaN(at.getTime()) && typeof value?.id === 'string' ? { at, id: value.id } : null;
 }

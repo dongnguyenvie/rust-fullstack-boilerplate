@@ -15,7 +15,7 @@ import { OFFENSIVE_TEXT_CLASSIFIER, type OffensiveTextClassifier } from './class
 import {
   ChatConversation,
   ChatMessage,
-  ChatPhotoUpload,
+  ChatMediaUpload,
   ConversationPage,
   ConversationReadReceipt,
   CreateChatPhotoUploadInput,
@@ -28,6 +28,7 @@ import {
 import type { VideoCallSettings } from './dtos/call.dto';
 import { ChatError } from './chats.errors';
 import { ChatLimitsService } from './services/chat-limits.service';
+import { encodeCursor, tryDecodeCursor } from '@modules/@shared/pagination/cursor';
 import { ChatRealtimeService } from './services/chat-realtime.service';
 import { GifsService } from './services/gifs.service';
 import { IcebreakersService } from './services/icebreakers.service';
@@ -274,7 +275,7 @@ export class ChatsService {
   }
 
   /** Step 1 of a photo message: a private presigned PUT (CHA-7). */
-  async createPhotoUpload(userId: string, input: CreateChatPhotoUploadInput): Promise<ChatPhotoUpload> {
+  async createPhotoUpload(userId: string, input: CreateChatPhotoUploadInput): Promise<ChatMediaUpload> {
     if (!CHAT_PHOTO_TYPES.includes(input.contentType) || input.sizeBytes > CHAT_LIMITS.photoMaxBytes) {
       throw new ChatError(ChatErrorCode.PHOTO_UNSUPPORTED);
     }
@@ -292,7 +293,7 @@ export class ChatsService {
   }
 
   /** CHA-82 step 1: a private presigned PUT for a voice note (CHA-81). */
-  async createVoiceUpload(userId: string, input: CreateChatVoiceUploadInput): Promise<ChatPhotoUpload> {
+  async createVoiceUpload(userId: string, input: CreateChatVoiceUploadInput): Promise<ChatMediaUpload> {
     if (!CHAT_VOICE_TYPES.includes(input.contentType) || input.sizeBytes > CHAT_LIMITS.voiceMaxBytes) {
       throw new ChatError(ChatErrorCode.VOICE_INVALID);
     }
@@ -900,12 +901,14 @@ export const typingKey = (conversationId: string, userId: string) => `chats:typi
 const viewingKey = (userId: string, conversationId: string) => `chats:viewing:${userId}:${conversationId}`;
 
 function encodeConversationCursor(at: Date, id: string): string {
-  return Buffer.from(`${at.toISOString()}|${id}`).toString('base64url');
+  return encodeCursor({ at: at.toISOString(), id });
 }
 
 function decodeConversationCursor(cursor: string): { at: Date; id: string } {
-  const [iso, id] = Buffer.from(cursor, 'base64url').toString().split('|');
-  const at = new Date(iso ?? '');
-  if (!id || Number.isNaN(at.getTime()) || !/^[0-9a-f-]{36}$/i.test(id)) throw new ChatError(ChatErrorCode.NOT_FOUND);
-  return { at, id };
+  const value = tryDecodeCursor<{ at: string; id: string }>(cursor);
+  const at = new Date(value?.at ?? '');
+  if (typeof value?.id !== 'string' || Number.isNaN(at.getTime()) || !/^[0-9a-f-]{36}$/i.test(value.id)) {
+    throw new ChatError(ChatErrorCode.NOT_FOUND);
+  }
+  return { at, id: value.id };
 }

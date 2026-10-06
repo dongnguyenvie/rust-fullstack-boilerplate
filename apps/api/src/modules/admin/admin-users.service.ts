@@ -6,6 +6,8 @@ import { S3Service } from '@core/s3/s3.service';
 import { AdminAccessService } from './admin-access.service';
 import type { AdminPrincipal } from './admin-auth.service';
 import { AdminError } from './admin.errors';
+import { decodeCursor } from '@modules/@shared/pagination/cursor';
+import { paginate } from '@modules/@shared/pagination/paginate';
 import { ADMIN_MAX_PAGE_SIZE, ADMIN_PHOTO_URL_TTL_S, ADMIN_USERS_PAGE_SIZE } from './admin.constants';
 import type { AdminUsersFilterInput } from './dtos/admin-users.dto';
 
@@ -29,8 +31,7 @@ function ageOf(birthday: Date | null, now = new Date()): number | null {
   return age;
 }
 
-const encodeCursor = (id: string) => Buffer.from(id).toString('base64url');
-const decodeCursor = (cursor: string) => Buffer.from(cursor, 'base64url').toString('utf8');
+const isIdCursor = (value: { id?: string }): value is { id: string } => typeof value.id === 'string';
 
 /** Member search and detail for the admin console (ADM-8..12). */
 @Injectable()
@@ -67,7 +68,7 @@ export class AdminUsersService {
       const ids = await this.openReportedUserIds();
       and.push({ id: filter.hasOpenReport ? { in: ids } : { notIn: ids } });
     }
-    if (filter.after) and.push({ id: { lt: decodeCursor(filter.after) } });
+    if (filter.after) and.push({ id: { lt: decodeCursor(filter.after, isIdCursor).id } });
 
     // UUID v7 ids sort by creation time, so `id desc` is "newest first" and a stable keyset.
     const rows = await this.prisma.user.findMany({
@@ -76,8 +77,7 @@ export class AdminUsersService {
       take: first + 1,
       select: { id: true, email: true, firstName: true, status: true, deletedAt: true, createdAt: true },
     });
-    const hasNextPage = rows.length > first;
-    const page = rows.slice(0, first);
+    const { data: page, pageInfo } = paginate(rows, { first, after: filter.after, cursorOf: (r) => ({ id: r.id }) });
 
     const ids = page.map((r) => r.id);
     const [flagged, reported] = await Promise.all([
@@ -102,12 +102,7 @@ export class AdminUsersService {
           hasOpenReport: reportedSet.has(r.id),
         };
       }),
-      pageInfo: {
-        hasNextPage,
-        hasPreviousPage: Boolean(filter.after),
-        startCursor: page.length ? encodeCursor(page[0]!.id) : null,
-        endCursor: page.length ? encodeCursor(page[page.length - 1]!.id) : null,
-      },
+      pageInfo,
     };
   }
 

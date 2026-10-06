@@ -94,8 +94,8 @@ export class ReviewPhotoInput {
 
 // ---- actions --------------------------------------------------------------
 
-@ObjectType()
-export class ModerationActionOutput {
+@ObjectType('ModerationAction')
+export class ModerationActionModel {
   @Field(() => ID) id: string;
   @Field(() => ID) userId: string;
   @Field(() => ModerationActionType) type: ModerationActionType;
@@ -206,7 +206,7 @@ export class ReportDetail extends ReportQueueItem {
   /** The target's earlier and other reports, newest first. */
   @Field(() => [ReportQueueItem]) targetReports: ReportQueueItem[];
   /** The target's sanctions, newest first. */
-  @Field(() => [ModerationActionOutput]) targetActions: ModerationActionOutput[];
+  @Field(() => [ModerationActionModel]) targetActions: ModerationActionModel[];
 }
 
 @InputType()
@@ -278,8 +278,8 @@ export type FlagQueuePage = InstanceType<typeof FlagQueuePage>;
 // ---- ban list -------------------------------------------------------------
 
 /** MOD-21: the hash prefix only; the list cannot be reversed into an email. */
-@ObjectType()
-export class BanEntryOutput {
+@ObjectType('BanEntry')
+export class BanEntryModel {
   @Field(() => ID) id: string;
   @Field(() => BanEntryKind) kind: BanEntryKind;
   @Field(() => String) hashPrefix: string;
@@ -290,7 +290,7 @@ export class BanEntryOutput {
   @Field(() => Date) createdAt: Date;
 }
 
-export const BanEntryPage = createCursorOutput(BanEntryOutput, 'BanEntryPage');
+export const BanEntryPage = createCursorOutput(BanEntryModel, 'BanEntryPage');
 export type BanEntryPage = InstanceType<typeof BanEntryPage>;
 
 /** MOD-23: the raw value is hashed and never stored. */

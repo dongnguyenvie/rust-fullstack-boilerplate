@@ -1,11 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
+import { decodeCursor } from '@modules/@shared/pagination/cursor';
+import { paginate } from '@modules/@shared/pagination/paginate';
 import { ADMIN_MAX_PAGE_SIZE } from './admin.constants';
 import type { AuditLogFilterInput } from './dtos/admin-audit.dto';
 
-const encodeCursor = (id: string) => Buffer.from(id).toString('base64url');
-const decodeCursor = (cursor: string) => Buffer.from(cursor, 'base64url').toString('utf8');
+const isIdCursor = (value: { id?: string }): value is { id: string } => typeof value.id === 'string';
 
 /** Read side of the append-only audit log (MOD-26: nothing here updates or deletes). */
 @Injectable()
@@ -19,7 +20,7 @@ export class AdminAuditLogService {
       ...(filter.targetUserId && { targetUserId: filter.targetUserId }),
       ...(filter.action && { action: filter.action }),
       ...((filter.from || filter.to) && { createdAt: { ...(filter.from && { gte: filter.from }), ...(filter.to && { lte: filter.to }) } }),
-      ...(filter.after && { id: { lt: decodeCursor(filter.after) } }),
+      ...(filter.after && { id: { lt: decodeCursor(filter.after, isIdCursor).id } }),
     };
 
     // UUID v7: `id desc` is newest first and doubles as the keyset.
@@ -29,7 +30,7 @@ export class AdminAuditLogService {
       take: first + 1,
       include: { actor: { select: { email: true } } },
     });
-    const page = rows.slice(0, first);
+    const { data: page, pageInfo } = paginate(rows, { first, after: filter.after, cursorOf: (e) => ({ id: e.id }) });
 
     return {
       data: page.map((e) => ({
@@ -45,12 +46,7 @@ export class AdminAuditLogService {
         requestId: e.requestId,
         createdAt: e.createdAt,
       })),
-      pageInfo: {
-        hasNextPage: rows.length > first,
-        hasPreviousPage: Boolean(filter.after),
-        startCursor: page.length ? encodeCursor(page[0]!.id) : null,
-        endCursor: page.length ? encodeCursor(page[page.length - 1]!.id) : null,
-      },
+      pageInfo,
     };
   }
 }

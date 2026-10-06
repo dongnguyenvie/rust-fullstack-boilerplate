@@ -49,8 +49,8 @@ owned by `chats`). Principles: [P2, P3, P4, P5, P7](/specs/heart-flint/_index).
   for at most 3 unseen matches, newest first; others just carry the "new" dot in
   the match list.
   API: `matches.seen_by_low_at` / `seen_by_high_at` (null = new); `markMatchSeen(matchId): Boolean`
-  is idempotent and keeps the first timestamp; `MatchOutput.isNew` is the viewer's flag;
-  `unseenMatches: [MatchOutput!]!` returns the viewer's unseen active matches, newest first (max 50;
+  is idempotent and keeps the first timestamp; `Match.isNew` is the viewer's flag;
+  `unseenMatches: [Match!]!` returns the viewer's unseen active matches, newest first (max 50;
   the client replays the first 3). The member who swiped second sees the modal in the swipe
   response, so the match is created already seen for them. Clients mark a match seen when the
   "It's a match" screen closes and when the match profile or its list tile is opened.
@@ -164,15 +164,15 @@ it ends quietly, like an unmatch nobody chose.
   either member, **once per match** (`extended_at`, `extended_by` are stored).
   Fails with `NOT_FOUND` for an ended or foreign match, `EXTEND_NOT_ALLOWED` when the
   match has no `expires_at` (it has messages, or predates MAT-60), was already
-  extended, or `expires_at` has passed. Returns the updated `MatchOutput`. The other
+  extended, or `expires_at` has passed. Returns the updated `Match`. The other
   member sees the new time on the next list fetch.
 - **MAT-65** Reminder: 3 hours before `expires_at` both members get a
   `match_expiring` push (see [Notifications](/specs/heart-flint/notifications)), once
   per expiry time; an extend schedules a new reminder for the new time. It is skipped
   at send time when the match ended, has a message, or its `expires_at` changed, and
   it follows the member's `newMatch` toggle (NTF-13) and the quiet rules.
-- **MAT-66** API: `MatchOutput.expiresAt: DateTime` (null = never expires) and
-  `MatchOutput.canExtend: Boolean` (MAT-64 would succeed now); the swipe response's
+- **MAT-66** API: `Match.expiresAt: DateTime` (null = never expires) and
+  `Match.canExtend: Boolean` (MAT-64 would succeed now); the swipe response's
   `SwipeMatch` carries the same `expiresAt` and `canExtend`, so the ring shows at once
   without refetching the match list. Events: `match.created`
   carries `expiresAt`; `extendMatch` emits `match.extended`

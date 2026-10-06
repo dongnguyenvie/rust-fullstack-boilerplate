@@ -2,7 +2,7 @@ import { Args, ID, Int, Mutation, Query, Resolver, Subscription } from '@nestjs/
 import { CurrentUser } from '@core/decorators/current-user.decorator';
 import { forRecipient, PubSubService } from '@core/graphql/pubsub.service';
 import { MemberGuard, type MemberPrincipal } from '@modules/auth/guards/member-auth.guard';
-import { LikesYouOutput, MatchOutput, MatchPage, MatchRemoved } from './dtos/match.dto';
+import { LikesYouOutput, MatchModel, MatchPage, MatchRemoved } from './dtos/match.dto';
 import { LIKES_YOU_PAGE_SIZE, MATCH_TOPICS, MATCHES_PAGE_SIZE } from './matches.constants';
 import { MatchesService } from './matches.service';
 import { MatchExpiryService } from './match-expiry.service';
@@ -28,14 +28,14 @@ export class MatchesResolver {
 
   /** MAT-12: matches the viewer has not seen, newest first, for the replay on app open. */
   @MemberGuard()
-  @Query(() => [MatchOutput])
+  @Query(() => [MatchModel])
   unseenMatches(@CurrentUser() user: MemberPrincipal) {
     return this.matches.unseen(user.id);
   }
 
   /** MAT-10 / MAT-13: the "It's a match" screen for one match. */
   @MemberGuard()
-  @Query(() => MatchOutput)
+  @Query(() => MatchModel)
   match(@CurrentUser() user: MemberPrincipal, @Args('id', { type: () => ID }) id: string) {
     return this.matches.matchOutput(user.id, id);
   }
@@ -67,16 +67,16 @@ export class MatchesResolver {
 
   /** MAT-64: +24 h on a match without messages, once per match. */
   @MemberGuard()
-  @Mutation(() => MatchOutput)
+  @Mutation(() => MatchModel)
   extendMatch(@CurrentUser() user: MemberPrincipal, @Args('matchId', { type: () => ID }) matchId: string) {
     return this.expiry.extend(user.id, matchId);
   }
 
   /** The member who liked first sees "It's a match" in an open app. */
   @MemberGuard()
-  @Subscription(() => MatchOutput, {
+  @Subscription(() => MatchModel, {
     filter: forRecipient(),
-    resolve: (payload: { match: MatchOutput }) => payload.match,
+    resolve: (payload: { match: MatchModel }) => payload.match,
   })
   matchCreated() {
     return this.pubsub.asyncIterator(MATCH_TOPICS.created);

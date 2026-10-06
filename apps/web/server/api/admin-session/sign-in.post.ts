@@ -1,4 +1,5 @@
 import { createError, defineEventHandler, readBody } from 'h3';
+import { AdminSessionSignInDocument } from '~/graphql/graphql';
 import type { AdminSignInBody, AdminSignInChallenge } from '~/modules/admin/session/admin-session-types';
 import { callApi } from '~/modules/session/server/session-api';
 
@@ -13,10 +14,10 @@ export default defineEventHandler(async (event): Promise<AdminSignInChallenge> =
     throw createError({ statusCode: 400, statusMessage: 'Invalid sign-in request' });
   }
 
-  const result = await callApi<{ adminSignIn: AdminSignInChallenge }>(
+  const result = await callApi(
     event,
     useRuntimeConfig(event),
-    'mutation AdminSessionSignIn($input: AdminSignInInput!) { adminSignIn(input: $input) { challengeId totpSetupRequired } }',
+    AdminSessionSignInDocument,
     { input: { email: body.email, password: body.password } },
   );
   return result.adminSignIn;
