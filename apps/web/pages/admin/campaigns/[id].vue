@@ -59,7 +59,7 @@ const complete = computed(() => {
 });
 
 useHead({
-  title: () => `${campaign.value?.name ?? t('pages.admin.campaigns.title')} · ${t('admin.consoleName')}`,
+  title: () => `${campaign.value?.name ?? t('admin.campaigns.title')} · ${t('admin.consoleName')}`,
 });
 
 function apply(row: AdminCampaignRow) {
@@ -196,7 +196,7 @@ const field = (name: LocalizedField, value: CampaignLocale) => `${name}${suffix(
 <template>
   <section class="w-full max-w-5xl space-y-4">
     <NuxtLink :to="ROUTES.admin.campaigns" class="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline">
-      <ArrowLeft class="size-4" />{{ $t('pages.admin.campaigns.title') }}
+      <ArrowLeft class="size-4" />{{ $t('admin.campaigns.title') }}
     </NuxtLink>
 
     <div v-if="loading" class="flex justify-center py-16"><Loader2 class="size-6 animate-spin text-muted-foreground" /></div>
@@ -286,7 +286,7 @@ const field = (name: LocalizedField, value: CampaignLocale) => `${name}${suffix(
 
           <div class="space-y-1.5">
             <Label for="cta-url">{{ $t('admin.campaigns.fields.ctaUrl') }}</Label>
-            <Input id="cta-url" v-model="form.ctaUrl" type="url" placeholder="https://" maxlength="500" :disabled="!editable" />
+            <Input id="cta-url" v-model="form.ctaUrl" type="url" :placeholder="$t('common.urlPlaceholder')" maxlength="500" :disabled="!editable" />
           </div>
 
           <div class="flex flex-wrap gap-2 border-t pt-4">

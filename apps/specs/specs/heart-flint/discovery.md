@@ -492,7 +492,7 @@ Themed decks: the normal deck with one extra filter. Free for every member.
 
 - **DIS-130** The catalog is `EXPLORE_THEMES` in `@repo/core` (keys
   and the filter); labels are EN / VI keys `explore.themes.<key>.title` /
-  `.subtitle` in each client. Themes:
+  `.subtitle` in each client (web nests them under `discover.`, ENG-85). Themes:
 
   | Key | Filter |
   |---|---|

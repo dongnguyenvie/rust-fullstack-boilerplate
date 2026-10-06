@@ -96,7 +96,7 @@ const swipeActions = [
       :description="$t('discover.location.body')"
     >
       <Button as-child class="rounded-full">
-        <NuxtLink :to="ROUTES.app.discover">{{ $t('topPicks.toDiscover') }}</NuxtLink>
+        <NuxtLink :to="ROUTES.app.discover">{{ $t('discover.topPicks.toDiscover') }}</NuxtLink>
       </Button>
     </SharedEmptyState>
 
@@ -113,15 +113,15 @@ const swipeActions = [
 
     <template v-else-if="picks.result.value">
       <p class="text-center text-sm text-muted-foreground">
-        {{ $t('topPicks.refreshesIn') }}
+        {{ $t('discover.topPicks.refreshesIn') }}
         <span class="font-mono font-semibold tabular-nums text-foreground" role="timer">{{ countdown.label.value }}</span>
       </p>
 
       <SharedEmptyState
         v-if="picks.result.value.total === 0"
         :icon="Crown"
-        :title="$t('topPicks.empty.title')"
-        :description="$t('topPicks.empty.body')"
+        :title="$t('discover.topPicks.empty.title')"
+        :description="$t('discover.topPicks.empty.body')"
       />
 
       <ul v-else class="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -137,7 +137,7 @@ const swipeActions = [
               v-if="picks.sharedInterest(card.interests)"
               class="absolute left-2 top-2 rounded-full bg-card px-2 py-0.5 text-xs font-semibold"
             >
-              {{ $t(`interests.${picks.sharedInterest(card.interests)}`) }}
+              {{ $t(`profile.interests.${picks.sharedInterest(card.interests)}`) }}
             </span>
             <span class="absolute inset-x-0 bottom-0 bg-[linear-gradient(transparent,rgb(10_6_20/85%))] px-3 pb-12 pt-8 font-bold text-white">
               {{ card.firstName }}<template v-if="card.age !== null && card.age !== undefined">, {{ card.age }}</template>
@@ -161,7 +161,7 @@ const swipeActions = [
           <button
             type="button"
             class="relative block aspect-[3/4] w-full overflow-hidden rounded-lg bg-muted"
-            :aria-label="$t('topPicks.locked')"
+            :aria-label="$t('discover.topPicks.locked')"
             @click="upsellOpen = true"
           >
             <img v-if="tile.imageUrl" :src="tile.imageUrl" alt="" class="absolute inset-0 size-full scale-110 object-cover blur-lg" />
@@ -174,9 +174,9 @@ const swipeActions = [
         v-if="!picks.result.value.unlocked && picks.result.value.locked.length"
         class="flex flex-col items-center gap-2 rounded-lg border border-gold/45 bg-gold/10 p-5 text-center"
       >
-        <p class="font-extrabold">{{ $t('topPicks.goldTitle') }}</p>
-        <p class="text-sm text-muted-foreground">{{ $t('topPicks.goldBody') }}</p>
-        <Button size="sm" class="rounded-full" @click="upsellOpen = true">{{ $t('topPicks.seeAll') }}</Button>
+        <p class="font-extrabold">{{ $t('discover.topPicks.goldTitle') }}</p>
+        <p class="text-sm text-muted-foreground">{{ $t('discover.topPicks.goldBody') }}</p>
+        <Button size="sm" class="rounded-full" @click="upsellOpen = true">{{ $t('discover.topPicks.seeAll') }}</Button>
       </div>
     </template>
 

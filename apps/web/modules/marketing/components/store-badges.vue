@@ -39,9 +39,9 @@ const stores = computed(() => [
         </svg>
         <span class="flex flex-col leading-tight">
           <span class="text-[0.625rem] font-semibold opacity-70">
-            {{ store.url ? $t(`landing.stores.${store.key}.kicker`) : $t('landing.stores.comingSoon') }}
+            {{ store.url ? $t(`marketing.stores.${store.key}.kicker`) : $t('marketing.stores.comingSoon') }}
           </span>
-          <span class="text-[0.9375rem] font-bold">{{ $t(`landing.stores.${store.key}.name`) }}</span>
+          <span class="text-[0.9375rem] font-bold">{{ $t(`marketing.stores.${store.key}.name`) }}</span>
         </span>
       </Button>
     </li>

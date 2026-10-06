@@ -116,7 +116,7 @@ const items = computed(() =>
                   <img :src="message.photoUrl" alt="" class="max-h-48 rounded-md" loading="lazy" />
                 </a>
                 <a v-else-if="message.gifUrl" :href="message.gifUrl" target="_blank" rel="noopener noreferrer">
-                  <img :src="message.gifUrl" alt="GIF" class="max-h-48 rounded-md" loading="lazy" />
+                  <img :src="message.gifUrl" :alt="$t('admin.queues.evidence.gifAlt')" class="max-h-48 rounded-md" loading="lazy" />
                 </a>
                 <div v-else-if="message.voiceUrl" class="flex items-center gap-2">
                   <audio :src="message.voiceUrl" controls preload="none" class="h-9 max-w-64" />

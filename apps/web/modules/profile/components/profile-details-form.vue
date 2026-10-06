@@ -109,13 +109,13 @@ function toggleLookingFor(value: LookingFor) {
           :aria-checked="form.lookingFor === option"
           @click="toggleLookingFor(option)"
         >
-          {{ $t(`lookingFor.${option}`) }}
+          {{ $t(`profile.lookingFor.${option}`) }}
         </button>
       </div>
     </section>
 
     <section class="flex flex-col gap-2">
-      <Label>{{ $t('lifestyle.title') }}</Label>
+      <Label>{{ $t('profile.lifestyle.title') }}</Label>
       <ProfileLifestylePicker v-model="form.lifestyle" />
     </section>
 
@@ -144,7 +144,7 @@ function toggleLookingFor(value: LookingFor) {
           :aria-invalid="!!errors.heightCm"
           aria-describedby="profile-height-error"
         />
-        <span class="text-sm text-muted-foreground">cm</span>
+        <span class="text-sm text-muted-foreground">{{ $t('profile.units.cm') }}</span>
       </div>
       <ProfileFieldError id="profile-height-error" :error="errors.heightCm" />
     </section>

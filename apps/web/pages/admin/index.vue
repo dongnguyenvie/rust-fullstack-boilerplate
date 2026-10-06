@@ -14,7 +14,7 @@ const { can } = useAdminPermissions();
 const age = useQueueAge();
 const NuxtLink = resolveComponent('NuxtLink');
 
-useHead({ title: () => `${t('pages.admin.dashboard.title')} · ${t('admin.consoleName')}` });
+useHead({ title: () => `${t('admin.queues.dashboard.title')} · ${t('admin.consoleName')}` });
 
 const counts = ref<QueueCounts | null>(null);
 const loading = ref(true);
@@ -77,7 +77,7 @@ const tiles = computed(() => {
 <template>
   <section class="w-full space-y-5">
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <h1 class="text-2xl font-extrabold">{{ $t('pages.admin.dashboard.title') }}</h1>
+      <h1 class="text-2xl font-extrabold">{{ $t('admin.queues.dashboard.title') }}</h1>
       <!-- The one primary action of the console's home (mockup section 06). -->
       <Button v-if="can(PermissionKey.REPORT_READ)" as-child variant="plum" size="sm">
         <NuxtLink :to="ROUTES.admin.reports"><Flag class="size-4" />{{ $t('nav.admin.reports') }}</NuxtLink>

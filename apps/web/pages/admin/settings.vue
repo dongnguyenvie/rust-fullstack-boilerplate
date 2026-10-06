@@ -18,7 +18,7 @@ const errorMessage = useAdminErrorMessage();
 const { formatDateTime } = useAdminFormat();
 const { config, loading, saving, error, load, save } = useAdminAppConfig();
 
-useHead({ title: () => `${t('pages.admin.config.title')} · ${t('admin.consoleName')}` });
+useHead({ title: () => `${t('admin.config.title')} · ${t('admin.consoleName')}` });
 
 const PLATFORMS = ['Ios', 'Android'] as const;
 type Platform = (typeof PLATFORMS)[number];
@@ -145,7 +145,7 @@ async function commit() {
 <template>
   <section class="w-full max-w-4xl space-y-4">
     <div class="flex flex-wrap items-baseline justify-between gap-2">
-      <h1 class="text-2xl font-extrabold">{{ $t('pages.admin.config.title') }}</h1>
+      <h1 class="text-2xl font-extrabold">{{ $t('admin.config.title') }}</h1>
       <p v-if="config" class="text-sm text-muted-foreground">{{ $t('admin.config.updatedAt', { date: formatDateTime(config.updatedAt) }) }}</p>
     </div>
 
@@ -178,7 +178,7 @@ async function commit() {
           </div>
           <div class="space-y-2 sm:col-span-2">
             <Label :for="`store-${platform}`">{{ $t('admin.config.storeUrl') }}</Label>
-            <Input :id="`store-${platform}`" v-model="form[`storeUrl${platform}`]" type="url" placeholder="https://" />
+            <Input :id="`store-${platform}`" v-model="form[`storeUrl${platform}`]" type="url" :placeholder="$t('common.urlPlaceholder')" />
             <p v-if="urlError(form[`storeUrl${platform}`])" class="text-sm text-destructive">{{ urlError(form[`storeUrl${platform}`]) }}</p>
           </div>
         </CardContent>

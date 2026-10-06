@@ -5,7 +5,7 @@ import type { DeckMatch } from '~/modules/discover/composables/use-deck';
 definePageMeta({ layout: 'app' });
 
 const { t } = useI18n();
-useHead({ title: () => `${t('pages.app.discover.title')} · ${t('brand.name')}` });
+useHead({ title: () => `${t('discover.title')} · ${t('brand.name')}` });
 
 onMounted(() => track(AnalyticsEvent.DECK_VIEWED));
 
@@ -21,7 +21,7 @@ const deckKey = ref(0);
 
 <template>
   <section class="flex flex-col gap-4 px-4 py-4 sm:px-6 md:py-8">
-    <h1 class="sr-only">{{ $t('pages.app.discover.title') }}</h1>
+    <h1 class="sr-only">{{ $t('discover.title') }}</h1>
     <DiscoverSectionTabs />
     <div class="mx-auto flex w-full max-w-sm flex-wrap items-start justify-between gap-2">
       <DiscoverPassportPicker @changed="deckKey++" />

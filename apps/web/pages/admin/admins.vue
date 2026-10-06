@@ -19,7 +19,7 @@ const errorMessage = useAdminErrorMessage();
 const { formatDateTime } = useAdminFormat();
 const { accounts, loading, error, pending, load, setRole, disable, enable, resetTotp, invite } = useAdminAccounts();
 
-useHead({ title: () => `${t('pages.admin.admins.title')} · ${t('admin.consoleName')}` });
+useHead({ title: () => `${t('admin.admins.title')} · ${t('admin.consoleName')}` });
 onMounted(load);
 
 const inviteOpen = ref(false);
@@ -57,7 +57,7 @@ const isLocked = (account: AdminAccountRow) => !!account.lockedUntil && new Date
 <template>
   <section class="w-full space-y-4">
     <div class="flex items-center justify-between gap-4">
-      <h1 class="text-2xl font-extrabold">{{ $t('pages.admin.admins.title') }}</h1>
+      <h1 class="text-2xl font-extrabold">{{ $t('admin.admins.title') }}</h1>
       <Button @click="inviteOpen = true"><UserPlus class="size-4" /> {{ $t('admin.admins.invite.button') }}</Button>
     </div>
 

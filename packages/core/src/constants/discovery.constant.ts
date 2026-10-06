@@ -43,7 +43,7 @@ export type ExploreThemeKey = (typeof EXPLORE_THEME_KEYS)[number];
 
 /**
  * DIS-130: the Explore catalog, in display order. Labels live in each app's
- * EN / VI locale files under `explore.themes.<key>`.
+ * EN / VI locale files: `discover.explore.themes.<key>` on web, `explore.themes.<key>` on mobile.
  */
 export const EXPLORE_THEMES: Record<ExploreThemeKey, ExploreThemeFilter> = {
   long_term: { lookingFor: LookingFor.LONG_TERM },

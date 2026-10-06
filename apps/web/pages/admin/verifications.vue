@@ -21,7 +21,7 @@ const errorMessage = useAdminErrorMessage();
 const age = useQueueAge();
 const { rows, loading, busy, error, pages, reload, goTo, review } = useVerificationQueue();
 
-useHead({ title: () => `${t('pages.admin.verifications.title')} · ${t('admin.consoleName')}` });
+useHead({ title: () => `${t('admin.queues.verification.title')} · ${t('admin.consoleName')}` });
 
 const current = computed(() => rows.value[0] ?? null);
 const claim = useQueueClaim(QueueItemType.VERIFICATION, () => current.value?.id ?? null);
@@ -71,7 +71,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
 <template>
   <section class="w-full space-y-4">
     <div>
-      <h1 class="text-2xl font-extrabold">{{ $t('pages.admin.verifications.title') }}</h1>
+      <h1 class="text-2xl font-extrabold">{{ $t('admin.queues.verification.title') }}</h1>
       <p class="text-sm text-muted-foreground">{{ $t('admin.queues.verification.shortcuts') }}</p>
     </div>
 
@@ -82,8 +82,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
     <SharedEmptyState
       v-else-if="!current"
       :icon="BadgeCheck"
-      :title="$t('pages.admin.verifications.emptyTitle')"
-      :description="$t('pages.admin.verifications.emptyBody')"
+      :title="$t('admin.queues.verification.emptyTitle')"
+      :description="$t('admin.queues.verification.emptyBody')"
     />
 
     <template v-else>

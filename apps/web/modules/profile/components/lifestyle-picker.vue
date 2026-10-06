@@ -12,10 +12,10 @@ function pick(key: keyof Lifestyle, option: string | null) {
 
 <template>
   <div class="flex flex-col gap-4">
-    <p class="text-xs text-muted-foreground">{{ $t('lifestyle.hint') }}</p>
+    <p class="text-xs text-muted-foreground">{{ $t('profile.lifestyle.hint') }}</p>
     <div v-for="field in LIFESTYLE_FIELDS" :key="field.key" class="flex flex-col gap-2">
-      <span class="text-sm font-bold">{{ $t(`lifestyle.${field.key}.title`) }}</span>
-      <div class="flex flex-wrap gap-2" role="radiogroup" :aria-label="$t(`lifestyle.${field.key}.title`)">
+      <span class="text-sm font-bold">{{ $t(`profile.lifestyle.${field.key}.title`) }}</span>
+      <div class="flex flex-wrap gap-2" role="radiogroup" :aria-label="$t(`profile.lifestyle.${field.key}.title`)">
         <button
           v-for="option in [null, ...field.options]"
           :key="option ?? 'none'"
@@ -25,7 +25,7 @@ function pick(key: keyof Lifestyle, option: string | null) {
           :aria-checked="value[field.key] === option"
           @click="pick(field.key, option)"
         >
-          {{ option ? $t(`lifestyle.${field.key}.options.${option}`) : $t('lifestyle.preferNotToSay') }}
+          {{ option ? $t(`profile.lifestyle.${field.key}.options.${option}`) : $t('profile.lifestyle.preferNotToSay') }}
         </button>
       </div>
     </div>

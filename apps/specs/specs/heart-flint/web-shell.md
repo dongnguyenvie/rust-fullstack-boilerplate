@@ -74,13 +74,14 @@ A reload restores it through that cookie.
 ## Language
 
 - English and Vietnamese, default English. Messages in
-  `apps/web/i18n/locales/{en,vi}.json`; both files carry the same keys.
+  `apps/web/i18n/locales/{en,vi}.json`; both files carry the same keys. Key
+  naming, plurals and the bare-text rule: engineering ENG-84..88 (`pnpm check:i18n`).
 - No browser detection (APP-2): the first visit is English. The language
   switcher stores the choice in the `hf_locale` cookie, re-applied on load.
 - Public pages: `/` is English, `/vi/...` Vietnamese (`prefix_except_default`); the member app, admin and sign-in are unprefixed (WEB-12a). The public pages are server-rendered via route rules (the rest stays SPA, WEB-10).
-- No UI string is hard-coded in components. The one exception is the dev-only
-  `/design-system` gallery, whose sample copy is fixture data (it 404s in
-  production builds).
+- No UI string is hard-coded in components, units and alt text included. The one
+  exception is the dev-only `/design-system` gallery, whose sample copy is fixture
+  data (it 404s in production builds).
 
 ## Design tokens
 

@@ -12,7 +12,7 @@ const { t } = useI18n();
 const errorMessage = useAdminErrorMessage();
 const { formatDateTime } = useAdminFormat();
 
-useHead({ title: () => `${t('pages.admin.campaigns.title')} · ${t('admin.consoleName')}` });
+useHead({ title: () => `${t('admin.campaigns.title')} · ${t('admin.consoleName')}` });
 
 const { rows, nextCursor, loading, loadingMore, error, reload, loadMore } = useAdminCampaigns();
 onMounted(reload);
@@ -21,7 +21,7 @@ onMounted(reload);
 <template>
   <section class="w-full space-y-4">
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <h1 class="text-2xl font-extrabold">{{ $t('pages.admin.campaigns.title') }}</h1>
+      <h1 class="text-2xl font-extrabold">{{ $t('admin.campaigns.title') }}</h1>
       <Button as-child>
         <NuxtLink :to="ROUTES.admin.campaignDetail('new')"><Plus class="size-4" />{{ $t('admin.campaigns.new') }}</NuxtLink>
       </Button>

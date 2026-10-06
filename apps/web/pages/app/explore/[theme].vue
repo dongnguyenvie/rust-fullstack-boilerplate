@@ -17,7 +17,7 @@ if (!theme.value) await navigateTo(ROUTES.app.explore, { replace: true });
 
 const { t } = useI18n();
 useHead({
-  title: () => `${theme.value ? t(`explore.themes.${theme.value}.title`) : t('pages.app.explore.title')} · ${t('brand.name')}`,
+  title: () => `${theme.value ? t(`discover.explore.themes.${theme.value}.title`) : t('discover.explore.title')} · ${t('brand.name')}`,
 });
 
 /** MAT-11: a match from an Explore deck shows "It's a match" like Discover. */
@@ -31,12 +31,12 @@ function onMatch({ matchId, conversationId, isSuperLike, card }: DeckMatch) {
   <section v-if="theme" class="flex flex-col gap-4 px-4 py-4 sm:px-6 md:py-8">
     <div class="mx-auto flex w-full max-w-sm items-center gap-3">
       <Button as-child variant="ghost" size="icon" class="rounded-full">
-        <NuxtLink :to="ROUTES.app.explore" :aria-label="$t('explore.back')">
+        <NuxtLink :to="ROUTES.app.explore" :aria-label="$t('discover.explore.back')">
           <ArrowLeft class="size-5" />
         </NuxtLink>
       </Button>
       <component :is="EXPLORE_THEME_ICONS[theme]" class="size-5 text-primary" />
-      <h1 class="text-lg font-bold">{{ $t(`explore.themes.${theme}.title`) }}</h1>
+      <h1 class="text-lg font-bold">{{ $t(`discover.explore.themes.${theme}.title`) }}</h1>
     </div>
     <DiscoverDeck :key="theme" :theme="theme" @match="onMatch" />
   </section>

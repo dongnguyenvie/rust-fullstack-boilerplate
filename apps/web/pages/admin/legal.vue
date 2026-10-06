@@ -22,7 +22,7 @@ const errorMessage = useAdminErrorMessage();
 const { formatDate } = useAdminFormat();
 const { loading, publishing, error, load, current, publish } = useLegalDocuments();
 
-useHead({ title: () => `${t('pages.admin.legal.title')} · ${t('admin.consoleName')}` });
+useHead({ title: () => `${t('admin.legal.title')} · ${t('admin.consoleName')}` });
 onMounted(load);
 
 /** Same shape the API accepts (APP-8a). */
@@ -63,7 +63,7 @@ async function runPublish() {
 
 <template>
   <section class="w-full space-y-4">
-    <h1 class="text-2xl font-extrabold">{{ $t('pages.admin.legal.title') }}</h1>
+    <h1 class="text-2xl font-extrabold">{{ $t('admin.legal.title') }}</h1>
 
     <Alert v-if="error" variant="destructive">
       <AlertDescription>{{ errorMessage(error) }}</AlertDescription>

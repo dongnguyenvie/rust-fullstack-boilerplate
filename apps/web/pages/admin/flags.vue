@@ -22,7 +22,7 @@ const errorMessage = useAdminErrorMessage();
 const age = useQueueAge();
 const { can } = useAdminPermissions();
 
-useHead({ title: () => `${t('pages.admin.flags.title')} · ${t('admin.consoleName')}` });
+useHead({ title: () => `${t('admin.queues.flags.title')} · ${t('admin.consoleName')}` });
 
 const ALL = 'all';
 const TYPES = Object.values(UserFlagType);
@@ -72,7 +72,7 @@ async function confirmDismiss() {
 
 <template>
   <section class="w-full space-y-4">
-    <h1 class="text-2xl font-extrabold">{{ $t('pages.admin.flags.title') }}</h1>
+    <h1 class="text-2xl font-extrabold">{{ $t('admin.queues.flags.title') }}</h1>
 
     <Tabs v-model="typeTab">
       <TabsList class="flex-wrap">

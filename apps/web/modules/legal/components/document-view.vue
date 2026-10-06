@@ -7,7 +7,7 @@ import { renderMarkdown } from '../render-markdown';
 
 const props = defineProps<{
   type: LegalDocumentType;
-  /** Key under `pages.legal.*` (title) and `legal.descriptions.*`. */
+  /** Key under `legal.*` (title) and `legal.descriptions.*`. */
   pageKey: 'terms' | 'privacy' | 'communityGuidelines';
 }>();
 
@@ -39,7 +39,7 @@ const dateFormat = computed(() => new Intl.DateTimeFormat(locale.value, { dateSt
 const publishedOn = computed(() => (data.value ? dateFormat.value.format(new Date(data.value.publishedAt)) : ''));
 
 usePublicSeo(() => ({
-  title: t(`pages.legal.${props.pageKey}.title`),
+  title: t(`legal.${props.pageKey}.title`),
   description: t(`legal.descriptions.${props.pageKey}`),
   noindex: !data.value,
 }));
@@ -49,7 +49,7 @@ usePublicSeo(() => ({
   <article class="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
     <header class="border-b border-border pb-6">
       <h1 class="font-display text-3xl font-bold text-foreground sm:text-4xl">
-        {{ $t(`pages.legal.${pageKey}.title`) }}
+        {{ $t(`legal.${pageKey}.title`) }}
       </h1>
       <p v-if="data" class="mt-3 text-sm text-muted-foreground">
         {{ $t('legal.version', { version: data.version }) }} · {{ $t('legal.published', { date: publishedOn }) }}

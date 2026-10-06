@@ -69,7 +69,7 @@ const job = computed(() =>
               :key="key"
               class="rounded-full bg-white/20 px-2.5 py-1 text-[11px] font-bold backdrop-blur-sm"
             >
-              {{ $t(`interests.${key}`) }}
+              {{ $t(`profile.interests.${key}`) }}
             </li>
           </ul>
         </div>

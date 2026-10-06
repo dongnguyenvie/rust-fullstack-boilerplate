@@ -35,7 +35,7 @@ const current = computed(() => notices.value[0] ?? null);
 const body = computed(() => {
   if (!current.value) return '';
   const date = new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium' }).format(new Date(current.value.createdAt));
-  return t('moderationNotice.body', { date });
+  return t('safety.moderationNotice.body', { date });
 });
 
 async function acknowledge() {
@@ -61,7 +61,7 @@ async function acknowledge() {
       @interact-outside.prevent
     >
       <DialogHeader>
-        <DialogTitle>{{ $t('moderationNotice.title') }}</DialogTitle>
+        <DialogTitle>{{ $t('safety.moderationNotice.title') }}</DialogTitle>
         <DialogDescription>{{ body }}</DialogDescription>
       </DialogHeader>
       <NuxtLink
@@ -70,12 +70,12 @@ async function acknowledge() {
         rel="noopener"
         class="text-sm font-medium text-primary underline underline-offset-4"
       >
-        {{ $t('moderationNotice.guidelines') }}
+        {{ $t('safety.moderationNotice.guidelines') }}
       </NuxtLink>
-      <p v-if="failed" class="text-sm text-destructive" role="alert">{{ $t('moderationNotice.failed') }}</p>
+      <p v-if="failed" class="text-sm text-destructive" role="alert">{{ $t('safety.moderationNotice.failed') }}</p>
       <DialogFooter>
         <Button class="rounded-full" :disabled="acknowledgeMutation.isFetching.value" @click="acknowledge">
-          {{ $t('moderationNotice.acknowledge') }}
+          {{ $t('safety.moderationNotice.acknowledge') }}
         </Button>
       </DialogFooter>
     </DialogContent>

@@ -20,7 +20,7 @@ const errorMessage = useAdminErrorMessage();
 const age = useQueueAge();
 const { rows, loading, busy, error, pages, reload, goTo, review } = usePhotoQueue();
 
-useHead({ title: () => `${t('pages.admin.photos.title')} · ${t('admin.consoleName')}` });
+useHead({ title: () => `${t('admin.queues.photo.title')} · ${t('admin.consoleName')}` });
 
 const focused = ref(0);
 const selected = ref(new Set<string>());
@@ -148,7 +148,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
   <section class="w-full space-y-4">
     <div class="flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 class="text-2xl font-extrabold">{{ $t('pages.admin.photos.title') }}</h1>
+        <h1 class="text-2xl font-extrabold">{{ $t('admin.queues.photo.title') }}</h1>
         <p class="text-sm text-muted-foreground">{{ $t('admin.queues.photo.shortcuts') }}</p>
       </div>
       <div class="flex items-center gap-3">
@@ -170,8 +170,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
     <SharedEmptyState
       v-else-if="rows.length === 0"
       :icon="Images"
-      :title="$t('pages.admin.photos.emptyTitle')"
-      :description="$t('pages.admin.photos.emptyBody')"
+      :title="$t('admin.queues.photo.emptyTitle')"
+      :description="$t('admin.queues.photo.emptyBody')"
     />
 
     <template v-else>

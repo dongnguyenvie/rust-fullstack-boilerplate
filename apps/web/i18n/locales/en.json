@@ -7,7 +7,8 @@
     "retry": "Try again",
     "loading": "Loading",
     "searchPlaceholder": "Search…",
-    "dismiss": "Dismiss"
+    "dismiss": "Dismiss",
+    "urlPlaceholder": "https://"
   },
   "loadError": {
     "title": "Something went wrong",
@@ -320,7 +321,8 @@
         "flags": "Flags",
         "joined": "Joined",
         "id": "ID"
-      }
+      },
+      "title": "Users"
     },
     "detail": {
       "back": "Back to users",
@@ -397,7 +399,8 @@
         "ip": "IP",
         "lastUsed": "Last used",
         "created": "Started"
-      }
+      },
+      "title": "User {id}"
     },
     "actions": {
       "reason": "Reason",
@@ -518,7 +521,8 @@
         "campaign_test_send": "Campaign test sent",
         "promo_code_create": "Promo code created",
         "promo_code_set_active": "Promo code turned on / off"
-      }
+      },
+      "title": "Audit log"
     },
     "admins": {
       "columns": {
@@ -565,7 +569,8 @@
         "title": "Reset two-step verification?",
         "body": "{email} is signed out everywhere and must set up an authenticator again at next sign-in.",
         "done": "Two-step reset for {email}."
-      }
+      },
+      "title": "Admins"
     },
     "account": {
       "menu": "Account",
@@ -602,7 +607,8 @@
         "myClaims": "Items I'm reviewing",
         "oldest": "Oldest {age}",
         "pendingVerifications": "Selfies to verify",
-        "pendingAppeals": "Appeals to review"
+        "pendingAppeals": "Appeals to review",
+        "title": "Dashboard"
       },
       "appeal": {
         "intro": "Members appealing a ban or suspension, oldest first. Answer within 3 days.",
@@ -641,7 +647,10 @@
           "effect": "This restores the member and removes the ban-list entries from that ban. The member gets an email saying they can sign in again.",
           "confirm": "Overturn and restore",
           "done": "Appeal overturned; member restored."
-        }
+        },
+        "title": "Appeals",
+        "emptyTitle": "No appeals to review",
+        "emptyBody": "Appeals from banned or suspended members will queue here."
       },
       "report": {
         "columns": {
@@ -678,7 +687,9 @@
         "filed": "Filed",
         "resolved": "Resolved",
         "details": "Details",
-        "openAgainst": "Other reports against {name} ({count} open)"
+        "openAgainst": "Other reports against {name} ({count} open)",
+        "title": "Reports",
+        "detailTitle": "Report {id}"
       },
       "reportStatus": {
         "OPEN": "Open",
@@ -714,7 +725,8 @@
         "purged": "The conversation was already purged when the report was filed.",
         "unsent": "Unsent {date}",
         "noMessages": "The conversation had no messages.",
-        "reporter": "Reporter"
+        "reporter": "Reporter",
+        "gifAlt": "GIF"
       },
       "dismiss": {
         "title": "Dismiss report",
@@ -750,7 +762,10 @@
         },
         "faces": "Faces found: {count}",
         "owner": "Owner",
-        "rejections": "Rejected before: {count}"
+        "rejections": "Rejected before: {count}",
+        "title": "Photos",
+        "emptyTitle": "No photos to review",
+        "emptyBody": "Photos flagged by automatic screening will queue here."
       },
       "photoReasons": {
         "nudity": "Nudity",
@@ -784,7 +799,8 @@
         "dismissTitle": "Dismiss flag",
         "dismissIntro": "Closes this flag without a sanction. To sanction the member, open their page instead.",
         "dismissAutoHidden": "Closes this flag and makes the member visible again. Their open reports stay in the report queue.",
-        "dismissed": "Flag dismissed."
+        "dismissed": "Flag dismissed.",
+        "title": "Flags"
       },
       "verification": {
         "shortcuts": "A approve, R reject.",
@@ -815,7 +831,10 @@
           "low_quality": "Too dark or blurry",
           "multiple_people": "More than one person",
           "other": "Other"
-        }
+        },
+        "title": "Verifications",
+        "emptyTitle": "No selfies to review",
+        "emptyBody": "Selfie verification requests will queue here."
       }
     },
     "config": {
@@ -849,7 +868,8 @@
         "maintenance": "Turning maintenance on blocks every member in the apps until you turn it off.",
         "minVersion": "{platform} builds below {version} will be blocked until they update.",
         "button": "Apply"
-      }
+      },
+      "title": "App config"
     },
     "legal": {
       "columns": {
@@ -886,7 +906,8 @@
         "preview": "Preview",
         "placeholder": "Markdown: # headings, lists, **bold**, [links](https://…)",
         "empty": "Nothing to preview yet."
-      }
+      },
+      "title": "Legal documents"
     },
     "support": {
       "allStatuses": "All statuses",
@@ -926,7 +947,8 @@
       "close": "Close request",
       "closeAndReply": "Close and email",
       "closed": "Request closed.",
-      "closedAndReplied": "Request closed and reply queued."
+      "closedAndReplied": "Request closed and reply queued.",
+      "title": "Support tickets"
     },
     "metrics": {
       "names": {
@@ -975,7 +997,8 @@
       "vsPrevious": "vs previous period",
       "timeZoneNote": "Days in Vietnam time (UTC+7).",
       "latestDayNote": "Figures are computed nightly; a day appears after 00:30 Vietnam time. Days not computed yet read 0.",
-      "invalidRange": "Pick a range of 1 to 366 days that does not end after today."
+      "invalidRange": "Pick a range of 1 to 366 days that does not end after today.",
+      "title": "Metrics"
     },
     "campaigns": {
       "new": "New campaign",
@@ -1039,7 +1062,8 @@
       "cancel": "Cancel sending",
       "cancelTitle": "Cancel this campaign?",
       "cancelIntro": "The campaign goes back to draft and nothing is sent. You can edit and schedule it again.",
-      "cancelled": "Campaign moved back to draft."
+      "cancelled": "Campaign moved back to draft.",
+      "title": "Campaigns"
     },
     "promoCodes": {
       "new": "New code",
@@ -1049,8 +1073,6 @@
       "hint": "A member redeems a code once and gets the plan for the chosen days (A–Z and 0–9, 4–32 characters).",
       "maxRedemptions": "Max redemptions",
       "unlimited": "Unlimited",
-      "days_one": "{count} day",
-      "days_other": "{count} days",
       "columns": {
         "code": "Code",
         "plan": "Plan",
@@ -1064,84 +1086,14 @@
         "PLUS": "Plus",
         "GOLD": "Gold",
         "PLATINUM": "Platinum"
-      }
-    }
-  },
-  "landing": {
-    "tagline": "Swipe, match, chat",
-    "title": "Meet people worth swiping right on",
-    "subtitle": "See people near you one card at a time. When you both like each other, it's a match and the chat opens.",
-    "description": "Heart Flint is a dating app where you swipe, match and chat. Like someone, and when they like you back, the conversation opens.",
-    "orWeb": "Or use Heart Flint right in your browser",
-    "useOnWeb": "Use on the web",
-    "how": {
-      "title": "How it works",
-      "swipe": {
-        "title": "Swipe",
-        "body": "See one person at a time. Like, pass or Super Like, by swipe or by button."
       },
-      "match": {
-        "title": "Match",
-        "body": "When you both like each other, it is a match."
-      },
-      "chat": {
-        "title": "Chat",
-        "body": "The conversation opens only for matches, so every message is welcome."
-      }
+      "title": "Promo codes",
+      "days": "{count} day | {count} days"
     },
-    "safety": {
-      "title": "Our safety promise",
-      "body": "Heart Flint is built to be kind. You decide who you talk to, and you can leave any conversation at any time.",
-      "link": "Read the Community Guidelines",
-      "promises": {
-        "block": "Block anyone, any time. They are never told.",
-        "report": "Report profiles and messages. A person reviews every report.",
-        "verified": "Photos are checked before other people see them.",
-        "private": "Your exact location is never shown, only roughly how far away you are."
-      }
-    },
-    "final": {
-      "title": "Get Heart Flint"
-    },
-    "stores": {
-      "comingSoon": "Coming soon",
-      "appStore": {
-        "kicker": "Download on the",
-        "name": "App Store"
-      },
-      "playStore": {
-        "kicker": "Get it on",
-        "name": "Google Play"
-      }
-    },
-    "cta": "Get started",
-    "features": {
-      "swipe": {
-        "title": "Swipe",
-        "body": "Like, pass or Super Like the people you see, by swipe or by button."
-      },
-      "match": {
-        "title": "Match and chat",
-        "body": "A conversation opens only when the like is mutual."
-      },
-      "safety": {
-        "title": "Safe by default",
-        "body": "Block or report anyone, any time. They never find out."
-      }
-    },
-    "hero": {
-      "badge": "New · Safe video calls",
-      "title": "Meet people {highlight} swiping right on.",
-      "highlight": "worth",
-      "proof": "Photos are reviewed before they show · Your exact location is never shown",
-      "visualLabel": "Preview of a profile card in Heart Flint",
-      "card": {
-        "name": "Minh",
-        "age": "27",
-        "meta": "2 km away · Product designer"
-      },
-      "match": "It's a match!",
-      "superLike": "Lan Super Liked you"
+    "banList": {
+      "title": "Ban list",
+      "emptyTitle": "No entries",
+      "emptyBody": "Banned emails and sign-in identities will be listed here."
     }
   },
   "discover": {
@@ -1201,11 +1153,6 @@
       "ok": "Got it",
       "more": "Get more in the app"
     },
-    "rewindUpsell": {
-      "title": "Rewind your last swipe",
-      "body": "Rewind comes with Plus and Gold. Get it in the Heart Flint app.",
-      "ok": "OK"
-    },
     "errors": {
       "rateLimited": "You're swiping very fast. Take a short break and try again.",
       "rewindNotAllowed": "That swipe can't be undone.",
@@ -1253,162 +1200,80 @@
     "sections": {
       "label": "Discover sections",
       "forYou": "For you"
-    }
-  },
-  "pages": {
-    "legal": {
-      "terms": {
-        "title": "Terms of Service",
-        "emptyTitle": "Terms are on their way",
-        "emptyBody": "The full Terms of Service will be published here before launch."
-      },
-      "privacy": {
-        "title": "Privacy Policy",
-        "emptyTitle": "Privacy Policy is on its way",
-        "emptyBody": "How we collect and use your data will be described here before launch."
-      },
-      "communityGuidelines": {
-        "title": "Community Guidelines",
-        "emptyTitle": "Guidelines are on their way",
-        "emptyBody": "The rules that keep Heart Flint kind and safe will be published here."
-      }
     },
-    "support": {
-      "title": "Support",
-      "emptyTitle": "Support is coming soon",
-      "emptyBody": "You will be able to contact us and send feedback from this page."
+    "title": "Discover",
+    "topPicks": {
+      "refreshesIn": "New picks in",
+      "locked": "Locked pick. Gold shows every Top Pick.",
+      "goldTitle": "See all your Top Picks with Gold",
+      "goldBody": "Gold unlocks the whole daily set and lets you like from the grid. Subscribe in the Heart Flint app.",
+      "seeAll": "See all with Gold",
+      "toDiscover": "Go to Discover",
+      "empty": {
+        "title": "No Top Picks today",
+        "body": "Check back after the next refresh, or widen your discovery settings."
+      },
+      "title": "Top Picks"
     },
-    "app": {
-      "discover": {
-        "title": "Discover",
-        "emptyTitle": "No one new nearby",
-        "emptyBody": "The card deck will appear here. Swipe right to like, left to pass."
+    "explore": {
+      "back": "Back to Explore",
+      "empty": {
+        "title": "No one new in this theme",
+        "body": "Try another theme or come back later.",
+        "back": "Other themes"
       },
-      "matches": {
-        "title": "Matches",
-        "emptyTitle": "No matches yet",
-        "emptyBody": "When you and someone else both like each other, they show up here."
+      "themes": {
+        "long_term": {
+          "title": "Looking for long-term",
+          "subtitle": "People who want something serious"
+        },
+        "new_friends": {
+          "title": "New friends",
+          "subtitle": "Here to meet new people"
+        },
+        "short_term": {
+          "title": "Something casual",
+          "subtitle": "Open to short-term fun"
+        },
+        "verified": {
+          "title": "Verified",
+          "subtitle": "Photo-verified profiles only"
+        },
+        "shared_interests": {
+          "title": "Shared interests",
+          "subtitle": "People who like what you like"
+        },
+        "travel": {
+          "title": "Travellers",
+          "subtitle": "Travel, hiking, camping and beaches"
+        },
+        "foodies": {
+          "title": "Foodies",
+          "subtitle": "Cooking, coffee, food and wine"
+        },
+        "music_lovers": {
+          "title": "Music lovers",
+          "subtitle": "Music, concerts and karaoke"
+        },
+        "fitness": {
+          "title": "Fitness",
+          "subtitle": "Gym, running, yoga and sports"
+        },
+        "creatives": {
+          "title": "Creatives",
+          "subtitle": "Photography, art, writing and fashion"
+        },
+        "gamers": {
+          "title": "Gamers",
+          "subtitle": "Gaming, anime and tech"
+        },
+        "pet_lovers": {
+          "title": "Pet lovers",
+          "subtitle": "Dog and cat people"
+        }
       },
-      "chat": {
-        "title": "Chat"
-      },
-      "conversation": {
-        "title": "Conversation"
-      },
-      "profile": {
-        "title": "Profile",
-        "emptyTitle": "Your profile",
-        "emptyBody": "Your photos, bio and discovery settings will be edited here."
-      },
-      "matchDetail": {
-        "title": "Match",
-        "emptyTitle": "Nothing to show yet",
-        "emptyBody": "This match's profile will appear here."
-      },
-      "likes": {
-        "title": "Likes you",
-        "emptyTitle": "No likes yet",
-        "emptyBody": "People who liked you will appear here."
-      },
-      "settings": {
-        "title": "Settings",
-        "emptyTitle": "Settings are on their way",
-        "emptyBody": "Language, notifications, sessions and account deletion will be managed here."
-      },
-      "topPicks": {
-        "title": "Top Picks"
-      },
-      "explore": {
-        "title": "Explore",
-        "subtitle": "Swipe in a deck built around one theme."
-      }
-    },
-    "admin": {
-      "dashboard": {
-        "title": "Dashboard",
-        "emptyTitle": "Nothing to review",
-        "emptyBody": "Open reports and photos waiting for review will be summarised here."
-      },
-      "reports": {
-        "title": "Reports",
-        "emptyTitle": "No open reports",
-        "emptyBody": "Reports from members will queue here for review."
-      },
-      "photos": {
-        "title": "Photos",
-        "emptyTitle": "No photos to review",
-        "emptyBody": "Photos flagged by automatic screening will queue here."
-      },
-      "users": {
-        "title": "Users",
-        "emptyTitle": "No users to show",
-        "emptyBody": "Search members and open their details from here."
-      },
-      "userDetail": {
-        "title": "User {id}",
-        "emptyTitle": "No details yet",
-        "emptyBody": "This member's profile and moderation history will appear here."
-      },
-      "auditLog": {
-        "title": "Audit log",
-        "emptyTitle": "No actions recorded",
-        "emptyBody": "Every moderator action will be listed here."
-      },
-      "reportDetail": {
-        "title": "Report {id}",
-        "emptyTitle": "No details yet",
-        "emptyBody": "The reporter, target, reasons, evidence and actions will appear here."
-      },
-      "flags": {
-        "title": "Flags",
-        "emptyTitle": "No flags",
-        "emptyBody": "Accounts flagged as bots or for repeated rejections will queue here."
-      },
-      "banList": {
-        "title": "Ban list",
-        "emptyTitle": "No entries",
-        "emptyBody": "Banned emails and sign-in identities will be listed here."
-      },
-      "support": {
-        "title": "Support tickets",
-        "emptyTitle": "No open tickets",
-        "emptyBody": "Support requests from members will queue here."
-      },
-      "config": {
-        "title": "App config",
-        "emptyTitle": "Nothing to configure yet",
-        "emptyBody": "Minimum versions, maintenance mode and legal document versions will be edited here."
-      },
-      "admins": {
-        "title": "Admins",
-        "emptyTitle": "No admins to show",
-        "emptyBody": "Admin accounts and their roles will be managed here."
-      },
-      "legal": {
-        "title": "Legal documents"
-      },
-      "metrics": {
-        "title": "Metrics"
-      },
-      "appeals": {
-        "title": "Appeals",
-        "emptyTitle": "No appeals to review",
-        "emptyBody": "Appeals from banned or suspended members will queue here."
-      },
-      "verifications": {
-        "title": "Verifications",
-        "emptyTitle": "No selfies to review",
-        "emptyBody": "Selfie verification requests will queue here."
-      },
-      "campaigns": {
-        "title": "Campaigns"
-      },
-      "promoCodes": {
-        "title": "Promo codes"
-      }
-    },
-    "unsubscribe": {
-      "title": "Unsubscribe"
+      "title": "Explore",
+      "subtitle": "Swipe in a deck built around one theme."
     }
   },
   "legal": {
@@ -1423,6 +1288,15 @@
       "terms": "The terms that apply when you use Heart Flint.",
       "privacy": "What data Heart Flint collects, why, and the choices you have.",
       "communityGuidelines": "The rules that keep Heart Flint kind and safe for everyone."
+    },
+    "terms": {
+      "title": "Terms of Service"
+    },
+    "privacy": {
+      "title": "Privacy Policy"
+    },
+    "communityGuidelines": {
+      "title": "Community Guidelines"
     }
   },
   "support": {
@@ -1490,7 +1364,8 @@
           "a": "Open their profile or your chat, then choose Report."
         }
       }
-    }
+    },
+    "title": "Support"
   },
   "maintenance": {
     "title": "Back soon",
@@ -1613,134 +1488,6 @@
       "ONBOARDING_INCOMPLETE": "A step is still missing. Please check your answers.",
       "UNDERAGE": "You must be 18 or older to use Heart Flint."
     }
-  },
-  "lifestyle": {
-    "title": "Lifestyle",
-    "hint": "Optional. Only what you pick is shown on your profile.",
-    "preferNotToSay": "Prefer not to say",
-    "smoking": {
-      "title": "Smoking",
-      "options": {
-        "NEVER": "Non-smoker",
-        "SOCIALLY": "Social smoker",
-        "REGULARLY": "Smoker",
-        "TRYING_TO_QUIT": "Trying to quit"
-      }
-    },
-    "drinking": {
-      "title": "Drinking",
-      "options": {
-        "NEVER": "Doesn't drink",
-        "SOBER": "Sober",
-        "SOCIALLY": "Drinks socially",
-        "REGULARLY": "Drinks often"
-      }
-    },
-    "workout": {
-      "title": "Workout",
-      "options": {
-        "NEVER": "Never works out",
-        "SOMETIMES": "Works out sometimes",
-        "OFTEN": "Works out often",
-        "EVERY_DAY": "Works out every day"
-      }
-    },
-    "pets": {
-      "title": "Pets",
-      "options": {
-        "DOG": "Has a dog",
-        "CAT": "Has a cat",
-        "DOG_AND_CAT": "Dog and cat",
-        "OTHER": "Other pets",
-        "NONE": "No pets",
-        "WANT_ONE": "Wants a pet",
-        "ALLERGIC": "Pet allergy"
-      }
-    },
-    "diet": {
-      "title": "Diet",
-      "options": {
-        "OMNIVORE": "Eats everything",
-        "VEGETARIAN": "Vegetarian",
-        "VEGAN": "Vegan",
-        "PESCATARIAN": "Pescatarian",
-        "HALAL": "Halal",
-        "KOSHER": "Kosher",
-        "OTHER": "Other diet"
-      }
-    },
-    "zodiac": {
-      "title": "Zodiac",
-      "options": {
-        "ARIES": "Aries",
-        "TAURUS": "Taurus",
-        "GEMINI": "Gemini",
-        "CANCER": "Cancer",
-        "LEO": "Leo",
-        "VIRGO": "Virgo",
-        "LIBRA": "Libra",
-        "SCORPIO": "Scorpio",
-        "SAGITTARIUS": "Sagittarius",
-        "CAPRICORN": "Capricorn",
-        "AQUARIUS": "Aquarius",
-        "PISCES": "Pisces"
-      }
-    },
-    "religion": {
-      "title": "Religion",
-      "options": {
-        "AGNOSTIC": "Agnostic",
-        "ATHEIST": "Atheist",
-        "BUDDHIST": "Buddhist",
-        "CATHOLIC": "Catholic",
-        "CHRISTIAN": "Christian",
-        "HINDU": "Hindu",
-        "MUSLIM": "Muslim",
-        "JEWISH": "Jewish",
-        "CAO_DAI": "Cao Đài",
-        "HOA_HAO": "Hòa Hảo",
-        "SPIRITUAL": "Spiritual",
-        "OTHER": "Other religion"
-      }
-    }
-  },
-  "interests": {
-    "travel": "Travel",
-    "hiking": "Hiking",
-    "camping": "Camping",
-    "beach": "Beach",
-    "gym": "Gym",
-    "running": "Running",
-    "yoga": "Yoga",
-    "football": "Football",
-    "badminton": "Badminton",
-    "swimming": "Swimming",
-    "cycling": "Cycling",
-    "cooking": "Cooking",
-    "coffee": "Coffee",
-    "food": "Food",
-    "wine": "Wine",
-    "music": "Music",
-    "concerts": "Concerts",
-    "karaoke": "Karaoke",
-    "movies": "Movies",
-    "anime": "Anime",
-    "reading": "Reading",
-    "writing": "Writing",
-    "photography": "Photography",
-    "art": "Art",
-    "fashion": "Fashion",
-    "gaming": "Gaming",
-    "tech": "Tech",
-    "pets": "Pets",
-    "volunteering": "Volunteering",
-    "startups": "Startups"
-  },
-  "lookingFor": {
-    "LONG_TERM": "Long-term partner",
-    "SHORT_TERM": "Short-term fun",
-    "NEW_FRIENDS": "New friends",
-    "NOT_SURE": "Still figuring it out"
   },
   "profileCard": {
     "recentlyActive": "Recently active",
@@ -1916,39 +1663,170 @@
         "SPOTIFY_NOT_CONNECTED": "Spotify is not connected any more. Connect it again.",
         "SPOTIFY_UNAVAILABLE": "Spotify isn't responding right now. Try again later."
       }
-    }
-  },
-  "discoverySettings": {
-    "title": "Discovery",
-    "subtitle": "Who you see in Discover. Changes apply to the next cards you load.",
-    "distance": "Maximum distance",
-    "distanceValue": "{km} km",
-    "age": "Age range",
-    "ageRange": "{min}–{max}",
-    "ageRangeOpen": "{min}–80+",
-    "ageMin": "Minimum age",
-    "ageMax": "Maximum age",
-    "showMe": "Show me",
-    "showMeHint": "Pick at least one.",
-    "widen": "Show people slightly out of my range when I run out",
-    "widenHint": "You'll see a few profiles just outside your distance and age range.",
-    "errors": {
-      "generic": "This setting couldn't be saved. Try again.",
-      "NETWORK": "No connection. Try again.",
-      "INVALID_DISTANCE": "Distance must be between 2 and 160 km.",
-      "INVALID_AGE_RANGE": "Ages must be between 18 and 80."
-    }
-  },
-  "pause": {
-    "title": "Pause my profile",
-    "label": "Pause profile",
-    "explanation": "While paused, nobody new sees you and you can't swipe. Your matches and chats keep working. You can resume at any time.",
-    "pausedExplanation": "Your profile is paused. Nobody new sees you and your likes are on hold until you resume. Matches and chats keep working.",
-    "errors": {
-      "generic": "This couldn't be changed. Try again.",
-      "NETWORK": "No connection. Try again.",
-      "PAUSE_NOT_ALLOWED": "Your profile can't be paused right now.",
-      "ONBOARDING_REQUIRED": "Finish setting up your profile first."
+    },
+    "discoverySettings": {
+      "title": "Discovery",
+      "subtitle": "Who you see in Discover. Changes apply to the next cards you load.",
+      "distance": "Maximum distance",
+      "distanceValue": "{km} km",
+      "age": "Age range",
+      "ageRange": "{min}–{max}",
+      "ageRangeOpen": "{min}–80+",
+      "ageMin": "Minimum age",
+      "ageMax": "Maximum age",
+      "showMe": "Show me",
+      "showMeHint": "Pick at least one.",
+      "widen": "Show people slightly out of my range when I run out",
+      "widenHint": "You'll see a few profiles just outside your distance and age range.",
+      "errors": {
+        "generic": "This setting couldn't be saved. Try again.",
+        "NETWORK": "No connection. Try again.",
+        "INVALID_DISTANCE": "Distance must be between 2 and 160 km.",
+        "INVALID_AGE_RANGE": "Ages must be between 18 and 80."
+      }
+    },
+    "pause": {
+      "title": "Pause my profile",
+      "label": "Pause profile",
+      "explanation": "While paused, nobody new sees you and you can't swipe. Your matches and chats keep working. You can resume at any time.",
+      "pausedExplanation": "Your profile is paused. Nobody new sees you and your likes are on hold until you resume. Matches and chats keep working.",
+      "errors": {
+        "generic": "This couldn't be changed. Try again.",
+        "NETWORK": "No connection. Try again.",
+        "PAUSE_NOT_ALLOWED": "Your profile can't be paused right now.",
+        "ONBOARDING_REQUIRED": "Finish setting up your profile first."
+      }
+    },
+    "lifestyle": {
+      "title": "Lifestyle",
+      "hint": "Optional. Only what you pick is shown on your profile.",
+      "preferNotToSay": "Prefer not to say",
+      "smoking": {
+        "title": "Smoking",
+        "options": {
+          "NEVER": "Non-smoker",
+          "SOCIALLY": "Social smoker",
+          "REGULARLY": "Smoker",
+          "TRYING_TO_QUIT": "Trying to quit"
+        }
+      },
+      "drinking": {
+        "title": "Drinking",
+        "options": {
+          "NEVER": "Doesn't drink",
+          "SOBER": "Sober",
+          "SOCIALLY": "Drinks socially",
+          "REGULARLY": "Drinks often"
+        }
+      },
+      "workout": {
+        "title": "Workout",
+        "options": {
+          "NEVER": "Never works out",
+          "SOMETIMES": "Works out sometimes",
+          "OFTEN": "Works out often",
+          "EVERY_DAY": "Works out every day"
+        }
+      },
+      "pets": {
+        "title": "Pets",
+        "options": {
+          "DOG": "Has a dog",
+          "CAT": "Has a cat",
+          "DOG_AND_CAT": "Dog and cat",
+          "OTHER": "Other pets",
+          "NONE": "No pets",
+          "WANT_ONE": "Wants a pet",
+          "ALLERGIC": "Pet allergy"
+        }
+      },
+      "diet": {
+        "title": "Diet",
+        "options": {
+          "OMNIVORE": "Eats everything",
+          "VEGETARIAN": "Vegetarian",
+          "VEGAN": "Vegan",
+          "PESCATARIAN": "Pescatarian",
+          "HALAL": "Halal",
+          "KOSHER": "Kosher",
+          "OTHER": "Other diet"
+        }
+      },
+      "zodiac": {
+        "title": "Zodiac",
+        "options": {
+          "ARIES": "Aries",
+          "TAURUS": "Taurus",
+          "GEMINI": "Gemini",
+          "CANCER": "Cancer",
+          "LEO": "Leo",
+          "VIRGO": "Virgo",
+          "LIBRA": "Libra",
+          "SCORPIO": "Scorpio",
+          "SAGITTARIUS": "Sagittarius",
+          "CAPRICORN": "Capricorn",
+          "AQUARIUS": "Aquarius",
+          "PISCES": "Pisces"
+        }
+      },
+      "religion": {
+        "title": "Religion",
+        "options": {
+          "AGNOSTIC": "Agnostic",
+          "ATHEIST": "Atheist",
+          "BUDDHIST": "Buddhist",
+          "CATHOLIC": "Catholic",
+          "CHRISTIAN": "Christian",
+          "HINDU": "Hindu",
+          "MUSLIM": "Muslim",
+          "JEWISH": "Jewish",
+          "CAO_DAI": "Cao Đài",
+          "HOA_HAO": "Hòa Hảo",
+          "SPIRITUAL": "Spiritual",
+          "OTHER": "Other religion"
+        }
+      }
+    },
+    "interests": {
+      "travel": "Travel",
+      "hiking": "Hiking",
+      "camping": "Camping",
+      "beach": "Beach",
+      "gym": "Gym",
+      "running": "Running",
+      "yoga": "Yoga",
+      "football": "Football",
+      "badminton": "Badminton",
+      "swimming": "Swimming",
+      "cycling": "Cycling",
+      "cooking": "Cooking",
+      "coffee": "Coffee",
+      "food": "Food",
+      "wine": "Wine",
+      "music": "Music",
+      "concerts": "Concerts",
+      "karaoke": "Karaoke",
+      "movies": "Movies",
+      "anime": "Anime",
+      "reading": "Reading",
+      "writing": "Writing",
+      "photography": "Photography",
+      "art": "Art",
+      "fashion": "Fashion",
+      "gaming": "Gaming",
+      "tech": "Tech",
+      "pets": "Pets",
+      "volunteering": "Volunteering",
+      "startups": "Startups"
+    },
+    "lookingFor": {
+      "LONG_TERM": "Long-term partner",
+      "SHORT_TERM": "Short-term fun",
+      "NEW_FRIENDS": "New friends",
+      "NOT_SURE": "Still figuring it out"
+    },
+    "units": {
+      "cm": "cm"
     }
   },
   "settings": {
@@ -2175,7 +2053,12 @@
         "network": "You're offline. Check your connection and try again.",
         "generic": "Something went wrong. Try again."
       },
-      "getGold": "Get Gold in the app"
+      "getGold": "Get Gold in the app",
+      "title": "Likes you"
+    },
+    "title": "Matches",
+    "detail": {
+      "title": "Match"
     }
   },
   "subscriptions": {
@@ -2274,7 +2157,6 @@
     "trialEndsOn": "Free trial, ends on",
     "promoEndsOn": "Promo code, ends on",
     "referralEndsOn": "Invite reward, ends on",
-    "sourceLabel": "Source",
     "promo": {
       "title": "Have a promo code?",
       "placeholder": "Enter code",
@@ -2292,14 +2174,37 @@
       "superLikes": "Super Likes",
       "boosts": "Boosts",
       "inApp": "Buy more packs in the Heart Flint app."
+    },
+    "invite": {
+      "title": "Invite friends",
+      "hint": "Share your link. When a friend finishes setting up and stays active for 7 days, you get {days} days of Plus free.",
+      "yourLink": "Your invite link",
+      "yourCode": "Your code",
+      "copy": "Copy link",
+      "copied": "Copied",
+      "progress": "{done} of {max} rewards earned",
+      "pending": "{count} friends still to qualify",
+      "haveCode": "Were you invited?",
+      "enterCode": "Enter a friend's code",
+      "apply": "Apply",
+      "applied": "Invite applied. Your friend is rewarded once you have been active for 7 days.",
+      "invitedNote": "You were invited by a friend.",
+      "open": "Invite friends",
+      "landing": {
+        "title": "You're invited to Heart Flint",
+        "body": "Sign in and enter this code to join through your friend's invite.",
+        "continue": "Continue"
+      },
+      "errors": {
+        "INVITE_CODE_INVALID": "This code is not valid.",
+        "INVITE_ALREADY_APPLIED": "You already used an invite code.",
+        "INVITE_WINDOW_CLOSED": "Invite codes only work in your first 7 days.",
+        "INVITE_SELF": "You can't use your own code.",
+        "INVITE_DEVICE_MATCH": "This code can't be used on this device.",
+        "TOO_MANY_ATTEMPTS": "Too many attempts. Try again in an hour.",
+        "default": "Something went wrong. Try again."
+      }
     }
-  },
-  "moderationNotice": {
-    "title": "A warning from our moderators",
-    "body": "On {date} our moderators found that something on your account went against our Community Guidelines. Please read them and keep Heart Flint kind and safe. Further breaks can lead to a suspension or a ban.",
-    "guidelines": "Read the Community Guidelines",
-    "acknowledge": "I understand",
-    "failed": "Couldn't save that. Check your connection and try again."
   },
   "chat": {
     "someone": "Your match",
@@ -2390,6 +2295,10 @@
       "voiceInvalid": "This voice message can't be sent. Record it again.",
       "unsendExpired": "Messages can only be unsent within 15 minutes.",
       "unsendFailed": "Couldn't unsend this message. Try again."
+    },
+    "title": "Chat",
+    "conversation": {
+      "title": "Conversation"
     }
   },
   "calls": {
@@ -2512,6 +2421,13 @@
       "helpBody": "Read what's allowed on Heart Flint, or contact us if something is wrong.",
       "guidelines": "Community Guidelines",
       "support": "Contact support"
+    },
+    "moderationNotice": {
+      "title": "A warning from our moderators",
+      "body": "On {date} our moderators found that something on your account went against our Community Guidelines. Please read them and keep Heart Flint kind and safe. Further breaks can lead to a suspension or a ban.",
+      "guidelines": "Read the Community Guidelines",
+      "acknowledge": "I understand",
+      "failed": "Couldn't save that. Check your connection and try again."
     }
   },
   "unsubscribe": {
@@ -2521,106 +2437,69 @@
     "doneHint": "Changed your mind? Turn emails back on in the app under Settings.",
     "invalid": "This unsubscribe link is not valid. Open the latest email again, or turn emails off in the app under Settings.",
     "failed": "Something went wrong. Please try again.",
-    "home": "Go to Heart Flint"
+    "home": "Go to Heart Flint",
+    "title": "Unsubscribe"
   },
-  "invite": {
-    "title": "Invite friends",
-    "hint": "Share your link. When a friend finishes setting up and stays active for 7 days, you get {days} days of Plus free.",
-    "yourLink": "Your invite link",
-    "yourCode": "Your code",
-    "copy": "Copy link",
-    "copied": "Copied",
-    "progress": "{done} of {max} rewards earned",
-    "pending": "{count} friends still to qualify",
-    "haveCode": "Were you invited?",
-    "enterCode": "Enter a friend's code",
-    "apply": "Apply",
-    "applied": "Invite applied. Your friend is rewarded once you have been active for 7 days.",
-    "invitedNote": "You were invited by a friend.",
-    "open": "Invite friends",
-    "landing": {
-      "title": "You're invited to Heart Flint",
-      "body": "Sign in and enter this code to join through your friend's invite.",
-      "continue": "Continue"
-    },
-    "errors": {
-      "INVITE_CODE_INVALID": "This code is not valid.",
-      "INVITE_ALREADY_APPLIED": "You already used an invite code.",
-      "INVITE_WINDOW_CLOSED": "Invite codes only work in your first 7 days.",
-      "INVITE_SELF": "You can't use your own code.",
-      "INVITE_DEVICE_MATCH": "This code can't be used on this device.",
-      "TOO_MANY_ATTEMPTS": "Too many attempts. Try again in an hour.",
-      "default": "Something went wrong. Try again."
-    }
-  },
-  "topPicks": {
-    "refreshesIn": "New picks in",
-    "locked": "Locked pick. Gold shows every Top Pick.",
-    "goldTitle": "See all your Top Picks with Gold",
-    "goldBody": "Gold unlocks the whole daily set and lets you like from the grid. Subscribe in the Heart Flint app.",
-    "seeAll": "See all with Gold",
-    "toDiscover": "Go to Discover",
-    "empty": {
-      "title": "No Top Picks today",
-      "body": "Check back after the next refresh, or widen your discovery settings."
-    }
-  },
-  "explore": {
-    "back": "Back to Explore",
-    "empty": {
-      "title": "No one new in this theme",
-      "body": "Try another theme or come back later.",
-      "back": "Other themes"
-    },
-    "themes": {
-      "long_term": {
-        "title": "Looking for long-term",
-        "subtitle": "People who want something serious"
+  "marketing": {
+    "tagline": "Swipe, match, chat",
+    "title": "Meet people worth swiping right on",
+    "subtitle": "See people near you one card at a time. When you both like each other, it's a match and the chat opens.",
+    "description": "Heart Flint is a dating app where you swipe, match and chat. Like someone, and when they like you back, the conversation opens.",
+    "orWeb": "Or use Heart Flint right in your browser",
+    "useOnWeb": "Use on the web",
+    "how": {
+      "title": "How it works",
+      "swipe": {
+        "title": "Swipe",
+        "body": "See one person at a time. Like, pass or Super Like, by swipe or by button."
       },
-      "new_friends": {
-        "title": "New friends",
-        "subtitle": "Here to meet new people"
+      "match": {
+        "title": "Match",
+        "body": "When you both like each other, it is a match."
       },
-      "short_term": {
-        "title": "Something casual",
-        "subtitle": "Open to short-term fun"
-      },
-      "verified": {
-        "title": "Verified",
-        "subtitle": "Photo-verified profiles only"
-      },
-      "shared_interests": {
-        "title": "Shared interests",
-        "subtitle": "People who like what you like"
-      },
-      "travel": {
-        "title": "Travellers",
-        "subtitle": "Travel, hiking, camping and beaches"
-      },
-      "foodies": {
-        "title": "Foodies",
-        "subtitle": "Cooking, coffee, food and wine"
-      },
-      "music_lovers": {
-        "title": "Music lovers",
-        "subtitle": "Music, concerts and karaoke"
-      },
-      "fitness": {
-        "title": "Fitness",
-        "subtitle": "Gym, running, yoga and sports"
-      },
-      "creatives": {
-        "title": "Creatives",
-        "subtitle": "Photography, art, writing and fashion"
-      },
-      "gamers": {
-        "title": "Gamers",
-        "subtitle": "Gaming, anime and tech"
-      },
-      "pet_lovers": {
-        "title": "Pet lovers",
-        "subtitle": "Dog and cat people"
+      "chat": {
+        "title": "Chat",
+        "body": "The conversation opens only for matches, so every message is welcome."
       }
+    },
+    "safety": {
+      "title": "Our safety promise",
+      "body": "Heart Flint is built to be kind. You decide who you talk to, and you can leave any conversation at any time.",
+      "link": "Read the Community Guidelines",
+      "promises": {
+        "block": "Block anyone, any time. They are never told.",
+        "report": "Report profiles and messages. A person reviews every report.",
+        "verified": "Photos are checked before other people see them.",
+        "private": "Your exact location is never shown, only roughly how far away you are."
+      }
+    },
+    "final": {
+      "title": "Get Heart Flint"
+    },
+    "stores": {
+      "comingSoon": "Coming soon",
+      "appStore": {
+        "kicker": "Download on the",
+        "name": "App Store"
+      },
+      "playStore": {
+        "kicker": "Get it on",
+        "name": "Google Play"
+      }
+    },
+    "hero": {
+      "badge": "New · Safe video calls",
+      "title": "Meet people {highlight} swiping right on.",
+      "highlight": "worth",
+      "proof": "Photos are reviewed before they show · Your exact location is never shown",
+      "visualLabel": "Preview of a profile card in Heart Flint",
+      "card": {
+        "name": "Minh",
+        "age": "27",
+        "meta": "2 km away · Product designer"
+      },
+      "match": "It's a match!",
+      "superLike": "Lan Super Liked you"
     }
   }
 }

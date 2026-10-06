@@ -21,7 +21,7 @@ const router = useRouter();
 const errorMessage = useAdminErrorMessage();
 const age = useQueueAge();
 
-useHead({ title: () => `${t('pages.admin.reports.title')} · ${t('admin.consoleName')}` });
+useHead({ title: () => `${t('admin.queues.report.title')} · ${t('admin.consoleName')}` });
 
 const OPEN = 'open';
 const ALL = 'all';
@@ -112,7 +112,7 @@ function open(event: RowClickedEvent<ReportQueueRow>) {
 
 <template>
   <section class="w-full space-y-4">
-    <h1 class="text-2xl font-extrabold">{{ $t('pages.admin.reports.title') }}</h1>
+    <h1 class="text-2xl font-extrabold">{{ $t('admin.queues.report.title') }}</h1>
 
     <div class="flex flex-wrap items-center gap-3">
       <Tabs v-model="statusTab">

@@ -4,7 +4,7 @@ import { MessagesSquare } from 'lucide-vue-next';
 definePageMeta({ layout: 'app', fill: true });
 
 const { t } = useI18n();
-useHead({ title: () => `${t('pages.app.chat.title')} · ${t('brand.name')}` });
+useHead({ title: () => `${t('chat.title')} · ${t('brand.name')}` });
 </script>
 
 <template>

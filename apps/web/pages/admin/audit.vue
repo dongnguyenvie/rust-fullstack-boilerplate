@@ -20,7 +20,7 @@ const { filters, rows, loading, busy, error, pages, search, goTo } = useAuditLog
   actorId: typeof route.query.actor === 'string' ? route.query.actor : '',
 });
 
-useHead({ title: () => `${t('pages.admin.auditLog.title')} · ${t('admin.consoleName')}` });
+useHead({ title: () => `${t('admin.audit.title')} · ${t('admin.consoleName')}` });
 
 const ALL = 'all';
 const action = computed({
@@ -75,7 +75,7 @@ function open(event: RowClickedEvent<AuditLogRow>) {
 
 <template>
   <section class="w-full space-y-4">
-    <h1 class="text-2xl font-extrabold">{{ $t('pages.admin.auditLog.title') }}</h1>
+    <h1 class="text-2xl font-extrabold">{{ $t('admin.audit.title') }}</h1>
 
     <form class="flex flex-wrap items-end gap-3" @submit.prevent="search">
       <div class="grid gap-1">

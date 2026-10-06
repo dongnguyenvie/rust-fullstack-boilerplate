@@ -6,7 +6,7 @@ definePageMeta({ layout: 'app' });
 
 /** Invite a friend: link, progress and entering a friend's code (SUB-36). */
 const { t } = useI18n();
-useHead({ title: () => t('invite.title') });
+useHead({ title: () => t('subscriptions.invite.title') });
 </script>
 
 <template>
@@ -17,7 +17,7 @@ useHead({ title: () => t('invite.title') });
           <ArrowLeft class="size-5" />
         </NuxtLink>
       </Button>
-      <h1 class="text-2xl font-extrabold">{{ $t('invite.title') }}</h1>
+      <h1 class="text-2xl font-extrabold">{{ $t('subscriptions.invite.title') }}</h1>
     </header>
     <SubscriptionsInvitePanel />
   </div>

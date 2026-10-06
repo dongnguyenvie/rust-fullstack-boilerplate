@@ -13,7 +13,7 @@ const props = withDefaults(
     page: number;
     pageCount: number;
     total?: number | null;
-    /** Already-translated total line, e.g. t('admin.users.total', { count }). */
+    /** Already-translated total line, e.g. t('admin.support.total', { count }). */
     totalLabel?: string | null;
     disabled?: boolean;
     siblingCount?: number;

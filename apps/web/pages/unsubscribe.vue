@@ -14,7 +14,7 @@ definePageMeta({ layout: 'default' });
 const { t } = useI18n();
 const route = useRoute();
 const localePath = useLocalePath();
-usePublicSeo(() => ({ title: t('pages.unsubscribe.title'), description: t('unsubscribe.intro') }));
+usePublicSeo(() => ({ title: t('unsubscribe.title'), description: t('unsubscribe.intro') }));
 useHead({ meta: [{ name: 'robots', content: 'noindex' }] });
 
 const token = computed(() => (typeof route.query.token === 'string' ? route.query.token : ''));
@@ -33,7 +33,7 @@ async function confirm() {
 
 <template>
   <div class="mx-auto w-full max-w-xl px-4 py-10 sm:px-6 sm:py-14">
-    <h1 class="font-display text-3xl font-bold text-foreground">{{ $t('pages.unsubscribe.title') }}</h1>
+    <h1 class="font-display text-3xl font-bold text-foreground">{{ $t('unsubscribe.title') }}</h1>
     <Card class="mt-8">
       <CardContent class="space-y-4">
         <template v-if="state === 'done'">

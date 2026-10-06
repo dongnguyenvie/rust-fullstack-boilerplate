@@ -42,7 +42,7 @@ const chat = useConversation(props.conversationId, {
 const other = computed(() => chat.conversation.value?.other ?? null);
 const name = computed(() => other.value?.firstName ?? t('chat.someone'));
 
-useHead({ title: () => `${chat.conversation.value ? name.value : t('pages.app.conversation.title')} · ${t('brand.name')}` });
+useHead({ title: () => `${chat.conversation.value ? name.value : t('chat.conversation.title')} · ${t('brand.name')}` });
 
 // ── Video calls (CHA-100, CHA-101, CHA-109) ───────────────────────────
 

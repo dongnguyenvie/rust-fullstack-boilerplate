@@ -23,7 +23,7 @@ const errorMessage = useAdminErrorMessage();
 const age = useQueueAge();
 const { status, rows, loading, busy, error, pages, reload, goTo, decide } = useAppealQueue();
 
-useHead({ title: () => `${t('pages.admin.appeals.title')} · ${t('admin.consoleName')}` });
+useHead({ title: () => `${t('admin.queues.appeal.title')} · ${t('admin.consoleName')}` });
 
 const canResolve = computed(() => can(PermissionKey.REPORT_RESOLVE));
 const canOverturn = computed(() => canResolve.value && can(PermissionKey.USER_RESTORE));
@@ -64,7 +64,7 @@ onMounted(() => void reload());
   <section class="w-full space-y-4">
     <div class="flex flex-wrap items-end justify-between gap-2">
       <div>
-        <h1 class="text-2xl font-extrabold">{{ $t('pages.admin.appeals.title') }}</h1>
+        <h1 class="text-2xl font-extrabold">{{ $t('admin.queues.appeal.title') }}</h1>
         <p class="text-sm text-muted-foreground">{{ $t('admin.queues.appeal.intro') }}</p>
       </div>
       <Select v-model="status">
@@ -84,8 +84,8 @@ onMounted(() => void reload());
     <SharedEmptyState
       v-else-if="rows.length === 0"
       :icon="Gavel"
-      :title="$t('pages.admin.appeals.emptyTitle')"
-      :description="$t('pages.admin.appeals.emptyBody')"
+      :title="$t('admin.queues.appeal.emptyTitle')"
+      :description="$t('admin.queues.appeal.emptyBody')"
     />
 
     <template v-else>

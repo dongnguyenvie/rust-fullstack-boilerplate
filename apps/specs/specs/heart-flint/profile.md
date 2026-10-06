@@ -112,7 +112,7 @@ Modules: `profiles` (fields, onboarding, settings, pause, text rules) and `photo
   and `INVALID_PROFILE_FIELD` are shown under the field named in the error's
   `field`, with a message per `rule`.
 - **PRO-113** Interests: chips for the 30 catalog keys (translated
-  `interests.<key>`), "n of 5 selected"; once 5 are chosen the others are
+  `interests.<key>`, `profile.interests.<key>` on web), "n of 5 selected"; once 5 are chosen the others are
   disabled. Looking for: four chips, tapping the selected one clears it.
 - **PRO-114** The card and the full profile live in `features/profile-card`, so
   Discover renders the very same components: photo with tap-left / tap-right
@@ -256,7 +256,7 @@ shown on the card when set.
 - **PRO-81** Field order and option lists live in `packages/core`
   (`LIFESTYLE_FIELDS`, one TypeScript enum per field); the clients render pickers
   and chips from it, so adding an option is a core change plus two locale keys
-  per app (`lifestyle.<field>.options.<KEY>`, EN / VI).
+  per app (`lifestyle.<field>.options.<KEY>`, `profile.lifestyle.…` on web, EN / VI).
 - **PRO-82** "Prefer not to say" is not stored as a value: it is the picker's
   first chip and saves `null`, which is also the default. A `null` field is not
   shown to anyone. There is no separate "hidden" flag; a member who does not

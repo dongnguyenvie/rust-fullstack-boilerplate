@@ -19,7 +19,7 @@ const items = computed(() => {
 
 <template>
   <div class="flex min-h-0 flex-col">
-    <h1 class="px-4 pb-2 pt-4 text-2xl font-extrabold md:pt-6">{{ $t('pages.app.chat.title') }}</h1>
+    <h1 class="px-4 pb-2 pt-4 text-2xl font-extrabold md:pt-6">{{ $t('chat.title') }}</h1>
     <div class="min-h-0 flex-1 overflow-y-auto px-2 pb-4">
       <div v-if="inbox.status.value === 'loading'" class="flex flex-col gap-3 px-2 pt-2">
         <div v-for="n in 6" :key="n" class="flex items-center gap-3">

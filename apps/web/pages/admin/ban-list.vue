@@ -5,5 +5,5 @@ definePageMeta({ layout: 'admin' });
 </script>
 
 <template>
-  <SharedPagePlaceholder page-key="admin.banList" :icon="Ban" />
+  <SharedPagePlaceholder i18n-key="admin.banList" :icon="Ban" />
 </template>

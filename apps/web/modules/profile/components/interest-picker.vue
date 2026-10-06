@@ -2,7 +2,7 @@
 import { INTERESTS, PROFILE_LIMITS } from '@repo/core';
 import { chipVariants } from '~/components/ui/chip';
 
-/** PRO-31 / PRO-37: up to 5 keys from the fixed catalog, labels from `interests.<key>`. */
+/** PRO-31 / PRO-37: up to 5 keys from the fixed catalog, labels from `profile.interests.<key>`. */
 const selected = defineModel<string[]>({ required: true });
 
 const full = computed(() => selected.value.length >= PROFILE_LIMITS.interestsMax);
@@ -27,7 +27,7 @@ function toggle(key: string) {
           :disabled="full && !selected.includes(key)"
           @click="toggle(key)"
         >
-          {{ $t(`interests.${key}`) }}
+          {{ $t(`profile.interests.${key}`) }}
         </button>
       </li>
     </ul>

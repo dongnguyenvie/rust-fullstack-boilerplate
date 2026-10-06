@@ -4,14 +4,14 @@ import { usePublicSeo } from '~/modules/marketing/composables/use-public-seo';
 definePageMeta({ layout: 'default' });
 
 const { t } = useI18n();
-usePublicSeo(() => ({ title: t('pages.support.title'), description: t('support.description') }));
+usePublicSeo(() => ({ title: t('support.title'), description: t('support.description') }));
 
 const faq = ['account', 'safety', 'delete', 'report'] as const;
 </script>
 
 <template>
   <div class="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6 sm:py-14 lg:max-w-6xl">
-    <h1 class="font-display text-3xl font-bold text-foreground sm:text-4xl">{{ $t('pages.support.title') }}</h1>
+    <h1 class="font-display text-3xl font-bold text-foreground sm:text-4xl">{{ $t('support.title') }}</h1>
     <p class="mt-3 max-w-2xl text-muted-foreground">{{ $t('support.intro') }}</p>
 
     <!-- QA-20: form and FAQ side by side on desktop so the page does not leave its right half empty -->

@@ -186,6 +186,18 @@ Target convention for the whole schema (NOL-98). `pnpm check:dto` lists the oper
 | ENG-82 | A per-member or per-subject quota goes through `RateLimiterService` only: `consume(key, limit, windowS)` for a limit, `hit` / `used` for a count of failures checked before the next attempt, `retryAfter` for the refusal. No raw Redis `INCR` + `EXPIRE` counters in modules. The service fails open with Redis down. Not quotas, so outside this rule: the swipe allowance (DIS daily likes, Lua), OTP challenge attempts (state of one challenge), push collapse counters (NTF-3) and the safety swipe-guard checkpoint. |
 | ENG-83 | Every quota refusal carries `retryAfterSeconds` (ENG-54): the key's TTL, or the whole window when unknown; swipe slow-downs compute it from `resetsAt`. There is one guard (`PublicRateLimitGuard`); the old per-route `@RateLimit` / `RateLimitGuard` is removed. |
 
+## Web i18n
+
+Messages live in `apps/web/i18n/locales/{en,vi}.json` (web-shell "Language"). `pnpm check:i18n` (`scripts/check-web-i18n.mjs`) checks ENG-84, ENG-87 and ENG-88. Mobile keeps its own locale files and is outside these rules.
+
+| ID | Rule |
+|---|---|
+| ENG-84 | `en.json` and `vi.json` carry the same key set, no value is empty, and every key is referenced from `apps/web` (a literal key, a parent path, or a `` `prefix.${x}` `` / `'prefix.' + x` builder). A key whose last use is removed is removed with it. |
+| ENG-85 | The top-level namespace is the module folder in camelCase: `chat.*` for `modules/chat`, `profileCard.*` for `modules/profile-card`, `marketing.*` for the landing page, `admin.<feature>.*` for `modules/admin-<feature>` (`admin.queues.*`, `admin.campaigns.*`). A module's sub-areas nest under it (`profile.lookingFor`, `profile.pause`, `discover.topPicks`, `discover.explore`, `safety.moderationNotice`, `subscriptions.invite`); another module reuses them by full path (`profile.interests.<key>` on the profile card). A page title is `<module>.title` or `<module>.<screen>.title` (`matches.likesYou.title`, `admin.queues.report.detailTitle`); there is no page-scoped `pages.*` namespace. App-shell namespaces outside any module: `brand`, `common` (words shared by several modules, such as `common.retry`, `common.urlPlaceholder`), `nav`, `footer`, `language`, `colorMode`, `pagination`, `loadError`, `errorPage`, `maintenance`. |
+| ENG-86 | Structural segments are camelCase. A segment that mirrors a value from the API, the database or the analytics vocabulary is that value verbatim, in its own casing: `profile.lookingFor.LONG_TERM` (GraphQL enum), `admin.reasons.fake_profile` and `admin.queues.photoReasons.nudity` (stored reason keys), `discover.explore.themes.long_term` (`EXPLORE_THEMES` key in `packages/core`), `subscriptions.upsell.like_limit` (`upsell_viewed` `entry_point`). Client-only identifiers are camelCase (`chat.errors.tooLong`, the `open` tab next to `ACTIONED` / `DISMISSED` in `admin.queues.report.tabs`, which groups `OPEN` and `IN_REVIEW`). |
+| ENG-87 | Plurals use the vue-i18n pipe form in one key (`"{count} day \| {count} days"`, rendered with `t(key, { count })`). Never i18next `_one` / `_other` suffixes: vue-i18n does not resolve them and shows the raw key. |
+| ENG-88 | No bare UI text in `.vue` templates: text nodes and static `alt`, `placeholder`, `title`, `aria-label` and `label` attributes with letters go through `$t`, units and alt text included (`profile.units.cm`, `admin.queues.evidence.gifAlt`). Exempt: `components/ui` (shadcn primitives), the dev-only `/design-system` gallery (`pages/design-system.vue`, `components/design-system/`, fixture copy that 404s in production), single-character brand glyphs and HTML entities. ESLint does not parse `.vue` files yet, so the check lives in `check:i18n`, not in `vue/no-bare-strings-in-template`. |
+
 ## Acceptance
 
 1. Throwing in a resolver produces one Sentry event tagged with `operationName`; `RATE_LIMITED` produces none.
@@ -198,3 +210,4 @@ Target convention for the whole schema (NOL-98). `pnpm check:dto` lists the oper
 8. A moderator without `user:ban` calling `moderateUser` with `BAN` gets `PERMISSION_REQUIRED` and a `permission_denied` audit row.
 9. With `NODE_ENV=production` and `AUTH_OTP_SECRET`, `BAN_LIST_SECRET`, `CONTACT_BLOCK_PEPPER`, `MARKETING_UNSUBSCRIBE_SECRET` or `APP_ENCRYPTION_KEY` empty, the API refuses to boot and names the var.
 10. `grep -rE "config\.get(<[^>]*>)?\('[A-Z_]+'" apps/api/src` finds nothing.
+11. `pnpm check:i18n` passes: EN / VI parity, no unknown or unreferenced web key, no `_one` / `_other` key, no bare template text outside the exemptions.

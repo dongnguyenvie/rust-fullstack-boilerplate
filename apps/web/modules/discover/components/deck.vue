@@ -274,12 +274,12 @@ async function shareLocation() {
       <SharedEmptyState
         v-else-if="theme"
         :icon="Compass"
-        :title="$t('explore.empty.title')"
-        :description="$t('explore.empty.body')"
+        :title="$t('discover.explore.empty.title')"
+        :description="$t('discover.explore.empty.body')"
       >
         <div class="flex flex-wrap justify-center gap-2">
           <Button as-child class="rounded-full">
-            <NuxtLink :to="ROUTES.app.explore">{{ $t('explore.empty.back') }}</NuxtLink>
+            <NuxtLink :to="ROUTES.app.explore">{{ $t('discover.explore.empty.back') }}</NuxtLink>
           </Button>
           <Button variant="outline" class="rounded-full" @click="deck.load">{{ $t('discover.empty.refresh') }}</Button>
         </div>

@@ -22,7 +22,7 @@ async function onApply() {
   applying.value = false;
 }
 const errorText = computed(() =>
-  errorCode.value ? t(te(`invite.errors.${errorCode.value}`) ? `invite.errors.${errorCode.value}` : 'invite.errors.default') : null,
+  errorCode.value ? t(te(`subscriptions.invite.errors.${errorCode.value}`) ? `subscriptions.invite.errors.${errorCode.value}` : 'subscriptions.invite.errors.default') : null,
 );
 </script>
 
@@ -33,29 +33,29 @@ const errorText = computed(() =>
     <template v-else>
       <Card>
         <CardHeader>
-          <CardTitle>{{ $t('invite.yourLink') }}</CardTitle>
-          <CardDescription>{{ $t('invite.hint', { days: invite.rewardDays }) }}</CardDescription>
+          <CardTitle>{{ $t('subscriptions.invite.yourLink') }}</CardTitle>
+          <CardDescription>{{ $t('subscriptions.invite.hint', { days: invite.rewardDays }) }}</CardDescription>
         </CardHeader>
         <CardContent class="flex flex-col gap-4">
           <div class="flex items-center gap-2">
             <Input :model-value="invite.link" readonly class="font-mono text-sm" @focus="($event.target as HTMLInputElement).select()" />
-            <Button variant="primary" @click="copy(invite.link)">{{ copied ? $t('invite.copied') : $t('invite.copy') }}</Button>
+            <Button variant="primary" @click="copy(invite.link)">{{ copied ? $t('subscriptions.invite.copied') : $t('subscriptions.invite.copy') }}</Button>
           </div>
-          <p class="text-sm text-muted-foreground">{{ $t('invite.yourCode') }}: <span class="font-mono font-semibold">{{ invite.code }}</span></p>
-          <p class="text-sm font-medium">{{ $t('invite.progress', { done: invite.rewardedCount, max: invite.maxRewards }) }}</p>
-          <p v-if="invite.pendingCount" class="text-sm text-muted-foreground">{{ $t('invite.pending', { count: invite.pendingCount }) }}</p>
+          <p class="text-sm text-muted-foreground">{{ $t('subscriptions.invite.yourCode') }}: <span class="font-mono font-semibold">{{ invite.code }}</span></p>
+          <p class="text-sm font-medium">{{ $t('subscriptions.invite.progress', { done: invite.rewardedCount, max: invite.maxRewards }) }}</p>
+          <p v-if="invite.pendingCount" class="text-sm text-muted-foreground">{{ $t('subscriptions.invite.pending', { count: invite.pendingCount }) }}</p>
         </CardContent>
       </Card>
       <Card v-if="invite.canApplyCode || applied || invite.invited">
         <CardHeader>
-          <CardTitle>{{ $t('invite.haveCode') }}</CardTitle>
+          <CardTitle>{{ $t('subscriptions.invite.haveCode') }}</CardTitle>
         </CardHeader>
         <CardContent class="flex flex-col gap-3">
-          <p v-if="applied" class="text-sm">{{ $t('invite.applied') }}</p>
-          <p v-else-if="invite.invited" class="text-sm text-muted-foreground">{{ $t('invite.invitedNote') }}</p>
+          <p v-if="applied" class="text-sm">{{ $t('subscriptions.invite.applied') }}</p>
+          <p v-else-if="invite.invited" class="text-sm text-muted-foreground">{{ $t('subscriptions.invite.invitedNote') }}</p>
           <form v-else class="flex items-center gap-2" @submit.prevent="onApply">
-            <Input v-model="code" :placeholder="$t('invite.enterCode')" maxlength="16" autocapitalize="characters" class="font-mono placeholder:font-sans" />
-            <Button type="submit" variant="plum" :disabled="applying || !code.trim()">{{ $t('invite.apply') }}</Button>
+            <Input v-model="code" :placeholder="$t('subscriptions.invite.enterCode')" maxlength="16" autocapitalize="characters" class="font-mono placeholder:font-sans" />
+            <Button type="submit" variant="plum" :disabled="applying || !code.trim()">{{ $t('subscriptions.invite.apply') }}</Button>
           </form>
           <p v-if="errorText" class="text-sm text-destructive" role="alert">{{ errorText }}</p>
         </CardContent>

@@ -16,8 +16,8 @@ import { EXPLORE_THEME_ICONS } from '../explore-themes';
         <span class="flex size-10 items-center justify-center rounded-full bg-primary/10 text-primary">
           <component :is="EXPLORE_THEME_ICONS[key]" class="size-5" />
         </span>
-        <span class="font-semibold">{{ $t(`explore.themes.${key}.title`) }}</span>
-        <span class="text-sm text-muted-foreground">{{ $t(`explore.themes.${key}.subtitle`) }}</span>
+        <span class="font-semibold">{{ $t(`discover.explore.themes.${key}.title`) }}</span>
+        <span class="text-sm text-muted-foreground">{{ $t(`discover.explore.themes.${key}.subtitle`) }}</span>
       </NuxtLink>
     </li>
   </ul>

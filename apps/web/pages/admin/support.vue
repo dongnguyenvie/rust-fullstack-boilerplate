@@ -13,7 +13,7 @@ const errorMessage = useAdminErrorMessage();
 const { formatDateTime } = useAdminFormat();
 const { filters, rows, total, loading, busy, closing, error, pages, search, goTo, close } = useSupportRequests();
 
-useHead({ title: () => `${t('pages.admin.support.title')} · ${t('admin.consoleName')}` });
+useHead({ title: () => `${t('admin.support.title')} · ${t('admin.consoleName')}` });
 
 const ALL = 'all';
 const status = computed({
@@ -42,7 +42,7 @@ const preview = (row: SupportRequestRow) => (row.message.length > 120 ? `${row.m
 
 <template>
   <section class="w-full space-y-4">
-    <h1 class="text-2xl font-extrabold">{{ $t('pages.admin.support.title') }}</h1>
+    <h1 class="text-2xl font-extrabold">{{ $t('admin.support.title') }}</h1>
 
     <div class="flex flex-wrap items-center gap-3">
       <Select v-model="status">

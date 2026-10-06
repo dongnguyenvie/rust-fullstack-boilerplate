@@ -15,7 +15,7 @@ const { t } = useI18n();
 const errorMessage = useAdminErrorMessage();
 const { formatDate } = useAdminFormat();
 
-useHead({ title: () => `${t('pages.admin.promoCodes.title')} · ${t('admin.consoleName')}` });
+useHead({ title: () => `${t('admin.promoCodes.title')} · ${t('admin.consoleName')}` });
 
 const { rows, loading, saving, pending, error, reload, create, setActive } = useAdminPromoCodes();
 const form = reactive(emptyPromoCodeForm());
@@ -34,7 +34,7 @@ onMounted(reload);
 <template>
   <section class="w-full space-y-4">
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <h1 class="text-2xl font-extrabold">{{ $t('pages.admin.promoCodes.title') }}</h1>
+      <h1 class="text-2xl font-extrabold">{{ $t('admin.promoCodes.title') }}</h1>
       <Button @click="open = true"><Plus class="size-4" />{{ $t('admin.promoCodes.new') }}</Button>
     </div>
 

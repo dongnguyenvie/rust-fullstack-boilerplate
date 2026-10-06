@@ -40,7 +40,7 @@ const details = computed(() => {
   const p = props.profile;
   const rows: { icon: typeof User; text: string }[] = [];
   const city = passportCity(p);
-  if (p.lookingFor) rows.push({ icon: Search, text: t(`lookingFor.${p.lookingFor}`) });
+  if (p.lookingFor) rows.push({ icon: Search, text: t(`profile.lookingFor.${p.lookingFor}`) });
   const job = [p.jobTitle, p.company].filter(Boolean).join(' · ');
   if (job) rows.push({ icon: BriefcaseBusiness, text: job });
   if (p.school) rows.push({ icon: GraduationCap, text: p.school });
@@ -127,14 +127,14 @@ const details = computed(() => {
         </h3>
         <ul class="flex flex-wrap gap-2">
           <li v-for="key in profile.interests" :key="key">
-            <Chip>{{ $t(`interests.${key}`) }}</Chip>
+            <Chip>{{ $t(`profile.interests.${key}`) }}</Chip>
           </li>
         </ul>
       </section>
 
       <section v-if="hasLifestyle">
         <h3 class="mb-2 text-xs font-extrabold uppercase tracking-[0.08em] text-muted-foreground">
-          {{ $t('lifestyle.title') }}
+          {{ $t('profile.lifestyle.title') }}
         </h3>
         <ProfileCardLifestyleChips :profile="profile" />
       </section>

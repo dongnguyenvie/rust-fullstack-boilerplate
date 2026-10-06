@@ -19,7 +19,7 @@ const errorMessage = useAdminErrorMessage();
 const { formatDate } = useAdminFormat();
 const { filters, rows, loading, busy, error, pages, search, goTo } = useAdminUsers();
 
-useHead({ title: () => `${t('pages.admin.users.title')} · ${t('admin.consoleName')}` });
+useHead({ title: () => `${t('admin.users.title')} · ${t('admin.consoleName')}` });
 
 const ALL = 'all';
 const status = computed({
@@ -72,7 +72,7 @@ function open(event: RowClickedEvent<AdminUserRow>) {
 
 <template>
   <section class="w-full space-y-4">
-    <h1 class="text-2xl font-extrabold">{{ $t('pages.admin.users.title') }}</h1>
+    <h1 class="text-2xl font-extrabold">{{ $t('admin.users.title') }}</h1>
 
     <div class="flex flex-wrap items-center gap-3">
       <SharedSearchInput

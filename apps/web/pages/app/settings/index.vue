@@ -75,8 +75,8 @@ async function signOutEverywhere() {
       <div class="flex flex-col gap-6">
         <Card>
           <CardHeader>
-            <CardTitle>{{ $t('discoverySettings.title') }}</CardTitle>
-            <CardDescription>{{ $t('discoverySettings.subtitle') }}</CardDescription>
+            <CardTitle>{{ $t('profile.discoverySettings.title') }}</CardTitle>
+            <CardDescription>{{ $t('profile.discoverySettings.subtitle') }}</CardDescription>
           </CardHeader>
           <CardContent>
             <ProfileDiscoverySettingsForm v-if="discovery.settings.value" :state="discovery" />
@@ -86,7 +86,7 @@ async function signOutEverywhere() {
 
         <Card>
           <CardHeader>
-            <CardTitle>{{ $t('pause.title') }}</CardTitle>
+            <CardTitle>{{ $t('profile.pause.title') }}</CardTitle>
           </CardHeader>
           <CardContent>
             <ProfilePauseSwitch :state="pause" />
@@ -106,12 +106,12 @@ async function signOutEverywhere() {
 
         <Card>
           <CardHeader>
-            <CardTitle>{{ $t('invite.title') }}</CardTitle>
-            <CardDescription>{{ $t('invite.hint', { days: 7 }) }}</CardDescription>
+            <CardTitle>{{ $t('subscriptions.invite.title') }}</CardTitle>
+            <CardDescription>{{ $t('subscriptions.invite.hint', { days: 7 }) }}</CardDescription>
           </CardHeader>
           <CardContent>
             <Button variant="outline" class="rounded-full" as-child>
-              <NuxtLink :to="ROUTES.app.invite">{{ $t('invite.open') }}</NuxtLink>
+              <NuxtLink :to="ROUTES.app.invite">{{ $t('subscriptions.invite.open') }}</NuxtLink>
             </Button>
           </CardContent>
         </Card>

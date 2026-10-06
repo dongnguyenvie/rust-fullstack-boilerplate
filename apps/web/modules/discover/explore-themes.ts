@@ -4,7 +4,7 @@ import {
 } from 'lucide-vue-next';
 import type { Component } from 'vue';
 
-/** DIS-130: one icon per Explore theme; labels are `explore.themes.<key>`. */
+/** DIS-130: one icon per Explore theme; labels are `discover.explore.themes.<key>`. */
 export const EXPLORE_THEME_ICONS: Record<ExploreThemeKey, Component> = {
   long_term: Heart,
   new_friends: Users,

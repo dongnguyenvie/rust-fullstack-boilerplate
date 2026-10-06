@@ -6,7 +6,7 @@ import { mainPhoto } from '~/modules/matches/matches-types';
 definePageMeta({ layout: 'app' });
 
 const { t } = useI18n();
-useHead({ title: () => `${t('pages.app.matches.title')} · ${t('brand.name')}` });
+useHead({ title: () => `${t('matches.title')} · ${t('brand.name')}` });
 
 const matches = useMatches();
 const inbox = useChatInbox();
@@ -21,7 +21,7 @@ const likesImage = computed(() => {
 
 <template>
   <section class="flex flex-col gap-6 px-4 py-4 sm:px-6 md:py-8">
-    <h1 class="text-2xl font-extrabold">{{ $t('pages.app.matches.title') }}</h1>
+    <h1 class="text-2xl font-extrabold">{{ $t('matches.title') }}</h1>
 
     <template v-if="matches.status.value === 'loading'">
       <div class="flex gap-3 overflow-hidden">

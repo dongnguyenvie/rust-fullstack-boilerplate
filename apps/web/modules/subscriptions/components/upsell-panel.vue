@@ -45,7 +45,7 @@ const TIER_LOOK = {
         v-for="store in stores"
         :key="store.key"
         :url="store.url"
-        :label="$t(`landing.stores.${store.key}.name`)"
+        :label="$t(`marketing.stores.${store.key}.name`)"
       />
     </div>
     <p class="text-center text-xs text-muted-foreground">

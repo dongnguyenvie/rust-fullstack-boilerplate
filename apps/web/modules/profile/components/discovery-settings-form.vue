@@ -25,15 +25,15 @@ watch(settings, (next) => {
 const ageLabel = computed(() => {
   const [min, max] = ages.value as [number, number];
   return max >= DISCOVERY_LIMITS.ageMax
-    ? t('discoverySettings.ageRangeOpen', { min })
-    : t('discoverySettings.ageRange', { min, max });
+    ? t('profile.discoverySettings.ageRangeOpen', { min })
+    : t('profile.discoverySettings.ageRange', { min, max });
 });
 
 const errorMessage = computed(() => {
   const code = props.state.errorCode.value;
   if (!code) return null;
-  const key = `discoverySettings.errors.${code}`;
-  return t(te(key) ? key : 'discoverySettings.errors.generic');
+  const key = `profile.discoverySettings.errors.${code}`;
+  return t(te(key) ? key : 'profile.discoverySettings.errors.generic');
 });
 
 function commitDistance(value: number[] | undefined) {
@@ -61,22 +61,22 @@ const everyone = computed(() => GENDERS.every((g) => settings.value.showGenders.
   <div class="flex flex-col gap-6">
     <section class="flex flex-col gap-3">
       <div class="flex items-baseline justify-between">
-        <Label>{{ $t('discoverySettings.distance') }}</Label>
-        <span class="text-sm font-semibold">{{ $t('discoverySettings.distanceValue', { km: distance[0] }) }}</span>
+        <Label>{{ $t('profile.discoverySettings.distance') }}</Label>
+        <span class="text-sm font-semibold">{{ $t('profile.discoverySettings.distanceValue', { km: distance[0] }) }}</span>
       </div>
       <Slider
         v-model="distance"
         :min="DISCOVERY_LIMITS.maxDistanceMinKm"
         :max="DISCOVERY_LIMITS.maxDistanceMaxKm"
         :step="1"
-        :thumb-labels="[$t('discoverySettings.distance')]"
+        :thumb-labels="[$t('profile.discoverySettings.distance')]"
         @value-commit="commitDistance"
       />
     </section>
 
     <section class="flex flex-col gap-3">
       <div class="flex items-baseline justify-between">
-        <Label>{{ $t('discoverySettings.age') }}</Label>
+        <Label>{{ $t('profile.discoverySettings.age') }}</Label>
         <span class="text-sm font-semibold">{{ ageLabel }}</span>
       </div>
       <Slider
@@ -85,13 +85,13 @@ const everyone = computed(() => GENDERS.every((g) => settings.value.showGenders.
         :max="DISCOVERY_LIMITS.ageMax"
         :step="1"
         :min-steps-between-thumbs="0"
-        :thumb-labels="[$t('discoverySettings.ageMin'), $t('discoverySettings.ageMax')]"
+        :thumb-labels="[$t('profile.discoverySettings.ageMin'), $t('profile.discoverySettings.ageMax')]"
         @value-commit="commitAges"
       />
     </section>
 
     <section class="flex flex-col gap-2">
-      <Label>{{ $t('discoverySettings.showMe') }}</Label>
+      <Label>{{ $t('profile.discoverySettings.showMe') }}</Label>
       <div class="flex flex-wrap gap-2">
         <button
           v-for="gender in GENDERS"
@@ -116,13 +116,13 @@ const everyone = computed(() => GENDERS.every((g) => settings.value.showGenders.
           {{ $t('onboarding.interestedIn.everyone') }}
         </button>
       </div>
-      <p class="text-xs text-muted-foreground">{{ $t('discoverySettings.showMeHint') }}</p>
+      <p class="text-xs text-muted-foreground">{{ $t('profile.discoverySettings.showMeHint') }}</p>
     </section>
 
     <label class="flex items-center justify-between gap-4 text-sm">
       <span>
-        <span class="block font-medium">{{ $t('discoverySettings.widen') }}</span>
-        <span class="block text-xs text-muted-foreground">{{ $t('discoverySettings.widenHint') }}</span>
+        <span class="block font-medium">{{ $t('profile.discoverySettings.widen') }}</span>
+        <span class="block text-xs text-muted-foreground">{{ $t('profile.discoverySettings.widenHint') }}</span>
       </span>
       <Switch
         :model-value="settings.widenWhenEmpty"
