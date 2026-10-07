@@ -1,12 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import { VideoScreeningProviderName } from '../moderation.constants';
+import { ScreeningProviderName } from '../moderation.constants';
 import type { ScreeningResult } from './photo-screening.provider';
 import type { VideoScreeningInput, VideoScreeningProvider } from './video-screening.provider';
 
 /** Development video screening (MOD-72): same key rules as the photo stub (`nsfw` rejects, `review` queues). */
 @Injectable()
 export class StubVideoProvider implements VideoScreeningProvider {
-  readonly name = VideoScreeningProviderName.STUB;
+  readonly name = ScreeningProviderName.STUB;
 
   async screen({ storageKey }: VideoScreeningInput): Promise<ScreeningResult> {
     const key = storageKey.toLowerCase();

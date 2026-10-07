@@ -96,7 +96,6 @@ export class QueueClaimsService {
   }
 
   /** Expired rows are already free; this only keeps the table small. */
-  @Cron(CronExpression.EVERY_HOUR, { waitForCompletion: true })
   async sweepExpired(): Promise<void> {
     try {
       await this.prisma.moderationClaim.deleteMany({ where: { expiresAt: { lt: new Date() } } });

@@ -6,7 +6,7 @@ import { Expo, type ExpoPushMessage } from 'expo-server-sdk';
 import { DevicePlatform, MemberStatus, SwipeAction } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
-import { JOB_NAMES, QUEUE_NAMES } from '@modules/@queue/core';
+import { JOB_NAMES, type NotificationsJob, type PushJob, QUEUE_NAMES, type ReceiptsJob } from '@modules/@queue/core';
 import { CallStatus } from '@modules/chats/calls.constants';
 import { ChatsService } from '@modules/chats/chats.service';
 import { VerificationStatus } from '@modules/moderation/verification.constants';
@@ -17,8 +17,6 @@ import {
   NOTIFICATION_LIMITS,
   NotificationType,
   notificationKeys,
-  type PushJob,
-  type ReceiptsJob,
 } from './notifications.constants';
 import { normalizeLocale, pushText } from './notifications.strings';
 
@@ -52,7 +50,7 @@ export class PushDeliveryService {
     private readonly redis: RedisService,
     private readonly chats: ChatsService,
     config: ConfigService,
-    @InjectQueue(QUEUE_NAMES.notifications) private readonly queue: Queue,
+    @InjectQueue(QUEUE_NAMES.notifications) private readonly queue: Queue<NotificationsJob>,
     @Inject(BLOCK_CHECKER) private readonly blocks: BlockChecker,
   ) {
     this.expo = new Expo({ accessToken: config.get<string>('push.expoAccessToken') });

@@ -4,10 +4,10 @@ import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { Queue } from 'bullmq';
 import { MatchErrorCode } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
-import { JOB_NAMES, QUEUE_NAMES } from '@modules/@queue/core';
+import { type ExpireMatchJob, JOB_NAMES, jobId, type MatchesJob, QUEUE_NAMES } from '@modules/@queue/core';
 import { CHAT_EVENTS, type MessageSentEvent } from '@modules/chats/chats.events';
 import { MatchModel } from './dtos/match.dto';
-import { MATCH_EXPIRY, MatchEndedReason, type ExpireMatchJob } from './matches.constants';
+import { MATCH_EXPIRY, MatchEndedReason } from './matches.constants';
 import { MATCH_EVENTS, type MatchCreatedEvent, type MatchExtendedEvent } from './matches.events';
 import { MatchError } from './matches.errors';
 import { canExtend, MatchesService } from './matches.service';
@@ -25,7 +25,7 @@ export class MatchExpiryService {
     private readonly prisma: PrismaService,
     private readonly events: EventEmitter2,
     private readonly matches: MatchesService,
-    @InjectQueue(QUEUE_NAMES.matches) private readonly queue: Queue,
+    @InjectQueue(QUEUE_NAMES.matches) private readonly queue: Queue<MatchesJob>,
   ) {}
 
   @OnEvent(MATCH_EVENTS.created)
@@ -104,7 +104,7 @@ export class MatchExpiryService {
     const at = expiresAt.getTime();
     try {
       await this.queue.add(JOB_NAMES.matches.expire, { matchId, expiresAt: at } satisfies ExpireMatchJob, {
-        jobId: `expire-${matchId}-${at}`,
+        jobId: jobId(JOB_NAMES.matches.expire, matchId, at),
         delay: Math.max(0, at - Date.now()),
       });
     } catch (error) {

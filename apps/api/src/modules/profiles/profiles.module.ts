@@ -11,6 +11,7 @@ import { SPOTIFY_API, SpotifyWebApi, StubSpotifyApi } from './spotify/spotify.ap
 import { SpotifyController } from './spotify/spotify.controller';
 import { SpotifyResolver } from './spotify/spotify.resolver';
 import { SpotifyService } from './spotify/spotify.service';
+import { SpotifyCron } from './spotify/spotify.cron';
 
 /**
  * Profile fields, discovery settings, pause and the public profile view.
@@ -35,6 +36,7 @@ import { SpotifyService } from './spotify/spotify.service';
         config.get<string>('spotify.clientId') ? web : stub,
     },
     SpotifyService,
+    SpotifyCron,
     SpotifyResolver,
   ],
   exports: [ProfilesService, BLOCK_CHECKER],

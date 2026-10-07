@@ -6,7 +6,7 @@ import type { Queue } from 'bullmq';
 import { MemberStatus, ModerationErrorCode, DAY_MS } from '@repo/core';
 import type { BanEntry, ModerationAction, Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
-import { JOB_NAMES, QUEUE_NAMES } from '@modules/@queue/core';
+import { JOB_NAMES, jobId, type ModerationJob, QUEUE_NAMES } from '@modules/@queue/core';
 import { SessionService, type ClientMeta } from '@modules/auth/services/session.service';
 import { MatchEndedReason, MatchesService } from '@modules/matches';
 import { UserFlagResolution, UserFlagType } from '@modules/safety/safety.constants';
@@ -28,7 +28,6 @@ import {
   ClearableField,
   MODERATION_RULES,
   ModerationActionType,
-  type EndSuspensionJob,
 } from '../moderation.constants';
 import { MODERATION_EVENTS, type ModerationActionEvent } from '../moderation.events';
 import { decodeOffset, encodeOffset } from '../moderation.cursor';
@@ -67,7 +66,7 @@ export class ModerationActionsService {
     private readonly matches: MatchesService,
     private readonly banList: ModerationBanListChecker,
     private readonly events: EventEmitter2,
-    @InjectQueue(QUEUE_NAMES.moderation) private readonly queue: Queue<EndSuspensionJob>,
+    @InjectQueue(QUEUE_NAMES.moderation) private readonly queue: Queue<ModerationJob>,
   ) {}
 
   /**
@@ -199,7 +198,7 @@ export class ModerationActionsService {
         this.queue.add(
           JOB_NAMES.moderation.endSuspension,
           { userId: action.userId, actionId: action.id },
-          { jobId: `end-suspension-${action.id}`, delay: Math.max(0, action.expiresAt.getTime() - Date.now()) },
+          { jobId: jobId(JOB_NAMES.moderation.endSuspension, action.id), delay: Math.max(0, action.expiresAt.getTime() - Date.now()) },
         ),
       );
     }
@@ -275,7 +274,6 @@ export class ModerationActionsService {
   }
 
   /** Backstop for lost expiry jobs. */
-  @Cron(CronExpression.EVERY_HOUR, { waitForCompletion: true })
   async sweepExpiredSuspensions(): Promise<void> {
     try {
       const rows = await this.prisma.user.findMany({

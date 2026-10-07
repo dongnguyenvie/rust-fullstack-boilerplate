@@ -1,3 +1,4 @@
+import { registerEnumType } from '@nestjs/graphql';
 import { HOUR_MS } from '@repo/core';
 
 /** Admin account rules (ACC-80..85). */
@@ -27,3 +28,4 @@ export enum AdminStatus {
   ACTIVE = 'ACTIVE',
   DISABLED = 'DISABLED',
 }
+registerEnumType(AdminStatus, { name: 'AdminStatus', description: 'Whether a staff account can sign in (ACC-80..85)' });

@@ -20,13 +20,6 @@ export enum MessageStatus {
   READ = 'READ',
 }
 
-/** CHA-8: screening state of a chat photo. */
-export enum ChatPhotoStatus {
-  PENDING = 'PENDING',
-  APPROVED = 'APPROVED',
-  REJECTED = 'REJECTED',
-}
-
 registerEnumType(MessageKind, { name: 'MessageKind', description: 'Text, photo, GIF, voice message or call log entry (CHA-5)' });
 registerEnumType(MessageStatus, { name: 'MessageStatus', description: 'Delivery state of a message for its sender (CHA-11)' });
 

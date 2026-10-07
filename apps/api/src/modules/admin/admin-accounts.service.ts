@@ -19,7 +19,7 @@ const toOutput = (a: AdminRow) => ({
   id: a.id,
   email: a.email,
   role: a.role as RoleName,
-  status: a.status,
+  status: a.status as AdminStatus,
   totpEnabled: a.totpEnabledAt !== null,
   mustChangePassword: a.mustChangePassword,
   lockedUntil: a.lockedUntil,

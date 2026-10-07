@@ -5,7 +5,7 @@ import { Queue } from 'bullmq';
 import { AuthProvider, MemberStatus, UserErrorCode, DAY_MS } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
-import { JOB_NAMES, QUEUE_NAMES } from '@modules/@queue/core';
+import { JOB_NAMES, jobId, QUEUE_NAMES, type RevokeAppleGrantJob, type UsersJob } from '@modules/@queue/core';
 import { ConsentService } from '@modules/auth/services/consent.service';
 import { ClientMeta, DeviceInfo, SessionService } from '@modules/auth/services/session.service';
 import { assertSignInAllowed, DELETION_GRACE_DAYS } from '@modules/auth/utils/account-status';
@@ -14,18 +14,8 @@ import { USER_EVENTS, type UserLifecycleEvent } from '../users.events';
 import { redeemRestoreToken } from './restore-token';
 import { UnderageBlockService } from './underage-block.service';
 
-export interface PurgeAccountJob {
-  userId: string;
-}
-
-/** ACC-63: what Apple needs to revoke a grant. The token stays encrypted in Redis. */
-export interface RevokeAppleGrantJob {
-  refreshTokenEnc: string;
-  clientId: string;
-}
-
 /** One job per (user, purge date): a re-scheduled purge never collides with the job that re-schedules it. */
-const purgeJobId = (userId: string, at: Date) => `purge-${userId}-${at.getTime()}`;
+const purgeJobId = (userId: string, at: Date) => jobId(JOB_NAMES.users.purgeAccount, userId, at.getTime());
 
 /**
  * Delete and restore (ACC-60..64). Deletion is a status change; the data stays
@@ -44,7 +34,7 @@ export class AccountDeletionService {
     private readonly consents: ConsentService,
     private readonly underage: UnderageBlockService,
     private readonly events: EventEmitter2,
-    @InjectQueue(QUEUE_NAMES.users) private readonly queue: Queue<PurgeAccountJob | RevokeAppleGrantJob>,
+    @InjectQueue(QUEUE_NAMES.users) private readonly queue: Queue<UsersJob>,
   ) {}
 
   /** ACC-60: no OTP or password. Allowed for suspended and banned accounts too (ACC-64). */

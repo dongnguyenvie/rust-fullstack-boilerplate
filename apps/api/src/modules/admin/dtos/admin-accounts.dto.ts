@@ -1,5 +1,6 @@
 import { Field, ObjectType } from '@nestjs/graphql';
 import { RoleName } from '@repo/core';
+import { AdminStatus } from '../admin.constants';
 
 @ObjectType('AdminAccount')
 export class AdminAccountModel {
@@ -12,9 +13,8 @@ export class AdminAccountModel {
   @Field(() => RoleName)
   role: RoleName;
 
-  /** ACTIVE | DISABLED */
-  @Field()
-  status: string;
+  @Field(() => AdminStatus)
+  status: AdminStatus;
 
   @Field()
   totpEnabled: boolean;

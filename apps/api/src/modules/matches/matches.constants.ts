@@ -34,10 +34,3 @@ export const MATCH_EXPIRY = {
   sweepBatch: 500,
 } as const;
 
-/** MAT-62: delayed job at `expires_at`; the job id carries the time so an extend gets a new job. */
-export interface ExpireMatchJob {
-  matchId: string;
-  /** `expires_at` in ms when the job was scheduled. */
-  expiresAt: number;
-}
-

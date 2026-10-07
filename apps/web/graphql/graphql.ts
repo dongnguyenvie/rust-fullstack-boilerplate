@@ -51,7 +51,7 @@ export type AdminAccount = {
   lockedUntil?: Maybe<Scalars['DateTime']['output']>;
   mustChangePassword: Scalars['Boolean']['output'];
   role: RoleName;
-  status: Scalars['String']['output'];
+  status: AdminStatus;
   totpEnabled: Scalars['Boolean']['output'];
 };
 
@@ -289,7 +289,7 @@ export type AdminPhotoInfo = {
 export type AdminProfileInfo = {
   age?: Maybe<Scalars['Int']['output']>;
   bio?: Maybe<Scalars['String']['output']>;
-  birthday?: Maybe<Scalars['String']['output']>;
+  birthday?: Maybe<Scalars['CalendarDate']['output']>;
   firstName?: Maybe<Scalars['String']['output']>;
   gender?: Maybe<Scalars['String']['output']>;
   interests: Array<Scalars['String']['output']>;
@@ -383,6 +383,12 @@ export type AdminSignInOutput = {
 export type AdminSignOutOutput = {
   ok: Scalars['Boolean']['output'];
 };
+
+/** Whether a staff account can sign in (ACC-80..85) */
+export enum AdminStatus {
+  ACTIVE = 'ACTIVE',
+  DISABLED = 'DISABLED'
+}
 
 export type AdminSubscriptionInfo = {
   expiresAt?: Maybe<Scalars['DateTime']['output']>;
@@ -3366,7 +3372,7 @@ export enum UserFlagType {
   RATE_LIMITED = 'RATE_LIMITED'
 }
 
-/** Moderator decision on a verification (MOD-65) */
+/** Moderator decision on a verification request */
 export enum VerificationDecision {
   APPROVE = 'APPROVE',
   REJECT = 'REJECT'
@@ -3768,7 +3774,7 @@ export type AdminUserQueryVariables = Exact<{
 }>;
 
 
-export type AdminUserQuery = { adminUser: { user: { id: string, onBanList: boolean, account: { status: MemberStatus, suspendedUntil?: string | null, createdAt: string, lastActiveAt?: string | null, deletedAt?: string | null, purgeAfter?: string | null, email?: string | null, signInMethods: Array<{ provider: string, email?: string | null, createdAt: string }> }, profile: { firstName?: string | null, age?: number | null, birthday?: string | null, gender?: string | null, locale?: string | null, bio?: string | null, jobTitle?: string | null, interests: Array<string> }, photos: Array<{ id: string, position: number, moderationStatus: string, rejectionReason?: string | null, moderatedAt?: string | null, screeningLabels?: unknown | null, screeningStatus?: string | null, url?: string | null, deletedAt?: string | null, createdAt: string }>, subscription: { tier: SubscriptionTier, expiresAt?: string | null, status?: string | null }, counts: { swipes: number, likes: number, matches: number, messagesSent: number, reportsReceived: number, reportsMade: number, blocksMade: number, blocksReceived: number }, reportsReceived: Array<{ id: string, otherUserId: string, otherFirstName?: string | null, reasons: Array<string>, status: string, resolution?: string | null, createdAt: string, resolvedAt?: string | null }>, reportsMade: Array<{ id: string, otherUserId: string, otherFirstName?: string | null, reasons: Array<string>, status: string, resolution?: string | null, createdAt: string, resolvedAt?: string | null }>, flags: Array<{ id: string, type: string, priority: string, resolution?: string | null, createdAt: string, resolvedAt?: string | null }>, sanctions: Array<{ id: string, type: string, reason: string, note: string, expiresAt?: string | null, actorId?: string | null, reportId?: string | null, createdAt: string }>, moderationHistory: Array<{ id: string, action: string, entityType: string, entityId?: string | null, actorId?: string | null, actorEmail?: string | null, before?: unknown | null, after?: unknown | null, createdAt: string }>, sessions: Array<{ id: string, deviceName?: string | null, platform: string, appVersion?: string | null, ip?: string | null, lastUsedAt: string, createdAt: string }> } } };
+export type AdminUserQuery = { adminUser: { user: { id: string, onBanList: boolean, account: { status: MemberStatus, suspendedUntil?: string | null, createdAt: string, lastActiveAt?: string | null, deletedAt?: string | null, purgeAfter?: string | null, email?: string | null, signInMethods: Array<{ provider: string, email?: string | null, createdAt: string }> }, profile: { firstName?: string | null, age?: number | null, birthday?: any | null, gender?: string | null, locale?: string | null, bio?: string | null, jobTitle?: string | null, interests: Array<string> }, photos: Array<{ id: string, position: number, moderationStatus: string, rejectionReason?: string | null, moderatedAt?: string | null, screeningLabels?: unknown | null, screeningStatus?: string | null, url?: string | null, deletedAt?: string | null, createdAt: string }>, subscription: { tier: SubscriptionTier, expiresAt?: string | null, status?: string | null }, counts: { swipes: number, likes: number, matches: number, messagesSent: number, reportsReceived: number, reportsMade: number, blocksMade: number, blocksReceived: number }, reportsReceived: Array<{ id: string, otherUserId: string, otherFirstName?: string | null, reasons: Array<string>, status: string, resolution?: string | null, createdAt: string, resolvedAt?: string | null }>, reportsMade: Array<{ id: string, otherUserId: string, otherFirstName?: string | null, reasons: Array<string>, status: string, resolution?: string | null, createdAt: string, resolvedAt?: string | null }>, flags: Array<{ id: string, type: string, priority: string, resolution?: string | null, createdAt: string, resolvedAt?: string | null }>, sanctions: Array<{ id: string, type: string, reason: string, note: string, expiresAt?: string | null, actorId?: string | null, reportId?: string | null, createdAt: string }>, moderationHistory: Array<{ id: string, action: string, entityType: string, entityId?: string | null, actorId?: string | null, actorEmail?: string | null, before?: unknown | null, after?: unknown | null, createdAt: string }>, sessions: Array<{ id: string, deviceName?: string | null, platform: string, appVersion?: string | null, ip?: string | null, lastUsedAt: string, createdAt: string }> } } };
 
 export type AdminModerateUserMutationVariables = Exact<{
   input: ModerateUserInput;
@@ -3784,47 +3790,47 @@ export type AdminAuditLogQueryVariables = Exact<{
 
 export type AdminAuditLogQuery = { adminAuditLog: { data: Array<{ id: string, actorId?: string | null, actorEmail?: string | null, action: string, entityType: string, entityId?: string | null, targetUserId?: string | null, before?: unknown | null, after?: unknown | null, requestId?: string | null, createdAt: string }>, pageInfo: { hasNextPage: boolean, endCursor?: string | null } } };
 
-export type AdminAccountFieldsFragment = { id: string, email: string, role: RoleName, status: string, totpEnabled: boolean, mustChangePassword: boolean, lockedUntil?: string | null, lastSignInAt?: string | null, createdAt: string };
+export type AdminAccountFieldsFragment = { id: string, email: string, role: RoleName, status: AdminStatus, totpEnabled: boolean, mustChangePassword: boolean, lockedUntil?: string | null, lastSignInAt?: string | null, createdAt: string };
 
 export type AdminAccountsQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type AdminAccountsQuery = { adminAccounts: { accounts: Array<{ id: string, email: string, role: RoleName, status: string, totpEnabled: boolean, mustChangePassword: boolean, lockedUntil?: string | null, lastSignInAt?: string | null, createdAt: string }> } };
+export type AdminAccountsQuery = { adminAccounts: { accounts: Array<{ id: string, email: string, role: RoleName, status: AdminStatus, totpEnabled: boolean, mustChangePassword: boolean, lockedUntil?: string | null, lastSignInAt?: string | null, createdAt: string }> } };
 
 export type AdminCreateAccountMutationVariables = Exact<{
   input: AdminCreateAccountInput;
 }>;
 
 
-export type AdminCreateAccountMutation = { adminCreateAccount: { temporaryPassword: string, inviteEmailQueued: boolean, account: { id: string, email: string, role: RoleName, status: string, totpEnabled: boolean, mustChangePassword: boolean, lockedUntil?: string | null, lastSignInAt?: string | null, createdAt: string } } };
+export type AdminCreateAccountMutation = { adminCreateAccount: { temporaryPassword: string, inviteEmailQueued: boolean, account: { id: string, email: string, role: RoleName, status: AdminStatus, totpEnabled: boolean, mustChangePassword: boolean, lockedUntil?: string | null, lastSignInAt?: string | null, createdAt: string } } };
 
 export type AdminSetAccountRoleMutationVariables = Exact<{
   input: AdminSetAccountRoleInput;
 }>;
 
 
-export type AdminSetAccountRoleMutation = { adminSetAccountRole: { account: { id: string, email: string, role: RoleName, status: string, totpEnabled: boolean, mustChangePassword: boolean, lockedUntil?: string | null, lastSignInAt?: string | null, createdAt: string } } };
+export type AdminSetAccountRoleMutation = { adminSetAccountRole: { account: { id: string, email: string, role: RoleName, status: AdminStatus, totpEnabled: boolean, mustChangePassword: boolean, lockedUntil?: string | null, lastSignInAt?: string | null, createdAt: string } } };
 
 export type AdminDisableAccountMutationVariables = Exact<{
   input: AdminDisableAccountInput;
 }>;
 
 
-export type AdminDisableAccountMutation = { adminDisableAccount: { account: { id: string, email: string, role: RoleName, status: string, totpEnabled: boolean, mustChangePassword: boolean, lockedUntil?: string | null, lastSignInAt?: string | null, createdAt: string } } };
+export type AdminDisableAccountMutation = { adminDisableAccount: { account: { id: string, email: string, role: RoleName, status: AdminStatus, totpEnabled: boolean, mustChangePassword: boolean, lockedUntil?: string | null, lastSignInAt?: string | null, createdAt: string } } };
 
 export type AdminEnableAccountMutationVariables = Exact<{
   input: AdminEnableAccountInput;
 }>;
 
 
-export type AdminEnableAccountMutation = { adminEnableAccount: { account: { id: string, email: string, role: RoleName, status: string, totpEnabled: boolean, mustChangePassword: boolean, lockedUntil?: string | null, lastSignInAt?: string | null, createdAt: string } } };
+export type AdminEnableAccountMutation = { adminEnableAccount: { account: { id: string, email: string, role: RoleName, status: AdminStatus, totpEnabled: boolean, mustChangePassword: boolean, lockedUntil?: string | null, lastSignInAt?: string | null, createdAt: string } } };
 
 export type AdminResetTotpMutationVariables = Exact<{
   input: AdminResetTotpInput;
 }>;
 
 
-export type AdminResetTotpMutation = { adminResetTotp: { account: { id: string, email: string, role: RoleName, status: string, totpEnabled: boolean, mustChangePassword: boolean, lockedUntil?: string | null, lastSignInAt?: string | null, createdAt: string } } };
+export type AdminResetTotpMutation = { adminResetTotp: { account: { id: string, email: string, role: RoleName, status: AdminStatus, totpEnabled: boolean, mustChangePassword: boolean, lockedUntil?: string | null, lastSignInAt?: string | null, createdAt: string } } };
 
 export type AdminSessionAuthPayloadFragment = { accessToken: string, accessTokenExpiresAt: string, refreshToken: string, refreshTokenExpiresAt: string, recoveryCodes?: Array<string> | null, admin: { id: string, email: string, role: string, permissions: Array<string>, totpEnabled: boolean, mustChangePassword: boolean } };
 

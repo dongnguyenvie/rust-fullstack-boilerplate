@@ -1,13 +1,13 @@
 import { registerEnumType } from '@nestjs/graphql';
 
 import { AuthProvider, FacebookTokenKind, ConsentDocument, DevicePlatform, Gender, Locale, LookingFor, Smoking, Drinking, Workout, Pets, Diet, Zodiac, Religion, MemberStatus, OnboardingStep, FileFeatureType, FileStatus, PermissionKey, Privilege, RoleName, SwipeAction, TwoFactorMethod, SubscriptionTier, SubscriptionStore, StoreEnvironment, StoreTransactionStatus, EntitlementStatus, StoreOfferType, EntitlementSource, ReferralStatus, ConsumableKind } from '@repo/core';
-import { AdminAuditAction, AdminAuditEntity } from '@modules/admin/admin-audit-vocabulary';
 
 // Register all enums used in GraphQL schema (code-first approach).
 // Import this file once in AppModule to ensure enums are registered before schema generation.
 //
-// Most enums live in @repo/core because web and mobile share them.
-// Only this registration is Nest-specific, so only it stays here.
+// ENG-104: this file registers the @repo/core enums (the ones a client needs).
+// An api-only enum lives in its <module>.constants.ts and is registered there,
+// right after its declaration.
 registerEnumType(Privilege, {
   name: 'Privilege',
   description: 'Numeric privilege flags for access control',
@@ -36,21 +36,6 @@ registerEnumType(FileStatus, {
 registerEnumType(FileFeatureType, {
   name: 'FileFeatureType',
   description: 'Feature surface an uploaded file belongs to',
-});
-
-// ── Stored on a row ─────────────────────────────────────────────────────────
-//
-// Internal state rather than anything a member chooses, but the generated
-// Prisma models expose them, so they must be registered too.
-
-registerEnumType(AdminAuditAction, {
-  name: 'AdminAuditAction',
-  description: 'Action recorded by the admin audit log',
-});
-
-registerEnumType(AdminAuditEntity, {
-  name: 'AdminAuditEntity',
-  description: 'Entity type recorded by the admin audit log',
 });
 
 registerEnumType(AuthProvider, { name: 'AuthProvider', description: 'How a member signs in' });

@@ -1,4 +1,6 @@
 import { registerEnumType } from '@nestjs/graphql';
+import { Locale } from '@repo/core';
+import { registerEnumAlias } from '@modules/@shared/enums/register-enum-alias';
 
 /** MKT-3: where a consent change came from. Persisted; add values, never rename. */
 export enum MarketingConsentSource {
@@ -11,11 +13,12 @@ export enum MarketingConsentSource {
 }
 registerEnumType(MarketingConsentSource, { name: 'MarketingConsentSource' });
 
-/** The sources a member may send from the app (`setMarketingEmailOptIn`). */
-export enum MemberConsentSource {
-  SETTINGS = 'SETTINGS',
-  ONBOARDING = 'ONBOARDING',
-}
+/** The subset of `MarketingConsentSource` a member may send from the app (`setMarketingEmailOptIn`). */
+export const MemberConsentSource = {
+  SETTINGS: MarketingConsentSource.SETTINGS,
+  ONBOARDING: MarketingConsentSource.ONBOARDING,
+} as const;
+export type MemberConsentSource = (typeof MemberConsentSource)[keyof typeof MemberConsentSource];
 registerEnumType(MemberConsentSource, { name: 'MemberConsentSource' });
 
 /** MKT-8. */
@@ -44,11 +47,9 @@ export enum CampaignDeliveryStatus {
   FAILED = 'FAILED',
 }
 
-export enum CampaignLocale {
-  EN = 'en',
-  VI = 'vi',
-}
-registerEnumType(CampaignLocale, { name: 'CampaignLocale' });
+/** `Locale` under its published GraphQL name (ENG-104). */
+export const CampaignLocale = registerEnumAlias(Locale, 'CampaignLocale');
+export type CampaignLocale = Locale;
 
 export const MARKETING_LIMITS = {
   /** MKT-10: one marketing email per member per this many days. */
@@ -66,16 +67,6 @@ export const MARKETING_LIMITS = {
   pageSize: 25,
   maxPageSize: 100,
 };
-
-/** Payload of `marketing.dispatch-campaign`. */
-export interface DispatchCampaignJob {
-  campaignId: string;
-}
-
-/** Payload of `marketing.send`. */
-export interface MarketingSendJob {
-  deliveryId: string;
-}
 
 /** Provider event (MKT-17), already mapped to our shape. */
 export interface EmailProviderEvent {

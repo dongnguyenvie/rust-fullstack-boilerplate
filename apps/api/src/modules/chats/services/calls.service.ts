@@ -6,16 +6,9 @@ import { ChatErrorCode } from '@repo/core';
 import type { CallSession, Prisma } from '@core/prisma/generated';
 import { PubSubService } from '@core/graphql/pubsub.service';
 import { PrismaService } from '@core/prisma/prisma.service';
-import { JOB_NAMES, QUEUE_NAMES } from '@modules/@queue/core';
+import { type CallTimeoutJob, type ChatsJob, JOB_NAMES, jobId, QUEUE_NAMES } from '@modules/@queue/core';
 import { MATCH_EVENTS, type MatchUnmatchedEvent } from '@modules/matches/matches.events';
-import {
-  ACTIVE_CALL_STATUSES,
-  CALL_LIMITS,
-  CallEndReason,
-  CallEventType,
-  CallStatus,
-  type CallTimeoutJob,
-} from '../calls.constants';
+import { ACTIVE_CALL_STATUSES, CALL_LIMITS, CallEndReason, CallEventType, CallStatus } from '../calls.constants';
 import { CALL_EVENTS, CALL_TOPICS, type CallEventPayload, type CallRingingEvent } from '../chats.events';
 import { ChatsService, videoCallSettings } from '../chats.service';
 import type { Call, CallJoin, VideoCallSettings } from '../dtos/call.dto';
@@ -52,7 +45,7 @@ export class CallsService {
     private readonly pubsub: PubSubService,
     private readonly events: EventEmitter2,
     @Inject(VIDEO_PROVIDER) private readonly video: VideoProvider,
-    @InjectQueue(QUEUE_NAMES.chats) private readonly queue: Queue,
+    @InjectQueue(QUEUE_NAMES.chats) private readonly queue: Queue<ChatsJob>,
   ) {}
 
   // ---- Opt-in (CHA-100..103) ----
@@ -332,7 +325,7 @@ export class CallsService {
   private async schedule(job: CallTimeoutJob, delay: number): Promise<void> {
     try {
       await this.queue.add(JOB_NAMES.chats.callTimeout, job, {
-        jobId: `call-${job.kind}-${job.callId}`,
+        jobId: jobId(JOB_NAMES.chats.callTimeout, job.callId, job.kind),
         delay,
       });
     } catch (error) {

@@ -1,7 +1,6 @@
 import { BadRequestException, Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
-import { Cron } from '@nestjs/schedule';
 import { FileFeatureType, MemberStatus, ModerationErrorCode, DAY_MS, HOUR_MS } from '@repo/core';
 import type { VerificationRequest } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
@@ -240,7 +239,6 @@ export class VerificationService {
   // ---- retention ---------------------------------------------------------
 
   /** MOD-67: daily 03:30. Deletes selfies 30 days after the decision and stale started requests. */
-  @Cron('30 3 * * *', { waitForCompletion: true })
   async purgeSelfies(): Promise<void> {
     try {
       const now = Date.now();

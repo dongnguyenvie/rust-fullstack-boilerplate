@@ -4,8 +4,7 @@ import { ConfigService } from '@nestjs/config';
 import type { IAppConfig } from '@core/config/configuration';
 import { S3Service } from '@core/s3/s3.service';
 import { screeningJpeg } from '@modules/photos/photo-image';
-import { MODERATION_RULES, SCREENING_DEFAULTS } from '../moderation.constants';
-import { FaceVerificationProviderName } from '../verification.constants';
+import { MODERATION_RULES, SCREENING_DEFAULTS, ScreeningProviderName } from '../moderation.constants';
 import type {
   FaceVerificationInput,
   FaceVerificationProvider,
@@ -20,7 +19,7 @@ import type {
  */
 @Injectable()
 export class RekognitionFaceVerificationProvider implements FaceVerificationProvider {
-  readonly name = FaceVerificationProviderName.REKOGNITION;
+  readonly name = ScreeningProviderName.REKOGNITION;
   private client: RekognitionClient | null = null;
 
   constructor(

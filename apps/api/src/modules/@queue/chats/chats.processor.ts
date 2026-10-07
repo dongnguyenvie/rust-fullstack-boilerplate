@@ -1,8 +1,7 @@
 import { OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
-import { JOB_NAMES, QUEUE_NAMES } from '@modules/@queue/core';
-import type { CallTimeoutJob } from '@modules/chats/calls.constants';
+import { type ChatsJob, JOB_NAMES, QUEUE_NAMES } from '@modules/@queue/core';
 import { CallsService } from '@modules/chats/services/calls.service';
 
 /** Worker for the `chats` queue: the video call ring timeout and time limit (CHA-110, CHA-113). */
@@ -14,7 +13,7 @@ export class ChatsProcessor extends WorkerHost {
     super();
   }
 
-  async process(job: Job<CallTimeoutJob>): Promise<unknown> {
+  async process(job: Job<ChatsJob>): Promise<unknown> {
     if (job.name === JOB_NAMES.chats.callTimeout) return this.calls.timeout(job.data);
 
     this.logger.warn(`Unknown chats job ${job.name}`);

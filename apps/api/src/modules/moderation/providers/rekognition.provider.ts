@@ -4,7 +4,7 @@ import { ConfigService } from '@nestjs/config';
 import type { IAppConfig } from '@core/config/configuration';
 import { S3Service } from '@core/s3/s3.service';
 import { screeningJpeg } from '@modules/photos/photo-image';
-import { MODERATION_RULES, PhotoScreeningProviderName, SCREENING_DEFAULTS } from '../moderation.constants';
+import { MODERATION_RULES, ScreeningProviderName, SCREENING_DEFAULTS } from '../moderation.constants';
 import type { PhotoScreeningProvider, ScreeningInput, ScreeningResult } from './photo-screening.provider';
 
 /**
@@ -19,7 +19,7 @@ import type { PhotoScreeningProvider, ScreeningInput, ScreeningResult } from './
  */
 @Injectable()
 export class RekognitionProvider implements PhotoScreeningProvider {
-  readonly name = PhotoScreeningProviderName.REKOGNITION;
+  readonly name = ScreeningProviderName.REKOGNITION;
   private readonly logger = new Logger(RekognitionProvider.name);
   private client: RekognitionClient | null = null;
 

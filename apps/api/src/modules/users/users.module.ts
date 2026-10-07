@@ -8,7 +8,7 @@ import { PassportModule } from './passport/passport.module';
 import { DataExportCron } from './jobs/data-export.cron';
 import { AccountPurgeCron } from './jobs/account-purge.cron';
 import { AccountPurgeJob } from './jobs/account-purge.job';
-import { UsersProcessor } from './jobs/users.processor';
+import { UsersProcessor } from '@modules/@queue/users/users.processor';
 import { AccountDeletionService } from './services/account-deletion.service';
 import { DataExportService } from './services/data-export.service';
 import { IdentitiesService } from './services/identities.service';

@@ -4,7 +4,7 @@ import { Queue } from 'bullmq';
 import { addCalendarDays, dateOnlyToDate, dayjs, todayInTimeZone } from '@repo/core';
 import { Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
-import { JOB_NAMES, QUEUE_NAMES } from '@modules/@queue/core';
+import { JOB_NAMES, jobId, type MetricsJob, QUEUE_NAMES } from '@modules/@queue/core';
 import {
   AdminMetric,
   METRICS_BACKFILL,
@@ -13,7 +13,6 @@ import {
   SNAPSHOT_METRICS,
   dimensionKeyOf,
   type MetricDimensions,
-  type MetricsJob,
 } from './admin-metrics.constants';
 
 interface MetricRow {
@@ -51,7 +50,7 @@ export class AdminMetricsAggregationService implements OnApplicationBootstrap {
         { name: JOB_NAMES.metrics.daily, data: {} },
       );
       if ((await this.prisma.dailyMetric.count()) === 0) {
-        await this.queue.add(JOB_NAMES.metrics.backfill, { days: METRICS_BACKFILL.days }, { jobId: METRICS_BACKFILL.jobId });
+        await this.queue.add(JOB_NAMES.metrics.backfill, { days: METRICS_BACKFILL.days }, { jobId: jobId(JOB_NAMES.metrics.backfill, 'once') });
       }
     } catch (error) {
       this.logger.warn(`Could not schedule the metrics job: ${(error as Error)?.message ?? error}`);

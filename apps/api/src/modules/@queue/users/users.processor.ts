@@ -1,11 +1,10 @@
 import { OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
-import { JOB_NAMES, QUEUE_NAMES } from '@modules/@queue/core';
+import { type BuildDataExportJob, JOB_NAMES, type PurgeAccountJob, QUEUE_NAMES, type RevokeAppleGrantJob, type UsersJob } from '@modules/@queue/core';
 import { AppleGrantService } from '@modules/auth/services/apple-grant.service';
-import type { PurgeAccountJob, RevokeAppleGrantJob } from '../services/account-deletion.service';
-import { DataExportService, type BuildDataExportJob } from '../services/data-export.service';
-import { AccountPurgeJob } from './account-purge.job';
+import { DataExportService } from '@modules/users/services/data-export.service';
+import { AccountPurgeJob } from '@modules/users/jobs/account-purge.job';
 
 /** Worker for the `users` queue: the delayed account purge (ACC-61), the Apple grant revoke (ACC-63) and the data export build (ACC-141). */
 @Processor(QUEUE_NAMES.users)
@@ -20,7 +19,7 @@ export class UsersProcessor extends WorkerHost {
     super();
   }
 
-  async process(job: Job<PurgeAccountJob | RevokeAppleGrantJob | BuildDataExportJob>): Promise<unknown> {
+  async process(job: Job<UsersJob>): Promise<unknown> {
     if (job.name === JOB_NAMES.users.purgeAccount) return this.purge.run((job.data as PurgeAccountJob).userId);
     if (job.name === JOB_NAMES.users.revokeAppleGrant) {
       const data = job.data as RevokeAppleGrantJob;

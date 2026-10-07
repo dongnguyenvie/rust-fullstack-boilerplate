@@ -90,7 +90,6 @@ export class SafetyFlagsService {
   }
 
   /** SAF-26 nightly pass over everyone who swiped in the last 24 h. */
-  @Cron(CronExpression.EVERY_DAY_AT_4AM, { waitForCompletion: true })
   async nightlyLikeRatio(): Promise<void> {
     try {
       const rows = await this.prisma.$queryRaw<{ swiper_id: string }[]>`
@@ -136,7 +135,6 @@ export class SafetyFlagsService {
   }
 
   /** CHA-65: "Send anyway" rows are kept 90 days. */
-  @Cron(CronExpression.EVERY_DAY_AT_4AM, { waitForCompletion: true })
   async purgeOldSentAnyway(): Promise<void> {
     const before = new Date(Date.now() - SAFETY_RULES.sentAnywayRetentionDays * DAY_MS);
     await this.safely(() => this.prisma.offensiveSendConfirmation.deleteMany({ where: { createdAt: { lt: before } } }));

@@ -8,7 +8,7 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { IAppConfig } from '@core/config/configuration';
 import { S3Service } from '@core/s3/s3.service';
-import { SCREENING_DEFAULTS, VIDEO_SCREENING_RULES, VideoScreeningProviderName } from '../moderation.constants';
+import { SCREENING_DEFAULTS, VIDEO_SCREENING_RULES, ScreeningProviderName } from '../moderation.constants';
 import type { ScreeningLabel, ScreeningResult } from './photo-screening.provider';
 import type { VideoScreeningInput, VideoScreeningProvider } from './video-screening.provider';
 
@@ -22,7 +22,7 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
  */
 @Injectable()
 export class RekognitionVideoProvider implements VideoScreeningProvider {
-  readonly name = VideoScreeningProviderName.REKOGNITION;
+  readonly name = ScreeningProviderName.REKOGNITION;
   private client: RekognitionClient | null = null;
 
   constructor(

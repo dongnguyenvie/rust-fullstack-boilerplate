@@ -5,7 +5,7 @@ import { Queue } from 'bullmq';
 import { Entitlement, MemberStatus, TOP_PICKS, addCalendarDays, dayjs, todayInTimeZone, DAY_MS, HOUR_MS } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
-import { JOB_NAMES, QUEUE_NAMES } from '@modules/@queue/core';
+import { type DiscoveryJob, JOB_NAMES, QUEUE_NAMES } from '@modules/@queue/core';
 import { LikesBlurService } from '@modules/matches/likes-blur.service';
 import { PhotosService } from '@modules/photos';
 import { ENTITLEMENT_SERVICE, type EntitlementService } from '@modules/subscriptions/entitlements';
@@ -26,11 +26,6 @@ import { DiscoveryService } from './discovery.service';
 import type { DeckCard } from './dtos/deck.dto';
 import type { TopPicks } from './dtos/top-picks.dto';
 
-/** Payload of `discovery.top-picks-batch`. The daily `discovery.top-picks` job has none. */
-export interface TopPicksJob {
-  viewerIds?: string[];
-}
-
 /**
  * Top Picks (DIS-120..126): a daily set per member, scored in the database over
  * the same candidates as the deck at rung 0. The daily job fans out into batches
@@ -50,7 +45,7 @@ export class TopPicksService implements OnApplicationBootstrap {
     private readonly photos: PhotosService,
     private readonly blur: LikesBlurService,
     @Inject(ENTITLEMENT_SERVICE) private readonly entitlements: EntitlementService,
-    @InjectQueue(QUEUE_NAMES.discovery) private readonly queue: Queue<TopPicksJob>,
+    @InjectQueue(QUEUE_NAMES.discovery) private readonly queue: Queue<DiscoveryJob>,
   ) {}
 
   /** DIS-120: the daily run. A Redis outage must not stop the API from starting. */

@@ -1,4 +1,6 @@
 import { registerEnumType } from '@nestjs/graphql';
+import { Locale } from '@repo/core';
+import { registerEnumAlias } from '@modules/@shared/enums/register-enum-alias';
 
 /** APP-8: documents that carry a version. Community Guidelines are never accepted separately (APP-12). */
 export enum LegalDocumentType {
@@ -7,13 +9,10 @@ export enum LegalDocumentType {
   COMMUNITY_GUIDELINES = 'COMMUNITY_GUIDELINES',
 }
 
-export enum LegalLocale {
-  EN = 'en',
-  VI = 'vi',
-}
-
 registerEnumType(LegalDocumentType, { name: 'LegalDocumentType', description: 'Versioned legal document' });
-registerEnumType(LegalLocale, { name: 'LegalLocale', description: 'Language of a legal document' });
+/** `Locale` under its published GraphQL name (ENG-104). */
+export const LegalLocale = registerEnumAlias(Locale, 'LegalLocale', 'Language of a legal document');
+export type LegalLocale = Locale;
 
 export const DEFAULT_LEGAL_LOCALE = LegalLocale.EN;
 

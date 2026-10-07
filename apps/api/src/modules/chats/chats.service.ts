@@ -8,12 +8,12 @@ import { RedisService } from '@core/redis/redis.service';
 import { isUniqueViolation } from '@modules/@shared/utils/unique-violation.util';
 import { FilesService } from '@modules/files/files.service';
 import { MATCH_EVENTS, type MatchCreatedEvent, type MatchUnmatchedEvent } from '@modules/matches/matches.events';
+import { PhotoModerationStatus } from '@modules/photos/photos.constants';
 import { BLOCK_CHECKER, type BlockChecker, ProfilesService } from '@modules/profiles';
 import {
   CHAT_LIMITS,
   CHAT_PHOTO_TYPES,
   CHAT_VOICE_TYPES,
-  ChatPhotoStatus,
   MessageKind,
   MessageStatus,
 } from './chats.constants';
@@ -55,7 +55,7 @@ const EXTENSIONS: Record<string, string> = {
 
 /** What the recipient may see: text, and photos once approved (CHA-8). The sender sees everything not removed. */
 const VISIBLE_TO_RECIPIENT: Prisma.MessageWhereInput = {
-  OR: [{ photoStatus: null }, { photoStatus: ChatPhotoStatus.APPROVED }],
+  OR: [{ photoStatus: null }, { photoStatus: PhotoModerationStatus.APPROVED }],
 };
 
 export interface Access {
@@ -355,8 +355,8 @@ export class ChatsService {
     const photo = kind === MessageKind.PHOTO ? await this.confirmPhoto(userId, input.photoUploadId!) : null;
     const voice = kind === MessageKind.VOICE ? await this.confirmVoice(userId, input.voiceUploadId!) : null;
     // MOD-11: every chat photo goes through moderation's screening first.
-    const photoStatus = photo ? ChatPhotoStatus.PENDING : null;
-    const visible = photoStatus !== ChatPhotoStatus.PENDING;
+    const photoStatus = photo ? PhotoModerationStatus.PENDING : null;
+    const visible = photoStatus !== PhotoModerationStatus.PENDING;
 
     let message: Message;
     try {
@@ -422,10 +422,10 @@ export class ChatsService {
    */
   async resolvePhoto(messageId: string, approved: boolean): Promise<void> {
     const message = await this.prisma.message.findUnique({ where: { id: messageId } });
-    if (!message || message.photoStatus !== ChatPhotoStatus.PENDING) return;
+    if (!message || message.photoStatus !== PhotoModerationStatus.PENDING) return;
     if (message.unsentAt) {
       // CHA-91: unsent while pending; the file stays for evidence (CHA-93) but nothing is delivered.
-      const photoStatus = approved ? ChatPhotoStatus.APPROVED : ChatPhotoStatus.REJECTED;
+      const photoStatus = approved ? PhotoModerationStatus.APPROVED : PhotoModerationStatus.REJECTED;
       await this.prisma.message.update({ where: { id: messageId }, data: { photoStatus } });
       return;
     }
@@ -433,14 +433,14 @@ export class ChatsService {
       await this.prisma.$transaction(async (tx) => {
         await tx.message.update({
           where: { id: messageId },
-          data: { photoStatus: ChatPhotoStatus.REJECTED, deletedAt: new Date() },
+          data: { photoStatus: PhotoModerationStatus.REJECTED, deletedAt: new Date() },
         });
         if (message.photoFileId) await this.files.release(message.photoFileId, tx);
       });
       return;
     }
     const updated = await this.prisma.$transaction(async (tx) => {
-      const row = await tx.message.update({ where: { id: messageId }, data: { photoStatus: ChatPhotoStatus.APPROVED } });
+      const row = await tx.message.update({ where: { id: messageId }, data: { photoStatus: PhotoModerationStatus.APPROVED } });
       await bumpLastMessage(tx, row);
       return row;
     });
@@ -473,7 +473,7 @@ export class ChatsService {
     const updated = await this.prisma.message.update({ where: { id: messageId }, data: { unsentAt: new Date() } });
     // A photo still in screening was never shown to the recipient; only the sender's devices need the event.
     const recipients =
-      message.photoStatus === ChatPhotoStatus.PENDING ? [userId] : [userId, access.other.userId];
+      message.photoStatus === PhotoModerationStatus.PENDING ? [userId] : [userId, access.other.userId];
     void this.realtime
       .messageUnsent(recipients, updated)
       .catch((error: Error) => this.logger.warn(`messageUnsent publish failed: ${error.message}`));
@@ -791,7 +791,7 @@ export class ChatsService {
           AND m.sender_id <> me.user_id
           AND m.deleted_at IS NULL
           AND m.unsent_at IS NULL
-          AND (m.photo_status IS NULL OR m.photo_status = '${ChatPhotoStatus.APPROVED}')
+          AND (m.photo_status IS NULL OR m.photo_status = '${PhotoModerationStatus.APPROVED}')
           AND (me.last_read_message_id IS NULL OR m.id > me.last_read_message_id)
           AND u.status = ANY($2::text[])
           ${scope ? 'AND me.conversation_id = ANY($3::uuid[])' : ''}
@@ -842,7 +842,7 @@ export function toChatMessage(message: Message, viewerId: string, otherLastReadI
   const mine = message.senderId === viewerId;
   let status: MessageStatus | null = null;
   if (mine) {
-    if (message.photoStatus === ChatPhotoStatus.PENDING) status = MessageStatus.SENDING;
+    if (message.photoStatus === PhotoModerationStatus.PENDING) status = MessageStatus.SENDING;
     else status = otherLastReadId && otherLastReadId >= message.id ? MessageStatus.READ : MessageStatus.SENT;
   }
   // CHA-91: an unsent message keeps its kind and nothing else, for both members.

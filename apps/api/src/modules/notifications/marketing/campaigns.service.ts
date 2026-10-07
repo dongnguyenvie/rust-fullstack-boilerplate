@@ -8,12 +8,18 @@ import { EMAIL_SERVICE, type IEmailService } from '@core/email/email.service.int
 import { MAIL_SENDER, type MailSender } from '@core/email/mail-sender';
 import { Prisma, type Campaign } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
-import { JOB_NAMES, QUEUE_NAMES } from '@modules/@queue/core';
+import { type DispatchCampaignJob, JOB_NAMES, jobId, type MarketingJob, type MarketingSendJob, QUEUE_NAMES } from '@modules/@queue/core';
 import { AdminAuditService } from '@modules/admin/admin-audit.service';
 import { AdminAuditAction, AdminAuditEntity } from '@modules/admin/admin-audit-vocabulary';
 import type { ClientMeta } from '@modules/auth/services/session.service';
 import type { AdminCampaign, CampaignInput, CampaignStats } from './dtos/marketing.dto';
-import { CampaignDeliveryStatus, CampaignLocale, CampaignSegment, CampaignStatus, MARKETING_LIMITS, type DispatchCampaignJob, type MarketingSendJob } from './marketing.constants';
+import {
+  CampaignDeliveryStatus,
+  CampaignLocale,
+  CampaignSegment,
+  CampaignStatus,
+  MARKETING_LIMITS,
+} from './marketing.constants';
 import { MarketingError } from './marketing.errors';
 import { MarketingConsentService } from './marketing-consent.service';
 import { UnsubscribeTokenService } from './unsubscribe-token.service';
@@ -44,7 +50,7 @@ export class CampaignsService {
     private readonly tokens: UnsubscribeTokenService,
     @Inject(EMAIL_SERVICE) private readonly email: IEmailService,
     @Inject(MAIL_SENDER) private readonly sender: MailSender,
-    @InjectQueue(QUEUE_NAMES.marketing) private readonly queue: Queue,
+    @InjectQueue(QUEUE_NAMES.marketing) private readonly queue: Queue<MarketingJob>,
     config: ConfigService,
   ) {
     this.webBase = config.getOrThrow<string>('publicWebUrl');
@@ -162,15 +168,15 @@ export class CampaignsService {
     if (Number.isNaN(at) || at < now - 60_000 || at > now + MARKETING_LIMITS.maxScheduleAheadDays * DAY_MS) {
       throw new MarketingError(MarketingErrorCode.INVALID_SCHEDULE);
     }
-    const jobId = `campaign-${id}-${at}`;
+    const dispatchJobId = jobId(JOB_NAMES.marketing.dispatchCampaign, id, at);
     await this.queue.add(JOB_NAMES.marketing.dispatchCampaign, { campaignId: id } satisfies DispatchCampaignJob, {
-      jobId,
+      jobId: dispatchJobId,
       delay: Math.max(0, at - now),
     });
     await this.prisma.$transaction(async (tx) => {
       await tx.campaign.update({
         where: { id },
-        data: { status: CampaignStatus.SCHEDULED, scheduledAt: new Date(Math.max(at, now)), dispatchJobId: jobId },
+        data: { status: CampaignStatus.SCHEDULED, scheduledAt: new Date(Math.max(at, now)), dispatchJobId },
       });
       await this.audit.record(
         {
@@ -262,7 +268,7 @@ export class CampaignsService {
         queued.map((d) => ({
           name: JOB_NAMES.marketing.send,
           data: { deliveryId: d.id } satisfies MarketingSendJob,
-          opts: { jobId: `delivery-${d.id}` },
+          opts: { jobId: jobId(JOB_NAMES.marketing.send, d.id) },
         })),
       );
       if (batch.length < MARKETING_LIMITS.dispatchBatch) break;

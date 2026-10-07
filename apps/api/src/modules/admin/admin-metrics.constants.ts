@@ -36,7 +36,7 @@ export const METRICS_TIME_ZONE = PRODUCT_TIME_ZONE;
 export const METRICS_DAILY_SCHEDULE = { id: 'metrics-daily', pattern: '0 30 0 * * *' } as const;
 
 /** ADM-42: an empty table gets this many days back. The job id keeps several instances from queueing it twice. */
-export const METRICS_BACKFILL = { days: 90, jobId: 'metrics-backfill' } as const;
+export const METRICS_BACKFILL = { days: 90 } as const;
 
 /** `adminMetrics` range limit, in days (inclusive). */
 export const METRICS_MAX_RANGE_DAYS = 366;
@@ -73,7 +73,3 @@ export function dimensionKeyOf(dimensions: MetricDimensions): string {
     .join('|');
 }
 
-export interface MetricsJob {
-  /** Backfill only: how many days back from yesterday. */
-  days?: number;
-}

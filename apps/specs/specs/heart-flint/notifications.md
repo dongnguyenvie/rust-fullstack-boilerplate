@@ -74,7 +74,7 @@ suppressed (principle 3).
 | NTF-16 | Tapping a push opens the target from a cold start, background or foreground. If the target is no longer valid (unmatched, blocked), the app opens the matching list screen and shows nothing about why (P3.1). |
 | NTF-17 | A link requires a signed-in session; otherwise the app signs in first and then continues to the target. |
 | NTF-18 | Web uses the same targets as paths: `/app/matches/{id}`, `/app/chats/{id}`, `/app/discover`. |
-| NTF-27 | `verification_decided` is about the member themself: one push per request (job id `verification-{requestId}`), sent after the decision commits. At send time the request must still belong to the member and be `APPROVED` or `REJECTED`; quiet rules 3, 4 and 5 apply, block and match rules do not. The rejection reason is never in the push; the app shows it on the verification screen (MOD-63). The app opens `heartflint://verification` as the verification status screen. |
+| NTF-27 | `verification_decided` is about the member themself: one push per request (job id `notifications:push:verification-{requestId}`, ENG-102), sent after the decision commits. At send time the request must still belong to the member and be `APPROVED` or `REJECTED`; quiet rules 3, 4 and 5 apply, block and match rules do not. The rejection reason is never in the push; the app shows it on the verification screen (MOD-63). The app opens `heartflint://verification` as the verification status screen. |
 
 ## API
 

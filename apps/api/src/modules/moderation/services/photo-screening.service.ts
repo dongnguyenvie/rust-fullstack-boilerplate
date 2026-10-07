@@ -10,7 +10,7 @@ import type { PhotoReview, Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { S3Service } from '@core/s3/s3.service';
 import { storageKeys } from '@core/s3/storage-keys';
-import { JOB_NAMES, QUEUE_NAMES } from '@modules/@queue/core';
+import { JOB_NAMES, jobId, type ModerationJob, QUEUE_NAMES } from '@modules/@queue/core';
 import type { ClientMeta } from '@modules/auth/services/session.service';
 import { CHAT_EVENTS, type ChatPhotoPendingEvent } from '@modules/chats/chats.events';
 import { ChatsService } from '@modules/chats/chats.service';
@@ -39,7 +39,6 @@ import {
   QueueItemType,
   SCREENING_DEFAULTS,
   SCREENING_REASONS,
-  type ScreenPhotoJob,
 } from '../moderation.constants';
 import { MODERATION_EVENTS, type PhotoDecidedEvent } from '../moderation.events';
 import { decodeOffset, encodeOffset } from '../moderation.cursor';
@@ -106,7 +105,7 @@ export class PhotoScreeningService {
     private readonly claims: QueueClaimsService,
     @Inject(PHOTO_SCREENING_PROVIDER) private readonly provider: PhotoScreeningProvider,
     @Inject(VIDEO_SCREENING_PROVIDER) private readonly videoProvider: VideoScreeningProvider,
-    @InjectQueue(QUEUE_NAMES.moderation) private readonly queue: Queue<ScreenPhotoJob>,
+    @InjectQueue(QUEUE_NAMES.moderation) private readonly queue: Queue<ModerationJob>,
   ) {}
 
   // ---- intake ------------------------------------------------------------
@@ -197,10 +196,10 @@ export class PhotoScreeningService {
 
   private async add(review: Pick<PhotoReview, 'id' | 'priority'>): Promise<void> {
     await this.queue.add(
-      JOB_NAMES.moderation.screenPhoto,
+      JOB_NAMES.moderation.photoScreening,
       { reviewId: review.id },
       // MOD-3: 3 attempts from the queue defaults; the job id makes a re-add a no-op.
-      { jobId: review.id, priority: review.priority === SafetyPriority.URGENT ? 1 : 10 },
+      { jobId: jobId(JOB_NAMES.moderation.photoScreening, review.id), priority: review.priority === SafetyPriority.URGENT ? 1 : 10 },
     );
   }
 
@@ -209,7 +208,6 @@ export class PhotoScreeningService {
    * down at upload, worker crash) and screens pending photos that never got a
    * review row (the `photo.uploaded` handler failed before it could write one).
    */
-  @Cron(CronExpression.EVERY_MINUTE, { waitForCompletion: true })
   async sweepStuck(): Promise<void> {
     const cutoff = new Date(Date.now() - SWEEP_MIN_AGE_MS);
     await this.safely(async () => {
@@ -219,7 +217,7 @@ export class PhotoScreeningService {
         take: 500,
       });
       for (const review of stuck) {
-        const job = await this.queue.getJob(review.id);
+        const job = await this.queue.getJob(jobId(JOB_NAMES.moderation.photoScreening, review.id));
         if (job && !(await job.isFailed())) continue;
         await job?.remove();
         await this.add(review);
@@ -597,7 +595,6 @@ export class PhotoScreeningService {
    * cleanup). The review row and its hash stay for MOD-9. Report evidence
    * under `evidence/` is a separate copy and is not touched.
    */
-  @Cron(CronExpression.EVERY_DAY_AT_3AM, { waitForCompletion: true })
   async purgeRejected(): Promise<void> {
     await this.safely(async () => {
       const cutoff = new Date(Date.now() - MODERATION_RULES.rejectedRetentionDays * DAY_MS);

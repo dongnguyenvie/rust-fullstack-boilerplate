@@ -1,4 +1,6 @@
 import { registerEnumType } from '@nestjs/graphql';
+import { registerEnumAlias } from '@modules/@shared/enums/register-enum-alias';
+import { ModerationDecision } from './moderation.constants';
 
 /** MOD-60: the poses a selfie can ask for; the apps label each in EN and VI. */
 export enum VerificationPose {
@@ -30,10 +32,9 @@ export enum VerificationMethod {
   AUTOMATIC = 'AUTOMATIC',
 }
 
-export enum VerificationDecision {
-  APPROVE = 'APPROVE',
-  REJECT = 'REJECT',
-}
+/** `ModerationDecision` under its published GraphQL name (ENG-104). */
+export const VerificationDecision = registerEnumAlias(ModerationDecision, 'VerificationDecision', 'Moderator decision on a verification request');
+export type VerificationDecision = ModerationDecision;
 
 /** MOD-65: reject reason keys. */
 export enum VerificationRejectReason {
@@ -43,11 +44,6 @@ export enum VerificationRejectReason {
   LOW_QUALITY = 'low_quality',
   MULTIPLE_PEOPLE = 'multiple_people',
   OTHER = 'other',
-}
-
-export enum FaceVerificationProviderName {
-  STUB = 'stub',
-  REKOGNITION = 'rekognition',
 }
 
 export const VERIFICATION_RULES = {
@@ -69,5 +65,4 @@ export const VERIFICATION_RULES = {
 
 registerEnumType(VerificationPose, { name: 'VerificationPose', description: 'Pose a verification selfie must show (MOD-60)' });
 registerEnumType(MemberVerificationStatus, { name: 'MemberVerificationStatus', description: 'A member\'s verification state (MOD-63)' });
-registerEnumType(VerificationDecision, { name: 'VerificationDecision', description: 'Moderator decision on a verification (MOD-65)' });
 registerEnumType(VerificationMethod, { name: 'VerificationMethod', description: 'Moderator or automatic check (MOD-68)' });

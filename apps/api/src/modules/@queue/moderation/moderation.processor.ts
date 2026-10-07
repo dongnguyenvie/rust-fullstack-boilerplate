@@ -1,8 +1,7 @@
 import { OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
-import { JOB_NAMES, QUEUE_NAMES } from '@modules/@queue/core';
-import type { EndSuspensionJob, ScreenPhotoJob } from '@modules/moderation/moderation.constants';
+import { type EndSuspensionJob, JOB_NAMES, type ModerationJob, QUEUE_NAMES, type ScreenPhotoJob } from '@modules/@queue/core';
 import { ModerationActionsService } from '@modules/moderation/services/moderation-actions.service';
 import { PhotoScreeningService } from '@modules/moderation/services/photo-screening.service';
 
@@ -22,8 +21,8 @@ export class ModerationProcessor extends WorkerHost {
     super();
   }
 
-  async process(job: Job<ScreenPhotoJob | EndSuspensionJob>): Promise<unknown> {
-    if (job.name === JOB_NAMES.moderation.screenPhoto) {
+  async process(job: Job<ModerationJob>): Promise<unknown> {
+    if (job.name === JOB_NAMES.moderation.photoScreening) {
       const lastAttempt = job.attemptsMade + 1 >= (job.opts.attempts ?? 1);
       return this.screening.run((job.data as ScreenPhotoJob).reviewId, lastAttempt);
     }

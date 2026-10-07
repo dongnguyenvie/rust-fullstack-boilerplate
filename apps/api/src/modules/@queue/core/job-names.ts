@@ -7,8 +7,9 @@
  *
  * One queue per domain, many job names within it. Adding a job type is an
  * entry here plus a branch in that domain's processor; it does not need a new
- * queue, a new worker, or new Redis connection settings. Domain queues
- * (notifications, moderation, …) are added by their own tickets.
+ * queue, a new worker, or new Redis connection settings. `JOB_NAMES` is nested
+ * by queue; the processor lives in `@queue/<queue>/<queue>.processor.ts` and the
+ * payload union in `job-payloads.ts` (ENG-102).
  */
 export const QUEUE_NAMES = {
   support: 'support',
@@ -32,19 +33,23 @@ export const QUEUE_NAMES = {
 } as const;
 
 export const JOB_NAMES = {
-  supportSendEmail: 'support.send-email',
+  support: {
+    sendEmail: 'support.send-email',
+  },
   users: {
     purgeAccount: 'users.purge-account',
     revokeAppleGrant: 'users.revoke-apple-grant',
     buildDataExport: 'users.build-data-export',
   },
-  mailSend: 'mail.send',
+  mail: {
+    send: 'mail.send',
+  },
   notifications: {
     push: 'notifications.push',
     receipts: 'notifications.receipts',
   },
   moderation: {
-    screenPhoto: 'moderation.photo-screening',
+    photoScreening: 'moderation.photo-screening',
     endSuspension: 'moderation.end-suspension',
   },
   metrics: {
@@ -66,5 +71,20 @@ export const JOB_NAMES = {
     callTimeout: 'chats.call-timeout',
   },
 } as const;
+
+type Leaves<T> = T extends string ? T : { [K in keyof T]: Leaves<T[K]> }[keyof T];
+
+/** Every job name: `<queue>.<job>`, the key being the camelCase of `<job>`. */
+export type JobName = Leaves<typeof JOB_NAMES>;
+
+/**
+ * ENG-102: a custom job id is `<queue>:<job>:<entity>` (BullMQ allows a colon
+ * only in exactly that three-part shape). `entity` joins the parts with `-` and
+ * is the dedupe key: the same entity never queues the same job twice.
+ */
+export function jobId(name: JobName, ...entity: (string | number)[]): string {
+  const [queue, job] = name.split('.');
+  return `${queue}:${job}:${entity.map((part) => String(part).replaceAll(':', '-')).join('-')}`;
+}
 
 export type QueueName = (typeof QUEUE_NAMES)[keyof typeof QUEUE_NAMES];

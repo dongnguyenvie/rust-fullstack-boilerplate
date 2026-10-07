@@ -2,9 +2,8 @@ import { InjectQueue } from '@nestjs/bullmq';
 import { Injectable } from '@nestjs/common';
 import type { EmailTemplateName, EmailTemplates } from '@repo/email';
 import type { Queue } from 'bullmq';
-import { JOB_NAMES, QUEUE_NAMES } from '@queue/core';
+import { JOB_NAMES, type MailJob, QUEUE_NAMES } from '@queue/core';
 import type { IEmailService, SendEmailOptions } from './email.service.interface';
-import type { MailJob } from './mail.types';
 
 /** Producer for the `mail` queue. Throws if Redis rejects the job, so callers know the mail was not queued. */
 @Injectable()
@@ -23,7 +22,7 @@ export class EmailService implements IEmailService {
   ): Promise<void> {
     // `.invalid` is the placeholder of phone-only members and purged accounts: nobody to mail.
     if (to.endsWith('.invalid')) return;
-    await this.queue.add(JOB_NAMES.mailSend, { template, to, props } as MailJob, {
+    await this.queue.add(JOB_NAMES.mail.send, { template, to, props } as MailJob, {
       priority: options.highPriority ? 1 : undefined,
     });
   }

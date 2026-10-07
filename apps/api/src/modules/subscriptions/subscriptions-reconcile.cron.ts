@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Cron } from '@nestjs/schedule';
+import { Cron, CronExpression } from '@nestjs/schedule';
+import { CRON_OPTIONS } from '@queue/core';
 import { SubscriptionsReconcileService } from './subscriptions-reconcile.service';
 
 /** SUB-14: every 6 hours, every active subscription is re-read from App Store and Google Play. */
@@ -9,7 +10,7 @@ export class SubscriptionsReconcileCron {
 
   constructor(private readonly reconcile: SubscriptionsReconcileService) {}
 
-  @Cron('0 0 */6 * * *', { waitForCompletion: true })
+  @Cron(CronExpression.EVERY_6_HOURS, CRON_OPTIONS)
   async run() {
     try {
       await this.reconcile.reconcileAll();

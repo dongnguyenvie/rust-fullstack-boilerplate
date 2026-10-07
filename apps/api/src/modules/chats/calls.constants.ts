@@ -54,10 +54,3 @@ export const CALL_LIMITS = {
   startsPerConversationPerHour: 5,
 } as const;
 
-/** Delayed `chats.call-timeout` job: re-checks the call when it runs. */
-export interface CallTimeoutJob {
-  callId: string;
-  /** `ring`: still ringing after 30 s → MISSED; `limit`: still ongoing after 2 h → ENDED. */
-  kind: 'ring' | 'limit';
-}
-

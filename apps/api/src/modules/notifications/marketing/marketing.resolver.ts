@@ -28,7 +28,7 @@ export class MarketingResolver {
     @Args('source', { type: () => MemberConsentSource }) source: MemberConsentSource,
     @ClientMetaParam() meta: ClientMeta,
   ) {
-    return this.consent.set(user.id, optIn, source as unknown as MarketingConsentSource, meta);
+    return this.consent.set(user.id, optIn, source, meta);
   }
 
   /** No session: the signed token is the authority (MKT-16). */

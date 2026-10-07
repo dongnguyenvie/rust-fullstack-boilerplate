@@ -63,6 +63,16 @@ export class RedisService implements OnModuleInit, OnModuleDestroy, OnApplicatio
     return typeof result === 'number' ? result : 0;
   }
 
+  /**
+   * Runs `fn` only when this caller takes `lockKey`, for a tick of a `@Cron`
+   * sweep (ENG-103). The lock is left to expire, not released, so the other
+   * instances skip the same tick; returns undefined when the tick was skipped.
+   */
+  async runOnce<T>(lockKey: string, ttlSeconds: number, fn: () => Promise<T>): Promise<T | undefined> {
+    if (!(await this.acquireLock(lockKey, ttlSeconds, `${process.pid}`))) return undefined;
+    return fn();
+  }
+
   async get(key: string): Promise<string | null> {
     return this.client.get(key);
   }

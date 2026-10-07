@@ -7,7 +7,7 @@ import { DevicePlatform, NotificationErrorCode, safeZone, todayInTimeZone, DAY_M
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RateLimiterService } from '@core/rate-limit/rate-limiter.service';
 import { RedisService } from '@core/redis/redis.service';
-import { JOB_NAMES, QUEUE_NAMES } from '@modules/@queue/core';
+import { JOB_NAMES, jobId, type NotificationsJob, type PushJob, QUEUE_NAMES } from '@modules/@queue/core';
 import { AUTH_EVENTS, type SignedOutEvent, type SignedOutEverywhereEvent } from '@modules/auth/auth.events';
 import {
   CHAT_EVENTS,
@@ -23,7 +23,7 @@ import { SWIPE_EVENTS, type SwipeEvent } from '@modules/swipes/swipes.events';
 import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.events';
 import { NotificationError } from './notifications.errors';
 import type { UpdateNotificationPreferencesInput } from './dtos/notification.dto';
-import { NOTIFICATION_LIMITS, NotificationType, notificationKeys, type PushJob } from './notifications.constants';
+import { NOTIFICATION_LIMITS, NotificationType, notificationKeys } from './notifications.constants';
 import { normalizeLocale } from './notifications.strings';
 
 const DEFAULT_PREFERENCES = { newMatch: true, newMessage: true, superLike: true, accountUpdates: true };
@@ -41,7 +41,7 @@ export class NotificationsService {
     private readonly prisma: PrismaService,
     private readonly redis: RedisService,
     private readonly limiter: RateLimiterService,
-    @InjectQueue(QUEUE_NAMES.notifications) private readonly queue: Queue,
+    @InjectQueue(QUEUE_NAMES.notifications) private readonly queue: Queue<NotificationsJob>,
   ) {}
 
   /** NTF-7, NTF-8: one row per (member, device); a token seen on another member or device is reassigned. */
@@ -253,9 +253,9 @@ export class NotificationsService {
     );
   }
 
-  private async enqueue(job: PushJob, jobId: string, delay?: number): Promise<void> {
+  private async enqueue(job: PushJob, key: string, delay?: number): Promise<void> {
     try {
-      await this.queue.add(JOB_NAMES.notifications.push, job, { jobId, ...(delay && { delay }) });
+      await this.queue.add(JOB_NAMES.notifications.push, job, { jobId: jobId(JOB_NAMES.notifications.push, key), ...(delay && { delay }) });
     } catch (error) {
       this.logger.error(`Enqueueing ${job.type} for ${job.recipientId} failed: ${(error as Error).message}`);
     }

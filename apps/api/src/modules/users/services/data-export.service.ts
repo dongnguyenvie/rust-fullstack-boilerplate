@@ -12,13 +12,9 @@ import { EMAIL_SERVICE, IEmailService } from '@core/email/email.service.interfac
 import { PrismaService } from '@core/prisma/prisma.service';
 import { S3Service } from '@core/s3/s3.service';
 import { storageKeys } from '@core/s3/storage-keys';
-import { JOB_NAMES, QUEUE_NAMES } from '@modules/@queue/core';
+import { type BuildDataExportJob, JOB_NAMES, jobId, QUEUE_NAMES, type UsersJob } from '@modules/@queue/core';
 import { UserError } from '../users.errors';
 import { DATA_EXPORT, DataExportStatus } from '../users.constants';
-
-export interface BuildDataExportJob {
-  exportId: string;
-}
 
 const README = `Heart Flint: a copy of your personal data
 
@@ -49,7 +45,7 @@ export class DataExportService {
     private readonly s3: S3Service,
     private readonly config: ConfigService,
     @Inject(EMAIL_SERVICE) private readonly email: IEmailService,
-    @InjectQueue(QUEUE_NAMES.users) private readonly queue: Queue,
+    @InjectQueue(QUEUE_NAMES.users) private readonly queue: Queue<UsersJob>,
   ) {}
 
   latest(userId: string) {
@@ -69,7 +65,7 @@ export class DataExportService {
 
     const row = await this.prisma.dataExport.create({ data: { userId } });
     await this.queue.add(JOB_NAMES.users.buildDataExport, { exportId: row.id } satisfies BuildDataExportJob, {
-      jobId: `data-export-${row.id}`,
+      jobId: jobId(JOB_NAMES.users.buildDataExport, row.id),
     });
     this.logger.log(`data_export_requested userId=${userId} exportId=${row.id}`);
     return row;

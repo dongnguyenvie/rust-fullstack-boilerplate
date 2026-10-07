@@ -1,6 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
+import { CRON_OPTIONS } from '@queue/core';
 import { ReferralsService } from './referrals/referrals.service';
+import { REFERRAL_SCHEDULE } from './subscriptions.constants';
 
 /** SUB-33: settles invites whose invitee has stayed active long enough, hourly. */
 @Injectable()
@@ -9,7 +11,7 @@ export class SubscriptionsReferralsCron {
 
   constructor(private readonly referrals: ReferralsService) {}
 
-  @Cron('0 5 * * * *', { waitForCompletion: true })
+  @Cron(REFERRAL_SCHEDULE, CRON_OPTIONS)
   async settle() {
     try {
       await this.referrals.settleDue();

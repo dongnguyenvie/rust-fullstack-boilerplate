@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { PhotoScreeningProviderName } from '../moderation.constants';
+import { ScreeningProviderName } from '../moderation.constants';
 import type { PhotoScreeningProvider, ScreeningInput, ScreeningResult } from './photo-screening.provider';
 
 /**
@@ -9,7 +9,7 @@ import type { PhotoScreeningProvider, ScreeningInput, ScreeningResult } from './
  */
 @Injectable()
 export class StubProvider implements PhotoScreeningProvider {
-  readonly name = PhotoScreeningProviderName.STUB;
+  readonly name = ScreeningProviderName.STUB;
 
   async screen({ storageKey, detectFaces }: ScreeningInput): Promise<ScreeningResult> {
     const key = storageKey.toLowerCase();

@@ -3,7 +3,7 @@ import { Global, Module } from '@nestjs/common';
 import { QUEUE_NAMES } from '@queue/core';
 import { EmailService } from './email.service';
 import { EMAIL_SERVICE } from './email.service.interface';
-import { MailProcessor } from './mail.processor';
+import { MailProcessor } from '@queue/mail/mail.processor';
 import { MAIL_SENDER } from './mail-sender';
 import { SmtpMailSender } from './smtp-mail-sender';
 

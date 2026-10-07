@@ -10,7 +10,7 @@ import { ChatsModule } from '../chats/chats.module';
 import { MatchesModule } from '../matches/matches.module';
 import { PhotosModule } from '../photos/photos.module';
 import { SafetyModule } from '../safety/safety.module';
-import { PhotoScreeningProviderName, VideoScreeningProviderName } from './moderation.constants';
+import { ScreeningProviderName } from './moderation.constants';
 import { ModerationResolver } from './moderation.resolver';
 import { ModerationNoticesResolver } from './moderation-notices.resolver';
 import { AppealResolver } from './appeal.resolver';
@@ -26,7 +26,6 @@ import { StubFaceVerificationProvider } from './providers/stub-face-verification
 import { VerificationResolver } from './verification.resolver';
 import { AdminVerificationResolver } from './admin-verification.resolver';
 import { VerificationService } from './services/verification.service';
-import { FaceVerificationProviderName } from './verification.constants';
 import { AppealsService } from './services/appeals.service';
 import { ModerationBanListChecker } from './services/ban-list-checker';
 import { FlagQueueService } from './services/flag-queue.service';
@@ -34,6 +33,7 @@ import { ModerationActionsService } from './services/moderation-actions.service'
 import { PhotoScreeningService } from './services/photo-screening.service';
 import { QueueClaimsService } from './services/queue-claims.service';
 import { ReportQueueService } from './services/report-queue.service';
+import { ModerationCron } from './moderation.cron';
 
 /**
  * Photo screening, the report and photo queues, sanctions and the ban list
@@ -60,7 +60,7 @@ import { ReportQueueService } from './services/report-queue.service';
       inject: [ConfigService, StubProvider, RekognitionProvider],
       useFactory: (config: ConfigService, stub: StubProvider, rekognition: RekognitionProvider) => {
         const name = config.get<string>('moderation.photoScreening.provider');
-        return name === PhotoScreeningProviderName.REKOGNITION ? rekognition : stub;
+        return name === ScreeningProviderName.REKOGNITION ? rekognition : stub;
       },
     },
     StubVideoProvider,
@@ -71,7 +71,7 @@ import { ReportQueueService } from './services/report-queue.service';
       inject: [ConfigService, StubVideoProvider, RekognitionVideoProvider],
       useFactory: (config: ConfigService, stub: StubVideoProvider, rekognition: RekognitionVideoProvider) => {
         const name = config.get<string>('moderation.videoScreening.provider');
-        return name === VideoScreeningProviderName.REKOGNITION ? rekognition : stub;
+        return name === ScreeningProviderName.REKOGNITION ? rekognition : stub;
       },
     },
     StubFaceVerificationProvider,
@@ -86,12 +86,13 @@ import { ReportQueueService } from './services/report-queue.service';
         rekognition: RekognitionFaceVerificationProvider,
       ) => {
         const name = config.get<string>('moderation.faceVerification.provider');
-        return name === FaceVerificationProviderName.REKOGNITION ? rekognition : stub;
+        return name === ScreeningProviderName.REKOGNITION ? rekognition : stub;
       },
     },
     ModerationBanListChecker,
     QueueClaimsService,
     VerificationService,
+    ModerationCron,
     VerificationResolver,
     AdminVerificationResolver,
     PhotoScreeningService,

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { FaceVerificationProviderName } from '../verification.constants';
+import { ScreeningProviderName } from '../moderation.constants';
 import type { FaceVerificationInput, FaceVerificationProvider, FaceVerificationResult } from './face-verification.provider';
 
 /**
@@ -8,7 +8,7 @@ import type { FaceVerificationInput, FaceVerificationProvider, FaceVerificationR
  */
 @Injectable()
 export class StubFaceVerificationProvider implements FaceVerificationProvider {
-  readonly name = FaceVerificationProviderName.STUB;
+  readonly name = ScreeningProviderName.STUB;
 
   async verify({ selfie }: FaceVerificationInput): Promise<FaceVerificationResult> {
     const key = selfie.storageKey.toLowerCase();

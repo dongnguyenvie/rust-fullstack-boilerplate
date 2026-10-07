@@ -7,6 +7,7 @@ export const ENTITLEMENT_CACHE = {
 
 /** SUB-15: the sweep runs every 15 minutes; the lock keeps several instances from repeating it. */
 export const EXPIRY_SWEEP_LOCK = { key: 'subscriptions:expiry-sweep', ttlS: 10 * 60 } as const;
+export const EXPIRY_SWEEP_SCHEDULE = '0 */15 * * * *';
 
 /** SUB-16: where the in-app "update your payment method" banner links. */
 export const MANAGEMENT_URLS = {
@@ -22,6 +23,8 @@ export const CODE_ATTEMPTS = { limit: 10, ttlS: 60 * 60, key: (userId: string) =
 
 /** SUB-33: the referral settlement job runs hourly; the lock keeps several instances from repeating it. */
 export const REFERRAL_LOCK = { key: 'subscriptions:referrals', ttlS: 30 * 60 } as const;
+/** SUB-33: five past every hour. */
+export const REFERRAL_SCHEDULE = '0 5 * * * *';
 
 /** SUB-31: no 0/O, 1/I/L look-alikes. */
 export const INVITE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';

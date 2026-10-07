@@ -1,9 +1,8 @@
 import { OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
-import { JOB_NAMES, QUEUE_NAMES } from '@modules/@queue/core';
+import { JOB_NAMES, type MatchesJob, QUEUE_NAMES } from '@modules/@queue/core';
 import { MatchExpiryService } from '@modules/matches/match-expiry.service';
-import type { ExpireMatchJob } from '@modules/matches/matches.constants';
 
 /** Worker for the `matches` queue: the expiry at `expires_at` (MAT-62). Retries come from the queue defaults. */
 @Processor(QUEUE_NAMES.matches)
@@ -14,7 +13,7 @@ export class MatchesProcessor extends WorkerHost {
     super();
   }
 
-  async process(job: Job<ExpireMatchJob>): Promise<unknown> {
+  async process(job: Job<MatchesJob>): Promise<unknown> {
     if (job.name === JOB_NAMES.matches.expire) return this.expiry.expire(job.data);
 
     this.logger.warn(`Unknown matches job ${job.name}`);

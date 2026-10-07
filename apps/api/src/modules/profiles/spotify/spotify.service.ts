@@ -143,7 +143,6 @@ export class SpotifyService {
   }
 
   /** PRO-163: daily, re-reads top artists of accounts not refreshed for 7 days. */
-  @Cron(CronExpression.EVERY_DAY_AT_4AM, { waitForCompletion: true })
   async refreshStale(): Promise<void> {
     const cutoff = new Date(Date.now() - SPOTIFY_RULES.refreshAfterDays * DAY_MS);
     const rows = await this.prisma.connectedAccount

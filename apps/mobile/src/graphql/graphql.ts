@@ -54,7 +54,7 @@ export type AdminAccount = {
   lockedUntil?: Maybe<Scalars['DateTime']['output']>;
   mustChangePassword: Scalars['Boolean']['output'];
   role: RoleName;
-  status: Scalars['String']['output'];
+  status: AdminStatus;
   totpEnabled: Scalars['Boolean']['output'];
 };
 
@@ -314,7 +314,7 @@ export type AdminProfileInfo = {
   __typename?: 'AdminProfileInfo';
   age?: Maybe<Scalars['Int']['output']>;
   bio?: Maybe<Scalars['String']['output']>;
-  birthday?: Maybe<Scalars['String']['output']>;
+  birthday?: Maybe<Scalars['CalendarDate']['output']>;
   firstName?: Maybe<Scalars['String']['output']>;
   gender?: Maybe<Scalars['String']['output']>;
   interests: Array<Scalars['String']['output']>;
@@ -418,6 +418,11 @@ export type AdminSignOutOutput = {
   __typename?: 'AdminSignOutOutput';
   ok: Scalars['Boolean']['output'];
 };
+
+/** Whether a staff account can sign in (ACC-80..85) */
+export type AdminStatus =
+  | 'ACTIVE'
+  | 'DISABLED';
 
 export type AdminSubscriptionInfo = {
   __typename?: 'AdminSubscriptionInfo';
@@ -3475,7 +3480,7 @@ export type UserFlagType =
   | 'PHOTO_REJECTIONS'
   | 'RATE_LIMITED';
 
-/** Moderator decision on a verification (MOD-65) */
+/** Moderator decision on a verification request */
 export type VerificationDecision =
   | 'APPROVE'
   | 'REJECT';

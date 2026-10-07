@@ -1,8 +1,7 @@
 import { OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
-import { JOB_NAMES, QUEUE_NAMES } from '@modules/@queue/core';
-import type { MetricsJob } from '@modules/admin/admin-metrics.constants';
+import { JOB_NAMES, type MetricsJob, QUEUE_NAMES } from '@modules/@queue/core';
 import { AdminMetricsAggregationService } from '@modules/admin/admin-metrics-aggregation.service';
 
 /** Worker for the `metrics` queue: the nightly aggregates (ADM-41) and the first backfill (ADM-42). */

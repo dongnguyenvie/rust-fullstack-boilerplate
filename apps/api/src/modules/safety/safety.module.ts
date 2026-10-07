@@ -10,6 +10,7 @@ import { SafetyService } from './safety.service';
 import { ReportEvidenceService } from './services/report-evidence.service';
 import { ContactBlocksService } from './services/contact-blocks.service';
 import { SafetyFlagsService } from './services/safety-flags.service';
+import { SafetyCron } from './safety.cron';
 
 /**
  * Block, report with evidence, past contacts, auto-hide and the automatic flags
@@ -25,6 +26,7 @@ import { SafetyFlagsService } from './services/safety-flags.service';
     SafetyBlockChecker,
     SafetyDiscoveryProvider,
     SafetyFlagsService,
+    SafetyCron,
     ReportEvidenceService,
     ContactBlocksService,
   ],
