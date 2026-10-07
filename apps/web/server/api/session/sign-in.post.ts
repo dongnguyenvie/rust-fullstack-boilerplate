@@ -11,29 +11,26 @@ import {
 import { callApi, issueSession, type ApiAuthPayload } from '~/modules/session/server/session-api';
 import { SIGN_IN_METHODS, type SignInMethod, type SignInRequest } from '~/modules/session/session-types';
 
-/** The API mutation behind a sign-in method: its typed document and the result field that holds the `AuthPayload`. */
+/** The API mutation behind a sign-in method: its typed document and how to read the `AuthPayload` out of the result. */
 interface SignInOperation {
-  document: TypedDocumentNode<Record<string, ApiAuthPayload>, { input: Record<string, unknown> }>;
-  field: string;
+  document: TypedDocumentNode<unknown, { input: Record<string, unknown> }>;
+  pick: (result: never) => ApiAuthPayload;
 }
 
-/** `field` must be a key of the document's result, so renaming a mutation in the API breaks the typecheck. */
-function operation<R extends Record<string, ApiAuthPayload>, V>(
-  document: TypedDocumentNode<R, V>,
-  field: keyof R & string,
-): SignInOperation {
-  return { document: document as unknown as SignInOperation['document'], field };
+/** `pick` is typed against the document's result, so renaming a mutation or its output in the API breaks the typecheck. */
+function operation<R, V>(document: TypedDocumentNode<R, V>, pick: (result: R) => ApiAuthPayload): SignInOperation {
+  return { document: document as unknown as SignInOperation['document'], pick: pick as SignInOperation['pick'] };
 }
 
 /** Sign-in methods and the API mutation each one maps to (ACC-10, ACC-13, ACC-103, ACC-150). */
 const SIGN_IN_OPERATIONS: Record<SignInMethod, SignInOperation> = {
-  emailOtp: operation(SessionSignInEmailOtpDocument, 'verifyEmailOtp'),
-  phoneOtp: operation(SessionSignInPhoneOtpDocument, 'verifyPhoneOtp'),
-  google: operation(SessionSignInGoogleDocument, 'signInWithGoogle'),
-  apple: operation(SessionSignInAppleDocument, 'signInWithApple'),
-  facebook: operation(SessionSignInFacebookDocument, 'signInWithFacebook'),
+  emailOtp: operation(SessionSignInEmailOtpDocument, (r) => r.verifyEmailOtp.session),
+  phoneOtp: operation(SessionSignInPhoneOtpDocument, (r) => r.verifyPhoneOtp.session),
+  google: operation(SessionSignInGoogleDocument, (r) => r.signInWithGoogle.session),
+  apple: operation(SessionSignInAppleDocument, (r) => r.signInWithApple.session),
+  facebook: operation(SessionSignInFacebookDocument, (r) => r.signInWithFacebook.session),
   /** ACC-103: the `restoreToken` from an `ACCOUNT_PENDING_DELETION` sign-in. */
-  restore: operation(SessionSignInRestoreDocument, 'restoreAccount'),
+  restore: operation(SessionSignInRestoreDocument, (r) => r.restoreAccount),
 };
 
 /**
@@ -49,5 +46,5 @@ export default defineEventHandler(async (event) => {
 
   const signIn = SIGN_IN_OPERATIONS[body.method];
   const result = await callApi(event, useRuntimeConfig(event), signIn.document, { input: body.input });
-  return issueSession(event, result[signIn.field]!);
+  return issueSession(event, signIn.pick(result as never));
 });

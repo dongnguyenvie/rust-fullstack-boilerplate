@@ -4,7 +4,7 @@ import { PrismaService } from '@core/prisma/prisma.service';
 import { decodeCursor } from '@modules/@shared/pagination/cursor';
 import { paginate } from '@modules/@shared/pagination/paginate';
 import { ADMIN_MAX_PAGE_SIZE } from './admin.constants';
-import type { AuditLogFilterInput } from './dtos/admin-audit.dto';
+import type { AdminAuditLogInput } from './dtos/admin-audit-log.input';
 
 const isIdCursor = (value: { id?: string }): value is { id: string } => typeof value.id === 'string';
 
@@ -13,7 +13,7 @@ const isIdCursor = (value: { id?: string }): value is { id: string } => typeof v
 export class AdminAuditLogService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async query(filter: AuditLogFilterInput) {
+  async query(filter: AdminAuditLogInput) {
     const first = Math.min(filter.first ?? 50, ADMIN_MAX_PAGE_SIZE);
     const where: Prisma.AdminAuditEventWhereInput = {
       ...(filter.actorId && { actorId: filter.actorId }),

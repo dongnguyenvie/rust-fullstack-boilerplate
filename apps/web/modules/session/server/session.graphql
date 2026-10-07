@@ -15,42 +15,56 @@ fragment SessionAuthPayload on AuthPayload {
 
 mutation SessionRefresh($input: RefreshSessionInput!) {
   refreshSession(input: $input) {
-    ...SessionAuthPayload
+    session {
+      ...SessionAuthPayload
+    }
   }
 }
 
 mutation SessionSignOut {
-  signOut
+  signOut {
+    ok
+  }
 }
 
 # One document per sign-in method (SIGN_IN_MUTATIONS in session-types.ts).
 mutation SessionSignInEmailOtp($input: VerifyEmailOtpInput!) {
   verifyEmailOtp(input: $input) {
-    ...SessionAuthPayload
+    session {
+      ...SessionAuthPayload
+    }
   }
 }
 
 mutation SessionSignInPhoneOtp($input: VerifyPhoneOtpInput!) {
   verifyPhoneOtp(input: $input) {
-    ...SessionAuthPayload
+    session {
+      ...SessionAuthPayload
+    }
   }
 }
 
 mutation SessionSignInGoogle($input: SignInWithGoogleInput!) {
   signInWithGoogle(input: $input) {
-    ...SessionAuthPayload
+    session {
+      ...SessionAuthPayload
+    }
   }
 }
 
 mutation SessionSignInApple($input: SignInWithAppleInput!) {
   signInWithApple(input: $input) {
-    ...SessionAuthPayload
+    session {
+      ...SessionAuthPayload
+    }
   }
 }
 
 mutation SessionSignInFacebook($input: SignInWithFacebookInput!) {
   signInWithFacebook(input: $input) {
-    ...SessionAuthPayload
+    session {
+      ...SessionAuthPayload
+    }
   }
 }
 

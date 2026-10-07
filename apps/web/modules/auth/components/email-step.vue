@@ -30,7 +30,7 @@ async function submit() {
     failure.value = error ? operationFailure(error) : { code: 'generic', extras: {} };
     return;
   }
-  emit('sent', { email: value, ...data.requestEmailOtp });
+  emit('sent', { email: value, ...data.requestEmailOtp.challenge });
 }
 </script>
 

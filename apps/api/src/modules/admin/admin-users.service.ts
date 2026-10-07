@@ -9,7 +9,7 @@ import { AdminError } from './admin.errors';
 import { decodeCursor } from '@modules/@shared/pagination/cursor';
 import { paginate } from '@modules/@shared/pagination/paginate';
 import { ADMIN_MAX_PAGE_SIZE, ADMIN_PHOTO_URL_TTL_S, ADMIN_USERS_PAGE_SIZE } from './admin.constants';
-import type { AdminUsersFilterInput } from './dtos/admin-users.dto';
+import type { AdminUsersInput } from './dtos/admin-users.input';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const HISTORY_LIMIT = 200;
@@ -44,7 +44,7 @@ export class AdminUsersService {
     private readonly s3: S3Service,
   ) {}
 
-  async search(principal: StaffPrincipal, filter: AdminUsersFilterInput) {
+  async search(principal: StaffPrincipal, filter: AdminUsersInput) {
     const canSeePrivate = this.access.can(principal, PermissionKey.USER_READ_PRIVATE);
     const first = Math.min(filter.first ?? ADMIN_USERS_PAGE_SIZE, ADMIN_MAX_PAGE_SIZE);
     const and: Prisma.UserWhereInput[] = [{ isDemo: false }];

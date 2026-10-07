@@ -48,7 +48,7 @@ export function useAccountSettings() {
   }
 
   const unlinkIdentity = async (id: string) => (await run(() => unlink.execute({ input: { id } }))) && load();
-  const revokeSession = async (id: string) => (await run(() => revoke.execute({ id }))) && load();
+  const revokeSession = async (id: string) => (await run(() => revoke.execute({ input: { id } }))) && load();
 
   /** ACC-38: every session ends, this one included, so the browser signs out too. */
   async function signOutEverywhere(): Promise<boolean> {

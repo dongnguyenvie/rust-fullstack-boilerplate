@@ -5,120 +5,143 @@ import { ClientMetaParam } from '../decorators/client-meta.decorator';
 import { MemberGuard, MemberGuardSkipConsent } from '@core/guards/member-auth.guard';
 import type { MemberPrincipal } from '@core/auth/principals';
 import type { ClientMeta } from '../services/session.service';
+import { AcceptConsentInput } from './dtos/accept-consent.input';
+import { AcceptConsentOutput } from './dtos/accept-consent.output';
+import { MySessionsOutput } from './dtos/my-sessions.output';
+import { PhoneCountriesOutput } from './dtos/phone-countries.output';
+import { RefreshSessionInput } from './dtos/refresh-session.input';
+import { RefreshSessionOutput } from './dtos/refresh-session.output';
+import { RequestEmailOtpInput } from './dtos/request-email-otp.input';
+import { RequestEmailOtpOutput } from './dtos/request-email-otp.output';
+import { RequestPhoneOtpInput } from './dtos/request-phone-otp.input';
+import { RequestPhoneOtpOutput } from './dtos/request-phone-otp.output';
+import { RevokeSessionInput } from './dtos/revoke-session.input';
+import { RevokeSessionOutput } from './dtos/revoke-session.output';
+import { SignInWithAppleInput } from './dtos/sign-in-with-apple.input';
+import { SignInWithAppleOutput } from './dtos/sign-in-with-apple.output';
+import { SignInWithFacebookInput } from './dtos/sign-in-with-facebook.input';
+import { SignInWithFacebookOutput } from './dtos/sign-in-with-facebook.output';
+import { SignInWithGoogleInput } from './dtos/sign-in-with-google.input';
+import { SignInWithGoogleOutput } from './dtos/sign-in-with-google.output';
+import { SignOutEverywhereOutput } from './dtos/sign-out-everywhere.output';
+import { SignOutOutput } from './dtos/sign-out.output';
+import { VerifyEmailOtpInput } from './dtos/verify-email-otp.input';
+import { VerifyEmailOtpOutput } from './dtos/verify-email-otp.output';
+import { VerifyPhoneOtpInput } from './dtos/verify-phone-otp.input';
+import { VerifyPhoneOtpOutput } from './dtos/verify-phone-otp.output';
 import { MemberAuthService } from './member-auth.service';
-import {
-  AuthPayload,
-  ConsentInput,
-  OtpChallenge,
-  MemberSession,
-  RefreshSessionInput,
-  PhoneCountry,
-  RequestEmailOtpInput,
-  RequestPhoneOtpInput,
-  SignInWithAppleInput,
-  SignInWithFacebookInput,
-  SignInWithGoogleInput,
-  VerifyEmailOtpInput,
-  VerifyPhoneOtpInput,
-} from './member-auth.dto';
 
 @Resolver()
 export class MemberAuthResolver {
   constructor(private readonly auth: MemberAuthService) {}
 
   @PublicRateLimit('member.requestEmailOtp')
-  @Mutation(() => OtpChallenge)
-  requestEmailOtp(@Args('input') input: RequestEmailOtpInput, @ClientMetaParam() meta: ClientMeta) {
-    return this.auth.requestEmailOtp(input.email, input.locale, meta.ip ?? 'unknown');
+  @Mutation(() => RequestEmailOtpOutput)
+  async requestEmailOtp(
+    @Args('input') input: RequestEmailOtpInput,
+    @ClientMetaParam() meta: ClientMeta,
+  ): Promise<RequestEmailOtpOutput> {
+    return { challenge: await this.auth.requestEmailOtp(input.email, input.locale, meta.ip ?? 'unknown') };
   }
 
   @PublicRateLimit('member.verifyEmailOtp')
-  @Mutation(() => AuthPayload)
-  verifyEmailOtp(@Args('input') input: VerifyEmailOtpInput, @ClientMetaParam() meta: ClientMeta) {
-    return this.auth.verifyEmailOtp(input.challengeId, input.code, { consent: input.consent, device: input.device, meta });
+  @Mutation(() => VerifyEmailOtpOutput)
+  async verifyEmailOtp(@Args('input') input: VerifyEmailOtpInput, @ClientMetaParam() meta: ClientMeta): Promise<VerifyEmailOtpOutput> {
+    return { session: await this.auth.verifyEmailOtp(input.challengeId, input.code, { consent: input.consent, device: input.device, meta }) };
   }
 
   @PublicRateLimit('member.requestPhoneOtp')
-  @Mutation(() => OtpChallenge)
-  requestPhoneOtp(@Args('input') input: RequestPhoneOtpInput, @ClientMetaParam() meta: ClientMeta) {
-    return this.auth.requestPhoneOtp(input.phone, input.country, input.locale, meta.ip ?? 'unknown');
+  @Mutation(() => RequestPhoneOtpOutput)
+  async requestPhoneOtp(
+    @Args('input') input: RequestPhoneOtpInput,
+    @ClientMetaParam() meta: ClientMeta,
+  ): Promise<RequestPhoneOtpOutput> {
+    return { challenge: await this.auth.requestPhoneOtp(input.phone, input.country, input.locale, meta.ip ?? 'unknown') };
   }
 
   @PublicRateLimit('member.verifyPhoneOtp')
-  @Mutation(() => AuthPayload)
-  verifyPhoneOtp(@Args('input') input: VerifyPhoneOtpInput, @ClientMetaParam() meta: ClientMeta) {
-    return this.auth.verifyPhoneOtp(input.challengeId, input.code, { consent: input.consent, device: input.device, meta });
+  @Mutation(() => VerifyPhoneOtpOutput)
+  async verifyPhoneOtp(@Args('input') input: VerifyPhoneOtpInput, @ClientMetaParam() meta: ClientMeta): Promise<VerifyPhoneOtpOutput> {
+    return { session: await this.auth.verifyPhoneOtp(input.challengeId, input.code, { consent: input.consent, device: input.device, meta }) };
   }
 
   /** ACC-151: the countries the pickers offer. */
-  @Query(() => [PhoneCountry])
-  phoneCountries() {
-    return this.auth.phoneCountries();
+  @Query(() => PhoneCountriesOutput)
+  phoneCountries(): PhoneCountriesOutput {
+    return { countries: this.auth.phoneCountries() };
   }
 
   @PublicRateLimit('member.signInWithGoogle')
-  @Mutation(() => AuthPayload)
-  signInWithGoogle(@Args('input') input: SignInWithGoogleInput, @ClientMetaParam() meta: ClientMeta) {
-    return this.auth.signInWithGoogle(input.idToken, { consent: input.consent, device: input.device, meta });
+  @Mutation(() => SignInWithGoogleOutput)
+  async signInWithGoogle(@Args('input') input: SignInWithGoogleInput, @ClientMetaParam() meta: ClientMeta): Promise<SignInWithGoogleOutput> {
+    return { session: await this.auth.signInWithGoogle(input.idToken, { consent: input.consent, device: input.device, meta }) };
   }
 
   @PublicRateLimit('member.signInWithFacebook')
-  @Mutation(() => AuthPayload)
-  signInWithFacebook(@Args('input') input: SignInWithFacebookInput, @ClientMetaParam() meta: ClientMeta) {
-    return this.auth.signInWithFacebook(input.token, input.kind, input.nonce, { consent: input.consent, device: input.device, meta });
+  @Mutation(() => SignInWithFacebookOutput)
+  async signInWithFacebook(
+    @Args('input') input: SignInWithFacebookInput,
+    @ClientMetaParam() meta: ClientMeta,
+  ): Promise<SignInWithFacebookOutput> {
+    return {
+      session: await this.auth.signInWithFacebook(input.token, input.kind, input.nonce, { consent: input.consent, device: input.device, meta }),
+    };
   }
 
   @PublicRateLimit('member.signInWithApple')
-  @Mutation(() => AuthPayload)
-  signInWithApple(@Args('input') input: SignInWithAppleInput, @ClientMetaParam() meta: ClientMeta) {
-    return this.auth.signInWithApple(input.identityToken, input.rawNonce, input.fullName, {
-      consent: input.consent,
-      device: input.device,
-      meta,
-    }, input.authorizationCode);
+  @Mutation(() => SignInWithAppleOutput)
+  async signInWithApple(@Args('input') input: SignInWithAppleInput, @ClientMetaParam() meta: ClientMeta): Promise<SignInWithAppleOutput> {
+    return {
+      session: await this.auth.signInWithApple(
+        input.identityToken,
+        input.rawNonce,
+        input.fullName,
+        { consent: input.consent, device: input.device, meta },
+        input.authorizationCode,
+      ),
+    };
   }
 
-  /** Wide window: every app on a carrier NAT shares an IP and refreshes on its own. */
   @PublicRateLimit('member.refreshSession', PUBLIC_REFRESH_RATE_LIMIT)
-  @Mutation(() => AuthPayload)
-  refreshSession(@Args('input') input: RefreshSessionInput, @ClientMetaParam() meta: ClientMeta) {
-    return this.auth.refreshSession(input.refreshToken, input.deviceId, meta);
+  @Mutation(() => RefreshSessionOutput)
+  async refreshSession(@Args('input') input: RefreshSessionInput, @ClientMetaParam() meta: ClientMeta): Promise<RefreshSessionOutput> {
+    return { session: await this.auth.refreshSession(input.refreshToken, input.deviceId, meta) };
   }
 
   @MemberGuardSkipConsent()
-  @Mutation(() => Boolean)
+  @Mutation(() => AcceptConsentOutput)
   async acceptConsent(
-    @Args('input') input: ConsentInput,
+    @Args('input') input: AcceptConsentInput,
     @CurrentUser() user: MemberPrincipal,
     @ClientMetaParam() meta: ClientMeta,
-  ) {
-    return this.auth.acceptConsent(user.id, input, meta);
+  ): Promise<AcceptConsentOutput> {
+    return { ok: await this.auth.acceptConsent(user.id, input, meta) };
   }
 
   /** Signs out the current device. */
   @MemberGuardSkipConsent()
-  @Mutation(() => Boolean)
-  async signOut(@CurrentUser() user: MemberPrincipal) {
+  @Mutation(() => SignOutOutput)
+  async signOut(@CurrentUser() user: MemberPrincipal): Promise<SignOutOutput> {
     await this.auth.signOut(user.sessionId);
-    return true;
+    return { ok: true };
   }
 
   @MemberGuardSkipConsent()
-  @Mutation(() => Boolean)
-  async signOutEverywhere(@CurrentUser() user: MemberPrincipal) {
+  @Mutation(() => SignOutEverywhereOutput)
+  async signOutEverywhere(@CurrentUser() user: MemberPrincipal): Promise<SignOutEverywhereOutput> {
     await this.auth.signOutEverywhere(user.id);
-    return true;
+    return { ok: true };
   }
 
   @MemberGuard()
-  @Query(() => [MemberSession])
-  mySessions(@CurrentUser() user: MemberPrincipal) {
-    return this.auth.mySessions(user.id, user.sessionId);
+  @Query(() => MySessionsOutput)
+  async mySessions(@CurrentUser() user: MemberPrincipal): Promise<MySessionsOutput> {
+    return { sessions: await this.auth.mySessions(user.id, user.sessionId) };
   }
 
   @MemberGuard()
-  @Mutation(() => Boolean)
-  revokeSession(@Args('id') id: string, @CurrentUser() user: MemberPrincipal) {
-    return this.auth.revokeSession(user.id, id);
+  @Mutation(() => RevokeSessionOutput)
+  async revokeSession(@Args('input') input: RevokeSessionInput, @CurrentUser() user: MemberPrincipal): Promise<RevokeSessionOutput> {
+    return { ok: await this.auth.revokeSession(user.id, input.id) };
   }
 }

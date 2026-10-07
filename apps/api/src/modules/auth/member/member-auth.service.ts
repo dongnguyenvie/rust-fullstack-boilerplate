@@ -2,7 +2,7 @@ import { randomUUID } from 'crypto';
 import { getCountryCallingCode, type CountryCode } from 'libphonenumber-js';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { AuthErrorCode, AuthProvider, FacebookTokenKind, MemberStatus } from '@repo/core';
+import { AuthErrorCode, AuthProvider, DevicePlatform, FacebookTokenKind, MemberStatus } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
 import { issueRestoreToken } from '@modules/users/services/restore-token';
@@ -132,7 +132,7 @@ export class MemberAuthService {
       id: s.id,
       deviceId: s.deviceId,
       deviceName: s.deviceName,
-      platform: s.platform,
+      platform: s.platform as DevicePlatform,
       lastUsedAt: s.lastUsedAt,
       createdAt: s.createdAt,
       isCurrent: s.id === currentSessionId,

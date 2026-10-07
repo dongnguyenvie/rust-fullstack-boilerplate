@@ -18,8 +18,10 @@ export const AuthPayloadFields = graphql(`
 export const RequestEmailOtpMutation = graphql(`
   mutation RequestEmailOtp($input: RequestEmailOtpInput!) {
     requestEmailOtp(input: $input) {
-      challengeId
-      resendAvailableAt
+      challenge {
+        challengeId
+        resendAvailableAt
+      }
     }
   }
 `);
@@ -27,7 +29,9 @@ export const RequestEmailOtpMutation = graphql(`
 export const VerifyEmailOtpMutation = graphql(`
   mutation VerifyEmailOtp($input: VerifyEmailOtpInput!) {
     verifyEmailOtp(input: $input) {
-      ...AuthPayloadFields
+      session {
+        ...AuthPayloadFields
+      }
     }
   }
 `);
@@ -35,8 +39,10 @@ export const VerifyEmailOtpMutation = graphql(`
 export const RequestPhoneOtpMutation = graphql(`
   mutation RequestPhoneOtp($input: RequestPhoneOtpInput!) {
     requestPhoneOtp(input: $input) {
-      challengeId
-      resendAvailableAt
+      challenge {
+        challengeId
+        resendAvailableAt
+      }
     }
   }
 `);
@@ -44,7 +50,9 @@ export const RequestPhoneOtpMutation = graphql(`
 export const VerifyPhoneOtpMutation = graphql(`
   mutation VerifyPhoneOtp($input: VerifyPhoneOtpInput!) {
     verifyPhoneOtp(input: $input) {
-      ...AuthPayloadFields
+      session {
+        ...AuthPayloadFields
+      }
     }
   }
 `);
@@ -52,8 +60,10 @@ export const VerifyPhoneOtpMutation = graphql(`
 export const PhoneCountriesQuery = graphql(`
   query PhoneCountries {
     phoneCountries {
-      code
-      dialCode
+      countries {
+        code
+        dialCode
+      }
     }
   }
 `);
@@ -61,7 +71,9 @@ export const PhoneCountriesQuery = graphql(`
 export const SignInWithGoogleMutation = graphql(`
   mutation SignInWithGoogle($input: SignInWithGoogleInput!) {
     signInWithGoogle(input: $input) {
-      ...AuthPayloadFields
+      session {
+        ...AuthPayloadFields
+      }
     }
   }
 `);
@@ -69,7 +81,9 @@ export const SignInWithGoogleMutation = graphql(`
 export const SignInWithFacebookMutation = graphql(`
   mutation SignInWithFacebook($input: SignInWithFacebookInput!) {
     signInWithFacebook(input: $input) {
-      ...AuthPayloadFields
+      session {
+        ...AuthPayloadFields
+      }
     }
   }
 `);
@@ -77,14 +91,18 @@ export const SignInWithFacebookMutation = graphql(`
 export const SignInWithAppleMutation = graphql(`
   mutation SignInWithApple($input: SignInWithAppleInput!) {
     signInWithApple(input: $input) {
-      ...AuthPayloadFields
+      session {
+        ...AuthPayloadFields
+      }
     }
   }
 `);
 
 export const AcceptConsentMutation = graphql(`
-  mutation AcceptConsent($input: ConsentInput!) {
-    acceptConsent(input: $input)
+  mutation AcceptConsent($input: AcceptConsentInput!) {
+    acceptConsent(input: $input) {
+      ok
+    }
   }
 `);
 

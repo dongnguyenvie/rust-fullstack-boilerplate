@@ -100,7 +100,9 @@ export const UnlinkIdentityMutation = graphql(`
 
 export const SignOutEverywhereMutation = graphql(`
   mutation SignOutEverywhere {
-    signOutEverywhere
+    signOutEverywhere {
+      ok
+    }
   }
 `);
 

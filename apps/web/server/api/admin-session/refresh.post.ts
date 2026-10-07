@@ -25,7 +25,7 @@ export default defineEventHandler(async (event) => {
       AdminSessionRefreshDocument,
       { input: { refreshToken } },
     );
-    return issueAdminSession(event, result.adminRefresh);
+    return issueAdminSession(event, result.adminRefresh.session);
   } catch (error) {
     if ((error as { statusCode?: number }).statusCode === 401) clearAdminRefreshCookie(event);
     throw error;

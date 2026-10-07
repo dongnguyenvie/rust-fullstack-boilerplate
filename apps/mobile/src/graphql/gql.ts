@@ -16,15 +16,15 @@ import type { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-
 type Documents = {
     "\n  query AppStatus($platform: DevicePlatform!, $version: String!) {\n    appStatus(platform: $platform, version: $version) {\n      forceUpdate\n      softUpdate\n      storeUrl\n      maintenance {\n        enabled\n        messageEn\n        messageVi\n        endsAt\n      }\n    }\n  }\n": typeof types.AppStatusDocument,
     "\n  fragment AuthPayloadFields on AuthPayload {\n    accessToken\n    refreshToken\n    isNewUser\n    needsConsent\n    user {\n      id\n      email\n      name\n      status\n    }\n  }\n": typeof types.AuthPayloadFieldsFragmentDoc,
-    "\n  mutation RequestEmailOtp($input: RequestEmailOtpInput!) {\n    requestEmailOtp(input: $input) {\n      challengeId\n      resendAvailableAt\n    }\n  }\n": typeof types.RequestEmailOtpDocument,
-    "\n  mutation VerifyEmailOtp($input: VerifyEmailOtpInput!) {\n    verifyEmailOtp(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n": typeof types.VerifyEmailOtpDocument,
-    "\n  mutation RequestPhoneOtp($input: RequestPhoneOtpInput!) {\n    requestPhoneOtp(input: $input) {\n      challengeId\n      resendAvailableAt\n    }\n  }\n": typeof types.RequestPhoneOtpDocument,
-    "\n  mutation VerifyPhoneOtp($input: VerifyPhoneOtpInput!) {\n    verifyPhoneOtp(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n": typeof types.VerifyPhoneOtpDocument,
-    "\n  query PhoneCountries {\n    phoneCountries {\n      code\n      dialCode\n    }\n  }\n": typeof types.PhoneCountriesDocument,
-    "\n  mutation SignInWithGoogle($input: SignInWithGoogleInput!) {\n    signInWithGoogle(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n": typeof types.SignInWithGoogleDocument,
-    "\n  mutation SignInWithFacebook($input: SignInWithFacebookInput!) {\n    signInWithFacebook(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n": typeof types.SignInWithFacebookDocument,
-    "\n  mutation SignInWithApple($input: SignInWithAppleInput!) {\n    signInWithApple(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n": typeof types.SignInWithAppleDocument,
-    "\n  mutation AcceptConsent($input: ConsentInput!) {\n    acceptConsent(input: $input)\n  }\n": typeof types.AcceptConsentDocument,
+    "\n  mutation RequestEmailOtp($input: RequestEmailOtpInput!) {\n    requestEmailOtp(input: $input) {\n      challenge {\n        challengeId\n        resendAvailableAt\n      }\n    }\n  }\n": typeof types.RequestEmailOtpDocument,
+    "\n  mutation VerifyEmailOtp($input: VerifyEmailOtpInput!) {\n    verifyEmailOtp(input: $input) {\n      session {\n        ...AuthPayloadFields\n      }\n    }\n  }\n": typeof types.VerifyEmailOtpDocument,
+    "\n  mutation RequestPhoneOtp($input: RequestPhoneOtpInput!) {\n    requestPhoneOtp(input: $input) {\n      challenge {\n        challengeId\n        resendAvailableAt\n      }\n    }\n  }\n": typeof types.RequestPhoneOtpDocument,
+    "\n  mutation VerifyPhoneOtp($input: VerifyPhoneOtpInput!) {\n    verifyPhoneOtp(input: $input) {\n      session {\n        ...AuthPayloadFields\n      }\n    }\n  }\n": typeof types.VerifyPhoneOtpDocument,
+    "\n  query PhoneCountries {\n    phoneCountries {\n      countries {\n        code\n        dialCode\n      }\n    }\n  }\n": typeof types.PhoneCountriesDocument,
+    "\n  mutation SignInWithGoogle($input: SignInWithGoogleInput!) {\n    signInWithGoogle(input: $input) {\n      session {\n        ...AuthPayloadFields\n      }\n    }\n  }\n": typeof types.SignInWithGoogleDocument,
+    "\n  mutation SignInWithFacebook($input: SignInWithFacebookInput!) {\n    signInWithFacebook(input: $input) {\n      session {\n        ...AuthPayloadFields\n      }\n    }\n  }\n": typeof types.SignInWithFacebookDocument,
+    "\n  mutation SignInWithApple($input: SignInWithAppleInput!) {\n    signInWithApple(input: $input) {\n      session {\n        ...AuthPayloadFields\n      }\n    }\n  }\n": typeof types.SignInWithAppleDocument,
+    "\n  mutation AcceptConsent($input: AcceptConsentInput!) {\n    acceptConsent(input: $input) {\n      ok\n    }\n  }\n": typeof types.AcceptConsentDocument,
     "\n  query LegalDocumentVersions {\n    legalDocumentVersions {\n      type\n      version\n    }\n  }\n": typeof types.LegalDocumentVersionsDocument,
     "\n  mutation RestoreAccount($input: RestoreAccountInput!) {\n    restoreAccount(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n": typeof types.RestoreAccountDocument,
     "\n  mutation SubmitBanAppeal($input: SubmitBanAppealInput!) {\n    submitBanAppeal(input: $input) {\n      id\n      status\n    }\n  }\n": typeof types.SubmitBanAppealDocument,
@@ -143,8 +143,8 @@ type Documents = {
     "\n  mutation BlockUser($userId: ID!) {\n    blockUser(userId: $userId)\n  }\n": typeof types.BlockUserDocument,
     "\n  mutation ReportUser($input: ReportUserInput!) {\n    reportUser(input: $input)\n  }\n": typeof types.ReportUserDocument,
     "\n  query ReportableContacts {\n    reportableContacts {\n      userId\n      matchId\n      firstName\n      matchedAt\n      endedAt\n      photo {\n        id\n        url\n      }\n    }\n  }\n": typeof types.ReportableContactsDocument,
-    "\n  mutation SignOut {\n    signOut\n  }\n": typeof types.SignOutDocument,
-    "\n  mutation RefreshSession($input: RefreshSessionInput!) {\n    refreshSession(input: $input) {\n      accessToken\n      refreshToken\n      needsConsent\n      user {\n        id\n        email\n        name\n        status\n      }\n    }\n  }\n": typeof types.RefreshSessionDocument,
+    "\n  mutation SignOut {\n    signOut {\n      ok\n    }\n  }\n": typeof types.SignOutDocument,
+    "\n  mutation RefreshSession($input: RefreshSessionInput!) {\n    refreshSession(input: $input) {\n      session {\n        accessToken\n        refreshToken\n        needsConsent\n        user {\n          id\n          email\n          name\n          status\n        }\n      }\n    }\n  }\n": typeof types.RefreshSessionDocument,
     "\n  query SettingsMe {\n    me {\n      id\n      email\n      locale\n    }\n    myIdentities {\n      id\n      provider\n      email\n      phone\n      createdAt\n    }\n  }\n": typeof types.SettingsMeDocument,
     "\n  mutation UpdateLocale($input: UpdateLocaleInput!) {\n    updateLocale(input: $input) {\n      id\n      locale\n    }\n  }\n": typeof types.UpdateLocaleDocument,
     "\n  mutation RequestEmailChange($input: RequestEmailChangeInput!) {\n    requestEmailChange(input: $input) {\n      expiresAt\n      resendAvailableAt\n    }\n  }\n": typeof types.RequestEmailChangeDocument,
@@ -155,7 +155,7 @@ type Documents = {
     "\n  mutation LinkFacebookIdentity($input: LinkFacebookIdentityInput!) {\n    linkFacebookIdentity(input: $input) {\n      id\n      provider\n      email\n      phone\n      createdAt\n    }\n  }\n": typeof types.LinkFacebookIdentityDocument,
     "\n  mutation LinkAppleIdentity($input: LinkAppleIdentityInput!) {\n    linkAppleIdentity(input: $input) {\n      id\n      provider\n      email\n      phone\n      createdAt\n    }\n  }\n": typeof types.LinkAppleIdentityDocument,
     "\n  mutation UnlinkIdentity($input: IdentityIdInput!) {\n    unlinkIdentity(input: $input)\n  }\n": typeof types.UnlinkIdentityDocument,
-    "\n  mutation SignOutEverywhere {\n    signOutEverywhere\n  }\n": typeof types.SignOutEverywhereDocument,
+    "\n  mutation SignOutEverywhere {\n    signOutEverywhere {\n      ok\n    }\n  }\n": typeof types.SignOutEverywhereDocument,
     "\n  mutation DeleteAccount($input: DeleteAccountInput) {\n    deleteAccount(input: $input) {\n      deletedAt\n      purgeAt\n    }\n  }\n": typeof types.DeleteAccountDocument,
     "\n  query MyDataExport {\n    myDataExport {\n      id\n      status\n      requestedAt\n      readyAt\n      expiresAt\n    }\n  }\n": typeof types.MyDataExportDocument,
     "\n  mutation RequestDataExport {\n    requestDataExport {\n      id\n      status\n      requestedAt\n      readyAt\n      expiresAt\n    }\n  }\n": typeof types.RequestDataExportDocument,
@@ -183,15 +183,15 @@ type Documents = {
 const documents: Documents = {
     "\n  query AppStatus($platform: DevicePlatform!, $version: String!) {\n    appStatus(platform: $platform, version: $version) {\n      forceUpdate\n      softUpdate\n      storeUrl\n      maintenance {\n        enabled\n        messageEn\n        messageVi\n        endsAt\n      }\n    }\n  }\n": types.AppStatusDocument,
     "\n  fragment AuthPayloadFields on AuthPayload {\n    accessToken\n    refreshToken\n    isNewUser\n    needsConsent\n    user {\n      id\n      email\n      name\n      status\n    }\n  }\n": types.AuthPayloadFieldsFragmentDoc,
-    "\n  mutation RequestEmailOtp($input: RequestEmailOtpInput!) {\n    requestEmailOtp(input: $input) {\n      challengeId\n      resendAvailableAt\n    }\n  }\n": types.RequestEmailOtpDocument,
-    "\n  mutation VerifyEmailOtp($input: VerifyEmailOtpInput!) {\n    verifyEmailOtp(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n": types.VerifyEmailOtpDocument,
-    "\n  mutation RequestPhoneOtp($input: RequestPhoneOtpInput!) {\n    requestPhoneOtp(input: $input) {\n      challengeId\n      resendAvailableAt\n    }\n  }\n": types.RequestPhoneOtpDocument,
-    "\n  mutation VerifyPhoneOtp($input: VerifyPhoneOtpInput!) {\n    verifyPhoneOtp(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n": types.VerifyPhoneOtpDocument,
-    "\n  query PhoneCountries {\n    phoneCountries {\n      code\n      dialCode\n    }\n  }\n": types.PhoneCountriesDocument,
-    "\n  mutation SignInWithGoogle($input: SignInWithGoogleInput!) {\n    signInWithGoogle(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n": types.SignInWithGoogleDocument,
-    "\n  mutation SignInWithFacebook($input: SignInWithFacebookInput!) {\n    signInWithFacebook(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n": types.SignInWithFacebookDocument,
-    "\n  mutation SignInWithApple($input: SignInWithAppleInput!) {\n    signInWithApple(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n": types.SignInWithAppleDocument,
-    "\n  mutation AcceptConsent($input: ConsentInput!) {\n    acceptConsent(input: $input)\n  }\n": types.AcceptConsentDocument,
+    "\n  mutation RequestEmailOtp($input: RequestEmailOtpInput!) {\n    requestEmailOtp(input: $input) {\n      challenge {\n        challengeId\n        resendAvailableAt\n      }\n    }\n  }\n": types.RequestEmailOtpDocument,
+    "\n  mutation VerifyEmailOtp($input: VerifyEmailOtpInput!) {\n    verifyEmailOtp(input: $input) {\n      session {\n        ...AuthPayloadFields\n      }\n    }\n  }\n": types.VerifyEmailOtpDocument,
+    "\n  mutation RequestPhoneOtp($input: RequestPhoneOtpInput!) {\n    requestPhoneOtp(input: $input) {\n      challenge {\n        challengeId\n        resendAvailableAt\n      }\n    }\n  }\n": types.RequestPhoneOtpDocument,
+    "\n  mutation VerifyPhoneOtp($input: VerifyPhoneOtpInput!) {\n    verifyPhoneOtp(input: $input) {\n      session {\n        ...AuthPayloadFields\n      }\n    }\n  }\n": types.VerifyPhoneOtpDocument,
+    "\n  query PhoneCountries {\n    phoneCountries {\n      countries {\n        code\n        dialCode\n      }\n    }\n  }\n": types.PhoneCountriesDocument,
+    "\n  mutation SignInWithGoogle($input: SignInWithGoogleInput!) {\n    signInWithGoogle(input: $input) {\n      session {\n        ...AuthPayloadFields\n      }\n    }\n  }\n": types.SignInWithGoogleDocument,
+    "\n  mutation SignInWithFacebook($input: SignInWithFacebookInput!) {\n    signInWithFacebook(input: $input) {\n      session {\n        ...AuthPayloadFields\n      }\n    }\n  }\n": types.SignInWithFacebookDocument,
+    "\n  mutation SignInWithApple($input: SignInWithAppleInput!) {\n    signInWithApple(input: $input) {\n      session {\n        ...AuthPayloadFields\n      }\n    }\n  }\n": types.SignInWithAppleDocument,
+    "\n  mutation AcceptConsent($input: AcceptConsentInput!) {\n    acceptConsent(input: $input) {\n      ok\n    }\n  }\n": types.AcceptConsentDocument,
     "\n  query LegalDocumentVersions {\n    legalDocumentVersions {\n      type\n      version\n    }\n  }\n": types.LegalDocumentVersionsDocument,
     "\n  mutation RestoreAccount($input: RestoreAccountInput!) {\n    restoreAccount(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n": types.RestoreAccountDocument,
     "\n  mutation SubmitBanAppeal($input: SubmitBanAppealInput!) {\n    submitBanAppeal(input: $input) {\n      id\n      status\n    }\n  }\n": types.SubmitBanAppealDocument,
@@ -310,8 +310,8 @@ const documents: Documents = {
     "\n  mutation BlockUser($userId: ID!) {\n    blockUser(userId: $userId)\n  }\n": types.BlockUserDocument,
     "\n  mutation ReportUser($input: ReportUserInput!) {\n    reportUser(input: $input)\n  }\n": types.ReportUserDocument,
     "\n  query ReportableContacts {\n    reportableContacts {\n      userId\n      matchId\n      firstName\n      matchedAt\n      endedAt\n      photo {\n        id\n        url\n      }\n    }\n  }\n": types.ReportableContactsDocument,
-    "\n  mutation SignOut {\n    signOut\n  }\n": types.SignOutDocument,
-    "\n  mutation RefreshSession($input: RefreshSessionInput!) {\n    refreshSession(input: $input) {\n      accessToken\n      refreshToken\n      needsConsent\n      user {\n        id\n        email\n        name\n        status\n      }\n    }\n  }\n": types.RefreshSessionDocument,
+    "\n  mutation SignOut {\n    signOut {\n      ok\n    }\n  }\n": types.SignOutDocument,
+    "\n  mutation RefreshSession($input: RefreshSessionInput!) {\n    refreshSession(input: $input) {\n      session {\n        accessToken\n        refreshToken\n        needsConsent\n        user {\n          id\n          email\n          name\n          status\n        }\n      }\n    }\n  }\n": types.RefreshSessionDocument,
     "\n  query SettingsMe {\n    me {\n      id\n      email\n      locale\n    }\n    myIdentities {\n      id\n      provider\n      email\n      phone\n      createdAt\n    }\n  }\n": types.SettingsMeDocument,
     "\n  mutation UpdateLocale($input: UpdateLocaleInput!) {\n    updateLocale(input: $input) {\n      id\n      locale\n    }\n  }\n": types.UpdateLocaleDocument,
     "\n  mutation RequestEmailChange($input: RequestEmailChangeInput!) {\n    requestEmailChange(input: $input) {\n      expiresAt\n      resendAvailableAt\n    }\n  }\n": types.RequestEmailChangeDocument,
@@ -322,7 +322,7 @@ const documents: Documents = {
     "\n  mutation LinkFacebookIdentity($input: LinkFacebookIdentityInput!) {\n    linkFacebookIdentity(input: $input) {\n      id\n      provider\n      email\n      phone\n      createdAt\n    }\n  }\n": types.LinkFacebookIdentityDocument,
     "\n  mutation LinkAppleIdentity($input: LinkAppleIdentityInput!) {\n    linkAppleIdentity(input: $input) {\n      id\n      provider\n      email\n      phone\n      createdAt\n    }\n  }\n": types.LinkAppleIdentityDocument,
     "\n  mutation UnlinkIdentity($input: IdentityIdInput!) {\n    unlinkIdentity(input: $input)\n  }\n": types.UnlinkIdentityDocument,
-    "\n  mutation SignOutEverywhere {\n    signOutEverywhere\n  }\n": types.SignOutEverywhereDocument,
+    "\n  mutation SignOutEverywhere {\n    signOutEverywhere {\n      ok\n    }\n  }\n": types.SignOutEverywhereDocument,
     "\n  mutation DeleteAccount($input: DeleteAccountInput) {\n    deleteAccount(input: $input) {\n      deletedAt\n      purgeAt\n    }\n  }\n": types.DeleteAccountDocument,
     "\n  query MyDataExport {\n    myDataExport {\n      id\n      status\n      requestedAt\n      readyAt\n      expiresAt\n    }\n  }\n": types.MyDataExportDocument,
     "\n  mutation RequestDataExport {\n    requestDataExport {\n      id\n      status\n      requestedAt\n      readyAt\n      expiresAt\n    }\n  }\n": types.RequestDataExportDocument,
@@ -373,39 +373,39 @@ export function graphql(source: "\n  fragment AuthPayloadFields on AuthPayload {
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  mutation RequestEmailOtp($input: RequestEmailOtpInput!) {\n    requestEmailOtp(input: $input) {\n      challengeId\n      resendAvailableAt\n    }\n  }\n"): (typeof documents)["\n  mutation RequestEmailOtp($input: RequestEmailOtpInput!) {\n    requestEmailOtp(input: $input) {\n      challengeId\n      resendAvailableAt\n    }\n  }\n"];
+export function graphql(source: "\n  mutation RequestEmailOtp($input: RequestEmailOtpInput!) {\n    requestEmailOtp(input: $input) {\n      challenge {\n        challengeId\n        resendAvailableAt\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation RequestEmailOtp($input: RequestEmailOtpInput!) {\n    requestEmailOtp(input: $input) {\n      challenge {\n        challengeId\n        resendAvailableAt\n      }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  mutation VerifyEmailOtp($input: VerifyEmailOtpInput!) {\n    verifyEmailOtp(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n"): (typeof documents)["\n  mutation VerifyEmailOtp($input: VerifyEmailOtpInput!) {\n    verifyEmailOtp(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n"];
+export function graphql(source: "\n  mutation VerifyEmailOtp($input: VerifyEmailOtpInput!) {\n    verifyEmailOtp(input: $input) {\n      session {\n        ...AuthPayloadFields\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation VerifyEmailOtp($input: VerifyEmailOtpInput!) {\n    verifyEmailOtp(input: $input) {\n      session {\n        ...AuthPayloadFields\n      }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  mutation RequestPhoneOtp($input: RequestPhoneOtpInput!) {\n    requestPhoneOtp(input: $input) {\n      challengeId\n      resendAvailableAt\n    }\n  }\n"): (typeof documents)["\n  mutation RequestPhoneOtp($input: RequestPhoneOtpInput!) {\n    requestPhoneOtp(input: $input) {\n      challengeId\n      resendAvailableAt\n    }\n  }\n"];
+export function graphql(source: "\n  mutation RequestPhoneOtp($input: RequestPhoneOtpInput!) {\n    requestPhoneOtp(input: $input) {\n      challenge {\n        challengeId\n        resendAvailableAt\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation RequestPhoneOtp($input: RequestPhoneOtpInput!) {\n    requestPhoneOtp(input: $input) {\n      challenge {\n        challengeId\n        resendAvailableAt\n      }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  mutation VerifyPhoneOtp($input: VerifyPhoneOtpInput!) {\n    verifyPhoneOtp(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n"): (typeof documents)["\n  mutation VerifyPhoneOtp($input: VerifyPhoneOtpInput!) {\n    verifyPhoneOtp(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n"];
+export function graphql(source: "\n  mutation VerifyPhoneOtp($input: VerifyPhoneOtpInput!) {\n    verifyPhoneOtp(input: $input) {\n      session {\n        ...AuthPayloadFields\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation VerifyPhoneOtp($input: VerifyPhoneOtpInput!) {\n    verifyPhoneOtp(input: $input) {\n      session {\n        ...AuthPayloadFields\n      }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  query PhoneCountries {\n    phoneCountries {\n      code\n      dialCode\n    }\n  }\n"): (typeof documents)["\n  query PhoneCountries {\n    phoneCountries {\n      code\n      dialCode\n    }\n  }\n"];
+export function graphql(source: "\n  query PhoneCountries {\n    phoneCountries {\n      countries {\n        code\n        dialCode\n      }\n    }\n  }\n"): (typeof documents)["\n  query PhoneCountries {\n    phoneCountries {\n      countries {\n        code\n        dialCode\n      }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  mutation SignInWithGoogle($input: SignInWithGoogleInput!) {\n    signInWithGoogle(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n"): (typeof documents)["\n  mutation SignInWithGoogle($input: SignInWithGoogleInput!) {\n    signInWithGoogle(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n"];
+export function graphql(source: "\n  mutation SignInWithGoogle($input: SignInWithGoogleInput!) {\n    signInWithGoogle(input: $input) {\n      session {\n        ...AuthPayloadFields\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation SignInWithGoogle($input: SignInWithGoogleInput!) {\n    signInWithGoogle(input: $input) {\n      session {\n        ...AuthPayloadFields\n      }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  mutation SignInWithFacebook($input: SignInWithFacebookInput!) {\n    signInWithFacebook(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n"): (typeof documents)["\n  mutation SignInWithFacebook($input: SignInWithFacebookInput!) {\n    signInWithFacebook(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n"];
+export function graphql(source: "\n  mutation SignInWithFacebook($input: SignInWithFacebookInput!) {\n    signInWithFacebook(input: $input) {\n      session {\n        ...AuthPayloadFields\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation SignInWithFacebook($input: SignInWithFacebookInput!) {\n    signInWithFacebook(input: $input) {\n      session {\n        ...AuthPayloadFields\n      }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  mutation SignInWithApple($input: SignInWithAppleInput!) {\n    signInWithApple(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n"): (typeof documents)["\n  mutation SignInWithApple($input: SignInWithAppleInput!) {\n    signInWithApple(input: $input) {\n      ...AuthPayloadFields\n    }\n  }\n"];
+export function graphql(source: "\n  mutation SignInWithApple($input: SignInWithAppleInput!) {\n    signInWithApple(input: $input) {\n      session {\n        ...AuthPayloadFields\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation SignInWithApple($input: SignInWithAppleInput!) {\n    signInWithApple(input: $input) {\n      session {\n        ...AuthPayloadFields\n      }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  mutation AcceptConsent($input: ConsentInput!) {\n    acceptConsent(input: $input)\n  }\n"): (typeof documents)["\n  mutation AcceptConsent($input: ConsentInput!) {\n    acceptConsent(input: $input)\n  }\n"];
+export function graphql(source: "\n  mutation AcceptConsent($input: AcceptConsentInput!) {\n    acceptConsent(input: $input) {\n      ok\n    }\n  }\n"): (typeof documents)["\n  mutation AcceptConsent($input: AcceptConsentInput!) {\n    acceptConsent(input: $input) {\n      ok\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -881,11 +881,11 @@ export function graphql(source: "\n  query ReportableContacts {\n    reportableC
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  mutation SignOut {\n    signOut\n  }\n"): (typeof documents)["\n  mutation SignOut {\n    signOut\n  }\n"];
+export function graphql(source: "\n  mutation SignOut {\n    signOut {\n      ok\n    }\n  }\n"): (typeof documents)["\n  mutation SignOut {\n    signOut {\n      ok\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  mutation RefreshSession($input: RefreshSessionInput!) {\n    refreshSession(input: $input) {\n      accessToken\n      refreshToken\n      needsConsent\n      user {\n        id\n        email\n        name\n        status\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation RefreshSession($input: RefreshSessionInput!) {\n    refreshSession(input: $input) {\n      accessToken\n      refreshToken\n      needsConsent\n      user {\n        id\n        email\n        name\n        status\n      }\n    }\n  }\n"];
+export function graphql(source: "\n  mutation RefreshSession($input: RefreshSessionInput!) {\n    refreshSession(input: $input) {\n      session {\n        accessToken\n        refreshToken\n        needsConsent\n        user {\n          id\n          email\n          name\n          status\n        }\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation RefreshSession($input: RefreshSessionInput!) {\n    refreshSession(input: $input) {\n      session {\n        accessToken\n        refreshToken\n        needsConsent\n        user {\n          id\n          email\n          name\n          status\n        }\n      }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -929,7 +929,7 @@ export function graphql(source: "\n  mutation UnlinkIdentity($input: IdentityIdI
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  mutation SignOutEverywhere {\n    signOutEverywhere\n  }\n"): (typeof documents)["\n  mutation SignOutEverywhere {\n    signOutEverywhere\n  }\n"];
+export function graphql(source: "\n  mutation SignOutEverywhere {\n    signOutEverywhere {\n      ok\n    }\n  }\n"): (typeof documents)["\n  mutation SignOutEverywhere {\n    signOutEverywhere {\n      ok\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

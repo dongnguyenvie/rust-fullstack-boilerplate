@@ -1,10 +1,10 @@
 import {
   AdminAccountsDocument,
-  CreateAdminAccountDocument,
-  DisableAdminAccountDocument,
-  EnableAdminAccountDocument,
-  ResetAdminTotpDocument,
-  SetAdminRoleDocument,
+  AdminCreateAccountDocument,
+  AdminDisableAccountDocument,
+  AdminEnableAccountDocument,
+  AdminResetTotpDocument,
+  AdminSetAccountRoleDocument,
   type AdminAccountFieldsFragment,
   type RoleName,
 } from '~/graphql/graphql';
@@ -30,7 +30,7 @@ export function useAdminAccounts() {
     const result = await adminRequest(AdminAccountsDocument, {});
     loading.value = false;
     error.value = result.error;
-    if (!result.error) accounts.value = result.data.adminAccounts;
+    if (!result.error) accounts.value = result.data.adminAccounts.accounts;
   }
 
   function replace(account: AdminAccountRow) {
@@ -48,33 +48,33 @@ export function useAdminAccounts() {
 
   const setRole = (adminId: string, role: RoleName) =>
     change(adminId, async () => {
-      const result = await adminRequest(SetAdminRoleDocument, { input: { adminId, role } });
-      return { data: result.error ? null : result.data.setAdminRole, error: result.error };
+      const result = await adminRequest(AdminSetAccountRoleDocument, { input: { adminId, role } });
+      return { data: result.error ? null : result.data.adminSetAccountRole.account, error: result.error };
     });
 
   const disable = (adminId: string) =>
     change(adminId, async () => {
-      const result = await adminRequest(DisableAdminAccountDocument, { adminId });
-      return { data: result.error ? null : result.data.disableAdminAccount, error: result.error };
+      const result = await adminRequest(AdminDisableAccountDocument, { input: { adminId } });
+      return { data: result.error ? null : result.data.adminDisableAccount.account, error: result.error };
     });
 
   const enable = (adminId: string) =>
     change(adminId, async () => {
-      const result = await adminRequest(EnableAdminAccountDocument, { adminId });
-      return { data: result.error ? null : result.data.enableAdminAccount, error: result.error };
+      const result = await adminRequest(AdminEnableAccountDocument, { input: { adminId } });
+      return { data: result.error ? null : result.data.adminEnableAccount.account, error: result.error };
     });
 
   const resetTotp = (adminId: string) =>
     change(adminId, async () => {
-      const result = await adminRequest(ResetAdminTotpDocument, { adminId });
-      return { data: result.error ? null : result.data.resetAdminTotp, error: result.error };
+      const result = await adminRequest(AdminResetTotpDocument, { input: { adminId } });
+      return { data: result.error ? null : result.data.adminResetTotp.account, error: result.error };
     });
 
   /** Returns the one-time temporary password and whether the invite email was queued (ADM-21), or the error. */
   async function invite(email: string, role: RoleName): Promise<AdminInviteResult> {
-    const result = await adminRequest(CreateAdminAccountDocument, { input: { email, role } });
+    const result = await adminRequest(AdminCreateAccountDocument, { input: { email, role } });
     if (result.error) return { temporaryPassword: null, inviteEmailQueued: false, error: result.error };
-    const { account, temporaryPassword, inviteEmailQueued } = result.data.createAdminAccount;
+    const { account, temporaryPassword, inviteEmailQueued } = result.data.adminCreateAccount;
     accounts.value = [...accounts.value, account];
     return { temporaryPassword, inviteEmailQueued, error: null };
   }

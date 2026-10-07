@@ -13,12 +13,14 @@ query AccountSettings {
     createdAt
   }
   mySessions {
-    id
-    deviceName
-    platform
-    lastUsedAt
-    createdAt
-    isCurrent
+    sessions {
+      id
+      deviceName
+      platform
+      lastUsedAt
+      createdAt
+      isCurrent
+    }
   }
 }
 
@@ -73,12 +75,16 @@ mutation UnlinkIdentity($input: IdentityIdInput!) {
   unlinkIdentity(input: $input)
 }
 
-mutation RevokeSession($id: String!) {
-  revokeSession(id: $id)
+mutation RevokeSession($input: RevokeSessionInput!) {
+  revokeSession(input: $input) {
+    ok
+  }
 }
 
 mutation SignOutEverywhere {
-  signOutEverywhere
+  signOutEverywhere {
+    ok
+  }
 }
 
 mutation DeleteAccount($input: DeleteAccountInput) {

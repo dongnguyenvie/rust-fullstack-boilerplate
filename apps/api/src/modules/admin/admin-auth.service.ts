@@ -104,7 +104,7 @@ export class AdminAuthService {
     return this.startSession(admin, meta);
   }
 
-  /** First sign-in: a fresh secret and its otpauth URI. Not active until adminTotpConfirm. */
+  /** First sign-in: a fresh secret and its otpauth URI. Not active until adminConfirmTotp. */
   async totpSetup(challengeId: string) {
     const admin = await this.adminForChallenge(challengeId, 'enrol');
     if (admin.totpEnabledAt) throw new AdminError(AdminErrorCode.TOTP_ALREADY_ENROLLED);

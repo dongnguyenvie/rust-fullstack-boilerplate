@@ -23,7 +23,7 @@ export default defineEventHandler(async (event) => {
   // One call per branch keeps each result typed against its own document.
   const payload =
     step === 'confirm'
-      ? (await callApi(event, config, AdminSessionConfirmDocument, variables)).adminTotpConfirm
-      : (await callApi(event, config, AdminSessionVerifyDocument, variables)).adminVerifyTotp;
+      ? (await callApi(event, config, AdminSessionConfirmDocument, variables)).adminConfirmTotp.session
+      : (await callApi(event, config, AdminSessionVerifyDocument, variables)).adminVerifyTotp.session;
   return issueAdminSession(event, payload);
 });

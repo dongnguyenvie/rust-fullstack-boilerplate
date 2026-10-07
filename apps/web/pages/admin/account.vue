@@ -49,7 +49,7 @@ async function submit() {
   const me = await adminRequest(AdminMeDocument, {});
   saving.value = false;
   error.value = null;
-  if (!me.error) store.setAdmin(me.data.adminMe);
+  if (!me.error) store.setAdmin(me.data.adminMe.admin);
   else if (store.admin) store.setAdmin({ ...store.admin, mustChangePassword: false });
   current.value = next.value = confirmation.value = '';
   pushAlert(t('admin.account.changed'), { status: 'success' });

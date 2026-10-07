@@ -13,16 +13,20 @@ fragment AdminMeFields on AdminMe {
 
 query AdminMe {
   adminMe {
-    ...AdminMeFields
+    admin {
+      ...AdminMeFields
+    }
   }
 }
 
 mutation AdminChangePassword($input: AdminChangePasswordInput!) {
-  adminChangePassword(input: $input)
+  adminChangePassword(input: $input) {
+    ok
+  }
 }
 
-query AdminUsers($filter: AdminUsersFilterInput) {
-  adminUsers(filter: $filter) {
+query AdminUsers($input: AdminUsersInput!) {
+  adminUsers(input: $input) {
     data {
       id
       email
@@ -51,104 +55,106 @@ fragment AdminReportFields on AdminReportInfo {
   resolvedAt
 }
 
-query AdminUser($id: String!) {
-  adminUser(id: $id) {
-    id
-    account {
-      status
-      suspendedUntil
-      createdAt
-      lastActiveAt
-      deletedAt
-      purgeAfter
-      email
-      signInMethods {
-        provider
+query AdminUser($input: AdminUserInput!) {
+  adminUser(input: $input) {
+    user {
+      id
+      account {
+        status
+        suspendedUntil
+        createdAt
+        lastActiveAt
+        deletedAt
+        purgeAfter
         email
+        signInMethods {
+          provider
+          email
+          createdAt
+        }
+      }
+      profile {
+        firstName
+        age
+        birthday
+        gender
+        locale
+        bio
+        jobTitle
+        interests
+      }
+      photos {
+        id
+        position
+        moderationStatus
+        rejectionReason
+        moderatedAt
+        screeningLabels
+        screeningStatus
+        url
+        deletedAt
         createdAt
       }
-    }
-    profile {
-      firstName
-      age
-      birthday
-      gender
-      locale
-      bio
-      jobTitle
-      interests
-    }
-    photos {
-      id
-      position
-      moderationStatus
-      rejectionReason
-      moderatedAt
-      screeningLabels
-      screeningStatus
-      url
-      deletedAt
-      createdAt
-    }
-    subscription {
-      tier
-      expiresAt
-      status
-    }
-    counts {
-      swipes
-      likes
-      matches
-      messagesSent
-      reportsReceived
-      reportsMade
-      blocksMade
-      blocksReceived
-    }
-    reportsReceived {
-      ...AdminReportFields
-    }
-    reportsMade {
-      ...AdminReportFields
-    }
-    flags {
-      id
-      type
-      priority
-      resolution
-      createdAt
-      resolvedAt
-    }
-    sanctions {
-      id
-      type
-      reason
-      note
-      expiresAt
-      actorId
-      reportId
-      createdAt
-    }
-    onBanList
-    moderationHistory {
-      id
-      action
-      entityType
-      entityId
-      actorId
-      actorEmail
-      before
-      after
-      createdAt
-    }
-    sessions {
-      id
-      deviceName
-      platform
-      appVersion
-      ip
-      lastUsedAt
-      createdAt
+      subscription {
+        tier
+        expiresAt
+        status
+      }
+      counts {
+        swipes
+        likes
+        matches
+        messagesSent
+        reportsReceived
+        reportsMade
+        blocksMade
+        blocksReceived
+      }
+      reportsReceived {
+        ...AdminReportFields
+      }
+      reportsMade {
+        ...AdminReportFields
+      }
+      flags {
+        id
+        type
+        priority
+        resolution
+        createdAt
+        resolvedAt
+      }
+      sanctions {
+        id
+        type
+        reason
+        note
+        expiresAt
+        actorId
+        reportId
+        createdAt
+      }
+      onBanList
+      moderationHistory {
+        id
+        action
+        entityType
+        entityId
+        actorId
+        actorEmail
+        before
+        after
+        createdAt
+      }
+      sessions {
+        id
+        deviceName
+        platform
+        appVersion
+        ip
+        lastUsedAt
+        createdAt
+      }
     }
   }
 }
@@ -159,8 +165,8 @@ mutation AdminModerateUser($input: ModerateUserInput!) {
   }
 }
 
-query AuditLog($filter: AuditLogFilterInput) {
-  auditLog(filter: $filter) {
+query AdminAuditLog($input: AdminAuditLogInput!) {
+  adminAuditLog(input: $input) {
     data {
       id
       actorId
@@ -195,12 +201,14 @@ fragment AdminAccountFields on AdminAccount {
 
 query AdminAccounts {
   adminAccounts {
-    ...AdminAccountFields
+    accounts {
+      ...AdminAccountFields
+    }
   }
 }
 
-mutation CreateAdminAccount($input: CreateAdminAccountInput!) {
-  createAdminAccount(input: $input) {
+mutation AdminCreateAccount($input: AdminCreateAccountInput!) {
+  adminCreateAccount(input: $input) {
     account {
       ...AdminAccountFields
     }
@@ -209,26 +217,34 @@ mutation CreateAdminAccount($input: CreateAdminAccountInput!) {
   }
 }
 
-mutation SetAdminRole($input: SetAdminRoleInput!) {
-  setAdminRole(input: $input) {
-    ...AdminAccountFields
+mutation AdminSetAccountRole($input: AdminSetAccountRoleInput!) {
+  adminSetAccountRole(input: $input) {
+    account {
+      ...AdminAccountFields
+    }
   }
 }
 
-mutation DisableAdminAccount($adminId: String!) {
-  disableAdminAccount(adminId: $adminId) {
-    ...AdminAccountFields
+mutation AdminDisableAccount($input: AdminDisableAccountInput!) {
+  adminDisableAccount(input: $input) {
+    account {
+      ...AdminAccountFields
+    }
   }
 }
 
-mutation EnableAdminAccount($adminId: String!) {
-  enableAdminAccount(adminId: $adminId) {
-    ...AdminAccountFields
+mutation AdminEnableAccount($input: AdminEnableAccountInput!) {
+  adminEnableAccount(input: $input) {
+    account {
+      ...AdminAccountFields
+    }
   }
 }
 
-mutation ResetAdminTotp($adminId: String!) {
-  resetAdminTotp(adminId: $adminId) {
-    ...AdminAccountFields
+mutation AdminResetTotp($input: AdminResetTotpInput!) {
+  adminResetTotp(input: $input) {
+    account {
+      ...AdminAccountFields
+    }
   }
 }

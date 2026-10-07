@@ -115,16 +115,16 @@ for the UI (ADM-7).
 
 | Operation | Needs | Notes |
 |---|---|---|
-| `adminSignIn(email, password)` → `{ totpRequired, totpSetupRequired, challengeId }` | – | `challengeId` is a 5 min token. Wrong credentials, unknown email and a disabled account all answer `INVALID_CREDENTIALS`. |
-| `adminVerifyTotp(challengeId, code)` → tokens | – | `code` is a 6-digit authenticator code (±1 step) or a recovery code (single use). |
-| `adminTotpSetup(challengeId)` → `{ otpauthUri, secret }` | – | First sign-in only (`totpSetupRequired`). Nothing else works for that admin until it is confirmed. |
-| `adminTotpConfirm(challengeId, code)` → tokens + `recoveryCodes` | – | Activates the authenticator, issues 10 recovery codes (shown once, stored hashed). |
-| `adminRefresh(refreshToken)` | – | Rotates the refresh token; the session still ends 12 h after sign-in. Reusing a rotated token revokes the session. |
-| `adminSignOut`, `adminChangePassword(currentPassword, newPassword)`, `adminMe` | any admin | Changing the password ends the admin's other sessions. An invited admin has `mustChangePassword` (ADM-20); `adminSignIn` returns it too. |
-| `adminUsers(filter)` | `user:read` | ADM-8..10. Cursor paged, 25 by default. Searching by email or Google/Apple subject without `user:read_private` → `FORBIDDEN` + `permission_denied`. A report id finds the reported member. |
-| `adminUser(id)` | `user:read` | User detail sections 1–6. Emails (account and sign-in methods) are masked, and birthday, devices, sessions and IPs are left out, without `user:read_private`. |
-| `auditLog(filter)` | `audit:read` | Filters `actorId`, `targetUserId`, `action`, `from`, `to`; newest first, cursor paged. Read only (MOD-26). |
-| `adminAccounts`, `createAdminAccount(email, role)`, `setAdminRole`, `disableAdminAccount`, `enableAdminAccount`, `resetAdminTotp` | `admin:write` | ADM-3. Creating an admin returns a one-time temporary password and also mails it to the invitee (ADM-21). Every change is audited. |
+| `adminSignIn(input: { email, password })` → `{ totpRequired, totpSetupRequired, challengeId }` | – | `challengeId` is a 5 min token. Wrong credentials, unknown email and a disabled account all answer `INVALID_CREDENTIALS`. |
+| `adminVerifyTotp(input: { challengeId, code })` → `{ session }` | – | `code` is a 6-digit authenticator code (±1 step) or a recovery code (single use). |
+| `adminSetupTotp(input: { challengeId })` → `{ otpauthUri, secret }` | – | First sign-in only (`totpSetupRequired`). Nothing else works for that admin until it is confirmed. |
+| `adminConfirmTotp(input: { challengeId, code })` → `{ session, recoveryCodes }` | – | Activates the authenticator, issues 10 recovery codes (shown once, stored hashed). |
+| `adminRefresh(input: { refreshToken })` → `{ session }` | – | Rotates the refresh token; the session still ends 12 h after sign-in. Reusing a rotated token revokes the session. |
+| `adminSignOut`, `adminChangePassword(input: { currentPassword, newPassword })`, `adminMe` → `{ admin }` | any admin | Changing the password ends the admin's other sessions. An invited admin has `mustChangePassword` (ADM-20); `adminSignIn` returns it too. |
+| `adminUsers(input)` | `user:read` | ADM-8..10. Cursor paged, 25 by default. Searching by email or Google/Apple subject without `user:read_private` → `FORBIDDEN` + `permission_denied`. A report id finds the reported member. |
+| `adminUser(input: { id })` → `{ user }` | `user:read` | User detail sections 1–6. Emails (account and sign-in methods) are masked, and birthday, devices, sessions and IPs are left out, without `user:read_private`. |
+| `adminAuditLog(input)` | `audit:read` | Filters `actorId`, `targetUserId`, `action`, `from`, `to`; newest first, cursor paged. Read only (MOD-26). |
+| `adminAccounts` → `{ accounts }`, `adminCreateAccount(input: { email, role })`, `adminSetAccountRole`, `adminDisableAccount`, `adminEnableAccount`, `adminResetTotp` | `admin:write` | ADM-3. Creating an admin returns a one-time temporary password and also mails it to the invitee (ADM-21). Every change is audited. |
 
 | Rule | Value |
 |---|---|

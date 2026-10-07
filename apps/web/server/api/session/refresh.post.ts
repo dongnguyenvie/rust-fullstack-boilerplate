@@ -28,7 +28,7 @@ export default defineEventHandler(async (event) => {
       SessionRefreshDocument,
       { input: { refreshToken, deviceId } },
     );
-    return issueSession(event, result.refreshSession);
+    return issueSession(event, result.refreshSession.session);
   } catch (error) {
     // Expired, revoked or already rotated (ACC-32): the cookie is dead either way.
     if ((error as { statusCode?: number }).statusCode === 401) clearRefreshCookie(event);

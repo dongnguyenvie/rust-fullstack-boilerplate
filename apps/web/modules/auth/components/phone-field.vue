@@ -8,7 +8,7 @@ const phone = defineModel<string>('phone', { required: true });
 const country = defineModel<string>('country', { required: true });
 
 const { data } = useQuery({ query: PhoneCountriesDocument });
-const countries = computed(() => data.value?.phoneCountries ?? []);
+const countries = computed(() => data.value?.phoneCountries.countries ?? []);
 
 watch(
   countries,

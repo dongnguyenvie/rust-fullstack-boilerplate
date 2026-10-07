@@ -47,7 +47,7 @@ async function requestNewCode() {
   const { data, error } = sms
     ? await resendSms.execute({ input: { phone: sms.phone, country: sms.country, locale: locale.value } })
     : await resend.execute({ input: { email, locale: locale.value } });
-  const next = data && ('requestPhoneOtp' in data ? data.requestPhoneOtp : data.requestEmailOtp);
+  const next = data && ('requestPhoneOtp' in data ? data.requestPhoneOtp.challenge : data.requestEmailOtp.challenge);
   if (error || !next) {
     failure.value = error ? operationFailure(error) : { code: 'generic', extras: {} };
     return;

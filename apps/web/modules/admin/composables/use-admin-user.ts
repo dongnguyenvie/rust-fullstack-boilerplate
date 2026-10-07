@@ -1,7 +1,7 @@
 import { AdminUserDocument, type AdminUserQuery } from '~/graphql/graphql';
 import { adminRequest, type AdminOperationError } from '../admin-client';
 
-export type AdminUserDetail = AdminUserQuery['adminUser'];
+export type AdminUserDetail = AdminUserQuery['adminUser']['user'];
 
 /** One member's detail (ADM-17, ADM-19). `reload` runs after every action so the page shows the new state. */
 export function useAdminUser(id: MaybeRefOrGetter<string>) {
@@ -10,10 +10,10 @@ export function useAdminUser(id: MaybeRefOrGetter<string>) {
   const error = ref<AdminOperationError | null>(null);
 
   async function reload() {
-    const result = await adminRequest(AdminUserDocument, { id: toValue(id) });
+    const result = await adminRequest(AdminUserDocument, { input: { id: toValue(id) } });
     loading.value = false;
     error.value = result.error;
-    if (!result.error) user.value = result.data.adminUser;
+    if (!result.error) user.value = result.data.adminUser.user;
   }
 
   watch(() => toValue(id), () => {

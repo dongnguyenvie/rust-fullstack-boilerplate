@@ -1,4 +1,4 @@
-import { AdminUsersDocument, type AdminUsersFilterInput, type AdminUsersQuery, type MemberStatus, type SubscriptionTier } from '~/graphql/graphql';
+import { AdminUsersDocument, type AdminUsersInput, type AdminUsersQuery, type MemberStatus, type SubscriptionTier } from '~/graphql/graphql';
 import { adminRequest, type AdminOperationError } from '../admin-client';
 import { useCursorPages } from './use-cursor-pages';
 
@@ -29,7 +29,7 @@ export function useAdminUsers() {
 
   async function load() {
     busy.value = true;
-    const filter: AdminUsersFilterInput = {
+    const input: AdminUsersInput = {
       first: PAGE_SIZE,
       after: pages.after.value,
       query: filters.query.trim() || null,
@@ -38,7 +38,7 @@ export function useAdminUsers() {
       flagged: filters.flagged || null,
       hasOpenReport: filters.hasOpenReport || null,
     };
-    const result = await adminRequest(AdminUsersDocument, { filter });
+    const result = await adminRequest(AdminUsersDocument, { input });
     busy.value = false;
     loading.value = false;
     error.value = result.error;

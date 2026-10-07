@@ -6,17 +6,20 @@ import { ClientMetaParam } from '../auth/decorators/client-meta.decorator';
 import type { ClientMeta } from '../auth/services/session.service';
 import { AdminAuthService } from './admin-auth.service';
 import type { StaffPrincipal } from '@core/auth/principals';
-import {
-  AdminAuthPayload,
-  AdminChangePasswordInput,
-  AdminMe,
-  AdminRefreshInput,
-  AdminSignInInput,
-  AdminSignInPayload,
-  AdminTotpSetupInput,
-  AdminTotpSetupPayload,
-  AdminVerifyTotpInput,
-} from './dtos/admin-auth.dto';
+import { AdminChangePasswordInput } from './dtos/admin-change-password.input';
+import { AdminChangePasswordOutput } from './dtos/admin-change-password.output';
+import { AdminConfirmTotpInput } from './dtos/admin-confirm-totp.input';
+import { AdminConfirmTotpOutput } from './dtos/admin-confirm-totp.output';
+import { AdminMeOutput } from './dtos/admin-me.output';
+import { AdminRefreshInput } from './dtos/admin-refresh.input';
+import { AdminRefreshOutput } from './dtos/admin-refresh.output';
+import { AdminSetupTotpInput } from './dtos/admin-setup-totp.input';
+import { AdminSetupTotpOutput } from './dtos/admin-setup-totp.output';
+import { AdminSignInInput } from './dtos/admin-sign-in.input';
+import { AdminSignInOutput } from './dtos/admin-sign-in.output';
+import { AdminSignOutOutput } from './dtos/admin-sign-out.output';
+import { AdminVerifyTotpInput } from './dtos/admin-verify-totp.input';
+import { AdminVerifyTotpOutput } from './dtos/admin-verify-totp.output';
 
 @Resolver()
 export class AdminAuthResolver {
@@ -24,60 +27,60 @@ export class AdminAuthResolver {
 
   /** Step 1: email + password. Returns a challenge for the TOTP step (or for enrolment on first sign-in). */
   @PublicRateLimit('admin.signIn')
-  @Mutation(() => AdminSignInPayload)
+  @Mutation(() => AdminSignInOutput)
   adminSignIn(@Args('input') input: AdminSignInInput, @ClientMetaParam() meta: ClientMeta) {
     return this.auth.signIn(input.email, input.password, meta);
   }
 
   /** Step 2: authenticator code or recovery code. Returns admin tokens. */
   @PublicRateLimit('admin.verifyTotp')
-  @Mutation(() => AdminAuthPayload)
-  adminVerifyTotp(@Args('input') input: AdminVerifyTotpInput, @ClientMetaParam() meta: ClientMeta) {
-    return this.auth.verifyTotp(input.challengeId, input.code, meta);
+  @Mutation(() => AdminVerifyTotpOutput)
+  async adminVerifyTotp(@Args('input') input: AdminVerifyTotpInput, @ClientMetaParam() meta: ClientMeta): Promise<AdminVerifyTotpOutput> {
+    return { session: await this.auth.verifyTotp(input.challengeId, input.code, meta) };
   }
 
   /** First sign-in: the otpauth URI to scan. */
   @PublicRateLimit('admin.totpSetup')
-  @Mutation(() => AdminTotpSetupPayload)
-  adminTotpSetup(@Args('input') input: AdminTotpSetupInput) {
+  @Mutation(() => AdminSetupTotpOutput)
+  adminSetupTotp(@Args('input') input: AdminSetupTotpInput) {
     return this.auth.totpSetup(input.challengeId);
   }
 
   /** First sign-in: confirms the authenticator; returns the tokens and the recovery codes (shown once). */
   @PublicRateLimit('admin.totpConfirm')
-  @Mutation(() => AdminAuthPayload)
-  adminTotpConfirm(@Args('input') input: AdminVerifyTotpInput, @ClientMetaParam() meta: ClientMeta) {
-    return this.auth.totpConfirm(input.challengeId, input.code, meta);
+  @Mutation(() => AdminConfirmTotpOutput)
+  async adminConfirmTotp(@Args('input') input: AdminConfirmTotpInput, @ClientMetaParam() meta: ClientMeta): Promise<AdminConfirmTotpOutput> {
+    return { session: await this.auth.totpConfirm(input.challengeId, input.code, meta) };
   }
 
   @PublicRateLimit('admin.refresh', PUBLIC_REFRESH_RATE_LIMIT)
-  @Mutation(() => AdminAuthPayload)
-  adminRefresh(@Args('input') input: AdminRefreshInput, @ClientMetaParam() meta: ClientMeta) {
-    return this.auth.refresh(input.refreshToken, meta);
+  @Mutation(() => AdminRefreshOutput)
+  async adminRefresh(@Args('input') input: AdminRefreshInput, @ClientMetaParam() meta: ClientMeta): Promise<AdminRefreshOutput> {
+    return { session: await this.auth.refresh(input.refreshToken, meta) };
   }
 
   @PoliciesGuard()
-  @Mutation(() => Boolean)
-  async adminSignOut(@CurrentUser() admin: StaffPrincipal, @ClientMetaParam() meta: ClientMeta) {
+  @Mutation(() => AdminSignOutOutput)
+  async adminSignOut(@CurrentUser() admin: StaffPrincipal, @ClientMetaParam() meta: ClientMeta): Promise<AdminSignOutOutput> {
     await this.auth.signOut(admin, meta);
-    return true;
+    return { ok: true };
   }
 
   @PoliciesGuard()
-  @Mutation(() => Boolean)
+  @Mutation(() => AdminChangePasswordOutput)
   async adminChangePassword(
     @Args('input') input: AdminChangePasswordInput,
     @CurrentUser() admin: StaffPrincipal,
     @ClientMetaParam() meta: ClientMeta,
-  ) {
+  ): Promise<AdminChangePasswordOutput> {
     await this.auth.changePassword(admin, input.currentPassword, input.newPassword, meta);
-    return true;
+    return { ok: true };
   }
 
   /** Role and permissions for the UI; the server checks every call regardless (ADM-7). */
   @PoliciesGuard()
-  @Query(() => AdminMe)
-  adminMe(@CurrentUser() admin: StaffPrincipal) {
-    return this.auth.me(admin.id);
+  @Query(() => AdminMeOutput)
+  async adminMe(@CurrentUser() admin: StaffPrincipal): Promise<AdminMeOutput> {
+    return { admin: await this.auth.me(admin.id) };
   }
 }

@@ -18,7 +18,9 @@ fragment AdminSessionAuthPayload on AdminAuthPayload {
 
 mutation AdminSessionRefresh($input: AdminRefreshInput!) {
   adminRefresh(input: $input) {
-    ...AdminSessionAuthPayload
+    session {
+      ...AdminSessionAuthPayload
+    }
   }
 }
 
@@ -30,11 +32,13 @@ mutation AdminSessionSignIn($input: AdminSignInInput!) {
 }
 
 mutation AdminSessionSignOut {
-  adminSignOut
+  adminSignOut {
+    ok
+  }
 }
 
-mutation AdminSessionTotpSetup($input: AdminTotpSetupInput!) {
-  adminTotpSetup(input: $input) {
+mutation AdminSessionSetupTotp($input: AdminSetupTotpInput!) {
+  adminSetupTotp(input: $input) {
     otpauthUri
     secret
   }
@@ -43,13 +47,17 @@ mutation AdminSessionTotpSetup($input: AdminTotpSetupInput!) {
 # Enrolled admin: verify a code.
 mutation AdminSessionVerify($input: AdminVerifyTotpInput!) {
   adminVerifyTotp(input: $input) {
-    ...AdminSessionAuthPayload
+    session {
+      ...AdminSessionAuthPayload
+    }
   }
 }
 
 # First sign-in: confirm the new authenticator.
-mutation AdminSessionConfirm($input: AdminVerifyTotpInput!) {
-  adminTotpConfirm(input: $input) {
-    ...AdminSessionAuthPayload
+mutation AdminSessionConfirm($input: AdminConfirmTotpInput!) {
+  adminConfirmTotp(input: $input) {
+    session {
+      ...AdminSessionAuthPayload
+    }
   }
 }

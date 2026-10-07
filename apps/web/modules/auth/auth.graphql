@@ -1,14 +1,18 @@
 # ACC-1: no session needed; the code goes to the inbox.
 mutation RequestEmailOtp($input: RequestEmailOtpInput!) {
   requestEmailOtp(input: $input) {
-    challengeId
-    resendAvailableAt
+    challenge {
+      challengeId
+      resendAvailableAt
+    }
   }
 }
 
 # ACC-27: re-accepting new ToS / Privacy versions on an existing account.
-mutation AcceptConsent($input: ConsentInput!) {
-  acceptConsent(input: $input)
+mutation AcceptConsent($input: AcceptConsentInput!) {
+  acceptConsent(input: $input) {
+    ok
+  }
 }
 
 # ACC-121: current Terms / Privacy versions, read right before each sign-in and acceptConsent.
@@ -22,16 +26,20 @@ query LegalDocumentVersions {
 # ACC-152: the SMS code goes to the number; `country` is the picker's ISO code.
 mutation RequestPhoneOtp($input: RequestPhoneOtpInput!) {
   requestPhoneOtp(input: $input) {
-    challengeId
-    resendAvailableAt
+    challenge {
+      challengeId
+      resendAvailableAt
+    }
   }
 }
 
 # ACC-153: countries we send SMS to.
 query PhoneCountries {
   phoneCountries {
-    code
-    dialCode
+    countries {
+      code
+      dialCode
+    }
   }
 }
 

@@ -49,7 +49,7 @@ async function run(): Promise<boolean> {
     return false;
   }
 
-  const tokens = body.data?.refreshSession;
+  const tokens = body.data?.refreshSession.session;
   // Maintenance or a too-old build (APP-26) says nothing about the session: keep it, show the gate.
   const global = findGlobalError(body.errors);
   if (!tokens && global && global.code !== 'CONSENT_REQUIRED') {

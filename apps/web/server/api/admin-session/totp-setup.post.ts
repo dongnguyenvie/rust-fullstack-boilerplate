@@ -1,5 +1,5 @@
 import { createError, defineEventHandler, readBody } from 'h3';
-import { AdminSessionTotpSetupDocument } from '~/graphql/graphql';
+import { AdminSessionSetupTotpDocument } from '~/graphql/graphql';
 import type { AdminChallengeBody, AdminTotpSetup } from '~/modules/admin/session/admin-session-types';
 import { callApi } from '~/modules/session/server/session-api';
 
@@ -13,8 +13,8 @@ export default defineEventHandler(async (event): Promise<AdminTotpSetup> => {
   const result = await callApi(
     event,
     useRuntimeConfig(event),
-    AdminSessionTotpSetupDocument,
+    AdminSessionSetupTotpDocument,
     { input: { challengeId: body.challengeId } },
   );
-  return result.adminTotpSetup;
+  return result.adminSetupTotp;
 });

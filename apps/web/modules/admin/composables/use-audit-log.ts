@@ -1,8 +1,8 @@
-import { AuditLogDocument, type AuditLogFilterInput, type AuditLogQuery } from '~/graphql/graphql';
+import { AdminAuditLogDocument, type AdminAuditLogInput, type AdminAuditLogQuery } from '~/graphql/graphql';
 import { adminRequest, type AdminOperationError } from '../admin-client';
 import { useCursorPages } from './use-cursor-pages';
 
-export type AuditLogRow = AuditLogQuery['auditLog']['data'][number];
+export type AuditLogRow = AdminAuditLogQuery['adminAuditLog']['data'][number];
 
 const PAGE_SIZE = 50;
 
@@ -34,7 +34,7 @@ export function useAuditLog(initial: Partial<AuditLogFilters> = {}) {
 
   async function load() {
     busy.value = true;
-    const filter: AuditLogFilterInput = {
+    const input: AdminAuditLogInput = {
       first: PAGE_SIZE,
       after: pages.after.value,
       actorId: filters.actorId.trim() || null,
@@ -43,7 +43,7 @@ export function useAuditLog(initial: Partial<AuditLogFilters> = {}) {
       from: startOfDay(filters.from),
       to: endOfDay(filters.to),
     };
-    const result = await adminRequest(AuditLogDocument, { filter });
+    const result = await adminRequest(AdminAuditLogDocument, { input });
     busy.value = false;
     loading.value = false;
     error.value = result.error;
@@ -51,8 +51,8 @@ export function useAuditLog(initial: Partial<AuditLogFilters> = {}) {
       rows.value = [];
       return;
     }
-    rows.value = result.data.auditLog.data;
-    pages.received(result.data.auditLog.pageInfo);
+    rows.value = result.data.adminAuditLog.data;
+    pages.received(result.data.adminAuditLog.pageInfo);
   }
 
   function search() {

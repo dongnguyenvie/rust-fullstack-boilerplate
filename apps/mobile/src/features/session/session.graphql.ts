@@ -2,7 +2,9 @@ import { graphql } from '@/graphql';
 
 export const SignOutMutation = graphql(`
   mutation SignOut {
-    signOut
+    signOut {
+      ok
+    }
   }
 `);
 
@@ -11,14 +13,16 @@ export const SignOutMutation = graphql(`
 export const RefreshSessionMutation = graphql(`
   mutation RefreshSession($input: RefreshSessionInput!) {
     refreshSession(input: $input) {
-      accessToken
-      refreshToken
-      needsConsent
-      user {
-        id
-        email
-        name
-        status
+      session {
+        accessToken
+        refreshToken
+        needsConsent
+        user {
+          id
+          email
+          name
+          status
+        }
       }
     }
   }

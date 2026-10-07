@@ -9,7 +9,7 @@ const props = defineProps<{ state: AccountSettingsState }>();
 const { locale } = useI18n();
 const format = computed(() => new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeStyle: 'short' }));
 const sessions = computed(() =>
-  [...(props.state.account.value?.mySessions ?? [])].sort(
+  [...(props.state.account.value?.mySessions.sessions ?? [])].sort(
     (a, b) => Number(b.isCurrent) - Number(a.isCurrent) || b.lastUsedAt.localeCompare(a.lastUsedAt),
   ),
 );

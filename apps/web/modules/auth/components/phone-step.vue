@@ -27,7 +27,7 @@ async function submit() {
     failure.value = error ? operationFailure(error) : { code: 'generic', extras: {} };
     return;
   }
-  emit('sent', { phone: value, country: country.value, ...data.requestPhoneOtp });
+  emit('sent', { phone: value, country: country.value, ...data.requestPhoneOtp.challenge });
 }
 </script>
 

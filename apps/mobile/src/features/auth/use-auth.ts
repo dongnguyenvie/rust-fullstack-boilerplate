@@ -75,7 +75,7 @@ export function useRequestEmailOtp() {
     const locale = i18n.language === 'vi' ? 'vi' : 'en';
     const { data, error } = await run({ input: { email, locale } });
     if (!data) return { ok: false, error: error ? readAuthError(error) : { code: 'UNKNOWN' } };
-    return { ok: true, ...data.requestEmailOtp };
+    return { ok: true, ...data.requestEmailOtp.challenge };
   }
   return { requestEmailOtp, fetching };
 }
@@ -94,7 +94,7 @@ export function useVerifyEmailOtp() {
       openRestore(authError);
       return { ok: false, error: authError };
     }
-    await complete(data.verifyEmailOtp);
+    await complete(data.verifyEmailOtp.session);
     return { ok: true };
   }
   return { verifyEmailOtp, fetching };
@@ -103,7 +103,7 @@ export function useVerifyEmailOtp() {
 /** ACC-151: the countries the picker offers; `VN` until the query answers. */
 export function usePhoneCountries() {
   const [{ data }] = useQuery({ query: PhoneCountriesQuery });
-  return data?.phoneCountries ?? [{ code: 'VN', dialCode: '84' }];
+  return data?.phoneCountries.countries ?? [{ code: 'VN', dialCode: '84' }];
 }
 
 /** ACC-152: `phone` is what the member typed, `country` the picked ISO code. */
@@ -114,7 +114,7 @@ export function useRequestPhoneOtp() {
     const locale = i18n.language === 'vi' ? 'vi' : 'en';
     const { data, error } = await run({ input: { phone, country, locale } });
     if (!data) return { ok: false, error: error ? readAuthError(error) : { code: 'UNKNOWN' } };
-    return { ok: true, ...data.requestPhoneOtp };
+    return { ok: true, ...data.requestPhoneOtp.challenge };
   }
   return { requestPhoneOtp, fetching };
 }
@@ -132,7 +132,7 @@ export function useVerifyPhoneOtp() {
       openRestore(authError);
       return { ok: false, error: authError };
     }
-    await complete(data.verifyPhoneOtp);
+    await complete(data.verifyPhoneOtp.session);
     return { ok: true };
   }
   return { verifyPhoneOtp, fetching };
@@ -171,7 +171,7 @@ export function useSocialSignIn() {
       const consent = await fetchCurrentConsent(client);
       const { data, error } = await runGoogle({ input: { idToken, consent, device: deviceInput() } });
       if (!data) return { ok: false, error: error ? readAuthError(error) : { code: 'UNKNOWN' } };
-      await complete(data.signInWithGoogle);
+      await complete(data.signInWithGoogle.session);
       return { ok: true };
     });
 
@@ -192,7 +192,7 @@ export function useSocialSignIn() {
         },
       });
       if (!data) return { ok: false, error: error ? readAuthError(error) : { code: 'UNKNOWN' } };
-      await complete(data.signInWithApple);
+      await complete(data.signInWithApple.session);
       return { ok: true };
     });
 
@@ -205,7 +205,7 @@ export function useSocialSignIn() {
         input: { token: credential.token, kind: credential.kind, nonce: credential.nonce, consent, device: deviceInput() },
       });
       if (!data) return { ok: false, error: error ? readAuthError(error) : { code: 'UNKNOWN' } };
-      await complete(data.signInWithFacebook);
+      await complete(data.signInWithFacebook.session);
       return { ok: true };
     });
 
@@ -217,7 +217,7 @@ export function useAcceptConsent() {
   const [{ fetching }, run] = useMutation(AcceptConsentMutation);
   async function acceptConsent(): Promise<Result> {
     const { data, error } = await run({ input: await fetchCurrentConsent(client) });
-    if (!data?.acceptConsent) return { ok: false, error: error ? readAuthError(error) : { code: 'UNKNOWN' } };
+    if (!data?.acceptConsent.ok) return { ok: false, error: error ? readAuthError(error) : { code: 'UNKNOWN' } };
     await sessionStore.updateMember({ needsConsent: false });
     return { ok: true };
   }
