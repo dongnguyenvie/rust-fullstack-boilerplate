@@ -2,6 +2,7 @@
 import { Clapperboard, Loader2, RefreshCw, Trash2 } from 'lucide-vue-next';
 import { PROFILE_VIDEO_LIMITS } from '@repo/core';
 import { PhotoModerationStatus } from '~/graphql/graphql';
+import { useErrorMessage } from '~/modules/graphql/use-error-message';
 import { useMyVideo } from '../composables/use-my-video';
 
 /**
@@ -10,6 +11,7 @@ import { useMyVideo } from '../composables/use-my-video';
  * the form Save).
  */
 const { t, te } = useI18n();
+const videoError = useErrorMessage('profile.video');
 const state = useMyVideo();
 const input = ref<HTMLInputElement | null>(null);
 const deleteOpen = ref(false);
@@ -24,10 +26,7 @@ const limits = {
 };
 
 const errorMessage = computed(() => {
-  const code = state.lastError.value;
-  if (!code) return null;
-  const key = `profile.video.errors.${code}`;
-  return t(te(key) ? key : 'profile.video.errors.generic', limits);
+  return videoError(state.lastError.value, limits);
 });
 
 const rejectedReason = computed(() => {

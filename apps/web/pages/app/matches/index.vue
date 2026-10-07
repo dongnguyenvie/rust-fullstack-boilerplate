@@ -52,6 +52,7 @@ const likesImage = computed(() => {
     </SharedEmptyState>
 
     <template v-else>
+      <SharedInlineError v-if="matches.refreshError.value" :failure="matches.refreshError.value" @retry="matches.load" />
       <div class="flex flex-col gap-3">
         <h2 class="text-xs font-extrabold uppercase tracking-[0.08em] text-muted-foreground">{{ $t('matches.newMatches') }}</h2>
         <MatchesNewMatchesRow
@@ -63,6 +64,7 @@ const likesImage = computed(() => {
           @more="matches.loadMore"
         />
         <p v-else class="text-sm text-muted-foreground">{{ $t('matches.empty.newBody') }}</p>
+        <SharedInlineError v-if="matches.loadMoreError.value" :failure="matches.loadMoreError.value" @retry="matches.loadMore" />
       </div>
 
       <div class="flex flex-col gap-3">
@@ -84,6 +86,7 @@ const likesImage = computed(() => {
         >
           {{ $t('matches.loadMore') }}
         </Button>
+        <SharedInlineError v-if="inbox.loadMoreError.value" :failure="inbox.loadMoreError.value" @retry="inbox.loadMore" />
       </div>
     </template>
   </section>

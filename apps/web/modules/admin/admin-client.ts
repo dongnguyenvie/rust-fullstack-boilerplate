@@ -2,7 +2,7 @@ import type { TypedDocumentNode } from '@graphql-typed-document-node/core';
 import { print } from 'graphql';
 import { ROUTES } from '~/config/routes';
 import { resolveApiUrls } from '~/modules/graphql/api-url';
-import { errorCode, hasErrorCode, type GraphQLErrorLike } from '~/modules/graphql/graphql-errors';
+import { apiFailure, failureFromError, hasErrorCode, type ApiFailure, type GraphQLErrorLike } from '~/modules/graphql/graphql-errors';
 import { getAdminAccessToken, refreshAdminSession } from './session/admin-session';
 import { useAdminSessionStore } from './session/admin-session-store';
 
@@ -13,11 +13,8 @@ import { useAdminSessionStore } from './session/admin-session-store';
  * signs the admin out (see admin-session.ts).
  */
 
-/** An admin call that failed: the API's domain code (`FORBIDDEN`, `LAST_ADMIN`, …) and its extras. */
-export interface AdminOperationError {
-  code: string;
-  extensions: Record<string, unknown>;
-}
+/** An admin call that failed: the API's domain code (`FORBIDDEN`, `LAST_ADMIN`, …) and its extras (ENG-95). */
+export type AdminOperationError = ApiFailure;
 
 export type AdminResult<T> = { data: T; error: null } | { data: null; error: AdminOperationError };
 
@@ -54,12 +51,6 @@ async function post<T>(query: string, variables: unknown, token: string | null):
   return { status: response.status, body };
 }
 
-function failure(error: GraphQLErrorLike | undefined): AdminOperationError {
-  const { code: _code, statusCode: _statusCode, message: _message, error: _error, ...extensions } =
-    error?.extensions?.originalError ?? {};
-  return { code: errorCode(error) ?? 'UNKNOWN', extensions };
-}
-
 /** ADM-20: the API holds this admin until the password is changed; the guard keeps them on the account page. */
 function holdForPasswordChange() {
   const store = useAdminSessionStore();
@@ -81,12 +72,12 @@ export async function adminRequest<TData, TVariables>(
     }
     const error = result.body.errors?.[0];
     if (error || !result.body.data) {
-      const failed = failure(error);
+      const failed = failureFromError(error);
       if (failed.code === 'PASSWORD_CHANGE_REQUIRED') holdForPasswordChange();
       return { data: null, error: failed };
     }
     return { data: result.body.data, error: null };
   } catch {
-    return { data: null, error: { code: 'NETWORK', extensions: {} } };
+    return { data: null, error: apiFailure('NETWORK') };
   }
 }

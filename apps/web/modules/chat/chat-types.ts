@@ -65,8 +65,8 @@ export interface ChatBubble {
   createdAt: string;
   status: ChatMessageItem['status'];
   local: 'pending' | 'failed' | null;
-  /** i18n key of the failure, for a failed local message. */
-  errorKey: string | null;
+  /** Failure code of a failed local message (`chat.errors.<CODE>`, ENG-96). */
+  errorCode: string | null;
 }
 
 /** Codes that mean the conversation is gone for this member (CHA-29); handled silently. */

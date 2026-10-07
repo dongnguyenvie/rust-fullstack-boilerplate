@@ -10,7 +10,7 @@ import {
   type DeckWidened,
   type SwipeLimitsFieldsFragment,
 } from '~/graphql/graphql';
-import { operationFailure } from '~/modules/auth/auth-errors';
+import { operationFailure } from '~/modules/graphql/graphql-errors';
 import type { ProfileCardData } from '~/modules/profile-card/profile-card-types';
 
 /** DIS-12: page size, and how few unswiped cards trigger the next page. */
@@ -46,7 +46,7 @@ export function useDeck(options: { onMatch?: (match: DeckMatch) => void; theme?:
   const limits = ref<SwipeLimitsFieldsFragment | null>(null);
   /** Which allowance ran out, for the limit dialog (DIS-31, DIS-41). */
   const limitReached = ref<{ kind: LimitKind; resetsAt: string | null } | null>(null);
-  /** An action failed for a reason the member should read (i18n key under `discover.errors`). */
+  /** The code of an action that failed for a reason the member should read (`discover.errors.<CODE>`, ENG-96). */
   const failure = ref<string | null>(null);
 
   const swiped: ProfileCardData[] = [];
@@ -191,15 +191,9 @@ export function useDeck(options: { onMatch?: (match: DeckMatch) => void; theme?:
       case 'PROFILE_PAUSED':
         paused.value = true;
         break;
-      case 'RATE_LIMITED':
-        failure.value = 'rateLimited';
-        break;
-      // DIS-38: the allowance counters are down; nothing was stored, so the card comes back for a later try.
-      case 'TEMPORARILY_UNAVAILABLE':
-        failure.value = 'temporarilyUnavailable';
-        break;
+      // DIS-38: on TEMPORARILY_UNAVAILABLE the allowance counters are down; nothing was stored, so the card comes back for a later try.
       default:
-        failure.value = code === 'NETWORK' ? 'network' : 'generic';
+        failure.value = code;
     }
     cards.value = [card, ...cards.value.filter((c) => c.userId !== card.userId)];
   }
@@ -211,7 +205,7 @@ export function useDeck(options: { onMatch?: (match: DeckMatch) => void; theme?:
     if (!data) {
       const { code } = operationFailure(error!);
       if (code === 'ENTITLEMENT_REQUIRED') return 'entitlementRequired';
-      failure.value = code === 'REWIND_NOT_ALLOWED' ? 'rewindNotAllowed' : code === 'NETWORK' ? 'network' : 'generic';
+      failure.value = code;
       void refreshLimits();
       return 'failed';
     }

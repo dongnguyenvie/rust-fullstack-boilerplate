@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import type { LocalImage } from '@/features/photos';
 import type { VerificationPose } from '@/graphql/graphql';
+import { errorMessage } from '@/lib/graphql';
 import { useMyVerification, useVerificationFlow } from './use-verification';
 
 const BRAND = '#7444C0';
@@ -31,18 +32,18 @@ export function VerificationScreen() {
   const [shot, setShot] = useState<LocalImage | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
 
-  const errorText = (code: string) => t(`verification.errors.${code}`, { defaultValue: t('verification.errors.UNKNOWN') });
+  const errorText = (code: string) => errorMessage(t, 'verification', { code });
 
   async function begin() {
     setFailure(null);
     const granted = permission?.granted ? permission : await requestPermission();
     if (!granted.granted) {
-      setFailure('PERMISSION');
+      setFailure('CAMERA_DENIED');
       return;
     }
     const started = await flow.start();
     if (!started.ok) {
-      setFailure(started.code);
+      setFailure(started.error.code);
       return;
     }
     setRequest(started.value);
@@ -63,7 +64,7 @@ export function VerificationScreen() {
     setPhase('sending');
     const result = await flow.send(request.id, shot);
     if (!result.ok) {
-      setFailure(result.code);
+      setFailure(result.error.code);
       setPhase('review');
       return;
     }
@@ -159,9 +160,9 @@ export function VerificationScreen() {
               {t('verification.rejected', { reason: t(`verification.reasons.${verification.reason ?? 'other'}`, { defaultValue: t('verification.reasons.other') }) })}
             </Text>
           ) : null}
-          {failure === 'PERMISSION' ? (
+          {failure === 'CAMERA_DENIED' ? (
             <View className="gap-2">
-              <Text className="text-pass">{t('verification.errors.PERMISSION')}</Text>
+              <Text className="text-pass">{t('verification.errors.CAMERA_DENIED')}</Text>
               <Button variant="outline" onPress={() => void Linking.openSettings()}>
                 <Text>{t('verification.openSettings')}</Text>
               </Button>

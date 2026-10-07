@@ -1,4 +1,5 @@
 import { sessionStore } from '@/features/session';
+import { reportError } from '@/lib/observability';
 
 /**
  * Deep links (NTF-16..18): `heartflint://matches/<id>`, `heartflint://chats/<id>`,
@@ -61,7 +62,7 @@ export async function canOpenLinkNow() {
 export async function redirectLink(path: string): Promise<string> {
   const target = pathFromLink(path);
   if (!target) return path;
-  if (await canOpenLinkNow().catch(() => false)) return target;
+  if (await canOpenLinkNow().catch((e) => { reportError(e, 'notifications.link'); return false; })) return target;
   pendingLink.set(target);
   return '/';
 }

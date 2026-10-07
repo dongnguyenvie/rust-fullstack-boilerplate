@@ -3,9 +3,9 @@ import { Crown, Heart, Lock, MapPin, PauseCircle, Star, X } from 'lucide-vue-nex
 import { useMutation } from 'villus';
 import { ROUTES } from '~/config/routes';
 import { SwipeAction, SwipeDocument } from '~/graphql/graphql';
-import { operationFailure } from '~/modules/auth/auth-errors';
+import { operationFailure } from '~/modules/graphql/graphql-errors';
+import { useErrorMessage } from '~/modules/graphql/use-error-message';
 import type { ProfileCardData } from '~/modules/profile-card/profile-card-types';
-import { pushAlert } from '~/stores/alerts-store';
 import { useResetCountdown } from '../composables/use-reset-countdown';
 import type { LimitKind } from '../composables/use-deck';
 
@@ -15,7 +15,7 @@ import type { LimitKind } from '../composables/use-deck';
  * with the normal limits. Without it only the first pick is a card and the
  * rest are blurred tiles that point to the app (WEB-16).
  */
-const { t } = useI18n();
+const errorMessage = useErrorMessage('discover');
 const picks = useTopPicks();
 const itsAMatch = useItsAMatch();
 const swipeMutation = useMutation(SwipeDocument);
@@ -66,10 +66,7 @@ async function swipe(card: ProfileCardData, action: SwipeAction) {
   const resetsAt = typeof extras.resetsAt === 'string' ? extras.resetsAt : null;
   if (code === 'LIKE_LIMIT_REACHED') limitReached.value = { kind: 'like', resetsAt };
   else if (code === 'SUPER_LIKE_LIMIT_REACHED') limitReached.value = { kind: 'superLike', resetsAt };
-  else {
-    const key = code === 'RATE_LIMITED' ? 'rateLimited' : code === 'NETWORK' ? 'network' : 'generic';
-    pushAlert(t(`discover.errors.${key}`), { status: 'error' });
-  }
+  else pushAlert(errorMessage(code), { status: 'error' });
   // The refused pick comes back with the set.
   void picks.load();
 }

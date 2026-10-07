@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { DISCOVERY_LIMITS } from '@repo/core';
 import { Gender } from '~/graphql/graphql';
+import { useErrorMessage } from '~/modules/graphql/use-error-message';
 import type { useDiscoverySettings } from '../composables/use-discovery-settings';
 
 /**
@@ -10,7 +11,8 @@ import type { useDiscoverySettings } from '../composables/use-discovery-settings
  */
 const props = defineProps<{ state: ReturnType<typeof useDiscoverySettings> }>();
 
-const { t, te } = useI18n();
+const { t } = useI18n();
+const settingsError = useErrorMessage('profile.discoverySettings');
 const settings = computed(() => props.state.settings.value!);
 const GENDERS = [Gender.WOMAN, Gender.MAN, Gender.NONBINARY] as const;
 
@@ -29,12 +31,7 @@ const ageLabel = computed(() => {
     : t('profile.discoverySettings.ageRange', { min, max });
 });
 
-const errorMessage = computed(() => {
-  const code = props.state.errorCode.value;
-  if (!code) return null;
-  const key = `profile.discoverySettings.errors.${code}`;
-  return t(te(key) ? key : 'profile.discoverySettings.errors.generic');
-});
+const errorMessage = computed(() => settingsError(props.state.errorCode.value));
 
 function commitDistance(value: number[] | undefined) {
   if (value?.[0] !== undefined && value[0] !== settings.value.maxDistanceKm) {

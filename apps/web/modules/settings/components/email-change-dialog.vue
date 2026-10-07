@@ -2,8 +2,8 @@
 import { useMutation } from 'villus';
 import { OTP } from '@repo/core';
 import { ConfirmEmailChangeDocument, Locale, RequestEmailChangeDocument } from '~/graphql/graphql';
-import { operationFailure } from '~/modules/auth/auth-errors';
-import { settingsErrorKey } from '../settings-errors';
+import { operationFailure } from '~/modules/graphql/graphql-errors';
+import { useErrorMessage } from '~/modules/graphql/use-error-message';
 
 /**
  * ACC-47 / ACC-48 / ACC-101: new address → 6-digit code sent there →
@@ -14,7 +14,8 @@ const emit = defineEmits<{ changed: [] }>();
 const open = defineModel<boolean>('open', { required: true });
 
 const CODE_LENGTH = OTP.codeLength;
-const { t, te, locale } = useI18n();
+const { locale } = useI18n();
+const settingsError = useErrorMessage('settings');
 const email = ref('');
 const digits = ref<number[]>([]);
 const resendAt = ref<string | null>(null);
@@ -25,7 +26,7 @@ const request = useMutation(RequestEmailChangeDocument);
 const confirm = useMutation(ConfirmEmailChangeDocument);
 const countdown = useCountdown(() => resendAt.value);
 const busy = computed(() => request.isFetching.value || confirm.isFetching.value);
-const message = computed(() => (errorCode.value ? t(settingsErrorKey(errorCode.value, te)) : null));
+const message = computed(() => settingsError(errorCode.value));
 
 watch(open, (isOpen) => {
   if (!isOpen) return;
@@ -46,7 +47,7 @@ async function sendCode() {
     input: { newEmail, locale: locale.value === 'vi' ? Locale.VI : Locale.EN },
   });
   if (error || !data) {
-    errorCode.value = error ? operationFailure(error).code : 'generic';
+    errorCode.value = error ? operationFailure(error).code : 'UNKNOWN';
     return;
   }
   resendAt.value = data.requestEmailChange.resendAvailableAt;

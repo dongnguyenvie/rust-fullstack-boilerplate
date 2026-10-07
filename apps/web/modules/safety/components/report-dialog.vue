@@ -2,8 +2,8 @@
 import { CircleCheck } from 'lucide-vue-next';
 import { useMutation } from 'villus';
 import { ReportReason, ReportUserDocument } from '~/graphql/graphql';
-import { pushAlert } from '~/stores/alerts-store';
-import { safetyOutcome } from '../safety-errors';
+import { operationFailure } from '~/modules/graphql/graphql-errors';
+import { useErrorMessage } from '~/modules/graphql/use-error-message';
 import { REPORT_DETAILS_MAX, REPORT_REASONS, type SafetyTarget } from '../safety-types';
 
 /**
@@ -17,13 +17,14 @@ const open = defineModel<boolean>('open', { required: true });
 const emit = defineEmits<{ blocked: [] }>();
 
 const { t } = useI18n();
+const errorMessage = useErrorMessage('safety');
 const report = useMutation(ReportUserDocument);
 const name = computed(() => props.target.name ?? t('safety.someone'));
 
 const step = ref<'reason' | 'details' | 'done'>('reason');
 const reason = ref<ReportReason | null>(null);
 const details = ref('');
-const errorKey = ref<string | null>(null);
+const errorCode = ref<string | null>(null);
 
 const trimmed = computed(() => details.value.trim());
 const detailsMissing = computed(() => reason.value === ReportReason.OTHER && !trimmed.value);
@@ -35,21 +36,21 @@ watch(
     step.value = 'reason';
     reason.value = null;
     details.value = '';
-    errorKey.value = null;
+    errorCode.value = null;
   },
   { immediate: true },
 );
 
 watch(details, () => {
-  if (errorKey.value === 'safety.errors.detailsRequired') errorKey.value = null;
+  if (errorCode.value === 'DETAILS_REQUIRED') errorCode.value = null;
 });
 
 async function submit() {
   if (!reason.value || detailsMissing.value) {
-    errorKey.value = 'safety.errors.detailsRequired';
+    errorCode.value = 'DETAILS_REQUIRED';
     return;
   }
-  errorKey.value = null;
+  errorCode.value = null;
   const { error } = await report.execute({
     input: {
       userId: props.target.userId,
@@ -59,16 +60,16 @@ async function submit() {
       conversationId: props.target.conversationId ?? null,
     },
   });
-  const outcome = safetyOutcome(error);
-  if (outcome === 'gone') {
+  const code = error ? operationFailure(error).code : null;
+  if (code === 'NOT_FOUND') {
     // The account is gone (or no longer shares the conversation): nothing left to file against.
     open.value = false;
-    pushAlert(t('safety.errors.gone'), { status: 'info' });
+    pushAlert(errorMessage(code), { status: 'info' });
     emit('blocked');
     return;
   }
-  if (outcome !== 'done') {
-    errorKey.value = `safety.errors.${outcome}`;
+  if (code) {
+    errorCode.value = code;
     return;
   }
   step.value = 'done';
@@ -122,7 +123,7 @@ async function submit() {
           />
           <p v-if="target.conversationId" class="text-xs text-muted-foreground">{{ $t('safety.report.evidenceNote') }}</p>
         </div>
-        <p v-if="errorKey" class="text-sm text-destructive" role="alert">{{ $t(errorKey) }}</p>
+        <p v-if="errorCode" class="text-sm text-destructive" role="alert">{{ errorMessage(errorCode) }}</p>
         <DialogFooter class="gap-2">
           <Button variant="outline" class="rounded-full" :disabled="report.isFetching.value" @click="step = 'reason'">
             {{ $t('safety.report.back') }}

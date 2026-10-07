@@ -8,7 +8,8 @@ import { OTP } from '@repo/core';
 import { Button } from '@/components/ui/button';
 import { useThemeColors } from '@/lib/theme';
 import { Text } from '@/components/ui/text';
-import { OtpInput, authErrorMessage, useRequestEmailOtp, useRequestPhoneOtp, useVerifyEmailOtp, useVerifyPhoneOtp } from '@/features/auth';
+import { OtpInput, useRequestEmailOtp, useRequestPhoneOtp, useVerifyEmailOtp, useVerifyPhoneOtp } from '@/features/auth';
+import { errorMessage } from '@/lib/graphql';
 
 const CODE_LENGTH = OTP.codeLength;
 
@@ -58,7 +59,7 @@ export default function CodeScreen() {
     // On success the root layout routes on the new session.
     if (result.ok) return;
     setCode('');
-    setError(authErrorMessage(t, result.error));
+    setError(errorMessage(t, 'auth', result.error));
     if (result.error.code === 'OTP_LOCKED' || result.error.code === 'OTP_EXPIRED') setDead(true);
   }
 
@@ -66,12 +67,12 @@ export default function CodeScreen() {
     setError(null);
     const result = isPhone ? await requestPhoneOtp(params.phone ?? '', params.country ?? 'VN') : await requestEmailOtp(params.email ?? '');
     if (!result.ok) {
-      setError(authErrorMessage(t, result.error));
+      setError(errorMessage(t, 'auth', result.error));
       if (result.error.retryAfterSeconds) setResendAt(new Date(Date.now() + result.error.retryAfterSeconds * 1000).toISOString());
       return;
     }
-    setChallengeId(result.challengeId);
-    setResendAt(result.resendAvailableAt);
+    setChallengeId(result.value.challengeId);
+    setResendAt(result.value.resendAvailableAt);
     setNow(Date.now());
     setDead(false);
     setCode('');

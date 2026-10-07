@@ -4,13 +4,13 @@ import { useTranslation } from 'react-i18next';
 import {
   ChoiceRow,
   GENDERS,
-  onboardingErrorMessage,
   OnboardingLayout,
   useOnboardingNav,
   useOnboardingState,
   useSaveGender,
   type Gender,
 } from '@/features/onboarding';
+import { errorMessage } from '@/lib/graphql';
 
 /** PRO-5: one of woman, man, nonbinary. */
 export default function GenderStep() {
@@ -25,7 +25,7 @@ export default function GenderStep() {
     if (!gender) return;
     setError(null);
     const result = await run(gender);
-    if (!result.ok) return setError(onboardingErrorMessage(t, result.error));
+    if (!result.ok) return setError(errorMessage(t, 'onboarding', result.error));
     goNext();
   }
 

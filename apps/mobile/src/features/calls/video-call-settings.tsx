@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Text } from '@/components/ui/text';
+import { ignoreError } from '@/lib/observability';
 
 const BRAND = '#7C4DFF';
 const MUTED = '#7A718B';
@@ -47,7 +48,7 @@ export function VideoCallBanner({
   useEffect(() => {
     let live = true;
     void AsyncStorage.getItem(DISMISS_KEY + conversationId)
-      .catch(() => null)
+      .catch(ignoreError('storage unavailable: the hint shows again'))
       .then((saved) => live && setDismissed(saved === 'true'));
     return () => {
       live = false;
@@ -58,7 +59,7 @@ export function VideoCallBanner({
 
   const dismiss = () => {
     setDismissed(true);
-    void AsyncStorage.setItem(DISMISS_KEY + conversationId, 'true').catch(() => undefined);
+    void AsyncStorage.setItem(DISMISS_KEY + conversationId, 'true').catch(ignoreError('storage unavailable: the hint shows again'));
   };
 
   return (

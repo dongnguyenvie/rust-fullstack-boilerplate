@@ -4,13 +4,13 @@ import { useTranslation } from 'react-i18next';
 import {
   ChoiceRow,
   GENDERS,
-  onboardingErrorMessage,
   OnboardingLayout,
   useOnboardingNav,
   useOnboardingState,
   useSaveInterestedIn,
   type Gender,
 } from '@/features/onboarding';
+import { errorMessage } from '@/lib/graphql';
 
 /** PRO-6: a non-empty set; "Everyone" selects all three. */
 export default function InterestedInStep() {
@@ -28,7 +28,7 @@ export default function InterestedInStep() {
     if (selected.length === 0) return;
     setError(null);
     const result = await run(GENDERS.filter((g) => selected.includes(g)));
-    if (!result.ok) return setError(onboardingErrorMessage(t, result.error));
+    if (!result.ok) return setError(errorMessage(t, 'onboarding', result.error));
     goNext();
   }
 

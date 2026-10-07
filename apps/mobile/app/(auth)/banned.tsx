@@ -6,7 +6,8 @@ import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
-import { authErrorMessage, openLegal, useSubmitBanAppeal } from '@/features/auth';
+import { openLegal, useSubmitBanAppeal } from '@/features/auth';
+import { errorMessage } from '@/lib/graphql';
 
 /** MOD-82: the API's bounds for the appeal message. */
 const MESSAGE_MIN = 20;
@@ -22,7 +23,6 @@ const REASONS = new Set([
   'underage',
   'other',
 ]);
-const APPEAL_ERRORS = new Set(['APPEAL_TOKEN_INVALID', 'ALREADY_APPEALED', 'NOT_ELIGIBLE', 'MESSAGE_LENGTH', 'RATE_LIMITED']);
 
 type Params = { code: string; until: string; reasonCategory: string; appealStatus: string; appealToken: string };
 
@@ -54,11 +54,7 @@ export default function BannedScreen() {
     setError(null);
     const result = await submitBanAppeal(params.appealToken, message.trim());
     if (result.ok) return setSent(true);
-    setError(
-      APPEAL_ERRORS.has(result.error.code)
-        ? t(`auth.banned.errors.${result.error.code}`, { min: MESSAGE_MIN })
-        : authErrorMessage(t, result.error),
-    );
+    setError(errorMessage(t, ['auth.banned', 'auth'], result.error, { min: MESSAGE_MIN }));
   }
 
   const leave = () => (router.canGoBack() ? router.dismissAll() : router.replace('/(auth)/welcome'));

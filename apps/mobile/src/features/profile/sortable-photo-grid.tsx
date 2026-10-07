@@ -6,7 +6,7 @@ import Animated, { useAnimatedReaction, useAnimatedStyle, useSharedValue, withSp
 import { scheduleOnRN } from 'react-native-worklets';
 import { Text } from '@/components/ui/text';
 import type { PhotoFieldsFragment } from '@/graphql/graphql';
-import { EmptyTile, PHOTOS_MAX, PHOTOS_MIN, PhotoTile, photoErrorKey, UploadTile, usePhotoPicker, type PhotoGridState } from '@/features/photos';
+import { EmptyTile, PHOTOS_MAX, PHOTOS_MIN, PhotoTile, photoErrorMessage, UploadTile, usePhotoPicker, type PhotoGridState } from '@/features/photos';
 
 const COLUMNS = 3;
 const GAP = 8;
@@ -212,7 +212,7 @@ export function SortablePhotoGrid({ grid }: { grid: PhotoGridState }) {
         ) : null}
       </View>
       <Text className="text-sm text-muted-foreground">{t('profile.edit.photosHint')}</Text>
-      {grid.errorCode ? <Text className="text-pass">{t(photoErrorKey(grid.errorCode))}</Text> : null}
+      {grid.errorCode ? <Text className="text-pass">{photoErrorMessage(t, grid.errorCode)}</Text> : null}
     </View>
   );
 }

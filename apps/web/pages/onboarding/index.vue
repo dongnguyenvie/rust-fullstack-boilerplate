@@ -4,8 +4,8 @@ import { ROUTES } from '~/config/routes';
 import { OnboardingStep } from '~/graphql/graphql';
 import { AnalyticsEvent, track } from '~/modules/analytics/analytics';
 import { safeRedirect } from '~/modules/auth/auth-redirect';
+import { useErrorMessage } from '~/modules/graphql/use-error-message';
 import { useOnboarding } from '~/modules/onboarding/composables/use-onboarding';
-import { useOnboardingFailureMessage } from '~/modules/onboarding/composables/use-onboarding-failure-message';
 import { ONBOARDING_STEPS } from '~/modules/onboarding/onboarding-steps';
 
 /** PRO-1: the six steps, resumed at the server's next step (PRO-2). */
@@ -15,7 +15,8 @@ const { t } = useI18n();
 const route = useRoute();
 const { signOut } = useSession();
 const state = useOnboarding();
-const message = useOnboardingFailureMessage(state.failure);
+const errorMessage = useErrorMessage('onboarding');
+const message = computed(() => errorMessage(state.failure.value));
 
 const STEP_KEYS = {
   [OnboardingStep.NAME]: 'name',

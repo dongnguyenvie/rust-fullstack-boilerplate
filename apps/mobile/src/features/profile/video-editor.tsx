@@ -5,11 +5,11 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { LoopingVideo } from '@/features/profile-card';
+import { errorMessage } from '@/lib/graphql';
 import { useProfileVideo } from './use-profile-media';
 
 const BRAND = '#6A35F0';
 
-const KNOWN_ERRORS = new Set(['NETWORK', 'VIDEO_INVALID', 'VIDEO_TYPE', 'VIDEO_TOO_LONG', 'VIDEO_TOO_LARGE']);
 
 /**
  * PRO-154: the clip with its moderation status, Replace and Delete; empty state "Add a video".
@@ -68,7 +68,7 @@ export function VideoEditor() {
       ) : null}
       {errorCode ? (
         <Text className="text-sm text-pass">
-          {t(`profile.edit.video.errors.${KNOWN_ERRORS.has(errorCode) ? errorCode : 'UNKNOWN'}`, { seconds, megabytes })}
+          {errorMessage(t, 'profile.edit.video', { code: errorCode }, { seconds, megabytes })}
         </Text>
       ) : null}
       {video ? (

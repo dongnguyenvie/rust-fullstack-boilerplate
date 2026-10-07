@@ -8,7 +8,8 @@ import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { openLegal } from '@/features/legal';
 import type { ReportReason } from '@/graphql/graphql';
-import { safetyErrorMessage } from './errors';
+
+import { errorMessage } from '@/lib/graphql';
 import { DETAILS_MAX, REPORT_REASONS } from './reasons';
 import { useReportUser, type SafetyTarget } from './use-safety';
 
@@ -58,8 +59,8 @@ export function ReportSheet({
   async function submit() {
     if (!target || !reason || needsNote) return;
     setError(null);
-    const err = await report(target, reason, details);
-    if (err) return setError(safetyErrorMessage(t, err));
+    const result = await report(target, reason, details);
+    if (!result.ok) return setError(errorMessage(t, 'safety', result.error));
     setStep('done');
   }
 

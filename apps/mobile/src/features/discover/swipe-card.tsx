@@ -18,6 +18,7 @@ import { Text } from '@/components/ui/text';
 import { LIKE, PASS, ProfileCard, SUPER_LIKE } from '@/features/profile-card';
 import { cn } from '@/lib/utils';
 import type { DeckCard, Direction } from './use-deck';
+import { ignoreError } from '@/lib/observability';
 
 const SPRING = { damping: 18, stiffness: 180 };
 const FLY_MS = 260;
@@ -31,7 +32,7 @@ export type SwipeCardHandle = {
   fling: (direction: Direction) => void;
 };
 
-const haptic = () => void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
+const haptic = () => void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(ignoreError('no haptics on this device'));
 
 function Stamp({ label, className, color, style }: { label: string; className: string; color: string; style: object }) {
   return (

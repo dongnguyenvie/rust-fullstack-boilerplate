@@ -11,19 +11,12 @@ import {
   type UpdateLocationInput,
   type UpdateOnboardingInput,
 } from '~/graphql/graphql';
-import { errorCode, type GraphQLErrorLike } from '~/modules/graphql/graphql-errors';
+import { apiFailure, operationFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
 import { useSessionStore } from '~/modules/session/session-store';
 import { ONBOARDING_STEPS, type OnboardingStepKey } from '../onboarding-steps';
 
-export interface OnboardingFailure {
-  code: string;
-  extras: Record<string, unknown>;
-}
-
-function failureOf(error: CombinedError | null): OnboardingFailure {
-  if (!error || !error.isGraphQLError) return { code: 'NETWORK', extras: {} };
-  const first = error.graphqlErrors?.[0] as GraphQLErrorLike | undefined;
-  return { code: errorCode(first) ?? 'generic', extras: first?.extensions?.originalError ?? {} };
+function failureOf(error: CombinedError | null): ApiFailure {
+  return error ? operationFailure(error) : apiFailure('NETWORK');
 }
 
 /**
@@ -35,7 +28,7 @@ export function useOnboarding() {
   const store = useSessionStore();
   const me = ref<OnboardingMeFragment | null>(null);
   const step = ref<OnboardingStepKey>(OnboardingStep.NAME);
-  const failure = ref<OnboardingFailure | null>(null);
+  const failure = ref<ApiFailure | null>(null);
   /** Set once completeOnboarding succeeded; the page then leaves for the app. */
   const done = ref(false);
 

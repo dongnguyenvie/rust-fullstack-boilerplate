@@ -11,7 +11,6 @@ import { openLegal } from '@/features/legal';
 import { useSession } from '@/features/session';
 import {
   appVersionLabel,
-  settingsErrorMessage,
   SettingsRow,
   SettingsSection,
   useChangeLanguage,
@@ -19,6 +18,7 @@ import {
   useSignOutEverywhere,
 } from '@/features/settings';
 import { getAnalyticsConsent, setAnalyticsConsent } from '@/lib/observability';
+import { errorMessage } from '@/lib/graphql';
 
 export default function SettingsScreen() {
   const { t, i18n } = useTranslation();
@@ -53,7 +53,7 @@ export default function SettingsScreen() {
         style: 'destructive',
         onPress: async () => {
           const result = await signOutEverywhere();
-          if (!result.ok) Alert.alert(settingsErrorMessage(t, result.error));
+          if (!result.ok) Alert.alert(errorMessage(t, ['settings', 'auth'], result.error));
         },
       },
     ]);

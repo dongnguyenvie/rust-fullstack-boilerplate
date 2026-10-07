@@ -9,6 +9,7 @@ import {
 } from 'expo-audio';
 import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { ignoreError, reportError } from '@/lib/observability';
 
 /** A finished recording, ready to upload (CHA-80..83). */
 export type RecordedVoice = { uri: string; durationMs: number; waveform: number[] };
@@ -87,11 +88,12 @@ export function useVoiceRecorder({ onDone, onError }: { onDone: (voice: Recorded
         durationMs = recorder.getStatus().durationMillis || durationMs;
         await recorder.stop();
       } catch {
+        // The recorder was already released (screen left mid-recording): drop the take.
         how = 'cancel';
       }
       setRecording(false);
       setElapsedMs(0);
-      void setAudioModeAsync({ allowsRecording: false }).catch(() => undefined);
+      void setAudioModeAsync({ allowsRecording: false }).catch((e) => reportError(e, 'chat.voice.audioMode'));
       phase.current = 'idle';
       const uri = recorder.uri;
       if (how === 'cancel' || !uri || durationMs < MIN_MS) return;
@@ -131,7 +133,7 @@ export function useVoiceRecorder({ onDone, onError }: { onDone: (voice: Recorded
       await recorder.prepareToRecordAsync();
       if (releasedEarly.current) {
         phase.current = 'idle';
-        void setAudioModeAsync({ allowsRecording: false }).catch(() => undefined);
+        void setAudioModeAsync({ allowsRecording: false }).catch((e) => reportError(e, 'chat.voice.audioMode'));
         return;
       }
       recorder.record();
@@ -141,8 +143,9 @@ export function useVoiceRecorder({ onDone, onError }: { onDone: (voice: Recorded
       setRecording(true);
       setElapsedMs(0);
       timer.current = setInterval(tick, TICK_MS);
-      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
-    } catch {
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(ignoreError('no haptics on this device'));
+    } catch (e) {
+      reportError(e, 'chat.voice.record');
       phase.current = 'idle';
       callbacks.current.onError('RECORD_FAILED');
     }

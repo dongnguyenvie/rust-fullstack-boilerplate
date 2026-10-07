@@ -10,6 +10,25 @@
     "dismiss": "Đóng",
     "urlPlaceholder": "https://"
   },
+  "errors": {
+    "NETWORK": "Không có kết nối. Kiểm tra mạng rồi thử lại.",
+    "RATE_LIMITED": "Quá nhiều lần thử. Hãy thử lại sau.",
+    "TOO_MANY_ATTEMPTS": "Thử quá nhiều lần. Hãy thử lại sau một giờ.",
+    "TEMPORARILY_UNAVAILABLE": "Hệ thống đang gặp sự cố. Hãy thử lại sau ít phút.",
+    "NOT_FOUND": "Mục này không còn nữa.",
+    "PERMISSION_REQUIRED": "Bạn không có quyền làm việc này.",
+    "OPERATION_IN_PROGRESS": "Thao tác này đang được xử lý. Đợi một chút rồi thử lại.",
+    "ONBOARDING_REQUIRED": "Hãy hoàn tất hồ sơ trước.",
+    "ENTITLEMENT_REQUIRED": "Tính năng này có trong gói Heart Flint Plus và Gold.",
+    "INVALID_EMAIL": "Nhập địa chỉ email hợp lệ.",
+    "INVALID_PHONE": "Nhập số điện thoại hợp lệ.",
+    "PHONE_COUNTRY_NOT_ALLOWED": "Chúng tôi chưa gửi mã tới quốc gia này.",
+    "FILE_INVALID": "Loại tệp hoặc dung lượng này không được hỗ trợ.",
+    "FILE_MISMATCH": "Tệp tải lên chưa hoàn tất đúng cách. Hãy thử lại.",
+    "FILE_UNAVAILABLE": "Tệp tải lên này không còn khả dụng. Hãy thử lại.",
+    "FILE_ATTACHED": "Tệp này đang được dùng nên không thể xóa.",
+    "unknown": "Đã có lỗi xảy ra. Vui lòng thử lại."
+  },
   "loadError": {
     "title": "Đã xảy ra lỗi",
     "message": "Không tải được nội dung. Kiểm tra kết nối mạng rồi thử lại."
@@ -109,9 +128,7 @@
       "accept": "Chấp nhận và tiếp tục"
     },
     "errors": {
-      "generic": "Đã có lỗi xảy ra. Vui lòng thử lại.",
       "NETWORK": "Không kết nối được tới Heart Flint. Kiểm tra mạng và thử lại.",
-      "INVALID_EMAIL": "Nhập địa chỉ email hợp lệ.",
       "OTP_EXPIRED": "Mã đã hết hạn. Hãy yêu cầu mã mới.",
       "OTP_INVALID": "Mã không đúng. Còn {attemptsLeft} lần thử.",
       "OTP_LOCKED": "Nhập sai quá nhiều lần. Hãy yêu cầu mã mới.",
@@ -124,9 +141,7 @@
       "ACCOUNT_BANNED": "Tài khoản này đã bị cấm vì vi phạm Nguyên tắc cộng đồng.",
       "ACCOUNT_PENDING_DELETION": "Tài khoản này sẽ bị xóa vào {purgeAt}.",
       "PROVIDER_UNAVAILABLE": "Cách đăng nhập này hiện không khả dụng. Hãy thử bằng email.",
-      "RESTORE_UNAVAILABLE": "Không thể khôi phục tài khoản này nữa. Hãy đăng nhập lại để nhận liên kết mới.",
-      "INVALID_PHONE": "Nhập số điện thoại hợp lệ.",
-      "PHONE_COUNTRY_NOT_ALLOWED": "Chúng tôi chưa gửi mã tới quốc gia này."
+      "RESTORE_UNAVAILABLE": "Không thể khôi phục tài khoản này nữa. Hãy đăng nhập lại để nhận liên kết mới."
     },
     "appeal": {
       "pageTitle": "Khiếu nại",
@@ -163,9 +178,7 @@
         "MESSAGE_LENGTH": "Hãy viết ít nhất {min} ký tự.",
         "APPEAL_TOKEN_INVALID": "Liên kết khiếu nại đã hết hạn. Hãy đăng nhập lại để khiếu nại.",
         "ALREADY_APPEALED": "Bạn đã khiếu nại quyết định này rồi.",
-        "NOT_ELIGIBLE": "Quyết định này không còn khiếu nại được.",
-        "RATE_LIMITED": "Quá nhiều lần thử. Vui lòng thử lại sau.",
-        "generic": "Đã có lỗi xảy ra. Vui lòng thử lại."
+        "NOT_ELIGIBLE": "Quyết định này không còn khiếu nại được."
       }
     },
     "restore": {
@@ -235,7 +248,6 @@
       "RATE_LIMITED": "Quá nhiều yêu cầu. Hãy chờ một chút rồi thử lại.",
       "NETWORK": "Không kết nối được máy chủ. Hãy kiểm tra kết nối.",
       "PASSWORD_CHANGE_REQUIRED": "Hãy đổi mật khẩu trước khi làm việc khác.",
-      "generic": "Đã có lỗi xảy ra. Vui lòng thử lại.",
       "CLAIMED": "{name} đang xem xét mục này.",
       "ALREADY_RESOLVED": "Mục này đã được quyết định. Hãy tải lại để xem kết quả.",
       "VERSION_EXISTS": "Phiên bản này đã được công bố cho văn bản và ngôn ngữ đó. Hãy chọn phiên bản mới.",
@@ -1154,11 +1166,10 @@
       "more": "Lấy thêm trong ứng dụng"
     },
     "errors": {
-      "rateLimited": "Bạn đang quẹt quá nhanh. Hãy nghỉ một chút rồi thử lại.",
-      "rewindNotAllowed": "Không thể hoàn tác lần quẹt này.",
-      "network": "Mất kết nối. Lần quẹt chưa được lưu.",
-      "generic": "Đã có lỗi xảy ra. Vui lòng thử lại.",
-      "temporarilyUnavailable": "Hệ thống đang gặp sự cố. Thẻ đã được trả lại, hãy thử lại sau ít phút."
+      "RATE_LIMITED": "Bạn đang quẹt quá nhanh. Hãy nghỉ một chút rồi thử lại.",
+      "REWIND_NOT_ALLOWED": "Không thể hoàn tác lần quẹt này.",
+      "NETWORK": "Mất kết nối. Lần quẹt chưa được lưu.",
+      "TEMPORARILY_UNAVAILABLE": "Hệ thống đang gặp sự cố. Thẻ đã được trả lại, hãy thử lại sau ít phút."
     },
     "boost": {
       "active": "Đang tăng tốc",
@@ -1192,9 +1203,7 @@
         "ENTITLEMENT_REQUIRED": "Hộ chiếu có trong gói Heart Flint Plus và Gold.",
         "PLACE_NOT_FOUND": "Không tìm thấy thành phố này.",
         "ONBOARDING_REQUIRED": "Hoàn tất hồ sơ để dùng Hộ chiếu.",
-        "NETWORK": "Không có kết nối. Hãy thử lại.",
-        "RATE_LIMITED": "Hôm nay bạn đã đổi thành phố nhiều lần. Hãy thử lại sau.",
-        "UNKNOWN": "Đã có lỗi. Hãy thử lại."
+        "RATE_LIMITED": "Hôm nay bạn đã đổi thành phố nhiều lần. Hãy thử lại sau."
       }
     },
     "sections": {
@@ -1327,14 +1336,15 @@
       "submit": "Gửi",
       "sending": "Đang gửi…",
       "errors": {
+        "RATE_LIMITED": "Hôm nay bạn đã gửi tối đa số yêu cầu. Vui lòng thử lại vào ngày mai.",
+        "SCREENSHOT_TYPE": "Hãy dùng ảnh JPEG, PNG hoặc WebP.",
+        "SCREENSHOT_TOO_LARGE": "Ảnh chụp màn hình quá lớn (tối đa 5 MB).",
+        "INVALID_ATTACHMENT": "Không đính kèm được ảnh chụp màn hình. Hãy xóa hoặc chọn lại ảnh."
+      },
+      "validation": {
         "email": "Hãy nhập địa chỉ email hợp lệ.",
         "category": "Hãy chọn một chủ đề.",
-        "message": "Hãy viết ít nhất {min} ký tự.",
-        "rateLimited": "Hôm nay bạn đã gửi tối đa số yêu cầu. Vui lòng thử lại vào ngày mai.",
-        "generic": "Không thể gửi yêu cầu. Vui lòng thử lại.",
-        "screenshotType": "Hãy dùng ảnh JPEG, PNG hoặc WebP.",
-        "screenshotTooLarge": "Ảnh chụp màn hình quá lớn (tối đa 5 MB).",
-        "invalidAttachment": "Không đính kèm được ảnh chụp màn hình. Hãy xóa hoặc chọn lại ảnh."
+        "message": "Hãy viết ít nhất {min} ký tự."
       }
     },
     "success": {
@@ -1390,8 +1400,6 @@
     "add": "Thêm ảnh",
     "hint": "Thêm từ 2 đến 9 ảnh. Thả tệp vào đây hoặc bấm vào ô trống. Kéo để sắp xếp; ảnh đầu tiên là ảnh chính.",
     "errors": {
-      "generic": "Đã có lỗi với ảnh này.",
-      "NETWORK": "Không có kết nối. Hãy thử lại.",
       "UPLOAD_FAILED": "Tải lên thất bại. Hãy thử lại.",
       "PHOTO_UNREADABLE": "Không đọc được tệp này. Hãy dùng ảnh JPEG, PNG hoặc WebP.",
       "PHOTO_TOO_SMALL": "Ảnh quá nhỏ (cạnh ngắn nhất tối thiểu 320 px).",
@@ -1479,8 +1487,6 @@
       "home": "Về trang chủ"
     },
     "errors": {
-      "generic": "Đã có lỗi. Vui lòng thử lại.",
-      "NETWORK": "Không có kết nối. Kiểm tra mạng rồi thử lại.",
       "INVALID_FIRST_NAME": "Dùng 1–30 chữ cái, khoảng trắng, dấu gạch ngang hoặc dấu nháy đơn.",
       "INVALID_BIRTHDAY": "Nhập ngày sinh hợp lệ.",
       "BIRTHDAY_LOCKED": "Ngày sinh đã được xác nhận và không thể thay đổi.",
@@ -1548,23 +1554,21 @@
       "incognitoHint": "Tính năng Plus. Chỉ những người bạn thích mới thấy bạn trong Khám phá."
     },
     "errors": {
-      "generic": "Không lưu được. Hãy thử lại.",
-      "NETWORK": "Không có kết nối. Hãy thử lại.",
       "INVALID_FIRST_NAME": "Dùng 1–30 chữ cái, khoảng trắng, dấu gạch ngang hoặc dấu nháy.",
       "TOO_LONG": "Tối đa {max} ký tự.",
       "INVALID_PROFILE_FIELD": "Giá trị này không hợp lệ.",
       "INVALID_HEIGHT": "Nhập chiều cao từ 120 đến 220 cm.",
       "INVALID_INTEREST": "Chọn tối đa 5 sở thích trong danh sách.",
-      "TEXT_CONTACT_INFO": {
-        "generic": "Không được ghi thông tin liên hệ ở đây.",
-        "PHONE": "Không được ghi số điện thoại ở đây. Hãy chia sẻ trong trò chuyện khi đã tương hợp.",
-        "LINK": "Không được ghi đường dẫn ở đây.",
-        "EMAIL": "Không được ghi địa chỉ email ở đây.",
-        "SOCIAL_HANDLE": "Không được ghi tài khoản mạng xã hội ở đây."
-      },
+      "TEXT_CONTACT_INFO": "Không được ghi thông tin liên hệ ở đây.",
       "ENTITLEMENT_REQUIRED": "Cài đặt này có trong gói Heart Flint Plus và Gold.",
       "PROMPT_EMPTY": "Hãy viết câu trả lời, hoặc bỏ câu hỏi này.",
       "INVALID_PROMPT": "Chọn tối đa 3 câu hỏi khác nhau trong danh sách."
+    },
+    "contactRules": {
+      "PHONE": "Không được ghi số điện thoại ở đây. Hãy chia sẻ trong trò chuyện khi đã tương hợp.",
+      "LINK": "Không được ghi đường dẫn ở đây.",
+      "EMAIL": "Không được ghi địa chỉ email ở đây.",
+      "SOCIAL_HANDLE": "Không được ghi tài khoản mạng xã hội ở đây."
     },
     "verification": {
       "verified": {
@@ -1619,8 +1623,6 @@
         "contact_info": "Video này có thông tin liên hệ hoặc quảng cáo. Chỉ bạn thấy được; hãy thay hoặc xóa video."
       },
       "errors": {
-        "generic": "Có lỗi với video này. Hãy thử lại.",
-        "NETWORK": "Không có kết nối. Hãy thử lại.",
         "UPLOAD_FAILED": "Tải lên thất bại. Hãy thử lại.",
         "VIDEO_TYPE": "Hãy dùng video MP4, MOV hoặc WebM.",
         "VIDEO_TOO_LARGE": "Video này lớn hơn {mb} MB.",
@@ -1658,8 +1660,6 @@
         "failed": "Không kết nối được Spotify. Hãy thử lại."
       },
       "errors": {
-        "generic": "Có lỗi với Spotify. Hãy thử lại.",
-        "NETWORK": "Không có kết nối. Hãy thử lại.",
         "SPOTIFY_NOT_CONNECTED": "Spotify không còn được kết nối. Hãy kết nối lại.",
         "SPOTIFY_UNAVAILABLE": "Spotify hiện không phản hồi. Hãy thử lại sau."
       }
@@ -1679,8 +1679,6 @@
       "widen": "Hiển thị người hơi ngoài phạm vi khi đã hết",
       "widenHint": "Bạn sẽ thấy một vài hồ sơ ngay ngoài khoảng cách và độ tuổi đã chọn.",
       "errors": {
-        "generic": "Không lưu được cài đặt này. Hãy thử lại.",
-        "NETWORK": "Không có kết nối. Hãy thử lại.",
         "INVALID_DISTANCE": "Khoảng cách phải từ 2 đến 160 km.",
         "INVALID_AGE_RANGE": "Độ tuổi phải từ 18 đến 80."
       }
@@ -1691,10 +1689,7 @@
       "explanation": "Khi tạm dừng, người mới không thấy bạn và bạn không thể quẹt. Các tương hợp và trò chuyện vẫn hoạt động. Bạn có thể tiếp tục bất cứ lúc nào.",
       "pausedExplanation": "Hồ sơ của bạn đang tạm dừng. Người mới không thấy bạn và lượt thích của bạn được giữ lại cho đến khi bạn tiếp tục. Tương hợp và trò chuyện vẫn hoạt động.",
       "errors": {
-        "generic": "Không thay đổi được. Hãy thử lại.",
-        "NETWORK": "Không có kết nối. Hãy thử lại.",
-        "PAUSE_NOT_ALLOWED": "Hiện không thể tạm dừng hồ sơ của bạn.",
-        "ONBOARDING_REQUIRED": "Hãy hoàn tất hồ sơ trước."
+        "PAUSE_NOT_ALLOWED": "Hiện không thể tạm dừng hồ sơ của bạn."
       }
     },
     "lifestyle": {
@@ -1908,9 +1903,6 @@
       "done": "Tài khoản của bạn đã bị xóa. Đăng nhập trước {date} để khôi phục."
     },
     "errors": {
-      "generic": "Đã có lỗi. Hãy thử lại.",
-      "NETWORK": "Không có kết nối. Hãy thử lại.",
-      "INVALID_EMAIL": "Nhập địa chỉ email hợp lệ.",
       "IDENTITY_IN_USE": "Phương thức đăng nhập này đã được tài khoản khác sử dụng.",
       "ACCOUNT_BANNED": "Không thể dùng phương thức đăng nhập này.",
       "LAST_IDENTITY": "Bạn cần ít nhất một cách để đăng nhập.",
@@ -1918,15 +1910,12 @@
       "OTP_EXPIRED": "Mã đã hết hạn. Hãy gửi mã mới.",
       "OTP_LOCKED": "Nhập sai quá nhiều lần. Hãy gửi mã mới.",
       "OTP_COOLDOWN": "Chờ một chút trước khi yêu cầu mã mới.",
-      "RATE_LIMITED": "Quá nhiều lần thử. Hãy thử lại sau.",
       "INVALID_ID_TOKEN": "Đăng nhập không thành công. Hãy thử lại.",
       "PROVIDER_UNAVAILABLE": "Phương thức đăng nhập này hiện không khả dụng.",
       "NOT_FOUND": "Mục này đã được gỡ.",
       "EXPORT_RATE_LIMITED": "Bạn chỉ có thể yêu cầu dữ liệu mỗi 24 giờ một lần. Hãy thử lại sau.",
       "EXPORT_EXPIRED": "Lượt tải này đã hết hạn. Hãy yêu cầu lại.",
-      "EXPORT_NOT_READY": "Tệp của bạn chưa sẵn sàng.",
-      "INVALID_PHONE": "Nhập số điện thoại hợp lệ.",
-      "PHONE_COUNTRY_NOT_ALLOWED": "Chúng tôi chưa gửi mã tới quốc gia này."
+      "EXPORT_NOT_READY": "Tệp của bạn chưa sẵn sàng."
     },
     "analytics": {
       "title": "Quyền riêng tư",
@@ -2049,9 +2038,7 @@
       "ok": "Đã hiểu",
       "superLike": "Siêu thích",
       "errors": {
-        "limit": "Bạn đã hết lượt thích. Hãy thử lại sau.",
-        "network": "Bạn đang ngoại tuyến. Hãy kiểm tra kết nối và thử lại.",
-        "generic": "Đã có lỗi xảy ra. Hãy thử lại."
+        "LIKE_LIMIT_REACHED": "Bạn đã hết lượt thích. Hãy thử lại sau."
       },
       "getGold": "Lấy Gold trong ứng dụng",
       "title": "Ai thích bạn"
@@ -2164,9 +2151,7 @@
       "success": "Đã đổi mã. Gói của bạn đã có hiệu lực.",
       "errors": {
         "PROMO_CODE_INVALID": "Mã này không hợp lệ.",
-        "PROMO_CODE_ALREADY_REDEEMED": "Bạn đã dùng mã này rồi.",
-        "TOO_MANY_ATTEMPTS": "Thử quá nhiều lần. Hãy thử lại sau một giờ.",
-        "default": "Đã có lỗi xảy ra. Hãy thử lại."
+        "PROMO_CODE_ALREADY_REDEEMED": "Bạn đã dùng mã này rồi."
       }
     },
     "packs": {
@@ -2200,9 +2185,7 @@
         "INVITE_ALREADY_APPLIED": "Bạn đã dùng một mã mời.",
         "INVITE_WINDOW_CLOSED": "Mã mời chỉ dùng được trong 7 ngày đầu.",
         "INVITE_SELF": "Bạn không thể dùng mã của chính mình.",
-        "INVITE_DEVICE_MATCH": "Không thể dùng mã này trên thiết bị này.",
-        "TOO_MANY_ATTEMPTS": "Thử quá nhiều lần. Hãy thử lại sau một giờ.",
-        "default": "Đã có lỗi xảy ra. Hãy thử lại."
+        "INVITE_DEVICE_MATCH": "Không thể dùng mã này trên thiết bị này."
       }
     }
   },
@@ -2283,18 +2266,17 @@
       "gif": "Gửi GIF"
     },
     "errors": {
-      "empty": "Hãy nhập tin nhắn trước.",
-      "tooLong": "Tin nhắn tối đa 1000 ký tự.",
-      "rateLimited": "Bạn đang gửi quá nhanh. Đợi một chút rồi thử lại.",
-      "photoUnsupported": "Không gửi được ảnh này. Hãy thử ảnh JPEG hoặc PNG.",
-      "photoTooLarge": "Ảnh này lớn hơn 10 MB.",
-      "photoRejected": "Ảnh này không được gửi vì vi phạm Nguyên tắc cộng đồng.",
-      "network": "Chưa gửi được. Hãy kiểm tra kết nối.",
-      "generic": "Chưa gửi được. Đã có lỗi xảy ra.",
-      "gifUnavailable": "GIF này không còn nữa. Hãy chọn GIF khác.",
-      "voiceInvalid": "Không gửi được tin nhắn thoại này. Hãy ghi lại.",
-      "unsendExpired": "Chỉ có thể thu hồi tin nhắn trong vòng 15 phút.",
-      "unsendFailed": "Không thu hồi được tin nhắn. Hãy thử lại."
+      "MESSAGE_EMPTY": "Hãy nhập tin nhắn trước.",
+      "MESSAGE_TOO_LONG": "Tin nhắn tối đa 1000 ký tự.",
+      "RATE_LIMITED": "Bạn đang gửi quá nhanh. Đợi một chút rồi thử lại.",
+      "PHOTO_UNSUPPORTED": "Không gửi được ảnh này. Hãy thử ảnh JPEG hoặc PNG.",
+      "PHOTO_TOO_LARGE": "Ảnh này lớn hơn 10 MB.",
+      "PHOTO_REJECTED": "Ảnh này không được gửi vì vi phạm Nguyên tắc cộng đồng.",
+      "NETWORK": "Chưa gửi được. Hãy kiểm tra kết nối.",
+      "GIF_UNAVAILABLE": "GIF này không còn nữa. Hãy chọn GIF khác.",
+      "VOICE_INVALID": "Không gửi được tin nhắn thoại này. Hãy ghi lại.",
+      "UNSEND_EXPIRED": "Chỉ có thể thu hồi tin nhắn trong vòng 15 phút.",
+      "UNSEND_FAILED": "Không thu hồi được tin nhắn. Hãy thử lại."
     },
     "title": "Trò chuyện",
     "conversation": {
@@ -2354,14 +2336,12 @@
       "noAnswer": "📹 Không trả lời"
     },
     "errors": {
-      "locked": "Cả hai cần bật gọi video trước.",
-      "busy": "Một trong hai người đang trong cuộc gọi khác.",
-      "rateLimited": "Bạn đã gọi quá nhiều lần. Hãy thử lại sau.",
-      "unavailable": "Cuộc trò chuyện này không còn nữa.",
-      "network": "Không kết nối được máy chủ. Kiểm tra kết nối mạng.",
-      "gone": "Cuộc gọi này đã kết thúc.",
-      "switchFailed": "Không đổi được cài đặt gọi video. Hãy thử lại.",
-      "generic": "Không gọi được. Đã có lỗi xảy ra."
+      "CALLS_LOCKED": "Cả hai cần bật gọi video trước.",
+      "CALL_BUSY": "Một trong hai người đang trong cuộc gọi khác.",
+      "RATE_LIMITED": "Bạn đã gọi quá nhiều lần. Hãy thử lại sau.",
+      "NOT_FOUND": "Cuộc trò chuyện này không còn nữa.",
+      "CALL_ENDED": "Cuộc gọi này đã kết thúc.",
+      "VIDEO_CALLS_UNCHANGED": "Không đổi được cài đặt gọi video. Hãy thử lại."
     }
   },
   "safety": {
@@ -2402,11 +2382,9 @@
       "OTHER": "Lý do khác"
     },
     "errors": {
-      "detailsRequired": "Vui lòng mô tả chuyện đã xảy ra.",
-      "rateLimited": "Hôm nay bạn đã gửi nhiều báo cáo. Vui lòng thử lại vào ngày mai hoặc liên hệ hỗ trợ.",
-      "network": "Bạn đang ngoại tuyến. Kiểm tra kết nối và thử lại.",
-      "generic": "Đã có lỗi xảy ra. Vui lòng thử lại.",
-      "gone": "Người này không còn trên Heart Flint."
+      "DETAILS_REQUIRED": "Vui lòng mô tả chuyện đã xảy ra.",
+      "RATE_LIMITED": "Hôm nay bạn đã gửi nhiều báo cáo. Vui lòng thử lại vào ngày mai hoặc liên hệ hỗ trợ.",
+      "NOT_FOUND": "Người này không còn trên Heart Flint."
     },
     "center": {
       "title": "An toàn",

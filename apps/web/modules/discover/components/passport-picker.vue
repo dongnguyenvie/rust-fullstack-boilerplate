@@ -11,7 +11,8 @@ import {
   type PlaceFieldsFragment,
   type SearchPlacesQuery,
 } from '~/graphql/graphql';
-import { operationFailure } from '~/modules/auth/auth-errors';
+import { operationFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
+import { useErrorMessage } from '~/modules/graphql/use-error-message';
 
 /**
  * DIS-117: the location chip on Discover ("My location" or the passport city) and
@@ -23,7 +24,6 @@ const emit = defineEmits<{ changed: [] }>();
 
 const QUERY_MIN = 2;
 const SEARCH_FIRST = 15;
-const ERRORS = new Set(['ENTITLEMENT_REQUIRED', 'PLACE_NOT_FOUND', 'ONBOARDING_REQUIRED', 'RATE_LIMITED', 'NETWORK']);
 
 const client = getActiveClient() as Client;
 const query = useQuery({ query: MyPassportDocument, cachePolicy: 'network-only' });
@@ -39,7 +39,8 @@ const text = ref('');
 const places = ref<PlaceFieldsFragment[]>([]);
 const searching = ref(false);
 const picked = ref<PlaceFieldsFragment | null>(null);
-const error = ref<string | null>(null);
+const error = ref<ApiFailure | null>(null);
+const errorMessage = useErrorMessage('discover.passport');
 
 const typed = computed(() => text.value.trim().length >= QUERY_MIN);
 const rows = computed(() => (typed.value ? places.value : (passport.value?.recent ?? [])));
@@ -82,13 +83,13 @@ async function apply(placeId: string | null) {
     : await clearMutation.execute({});
   picked.value = null;
   if (result.error) {
-    const { code } = operationFailure(result.error);
-    if (code === 'ENTITLEMENT_REQUIRED') {
+    const failure = operationFailure(result.error);
+    if (failure.code === 'ENTITLEMENT_REQUIRED') {
       open.value = false;
       upsellOpen.value = true;
       return;
     }
-    error.value = `discover.passport.errors.${ERRORS.has(code) ? code : 'UNKNOWN'}`;
+    error.value = failure;
     return;
   }
   const data = result.data as { setPassportLocation?: PassportStatusFieldsFragment; clearPassport?: PassportStatusFieldsFragment } | null;
@@ -158,7 +159,7 @@ async function apply(placeId: string | null) {
             </span>
           </button>
 
-          <p v-if="error" class="text-sm text-destructive" role="alert">{{ $t(error) }}</p>
+          <p v-if="error" class="text-sm text-destructive" role="alert">{{ errorMessage(error) }}</p>
 
           <div class="min-h-24 overflow-y-auto">
             <p v-if="!typed && rows.length" class="pb-1 text-xs font-semibold text-muted-foreground uppercase">

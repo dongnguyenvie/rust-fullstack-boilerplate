@@ -7,7 +7,7 @@ import {
   SetSpotifyAnthemDocument,
   type MySpotifyFieldsFragment,
 } from '~/graphql/graphql';
-import { operationFailure } from '~/modules/auth/auth-errors';
+import { operationFailure } from '~/modules/graphql/graphql-errors';
 
 /**
  * The member's Spotify connection (PRO-160..166). Connect is a full-page

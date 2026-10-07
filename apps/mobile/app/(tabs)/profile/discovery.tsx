@@ -9,6 +9,7 @@ import { Text } from '@/components/ui/text';
 import type { Gender, UpdateDiscoverySettingsInput } from '@/graphql/graphql';
 import { ChoiceRow, GENDERS } from '@/features/onboarding';
 import { RangeSlider, useDiscoverySettings } from '@/features/profile';
+import { errorMessage } from '@/lib/graphql';
 
 const BRAND = '#6A35F0';
 
@@ -52,8 +53,7 @@ export default function DiscoverySettingsScreen() {
     setSaveError(null);
     const result = await save(input);
     if (!result.ok) {
-      const code = ['INVALID_AGE_RANGE', 'INVALID_DISTANCE', 'NETWORK'].includes(result.error.code) ? result.error.code : 'UNKNOWN';
-      setSaveError(t(`profile.discovery.errors.${code}`));
+      setSaveError(errorMessage(t, 'profile.discovery', result.error));
     }
   }
 

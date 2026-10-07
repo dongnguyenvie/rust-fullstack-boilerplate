@@ -2,7 +2,8 @@ import { ActivityIndicator, ScrollView } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
-import { settingsErrorMessage, useDataExport } from '@/features/settings';
+import { useDataExport } from '@/features/settings';
+import { errorMessage } from '@/lib/graphql';
 
 /** ACC-145: "Download my data" with the status of the latest export; ready files open in the browser. */
 export default function DataExportScreen() {
@@ -26,7 +27,7 @@ export default function DataExportScreen() {
       {status === 'READY' ? <Text>{t('settings.dataExport.ready', { date: date(latest?.expiresAt) })}</Text> : null}
       {status === 'EXPIRED' ? <Text className="text-muted-foreground">{t('settings.dataExport.expired')}</Text> : null}
       {status === 'FAILED' ? <Text className="text-pass">{t('settings.dataExport.failed')}</Text> : null}
-      {error ? <Text className="text-sm text-pass">{settingsErrorMessage(t, error)}</Text> : null}
+      {error ? <Text className="text-sm text-pass">{errorMessage(t, ['settings', 'auth'], error)}</Text> : null}
 
       {loadError ? (
         <Button variant="outline" onPress={reload}>

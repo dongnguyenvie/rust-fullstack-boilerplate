@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { useMutation } from 'villus';
 import { BlockUserDocument } from '~/graphql/graphql';
-import { pushAlert } from '~/stores/alerts-store';
-import { safetyOutcome } from '../safety-errors';
+import { operationFailure } from '~/modules/graphql/graphql-errors';
+import { useErrorMessage } from '~/modules/graphql/use-error-message';
 import type { SafetyTarget } from '../safety-types';
 
 /**
@@ -15,14 +15,15 @@ const open = defineModel<boolean>('open', { required: true });
 const emit = defineEmits<{ blocked: [] }>();
 
 const { t } = useI18n();
+const errorMessage = useErrorMessage('safety');
 const block = useMutation(BlockUserDocument);
 const name = computed(() => props.target.name ?? t('safety.someone'));
 
 async function confirm() {
   const { error } = await block.execute({ userId: props.target.userId });
-  const outcome = safetyOutcome(error);
-  if (outcome !== 'done' && outcome !== 'gone') {
-    pushAlert(t(`safety.errors.${outcome === 'network' ? 'network' : 'generic'}`), { status: 'error' });
+  const failure = error ? operationFailure(error) : null;
+  if (failure && failure.code !== 'NOT_FOUND') {
+    pushAlert(errorMessage(failure), { status: 'error' });
     return;
   }
   open.value = false;

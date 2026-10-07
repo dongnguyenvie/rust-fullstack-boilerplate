@@ -6,11 +6,12 @@ import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
 import type { CardSpotifyArtist, CardSpotifyTrack } from './types';
+import { ignoreError } from '@/lib/observability';
 
 /** PRO-161: the profile shows the first 6 artists. */
 const ARTISTS_SHOWN = 6;
 
-const open = (url: string) => void Linking.openURL(url).catch(() => undefined);
+const open = (url: string) => void Linking.openURL(url).catch(ignoreError('no app handles the link'));
 
 /** PRO-143: question small, answer large. */
 export function PromptCard({ prompt, className }: { prompt: { key: string; answer: string }; className?: string }) {

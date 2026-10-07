@@ -5,6 +5,7 @@ import type { LocalAudioTrack, LocalTrack, LocalVideoTrack, RemoteTrack, Room } 
 import { Flag, Mic, MicOff, PhoneOff, Sparkles, Video, VideoOff } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
 import { CallStatus, ReportContext } from '~/graphql/graphql';
+import { reportError } from '~/modules/analytics/report-error';
 import {
   CALL_DROP_MS,
   CALL_KEEP_ALIVE_MS,
@@ -212,7 +213,8 @@ async function toggleBlur() {
       await videoTrack.setProcessor(blur);
     }
     blurOn.value = !blurOn.value;
-  } catch {
+  } catch (error) {
+    reportError(error, 'calls.blur');
     blurSupported.value = false;
     blurOn.value = false;
   } finally {

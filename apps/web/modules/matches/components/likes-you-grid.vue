@@ -2,9 +2,9 @@
 import { Heart, Lock, Star, X } from 'lucide-vue-next';
 import { useMutation } from 'villus';
 import { SwipeAction, SwipeDocument } from '~/graphql/graphql';
-import { operationFailure } from '~/modules/auth/auth-errors';
+import { operationFailure } from '~/modules/graphql/graphql-errors';
+import { useErrorMessage } from '~/modules/graphql/use-error-message';
 import type { ProfileCardData } from '~/modules/profile-card/profile-card-types';
-import { pushAlert } from '~/stores/alerts-store';
 import { likesCountLabel, mainPhoto, toCard } from '../matches-types';
 
 /**
@@ -13,7 +13,7 @@ import { likesCountLabel, mainPhoto, toCard } from '../matches-types';
  * (WEB-16). Gold: the likers as cards, super likes first; a card opens the
  * full profile, and like or pass is a normal swipe (a like matches at once).
  */
-const { t } = useI18n();
+const errorMessage = useErrorMessage('matches.likesYou');
 const likes = useLikesYou();
 const itsAMatch = useItsAMatch();
 const swipeMutation = useMutation(SwipeDocument);
@@ -46,8 +46,7 @@ async function swipe(card: ProfileCardData, action: SwipeAction) {
   }
   const { code } = operationFailure(error!);
   if (code === 'ALREADY_SWIPED' || code === 'NOT_FOUND') return;
-  const key = code === 'LIKE_LIMIT_REACHED' || code === 'SUPER_LIKE_LIMIT_REACHED' ? 'limit' : code === 'NETWORK' ? 'network' : 'generic';
-  pushAlert(t(`matches.likesYou.errors.${key}`), { status: 'error' });
+  pushAlert(errorMessage(code), { status: 'error' });
   void likes.load();
 }
 
@@ -59,6 +58,7 @@ const swipeActions = [
 
 <template>
   <div class="flex flex-col gap-5">
+    <SharedInlineError v-if="likes.refreshError.value" :failure="likes.refreshError.value" @retry="likes.load" />
     <div v-if="likes.status.value === 'loading'" class="grid grid-cols-2 gap-3 sm:grid-cols-3">
       <Skeleton v-for="n in 6" :key="n" class="aspect-[3/4] rounded-lg" />
     </div>
@@ -147,6 +147,7 @@ const swipeActions = [
       >
         {{ $t('matches.loadMore') }}
       </Button>
+      <SharedInlineError v-if="likes.loadMoreError.value" :failure="likes.loadMoreError.value" @retry="likes.loadMore" />
     </template>
 
     <DiscoverProfileSheet

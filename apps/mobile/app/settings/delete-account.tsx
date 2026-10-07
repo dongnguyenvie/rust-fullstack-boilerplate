@@ -15,7 +15,8 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
-import { settingsErrorMessage, useDeleteAccount } from '@/features/settings';
+import { useDeleteAccount } from '@/features/settings';
+import { errorMessage } from '@/lib/graphql';
 
 const REASON_MAX = 500;
 
@@ -30,7 +31,7 @@ export default function DeleteAccountScreen() {
     setError(null);
     const result = await deleteAccount(reason);
     // On success the session is cleared and the root layout opens Welcome.
-    if (!result.ok) setError(settingsErrorMessage(t, result.error));
+    if (!result.ok) setError(errorMessage(t, ['settings', 'auth'], result.error));
   }
 
   return (

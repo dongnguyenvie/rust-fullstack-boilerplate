@@ -3,6 +3,7 @@ import { Linking, View } from 'react-native';
 import { Text } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
 import { legalSlugFromUrl, openLegal } from './documents';
+import { ignoreError } from '@/lib/observability';
 
 /**
  * Small Markdown renderer for the legal documents: headings, paragraphs, bullet and numbered
@@ -55,7 +56,7 @@ const INLINE = /\*\*(.+?)\*\*|__(.+?)__|\*(.+?)\*|`([^`]+)`|\[([^\]]+)\]\(([^)\s
 function openLink(url: string) {
   const slug = legalSlugFromUrl(url);
   if (slug) openLegal(slug);
-  else if (/^(https?|mailto|tel):/i.test(url)) void Linking.openURL(url).catch(() => {});
+  else if (/^(https?|mailto|tel):/i.test(url)) void Linking.openURL(url).catch(ignoreError('no app handles the link'));
 }
 
 function renderInline(text: string, key = 'i'): ReactNode[] {

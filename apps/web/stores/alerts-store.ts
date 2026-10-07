@@ -1,20 +1,16 @@
 import { defineStore } from 'pinia';
 
 /**
- * App-wide alert queue — the CleanOver `pushAlerts(message, { status })`
- * pattern brought over: actions enqueue, `SharedAppAlerts` (mounted once per
- * layout) renders the stack, and each alert dismisses itself.
+ * App-wide alert queue: `pushAlert(message, { status })` enqueues,
+ * `SharedAppAlerts` (mounted once per layout) renders the stack, and each
+ * alert dismisses itself. A store rather than per-component state so an
+ * alert outlives the dialog that raised it (a success toast for a dialog
+ * that just closed itself has nowhere else to go).
  *
- * Lives in a store rather than per-component state for the same reason as the
- * original: the pusher is usually a store action or composable with no view
- * of its own, and the outcome must outlive whatever dialog triggered it —
- * a success toast for a dialog that just closed itself has nowhere else to go.
- *
- * WHO PUSHES — the one rule, so double-toasts cannot creep in: **the store
- * action that owns the outcome pushes both success and error.** A component
- * pushes only for an outcome no store owns. Dialogs keep their inline error
- * text as an additional surface, but never push the success their store
- * already pushed.
+ * WHO PUSHES (ENG-99): composables and stores return a failure (an
+ * `ApiFailure` or a code) and never push. The component that called them
+ * decides whether to show it inline or push an alert, so double toasts
+ * cannot creep in. `pushAlert` is used through Nuxt auto-import only.
  */
 
 export type AlertStatus = 'success' | 'error' | 'info' | 'warning';
@@ -29,7 +25,7 @@ export interface PushAlertOptions {
   status?: AlertStatus;
   /** ms before auto-dismiss. Errors default longer — they carry the reading. */
   timeout?: number;
-  /** Replace whatever is queued instead of stacking (CleanOver's showLastOnly). */
+  /** Replace whatever is queued instead of stacking. */
   showLastOnly?: boolean;
 }
 
@@ -66,7 +62,7 @@ export const useAlertsStore = defineStore('app-alerts', {
   },
 });
 
-/** Call-site sugar mirroring the CleanOver signature. */
+/** Call-site sugar for `useAlertsStore().push`. */
 export function pushAlert(message: string, options?: PushAlertOptions) {
   return useAlertsStore().push(message, options);
 }

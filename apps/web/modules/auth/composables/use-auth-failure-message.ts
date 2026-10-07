@@ -1,13 +1,9 @@
 import type { Ref } from 'vue';
-import { failureMessage, type AuthFailure } from '../auth-errors';
+import type { ApiFailure } from '~/modules/graphql/graphql-errors';
+import { useErrorMessage } from '~/modules/graphql/use-error-message';
 
-/** The translated text for an auth failure, or `null` when there is none. */
-export function useAuthFailureMessage(failure: Ref<AuthFailure | null>) {
-  const { t, locale } = useI18n();
-  return computed(() => {
-    if (!failure.value) return null;
-    const format = new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeStyle: 'short' });
-    const { key, params } = failureMessage(failure.value, (iso) => format.format(new Date(iso)));
-    return t(key, params);
-  });
+/** The translated text for a sign-in failure (`auth.errors.<CODE>`, ENG-97), or `null` when there is none. */
+export function useAuthFailureMessage(failure: Ref<ApiFailure | null>) {
+  const message = useErrorMessage('auth');
+  return computed(() => message(failure.value));
 }

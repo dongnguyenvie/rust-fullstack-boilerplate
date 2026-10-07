@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useClient, useQuery, type AnyVariables, type CombinedError, type TypedDocumentNode } from 'urql';
-import { readAuthError, type AuthError } from '@/features/auth';
+import { fail, ok, readApiError, type ApiError, type Result } from '@/lib/graphql';
 import { sessionStore } from '@/features/session';
 import type { Gender, OnboardingMeFieldsFragment, OnboardingStep as ApiStep } from '@/graphql/graphql';
 import {
@@ -15,8 +15,6 @@ import type { OnboardingStep } from './steps';
 export type { Gender };
 export const GENDERS: Gender[] = ['WOMAN', 'MAN', 'NONBINARY'];
 
-export type Result = { ok: true } | { ok: false; error: AuthError };
-
 /** API step → route. `DONE` means every step is saved but `completeOnboarding` was not called. */
 const STEP_ROUTES: Record<ApiStep, OnboardingStep> = {
   NAME: 'name',
@@ -28,7 +26,7 @@ const STEP_ROUTES: Record<ApiStep, OnboardingStep> = {
   DONE: 'location',
 };
 
-const toError = (error: CombinedError | undefined): AuthError => (error ? readAuthError(error) : { code: 'UNKNOWN' });
+const toError = (error: CombinedError | undefined) => readApiError<ApiError>(error);
 
 /** Keeps the routing snapshot in step with the API: a status other than ONBOARDING sends the member to the tabs. */
 export async function syncMemberStatus(me: Pick<OnboardingMeFieldsFragment, 'status'>) {
@@ -69,9 +67,9 @@ function useMutationAction<D, V extends AnyVariables, A extends unknown[]>(
     setFetching(true);
     try {
       const { data, error } = await client.mutation(document, toVariables(...args)).toPromise();
-      if (!data) return { ok: false, error: toError(error) };
+      if (!data) return fail(toError(error));
       await onData?.(data);
-      return { ok: true };
+      return ok();
     } finally {
       setFetching(false);
     }

@@ -28,15 +28,6 @@ export interface CallSession {
   notice: CallNotice | null;
 }
 
-/** API codes from `startCall` with their own message under `calls.errors.*`. */
-export const START_ERRORS: Record<string, string> = {
-  CALLS_LOCKED: 'calls.errors.locked',
-  CALL_BUSY: 'calls.errors.busy',
-  RATE_LIMITED: 'calls.errors.rateLimited',
-  NOT_FOUND: 'calls.errors.unavailable',
-  NETWORK: 'calls.errors.network',
-};
-
 export function callPhoto(other: CallItem['other']): string | null {
   return other?.photos[0]?.url ?? null;
 }

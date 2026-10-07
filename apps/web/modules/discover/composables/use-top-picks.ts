@@ -1,6 +1,6 @@
 import { useQuery } from 'villus';
 import { MyInterestsDocument, TopPicksDocument, type TopPicksQuery } from '~/graphql/graphql';
-import { operationFailure } from '~/modules/auth/auth-errors';
+import { operationFailure } from '~/modules/graphql/graphql-errors';
 
 export type TopPicksStatus = 'loading' | 'ready' | 'error' | 'locationRequired';
 

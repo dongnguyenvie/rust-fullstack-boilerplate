@@ -5,6 +5,7 @@ import {
   type ConversationsQuery,
   type UnreadSummaryQuery,
 } from '~/graphql/graphql';
+import { operationFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
 import { CONVERSATIONS_PAGE, countLabel, type ChatConversationItem, type ChatMessageItem } from '../chat-types';
 
 type ChatEvent =
@@ -41,6 +42,9 @@ export function useChatInbox() {
   const cursor = useState<string | null>('chat-conversations-cursor', () => null);
   const status = useState<'loading' | 'ready' | 'error'>('chat-conversations-status', () => 'loading');
   const loadingMore = useState<boolean>('chat-conversations-loading-more', () => false);
+  /** ENG-100: a failed page or refetch keeps the rows on screen and says so. */
+  const loadMoreError = useState<ApiFailure | null>('chat-conversations-load-more-error', () => null);
+  const refreshError = useState<ApiFailure | null>('chat-conversations-refresh-error', () => null);
   const unread = useState<UnreadSummaryQuery['unreadSummary']>('chat-unread', () => ({ conversations: 0, messages: 0 }));
   /** The conversation on screen, whose new messages are read rather than counted. */
   const activeId = useState<string | null>('chat-active', () => null);
@@ -57,8 +61,10 @@ export function useChatInbox() {
     void loadUnread();
     if (error || !data) {
       if (!items.value.length) status.value = 'error';
+      else refreshError.value = operationFailure(error);
       return;
     }
+    refreshError.value = null;
     // A refetch starts over from the first page; older pages load again on demand.
     items.value = data.conversations.data;
     cursor.value = data.conversations.pageInfo.hasNextPage ? (data.conversations.pageInfo.endCursor ?? null) : null;
@@ -68,13 +74,17 @@ export function useChatInbox() {
   async function loadMore() {
     if (!cursor.value || loadingMore.value) return;
     loadingMore.value = true;
-    const { data } = await client.executeQuery<ConversationsQuery>({
+    loadMoreError.value = null;
+    const { data, error } = await client.executeQuery<ConversationsQuery>({
       query: ConversationsDocument,
       variables: { first: CONVERSATIONS_PAGE, after: cursor.value },
       cachePolicy: 'network-only',
     });
     loadingMore.value = false;
-    if (!data) return;
+    if (!data) {
+      loadMoreError.value = operationFailure(error);
+      return;
+    }
     const held = new Set(items.value.map((item) => item.id));
     items.value = [...items.value, ...data.conversations.data.filter((item) => !held.has(item.id))];
     cursor.value = data.conversations.pageInfo.hasNextPage ? (data.conversations.pageInfo.endCursor ?? null) : null;
@@ -158,6 +168,8 @@ export function useChatInbox() {
     items,
     status,
     loadingMore,
+    loadMoreError,
+    refreshError,
     hasMore: computed(() => !!cursor.value),
     unread,
     unreadLabel: computed(() => (unread.value.messages ? countLabel(unread.value.messages) : null)),

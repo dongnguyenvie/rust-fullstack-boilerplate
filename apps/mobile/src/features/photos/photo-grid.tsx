@@ -1,22 +1,24 @@
 import { Image } from 'expo-image';
 import { Plus, RotateCw, X } from 'lucide-react-native';
 import { ActivityIndicator, Alert, Linking, Pressable, View } from 'react-native';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/ui/text';
 import type { PhotoFieldsFragment } from '@/graphql/graphql';
+import { errorMessage } from '@/lib/graphql';
 import { cn } from '@/lib/utils';
 import { pickPhotos, type PhotoSource } from './prepare';
 import { PHOTOS_MAX, type PhotoGridState, type PhotoUpload } from './use-photo-grid';
+import { reportError } from '@/lib/observability';
 
 const BRAND = '#7444C0';
 const TILE = 'overflow-hidden rounded-md';
 /** Size of a tile in the wrapping grid; the profile's sortable grid passes its own. */
 const GRID_TILE = 'aspect-[2/3] w-[31.5%]';
 
-const KNOWN_ERRORS = new Set(['NETWORK', 'PHOTOS_MAX', 'PHOTOS_MIN', 'PHOTO_INVALID', 'INVALID_ORDER']);
-
-export function photoErrorKey(code: string) {
-  return `photos.errors.${KNOWN_ERRORS.has(code) ? code : 'UNKNOWN'}` as const;
+/** Message for an upload or reorder failure code (`photos.errors.<CODE>`, then the shared `errors.*`). */
+export function photoErrorMessage(t: TFunction, code: string) {
+  return errorMessage(t, 'photos', { code });
 }
 
 function RemoveButton({ onPress, label }: { onPress: () => void; label: string }) {
@@ -96,7 +98,7 @@ export function UploadTile({
           <RotateCw size={22} color="#FFFFFF" />
           <Text className="text-center text-xs font-semibold text-white">{t('photos.retry')}</Text>
           <Text className="text-center text-[10px] text-white/80" numberOfLines={3}>
-            {t(photoErrorKey(upload.errorCode ?? 'UNKNOWN'))}
+            {photoErrorMessage(t, upload.errorCode ?? 'UNKNOWN')}
           </Text>
         </Pressable>
       ) : (
@@ -140,8 +142,9 @@ export function usePhotoPicker(grid: PhotoGridState) {
         return;
       }
       grid.add(result.images);
-    } catch {
-      Alert.alert(t('photos.errors.UNKNOWN'));
+    } catch (e) {
+      reportError(e, 'photos.picker');
+      Alert.alert(t('errors.unknown'));
     }
   }
 
@@ -178,7 +181,7 @@ export function PhotoGrid({ grid }: { grid: PhotoGridState }) {
           <EmptyTile key={`empty-${i}`} onPress={grid.loading ? undefined : choose} />
         ))}
       </View>
-      {grid.errorCode ? <Text className="text-pass">{t(photoErrorKey(grid.errorCode))}</Text> : null}
+      {grid.errorCode ? <Text className="text-pass">{photoErrorMessage(t, grid.errorCode)}</Text> : null}
     </View>
   );
 }

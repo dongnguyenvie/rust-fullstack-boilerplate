@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useClient } from 'urql';
-import { readAuthError, type AuthError } from '@/features/auth';
+import { fail, ok, readApiError, type Result } from '@/lib/graphql';
 import type { PassportStatusFieldsFragment, PlaceFieldsFragment } from '@/graphql/graphql';
 import { ClearPassportMutation, MyPassportQuery, SearchPlacesQuery, SetPassportLocationMutation } from './passport.graphql';
 
@@ -31,9 +31,9 @@ export function usePassport() {
     void refresh();
   }, [refresh]);
 
-  /** Sets (`placeId`) or clears (`null`) the passport; resolves with the API error when refused. */
+  /** Sets (`placeId`) or clears (`null`) the passport; fails with the API error when refused. */
   const save = useCallback(
-    async (placeId: string | null): Promise<AuthError | null> => {
+    async (placeId: string | null): Promise<Result> => {
       setSaving(true);
       try {
         const result = placeId
@@ -41,7 +41,7 @@ export function usePassport() {
           : await client.mutation(ClearPassportMutation, {}).toPromise();
         const next = result.data && ('setPassportLocation' in result.data ? result.data.setPassportLocation : result.data.clearPassport);
         if (next) setPassport(next);
-        return result.error ? readAuthError(result.error) : null;
+        return result.error ? fail(readApiError(result.error)) : ok();
       } finally {
         setSaving(false);
       }

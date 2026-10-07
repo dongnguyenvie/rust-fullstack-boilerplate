@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { useMounted } from '@vueuse/core';
 import { CheckCircle2, ImagePlus, X } from 'lucide-vue-next';
-import { AnalyticsEvent, track } from '~/modules/analytics/analytics';
 import {
   ConfirmSupportScreenshotDocument,
   CreateSupportScreenshotUploadDocument,
@@ -10,7 +9,9 @@ import {
   SubmitSupportRequestDocument,
   SupportCategory,
 } from '~/graphql/graphql';
-import { publicQuery } from '~/modules/marketing/public-api';
+import { AnalyticsEvent, track } from '~/modules/analytics/analytics';
+import { useErrorMessage } from '~/modules/graphql/use-error-message';
+import { PublicApiError, publicQuery } from '~/modules/marketing/public-api';
 import { putWithProgress } from '~/modules/photos/put-with-progress';
 import { deviceHeaders } from '~/modules/session/device';
 import { getAccessToken } from '~/modules/session/session';
@@ -40,7 +41,8 @@ const category = ref<SupportCategory | ''>('');
 const message = ref('');
 const submitting = ref(false);
 const submitted = ref(false);
-const errorKey = ref<string | null>(null);
+const errorCode = ref<string | null>(null);
+const errorMessage = useErrorMessage('support.form');
 const touched = ref(false);
 const screenshot = ref<File | null>(null);
 const screenshotPreview = ref<string | null>(null);
@@ -65,14 +67,14 @@ function setScreenshot(file: File | null) {
   screenshotPreview.value = null;
   if (!file) return;
   if (!SCREENSHOT_TYPES.includes(file.type)) {
-    errorKey.value = 'support.form.errors.screenshotType';
+    errorCode.value = 'SCREENSHOT_TYPE';
     return;
   }
   if (file.size > SCREENSHOT_MAX_BYTES) {
-    errorKey.value = 'support.form.errors.screenshotTooLarge';
+    errorCode.value = 'SCREENSHOT_TOO_LARGE';
     return;
   }
-  errorKey.value = null;
+  errorCode.value = null;
   screenshot.value = file;
   screenshotPreview.value = URL.createObjectURL(file);
 }
@@ -115,7 +117,7 @@ async function uploadScreenshot(file: File, headers: Record<string, string>): Pr
 
 async function submit() {
   touched.value = true;
-  errorKey.value = null;
+  errorCode.value = null;
   if (invalid.value || submitting.value) return;
 
   submitting.value = true;
@@ -146,13 +148,7 @@ async function submit() {
     setScreenshot(null);
     track(AnalyticsEvent.SUPPORT_SUBMITTED, { category: category.value });
   } catch (error) {
-    const { code, status, message: reason } = error as { code?: string | null; status?: number | null; message?: string };
-    const limited = status === 429 || code === 'RATE_LIMITED' || code === 'TOO_MANY_REQUESTS';
-    errorKey.value = limited
-      ? 'support.form.errors.rateLimited'
-      : reason === 'INVALID_ATTACHMENT'
-        ? 'support.form.errors.invalidAttachment'
-        : 'support.form.errors.generic';
+    errorCode.value = error instanceof PublicApiError ? error.failure.code : 'NETWORK';
   } finally {
     submitting.value = false;
   }
@@ -189,7 +185,7 @@ function reset() {
         :placeholder="$t('support.form.emailPlaceholder')"
         :aria-invalid="touched && emailInvalid"
       />
-      <p v-if="touched && emailInvalid" class="text-sm text-destructive">{{ $t('support.form.errors.email') }}</p>
+      <p v-if="touched && emailInvalid" class="text-sm text-destructive">{{ $t('support.form.validation.email') }}</p>
     </div>
 
     <div class="space-y-2">
@@ -198,7 +194,7 @@ function reset() {
         <option value="" disabled>{{ $t('support.form.categoryPlaceholder') }}</option>
         <option v-for="c in categories" :key="c" :value="c">{{ $t(`support.categories.${c}`) }}</option>
       </select>
-      <p v-if="touched && categoryInvalid" class="text-sm text-destructive">{{ $t('support.form.errors.category') }}</p>
+      <p v-if="touched && categoryInvalid" class="text-sm text-destructive">{{ $t('support.form.validation.category') }}</p>
       <p v-if="category === 'SAFETY'" class="text-sm text-muted-foreground">{{ $t('support.form.safetyHint') }}</p>
     </div>
 
@@ -214,7 +210,7 @@ function reset() {
         :aria-invalid="touched && messageInvalid"
       />
       <div class="flex justify-between gap-4 text-sm">
-        <p v-if="touched && messageInvalid" class="text-destructive">{{ $t('support.form.errors.message', { min: MESSAGE_MIN }) }}</p>
+        <p v-if="touched && messageInvalid" class="text-destructive">{{ $t('support.form.validation.message', { min: MESSAGE_MIN }) }}</p>
         <span v-else />
         <span class="text-muted-foreground">{{ message.length }} / {{ MESSAGE_MAX }}</span>
       </div>
@@ -248,7 +244,7 @@ function reset() {
       <p class="text-sm text-muted-foreground">{{ $t('support.form.screenshot.hint') }}</p>
     </div>
 
-    <p v-if="errorKey" class="text-sm text-destructive" role="alert">{{ $t(errorKey) }}</p>
+    <p v-if="errorCode" class="text-sm text-destructive" role="alert">{{ errorMessage(errorCode) }}</p>
 
     <Button type="submit" class="rounded-full px-8" :disabled="submitting">
       {{ submitting ? $t('support.form.sending') : $t('support.form.submit') }}

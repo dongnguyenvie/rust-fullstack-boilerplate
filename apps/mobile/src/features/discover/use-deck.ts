@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useClient } from 'urql';
-import { readAuthError, type AuthError } from '@/features/auth';
+import { fail, ok, readApiError, type ApiError, type Result } from '@/lib/graphql';
 import type { DeckCardFieldsFragment, SwipeAction, SwipeLimitsFieldsFragment, SwipeMutation as SwipeMutationResult } from '@/graphql/graphql';
 import { DiscoveryDeckQuery, ExploreDeckQuery, RewindMutation, SwipeLimitsQuery, SwipeMutation } from './discover.graphql';
 
@@ -12,7 +12,7 @@ export type Direction = 'left' | 'right' | 'up';
 export type SwipeMatch = NonNullable<SwipeMutationResult['swipe']['match']>;
 
 /** Discover error: an API code plus `resetsAt` for the limit codes (DIS-31, DIS-41). */
-export type DeckError = AuthError & { resetsAt?: string };
+export type DeckError = ApiError & { resetsAt?: string };
 
 /** Deck screen states besides "showing cards". */
 export type DeckStatus = 'loading' | 'ready' | 'exhausted' | 'paused' | 'locationRequired' | 'error';
@@ -88,7 +88,7 @@ export function useDeck({ onMatch, onLimit, onFailed, theme }: Options) {
           : await client.query(DiscoveryDeckQuery, vars, { requestPolicy: 'network-only' }).toPromise();
         if (gen !== generation.current) return;
         if (!data) {
-          const err = failure ? (readAuthError(failure) as DeckError) : { code: 'UNKNOWN' };
+          const err = readApiError<DeckError>(failure);
           setError(err);
           setStatus(err.code === 'LOCATION_REQUIRED' ? 'locationRequired' : 'error');
           return;
@@ -171,7 +171,7 @@ export function useDeck({ onMatch, onLimit, onFailed, theme }: Options) {
             if (data.swipe.match) callbacks.current.onMatch(data.swipe.match, card);
             return;
           }
-          const err: DeckError = failure ? (readAuthError(failure) as DeckError) : { code: 'UNKNOWN' };
+          const err: DeckError = readApiError<DeckError>(failure);
           // Already swiped (another device) or no longer a candidate: the card stays gone.
           if (err.code === 'ALREADY_SWIPED' || err.code === 'NOT_FOUND') return;
           putBack(card, direction);
@@ -194,21 +194,21 @@ export function useDeck({ onMatch, onLimit, onFailed, theme }: Options) {
   }, []);
 
   /** DIS-50: undo the last swipe and put that card back on top. */
-  const rewind = useCallback(async (): Promise<DeckError | null> => {
+  const rewind = useCallback(async (): Promise<Result<void, DeckError>> => {
     setRewinding(true);
     try {
       await Promise.allSettled([...pending.current]);
       const { data, error: failure } = await client.mutation(RewindMutation, {}).toPromise();
       if (!data) {
         void refreshLimits();
-        return failure ? (readAuthError(failure) as DeckError) : { code: 'UNKNOWN' };
+        return fail(readApiError<DeckError>(failure));
       }
       setLimits(data.rewind.limits);
       const { targetId, action } = data.rewind.swipe;
       const held = history.current.find((h) => h.card.userId === targetId);
       if (held) putBack(held.card, DIRECTION[action]);
       else void loadPage(true);
-      return null;
+      return ok();
     } finally {
       setRewinding(false);
     }

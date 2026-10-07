@@ -9,13 +9,13 @@ import { Input } from '@/components/ui/input';
 import { useThemeColors } from '@/lib/theme';
 import { Text } from '@/components/ui/text';
 import { ArtistGrid, TrackRow } from '@/features/profile-card';
+import { errorMessage } from '@/lib/graphql';
 import { SearchSpotifyTracksQuery, SpotifyTopTracksQuery } from './profile-media.graphql';
 import { useSpotify } from './use-profile-media';
 
 const BRAND = '#6A35F0';
 const SEARCH_DEBOUNCE_MS = 350;
 
-const KNOWN_ERRORS = new Set(['NETWORK', 'SPOTIFY_NOT_CONNECTED', 'SPOTIFY_UNAVAILABLE']);
 
 function useDebounced(value: string, ms: number) {
   const [debounced, setDebounced] = useState(value);
@@ -111,7 +111,7 @@ export function SpotifyEditor({ onMessage }: { onMessage: (text: string) => void
   if (loading) return <ActivityIndicator color={BRAND} />;
 
   const error = errorCode ? (
-    <Text className="text-sm text-pass">{t(`profile.edit.spotify.errors.${KNOWN_ERRORS.has(errorCode) ? errorCode : 'UNKNOWN'}`)}</Text>
+    <Text className="text-sm text-pass">{errorMessage(t, 'profile.edit.spotify', { code: errorCode })}</Text>
   ) : null;
 
   if (!spotify) {

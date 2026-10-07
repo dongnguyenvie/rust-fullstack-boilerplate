@@ -1,17 +1,18 @@
 import { print } from 'graphql';
 import type { TypedDocumentNode } from '@graphql-typed-document-node/core';
 import { resolveApiUrls } from '~/modules/graphql/api-url';
+import { apiFailure, failureFromError, type ApiFailure, type GraphQLErrorLike } from '~/modules/graphql/graphql-errors';
 
 interface GraphQLResponse<TData> {
   data?: TData | null;
-  errors?: { message: string; extensions?: { code?: string } }[];
+  errors?: GraphQLErrorLike[];
 }
 
-/** An API failure; `code` is the stable domain code when the API sent one. */
+/** An API failure; `failure` is read the same way as `operationFailure` (ENG-95). */
 export class PublicApiError extends Error {
   constructor(
     message: string,
-    readonly code: string | null = null,
+    readonly failure: ApiFailure,
     readonly status: number | null = null,
   ) {
     super(message);
@@ -44,12 +45,13 @@ export async function publicQuery<TData, TVariables extends Record<string, unkno
     // Non-2xx: the API still answers GraphQL errors as JSON (rate limit, validation).
     const { data: body, statusCode } = error as { data?: GraphQLResponse<TData>; statusCode?: number };
     const first = body?.errors?.[0];
-    throw new PublicApiError(first?.message ?? 'API unreachable', first?.extensions?.code ?? null, statusCode ?? null);
+    const failure = first ? failureFromError(first) : apiFailure(statusCode === 429 ? 'RATE_LIMITED' : 'NETWORK');
+    throw new PublicApiError(first?.message ?? 'API unreachable', failure, statusCode ?? null);
   }
 
   if (response.errors?.length || !response.data) {
     const first = response.errors?.[0];
-    throw new PublicApiError(first?.message ?? 'Empty response', first?.extensions?.code ?? null);
+    throw new PublicApiError(first?.message ?? 'Empty response', failureFromError(first));
   }
   return response.data;
 }

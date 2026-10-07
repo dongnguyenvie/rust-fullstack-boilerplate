@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
+import { ignoreError } from '@/lib/observability';
 
 const CACHE_KEY = 'hf.appStatus';
 const DISMISS_KEY = 'hf.softUpdateDismissed';
@@ -60,7 +61,7 @@ export const appStatusStore = {
   /** Fresh values from `appStatus`. */
   apply(status: AppStatus) {
     setState({ ...status, checkedAt: Date.now() });
-    void AsyncStorage.setItem(CACHE_KEY, JSON.stringify(status)).catch(() => {});
+    void AsyncStorage.setItem(CACHE_KEY, JSON.stringify(status)).catch(ignoreError('storage unavailable: the next start checks again'));
   },
 
   /** `UPGRADE_REQUIRED` from any request: block now, the next check fills in the store URL. */
@@ -75,7 +76,7 @@ export const appStatusStore = {
 
   dismissSoftUpdate(version: string) {
     setState({ softUpdateDismissed: true });
-    void AsyncStorage.setItem(DISMISS_KEY, JSON.stringify({ version, at: Date.now() } satisfies Dismissal)).catch(() => {});
+    void AsyncStorage.setItem(DISMISS_KEY, JSON.stringify({ version, at: Date.now() } satisfies Dismissal)).catch(ignoreError('storage unavailable: the prompt shows again'));
   },
 };
 

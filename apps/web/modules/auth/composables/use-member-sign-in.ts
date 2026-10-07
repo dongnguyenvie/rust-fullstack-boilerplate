@@ -1,10 +1,11 @@
 import type { CombinedError } from 'villus';
-import { AnalyticsEvent, track } from '~/modules/analytics/analytics';
 import { ROUTES } from '~/config/routes';
+import { AnalyticsEvent, track } from '~/modules/analytics/analytics';
+import { isApiFailure, operationFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
 import { useSessionStore } from '~/modules/session/session-store';
 import type { SignInMethod } from '~/modules/session/session-types';
 import { nextMemberRoute, safeRedirect } from '../auth-redirect';
-import { isAuthFailure, operationFailure, signInFailure, type AuthFailure } from '../auth-errors';
+import { signInFailure } from '../auth-errors';
 import { useCurrentConsent } from '../consent';
 import { usePendingAppeal } from './use-pending-appeal';
 import { usePendingRestore } from './use-pending-restore';
@@ -22,7 +23,7 @@ export function useMemberSignIn() {
   const pendingRestore = usePendingRestore();
   const pendingAppeal = usePendingAppeal();
   const pending = ref(false);
-  const failure = ref<AuthFailure | null>(null);
+  const failure = ref<ApiFailure | null>(null);
 
   async function run(method: Exclude<SignInMethod, 'restore'>, input: Record<string, unknown>): Promise<boolean> {
     pending.value = true;
@@ -34,7 +35,7 @@ export function useMemberSignIn() {
       });
       await signIn(method, { ...input, consent: current });
     } catch (error) {
-      failure.value = isAuthFailure(error) ? error : signInFailure(error);
+      failure.value = isApiFailure(error) ? error : signInFailure(error);
       // ACC-62 / WEB-30: a deleted account within its 30 days can be restored.
       if (failure.value.code === 'ACCOUNT_PENDING_DELETION') {
         const { restoreToken, purgeAt } = failure.value.extras;

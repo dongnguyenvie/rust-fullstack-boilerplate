@@ -9,6 +9,7 @@ import {
   UpdateNotificationPreferencesMutation,
 } from './notifications.graphql';
 import { readPushPermission, registerPush, requestPushPermission, type PushPermission } from './push';
+import { reportError } from '@/lib/observability';
 
 export type PreferenceKey = 'newMatch' | 'newMessage' | 'superLike' | 'accountUpdates';
 type Preferences = Record<PreferenceKey, boolean>;
@@ -84,7 +85,7 @@ export function usePushPermission() {
   const request = useCallback(async () => {
     const next = await requestPushPermission();
     setPermission(next);
-    if (next === 'granted') await registerPush(client).catch(() => undefined);
+    if (next === 'granted') await registerPush(client).catch((e) => reportError(e, 'notifications.register'));
   }, [client]);
 
   return { permission, request };

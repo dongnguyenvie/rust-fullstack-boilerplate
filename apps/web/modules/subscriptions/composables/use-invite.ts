@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from 'villus';
 import { ApplyInviteCodeDocument, MyInviteDocument, type MyInviteQuery } from '~/graphql/graphql';
-import { operationFailure } from '~/modules/auth/auth-errors';
+import { operationFailure } from '~/modules/graphql/graphql-errors';
 
 /** Invite a friend (SUB-31..36): the member's link and progress, and entering someone else's code. */
 export function useInvite() {
@@ -24,7 +24,7 @@ export function useInvite() {
     errorCode.value = null;
     const { data, error } = await apply.execute({ code });
     if (error || !data) {
-      errorCode.value = error ? operationFailure(error).code : 'default';
+      errorCode.value = error ? operationFailure(error).code : 'UNKNOWN';
       return false;
     }
     invite.value = data.applyInviteCode;

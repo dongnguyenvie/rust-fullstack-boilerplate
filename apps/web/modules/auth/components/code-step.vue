@@ -2,7 +2,7 @@
 import { useMutation } from 'villus';
 import { OTP } from '@repo/core';
 import { RequestEmailOtpDocument, RequestPhoneOtpDocument } from '~/graphql/graphql';
-import { operationFailure } from '../auth-errors';
+import { apiFailure, operationFailure } from '~/modules/graphql/graphql-errors';
 import { useAuthFailureMessage } from '../composables/use-auth-failure-message';
 import { useMemberSignIn } from '../composables/use-member-sign-in';
 import type { CodeChallenge, PhoneChallenge } from '../auth-types';
@@ -50,7 +50,7 @@ async function requestNewCode() {
     : await resend.execute({ input: { email, locale: locale.value } });
   const next = data && ('requestPhoneOtp' in data ? data.requestPhoneOtp.challenge : data.requestEmailOtp.challenge);
   if (error || !next) {
-    failure.value = error ? operationFailure(error) : { code: 'generic', extras: {} };
+    failure.value = error ? operationFailure(error) : apiFailure('UNKNOWN');
     return;
   }
   failure.value = null;

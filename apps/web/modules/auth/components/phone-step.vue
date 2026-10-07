@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useMutation } from 'villus';
 import { RequestPhoneOtpDocument } from '~/graphql/graphql';
-import { operationFailure, type AuthFailure } from '../auth-errors';
+import { apiFailure, operationFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
 import type { PhoneChallenge } from '../auth-types';
 import { useAuthFailureMessage } from '../composables/use-auth-failure-message';
 
@@ -10,7 +10,7 @@ const emit = defineEmits<{ sent: [challenge: PhoneChallenge] }>();
 const { locale } = useI18n();
 const phone = ref('');
 const country = ref('');
-const failure = ref<AuthFailure | null>(null);
+const failure = ref<ApiFailure | null>(null);
 const message = useAuthFailureMessage(failure);
 const { execute, isFetching } = useMutation(RequestPhoneOtpDocument);
 
@@ -18,13 +18,13 @@ async function submit() {
   const typed = phone.value.trim();
   const value = (typed.startsWith('+') ? '+' : '') + typed.replace(/\D/g, '');
   if (value.replace(/\D/g, '').length < 6) {
-    failure.value = { code: 'INVALID_PHONE', extras: {} };
+    failure.value = apiFailure('INVALID_PHONE');
     return;
   }
   failure.value = null;
   const { data, error } = await execute({ input: { phone: value, country: country.value || undefined, locale: locale.value } });
   if (error || !data) {
-    failure.value = error ? operationFailure(error) : { code: 'generic', extras: {} };
+    failure.value = error ? operationFailure(error) : apiFailure('UNKNOWN');
     return;
   }
   emit('sent', { phone: value, country: country.value, ...data.requestPhoneOtp.challenge });

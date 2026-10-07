@@ -9,12 +9,12 @@ import { Switch } from '@/components/ui/switch';
 import { Text } from '@/components/ui/text';
 import { useMarketingEmailOptIn } from '@/features/notifications';
 import {
-  onboardingErrorMessage,
   OnboardingLayout,
   useCompleteOnboarding,
   useOnboardingNav,
   useUpdateLocation,
 } from '@/features/onboarding';
+import { errorMessage } from '@/lib/graphql';
 
 type Permission = 'unknown' | 'granted' | 'ask' | 'blocked';
 
@@ -58,17 +58,18 @@ export default function LocationStep() {
       try {
         position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
       } catch {
+        // No fix right now (indoors, services busy): fall back to the last known one.
         position = await Location.getLastKnownPositionAsync();
       }
       if (!position) return setError(t('onboarding.location.unavailable'));
       // PRO-12: the IANA zone sets the super-like day boundary.
       const timeZone = Localization.getCalendars()[0]?.timeZone ?? 'UTC';
       const saved = await updateLocation.run({ lat: position.coords.latitude, lng: position.coords.longitude, timeZone });
-      if (!saved.ok) return setError(onboardingErrorMessage(t, saved.error));
+      if (!saved.ok) return setError(errorMessage(t, 'onboarding', saved.error));
       // Best effort: a failed opt-in must not block onboarding; Settings can turn it on later.
       if (marketing) await marketingOptIn.toggle(true, 'ONBOARDING');
       const done = await complete.run();
-      if (!done.ok) return setError(onboardingErrorMessage(t, done.error));
+      if (!done.ok) return setError(errorMessage(t, 'onboarding', done.error));
       router.replace('/(tabs)/discover');
     } finally {
       setLocating(false);

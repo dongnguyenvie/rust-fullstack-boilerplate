@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { useMutation } from 'villus';
 import { UnmatchDocument } from '~/graphql/graphql';
-import { operationFailure } from '~/modules/auth/auth-errors';
-import { pushAlert } from '~/stores/alerts-store';
+import { operationFailure } from '~/modules/graphql/graphql-errors';
 
 /**
  * Unmatch after a confirm (MAT-30..32). Silent for the other member; cannot

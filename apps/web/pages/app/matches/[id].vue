@@ -4,9 +4,8 @@ import { useMutation, useQuery } from 'villus';
 import { ROUTES } from '~/config/routes';
 import { ExtendMatchDocument, MarkMatchSeenDocument, MatchDocument, ReportContext } from '~/graphql/graphql';
 import { AnalyticsEvent, track } from '~/modules/analytics/analytics';
-import { operationFailure } from '~/modules/auth/auth-errors';
+import { operationFailure } from '~/modules/graphql/graphql-errors';
 import { matchExpiry, timeLeftParts, toCard } from '~/modules/matches/matches-types';
-import { pushAlert } from '~/stores/alerts-store';
 
 definePageMeta({ layout: 'app' });
 
@@ -49,7 +48,7 @@ const itsAMatch = useItsAMatch();
 async function extendMatch() {
   const { data, error } = await extend.execute({ matchId: id.value });
   if (error || !data) {
-    const code = error ? operationFailure(error).code : 'generic';
+    const code = error ? operationFailure(error).code : 'UNKNOWN';
     pushAlert(t(code === 'EXTEND_NOT_ALLOWED' ? 'matches.expiry.notAllowed' : 'matches.expiry.failed'), { status: 'error' });
     // The match may have changed (extended by the other member, a message, or ended).
     if (code !== 'NETWORK') void query.execute();

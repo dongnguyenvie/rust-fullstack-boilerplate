@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { useClient } from 'urql';
-import { readAuthError } from '@/features/auth';
+import { fail, ok, readApiError, type Result } from '@/lib/graphql';
 import { celebrate } from '@/features/matches';
 import type { TopPicksQuery as TopPicksResult } from '@/graphql/graphql';
 import { SwipeLimitsQuery, SwipeMutation, TopPicksQuery } from './discover.graphql';
@@ -29,7 +29,7 @@ export function useTopPicks() {
     if (gen !== generation.current) return;
     if (swipeLimits.data) setLimits(swipeLimits.data.swipeLimits);
     if (!picks.data) {
-      setError(picks.error ? (readAuthError(picks.error) as DeckError) : { code: 'UNKNOWN' });
+      setError(readApiError<DeckError>(picks.error));
       return setStatus((s) => (s === 'ready' ? s : 'error'));
     }
     setError(null);
@@ -37,9 +37,9 @@ export function useTopPicks() {
     setStatus('ready');
   }, [client]);
 
-  /** Returns the refusal, or null once the swipe is stored. */
+  /** Succeeds once the swipe is stored; fails with the refusal. */
   const swipe = useCallback(
-    async (card: DeckCard, direction: Direction): Promise<DeckError | null> => {
+    async (card: DeckCard, direction: Direction): Promise<Result<void, DeckError>> => {
       const drop = (held: TopPicks | null) =>
         held && { ...held, total: Math.max(0, held.total - 1), cards: held.cards.filter((c) => c.userId !== card.userId) };
       setData(drop);
@@ -49,12 +49,12 @@ export function useTopPicks() {
       if (result) {
         setLimits(result.swipe.limits);
         if (result.swipe.match) celebrate(result.swipe.match);
-        return null;
+        return ok();
       }
-      const err: DeckError = failure ? (readAuthError(failure) as DeckError) : { code: 'UNKNOWN' };
+      const err = readApiError<DeckError>(failure);
       // Already swiped elsewhere or no longer a candidate: the pick stays gone.
       if (err.code !== 'ALREADY_SWIPED' && err.code !== 'NOT_FOUND') void refresh();
-      return err;
+      return fail(err);
     },
     [client, refresh],
   );

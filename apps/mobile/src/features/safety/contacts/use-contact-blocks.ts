@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import { useClient } from 'urql';
 import * as Contacts from 'expo-contacts/legacy';
 import { getLocales } from 'expo-localization';
-import { readAuthError, type AuthError } from '@/features/auth';
+import { fail, ok, readApiError, type Result } from '@/lib/graphql';
 import {
   ContactBlockConfigQuery,
   ContactBlocksQuery,
@@ -35,13 +35,13 @@ export function useSyncContactBlocks() {
   const [fetching, setFetching] = useState(false);
 
   const sync = useCallback(
-    async (picked: Contacts.ExistingContact[]): Promise<{ error: AuthError | null; truncated: boolean }> => {
+    async (picked: Contacts.ExistingContact[]): Promise<Result<{ truncated: boolean }>> => {
       setFetching(true);
       try {
         const region = getLocales()[0]?.regionCode ?? undefined;
         for (let attempt = 0; attempt < 2; attempt++) {
           const config = await client.query(ContactBlockConfigQuery, {}, { requestPolicy: 'network-only' }).toPromise();
-          if (!config.data) return { error: config.error ? readAuthError(config.error) : { code: 'UNKNOWN' }, truncated: false };
+          if (!config.data) return fail(readApiError(config.error));
           const { pepper, pepperVersion, maxHashes } = config.data.contactBlockConfig;
           const all = await hashContacts(picked, pepper, region ?? undefined);
           const hashes = all.slice(0, maxHashes);
@@ -50,12 +50,12 @@ export function useSyncContactBlocks() {
             .toPromise();
           if (data) {
             await client.query(ContactBlocksQuery, {}, { requestPolicy: 'network-only' }).toPromise();
-            return { error: null, truncated: all.length > hashes.length };
+            return ok({ truncated: all.length > hashes.length });
           }
-          const err = error ? readAuthError(error) : { code: 'UNKNOWN' };
-          if (err.code !== 'PEPPER_OUTDATED' || attempt === 1) return { error: err, truncated: false };
+          const err = readApiError(error);
+          if (err.code !== 'PEPPER_OUTDATED' || attempt === 1) return fail(err);
         }
-        return { error: { code: 'UNKNOWN' }, truncated: false };
+        return fail({ code: 'UNKNOWN' });
       } finally {
         setFetching(false);
       }
@@ -63,13 +63,13 @@ export function useSyncContactBlocks() {
     [client],
   );
 
-  const removeAll = useCallback(async (): Promise<AuthError | null> => {
+  const removeAll = useCallback(async (): Promise<Result> => {
     setFetching(true);
     const { data, error } = await client.mutation(RemoveAllContactBlocksMutation, {}).toPromise();
     setFetching(false);
-    if (!data?.removeAllContactBlocks) return error ? readAuthError(error) : { code: 'UNKNOWN' };
+    if (!data?.removeAllContactBlocks) return fail(readApiError(error));
     await client.query(ContactBlocksQuery, {}, { requestPolicy: 'network-only' }).toPromise();
-    return null;
+    return ok();
   }, [client]);
 
   return { sync, removeAll, fetching };

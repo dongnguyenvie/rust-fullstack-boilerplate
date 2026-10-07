@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Pause, Play } from 'lucide-vue-next';
+import { ignoreError } from '~/modules/analytics/report-error';
 import { SIGNED_URL_FRESH_MS, VOICE_WAVEFORM_SAMPLES } from '../chat-types';
 import { claimPlayback, formatVoiceTime, releasePlayback } from '../voice-playback';
 
@@ -80,7 +81,7 @@ function toggle() {
   if (!audio && !props.url.startsWith('blob:') && Date.now() - urlAt > SIGNED_URL_FRESH_MS && !awaitingFresh) return askFresh();
   audio ??= load(props.url);
   if (playing.value) audio.pause();
-  else void audio.play().catch(() => {});
+  else void audio.play().catch(ignoreError('a pause or the next play() interrupts the pending one'));
 }
 
 // A refreshed signed URL (or the server copy replacing my local one) starts over.

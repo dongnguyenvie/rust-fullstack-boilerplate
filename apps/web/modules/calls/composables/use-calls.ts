@@ -19,11 +19,12 @@ import {
   type SetVideoCallsMutation,
   type StartCallMutation,
 } from '~/graphql/graphql';
-import { operationFailure } from '~/modules/auth/auth-errors';
+import { reportError } from '~/modules/analytics/report-error';
 import { useApiConfig } from '~/modules/graphql/composables/use-api-config';
+import { apiFailure, operationFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
 import { deviceHeaders } from '~/modules/session/device';
 import { useSessionStore } from '~/modules/session/session-store';
-import { CALL_NOTICE_MS, START_ERRORS, type CallItem, type CallJoin, type CallNotice, type CallSession } from '../call-types';
+import { CALL_NOTICE_MS, type CallItem, type CallJoin, type CallNotice, type CallSession } from '../call-types';
 
 type CallEvent = CallEventsSubscription['callEvents'];
 
@@ -77,21 +78,21 @@ export function useCalls() {
   }
 
   /** CHA-109: rings the other member; the caller's screen opens with its join. */
-  async function start(conversationId: string): Promise<string | null> {
-    if (session.value && !session.value.notice) return 'calls.errors.busy';
+  async function start(conversationId: string): Promise<ApiFailure | null> {
+    if (session.value && !session.value.notice) return apiFailure('CALL_BUSY');
     const { data, error } = await client.executeMutation<StartCallMutation>({
       query: StartCallDocument,
       variables: { conversationId },
     });
-    if (error) return START_ERRORS[operationFailure(error).code] ?? 'calls.errors.generic';
-    if (!data) return 'calls.errors.generic';
+    if (error) return operationFailure(error);
+    if (!data) return apiFailure('UNKNOWN');
     const { join, ...call } = data.startCall;
     open(call, join ?? null);
     return null;
   }
 
   /** CHA-111: the first device to answer wins; a call that stopped ringing just goes. */
-  async function accept(): Promise<string | null> {
+  async function accept(): Promise<ApiFailure | null> {
     const call = incoming.value;
     if (!call) return null;
     incoming.value = null;
@@ -99,9 +100,10 @@ export function useCalls() {
       query: AnswerCallDocument,
       variables: { callId: call.id },
     });
-    if (error || !data) return error && operationFailure(error).code === 'NETWORK' ? 'calls.errors.network' : 'calls.errors.gone';
+    // Anything but a lost connection means it stopped ringing: `CALL_ENDED` is the client's code for that.
+    if (error || !data) return error && operationFailure(error).code === 'NETWORK' ? apiFailure('NETWORK') : apiFailure('CALL_ENDED');
     const { join, ...answered } = data.answerCall;
-    if (answered.status !== CallStatus.ONGOING || !join) return 'calls.errors.gone';
+    if (answered.status !== CallStatus.ONGOING || !join) return apiFailure('CALL_ENDED');
     open(answered, join);
     return null;
   }
@@ -175,13 +177,13 @@ export function useCalls() {
     if (data?.keepCallAlive === false) finish(current.call.id, 'ended');
   }
 
-  /** CHA-100: resolves to an error key when it did not work. */
-  async function setVideoCalls(conversationId: string, enabled: boolean): Promise<string | null> {
+  /** CHA-100: resolves to a failure when it did not work (`VIDEO_CALLS_UNCHANGED` unless the connection was lost). */
+  async function setVideoCalls(conversationId: string, enabled: boolean): Promise<ApiFailure | null> {
     const { data, error } = await client.executeMutation<SetVideoCallsMutation>({
       query: SetVideoCallsDocument,
       variables: { conversationId, enabled },
     });
-    if (error || !data) return error && operationFailure(error).code === 'NETWORK' ? 'calls.errors.network' : 'calls.errors.switchFailed';
+    if (error || !data) return error && operationFailure(error).code === 'NETWORK' ? apiFailure('NETWORK') : apiFailure('VIDEO_CALLS_UNCHANGED');
     inbox.applyVideoCalls(conversationId, data.setVideoCalls);
     return null;
   }
@@ -224,8 +226,13 @@ export function useCalls() {
    */
   async function sync() {
     const watched = session.value && !session.value.notice ? session.value.call.id : null;
-    const { data } = await client.executeQuery<ActiveCallQuery>({ query: ActiveCallDocument, cachePolicy: 'network-only' });
-    if (!data) return;
+    const { data, error } = await client.executeQuery<ActiveCallQuery>({ query: ActiveCallDocument, cachePolicy: 'network-only' });
+    if (!data) {
+      // ENG-100: nothing on screen to mark stale; a lost connection resyncs on `online` / reconnect, anything else is reported.
+      const failure = operationFailure(error);
+      if (failure.code !== 'NETWORK') reportError(error ?? failure, 'calls.sync');
+      return;
+    }
     const active = data.activeCall ?? null;
     const ringing = active && !active.outgoing && active.status === CallStatus.RINGING ? active : null;
     if (incoming.value && incoming.value.id !== ringing?.id) incoming.value = null;

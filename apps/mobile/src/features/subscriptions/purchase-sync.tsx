@@ -11,8 +11,8 @@ import {
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
 import { useClient } from 'urql';
-import { readAuthError } from '@/features/auth';
-import { track } from '@/lib/observability';
+import { readApiError } from '@/lib/graphql';
+import { reportError, track } from '@/lib/observability';
 import { purchaseStore } from './purchase-store';
 import {
   VerifyAppStoreConsumableMutation,
@@ -65,7 +65,7 @@ export function PurchaseSync() {
             : await client.mutation(VerifyPlayPurchaseMutation, { productId: purchase.productId, purchaseToken: token }).toPromise();
         if (!alive) return;
         if (!data) {
-          const code = error ? readAuthError(error).code : 'UNKNOWN';
+          const code = readApiError(error).code;
           if (!silent) {
             track(AnalyticsEvent.PURCHASE_FAILED, { product_id: purchase.productId, reason: code });
             purchaseStore.set({ status: 'idle', notice: noticeFor(code) });
@@ -74,7 +74,8 @@ export function PurchaseSync() {
         }
         await finishTransaction({ purchase, isConsumable: consumable });
         purchaseStore.set({ status: 'success', notice: null });
-      } catch {
+      } catch (e) {
+        reportError(e, 'subscriptions.verify');
         if (!silent) purchaseStore.set({ status: 'idle', notice: { kind: 'error', key: 'failed' } });
       } finally {
         inFlight.delete(purchase.id);

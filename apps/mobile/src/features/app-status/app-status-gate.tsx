@@ -9,6 +9,7 @@ import { MaintenanceScreen } from './maintenance-screen';
 import { SoftUpdateBanner } from './soft-update-banner';
 import { UpdateRequiredScreen } from './update-required-screen';
 import { currentAppVersion, currentPlatform } from './version';
+import { reportError } from '@/lib/observability';
 
 /** APP-21: re-check on foreground once the last check is this old. */
 const FOREGROUND_RECHECK_MS = 15 * 60 * 1000;
@@ -86,7 +87,7 @@ export function AppStatusGate() {
 
   async function retry() {
     setRetrying(true);
-    await check().catch(() => {});
+    await check().catch((e) => reportError(e, 'appStatus.check'));
     setRetrying(false);
   }
 

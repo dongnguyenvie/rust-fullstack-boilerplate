@@ -7,10 +7,9 @@ import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
-import { callErrorKey, useSetVideoCalls, useStartCall, useVideoCalls, VideoCallBanner, VideoCallsSwitch } from '@/features/calls';
+import { useSetVideoCalls, useStartCall, useVideoCalls, VideoCallBanner, VideoCallsSwitch } from '@/features/calls';
 import {
   Avatar,
-  chatErrorKey,
   closeConversation,
   Composer,
   ConfirmSendDialog,
@@ -30,6 +29,7 @@ import {
 import { Toast, useToast } from '@/features/discover';
 import { ProfileSheet, usePalette } from '@/features/profile-card';
 import { SafetyMenu, useSafetyFlow } from '@/features/safety';
+import { errorMessage } from '@/lib/graphql';
 
 function sameDay(a: string, b: string) {
   return new Date(a).toDateString() === new Date(b).toDateString();
@@ -53,7 +53,7 @@ export default function ConversationScreen() {
   const BRAND = palette.accent;
   const toast = useToast();
   const { conversationId } = useLocalSearchParams<{ conversationId: string }>();
-  const showError = (code: string) => toast.show(t(chatErrorKey(code)));
+  const showError = (code: string) => toast.show(errorMessage(t, 'chat', { code }));
   const chat = useConversation(conversationId, showError);
   const [profileOpen, setProfileOpen] = useState(false);
   const [photo, setPhoto] = useState<string | null>(null);
@@ -62,9 +62,9 @@ export default function ConversationScreen() {
   const [gifsOpen, setGifsOpen] = useState(false);
   const [unsendId, setUnsendId] = useState<string | null>(null);
   const focused = useIsFocused();
-  const showCallError = useCallback((code: string) => toast.show(t(callErrorKey(code))), [toast.show, t]);
+  const showCallError = useCallback((code: string) => toast.show(errorMessage(t, 'calls', { code })), [toast.show, t]);
   const call = useStartCall(showCallError);
-  const setVideoCalls = useSetVideoCalls(useCallback((code: string) => toast.show(t(code === 'NETWORK' ? 'chat.errors.network' : 'calls.errors.settings')), [toast.show, t]));
+  const setVideoCalls = useSetVideoCalls(showCallError);
   const videoCalls = useVideoCalls(conversationId, chat.conversation?.videoCalls);
   const fill = (text: string) => setDraft((current) => ({ text, seq: (current?.seq ?? 0) + 1 }));
 

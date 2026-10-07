@@ -2,6 +2,7 @@
 import { AlertCircle, MoreHorizontal, Undo2, Video } from 'lucide-vue-next';
 import { CallStatus, MessageKind } from '~/graphql/graphql';
 import { formatCallDuration } from '~/modules/calls/call-types';
+import { useErrorMessage } from '~/modules/graphql/use-error-message';
 import type { ChatBubble } from '../chat-types';
 
 /**
@@ -15,6 +16,7 @@ const props = defineProps<{ bubble: ChatBubble; unsendable?: boolean }>();
 const emit = defineEmits<{ open: [url: string]; expired: [id: string]; retry: []; discard: []; unsend: [] }>();
 
 const { t, locale } = useI18n();
+const errorMessage = useErrorMessage('chat');
 const time = computed(() =>
   new Intl.DateTimeFormat(locale.value, { hour: 'numeric', minute: '2-digit' }).format(new Date(props.bubble.createdAt)),
 );
@@ -122,7 +124,7 @@ function onExpired() {
 
     <span v-if="bubble.local === 'failed'" class="mt-1 flex items-center gap-2 text-xs text-destructive">
       <AlertCircle class="size-3.5" />
-      {{ $t(bubble.errorKey ?? 'chat.errors.generic') }}
+      {{ errorMessage(bubble.errorCode ?? 'UNKNOWN') }}
       <button type="button" class="font-semibold underline" @click="emit('retry')">{{ $t('chat.retry') }}</button>
       <button type="button" class="text-muted-foreground underline" @click="emit('discard')">{{ $t('chat.discard') }}</button>
     </span>

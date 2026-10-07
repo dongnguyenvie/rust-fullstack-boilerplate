@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import QRCode from 'qrcode';
+import { reportError } from '~/modules/analytics/report-error';
 import type { AdminTotpSetup } from '../../session/admin-session-types';
 
 /** First sign-in: scan the otpauth URI (or type the secret), then confirm one code (ACC-82). */
@@ -10,7 +11,11 @@ const qr = ref<string | null>(null);
 watch(
   () => props.setup.otpauthUri,
   async (uri) => {
-    qr.value = await QRCode.toDataURL(uri, { margin: 1, width: 192 }).catch(() => null);
+    qr.value = await QRCode.toDataURL(uri, { margin: 1, width: 192 }).catch((error: unknown) => {
+      // The secret is shown as text too, so enrolment still works.
+      reportError(error, 'admin.totpQr');
+      return null;
+    });
   },
   { immediate: true },
 );

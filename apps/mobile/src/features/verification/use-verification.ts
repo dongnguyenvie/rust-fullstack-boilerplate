@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useClient, useQuery } from 'urql';
-import { readAuthError } from '@/features/auth';
+import { fail, ok, readApiError, type Result } from '@/lib/graphql';
 import { preparePhoto, putWithProgress, readFile, type LocalImage } from '@/features/photos';
 import type { VerificationPose } from '@/graphql/graphql';
 import {
@@ -13,9 +13,6 @@ import {
 const CONTENT_TYPE = 'image/jpeg';
 
 export type VerificationStart = { id: string; pose: VerificationPose };
-
-/** `{ code }` is an API error (`verification.errors.<code>`) or `UNKNOWN`. */
-export type VerificationResult<T> = { ok: true; value: T } | { ok: false; code: string };
 
 /** MOD-63: the member's verification state; refetched on demand. */
 export function useMyVerification() {
@@ -33,14 +30,13 @@ export function useVerificationFlow() {
   const client = useClient();
   const [progress, setProgress] = useState(0);
 
-  const start = useCallback(async (): Promise<VerificationResult<VerificationStart>> => {
+  const start = useCallback(async (): Promise<Result<VerificationStart>> => {
     const { data, error } = await client.mutation(StartVerificationMutation, {}).toPromise();
-    if (data?.startVerification) return { ok: true, value: data.startVerification };
-    return { ok: false, code: error ? readAuthError(error).code : 'UNKNOWN' };
+    return data?.startVerification ? ok(data.startVerification) : fail(readApiError(error));
   }, [client]);
 
   const send = useCallback(
-    async (requestId: string, image: LocalImage): Promise<VerificationResult<true>> => {
+    async (requestId: string, image: LocalImage): Promise<Result> => {
       try {
         setProgress(0);
         const prepared = await preparePhoto(image); // JPEG, EXIF dropped.
@@ -48,13 +44,13 @@ export function useVerificationFlow() {
         const created = await client
           .mutation(CreateVerificationUploadMutation, { input: { requestId, contentType: CONTENT_TYPE, sizeBytes: blob.size } })
           .toPromise();
-        if (!created.data) return { ok: false, code: created.error ? readAuthError(created.error).code : 'UNKNOWN' };
+        if (!created.data) return fail(readApiError(created.error));
         await putWithProgress(created.data.createVerificationUpload.uploadUrl, blob, CONTENT_TYPE, setProgress);
         const submitted = await client.mutation(SubmitVerificationMutation, { requestId }).toPromise();
-        if (!submitted.data) return { ok: false, code: submitted.error ? readAuthError(submitted.error).code : 'UNKNOWN' };
-        return { ok: true, value: true };
+        if (!submitted.data) return fail(readApiError(submitted.error));
+        return ok();
       } catch {
-        return { ok: false, code: 'NETWORK' };
+        return fail({ code: 'NETWORK' });
       }
     },
     [client],

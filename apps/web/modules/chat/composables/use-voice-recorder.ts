@@ -1,3 +1,4 @@
+import { ignoreError } from '~/modules/analytics/report-error';
 import { VOICE_MAX_MS, VOICE_MIN_MS, VOICE_WAVEFORM_SAMPLES, type VoiceNote } from '../chat-types';
 
 /** How often the analyser is read while recording. */
@@ -64,7 +65,7 @@ export function useVoiceRecorder(options: { onAutoStop: (note: VoiceNote | null)
     stopTimer = null;
     stream?.getTracks().forEach((track) => track.stop());
     stream = null;
-    void audioContext?.close().catch(() => {});
+    void audioContext?.close().catch(ignoreError('the context may already be closed'));
     audioContext = null;
     recorder = null;
     recording.value = false;

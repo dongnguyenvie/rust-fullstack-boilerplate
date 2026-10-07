@@ -7,12 +7,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
+import { errorMessage } from '@/lib/graphql';
 import { BottomSheet } from './bottom-sheet';
 import { usePassport, usePlaceSearch, type Place } from './use-passport';
 
 const BRAND = '#7C4DFF';
 const ICON = '#7A718B';
-const PASSPORT_ERRORS = new Set(['ENTITLEMENT_REQUIRED', 'PLACE_NOT_FOUND', 'ONBOARDING_REQUIRED', 'RATE_LIMITED', 'NETWORK']);
 
 /**
  * DIS-116: the Passport picker (modal over Discover). Search a city, or pick a
@@ -32,14 +32,14 @@ export function PassportScreen() {
 
   async function apply(placeId: string | null) {
     setError(null);
-    const failure = await save(placeId);
+    const result = await save(placeId);
     setPicked(null);
-    if (!failure) return router.back();
-    if (failure.code === 'ENTITLEMENT_REQUIRED') {
+    if (result.ok) return router.back();
+    if (result.error.code === 'ENTITLEMENT_REQUIRED') {
       router.back();
       return router.push({ pathname: '/paywall', params: { entry: 'passport', tier: 'PLUS' } });
     }
-    setError(t(`discover.passport.errors.${PASSPORT_ERRORS.has(failure.code) ? failure.code : 'UNKNOWN'}`));
+    setError(errorMessage(t, 'discover.passport', result.error));
   }
 
   return (

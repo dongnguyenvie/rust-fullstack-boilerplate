@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useClient } from 'urql';
-import { readAuthError } from '@/features/auth';
+import { fail, ok, readApiError, type Result } from '@/lib/graphql';
 import type { MyInviteQuery as MyInviteResult } from '@/graphql/graphql';
 import { ApplyInviteCodeMutation, MyInviteQuery } from './subscriptions.graphql';
 
@@ -11,7 +11,6 @@ export function useInvite() {
   const client = useClient();
   const [invite, setInvite] = useState<MyInvite | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
-  const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const refresh = useCallback(async () => {
@@ -29,17 +28,13 @@ export function useInvite() {
   }, [refresh]);
 
   const apply = useCallback(
-    async (code: string): Promise<boolean> => {
+    async (code: string): Promise<Result> => {
       setBusy(true);
-      setError(null);
       try {
-        const { data, error: failure } = await client.mutation(ApplyInviteCodeMutation, { code }).toPromise();
-        if (!data) {
-          setError(failure ? readAuthError(failure).code : 'UNKNOWN');
-          return false;
-        }
+        const { data, error } = await client.mutation(ApplyInviteCodeMutation, { code }).toPromise();
+        if (!data) return fail(readApiError(error));
         setInvite(data.applyInviteCode);
-        return true;
+        return ok();
       } finally {
         setBusy(false);
       }
@@ -47,5 +42,5 @@ export function useInvite() {
     [client],
   );
 
-  return { invite, status, error, busy, refresh, apply };
+  return { invite, status, busy, refresh, apply };
 }

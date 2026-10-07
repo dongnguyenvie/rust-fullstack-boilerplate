@@ -17,13 +17,13 @@ import { Text } from '@/components/ui/text';
 import {
   ageOn,
   birthdayPickerRange,
-  onboardingErrorMessage,
   OnboardingLayout,
   toCalendarDate,
   useConfirmBirthday,
   useOnboardingNav,
   useOnboardingState,
 } from '@/features/onboarding';
+import { errorMessage } from '@/lib/graphql';
 
 const RANGE = birthdayPickerRange();
 
@@ -61,7 +61,7 @@ export default function BirthdayStep() {
     if (result.ok) return goNext();
     // P1.2: the API has deleted the account; nothing else is possible.
     if (result.error.code === 'UNDERAGE') return router.replace('/(onboarding)/underage');
-    setError(onboardingErrorMessage(t, result.error));
+    setError(errorMessage(t, 'onboarding', result.error));
   }
 
   return (

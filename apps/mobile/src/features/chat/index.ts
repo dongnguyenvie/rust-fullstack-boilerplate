@@ -1,5 +1,4 @@
 export { ChatEvents } from './chat-events';
-export { chatErrorKey } from './errors';
 export { Composer, type ComposerDraft } from './composer';
 export { ConfirmSendDialog } from './confirm-send-dialog';
 export { Avatar, ConversationRow, ConversationRowSkeleton } from './conversation-row';

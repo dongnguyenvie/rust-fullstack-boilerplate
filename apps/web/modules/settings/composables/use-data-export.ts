@@ -5,7 +5,7 @@ import {
   RequestDataExportDocument,
   type MyDataExportQuery,
 } from '~/graphql/graphql';
-import { operationFailure } from '~/modules/auth/auth-errors';
+import { operationFailure } from '~/modules/graphql/graphql-errors';
 
 /**
  * Settings → Download my data (ACC-140..145): the latest export with its status, a request (one per
@@ -36,7 +36,7 @@ export function useDataExport() {
     errorCode.value = null;
     const { data, error } = await request.execute();
     if (error || !data) {
-      errorCode.value = error ? operationFailure(error).code : 'generic';
+      errorCode.value = error ? operationFailure(error).code : 'UNKNOWN';
       return;
     }
     latest.value = data.requestDataExport;
@@ -48,7 +48,7 @@ export function useDataExport() {
     errorCode.value = null;
     const { data, error } = await download.execute({ id: latest.value.id });
     if (error || !data) {
-      errorCode.value = error ? operationFailure(error).code : 'generic';
+      errorCode.value = error ? operationFailure(error).code : 'UNKNOWN';
       // Expired meanwhile: show the new state.
       await load();
       return;

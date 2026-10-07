@@ -79,6 +79,7 @@ const likesImage = computed(() => {
           >
             {{ $t('matches.loadMore') }}
           </Button>
+          <SharedInlineError v-if="matches.loadMoreError.value" :failure="matches.loadMoreError.value" @retry="matches.loadMore" />
         </TabsContent>
 
         <TabsContent v-else value="messages" class="mt-0">

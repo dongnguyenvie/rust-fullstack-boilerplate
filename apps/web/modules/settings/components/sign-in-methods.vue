@@ -3,11 +3,11 @@ import { Apple, Mail, Phone } from 'lucide-vue-next';
 import { useMutation } from 'villus';
 import { AuthProvider, FacebookTokenKind, LinkAppleIdentityDocument, LinkFacebookIdentityDocument, LinkGoogleIdentityDocument } from '~/graphql/graphql';
 import { isAppleCancel, signInWithAppleJs } from '~/modules/auth/apple-sign-in';
-import { operationFailure } from '~/modules/auth/auth-errors';
 import { isFacebookCancel, loadFacebookSdk, loginWithFacebookJs } from '~/modules/auth/facebook-login';
 import { renderGoogleButton } from '~/modules/auth/google-identity';
+import { operationFailure } from '~/modules/graphql/graphql-errors';
+import { useErrorMessage } from '~/modules/graphql/use-error-message';
 import type { AccountSettingsState } from '../composables/use-account-settings';
-import { settingsErrorKey } from '../settings-errors';
 
 /**
  * ACC-20..22, ACC-106: the linked identities with Unlink (refused for the last
@@ -17,7 +17,8 @@ import { settingsErrorKey } from '../settings-errors';
 const props = defineProps<{ state: AccountSettingsState }>();
 const emit = defineEmits<{ addEmail: []; addPhone: [] }>();
 
-const { t, te, locale } = useI18n();
+const { t, locale } = useI18n();
+const settingsError = useErrorMessage('settings');
 const config = useRuntimeConfig().public;
 const googleClientId = String(config.googleClientId || '');
 const facebookAppId = String(config.facebookAppId || '');
@@ -29,7 +30,7 @@ const linked = (provider: AuthProvider) => identities.value.find((identity) => i
 const linkError = ref<string | null>(null);
 const message = computed(() => {
   const code = linkError.value ?? props.state.errorCode.value;
-  return code ? t(settingsErrorKey(code, te)) : null;
+  return settingsError(code);
 });
 
 const linkGoogle = useMutation(LinkGoogleIdentityDocument);

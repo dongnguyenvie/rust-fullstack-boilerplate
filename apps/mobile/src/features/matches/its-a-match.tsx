@@ -11,7 +11,7 @@ import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { useQuery } from 'urql';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
-import { readAuthError } from '@/features/auth';
+import { readApiError } from '@/lib/graphql';
 import { celebrationPayload, type Celebration } from './celebrate';
 import { Confetti } from './confetti';
 import { MatchQuery, MyMainPhotoQuery } from './matches.graphql';
@@ -73,7 +73,7 @@ export function ItsAMatch({ matchId, onMessage, onClose }: { matchId: string; on
   }, [!!match]);
 
   if (!match) {
-    const gone = fetched.error && readAuthError(fetched.error).code === 'NOT_FOUND';
+    const gone = fetched.error && readApiError(fetched.error).code === 'NOT_FOUND';
     return (
       <SafeAreaView className="flex-1 items-center justify-center gap-4 bg-plum-900 px-8">
         <Backdrop />

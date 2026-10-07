@@ -9,7 +9,8 @@ import { OtpInput } from '@/features/auth';
 import { Text } from '@/components/ui/text';
 import { nationalDigits, PhoneField, usePhoneCountries } from '@/features/auth';
 import type { Locale } from '@/features/i18n';
-import { settingsErrorMessage, usePhoneChange, useSettingsMe } from '@/features/settings';
+import { usePhoneChange, useSettingsMe } from '@/features/settings';
+import { errorMessage } from '@/lib/graphql';
 
 const CODE_LENGTH = OTP.codeLength;
 
@@ -40,17 +41,17 @@ export default function ChangePhoneScreen() {
     setError(null);
     if (phone.replace(/\D/g, '').length < 6) return setError(t('auth.errors.INVALID_PHONE'));
     const result = await request(phone, country.code, i18n.language as Locale);
-    if (!result.ok) return setError(settingsErrorMessage(t, result.error));
+    if (!result.ok) return setError(errorMessage(t, ['settings', 'auth'], result.error));
     setSent(true);
     setCode('');
-    setResendAt(new Date(result.resendAvailableAt).getTime());
+    setResendAt(new Date(result.value.resendAvailableAt).getTime());
     setNow(Date.now());
   }
 
   async function submit(digits: string) {
     setError(null);
     const result = await confirm(digits);
-    if (!result.ok) return setError(settingsErrorMessage(t, result.error));
+    if (!result.ok) return setError(errorMessage(t, ['settings', 'auth'], result.error));
     router.back();
   }
 

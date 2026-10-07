@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { errorMessage } from '@/lib/graphql';
 import { memberBlocked } from './blocked';
 import { BlockDialog } from './block-dialog';
-import { safetyErrorMessage } from './errors';
+
 import { ReportSheet } from './report-sheet';
 import { useBlockUser, type SafetyTarget } from './use-safety';
 
@@ -21,8 +22,8 @@ export function useSafetyFlow({ onDone, onError }: { onDone: (target: SafetyTarg
     const target = blocking;
     setBlocking(null);
     if (!target) return;
-    const error = await block(target);
-    if (error) return onError(safetyErrorMessage(t, error));
+    const result = await block(target);
+    if (!result.ok) return onError(errorMessage(t, 'safety', result.error));
     onDone(target);
   }
 

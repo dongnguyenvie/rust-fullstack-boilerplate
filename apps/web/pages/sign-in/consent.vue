@@ -2,10 +2,10 @@
 import { useMutation } from 'villus';
 import { ROUTES } from '~/config/routes';
 import { AcceptConsentDocument } from '~/graphql/graphql';
-import { isAuthFailure, operationFailure, type AuthFailure } from '~/modules/auth/auth-errors';
 import { nextMemberRoute, safeRedirect } from '~/modules/auth/auth-redirect';
 import { useAuthFailureMessage } from '~/modules/auth/composables/use-auth-failure-message';
 import { useCurrentConsent } from '~/modules/auth/consent';
+import { apiFailure, isApiFailure, operationFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
 import { useSessionStore } from '~/modules/session/session-store';
 
 /** ACC-27: an existing member accepts new Terms / Privacy versions before anything else. */
@@ -22,7 +22,7 @@ const { execute, isFetching } = useMutation(AcceptConsentDocument);
 
 const terms = ref(false);
 const privacy = ref(false);
-const failure = ref<AuthFailure | null>(null);
+const failure = ref<ApiFailure | null>(null);
 const message = useAuthFailureMessage(failure);
 
 async function accept() {
@@ -34,7 +34,7 @@ async function accept() {
     const { error } = await execute({ input });
     if (error) throw operationFailure(error);
   } catch (error) {
-    failure.value = isAuthFailure(error) ? error : { code: 'generic', extras: {} };
+    failure.value = isApiFailure(error) ? error : apiFailure('UNKNOWN');
     return;
   }
   store.$patch({ needsConsent: false });

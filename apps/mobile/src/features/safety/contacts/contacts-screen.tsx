@@ -9,8 +9,10 @@ import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
 import { Toast, useToast } from '@/features/discover';
 import { SettingsSection } from '@/features/settings';
+import { errorMessage } from '@/lib/graphql';
 import { ContactBlocksQuery } from './contacts.graphql';
 import { loadContacts, requestContactsAccess, useSyncContactBlocks } from './use-contact-blocks';
+import { reportError } from '@/lib/observability';
 
 const BRAND = '#7444C0';
 
@@ -45,8 +47,9 @@ export function ContactBlocksScreen() {
       setContacts(await loadContacts());
       setSelected(new Set());
       setSearch('');
-    } catch {
-      toast.show(t('safety.contacts.errors.generic'));
+    } catch (e) {
+      reportError(e, 'safety.contacts');
+      toast.show(t('errors.unknown'));
     } finally {
       setLoading(false);
     }
@@ -54,14 +57,14 @@ export function ContactBlocksScreen() {
 
   async function confirm() {
     const picked = (contacts ?? []).filter((c) => c.id && selected.has(c.id));
-    const { error, truncated } = await sync(picked);
-    if (error) {
-      toast.show(t(error.code === 'NETWORK' ? 'safety.contacts.errors.NETWORK' : 'safety.contacts.errors.generic'));
+    const result = await sync(picked);
+    if (!result.ok) {
+      toast.show(errorMessage(t, 'safety', result.error));
       return;
     }
     setContacts(null);
     refetch({ requestPolicy: 'network-only' });
-    toast.show(t(truncated ? 'safety.contacts.savedTruncated' : 'safety.contacts.saved'));
+    toast.show(t(result.value.truncated ? 'safety.contacts.savedTruncated' : 'safety.contacts.saved'));
   }
 
   function askRemoveAll() {
@@ -71,8 +74,8 @@ export function ContactBlocksScreen() {
         text: t('safety.contacts.removeAll'),
         style: 'destructive',
         onPress: async () => {
-          const error = await removeAll();
-          if (error) toast.show(t('safety.contacts.errors.generic'));
+          const result = await removeAll();
+          if (!result.ok) toast.show(errorMessage(t, 'safety', result.error));
           else refetch({ requestPolicy: 'network-only' });
         },
       },

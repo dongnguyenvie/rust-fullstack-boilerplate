@@ -18,6 +18,7 @@ export async function fetchMaintenance(): Promise<MaintenanceState | null> {
     const { appStatus } = await publicQuery(PublicAppStatusDocument, { platform: DevicePlatform.WEB, version: '0.0.0' });
     return appStatus.maintenance.enabled ? appStatus.maintenance : null;
   } catch {
+    // Unreachable API: the page renders as usual; maintenance is also caught on the next request.
     return null;
   }
 }

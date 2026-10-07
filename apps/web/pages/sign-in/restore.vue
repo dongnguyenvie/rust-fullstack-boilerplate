@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { ROUTES } from '~/config/routes';
-import { isAuthFailure, signInFailure, type AuthFailure } from '~/modules/auth/auth-errors';
+import { signInFailure } from '~/modules/auth/auth-errors';
 import { nextMemberRoute } from '~/modules/auth/auth-redirect';
 import { useAuthFailureMessage } from '~/modules/auth/composables/use-auth-failure-message';
 import { usePendingRestore } from '~/modules/auth/composables/use-pending-restore';
+import { isApiFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
 import { useSessionStore } from '~/modules/session/session-store';
 
 /**
@@ -19,7 +20,7 @@ useHead({ title: () => `${t('auth.restore.title')} · ${t('brand.name')}` });
 const pendingRestore = usePendingRestore();
 const { signIn } = useSession();
 const pending = ref(false);
-const failure = ref<AuthFailure | null>(null);
+const failure = ref<ApiFailure | null>(null);
 const message = useAuthFailureMessage(failure);
 
 const purgeDate = computed(() => {
@@ -39,7 +40,7 @@ async function restore() {
   try {
     await signIn('restore', { restoreToken });
   } catch (error) {
-    failure.value = isAuthFailure(error) ? error : signInFailure(error);
+    failure.value = isApiFailure(error) ? error : signInFailure(error);
     return;
   } finally {
     pending.value = false;

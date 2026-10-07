@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { ImagePlus, Mic, SendHorizontal, X } from 'lucide-vue-next';
-import { pushAlert } from '~/stores/alerts-store';
 import { TEXT_MAX, VOICE_MIN_MS, type ChatGif, type VoiceNote } from '../chat-types';
 import { formatVoiceTime } from '../voice-playback';
 

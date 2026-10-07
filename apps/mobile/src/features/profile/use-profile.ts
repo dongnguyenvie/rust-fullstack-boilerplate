@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useClient, useQuery, type CombinedError } from 'urql';
-import { readAuthError, type AuthError } from '@/features/auth';
+import { fail, ok, readApiError, type ApiError, type Result } from '@/lib/graphql';
 import type { DiscoverySettingsFieldsFragment, UpdateDiscoverySettingsInput, UpdateProfileInput } from '@/graphql/graphql';
 import { ageOn } from '@/features/onboarding';
 import type { CardProfile } from '@/features/profile-card';
@@ -15,11 +15,11 @@ import {
 } from './profile.graphql';
 
 /** API error with the `field` the profile rules report (PRO-38a, PRO-74). */
-export type ProfileError = AuthError & { field?: string; rule?: string };
+export type ProfileError = ApiError & { field?: string; rule?: string };
 
-export type Result = { ok: true } | { ok: false; error: ProfileError };
+type ProfileResult = Result<void, ProfileError>;
 
-const toError = (error: CombinedError | undefined): ProfileError => (error ? readAuthError(error) : { code: 'UNKNOWN' });
+const toError = (error: CombinedError | undefined) => readApiError<ProfileError>(error);
 
 /** Age from a `YYYY-MM-DD` birthday, on today's date (P1.1). */
 export function ageFromBirthday(birthday: string | null | undefined): number | null {
@@ -57,11 +57,11 @@ export function useCardPreview() {
 export function useUpdateProfile() {
   const client = useClient();
   const [saving, setSaving] = useState(false);
-  async function save(input: UpdateProfileInput): Promise<Result> {
+  async function save(input: UpdateProfileInput): Promise<ProfileResult> {
     setSaving(true);
     try {
       const { data, error } = await client.mutation(UpdateProfileMutation, { input }).toPromise();
-      return data ? { ok: true } : { ok: false, error: toError(error) };
+      return data ? ok() : fail(toError(error));
     } finally {
       setSaving(false);
     }
@@ -73,13 +73,13 @@ export function useUpdateProfile() {
 export function usePauseProfile() {
   const client = useClient();
   const [pending, setPending] = useState(false);
-  async function setPaused(paused: boolean): Promise<Result> {
+  async function setPaused(paused: boolean): Promise<ProfileResult> {
     setPending(true);
     try {
       const { data, error } = paused
         ? await client.mutation(PauseProfileMutation, {}).toPromise()
         : await client.mutation(ResumeProfileMutation, {}).toPromise();
-      return data ? { ok: true } : { ok: false, error: toError(error) };
+      return data ? ok() : fail(toError(error));
     } finally {
       setPending(false);
     }
@@ -94,11 +94,11 @@ export function useDiscoverySettings() {
   const client = useClient();
   const [{ data, fetching, error }, refetch] = useQuery({ query: MyDiscoverySettingsQuery, requestPolicy: 'cache-and-network' });
   const [saving, setSaving] = useState(false);
-  async function save(input: UpdateDiscoverySettingsInput): Promise<Result> {
+  async function save(input: UpdateDiscoverySettingsInput): Promise<ProfileResult> {
     setSaving(true);
     try {
       const result = await client.mutation(UpdateDiscoverySettingsMutation, { input }).toPromise();
-      return result.data ? { ok: true } : { ok: false, error: toError(result.error) };
+      return result.data ? ok() : fail(toError(result.error));
     } finally {
       setSaving(false);
     }

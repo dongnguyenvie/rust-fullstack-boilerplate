@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { Loader2, Music, X } from 'lucide-vue-next';
+import { useErrorMessage } from '~/modules/graphql/use-error-message';
 import { useSpotify } from '../composables/use-spotify';
 
 /**
  * PRO-166: the Edit profile "Spotify" section: Connect, or the top artists, the
  * anthem picker and Disconnect. Every action applies at once.
  */
-const { t, te } = useI18n();
+const { t } = useI18n();
+const spotifyError = useErrorMessage('profile.spotify');
 const state = useSpotify();
 const pickerOpen = ref(false);
 const disconnectOpen = ref(false);
@@ -17,10 +19,7 @@ const spotify = computed(() => state.spotify.value);
 const artists = computed(() => spotify.value?.topArtists.slice(0, 6) ?? []);
 
 const errorMessage = computed(() => {
-  const code = state.lastError.value;
-  if (!code) return null;
-  const key = `profile.spotify.errors.${code}`;
-  return t(te(key) ? key : 'profile.spotify.errors.generic');
+  return spotifyError(state.lastError.value);
 });
 
 async function pickAnthem(trackId: string) {

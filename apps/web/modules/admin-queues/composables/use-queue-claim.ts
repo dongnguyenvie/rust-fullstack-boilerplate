@@ -22,7 +22,7 @@ export function useQueueClaim(type: QueueItemType, id: MaybeRefOrGetter<string |
     if (itemId !== toValue(id)) return;
     if (result.error) {
       claim.value = null;
-      heldBy.value = result.error.code === 'CLAIMED' ? ((result.error.extensions.claim as QueueClaimFieldsFragment | null) ?? null) : null;
+      heldBy.value = result.error.code === 'CLAIMED' ? ((result.error.extras.claim as QueueClaimFieldsFragment | null) ?? null) : null;
       error.value = result.error.code === 'CLAIMED' ? null : result.error;
       return;
     }

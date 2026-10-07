@@ -116,6 +116,7 @@ export function DeckLocationRequired({ onSaved }: { onSaved: () => void }) {
       try {
         position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
       } catch {
+        // No fix right now (indoors, services busy): fall back to the last known one.
         position = await Location.getLastKnownPositionAsync();
       }
       if (!position) return setError(t('discover.location.unavailable'));

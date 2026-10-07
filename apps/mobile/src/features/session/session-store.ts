@@ -46,6 +46,7 @@ function readExpiry(token: string): number | null {
     const payload = JSON.parse(atob(part.padEnd(Math.ceil(part.length / 4) * 4, '=')));
     return typeof payload.exp === 'number' ? payload.exp * 1000 : null;
   } catch {
+    // Not a JWT: treated as no expiry known.
     return null;
   }
 }
@@ -54,6 +55,7 @@ function readSnapshot(raw: string): MemberSnapshot | null {
   try {
     return JSON.parse(raw) as MemberSnapshot;
   } catch {
+    // A corrupt snapshot is the same as none.
     return null;
   }
 }

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import QRCode from 'qrcode';
+import { reportError } from '~/modules/analytics/report-error';
 
 /** A QR code for a store link, drawn in the browser as an SVG data URL. */
 const props = defineProps<{ url: string; label: string }>();
@@ -9,7 +10,8 @@ watchEffect(async () => {
   if (!import.meta.client) return;
   try {
     src.value = await QRCode.toDataURL(props.url, { margin: 1, width: 144, errorCorrectionLevel: 'M' });
-  } catch {
+  } catch (error) {
+    reportError(error, 'subscriptions.storeQr');
     src.value = '';
   }
 });

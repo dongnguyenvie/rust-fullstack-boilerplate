@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { DataExportStatus } from '~/graphql/graphql';
-import { settingsErrorKey } from '~/modules/settings/settings-errors';
+import { useErrorMessage } from '~/modules/graphql/use-error-message';
 import { useDataExport } from '~/modules/settings/composables/use-data-export';
 
 /** ACC-145: "Download my data" with the status of the latest export. */
-const { locale, t, te } = useI18n();
+const { locale } = useI18n();
+const settingsError = useErrorMessage('settings');
 const state = useDataExport();
 const format = computed(() => new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeStyle: 'short' }));
 const when = (value: string | null | undefined) => (value ? format.value.format(new Date(value)) : '');
@@ -19,10 +20,7 @@ const status = computed(() => {
   return row.status;
 });
 const canRequest = computed(() => status.value !== DataExportStatus.PENDING);
-const errorMessage = computed(() => {
-  const code = state.errorCode.value;
-  return code ? t(settingsErrorKey(code, te)) : null;
-});
+const errorMessage = computed(() => settingsError(state.errorCode.value));
 </script>
 
 <template>

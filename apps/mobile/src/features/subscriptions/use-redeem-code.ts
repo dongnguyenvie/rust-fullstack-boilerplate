@@ -2,8 +2,9 @@ import { openRedeemOfferCode } from 'expo-iap';
 import { useCallback, useState } from 'react';
 import { Linking, Platform } from 'react-native';
 import { useClient } from 'urql';
-import { readAuthError } from '@/features/auth';
+import { fail, ok, readApiError, type Result } from '@/lib/graphql';
 import { RedeemPromoCodeMutation } from './subscriptions.graphql';
+import { ignoreError, reportError } from '@/lib/observability';
 
 /** Where Play promo codes are redeemed; the code can be typed there (SUB-27). */
 const PLAY_REDEEM_URL = 'https://play.google.com/redeem';
@@ -15,26 +16,21 @@ const PLAY_REDEEM_URL = 'https://play.google.com/redeem';
 export function useRedeemCode(onRedeemed: () => void) {
   const client = useClient();
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   const openStoreSheet = useCallback(async () => {
-    if (Platform.OS === 'ios') await openRedeemOfferCode().catch(() => undefined);
-    else await Linking.openURL(PLAY_REDEEM_URL).catch(() => undefined);
+    if (Platform.OS === 'ios') await openRedeemOfferCode().catch((e) => reportError(e, 'subscriptions.redeem'));
+    else await Linking.openURL(PLAY_REDEEM_URL).catch(ignoreError('no app handles the Play link'));
   }, []);
 
-  /** Returns true when the plan was granted. `error` holds the API code otherwise. */
+  /** Succeeds when the plan was granted; fails with the API error otherwise. */
   const redeemPromo = useCallback(
-    async (code: string): Promise<boolean> => {
+    async (code: string): Promise<Result> => {
       setBusy(true);
-      setError(null);
       try {
-        const { data, error: failure } = await client.mutation(RedeemPromoCodeMutation, { code }).toPromise();
-        if (!data) {
-          setError(failure ? readAuthError(failure).code : 'UNKNOWN');
-          return false;
-        }
+        const { data, error } = await client.mutation(RedeemPromoCodeMutation, { code }).toPromise();
+        if (!data) return fail(readApiError(error));
         onRedeemed();
-        return true;
+        return ok();
       } finally {
         setBusy(false);
       }
@@ -42,5 +38,5 @@ export function useRedeemCode(onRedeemed: () => void) {
     [client, onRedeemed],
   );
 
-  return { busy, error, openStoreSheet, redeemPromo };
+  return { busy, openStoreSheet, redeemPromo };
 }

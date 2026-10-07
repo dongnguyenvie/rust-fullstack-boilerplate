@@ -1,16 +1,12 @@
 <script setup lang="ts">
+import { useErrorMessage } from '~/modules/graphql/use-error-message';
 import type { useProfilePause } from '../composables/use-profile-pause';
 
 /** PRO-60..63: pause with what it means, so nobody pauses by surprise. */
 const props = defineProps<{ state: ReturnType<typeof useProfilePause> }>();
 
-const { t, te } = useI18n();
-const errorMessage = computed(() => {
-  const code = props.state.errorCode.value;
-  if (!code) return null;
-  const key = `profile.pause.errors.${code}`;
-  return t(te(key) ? key : 'profile.pause.errors.generic');
-});
+const pauseError = useErrorMessage('profile.pause');
+const errorMessage = computed(() => pauseError(props.state.errorCode.value));
 </script>
 
 <template>

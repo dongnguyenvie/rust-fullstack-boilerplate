@@ -8,7 +8,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useThemeColors } from '@/lib/theme';
 import { Text } from '@/components/ui/text';
-import { authErrorMessage, useRequestEmailOtp } from '@/features/auth';
+import { useRequestEmailOtp } from '@/features/auth';
+import { errorMessage } from '@/lib/graphql';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -29,12 +30,12 @@ export default function EmailScreen() {
     setError(null);
     const result = await requestEmailOtp(trimmed);
     if (!result.ok) {
-      setError(authErrorMessage(t, result.error));
+      setError(errorMessage(t, 'auth', result.error));
       return;
     }
     router.push({
       pathname: '/(auth)/code',
-      params: { email: trimmed, challengeId: result.challengeId, resendAvailableAt: result.resendAvailableAt },
+      params: { email: trimmed, challengeId: result.value.challengeId, resendAvailableAt: result.value.resendAvailableAt },
     });
   }
 

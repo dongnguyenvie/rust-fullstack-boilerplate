@@ -9,14 +9,15 @@ import {
   type SpotifyTopTracksQuery,
   type SpotifyTrackFieldsFragment,
 } from '~/graphql/graphql';
-import { operationFailure } from '~/modules/auth/auth-errors';
+import { operationFailure } from '~/modules/graphql/graphql-errors';
+import { useErrorMessage } from '~/modules/graphql/use-error-message';
 
 /** PRO-162: pick the anthem from my top tracks, or search the Spotify catalog. */
 const props = defineProps<{ currentId: string | null }>();
 const emit = defineEmits<{ pick: [trackId: string] }>();
 const open = defineModel<boolean>('open', { required: true });
 
-const { t, te } = useI18n();
+const spotifyError = useErrorMessage('profile.spotify');
 const client = getActiveClient() as Client;
 const query = ref('');
 const topTracks = ref<SpotifyTrackFieldsFragment[] | null>(null);
@@ -29,9 +30,7 @@ const searching = computed(() => query.value.trim().length > 0);
 const tracks = computed(() => (searching.value ? results.value : topTracks.value) ?? []);
 
 const errorMessage = computed(() => {
-  if (!error.value) return null;
-  const key = `profile.spotify.errors.${error.value}`;
-  return t(te(key) ? key : 'profile.spotify.errors.generic');
+  return spotifyError(error.value);
 });
 
 async function loadTopTracks() {

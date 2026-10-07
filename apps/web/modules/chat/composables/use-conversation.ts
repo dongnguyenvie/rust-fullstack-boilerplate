@@ -17,7 +17,7 @@ import {
   type MessagesQuery,
   type TypingChangedSubscription,
 } from '~/graphql/graphql';
-import { operationFailure } from '~/modules/auth/auth-errors';
+import { operationFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
 import { putWithProgress } from '~/modules/photos/put-with-progress';
 import {
   CHAT_PHOTO_TYPE,
@@ -53,7 +53,8 @@ interface LocalMessage {
   voice: Omit<VoiceNote, 'blob'> | null;
   createdAt: string;
   state: 'pending' | 'failed';
-  errorKey: string | null;
+  /** The failure code (`chat.errors.<CODE>`, ENG-96) of a failed send. */
+  errorCode: string | null;
   /** CHA-60: "Send anyway" after `CONFIRM_REQUIRED`. */
   confirmed: boolean;
 }
@@ -62,23 +63,6 @@ interface LocalMessage {
 export interface ConfirmRequest {
   clientMessageId: string;
   text: string;
-}
-
-/** API codes with their own message under `chat.errors.*`. */
-const SEND_ERRORS: Record<string, string> = {
-  MESSAGE_EMPTY: 'chat.errors.empty',
-  MESSAGE_TOO_LONG: 'chat.errors.tooLong',
-  RATE_LIMITED: 'chat.errors.rateLimited',
-  PHOTO_UNSUPPORTED: 'chat.errors.photoUnsupported',
-  PHOTO_TOO_LARGE: 'chat.errors.photoTooLarge',
-  PHOTO_REJECTED: 'chat.errors.photoRejected',
-  GIF_UNAVAILABLE: 'chat.errors.gifUnavailable',
-  VOICE_INVALID: 'chat.errors.voiceInvalid',
-  NETWORK: 'chat.errors.network',
-};
-
-function sendErrorKey(code: string): string {
-  return SEND_ERRORS[code] ?? 'chat.errors.generic';
 }
 
 function isClosed(error: CombinedError | null | undefined): boolean {
@@ -108,6 +92,9 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
   const locals = ref<LocalMessage[]>([]);
   const hasOlder = ref(false);
   const loadingOlder = ref(false);
+  /** ENG-100: an older page or a catch-up that failed; the messages on screen stay. */
+  const loadMoreError = ref<ApiFailure | null>(null);
+  const refreshError = ref<ApiFailure | null>(null);
   const otherTyping = ref(false);
   const otherLastReadId = ref<string | null>(null);
   const confirming = ref<ConfirmRequest | null>(null);
@@ -149,22 +136,20 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
     locals.value = locals.value.filter((local) => !match(local));
   }
 
-  async function loadConversation(): Promise<boolean> {
+  /** The conversation header; resolves to the failure when it could not be loaded. */
+  async function loadConversation(): Promise<ApiFailure | null> {
     const { data, error } = await client.executeQuery<ConversationQuery>({
       query: ConversationDocument,
       variables: { conversationId },
       cachePolicy: 'network-only',
     });
-    if (isClosed(error)) {
-      close();
-      return false;
-    }
-    if (!data) return false;
+    if (isClosed(error)) close();
+    if (!data) return operationFailure(error);
     conversation.value = data.conversation;
     inbox.opened.value = data.conversation;
     const lastRead = data.conversation.otherLastReadMessageId ?? null;
     if (lastRead && isAfter(lastRead, otherLastReadId.value)) otherLastReadId.value = lastRead;
-    return true;
+    return null;
   }
 
   /** Read through a function so TypeScript does not narrow it across awaits. */
@@ -173,10 +158,10 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
   async function load() {
     if (gone()) return;
     status.value = 'loading';
-    const [found, page] = await Promise.all([loadConversation(), fetchMessages({})]);
+    const [failed, page] = await Promise.all([loadConversation(), fetchMessages({})]);
     if (gone()) return;
     if (isClosed(page.error)) return close();
-    if (!found || !page.data) {
+    if (failed || !page.data) {
       status.value = 'error';
       return;
     }
@@ -190,10 +175,14 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
     const oldest = messages.value[0];
     if (!oldest || !hasOlder.value || loadingOlder.value) return;
     loadingOlder.value = true;
+    loadMoreError.value = null;
     const { data, error } = await fetchMessages({ before: oldest.id });
     loadingOlder.value = false;
     if (isClosed(error)) return close();
-    if (!data) return;
+    if (!data) {
+      loadMoreError.value = operationFailure(error);
+      return;
+    }
     upsert([...data.messages.data].reverse());
     hasOlder.value = data.messages.pageInfo.hasNextPage;
   }
@@ -202,12 +191,18 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
   async function catchUp() {
     if (status.value === 'closed') return;
     if (status.value !== 'ready') return load();
-    if (!(await loadConversation())) return;
+    const failed = await loadConversation();
+    if (gone()) return;
+    refreshError.value = failed;
+    if (failed) return;
     for (let round = 0; round < 20; round += 1) {
       const newest = messages.value.at(-1);
       const { data, error } = await fetchMessages(newest ? { after: newest.id } : {});
       if (isClosed(error)) return close();
-      if (!data) return;
+      if (!data) {
+        refreshError.value = operationFailure(error);
+        return;
+      }
       upsert(newest ? data.messages.data : [...data.messages.data].reverse());
       if (!newest || !data.messages.pageInfo.hasPreviousPage) return;
     }
@@ -220,17 +215,17 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
   }
 
   function fail(clientMessageId: string, code: string) {
-    patchLocal(clientMessageId, { state: 'failed', errorKey: sendErrorKey(code) });
+    patchLocal(clientMessageId, { state: 'failed', errorCode: code });
   }
 
   async function deliver(local: LocalMessage) {
-    patchLocal(local.clientMessageId, { state: 'pending', errorKey: null });
+    patchLocal(local.clientMessageId, { state: 'pending', errorCode: null });
     let uploadId = local.uploadId;
     if (local.kind === MessageKind.PHOTO && !uploadId) {
       const blob = local.blob!;
       const created = await uploadMutation.execute({ input: { contentType: CHAT_PHOTO_TYPE, sizeBytes: blob.size } });
       if (isClosed(created.error)) return close();
-      if (created.error || !created.data) return fail(local.clientMessageId, created.error ? operationFailure(created.error).code : 'generic');
+      if (created.error || !created.data) return fail(local.clientMessageId, created.error ? operationFailure(created.error).code : 'UNKNOWN');
       try {
         await putWithProgress(created.data.createChatPhotoUpload.uploadUrl, blob, CHAT_PHOTO_TYPE, () => {});
       } catch {
@@ -244,7 +239,7 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
       const contentType = local.voice!.contentType;
       const created = await voiceUploadMutation.execute({ input: { contentType, sizeBytes: blob.size } });
       if (isClosed(created.error)) return close();
-      if (created.error || !created.data) return fail(local.clientMessageId, created.error ? operationFailure(created.error).code : 'generic');
+      if (created.error || !created.data) return fail(local.clientMessageId, created.error ? operationFailure(created.error).code : 'UNKNOWN');
       try {
         await putWithProgress(created.data.createChatVoiceUpload.uploadUrl, blob, contentType, () => {});
       } catch {
@@ -267,7 +262,7 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
       confirming.value = { clientMessageId: local.clientMessageId, text: local.text };
       return;
     }
-    if (error || !data) return fail(local.clientMessageId, error ? operationFailure(error).code : 'generic');
+    if (error || !data) return fail(local.clientMessageId, error ? operationFailure(error).code : 'UNKNOWN');
     upsert([data.sendMessage]);
     inbox.applyMessage(data.sendMessage);
   }
@@ -304,7 +299,7 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
       clientMessageId: confirm?.clientMessageId ?? newClientMessageId(),
       createdAt: new Date().toISOString(),
       state: 'pending',
-      errorKey: null,
+      errorCode: null,
       uploadId: null,
       confirmed: !!confirm,
     };
@@ -321,14 +316,14 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
     return true;
   }
 
-  /** Resolves to an error key when the file is refused before anything is sent. */
+  /** Resolves to a failure code when the file is refused before anything is sent. */
   async function sendPhoto(file: File): Promise<string | null> {
     if (status.value !== 'ready') return null;
     let blob: Blob;
     try {
       blob = await resizeChatPhoto(file);
     } catch (error) {
-      return sendErrorKey(error instanceof ChatPhotoError ? error.code : 'PHOTO_UNSUPPORTED');
+      return error instanceof ChatPhotoError ? error.code : 'PHOTO_UNSUPPORTED';
     }
     enqueue({ kind: MessageKind.PHOTO, blob, previewUrl: URL.createObjectURL(blob) });
     return null;
@@ -349,17 +344,17 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
     enqueue({ kind: MessageKind.VOICE, blob, previewUrl: URL.createObjectURL(blob), voice });
   }
 
-  /** CHA-90: resolves to an error key when it did not work. */
+  /** CHA-90: resolves to a failure code when it did not work. */
   async function unsend(messageId: string): Promise<string | null> {
     const { data, error } = await unsendMutation.execute({ messageId });
     if (error) {
       const code = operationFailure(error).code;
-      if (code === 'UNSEND_EXPIRED') return 'chat.errors.unsendExpired';
+      if (code === 'UNSEND_EXPIRED') return code;
       // NOT_FOUND may mean the conversation is gone (CHA-29): check, and close if so.
       if (CLOSED_CODES.includes(code)) void loadConversation();
-      return 'chat.errors.unsendFailed';
+      return 'UNSEND_FAILED';
     }
-    if (!data) return 'chat.errors.unsendFailed';
+    if (!data) return 'UNSEND_FAILED';
     upsert([data.unsendMessage]);
     inbox.applyUnsent(data.unsendMessage);
     return null;
@@ -533,7 +528,7 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
           ? MessageStatus.READ
           : (message.status ?? null),
       local: null,
-      errorKey: null,
+      errorCode: null,
     }));
     const pending = locals.value.map<ChatBubble>((local) => ({
       key: local.clientMessageId,
@@ -553,7 +548,7 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
       createdAt: local.createdAt,
       status: MessageStatus.SENDING,
       local: local.state,
-      errorKey: local.errorKey,
+      errorCode: local.errorCode,
     }));
     return [...server, ...pending];
   });
@@ -578,9 +573,12 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
     bubbles,
     hasOlder,
     loadingOlder,
+    loadMoreError,
+    refreshError,
     otherTyping,
     load,
     loadOlder,
+    catchUp,
     sendText,
     sendPhoto,
     sendGif,

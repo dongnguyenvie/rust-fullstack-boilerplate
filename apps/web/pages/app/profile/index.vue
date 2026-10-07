@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Eye, Settings } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
+import { useErrorMessage } from '~/modules/graphql/use-error-message';
 import { useMyPhotos } from '~/modules/photos/composables/use-my-photos';
 import { PHOTOS_MIN } from '~/modules/photos/photo-limits';
 import { useProfileEditor } from '~/modules/profile/composables/use-profile-editor';
@@ -41,11 +42,8 @@ function spotifyReturn() {
   void router.replace({ query });
 }
 
-const formErrorMessage = computed(() => {
-  const code = editor.formError.value;
-  if (!code) return null;
-  return t(code === 'NETWORK' || code === 'ENTITLEMENT_REQUIRED' ? `profile.errors.${code}` : 'profile.errors.generic');
-});
+const errorMessage = useErrorMessage('profile');
+const formErrorMessage = computed(() => errorMessage(editor.formError.value));
 
 async function save() {
   if (await editor.save()) pushAlert(t('profile.saved'), { status: 'success' });

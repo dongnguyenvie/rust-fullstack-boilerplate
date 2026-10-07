@@ -1,5 +1,6 @@
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus, type AudioPlayer } from 'expo-audio';
 import { useEffect, useSyncExternalStore } from 'react';
+import { ignoreError, reportError } from '@/lib/observability';
 
 type State = {
   /** The bubble whose voice note is loaded; null when nothing plays. */
@@ -39,7 +40,7 @@ async function toggle(key: string, resolveUrl: () => Promise<string | null>) {
   }
   if (resolving === key) return;
   resolving = key;
-  const url = await resolveUrl().catch(() => null);
+  const url = await resolveUrl().catch((e) => { reportError(e, 'chat.voice.url'); return null; });
   if (resolving !== key) return;
   resolving = null;
   if (!url || !player) return;
@@ -63,7 +64,7 @@ export function VoicePlayerHost() {
 
   useEffect(() => {
     player = audio;
-    void setAudioModeAsync({ playsInSilentMode: true }).catch(() => undefined);
+    void setAudioModeAsync({ playsInSilentMode: true }).catch((e) => reportError(e, 'chat.voice.audioMode'));
     return () => {
       player = null;
       set({ activeKey: null, playing: false, currentMs: 0, durationMs: 0 });
@@ -78,7 +79,7 @@ export function VoicePlayerHost() {
   useEffect(() => {
     if (!status.didJustFinish) return;
     audio.pause();
-    void audio.seekTo(0).catch(() => undefined);
+    void audio.seekTo(0).catch(ignoreError('player already released'));
     set({ activeKey: null, playing: false, currentMs: 0 });
   }, [status.didJustFinish, audio]);
 

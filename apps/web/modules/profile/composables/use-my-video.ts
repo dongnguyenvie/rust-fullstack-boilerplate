@@ -7,7 +7,7 @@ import {
   MyVideoDocument,
   type MyVideoFieldsFragment,
 } from '~/graphql/graphql';
-import { operationFailure } from '~/modules/auth/auth-errors';
+import { operationFailure } from '~/modules/graphql/graphql-errors';
 import { putWithProgress } from '~/modules/photos/put-with-progress';
 
 /** What the browser reads from the clip before uploading (PRO-154). */

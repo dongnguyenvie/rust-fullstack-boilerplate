@@ -1,3 +1,5 @@
+import { ignoreError } from '~/modules/analytics/report-error';
+import type { ApiFailure } from '~/modules/graphql/graphql-errors';
 import { useAdminSessionStore } from './admin-session-store';
 import type { AdminChallengeBody, AdminClientSession, AdminSignInChallenge, AdminTotpSetup } from './admin-session-types';
 
@@ -102,7 +104,7 @@ export async function adminVerifyTotp(step: 'verify' | 'confirm', challengeId: s
 /** Ends this admin session. Never throws. */
 export async function adminSignOut(): Promise<void> {
   const store = useAdminSessionStore();
-  const token = await getAdminAccessToken().catch(() => null);
+  const token = await getAdminAccessToken().catch(ignoreError('signing out without a token is fine'));
   try {
     await $fetch('/api/admin-session/sign-out', {
       method: 'POST',
@@ -116,8 +118,8 @@ export async function adminSignOut(): Promise<void> {
 }
 
 /** The API code behind a failed session call, e.g. `INVALID_TOTP`, with its extras (`until`). */
-export function adminSessionErrorCode(error: unknown): { code: string; extensions: Record<string, unknown> } {
+export function adminSessionErrorCode(error: unknown): ApiFailure {
   const data = (error as FetchFailure | null)?.data?.data;
-  if (data?.code) return { code: data.code, extensions: data.extensions ?? {} };
-  return { code: (error as FetchFailure | null)?.statusCode === 502 ? 'NETWORK' : 'UNKNOWN', extensions: {} };
+  if (data?.code) return { code: data.code, extras: data.extensions ?? {} };
+  return { code: (error as FetchFailure | null)?.statusCode === 502 ? 'NETWORK' : 'UNKNOWN', extras: {} };
 }

@@ -7,7 +7,7 @@ import {
   type MyProfileFieldsFragment,
   type ProfileMeFragment,
 } from '~/graphql/graphql';
-import { operationFailure, type AuthFailure } from '~/modules/auth/auth-errors';
+import { operationFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
 import {
   charCount,
   isValidFirstName,
@@ -26,7 +26,7 @@ export interface FieldError {
 }
 
 /** API error codes that belong to one field; anything else is a form-level error. */
-function fieldOf(failure: AuthFailure): ProfileErrorKey | null {
+function fieldOf(failure: ApiFailure): ProfileErrorKey | null {
   const field = failure.extras.field;
   if ((failure.code === 'TEXT_CONTACT_INFO' || failure.code === 'INVALID_PROFILE_FIELD') && typeof field === 'string') {
     return field as ProfileErrorKey;

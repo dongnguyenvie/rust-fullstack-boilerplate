@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useMutation } from 'villus';
 import { RequestEmailOtpDocument } from '~/graphql/graphql';
-import { operationFailure, type AuthFailure } from '../auth-errors';
+import { apiFailure, operationFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
 import type { EmailChallenge } from '../auth-types';
 import { useAuthFailureMessage } from '../composables/use-auth-failure-message';
 
@@ -14,20 +14,20 @@ const EMAIL_MAX = 254;
 
 const { locale } = useI18n();
 const email = ref(props.initialEmail ?? '');
-const failure = ref<AuthFailure | null>(null);
+const failure = ref<ApiFailure | null>(null);
 const message = useAuthFailureMessage(failure);
 const { execute, isFetching } = useMutation(RequestEmailOtpDocument);
 
 async function submit() {
   const value = email.value.trim().toLowerCase();
   if (!EMAIL_PATTERN.test(value) || value.length > EMAIL_MAX) {
-    failure.value = { code: 'INVALID_EMAIL', extras: {} };
+    failure.value = apiFailure('INVALID_EMAIL');
     return;
   }
   failure.value = null;
   const { data, error } = await execute({ input: { email: value, locale: locale.value } });
   if (error || !data) {
-    failure.value = error ? operationFailure(error) : { code: 'generic', extras: {} };
+    failure.value = error ? operationFailure(error) : apiFailure('UNKNOWN');
     return;
   }
   emit('sent', { email: value, ...data.requestEmailOtp.challenge });

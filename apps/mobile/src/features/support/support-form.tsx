@@ -9,13 +9,14 @@ import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
 import { useSessionState } from '@/features/session';
 import type { SupportCategory } from '@/graphql/graphql';
+import { errorMessage } from '@/lib/graphql';
 import { cn } from '@/lib/utils';
 import { MESSAGE_MAX, MESSAGE_MIN, SUPPORT_CATEGORIES } from './categories';
 import { pickScreenshot } from './screenshot';
 import { useSubmitSupport } from './use-submit-support';
+import { reportError } from '@/lib/observability';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const KNOWN_ERRORS = new Set(['NETWORK', 'RATE_LIMITED', 'INVALID_ATTACHMENT', 'SCREENSHOT_TOO_LARGE']);
 
 /** APP-15..18: category, message and email (prefilled when signed in, required when signed out); APP-20b: a screenshot when signed in. */
 export function SupportForm({ initialCategory }: { initialCategory?: SupportCategory }) {
@@ -33,18 +34,18 @@ export function SupportForm({ initialCategory }: { initialCategory?: SupportCate
 
   async function addScreenshot() {
     setError(null);
-    const picked = await pickScreenshot().catch(() => null);
+    const picked = await pickScreenshot().catch((e) => { reportError(e, 'support.screenshot'); return null; });
     if (picked) setScreenshot(picked.uri);
   }
 
   async function send() {
     setError(null);
     const address = email.trim().toLowerCase();
-    if (!category) return setError(t('support.errors.category'));
-    if (message.trim().length < MESSAGE_MIN) return setError(t('support.errors.messageShort', { count: MESSAGE_MIN }));
-    if (address ? !EMAIL.test(address) : !signedIn) return setError(t('support.errors.email'));
+    if (!category) return setError(t('support.validation.category'));
+    if (message.trim().length < MESSAGE_MIN) return setError(t('support.validation.messageShort', { count: MESSAGE_MIN }));
+    if (address ? !EMAIL.test(address) : !signedIn) return setError(t('support.validation.email'));
     const result = await submit({ category, message: message.trim(), email: address || null, locale: i18n.language, screenshotUri: signedIn ? screenshot : null });
-    if (!result.ok) return setError(t(`support.errors.${KNOWN_ERRORS.has(result.error.code) ? result.error.code : 'UNKNOWN'}`));
+    if (!result.ok) return setError(errorMessage(t, 'support', result.error));
     setSent(true);
   }
 

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ImagePlus, Loader2, X } from 'lucide-vue-next';
 import { PhotoModerationStatus } from '~/graphql/graphql';
+import { useErrorMessage } from '~/modules/graphql/use-error-message';
 import type { useMyPhotos } from '../composables/use-my-photos';
 import { PHOTOS_MAX } from '../photo-limits';
 
@@ -12,7 +13,7 @@ import { PHOTOS_MAX } from '../photo-limits';
  */
 const props = defineProps<{ state: ReturnType<typeof useMyPhotos> }>();
 
-const { t, te } = useI18n();
+const photoError = useErrorMessage('photos');
 const fileInput = ref<HTMLInputElement | null>(null);
 const dropActive = ref(false);
 const dragFrom = ref<number | null>(null);
@@ -20,15 +21,7 @@ const dragFrom = ref<number | null>(null);
 const photos = computed(() => props.state.photos.value);
 const uploads = computed(() => props.state.uploads.value);
 const emptySlots = computed(() => Math.max(0, PHOTOS_MAX - photos.value.length - uploads.value.length));
-const errorMessage = computed(() => {
-  const code = props.state.lastError.value;
-  return code ? photoErrorMessage(code) : null;
-});
-
-function photoErrorMessage(code: string): string {
-  const key = `photos.errors.${code}`;
-  return t(te(key) ? key : 'photos.errors.generic');
-}
+const errorMessage = computed(() => photoError(props.state.lastError.value));
 
 function pickFiles() {
   fileInput.value?.click();
@@ -151,7 +144,7 @@ function onTileKey(index: number, event: KeyboardEvent) {
           </div>
         </div>
         <div v-else class="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-destructive/70 p-2 text-center">
-          <span class="text-xs font-semibold text-white">{{ photoErrorMessage(upload.errorCode) }}</span>
+          <span class="text-xs font-semibold text-white">{{ photoError(upload.errorCode) }}</span>
           <button type="button" class="text-xs text-white underline" @click="state.dismissUpload(upload.key)">
             {{ $t('common.dismiss') }}
           </button>

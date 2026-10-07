@@ -21,6 +21,7 @@ import {
   wasPrompted,
   type PushData,
 } from './push';
+import { reportError } from '@/lib/observability';
 
 setUpNotifications();
 
@@ -85,7 +86,7 @@ export function PushSetup() {
   // Sign-in (or another member), app start, a new token, and coming back from the OS settings.
   useEffect(() => {
     if (!ready || !member?.id) return;
-    const register = () => void registerPush(client).catch(() => undefined);
+    const register = () => void registerPush(client).catch((e) => reportError(e, 'notifications.register'));
     register();
     const tokenSub = Notifications.addPushTokenListener(register);
     const appSub = AppState.addEventListener('change', (state) => state === 'active' && register());
@@ -115,7 +116,7 @@ export function PushSetup() {
     void (async () => {
       if ((await wasPrompted()) || (await readPushPermission()) !== 'undetermined') return;
       if (live) setPrompt(true);
-    })().catch(() => undefined);
+    })().catch((e) => reportError(e, 'notifications.prompt'));
     return () => {
       live = false;
     };
@@ -128,7 +129,7 @@ export function PushSetup() {
         setPrompt(false);
         void requestPushPermission()
           .then((p) => (p === 'granted' ? registerPush(client) : undefined))
-          .catch(() => undefined);
+          .catch((e) => reportError(e, 'notifications.register'));
       }}
       onSkip={() => {
         setPrompt(false);

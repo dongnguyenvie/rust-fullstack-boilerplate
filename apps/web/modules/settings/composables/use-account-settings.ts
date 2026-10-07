@@ -7,7 +7,7 @@ import {
   UnlinkIdentityDocument,
   type AccountSettingsQuery,
 } from '~/graphql/graphql';
-import { operationFailure } from '~/modules/auth/auth-errors';
+import { operationFailure } from '~/modules/graphql/graphql-errors';
 import { signOut } from '~/modules/session/session';
 
 /**
@@ -63,7 +63,7 @@ export function useAccountSettings() {
     const trimmed = reason.trim();
     const { data, error } = await remove.execute({ input: trimmed ? { reason: trimmed } : null });
     if (error || !data) {
-      errorCode.value = error ? operationFailure(error).code : 'generic';
+      errorCode.value = error ? operationFailure(error).code : 'UNKNOWN';
       return null;
     }
     await signOut();

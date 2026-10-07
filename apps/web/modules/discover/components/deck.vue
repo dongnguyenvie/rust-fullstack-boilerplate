@@ -5,8 +5,8 @@ import { useMutation } from 'villus';
 import { ROUTES } from '~/config/routes';
 import { SwipeAction, UpdateLocationDocument } from '~/graphql/graphql';
 import { AnalyticsEvent, track } from '~/modules/analytics/analytics';
+import { useErrorMessage } from '~/modules/graphql/use-error-message';
 import { deviceTimeZone } from '~/modules/onboarding/onboarding-steps';
-import { pushAlert } from '~/stores/alerts-store';
 import { useDeck, type DeckMatch } from '../composables/use-deck';
 import type SwipeCard from './swipe-card.vue';
 
@@ -19,7 +19,7 @@ import type SwipeCard from './swipe-card.vue';
 const props = defineProps<{ theme?: string }>();
 const emit = defineEmits<{ match: [match: DeckMatch] }>();
 
-const { t } = useI18n();
+const errorMessage = useErrorMessage('discover');
 const deck = useDeck({ onMatch: (match) => emit('match', match), theme: props.theme });
 const motion = usePreferredReducedMotion();
 const reducedMotion = computed(() => motion.value === 'reduce');
@@ -55,8 +55,8 @@ watch(top, (card, previous) => {
   if (!card) profileOpen.value = false;
 });
 
-watch(deck.failure, (key) => {
-  if (key) pushAlert(t(`discover.errors.${key}`), { status: 'error' });
+watch(deck.failure, (code) => {
+  if (code) pushAlert(errorMessage(code), { status: 'error' });
 });
 
 /** Buttons and keys: same checks as a drag, then the same flight. */

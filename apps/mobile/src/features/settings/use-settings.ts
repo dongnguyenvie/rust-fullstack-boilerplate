@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { Linking } from 'react-native';
 import { useClient, useQuery, type CombinedError } from 'urql';
-import { readAuthError, type AuthError } from '@/features/auth';
+import { fail, ok, readApiError, type ApiError, type Result } from '@/lib/graphql';
 import { getAppleCredential } from '@/features/auth/apple';
 import { getFacebookCredential } from '@/features/auth/facebook';
 import { getGoogleIdToken } from '@/features/auth/google';
 import { setLocale, type Locale } from '@/features/i18n';
 import { sessionStore } from '@/features/session';
-import { resetAnalytics } from '@/lib/observability';
+import { reportError, resetAnalytics } from '@/lib/observability';
 import {
   ConfirmEmailChangeMutation,
   ConfirmPhoneChangeMutation,
@@ -26,9 +26,7 @@ import {
   UpdateLocaleMutation,
 } from './settings.graphql';
 
-export type Result<T = object> = ({ ok: true } & T) | { ok: false; error: AuthError };
-
-const toError = (error: CombinedError | undefined): AuthError => (error ? readAuthError(error) : { code: 'UNKNOWN' });
+const toError = (error: CombinedError | undefined) => readApiError<ApiError>(error);
 
 /** Account email and linked sign-in methods (ACC-20..23). */
 export function useSettingsMe() {
@@ -49,7 +47,7 @@ export function useChangeLanguage() {
   return async (locale: Locale) => {
     await setLocale(locale);
     // Best effort: the device choice already applies; the server copy only drives push and email language.
-    await client.mutation(UpdateLocaleMutation, { input: { locale: locale === 'vi' ? 'VI' : 'EN' } }).toPromise().catch(() => undefined);
+    await client.mutation(UpdateLocaleMutation, { input: { locale: locale === 'vi' ? 'VI' : 'EN' } }).toPromise().catch((e) => reportError(e, 'settings.locale'));
   };
 }
 
@@ -72,15 +70,15 @@ export function useEmailChange() {
       const { data, error } = await client
         .mutation(RequestEmailChangeMutation, { input: { newEmail, locale: locale === 'vi' ? 'VI' : 'EN' } })
         .toPromise();
-      return data ? { ok: true, resendAvailableAt: data.requestEmailChange.resendAvailableAt } : { ok: false, error: toError(error) };
+      return data ? ok({ resendAvailableAt: data.requestEmailChange.resendAvailableAt }) : fail(toError(error));
     });
 
   const confirm = (code: string): Promise<Result> =>
     busy(async () => {
       const { data, error } = await client.mutation(ConfirmEmailChangeMutation, { input: { code } }).toPromise();
-      if (!data) return { ok: false, error: toError(error) };
+      if (!data) return fail(toError(error));
       await client.query(SettingsMeQuery, {}, { requestPolicy: 'network-only' }).toPromise();
-      return { ok: true };
+      return ok();
     });
 
   return { request, confirm, fetching };
@@ -105,15 +103,15 @@ export function usePhoneChange() {
       const { data, error } = await client
         .mutation(RequestPhoneChangeMutation, { input: { newPhone, country, locale: locale === 'vi' ? 'VI' : 'EN' } })
         .toPromise();
-      return data ? { ok: true, resendAvailableAt: data.requestPhoneChange.resendAvailableAt } : { ok: false, error: toError(error) };
+      return data ? ok({ resendAvailableAt: data.requestPhoneChange.resendAvailableAt }) : fail(toError(error));
     });
 
   const confirm = (code: string): Promise<Result> =>
     busy(async () => {
       const { data, error } = await client.mutation(ConfirmPhoneChangeMutation, { input: { code } }).toPromise();
-      if (!data) return { ok: false, error: toError(error) };
+      if (!data) return fail(toError(error));
       await client.query(SettingsMeQuery, {}, { requestPolicy: 'network-only' }).toPromise();
-      return { ok: true };
+      return ok();
     });
 
   return { request, confirm, fetching };
@@ -132,7 +130,7 @@ export function useIdentities() {
       if (result?.ok) await reload();
       return result;
     } catch {
-      return { ok: false, error: { code: 'SOCIAL_FAILED' } };
+      return fail({ code: 'SOCIAL_FAILED' });
     } finally {
       setPending(null);
     }
@@ -143,7 +141,7 @@ export function useIdentities() {
       const idToken = await getGoogleIdToken();
       if (!idToken) return null;
       const { data, error } = await client.mutation(LinkGoogleIdentityMutation, { input: { idToken } }).toPromise();
-      return data ? { ok: true } : { ok: false, error: toError(error) };
+      return data ? ok() : fail(toError(error));
     });
 
   const linkFacebook = () =>
@@ -153,7 +151,7 @@ export function useIdentities() {
       const { data, error } = await client
         .mutation(LinkFacebookIdentityMutation, { input: { token: credential.token, kind: credential.kind, nonce: credential.nonce } })
         .toPromise();
-      return data ? { ok: true } : { ok: false, error: toError(error) };
+      return data ? ok() : fail(toError(error));
     });
 
   const linkApple = () =>
@@ -165,13 +163,13 @@ export function useIdentities() {
           input: { identityToken: credential.idToken, rawNonce: credential.rawNonce, authorizationCode: credential.authorizationCode },
         })
         .toPromise();
-      return data ? { ok: true } : { ok: false, error: toError(error) };
+      return data ? ok() : fail(toError(error));
     });
 
   const unlink = (id: string) =>
     run(id, async () => {
       const { data, error } = await client.mutation(UnlinkIdentityMutation, { input: { id } }).toPromise();
-      return data?.unlinkIdentity ? { ok: true } : { ok: false, error: toError(error) };
+      return data?.unlinkIdentity ? ok() : fail(toError(error));
     });
 
   return { linkGoogle, linkApple, linkFacebook, unlink, pending };
@@ -186,9 +184,9 @@ export function useSignOutEverywhere() {
     try {
       const { error } = await client.mutation(SignOutEverywhereMutation, {}).toPromise();
       // Without the network the other devices stay signed in, so keep this one too and say so.
-      if (error?.networkError) return { ok: false, error: toError(error) };
+      if (error?.networkError) return fail(toError(error));
       await sessionStore.clear();
-      return { ok: true };
+      return ok();
     } finally {
       setFetching(false);
     }
@@ -205,10 +203,10 @@ export function useDeleteAccount() {
     try {
       const trimmed = reason.trim();
       const { data, error } = await client.mutation(DeleteAccountMutation, { input: trimmed ? { reason: trimmed } : {} }).toPromise();
-      if (!data) return { ok: false, error: toError(error) };
+      if (!data) return fail(toError(error));
       resetAnalytics();
       await sessionStore.clear();
-      return { ok: true };
+      return ok();
     } finally {
       setFetching(false);
     }
@@ -221,9 +219,9 @@ export function useDataExport() {
   const client = useClient();
   const [{ data, fetching, error }, refetch] = useQuery({ query: MyDataExportQuery, requestPolicy: 'cache-and-network' });
   const [busy, setBusy] = useState(false);
-  const [actionError, setActionError] = useState<AuthError | null>(null);
+  const [actionError, setActionError] = useState<ApiError | null>(null);
 
-  async function run(work: () => Promise<AuthError | null>) {
+  async function run(work: () => Promise<ApiError | null>) {
     setBusy(true);
     setActionError(null);
     try {

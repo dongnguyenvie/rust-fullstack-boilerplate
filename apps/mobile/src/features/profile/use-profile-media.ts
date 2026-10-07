@@ -3,7 +3,7 @@ import * as ImagePicker from 'expo-image-picker';
 import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useState } from 'react';
 import { useClient, useQuery, type CombinedError } from 'urql';
-import { readAuthError } from '@/features/auth';
+import { fail, ok, readApiError, type Result } from '@/lib/graphql';
 import { putWithProgress, readFile } from '@/features/photos';
 import type { MySpotifyFieldsFragment } from '@/graphql/graphql';
 import {
@@ -16,8 +16,9 @@ import {
   MyVideoQuery,
   SetSpotifyAnthemMutation,
 } from './profile-media.graphql';
+import { reportError } from '@/lib/observability';
 
-const codeOf = (error: CombinedError | undefined) => (error ? readAuthError(error).code : 'UNKNOWN');
+const codeOf = (error: CombinedError | undefined) => readApiError(error).code;
 
 class MediaError extends Error {
   constructor(readonly code: string) {
@@ -84,7 +85,8 @@ export function useProfileVideo() {
         allowsEditing: true,
         quality: 1,
       });
-    } catch {
+    } catch (e) {
+      reportError(e, 'profile.video.picker');
       setErrorCode('UNKNOWN');
       return;
     }
@@ -152,35 +154,38 @@ export function useSpotify() {
       const result = match?.[1];
       await reload();
       return result === 'connected' || result === 'denied' ? result : 'failed';
-    } catch {
+    } catch (e) {
+      reportError(e, 'profile.spotify.connect');
       return 'failed';
     } finally {
       setPending(false);
     }
   }
 
-  async function disconnect(): Promise<boolean> {
+  async function disconnect(): Promise<Result> {
     setErrorCode(null);
     setPending(true);
     try {
       const result = await client.mutation(DisconnectSpotifyMutation, {}).toPromise();
-      if (result.error) setErrorCode(codeOf(result.error));
+      const error = result.error && readApiError(result.error);
+      if (error) setErrorCode(error.code);
       await reload();
-      return !result.error;
+      return error ? fail(error) : ok();
     } finally {
       setPending(false);
     }
   }
 
   /** PRO-162: `null` clears the anthem. */
-  async function setAnthem(trackId: string | null): Promise<boolean> {
+  async function setAnthem(trackId: string | null): Promise<Result> {
     setErrorCode(null);
     setPending(true);
     try {
       const result = await client.mutation(SetSpotifyAnthemMutation, { input: { trackId } }).toPromise();
-      if (result.error) setErrorCode(codeOf(result.error));
+      const error = result.error && readApiError(result.error);
+      if (error) setErrorCode(error.code);
       await reload();
-      return !result.error;
+      return error ? fail(error) : ok();
     } finally {
       setPending(false);
     }

@@ -8,7 +8,8 @@ import { Input } from '@/components/ui/input';
 import { OtpInput } from '@/features/auth';
 import { Text } from '@/components/ui/text';
 import type { Locale } from '@/features/i18n';
-import { settingsErrorMessage, useEmailChange, useSettingsMe } from '@/features/settings';
+import { useEmailChange, useSettingsMe } from '@/features/settings';
+import { errorMessage } from '@/lib/graphql';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const CODE_LENGTH = OTP.codeLength;
@@ -37,17 +38,17 @@ export default function ChangeEmailScreen() {
     const normalized = address.trim().toLowerCase();
     if (!EMAIL.test(normalized)) return setError(t('auth.errors.INVALID_EMAIL'));
     const result = await request(normalized, i18n.language as Locale);
-    if (!result.ok) return setError(settingsErrorMessage(t, result.error));
+    if (!result.ok) return setError(errorMessage(t, ['settings', 'auth'], result.error));
     setSentTo(normalized);
     setCode('');
-    setResendAt(new Date(result.resendAvailableAt).getTime());
+    setResendAt(new Date(result.value.resendAvailableAt).getTime());
     setNow(Date.now());
   }
 
   async function submit(value: string) {
     setError(null);
     const result = await confirm(value);
-    if (!result.ok) return setError(settingsErrorMessage(t, result.error));
+    if (!result.ok) return setError(errorMessage(t, ['settings', 'auth'], result.error));
     router.back();
   }
 

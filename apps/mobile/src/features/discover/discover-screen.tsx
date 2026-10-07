@@ -10,6 +10,7 @@ import { Text } from '@/components/ui/text';
 import { celebrate } from '@/features/matches';
 import { usePalette } from '@/features/profile-card';
 import { onMemberBlocked, useSafetyFlow } from '@/features/safety';
+import { errorMessage } from '@/lib/graphql';
 import { ActionBar } from './action-bar';
 import { BoostButton } from './boost-button';
 import { BoostSheet, type BoostSheetMode } from './boost-sheet';
@@ -17,7 +18,7 @@ import { Deck } from './deck';
 import { DeckProfileSheet } from './deck-profile-sheet';
 import { DeckError, DeckExhausted, DeckLocationRequired, DeckPaused, DeckSkeleton } from './deck-states';
 import { DiscoverSegments, type DiscoverSegment } from './discover-segments';
-import { discoverErrorMessage } from './errors';
+
 import { ExploreView } from './explore-view';
 import { LimitSheet, type LimitKind } from './limit-sheet';
 import { PassportChip } from './passport-chip';
@@ -29,7 +30,6 @@ import { useCountdown } from './use-countdown';
 import { useDeck, type DeckCard, type DeckError as DeckErrorInfo, type Direction, type SwipeMatch } from './use-deck';
 import { usePassport } from './use-passport';
 
-const BOOST_ERRORS = new Set(['BOOST_ACTIVE', 'NO_BOOSTS_LEFT', 'PROFILE_PAUSED', 'NETWORK']);
 
 /** Wait for the full-profile sheet to slide away before the card flies out behind it. */
 const SHEET_CLOSE_MS = 250;
@@ -55,7 +55,7 @@ export function DiscoverScreen({ theme }: { theme?: ExploreThemeKey }) {
     (error: DeckErrorInfo) => setLimit({ kind: error.code === 'LIKE_LIMIT_REACHED' ? 'likes' : 'superLikes', resetsAt: error.resetsAt }),
     [],
   );
-  const onFailed = useCallback((error: DeckErrorInfo) => toast.show(discoverErrorMessage(t, error)), [t]);
+  const onFailed = useCallback((error: DeckErrorInfo) => toast.show(errorMessage(t, 'discover', error)), [t]);
 
   const deck = useDeck({ onMatch, onLimit, onFailed, theme });
   const { limits, status, cards } = deck;
@@ -75,11 +75,11 @@ export function DiscoverScreen({ theme }: { theme?: ExploreThemeKey }) {
     setBoostSheet('none');
   }
   async function activateBoost() {
-    const error = await boost.activate();
+    const result = await boost.activate();
     setBoostSheet(null);
-    if (!error) return;
-    if (error.code === 'NO_BOOSTS_LEFT') return setBoostSheet('none');
-    toast.show(t(`discover.boost.errors.${BOOST_ERRORS.has(error.code) ? error.code : 'UNKNOWN'}`));
+    if (result.ok) return;
+    if (result.error.code === 'NO_BOOSTS_LEFT') return setBoostSheet('none');
+    toast.show(errorMessage(t, 'discover.boost', result.error));
   }
 
   // DIS-116: the location chip; a new passport city (or home) reloads the deck when the picker closes.
@@ -144,10 +144,10 @@ export function DiscoverScreen({ theme }: { theme?: ExploreThemeKey }) {
       if (limits?.likesRemaining === null) return toast.show(t('discover.nothingToRewind'));
       return setLimit({ kind: 'rewind' });
     }
-    const error = await deck.rewind();
-    if (!error) return;
-    if (error.code === 'ENTITLEMENT_REQUIRED') setLimit({ kind: 'rewind' });
-    else toast.show(discoverErrorMessage(t, error));
+    const result = await deck.rewind();
+    if (result.ok) return;
+    if (result.error.code === 'ENTITLEMENT_REQUIRED') setLimit({ kind: 'rewind' });
+    else toast.show(errorMessage(t, 'discover', result.error));
   }
 
   function swipeFromSheet(direction: Direction) {
@@ -162,7 +162,7 @@ export function DiscoverScreen({ theme }: { theme?: ExploreThemeKey }) {
   if (status === 'locationRequired') body = <DeckLocationRequired onSaved={deck.reload} />;
   else if (status === 'paused') body = <DeckPaused />;
   else if (status === 'exhausted') body = <DeckExhausted onRetry={deck.reload} />;
-  else if (status === 'error') body = <DeckError message={discoverErrorMessage(t, deck.error ?? { code: 'UNKNOWN' })} onRetry={deck.reload} />;
+  else if (status === 'error') body = <DeckError message={errorMessage(t, 'discover', deck.error ?? { code: 'UNKNOWN' })} onRetry={deck.reload} />;
   else if (!showDeck) body = <DeckSkeleton />;
   else {
     body = (

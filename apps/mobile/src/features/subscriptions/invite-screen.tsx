@@ -4,14 +4,16 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
+import { errorMessage } from '@/lib/graphql';
 import { useInvite } from './use-invite';
 
 /** Settings → Invite friends: share the link, see reward progress, enter a friend's code (SUB-36). */
 export function InviteScreen() {
   const { t } = useTranslation();
-  const { invite, status, error, busy, refresh, apply } = useInvite();
+  const { invite, status, busy, refresh, apply } = useInvite();
   const [code, setCode] = useState('');
   const [applied, setApplied] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   if (status === 'loading') return <ActivityIndicator className="mt-10" />;
   if (!invite) {
@@ -26,7 +28,10 @@ export function InviteScreen() {
   }
 
   async function onApply() {
-    setApplied(await apply(code.trim()));
+    setError(null);
+    const result = await apply(code.trim());
+    setApplied(result.ok);
+    if (!result.ok) setError(errorMessage(t, 'invite', result.error));
   }
 
   return (
@@ -58,7 +63,7 @@ export function InviteScreen() {
               </Button>
             </>
           )}
-          {error ? <Text className="text-sm text-pass">{t(`invite.errors.${error}`, { defaultValue: t('invite.errors.default') })}</Text> : null}
+          {error ? <Text className="text-sm text-pass">{error}</Text> : null}
         </View>
       ) : null}
     </ScrollView>

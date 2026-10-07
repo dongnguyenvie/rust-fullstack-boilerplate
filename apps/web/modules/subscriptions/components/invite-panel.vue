@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { useClipboard } from '@vueuse/core';
+import { useErrorMessage } from '~/modules/graphql/use-error-message';
 import { useInvite } from '../composables/use-invite';
 
 /** Invite a friend (SUB-36): the member's link with Copy, reward progress and entering a friend's code. */
-const { t, te } = useI18n();
+const errorMessage = useErrorMessage('subscriptions.invite');
 const { invite, loadFailed, errorCode, load, applyCode } = useInvite();
 const { copy, copied } = useClipboard({ copiedDuring: 2000 });
 const code = ref('');
@@ -21,9 +22,7 @@ async function onApply() {
   applied.value = await applyCode(code.value);
   applying.value = false;
 }
-const errorText = computed(() =>
-  errorCode.value ? t(te(`subscriptions.invite.errors.${errorCode.value}`) ? `subscriptions.invite.errors.${errorCode.value}` : 'subscriptions.invite.errors.default') : null,
-);
+const errorText = computed(() => errorMessage(errorCode.value));
 </script>
 
 <template>

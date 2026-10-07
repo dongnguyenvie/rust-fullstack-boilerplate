@@ -172,12 +172,12 @@ export default function EditProfileScreen() {
     setErrors({});
     const height = form.height ? Number(form.height) : null;
     if (height !== null && (!Number.isInteger(height) || height < PROFILE_LIMITS.heightMinCm || height > PROFILE_LIMITS.heightMaxCm)) {
-      setErrors({ heightCm: t('profile.errors.height', { min: PROFILE_LIMITS.heightMinCm, max: PROFILE_LIMITS.heightMaxCm }) });
+      setErrors({ heightCm: t('profile.fieldErrors.height', { min: PROFILE_LIMITS.heightMinCm, max: PROFILE_LIMITS.heightMaxCm }) });
       return;
     }
     const emptyPrompt = form.prompts.findIndex((p) => p.answer.trim().length === 0);
     if (emptyPrompt >= 0) {
-      setErrors({ [`prompts.${emptyPrompt}`]: t('profile.errors.promptEmpty') });
+      setErrors({ [`prompts.${emptyPrompt}`]: t('profile.fieldErrors.promptEmpty') });
       return;
     }
     const result = await save(changes);

@@ -10,6 +10,25 @@
     "dismiss": "Dismiss",
     "urlPlaceholder": "https://"
   },
+  "errors": {
+    "NETWORK": "No connection. Check your internet and try again.",
+    "RATE_LIMITED": "Too many attempts. Try again later.",
+    "TOO_MANY_ATTEMPTS": "Too many attempts. Try again in an hour.",
+    "TEMPORARILY_UNAVAILABLE": "Something went wrong on our side. Try again in a moment.",
+    "NOT_FOUND": "This isn't available any more.",
+    "PERMISSION_REQUIRED": "You don't have permission to do that.",
+    "OPERATION_IN_PROGRESS": "This is already in progress. Wait a moment and try again.",
+    "ONBOARDING_REQUIRED": "Finish setting up your profile first.",
+    "ENTITLEMENT_REQUIRED": "This is part of Heart Flint Plus and Gold.",
+    "INVALID_EMAIL": "Enter a valid email address.",
+    "INVALID_PHONE": "Enter a valid phone number.",
+    "PHONE_COUNTRY_NOT_ALLOWED": "We can't send codes to this country yet.",
+    "FILE_INVALID": "This file type or size isn't supported.",
+    "FILE_MISMATCH": "The upload didn't finish correctly. Try again.",
+    "FILE_UNAVAILABLE": "This upload is no longer available. Try again.",
+    "FILE_ATTACHED": "This file is in use and can't be deleted.",
+    "unknown": "Something went wrong. Please try again."
+  },
   "loadError": {
     "title": "Something went wrong",
     "message": "We could not load this. Check your connection and try again."
@@ -109,9 +128,7 @@
       "accept": "Accept and continue"
     },
     "errors": {
-      "generic": "Something went wrong. Please try again.",
       "NETWORK": "We couldn't reach Heart Flint. Check your connection and try again.",
-      "INVALID_EMAIL": "Enter a valid email address.",
       "OTP_EXPIRED": "This code has expired. Request a new one.",
       "OTP_INVALID": "That code isn't right. {attemptsLeft} attempts left.",
       "OTP_LOCKED": "Too many wrong attempts. Request a new code.",
@@ -124,9 +141,7 @@
       "ACCOUNT_BANNED": "This account has been banned for breaking our Community Guidelines.",
       "ACCOUNT_PENDING_DELETION": "This account is scheduled for deletion on {purgeAt}.",
       "PROVIDER_UNAVAILABLE": "This sign-in option is unavailable right now. Try email instead.",
-      "RESTORE_UNAVAILABLE": "This account can no longer be restored. Sign in again to get a new link.",
-      "INVALID_PHONE": "Enter a valid phone number.",
-      "PHONE_COUNTRY_NOT_ALLOWED": "We can't send codes to this country yet."
+      "RESTORE_UNAVAILABLE": "This account can no longer be restored. Sign in again to get a new link."
     },
     "appeal": {
       "pageTitle": "Appeal",
@@ -163,9 +178,7 @@
         "MESSAGE_LENGTH": "Write at least {min} characters.",
         "APPEAL_TOKEN_INVALID": "This appeal link has expired. Sign in again to appeal.",
         "ALREADY_APPEALED": "You have already appealed this decision.",
-        "NOT_ELIGIBLE": "This decision can no longer be appealed.",
-        "RATE_LIMITED": "Too many attempts. Please try again later.",
-        "generic": "Something went wrong. Please try again."
+        "NOT_ELIGIBLE": "This decision can no longer be appealed."
       }
     },
     "restore": {
@@ -235,7 +248,6 @@
       "RATE_LIMITED": "Too many requests. Wait a moment and try again.",
       "NETWORK": "Couldn't reach the server. Check your connection.",
       "PASSWORD_CHANGE_REQUIRED": "Change your password before doing anything else.",
-      "generic": "Something went wrong. Please try again.",
       "CLAIMED": "{name} is reviewing this item right now.",
       "ALREADY_RESOLVED": "This item was already decided. Reload to see the outcome.",
       "VERSION_EXISTS": "This version is already published for that document and language. Choose a new version.",
@@ -1154,11 +1166,10 @@
       "more": "Get more in the app"
     },
     "errors": {
-      "rateLimited": "You're swiping very fast. Take a short break and try again.",
-      "rewindNotAllowed": "That swipe can't be undone.",
-      "network": "No connection. Your swipe wasn't saved.",
-      "generic": "Something went wrong. Please try again.",
-      "temporarilyUnavailable": "Something went wrong on our side. The card is back, try again in a moment."
+      "RATE_LIMITED": "You're swiping very fast. Take a short break and try again.",
+      "REWIND_NOT_ALLOWED": "That swipe can't be undone.",
+      "NETWORK": "No connection. Your swipe wasn't saved.",
+      "TEMPORARILY_UNAVAILABLE": "Something went wrong on our side. The card is back, try again in a moment."
     },
     "boost": {
       "active": "Boosted",
@@ -1192,9 +1203,7 @@
         "ENTITLEMENT_REQUIRED": "Passport is part of Heart Flint Plus and Gold.",
         "PLACE_NOT_FOUND": "We couldn't find that city.",
         "ONBOARDING_REQUIRED": "Finish your profile to use Passport.",
-        "NETWORK": "No connection. Try again.",
-        "RATE_LIMITED": "You've changed city a lot today. Try again later.",
-        "UNKNOWN": "Something went wrong. Try again."
+        "RATE_LIMITED": "You've changed city a lot today. Try again later."
       }
     },
     "sections": {
@@ -1327,14 +1336,15 @@
       "submit": "Send",
       "sending": "Sending…",
       "errors": {
+        "RATE_LIMITED": "You have sent the maximum number of requests today. Please try again tomorrow.",
+        "SCREENSHOT_TYPE": "Use a JPEG, PNG or WebP image.",
+        "SCREENSHOT_TOO_LARGE": "That screenshot is too large (5 MB at most).",
+        "INVALID_ATTACHMENT": "We couldn't attach your screenshot. Remove it or pick it again."
+      },
+      "validation": {
         "email": "Enter a valid email address.",
         "category": "Choose a topic.",
-        "message": "Write at least {min} characters.",
-        "rateLimited": "You have sent the maximum number of requests today. Please try again tomorrow.",
-        "generic": "We could not send your request. Please try again.",
-        "screenshotType": "Use a JPEG, PNG or WebP image.",
-        "screenshotTooLarge": "That screenshot is too large (5 MB at most).",
-        "invalidAttachment": "We couldn't attach your screenshot. Remove it or pick it again."
+        "message": "Write at least {min} characters."
       }
     },
     "success": {
@@ -1390,8 +1400,6 @@
     "add": "Add a photo",
     "hint": "Add 2 to 9 photos. Drop files here or click an empty slot. Drag to reorder; the first photo is your main one.",
     "errors": {
-      "generic": "Something went wrong with this photo.",
-      "NETWORK": "No connection. Try again.",
       "UPLOAD_FAILED": "Upload failed. Try again.",
       "PHOTO_UNREADABLE": "We can't read this file. Use a JPEG, PNG or WebP photo.",
       "PHOTO_TOO_SMALL": "This photo is too small (at least 320 px on its shortest side).",
@@ -1479,8 +1487,6 @@
       "home": "Back to home"
     },
     "errors": {
-      "generic": "Something went wrong. Please try again.",
-      "NETWORK": "No connection. Check your internet and try again.",
       "INVALID_FIRST_NAME": "Use 1–30 letters, spaces, hyphens or apostrophes.",
       "INVALID_BIRTHDAY": "Enter a valid birthday.",
       "BIRTHDAY_LOCKED": "Your birthday is already confirmed and can't be changed.",
@@ -1548,23 +1554,21 @@
       "incognitoHint": "Plus feature. Only people you like can see you in Discover."
     },
     "errors": {
-      "generic": "This couldn't be saved. Try again.",
-      "NETWORK": "No connection. Try again.",
       "INVALID_FIRST_NAME": "Use 1–30 letters, spaces, hyphens or apostrophes.",
       "TOO_LONG": "Keep it to {max} characters.",
       "INVALID_PROFILE_FIELD": "This value isn't allowed.",
       "INVALID_HEIGHT": "Enter a height between 120 and 220 cm.",
       "INVALID_INTEREST": "Pick up to 5 interests from the list.",
-      "TEXT_CONTACT_INFO": {
-        "generic": "Contact details aren't allowed here.",
-        "PHONE": "Phone numbers aren't allowed here. Share them in chat once you match.",
-        "LINK": "Links aren't allowed here.",
-        "EMAIL": "Email addresses aren't allowed here.",
-        "SOCIAL_HANDLE": "Social media handles aren't allowed here."
-      },
+      "TEXT_CONTACT_INFO": "Contact details aren't allowed here.",
       "ENTITLEMENT_REQUIRED": "This setting is part of Heart Flint Plus and Gold.",
       "PROMPT_EMPTY": "Write an answer, or remove this prompt.",
       "INVALID_PROMPT": "Pick up to 3 different prompts from the list."
+    },
+    "contactRules": {
+      "PHONE": "Phone numbers aren't allowed here. Share them in chat once you match.",
+      "LINK": "Links aren't allowed here.",
+      "EMAIL": "Email addresses aren't allowed here.",
+      "SOCIAL_HANDLE": "Social media handles aren't allowed here."
     },
     "verification": {
       "verified": {
@@ -1619,8 +1623,6 @@
         "contact_info": "This video shows contact details or ads. Only you can see it; replace or delete it."
       },
       "errors": {
-        "generic": "Something went wrong with this video. Try again.",
-        "NETWORK": "No connection. Try again.",
         "UPLOAD_FAILED": "Upload failed. Try again.",
         "VIDEO_TYPE": "Use an MP4, MOV or WebM video.",
         "VIDEO_TOO_LARGE": "This video is larger than {mb} MB.",
@@ -1658,8 +1660,6 @@
         "failed": "Spotify couldn't be connected. Try again."
       },
       "errors": {
-        "generic": "Something went wrong with Spotify. Try again.",
-        "NETWORK": "No connection. Try again.",
         "SPOTIFY_NOT_CONNECTED": "Spotify is not connected any more. Connect it again.",
         "SPOTIFY_UNAVAILABLE": "Spotify isn't responding right now. Try again later."
       }
@@ -1679,8 +1679,6 @@
       "widen": "Show people slightly out of my range when I run out",
       "widenHint": "You'll see a few profiles just outside your distance and age range.",
       "errors": {
-        "generic": "This setting couldn't be saved. Try again.",
-        "NETWORK": "No connection. Try again.",
         "INVALID_DISTANCE": "Distance must be between 2 and 160 km.",
         "INVALID_AGE_RANGE": "Ages must be between 18 and 80."
       }
@@ -1691,10 +1689,7 @@
       "explanation": "While paused, nobody new sees you and you can't swipe. Your matches and chats keep working. You can resume at any time.",
       "pausedExplanation": "Your profile is paused. Nobody new sees you and your likes are on hold until you resume. Matches and chats keep working.",
       "errors": {
-        "generic": "This couldn't be changed. Try again.",
-        "NETWORK": "No connection. Try again.",
-        "PAUSE_NOT_ALLOWED": "Your profile can't be paused right now.",
-        "ONBOARDING_REQUIRED": "Finish setting up your profile first."
+        "PAUSE_NOT_ALLOWED": "Your profile can't be paused right now."
       }
     },
     "lifestyle": {
@@ -1908,9 +1903,6 @@
       "done": "Your account is deleted. Sign in before {date} to restore it."
     },
     "errors": {
-      "generic": "Something went wrong. Try again.",
-      "NETWORK": "No connection. Try again.",
-      "INVALID_EMAIL": "Enter a valid email address.",
       "IDENTITY_IN_USE": "This sign-in is already used by another account.",
       "ACCOUNT_BANNED": "This sign-in can't be used.",
       "LAST_IDENTITY": "You need at least one way to sign in.",
@@ -1918,15 +1910,12 @@
       "OTP_EXPIRED": "This code expired. Send a new one.",
       "OTP_LOCKED": "Too many wrong codes. Send a new one.",
       "OTP_COOLDOWN": "Wait a moment before asking for a new code.",
-      "RATE_LIMITED": "Too many attempts. Try again later.",
       "INVALID_ID_TOKEN": "That sign-in didn't work. Try again.",
       "PROVIDER_UNAVAILABLE": "This sign-in option isn't available right now.",
       "NOT_FOUND": "This was already removed.",
       "EXPORT_RATE_LIMITED": "You can request your data once every 24 hours. Try again later.",
       "EXPORT_EXPIRED": "This download has expired. Request a new one.",
-      "EXPORT_NOT_READY": "Your file is not ready yet.",
-      "INVALID_PHONE": "Enter a valid phone number.",
-      "PHONE_COUNTRY_NOT_ALLOWED": "We can't send codes to this country yet."
+      "EXPORT_NOT_READY": "Your file is not ready yet."
     },
     "analytics": {
       "title": "Privacy",
@@ -2049,9 +2038,7 @@
       "ok": "Got it",
       "superLike": "Super Like",
       "errors": {
-        "limit": "You're out of likes for now. Try again later.",
-        "network": "You're offline. Check your connection and try again.",
-        "generic": "Something went wrong. Try again."
+        "LIKE_LIMIT_REACHED": "You're out of likes for now. Try again later."
       },
       "getGold": "Get Gold in the app",
       "title": "Likes you"
@@ -2164,9 +2151,7 @@
       "success": "Code redeemed. Your plan is active.",
       "errors": {
         "PROMO_CODE_INVALID": "This code is not valid.",
-        "PROMO_CODE_ALREADY_REDEEMED": "You already used this code.",
-        "TOO_MANY_ATTEMPTS": "Too many attempts. Try again in an hour.",
-        "default": "Something went wrong. Try again."
+        "PROMO_CODE_ALREADY_REDEEMED": "You already used this code."
       }
     },
     "packs": {
@@ -2200,9 +2185,7 @@
         "INVITE_ALREADY_APPLIED": "You already used an invite code.",
         "INVITE_WINDOW_CLOSED": "Invite codes only work in your first 7 days.",
         "INVITE_SELF": "You can't use your own code.",
-        "INVITE_DEVICE_MATCH": "This code can't be used on this device.",
-        "TOO_MANY_ATTEMPTS": "Too many attempts. Try again in an hour.",
-        "default": "Something went wrong. Try again."
+        "INVITE_DEVICE_MATCH": "This code can't be used on this device."
       }
     }
   },
@@ -2283,18 +2266,17 @@
       "gif": "Send a GIF"
     },
     "errors": {
-      "empty": "Type a message first.",
-      "tooLong": "Messages can be up to 1000 characters.",
-      "rateLimited": "You're sending messages too fast. Wait a moment and try again.",
-      "photoUnsupported": "This photo can't be sent. Try a JPEG or PNG.",
-      "photoTooLarge": "This photo is over 10 MB.",
-      "photoRejected": "This photo wasn't sent because it breaks our Community Guidelines.",
-      "network": "Not sent. Check your connection.",
-      "generic": "Not sent. Something went wrong.",
-      "gifUnavailable": "This GIF isn't available any more. Pick another one.",
-      "voiceInvalid": "This voice message can't be sent. Record it again.",
-      "unsendExpired": "Messages can only be unsent within 15 minutes.",
-      "unsendFailed": "Couldn't unsend this message. Try again."
+      "MESSAGE_EMPTY": "Type a message first.",
+      "MESSAGE_TOO_LONG": "Messages can be up to 1000 characters.",
+      "RATE_LIMITED": "You're sending messages too fast. Wait a moment and try again.",
+      "PHOTO_UNSUPPORTED": "This photo can't be sent. Try a JPEG or PNG.",
+      "PHOTO_TOO_LARGE": "This photo is over 10 MB.",
+      "PHOTO_REJECTED": "This photo wasn't sent because it breaks our Community Guidelines.",
+      "NETWORK": "Not sent. Check your connection.",
+      "GIF_UNAVAILABLE": "This GIF isn't available any more. Pick another one.",
+      "VOICE_INVALID": "This voice message can't be sent. Record it again.",
+      "UNSEND_EXPIRED": "Messages can only be unsent within 15 minutes.",
+      "UNSEND_FAILED": "Couldn't unsend this message. Try again."
     },
     "title": "Chat",
     "conversation": {
@@ -2354,14 +2336,12 @@
       "noAnswer": "📹 No answer"
     },
     "errors": {
-      "locked": "You both need to turn on video calls first.",
-      "busy": "One of you is already on a call.",
-      "rateLimited": "You've started too many calls. Try again later.",
-      "unavailable": "This conversation isn't available any more.",
-      "network": "Couldn't reach the server. Check your connection.",
-      "gone": "This call has already ended.",
-      "switchFailed": "Couldn't change video calls. Try again.",
-      "generic": "Couldn't start the call. Something went wrong."
+      "CALLS_LOCKED": "You both need to turn on video calls first.",
+      "CALL_BUSY": "One of you is already on a call.",
+      "RATE_LIMITED": "You've started too many calls. Try again later.",
+      "NOT_FOUND": "This conversation isn't available any more.",
+      "CALL_ENDED": "This call has already ended.",
+      "VIDEO_CALLS_UNCHANGED": "Couldn't change video calls. Try again."
     }
   },
   "safety": {
@@ -2402,11 +2382,9 @@
       "OTHER": "Something else"
     },
     "errors": {
-      "detailsRequired": "Please describe what happened.",
-      "rateLimited": "You've sent a lot of reports today. Please try again tomorrow, or contact support.",
-      "network": "You're offline. Check your connection and try again.",
-      "generic": "Something went wrong. Please try again.",
-      "gone": "This person is no longer on Heart Flint."
+      "DETAILS_REQUIRED": "Please describe what happened.",
+      "RATE_LIMITED": "You've sent a lot of reports today. Please try again tomorrow, or contact support.",
+      "NOT_FOUND": "This person is no longer on Heart Flint."
     },
     "center": {
       "title": "Safety",

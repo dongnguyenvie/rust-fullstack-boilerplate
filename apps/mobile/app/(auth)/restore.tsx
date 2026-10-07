@@ -6,7 +6,8 @@ import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
-import { authErrorMessage, useRestoreAccount } from '@/features/auth';
+import { useRestoreAccount } from '@/features/auth';
+import { errorMessage } from '@/lib/graphql';
 
 /**
  * ACC-62: sign-in hit a deleted account within its 30 days. Restoring signs in with the token
@@ -24,7 +25,7 @@ export default function RestoreScreen() {
     if (!restoreToken) return;
     setError(null);
     const result = await restoreAccount(restoreToken);
-    if (!result.ok) setError(authErrorMessage(t, result.error));
+    if (!result.ok) setError(errorMessage(t, 'auth', result.error));
   }
 
   const leave = () => (router.canGoBack() ? router.dismissAll() : router.replace('/(auth)/welcome'));

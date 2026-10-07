@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import { useErrorMessage } from '~/modules/graphql/use-error-message';
 import type { AccountSettingsState } from '../composables/use-account-settings';
-import { settingsErrorKey } from '../settings-errors';
 
 /**
  * ACC-60 / ACC-104: confirm screen with an optional reason (≤ 500), the
@@ -11,13 +11,11 @@ const props = defineProps<{ state: AccountSettingsState }>();
 const open = defineModel<boolean>('open', { required: true });
 
 const REASON_MAX = 500;
-const { t, te, locale } = useI18n();
+const { t, locale } = useI18n();
+const settingsError = useErrorMessage('settings');
 const reason = ref('');
 const acknowledged = ref(false);
-const message = computed(() => {
-  const code = props.state.errorCode.value;
-  return code ? t(settingsErrorKey(code, te)) : null;
-});
+const message = computed(() => settingsError(props.state.errorCode.value));
 
 watch(open, (isOpen) => {
   if (isOpen) {

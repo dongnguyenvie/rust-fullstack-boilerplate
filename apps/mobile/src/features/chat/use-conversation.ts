@@ -3,7 +3,7 @@ import { useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { CombinedError, useClient, useQuery, useSubscription } from 'urql';
-import { readAuthError } from '@/features/auth';
+import { readApiError } from '@/lib/graphql';
 import { putWithProgress, readFile, type LocalImage } from '@/features/photos';
 import type { CallStatus, GifFieldsFragment, MessageKind } from '@/graphql/graphql';
 import {
@@ -138,7 +138,7 @@ function fromPending(p: Pending): ChatItem {
 }
 
 function errorCode(error: unknown): string {
-  return error instanceof CombinedError ? readAuthError(error).code : 'NETWORK';
+  return error instanceof CombinedError ? readApiError(error).code : 'NETWORK';
 }
 
 /** Newest first; ids are UUIDv7, so they sort by time. */

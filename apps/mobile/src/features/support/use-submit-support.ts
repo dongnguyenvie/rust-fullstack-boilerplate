@@ -1,13 +1,11 @@
 import { useState } from 'react';
 import { useClient, useMutation } from 'urql';
-import { readAuthError, type AuthError } from '@/features/auth';
+import { fail, ok, readApiError, type ApiError, type Result } from '@/lib/graphql';
 import { putWithProgress, readFile } from '@/features/photos';
 import { getClientInfo } from '@/features/session';
 import type { SupportCategory } from '@/graphql/graphql';
 import { SCREENSHOT_CONTENT_TYPE, SCREENSHOT_MAX_BYTES } from './screenshot';
 import { ConfirmSupportScreenshotMutation, CreateSupportScreenshotUploadMutation, SubmitSupportRequestMutation } from './support.graphql';
-
-type Result = { ok: true } | { ok: false; error: AuthError };
 
 /** APP-17: sends the ticket with app version, platform and locale; the API adds the member when signed in. */
 export function useSubmitSupport() {
@@ -16,7 +14,7 @@ export function useSubmitSupport() {
   const [uploading, setUploading] = useState(false);
 
   /** APP-20b: presign, PUT and confirm a `SUPPORT_SCREENSHOT`; resolves with the file id. */
-  async function uploadScreenshot(uri: string): Promise<{ id: string } | { error: AuthError }> {
+  async function uploadScreenshot(uri: string): Promise<{ id: string } | { error: ApiError }> {
     const blob = await readFile(uri);
     if (blob.size > SCREENSHOT_MAX_BYTES) return { error: { code: 'SCREENSHOT_TOO_LARGE' } };
     const created = await client
@@ -25,14 +23,14 @@ export function useSubmitSupport() {
       })
       .toPromise();
     const upload = created.data?.createSupportScreenshotUpload.data;
-    if (!upload) return { error: created.error ? readAuthError(created.error) : { code: 'UNKNOWN' } };
+    if (!upload) return { error: readApiError(created.error) };
     try {
       await putWithProgress(upload.uploadUrl, blob, SCREENSHOT_CONTENT_TYPE, () => undefined);
     } catch {
       return { error: { code: 'NETWORK' } };
     }
     const confirmed = await client.mutation(ConfirmSupportScreenshotMutation, { input: { id: upload.file.id } }).toPromise();
-    if (!confirmed.data) return { error: confirmed.error ? readAuthError(confirmed.error) : { code: 'UNKNOWN' } };
+    if (!confirmed.data) return { error: readApiError(confirmed.error) };
     return { id: upload.file.id };
   }
 
@@ -48,7 +46,7 @@ export function useSubmitSupport() {
     if (input.screenshotUri) {
       setUploading(true);
       const uploaded = await uploadScreenshot(input.screenshotUri).finally(() => setUploading(false));
-      if ('error' in uploaded) return { ok: false, error: uploaded.error };
+      if ('error' in uploaded) return fail(uploaded.error);
       attachmentFileId = uploaded.id;
     }
     const { data, error } = await run({
@@ -62,8 +60,8 @@ export function useSubmitSupport() {
         attachmentFileId,
       },
     });
-    if (!data?.submitSupportRequest) return { ok: false, error: error ? readAuthError(error) : { code: 'UNKNOWN' } };
-    return { ok: true };
+    if (!data?.submitSupportRequest) return fail(readApiError(error));
+    return ok();
   }
   return { submit, fetching: fetching || uploading };
 }

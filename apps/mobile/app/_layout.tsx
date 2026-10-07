@@ -28,11 +28,11 @@ import { ModerationNotice } from '@/features/safety/moderation-notice';
 import { PurchaseSync } from '@/features/subscriptions';
 import { sessionStore } from '@/features/session';
 import { GraphqlProvider, refreshSession } from '@/lib/graphql';
-import { initSentry, useObservability, wrapWithSentry } from '@/lib/observability';
+import { ignoreError, initSentry, useObservability, wrapWithSentry } from '@/lib/observability';
 
 initSentry();
 // Keep the splash up until the Ember & Plum fonts are ready.
-SplashScreen.preventAutoHideAsync().catch(() => {});
+SplashScreen.preventAutoHideAsync().catch(ignoreError('splash already hidden'));
 // WebRTC globals for LiveKit video calls (CHA-104); once, before any room is created.
 registerGlobals();
 
@@ -98,7 +98,7 @@ function RootLayout() {
   });
   const fontsReady = fontsLoaded || fontError !== null;
   useEffect(() => {
-    if (fontsReady) SplashScreen.hideAsync().catch(() => {});
+    if (fontsReady) SplashScreen.hideAsync().catch(ignoreError('splash already hidden'));
   }, [fontsReady]);
   if (!fontsReady) return null;
 

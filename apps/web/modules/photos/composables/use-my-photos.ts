@@ -1,3 +1,4 @@
+import type { CombinedError } from 'villus';
 import { useMutation, useQuery } from 'villus';
 import {
   ConfirmPhotoUploadDocument,
@@ -8,7 +9,7 @@ import {
   ReorderPhotosDocument,
   type MyPhotoFragment,
 } from '~/graphql/graphql';
-import { errorCode, type GraphQLErrorLike } from '~/modules/graphql/graphql-errors';
+import { operationFailure } from '~/modules/graphql/graphql-errors';
 import { PHOTO_INPUT_TYPES, PHOTO_MAX_BYTES, PHOTO_UPLOAD_TYPE, PHOTOS_MAX, PHOTOS_MIN } from '../photo-limits';
 import { putWithProgress } from '../put-with-progress';
 import { PhotoFileError, resizeImage } from '../resize-image';
@@ -23,10 +24,8 @@ export interface PendingUpload {
   errorCode: string | null;
 }
 
-function firstCode(error: { graphqlErrors?: unknown[]; isGraphQLError: boolean } | null): string {
-  if (!error) return 'generic';
-  if (!error.isGraphQLError) return 'NETWORK';
-  return errorCode(error.graphqlErrors?.[0] as GraphQLErrorLike | undefined) ?? 'generic';
+function firstCode(error: CombinedError | null): string {
+  return error ? operationFailure(error).code : 'UNKNOWN';
 }
 
 /**
@@ -98,8 +97,8 @@ export function useMyPhotos() {
       photos.value = [...photos.value, confirmed.data.confirmPhotoUpload.data].sort((a, b) => a.position - b.position);
       dismissUpload(key);
     } catch (error) {
-      const code = error instanceof PhotoFileError ? error.code : error instanceof Error ? error.message : 'generic';
-      patchUpload(key, { errorCode: /^[A-Z_]+$/.test(code) ? code : 'UPLOAD_FAILED' });
+      const code = error instanceof PhotoFileError ? error.code : error instanceof Error ? error.message : 'UNKNOWN';
+      patchUpload(key, { errorCode: /^[A-Z_]+$/.test(code) && code !== 'UNKNOWN' ? code : 'UPLOAD_FAILED' });
     }
   }
 

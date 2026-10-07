@@ -4,9 +4,10 @@ import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
-import { authErrorMessage, ConsentCheckboxes, useAcceptConsent } from '@/features/auth';
+import { ConsentCheckboxes, useAcceptConsent } from '@/features/auth';
 import { ConsentChanges } from '@/features/legal';
 import { useSession } from '@/features/session';
+import { errorMessage } from '@/lib/graphql';
 
 /** Shown while `needsConsent` (ACC-27, ACC-92): the API refuses other calls until accepted. */
 export default function ConsentScreen() {
@@ -20,7 +21,7 @@ export default function ConsentScreen() {
     setError(null);
     const result = await acceptConsent();
     // On success the root layout moves on to onboarding or the tabs.
-    if (!result.ok) setError(authErrorMessage(t, result.error));
+    if (!result.ok) setError(errorMessage(t, 'auth', result.error));
   }
 
   return (

@@ -14,6 +14,7 @@ import { Text } from '@/components/ui/text';
 import { usePhotoGrid } from '@/features/photos';
 import { ageFromBirthday, profileCompletion, useMyProfile, usePauseProfile } from '@/features/profile';
 import { nameAge } from '@/features/profile-card';
+import { errorMessage } from '@/lib/graphql';
 
 const BRAND = '#6A35F0';
 const MUTED = '#7A718B';
@@ -43,7 +44,7 @@ export default function ProfileScreen() {
   async function togglePause(next: boolean) {
     setPauseError(null);
     const result = await pause.setPaused(next);
-    if (!result.ok) setPauseError(t(`profile.pause.errors.${result.error.code === 'PAUSE_NOT_ALLOWED' ? 'PAUSE_NOT_ALLOWED' : 'UNKNOWN'}`));
+    if (!result.ok) setPauseError(errorMessage(t, 'profile.pause', result.error));
   }
 
   return (

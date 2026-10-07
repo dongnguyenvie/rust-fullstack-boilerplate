@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useMutation, useQuery } from 'urql';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
-import { readAuthError } from '@/features/auth';
+import { readApiError } from '@/lib/graphql';
 import { closeConversation, useOpenMatchChat } from '@/features/chat';
 import { Toast, useToast } from '@/features/discover';
 import {
@@ -62,7 +62,7 @@ export default function MatchProfileScreen() {
   async function confirmUnmatch() {
     const { data, error } = await unmatch({ matchId });
     // NOT_FOUND: already ended (the other side, or another device); it is gone either way.
-    if (data?.unmatch || (error && readAuthError(error).code === 'NOT_FOUND')) {
+    if (data?.unmatch || (error && readApiError(error).code === 'NOT_FOUND')) {
       removeMatch(matchId);
       closeConversation({ matchId });
       void refresh(true);
@@ -82,7 +82,7 @@ export default function MatchProfileScreen() {
       toast.show(t('matches.expiry.extended'));
       return;
     }
-    const code = error ? readAuthError(error).code : 'UNKNOWN';
+    const code = readApiError(error).code;
     if (code === 'EXTEND_NOT_ALLOWED') {
       // Already extended (maybe by the other member), a message landed, or it is due: refetch the truth.
       setExtended({ expiresAt, canExtend: false });

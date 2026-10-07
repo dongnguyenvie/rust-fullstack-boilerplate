@@ -1,20 +1,20 @@
 <script setup lang="ts">
+import { useErrorMessage } from '~/modules/graphql/use-error-message';
 import type { FieldError } from '../composables/use-profile-editor';
 
-/** The translated message for one field's error (PRO-38a, PRO-74), or nothing. */
+/** The translated message for one field's error (PRO-38a, PRO-74, ENG-97), or nothing. */
 const props = defineProps<{ error?: FieldError; id?: string }>();
 
 const { t, te } = useI18n();
+const errorMessage = useErrorMessage('profile');
 const message = computed(() => {
   const error = props.error;
   if (!error) return null;
   const params = error.params ?? {};
-  if (error.code === 'TEXT_CONTACT_INFO') {
-    const key = `profile.errors.TEXT_CONTACT_INFO.${String(params.rule)}`;
-    return t(te(key) ? key : 'profile.errors.TEXT_CONTACT_INFO.generic');
-  }
-  const key = `profile.errors.${error.code}`;
-  return te(key) ? t(key, params) : t('profile.errors.generic');
+  // PRO-70..73: the rule that matched has its own text; any other rule reads as the code's text.
+  const ruleKey = `profile.contactRules.${String(params.rule)}`;
+  if (error.code === 'TEXT_CONTACT_INFO' && te(ruleKey)) return t(ruleKey);
+  return errorMessage({ code: error.code, extras: params });
 });
 </script>
 

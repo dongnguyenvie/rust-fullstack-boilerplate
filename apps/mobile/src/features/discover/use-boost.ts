@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useClient } from 'urql';
-import { readAuthError, type AuthError } from '@/features/auth';
+import { fail, ok, readApiError, type Result } from '@/lib/graphql';
 import type { BoostStatusFieldsFragment } from '@/graphql/graphql';
 import { ActivateBoostMutation, DismissBoostSummaryMutation, MyBoostQuery } from './discover.graphql';
 
@@ -24,17 +24,17 @@ export function useBoost() {
     void refresh();
   }, [refresh]);
 
-  /** Starts a Boost; resolves with the API error when refused. */
-  const activate = useCallback(async (): Promise<AuthError | null> => {
+  /** Starts a Boost; fails with the API error when refused. */
+  const activate = useCallback(async (): Promise<Result> => {
     setActivating(true);
     try {
       const { data, error } = await client.mutation(ActivateBoostMutation, {}).toPromise();
       if (data) setBoost(data.activateBoost);
       if (error) {
         void refresh();
-        return readAuthError(error);
+        return fail(readApiError(error));
       }
-      return null;
+      return ok();
     } finally {
       setActivating(false);
     }

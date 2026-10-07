@@ -14,6 +14,7 @@ import {
 } from 'livekit-client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CallJoin } from './calls-store';
+import { ignoreError, reportError } from '@/lib/observability';
 
 /** CHA-113: a provider connection down for longer than this ends the call. */
 const LOST_MS = 20_000;
@@ -57,14 +58,14 @@ export function useCallMedia(join: CallJoin | null, { onLost, onFailed }: { onLo
     clearLost();
     const current = room.current;
     room.current = null;
-    if (current) void current.disconnect().catch(() => undefined);
+    if (current) void current.disconnect().catch(ignoreError('room already closed'));
     stubTracks.current.video?.stop();
     stubTracks.current.audio?.stop();
     stubTracks.current = { video: null, audio: null };
     setLocal(null);
     setRemote(null);
     setConnected(false);
-    void AudioSession.stopAudioSession().catch(() => undefined);
+    void AudioSession.stopAudioSession().catch(ignoreError('audio session already stopped'));
   }, []);
 
   const token = join?.token ?? null;
@@ -72,7 +73,7 @@ export function useCallMedia(join: CallJoin | null, { onLost, onFailed }: { onLo
     if (!join) return;
     stopped.current = false;
     let live = true;
-    void AudioSession.startAudioSession().catch(() => undefined);
+    void AudioSession.startAudioSession().catch((e) => reportError(e, 'calls.audioSession'));
 
     if (join.provider === 'stub' || !join.url) {
       // CHA-106: no provider room, only my own camera.
@@ -135,15 +136,15 @@ export function useCallMedia(join: CallJoin | null, { onLost, onFailed }: { onLo
   const toggleMic = useCallback(async () => {
     const next = !micOn;
     setMicOn(next);
-    if (room.current) await room.current.localParticipant.setMicrophoneEnabled(next).catch(() => undefined);
-    else if (stubTracks.current.audio) await (next ? stubTracks.current.audio.unmute() : stubTracks.current.audio.mute()).catch(() => undefined);
+    if (room.current) await room.current.localParticipant.setMicrophoneEnabled(next).catch((e) => reportError(e, 'calls.microphone'));
+    else if (stubTracks.current.audio) await (next ? stubTracks.current.audio.unmute() : stubTracks.current.audio.mute()).catch((e) => reportError(e, 'calls.microphone'));
   }, [micOn]);
 
   const toggleCamera = useCallback(async () => {
     const next = !cameraOn;
     setCameraOn(next);
-    if (room.current) await room.current.localParticipant.setCameraEnabled(next).catch(() => undefined);
-    else if (stubTracks.current.video) await (next ? stubTracks.current.video.unmute() : stubTracks.current.video.mute()).catch(() => undefined);
+    if (room.current) await room.current.localParticipant.setCameraEnabled(next).catch((e) => reportError(e, 'calls.camera'));
+    else if (stubTracks.current.video) await (next ? stubTracks.current.video.unmute() : stubTracks.current.video.mute()).catch((e) => reportError(e, 'calls.camera'));
   }, [cameraOn]);
 
   /** Front or back camera (CHA-119, mobile only). */

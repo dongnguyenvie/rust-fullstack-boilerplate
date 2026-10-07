@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useClient } from 'urql';
-import { readAuthError } from '@/features/auth';
+import { readApiError } from '@/lib/graphql';
 import { SetVideoCallsMutation, StartCallMutation } from './calls.graphql';
 import { openCallScreen, putCall, putVideoCalls, type VideoCalls } from './calls-store';
 
@@ -13,7 +13,7 @@ export function useStartCall(onError: (code: string) => void) {
       setStarting(true);
       const { data, error } = await client.mutation(StartCallMutation, { conversationId }).toPromise();
       setStarting(false);
-      if (!data) return onError(error ? readAuthError(error).code : 'UNKNOWN');
+      if (!data) return onError(readApiError(error).code);
       putCall(data.startCall, data.startCall.join);
       openCallScreen(data.startCall.id);
     },
@@ -31,7 +31,7 @@ export function useSetVideoCalls(onError: (code: string) => void) {
       const { data, error } = await client.mutation(SetVideoCallsMutation, { conversationId, enabled }).toPromise();
       if (data) return putVideoCalls(conversationId, data.setVideoCalls);
       putVideoCalls(conversationId, current);
-      onError(error ? readAuthError(error).code : 'UNKNOWN');
+      onError(readApiError(error).code);
     },
     [client, onError],
   );

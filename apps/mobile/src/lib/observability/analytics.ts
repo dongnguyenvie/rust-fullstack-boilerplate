@@ -3,6 +3,7 @@ import { AnalyticsEvent, type AnalyticsEventName, type AnalyticsEventProperties 
 import i18n from 'i18next';
 import PostHog from 'posthog-react-native';
 import { APP_VERSION, ENVIRONMENT, PLATFORM, POSTHOG_HOST, POSTHOG_KEY } from './config';
+import { ignoreError } from './report-error';
 
 /** ENG-11: analytics is off until the member accepts "Help improve the app"; the choice is kept on device. */
 const CONSENT_KEY = 'hf.analyticsConsent';
@@ -21,20 +22,20 @@ const client = POSTHOG_KEY
 /** Applies the saved consent choice; call once at app start. */
 export async function restoreAnalyticsConsent() {
   if (!client) return;
-  const saved = await AsyncStorage.getItem(CONSENT_KEY).catch(() => null);
+  const saved = await AsyncStorage.getItem(CONSENT_KEY).catch(ignoreError('storage unavailable: consent reads as not given'));
   if (saved === 'true') await client.optIn();
   else await client.optOut();
 }
 
 /** The saved choice; false until the member opts in. */
 export async function getAnalyticsConsent(): Promise<boolean> {
-  const saved = await AsyncStorage.getItem(CONSENT_KEY).catch(() => null);
+  const saved = await AsyncStorage.getItem(CONSENT_KEY).catch(ignoreError('storage unavailable: consent reads as not given'));
   return saved === 'true';
 }
 
 /** Onboarding consent step and the Settings switch both call this. */
 export async function setAnalyticsConsent(granted: boolean) {
-  await AsyncStorage.setItem(CONSENT_KEY, String(granted)).catch(() => undefined);
+  await AsyncStorage.setItem(CONSENT_KEY, String(granted)).catch(ignoreError('storage unavailable: asked again next start'));
   if (!client) return;
   if (granted) await client.optIn();
   else await client.optOut();

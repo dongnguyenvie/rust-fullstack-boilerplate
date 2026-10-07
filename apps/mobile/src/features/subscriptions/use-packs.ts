@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Platform } from 'react-native';
 import { useClient } from 'urql';
 import { sessionStore } from '@/features/session';
-import { track } from '@/lib/observability';
+import { reportError, track } from '@/lib/observability';
 import { purchaseStore } from './purchase-store';
 import { ConsumableProductsQuery, MyBalancesQuery } from './subscriptions.graphql';
 
@@ -43,7 +43,8 @@ export function usePacks() {
       const products = (found ?? []).filter((p): p is Product => p.type === 'in-app');
       setStoreProducts(products);
       setStatus(products.length > 0 ? 'ready' : 'error');
-    } catch {
+    } catch (e) {
+      reportError(e, 'subscriptions.packs');
       setStatus('error');
     }
   }, [client, loadBalances]);
@@ -77,6 +78,7 @@ export function usePacks() {
             : { google: { skus: [option.productId], obfuscatedAccountId: userId } },
       });
     } catch {
+      // The error listener in `PurchaseSync` reports it (cancel stays silent).
       if (purchaseStore.get().status === 'purchasing') purchaseStore.set({ status: 'idle' });
     }
   }, []);

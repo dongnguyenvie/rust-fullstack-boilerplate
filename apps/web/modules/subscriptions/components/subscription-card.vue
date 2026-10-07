@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { EntitlementStatus, SubscriptionStore } from '@repo/core';
+import { useErrorMessage } from '~/modules/graphql/use-error-message';
 import { useMySubscription } from '../composables/use-my-subscription';
 import { useRedeemPromo } from '../composables/use-redeem-promo';
 
 /** Settings → Subscription (SUB web section): status only, nothing to buy. */
-const { t, te, locale } = useI18n();
+const { t, locale } = useI18n();
+const errorMessage = useErrorMessage('subscriptions.promo');
 const { subscription, balances, loadFailed, load } = useMySubscription();
 
 const promo = useRedeemPromo();
@@ -21,10 +23,7 @@ async function onRedeem() {
     await load();
   }
 }
-const promoError = computed(() => {
-  const code = promo.errorCode.value;
-  return code ? t(te(`subscriptions.promo.errors.${code}`) ? `subscriptions.promo.errors.${code}` : 'subscriptions.promo.errors.default') : null;
-});
+const promoError = computed(() => errorMessage(promo.errorCode.value));
 /** SUB-26, SUB-30: what the plan came from, shown instead of the store. */
 const origin = computed(() => {
   const s = subscription.value;

@@ -7,7 +7,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
 import { useThemeColors } from '@/lib/theme';
 import { Text } from '@/components/ui/text';
-import { authErrorMessage, nationalDigits, PhoneField, usePhoneCountries, useRequestPhoneOtp } from '@/features/auth';
+import { nationalDigits, PhoneField, usePhoneCountries, useRequestPhoneOtp } from '@/features/auth';
+import { errorMessage } from '@/lib/graphql';
 
 /** ACC-160: country picker + national number → `requestPhoneOtp` → the code screen. */
 export default function PhoneScreen() {
@@ -30,7 +31,7 @@ export default function PhoneScreen() {
     setError(null);
     const result = await requestPhoneOtp(phone, country.code);
     if (!result.ok) {
-      setError(authErrorMessage(t, result.error));
+      setError(errorMessage(t, 'auth', result.error));
       return;
     }
     router.push({
@@ -39,8 +40,8 @@ export default function PhoneScreen() {
         phone,
         country: country.code,
         label: phone.startsWith('+') ? phone : `+${country.dialCode} ${phone}`,
-        challengeId: result.challengeId,
-        resendAvailableAt: result.resendAvailableAt,
+        challengeId: result.value.challengeId,
+        resendAvailableAt: result.value.resendAvailableAt,
       },
     });
   }

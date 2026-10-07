@@ -4,6 +4,7 @@ import { useClient, useSubscription, type Client } from 'urql';
 import { onWsReconnect } from '@/lib/graphql';
 import { ActiveCallQuery, CallEventsSubscription } from './calls.graphql';
 import { openCallScreen, putCall, putVideoCalls } from './calls-store';
+import { reportError } from '@/lib/observability';
 
 /** CHA-118: a call still ringing for me opens the incoming call screen. */
 async function syncActiveCall(client: Client) {
@@ -34,7 +35,7 @@ export function CallEvents() {
   });
 
   useEffect(() => {
-    const sync = () => void syncActiveCall(client).catch(() => undefined);
+    const sync = () => void syncActiveCall(client).catch((e) => reportError(e, 'calls.sync'));
     sync();
     const off = onWsReconnect(sync);
     const sub = AppState.addEventListener('change', (next) => {

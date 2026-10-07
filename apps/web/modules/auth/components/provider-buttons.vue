@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { apiFailure } from '~/modules/graphql/graphql-errors';
 import { isAppleCancel, signInWithAppleJs } from '../apple-sign-in';
 import { isFacebookCancel, loadFacebookSdk, loginWithFacebookJs } from '../facebook-login';
 import { renderGoogleButton } from '../google-identity';
@@ -49,7 +50,7 @@ async function signInWithApple() {
   try {
     result = await signInWithAppleJs({ servicesId: appleServicesId, redirectUri: appleRedirectUri });
   } catch (error) {
-    if (!isAppleCancel(error)) failure.value = { code: 'PROVIDER_UNAVAILABLE', extras: {} };
+    if (!isAppleCancel(error)) failure.value = apiFailure('PROVIDER_UNAVAILABLE');
     return;
   }
   await run('apple', { ...result });
@@ -61,7 +62,7 @@ async function signInWithFacebook() {
   try {
     token = await loginWithFacebookJs();
   } catch (error) {
-    if (!isFacebookCancel(error)) failure.value = { code: 'PROVIDER_UNAVAILABLE', extras: {} };
+    if (!isFacebookCancel(error)) failure.value = apiFailure('PROVIDER_UNAVAILABLE');
     return;
   }
   await run('facebook', { token, kind: 'ACCESS_TOKEN' });

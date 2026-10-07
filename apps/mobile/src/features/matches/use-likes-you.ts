@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { useClient } from 'urql';
-import { readAuthError, type AuthError } from '@/features/auth';
+import { fail, ok, readApiError, type Result } from '@/lib/graphql';
 import type { LikesYouQuery } from '@/graphql/graphql';
 import { celebrate } from './celebrate';
 import { LikesYouQuery as LikesYouDocument, LikesYouSwipeMutation } from './matches.graphql';
@@ -60,18 +60,18 @@ export function useLikesYou() {
 
   /** Like or pass a liker; the card leaves the list at once and comes back on failure. */
   const swipe = useCallback(
-    async (card: LikeCard, action: 'LIKE' | 'PASS'): Promise<AuthError | null> => {
+    async (card: LikeCard, action: 'LIKE' | 'PASS'): Promise<Result> => {
       const userId = card.profile.userId;
       setData((held) => held && { ...held, count: Math.max(0, held.count - 1), profiles: held.profiles.filter((p) => p.profile.userId !== userId) });
       const { data: result, error } = await client.mutation(LikesYouSwipeMutation, { targetId: userId, action }).toPromise();
       if (result) {
         if (result.swipe.match) celebrate(result.swipe.match);
-        return null;
+        return ok();
       }
-      const err = error ? readAuthError(error) : { code: 'UNKNOWN' };
+      const err = readApiError(error);
       // Already swiped elsewhere, or the liker left: the card stays gone.
       if (err.code !== 'ALREADY_SWIPED' && err.code !== 'NOT_FOUND') void refresh(true);
-      return err;
+      return fail(err);
     },
     [client, refresh],
   );

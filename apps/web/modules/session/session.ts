@@ -1,3 +1,4 @@
+import { ignoreError } from '~/modules/analytics/report-error';
 import { deviceHeaders, sessionDevice } from './device';
 import { useSessionStore } from './session-store';
 import type { ClientSession, SessionErrorData, SignInMethod, SignInRequest } from './session-types';
@@ -118,7 +119,7 @@ export async function signIn(method: SignInMethod, input: Record<string, unknown
 /** Ends this browser's session only (WEB-13, ACC-37). Never throws. */
 export async function signOut(): Promise<void> {
   const store = useSessionStore();
-  const token = await getAccessToken().catch(() => null);
+  const token = await getAccessToken().catch(ignoreError('signing out without a token is fine'));
   try {
     await $fetch('/api/session/sign-out', {
       method: 'POST',

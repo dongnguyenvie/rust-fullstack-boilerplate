@@ -3,8 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
-import { onboardingErrorMessage, OnboardingLayout, useOnboardingNav, useOnboardingState, useSaveFirstName } from '@/features/onboarding';
+import { OnboardingLayout, useOnboardingNav, useOnboardingState, useSaveFirstName } from '@/features/onboarding';
 import { useSession } from '@/features/session';
+import { errorMessage } from '@/lib/graphql';
 
 /** PRO-3: 1–30 letters (any script, diacritics included), spaces, `-` and `'`. */
 const FIRST_NAME = /^[\p{L}\p{M}][\p{L}\p{M} '-]{0,29}$/u;
@@ -26,7 +27,7 @@ export default function NameStep() {
     }
     setError(null);
     const result = await run(trimmed);
-    if (!result.ok) return setError(onboardingErrorMessage(t, result.error));
+    if (!result.ok) return setError(errorMessage(t, 'onboarding', result.error));
     goNext();
   }
 

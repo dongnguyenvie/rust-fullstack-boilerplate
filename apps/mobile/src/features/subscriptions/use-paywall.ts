@@ -5,7 +5,7 @@ import { Platform } from 'react-native';
 import { useClient } from 'urql';
 import { sessionStore } from '@/features/session';
 import type { SubscriptionProductsQuery as ProductsResult } from '@/graphql/graphql';
-import { track } from '@/lib/observability';
+import { reportError, track } from '@/lib/observability';
 import { purchaseStore } from './purchase-store';
 import { SubscriptionProductsQuery } from './subscriptions.graphql';
 
@@ -42,6 +42,7 @@ function perMonth(product: ProductSubscription, months: number): string | null {
   try {
     return new Intl.NumberFormat(undefined, { style: 'currency', currency: product.currency }).format(product.price / months);
   } catch {
+    // Unknown currency code on this device: no per-month price.
     return null;
   }
 }
@@ -69,13 +70,14 @@ export function usePaywall() {
         for (const product of subs) {
           if (!('introductoryPricePaymentModeIOS' in product) || product.introductoryPricePaymentModeIOS !== 'free-trial') continue;
           const group = product.subscriptionGroupIdIOS;
-          if (group && (await isEligibleForIntroOfferIOS(group).catch(() => false))) eligible.add(product.id);
+          if (group && (await isEligibleForIntroOfferIOS(group).catch((e) => { reportError(e, 'subscriptions.trialEligibility'); return false; }))) eligible.add(product.id);
         }
         setTrialEligible(eligible);
       }
       setStoreProducts(subs);
       setStatus(subs.length > 0 ? 'ready' : 'error');
-    } catch {
+    } catch (e) {
+      reportError(e, 'subscriptions.products');
       setStatus('error');
     }
   }, [client]);

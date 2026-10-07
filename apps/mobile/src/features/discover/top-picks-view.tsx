@@ -10,8 +10,9 @@ import { Text } from '@/components/ui/text';
 import { useMyProfile } from '@/features/profile';
 import { nameAge } from '@/features/profile-card';
 import { onMemberBlocked, useSafetyFlow } from '@/features/safety';
+import { errorMessage } from '@/lib/graphql';
 import { DeckProfileSheet } from './deck-profile-sheet';
-import { discoverErrorMessage } from './errors';
+
 import { LimitSheet, type LimitKind } from './limit-sheet';
 import { Toast, useToast } from './toast';
 import { formatCountdown, useCountdown } from './use-countdown';
@@ -48,11 +49,12 @@ export function TopPicksView() {
 
   async function swipe(card: DeckCard, direction: Direction) {
     setOpened(null);
-    const error = await picks.swipe(card, direction);
-    if (!error) return;
+    const result = await picks.swipe(card, direction);
+    if (result.ok) return;
+    const { error } = result;
     if (error.code === 'LIKE_LIMIT_REACHED') setLimit({ kind: 'likes', resetsAt: error.resetsAt });
     else if (error.code === 'SUPER_LIKE_LIMIT_REACHED') setLimit({ kind: 'superLikes', resetsAt: error.resetsAt });
-    else if (error.code !== 'ALREADY_SWIPED' && error.code !== 'NOT_FOUND') toast.show(discoverErrorMessage(t, error));
+    else if (error.code !== 'ALREADY_SWIPED' && error.code !== 'NOT_FOUND') toast.show(errorMessage(t, 'discover', error));
   }
 
   function fromSheet(card: DeckCard, action: 'block' | 'report') {
@@ -72,7 +74,7 @@ export function TopPicksView() {
   if (picks.status === 'loading') body = <PicksSkeleton />;
   else if (picks.status === 'error' || !data) {
     body = (
-      <PicksState icon={<WifiOff size={40} color={BRAND} />} title={discoverErrorMessage(t, picks.error ?? { code: 'UNKNOWN' })}>
+      <PicksState icon={<WifiOff size={40} color={BRAND} />} title={errorMessage(t, 'discover', picks.error ?? { code: 'UNKNOWN' })}>
         <Button variant="ghost" onPress={() => void picks.refresh()}>
           <Text>{t('topPicks.retry')}</Text>
         </Button>

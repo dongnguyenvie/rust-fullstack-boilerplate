@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Phone, PhoneOff } from 'lucide-vue-next';
-import { pushAlert } from '~/stores/alerts-store';
+import { useErrorMessage } from '~/modules/graphql/use-error-message';
 import { callPhoto, type CallItem } from '../call-types';
 
 /**
@@ -9,6 +9,7 @@ import { callPhoto, type CallItem } from '../call-types';
  * two buttons close it (or the call stopping ringing); a click outside does not.
  */
 const { t } = useI18n();
+const errorMessage = useErrorMessage('calls');
 const calls = useCalls();
 const busy = ref(false);
 
@@ -25,9 +26,9 @@ const photo = computed(() => callPhoto(shown.value?.other ?? null));
 async function accept() {
   if (busy.value) return;
   busy.value = true;
-  const errorKey = await calls.accept();
+  const failure = await calls.accept();
   busy.value = false;
-  if (errorKey) pushAlert(t(errorKey), { status: 'info' });
+  if (failure) pushAlert(errorMessage(failure), { status: 'info' });
 }
 
 async function decline() {

@@ -3,7 +3,7 @@ import { useDocumentVisibility, useIntersectionObserver, useNow, useWindowFocus 
 import { ArrowLeft, Video, X } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
 import { MessageKind, MessageStatus, ReportContext } from '~/graphql/graphql';
-import { pushAlert } from '~/stores/alerts-store';
+import { useErrorMessage } from '~/modules/graphql/use-error-message';
 import { mainPhoto, type ChatBubble } from '../chat-types';
 
 /**
@@ -19,6 +19,8 @@ const props = defineProps<{ conversationId: string }>();
 
 const { t, locale } = useI18n();
 const router = useRouter();
+const chatError = useErrorMessage('chat');
+const callError = useErrorMessage('calls');
 
 const scroller = ref<HTMLElement | null>(null);
 const topSentinel = ref<HTMLElement | null>(null);
@@ -54,17 +56,17 @@ const starting = ref(false);
 async function setVideoCalls(enabled: boolean) {
   if (switching.value) return;
   switching.value = true;
-  const errorKey = await calls.setVideoCalls(props.conversationId, enabled);
+  const failure = await calls.setVideoCalls(props.conversationId, enabled);
   switching.value = false;
-  if (errorKey) pushAlert(t(errorKey), { status: 'error' });
+  if (failure) pushAlert(callError(failure), { status: 'error' });
 }
 
 async function startCall() {
   if (starting.value) return;
   starting.value = true;
-  const errorKey = await calls.start(props.conversationId);
+  const failure = await calls.start(props.conversationId);
   starting.value = false;
-  if (errorKey) pushAlert(t(errorKey), { status: 'error' });
+  if (failure) pushAlert(callError(failure), { status: 'error' });
 }
 
 /** CHA-101: the banner's dismiss is remembered per conversation on this device. */
@@ -190,8 +192,8 @@ function editMessage() {
 
 async function sendPhotos(files: File[]) {
   for (const file of files) {
-    const errorKey = await chat.sendPhoto(file);
-    if (errorKey) pushAlert(t(errorKey), { status: 'error' });
+    const code = await chat.sendPhoto(file);
+    if (code) pushAlert(chatError(code), { status: 'error' });
   }
 }
 
@@ -224,10 +226,10 @@ async function confirmUnsend() {
   const messageId = unsending.value;
   if (!messageId || unsendBusy.value) return;
   unsendBusy.value = true;
-  const errorKey = await chat.unsend(messageId);
+  const code = await chat.unsend(messageId);
   unsendBusy.value = false;
   unsending.value = null;
-  if (errorKey) pushAlert(t(errorKey), { status: 'error' });
+  if (code) pushAlert(chatError(code), { status: 'error' });
 }
 
 function onDrop(event: DragEvent) {
@@ -316,6 +318,7 @@ function onDragOver(event: DragEvent) {
       <template v-else-if="chat.status.value === 'ready'">
         <div ref="topSentinel" class="h-px" />
         <div v-if="chat.loadingOlder.value" class="flex justify-center py-2"><SharedLogoSpinner size="sm" /></div>
+        <SharedInlineError v-else-if="chat.loadMoreError.value" :failure="chat.loadMoreError.value" @retry="loadOlder" />
         <div v-if="!rows.length" class="flex flex-col gap-6 py-16">
           <p class="text-center text-sm text-muted-foreground">{{ $t('chat.emptyConversation', { name }) }}</p>
           <ChatIcebreakers :conversation-id="conversationId" @pick="pickOpener" />
@@ -335,6 +338,7 @@ function onDragOver(event: DragEvent) {
             <span v-if="row.bubble === lastMine && receipt" class="-mt-1 text-right text-[11px] font-medium text-muted-foreground">{{ receipt }}</span>
           </li>
         </ol>
+        <SharedInlineError v-if="chat.refreshError.value" :failure="chat.refreshError.value" @retry="chat.catchUp" />
         <div v-if="chat.otherTyping.value" class="mt-2 flex" role="status" :aria-label="$t('chat.typing', { name })">
           <span class="flex items-center gap-1 rounded-[1.25rem] rounded-bl-md border border-border bg-card px-3.5 py-3">
             <span v-for="n in 3" :key="n" class="typing-dot size-[7px] rounded-full bg-muted-foreground" :style="{ animationDelay: `${(n - 1) * 200}ms` }" />

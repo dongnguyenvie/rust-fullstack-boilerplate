@@ -2,9 +2,10 @@ import { getAvailablePurchases, restorePurchases as syncStorePurchases } from 'e
 import { useCallback, useEffect, useState } from 'react';
 import { Linking, Platform } from 'react-native';
 import { useClient } from 'urql';
-import { readAuthError } from '@/features/auth';
+import { readApiError } from '@/lib/graphql';
 import type { MySubscriptionQuery as MySubscriptionResult } from '@/graphql/graphql';
 import { MySubscriptionQuery, RestorePurchasesMutation } from './subscriptions.graphql';
+import { reportError } from '@/lib/observability';
 
 export type MySubscription = MySubscriptionResult['mySubscription'];
 
@@ -38,7 +39,7 @@ export function useMySubscription() {
   const restore = useCallback(async (): Promise<'restored' | 'none' | 'failed'> => {
     setRestoring(true);
     try {
-      await syncStorePurchases().catch(() => undefined);
+      await syncStorePurchases().catch((e) => reportError(e, 'subscriptions.restore'));
       const owned = await getAvailablePurchases();
       const tokens = owned.map((p) => p.purchaseToken).filter((t): t is string => Boolean(t));
       if (tokens.length === 0) return 'none';
@@ -48,10 +49,11 @@ export function useMySubscription() {
           input: ios ? { store: 'APP_STORE', signedTransactions: tokens } : { store: 'PLAY_STORE', purchaseTokens: tokens },
         })
         .toPromise();
-      if (!data) return error && readAuthError(error).code === 'INVALID_PURCHASE' ? 'none' : 'failed';
+      if (!data) return error && readApiError(error).code === 'INVALID_PURCHASE' ? 'none' : 'failed';
       await refresh();
       return 'restored';
-    } catch {
+    } catch (e) {
+      reportError(e, 'subscriptions.restore');
       return 'failed';
     } finally {
       setRestoring(false);

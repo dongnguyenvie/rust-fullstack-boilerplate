@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
 import { Text } from '@/components/ui/text';
+import { errorMessage } from '@/lib/graphql';
 import { SettingsRow, SettingsSection } from '@/features/settings';
 import { useRedeemCode } from './use-redeem-code';
 import { useMySubscription } from './use-subscription';
@@ -15,7 +16,8 @@ export function SubscriptionScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const { subscription, status, restoring, restore, manage, refresh } = useMySubscription();
-  const { busy, error, openStoreSheet, redeemPromo } = useRedeemCode(() => void refresh());
+  const { busy, openStoreSheet, redeemPromo } = useRedeemCode(() => void refresh());
+  const [redeemError, setRedeemError] = useState<string | null>(null);
   const [promo, setPromo] = useState('');
   const [note, setNote] = useState<string | null>(null);
 
@@ -35,10 +37,11 @@ export function SubscriptionScreen() {
         : null;
 
   async function onRedeem() {
-    if (await redeemPromo(promo.trim())) {
-      setPromo('');
-      setNote(t('subscriptions.redeem.success'));
-    }
+    setRedeemError(null);
+    const result = await redeemPromo(promo.trim());
+    if (!result.ok) return setRedeemError(errorMessage(t, 'subscriptions.redeem', result.error));
+    setPromo('');
+    setNote(t('subscriptions.redeem.success'));
   }
 
   async function onRestore() {
@@ -93,7 +96,7 @@ export function SubscriptionScreen() {
         <Button variant="outline" disabled={busy || !promo.trim()} onPress={() => void onRedeem()}>
           {busy ? <ActivityIndicator /> : <Text>{t('subscriptions.redeem.action')}</Text>}
         </Button>
-        {error ? <Text className="text-sm text-pass">{t(`subscriptions.redeem.errors.${error}`, { defaultValue: t('subscriptions.redeem.errors.default') })}</Text> : null}
+        {redeemError ? <Text className="text-sm text-pass">{redeemError}</Text> : null}
       </View>
       <Button variant="ghost" disabled={restoring} onPress={() => void onRestore()}>
         {restoring ? <ActivityIndicator /> : <Text>{t('subscriptions.restore.action')}</Text>}

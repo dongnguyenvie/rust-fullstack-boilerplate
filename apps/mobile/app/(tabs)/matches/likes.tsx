@@ -5,7 +5,7 @@ import { FlatList, RefreshControl, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
-import { discoverErrorMessage, Toast, useToast } from '@/features/discover';
+import { Toast, useToast } from '@/features/discover';
 import {
   BlurredTile,
   LikerTile,
@@ -16,6 +16,7 @@ import {
   useLikesYou,
   type LikeCard,
 } from '@/features/matches';
+import { errorMessage } from '@/lib/graphql';
 
 const BRAND = '#7C4DFF';
 const GOLD = '#F5B83D';
@@ -36,8 +37,8 @@ export default function LikesYouScreen() {
 
   async function swipe(card: LikeCard, action: 'LIKE' | 'PASS') {
     setOpened(null);
-    const error = await likes.swipe(card, action);
-    if (error && error.code !== 'ALREADY_SWIPED' && error.code !== 'NOT_FOUND') toast.show(discoverErrorMessage(t, error));
+    const result = await likes.swipe(card, action);
+    if (!result.ok && result.error.code !== 'ALREADY_SWIPED' && result.error.code !== 'NOT_FOUND') toast.show(errorMessage(t, 'discover', result.error));
   }
 
   const data = likes.data;

@@ -1,6 +1,7 @@
 import { useEventListener } from '@vueuse/core';
 import { useQuery } from 'villus';
 import { LikesYouDocument, MatchesDocument, type LikesYouQuery } from '~/graphql/graphql';
+import { operationFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
 import type { MatchItem } from '../matches-types';
 
 /** MAT-22: page size of the match list. */
@@ -19,6 +20,9 @@ export function useMatches() {
   const cursor = ref<string | null>(null);
   const status = ref<'loading' | 'ready' | 'error'>('loading');
   const loadingMore = ref(false);
+  /** ENG-100: a failed page or refetch keeps the rows on screen and says so. */
+  const loadMoreError = ref<ApiFailure | null>(null);
+  const refreshError = ref<ApiFailure | null>(null);
   const { version } = useItsAMatch();
 
   const query = useQuery({ query: MatchesDocument, variables: { first: MATCHES_PAGE, after: null as string | null }, fetchOnMount: false });
@@ -28,8 +32,10 @@ export function useMatches() {
     const { data, error } = await query.execute({ variables: { first: MATCHES_PAGE, after: null }, cachePolicy: 'network-only' });
     if (error || !data) {
       if (!items.value.length) status.value = 'error';
+      else refreshError.value = operationFailure(error);
       return;
     }
+    refreshError.value = null;
     items.value = data.matches.items;
     cursor.value = data.matches.nextCursor ?? null;
     status.value = 'ready';
@@ -38,9 +44,13 @@ export function useMatches() {
   async function loadMore() {
     if (!cursor.value || loadingMore.value) return;
     loadingMore.value = true;
-    const { data } = await query.execute({ variables: { first: MATCHES_PAGE, after: cursor.value }, cachePolicy: 'network-only' });
+    loadMoreError.value = null;
+    const { data, error } = await query.execute({ variables: { first: MATCHES_PAGE, after: cursor.value }, cachePolicy: 'network-only' });
     loadingMore.value = false;
-    if (!data) return;
+    if (!data) {
+      loadMoreError.value = operationFailure(error);
+      return;
+    }
     const held = new Set(items.value.map((item) => item.id));
     items.value = [...items.value, ...data.matches.items.filter((item) => !held.has(item.id))];
     cursor.value = data.matches.nextCursor ?? null;
@@ -63,7 +73,7 @@ export function useMatches() {
     items.value = items.value.filter((item) => !ids.includes(item.other.userId));
   });
 
-  return { items, status, newMatches, hasMore: computed(() => !!cursor.value), loadingMore, load, loadMore, drop };
+  return { items, status, newMatches, hasMore: computed(() => !!cursor.value), loadingMore, loadMoreError, refreshError, load, loadMore, drop };
 }
 
 /**
@@ -75,6 +85,8 @@ export function useLikesYou() {
   const result = ref<LikesYouQuery['likesYou'] | null>(null);
   const status = ref<'loading' | 'ready' | 'error'>('loading');
   const loadingMore = ref(false);
+  const loadMoreError = ref<ApiFailure | null>(null);
+  const refreshError = ref<ApiFailure | null>(null);
   const { version } = useItsAMatch();
 
   const query = useQuery({ query: LikesYouDocument, variables: { first: LIKES_PAGE, after: null as string | null }, fetchOnMount: false });
@@ -84,8 +96,10 @@ export function useLikesYou() {
     const { data, error } = await query.execute({ variables: { first: LIKES_PAGE, after: null }, cachePolicy: 'network-only' });
     if (error || !data) {
       if (!result.value) status.value = 'error';
+      else refreshError.value = operationFailure(error);
       return;
     }
+    refreshError.value = null;
     result.value = data.likesYou;
     status.value = 'ready';
   }
@@ -94,9 +108,13 @@ export function useLikesYou() {
     const current = result.value;
     if (!current?.nextCursor || loadingMore.value) return;
     loadingMore.value = true;
-    const { data } = await query.execute({ variables: { first: LIKES_PAGE, after: current.nextCursor }, cachePolicy: 'network-only' });
+    loadMoreError.value = null;
+    const { data, error } = await query.execute({ variables: { first: LIKES_PAGE, after: current.nextCursor }, cachePolicy: 'network-only' });
     loadingMore.value = false;
-    if (!data) return;
+    if (!data) {
+      loadMoreError.value = operationFailure(error);
+      return;
+    }
     const held = new Set(current.profiles.map((like) => like.profile.userId));
     result.value = {
       ...data.likesYou,
@@ -126,6 +144,8 @@ export function useLikesYou() {
     unlocked: computed(() => result.value?.unlocked ?? false),
     hasMore: computed(() => !!result.value?.nextCursor),
     loadingMore,
+    loadMoreError,
+    refreshError,
     load,
     loadMore,
     drop,

@@ -6,7 +6,7 @@ import i18n from 'i18next';
 import { Platform } from 'react-native';
 import type { Client } from 'urql';
 import { getClientInfo } from '@/features/session';
-import { AnalyticsEvent, track } from '@/lib/observability';
+import { AnalyticsEvent, ignoreError, reportError, track } from '@/lib/observability';
 import { RegisterPushTokenMutation, UnregisterPushTokenMutation } from './notifications.graphql';
 
 /** Push `data` as the API sends it (notifications.md, API). */
@@ -72,7 +72,7 @@ export async function createChannels() {
       vibrationPattern: [0, 1000, 1000, 1000],
       lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
     }),
-  ]).catch(() => undefined);
+  ]).catch((e) => reportError(e, 'notifications.channels'));
 }
 
 export async function readPushPermission(): Promise<PushPermission> {
@@ -98,11 +98,11 @@ export async function skipPushPrompt() {
 }
 
 export async function wasPrompted() {
-  return (await AsyncStorage.getItem(PROMPTED_KEY).catch(() => null)) === 'true';
+  return (await AsyncStorage.getItem(PROMPTED_KEY).catch(ignoreError('storage unavailable: treated as not prompted'))) === 'true';
 }
 
 function markPrompted() {
-  return AsyncStorage.setItem(PROMPTED_KEY, 'true').catch(() => undefined);
+  return AsyncStorage.setItem(PROMPTED_KEY, 'true').catch(ignoreError('storage unavailable: may prompt again'));
 }
 
 /** Push needs a real device and an EAS project id; simulators and unconfigured dev builds skip it. */
@@ -123,12 +123,12 @@ export async function registerPush(client: Client) {
 export async function unregisterPush(client: Client) {
   const token = registeredToken;
   registeredToken = null;
-  await Promise.all([Notifications.setBadgeCountAsync(0), Notifications.dismissAllNotificationsAsync()]).catch(() => undefined);
+  await Promise.all([Notifications.setBadgeCountAsync(0), Notifications.dismissAllNotificationsAsync()]).catch(ignoreError('badge or tray not supported'));
   if (!token) return;
-  await client.mutation(UnregisterPushTokenMutation, { token }).toPromise().catch(() => undefined);
+  await client.mutation(UnregisterPushTokenMutation, { token }).toPromise().catch((e) => reportError(e, 'notifications.unregister'));
 }
 
 /** NTF-5: the app clears the badge once the member looks at their chats. */
 export function clearBadge() {
-  void Notifications.setBadgeCountAsync(0).catch(() => undefined);
+  void Notifications.setBadgeCountAsync(0).catch(ignoreError('badge not supported'));
 }

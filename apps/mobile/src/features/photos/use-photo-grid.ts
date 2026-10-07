@@ -2,7 +2,7 @@ import { randomUUID } from 'expo-crypto';
 import { useCallback, useRef, useState } from 'react';
 import { useClient, useQuery, type CombinedError } from 'urql';
 import { PHOTO_LIMITS } from '@repo/core';
-import { readAuthError } from '@/features/auth';
+import { readApiError } from '@/lib/graphql';
 import type { PhotoFieldsFragment } from '@/graphql/graphql';
 import { ConfirmPhotoUploadMutation, CreatePhotoUploadMutation, DeletePhotoMutation, MyPhotosQuery, ReorderPhotosMutation } from './photos.graphql';
 import { PHOTO_MIN_SIDE_PX, preparePhoto, type LocalImage } from './prepare';
@@ -33,7 +33,7 @@ class UploadError extends Error {
   }
 }
 
-const apiError = (error: CombinedError | undefined) => new UploadError(error ? readAuthError(error).code : 'UNKNOWN');
+const apiError = (error: CombinedError | undefined) => new UploadError(readApiError(error).code);
 
 /**
  * The member's photos plus uploads in flight, for the onboarding step and the profile tab.
@@ -129,7 +129,7 @@ export function usePhotoGrid() {
       setRemoving(photoId);
       setErrorCode(null);
       const result = await client.mutation(DeletePhotoMutation, { input: { id: photoId } }).toPromise();
-      if (result.error) setErrorCode(readAuthError(result.error).code);
+      if (result.error) setErrorCode(readApiError(result.error).code);
       await reload();
       setRemoving(null);
     },
@@ -141,7 +141,7 @@ export function usePhotoGrid() {
     async (photoIds: string[]) => {
       setErrorCode(null);
       const result = await client.mutation(ReorderPhotosMutation, { input: { photoIds } }).toPromise();
-      if (result.error) setErrorCode(readAuthError(result.error).code);
+      if (result.error) setErrorCode(readApiError(result.error).code);
       await reload();
       return !result.error;
     },

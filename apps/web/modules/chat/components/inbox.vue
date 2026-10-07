@@ -42,6 +42,7 @@ const items = computed(() => {
         </Button>
       </SharedEmptyState>
       <template v-else>
+        <SharedInlineError v-if="inbox.refreshError.value" :failure="inbox.refreshError.value" @retry="inbox.load" />
         <ChatConversationList :items="items" :active-id="activeId" />
         <Button
           v-if="inbox.hasMore.value"
@@ -53,6 +54,7 @@ const items = computed(() => {
         >
           {{ $t('chat.loadMore') }}
         </Button>
+        <SharedInlineError v-if="inbox.loadMoreError.value" :failure="inbox.loadMoreError.value" @retry="inbox.loadMore" />
       </template>
     </div>
   </div>

@@ -20,11 +20,12 @@ import {
   VerifyPhoneOtpMutation,
 } from './auth.graphql';
 import { fetchCurrentConsent } from './consent';
-import { authErrorMessage, readAuthError, type AuthError } from './errors';
+import { errorMessage, fail, ok, readApiError, type Result } from '@/lib/graphql';
+import { type AuthError } from './errors';
 import { getFacebookCredential } from './facebook';
 import { getGoogleIdToken } from './google';
 
-type Result<T = object> = ({ ok: true } & T) | { ok: false; error: AuthError };
+type AuthResult<T = void> = Result<T, AuthError>;
 
 function deviceInput(): DeviceInput {
   const info = getClientInfo();
@@ -71,11 +72,11 @@ function useOpenRestore() {
 export function useRequestEmailOtp() {
   const { i18n } = useTranslation();
   const [{ fetching }, run] = useMutation(RequestEmailOtpMutation);
-  async function requestEmailOtp(email: string): Promise<Result<{ challengeId: string; resendAvailableAt: string }>> {
+  async function requestEmailOtp(email: string): Promise<AuthResult<{ challengeId: string; resendAvailableAt: string }>> {
     const locale = i18n.language === 'vi' ? 'vi' : 'en';
     const { data, error } = await run({ input: { email, locale } });
-    if (!data) return { ok: false, error: error ? readAuthError(error) : { code: 'UNKNOWN' } };
-    return { ok: true, ...data.requestEmailOtp.challenge };
+    if (!data) return fail(readApiError<AuthError>(error));
+    return ok(data.requestEmailOtp.challenge);
   }
   return { requestEmailOtp, fetching };
 }
@@ -85,17 +86,17 @@ export function useVerifyEmailOtp() {
   const [{ fetching }, run] = useMutation(VerifyEmailOtpMutation);
   const complete = useCompleteSignIn();
   const openRestore = useOpenRestore();
-  async function verifyEmailOtp(challengeId: string, code: string): Promise<Result> {
+  async function verifyEmailOtp(challengeId: string, code: string): Promise<AuthResult> {
     // Consent is always sent: the code is burned before the API knows the account is new (ACC-25).
     const consent = await fetchCurrentConsent(client);
     const { data, error } = await run({ input: { challengeId, code, consent, device: deviceInput() } });
     if (!data) {
-      const authError: AuthError = error ? readAuthError(error) : { code: 'UNKNOWN' };
+      const authError = readApiError<AuthError>(error);
       openRestore(authError);
-      return { ok: false, error: authError };
+      return fail(authError);
     }
     await complete(data.verifyEmailOtp.session);
-    return { ok: true };
+    return ok();
   }
   return { verifyEmailOtp, fetching };
 }
@@ -110,11 +111,11 @@ export function usePhoneCountries() {
 export function useRequestPhoneOtp() {
   const { i18n } = useTranslation();
   const [{ fetching }, run] = useMutation(RequestPhoneOtpMutation);
-  async function requestPhoneOtp(phone: string, country: string): Promise<Result<{ challengeId: string; resendAvailableAt: string }>> {
+  async function requestPhoneOtp(phone: string, country: string): Promise<AuthResult<{ challengeId: string; resendAvailableAt: string }>> {
     const locale = i18n.language === 'vi' ? 'vi' : 'en';
     const { data, error } = await run({ input: { phone, country, locale } });
-    if (!data) return { ok: false, error: error ? readAuthError(error) : { code: 'UNKNOWN' } };
-    return { ok: true, ...data.requestPhoneOtp.challenge };
+    if (!data) return fail(readApiError<AuthError>(error));
+    return ok(data.requestPhoneOtp.challenge);
   }
   return { requestPhoneOtp, fetching };
 }
@@ -124,16 +125,16 @@ export function useVerifyPhoneOtp() {
   const [{ fetching }, run] = useMutation(VerifyPhoneOtpMutation);
   const complete = useCompleteSignIn();
   const openRestore = useOpenRestore();
-  async function verifyPhoneOtp(challengeId: string, code: string): Promise<Result> {
+  async function verifyPhoneOtp(challengeId: string, code: string): Promise<AuthResult> {
     const consent = await fetchCurrentConsent(client);
     const { data, error } = await run({ input: { challengeId, code, consent, device: deviceInput() } });
     if (!data) {
-      const authError: AuthError = error ? readAuthError(error) : { code: 'UNKNOWN' };
+      const authError = readApiError<AuthError>(error);
       openRestore(authError);
-      return { ok: false, error: authError };
+      return fail(authError);
     }
     await complete(data.verifyPhoneOtp.session);
-    return { ok: true };
+    return ok();
   }
   return { verifyPhoneOtp, fetching };
 }
@@ -150,13 +151,13 @@ export function useSocialSignIn() {
   const complete = useCompleteSignIn();
   const openRestore = useOpenRestore();
 
-  async function attempt(provider: 'google' | 'apple' | 'facebook', flow: () => Promise<Result | null>) {
+  async function attempt(provider: 'google' | 'apple' | 'facebook', flow: () => Promise<AuthResult | null>) {
     track(AnalyticsEvent.SIGN_IN_STARTED, { method: provider });
     setPending(provider);
     setError(null);
     try {
       const result = await flow();
-      if (result && !result.ok && !openRestore(result.error)) setError(authErrorMessage(t, result.error));
+      if (result && !result.ok && !openRestore(result.error)) setError(errorMessage(t, 'auth', result.error));
     } catch {
       setError(t('auth.errors.SOCIAL_FAILED'));
     } finally {
@@ -170,9 +171,9 @@ export function useSocialSignIn() {
       if (!idToken) return null;
       const consent = await fetchCurrentConsent(client);
       const { data, error } = await runGoogle({ input: { idToken, consent, device: deviceInput() } });
-      if (!data) return { ok: false, error: error ? readAuthError(error) : { code: 'UNKNOWN' } };
+      if (!data) return fail(readApiError<AuthError>(error));
       await complete(data.signInWithGoogle.session);
-      return { ok: true };
+      return ok();
     });
 
   const signInWithApple = () =>
@@ -191,9 +192,9 @@ export function useSocialSignIn() {
           device: deviceInput(),
         },
       });
-      if (!data) return { ok: false, error: error ? readAuthError(error) : { code: 'UNKNOWN' } };
+      if (!data) return fail(readApiError<AuthError>(error));
       await complete(data.signInWithApple.session);
-      return { ok: true };
+      return ok();
     });
 
   const signInWithFacebook = () =>
@@ -204,9 +205,9 @@ export function useSocialSignIn() {
       const { data, error } = await runFacebook({
         input: { token: credential.token, kind: credential.kind, nonce: credential.nonce, consent, device: deviceInput() },
       });
-      if (!data) return { ok: false, error: error ? readAuthError(error) : { code: 'UNKNOWN' } };
+      if (!data) return fail(readApiError<AuthError>(error));
       await complete(data.signInWithFacebook.session);
-      return { ok: true };
+      return ok();
     });
 
   return { signInWithGoogle, signInWithApple, signInWithFacebook, pending, error };
@@ -215,11 +216,11 @@ export function useSocialSignIn() {
 export function useAcceptConsent() {
   const client = useClient();
   const [{ fetching }, run] = useMutation(AcceptConsentMutation);
-  async function acceptConsent(): Promise<Result> {
+  async function acceptConsent(): Promise<AuthResult> {
     const { data, error } = await run({ input: await fetchCurrentConsent(client) });
-    if (!data?.acceptConsent.ok) return { ok: false, error: error ? readAuthError(error) : { code: 'UNKNOWN' } };
+    if (!data?.acceptConsent.ok) return fail(readApiError<AuthError>(error));
     await sessionStore.updateMember({ needsConsent: false });
-    return { ok: true };
+    return ok();
   }
   return { acceptConsent, fetching };
 }
@@ -228,11 +229,11 @@ export function useAcceptConsent() {
 export function useRestoreAccount() {
   const [{ fetching }, run] = useMutation(RestoreAccountMutation);
   const complete = useCompleteSignIn();
-  async function restoreAccount(restoreToken: string): Promise<Result> {
+  async function restoreAccount(restoreToken: string): Promise<AuthResult> {
     const { data, error } = await run({ input: { restoreToken, device: deviceInput() } });
-    if (!data) return { ok: false, error: error ? readAuthError(error) : { code: 'UNKNOWN' } };
+    if (!data) return fail(readApiError<AuthError>(error));
     await complete(data.restoreAccount);
-    return { ok: true };
+    return ok();
   }
   return { restoreAccount, fetching };
 }
@@ -241,11 +242,11 @@ export function useRestoreAccount() {
 export function useSubmitBanAppeal() {
   const { i18n } = useTranslation();
   const [{ fetching }, run] = useMutation(SubmitBanAppealMutation);
-  async function submitBanAppeal(appealToken: string, message: string): Promise<Result> {
+  async function submitBanAppeal(appealToken: string, message: string): Promise<AuthResult> {
     const locale = i18n.language === 'vi' ? 'vi' : 'en';
     const { data, error } = await run({ input: { appealToken, message, locale } });
-    if (!data) return { ok: false, error: error ? readAuthError(error) : { code: 'UNKNOWN' } };
-    return { ok: true };
+    if (!data) return fail(readApiError<AuthError>(error));
+    return ok();
   }
   return { submitBanAppeal, fetching };
 }

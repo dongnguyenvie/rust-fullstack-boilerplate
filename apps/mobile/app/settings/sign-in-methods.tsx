@@ -7,7 +7,8 @@ import { Separator } from '@/components/ui/separator';
 import { Text } from '@/components/ui/text';
 import { isAppleAvailable, isFacebookAvailable } from '@/features/auth';
 import type { AuthProvider } from '@/graphql/graphql';
-import { settingsErrorMessage, SettingsRow, SettingsSection, useIdentities, useSettingsMe } from '@/features/settings';
+import { SettingsRow, SettingsSection, useIdentities, useSettingsMe } from '@/features/settings';
+import { errorMessage } from '@/lib/graphql';
 
 const BRAND = '#6A35F0';
 
@@ -27,7 +28,7 @@ export default function SignInMethodsScreen() {
   const has = (provider: AuthProvider) => identities.some((i) => i.provider === provider);
 
   async function handle(result: Awaited<ReturnType<typeof unlink>>) {
-    if (result && !result.ok) setError(settingsErrorMessage(t, result.error));
+    if (result && !result.ok) setError(errorMessage(t, ['settings', 'auth'], result.error));
   }
 
   function confirmUnlink(id: string, provider: AuthProvider) {

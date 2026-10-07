@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useClient } from 'urql';
-import { readAuthError, type AuthError } from '@/features/auth';
+import { fail, ok, readApiError, type Result } from '@/lib/graphql';
 import type { ReportContext, ReportReason } from '@/graphql/graphql';
 import { memberBlocked, type BlockedMember } from './blocked';
 import { BlockUserMutation, ReportUserMutation } from './safety.graphql';
@@ -13,14 +13,14 @@ export function useBlockUser() {
   const client = useClient();
   const [fetching, setFetching] = useState(false);
   const block = useCallback(
-    async (target: SafetyTarget): Promise<AuthError | null> => {
+    async (target: SafetyTarget): Promise<Result> => {
       setFetching(true);
       const { data, error } = await client.mutation(BlockUserMutation, { userId: target.userId }).toPromise();
       setFetching(false);
-      const err = data?.blockUser ? null : error ? readAuthError(error) : { code: 'UNKNOWN' };
-      if (err && err.code !== 'NOT_FOUND') return err;
+      const err = data?.blockUser ? null : readApiError(error);
+      if (err && err.code !== 'NOT_FOUND') return fail(err);
       memberBlocked(target);
-      return null;
+      return ok();
     },
     [client],
   );
@@ -35,7 +35,7 @@ export function useReportUser() {
   const client = useClient();
   const [fetching, setFetching] = useState(false);
   const report = useCallback(
-    async (target: SafetyTarget, reason: ReportReason, details: string): Promise<AuthError | null> => {
+    async (target: SafetyTarget, reason: ReportReason, details: string): Promise<Result> => {
       setFetching(true);
       const note = details.trim();
       const { data, error } = await client
@@ -50,8 +50,7 @@ export function useReportUser() {
         })
         .toPromise();
       setFetching(false);
-      if (data?.reportUser) return null;
-      return error ? readAuthError(error) : { code: 'UNKNOWN' };
+      return data?.reportUser ? ok() : fail(readApiError(error));
     },
     [client],
   );
