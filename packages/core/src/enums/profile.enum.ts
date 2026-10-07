@@ -65,6 +65,12 @@ export const PROFILE_LIMITS = {
   heightMaxCm: 220,
 } as const;
 
+/** PRO-20: a profile holds 2–9 photos. */
+export const PHOTO_LIMITS = {
+  min: 2,
+  max: 9,
+} as const;
+
 /** PRO-50..53: discovery settings bounds and defaults. `ageMax = 80` means "80 and over". */
 export const DISCOVERY_LIMITS = {
   maxDistanceMinKm: 2,
@@ -75,6 +81,12 @@ export const DISCOVERY_LIMITS = {
   /** Default range is own age ± this, clamped to ageMin..ageMax. */
   ageDefaultSpread: 5,
   widenWhenEmptyDefault: true,
+} as const;
+
+/** DIS-12: deck page size requested by clients and its server cap. */
+export const DECK_PAGE = {
+  default: 10,
+  max: 40,
 } as const;
 
 /** PRO-80: lifestyle fields. Every one is optional; `null` is "prefer not to say" (PRO-82). */

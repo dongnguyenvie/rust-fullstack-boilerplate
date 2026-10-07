@@ -107,7 +107,7 @@ export class ReportQueueService {
     };
   }
 
-  /** MOD-38: queue counts for the admin home and the report status tabs. */
+  /** MOD-92: queue counts for the admin home and the report status tabs. */
   async queueCounts(actorId: string): Promise<ModerationQueueCounts> {
     const now = new Date();
     const [byStatus, autoHidden, pendingPhotos, oldestReport, oldestPhoto, myClaims, openFlags, pendingVerifications, oldestVerification, pendingAppeals] = await Promise.all([

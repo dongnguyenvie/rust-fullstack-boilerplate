@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Platform, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { OTP } from '@repo/core';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { OtpInput } from '@/features/auth';
@@ -10,7 +11,7 @@ import { nationalDigits, PhoneField, usePhoneCountries } from '@/features/auth';
 import type { Locale } from '@/features/i18n';
 import { settingsErrorMessage, usePhoneChange, useSettingsMe } from '@/features/settings';
 
-const CODE_LENGTH = 6;
+const CODE_LENGTH = OTP.codeLength;
 
 /** ACC-157, ACC-158: link or change the phone number; the code goes to the new number. */
 export default function ChangePhoneScreen() {

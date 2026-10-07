@@ -20,7 +20,7 @@ export interface ReportQueueFilters {
   reason: ReportReason | null;
 }
 
-/** The queue in the API's order (MOD-31), counts per status (MOD-38). */
+/** The queue in the API's order (MOD-31), counts per status (MOD-92). */
 export async function fetchQueueCounts(): Promise<QueueCounts | null> {
   const result = await adminRequest(AdminQueueCountsDocument);
   return result.error ? null : result.data.moderationQueueCounts;

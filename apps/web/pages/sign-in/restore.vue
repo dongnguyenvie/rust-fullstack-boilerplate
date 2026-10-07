@@ -7,7 +7,7 @@ import { usePendingRestore } from '~/modules/auth/composables/use-pending-restor
 import { useSessionStore } from '~/modules/session/session-store';
 
 /**
- * ACC-62 / ACC-110 / WEB-30: "Restore your account?" with the purge date.
+ * ACC-62 / ACC-125 / WEB-30: "Restore your account?" with the purge date.
  * Restore signs in with the error's `restoreToken`; "Not now" goes back to
  * sign-in. Without a token (purge date passed) only the message is shown.
  */

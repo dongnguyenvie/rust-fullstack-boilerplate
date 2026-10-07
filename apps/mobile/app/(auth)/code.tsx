@@ -4,12 +4,13 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { OTP } from '@repo/core';
 import { Button } from '@/components/ui/button';
 import { useThemeColors } from '@/lib/theme';
 import { Text } from '@/components/ui/text';
 import { OtpInput, authErrorMessage, useRequestEmailOtp, useRequestPhoneOtp, useVerifyEmailOtp, useVerifyPhoneOtp } from '@/features/auth';
 
-const CODE_LENGTH = 6;
+const CODE_LENGTH = OTP.codeLength;
 
 function secondsUntil(iso: string | undefined, now: number) {
   if (!iso) return 0;

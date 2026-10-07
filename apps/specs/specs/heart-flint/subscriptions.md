@@ -29,9 +29,9 @@ and grants entitlements; it never takes a card. Phase: 🟢 MVP.
 
 | Rule | Value |
 |---|---|
-| SUB-1 | Free likes: 50 per rolling 12 h (DIS-30, DIS-31); Plus and Gold unlimited (DIS-33). The numbers live in app config; DIS owns the behaviour. |
-| SUB-2 | Super likes per day: Free 1, Plus 5, Gold 5, reset at local midnight in the member's time zone (DIS-40, DIS-41). Unused ones do not carry over. |
-| SUB-3 | Rewind is Plus and Gold only; limits and refusals are DIS-50 to DIS-55 (`ENTITLEMENT_REQUIRED`, `REWIND_NOT_ALLOWED`). |
+| SUB-1 | Free likes: 50 per rolling 12 h (DIS-30, DIS-31); every paid tier unlimited (DIS-33). DIS owns the behaviour. |
+| SUB-2 | **Tiers and quotas are defined here and nowhere else.** Tiers: `FREE`, `PLUS`, `GOLD`, `PLATINUM` (`SubscriptionTier` in `@repo/core`). Quotas per tier are `TIER_QUOTAS` in `@repo/core`: likes per rolling 12 h Free 50, paid unlimited; super likes per day Free 1, Plus 5, Gold 5, Platinum 10, reset at local midnight in the member's time zone (DIS-40, DIS-41); Boosts per month Free 0, Plus 1, Gold 1, Platinum 2 (SUB-22). Capabilities per tier are `TIER_ENTITLEMENTS` (the table above). Other rules cite SUB-2 or an entitlement instead of listing tiers or numbers. |
+| SUB-3 | Rewind needs the `REWIND` entitlement (every paid tier); limits and refusals are DIS-50 to DIS-55 (`ENTITLEMENT_REQUIRED`, `REWIND_NOT_ALLOWED`). |
 | SUB-4 | Entitlements are computed server-side from the member's subscriptions: `tier` = highest active one (P7.3). Clients cache the result but the API enforces every paid feature. |
 | SUB-22 | Boosts included with the plan: Free 0, Plus 1, Gold 1, Platinum 2 per calendar month in the member's time zone (DIS-100), `TIER_QUOTAS[tier].BOOSTS`. They do not carry over; a lapsed plan grants none, and a Boost already running finishes. Purchased Boosts are spent after the monthly allowance (SUB-44). |
 | SUB-5 | Gold includes everything in Plus; Platinum includes everything in Gold (SUB-37). Prices are configured in the store consoles, not in the API; the app shows localised prices from the store. |
@@ -125,6 +125,8 @@ button in the MVP (⏳ Later).
 
 ## Free trial
 
+Phase: 🔵 Post-MVP (NOL-82).
+
 Trials are **store-managed introductory offers**; the API never starts one itself.
 
 | Rule | Value |
@@ -136,6 +138,8 @@ Trials are **store-managed introductory offers**; the API never starts one itsel
 
 ## Promo codes
 
+Phase: 🔵 Post-MVP (NOL-82).
+
 | Rule | Value |
 |---|---|
 | SUB-27 | **Store codes**: App Store offer codes are redeemed with the native sheet (`presentCodeRedemptionSheet`) from Settings → Subscription → "Redeem a code"; Play promo codes through the Play redeem link (`https://play.google.com/redeem?code=`, code optional) opened from the same row. The result reaches the server like any purchase: the purchase listener (SUB-20) and the store notifications (SUB-12); nothing store-specific is added server-side beyond `offerType` (SUB-25). |
@@ -144,6 +148,8 @@ Trials are **store-managed introductory offers**; the API never starts one itsel
 | SUB-30 | A promo entitlement ends at its end date through the expiry sweep (SUB-15), emitting `subscriptions.ended` like any plan; nothing is billed, so there is nothing to restore or to refund. `mySubscription` shows it with `store = null` and `source = PROMO`; Settings says "Promo code, ends on {date}" and offers no "Manage subscription". |
 
 ## Invite rewards
+
+Phase: 🔵 Post-MVP (NOL-82).
 
 Never cash. The reward is free **Plus time** for the inviter.
 
@@ -157,6 +163,8 @@ Never cash. The reward is free **Plus time** for the inviter.
 | SUB-36 | Mobile: Settings → Invite friends (share sheet with the link, progress "2 of 5 rewards earned", enter a code). Web: `/app/invite` shows the same and the link with Copy; `/invite/{code}` is a public landing page that shows the code and sends the visitor to sign-in. |
 
 ## Platinum
+
+Phase: 🔵 Post-MVP (NOL-83).
 
 The top plan: everything in Gold plus the perks below. It is sold as three more
 auto-renewing products in the same subscription group (Products table), so SUB-4,
@@ -172,6 +180,8 @@ Gold and Platinum are store plan changes (linked purchase, proration).
 | SUB-41 | When Platinum ends the member is Gold or lower: stored priority flags stay on past likes but new likes get none, `sentLikes` is refused, and super likes and Boosts fall back to the lower plan's allowance (purchased balances stay, SUB-46). |
 
 ## Consumable packs
+
+Phase: 🔵 Post-MVP (NOL-83).
 
 One-off store consumables (App Store consumable, Google Play one-time product), sold to any member whatever the plan. They credit a per-member balance of Super Likes or Boosts.
 

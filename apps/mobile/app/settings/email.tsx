@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { OTP } from '@repo/core';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { OtpInput } from '@/features/auth';
@@ -10,7 +11,7 @@ import type { Locale } from '@/features/i18n';
 import { settingsErrorMessage, useEmailChange, useSettingsMe } from '@/features/settings';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const CODE_LENGTH = 6;
+const CODE_LENGTH = OTP.codeLength;
 
 /** ACC-47: new address → 6-digit code sent there → the account email is replaced. */
 export default function ChangeEmailScreen() {

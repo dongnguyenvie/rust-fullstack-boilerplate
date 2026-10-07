@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { useMutation } from 'villus';
+import { OTP } from '@repo/core';
 import { RequestEmailOtpDocument, RequestPhoneOtpDocument } from '~/graphql/graphql';
 import { operationFailure } from '../auth-errors';
 import { useAuthFailureMessage } from '../composables/use-auth-failure-message';
 import { useMemberSignIn } from '../composables/use-member-sign-in';
 import type { CodeChallenge, PhoneChallenge } from '../auth-types';
 
-const CODE_LENGTH = 6;
+const CODE_LENGTH = OTP.codeLength;
 /** After these the challenge is dead; only a new code helps (ACC-4, ACC-6). */
 const DEAD_CHALLENGE = ['OTP_LOCKED', 'OTP_EXPIRED'];
 

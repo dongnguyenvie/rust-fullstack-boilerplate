@@ -16,9 +16,11 @@ members nearby who fit their filters and whose filters they fit. They **like**,
 **match** is created and a **conversation** opens; nobody can message anyone they
 have not matched with. Members can unmatch, **block** and **report** at any time,
 and nobody ever learns about a negative action taken against them. Free members
-get a capped number of likes; paid plans (Plus, Gold) are bought through the App
-Store or Google Play and unlock unlimited likes, more super likes, rewind and
-"likes you".
+get a capped number of likes; paid plans are bought through the App Store or
+Google Play and unlock unlimited likes, more super likes, rewind, "likes you" and
+more. The tiers and their quotas are defined once, in
+[SUB-2](/specs/heart-flint/subscriptions#entitlements); one-off Super Like and
+Boost packs are sold too ([Consumable packs](/specs/heart-flint/subscriptions#consumable-packs)).
 
 Scope, phases and product decisions: `SUMMARY.md` at the repo root. This spec only
 describes **MVP** behaviour unless a rule says "post-MVP".
@@ -27,26 +29,54 @@ describes **MVP** behaviour unless a rule says "post-MVP".
 
 | Spec | Rule prefix | Covers |
 |---|---|---|
-| [Accounts](/specs/heart-flint/accounts) | `ACC` | Sign-in, consent, sessions, recovery, change email, delete account, admin accounts |
-| [Profile](/specs/heart-flint/profile) | `PRO` | Onboarding, photos, profile fields, discovery settings, pause, text rules |
-| [Discovery](/specs/heart-flint/discovery) | `DIS` | Deck query, exclusions, ordering, auto-widen, like limit, super likes, rewind |
-| [Matching](/specs/heart-flint/matching) | `MAT` | Match creation, "It's a match", match list, likes-you, unmatch |
-| [Chat](/specs/heart-flint/chat) | `CHA` | Conversations, text and photo messages, realtime, read receipts, typing, unread, closing, rate limits |
-| [Notifications](/specs/heart-flint/notifications) | `NTF` | Push for match / message / super like, Expo tokens, deep links, per-type settings, quiet rules |
-| [Safety](/specs/heart-flint/safety) | `SAF` | Block, report reasons and evidence, auto-hide, anti-spam, profanity and text-rule scope |
-| [Moderation](/specs/heart-flint/moderation) | `MOD` | Photo pipeline and Rekognition thresholds, queues, warn / suspend / ban / restore, ban list, audit log |
-| [Subscriptions](/specs/heart-flint/subscriptions) | `SUB` | Free / Plus / Gold / Platinum, Super Like and Boost packs, in-app purchase verification, store notifications, grace / expiry / refund |
-| [App settings](/specs/heart-flint/app-settings) | `APP` | EN + VI, legal pages and versions, support, force update, maintenance mode |
-| [Admin](/specs/heart-flint/admin) | `ADM` | Admin console screens, RBAC, user search and detail |
-| [Web](/specs/heart-flint/web) | `WEB` | Web app parity, swipe by drag and keyboard, public pages, what web does not do |
-| [Web shell](/specs/heart-flint/web-shell) | — | `apps/web` route map, layouts, access rules, EN/VI, design tokens |
-| [Engineering](/specs/heart-flint/engineering) | `ENG` | Sentry, analytics funnel events, mobile API client |
+| [Accounts](/specs/heart-flint/accounts) | `ACC` | Email OTP, Google / Apple / Facebook sign-in, phone sign-in (SMS OTP), identities, consent, sessions, recovery, change email, delete account, data export, ban list, admin accounts, mobile auth screens |
+| [Profile](/specs/heart-flint/profile) | `PRO` | Onboarding, location, photos, profile fields, lifestyle, verified badge, prompts, video, Spotify / Instagram, preview, discovery settings, pause, text rules |
+| [Discovery](/specs/heart-flint/discovery) | `DIS` | Deck query, exclusions, ordering, auto-widen, swipes, like limit, super likes, rewind, recently active, hide age / distance, incognito, Boost, Passport, Top Picks, Explore |
+| [Matching](/specs/heart-flint/matching) | `MAT` | Match creation, "It's a match", match list, likes-you, unmatch, expiring matches |
+| [Chat](/specs/heart-flint/chat) | `CHA` | Conversations, text and photo messages, realtime, read receipts, typing, unread, closing, icebreakers, "Are you sure?", GIFs, voice notes, unsend, video call, rate limits |
+| [Notifications](/specs/heart-flint/notifications) | `NTF`, `MKT` | `NTF`: push for match / message / super like, Expo tokens, deep links, per-type settings, quiet rules. `MKT`: marketing email (consent, campaigns, unsubscribe) |
+| [Safety](/specs/heart-flint/safety) | `SAF` | Block, block contacts, report reasons and evidence, auto-hide, anti-spam and swipe rate limits, profile text-rule scope |
+| [Moderation](/specs/heart-flint/moderation) | `MOD` | Photo and video pipeline, Rekognition thresholds, queues, warn / suspend / ban / restore, member notices, appeals, selfie verification, ban list, audit log |
+| [Subscriptions](/specs/heart-flint/subscriptions) | `SUB` | Tiers and quotas (SUB-2), entitlements, in-app purchase verification, store notifications, grace / expiry / refund, free trial, promo codes, invite rewards, Platinum, Super Like and Boost packs |
+| [App settings](/specs/heart-flint/app-settings) | `APP` | EN + VI, appearance, legal pages and versions, support, force update, maintenance mode |
+| [Admin](/specs/heart-flint/admin) | `ADM` | Admin console sign-in, RBAC, screens, user search and detail, admin API, metrics dashboard |
+| [Web](/specs/heart-flint/web) | `WEB` | Web app parity, swipe by drag and keyboard, public pages, sessions and tokens, every member screen on the web, what web does not do |
+| [Web shell](/specs/heart-flint/web-shell) | `WSH` | `apps/web` route map, access rules, layouts, EN/VI, design tokens and base components |
+| [Engineering](/specs/heart-flint/engineering) | `ENG` | Sentry, analytics funnel events, mobile API client, mobile / web observability, realtime, app icon, dev object storage, API errors, GraphQL naming, API guards, spec lint |
+
+Every prefix that has rule definitions is in this table (a file may own more than one).
+`pnpm lint:spec` reads the prefixes from it (ENG-92).
 
 Where a rule in a later spec seems to disagree with a principle below, the principle wins
 and the spec is the one to fix.
 
-Rule IDs (`P2.3`, `ACC-12`, …) are stable: never renumber a rule, append new ones
-and mark removed ones `(withdrawn)`. Tickets and code comments cite rule IDs.
+## Spec conventions
+
+- **Stable IDs.** Rule IDs (`P2.3`, `ACC-13`, …) are stable: never renumber or
+  reuse one. Tickets and code comments cite rule IDs.
+- **Removed or moved rules** keep their row as a stub:
+  `| ACC-110 | (withdrawn → ACC-125) |` (or `(withdrawn)` with no successor).
+- **One definition format.** A rule is a table row whose first cell is the ID:
+  `| DIS-30 | … |` under a `| Rule | Value |` (or `| ID | Rule |`) header. Field
+  tables that need a rule cite a rule row instead of carrying the ID in a later
+  column.
+- **Numbering.** Older files reserve a block of 10 per section (`ACC-30..39`
+  sessions, `ACC-120..` mobile auth screens); others number straight through. A new
+  rule takes the next free number in its section's block, or opens a new block
+  after the highest ID in the file. A suffix letter (`WEB-12f`) is allowed only for
+  an insert that must sit next to an existing rule, in alphabetical order after it.
+- **Parallel workers.** Two branches can pick the same next free number. Run
+  `pnpm lint:spec` before `scripts/hf-sync.sh`; on a duplicate, the earlier rule
+  keeps the ID and the later one takes the next free number (code citations move
+  with it).
+- **Phase markers.** A file whose rules are MVP says `Phase: 🟢 MVP.` in its intro;
+  every post-MVP `##` section opens with exactly `Phase: 🔵 Post-MVP (NOL-n).` (the
+  ticket that specced it), plus any scope note after it. A section without a marker
+  has the file's phase. `SUMMARY.md` feature rows link the spec section and are
+  updated in the same commit that ships the feature.
+- **Single source for tiers and numbers.** Tier names and quotas are defined once
+  (SUB-2, `TIER_QUOTAS`); other rules cite SUB-2 or an entitlement. Shared numbers
+  are core exports (see [Shared constants](#shared-constants)).
 
 ## Glossary
 
@@ -58,14 +88,15 @@ and mark removed ones `(withdrawn)`. Tickets and code comments cite rule IDs.
 | **Deck** | The ordered list of cards the API returns to a member for swiping. |
 | **Swipe** | A member's decision on a card: like, pass or super like. One swipe per ordered pair (swiper → target). |
 | **Like** | A positive swipe (swipe right / heart button). Counts against the free like limit. |
-| **Pass** | A negative swipe (swipe left / X button). Never revealed to the target. Unlimited. |
+| **Pass** | A negative swipe (swipe left / X button). Never revealed to the target. Does not count against the free like limit; the swipe rate limit (SAF-24) still applies. |
 | **Super like** | A like that is shown to the target before they swipe (badge on the card, push notification). Has its own daily allowance. |
 | **Match** | The relation between two members who have both liked (or super liked) each other. Created exactly once per pair. |
 | **Conversation** | The chat thread that belongs to a match. Exists only while the match is active. |
 | **Unmatch** | Ending a match. Silent; removes the match and its conversation for both members. |
 | **Block** | One member hiding another permanently, in both directions. |
 | **Report** | A member flagging another member to moderators, with a reason. Also blocks. |
-| **Entitlement** | A capability granted by a plan: `free`, `plus` or `gold`. Granted only by the server after a verified store receipt. |
+| **Tier** | A member's plan: `FREE`, `PLUS`, `GOLD` or `PLATINUM` (`SubscriptionTier`). The list and each tier's quotas are defined once in [SUB-2](/specs/heart-flint/subscriptions#entitlements). |
+| **Entitlement** | A capability a tier grants, e.g. `UNLIMITED_LIKES`, `REWIND`, `EXTRA_SUPER_LIKES`, `LIKES_YOU` (`Entitlement`, mapped per tier by `TIER_ENTITLEMENTS`). Granted only by the server after a verified store receipt. |
 | **Likes you** | The list of members who liked or super liked me and whom I have not swiped yet. |
 | **Rolling window** | A period measured back from "now", not reset at midnight (e.g. "last 12 h"). |
 
@@ -161,9 +192,9 @@ obey. Where a feature spec gives more detail, it cites the principle rule.
 
 ### P7 — Real money goes through the app stores
 
-- **P7.1** Plus and Gold are sold only as App Store / Google Play
-  auto-renewable subscriptions. The web app sells nothing and shows "manage on
-  your phone".
+- **P7.1** Paid tiers (SUB-2) are sold only as App Store / Google Play
+  auto-renewable subscriptions, and packs only as store consumables. The web app
+  sells nothing and shows "manage on your phone".
 - **P7.2** The server grants an entitlement only after verifying a receipt /
   purchase token with Apple or Google, and updates it from store server
   notifications (renewal, expiry, refund, revoke).
@@ -176,73 +207,58 @@ obey. Where a feature spec gives more detail, it cites the principle rule.
 
 ## Shared constants
 
-Mirror these in `packages/core` so API, web and mobile agree. Admin-tunable values
-live in app config; the number here is the default.
+Each value is exported once from `packages/core` (`@repo/core`, files
+`src/enums/*.enum.ts`); API, web and mobile import it instead of re-declaring the
+number. Admin-tunable values live in app config; the number here is the default.
+When a value changes, change the core export and this table in the same commit.
 
-| Constant | Default | Rule |
-|---|---|---|
-| `MIN_AGE` | 18 | P1.1 |
-| `OTP_LENGTH` | 6 digits | ACC-3 |
-| `OTP_TTL` | 10 min | ACC-4 |
-| `OTP_MAX_ATTEMPTS` | 5 | ACC-6 |
-| `OTP_RESEND_COOLDOWN` | 60 s | ACC-7 |
-| `ACCESS_TOKEN_TTL` | 15 min | ACC-30 |
-| `REFRESH_TOKEN_TTL` | 30 days (sliding) | ACC-31 |
-| `ACCOUNT_PURGE_AFTER` | 30 days | ACC-61 |
-| `PHOTOS_MIN` / `PHOTOS_MAX` | 2 / 9 | PRO-20 |
-| `MAX_DISTANCE_KM` range | 2–160, default 80 | PRO-50 |
-| `AGE_RANGE` bounds | 18–80 | PRO-51 |
-| `FREE_LIKES_PER_WINDOW` | 50 per rolling 12 h | DIS-30 |
-| `SUPER_LIKES_PER_DAY` | free 1, Plus / Gold 5, Platinum 10 | DIS-40 |
-| `DECK_PAGE_SIZE` | 20 | DIS-12 |
+| Value | Default | Core export | Rule |
+|---|---|---|---|
+| Minimum / maximum member age | 18 / 100 | `MIN_MEMBER_AGE`, `MAX_MEMBER_AGE` | P1.1 |
+| OTP code length (email and SMS) | 6 digits | `OTP.codeLength` | ACC-3 |
+| OTP lifetime | 10 min | `OTP.ttlMinutes` | ACC-4 |
+| OTP wrong attempts | 5 | `OTP.maxAttempts` | ACC-6 |
+| OTP resend cooldown | 60 s | `OTP.resendCooldownSeconds` | ACC-7 |
+| OTP requests | 10 per email per 24 h, 30 per IP per h | `OTP.perEmailPerDay`, `OTP.perIpPerHour` | ACC-9 |
+| Access token TTL | 15 min | API config (`@core/config`) | ACC-30 |
+| Refresh token TTL | 30 days (sliding) | API config (`@core/config`) | ACC-31 |
+| Account purge after deletion | 30 days | API `DELETION_GRACE_DAYS` | ACC-61 |
+| Photos per profile | 2 / 9 | `PHOTO_LIMITS.min`, `PHOTO_LIMITS.max` | PRO-20 |
+| Max distance | 2–160 km, default 80 | `DISCOVERY_LIMITS.maxDistanceMinKm` / `maxDistanceMaxKm` / `maxDistanceDefaultKm` | PRO-50 |
+| Age range filter bounds | 18–80 | `DISCOVERY_LIMITS.ageMin`, `DISCOVERY_LIMITS.ageMax` | PRO-51 |
+| Likes, super likes, Boosts per tier | free 50 per rolling 12 h; see SUB-2 | `TIER_QUOTAS` | SUB-2 |
+| Like window, anti-bot cap | 12 h; 1,000 likes + super likes per 24 h | `SWIPE_LIMITS` | DIS-30, DIS-33 |
+| Deck page size | 10 (max 40) | `DECK_PAGE.default`, `DECK_PAGE.max` | DIS-12 |
 
 ## API module map
 
-The API started as st-booking. Every current folder in `apps/api/src/modules/` is
-listed below with its fate; the dating domain is written fresh in new modules.
-"Keep" = used as-is (rename only). "Adapt" = keep the file structure, strip
-booking code, change behaviour per this spec. "Delete" = remove the folder; never
-port its logic.
+Every folder in `apps/api/src/modules/`, with what it owns, its spec and its BullMQ
+queue (names in `@queue/core/job-names.ts`; processors in `@queue/<name>/` unless
+noted). Spec files are named by feature and modules by noun, so one spec can cover
+several modules.
 
-### Existing folders
-
-| Folder | Fate | Notes |
-|---|---|---|
-| `@core` | Keep / adapt | Keep config, prisma, redis, cache, logger, filters, interceptors, pipes, graphql, crypto, rate-limit, s3, storage, utils. Adapt `guards` + `decorators` to the new JWT session (no Auth0), `email` to send OTP and account emails, `seed` to seed dating demo data, `services/user-auth-cache` to the new user model. |
-| `@queue` | Adapt | Keep `core` and `queue.module.ts`. Delete `booking`, `integration`, `outbox`, `payment` queues. New queues: photo moderation, push notifications, account purge, store notifications. |
-| `@shared` | Keep / adapt | Keep scalars, validators, utils, pagination dtos. Delete booking enums and dtos. |
-| `admin` | Adapt | Keep `admin-audit.service.ts`, `admin-audit-vocabulary.ts` (new vocabulary), `optimistic-concurrency.ts`. Delete `booking-order-event.writer.ts`, `coupon*`, `inventory-assignment.service.ts`. Becomes the admin console API: users, moderation actions, audit log. |
-| `api-key` | Delete | Only served the partner API. |
-| `auth` | Adapt | Delete Auth0 services. Rewrite for email OTP, Google / Apple id-token verification, JWT access + rotating refresh sessions, admin password login. See [Accounts](/specs/heart-flint/accounts). |
-| `availability` | Delete | Booking domain. |
-| `booking` | Delete | Booking domain. |
-| `contact` | Delete | Enquiry form; replaced by `support`. |
-| `files` | Adapt | Keep the presign → upload → confirm → claim flow and the 24 h cleanup. Replace `LISTING_*` features with `PROFILE_PHOTO` and `CHAT_PHOTO`. |
-| `integrations` | Delete | Hostaway channel sync. |
-| `listing-media` | Delete | Replaced by `photos`. |
-| `listings` | Delete | Booking domain. |
-| `messaging` | Delete | Email inbox for guests; replaced by `chats` written fresh. |
-| `partner-api` | Delete | Cleanover partner API. |
-| `payments` | Delete | Stripe. Replaced by `subscriptions` (store receipts only, P7). |
-| `role` | Adapt | Admin roles only: `moderator`, `admin`. Members have no roles. |
-| `two-factor` | Adapt | Keep TOTP for admin accounts. Delete the email-OTP 2FA helper and the test-helper controller. |
-
-### Dating-domain modules
-
-| Module | Fate | Owns | Spec |
+| Module | Owns | Spec | Queue |
 |---|---|---|---|
-| `auth` | Adapt (above) | OTP challenges, identities, sessions, admin login | [Accounts](/specs/heart-flint/accounts) |
-| `users` | New | User row, status, email, consent records, delete / purge | [Accounts](/specs/heart-flint/accounts) |
-| `profiles` | New | Profile fields, onboarding, discovery settings, pause, text rules | [Profile](/specs/heart-flint/profile) |
-| `photos` | New | Profile photos, order, moderation status (uses `files`) | [Profile](/specs/heart-flint/profile) |
-| `discovery` | New | Deck query, auto-widen | [Discovery](/specs/heart-flint/discovery) |
-| `swipes` | New | Like / pass / super like, limits, rewind | [Discovery](/specs/heart-flint/discovery) |
-| `matches` | New | Match creation, list, likes-you, unmatch | [Matching](/specs/heart-flint/matching) |
-| `chats` | New | Conversations, messages, read receipts, typing, realtime | [Chat](/specs/heart-flint/chat) |
-| `safety` | New | Block, report | [Safety](/specs/heart-flint/safety) |
-| `moderation` | New | Report queue, photo queue, auto-hide, suspend / ban, ban list | [Moderation](/specs/heart-flint/moderation) |
-| `notifications` | New | Push tokens, push sending, per-type preferences, deep links | [Notifications](/specs/heart-flint/notifications) |
-| `subscriptions` | New | Store receipt verification, store notifications, entitlements | [Subscriptions](/specs/heart-flint/subscriptions) |
-| `app-config` | New | Min app version, maintenance mode, tunable limits | [App settings](/specs/heart-flint/app-settings) |
-| `support` | New | Contact support / feedback | [App settings](/specs/heart-flint/app-settings) |
-| `admin` | Adapt (above) | Admin console API, audit log | [Admin](/specs/heart-flint/admin) |
+| `@core` | Config, Prisma, Redis, cache, logger, errors and filters, guards and principals, decorators, pipes, GraphQL setup, crypto, rate limiter, S3 and storage, email (OTP and account mail), observability, seed | [Engineering](/specs/heart-flint/engineering) | `mail` (`@core/email/mail.processor.ts`) |
+| `@queue` | Queue module, queue and job name registry, the domain processors | [Engineering](/specs/heart-flint/engineering) | — |
+| `@shared` | Scalars, validators, shared enums and DTOs, cursor pagination (`paginate()`), utils | [Engineering](/specs/heart-flint/engineering#graphql-naming-and-pagination) | — |
+| `auth` | Email and SMS OTP, Google / Apple / Facebook id-token sign-in, identities, sessions, member auth | [Accounts](/specs/heart-flint/accounts) | — |
+| `users` | User row, status, consent, delete / restore / purge, underage block, data export, last active, Passport (`users/passport`) | [Accounts](/specs/heart-flint/accounts), [Discovery](/specs/heart-flint/discovery#passport) | `users` (`users/jobs`) |
+| `profiles` | Profile fields, lifestyle, prompts, video, Spotify / Instagram, onboarding, discovery settings, pause, text rules | [Profile](/specs/heart-flint/profile) | — |
+| `photos` | Profile photos, order, moderation status (uses `files`) | [Profile](/specs/heart-flint/profile#photos) | — |
+| `files` | Presign → upload → confirm → claim, 24 h cleanup | [Profile](/specs/heart-flint/profile#photos), [Chat](/specs/heart-flint/chat) | — |
+| `discovery` | Deck query, auto-widen, Boost, Top Picks, Explore | [Discovery](/specs/heart-flint/discovery) | `discovery` |
+| `swipes` | Like / pass / super like, allowances, rewind | [Discovery](/specs/heart-flint/discovery#swipes) | — |
+| `matches` | Match creation, list, likes-you, unmatch, expiring matches | [Matching](/specs/heart-flint/matching) | `matches` |
+| `chats` | Conversations, messages, GIFs, voice notes, unsend, icebreakers, read receipts, typing, video calls, retention | [Chat](/specs/heart-flint/chat) | `chats` |
+| `safety` | Block, block contacts, report, auto-hide, swipe and message rate limits, like-everyone flag | [Safety](/specs/heart-flint/safety) | — |
+| `moderation` | Photo and video screening, report / photo / flag queues and claims, sanctions, member notices, appeals, selfie verification | [Moderation](/specs/heart-flint/moderation) | `moderation` |
+| `notifications` | Push tokens, push sending and receipts, per-type preferences, deep links, marketing email (`notifications/marketing`) | [Notifications](/specs/heart-flint/notifications) | `notifications`, `marketing` |
+| `subscriptions` | Store receipt verification, store notifications, entitlements, free trial, promo codes, invite rewards, consumable packs | [Subscriptions](/specs/heart-flint/subscriptions) | — |
+| `app-config` | Min app version, maintenance mode, tunable limits | [App settings](/specs/heart-flint/app-settings) | — |
+| `support` | Contact support / feedback, screenshot upload | [App settings](/specs/heart-flint/app-settings#support) | `support` |
+| `admin` | Admin console API: admin auth (password + TOTP), accounts and roles, user search and detail, audit log, metrics dashboard | [Admin](/specs/heart-flint/admin) | `metrics` |
+
+The API started as a copy of st-booking; the booking-domain folders were deleted
+and never ported. The original code is at tag `st-booking-baseline`
+(`git diff st-booking-baseline -- apps/api/src/modules/<folder>`).

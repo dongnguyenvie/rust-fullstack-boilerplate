@@ -79,7 +79,7 @@ Each worker machine has its own clone and its own branch `worker-<n>`.
    (typecheck and `schema:generate` resolve these packages from their `dist`).
 2. Commit as you go. Message: `<area>: <what>` (e.g. `api(matches): create match once on mutual like`),
    and end it with the Linear key on its own line (`NOL-123`). No Co-Authored-By or AI attribution lines.
-3. When the ticket is done and `pnpm typecheck:all` passes: `scripts/hf-sync.sh`. It rebases your
+3. When the ticket is done and `pnpm typecheck:all` passes (and `pnpm lint:spec` reports no duplicate if you edited spec rules): `scripts/hf-sync.sh`. It rebases your
    branch on `origin/master` and pushes it to `master`, retrying when another worker pushed first.
 4. On a rebase conflict, resolve it keeping both sides' intent. For `pnpm-lock.yaml`,
    take either side then run `pnpm install` and commit the result. Then rerun `scripts/hf-sync.sh`.

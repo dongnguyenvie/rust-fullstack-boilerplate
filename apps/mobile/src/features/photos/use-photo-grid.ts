@@ -1,6 +1,7 @@
 import { randomUUID } from 'expo-crypto';
 import { useCallback, useRef, useState } from 'react';
 import { useClient, useQuery, type CombinedError } from 'urql';
+import { PHOTO_LIMITS } from '@repo/core';
 import { readAuthError } from '@/features/auth';
 import type { PhotoFieldsFragment } from '@/graphql/graphql';
 import { ConfirmPhotoUploadMutation, CreatePhotoUploadMutation, DeletePhotoMutation, MyPhotosQuery, ReorderPhotosMutation } from './photos.graphql';
@@ -8,8 +9,8 @@ import { PHOTO_MIN_SIDE_PX, preparePhoto, type LocalImage } from './prepare';
 import { putWithProgress, readFile } from './upload';
 
 /** PRO-20: a profile holds 2–9 photos. */
-export const PHOTOS_MIN = 2;
-export const PHOTOS_MAX = 9;
+export const PHOTOS_MIN = PHOTO_LIMITS.min;
+export const PHOTOS_MAX = PHOTO_LIMITS.max;
 
 const CONTENT_TYPE = 'image/jpeg';
 

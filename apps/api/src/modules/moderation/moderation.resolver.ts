@@ -98,7 +98,7 @@ export class ModerationResolver {
     return this.reports.reportQueue(status, first ?? undefined, after, reason);
   }
 
-  /** MOD-38: counts for the admin home; any admin. */
+  /** MOD-92: counts for the admin home; any admin. */
   @PoliciesGuard()
   @Query(() => ModerationQueueCounts)
   moderationQueueCounts(@CurrentUser() user: StaffPrincipal) {

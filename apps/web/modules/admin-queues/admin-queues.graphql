@@ -1,4 +1,4 @@
-# Report and photo queues of the admin console (moderation.md Queues, MOD-12..15, MOD-31, MOD-38).
+# Report and photo queues of the admin console (moderation.md Queues, MOD-12..15, MOD-31, MOD-92).
 
 fragment QueueClaimFields on QueueClaim {
   itemType

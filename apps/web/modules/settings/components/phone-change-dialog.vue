@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useMutation } from 'villus';
+import { OTP } from '@repo/core';
 import { ConfirmPhoneChangeDocument, Locale, RequestPhoneChangeDocument } from '~/graphql/graphql';
 import { operationFailure } from '~/modules/auth/auth-errors';
 import { settingsErrorKey } from '../settings-errors';
@@ -12,7 +13,7 @@ const props = defineProps<{ hasPhone: boolean }>();
 const emit = defineEmits<{ changed: [] }>();
 const open = defineModel<boolean>('open', { required: true });
 
-const CODE_LENGTH = 6;
+const CODE_LENGTH = OTP.codeLength;
 const { t, te, locale } = useI18n();
 const phone = ref('');
 const country = ref('');

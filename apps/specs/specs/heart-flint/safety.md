@@ -25,7 +25,7 @@ are never revealed*). Phase: 🟢 MVP. Moderator handling of reports is in
 
 ## Block contacts
 
-Phase: post-MVP, mobile only. A member picks people from their phone book who should
+Phase: 🔵 Post-MVP (NOL-72). Mobile only. A member picks people from their phone book who should
 never see them and whom they should never see, without those people being told.
 
 | Rule | Value |
@@ -89,12 +89,12 @@ required for `other`.
 
 | Rule | Value |
 |---|---|
-| SAF-24 | **Like rate limit**: max 60 swipes (like + super like + pass) per minute and 1,000 per day per member. Beyond it the swipe call returns `RATE_LIMITED` and the deck pauses; free members' daily like cap is separate ([Subscriptions](/specs/heart-flint/subscriptions#entitlements)). |
+| SAF-24 | **Like rate limit**: max 60 swipes (like + super like + pass) per minute and 1,000 per day per member. Beyond it the swipe call returns `RATE_LIMITED` with `resetsAt` and the deck pauses. Checked before the DIS-33 anti-bot cap (1,000 likes + super likes per rolling 24 h, passes not counted) and before the free like limit ([DIS-30](/specs/heart-flint/discovery#free-like-limit)); both caps apply, the first that refuses wins. |
 | SAF-25 | **Message rate limits**: as [Chat](/specs/heart-flint/chat#rate-limits) CHA-30 to CHA-32. |
 | SAF-26 | **Indiscriminate liker flag**: a member with **≥ 200 swipes** whose like ratio, `(likes + super likes) / total swipes`, is **> 95 %** is flagged `suspected_bot`. Computed over the member's last 200+ swipes (rolling window of the most recent 500 swipes if there are more) by a nightly job and re-checked on every 50th swipe. |
 | SAF-27 | A flag creates a moderator queue item (`normal` priority) and **throttles** the member: swipes limited to 20 per hour until review. No message or notice is shown beyond a generic "slow down" on the rate limit error. |
 | SAF-28 | Review outcomes: `clear` (flag removed, ratio ignored for 30 days), `warn`, `suspend`, `ban`. |
-| SAF-29 | A device or IP creating more than 3 accounts in 24 h gets `RATE_LIMITED` at sign-up. Email OTP requests are limited to 5 per hour per email and 20 per hour per IP. |
+| SAF-29 | A device or IP creating more than 3 accounts in 24 h gets `RATE_LIMITED` at sign-up. Email OTP request limits are ACC-9 (10 per email per rolling 24 h, 30 per IP per hour). |
 
 ## Profile text rules
 
@@ -125,15 +125,17 @@ Module `safety`. Schema `safety.prisma`: `blocks`, `contact_blocks`, `contact_id
 
 Implementation rules not stated above:
 
-- **SAF-33** The report row, its evidence and the block are written in one transaction; ending the match follows right after commit (the block is already visible to every check, so nothing can slip through in between).
-- **SAF-34** Evidence (`report_evidence`) is a snapshot taken before the block: profile text (first name, bio, job, company, school) and every non-deleted photo, plus the last 50 messages when there is a conversation (unsent ones included with their content and `unsentAt`, GIFs with their URLs, voice notes with their audio copied like photos; CHA-93). Each photo is **copied** in object storage under `evidence/<uuid>/…`, so a photo deletion, the CHA-27 purge or the ACC-61 purge cannot remove it; a failed copy keeps the original key with `copied: false`. A repeat report merged by SAF-11 adds a new snapshot row. A snapshot whose conversation was already purged says `purged: true`.
-- **SAF-35** Queue priority is stored on the report (`NORMAL | URGENT`): `URGENT` for `UNDERAGE` and `HARASSMENT`, and for every open report on a member once they are auto-hidden.
-- **SAF-36** Low-trust reports (SAF-17) are marked `low_trust` at filing time. They neither count toward SAF-18 nor trigger the SAF-16 underage hide (so the hide cannot be used as a weapon by a reporter moderators keep dismissing).
-- **SAF-37** Auto-hide sets `ACTIVE` → `HIDDEN`. A member who is `PAUSED` at that moment stays paused; the open `AUTO_HIDDEN` flag keeps them out of every deck even after they unpause. Moderation lifts it with `SafetyService.liftAutoHide` (`HIDDEN` → `ACTIVE`, flag resolved).
-- **SAF-38** Flags (`user_flags`, one unresolved per member and type): `LIKE_EVERYONE` is the SAF-26 "suspected bot"; `RATE_LIMITED` is raised when a member hits the daily swipe cap (SAF-24), the daily report cap (SAF-15) or the CHA-32 spam check; `AUTO_HIDDEN` is SAF-16 / SAF-18 (`urgent`); `OFFENSIVE_MESSAGES` is 5 "Send anyway" on the chat "Are you sure?" prompt within 7 days (CHA-66). SAF-26 re-checks run on every 50th swipe counted by the swipe guard and nightly at 04:00 for everyone who swiped in the last 24 h.
-- **SAF-39** All hard rate limits (SAF-15, SAF-24, SAF-27 and the CHA-30..32 message limits) live in one config, `RATE_LIMITS` in the safety module; chats reads its numbers from it. Swipe limits are fixed windows checked before every new swipe (a DIS-27 replay is free); the error is `RATE_LIMITED` with `resetsAt`.
-- **SAF-40** Other modules ask through `BLOCK_CHECKER` (profiles, discovery, swipes, matches, chats; notifications when it exists) or `SafetyService.isBlockedEitherWay(a, b)` / `blockedIds(userId)`. Discovery also gets a `DiscoveryExclusionProvider` excluding blocked pairs and auto-hidden members.
-- **SAF-41** The account purge deletes the member's blocks (P2.7). Reports and evidence are kept for moderation.
+| ID | Rule |
+|---|---|
+| SAF-33 | The report row, its evidence and the block are written in one transaction; ending the match follows right after commit (the block is already visible to every check, so nothing can slip through in between). |
+| SAF-34 | Evidence (`report_evidence`) is a snapshot taken before the block: profile text (first name, bio, job, company, school) and every non-deleted photo, plus the last 50 messages when there is a conversation (unsent ones included with their content and `unsentAt`, GIFs with their URLs, voice notes with their audio copied like photos; CHA-93). Each photo is **copied** in object storage under `evidence/<uuid>/…`, so a photo deletion, the CHA-27 purge or the ACC-61 purge cannot remove it; a failed copy keeps the original key with `copied: false`. A repeat report merged by SAF-11 adds a new snapshot row. A snapshot whose conversation was already purged says `purged: true`. |
+| SAF-35 | Queue priority is stored on the report (`NORMAL \| URGENT`): `URGENT` for `UNDERAGE` and `HARASSMENT`, and for every open report on a member once they are auto-hidden. |
+| SAF-36 | Low-trust reports (SAF-17) are marked `low_trust` at filing time. They neither count toward SAF-18 nor trigger the SAF-16 underage hide (so the hide cannot be used as a weapon by a reporter moderators keep dismissing). |
+| SAF-37 | Auto-hide sets `ACTIVE` → `HIDDEN`. A member who is `PAUSED` at that moment stays paused; the open `AUTO_HIDDEN` flag keeps them out of every deck even after they unpause. Moderation lifts it with `SafetyService.liftAutoHide` (`HIDDEN` → `ACTIVE`, flag resolved). |
+| SAF-38 | Flags (`user_flags`, one unresolved per member and type): `LIKE_EVERYONE` is the SAF-26 "suspected bot"; `RATE_LIMITED` is raised when a member hits the daily swipe cap (SAF-24), the daily report cap (SAF-15) or the CHA-32 spam check; `AUTO_HIDDEN` is SAF-16 / SAF-18 (`urgent`); `OFFENSIVE_MESSAGES` is 5 "Send anyway" on the chat "Are you sure?" prompt within 7 days (CHA-66). SAF-26 re-checks run on every 50th swipe counted by the swipe guard and nightly at 04:00 for everyone who swiped in the last 24 h. |
+| SAF-39 | All hard rate limits (SAF-15, SAF-24, SAF-27 and the CHA-30..32 message limits) live in one config, `RATE_LIMITS` in the safety module; chats reads its numbers from it. Swipe limits are fixed windows checked before every new swipe (a DIS-27 replay is free); the error is `RATE_LIMITED` with `resetsAt`. |
+| SAF-40 | Other modules ask through `BLOCK_CHECKER` (profiles, discovery, swipes, matches, chats; notifications when it exists) or `SafetyService.isBlockedEitherWay(a, b)` / `blockedIds(userId)`. Discovery also gets a `DiscoveryExclusionProvider` excluding blocked pairs and auto-hidden members. |
+| SAF-41 | The account purge deletes the member's blocks (P2.7). Reports and evidence are kept for moderation. |
 
 Events (after commit): `safety.blocked`, `safety.reported` (with reasons, so moderation can re-screen photos for `INAPPROPRIATE_PHOTOS`, MOD-10), `safety.autoHidden`, `safety.flagged`.
 

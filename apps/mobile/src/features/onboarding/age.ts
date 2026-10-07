@@ -1,7 +1,9 @@
+import { MAX_MEMBER_AGE, MIN_MEMBER_AGE } from '@repo/core';
+
 /** PRO-4: birthdays older than this are refused (`INVALID_BIRTHDAY`). */
-export const MAX_AGE = 100;
+export const MAX_AGE = MAX_MEMBER_AGE;
 /** P1.1 */
-export const MIN_AGE = 18;
+export const MIN_AGE = MIN_MEMBER_AGE;
 
 /** A picker date as the calendar date the member chose (`YYYY-MM-DD`). */
 export function toCalendarDate(date: Date): string {

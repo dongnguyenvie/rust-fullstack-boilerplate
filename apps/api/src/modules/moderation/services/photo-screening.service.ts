@@ -80,7 +80,7 @@ interface Prepared {
  * after a report, stays `APPROVED`, MOD-10).
  *
  * Before screening, the job rewrites the stored original without metadata
- * (HEIC as JPEG, MOD-36) and hashes it; a hash close to one of the member's
+ * (HEIC as JPEG, MOD-91) and hashes it; a hash close to one of the member's
  * rejected photos is rejected without calling the provider (MOD-9). A main
  * profile photo with no face waits for a moderator (MOD-5). A rejected image
  * is copied aside as evidence and deleted 30 days later (MOD-7).
@@ -338,7 +338,7 @@ export class PhotoScreeningService {
 
   /**
    * Reads the original once: rewrites it without metadata when needed (HEIC
-   * becomes JPEG, EXIF and GPS go, MOD-36), hashes it (MOD-9) and makes the
+   * becomes JPEG, EXIF and GPS go, MOD-91), hashes it (MOD-9) and makes the
    * screening JPEG. A storage error retries the job; an undecodable image
    * goes on without bytes and lets the provider decide (MOD-6).
    */

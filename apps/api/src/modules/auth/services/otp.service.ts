@@ -1,18 +1,18 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createHash, createHmac, randomInt, randomUUID, timingSafeEqual } from 'crypto';
-import { AuthErrorCode } from '@repo/core';
+import { AuthErrorCode, OTP } from '@repo/core';
 import { RedisService } from '@core/redis/redis.service';
 import { RateLimiterService } from '@core/rate-limit/rate-limiter.service';
 import { EMAIL_SERVICE, IEmailService } from '@core/email/email.service.interface';
 import { AuthError } from '../auth.errors';
 import { isValidEmail, normalizeEmail } from '../utils/email.util';
 
-const OTP_TTL_S = 10 * 60;
-const COOLDOWN_S = 60;
-const MAX_ATTEMPTS = 5;
-const EMAIL_DAILY_CAP = 10;
-const IP_HOURLY_CAP = 30;
+const OTP_TTL_S = OTP.ttlMinutes * 60;
+const COOLDOWN_S = OTP.resendCooldownSeconds;
+const MAX_ATTEMPTS = OTP.maxAttempts;
+const EMAIL_DAILY_CAP = OTP.perEmailPerDay;
+const IP_HOURLY_CAP = OTP.perIpPerHour;
 
 const challengeKey = (id: string) => `otp:ch:${id}`;
 const attemptsKey = (id: string) => `otp:att:${id}`;
@@ -81,7 +81,7 @@ export class OtpService {
     if (previous) await client.del(challengeKey(previous), attemptsKey(previous));
 
     const challengeId = randomUUID();
-    const code = randomInt(0, 1_000_000).toString().padStart(6, '0');
+    const code = randomInt(0, 10 ** OTP.codeLength).toString().padStart(OTP.codeLength, '0');
     const stored: StoredChallenge = { email: subject, hash: this.hash(challengeId, code) };
     await client
       .multi()

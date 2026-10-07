@@ -1,6 +1,8 @@
 /** PRO-20 / PRO-21, mirrored from the API's photos.constants.ts. */
-export const PHOTOS_MIN = 2;
-export const PHOTOS_MAX = 9;
+import { PHOTO_LIMITS } from '@repo/core';
+
+export const PHOTOS_MIN = PHOTO_LIMITS.min;
+export const PHOTOS_MAX = PHOTO_LIMITS.max;
 export const PHOTO_MAX_BYTES = 10 * 1024 * 1024;
 export const PHOTO_MIN_SIDE_PX = 320;
 export const PHOTO_INPUT_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic'] as const;

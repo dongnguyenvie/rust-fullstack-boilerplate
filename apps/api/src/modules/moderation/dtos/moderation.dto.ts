@@ -233,7 +233,7 @@ export class ReportStatusCount {
   @Field(() => Int) count: number;
 }
 
-/** MOD-38: the admin home and the report queue's status tabs. */
+/** MOD-92: the admin home and the report queue's status tabs. */
 @ObjectType()
 export class ModerationQueueCounts {
   @Field(() => [ReportStatusCount]) reportsByStatus: ReportStatusCount[];

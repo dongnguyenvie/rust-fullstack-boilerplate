@@ -1,5 +1,8 @@
-export const DECK_PAGE_DEFAULT = 10;
-export const DECK_PAGE_MAX = 40;
+import { DECK_PAGE, DISCOVERY_LIMITS } from '@repo/core';
+
+/** DIS-12 */
+export const DECK_PAGE_DEFAULT: number = DECK_PAGE.default;
+export const DECK_PAGE_MAX: number = DECK_PAGE.max;
 
 /** DIS-2: a candidate was active within this many days. */
 export const ACTIVE_WITHIN_DAYS = 30;
@@ -7,14 +10,14 @@ export const ACTIVE_WITHIN_DAYS = 30;
 export const MIN_APPROVED_PHOTOS = 2;
 
 /** Distance cap for the viewer's own range, also the cap of PRO-50. */
-export const MAX_DISTANCE_KM = 160;
+export const MAX_DISTANCE_KM: number = DISCOVERY_LIMITS.maxDistanceMaxKm;
 /** Auto-widen: distance multipliers tried in order, each clamped to the cap. */
 export const WIDEN_DISTANCE_FACTORS = [1.5, 2, 3] as const;
 /** Auto-widen: after the distance cap, the viewer's age range grows by this many years each side. */
 export const WIDEN_AGE_YEARS = 2;
-export const AGE_FLOOR = 18;
+export const AGE_FLOOR: number = DISCOVERY_LIMITS.ageMin;
 /** PRO-51: `80` means "80 and over". */
-export const AGE_OPEN_ENDED = 80;
+export const AGE_OPEN_ENDED: number = DISCOVERY_LIMITS.ageMax;
 
 /** PRO-40: the own-card preview always reads "1 km away". */
 export const PREVIEW_DISTANCE_KM = 1;

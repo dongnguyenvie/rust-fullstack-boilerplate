@@ -1,3 +1,4 @@
+import { MAX_MEMBER_AGE, MIN_MEMBER_AGE } from '@repo/core';
 import { OnboardingStep } from '~/graphql/graphql';
 
 /** PRO-1: the steps in the order the API checks them. */
@@ -17,8 +18,8 @@ export const FIRST_NAME_MAX = 30;
 export const FIRST_NAME_PATTERN = /^[\p{L}\p{M}][\p{L}\p{M} '-]*$/u;
 
 /** P1.1 / PRO-4: below this the account is deleted; above the max the date is a typo. */
-export const AGE_MIN = 18;
-export const AGE_MAX = 100;
+export const AGE_MIN = MIN_MEMBER_AGE;
+export const AGE_MAX = MAX_MEMBER_AGE;
 
 /** Whole years between a `YYYY-MM-DD` birthday and today, in UTC like the API. */
 export function ageOn(birthday: string, today = new Date()): number | null {

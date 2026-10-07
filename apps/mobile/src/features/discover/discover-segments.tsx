@@ -14,12 +14,16 @@ export function DiscoverSegments({ value, onChange }: { value: DiscoverSegment; 
     <View className="shrink flex-row gap-1 rounded-full border border-border bg-muted p-1" role="tablist">
       {SEGMENTS.map((segment) => {
         const selected = segment === value;
+        // `shadow-sm` sets CSS variables, so it is there from the first render (see TabsTrigger).
         return (
           <Pressable
             key={segment}
             role="tab"
             aria-selected={selected}
-            className={cn('items-center rounded-full px-3 py-1.5', selected && 'bg-card shadow-sm shadow-black/10')}
+            className={cn(
+              'items-center rounded-full px-3 py-1.5 shadow-sm',
+              selected ? 'bg-card shadow-black/10' : 'shadow-transparent',
+            )}
             onPress={() => onChange(segment)}
           >
             <Text className={cn('text-xs font-bold', selected ? 'text-foreground' : 'text-muted-foreground')} numberOfLines={1}>

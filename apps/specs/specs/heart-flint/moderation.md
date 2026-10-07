@@ -30,20 +30,22 @@ upload → pending → automatic screening → approved
 | MOD-6 | If Rekognition fails after retries, the photo goes to `needs_review` (fail closed, never fail open). |
 | MOD-7 | A `rejected` photo (automatic or by a moderator) is deleted from storage after 30 days, kept as evidence until then; the owner sees "Photo not allowed" with a link to Community Guidelines. On rejection the image is copied to `moderation/rejected/<review id>` (the copy survives the owner deleting the photo and the chat message releasing its file). A daily job (03:00) deletes that copy 30 days after the decision and takes a profile photo that is still rejected off the profile (its original then goes with the file cleanup). The screening row with its labels and hash stays; report evidence copies under `evidence/` are never touched. |
 | MOD-8 | A profile with 0 `approved` photos is not shown in any deck (PRO-27). A `rejected` photo is removed and, if fewer than 2 non-rejected photos remain, the profile is left out of decks until the member uploads more (PRO-26). |
-| MOD-9 | Re-uploading a photo whose perceptual hash matches a previously `rejected` photo of the same member is rejected immediately. Three automatic rejections in 24 h flag the member for review. The hash is a 64-bit dHash of the normalized image (MOD-36), stored on every screening; "matches" means at most 10 differing bits against any of the member's rejected photos (profile or chat). A match is rejected with reason `reupload_of_rejected` without calling the provider and counts as an automatic rejection. |
+| MOD-9 | Re-uploading a photo whose perceptual hash matches a previously `rejected` photo of the same member is rejected immediately. Three automatic rejections in 24 h flag the member for review. The hash is a 64-bit dHash of the normalized image (MOD-91), stored on every screening; "matches" means at most 10 differing bits against any of the member's rejected photos (profile or chat). A match is rejected with reason `reupload_of_rejected` without calling the provider and counts as an automatic rejection. |
 | MOD-10 | Photos are re-screened if a report with reason `inappropriate_photos` is filed against their owner (all approved photos queued at `urgent`, they stay visible until a decision). |
 | MOD-11 | Chat photos use the same screening; `needs_review` chat photos are shown to the recipient only after approval and are blurred meanwhile with "Photo under review". |
 | MOD-29 | `PHOTO_SCREENING_PROVIDER` (`stub` or `rekognition`) picks the screening backend; default `stub` outside production, `rekognition` in production. The stub approves everything except a storage key containing `nsfw` (rejected, `Explicit Nudity` 99) or `review` (queued, `Suggestive` 70). Thresholds: `PHOTO_SCREENING_REJECT_AT` (90), `PHOTO_SCREENING_REVIEW_AT` (50), `PHOTO_SCREENING_REJECT_LABELS` (comma list; default `Explicit Nudity, Explicit, Sexual Activity, Violence`, old and new Rekognition taxonomies). Rekognition reads the object through a signed URL and sends it as an EXIF-free JPEG ≤ 2048 px. Each screening is a `photo_reviews` row holding the labels and top confidence for the reviewer. |
 | MOD-30 | A screening whose job was lost (Redis down at upload) is re-queued by a 10-minute sweep. |
-| MOD-36 | **Stored originals carry no metadata.** Before screening, the job reads the original once and, when it is HEIC or carries EXIF / XMP / IPTC or a rotation, rewrites it under the same key: HEIC becomes JPEG, the orientation is applied, all metadata (GPS included) is dropped; JPEG, PNG and WebP keep their format. The profile photo row gets the new type, size and dimensions. An image that cannot be decoded is left as it is and screened as uploaded. The window between upload and this rewrite is short and the object is private (MOD-1) meanwhile. |
+| MOD-91 | **Stored originals carry no metadata.** Before screening, the job reads the original once and, when it is HEIC or carries EXIF / XMP / IPTC or a rotation, rewrites it under the same key: HEIC becomes JPEG, the orientation is applied, all metadata (GPS included) is dropped; JPEG, PNG and WebP keep their format. The profile photo row gets the new type, size and dimensions. An image that cannot be decoded is left as it is and screened as uploaded. The window between upload and this rewrite is short and the object is private (MOD-1) meanwhile. |
 
 ## Video pipeline
+
+Phase: 🔵 Post-MVP (NOL-67).
 
 Profile videos (PRO-150..154) go through the photo pipeline with these differences.
 
 | Rule | Value |
 |---|---|
-| MOD-71 | Each screening is a `photo_reviews` row with kind `VIDEO` and `video_id`; it uses the same queue, job, retries, sweep, thresholds (MOD-4), fail-closed rule (MOD-6), evidence copy and 30-day purge (MOD-7, the purge deletes a video still rejected), automatic-rejection flag (MOD-9) and re-screen on an `inappropriate_photos` report (MOD-10). No face check (MOD-5), no metadata rewrite (MOD-36) and no perceptual hash (MOD-9 re-upload match). |
+| MOD-71 | Each screening is a `photo_reviews` row with kind `VIDEO` and `video_id`; it uses the same queue, job, retries, sweep, thresholds (MOD-4), fail-closed rule (MOD-6), evidence copy and 30-day purge (MOD-7, the purge deletes a video still rejected), automatic-rejection flag (MOD-9) and re-screen on an `inappropriate_photos` report (MOD-10). No face check (MOD-5), no metadata rewrite (MOD-91) and no perceptual hash (MOD-9 re-upload match). |
 | MOD-72 | `VIDEO_SCREENING_PROVIDER` (`stub` or `rekognition`) picks the backend; default `stub` outside production, `rekognition` in production. The stub follows MOD-29 (`nsfw` rejects, `review` queues, by storage key). |
 | MOD-73 | Rekognition: `StartContentModeration` on the S3 object (`MinConfidence = 50`; the bucket must be in AWS S3 in the Rekognition region, so MinIO uses the stub), then `GetContentModeration` polled every 5 s for up to 5 min inside the job. Labels are aggregated per name as the highest confidence anywhere in the clip, then classified as MOD-4. A timeout or a `FAILED` job counts as a provider failure (retry, then MOD-6). |
 | MOD-74 | The photo queue shows video items with a muted player instead of the image (`kind: VIDEO`, `imageUrl` is the clip's signed URL); approve / reject work the same and set the video's status. |
@@ -88,7 +90,7 @@ Profile videos (PRO-150..154) go through the photo pipeline with these differenc
 | Rule | Value |
 |---|---|
 | MOD-31 | Report queue order: target auto-hidden first, then `urgent`, then the target's open-report count, then low-trust last, then oldest. `resolveReport` with `DISMISS` closes that report only (stored `no_action` unless `not_a_violation` is chosen) and lifts the auto-hide when no open report on the target remains. With `ACTION` it applies the chosen sanction and closes **every** open report on the target as `actioned` with the sanction as resolution, in the same transaction. |
-| MOD-38 | `reportQueue` also filters by one `reason` (reports whose reasons include it). `moderationQueueCounts` (any admin) returns the report count per status, members with an open auto-hide flag, `needs_review` photos, the oldest open report and oldest pending photo dates, and the caller's live claims, for the admin home and the queue's status tabs. |
+| MOD-92 | `reportQueue` also filters by one `reason` (reports whose reasons include it). `moderationQueueCounts` (any admin) returns the report count per status, members with an open auto-hide flag, `needs_review` photos, the oldest open report and oldest pending photo dates, and the caller's live claims, for the admin home and the queue's status tabs. |
 | MOD-39 | `flagQueue(type)` (`flag:review`) lists unresolved flags (`LIKE_EVERYONE`, `RATE_LIMITED`, `AUTO_HIDDEN`, `PHOTO_REJECTIONS`, `OFFENSIVE_MESSAGES`) urgent first, then oldest, with the member's name and status and the flag's `details`. `dismissFlag(id)` (`flag:review`) closes one open flag with resolution `DISMISS`, audited as `flag.dismiss`; dismissing `AUTO_HIDDEN` also lifts the hide (SAF-22). A closed flag fails with `ALREADY_RESOLVED`. Sanctions are taken on the user page and close the auto-hide flag there (MOD-32). `moderationQueueCounts.openFlags` counts every unresolved flag. |
 | MOD-32 | Any sanction (warn, suspend, ban, restore) closes an open auto-hide flag; `warn` and `restore` also move `hidden` back to `active`. A suspension ends through a delayed job at `until`, backed by an hourly sweep, audited with actor `system` and reason `suspension_expired`. A suspension or ban of a member pending deletion is written to the status kept for restore (ACC-62). |
 | MOD-33 | Warnings reach the member through `myModerationNotices` (unacknowledged warnings, oldest first; no reason or note) and `acknowledgeModerationNotice` (the OK). |
@@ -105,7 +107,7 @@ Profile videos (PRO-150..154) go through the photo pipeline with these differenc
 
 ## Appeals
 
-Phase: 🟡 Post-MVP. A member who is banned or suspended appeals the sanction from the
+Phase: 🔵 Post-MVP (NOL-80). A member who is banned or suspended appeals the sanction from the
 sign-in error screen; a moderator upholds or overturns it; the member hears back by email.
 
 ```
@@ -133,7 +135,7 @@ Errors: `APPEAL_TOKEN_INVALID`, `ALREADY_APPEALED`, `NOT_ELIGIBLE`, `MESSAGE_LEN
 
 ## Selfie verification
 
-Phase: 🟡 Post-MVP. A member proves they match their photos with a posed selfie and
+Phase: 🔵 Post-MVP (NOL-68). A member proves they match their photos with a posed selfie and
 earns the blue **Verified** badge (PRO-130). Moderators review first; an automated
 face check can take over the clear cases later. Badge display rules are in
 [Profile](/specs/heart-flint/profile#verified-badge).

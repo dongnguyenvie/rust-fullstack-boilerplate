@@ -6,7 +6,7 @@ order: 21
 
 # Notifications
 
-Phase: 🟢 MVP for push; marketing email ✅ Post-MVP ([Marketing email](#marketing-email)). In-app, the badge counts
+Phase: 🟢 MVP; [Marketing email](#marketing-email) is post-MVP. In-app, the badge counts
 and match/chat lists are the source of truth; push is a nudge.
 
 ## Types
@@ -113,7 +113,7 @@ Code: `apps/mobile/src/features/notifications`, settings screen `app/settings/no
 
 ## Marketing email
 
-Phase: ✅ Post-MVP. Re-engagement and product news by email, **only** to members who
+Phase: 🔵 Post-MVP (NOL-81). Re-engagement and product news by email, **only** to members who
 opted in. Transactional mail (sign-in codes, email change, data export, support) is not
 marketing and ignores everything below.
 
