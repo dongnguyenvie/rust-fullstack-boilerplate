@@ -90,7 +90,7 @@ Apple handling: `SUBSCRIBED`, `DID_RENEW`, `DID_CHANGE_RENEWAL_STATUS`, `DID_CHA
 
 | Rule | Value |
 |---|---|
-| SUB-15 | Expiry is evaluated lazily at read time (`expiresAt < now` with no grace) and by a job every 15 min that first re-reads the subscription from the store (self-heals a missed renewal), then updates status and emits `subscription.started` / `subscription.ended` (a member's plan going from Free to paid, or back). Entitlements are cached in Redis for at most 5 minutes and never past their end; every change drops the cache. |
+| SUB-15 | Expiry is evaluated lazily at read time (`expiresAt < now` with no grace) and by a job every 15 min that first re-reads the subscription from the store (self-heals a missed renewal), then updates status and emits `subscriptions.started` / `subscriptions.ended` (a member's plan going from Free to paid, or back). Entitlements are cached in Redis for at most 5 minutes and never past their end; every change drops the cache. |
 | SUB-16 | An in-app banner says "Payment issue — update your payment method" during `grace` and `on_hold`, with a link to the store's subscription page. |
 | SUB-17 | A refund or revoke removes the entitlement within 5 minutes of the store notification (P7.4) but does not delete messages, matches or likes. |
 | SUB-18 | A banned member's subscription is not refunded by us; the stores' policies apply. We do not cancel it (only the user or the store can). |
@@ -105,7 +105,7 @@ Apple handling: `SUBSCRIBED`, `DID_RENEW`, `DID_CHANGE_RENEWAL_STATUS`, `DID_CHA
 | Hide age / distance | The stored flags stop applying; age and distance show again (DIS-87). They are not cleared and apply again on re-subscribe. |
 | Boosts | No new monthly Boosts; a running Boost finishes (DIS-102). |
 | Incognito | The stored flag stops applying; the member shows in Discover again (DIS-93). It is not cleared and applies again on re-subscribe. |
-| Passport | Cleared on `subscription.ended`: the member is back at their real location for themselves and for others (DIS-115). Recent places are kept. |
+| Passport | Cleared on `subscriptions.ended`: the member is back at their real location for themselves and for others (DIS-115). Recent places are kept. |
 | Who liked me | Gold-only views revert to the count and blurred photos. Likes received while Gold remain in the list and are visible again if they re-subscribe. |
 | Matches, chats, profile | Unchanged. Nothing is deleted. |
 
@@ -141,7 +141,7 @@ Trials are **store-managed introductory offers**; the API never starts one itsel
 | SUB-27 | **Store codes**: App Store offer codes are redeemed with the native sheet (`presentCodeRedemptionSheet`) from Settings → Subscription → "Redeem a code"; Play promo codes through the Play redeem link (`https://play.google.com/redeem?code=`, code optional) opened from the same row. The result reaches the server like any purchase: the purchase listener (SUB-20) and the store notifications (SUB-12); nothing store-specific is added server-side beyond `offerType` (SUB-25). |
 | SUB-28 | **Server promo codes** grant a plan for a fixed time without a store purchase. A code has: `code` (A–Z and 0–9, 4–32 characters, case-insensitive, unique), `plan` (PLUS, GOLD or PLATINUM), `durationDays` (1–365), optional `maxRedemptions`, optional `expiresAt` (last day it can be redeemed) and an `active` switch. Admins with `app_config:write` manage them (`adminPromoCodes`, `createPromoCode`, `setPromoCodeActive`); every change is audited. |
 | SUB-29 | `redeemPromoCode(code)` by a signed-in member creates an `Entitlement` with `source = PROMO`, starting now and ending `durationDays` later, and counts the redemption. Refusals: `PROMO_CODE_INVALID` (unknown, inactive, expired or used up: one answer so codes cannot be probed), `PROMO_CODE_ALREADY_REDEEMED` (a member redeems a code once). Failed attempts are limited to 10 per member per hour (`TOO_MANY_ATTEMPTS`). A promo entitlement stacks with a store one: the plan is the highest (SUB-4), the two never extend each other. |
-| SUB-30 | A promo entitlement ends at its end date through the expiry sweep (SUB-15), emitting `subscription.ended` like any plan; nothing is billed, so there is nothing to restore or to refund. `mySubscription` shows it with `store = null` and `source = PROMO`; Settings says "Promo code, ends on {date}" and offers no "Manage subscription". |
+| SUB-30 | A promo entitlement ends at its end date through the expiry sweep (SUB-15), emitting `subscriptions.ended` like any plan; nothing is billed, so there is nothing to restore or to refund. `mySubscription` shows it with `store = null` and `source = PROMO`; Settings says "Promo code, ends on {date}" and offers no "Manage subscription". |
 
 ## Invite rewards
 

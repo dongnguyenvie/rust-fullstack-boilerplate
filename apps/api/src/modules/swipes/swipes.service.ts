@@ -8,7 +8,7 @@ import { PhotoModerationStatus } from '@modules/photos';
 import { BLOCK_CHECKER, type BlockChecker, ProfilesService } from '@modules/profiles';
 import { BalanceService } from '@modules/subscriptions/consumables/balance.service';
 import { isUniqueViolation } from '@modules/@shared/utils/unique-violation.util';
-import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.constants';
+import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.events';
 import { RewindResult, SentLike, SentLikesOutput, SwipeLimits, SwipeMatch, SwipeModel, SwipeResult } from './dtos/swipe.dto';
 import { ENTITLEMENT_SERVICE, type EntitlementService } from '@modules/subscriptions/entitlements';
 import { encodeCursor, tryDecodeCursor } from '@modules/@shared/pagination/cursor';
@@ -16,7 +16,7 @@ import { SwipeError } from './swipes.errors';
 import { SwipeAllowanceService } from './services/swipe-allowance.service';
 import { SWIPE_GUARD, type SwipeGuard } from './swipe-guard';
 import { SWIPE_MATCHER, type SwipeMatcher } from './swipe-matcher';
-import { SWIPE_EVENTS, type SwipeEvent } from './swipes.constants';
+import { SWIPE_EVENTS, type SwipeEvent } from './swipes.events';
 
 const POSITIVE: string[] = [SwipeAction.LIKE, SwipeAction.SUPER_LIKE];
 

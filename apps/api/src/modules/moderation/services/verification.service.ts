@@ -2,7 +2,7 @@ import { BadRequestException, Inject, Injectable, Logger } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { Cron } from '@nestjs/schedule';
-import { FileFeatureType, MemberStatus, ModerationErrorCode } from '@repo/core';
+import { FileFeatureType, MemberStatus, ModerationErrorCode, DAY_MS, HOUR_MS } from '@repo/core';
 import type { VerificationRequest } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { S3Service } from '@core/s3/s3.service';
@@ -11,7 +11,7 @@ import { FilesService } from '@modules/files/files.service';
 import { PhotosService } from '@modules/photos/photos.service';
 import { PhotoModerationStatus } from '@modules/photos/photos.constants';
 import { isBadgeValid } from '@modules/profiles/profiles.constants';
-import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.constants';
+import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.events';
 import { AdminAuditService } from '../../admin/admin-audit.service';
 import { AdminAuditAction, AdminAuditEntity } from '../../admin/admin-audit-vocabulary';
 import type {
@@ -31,20 +31,20 @@ import {
 } from '../providers/face-verification.provider';
 import {
   MemberVerificationStatus,
-  VERIFICATION_EVENTS,
   VERIFICATION_RULES,
   VerificationDecision,
   VerificationMethod,
   VerificationPose,
   VerificationRejectReason,
   VerificationStatus,
+} from '../verification.constants';
+import {
+  VERIFICATION_EVENTS,
   type VerificationDecidedEvent,
   type VerificationSubmittedEvent,
-} from '../verification.constants';
+} from '../moderation.events';
 import { QueueClaimsService } from './queue-claims.service';
 
-const HOUR_MS = 60 * 60 * 1000;
-const DAY_MS = 24 * HOUR_MS;
 const POSES = Object.values(VerificationPose);
 const REJECT_REASONS: string[] = Object.values(VerificationRejectReason);
 

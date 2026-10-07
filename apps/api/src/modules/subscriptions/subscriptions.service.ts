@@ -5,13 +5,14 @@ import { EntitlementSource, EntitlementStatus, consumableProductById, StoreTrans
 import { Prisma, type StoreTransaction } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
-import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.constants';
+import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.events';
 import { BalanceService } from './consumables/balance.service';
 import { ConsumablesService } from './consumables/consumables.service';
 import { SubscriptionEntitlementService } from './entitlements';
 import { AppStoreService, type StoreSubscriptionState } from './services/app-store.service';
 import { MySubscription, SubscriptionProduct } from './dtos/subscription.dto';
-import { EXPIRY_SWEEP_LOCK, MANAGEMENT_URLS, SUBSCRIPTION_EVENTS, type SubscriptionEvent } from './subscriptions.constants';
+import { EXPIRY_SWEEP_LOCK, MANAGEMENT_URLS } from './subscriptions.constants';
+import { SUBSCRIPTION_EVENTS, type SubscriptionEvent } from './subscriptions.events';
 import { SubscriptionError } from './subscriptions.errors';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

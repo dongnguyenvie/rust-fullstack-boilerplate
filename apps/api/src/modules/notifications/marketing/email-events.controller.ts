@@ -5,8 +5,8 @@ import type { Request } from 'express';
 import { timingSafeEqual } from 'node:crypto';
 import { ClientMetaParam } from '@modules/auth/decorators/client-meta.decorator';
 import type { ClientMeta } from '@modules/auth/services/session.service';
-import { MarketingConsentSource } from './marketing.constants';
-import { MarketingConsentService, type EmailProviderEvent } from './marketing-consent.service';
+import { MarketingConsentSource, type EmailProviderEvent } from './marketing.constants';
+import { MarketingConsentService } from './marketing-consent.service';
 import { MarketingError } from './marketing.errors';
 import { SesSnsAdapter, type SnsEnvelope } from './ses-sns.adapter';
 

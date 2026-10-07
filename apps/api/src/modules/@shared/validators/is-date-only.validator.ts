@@ -1,5 +1,5 @@
 import { ValidatorConstraint, ValidatorConstraintInterface } from 'class-validator';
-import { DATE_ONLY_FORMAT, isValidDateOnly } from '../utils/date.util';
+import { DATE_ONLY_FORMAT, isValidDateOnly } from '@repo/core';
 
 /**
  * The `CalendarDate` scalar already rejects malformed literals at parse time. This

@@ -5,39 +5,48 @@ import type { IAppConfig } from '@core/config/configuration';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import type { Queue } from 'bullmq';
-import { ModerationErrorCode } from '@repo/core';
+import { ModerationErrorCode, DAY_MS, HOUR_MS } from '@repo/core';
 import type { PhotoReview, Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { S3Service } from '@core/s3/s3.service';
 import { storageKeys } from '@core/s3/storage-keys';
 import { JOB_NAMES, QUEUE_NAMES } from '@modules/@queue/core';
 import type { ClientMeta } from '@modules/auth/services/session.service';
-import { CHAT_EVENTS, type ChatPhotoPendingEvent } from '@modules/chats/chats.constants';
+import { CHAT_EVENTS, type ChatPhotoPendingEvent } from '@modules/chats/chats.events';
 import { ChatsService } from '@modules/chats/chats.service';
 import { dHash, hammingDistance, normalizeOriginal, screeningJpeg } from '@modules/photos/photo-image';
+import { PhotoModerationStatus } from '@modules/photos/photos.constants';
 import {
   PHOTO_EVENTS,
-  PhotoModerationStatus,
   VIDEO_EVENTS,
   type PhotoUploadedEvent,
   type VideoUploadedEvent,
-} from '@modules/photos/photos.constants';
+} from '@modules/photos/photos.events';
 import { PhotosService } from '@modules/photos/photos.service';
 import { ProfileVideosService } from '@modules/photos/profile-videos.service';
 import { SafetyFlagsService } from '@modules/safety/services/safety-flags.service';
-import { ReportReason, SAFETY_EVENTS, SafetyPriority, UserFlagType, type ReportedEvent } from '@modules/safety/safety.constants';
+import { ReportReason, SafetyPriority, UserFlagType } from '@modules/safety/safety.constants';
+import { SAFETY_EVENTS, type ReportedEvent } from '@modules/safety/safety.events';
 import { AdminAuditService } from '../../admin/admin-audit.service';
 import { AdminAuditAction, AdminAuditEntity } from '../../admin/admin-audit-vocabulary';
 import { PhotoQueueItem, PhotoQueuePage } from '../dtos/moderation.dto';
 import { ModerationError } from '../moderation.errors';
-import { MODERATION_EVENTS, MODERATION_RULES, PhotoDecision, PhotoReviewKind, PhotoReviewStatus, QueueItemType, SCREENING_DEFAULTS, SCREENING_REASONS, type PhotoDecidedEvent, type ScreenPhotoJob } from '../moderation.constants';
+import {
+  MODERATION_RULES,
+  PhotoDecision,
+  PhotoReviewKind,
+  PhotoReviewStatus,
+  QueueItemType,
+  SCREENING_DEFAULTS,
+  SCREENING_REASONS,
+  type ScreenPhotoJob,
+} from '../moderation.constants';
+import { MODERATION_EVENTS, type PhotoDecidedEvent } from '../moderation.events';
 import { decodeOffset, encodeOffset } from '../moderation.cursor';
 import { PHOTO_SCREENING_PROVIDER, type PhotoScreeningProvider, type ScreeningLabel } from '../providers/photo-screening.provider';
 import { VIDEO_SCREENING_PROVIDER, type VideoScreeningProvider } from '../providers/video-screening.provider';
 import { QueueClaimsService } from './queue-claims.service';
 
-const HOUR_MS = 60 * 60 * 1000;
-const DAY_MS = 24 * HOUR_MS;
 /** A screening younger than this is left to the normal path before the sweep steps in. */
 const SWEEP_MIN_AGE_MS = 60 * 1000;
 

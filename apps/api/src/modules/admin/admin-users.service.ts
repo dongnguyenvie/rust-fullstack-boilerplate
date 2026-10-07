@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { EntitlementStatus, MemberStatus, PermissionKey, SubscriptionTier, SwipeAction, AdminErrorCode } from '@repo/core';
+import { dateOnlyFromDate, EntitlementStatus, MemberStatus, PermissionKey, SubscriptionTier, SwipeAction, AdminErrorCode } from '@repo/core';
 import { Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { S3Service } from '@core/s3/s3.service';
@@ -211,7 +211,7 @@ export class AdminUsersService {
         : {
             firstName: user.firstName,
             age: ageOf(user.birthday),
-            birthday: canSeePrivate && user.birthday ? user.birthday.toISOString().slice(0, 10) : null,
+            birthday: canSeePrivate && user.birthday ? dateOnlyFromDate(user.birthday) : null,
             gender: user.gender,
             locale: user.locale,
             bio: profile?.bio ?? null,

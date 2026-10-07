@@ -9,7 +9,15 @@ import { storageKeys } from '@core/s3/storage-keys';
 import { FilesService } from '@modules/files/files.service';
 import { PhotoModel } from './dtos/photo.dto';
 import { CreatePhotoUploadInput, ConfirmPhotoUploadInput } from './dtos/photo-upload.dto';
-import { PHOTO_CONTENT_TYPES, PHOTO_EVENTS, PHOTO_MAX_BYTES, PHOTO_MIN_SIDE_PX, PHOTOS_MAX, PHOTOS_MIN, PhotoModerationStatus, type PhotoUploadedEvent } from './photos.constants';
+import {
+  PHOTO_CONTENT_TYPES,
+  PHOTO_MAX_BYTES,
+  PHOTO_MIN_SIDE_PX,
+  PHOTOS_MAX,
+  PHOTOS_MIN,
+  PhotoModerationStatus,
+} from './photos.constants';
+import { PHOTO_EVENTS, type PhotoUploadedEvent } from './photos.events';
 import { PhotoError } from './photos.errors';
 
 const EXTENSIONS: Record<string, string> = {

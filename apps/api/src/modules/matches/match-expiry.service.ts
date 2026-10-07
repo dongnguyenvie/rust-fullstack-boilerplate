@@ -5,9 +5,10 @@ import { Queue } from 'bullmq';
 import { MatchErrorCode } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { JOB_NAMES, QUEUE_NAMES } from '@modules/@queue/core';
-import { CHAT_EVENTS, type MessageSentEvent } from '@modules/chats/chats.constants';
+import { CHAT_EVENTS, type MessageSentEvent } from '@modules/chats/chats.events';
 import { MatchModel } from './dtos/match.dto';
-import { MATCH_EVENTS, MATCH_EXPIRY, MatchEndedReason, type ExpireMatchJob, type MatchCreatedEvent, type MatchExtendedEvent } from './matches.constants';
+import { MATCH_EXPIRY, MatchEndedReason, type ExpireMatchJob } from './matches.constants';
+import { MATCH_EVENTS, type MatchCreatedEvent, type MatchExtendedEvent } from './matches.events';
 import { MatchError } from './matches.errors';
 import { canExtend, MatchesService } from './matches.service';
 

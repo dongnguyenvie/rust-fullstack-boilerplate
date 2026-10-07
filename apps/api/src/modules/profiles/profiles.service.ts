@@ -1,14 +1,13 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
-import { DEFAULT_LOCALE, DISCOVERY_LIMITS, Entitlement, Gender, isInterest, LIFESTYLE_FIELD_KEYS, type LifestyleField, LookingFor, MemberStatus, PROFILE_LIMITS, PROMPT_LIMITS, isActivePrompt, ProfileErrorCode } from '@repo/core';
+import { dateOnlyFromDate, DEFAULT_LOCALE, DISCOVERY_LIMITS, Entitlement, Gender, isInterest, LIFESTYLE_FIELD_KEYS, type LifestyleField, LookingFor, MemberStatus, PROFILE_LIMITS, PROMPT_LIMITS, isActivePrompt, ProfileErrorCode } from '@repo/core';
 import type { DiscoverySettings, Profile, ProfilePrompt, Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { PhotosService, ProfileVideosService } from '@modules/photos';
-import { toDateOnly } from '@modules/@shared/utils/date.util';
 import { assertNoContactInfo } from '@modules/@shared/validators/no-contact-info.validator';
 import { ENTITLEMENT_SERVICE, type EntitlementService } from '@modules/subscriptions/entitlements';
 import { PassportService, toPlace } from '@modules/users/passport';
-import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.constants';
+import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.events';
 import { ageOn } from '@modules/users/users.service';
 import { BLOCK_CHECKER, type BlockChecker } from './block-checker';
 import { DiscoverySettingsOutput, MyProfile, ProfilePromptAnswer, PublicProfile } from './dtos/profile.dto';
@@ -300,7 +299,7 @@ export class ProfilesService {
       result.set(user.id, {
         userId: user.id,
         firstName: user.firstName,
-        age: user.birthday && !(hides && profile?.hideAge) ? ageOn(toDateOnly(user.birthday), now) : null,
+        age: user.birthday && !(hides && profile?.hideAge) ? ageOn(dateOnlyFromDate(user.birthday), now) : null,
         // DIS-114: a traveller shows their passport city, never a distance.
         distanceKm:
           !away &&
@@ -399,7 +398,7 @@ function cleanText(raw: string | null): string | null {
 /** PRO-51: own age ± 5, clamped to 18–80; the full range when the birthday is unknown. */
 function defaultSettings(userId: string, birthday: Date | null): Omit<DiscoverySettings, 'createdAt' | 'updatedAt'> {
   const { ageMin: lo, ageMax: hi, ageDefaultSpread: spread } = DISCOVERY_LIMITS;
-  const age = birthday ? ageOn(toDateOnly(birthday), new Date()) : null;
+  const age = birthday ? ageOn(dateOnlyFromDate(birthday), new Date()) : null;
   const clamp = (n: number) => Math.min(hi, Math.max(lo, n));
   return {
     userId,

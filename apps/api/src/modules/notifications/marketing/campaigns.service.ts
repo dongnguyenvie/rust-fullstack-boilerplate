@@ -3,7 +3,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Queue } from 'bullmq';
 import { renderEmail } from '@repo/email';
-import { MemberStatus, MarketingErrorCode } from '@repo/core';
+import { MemberStatus, MarketingErrorCode, DAY_MS } from '@repo/core';
 import { EMAIL_SERVICE, type IEmailService } from '@core/email/email.service.interface';
 import { MAIL_SENDER, type MailSender } from '@core/email/mail-sender';
 import { Prisma, type Campaign } from '@core/prisma/generated';
@@ -19,7 +19,6 @@ import { MarketingConsentService } from './marketing-consent.service';
 import { UnsubscribeTokenService } from './unsubscribe-token.service';
 
 const ELIGIBLE_STATUSES = [MemberStatus.ONBOARDING, MemberStatus.ACTIVE, MemberStatus.PAUSED, MemberStatus.HIDDEN];
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 interface Recipient {
   id: string;

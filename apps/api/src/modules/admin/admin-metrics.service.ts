@@ -1,7 +1,16 @@
 import { Injectable } from '@nestjs/common';
-import { PermissionKey, type DevicePlatform, AdminErrorCode } from '@repo/core';
+import {
+  addCalendarDays,
+  calendarDateRange,
+  calendarDaysBetween,
+  dateOnlyFromDate,
+  dateOnlyToDate,
+  PermissionKey,
+  todayInTimeZone,
+  type DevicePlatform,
+  AdminErrorCode,
+} from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
-import { addDays, daysBetween, eachDateOnly, fromDateOnly, toDateOnly, todayInZone } from '@modules/@shared/utils/date.util';
 import { AdminAccessService } from './admin-access.service';
 import type { StaffPrincipal } from '@core/auth/principals';
 import { AdminError } from './admin.errors';
@@ -33,18 +42,18 @@ export class AdminMetricsService {
 
   async metrics(principal: StaffPrincipal, input: AdminMetricsInput): Promise<AdminMetricsOutput> {
     const { from, to } = input;
-    const length = daysBetween(from, to) + 1;
-    if (length < 1 || length > METRICS_MAX_RANGE_DAYS || to > todayInZone(METRICS_TIME_ZONE)) {
+    const length = calendarDaysBetween(from, to) + 1;
+    if (length < 1 || length > METRICS_MAX_RANGE_DAYS || to > todayInTimeZone(METRICS_TIME_ZONE)) {
       throw new AdminError(AdminErrorCode.INVALID_RANGE, { maxDays: METRICS_MAX_RANGE_DAYS });
     }
     const metrics = [...new Set(input.metrics)];
     // ADM-44: revenue is for the admin role only.
     if (metrics.includes(AdminMetric.REVENUE)) await this.access.require(principal, PermissionKey.REVENUE_READ, 'adminMetrics');
 
-    const previousTo = toDateOnly(addDays(from, -1));
-    const previousFrom = toDateOnly(addDays(from, -length));
+    const previousTo = addCalendarDays(from, -1);
+    const previousFrom = addCalendarDays(from, -length);
     const rows = await this.prisma.dailyMetric.findMany({
-      where: { metric: { in: metrics }, date: { gte: fromDateOnly(previousFrom), lte: fromDateOnly(to) } },
+      where: { metric: { in: metrics }, date: { gte: dateOnlyToDate(previousFrom), lte: dateOnlyToDate(to) } },
       select: { date: true, metric: true, dimensionKey: true, dimensions: true, value: true },
     });
 
@@ -52,7 +61,7 @@ export class AdminMetricsService {
     for (const row of rows) {
       const list = byMetric.get(row.metric) ?? [];
       list.push({
-        date: toDateOnly(row.date),
+        date: dateOnlyFromDate(row.date),
         dimensionKey: row.dimensionKey,
         dimensions: row.dimensions as MetricDimensions,
         value: Number(row.value),
@@ -60,8 +69,8 @@ export class AdminMetricsService {
       byMetric.set(row.metric, list);
     }
 
-    const days = eachDateOnly(from, to);
-    const previousDays = eachDateOnly(previousFrom, previousTo);
+    const days = calendarDateRange(from, to);
+    const previousDays = calendarDateRange(previousFrom, previousTo);
     return {
       timeZone: METRICS_TIME_ZONE,
       from,

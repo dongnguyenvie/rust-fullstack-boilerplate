@@ -1,3 +1,4 @@
+import { PRODUCT_TIME_ZONE } from '../lib/time';
 import { LookingFor, Pets, type Interest } from '../enums/profile.enum';
 
 /** DIS-120: the daily Top Picks set. */
@@ -5,9 +6,9 @@ export const TOP_PICKS = {
   dailySize: 10,
   /** A set lives this long after it was made, so a late daily run leaves no gap. */
   ttlHours: 26,
-  /** The daily run: 04:00 in this zone. */
+  /** The daily run: 04:00 in this zone; the pick order is seeded with this zone's day. */
   refreshHour: 4,
-  timeZone: 'Asia/Ho_Chi_Minh',
+  timeZone: PRODUCT_TIME_ZONE,
 } as const;
 
 /**

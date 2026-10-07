@@ -1,18 +1,4 @@
-/** Domain events (MAT-5, MAT-31). Notifications, chats and analytics listen. */
-export const MATCH_EVENTS = {
-  /** A mutual like created a match; emitted once per match, after commit. */
-  created: 'match.created',
-  /** A match ended (unmatch, block, deletion or ban); emitted once per match. */
-  unmatched: 'match.unmatched',
-  /** MAT-64: a member extended the expiry; notifications schedules the new reminder. */
-  extended: 'match.extended',
-} as const;
-
-/** GraphQL subscription topics on the Redis pub/sub. */
-export const MATCH_TOPICS = {
-  created: 'match.created',
-  removed: 'match.removed',
-} as const;
+import { HOUR_MS } from '@repo/core';
 
 export enum MatchEndedReason {
   UNMATCH = 'unmatch',
@@ -40,10 +26,10 @@ export const LIKES_YOU_BLUR_SIGMA = 8;
 
 /** MAT-60..65: expiring matches. */
 export const MATCH_EXPIRY = {
-  windowMs: 48 * 60 * 60 * 1000,
-  extendMs: 24 * 60 * 60 * 1000,
+  windowMs: 48 * HOUR_MS,
+  extendMs: 24 * HOUR_MS,
   /** MAT-65: the reminder push goes out this long before `expires_at`. */
-  reminderLeadMs: 3 * 60 * 60 * 1000,
+  reminderLeadMs: 3 * HOUR_MS,
   /** MAT-62: the backstop sweep ends at most this many due matches per run. */
   sweepBatch: 500,
 } as const;
@@ -55,34 +41,3 @@ export interface ExpireMatchJob {
   expiresAt: number;
 }
 
-export interface MatchCreatedEvent {
-  matchId: string;
-  userLowId: string;
-  userHighId: string;
-  /** The member who swiped second and got the match in the swipe response. */
-  secondSwiperId: string;
-  /** The member who liked first; the one who gets the push and the realtime event. */
-  firstSwiperId: string;
-  isSuperLike: boolean;
-  createdAt: Date;
-  /** MAT-60: null for a match that never expires. */
-  expiresAt: Date | null;
-}
-
-/** MAT-64. */
-export interface MatchExtendedEvent {
-  matchId: string;
-  userLowId: string;
-  userHighId: string;
-  extendedBy: string;
-  expiresAt: Date;
-}
-
-export interface MatchUnmatchedEvent {
-  matchId: string;
-  userLowId: string;
-  userHighId: string;
-  /** Null for deletion and ban. */
-  endedBy: string | null;
-  reason: MatchEndedReason;
-}

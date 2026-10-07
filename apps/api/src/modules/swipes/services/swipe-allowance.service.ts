@@ -1,9 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { addCalendarDays, dayjs, SWIPE_LIMITS, todayInTimeZone, SwipeErrorCode } from '@repo/core';
+import { addCalendarDays, dayjs, safeZone, SWIPE_LIMITS, todayInTimeZone, SwipeErrorCode, HOUR_MS } from '@repo/core';
 import { RedisService } from '@core/redis/redis.service';
 import { SwipeError } from '../swipes.errors';
 
-const HOUR_MS = 60 * 60 * 1000;
 const LIKE_WINDOW_MS = SWIPE_LIMITS.likeWindowHours * HOUR_MS;
 const SENDS_WINDOW_MS = SWIPE_LIMITS.antiBotWindowHours * HOUR_MS;
 const DAY_KEY_TTL_S = 48 * 60 * 60;
@@ -156,14 +155,4 @@ const superKey = (userId: string, day: string) => `swipes:super:${userId}:${day}
 
 function localDay(timeZone: string, now: Date): string {
   return todayInTimeZone(safeZone(timeZone), now);
-}
-
-/** A stored zone the runtime does not know falls back to UTC rather than failing the swipe. */
-function safeZone(timeZone: string): string {
-  try {
-    Intl.DateTimeFormat(undefined, { timeZone });
-    return timeZone;
-  } catch {
-    return 'UTC';
-  }
 }

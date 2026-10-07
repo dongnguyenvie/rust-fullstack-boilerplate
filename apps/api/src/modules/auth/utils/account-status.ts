@@ -1,4 +1,4 @@
-import { AuthErrorCode, MemberStatus } from '@repo/core';
+import { AuthErrorCode, MemberStatus, DAY_MS } from '@repo/core';
 import { AuthError } from '../auth.errors';
 
 export const DELETION_GRACE_DAYS = 30;
@@ -18,7 +18,7 @@ export function assertSignInAllowed(user: StatusFields, now = new Date()): void 
     }
   }
   if (user.status === MemberStatus.DELETED || user.deletedAt) {
-    const purgeAt = user.deletedAt ? new Date(user.deletedAt.getTime() + DELETION_GRACE_DAYS * 86_400_000) : null;
+    const purgeAt = user.deletedAt ? new Date(user.deletedAt.getTime() + DELETION_GRACE_DAYS * DAY_MS) : null;
     throw new AuthError(AuthErrorCode.ACCOUNT_PENDING_DELETION, { purgeAt: purgeAt?.toISOString() ?? null });
   }
 }

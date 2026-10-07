@@ -6,7 +6,8 @@ import { MemberGuard } from '@core/guards/member-auth.guard';
 import type { MemberPrincipal } from '@core/auth/principals';
 import { ProfilesService } from '@modules/profiles';
 import { PublicProfile } from '@modules/profiles/dtos/profile.dto';
-import { CALL_TOPICS, CallEventType, type CallEventPayload } from './calls.constants';
+import { CallEventType } from './calls.constants';
+import { CALL_TOPICS, type CallEventPayload } from './chats.events';
 import { Call, CallEvent, VideoCallSettings } from './dtos/call.dto';
 import { CallsService } from './services/calls.service';
 

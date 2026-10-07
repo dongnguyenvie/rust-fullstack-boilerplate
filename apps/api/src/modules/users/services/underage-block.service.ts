@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createHmac } from 'crypto';
-import { AuthProvider } from '@repo/core';
+import { AuthProvider, DAY_MS } from '@repo/core';
 import type { Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { canonicalEmail } from '@modules/auth/utils/email.util';
@@ -27,7 +27,7 @@ export class UnderageBlockService {
   ) {}
 
   async block(identities: IdentityValue[], tx: Prisma.TransactionClient = this.prisma): Promise<void> {
-    const expiresAt = new Date(Date.now() + UNDERAGE_BLOCK_DAYS * 86_400_000);
+    const expiresAt = new Date(Date.now() + UNDERAGE_BLOCK_DAYS * DAY_MS);
     for (const valueHash of this.hashes(identities)) {
       await tx.underageBlock.upsert({
         where: { valueHash },

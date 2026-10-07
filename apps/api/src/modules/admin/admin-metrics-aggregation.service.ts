@@ -1,11 +1,10 @@
 import { InjectQueue } from '@nestjs/bullmq';
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { Queue } from 'bullmq';
-import { addCalendarDays, dayjs, todayInTimeZone } from '@repo/core';
+import { addCalendarDays, dateOnlyToDate, dayjs, todayInTimeZone } from '@repo/core';
 import { Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { JOB_NAMES, QUEUE_NAMES } from '@modules/@queue/core';
-import { fromDateOnly } from '@modules/@shared/utils/date.util';
 import {
   AdminMetric,
   METRICS_BACKFILL,
@@ -88,7 +87,7 @@ export class AdminMetricsAggregationService implements OnApplicationBootstrap {
     ];
     // Every metric this run measures, so a dimension (or revenue currency) gone since the last run is removed too.
     const metrics = Object.values(AdminMetric).filter((metric) => withSnapshots || !SNAPSHOT_METRICS.includes(metric));
-    const stored = fromDateOnly(date);
+    const stored = dateOnlyToDate(date);
 
     await this.prisma.$transaction([
       this.prisma.dailyMetric.deleteMany({ where: { date: stored, metric: { in: metrics } } }),

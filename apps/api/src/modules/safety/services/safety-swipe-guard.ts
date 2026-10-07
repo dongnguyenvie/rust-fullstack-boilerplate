@@ -4,14 +4,8 @@ import { PrismaService } from '@core/prisma/prisma.service';
 import { RateLimiterService } from '@core/rate-limit/rate-limiter.service';
 import { RedisService } from '@core/redis/redis.service';
 import type { SwipeGuard } from '@modules/swipes/swipe-guard';
-import {
-  RATE_LIMITS,
-  SAFETY_EVENTS,
-  SAFETY_RULES,
-  UserFlagType,
-  type CapReachedEvent,
-  type SwipeCheckpointEvent,
-} from '../safety.constants';
+import { RATE_LIMITS, SAFETY_RULES, UserFlagType } from '../safety.constants';
+import { SAFETY_EVENTS, type CapReachedEvent, type SwipeCheckpointEvent } from '../safety.events';
 
 const MINUTE_S = 60;
 const HOUR_S = 60 * MINUTE_S;

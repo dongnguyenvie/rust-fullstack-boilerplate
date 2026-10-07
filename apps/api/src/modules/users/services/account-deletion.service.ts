@@ -2,7 +2,7 @@ import { InjectQueue } from '@nestjs/bullmq';
 import { Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Queue } from 'bullmq';
-import { AuthProvider, MemberStatus, UserErrorCode } from '@repo/core';
+import { AuthProvider, MemberStatus, UserErrorCode, DAY_MS } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
 import { JOB_NAMES, QUEUE_NAMES } from '@modules/@queue/core';
@@ -10,7 +10,7 @@ import { ConsentService } from '@modules/auth/services/consent.service';
 import { ClientMeta, DeviceInfo, SessionService } from '@modules/auth/services/session.service';
 import { assertSignInAllowed, DELETION_GRACE_DAYS } from '@modules/auth/utils/account-status';
 import { UserError } from '../users.errors';
-import { USER_EVENTS, type UserLifecycleEvent } from '../users.constants';
+import { USER_EVENTS, type UserLifecycleEvent } from '../users.events';
 import { redeemRestoreToken } from './restore-token';
 import { UnderageBlockService } from './underage-block.service';
 
@@ -50,7 +50,7 @@ export class AccountDeletionService {
   /** ACC-60: no OTP or password. Allowed for suspended and banned accounts too (ACC-64). */
   async deleteAccount(userId: string, reason?: string | null) {
     const now = new Date();
-    const purgeAfter = new Date(now.getTime() + DELETION_GRACE_DAYS * 86_400_000);
+    const purgeAfter = new Date(now.getTime() + DELETION_GRACE_DAYS * DAY_MS);
     await this.prisma.$transaction(async (tx) => {
       const user = await tx.user.findUnique({ where: { id: userId }, select: { status: true } });
       if (!user || user.status === MemberStatus.DELETED) throw new UserError(UserErrorCode.NOT_FOUND);

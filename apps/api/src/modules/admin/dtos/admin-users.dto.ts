@@ -1,6 +1,7 @@
 import { Field, Int, ObjectType } from '@nestjs/graphql';
 import GraphQLJSON from 'graphql-type-json';
 import { MemberStatus, SubscriptionTier } from '@repo/core';
+import { CalendarDateScalar } from '@modules/@shared/scalars/time.scalars';
 
 @ObjectType()
 export class AdminUserListItem {
@@ -80,7 +81,7 @@ export class AdminProfileInfo {
   age: number | null;
 
   /** user:read_private only. */
-  @Field(() => String, { nullable: true })
+  @Field(() => CalendarDateScalar, { nullable: true })
   birthday: string | null;
 
   @Field(() => String, { nullable: true })

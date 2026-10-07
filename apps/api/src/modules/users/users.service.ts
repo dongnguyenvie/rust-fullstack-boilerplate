@@ -2,19 +2,19 @@ import { isPhoneUserEmail } from '@modules/auth/utils/email.util';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { Gender, Locale, MAX_MEMBER_AGE, MemberStatus, MIN_MEMBER_AGE, OnboardingStep, UserErrorCode } from '@repo/core';
+import { dateOnlyFromDate, dateOnlyToDate, Gender, Locale, MAX_MEMBER_AGE, isTimeZone, MemberStatus, MIN_MEMBER_AGE, OnboardingStep, UserErrorCode } from '@repo/core';
 import type { User } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { ConsentService } from '@modules/auth/services/consent.service';
 import { PhotosService, PhotoModerationStatus, PHOTOS_MIN } from '@modules/photos';
-import { fromDateOnly, toDateOnly } from '@modules/@shared/utils/date.util';
 import { assertNoContactInfo } from '@modules/@shared/validators/no-contact-info.validator';
 import { UserError } from './users.errors';
 import { Me, OnboardingStatus } from './dtos/me.dto';
 import { UpdateLocationInput, UpdateOnboardingInput } from './dtos/onboarding.input';
 import { AccountDeletionService } from './services/account-deletion.service';
 import { UnderageBlockService } from './services/underage-block.service';
-import { FIRST_NAME_MAX, FIRST_NAME_PATTERN, LOCATION_THROTTLE_BYPASS_KM, USER_EVENTS, type UserLifecycleEvent } from './users.constants';
+import { FIRST_NAME_MAX, FIRST_NAME_PATTERN, LOCATION_THROTTLE_BYPASS_KM } from './users.constants';
+import { USER_EVENTS, type UserLifecycleEvent } from './users.events';
 
 /** Default for `USERS_LOCATION_MIN_INTERVAL_S` (PRO-10: at most once per 15 min). */
 const LOCATION_MIN_INTERVAL_S = 15 * 60;
@@ -81,7 +81,7 @@ export class UsersService {
     // The where clause makes a concurrent second confirm a no-op instead of a change.
     const { count } = await this.prisma.user.updateMany({
       where: { id: userId, birthdayConfirmedAt: null },
-      data: { birthday: fromDateOnly(birthday), birthdayConfirmedAt: new Date() },
+      data: { birthday: dateOnlyToDate(birthday), birthdayConfirmedAt: new Date() },
     });
     if (!count) throw new UserError(UserErrorCode.BIRTHDAY_LOCKED);
     return this.me(userId);
@@ -192,7 +192,7 @@ export class UsersService {
       phone: user.phone,
       status: user.status as MemberStatus,
       firstName: user.firstName,
-      birthday: user.birthday ? toDateOnly(user.birthday) : null,
+      birthday: user.birthday ? dateOnlyFromDate(user.birthday) : null,
       birthdayConfirmedAt: user.birthdayConfirmedAt,
       gender: user.gender as Gender | null,
       interestedIn: user.interestedIn as Gender[],
@@ -223,13 +223,4 @@ function distanceKm(lat1: number, lng1: number, lat2: number, lng2: number): num
   const dLng = (lng2 - lng1) * rad;
   const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLng / 2) ** 2;
   return 2 * 6371 * Math.asin(Math.sqrt(a));
-}
-
-function isTimeZone(zone: string): boolean {
-  try {
-    new Intl.DateTimeFormat('en-US', { timeZone: zone });
-    return true;
-  } catch {
-    return false;
-  }
 }

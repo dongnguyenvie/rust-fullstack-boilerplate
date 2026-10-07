@@ -1,21 +1,38 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
-import { MemberStatus, SafetyErrorCode } from '@repo/core';
+import { MemberStatus, SafetyErrorCode, DAY_MS } from '@repo/core';
 import type { Report } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RateLimiterService } from '@core/rate-limit/rate-limiter.service';
 import { MatchEndedReason, MatchesService, orderedPair } from '@modules/matches';
 import { ProfilesService } from '@modules/profiles';
-import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.constants';
+import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.events';
 import { ReportableContact, ReportUserInput } from './dtos/safety.dto';
 import { SafetyError } from './safety.errors';
-import { OPEN_REPORT_STATUSES, RATE_LIMITS, ReportContext, ReportReason, ReportResolution, SAFETY_EVENTS, SAFETY_RULES, SafetyPriority, URGENT_REASONS, UserFlagResolution, UserFlagType, type AutoHiddenEvent, type BlockedEvent, type CapReachedEvent, type ReportedEvent } from './safety.constants';
+import {
+  OPEN_REPORT_STATUSES,
+  RATE_LIMITS,
+  ReportContext,
+  ReportReason,
+  ReportResolution,
+  SAFETY_RULES,
+  SafetyPriority,
+  URGENT_REASONS,
+  UserFlagResolution,
+  UserFlagType,
+} from './safety.constants';
+import {
+  SAFETY_EVENTS,
+  type AutoHiddenEvent,
+  type BlockedEvent,
+  type CapReachedEvent,
+  type ReportedEvent,
+} from './safety.events';
 import { SafetyBlockChecker } from './safety-block-checker';
 import { ReportEvidenceService } from './services/report-evidence.service';
 import { SafetyFlagsService } from './services/safety-flags.service';
 
 const DAY_S = 24 * 60 * 60;
-const DAY_MS = DAY_S * 1000;
 
 /**
  * Block (SAF-1..7), report with evidence (SAF-9..17), past contacts (SAF-13)

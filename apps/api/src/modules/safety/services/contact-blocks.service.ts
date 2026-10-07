@@ -6,7 +6,7 @@ import { Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { AuthProvider, SafetyErrorCode } from '@repo/core';
 import { normalizeEmail } from '@modules/auth/utils/email.util';
-import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.constants';
+import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.events';
 import { ContactBlockConfig, ContactBlockSummary, SyncContactBlocksInput } from '../dtos/safety.dto';
 import { SafetyError } from '../safety.errors';
 import { CONTACT_BLOCK_RULES, ContactKind } from '../safety.constants';

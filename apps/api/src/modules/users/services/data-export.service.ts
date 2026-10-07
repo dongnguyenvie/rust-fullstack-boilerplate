@@ -7,7 +7,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import archiver from 'archiver';
 import { Queue } from 'bullmq';
-import { Locale, UserErrorCode } from '@repo/core';
+import { dateOnlyFromDate, DAY_MS, HOUR_MS, Locale, UserErrorCode } from '@repo/core';
 import { EMAIL_SERVICE, IEmailService } from '@core/email/email.service.interface';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { S3Service } from '@core/s3/s3.service';
@@ -19,9 +19,6 @@ import { DATA_EXPORT, DataExportStatus } from '../users.constants';
 export interface BuildDataExportJob {
   exportId: string;
 }
-
-const HOUR_MS = 60 * 60 * 1000;
-const DAY_MS = 24 * HOUR_MS;
 
 const README = `Heart Flint: a copy of your personal data
 
@@ -253,7 +250,7 @@ export class DataExportService {
           email: user.email,
           phone: user.phone,
           firstName: user.firstName,
-          birthday: user.birthday?.toISOString().slice(0, 10) ?? null,
+          birthday: user.birthday ? dateOnlyFromDate(user.birthday) : null,
           gender: user.gender,
           interestedIn: user.interestedIn,
           locale: user.locale,

@@ -1,10 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { EntitlementSource, EntitlementStatus, SubscriptionTier } from '@repo/core';
+import { EntitlementSource, EntitlementStatus, SubscriptionTier, DAY_MS } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { SubscriptionEntitlementService } from './entitlements';
 import { SubscriptionsService } from './subscriptions.service';
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** SUB-29, SUB-34: plans granted without a store purchase (promo codes, invite rewards). */
 @Injectable()

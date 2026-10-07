@@ -67,22 +67,6 @@ export const VERIFICATION_RULES = {
   maxBytes: 10 * 1024 * 1024,
 } as const;
 
-export const VERIFICATION_EVENTS = {
-  submitted: 'moderation.verificationSubmitted',
-  /** MOD-63, NTF-27: emitted after commit; notifications push the member. */
-  decided: 'moderation.verificationDecided',
-} as const;
-
-export interface VerificationSubmittedEvent {
-  requestId: string;
-}
-
-export interface VerificationDecidedEvent {
-  requestId: string;
-  userId: string;
-  approved: boolean;
-}
-
 registerEnumType(VerificationPose, { name: 'VerificationPose', description: 'Pose a verification selfie must show (MOD-60)' });
 registerEnumType(MemberVerificationStatus, { name: 'MemberVerificationStatus', description: 'A member\'s verification state (MOD-63)' });
 registerEnumType(VerificationDecision, { name: 'VerificationDecision', description: 'Moderator decision on a verification (MOD-65)' });

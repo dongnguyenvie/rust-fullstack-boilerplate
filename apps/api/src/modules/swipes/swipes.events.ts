@@ -5,10 +5,10 @@ import type { SwipeAction } from '@repo/core';
  * analytics listen; passes are never emitted (DIS-29, P3.3).
  */
 export const SWIPE_EVENTS = {
-  liked: 'swipe.liked',
-  superLiked: 'swipe.superLiked',
+  liked: 'swipes.liked',
+  superLiked: 'swipes.superLiked',
   /** DIS-50: a like or super like was undone. A super-like push already sent is not recalled (DIS-54). */
-  rewound: 'swipe.rewound',
+  rewound: 'swipes.rewound',
 } as const;
 
 export interface SwipeEvent {

@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { createHash, randomBytes } from 'crypto';
-import { AuthErrorCode } from '@repo/core';
+import { AuthErrorCode, DAY_MS } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
 import { AuthError } from '../auth.errors';
@@ -11,7 +11,6 @@ import { assertSignInAllowed } from '../utils/account-status';
 /** How long a "this session is live" answer is trusted; revocation deletes the entry at once. */
 const ACTIVE_CACHE_TTL_S = 60;
 const activeKey = (sessionId: string) => `auth-session:${sessionId}`;
-const DAY_MS = 86_400_000;
 
 export interface DeviceInfo {
   deviceId: string;

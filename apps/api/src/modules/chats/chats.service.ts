@@ -1,15 +1,23 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
-import { FileFeatureType, MemberStatus, ChatErrorCode } from '@repo/core';
+import { FileFeatureType, MemberStatus, ChatErrorCode, DAY_MS } from '@repo/core';
 import type { ConversationMember, Message, Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
 import { isUniqueViolation } from '@modules/@shared/utils/unique-violation.util';
 import { FilesService } from '@modules/files/files.service';
-import { MATCH_EVENTS, type MatchCreatedEvent, type MatchUnmatchedEvent } from '@modules/matches/matches.constants';
+import { MATCH_EVENTS, type MatchCreatedEvent, type MatchUnmatchedEvent } from '@modules/matches/matches.events';
 import { BLOCK_CHECKER, type BlockChecker, ProfilesService } from '@modules/profiles';
-import { CHAT_EVENTS, CHAT_LIMITS, CHAT_PHOTO_TYPES, CHAT_VOICE_TYPES, ChatPhotoStatus, MessageKind, MessageStatus, type ChatPhotoPendingEvent, type MessageSentEvent, type SentAnywayEvent } from './chats.constants';
+import {
+  CHAT_LIMITS,
+  CHAT_PHOTO_TYPES,
+  CHAT_VOICE_TYPES,
+  ChatPhotoStatus,
+  MessageKind,
+  MessageStatus,
+} from './chats.constants';
+import { CHAT_EVENTS, type ChatPhotoPendingEvent, type MessageSentEvent, type SentAnywayEvent } from './chats.events';
 import type { CallStatus } from './calls.constants';
 import { OFFENSIVE_TEXT_CLASSIFIER, type OffensiveTextClassifier } from './classifier/offensive-text.classifier';
 import {
@@ -572,7 +580,7 @@ export class ChatsService {
    * released; evidence snapshots taken before keep their own copy.
    */
   async scrubUnsent(now = new Date()): Promise<number> {
-    const cutoff = new Date(now.getTime() - CHAT_LIMITS.unsentRetentionDays * 24 * 60 * 60 * 1000);
+    const cutoff = new Date(now.getTime() - CHAT_LIMITS.unsentRetentionDays * DAY_MS);
     const rows = await this.prisma.message.findMany({
       where: { unsentAt: { lt: cutoff }, scrubbedAt: null },
       select: { id: true, photoFileId: true, voiceFileId: true },
@@ -610,7 +618,7 @@ export class ChatsService {
 
   /** CHA-27: hard-deletes conversations closed more than 180 days ago, and their photo files. */
   async purgeClosed(now = new Date()): Promise<number> {
-    const cutoff = new Date(now.getTime() - CHAT_LIMITS.retentionDays * 24 * 60 * 60 * 1000);
+    const cutoff = new Date(now.getTime() - CHAT_LIMITS.retentionDays * DAY_MS);
     const closed = await this.prisma.conversation.findMany({
       where: { closedAt: { lt: cutoff } },
       select: { id: true },

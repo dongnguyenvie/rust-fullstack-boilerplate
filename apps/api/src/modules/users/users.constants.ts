@@ -16,25 +16,6 @@ export const RESTORE_TOKEN_TTL_S = 15 * 60;
 /** ACC-47: lifetime of a pending change-email request; matches the OTP TTL (ACC-4). */
 export const EMAIL_CHANGE_TTL_S = 10 * 60;
 
-/**
- * Domain events. Modules that keep member data listen to end matches, drop push
- * tokens or anonymise messages without the users module importing them.
- */
-export const USER_EVENTS = {
-  /** ACC-60: the member deleted their account (or was deleted as underage). */
-  deleted: 'user.deleted',
-  /** ACC-62: a deleted account was restored within the 30 days. */
-  restored: 'user.restored',
-  /** ACC-61: the purge job removed the member's data. */
-  purged: 'user.purged',
-  /** PRO-9: onboarding finished; status is now ACTIVE. */
-  onboarded: 'user.onboarded',
-} as const;
-
-export interface UserLifecycleEvent {
-  userId: string;
-}
-
 /** DIS-80: `last_active_at` is written at most once per this many seconds per member. */
 export const LAST_ACTIVE_THROTTLE_S = 300;
 export const lastActiveKey = (userId: string) => `last-active:${userId}`;

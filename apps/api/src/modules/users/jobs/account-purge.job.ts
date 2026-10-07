@@ -4,7 +4,7 @@ import { MemberStatus } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { S3Service } from '@core/s3/s3.service';
 import { storageKeys } from '@core/s3/storage-keys';
-import { USER_EVENTS, type UserLifecycleEvent } from '../users.constants';
+import { USER_EVENTS, type UserLifecycleEvent } from '../users.events';
 import { AccountDeletionService } from '../services/account-deletion.service';
 import { DataExportService } from '../services/data-export.service';
 

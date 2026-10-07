@@ -76,3 +76,10 @@ export interface DispatchCampaignJob {
 export interface MarketingSendJob {
   deliveryId: string;
 }
+
+/** Provider event (MKT-17), already mapped to our shape. */
+export interface EmailProviderEvent {
+  type: 'bounce' | 'complaint' | 'open';
+  email?: string | null;
+  messageId?: string | null;
+}

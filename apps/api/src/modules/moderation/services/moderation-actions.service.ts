@@ -3,7 +3,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import type { Queue } from 'bullmq';
-import { MemberStatus, ModerationErrorCode } from '@repo/core';
+import { MemberStatus, ModerationErrorCode, DAY_MS } from '@repo/core';
 import type { BanEntry, ModerationAction, Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { JOB_NAMES, QUEUE_NAMES } from '@modules/@queue/core';
@@ -22,11 +22,17 @@ import {
   RemoveBanEntryInput,
 } from '../dtos/moderation.dto';
 import { ModerationError } from '../moderation.errors';
-import { BanEntryKind, CLEARABLE_COLUMN, ClearableField, MODERATION_EVENTS, MODERATION_RULES, ModerationActionType, type EndSuspensionJob, type ModerationActionEvent } from '../moderation.constants';
+import {
+  BanEntryKind,
+  CLEARABLE_COLUMN,
+  ClearableField,
+  MODERATION_RULES,
+  ModerationActionType,
+  type EndSuspensionJob,
+} from '../moderation.constants';
+import { MODERATION_EVENTS, type ModerationActionEvent } from '../moderation.events';
 import { decodeOffset, encodeOffset } from '../moderation.cursor';
 import { ModerationBanListChecker } from './ban-list-checker';
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 const AUDIT_ACTION: Record<ModerationActionType, AdminAuditAction> = {
   [ModerationActionType.WARN]: AdminAuditAction.USER_WARN,

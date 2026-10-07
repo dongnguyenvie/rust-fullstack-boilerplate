@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { DELETABLE_FILE_STATUSES, FileErrorCode, FileFeatureType, FileStatus, PROFILE_VIDEO_LIMITS } from '@repo/core';
+import { DELETABLE_FILE_STATUSES, FileErrorCode, FileFeatureType, FileStatus, PROFILE_VIDEO_LIMITS, DAY_MS } from '@repo/core';
 import { PrismaService } from '../@core/prisma/prisma.service';
 import { S3Service } from '../@core/s3/s3.service';
 import { storageKeys } from '../@core/s3/storage-keys';
@@ -150,7 +150,7 @@ export class FilesService {
   }
 
   async cleanupOrphans() {
-    const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    const cutoff = new Date(Date.now() - DAY_MS);
     const records = await this.prisma.file.findMany({
       where: { status: { in: [...DELETABLE_FILE_STATUSES] }, createdAt: { lt: cutoff } },
       orderBy: { createdAt: 'asc' },

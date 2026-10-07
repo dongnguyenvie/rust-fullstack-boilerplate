@@ -8,7 +8,7 @@ import { DiscoveryExclusions } from '@modules/discovery';
 import { BLOCK_CHECKER, ProfilesService, type BlockChecker } from '@modules/profiles';
 import { PhotosService } from '@modules/photos';
 import { ENTITLEMENT_SERVICE, type EntitlementService } from '@modules/subscriptions/entitlements';
-import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.constants';
+import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.events';
 import { LikePreview, LikesYouOutput, LikesYouProfile, MatchModel, MatchPage } from './dtos/match.dto';
 import { LikesBlurService } from './likes-blur.service';
 import {
@@ -17,7 +17,17 @@ import {
   encodeLikesCursor,
   encodeMatchCursor,
 } from './matches.cursor';
-import { LIKES_YOU_PAGE_MAX, LIKES_YOU_PAGE_SIZE, LIKES_YOU_PREVIEW_COUNT, MATCH_EVENTS, MATCH_EXPIRY, MATCH_TOPICS, MATCHES_PAGE_MAX, MATCHES_PAGE_SIZE, MatchEndedReason, UNSEEN_MATCHES_MAX, type MatchCreatedEvent, type MatchUnmatchedEvent } from './matches.constants';
+import {
+  LIKES_YOU_PAGE_MAX,
+  LIKES_YOU_PAGE_SIZE,
+  LIKES_YOU_PREVIEW_COUNT,
+  MATCH_EXPIRY,
+  MATCHES_PAGE_MAX,
+  MATCHES_PAGE_SIZE,
+  MatchEndedReason,
+  UNSEEN_MATCHES_MAX,
+} from './matches.constants';
+import { MATCH_EVENTS, MATCH_TOPICS, type MatchCreatedEvent, type MatchUnmatchedEvent } from './matches.events';
 import { MatchError } from './matches.errors';
 
 type Tx = Prisma.TransactionClient;

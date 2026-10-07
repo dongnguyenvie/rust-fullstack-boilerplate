@@ -1,4 +1,4 @@
-import { addCalendarDays, calendarDaysBetween, PermissionKey, todayInTimeZone } from '@repo/core';
+import { addCalendarDays, calendarDaysBetween, PermissionKey, PRODUCT_TIME_ZONE, todayInTimeZone } from '@repo/core';
 import { AdminMetric, AdminMetricsDocument, type AdminMetricsQuery, type DevicePlatform } from '~/graphql/graphql';
 import { adminRequest, type AdminOperationError } from '~/modules/admin/admin-client';
 import { useAdminPermissions } from '~/modules/admin/admin-permissions';
@@ -8,7 +8,7 @@ export type MetricResult = AdminMetricsData['metrics'][number];
 export type MetricSeries = MetricResult['series'][number];
 
 /** ADM-40: the business days of every metric. */
-export const METRICS_TIME_ZONE = 'Asia/Ho_Chi_Minh';
+export const METRICS_TIME_ZONE = PRODUCT_TIME_ZONE;
 
 /** ADM-47 presets, in days ending yesterday. */
 export const RANGE_PRESETS = [7, 30, 90] as const;

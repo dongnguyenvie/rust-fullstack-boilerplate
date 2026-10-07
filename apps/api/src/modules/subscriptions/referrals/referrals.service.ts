@@ -2,18 +2,17 @@ import { randomInt } from 'node:crypto';
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { OnEvent } from '@nestjs/event-emitter';
-import { EntitlementSource, INVITE_APPLY_WINDOW_DAYS, INVITE_MAX_REWARDS, INVITE_QUALIFY_DAYS, INVITE_REWARD_DAYS, MemberStatus, ReferralStatus, SubscriptionTier, SubscriptionErrorCode } from '@repo/core';
+import { EntitlementSource, INVITE_APPLY_WINDOW_DAYS, INVITE_MAX_REWARDS, INVITE_QUALIFY_DAYS, INVITE_REWARD_DAYS, MemberStatus, ReferralStatus, SubscriptionTier, SubscriptionErrorCode, DAY_MS } from '@repo/core';
 import { Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
-import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.constants';
+import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.events';
 import { CodeAttemptsService } from '../code-attempts.service';
 import { EntitlementGrantsService } from '../entitlement-grants.service';
 import { INVITE_ALPHABET, INVITE_CODE_LENGTH, REFERRAL_LOCK } from '../subscriptions.constants';
 import { SubscriptionError } from '../subscriptions.errors';
 import { MyInvite } from './referral.dto';
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 /** A referral whose invitee never finishes onboarding is dropped after this long. */
 const STALE_AFTER_DAYS = 60;
 const BAD_STATUSES = new Set<string>([MemberStatus.SUSPENDED, MemberStatus.BANNED, MemberStatus.DELETED, MemberStatus.HIDDEN]);

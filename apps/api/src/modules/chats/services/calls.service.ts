@@ -7,19 +7,16 @@ import type { CallSession, Prisma } from '@core/prisma/generated';
 import { PubSubService } from '@core/graphql/pubsub.service';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { JOB_NAMES, QUEUE_NAMES } from '@modules/@queue/core';
-import { MATCH_EVENTS, type MatchUnmatchedEvent } from '@modules/matches/matches.constants';
+import { MATCH_EVENTS, type MatchUnmatchedEvent } from '@modules/matches/matches.events';
 import {
   ACTIVE_CALL_STATUSES,
-  CALL_EVENTS,
   CALL_LIMITS,
-  CALL_TOPICS,
   CallEndReason,
   CallEventType,
   CallStatus,
-  type CallEventPayload,
-  type CallRingingEvent,
   type CallTimeoutJob,
 } from '../calls.constants';
+import { CALL_EVENTS, CALL_TOPICS, type CallEventPayload, type CallRingingEvent } from '../chats.events';
 import { ChatsService, videoCallSettings } from '../chats.service';
 import type { Call, CallJoin, VideoCallSettings } from '../dtos/call.dto';
 import { ChatError } from '../chats.errors';

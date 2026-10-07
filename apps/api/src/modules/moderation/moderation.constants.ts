@@ -185,31 +185,6 @@ export const SCREENING_REASONS = {
   reupload: 'reupload_of_rejected',
 } as const;
 
-/** Domain events, emitted after commit. */
-export const MODERATION_EVENTS = {
-  photoDecided: 'moderation.photoDecided',
-  actionTaken: 'moderation.actionTaken',
-} as const;
-
-export interface PhotoDecidedEvent {
-  reviewId: string;
-  kind: PhotoReviewKind;
-  userId: string;
-  photoId: string | null;
-  messageId: string | null;
-  videoId: string | null;
-  status: PhotoReviewStatus;
-  automatic: boolean;
-}
-
-export interface ModerationActionEvent {
-  actionId: string;
-  userId: string;
-  type: ModerationActionType;
-  reason: string;
-  expiresAt: Date | null;
-}
-
 export interface ScreenPhotoJob {
   reviewId: string;
 }

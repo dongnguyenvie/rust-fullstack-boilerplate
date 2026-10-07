@@ -206,7 +206,7 @@ one or more **sessions** (one per device), and — for members — one profile
 - **ACC-60** Settings → Delete account → confirm screen → `deleteAccount`. No
   OTP or password is required. In one transaction: status `deleted`,
   `deleted_at = now`, all sessions revoked and push tokens deleted, every match
-  ended (the other member gets the generic `match.removed`, P3.2). The profile
+  ended (the other member gets the generic `matches:removed`, P3.2). The profile
   disappears from every deck and likes-you list immediately. The confirm screen
   states that an App Store / Google Play subscription must be cancelled in the
   store.
@@ -358,7 +358,7 @@ one or more **sessions** (one per device), and — for members — one profile
 - **ACC-95** Member and staff tokens share the RS256 key pair; `typ = member`
   tokens are rejected by the staff guard and tokens without it by the member guard.
 - **ACC-96** Not yet built: push-token cleanup on sign-out and deletion (comes
-  with the notifications module, on `user.deleted`).
+  with the notifications module, on `users.deleted`).
 
 ## API contract (users module)
 
@@ -405,7 +405,7 @@ one or more **sessions** (one per device), and — for members — one profile
   session); a banned account cannot be restored (`ACCOUNT_BANNED`).
 - **ACC-104** `deleteAccount(reason?)` stores the optional reason (≤ 500
   characters, removed by the purge) and returns `{ deletedAt, purgeAt }`. It
-  emits `user.deleted`; the matches, chats and notifications modules end matches
+  emits `users.deleted`; the matches, chats and notifications modules end matches
   and drop push tokens on it. Other modules use `UsersService.isActiveMember`
   (status `ACTIVE`) or filter on status.
 - **ACC-105** The purge is a BullMQ delayed job on the `users` queue at
@@ -414,7 +414,7 @@ one or more **sessions** (one per device), and — for members — one profile
   member uploaded (photos included), photo rows, sessions, identities and
   consent rows, clears the onboarding fields and replaces the email with a
   tombstone address. The user row stays so reports, ban-list entries, underage
-  blocks and audit entries keep their reference. It then emits `user.purged`;
+  blocks and audit entries keep their reference. It then emits `users.purged`;
   swipes, push tokens and messages (anonymised, author shown as "Deleted user")
   are handled by their modules on that event.
 - **ACC-108** An hourly sweep re-enqueues purges lost from Redis: accounts in

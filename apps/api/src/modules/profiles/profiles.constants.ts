@@ -1,5 +1,7 @@
+import { DAY_MS } from '@repo/core';
+
 /** DIS-81: `recentlyActive` means a request within this window. */
-export const RECENTLY_ACTIVE_WINDOW_MS = 24 * 60 * 60 * 1000;
+export const RECENTLY_ACTIVE_WINDOW_MS = DAY_MS;
 
 /**
  * PRO-131: the verified badge is valid while the current main photo is one of

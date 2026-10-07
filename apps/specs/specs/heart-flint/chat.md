@@ -13,7 +13,7 @@ document. Phase: 🟢 MVP.
 
 | Rule | Value |
 |---|---|
-| CHA-1 | Exactly one conversation per match (unique on `match_id`). It is opened by the `match.created` listener right after the match commits, or on demand when a client first reads the match's `conversationId`, whichever comes first. No match → no conversation. |
+| CHA-1 | Exactly one conversation per match (unique on `match_id`). It is opened by the `matches.created` listener right after the match commits, or on demand when a client first reads the match's `conversationId`, whichever comes first. No match → no conversation. |
 | CHA-2 | A conversation has exactly the two matched members as participants (P4.1). Nobody else can read or write it; moderators see only the evidence attached to a report ([Moderation](/specs/heart-flint/moderation)). |
 | CHA-3 | A new conversation is empty. It appears in the **new matches** strip of the match list until the first message is sent, then moves to the conversation list. |
 | CHA-4 | A conversation is `open` or `closed`. A `closed` one is unreachable for both members (CHA-24 to CHA-29). |
@@ -62,7 +62,7 @@ document. Phase: 🟢 MVP.
 
 | Rule | Value |
 |---|---|
-| CHA-24 | **Unmatch** by either side closes the conversation (MAT-30, P4.3). It vanishes from both lists; the other member gets the generic `match.removed` event and nothing else (P3.1, P3.2). |
+| CHA-24 | **Unmatch** by either side closes the conversation (MAT-30, P4.3). It vanishes from both lists; the other member gets the generic `matches:removed` event and nothing else (P3.1, P3.2). |
 | CHA-25 | **Block** (either direction), ban, and account deletion close the conversation the same way (P2.3, MAT-33); the other member cannot tell the reason. A block cannot be undone in the MVP (P2.6), so a blocked pair never regains the conversation. |
 | CHA-26 | **Report** also blocks, so CHA-25 applies. |
 | CHA-27 | Closed conversations and their messages are kept for 180 days for moderation evidence (P4.3, MAT-34), then hard-deleted. They are unreadable to both members throughout. Evidence snapshots attached to reports outlive this ([Safety](/specs/heart-flint/safety#report)). |
@@ -93,7 +93,7 @@ Phase: 🔵 Post-MVP (NOL-77). Applies to text messages only.
 | CHA-62 | Classifier: an EN / VI word and phrase list (insults, slurs, sexual harassment, threats such as "kill yourself"), matched as whole words on the lower-cased text with leetspeak (`0→o`, `1→i`, `3→e`, `4→a`, `@→a`, `$→s`) undone and repeated letters collapsed, so "fuuuck" or "b1tch" still match. Vietnamese terms are matched with their diacritics, so "lớn" never matches "lồn"; only common unaccented abbreviations (`dcm`, `vcl`, …) are listed separately, and ambiguous ones (`dm`, `cm`) are left out. |
 | CHA-63 | Optional ML provider: when `OFFENSIVE_TEXT_PROVIDER=http`, the text is also posted to `OFFENSIVE_TEXT_URL` (`{ text }` → `{ score }`, 0–1, timeout 800 ms); a score ≥ `OFFENSIVE_TEXT_THRESHOLD` (default 0.8) is risky. A failed or slow call falls back to the word list alone. Default provider: `wordlist`. |
 | CHA-64 | A confirmed send is a normal message: it is delivered, counted and reported like any other. A `confirmed: true` on a text the classifier does not flag changes nothing. |
-| CHA-65 | **What is logged**: for each "Send anyway" on a risky text, one row in `offensive_send_confirmations` (`user_id`, `conversation_id`, `message_id`, `created_at`) and the event `message.sentAnyway`. The text, the matched terms and the prompts that ended in **Edit** are not stored anywhere; the message itself is the only copy of what was sent and follows CHA-10 / CHA-27. Rows older than 90 days are deleted nightly and with the account purge. |
+| CHA-65 | **What is logged**: for each "Send anyway" on a risky text, one row in `offensive_send_confirmations` (`user_id`, `conversation_id`, `message_id`, `created_at`) and the event `chats.sentAnyway`. The text, the matched terms and the prompts that ended in **Edit** are not stored anywhere; the message itself is the only copy of what was sent and follows CHA-10 / CHA-27. Rows older than 90 days are deleted nightly and with the account purge. |
 | CHA-66 | Safety flag: 5 "Send anyway" within 7 days raises the `OFFENSIVE_MESSAGES` flag (normal priority, details `{ count, windowDays }`) for the moderation queue (SAF-38). The member is not told. |
 
 ## GIFs
@@ -204,7 +204,7 @@ audio, one to one, never recorded.
 
 Error codes added by NOL-79: `CALLS_LOCKED`, `CALL_BUSY`.
 
-Events (after commit): `call.ringing` (notifications sends `incoming_call`), `call.missed` (`missed_call`).
+Events (after commit): `chats.callRinging` (notifications sends `incoming_call`), `chats.callMissed` (`missed_call`).
 
 ## Rate limits
 
@@ -212,7 +212,7 @@ Events (after commit): `call.ringing` (notifications sends `incoming_call`), `ca
 |---|---|
 | CHA-30 | Per member: max 30 messages per minute across all conversations, max 20 per minute in one conversation, max 1000 per day. Over the limit → `RATE_LIMITED` with `retryAfterSeconds`. |
 | CHA-31 | Photos: max 10 per hour per member. |
-| CHA-32 | Sending the same text (case-insensitive) to 5 different conversations within 10 minutes is flagged as spam ([Safety](/specs/heart-flint/safety#anti-spam)) and further sends are held: the sixth conversation is refused with `RATE_LIMITED` until the window passes, and a `message.spamSuspected` event goes to safety when the fifth is reached. |
+| CHA-32 | Sending the same text (case-insensitive) to 5 different conversations within 10 minutes is flagged as spam ([Safety](/specs/heart-flint/safety#anti-spam)) and further sends are held: the sixth conversation is refused with `RATE_LIMITED` until the window passes, and a `chats.spamSuspected` event goes to safety when the fifth is reached. |
 
 ## API
 
@@ -235,7 +235,7 @@ The match types carry the conversation (MAT-21): `Match.conversationId`, `lastMe
 
 Error codes added by NOL-78: `GIF_UNAVAILABLE`, `VOICE_INVALID`, `UNSEND_EXPIRED`.
 
-Events (after commit): `message.sent` (once the message is visible to the recipient: text at once, a photo when approved) with `first` set for the first message of the conversation (analytics `first_message_sent`); `message.spamSuspected` (CHA-32); `message.sentAnyway` (CHA-65, ids only).
+Events (after commit): `chats.messageSent` (once the message is visible to the recipient: text at once, a photo when approved) with `first` set for the first message of the conversation (analytics `first_message_sent`); `chats.spamSuspected` (CHA-32); `chats.sentAnyway` (CHA-65, ids only).
 
 Photo processing (HEIC → JPEG, resize, EXIF strip, CHA-7) runs in the moderation photo pipeline (M4) with the screening; until then the stored original is served through the signed URL only.
 

@@ -45,7 +45,7 @@ export interface DeckQueryInput extends CandidateQueryInput {
   superLikedYouIds: string[];
   /** DIS-103: how many members with a running Boost may still lead this page. */
   boostedCap: number;
-  /** UTC day (YYYY-MM-DD) seeding the per-viewer jitter. */
+  /** The viewer's local day (YYYY-MM-DD) seeding the per-viewer jitter (ENG-89). */
   day: string;
   limit: number;
 }
@@ -222,7 +222,7 @@ export function themeCondition(theme: ExploreThemeFilter, viewerInterests: strin
 export interface TopPicksQueryInput extends CandidateQueryInput {
   viewerInterests: string[];
   viewerLookingFor: string | null;
-  /** UTC day (YYYY-MM-DD) seeding the tie-break. */
+  /** The `TOP_PICKS.timeZone` day (YYYY-MM-DD) of the batch, seeding the tie-break (ENG-89). */
   day: string;
   limit: number;
 }

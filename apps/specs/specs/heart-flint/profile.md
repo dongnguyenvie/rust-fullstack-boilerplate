@@ -184,7 +184,7 @@ Modules: `profiles` (fields, onboarding, settings, pause, text rules) and `photo
   object, MOD-1). The client PUTs the bytes with the same `Content-Type` and
   length, then calls `confirmPhotoUpload(uploadId, width, height)`: the server
   checks the object exists with the declared size and type, creates the photo
-  at the next position with status `pending`, and emits `photo.uploaded`, which
+  at the next position with status `pending`, and emits `photos.photoUploaded`, which
   starts screening (MOD-3). Confirm is idempotent. Unconfirmed uploads are
   discarded after 24 h.
 - **PRO-29** A `rejected` photo keeps its position and counts toward

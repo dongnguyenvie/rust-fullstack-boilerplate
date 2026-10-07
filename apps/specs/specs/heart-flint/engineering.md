@@ -42,18 +42,18 @@ Funnel: sign-up → profile → first like → match → first message.
 | `sign_up_started` | First sign-in screen submit (email requested, or Google/Apple tapped) | client | `method` |
 | `signed_up` | Account created after valid OTP/token and consent | server | `method` |
 | `onboarding_step_completed` | Each onboarding step finished | client | `step` (`name`, `birthday`, `gender`, `interest`, `photos`, `location`) |
-| `onboarding_completed` | Profile reaches the minimum (≥ 2 approved-or-pending photos, all required fields), on `user.onboarded` | server | `photo_count`, `seconds_since_sign_up` |
+| `onboarding_completed` | Profile reaches the minimum (≥ 2 approved-or-pending photos, all required fields), on `users.onboarded` | server | `photo_count`, `seconds_since_sign_up` |
 | `photo_approved` / `photo_rejected` | Screening result | server | `source` (`auto`, `moderator`) |
 | `first_like` | A member's first like or super like ever | server | `kind` (`like`, `super_like`) |
 | `swipe_made` | Every swipe (sampled: all on staging, 1 in 10 on production) | server | `action` |
 | `match_created` | Match created (once per match), sent for both members | server | `is_super_like` |
-| `first_message_sent` | The sender of a conversation's first message (the `first` flag of `message.sent`) | server | `type` |
+| `first_message_sent` | The sender of a conversation's first message (the `first` flag of `chats.messageSent`) | server | `type` |
 | `conversation_first_reply` | First reply in a conversation by the other member | server | `minutes_to_reply` |
 | `push_opened` | Push tapped | client | `type` |
 | `profile_reported` / `profile_blocked` | Report / block | server | `reason` / – |
-| `subscription_started` | Free plan to a paid one (`subscription.started`) | server | `plan`, `product_id`, `store` |
-| `subscription_ended` | Last paid plan ends (`subscription.ended`) | server | `plan`, `product_id`, `store` |
-| `account_deleted` | Member deleted the account (`user.deleted`) | server | – |
+| `subscription_started` | Free plan to a paid one (`subscriptions.started`) | server | `plan`, `product_id`, `store` |
+| `subscription_ended` | Last paid plan ends (`subscriptions.ended`) | server | `plan`, `product_id`, `store` |
+| `account_deleted` | Member deleted the account (`users.deleted`) | server | – |
 
 | Rule | Value |
 |---|---|
@@ -62,7 +62,7 @@ Funnel: sign-up → profile → first like → match → first message.
 | ENG-16 | Events are enqueued (BullMQ) so a provider outage never blocks a request; failed sends retry 5 times, then drop. |
 | ENG-40 | API code lives in `apps/api/src/modules/@core/observability/`; `src/instrument.ts` is the first import of `main.ts`. Env: `SENTRY_DSN` (empty disables), `SENTRY_ENVIRONMENT` (default `APP_ENV`), `SENTRY_RELEASE`, `SENTRY_TRACES_SAMPLE_RATE` (default 0.1 in production, 1 elsewhere), `POSTHOG_KEY` (empty disables), `POSTHOG_HOST` (default EU cloud). |
 | ENG-41 | API Sentry reporting: an Apollo plugin (resolver errors, tagged `operationName`), the global HTTP filter (5xx, which covers webhooks) and `@sentry/nestjs`'s own BullMQ processor instrumentation. A 4xx `HttpException` (business refusals such as `LIKE_LIMIT_REACHED`, `UNAUTHENTICATED`, `RATE_LIMITED`) is never sent. Events carry `user.id` and a `request_id` tag (`X-Request-Id`, taken from the request or generated) only; `beforeSend` removes headers, cookies, bodies, variables, query strings and breadcrumb data, and masks emails and tokens in messages. |
-| ENG-42 | API PostHog: `posthog-node`, `distinctId` = member id, flushed on shutdown. Listeners map domain events (`auth.signedUp`, `user.onboarded`, `match.created`, `message.sent`, `subscription.started/ended`, `user.deleted`) to the events above. Sends go through the client's own background batching, which retries and never blocks a request (the BullMQ queue of ENG-16 is not used). Server events carry only the opaque member id and non-personal properties, so they are sent regardless of the client consent setting (ENG-11). |
+| ENG-42 | API PostHog: `posthog-node`, `distinctId` = member id, flushed on shutdown. Listeners map domain events (`auth.signedUp`, `users.onboarded`, `matches.created`, `chats.messageSent`, `subscriptions.started/ended`, `users.deleted`) to the events above. Sends go through the client's own background batching, which retries and never blocks a request (the BullMQ queue of ENG-16 is not used). Server events carry only the opaque member id and non-personal properties, so they are sent regardless of the client consent setting (ENG-11). |
 | ENG-17 | Funnel conversion is reported in PostHog as: `sign_up_started → signed_up → onboarding_completed → first_like → match_created → first_message_sent`, with a 7-day window. |
 
 ## Mobile API client
@@ -103,7 +103,7 @@ Funnel: sign-up → profile → first like → match → first message.
 | ENG-36 | The API serves subscriptions over `graphql-ws` at `/graphql` (`ws` / `wss`), on the Apollo driver. Events cross API instances through Redis pub/sub (`graphql-redis-subscriptions`, `PubSubService` in `@core/graphql`). A publish that fails is logged and never fails the request that caused it. |
 | ENG-37 | Auth: the client sends the access token in `connectionParams` (`headers.Authorization: Bearer <token>`, or `Authorization` / `accessToken`). A socket without one is refused at connect. Each subscription then runs the same `MemberGuard` as a query (token, live session, accepted consent), so a revoked session cannot subscribe. |
 | ENG-38 | Every payload carries `recipientId`; `forRecipient()` is the shared `@Subscription` filter that delivers it only to that signed-in member. Chats reuses both for its own topics. |
-| ENG-39 | Topics so far: `match.created` (payload: the "It's a match" object, to the member who liked first) and `match.removed` (payload: `matchId` only, to both members; no reason, no actor). |
+| ENG-39 | Topics so far: `matches:created` (payload: the "It's a match" object, to the member who liked first) and `matches:removed` (payload: `matchId` only, to both members; no reason, no actor). |
 
 ## Mobile app icon and splash
 
@@ -197,6 +197,14 @@ Messages live in `apps/web/i18n/locales/{en,vi}.json` (web-shell "Language"). `p
 | ENG-86 | Structural segments are camelCase. A segment that mirrors a value from the API, the database or the analytics vocabulary is that value verbatim, in its own casing: `profile.lookingFor.LONG_TERM` (GraphQL enum), `admin.reasons.fake_profile` and `admin.queues.photoReasons.nudity` (stored reason keys), `discover.explore.themes.long_term` (`EXPLORE_THEMES` key in `packages/core`), `subscriptions.upsell.like_limit` (`upsell_viewed` `entry_point`). Client-only identifiers are camelCase (`chat.errors.tooLong`, the `open` tab next to `ACTIONED` / `DISMISSED` in `admin.queues.report.tabs`, which groups `OPEN` and `IN_REVIEW`). |
 | ENG-87 | Plurals use the vue-i18n pipe form in one key (`"{count} day \| {count} days"`, rendered with `t(key, { count })`). Never i18next `_one` / `_other` suffixes: vue-i18n does not resolve them and shows the raw key. |
 | ENG-88 | No bare UI text in `.vue` templates: text nodes and static `alt`, `placeholder`, `title`, `aria-label` and `label` attributes with letters go through `$t`, units and alt text included (`profile.units.cm`, `admin.queues.evidence.gifAlt`). Exempt: `components/ui` (shadcn primitives), the dev-only `/design-system` gallery (`pages/design-system.vue`, `components/design-system/`, fixture copy that 404s in production), single-character brand glyphs and HTML entities. ESLint does not parse `.vue` files yet, so the check lives in `check:i18n`, not in `vue/no-bare-strings-in-template`. |
+
+## API runtime conventions
+
+| ID | Rule |
+|---|---|
+| ENG-89 | **Which zone owns "today"**. A member quota or anything a member reads as "their day" uses the member's stored `users.time_zone`: daily likes and super likes (DIS-38..41), the monthly Boost allowance (DIS-100), the deck jitter day (DIS-10..12) and the super-like push cap per receiver (NTF-4). A global batch uses `PRODUCT_TIME_ZONE` (`Asia/Ho_Chi_Minh`, in `@repo/core` `lib/time.ts`; `TOP_PICKS.timeZone` and `METRICS_TIME_ZONE` are that constant): Top Picks (run time and pick-order seed, DIS-120) and admin metrics (ADM-40). "Today" is only ever `todayInTimeZone(zone, now)`; `toISOString().slice(0, 10)` is never used for a day. A stored zone goes through `safeZone()` (unknown → UTC) and input through `isTimeZone()`, both from `@repo/core`. SQL age filters keep the DB `CURRENT_DATE`. |
+| ENG-90 | **Time helpers** come from `@repo/core` `lib/time.ts` only, under their own names: `MINUTE_MS`, `HOUR_MS`, `DAY_MS`, `addDays` (instant + n × 24 h), `addCalendarDays` / `calendarDaysBetween` / `calendarDateRange` (calendar dates), `dateOnlyToDate` / `dateOnlyFromDate` (Prisma DATE adapters). No module redeclares a duration constant or inlines `24 * 60 * 60 * 1000`; a rule constant is written as `n * HOUR_MS` / `n * DAY_MS`. There is no API-side re-export or renaming wrapper (the old `@shared/utils/date.util.ts` is gone). A calendar date crossing GraphQL is the `CalendarDate` scalar, never a `String` cut from `toISOString()` (admin user detail `birthday`, the data export). A function whose result depends on the clock takes `now: Date = new Date()` from its caller, so a cron run or an expiry sweep compares every row against one instant; mixing the JS clock and the DB `now()` in one comparison is avoided in new code. |
+| ENG-91 | **Domain events and pub/sub topics**. A domain event (EventEmitter, in process) is `<module>.<pastTenseCamel>` with the module folder name (`matches.created`, `chats.messageSent`, `chats.callRinging`, `photos.videoUploaded`, `moderation.verificationDecided`); a GraphQL pub/sub topic (Redis, across instances) is `<module>:<topic>` (`matches:created`, `chats:typing`), so the two buses never share a string. Both are declared as `<X>_EVENTS` / `<X>_TOPICS` constants in `<module>.events.ts`, next to their payload interfaces, and re-exported by the module's `index.ts`; emitters and `@OnEvent` listeners use the constants, never a raw string. Event strings are internal (no client sees them), so a rename is free. A provider webhook payload (`EmailProviderEvent`, MKT-17) is not a domain event and lives in the module constants. |
 
 ## Acceptance
 

@@ -1,4 +1,5 @@
 import { registerEnumType } from '@nestjs/graphql';
+import { PRODUCT_TIME_ZONE } from '@repo/core';
 
 /** Metrics of the admin dashboard (admin.md "Metrics dashboard"). The value is stored in `daily_metrics.metric`. */
 export enum AdminMetric {
@@ -29,7 +30,7 @@ registerEnumType(AdminMetric, { name: 'AdminMetric', description: 'Metric of the
 registerEnumType(MetricAggregation, { name: 'MetricAggregation', description: 'How daily values make the period value' });
 
 /** ADM-40: every metric counts business days in this zone (UTC+7, no daylight saving). */
-export const METRICS_TIME_ZONE = 'Asia/Ho_Chi_Minh';
+export const METRICS_TIME_ZONE = PRODUCT_TIME_ZONE;
 
 /** ADM-41: the nightly run, 00:30 business time. Six-field cron (seconds first). */
 export const METRICS_DAILY_SCHEDULE = { id: 'metrics-daily', pattern: '0 30 0 * * *' } as const;

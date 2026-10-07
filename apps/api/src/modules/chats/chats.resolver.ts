@@ -24,12 +24,7 @@ import {
 } from './dtos/chat.dto';
 import { ChatError } from './chats.errors';
 import { GifsService } from './services/gifs.service';
-import {
-  CHAT_TOPICS,
-  type MessageAddedPayload,
-  type ReadPayload,
-  type TypingEventPayload,
-} from './services/chat-realtime.service';
+import { CHAT_TOPICS, type MessageAddedPayload, type ReadPayload, type TypingEventPayload } from './chats.events';
 
 type SocketContext = { req?: { user?: { id?: string } } };
 

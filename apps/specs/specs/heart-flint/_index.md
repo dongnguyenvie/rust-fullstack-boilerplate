@@ -113,7 +113,7 @@ obey. Where a feature spec gives more detail, it cites the principle rule.
   blocked or reported.
 - **P3.2** After an unmatch or block, the other member's client simply stops
   seeing the match/conversation on next fetch; the realtime event sent to them
-  is the same generic `match.removed` used for every removal reason (including
+  is the same generic `matches:removed` used for every removal reason (including
   the other account being deleted or banned), with no reason field.
 - **P3.3** A passed or blocked member is indistinguishable, from the target's
   side, from a member who has not swiped yet.

@@ -4,9 +4,9 @@ import { Entitlement, Locale, MemberStatus, SubscriptionTier, TIER_ENTITLEMENTS,
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RateLimiterService } from '@core/rate-limit/rate-limiter.service';
 import { ENTITLEMENT_SERVICE, type EntitlementService } from '@modules/subscriptions/entitlements';
-import { SUBSCRIPTION_EVENTS, type SubscriptionEvent } from '@modules/subscriptions/subscriptions.constants';
+import { SUBSCRIPTION_EVENTS, type SubscriptionEvent } from '@modules/subscriptions/subscriptions.events';
 import { UserError } from '../users.errors';
-import { USER_EVENTS, type UserLifecycleEvent } from '../users.constants';
+import { USER_EVENTS, type UserLifecycleEvent } from '../users.events';
 import { PassportStatus, Place, PLACE_SEARCH_DEFAULT, PLACE_SEARCH_MAX, SetPassportLocationInput } from './dtos/passport.dto';
 import { GEOCODING_PROVIDER, type GeocodingProvider, type GeoPlace } from './geocoding';
 import {

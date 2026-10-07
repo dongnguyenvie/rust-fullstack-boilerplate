@@ -3,12 +3,12 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { OnEvent } from '@nestjs/event-emitter';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { ProfileErrorCode } from '@repo/core';
+import { ProfileErrorCode, DAY_MS } from '@repo/core';
 import { Prisma, type ConnectedAccount } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
 import { decryptString, encryptString } from '@core/crypto/aes-gcm.util';
-import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.constants';
+import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.events';
 import { ProfileError } from '../profiles.errors';
 import { SPOTIFY_RULES } from '../profiles.constants';
 import { SPOTIFY_API, SpotifyRevokedError, type SpotifyApi, type SpotifyArtist, type SpotifyTokens, type SpotifyTrack } from './spotify.api';
@@ -21,7 +21,6 @@ import {
 } from './dtos/spotify.dto';
 
 const PROVIDER = 'SPOTIFY';
-const DAY_MS = 24 * 60 * 60 * 1000;
 const MOBILE_RETURN_URL = 'heartflint://spotify';
 
 /** What the callback hands back to the app (PRO-160). */

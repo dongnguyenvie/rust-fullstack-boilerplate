@@ -2,14 +2,14 @@ import { InjectQueue } from '@nestjs/bullmq';
 import { Inject, Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { Queue } from 'bullmq';
-import { Entitlement, MemberStatus, TOP_PICKS, addCalendarDays, dayjs, todayInTimeZone } from '@repo/core';
+import { Entitlement, MemberStatus, TOP_PICKS, addCalendarDays, dayjs, todayInTimeZone, DAY_MS, HOUR_MS } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
 import { JOB_NAMES, QUEUE_NAMES } from '@modules/@queue/core';
 import { LikesBlurService } from '@modules/matches/likes-blur.service';
 import { PhotosService } from '@modules/photos';
 import { ENTITLEMENT_SERVICE, type EntitlementService } from '@modules/subscriptions/entitlements';
-import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.constants';
+import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.events';
 import { ProfilesService } from '../profiles/profiles.service';
 import { PASSPORT_PLANS } from '../users/passport';
 import { topPicksQuery, type TopPickRow } from './deck.query';
@@ -68,7 +68,7 @@ export class TopPicksService implements OnApplicationBootstrap {
 
   /** DIS-120: one batch job per `TOP_PICKS_BATCH_SIZE` recently active members. */
   async runDaily(): Promise<number> {
-    const since = new Date(Date.now() - TOP_PICKS_ACTIVE_DAYS * 24 * 3600 * 1000);
+    const since = new Date(Date.now() - TOP_PICKS_ACTIVE_DAYS * DAY_MS);
     let after: string | undefined;
     let total = 0;
     for (;;) {
@@ -129,11 +129,11 @@ export class TopPicksService implements OnApplicationBootstrap {
         passportPlans: PASSPORT_PLANS,
         viewerInterests: context.interests,
         viewerLookingFor: context.lookingFor,
-        day: now.toISOString().slice(0, 10),
+        day: todayInTimeZone(TOP_PICKS.timeZone, now),
         limit: TOP_PICKS.dailySize,
       }),
     );
-    const expiresAt = new Date(now.getTime() + TOP_PICKS.ttlHours * 3600 * 1000);
+    const expiresAt = new Date(now.getTime() + TOP_PICKS.ttlHours * HOUR_MS);
     await this.prisma.$transaction([
       this.prisma.topPick.deleteMany({ where: { viewerId } }),
       this.prisma.topPick.createMany({

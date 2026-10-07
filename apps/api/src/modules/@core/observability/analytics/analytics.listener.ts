@@ -3,10 +3,11 @@ import { OnEvent } from '@nestjs/event-emitter';
 import { AnalyticsEvent } from '@repo/core';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AUTH_EVENTS, type SignedUpEvent } from '../../../auth/auth.events';
-import { MATCH_EVENTS, type MatchCreatedEvent } from '../../../matches/matches.constants';
-import { CHAT_EVENTS, MessageKind, type MessageSentEvent } from '../../../chats/chats.constants';
-import { SUBSCRIPTION_EVENTS, type SubscriptionEvent } from '../../../subscriptions/subscriptions.constants';
-import { USER_EVENTS, type UserLifecycleEvent } from '../../../users/users.constants';
+import { MATCH_EVENTS, type MatchCreatedEvent } from '../../../matches/matches.events';
+import { MessageKind } from '../../../chats/chats.constants';
+import { CHAT_EVENTS, type MessageSentEvent } from '../../../chats/chats.events';
+import { SUBSCRIPTION_EVENTS, type SubscriptionEvent } from '../../../subscriptions/subscriptions.events';
+import { USER_EVENTS, type UserLifecycleEvent } from '../../../users/users.events';
 import { PosthogService } from './posthog.service';
 
 /**

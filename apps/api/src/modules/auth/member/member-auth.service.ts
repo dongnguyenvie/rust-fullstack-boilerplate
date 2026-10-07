@@ -2,7 +2,7 @@ import { randomUUID } from 'crypto';
 import { getCountryCallingCode, type CountryCode } from 'libphonenumber-js';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { AuthErrorCode, AuthProvider, DevicePlatform, FacebookTokenKind, MemberStatus } from '@repo/core';
+import { AuthErrorCode, AuthProvider, DAY_MS, DevicePlatform, FacebookTokenKind, MemberStatus } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
 import { issueRestoreToken } from '@modules/users/services/restore-token';
@@ -280,7 +280,7 @@ export class MemberAuthService {
 
   /** ACC-62: pending deletion, with a restore token for `restoreAccount` (users module). */
   private async refuseDeleted(user: MemberRow): Promise<never> {
-    const purgeAt = user.purgeAfter ?? new Date((user.deletedAt ?? new Date()).getTime() + DELETION_GRACE_DAYS * 86_400_000);
+    const purgeAt = user.purgeAfter ?? new Date((user.deletedAt ?? new Date()).getTime() + DELETION_GRACE_DAYS * DAY_MS);
     const restorable = !user.purgedAt && purgeAt > new Date();
     const restoreToken = restorable ? await issueRestoreToken(this.redis, user.id) : null;
     throw new AuthError(AuthErrorCode.ACCOUNT_PENDING_DELETION, { purgeAt: purgeAt.toISOString(), restoreToken });

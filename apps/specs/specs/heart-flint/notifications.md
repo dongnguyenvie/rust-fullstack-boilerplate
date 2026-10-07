@@ -31,7 +31,7 @@ Texts exist in EN and VI, chosen by the receiver's app language
 | NTF-1 | Delivered through the Expo push service; one BullMQ job per notification, retried up to 3 times with backoff. |
 | NTF-2 | `new_message` is sent only if the recipient has no live chat subscription for that conversation. |
 | NTF-3 | Message pushes in the same conversation within 60 s are collapsed into one notification ("{firstName} sent 3 messages") using a collapse id. |
-| NTF-4 | At most 1 `super_like` push per sender-receiver pair and at most 10 per receiver per day; extra Super Likes still arrive in-app. |
+| NTF-4 | At most 1 `super_like` push per sender-receiver pair and at most 10 per receiver per day (the receiver's local day, ENG-89); extra Super Likes still arrive in-app. |
 | NTF-5 | iOS badge = total unread across open conversations (see [Chat](/specs/heart-flint/chat) CHA-20), set in every push and cleared by the app when it reads them. |
 | NTF-6 | Push content never contains a phone number, email or exact location. |
 
@@ -88,7 +88,7 @@ GraphQL, member-guarded. Code: `apps/api/src/modules/notifications`, worker in `
 
 Implementation choices (not spelled out above):
 
-- Triggers are `match.created` (one job per member, plus the delayed `match_expiring` reminder per member when the match has `expiresAt`), `match.extended` (a new reminder for the new time; the job id carries the expiry time), `message.sent`, `swipe.superLiked` and `moderation.verificationDecided`. A Super Like that completed a match sends only `new_match`.
+- Triggers are `matches.created` (one job per member, plus the delayed `match_expiring` reminder per member when the match has `expiresAt`), `matches.extended` (a new reminder for the new time; the job id carries the expiry time), `chats.messageSent`, `swipes.superLiked` and `moderation.verificationDecided`. A Super Like that completed a match sends only `new_match`.
 - The NTF-4 caps are applied when the Super Like is queued (Redis); every quiet rule is applied when the job runs. Block checks go through `BLOCK_CHECKER`.
 - `data` is `{ type, matchId?, conversationId?, verificationRequestId?, url }`; `url` is the deep link of the Types table. Android channel ids: `matches` (match, super like) and `messages`.
 - Collapsing (NTF-3) uses Expo `collapseId` = conversation id plus a 60 s counter that switches the text to "{firstName} sent {n} messages".

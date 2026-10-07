@@ -18,7 +18,7 @@ are never revealed*). Phase: 🟢 MVP. Moderator handling of reports is in
 | SAF-2 | A block is symmetric in effect (P2.1): neither side ever sees the other again. |
 | SAF-3 | A block removes the pair from: discovery decks, likes-you and its count, match list, conversation list, chat ([Chat](/specs/heart-flint/chat) CHA-25), push ([Notifications](/specs/heart-flint/notifications#quiet-rules)), and profile lookups by id (`NOT_FOUND`, P2.2). The filter is applied in the database query (P2.5). |
 | SAF-4 | Blocking ends any match between the pair (MAT-33) and ignores pending likes (P2.4), in the same transaction. |
-| SAF-5 | The blocked member is told nothing (P3.1). Their client sees the generic `match.removed` event and nothing else, identical to an unmatch (P3.2, MAT-33). |
+| SAF-5 | The blocked member is told nothing (P3.1). Their client sees the generic `matches:removed` event and nothing else, identical to an unmatch (P3.2, MAT-33). |
 | SAF-6 | **There is no unblock in the MVP** (P2.6). A blocked pair stays blocked and both swipe rows are kept. Blocks are deleted only by the account purge (P2.7, ACC-61). |
 | SAF-7 | Blocking an already-blocked member is a no-op that returns success. Blocking yourself returns `INVALID_TARGET`. |
 | SAF-8 | A ban hashes the banned member's identities into the ban list ([Moderation](/specs/heart-flint/moderation#ban-list)); that is separate from member-to-member blocks. |
@@ -36,7 +36,7 @@ never see them and whom they should never see, without those people being told.
 | SAF-50 | `contact_blocks` rows: (owner, kind, hash, pepper version). Duplicates collapse. At most 5000 hashes per member; the client sends the first 5000 and says so. |
 | SAF-51 | **Matching.** The server hashes each member's phone identity (ACC-150) and each email they hold (account email, identity emails; tombstone `.invalid` addresses excluded) with the same pepper into an index. Member A is excluded from member B's discovery, and B from A's (symmetric, as SAF-2), when a hash in B's contact blocks equals one of A's indexed hashes **or the other way round**. A member's own hashes never exclude themself. |
 | SAF-52 | Retention: hashes are kept only while the member keeps them. **Re-sync** replaces the whole set; **Remove all** deletes it at once; the account purge (ACC-61) deletes it. They are never shown to moderation or used for anything but SAF-51. |
-| SAF-53 | The effect is a quiet discovery exclusion through `DiscoveryExclusions`, nothing more. It is **not** a block: existing matches, chats and likes are untouched, there is no `match.removed`, no flag, and neither side gets a signal. A pair that is already matched stays matched. |
+| SAF-53 | The effect is a quiet discovery exclusion through `DiscoveryExclusions`, nothing more. It is **not** a block: existing matches, chats and likes are untouched, there is no `matches:removed`, no flag, and neither side gets a signal. A pair that is already matched stays matched. |
 | SAF-54 | The index follows identity changes (new phone or email) lazily: before an exclusion lookup or an upload, members whose identities changed since they were last indexed are re-indexed (bounded batch). A new account is therefore excluded from the next deck request on. |
 | SAF-55 | The member sees the **count** of blocked contact hashes and when they last synced, can **Re-sync** (pick again; replaces the set) and **Remove all**. No contact names are listed: the server holds none. Dropping one person means re-syncing with a smaller selection. |
 | SAF-56 | A stale pepper version is rejected with `PEPPER_OUTDATED`; the client refetches `contactBlockConfig`, re-hashes and retries once. Rotating the pepper = add a version, re-index, members re-sync; rows of the old version keep working until then. |
@@ -115,7 +115,7 @@ Module `safety`. Schema `safety.prisma`: `blocks`, `contact_blocks`, `contact_id
 
 | Operation | Notes |
 |---|---|
-| `blockUser(userId)` | SAF-1..7. Returns `true`, also when already blocked. Ends the pair's match with reason `block` through the matches module, so both clients get `match.removed` and chats closes the conversation (CHA-25). Errors: `INVALID_TARGET` (self), `NOT_FOUND` (no such account). No `unblockUser` (SAF-6). |
+| `blockUser(userId)` | SAF-1..7. Returns `true`, also when already blocked. Ends the pair's match with reason `block` through the matches module, so both clients get `matches:removed` and chats closes the conversation (CHA-25). Errors: `INVALID_TARGET` (self), `NOT_FOUND` (no such account). No `unblockUser` (SAF-6). |
 | `reportUser(input: { userId, reason, details?, context, conversationId? })` | SAF-9..17. `reason` is the upper-case key of the table above (`FAKE_PROFILE`, …, `OFFLINE_BEHAVIOR`, `OTHER`); `context` is `PROFILE \| CHAT \| MATCH \| PAST_CONTACT`. Returns `true` ("Thanks, we'll review this"). Errors: `DETAILS_REQUIRED` (`OTHER` without a note), `RATE_LIMITED` (SAF-15), `NOT_FOUND` (a `conversationId` the two do not share), `INVALID_TARGET`. Without `conversationId`, `MATCH` and `PAST_CONTACT` use the pair's conversation if one still exists. |
 | `contactBlockConfig` | SAF-49. `{ pepper, pepperVersion, maxHashes }`. |
 | `contactBlocks` | SAF-55. `{ count, syncedAt, pepperVersion }` (`count` 0 and `syncedAt` null when none). |

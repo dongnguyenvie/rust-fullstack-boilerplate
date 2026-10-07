@@ -68,7 +68,8 @@ from the swipes, matches and safety modules, which register a
   never empties the deck; only pages fetched with a cursor skip served ids.
 - **DIS-12** `discoveryDeck(first = 10, after)`; `first` ≤ 40. `after` is the opaque
   `nextCursor` of the previous page; it remembers the widen step and the jitter
-  day. The client requests the next page when ≤ 3 unswiped cards remain.
+  day. The jitter day is the viewer's local date in their stored time zone
+  (ENG-89). The client requests the next page when ≤ 3 unswiped cards remain.
 - **DIS-13** Card payload: `userId`, `firstName`, `age`, `distanceKm` (whole km,
   rounded up, minimum 1), approved photos in position order, `bio`, `interests`,
   `jobTitle`, `company`, `school`, `heightCm`, `lookingFor`, `gender` (only if
@@ -184,9 +185,9 @@ from the swipes, matches and safety modules, which register a
 
 ## Events
 
-- **DIS-60** After commit, `swipes` emits `swipe.liked` and `swipe.superLiked`
+- **DIS-60** After commit, `swipes` emits `swipes.liked` and `swipes.superLiked`
   (`swipeId`, `swiperId`, `targetId`, `action`, `matchId | null`, `createdAt`) and
-  `swipe.rewound` for an undone like or super like. Passes emit nothing (DIS-29).
+  `swipes.rewound` for an undone like or super like. Passes emit nothing (DIS-29).
   Notifications (DIS-42 push) and analytics listen.
 
 ## Mobile deck
@@ -418,7 +419,7 @@ city, swipes there as if they were in it, and returns home whenever they like.
   [SUB entitlements](/specs/heart-flint/subscriptions)). The deck query checks the
   traveller's plan in the database, so a lapsed passport stops moving anyone at
   once; the viewer side and `PublicProfile` use the cached read of SUB-15 (within 5
-  minutes). On `subscription.ended` the passport is cleared (the member is home
+  minutes). On `subscriptions.ended` the passport is cleared (the member is home
   again), and `myPassport` clears a stored passport the member is no longer entitled
   to. Recents are kept, so re-subscribing is one tap away.
 - **DIS-118** Rate limit: at most 10 passport changes per member per 24 h (a
@@ -448,7 +449,8 @@ Module `discovery` (`top-picks.service.ts`), job on the `discovery` queue.
   into batches (`discovery.top-picks-batch`, 100 viewers each) for every `active`,
   onboarded member with a stored location who was active within the last 7 days.
   Each run replaces the viewer's set; a set expires `TOP_PICKS.ttlHours` = 26 h
-  after it was made, so a late run never leaves a gap. A viewer who asks for picks
+  after it was made, so a late run never leaves a gap. The pick order is seeded with
+  the `Asia/Ho_Chi_Minh` date of the run, the same zone as the schedule (ENG-89). A viewer who asks for picks
   with no live set (new member, inactive last night, job lost) gets one computed on
   the spot; an empty result is remembered for 1 hour so it is not recomputed on
   every open.

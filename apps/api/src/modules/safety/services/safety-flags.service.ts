@@ -3,20 +3,11 @@ import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import type { Prisma, UserFlag } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
-import { CHAT_EVENTS, type SentAnywayEvent, type SpamSuspectedEvent } from '@modules/chats/chats.constants';
-import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.constants';
-import {
-  SAFETY_EVENTS,
-  SAFETY_RULES,
-  SafetyPriority,
-  UserFlagResolution,
-  UserFlagType,
-  type CapReachedEvent,
-  type FlaggedEvent,
-  type SwipeCheckpointEvent,
-} from '../safety.constants';
-
-const DAY_MS = 24 * 60 * 60 * 1000;
+import { CHAT_EVENTS, type SentAnywayEvent, type SpamSuspectedEvent } from '@modules/chats/chats.events';
+import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.events';
+import { SAFETY_RULES, SafetyPriority, UserFlagResolution, UserFlagType } from '../safety.constants';
+import { SAFETY_EVENTS, type CapReachedEvent, type FlaggedEvent, type SwipeCheckpointEvent } from '../safety.events';
+import { DAY_MS } from '@repo/core';
 
 /**
  * Automatic flags for the moderation queue (moderation.md Flags): the SAF-26

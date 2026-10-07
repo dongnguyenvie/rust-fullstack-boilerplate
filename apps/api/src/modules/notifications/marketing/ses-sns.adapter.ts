@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createVerify } from 'node:crypto';
-import type { EmailProviderEvent } from './marketing-consent.service';
+import type { EmailProviderEvent } from './marketing.constants';
 
 /** The SNS HTTP(S) envelope (https://docs.aws.amazon.com/sns/latest/dg/sns-message-and-json-formats.html). */
 export interface SnsEnvelope {

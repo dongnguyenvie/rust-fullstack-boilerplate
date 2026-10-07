@@ -3,23 +3,24 @@ import { Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { Queue } from 'bullmq';
 import { Expo } from 'expo-server-sdk';
-import { DevicePlatform, NotificationErrorCode } from '@repo/core';
+import { DevicePlatform, NotificationErrorCode, safeZone, todayInTimeZone, DAY_MS } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RateLimiterService } from '@core/rate-limit/rate-limiter.service';
 import { RedisService } from '@core/redis/redis.service';
 import { JOB_NAMES, QUEUE_NAMES } from '@modules/@queue/core';
 import { AUTH_EVENTS, type SignedOutEvent, type SignedOutEverywhereEvent } from '@modules/auth/auth.events';
-import { CALL_EVENTS, type CallMissedEvent, type CallRingingEvent } from '@modules/chats/calls.constants';
-import { CHAT_EVENTS, type MessageSentEvent } from '@modules/chats/chats.constants';
 import {
-  MATCH_EVENTS,
-  MATCH_EXPIRY,
-  type MatchCreatedEvent,
-  type MatchExtendedEvent,
-} from '@modules/matches/matches.constants';
-import { VERIFICATION_EVENTS, type VerificationDecidedEvent } from '@modules/moderation/verification.constants';
-import { SWIPE_EVENTS, type SwipeEvent } from '@modules/swipes/swipes.constants';
-import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.constants';
+  CHAT_EVENTS,
+  type MessageSentEvent,
+  CALL_EVENTS,
+  type CallMissedEvent,
+  type CallRingingEvent,
+} from '@modules/chats/chats.events';
+import { MATCH_EXPIRY } from '@modules/matches/matches.constants';
+import { MATCH_EVENTS, type MatchCreatedEvent, type MatchExtendedEvent } from '@modules/matches/matches.events';
+import { VERIFICATION_EVENTS, type VerificationDecidedEvent } from '@modules/moderation/moderation.events';
+import { SWIPE_EVENTS, type SwipeEvent } from '@modules/swipes/swipes.events';
+import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.events';
 import { NotificationError } from './notifications.errors';
 import type { UpdateNotificationPreferencesInput } from './dtos/notification.dto';
 import { NOTIFICATION_LIMITS, NotificationType, notificationKeys, type PushJob } from './notifications.constants';
@@ -90,7 +91,7 @@ export class NotificationsService {
 
   /** NTF-10: not seen for 90 days, or disabled for as long. Returns how many rows went. */
   async purgeStaleTokens(): Promise<number> {
-    const cutoff = new Date(Date.now() - NOTIFICATION_LIMITS.tokenStaleDays * 24 * 60 * 60 * 1000);
+    const cutoff = new Date(Date.now() - NOTIFICATION_LIMITS.tokenStaleDays * DAY_MS);
     const { count } = await this.prisma.pushToken.deleteMany({ where: { lastSeenAt: { lt: cutoff } } });
     return count;
   }
@@ -216,7 +217,9 @@ export class NotificationsService {
     if (event.matchId) return;
     try {
       const client = this.redis.getClient();
-      const day = new Date().toISOString().slice(0, 10);
+      // ENG-89: the per-day cap follows the receiver's own day.
+      const receiver = await this.prisma.user.findUnique({ where: { id: event.targetId }, select: { timeZone: true } });
+      const day = todayInTimeZone(safeZone(receiver?.timeZone));
       const dayKey = notificationKeys.superLikeDay(event.targetId, day);
       const pair = await client.set(
         notificationKeys.superLikePair(event.swiperId, event.targetId),

@@ -1,11 +1,11 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
-import { BOOST_RULES, BoostSource, ConsumableKind, dayjs, MemberStatus, QuotaKind, SwipeAction, DiscoveryErrorCode } from '@repo/core';
+import { BOOST_RULES, BoostSource, ConsumableKind, dayjs, MemberStatus, QuotaKind, safeZone, SwipeAction, DiscoveryErrorCode } from '@repo/core';
 import type { Boost } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { BalanceService } from '@modules/subscriptions/consumables/balance.service';
 import { ENTITLEMENT_SERVICE, type EntitlementService } from '@modules/subscriptions/entitlements';
-import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.constants';
+import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.events';
 import { BoostRun, BoostStatus } from './dtos/boost.dto';
 import { DiscoveryError } from './discovery.errors';
 
@@ -126,16 +126,6 @@ export class BoostService {
       },
     });
     return { id: boost.id, startsAt: boost.startsAt, endsAt: boost.endsAt, views: boost.views, likes };
-  }
-}
-
-/** A stored zone the runtime does not know falls back to UTC. */
-function safeZone(timeZone: string): string {
-  try {
-    Intl.DateTimeFormat(undefined, { timeZone });
-    return timeZone;
-  } catch {
-    return 'UTC';
   }
 }
 

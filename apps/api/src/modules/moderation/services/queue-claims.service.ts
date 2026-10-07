@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { ModerationErrorCode } from '@repo/core';
+import { ModerationErrorCode, MINUTE_MS } from '@repo/core';
 import type { Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { OPEN_REPORT_STATUSES } from '@modules/safety/safety.constants';
@@ -8,8 +8,6 @@ import { QueueClaim } from '../dtos/moderation.dto';
 import { ModerationError } from '../moderation.errors';
 import { MODERATION_RULES, PhotoReviewStatus, QueueItemType } from '../moderation.constants';
 import { VerificationStatus } from '../verification.constants';
-
-const MINUTE_MS = 60 * 1000;
 
 type Tx = Prisma.TransactionClient;
 

@@ -3,6 +3,16 @@ import { dayjs } from './dayjs';
 /** Calendar values have no timezone. Date objects below are storage adapters,
  * anchored in UTC for Prisma DATE/TIME — they do not represent local instants. */
 export const DATE_ONLY_FORMAT = 'YYYY-MM-DD';
+
+export const MINUTE_MS = 60 * 1000;
+export const HOUR_MS = 60 * MINUTE_MS;
+export const DAY_MS = 24 * HOUR_MS;
+
+/**
+ * ENG-89: the zone that owns the day of global batches (Top Picks, admin metrics).
+ * Member quotas and anything a member reads as "their day" use the member's own zone.
+ */
+export const PRODUCT_TIME_ZONE = 'Asia/Ho_Chi_Minh';
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_PATTERN = /^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/;
 const INSTANT_PATTERN =
@@ -89,6 +99,25 @@ export function assertTimeZone(timeZone: string): string {
   return timeZone;
 }
 
+export function isTimeZone(timeZone: string): boolean {
+  try {
+    assertTimeZone(timeZone);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** A stored zone the runtime does not know falls back to `fallback` (UTC) rather than failing the caller. */
+export function safeZone(timeZone: string | null | undefined, fallback = 'UTC'): string {
+  return timeZone && isTimeZone(timeZone) ? timeZone : fallback;
+}
+
+/** An instant `days` × 24 h later (negative for earlier). For calendar dates use `addCalendarDays`. */
+export function addDays(value: Date, days: number): Date {
+  return new Date(parseInstant(value).getTime() + days * DAY_MS);
+}
+
 export function instantDateInZone(value: Date | string, timeZone: string): string {
   return dayjs(parseInstant(value)).tz(assertTimeZone(timeZone)).format(DATE_ONLY_FORMAT);
 }
@@ -108,7 +137,7 @@ export function addCalendarMonths(value: string, months: number): string {
 }
 
 export function calendarDaysBetween(from: string, to: string): number {
-  return (dateOnlyToDate(to).getTime() - dateOnlyToDate(from).getTime()) / 86_400_000;
+  return (dateOnlyToDate(to).getTime() - dateOnlyToDate(from).getTime()) / DAY_MS;
 }
 
 export function compareCalendarDates(left: string, right: string): number {

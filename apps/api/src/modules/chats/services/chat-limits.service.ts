@@ -4,7 +4,8 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { ChatErrorCode } from '@repo/core';
 import { RateLimiterService } from '@core/rate-limit/rate-limiter.service';
 import { RedisService } from '@core/redis/redis.service';
-import { CHAT_EVENTS, CHAT_LIMITS, MessageKind, type SpamSuspectedEvent } from '../chats.constants';
+import { CHAT_LIMITS, MessageKind } from '../chats.constants';
+import { CHAT_EVENTS, type SpamSuspectedEvent } from '../chats.events';
 import { CALL_LIMITS } from '../calls.constants';
 import { ChatError } from '../chats.errors';
 

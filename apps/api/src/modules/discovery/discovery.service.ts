@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { BOOST_RULES, EXPLORE_THEMES, MemberStatus, isExploreTheme, type ExploreThemeKey, DiscoveryErrorCode } from '@repo/core';
+import { BOOST_RULES, EXPLORE_THEMES, MemberStatus, isExploreTheme, safeZone, todayInTimeZone, type ExploreThemeKey, DiscoveryErrorCode } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
 import { ProfilesService } from '../profiles/profiles.service';
@@ -20,6 +20,8 @@ export interface ViewerContext {
   widenWhenEmpty: boolean;
   interests: string[];
   lookingFor: string | null;
+  /** The viewer's own zone (UTC when unknown): owns the deck jitter day (ENG-89). */
+  timeZone: string;
 }
 
 interface Rung {
@@ -64,7 +66,7 @@ export class DiscoveryService {
   async viewerContext(viewerId: string): Promise<ViewerContext | null> {
     const user = await this.prisma.user.findUnique({
       where: { id: viewerId },
-      select: { status: true, lat: true, lng: true, gender: true, interestedIn: true, birthday: true },
+      select: { status: true, lat: true, lng: true, gender: true, interestedIn: true, birthday: true, timeZone: true },
     });
     if (!user || user.status === MemberStatus.ONBOARDING) {
       throw new DiscoveryError(DiscoveryErrorCode.ONBOARDING_REQUIRED);
@@ -93,6 +95,7 @@ export class DiscoveryService {
       widenWhenEmpty: settings.widenWhenEmpty,
       interests: profile?.interests ?? [],
       lookingFor: profile?.lookingFor ?? null,
+      timeZone: safeZone(user.timeZone),
     };
   }
 
@@ -111,7 +114,7 @@ export class DiscoveryService {
     const ladder = buildLadder(context.filters, context.widenWhenEmpty);
 
     const cursor = decodeCursor(after);
-    const day = cursor?.day ?? new Date().toISOString().slice(0, 10);
+    const day = cursor?.day ?? todayInTimeZone(context.timeZone);
     let step = Math.min(cursor?.step ?? 0, ladder.length - 1);
 
     const [excluded, served, likedYouIds, superLikedYouIds] = await Promise.all([

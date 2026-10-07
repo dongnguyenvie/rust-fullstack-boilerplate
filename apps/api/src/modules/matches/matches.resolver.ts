@@ -4,7 +4,8 @@ import { forRecipient, PubSubService } from '@core/graphql/pubsub.service';
 import { MemberGuard } from '@core/guards/member-auth.guard';
 import type { MemberPrincipal } from '@core/auth/principals';
 import { LikesYouOutput, MatchModel, MatchPage, MatchRemoved } from './dtos/match.dto';
-import { LIKES_YOU_PAGE_SIZE, MATCH_TOPICS, MATCHES_PAGE_SIZE } from './matches.constants';
+import { LIKES_YOU_PAGE_SIZE, MATCHES_PAGE_SIZE } from './matches.constants';
+import { MATCH_TOPICS } from './matches.events';
 import { MatchesService } from './matches.service';
 import { MatchExpiryService } from './match-expiry.service';
 

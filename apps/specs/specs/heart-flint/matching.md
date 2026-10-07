@@ -29,7 +29,7 @@ owned by `chats`). Principles: [P2, P3, P4, P5, P7](/specs/heart-flint/_index).
 - **MAT-4** The conversation for the match is created in the same transaction
   (P4.1), with exactly V and C as participants.
 - **MAT-5** Side effects run only after commit, once per match: one
-  `match.created` realtime event and one "new match" push to each member, except
+  `matches:created` realtime event and one "new match" push to each member, except
   that V (the second swiper) gets the match in the swipe response instead of a
   push (P5.4).
 - **MAT-6** A pair that has an ended match can never match again (P5.5); their
@@ -92,11 +92,11 @@ owned by `chats`). Principles: [P2, P3, P4, P5, P7](/specs/heart-flint/_index).
   `other`).
 - **MAT-41** `matchRemoved` subscription: both members receive `{ matchId }` when
   a match ends, so open apps drop it (MAT-31).
-- **MAT-42** Domain events after commit, once each: `match.created`
+- **MAT-42** Domain events after commit, once each: `matches.created`
   (`matchId`, pair, `firstSwiperId`, `secondSwiperId`, `isSuperLike`) and
-  `match.unmatched` (`matchId`, pair, `endedBy`, `reason`). Notifications, chats and
+  `matches.unmatched` (`matchId`, pair, `endedBy`, `reason`). Notifications, chats and
   analytics listen; nothing in the unmatch path notifies the other member.
-- **MAT-43** `user.deleted` and `user.purged` end the member's active matches with
+- **MAT-43** `users.deleted` and `users.purged` end the member's active matches with
   reason `deleted` (MAT-33). Ended and unmatched pairs are excluded from discovery
   for good (DIS-3, MAT-6).
 
@@ -129,7 +129,7 @@ owned by `chats`). Principles: [P2, P3, P4, P5, P7](/specs/heart-flint/_index).
   `ended_by = <member>`, `ended_reason = unmatch`; the conversation becomes
   read-only and unreachable for both (P4.3).
 - **MAT-31** The match and conversation disappear from both members' lists. The
-  other member receives the generic `match.removed` realtime event (no reason, no
+  other member receives the generic `matches:removed` realtime event (no reason, no
   actor) and no push, email or in-app notice (P3.1, P3.2).
 - **MAT-32** Unmatch cannot be undone; the pair can never match again (MAT-6).
 - **MAT-33** Block runs the same steps with `ended_reason = block` (P2.3); account
@@ -148,7 +148,7 @@ it ends quietly, like an unmatch nobody chose.
   `expires_at = created_at + 48 hours`. Matches created before it have
   `expires_at` null and never expire.
 - **MAT-61** Either member may write first (no gender rule). The first message
-  that becomes visible to the recipient (`message.sent`; a chat photo counts once
+  that becomes visible to the recipient (`chats.messageSent`; a chat photo counts once
   approved) sets `expires_at` to null for good; a match with messages never expires.
 - **MAT-62** At `expires_at` a delayed job (`matches.expire`, BullMQ queue `matches`)
   ends the match through the unmatch path (MAT-30, MAT-31) with
@@ -174,8 +174,8 @@ it ends quietly, like an unmatch nobody chose.
 - **MAT-66** API: `Match.expiresAt: DateTime` (null = never expires) and
   `Match.canExtend: Boolean` (MAT-64 would succeed now); the swipe response's
   `SwipeMatch` carries the same `expiresAt` and `canExtend`, so the ring shows at once
-  without refetching the match list. Events: `match.created`
-  carries `expiresAt`; `extendMatch` emits `match.extended`
+  without refetching the match list. Events: `matches.created`
+  carries `expiresAt`; `extendMatch` emits `matches.extended`
   (`matchId`, pair, `extendedBy`, `expiresAt`).
 - **MAT-67** Clients, mobile and web, in "New matches": each photo with
   `expiresAt` has a countdown ring (the arc is the time left out of 48 hours, or 72

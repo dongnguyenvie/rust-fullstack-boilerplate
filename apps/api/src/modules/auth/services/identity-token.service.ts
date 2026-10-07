@@ -3,13 +3,13 @@ import { ConfigService } from '@nestjs/config';
 import { createHash } from 'crypto';
 import { OAuth2Client } from 'google-auth-library';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
-import { AuthErrorCode, FacebookTokenKind } from '@repo/core';
+import { AuthErrorCode, FacebookTokenKind, DAY_MS } from '@repo/core';
 import { AuthError } from '../auth.errors';
 
 const APPLE_ISSUER = 'https://appleid.apple.com';
 const FACEBOOK_ISSUER = 'https://www.facebook.com';
 const GRAPH_URL = 'https://graph.facebook.com';
-const APPLE_JWKS_CACHE_MS = 24 * 60 * 60 * 1000;
+const APPLE_JWKS_CACHE_MS = DAY_MS;
 
 export interface VerifiedIdentity {
   subject: string;
