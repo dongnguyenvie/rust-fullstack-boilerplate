@@ -77,11 +77,12 @@ export class QueueClaimsService {
       where: { itemType: type, itemId: { in: itemIds }, expiresAt: { gt: new Date() } },
     });
     if (!rows.length) return result;
-    const staff = await this.prisma.user.findMany({
+    // Moderators are AdminAccounts, which carry no name: the email is what the console shows.
+    const staff = await this.prisma.adminAccount.findMany({
       where: { id: { in: [...new Set(rows.map((r) => r.moderatorId))] } },
-      select: { id: true, name: true, email: true },
+      select: { id: true, email: true },
     });
-    const nameOf = new Map(staff.map((u) => [u.id, u.name?.trim() || u.email]));
+    const nameOf = new Map(staff.map((a) => [a.id, a.email]));
     for (const row of rows) {
       result.set(row.itemId, {
         itemType: type,

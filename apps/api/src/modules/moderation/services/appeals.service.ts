@@ -142,7 +142,7 @@ export class AppealsService {
     const staffIds = [...new Set(rows.map((r) => r.action.actorId).filter((id): id is string => !!id))];
     const [members, staff, reports] = await Promise.all([
       this.prisma.user.findMany({ where: { id: { in: userIds } }, select: { id: true, name: true, status: true } }),
-      this.prisma.user.findMany({ where: { id: { in: staffIds } }, select: { id: true, name: true, email: true } }),
+      this.prisma.adminAccount.findMany({ where: { id: { in: staffIds } }, select: { id: true, email: true } }),
       Promise.all(
         userIds.map((reportedId) =>
           this.prisma.report.findMany({
@@ -155,7 +155,8 @@ export class AppealsService {
       ),
     ]);
     const memberOf = new Map(members.map((m) => [m.id, m]));
-    const staffName = new Map(staff.map((s) => [s.id, s.name?.trim() || s.email]));
+    // Staff are AdminAccounts, which carry no name: the email is what the console shows.
+    const staffName = new Map(staff.map((s) => [s.id, s.email]));
     const reportsOf = new Map<string, AppealReport[]>(
       userIds.map((id, index) => [
         id,
