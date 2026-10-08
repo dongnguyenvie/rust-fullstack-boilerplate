@@ -73,7 +73,7 @@ export class ReportEvidenceService {
     return { profileSnapshot, chatSnapshot };
   }
 
-  toCreateData(reportId: string, snapshot: EvidenceSnapshot): Prisma.ReportEvidenceUncheckedCreateInput {
+  toCreateData(reportId: string, snapshot: EvidenceSnapshot): Prisma.ReportSnapshotUncheckedCreateInput {
     return {
       reportId,
       profileSnapshot: (snapshot.profileSnapshot ?? undefined) as Prisma.InputJsonValue | undefined,

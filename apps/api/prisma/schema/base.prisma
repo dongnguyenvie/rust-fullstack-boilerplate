@@ -1,5 +1,6 @@
-// Generators and datasource. Models live in one file per module next to this
-// one (users, auth, roles, files, audit, …); Prisma reads the whole folder.
+// Generators and datasource. Models live in one file per API module next to this
+// one (users, auth, admin, files, …); this file is the only one that is not a
+// module. Prisma reads the whole folder.
 
 generator client {
   provider = "prisma-client-js"

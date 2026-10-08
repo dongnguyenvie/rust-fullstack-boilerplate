@@ -1,6 +1,6 @@
 import { registerEnumType } from '@nestjs/graphql';
 
-import { AuthProvider, FacebookTokenKind, ConsentDocument, DevicePlatform, Gender, Locale, LookingFor, Smoking, Drinking, Workout, Pets, Diet, Zodiac, Religion, MemberStatus, OnboardingStep, FileFeatureType, FileStatus, PermissionKey, Privilege, RoleName, SwipeAction, TwoFactorMethod, SubscriptionTier, SubscriptionStore, StoreEnvironment, StoreTransactionStatus, EntitlementStatus, StoreOfferType, EntitlementSource, ReferralStatus, ConsumableKind } from '@repo/core';
+import { AuthProvider, FacebookTokenKind, ConsentDocument, DevicePlatform, Gender, Locale, LookingFor, Smoking, Drinking, Workout, Pets, Diet, Zodiac, Religion, MemberStatus, OnboardingStep, FileFeatureType, FileStatus, PermissionKey, RoleName, SwipeAction, SubscriptionTier, SubscriptionStore, StoreEnvironment, StoreTransactionStatus, EntitlementStatus, StoreOfferType, EntitlementSource, ReferralStatus, ConsumableKind, PhotoModerationStatus, LegalDocumentType } from '@repo/core';
 
 // Register all enums used in GraphQL schema (code-first approach).
 // Import this file once in AppModule to ensure enums are registered before schema generation.
@@ -8,24 +8,14 @@ import { AuthProvider, FacebookTokenKind, ConsentDocument, DevicePlatform, Gende
 // ENG-104: this file registers the @repo/core enums (the ones a client needs).
 // An api-only enum lives in its <module>.constants.ts and is registered there,
 // right after its declaration.
-registerEnumType(Privilege, {
-  name: 'Privilege',
-  description: 'Numeric privilege flags for access control',
-});
-
 registerEnumType(RoleName, {
   name: 'RoleName',
-  description: 'Seeded staff roles',
+  description: 'Admin account roles',
 });
 
 registerEnumType(PermissionKey, {
   name: 'PermissionKey',
   description: 'Permission keys used by the policy guards',
-});
-
-registerEnumType(TwoFactorMethod, {
-  name: 'TwoFactorMethod',
-  description: 'Two-factor authentication method',
 });
 
 registerEnumType(FileStatus, {
@@ -64,3 +54,5 @@ registerEnumType(EntitlementSource, { name: 'EntitlementSource', description: 'W
 registerEnumType(ReferralStatus, { name: 'ReferralStatus', description: 'State of an invite' });
 registerEnumType(ConsumableKind, { name: 'ConsumableKind', description: 'What a consumable pack credits' });
 registerEnumType(EntitlementStatus, { name: 'EntitlementStatus', description: 'State of a granted plan' });
+registerEnumType(PhotoModerationStatus, { name: 'PhotoModerationStatus', description: 'Moderation status of a profile photo' });
+registerEnumType(LegalDocumentType, { name: 'LegalDocumentType', description: 'Versioned legal document' });

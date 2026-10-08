@@ -12,7 +12,8 @@ model PushToken {
   token      String    @unique
   /// @FieldType({ name: 'DevicePlatform', from: '@repo/core', output: true, input: true })
   platform   String
-  /// en | vi, the member's app language when the token was registered.
+  /// The member's app language when the token was registered.
+  /// @FieldType({ name: 'Locale', from: '@repo/core', output: true, input: true })
   locale     String    @default("en")
   createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   lastSeenAt DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(6)
@@ -25,13 +26,14 @@ model PushToken {
 
 // Per-type toggles (NTF-13), all on by default; a missing row means all on.
 model NotificationPreference {
-  userId     String   @id @map("user_id") @db.Uuid
-  newMatch   Boolean  @default(true) @map("new_match")
-  newMessage Boolean  @default(true) @map("new_message")
-  superLike  Boolean  @default(true) @map("super_like")
+  userId         String   @id @map("user_id") @db.Uuid
+  newMatch       Boolean  @default(true) @map("new_match")
+  newMessage     Boolean  @default(true) @map("new_message")
+  superLike      Boolean  @default(true) @map("super_like")
   // NTF-13: account notices (verification decided, NTF-19).
-  accountUpdates Boolean @default(true) @map("account_updates")
-  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  accountUpdates Boolean  @default(true) @map("account_updates")
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
   @@map("notification_preferences")
 }
@@ -41,8 +43,10 @@ model NotificationPreference {
 model MarketingConsent {
   userId    String   @id @map("user_id") @db.Uuid
   optIn     Boolean  @default(false) @map("opt_in")
+  /// @FieldType({ name: 'MarketingConsentSource', from: '@modules/notifications/marketing/marketing.constants', output: true, input: true })
   source    String
   changedAt DateTime @default(now()) @map("changed_at") @db.Timestamptz(6)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
   @@index([optIn])
   @@map("marketing_consents")
@@ -52,6 +56,7 @@ model MarketingConsentEvent {
   id        String   @id @default(uuid(7)) @db.Uuid
   userId    String   @map("user_id") @db.Uuid
   optIn     Boolean  @map("opt_in")
+  /// @FieldType({ name: 'MarketingConsentSource', from: '@modules/notifications/marketing/marketing.constants', output: true, input: true })
   source    String
   ip        String?
   userAgent String?  @map("user_agent")
@@ -65,7 +70,8 @@ model MarketingConsentEvent {
 // address so the row can outlive the purge without keeping the address.
 model EmailSuppression {
   emailHash String   @id @map("email_hash")
-  /// BOUNCE | COMPLAINT
+  /// BOUNCE or COMPLAINT.
+  /// @FieldType({ name: 'MarketingConsentSource', from: '@modules/notifications/marketing/marketing.constants', output: true, input: true })
   reason    String
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
@@ -76,8 +82,9 @@ model EmailSuppression {
 model Campaign {
   id             String    @id @default(uuid(7)) @db.Uuid
   name           String
+  /// @FieldType({ name: 'CampaignSegment', from: '@modules/notifications/marketing/marketing.constants', output: true, input: true })
   segment        String
-  /// DRAFT | SCHEDULED | SENDING | SENT | CANCELLED
+  /// @FieldType({ name: 'CampaignStatus', from: '@modules/notifications/marketing/marketing.constants', output: true, input: true })
   status         String    @default("DRAFT")
   subjectEn      String    @map("subject_en")
   subjectVi      String    @map("subject_vi")
@@ -110,8 +117,9 @@ model CampaignDelivery {
   id         String    @id @default(uuid(7)) @db.Uuid
   campaignId String    @map("campaign_id") @db.Uuid
   userId     String    @map("user_id") @db.Uuid
+  /// @FieldType({ name: 'Locale', from: '@repo/core', output: true, input: true })
   locale     String    @default("en")
-  /// QUEUED | SENT | SKIPPED | FAILED
+  /// @FieldType({ name: 'CampaignDeliveryStatus', from: '@modules/notifications/marketing/marketing.constants', output: true, input: true })
   status     String    @default("QUEUED")
   messageId  String?   @map("message_id")
   sentAt     DateTime? @map("sent_at") @db.Timestamptz(6)

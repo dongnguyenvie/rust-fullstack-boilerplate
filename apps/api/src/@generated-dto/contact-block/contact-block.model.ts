@@ -1,6 +1,7 @@
 import { Field } from '@nestjs/graphql';
 import { ObjectType } from '@nestjs/graphql';
 import { ID } from '@nestjs/graphql';
+import { ContactKind } from '@modules/safety/safety.constants';
 
 @ObjectType()
 export class ContactBlock {
@@ -10,10 +11,7 @@ export class ContactBlock {
   @Field(() => String, { nullable: false })
   ownerId!: string;
 
-  /**
-   * PHONE | EMAIL
-   */
-  @Field(() => String, { description: 'PHONE | EMAIL', nullable: false })
+  @Field(() => ContactKind, { nullable: false })
   kind!: string;
 
   /**

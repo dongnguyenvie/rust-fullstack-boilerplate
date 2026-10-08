@@ -2,7 +2,7 @@ import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { GqlContextType, GqlExecutionContext } from '@nestjs/graphql';
 import { DevicePlatform, AppConfigErrorCode } from '@repo/core';
-import { PERMISSIONS_KEY, PRIVILEGES_KEY } from '@core/guards/permissions.guard';
+import { PERMISSIONS_KEY } from '@core/guards/permissions.guard';
 import { APP_STATUS_EXEMPT_OPERATIONS } from './app-config.constants';
 import { AppConfigError } from './app-config.errors';
 import { AppConfigService } from './app-config.service';
@@ -27,7 +27,7 @@ function toPlatform(value: string | null): DevicePlatform | null {
 /**
  * Global guard (APP-25, APP-26): `MAINTENANCE` while maintenance is on, and `UPGRADE_REQUIRED` when the
  * client sends `x-platform` + `x-app-version` below the minimum for its platform. Exempt: admin operations
- * (anything guarded by permissions or privileges, and staff sign-in), `appStatus` and the legal queries.
+ * (anything guarded by permissions, and staff sign-in), `appStatus` and the legal queries.
  * Fails open: a clientless request has no version to compare and an unreadable config never locks anyone out.
  */
 @Injectable()
@@ -70,7 +70,6 @@ export class AppStatusGuard implements CanActivate {
   private isStaffOperation(context: ExecutionContext): boolean {
     const targets = [context.getHandler(), context.getClass()];
     const permissions = this.reflector.getAllAndOverride<unknown[] | undefined>(PERMISSIONS_KEY, targets);
-    const privileges = this.reflector.getAllAndOverride<unknown[] | undefined>(PRIVILEGES_KEY, targets);
-    return Boolean(permissions?.length || privileges?.length || STAFF_RESOLVERS.has(context.getClass().name));
+    return Boolean(permissions?.length || STAFF_RESOLVERS.has(context.getClass().name));
   }
 }

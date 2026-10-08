@@ -34,7 +34,7 @@ export class PromoCodesService {
     const promo = await this.prisma.promoCode.findUnique({ where: { code } });
     if (
       !promo ||
-      !promo.active ||
+      !promo.isActive ||
       (promo.expiresAt && promo.expiresAt <= now) ||
       (promo.maxRedemptions !== null && promo.redeemedCount >= promo.maxRedemptions)
     ) {
@@ -47,7 +47,7 @@ export class PromoCodesService {
         const taken = await tx.promoCode.updateMany({
           where: {
             id: promo.id,
-            active: true,
+            isActive: true,
             ...(promo.maxRedemptions !== null ? { redeemedCount: { lt: promo.maxRedemptions } } : {}),
           },
           data: { redeemedCount: { increment: 1 } },
@@ -88,7 +88,7 @@ export class PromoCodesService {
             maxRedemptions: input.maxRedemptions ?? null,
             expiresAt: input.expiresAt ?? null,
             note: input.note ?? null,
-            createdBy: actorId,
+            createdById: actorId,
           },
         });
         await this.audit.record(
@@ -116,7 +116,7 @@ export class PromoCodesService {
 
   async setActive(actorId: string, id: string, active: boolean, meta: ClientMeta): Promise<PromoCodeModel> {
     const row = await this.prisma.$transaction(async (tx) => {
-      const updated = await tx.promoCode.update({ where: { id }, data: { active } });
+      const updated = await tx.promoCode.update({ where: { id }, data: { isActive: active } });
       await this.audit.record(
         {
           actorId,
@@ -144,7 +144,7 @@ function toOutput(row: Prisma.PromoCodeGetPayload<object>): PromoCodeModel {
     maxRedemptions: row.maxRedemptions,
     redeemedCount: row.redeemedCount,
     expiresAt: row.expiresAt,
-    active: row.active,
+    active: row.isActive,
     note: row.note,
     createdAt: row.createdAt,
   };

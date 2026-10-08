@@ -78,10 +78,10 @@ export class DataExportService {
     if (row.status === DataExportStatus.EXPIRED || (row.expiresAt && row.expiresAt.getTime() <= Date.now())) {
       throw new UserError(UserErrorCode.EXPORT_EXPIRED);
     }
-    if (row.status !== DataExportStatus.READY || !row.fileKey) throw new UserError(UserErrorCode.EXPORT_NOT_READY);
+    if (row.status !== DataExportStatus.READY || !row.storageKey) throw new UserError(UserErrorCode.EXPORT_NOT_READY);
 
     const { url } = await this.s3.createPresignedDownloadUrl({
-      key: row.fileKey,
+      key: row.storageKey,
       bucket: row.bucket ?? undefined,
       expiresIn: DATA_EXPORT.downloadUrlTtlS,
     });
@@ -107,7 +107,7 @@ export class DataExportService {
       const expiresAt = new Date(readyAt.getTime() + DATA_EXPORT.ttlDays * DAY_MS);
       await this.prisma.dataExport.update({
         where: { id: exportId },
-        data: { status: DataExportStatus.READY, readyAt, expiresAt, fileKey: key, bucket, sizeBytes: size },
+        data: { status: DataExportStatus.READY, readyAt, expiresAt, storageKey: key, bucket, sizeBytes: size },
       });
       await this.notify(row.userId, expiresAt);
       this.logger.log(`data_export_ready exportId=${exportId} bytes=${size}`);
@@ -131,10 +131,10 @@ export class DataExportService {
       take: 200,
     });
     for (const row of due) {
-      if (row.fileKey) await this.s3.deleteObject(row.fileKey, row.bucket ?? undefined);
+      if (row.storageKey) await this.s3.deleteObject(row.storageKey, row.bucket ?? undefined);
       await this.prisma.dataExport.update({
         where: { id: row.id },
-        data: { status: DataExportStatus.EXPIRED, fileKey: null },
+        data: { status: DataExportStatus.EXPIRED, storageKey: null, bucket: null },
       });
     }
     return due.length;
@@ -144,7 +144,7 @@ export class DataExportService {
   async deleteAllFor(userId: string): Promise<void> {
     const rows = await this.prisma.dataExport.findMany({ where: { userId } });
     for (const row of rows) {
-      if (row.fileKey) await this.s3.deleteObject(row.fileKey, row.bucket ?? undefined);
+      if (row.storageKey) await this.s3.deleteObject(row.storageKey, row.bucket ?? undefined);
     }
     await this.prisma.dataExport.deleteMany({ where: { userId } });
   }
@@ -196,7 +196,7 @@ export class DataExportService {
       await Promise.all([
         db.identity.findMany({ where: { userId } }),
         db.profile.findUnique({ where: { userId } }),
-        db.discoverySettings.findUnique({ where: { userId } }),
+        db.discoveryPreference.findUnique({ where: { userId } }),
         db.photo.findMany({ where: { userId, deletedAt: null }, orderBy: { position: 'asc' } }),
         db.match.findMany({ where: { OR: [{ userLowId: userId }, { userHighId: userId }] }, orderBy: { createdAt: 'asc' } }),
         db.swipe.findMany({ where: { swiperId: userId }, orderBy: { createdAt: 'asc' } }),
@@ -264,7 +264,7 @@ export class DataExportService {
           matchedAt: m.createdAt,
           superLike: m.isSuperLike,
           endedAt: m.unmatchedAt,
-          endedByMe: m.unmatchedBy === userId,
+          endedByMe: m.unmatchedById === userId,
         })),
         'messages.json': messages.map((m) => {
           const match = matchById.get(m.conversation.matchId);

@@ -3,27 +3,29 @@
 // whoever swiped first. No Prisma relations to User so the users schema stays
 // untouched; account purge ends matches through the `user.deleted` event.
 model Match {
-  id          String    @id @default(uuid(7)) @db.Uuid
-  userLowId   String    @map("user_low_id") @db.Uuid
-  userHighId  String    @map("user_high_id") @db.Uuid
-  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  id            String    @id @default(uuid(7)) @db.Uuid
+  userLowId     String    @map("user_low_id") @db.Uuid
+  userHighId    String    @map("user_high_id") @db.Uuid
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   /// True if either of the two swipes was a super like.
-  isSuperLike Boolean   @default(false) @map("is_super_like")
+  isSuperLike   Boolean   @default(false) @map("is_super_like")
   /// Set when the match ended; rows are kept so the pair never matches again (MAT-6).
-  unmatchedAt DateTime? @map("unmatched_at") @db.Timestamptz(6)
+  unmatchedAt   DateTime? @map("unmatched_at") @db.Timestamptz(6)
   /// The member who unmatched or blocked; null for deletion and ban.
-  unmatchedBy String?   @map("unmatched_by") @db.Uuid
-  /// unmatch | block | deleted | banned | expired (MAT-2, MAT-62). Never shown to the other member.
-  endedReason String?   @map("ended_reason")
+  unmatchedById String?   @map("unmatched_by_id") @db.Uuid
+  /// MAT-2, MAT-62. Never shown to the other member.
+  /// @FieldType({ name: 'MatchEndedReason', from: '@modules/matches/matches.constants', output: true, input: true })
+  endedReason   String?   @map("ended_reason")
   /// When each member saw the match (MAT-12); null means the "new" dot is still on.
   /// The second swiper counts as seen at creation because the swipe response shows them the modal.
-  seenByLowAt  DateTime? @map("seen_by_low_at") @db.Timestamptz(6)
-  seenByHighAt DateTime? @map("seen_by_high_at") @db.Timestamptz(6)
+  seenByLowAt   DateTime? @map("seen_by_low_at") @db.Timestamptz(6)
+  seenByHighAt  DateTime? @map("seen_by_high_at") @db.Timestamptz(6)
   /// MAT-60..64: when the match ends unless someone writes; null once a message is sent, and for older matches.
-  expiresAt   DateTime? @map("expires_at") @db.Timestamptz(6)
+  expiresAt     DateTime? @map("expires_at") @db.Timestamptz(6)
   /// MAT-64: the one extend per match.
-  extendedAt  DateTime? @map("extended_at") @db.Timestamptz(6)
-  extendedBy  String?   @map("extended_by") @db.Uuid
+  extendedAt    DateTime? @map("extended_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  extendedById  String?   @map("extended_by_id") @db.Uuid
 
   @@unique([userLowId, userHighId])
   @@index([userLowId, unmatchedAt, createdAt])

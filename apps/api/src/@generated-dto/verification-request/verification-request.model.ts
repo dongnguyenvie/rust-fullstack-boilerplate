@@ -1,6 +1,10 @@
 import { Field } from '@nestjs/graphql';
 import { ObjectType } from '@nestjs/graphql';
 import { ID } from '@nestjs/graphql';
+import { VerificationPose } from '@modules/moderation/verification.constants';
+import { VerificationStatus } from '@modules/moderation/verification.constants';
+import { VerificationMethod } from '@modules/moderation/verification.constants';
+import { ScreeningProviderName } from '@modules/moderation/moderation.constants';
 import { Float } from '@nestjs/graphql';
 import { Int } from '@nestjs/graphql';
 
@@ -12,29 +16,16 @@ export class VerificationRequest {
   @Field(() => String, { nullable: false })
   userId!: string;
 
-  /**
-   * PEACE_SIGN | THUMBS_UP | HAND_ON_CHIN | WAVE | TOUCH_NOSE | COVER_ONE_EYE
-   */
-  @Field(() => String, {
-    description: 'PEACE_SIGN | THUMBS_UP | HAND_ON_CHIN | WAVE | TOUCH_NOSE | COVER_ONE_EYE',
-    nullable: false,
-  })
+  @Field(() => VerificationPose, { nullable: false })
   pose!: string;
 
-  /**
-   * STARTED | PENDING | APPROVED | REJECTED
-   */
-  @Field(() => String, {
-    defaultValue: 'STARTED',
-    description: 'STARTED | PENDING | APPROVED | REJECTED',
-    nullable: false,
-  })
+  @Field(() => VerificationStatus, { defaultValue: 'STARTED', nullable: false })
   status!: string;
 
   /**
-   * MANUAL | AUTOMATIC; set with the decision.
+   * Set with the decision.
    */
-  @Field(() => String, { description: 'MANUAL | AUTOMATIC; set with the decision.', nullable: true })
+  @Field(() => VerificationMethod, { description: 'Set with the decision.', nullable: true })
   method!: string | null;
 
   /**
@@ -46,7 +37,13 @@ export class VerificationRequest {
   })
   fileId!: string | null;
 
-  @Field(() => String, { nullable: true })
+  /**
+   * Logical object key (no S3_KEY_PREFIX; S3Service adds it).
+   */
+  @Field(() => String, {
+    description: 'Logical object key (no S3_KEY_PREFIX; S3Service adds it).',
+    nullable: true,
+  })
   storageKey!: string | null;
 
   @Field(() => String, { nullable: true })
@@ -64,7 +61,7 @@ export class VerificationRequest {
   /**
    * Automated check (MOD-68): provider name, best similarity, faces in the selfie.
    */
-  @Field(() => String, {
+  @Field(() => ScreeningProviderName, {
     description: 'Automated check (MOD-68): provider name, best similarity, faces in the selfie.',
     nullable: true,
   })
@@ -83,7 +80,7 @@ export class VerificationRequest {
   reason!: string | null;
 
   @Field(() => String, { nullable: true })
-  reviewedBy!: string | null;
+  reviewedById!: string | null;
 
   @Field(() => Date, { nullable: true })
   submittedAt!: Date | null;

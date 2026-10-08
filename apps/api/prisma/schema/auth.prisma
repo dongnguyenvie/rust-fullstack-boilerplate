@@ -1,40 +1,21 @@
-// One pending second-factor code (EMAIL method) for a staff sign-in.
-model TwoFactorChallenge {
-  id       String @id @default(uuid(7)) @db.Uuid
-  userId   String @map("user_id") @db.Uuid
-  /// @FieldType({ name: 'TwoFactorMethod', from: '@repo/core', output: true, input: true })
-  method   String
-  codeHash String @map("code_hash")
-  attempts Int    @default(0)
-
-  expiresAt  DateTime  @map("expires_at")
-  consumedAt DateTime? @map("consumed_at")
-  createdAt  DateTime  @default(now()) @map("created_at")
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId, expiresAt])
-  @@map("two_factor_challenges")
-}
-
 // A way to sign in. Keyed by (provider, provider_user_id), never by email.
 // PHONE and FACEBOOK providers are post-MVP; `provider` is a string for that reason.
 model Identity {
-  id             String   @id @default(uuid(7)) @db.Uuid
-  userId         String   @map("user_id") @db.Uuid
+  id              String   @id @default(uuid(7)) @db.Uuid
+  userId          String   @map("user_id") @db.Uuid
   /// @FieldType({ name: 'AuthProvider', from: '@repo/core', output: true, input: true })
-  provider       String
+  provider        String
   /// Lower-cased email for EMAIL, the provider `sub` for GOOGLE / APPLE.
-  providerUserId String   @map("provider_user_id")
-  email          String?
-  emailVerified  Boolean  @default(false) @map("email_verified")
+  providerUserId  String   @map("provider_user_id")
+  email           String?
+  emailVerified   Boolean  @default(false) @map("email_verified")
   /// APPLE only: refresh token from the authorizationCode exchange, AES-GCM encrypted (ACC-17).
   /// @HideField({ output: true })
-  refreshTokenEnc String? @map("refresh_token_enc")
+  refreshTokenEnc String?  @map("refresh_token_enc")
   /// APPLE only: the client id (bundle or services id) the token was issued to; needed to revoke.
-  clientId        String? @map("client_id")
-  createdAt      DateTime @default(now()) @map("created_at")
-  updatedAt      DateTime @updatedAt @map("updated_at")
+  clientId        String?  @map("client_id")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -58,12 +39,13 @@ model Session {
   refreshTokenHash         String    @unique @map("refresh_token_hash")
   /// @HideField({ output: true })
   previousRefreshTokenHash String?   @unique @map("previous_refresh_token_hash")
-  expiresAt                DateTime  @map("expires_at")
-  lastUsedAt               DateTime  @default(now()) @map("last_used_at")
-  revokedAt                DateTime? @map("revoked_at")
+  expiresAt                DateTime  @map("expires_at") @db.Timestamptz(6)
+  lastUsedAt               DateTime  @default(now()) @map("last_used_at") @db.Timestamptz(6)
+  revokedAt                DateTime? @map("revoked_at") @db.Timestamptz(6)
   ip                       String?
   userAgent                String?   @map("user_agent")
-  createdAt                DateTime  @default(now()) @map("created_at")
+  createdAt                DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -80,7 +62,8 @@ model Consent {
   /// @FieldType({ name: 'ConsentDocument', from: '@repo/core', output: true, input: true })
   document   String
   version    String
-  acceptedAt DateTime @default(now()) @map("accepted_at")
+  acceptedAt DateTime @default(now()) @map("accepted_at") @db.Timestamptz(6)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   ip         String?
   userAgent  String?  @map("user_agent")
   platform   String?

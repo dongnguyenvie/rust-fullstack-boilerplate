@@ -21,6 +21,9 @@ export class Consent {
   @Field(() => Date, { nullable: false })
   acceptedAt!: Date;
 
+  @Field(() => Date, { nullable: false })
+  createdAt!: Date;
+
   @Field(() => String, { nullable: true })
   ip!: string | null;
 

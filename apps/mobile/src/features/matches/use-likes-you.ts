@@ -1,13 +1,15 @@
 import { useCallback, useRef, useState } from 'react';
 import { useClient } from 'urql';
 import { fail, ok, readApiError, type Result } from '@/lib/graphql';
-import type { LikesYouQuery } from '@/graphql/graphql';
+import type { LikesYouQuery, SwipeAction } from '@/graphql/graphql';
 import { celebrate } from './celebrate';
 import { LikesYouQuery as LikesYouDocument, LikesYouSwipeMutation } from './matches.graphql';
 
 type LikesYou = LikesYouQuery['likesYou'];
 export type LikePreview = LikesYou['previews'][number];
 export type LikeCard = LikesYou['profiles'][number];
+/** A swipe from the Likes You grid: never a super like. */
+export type LikeAction = Exclude<SwipeAction, 'SUPER_LIKE'>;
 
 /** MAT-28: Gold list page size. */
 const PAGE_SIZE = 20;
@@ -60,7 +62,7 @@ export function useLikesYou() {
 
   /** Like or pass a liker; the card leaves the list at once and comes back on failure. */
   const swipe = useCallback(
-    async (card: LikeCard, action: 'LIKE' | 'PASS'): Promise<Result> => {
+    async (card: LikeCard, action: LikeAction): Promise<Result> => {
       const userId = card.profile.userId;
       setData((held) => held && { ...held, count: Math.max(0, held.count - 1), profiles: held.profiles.filter((p) => p.profile.userId !== userId) });
       const { data: result, error } = await client.mutation(LikesYouSwipeMutation, { targetId: userId, action }).toPromise();

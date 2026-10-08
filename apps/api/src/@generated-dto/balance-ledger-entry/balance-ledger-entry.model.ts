@@ -7,7 +7,7 @@ import { Int } from '@nestjs/graphql';
 import { SubscriptionStore } from '@repo/core';
 
 @ObjectType()
-export class BalanceLedger {
+export class BalanceLedgerEntry {
   @Field(() => ID, { nullable: false })
   id!: string;
 

@@ -72,6 +72,7 @@ model StoreNotification {
   receivedAt     DateTime  @default(now()) @map("received_at") @db.Timestamptz(6)
   /// Null while handling (or after a failure, so the store's retry runs again).
   processedAt    DateTime? @map("processed_at") @db.Timestamptz(6)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
 
   @@unique([store, notificationId])
   @@map("store_notifications")
@@ -89,9 +90,9 @@ model PromoCode {
   redeemedCount  Int       @default(0) @map("redeemed_count")
   /// Last moment the code can be redeemed.
   expiresAt      DateTime? @map("expires_at") @db.Timestamptz(6)
-  active         Boolean   @default(true)
+  isActive       Boolean   @default(true) @map("is_active")
   note           String?
-  createdBy      String?   @map("created_by") @db.Uuid
+  createdById    String?   @map("created_by_id") @db.Uuid
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
 
@@ -107,6 +108,7 @@ model PromoRedemption {
   userId        String   @map("user_id") @db.Uuid
   entitlementId String   @map("entitlement_id") @db.Uuid
   redeemedAt    DateTime @default(now()) @map("redeemed_at") @db.Timestamptz(6)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
   promoCode PromoCode @relation(fields: [promoCodeId], references: [id], onDelete: Cascade)
 
@@ -145,7 +147,7 @@ model Referral {
 // SUB-43: append-only balance of purchased Super Likes and Boosts. The balance is
 // the sum of `delta` per member and kind. A purchase or refund is unique per store
 // transaction, so replays and repeated notifications write once.
-model BalanceLedger {
+model BalanceLedgerEntry {
   id            String   @id @default(uuid(7)) @db.Uuid
   userId        String   @map("user_id") @db.Uuid
   /// @FieldType({ name: 'ConsumableKind', from: '@repo/core', output: true, input: true })
@@ -166,5 +168,5 @@ model BalanceLedger {
   /// Postgres treats null as distinct, so spends never collide.
   @@unique([reason, store, transactionId])
   @@index([userId, kind])
-  @@map("balance_ledger")
+  @@map("balance_ledger_entries")
 }

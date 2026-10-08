@@ -1,11 +1,12 @@
-import type { Interest } from '../enums/profile.enum';
+import type { Locale } from '../enums/member.enum';
+import type { Interest } from './profile.constant';
 
 /**
  * Icebreaker catalog (chat.md CHA-50..55). The API picks and fills the
  * templates; placeholders are `{name}`, `{interest}`, `{jobTitle}`, `{school}`.
  */
 
-export type IcebreakerLocale = 'en' | 'vi';
+export type IcebreakerLocale = `${Locale}`;
 
 export type IcebreakerText = Record<IcebreakerLocale, string>;
 

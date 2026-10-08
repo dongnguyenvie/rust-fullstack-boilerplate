@@ -2,7 +2,7 @@ import { InjectQueue } from '@nestjs/bullmq';
 import { Inject, Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { Queue } from 'bullmq';
-import { Entitlement, MemberStatus, TOP_PICKS, addCalendarDays, dayjs, todayInTimeZone, DAY_MS, HOUR_MS } from '@repo/core';
+import { PaidFeature, MemberStatus, TOP_PICKS, addCalendarDays, dayjs, todayInTimeZone, DAY_MS, HOUR_MS } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
 import { type DiscoveryJob, JOB_NAMES, QUEUE_NAMES } from '@modules/@queue/core';
@@ -151,7 +151,7 @@ export class TopPicksService implements OnApplicationBootstrap {
       picks = await this.livePicks(viewerId, now);
     }
     const [unlocked, remaining] = await Promise.all([
-      this.entitlements.has(viewerId, Entitlement.TOP_PICKS),
+      this.entitlements.has(viewerId, PaidFeature.TOP_PICKS),
       this.stillCandidates(viewerId, picks.map((p) => p.candidateId)),
     ]);
     const left = picks.filter((p) => remaining.has(p.candidateId));

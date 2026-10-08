@@ -1,6 +1,8 @@
 import { Field } from '@nestjs/graphql';
 import { ObjectType } from '@nestjs/graphql';
 import { ID } from '@nestjs/graphql';
+import { CampaignSegment } from '@modules/notifications/marketing/marketing.constants';
+import { CampaignStatus } from '@modules/notifications/marketing/marketing.constants';
 import { Int } from '@nestjs/graphql';
 import { CampaignDelivery } from '../campaign-delivery/campaign-delivery.model';
 import { CampaignCount } from './campaign-count.output';
@@ -13,17 +15,10 @@ export class Campaign {
   @Field(() => String, { nullable: false })
   name!: string;
 
-  @Field(() => String, { nullable: false })
+  @Field(() => CampaignSegment, { nullable: false })
   segment!: string;
 
-  /**
-   * DRAFT | SCHEDULED | SENDING | SENT | CANCELLED
-   */
-  @Field(() => String, {
-    defaultValue: 'DRAFT',
-    description: 'DRAFT | SCHEDULED | SENDING | SENT | CANCELLED',
-    nullable: false,
-  })
+  @Field(() => CampaignStatus, { defaultValue: 'DRAFT', nullable: false })
   status!: string;
 
   @Field(() => String, { nullable: false })

@@ -83,7 +83,7 @@ export class ReportQueueService {
         ) DESC,
         (r.priority = ${SafetyPriority.URGENT}) DESC,
         (SELECT count(*) FROM reports o WHERE o.reported_id = r.reported_id AND o.status = ANY(${open}::text[])) DESC,
-        r.low_trust ASC,
+        r.is_low_trust ASC,
         r.created_at ASC,
         r.id ASC
       OFFSET ${skip} LIMIT ${take + 1}`;
@@ -239,7 +239,7 @@ export class ReportQueueService {
       await this.prisma.$transaction(async (tx) => {
         const closed = await tx.report.updateMany({
           where: { id: report.id, status: { in: OPEN_REPORT_STATUSES } },
-          data: { status: ReportStatus.DISMISSED, resolution, resolvedBy: actorId, resolvedAt: now },
+          data: { status: ReportStatus.DISMISSED, resolution, resolvedById: actorId, resolvedAt: now },
         });
         if (!closed.count) throw new ModerationError(ModerationErrorCode.ALREADY_RESOLVED);
         await this.claims.drop(QueueItemType.REPORT, [report.id], tx);
@@ -279,7 +279,7 @@ export class ReportQueueService {
             data: {
               status: ReportStatus.ACTIONED,
               resolution: taken.type as unknown as ReportResolution,
-              resolvedBy: actorId,
+              resolvedById: actorId,
               resolvedAt: now,
             },
           });
@@ -373,9 +373,9 @@ function toQueueItem(row: Report, target: Target | undefined, claim?: QueueClaim
     conversationId: row.conversationId,
     status: row.status as ReportStatus,
     priority: row.priority as SafetyPriority,
-    lowTrust: row.lowTrust,
+    lowTrust: row.isLowTrust,
     resolution: (row.resolution as ReportResolution | null) ?? null,
-    resolvedBy: row.resolvedBy,
+    resolvedBy: row.resolvedById,
     resolvedAt: row.resolvedAt,
     createdAt: row.createdAt,
     targetAutoHidden: target?.autoHidden ?? false,

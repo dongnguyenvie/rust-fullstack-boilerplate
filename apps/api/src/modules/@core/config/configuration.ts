@@ -159,11 +159,6 @@ export const configuration = () => {
       introspection: appEnv !== 'production',
       debug: appEnv === 'development' || appEnv === 'local',
     },
-    seed: {
-      // Seeds the demo staff accounts at API startup. Their passwords are in
-      // source control, so this must never be true outside local dev.
-      onStart: process.env.SEED_ON_START === 'true',
-    },
     // One secret per purpose, required in production (env-validation.ts). Never change
     // `banList` or `marketingUnsubscribe` once in use: stored hashes and sent links depend on them.
     secrets: {

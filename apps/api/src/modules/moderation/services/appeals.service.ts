@@ -194,7 +194,7 @@ export class AppealsService {
         },
         reports: reportsOf.get(row.userId) ?? [],
         note: row.note,
-        decidedBy: row.decidedBy,
+        decidedBy: row.decidedById,
         decidedAt: row.decidedAt,
         createdAt: row.createdAt,
       };
@@ -250,7 +250,7 @@ export class AppealsService {
   private async close(tx: Tx, appeal: BanAppealRow, status: AppealStatus, actorId: string, note: string, meta: ClientMeta) {
     const updated = await tx.banAppeal.updateMany({
       where: { id: appeal.id, status: AppealStatus.PENDING },
-      data: { status, note, decidedBy: actorId, decidedAt: new Date() },
+      data: { status, note, decidedById: actorId, decidedAt: new Date() },
     });
     // Another moderator decided it first: roll back (and the restore with it).
     if (!updated.count) throw new ModerationError(ModerationErrorCode.ALREADY_RESOLVED);

@@ -44,12 +44,6 @@ class EnvironmentVariables {
   @IsString()
   JWT_PUBLIC_KEY: string;
 
-  // Seeds the demo staff accounts at startup. Validated so `SEED_ON_START=1`
-  // fails boot by name instead of being silently ignored.
-  @IsIn(['true', 'false'])
-  @IsOptional()
-  SEED_ON_START?: string;
-
   @IsString()
   @IsOptional()
   PUBLIC_WEB_URL?: string;

@@ -2996,7 +2996,7 @@ export type RewindResult = {
   swipe: Swipe;
 };
 
-/** Seeded staff roles */
+/** Admin account roles */
 export enum RoleName {
   ADMIN = 'ADMIN',
   MODERATOR = 'MODERATOR'

@@ -38,8 +38,11 @@ export class AppConfig {
   maintenanceEndsAt!: Date | null;
 
   @Field(() => String, { nullable: true })
-  updatedBy!: string | null;
+  updatedById!: string | null;
 
   @Field(() => Date, { nullable: false })
   updatedAt!: Date;
+
+  @Field(() => Date, { nullable: false })
+  createdAt!: Date;
 }

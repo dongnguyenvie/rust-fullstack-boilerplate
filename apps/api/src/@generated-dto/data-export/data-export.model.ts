@@ -1,6 +1,7 @@
 import { Field } from '@nestjs/graphql';
 import { ObjectType } from '@nestjs/graphql';
 import { ID } from '@nestjs/graphql';
+import { DataExportStatus } from '@modules/users/users.constants';
 import { Int } from '@nestjs/graphql';
 
 @ObjectType()
@@ -11,14 +12,7 @@ export class DataExport {
   @Field(() => String, { nullable: false })
   userId!: string;
 
-  /**
-   * PENDING | READY | FAILED | EXPIRED
-   */
-  @Field(() => String, {
-    defaultValue: 'PENDING',
-    description: 'PENDING | READY | FAILED | EXPIRED',
-    nullable: false,
-  })
+  @Field(() => DataExportStatus, { defaultValue: 'PENDING', nullable: false })
   status!: string;
 
   @Field(() => Date, { nullable: false })
@@ -30,8 +24,17 @@ export class DataExport {
   @Field(() => Date, { nullable: true })
   expiresAt!: Date | null;
 
-  @Field(() => String, { nullable: true })
-  fileKey!: string | null;
+  @Field(() => Date, { nullable: false })
+  createdAt!: Date;
+
+  /**
+   * Logical object key (no S3_KEY_PREFIX; S3Service adds it). Set with `bucket` once READY.
+   */
+  @Field(() => String, {
+    description: 'Logical object key (no S3_KEY_PREFIX; S3Service adds it). Set with `bucket` once READY.',
+    nullable: true,
+  })
+  storageKey!: string | null;
 
   @Field(() => String, { nullable: true })
   bucket!: string | null;

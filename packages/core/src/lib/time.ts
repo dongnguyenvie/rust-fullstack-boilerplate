@@ -93,7 +93,7 @@ export function instantIso(value: unknown): string {
   return parseInstant(value).toISOString();
 }
 
-export function assertTimeZone(timeZone: string): string {
+function assertTimeZone(timeZone: string): string {
   if (!timeZone) throw new RangeError('A timezone is required');
   new Intl.DateTimeFormat('en', { timeZone }).format(0);
   return timeZone;
@@ -138,20 +138,6 @@ export function addCalendarMonths(value: string, months: number): string {
 
 export function calendarDaysBetween(from: string, to: string): number {
   return (dateOnlyToDate(to).getTime() - dateOnlyToDate(from).getTime()) / DAY_MS;
-}
-
-export function compareCalendarDates(left: string, right: string): number {
-  return Math.sign(calendarDaysBetween(right, left));
-}
-
-export function compareLocalTimes(left: string, right: string): number {
-  return Math.sign(timeOnlyToDate(left).getTime() - timeOnlyToDate(right).getTime());
-}
-
-export function compareLocalDateTimes(left: string, right: string): number {
-  const a = localDateTime(left);
-  const b = localDateTime(right);
-  return a === b ? 0 : a < b ? -1 : 1;
 }
 
 export function calendarDateRange(from: string, to: string): string[] {

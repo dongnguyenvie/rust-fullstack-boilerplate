@@ -11,4 +11,4 @@ export { ExtendMatchMutation, MatchQuery, MatchRemovedSubscription, UnmatchMutat
 export { NewMatchesRow } from './new-matches-row';
 export { UnmatchDialog } from './unmatch-dialog';
 export { UpsellSheet } from './upsell-sheet';
-export { useLikesYou, type LikeCard, type LikePreview } from './use-likes-you';
+export { useLikesYou, type LikeAction, type LikeCard, type LikePreview } from './use-likes-you';

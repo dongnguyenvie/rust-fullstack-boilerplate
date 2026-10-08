@@ -1,7 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
-import { dateOnlyFromDate, DEFAULT_LOCALE, DISCOVERY_LIMITS, Entitlement, Gender, isInterest, LIFESTYLE_FIELD_KEYS, type LifestyleField, LookingFor, MemberStatus, PROFILE_LIMITS, PROMPT_LIMITS, isActivePrompt, ProfileErrorCode } from '@repo/core';
-import type { DiscoverySettings, Profile, ProfilePrompt, Prisma } from '@core/prisma/generated';
+import { dateOnlyFromDate, DEFAULT_LOCALE, DISCOVERY_LIMITS, PaidFeature, Gender, isInterest, LIFESTYLE_FIELD_KEYS, type LifestyleField, LookingFor, MemberStatus, PROFILE_LIMITS, PROMPT_LIMITS, isActivePrompt, ProfileErrorCode } from '@repo/core';
+import type { DiscoveryPreference, Profile, ProfilePrompt, Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { PhotosService, ProfileVideosService } from '@modules/photos';
 import { assertNoContactInfo } from '@modules/@shared/validators/no-contact-info.validator';
@@ -63,8 +63,8 @@ export class ProfilesService {
     const [profile, prompts, canHideAgeDistance, canGoIncognito] = await Promise.all([
       this.prisma.profile.findUnique({ where: { userId } }),
       this.prisma.profilePrompt.findMany({ where: { userId }, orderBy: { position: 'asc' } }),
-      this.entitlements.has(userId, Entitlement.HIDE_AGE_DISTANCE),
-      this.entitlements.has(userId, Entitlement.INCOGNITO),
+      this.entitlements.has(userId, PaidFeature.HIDE_AGE_DISTANCE),
+      this.entitlements.has(userId, PaidFeature.INCOGNITO),
     ]);
     return toMyProfile(profile, prompts, user.status, { canHideAgeDistance, canGoIncognito });
   }
@@ -100,8 +100,8 @@ export class ProfilesService {
     if (input.hideAge || input.hideDistance) {
       const stored = await this.prisma.profile.findUnique({ where: { userId }, select: { hideAge: true, hideDistance: true } });
       const turnsOn = (input.hideAge && !stored?.hideAge) || (input.hideDistance && !stored?.hideDistance);
-      if (turnsOn && !(await this.entitlements.has(userId, Entitlement.HIDE_AGE_DISTANCE))) {
-        throw new ProfileError(ProfileErrorCode.ENTITLEMENT_REQUIRED, { entitlement: Entitlement.HIDE_AGE_DISTANCE });
+      if (turnsOn && !(await this.entitlements.has(userId, PaidFeature.HIDE_AGE_DISTANCE))) {
+        throw new ProfileError(ProfileErrorCode.ENTITLEMENT_REQUIRED, { entitlement: PaidFeature.HIDE_AGE_DISTANCE });
       }
     }
     if (input.hideAge !== undefined) data.hideAge = input.hideAge;
@@ -109,8 +109,8 @@ export class ProfilesService {
     // DIS-90: same rule for incognito.
     if (input.incognito) {
       const stored = await this.prisma.profile.findUnique({ where: { userId }, select: { incognito: true } });
-      if (!stored?.incognito && !(await this.entitlements.has(userId, Entitlement.INCOGNITO))) {
-        throw new ProfileError(ProfileErrorCode.ENTITLEMENT_REQUIRED, { entitlement: Entitlement.INCOGNITO });
+      if (!stored?.incognito && !(await this.entitlements.has(userId, PaidFeature.INCOGNITO))) {
+        throw new ProfileError(ProfileErrorCode.ENTITLEMENT_REQUIRED, { entitlement: PaidFeature.INCOGNITO });
       }
     }
     if (input.incognito !== undefined) data.incognito = input.incognito;
@@ -179,7 +179,7 @@ export class ProfilesService {
 
   async myDiscoverySettings(userId: string): Promise<DiscoverySettingsOutput> {
     const user = await this.member(userId);
-    const row = await this.prisma.discoverySettings.findUnique({ where: { userId } });
+    const row = await this.prisma.discoveryPreference.findUnique({ where: { userId } });
     return toSettingsOutput(row ?? defaultSettings(userId, user.birthday), user.interestedIn as Gender[]);
   }
 
@@ -187,7 +187,7 @@ export class ProfilesService {
   async updateDiscoverySettings(userId: string, input: UpdateDiscoverySettingsInput): Promise<DiscoverySettingsOutput> {
     const user = await this.member(userId);
     const current =
-      (await this.prisma.discoverySettings.findUnique({ where: { userId } })) ?? defaultSettings(userId, user.birthday);
+      (await this.prisma.discoveryPreference.findUnique({ where: { userId } })) ?? defaultSettings(userId, user.birthday);
 
     const maxDistanceKm = input.maxDistanceKm ?? current.maxDistanceKm;
     const ageMin = input.ageMin ?? current.ageMin;
@@ -203,7 +203,7 @@ export class ProfilesService {
 
     const values = { maxDistanceKm, ageMin, ageMax, widenWhenEmpty };
     await this.prisma.$transaction([
-      this.prisma.discoverySettings.upsert({ where: { userId }, create: { userId, ...values }, update: values }),
+      this.prisma.discoveryPreference.upsert({ where: { userId }, create: { userId, ...values }, update: values }),
       ...(input.showGenders
         ? [this.prisma.user.update({ where: { id: userId }, data: { interestedIn: [...new Set(input.showGenders)] } })]
         : []),
@@ -341,7 +341,7 @@ export class ProfilesService {
       const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { birthday: true } });
       if (!user) return;
       const { userId: _, ...defaults } = defaultSettings(userId, user.birthday);
-      await this.prisma.discoverySettings.upsert({ where: { userId }, create: { userId, ...defaults }, update: {} });
+      await this.prisma.discoveryPreference.upsert({ where: { userId }, create: { userId, ...defaults }, update: {} });
     } catch (error) {
       this.logger.error(`Default discovery settings for ${userId} failed: ${(error as Error).message}`);
     }
@@ -354,7 +354,7 @@ export class ProfilesService {
       await this.prisma.$transaction([
         this.prisma.profile.deleteMany({ where: { userId } }),
         this.prisma.profilePrompt.deleteMany({ where: { userId } }),
-        this.prisma.discoverySettings.deleteMany({ where: { userId } }),
+        this.prisma.discoveryPreference.deleteMany({ where: { userId } }),
       ]);
     } catch (error) {
       this.logger.error(`Profile purge for ${userId} failed: ${(error as Error).message}`);
@@ -364,7 +364,7 @@ export class ProfilesService {
   /** DIS-86, DIS-87: members with a hide flag stored whose plan still grants it. Filters (DIS-88) never read this. */
   private async hidingAgeDistance(profiles: (Profile | undefined)[]): Promise<Set<string>> {
     const flagged = profiles.filter((p): p is Profile => !!p && (p.hideAge || p.hideDistance)).map((p) => p.userId);
-    const entitled = await Promise.all(flagged.map((id) => this.entitlements.has(id, Entitlement.HIDE_AGE_DISTANCE)));
+    const entitled = await Promise.all(flagged.map((id) => this.entitlements.has(id, PaidFeature.HIDE_AGE_DISTANCE)));
     return new Set(flagged.filter((_, i) => entitled[i]));
   }
 
@@ -396,7 +396,7 @@ function cleanText(raw: string | null): string | null {
 }
 
 /** PRO-51: own age ± 5, clamped to 18–80; the full range when the birthday is unknown. */
-function defaultSettings(userId: string, birthday: Date | null): Omit<DiscoverySettings, 'createdAt' | 'updatedAt'> {
+function defaultSettings(userId: string, birthday: Date | null): Omit<DiscoveryPreference, 'createdAt' | 'updatedAt'> {
   const { ageMin: lo, ageMax: hi, ageDefaultSpread: spread } = DISCOVERY_LIMITS;
   const age = birthday ? ageOn(dateOnlyFromDate(birthday), new Date()) : null;
   const clamp = (n: number) => Math.min(hi, Math.max(lo, n));
@@ -410,7 +410,7 @@ function defaultSettings(userId: string, birthday: Date | null): Omit<DiscoveryS
 }
 
 function toSettingsOutput(
-  row: Pick<DiscoverySettings, 'maxDistanceKm' | 'ageMin' | 'ageMax' | 'widenWhenEmpty'>,
+  row: Pick<DiscoveryPreference, 'maxDistanceKm' | 'ageMin' | 'ageMax' | 'widenWhenEmpty'>,
   showGenders: Gender[],
 ): DiscoverySettingsOutput {
   return {

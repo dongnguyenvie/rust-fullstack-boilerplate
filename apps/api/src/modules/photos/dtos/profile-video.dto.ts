@@ -1,8 +1,8 @@
 import { Field, ID, InputType, Int, ObjectType } from '@nestjs/graphql';
-import { PROFILE_VIDEO_LIMITS } from '@repo/core';
+import { PROFILE_VIDEO_LIMITS, PhotoModerationStatus } from '@repo/core';
 import { IsIn, IsInt, IsUUID, Max, Min } from 'class-validator';
 import { createDataOutput } from '@modules/@shared/dtos/data-output.factory';
-import { PhotoModerationStatus } from '../photos.constants';
+
 
 /** PRO-150..153: the member's profile video. Others only ever get an `APPROVED` one. */
 @ObjectType('ProfileVideo')

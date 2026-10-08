@@ -11,4 +11,7 @@ export class PassportRecent {
 
   @Field(() => Date, { nullable: false })
   usedAt!: Date;
+
+  @Field(() => Date, { nullable: false })
+  createdAt!: Date;
 }

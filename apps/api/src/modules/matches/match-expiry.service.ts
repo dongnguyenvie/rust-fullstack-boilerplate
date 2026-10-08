@@ -51,7 +51,7 @@ export class MatchExpiryService {
     const expiresAt = new Date(match.expiresAt!.getTime() + MATCH_EXPIRY.extendMs);
     const { count } = await this.prisma.match.updateMany({
       where: { id: match.id, unmatchedAt: null, extendedAt: null, expiresAt: { gt: now } },
-      data: { expiresAt, extendedAt: now, extendedBy: viewerId },
+      data: { expiresAt, extendedAt: now, extendedById: viewerId },
     });
     if (!count) throw new MatchError(MatchErrorCode.EXTEND_NOT_ALLOWED);
 

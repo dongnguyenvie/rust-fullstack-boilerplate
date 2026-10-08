@@ -1,6 +1,8 @@
+import { LegalDocumentType } from '@repo/core';
 import { Field, ID, InputType, ObjectType } from '@nestjs/graphql';
 import { IsEnum, IsString, Matches, MaxLength, MinLength } from 'class-validator';
-import { LegalDocumentType, LegalLocale } from '../app-config.constants';
+import { LegalLocale } from '../app-config.constants';
+
 
 @ObjectType('LegalDocument')
 export class LegalDocumentModel {

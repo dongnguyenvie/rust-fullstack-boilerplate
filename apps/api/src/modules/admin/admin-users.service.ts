@@ -136,7 +136,7 @@ export class AdminUsersService {
     ] = await Promise.all([
       this.prisma.profile.findUnique({ where: { userId: id } }),
       this.prisma.photo.findMany({ where: { userId: id }, orderBy: [{ deletedAt: { sort: 'asc', nulls: 'first' } }, { position: 'asc' }] }),
-      this.prisma.discoverySettings.findUnique({ where: { userId: id } }),
+      this.prisma.discoveryPreference.findUnique({ where: { userId: id } }),
       this.prisma.identity.findMany({ where: { userId: id }, orderBy: { createdAt: 'asc' } }),
       canSeePrivate
         ? this.prisma.session.findMany({

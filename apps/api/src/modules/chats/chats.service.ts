@@ -1,14 +1,13 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
-import { FileFeatureType, MemberStatus, ChatErrorCode, DAY_MS } from '@repo/core';
+import { FileFeatureType, MemberStatus, ChatErrorCode, DAY_MS, PhotoModerationStatus } from '@repo/core';
 import type { ConversationMember, Message, Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
 import { isUniqueViolation } from '@modules/@shared/utils/unique-violation.util';
 import { FilesService } from '@modules/files/files.service';
 import { MATCH_EVENTS, type MatchCreatedEvent, type MatchUnmatchedEvent } from '@modules/matches/matches.events';
-import { PhotoModerationStatus } from '@modules/photos/photos.constants';
 import { BLOCK_CHECKER, type BlockChecker, ProfilesService } from '@modules/profiles';
 import {
   CHAT_LIMITS,

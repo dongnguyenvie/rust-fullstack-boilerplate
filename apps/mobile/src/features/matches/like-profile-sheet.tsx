@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
 import { ProfileDetails } from '@/features/profile-card';
-import type { LikeCard } from './use-likes-you';
+import type { LikeAction, LikeCard } from './use-likes-you';
 
 /** A Gold member opens a liker (MAT-28): the full profile with pass and like at the bottom. */
 export function LikeProfileSheet({
@@ -14,7 +14,7 @@ export function LikeProfileSheet({
 }: {
   card: LikeCard | null;
   onClose: () => void;
-  onSwipe: (card: LikeCard, action: 'LIKE' | 'PASS') => void;
+  onSwipe: (card: LikeCard, action: LikeAction) => void;
 }) {
   const { t } = useTranslation();
   return (

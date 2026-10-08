@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
-import { Entitlement, Locale, MemberStatus, SubscriptionTier, TIER_ENTITLEMENTS, UserErrorCode } from '@repo/core';
+import { PaidFeature, Locale, MemberStatus, SubscriptionTier, TIER_ENTITLEMENTS, UserErrorCode } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RateLimiterService } from '@core/rate-limit/rate-limiter.service';
 import { ENTITLEMENT_SERVICE, type EntitlementService } from '@modules/subscriptions/entitlements';
@@ -19,7 +19,7 @@ import {
 
 /** Plans whose members may passport; the deck query checks these in SQL (DIS-115). */
 export const PASSPORT_PLANS: string[] = Object.values(SubscriptionTier).filter((t) =>
-  TIER_ENTITLEMENTS[t].includes(Entitlement.PASSPORT),
+  TIER_ENTITLEMENTS[t].includes(PaidFeature.PASSPORT),
 );
 
 /** Statuses that may set a passport (DIS-111). */
@@ -65,7 +65,7 @@ export class PassportService {
   async status(userId: string): Promise<PassportStatus> {
     const [row, canUsePassport, locale, recents] = await Promise.all([
       this.prisma.passport.findUnique({ where: { userId } }),
-      this.entitlements.has(userId, Entitlement.PASSPORT),
+      this.entitlements.has(userId, PaidFeature.PASSPORT),
       this.localeOf(userId),
       this.prisma.passportRecent.findMany({ where: { userId }, orderBy: { usedAt: 'desc' }, take: PASSPORT_RECENT_MAX }),
     ]);
@@ -88,7 +88,7 @@ export class PassportService {
   async set(userId: string, input: SetPassportLocationInput): Promise<PassportStatus> {
     const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { status: true } });
     if (!user || !PASSPORT_STATUSES.includes(user.status)) throw new UserError(UserErrorCode.ONBOARDING_REQUIRED);
-    if (!(await this.entitlements.has(userId, Entitlement.PASSPORT))) throw new UserError(UserErrorCode.ENTITLEMENT_REQUIRED);
+    if (!(await this.entitlements.has(userId, PaidFeature.PASSPORT))) throw new UserError(UserErrorCode.ENTITLEMENT_REQUIRED);
     const place = await this.resolve(input);
     if (!place) throw new UserError(UserErrorCode.PLACE_NOT_FOUND);
 
@@ -128,7 +128,7 @@ export class PassportService {
     const result = new Map<string, GeoPlace>();
     if (!userIds.length) return result;
     const rows = await this.prisma.passport.findMany({ where: { userId: { in: [...new Set(userIds)] } } });
-    const entitled = await Promise.all(rows.map((r) => this.entitlements.has(r.userId, Entitlement.PASSPORT)));
+    const entitled = await Promise.all(rows.map((r) => this.entitlements.has(r.userId, PaidFeature.PASSPORT)));
     for (const [i, row] of rows.entries()) {
       const place = entitled[i] ? await this.geocoding.get(row.placeId) : null;
       if (place) result.set(row.userId, place);

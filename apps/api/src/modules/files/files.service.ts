@@ -65,7 +65,7 @@ export class FilesService {
     const record = await this.prisma.file.create({
       data: {
         ownerUserId: userId,
-        key: presigned.key,
+        storageKey: presigned.key,
         bucket: presigned.bucket,
         originalName: input.filename,
         contentType: input.contentType,
@@ -88,7 +88,7 @@ export class FilesService {
     const record = await this.getOwned(id, userId);
     if (record.status === FileStatus.UPLOADED || record.status === FileStatus.ATTACHED) return this.toDto(record);
     if (record.status !== FileStatus.PENDING) throw new FileError(FileErrorCode.FILE_UNAVAILABLE);
-    const meta = await this.s3.getObjectMetadata(record.key, record.bucket);
+    const meta = await this.s3.getObjectMetadata(record.storageKey, record.bucket);
     if (!meta || meta.contentLength !== record.size || meta.contentType !== record.contentType) {
       throw new FileError(FileErrorCode.FILE_MISMATCH);
     }
@@ -116,7 +116,7 @@ export class FilesService {
       throw new FileError(FileErrorCode.FILE_ATTACHED);
     // Keep the tombstone: a still-valid PUT may recreate bytes until its URL expires.
     // The orphan job deletes again after the maximum presign lifetime.
-    await this.s3.deleteObject(record.key, record.bucket);
+    await this.s3.deleteObject(record.storageKey, record.bucket);
     return true;
   }
 
@@ -162,7 +162,7 @@ export class FilesService {
         data: { status: FileStatus.DELETED },
       });
       if (!retired.count) continue; // An owner won the claim; leave its object intact.
-      await this.s3.deleteObject(record.key, record.bucket);
+      await this.s3.deleteObject(record.storageKey, record.bucket);
       await this.prisma.file.deleteMany({ where: { id: record.id, status: FileStatus.DELETED } });
     }
   }
@@ -176,9 +176,10 @@ export class FilesService {
   toDto(record: FileRecord): FileModel {
     return {
       ...record,
+      key: record.storageKey,
       featureType: record.featureType as FileFeatureType,
       status: record.status as FileStatus,
-      url: record.isPublic ? this.s3.getPublicUrl(record.key, record.bucket) : undefined,
+      url: record.isPublic ? this.s3.getPublicUrl(record.storageKey, record.bucket) : undefined,
     };
   }
 }

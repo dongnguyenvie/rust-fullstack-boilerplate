@@ -23,59 +23,14 @@ REST: `http://localhost:7001/api` · Swagger: `http://localhost:7001/api-docs` �
 
 ---
 
-## Demo Staff Accounts
+## Admin Accounts
 
-Set `SEED_ON_START=true` in `.env` — seeds on app startup (upserts, safe to run
-repeatedly). `pnpm --filter api prisma:seed` does the same without the API running.
-
-| Email                      | Password                | Privileges    | Role        |
-| -------------------------- | ----------------------- | ------------- | ----------- |
-| `admin@heartflint.dev`     | `Admin@2026!Secure`     | `SUPER_ADMIN` | `admin`     |
-| `moderator@heartflint.dev` | `Moderator@2026!Secure` | —             | `moderator` |
-
-These are admin-console (staff) accounts. Members are never seeded with a
-password: they sign in with OTP or Google / Apple (added by the auth tickets).
-
-Each role grants the permission set declared in `ROLE_PERMISSIONS`
-(`packages/core/src/constants/rbac.constant.ts`):
-
-The table mirrors the RBAC table in the spec (`apps/specs/specs/heart-flint/admin.md`).
-
-| Permission | moderator | admin |
-| --- | :-: | :-: |
-| `user:read`, `user:warn`, `user:suspend`, `content:clear` | ✓ | ✓ |
-| `report:read`, `report:resolve`, `photo:review`, `flag:review`, `evidence:read` | ✓ | ✓ |
-| `ban_list:read`, `support:read`, `support:reply`, `subscription:read` | ✓ | ✓ |
-| `user:read_private`, `user:ban`, `user:restore`, `ban_list:write` |   | ✓ |
-| `audit:read`, `app_config:write`, `admin:write` (admins, roles, birthday change) |   | ✓ |
-
-`SUPER_ADMIN` is the only value in the `Privilege` enum; it is a break-glass
-flag that bypasses permission checks entirely.
-
-Seeding is best-effort: each step is caught separately, so an unreachable DB
-logs and skips instead of aborting the Nest bootstrap. Local dev only — these
-credentials are in source control. Keep `SEED_USERS`
-(`src/modules/@core/seed/seed.service.ts`) and `DEMO_ACCOUNTS`
-(`prisma/seed.ts`) in step with this table.
-
-Sign in via GraphQL:
-
-```graphql
-mutation {
-  signIn(input: { email: "admin@heartflint.dev", password: "Admin@2026!Secure" }) {
-    data {
-      accessToken
-      user {
-        id
-        email
-        name
-      }
-    }
-  }
-}
-```
-
-Use the token as `Authorization: Bearer <token>` header for protected endpoints.
+Staff of the admin console are `admin_accounts` rows (ACC-80..85), never members. Create the first one
+with `ADMIN_EMAIL=… ADMIN_PASSWORD=… pnpm --filter api seed:admin`; it enrols TOTP at first sign-in, and
+later admins are created from the console. Its role (`moderator` | `admin`) grants the permission set in
+`ROLE_PERMISSIONS` (`packages/core/src/constants/rbac.constant.ts`), which mirrors the RBAC table in
+`apps/specs/specs/heart-flint/admin.md`. `pnpm --filter api prisma:seed` publishes placeholder legal
+documents; `seed:demo` adds demo members.
 
 ---
 
@@ -175,9 +130,8 @@ audited denials). A permission that depends on an argument goes through
 `AdminAccessService.require(principal, key, operation)`, which audits and throws like the
 guard. A resolver class serves one audience (member or staff); ops without a decorator are public.
 
-JWT payload: `{ sub, email, privileges, roleIds }` (RS256, `JWT_EXPIRES_IN`
-default 86400 s; no refresh, no server-side revoke yet). Role assignment
-changes take effect at the next login because `roleIds` travel in the token.
+Admin JWT payload: `{ sub, email, typ: 'admin', sid }` (RS256). The account, its live session and its
+role are read on every request, so a disabled admin or a role change applies at once.
 
 ---
 
@@ -193,4 +147,3 @@ See `.env.example` for all variables. Key groups:
 | JWT        | `JWT_PRIVATE_KEY`, `JWT_PUBLIC_KEY`, `JWT_EXPIRES_IN` (RS256) |
 | Encryption | `APP_ENCRYPTION_KEY` — 2FA secrets |
 | Storage    | `S3_*` |
-| Dev        | `SEED_ON_START` (seed demo staff) |

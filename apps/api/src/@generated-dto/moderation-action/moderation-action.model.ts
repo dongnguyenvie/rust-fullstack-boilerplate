@@ -1,6 +1,8 @@
 import { Field } from '@nestjs/graphql';
 import { ObjectType } from '@nestjs/graphql';
 import { ID } from '@nestjs/graphql';
+import { ModerationActionType } from '@modules/moderation/moderation.constants';
+import { ClearableField } from '@modules/moderation/moderation.constants';
 import { BanEntry } from '../ban-entry/ban-entry.model';
 import { BanAppeal } from '../ban-appeal/ban-appeal.model';
 import { ModerationActionCount } from './moderation-action-count.output';
@@ -13,16 +15,13 @@ export class ModerationAction {
   @Field(() => String, { nullable: false })
   userId!: string;
 
-  /**
-   * WARN | SUSPEND | BAN | RESTORE | CLEAR_CONTENT
-   */
-  @Field(() => String, { description: 'WARN | SUSPEND | BAN | RESTORE | CLEAR_CONTENT', nullable: false })
+  @Field(() => ModerationActionType, { nullable: false })
   type!: string;
 
   /**
    * CLEAR_CONTENT only: the profile field that was blanked (BIO, JOB_TITLE, COMPANY, SCHOOL).
    */
-  @Field(() => String, {
+  @Field(() => ClearableField, {
     description: 'CLEAR_CONTENT only: the profile field that was blanked (BIO, JOB_TITLE, COMPANY, SCHOOL).',
     nullable: true,
   })

@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { FileFeatureType, PhotoErrorCode } from '@repo/core';
+import { FileFeatureType, PhotoErrorCode, PhotoModerationStatus } from '@repo/core';
 import type { Photo, Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { S3Service } from '@core/s3/s3.service';
@@ -9,14 +9,7 @@ import { storageKeys } from '@core/s3/storage-keys';
 import { FilesService } from '@modules/files/files.service';
 import { PhotoModel } from './dtos/photo.dto';
 import { CreatePhotoUploadInput, ConfirmPhotoUploadInput } from './dtos/photo-upload.dto';
-import {
-  PHOTO_CONTENT_TYPES,
-  PHOTO_MAX_BYTES,
-  PHOTO_MIN_SIDE_PX,
-  PHOTOS_MAX,
-  PHOTOS_MIN,
-  PhotoModerationStatus,
-} from './photos.constants';
+import { PHOTO_CONTENT_TYPES, PHOTO_MAX_BYTES, PHOTO_MIN_SIDE_PX, PHOTOS_MAX, PHOTOS_MIN } from './photos.constants';
 import { PHOTO_EVENTS, type PhotoUploadedEvent } from './photos.events';
 import { PhotoError } from './photos.errors';
 

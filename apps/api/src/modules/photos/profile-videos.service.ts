@@ -1,11 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { FileFeatureType, PROFILE_VIDEO_LIMITS, PhotoErrorCode } from '@repo/core';
+import { FileFeatureType, PROFILE_VIDEO_LIMITS, PhotoErrorCode, PhotoModerationStatus } from '@repo/core';
 import type { Prisma, ProfileVideo } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { FilesService } from '@modules/files/files.service';
 import { ConfirmVideoUploadInput, CreateVideoUploadInput, ProfileVideoModel } from './dtos/profile-video.dto';
-import { PhotoModerationStatus } from './photos.constants';
 import { VIDEO_EVENTS, type VideoUploadedEvent } from './photos.events';
 import { PhotoError } from './photos.errors';
 import { PhotosService } from './photos.service';

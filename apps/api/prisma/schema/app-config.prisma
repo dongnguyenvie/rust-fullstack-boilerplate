@@ -13,26 +13,28 @@ model AppConfig {
   maintenanceMessageEn String?   @map("maintenance_message_en")
   maintenanceMessageVi String?   @map("maintenance_message_vi")
   maintenanceEndsAt    DateTime? @map("maintenance_ends_at") @db.Timestamptz(6)
-  updatedBy            String?   @map("updated_by") @db.Uuid
+  updatedById          String?   @map("updated_by_id") @db.Uuid
   updatedAt            DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
 
-  @@map("app_config")
+  @@map("app_configs")
 }
 
 // A published version of a legal document in one locale (APP-8). Rows are never edited:
 // publishing inserts a new version. The current document of a type and locale is the
 // row with the latest `published_at`.
 model LegalDocument {
-  id          String   @id @default(uuid(7)) @db.Uuid
-  /// TERMS | PRIVACY | COMMUNITY_GUIDELINES
-  type        String
-  /// en | vi
-  locale      String
-  version     String
+  id            String   @id @default(uuid(7)) @db.Uuid
+  /// @FieldType({ name: 'LegalDocumentType', from: '@repo/core', output: true, input: true })
+  type          String
+  /// @FieldType({ name: 'Locale', from: '@repo/core', output: true, input: true })
+  locale        String
+  version       String
   /// Markdown.
-  content     String
-  publishedBy String?  @map("published_by") @db.Uuid
-  publishedAt DateTime @default(now()) @map("published_at") @db.Timestamptz(6)
+  content       String
+  publishedById String?  @map("published_by_id") @db.Uuid
+  publishedAt   DateTime @default(now()) @map("published_at") @db.Timestamptz(6)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
   @@unique([type, locale, version])
   @@index([type, locale, publishedAt])

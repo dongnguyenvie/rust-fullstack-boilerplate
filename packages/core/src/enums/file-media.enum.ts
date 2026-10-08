@@ -23,13 +23,3 @@ export enum FileFeatureType {
   /** APP-15: a screenshot on a support request; never public, image ≤ 5 MB. */
   SUPPORT_SCREENSHOT = 'SUPPORT_SCREENSHOT',
 }
-
-/**
- * `ATTACHED` must never be here: an attached file backs a live profile photo or
- * chat message, so the orphan cleanup deleting its S3 object would break it.
- */
-export const DELETABLE_FILE_STATUSES: readonly FileStatus[] = [
-  FileStatus.PENDING,
-  FileStatus.UPLOADED,
-  FileStatus.DELETED,
-];

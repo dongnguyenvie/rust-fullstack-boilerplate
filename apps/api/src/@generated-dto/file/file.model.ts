@@ -13,8 +13,14 @@ export class File {
   @Field(() => String, { nullable: false })
   ownerUserId!: string;
 
-  @Field(() => String, { nullable: false })
-  key!: string;
+  /**
+   * Logical object key (no S3_KEY_PREFIX; S3Service adds it).
+   */
+  @Field(() => String, {
+    description: 'Logical object key (no S3_KEY_PREFIX; S3Service adds it).',
+    nullable: false,
+  })
+  storageKey!: string;
 
   @Field(() => String, { nullable: false })
   bucket!: string;

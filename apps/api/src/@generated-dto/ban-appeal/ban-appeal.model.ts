@@ -1,6 +1,9 @@
 import { Field } from '@nestjs/graphql';
 import { ObjectType } from '@nestjs/graphql';
 import { ID } from '@nestjs/graphql';
+import { ModerationActionType } from '@modules/moderation/moderation.constants';
+import { Locale } from '@repo/core';
+import { AppealStatus } from '@modules/moderation/moderation.constants';
 import { ModerationAction } from '../moderation-action/moderation-action.model';
 
 @ObjectType()
@@ -18,32 +21,28 @@ export class BanAppeal {
   actionId!: string;
 
   /**
-   * BAN | SUSPEND (copied from the action).
+   * BAN or SUSPEND, copied from the action.
    */
-  @Field(() => String, { description: 'BAN | SUSPEND (copied from the action).', nullable: false })
+  @Field(() => ModerationActionType, {
+    description: 'BAN or SUSPEND, copied from the action.',
+    nullable: false,
+  })
   sanctionType!: string;
 
   @Field(() => String, { nullable: false })
   message!: string;
 
   /**
-   * en | vi: the language the member wrote in, for the outcome mail.
+   * The language the member wrote in, for the outcome mail.
    */
-  @Field(() => String, {
+  @Field(() => Locale, {
     defaultValue: 'en',
-    description: 'en | vi: the language the member wrote in, for the outcome mail.',
+    description: 'The language the member wrote in, for the outcome mail.',
     nullable: false,
   })
   locale!: string;
 
-  /**
-   * PENDING | UPHELD | OVERTURNED
-   */
-  @Field(() => String, {
-    defaultValue: 'PENDING',
-    description: 'PENDING | UPHELD | OVERTURNED',
-    nullable: false,
-  })
+  @Field(() => AppealStatus, { defaultValue: 'PENDING', nullable: false })
   status!: string;
 
   /**
@@ -56,7 +55,7 @@ export class BanAppeal {
   note!: string | null;
 
   @Field(() => String, { nullable: true })
-  decidedBy!: string | null;
+  decidedById!: string | null;
 
   @Field(() => Date, { nullable: true })
   decidedAt!: Date | null;

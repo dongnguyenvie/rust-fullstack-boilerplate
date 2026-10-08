@@ -114,7 +114,7 @@ export function candidatesQuery(input: CandidateQueryInput): Prisma.Sql {
           SELECT 1 FROM boosts b WHERE b.user_id = u.id AND b.starts_at <= now() AND b.ends_at > now()
         ) AS boosted
       FROM users u
-      JOIN discovery_settings ds ON ds.user_id = u.id
+      JOIN discovery_preferences ds ON ds.user_id = u.id
       LEFT JOIN profiles pr ON pr.user_id = u.id
       -- DIS-114, DIS-115: a traveller still entitled to Passport is at their passport city.
       LEFT JOIN passports pp ON pp.user_id = u.id AND EXISTS (

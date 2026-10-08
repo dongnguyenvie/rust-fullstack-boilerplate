@@ -26,7 +26,7 @@ export class Swipe {
     description: 'SUB-39: sent while the swiper was Platinum.',
     nullable: false,
   })
-  priority!: boolean;
+  isPriority!: boolean;
 
   /**
    * SUB-45: where a super like came from; null for other actions.

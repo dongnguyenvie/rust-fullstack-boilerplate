@@ -2,6 +2,7 @@ import { Field } from '@nestjs/graphql';
 import { ObjectType } from '@nestjs/graphql';
 import { ID } from '@nestjs/graphql';
 import { Int } from '@nestjs/graphql';
+import { PhotoModerationStatus } from '@repo/core';
 
 @ObjectType()
 export class Photo {
@@ -14,7 +15,13 @@ export class Photo {
   @Field(() => String, { nullable: false })
   fileId!: string;
 
-  @Field(() => String, { nullable: false })
+  /**
+   * Logical object key (no S3_KEY_PREFIX; S3Service adds it). Copied from the File.
+   */
+  @Field(() => String, {
+    description: 'Logical object key (no S3_KEY_PREFIX; S3Service adds it). Copied from the File.',
+    nullable: false,
+  })
   storageKey!: string;
 
   @Field(() => String, { nullable: false })
@@ -35,14 +42,7 @@ export class Photo {
   @Field(() => Int, { nullable: false })
   sizeBytes!: number;
 
-  /**
-   * PENDING | APPROVED | REJECTED
-   */
-  @Field(() => String, {
-    defaultValue: 'PENDING',
-    description: 'PENDING | APPROVED | REJECTED',
-    nullable: false,
-  })
+  @Field(() => PhotoModerationStatus, { defaultValue: 'PENDING', nullable: false })
   moderationStatus!: string;
 
   @Field(() => String, { nullable: true })

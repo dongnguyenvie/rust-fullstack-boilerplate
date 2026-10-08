@@ -1,14 +1,13 @@
 import { BadRequestException, Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
-import { FileFeatureType, MemberStatus, ModerationErrorCode, DAY_MS, HOUR_MS } from '@repo/core';
+import { FileFeatureType, MemberStatus, ModerationErrorCode, DAY_MS, HOUR_MS, PhotoModerationStatus } from '@repo/core';
 import type { VerificationRequest } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { S3Service } from '@core/s3/s3.service';
 import type { ClientMeta } from '@modules/auth/services/session.service';
 import { FilesService } from '@modules/files/files.service';
 import { PhotosService } from '@modules/photos/photos.service';
-import { PhotoModerationStatus } from '@modules/photos/photos.constants';
 import { isBadgeValid } from '@modules/profiles/profiles.constants';
 import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.events';
 import { AdminAuditService } from '../../admin/admin-audit.service';
@@ -285,7 +284,7 @@ export class VerificationService {
     const decided = await this.prisma.$transaction(async (tx) => {
       const won = await tx.verificationRequest.updateMany({
         where: { id: request.id, status: VerificationStatus.PENDING },
-        data: { status, method, reason: approve ? null : reason, reviewedBy: moderator?.actorId ?? null, decidedAt: now },
+        data: { status, method, reason: approve ? null : reason, reviewedById: moderator?.actorId ?? null, decidedAt: now },
       });
       if (!won.count) throw new ModerationError(ModerationErrorCode.ALREADY_RESOLVED);
       if (approve) {

@@ -1,6 +1,7 @@
 import { Field } from '@nestjs/graphql';
 import { ObjectType } from '@nestjs/graphql';
 import { ID } from '@nestjs/graphql';
+import { MatchEndedReason } from '@modules/matches/matches.constants';
 
 @ObjectType()
 export class Match {
@@ -42,14 +43,13 @@ export class Match {
     description: 'The member who unmatched or blocked; null for deletion and ban.',
     nullable: true,
   })
-  unmatchedBy!: string | null;
+  unmatchedById!: string | null;
 
   /**
-   * unmatch | block | deleted | banned | expired (MAT-2, MAT-62). Never shown to the other member.
+   * MAT-2, MAT-62. Never shown to the other member.
    */
-  @Field(() => String, {
-    description:
-      'unmatch | block | deleted | banned | expired (MAT-2, MAT-62). Never shown to the other member.',
+  @Field(() => MatchEndedReason, {
+    description: 'MAT-2, MAT-62. Never shown to the other member.',
     nullable: true,
   })
   endedReason!: string | null;
@@ -84,6 +84,9 @@ export class Match {
   @Field(() => Date, { description: 'MAT-64: the one extend per match.', nullable: true })
   extendedAt!: Date | null;
 
+  @Field(() => Date, { nullable: false })
+  updatedAt!: Date;
+
   @Field(() => String, { nullable: true })
-  extendedBy!: string | null;
+  extendedById!: string | null;
 }

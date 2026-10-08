@@ -1,6 +1,7 @@
 import { Field } from '@nestjs/graphql';
 import { ObjectType } from '@nestjs/graphql';
 import { ID } from '@nestjs/graphql';
+import { BanEntryKind } from '@modules/moderation/moderation.constants';
 import { ModerationAction } from '../moderation-action/moderation-action.model';
 
 @ObjectType()
@@ -8,10 +9,7 @@ export class BanEntry {
   @Field(() => ID, { nullable: false })
   id!: string;
 
-  /**
-   * EMAIL | PROVIDER_SUBJECT | PHONE
-   */
-  @Field(() => String, { description: 'EMAIL | PROVIDER_SUBJECT | PHONE', nullable: false })
+  @Field(() => BanEntryKind, { nullable: false })
   kind!: string;
 
   @Field(() => String, { nullable: false })

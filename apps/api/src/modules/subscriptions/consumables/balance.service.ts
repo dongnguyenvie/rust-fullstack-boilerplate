@@ -22,7 +22,7 @@ export class BalanceService {
   constructor(private readonly prisma: PrismaService) {}
 
   async balance(userId: string, kind: ConsumableKind, db: Db = this.prisma): Promise<number> {
-    const sum = await db.balanceLedger.aggregate({ where: { userId, kind }, _sum: { delta: true } });
+    const sum = await db.balanceLedgerEntry.aggregate({ where: { userId, kind }, _sum: { delta: true } });
     return Math.max(0, sum._sum.delta ?? 0);
   }
 
@@ -36,7 +36,7 @@ export class BalanceService {
 
   /** The `PURCHASE` entry of a store transaction, if it was credited. */
   findPurchase(store: SubscriptionStore, transactionId: string): Promise<PurchaseEntry | null> {
-    return this.prisma.balanceLedger.findUnique({
+    return this.prisma.balanceLedgerEntry.findUnique({
       where: { reason_store_transactionId: { reason: BalanceReason.PURCHASE, store, transactionId } },
       select: { userId: true, kind: true, delta: true, productId: true },
     }) as Promise<PurchaseEntry | null>;
@@ -56,25 +56,25 @@ export class BalanceService {
   async spend(userId: string, kind: ConsumableKind, ref: string, tx?: Prisma.TransactionClient): Promise<boolean> {
     if (!tx) return this.prisma.$transaction((inner) => this.spend(userId, kind, ref, inner));
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`balance:${userId}:${kind}`}))`;
-    const sum = await tx.balanceLedger.aggregate({ where: { userId, kind }, _sum: { delta: true } });
+    const sum = await tx.balanceLedgerEntry.aggregate({ where: { userId, kind }, _sum: { delta: true } });
     if ((sum._sum.delta ?? 0) <= 0) return false;
-    await tx.balanceLedger.create({ data: { userId, kind, reason: BalanceReason.SPEND, delta: -1, ref } });
+    await tx.balanceLedgerEntry.create({ data: { userId, kind, reason: BalanceReason.SPEND, delta: -1, ref } });
     return true;
   }
 
   /** SUB-45: gives a spent credit back (rewind, failed insert). */
   async restore(userId: string, kind: ConsumableKind, ref: string): Promise<void> {
-    await this.prisma.balanceLedger.create({ data: { userId, kind, reason: BalanceReason.RESTORE, delta: 1, ref } });
+    await this.prisma.balanceLedgerEntry.create({ data: { userId, kind, reason: BalanceReason.RESTORE, delta: 1, ref } });
   }
 
   /** ACC-61 */
   async purge(userId: string): Promise<void> {
-    await this.prisma.balanceLedger.deleteMany({ where: { userId } });
+    await this.prisma.balanceLedgerEntry.deleteMany({ where: { userId } });
   }
 
-  private async insertOnce(data: Prisma.BalanceLedgerUncheckedCreateInput): Promise<boolean> {
+  private async insertOnce(data: Prisma.BalanceLedgerEntryUncheckedCreateInput): Promise<boolean> {
     try {
-      await this.prisma.balanceLedger.create({ data });
+      await this.prisma.balanceLedgerEntry.create({ data });
       return true;
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') return false;

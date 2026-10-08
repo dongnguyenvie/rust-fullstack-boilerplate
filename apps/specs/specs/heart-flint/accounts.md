@@ -168,7 +168,7 @@ Phase: 🔵 Post-MVP (NOL-63).
 | ACC-83 | 5 failed password or TOTP attempts within 15 min lock the admin account for 15 min → `ADMIN_LOCKED`. |
 | ACC-84 | Admin access token: `typ = admin`, TTL 15 min; refresh token absolute TTL 12 h (no sliding). Member tokens are rejected on admin operations and admin tokens on member operations → `UNAUTHENTICATED`. |
 | ACC-85 | Admin roles: `moderator`, `admin`. Every admin sign-in, failed sign-in, TOTP reset and admin creation is written to the audit log. |
-| ACC-86 | Admin authority is RBAC: a role grants a fixed set of `resource:verb` permissions (catalog in `packages/core` `rbac.constant.ts`), and every admin operation checks one permission. The role → permission table is the one in admin.md (Roles and permissions); role and admin management needs `admin:write` (ADM-3). `moderator` is the default role for newly created admins. A `SUPER_ADMIN` privilege flag on the seeded first admin is a break-glass bypass of every permission check. |
+| ACC-86 | Admin authority is RBAC: a role grants a fixed set of `resource:verb` permissions (`ROLE_PERMISSIONS` in `packages/core` `rbac.constant.ts`, the only source; there are no role tables), and every admin operation checks one permission. The role → permission table is the one in admin.md (Roles and permissions); role and admin management needs `admin:write` (ADM-3). `moderator` is the default role for newly created admins. There is no bypass flag: the first admin (`seed:admin`) has the `admin` role like any other. |
 
 ## API contract (auth module)
 

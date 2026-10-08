@@ -2,6 +2,7 @@ import { Field } from '@nestjs/graphql';
 import { ObjectType } from '@nestjs/graphql';
 import { ID } from '@nestjs/graphql';
 import { DevicePlatform } from '@repo/core';
+import { Locale } from '@repo/core';
 
 @ObjectType()
 export class PushToken {
@@ -24,11 +25,11 @@ export class PushToken {
   platform!: string;
 
   /**
-   * en | vi, the member's app language when the token was registered.
+   * The member's app language when the token was registered.
    */
-  @Field(() => String, {
+  @Field(() => Locale, {
     defaultValue: 'en',
-    description: "en | vi, the member's app language when the token was registered.",
+    description: "The member's app language when the token was registered.",
     nullable: false,
   })
   locale!: string;

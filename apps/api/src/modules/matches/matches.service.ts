@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
-import { Entitlement, MatchErrorCode } from '@repo/core';
+import { PaidFeature, MatchErrorCode } from '@repo/core';
 import type { Match, Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { PubSubService } from '@core/graphql/pubsub.service';
@@ -142,10 +142,10 @@ export class MatchesService implements OnModuleInit {
       )
       ON CONFLICT (user_low_id, user_high_id) DO NOTHING
       RETURNING id, user_low_id AS "userLowId", user_high_id AS "userHighId", created_at AS "createdAt",
-        is_super_like AS "isSuperLike", unmatched_at AS "unmatchedAt", unmatched_by AS "unmatchedBy",
+        is_super_like AS "isSuperLike", unmatched_at AS "unmatchedAt", unmatched_by_id AS "unmatchedById",
         ended_reason AS "endedReason",
         seen_by_low_at AS "seenByLowAt", seen_by_high_at AS "seenByHighAt",
-        expires_at AS "expiresAt", extended_at AS "extendedAt", extended_by AS "extendedBy"`;
+        expires_at AS "expiresAt", extended_at AS "extendedAt", extended_by_id AS "extendedById"`;
     const created = inserted.length > 0;
     const match = created ? inserted[0]! : await tx.match.findUnique({ where: { userLowId_userHighId: { userLowId: low, userHighId: high } } });
     if (!match || match.unmatchedAt) return null;
@@ -278,7 +278,7 @@ export class MatchesService implements OnModuleInit {
   /** Members who liked the viewer, still unswiped, active, not blocked, not matched (MAT-25), super likes first then newest. */
   private likers(viewerId: string): Promise<LikerRow[]> {
     return this.prisma.$queryRaw<LikerRow[]>`
-      SELECT s.swiper_id, (s.action = 'SUPER_LIKE') AS is_super, s.priority AS is_priority, s.created_at AS liked_at
+      SELECT s.swiper_id, (s.action = 'SUPER_LIKE') AS is_super, s.is_priority, s.created_at AS liked_at
       FROM swipes s
       JOIN users u ON u.id = s.swiper_id AND u.status = 'ACTIVE' AND u.deleted_at IS NULL
       WHERE s.target_id = ${viewerId}::uuid
@@ -288,7 +288,7 @@ export class MatchesService implements OnModuleInit {
           SELECT 1 FROM matches m
           WHERE m.user_low_id = LEAST(s.swiper_id, ${viewerId}::uuid) AND m.user_high_id = GREATEST(s.swiper_id, ${viewerId}::uuid)
         )
-      ORDER BY (s.action = 'SUPER_LIKE') DESC, s.priority DESC, s.created_at DESC, s.swiper_id DESC
+      ORDER BY (s.action = 'SUPER_LIKE') DESC, s.is_priority DESC, s.created_at DESC, s.swiper_id DESC
       LIMIT ${LIKERS_CAP}`;
   }
 
@@ -297,7 +297,7 @@ export class MatchesService implements OnModuleInit {
    * identity; members with `LIKES_YOU` get real public profiles, paged.
    */
   async likesYou(viewerId: string, first = LIKES_YOU_PAGE_SIZE, after?: string | null): Promise<LikesYouOutput> {
-    const unlocked = await this.entitlements.has(viewerId, Entitlement.LIKES_YOU);
+    const unlocked = await this.entitlements.has(viewerId, PaidFeature.LIKES_YOU);
     const all = await this.likers(viewerId);
     const blocked = await this.blocks.blockedAmong(viewerId, all.map((r) => r.swiper_id));
     const rows = all.filter((r) => !blocked.has(r.swiper_id));
@@ -374,7 +374,7 @@ export class MatchesService implements OnModuleInit {
   async end(match: Match, reason: MatchEndedReason, endedBy: string | null, guard: Prisma.MatchWhereInput = {}): Promise<boolean> {
     const result = await this.prisma.match.updateMany({
       where: { ...guard, id: match.id, unmatchedAt: null },
-      data: { unmatchedAt: new Date(), unmatchedBy: endedBy, endedReason: reason },
+      data: { unmatchedAt: new Date(), unmatchedById: endedBy, endedReason: reason },
     });
     if (!result.count) return false;
     const event: MatchUnmatchedEvent = {

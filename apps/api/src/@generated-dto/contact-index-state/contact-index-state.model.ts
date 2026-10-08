@@ -12,4 +12,7 @@ export class ContactIndexState {
 
   @Field(() => Date, { nullable: false })
   indexedAt!: Date;
+
+  @Field(() => Date, { nullable: false })
+  createdAt!: Date;
 }

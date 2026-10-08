@@ -6,7 +6,6 @@ import { CoreModule } from './modules/@core/core.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { QueueModule } from './modules/@queue/queue.module';
 import { GraphqlModule } from './modules/@core/graphql/graphql.module';
-import { SeedModule } from './modules/@core/seed/seed.module';
 import { AdminModule } from './modules/admin/admin.module';
 import { FilesModule } from './modules/files/files.module';
 import { PhotosModule } from './modules/photos/photos.module';
@@ -34,7 +33,6 @@ import { AppController } from './app.controller';
     QueueModule,
     GraphqlModule,
     // Feature modules
-    SeedModule,
     FilesModule,
     PhotosModule,
     UsersModule,

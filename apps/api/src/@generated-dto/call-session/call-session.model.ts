@@ -1,6 +1,8 @@
 import { Field } from '@nestjs/graphql';
 import { ObjectType } from '@nestjs/graphql';
 import { ID } from '@nestjs/graphql';
+import { CallStatus } from '@modules/chats/calls.constants';
+import { CallEndReason } from '@modules/chats/calls.constants';
 import { Conversation } from '../conversation/conversation.model';
 
 @ObjectType()
@@ -17,22 +19,13 @@ export class CallSession {
   @Field(() => String, { nullable: false })
   calleeId!: string;
 
-  /**
-   * RINGING | ONGOING | ENDED | DECLINED | CANCELLED | MISSED
-   */
-  @Field(() => String, {
-    description: 'RINGING | ONGOING | ENDED | DECLINED | CANCELLED | MISSED',
-    nullable: false,
-  })
+  @Field(() => CallStatus, { nullable: false })
   status!: string;
 
   /**
-   * LOCKED | UNAVAILABLE | DROPPED | TIME_LIMIT, or null for a hang-up
+   * Null for a hang-up.
    */
-  @Field(() => String, {
-    description: 'LOCKED | UNAVAILABLE | DROPPED | TIME_LIMIT, or null for a hang-up',
-    nullable: true,
-  })
+  @Field(() => CallEndReason, { description: 'Null for a hang-up.', nullable: true })
   endReason!: string | null;
 
   @Field(() => String, { nullable: false })
@@ -52,6 +45,9 @@ export class CallSession {
 
   @Field(() => Date, { nullable: true })
   lastAliveAt!: Date | null;
+
+  @Field(() => Date, { nullable: false })
+  updatedAt!: Date;
 
   @Field(() => Conversation, { nullable: false })
   conversation?: Conversation;

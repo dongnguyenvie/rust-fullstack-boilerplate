@@ -20,6 +20,9 @@ export class PromoRedemption {
   @Field(() => Date, { nullable: false })
   redeemedAt!: Date;
 
+  @Field(() => Date, { nullable: false })
+  createdAt!: Date;
+
   @Field(() => PromoCode, { nullable: false })
   promoCode?: PromoCode;
 }

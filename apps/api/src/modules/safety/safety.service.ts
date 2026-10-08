@@ -140,10 +140,10 @@ export class SafetyService {
               context,
               conversationId,
               priority: priorityOf([reason]),
-              lowTrust,
+              isLowTrust: lowTrust,
             },
           });
-      await tx.reportEvidence.create({ data: this.evidence.toCreateData(row.id, snapshot) });
+      await tx.reportSnapshot.create({ data: this.evidence.toCreateData(row.id, snapshot) });
       return { report: row, blockCreated: blocked.count > 0 };
     });
 
@@ -199,7 +199,7 @@ export class SafetyService {
    * (SAF-17) trigger neither.
    */
   private async evaluateAutoHide(report: Report, reason: ReportReason): Promise<void> {
-    if (report.lowTrust) return;
+    if (report.isLowTrust) return;
     if (reason === ReportReason.UNDERAGE) return this.autoHide(report.reportedId, 'underage');
 
     const since = new Date(Date.now() - SAFETY_RULES.autoHideWindowDays * DAY_MS);
@@ -207,7 +207,7 @@ export class SafetyService {
       where: {
         reportedId: report.reportedId,
         status: { in: OPEN_REPORT_STATUSES },
-        lowTrust: false,
+        isLowTrust: false,
         createdAt: { gte: since },
         OR: [{ resolution: null }, { resolution: { not: ReportResolution.NOT_A_VIOLATION } }],
       },

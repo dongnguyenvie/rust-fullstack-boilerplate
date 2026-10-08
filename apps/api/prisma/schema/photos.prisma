@@ -8,6 +8,7 @@ model Photo {
   id               String    @id @default(uuid(7)) @db.Uuid
   userId           String    @map("user_id") @db.Uuid
   fileId           String    @unique @map("file_id") @db.Uuid
+  /// Logical object key (no S3_KEY_PREFIX; S3Service adds it). Copied from the File.
   storageKey       String    @map("storage_key")
   bucket           String
   position         Int
@@ -15,7 +16,7 @@ model Photo {
   height           Int
   contentType      String    @map("content_type")
   sizeBytes        Int       @map("size_bytes")
-  /// PENDING | APPROVED | REJECTED
+  /// @FieldType({ name: 'PhotoModerationStatus', from: '@repo/core', output: true, input: true })
   moderationStatus String    @default("PENDING") @map("moderation_status")
   rejectionReason  String?   @map("rejection_reason")
   moderatedAt      DateTime? @map("moderated_at") @db.Timestamptz(6)
@@ -35,6 +36,7 @@ model ProfileVideo {
   id               String    @id @default(uuid(7)) @db.Uuid
   userId           String    @map("user_id") @db.Uuid
   fileId           String    @unique @map("file_id") @db.Uuid
+  /// Logical object key (no S3_KEY_PREFIX; S3Service adds it). Copied from the File.
   storageKey       String    @map("storage_key")
   bucket           String
   contentType      String    @map("content_type")
@@ -43,7 +45,7 @@ model ProfileVideo {
   durationMs       Int       @map("duration_ms")
   width            Int
   height           Int
-  /// PENDING | APPROVED | REJECTED
+  /// @FieldType({ name: 'PhotoModerationStatus', from: '@repo/core', output: true, input: true })
   moderationStatus String    @default("PENDING") @map("moderation_status")
   rejectionReason  String?   @map("rejection_reason")
   moderatedAt      DateTime? @map("moderated_at") @db.Timestamptz(6)

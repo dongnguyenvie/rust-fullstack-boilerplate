@@ -1,7 +1,12 @@
 import { Field } from '@nestjs/graphql';
 import { ObjectType } from '@nestjs/graphql';
 import { ID } from '@nestjs/graphql';
-import { ReportEvidence } from '../report-evidence/report-evidence.model';
+import { ReportReason } from '@modules/safety/safety.constants';
+import { ReportContext } from '@modules/safety/safety.constants';
+import { ReportStatus } from '@modules/safety/safety.constants';
+import { SafetyPriority } from '@modules/safety/safety.constants';
+import { ReportResolution } from '@modules/safety/safety.constants';
+import { ReportSnapshot } from '../report-snapshot/report-snapshot.model';
 import { ReportCount } from './report-count.output';
 
 @ObjectType()
@@ -15,14 +20,7 @@ export class Report {
   @Field(() => String, { nullable: false })
   reportedId!: string;
 
-  /**
-   * FAKE_PROFILE | INAPPROPRIATE_PHOTOS | INAPPROPRIATE_MESSAGES | HARASSMENT | SPAM_SCAM | UNDERAGE | OFFLINE_BEHAVIOR | OTHER
-   */
-  @Field(() => [String], {
-    description:
-      'FAKE_PROFILE | INAPPROPRIATE_PHOTOS | INAPPROPRIATE_MESSAGES | HARASSMENT | SPAM_SCAM | UNDERAGE | OFFLINE_BEHAVIOR | OTHER',
-    nullable: true,
-  })
+  @Field(() => [ReportReason], { nullable: true })
   reasons!: Array<string>;
 
   /**
@@ -31,29 +29,16 @@ export class Report {
   @Field(() => String, { description: 'Optional note, ≤ 500; required for OTHER.', nullable: true })
   details!: string | null;
 
-  /**
-   * PROFILE | CHAT | MATCH | PAST_CONTACT
-   */
-  @Field(() => String, { description: 'PROFILE | CHAT | MATCH | PAST_CONTACT', nullable: false })
+  @Field(() => ReportContext, { nullable: false })
   context!: string;
 
   @Field(() => String, { nullable: true })
   conversationId!: string | null;
 
-  /**
-   * OPEN | IN_REVIEW | ACTIONED | DISMISSED
-   */
-  @Field(() => String, {
-    defaultValue: 'OPEN',
-    description: 'OPEN | IN_REVIEW | ACTIONED | DISMISSED',
-    nullable: false,
-  })
+  @Field(() => ReportStatus, { defaultValue: 'OPEN', nullable: false })
   status!: string;
 
-  /**
-   * NORMAL | URGENT
-   */
-  @Field(() => String, { defaultValue: 'NORMAL', description: 'NORMAL | URGENT', nullable: false })
+  @Field(() => SafetyPriority, { defaultValue: 'NORMAL', nullable: false })
   priority!: string;
 
   /**
@@ -64,19 +49,16 @@ export class Report {
     description: 'SAF-17: stored but sorted lower and not counted toward auto-hide.',
     nullable: false,
   })
-  lowTrust!: boolean;
+  isLowTrust!: boolean;
 
   /**
-   * NOT_A_VIOLATION | NO_ACTION | WARN | SUSPEND | BAN | RESTORE, set by moderation.
+   * Set by moderation.
    */
-  @Field(() => String, {
-    description: 'NOT_A_VIOLATION | NO_ACTION | WARN | SUSPEND | BAN | RESTORE, set by moderation.',
-    nullable: true,
-  })
+  @Field(() => ReportResolution, { description: 'Set by moderation.', nullable: true })
   resolution!: string | null;
 
   @Field(() => String, { nullable: true })
-  resolvedBy!: string | null;
+  resolvedById!: string | null;
 
   @Field(() => Date, { nullable: true })
   resolvedAt!: Date | null;
@@ -87,8 +69,8 @@ export class Report {
   @Field(() => Date, { nullable: false })
   updatedAt!: Date;
 
-  @Field(() => [ReportEvidence], { nullable: true })
-  evidence?: Array<ReportEvidence>;
+  @Field(() => [ReportSnapshot], { nullable: true })
+  evidence?: Array<ReportSnapshot>;
 
   @Field(() => ReportCount, { nullable: false })
   _count?: ReportCount;

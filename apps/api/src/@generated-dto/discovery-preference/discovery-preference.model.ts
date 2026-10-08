@@ -4,7 +4,7 @@ import { ID } from '@nestjs/graphql';
 import { Int } from '@nestjs/graphql';
 
 @ObjectType()
-export class DiscoverySettings {
+export class DiscoveryPreference {
   @Field(() => ID, { nullable: false })
   userId!: string;
 

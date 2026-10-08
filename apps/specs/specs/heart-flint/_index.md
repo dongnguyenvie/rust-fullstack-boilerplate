@@ -96,7 +96,7 @@ and the spec is the one to fix.
 | **Block** | One member hiding another permanently, in both directions. |
 | **Report** | A member flagging another member to moderators, with a reason. Also blocks. |
 | **Tier** | A member's plan: `FREE`, `PLUS`, `GOLD` or `PLATINUM` (`SubscriptionTier`). The list and each tier's quotas are defined once in [SUB-2](/specs/heart-flint/subscriptions#entitlements). |
-| **Entitlement** | A capability a tier grants, e.g. `UNLIMITED_LIKES`, `REWIND`, `EXTRA_SUPER_LIKES`, `LIKES_YOU` (`Entitlement`, mapped per tier by `TIER_ENTITLEMENTS`). Granted only by the server after a verified store receipt. |
+| **Entitlement** | A capability a tier grants, e.g. `UNLIMITED_LIKES`, `REWIND`, `EXTRA_SUPER_LIKES`, `LIKES_YOU` (`PaidFeature` in `@repo/core`, mapped per tier by `TIER_ENTITLEMENTS`; the Prisma `Entitlement` model is the plan granted to a member). Granted only by the server after a verified store receipt. |
 | **Likes you** | The list of members who liked or super liked me and whom I have not swiped yet. |
 | **Rolling window** | A period measured back from "now", not reset at midnight (e.g. "last 12 h"). |
 
@@ -208,7 +208,7 @@ obey. Where a feature spec gives more detail, it cites the principle rule.
 ## Shared constants
 
 Each value is exported once from `packages/core` (`@repo/core`, files
-`src/enums/*.enum.ts`); API, web and mobile import it instead of re-declaring the
+`src/constants/<domain>.constant.ts`, ENG-130); API, web and mobile import it instead of re-declaring the
 number. Admin-tunable values live in app config; the number here is the default.
 When a value changes, change the core export and this table in the same commit.
 

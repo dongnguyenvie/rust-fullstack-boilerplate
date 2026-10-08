@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Entitlement, EntitlementStatus, QuotaKind, SubscriptionTier, TIER_ENTITLEMENTS, TIER_QUOTAS, TIER_RANK } from '@repo/core';
+import { PaidFeature, EntitlementStatus, QuotaKind, SubscriptionTier, TIER_ENTITLEMENTS, TIER_QUOTAS, TIER_RANK } from '@repo/core';
 import { CacheService } from '@core/cache/cache.service';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { ENTITLEMENT_CACHE } from '../subscriptions.constants';
@@ -12,7 +12,7 @@ export const ENTITLEMENT_SERVICE = Symbol('ENTITLEMENT_SERVICE');
 
 export interface EntitlementService {
   planOf(userId: string): Promise<SubscriptionTier>;
-  has(userId: string, entitlement: Entitlement): Promise<boolean>;
+  has(userId: string, entitlement: PaidFeature): Promise<boolean>;
   /** Allowance for the member's plan; `null` = unlimited. */
   quota(userId: string, kind: QuotaKind): Promise<number | null>;
 }
@@ -51,7 +51,7 @@ export class SubscriptionEntitlementService implements EntitlementService {
     return this.cache.invalidateByTags(ENTITLEMENT_CACHE.tag(userId));
   }
 
-  async has(userId: string, entitlement: Entitlement): Promise<boolean> {
+  async has(userId: string, entitlement: PaidFeature): Promise<boolean> {
     return TIER_ENTITLEMENTS[await this.planOf(userId)].includes(entitlement);
   }
 

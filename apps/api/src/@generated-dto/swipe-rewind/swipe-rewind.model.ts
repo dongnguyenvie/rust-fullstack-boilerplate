@@ -25,4 +25,7 @@ export class SwipeRewind {
 
   @Field(() => Date, { nullable: false })
   undoneAt!: Date;
+
+  @Field(() => Date, { nullable: false })
+  createdAt!: Date;
 }

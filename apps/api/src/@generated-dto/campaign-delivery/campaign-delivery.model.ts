@@ -1,6 +1,8 @@
 import { Field } from '@nestjs/graphql';
 import { ObjectType } from '@nestjs/graphql';
 import { ID } from '@nestjs/graphql';
+import { Locale } from '@repo/core';
+import { CampaignDeliveryStatus } from '@modules/notifications/marketing/marketing.constants';
 import { Campaign } from '../campaign/campaign.model';
 
 @ObjectType()
@@ -14,17 +16,10 @@ export class CampaignDelivery {
   @Field(() => String, { nullable: false })
   userId!: string;
 
-  @Field(() => String, { defaultValue: 'en', nullable: false })
+  @Field(() => Locale, { defaultValue: 'en', nullable: false })
   locale!: string;
 
-  /**
-   * QUEUED | SENT | SKIPPED | FAILED
-   */
-  @Field(() => String, {
-    defaultValue: 'QUEUED',
-    description: 'QUEUED | SENT | SKIPPED | FAILED',
-    nullable: false,
-  })
+  @Field(() => CampaignDeliveryStatus, { defaultValue: 'QUEUED', nullable: false })
   status!: string;
 
   @Field(() => String, { nullable: true })

@@ -48,9 +48,9 @@ export class AccountPurgeJob {
     await this.dataExport.deleteAllFor(userId);
 
     // Storage first: once the rows are gone nothing points at the objects any more.
-    const files = await this.prisma.file.findMany({ where: { ownerUserId: userId }, select: { id: true, key: true, bucket: true } });
+    const files = await this.prisma.file.findMany({ where: { ownerUserId: userId }, select: { id: true, storageKey: true, bucket: true } });
     for (const file of files) {
-      await this.s3.deleteObject(file.key, file.bucket);
+      await this.s3.deleteObject(file.storageKey, file.bucket);
     }
     // Derived blurred copies hold no File row; their keys come from the member's photo ids.
     const photos = await this.prisma.photo.findMany({ where: { userId }, select: { id: true } });

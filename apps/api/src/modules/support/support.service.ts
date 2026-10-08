@@ -140,7 +140,7 @@ export class SupportService {
     const row = await this.prisma.$transaction(async (tx) => {
       const updated = await tx.supportRequest.update({
         where: { id: input.id },
-        data: { status: SupportRequestStatus.CLOSED, adminNote: note ?? existing.adminNote, closedBy: actorId, closedAt: new Date() },
+        data: { status: SupportRequestStatus.CLOSED, adminNote: note ?? existing.adminNote, closedById: actorId, closedAt: new Date() },
       });
       await this.audit.record(
         {
@@ -165,8 +165,8 @@ export class SupportService {
   /** APP-20b: null when there is none or the account purge removed it. */
   private async attachmentUrl(row: SupportRow): Promise<string | null> {
     if (!row.attachmentFileId) return null;
-    const file = await this.prisma.file.findUnique({ where: { id: row.attachmentFileId }, select: { key: true, bucket: true } });
-    return file ? this.files.getReadUrl(file.key, file.bucket, false, ATTACHMENT_URL_TTL_S) : null;
+    const file = await this.prisma.file.findUnique({ where: { id: row.attachmentFileId }, select: { storageKey: true, bucket: true } });
+    return file ? this.files.getReadUrl(file.storageKey, file.bucket, false, ATTACHMENT_URL_TTL_S) : null;
   }
 
   /** The address to write back to: the one typed on the form, else the member's account email. */

@@ -3,7 +3,8 @@
 model File {
   id           String   @id @default(uuid(7)) @db.Uuid
   ownerUserId  String   @map("owner_user_id") @db.Uuid
-  key          String
+  /// Logical object key (no S3_KEY_PREFIX; S3Service adds it).
+  storageKey   String   @map("storage_key")
   bucket       String
   originalName String   @map("original_name")
   contentType  String   @map("content_type")
@@ -18,7 +19,7 @@ model File {
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  @@unique([bucket, key])
+  @@unique([bucket, storageKey])
   @@index([ownerUserId, status])
   @@index([status, createdAt])
   @@map("files")

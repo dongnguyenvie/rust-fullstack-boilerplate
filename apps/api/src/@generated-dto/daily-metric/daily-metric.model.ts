@@ -1,6 +1,7 @@
 import { Field } from '@nestjs/graphql';
 import { ObjectType } from '@nestjs/graphql';
 import { ID } from '@nestjs/graphql';
+import { AdminMetric } from '@modules/admin/admin-metrics.constants';
 import { GraphQLJSON } from 'graphql-type-json';
 import { Float } from '@nestjs/graphql';
 
@@ -21,7 +22,7 @@ export class DailyMetric {
   /**
    * AdminMetric value, e.g. `DAU`, `REVENUE`.
    */
-  @Field(() => String, { description: 'AdminMetric value, e.g. `DAU`, `REVENUE`.', nullable: false })
+  @Field(() => AdminMetric, { description: 'AdminMetric value, e.g. `DAU`, `REVENUE`.', nullable: false })
   metric!: string;
 
   /**
@@ -57,4 +58,7 @@ export class DailyMetric {
 
   @Field(() => Date, { nullable: false })
   computedAt!: Date;
+
+  @Field(() => Date, { nullable: false })
+  createdAt!: Date;
 }

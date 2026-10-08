@@ -1,6 +1,7 @@
 import { Field } from '@nestjs/graphql';
 import { ObjectType } from '@nestjs/graphql';
 import { ID } from '@nestjs/graphql';
+import { MarketingConsentSource } from '@modules/notifications/marketing/marketing.constants';
 
 @ObjectType()
 export class EmailSuppression {
@@ -8,9 +9,9 @@ export class EmailSuppression {
   emailHash!: string;
 
   /**
-   * BOUNCE | COMPLAINT
+   * BOUNCE or COMPLAINT.
    */
-  @Field(() => String, { description: 'BOUNCE | COMPLAINT', nullable: false })
+  @Field(() => MarketingConsentSource, { description: 'BOUNCE or COMPLAINT.', nullable: false })
   reason!: string;
 
   @Field(() => Date, { nullable: false })

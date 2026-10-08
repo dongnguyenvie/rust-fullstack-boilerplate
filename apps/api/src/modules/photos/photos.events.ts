@@ -1,4 +1,4 @@
-import { PhotoModerationStatus } from './photos.constants';
+
 
 /** Domain events emitted by the photos module. */
 export const PHOTO_EVENTS = {
@@ -25,4 +25,5 @@ export interface VideoUploadedEvent {
   userId: string;
   storageKey: string;
   bucket: string;
-}
+}import { PhotoModerationStatus } from '@repo/core';
+

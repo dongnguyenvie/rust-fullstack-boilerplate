@@ -109,8 +109,8 @@ export class AppConfigService {
     const row = await this.prisma.$transaction(async (tx) => {
       const updated = await tx.appConfig.upsert({
         where: { id: APP_CONFIG_ROW_ID },
-        create: { id: APP_CONFIG_ROW_ID, ...data, updatedBy: actorId },
-        update: { ...data, updatedBy: actorId },
+        create: { id: APP_CONFIG_ROW_ID, ...data, updatedById: actorId },
+        update: { ...data, updatedById: actorId },
       });
       await this.audit.record(
         {

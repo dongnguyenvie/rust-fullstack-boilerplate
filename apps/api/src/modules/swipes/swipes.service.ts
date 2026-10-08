@@ -1,10 +1,9 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
-import { ConsumableKind, dayjs, Entitlement, MemberStatus, QuotaKind, SENT_LIKES_DAYS, SuperLikeSource, SwipeAction, SwipeErrorCode } from '@repo/core';
+import { ConsumableKind, dayjs, PaidFeature, MemberStatus, QuotaKind, SENT_LIKES_DAYS, SuperLikeSource, SwipeAction, SwipeErrorCode, PhotoModerationStatus } from '@repo/core';
 import type { Prisma, Swipe } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { MIN_APPROVED_PHOTOS } from '@modules/discovery';
-import { PhotoModerationStatus } from '@modules/photos';
 import { BLOCK_CHECKER, type BlockChecker, ProfilesService } from '@modules/profiles';
 import { BalanceService } from '@modules/subscriptions/consumables/balance.service';
 import { isUniqueViolation } from '@modules/@shared/utils/unique-violation.util';
@@ -74,7 +73,7 @@ export class SwipesService {
     try {
       ({ swipe, match } = await this.prisma.$transaction(async (tx) => {
         await lockSwiper(tx, userId);
-        const row = await tx.swipe.create({ data: { swiperId: userId, targetId, action, priority, superLikeSource, createdAt: now } });
+        const row = await tx.swipe.create({ data: { swiperId: userId, targetId, action, isPriority: priority, superLikeSource, createdAt: now } });
         const made = POSITIVE.includes(action) ? await this.matcher.onPositiveSwipe(tx, row) : null;
         return { swipe: row, match: made };
       }));
@@ -99,8 +98,8 @@ export class SwipesService {
   /** DIS-50..55: undo the member's most recent swipe. */
   async rewind(userId: string): Promise<RewindResult> {
     const swiper = await this.swiper(userId);
-    if (!(await this.entitlements.has(userId, Entitlement.REWIND))) {
-      throw new SwipeError(SwipeErrorCode.ENTITLEMENT_REQUIRED, { entitlement: Entitlement.REWIND });
+    if (!(await this.entitlements.has(userId, PaidFeature.REWIND))) {
+      throw new SwipeError(SwipeErrorCode.ENTITLEMENT_REQUIRED, { entitlement: PaidFeature.REWIND });
     }
 
     const swipe = await this.prisma.$transaction(async (tx) => {
@@ -175,7 +174,7 @@ export class SwipesService {
       throw new SwipeError(SwipeErrorCode.RATE_LIMITED, { resetsAt: botResetsAt, retryAfterSeconds: secondsUntil(botResetsAt, now) });
     }
     // SUB-39: stored on the swipe, so a lapsed plan does not change past likes.
-    const priority = await this.entitlements.has(userId, Entitlement.PRIORITY_LIKES);
+    const priority = await this.entitlements.has(userId, PaidFeature.PRIORITY_LIKES);
 
     if (action === SwipeAction.LIKE) {
       const limit = await this.entitlements.quota(userId, QuotaKind.LIKES);
@@ -221,8 +220,8 @@ export class SwipesService {
 
   /** SUB-40: likes the member sent in the last 7 days that are still waiting for an answer. */
   async sentLikes(userId: string, first = 20, after?: string | null): Promise<SentLikesOutput> {
-    if (!(await this.entitlements.has(userId, Entitlement.SENT_LIKES))) {
-      throw new SwipeError(SwipeErrorCode.ENTITLEMENT_REQUIRED, { entitlement: Entitlement.SENT_LIKES });
+    if (!(await this.entitlements.has(userId, PaidFeature.SENT_LIKES))) {
+      throw new SwipeError(SwipeErrorCode.ENTITLEMENT_REQUIRED, { entitlement: PaidFeature.SENT_LIKES });
     }
     const size = Math.min(Math.max(Math.trunc(first) || 20, 1), 50);
     const cursor = decodeSentCursor(after);
@@ -264,7 +263,7 @@ export class SwipesService {
     const [likeLimit, superLimit, rewindPlan] = await Promise.all([
       this.entitlements.quota(swiper.id, QuotaKind.LIKES),
       this.entitlements.quota(swiper.id, QuotaKind.SUPER_LIKES),
-      this.entitlements.has(swiper.id, Entitlement.REWIND),
+      this.entitlements.has(swiper.id, PaidFeature.REWIND),
     ]);
     const [likes, superUsed, superBalance, rewindable] = await Promise.all([
       likeLimit === null ? null : this.allowance.likeWindow(swiper.id, now),

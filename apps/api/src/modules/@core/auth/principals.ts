@@ -13,8 +13,6 @@ export interface StaffPrincipal {
   role: RoleName;
   sessionId: string;
   permissions: PermissionKey[];
-  privileges: number[];
-  roleIds: string[];
   /** Temporary password still in use: only `ADMIN_PASSWORD_CHANGE_OPERATIONS` are allowed (ADM-20). */
   mustChangePassword: boolean;
 }

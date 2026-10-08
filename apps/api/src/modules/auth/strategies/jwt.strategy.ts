@@ -7,8 +7,6 @@ import { AdminAuthService } from '../../admin/admin-auth.service';
 export interface JwtPayload {
   sub: string;
   email: string;
-  privileges: number[];
-  roleIds: string[];
   /** `admin` on admin tokens; member tokens (`member`) never authorise admin operations (ADM-1). */
   typ?: string;
   /** Admin session id. */

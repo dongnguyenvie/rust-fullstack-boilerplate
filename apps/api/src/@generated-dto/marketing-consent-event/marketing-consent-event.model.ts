@@ -1,6 +1,7 @@
 import { Field } from '@nestjs/graphql';
 import { ObjectType } from '@nestjs/graphql';
 import { ID } from '@nestjs/graphql';
+import { MarketingConsentSource } from '@modules/notifications/marketing/marketing.constants';
 
 @ObjectType()
 export class MarketingConsentEvent {
@@ -13,7 +14,7 @@ export class MarketingConsentEvent {
   @Field(() => Boolean, { nullable: false })
   optIn!: boolean;
 
-  @Field(() => String, { nullable: false })
+  @Field(() => MarketingConsentSource, { nullable: false })
   source!: string;
 
   @Field(() => String, { nullable: true })

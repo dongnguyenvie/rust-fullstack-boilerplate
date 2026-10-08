@@ -1,10 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import { AppConfigErrorCode } from '@repo/core';
+import { AppConfigErrorCode, LegalDocumentType } from '@repo/core';
 import { CacheService } from '@core/cache/cache.service';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { AdminAuditService } from '../admin/admin-audit.service';
 import { AdminAuditAction, AdminAuditEntity } from '../admin/admin-audit-vocabulary';
-import { DEFAULT_LEGAL_LOCALE, LegalDocumentType, LegalLocale, UNPUBLISHED_LEGAL_VERSION } from './app-config.constants';
+import { DEFAULT_LEGAL_LOCALE, LegalLocale, UNPUBLISHED_LEGAL_VERSION } from './app-config.constants';
+
 import { AppConfigError } from './app-config.errors';
 import type { LegalDocumentModel, LegalDocumentVersionOutput, PublishLegalDocumentInput } from './dtos/legal-document.dto';
 
@@ -64,7 +65,7 @@ export class LegalDocumentsService {
 
     const row = await this.prisma.$transaction(async (tx) => {
       const created = await tx.legalDocument.create({
-        data: { type: input.type, locale: input.locale, version: input.version, content: input.content, publishedBy: actorId },
+        data: { type: input.type, locale: input.locale, version: input.version, content: input.content, publishedById: actorId },
       });
       await this.audit.record(
         {

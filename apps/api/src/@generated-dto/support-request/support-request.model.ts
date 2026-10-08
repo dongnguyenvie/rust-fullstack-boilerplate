@@ -1,6 +1,10 @@
 import { Field } from '@nestjs/graphql';
 import { ObjectType } from '@nestjs/graphql';
 import { ID } from '@nestjs/graphql';
+import { SupportCategory } from '@modules/support/support.constants';
+import { DevicePlatform } from '@repo/core';
+import { Locale } from '@repo/core';
+import { SupportRequestStatus } from '@modules/support/support.constants';
 
 @ObjectType()
 export class SupportRequest {
@@ -13,13 +17,7 @@ export class SupportRequest {
   @Field(() => String, { nullable: true })
   email!: string | null;
 
-  /**
-   * ACCOUNT | BILLING | SAFETY | BUG | FEEDBACK | OTHER
-   */
-  @Field(() => String, {
-    description: 'ACCOUNT | BILLING | SAFETY | BUG | FEEDBACK | OTHER',
-    nullable: false,
-  })
+  @Field(() => SupportCategory, { nullable: false })
   category!: string;
 
   @Field(() => String, { nullable: false })
@@ -28,10 +26,10 @@ export class SupportRequest {
   @Field(() => String, { nullable: true })
   appVersion!: string | null;
 
-  @Field(() => String, { nullable: true })
+  @Field(() => DevicePlatform, { nullable: true })
   platform!: string | null;
 
-  @Field(() => String, { nullable: true })
+  @Field(() => Locale, { nullable: true })
   locale!: string | null;
 
   /**
@@ -44,17 +42,14 @@ export class SupportRequest {
   })
   attachmentFileId!: string | null;
 
-  /**
-   * OPEN | CLOSED
-   */
-  @Field(() => String, { defaultValue: 'OPEN', description: 'OPEN | CLOSED', nullable: false })
+  @Field(() => SupportRequestStatus, { defaultValue: 'OPEN', nullable: false })
   status!: string;
 
   @Field(() => String, { nullable: true })
   adminNote!: string | null;
 
   @Field(() => String, { nullable: true })
-  closedBy!: string | null;
+  closedById!: string | null;
 
   @Field(() => Date, { nullable: true })
   closedAt!: Date | null;

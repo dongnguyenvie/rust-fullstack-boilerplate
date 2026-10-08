@@ -111,7 +111,7 @@ This spec adds only the moderation side:
 
 ## API
 
-Module `safety`. Schema `safety.prisma`: `blocks`, `contact_blocks`, `contact_identity_hashes`, `contact_index_states`, `reports`, `report_evidence`, `user_flags`, `offensive_send_confirmations` (CHA-65).
+Module `safety`. Schema `safety.prisma`: `blocks`, `contact_blocks`, `contact_identity_hashes`, `contact_index_states`, `reports`, `report_snapshots`, `user_flags`, `offensive_send_confirmations` (CHA-65).
 
 | Operation | Notes |
 |---|---|
@@ -128,7 +128,7 @@ Implementation rules not stated above:
 | ID | Rule |
 |---|---|
 | SAF-33 | The report row, its evidence and the block are written in one transaction; ending the match follows right after commit (the block is already visible to every check, so nothing can slip through in between). |
-| SAF-34 | Evidence (`report_evidence`) is a snapshot taken before the block: profile text (first name, bio, job, company, school) and every non-deleted photo, plus the last 50 messages when there is a conversation (unsent ones included with their content and `unsentAt`, GIFs with their URLs, voice notes with their audio copied like photos; CHA-93). Each photo is **copied** in object storage under `evidence/<uuid>/…`, so a photo deletion, the CHA-27 purge or the ACC-61 purge cannot remove it; a failed copy keeps the original key with `copied: false`. A repeat report merged by SAF-11 adds a new snapshot row. A snapshot whose conversation was already purged says `purged: true`. |
+| SAF-34 | Evidence (`report_snapshots`) is a snapshot taken before the block: profile text (first name, bio, job, company, school) and every non-deleted photo, plus the last 50 messages when there is a conversation (unsent ones included with their content and `unsentAt`, GIFs with their URLs, voice notes with their audio copied like photos; CHA-93). Each photo is **copied** in object storage under `evidence/<uuid>/…`, so a photo deletion, the CHA-27 purge or the ACC-61 purge cannot remove it; a failed copy keeps the original key with `copied: false`. A repeat report merged by SAF-11 adds a new snapshot row. A snapshot whose conversation was already purged says `purged: true`. |
 | SAF-35 | Queue priority is stored on the report (`NORMAL \| URGENT`): `URGENT` for `UNDERAGE` and `HARASSMENT`, and for every open report on a member once they are auto-hidden. |
 | SAF-36 | Low-trust reports (SAF-17) are marked `low_trust` at filing time. They neither count toward SAF-18 nor trigger the SAF-16 underage hide (so the hide cannot be used as a weapon by a reporter moderators keep dismissing). |
 | SAF-37 | Auto-hide sets `ACTIVE` → `HIDDEN`. A member who is `PAUSED` at that moment stays paused; the open `AUTO_HIDDEN` flag keeps them out of every deck even after they unpause. Moderation lifts it with `SafetyService.liftAutoHide` (`HIDDEN` → `ACTIVE`, flag resolved). |

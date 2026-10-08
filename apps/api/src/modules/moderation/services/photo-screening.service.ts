@@ -5,7 +5,7 @@ import type { IAppConfig } from '@core/config/configuration';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import type { Queue } from 'bullmq';
-import { ModerationErrorCode, DAY_MS, HOUR_MS } from '@repo/core';
+import { ModerationErrorCode, DAY_MS, HOUR_MS, PhotoModerationStatus } from '@repo/core';
 import type { PhotoReview, Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { S3Service } from '@core/s3/s3.service';
@@ -15,7 +15,6 @@ import type { ClientMeta } from '@modules/auth/services/session.service';
 import { CHAT_EVENTS, type ChatPhotoPendingEvent } from '@modules/chats/chats.events';
 import { ChatsService } from '@modules/chats/chats.service';
 import { dHash, hammingDistance, normalizeOriginal, screeningJpeg } from '@modules/photos/photo-image';
-import { PhotoModerationStatus } from '@modules/photos/photos.constants';
 import {
   PHOTO_EVENTS,
   VIDEO_EVENTS,
@@ -498,7 +497,7 @@ export class PhotoScreeningService {
           ...screening,
           status: outcome.status,
           reason: outcome.reason ?? (outcome.status === PhotoReviewStatus.APPROVED ? null : review.reason),
-          ...(moderator ? { reviewedBy: moderator.actorId, reviewedAt: now } : {}),
+          ...(moderator ? { reviewedById: moderator.actorId, reviewedAt: now } : {}),
         },
       });
       let before: string | null = null;
@@ -570,7 +569,7 @@ export class PhotoScreeningService {
       where: {
         userId,
         status: PhotoReviewStatus.REJECTED,
-        reviewedBy: null,
+        reviewedById: null,
         updatedAt: { gte: new Date(Date.now() - MODERATION_RULES.autoRejectionsWindowH * HOUR_MS) },
       },
     });
@@ -586,7 +585,7 @@ export class PhotoScreeningService {
     if (review.heldKey) return;
     const heldKey = storageKeys.heldRejection(review.id);
     await this.s3.copyObject(review.storageKey, review.bucket, heldKey, review.bucket);
-    await this.prisma.photoReview.update({ where: { id: review.id }, data: { heldKey } });
+    await this.prisma.photoReview.update({ where: { id: review.id }, data: { heldKey, heldBucket: review.bucket } });
   }
 
   /**
@@ -606,7 +605,7 @@ export class PhotoScreeningService {
       let purged = 0;
       for (const row of rows) {
         try {
-          if (row.heldKey) await this.s3.deleteObject(row.heldKey, row.bucket);
+          if (row.heldKey) await this.s3.deleteObject(row.heldKey, row.heldBucket ?? row.bucket);
           if (row.kind === PhotoReviewKind.PROFILE && row.photoId) await this.photos.removeRejected(row.photoId);
           if (row.kind === PhotoReviewKind.VIDEO && row.videoId) await this.videos.removeRejected(row.videoId);
           await this.prisma.photoReview.update({ where: { id: row.id }, data: { purgedAt: new Date() } });
@@ -639,7 +638,7 @@ export class PhotoScreeningService {
   ): Promise<PhotoQueueItem> {
     const { url } = await this.s3.createPresignedDownloadUrl({
       key: row.heldKey ?? row.storageKey,
-      bucket: row.bucket,
+      bucket: row.heldKey ? (row.heldBucket ?? row.bucket) : row.bucket,
       expiresIn: MODERATION_RULES.imageUrlTtlS,
     });
     return {
@@ -658,7 +657,7 @@ export class PhotoScreeningService {
       faceCount: row.faceCount,
       imageUrl: url,
       ownerRejections,
-      reviewedBy: row.reviewedBy,
+      reviewedBy: row.reviewedById,
       reviewedAt: row.reviewedAt,
       createdAt: row.createdAt,
       claim,

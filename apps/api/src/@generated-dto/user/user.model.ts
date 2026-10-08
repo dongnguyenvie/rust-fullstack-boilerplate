@@ -1,14 +1,11 @@
 import { Field } from '@nestjs/graphql';
 import { ObjectType } from '@nestjs/graphql';
 import { ID } from '@nestjs/graphql';
-import { HideField } from '@nestjs/graphql';
-import { Int } from '@nestjs/graphql';
 import { MemberStatus } from '@repo/core';
 import { Gender } from '@repo/core';
 import { Float } from '@nestjs/graphql';
-import { TwoFactorMethod } from '@repo/core';
-import { UserRole } from '../user-role/user-role.model';
-import { TwoFactorChallenge } from '../two-factor-challenge/two-factor-challenge.model';
+import { HideField } from '@nestjs/graphql';
+import { Locale } from '@repo/core';
 import { Identity } from '../identity/identity.model';
 import { Session } from '../session/session.model';
 import { Consent } from '../consent/consent.model';
@@ -26,16 +23,14 @@ export class User {
   phone!: string | null;
 
   /**
-   * Staff only: members sign in with OTP or Google / Apple and have no password.
+   * Display name from the social provider at sign-up (Google / Apple), before onboarding sets `firstName`.
    */
-  @HideField()
-  password!: string | null;
-
-  @Field(() => String, { nullable: true })
+  @Field(() => String, {
+    description:
+      'Display name from the social provider at sign-up (Google / Apple), before onboarding sets `firstName`.',
+    nullable: true,
+  })
   name!: string | null;
-
-  @Field(() => [Int], { nullable: true })
-  privileges!: Array<number>;
 
   @Field(() => Boolean, { defaultValue: true, nullable: false })
   isActive!: boolean;
@@ -109,9 +104,9 @@ export class User {
   timeZone!: string;
 
   /**
-   * en | vi (SUMMARY decision 4).
+   * SUMMARY decision 4.
    */
-  @Field(() => String, { defaultValue: 'en', description: 'en | vi (SUMMARY decision 4).', nullable: false })
+  @Field(() => Locale, { defaultValue: 'en', description: 'SUMMARY decision 4.', nullable: false })
   locale!: string;
 
   @Field(() => Date, { nullable: true })
@@ -153,24 +148,6 @@ export class User {
     nullable: false,
   })
   isDemo!: boolean;
-
-  @Field(() => Boolean, { defaultValue: false, nullable: false })
-  twoFactorEnabled!: boolean;
-
-  @Field(() => TwoFactorMethod, { nullable: true })
-  twoFactorMethod!: string | null;
-
-  @HideField()
-  twoFactorSecret!: string | null;
-
-  @Field(() => Date, { nullable: true })
-  twoFactorEnabledAt!: Date | null;
-
-  @Field(() => [UserRole], { nullable: true })
-  userRoles?: Array<UserRole>;
-
-  @Field(() => [TwoFactorChallenge], { nullable: true })
-  twoFactorChallenges?: Array<TwoFactorChallenge>;
 
   @Field(() => [Identity], { nullable: true })
   identities?: Array<Identity>;

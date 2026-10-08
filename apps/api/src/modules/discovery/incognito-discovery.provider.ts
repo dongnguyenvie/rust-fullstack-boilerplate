@@ -1,5 +1,5 @@
 import { Inject, Injectable, OnModuleInit } from '@nestjs/common';
-import { Entitlement, SwipeAction } from '@repo/core';
+import { PaidFeature, SwipeAction } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { ENTITLEMENT_SERVICE, type EntitlementService } from '@modules/subscriptions/entitlements';
 import { DiscoveryExclusions, type DiscoveryExclusionProvider } from './discovery-exclusion.provider';
@@ -32,7 +32,7 @@ export class IncognitoDiscoveryProvider implements DiscoveryExclusionProvider, O
           WHERE s.swiper_id = p.user_id AND s.target_id = ${viewerId}::uuid AND s.action = ANY(${likes}::text[])
         )`;
     const ids = rows.map((r) => r.user_id);
-    const entitled = await Promise.all(ids.map((id) => this.entitlements.has(id, Entitlement.INCOGNITO)));
+    const entitled = await Promise.all(ids.map((id) => this.entitlements.has(id, PaidFeature.INCOGNITO)));
     return ids.filter((_, i) => entitled[i]);
   }
 }

@@ -14,6 +14,7 @@ import {
   LikesGridSkeleton,
   UpsellSheet,
   useLikesYou,
+  type LikeAction,
   type LikeCard,
 } from '@/features/matches';
 import { errorMessage } from '@/lib/graphql';
@@ -35,7 +36,7 @@ export default function LikesYouScreen() {
     }, [likes.refresh]),
   );
 
-  async function swipe(card: LikeCard, action: 'LIKE' | 'PASS') {
+  async function swipe(card: LikeCard, action: LikeAction) {
     setOpened(null);
     const result = await likes.swipe(card, action);
     if (!result.ok && result.error.code !== 'ALREADY_SWIPED' && result.error.code !== 'NOT_FOUND') toast.show(errorMessage(t, 'discover', result.error));

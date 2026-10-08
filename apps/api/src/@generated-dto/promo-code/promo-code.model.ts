@@ -36,13 +36,13 @@ export class PromoCode {
   expiresAt!: Date | null;
 
   @Field(() => Boolean, { defaultValue: true, nullable: false })
-  active!: boolean;
+  isActive!: boolean;
 
   @Field(() => String, { nullable: true })
   note!: string | null;
 
   @Field(() => String, { nullable: true })
-  createdBy!: string | null;
+  createdById!: string | null;
 
   @Field(() => Date, { nullable: false })
   createdAt!: Date;

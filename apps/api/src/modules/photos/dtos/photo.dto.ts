@@ -1,6 +1,7 @@
+import { PhotoModerationStatus } from '@repo/core';
 import { Field, ID, Int, ObjectType } from '@nestjs/graphql';
 import { createDataOutput } from '@modules/@shared/dtos/data-output.factory';
-import { PhotoModerationStatus } from '../photos.constants';
+
 
 @ObjectType('Photo')
 export class PhotoModel {

@@ -1,6 +1,7 @@
 import { Field } from '@nestjs/graphql';
 import { ObjectType } from '@nestjs/graphql';
 import { ID } from '@nestjs/graphql';
+import { QueueItemType } from '@modules/moderation/moderation.constants';
 
 @ObjectType()
 export class ModerationClaim {
@@ -10,7 +11,7 @@ export class ModerationClaim {
   /**
    * PHOTO (a `photo_reviews` id) | REPORT (a `reports` id) | VERIFICATION (a `verification_requests` id)
    */
-  @Field(() => String, {
+  @Field(() => QueueItemType, {
     description:
       'PHOTO (a `photo_reviews` id) | REPORT (a `reports` id) | VERIFICATION (a `verification_requests` id)',
     nullable: false,

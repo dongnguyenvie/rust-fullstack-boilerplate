@@ -3,6 +3,7 @@ import { ObjectType } from '@nestjs/graphql';
 import { ID } from '@nestjs/graphql';
 import { HideField } from '@nestjs/graphql';
 import { RoleName } from '@repo/core';
+import { AdminStatus } from '@modules/admin/admin.constants';
 import { Int } from '@nestjs/graphql';
 import { AdminSession } from '../admin-session/admin-session.model';
 import { AdminRecoveryCode } from '../admin-recovery-code/admin-recovery-code.model';
@@ -39,10 +40,7 @@ export class AdminAccount {
   @Field(() => RoleName, { nullable: false })
   role!: string;
 
-  /**
-   * ACTIVE | DISABLED
-   */
-  @Field(() => String, { defaultValue: 'ACTIVE', description: 'ACTIVE | DISABLED', nullable: false })
+  @Field(() => AdminStatus, { defaultValue: 'ACTIVE', nullable: false })
   status!: string;
 
   /**

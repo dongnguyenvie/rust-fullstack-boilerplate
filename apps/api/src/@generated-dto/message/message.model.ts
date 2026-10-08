@@ -1,7 +1,10 @@
 import { Field } from '@nestjs/graphql';
 import { ObjectType } from '@nestjs/graphql';
 import { ID } from '@nestjs/graphql';
+import { MessageKind } from '@modules/chats/chats.constants';
+import { PhotoModerationStatus } from '@repo/core';
 import { Int } from '@nestjs/graphql';
+import { CallStatus } from '@modules/chats/calls.constants';
 import { Conversation } from '../conversation/conversation.model';
 
 @ObjectType()
@@ -15,10 +18,7 @@ export class Message {
   @Field(() => String, { nullable: false })
   senderId!: string;
 
-  /**
-   * TEXT | PHOTO | GIF | VOICE | CALL
-   */
-  @Field(() => String, { description: 'TEXT | PHOTO | GIF | VOICE | CALL', nullable: false })
+  @Field(() => MessageKind, { nullable: false })
   kind!: string;
 
   @Field(() => String, { nullable: true })
@@ -27,16 +27,20 @@ export class Message {
   @Field(() => String, { nullable: true })
   photoFileId!: string | null;
 
-  @Field(() => String, { nullable: true })
+  /**
+   * Logical object key (no S3_KEY_PREFIX; S3Service adds it). Copied from the File, like the bucket.
+   */
+  @Field(() => String, {
+    description:
+      'Logical object key (no S3_KEY_PREFIX; S3Service adds it). Copied from the File, like the bucket.',
+    nullable: true,
+  })
   photoKey!: string | null;
 
   @Field(() => String, { nullable: true })
   photoBucket!: string | null;
 
-  /**
-   * PENDING | APPROVED | REJECTED
-   */
-  @Field(() => String, { description: 'PENDING | APPROVED | REJECTED', nullable: true })
+  @Field(() => PhotoModerationStatus, { nullable: true })
   photoStatus!: string | null;
 
   @Field(() => String, { nullable: true })
@@ -60,7 +64,13 @@ export class Message {
   @Field(() => String, { nullable: true })
   voiceFileId!: string | null;
 
-  @Field(() => String, { nullable: true })
+  /**
+   * Logical object key (no S3_KEY_PREFIX; S3Service adds it).
+   */
+  @Field(() => String, {
+    description: 'Logical object key (no S3_KEY_PREFIX; S3Service adds it).',
+    nullable: true,
+  })
   voiceKey!: string | null;
 
   @Field(() => String, { nullable: true })
@@ -75,10 +85,7 @@ export class Message {
   @Field(() => String, { nullable: true })
   callId!: string | null;
 
-  /**
-   * ENDED | MISSED | DECLINED | CANCELLED
-   */
-  @Field(() => String, { description: 'ENDED | MISSED | DECLINED | CANCELLED', nullable: true })
+  @Field(() => CallStatus, { nullable: true })
   callStatus!: string | null;
 
   @Field(() => Int, { nullable: true })

@@ -4,12 +4,13 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Platform } from 'react-native';
 import { useClient } from 'urql';
 import { sessionStore } from '@/features/session';
-import type { SubscriptionProductsQuery as ProductsResult } from '@/graphql/graphql';
+import type { SubscriptionProductsQuery as ProductsResult, SubscriptionTier } from '@/graphql/graphql';
 import { reportError, track } from '@/lib/observability';
 import { purchaseStore } from './purchase-store';
 import { SubscriptionProductsQuery } from './subscriptions.graphql';
 
-export type Tier = 'PLUS' | 'GOLD' | 'PLATINUM';
+/** A paid plan: the generated SubscriptionTier without FREE. */
+export type Tier = Exclude<SubscriptionTier, 'FREE'>;
 
 export type PaywallOption = {
   productId: string;

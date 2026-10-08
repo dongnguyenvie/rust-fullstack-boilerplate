@@ -1,7 +1,5 @@
-import { SubscriptionTier } from './swipe.enum';
-
 /**
- * Store products and entitlement states (subscriptions.md SUB-6..17).
+ * Tiers, paid features, store products and entitlement states (subscriptions.md SUB-1..17).
  * Stored as strings in the database; the API exposes them as GraphQL enums.
  */
 
@@ -58,54 +56,12 @@ export enum ReferralStatus {
   REJECTED = 'REJECTED',
 }
 
-/** SUB-34 / SUB-33 / SUB-28: invite and promo numbers shared by api, web and mobile. */
-export const INVITE_REWARD_DAYS = 7;
-export const INVITE_MAX_REWARDS = 5;
-export const INVITE_QUALIFY_DAYS = 7;
-export const INVITE_APPLY_WINDOW_DAYS = 7;
-
 /** Billing period of a product, in months. */
 export enum SubscriptionPeriod {
   MONTH_1 = 1,
   MONTH_6 = 6,
   MONTH_12 = 12,
 }
-
-export interface SubscriptionProductDef {
-  /** Same id on App Store and Google Play (Products table). */
-  id: string;
-  tier: Exclude<SubscriptionTier, SubscriptionTier.FREE>;
-  periodMonths: SubscriptionPeriod;
-}
-
-const product = (
-  tier: SubscriptionProductDef['tier'],
-  periodMonths: SubscriptionPeriod,
-): SubscriptionProductDef => ({ id: `hf_${tier.toLowerCase()}_${periodMonths}m`, tier, periodMonths });
-
-/** Store product catalog. Prices live in the store consoles (SUB-5). */
-export const SUBSCRIPTION_PRODUCTS: readonly SubscriptionProductDef[] = [
-  product(SubscriptionTier.PLUS, SubscriptionPeriod.MONTH_1),
-  product(SubscriptionTier.PLUS, SubscriptionPeriod.MONTH_6),
-  product(SubscriptionTier.PLUS, SubscriptionPeriod.MONTH_12),
-  product(SubscriptionTier.GOLD, SubscriptionPeriod.MONTH_1),
-  product(SubscriptionTier.GOLD, SubscriptionPeriod.MONTH_6),
-  product(SubscriptionTier.GOLD, SubscriptionPeriod.MONTH_12),
-  product(SubscriptionTier.PLATINUM, SubscriptionPeriod.MONTH_1),
-  product(SubscriptionTier.PLATINUM, SubscriptionPeriod.MONTH_6),
-  product(SubscriptionTier.PLATINUM, SubscriptionPeriod.MONTH_12),
-];
-
-export const subscriptionProductById = (id: string): SubscriptionProductDef | undefined =>
-  SUBSCRIPTION_PRODUCTS.find((p) => p.id === id);
-
-/** Higher plan wins when a member has several active entitlements (SUB-4). */
-export const TIER_RANK: Record<SubscriptionTier, number> = {
-  [SubscriptionTier.FREE]: 0,
-  [SubscriptionTier.PLUS]: 1,
-  [SubscriptionTier.GOLD]: 2,
-  [SubscriptionTier.PLATINUM]: 3,
-};
 
 /** SUB-43: what a consumable pack credits. */
 export enum ConsumableKind {
@@ -128,31 +84,45 @@ export enum SuperLikeSource {
   PACK = 'PACK',
 }
 
-export interface ConsumableProductDef {
-  /** Same id on App Store and Google Play (Consumable packs table). */
-  id: string;
-  kind: ConsumableKind;
-  quantity: number;
+/** SUB-4: a member's tier is the highest active subscription; `FREE` without one. */
+export enum SubscriptionTier {
+  FREE = 'FREE',
+  PLUS = 'PLUS',
+  GOLD = 'GOLD',
+  PLATINUM = 'PLATINUM',
 }
 
-const pack = (kind: ConsumableKind, quantity: number): ConsumableProductDef => ({
-  id: `hf_${kind === ConsumableKind.SUPER_LIKES ? 'super_likes' : 'boosts'}_${quantity}`,
-  kind,
-  quantity,
-});
+/**
+ * Paid features the API enforces (P7.3, SUB table "Entitlements"). Not the Prisma `Entitlement`
+ * model, which is a plan granted to a member.
+ */
+export enum PaidFeature {
+  UNLIMITED_LIKES = 'UNLIMITED_LIKES',
+  REWIND = 'REWIND',
+  /** SUB-2: the 5-a-day super like allowance of Plus, Gold and Platinum. */
+  EXTRA_SUPER_LIKES = 'EXTRA_SUPER_LIKES',
+  /** MAT-28: see who liked me and like back. */
+  LIKES_YOU = 'LIKES_YOU',
+  /** DIS-85: hide age and / or distance on the public profile. */
+  HIDE_AGE_DISTANCE = 'HIDE_AGE_DISTANCE',
+  /** DIS-90: only people the member liked see them in Discover. */
+  INCOGNITO = 'INCOGNITO',
+  /** DIS-110..115: swipe from another city. */
+  PASSPORT = 'PASSPORT',
+  /** SUB-39: likes sent by a Platinum member are listed first in likes-you. */
+  PRIORITY_LIKES = 'PRIORITY_LIKES',
+  /** SUB-40: the likes the member sent in the last 7 days. */
+  SENT_LIKES = 'SENT_LIKES',
+  /** DIS-124: the whole daily Top Picks set, swipeable from the grid (Gold and Platinum). */
+  TOP_PICKS = 'TOP_PICKS',
+}
 
-/** SUB-42: consumable catalog. Prices live in the store consoles (SUB-5). */
-export const CONSUMABLE_PRODUCTS: readonly ConsumableProductDef[] = [
-  pack(ConsumableKind.SUPER_LIKES, 5),
-  pack(ConsumableKind.SUPER_LIKES, 15),
-  pack(ConsumableKind.SUPER_LIKES, 30),
-  pack(ConsumableKind.BOOSTS, 1),
-  pack(ConsumableKind.BOOSTS, 5),
-  pack(ConsumableKind.BOOSTS, 10),
-];
-
-export const consumableProductById = (id: string): ConsumableProductDef | undefined =>
-  CONSUMABLE_PRODUCTS.find((p) => p.id === id);
-
-/** SUB-40: how far back `sentLikes` looks. */
-export const SENT_LIKES_DAYS = 7;
+/** Counted allowances. `null` quota means unlimited. */
+export enum QuotaKind {
+  /** Likes per rolling `SWIPE_LIMITS.likeWindowHours` (DIS-30). */
+  LIKES = 'LIKES',
+  /** Super likes per local day (DIS-40). */
+  SUPER_LIKES = 'SUPER_LIKES',
+  /** Plan Boosts per local calendar month (DIS-100, SUB-22). */
+  BOOSTS = 'BOOSTS',
+}

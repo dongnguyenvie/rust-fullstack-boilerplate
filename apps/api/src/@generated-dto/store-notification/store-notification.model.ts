@@ -35,4 +35,7 @@ export class StoreNotification {
     nullable: true,
   })
   processedAt!: Date | null;
+
+  @Field(() => Date, { nullable: false })
+  createdAt!: Date;
 }

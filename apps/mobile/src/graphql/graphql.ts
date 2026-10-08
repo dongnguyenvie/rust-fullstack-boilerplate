@@ -3091,7 +3091,7 @@ export type RewindResult = {
   swipe: Swipe;
 };
 
-/** Seeded staff roles */
+/** Admin account roles */
 export type RoleName =
   | 'ADMIN'
   | 'MODERATOR';

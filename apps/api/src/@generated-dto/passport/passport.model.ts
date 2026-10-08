@@ -19,4 +19,7 @@ export class Passport {
 
   @Field(() => Date, { nullable: false })
   setAt!: Date;
+
+  @Field(() => Date, { nullable: false })
+  createdAt!: Date;
 }

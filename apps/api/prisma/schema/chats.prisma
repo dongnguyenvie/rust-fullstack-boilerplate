@@ -10,6 +10,7 @@ model Conversation {
   lastMessageId String?   @map("last_message_id") @db.Uuid
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   closedAt      DateTime? @map("closed_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   members  ConversationMember[]
   messages Message[]
@@ -48,13 +49,14 @@ model Message {
   id              String       @id @default(uuid(7)) @db.Uuid
   conversationId  String       @map("conversation_id") @db.Uuid
   senderId        String       @map("sender_id") @db.Uuid
-  /// TEXT | PHOTO | GIF | VOICE | CALL
+  /// @FieldType({ name: 'MessageKind', from: '@modules/chats/chats.constants', output: true, input: true })
   kind            String
   text            String?
   photoFileId     String?      @map("photo_file_id") @db.Uuid
+  /// Logical object key (no S3_KEY_PREFIX; S3Service adds it). Copied from the File, like the bucket.
   photoKey        String?      @map("photo_key")
   photoBucket     String?      @map("photo_bucket")
-  /// PENDING | APPROVED | REJECTED
+  /// @FieldType({ name: 'PhotoModerationStatus', from: '@repo/core', output: true, input: true })
   photoStatus     String?      @map("photo_status")
   gifProvider     String?      @map("gif_provider")
   gifId           String?      @map("gif_id")
@@ -63,12 +65,13 @@ model Message {
   gifWidth        Int?         @map("gif_width")
   gifHeight       Int?         @map("gif_height")
   voiceFileId     String?      @map("voice_file_id") @db.Uuid
+  /// Logical object key (no S3_KEY_PREFIX; S3Service adds it).
   voiceKey        String?      @map("voice_key")
   voiceBucket     String?      @map("voice_bucket")
   voiceDurationMs Int?         @map("voice_duration_ms")
   voiceWaveform   Int[]        @default([]) @map("voice_waveform")
   callId          String?      @unique @map("call_id") @db.Uuid
-  /// ENDED | MISSED | DECLINED | CANCELLED
+  /// @FieldType({ name: 'CallStatus', from: '@modules/chats/calls.constants', output: true, input: true })
   callStatus      String?      @map("call_status")
   callDurationS   Int?         @map("call_duration_s")
   clientMessageId String       @map("client_message_id")
@@ -95,9 +98,10 @@ model CallSession {
   conversationId String       @map("conversation_id") @db.Uuid
   callerId       String       @map("caller_id") @db.Uuid
   calleeId       String       @map("callee_id") @db.Uuid
-  /// RINGING | ONGOING | ENDED | DECLINED | CANCELLED | MISSED
+  /// @FieldType({ name: 'CallStatus', from: '@modules/chats/calls.constants', output: true, input: true })
   status         String
-  /// LOCKED | UNAVAILABLE | DROPPED | TIME_LIMIT, or null for a hang-up
+  /// Null for a hang-up.
+  /// @FieldType({ name: 'CallEndReason', from: '@modules/chats/calls.constants', output: true, input: true })
   endReason      String?      @map("end_reason")
   provider       String
   room           String
@@ -105,6 +109,7 @@ model CallSession {
   answeredAt     DateTime?    @map("answered_at") @db.Timestamptz(6)
   endedAt        DateTime?    @map("ended_at") @db.Timestamptz(6)
   lastAliveAt    DateTime?    @map("last_alive_at") @db.Timestamptz(6)
+  updatedAt      DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
 
   @@index([callerId, status])

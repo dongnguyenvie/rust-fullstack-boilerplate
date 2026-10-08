@@ -60,7 +60,7 @@ const STRICT_SOCIAL_WORD_HANDLE = new RegExp(
  * diacritics (đ → d), spell-outs like `(dot)` / `[at]` become `.` / `@`, and
  * spaces around `.` and `@` are removed so `gmail . com` reads as `gmail.com`.
  */
-export function normalizeForTextRules(text: string): string {
+function normalizeForTextRules(text: string): string {
   return text
     .normalize('NFKC')
     .toLowerCase()

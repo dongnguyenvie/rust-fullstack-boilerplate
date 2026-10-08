@@ -27,11 +27,14 @@ being removed. Never copy booking logic back in.
 - API infrastructure modules carry an `@` prefix: `@core`, `@shared`, `@queue`.
 - API domain modules are kebab-case, plural where the noun counts:
   `auth`, `users`, `profiles`, `photos`, `discovery`, `swipes`, `matches`, `chats`,
-  `safety`, `moderation`, `notifications`, `subscriptions`, `app-config`, `support`, `admin`.
+  `safety`, `moderation`, `notifications`, `subscriptions`, `app-config`, `support`, `files`, `admin`.
 - One module per folder: `<name>.module.ts`, `<name>.service.ts`, `<name>.resolver.ts`,
   `dtos/`. Match the style of `@core` and `auth`.
-- Prisma: one schema file per domain in `apps/api/prisma/schema/<module>.prisma`.
-  Models PascalCase singular, tables and columns snake_case via `@@map` / `@map`.
+- Prisma: one schema file per API module in `apps/api/prisma/schema/<module>.prisma`;
+  `base.prisma` (generators, datasource) is the only other file. Models PascalCase singular,
+  tables and columns snake_case via `@@map` / `@map`. Full rules: engineering.md *Prisma schema* (ENG-120..130).
+  No cross-module foreign keys: a new model is listed in `users/user-data.registry.ts`
+  (`pnpm --filter api check:user-data`).
 - Web: feature code under `apps/web/modules/<feature>/`; routes in `apps/web/pages/`.
   Only public pages get a `/vi/` prefix: every new `/app/**` or `/admin/**` page needs an
   entry set to `false` under `i18n.pages` in `apps/web/nuxt.config.ts`.

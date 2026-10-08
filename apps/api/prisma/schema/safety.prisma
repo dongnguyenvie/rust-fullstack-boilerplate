@@ -21,27 +21,28 @@ model Report {
   id             String    @id @default(uuid(7)) @db.Uuid
   reporterId     String    @map("reporter_id") @db.Uuid
   reportedId     String    @map("reported_id") @db.Uuid
-  /// FAKE_PROFILE | INAPPROPRIATE_PHOTOS | INAPPROPRIATE_MESSAGES | HARASSMENT | SPAM_SCAM | UNDERAGE | OFFLINE_BEHAVIOR | OTHER
+  /// @FieldType({ name: 'ReportReason', from: '@modules/safety/safety.constants', output: true, input: true })
   reasons        String[]
   /// Optional note, ≤ 500; required for OTHER.
   details        String?
-  /// PROFILE | CHAT | MATCH | PAST_CONTACT
+  /// @FieldType({ name: 'ReportContext', from: '@modules/safety/safety.constants', output: true, input: true })
   context        String
   conversationId String?   @map("conversation_id") @db.Uuid
-  /// OPEN | IN_REVIEW | ACTIONED | DISMISSED
+  /// @FieldType({ name: 'ReportStatus', from: '@modules/safety/safety.constants', output: true, input: true })
   status         String    @default("OPEN")
-  /// NORMAL | URGENT
+  /// @FieldType({ name: 'SafetyPriority', from: '@modules/safety/safety.constants', output: true, input: true })
   priority       String    @default("NORMAL")
   /// SAF-17: stored but sorted lower and not counted toward auto-hide.
-  lowTrust       Boolean   @default(false) @map("low_trust")
-  /// NOT_A_VIOLATION | NO_ACTION | WARN | SUSPEND | BAN | RESTORE, set by moderation.
+  isLowTrust     Boolean   @default(false) @map("is_low_trust")
+  /// Set by moderation.
+  /// @FieldType({ name: 'ReportResolution', from: '@modules/safety/safety.constants', output: true, input: true })
   resolution     String?
-  resolvedBy     String?   @map("resolved_by") @db.Uuid
+  resolvedById   String?   @map("resolved_by_id") @db.Uuid
   resolvedAt     DateTime? @map("resolved_at") @db.Timestamptz(6)
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  evidence ReportEvidence[]
+  evidence ReportSnapshot[]
 
   @@index([reportedId, status, createdAt])
   @@index([reporterId, createdAt])
@@ -53,7 +54,7 @@ model Report {
 // (SAF-12, SAF-13), so a later unmatch, photo deletion, message purge or account
 // purge cannot erase it. Photos are copied under `evidence/<reportId>/` in the
 // private bucket; the snapshot JSON holds those copies' keys.
-model ReportEvidence {
+model ReportSnapshot {
   id              String   @id @default(uuid(7)) @db.Uuid
   reportId        String   @map("report_id") @db.Uuid
   /// { firstName, bio, jobTitle, company, school, photos: [{ photoId, key, bucket, copied }] }
@@ -64,7 +65,7 @@ model ReportEvidence {
   report          Report   @relation(fields: [reportId], references: [id], onDelete: Cascade)
 
   @@index([reportId])
-  @@map("report_evidence")
+  @@map("report_snapshots")
 }
 
 // Automatic flags for moderators (SAF-18..28). At most one unresolved flag per
@@ -72,15 +73,17 @@ model ReportEvidence {
 model UserFlag {
   id         String    @id @default(uuid(7)) @db.Uuid
   userId     String    @map("user_id") @db.Uuid
-  /// LIKE_EVERYONE | RATE_LIMITED | AUTO_HIDDEN | PHOTO_REJECTIONS | OFFENSIVE_MESSAGES
+  /// @FieldType({ name: 'UserFlagType', from: '@modules/safety/safety.constants', output: true, input: true })
   type       String
-  /// NORMAL | URGENT
+  /// @FieldType({ name: 'SafetyPriority', from: '@modules/safety/safety.constants', output: true, input: true })
   priority   String    @default("NORMAL")
   details    Json?
-  /// CLEAR | WARN | SUSPEND | BAN | RESTORE | DISMISS, set by moderation.
+  /// Set by moderation.
+  /// @FieldType({ name: 'UserFlagResolution', from: '@modules/safety/safety.constants', output: true, input: true })
   resolution String?
   createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   resolvedAt DateTime? @map("resolved_at") @db.Timestamptz(6)
+  updatedAt  DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   @@index([userId, type, resolvedAt])
   @@index([resolvedAt, priority, createdAt])
@@ -107,7 +110,7 @@ model OffensiveSendConfirmation {
 model ContactBlock {
   id            String   @id @default(uuid(7)) @db.Uuid
   ownerId       String   @map("owner_id") @db.Uuid
-  /// PHONE | EMAIL
+  /// @FieldType({ name: 'ContactKind', from: '@modules/safety/safety.constants', output: true, input: true })
   kind          String
   /// SHA-256 hex of "<pepper>:<kind>:<value>" computed on the device.
   hash          String
@@ -122,11 +125,13 @@ model ContactBlock {
 // Same hash of every member's own phone / email identities, so contact blocks
 // can be matched in SQL (SAF-51).
 model ContactIdentityHash {
-  id            String @id @default(uuid(7)) @db.Uuid
-  userId        String @map("user_id") @db.Uuid
+  id            String   @id @default(uuid(7)) @db.Uuid
+  userId        String   @map("user_id") @db.Uuid
+  /// @FieldType({ name: 'ContactKind', from: '@modules/safety/safety.constants', output: true, input: true })
   kind          String
   hash          String
-  pepperVersion String @map("pepper_version")
+  pepperVersion String   @map("pepper_version")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
   @@unique([userId, kind, hash, pepperVersion])
   @@index([kind, hash, pepperVersion])
@@ -138,6 +143,7 @@ model ContactIndexState {
   userId        String   @id @map("user_id") @db.Uuid
   pepperVersion String   @map("pepper_version")
   indexedAt     DateTime @default(now()) @map("indexed_at") @db.Timestamptz(6)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
   @@map("contact_index_states")
 }

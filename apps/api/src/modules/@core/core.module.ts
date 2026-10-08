@@ -5,8 +5,6 @@ import { validate } from './config/env-validation';
 import { PrismaModule } from './prisma/prisma.module';
 import { RedisModule } from './redis/redis.module';
 import { LoggerModule } from './logger/logger.module';
-import { RoleCacheService } from './services/role-cache.service';
-import { UserAuthCacheService } from './services/user-auth-cache.service';
 import { UnifiedAuthGuard } from './guards/unified-auth.guard';
 import { PermissionsGuard } from './guards/permissions.guard';
 import { CryptoModule } from './crypto/crypto.module';
@@ -32,8 +30,6 @@ import { IdempotencyLockGuard } from './decorators/idempotency-guard.decorator';
     CacheModule,
   ],
   providers: [
-    RoleCacheService,
-    UserAuthCacheService,
     UnifiedAuthGuard,
     PermissionsGuard,
     RateLimiterService,
@@ -43,8 +39,6 @@ import { IdempotencyLockGuard } from './decorators/idempotency-guard.decorator';
     PrismaModule,
     RedisModule,
     LoggerModule,
-    RoleCacheService,
-    UserAuthCacheService,
     UnifiedAuthGuard,
     PermissionsGuard,
     CryptoModule,

@@ -2,6 +2,14 @@ import { Field } from '@nestjs/graphql';
 import { ObjectType } from '@nestjs/graphql';
 import { ID } from '@nestjs/graphql';
 import { Int } from '@nestjs/graphql';
+import { LookingFor } from '@repo/core';
+import { Smoking } from '@repo/core';
+import { Drinking } from '@repo/core';
+import { Workout } from '@repo/core';
+import { Pets } from '@repo/core';
+import { Diet } from '@repo/core';
+import { Zodiac } from '@repo/core';
+import { Religion } from '@repo/core';
 
 @ObjectType()
 export class Profile {
@@ -23,10 +31,7 @@ export class Profile {
   @Field(() => Int, { nullable: true })
   heightCm!: number | null;
 
-  /**
-   * LONG_TERM | SHORT_TERM | NEW_FRIENDS | NOT_SURE
-   */
-  @Field(() => String, { description: 'LONG_TERM | SHORT_TERM | NEW_FRIENDS | NOT_SURE', nullable: true })
+  @Field(() => LookingFor, { nullable: true })
   lookingFor!: string | null;
 
   /**
@@ -38,28 +43,28 @@ export class Profile {
   /**
    * PRO-80 lifestyle fields: enum keys from @repo/core, null = prefer not to say
    */
-  @Field(() => String, {
+  @Field(() => Smoking, {
     description: 'PRO-80 lifestyle fields: enum keys from @repo/core, null = prefer not to say',
     nullable: true,
   })
   smoking!: string | null;
 
-  @Field(() => String, { nullable: true })
+  @Field(() => Drinking, { nullable: true })
   drinking!: string | null;
 
-  @Field(() => String, { nullable: true })
+  @Field(() => Workout, { nullable: true })
   workout!: string | null;
 
-  @Field(() => String, { nullable: true })
+  @Field(() => Pets, { nullable: true })
   pets!: string | null;
 
-  @Field(() => String, { nullable: true })
+  @Field(() => Diet, { nullable: true })
   diet!: string | null;
 
-  @Field(() => String, { nullable: true })
+  @Field(() => Zodiac, { nullable: true })
   zodiac!: string | null;
 
-  @Field(() => String, { nullable: true })
+  @Field(() => Religion, { nullable: true })
   religion!: string | null;
 
   /**

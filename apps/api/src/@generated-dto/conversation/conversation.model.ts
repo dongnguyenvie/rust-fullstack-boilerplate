@@ -26,6 +26,9 @@ export class Conversation {
   @Field(() => Date, { nullable: true })
   closedAt!: Date | null;
 
+  @Field(() => Date, { nullable: false })
+  updatedAt!: Date;
+
   @Field(() => [ConversationMember], { nullable: true })
   members?: Array<ConversationMember>;
 

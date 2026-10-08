@@ -1,7 +1,10 @@
 import { Field } from '@nestjs/graphql';
 import { ObjectType } from '@nestjs/graphql';
 import { ID } from '@nestjs/graphql';
+import { UserFlagType } from '@modules/safety/safety.constants';
+import { SafetyPriority } from '@modules/safety/safety.constants';
 import { GraphQLJSON } from 'graphql-type-json';
+import { UserFlagResolution } from '@modules/safety/safety.constants';
 
 @ObjectType()
 export class UserFlag {
@@ -11,31 +14,19 @@ export class UserFlag {
   @Field(() => String, { nullable: false })
   userId!: string;
 
-  /**
-   * LIKE_EVERYONE | RATE_LIMITED | AUTO_HIDDEN | PHOTO_REJECTIONS | OFFENSIVE_MESSAGES
-   */
-  @Field(() => String, {
-    description: 'LIKE_EVERYONE | RATE_LIMITED | AUTO_HIDDEN | PHOTO_REJECTIONS | OFFENSIVE_MESSAGES',
-    nullable: false,
-  })
+  @Field(() => UserFlagType, { nullable: false })
   type!: string;
 
-  /**
-   * NORMAL | URGENT
-   */
-  @Field(() => String, { defaultValue: 'NORMAL', description: 'NORMAL | URGENT', nullable: false })
+  @Field(() => SafetyPriority, { defaultValue: 'NORMAL', nullable: false })
   priority!: string;
 
   @Field(() => GraphQLJSON, { nullable: true })
   details!: any | null;
 
   /**
-   * CLEAR | WARN | SUSPEND | BAN | RESTORE | DISMISS, set by moderation.
+   * Set by moderation.
    */
-  @Field(() => String, {
-    description: 'CLEAR | WARN | SUSPEND | BAN | RESTORE | DISMISS, set by moderation.',
-    nullable: true,
-  })
+  @Field(() => UserFlagResolution, { description: 'Set by moderation.', nullable: true })
   resolution!: string | null;
 
   @Field(() => Date, { nullable: false })
@@ -43,4 +34,7 @@ export class UserFlag {
 
   @Field(() => Date, { nullable: true })
   resolvedAt!: Date | null;
+
+  @Field(() => Date, { nullable: false })
+  updatedAt!: Date;
 }

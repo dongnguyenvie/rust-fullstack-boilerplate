@@ -203,7 +203,7 @@ filter or changes deck order (P6).
 | PRO-53 | `widenWhenEmpty` (UI: "Show people slightly out of my range when I run out"): boolean, default `true` ([DIS-20](/specs/heart-flint/discovery)). |
 | PRO-54 | Changes apply to the next deck request; cards already loaded on the client are not re-filtered. |
 | PRO-55 | These settings are also what other members are checked against (two-way filters, P6.1). |
-| PRO-56 | API: `myDiscoverySettings` and `updateDiscoverySettings(input)` (partial; `showGenders` writes `interestedIn`). Distance out of range → `INVALID_DISTANCE`. A `discovery_settings` row with the defaults is stored when onboarding completes; before that the defaults are computed on read. |
+| PRO-56 | API: `myDiscoverySettings` and `updateDiscoverySettings(input)` (partial; `showGenders` writes `interestedIn`). Distance out of range → `INVALID_DISTANCE`. A `discovery_preferences` row with the defaults is stored when onboarding completes; before that the defaults are computed on read. |
 
 ## Pause
 

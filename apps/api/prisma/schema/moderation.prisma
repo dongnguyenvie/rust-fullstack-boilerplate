@@ -5,7 +5,7 @@
 // No Prisma relations so the photos and chats schemas stay untouched.
 model PhotoReview {
   id            String    @id @default(uuid(7)) @db.Uuid
-  /// PROFILE | CHAT | VIDEO
+  /// @FieldType({ name: 'PhotoReviewKind', from: '@modules/moderation/moderation.constants', output: true, input: true })
   kind          String
   photoId       String?   @map("photo_id") @db.Uuid
   /// MOD-71: a profile video (kind VIDEO).
@@ -13,13 +13,14 @@ model PhotoReview {
   messageId     String?   @map("message_id") @db.Uuid
   /// The photo's owner (sender for a chat photo).
   userId        String    @map("user_id") @db.Uuid
+  /// Logical object key (no S3_KEY_PREFIX; S3Service adds it).
   storageKey    String    @map("storage_key")
   bucket        String
-  /// SCREENING | NEEDS_REVIEW | APPROVED | REJECTED
+  /// @FieldType({ name: 'PhotoReviewStatus', from: '@modules/moderation/moderation.constants', output: true, input: true })
   status        String    @default("SCREENING")
-  /// NORMAL | URGENT
+  /// @FieldType({ name: 'SafetyPriority', from: '@modules/safety/safety.constants', output: true, input: true })
   priority      String    @default("NORMAL")
-  /// stub | rekognition
+  /// @FieldType({ name: 'ScreeningProviderName', from: '@modules/moderation/moderation.constants', output: true, input: true })
   provider      String
   /// [{ name, parent, confidence }] as returned by the provider.
   labels        Json?
@@ -27,14 +28,16 @@ model PhotoReview {
   /// Why it is in the queue or was rejected (label name, `screening_failed`, a moderator's reason key).
   reason        String?
   /// Set when a moderator decided; null for an automatic decision.
-  reviewedBy    String?   @map("reviewed_by") @db.Uuid
+  reviewedById  String?   @map("reviewed_by_id") @db.Uuid
   reviewedAt    DateTime? @map("reviewed_at") @db.Timestamptz(6)
   /// 64-bit dHash of the normalized image as 16 hex chars (MOD-9); kept after the purge.
   phash         String?
   /// Faces at confidence ≥ 90 (MOD-5); null when face detection did not run.
   faceCount     Int?      @map("face_count")
   /// MOD-7: copy of a rejected image under `moderation/rejected/`, kept 30 days as evidence.
+  /// Logical object key (no S3_KEY_PREFIX; S3Service adds it).
   heldKey       String?   @map("held_key")
+  heldBucket    String?   @map("held_bucket")
   /// When the purge deleted the held copy (and the rejected profile photo).
   purgedAt      DateTime? @map("purged_at") @db.Timestamptz(6)
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -55,9 +58,10 @@ model PhotoReview {
 model ModerationAction {
   id             String    @id @default(uuid(7)) @db.Uuid
   userId         String    @map("user_id") @db.Uuid
-  /// WARN | SUSPEND | BAN | RESTORE | CLEAR_CONTENT
+  /// @FieldType({ name: 'ModerationActionType', from: '@modules/moderation/moderation.constants', output: true, input: true })
   type           String
   /// CLEAR_CONTENT only: the profile field that was blanked (BIO, JOB_TITLE, COMPANY, SCHOOL).
+  /// @FieldType({ name: 'ClearableField', from: '@modules/moderation/moderation.constants', output: true, input: true })
   field          String?
   /// Reason key (MOD-16), e.g. `harassment`, `underage`.
   reason         String
@@ -83,7 +87,7 @@ model ModerationAction {
 // the account purge (no relation to User).
 model BanEntry {
   id        String   @id @default(uuid(7)) @db.Uuid
-  /// EMAIL | PROVIDER_SUBJECT | PHONE
+  /// @FieldType({ name: 'BanEntryKind', from: '@modules/moderation/moderation.constants', output: true, input: true })
   kind      String
   valueHash String   @unique @map("value_hash")
   reason    String
@@ -98,7 +102,7 @@ model BanEntry {
 
   @@index([userId])
   @@index([actionId])
-  @@map("ban_list")
+  @@map("ban_entries")
 }
 
 // MOD-80..90: the member's one appeal against a BAN or SUSPEND action,
@@ -109,16 +113,18 @@ model BanAppeal {
   userId       String    @map("user_id") @db.Uuid
   /// The sanction appealed; one appeal per action.
   actionId     String    @unique @map("action_id") @db.Uuid
-  /// BAN | SUSPEND (copied from the action).
+  /// BAN or SUSPEND, copied from the action.
+  /// @FieldType({ name: 'ModerationActionType', from: '@modules/moderation/moderation.constants', output: true, input: true })
   sanctionType String    @map("sanction_type")
   message      String
-  /// en | vi: the language the member wrote in, for the outcome mail.
+  /// The language the member wrote in, for the outcome mail.
+  /// @FieldType({ name: 'Locale', from: '@repo/core', output: true, input: true })
   locale       String    @default("en")
-  /// PENDING | UPHELD | OVERTURNED
+  /// @FieldType({ name: 'AppealStatus', from: '@modules/moderation/moderation.constants', output: true, input: true })
   status       String    @default("PENDING")
   /// Moderator's internal note (MOD-85), never shown to the member.
   note         String?
-  decidedBy    String?   @map("decided_by") @db.Uuid
+  decidedById  String?   @map("decided_by_id") @db.Uuid
   decidedAt    DateTime? @map("decided_at") @db.Timestamptz(6)
   ip           String?
   createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -137,6 +143,7 @@ model BanAppeal {
 model ModerationClaim {
   id          String   @id @default(uuid(7)) @db.Uuid
   /// PHOTO (a `photo_reviews` id) | REPORT (a `reports` id) | VERIFICATION (a `verification_requests` id)
+  /// @FieldType({ name: 'QueueItemType', from: '@modules/moderation/moderation.constants', output: true, input: true })
   itemType    String   @map("item_type")
   itemId      String   @map("item_id") @db.Uuid
   moderatorId String   @map("moderator_id") @db.Uuid
@@ -156,25 +163,28 @@ model ModerationClaim {
 model VerificationRequest {
   id              String    @id @default(uuid(7)) @db.Uuid
   userId          String    @map("user_id") @db.Uuid
-  /// PEACE_SIGN | THUMBS_UP | HAND_ON_CHIN | WAVE | TOUCH_NOSE | COVER_ONE_EYE
+  /// @FieldType({ name: 'VerificationPose', from: '@modules/moderation/verification.constants', output: true, input: true })
   pose            String
-  /// STARTED | PENDING | APPROVED | REJECTED
+  /// @FieldType({ name: 'VerificationStatus', from: '@modules/moderation/verification.constants', output: true, input: true })
   status          String    @default("STARTED")
-  /// MANUAL | AUTOMATIC; set with the decision.
+  /// Set with the decision.
+  /// @FieldType({ name: 'VerificationMethod', from: '@modules/moderation/verification.constants', output: true, input: true })
   method          String?
   /// Set once the member asks for the upload URL (MOD-60).
   fileId          String?   @map("file_id") @db.Uuid
+  /// Logical object key (no S3_KEY_PREFIX; S3Service adds it).
   storageKey      String?   @map("storage_key")
   bucket          String?
   /// Approved profile photo ids at submit time (MOD-62); copied to the profile on approval.
   photoIds        String[]  @default([]) @map("photo_ids")
   /// Automated check (MOD-68): provider name, best similarity, faces in the selfie.
+  /// @FieldType({ name: 'ScreeningProviderName', from: '@modules/moderation/moderation.constants', output: true, input: true })
   provider        String?
   similarity      Float?
   faceCount       Int?      @map("face_count")
   /// Reject reason key (MOD-65).
   reason          String?
-  reviewedBy      String?   @map("reviewed_by") @db.Uuid
+  reviewedById    String?   @map("reviewed_by_id") @db.Uuid
   submittedAt     DateTime? @map("submitted_at") @db.Timestamptz(6)
   decidedAt       DateTime? @map("decided_at") @db.Timestamptz(6)
   selfieDeletedAt DateTime? @map("selfie_deleted_at") @db.Timestamptz(6)

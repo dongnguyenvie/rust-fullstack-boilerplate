@@ -119,16 +119,16 @@ async function removeDemoMembers() {
   const demo = await prisma.user.findMany({ where: { isDemo: true }, select: { id: true } });
   if (!demo.length) return;
   const ids = demo.map((u) => u.id);
-  const files = await prisma.file.findMany({ where: { ownerUserId: { in: ids } }, select: { key: true } });
+  const files = await prisma.file.findMany({ where: { ownerUserId: { in: ids } }, select: { storageKey: true } });
   for (let i = 0; i < files.length; i += 1000) {
     const batch = files.slice(i, i + 1000);
-    await s3.send(new DeleteObjectsCommand({ Bucket: BUCKET, Delete: { Objects: batch.map((f) => ({ Key: `${KEY_PREFIX}${f.key}` })) } }));
+    await s3.send(new DeleteObjectsCommand({ Bucket: BUCKET, Delete: { Objects: batch.map((f) => ({ Key: `${KEY_PREFIX}${f.storageKey}` })) } }));
   }
   await prisma.$transaction([
     prisma.photo.deleteMany({ where: { userId: { in: ids } } }),
     prisma.file.deleteMany({ where: { ownerUserId: { in: ids } } }),
     prisma.profile.deleteMany({ where: { userId: { in: ids } } }),
-    prisma.discoverySettings.deleteMany({ where: { userId: { in: ids } } }),
+    prisma.discoveryPreference.deleteMany({ where: { userId: { in: ids } } }),
     prisma.user.deleteMany({ where: { id: { in: ids } } }),
   ]);
   console.log(`removed ${ids.length} previous demo members`);
@@ -208,7 +208,7 @@ async function main() {
       },
     });
     const spread = Math.min(80, age + 5 + rand(10));
-    await prisma.discoverySettings.create({
+    await prisma.discoveryPreference.create({
       data: {
         userId: id,
         maxDistanceKm: pick([25, 40, 60, 80, 120, 160]),
@@ -230,7 +230,7 @@ async function main() {
         data: {
           id: fileId,
           ownerUserId: id,
-          key,
+          storageKey: key,
           bucket: BUCKET,
           originalName: 'photo.jpg',
           contentType: 'image/jpeg',

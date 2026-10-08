@@ -5,7 +5,7 @@ import { GraphQLJSON } from 'graphql-type-json';
 import { Report } from '../report/report.model';
 
 @ObjectType()
-export class ReportEvidence {
+export class ReportSnapshot {
   @Field(() => ID, { nullable: false })
   id!: string;
 

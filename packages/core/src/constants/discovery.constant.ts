@@ -1,5 +1,6 @@
 import { PRODUCT_TIME_ZONE } from '../lib/time';
-import { LookingFor, Pets, type Interest } from '../enums/profile.enum';
+import { LookingFor, Pets } from '../enums/profile.enum';
+import type { Interest } from './profile.constant';
 
 /** DIS-120: the daily Top Picks set. */
 export const TOP_PICKS = {
@@ -64,3 +65,37 @@ export const EXPLORE_THEMES: Record<ExploreThemeKey, ExploreThemeFilter> = {
 export function isExploreTheme(key: string): key is ExploreThemeKey {
   return (EXPLORE_THEME_KEYS as readonly string[]).includes(key);
 }
+
+/** DIS-101, DIS-103: how long a Boost runs and how much of a deck page it may lead. */
+export const BOOST_RULES = {
+  durationMinutes: 30,
+  /** Share of a page (rounded down, min 1) that boosted members may lead. */
+  pageShare: 0.3,
+} as const;
+
+/** DIS-30..33: windows and the anti-bot cap that applies to every tier. */
+export const SWIPE_LIMITS = {
+  /** DIS-30: the free like limit is per rolling window of this length. */
+  likeWindowHours: 12,
+  /** DIS-33: likes + super likes per rolling 24 h, any tier. */
+  antiBotSendsPerDay: 1000,
+  antiBotWindowHours: 24,
+} as const;
+
+/** PRO-50..53: discovery settings bounds and defaults. `ageMax = 80` means "80 and over". */
+export const DISCOVERY_LIMITS = {
+  maxDistanceMinKm: 2,
+  maxDistanceMaxKm: 160,
+  maxDistanceDefaultKm: 80,
+  ageMin: 18,
+  ageMax: 80,
+  /** Default range is own age ± this, clamped to ageMin..ageMax. */
+  ageDefaultSpread: 5,
+  widenWhenEmptyDefault: true,
+} as const;
+
+/** DIS-12: deck page size requested by clients and its server cap. */
+export const DECK_PAGE = {
+  default: 10,
+  max: 40,
+} as const;

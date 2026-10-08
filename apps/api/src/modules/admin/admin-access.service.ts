@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { type PermissionKey, AdminErrorCode, Privilege } from '@repo/core';
+import { type PermissionKey, AdminErrorCode } from '@repo/core';
 import { AdminAuditService } from './admin-audit.service';
 import { AdminError } from './admin.errors';
 import { AdminAuditAction, AdminAuditEntity } from './admin-audit-vocabulary';
@@ -15,9 +15,9 @@ import { ADMIN_PASSWORD_CHANGE_OPERATIONS } from './admin.constants';
 export class AdminAccessService {
   constructor(private readonly audit: AdminAuditService) {}
 
-  /** Same rule as `PermissionsGuard`: `SUPER_ADMIN` holds every permission. */
+  /** Same rule as `PermissionsGuard`: the role's set from `ROLE_PERMISSIONS`. */
   can(principal: StaffPrincipal, permission: PermissionKey): boolean {
-    return principal.privileges.includes(Privilege.SUPER_ADMIN) || principal.permissions.includes(permission);
+    return principal.permissions.includes(permission);
   }
 
   /** ADM-6: refuses with FORBIDDEN and writes `permission_denied`. */

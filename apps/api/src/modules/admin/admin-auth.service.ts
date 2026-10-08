@@ -251,8 +251,6 @@ export class AdminAuthService {
       role: admin.role as RoleName,
       sessionId,
       permissions: permissionsOf(admin.role),
-      privileges: [],
-      roleIds: [],
       mustChangePassword: admin.mustChangePassword,
     };
   }

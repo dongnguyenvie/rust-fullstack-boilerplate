@@ -19,10 +19,17 @@ export enum DevicePlatform {
   WEB = 'WEB',
 }
 
-/** Legal documents a member consents to. */
-export enum ConsentDocument {
+/** APP-8: legal documents that carry a published version. Community Guidelines are never accepted separately (APP-12). */
+export enum LegalDocumentType {
   TERMS = 'TERMS',
   PRIVACY = 'PRIVACY',
+  COMMUNITY_GUIDELINES = 'COMMUNITY_GUIDELINES',
+}
+
+/** Legal documents a member consents to: the subset of LegalDocumentType with the same values. */
+export enum ConsentDocument {
+  TERMS = LegalDocumentType.TERMS,
+  PRIVACY = LegalDocumentType.PRIVACY,
 }
 
 /** Member lifecycle, see specs/heart-flint/accounts.md "Member status". */
@@ -35,15 +42,3 @@ export enum MemberStatus {
   BANNED = 'BANNED',
   DELETED = 'DELETED',
 }
-
-/** ACC-3/4/6/7: email one-time code rules. */
-export const OTP = {
-  codeLength: 6,
-  ttlMinutes: 10,
-  maxAttempts: 5,
-  resendCooldownSeconds: 60,
-  /** Codes sent per email address per rolling 24 h. */
-  perEmailPerDay: 10,
-  /** Codes requested per IP per rolling hour. */
-  perIpPerHour: 30,
-} as const;

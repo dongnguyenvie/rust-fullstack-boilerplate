@@ -16,7 +16,6 @@ import { PrismaService } from '@core/prisma/prisma.service';
 const REDACTED_KEYS = new Set([
   'password',
   'secret',
-  'twoFactorSecret',
   'token',
   'accessToken',
   'refreshToken',

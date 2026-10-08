@@ -21,4 +21,7 @@ export class NotificationPreference {
 
   @Field(() => Date, { nullable: false })
   updatedAt!: Date;
+
+  @Field(() => Date, { nullable: false })
+  createdAt!: Date;
 }

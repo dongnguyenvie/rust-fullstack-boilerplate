@@ -1,6 +1,10 @@
 import { Field } from '@nestjs/graphql';
 import { ObjectType } from '@nestjs/graphql';
 import { ID } from '@nestjs/graphql';
+import { PhotoReviewKind } from '@modules/moderation/moderation.constants';
+import { PhotoReviewStatus } from '@modules/moderation/moderation.constants';
+import { SafetyPriority } from '@modules/safety/safety.constants';
+import { ScreeningProviderName } from '@modules/moderation/moderation.constants';
 import { GraphQLJSON } from 'graphql-type-json';
 import { Float } from '@nestjs/graphql';
 import { Int } from '@nestjs/graphql';
@@ -10,10 +14,7 @@ export class PhotoReview {
   @Field(() => ID, { nullable: false })
   id!: string;
 
-  /**
-   * PROFILE | CHAT | VIDEO
-   */
-  @Field(() => String, { description: 'PROFILE | CHAT | VIDEO', nullable: false })
+  @Field(() => PhotoReviewKind, { nullable: false })
   kind!: string;
 
   @Field(() => String, { nullable: true })
@@ -34,32 +35,25 @@ export class PhotoReview {
   @Field(() => String, { description: "The photo's owner (sender for a chat photo).", nullable: false })
   userId!: string;
 
-  @Field(() => String, { nullable: false })
+  /**
+   * Logical object key (no S3_KEY_PREFIX; S3Service adds it).
+   */
+  @Field(() => String, {
+    description: 'Logical object key (no S3_KEY_PREFIX; S3Service adds it).',
+    nullable: false,
+  })
   storageKey!: string;
 
   @Field(() => String, { nullable: false })
   bucket!: string;
 
-  /**
-   * SCREENING | NEEDS_REVIEW | APPROVED | REJECTED
-   */
-  @Field(() => String, {
-    defaultValue: 'SCREENING',
-    description: 'SCREENING | NEEDS_REVIEW | APPROVED | REJECTED',
-    nullable: false,
-  })
+  @Field(() => PhotoReviewStatus, { defaultValue: 'SCREENING', nullable: false })
   status!: string;
 
-  /**
-   * NORMAL | URGENT
-   */
-  @Field(() => String, { defaultValue: 'NORMAL', description: 'NORMAL | URGENT', nullable: false })
+  @Field(() => SafetyPriority, { defaultValue: 'NORMAL', nullable: false })
   priority!: string;
 
-  /**
-   * stub | rekognition
-   */
-  @Field(() => String, { description: 'stub | rekognition', nullable: false })
+  @Field(() => ScreeningProviderName, { nullable: false })
   provider!: string;
 
   /**
@@ -91,7 +85,7 @@ export class PhotoReview {
     description: 'Set when a moderator decided; null for an automatic decision.',
     nullable: true,
   })
-  reviewedBy!: string | null;
+  reviewedById!: string | null;
 
   @Field(() => Date, { nullable: true })
   reviewedAt!: Date | null;
@@ -116,12 +110,17 @@ export class PhotoReview {
 
   /**
    * MOD-7: copy of a rejected image under `moderation/rejected/`, kept 30 days as evidence.
+   * Logical object key (no S3_KEY_PREFIX; S3Service adds it).
    */
   @Field(() => String, {
-    description: 'MOD-7: copy of a rejected image under `moderation/rejected/`, kept 30 days as evidence.',
+    description:
+      'MOD-7: copy of a rejected image under `moderation/rejected/`, kept 30 days as evidence.\nLogical object key (no S3_KEY_PREFIX; S3Service adds it).',
     nullable: true,
   })
   heldKey!: string | null;
+
+  @Field(() => String, { nullable: true })
+  heldBucket!: string | null;
 
   /**
    * When the purge deleted the held copy (and the rejected profile photo).
