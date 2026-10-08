@@ -1,4 +1,4 @@
-import { AdminAuditLogDocument, type AdminAuditLogInput, type AdminAuditLogQuery } from '~/graphql/graphql';
+import { AdminAuditLogDocument, type AdminAuditLogInput, type AdminAuditLogQuery } from '~/graphql';
 import { adminRequest, type AdminOperationError } from '../admin-client';
 import { useCursorPages } from './use-cursor-pages';
 

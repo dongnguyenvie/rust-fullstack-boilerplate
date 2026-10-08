@@ -4,7 +4,7 @@ import {
   SetPromoCodeActiveDocument,
   SubscriptionTier,
   type AdminPromoCodeFieldsFragment,
-} from '~/graphql/graphql';
+} from '~/graphql';
 import { adminRequest, type AdminOperationError } from '~/modules/admin/admin-client';
 
 export type AdminPromoCodeRow = AdminPromoCodeFieldsFragment;

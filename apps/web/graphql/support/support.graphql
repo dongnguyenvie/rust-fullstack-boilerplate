@@ -1,0 +1,60 @@
+fragment SupportRequestFields on SupportRequest {
+  id
+  category
+  status
+  message
+  email
+  accountEmail
+  memberFirstName
+  userId
+  appVersion
+  platform
+  locale
+  adminNote
+  createdAt
+  closedAt
+}
+
+query SupportRequests($filter: SupportRequestsFilterInput) {
+  supportRequests(filter: $filter) {
+    nodes {
+      ...SupportRequestFields
+    }
+    endCursor
+    hasNextPage
+    totalCount
+  }
+}
+
+mutation CloseSupportRequest($input: CloseSupportRequestInput!) {
+  closeSupportRequest(input: $input) {
+    ...SupportRequestFields
+  }
+}
+
+mutation SubmitSupportRequest($input: SubmitSupportRequestInput!) {
+  submitSupportRequest(input: $input) {
+    id
+  }
+}
+
+# APP-20b: member-only presigned PUT for a private support screenshot, then confirm.
+mutation CreateSupportScreenshotUpload($input: CreatePresignedUploadInput!) {
+  createSupportScreenshotUpload(input: $input) {
+    data {
+      uploadUrl
+      file {
+        id
+      }
+    }
+  }
+}
+
+mutation ConfirmSupportScreenshot($input: FileIdInput!) {
+  confirmSupportScreenshotUpload(input: $input) {
+    data {
+      id
+      status
+    }
+  }
+}

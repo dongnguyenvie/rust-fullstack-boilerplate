@@ -1,0 +1,101 @@
+# Video calls between matches (CHA-100..120).
+fragment VideoCallSettingsFields on VideoCallSettings {
+  mine
+  theirs
+  unlocked
+}
+
+fragment CallFields on Call {
+  id
+  conversationId
+  callerId
+  calleeId
+  status
+  endReason
+  outgoing
+  createdAt
+  answeredAt
+  endedAt
+  durationS
+  other {
+    userId
+    firstName
+    photos {
+      id
+      url
+    }
+  }
+}
+
+# CHA-105: only on startCall, answerCall and joinCall.
+fragment CallJoinFields on CallJoin {
+  provider
+  url
+  token
+  room
+  expiresAt
+}
+
+# Conversations, messages, read receipts and typing (CHA-1..32, WEB-56..66).
+fragment ChatMessageFields on ChatMessage {
+  id
+  conversationId
+  clientMessageId
+  kind
+  text
+  photoUrl
+  gif {
+    ...ChatGifFields
+  }
+  voiceUrl
+  voiceDurationMs
+  voiceWaveform
+  unsentAt
+  unsendableUntil
+  # CHA-114: set on CALL messages.
+  call {
+    id
+    status
+    durationS
+  }
+  mine
+  status
+  createdAt
+}
+
+# CHA-70..75: a GIF in the picker or on a message.
+fragment ChatGifFields on Gif {
+  id
+  url
+  stillUrl
+  width
+  height
+  title
+}
+
+fragment ChatConversationFields on ChatConversation {
+  id
+  matchId
+  otherUserId
+  lastMessageAt
+  unreadCount
+  otherLastReadMessageId
+  # CHA-101.
+  videoCalls {
+    mine
+    theirs
+    unlocked
+  }
+  lastMessage {
+    ...ChatMessageFields
+  }
+  other {
+    userId
+    firstName
+    age
+    photos {
+      id
+      url
+    }
+  }
+}

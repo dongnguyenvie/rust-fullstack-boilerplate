@@ -8,7 +8,7 @@ import {
   type SearchSpotifyTracksQuery,
   type SpotifyTopTracksQuery,
   type SpotifyTrackFieldsFragment,
-} from '~/graphql/graphql';
+} from '~/graphql';
 import { operationFailure } from '~/modules/graphql/graphql-errors';
 import { useErrorMessage } from '~/modules/graphql/use-error-message';
 

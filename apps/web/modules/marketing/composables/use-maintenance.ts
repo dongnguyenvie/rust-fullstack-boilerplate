@@ -1,4 +1,4 @@
-import { PublicAppStatusDocument, DevicePlatform } from '~/graphql/graphql';
+import { PublicAppStatusDocument, DevicePlatform } from '~/graphql';
 import { publicQuery } from '../public-api';
 
 export interface MaintenanceState {

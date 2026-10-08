@@ -4,7 +4,7 @@ import {
   AppealStatus,
   type AdminAppealQueueQuery,
   type AppealDecision,
-} from '~/graphql/graphql';
+} from '~/graphql';
 import { adminRequest, type AdminOperationError, type AdminResult } from '~/modules/admin/admin-client';
 import { useCursorPages } from '~/modules/admin/composables/use-cursor-pages';
 

@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from 'villus';
-import { PauseProfileDocument, ProfileEditorDocument, ResumeProfileDocument } from '~/graphql/graphql';
+import { PauseProfileDocument, ProfileEditorDocument, ResumeProfileDocument } from '~/graphql';
 import { operationFailure } from '~/modules/graphql/graphql-errors';
 import { useSessionStore } from '~/modules/session/session-store';
 

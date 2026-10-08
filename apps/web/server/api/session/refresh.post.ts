@@ -1,5 +1,5 @@
 import { createError, defineEventHandler, getHeader } from 'h3';
-import { SessionRefreshDocument } from '~/graphql/graphql';
+import { SessionRefreshDocument } from '~/graphql';
 import {
   callApi,
   clearRefreshCookie,

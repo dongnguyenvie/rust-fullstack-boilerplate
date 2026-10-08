@@ -1,5 +1,5 @@
 import { deleteCookie, getCookie, setCookie, type H3Event } from 'h3';
-import type { AdminSessionAuthPayloadFragment } from '~/graphql/graphql';
+import type { AdminSessionAuthPayloadFragment } from '~/graphql';
 import type { AdminClientSession, AdminProfile } from '../session/admin-session-types';
 
 /**

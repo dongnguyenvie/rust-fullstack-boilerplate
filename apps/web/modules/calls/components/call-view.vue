@@ -4,7 +4,7 @@ import { useEventListener, useNow } from '@vueuse/core';
 import type { LocalAudioTrack, LocalTrack, LocalVideoTrack, RemoteTrack, Room } from 'livekit-client';
 import { Flag, Mic, MicOff, PhoneOff, Sparkles, Video, VideoOff } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
-import { CallStatus, ReportContext } from '~/graphql/graphql';
+import { CallStatus, ReportContext } from '~/graphql';
 import { reportError } from '~/modules/analytics/report-error';
 import {
   CALL_DROP_MS,

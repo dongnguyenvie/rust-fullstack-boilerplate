@@ -1,5 +1,5 @@
 import { type Lifestyle, PROFILE_LIMITS } from '@repo/core';
-import type { Gender, LookingFor, MyProfileFieldsFragment, ProfileMeFragment, UpdateProfileInput } from '~/graphql/graphql';
+import type { Gender, LookingFor, MyProfileFieldsFragment, ProfileMeFragment, UpdateProfileInput } from '~/graphql';
 
 /** The editable profile (PRO-3, PRO-5, PRO-30..36, PRO-80) as the form holds it. */
 export interface ProfileForm {

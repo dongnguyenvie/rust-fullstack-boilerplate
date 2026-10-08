@@ -2,7 +2,7 @@
 import { watchDebounced } from '@vueuse/core';
 import { Search } from 'lucide-vue-next';
 import { getActiveClient, type Client } from 'villus';
-import { SearchGifsDocument, TrendingGifsDocument, type SearchGifsQuery, type TrendingGifsQuery } from '~/graphql/graphql';
+import { SearchGifsDocument, TrendingGifsDocument, type SearchGifsQuery, type TrendingGifsQuery } from '~/graphql';
 import { GIF_PAGE, GIF_SEARCH_DEBOUNCE_MS, type ChatGif } from '../chat-types';
 
 /**

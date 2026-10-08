@@ -18,7 +18,7 @@ import {
   type KeepCallAliveMutation,
   type SetVideoCallsMutation,
   type StartCallMutation,
-} from '~/graphql/graphql';
+} from '~/graphql';
 import { reportError } from '~/modules/analytics/report-error';
 import { useApiConfig } from '~/modules/graphql/composables/use-api-config';
 import { apiFailure, operationFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';

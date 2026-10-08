@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ArrowLeft, ImageOff, Loader2 } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
-import type { ModerationActionType } from '~/graphql/graphql';
+import type { ModerationActionType } from '~/graphql';
 import { useAuditActionLabel } from '~/modules/admin/admin-audit';
 import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
 import { useAdminFormat } from '~/modules/admin/admin-format';

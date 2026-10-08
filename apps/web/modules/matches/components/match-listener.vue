@@ -6,7 +6,7 @@ import {
   UnseenMatchesDocument,
   type MatchCreatedSubscription,
   type MatchRemovedSubscription,
-} from '~/graphql/graphql';
+} from '~/graphql';
 import { toCard } from '../matches-types';
 
 /**

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { calendarDateRange } from '@repo/core';
 import { Download, Loader2 } from 'lucide-vue-next';
-import { DevicePlatform } from '~/graphql/graphql';
+import { DevicePlatform } from '~/graphql';
 import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
 import { RANGE_PRESETS, useAdminMetrics, type RangePreset } from '~/modules/admin-metrics/composables/use-admin-metrics';
 import { downloadCsv, metricsCsv } from '~/modules/admin-metrics/metrics-format';

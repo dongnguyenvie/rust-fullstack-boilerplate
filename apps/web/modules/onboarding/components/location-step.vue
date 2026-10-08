@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { MapPin } from 'lucide-vue-next';
 import { useMutation } from 'villus';
-import { MemberConsentSource, SetMarketingEmailOptInDocument } from '~/graphql/graphql';
+import { MemberConsentSource, SetMarketingEmailOptInDocument } from '~/graphql';
 import type { OnboardingState } from '../composables/use-onboarding';
 import { deviceTimeZone } from '../onboarding-steps';
 

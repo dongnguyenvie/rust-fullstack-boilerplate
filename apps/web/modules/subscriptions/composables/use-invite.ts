@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from 'villus';
-import { ApplyInviteCodeDocument, MyInviteDocument, type MyInviteQuery } from '~/graphql/graphql';
+import { ApplyInviteCodeDocument, MyInviteDocument, type MyInviteQuery } from '~/graphql';
 import { operationFailure } from '~/modules/graphql/graphql-errors';
 
 /** Invite a friend (SUB-31..36): the member's link and progress, and entering someone else's code. */

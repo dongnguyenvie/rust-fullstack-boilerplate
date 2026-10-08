@@ -1,4 +1,4 @@
-import { AdminUserDocument, type AdminUserQuery } from '~/graphql/graphql';
+import { AdminUserDocument, type AdminUserQuery } from '~/graphql';
 import { adminRequest, type AdminOperationError } from '../admin-client';
 
 export type AdminUserDetail = AdminUserQuery['adminUser']['user'];

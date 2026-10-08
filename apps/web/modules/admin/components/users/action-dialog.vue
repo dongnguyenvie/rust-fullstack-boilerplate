@@ -5,7 +5,7 @@ import {
   ClearableField,
   ModerationActionType,
   ReportDecision,
-} from '~/graphql/graphql';
+} from '~/graphql';
 import { adminRequest, type AdminOperationError } from '../../admin-client';
 import { useAdminErrorMessage } from '../../admin-errors';
 import { SANCTION_REASONS, SANCTION_RULES } from '../../admin-moderation';

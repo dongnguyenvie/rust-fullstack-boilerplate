@@ -10,7 +10,7 @@ import {
   type PassportStatusFieldsFragment,
   type PlaceFieldsFragment,
   type SearchPlacesQuery,
-} from '~/graphql/graphql';
+} from '~/graphql';
 import { operationFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
 import { useErrorMessage } from '~/modules/graphql/use-error-message';
 

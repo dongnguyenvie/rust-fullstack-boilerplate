@@ -6,7 +6,7 @@ import {
   MessageUnsentDocument,
   type MessageAddedSubscription,
   type MessageUnsentSubscription,
-} from '~/graphql/graphql';
+} from '~/graphql';
 import { getSubscriptionClient } from '~/modules/graphql/subscription-client';
 
 /**

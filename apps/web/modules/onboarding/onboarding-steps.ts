@@ -1,5 +1,5 @@
 import { MAX_MEMBER_AGE, MIN_MEMBER_AGE } from '@repo/core';
-import { OnboardingStep } from '~/graphql/graphql';
+import { OnboardingStep } from '~/graphql';
 
 /** PRO-1: the steps in the order the API checks them. */
 export const ONBOARDING_STEPS = [

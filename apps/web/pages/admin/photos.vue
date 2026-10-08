@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Check, Images, Loader2, X } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
-import { PhotoDecision, PhotoReviewKind } from '~/graphql/graphql';
+import { PhotoDecision, PhotoReviewKind } from '~/graphql';
 import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
 import { useAdminSessionStore } from '~/modules/admin/session/admin-session-store';
 import { usePhotoQueue, type PhotoQueueRow } from '~/modules/admin-queues/composables/use-photo-queue';

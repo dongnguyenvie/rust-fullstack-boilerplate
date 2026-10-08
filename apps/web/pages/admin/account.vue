@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ROUTES } from '~/config/routes';
-import { AdminChangePasswordDocument, AdminMeDocument } from '~/graphql/graphql';
+import { AdminChangePasswordDocument, AdminMeDocument } from '~/graphql';
 import { adminRequest, type AdminOperationError } from '~/modules/admin/admin-client';
 import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
 import { useAdminSessionStore } from '~/modules/admin/session/admin-session-store';

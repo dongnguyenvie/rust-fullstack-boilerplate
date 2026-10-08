@@ -1,4 +1,4 @@
-import { AdminClaimQueueItemDocument, AdminReleaseQueueItemDocument, type QueueClaimFieldsFragment, type QueueItemType } from '~/graphql/graphql';
+import { AdminClaimQueueItemDocument, AdminReleaseQueueItemDocument, type QueueClaimFieldsFragment, type QueueItemType } from '~/graphql';
 import { adminRequest, type AdminOperationError } from '~/modules/admin/admin-client';
 
 /** Re-claim well inside the 30-minute lock (MOD-12a) while the tab is visible; an idle tab lets it lapse. */

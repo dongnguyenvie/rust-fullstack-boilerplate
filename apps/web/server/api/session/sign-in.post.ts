@@ -7,7 +7,7 @@ import {
   SessionSignInGoogleDocument,
   SessionSignInPhoneOtpDocument,
   SessionSignInRestoreDocument,
-} from '~/graphql/graphql';
+} from '~/graphql';
 import { callApi, issueSession, type ApiAuthPayload } from '~/modules/session/server/session-api';
 import { SIGN_IN_METHODS, type SignInMethod, type SignInRequest } from '~/modules/session/session-types';
 

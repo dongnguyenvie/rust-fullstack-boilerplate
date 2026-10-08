@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ImagePlus, Loader2, X } from 'lucide-vue-next';
-import { PhotoModerationStatus } from '~/graphql/graphql';
+import { PhotoModerationStatus } from '~/graphql';
 import { useErrorMessage } from '~/modules/graphql/use-error-message';
 import type { useMyPhotos } from '../composables/use-my-photos';
 import { PHOTOS_MAX } from '../photo-limits';

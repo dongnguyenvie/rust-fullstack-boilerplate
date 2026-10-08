@@ -2,7 +2,7 @@
 import { ArrowLeft, BookOpen, LifeBuoy, ShieldCheck } from 'lucide-vue-next';
 import { useQuery } from 'villus';
 import { ROUTES } from '~/config/routes';
-import { ReportContext, ReportableContactsDocument } from '~/graphql/graphql';
+import { ReportContext, ReportableContactsDocument } from '~/graphql';
 
 definePageMeta({ layout: 'app' });
 

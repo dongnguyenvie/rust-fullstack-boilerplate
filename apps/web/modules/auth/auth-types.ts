@@ -1,18 +1,15 @@
-/** An emailed code waiting to be typed (ACC-1, ACC-122). */
-export interface EmailChallenge {
-  email: string;
-  challengeId: string;
-  /** ISO time from which "Send a new code" is allowed (ACC-7). */
-  resendAvailableAt: string;
-}
+import type { RequestEmailOtpMutation, RequestPhoneOtpMutation } from '~/graphql';
 
-/** An SMS code waiting to be typed (ACC-150). */
-export interface PhoneChallenge {
-  /** E.164 as sent, or the national number plus `country`; shown back to the member. */
-  phone: string;
-  country: string;
-  challengeId: string;
-  resendAvailableAt: string;
-}
+/**
+ * An emailed code waiting to be typed (ACC-1, ACC-122): the API's challenge
+ * (`resendAvailableAt` is when "Send a new code" is allowed, ACC-7) plus the address.
+ */
+export type EmailChallenge = RequestEmailOtpMutation['requestEmailOtp']['challenge'] & { email: string };
+
+/**
+ * An SMS code waiting to be typed (ACC-150). `phone` is E.164 as sent, or the
+ * national number plus `country`; shown back to the member.
+ */
+export type PhoneChallenge = RequestPhoneOtpMutation['requestPhoneOtp']['challenge'] & { phone: string; country: string };
 
 export type CodeChallenge = EmailChallenge | PhoneChallenge;

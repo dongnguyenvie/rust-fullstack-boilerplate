@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useMutation } from 'villus';
-import { RequestEmailOtpDocument } from '~/graphql/graphql';
+import { RequestEmailOtpDocument } from '~/graphql';
 import { apiFailure, operationFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
 import type { EmailChallenge } from '../auth-types';
 import { useAuthFailureMessage } from '../composables/use-auth-failure-message';

@@ -17,9 +17,10 @@
     "setup": "node scripts/setup.mjs",
     "check:docs": "node scripts/check-doc-anchors.mjs",
     "check:i18n": "node scripts/check-web-i18n.mjs",
+    "check:graphql": "node scripts/check-web-graphql.mjs",
     "lint:spec": "node scripts/lint-spec.mjs",
     "check:dto": "pnpm --filter api schema:generate && pnpm --filter api check:dto",
-    "typecheck:all": "pnpm --filter @repo/core build && pnpm --filter api typecheck && pnpm --filter web check-types && pnpm --filter mobile typecheck && pnpm --filter @repo/email check-types"
+    "typecheck:all": "pnpm check:graphql && pnpm --filter @repo/core build && pnpm --filter api typecheck && pnpm --filter web check-types && pnpm --filter mobile typecheck && pnpm --filter @repo/email check-types"
   },
   "devDependencies": {
     "@ls-lint/ls-lint": "^2.3.1",

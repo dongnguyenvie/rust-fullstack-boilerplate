@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Loader2 } from 'lucide-vue-next';
-import type { UpdateAppConfigInput } from '~/graphql/graphql';
+import type { UpdateAppConfigInput } from '~/graphql';
 import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
 import { useAdminFormat } from '~/modules/admin/admin-format';
 import { raisesMinimum, SEMVER_PATTERN } from '~/modules/admin-config/app-version';

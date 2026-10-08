@@ -9,7 +9,7 @@ import {
   type DeckPageFieldsFragment,
   type DeckWidened,
   type SwipeLimitsFieldsFragment,
-} from '~/graphql/graphql';
+} from '~/graphql';
 import { operationFailure } from '~/modules/graphql/graphql-errors';
 import type { ProfileCardData } from '~/modules/profile-card/profile-card-types';
 

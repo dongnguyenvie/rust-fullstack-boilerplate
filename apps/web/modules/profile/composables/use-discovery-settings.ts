@@ -4,7 +4,7 @@ import {
   UpdateDiscoverySettingsDocument,
   type DiscoverySettingsFieldsFragment,
   type UpdateDiscoverySettingsInput,
-} from '~/graphql/graphql';
+} from '~/graphql';
 import { operationFailure } from '~/modules/graphql/graphql-errors';
 
 /**

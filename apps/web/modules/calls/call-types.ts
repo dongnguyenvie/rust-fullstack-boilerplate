@@ -1,4 +1,4 @@
-import type { CallFieldsFragment, CallJoinFieldsFragment, VideoCallSettingsFieldsFragment } from '~/graphql/graphql';
+import type { CallFieldsFragment, CallJoinFieldsFragment, VideoCallSettingsFieldsFragment } from '~/graphql';
 
 export type CallItem = CallFieldsFragment;
 export type CallJoin = CallJoinFieldsFragment;

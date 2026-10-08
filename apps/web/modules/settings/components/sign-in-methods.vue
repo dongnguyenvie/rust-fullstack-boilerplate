@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Apple, Mail, Phone } from 'lucide-vue-next';
 import { useMutation } from 'villus';
-import { AuthProvider, FacebookTokenKind, LinkAppleIdentityDocument, LinkFacebookIdentityDocument, LinkGoogleIdentityDocument } from '~/graphql/graphql';
+import { AuthProvider, FacebookTokenKind, LinkAppleIdentityDocument, LinkFacebookIdentityDocument, LinkGoogleIdentityDocument } from '~/graphql';
 import { isAppleCancel, signInWithAppleJs } from '~/modules/auth/apple-sign-in';
 import { isFacebookCancel, loadFacebookSdk, loginWithFacebookJs } from '~/modules/auth/facebook-login';
 import { renderGoogleButton } from '~/modules/auth/google-identity';

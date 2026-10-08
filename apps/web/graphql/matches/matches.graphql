@@ -1,0 +1,88 @@
+fragment MatchFields on Match {
+  id
+  conversationId
+  createdAt
+  isSuperLike
+  isNew
+  unreadCount
+  # MAT-60..67: null = never expires.
+  expiresAt
+  canExtend
+  lastMessage {
+    id
+    kind
+    text
+    mine
+    createdAt
+  }
+  other {
+    ...MatchProfileFields
+  }
+}
+
+query Matches($first: Int!, $after: String) {
+  matches(first: $first, after: $after) {
+    items {
+      ...MatchFields
+    }
+    nextCursor
+  }
+}
+
+query Match($id: ID!) {
+  match(id: $id) {
+    ...MatchFields
+  }
+}
+
+query LikesYou($first: Int!, $after: String) {
+  likesYou(first: $first, after: $after) {
+    count
+    unlocked
+    nextCursor
+    previews {
+      imageUrl
+    }
+    profiles {
+      isSuperLike
+      likedAt
+      profile {
+        ...MatchProfileFields
+      }
+    }
+  }
+}
+
+# MAT-12: matches not seen yet, newest first, replayed as "It's a match" on app open.
+query UnseenMatches {
+  unseenMatches {
+    ...MatchFields
+  }
+}
+
+mutation MarkMatchSeen($matchId: ID!) {
+  markMatchSeen(matchId: $matchId)
+}
+
+# MAT-64: once per match, adds 24 hours to expiresAt.
+mutation ExtendMatch($matchId: ID!) {
+  extendMatch(matchId: $matchId) {
+    ...MatchFields
+  }
+}
+
+mutation Unmatch($matchId: ID!) {
+  unmatch(matchId: $matchId)
+}
+
+subscription MatchCreated {
+  matchCreated {
+    ...MatchFields
+  }
+}
+
+subscription MatchRemoved {
+  matchRemoved {
+    matchId
+  }
+}

@@ -1,0 +1,41 @@
+subscription CallEvents {
+  callEvents {
+    type
+    conversationId
+    call {
+      ...CallFields
+    }
+    videoCalls {
+      ...VideoCallSettingsFields
+    }
+  }
+}
+
+subscription MessageAdded {
+  messageAdded {
+    ...ChatMessageFields
+  }
+}
+
+# CHA-92: the placeholder replaces the message by id, for every conversation.
+subscription MessageUnsent {
+  messageUnsent {
+    ...ChatMessageFields
+  }
+}
+
+subscription TypingChanged($conversationId: ID!) {
+  typingChanged(conversationId: $conversationId) {
+    conversationId
+    userId
+    isTyping
+  }
+}
+
+subscription ConversationRead($conversationId: ID!) {
+  conversationRead(conversationId: $conversationId) {
+    conversationId
+    userId
+    lastReadMessageId
+  }
+}

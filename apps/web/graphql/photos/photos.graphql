@@ -1,0 +1,91 @@
+fragment MyPhoto on Photo {
+  id
+  url
+  position
+  width
+  height
+  moderationStatus
+  rejectionReason
+}
+
+query MyPhotos {
+  myPhotos {
+    data {
+      ...MyPhoto
+    }
+  }
+}
+
+mutation CreatePhotoUpload($input: CreatePhotoUploadInput!) {
+  createPhotoUpload(input: $input) {
+    data {
+      uploadId
+      uploadUrl
+      expiresAt
+    }
+  }
+}
+
+mutation ConfirmPhotoUpload($input: ConfirmPhotoUploadInput!) {
+  confirmPhotoUpload(input: $input) {
+    data {
+      ...MyPhoto
+    }
+  }
+}
+
+mutation DeletePhoto($input: PhotoIdInput!) {
+  deletePhoto(input: $input)
+}
+
+mutation ReorderPhotos($input: ReorderPhotosInput!) {
+  reorderPhotos(input: $input) {
+    data {
+      ...MyPhoto
+    }
+  }
+}
+
+# PRO-150..154: one profile video, uploaded like photos (presigned PUT).
+fragment MyVideoFields on ProfileVideo {
+  id
+  url
+  durationMs
+  width
+  height
+  contentType
+  sizeBytes
+  moderationStatus
+  rejectionReason
+  createdAt
+}
+
+query MyVideo {
+  myVideo {
+    data {
+      ...MyVideoFields
+    }
+  }
+}
+
+mutation CreateVideoUpload($input: CreateVideoUploadInput!) {
+  createVideoUpload(input: $input) {
+    data {
+      uploadId
+      uploadUrl
+      expiresAt
+    }
+  }
+}
+
+mutation ConfirmVideoUpload($input: ConfirmVideoUploadInput!) {
+  confirmVideoUpload(input: $input) {
+    data {
+      ...MyVideoFields
+    }
+  }
+}
+
+mutation DeleteVideo {
+  deleteVideo
+}

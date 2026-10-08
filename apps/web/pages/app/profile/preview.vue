@@ -2,7 +2,7 @@
 import { ArrowLeft, X } from 'lucide-vue-next';
 import { useQuery } from 'villus';
 import { ROUTES } from '~/config/routes';
-import { MyCardPreviewDocument } from '~/graphql/graphql';
+import { MyCardPreviewDocument } from '~/graphql';
 import { useMyPhotos } from '~/modules/photos/composables/use-my-photos';
 
 definePageMeta({ layout: 'app', wide: true });

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { AlertCircle, MoreHorizontal, Undo2, Video } from 'lucide-vue-next';
-import { CallStatus, MessageKind } from '~/graphql/graphql';
+import { CallStatus, MessageKind } from '~/graphql';
 import { formatCallDuration } from '~/modules/calls/call-types';
 import { useErrorMessage } from '~/modules/graphql/use-error-message';
 import type { ChatBubble } from '../chat-types';

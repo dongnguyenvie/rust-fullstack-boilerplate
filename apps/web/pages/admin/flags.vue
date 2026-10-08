@@ -2,7 +2,7 @@
 import { PermissionKey } from '@repo/core';
 import { Loader2, ShieldAlert } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
-import { UserFlagType } from '~/graphql/graphql';
+import { UserFlagType } from '~/graphql';
 import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
 import { useAdminPermissions } from '~/modules/admin/admin-permissions';
 import { useFlagQueue, type FlagQueueRow } from '~/modules/admin-queues/composables/use-flag-queue';

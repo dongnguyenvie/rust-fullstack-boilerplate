@@ -1,5 +1,5 @@
 import { createError, defineEventHandler } from 'h3';
-import { AdminSessionRefreshDocument } from '~/graphql/graphql';
+import { AdminSessionRefreshDocument } from '~/graphql';
 import {
   clearAdminRefreshCookie,
   issueAdminSession,

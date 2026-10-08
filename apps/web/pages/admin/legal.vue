@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Loader2, Pencil } from 'lucide-vue-next';
-import { LegalDocumentType, LegalLocale } from '~/graphql/graphql';
+import { LegalDocumentType, LegalLocale } from '~/graphql';
 import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
 import { useAdminFormat } from '~/modules/admin/admin-format';
 import {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { MemberStatus } from '~/graphql/graphql';
+import type { MemberStatus } from '~/graphql';
 import { MEMBER_STATUS_BADGE } from '../admin-status';
 
 defineProps<{ status: MemberStatus }>();

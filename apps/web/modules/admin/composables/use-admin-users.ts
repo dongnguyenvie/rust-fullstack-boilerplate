@@ -1,4 +1,4 @@
-import { AdminUsersDocument, type AdminUsersInput, type AdminUsersQuery, type MemberStatus, type SubscriptionTier } from '~/graphql/graphql';
+import { AdminUsersDocument, type AdminUsersInput, type AdminUsersQuery, type MemberStatus, type SubscriptionTier } from '~/graphql';
 import { adminRequest, type AdminOperationError } from '../admin-client';
 import { useCursorPages } from './use-cursor-pages';
 

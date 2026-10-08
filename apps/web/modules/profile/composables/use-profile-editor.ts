@@ -6,7 +6,7 @@ import {
   UpdateProfileDocument,
   type MyProfileFieldsFragment,
   type ProfileMeFragment,
-} from '~/graphql/graphql';
+} from '~/graphql';
 import { operationFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
 import {
   charCount,

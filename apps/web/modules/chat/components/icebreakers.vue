@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useQuery } from 'villus';
-import { IcebreakersDocument } from '~/graphql/graphql';
+import { IcebreakersDocument } from '~/graphql';
 
 /** CHA-50: three suggested openers in an empty conversation; a click fills the composer. */
 const props = defineProps<{ conversationId: string }>();

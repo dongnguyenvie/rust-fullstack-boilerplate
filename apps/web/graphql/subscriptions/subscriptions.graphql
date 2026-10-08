@@ -1,0 +1,85 @@
+# Server promo codes (subscriptions.md SUB-28). `app_config:write`.
+fragment AdminPromoCodeFields on PromoCode {
+  id
+  code
+  plan
+  durationDays
+  maxRedemptions
+  redeemedCount
+  expiresAt
+  active
+  note
+  createdAt
+}
+
+query AdminPromoCodes {
+  adminPromoCodes {
+    ...AdminPromoCodeFields
+  }
+}
+
+mutation CreatePromoCode($input: CreatePromoCodeInput!) {
+  createPromoCode(input: $input) {
+    ...AdminPromoCodeFields
+  }
+}
+
+mutation SetPromoCodeActive($id: String!, $active: Boolean!) {
+  setPromoCodeActive(id: $id, active: $active) {
+    ...AdminPromoCodeFields
+  }
+}
+
+query MySubscription {
+  mySubscription {
+    plan
+    status
+    expiresAt
+    willRenew
+    store
+    managementUrl
+    isTrial
+    source
+  }
+}
+
+mutation RedeemPromoCode($code: String!) {
+  redeemPromoCode(code: $code) {
+    plan
+    status
+    expiresAt
+  }
+}
+
+query MyInvite {
+  myInvite {
+    code
+    link
+    rewardDays
+    maxRewards
+    rewardedCount
+    pendingCount
+    canApplyCode
+    invited
+  }
+}
+
+mutation ApplyInviteCode($code: String!) {
+  applyInviteCode(code: $code) {
+    code
+    link
+    rewardDays
+    maxRewards
+    rewardedCount
+    pendingCount
+    canApplyCode
+    invited
+  }
+}
+
+query MyBalances {
+  myBalances {
+    superLikes
+    boosts
+  }
+}

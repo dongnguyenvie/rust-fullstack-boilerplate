@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Zap } from 'lucide-vue-next';
 import { useMutation, useQuery } from 'villus';
-import { DismissBoostSummaryDocument, MyBoostDocument } from '~/graphql/graphql';
+import { DismissBoostSummaryDocument, MyBoostDocument } from '~/graphql';
 import { useResetCountdown } from '../composables/use-reset-countdown';
 
 /**

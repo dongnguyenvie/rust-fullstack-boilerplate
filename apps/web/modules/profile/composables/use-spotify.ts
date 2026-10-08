@@ -6,7 +6,7 @@ import {
   OAuthClient,
   SetSpotifyAnthemDocument,
   type MySpotifyFieldsFragment,
-} from '~/graphql/graphql';
+} from '~/graphql';
 import { operationFailure } from '~/modules/graphql/graphql-errors';
 
 /**

@@ -1,6 +1,6 @@
 import { useEventListener } from '@vueuse/core';
 import { useQuery } from 'villus';
-import { MyBalancesDocument, MySubscriptionDocument, type MyBalancesQuery, type MySubscriptionQuery } from '~/graphql/graphql';
+import { MyBalancesDocument, MySubscriptionDocument, type MyBalancesQuery, type MySubscriptionQuery } from '~/graphql';
 
 /**
  * The member's plan (SUB-4). Bought in the app, so the web only reads it and

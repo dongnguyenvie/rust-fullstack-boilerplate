@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useMutation, useQuery } from 'villus';
-import { NotificationPreferencesDocument, UpdateNotificationPreferencesDocument } from '~/graphql/graphql';
+import { NotificationPreferencesDocument, UpdateNotificationPreferencesDocument } from '~/graphql';
 
 type Key = 'newMatch' | 'newMessage' | 'superLike' | 'accountUpdates';
 const KEYS: Key[] = ['newMatch', 'newMessage', 'superLike', 'accountUpdates'];

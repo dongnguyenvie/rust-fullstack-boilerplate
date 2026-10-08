@@ -1,0 +1,187 @@
+# Admin console: metrics dashboard (admin.md ADM-40..48). Sent by `adminRequest`.
+query AdminMetrics($input: AdminMetricsInput!) {
+  adminMetrics(input: $input) {
+    timeZone
+    from
+    to
+    previousFrom
+    previousTo
+    metrics {
+      metric
+      aggregation
+      platformApplied
+      series {
+        dimensionKey
+        dimensions
+        primary
+        value
+        previousValue
+        points {
+          date
+          value
+        }
+      }
+    }
+  }
+}
+
+query AdminMe {
+  adminMe {
+    admin {
+      ...AdminMeFields
+    }
+  }
+}
+
+query AdminUsers($input: AdminUsersInput!) {
+  adminUsers(input: $input) {
+    data {
+      id
+      email
+      firstName
+      status
+      deleted
+      createdAt
+      flagged
+      hasOpenReport
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}
+
+query AdminUser($input: AdminUserInput!) {
+  adminUser(input: $input) {
+    user {
+      id
+      account {
+        status
+        suspendedUntil
+        createdAt
+        lastActiveAt
+        deletedAt
+        purgeAfter
+        email
+        signInMethods {
+          provider
+          email
+          createdAt
+        }
+      }
+      profile {
+        firstName
+        age
+        birthday
+        gender
+        locale
+        bio
+        jobTitle
+        interests
+      }
+      photos {
+        id
+        position
+        moderationStatus
+        rejectionReason
+        moderatedAt
+        screeningLabels
+        screeningStatus
+        url
+        deletedAt
+        createdAt
+      }
+      subscription {
+        tier
+        expiresAt
+        status
+      }
+      counts {
+        swipes
+        likes
+        matches
+        messagesSent
+        reportsReceived
+        reportsMade
+        blocksMade
+        blocksReceived
+      }
+      reportsReceived {
+        ...AdminReportFields
+      }
+      reportsMade {
+        ...AdminReportFields
+      }
+      flags {
+        id
+        type
+        priority
+        resolution
+        createdAt
+        resolvedAt
+      }
+      sanctions {
+        id
+        type
+        reason
+        note
+        expiresAt
+        actorId
+        reportId
+        createdAt
+      }
+      onBanList
+      moderationHistory {
+        id
+        action
+        entityType
+        entityId
+        actorId
+        actorEmail
+        before
+        after
+        createdAt
+      }
+      sessions {
+        id
+        deviceName
+        platform
+        appVersion
+        ip
+        lastUsedAt
+        createdAt
+      }
+    }
+  }
+}
+
+query AdminAuditLog($input: AdminAuditLogInput!) {
+  adminAuditLog(input: $input) {
+    data {
+      id
+      actorId
+      actorEmail
+      action
+      entityType
+      entityId
+      targetUserId
+      before
+      after
+      requestId
+      createdAt
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}
+
+query AdminAccounts {
+  adminAccounts {
+    accounts {
+      ...AdminAccountFields
+    }
+  }
+}

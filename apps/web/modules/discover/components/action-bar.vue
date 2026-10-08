@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Heart, RotateCcw, Star, X, Zap } from 'lucide-vue-next';
-import { SwipeAction, type SwipeLimitsFieldsFragment } from '~/graphql/graphql';
+import { SwipeAction, type SwipeLimitsFieldsFragment } from '~/graphql';
 import { useResetCountdown } from '../composables/use-reset-countdown';
 
 /**

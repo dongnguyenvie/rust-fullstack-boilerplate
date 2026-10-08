@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useDebounceFn, useDocumentVisibility, useEventListener } from '@vueuse/core';
 import { useSubscription } from 'villus';
-import { CallEventsDocument, type CallEventsSubscription } from '~/graphql/graphql';
+import { CallEventsDocument, type CallEventsSubscription } from '~/graphql';
 import { getSubscriptionClient } from '~/modules/graphql/subscription-client';
 import { CALL_RING_MS } from '../call-types';
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useMutation } from 'villus';
 import { ROUTES } from '~/config/routes';
-import { AcceptConsentDocument } from '~/graphql/graphql';
+import { AcceptConsentDocument } from '~/graphql';
 import { nextMemberRoute, safeRedirect } from '~/modules/auth/auth-redirect';
 import { useAuthFailureMessage } from '~/modules/auth/composables/use-auth-failure-message';
 import { useCurrentConsent } from '~/modules/auth/consent';

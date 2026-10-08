@@ -1,6 +1,6 @@
 import { useEventListener } from '@vueuse/core';
 import { useQuery } from 'villus';
-import { LikesYouDocument, MatchesDocument, type LikesYouQuery } from '~/graphql/graphql';
+import { LikesYouDocument, MatchesDocument, type LikesYouQuery } from '~/graphql';
 import { operationFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
 import type { MatchItem } from '../matches-types';
 

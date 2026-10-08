@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { AdminResolveReportDocument, DismissReason, ReportDecision } from '~/graphql/graphql';
+import { AdminResolveReportDocument, DismissReason, ReportDecision } from '~/graphql';
 import { adminRequest, type AdminOperationError } from '~/modules/admin/admin-client';
 import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
 import { SANCTION_RULES } from '~/modules/admin/admin-moderation';

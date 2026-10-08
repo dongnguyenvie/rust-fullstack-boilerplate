@@ -1,4 +1,4 @@
-import { AdminPhotoQueueDocument, AdminReviewPhotoDocument, PhotoDecision, type AdminPhotoQueueQuery } from '~/graphql/graphql';
+import { AdminPhotoQueueDocument, AdminReviewPhotoDocument, PhotoDecision, type AdminPhotoQueueQuery } from '~/graphql';
 import { adminRequest, type AdminOperationError, type AdminResult } from '~/modules/admin/admin-client';
 import { useCursorPages } from '~/modules/admin/composables/use-cursor-pages';
 

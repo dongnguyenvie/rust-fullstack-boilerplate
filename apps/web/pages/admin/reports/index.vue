@@ -2,7 +2,7 @@
 import type { ColDef, RowClickedEvent } from 'ag-grid-community';
 import { Flag } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
-import { ReportReason, ReportStatus } from '~/graphql/graphql';
+import { ReportReason, ReportStatus } from '~/graphql';
 import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
 import { useReportQueue, type ReportQueueRow } from '~/modules/admin-queues/composables/use-report-queue';
 import { openReportCount, statusCount, useQueueAge } from '~/modules/admin-queues/queue-format';

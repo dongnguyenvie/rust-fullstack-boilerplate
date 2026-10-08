@@ -2,7 +2,7 @@
 import { useDocumentVisibility, useIntersectionObserver, useNow, useWindowFocus } from '@vueuse/core';
 import { ArrowLeft, Video, X } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
-import { MessageKind, MessageStatus, ReportContext } from '~/graphql/graphql';
+import { MessageKind, MessageStatus, ReportContext } from '~/graphql';
 import { useErrorMessage } from '~/modules/graphql/use-error-message';
 import { mainPhoto, type ChatBubble } from '../chat-types';
 

@@ -7,7 +7,7 @@ import {
   AdminSetAccountRoleDocument,
   type AdminAccountFieldsFragment,
   type RoleName,
-} from '~/graphql/graphql';
+} from '~/graphql';
 import { adminRequest, type AdminOperationError } from '../admin-client';
 
 export type AdminAccountRow = AdminAccountFieldsFragment;

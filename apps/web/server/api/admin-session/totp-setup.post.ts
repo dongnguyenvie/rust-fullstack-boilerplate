@@ -1,5 +1,5 @@
 import { createError, defineEventHandler, readBody } from 'h3';
-import { AdminSessionSetupTotpDocument } from '~/graphql/graphql';
+import { AdminSessionSetupTotpDocument } from '~/graphql';
 import type { AdminChallengeBody, AdminTotpSetup } from '~/modules/admin/session/admin-session-types';
 import { callApi } from '~/modules/session/server/session-api';
 

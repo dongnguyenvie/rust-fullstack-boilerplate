@@ -4,7 +4,7 @@ import {
   UnreadSummaryDocument,
   type ConversationsQuery,
   type UnreadSummaryQuery,
-} from '~/graphql/graphql';
+} from '~/graphql';
 import { operationFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
 import { CONVERSATIONS_PAGE, countLabel, type ChatConversationItem, type ChatMessageItem } from '../chat-types';
 

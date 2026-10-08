@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Check, Copy } from 'lucide-vue-next';
-import { RoleName } from '~/graphql/graphql';
+import { RoleName } from '~/graphql';
 import type { AdminOperationError } from '../../admin-client';
 import type { AdminInviteResult } from '../../composables/use-admin-accounts';
 import { useAdminErrorMessage } from '../../admin-errors';

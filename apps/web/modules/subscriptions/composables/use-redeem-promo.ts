@@ -1,5 +1,5 @@
 import { useMutation } from 'villus';
-import { RedeemPromoCodeDocument } from '~/graphql/graphql';
+import { RedeemPromoCodeDocument } from '~/graphql';
 import { operationFailure } from '~/modules/graphql/graphql-errors';
 
 /** SUB-29: redeem a server promo code; the caller refetches the plan on success. */

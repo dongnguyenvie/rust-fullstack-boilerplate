@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useMutation } from 'villus';
 import { OTP } from '@repo/core';
-import { ConfirmEmailChangeDocument, Locale, RequestEmailChangeDocument } from '~/graphql/graphql';
+import { ConfirmEmailChangeDocument, Locale, RequestEmailChangeDocument } from '~/graphql';
 import { operationFailure } from '~/modules/graphql/graphql-errors';
 import { useErrorMessage } from '~/modules/graphql/use-error-message';
 

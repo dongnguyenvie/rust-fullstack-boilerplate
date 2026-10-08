@@ -1,5 +1,5 @@
 import { defineEventHandler } from 'h3';
-import { SessionSignOutDocument } from '~/graphql/graphql';
+import { SessionSignOutDocument } from '~/graphql';
 import { callApi, clearRefreshCookie, readRefreshToken } from '~/modules/session/server/session-api';
 
 /**

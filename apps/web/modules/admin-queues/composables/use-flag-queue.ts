@@ -1,4 +1,4 @@
-import { AdminDismissFlagDocument, AdminFlagQueueDocument, type AdminFlagQueueQuery, type UserFlagType } from '~/graphql/graphql';
+import { AdminDismissFlagDocument, AdminFlagQueueDocument, type AdminFlagQueueQuery, type UserFlagType } from '~/graphql';
 import { adminRequest, type AdminOperationError, type AdminResult } from '~/modules/admin/admin-client';
 import { useCursorPages } from '~/modules/admin/composables/use-cursor-pages';
 

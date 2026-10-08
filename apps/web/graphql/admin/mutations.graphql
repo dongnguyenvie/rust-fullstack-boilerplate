@@ -1,0 +1,93 @@
+mutation AdminChangePassword($input: AdminChangePasswordInput!) {
+  adminChangePassword(input: $input) {
+    ok
+  }
+}
+
+mutation AdminCreateAccount($input: AdminCreateAccountInput!) {
+  adminCreateAccount(input: $input) {
+    account {
+      ...AdminAccountFields
+    }
+    temporaryPassword
+    inviteEmailQueued
+  }
+}
+
+mutation AdminSetAccountRole($input: AdminSetAccountRoleInput!) {
+  adminSetAccountRole(input: $input) {
+    account {
+      ...AdminAccountFields
+    }
+  }
+}
+
+mutation AdminDisableAccount($input: AdminDisableAccountInput!) {
+  adminDisableAccount(input: $input) {
+    account {
+      ...AdminAccountFields
+    }
+  }
+}
+
+mutation AdminEnableAccount($input: AdminEnableAccountInput!) {
+  adminEnableAccount(input: $input) {
+    account {
+      ...AdminAccountFields
+    }
+  }
+}
+
+mutation AdminResetTotp($input: AdminResetTotpInput!) {
+  adminResetTotp(input: $input) {
+    account {
+      ...AdminAccountFields
+    }
+  }
+}
+
+mutation AdminSessionRefresh($input: AdminRefreshInput!) {
+  adminRefresh(input: $input) {
+    session {
+      ...AdminSessionAuthPayload
+    }
+  }
+}
+
+mutation AdminSessionSignIn($input: AdminSignInInput!) {
+  adminSignIn(input: $input) {
+    challengeId
+    totpSetupRequired
+  }
+}
+
+mutation AdminSessionSignOut {
+  adminSignOut {
+    ok
+  }
+}
+
+mutation AdminSessionSetupTotp($input: AdminSetupTotpInput!) {
+  adminSetupTotp(input: $input) {
+    otpauthUri
+    secret
+  }
+}
+
+# Enrolled admin: verify a code.
+mutation AdminSessionVerify($input: AdminVerifyTotpInput!) {
+  adminVerifyTotp(input: $input) {
+    session {
+      ...AdminSessionAuthPayload
+    }
+  }
+}
+
+# First sign-in: confirm the new authenticator.
+mutation AdminSessionConfirm($input: AdminConfirmTotpInput!) {
+  adminConfirmTotp(input: $input) {
+    session {
+      ...AdminSessionAuthPayload
+    }
+  }
+}

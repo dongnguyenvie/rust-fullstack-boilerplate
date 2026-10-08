@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { LifeBuoy, Loader2 } from 'lucide-vue-next';
-import { SupportCategory, SupportRequestStatus } from '~/graphql/graphql';
+import { SupportCategory, SupportRequestStatus } from '~/graphql';
 import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
 import { useAdminFormat } from '~/modules/admin/admin-format';
 import { useSupportRequests, type SupportRequestRow } from '~/modules/admin-config/composables/use-support-requests';

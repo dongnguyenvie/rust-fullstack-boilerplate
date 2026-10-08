@@ -2,7 +2,7 @@
 import { PermissionKey } from '@repo/core';
 import { ArrowLeft, ChevronDown, ChevronRight, Loader2 } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
-import { MemberStatus, ModerationActionType, QueueItemType, ReportReason, ReportStatus } from '~/graphql/graphql';
+import { MemberStatus, ModerationActionType, QueueItemType, ReportReason, ReportStatus } from '~/graphql';
 import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
 import { useAdminFormat } from '~/modules/admin/admin-format';
 import { ACTION_PERMISSION, REPORT_REASON_SANCTION, availableActions } from '~/modules/admin/admin-moderation';

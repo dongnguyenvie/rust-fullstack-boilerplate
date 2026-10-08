@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { SwipeAction } from '~/graphql/graphql';
+import { SwipeAction } from '~/graphql';
 import type { ProfileCardData } from '~/modules/profile-card/profile-card-types';
 
 /**

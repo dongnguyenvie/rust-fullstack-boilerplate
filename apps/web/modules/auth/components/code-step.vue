@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useMutation } from 'villus';
 import { OTP } from '@repo/core';
-import { RequestEmailOtpDocument, RequestPhoneOtpDocument } from '~/graphql/graphql';
+import { RequestEmailOtpDocument, RequestPhoneOtpDocument } from '~/graphql';
 import { apiFailure, operationFailure } from '~/modules/graphql/graphql-errors';
 import { useAuthFailureMessage } from '../composables/use-auth-failure-message';
 import { useMemberSignIn } from '../composables/use-member-sign-in';

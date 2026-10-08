@@ -8,7 +8,7 @@ import {
   PhotoModerationStatus,
   ReorderPhotosDocument,
   type MyPhotoFragment,
-} from '~/graphql/graphql';
+} from '~/graphql';
 import { operationFailure } from '~/modules/graphql/graphql-errors';
 import { PHOTO_INPUT_TYPES, PHOTO_MAX_BYTES, PHOTO_UPLOAD_TYPE, PHOTOS_MAX, PHOTOS_MIN } from '../photo-limits';
 import { putWithProgress } from '../put-with-progress';

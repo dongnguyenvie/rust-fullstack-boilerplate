@@ -16,7 +16,7 @@ import {
   type ConversationReadSubscription,
   type MessagesQuery,
   type TypingChangedSubscription,
-} from '~/graphql/graphql';
+} from '~/graphql';
 import { operationFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
 import { putWithProgress } from '~/modules/photos/put-with-progress';
 import {

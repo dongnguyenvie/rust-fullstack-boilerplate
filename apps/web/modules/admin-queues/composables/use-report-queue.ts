@@ -5,7 +5,7 @@ import {
   type AdminReportQueueQuery,
   type ReportReason,
   type ReportStatus,
-} from '~/graphql/graphql';
+} from '~/graphql';
 import { adminRequest, type AdminOperationError } from '~/modules/admin/admin-client';
 import { useCursorPages } from '~/modules/admin/composables/use-cursor-pages';
 

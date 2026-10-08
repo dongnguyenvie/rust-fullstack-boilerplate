@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useMutation, useQuery } from 'villus';
-import { MarketingEmailConsentDocument, MemberConsentSource, SetMarketingEmailOptInDocument } from '~/graphql/graphql';
+import { MarketingEmailConsentDocument, MemberConsentSource, SetMarketingEmailOptInDocument } from '~/graphql';
 
 /** MKT-4: the marketing email switch, saved at once and switched back if the save fails. */
 const { t } = useI18n();

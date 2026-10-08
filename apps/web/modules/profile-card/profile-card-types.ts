@@ -1,4 +1,4 @@
-import type { DeckCardFieldsFragment } from '~/graphql/graphql';
+import type { DeckCardFieldsFragment } from '~/graphql';
 
 /**
  * What the card and the full profile render: the public view of a member

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Heart, Lock, Star, X } from 'lucide-vue-next';
 import { useMutation } from 'villus';
-import { SwipeAction, SwipeDocument } from '~/graphql/graphql';
+import { SwipeAction, SwipeDocument } from '~/graphql';
 import { operationFailure } from '~/modules/graphql/graphql-errors';
 import { useErrorMessage } from '~/modules/graphql/use-error-message';
 import type { ProfileCardData } from '~/modules/profile-card/profile-card-types';

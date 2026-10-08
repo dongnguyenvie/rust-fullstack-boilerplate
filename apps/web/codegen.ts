@@ -5,15 +5,18 @@ import type { CodegenConfig } from '@graphql-codegen/cli';
  *
  * The schema is the API's `autoSchemaFile` (apps/api/schema.gql, written by
  * `pnpm --filter api schema:generate` without starting the server — the
- * `codegen` script runs that first). Documents live next to the feature that
- * uses them: `.graphql` files or `graphql(...)` calls under modules/ and pages/.
+ * `codegen` script runs that first). Every query, mutation, subscription and
+ * fragment lives in a `.graphql` file under graphql/<group>/, one group per API
+ * module (ENG-131); no `graphql(...)` / gql documents in `.ts` or `.vue`
+ * (`pnpm check:graphql`). The output goes to graphql/__generated__/ and the app
+ * imports it through `~/graphql` (graphql/index.ts).
  */
 const config: CodegenConfig = {
   schema: '../api/schema.gql',
-  documents: ['modules/**/*.{graphql,ts,vue}', 'pages/**/*.vue', 'components/**/*.vue'],
+  documents: ['graphql/**/*.graphql'],
   ignoreNoDocuments: true,
   generates: {
-    'graphql/': {
+    'graphql/__generated__/': {
       preset: 'client',
       // Feature modules map API payloads into domain types in one place, so
       // masked fragment refs would only add unwrapping noise at every field.

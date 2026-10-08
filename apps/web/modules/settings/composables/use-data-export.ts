@@ -4,7 +4,7 @@ import {
   MyDataExportDocument,
   RequestDataExportDocument,
   type MyDataExportQuery,
-} from '~/graphql/graphql';
+} from '~/graphql';
 import { operationFailure } from '~/modules/graphql/graphql-errors';
 
 /**

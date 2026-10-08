@@ -36,6 +36,9 @@ being removed. Never copy booking logic back in.
   No cross-module foreign keys: a new model is listed in `users/user-data.registry.ts`
   (`pnpm --filter api check:user-data`).
 - Web: feature code under `apps/web/modules/<feature>/`; routes in `apps/web/pages/`.
+  GraphQL documents only in `apps/web/graphql/<group>/*.graphql`, one group per API module (ENG-131);
+  codegen writes `graphql/__generated__/`, app code imports `~/graphql`. No inline `graphql(`/`gql`
+  documents and no hand-written payload types (`pnpm check:graphql`, part of `typecheck:all`).
   Only public pages get a `/vi/` prefix: every new `/app/**` or `/admin/**` page needs an
   entry set to `false` under `i18n.pages` in `apps/web/nuxt.config.ts`.
 - Mobile: routes in `apps/mobile/app/`; feature code in `apps/mobile/src/features/<feature>/`;

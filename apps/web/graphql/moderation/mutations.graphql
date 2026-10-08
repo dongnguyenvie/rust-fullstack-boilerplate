@@ -1,0 +1,64 @@
+mutation AdminResolveReport($input: ResolveReportInput!) {
+  resolveReport(input: $input) {
+    id
+    status
+    resolution
+  }
+}
+
+mutation AdminReviewPhoto($input: ReviewPhotoInput!) {
+  reviewPhoto(input: $input) {
+    id
+    status
+    reason
+  }
+}
+
+mutation AdminClaimQueueItem($type: QueueItemType!, $id: ID!) {
+  claimQueueItem(type: $type, id: $id) {
+    ...QueueClaimFields
+  }
+}
+
+mutation AdminReleaseQueueItem($type: QueueItemType!, $id: ID!) {
+  releaseQueueItem(type: $type, id: $id)
+}
+
+mutation AdminDismissFlag($id: ID!) {
+  dismissFlag(id: $id) {
+    ...FlagQueueItemFields
+  }
+}
+
+mutation AdminReviewVerification($input: ReviewVerificationInput!) {
+  reviewVerification(input: $input) {
+    id
+    status
+    reason
+  }
+}
+
+mutation AdminDecideBanAppeal($input: DecideBanAppealInput!) {
+  decideBanAppeal(input: $input) {
+    ...AppealQueueItemFields
+  }
+}
+
+mutation AdminModerateUser($input: ModerateUserInput!) {
+  moderateUser(input: $input) {
+    id
+  }
+}
+
+# MOD-82: no session; the token comes from the refused sign-in.
+mutation SubmitBanAppeal($input: SubmitBanAppealInput!) {
+  submitBanAppeal(input: $input) {
+    id
+    status
+  }
+}
+
+# MOD-33: the "I understand"; idempotent.
+mutation AcknowledgeModerationNotice($id: ID!) {
+  acknowledgeModerationNotice(id: $id)
+}

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useMediaQuery } from '@vueuse/core';
 import { Heart, Star, X } from 'lucide-vue-next';
-import { ReportContext, SwipeAction } from '~/graphql/graphql';
+import { ReportContext, SwipeAction } from '~/graphql';
 import type { ProfileCardData } from '~/modules/profile-card/profile-card-types';
 
 /**

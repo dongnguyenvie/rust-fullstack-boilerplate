@@ -6,7 +6,7 @@ import {
   AcknowledgeModerationNoticeDocument,
   MyModerationNoticesDocument,
   type MyModerationNoticesQuery,
-} from '~/graphql/graphql';
+} from '~/graphql';
 
 /**
  * Moderator warnings (MOD-36..38): checked after sign-in (the app layout mounts

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { DataExportStatus } from '~/graphql/graphql';
+import { DataExportStatus } from '~/graphql';
 import { useErrorMessage } from '~/modules/graphql/use-error-message';
 import { useDataExport } from '~/modules/settings/composables/use-data-export';
 

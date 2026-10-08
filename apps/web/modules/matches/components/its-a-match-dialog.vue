@@ -2,7 +2,7 @@
 import { Star } from 'lucide-vue-next';
 import { useMutation, useQuery } from 'villus';
 import { ROUTES } from '~/config/routes';
-import { MarkMatchSeenDocument, MatchMeDocument } from '~/graphql/graphql';
+import { MarkMatchSeenDocument, MatchMeDocument } from '~/graphql';
 import { mainPhoto } from '../matches-types';
 
 /**

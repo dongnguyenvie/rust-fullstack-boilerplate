@@ -1,5 +1,5 @@
 import { useQuery } from 'villus';
-import { LegalDocumentType, LegalDocumentVersionsDocument, type ConsentInput } from '~/graphql/graphql';
+import { LegalDocumentType, LegalDocumentVersionsDocument, type ConsentInput } from '~/graphql';
 
 /** The API's version for a document nobody has published yet (ACC-121). */
 const UNPUBLISHED = '1';

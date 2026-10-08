@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Music } from 'lucide-vue-next';
-import type { SpotifyTrackFieldsFragment } from '~/graphql/graphql';
+import type { SpotifyTrackFieldsFragment } from '~/graphql';
 
 /** PRO-166: an anthem row (album art, title, artists) that opens the track in Spotify. */
 defineProps<{ track: SpotifyTrackFieldsFragment }>();

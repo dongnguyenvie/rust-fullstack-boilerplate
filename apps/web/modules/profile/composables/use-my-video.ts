@@ -6,7 +6,7 @@ import {
   DeleteVideoDocument,
   MyVideoDocument,
   type MyVideoFieldsFragment,
-} from '~/graphql/graphql';
+} from '~/graphql';
 import { operationFailure } from '~/modules/graphql/graphql-errors';
 import { putWithProgress } from '~/modules/photos/put-with-progress';
 

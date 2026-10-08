@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { LegalDocumentType } from '~/graphql/graphql';
+import { LegalDocumentType } from '~/graphql';
 
 definePageMeta({ layout: 'default' });
 </script>

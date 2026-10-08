@@ -10,7 +10,7 @@ import {
   type OnboardingMeFragment,
   type UpdateLocationInput,
   type UpdateOnboardingInput,
-} from '~/graphql/graphql';
+} from '~/graphql';
 import { apiFailure, operationFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
 import { useSessionStore } from '~/modules/session/session-store';
 import { ONBOARDING_STEPS, type OnboardingStepKey } from '../onboarding-steps';

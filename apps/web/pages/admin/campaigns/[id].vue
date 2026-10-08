@@ -12,7 +12,7 @@ import {
   AdminUpdateCampaignDocument,
   CampaignLocale,
   CampaignStatus,
-} from '~/graphql/graphql';
+} from '~/graphql';
 import { adminRequest, type AdminOperationError } from '~/modules/admin/admin-client';
 import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
 import { useAdminFormat } from '~/modules/admin/admin-format';

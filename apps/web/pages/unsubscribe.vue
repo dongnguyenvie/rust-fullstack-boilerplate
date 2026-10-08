@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { CheckCircle2, Loader2 } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
-import { UnsubscribeMarketingEmailDocument } from '~/graphql/graphql';
+import { UnsubscribeMarketingEmailDocument } from '~/graphql';
 import { publicQuery } from '~/modules/marketing/public-api';
 import { usePublicSeo } from '~/modules/marketing/composables/use-public-seo';
 

@@ -2,7 +2,7 @@
 import { ArrowLeft, HeartOff, Hourglass, MessageCircle } from 'lucide-vue-next';
 import { useMutation, useQuery } from 'villus';
 import { ROUTES } from '~/config/routes';
-import { ExtendMatchDocument, MarkMatchSeenDocument, MatchDocument, ReportContext } from '~/graphql/graphql';
+import { ExtendMatchDocument, MarkMatchSeenDocument, MatchDocument, ReportContext } from '~/graphql';
 import { AnalyticsEvent, track } from '~/modules/analytics/analytics';
 import { operationFailure } from '~/modules/graphql/graphql-errors';
 import { matchExpiry, timeLeftParts, toCard } from '~/modules/matches/matches-types';

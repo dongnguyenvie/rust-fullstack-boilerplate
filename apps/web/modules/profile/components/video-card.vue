@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Clapperboard, Loader2, RefreshCw, Trash2 } from 'lucide-vue-next';
 import { PROFILE_VIDEO_LIMITS } from '@repo/core';
-import { PhotoModerationStatus } from '~/graphql/graphql';
+import { PhotoModerationStatus } from '~/graphql';
 import { useErrorMessage } from '~/modules/graphql/use-error-message';
 import { useMyVideo } from '../composables/use-my-video';
 

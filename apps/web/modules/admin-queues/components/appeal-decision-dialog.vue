@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { AppealDecision } from '~/graphql/graphql';
+import { AppealDecision } from '~/graphql';
 import type { AdminOperationError } from '~/modules/admin/admin-client';
 import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
 import { SANCTION_RULES } from '~/modules/admin/admin-moderation';

@@ -1,7 +1,7 @@
 import type { TypedDocumentNode } from '@graphql-typed-document-node/core';
 import { print } from 'graphql';
 import { createError, deleteCookie, getCookie, getHeader, getRequestIP, setCookie, type H3Event } from 'h3';
-import type { SessionAuthPayloadFragment } from '~/graphql/graphql';
+import type { SessionAuthPayloadFragment } from '~/graphql';
 import { resolveApiUrls } from '~/modules/graphql/api-url';
 import { errorCode, type GraphQLErrorLike } from '~/modules/graphql/graphql-errors';
 import type { ClientSession, SessionErrorData } from '../session-types';

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { CircleCheck } from 'lucide-vue-next';
 import { useMutation } from 'villus';
-import { ReportReason, ReportUserDocument } from '~/graphql/graphql';
+import { ReportReason, ReportUserDocument } from '~/graphql';
 import { operationFailure } from '~/modules/graphql/graphql-errors';
 import { useErrorMessage } from '~/modules/graphql/use-error-message';
 import { REPORT_DETAILS_MAX, REPORT_REASONS, type SafetyTarget } from '../safety-types';

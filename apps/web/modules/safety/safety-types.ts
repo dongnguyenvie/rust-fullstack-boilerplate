@@ -1,4 +1,4 @@
-import { ReportContext, ReportReason } from '~/graphql/graphql';
+import { ReportContext, ReportReason } from '~/graphql';
 
 /** The reasons in the order of the spec's table (safety.md Reasons). */
 export const REPORT_REASONS = [

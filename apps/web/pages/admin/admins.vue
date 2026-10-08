@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Loader2, MoreHorizontal, UserPlus } from 'lucide-vue-next';
-import { RoleName } from '~/graphql/graphql';
+import { RoleName } from '~/graphql';
 import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
 import { useAdminFormat } from '~/modules/admin/admin-format';
 import { useAdminAccounts, type AdminAccountRow } from '~/modules/admin/composables/use-admin-accounts';

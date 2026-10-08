@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { BadgeCheck, Check, Loader2, X } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
-import { QueueItemType, VerificationDecision } from '~/graphql/graphql';
+import { QueueItemType, VerificationDecision } from '~/graphql';
 import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
 import { useAdminSessionStore } from '~/modules/admin/session/admin-session-store';
 import { useQueueClaim } from '~/modules/admin-queues/composables/use-queue-claim';

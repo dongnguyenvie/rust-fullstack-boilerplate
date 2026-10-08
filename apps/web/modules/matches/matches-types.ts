@@ -1,5 +1,5 @@
 import { ROUTES } from '~/config/routes';
-import type { MatchFieldsFragment, MatchProfileFieldsFragment } from '~/graphql/graphql';
+import type { MatchFieldsFragment, MatchProfileFieldsFragment } from '~/graphql';
 import type { ProfileCardData } from '~/modules/profile-card/profile-card-types';
 
 export type MatchItem = MatchFieldsFragment;

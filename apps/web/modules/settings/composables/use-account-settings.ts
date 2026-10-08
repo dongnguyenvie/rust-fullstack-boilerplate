@@ -6,7 +6,7 @@ import {
   SignOutEverywhereDocument,
   UnlinkIdentityDocument,
   type AccountSettingsQuery,
-} from '~/graphql/graphql';
+} from '~/graphql';
 import { operationFailure } from '~/modules/graphql/graphql-errors';
 import { signOut } from '~/modules/session/session';
 

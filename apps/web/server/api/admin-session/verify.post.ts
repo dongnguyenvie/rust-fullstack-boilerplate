@@ -1,5 +1,5 @@
 import { createError, defineEventHandler, getQuery, readBody } from 'h3';
-import { AdminSessionConfirmDocument, AdminSessionVerifyDocument } from '~/graphql/graphql';
+import { AdminSessionConfirmDocument, AdminSessionVerifyDocument } from '~/graphql';
 import { issueAdminSession } from '~/modules/admin/server/admin-session-api';
 import type { AdminChallengeBody } from '~/modules/admin/session/admin-session-types';
 import { callApi } from '~/modules/session/server/session-api';

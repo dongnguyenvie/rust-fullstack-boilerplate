@@ -3,7 +3,7 @@ import { useEventListener, usePreferredReducedMotion } from '@vueuse/core';
 import { Compass, MapPin, PauseCircle, Sparkles } from 'lucide-vue-next';
 import { useMutation } from 'villus';
 import { ROUTES } from '~/config/routes';
-import { SwipeAction, UpdateLocationDocument } from '~/graphql/graphql';
+import { SwipeAction, UpdateLocationDocument } from '~/graphql';
 import { AnalyticsEvent, track } from '~/modules/analytics/analytics';
 import { useErrorMessage } from '~/modules/graphql/use-error-message';
 import { deviceTimeZone } from '~/modules/onboarding/onboarding-steps';

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { TrendingDown, TrendingUp } from 'lucide-vue-next';
-import { AdminMetric } from '~/graphql/graphql';
+import { AdminMetric } from '~/graphql';
 import type { MetricResult } from '../composables/use-admin-metrics';
 import { changeRatio, HIGHER_IS_WORSE, useMetricsFormat } from '../metrics-format';
 

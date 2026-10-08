@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Gender } from '~/graphql/graphql';
+import { Gender } from '~/graphql';
 import type { OnboardingState } from '../composables/use-onboarding';
 
 const props = defineProps<{ state: OnboardingState }>();

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ChevronLeft } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
-import { OnboardingStep } from '~/graphql/graphql';
+import { OnboardingStep } from '~/graphql';
 import { AnalyticsEvent, track } from '~/modules/analytics/analytics';
 import { safeRedirect } from '~/modules/auth/auth-redirect';
 import { useErrorMessage } from '~/modules/graphql/use-error-message';

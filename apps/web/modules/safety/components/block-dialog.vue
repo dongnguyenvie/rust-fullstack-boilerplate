@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useMutation } from 'villus';
-import { BlockUserDocument } from '~/graphql/graphql';
+import { BlockUserDocument } from '~/graphql';
 import { operationFailure } from '~/modules/graphql/graphql-errors';
 import { useErrorMessage } from '~/modules/graphql/use-error-message';
 import type { SafetyTarget } from '../safety-types';

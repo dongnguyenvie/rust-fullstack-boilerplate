@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { DISCOVERY_LIMITS } from '@repo/core';
-import { Gender } from '~/graphql/graphql';
+import { Gender } from '~/graphql';
 import { useErrorMessage } from '~/modules/graphql/use-error-message';
 import type { useDiscoverySettings } from '../composables/use-discovery-settings';
 

@@ -3,7 +3,7 @@ import type { ColDef, RowClickedEvent } from 'ag-grid-community';
 import { useDebounceFn } from '@vueuse/core';
 import { Users } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
-import { MemberStatus, SubscriptionTier } from '~/graphql/graphql';
+import { MemberStatus, SubscriptionTier } from '~/graphql';
 import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
 import { useAdminFormat } from '~/modules/admin/admin-format';
 import { MEMBER_STATUS_BADGE, MEMBER_STATUSES } from '~/modules/admin/admin-status';

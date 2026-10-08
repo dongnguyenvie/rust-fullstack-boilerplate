@@ -2,18 +2,10 @@
  * Shapes exchanged between the browser and the admin session routes
  * (server/api/admin-session/*). The refresh token never appears here.
  */
+import type { AdminMeFieldsFragment, AdminSessionSetupTotpMutation, AdminSessionSignInMutation } from '~/graphql';
 
 /** `AdminMe`: who is signed in and what their role allows (ADM-7). */
-export interface AdminProfile {
-  id: string;
-  email: string;
-  /** `RoleName` value: `admin` or `moderator`. */
-  role: string;
-  /** `resource:verb` keys from the RBAC catalog in `@repo/core`. */
-  permissions: string[];
-  totpEnabled: boolean;
-  mustChangePassword: boolean;
-}
+export type AdminProfile = AdminMeFieldsFragment;
 
 /** What the browser keeps in memory after sign-in or refresh. */
 export interface AdminClientSession {
@@ -25,18 +17,11 @@ export interface AdminClientSession {
   recoveryCodes: string[] | null;
 }
 
-/** `AdminSignInPayload`: the password step's answer. */
-export interface AdminSignInChallenge {
-  challengeId: string;
-  /** First sign-in: scan the QR and confirm a code before anything else (ACC-82). */
-  totpSetupRequired: boolean;
-}
+/** The password step's answer: the challenge, and whether this is the first sign-in (ACC-82). */
+export type AdminSignInChallenge = AdminSessionSignInMutation['adminSignIn'];
 
-/** `AdminTotpSetupPayload`. */
-export interface AdminTotpSetup {
-  otpauthUri: string;
-  secret: string;
-}
+/** The otpauth URI and secret to enrol the authenticator. */
+export type AdminTotpSetup = AdminSessionSetupTotpMutation['adminSetupTotp'];
 
 /** Bodies of the admin session routes. */
 export interface AdminSignInBody {

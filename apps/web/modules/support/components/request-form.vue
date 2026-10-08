@@ -8,7 +8,7 @@ import {
   FileFeatureType,
   SubmitSupportRequestDocument,
   SupportCategory,
-} from '~/graphql/graphql';
+} from '~/graphql';
 import { AnalyticsEvent, track } from '~/modules/analytics/analytics';
 import { useErrorMessage } from '~/modules/graphql/use-error-message';
 import { PublicApiError, publicQuery } from '~/modules/marketing/public-api';

@@ -1,4 +1,4 @@
-import type { ChatConversationFieldsFragment, ChatGifFieldsFragment, ChatMessageFieldsFragment } from '~/graphql/graphql';
+import type { ChatConversationFieldsFragment, ChatGifFieldsFragment, ChatMessageFieldsFragment } from '~/graphql';
 
 export type ChatConversationItem = ChatConversationFieldsFragment;
 export type ChatMessageItem = ChatMessageFieldsFragment;

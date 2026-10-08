@@ -4,7 +4,7 @@ import {
   SupportRequestsDocument,
   type SupportCategory,
   type SupportRequestFieldsFragment,
-} from '~/graphql/graphql';
+} from '~/graphql';
 import { adminRequest, type AdminOperationError } from '~/modules/admin/admin-client';
 import { useCursorPages } from '~/modules/admin/composables/use-cursor-pages';
 

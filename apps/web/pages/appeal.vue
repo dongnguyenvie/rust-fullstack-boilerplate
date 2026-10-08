@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useMutation } from 'villus';
 import { ROUTES } from '~/config/routes';
-import { SubmitBanAppealDocument } from '~/graphql/graphql';
+import { SubmitBanAppealDocument } from '~/graphql';
 import { usePendingAppeal } from '~/modules/auth/composables/use-pending-appeal';
 import { operationFailure } from '~/modules/graphql/graphql-errors';
 import { useErrorMessage } from '~/modules/graphql/use-error-message';

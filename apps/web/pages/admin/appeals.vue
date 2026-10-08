@@ -2,7 +2,7 @@
 import { PermissionKey } from '@repo/core';
 import { Check, Gavel, Loader2, RotateCcw } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
-import { AppealDecision, AppealStatus } from '~/graphql/graphql';
+import { AppealDecision, AppealStatus } from '~/graphql';
 import type { AdminOperationError } from '~/modules/admin/admin-client';
 import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
 import { useAdminPermissions } from '~/modules/admin/admin-permissions';

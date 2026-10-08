@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useMutation } from 'villus';
-import { UnmatchDocument } from '~/graphql/graphql';
+import { UnmatchDocument } from '~/graphql';
 import { operationFailure } from '~/modules/graphql/graphql-errors';
 
 /**

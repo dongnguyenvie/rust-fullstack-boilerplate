@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { PermissionKey } from '@repo/core';
 import { ROUTES } from '~/config/routes';
-import { SupportRequestStatus } from '~/graphql/graphql';
+import { SupportRequestStatus } from '~/graphql';
 import { useAdminFormat } from '~/modules/admin/admin-format';
 import { useAdminPermissions } from '~/modules/admin/admin-permissions';
 import type { SupportRequestRow } from '../composables/use-support-requests';

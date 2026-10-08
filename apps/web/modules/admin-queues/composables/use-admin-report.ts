@@ -1,4 +1,4 @@
-import { AdminReportDocument, type AdminReportQuery } from '~/graphql/graphql';
+import { AdminReportDocument, type AdminReportQuery } from '~/graphql';
 import { adminRequest, type AdminOperationError } from '~/modules/admin/admin-client';
 
 export type AdminReportDetail = AdminReportQuery['report'];

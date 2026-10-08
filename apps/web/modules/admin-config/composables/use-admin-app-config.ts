@@ -1,4 +1,4 @@
-import { AdminAppConfigDocument, UpdateAppConfigDocument, type AppConfigFieldsFragment, type UpdateAppConfigInput } from '~/graphql/graphql';
+import { AdminAppConfigDocument, UpdateAppConfigDocument, type AppConfigFieldsFragment, type UpdateAppConfigInput } from '~/graphql';
 import { adminRequest, type AdminOperationError } from '~/modules/admin/admin-client';
 
 export type AppConfig = AppConfigFieldsFragment;

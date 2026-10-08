@@ -5,7 +5,7 @@ import {
   CampaignStatus,
   type AdminCampaignFieldsFragment,
   type CampaignInput,
-} from '~/graphql/graphql';
+} from '~/graphql';
 import { adminRequest, type AdminOperationError } from '~/modules/admin/admin-client';
 
 export type AdminCampaignRow = AdminCampaignFieldsFragment;

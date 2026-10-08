@@ -1,4 +1,4 @@
-import { ReportStatus } from '~/graphql/graphql';
+import { ReportStatus } from '~/graphql';
 import type { QueueCounts } from './composables/use-report-queue';
 
 const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [

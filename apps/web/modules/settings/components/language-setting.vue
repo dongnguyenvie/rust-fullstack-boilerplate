@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useMutation } from 'villus';
-import { Locale, UpdateLocaleDocument } from '~/graphql/graphql';
+import { Locale, UpdateLocaleDocument } from '~/graphql';
 
 /**
  * APP-3 / WEB-12a: the UI switches at once and the choice is kept on the
