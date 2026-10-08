@@ -1,30 +1,11 @@
-import { Image } from 'expo-image';
-import { User } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { Avatar } from '@/components/ui/avatar';
 import { GradientFill } from '@/components/ui/gradient';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
-import { usePalette } from '@/features/profile-card';
 import type { Conversation } from './conversations-store';
 import { rowTimeLabel, unreadLabel } from './format';
-
-/** A round photo; `online` adds the green recently-active dot (DIS-81) at the bottom right. */
-export function Avatar({ url, size, online }: { url?: string | null; size: number; online?: boolean | null }) {
-  const palette = usePalette();
-  return (
-    <View style={{ width: size, height: size }}>
-      <View className="flex-1 items-center justify-center overflow-hidden rounded-full bg-muted">
-        {url ? (
-          <Image source={{ uri: url }} style={{ width: '100%', height: '100%' }} contentFit="cover" transition={150} />
-        ) : (
-          <User size={size / 2.2} color={palette.muted} />
-        )}
-      </View>
-      {online ? <View className="absolute bottom-px right-px size-3 rounded-full border-2 border-background bg-like" /> : null}
-    </View>
-  );
-}
 
 /** CHA-22: photo, first name, last message preview, time and unread count. */
 export function ConversationRow({ conversation, onPress }: { conversation: Conversation; onPress: () => void }) {

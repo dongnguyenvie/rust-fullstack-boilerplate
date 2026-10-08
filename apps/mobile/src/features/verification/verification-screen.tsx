@@ -85,7 +85,7 @@ export function VerificationScreen() {
         </SafeAreaView>
         <SafeAreaView className="absolute inset-x-0 bottom-0 flex-row items-center justify-center gap-4 px-5 pb-4" edges={['bottom']}>
           <Button variant="secondary" onPress={() => setPhase('idle')}>
-            <Text>{t('verification.cancel')}</Text>
+            <Text>{t('common.cancel')}</Text>
           </Button>
           <Button onPress={() => void capture()} aria-label={t('verification.capture')}>
             <Text>{t('verification.capture')}</Text>
@@ -132,7 +132,7 @@ export function VerificationScreen() {
         <View className="items-center gap-3 py-10">
           <Text className="text-center text-muted-foreground">{t('verification.loadError')}</Text>
           <Button variant="outline" onPress={refetch}>
-            <Text>{t('profile.retry')}</Text>
+            <Text>{t('common.retry')}</Text>
           </Button>
         </View>
       ) : verification.badge ? (
@@ -164,14 +164,14 @@ export function VerificationScreen() {
             <View className="gap-2">
               <Text className="text-pass">{t('verification.errors.CAMERA_DENIED')}</Text>
               <Button variant="outline" onPress={() => void Linking.openSettings()}>
-                <Text>{t('verification.openSettings')}</Text>
+                <Text>{t('common.openSettings')}</Text>
               </Button>
             </View>
           ) : failure ? (
             <Text className="text-pass">{errorText(failure)}</Text>
           ) : null}
           <Button onPress={() => void begin()} disabled={verification.attemptsLeft === 0}>
-            <Text>{t(verification.status === 'REJECTED' ? 'verification.tryAgain' : 'verification.start')}</Text>
+            <Text>{t(verification.status === 'REJECTED' ? 'common.retry' : 'verification.start')}</Text>
           </Button>
         </View>
       )}

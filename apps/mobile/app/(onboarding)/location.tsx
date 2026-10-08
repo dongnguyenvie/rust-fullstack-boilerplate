@@ -15,6 +15,7 @@ import {
   useUpdateLocation,
 } from '@/features/onboarding';
 import { errorMessage } from '@/lib/graphql';
+import { routes } from '@/lib/routes';
 
 type Permission = 'unknown' | 'granted' | 'ask' | 'blocked';
 
@@ -70,7 +71,7 @@ export default function LocationStep() {
       if (marketing) await marketingOptIn.toggle(true, 'ONBOARDING');
       const done = await complete.run();
       if (!done.ok) return setError(errorMessage(t, 'onboarding', done.error));
-      router.replace('/(tabs)/discover');
+      router.replace(routes.discover);
     } finally {
       setLocating(false);
     }
@@ -87,7 +88,7 @@ export default function LocationStep() {
   }
 
   const label =
-    permission === 'blocked' ? t('onboarding.location.openSettings') : permission === 'granted' ? t('onboarding.location.finish') : t('onboarding.location.allow');
+    permission === 'blocked' ? t('common.openSettings') : permission === 'granted' ? t('onboarding.location.finish') : t('onboarding.location.allow');
 
   return (
     <OnboardingLayout

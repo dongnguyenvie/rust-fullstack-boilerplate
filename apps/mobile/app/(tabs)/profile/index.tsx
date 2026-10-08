@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { BadgeCheck, ChevronRight, Eye, Pencil, Settings, SlidersHorizontal } from 'lucide-react-native';
-import { useState, type ReactNode } from 'react';
+import { BadgeCheck, Eye, Pencil, Settings, SlidersHorizontal } from 'lucide-react-native';
+import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -15,19 +15,11 @@ import { usePhotoGrid } from '@/features/photos';
 import { ageFromBirthday, profileCompletion, useMyProfile, usePauseProfile } from '@/features/profile';
 import { nameAge } from '@/features/profile-card';
 import { errorMessage } from '@/lib/graphql';
+import { SettingsRow } from '@/features/settings';
+import { routes } from '@/lib/routes';
 
 const BRAND = '#6A35F0';
 const MUTED = '#7A718B';
-
-function MenuRow({ icon, label, onPress }: { icon: ReactNode; label: string; onPress: () => void }) {
-  return (
-    <Pressable className="flex-row items-center gap-3 py-3 active:opacity-70" onPress={onPress} role="button">
-      {icon}
-      <Text className="flex-1 text-lg">{label}</Text>
-      <ChevronRight size={20} color={MUTED} />
-    </Pressable>
-  );
-}
 
 export default function ProfileScreen() {
   const { t } = useTranslation();
@@ -51,7 +43,7 @@ export default function ProfileScreen() {
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
       <View className="flex-row items-center justify-between px-5 pb-2 pt-3">
         <Text className="font-display text-3xl">{t('profile.title')}</Text>
-        <Pressable onPress={() => router.push('/settings')} aria-label={t('settings.title')} hitSlop={8}>
+        <Pressable onPress={() => router.push(routes.settings)} aria-label={t('settings.title')} hitSlop={8}>
           <Settings size={26} color={MUTED} />
         </Pressable>
       </View>
@@ -63,13 +55,13 @@ export default function ProfileScreen() {
         <View className="flex-1 items-center justify-center gap-3 p-6">
           <Text className="text-center text-muted-foreground">{t('profile.loadError')}</Text>
           <Button variant="outline" onPress={retry}>
-            <Text>{t('profile.retry')}</Text>
+            <Text>{t('common.retry')}</Text>
           </Button>
         </View>
       ) : (
         <ScrollView contentContainerClassName="gap-4 p-5">
           <View className="items-center gap-3">
-            <Pressable onPress={() => router.push('/profile/edit')} aria-label={t('profile.editProfile')}>
+            <Pressable onPress={() => router.push(routes.profileEdit)} aria-label={t('profile.editProfile')}>
               <View className="size-[136px] items-center justify-center rounded-full">
                 <GradientFill />
                 <View className="size-32 overflow-hidden rounded-full border-4 border-background bg-muted">
@@ -99,7 +91,7 @@ export default function ProfileScreen() {
                     <GradientFill />
                   </View>
                 </View>
-                <Pressable onPress={() => router.push('/profile/edit')}>
+                <Pressable onPress={() => router.push(routes.profileEdit)}>
                   <Text className="text-sm text-primary">{t(`profile.completion.hints.${completion.next}`)}</Text>
                 </Pressable>
               </CardContent>
@@ -108,20 +100,20 @@ export default function ProfileScreen() {
 
           <Card>
             <CardContent>
-              <MenuRow icon={<Pencil size={22} color={BRAND} />} label={t('profile.editProfile')} onPress={() => router.push('/profile/edit')} />
+              <SettingsRow icon={<Pencil size={22} color={BRAND} />} label={t('profile.editProfile')} onPress={() => router.push(routes.profileEdit)} />
               <Separator />
-              <MenuRow icon={<Eye size={22} color={BRAND} />} label={t('profile.preview.title')} onPress={() => router.push('/profile/preview')} />
+              <SettingsRow icon={<Eye size={22} color={BRAND} />} label={t('profile.preview.title')} onPress={() => router.push(routes.profilePreview)} />
               <Separator />
-              <MenuRow
+              <SettingsRow
                 icon={<BadgeCheck size={22} color={BRAND} />}
                 label={t('verification.title')}
-                onPress={() => router.push('/profile/verification')}
+                onPress={() => router.push(routes.verification)}
               />
               <Separator />
-              <MenuRow
+              <SettingsRow
                 icon={<SlidersHorizontal size={22} color={BRAND} />}
                 label={t('profile.discovery.title')}
-                onPress={() => router.push('/profile/discovery')}
+                onPress={() => router.push(routes.discoverySettings)}
               />
             </CardContent>
           </Card>

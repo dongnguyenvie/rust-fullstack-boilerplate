@@ -1,9 +1,10 @@
 import { Check, Music, Search, X } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQuery } from 'urql';
+import { useDialog } from '@/components/confirm-dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useThemeColors } from '@/lib/theme';
@@ -54,7 +55,7 @@ function AnthemPicker({
         <View className="gap-3 px-5 pb-2 pt-5">
           <View className="flex-row items-center justify-between">
             <Text className="text-xl font-extrabold">{t('profile.edit.spotify.chooseAnthem')}</Text>
-            <Pressable onPress={onClose} aria-label={t('profileCard.close')} hitSlop={8}>
+            <Pressable onPress={onClose} aria-label={t('common.close')} hitSlop={8}>
               <X size={22} color={colors.ink} />
             </Pressable>
           </View>
@@ -96,17 +97,22 @@ export function SpotifyEditor({ onMessage }: { onMessage: (text: string) => void
   const { t } = useTranslation();
   const { spotify, loading, pending, errorCode, connect, disconnect, setAnthem } = useSpotify();
   const [picking, setPicking] = useState(false);
+  const dialog = useDialog();
 
   async function startConnect() {
     const result = await connect();
     if (result !== 'cancelled') onMessage(t(`profile.edit.spotify.result.${result}`));
   }
 
-  const confirmDisconnect = () =>
-    Alert.alert(t('profile.edit.spotify.disconnectTitle'), t('profile.edit.spotify.disconnectBody'), [
-      { text: t('photos.cancel'), style: 'cancel' },
-      { text: t('profile.edit.spotify.disconnect'), style: 'destructive', onPress: () => void disconnect() },
-    ]);
+  const confirmDisconnect = async () => {
+    const ok = await dialog.confirm({
+      title: t('profile.edit.spotify.disconnectTitle'),
+      body: t('profile.edit.spotify.disconnectBody'),
+      confirmLabel: t('profile.edit.spotify.disconnect'),
+      destructive: true,
+    });
+    if (ok) void disconnect();
+  };
 
   if (loading) return <ActivityIndicator color={BRAND} />;
 

@@ -24,6 +24,7 @@ import { errorMessage, fail, ok, readApiError, type Result } from '@/lib/graphql
 import { type AuthError } from './errors';
 import { getFacebookCredential } from './facebook';
 import { getGoogleIdToken } from './google';
+import { routes } from '@/lib/routes';
 
 type AuthResult<T = void> = Result<T, AuthError>;
 
@@ -51,20 +52,19 @@ function useOpenRestore() {
   const router = useRouter();
   return (error: AuthError) => {
     if (error.code === 'ACCOUNT_BANNED' || error.code === 'ACCOUNT_SUSPENDED') {
-      router.push({
-        pathname: '/(auth)/banned',
-        params: {
+      router.push(
+        routes.banned({
           code: error.code,
           until: error.until ?? '',
           reasonCategory: error.reasonCategory ?? '',
           appealStatus: error.appealStatus ?? 'UNAVAILABLE',
           appealToken: error.appealToken ?? '',
-        },
-      });
+        }),
+      );
       return true;
     }
     if (error.code !== 'ACCOUNT_PENDING_DELETION') return false;
-    router.push({ pathname: '/(auth)/restore', params: { purgeAt: error.purgeAt ?? '', restoreToken: error.restoreToken ?? '' } });
+    router.push(routes.restore({ purgeAt: error.purgeAt ?? '', restoreToken: error.restoreToken ?? '' }));
     return true;
   };
 }

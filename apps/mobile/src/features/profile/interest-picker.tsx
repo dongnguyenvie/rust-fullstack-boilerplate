@@ -30,7 +30,7 @@ export function InterestPicker({ value, onChange }: { value: string[]; onChange:
               role="checkbox"
               aria-checked={selected}
             >
-              <Text className={cn('text-sm', selected && 'font-semibold text-primary')}>{t(`interests.${key}`)}</Text>
+              <Text className={cn('text-sm', selected && 'font-semibold text-primary')}>{t(`profile.interests.${key}`)}</Text>
             </Pressable>
           );
         })}

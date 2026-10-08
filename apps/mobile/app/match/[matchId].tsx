@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import { useClient } from 'urql';
 import { useOpenMatchChat } from '@/features/chat';
 import { celebrationClosed, celebrationPayload, findMatch, ItsAMatch, markMatchSeen } from '@/features/matches';
+import { routes } from '@/lib/routes';
 
 /** "It's a match" as a full-screen modal (MAT-11); also the push deep link (MAT-13). */
 export default function ItsAMatchScreen() {
@@ -21,7 +22,7 @@ export default function ItsAMatchScreen() {
     [],
   );
 
-  const leave = () => (router.canGoBack() ? router.back() : router.replace('/discover'));
+  const leave = () => (router.canGoBack() ? router.back() : router.replace(routes.discover));
 
   return (
     <ItsAMatch

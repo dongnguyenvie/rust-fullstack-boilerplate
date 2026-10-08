@@ -21,7 +21,6 @@ const FEATURES: Record<Tier, string[]> = {
   GOLD: ['unlimitedLikes', 'superLikes', 'rewind', 'hideAgeDistance', 'incognito', 'boost', 'passport', 'seeLikes', 'topPicks'],
   PLATINUM: ['priorityLikes', 'sentLikes', 'superLikesPlatinum', 'boostsPlatinum'],
 };
-const PLAN_NAME: Record<Tier, string> = { PLUS: 'Plus', GOLD: 'Gold', PLATINUM: 'Platinum' };
 /** Each plan's accent: plum Plus, gold Gold, a cool silver Platinum; the gradient fills the selected card's icon. */
 const TIER_STYLE: Record<Tier, { icon: LucideIcon; colors: readonly [string, string]; accent: string }> = {
   PLUS: { icon: Flame, colors: ['#6A35F0', '#9B5CFF'], accent: '#7C4DFF' },
@@ -32,6 +31,7 @@ const TIERS: Tier[] = ['PLUS', 'GOLD', 'PLATINUM'];
 
 /** One plan card in the top row (mockup: Plus / Gold / Platinum with gold accents). */
 function TierCard({ tier, selected, onPress }: { tier: Tier; selected: boolean; onPress: () => void }) {
+  const { t } = useTranslation();
   const style = TIER_STYLE[tier];
   const Icon = style.icon;
   return (
@@ -45,7 +45,7 @@ function TierCard({ tier, selected, onPress }: { tier: Tier; selected: boolean; 
       <LinearGradient colors={style.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center', opacity: selected ? 1 : 0.55 }}>
         <Icon size={20} color="#FFFFFF" fill={tier === 'PLUS' ? '#FFFFFF' : 'transparent'} />
       </LinearGradient>
-      <Text className={`text-sm font-extrabold ${selected ? 'text-foreground' : 'text-muted-foreground'}`}>{PLAN_NAME[tier]}</Text>
+      <Text className={`text-sm font-extrabold ${selected ? 'text-foreground' : 'text-muted-foreground'}`}>{t(`subscriptions.plans.${tier}`)}</Text>
     </Pressable>
   );
 }
@@ -88,7 +88,7 @@ export function PaywallScreen() {
   return (
     <SafeAreaView className="flex-1 bg-background">
       <View className="flex-row justify-end px-4 pt-2">
-        <Pressable onPress={() => router.back()} hitSlop={12} aria-label={t('subscriptions.close')} className="size-9 items-center justify-center">
+        <Pressable onPress={() => router.back()} hitSlop={12} aria-label={t('common.close')} className="size-9 items-center justify-center">
           <X size={24} color={BRAND} />
         </Pressable>
       </View>
@@ -116,7 +116,7 @@ export function PaywallScreen() {
           <View className="items-center gap-2">
             <Text className="text-center text-muted-foreground">{t('subscriptions.pricesUnavailable')}</Text>
             <Button variant="outline" onPress={() => void reload()}>
-              <Text>{t('subscriptions.retry')}</Text>
+              <Text>{t('common.retry')}</Text>
             </Button>
           </View>
         ) : null}
@@ -160,7 +160,7 @@ export function PaywallScreen() {
                     count: current.trial.count,
                     unit: t(`subscriptions.trial.unit_${current.trial.unit}`, { count: current.trial.count }),
                   })
-                : t('subscriptions.subscribe', { plan: PLAN_NAME[tier] })}
+                : t('subscriptions.subscribe', { plan: t(`subscriptions.plans.${tier}`) })}
             </Text>}
         </Button>
         <Button variant="ghost" disabled={restoring || busy} onPress={() => void onRestore()}>

@@ -33,7 +33,7 @@ export function UnmatchDialog({
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>
-            <Text>{t('matches.unmatch.cancel')}</Text>
+            <Text>{t('common.cancel')}</Text>
           </AlertDialogCancel>
           <AlertDialogAction className="bg-pass" onPress={onConfirm}>
             <Text>{t('matches.unmatch.confirm')}</Text>

@@ -10,6 +10,7 @@ import { useThemeColors } from '@/lib/theme';
 import { Text } from '@/components/ui/text';
 import { useRequestEmailOtp } from '@/features/auth';
 import { errorMessage } from '@/lib/graphql';
+import { routes } from '@/lib/routes';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -33,17 +34,14 @@ export default function EmailScreen() {
       setError(errorMessage(t, 'auth', result.error));
       return;
     }
-    router.push({
-      pathname: '/(auth)/code',
-      params: { email: trimmed, challengeId: result.value.challengeId, resendAvailableAt: result.value.resendAvailableAt },
-    });
+    router.push(routes.code({ email: trimmed, challengeId: result.value.challengeId, resendAvailableAt: result.value.resendAvailableAt }));
   }
 
   return (
     <SafeAreaView className="flex-1 bg-background">
       <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View className="flex-1 gap-6 px-6 pt-2">
-          <Pressable className="size-10 justify-center" onPress={() => router.back()} aria-label={t('auth.back')}>
+          <Pressable className="size-10 justify-center" onPress={() => router.back()} aria-label={t('common.back')}>
             <ArrowLeft size={24} color={colors.ink} />
           </Pressable>
           <View className="gap-2">

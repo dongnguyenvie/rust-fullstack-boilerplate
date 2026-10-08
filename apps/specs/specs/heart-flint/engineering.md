@@ -188,7 +188,7 @@ Target convention for the whole schema (NOL-98). `pnpm check:dto` lists the oper
 
 ## Web i18n
 
-Messages live in `apps/web/i18n/locales/{en,vi}.json` (web-shell "Language"). `pnpm check:i18n` (`scripts/check-web-i18n.mjs`) checks ENG-84, ENG-87 and ENG-88. Mobile keeps its own locale files and is outside these rules.
+Messages live in `apps/web/i18n/locales/{en,vi}.json` (web-shell "Language"). `pnpm check:i18n` (`scripts/check-web-i18n.mjs`) checks ENG-84, ENG-87 and ENG-88. Mobile keeps its own locale files under *Mobile i18n* below.
 
 | ID | Rule |
 |---|---|
@@ -231,6 +231,30 @@ How `apps/web` and `apps/mobile` read an API refusal (ENG-51), turn it into EN /
 | ENG-100 | A failed load-more or background refresh is never dropped: the composable keeps the rows already on screen and exposes `loadMoreError` (load-more) or `refreshError` (a refetch over existing data); the list shows it with a retry. |
 | ENG-101 | No silently swallowed errors. An unexpected failure goes through `reportError(error, context)` (mobile `@/lib/observability`, web `~/modules/analytics/report-error`), which sends it to Sentry when enabled and logs it in development. A failure that is expected and harmless (permission already revoked, player already unloaded, storage blocked) uses `.catch(ignoreError('<reason>'))` or an empty `catch {}` with a one-line comment; never `.catch(() => undefined \| null \| {} \| false)`. |
 
+## Mobile UI kit and routes
+
+How `apps/mobile` shows feedback, builds sheets, reuses UI and navigates. Behaviour of each screen lives in the feature specs.
+
+| ID | Rule |
+|---|---|
+| ENG-105 | **Feedback.** A transient result, or an error not tied to one field, is a toast: `useToast().show(text)` from `src/components/toast.tsx`, one `ToastProvider` in `app/_layout.tsx`; screens never mount their own. A field error stays under its field, and a load failure that replaces the screen's content stays in place with `common.retry`. Every confirmation or short choice goes through `useDialog()` from `src/components/confirm-dialog.tsx` (one `DialogProvider` in the root layout): `confirm({ title, body, confirmLabel, destructive })` resolves `true` / `false`, `choose({ title, actions })` resolves the picked value or `null`; both render the AlertDialog primitive with `common.cancel`. `Alert.alert` is not used. The root toast sits under native modal screens (`paywall`, `store`), so those report inline. |
+| ENG-106 | **Sheets.** A sheet that slides up over a dimmed backdrop is `BottomSheet` (`src/components/bottom-sheet.tsx`: `open`, `onClose`, `className` for the panel); no feature builds its own backdrop, grabber or safe-area padding. Full-height content that scrolls (full profile, report flow, prompt / Spotify editors, a liker's profile, the push prompt) is a `Modal` with `presentationStyle="pageSheet"`; a media viewer is a full-screen fade `Modal`. |
+| ENG-107 | **Shared UI.** `src/components/ui/` holds the React Native Reusables primitives plus `Avatar` (`url`, `size`, `online`); `src/components/` holds app-wide composites (`toast`, `confirm-dialog`, `bottom-sheet`, `stack-root-back`). A feature reuses them rather than redeclaring one: a tappable list row is `SettingsRow` (`@/features/settings`, optional `icon`), a text field (multiline included) is `ui/input`. Exceptions: the chat composer and the GIF search are custom pill inputs. A primitive nothing imports is deleted. A layout helper private to one file gets a specific name (`FormSection`, `DetailSection`) so it never shadows an exported component such as `SettingsSection`. |
+| ENG-108 | **Routes.** Every navigation target comes from `routes` in `src/lib/routes.ts`: a constant for a fixed path (`routes.settings`), a builder returning an `Href` for a path with params (`routes.chat(conversationId)`, `routes.paywall(entry, tier)`). No `router.push` / `replace` / `navigate`, `<Redirect href>` or `<Link href>` takes an inline path. Onboarding steps come from `stepRoute(step)` (`features/onboarding/steps.ts`). Paths never carry a group prefix (`/welcome`, not `/(auth)/welcome`): no two groups share a URL, so the prefix only hides the public path. URLs are a contract with deep links and push `url`s (`notifications/links.ts` `pathFromLink`, NTF-16..18, NTF-27): a route file is never moved in a way that changes its URL. |
+| ENG-109 | **App tree.** A screen reached from a tab that keeps the tab bar lives under `app/(tabs)/<tab>/` (`profile/edit`, `profile/preview`, `profile/verification`, `profile/discovery`, `discover/passport`, `discover/explore/[theme]`, `matches/likes`, `matches/[matchId]`). A screen that hides the tab bar and has its own header is a root stack folder: `settings/`, `safety/`, `support/`, `legal/`. A modal is registered as its file in the root `Stack` of `app/_layout.tsx` with its presentation there: `chat/[conversationId]`, `call/[callId]`, `match/[matchId]` (the match celebration; singular because `/matches/:id` is the match detail), `paywall`, `store`. Folder names follow the URL and are frozen by it (`/chat` and `/matches` tab roots). |
+| ENG-110 | **Layouts.** A folder has `_layout.tsx` only when it renders a header or a stack of several screens (`settings`, `safety`, `support`, `legal`, every tab); a folder holding a single headerless modal (`chat`, `call`, `match`) has none and is registered as `<folder>/[param]` in the root layout. The `(onboarding)` group's entry screen is `onboarding.tsx` (URL `/onboarding`), which redirects to the member's next step; `(auth)` has no entry screen because `app/index.tsx` routes to `/welcome` or `/consent`. |
+
+## Mobile i18n
+
+Messages live in `apps/mobile/src/features/i18n/locales/{en,vi}.ts`; `vi` is typed `Resources = typeof en`, so a key missing from either side fails typecheck. `pnpm --filter mobile lint:i18n` (`apps/mobile/scripts/check-i18n.mjs`) checks ENG-113.
+
+| ID | Rule |
+|---|---|
+| ENG-111 | Namespaces and key style follow ENG-85 and ENG-86 with mobile folders: the top-level namespace is the `src/features/<folder>` in camelCase (`profileCard`, `appStatus`); sub-areas nest (`discover.topPicks`, `discover.explore`, `subscriptions.store`, `subscriptions.invite`, `profile.lifestyle`, `profile.interests`). App-shell namespaces: `common`, `tabs`, `errors` (ENG-96). Plurals use i18next suffixes (`_one` / `_other`, rendered with `t(key, { count })`), unlike web (ENG-87). |
+| ENG-112 | Words shared by several features live once in `common.*` and features do not redefine them: `back`, `cancel`, `close`, `retry` ("Try again"), `notNow`, `openSettings`, `continue`, `done`. One label per action: retry is always "Try again", never "Retry". Product names come from keys too: plan names are `subscriptions.plans.<TIER>`. |
+| ENG-113 | `lint:i18n` fails on: an EN / VI key set mismatch or an empty value; a literal key passed to `t()` that does not exist (a plural through its `_one` / `_other` forms; a template literal through the prefix before its first `${}`); an `errorMessage(t, ns)` namespace with no keys; bare UI text in a `.tsx` under `app/` or `src/`, meaning a JSX text node or a static `placeholder`, `title`, `label`, `aria-label` or `accessibilityLabel` with letters in it. `src/components/ui` and single characters are exempt. |
+| ENG-114 | OS permission texts (iOS `NS*UsageDescription`, also passed to the Expo plugins' Android rationale) are written once, in `src/features/i18n/native/en.json` and `vi.json`, keyed by the InfoPlist name. `app.config.ts` fills each plugin's permission options from `en.json` and sets `locales: { en, vi }`, so iOS shows them in the device language. `app.json` carries no permission text. A change needs a new native build (`expo prebuild`). |
+
 ## Acceptance
 
 1. Throwing in a resolver produces one Sentry event tagged with `operationName`; `RATE_LIMITED` produces none.
@@ -245,3 +269,4 @@ How `apps/web` and `apps/mobile` read an API refusal (ENG-51), turn it into EN /
 10. `grep -rE "config\.get(<[^>]*>)?\('[A-Z_]+'" apps/api/src` finds nothing.
 11. `pnpm check:i18n` passes: EN / VI parity, no unknown or unreferenced web key, no `_one` / `_other` key, no bare template text outside the exemptions.
 12. A network failure in any web or mobile feature shows `errors.NETWORK`; a code with no copy shows `errors.unknown`; `grep -rE "catch\(\(\) => (undefined|null|\{\}|false)\)" apps/mobile/src apps/web/modules` finds nothing.
+13. `pnpm --filter mobile lint:i18n` passes, `grep -rn "Alert.alert" apps/mobile/app apps/mobile/src` finds nothing, and `grep -rnE "router\.(push|replace|navigate)\('" apps/mobile/app apps/mobile/src` finds nothing.

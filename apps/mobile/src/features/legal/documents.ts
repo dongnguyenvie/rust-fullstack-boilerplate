@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import type { LegalDocumentType } from '@/graphql/graphql';
+import { routes } from '@/lib/routes';
 
 /** Route slugs, the same as the web pages (`/terms`, `/privacy`, `/community-guidelines`). */
 export const LEGAL_DOCUMENTS = ['terms', 'privacy', 'community-guidelines'] as const;
@@ -24,5 +25,5 @@ export function legalSlugFromUrl(url: string): LegalDocument | null {
 
 /** Opens a legal document in the app (APP-9); public, so it works signed in or out. */
 export function openLegal(document: LegalDocument) {
-  router.push({ pathname: '/legal/[document]', params: { document } });
+  router.push(routes.legal(document));
 }

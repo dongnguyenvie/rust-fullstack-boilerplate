@@ -8,8 +8,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
 import { errorMessage } from '@/lib/graphql';
-import { BottomSheet } from './bottom-sheet';
+import { BottomSheet } from '@/components/bottom-sheet';
 import { usePassport, usePlaceSearch, type Place } from './use-passport';
+import { routes } from '@/lib/routes';
 
 const BRAND = '#7C4DFF';
 const ICON = '#7A718B';
@@ -37,7 +38,7 @@ export function PassportScreen() {
     if (result.ok) return router.back();
     if (result.error.code === 'ENTITLEMENT_REQUIRED') {
       router.back();
-      return router.push({ pathname: '/paywall', params: { entry: 'passport', tier: 'PLUS' } });
+      return router.push(routes.paywall('passport', 'PLUS'));
     }
     setError(errorMessage(t, 'discover.passport', result.error));
   }
@@ -46,7 +47,7 @@ export function PassportScreen() {
     <SafeAreaView className="flex-1 bg-background">
       <View className="flex-row items-center justify-between px-5 pb-2 pt-3">
         <Text className="text-2xl font-extrabold">{t('discover.passport.title')}</Text>
-        <Pressable onPress={() => router.back()} hitSlop={12} aria-label={t('discover.close')} className="size-9 items-center justify-center">
+        <Pressable onPress={() => router.back()} hitSlop={12} aria-label={t('common.close')} className="size-9 items-center justify-center">
           <X size={24} color={BRAND} />
         </Pressable>
       </View>
@@ -130,7 +131,7 @@ export function PassportScreen() {
             {saving ? <ActivityIndicator color="white" /> : <Text>{t('discover.passport.confirm.go')}</Text>}
           </Button>
           <Button variant="ghost" className="w-full" onPress={() => setPicked(null)}>
-            <Text>{t('discover.passport.confirm.cancel')}</Text>
+            <Text>{t('common.cancel')}</Text>
           </Button>
         </View>
       </BottomSheet>

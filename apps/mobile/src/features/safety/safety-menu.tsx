@@ -1,8 +1,8 @@
 import { Ban, Flag } from 'lucide-react-native';
 import type { ReactNode } from 'react';
-import { Modal, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { BottomSheet } from '@/components/bottom-sheet';
 import { Text } from '@/components/ui/text';
 
 const PASS = '#F06795';
@@ -42,19 +42,13 @@ export function SafetyMenu({
 }) {
   const { t } = useTranslation();
   return (
-    <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
-      <View className="flex-1 justify-end">
-        <Pressable className="absolute inset-0 bg-black/40" onPress={onClose} aria-label={t('safety.menu.close')} />
-        <SafeAreaView edges={['bottom']} className="rounded-t-card bg-background px-4 pb-4 pt-3">
-          <View className="mb-3 h-1 w-10 self-center rounded-full bg-muted" />
-          {children}
-          <SafetyMenuItems name={name} onBlock={onBlock} onReport={onReport} />
-          <Pressable className="items-center rounded-md px-3 py-4 active:bg-accent" onPress={onClose}>
-            <Text className="text-base text-muted-foreground">{t('safety.cancel')}</Text>
-          </Pressable>
-        </SafeAreaView>
-      </View>
-    </Modal>
+    <BottomSheet open={open} onClose={onClose} className="px-4">
+      {children}
+      <SafetyMenuItems name={name} onBlock={onBlock} onReport={onReport} />
+      <Pressable className="items-center rounded-md px-3 py-4 active:bg-accent" onPress={onClose}>
+        <Text className="text-base text-muted-foreground">{t('common.cancel')}</Text>
+      </Pressable>
+    </BottomSheet>
   );
 }
 

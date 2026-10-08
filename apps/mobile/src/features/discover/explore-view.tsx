@@ -18,6 +18,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { EXPLORE_THEME_KEYS, type ExploreThemeKey } from '@repo/core';
 import { Text } from '@/components/ui/text';
+import { routes } from '@/lib/routes';
 
 const ICONS: Record<ExploreThemeKey, LucideIcon> = {
   long_term: Heart,
@@ -40,7 +41,7 @@ export function ExploreView() {
   const router = useRouter();
   return (
     <ScrollView contentContainerClassName="gap-3 px-4 pb-8">
-      <Text className="pt-1 text-muted-foreground">{t('explore.subtitle')}</Text>
+      <Text className="pt-1 text-muted-foreground">{t('discover.explore.subtitle')}</Text>
       <View className="flex-row flex-wrap justify-between gap-y-3">
         {EXPLORE_THEME_KEYS.map((key) => {
           const Icon = ICONS[key];
@@ -48,18 +49,18 @@ export function ExploreView() {
             <Pressable
               key={key}
               className="aspect-square w-[48%] justify-between rounded-card bg-accent p-4"
-              onPress={() => router.push({ pathname: '/discover/explore/[theme]', params: { theme: key } })}
-              aria-label={t(`explore.themes.${key}.title`)}
+              onPress={() => router.push(routes.explore(key))}
+              aria-label={t(`discover.explore.themes.${key}.title`)}
             >
               <View className="size-12 items-center justify-center rounded-full bg-background">
                 <Icon size={24} color="#7C4DFF" />
               </View>
               <View className="gap-1">
                 <Text className="text-lg font-extrabold" numberOfLines={2}>
-                  {t(`explore.themes.${key}.title`)}
+                  {t(`discover.explore.themes.${key}.title`)}
                 </Text>
                 <Text className="text-sm text-muted-foreground" numberOfLines={2}>
-                  {t(`explore.themes.${key}.subtitle`)}
+                  {t(`discover.explore.themes.${key}.subtitle`)}
                 </Text>
               </View>
             </Pressable>

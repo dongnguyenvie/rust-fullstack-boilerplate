@@ -9,6 +9,7 @@ import { Text } from '@/components/ui/text';
 import { ConversationRow, useConversations } from '@/features/chat';
 import { NewMatchesRow, useLikesYou, useMatches } from '@/features/matches';
 import { usePalette } from '@/features/profile-card';
+import { routes } from '@/lib/routes';
 
 /** Matches tab (MAT-20): new matches led by the likes-you tile, then conversations (CHA-3, CHA-21). */
 export default function MatchesScreen() {
@@ -51,7 +52,7 @@ export default function MatchesScreen() {
         <Text className="text-2xl font-bold">{t('matches.title')}</Text>
         <Pressable
           className="size-[38px] items-center justify-center rounded-full border border-border bg-card"
-          onPress={() => router.push('/safety')}
+          onPress={() => router.push(routes.safety)}
           aria-label={t('safety.center.title')}
           hitSlop={6}
         >
@@ -67,8 +68,8 @@ export default function MatchesScreen() {
           matches={newMatches}
           loading={matches.status === 'loading'}
           likes={likesTile}
-          onLikes={() => router.push('/matches/likes')}
-          onMatch={(match) => router.push({ pathname: '/matches/[matchId]', params: { matchId: match.id } })}
+          onLikes={() => router.push(routes.likes)}
+          onMatch={(match) => router.push(routes.matchDetail(match.id))}
           onEndReached={() => void matches.loadMore()}
         />
         {empty ? <Text className="px-5 text-muted-foreground">{t('matches.empty')}</Text> : null}
@@ -77,7 +78,7 @@ export default function MatchesScreen() {
             <Text className="flex-1 text-muted-foreground">{t('matches.error')}</Text>
             <Button variant="outline" size="sm" onPress={onRefresh}>
               <RefreshCw size={16} color={palette.accent} />
-              <Text>{t('matches.retry')}</Text>
+              <Text>{t('common.retry')}</Text>
             </Button>
           </View>
         ) : null}
@@ -89,7 +90,7 @@ export default function MatchesScreen() {
               <ConversationRow
                 key={conversation.id}
                 conversation={conversation}
-                onPress={() => router.push({ pathname: '/chat/[conversationId]', params: { conversationId: conversation.id } })}
+                onPress={() => router.push(routes.chat(conversation.id))}
               />
             ))}
           </View>

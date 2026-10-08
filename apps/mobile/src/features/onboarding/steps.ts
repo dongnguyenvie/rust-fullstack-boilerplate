@@ -4,7 +4,7 @@ export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
 
 export const stepIndex = (step: OnboardingStep) => ONBOARDING_STEPS.indexOf(step);
 
-export const stepRoute = (step: OnboardingStep) => `/(onboarding)/${step}` as const;
+export const stepRoute = (step: OnboardingStep) => `/${step}` as const;
 
 export const nextStepOf = (step: OnboardingStep): OnboardingStep | null => ONBOARDING_STEPS[stepIndex(step) + 1] ?? null;
 

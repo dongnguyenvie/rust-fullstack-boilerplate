@@ -31,9 +31,9 @@ export function LifestyleChips({ profile, color }: { profile: CardProfile; color
       {lifestyleEntries(profile).map(({ key, value }) => {
         const Icon = ICONS[key];
         return (
-          <View key={key} className="flex-row items-center gap-1.5 rounded-full border border-input px-3 py-1" aria-label={t(`lifestyle.${key}.title`)}>
+          <View key={key} className="flex-row items-center gap-1.5 rounded-full border border-input px-3 py-1" aria-label={t(`profile.lifestyle.${key}.title`)}>
             <Icon size={14} color={color} />
-            <Text className="text-sm">{t(`lifestyle.${key}.options.${value}`, { defaultValue: value })}</Text>
+            <Text className="text-sm">{t(`profile.lifestyle.${key}.options.${value}`, { defaultValue: value })}</Text>
           </View>
         );
       })}

@@ -120,7 +120,7 @@ export function ProfileCard({ profile, onOpen, className }: { profile: CardProfi
             <View className="mt-1.5 flex-row flex-wrap gap-1.5">
               {interests.map((key) => (
                 <View key={key} className="rounded-full bg-white/20 px-2.5 py-1">
-                  <Text className="text-[11px] font-bold text-white">{t(`interests.${key}`, { defaultValue: key })}</Text>
+                  <Text className="text-[11px] font-bold text-white">{t(`profile.interests.${key}`, { defaultValue: key })}</Text>
                 </View>
               ))}
             </View>

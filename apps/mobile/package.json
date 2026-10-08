@@ -8,6 +8,7 @@
     "ios": "expo run:ios",
     "android": "expo run:android",
     "typecheck": "node scripts/typed-routes.js && tsc --noEmit",
+    "lint:i18n": "node --no-warnings scripts/check-i18n.mjs",
     "brand:assets": "node scripts/generate-brand-assets.js",
     "codegen": "pnpm --filter @repo/core build && pnpm --filter api schema:generate && graphql-codegen"
   },

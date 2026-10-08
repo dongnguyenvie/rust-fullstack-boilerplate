@@ -23,12 +23,13 @@ import { ExploreView } from './explore-view';
 import { LimitSheet, type LimitKind } from './limit-sheet';
 import { PassportChip } from './passport-chip';
 import type { SwipeCardHandle } from './swipe-card';
-import { Toast, useToast } from './toast';
+import { useToast } from '@/components/toast';
 import { TopPicksView } from './top-picks-view';
 import { useBoost } from './use-boost';
 import { useCountdown } from './use-countdown';
 import { useDeck, type DeckCard, type DeckError as DeckErrorInfo, type Direction, type SwipeMatch } from './use-deck';
 import { usePassport } from './use-passport';
+import { routes } from '@/lib/routes';
 
 
 /** Wait for the full-profile sheet to slide away before the card flies out behind it. */
@@ -71,7 +72,7 @@ export function DiscoverScreen({ theme }: { theme?: ExploreThemeKey }) {
     if (boostLeft > 0) return setBoostSheet('running');
     if (b.remaining > 0) return setBoostSheet('confirm');
     // Free members go straight to the paywall; paid ones learn when the next Boost arrives.
-    if (b.monthlyAllowance === 0) return router.push({ pathname: '/paywall', params: { entry: 'boost', tier: 'PLUS' } });
+    if (b.monthlyAllowance === 0) return router.push(routes.paywall('boost', 'PLUS'));
     setBoostSheet('none');
   }
   async function activateBoost() {
@@ -93,9 +94,9 @@ export function DiscoverScreen({ theme }: { theme?: ExploreThemeKey }) {
   }, [passport.passport, deck.reload]);
   function onPassportPress() {
     if (passport.passport && !passport.passport.canUsePassport && !passport.passport.active) {
-      return router.push({ pathname: '/paywall', params: { entry: 'passport', tier: 'PLUS' } });
+      return router.push(routes.paywall('passport', 'PLUS'));
     }
-    router.push('/discover/passport');
+    router.push(routes.passport);
   }
 
   // SAF-3: a member blocked or reported anywhere leaves the deck at once.
@@ -187,7 +188,7 @@ export function DiscoverScreen({ theme }: { theme?: ExploreThemeKey }) {
             <ChevronLeft size={26} color={palette.ink} />
           </Pressable>
           <Text className="flex-1 font-display text-2xl" numberOfLines={1}>
-            {t(`explore.themes.${theme}.title`)}
+            {t(`discover.explore.themes.${theme}.title`)}
           </Text>
         </View>
       ) : (
@@ -195,7 +196,7 @@ export function DiscoverScreen({ theme }: { theme?: ExploreThemeKey }) {
         <View className="flex-row items-center justify-between gap-2 px-[18px] py-2">
           <Pressable
             className="size-[38px] items-center justify-center rounded-full border border-border bg-card"
-            onPress={() => router.push('/profile/discovery')}
+            onPress={() => router.push(routes.discoverySettings)}
             aria-label={t('discover.settings')}
             hitSlop={6}
           >
@@ -238,7 +239,6 @@ export function DiscoverScreen({ theme }: { theme?: ExploreThemeKey }) {
           />
         </View>
       ) : null}
-      <Toast message={toast.message} />
       <DeckProfileSheet
         card={opened}
         onClose={() => setOpened(null)}

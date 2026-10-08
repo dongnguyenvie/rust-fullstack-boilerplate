@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { useRestoreAccount } from '@/features/auth';
 import { errorMessage } from '@/lib/graphql';
+import { routes } from '@/lib/routes';
 
 /**
  * ACC-62: sign-in hit a deleted account within its 30 days. Restoring signs in with the token
@@ -28,7 +29,7 @@ export default function RestoreScreen() {
     if (!result.ok) setError(errorMessage(t, 'auth', result.error));
   }
 
-  const leave = () => (router.canGoBack() ? router.dismissAll() : router.replace('/(auth)/welcome'));
+  const leave = () => (router.canGoBack() ? router.dismissAll() : router.replace(routes.welcome));
 
   return (
     <SafeAreaView className="flex-1 bg-background">
@@ -50,7 +51,7 @@ export default function RestoreScreen() {
           </Button>
         ) : null}
         <Button variant="ghost" onPress={leave}>
-          <Text>{t('auth.restore.cancel')}</Text>
+          <Text>{t('common.notNow')}</Text>
         </Button>
       </View>
     </SafeAreaView>

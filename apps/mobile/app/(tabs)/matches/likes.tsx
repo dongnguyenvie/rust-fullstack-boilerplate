@@ -5,7 +5,7 @@ import { FlatList, RefreshControl, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
-import { Toast, useToast } from '@/features/discover';
+import { useToast } from '@/components/toast';
 import {
   BlurredTile,
   LikerTile,
@@ -56,7 +56,7 @@ export default function LikesYouScreen() {
       <View className="flex-1 items-center justify-center gap-3 px-8">
         <Text className="text-center text-muted-foreground">{t('matches.likes.error')}</Text>
         <Button variant="outline" onPress={() => void likes.refresh()}>
-          <Text>{t('matches.retry')}</Text>
+          <Text>{t('common.retry')}</Text>
         </Button>
       </View>
     );
@@ -113,7 +113,6 @@ export default function LikesYouScreen() {
   return (
     <View className="flex-1 bg-background">
       {body}
-      <Toast message={toast.message} />
       <LikeProfileSheet card={opened} onClose={() => setOpened(null)} onSwipe={(card, action) => void swipe(card, action)} />
       <UpsellSheet open={upsell} count={count} onClose={() => setUpsell(false)} />
     </View>

@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import { CircleCheck, ImagePlus, X } from 'lucide-react-native';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -56,7 +56,7 @@ export function SupportForm({ initialCategory }: { initialCategory?: SupportCate
         <Text className="text-center font-display text-2xl">{t('support.sent.title')}</Text>
         <Text className="text-center text-muted-foreground">{t('support.sent.body')}</Text>
         <Button variant="primary" size="lg" className="mt-4 self-stretch" onPress={() => router.back()}>
-          <Text>{t('support.sent.done')}</Text>
+          <Text>{t('common.done')}</Text>
         </Button>
       </View>
     );
@@ -86,7 +86,7 @@ export function SupportForm({ initialCategory }: { initialCategory?: SupportCate
 
       <View className="gap-2">
         <Text className="font-semibold">{t('support.message')}</Text>
-        <TextInput
+        <Input
           value={message}
           onChangeText={setMessage}
           multiline
@@ -94,8 +94,7 @@ export function SupportForm({ initialCategory }: { initialCategory?: SupportCate
           textAlignVertical="top"
           placeholder={t('support.messagePlaceholder')}
           aria-label={t('support.message')}
-          className="min-h-40 rounded-lg border border-input bg-background p-4 text-base text-foreground"
-          placeholderClassName="text-muted-foreground"
+          className="h-auto min-h-40 py-3"
         />
         <Text className="self-end text-xs text-muted-foreground">
           {message.length} / {MESSAGE_MAX}

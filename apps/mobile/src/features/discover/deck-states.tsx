@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { useUpdateLocation } from '@/features/onboarding';
+import { routes } from '@/lib/routes';
 
 const BRAND = '#7C4DFF';
 
@@ -42,7 +43,7 @@ export function DeckExhausted({ onRetry }: { onRetry: () => void }) {
   const router = useRouter();
   return (
     <StateView icon={<SearchX size={44} color={BRAND} />} title={t('discover.exhausted.title')} body={t('discover.exhausted.body')}>
-      <Button onPress={() => router.push('/profile/discovery')}>
+      <Button onPress={() => router.push(routes.discoverySettings)}>
         <Text>{t('discover.exhausted.settings')}</Text>
       </Button>
       <Button variant="ghost" onPress={onRetry}>
@@ -58,7 +59,7 @@ export function DeckPaused() {
   const router = useRouter();
   return (
     <StateView icon={<PauseCircle size={44} color={BRAND} />} title={t('discover.paused.title')} body={t('discover.paused.body')}>
-      <Button onPress={() => router.push('/profile')}>
+      <Button onPress={() => router.push(routes.profile)}>
         <Text>{t('discover.paused.open')}</Text>
       </Button>
     </StateView>
@@ -70,7 +71,7 @@ export function DeckError({ message, onRetry }: { message: string; onRetry: () =
   return (
     <StateView icon={<WifiOff size={44} color={BRAND} />} title={t('discover.error.title')} body={message}>
       <Button variant="outline" onPress={onRetry}>
-        <Text>{t('discover.error.retry')}</Text>
+        <Text>{t('common.retry')}</Text>
       </Button>
     </StateView>
   );
@@ -135,7 +136,7 @@ export function DeckLocationRequired({ onSaved }: { onSaved: () => void }) {
       {error ? <Text className="text-center text-pass">{error}</Text> : null}
       <Button onPress={share} disabled={permission === 'unknown' || locating}>
         {locating ? <ActivityIndicator color="#FFFFFF" /> : null}
-        <Text>{permission === 'blocked' ? t('discover.location.openSettings') : t('discover.location.allow')}</Text>
+        <Text>{permission === 'blocked' ? t('common.openSettings') : t('discover.location.allow')}</Text>
       </Button>
     </StateView>
   );

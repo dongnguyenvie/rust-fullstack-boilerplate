@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Text } from '@/components/ui/text';
 import type { LookingFor, MyProfileFieldsFragment, UpdateProfileInput } from '@/graphql/graphql';
-import { Toast, useToast } from '@/features/discover';
+import { useToast } from '@/components/toast';
 import { usePhotoGrid } from '@/features/photos';
 import {
   InterestPicker,
@@ -25,6 +25,7 @@ import {
   type ProfileFieldName as FieldName,
 } from '@/features/profile';
 import { cn } from '@/lib/utils';
+import { routes } from '@/lib/routes';
 
 const BRAND = '#6A35F0';
 const LOOKING_FOR: LookingFor[] = ['LONG_TERM', 'SHORT_TERM', 'NEW_FRIENDS', 'NOT_SURE'];
@@ -100,7 +101,7 @@ function diff(form: Form, saved: Form): UpdateProfileInput {
   return input;
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function FormSection({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <View className="gap-3">
       <Text className="text-xl font-extrabold">{title}</Text>
@@ -156,13 +157,13 @@ export default function EditProfileScreen() {
   // DIS-85, DIS-89: turning a hide flag on needs Plus / Gold; off is always allowed.
   const canHide = profile?.canHideAgeDistance ?? false;
   const setHidden = (key: 'hideAge' | 'hideDistance', next: boolean) => {
-    if (next && !canHide) router.push({ pathname: '/paywall', params: { entry: 'hide_age_distance', tier: 'PLUS' } });
+    if (next && !canHide) router.push(routes.paywall('hide_age_distance', 'PLUS'));
     else set(key, next);
   };
   // DIS-90, DIS-94: same rule for incognito.
   const canIncognito = profile?.canGoIncognito ?? false;
   const setIncognito = (next: boolean) => {
-    if (next && !canIncognito) router.push({ pathname: '/paywall', params: { entry: 'incognito', tier: 'PLUS' } });
+    if (next && !canIncognito) router.push(routes.paywall('incognito', 'PLUS'));
     else set('incognito', next);
   };
 
@@ -207,31 +208,31 @@ export default function EditProfileScreen() {
   return (
     <KeyboardAvoidingView className="flex-1 bg-background" behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={100}>
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerClassName="gap-8 p-5 pb-32" keyboardShouldPersistTaps="handled">
-        <Section title={t('profile.edit.photos')}>
+        <FormSection title={t('profile.edit.photos')}>
           <SortablePhotoGrid grid={grid} />
-        </Section>
+        </FormSection>
 
-        <Section title={t('profile.edit.video.title')}>
+        <FormSection title={t('profile.edit.video.title')}>
           <VideoEditor />
-        </Section>
+        </FormSection>
 
-        <Section title={t('profile.edit.about')}>{textField('bio', PROFILE_LIMITS.bioMax, { multiline: true })}</Section>
+        <FormSection title={t('profile.edit.about')}>{textField('bio', PROFILE_LIMITS.bioMax, { multiline: true })}</FormSection>
 
-        <Section title={t('profile.edit.prompts.title')}>
+        <FormSection title={t('profile.edit.prompts.title')}>
           <PromptEditor
             value={form.prompts}
             onChange={(next) => set('prompts', next)}
             errors={Object.fromEntries(form.prompts.map((_, i) => [i, errors[`prompts.${i}`]]))}
             error={errors.prompts}
           />
-        </Section>
+        </FormSection>
 
-        <Section title={t('profile.edit.interests')}>
+        <FormSection title={t('profile.edit.interests')}>
           <InterestPicker value={form.interests} onChange={(next) => set('interests', next)} />
           {errors.interests ? <Text className="text-xs text-pass">{errors.interests}</Text> : null}
-        </Section>
+        </FormSection>
 
-        <Section title={t('profile.edit.lookingFor')}>
+        <FormSection title={t('profile.edit.lookingFor')}>
           <View className="flex-row flex-wrap gap-2">
             {LOOKING_FOR.map((value) => {
               const selected = form.lookingFor === value;
@@ -248,17 +249,17 @@ export default function EditProfileScreen() {
               );
             })}
           </View>
-        </Section>
+        </FormSection>
 
-        <Section title={t('lifestyle.title')}>
+        <FormSection title={t('profile.lifestyle.title')}>
           <LifestylePicker value={form.lifestyle} onChange={(next) => set('lifestyle', next)} />
-        </Section>
+        </FormSection>
 
-        <Section title={t('profile.edit.spotify.title')}>
+        <FormSection title={t('profile.edit.spotify.title')}>
           <SpotifyEditor onMessage={toast.show} />
-        </Section>
+        </FormSection>
 
-        <Section title={t('profile.edit.basics')}>
+        <FormSection title={t('profile.edit.basics')}>
           {textField('jobTitle', PROFILE_LIMITS.jobTitleMax)}
           {textField('company', PROFILE_LIMITS.companyMax)}
           {textField('school', PROFILE_LIMITS.schoolMax)}
@@ -308,9 +309,8 @@ export default function EditProfileScreen() {
             </View>
             <Switch checked={form.incognito} onCheckedChange={setIncognito} aria-label={t('profile.edit.incognito')} />
           </View>
-        </Section>
+        </FormSection>
       </ScrollView>
-      <Toast message={toast.message} />
       <View className="absolute inset-x-0 bottom-0 gap-2 border-t border-border bg-background px-5 pb-8 pt-3">
         {formError ? <Text className="text-center text-sm text-pass">{formError}</Text> : null}
         {notice && !dirty ? <Text className="text-center text-sm text-like">{notice}</Text> : null}

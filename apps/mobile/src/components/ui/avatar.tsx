@@ -1,16 +1,21 @@
-import * as AvatarPrimitive from '@rn-primitives/avatar';
-import { cn } from '@/lib/utils';
+import { Image } from 'expo-image';
+import { User } from 'lucide-react-native';
+import { View } from 'react-native';
+import { useThemeColors } from '@/lib/theme';
 
-function Avatar({ className, ...props }: AvatarPrimitive.RootProps & React.RefAttributes<AvatarPrimitive.RootRef>) {
-  return <AvatarPrimitive.Root className={cn('relative flex size-12 shrink-0 overflow-hidden rounded-full', className)} {...props} />;
+/** A round photo; `online` adds the green recently-active dot (DIS-81) at the bottom right. */
+export function Avatar({ url, size, online }: { url?: string | null; size: number; online?: boolean | null }) {
+  const colors = useThemeColors();
+  return (
+    <View style={{ width: size, height: size }}>
+      <View className="flex-1 items-center justify-center overflow-hidden rounded-full bg-muted">
+        {url ? (
+          <Image source={{ uri: url }} style={{ width: '100%', height: '100%' }} contentFit="cover" transition={150} />
+        ) : (
+          <User size={size / 2.2} color={colors.muted} />
+        )}
+      </View>
+      {online ? <View className="absolute bottom-px right-px size-3 rounded-full border-2 border-background bg-like" /> : null}
+    </View>
+  );
 }
-
-function AvatarImage({ className, ...props }: AvatarPrimitive.ImageProps & React.RefAttributes<AvatarPrimitive.ImageRef>) {
-  return <AvatarPrimitive.Image className={cn('aspect-square size-full', className)} {...props} />;
-}
-
-function AvatarFallback({ className, ...props }: AvatarPrimitive.FallbackProps & React.RefAttributes<AvatarPrimitive.FallbackRef>) {
-  return <AvatarPrimitive.Fallback className={cn('flex size-full flex-row items-center justify-center rounded-full bg-muted', className)} {...props} />;
-}
-
-export { Avatar, AvatarFallback, AvatarImage };

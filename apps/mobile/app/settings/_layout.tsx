@@ -14,7 +14,7 @@ export default function SettingsLayout() {
       <Stack.Screen name="phone" options={{ title: t('settings.phone.title') }} />
       <Stack.Screen name="sign-in-methods" options={{ title: t('settings.methods.title') }} />
       <Stack.Screen name="subscription" options={{ title: t('subscriptions.settings.title') }} />
-      <Stack.Screen name="invite" options={{ title: t('invite.title') }} />
+      <Stack.Screen name="invite" options={{ title: t('subscriptions.invite.title') }} />
       <Stack.Screen name="data-export" options={{ title: t('settings.dataExport.title') }} />
       <Stack.Screen name="delete-account" options={{ title: t('settings.delete.title') }} />
     </Stack>

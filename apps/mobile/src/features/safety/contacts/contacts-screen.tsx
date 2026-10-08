@@ -1,13 +1,14 @@
 import { Check } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Linking, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, FlatList, Linking, Pressable, ScrollView, View } from 'react-native';
 import type { ExistingContact } from 'expo-contacts/legacy';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from 'urql';
+import { useDialog } from '@/components/confirm-dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
-import { Toast, useToast } from '@/features/discover';
+import { useToast } from '@/components/toast';
 import { SettingsSection } from '@/features/settings';
 import { errorMessage } from '@/lib/graphql';
 import { ContactBlocksQuery } from './contacts.graphql';
@@ -20,6 +21,7 @@ const BRAND = '#7444C0';
 export function ContactBlocksScreen() {
   const { t, i18n } = useTranslation();
   const toast = useToast();
+  const dialog = useDialog();
   const [summary, refetch] = useQuery({ query: ContactBlocksQuery, requestPolicy: 'cache-and-network' });
   const { sync, removeAll, fetching } = useSyncContactBlocks();
   const [contacts, setContacts] = useState<ExistingContact[] | null>(null);
@@ -36,10 +38,12 @@ export function ContactBlocksScreen() {
   async function startPicking() {
     const access = await requestContactsAccess();
     if (access !== 'granted') {
-      Alert.alert(t('safety.contacts.deniedTitle'), t('safety.contacts.deniedBody'), [
-        { text: t('safety.cancel'), style: 'cancel' },
-        ...(access === 'blocked' ? [{ text: t('safety.contacts.openSettings'), onPress: () => void Linking.openSettings() }] : []),
-      ]);
+      const choice = await dialog.choose({
+        title: t('safety.contacts.deniedTitle'),
+        body: t('safety.contacts.deniedBody'),
+        actions: access === 'blocked' ? [{ value: 'settings', label: t('common.openSettings') }] : [],
+      });
+      if (choice === 'settings') void Linking.openSettings();
       return;
     }
     setLoading(true);
@@ -67,19 +71,17 @@ export function ContactBlocksScreen() {
     toast.show(t(result.value.truncated ? 'safety.contacts.savedTruncated' : 'safety.contacts.saved'));
   }
 
-  function askRemoveAll() {
-    Alert.alert(t('safety.contacts.removeTitle'), t('safety.contacts.removeBody'), [
-      { text: t('safety.cancel'), style: 'cancel' },
-      {
-        text: t('safety.contacts.removeAll'),
-        style: 'destructive',
-        onPress: async () => {
-          const result = await removeAll();
-          if (!result.ok) toast.show(errorMessage(t, 'safety', result.error));
-          else refetch({ requestPolicy: 'network-only' });
-        },
-      },
-    ]);
+  async function askRemoveAll() {
+    const ok = await dialog.confirm({
+      title: t('safety.contacts.removeTitle'),
+      body: t('safety.contacts.removeBody'),
+      confirmLabel: t('safety.contacts.removeAll'),
+      destructive: true,
+    });
+    if (!ok) return;
+    const result = await removeAll();
+    if (!result.ok) toast.show(errorMessage(t, 'safety', result.error));
+    else refetch({ requestPolicy: 'network-only' });
   }
 
   const toggle = (id: string) =>
@@ -132,13 +134,12 @@ export function ContactBlocksScreen() {
         />
         <View className="flex-row gap-3 border-t border-border p-5">
           <Button variant="outline" className="flex-1" onPress={() => setContacts(null)} disabled={fetching}>
-            <Text>{t('safety.cancel')}</Text>
+            <Text>{t('common.cancel')}</Text>
           </Button>
           <Button className="flex-1" onPress={confirm} disabled={fetching || selected.size === 0}>
             {fetching ? <ActivityIndicator color="#fff" /> : <Text>{t('safety.contacts.confirm')}</Text>}
           </Button>
         </View>
-        <Toast message={toast.message} />
       </View>
     );
   }
@@ -175,7 +176,6 @@ export function ContactBlocksScreen() {
           </View>
         </SettingsSection>
       </ScrollView>
-      <Toast message={toast.message} />
     </View>
   );
 }

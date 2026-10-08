@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { readApiError } from '@/lib/graphql';
 import { closeConversation, useOpenMatchChat } from '@/features/chat';
-import { Toast, useToast } from '@/features/discover';
+import { useToast } from '@/components/toast';
 import {
   ExtendMatchMutation,
   expiryOf,
@@ -126,7 +126,7 @@ export default function MatchProfileScreen() {
           <>
             <Text className="text-center text-muted-foreground">{t('matches.profile.gone')}</Text>
             <Button variant="outline" onPress={() => router.back()}>
-              <Text>{t('matches.profile.back')}</Text>
+              <Text>{t('common.back')}</Text>
             </Button>
           </>
         )}
@@ -160,7 +160,6 @@ export default function MatchProfileScreen() {
           <Text>{t('matches.profile.message')}</Text>
         </Button>
       </View>
-      <Toast message={toast.message} />
       <MatchMenu
         open={menu}
         name={match.other.firstName ?? ''}

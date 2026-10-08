@@ -14,26 +14,19 @@
       "expo-localization",
       "expo-secure-store",
       "expo-web-browser",
-      ["expo-contacts", { "contactsPermission": "Heart Flint reads your contacts on this device so you can pick people to hide from. Contacts are never uploaded." }],
+      "expo-contacts",
       "expo-apple-authentication",
       "expo-iap",
       "@sentry/react-native/expo",
-      [
-        "expo-image-picker",
-        {
-          "photosPermission": "Heart Flint uses your photos and videos so you can add them to your profile.",
-          "cameraPermission": "Heart Flint uses the camera so you can take profile photos and a verification selfie, and make video calls with your matches.",
-          "microphonePermission": "Heart Flint uses the microphone so you can send voice messages and make video calls with your matches."
-        }
-      ],
-      ["expo-location", { "locationWhenInUsePermission": "Heart Flint uses your location to show you people nearby. Others only see a distance, never your exact location." }],
-      ["expo-camera", { "cameraPermission": "Heart Flint uses the camera so you can take profile photos and a verification selfie, and make video calls with your matches.", "microphonePermission": "Heart Flint uses the microphone so you can send voice messages and make video calls with your matches." }],
-      ["expo-audio", { "microphonePermission": "Heart Flint uses the microphone so you can send voice messages and make video calls with your matches.", "enableBackgroundPlayback": false }],
+      "expo-image-picker",
+      "expo-location",
+      "expo-camera",
+      ["expo-audio", { "enableBackgroundPlayback": false }],
       ["expo-video", { "supportsBackgroundPlayback": false, "supportsPictureInPicture": false }],
       "@react-native-community/datetimepicker",
       ["expo-notifications", { "color": "#6A35F0", "defaultChannel": "messages" }],
       "@livekit/react-native-expo-plugin",
-      ["@config-plugins/react-native-webrtc", { "cameraPermission": "Heart Flint uses the camera so you can take profile photos and a verification selfie, and make video calls with your matches.", "microphonePermission": "Heart Flint uses the microphone so you can send voice messages and make video calls with your matches." }]
+      "@config-plugins/react-native-webrtc"
     ],
     "experiments": { "typedRoutes": true },
     "ios": { "bundleIdentifier": "app.heartflint.mobile", "supportsTablet": false, "usesAppleSignIn": true },

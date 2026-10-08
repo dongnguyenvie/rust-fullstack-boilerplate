@@ -24,7 +24,7 @@ export default function OnboardingEntry() {
         <>
           <Text className="text-center text-muted-foreground">{errorMessage(t, 'onboarding', error)}</Text>
           <Button variant="outline" onPress={retry}>
-            <Text>{t('onboarding.retry')}</Text>
+            <Text>{t('common.retry')}</Text>
           </Button>
         </>
       ) : (

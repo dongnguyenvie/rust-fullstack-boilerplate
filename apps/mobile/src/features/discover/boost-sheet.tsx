@@ -5,9 +5,10 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { useUpsellViewed } from '@/features/subscriptions';
-import { BottomSheet } from './bottom-sheet';
+import { BottomSheet } from '@/components/bottom-sheet';
 import { formatCountdown } from './use-countdown';
 import type { BoostStatus } from './use-boost';
+import { routes } from '@/lib/routes';
 
 /** Which Boost sheet is up (DIS-106). */
 export type BoostSheetMode = 'confirm' | 'running' | 'summary' | 'none';
@@ -59,7 +60,7 @@ export function BoostSheet({
                 <Text>{t('discover.boost.start')}</Text>
               </Button>
               <Button variant="ghost" onPress={onClose}>
-                <Text>{t('discover.limits.notNow')}</Text>
+                <Text>{t('common.notNow')}</Text>
               </Button>
             </View>
           </>
@@ -75,7 +76,7 @@ export function BoostSheet({
               </Text>
             </View>
             <Button className="w-full" variant="ghost" onPress={onClose}>
-              <Text>{t('discover.close')}</Text>
+              <Text>{t('common.close')}</Text>
             </Button>
           </>
         ) : null}
@@ -106,7 +107,7 @@ export function BoostSheet({
               <Button
                 onPress={() => {
                   onClose();
-                  router.push({ pathname: '/paywall', params: { entry: 'boost', tier: 'PLUS' } });
+                  router.push(routes.paywall('boost', 'PLUS'));
                 }}
               >
                 <Text>{t('discover.limits.upgrade')}</Text>
@@ -115,13 +116,13 @@ export function BoostSheet({
                 variant="outline"
                 onPress={() => {
                   onClose();
-                  router.push({ pathname: '/store', params: { kind: 'BOOSTS' } });
+                  router.push(routes.store('BOOSTS'));
                 }}
               >
-                <Text>{t('store.getMore')}</Text>
+                <Text>{t('subscriptions.store.getMore')}</Text>
               </Button>
               <Button variant="ghost" onPress={onClose}>
-                <Text>{t('discover.limits.notNow')}</Text>
+                <Text>{t('common.notNow')}</Text>
               </Button>
             </View>
           </>

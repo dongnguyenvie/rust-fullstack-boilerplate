@@ -24,7 +24,7 @@ function InfoRow({ icon, children }: { icon: ReactNode; children: string }) {
   );
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function DetailSection({ title, children }: { title: string; children: ReactNode }) {
   return (
     <View className="gap-2">
       <Text className="text-sm font-semibold uppercase text-muted-foreground">{title}</Text>
@@ -118,40 +118,40 @@ export function ProfileDetails({ profile }: { profile: CardProfile }) {
           ) : null}
         </View>
         {profile.lookingFor ? (
-          <Section title={t('profileCard.lookingForTitle')}>
+          <DetailSection title={t('profileCard.lookingForTitle')}>
             <InfoRow icon={<Search size={18} color={ICON} />}>{t(`profileCard.lookingFor.${profile.lookingFor}`)}</InfoRow>
-          </Section>
+          </DetailSection>
         ) : null}
         {profile.bio ? (
-          <Section title={t('profileCard.aboutTitle', { name: profile.firstName ?? '' })}>
+          <DetailSection title={t('profileCard.aboutTitle', { name: profile.firstName ?? '' })}>
             <Text>{profile.bio}</Text>
-          </Section>
+          </DetailSection>
         ) : null}
         {profile.interests.length > 0 ? (
-          <Section title={t('profileCard.interestsTitle')}>
+          <DetailSection title={t('profileCard.interestsTitle')}>
             <View className="flex-row flex-wrap gap-2">
               {profile.interests.map((key) => (
                 <View key={key} className="rounded-full border border-input px-3 py-1">
-                  <Text className="text-sm">{t(`interests.${key}`, { defaultValue: key })}</Text>
+                  <Text className="text-sm">{t(`profile.interests.${key}`, { defaultValue: key })}</Text>
                 </View>
               ))}
             </View>
-          </Section>
+          </DetailSection>
         ) : null}
         {lifestyleEntries(profile).length > 0 ? (
-          <Section title={t('lifestyle.title')}>
+          <DetailSection title={t('profile.lifestyle.title')}>
             <LifestyleChips profile={profile} color={ICON} />
-          </Section>
+          </DetailSection>
         ) : null}
         {spotify && spotify.topArtists.length > 0 ? (
-          <Section title={t('profileCard.topArtistsTitle')}>
+          <DetailSection title={t('profileCard.topArtistsTitle')}>
             <ArtistGrid artists={spotify.topArtists} />
-          </Section>
+          </DetailSection>
         ) : null}
         {spotify?.anthem ? (
-          <Section title={t('profileCard.anthemTitle')}>
+          <DetailSection title={t('profileCard.anthemTitle')}>
             <TrackRow track={spotify.anthem} />
-          </Section>
+          </DetailSection>
         ) : null}
       </View>
     </View>
@@ -170,7 +170,7 @@ export function ProfileSheet({ profile, open, onClose }: { profile: CardProfile;
         <Pressable
           className="absolute right-4 top-4 size-10 items-center justify-center rounded-full bg-white shadow shadow-black/30"
           onPress={onClose}
-          aria-label={t('profileCard.close')}
+          aria-label={t('common.close')}
           hitSlop={8}
         >
           <X size={20} color="#1B1530" />

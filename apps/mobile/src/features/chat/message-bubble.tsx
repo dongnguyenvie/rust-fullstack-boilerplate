@@ -155,7 +155,7 @@ export function MessageBubble({
   return (
     <View className={`px-3.5 py-1 ${align}`}>
       {failed ? (
-        <Pressable className={`gap-1 ${align}`} onPress={onRetry} aria-label={t('chat.retry')}>
+        <Pressable className={`gap-1 ${align}`} onPress={onRetry} aria-label={t('common.retry')}>
           {body}
           <View className="flex-row items-center gap-1">
             <RotateCw size={12} color={PASS} />

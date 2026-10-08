@@ -1,8 +1,10 @@
 import { Image } from 'expo-image';
 import { Plus, RotateCw, X } from 'lucide-react-native';
-import { ActivityIndicator, Alert, Linking, Pressable, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, View } from 'react-native';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
+import { useToast } from '@/components/toast';
+import { useDialog } from '@/components/confirm-dialog';
 import { Text } from '@/components/ui/text';
 import type { PhotoFieldsFragment } from '@/graphql/graphql';
 import { errorMessage } from '@/lib/graphql';
@@ -94,9 +96,9 @@ export function UploadTile({
     <View className={cn(TILE, className)}>
       <Image source={{ uri: upload.original.uri }} style={{ flex: 1, opacity: 0.6 }} contentFit="cover" />
       {failed ? (
-        <Pressable className="absolute inset-0 items-center justify-center gap-1 bg-black/50 p-2" onPress={onRetry} aria-label={t('photos.retry')}>
+        <Pressable className="absolute inset-0 items-center justify-center gap-1 bg-black/50 p-2" onPress={onRetry} aria-label={t('common.retry')}>
           <RotateCw size={22} color="#FFFFFF" />
-          <Text className="text-center text-xs font-semibold text-white">{t('photos.retry')}</Text>
+          <Text className="text-center text-xs font-semibold text-white">{t('common.retry')}</Text>
           <Text className="text-center text-[10px] text-white/80" numberOfLines={3}>
             {photoErrorMessage(t, upload.errorCode ?? 'UNKNOWN')}
           </Text>
@@ -130,30 +132,38 @@ export function EmptyTile({ onPress, className = GRID_TILE }: { onPress?: () => 
 /** Library / camera choice for an empty slot; picked images are queued on the grid. */
 export function usePhotoPicker(grid: PhotoGridState) {
   const { t } = useTranslation();
+  const dialog = useDialog();
+  const toast = useToast();
 
   async function pick(source: PhotoSource) {
     try {
       const result = await pickPhotos(source, grid.freeSlots);
       if ('permission' in result) {
-        Alert.alert(t('photos.cameraDeniedTitle'), t('photos.cameraDeniedBody'), [
-          { text: t('photos.cancel'), style: 'cancel' },
-          { text: t('photos.openSettings'), onPress: () => void Linking.openSettings() },
-        ]);
+        const settings = await dialog.confirm({
+          title: t('photos.cameraDeniedTitle'),
+          body: t('photos.cameraDeniedBody'),
+          confirmLabel: t('common.openSettings'),
+        });
+        if (settings) void Linking.openSettings();
         return;
       }
       grid.add(result.images);
     } catch (e) {
       reportError(e, 'photos.picker');
-      Alert.alert(t('errors.unknown'));
+      toast.show(t('errors.unknown'));
     }
   }
 
-  return () =>
-    Alert.alert(t('photos.addTitle'), undefined, [
-      { text: t('photos.library'), onPress: () => void pick('library') },
-      { text: t('photos.camera'), onPress: () => void pick('camera') },
-      { text: t('photos.cancel'), style: 'cancel' },
-    ]);
+  return async () => {
+    const source = await dialog.choose<PhotoSource>({
+      title: t('photos.addTitle'),
+      actions: [
+        { value: 'library', label: t('photos.library') },
+        { value: 'camera', label: t('photos.camera') },
+      ],
+    });
+    if (source) void pick(source);
+  };
 }
 
 /** 3×3 grid: server photos in position order, uploads in flight, then empty slots that open the picker. */

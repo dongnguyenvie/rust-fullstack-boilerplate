@@ -42,7 +42,7 @@ export function MaintenanceScreen({
       <View className="px-6 pb-6">
         <Button size="lg" variant="outline" disabled={retrying} onPress={onRetry}>
           {retrying ? <ActivityIndicator color="#7444C0" /> : null}
-          <Text>{t('appStatus.maintenance.retry')}</Text>
+          <Text>{t('common.retry')}</Text>
         </Button>
       </View>
     </SafeAreaView>

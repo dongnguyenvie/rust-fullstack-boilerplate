@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView } from 'react-native';
+import { ActivityIndicator, ScrollView } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { useDialog } from '@/components/confirm-dialog';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Text } from '@/components/ui/text';
@@ -9,6 +10,7 @@ import { isAppleAvailable, isFacebookAvailable } from '@/features/auth';
 import type { AuthProvider } from '@/graphql/graphql';
 import { SettingsRow, SettingsSection, useIdentities, useSettingsMe } from '@/features/settings';
 import { errorMessage } from '@/lib/graphql';
+import { routes } from '@/lib/routes';
 
 const BRAND = '#6A35F0';
 
@@ -20,6 +22,7 @@ export default function SignInMethodsScreen() {
   const { linkGoogle, linkApple, linkFacebook, unlink, pending } = useIdentities();
   const [apple, setApple] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const dialog = useDialog();
 
   useEffect(() => {
     void isAppleAvailable().then(setApple);
@@ -31,13 +34,16 @@ export default function SignInMethodsScreen() {
     if (result && !result.ok) setError(errorMessage(t, ['settings', 'auth'], result.error));
   }
 
-  function confirmUnlink(id: string, provider: AuthProvider) {
+  async function confirmUnlink(id: string, provider: AuthProvider) {
     setError(null);
     if (identities.length <= 1) return setError(t('settings.errors.LAST_IDENTITY'));
-    Alert.alert(t('settings.methods.unlinkTitle', { provider: t(`settings.methods.providers.${provider}`) }), t('settings.methods.unlinkBody'), [
-      { text: t('settings.cancel'), style: 'cancel' },
-      { text: t('settings.methods.unlink'), style: 'destructive', onPress: async () => handle(await unlink(id)) },
-    ]);
+    const ok = await dialog.confirm({
+      title: t('settings.methods.unlinkTitle', { provider: t(`settings.methods.providers.${provider}`) }),
+      body: t('settings.methods.unlinkBody'),
+      confirmLabel: t('settings.methods.unlink'),
+      destructive: true,
+    });
+    if (ok) await handle(await unlink(id));
   }
 
   if (loading) return <ActivityIndicator className="mt-10" color={BRAND} />;
@@ -66,8 +72,8 @@ export default function SignInMethodsScreen() {
 
       {!has('EMAIL') || !has('PHONE') || !has('GOOGLE') || (apple && !has('APPLE')) || (isFacebookAvailable() && !has('FACEBOOK')) ? (
         <SettingsSection title={t('settings.methods.add')}>
-          {!has('EMAIL') ? <SettingsRow label={t('settings.methods.addEmail')} onPress={() => router.push('/settings/email')} /> : null}
-          {!has('PHONE') ? <SettingsRow label={t('settings.methods.addPhone')} onPress={() => router.push('/settings/phone')} /> : null}
+          {!has('EMAIL') ? <SettingsRow label={t('settings.methods.addEmail')} onPress={() => router.push(routes.settingsEmail)} /> : null}
+          {!has('PHONE') ? <SettingsRow label={t('settings.methods.addPhone')} onPress={() => router.push(routes.settingsPhone)} /> : null}
           {!has('GOOGLE') ? (
             <SettingsRow
               label={t('settings.methods.addGoogle')}

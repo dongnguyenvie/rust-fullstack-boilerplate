@@ -37,7 +37,7 @@ export default function NameStep() {
       title={t('onboarding.name.title')}
       subtitle={t('onboarding.name.subtitle')}
       error={error}
-      action={{ label: t('onboarding.continue'), onPress: submit, disabled: trimmed.length === 0, loading: fetching }}
+      action={{ label: t('common.continue'), onPress: submit, disabled: trimmed.length === 0, loading: fetching }}
       footer={
         <Button variant="ghost" onPress={signOut}>
           <Text>{t('onboarding.signOut')}</Text>

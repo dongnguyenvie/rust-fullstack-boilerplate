@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useCallback } from 'react';
 import { useClient } from 'urql';
 import { MatchQuery } from '@/features/matches';
+import { routes } from '@/lib/routes';
 
 /**
  * "Send a message" from a match (MAT-11): opens its conversation. Reading the match's
@@ -17,8 +18,8 @@ export function useOpenMatchChat() {
         const { data } = await client.query(MatchQuery, { id: matchId }, { requestPolicy: 'network-only' }).toPromise();
         conversationId = data?.match.conversationId ?? null;
       }
-      if (!conversationId) return void router.navigate('/chat');
-      const target = { pathname: '/chat/[conversationId]' as const, params: { conversationId } };
+      if (!conversationId) return void router.navigate(routes.chats);
+      const target = routes.chat(conversationId);
       if (how === 'replace') router.replace(target);
       else router.push(target);
     },

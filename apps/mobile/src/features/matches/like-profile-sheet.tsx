@@ -24,7 +24,7 @@ export function LikeProfileSheet({
         <Pressable
           className="absolute right-4 top-4 size-10 items-center justify-center rounded-full bg-white shadow shadow-black/30"
           onPress={onClose}
-          aria-label={t('matches.likes.close')}
+          aria-label={t('common.close')}
           hitSlop={8}
         >
           <ChevronDown size={22} color="#1B1530" />

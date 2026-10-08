@@ -25,7 +25,7 @@ export function PushPrompt({ open, onAllow, onSkip }: { open: boolean; onAllow: 
             <Text>{t('notifications.prompt.allow')}</Text>
           </Button>
           <Button variant="ghost" onPress={onSkip}>
-            <Text>{t('notifications.prompt.skip')}</Text>
+            <Text>{t('common.notNow')}</Text>
           </Button>
         </View>
       </SafeAreaView>

@@ -29,7 +29,7 @@ export function LegalDocumentView({ document }: { document: LegalDocument }) {
       <View className="flex-1 items-center justify-center gap-4 bg-background px-8">
         <Text className="text-center text-muted-foreground">{t('legal.error')}</Text>
         <Button variant="outline" onPress={() => refetch({ requestPolicy: 'network-only' })}>
-          <Text>{t('legal.retry')}</Text>
+          <Text>{t('common.retry')}</Text>
         </Button>
       </View>
     );

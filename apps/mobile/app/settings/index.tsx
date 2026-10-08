@@ -1,7 +1,9 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { useToast } from '@/components/toast';
+import { useDialog } from '@/components/confirm-dialog';
 import { Separator } from '@/components/ui/separator';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -19,6 +21,7 @@ import {
 } from '@/features/settings';
 import { getAnalyticsConsent, setAnalyticsConsent } from '@/lib/observability';
 import { errorMessage } from '@/lib/graphql';
+import { routes } from '@/lib/routes';
 
 export default function SettingsScreen() {
   const { t, i18n } = useTranslation();
@@ -28,6 +31,8 @@ export default function SettingsScreen() {
   const { signOut } = useSession();
   const { signOutEverywhere } = useSignOutEverywhere();
   const [analytics, setAnalytics] = useState(false);
+  const dialog = useDialog();
+  const toast = useToast();
 
   useEffect(() => {
     void getAnalyticsConsent().then(setAnalytics);
@@ -38,25 +43,26 @@ export default function SettingsScreen() {
     void setAnalyticsConsent(next);
   }
 
-  function confirmSignOut() {
-    Alert.alert(t('settings.signOut.title'), t('settings.signOut.body'), [
-      { text: t('settings.cancel'), style: 'cancel' },
-      { text: t('settings.signOut.confirm'), style: 'destructive', onPress: () => void signOut() },
-    ]);
+  async function confirmSignOut() {
+    const ok = await dialog.confirm({
+      title: t('settings.signOut.title'),
+      body: t('settings.signOut.body'),
+      confirmLabel: t('settings.signOut.confirm'),
+      destructive: true,
+    });
+    if (ok) void signOut();
   }
 
-  function confirmSignOutEverywhere() {
-    Alert.alert(t('settings.signOutEverywhere.title'), t('settings.signOutEverywhere.body'), [
-      { text: t('settings.cancel'), style: 'cancel' },
-      {
-        text: t('settings.signOutEverywhere.confirm'),
-        style: 'destructive',
-        onPress: async () => {
-          const result = await signOutEverywhere();
-          if (!result.ok) Alert.alert(errorMessage(t, ['settings', 'auth'], result.error));
-        },
-      },
-    ]);
+  async function confirmSignOutEverywhere() {
+    const ok = await dialog.confirm({
+      title: t('settings.signOutEverywhere.title'),
+      body: t('settings.signOutEverywhere.body'),
+      confirmLabel: t('settings.signOutEverywhere.confirm'),
+      destructive: true,
+    });
+    if (!ok) return;
+    const result = await signOutEverywhere();
+    if (!result.ok) toast.show(errorMessage(t, ['settings', 'auth'], result.error));
   }
 
   const methods = identities.map((i) => t(`settings.methods.providers.${i.provider}`)).join(', ');
@@ -64,21 +70,21 @@ export default function SettingsScreen() {
   return (
     <ScrollView contentInsetAdjustmentBehavior="automatic" className="bg-background" contentContainerClassName="gap-6 p-5 pb-12">
       <SettingsSection title={t('settings.sections.account')}>
-        <SettingsRow label={t('settings.email.row')} value={email} onPress={() => router.push('/settings/email')} />
+        <SettingsRow label={t('settings.email.row')} value={email} onPress={() => router.push(routes.settingsEmail)} />
         <Separator />
-        <SettingsRow label={t('settings.phone.row')} value={phone ?? t('settings.phone.add')} onPress={() => router.push('/settings/phone')} />
+        <SettingsRow label={t('settings.phone.row')} value={phone ?? t('settings.phone.add')} onPress={() => router.push(routes.settingsPhone)} />
         <Separator />
-        <SettingsRow label={t('settings.methods.title')} value={methods} onPress={() => router.push('/settings/sign-in-methods')} />
+        <SettingsRow label={t('settings.methods.title')} value={methods} onPress={() => router.push(routes.signInMethods)} />
       </SettingsSection>
 
       <SettingsSection title={t('settings.sections.app')}>
-        <SettingsRow label={t('subscriptions.settings.row')} onPress={() => router.push('/settings/subscription')} />
+        <SettingsRow label={t('subscriptions.settings.row')} onPress={() => router.push(routes.subscription)} />
         <Separator />
-        <SettingsRow label={t('invite.title')} onPress={() => router.push('/settings/invite')} />
+        <SettingsRow label={t('subscriptions.invite.title')} onPress={() => router.push(routes.invite)} />
         <Separator />
-        <SettingsRow label={t('notifications.settings.title')} onPress={() => router.push('/settings/notifications')} />
+        <SettingsRow label={t('notifications.settings.title')} onPress={() => router.push(routes.notificationSettings)} />
         <Separator />
-        <SettingsRow label={t('safety.center.title')} onPress={() => router.push('/safety')} />
+        <SettingsRow label={t('safety.center.title')} onPress={() => router.push(routes.safety)} />
         <Separator />
         <View className="gap-2 py-3">
           <Text>{t('common.language')}</Text>
@@ -104,9 +110,9 @@ export default function SettingsScreen() {
       </SettingsSection>
 
       <SettingsSection title={t('settings.sections.help')}>
-        <SettingsRow label={t('support.contactRow')} onPress={() => router.push('/support')} />
+        <SettingsRow label={t('support.contactRow')} onPress={() => router.push(routes.support())} />
         <Separator />
-        <SettingsRow label={t('support.feedbackRow')} onPress={() => router.push({ pathname: '/support', params: { category: 'FEEDBACK' } })} />
+        <SettingsRow label={t('support.feedbackRow')} onPress={() => router.push(routes.support('FEEDBACK'))} />
       </SettingsSection>
 
       <SettingsSection title={t('settings.sections.legal')}>
@@ -124,9 +130,9 @@ export default function SettingsScreen() {
       </SettingsSection>
 
       <SettingsSection>
-        <SettingsRow label={t('settings.dataExport.row')} onPress={() => router.push('/settings/data-export')} />
+        <SettingsRow label={t('settings.dataExport.row')} onPress={() => router.push(routes.dataExport)} />
         <Separator />
-        <SettingsRow label={t('settings.delete.row')} destructive onPress={() => router.push('/settings/delete-account')} />
+        <SettingsRow label={t('settings.delete.row')} destructive onPress={() => router.push(routes.deleteAccount)} />
       </SettingsSection>
 
       <Text className="text-center text-xs text-muted-foreground">{t('settings.version', { version: appVersionLabel() })}</Text>

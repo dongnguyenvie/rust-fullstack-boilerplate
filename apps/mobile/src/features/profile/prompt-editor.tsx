@@ -25,7 +25,7 @@ function PromptPicker({ open, used, onPick, onClose }: { open: boolean; used: st
       <SafeAreaView className="flex-1 bg-background" edges={['bottom']}>
         <View className="flex-row items-center justify-between px-5 pb-2 pt-5">
           <Text className="text-xl font-extrabold">{t('profile.edit.prompts.pickTitle')}</Text>
-          <Pressable onPress={onClose} aria-label={t('profileCard.close')} hitSlop={8}>
+          <Pressable onPress={onClose} aria-label={t('common.close')} hitSlop={8}>
             <X size={22} color={colors.ink} />
           </Pressable>
         </View>

@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import type { MatchProfileFieldsFragment } from '@/graphql/graphql';
 import { addMatch } from './matches-store';
+import { routes } from '@/lib/routes';
 
 /** What "It's a match" needs (MAT-10); `Match` and `SwipeResult.match` both fit. */
 export type Celebration = {
@@ -23,7 +24,7 @@ let showing: string | null = null;
 
 function open(matchId: string) {
   showing = matchId;
-  router.push({ pathname: '/match/[matchId]', params: { matchId } });
+  router.push(routes.matchCelebration(matchId));
 }
 
 /**

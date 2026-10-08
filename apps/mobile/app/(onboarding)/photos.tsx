@@ -17,7 +17,7 @@ export default function PhotosStep() {
       subtitle={t('onboarding.photos.subtitle')}
       onBack={goBack}
       action={{
-        label: missing > 0 ? t('onboarding.photos.needMore', { count: missing }) : t('onboarding.continue'),
+        label: missing > 0 ? t('onboarding.photos.needMore', { count: missing }) : t('common.continue'),
         onPress: goNext,
         disabled: missing > 0 || grid.uploading,
       }}

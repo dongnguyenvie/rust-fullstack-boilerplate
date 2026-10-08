@@ -5,11 +5,11 @@ import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { useSetVideoCalls, useStartCall, useVideoCalls, VideoCallBanner, VideoCallsSwitch } from '@/features/calls';
 import {
-  Avatar,
   closeConversation,
   Composer,
   ConfirmSendDialog,
@@ -26,10 +26,11 @@ import {
   VoicePlayerHost,
   type ChatItem,
 } from '@/features/chat';
-import { Toast, useToast } from '@/features/discover';
+import { useToast } from '@/components/toast';
 import { ProfileSheet, usePalette } from '@/features/profile-card';
 import { SafetyMenu, useSafetyFlow } from '@/features/safety';
 import { errorMessage } from '@/lib/graphql';
+import { routes } from '@/lib/routes';
 
 function sameDay(a: string, b: string) {
   return new Date(a).toDateString() === new Date(b).toDateString();
@@ -68,7 +69,7 @@ export default function ConversationScreen() {
   const videoCalls = useVideoCalls(conversationId, chat.conversation?.videoCalls);
   const fill = (text: string) => setDraft((current) => ({ text, seq: (current?.seq ?? 0) + 1 }));
 
-  const leave = () => (router.canGoBack() ? router.back() : router.replace('/chat'));
+  const leave = () => (router.canGoBack() ? router.back() : router.replace(routes.chats));
   // Blocking closes the conversation, which leaves through the effect below.
   const safety = useSafetyFlow({ onDone: () => undefined, onError: toast.show });
 
@@ -93,7 +94,7 @@ export default function ConversationScreen() {
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top', 'bottom']}>
       <View className="flex-row items-center gap-2.5 border-b border-border px-2 pb-2.5 pt-1.5">
-        <Pressable className="size-9 items-center justify-center" onPress={leave} hitSlop={8} aria-label={t('chat.back')}>
+        <Pressable className="size-9 items-center justify-center" onPress={leave} hitSlop={8} aria-label={t('common.back')}>
           <ChevronLeft size={26} color={palette.ink2} />
         </Pressable>
         <Pressable
@@ -153,7 +154,7 @@ export default function ConversationScreen() {
             <Text className="text-center text-muted-foreground">{t('chat.messagesError')}</Text>
             <Button variant="outline" size="sm" onPress={() => void chat.reload()}>
               <RefreshCw size={16} color={BRAND} />
-              <Text>{t('chat.retry')}</Text>
+              <Text>{t('common.retry')}</Text>
             </Button>
           </View>
         ) : (
@@ -217,7 +218,6 @@ export default function ConversationScreen() {
       <GifPicker open={gifsOpen} onClose={() => setGifsOpen(false)} onPick={chat.sendGif} />
       <UnsendMenu messageId={unsendId} onClose={() => setUnsendId(null)} onUnsend={(id) => void chat.unsend(id)} />
       <VoicePlayerHost />
-      <Toast message={toast.message} />
       <ImageViewer url={photo} onClose={() => setPhoto(null)} />
       {other ? <ProfileSheet profile={other} open={profileOpen} onClose={() => setProfileOpen(false)} /> : null}
       <SafetyMenu

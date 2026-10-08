@@ -19,9 +19,9 @@ export function InviteScreen() {
   if (!invite) {
     return (
       <View className="items-center gap-3 p-6">
-        <Text className="text-center text-muted-foreground">{t('invite.error')}</Text>
+        <Text className="text-center text-muted-foreground">{t('subscriptions.invite.error')}</Text>
         <Button variant="outline" onPress={() => void refresh()}>
-          <Text>{t('subscriptions.retry')}</Text>
+          <Text>{t('common.retry')}</Text>
         </Button>
       </View>
     );
@@ -31,35 +31,35 @@ export function InviteScreen() {
     setError(null);
     const result = await apply(code.trim());
     setApplied(result.ok);
-    if (!result.ok) setError(errorMessage(t, 'invite', result.error));
+    if (!result.ok) setError(errorMessage(t, 'subscriptions.invite', result.error));
   }
 
   return (
     <ScrollView contentInsetAdjustmentBehavior="automatic" className="bg-background" contentContainerClassName="gap-6 p-5 pb-12">
-      <Text className="text-muted-foreground">{t('invite.hint', { days: invite.rewardDays })}</Text>
+      <Text className="text-muted-foreground">{t('subscriptions.invite.hint', { days: invite.rewardDays })}</Text>
       <View className="gap-1 rounded-card bg-muted p-4">
-        <Text className="text-sm text-muted-foreground">{t('invite.yourCode')}</Text>
+        <Text className="text-sm text-muted-foreground">{t('subscriptions.invite.yourCode')}</Text>
         <Text className="text-2xl font-bold tracking-widest">{invite.code}</Text>
       </View>
-      <Button onPress={() => void Share.share({ message: t('invite.shareMessage', { link: invite.link }), url: invite.link })}>
-        <Text>{t('invite.share')}</Text>
+      <Button onPress={() => void Share.share({ message: t('subscriptions.invite.shareMessage', { link: invite.link }), url: invite.link })}>
+        <Text>{t('subscriptions.invite.share')}</Text>
       </Button>
       <View className="gap-1">
-        <Text className="font-semibold">{t('invite.progress', { done: invite.rewardedCount, max: invite.maxRewards })}</Text>
-        {invite.pendingCount > 0 ? <Text className="text-sm text-muted-foreground">{t('invite.pending', { count: invite.pendingCount })}</Text> : null}
+        <Text className="font-semibold">{t('subscriptions.invite.progress', { done: invite.rewardedCount, max: invite.maxRewards })}</Text>
+        {invite.pendingCount > 0 ? <Text className="text-sm text-muted-foreground">{t('subscriptions.invite.pending', { count: invite.pendingCount })}</Text> : null}
       </View>
       {invite.canApplyCode || applied || invite.invited ? (
         <View className="gap-3">
-          <Text className="font-semibold">{t('invite.haveCode')}</Text>
+          <Text className="font-semibold">{t('subscriptions.invite.haveCode')}</Text>
           {applied ? (
-            <Text className="text-sm">{t('invite.applied')}</Text>
+            <Text className="text-sm">{t('subscriptions.invite.applied')}</Text>
           ) : invite.invited ? (
-            <Text className="text-sm text-muted-foreground">{t('invite.invitedNote')}</Text>
+            <Text className="text-sm text-muted-foreground">{t('subscriptions.invite.invitedNote')}</Text>
           ) : (
             <>
-              <Input value={code} onChangeText={(v) => setCode(v.toUpperCase())} autoCapitalize="characters" autoCorrect={false} maxLength={16} placeholder={t('invite.enterCode')} />
+              <Input value={code} onChangeText={(v) => setCode(v.toUpperCase())} autoCapitalize="characters" autoCorrect={false} maxLength={16} placeholder={t('subscriptions.invite.enterCode')} />
               <Button variant="outline" disabled={busy || !code.trim()} onPress={() => void onApply()}>
-                {busy ? <ActivityIndicator /> : <Text>{t('invite.apply')}</Text>}
+                {busy ? <ActivityIndicator /> : <Text>{t('subscriptions.invite.apply')}</Text>}
               </Button>
             </>
           )}

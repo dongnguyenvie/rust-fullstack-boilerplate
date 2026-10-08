@@ -1,0 +1,87 @@
+#!/usr/bin/env node
+/**
+ * Mobile i18n gate (ENG-113): `src/features/i18n/locales/en.ts` and `vi.ts` carry
+ * the same keys with no empty value, every literal key passed to `t()` / `i18n.t()` exists
+ * (a plural key counts through its `_one` / `_other` forms, a template literal through the
+ * prefix before its first `${}`, an `errorMessage(t, ns)` namespace by its prefix), and no `.tsx` under `app/` or `src/` carries bare UI text:
+ * a JSX text node, or a static `placeholder` / `title` / `label` / `aria-label` /
+ * `accessibilityLabel` with letters in it. Single characters and `components/ui` are exempt.
+ *
+ * Usage: pnpm --filter mobile lint:i18n   (exits 1 on any finding)
+ */
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { en } from '../src/features/i18n/locales/en.ts';
+import { vi } from '../src/features/i18n/locales/vi.ts';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const BARE_TEXT_EXEMPT = /^src\/components\/ui\//;
+
+function flatten(obj, prefix = '', out = new Map()) {
+  for (const [key, value] of Object.entries(obj)) {
+    const path = prefix ? `${prefix}.${key}` : key;
+    if (value && typeof value === 'object') flatten(value, path, out);
+    else out.set(path, value);
+  }
+  return out;
+}
+
+function sourceFiles(dir, out = []) {
+  for (const name of readdirSync(dir)) {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) {
+      if (name !== 'graphql' && name !== 'node_modules') sourceFiles(path, out);
+    } else if (/\.tsx?$/.test(name) && !name.endsWith('.d.ts')) out.push(path);
+  }
+  return out;
+}
+
+const findings = [];
+const enKeys = flatten(en);
+const viKeys = flatten(vi);
+for (const [key, value] of enKeys) {
+  if (!viKeys.has(key)) findings.push(`vi.ts is missing ${key}`);
+  if (value === '') findings.push(`en.ts has an empty value at ${key}`);
+}
+for (const [key, value] of viKeys) {
+  if (!enKeys.has(key)) findings.push(`en.ts is missing ${key}`);
+  if (value === '') findings.push(`vi.ts has an empty value at ${key}`);
+}
+
+const leafOrBranch = (key) =>
+  enKeys.has(key) || enKeys.has(`${key}_one`) || enKeys.has(`${key}_other`) || [...enKeys.keys()].some((k) => k.startsWith(`${key}.`));
+const prefixExists = (prefix) => [...enKeys.keys()].some((k) => k.startsWith(prefix));
+
+const lineOf = (text, index) => text.slice(0, index).split('\n').length;
+
+for (const file of [...sourceFiles(join(ROOT, 'app')), ...sourceFiles(join(ROOT, 'src'))]) {
+  const rel = relative(ROOT, file);
+  if (rel.startsWith('src/features/i18n/')) continue;
+  const text = readFileSync(file, 'utf8');
+  for (const m of text.matchAll(/\bt\(\s*(['`])([^'`$]+)\1/g)) {
+    if (!leafOrBranch(m[2])) findings.push(`${rel}:${lineOf(text, m.index)} unknown key '${m[2]}'`);
+  }
+  for (const m of text.matchAll(/\bt\(\s*`([^`$]+)\$\{/g)) {
+    if (!prefixExists(m[1])) findings.push(`${rel}:${lineOf(text, m.index)} unknown key prefix '${m[1]}'`);
+  }
+  for (const m of text.matchAll(/\berrorMessage\(\s*t,\s*\[?\s*'([^']+)'/g)) {
+    if (!prefixExists(`${m[1]}.`)) findings.push(`${rel}:${lineOf(text, m.index)} unknown error namespace '${m[1]}'`);
+  }
+  if (!file.endsWith('.tsx') || BARE_TEXT_EXEMPT.test(rel)) continue;
+  // A JSX text node: text between a tag's `>` (not an arrow's `=>`) and the next `<` or `{`.
+  for (const m of text.matchAll(/(?<![=-])>([^<>{}]*)(?=[<{])/g)) {
+    const node = m[1].trim();
+    if (node.length > 1 && /\p{L}/u.test(node) && !/[;=()]|&&|\|\||^,/.test(node)) findings.push(`${rel}:${lineOf(text, m.index)} bare text "${node.slice(0, 40)}"`);
+  }
+  for (const m of text.matchAll(/\s(placeholder|title|label|aria-label|accessibilityLabel)="([^"]*)"/g)) {
+    if (m[2].length > 1 && /\p{L}/u.test(m[2])) findings.push(`${rel}:${lineOf(text, m.index)} bare ${m[1]} "${m[2].slice(0, 40)}"`);
+  }
+}
+
+if (findings.length) {
+  console.error(findings.join('\n'));
+  console.error(`\n${findings.length} i18n finding(s).`);
+  process.exit(1);
+}
+console.log(`i18n ok: ${enKeys.size} keys, EN / VI in parity.`);

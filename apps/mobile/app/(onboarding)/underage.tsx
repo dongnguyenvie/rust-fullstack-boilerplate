@@ -23,7 +23,7 @@ export default function UnderageScreen() {
       </View>
       <View className="px-6 pb-6">
         <Button variant="primary" size="lg" onPress={() => void sessionStore.clear()}>
-          <Text>{t('onboarding.underage.close')}</Text>
+          <Text>{t('common.close')}</Text>
         </Button>
       </View>
     </SafeAreaView>

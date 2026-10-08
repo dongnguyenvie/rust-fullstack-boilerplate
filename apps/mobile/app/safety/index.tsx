@@ -7,11 +7,12 @@ import { useQuery } from 'urql';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Text } from '@/components/ui/text';
-import { Avatar } from '@/features/chat';
-import { Toast, useToast } from '@/features/discover';
+import { Avatar } from '@/components/ui/avatar';
+import { useToast } from '@/components/toast';
 import { openLegal } from '@/features/legal';
 import { ReportableContactsQuery, useSafetyFlow } from '@/features/safety';
 import { SettingsRow, SettingsSection } from '@/features/settings';
+import { routes } from '@/lib/routes';
 
 const BRAND = '#7444C0';
 
@@ -41,7 +42,7 @@ export default function SafetyCenterScreen() {
         <Text className="text-center text-muted-foreground">{t('safety.center.error')}</Text>
         <Button variant="outline" size="sm" onPress={() => refetch({ requestPolicy: 'network-only' })}>
           <RefreshCw size={16} color={BRAND} />
-          <Text>{t('safety.center.retry')}</Text>
+          <Text>{t('common.retry')}</Text>
         </Button>
       </View>
     );
@@ -87,11 +88,10 @@ export default function SafetyCenterScreen() {
           {list}
         </SettingsSection>
         <SettingsSection>
-          <SettingsRow label={t('safety.contacts.title')} onPress={() => router.push('/safety/contacts')} />
+          <SettingsRow label={t('safety.contacts.title')} onPress={() => router.push(routes.safetyContacts)} />
           <SettingsRow label={t('safety.guidelines')} onPress={() => openLegal('community-guidelines')} />
         </SettingsSection>
       </ScrollView>
-      <Toast message={toast.message} />
       {safety.element}
     </View>
   );

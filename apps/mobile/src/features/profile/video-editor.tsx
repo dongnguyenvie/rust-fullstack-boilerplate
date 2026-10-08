@@ -1,7 +1,8 @@
 import { PROFILE_VIDEO_LIMITS } from '@repo/core';
 import { Film, RefreshCw, Trash2 } from 'lucide-react-native';
-import { ActivityIndicator, Alert, Pressable, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { useDialog } from '@/components/confirm-dialog';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { LoopingVideo } from '@/features/profile-card';
@@ -22,11 +23,16 @@ export function VideoEditor() {
   const seconds = PROFILE_VIDEO_LIMITS.maxDurationMs / 1000;
   const megabytes = PROFILE_VIDEO_LIMITS.maxBytes / (1024 * 1024);
 
-  const confirmDelete = () =>
-    Alert.alert(t('profile.edit.video.deleteTitle'), t('profile.edit.video.deleteBody'), [
-      { text: t('photos.cancel'), style: 'cancel' },
-      { text: t('profile.edit.video.delete'), style: 'destructive', onPress: () => void remove() },
-    ]);
+  const dialog = useDialog();
+  const confirmDelete = async () => {
+    const ok = await dialog.confirm({
+      title: t('profile.edit.video.deleteTitle'),
+      body: t('profile.edit.video.deleteBody'),
+      confirmLabel: t('profile.edit.video.delete'),
+      destructive: true,
+    });
+    if (ok) void remove();
+  };
 
   if (loading) return <ActivityIndicator color={BRAND} />;
 

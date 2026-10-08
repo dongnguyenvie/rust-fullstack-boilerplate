@@ -39,7 +39,7 @@ export default function InterestedInStep() {
       subtitle={t('onboarding.interestedIn.subtitle')}
       onBack={goBack}
       error={error}
-      action={{ label: t('onboarding.continue'), onPress: submit, disabled: selected.length === 0, loading: fetching }}
+      action={{ label: t('common.continue'), onPress: submit, disabled: selected.length === 0, loading: fetching }}
     >
       <View className="gap-3">
         {GENDERS.map((g) => (

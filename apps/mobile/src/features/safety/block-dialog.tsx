@@ -33,7 +33,7 @@ export function BlockDialog({
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>
-            <Text>{t('safety.cancel')}</Text>
+            <Text>{t('common.cancel')}</Text>
           </AlertDialogCancel>
           <AlertDialogAction className="bg-pass" onPress={onConfirm}>
             <Text>{t('safety.block.confirm')}</Text>

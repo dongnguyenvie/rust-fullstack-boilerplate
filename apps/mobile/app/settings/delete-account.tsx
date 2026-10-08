@@ -65,7 +65,7 @@ export default function DeleteAccountScreen() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>
-              <Text>{t('settings.cancel')}</Text>
+              <Text>{t('common.cancel')}</Text>
             </AlertDialogCancel>
             <AlertDialogAction className="bg-pass" onPress={() => void submit()}>
               <Text>{t('settings.delete.confirm')}</Text>

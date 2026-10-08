@@ -14,10 +14,11 @@ import { errorMessage } from '@/lib/graphql';
 import { DeckProfileSheet } from './deck-profile-sheet';
 
 import { LimitSheet, type LimitKind } from './limit-sheet';
-import { Toast, useToast } from './toast';
+import { useToast } from '@/components/toast';
 import { formatCountdown, useCountdown } from './use-countdown';
 import type { DeckCard, Direction } from './use-deck';
 import { useTopPicks, type TopPicks } from './use-top-picks';
+import { routes } from '@/lib/routes';
 
 const BRAND = '#7C4DFF';
 /** Two columns, portrait tiles (as the likes-you grid). */
@@ -45,7 +46,7 @@ export function TopPicksView() {
   useEffect(() => onMemberBlocked(picks.remove), [picks.remove]);
   const safety = useSafetyFlow({ onDone: () => undefined, onError: toast.show });
 
-  const toPaywall = () => router.push({ pathname: '/paywall', params: { entry: 'top_picks', tier: 'GOLD' } });
+  const toPaywall = () => router.push(routes.paywall('top_picks', 'GOLD'));
 
   async function swipe(card: DeckCard, direction: Direction) {
     setOpened(null);
@@ -76,7 +77,7 @@ export function TopPicksView() {
     body = (
       <PicksState icon={<WifiOff size={40} color={BRAND} />} title={errorMessage(t, 'discover', picks.error ?? { code: 'UNKNOWN' })}>
         <Button variant="ghost" onPress={() => void picks.refresh()}>
-          <Text>{t('topPicks.retry')}</Text>
+          <Text>{t('common.retry')}</Text>
         </Button>
       </PicksState>
     );
@@ -86,8 +87,8 @@ export function TopPicksView() {
     body = (
       <PicksState
         icon={<Sparkles size={40} color={BRAND} />}
-        title={t('topPicks.empty.title')}
-        body={t('topPicks.empty.body', { time: formatCountdown(left) })}
+        title={t('discover.topPicks.empty.title')}
+        body={t('discover.topPicks.empty.body', { time: formatCountdown(left) })}
       />
     );
   } else {
@@ -101,23 +102,22 @@ export function TopPicksView() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={pullToRefresh} tintColor={BRAND} />}
       >
         <View className="gap-1 pt-1">
-          <Text className="text-muted-foreground">{t('topPicks.subtitle')}</Text>
+          <Text className="text-muted-foreground">{t('discover.topPicks.subtitle')}</Text>
           {data && !data.paused && left > 0 ? (
-            <Text className="text-sm font-semibold text-primary">{t('topPicks.refreshesIn', { time: formatCountdown(left) })}</Text>
+            <Text className="text-sm font-semibold text-primary">{t('discover.topPicks.refreshesIn', { time: formatCountdown(left) })}</Text>
           ) : null}
         </View>
         {data && !data.unlocked && data.locked.length > 0 ? (
           <Pressable className="flex-row items-center gap-3 rounded-card bg-accent p-4" onPress={toPaywall}>
             <Crown size={24} color={BRAND} />
             <View className="flex-1">
-              <Text className="font-bold text-primary">{t('topPicks.unlock.title', { count: data.total })}</Text>
-              <Text className="text-sm text-muted-foreground">{t('topPicks.unlock.body')}</Text>
+              <Text className="font-bold text-primary">{t('discover.topPicks.unlock.title', { count: data.total })}</Text>
+              <Text className="text-sm text-muted-foreground">{t('discover.topPicks.unlock.body')}</Text>
             </View>
           </Pressable>
         ) : null}
         {body}
       </ScrollView>
-      <Toast message={toast.message} />
       <DeckProfileSheet
         card={opened}
         onClose={() => setOpened(null)}
@@ -186,7 +186,7 @@ function PickTile({ card, myInterests, onPress }: { card: DeckCard; myInterests:
         {interest ? (
           <View className="self-start rounded-full bg-white/25 px-2 py-0.5">
             <Text className="text-xs text-white" numberOfLines={1}>
-              {t(`interests.${interest}`, { defaultValue: interest })}
+              {t(`profile.interests.${interest}`, { defaultValue: interest })}
             </Text>
           </View>
         ) : null}
@@ -199,7 +199,7 @@ function PickTile({ card, myInterests, onPress }: { card: DeckCard; myInterests:
 function LockedTile({ imageUrl, onPress }: { imageUrl: string | null; onPress: () => void }) {
   const { t } = useTranslation();
   return (
-    <Pressable className={TILE} onPress={onPress} aria-label={t('topPicks.locked')}>
+    <Pressable className={TILE} onPress={onPress} aria-label={t('discover.topPicks.locked')}>
       {imageUrl ? (
         <Image source={{ uri: imageUrl }} style={{ width: '100%', height: '100%' }} contentFit="cover" />
       ) : (

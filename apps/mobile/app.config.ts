@@ -1,7 +1,33 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
+import permissions from './src/features/i18n/native/en.json';
+
+type PluginEntry = NonNullable<ExpoConfig['plugins']>[number];
+
+/** OS permission texts, one EN source per permission (ENG-114); `locales` below gives iOS the VI versions. */
+const PERMISSION_OPTIONS: Record<string, Record<string, string>> = {
+  'expo-contacts': { contactsPermission: permissions.NSContactsUsageDescription },
+  'expo-image-picker': {
+    photosPermission: permissions.NSPhotoLibraryUsageDescription,
+    cameraPermission: permissions.NSCameraUsageDescription,
+    microphonePermission: permissions.NSMicrophoneUsageDescription,
+  },
+  'expo-location': { locationWhenInUsePermission: permissions.NSLocationWhenInUseUsageDescription },
+  'expo-camera': { cameraPermission: permissions.NSCameraUsageDescription, microphonePermission: permissions.NSMicrophoneUsageDescription },
+  'expo-audio': { microphonePermission: permissions.NSMicrophoneUsageDescription },
+  '@config-plugins/react-native-webrtc': {
+    cameraPermission: permissions.NSCameraUsageDescription,
+    microphonePermission: permissions.NSMicrophoneUsageDescription,
+  },
+};
+
+function withPermissionTexts(plugin: PluginEntry): PluginEntry {
+  const [name, options] = Array.isArray(plugin) ? [plugin[0], plugin[1] as object | undefined] : [plugin, undefined];
+  const texts = name ? PERMISSION_OPTIONS[name] : undefined;
+  return name && texts ? [name, { ...options, ...texts }] : plugin;
+}
 
 /**
- * Extends app.json with plugins that need env values. Google Sign-In on iOS registers the
+ * Extends app.json with plugins that need env values and the OS permission texts. Google Sign-In on iOS registers the
  * reversed iOS client id as a URL scheme (`com.googleusercontent.apps.<id>`); Facebook login needs its config plugin.
  */
 export default ({ config }: ConfigContext): ExpoConfig => {
@@ -14,8 +40,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     slug: config.slug ?? 'heart-flint',
     // getExpoPushTokenAsync needs the EAS project id (NTF-7).
     extra: { ...config.extra, eas: { ...config.extra?.eas, projectId: process.env.EAS_PROJECT_ID ?? config.extra?.eas?.projectId } },
+    locales: { ...config.locales, en: './src/features/i18n/native/en.json', vi: './src/features/i18n/native/vi.json' },
     plugins: [
-      ...(config.plugins ?? []),
+      ...(config.plugins ?? []).map(withPermissionTexts),
       ...(iosUrlScheme ? [['@react-native-google-signin/google-signin', { iosUrlScheme }] as [string, unknown]] : []),
       // Facebook login (ACC-177): registers `fb<appId>` as a URL scheme and the app id / client token in the native config.
       ...(facebookAppId

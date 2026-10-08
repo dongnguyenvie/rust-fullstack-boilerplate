@@ -1,10 +1,11 @@
 import { ChevronLeft, ChevronRight, CircleCheckBig, X } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
 import { openLegal } from '@/features/legal';
 import type { ReportReason } from '@/graphql/graphql';
@@ -104,9 +105,8 @@ export function ReportSheet({
         <ScrollView contentContainerClassName="gap-4 px-5 pb-10" keyboardShouldPersistTaps="handled">
           <Text className="text-2xl font-bold">{reason ? t(`safety.reasons.${reason}`) : ''}</Text>
           <Text className="text-muted-foreground">{t(reason === 'OTHER' ? 'safety.report.detailsRequired' : 'safety.report.detailsPrompt')}</Text>
-          <TextInput
-            className="min-h-32 rounded-lg border border-input bg-background p-4 text-base text-foreground"
-            placeholderClassName="text-muted-foreground"
+          <Input
+            className="h-auto min-h-32 py-3"
             placeholder={t('safety.report.detailsPlaceholder')}
             value={details}
             onChangeText={setDetails}
@@ -133,7 +133,7 @@ export function ReportSheet({
         <Text className="text-center text-2xl font-bold">{t('safety.report.doneTitle')}</Text>
         <Text className="text-center text-muted-foreground">{t('safety.report.doneBody', { name })}</Text>
         <Button className="mt-4 self-stretch" onPress={close}>
-          <Text>{t('safety.report.done')}</Text>
+          <Text>{t('common.done')}</Text>
         </Button>
       </View>
     );
@@ -144,14 +144,14 @@ export function ReportSheet({
       <SafeAreaView className="flex-1 bg-background" edges={['bottom']}>
         <View className="h-14 flex-row items-center justify-between px-3">
           {step === 'details' ? (
-            <Pressable className="size-10 items-center justify-center" onPress={() => setStep('reason')} hitSlop={8} aria-label={t('safety.back')} disabled={fetching}>
+            <Pressable className="size-10 items-center justify-center" onPress={() => setStep('reason')} hitSlop={8} aria-label={t('common.back')} disabled={fetching}>
               <ChevronLeft size={26} color={BRAND} />
             </Pressable>
           ) : (
             <View className="size-10" />
           )}
           {step !== 'done' ? (
-            <Pressable className="size-10 items-center justify-center" onPress={close} hitSlop={8} aria-label={t('safety.close')} disabled={fetching}>
+            <Pressable className="size-10 items-center justify-center" onPress={close} hitSlop={8} aria-label={t('common.close')} disabled={fetching}>
               <X size={22} color="#363636" />
             </Pressable>
           ) : null}

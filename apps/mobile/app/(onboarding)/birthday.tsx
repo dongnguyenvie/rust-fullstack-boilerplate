@@ -24,6 +24,7 @@ import {
   useOnboardingState,
 } from '@/features/onboarding';
 import { errorMessage } from '@/lib/graphql';
+import { routes } from '@/lib/routes';
 
 const RANGE = birthdayPickerRange();
 
@@ -60,7 +61,7 @@ export default function BirthdayStep() {
     const result = await run(toCalendarDate(date));
     if (result.ok) return goNext();
     // P1.2: the API has deleted the account; nothing else is possible.
-    if (result.error.code === 'UNDERAGE') return router.replace('/(onboarding)/underage');
+    if (result.error.code === 'UNDERAGE') return router.replace(routes.underage);
     setError(errorMessage(t, 'onboarding', result.error));
   }
 
@@ -72,7 +73,7 @@ export default function BirthdayStep() {
       onBack={goBack}
       error={error}
       action={{
-        label: t('onboarding.continue'),
+        label: t('common.continue'),
         onPress: () => (locked ? goNext() : setConfirming(true)),
         disabled: !date,
         loading: fetching,

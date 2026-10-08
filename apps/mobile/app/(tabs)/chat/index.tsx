@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { ConversationRow, ConversationRowSkeleton, useConversations } from '@/features/chat';
 import { usePalette } from '@/features/profile-card';
+import { routes } from '@/lib/routes';
 
 /** Chat tab (CHA-21..23): conversations with messages, latest first; live through `ChatEvents`. */
 export default function ChatListScreen() {
@@ -38,7 +39,7 @@ export default function ChatListScreen() {
           <Text className="text-center text-muted-foreground">{t('chat.loadError')}</Text>
           <Button variant="outline" size="sm" onPress={() => void conversations.refresh()}>
             <RefreshCw size={16} color={palette.accent} />
-            <Text>{t('chat.retry')}</Text>
+            <Text>{t('common.retry')}</Text>
           </Button>
         </View>
       ) : (
@@ -48,7 +49,7 @@ export default function ChatListScreen() {
           renderItem={({ item }) => (
             <ConversationRow
               conversation={item}
-              onPress={() => router.push({ pathname: '/chat/[conversationId]', params: { conversationId: item.id } })}
+              onPress={() => router.push(routes.chat(item.id))}
             />
           )}
           onEndReached={() => void conversations.loadMore()}

@@ -10,6 +10,7 @@ import { Text } from '@/components/ui/text';
 import { isAppleAvailable, isFacebookAvailable, isGoogleAvailable, openLegal, useSocialSignIn } from '@/features/auth';
 import { useThemeColors } from '@/lib/theme';
 import { AnalyticsEvent, track } from '@/lib/observability';
+import { routes } from '@/lib/routes';
 
 export default function WelcomeScreen() {
   const { t } = useTranslation();
@@ -66,7 +67,7 @@ export default function WelcomeScreen() {
             disabled={pending !== null}
             onPress={() => {
               track(AnalyticsEvent.SIGN_IN_STARTED, { method: 'email' });
-              router.push('/(auth)/email');
+              router.push(routes.email);
             }}
           >
             <Mail size={20} color="#FFFFFF" />
@@ -78,7 +79,7 @@ export default function WelcomeScreen() {
             disabled={pending !== null}
             onPress={() => {
               track(AnalyticsEvent.SIGN_IN_STARTED, { method: 'phone' });
-              router.push('/(auth)/phone');
+              router.push(routes.phone);
             }}
           >
             <Phone size={20} color={colors.ink} />
@@ -94,7 +95,7 @@ export default function WelcomeScreen() {
               }}
             />
           </Text>
-          <Text className="text-center text-xs font-semibold text-primary" onPress={() => router.push('/support')}>
+          <Text className="text-center text-xs font-semibold text-primary" onPress={() => router.push(routes.support())}>
             {t('auth.welcome.support')}
           </Text>
         </View>

@@ -88,7 +88,7 @@ export default function CodeScreen() {
     <SafeAreaView className="flex-1 bg-background">
       <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View className="flex-1 gap-6 px-6 pt-2">
-          <Pressable className="size-10 justify-center" onPress={() => router.back()} aria-label={t('auth.back')}>
+          <Pressable className="size-10 justify-center" onPress={() => router.back()} aria-label={t('common.back')}>
             <ArrowLeft size={24} color={colors.ink} />
           </Pressable>
           <View className="gap-2">

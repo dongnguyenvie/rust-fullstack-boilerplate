@@ -83,7 +83,7 @@ export function ItsAMatch({ matchId, onMessage, onClose }: { matchId: string; on
           <>
             <Text className="text-center text-lg text-white">{t(gone ? 'matches.celebration.gone' : 'matches.celebration.failed')}</Text>
             <Button variant="outline" className="border-white/40 bg-transparent" onPress={onClose}>
-              <Text className="text-white">{t('matches.celebration.close')}</Text>
+              <Text className="text-white">{t('common.close')}</Text>
             </Button>
           </>
         )}

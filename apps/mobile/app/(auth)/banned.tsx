@@ -1,13 +1,15 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ShieldAlert } from 'lucide-react-native';
 import { useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
 import { openLegal, useSubmitBanAppeal } from '@/features/auth';
 import { errorMessage } from '@/lib/graphql';
+import { routes } from '@/lib/routes';
 
 /** MOD-82: the API's bounds for the appeal message. */
 const MESSAGE_MIN = 20;
@@ -57,7 +59,7 @@ export default function BannedScreen() {
     setError(errorMessage(t, ['auth.banned', 'auth'], result.error, { min: MESSAGE_MIN }));
   }
 
-  const leave = () => (router.canGoBack() ? router.dismissAll() : router.replace('/(auth)/welcome'));
+  const leave = () => (router.canGoBack() ? router.dismissAll() : router.replace(routes.welcome));
 
   function status() {
     if (sent) return t('auth.banned.sent');
@@ -89,7 +91,7 @@ export default function BannedScreen() {
 
           {statusText ? <Text className="text-center">{statusText}</Text> : null}
           {params.appealStatus === 'UNAVAILABLE' && !sent ? (
-            <Text className="text-center font-semibold text-primary underline" onPress={() => router.push('/support')}>
+            <Text className="text-center font-semibold text-primary underline" onPress={() => router.push(routes.support())}>
               {t('auth.banned.contactSupport')}
             </Text>
           ) : null}
@@ -98,7 +100,7 @@ export default function BannedScreen() {
             <View className="gap-2">
               <Text className="font-semibold">{t('auth.banned.appealTitle')}</Text>
               <Text className="text-sm text-muted-foreground">{t('auth.banned.appealHint')}</Text>
-              <TextInput
+              <Input
                 value={message}
                 onChangeText={setMessage}
                 multiline
@@ -106,8 +108,7 @@ export default function BannedScreen() {
                 textAlignVertical="top"
                 placeholder={t('auth.banned.placeholder')}
                 aria-label={t('auth.banned.appealTitle')}
-                className="min-h-40 rounded-lg border border-input bg-background p-4 text-base text-foreground"
-                placeholderClassName="text-muted-foreground"
+                className="h-auto min-h-40 py-3"
               />
               <Text className="self-end text-xs text-muted-foreground">
                 {message.length} / {MESSAGE_MAX}
@@ -124,7 +125,7 @@ export default function BannedScreen() {
             </Button>
           ) : null}
           <Button variant="ghost" onPress={leave}>
-            <Text>{t('auth.banned.close')}</Text>
+            <Text>{t('common.close')}</Text>
           </Button>
         </View>
       </KeyboardAvoidingView>

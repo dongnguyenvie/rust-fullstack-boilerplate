@@ -30,7 +30,7 @@ export default function NotificationSettingsScreen() {
             {permission === 'denied' ? t('notifications.settings.deniedBody') : t('notifications.settings.askBody')}
           </Text>
           <Button size="sm" onPress={() => (permission === 'denied' ? void Linking.openSettings() : void request())}>
-            <Text>{permission === 'denied' ? t('notifications.settings.openSettings') : t('notifications.settings.turnOn')}</Text>
+            <Text>{permission === 'denied' ? t('common.openSettings') : t('notifications.settings.turnOn')}</Text>
           </Button>
         </View>
       ) : null}
@@ -42,7 +42,7 @@ export default function NotificationSettingsScreen() {
           <Text className="text-center text-muted-foreground">{t('notifications.settings.loadError')}</Text>
           <Button variant="outline" size="sm" onPress={reload}>
             <RefreshCw size={16} color={BRAND} />
-            <Text>{t('notifications.settings.retry')}</Text>
+            <Text>{t('common.retry')}</Text>
           </Button>
         </View>
       ) : (

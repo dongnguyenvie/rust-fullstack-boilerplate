@@ -31,7 +31,7 @@ export default function DataExportScreen() {
 
       {loadError ? (
         <Button variant="outline" onPress={reload}>
-          <Text>{t('settings.dataExport.retry')}</Text>
+          <Text>{t('common.retry')}</Text>
         </Button>
       ) : null}
 

@@ -20,6 +20,8 @@ import { LogBox, useColorScheme } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { DialogProvider } from '@/components/confirm-dialog';
+import { ToastProvider } from '@/components/toast';
 import { AppStatusGate } from '@/features/app-status';
 import { useAuthRoute } from '@/features/auth';
 import { restoreLocale } from '@/features/i18n';
@@ -71,7 +73,7 @@ function RootStack() {
         <Stack.Screen name="chat/[conversationId]" />
         <Stack.Screen name="paywall" options={{ presentation: 'modal' }} />
         <Stack.Screen name="store" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="match" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
+        <Stack.Screen name="match/[matchId]" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
         <Stack.Screen name="call/[callId]" options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }} />
       </Stack.Protected>
       </Stack>
@@ -100,11 +102,10 @@ function RootLayout() {
   useEffect(() => {
     if (fontsReady) SplashScreen.hideAsync().catch(ignoreError('splash already hidden'));
   }, [fontsReady]);
-  if (!fontsReady) return null;
-
   useEffect(() => {
     restoreLocale();
   }, []);
+  if (!fontsReady) return null;
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
@@ -113,7 +114,11 @@ function RootLayout() {
           <GraphqlProvider>
             <StatusBar style="auto" />
             <ThemeProvider value={NAV_THEMES[scheme]}>
-              <RootStack />
+              <ToastProvider>
+                <DialogProvider>
+                  <RootStack />
+                </DialogProvider>
+              </ToastProvider>
             </ThemeProvider>
             <PushSetup />
             <PortalHost />

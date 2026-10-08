@@ -28,7 +28,7 @@ export default function ProfilePreviewScreen() {
       <View className="flex-1 items-center justify-center gap-3 bg-background p-6">
         <Text className="text-center text-muted-foreground">{t('profile.loadError')}</Text>
         <Button variant="outline" onPress={retry}>
-          <Text>{t('profile.retry')}</Text>
+          <Text>{t('common.retry')}</Text>
         </Button>
       </View>
     );

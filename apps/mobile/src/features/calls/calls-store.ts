@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useSyncExternalStore } from 'react';
 import { patchConversation } from '@/features/chat';
 import type { CallFieldsFragment, CallJoinFieldsFragment, CallStatus, VideoCallSettingsFieldsFragment } from '@/graphql/graphql';
+import { routes } from '@/lib/routes';
 
 export type Call = CallFieldsFragment;
 export type CallJoin = CallJoinFieldsFragment;
@@ -77,5 +78,5 @@ export function markCallLeft(callId: string) {
 /** CHA-118: the full-screen call screen, unless it is already up or this device left that call. */
 export function openCallScreen(callId: string) {
   if (screenCallId === callId || left.has(callId)) return;
-  router.push({ pathname: '/call/[callId]', params: { callId } });
+  router.push(routes.call(callId));
 }

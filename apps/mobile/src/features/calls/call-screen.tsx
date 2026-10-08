@@ -11,13 +11,15 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useClient } from 'urql';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
-import { Avatar, findConversation } from '@/features/chat';
+import { Avatar } from '@/components/ui/avatar';
+import { findConversation } from '@/features/chat';
 import { LIKE, PASS } from '@/features/profile-card';
 import { memberBlocked, ReportSheet, type SafetyTarget } from '@/features/safety';
 import { ActiveCallQuery, AnswerCallMutation, DeclineCallMutation, EndCallMutation, KeepCallAliveMutation } from './calls.graphql';
 import { FINAL_STATUSES, markCallLeft, putCall, setScreenCall, useCall } from './calls-store';
 import { askCallPermissions } from './permissions';
 import { useCallMedia } from './use-call-media';
+import { routes } from '@/lib/routes';
 
 /** CHA-110: the callee's own ring timer, in case the `MISSED` event never arrives. */
 const RING_MS = 30_000;
@@ -97,7 +99,7 @@ export function CallScreen({ callId }: { callId: string }) {
     if (closing.current) return;
     closing.current = true;
     if (router.canGoBack()) router.back();
-    else router.replace('/chat');
+    else router.replace(routes.chats);
   }
 
   async function end() {
@@ -318,10 +320,10 @@ export function CallScreen({ callId }: { callId: string }) {
                     <Text className="text-center text-lg font-semibold text-white">{t('calls.permission.title')}</Text>
                     <Text className="text-center text-white/80">{t('calls.permission.body')}</Text>
                     <Button variant="primary" onPress={() => void Linking.openSettings()}>
-                      <Text>{t('calls.permission.openSettings')}</Text>
+                      <Text>{t('common.openSettings')}</Text>
                     </Button>
                     <Button variant="ghost" onPress={close}>
-                      <Text className="text-white">{t('calls.permission.close')}</Text>
+                      <Text className="text-white">{t('common.close')}</Text>
                     </Button>
                   </View>
                 ) : (

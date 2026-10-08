@@ -23,16 +23,16 @@ export function LifestylePicker({ value, onChange }: { value: Lifestyle; onChang
 
   return (
     <View className="gap-5">
-      <Text className="text-sm text-muted-foreground">{t('lifestyle.hint')}</Text>
+      <Text className="text-sm text-muted-foreground">{t('profile.lifestyle.hint')}</Text>
       {LIFESTYLE_FIELDS.map(({ key, options }) => (
-        <View key={key} className="gap-2" role="radiogroup" aria-label={t(`lifestyle.${key}.title`)}>
-          <Text className="font-semibold">{t(`lifestyle.${key}.title`)}</Text>
+        <View key={key} className="gap-2" role="radiogroup" aria-label={t(`profile.lifestyle.${key}.title`)}>
+          <Text className="font-semibold">{t(`profile.lifestyle.${key}.title`)}</Text>
           <View className="flex-row flex-wrap gap-2">
-            <Chip label={t('lifestyle.preferNotToSay')} selected={value[key] === null} onPress={() => onChange({ ...value, [key]: null })} />
+            <Chip label={t('profile.lifestyle.preferNotToSay')} selected={value[key] === null} onPress={() => onChange({ ...value, [key]: null })} />
             {options.map((option) => (
               <Chip
                 key={option}
-                label={t(`lifestyle.${key}.options.${option}`)}
+                label={t(`profile.lifestyle.${key}.options.${option}`)}
                 selected={value[key] === option}
                 onPress={() => onChange({ ...value, [key]: option })}
               />

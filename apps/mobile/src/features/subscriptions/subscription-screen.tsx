@@ -10,6 +10,7 @@ import { errorMessage } from '@/lib/graphql';
 import { SettingsRow, SettingsSection } from '@/features/settings';
 import { useRedeemCode } from './use-redeem-code';
 import { useMySubscription } from './use-subscription';
+import { routes } from '@/lib/routes';
 
 /** Settings → Subscription: plan, renewal date, store, manage and restore (SUB-10, SUB-16). */
 export function SubscriptionScreen() {
@@ -80,12 +81,12 @@ export function SubscriptionScreen() {
           <Text>{t('subscriptions.settings.manage')}</Text>
         </Button>
       ) : (
-        <Button onPress={() => router.push({ pathname: '/paywall', params: { entry: 'settings' } })}>
+        <Button onPress={() => router.push(routes.paywall('settings'))}>
           <Text>{t('subscriptions.settings.upgrade')}</Text>
         </Button>
       )}
-      <Button variant="outline" onPress={() => router.push('/store')}>
-        <Text>{t('store.getMore')}</Text>
+      <Button variant="outline" onPress={() => router.push(routes.store())}>
+        <Text>{t('subscriptions.store.getMore')}</Text>
       </Button>
       <View className="gap-3">
         <Text className="font-semibold">{t('subscriptions.redeem.title')}</Text>

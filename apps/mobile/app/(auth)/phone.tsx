@@ -9,6 +9,7 @@ import { useThemeColors } from '@/lib/theme';
 import { Text } from '@/components/ui/text';
 import { nationalDigits, PhoneField, usePhoneCountries, useRequestPhoneOtp } from '@/features/auth';
 import { errorMessage } from '@/lib/graphql';
+import { routes } from '@/lib/routes';
 
 /** ACC-160: country picker + national number → `requestPhoneOtp` → the code screen. */
 export default function PhoneScreen() {
@@ -34,23 +35,22 @@ export default function PhoneScreen() {
       setError(errorMessage(t, 'auth', result.error));
       return;
     }
-    router.push({
-      pathname: '/(auth)/code',
-      params: {
+    router.push(
+      routes.code({
         phone,
         country: country.code,
         label: phone.startsWith('+') ? phone : `+${country.dialCode} ${phone}`,
         challengeId: result.value.challengeId,
         resendAvailableAt: result.value.resendAvailableAt,
-      },
-    });
+      }),
+    );
   }
 
   return (
     <SafeAreaView className="flex-1 bg-background">
       <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View className="flex-1 gap-6 px-6 pt-2">
-          <Pressable className="size-10 justify-center" onPress={() => router.back()} aria-label={t('auth.back')}>
+          <Pressable className="size-10 justify-center" onPress={() => router.back()} aria-label={t('common.back')}>
             <ArrowLeft size={24} color={colors.ink} />
           </Pressable>
           <View className="gap-2">

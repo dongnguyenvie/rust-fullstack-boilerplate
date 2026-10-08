@@ -1,11 +1,12 @@
 import { Redirect } from 'expo-router';
 import { useAuthRoute } from '@/features/auth';
+import { routes } from '@/lib/routes';
 
 const TARGET = {
-  auth: '/(auth)/welcome',
-  consent: '/(auth)/consent',
-  onboarding: '/(onboarding)/onboarding',
-  tabs: '/(tabs)/discover',
+  auth: routes.welcome,
+  consent: routes.consent,
+  onboarding: routes.onboarding,
+  tabs: routes.discover,
 } as const;
 
 export default function Index() {

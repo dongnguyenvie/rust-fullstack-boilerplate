@@ -5,8 +5,9 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { useUpsellViewed, type PaywallEntry } from '@/features/subscriptions';
-import { BottomSheet } from './bottom-sheet';
+import { BottomSheet } from '@/components/bottom-sheet';
 import { formatCountdown, useCountdown } from './use-countdown';
+import { routes } from '@/lib/routes';
 
 /** Why the sheet opened: out of likes (DIS-31), out of super likes (DIS-41), rewind not included (DIS-51). */
 export type LimitKind = 'likes' | 'superLikes' | 'rewind';
@@ -57,7 +58,7 @@ export function LimitSheet({
           <Button
             onPress={() => {
               onClose();
-              router.push({ pathname: '/paywall', params: { entry: ENTRY[shown], tier: 'PLUS' } });
+              router.push(routes.paywall(ENTRY[shown], 'PLUS'));
             }}
           >
             <Text>{t('discover.limits.upgrade')}</Text>
@@ -67,14 +68,14 @@ export function LimitSheet({
               variant="outline"
               onPress={() => {
                 onClose();
-                router.push({ pathname: '/store', params: { kind: 'SUPER_LIKES' } });
+                router.push(routes.store('SUPER_LIKES'));
               }}
             >
-              <Text>{t('store.getMore')}</Text>
+              <Text>{t('subscriptions.store.getMore')}</Text>
             </Button>
           ) : null}
           <Button variant="ghost" onPress={onClose}>
-            <Text>{t('discover.limits.notNow')}</Text>
+            <Text>{t('common.notNow')}</Text>
           </Button>
         </View>
       </View>

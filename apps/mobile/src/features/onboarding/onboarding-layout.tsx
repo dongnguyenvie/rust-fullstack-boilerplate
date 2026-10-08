@@ -44,7 +44,7 @@ export function OnboardingLayout({ step, title, subtitle, onBack, action, error,
           </View>
           <View className="h-10 justify-center">
             {onBack ? (
-              <Pressable className="size-10 justify-center" onPress={onBack} aria-label={t('onboarding.back')}>
+              <Pressable className="size-10 justify-center" onPress={onBack} aria-label={t('common.back')}>
                 <ArrowLeft size={24} color={colors.ink} />
               </Pressable>
             ) : null}
