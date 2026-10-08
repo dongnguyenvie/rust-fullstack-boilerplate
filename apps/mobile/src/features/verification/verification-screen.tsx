@@ -1,8 +1,9 @@
 import { Image } from 'expo-image';
 import { CameraView, useCameraPermissions } from 'expo-camera';
+import { useNavigation } from 'expo-router';
 import { Linking, ActivityIndicator, ScrollView, View } from 'react-native';
 import { BadgeCheck, Clock } from 'lucide-react-native';
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
@@ -31,6 +32,12 @@ export function VerificationScreen() {
   const [request, setRequest] = useState<{ id: string; pose: VerificationPose } | null>(null);
   const [shot, setShot] = useState<LocalImage | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
+  const navigation = useNavigation();
+
+  // Full-screen camera: the pose label would sit under the header; Cancel goes back to the intro.
+  useLayoutEffect(() => {
+    navigation.setOptions({ headerShown: phase !== 'camera' });
+  }, [navigation, phase]);
 
   const errorText = (code: string) => errorMessage(t, 'verification', { code });
 
@@ -97,7 +104,7 @@ export function VerificationScreen() {
 
   if ((phase === 'review' || phase === 'sending') && request && shot) {
     return (
-      <ScrollView contentContainerClassName="gap-4 p-5">
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerClassName="gap-4 p-5">
         <Text className="text-center text-lg font-semibold">{t(`verification.poses.${request.pose}`)}</Text>
         <View className="aspect-[3/4] w-full overflow-hidden rounded-card bg-muted">
           <Image source={{ uri: shot.uri }} style={{ flex: 1 }} contentFit="cover" />
@@ -123,7 +130,7 @@ export function VerificationScreen() {
   }
 
   return (
-    <ScrollView contentContainerClassName="gap-4 p-5">
+    <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerClassName="gap-4 p-5">
       {loading ? (
         <View className="items-center py-10">
           <ActivityIndicator color={BRAND} />

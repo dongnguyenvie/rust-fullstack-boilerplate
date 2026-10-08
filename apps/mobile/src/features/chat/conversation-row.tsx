@@ -1,15 +1,18 @@
+import { Camera, Mic, Video } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Avatar } from '@/components/ui/avatar';
 import { GradientFill } from '@/components/ui/gradient';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
+import { useThemeColors } from '@/lib/theme';
 import type { Conversation } from './conversations-store';
 import { rowTimeLabel, unreadLabel } from './format';
 
 /** CHA-22: photo, first name, last message preview, time and unread count. */
 export function ConversationRow({ conversation, onPress }: { conversation: Conversation; onPress: () => void }) {
   const { t } = useTranslation();
+  const colors = useThemeColors();
   const last = conversation.lastMessage;
   const name = conversation.other?.firstName ?? t('chat.someone');
   const unread = conversation.unreadCount > 0;
@@ -26,6 +29,8 @@ export function ConversationRow({ conversation, onPress }: { conversation: Conve
         : last.kind === 'VOICE'
           ? t('chat.voicePreview')
           : (last.text ?? '');
+  // An icon, not an emoji in the string: the app font has no emoji glyphs and iOS drew a missing-glyph box.
+  const Icon = call ? Video : last?.kind === 'PHOTO' ? Camera : last?.kind === 'VOICE' ? Mic : null;
   return (
     <Pressable className="flex-row items-center gap-3 px-[18px] py-2.5 active:bg-muted/60" onPress={onPress} aria-label={name}>
       <Avatar url={conversation.other?.photos[0]?.url} size={52} online={conversation.other?.recentlyActive} />
@@ -38,9 +43,12 @@ export function ConversationRow({ conversation, onPress }: { conversation: Conve
             {t('chat.unsent')}
           </Text>
         ) : (
-          <Text className={`text-[13px] ${unread ? 'font-bold text-foreground' : 'text-muted-foreground'}`} numberOfLines={1}>
-            {last?.mine && !call ? t('chat.youPrefix', { text: preview }) : preview}
-          </Text>
+          <View className="flex-row items-center gap-1">
+            {Icon ? <Icon size={14} color={unread ? colors.ink : colors.muted} /> : null}
+            <Text className={`shrink text-[13px] ${unread ? 'font-bold text-foreground' : 'text-muted-foreground'}`} numberOfLines={1}>
+              {last?.mine && !call ? t('chat.youPrefix', { text: preview }) : preview}
+            </Text>
+          </View>
         )}
       </View>
       <View className="items-end gap-1">

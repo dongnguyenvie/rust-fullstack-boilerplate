@@ -38,7 +38,7 @@ from the swipes, matches and safety modules, which register a
 | DIS-12 | `discoveryDeck(first = 10, after)`; `first` ≤ 40. `after` is the opaque `nextCursor` of the previous page; it remembers the widen step and the jitter day. The jitter day is the viewer's local date in their stored time zone (ENG-89). The client requests the next page when ≤ 3 unswiped cards remain. |
 | DIS-13 | Card payload: `userId`, `firstName`, `age`, `distanceKm` (whole km, rounded up, minimum 1), approved photos in position order, `bio`, `interests`, `jobTitle`, `company`, `school`, `heightCm`, `lookingFor`, `gender` (only if `showGender`), `superLikedYou` (boolean). GraphQL type `DeckCard` (the `PublicProfile` fields plus `superLikedYou`), and `recentlyActive` (DIS-81); |
 `myCardPreview` (PRO-40) returns
-  the same type with `distanceKm = 1` and `superLikedYou = false`. Never included: birthday, email,
+  the same type with `distanceKm = 1` (`null` while `hideDistance` applies, DIS-86, or while passporting, DIS-114) and `superLikedYou = false`. Never included: birthday, email,
   coordinates, `last_active_at`, whether C liked V.
 | ID | Rule |
 |---|---|

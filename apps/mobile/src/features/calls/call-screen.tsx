@@ -7,7 +7,7 @@ import { Flag, Mic, MicOff, Phone, PhoneOff, SwitchCamera, Video, VideoOff } fro
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Linking, Pressable, StyleSheet, Vibration, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useClient } from 'urql';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
@@ -70,6 +70,8 @@ function RoundButton({ label, onPress, color = 'rgba(255,255,255,0.15)', size = 
 export function CallScreen({ callId }: { callId: string }) {
   const { t } = useTranslation();
   const router = useRouter();
+  // Padding from the insets hook so the Report pill and the self view clear the status bar / Dynamic Island in the full-screen modal.
+  const insets = useSafeAreaInsets();
   const client = useClient();
   const { call, join } = useCall(callId);
   const [loaded, setLoaded] = useState(!!call);
@@ -288,7 +290,7 @@ export function CallScreen({ callId }: { callId: string }) {
         />
       ) : null}
 
-      <SafeAreaView className="flex-1" edges={['top', 'bottom']}>
+      <View className="flex-1" style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}>
         <View className="h-12 flex-row items-center justify-between px-4">
           {phase !== 'over' && phase !== 'loading' ? (
             <Pressable className="flex-row items-center gap-1.5 rounded-full bg-white/15 px-3 py-2 active:opacity-70" onPress={report} role="button">
@@ -375,10 +377,10 @@ export function CallScreen({ callId }: { callId: string }) {
             </RoundButton>
           </View>
         ) : null}
-      </SafeAreaView>
+      </View>
 
       {showLocal && media.local ? (
-        <View className="absolute right-4 top-20 overflow-hidden rounded-lg border-2 border-white/40" style={{ width: 110, height: 160 }}>
+        <View className="absolute right-4 overflow-hidden rounded-lg border-2 border-white/40" style={{ top: insets.top + 56, width: 110, height: 160 }}>
           <VideoView videoTrack={media.local} style={{ flex: 1 }} objectFit="cover" mirror={media.front} zOrder={1} />
         </View>
       ) : null}

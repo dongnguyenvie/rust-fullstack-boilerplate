@@ -180,12 +180,13 @@ export class DiscoveryService {
 
   /**
    * PRO-40: the viewer's own card exactly as the deck renders it: approved
-   * photos only, distance fixed to 1 km (none while passporting, DIS-114), never super liked.
+   * photos only, distance fixed to 1 km, never super liked. No distance where other viewers get none:
+   * `hideDistance` applies (DIS-86) or passporting (DIS-114).
    */
   async myCardPreview(viewerId: string): Promise<DeckCard> {
     const card = (await this.profiles.publicProfiles(viewerId, [viewerId])).get(viewerId);
     if (!card) throw new DiscoveryError(DiscoveryErrorCode.ONBOARDING_REQUIRED);
-    return { ...card, distanceKm: card.passportPlace ? null : PREVIEW_DISTANCE_KM, superLikedYou: false };
+    return { ...card, distanceKm: card.distanceKm === null ? null : PREVIEW_DISTANCE_KM, superLikedYou: false };
   }
 
   /** DIS-11: a first-page fetch (no cursor) starts a fresh pass, so the served set is cleared. */

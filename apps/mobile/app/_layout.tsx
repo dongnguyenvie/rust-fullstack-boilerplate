@@ -3,7 +3,7 @@ import '@/features/i18n';
 
 import { registerGlobals } from '@livekit/react-native';
 import { PortalHost } from '@rn-primitives/portal';
-import { Fraunces_600SemiBold, Fraunces_700Bold } from '@expo-google-fonts/fraunces';
+import { Fraunces_600SemiBold, Fraunces_700Bold, Fraunces_700Bold_Italic } from '@expo-google-fonts/fraunces';
 import {
   PlusJakartaSans_400Regular,
   PlusJakartaSans_500Medium,
@@ -16,7 +16,7 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { LogBox, useColorScheme } from 'react-native';
+import { useColorScheme } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -37,9 +37,6 @@ initSentry();
 SplashScreen.preventAutoHideAsync().catch(ignoreError('splash already hidden'));
 // WebRTC globals for LiveKit video calls (CHA-104); once, before any room is created.
 registerGlobals();
-
-// NativeWind's css-interop reads `ImageBackground` from react-native at import time; the dev toast covers bottom buttons.
-LogBox.ignoreLogs(['ImageBackground is deprecated']);
 
 /** Signed-out, consent, onboarding and tabs groups; a guard flip sends the member to `index`, which redirects. */
 function RootStack() {
@@ -97,6 +94,7 @@ function RootLayout() {
     PlusJakartaSans_800ExtraBold,
     Fraunces_600SemiBold,
     Fraunces_700Bold,
+    Fraunces_700Bold_Italic,
   });
   const fontsReady = fontsLoaded || fontError !== null;
   useEffect(() => {

@@ -2,8 +2,8 @@ import * as Crypto from 'expo-crypto';
 import { useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
-import { CombinedError, useClient, useQuery, useSubscription } from 'urql';
-import { readApiError } from '@/lib/graphql';
+import { CombinedError, useClient, useQuery } from 'urql';
+import { readApiError, useSubscriptionEvent } from '@/lib/graphql';
 import { putWithProgress, readFile, type LocalImage } from '@/features/photos';
 import type { CallStatus, GifFieldsFragment, MessageKind } from '@/graphql/graphql';
 import {
@@ -283,19 +283,17 @@ export function useConversation(conversationId: string, onError: (code: string) 
   );
 
   // Subscribed only while the app is in front: the server counts it as viewing and skips the push (CHA-16).
-  useSubscription({ query: TypingChangedSubscription, variables: { conversationId }, pause: closed || !otherUserId || !appActive }, (_prev, data) => {
+  useSubscriptionEvent({ query: TypingChangedSubscription, variables: { conversationId }, pause: closed || !otherUserId || !appActive }, (data) => {
     if (data.typingChanged.userId === otherUserId) {
       if (typingTimer.current) clearTimeout(typingTimer.current);
       setOtherTyping(data.typingChanged.isTyping);
       if (data.typingChanged.isTyping) typingTimer.current = setTimeout(() => setOtherTyping(false), TYPING_SHOW_MS);
     }
-    return data;
   });
 
-  useSubscription({ query: ConversationReadSubscription, variables: { conversationId }, pause: closed || !otherUserId }, (_prev, data) => {
+  useSubscriptionEvent({ query: ConversationReadSubscription, variables: { conversationId }, pause: closed || !otherUserId }, (data) => {
     const read = data.conversationRead.lastReadMessageId;
     if (data.conversationRead.userId === otherUserId && read) setOtherReadId((current) => (current && current >= read ? current : read));
-    return data;
   });
 
   useEffect(() => {

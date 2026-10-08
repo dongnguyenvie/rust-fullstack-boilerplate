@@ -98,7 +98,7 @@ export function ItsAMatch({ matchId, onMessage, onClose }: { matchId: string; on
       <View className="flex-1 items-center justify-center px-6">
         <Animated.View entering={FadeInDown.duration(500)} className="items-center gap-1">
           <Text className="text-xs font-bold uppercase tracking-[1.5px] text-white/75">{t('matches.celebration.eyebrow', { name })}</Text>
-          <Text className="text-center font-display text-[42px] italic leading-[50px] text-white">{t('matches.celebration.title')}</Text>
+          <Text className="text-center font-display-italic text-[42px] leading-[54px] text-white">{t('matches.celebration.title')}</Text>
         </Animated.View>
         <View className="mb-[30px] mt-[26px] flex-row items-center">
           <Photo url={myPhoto} delay={150} />

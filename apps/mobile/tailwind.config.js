@@ -45,6 +45,8 @@ module.exports = {
         sans: ['PlusJakartaSans_400Regular'],
         display: ['Fraunces_700Bold'],
         'display-semibold': ['Fraunces_600SemiBold'],
+        // The real italic face: iOS slanting the upright one lost stacked Vietnamese marks ("rồi" drawn as "rôi").
+        'display-italic': ['Fraunces_700Bold_Italic'],
       },
       borderWidth: { hairline: hairlineWidth() },
     },

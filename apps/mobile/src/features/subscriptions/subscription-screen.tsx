@@ -12,6 +12,9 @@ import { useRedeemCode } from './use-redeem-code';
 import { useMySubscription } from './use-subscription';
 import { routes } from '@/lib/routes';
 
+/** Upgrade opens the paywall on the plan above the current one; Platinum has none (SUB-21). */
+const NEXT_TIER = { FREE: undefined, PLUS: 'GOLD', GOLD: 'PLATINUM', PLATINUM: null } as const;
+
 /** Settings → Subscription: plan, renewal date, store, manage and restore (SUB-10, SUB-16). */
 export function SubscriptionScreen() {
   const { t } = useTranslation();
@@ -28,6 +31,7 @@ export function SubscriptionScreen() {
   const paid = subscription.plan !== 'FREE';
   const date = subscription.expiresAt ? new Date(subscription.expiresAt).toLocaleDateString() : null;
   const payment = subscription.status === 'GRACE';
+  const next = NEXT_TIER[subscription.plan];
 
   const endsKey = subscription.isTrial
     ? 'trialEndsOn'
@@ -71,8 +75,13 @@ export function SubscriptionScreen() {
               }
               value={date}
             />
-            <Separator />
-            <SettingsRow label={t('subscriptions.settings.store')} value={subscription.store ? t(`subscriptions.stores.${subscription.store}`) : null} />
+            {/* A promo or referral plan has no store behind it. */}
+            {subscription.store ? (
+              <>
+                <Separator />
+                <SettingsRow label={t('subscriptions.settings.store')} value={t(`subscriptions.stores.${subscription.store}`)} />
+              </>
+            ) : null}
           </>
         ) : null}
       </SettingsSection>
@@ -80,11 +89,11 @@ export function SubscriptionScreen() {
         <Button variant="outline" onPress={() => void manage()}>
           <Text>{t('subscriptions.settings.manage')}</Text>
         </Button>
-      ) : (
-        <Button onPress={() => router.push(routes.paywall('settings'))}>
+      ) : next !== null ? (
+        <Button onPress={() => router.push(routes.paywall('settings', next))}>
           <Text>{t('subscriptions.settings.upgrade')}</Text>
         </Button>
-      )}
+      ) : null}
       <Button variant="outline" onPress={() => router.push(routes.store())}>
         <Text>{t('subscriptions.store.getMore')}</Text>
       </Button>

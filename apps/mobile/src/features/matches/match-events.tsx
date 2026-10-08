@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
-import { useClient, useSubscription } from 'urql';
+import { useClient } from 'urql';
+import { useSubscriptionEvent } from '@/lib/graphql';
 import { celebrate } from './celebrate';
 import { removeMatch } from './matches-store';
 import { MatchCreatedSubscription, MatchRemovedSubscription, UnseenMatchesQuery } from './matches.graphql';
@@ -26,13 +27,11 @@ export function MatchEvents() {
       live = false;
     };
   }, [client]);
-  useSubscription({ query: MatchCreatedSubscription }, (_prev, data) => {
+  useSubscriptionEvent({ query: MatchCreatedSubscription }, (data) => {
     celebrate(data.matchCreated);
-    return data;
   });
-  useSubscription({ query: MatchRemovedSubscription }, (_prev, data) => {
+  useSubscriptionEvent({ query: MatchRemovedSubscription }, (data) => {
     removeMatch(data.matchRemoved.matchId);
-    return data;
   });
   return null;
 }

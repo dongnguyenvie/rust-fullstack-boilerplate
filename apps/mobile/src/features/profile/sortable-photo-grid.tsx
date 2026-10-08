@@ -73,7 +73,6 @@ function DraggableTile({
       x.value = withSpring(target.x, SPRING);
       y.value = withSpring(target.y, SPRING);
     },
-    [size.tileW, size.tileH],
   );
 
   const pan = useMemo(

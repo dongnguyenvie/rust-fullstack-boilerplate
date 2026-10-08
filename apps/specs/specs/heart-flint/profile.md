@@ -190,7 +190,7 @@ filter or changes deck order (P6).
 
 | ID | Rule |
 |---|---|
-| PRO-40 | "Preview" shows my own card exactly as another member would see it: the API's `myCardPreview` returns the same card shape as the deck ([DIS-13](/specs/heart-flint/discovery)), with approved photos only and distance fixed to "1 km away". |
+| PRO-40 | "Preview" shows my own card exactly as another member would see it: the API's `myCardPreview` returns the same card shape as the deck ([DIS-13](/specs/heart-flint/discovery)), with approved photos only and distance fixed to "1 km away", or no distance line when others would see none (Hide my distance applies, DIS-86; passporting, DIS-114). |
 | PRO-41 | (withdrawn → PRO-115) |
 
 ## Discovery settings

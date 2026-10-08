@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
-import { useClient, useSubscription, type Client } from 'urql';
-import { onWsReconnect } from '@/lib/graphql';
+import { useClient, type Client } from 'urql';
+import { onWsReconnect, useSubscriptionEvent } from '@/lib/graphql';
 import { ActiveCallQuery, CallEventsSubscription } from './calls.graphql';
 import { openCallScreen, putCall, putVideoCalls } from './calls-store';
 import { reportError } from '@/lib/observability';
@@ -24,14 +24,13 @@ async function syncActiveCall(client: Client) {
 export function CallEvents() {
   const client = useClient();
 
-  useSubscription({ query: CallEventsSubscription }, (_prev, data) => {
+  useSubscriptionEvent({ query: CallEventsSubscription }, (data) => {
     const event = data.callEvents;
     if (event.videoCalls) putVideoCalls(event.conversationId, event.videoCalls);
     if (event.call) {
       putCall(event.call);
       if (event.type === 'RINGING' && !event.call.outgoing && event.call.status === 'RINGING') openCallScreen(event.call.id);
     }
-    return data;
   });
 
   useEffect(() => {

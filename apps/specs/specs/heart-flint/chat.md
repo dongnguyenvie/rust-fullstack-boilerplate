@@ -115,7 +115,7 @@ Phase: 🔵 Post-MVP (NOL-78).
 
 | Rule | Value |
 |---|---|
-| CHA-80 | Length 1–60 s. Recording stops by itself at 60 s; shorter than 1 s is discarded on the device. The server accepts `durationMs` 500–61 000 (tolerance for encoder padding), else `VOICE_INVALID`. |
+| CHA-80 | Length 1–60 s. Recording stops by itself at 60 s; shorter than 1 s is discarded on the device with a short "Hold the mic to record" toast (also when the mic is released before recording has started). The server accepts `durationMs` 500–61 000 (tolerance for encoder padding), else `VOICE_INVALID`. |
 | CHA-81 | Format: AAC in an MP4 container (`audio/mp4`, `.m4a`), mono, 64 kbit/s, on mobile (`expo-audio`). On the web `MediaRecorder` records `audio/mp4` where the browser supports it (Safari, recent Chrome), else `audio/webm` (Opus). Accepted types: `audio/mp4`, `audio/aac`, `audio/webm`. Max 2 MB. Transcoding WebM to AAC (for older iOS players) is Later. |
 | CHA-82 | Upload through `files` like a chat photo: `createChatVoiceUpload({ contentType, sizeBytes })` → private presigned PUT (feature `CHAT_VOICE`) → `sendMessage(voiceUploadId, voiceDurationMs, voiceWaveform)`. Playback through a signed URL valid 5 minutes, only in the two members' queries. |
 | CHA-83 | Waveform: the client sends up to 48 amplitude samples, integers 0–100, taken from the recorder's metering (mobile) or an `AnalyserNode` (web); the server clamps values and drops extra samples. The bubble draws them as bars that fill with playback progress, next to a play/pause button and the remaining time. |

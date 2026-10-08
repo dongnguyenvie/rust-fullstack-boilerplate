@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Linking } from 'react-native';
 import { useClient, useQuery, type CombinedError } from 'urql';
 import { fail, ok, readApiError, type ApiError, type Result } from '@/lib/graphql';
@@ -214,10 +214,20 @@ export function useDeleteAccount() {
   return { deleteAccount, fetching };
 }
 
+/** While an export is being prepared the screen refetches this often, so it turns to Download without leaving. */
+const EXPORT_POLL_MS = 3000;
+
 /** ACC-140..145: the latest personal data export, a request (one per 24 hours) and the download of a ready file. */
 export function useDataExport() {
   const client = useClient();
   const [{ data, fetching, error }, refetch] = useQuery({ query: MyDataExportQuery, requestPolicy: 'cache-and-network' });
+  const pending = data?.myDataExport?.status === 'PENDING';
+
+  useEffect(() => {
+    if (!pending) return;
+    const timer = setInterval(() => refetch({ requestPolicy: 'network-only' }), EXPORT_POLL_MS);
+    return () => clearInterval(timer);
+  }, [pending, refetch]);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<ApiError | null>(null);
 

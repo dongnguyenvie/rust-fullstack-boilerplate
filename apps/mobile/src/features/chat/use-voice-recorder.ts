@@ -14,7 +14,7 @@ import { ignoreError, reportError } from '@/lib/observability';
 /** A finished recording, ready to upload (CHA-80..83). */
 export type RecordedVoice = { uri: string; durationMs: number; waveform: number[] };
 
-/** CHA-80: 1–60 s; the recorder stops by itself at 60 s, shorter than 1 s is dropped. */
+/** CHA-80: 1–60 s; the recorder stops by itself at 60 s, shorter than 1 s is dropped with a "hold to record" hint. */
 const MAX_MS = 60_000;
 const MIN_MS = 1000;
 /** CHA-83: at most 48 samples, 0–100. */
@@ -61,8 +61,8 @@ export function useVoiceRecorder({ onDone, onError }: { onDone: (voice: Recorded
   const [recording, setRecording] = useState(false);
   const [elapsedMs, setElapsedMs] = useState(0);
   const phase = useRef<Phase>('idle');
-  /** Released while the recorder was still starting. */
-  const releasedEarly = useRef(false);
+  /** Released (send) or cancelled while the recorder was still starting. */
+  const releasedEarly = useRef<'send' | 'cancel' | null>(null);
   const levels = useRef<number[]>([]);
   const startedAt = useRef(0);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -77,7 +77,7 @@ export function useVoiceRecorder({ onDone, onError }: { onDone: (voice: Recorded
   const finish = useCallback(
     async (how: 'send' | 'cancel') => {
       if (phase.current === 'starting') {
-        releasedEarly.current = true;
+        releasedEarly.current = how;
         return;
       }
       if (phase.current !== 'recording') return;
@@ -96,7 +96,8 @@ export function useVoiceRecorder({ onDone, onError }: { onDone: (voice: Recorded
       void setAudioModeAsync({ allowsRecording: false }).catch((e) => reportError(e, 'chat.voice.audioMode'));
       phase.current = 'idle';
       const uri = recorder.uri;
-      if (how === 'cancel' || !uri || durationMs < MIN_MS) return;
+      if (how === 'cancel' || !uri) return;
+      if (durationMs < MIN_MS) return callbacks.current.onError('VOICE_TOO_SHORT');
       callbacks.current.onDone({
         uri,
         durationMs: Math.min(durationMs, MAX_MS),
@@ -118,7 +119,7 @@ export function useVoiceRecorder({ onDone, onError }: { onDone: (voice: Recorded
   const start = useCallback(async () => {
     if (phase.current !== 'idle') return;
     phase.current = 'starting';
-    releasedEarly.current = false;
+    releasedEarly.current = null;
     try {
       const permission = await getRecordingPermissionsAsync();
       if (!permission.granted) {
@@ -134,6 +135,7 @@ export function useVoiceRecorder({ onDone, onError }: { onDone: (voice: Recorded
       if (releasedEarly.current) {
         phase.current = 'idle';
         void setAudioModeAsync({ allowsRecording: false }).catch((e) => reportError(e, 'chat.voice.audioMode'));
+        if (releasedEarly.current === 'send') callbacks.current.onError('VOICE_TOO_SHORT');
         return;
       }
       recorder.record();

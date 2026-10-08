@@ -137,10 +137,11 @@ export default function MatchProfileScreen() {
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['bottom']}>
       {header}
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerClassName={expiry ? 'pb-48' : 'pb-28'}>
+      <ScrollView className="flex-1" contentInsetAdjustmentBehavior="automatic" contentContainerClassName="pb-6">
         <ProfileDetails profile={match.other} />
       </ScrollView>
-      <View className="absolute inset-x-5 bottom-8 gap-3">
+      {/* Docked under the profile, not floating over it, so the name and job lines stay readable. */}
+      <View className="gap-3 border-t border-border bg-background px-5 pb-4 pt-3">
         {expiry ? (
           // MAT-67: how long the match stays open, and the one free extend.
           <View className="flex-row items-center gap-3 rounded-card bg-muted px-4 py-3">
