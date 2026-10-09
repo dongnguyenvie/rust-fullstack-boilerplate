@@ -1,3 +1,4 @@
+import { OnboardingStep } from '@repo/core';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
@@ -14,7 +15,7 @@ export default function NameStep() {
   const { t } = useTranslation();
   const { member, signOut } = useSession();
   const { profile } = useOnboardingState();
-  const { goNext } = useOnboardingNav('name');
+  const { goNext } = useOnboardingNav(OnboardingStep.NAME);
   const [name, setName] = useState(profile.firstName ?? member?.name?.split(' ')[0] ?? '');
   const [error, setError] = useState<string | null>(null);
   const { run, fetching } = useSaveFirstName();
@@ -33,7 +34,7 @@ export default function NameStep() {
 
   return (
     <OnboardingLayout
-      step="name"
+      step={OnboardingStep.NAME}
       title={t('onboarding.name.title')}
       subtitle={t('onboarding.name.subtitle')}
       error={error}

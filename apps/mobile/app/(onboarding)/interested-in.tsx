@@ -1,3 +1,4 @@
+import { OnboardingStep } from '@repo/core';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -16,7 +17,7 @@ import { errorMessage } from '@/lib/graphql';
 export default function InterestedInStep() {
   const { t } = useTranslation();
   const { profile } = useOnboardingState();
-  const { goNext, goBack } = useOnboardingNav('interested-in');
+  const { goNext, goBack } = useOnboardingNav(OnboardingStep.INTERESTED_IN);
   const [selected, setSelected] = useState<Gender[]>(profile.interestedIn);
   const [error, setError] = useState<string | null>(null);
   const { run, fetching } = useSaveInterestedIn();
@@ -34,7 +35,7 @@ export default function InterestedInStep() {
 
   return (
     <OnboardingLayout
-      step="interested-in"
+      step={OnboardingStep.INTERESTED_IN}
       title={t('onboarding.interestedIn.title')}
       subtitle={t('onboarding.interestedIn.subtitle')}
       onBack={goBack}

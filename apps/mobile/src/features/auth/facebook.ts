@@ -1,5 +1,6 @@
 import { randomUUID } from 'expo-crypto';
 import { Platform } from 'react-native';
+import { FACEBOOK_APP_ID } from '@/lib/config';
 import { AccessToken, AuthenticationToken, LoginManager } from 'react-native-fbsdk-next';
 
 export type FacebookCredential = {
@@ -13,7 +14,7 @@ const PERMISSIONS = ['public_profile', 'email'];
 
 /** ACC-178: without a Facebook app id the button is hidden. */
 export function isFacebookAvailable(): boolean {
-  return !!process.env.EXPO_PUBLIC_FACEBOOK_APP_ID;
+  return !!FACEBOOK_APP_ID;
 }
 
 /**

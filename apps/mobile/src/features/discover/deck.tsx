@@ -2,7 +2,8 @@ import type { Ref } from 'react';
 import { View } from 'react-native';
 import { useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { BackCard, SwipeCard, type SwipeCardHandle } from './swipe-card';
-import type { DeckCard, Direction, Returning } from './use-deck';
+import type { Direction, Returning } from './use-deck';
+import type { DeckCard } from './types';
 
 /** Cards rendered at once: the top one and two behind it. */
 const STACK = 3;

@@ -1,5 +1,6 @@
 import * as Sentry from '@sentry/react-native';
-import { APP_BUILD, ENVIRONMENT, RELEASE, SENTRY_DSN } from './config';
+import { appBuild, appRelease } from '@/lib/app-info';
+import { ENVIRONMENT, SENTRY_DSN } from '@/lib/config';
 import { scrub } from './scrub';
 
 export const sentryEnabled = Boolean(SENTRY_DSN);
@@ -13,8 +14,8 @@ export function initSentry() {
   Sentry.init({
     dsn: SENTRY_DSN,
     environment: ENVIRONMENT,
-    release: RELEASE,
-    dist: APP_BUILD,
+    release: appRelease,
+    dist: appBuild ?? '0',
     sendDefaultPii: false,
     tracesSampleRate: TRACES_SAMPLE_RATE,
     // Session replay stays off (ENG-5): no mobileReplayIntegration, no sample rates.

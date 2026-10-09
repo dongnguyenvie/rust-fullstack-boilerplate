@@ -8,7 +8,7 @@ import { useClient } from 'urql';
 import { Text } from '@/components/ui/text';
 import { useThemeColors } from '@/lib/theme';
 import { SearchGifsQuery, TrendingGifsQuery } from './chat.graphql';
-import type { Gif } from './use-conversation';
+import type { Gif } from './types';
 
 /** Plum 500: readable on both light and dark sheets. */
 /** CHA-72: 24 per page; queries are 1–50 characters. */

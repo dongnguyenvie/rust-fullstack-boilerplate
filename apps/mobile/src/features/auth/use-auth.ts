@@ -32,7 +32,7 @@ function deviceInput(): DeviceInput {
   const info = getClientInfo();
   return {
     deviceId: info.deviceId,
-    platform: info.platform === 'android' ? 'ANDROID' : 'IOS',
+    platform: info.platform,
     appVersion: info.appVersion,
     deviceName: info.deviceName,
   };

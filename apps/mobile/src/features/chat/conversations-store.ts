@@ -1,10 +1,9 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { useClient, type Client } from 'urql';
-import type { ChatMessageFieldsFragment, ConversationFieldsFragment } from '@/graphql/graphql';
+import type { } from '@/graphql/graphql';
 import { ConversationsQuery, UnreadSummaryQuery } from './chat.graphql';
+import type { Conversation, ChatMessage } from './types';
 
-export type Conversation = ConversationFieldsFragment;
-export type ChatMessage = ChatMessageFieldsFragment;
 export type ConversationsStatus = 'loading' | 'ready' | 'error';
 
 type State = {

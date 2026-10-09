@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { useThemeColors } from '@/lib/theme';
 import { LEGAL_TYPE, type LegalDocument } from './documents';
-import { formatLegalDate } from './format';
+import { formatDate } from '@/lib/format-date';
 import { LegalDocumentQuery } from './legal.graphql';
 import { Markdown } from './markdown';
 
@@ -46,7 +46,7 @@ export function LegalDocumentView({ document }: { document: LegalDocument }) {
   return (
     <ScrollView contentInsetAdjustmentBehavior="automatic" className="bg-background" contentContainerClassName="gap-4 p-5 pb-12">
       <Text className="text-xs text-muted-foreground">
-        {t('legal.versionLine', { version: doc.version, date: formatLegalDate(doc.publishedAt, i18n.language) })}
+        {t('legal.versionLine', { version: doc.version, date: formatDate(doc.publishedAt) })}
       </Text>
       <Markdown source={doc.content} />
     </ScrollView>

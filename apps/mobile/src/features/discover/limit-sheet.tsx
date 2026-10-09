@@ -1,10 +1,11 @@
+import type { PaywallEntry } from '@repo/core';
 import { useRouter } from 'expo-router';
 import { Heart, RotateCcw, Star } from 'lucide-react-native';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
-import { useUpsellViewed, type PaywallEntry } from '@/features/subscriptions';
+import { useUpsellViewed } from '@/features/subscriptions';
 import { BottomSheet } from '@/components/bottom-sheet';
 import { formatCountdown, useCountdown } from './use-countdown';
 import { routes } from '@/lib/routes';

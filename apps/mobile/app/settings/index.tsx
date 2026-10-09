@@ -1,3 +1,4 @@
+import type { Locale } from '@repo/core';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
@@ -8,7 +9,6 @@ import { Separator } from '@/components/ui/separator';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Text } from '@/components/ui/text';
-import type { Locale } from '@/features/i18n';
 import { openLegal } from '@/features/legal';
 import { useSession } from '@/features/session';
 import {

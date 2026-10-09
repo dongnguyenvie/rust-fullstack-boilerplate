@@ -6,7 +6,7 @@ import { GradientFill } from '@/components/ui/gradient';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { useThemeColors } from '@/lib/theme';
-import type { Conversation } from './conversations-store';
+import type { Conversation } from './types';
 import { rowTimeLabel, unreadLabel } from './format';
 
 /** CHA-22: photo, first name, last message preview, time and unread count. */

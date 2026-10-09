@@ -10,7 +10,8 @@ import { GOLD_GRADIENT, PASS, ROSE, SUPER_LIKE, usePalette } from '@/features/pr
 import { expiryOf, formatExpiry, useMinuteClock, type Expiry } from './expiry';
 import { likesCount } from './format';
 import { useClient } from 'urql';
-import { markMatchSeen, type Match } from './matches-store';
+import { markMatchSeen } from './matches-store';
+import type { Match } from './types';
 
 /** Mockup `.nm`: 66 px photos with a 3 px countdown ring. */
 const AVATAR = 66;

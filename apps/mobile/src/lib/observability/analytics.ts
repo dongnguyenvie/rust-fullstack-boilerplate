@@ -2,7 +2,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AnalyticsEvent, type AnalyticsEventName, type AnalyticsEventProperties } from '@repo/core';
 import i18n from 'i18next';
 import PostHog from 'posthog-react-native';
-import { APP_VERSION, ENVIRONMENT, PLATFORM, POSTHOG_HOST, POSTHOG_KEY } from './config';
+import { appVersion, platform } from '@/lib/app-info';
+import { ENVIRONMENT, POSTHOG_HOST, POSTHOG_KEY } from '@/lib/config';
 import { ignoreError } from './report-error';
 
 /** ENG-11: analytics is off until the member accepts "Help improve the app"; the choice is kept on device. */
@@ -42,7 +43,7 @@ export async function setAnalyticsConsent(granted: boolean) {
 }
 
 /** ENG-12: every event carries platform, app_version and locale. */
-const common = () => ({ platform: PLATFORM, app_version: APP_VERSION, locale: i18n.language, environment: ENVIRONMENT });
+const common = () => ({ platform: platform.toLowerCase(), app_version: appVersion, locale: i18n.language, environment: ENVIRONMENT });
 
 export function track<E extends AnalyticsEventName>(
   event: E,

@@ -4,7 +4,8 @@ import { fail, ok, readApiError, type Result } from '@/lib/graphql';
 import { celebrate } from '@/features/matches';
 import type { TopPicksQuery as TopPicksResult } from '@/graphql/graphql';
 import { SwipeLimitsQuery, SwipeMutation, TopPicksQuery } from './discover.graphql';
-import { ACTION, type DeckCard, type DeckError, type Direction, type SwipeLimits } from './use-deck';
+import { ACTION, type DeckError, type Direction } from './use-deck';
+import type { DeckCard, SwipeLimits } from './types';
 
 export type TopPicks = TopPicksResult['topPicks'];
 

@@ -9,13 +9,5 @@ export { SortablePhotoGrid } from './sortable-photo-grid';
 export { SpotifyEditor } from './spotify-editor';
 export { useProfileVideo, useSpotify } from './use-profile-media';
 export { VideoEditor } from './video-editor';
-export {
-  ageFromBirthday,
-  useCardPreview,
-  useDiscoverySettings,
-  useMyProfile,
-  usePauseProfile,
-  useUpdateProfile,
-  type DiscoverySettings,
-  type ProfileError,
-} from './use-profile';
+export { ageFromBirthday, useCardPreview, useDiscoverySettings, useMyProfile, usePauseProfile, useUpdateProfile, type ProfileError } from './use-profile';
+export type { DiscoverySettings } from './types';

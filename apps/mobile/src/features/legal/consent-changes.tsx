@@ -5,7 +5,7 @@ import { useQuery } from 'urql';
 import { Text } from '@/components/ui/text';
 import { useThemeColors } from '@/lib/theme';
 import { openLegal, type LegalDocument } from './documents';
-import { formatLegalDate } from './format';
+import { formatDate } from '@/lib/format-date';
 import { LegalVersionsQuery } from './legal.graphql';
 
 const ROWS: { document: LegalDocument; type: 'TERMS' | 'PRIVACY' }[] = [
@@ -16,7 +16,7 @@ const ROWS: { document: LegalDocument; type: 'TERMS' | 'PRIVACY' }[] = [
 /** APP-11 re-consent: what changed, as the new Terms / Privacy versions with their dates, each one tap away. */
 export function ConsentChanges() {
   const colors = useThemeColors();
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [{ data }] = useQuery({ query: LegalVersionsQuery, requestPolicy: 'network-only' });
 
   return (
@@ -25,7 +25,7 @@ export function ConsentChanges() {
         const current = data?.legalDocumentVersions.find((v) => v.type === type);
         const detail = current?.version
           ? current.publishedAt
-            ? t('legal.changes.versionDate', { version: current.version, date: formatLegalDate(current.publishedAt, i18n.language) })
+            ? t('legal.changes.versionDate', { version: current.version, date: formatDate(current.publishedAt) })
             : t('legal.changes.version', { version: current.version })
           : null;
         return (

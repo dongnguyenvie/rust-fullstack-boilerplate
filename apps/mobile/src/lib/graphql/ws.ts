@@ -1,6 +1,6 @@
 import { createClient, type Client } from 'graphql-ws';
 import { getClientHeaders, sessionStore } from '@/features/session';
-import { WS_URL } from './config';
+import { WS_URL } from '@/lib/config';
 import { refreshSession } from './refresh';
 
 /** Close code graphql-ws treats as retryable; the client reconnects and resubscribes. */

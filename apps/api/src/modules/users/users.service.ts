@@ -2,7 +2,7 @@ import { isPhoneUserEmail } from '@modules/auth/utils/email.util';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { dateOnlyFromDate, dateOnlyToDate, Gender, Locale, MAX_MEMBER_AGE, isTimeZone, MemberStatus, MIN_MEMBER_AGE, OnboardingStep, UserErrorCode, PhotoModerationStatus } from '@repo/core';
+import { ageOn, dateOnlyFromDate, dateOnlyToDate, Gender, Locale, MAX_MEMBER_AGE, isTimeZone, MemberStatus, MIN_MEMBER_AGE, OnboardingStep, UserErrorCode, PhotoModerationStatus } from '@repo/core';
 import type { User } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { ConsentService } from '@modules/auth/services/consent.service';
@@ -205,16 +205,6 @@ export class UsersService {
       onboarding,
     };
   }
-}
-
-/** P1.1: whole years from `birthday` (YYYY-MM-DD) to the UTC calendar day of `now`. Negative for a future date. */
-export function ageOn(birthday: string, now: Date): number {
-  const [y = 0, m = 0, d = 0] = birthday.split('-').map(Number);
-  const ty = now.getUTCFullYear();
-  const tm = now.getUTCMonth() + 1;
-  const td = now.getUTCDate();
-  if (y > ty || (y === ty && (m > tm || (m === tm && d > td)))) return -1;
-  return ty - y - (tm < m || (tm === m && td < d) ? 1 : 0);
 }
 
 function distanceKm(lat1: number, lng1: number, lat2: number, lng2: number): number {

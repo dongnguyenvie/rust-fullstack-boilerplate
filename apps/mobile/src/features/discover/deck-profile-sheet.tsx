@@ -6,7 +6,8 @@ import { ProfileDetails } from '@/features/profile-card';
 import { SafetyLinks } from '@/features/safety';
 import { useThemeColors } from '@/lib/theme';
 import { ActionBar } from './action-bar';
-import type { DeckCard, Direction } from './use-deck';
+import type { Direction } from './use-deck';
+import type { DeckCard } from './types';
 
 /** The full profile of the top card (DIS-14) with pass / super like / like at the bottom, report and block at the end (SAF-1). */
 export function DeckProfileSheet({

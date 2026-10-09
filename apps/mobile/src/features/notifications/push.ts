@@ -114,7 +114,7 @@ export async function registerPush(client: Client) {
   const { data: token } = await Notifications.getExpoPushTokenAsync({ projectId });
   const { deviceId, platform } = getClientInfo();
   const { error } = await client
-    .mutation(RegisterPushTokenMutation, { token, deviceId, platform: platform === 'android' ? 'ANDROID' : 'IOS' })
+    .mutation(RegisterPushTokenMutation, { token, deviceId, platform })
     .toPromise();
   if (!error) registeredToken = token;
 }

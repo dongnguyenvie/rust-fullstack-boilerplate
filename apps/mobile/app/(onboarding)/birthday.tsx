@@ -1,3 +1,4 @@
+import { OnboardingStep } from '@repo/core';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -15,7 +16,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Text } from '@/components/ui/text';
 import {
-  ageOn,
+  ageOfPicked,
   birthdayPickerRange,
   OnboardingLayout,
   toCalendarDate,
@@ -25,6 +26,7 @@ import {
 } from '@/features/onboarding';
 import { errorMessage } from '@/lib/graphql';
 import { routes } from '@/lib/routes';
+import { formatDate } from '@/lib/format-date';
 
 const RANGE = birthdayPickerRange();
 
@@ -33,14 +35,14 @@ export default function BirthdayStep() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
   const { profile } = useOnboardingState();
-  const { goNext, goBack } = useOnboardingNav('birthday');
+  const { goNext, goBack } = useOnboardingNav(OnboardingStep.BIRTHDAY);
   const locked = profile.birthday ? new Date(`${profile.birthday}T00:00:00`) : null;
   const [date, setDate] = useState<Date | null>(locked);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { run, fetching } = useConfirmBirthday();
-  const age = date ? ageOn(date) : null;
-  const formatted = date?.toLocaleDateString(i18n.language, { day: 'numeric', month: 'long', year: 'numeric' });
+  const age = date ? ageOfPicked(date) : null;
+  const formatted = date ? formatDate(date, 'long') : undefined;
 
   function openAndroidPicker() {
     DateTimePickerAndroid.open({
@@ -67,7 +69,7 @@ export default function BirthdayStep() {
 
   return (
     <OnboardingLayout
-      step="birthday"
+      step={OnboardingStep.BIRTHDAY}
       title={t('onboarding.birthday.title')}
       subtitle={t(locked ? 'onboarding.birthday.locked' : 'onboarding.birthday.subtitle')}
       onBack={goBack}

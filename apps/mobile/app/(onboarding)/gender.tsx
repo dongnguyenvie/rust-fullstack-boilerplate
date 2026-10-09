@@ -1,3 +1,4 @@
+import { OnboardingStep } from '@repo/core';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -16,7 +17,7 @@ import { errorMessage } from '@/lib/graphql';
 export default function GenderStep() {
   const { t } = useTranslation();
   const { profile } = useOnboardingState();
-  const { goNext, goBack } = useOnboardingNav('gender');
+  const { goNext, goBack } = useOnboardingNav(OnboardingStep.GENDER);
   const [gender, setGender] = useState<Gender | null>(profile.gender);
   const [error, setError] = useState<string | null>(null);
   const { run, fetching } = useSaveGender();
@@ -31,7 +32,7 @@ export default function GenderStep() {
 
   return (
     <OnboardingLayout
-      step="gender"
+      step={OnboardingStep.GENDER}
       title={t('onboarding.gender.title')}
       subtitle={t('onboarding.gender.subtitle')}
       onBack={goBack}

@@ -1,8 +1,9 @@
+import type { Locale } from '@repo/core';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Text } from '@/components/ui/text';
-import { setLocale, type Locale } from './index';
+import { setLocale } from './index';
 
 export function LanguageSwitcher() {
   const { t, i18n } = useTranslation();

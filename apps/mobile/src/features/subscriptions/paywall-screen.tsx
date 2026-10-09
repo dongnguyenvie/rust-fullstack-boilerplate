@@ -1,4 +1,4 @@
-import { AnalyticsEvent } from '@repo/core';
+import { AnalyticsEvent, type PaidTier, type PaywallEntry } from '@repo/core';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Check, Crown, Flame, Gem, type LucideIcon, X } from 'lucide-react-native';
@@ -12,25 +12,24 @@ import { openLegal } from '@/features/auth';
 import { track } from '@/lib/observability';
 import { useThemeColors } from '@/lib/theme';
 import { purchaseStore, usePurchaseState } from './purchase-store';
-import type { PaywallEntry } from './use-upsell-view';
-import { usePaywall, type PaywallOption, type Tier } from './use-paywall';
+import { usePaywall, type PaywallOption } from './use-paywall';
 import { useMySubscription } from './use-subscription';
 
-const FEATURES: Record<Tier, string[]> = {
+const FEATURES: Record<PaidTier, string[]> = {
   PLUS: ['unlimitedLikes', 'superLikes', 'rewind', 'hideAgeDistance', 'incognito', 'boost', 'passport'],
   GOLD: ['unlimitedLikes', 'superLikes', 'rewind', 'hideAgeDistance', 'incognito', 'boost', 'passport', 'seeLikes', 'topPicks'],
   PLATINUM: ['priorityLikes', 'sentLikes', 'superLikesPlatinum', 'boostsPlatinum'],
 };
 /** Each plan's accent: plum Plus, gold Gold, a cool silver Platinum; the gradient fills the selected card's icon. */
-const TIER_STYLE: Record<Tier, { icon: LucideIcon; colors: readonly [string, string]; accent: string }> = {
+const TIER_STYLE: Record<PaidTier, { icon: LucideIcon; colors: readonly [string, string]; accent: string }> = {
   PLUS: { icon: Flame, colors: ['#6A35F0', '#9B5CFF'], accent: '#7C4DFF' },
   GOLD: { icon: Crown, colors: ['#F5B83D', '#FF8A3D'], accent: '#F5B83D' },
   PLATINUM: { icon: Gem, colors: ['#9A90AD', '#4B4360'], accent: '#9A90AD' },
 };
-const TIERS: Tier[] = ['PLUS', 'GOLD', 'PLATINUM'];
+const TIERS: PaidTier[] = ['PLUS', 'GOLD', 'PLATINUM'];
 
 /** One plan card in the top row (mockup: Plus / Gold / Platinum with gold accents). */
-function TierCard({ tier, selected, onPress }: { tier: Tier; selected: boolean; onPress: () => void }) {
+function TierCard({ tier, selected, onPress }: { tier: PaidTier; selected: boolean; onPress: () => void }) {
   const { t } = useTranslation();
   const style = TIER_STYLE[tier];
   const Icon = style.icon;
@@ -57,7 +56,7 @@ export function PaywallScreen() {
   const colors = useThemeColors();
   const params = useLocalSearchParams<{ entry?: string; tier?: string }>();
   const entry = (params.entry ?? 'settings') as PaywallEntry;
-  const [tier, setTier] = useState<Tier>(params.tier === 'PLATINUM' ? 'PLATINUM' : params.tier === 'GOLD' ? 'GOLD' : 'PLUS');
+  const [tier, setTier] = useState<PaidTier>(params.tier === 'PLATINUM' ? 'PLATINUM' : params.tier === 'GOLD' ? 'GOLD' : 'PLUS');
   const { options, status, reload, buy } = usePaywall();
   const purchase = usePurchaseState();
   const { restore, restoring } = useMySubscription();

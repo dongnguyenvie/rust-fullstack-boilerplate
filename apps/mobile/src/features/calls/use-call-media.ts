@@ -13,7 +13,7 @@ import {
   type RemoteTrackPublication,
 } from 'livekit-client';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { CallJoin } from './calls-store';
+import type { CallJoin } from './types';
 import { ignoreError, reportError } from '@/lib/observability';
 
 /** CHA-113: a provider connection down for longer than this ends the call. */

@@ -8,7 +8,7 @@ import { appStatusStore, useAppStatus, type Maintenance } from './app-status-sto
 import { MaintenanceScreen } from './maintenance-screen';
 import { SoftUpdateBanner } from './soft-update-banner';
 import { UpdateRequiredScreen } from './update-required-screen';
-import { currentAppVersion, currentPlatform } from './version';
+import { appVersion as version, platform } from '@/lib/app-info';
 import { reportError } from '@/lib/observability';
 
 /** APP-21: re-check on foreground once the last check is this old. */
@@ -28,12 +28,11 @@ export function AppStatusGate() {
   const inFlight = useRef<Promise<void> | null>(null);
   const [retrying, setRetrying] = useState(false);
   const { forceUpdate, softUpdate, softUpdateDismissed, storeUrl, maintenance } = useAppStatus();
-  const version = currentAppVersion();
 
   // Fail-open (APP-27): a network error keeps the last values.
   const check = useCallback(() => {
     inFlight.current ??= clientRef.current
-      .query(AppStatusQuery, { platform: currentPlatform(), version }, { requestPolicy: 'network-only' })
+      .query(AppStatusQuery, { platform, version }, { requestPolicy: 'network-only' })
       .toPromise()
       .then(({ data }) => {
         if (!data) return;

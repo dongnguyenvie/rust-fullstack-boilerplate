@@ -1,3 +1,5 @@
+import type { PaywallEntry } from './subscription.constant';
+
 /** Analytics event names (ENG-13): snake_case, shared by api, web and mobile so they can't drift. */
 export const AnalyticsEvent = {
   // Client events
@@ -30,10 +32,10 @@ export interface AnalyticsEventProperties {
   [AnalyticsEvent.SIGN_IN_STARTED]: { method: 'email' | 'phone' | 'google' | 'apple' | 'facebook' };
   [AnalyticsEvent.ONBOARDING_STEP_VIEWED]: { step: string };
   [AnalyticsEvent.PUSH_PERMISSION_RESULT]: { result: 'granted' | 'denied' | 'skipped' };
-  [AnalyticsEvent.PAYWALL_VIEWED]: { entry_point: string };
+  [AnalyticsEvent.PAYWALL_VIEWED]: { entry_point: PaywallEntry };
   [AnalyticsEvent.PURCHASE_STARTED]: { product_id: string };
   [AnalyticsEvent.PURCHASE_FAILED]: { product_id: string; reason: string };
-  [AnalyticsEvent.UPSELL_VIEWED]: { entry_point: string };
+  [AnalyticsEvent.UPSELL_VIEWED]: { entry_point: PaywallEntry };
   [AnalyticsEvent.DECK_VIEWED]: Record<string, never>;
   [AnalyticsEvent.PROFILE_OPENED]: { source: string };
   [AnalyticsEvent.SUPPORT_SUBMITTED]: { category: string };

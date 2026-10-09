@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useClient, useQuery, type AnyVariables, type CombinedError, type TypedDocumentNode } from 'urql';
 import { fail, ok, readApiError, type ApiError, type Result } from '@/lib/graphql';
 import { sessionStore } from '@/features/session';
-import type { Gender, OnboardingMeFieldsFragment, OnboardingStep as ApiStep } from '@/graphql/graphql';
+import type { Gender, OnboardingMeFieldsFragment } from '@/graphql/graphql';
 import {
   CompleteOnboardingMutation,
   ConfirmBirthdayMutation,
@@ -10,21 +10,10 @@ import {
   UpdateLocationMutation,
   UpdateOnboardingMutation,
 } from './onboarding.graphql';
-import type { OnboardingStep } from './steps';
+import { resumeStep } from './steps';
 
 export type { Gender };
 export const GENDERS: Gender[] = ['WOMAN', 'MAN', 'NONBINARY'];
-
-/** API step → route. `DONE` means every step is saved but `completeOnboarding` was not called. */
-const STEP_ROUTES: Record<ApiStep, OnboardingStep> = {
-  NAME: 'name',
-  BIRTHDAY: 'birthday',
-  GENDER: 'gender',
-  INTERESTED_IN: 'interested-in',
-  PHOTOS: 'photos',
-  LOCATION: 'location',
-  DONE: 'location',
-};
 
 const toError = (error: CombinedError | undefined) => readApiError<ApiError>(error);
 
@@ -44,7 +33,7 @@ export function useOnboardingState() {
     retry: () => refetch({ requestPolicy: 'network-only' }),
     me,
     completed: me?.onboarding.completed ?? false,
-    nextStep: STEP_ROUTES[me?.onboarding.nextStep ?? 'NAME'],
+    nextStep: resumeStep(me?.onboarding.nextStep ?? 'NAME'),
     profile: {
       firstName: me?.firstName ?? null,
       gender: me?.gender ?? null,

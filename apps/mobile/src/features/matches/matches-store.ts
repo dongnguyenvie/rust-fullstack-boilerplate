@@ -1,9 +1,9 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { useClient, type Client } from 'urql';
-import type { MatchFieldsFragment } from '@/graphql/graphql';
+import type { } from '@/graphql/graphql';
 import { MarkMatchSeenMutation, MatchesQuery } from './matches.graphql';
+import type { Match } from './types';
 
-export type Match = MatchFieldsFragment;
 export type MatchesStatus = 'loading' | 'ready' | 'error';
 
 type State = {

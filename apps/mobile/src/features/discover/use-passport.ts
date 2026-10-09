@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useClient } from 'urql';
 import { fail, ok, readApiError, type Result } from '@/lib/graphql';
-import type { PassportStatusFieldsFragment, PlaceFieldsFragment } from '@/graphql/graphql';
+import type { } from '@/graphql/graphql';
 import { ClearPassportMutation, MyPassportQuery, SearchPlacesQuery, SetPassportLocationMutation } from './passport.graphql';
+import type { PassportStatus, Place } from './types';
 
-export type PassportStatus = PassportStatusFieldsFragment;
-export type Place = PlaceFieldsFragment;
 
 /** DIS-110: shorter queries are not sent; matches the API's minimum. */
 const QUERY_MIN = 2;

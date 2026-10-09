@@ -1,6 +1,6 @@
+import type { ConsumableKindValue, PaidTier, PaywallEntry } from '@repo/core';
 import type { Href } from 'expo-router';
 
-type Tier = 'PLUS' | 'GOLD' | 'PLATINUM';
 type Params = Record<string, string>;
 
 /**
@@ -41,8 +41,8 @@ export const routes = {
   chat: (conversationId: string): Href => ({ pathname: '/chat/[conversationId]', params: { conversationId } }),
   call: (callId: string): Href => ({ pathname: '/call/[callId]', params: { callId } }),
   matchCelebration: (matchId: string): Href => ({ pathname: '/match/[matchId]', params: { matchId } }),
-  paywall: (entry: string, tier?: Tier): Href => ({ pathname: '/paywall', params: tier ? { entry, tier } : { entry } }),
-  store: (kind?: 'SUPER_LIKES' | 'BOOSTS'): Href => (kind ? { pathname: '/store', params: { kind } } : '/store'),
+  paywall: (entry: PaywallEntry, tier?: PaidTier): Href => ({ pathname: '/paywall', params: tier ? { entry, tier } : { entry } }),
+  store: (kind?: ConsumableKindValue): Href => (kind ? { pathname: '/store', params: { kind } } : '/store'),
 
   // Root stacks
   legal: (document: string): Href => ({ pathname: '/legal/[document]', params: { document } }),

@@ -1,3 +1,4 @@
+import { OnboardingStep } from '@repo/core';
 import * as Localization from 'expo-localization';
 import * as Location from 'expo-location';
 import { useRouter } from 'expo-router';
@@ -35,7 +36,7 @@ export default function LocationStep() {
   const colors = useThemeColors();
   const { t } = useTranslation();
   const router = useRouter();
-  const { goBack } = useOnboardingNav('location');
+  const { goBack } = useOnboardingNav(OnboardingStep.LOCATION);
   const [permission, setPermission] = useState<Permission>('unknown');
   const [error, setError] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
@@ -94,7 +95,7 @@ export default function LocationStep() {
 
   return (
     <OnboardingLayout
-      step="location"
+      step={OnboardingStep.LOCATION}
       title={t('onboarding.location.title')}
       subtitle={t('onboarding.location.subtitle')}
       onBack={goBack}

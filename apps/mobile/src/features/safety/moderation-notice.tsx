@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { openLegal } from '@/features/legal';
 import { AcknowledgeModerationNoticeMutation, MyModerationNoticesQuery } from './moderation-notice.graphql';
+import { formatDate } from '@/lib/format-date';
 
 type Notice = { id: string; createdAt: string };
 
@@ -24,7 +25,7 @@ type Notice = { id: string; createdAt: string };
  * member is in the main app. Hidden while the Community Guidelines page is open, then back.
  */
 export function ModerationNotice() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const client = useClient();
   const pathname = usePathname();
   const [notices, setNotices] = useState<Notice[]>([]);
@@ -71,7 +72,7 @@ export function ModerationNotice() {
           <AlertDialogTitle>{t('safety.moderationNotice.title')}</AlertDialogTitle>
           <AlertDialogDescription>
             {current
-              ? t('safety.moderationNotice.body', { date: new Date(current.createdAt).toLocaleDateString(i18n.language) })
+              ? t('safety.moderationNotice.body', { date: formatDate(current.createdAt) })
               : ''}
           </AlertDialogDescription>
           {failed ? <Text className="text-sm text-destructive">{t('safety.moderationNotice.failed')}</Text> : null}

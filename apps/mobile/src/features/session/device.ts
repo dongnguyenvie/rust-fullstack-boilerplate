@@ -1,8 +1,7 @@
-import * as Application from 'expo-application';
 import Constants from 'expo-constants';
 import { randomUUID } from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
-import { Platform } from 'react-native';
+import { appVersion, platform } from '@/lib/app-info';
 
 const DEVICE_ID_KEY = 'hf.deviceId';
 
@@ -23,7 +22,7 @@ export async function loadDeviceId(): Promise<string> {
 
 export type ClientInfo = {
   deviceId: string;
-  platform: 'ios' | 'android';
+  platform: typeof platform;
   appVersion: string;
   deviceName: string | null;
 };
@@ -33,8 +32,8 @@ export function getClientInfo(): ClientInfo {
   if (!deviceId) throw new Error('Device id not loaded yet');
   return {
     deviceId,
-    platform: Platform.OS === 'android' ? 'android' : 'ios',
-    appVersion: Application.nativeApplicationVersion ?? Constants.expoConfig?.version ?? '0.0.0',
+    platform,
+    appVersion,
     deviceName: Constants.deviceName ?? null,
   };
 }
@@ -42,5 +41,5 @@ export function getClientInfo(): ClientInfo {
 /** Headers every API call carries (HTTP and WebSocket); M6 force-update reads them. */
 export function getClientHeaders(): Record<string, string> {
   const info = getClientInfo();
-  return { 'x-device-id': info.deviceId, 'x-platform': info.platform, 'x-app-version': info.appVersion };
+  return { 'x-device-id': info.deviceId, 'x-platform': info.platform.toLowerCase(), 'x-app-version': info.appVersion };
 }

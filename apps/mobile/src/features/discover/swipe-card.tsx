@@ -17,7 +17,8 @@ import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 import { Text } from '@/components/ui/text';
 import { LIKE, PASS, ProfileCard, SUPER_LIKE } from '@/features/profile-card';
 import { cn } from '@/lib/utils';
-import type { DeckCard, Direction } from './use-deck';
+import type { Direction } from './use-deck';
+import type { DeckCard } from './types';
 import { ignoreError } from '@/lib/observability';
 
 const SPRING = { damping: 18, stiffness: 180 };

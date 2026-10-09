@@ -5,7 +5,7 @@ import { AppState } from 'react-native';
 import { CombinedError, useClient, useQuery } from 'urql';
 import { readApiError, useSubscriptionEvent } from '@/lib/graphql';
 import { putWithProgress, readFile, type LocalImage } from '@/features/photos';
-import type { CallStatus, GifFieldsFragment, MessageKind } from '@/graphql/graphql';
+import type { CallStatus, MessageKind } from '@/graphql/graphql';
 import {
   ConversationQuery,
   ConversationReadSubscription,
@@ -19,17 +19,11 @@ import {
   UnsendMessageMutation,
 } from './chat.graphql';
 import { onChatEvents } from './chat-events';
-import {
-  applyMessage,
-  applyUnsent,
-  findConversation,
-  markReadLocally,
-  onConversationClosed,
-  setActiveConversation,
-  type ChatMessage,
-} from './conversations-store';
+import { applyMessage, applyUnsent, findConversation, markReadLocally, onConversationClosed, setActiveConversation } from './conversations-store';
+import type { ChatMessage } from './types';
 import { prepareChatPhoto } from './photo';
 import type { RecordedVoice } from './use-voice-recorder';
+import type { Gif } from './types';
 
 /** CHA-23: messages per page. */
 const PAGE_SIZE = 50;
@@ -45,7 +39,6 @@ const VOICE_TYPE = 'audio/mp4';
 /** Photo and voice URLs are signed for 5 minutes (CHA-82); older than this, refetch before playing. */
 const SIGNED_URL_FRESH_MS = 4 * 60 * 1000;
 
-export type Gif = GifFieldsFragment;
 
 /** A send not yet acknowledged by the API (optimistic bubble). */
 type Pending = {

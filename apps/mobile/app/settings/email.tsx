@@ -2,12 +2,11 @@ import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { OTP } from '@repo/core';
+import { type Locale, OTP } from '@repo/core';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { OtpInput } from '@/features/auth';
 import { Text } from '@/components/ui/text';
-import type { Locale } from '@/features/i18n';
 import { useEmailChange, useSettingsMe } from '@/features/settings';
 import { errorMessage } from '@/lib/graphql';
 

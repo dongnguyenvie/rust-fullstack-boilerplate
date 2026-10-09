@@ -4,7 +4,8 @@ import { useClient } from 'urql';
 import { MatchRemovedSubscription } from '@/features/matches';
 import { onWsReconnect, useSubscriptionEvent } from '@/lib/graphql';
 import { MessageAddedSubscription, MessageUnsentSubscription } from './chat.graphql';
-import { applyMessage, applyUnsent, closeConversation, loadUnread, useConversations, type ChatMessage } from './conversations-store';
+import { applyMessage, applyUnsent, closeConversation, loadUnread, useConversations } from './conversations-store';
+import type { ChatMessage } from './types';
 
 type Listener = { message: (message: ChatMessage) => void; unsent: (message: ChatMessage) => void; resync: () => void };
 const screens = new Set<Listener>();

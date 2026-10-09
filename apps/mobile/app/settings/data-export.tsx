@@ -4,13 +4,14 @@ import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { useDataExport } from '@/features/settings';
 import { errorMessage } from '@/lib/graphql';
+import { formatDateTime } from '@/lib/format-date';
 
 /** ACC-145: "Download my data" with the status of the latest export; ready files open in the browser. */
 export default function DataExportScreen() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { latest, loading, loadError, actionError, busy, request, download, reload } = useDataExport();
   const date = (value?: string | null) =>
-    value ? new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : '';
+    value ? formatDateTime(value) : '';
 
   // The hourly sweep may expire a file while the screen is open.
   const expired = latest?.status === 'READY' && latest.expiresAt != null && new Date(latest.expiresAt) <= new Date();

@@ -1,12 +1,10 @@
 import { router } from 'expo-router';
 import { useSyncExternalStore } from 'react';
 import { patchConversation } from '@/features/chat';
-import type { CallFieldsFragment, CallJoinFieldsFragment, CallStatus, VideoCallSettingsFieldsFragment } from '@/graphql/graphql';
+import type { CallStatus } from '@/graphql/graphql';
 import { routes } from '@/lib/routes';
+import type { Call, CallJoin, VideoCalls } from './types';
 
-export type Call = CallFieldsFragment;
-export type CallJoin = CallJoinFieldsFragment;
-export type VideoCalls = VideoCallSettingsFieldsFragment;
 
 /** CHA-108: `ENDED`, `DECLINED`, `CANCELLED` and `MISSED` are final. */
 export const FINAL_STATUSES = new Set<CallStatus>(['ENDED', 'DECLINED', 'CANCELLED', 'MISSED']);

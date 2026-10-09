@@ -2,7 +2,8 @@ import { useCallback, useState } from 'react';
 import { useClient } from 'urql';
 import { readApiError } from '@/lib/graphql';
 import { SetVideoCallsMutation, StartCallMutation } from './calls.graphql';
-import { openCallScreen, putCall, putVideoCalls, type VideoCalls } from './calls-store';
+import { openCallScreen, putCall, putVideoCalls } from './calls-store';
+import type { VideoCalls } from './types';
 
 /** CHA-109: rings the other member and opens the call screen; `onError` gets the API code. */
 export function useStartCall(onError: (code: string) => void) {

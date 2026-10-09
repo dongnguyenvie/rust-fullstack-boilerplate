@@ -144,3 +144,16 @@ export function calendarDateRange(from: string, to: string): string[] {
   const count = calendarDaysBetween(from, to);
   return count < 0 ? [] : Array.from({ length: count + 1 }, (_, i) => addCalendarDays(from, i));
 }
+
+/**
+ * P1.1: whole years from `birthday` (YYYY-MM-DD) to the UTC calendar day of `now`. Negative for a
+ * future date. The one age rule: api, web and mobile all call it.
+ */
+export function ageOn(birthday: string, now: Date = new Date()): number {
+  const [y = 0, m = 0, d = 0] = calendarDate(birthday).split('-').map(Number);
+  const ty = now.getUTCFullYear();
+  const tm = now.getUTCMonth() + 1;
+  const td = now.getUTCDate();
+  if (y > ty || (y === ty && (m > tm || (m === tm && d > td)))) return -1;
+  return ty - y - (tm < m || (tm === m && td < d) ? 1 : 0);
+}

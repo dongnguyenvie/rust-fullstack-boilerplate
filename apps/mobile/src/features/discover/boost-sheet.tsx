@@ -7,9 +7,10 @@ import { Text } from '@/components/ui/text';
 import { useUpsellViewed } from '@/features/subscriptions';
 import { BottomSheet } from '@/components/bottom-sheet';
 import { formatCountdown } from './use-countdown';
-import type { BoostStatus } from './use-boost';
+import type { BoostStatus } from './types';
 import { routes } from '@/lib/routes';
 import { useThemeColors } from '@/lib/theme';
+import { formatDate } from '@/lib/format-date';
 
 /** Which Boost sheet is up (DIS-106). */
 export type BoostSheetMode = 'confirm' | 'running' | 'summary' | 'none';
@@ -101,7 +102,7 @@ export function BoostSheet({
             <Text className="text-center text-muted-foreground">{t('discover.boost.none.body')}</Text>
             {boost?.resetsAt ? (
               <Text className="text-center text-sm text-muted-foreground">
-                {t('discover.boost.none.resets', { date: new Date(boost.resetsAt).toLocaleDateString() })}
+                {t('discover.boost.none.resets', { date: formatDate(boost.resetsAt) })}
               </Text>
             ) : null}
             <View className="w-full gap-2 pt-2">

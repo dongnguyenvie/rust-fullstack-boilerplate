@@ -1,3 +1,4 @@
+import type { Locale } from '@repo/core';
 import { useEffect, useState } from 'react';
 import { Linking } from 'react-native';
 import { useClient, useQuery, type CombinedError } from 'urql';
@@ -5,7 +6,7 @@ import { fail, ok, readApiError, type ApiError, type Result } from '@/lib/graphq
 import { getAppleCredential } from '@/features/auth/apple';
 import { getFacebookCredential } from '@/features/auth/facebook';
 import { getGoogleIdToken } from '@/features/auth/google';
-import { setLocale, type Locale } from '@/features/i18n';
+import { setLocale } from '@/features/i18n';
 import { sessionStore } from '@/features/session';
 import { reportError, resetAnalytics } from '@/lib/observability';
 import {

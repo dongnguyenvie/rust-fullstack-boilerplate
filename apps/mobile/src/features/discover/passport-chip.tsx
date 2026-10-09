@@ -3,7 +3,7 @@ import { Pressable } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { usePalette } from '@/features/profile-card';
 import { cn } from '@/lib/utils';
-import type { Place } from './use-passport';
+import type { Place } from './types';
 
 /**
  * DIS-116: where the deck is swiping from, as a round header button (mockup `.icon-btn`):

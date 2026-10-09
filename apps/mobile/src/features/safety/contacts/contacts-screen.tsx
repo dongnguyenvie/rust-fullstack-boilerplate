@@ -15,12 +15,13 @@ import { ContactBlocksQuery } from './contacts.graphql';
 import { loadContacts, requestContactsAccess, useSyncContactBlocks } from './use-contact-blocks';
 import { reportError } from '@/lib/observability';
 import { useThemeColors } from '@/lib/theme';
+import { formatDate } from '@/lib/format-date';
 
 
 /** Settings → Safety → Block contacts (SAF-47..57): summary first, picker on demand. */
 export function ContactBlocksScreen() {
   const colors = useThemeColors();
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const toast = useToast();
   const dialog = useDialog();
   const [summary, refetch] = useQuery({ query: ContactBlocksQuery, requestPolicy: 'cache-and-network' });
@@ -147,7 +148,7 @@ export function ContactBlocksScreen() {
 
   const count = info?.count ?? 0;
   const synced = info?.syncedAt
-    ? new Date(info.syncedAt).toLocaleDateString(i18n.language, { day: 'numeric', month: 'short', year: 'numeric' })
+    ? formatDate(info.syncedAt)
     : null;
   return (
     <View className="flex-1 bg-background">

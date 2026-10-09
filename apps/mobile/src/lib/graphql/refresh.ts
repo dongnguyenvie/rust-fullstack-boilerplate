@@ -3,7 +3,7 @@ import { print } from 'graphql';
 import { getClientHeaders, getClientInfo, sessionStore } from '@/features/session';
 import { RefreshSessionMutation } from '@/features/session/session.graphql';
 import { findGlobalError, reportGlobalError } from './api-errors';
-import { API_URL } from './config';
+import { API_URL } from '@/lib/config';
 
 // Plain fetch, not urql: it runs inside the auth exchange (spec ACC-40). The document is typed
 // (codegen), so a schema rename breaks the typecheck instead of silently signing everyone out.

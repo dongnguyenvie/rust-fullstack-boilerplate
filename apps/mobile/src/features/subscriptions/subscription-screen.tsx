@@ -11,6 +11,7 @@ import { SettingsRow, SettingsSection } from '@/features/settings';
 import { useRedeemCode } from './use-redeem-code';
 import { useMySubscription } from './use-subscription';
 import { routes } from '@/lib/routes';
+import { formatDate } from '@/lib/format-date';
 
 /** Upgrade opens the paywall on the plan above the current one; Platinum has none (SUB-21). */
 const NEXT_TIER = { FREE: undefined, PLUS: 'GOLD', GOLD: 'PLATINUM', PLATINUM: null } as const;
@@ -29,7 +30,7 @@ export function SubscriptionScreen() {
   if (!subscription) return <Text className="p-6 text-center text-muted-foreground">{t('subscriptions.settings.error')}</Text>;
 
   const paid = subscription.plan !== 'FREE';
-  const date = subscription.expiresAt ? new Date(subscription.expiresAt).toLocaleDateString() : null;
+  const date = subscription.expiresAt ? formatDate(subscription.expiresAt) : null;
   const payment = subscription.status === 'GRACE';
   const next = NEXT_TIER[subscription.plan];
 

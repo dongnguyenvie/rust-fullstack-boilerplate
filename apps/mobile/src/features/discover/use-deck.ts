@@ -2,11 +2,10 @@ import { Image } from 'expo-image';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useClient } from 'urql';
 import { fail, ok, readApiError, type ApiError, type Result } from '@/lib/graphql';
-import type { DeckCardFieldsFragment, SwipeAction, SwipeLimitsFieldsFragment, SwipeMutation as SwipeMutationResult } from '@/graphql/graphql';
+import type { SwipeAction, SwipeMutation as SwipeMutationResult } from '@/graphql/graphql';
 import { DiscoveryDeckQuery, ExploreDeckQuery, RewindMutation, SwipeLimitsQuery, SwipeMutation } from './discover.graphql';
+import type { DeckCard, SwipeLimits } from './types';
 
-export type DeckCard = DeckCardFieldsFragment;
-export type SwipeLimits = SwipeLimitsFieldsFragment;
 export type Direction = 'left' | 'right' | 'up';
 /** DIS-28 / MAT-10: the "It's a match" payload. */
 export type SwipeMatch = NonNullable<SwipeMutationResult['swipe']['match']>;

@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
-import { dateOnlyFromDate, DEFAULT_LOCALE, DISCOVERY_LIMITS, PaidFeature, Gender, isInterest, LIFESTYLE_FIELD_KEYS, type LifestyleField, LookingFor, MemberStatus, PROFILE_LIMITS, PROMPT_LIMITS, isActivePrompt, ProfileErrorCode } from '@repo/core';
+import { ageOn, dateOnlyFromDate, DEFAULT_LOCALE, DISCOVERY_LIMITS, PaidFeature, Gender, isInterest, LIFESTYLE_FIELD_KEYS, type LifestyleField, LookingFor, MemberStatus, PROFILE_LIMITS, PROMPT_LIMITS, isActivePrompt, ProfileErrorCode } from '@repo/core';
 import type { DiscoveryPreference, Profile, ProfilePrompt, Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { PhotosService, ProfileVideosService } from '@modules/photos';
@@ -8,7 +8,6 @@ import { assertNoContactInfo } from '@modules/@shared/validators/no-contact-info
 import { ENTITLEMENT_SERVICE, type EntitlementService } from '@modules/subscriptions/entitlements';
 import { PassportService, toPlace } from '@modules/users/passport';
 import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.events';
-import { ageOn } from '@modules/users/users.service';
 import { BLOCK_CHECKER, type BlockChecker } from './block-checker';
 import { DiscoverySettingsOutput, MyProfile, ProfilePromptAnswer, PublicProfile } from './dtos/profile.dto';
 import { ProfilePromptInput, UpdateDiscoverySettingsInput, UpdateProfileInput } from './dtos/profile.input';

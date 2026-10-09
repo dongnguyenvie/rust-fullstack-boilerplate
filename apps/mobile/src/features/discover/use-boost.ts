@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useClient } from 'urql';
 import { fail, ok, readApiError, type Result } from '@/lib/graphql';
-import type { BoostStatusFieldsFragment } from '@/graphql/graphql';
+import type { } from '@/graphql/graphql';
 import { ActivateBoostMutation, DismissBoostSummaryMutation, MyBoostQuery } from './discover.graphql';
+import type { BoostStatus } from './types';
 
-export type BoostStatus = BoostStatusFieldsFragment;
 
 /**
  * Boost state for the Discover header (DIS-105, DIS-106): `myBoost`, `activateBoost`

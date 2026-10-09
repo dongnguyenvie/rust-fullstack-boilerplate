@@ -11,6 +11,7 @@ import { openLegal, useSubmitBanAppeal } from '@/features/auth';
 import { errorMessage } from '@/lib/graphql';
 import { routes } from '@/lib/routes';
 import { useThemeColors } from '@/lib/theme';
+import { formatDate } from '@/lib/format-date';
 
 /** MOD-82: the API's bounds for the appeal message. */
 const MESSAGE_MIN = 20;
@@ -44,7 +45,7 @@ export default function BannedScreen() {
   const { submitBanAppeal, fetching } = useSubmitBanAppeal();
 
   const suspended = params.code === 'ACCOUNT_SUSPENDED';
-  const until = params.until ? new Date(params.until).toLocaleDateString() : '';
+  const until = params.until ? formatDate(params.until) : '';
   const reason = params.reasonCategory && REASONS.has(params.reasonCategory) ? params.reasonCategory : 'other';
   const canAppeal = params.appealStatus === 'NONE' && !!params.appealToken && !sent;
   const length = message.trim().length;

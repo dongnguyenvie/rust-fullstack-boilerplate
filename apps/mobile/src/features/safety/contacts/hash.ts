@@ -1,8 +1,8 @@
 import * as Crypto from 'expo-crypto';
 import type { ExistingContact } from 'expo-contacts/legacy';
+import type { ContactKind } from '@/graphql/graphql';
 import { parsePhoneNumberFromString, type CountryCode } from 'libphonenumber-js';
 
-export type ContactKind = 'PHONE' | 'EMAIL';
 export interface ContactHash {
   kind: ContactKind;
   hash: string;

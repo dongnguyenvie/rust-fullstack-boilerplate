@@ -2,7 +2,7 @@ import { authExchange } from '@urql/exchange-auth';
 import { cacheExchange, Client, fetchExchange, subscriptionExchange } from 'urql';
 import { getClientHeaders, sessionStore } from '@/features/session';
 import { globalErrorExchange } from './api-errors';
-import { API_URL } from './config';
+import { API_URL } from '@/lib/config';
 import { refreshSession } from './refresh';
 import { getWsClient } from './ws';
 

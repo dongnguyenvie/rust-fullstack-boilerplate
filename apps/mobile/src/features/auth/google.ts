@@ -1,19 +1,20 @@
 import { GoogleSignin, isCancelledResponse, isErrorWithCode, statusCodes } from '@react-native-google-signin/google-signin';
+import { GOOGLE_IOS_CLIENT_ID, GOOGLE_WEB_CLIENT_ID } from '@/lib/config';
 import { ignoreError } from '@/lib/observability';
 
 let configured = false;
 
 /** The Google button is hidden until a client id is configured. */
 export function isGoogleAvailable(): boolean {
-  return !!(process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID || process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID);
+  return !!(GOOGLE_WEB_CLIENT_ID || GOOGLE_IOS_CLIENT_ID);
 }
 
 function configure() {
   if (configured) return;
   // The web client id is the `aud` of the id token on Android; the API accepts every configured id (ACC-13).
   GoogleSignin.configure({
-    webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
-    iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
+    webClientId: GOOGLE_WEB_CLIENT_ID,
+    iosClientId: GOOGLE_IOS_CLIENT_ID,
   });
   configured = true;
 }

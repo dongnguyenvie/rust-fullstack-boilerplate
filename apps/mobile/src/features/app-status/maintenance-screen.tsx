@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { useThemeColors } from '@/lib/theme';
 import type { Maintenance } from './app-status-store';
+import { formatDateTime } from '@/lib/format-date';
 
 /** The admin's message in the current language, falling back to the other one, then to ours. */
 function pickMessage(maintenance: Maintenance, language: string): string | null {
@@ -28,7 +29,7 @@ export function MaintenanceScreen({
   const endsAt = maintenance.endsAt ? new Date(maintenance.endsAt) : null;
   const until =
     endsAt && endsAt.getTime() > Date.now()
-      ? endsAt.toLocaleString(i18n.language, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+      ? formatDateTime(endsAt)
       : null;
 
   return (

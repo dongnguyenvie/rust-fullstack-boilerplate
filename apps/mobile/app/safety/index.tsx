@@ -14,12 +14,13 @@ import { ReportableContactsQuery, useSafetyFlow } from '@/features/safety';
 import { SettingsRow, SettingsSection } from '@/features/settings';
 import { routes } from '@/lib/routes';
 import { useThemeColors } from '@/lib/theme';
+import { formatDate } from '@/lib/format-date';
 
 
 /** Safety center (Profile → Settings): report someone I unmatched (SAF-13) and the Community Guidelines. */
 export default function SafetyCenterScreen() {
   const colors = useThemeColors();
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const router = useRouter();
   const toast = useToast();
   const [contacts, refetch] = useQuery({ query: ReportableContactsQuery, requestPolicy: 'cache-and-network' });
@@ -33,7 +34,7 @@ export default function SafetyCenterScreen() {
     onError: toast.show,
   });
   const rows = contacts.data?.reportableContacts.filter((c) => !reported.has(c.userId)) ?? [];
-  const date = (iso: string) => new Date(iso).toLocaleDateString(i18n.language, { day: 'numeric', month: 'short', year: 'numeric' });
+  const date = (iso: string) => formatDate(iso);
 
   let list;
   if (!contacts.data && contacts.fetching) list = <ActivityIndicator className="py-6" color={colors.primary} />;

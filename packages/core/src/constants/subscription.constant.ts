@@ -114,3 +114,24 @@ export const consumableProductById = (id: string): ConsumableProductDef | undefi
 
 /** SUB-40: how far back `sentLikes` looks. */
 export const SENT_LIKES_DAYS = 7;
+
+/** A tier a member can buy (every tier but `FREE`), as the string codegen types and route params carry. */
+export type PaidTier = Exclude<`${SubscriptionTier}`, 'FREE'>;
+
+/** `ConsumableKind` as the string codegen types and route params carry. */
+export type ConsumableKindValue = `${ConsumableKind}`;
+
+/** Where a member came from to a paywall or upsell: the `entry_point` of the analytics events and the paywall route param. */
+export const PAYWALL_ENTRIES = [
+  'like_limit',
+  'super_like_limit',
+  'rewind',
+  'likes_you',
+  'settings',
+  'hide_age_distance',
+  'incognito',
+  'boost',
+  'passport',
+  'top_picks',
+] as const;
+export type PaywallEntry = (typeof PAYWALL_ENTRIES)[number];

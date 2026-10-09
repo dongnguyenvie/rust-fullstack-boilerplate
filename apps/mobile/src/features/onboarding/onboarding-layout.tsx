@@ -8,10 +8,10 @@ import { GradientFill } from '@/components/ui/gradient';
 import { useThemeColors } from '@/lib/theme';
 import { Text } from '@/components/ui/text';
 import { AnalyticsEvent, track } from '@/lib/observability';
-import { ONBOARDING_STEPS, stepIndex, type OnboardingStep } from './steps';
+import { ONBOARDING_STEPS, stepIndex, type ProfileStep } from './steps';
 
 type Props = {
-  step: OnboardingStep;
+  step: ProfileStep;
   title: string;
   subtitle?: string;
   onBack?: () => void;

@@ -56,7 +56,7 @@ export function useSubmitSupport() {
         email: input.email,
         locale: input.locale,
         appVersion,
-        platform: platform === 'android' ? 'ANDROID' : 'IOS',
+        platform,
         attachmentFileId,
       },
     });

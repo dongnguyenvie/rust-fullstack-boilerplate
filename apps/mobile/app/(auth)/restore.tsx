@@ -10,6 +10,7 @@ import { useRestoreAccount } from '@/features/auth';
 import { errorMessage } from '@/lib/graphql';
 import { routes } from '@/lib/routes';
 import { useThemeColors } from '@/lib/theme';
+import { formatDate } from '@/lib/format-date';
 
 /**
  * ACC-62: sign-in hit a deleted account within its 30 days. Restoring signs in with the token
@@ -22,7 +23,7 @@ export default function RestoreScreen() {
   const { purgeAt, restoreToken } = useLocalSearchParams<{ purgeAt: string; restoreToken: string }>();
   const [error, setError] = useState<string | null>(null);
   const { restoreAccount, fetching } = useRestoreAccount();
-  const date = purgeAt ? new Date(purgeAt).toLocaleDateString() : '';
+  const date = purgeAt ? formatDate(purgeAt) : '';
 
   async function restore() {
     if (!restoreToken) return;

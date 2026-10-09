@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
+import type { AppStatusQuery } from '@/graphql/graphql';
 import { ignoreError } from '@/lib/observability';
 
 const CACHE_KEY = 'hf.appStatus';
@@ -7,11 +8,9 @@ const DISMISS_KEY = 'hf.softUpdateDismissed';
 /** APP-23: the soft-update banner comes back at most once per 7 days. */
 const DISMISS_MS = 7 * 24 * 60 * 60 * 1000;
 
-export type Maintenance = { messageEn?: string | null; messageVi?: string | null; endsAt?: string | null };
+export type Maintenance = Pick<NonNullable<AppStatusQuery['appStatus']['maintenance']>, 'messageEn' | 'messageVi' | 'endsAt'>;
 
-export type AppStatus = {
-  forceUpdate: boolean;
-  softUpdate: boolean;
+export type AppStatus = Pick<AppStatusQuery['appStatus'], 'forceUpdate' | 'softUpdate'> & {
   storeUrl: string | null;
   /** Null when the app is not under maintenance. */
   maintenance: Maintenance | null;

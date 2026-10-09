@@ -1,20 +1,17 @@
-import { AnalyticsEvent } from '@repo/core';
+import { AnalyticsEvent, type PaidTier } from '@repo/core';
 import { fetchProducts, initConnection, isEligibleForIntroOfferIOS, requestPurchase, type ProductSubscription } from 'expo-iap';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Platform } from 'react-native';
 import { useClient } from 'urql';
 import { sessionStore } from '@/features/session';
-import type { SubscriptionProductsQuery as ProductsResult, SubscriptionTier } from '@/graphql/graphql';
+import type { SubscriptionProductsQuery as ProductsResult } from '@/graphql/graphql';
 import { reportError, track } from '@/lib/observability';
 import { purchaseStore } from './purchase-store';
 import { SubscriptionProductsQuery } from './subscriptions.graphql';
 
-/** A paid plan: the generated SubscriptionTier without FREE. */
-export type Tier = Exclude<SubscriptionTier, 'FREE'>;
-
 export type PaywallOption = {
   productId: string;
-  plan: Tier;
+  plan: PaidTier;
   periodMonths: number;
   /** Localised store price for the whole period. */
   price: string;
@@ -109,7 +106,7 @@ export function usePaywall() {
       }
       list.push({
         productId: item.productId,
-        plan: item.plan as Tier,
+        plan: item.plan as PaidTier,
         periodMonths: item.periodMonths,
         price: product.displayPrice,
         perMonth: perMonth(product, item.periodMonths),

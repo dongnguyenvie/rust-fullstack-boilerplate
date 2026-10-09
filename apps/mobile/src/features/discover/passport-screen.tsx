@@ -9,7 +9,8 @@ import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
 import { errorMessage } from '@/lib/graphql';
 import { BottomSheet } from '@/components/bottom-sheet';
-import { usePassport, usePlaceSearch, type Place } from './use-passport';
+import { usePassport, usePlaceSearch } from './use-passport';
+import type { Place } from './types';
 import { routes } from '@/lib/routes';
 import { useThemeColors } from '@/lib/theme';
 

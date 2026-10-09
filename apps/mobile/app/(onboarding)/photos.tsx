@@ -1,3 +1,4 @@
+import { OnboardingStep } from '@repo/core';
 import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/ui/text';
 import { OnboardingLayout, useOnboardingNav } from '@/features/onboarding';
@@ -6,13 +7,13 @@ import { PhotoGrid, PHOTOS_MIN, usePhotoGrid } from '@/features/photos';
 /** PRO-7: at least 2 non-rejected photos; each is saved on upload, so there is nothing to submit. */
 export default function PhotosStep() {
   const { t } = useTranslation();
-  const { goNext, goBack } = useOnboardingNav('photos');
+  const { goNext, goBack } = useOnboardingNav(OnboardingStep.PHOTOS);
   const grid = usePhotoGrid();
   const missing = Math.max(0, PHOTOS_MIN - grid.usableCount);
 
   return (
     <OnboardingLayout
-      step="photos"
+      step={OnboardingStep.PHOTOS}
       title={t('onboarding.photos.title')}
       subtitle={t('onboarding.photos.subtitle')}
       onBack={goBack}

@@ -27,7 +27,8 @@ import { useToast } from '@/components/toast';
 import { TopPicksView } from './top-picks-view';
 import { useBoost } from './use-boost';
 import { useCountdown } from './use-countdown';
-import { useDeck, type DeckCard, type DeckError as DeckErrorInfo, type Direction, type SwipeMatch } from './use-deck';
+import { useDeck, type DeckError as DeckErrorInfo, type Direction, type SwipeMatch } from './use-deck';
+import type { DeckCard } from './types';
 import { usePassport } from './use-passport';
 import { routes } from '@/lib/routes';
 

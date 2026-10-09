@@ -1,8 +1,8 @@
+import { ageOn } from '@repo/core';
 import { useState } from 'react';
 import { useClient, useQuery, type CombinedError } from 'urql';
 import { fail, ok, readApiError, type ApiError, type Result } from '@/lib/graphql';
-import type { DiscoverySettingsFieldsFragment, UpdateDiscoverySettingsInput, UpdateProfileInput } from '@/graphql/graphql';
-import { ageOn } from '@/features/onboarding';
+import type { UpdateDiscoverySettingsInput, UpdateProfileInput } from '@/graphql/graphql';
 import type { CardProfile } from '@/features/profile-card';
 import {
   MyCardPreviewQuery,
@@ -13,6 +13,7 @@ import {
   UpdateDiscoverySettingsMutation,
   UpdateProfileMutation,
 } from './profile.graphql';
+import type { DiscoverySettings } from './types';
 
 /** API error with the `field` the profile rules report (PRO-38a, PRO-74). */
 export type ProfileError = ApiError & { field?: string; rule?: string };
@@ -23,10 +24,7 @@ const toError = (error: CombinedError | undefined) => readApiError<ProfileError>
 
 /** Age from a `YYYY-MM-DD` birthday, on today's date (P1.1). */
 export function ageFromBirthday(birthday: string | null | undefined): number | null {
-  if (!birthday) return null;
-  const [y, m, d] = birthday.split('-').map(Number);
-  if (!y || !m || !d) return null;
-  return ageOn(new Date(y, m - 1, d));
+  return birthday ? ageOn(birthday) : null;
 }
 
 /** `me` basics and the profile fields (PRO-30..36), plus pause state. */
@@ -87,7 +85,6 @@ export function usePauseProfile() {
   return { setPaused, pending };
 }
 
-export type DiscoverySettings = DiscoverySettingsFieldsFragment;
 
 /** PRO-50..56: read and save the discovery settings; each committed change is saved at once. */
 export function useDiscoverySettings() {
