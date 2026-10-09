@@ -9,7 +9,7 @@
  * Usage: node scripts/check-web-graphql.mjs   (exits 1 on any finding)
  */
 import { readFileSync, readdirSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -33,7 +33,8 @@ function* walk(dir) {
 
 const findings = [];
 for (const file of walk(WEB)) {
-  const rel = relative(WEB, file);
+  // POSIX separators so the checks also work on Windows (relative() returns backslashes there)
+  const rel = relative(WEB, file).split(sep).join('/');
   const inGraphql = rel.startsWith('graphql/');
   if (/\.(graphql|gql)$/.test(rel)) {
     if (!inGraphql || rel.startsWith('graphql/__generated__/')) findings.push(`${rel}: GraphQL document outside apps/web/graphql/<group>/`);
