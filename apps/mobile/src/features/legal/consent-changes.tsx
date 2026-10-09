@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from 'urql';
 import { Text } from '@/components/ui/text';
+import { useThemeColors } from '@/lib/theme';
 import { openLegal, type LegalDocument } from './documents';
 import { formatLegalDate } from './format';
 import { LegalVersionsQuery } from './legal.graphql';
@@ -14,6 +15,7 @@ const ROWS: { document: LegalDocument; type: 'TERMS' | 'PRIVACY' }[] = [
 
 /** APP-11 re-consent: what changed, as the new Terms / Privacy versions with their dates, each one tap away. */
 export function ConsentChanges() {
+  const colors = useThemeColors();
   const { t, i18n } = useTranslation();
   const [{ data }] = useQuery({ query: LegalVersionsQuery, requestPolicy: 'network-only' });
 
@@ -33,7 +35,7 @@ export function ConsentChanges() {
               {detail ? <Text className="text-xs text-muted-foreground">{detail}</Text> : null}
             </View>
             <Text className="text-sm font-semibold text-primary">{t('legal.changes.read')}</Text>
-            <ChevronRight size={18} color="#6A35F0" />
+            <ChevronRight size={18} color={colors.primary} />
           </Pressable>
         );
       })}

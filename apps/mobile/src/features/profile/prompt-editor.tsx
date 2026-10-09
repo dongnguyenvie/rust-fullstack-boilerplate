@@ -11,8 +11,6 @@ import { cn } from '@/lib/utils';
 import { localContactWarning } from './field-errors';
 import { ProfileField } from './profile-field';
 
-const ICON = '#7A718B';
-const BRAND = '#6A35F0';
 
 export type PromptAnswer = { key: string; answer: string };
 
@@ -41,7 +39,7 @@ function PromptPicker({ open, used, onPick, onClose }: { open: boolean; used: st
                 aria-disabled={taken}
               >
                 <Text className="flex-1 font-semibold">{promptText(prompt.key, i18n.language)}</Text>
-                {taken ? <Check size={18} color={BRAND} /> : null}
+                {taken ? <Check size={18} color={colors.primary} /> : null}
               </Pressable>
             );
           })}
@@ -82,6 +80,7 @@ export function PromptEditor({
   /** List-level error (INVALID_PROMPT). */
   error?: string | null;
 }) {
+  const colors = useThemeColors();
   const { t, i18n } = useTranslation();
   const [picking, setPicking] = useState(false);
 
@@ -101,13 +100,13 @@ export function PromptEditor({
           <View className="flex-row items-center gap-2">
             <Text className="flex-1 font-semibold">{promptText(prompt.key, i18n.language)}</Text>
             <IconButton onPress={() => move(index, -1)} disabled={index === 0} label={t('profile.edit.prompts.moveUp')}>
-              <ArrowUp size={16} color={ICON} />
+              <ArrowUp size={16} color={colors.muted} />
             </IconButton>
             <IconButton onPress={() => move(index, 1)} disabled={index === value.length - 1} label={t('profile.edit.prompts.moveDown')}>
-              <ArrowDown size={16} color={ICON} />
+              <ArrowDown size={16} color={colors.muted} />
             </IconButton>
             <IconButton onPress={() => onChange(value.filter((_, i) => i !== index))} label={t('profile.edit.prompts.remove')}>
-              <Trash2 size={16} color={ICON} />
+              <Trash2 size={16} color={colors.muted} />
             </IconButton>
           </View>
           <ProfileField
@@ -126,7 +125,7 @@ export function PromptEditor({
       {error ? <Text className="text-xs text-pass">{error}</Text> : null}
       {value.length < PROMPT_LIMITS.answersMax ? (
         <Button variant="outline" onPress={() => setPicking(true)}>
-          <Plus size={18} color={BRAND} />
+          <Plus size={18} color={colors.primary} />
           <Text>{t('profile.edit.prompts.add')}</Text>
         </Button>
       ) : null}

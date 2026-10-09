@@ -9,7 +9,8 @@ import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { GradientFill } from '@/components/ui/gradient';
 import { Text } from '@/components/ui/text';
-import { BOOST, SUPER_LIKE, usePalette } from '@/features/profile-card';
+import { BOOST, SUPER_LIKE } from '@/features/profile-card';
+import { useThemeColors } from '@/lib/theme';
 import { purchaseStore, usePurchaseState } from './purchase-store';
 import { usePacks, type PackOption } from './use-packs';
 
@@ -18,8 +19,7 @@ import { usePacks, type PackOption } from './use-packs';
 export function StoreScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const palette = usePalette();
-  const BRAND = palette.accent;
+  const colors = useThemeColors();
   const params = useLocalSearchParams<{ kind?: string }>();
   const [kind, setKind] = useState<ConsumableKind>(params.kind === ConsumableKind.BOOSTS ? ConsumableKind.BOOSTS : ConsumableKind.SUPER_LIKES);
   const { options, balances, status, reload, refreshBalances, buy } = usePacks();
@@ -68,7 +68,7 @@ export function StoreScreen() {
     <SafeAreaView className="flex-1 bg-background">
       <View className="flex-row justify-end px-4 pt-2">
         <Pressable onPress={() => router.back()} hitSlop={12} aria-label={t('common.close')} className="size-9 items-center justify-center">
-          <X size={24} color={BRAND} />
+          <X size={24} color={colors.primary} />
         </Pressable>
       </View>
       <ScrollView contentContainerClassName="gap-5 px-6 pb-6">
@@ -90,7 +90,7 @@ export function StoreScreen() {
           </View>
         ) : null}
 
-        {status === 'loading' ? <ActivityIndicator color={BRAND} /> : null}
+        {status === 'loading' ? <ActivityIndicator color={colors.primary} /> : null}
         {status === 'error' ? (
           <View className="items-center gap-2">
             <Text className="text-center text-muted-foreground">{t('subscriptions.pricesUnavailable')}</Text>
@@ -104,7 +104,7 @@ export function StoreScreen() {
             <PackRow key={o.productId} o={o} />
           ))}
         </View>
-        {busy ? <ActivityIndicator color={BRAND} /> : null}
+        {busy ? <ActivityIndicator color={colors.primary} /> : null}
         {purchase.notice ? (
           <Text className={`text-center text-sm ${purchase.notice.kind === 'error' ? 'text-pass' : 'text-muted-foreground'}`}>
             {t(`subscriptions.notice.${purchase.notice.key}`)}

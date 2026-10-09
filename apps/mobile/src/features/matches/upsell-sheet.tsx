@@ -5,10 +5,9 @@ import { useTranslation } from 'react-i18next';
 import { BottomSheet } from '@/components/bottom-sheet';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
+import { GOLD } from '@/features/profile-card';
 import { useUpsellViewed } from '@/features/subscriptions';
 import { routes } from '@/lib/routes';
-
-const GOLD = '#F5B83D';
 
 /** MAT-27: tapping a blurred tile pitches Gold. The upgrade button opens the paywall on Gold. */
 export function UpsellSheet({ open, count, onClose }: { open: boolean; count: string; onClose: () => void }) {

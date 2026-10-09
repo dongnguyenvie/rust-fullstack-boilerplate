@@ -7,6 +7,7 @@ import { Text } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
 import type { CardSpotifyArtist, CardSpotifyTrack } from './types';
 import { ignoreError } from '@/lib/observability';
+import { useThemeColors } from '@/lib/theme';
 
 /** PRO-161: the profile shows the first 6 artists. */
 const ARTISTS_SHOWN = 6;
@@ -40,10 +41,11 @@ export function ArtistBubble({ artist, onPress }: { artist: CardSpotifyArtist; o
 
 /** Album art, title and artists; tapping opens the track in Spotify unless `onPress` is given. */
 export function TrackRow({ track, onPress, right }: { track: CardSpotifyTrack; onPress?: () => void; right?: React.ReactNode }) {
+  const colors = useThemeColors();
   return (
     <Pressable className="flex-row items-center gap-3" onPress={onPress ?? (() => open(track.spotifyUrl))} aria-label={track.title}>
       <View className="size-14 items-center justify-center overflow-hidden rounded-md bg-muted">
-        {track.imageUrl ? <Image source={{ uri: track.imageUrl }} style={{ width: 56, height: 56 }} contentFit="cover" /> : <Music size={22} color="#7A718B" />}
+        {track.imageUrl ? <Image source={{ uri: track.imageUrl }} style={{ width: 56, height: 56 }} contentFit="cover" /> : <Music size={22} color={colors.muted} />}
       </View>
       <View className="flex-1">
         <Text className="font-semibold" numberOfLines={1}>

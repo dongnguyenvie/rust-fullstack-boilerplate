@@ -9,11 +9,11 @@ import { BottomSheet } from '@/components/bottom-sheet';
 import { formatCountdown } from './use-countdown';
 import type { BoostStatus } from './use-boost';
 import { routes } from '@/lib/routes';
+import { useThemeColors } from '@/lib/theme';
 
 /** Which Boost sheet is up (DIS-106). */
 export type BoostSheetMode = 'confirm' | 'running' | 'summary' | 'none';
 
-const PURPLE = '#7C4DFF';
 
 /**
  * DIS-106: confirm a new Boost, the time left on a running one, the summary once it
@@ -36,6 +36,7 @@ export function BoostSheet({
   onDismissSummary: () => void;
   onClose: () => void;
 }) {
+  const colors = useThemeColors();
   const { t } = useTranslation();
   const router = useRouter();
   useUpsellViewed(mode === 'none', 'boost');
@@ -46,7 +47,7 @@ export function BoostSheet({
     <BottomSheet open={mode !== null} onClose={close}>
       <View className="items-center gap-3">
         <View className="size-16 items-center justify-center rounded-full bg-accent">
-          <Zap size={32} color={PURPLE} fill={PURPLE} />
+          <Zap size={32} color={colors.primary} fill={colors.primary} />
         </View>
         {shown === 'confirm' ? (
           <>

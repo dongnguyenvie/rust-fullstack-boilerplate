@@ -19,6 +19,7 @@ import { useTranslation } from 'react-i18next';
 import { EXPLORE_THEME_KEYS, type ExploreThemeKey } from '@repo/core';
 import { Text } from '@/components/ui/text';
 import { routes } from '@/lib/routes';
+import { useThemeColors } from '@/lib/theme';
 
 const ICONS: Record<ExploreThemeKey, LucideIcon> = {
   long_term: Heart,
@@ -37,6 +38,7 @@ const ICONS: Record<ExploreThemeKey, LucideIcon> = {
 
 /** DIS-133: the Explore catalog (`EXPLORE_THEMES`); a tile opens that theme's deck. */
 export function ExploreView() {
+  const colors = useThemeColors();
   const { t } = useTranslation();
   const router = useRouter();
   return (
@@ -53,7 +55,7 @@ export function ExploreView() {
               aria-label={t(`discover.explore.themes.${key}.title`)}
             >
               <View className="size-12 items-center justify-center rounded-full bg-background">
-                <Icon size={24} color="#7C4DFF" />
+                <Icon size={24} color={colors.primary} />
               </View>
               <View className="gap-1">
                 <Text className="text-lg font-extrabold" numberOfLines={2}>

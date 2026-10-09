@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ProfileDetails } from '@/features/profile-card';
 import { SafetyLinks } from '@/features/safety';
+import { useThemeColors } from '@/lib/theme';
 import { ActionBar } from './action-bar';
 import type { DeckCard, Direction } from './use-deck';
 
@@ -23,6 +24,7 @@ export function DeckProfileSheet({
   onBlock: (card: DeckCard) => void;
   superLikesRemaining?: number | null;
 }) {
+  const colors = useThemeColors();
   const { t } = useTranslation();
   return (
     <Modal visible={card !== null} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
@@ -36,12 +38,12 @@ export function DeckProfileSheet({
           ) : null}
         </ScrollView>
         <Pressable
-          className="absolute right-4 top-4 size-10 items-center justify-center rounded-full bg-white shadow shadow-black/30"
+          className="absolute right-4 top-4 size-10 items-center justify-center rounded-full bg-card shadow shadow-black/30"
           onPress={onClose}
           aria-label={t('discover.closeProfile')}
           hitSlop={8}
         >
-          <ChevronDown size={22} color="#1B1530" />
+          <ChevronDown size={22} color={colors.ink} />
         </Pressable>
         <View className="absolute inset-x-0 bottom-10">
           <ActionBar onSwipe={onSwipe} superLikesRemaining={superLikesRemaining} showRewind={false} />

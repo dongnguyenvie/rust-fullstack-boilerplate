@@ -15,11 +15,13 @@ import { MESSAGE_MAX, MESSAGE_MIN, SUPPORT_CATEGORIES } from './categories';
 import { pickScreenshot } from './screenshot';
 import { useSubmitSupport } from './use-submit-support';
 import { reportError } from '@/lib/observability';
+import { useThemeColors } from '@/lib/theme';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** APP-15..18: category, message and email (prefilled when signed in, required when signed out); APP-20b: a screenshot when signed in. */
 export function SupportForm({ initialCategory }: { initialCategory?: SupportCategory }) {
+  const colors = useThemeColors();
   const { t, i18n } = useTranslation();
   const router = useRouter();
   const { status, member } = useSessionState();
@@ -52,7 +54,7 @@ export function SupportForm({ initialCategory }: { initialCategory?: SupportCate
   if (sent) {
     return (
       <View className="flex-1 items-center justify-center gap-4 bg-background px-8">
-        <CircleCheck size={56} color="#6A35F0" />
+        <CircleCheck size={56} color={colors.primary} />
         <Text className="text-center font-display text-2xl">{t('support.sent.title')}</Text>
         <Text className="text-center text-muted-foreground">{t('support.sent.body')}</Text>
         <Button variant="primary" size="lg" className="mt-4 self-stretch" onPress={() => router.back()}>
@@ -77,7 +79,7 @@ export function SupportForm({ initialCategory }: { initialCategory?: SupportCate
               onPress={() => setCategory(value)}
               className={cn('rounded-full border px-4 py-2', category === value ? 'border-primary bg-primary' : 'border-border bg-card')}
             >
-              <Text className={cn('text-sm', category === value && 'font-semibold text-white')}>{t(`support.categories.${value}`)}</Text>
+              <Text className={cn('text-sm', category === value && 'font-semibold text-primary-foreground')}>{t(`support.categories.${value}`)}</Text>
             </Pressable>
           ))}
         </View>
@@ -132,7 +134,7 @@ export function SupportForm({ initialCategory }: { initialCategory?: SupportCate
             </View>
           ) : (
             <Button variant="outline" className="self-start" onPress={addScreenshot}>
-              <ImagePlus size={18} color="#6A35F0" />
+              <ImagePlus size={18} color={colors.primary} />
               <Text>{t('support.screenshot.add')}</Text>
             </Button>
           )}

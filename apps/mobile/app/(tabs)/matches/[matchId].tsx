@@ -26,11 +26,12 @@ import {
 } from '@/features/matches';
 import { nameAge, ProfileDetails } from '@/features/profile-card';
 import { useSafetyFlow } from '@/features/safety';
+import { useThemeColors } from '@/lib/theme';
 
-const BRAND = '#7C4DFF';
 
 /** A match's full profile, from its avatar; the menu holds Unmatch (MAT-30), Report and Block (SAF-1, SAF-9). */
 export default function MatchProfileScreen() {
+  const colors = useThemeColors();
   const { t } = useTranslation();
   const router = useRouter();
   const toast = useToast();
@@ -109,7 +110,7 @@ export default function MatchProfileScreen() {
         headerRight: () =>
           match ? (
             <Pressable onPress={() => setMenu(true)} hitSlop={10} aria-label={t('matches.profile.menu')} disabled={unmatchState.fetching || safety.busy}>
-              {unmatchState.fetching || safety.busy ? <ActivityIndicator color={BRAND} /> : <EllipsisVertical size={22} color={BRAND} />}
+              {unmatchState.fetching || safety.busy ? <ActivityIndicator color={colors.primary} /> : <EllipsisVertical size={22} color={colors.primary} />}
             </Pressable>
           ) : null,
       }}
@@ -121,7 +122,7 @@ export default function MatchProfileScreen() {
       <View className="flex-1 items-center justify-center gap-3 bg-background px-8">
         {header}
         {fetched.fetching || !fetched.error ? (
-          <ActivityIndicator color={BRAND} />
+          <ActivityIndicator color={colors.primary} />
         ) : (
           <>
             <Text className="text-center text-muted-foreground">{t('matches.profile.gone')}</Text>
@@ -145,13 +146,13 @@ export default function MatchProfileScreen() {
         {expiry ? (
           // MAT-67: how long the match stays open, and the one free extend.
           <View className="flex-row items-center gap-3 rounded-card bg-muted px-4 py-3">
-            <Clock size={18} color={expiry.soon ? '#F43F5E' : BRAND} />
+            <Clock size={18} color={expiry.soon ? '#F43F5E' : colors.primary} />
             <Text className={`flex-1 font-semibold ${expiry.soon ? 'text-pass' : 'text-foreground'}`} numberOfLines={1}>
               {t('matches.expiry.in', { time: formatExpiry(expiry.left, t) })}
             </Text>
             {canExtend ? (
               <Button variant="outline" size="sm" onPress={() => void extendMatch()} disabled={extendState.fetching}>
-                {extendState.fetching ? <ActivityIndicator color={BRAND} /> : <Text>{t('matches.expiry.extend')}</Text>}
+                {extendState.fetching ? <ActivityIndicator color={colors.primary} /> : <Text>{t('matches.expiry.extend')}</Text>}
               </Button>
             ) : null}
           </View>

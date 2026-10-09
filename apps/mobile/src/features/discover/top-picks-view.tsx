@@ -19,8 +19,8 @@ import { formatCountdown, useCountdown } from './use-countdown';
 import type { DeckCard, Direction } from './use-deck';
 import { useTopPicks, type TopPicks } from './use-top-picks';
 import { routes } from '@/lib/routes';
+import { useThemeColors } from '@/lib/theme';
 
-const BRAND = '#7C4DFF';
 /** Two columns, portrait tiles (as the likes-you grid). */
 const TILE = 'aspect-[3/4] w-[48%] overflow-hidden rounded-card bg-muted';
 /** Wait for the full-profile sheet to slide away before the next sheet opens. */
@@ -28,6 +28,7 @@ const SHEET_CLOSE_MS = 250;
 
 /** DIS-133: today's Top Picks grid under the Discover segments. */
 export function TopPicksView() {
+  const colors = useThemeColors();
   const { t } = useTranslation();
   const router = useRouter();
   const toast = useToast();
@@ -75,18 +76,18 @@ export function TopPicksView() {
   if (picks.status === 'loading') body = <PicksSkeleton />;
   else if (picks.status === 'error' || !data) {
     body = (
-      <PicksState icon={<WifiOff size={40} color={BRAND} />} title={errorMessage(t, 'discover', picks.error ?? { code: 'UNKNOWN' })}>
+      <PicksState icon={<WifiOff size={40} color={colors.primary} />} title={errorMessage(t, 'discover', picks.error ?? { code: 'UNKNOWN' })}>
         <Button variant="ghost" onPress={() => void picks.refresh()}>
           <Text>{t('common.retry')}</Text>
         </Button>
       </PicksState>
     );
   } else if (data.paused) {
-    body = <PicksState icon={<PauseCircle size={40} color={BRAND} />} title={t('discover.paused.title')} body={t('discover.paused.body')} />;
+    body = <PicksState icon={<PauseCircle size={40} color={colors.primary} />} title={t('discover.paused.title')} body={t('discover.paused.body')} />;
   } else if (data.total === 0) {
     body = (
       <PicksState
-        icon={<Sparkles size={40} color={BRAND} />}
+        icon={<Sparkles size={40} color={colors.primary} />}
         title={t('discover.topPicks.empty.title')}
         body={t('discover.topPicks.empty.body', { time: formatCountdown(left) })}
       />
@@ -99,7 +100,7 @@ export function TopPicksView() {
     <View className="flex-1">
       <ScrollView
         contentContainerClassName="gap-3 px-4 pb-8"
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={pullToRefresh} tintColor={BRAND} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={pullToRefresh} tintColor={colors.primary} />}
       >
         <View className="gap-1 pt-1">
           <Text className="text-muted-foreground">{t('discover.topPicks.subtitle')}</Text>
@@ -109,7 +110,7 @@ export function TopPicksView() {
         </View>
         {data && !data.unlocked && data.locked.length > 0 ? (
           <Pressable className="flex-row items-center gap-3 rounded-card bg-accent p-4" onPress={toPaywall}>
-            <Crown size={24} color={BRAND} />
+            <Crown size={24} color={colors.primary} />
             <View className="flex-1">
               <Text className="font-bold text-primary">{t('discover.topPicks.unlock.title', { count: data.total })}</Text>
               <Text className="text-sm text-muted-foreground">{t('discover.topPicks.unlock.body')}</Text>
@@ -167,6 +168,7 @@ function PicksGrid({
 
 /** A full pick: main photo, name and age, and an interest (one we share first). */
 function PickTile({ card, myInterests, onPress }: { card: DeckCard; myInterests: string[]; onPress: () => void }) {
+  const colors = useThemeColors();
   const { t } = useTranslation();
   const photo = card.photos[0]?.url;
   const interest = card.interests.find((i) => myInterests.includes(i)) ?? card.interests[0];
@@ -176,7 +178,7 @@ function PickTile({ card, myInterests, onPress }: { card: DeckCard; myInterests:
         <Image source={{ uri: photo }} style={{ width: '100%', height: '100%' }} contentFit="cover" transition={150} />
       ) : (
         <View className="flex-1 items-center justify-center bg-accent">
-          <User size={40} color={BRAND} />
+          <User size={40} color={colors.primary} />
         </View>
       )}
       <View className="absolute inset-x-0 bottom-0 gap-1 bg-black/40 px-3 py-2">

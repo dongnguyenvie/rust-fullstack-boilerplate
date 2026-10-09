@@ -10,6 +10,7 @@ import { Text } from '@/components/ui/text';
 import { openLegal, useSubmitBanAppeal } from '@/features/auth';
 import { errorMessage } from '@/lib/graphql';
 import { routes } from '@/lib/routes';
+import { useThemeColors } from '@/lib/theme';
 
 /** MOD-82: the API's bounds for the appeal message. */
 const MESSAGE_MIN = 20;
@@ -33,6 +34,7 @@ type Params = { code: string; until: string; reasonCategory: string; appealStatu
  * the Community Guidelines and, depending on `appealStatus`, the appeal form or where the appeal stands.
  */
 export default function BannedScreen() {
+  const colors = useThemeColors();
   const { t } = useTranslation();
   const router = useRouter();
   const params = useLocalSearchParams<Params>();
@@ -76,7 +78,7 @@ export default function BannedScreen() {
         <ScrollView contentContainerClassName="grow gap-4 px-6 py-8" keyboardShouldPersistTaps="handled">
           <View className="items-center gap-4">
             <View className="size-20 items-center justify-center rounded-full bg-accent">
-              <ShieldAlert size={40} color="#6A35F0" />
+              <ShieldAlert size={40} color={colors.primary} />
             </View>
             <Text className="text-center font-display text-2xl">
               {suspended ? t('auth.banned.suspendedTitle', { date: until }) : t('auth.banned.title')}

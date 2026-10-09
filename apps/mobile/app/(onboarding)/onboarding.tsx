@@ -6,9 +6,11 @@ import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { stepRoute, syncMemberStatus, useOnboardingState } from '@/features/onboarding';
 import { errorMessage } from '@/lib/graphql';
+import { useThemeColors } from '@/lib/theme';
 
 /** Entry of the group: resumes at `me.onboarding.nextStep` (PRO-2, PRO-101). */
 export default function OnboardingEntry() {
+  const colors = useThemeColors();
   const { t } = useTranslation();
   const { loading, error, retry, me, nextStep } = useOnboardingState();
 
@@ -28,7 +30,7 @@ export default function OnboardingEntry() {
           </Button>
         </>
       ) : (
-        <ActivityIndicator color="#6A35F0" />
+        <ActivityIndicator color={colors.primary} />
       )}
     </View>
   );

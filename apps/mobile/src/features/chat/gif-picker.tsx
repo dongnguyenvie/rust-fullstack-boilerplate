@@ -6,11 +6,11 @@ import { useTranslation } from 'react-i18next';
 import { BottomSheet } from '@/components/bottom-sheet';
 import { useClient } from 'urql';
 import { Text } from '@/components/ui/text';
+import { useThemeColors } from '@/lib/theme';
 import { SearchGifsQuery, TrendingGifsQuery } from './chat.graphql';
 import type { Gif } from './use-conversation';
 
 /** Plum 500: readable on both light and dark sheets. */
-const BRAND = '#7C4DFF';
 /** CHA-72: 24 per page; queries are 1–50 characters. */
 const PAGE_SIZE = 24;
 const QUERY_MAX = 50;
@@ -27,6 +27,7 @@ type Page = { data: Gif[]; nextOffset?: number | null } | null;
  * paging by `nextOffset`, and the GIPHY attribution. A tap picks the GIF (sent at once).
  */
 export function GifPicker({ open, onClose, onPick }: { open: boolean; onClose: () => void; onPick: (gif: Gif) => void }) {
+  const colors = useThemeColors();
   const { t, i18n } = useTranslation();
   const client = useClient();
   const { width } = useWindowDimensions();
@@ -100,11 +101,11 @@ export function GifPicker({ open, onClose, onPick }: { open: boolean; onClose: (
     <BottomSheet open={open} onClose={close} className="h-[80%] px-0 pb-0">
       <View className="flex-row items-center gap-2 px-3 pb-3">
         <View className="h-11 flex-1 flex-row items-center gap-2 rounded-3xl bg-muted px-4">
-          <Search size={18} color="#7A718B" />
+          <Search size={18} color={colors.muted} />
           <TextInput
             className="flex-1 text-base text-foreground"
             placeholder={t('chat.gifs.search')}
-            placeholderTextColor="#7A718B"
+            placeholderTextColor={colors.muted}
             value={query}
             onChangeText={setQuery}
             maxLength={QUERY_MAX}
@@ -113,7 +114,7 @@ export function GifPicker({ open, onClose, onPick }: { open: boolean; onClose: (
           />
         </View>
         <Pressable className="size-10 items-center justify-center" onPress={close} hitSlop={8} aria-label={t('common.close')}>
-          <X size={22} color={BRAND} />
+          <X size={22} color={colors.primary} />
         </Pressable>
       </View>
       <FlatList
@@ -128,12 +129,12 @@ export function GifPicker({ open, onClose, onPick }: { open: boolean; onClose: (
         onEndReachedThreshold={0.5}
         ListEmptyComponent={
           loading ? (
-            <ActivityIndicator className="py-10" color={BRAND} />
+            <ActivityIndicator className="py-10" color={colors.primary} />
           ) : (
             <Text className="py-10 text-center text-muted-foreground">{failed ? t('chat.gifs.error') : t('chat.gifs.empty')}</Text>
           )
         }
-        ListFooterComponent={loading && items.length ? <ActivityIndicator className="py-3" color={BRAND} /> : undefined}
+        ListFooterComponent={loading && items.length ? <ActivityIndicator className="py-3" color={colors.primary} /> : undefined}
         renderItem={({ item: gif }) => (
           <Pressable
             onPress={() => {
@@ -145,7 +146,7 @@ export function GifPicker({ open, onClose, onPick }: { open: boolean; onClose: (
             <Image
               source={{ uri: gif.url }}
               placeholder={{ uri: gif.stillUrl }}
-              style={{ width: cell, height: cell, borderRadius: 8, backgroundColor: '#F0F0F4' }}
+              style={{ width: cell, height: cell, borderRadius: 8, backgroundColor: colors.line }}
               contentFit="cover"
               recyclingKey={gif.id}
             />

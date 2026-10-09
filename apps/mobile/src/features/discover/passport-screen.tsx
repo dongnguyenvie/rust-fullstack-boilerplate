@@ -11,15 +11,15 @@ import { errorMessage } from '@/lib/graphql';
 import { BottomSheet } from '@/components/bottom-sheet';
 import { usePassport, usePlaceSearch, type Place } from './use-passport';
 import { routes } from '@/lib/routes';
+import { useThemeColors } from '@/lib/theme';
 
-const BRAND = '#7C4DFF';
-const ICON = '#7A718B';
 
 /**
  * DIS-116: the Passport picker (modal over Discover). Search a city, or pick a
  * recent one, confirm, and the deck reloads from there; "Back to my location" clears it.
  */
 export function PassportScreen() {
+  const colors = useThemeColors();
   const { t } = useTranslation();
   const router = useRouter();
   const { passport, saving, save } = usePassport();
@@ -48,7 +48,7 @@ export function PassportScreen() {
       <View className="flex-row items-center justify-between px-5 pb-2 pt-3">
         <Text className="text-2xl font-extrabold">{t('discover.passport.title')}</Text>
         <Pressable onPress={() => router.back()} hitSlop={12} aria-label={t('common.close')} className="size-9 items-center justify-center">
-          <X size={24} color={BRAND} />
+          <X size={24} color={colors.primary} />
         </Pressable>
       </View>
       <Text className="px-5 pb-3 text-muted-foreground">{t('discover.passport.body')}</Text>
@@ -64,7 +64,7 @@ export function PassportScreen() {
             className="pl-11"
           />
           <View className="absolute left-4" pointerEvents="none">
-            <Search size={18} color={ICON} />
+            <Search size={18} color={colors.muted} />
           </View>
         </View>
       </View>
@@ -75,7 +75,7 @@ export function PassportScreen() {
           disabled={saving}
           className="mx-5 mb-3 flex-row items-center gap-3 rounded-card border border-border px-4 py-3"
         >
-          <LocateFixed size={20} color={BRAND} />
+          <LocateFixed size={20} color={colors.primary} />
           <View className="flex-1">
             <Text className="font-semibold text-primary">{t('discover.passport.backHome')}</Text>
             <Text className="text-sm text-muted-foreground">{t('discover.passport.currently', { city: passport.active.name })}</Text>
@@ -100,7 +100,7 @@ export function PassportScreen() {
               onPress={() => (current ? router.back() : setPicked(item))}
               className="flex-row items-center gap-3 border-b border-border py-3"
             >
-              {searchingText ? <Plane size={18} color={ICON} /> : <Clock size={18} color={ICON} />}
+              {searchingText ? <Plane size={18} color={colors.muted} /> : <Clock size={18} color={colors.muted} />}
               <View className="flex-1">
                 <Text className="font-semibold">{item.name}</Text>
                 <Text className="text-sm text-muted-foreground">{item.countryName}</Text>
@@ -112,7 +112,7 @@ export function PassportScreen() {
         ListEmptyComponent={
           searchingText ? (
             searching ? (
-              <ActivityIndicator color={BRAND} className="pt-6" />
+              <ActivityIndicator color={colors.primary} className="pt-6" />
             ) : (
               <Text className="pt-6 text-center text-muted-foreground">{t('discover.passport.noResults')}</Text>
             )
@@ -124,7 +124,7 @@ export function PassportScreen() {
 
       <BottomSheet open={!!picked} onClose={() => setPicked(null)}>
         <View className="items-center gap-3 pb-2">
-          <Plane size={32} color={BRAND} />
+          <Plane size={32} color={colors.primary} />
           <Text className="text-center text-xl font-extrabold">{t('discover.passport.confirm.title', { city: picked?.name ?? '' })}</Text>
           <Text className="text-center text-muted-foreground">{t('discover.passport.confirm.body', { city: picked?.name ?? '' })}</Text>
           <Button className="w-full" disabled={saving} onPress={() => picked && void apply(picked.id)}>

@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text } from '@/components/ui/text';
 import { VerifiedBadge } from '@/features/verification/verified-badge';
+import { useThemeColors } from '@/lib/theme';
 import { locationLabel, nameAge, workLine } from './format';
 import { LifestyleChips, lifestyleEntries } from './lifestyle-chips';
 import { LoopingVideo } from './looping-video';
@@ -13,7 +14,6 @@ import { PhotoPager, RecentlyActive } from './profile-card';
 import { ArtistGrid, PromptCard, TrackRow } from './profile-extras';
 import type { CardProfile } from './types';
 
-const ICON = '#7A718B';
 
 function InfoRow({ icon, children }: { icon: ReactNode; children: string }) {
   return (
@@ -80,6 +80,7 @@ function MediaStream({ items }: { items: MediaItem[] }) {
 
 /** Everything a member shows (PRO-30..36, PRO-80), in the order the full profile lists it. */
 export function ProfileDetails({ profile }: { profile: CardProfile }) {
+  const colors = useThemeColors();
   const { t } = useTranslation();
   const work = workLine(t, profile);
   const location = locationLabel(t, profile);
@@ -109,17 +110,17 @@ export function ProfileDetails({ profile }: { profile: CardProfile }) {
       <View className="gap-5 px-5">
         {stream ? null : <View className="gap-1">{heading}</View>}
         <View className="gap-2">
-          {work ? <InfoRow icon={<Briefcase size={18} color={ICON} />}>{work}</InfoRow> : null}
-          {profile.school ? <InfoRow icon={<GraduationCap size={18} color={ICON} />}>{profile.school}</InfoRow> : null}
-          {profile.gender ? <InfoRow icon={<User size={18} color={ICON} />}>{t(`onboarding.genders.${profile.gender}`)}</InfoRow> : null}
-          {profile.heightCm ? <InfoRow icon={<Ruler size={18} color={ICON} />}>{t('profileCard.height', { cm: profile.heightCm })}</InfoRow> : null}
+          {work ? <InfoRow icon={<Briefcase size={18} color={colors.muted} />}>{work}</InfoRow> : null}
+          {profile.school ? <InfoRow icon={<GraduationCap size={18} color={colors.muted} />}>{profile.school}</InfoRow> : null}
+          {profile.gender ? <InfoRow icon={<User size={18} color={colors.muted} />}>{t(`onboarding.genders.${profile.gender}`)}</InfoRow> : null}
+          {profile.heightCm ? <InfoRow icon={<Ruler size={18} color={colors.muted} />}>{t('profileCard.height', { cm: profile.heightCm })}</InfoRow> : null}
           {location ? (
-            <InfoRow icon={location.away ? <Plane size={18} color={ICON} /> : <MapPin size={18} color={ICON} />}>{location.text}</InfoRow>
+            <InfoRow icon={location.away ? <Plane size={18} color={colors.muted} /> : <MapPin size={18} color={colors.muted} />}>{location.text}</InfoRow>
           ) : null}
         </View>
         {profile.lookingFor ? (
           <DetailSection title={t('profileCard.lookingForTitle')}>
-            <InfoRow icon={<Search size={18} color={ICON} />}>{t(`profileCard.lookingFor.${profile.lookingFor}`)}</InfoRow>
+            <InfoRow icon={<Search size={18} color={colors.muted} />}>{t(`profileCard.lookingFor.${profile.lookingFor}`)}</InfoRow>
           </DetailSection>
         ) : null}
         {profile.bio ? (
@@ -140,7 +141,7 @@ export function ProfileDetails({ profile }: { profile: CardProfile }) {
         ) : null}
         {lifestyleEntries(profile).length > 0 ? (
           <DetailSection title={t('profile.lifestyle.title')}>
-            <LifestyleChips profile={profile} color={ICON} />
+            <LifestyleChips profile={profile} color={colors.muted} />
           </DetailSection>
         ) : null}
         {spotify && spotify.topArtists.length > 0 ? (
@@ -160,6 +161,7 @@ export function ProfileDetails({ profile }: { profile: CardProfile }) {
 
 /** Full profile as a sheet over the deck (or over the preview). */
 export function ProfileSheet({ profile, open, onClose }: { profile: CardProfile; open: boolean; onClose: () => void }) {
+  const colors = useThemeColors();
   const { t } = useTranslation();
   return (
     <Modal visible={open} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
@@ -168,12 +170,12 @@ export function ProfileSheet({ profile, open, onClose }: { profile: CardProfile;
           <ProfileDetails profile={profile} />
         </ScrollView>
         <Pressable
-          className="absolute right-4 top-4 size-10 items-center justify-center rounded-full bg-white shadow shadow-black/30"
+          className="absolute right-4 top-4 size-10 items-center justify-center rounded-full bg-card shadow shadow-black/30"
           onPress={onClose}
           aria-label={t('common.close')}
           hitSlop={8}
         >
-          <X size={20} color="#1B1530" />
+          <X size={20} color={colors.ink} />
         </Pressable>
       </SafeAreaView>
     </Modal>

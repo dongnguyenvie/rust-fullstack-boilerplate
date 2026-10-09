@@ -14,7 +14,6 @@ import { errorMessage } from '@/lib/graphql';
 import { SearchSpotifyTracksQuery, SpotifyTopTracksQuery } from './profile-media.graphql';
 import { useSpotify } from './use-profile-media';
 
-const BRAND = '#6A35F0';
 const SEARCH_DEBOUNCE_MS = 350;
 
 
@@ -62,7 +61,7 @@ function AnthemPicker({
           <View className="justify-center">
             <Input value={query} onChangeText={setQuery} placeholder={t('profile.edit.spotify.searchPlaceholder')} className="pl-11" autoCorrect={false} />
             <View className="absolute left-4" pointerEvents="none">
-              <Search size={18} color="#7A718B" />
+              <Search size={18} color={colors.muted} />
             </View>
           </View>
           <Text className="text-sm font-semibold uppercase text-muted-foreground">
@@ -70,7 +69,7 @@ function AnthemPicker({
           </Text>
         </View>
         <ScrollView contentContainerClassName="gap-3 px-5 pb-10" keyboardShouldPersistTaps="handled">
-          {result.fetching && tracks.length === 0 ? <ActivityIndicator color={BRAND} /> : null}
+          {result.fetching && tracks.length === 0 ? <ActivityIndicator color={colors.primary} /> : null}
           {result.error && tracks.length === 0 ? <Text className="text-pass">{t('profile.edit.spotify.errors.SPOTIFY_UNAVAILABLE')}</Text> : null}
           {!result.fetching && !result.error && tracks.length === 0 ? (
             <Text className="text-muted-foreground">{t('profile.edit.spotify.noTracks')}</Text>
@@ -80,7 +79,7 @@ function AnthemPicker({
               key={track.id}
               track={track}
               onPress={() => onPick(track.id)}
-              right={track.id === currentId ? <Check size={20} color={BRAND} /> : null}
+              right={track.id === currentId ? <Check size={20} color={colors.primary} /> : null}
             />
           ))}
         </ScrollView>
@@ -94,6 +93,7 @@ function AnthemPicker({
  * applies at once; `onMessage` shows the outcome of the connect flow.
  */
 export function SpotifyEditor({ onMessage }: { onMessage: (text: string) => void }) {
+  const colors = useThemeColors();
   const { t } = useTranslation();
   const { spotify, loading, pending, errorCode, connect, disconnect, setAnthem } = useSpotify();
   const [picking, setPicking] = useState(false);
@@ -114,7 +114,7 @@ export function SpotifyEditor({ onMessage }: { onMessage: (text: string) => void
     if (ok) void disconnect();
   };
 
-  if (loading) return <ActivityIndicator color={BRAND} />;
+  if (loading) return <ActivityIndicator color={colors.primary} />;
 
   const error = errorCode ? (
     <Text className="text-sm text-pass">{errorMessage(t, 'profile.edit.spotify', { code: errorCode })}</Text>
@@ -125,7 +125,7 @@ export function SpotifyEditor({ onMessage }: { onMessage: (text: string) => void
       <View className="gap-3">
         <Text className="text-sm text-muted-foreground">{t('profile.edit.spotify.hint')}</Text>
         <Button variant="outline" onPress={() => void startConnect()} disabled={pending}>
-          {pending ? <ActivityIndicator color={BRAND} /> : <Music size={18} color={BRAND} />}
+          {pending ? <ActivityIndicator color={colors.primary} /> : <Music size={18} color={colors.primary} />}
           <Text>{t('profile.edit.spotify.connect')}</Text>
         </Button>
         {error}
@@ -154,7 +154,7 @@ export function SpotifyEditor({ onMessage }: { onMessage: (text: string) => void
             onPress={() => setPicking(true)}
             right={
               <Pressable onPress={() => void setAnthem(null)} disabled={pending} aria-label={t('profile.edit.spotify.clearAnthem')} hitSlop={8}>
-                <X size={18} color="#7A718B" />
+                <X size={18} color={colors.muted} />
               </Pressable>
             }
           />

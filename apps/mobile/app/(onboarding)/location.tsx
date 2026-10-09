@@ -16,6 +16,7 @@ import {
 } from '@/features/onboarding';
 import { errorMessage } from '@/lib/graphql';
 import { routes } from '@/lib/routes';
+import { useThemeColors } from '@/lib/theme';
 
 type Permission = 'unknown' | 'granted' | 'ask' | 'blocked';
 
@@ -31,6 +32,7 @@ async function readPermission(): Promise<Permission> {
  * re-checks when the app comes back to the foreground.
  */
 export default function LocationStep() {
+  const colors = useThemeColors();
   const { t } = useTranslation();
   const router = useRouter();
   const { goBack } = useOnboardingNav('location');
@@ -106,7 +108,7 @@ export default function LocationStep() {
     >
       <View className="items-center gap-4 py-6">
         <View className="size-24 items-center justify-center rounded-full bg-accent">
-          <MapPin size={48} color="#6A35F0" />
+          <MapPin size={48} color={colors.primary} />
         </View>
         <Text className="text-center text-muted-foreground">{t('onboarding.location.privacy')}</Text>
         <View className="w-full flex-row items-center gap-4 pt-2">

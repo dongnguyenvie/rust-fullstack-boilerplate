@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useQuery } from 'urql';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
+import { useThemeColors } from '@/lib/theme';
 import { LEGAL_TYPE, type LegalDocument } from './documents';
 import { formatLegalDate } from './format';
 import { LegalDocumentQuery } from './legal.graphql';
@@ -10,6 +11,7 @@ import { Markdown } from './markdown';
 
 /** APP-9, APP-13: the API's document in the app language (English fallback), with its version and date. */
 export function LegalDocumentView({ document }: { document: LegalDocument }) {
+  const colors = useThemeColors();
   const { t, i18n } = useTranslation();
   const [{ data, fetching, error }, refetch] = useQuery({
     query: LegalDocumentQuery,
@@ -20,7 +22,7 @@ export function LegalDocumentView({ document }: { document: LegalDocument }) {
   if (!data && fetching) {
     return (
       <View className="flex-1 items-center justify-center bg-background">
-        <ActivityIndicator color="#6A35F0" />
+        <ActivityIndicator color={colors.primary} />
       </View>
     );
   }

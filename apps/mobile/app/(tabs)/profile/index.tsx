@@ -17,11 +17,11 @@ import { nameAge } from '@/features/profile-card';
 import { errorMessage } from '@/lib/graphql';
 import { SettingsRow } from '@/features/settings';
 import { routes } from '@/lib/routes';
+import { useThemeColors } from '@/lib/theme';
 
-const BRAND = '#6A35F0';
-const MUTED = '#7A718B';
 
 export default function ProfileScreen() {
+  const colors = useThemeColors();
   const { t } = useTranslation();
   const router = useRouter();
   const { me, profile, loading, error, retry } = useMyProfile();
@@ -44,12 +44,12 @@ export default function ProfileScreen() {
       <View className="flex-row items-center justify-between px-5 pb-2 pt-3">
         <Text className="font-display text-3xl">{t('profile.title')}</Text>
         <Pressable onPress={() => router.push(routes.settings)} aria-label={t('settings.title')} hitSlop={8}>
-          <Settings size={26} color={MUTED} />
+          <Settings size={26} color={colors.muted} />
         </Pressable>
       </View>
       {loading ? (
         <View className="flex-1 items-center justify-center">
-          <ActivityIndicator color={BRAND} />
+          <ActivityIndicator color={colors.primary} />
         </View>
       ) : error || !me ? (
         <View className="flex-1 items-center justify-center gap-3 p-6">
@@ -100,18 +100,18 @@ export default function ProfileScreen() {
 
           <Card>
             <CardContent>
-              <SettingsRow icon={<Pencil size={22} color={BRAND} />} label={t('profile.editProfile')} onPress={() => router.push(routes.profileEdit)} />
+              <SettingsRow icon={<Pencil size={22} color={colors.primary} />} label={t('profile.editProfile')} onPress={() => router.push(routes.profileEdit)} />
               <Separator />
-              <SettingsRow icon={<Eye size={22} color={BRAND} />} label={t('profile.preview.title')} onPress={() => router.push(routes.profilePreview)} />
+              <SettingsRow icon={<Eye size={22} color={colors.primary} />} label={t('profile.preview.title')} onPress={() => router.push(routes.profilePreview)} />
               <Separator />
               <SettingsRow
-                icon={<BadgeCheck size={22} color={BRAND} />}
+                icon={<BadgeCheck size={22} color={colors.primary} />}
                 label={t('verification.title')}
                 onPress={() => router.push(routes.verification)}
               />
               <Separator />
               <SettingsRow
-                icon={<SlidersHorizontal size={22} color={BRAND} />}
+                icon={<SlidersHorizontal size={22} color={colors.primary} />}
                 label={t('profile.discovery.title')}
                 onPress={() => router.push(routes.discoverySettings)}
               />

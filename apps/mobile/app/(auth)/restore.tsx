@@ -9,12 +9,14 @@ import { Text } from '@/components/ui/text';
 import { useRestoreAccount } from '@/features/auth';
 import { errorMessage } from '@/lib/graphql';
 import { routes } from '@/lib/routes';
+import { useThemeColors } from '@/lib/theme';
 
 /**
  * ACC-62: sign-in hit a deleted account within its 30 days. Restoring signs in with the token
  * from the error; the root layout then routes to onboarding or the tabs.
  */
 export default function RestoreScreen() {
+  const colors = useThemeColors();
   const { t } = useTranslation();
   const router = useRouter();
   const { purgeAt, restoreToken } = useLocalSearchParams<{ purgeAt: string; restoreToken: string }>();
@@ -35,7 +37,7 @@ export default function RestoreScreen() {
     <SafeAreaView className="flex-1 bg-background">
       <View className="flex-1 items-center justify-center gap-4 px-8">
         <View className="size-20 items-center justify-center rounded-full bg-accent">
-          <RotateCcw size={40} color="#6A35F0" />
+          <RotateCcw size={40} color={colors.primary} />
         </View>
         <Text className="text-center font-display text-2xl">{t('auth.restore.title')}</Text>
         <Text className="text-center text-muted-foreground">

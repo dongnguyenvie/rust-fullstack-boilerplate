@@ -7,17 +7,17 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Text } from '@/components/ui/text';
 import { ignoreError } from '@/lib/observability';
+import { useThemeColors } from '@/lib/theme';
 
-const BRAND = '#7C4DFF';
-const MUTED = '#7A718B';
 const DISMISS_KEY = 'hf.videoCallBanner.dismissed.';
 
 /** CHA-100: my switch, as a line of the chat header menu. */
 export function VideoCallsSwitch({ enabled, onChange }: { enabled: boolean; onChange: (enabled: boolean) => void }) {
+  const colors = useThemeColors();
   const { t } = useTranslation();
   return (
     <Pressable className="flex-row items-center gap-3 rounded-md px-3 py-4 active:bg-accent" onPress={() => onChange(!enabled)}>
-      <Video size={22} color={BRAND} />
+      <Video size={22} color={colors.primary} />
       <View className="flex-1">
         <Text className="text-base font-semibold">{t('calls.settings.title')}</Text>
         <Text className="text-sm text-muted-foreground">{t('calls.settings.hint')}</Text>
@@ -42,6 +42,7 @@ export function VideoCallBanner({
   visible: boolean;
   onTurnOn: () => void;
 }) {
+  const colors = useThemeColors();
   const { t } = useTranslation();
   const [dismissed, setDismissed] = useState<boolean | null>(null);
 
@@ -64,7 +65,7 @@ export function VideoCallBanner({
 
   return (
     <View className="flex-row items-center gap-3 border-b border-border bg-muted/60 px-4 py-2.5">
-      <Video size={20} color={BRAND} />
+      <Video size={20} color={colors.primary} />
       <Text className="flex-1 text-sm font-semibold" numberOfLines={2}>
         {t('calls.banner.body', { name })}
       </Text>
@@ -72,7 +73,7 @@ export function VideoCallBanner({
         <Text>{t('calls.banner.turnOn')}</Text>
       </Button>
       <Pressable className="size-8 items-center justify-center" onPress={dismiss} hitSlop={8} aria-label={t('calls.banner.dismiss')}>
-        <X size={18} color={MUTED} />
+        <X size={18} color={colors.muted} />
       </Pressable>
     </View>
   );

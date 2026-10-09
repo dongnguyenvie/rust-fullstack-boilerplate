@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
 import { ProfileDetails } from '@/features/profile-card';
+import { useThemeColors } from '@/lib/theme';
 import type { LikeAction, LikeCard } from './use-likes-you';
 
 /** A Gold member opens a liker (MAT-28): the full profile with pass and like at the bottom. */
@@ -16,18 +17,19 @@ export function LikeProfileSheet({
   onClose: () => void;
   onSwipe: (card: LikeCard, action: LikeAction) => void;
 }) {
+  const colors = useThemeColors();
   const { t } = useTranslation();
   return (
     <Modal visible={card !== null} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <SafeAreaView className="flex-1 bg-background" edges={['bottom']}>
         <ScrollView contentContainerClassName="pb-36">{card ? <ProfileDetails profile={card.profile} /> : null}</ScrollView>
         <Pressable
-          className="absolute right-4 top-4 size-10 items-center justify-center rounded-full bg-white shadow shadow-black/30"
+          className="absolute right-4 top-4 size-10 items-center justify-center rounded-full bg-card shadow shadow-black/30"
           onPress={onClose}
           aria-label={t('common.close')}
           hitSlop={8}
         >
-          <ChevronDown size={22} color="#1B1530" />
+          <ChevronDown size={22} color={colors.ink} />
         </Pressable>
         {card ? (
           <View className="absolute inset-x-0 bottom-10 flex-row items-center justify-center gap-8">

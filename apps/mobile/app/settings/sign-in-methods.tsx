@@ -11,11 +11,12 @@ import type { AuthProvider } from '@/graphql/graphql';
 import { SettingsRow, SettingsSection, useIdentities, useSettingsMe } from '@/features/settings';
 import { errorMessage } from '@/lib/graphql';
 import { routes } from '@/lib/routes';
+import { useThemeColors } from '@/lib/theme';
 
-const BRAND = '#6A35F0';
 
 /** ACC-20..22: linked methods with unlink (one must remain), plus linking the missing Google / Apple / Facebook. */
 export default function SignInMethodsScreen() {
+  const colors = useThemeColors();
   const { t } = useTranslation();
   const router = useRouter();
   const { identities, loading } = useSettingsMe();
@@ -46,7 +47,7 @@ export default function SignInMethodsScreen() {
     if (ok) await handle(await unlink(id));
   }
 
-  if (loading) return <ActivityIndicator className="mt-10" color={BRAND} />;
+  if (loading) return <ActivityIndicator className="mt-10" color={colors.primary} />;
 
   return (
     <ScrollView contentInsetAdjustmentBehavior="automatic" className="bg-background" contentContainerClassName="gap-6 p-5">
@@ -58,7 +59,7 @@ export default function SignInMethodsScreen() {
               value={identity.provider === 'PHONE' ? identity.phone : identity.email}
               trailing={
                 pending === identity.id ? (
-                  <ActivityIndicator color={BRAND} />
+                  <ActivityIndicator color={colors.primary} />
                 ) : (
                   <Button variant="ghost" size="sm" onPress={() => confirmUnlink(identity.id, identity.provider)}>
                     <Text className="text-pass">{t('settings.methods.unlink')}</Text>
@@ -81,7 +82,7 @@ export default function SignInMethodsScreen() {
                 setError(null);
                 await handle(await linkGoogle());
               }}
-              trailing={pending === 'GOOGLE' ? <ActivityIndicator color={BRAND} /> : undefined}
+              trailing={pending === 'GOOGLE' ? <ActivityIndicator color={colors.primary} /> : undefined}
             />
           ) : null}
           {apple && !has('APPLE') ? (
@@ -91,7 +92,7 @@ export default function SignInMethodsScreen() {
                 setError(null);
                 await handle(await linkApple());
               }}
-              trailing={pending === 'APPLE' ? <ActivityIndicator color={BRAND} /> : undefined}
+              trailing={pending === 'APPLE' ? <ActivityIndicator color={colors.primary} /> : undefined}
             />
           ) : null}
           {isFacebookAvailable() && !has('FACEBOOK') ? (
@@ -101,7 +102,7 @@ export default function SignInMethodsScreen() {
                 setError(null);
                 await handle(await linkFacebook());
               }}
-              trailing={pending === 'FACEBOOK' ? <ActivityIndicator color={BRAND} /> : undefined}
+              trailing={pending === 'FACEBOOK' ? <ActivityIndicator color={colors.primary} /> : undefined}
             />
           ) : null}
         </SettingsSection>

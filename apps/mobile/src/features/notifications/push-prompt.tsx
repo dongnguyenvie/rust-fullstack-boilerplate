@@ -4,18 +4,19 @@ import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
+import { useThemeColors } from '@/lib/theme';
 
-const BRAND = '#7444C0';
 
 /** NTF-11: the soft pre-prompt that explains push before the OS asks. */
 export function PushPrompt({ open, onAllow, onSkip }: { open: boolean; onAllow: () => void; onSkip: () => void }) {
+  const colors = useThemeColors();
   const { t } = useTranslation();
   return (
     <Modal visible={open} animationType="slide" presentationStyle="fullScreen" onRequestClose={onSkip}>
       <SafeAreaView className="flex-1 bg-background px-6">
         <View className="flex-1 items-center justify-center gap-5">
-          <View className="size-24 items-center justify-center rounded-full bg-brand/10">
-            <Bell size={48} color={BRAND} />
+          <View className="size-24 items-center justify-center rounded-full bg-accent">
+            <Bell size={48} color={colors.primary} />
           </View>
           <Text className="text-center text-3xl font-extrabold">{t('notifications.prompt.title')}</Text>
           <Text className="text-center text-muted-foreground">{t('notifications.prompt.body')}</Text>

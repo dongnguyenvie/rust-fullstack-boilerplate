@@ -11,11 +11,10 @@ import { openLegal } from '@/features/legal';
 import type { ReportReason } from '@/graphql/graphql';
 
 import { errorMessage } from '@/lib/graphql';
+import { useThemeColors } from '@/lib/theme';
 import { DETAILS_MAX, REPORT_REASONS } from './reasons';
 import { useReportUser, type SafetyTarget } from './use-safety';
 
-const BRAND = '#7444C0';
-const MUTED = '#757E90';
 
 type Step = 'reason' | 'details' | 'done';
 
@@ -33,6 +32,7 @@ export function ReportSheet({
   onClose: () => void;
   onReported: (target: SafetyTarget) => void;
 }) {
+  const colors = useThemeColors();
   const { t } = useTranslation();
   const { report, fetching } = useReportUser();
   const [step, setStep] = useState<Step>('reason');
@@ -83,7 +83,7 @@ export function ReportSheet({
             role="button"
           >
             <Text className="flex-1 text-base">{t(`safety.reasons.${key}`)}</Text>
-            <ChevronRight size={18} color={MUTED} />
+            <ChevronRight size={18} color={colors.muted} />
           </Pressable>
         ))}
         <Pressable
@@ -95,7 +95,7 @@ export function ReportSheet({
           }}
           role="link"
         >
-          <Text className="text-sm text-brand underline">{t('safety.guidelines')}</Text>
+          <Text className="text-sm text-primary underline">{t('safety.guidelines')}</Text>
         </Pressable>
       </ScrollView>
     );
@@ -129,7 +129,7 @@ export function ReportSheet({
   } else {
     body = (
       <View className="flex-1 items-center justify-center gap-4 px-8">
-        <CircleCheckBig size={56} color={BRAND} />
+        <CircleCheckBig size={56} color={colors.primary} />
         <Text className="text-center text-2xl font-bold">{t('safety.report.doneTitle')}</Text>
         <Text className="text-center text-muted-foreground">{t('safety.report.doneBody', { name })}</Text>
         <Button className="mt-4 self-stretch" onPress={close}>
@@ -145,14 +145,14 @@ export function ReportSheet({
         <View className="h-14 flex-row items-center justify-between px-3">
           {step === 'details' ? (
             <Pressable className="size-10 items-center justify-center" onPress={() => setStep('reason')} hitSlop={8} aria-label={t('common.back')} disabled={fetching}>
-              <ChevronLeft size={26} color={BRAND} />
+              <ChevronLeft size={26} color={colors.primary} />
             </Pressable>
           ) : (
             <View className="size-10" />
           )}
           {step !== 'done' ? (
             <Pressable className="size-10 items-center justify-center" onPress={close} hitSlop={8} aria-label={t('common.close')} disabled={fetching}>
-              <X size={22} color="#363636" />
+              <X size={22} color={colors.ink} />
             </Pressable>
           ) : null}
         </View>

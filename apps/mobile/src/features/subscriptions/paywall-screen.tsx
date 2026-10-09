@@ -9,8 +9,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { openLegal } from '@/features/auth';
-import { usePalette } from '@/features/profile-card';
 import { track } from '@/lib/observability';
+import { useThemeColors } from '@/lib/theme';
 import { purchaseStore, usePurchaseState } from './purchase-store';
 import type { PaywallEntry } from './use-upsell-view';
 import { usePaywall, type PaywallOption, type Tier } from './use-paywall';
@@ -54,8 +54,7 @@ function TierCard({ tier, selected, onPress }: { tier: Tier; selected: boolean; 
 export function PaywallScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const palette = usePalette();
-  const BRAND = palette.accent;
+  const colors = useThemeColors();
   const params = useLocalSearchParams<{ entry?: string; tier?: string }>();
   const entry = (params.entry ?? 'settings') as PaywallEntry;
   const [tier, setTier] = useState<Tier>(params.tier === 'PLATINUM' ? 'PLATINUM' : params.tier === 'GOLD' ? 'GOLD' : 'PLUS');
@@ -89,7 +88,7 @@ export function PaywallScreen() {
     <SafeAreaView className="flex-1 bg-background">
       <View className="flex-row justify-end px-4 pt-2">
         <Pressable onPress={() => router.back()} hitSlop={12} aria-label={t('common.close')} className="size-9 items-center justify-center">
-          <X size={24} color={BRAND} />
+          <X size={24} color={colors.primary} />
         </Pressable>
       </View>
       <ScrollView contentContainerClassName="gap-5 px-6 pb-6">
@@ -111,7 +110,7 @@ export function PaywallScreen() {
           {tier !== 'PLUS' ? <Text className="text-sm text-muted-foreground">{t(tier === 'GOLD' ? 'subscriptions.includesPlus' : 'subscriptions.includesGold')}</Text> : null}
         </View>
 
-        {status === 'loading' ? <ActivityIndicator color={BRAND} /> : null}
+        {status === 'loading' ? <ActivityIndicator color={colors.primary} /> : null}
         {status === 'error' ? (
           <View className="items-center gap-2">
             <Text className="text-center text-muted-foreground">{t('subscriptions.pricesUnavailable')}</Text>

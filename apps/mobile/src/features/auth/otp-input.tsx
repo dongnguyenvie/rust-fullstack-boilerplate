@@ -1,6 +1,7 @@
 import { useRef, useState, type ComponentRef } from 'react';
 import { Platform, Pressable, TextInput, View } from 'react-native';
 import { Text } from '@/components/ui/text';
+import { useThemeColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
 /** Six large digit boxes over one hidden input, so SMS / e-mail autofill and paste keep working. */
@@ -19,6 +20,7 @@ export function OtpInput({
 }) {
   const ref = useRef<ComponentRef<typeof TextInput>>(null);
   const [focused, setFocused] = useState(false);
+  const colors = useThemeColors();
   const active = Math.min(value.length, length - 1);
 
   return (
@@ -29,8 +31,8 @@ export function OtpInput({
           return (
             <View
               key={i}
-              className={cn('h-[58px] w-12 items-center justify-center rounded-md border-[1.5px] border-input bg-card', current && 'border-plum-500')}
-              style={current ? { shadowColor: '#7C4DFF', shadowOpacity: 0.25, shadowRadius: 4, shadowOffset: { width: 0, height: 0 } } : undefined}
+              className={cn('h-[58px] w-12 items-center justify-center rounded-md border-[1.5px] border-input bg-card', current && 'border-primary')}
+              style={current ? { shadowColor: colors.primary, shadowOpacity: 0.25, shadowRadius: 4, shadowOffset: { width: 0, height: 0 } } : undefined}
             >
               <Text className="text-2xl font-extrabold">{value[i] ?? ''}</Text>
             </View>

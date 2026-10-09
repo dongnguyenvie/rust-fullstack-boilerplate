@@ -44,7 +44,7 @@ export default function WelcomeScreen() {
           ) : null}
           {googleAvailable ? (
             <Button variant="outline" className="h-[50px]" disabled={pending !== null} onPress={signInWithGoogle}>
-              {pending === 'google' ? <ActivityIndicator color="#6A35F0" /> : <Text className="text-lg font-extrabold text-primary">G</Text>}
+              {pending === 'google' ? <ActivityIndicator color={colors.primary} /> : <Text className="text-lg font-extrabold text-primary">G</Text>}
               <Text>{t('auth.welcome.google')}</Text>
             </Button>
           ) : null}

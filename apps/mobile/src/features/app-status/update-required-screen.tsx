@@ -4,16 +4,18 @@ import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
+import { useThemeColors } from '@/lib/theme';
 import { openStore } from './open-store';
 
 /** APP-22: blocking, nothing else is reachable until the member updates. */
 export function UpdateRequiredScreen({ storeUrl }: { storeUrl: string | null }) {
+  const colors = useThemeColors();
   const { t } = useTranslation();
   return (
     <SafeAreaView className="flex-1 bg-background">
       <View className="flex-1 items-center justify-center gap-4 px-8">
-        <View className="size-20 items-center justify-center rounded-full bg-brand/10">
-          <Download size={36} color="#7444C0" />
+        <View className="size-20 items-center justify-center rounded-full bg-accent">
+          <Download size={36} color={colors.primary} />
         </View>
         <Text className="text-center text-2xl font-extrabold">{t('appStatus.update.title')}</Text>
         <Text className="text-center text-muted-foreground">{t('appStatus.update.body')}</Text>

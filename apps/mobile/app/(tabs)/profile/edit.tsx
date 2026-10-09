@@ -26,8 +26,8 @@ import {
 } from '@/features/profile';
 import { cn } from '@/lib/utils';
 import { routes } from '@/lib/routes';
+import { useThemeColors } from '@/lib/theme';
 
-const BRAND = '#6A35F0';
 const LOOKING_FOR: LookingFor[] = ['LONG_TERM', 'SHORT_TERM', 'NEW_FRIENDS', 'NOT_SURE'];
 
 type Form = {
@@ -111,6 +111,7 @@ function FormSection({ title, children }: { title: string; children: React.React
 }
 
 export default function EditProfileScreen() {
+  const colors = useThemeColors();
   const { t } = useTranslation();
   const router = useRouter();
   const { profile, loading, retry } = useMyProfile();
@@ -137,7 +138,7 @@ export default function EditProfileScreen() {
   if (loading || !form || !saved) {
     return (
       <View className="flex-1 items-center justify-center bg-background">
-        <ActivityIndicator color={BRAND} />
+        <ActivityIndicator color={colors.primary} />
       </View>
     );
   }

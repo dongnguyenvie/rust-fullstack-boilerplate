@@ -2,9 +2,9 @@ import { ChevronRight } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { Text } from '@/components/ui/text';
+import { useThemeColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
-const MUTED = '#7A718B';
 
 /** A tappable settings line: optional icon, label, optional value on the right, chevron unless `trailing` replaces it. */
 export function SettingsRow({
@@ -22,6 +22,7 @@ export function SettingsRow({
   trailing?: ReactNode;
   destructive?: boolean;
 }) {
+  const colors = useThemeColors();
   return (
     <Pressable className="min-h-12 flex-row items-center gap-3 py-2 active:opacity-70" onPress={onPress} disabled={!onPress} role={onPress ? 'button' : undefined}>
       {icon}
@@ -31,7 +32,7 @@ export function SettingsRow({
           {value}
         </Text>
       ) : null}
-      {trailing ?? (onPress && !destructive ? <ChevronRight size={18} color={MUTED} /> : null)}
+      {trailing ?? (onPress && !destructive ? <ChevronRight size={18} color={colors.muted} /> : null)}
     </Pressable>
   );
 }

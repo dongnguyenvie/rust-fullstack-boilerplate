@@ -17,13 +17,13 @@ import {
   type LikeAction,
   type LikeCard,
 } from '@/features/matches';
+import { GOLD } from '@/features/profile-card';
 import { errorMessage } from '@/lib/graphql';
-
-const BRAND = '#7C4DFF';
-const GOLD = '#F5B83D';
+import { useThemeColors } from '@/lib/theme';
 
 /** Likes you (MAT-25..29): blurred tiles and the Gold pitch, or real cards for Gold. */
 export default function LikesYouScreen() {
+  const colors = useThemeColors();
   const { t } = useTranslation();
   const toast = useToast();
   const likes = useLikesYou();
@@ -65,7 +65,7 @@ export default function LikesYouScreen() {
     body = (
       <View className="flex-1 items-center justify-center gap-3 px-8">
         <View className="size-24 items-center justify-center rounded-full bg-accent">
-          <Heart size={44} color={BRAND} />
+          <Heart size={44} color={colors.primary} />
         </View>
         <Text className="text-center text-2xl font-extrabold">{t('matches.likes.emptyTitle')}</Text>
         <Text className="text-center text-muted-foreground">{t('matches.likes.emptyBody')}</Text>
@@ -84,7 +84,7 @@ export default function LikesYouScreen() {
         renderItem={({ item }) => <LikerTile card={item} onPress={() => setOpened(item)} />}
         onEndReached={() => void likes.loadMore()}
         onEndReachedThreshold={0.5}
-        refreshControl={<RefreshControl refreshing={likes.refreshing} onRefresh={() => void likes.refresh()} tintColor={BRAND} />}
+        refreshControl={<RefreshControl refreshing={likes.refreshing} onRefresh={() => void likes.refresh()} tintColor={colors.primary} />}
       />
     );
   } else {

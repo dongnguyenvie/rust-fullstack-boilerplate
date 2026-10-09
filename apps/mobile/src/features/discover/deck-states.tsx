@@ -10,8 +10,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { useUpdateLocation } from '@/features/onboarding';
 import { routes } from '@/lib/routes';
+import { useThemeColors } from '@/lib/theme';
 
-const BRAND = '#7C4DFF';
 
 function StateView({ icon, title, body, children }: { icon: ReactNode; title: string; body?: string; children?: ReactNode }) {
   return (
@@ -39,10 +39,11 @@ export function DeckSkeleton() {
 
 /** DIS-23: nobody left, even after widening. */
 export function DeckExhausted({ onRetry }: { onRetry: () => void }) {
+  const colors = useThemeColors();
   const { t } = useTranslation();
   const router = useRouter();
   return (
-    <StateView icon={<SearchX size={44} color={BRAND} />} title={t('discover.exhausted.title')} body={t('discover.exhausted.body')}>
+    <StateView icon={<SearchX size={44} color={colors.primary} />} title={t('discover.exhausted.title')} body={t('discover.exhausted.body')}>
       <Button onPress={() => router.push(routes.discoverySettings)}>
         <Text>{t('discover.exhausted.settings')}</Text>
       </Button>
@@ -55,10 +56,11 @@ export function DeckExhausted({ onRetry }: { onRetry: () => void }) {
 
 /** PRO-61: a paused member gets an empty deck. */
 export function DeckPaused() {
+  const colors = useThemeColors();
   const { t } = useTranslation();
   const router = useRouter();
   return (
-    <StateView icon={<PauseCircle size={44} color={BRAND} />} title={t('discover.paused.title')} body={t('discover.paused.body')}>
+    <StateView icon={<PauseCircle size={44} color={colors.primary} />} title={t('discover.paused.title')} body={t('discover.paused.body')}>
       <Button onPress={() => router.push(routes.profile)}>
         <Text>{t('discover.paused.open')}</Text>
       </Button>
@@ -67,9 +69,10 @@ export function DeckPaused() {
 }
 
 export function DeckError({ message, onRetry }: { message: string; onRetry: () => void }) {
+  const colors = useThemeColors();
   const { t } = useTranslation();
   return (
-    <StateView icon={<WifiOff size={44} color={BRAND} />} title={t('discover.error.title')} body={message}>
+    <StateView icon={<WifiOff size={44} color={colors.primary} />} title={t('discover.error.title')} body={message}>
       <Button variant="outline" onPress={onRetry}>
         <Text>{t('common.retry')}</Text>
       </Button>
@@ -90,6 +93,7 @@ async function readPermission(): Promise<Permission> {
  * once refused), send the position, then reload the deck.
  */
 export function DeckLocationRequired({ onSaved }: { onSaved: () => void }) {
+  const colors = useThemeColors();
   const { t } = useTranslation();
   const [permission, setPermission] = useState<Permission>('unknown');
   const [error, setError] = useState<string | null>(null);
@@ -131,7 +135,7 @@ export function DeckLocationRequired({ onSaved }: { onSaved: () => void }) {
   }
 
   return (
-    <StateView icon={<MapPin size={44} color={BRAND} />} title={t('discover.location.title')} body={t('discover.location.body')}>
+    <StateView icon={<MapPin size={44} color={colors.primary} />} title={t('discover.location.title')} body={t('discover.location.body')}>
       {permission === 'blocked' ? <Text className="text-center font-semibold text-pass">{t('discover.location.denied')}</Text> : null}
       {error ? <Text className="text-center text-pass">{error}</Text> : null}
       <Button onPress={share} disabled={permission === 'unknown' || locating}>

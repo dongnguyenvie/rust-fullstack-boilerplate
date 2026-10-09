@@ -10,11 +10,12 @@ import type { Gender, UpdateDiscoverySettingsInput } from '@/graphql/graphql';
 import { ChoiceRow, GENDERS } from '@/features/onboarding';
 import { RangeSlider, useDiscoverySettings } from '@/features/profile';
 import { errorMessage } from '@/lib/graphql';
+import { useThemeColors } from '@/lib/theme';
 
-const BRAND = '#6A35F0';
 
 /** PRO-50..56: every committed change is saved at once and applies to the next deck request. */
 export default function DiscoverySettingsScreen() {
+  const colors = useThemeColors();
   const { t } = useTranslation();
   const { settings, loading, error, retry, save } = useDiscoverySettings();
   const [distance, setDistance] = useState<number>(DISCOVERY_LIMITS.maxDistanceDefaultKm);
@@ -34,7 +35,7 @@ export default function DiscoverySettingsScreen() {
   if (loading) {
     return (
       <View className="flex-1 items-center justify-center bg-background">
-        <ActivityIndicator color={BRAND} />
+        <ActivityIndicator color={colors.primary} />
       </View>
     );
   }

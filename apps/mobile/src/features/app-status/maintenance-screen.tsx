@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
+import { useThemeColors } from '@/lib/theme';
 import type { Maintenance } from './app-status-store';
 
 /** The admin's message in the current language, falling back to the other one, then to ours. */
@@ -22,6 +23,7 @@ export function MaintenanceScreen({
   retrying: boolean;
   onRetry: () => void;
 }) {
+  const colors = useThemeColors();
   const { t, i18n } = useTranslation();
   const endsAt = maintenance.endsAt ? new Date(maintenance.endsAt) : null;
   const until =
@@ -32,8 +34,8 @@ export function MaintenanceScreen({
   return (
     <SafeAreaView className="flex-1 bg-background">
       <View className="flex-1 items-center justify-center gap-4 px-8">
-        <View className="size-20 items-center justify-center rounded-full bg-brand/10">
-          <Wrench size={36} color="#7444C0" />
+        <View className="size-20 items-center justify-center rounded-full bg-accent">
+          <Wrench size={36} color={colors.primary} />
         </View>
         <Text className="text-center text-2xl font-extrabold">{t('appStatus.maintenance.title')}</Text>
         <Text className="text-center text-muted-foreground">{pickMessage(maintenance, i18n.language) ?? t('appStatus.maintenance.body')}</Text>
@@ -41,7 +43,7 @@ export function MaintenanceScreen({
       </View>
       <View className="px-6 pb-6">
         <Button size="lg" variant="outline" disabled={retrying} onPress={onRetry}>
-          {retrying ? <ActivityIndicator color="#7444C0" /> : null}
+          {retrying ? <ActivityIndicator color={colors.primary} /> : null}
           <Text>{t('common.retry')}</Text>
         </Button>
       </View>

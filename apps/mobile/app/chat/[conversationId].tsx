@@ -31,6 +31,7 @@ import { ProfileSheet, usePalette } from '@/features/profile-card';
 import { SafetyMenu, useSafetyFlow } from '@/features/safety';
 import { errorMessage } from '@/lib/graphql';
 import { routes } from '@/lib/routes';
+import { useThemeColors } from '@/lib/theme';
 
 function sameDay(a: string, b: string) {
   return new Date(a).toDateString() === new Date(b).toDateString();
@@ -51,7 +52,7 @@ export default function ConversationScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const palette = usePalette();
-  const BRAND = palette.accent;
+  const colors = useThemeColors();
   const toast = useToast();
   const { conversationId } = useLocalSearchParams<{ conversationId: string }>();
   const showError = (code: string) => toast.show(errorMessage(t, 'chat', { code }));
@@ -123,7 +124,7 @@ export default function ConversationScreen() {
             hitSlop={6}
             aria-label={t('calls.start', { name })}
           >
-            {call.starting ? <ActivityIndicator color={BRAND} /> : <Video size={18} color={palette.ink2} />}
+            {call.starting ? <ActivityIndicator color={colors.primary} /> : <Video size={18} color={palette.ink2} />}
           </Pressable>
         ) : null}
         <Pressable
@@ -133,7 +134,7 @@ export default function ConversationScreen() {
           hitSlop={6}
           aria-label={t('safety.menu.open')}
         >
-          {safety.busy ? <ActivityIndicator color={BRAND} /> : <EllipsisVertical size={20} color={palette.ink2} />}
+          {safety.busy ? <ActivityIndicator color={colors.primary} /> : <EllipsisVertical size={20} color={palette.ink2} />}
         </Pressable>
       </View>
 
@@ -147,13 +148,13 @@ export default function ConversationScreen() {
       <KeyboardAvoidingView behavior="padding" className="flex-1">
         {chat.status === 'loading' ? (
           <View className="flex-1 items-center justify-center">
-            <ActivityIndicator color={BRAND} />
+            <ActivityIndicator color={colors.primary} />
           </View>
         ) : chat.status === 'error' ? (
           <View className="flex-1 items-center justify-center gap-3 px-8">
             <Text className="text-center text-muted-foreground">{t('chat.messagesError')}</Text>
             <Button variant="outline" size="sm" onPress={() => void chat.reload()}>
-              <RefreshCw size={16} color={BRAND} />
+              <RefreshCw size={16} color={colors.primary} />
               <Text>{t('common.retry')}</Text>
             </Button>
           </View>
@@ -168,7 +169,7 @@ export default function ConversationScreen() {
             onEndReached={() => void chat.loadOlder()}
             onEndReachedThreshold={0.4}
             ListHeaderComponent={chat.otherTyping ? <TypingDots /> : undefined}
-            ListFooterComponent={chat.loadingOlder ? <ActivityIndicator className="py-3" color={BRAND} /> : undefined}
+            ListFooterComponent={chat.loadingOlder ? <ActivityIndicator className="py-3" color={colors.primary} /> : undefined}
             ListEmptyComponent={
               <View className="items-center gap-3 px-8 py-16">
                 <Avatar url={other?.photos[0]?.url} size={96} />

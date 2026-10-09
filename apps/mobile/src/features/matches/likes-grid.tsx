@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { nameAge } from '@/features/profile-card';
+import { useThemeColors } from '@/lib/theme';
 import type { LikeCard, LikePreview } from './use-likes-you';
 
 /** Two columns, portrait tiles. */
@@ -12,6 +13,7 @@ const TILE = 'aspect-[3/4] w-[48%] overflow-hidden rounded-card bg-muted';
 
 /** MAT-27: a server-blurred image only; a liker without an approved photo is a plain tile. */
 export function BlurredTile({ preview, onPress }: { preview: LikePreview; onPress: () => void }) {
+  const colors = useThemeColors();
   const { t } = useTranslation();
   return (
     <Pressable className={TILE} onPress={onPress} aria-label={t('matches.likes.hidden')}>
@@ -19,7 +21,7 @@ export function BlurredTile({ preview, onPress }: { preview: LikePreview; onPres
         <Image source={{ uri: preview.imageUrl }} style={{ width: '100%', height: '100%' }} contentFit="cover" />
       ) : (
         <View className="flex-1 items-center justify-center bg-accent">
-          <User size={40} color="#7C4DFF" />
+          <User size={40} color={colors.primary} />
         </View>
       )}
       <View className="absolute inset-0 items-center justify-center">
@@ -31,6 +33,7 @@ export function BlurredTile({ preview, onPress }: { preview: LikePreview; onPres
 
 /** MAT-28: a Gold member sees who it is; super likes carry a star. */
 export function LikerTile({ card, onPress }: { card: LikeCard; onPress: () => void }) {
+  const colors = useThemeColors();
   const { t } = useTranslation();
   const photo = card.profile.photos[0]?.url;
   return (
@@ -39,7 +42,7 @@ export function LikerTile({ card, onPress }: { card: LikeCard; onPress: () => vo
         <Image source={{ uri: photo }} style={{ width: '100%', height: '100%' }} contentFit="cover" transition={150} />
       ) : (
         <View className="flex-1 items-center justify-center bg-accent">
-          <User size={40} color="#7C4DFF" />
+          <User size={40} color={colors.primary} />
         </View>
       )}
       <View className="absolute inset-x-0 bottom-0 bg-black/40 px-3 py-2">

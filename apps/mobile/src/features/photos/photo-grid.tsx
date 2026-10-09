@@ -12,8 +12,8 @@ import { cn } from '@/lib/utils';
 import { pickPhotos, type PhotoSource } from './prepare';
 import { PHOTOS_MAX, type PhotoGridState, type PhotoUpload } from './use-photo-grid';
 import { reportError } from '@/lib/observability';
+import { useThemeColors } from '@/lib/theme';
 
-const BRAND = '#7444C0';
 const TILE = 'overflow-hidden rounded-md';
 /** Size of a tile in the wrapping grid; the profile's sortable grid passes its own. */
 const GRID_TILE = 'aspect-[2/3] w-[31.5%]';
@@ -24,14 +24,15 @@ export function photoErrorMessage(t: TFunction, code: string) {
 }
 
 function RemoveButton({ onPress, label }: { onPress: () => void; label: string }) {
+  const colors = useThemeColors();
   return (
     <Pressable
-      className="absolute right-1 top-1 size-7 items-center justify-center rounded-full bg-white shadow shadow-black/30"
+      className="absolute right-1 top-1 size-7 items-center justify-center rounded-full bg-card shadow shadow-black/30"
       onPress={onPress}
       aria-label={label}
       hitSlop={8}
     >
-      <X size={16} color="#363636" />
+      <X size={16} color={colors.ink} />
     </Pressable>
   );
 }
@@ -49,6 +50,7 @@ export function PhotoTile({
   onRemove: () => void;
   className?: string;
 }) {
+  const colors = useThemeColors();
   const { t } = useTranslation();
   return (
     <View className={cn(TILE, className)}>
@@ -64,13 +66,13 @@ export function PhotoTile({
         </View>
       ) : null}
       {main && photo.moderationStatus !== 'REJECTED' ? (
-        <View className="absolute left-1 top-1 rounded-full bg-brand px-2 py-0.5">
+        <View className="absolute left-1 top-1 rounded-full bg-primary px-2 py-0.5">
           <Text className="text-xs font-semibold text-white">{t('photos.main')}</Text>
         </View>
       ) : null}
       {removing ? (
         <View className="absolute inset-0 items-center justify-center bg-white/60">
-          <ActivityIndicator color={BRAND} />
+          <ActivityIndicator color={colors.primary} />
         </View>
       ) : (
         <RemoveButton onPress={onRemove} label={t('photos.remove')} />
@@ -105,7 +107,7 @@ export function UploadTile({
         </Pressable>
       ) : (
         <View className="absolute inset-x-2 bottom-2 h-1.5 overflow-hidden rounded-full bg-white/60">
-          <View className="h-full bg-brand" style={{ width: `${Math.round(upload.progress * 100)}%` }} />
+          <View className="h-full bg-primary" style={{ width: `${Math.round(upload.progress * 100)}%` }} />
         </View>
       )}
       {failed ? <RemoveButton onPress={onDiscard} label={t('photos.remove')} /> : null}
@@ -122,7 +124,7 @@ export function EmptyTile({ onPress, className = GRID_TILE }: { onPress?: () => 
       disabled={!onPress}
       aria-label={t('photos.add')}
     >
-      <View className="size-8 items-center justify-center rounded-full bg-brand">
+      <View className="size-8 items-center justify-center rounded-full bg-primary">
         <Plus size={20} color="#FFFFFF" />
       </View>
     </Pressable>

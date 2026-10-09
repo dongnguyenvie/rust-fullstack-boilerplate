@@ -32,13 +32,6 @@ module.exports = {
         superlike: '#3B82F6',
         boost: '#A855F7',
         gold: '#F5B83D',
-        // Legacy aliases kept so existing screens pick up the new palette.
-        brand: '#6A35F0',
-        'super-like': '#3B82F6',
-        gray: '#7A718B',
-        dark: '#1B1530',
-        white: '#FFFFFF',
-        black: '#000000',
       },
       borderRadius: { xl: '32px', lg: '16px', md: '14px', sm: '10px', card: '24px' },
       fontFamily: {

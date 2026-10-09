@@ -6,11 +6,12 @@ import { Text } from '@/components/ui/text';
 import { usePhotoGrid } from '@/features/photos';
 import { useCardPreview } from '@/features/profile';
 import { ProfileCard, ProfileSheet } from '@/features/profile-card';
+import { useThemeColors } from '@/lib/theme';
 
-const BRAND = '#6A35F0';
 
 /** PRO-40: my card exactly as the deck renders it (`myCardPreview`), with the full profile sheet behind it. */
 export default function ProfilePreviewScreen() {
+  const colors = useThemeColors();
   const { t } = useTranslation();
   const { card, loading, error, retry } = useCardPreview();
   const grid = usePhotoGrid();
@@ -19,7 +20,7 @@ export default function ProfilePreviewScreen() {
   if (loading) {
     return (
       <View className="flex-1 items-center justify-center bg-background">
-        <ActivityIndicator color={BRAND} />
+        <ActivityIndicator color={colors.primary} />
       </View>
     );
   }

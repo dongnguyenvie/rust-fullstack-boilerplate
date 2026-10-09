@@ -13,11 +13,12 @@ import { openLegal } from '@/features/legal';
 import { ReportableContactsQuery, useSafetyFlow } from '@/features/safety';
 import { SettingsRow, SettingsSection } from '@/features/settings';
 import { routes } from '@/lib/routes';
+import { useThemeColors } from '@/lib/theme';
 
-const BRAND = '#7444C0';
 
 /** Safety center (Profile → Settings): report someone I unmatched (SAF-13) and the Community Guidelines. */
 export default function SafetyCenterScreen() {
+  const colors = useThemeColors();
   const { t, i18n } = useTranslation();
   const router = useRouter();
   const toast = useToast();
@@ -35,13 +36,13 @@ export default function SafetyCenterScreen() {
   const date = (iso: string) => new Date(iso).toLocaleDateString(i18n.language, { day: 'numeric', month: 'short', year: 'numeric' });
 
   let list;
-  if (!contacts.data && contacts.fetching) list = <ActivityIndicator className="py-6" color={BRAND} />;
+  if (!contacts.data && contacts.fetching) list = <ActivityIndicator className="py-6" color={colors.primary} />;
   else if (!contacts.data) {
     list = (
       <View className="items-center gap-3 py-6">
         <Text className="text-center text-muted-foreground">{t('safety.center.error')}</Text>
         <Button variant="outline" size="sm" onPress={() => refetch({ requestPolicy: 'network-only' })}>
-          <RefreshCw size={16} color={BRAND} />
+          <RefreshCw size={16} color={colors.primary} />
           <Text>{t('common.retry')}</Text>
         </Button>
       </View>
@@ -80,7 +81,7 @@ export default function SafetyCenterScreen() {
         contentInsetAdjustmentBehavior="automatic"
         contentContainerClassName="gap-6 p-5 pb-12"
         refreshControl={
-          <RefreshControl refreshing={!!contacts.data && contacts.fetching} onRefresh={() => refetch({ requestPolicy: 'network-only' })} tintColor={BRAND} />
+          <RefreshControl refreshing={!!contacts.data && contacts.fetching} onRefresh={() => refetch({ requestPolicy: 'network-only' })} tintColor={colors.primary} />
         }
       >
         <SettingsSection title={t('safety.center.pastMatches')}>

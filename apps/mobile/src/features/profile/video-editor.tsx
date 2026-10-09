@@ -7,9 +7,9 @@ import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { LoopingVideo } from '@/features/profile-card';
 import { errorMessage } from '@/lib/graphql';
+import { useThemeColors } from '@/lib/theme';
 import { useProfileVideo } from './use-profile-media';
 
-const BRAND = '#6A35F0';
 
 
 /**
@@ -17,6 +17,7 @@ const BRAND = '#6A35F0';
  * Uploads and deletes apply at once, outside the form Save.
  */
 export function VideoEditor() {
+  const colors = useThemeColors();
   const { t } = useTranslation();
   const { video, loading, upload, removing, errorCode, pickAndUpload, remove } = useProfileVideo();
   const busy = upload !== null || removing;
@@ -34,7 +35,7 @@ export function VideoEditor() {
     if (ok) void remove();
   };
 
-  if (loading) return <ActivityIndicator color={BRAND} />;
+  if (loading) return <ActivityIndicator color={colors.primary} />;
 
   return (
     <View className="gap-3">
@@ -60,7 +61,7 @@ export function VideoEditor() {
           onPress={() => void pickAndUpload()}
           aria-label={t('profile.edit.video.add')}
         >
-          <Film size={28} color={BRAND} />
+          <Film size={28} color={colors.primary} />
           <Text className="font-semibold text-primary">{t('profile.edit.video.add')}</Text>
         </Pressable>
       )}
@@ -80,11 +81,11 @@ export function VideoEditor() {
       {video ? (
         <View className="flex-row gap-3">
           <Button variant="outline" className="flex-1" onPress={() => void pickAndUpload()} disabled={busy}>
-            <RefreshCw size={16} color={BRAND} />
+            <RefreshCw size={16} color={colors.primary} />
             <Text>{t('profile.edit.video.replace')}</Text>
           </Button>
           <Button variant="outline" className="flex-1" onPress={confirmDelete} disabled={busy}>
-            {removing ? <ActivityIndicator color={BRAND} /> : <Trash2 size={16} color={BRAND} />}
+            {removing ? <ActivityIndicator color={colors.primary} /> : <Trash2 size={16} color={colors.primary} />}
             <Text>{t('profile.edit.video.delete')}</Text>
           </Button>
         </View>

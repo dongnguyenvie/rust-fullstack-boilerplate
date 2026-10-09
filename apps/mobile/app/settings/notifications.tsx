@@ -7,12 +7,13 @@ import { Switch } from '@/components/ui/switch';
 import { Text } from '@/components/ui/text';
 import { useMarketingEmailOptIn, useNotificationPreferences, usePushPermission, type PreferenceKey } from '@/features/notifications';
 import { SettingsSection } from '@/features/settings';
+import { useThemeColors } from '@/lib/theme';
 
-const BRAND = '#6A35F0';
 const KEYS: PreferenceKey[] = ['newMatch', 'newMessage', 'superLike', 'accountUpdates'];
 
 /** NTF-11, NTF-13: per-type push toggles, with a way to the OS settings when push is off there; MKT-4: marketing email. */
 export default function NotificationSettingsScreen() {
+  const colors = useThemeColors();
   const { t } = useTranslation();
   const { preferences, loading, loadError, failed, toggle, reload } = useNotificationPreferences();
   const { permission, request } = usePushPermission();
@@ -23,7 +24,7 @@ export default function NotificationSettingsScreen() {
       {permission === 'denied' || permission === 'undetermined' ? (
         <View className="gap-3 rounded-lg border border-border bg-card p-4">
           <View className="flex-row items-center gap-3">
-            <BellOff size={22} color={BRAND} />
+            <BellOff size={22} color={colors.primary} />
             <Text className="flex-1 font-semibold">{t('notifications.settings.offTitle')}</Text>
           </View>
           <Text className="text-sm text-muted-foreground">
@@ -36,12 +37,12 @@ export default function NotificationSettingsScreen() {
       ) : null}
 
       {loading ? (
-        <ActivityIndicator color={BRAND} />
+        <ActivityIndicator color={colors.primary} />
       ) : loadError ? (
         <View className="items-center gap-3">
           <Text className="text-center text-muted-foreground">{t('notifications.settings.loadError')}</Text>
           <Button variant="outline" size="sm" onPress={reload}>
-            <RefreshCw size={16} color={BRAND} />
+            <RefreshCw size={16} color={colors.primary} />
             <Text>{t('common.retry')}</Text>
           </Button>
         </View>

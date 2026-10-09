@@ -9,12 +9,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import type { LocalImage } from '@/features/photos';
+import { SUPER_LIKE } from '@/features/profile-card';
 import type { VerificationPose } from '@/graphql/graphql';
 import { errorMessage } from '@/lib/graphql';
+import { useThemeColors } from '@/lib/theme';
 import { useMyVerification, useVerificationFlow } from './use-verification';
-
-const BRAND = '#7444C0';
-const BLUE = '#1D9BF0';
 
 type Phase = 'idle' | 'camera' | 'review' | 'sending';
 
@@ -23,6 +22,7 @@ type Phase = 'idle' | 'camera' | 'review' | 'sending';
  * shot (no gallery), then upload and submit. Shows the member's current state otherwise.
  */
 export function VerificationScreen() {
+  const colors = useThemeColors();
   const { t } = useTranslation();
   const { verification, loading, error, refetch } = useMyVerification();
   const flow = useVerificationFlow();
@@ -112,7 +112,7 @@ export function VerificationScreen() {
         {failure ? <Text className="text-center text-pass">{errorText(failure)}</Text> : null}
         {phase === 'sending' ? (
           <View className="items-center gap-2">
-            <ActivityIndicator color={BRAND} />
+            <ActivityIndicator color={colors.primary} />
             <Text className="text-sm text-muted-foreground">{t('verification.sending', { percent: Math.round(flow.progress * 100) })}</Text>
           </View>
         ) : (
@@ -133,7 +133,7 @@ export function VerificationScreen() {
     <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerClassName="gap-4 p-5">
       {loading ? (
         <View className="items-center py-10">
-          <ActivityIndicator color={BRAND} />
+          <ActivityIndicator color={colors.primary} />
         </View>
       ) : error || !verification ? (
         <View className="items-center gap-3 py-10">
@@ -144,13 +144,13 @@ export function VerificationScreen() {
         </View>
       ) : verification.badge ? (
         <View className="items-center gap-3 py-8">
-          <BadgeCheck size={64} color="#FFFFFF" fill={BLUE} />
+          <BadgeCheck size={64} color="#FFFFFF" fill={SUPER_LIKE} />
           <Text className="text-2xl font-extrabold">{t('verification.verified.title')}</Text>
           <Text className="text-center text-muted-foreground">{t('verification.verified.body')}</Text>
         </View>
       ) : verification.status === 'PENDING' ? (
         <View className="items-center gap-3 py-8">
-          <Clock size={56} color={BRAND} />
+          <Clock size={56} color={colors.primary} />
           <Text className="text-2xl font-extrabold">{t('verification.pending.title')}</Text>
           <Text className="text-center text-muted-foreground">{t('verification.pending.body')}</Text>
           <Button variant="outline" onPress={refetch}>

@@ -14,8 +14,8 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Text } from '@/components/ui/text';
+import { useThemeColors } from '@/lib/theme';
 
-const PASS = '#F43F5E';
 
 /**
  * CHA-94: the long-press menu of my own message (still unsendable), then the
@@ -30,6 +30,7 @@ export function UnsendMenu({
   onClose: () => void;
   onUnsend: (messageId: string) => void;
 }) {
+  const colors = useThemeColors();
   const { t } = useTranslation();
   const [confirming, setConfirming] = useState<string | null>(null);
   return (
@@ -42,7 +43,7 @@ export function UnsendMenu({
             onClose();
           }}
         >
-          <Undo2 size={22} color={PASS} />
+          <Undo2 size={22} color={colors.pass} />
           <Text className="text-base font-semibold text-pass">{t('chat.unsend.action')}</Text>
         </Pressable>
         <Pressable className="items-center rounded-md px-3 py-4 active:bg-accent" onPress={onClose}>

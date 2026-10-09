@@ -14,11 +14,12 @@ import { errorMessage } from '@/lib/graphql';
 import { ContactBlocksQuery } from './contacts.graphql';
 import { loadContacts, requestContactsAccess, useSyncContactBlocks } from './use-contact-blocks';
 import { reportError } from '@/lib/observability';
+import { useThemeColors } from '@/lib/theme';
 
-const BRAND = '#7444C0';
 
 /** Settings → Safety → Block contacts (SAF-47..57): summary first, picker on demand. */
 export function ContactBlocksScreen() {
+  const colors = useThemeColors();
   const { t, i18n } = useTranslation();
   const toast = useToast();
   const dialog = useDialog();
@@ -157,7 +158,7 @@ export function ContactBlocksScreen() {
         </SettingsSection>
         <SettingsSection>
           {summary.fetching && !info ? (
-            <ActivityIndicator className="py-4" color={BRAND} />
+            <ActivityIndicator className="py-4" color={colors.primary} />
           ) : (
             <View className="gap-1 py-3">
               <Text className="text-base font-semibold">{t('safety.contacts.count', { count })}</Text>
