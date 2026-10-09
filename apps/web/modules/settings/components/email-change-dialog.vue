@@ -92,7 +92,7 @@ async function submitCode(value: number[] = digits.value) {
           :placeholder="currentEmail ?? $t('settings.email.newEmail')"
           :aria-invalid="!!message"
         />
-        <p v-if="message" class="text-sm text-destructive" role="alert">{{ message }}</p>
+        <SharedFormError :message="message" />
         <DialogFooter>
           <Button type="submit" class="rounded-full" :disabled="busy || !email.trim()">
             {{ $t('settings.email.sendCode') }}
@@ -120,13 +120,13 @@ async function submitCode(value: number[] = digits.value) {
             />
           </PinInputGroup>
         </PinInput>
-        <p v-if="message" class="text-center text-sm text-destructive" role="alert">{{ message }}</p>
+        <SharedFormError center :message="message" />
         <div class="flex w-full items-center justify-between text-sm">
           <Button type="button" variant="link" class="px-0" @click="step = 'email'">
             {{ $t('settings.email.back') }}
           </Button>
-          <Button type="button" variant="link" class="px-0" :disabled="!countdown.expired.value || busy" @click="sendCode">
-            {{ countdown.expired.value ? $t('auth.code.resend') : $t('auth.code.resendIn', { time: countdown.label.value }) }}
+          <Button type="button" variant="link" class="px-0" :disabled="countdown.running.value || busy" @click="sendCode">
+            {{ !countdown.running.value ? $t('auth.code.resend') : $t('auth.code.resendIn', { time: countdown.label.value }) }}
           </Button>
         </div>
         <Button type="submit" class="w-full rounded-full" :disabled="busy || digits.join('').length !== CODE_LENGTH">

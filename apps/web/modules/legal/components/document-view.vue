@@ -12,6 +12,7 @@ const props = defineProps<{
 }>();
 
 const { t, locale } = useI18n();
+const fmt = useFormat();
 
 const requestedLocale = computed(() => (locale.value === 'vi' ? LegalLocale.VI : LegalLocale.EN));
 
@@ -35,8 +36,7 @@ if (import.meta.server && error.value) setResponseStatus(useRequestEvent()!, 503
 const html = computed(() => (data.value ? renderMarkdown(data.value.content) : ''));
 const showsFallback = computed(() => !!data.value && data.value.locale !== requestedLocale.value);
 
-const dateFormat = computed(() => new Intl.DateTimeFormat(locale.value, { dateStyle: 'long', timeZone: 'UTC' }));
-const publishedOn = computed(() => (data.value ? dateFormat.value.format(new Date(data.value.publishedAt)) : ''));
+const publishedOn = computed(() => fmt.calendarDate(data.value?.publishedAt));
 
 usePublicSeo(() => ({
   title: t(`legal.${props.pageKey}.title`),

@@ -94,15 +94,15 @@ async function submit() {
           <div class="grid gap-2">
             <Label for="admin-new-password">{{ $t('admin.account.newPassword') }}</Label>
             <Input id="admin-new-password" v-model="next" type="password" autocomplete="new-password" required />
-            <p v-if="tooShort" class="text-xs text-destructive">{{ $t('admin.account.tooShort', { min: PASSWORD_MIN }) }}</p>
-            <p v-else-if="sameAsCurrent" class="text-xs text-destructive">{{ $t('admin.account.sameAsCurrent') }}</p>
+            <SharedFormError v-if="tooShort" :message="$t('admin.account.tooShort', { min: PASSWORD_MIN })" />
+            <SharedFormError v-else-if="sameAsCurrent" :message="$t('admin.account.sameAsCurrent')" />
           </div>
           <div class="grid gap-2">
             <Label for="admin-confirm-password">{{ $t('admin.account.confirmPassword') }}</Label>
             <Input id="admin-confirm-password" v-model="confirmation" type="password" autocomplete="new-password" required />
-            <p v-if="mismatch" class="text-xs text-destructive">{{ $t('admin.account.mismatch') }}</p>
+            <SharedFormError v-if="mismatch" :message="$t('admin.account.mismatch')" />
           </div>
-          <p v-if="error" class="text-sm text-destructive" role="alert">{{ errorMessage(error) }}</p>
+          <SharedFormError v-if="error" :message="errorMessage(error)" />
           <Button type="submit" :disabled="!valid || saving">{{ $t('admin.account.submit') }}</Button>
         </form>
       </CardContent>

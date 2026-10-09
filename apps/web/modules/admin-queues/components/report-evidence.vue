@@ -37,11 +37,7 @@ const props = defineProps<{ evidence: AdminReportDetail['evidence']; reporterId:
 const { formatDateTime } = useAdminFormat();
 
 /** `m:ss` of a voice note. */
-function duration(ms: number | null | undefined): string {
-  if (!ms) return '';
-  const seconds = Math.round(ms / 1000);
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-}
+const duration = (ms: number | null | undefined) => (ms ? formatDuration(ms, { round: 'up' }) : '');
 
 const PROFILE_FIELDS = ['firstName', 'jobTitle', 'company', 'school', 'bio'] as const;
 

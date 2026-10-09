@@ -31,6 +31,7 @@ const REASONS = [
 ];
 
 const { t, locale } = useI18n();
+const fmt = useFormat();
 const pendingAppeal = usePendingAppeal();
 const session = useSessionStore();
 useHead({ title: () => `${t('auth.appeal.pageTitle')} · ${t('brand.name')}` });
@@ -42,10 +43,7 @@ const errorCode = ref<string | null>(null);
 const errorMessage = useErrorMessage('auth.appeal');
 
 const suspended = computed(() => pendingAppeal.value?.code === 'ACCOUNT_SUSPENDED');
-const until = computed(() => {
-  const iso = pendingAppeal.value?.until;
-  return iso ? new Intl.DateTimeFormat(locale.value, { dateStyle: 'long' }).format(new Date(iso)) : '';
-});
+const until = computed(() => fmt.date(pendingAppeal.value?.until, 'long'));
 const reason = computed(() => {
   const key = pendingAppeal.value?.reasonCategory;
   return key && REASONS.includes(key) ? key : 'other';
@@ -129,7 +127,7 @@ async function send() {
             :aria-invalid="!!errorCode"
           />
           <span class="self-end text-xs text-muted-foreground">{{ message.length }} / {{ MESSAGE_MAX }}</span>
-          <p v-if="errorCode" class="text-sm text-destructive" role="alert">{{ errorMessage(errorCode, { min: MESSAGE_MIN }) }}</p>
+          <SharedFormError v-if="errorCode" :message="errorMessage(errorCode, { min: MESSAGE_MIN })" />
           <Button type="submit" variant="primary" size="lg" :disabled="submit.isFetching.value">
             {{ submit.isFetching.value ? $t('auth.appeal.sending') : $t('auth.appeal.submit') }}
           </Button>

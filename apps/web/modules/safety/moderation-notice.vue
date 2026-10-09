@@ -13,7 +13,8 @@ import {
  * this) and whenever the tab regains focus, shown one at a time as a dialog that
  * only "I understand" closes. The Community Guidelines open in a new tab.
  */
-const { t, locale } = useI18n();
+const { t } = useI18n();
+const fmt = useFormat();
 const localePath = useLocalePath();
 
 const notices = ref<MyModerationNoticesQuery['myModerationNotices']>([]);
@@ -34,7 +35,7 @@ useEventListener(window, 'focus', () => void load());
 const current = computed(() => notices.value[0] ?? null);
 const body = computed(() => {
   if (!current.value) return '';
-  const date = new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium' }).format(new Date(current.value.createdAt));
+  const date = fmt.date(current.value.createdAt);
   return t('safety.moderationNotice.body', { date });
 });
 
@@ -72,7 +73,7 @@ async function acknowledge() {
       >
         {{ $t('safety.moderationNotice.guidelines') }}
       </NuxtLink>
-      <p v-if="failed" class="text-sm text-destructive" role="alert">{{ $t('safety.moderationNotice.failed') }}</p>
+      <SharedFormError v-if="failed" :message="$t('safety.moderationNotice.failed')" />
       <DialogFooter>
         <Button class="rounded-full" :disabled="acknowledgeMutation.isFetching.value" @click="acknowledge">
           {{ $t('safety.moderationNotice.acknowledge') }}

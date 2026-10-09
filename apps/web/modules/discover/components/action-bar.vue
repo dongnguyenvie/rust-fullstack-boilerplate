@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { Heart, RotateCcw, Star, X, Zap } from 'lucide-vue-next';
 import { SwipeAction, type SwipeLimitsFieldsFragment } from '~/graphql';
-import { useResetCountdown } from '../composables/use-reset-countdown';
 
 /**
  * The round buttons under the deck (WEB-2): rewind, pass, super like, like,
@@ -22,8 +21,8 @@ const emit = defineEmits<{ swipe: [action: SwipeAction]; rewind: [] }>();
 
 const likesOut = computed(() => props.limits?.likesRemaining === 0);
 const superOut = computed(() => props.limits?.superLikesRemaining === 0);
-const likeCountdown = useResetCountdown(() => (likesOut.value ? props.limits?.likesResetAt : null));
-const superCountdown = useResetCountdown(() => (superOut.value ? props.limits?.superLikesResetAt : null));
+const likeCountdown = useCountdown(() => (likesOut.value ? props.limits?.likesResetAt : null));
+const superCountdown = useCountdown(() => (superOut.value ? props.limits?.superLikesResetAt : null));
 const rewindDisabled = computed(() => props.busy || (props.entitled && !props.limits?.canRewind));
 const boostOpen = ref(false);
 

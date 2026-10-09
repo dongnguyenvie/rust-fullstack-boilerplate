@@ -7,7 +7,8 @@ import type { ApiFailure } from './graphql-errors';
  * `purgeAt` are formatted as dates in the current locale.
  */
 export function useErrorMessage(ns?: string) {
-  const { t, te, locale } = useI18n();
+  const { t, te } = useI18n();
+  const fmt = useFormat();
 
   function keyFor(code: string): string {
     if (ns && te(`${ns}.errors.${code}`)) return `${ns}.errors.${code}`;
@@ -16,8 +17,7 @@ export function useErrorMessage(ns?: string) {
 
   function formatDate(value: unknown): string {
     if (typeof value !== 'string') return '';
-    const format = new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeStyle: 'short' });
-    return format.format(new Date(value));
+    return fmt.dateTime(value);
   }
 
   /** Takes a failure or a bare code; `null` in, `null` out. */

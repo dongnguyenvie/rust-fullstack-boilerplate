@@ -182,7 +182,7 @@ function reset() {
         :placeholder="$t('support.form.emailPlaceholder')"
         :aria-invalid="touched && emailInvalid"
       />
-      <p v-if="touched && emailInvalid" class="text-sm text-destructive">{{ $t('support.form.validation.email') }}</p>
+      <SharedFormError v-if="touched && emailInvalid" :message="$t('support.form.validation.email')" />
     </div>
 
     <div class="space-y-2">
@@ -195,7 +195,7 @@ function reset() {
           <SelectItem v-for="c in categories" :key="c" :value="c">{{ $t(`support.categories.${c}`) }}</SelectItem>
         </SelectContent>
       </Select>
-      <p v-if="touched && categoryInvalid" class="text-sm text-destructive">{{ $t('support.form.validation.category') }}</p>
+      <SharedFormError v-if="touched && categoryInvalid" :message="$t('support.form.validation.category')" />
       <p v-if="category === 'SAFETY'" class="text-sm text-muted-foreground">{{ $t('support.form.safetyHint') }}</p>
     </div>
 
@@ -210,7 +210,7 @@ function reset() {
         :aria-invalid="touched && messageInvalid"
       />
       <div class="flex justify-between gap-4 text-sm">
-        <p v-if="touched && messageInvalid" class="text-destructive">{{ $t('support.form.validation.message', { min: MESSAGE_MIN }) }}</p>
+        <SharedFormError v-if="touched && messageInvalid" :message="$t('support.form.validation.message', { min: MESSAGE_MIN })" />
         <span v-else />
         <span class="text-muted-foreground">{{ message.length }} / {{ MESSAGE_MAX }}</span>
       </div>
@@ -244,7 +244,7 @@ function reset() {
       <p class="text-sm text-muted-foreground">{{ $t('support.form.screenshot.hint') }}</p>
     </div>
 
-    <p v-if="errorCode" class="text-sm text-destructive" role="alert">{{ errorMessage(errorCode) }}</p>
+    <SharedFormError v-if="errorCode" :message="errorMessage(errorCode)" />
 
     <Button type="submit" class="rounded-full px-8" :disabled="submitting">
       {{ submitting ? $t('support.form.sending') : $t('support.form.submit') }}

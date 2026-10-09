@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { PermissionKey } from '@repo/core';
-import { Loader2, ShieldAlert } from 'lucide-vue-next';
+import { ShieldAlert } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
 import { UserFlagType } from '~/graphql';
 import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
@@ -81,7 +81,7 @@ async function confirmDismiss() {
       </TabsList>
     </Tabs>
 
-    <div v-if="loading" class="flex justify-center py-16"><Loader2 class="size-6 animate-spin text-muted-foreground" /></div>
+    <SharedSpinner v-if="loading" pane />
     <SharedLoadError v-else-if="error" :message="errorMessage(error) ?? undefined" @retry="reload" />
     <SharedEmptyState v-else-if="!rows.length" :icon="ShieldAlert" :title="$t('admin.queues.flags.empty')" />
 
@@ -146,7 +146,7 @@ async function confirmDismiss() {
         <DialogFooter>
           <Button variant="outline" :disabled="saving" @click="confirming = null">{{ $t('admin.actions.cancel') }}</Button>
           <Button :disabled="saving" @click="confirmDismiss">
-            <Loader2 v-if="saving" class="size-4 animate-spin" />
+            <SharedSpinner v-if="saving" />
             {{ $t('admin.queues.flags.dismiss') }}
           </Button>
         </DialogFooter>

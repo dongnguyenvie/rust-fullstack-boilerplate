@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CheckCircle2, Loader2 } from 'lucide-vue-next';
+import { CheckCircle2 } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
 import { UnsubscribeMarketingEmailDocument } from '~/graphql';
 import { publicQuery } from '~/modules/marketing/public-api';
@@ -48,7 +48,7 @@ async function confirm() {
           <p>{{ $t('unsubscribe.intro') }}</p>
           <p v-if="state === 'failed'" class="text-sm text-destructive">{{ $t('unsubscribe.failed') }}</p>
           <Button variant="primary" :disabled="state === 'busy'" @click="confirm">
-            <Loader2 v-if="state === 'busy'" class="size-4 animate-spin" />
+            <SharedSpinner v-if="state === 'busy'" />
             {{ $t('unsubscribe.confirm') }}
           </Button>
         </template>

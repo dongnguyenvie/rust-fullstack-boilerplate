@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { Heart, Star } from 'lucide-vue-next';
-import { useResetCountdown } from '../composables/use-reset-countdown';
 import type { LimitKind } from '../composables/use-deck';
 
 /**
@@ -12,7 +11,7 @@ const open = defineModel<boolean>('open', { required: true });
 const emit = defineEmits<{ expired: [] }>();
 const upsellOpen = ref(false);
 
-const countdown = useResetCountdown(() => props.resetsAt);
+const countdown = useCountdown(() => props.resetsAt);
 watch(countdown.expired, (expired) => {
   if (expired && open.value) {
     open.value = false;

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Clapperboard, Loader2, RefreshCw, Trash2 } from 'lucide-vue-next';
+import { Clapperboard, RefreshCw, Trash2 } from 'lucide-vue-next';
 import { PROFILE_VIDEO_LIMITS } from '@repo/core';
 import { PhotoModerationStatus } from '~/graphql';
 import { useErrorMessage } from '~/modules/graphql/use-error-message';
@@ -126,13 +126,13 @@ async function confirmDelete() {
     </button>
 
     <div v-if="state.uploading.value" class="flex items-center gap-3 text-sm" aria-live="polite">
-      <Loader2 class="size-4 animate-spin" />
+      <SharedSpinner />
       <span>{{ $t('profile.video.uploading', { percent: Math.round((state.progress.value ?? 0) * 100) }) }}</span>
       <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
         <div class="h-full bg-primary transition-[width]" :style="{ width: `${(state.progress.value ?? 0) * 100}%` }" />
       </div>
     </div>
-    <p v-if="errorMessage" class="text-sm text-destructive" role="alert">{{ errorMessage }}</p>
+    <SharedFormError :message="errorMessage" />
 
     <Dialog v-model:open="deleteOpen">
       <DialogContent class="max-w-sm">

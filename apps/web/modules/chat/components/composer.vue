@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ImagePlus, Mic, SendHorizontal, X } from 'lucide-vue-next';
 import { TEXT_MAX, VOICE_MIN_MS, type ChatGif, type VoiceNote } from '../chat-types';
-import { formatVoiceTime } from '../voice-playback';
 
 /**
  * The message box (WEB-62): `Enter` sends, `Shift+Enter` breaks the line
@@ -91,7 +90,7 @@ defineExpose({ focus: () => box.value?.focus() });
     </Button>
     <div class="flex min-h-10.5 flex-1 items-center gap-2 rounded-full border border-border bg-secondary px-4" role="status">
       <span class="size-2.5 animate-pulse rounded-full bg-destructive" />
-      <span class="text-sm font-medium tabular-nums">{{ formatVoiceTime(recorder.elapsedMs.value) }}</span>
+      <span class="text-sm font-medium tabular-nums">{{ formatDuration(recorder.elapsedMs.value) }}</span>
       <span class="truncate text-sm text-muted-foreground">{{ $t('chat.voice.recording') }}</span>
     </div>
     <Button type="submit" variant="primary" size="icon" class="size-10.5 shrink-0" :aria-label="$t('chat.voice.send')">

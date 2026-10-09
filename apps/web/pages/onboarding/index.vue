@@ -144,7 +144,7 @@ async function leave() {
         />
         <OnboardingPhotosStep v-else-if="state.step.value === OnboardingStep.PHOTOS" :key="stepKey" :state="state" />
         <OnboardingLocationStep v-else :key="stepKey" :state="state" />
-        <p v-if="message" class="text-sm text-destructive" role="alert">{{ message }}</p>
+        <SharedFormError :message="message" />
       </CardContent>
       <CardFooter class="justify-center">
         <Button variant="link" size="sm" class="text-muted-foreground" @click="leave">{{ $t('auth.signOut') }}</Button>

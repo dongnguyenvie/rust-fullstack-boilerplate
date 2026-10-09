@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Check, Images, Loader2, X } from 'lucide-vue-next';
+import { Check, Images, X } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
 import { PhotoDecision, PhotoReviewKind } from '~/graphql';
 import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
@@ -157,13 +157,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
           {{ $t('admin.queues.photo.selectAll') }}
         </label>
         <Button size="sm" :disabled="selected.size === 0 || bulkBusy" @click="approveSelected">
-          <Loader2 v-if="bulkBusy" class="mr-1 size-4 animate-spin" />
+          <SharedSpinner v-if="bulkBusy" class="mr-1" />
           {{ $t('admin.queues.photo.approveSelected', { count: selected.size }) }}
         </Button>
       </div>
     </div>
 
-    <div v-if="loading" class="flex justify-center py-16"><Loader2 class="size-6 animate-spin text-muted-foreground" /></div>
+    <SharedSpinner v-if="loading" pane />
     <Alert v-else-if="error" variant="destructive">
       <AlertDescription>{{ errorMessage(error) }}</AlertDescription>
     </Alert>

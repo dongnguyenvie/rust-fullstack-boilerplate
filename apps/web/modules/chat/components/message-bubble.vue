@@ -15,11 +15,10 @@ import type { ChatBubble } from '../chat-types';
 const props = defineProps<{ bubble: ChatBubble; unsendable?: boolean }>();
 const emit = defineEmits<{ open: [url: string]; expired: [id: string]; retry: []; discard: []; unsend: [] }>();
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
+const fmt = useFormat();
 const errorMessage = useErrorMessage('chat');
-const time = computed(() =>
-  new Intl.DateTimeFormat(locale.value, { hour: 'numeric', minute: '2-digit' }).format(new Date(props.bubble.createdAt)),
-);
+const time = computed(() => fmt.time(props.bubble.createdAt));
 
 /** CHA-114: "Video call · 12:34", "Missed video call" ("No answer" for the caller), "Declined video call" or "Cancelled video call". */
 const callLabel = computed(() => {

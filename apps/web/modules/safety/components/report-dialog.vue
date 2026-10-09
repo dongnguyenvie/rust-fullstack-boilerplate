@@ -123,7 +123,7 @@ async function submit() {
           />
           <p v-if="target.conversationId" class="text-xs text-muted-foreground">{{ $t('safety.report.evidenceNote') }}</p>
         </div>
-        <p v-if="errorCode" class="text-sm text-destructive" role="alert">{{ errorMessage(errorCode) }}</p>
+        <SharedFormError v-if="errorCode" :message="errorMessage(errorCode)" />
         <DialogFooter class="gap-2">
           <Button variant="outline" class="rounded-full" :disabled="report.isFetching.value" @click="step = 'reason'">
             {{ $t('safety.report.back') }}

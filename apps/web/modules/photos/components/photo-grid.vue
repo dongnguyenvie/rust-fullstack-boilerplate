@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ImagePlus, Loader2, X } from 'lucide-vue-next';
+import { ImagePlus, X } from 'lucide-vue-next';
 import { PhotoModerationStatus } from '~/graphql';
 import { useErrorMessage } from '~/modules/graphql/use-error-message';
 import type { useMyPhotos } from '../composables/use-my-photos';
@@ -137,7 +137,7 @@ function onTileKey(index: number, event: KeyboardEvent) {
       >
         <img :src="upload.previewUrl" alt="" class="size-full object-cover opacity-60" />
         <div v-if="!upload.errorCode" class="absolute inset-0 flex flex-col items-center justify-center gap-1">
-          <Loader2 class="size-6 animate-spin text-primary" />
+          <SharedSpinner size="lg" class="text-primary" />
           <span class="text-xs font-semibold">{{ Math.round(upload.progress * 100) }}%</span>
           <div class="absolute inset-x-2 bottom-2 h-1 overflow-hidden rounded-full bg-background/70">
             <div class="h-full bg-primary transition-[width]" :style="{ width: `${upload.progress * 100}%` }" />
@@ -176,6 +176,6 @@ function onTileKey(index: number, event: KeyboardEvent) {
     />
 
     <p class="text-xs text-muted-foreground">{{ $t('photos.hint') }}</p>
-    <p v-if="errorMessage" class="text-sm text-destructive" role="alert">{{ errorMessage }}</p>
+    <SharedFormError :message="errorMessage" />
   </div>
 </template>

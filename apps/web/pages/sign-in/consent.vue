@@ -73,7 +73,7 @@ async function leave() {
           </template>
         </i18n-t>
       </label>
-      <p v-if="message" class="text-sm text-destructive" role="alert">{{ message }}</p>
+      <SharedFormError :message="message" />
       <Button variant="primary" size="lg" class="mt-2 w-full" :disabled="!terms || !privacy || isFetching" @click="accept">
         {{ $t('auth.consent.accept') }}
       </Button>

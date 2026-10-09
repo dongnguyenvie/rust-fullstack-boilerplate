@@ -1,6 +1,5 @@
 <script setup lang="ts" generic="T">
 import { AgGridVue } from 'ag-grid-vue3';
-import { Loader2 } from 'lucide-vue-next';
 import type { ColDef } from 'ag-grid-community';
 import { adminGridTheme, registerAdminGridModules } from '~/utils/ag-grid';
 
@@ -64,9 +63,7 @@ withDefaults(
         {{ error }}
       </p>
 
-      <div v-if="loading" class="flex items-center justify-center py-16">
-        <Loader2 class="size-6 animate-spin text-muted-foreground" />
-      </div>
+      <SharedSpinner v-if="loading" pane />
 
       <div v-else-if="rowData.length === 0" class="flex flex-col items-center gap-2 py-16 text-center">
         <!-- Each table names its own emptiness; the icon slot keeps identity. -->

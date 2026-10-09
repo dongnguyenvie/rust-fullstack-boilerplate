@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { PermissionKey } from '@repo/core';
-import { Check, Gavel, Loader2, RotateCcw } from 'lucide-vue-next';
+import { Check, Gavel, RotateCcw } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
 import { AppealDecision, AppealStatus } from '~/graphql';
 import type { AdminOperationError } from '~/modules/admin/admin-client';
 import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
+import { useAdminFormat } from '~/modules/admin/admin-format';
 import { useAdminPermissions } from '~/modules/admin/admin-permissions';
 import { useAppealQueue } from '~/modules/admin-queues/composables/use-appeal-queue';
 import { useQueueAge } from '~/modules/admin-queues/queue-format';
@@ -17,7 +18,7 @@ import { useQueueAge } from '~/modules/admin-queues/queue-format';
  */
 definePageMeta({ layout: 'admin' });
 
-const { t, te, locale } = useI18n();
+const { t, te } = useI18n();
 const { can } = useAdminPermissions();
 const errorMessage = useAdminErrorMessage();
 const age = useQueueAge();
@@ -33,7 +34,7 @@ const target = ref<string | null>(null);
 const saving = ref(false);
 const decideError = ref<AdminOperationError | null>(null);
 
-const formatDate = (iso: string) => new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso));
+const { formatDateTime } = useAdminFormat();
 const reasonLabel = (reason: string) => (te(`admin.reasons.${reason}`) ? t(`admin.reasons.${reason}`) : reason);
 
 function start(id: string, value: AppealDecision) {
@@ -77,7 +78,7 @@ onMounted(() => void reload());
       </Select>
     </div>
 
-    <div v-if="loading" class="flex justify-center py-16"><Loader2 class="size-6 animate-spin text-muted-foreground" /></div>
+    <SharedSpinner v-if="loading" pane />
     <Alert v-else-if="error" variant="destructive">
       <AlertDescription>{{ errorMessage(error) }}</AlertDescription>
     </Alert>
@@ -115,10 +116,10 @@ onMounted(() => void reload());
             <p class="text-xs font-medium uppercase text-muted-foreground">{{ $t('admin.queues.appeal.action') }}</p>
             <p>
               <span class="font-medium">{{ reasonLabel(row.action.reason) }}</span>
-              <span class="text-muted-foreground"> · {{ formatDate(row.action.createdAt) }}</span>
+              <span class="text-muted-foreground"> · {{ formatDateTime(row.action.createdAt) }}</span>
             </p>
             <p v-if="row.action.expiresAt" class="text-muted-foreground">
-              {{ $t('admin.queues.appeal.until', { date: formatDate(row.action.expiresAt) }) }}
+              {{ $t('admin.queues.appeal.until', { date: formatDateTime(row.action.expiresAt) }) }}
             </p>
             <p class="text-muted-foreground">
               {{ $t('admin.queues.appeal.by', { name: row.action.actorName ?? $t('admin.audit.system') }) }}
@@ -145,7 +146,7 @@ onMounted(() => void reload());
                   {{ report.reasons.map((reason) => $t(`safety.reasons.${reason}`)).join(', ') }}
                 </NuxtLink>
                 <span class="text-muted-foreground">
-                  · {{ formatDate(report.createdAt) }}
+                  · {{ formatDateTime(report.createdAt) }}
                   <template v-if="report.evidenceCount">· {{ $t('admin.queues.appeal.evidence', { count: report.evidenceCount }) }}</template>
                 </span>
                 <p v-if="report.details" class="line-clamp-2 text-muted-foreground">{{ report.details }}</p>
@@ -157,7 +158,7 @@ onMounted(() => void reload());
         <div v-if="row.status !== AppealStatus.PENDING" class="space-y-1 text-sm">
           <p class="text-xs font-medium uppercase text-muted-foreground">{{ $t('admin.queues.appeal.decisionNote') }}</p>
           <p class="whitespace-pre-wrap">{{ row.note }}</p>
-          <p v-if="row.decidedAt" class="text-muted-foreground">{{ formatDate(row.decidedAt) }}</p>
+          <p v-if="row.decidedAt" class="text-muted-foreground">{{ formatDateTime(row.decidedAt) }}</p>
         </div>
 
         <div v-else-if="canResolve" class="grid grid-cols-2 gap-2">

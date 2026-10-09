@@ -56,7 +56,7 @@ const errorText = computed(() => errorMessage(errorCode.value));
             <Input v-model="code" :placeholder="$t('subscriptions.invite.enterCode')" maxlength="16" autocapitalize="characters" class="font-mono placeholder:font-sans" />
             <Button type="submit" variant="plum" :disabled="applying || !code.trim()">{{ $t('subscriptions.invite.apply') }}</Button>
           </form>
-          <p v-if="errorText" class="text-sm text-destructive" role="alert">{{ errorText }}</p>
+          <SharedFormError :message="errorText" />
         </CardContent>
       </Card>
     </template>

@@ -22,6 +22,6 @@ const errorMessage = computed(() => pauseError(props.state.errorCode.value));
     <p class="text-sm text-muted-foreground">
       {{ state.paused.value ? $t('profile.pause.pausedExplanation') : $t('profile.pause.explanation') }}
     </p>
-    <p v-if="errorMessage" class="text-sm text-destructive" role="alert">{{ errorMessage }}</p>
+    <SharedFormError :message="errorMessage" />
   </div>
 </template>

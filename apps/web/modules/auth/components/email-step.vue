@@ -47,7 +47,7 @@ async function submit() {
       :aria-invalid="!!message"
       aria-describedby="sign-in-email-error"
     />
-    <p v-if="message" id="sign-in-email-error" class="mt-2 text-sm text-destructive" role="alert">{{ message }}</p>
+    <SharedFormError id="sign-in-email-error" class="mt-2" :message="message" />
     <Button type="submit" variant="primary" size="lg" class="mt-3.5 w-full" :disabled="isFetching">
       {{ isFetching ? $t('auth.email.sending') : $t('auth.email.submit') }}
     </Button>

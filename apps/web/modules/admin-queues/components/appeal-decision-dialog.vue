@@ -43,7 +43,7 @@ function submit() {
         <p class="text-xs text-muted-foreground">{{ $t('admin.actions.noteHint', { min: SANCTION_RULES.noteMin }) }}</p>
       </div>
 
-      <p v-if="error" class="text-sm text-destructive" role="alert">{{ errorMessage(error) }}</p>
+      <SharedFormError v-if="error" :message="errorMessage(error)" />
 
       <DialogFooter class="gap-2">
         <Button variant="outline" :disabled="saving" @click="open = false">{{ $t('admin.actions.cancel') }}</Button>

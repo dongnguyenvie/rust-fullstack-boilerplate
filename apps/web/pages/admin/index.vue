@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { PermissionKey } from '@repo/core';
-import { BadgeCheck, EyeOff, Flag, Gavel, Hand, Images, Loader2, ShieldAlert } from 'lucide-vue-next';
+import { BadgeCheck, EyeOff, Flag, Gavel, Hand, Images, ShieldAlert } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
 import { useAdminPermissions } from '~/modules/admin/admin-permissions';
 import { fetchQueueCounts, type QueueCounts } from '~/modules/admin-queues/composables/use-report-queue';
@@ -84,7 +84,7 @@ const tiles = computed(() => {
       </Button>
     </div>
 
-    <div v-if="loading" class="flex justify-center py-16"><Loader2 class="size-6 animate-spin text-muted-foreground" /></div>
+    <SharedSpinner v-if="loading" pane />
     <SharedLoadError v-else-if="failed" @retry="load" />
 
     <div v-else class="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, Loader2 } from 'lucide-vue-next';
+import { ArrowLeft } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
 import {
   AdminCampaignAudienceDocument,
@@ -199,7 +199,7 @@ const field = (name: LocalizedField, value: CampaignLocale) => `${name}${suffix(
       <ArrowLeft class="size-4" />{{ $t('admin.campaigns.title') }}
     </NuxtLink>
 
-    <div v-if="loading" class="flex justify-center py-16"><Loader2 class="size-6 animate-spin text-muted-foreground" /></div>
+    <SharedSpinner v-if="loading" pane />
     <SharedLoadError v-else-if="loadError" :message="errorMessage(loadError) ?? undefined" @retry="load" />
 
     <template v-else>
@@ -292,7 +292,7 @@ const field = (name: LocalizedField, value: CampaignLocale) => `${name}${suffix(
           <div class="flex flex-wrap gap-2 border-t pt-4">
             <Button variant="outline" :disabled="busy || !complete" @click="preview">{{ $t('admin.campaigns.preview') }}</Button>
             <Button variant="outline" :disabled="busy || !complete" @click="testSend">{{ $t('admin.campaigns.testSend') }}</Button>
-            <Loader2 v-if="busy" class="size-4 self-center animate-spin text-muted-foreground" />
+            <SharedSpinner v-if="busy" class="self-center text-muted-foreground" />
           </div>
         </CardContent>
       </Card>
@@ -335,7 +335,7 @@ const field = (name: LocalizedField, value: CampaignLocale) => `${name}${suffix(
         <DialogFooter>
           <Button variant="outline" :disabled="busy" @click="scheduleOpen = false">{{ $t('admin.actions.cancel') }}</Button>
           <Button :disabled="busy || (!sendNow && !scheduleAt)" @click="confirmSchedule">
-            <Loader2 v-if="busy" class="size-4 animate-spin" />
+            <SharedSpinner v-if="busy" />
             {{ $t('admin.campaigns.confirmSchedule') }}
           </Button>
         </DialogFooter>

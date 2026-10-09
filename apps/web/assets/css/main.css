@@ -18,7 +18,7 @@
                             (bg-primary, text-muted-foreground, text-like, …),
                             plus the gradient utilities bg-brand, bg-plum,
                             bg-photo-overlay and text-brand, and the named
-                            font sizes (text-2xs, text-13, … — ENG-133).
+                            font sizes (text-2xs, text-13, … — ENG-141).
      TIER 3  Scopes       — .theme-app (public pages + member app) and
                             .theme-admin (admin console, denser radius and
                             controls). Both use Plus Jakarta Sans (UI) with

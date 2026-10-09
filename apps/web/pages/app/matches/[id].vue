@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useNow } from '@vueuse/core';
 import { ArrowLeft, HeartOff, Hourglass, MessageCircle } from 'lucide-vue-next';
 import { useMutation, useQuery } from 'villus';
 import { ROUTES } from '~/config/routes';
@@ -35,8 +36,9 @@ onMounted(() => {
 });
 
 // MAT-67: "Expires in {time}" and, once per match, "Extend 24 h".
-const now = useMinuteClock();
-const expiry = computed(() => (match.value ? matchExpiry(match.value, now.value) : null));
+// MAT-67: match countdowns move once a minute.
+const now = useNow({ interval: 60_000 });
+const expiry = computed(() => (match.value ? matchExpiry(match.value, now.value.getTime()) : null));
 const expiresInLabel = computed(() => {
   if (!expiry.value || expiry.value.leftMs <= 0) return null;
   const { key, params } = timeLeftParts(expiry.value.leftMs);

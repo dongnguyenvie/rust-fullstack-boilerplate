@@ -6,8 +6,7 @@ import type { AccountSettingsState } from '../composables/use-account-settings';
 /** ACC-35: active sessions with device, platform and last use; any but this one can be ended. */
 const props = defineProps<{ state: AccountSettingsState }>();
 
-const { locale } = useI18n();
-const format = computed(() => new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeStyle: 'short' }));
+const fmt = useFormat();
 const sessions = computed(() =>
   [...(props.state.account.value?.mySessions.sessions ?? [])].sort(
     (a, b) => Number(b.isCurrent) - Number(a.isCurrent) || b.lastUsedAt.localeCompare(a.lastUsedAt),
@@ -29,7 +28,7 @@ const sessions = computed(() =>
             {{
               session.isCurrent
                 ? $t('settings.sessions.thisDevice')
-                : $t('settings.sessions.lastUsed', { date: format.format(new Date(session.lastUsedAt)) })
+                : $t('settings.sessions.lastUsed', { date: fmt.dateTime(session.lastUsedAt) })
             }}
           </p>
         </div>

@@ -14,7 +14,8 @@ import { useSessionStore } from '~/modules/session/session-store';
  */
 definePageMeta({ layout: 'auth' });
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
+const fmt = useFormat();
 useHead({ title: () => `${t('auth.restore.title')} · ${t('brand.name')}` });
 
 const pendingRestore = usePendingRestore();
@@ -23,10 +24,7 @@ const pending = ref(false);
 const failure = ref<ApiFailure | null>(null);
 const message = useAuthFailureMessage(failure);
 
-const purgeDate = computed(() => {
-  const purgeAt = pendingRestore.value?.purgeAt;
-  return purgeAt ? new Intl.DateTimeFormat(locale.value, { dateStyle: 'long' }).format(new Date(purgeAt)) : '';
-});
+const purgeDate = computed(() => fmt.date(pendingRestore.value?.purgeAt, 'long'));
 
 onMounted(() => {
   if (!pendingRestore.value) void navigateTo(ROUTES.auth.signIn, { replace: true });
@@ -66,7 +64,7 @@ async function notNow() {
     :subtitle="pendingRestore?.restoreToken ? $t('auth.restore.body', { date: purgeDate }) : $t('auth.restore.unavailable')"
   >
     <div class="flex flex-col gap-3">
-      <p v-if="message" class="text-sm text-destructive" role="alert">{{ message }}</p>
+      <SharedFormError :message="message" />
       <Button v-if="pendingRestore?.restoreToken" variant="primary" size="lg" class="w-full" :disabled="pending" @click="restore">
         {{ pending ? $t('auth.restore.restoring') : $t('auth.restore.restore') }}
       </Button>

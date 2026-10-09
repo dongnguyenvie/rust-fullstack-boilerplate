@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BadgeCheck, Check, Loader2, X } from 'lucide-vue-next';
+import { BadgeCheck, Check, X } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
 import { QueueItemType, VerificationDecision } from '~/graphql';
 import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
@@ -75,7 +75,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
       <p class="text-sm text-muted-foreground">{{ $t('admin.queues.verification.shortcuts') }}</p>
     </div>
 
-    <div v-if="loading" class="flex justify-center py-16"><Loader2 class="size-6 animate-spin text-muted-foreground" /></div>
+    <SharedSpinner v-if="loading" pane />
     <Alert v-else-if="error" variant="destructive">
       <AlertDescription>{{ errorMessage(error) }}</AlertDescription>
     </Alert>

@@ -41,7 +41,7 @@ async function submit() {
       :invalid="!!message"
       describedby="sign-in-phone-error"
     />
-    <p v-if="message" id="sign-in-phone-error" class="mt-2 text-sm text-destructive" role="alert">{{ message }}</p>
+    <SharedFormError id="sign-in-phone-error" class="mt-2" :message="message" />
     <Button type="submit" variant="primary" size="lg" class="mt-3.5 w-full" :disabled="isFetching">
       {{ isFetching ? $t('auth.phone.sending') : $t('auth.phone.submit') }}
     </Button>

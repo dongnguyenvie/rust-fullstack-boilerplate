@@ -93,7 +93,7 @@ async function requestNewCode() {
       </PinInputGroup>
     </PinInput>
 
-    <p v-if="message" class="text-center text-sm text-destructive" role="alert">{{ message }}</p>
+    <SharedFormError center :message="message" />
 
     <Button
       type="submit"
@@ -111,11 +111,11 @@ async function requestNewCode() {
         type="button"
         variant="link"
         class="h-auto px-0 font-bold disabled:text-muted-foreground disabled:opacity-100"
-        :disabled="!countdown.expired.value || resending"
+        :disabled="countdown.running.value || resending"
         @click="requestNewCode"
       >
         {{
-          countdown.expired.value
+          !countdown.running.value
             ? $t('auth.code.resend')
             : $t('auth.code.resendIn', { time: countdown.label.value })
         }}

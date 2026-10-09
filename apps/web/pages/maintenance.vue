@@ -10,6 +10,7 @@ definePageMeta({ layout: 'default' });
 const RETRY_MS = 30_000;
 
 const { t, locale } = useI18n();
+const fmt = useFormat();
 const route = useRoute();
 const session = useSessionStore();
 
@@ -17,9 +18,7 @@ usePublicSeo(() => ({ title: t('maintenance.title'), description: t('maintenance
 
 const state = ref<MaintenanceState | null>(null);
 const message = computed(() => (locale.value === 'vi' ? state.value?.messageVi : state.value?.messageEn) || t('maintenance.body'));
-const endsAt = computed(() =>
-  state.value?.endsAt ? new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(state.value.endsAt)) : null,
-);
+const endsAt = computed(() => fmt.dateTime(state.value?.endsAt));
 
 // The member app comes back on its own: ask every 30 s and return when it is over.
 async function check() {

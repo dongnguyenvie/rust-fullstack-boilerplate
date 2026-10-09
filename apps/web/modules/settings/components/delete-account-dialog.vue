@@ -11,7 +11,8 @@ const props = defineProps<{ state: AccountSettingsState }>();
 const open = defineModel<boolean>('open', { required: true });
 
 const REASON_MAX = 500;
-const { t, locale } = useI18n();
+const { t } = useI18n();
+const fmt = useFormat();
 const settingsError = useErrorMessage('settings');
 const reason = ref('');
 const acknowledged = ref(false);
@@ -28,7 +29,7 @@ async function confirmDelete() {
   const purgeAt = await props.state.deleteAccount(reason.value);
   if (!purgeAt) return;
   open.value = false;
-  const date = new Intl.DateTimeFormat(locale.value, { dateStyle: 'long' }).format(new Date(purgeAt));
+  const date = fmt.date(purgeAt, 'long');
   pushAlert(t('settings.delete.done', { date }), { status: 'info', timeout: 10_000 });
   await navigateTo('/', { replace: true });
 }
@@ -67,7 +68,7 @@ async function confirmDelete() {
         <span>{{ $t('settings.delete.acknowledge') }}</span>
       </label>
 
-      <p v-if="message" class="text-sm text-destructive" role="alert">{{ message }}</p>
+      <SharedFormError :message="message" />
 
       <DialogFooter class="gap-2">
         <Button variant="outline" class="rounded-full" @click="open = false">{{ $t('settings.delete.cancel') }}</Button>

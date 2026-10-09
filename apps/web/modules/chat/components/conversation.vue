@@ -17,7 +17,8 @@ import { mainPhoto, type ChatBubble } from '../chat-types';
  */
 const props = defineProps<{ conversationId: string }>();
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
+const fmt = useFormat();
 const router = useRouter();
 const chatError = useErrorMessage('chat');
 const callError = useErrorMessage('calls');
@@ -144,10 +145,10 @@ interface Row {
 }
 
 const rows = computed<Row[]>(() => {
-  const format = new Intl.DateTimeFormat(locale.value, { weekday: 'long', day: 'numeric', month: 'long' });
+  const dayFormat: Intl.DateTimeFormatOptions = { weekday: 'long', day: 'numeric', month: 'long' };
   let lastDay = '';
   return chat.bubbles.value.map((bubble) => {
-    const day = format.format(new Date(bubble.createdAt));
+    const day = fmt.custom(bubble.createdAt, dayFormat);
     const row = { bubble, day: day === lastDay ? null : day };
     lastDay = day;
     return row;
@@ -317,7 +318,7 @@ function onDragOver(event: DragEvent) {
       <SharedLoadError v-else-if="chat.status.value === 'error'" @retry="chat.load" />
       <template v-else-if="chat.status.value === 'ready'">
         <div ref="topSentinel" class="h-px" />
-        <div v-if="chat.loadingOlder.value" class="flex justify-center py-2"><SharedLogoSpinner size="sm" /></div>
+        <div v-if="chat.loadingOlder.value" class="flex justify-center py-2" role="status" :aria-label="$t('common.loading')"><SharedSpinner size="md" class="text-muted-foreground" /></div>
         <SharedInlineError v-else-if="chat.loadMoreError.value" :failure="chat.loadMoreError.value" @retry="loadOlder" />
         <div v-if="!rows.length" class="flex flex-col gap-6 py-16">
           <p class="text-center text-sm text-muted-foreground">{{ $t('chat.emptyConversation', { name }) }}</p>

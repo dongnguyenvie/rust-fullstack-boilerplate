@@ -15,7 +15,7 @@ export function useMetricsFormat() {
   const { t, locale } = useI18n();
   const integer = computed(() => new Intl.NumberFormat(locale.value, { maximumFractionDigits: 0 }));
   const percent = computed(() => new Intl.NumberFormat(locale.value, { style: 'percent', maximumFractionDigits: 1, signDisplay: 'exceptZero' }));
-  const day = computed(() => new Intl.DateTimeFormat(locale.value, { day: 'numeric', month: 'short', timeZone: 'UTC' }));
+  const fmt = useFormat();
 
   const formatValue = (value: number) => integer.value.format(value);
   const formatMoney = (value: number, currency: string) => {
@@ -27,7 +27,7 @@ export function useMetricsFormat() {
   };
   const formatChange = (ratio: number) => percent.value.format(ratio);
   /** A business day `YYYY-MM-DD` as "3 Oct"; parsed at UTC so the day never shifts. */
-  const formatDay = (date: string) => day.value.format(new Date(`${date}T00:00:00Z`));
+  const formatDay = (date: string) => fmt.calendarDate(`${date}T00:00:00Z`, { day: 'numeric', month: 'short' });
 
   /** "iOS", "Like", "Gold", "App Store · VND"; the total reads as the metric's own name. */
   function seriesLabel(metric: AdminMetric, series: MetricSeries): string {

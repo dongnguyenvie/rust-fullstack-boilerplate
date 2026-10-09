@@ -19,5 +19,5 @@ const message = computed(() => {
 </script>
 
 <template>
-  <p v-if="message" :id="id" class="text-sm text-destructive" role="alert">{{ message }}</p>
+  <SharedFormError :id="id" :message="message" />
 </template>

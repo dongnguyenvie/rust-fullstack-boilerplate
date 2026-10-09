@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Loader2, Mail, Plus } from 'lucide-vue-next';
+import { Mail, Plus } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
 import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
 import { useAdminFormat } from '~/modules/admin/admin-format';
@@ -27,7 +27,7 @@ onMounted(reload);
       </Button>
     </div>
 
-    <div v-if="loading" class="flex justify-center py-16"><Loader2 class="size-6 animate-spin text-muted-foreground" /></div>
+    <SharedSpinner v-if="loading" pane />
     <SharedLoadError v-else-if="error && !rows.length" :message="errorMessage(error) ?? undefined" @retry="reload" />
     <SharedEmptyState v-else-if="!rows.length" :icon="Mail" :title="$t('admin.campaigns.empty')" />
 
@@ -64,7 +64,7 @@ onMounted(reload);
       </Table>
       <div v-if="nextCursor" class="flex justify-center border-t px-4 py-2">
         <Button variant="ghost" size="sm" :disabled="loadingMore" @click="loadMore">
-          <Loader2 v-if="loadingMore" class="size-4 animate-spin" />
+          <SharedSpinner v-if="loadingMore" />
           {{ $t('admin.campaigns.loadMore') }}
         </Button>
       </div>

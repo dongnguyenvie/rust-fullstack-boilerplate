@@ -127,6 +127,6 @@ const everyone = computed(() => GENDERS.every((g) => settings.value.showGenders.
       />
     </label>
 
-    <p v-if="errorMessage" class="text-sm text-destructive" role="alert">{{ errorMessage }}</p>
+    <SharedFormError :message="errorMessage" />
   </div>
 </template>

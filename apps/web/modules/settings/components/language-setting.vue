@@ -36,6 +36,6 @@ async function select(code: string) {
         {{ l.name }}
       </button>
     </div>
-    <p v-if="failed" class="text-sm text-destructive" role="alert">{{ $t('settings.language.saveFailed') }}</p>
+    <SharedFormError v-if="failed" :message="$t('settings.language.saveFailed')" />
   </div>
 </template>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useNow } from '@vueuse/core';
 import { mainPhoto, matchExpiry, matchTileTo } from '../matches-types';
 
 /**
@@ -11,8 +12,9 @@ const inbox = useChatInbox();
 const likes = useLikesYou();
 const tab = ref<'matches' | 'messages'>('matches');
 // MAT-67: countdown ring and "Expires soon" on new matches.
-const now = useMinuteClock();
-const expiries = computed(() => new Map(matches.newMatches.value.map((item) => [item.id, matchExpiry(item, now.value)])));
+// MAT-67: match countdowns move once a minute.
+const now = useNow({ interval: 60_000 });
+const expiries = computed(() => new Map(matches.newMatches.value.map((item) => [item.id, matchExpiry(item, now.value.getTime())])));
 
 const likesImage = computed(() => {
   const result = likes.result.value;

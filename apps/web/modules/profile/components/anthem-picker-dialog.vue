@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { watchDebounced } from '@vueuse/core';
-import { Check, Loader2, Search } from 'lucide-vue-next';
+import { Check, Search } from 'lucide-vue-next';
 import { getActiveClient, type Client } from 'villus';
 import {
   SearchSpotifyTracksDocument,
@@ -81,8 +81,8 @@ watchDebounced(
         <Search class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input v-model="query" class="pl-9" :placeholder="$t('profile.spotify.searchPlaceholder')" :aria-label="$t('profile.spotify.searchPlaceholder')" />
       </div>
-      <p v-if="errorMessage" class="text-sm text-destructive" role="alert">{{ errorMessage }}</p>
-      <div v-if="loading && !tracks.length" class="flex justify-center py-8"><Loader2 class="size-5 animate-spin text-muted-foreground" /></div>
+      <SharedFormError :message="errorMessage" />
+      <SharedSpinner v-if="loading && !tracks.length" pane />
       <ul v-else class="-mx-2 min-h-0 flex-1 overflow-y-auto" :class="{ 'opacity-60': loading }">
         <li v-for="track in tracks" :key="track.id">
           <button

@@ -1,3 +1,4 @@
+import { formatDuration } from '~/composables/use-format';
 import type { CallFieldsFragment, CallJoinFieldsFragment, VideoCallSettingsFieldsFragment } from '~/graphql';
 
 export type CallItem = CallFieldsFragment;
@@ -34,7 +35,5 @@ export function callPhoto(other: CallItem['other']): string | null {
 
 /** CHA-114, CHA-119: `mm:ss`; minutes keep counting past the hour. */
 export function formatCallDuration(seconds: number): string {
-  const total = Math.max(0, Math.floor(seconds));
-  const minutes = Math.floor(total / 60);
-  return `${String(minutes).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+  return formatDuration(seconds * 1000, { hours: false, padMinutes: true });
 }

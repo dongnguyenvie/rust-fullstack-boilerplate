@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Loader2, Pencil } from 'lucide-vue-next';
+import { Pencil } from 'lucide-vue-next';
 import { LegalDocumentType, LegalLocale } from '~/graphql';
 import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
 import { useAdminFormat } from '~/modules/admin/admin-format';
@@ -70,7 +70,7 @@ async function runPublish() {
     </Alert>
 
     <Card class="py-0">
-      <div v-if="loading" class="flex justify-center py-16"><Loader2 class="size-6 animate-spin text-muted-foreground" /></div>
+      <SharedSpinner v-if="loading" pane />
       <Table v-else>
         <TableHeader>
           <TableRow>
@@ -126,7 +126,7 @@ async function runPublish() {
           <div class="space-y-2">
             <Label for="legal-version">{{ $t('admin.legal.version') }}</Label>
             <Input id="legal-version" v-model="draft.version" class="font-mono" maxlength="32" />
-            <p v-if="versionInvalid" class="text-sm text-destructive">{{ $t('admin.legal.versionFormat') }}</p>
+            <SharedFormError v-if="versionInvalid" :message="$t('admin.legal.versionFormat')" />
             <p v-else-if="otherLocaleVersion && otherLocaleVersion !== draft.version.trim()" class="text-sm text-muted-foreground">
               {{ $t('admin.legal.otherLocaleVersion', { version: otherLocaleVersion }) }}
             </p>

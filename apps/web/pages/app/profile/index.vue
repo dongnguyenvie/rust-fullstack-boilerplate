@@ -80,9 +80,10 @@ onBeforeRouteLeave(() => {
         <h2 id="profile-photos-title" class="text-lg font-bold">{{ $t('profile.photos') }}</h2>
         <PhotosPhotoGrid :state="photos" />
         <ProfileVerificationStatus />
-        <p v-if="!photos.hasMinimum.value && !photos.loading.value" class="text-sm text-destructive" role="alert">
-          {{ $t('profile.photosBelowMinimum', { min: PHOTOS_MIN }) }}
-        </p>
+        <SharedFormError
+          v-if="!photos.hasMinimum.value && !photos.loading.value"
+          :message="$t('profile.photosBelowMinimum', { min: PHOTOS_MIN })"
+        />
         <p v-if="editor.profile.value?.paused" class="rounded-lg bg-muted p-3 text-sm">
           {{ $t('profile.pausedNote') }}
           <NuxtLink :to="ROUTES.app.settings" class="font-medium underline">{{ $t('settings.title') }}</NuxtLink>
@@ -115,7 +116,7 @@ onBeforeRouteLeave(() => {
       v-if="editor.form.value && (editor.dirty.value || editor.saving.value || formErrorMessage)"
       class="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-(--z-sticky) flex flex-col gap-2 rounded-xl border border-border bg-card/95 p-3 shadow-md backdrop-blur md:bottom-4 lg:ml-auto lg:w-[calc((100%-2rem)*7/12)]"
     >
-      <p v-if="formErrorMessage" class="text-sm text-destructive" role="alert">{{ formErrorMessage }}</p>
+      <SharedFormError :message="formErrorMessage" />
       <div class="flex items-center justify-end gap-2">
         <Button type="button" variant="ghost" :disabled="!editor.dirty.value || editor.saving.value" @click="editor.discard()">
           {{ $t('profile.discard') }}

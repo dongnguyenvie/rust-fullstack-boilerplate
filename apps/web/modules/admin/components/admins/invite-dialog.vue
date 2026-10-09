@@ -95,7 +95,7 @@ async function copy() {
             </SelectContent>
           </Select>
         </div>
-        <p v-if="error" class="text-sm text-destructive" role="alert">{{ errorMessage(error) }}</p>
+        <SharedFormError v-if="error" :message="errorMessage(error)" />
         <DialogFooter class="gap-2">
           <Button type="button" variant="outline" @click="open = false">{{ $t('admin.actions.cancel') }}</Button>
           <Button type="submit" :disabled="!emailValid || saving">{{ $t('admin.admins.invite.submit') }}</Button>

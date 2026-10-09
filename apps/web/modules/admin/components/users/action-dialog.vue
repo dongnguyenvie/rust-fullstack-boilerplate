@@ -132,9 +132,10 @@ async function submit() {
             :min="SANCTION_RULES.suspendDaysMin"
             :max="SANCTION_RULES.suspendDaysMax"
           />
-          <p v-if="!daysValid" class="text-xs text-destructive">
-            {{ $t('admin.actions.daysRange', { min: SANCTION_RULES.suspendDaysMin, max: SANCTION_RULES.suspendDaysMax }) }}
-          </p>
+          <SharedFormError
+            v-if="!daysValid"
+            :message="$t('admin.actions.daysRange', { min: SANCTION_RULES.suspendDaysMin, max: SANCTION_RULES.suspendDaysMax })"
+          />
         </div>
 
         <div class="grid gap-2">
@@ -154,7 +155,7 @@ async function submit() {
         <p v-if="reportId">{{ $t('admin.queues.report.closesAll') }}</p>
       </div>
 
-      <p v-if="error" class="text-sm text-destructive" role="alert">{{ errorMessage(error) }}</p>
+      <SharedFormError v-if="error" :message="errorMessage(error)" />
 
       <DialogFooter class="gap-2">
         <Button v-if="confirming" variant="outline" :disabled="saving" @click="confirming = false">{{ $t('admin.actions.back') }}</Button>

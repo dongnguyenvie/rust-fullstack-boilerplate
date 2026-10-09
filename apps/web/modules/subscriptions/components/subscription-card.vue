@@ -5,7 +5,8 @@ import { useMySubscription } from '../composables/use-my-subscription';
 import { useRedeemPromo } from '../composables/use-redeem-promo';
 
 /** Settings → Subscription (SUB web section): status only, nothing to buy. */
-const { t, locale } = useI18n();
+const { t } = useI18n();
+const fmt = useFormat();
 const errorMessage = useErrorMessage('subscriptions.promo');
 const { subscription, balances, loadFailed, load } = useMySubscription();
 
@@ -38,11 +39,7 @@ const planName = computed(() => t(`subscriptions.plan.${subscription.value?.plan
 const storeName = computed(() =>
   subscription.value?.store === SubscriptionStore.PLAY_STORE ? t('subscriptions.store.PLAY_STORE') : t('subscriptions.store.APP_STORE'),
 );
-const date = computed(() =>
-  subscription.value?.expiresAt
-    ? new Intl.DateTimeFormat(locale.value, { dateStyle: 'long' }).format(new Date(subscription.value.expiresAt))
-    : null,
-);
+const date = computed(() => fmt.date(subscription.value?.expiresAt, 'long'));
 const status = computed(() => {
   const s = subscription.value;
   if (!s || !s.status) return null;
@@ -114,7 +111,7 @@ const status = computed(() => {
             </Button>
           </div>
           <p v-if="promoDone" class="text-sm">{{ $t('subscriptions.promo.success') }}</p>
-          <p v-if="promoError" class="text-sm text-destructive" role="alert">{{ promoError }}</p>
+          <SharedFormError :message="promoError" />
         </form>
       </template>
     </CardContent>

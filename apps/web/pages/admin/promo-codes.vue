@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Loader2, Plus, Ticket } from 'lucide-vue-next';
+import { Plus, Ticket } from 'lucide-vue-next';
 import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
 import { useAdminFormat } from '~/modules/admin/admin-format';
 import {
@@ -38,9 +38,9 @@ onMounted(reload);
       <Button @click="open = true"><Plus class="size-4" />{{ $t('admin.promoCodes.new') }}</Button>
     </div>
 
-    <p v-if="error && rows.length" class="text-sm text-destructive" role="alert">{{ errorMessage(error) }}</p>
+    <SharedFormError v-if="error && rows.length" :message="errorMessage(error)" />
 
-    <div v-if="loading" class="flex justify-center py-16"><Loader2 class="size-6 animate-spin text-muted-foreground" /></div>
+    <SharedSpinner v-if="loading" pane />
     <SharedLoadError v-else-if="error && !rows.length" :message="errorMessage(error) ?? undefined" @retry="reload" />
     <SharedEmptyState v-else-if="!rows.length" :icon="Ticket" :title="$t('admin.promoCodes.empty')" />
 
@@ -118,11 +118,11 @@ onMounted(reload);
             <Label for="promo-note">{{ $t('admin.promoCodes.columns.note') }}</Label>
             <Input id="promo-note" v-model="form.note" maxlength="200" />
           </div>
-          <p v-if="error" class="text-sm text-destructive" role="alert">{{ errorMessage(error) }}</p>
+          <SharedFormError v-if="error" :message="errorMessage(error)" />
           <DialogFooter>
             <Button type="button" variant="ghost" @click="open = false">{{ $t('admin.promoCodes.cancel') }}</Button>
             <Button type="submit" :disabled="saving">
-              <Loader2 v-if="saving" class="size-4 animate-spin" />
+              <SharedSpinner v-if="saving" />
               {{ $t('admin.promoCodes.create') }}
             </Button>
           </DialogFooter>

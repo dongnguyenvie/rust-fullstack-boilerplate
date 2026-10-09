@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { calendarDateRange } from '@repo/core';
-import { Download, Loader2 } from 'lucide-vue-next';
+import { Download } from 'lucide-vue-next';
 import { DevicePlatform } from '~/graphql';
 import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
 import { RANGE_PRESETS, useAdminMetrics, type RangePreset } from '~/modules/admin-metrics/composables/use-admin-metrics';
@@ -78,7 +78,7 @@ function exportCsv() {
           </SelectItem>
         </SelectContent>
       </Select>
-      <Loader2 v-if="busy && !loading" class="size-4 animate-spin text-muted-foreground" />
+      <SharedSpinner v-if="busy && !loading" class="text-muted-foreground" />
     </div>
 
     <Alert v-if="!rangeValid" variant="destructive">
@@ -88,7 +88,7 @@ function exportCsv() {
       <AlertDescription>{{ errorMessage(error) }}</AlertDescription>
     </Alert>
 
-    <div v-if="loading" class="flex justify-center py-16"><Loader2 class="size-6 animate-spin text-muted-foreground" /></div>
+    <SharedSpinner v-if="loading" pane />
     <template v-else-if="data">
       <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3" :class="{ 'opacity-60': busy }">
         <AdminMetricsMetricCard

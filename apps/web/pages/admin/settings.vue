@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Loader2 } from 'lucide-vue-next';
 import type { UpdateAppConfigInput } from '~/graphql';
 import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
 import { useAdminFormat } from '~/modules/admin/admin-format';
@@ -153,7 +152,7 @@ async function commit() {
       <AlertDescription>{{ errorMessage(error) }}</AlertDescription>
     </Alert>
 
-    <div v-if="loading" class="flex justify-center py-16"><Loader2 class="size-6 animate-spin text-muted-foreground" /></div>
+    <SharedSpinner v-if="loading" pane />
 
     <form v-else-if="config" class="space-y-4" @submit.prevent="submit">
       <Card v-for="platform in PLATFORMS" :key="platform">
@@ -165,21 +164,17 @@ async function commit() {
           <div class="space-y-2">
             <Label :for="`min-${platform}`">{{ $t('admin.config.minVersion') }}</Label>
             <Input :id="`min-${platform}`" v-model="form[`minVersion${platform}`]" placeholder="1.2.0" inputmode="decimal" />
-            <p v-if="versionError(form[`minVersion${platform}`])" class="text-sm text-destructive">
-              {{ versionError(form[`minVersion${platform}`]) }}
-            </p>
+            <SharedFormError :message="versionError(form[`minVersion${platform}`])" />
           </div>
           <div class="space-y-2">
             <Label :for="`latest-${platform}`">{{ $t('admin.config.latestVersion') }}</Label>
             <Input :id="`latest-${platform}`" v-model="form[`latestVersion${platform}`]" placeholder="1.3.0" inputmode="decimal" />
-            <p v-if="versionError(form[`latestVersion${platform}`]) || latestBelowMin(platform)" class="text-sm text-destructive">
-              {{ versionError(form[`latestVersion${platform}`]) ?? latestBelowMin(platform) }}
-            </p>
+            <SharedFormError :message="versionError(form[`latestVersion${platform}`]) ?? latestBelowMin(platform)" />
           </div>
           <div class="space-y-2 sm:col-span-2">
             <Label :for="`store-${platform}`">{{ $t('admin.config.storeUrl') }}</Label>
             <Input :id="`store-${platform}`" v-model="form[`storeUrl${platform}`]" type="url" :placeholder="$t('common.urlPlaceholder')" />
-            <p v-if="urlError(form[`storeUrl${platform}`])" class="text-sm text-destructive">{{ urlError(form[`storeUrl${platform}`]) }}</p>
+            <SharedFormError :message="urlError(form[`storeUrl${platform}`])" />
           </div>
         </CardContent>
       </Card>
@@ -215,7 +210,7 @@ async function commit() {
       <div class="flex justify-end gap-2">
         <Button type="button" variant="outline" :disabled="saving" @click="fill(config)">{{ $t('admin.config.reset') }}</Button>
         <Button type="submit" :disabled="saving || invalid">
-          <Loader2 v-if="saving" class="size-4 animate-spin" /> {{ $t('admin.config.save') }}
+          <SharedSpinner v-if="saving" /> {{ $t('admin.config.save') }}
         </Button>
       </div>
     </form>

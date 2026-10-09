@@ -2,7 +2,6 @@
 import { Zap } from 'lucide-vue-next';
 import { useMutation, useQuery } from 'villus';
 import { DismissBoostSummaryDocument, MyBoostDocument } from '~/graphql';
-import { useResetCountdown } from '../composables/use-reset-countdown';
 
 /**
  * DIS-107: a running Boost with its countdown, the summary once it ended (dismissable),
@@ -12,7 +11,7 @@ const query = useQuery({ query: MyBoostDocument, cachePolicy: 'network-only' });
 const dismissMutation = useMutation(DismissBoostSummaryDocument);
 const boost = computed(() => dismissMutation.data.value?.dismissBoostSummary ?? query.data.value?.myBoost ?? null);
 
-const countdown = useResetCountdown(() => boost.value?.active?.endsAt);
+const countdown = useCountdown(() => boost.value?.active?.endsAt);
 const running = computed(() => !!boost.value?.active && !countdown.expired.value);
 watch(countdown.expired, (expired) => {
   if (expired) void query.execute({ cachePolicy: 'network-only' });

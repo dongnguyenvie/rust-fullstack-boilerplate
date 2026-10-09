@@ -22,7 +22,7 @@ function submit() {
       <Label for="admin-password">{{ $t('admin.signIn.password') }}</Label>
       <Input id="admin-password" v-model="password" type="password" autocomplete="current-password" required :disabled="busy" />
     </div>
-    <p v-if="error" class="text-sm text-destructive" role="alert">{{ error }}</p>
+    <SharedFormError :message="error" />
     <Button type="submit" class="w-full" :disabled="busy || !canSubmit">{{ $t('admin.signIn.continue') }}</Button>
   </form>
 </template>

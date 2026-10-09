@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Loader2, Music, X } from 'lucide-vue-next';
+import { Music, X } from 'lucide-vue-next';
 import { useErrorMessage } from '~/modules/graphql/use-error-message';
 import { useSpotify } from '../composables/use-spotify';
 
@@ -69,7 +69,7 @@ async function confirmDisconnect() {
       :disabled="state.busy.value"
       @click="state.connect"
     >
-      <Loader2 v-if="state.connecting.value" class="size-4 animate-spin" />
+      <SharedSpinner v-if="state.connecting.value" />
       <Music v-else class="size-4" />
       {{ $t('profile.spotify.connect') }}
     </Button>
@@ -102,7 +102,7 @@ async function confirmDisconnect() {
       </div>
     </template>
 
-    <p v-if="errorMessage" class="text-sm text-destructive" role="alert">{{ errorMessage }}</p>
+    <SharedFormError :message="errorMessage" />
 
     <ProfileAnthemPickerDialog v-if="spotify" v-model:open="pickerOpen" :current-id="spotify.anthem?.id ?? null" @pick="pickAnthem" />
 

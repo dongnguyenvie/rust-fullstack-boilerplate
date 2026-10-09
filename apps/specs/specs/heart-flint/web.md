@@ -215,6 +215,14 @@ Code: `apps/web/pages/app/chats/**`, `apps/web/modules/chat`. Same rules as mobi
 | WEB-71 | **Safety center** `/app/safety`, linked from Settings: "Report someone you unmatched" lists `reportableContacts` (photo, first name, matched and ended dates) with Report only (`PAST_CONTACT`, SAF-13); it stands in for mobile's Settings → Past matches. Links to the Community Guidelines and Support open in a new tab. |
 | WEB-72 | **Moderation notice**: a warning from moderation (`myModerationNotices`) is shown as a blocking dialog after sign-in and on tab focus; see [Moderation](/specs/heart-flint/moderation#member-notices-apps) MOD-36..38. |
 
+## Dates and time zones
+
+Every date on the web is formatted in the current UI language (ENG-143), never in the browser's language.
+
+- A moment (a message sent, a session last used, maintenance ends, a subscription renews, a purge or suspension date) shows in the viewer's own time zone, the browser's default. The member reads "until 9:30 PM" as their local time.
+- A calendar day the API stores as UTC midnight (a legal document's publish date, a metrics day `YYYY-MM-DD`) is formatted in UTC (`calendarDate`), so it never moves to the day before west of Greenwich.
+- Day boundaries that are product rules (the daily like reset, metrics days) are computed by the API or `@repo/core` in `PRODUCT_TIME_ZONE`; the web only shows the timestamp it receives, counting down to it with `useCountdown`.
+
 ## What the web does not do (MVP)
 
 - No in-app purchase, no web checkout, no upgrade or cancel button.

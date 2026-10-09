@@ -159,7 +159,7 @@ async function apply(placeId: string | null) {
             </span>
           </button>
 
-          <p v-if="error" class="text-sm text-destructive" role="alert">{{ errorMessage(error) }}</p>
+          <SharedFormError v-if="error" :message="errorMessage(error)" />
 
           <div class="min-h-24 overflow-y-auto">
             <p v-if="!typed && rows.length" class="pb-1 text-xs font-semibold text-muted-foreground uppercase">

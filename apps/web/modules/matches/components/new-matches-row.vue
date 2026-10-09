@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useNow } from '@vueuse/core';
 import { mainPhoto, matchExpiry, matchTileTo, type MatchItem } from '../matches-types';
 
 /**
@@ -16,8 +17,9 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ more: [] }>();
 
-const now = useMinuteClock();
-const expiries = computed(() => new Map(props.items.map((item) => [item.id, matchExpiry(item, now.value)])));
+// MAT-67: match countdowns move once a minute.
+const now = useNow({ interval: 60_000 });
+const expiries = computed(() => new Map(props.items.map((item) => [item.id, matchExpiry(item, now.value.getTime())])));
 
 function onScroll(event: Event) {
   const el = event.target as HTMLElement;

@@ -155,6 +155,6 @@ function label(provider: AuthProvider) {
       </Button>
     </div>
 
-    <p v-if="message" class="text-sm text-destructive" role="alert">{{ message }}</p>
+    <SharedFormError :message="message" />
   </div>
 </template>

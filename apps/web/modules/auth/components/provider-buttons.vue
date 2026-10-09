@@ -102,6 +102,6 @@ async function signInWithFacebook() {
       <span class="flex size-5 items-center justify-center text-lg font-extrabold leading-none">f</span>
       {{ $t('auth.facebook') }}
     </Button>
-    <p v-if="message" class="text-center text-sm text-destructive" role="alert">{{ message }}</p>
+    <SharedFormError center :message="message" />
   </div>
 </template>

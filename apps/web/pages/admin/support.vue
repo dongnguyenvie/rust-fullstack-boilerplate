@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { LifeBuoy, Loader2 } from 'lucide-vue-next';
+import { LifeBuoy } from 'lucide-vue-next';
 import { SupportCategory, SupportRequestStatus } from '~/graphql';
 import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
 import { useAdminFormat } from '~/modules/admin/admin-format';
@@ -70,7 +70,7 @@ const preview = (row: SupportRequestRow) => (row.message.length > 120 ? `${row.m
     </Alert>
 
     <Card class="py-0">
-      <div v-if="loading" class="flex justify-center py-16"><Loader2 class="size-6 animate-spin text-muted-foreground" /></div>
+      <SharedSpinner v-if="loading" pane />
       <div v-else-if="!rows.length" class="flex flex-col items-center gap-2 py-16 text-muted-foreground">
         <LifeBuoy class="size-8" />
         {{ $t('admin.support.empty') }}

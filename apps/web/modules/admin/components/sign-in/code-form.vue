@@ -31,7 +31,7 @@ function submit() {
       />
       <p v-if="allowRecovery" class="text-xs text-muted-foreground">{{ $t('admin.signIn.recoveryHint') }}</p>
     </div>
-    <p v-if="error" class="text-sm text-destructive" role="alert">{{ error }}</p>
+    <SharedFormError :message="error" />
     <div class="flex gap-2">
       <Button type="button" variant="outline" :disabled="busy" @click="emit('back')">{{ $t('admin.signIn.back') }}</Button>
       <Button type="submit" class="flex-1" :disabled="busy || !canSubmit">{{ submitLabel }}</Button>

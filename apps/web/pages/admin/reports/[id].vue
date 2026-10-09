@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { PermissionKey } from '@repo/core';
-import { ArrowLeft, ChevronDown, ChevronRight, Loader2 } from 'lucide-vue-next';
+import { ArrowLeft, ChevronDown, ChevronRight } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
 import { MemberStatus, ModerationActionType, QueueItemType, ReportReason, ReportStatus } from '~/graphql';
 import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
@@ -102,7 +102,7 @@ const reasonLabels = (reasons: string[]) => reasons.map((reason) => t(`safety.re
       <ArrowLeft class="size-4" /> {{ $t('admin.queues.report.back') }}
     </NuxtLink>
 
-    <div v-if="loading" class="flex justify-center py-16"><Loader2 class="size-6 animate-spin text-muted-foreground" /></div>
+    <SharedSpinner v-if="loading" pane />
     <Alert v-else-if="error && !report" variant="destructive">
       <AlertDescription>{{ errorMessage(error) }}</AlertDescription>
     </Alert>

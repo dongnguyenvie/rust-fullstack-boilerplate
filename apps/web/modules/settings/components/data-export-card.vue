@@ -4,11 +4,9 @@ import { useErrorMessage } from '~/modules/graphql/use-error-message';
 import { useDataExport } from '~/modules/settings/composables/use-data-export';
 
 /** ACC-145: "Download my data" with the status of the latest export. */
-const { locale } = useI18n();
 const settingsError = useErrorMessage('settings');
 const state = useDataExport();
-const format = computed(() => new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeStyle: 'short' }));
-const when = (value: string | null | undefined) => (value ? format.value.format(new Date(value)) : '');
+const { dateTime: when } = useFormat();
 
 onMounted(state.load);
 
@@ -44,7 +42,7 @@ const errorMessage = computed(() => settingsError(state.errorCode.value));
         {{ $t('settings.dataExport.failed') }}
       </p>
 
-      <p v-if="errorMessage" class="text-sm text-destructive" role="alert">{{ errorMessage }}</p>
+      <SharedFormError :message="errorMessage" />
 
       <div class="flex flex-wrap gap-2">
         <Button

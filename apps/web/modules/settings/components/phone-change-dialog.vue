@@ -89,7 +89,7 @@ async function submitCode(value: number[] = digits.value) {
       <form v-if="step === 'phone'" class="flex flex-col gap-3" novalidate @submit.prevent="sendCode">
         <Label for="settings-new-phone" class="sr-only">{{ $t('settings.phone.newPhone') }}</Label>
         <AuthPhoneField id="settings-new-phone" v-model:phone="phone" v-model:country="country" :invalid="!!message" />
-        <p v-if="message" class="text-sm text-destructive" role="alert">{{ message }}</p>
+        <SharedFormError :message="message" />
         <DialogFooter>
           <Button type="submit" class="rounded-full" :disabled="busy || !phone.trim()">
             {{ $t('settings.phone.sendCode') }}
@@ -117,13 +117,13 @@ async function submitCode(value: number[] = digits.value) {
             />
           </PinInputGroup>
         </PinInput>
-        <p v-if="message" class="text-center text-sm text-destructive" role="alert">{{ message }}</p>
+        <SharedFormError center :message="message" />
         <div class="flex w-full items-center justify-between text-sm">
           <Button type="button" variant="link" class="px-0" @click="step = 'phone'">
             {{ $t('settings.phone.back') }}
           </Button>
-          <Button type="button" variant="link" class="px-0" :disabled="!countdown.expired.value || busy" @click="sendCode">
-            {{ countdown.expired.value ? $t('auth.code.resend') : $t('auth.code.resendIn', { time: countdown.label.value }) }}
+          <Button type="button" variant="link" class="px-0" :disabled="countdown.running.value || busy" @click="sendCode">
+            {{ !countdown.running.value ? $t('auth.code.resend') : $t('auth.code.resendIn', { time: countdown.label.value }) }}
           </Button>
         </div>
         <Button type="submit" class="w-full rounded-full" :disabled="busy || digits.join('').length !== CODE_LENGTH">

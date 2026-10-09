@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Loader2, MoreHorizontal, UserPlus } from 'lucide-vue-next';
+import { MoreHorizontal, UserPlus } from 'lucide-vue-next';
 import { RoleName } from '~/graphql';
 import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
 import { useAdminFormat } from '~/modules/admin/admin-format';
@@ -66,7 +66,7 @@ const isLocked = (account: AdminAccountRow) => !!account.lockedUntil && new Date
     </Alert>
 
     <Card class="py-0">
-      <div v-if="loading" class="flex justify-center py-16"><Loader2 class="size-6 animate-spin text-muted-foreground" /></div>
+      <SharedSpinner v-if="loading" pane />
       <Table v-else>
         <TableHeader>
           <TableRow>

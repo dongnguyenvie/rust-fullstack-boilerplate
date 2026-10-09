@@ -11,7 +11,7 @@ definePageMeta({ layout: 'app' });
  * last 180 days, whoever ended it (SAF-13); Report is the only action. Links
  * to the Community Guidelines and support.
  */
-const { t, locale } = useI18n();
+const { t } = useI18n();
 useHead({ title: () => `${t('safety.center.title')} · ${t('brand.name')}` });
 
 const safety = useSafety();
@@ -20,10 +20,7 @@ const contacts = computed(() =>
   (query.data.value?.reportableContacts ?? []).filter((contact) => !safety.blocked.value.includes(contact.userId)),
 );
 
-const dateFormat = computed(() => new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium' }));
-function formatDate(iso: string) {
-  return dateFormat.value.format(new Date(iso));
-}
+const { date: formatDate } = useFormat();
 
 function report(contact: (typeof contacts.value)[number]) {
   safety.openReport({ userId: contact.userId, name: contact.firstName ?? null, context: ReportContext.PAST_CONTACT });

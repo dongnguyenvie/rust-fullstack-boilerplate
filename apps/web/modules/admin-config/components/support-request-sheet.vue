@@ -107,8 +107,8 @@ async function submit() {
                 <span class="block text-muted-foreground">{{ $t('admin.support.replyHint') }}</span>
               </span>
             </label>
-            <p v-if="missingNote" class="text-destructive">{{ $t('admin.support.noteRequired') }}</p>
-            <p v-else-if="error" class="text-destructive">{{ error }}</p>
+            <SharedFormError v-if="missingNote" :message="$t('admin.support.noteRequired')" />
+            <SharedFormError v-else-if="error" :message="error" />
             <div class="flex justify-end">
               <Button type="submit" :disabled="closing || missingNote">
                 {{ reply ? $t('admin.support.closeAndReply') : $t('admin.support.close') }}

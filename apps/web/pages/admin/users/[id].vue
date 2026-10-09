@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, ImageOff, Loader2 } from 'lucide-vue-next';
+import { ArrowLeft, ImageOff } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
 import type { ModerationActionType } from '~/graphql';
 import { useAuditActionLabel } from '~/modules/admin/admin-audit';
@@ -57,7 +57,7 @@ function reasonLabels(reasons: string[]) {
       <ArrowLeft class="size-4" /> {{ $t('admin.detail.back') }}
     </NuxtLink>
 
-    <div v-if="loading" class="flex justify-center py-16"><Loader2 class="size-6 animate-spin text-muted-foreground" /></div>
+    <SharedSpinner v-if="loading" pane />
     <Alert v-else-if="error && !user" variant="destructive">
       <AlertDescription>{{ errorMessage(error) }}</AlertDescription>
     </Alert>

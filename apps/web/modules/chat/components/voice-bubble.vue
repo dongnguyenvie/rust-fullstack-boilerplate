@@ -2,7 +2,7 @@
 import { Pause, Play } from 'lucide-vue-next';
 import { ignoreError } from '~/modules/analytics/report-error';
 import { SIGNED_URL_FRESH_MS, VOICE_WAVEFORM_SAMPLES } from '../chat-types';
-import { claimPlayback, formatVoiceTime, releasePlayback } from '../voice-playback';
+import { claimPlayback, releasePlayback } from '../voice-playback';
 
 /**
  * A voice note (CHA-83, CHA-85): play / pause, the waveform bars filling
@@ -25,7 +25,7 @@ let awaitingFresh = false;
 /** WebM often reports no duration, so the length the sender measured wins. */
 const totalMs = computed(() => props.durationMs ?? (audio && Number.isFinite(audio.duration) ? audio.duration * 1000 : 0));
 const progress = computed(() => (totalMs.value ? Math.min(1, positionMs.value / totalMs.value) : 0));
-const remaining = computed(() => formatVoiceTime(playing.value || positionMs.value ? totalMs.value - positionMs.value : totalMs.value));
+const remaining = computed(() => formatDuration(playing.value || positionMs.value ? totalMs.value - positionMs.value : totalMs.value, { round: 'up' }));
 
 /** No samples (scrubbed or not metered): flat bars. */
 const bars = computed(() => (props.waveform.length ? props.waveform : Array.from({ length: VOICE_WAVEFORM_SAMPLES }, () => 20)));

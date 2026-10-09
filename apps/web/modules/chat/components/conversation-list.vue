@@ -10,7 +10,8 @@ import { countLabel, mainPhoto, type ChatConversationItem } from '../chat-types'
  */
 defineProps<{ items: ChatConversationItem[]; activeId?: string | null }>();
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
+const fmt = useFormat();
 
 const KIND_PREVIEW: Partial<Record<MessageKind, string>> = {
   [MessageKind.PHOTO]: 'chat.photoMessage',
@@ -45,10 +46,10 @@ function when(iso: string | null | undefined): string {
   const date = new Date(iso);
   const now = new Date();
   if (date.toDateString() === now.toDateString()) {
-    return new Intl.DateTimeFormat(locale.value, { hour: 'numeric', minute: '2-digit' }).format(date);
+    return fmt.time(date);
   }
   const days = (now.getTime() - date.getTime()) / 86_400_000;
-  return new Intl.DateTimeFormat(locale.value, days < 6 ? { weekday: 'short' } : { day: 'numeric', month: 'short' }).format(date);
+  return fmt.custom(date, days < 6 ? { weekday: 'short' } : { day: 'numeric', month: 'short' });
 }
 </script>
 

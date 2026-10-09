@@ -6,7 +6,6 @@ import { SwipeAction, SwipeDocument } from '~/graphql';
 import { operationFailure } from '~/modules/graphql/graphql-errors';
 import { useErrorMessage } from '~/modules/graphql/use-error-message';
 import type { ProfileCardData } from '~/modules/profile-card/profile-card-types';
-import { useResetCountdown } from '../composables/use-reset-countdown';
 import type { LimitKind } from '../composables/use-deck';
 
 /**
@@ -37,7 +36,7 @@ const limitOpen = computed({
   },
 });
 
-const countdown = useResetCountdown(() => picks.result.value?.refreshesAt);
+const countdown = useCountdown(() => picks.result.value?.refreshesAt);
 watch(countdown.expired, (expired) => {
   if (expired) void picks.load();
 });
