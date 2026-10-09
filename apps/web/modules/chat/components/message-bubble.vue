@@ -43,7 +43,7 @@ function onExpired() {
 
 <template>
   <div v-if="bubble.kind === MessageKind.CALL" class="flex justify-center py-1">
-    <span class="flex items-center gap-2 rounded-full border border-border bg-secondary px-3.5 py-1.5 text-[13px] text-muted-foreground">
+    <span class="flex items-center gap-2 rounded-full border border-border bg-secondary px-3.5 py-1.5 text-13 text-muted-foreground">
       <Video class="size-4" :class="{ 'text-destructive': bubble.call?.status === CallStatus.MISSED && !bubble.mine }" />
       <span class="font-medium text-foreground">{{ callLabel }}</span>
       <span class="text-xs">{{ time }}</span>
@@ -111,7 +111,7 @@ function onExpired() {
       />
       <p
         v-else
-        class="min-w-0 whitespace-pre-wrap break-words rounded-[1.25rem] px-3.5 py-2.5 text-[15px] leading-snug"
+        class="min-w-0 whitespace-pre-wrap break-words rounded-[1.25rem] px-3.5 py-2.5 text-15 leading-snug"
         :class="[
           bubble.mine
             ? 'rounded-br-md bg-plum text-white'

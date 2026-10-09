@@ -5,7 +5,7 @@ export { default as Chip } from './Chip.vue';
 
 /** Pill chips (mockup section 01): interests, filters, "new" tags. `selected` is the plum "on" state. */
 export const chipVariants = cva(
-  "inline-flex h-7.5 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[0.8125rem] font-semibold transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/45 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-3.5",
+  "inline-flex h-7.5 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-13 font-semibold transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/45 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-3.5",
   {
     variants: {
       selected: {

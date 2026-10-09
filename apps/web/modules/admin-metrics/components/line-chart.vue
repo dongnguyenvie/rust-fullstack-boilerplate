@@ -84,7 +84,7 @@ function onMove(event: PointerEvent) {
           vector-effect="non-scaling-stroke"
         />
       </svg>
-      <span class="pointer-events-none absolute top-0 left-1 text-[10px] text-muted-foreground tabular-nums">{{ formatValue(max) }}</span>
+      <span class="pointer-events-none absolute top-0 left-1 text-3xs text-muted-foreground tabular-nums">{{ formatValue(max) }}</span>
       <div
         v-if="hover !== null"
         class="pointer-events-none absolute top-2 z-10 min-w-32 rounded-md border border-border bg-popover px-2 py-1 text-xs shadow-sm"
@@ -97,7 +97,7 @@ function onMove(event: PointerEvent) {
         </p>
       </div>
     </div>
-    <div class="flex justify-between text-[10px] text-muted-foreground">
+    <div class="flex justify-between text-3xs text-muted-foreground">
       <span>{{ dates.length ? formatDay(dates[0]!) : '' }}</span>
       <span>{{ dates.length ? formatDay(dates[dates.length - 1]!) : '' }}</span>
     </div>

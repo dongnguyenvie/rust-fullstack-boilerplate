@@ -33,7 +33,7 @@ function isActive(path: string) {
             {{ $t(item.labelKey) }}
             <span
               v-if="item.to === ROUTES.app.chats && chatUnread"
-              class="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-[11px] font-extrabold text-white"
+              class="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-2xs font-extrabold text-white"
               :aria-label="$t('chat.unreadBadge', { count: chatUnread })"
             >
               {{ chatUnread }}

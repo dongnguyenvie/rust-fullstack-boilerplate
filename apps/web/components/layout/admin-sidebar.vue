@@ -89,19 +89,14 @@ function isActive(path: string) {
     :class="collapsed ? 'w-[60px]' : 'w-[232px]'"
   >
     <div class="flex h-14 shrink-0 items-center px-3.5">
-      <NuxtLink :to="ROUTES.admin.dashboard" class="flex items-center gap-2.5">
-        <span class="flex size-8 shrink-0 items-center justify-center rounded-[0.625rem] bg-brand p-1.5 text-white shadow-[0_6px_16px_-6px_rgb(244_63_115/60%)]">
-          <SharedBrandMark class="size-full" />
-        </span>
-        <span :class="collapsed ? 'sr-only' : 'text-base font-extrabold'">{{ $t('admin.consoleName') }}</span>
-      </NuxtLink>
+      <SharedAppLogo :to="ROUTES.admin.dashboard" :compact="collapsed" :label="$t('admin.consoleName')" />
     </div>
 
     <nav class="flex-1 overflow-auto px-2.5 pb-4 pt-2" :aria-label="$t('nav.admin.label')">
       <template v-for="section in [{ key: null, items: top }, ...groups]" :key="section.key ?? 'top'">
         <p
           v-if="section.key"
-          class="px-3 pb-1.5 pt-3.5 text-[11px] font-extrabold uppercase tracking-[0.1em] text-muted-foreground"
+          class="px-3 pb-1.5 pt-3.5 text-2xs font-extrabold uppercase tracking-[0.1em] text-muted-foreground"
           :class="{ 'sr-only': collapsed }"
         >
           {{ $t(`nav.admin.groups.${section.key}`) }}
@@ -129,7 +124,7 @@ function isActive(path: string) {
             />
             <span
               v-else
-              class="rounded-full px-2 py-0.5 text-[11px] font-extrabold tabular-nums"
+              class="rounded-full px-2 py-0.5 text-2xs font-extrabold tabular-nums"
               :class="pill(item.to)!.hot ? 'bg-destructive/12 text-destructive' : 'bg-plum-50 text-accent-foreground'"
             >
               {{ pill(item.to)!.count }}

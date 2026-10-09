@@ -29,11 +29,11 @@ const job = computed(() =>
     <ProfileCardPhotoCarousel v-model:index="photoIndex" :photos="profile.photos" :name="profile.firstName" />
 
     <div
-      class="pointer-events-none absolute inset-x-0 bottom-0 bg-[linear-gradient(transparent,rgb(10_6_20/85%))] px-5 pb-5 pt-20 text-white"
+      class="pointer-events-none absolute inset-x-0 bottom-0 bg-photo-overlay px-5 pb-5 pt-20 text-white"
     >
       <div class="flex items-end justify-between gap-3">
         <div class="min-w-0">
-          <h2 class="flex min-w-0 items-center gap-2 text-[1.75rem] font-extrabold leading-tight">
+          <h2 class="flex min-w-0 items-center gap-2 text-28 font-extrabold leading-tight">
             <span class="truncate">{{ profile.firstName }}</span>
             <span v-if="profile.age !== null && profile.age !== undefined" class="shrink-0 font-medium opacity-90">{{ profile.age }}</span>
             <span
@@ -45,9 +45,9 @@ const job = computed(() =>
               <Check class="size-3" stroke-width="3.5" />
             </span>
           </h2>
-          <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] opacity-90">
+          <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-13 opacity-90">
             <span v-if="profile.recentlyActive" class="flex items-center gap-1.5">
-              <span class="size-[7px] shrink-0 rounded-full bg-like shadow-[0_0_0_3px_rgb(16_185_129/30%)]" />
+              <span class="size-[7px] shrink-0 rounded-full bg-like ring-3 ring-like/30" />
               {{ $t('profileCard.recentlyActive') }}
             </span>
             <span v-if="city" class="flex items-center gap-1.5">
@@ -59,7 +59,7 @@ const job = computed(() =>
               {{ $t('profileCard.distance', { km: distance }, distance) }}
             </span>
           </div>
-          <p v-if="job" class="mt-1 flex items-center gap-1.5 truncate text-[13px] opacity-90">
+          <p v-if="job" class="mt-1 flex items-center gap-1.5 truncate text-13 opacity-90">
             <BriefcaseBusiness class="size-3.5 shrink-0" />
             <span class="truncate">{{ job }}</span>
           </p>
@@ -67,7 +67,7 @@ const job = computed(() =>
             <li
               v-for="key in interests"
               :key="key"
-              class="rounded-full bg-white/20 px-2.5 py-1 text-[11px] font-bold backdrop-blur-sm"
+              class="rounded-full bg-white/20 px-2.5 py-1 text-2xs font-bold backdrop-blur-sm"
             >
               {{ $t(`profile.interests.${key}`) }}
             </li>

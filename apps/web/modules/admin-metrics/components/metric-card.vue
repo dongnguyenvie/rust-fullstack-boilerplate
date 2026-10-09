@@ -66,9 +66,9 @@ const tone = (ratio: number | null) => {
       <p class="text-xs text-muted-foreground">{{ $t(`admin.metrics.aggregation.${result.aggregation}`) }}</p>
     </CardHeader>
     <CardContent class="space-y-3 px-4">
-      <p v-if="!kpis.length" class="text-[1.625rem] font-bold tabular-nums">—</p>
+      <p v-if="!kpis.length" class="text-26 font-bold tabular-nums">—</p>
       <div v-for="kpi in kpis" :key="kpi.key" class="flex flex-wrap items-baseline gap-x-3">
-        <p class="text-[1.625rem] font-bold leading-tight tracking-tight tabular-nums">{{ kpi.value }}</p>
+        <p class="text-26 font-bold leading-tight tracking-tight tabular-nums">{{ kpi.value }}</p>
         <p class="flex items-center gap-1 text-xs font-bold tabular-nums" :class="tone(kpi.ratio)">
           <template v-if="kpi.ratio === null">{{ $t('admin.metrics.new') }}</template>
           <template v-else>

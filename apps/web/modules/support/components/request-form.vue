@@ -57,9 +57,6 @@ const categoryInvalid = computed(() => category.value === '');
 const messageInvalid = computed(() => message.value.trim().length < MESSAGE_MIN || message.value.length > MESSAGE_MAX);
 const invalid = computed(() => emailInvalid.value || categoryInvalid.value || messageInvalid.value);
 
-const inputClass =
-  'border-input bg-card text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/20 aria-invalid:border-destructive w-full rounded-[calc(var(--radius)-2px)] border-[1.5px] px-4 py-3 text-base font-medium outline-none focus-visible:ring-4 disabled:opacity-50 md:text-[0.9375rem]';
-
 /** APP-20b: one image from the file input or a paste; replaces the previous one. */
 function setScreenshot(file: File | null) {
   if (screenshotPreview.value) URL.revokeObjectURL(screenshotPreview.value);
@@ -190,22 +187,25 @@ function reset() {
 
     <div class="space-y-2">
       <Label for="support-category">{{ $t('support.form.category') }}</Label>
-      <select id="support-category" v-model="category" :class="inputClass" :aria-invalid="touched && categoryInvalid">
-        <option value="" disabled>{{ $t('support.form.categoryPlaceholder') }}</option>
-        <option v-for="c in categories" :key="c" :value="c">{{ $t(`support.categories.${c}`) }}</option>
-      </select>
+      <Select v-model="category">
+        <SelectTrigger id="support-category" class="w-full" :aria-invalid="touched && categoryInvalid">
+          <SelectValue :placeholder="$t('support.form.categoryPlaceholder')" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem v-for="c in categories" :key="c" :value="c">{{ $t(`support.categories.${c}`) }}</SelectItem>
+        </SelectContent>
+      </Select>
       <p v-if="touched && categoryInvalid" class="text-sm text-destructive">{{ $t('support.form.validation.category') }}</p>
       <p v-if="category === 'SAFETY'" class="text-sm text-muted-foreground">{{ $t('support.form.safetyHint') }}</p>
     </div>
 
     <div class="space-y-2">
       <Label for="support-message">{{ $t('support.form.message') }}</Label>
-      <textarea
+      <Textarea
         id="support-message"
         v-model="message"
-        rows="6"
         :maxlength="MESSAGE_MAX"
-        :class="inputClass"
+        class="min-h-36"
         :placeholder="$t('support.form.messagePlaceholder')"
         :aria-invalid="touched && messageInvalid"
       />

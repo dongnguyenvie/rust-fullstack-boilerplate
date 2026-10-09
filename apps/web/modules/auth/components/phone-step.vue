@@ -33,7 +33,7 @@ async function submit() {
 
 <template>
   <form class="flex flex-col" novalidate @submit.prevent="submit">
-    <Label for="sign-in-phone" class="mb-2 text-[0.8125rem] font-bold">{{ $t('auth.phone.label') }}</Label>
+    <Label for="sign-in-phone" class="mb-2 text-13 font-bold">{{ $t('auth.phone.label') }}</Label>
     <AuthPhoneField
       id="sign-in-phone"
       v-model:phone="phone"

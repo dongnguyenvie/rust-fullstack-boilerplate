@@ -101,10 +101,10 @@ const items = computed(() =>
               class="flex flex-col"
               :class="message.senderId === reportedId ? 'items-start' : 'items-end'"
             >
-              <span class="text-[11px] text-muted-foreground">
+              <span class="text-2xs text-muted-foreground">
                 {{ message.senderId === reportedId ? targetName : message.senderId === reporterId ? $t('admin.queues.evidence.reporter') : message.senderId }}
                 · {{ formatDateTime(message.createdAt) }}
-                <Badge v-if="message.unsentAt" variant="outline" class="ml-1 px-1 py-0 text-[10px]">
+                <Badge v-if="message.unsentAt" variant="outline" class="ml-1 px-1 py-0 text-3xs">
                   {{ $t('admin.queues.evidence.unsent', { date: formatDateTime(message.unsentAt) }) }}
                 </Badge>
               </span>

@@ -26,7 +26,7 @@ function isActive(path: string) {
       <li v-for="item in APP_NAV" :key="item.to">
         <NuxtLink
           :to="item.to"
-          class="flex h-full flex-col items-center justify-center gap-0.5 text-[11px] font-bold transition-colors"
+          class="flex h-full flex-col items-center justify-center gap-0.5 text-2xs font-bold transition-colors"
           :class="isActive(item.to) ? 'text-primary' : 'text-muted-foreground hover:text-foreground'"
           :aria-current="isActive(item.to) ? 'page' : undefined"
         >
@@ -34,7 +34,7 @@ function isActive(path: string) {
             <component :is="APP_NAV_ICONS[item.icon]" class="size-6" />
             <span
               v-if="item.to === ROUTES.app.chats && chatUnread"
-              class="absolute -right-3 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[9px] font-extrabold text-white"
+              class="absolute -right-3 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-4xs font-extrabold text-white"
               :aria-label="$t('chat.unreadBadge', { count: chatUnread })"
             >
               {{ chatUnread }}

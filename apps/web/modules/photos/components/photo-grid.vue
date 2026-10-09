@@ -103,13 +103,13 @@ function onTileKey(index: number, event: KeyboardEvent) {
         <img :src="photo.url" alt="" class="size-full object-cover" draggable="false" />
         <span
           v-if="index === 0"
-          class="absolute left-1.5 top-1.5 rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold text-primary-foreground"
+          class="absolute left-1.5 top-1.5 rounded-full bg-primary px-2 py-0.5 text-3xs font-semibold text-primary-foreground"
         >
           {{ $t('photos.main') }}
         </span>
         <span
           v-if="photo.moderationStatus === PhotoModerationStatus.PENDING"
-          class="absolute inset-x-1.5 bottom-1.5 rounded-full bg-background/90 px-2 py-0.5 text-center text-[10px] font-medium"
+          class="absolute inset-x-1.5 bottom-1.5 rounded-full bg-background/90 px-2 py-0.5 text-center text-3xs font-medium"
         >
           {{ $t('photos.underReview') }}
         </span>

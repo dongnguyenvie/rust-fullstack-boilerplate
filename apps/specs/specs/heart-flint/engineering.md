@@ -250,6 +250,16 @@ How `apps/web` and `apps/mobile` read an API refusal (ENG-51), turn it into EN /
 | ENG-100 | A failed load-more or background refresh is never dropped: the composable keeps the rows already on screen and exposes `loadMoreError` (load-more) or `refreshError` (a refetch over existing data); the list shows it with a retry. |
 | ENG-101 | No silently swallowed errors. An unexpected failure goes through `reportError(error, context)` (mobile `@/lib/observability`, web `~/modules/analytics/report-error`), which sends it to Sentry when enabled and logs it in development. A failure that is expected and harmless (permission already revoked, player already unloaded, storage blocked) uses `.catch(ignoreError('<reason>'))` or an empty `catch {}` with a one-line comment; never `.catch(() => undefined \| null \| {} \| false)`. |
 
+## Web design tokens
+
+How `apps/web` components consume the theme in `assets/css/main.css` (web-shell "Design tokens"). `cn()` in `lib/utils.ts` is taught every custom step so tailwind-merge merges it in the right group.
+
+| ID | Rule |
+|---|---|
+| ENG-132 | **Colours.** A `.vue` or `.ts` file uses only Tier 2 tokens as utilities (`bg-like`, `text-muted-foreground`, `ring-like/30`), never a hex, `rgb()` literal or Tailwind palette class. A colour, gradient or shadow used in two places becomes a token in `main.css`: third-party brand fills are `--brand-spotify` / `--brand-facebook` (`bg-spotify`, `bg-facebook`), the photo scrim under text is `--overlay-photo` (`bg-photo-overlay`), a soft halo of a swipe colour is `ring-3 ring-<action>/30`. A one-off decorative gradient (the It's a match dialog) may stay inline. Canvas fills in image resizing code are not UI colours. |
+| ENG-133 | **Type and control sizes.** Font sizes come from the Tailwind steps plus the named steps in `@theme`: `text-4xs` 9px, `text-3xs` 10px, `text-2xs` 11px, `text-13`, `text-15`, `text-26`, `text-28` (px values). No `text-[..px]`; an arbitrary size is allowed only for a one-off display size, written in rem (`text-[2.625rem]`), and becomes a named step once a second file uses it. A new step is added to `--text-*` in `main.css` and to the `text` theme in `lib/utils.ts` together. Buttons, inputs and selects take their height from the `Button` / `Input` / `Select` size or `h-(--control-h-sm \| --control-h \| --control-h-lg)`, never `h-11` / `h-12.5`; a skeleton standing in for a control uses the same token. |
+| ENG-134 | **Base components.** Form controls and tables come from `components/ui`: `Input`, `Textarea`, `Select`, `Checkbox`, `Switch`, `Table`; no raw `<select>`, `<table>` or text `<input>` / `<textarea>` in a feature. Exceptions: hidden file inputs, the chat composer's auto-growing pill, and radio inputs until a `RadioGroup` primitive is added. The brand tile (gradient square + `BrandMark`) is `SharedAppLogo` everywhere, the admin sidebar included (`label`, `compact`). |
+
 ## Mobile UI kit and routes
 
 How `apps/mobile` shows feedback, builds sheets, reuses UI and navigates. Behaviour of each screen lives in the feature specs.

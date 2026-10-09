@@ -105,7 +105,7 @@ const tiles = computed(() => {
             <component :is="tile.icon" class="size-4" />
           </span>
         </span>
-        <span class="text-[1.625rem] font-bold leading-tight tracking-tight tabular-nums">{{ tile.count }}</span>
+        <span class="text-26 font-bold leading-tight tracking-tight tabular-nums">{{ tile.count }}</span>
         <span v-if="tile.oldest" class="text-xs font-semibold text-muted-foreground">
           {{ $t('admin.queues.dashboard.oldest', { age: age(tile.oldest) }) }}
         </span>

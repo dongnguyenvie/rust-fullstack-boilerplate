@@ -68,13 +68,13 @@ const LARGE = `${ROUND} size-15.5`;
         <Star class="size-6 fill-current" stroke-width="1.5" />
         <span
           v-if="limits && limits.superLikesRemaining !== null && limits.superLikesRemaining !== undefined && !superOut"
-          class="absolute -right-1 -top-1 flex size-5 items-center justify-center rounded-full bg-super-like text-[10px] font-extrabold text-white"
+          class="absolute -right-1 -top-1 flex size-5 items-center justify-center rounded-full bg-super-like text-3xs font-extrabold text-white"
           :aria-label="$t('discover.superLikesLeft', { count: limits.superLikesRemaining }, limits.superLikesRemaining)"
         >
           {{ limits.superLikesRemaining }}
         </span>
       </button>
-      <span v-if="superOut" class="font-mono text-[11px] tabular-nums text-muted-foreground">
+      <span v-if="superOut" class="font-mono text-2xs tabular-nums text-muted-foreground">
         {{ superCountdown.label.value }}
       </span>
     </div>
@@ -89,7 +89,7 @@ const LARGE = `${ROUND} size-15.5`;
       >
         <Heart class="size-7.5 fill-current" stroke-width="1.5" />
       </button>
-      <span v-if="likesOut" class="font-mono text-[11px] tabular-nums text-muted-foreground">
+      <span v-if="likesOut" class="font-mono text-2xs tabular-nums text-muted-foreground">
         {{ likeCountdown.label.value }}
       </span>
     </div>

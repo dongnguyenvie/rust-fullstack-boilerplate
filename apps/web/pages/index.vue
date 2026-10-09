@@ -56,7 +56,7 @@ const proofDots = [
             <MarketingStoreBadges align="start" />
           </div>
 
-          <div class="mt-7 flex flex-col items-center gap-3 text-[0.8125rem] text-muted-foreground sm:flex-row">
+          <div class="mt-7 flex flex-col items-center gap-3 text-13 text-muted-foreground sm:flex-row">
             <div class="flex" aria-hidden="true">
               <span
                 v-for="(dot, index) in proofDots"
@@ -82,16 +82,16 @@ const proofDots = [
               <p class="text-2xl font-extrabold">
                 {{ $t('marketing.hero.card.name') }} <span class="font-medium">{{ $t('marketing.hero.card.age') }}</span>
               </p>
-              <p class="text-[0.8125rem] opacity-90">{{ $t('marketing.hero.card.meta') }}</p>
+              <p class="text-13 opacity-90">{{ $t('marketing.hero.card.meta') }}</p>
             </div>
           </div>
-          <div class="absolute top-[15.5rem] left-0 flex items-center gap-2.5 rounded-2xl bg-card px-3.5 py-2.5 text-[0.8125rem] font-bold text-foreground shadow-md">
+          <div class="absolute top-[15.5rem] left-0 flex items-center gap-2.5 rounded-2xl bg-card px-3.5 py-2.5 text-13 font-bold text-foreground shadow-md">
             <span class="flex size-7.5 items-center justify-center rounded-[0.625rem] bg-brand text-white">
               <Heart class="size-4 fill-current" />
             </span>
             {{ $t('marketing.hero.match') }}
           </div>
-          <div class="absolute top-17 right-0 flex items-center gap-2.5 rounded-2xl bg-card px-3.5 py-2.5 text-[0.8125rem] font-bold text-foreground shadow-md">
+          <div class="absolute top-17 right-0 flex items-center gap-2.5 rounded-2xl bg-card px-3.5 py-2.5 text-13 font-bold text-foreground shadow-md">
             <span class="flex size-7.5 items-center justify-center rounded-[0.625rem] bg-super-like text-white">
               <Star class="size-4 fill-current" />
             </span>

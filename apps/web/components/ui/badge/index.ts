@@ -15,7 +15,7 @@ export const badgeVariants = cva(
         outline: 'text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground',
         // Soft status pill (mockup section 06): a tinted fill with the AA text
         // shade of the same hue, in both modes. Pick the hue with `tone`.
-        soft: 'border-transparent px-2.5 text-[11px] font-extrabold',
+        soft: 'border-transparent px-2.5 text-2xs font-extrabold',
       },
       tone: {
         danger: '',

@@ -22,8 +22,8 @@ withDefaults(defineProps<{ title: string; subtitle?: string; mark?: 'brand' | 'p
       <ShieldCheck v-if="mark === 'plum'" class="size-6.5" />
       <SharedBrandMark v-else class="size-full" />
     </span>
-    <h1 class="text-center font-display text-[1.625rem] leading-tight font-bold">{{ title }}</h1>
-    <div v-if="subtitle || $slots.subtitle" class="mt-2 text-center text-[0.9375rem] text-soft-foreground">
+    <h1 class="text-center font-display text-26 leading-tight font-bold">{{ title }}</h1>
+    <div v-if="subtitle || $slots.subtitle" class="mt-2 text-center text-15 text-soft-foreground">
       <slot name="subtitle">{{ subtitle }}</slot>
     </div>
     <div class="mt-6">

@@ -41,26 +41,26 @@ const rows = computed<DiffRow[]>(() => {
 
 <template>
   <p v-if="rows.length === 0" class="text-sm text-muted-foreground">{{ $t('admin.audit.noChanges') }}</p>
-  <div v-else class="overflow-x-auto rounded-md border text-xs">
-    <table class="w-full border-collapse font-mono">
-      <thead class="bg-muted/50 text-left font-sans text-muted-foreground">
-        <tr>
-          <th class="w-40 px-3 py-2 font-medium">{{ $t('admin.audit.field') }}</th>
-          <th class="px-3 py-2 font-medium">{{ $t('admin.audit.before') }}</th>
-          <th class="px-3 py-2 font-medium">{{ $t('admin.audit.after') }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="row in rows" :key="row.key" class="border-t align-top" :class="{ 'opacity-50': !row.changed }">
-          <td class="px-3 py-2 font-sans font-medium">{{ row.key || '—' }}</td>
-          <td class="px-3 py-2" :class="{ 'bg-destructive/10 text-destructive': row.changed && row.before !== null }">
+  <div v-else class="rounded-md border">
+    <Table class="font-mono text-xs">
+      <TableHeader class="bg-muted/50 font-sans">
+        <TableRow class="hover:bg-transparent">
+          <TableHead class="w-40 text-muted-foreground">{{ $t('admin.audit.field') }}</TableHead>
+          <TableHead class="text-muted-foreground">{{ $t('admin.audit.before') }}</TableHead>
+          <TableHead class="text-muted-foreground">{{ $t('admin.audit.after') }}</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        <TableRow v-for="row in rows" :key="row.key" class="align-top hover:bg-transparent" :class="{ 'opacity-50': !row.changed }">
+          <TableCell class="align-top font-sans font-medium">{{ row.key || '—' }}</TableCell>
+          <TableCell class="align-top whitespace-normal" :class="{ 'bg-destructive/10 text-destructive': row.changed && row.before !== null }">
             <pre class="whitespace-pre-wrap break-all">{{ row.before ?? '—' }}</pre>
-          </td>
-          <td class="px-3 py-2" :class="{ 'bg-success/10 text-success': row.changed && row.after !== null }">
+          </TableCell>
+          <TableCell class="align-top whitespace-normal" :class="{ 'bg-success/10 text-success': row.changed && row.after !== null }">
             <pre class="whitespace-pre-wrap break-all">{{ row.after ?? '—' }}</pre>
-          </td>
-        </tr>
-      </tbody>
-    </table>
+          </TableCell>
+        </TableRow>
+      </TableBody>
+    </Table>
   </div>
 </template>

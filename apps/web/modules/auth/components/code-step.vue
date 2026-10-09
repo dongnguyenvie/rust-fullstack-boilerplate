@@ -62,7 +62,7 @@ async function requestNewCode() {
 
 <template>
   <form ref="form" class="flex flex-col items-center gap-4" @submit.prevent="submit()">
-    <p class="-mt-3 text-center text-[0.9375rem] text-soft-foreground">
+    <p class="-mt-3 text-center text-15 text-soft-foreground">
       <i18n-t :keypath="phoneChallenge ? 'auth.code.sentToPhone' : 'auth.code.sentTo'" tag="span">
         <template #email>
           <span class="font-semibold text-foreground">{{ 'email' in challenge ? challenge.email : '' }}</span>

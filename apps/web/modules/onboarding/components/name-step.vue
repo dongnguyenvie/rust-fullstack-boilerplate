@@ -25,7 +25,6 @@ async function submit() {
       :maxlength="FIRST_NAME_MAX"
       :placeholder="$t('onboarding.name.placeholder')"
       :aria-invalid="invalid"
-      class="h-11"
       autofocus
     />
     <p class="text-sm" :class="invalid ? 'text-destructive' : 'text-muted-foreground'" :role="invalid ? 'alert' : undefined">

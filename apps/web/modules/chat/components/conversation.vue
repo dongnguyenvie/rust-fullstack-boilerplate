@@ -264,7 +264,7 @@ function onDragOver(event: DragEvent) {
             <AvatarImage v-if="mainPhoto(other)" :src="mainPhoto(other)!" :alt="name" />
             <AvatarFallback>{{ name[0] }}</AvatarFallback>
           </Avatar>
-          <span class="truncate text-[15px] font-bold">{{ name }}</span>
+          <span class="truncate text-15 font-bold">{{ name }}</span>
         </NuxtLink>
         <!-- A wrapper carries ml-auto: SafetyActionsMenu renders no element of its own, so a class on it is dropped. -->
         <div class="ml-auto flex shrink-0 items-center gap-2.5">
@@ -325,7 +325,7 @@ function onDragOver(event: DragEvent) {
         </div>
         <ol class="flex flex-col gap-2">
           <li v-for="row in rows" :key="row.bubble.key" class="flex flex-col gap-2">
-            <p v-if="row.day" class="my-2 self-center rounded-full bg-secondary px-2.5 py-1 text-[11px] font-bold text-muted-foreground">{{ row.day }}</p>
+            <p v-if="row.day" class="my-2 self-center rounded-full bg-secondary px-2.5 py-1 text-2xs font-bold text-muted-foreground">{{ row.day }}</p>
             <ChatMessageBubble
               :bubble="row.bubble"
               :unsendable="canUnsend(row.bubble)"
@@ -335,7 +335,7 @@ function onDragOver(event: DragEvent) {
               @retry="chat.retry(row.bubble.clientMessageId)"
               @discard="chat.discard(row.bubble.clientMessageId)"
             />
-            <span v-if="row.bubble === lastMine && receipt" class="-mt-1 text-right text-[11px] font-medium text-muted-foreground">{{ receipt }}</span>
+            <span v-if="row.bubble === lastMine && receipt" class="-mt-1 text-right text-2xs font-medium text-muted-foreground">{{ receipt }}</span>
           </li>
         </ol>
         <SharedInlineError v-if="chat.refreshError.value" :failure="chat.refreshError.value" @retry="chat.catchUp" />

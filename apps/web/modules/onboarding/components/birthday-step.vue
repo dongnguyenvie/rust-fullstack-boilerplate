@@ -32,7 +32,6 @@ async function confirm() {
       autocomplete="bday"
       :max="today"
       :aria-invalid="invalid"
-      class="h-11"
     />
     <p class="text-sm" :class="invalid ? 'text-destructive' : 'text-muted-foreground'" :role="invalid ? 'alert' : undefined">
       {{ invalid ? $t('onboarding.errors.INVALID_BIRTHDAY') : $t('onboarding.birthday.hint') }}

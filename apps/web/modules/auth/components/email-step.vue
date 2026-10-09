@@ -36,7 +36,7 @@ async function submit() {
 
 <template>
   <form class="flex flex-col" novalidate @submit.prevent="submit">
-    <Label for="sign-in-email" class="mb-2 text-[0.8125rem] font-bold">{{ $t('auth.email.label') }}</Label>
+    <Label for="sign-in-email" class="mb-2 text-13 font-bold">{{ $t('auth.email.label') }}</Label>
     <Input
       id="sign-in-email"
       v-model="email"

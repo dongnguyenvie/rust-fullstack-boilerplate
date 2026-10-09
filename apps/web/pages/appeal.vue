@@ -93,7 +93,7 @@ async function send() {
   <Card class="w-full max-w-md">
     <template v-if="pendingAppeal">
       <CardHeader class="text-center">
-        <CardTitle class="font-display text-[1.625rem] leading-tight font-bold">
+        <CardTitle class="font-display text-26 leading-tight font-bold">
           {{ suspended ? $t('auth.appeal.suspendedTitle', { date: until }) : $t('auth.appeal.title') }}
         </CardTitle>
         <CardDescription>
@@ -144,7 +144,7 @@ async function send() {
     <!-- WEB-12h: a signed-in member is in good standing (a ban ends the session). -->
     <template v-else-if="session.status === 'signedIn'">
       <CardHeader class="text-center">
-        <CardTitle class="font-display text-[1.625rem] leading-tight font-bold">{{ $t('auth.appeal.nothingTitle') }}</CardTitle>
+        <CardTitle class="font-display text-26 leading-tight font-bold">{{ $t('auth.appeal.nothingTitle') }}</CardTitle>
         <CardDescription>{{ $t('auth.appeal.nothingBody') }}</CardDescription>
       </CardHeader>
       <CardContent class="flex flex-col">
@@ -156,7 +156,7 @@ async function send() {
 
     <template v-else>
       <CardHeader class="text-center">
-        <CardTitle class="font-display text-[1.625rem] leading-tight font-bold">{{ $t('auth.appeal.pageTitle') }}</CardTitle>
+        <CardTitle class="font-display text-26 leading-tight font-bold">{{ $t('auth.appeal.pageTitle') }}</CardTitle>
         <CardDescription>{{ $t('auth.appeal.signInFirst') }}</CardDescription>
       </CardHeader>
       <CardContent class="flex flex-col">

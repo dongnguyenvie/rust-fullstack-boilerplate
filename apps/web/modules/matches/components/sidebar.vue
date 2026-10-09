@@ -61,7 +61,7 @@ const likesImage = computed(() => {
                 />
               </span>
               <span
-                class="max-w-full truncate text-[11px] font-bold"
+                class="max-w-full truncate text-2xs font-bold"
                 :class="{ 'text-destructive': expiries.get(item.id)?.soon }"
               >
                 {{ expiries.get(item.id)?.soon ? $t('matches.expiry.soon') : item.other.firstName }}

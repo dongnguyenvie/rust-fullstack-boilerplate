@@ -16,8 +16,9 @@
                             soft-foreground for secondary body copy). The ONLY
                             tier components may use, via Tailwind utilities
                             (bg-primary, text-muted-foreground, text-like, …),
-                            plus the gradient utilities bg-brand, bg-plum and
-                            text-brand.
+                            plus the gradient utilities bg-brand, bg-plum,
+                            bg-photo-overlay and text-brand, and the named
+                            font sizes (text-2xs, text-13, … — ENG-133).
      TIER 3  Scopes       — .theme-app (public pages + member app) and
                             .theme-admin (admin console, denser radius and
                             controls). Both use Plus Jakarta Sans (UI) with
@@ -55,6 +56,17 @@
   --font-sans: var(--font-family-app);
   --font-display: var(--font-family-display);
 
+  /* Font sizes between and below Tailwind's steps (xs 12px, sm 14px, base
+     16px, 2xl 24px, 3xl 30px). Use these instead of text-[..px] / text-[..rem];
+     an arbitrary size is allowed only for a one-off display size, in rem. */
+  --text-4xs: 0.5625rem; /* 9px: tab-bar badge count */
+  --text-3xs: 0.625rem; /* 10px */
+  --text-2xs: 0.6875rem; /* 11px: captions, overlines */
+  --text-13: 0.8125rem; /* 13px: small buttons, dense labels */
+  --text-15: 0.9375rem; /* 15px: member-app body copy, inputs */
+  --text-26: 1.625rem; /* 26px: card and page titles, KPI values */
+  --text-28: 1.75rem; /* 28px: profile name, swipe stamps */
+
   /* Plum-tinted elevation instead of pure black */
   --shadow-xs: var(--elevation-xs);
   --shadow-sm: var(--elevation-sm);
@@ -91,6 +103,8 @@
   --color-super-like: var(--super-like);
   --color-boost: var(--boost);
   --color-gold: var(--gold);
+  --color-spotify: var(--brand-spotify);
+  --color-facebook: var(--brand-facebook);
   --color-ink: var(--ink);
   --color-ink-foreground: var(--ink-foreground);
   --color-plum-50: var(--plum-50);
@@ -126,6 +140,11 @@
 
 @utility bg-plum {
   background-image: var(--plum-gradient);
+}
+
+/* Bottom scrim on photo tiles and cards so white text over a photo reads. */
+@utility bg-photo-overlay {
+  background-image: var(--overlay-photo);
 }
 
 @utility text-brand {
@@ -180,6 +199,11 @@
   --action-boost: #a855f7;
   --action-gold: #f5b83d;
 
+  /* Third-party brand fills (provider buttons, connected services), same in
+     every scope and mode. Exposed as bg-spotify / bg-facebook. */
+  --brand-spotify: #1db954;
+  --brand-facebook: #1877f2;
+
   /* Status — text-safe shades of the action hues */
   --green-300: #86efac;
   --green-700: #15803d;
@@ -196,6 +220,8 @@
   --brand-to: var(--orange-400);
   --brand-gradient: linear-gradient(135deg, var(--brand-from) 0%, var(--brand-via) 45%, var(--brand-to) 100%);
   --plum-gradient: linear-gradient(135deg, #6a35f0 0%, #9b5cff 100%);
+  /* Photo scrim: transparent → plum-black at 85%, same in both modes */
+  --overlay-photo: linear-gradient(transparent, rgb(10 6 20 / 85%));
 
   /* ------------------------------------------------------------------------
      Non-color foundations

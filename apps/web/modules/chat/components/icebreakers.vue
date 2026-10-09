@@ -21,7 +21,7 @@ const items = computed(() => data.value?.icebreakers ?? []);
       v-for="item in items"
       :key="item.key"
       type="button"
-      class="rounded-lg border border-plum-100 bg-plum-50 px-4 py-3 text-left text-[15px] font-medium transition-colors hover:border-plum-300 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+      class="rounded-lg border border-plum-100 bg-plum-50 px-4 py-3 text-left text-15 font-medium transition-colors hover:border-plum-300 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
       @click="emit('pick', item.text)"
     >
       {{ item.text }}

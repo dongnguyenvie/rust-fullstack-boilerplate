@@ -20,7 +20,7 @@ function isActive(path: string) {
       v-for="tab in tabs"
       :key="tab.to"
       :to="tab.to"
-      class="flex-1 rounded-full px-3 py-1.5 text-center text-[13px] font-bold transition-colors"
+      class="flex-1 rounded-full px-3 py-1.5 text-center text-13 font-bold transition-colors"
       :class="isActive(tab.to) ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'"
       :aria-current="isActive(tab.to) ? 'page' : undefined"
     >

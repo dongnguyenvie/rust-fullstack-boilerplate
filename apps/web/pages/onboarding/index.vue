@@ -77,7 +77,7 @@ async function leave() {
   <Card class="w-full max-w-sm">
     <template v-if="underage">
       <CardHeader class="text-center">
-        <CardTitle class="font-display text-[1.625rem] leading-tight font-bold">{{ $t('onboarding.underage.title') }}</CardTitle>
+        <CardTitle class="font-display text-26 leading-tight font-bold">{{ $t('onboarding.underage.title') }}</CardTitle>
         <CardDescription>{{ $t('onboarding.underage.body') }}</CardDescription>
       </CardHeader>
       <CardFooter>
@@ -90,8 +90,8 @@ async function leave() {
     <template v-else-if="!loaded || state.done.value">
       <CardContent class="flex flex-col gap-4 py-4">
         <Skeleton class="h-6 w-2/3" />
-        <Skeleton class="h-11 w-full" />
-        <Skeleton class="h-11 w-full" />
+        <Skeleton class="h-(--control-h-lg) w-full" />
+        <Skeleton class="h-(--control-h-lg) w-full" />
       </CardContent>
     </template>
 
@@ -129,7 +129,7 @@ async function leave() {
             <div class="bg-brand h-full rounded-full transition-all" :style="{ width: `${progress}%` }" />
           </div>
         </div>
-        <CardTitle class="font-display text-[1.625rem] leading-tight font-bold">{{ $t(`onboarding.${stepKey}.title`) }}</CardTitle>
+        <CardTitle class="font-display text-26 leading-tight font-bold">{{ $t(`onboarding.${stepKey}.title`) }}</CardTitle>
         <CardDescription>{{ $t(`onboarding.${stepKey}.subtitle`) }}</CardDescription>
       </CardHeader>
       <CardContent class="flex flex-col gap-4">

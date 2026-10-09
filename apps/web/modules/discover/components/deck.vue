@@ -310,7 +310,7 @@ async function shareLocation() {
 
       <p class="hidden flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground lg:flex" aria-hidden="true">
         <span v-for="hint in KEY_HINTS" :key="hint.labelKey">
-          <kbd class="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[11px] text-foreground">{{ hint.key }}</kbd>
+          <kbd class="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-2xs text-foreground">{{ hint.key }}</kbd>
           {{ $t(hint.labelKey) }}
         </span>
       </p>

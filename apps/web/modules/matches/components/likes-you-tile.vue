@@ -26,7 +26,7 @@ const label = computed(() => likesCountLabel(props.count));
       <img v-if="imageUrl" :src="imageUrl" alt="" class="absolute inset-0 size-full scale-110 object-cover opacity-35 blur-[2px]" />
       <span class="relative text-lg font-extrabold text-white drop-shadow-sm">{{ label }}</span>
     </span>
-    <span class="flex max-w-full items-center gap-1 truncate text-[11px] font-bold">
+    <span class="flex max-w-full items-center gap-1 truncate text-2xs font-bold">
       <Heart class="size-3 shrink-0 text-gold" fill="currentColor" />
       {{ $t('matches.likesYou.tile') }}
     </span>

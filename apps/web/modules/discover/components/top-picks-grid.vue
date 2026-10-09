@@ -136,7 +136,7 @@ const swipeActions = [
             >
               {{ $t(`profile.interests.${picks.sharedInterest(card.interests)}`) }}
             </span>
-            <span class="absolute inset-x-0 bottom-0 bg-[linear-gradient(transparent,rgb(10_6_20/85%))] px-3 pb-12 pt-8 font-bold text-white">
+            <span class="absolute inset-x-0 bottom-0 bg-photo-overlay px-3 pb-12 pt-8 font-bold text-white">
               {{ card.firstName }}<template v-if="card.age !== null && card.age !== undefined">, {{ card.age }}</template>
             </span>
           </button>

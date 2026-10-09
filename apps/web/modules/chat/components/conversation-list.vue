@@ -66,9 +66,9 @@ function when(iso: string | null | undefined): string {
           <AvatarFallback>{{ item.other?.firstName?.[0] ?? '' }}</AvatarFallback>
         </Avatar>
         <span class="min-w-0 flex-1">
-          <span class="block truncate text-[15px] font-bold">{{ item.other?.firstName ?? $t('chat.someone') }}</span>
+          <span class="block truncate text-15 font-bold">{{ item.other?.firstName ?? $t('chat.someone') }}</span>
           <span
-            class="mt-0.5 block truncate text-[13px]"
+            class="mt-0.5 block truncate text-13"
             :class="[
               item.unreadCount ? 'font-bold text-foreground' : 'text-muted-foreground',
               { italic: item.lastMessage?.unsentAt },
@@ -78,10 +78,10 @@ function when(iso: string | null | undefined): string {
           </span>
         </span>
         <span class="flex shrink-0 flex-col items-end gap-1 self-start pt-1">
-          <span class="text-[11px] text-muted-foreground">{{ when(item.lastMessageAt) }}</span>
+          <span class="text-2xs text-muted-foreground">{{ when(item.lastMessageAt) }}</span>
           <span
             v-if="item.unreadCount"
-            class="flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-[11px] font-extrabold text-white"
+            class="flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-2xs font-extrabold text-white"
             :aria-label="$t('chat.unread', { count: item.unreadCount }, item.unreadCount)"
           >
             {{ countLabel(item.unreadCount) }}

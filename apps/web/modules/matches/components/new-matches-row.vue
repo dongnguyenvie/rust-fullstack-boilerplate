@@ -61,10 +61,10 @@ function onScroll(event: Event) {
           :aria-label="$t('profileCard.recentlyActive')"
         />
       </span>
-      <span v-if="expiries.get(item.id)?.soon" class="max-w-full truncate text-[11px] font-bold text-destructive">
+      <span v-if="expiries.get(item.id)?.soon" class="max-w-full truncate text-2xs font-bold text-destructive">
         {{ $t('matches.expiry.soon') }}
       </span>
-      <span v-else class="max-w-full truncate text-[11px] font-bold">{{ item.other.firstName }}</span>
+      <span v-else class="max-w-full truncate text-2xs font-bold">{{ item.other.firstName }}</span>
     </NuxtLink>
   </div>
 </template>

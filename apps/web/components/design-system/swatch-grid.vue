@@ -29,8 +29,8 @@ const sidebarSwatches = ['sidebar', 'sidebar-primary', 'sidebar-accent'] as cons
         class="flex h-14 flex-col justify-between rounded-md border border-border p-1.5"
         :style="{ background: `var(--${s.token})`, color: `var(--${s.fg})` }"
       >
-        <span class="text-[10px] font-semibold leading-tight">{{ s.token }}</span>
-        <span class="text-[9px] opacity-80">Aa 4.5:1</span>
+        <span class="text-3xs font-semibold leading-tight">{{ s.token }}</span>
+        <span class="text-4xs opacity-80">Aa 4.5:1</span>
       </div>
     </div>
 
@@ -41,7 +41,7 @@ const sidebarSwatches = ['sidebar', 'sidebar-primary', 'sidebar-accent'] as cons
         class="flex items-center gap-1.5 rounded-md border border-border px-1.5 py-1"
       >
         <span class="size-4 rounded-sm" :style="{ background: `var(--${t})` }" />
-        <span class="text-[10px] text-muted-foreground">{{ t }}</span>
+        <span class="text-3xs text-muted-foreground">{{ t }}</span>
       </div>
     </div>
   </div>

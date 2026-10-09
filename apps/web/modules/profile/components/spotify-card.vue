@@ -65,7 +65,7 @@ async function confirmDisconnect() {
     <Button
       v-else-if="!spotify"
       type="button"
-      class="self-start rounded-full bg-[#1DB954] text-black hover:bg-[#1DB954]/90"
+      class="self-start rounded-full bg-spotify text-black hover:bg-spotify/90"
       :disabled="state.busy.value"
       @click="state.connect"
     >

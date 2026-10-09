@@ -28,12 +28,12 @@ withDefaults(
     <Search
       class="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
     />
-    <input
+    <Input
       v-model="model"
       type="search"
       :placeholder="placeholder ?? $t('common.searchPlaceholder')"
       :aria-label="ariaLabel"
-      class="h-9 w-56 border border-border bg-card pl-8 pr-3 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
+      class="h-(--control-h) w-56 pl-8 pr-3 text-sm md:text-sm"
       :class="shape === 'pill' ? 'rounded-full' : 'rounded-lg'"
     />
   </div>

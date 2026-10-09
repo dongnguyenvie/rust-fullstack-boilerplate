@@ -21,14 +21,14 @@ watch(
 
 <template>
   <div class="flex items-center gap-2">
-    <select
-      v-model="country"
-      :aria-label="$t('auth.phone.country')"
-      :disabled="countries.length < 2"
-      class="h-(--control-h-lg) rounded-[calc(var(--radius)-2px)] border-[1.5px] border-input bg-card px-3 text-[0.9375rem] font-medium text-foreground outline-none focus-visible:border-ring focus-visible:ring-4 focus-visible:ring-ring/20"
-    >
-      <option v-for="item in countries" :key="item.code" :value="item.code">{{ item.code }} +{{ item.dialCode }}</option>
-    </select>
+    <Select v-model="country" :disabled="countries.length < 2">
+      <SelectTrigger :aria-label="$t('auth.phone.country')" class="shrink-0 px-3 data-[size=default]:h-(--control-h-lg)">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem v-for="item in countries" :key="item.code" :value="item.code">{{ item.code }} +{{ item.dialCode }}</SelectItem>
+      </SelectContent>
+    </Select>
     <Input
       :id="props.id"
       v-model="phone"

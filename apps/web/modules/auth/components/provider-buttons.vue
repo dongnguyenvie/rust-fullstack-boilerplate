@@ -71,7 +71,7 @@ async function signInWithFacebook() {
 
 <template>
   <div v-if="anyProvider" class="flex flex-col items-stretch gap-2.5">
-    <div v-if="googleClientId" class="flex min-h-12.5 justify-center" :class="{ 'pointer-events-none opacity-60': pending }">
+    <div v-if="googleClientId" class="flex min-h-(--control-h-lg) justify-center" :class="{ 'pointer-events-none opacity-60': pending }">
       <div ref="googleContainer" class="flex w-full justify-center" />
       <p v-if="googleUnavailable" class="text-sm text-muted-foreground">{{ $t('auth.errors.PROVIDER_UNAVAILABLE') }}</p>
     </div>
@@ -79,7 +79,8 @@ async function signInWithFacebook() {
       v-if="appleServicesId"
       type="button"
       variant="store"
-      class="h-12.5 w-full rounded-full"
+      size="lg"
+      class="w-full rounded-full"
       :disabled="pending"
       @click="signInWithApple"
     >
@@ -93,7 +94,8 @@ async function signInWithFacebook() {
     <Button
       v-if="facebookAppId"
       type="button"
-      class="h-12.5 w-full rounded-full bg-[#1877F2] text-white hover:bg-[#1877F2]/90"
+      size="lg"
+      class="w-full bg-facebook text-white hover:bg-facebook/90"
       :disabled="pending || !facebookReady"
       @click="signInWithFacebook"
     >

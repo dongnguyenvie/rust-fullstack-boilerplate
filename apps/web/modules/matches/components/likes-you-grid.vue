@@ -119,7 +119,7 @@ const swipeActions = [
               <Star class="size-3 text-super-like" fill="currentColor" />
               {{ $t('matches.likesYou.superLike') }}
             </span>
-            <span class="absolute inset-x-0 bottom-0 bg-[linear-gradient(transparent,rgb(10_6_20/85%))] px-3 pb-12 pt-8 font-bold text-white">
+            <span class="absolute inset-x-0 bottom-0 bg-photo-overlay px-3 pb-12 pt-8 font-bold text-white">
               {{ like.profile.firstName }}<template v-if="like.profile.age !== null && like.profile.age !== undefined">, {{ like.profile.age }}</template>
             </span>
           </button>

@@ -78,7 +78,7 @@ const details = computed(() => {
 
     <div class="flex flex-col gap-5 p-5">
       <div>
-        <h2 class="flex items-center gap-2 text-[1.75rem] font-extrabold leading-tight">
+        <h2 class="flex items-center gap-2 text-28 font-extrabold leading-tight">
           {{ profile.firstName }}
           <span v-if="profile.age !== null && profile.age !== undefined" class="font-medium text-soft-foreground">{{ profile.age }}</span>
           <span
@@ -91,7 +91,7 @@ const details = computed(() => {
           </span>
         </h2>
         <p v-if="profile.recentlyActive" class="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
-          <span class="size-[7px] shrink-0 rounded-full bg-like shadow-[0_0_0_3px_rgb(16_185_129/30%)]" />
+          <span class="size-[7px] shrink-0 rounded-full bg-like ring-3 ring-like/30" />
           {{ $t('profileCard.recentlyActive') }}
         </p>
       </div>
