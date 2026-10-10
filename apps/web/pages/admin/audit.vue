@@ -20,7 +20,7 @@ const { filters, rows, loading, busy, error, pages, search, goTo } = useAuditLog
   actorId: typeof route.query.actor === 'string' ? route.query.actor : '',
 });
 
-useHead({ title: () => `${t('admin.audit.title')} · ${t('admin.consoleName')}` });
+useHead({ title: () => t('admin.audit.title') });
 
 const ALL = 'all';
 const action = computed({

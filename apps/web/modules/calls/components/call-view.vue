@@ -294,7 +294,7 @@ onBeforeUnmount(() => {
   if (calls.session.value?.call.id === props.session.call.id && !calls.session.value.notice) void calls.end();
 });
 
-useHead({ title: () => `${t('calls.title', { name: name.value })} · ${t('brand.name')}` });
+useHead({ title: () => t('calls.title', { name: name.value }) });
 </script>
 
 <template>

@@ -12,7 +12,7 @@ definePageMeta({ layout: 'app' });
  * to the Community Guidelines and support.
  */
 const { t } = useI18n();
-useHead({ title: () => `${t('safety.center.title')} · ${t('brand.name')}` });
+useHead({ title: () => t('safety.center.title') });
 
 const safety = useSafety();
 const query = useQuery({ query: ReportableContactsDocument, cachePolicy: 'network-only' });

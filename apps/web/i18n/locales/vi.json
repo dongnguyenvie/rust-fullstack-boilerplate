@@ -2408,16 +2408,6 @@
       "failed": "Không lưu được. Hãy kiểm tra kết nối và thử lại."
     }
   },
-  "unsubscribe": {
-    "intro": "Ngừng nhận mẹo, tin tức và ưu đãi từ Heart Flint qua email. Email về tài khoản và an toàn không bị ảnh hưởng.",
-    "confirm": "Hủy đăng ký",
-    "done": "Bạn đã hủy đăng ký. Bạn sẽ không nhận email tiếp thị từ chúng tôi nữa.",
-    "doneHint": "Đổi ý? Hãy bật lại email trong ứng dụng ở phần Cài đặt.",
-    "invalid": "Liên kết hủy đăng ký này không hợp lệ. Hãy mở lại email mới nhất, hoặc tắt email trong ứng dụng ở phần Cài đặt.",
-    "failed": "Đã xảy ra lỗi. Vui lòng thử lại.",
-    "home": "Đến Heart Flint",
-    "title": "Hủy đăng ký"
-  },
   "marketing": {
     "tagline": "Quẹt, tương hợp, trò chuyện",
     "title": "Gặp những người đáng để quẹt phải",
@@ -2478,6 +2468,16 @@
       },
       "match": "Tương hợp rồi!",
       "superLike": "Lan đã Siêu thích bạn"
+    },
+    "unsubscribe": {
+      "intro": "Ngừng nhận mẹo, tin tức và ưu đãi từ Heart Flint qua email. Email về tài khoản và an toàn không bị ảnh hưởng.",
+      "confirm": "Hủy đăng ký",
+      "done": "Bạn đã hủy đăng ký. Bạn sẽ không nhận email tiếp thị từ chúng tôi nữa.",
+      "doneHint": "Đổi ý? Hãy bật lại email trong ứng dụng ở phần Cài đặt.",
+      "invalid": "Liên kết hủy đăng ký này không hợp lệ. Hãy mở lại email mới nhất, hoặc tắt email trong ứng dụng ở phần Cài đặt.",
+      "failed": "Đã xảy ra lỗi. Vui lòng thử lại.",
+      "home": "Đến Heart Flint",
+      "title": "Hủy đăng ký"
     }
   }
 }

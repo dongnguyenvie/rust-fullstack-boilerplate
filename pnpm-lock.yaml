@@ -621,9 +621,6 @@ importers:
       '@graphql-typed-document-node/core':
         specifier: ^3.2.0
         version: 3.2.0(graphql@16.13.2)
-      '@internationalized/date':
-        specifier: ^3.12.2
-        version: 3.12.2
       '@livekit/track-processors':
         specifier: ^0.8.2
         version: 0.8.2(@types/dom-mediacapture-transform@0.1.12)(livekit-client@2.23.0)
@@ -642,9 +639,6 @@ importers:
       '@sentry/nuxt':
         specifier: ^11.8.0
         version: 11.8.0(@babel/core@7.29.0)(nuxt@3.21.9)(oxc-parser@0.141.0)(pinia@3.0.4)(rollup@4.62.2)(vite@7.3.6)(vue@3.5.40)
-      '@tanstack/vue-table':
-        specifier: ^8.21.3
-        version: 8.21.3(vue@3.5.40)
       '@vueuse/core':
         specifier: ^14.2.1
         version: 14.3.0(vue@3.5.40)
@@ -660,9 +654,6 @@ importers:
       clsx:
         specifier: ^2.1.1
         version: 2.1.1
-      embla-carousel:
-        specifier: ^8.6.0
-        version: 8.6.0
       graphql:
         specifier: ^16.10.0
         version: 16.13.2
@@ -672,27 +663,15 @@ importers:
       livekit-client:
         specifier: ^2.23.0
         version: 2.23.0(@types/dom-mediacapture-record@1.0.22)
-      lodash-es:
-        specifier: ^4.18.1
-        version: 4.18.1
       lucide-vue-next:
         specifier: ^1.0.0
         version: 1.0.0(vue@3.5.40)
       nuxt:
         specifier: ^3.17.0
         version: 3.21.9(@types/node@22.19.3)(@vue/compiler-sfc@3.5.40)(eslint@9.39.5)(rollup@4.62.2)(typescript@5.8.2)(vite@7.3.6)(vue-tsc@3.3.8)
-      overlayscrollbars:
-        specifier: ^2.16.0
-        version: 2.16.0
-      overlayscrollbars-vue:
-        specifier: ^0.5.10
-        version: 0.5.10(overlayscrollbars@2.16.0)(vue@3.5.40)
       pinia:
         specifier: ^3.0.4
         version: 3.0.4(typescript@5.8.2)(vue@3.5.40)
-      pinia-plugin-persistedstate:
-        specifier: ^4.7.1
-        version: 4.7.1(@nuxt/kit@3.21.9)(@pinia/nuxt@0.11.3)(pinia@3.0.4)
       posthog-js:
         specifier: ^1.438.12
         version: 1.438.12
@@ -717,9 +696,6 @@ importers:
       vue:
         specifier: ^3.5.0
         version: 3.5.40(typescript@5.8.2)
-      vue-router:
-        specifier: ^4.5.0
-        version: 4.6.4(vue@3.5.40)
       zod:
         specifier: ^3.24.0
         version: 3.25.76
@@ -730,27 +706,12 @@ importers:
       '@graphql-codegen/client-preset':
         specifier: ^4.0.0
         version: 4.8.3(graphql@16.13.2)
-      '@iconify-json/lucide':
-        specifier: ^1.2.101
-        version: 1.2.119
-      '@jest/globals':
-        specifier: ^30.2.0
-        version: 30.3.0
       '@repo/eslint-config':
         specifier: workspace:*
         version: link:../../packages/eslint-config
-      '@repo/jest-config':
-        specifier: workspace:*
-        version: link:../../packages/jest-config
-      '@repo/typescript-config':
-        specifier: workspace:*
-        version: link:../../packages/typescript-config
       '@tailwindcss/vite':
         specifier: ^4.2.2
         version: 4.3.3(vite@7.3.6)
-      '@types/lodash-es':
-        specifier: ^4.17.12
-        version: 4.17.12
       '@types/node':
         specifier: ^22.19.3
         version: 22.19.3
@@ -760,15 +721,9 @@ importers:
       eslint:
         specifier: ^9.39.4
         version: 9.39.5
-      jest:
-        specifier: ^30.2.0
-        version: 30.3.0(@types/node@22.19.3)
       shadcn-nuxt:
         specifier: ^2.5.3
         version: 2.8.0(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.3)
-      ts-jest:
-        specifier: ^29.4.9
-        version: 29.4.9(@babel/core@7.29.0)(esbuild@0.27.7)(jest@30.3.0)(typescript@5.8.2)
       typescript:
         specifier: ^5.8.0
         version: 5.8.2
@@ -5195,16 +5150,6 @@ packages:
   /@humanwhocodes/retry@0.4.3:
     resolution: {integrity: sha512-bV0Tgo9K4hfPCek+aMAn81RppFKv2ySDQeMoSZuvTASywNTnVJCArCZE2FWqpvIatKu7VMRLWlR1EazvVhDyhQ==}
     engines: {node: '>=18.18'}
-
-  /@iconify-json/lucide@1.2.119:
-    resolution: {integrity: sha512-KbrC7fT5wPshV1KLRM0k91poP0OH4eKEVywEOH0FCczKb+qth8Pcq1Hy9kS2tXeF52s23qzLnG8AJsExPSupeA==}
-    dependencies:
-      '@iconify/types': 2.0.0
-    dev: true
-
-  /@iconify/types@2.0.0:
-    resolution: {integrity: sha512-+wluvCrRhXrhyOmRDJ3q8mux9JkKy5SJ/v8ol2tu4FVjyYvtEzkc/3pK15ET6RKg4b4w4BmTk1+gsCUhf21Ykg==}
-    dev: true
 
   /@img/colour@1.1.0:
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -12265,23 +12210,8 @@ packages:
       vite: 7.3.6(@types/node@22.19.3)(jiti@2.7.0)
     dev: true
 
-  /@tanstack/table-core@8.21.3:
-    resolution: {integrity: sha512-ldZXEhOBb8Is7xLs01fR3YEc3DERiz5silj8tnGkFZytt1abEvl/GhUmCE0PMLaMPTa3Jk4HbKmRlHmu+gCftg==}
-    engines: {node: '>=12'}
-    dev: false
-
   /@tanstack/virtual-core@3.17.6:
     resolution: {integrity: sha512-h0/Ebo18CkOrChlQIhNtQkM5ySUnh/GumQ/D1st3hG2HWUPEF+ILUc2k29UtivCi/9G7w7G3/f7Xyd5cCFbKBw==}
-    dev: false
-
-  /@tanstack/vue-table@8.21.3(vue@3.5.40):
-    resolution: {integrity: sha512-rusRyd77c5tDPloPskctMyPLFEQUeBzxdQ+2Eow4F7gDPlPOB1UnnhzfpdvqZ8ZyX2rRNGmqNnQWm87OI2OQPw==}
-    engines: {node: '>=12'}
-    peerDependencies:
-      vue: '>=3.2'
-    dependencies:
-      '@tanstack/table-core': 8.21.3
-      vue: 3.5.40(typescript@5.8.2)
     dev: false
 
   /@tanstack/vue-virtual@3.13.34(vue@3.5.40):
@@ -12602,16 +12532,6 @@ packages:
 
   /@types/linkify-it@5.0.0:
     resolution: {integrity: sha512-sVDA58zAw4eWAffKOaQH5/5j3XeayukzDk+ewSsnv3p4yJEZHCCzMDiZM8e0OUrRvmpGZ85jf4yDHkHsgBNr9Q==}
-
-  /@types/lodash-es@4.17.12:
-    resolution: {integrity: sha512-0NgftHUcV4v34VhXm8QBSftKVXtbkBG3ViCjs6+eJ5a6y6Mi/jiFGPc1sC7QK+9BFhWrURE3EOggmWaSxL9OzQ==}
-    dependencies:
-      '@types/lodash': 4.17.25
-    dev: true
-
-  /@types/lodash@4.17.25:
-    resolution: {integrity: sha512-+K1NIO8I+F9/wNulfVvu23QYd0Pe9/OCqRrim4NoYIf1VoEDL90Ve4ClzpyqBLc7NpGGWRvYNCKZ1BE/Jpf8dQ==}
-    dev: true
 
   /@types/long@4.0.2:
     resolution: {integrity: sha512-MqTGEo5bj5t157U6fA/BiDynNkn0YknVdh48CMPkTSpFTVmvao5UQmm7uEF6xBEo7qIMAlY/JSleYaE6VOdpaA==}
@@ -16116,10 +16036,6 @@ packages:
 
   /electron-to-chromium@1.5.459:
     resolution: {integrity: sha512-4SC9HHSFjO/liAhifpdOL5hG9b4BP7/5G3y3UPZVO8trlAXr1CaUEEJL0gWK3kOcYcZrOA5rkwG45Gra/lTIgg==}
-
-  /embla-carousel@8.6.0:
-    resolution: {integrity: sha512-SjWyZBHJPbqxHOzckOfo8lHisEaJWmwd23XppYFYVh10bU66/Pn5tkVkbkCMZVdbUE5eTCI2nD8OyIP4Z+uwkA==}
-    dev: false
 
   /emittery@0.13.1:
     resolution: {integrity: sha512-DeWwawk6r5yR9jFgnDKYt4sLS0LmHJJi3ZOnb5/JdbYwj3nW+FxQnHIjhBKz8YLC7oRNPVM9NQ47I3CVx34eqQ==}
@@ -20280,10 +20196,6 @@ packages:
     dependencies:
       p-locate: 5.0.0
 
-  /lodash-es@4.18.1:
-    resolution: {integrity: sha512-J8xewKD/Gk22OZbhpOVSwcs60zhd95ESDwezOFuA3/099925PdHJ7OFHNTGtajL3AlZkykD32HykiMo+BIBI8A==}
-    dev: false
-
   /lodash.debounce@4.0.8:
     resolution: {integrity: sha512-FT1yDzDYEoYWhnSGnpE/4Kj1fLZkDFyqRb7fNt6FdYOSxlUWAtp42Eh6Wb0rGIv/m9Bgo7x4GhQbm5Ys4SG5ow==}
     dev: false
@@ -21939,20 +21851,6 @@ packages:
     resolution: {integrity: sha512-Dro+1hlvosA7DUKFqeHUA2g+xdWGoGTGZ+19go5vwxqS7iSTXQtajrEdhTdBXdahzGBEV2NH89vouFWpLyOuPg==}
     dev: true
 
-  /overlayscrollbars-vue@0.5.10(overlayscrollbars@2.16.0)(vue@3.5.40):
-    resolution: {integrity: sha512-vu35CJj/kzGBgkxsQyXCCCRRBz/3AvXhkDckuiRHphRE6CwXjbWATY0PVbn2KRy30NbaZhHqueH5yqPo8ItqTA==}
-    peerDependencies:
-      overlayscrollbars: ^2.0.0
-      vue: ^3.2.25
-    dependencies:
-      overlayscrollbars: 2.16.0
-      vue: 3.5.40(typescript@5.8.2)
-    dev: false
-
-  /overlayscrollbars@2.16.0:
-    resolution: {integrity: sha512-N03oje/q7j93D0aLZtoCdsDSYLmhheSsv8H7oSLE7HhdV9P/bmCURtLV/KbPye7P/bpfyt/obSfDpGUYoJ0OWg==}
-    dev: false
-
   /own-keys@1.0.1:
     resolution: {integrity: sha512-qFOyK5PjiWZd+QQIh+1jhdb9LpxTF0qs7Pm8o5QHYZ0M3vKqSqzsZaEB6oWlxZ+q2sJBMI/Ktgd2N5ZwQoRHfg==}
     engines: {node: '>= 0.4'}
@@ -22465,26 +22363,6 @@ packages:
     resolution: {integrity: sha512-lGA1TNsmy2bxvRsTI2cV01kfTwKzZjnZSDmF9llYNyMHMrU4sP87lQ5taiIKm88L3cbswjl008nwyGc3WpNvzg==}
     engines: {node: '>=18.0.0'}
     dev: true
-
-  /pinia-plugin-persistedstate@4.7.1(@nuxt/kit@3.21.9)(@pinia/nuxt@0.11.3)(pinia@3.0.4):
-    resolution: {integrity: sha512-WHOqh2esDlR3eAaknPbqXrkkj0D24h8shrDPqysgCFR6ghqP/fpFfJmMPJp0gETHsvrh9YNNg6dQfo2OEtDnIQ==}
-    peerDependencies:
-      '@nuxt/kit': '>=3.0.0'
-      '@pinia/nuxt': '>=0.10.0'
-      pinia: '>=3.0.0'
-    peerDependenciesMeta:
-      '@nuxt/kit':
-        optional: true
-      '@pinia/nuxt':
-        optional: true
-      pinia:
-        optional: true
-    dependencies:
-      '@nuxt/kit': 3.21.9
-      '@pinia/nuxt': 0.11.3(oxc-parser@0.141.0)(pinia@3.0.4)
-      defu: 6.1.7
-      pinia: 3.0.4(typescript@5.8.2)(vue@3.5.40)
-    dev: false
 
   /pinia@3.0.4(typescript@5.8.2)(vue@3.5.40):
     resolution: {integrity: sha512-l7pqLUFTI/+ESXn6k3nu30ZIzW5E2WZF/LaHJEpoq6ElcLD+wduZoB2kBN19du6K/4FDpPMazY2wJr+IndBtQw==}

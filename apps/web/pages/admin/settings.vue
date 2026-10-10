@@ -17,7 +17,7 @@ const errorMessage = useAdminErrorMessage();
 const { formatDateTime } = useAdminFormat();
 const { config, loading, saving, error, load, save } = useAdminAppConfig();
 
-useHead({ title: () => `${t('admin.config.title')} · ${t('admin.consoleName')}` });
+useHead({ title: () => t('admin.config.title') });
 
 const PLATFORMS = ['Ios', 'Android'] as const;
 type Platform = (typeof PLATFORMS)[number];

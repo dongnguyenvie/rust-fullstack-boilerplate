@@ -14,7 +14,7 @@ const { can } = useAdminPermissions();
 const age = useQueueAge();
 const NuxtLink = resolveComponent('NuxtLink');
 
-useHead({ title: () => `${t('admin.queues.dashboard.title')} · ${t('admin.consoleName')}` });
+useHead({ title: () => t('admin.queues.dashboard.title') });
 
 const counts = ref<QueueCounts | null>(null);
 const loading = ref(true);

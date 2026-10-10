@@ -1,5 +1,9 @@
+<script setup lang="ts">
+const { t } = useI18n();
+useTitleTemplate(() => t('brand.name'));
+</script>
+
 <template>
-  <CoreRouterQuerySync />
   <NuxtLayout>
     <NuxtPage />
   </NuxtLayout>

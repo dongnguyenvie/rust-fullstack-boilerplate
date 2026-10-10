@@ -12,7 +12,7 @@ const { t } = useI18n();
 const errorMessage = useAdminErrorMessage();
 const { formatDateTime } = useAdminFormat();
 
-useHead({ title: () => `${t('admin.campaigns.title')} · ${t('admin.consoleName')}` });
+useHead({ title: () => t('admin.campaigns.title') });
 
 const { rows, nextCursor, loading, loadingMore, error, reload, loadMore } = useAdminCampaigns();
 onMounted(reload);

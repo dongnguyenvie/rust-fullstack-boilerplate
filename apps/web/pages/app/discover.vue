@@ -5,7 +5,7 @@ import type { DeckMatch } from '~/modules/discover/composables/use-deck';
 definePageMeta({ layout: 'app' });
 
 const { t } = useI18n();
-useHead({ title: () => `${t('discover.title')} · ${t('brand.name')}` });
+useHead({ title: () => t('discover.title') });
 
 onMounted(() => track(AnalyticsEvent.DECK_VIEWED));
 

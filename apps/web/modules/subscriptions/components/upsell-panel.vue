@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Check } from 'lucide-vue-next';
+import { useStoreLinks } from '~/modules/marketing/composables/use-store-links';
 
 /**
  * What Plus and Gold unlock and where to get the app (WEB-16): store badges
@@ -8,13 +9,7 @@ import { Check } from 'lucide-vue-next';
  * (container query), so a dialog stacks them and the subscription page does not.
  * The "scan a code" line shows only next to a QR code.
  */
-const config = useRuntimeConfig();
-const stores = computed(() =>
-  [
-    { key: 'appStore', url: String(config.public.appStoreUrl ?? '') },
-    { key: 'playStore', url: String(config.public.playStoreUrl ?? '') },
-  ].filter((store) => store.url),
-);
+const stores = useStoreLinks().filter((store) => store.url);
 
 const PERK_COUNT = { plus: 4, gold: 4, platinum: 3 } as const;
 

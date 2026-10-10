@@ -14,8 +14,10 @@ const localePath = useLocalePath();
 
 const notFound = computed(() => props.error.statusCode === 404);
 
+// The error page replaces app.vue, so it brings the title template along.
+useTitleTemplate(() => t('brand.name'));
 useHead({
-  title: () => `${t(notFound.value ? 'errorPage.notFoundTitle' : 'errorPage.genericTitle')} · ${t('brand.name')}`,
+  title: () => t(notFound.value ? 'errorPage.notFoundTitle' : 'errorPage.genericTitle'),
   meta: [{ name: 'robots', content: 'noindex' }],
 });
 

@@ -22,7 +22,7 @@ const errorMessage = useAdminErrorMessage();
 const { formatDate } = useAdminFormat();
 const { loading, publishing, error, load, current, publish } = useLegalDocuments();
 
-useHead({ title: () => `${t('admin.legal.title')} · ${t('admin.consoleName')}` });
+useHead({ title: () => t('admin.legal.title') });
 onMounted(load);
 
 /** Same shape the API accepts (APP-8a). */

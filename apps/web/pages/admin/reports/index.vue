@@ -21,7 +21,7 @@ const router = useRouter();
 const errorMessage = useAdminErrorMessage();
 const age = useQueueAge();
 
-useHead({ title: () => `${t('admin.queues.report.title')} · ${t('admin.consoleName')}` });
+useHead({ title: () => t('admin.queues.report.title') });
 
 const OPEN = 'open';
 const ALL = 'all';

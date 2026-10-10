@@ -20,7 +20,7 @@ const errorMessage = useAdminErrorMessage();
 const age = useQueueAge();
 const { rows, loading, busy, error, pages, reload, goTo, review } = usePhotoQueue();
 
-useHead({ title: () => `${t('admin.queues.photo.title')} · ${t('admin.consoleName')}` });
+useHead({ title: () => t('admin.queues.photo.title') });
 
 const focused = ref(0);
 const selected = ref(new Set<string>());

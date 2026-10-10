@@ -19,7 +19,7 @@ const errorMessage = useAdminErrorMessage();
 const { formatDateTime } = useAdminFormat();
 const { accounts, loading, error, pending, load, setRole, disable, enable, resetTotp, invite } = useAdminAccounts();
 
-useHead({ title: () => `${t('admin.admins.title')} · ${t('admin.consoleName')}` });
+useHead({ title: () => t('admin.admins.title') });
 onMounted(load);
 
 const inviteOpen = ref(false);

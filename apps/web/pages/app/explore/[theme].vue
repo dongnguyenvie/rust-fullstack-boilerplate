@@ -17,7 +17,7 @@ if (!theme.value) await navigateTo(ROUTES.app.explore, { replace: true });
 
 const { t } = useI18n();
 useHead({
-  title: () => `${theme.value ? t(`discover.explore.themes.${theme.value}.title`) : t('discover.explore.title')} · ${t('brand.name')}`,
+  title: () => theme.value ? t(`discover.explore.themes.${theme.value}.title`) : t('discover.explore.title'),
 });
 
 /** MAT-11: a match from an Explore deck shows "It's a match" like Discover. */

@@ -12,7 +12,7 @@ const props = defineProps<{ i18nKey: string; icon?: Component; params?: Record<s
 const { t } = useI18n();
 const title = computed(() => t(`${props.i18nKey}.title`, props.params ?? {}));
 
-useHead({ title: () => `${title.value} · ${t('brand.name')}` });
+useHead({ title: () => title.value });
 </script>
 
 <template>

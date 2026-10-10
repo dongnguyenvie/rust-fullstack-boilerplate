@@ -64,9 +64,9 @@ watch(visibility, (state) => {
   if (state === 'visible') void resync();
 });
 
-useHead({
-  titleTemplate: computed(() => (inbox.unreadLabel.value ? `(${inbox.unreadLabel.value}) %s` : '%s')),
-});
+const titlePrefix = useTitlePrefix();
+watchEffect(() => (titlePrefix.value = inbox.unreadLabel.value ? `(${inbox.unreadLabel.value})` : ''));
+onBeforeUnmount(() => (titlePrefix.value = ''));
 </script>
 
 <template>

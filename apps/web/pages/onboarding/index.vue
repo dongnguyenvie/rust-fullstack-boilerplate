@@ -33,7 +33,7 @@ const loaded = ref(false);
 const underage = computed(() => state.failure.value?.code === 'UNDERAGE');
 const progress = computed(() => Math.round(((state.index.value + 1) / ONBOARDING_STEPS.length) * 100));
 
-useHead({ title: () => `${t('onboarding.title')} · ${t('brand.name')}` });
+useHead({ title: () => t('onboarding.title') });
 
 onMounted(async () => {
   await state.load();

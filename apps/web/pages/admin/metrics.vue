@@ -13,7 +13,7 @@ const { t } = useI18n();
 const errorMessage = useAdminErrorMessage();
 const { preset, from, to, platform, data, loading, busy, error, rangeValid, maxDate, applyPreset, load } = useAdminMetrics();
 
-useHead({ title: () => `${t('admin.metrics.title')} · ${t('admin.consoleName')}` });
+useHead({ title: () => t('admin.metrics.title') });
 
 const ALL = 'all';
 const platformValue = computed({

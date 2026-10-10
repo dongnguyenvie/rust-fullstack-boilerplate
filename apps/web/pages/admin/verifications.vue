@@ -21,7 +21,7 @@ const errorMessage = useAdminErrorMessage();
 const age = useQueueAge();
 const { rows, loading, busy, error, pages, reload, goTo, review } = useVerificationQueue();
 
-useHead({ title: () => `${t('admin.queues.verification.title')} · ${t('admin.consoleName')}` });
+useHead({ title: () => t('admin.queues.verification.title') });
 
 const current = computed(() => rows.value[0] ?? null);
 const claim = useQueueClaim(QueueItemType.VERIFICATION, () => current.value?.id ?? null);

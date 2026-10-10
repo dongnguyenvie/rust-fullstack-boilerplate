@@ -13,7 +13,7 @@ const errorMessage = useAdminErrorMessage();
 const { formatDateTime } = useAdminFormat();
 const { filters, rows, total, loading, busy, closing, error, pages, search, goTo, close } = useSupportRequests();
 
-useHead({ title: () => `${t('admin.support.title')} · ${t('admin.consoleName')}` });
+useHead({ title: () => t('admin.support.title') });
 
 const ALL = 'all';
 const status = computed({

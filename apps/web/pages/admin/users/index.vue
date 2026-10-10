@@ -19,7 +19,7 @@ const errorMessage = useAdminErrorMessage();
 const { formatDate } = useAdminFormat();
 const { filters, rows, loading, busy, error, pages, search, goTo } = useAdminUsers();
 
-useHead({ title: () => `${t('admin.users.title')} · ${t('admin.consoleName')}` });
+useHead({ title: () => t('admin.users.title') });
 
 const ALL = 'all';
 const status = computed({

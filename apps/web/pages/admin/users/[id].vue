@@ -22,7 +22,7 @@ const actionLabel = useAuditActionLabel();
 const id = computed(() => String(route.params.id));
 const { user, loading, error, reload } = useAdminUser(id);
 
-useHead({ title: () => `${user.value?.profile.firstName ?? t('admin.detail.title')} · ${t('admin.consoleName')}` });
+useHead({ title: () => user.value?.profile.firstName ?? t('admin.detail.title') });
 
 const actions = computed(() =>
   user.value ? availableActions(user.value.account.status).filter((action) => can(ACTION_PERMISSION[action])) : [],

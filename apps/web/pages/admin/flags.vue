@@ -22,7 +22,7 @@ const errorMessage = useAdminErrorMessage();
 const age = useQueueAge();
 const { can } = useAdminPermissions();
 
-useHead({ title: () => `${t('admin.queues.flags.title')} · ${t('admin.consoleName')}` });
+useHead({ title: () => t('admin.queues.flags.title') });
 
 const ALL = 'all';
 const TYPES = Object.values(UserFlagType);

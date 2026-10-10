@@ -34,7 +34,7 @@ const { t, locale } = useI18n();
 const fmt = useFormat();
 const pendingAppeal = usePendingAppeal();
 const session = useSessionStore();
-useHead({ title: () => `${t('auth.appeal.pageTitle')} · ${t('brand.name')}` });
+useHead({ title: () => t('auth.appeal.pageTitle') });
 
 const submit = useMutation(SubmitBanAppealDocument);
 const message = ref('');

@@ -15,7 +15,7 @@ const { t } = useI18n();
 const errorMessage = useAdminErrorMessage();
 const { formatDate } = useAdminFormat();
 
-useHead({ title: () => `${t('admin.promoCodes.title')} · ${t('admin.consoleName')}` });
+useHead({ title: () => t('admin.promoCodes.title') });
 
 const { rows, loading, saving, pending, error, reload, create, setActive } = useAdminPromoCodes();
 const form = reactive(emptyPromoCodeForm());

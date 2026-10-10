@@ -3,6 +3,7 @@ import { Apple, Mail, Phone } from 'lucide-vue-next';
 import { useMutation } from 'villus';
 import { AuthProvider, FacebookTokenKind, LinkAppleIdentityDocument, LinkFacebookIdentityDocument, LinkGoogleIdentityDocument } from '~/graphql';
 import { isAppleCancel, signInWithAppleJs } from '~/modules/auth/apple-sign-in';
+import { useConfiguredProviders } from '~/modules/auth/composables/use-configured-providers';
 import { isFacebookCancel, loadFacebookSdk, loginWithFacebookJs } from '~/modules/auth/facebook-login';
 import { renderGoogleButton } from '~/modules/auth/google-identity';
 import { operationFailure } from '~/modules/graphql/graphql-errors';
@@ -19,11 +20,7 @@ const emit = defineEmits<{ addEmail: []; addPhone: [] }>();
 
 const { t, locale } = useI18n();
 const settingsError = useErrorMessage('settings');
-const config = useRuntimeConfig().public;
-const googleClientId = String(config.googleClientId || '');
-const facebookAppId = String(config.facebookAppId || '');
-const appleServicesId = String(config.appleServicesId || '');
-const appleRedirectUri = String(config.appleRedirectUri || '') || (import.meta.client ? window.location.origin : '');
+const { googleClientId, facebookAppId, appleServicesId, appleRedirectUri } = useConfiguredProviders();
 
 const identities = computed(() => props.state.account.value?.myIdentities ?? []);
 const linked = (provider: AuthProvider) => identities.value.find((identity) => identity.provider === provider);

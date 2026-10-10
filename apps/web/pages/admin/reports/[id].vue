@@ -40,7 +40,7 @@ const isOpen = computed(() => report.value?.status === ReportStatus.OPEN || repo
 const canResolve = computed(() => can(PermissionKey.REPORT_RESOLVE));
 const claim = useQueueClaim(QueueItemType.REPORT, () => (canResolve.value && isOpen.value ? id.value : null));
 
-useHead({ title: () => `${t('admin.queues.report.detailTitle', { id: id.value.slice(0, 8) })} · ${t('admin.consoleName')}` });
+useHead({ title: () => t('admin.queues.report.detailTitle', { id: id.value.slice(0, 8) }) });
 
 const targetName = computed(() => report.value?.targetFirstName ?? t('admin.detail.noName'));
 const decidable = computed(() => isOpen.value && canResolve.value && !claim.heldBy.value);

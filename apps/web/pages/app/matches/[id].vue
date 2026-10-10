@@ -22,7 +22,7 @@ const gone = computed(() => !!query.error.value && operationFailure(query.error.
 const photoIndex = ref(0);
 const unmatchOpen = ref(false);
 
-useHead({ title: () => `${match.value?.other.firstName ?? t('matches.detail.title')} · ${t('brand.name')}` });
+useHead({ title: () => match.value?.other.firstName ?? t('matches.detail.title') });
 
 // MAT-31: the match ended while this page was open.
 const { version } = useItsAMatch();

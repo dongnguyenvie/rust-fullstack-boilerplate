@@ -36,7 +36,6 @@
 
 @import 'tailwindcss';
 @import 'tw-animate-css';
-@import 'overlayscrollbars/overlayscrollbars.css';
 
 @custom-variant dark (&:is(.dark *));
 @custom-variant theme-admin (&:is(.theme-admin *));
@@ -364,26 +363,6 @@
 .theme-app {
   scrollbar-width: thin;
   scrollbar-color: color-mix(in oklab, var(--foreground) 25%, transparent) transparent;
-}
-
-/* --------------------------------------------------------------------------
-   Overlay scrollbar theme — used by SharedScrollArea for in-page scroll boxes.
-   Handle colours derive from the semantic tokens, so this one theme follows
-   both scopes and both modes.
-   -------------------------------------------------------------------------- */
-.os-theme-hf {
-  --os-size: 10px;
-  --os-padding-perpendicular: 2px;
-  --os-padding-axis: 3px;
-  --os-track-border-radius: 999px;
-  --os-track-bg: transparent;
-  --os-track-bg-hover: color-mix(in oklab, var(--foreground) 5%, transparent);
-  --os-track-bg-active: color-mix(in oklab, var(--foreground) 7%, transparent);
-  --os-handle-border-radius: 999px;
-  --os-handle-bg: color-mix(in oklab, var(--foreground) 22%, transparent);
-  --os-handle-bg-hover: color-mix(in oklab, var(--foreground) 34%, transparent);
-  --os-handle-bg-active: color-mix(in oklab, var(--primary) 55%, transparent);
-  --os-handle-min-size: 44px;
 }
 
 /* --------------------------------------------------------------------------

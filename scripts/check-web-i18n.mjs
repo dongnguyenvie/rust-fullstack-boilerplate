@@ -19,7 +19,7 @@
  * Usage: node scripts/check-web-i18n.mjs   (exits 1 on any finding)
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -72,7 +72,7 @@ for (const file of sourceFiles(WEB)) {
   for (const m of source.matchAll(new RegExp(String.raw`\b\$?(?:t|te|tm)\(\s*(['"])(${KEY})\1`, 'g'))) {
     called.push([relative(REPO_ROOT, file), m[2]]);
   }
-  if (file.endsWith('.vue') && !BARE_TEXT_EXEMPT.test(relative(WEB, file))) problems.push(...bareText(file, source));
+  if (file.endsWith('.vue') && !BARE_TEXT_EXEMPT.test(relative(WEB, file).split(sep).join('/'))) problems.push(...bareText(file, source));
 }
 
 function bareText(file, source) {

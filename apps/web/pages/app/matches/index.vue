@@ -6,7 +6,7 @@ import { mainPhoto } from '~/modules/matches/matches-types';
 definePageMeta({ layout: 'app' });
 
 const { t } = useI18n();
-useHead({ title: () => `${t('matches.title')} · ${t('brand.name')}` });
+useHead({ title: () => t('matches.title') });
 
 const matches = useMatches();
 const inbox = useChatInbox();

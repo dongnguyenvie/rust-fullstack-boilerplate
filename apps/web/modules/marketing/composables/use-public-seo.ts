@@ -23,13 +23,17 @@ export function usePublicSeo(input: () => PublicSeoInput) {
     const seo = input();
     const base = unprefixedPath(route.path);
     const brand = t('brand.name');
-    const title = base === '/' ? `${brand} · ${seo.title}` : `${seo.title} · ${brand}`;
+    // The home page leads with the brand; every other page keeps the app.vue
+    // template (ENG-260). Open Graph gets the full title.
+    const home = base === '/';
+    const title = home ? `${brand} · ${seo.title}` : `${seo.title} · ${brand}`;
     const absolute = (code: string) => `${origin}${localizedPath(base, code)}`;
     const ogLocale = (code: string) => (code === 'vi' ? 'vi_VN' : 'en_US');
     const image = `${origin}/og-image.png`;
 
     return {
-      title,
+      title: seo.title,
+      ...(home ? { titleTemplate: `${brand} · %s` } : {}),
       htmlAttrs: { lang: locale.value },
       meta: [
         { name: 'description', content: seo.description },

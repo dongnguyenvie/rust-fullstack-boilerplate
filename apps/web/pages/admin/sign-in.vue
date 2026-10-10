@@ -22,8 +22,9 @@ const route = useRoute();
 const router = useRouter();
 const errorMessage = useAdminErrorMessage();
 
+useTitleTemplate(() => t('admin.consoleName'));
 useHead({
-  title: () => `${t('admin.signIn.title')} · ${t('admin.consoleName')}`,
+  title: () => t('admin.signIn.title'),
   htmlAttrs: { class: 'theme-admin' },
   meta: [{ name: 'robots', content: 'noindex' }],
 });

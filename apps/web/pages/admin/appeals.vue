@@ -24,7 +24,7 @@ const errorMessage = useAdminErrorMessage();
 const age = useQueueAge();
 const { status, rows, loading, busy, error, pages, reload, goTo, decide } = useAppealQueue();
 
-useHead({ title: () => `${t('admin.queues.appeal.title')} · ${t('admin.consoleName')}` });
+useHead({ title: () => t('admin.queues.appeal.title') });
 
 const canResolve = computed(() => can(PermissionKey.REPORT_RESOLVE));
 const canOverturn = computed(() => canResolve.value && can(PermissionKey.USER_RESTORE));

@@ -12,7 +12,7 @@ import { useSessionStore } from '~/modules/session/session-store';
 definePageMeta({ layout: 'auth' });
 
 const { t } = useI18n();
-useHead({ title: () => `${t('auth.consent.title')} · ${t('brand.name')}` });
+useHead({ title: () => t('auth.consent.title') });
 
 const route = useRoute();
 const store = useSessionStore();

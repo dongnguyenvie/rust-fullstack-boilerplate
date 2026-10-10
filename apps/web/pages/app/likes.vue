@@ -2,7 +2,7 @@
 definePageMeta({ layout: 'app' });
 
 const { t } = useI18n();
-useHead({ title: () => `${t('matches.likesYou.title')} · ${t('brand.name')}` });
+useHead({ title: () => t('matches.likesYou.title') });
 </script>
 
 <template>

@@ -59,7 +59,7 @@ const complete = computed(() => {
 });
 
 useHead({
-  title: () => `${campaign.value?.name ?? t('admin.campaigns.title')} · ${t('admin.consoleName')}`,
+  title: () => campaign.value?.name ?? t('admin.campaigns.title'),
 });
 
 function apply(row: AdminCampaignRow) {

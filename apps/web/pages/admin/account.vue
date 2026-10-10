@@ -18,7 +18,7 @@ const { t } = useI18n();
 const store = useAdminSessionStore();
 const errorMessage = useAdminErrorMessage();
 
-useHead({ title: () => `${t('admin.account.title')} · ${t('admin.consoleName')}` });
+useHead({ title: () => t('admin.account.title') });
 
 const current = ref('');
 const next = ref('');

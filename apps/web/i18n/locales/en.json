@@ -2408,16 +2408,6 @@
       "failed": "Couldn't save that. Check your connection and try again."
     }
   },
-  "unsubscribe": {
-    "intro": "Stop getting tips, news and offers from Heart Flint by email. Account and safety emails are not affected.",
-    "confirm": "Unsubscribe",
-    "done": "You are unsubscribed. You will not get marketing emails from us any more.",
-    "doneHint": "Changed your mind? Turn emails back on in the app under Settings.",
-    "invalid": "This unsubscribe link is not valid. Open the latest email again, or turn emails off in the app under Settings.",
-    "failed": "Something went wrong. Please try again.",
-    "home": "Go to Heart Flint",
-    "title": "Unsubscribe"
-  },
   "marketing": {
     "tagline": "Swipe, match, chat",
     "title": "Meet people worth swiping right on",
@@ -2478,6 +2468,16 @@
       },
       "match": "It's a match!",
       "superLike": "Lan Super Liked you"
+    },
+    "unsubscribe": {
+      "intro": "Stop getting tips, news and offers from Heart Flint by email. Account and safety emails are not affected.",
+      "confirm": "Unsubscribe",
+      "done": "You are unsubscribed. You will not get marketing emails from us any more.",
+      "doneHint": "Changed your mind? Turn emails back on in the app under Settings.",
+      "invalid": "This unsubscribe link is not valid. Open the latest email again, or turn emails off in the app under Settings.",
+      "failed": "Something went wrong. Please try again.",
+      "home": "Go to Heart Flint",
+      "title": "Unsubscribe"
     }
   }
 }

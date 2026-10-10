@@ -16,7 +16,7 @@ definePageMeta({ layout: 'auth' });
 
 const { t } = useI18n();
 const fmt = useFormat();
-useHead({ title: () => `${t('auth.restore.title')} · ${t('brand.name')}` });
+useHead({ title: () => t('auth.restore.title') });
 
 const pendingRestore = usePendingRestore();
 const { signIn } = useSession();

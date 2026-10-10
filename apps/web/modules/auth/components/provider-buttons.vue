@@ -12,9 +12,7 @@ import { useMemberSignIn } from '../composables/use-member-sign-in';
  * when its client id is not configured, so a local setup without OAuth
  * credentials still offers the email code.
  */
-const config = useRuntimeConfig().public;
-const { googleClientId, facebookAppId, appleServicesId, any: anyProvider } = useConfiguredProviders();
-const appleRedirectUri = String(config.appleRedirectUri || '') || (import.meta.client ? window.location.origin : '');
+const { googleClientId, facebookAppId, appleServicesId, appleRedirectUri, any: anyProvider } = useConfiguredProviders();
 
 const { locale } = useI18n();
 const { run, pending, failure } = useMemberSignIn();

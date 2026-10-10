@@ -5,14 +5,11 @@
  * configured) a badge renders as an inert "coming soon" tile rather than a
  * dead link.
  */
+import { useStoreLinks } from '../composables/use-store-links';
+
 withDefaults(defineProps<{ align?: 'center' | 'start' }>(), { align: 'center' });
 
-const config = useRuntimeConfig();
-
-const stores = computed(() => [
-  { key: 'appStore', url: String(config.public.appStoreUrl ?? '') },
-  { key: 'playStore', url: String(config.public.playStoreUrl ?? '') },
-]);
+const stores = useStoreLinks();
 </script>
 
 <template>

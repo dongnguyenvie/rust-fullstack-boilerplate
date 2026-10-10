@@ -198,7 +198,6 @@ export default defineNuxtConfig({
     public: {
       apiEndpoint: '', // NUXT_PUBLIC_API_ENDPOINT
       useSsl: 'false', // NUXT_PUBLIC_USE_SSL
-      appName: 'Heart Flint',
       // Absolute origin, used for canonical URLs and the robots sitemap line.
       siteUrl: '', // NUXT_PUBLIC_SITE_URL
       // Anything other than 'production' closes the site to crawlers, so a
@@ -228,9 +227,5 @@ export default defineNuxtConfig({
 
   typescript: {
     strict: true,
-    // jest.config.ts imports @repo/jest-config's built dist, which only exists
-    // after a package build; the typecheck gate must not depend on one.
-    // Paths are relative to .nuxt/.
-    tsConfig: { exclude: ['../jest.config.ts'] },
   },
 });

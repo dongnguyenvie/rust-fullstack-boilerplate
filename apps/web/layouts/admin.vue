@@ -8,6 +8,8 @@ const route = useRoute();
 // Scope class on <html> too, so teleported UI (dialogs, dropdowns, selects)
 // rendered outside this layout tree still resolves admin tokens.
 useHead({ htmlAttrs: { class: 'theme-admin' } });
+const { t } = useI18n();
+useTitleTemplate(() => t('admin.consoleName'));
 
 /**
  * ADM-7b: from `md` up the sidebar sits in the page and the header toggle

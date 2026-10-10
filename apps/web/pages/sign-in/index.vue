@@ -6,7 +6,7 @@ import { useConfiguredProviders } from '~/modules/auth/composables/use-configure
 definePageMeta({ layout: 'auth' });
 
 const { t } = useI18n();
-useHead({ title: () => `${t('auth.signInTitle')} · ${t('brand.name')}` });
+useHead({ title: () => t('auth.signInTitle') });
 
 /** Email first, then the code sent to it (ACC-122). */
 const challenge = ref<CodeChallenge | null>(null);
