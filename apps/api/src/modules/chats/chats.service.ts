@@ -19,23 +19,20 @@ import {
 import { CHAT_EVENTS, type ChatPhotoPendingEvent, type MessageSentEvent, type SentAnywayEvent } from './chats.events';
 import type { CallStatus } from './calls.constants';
 import { OFFENSIVE_TEXT_CLASSIFIER, type OffensiveTextClassifier } from './classifier/offensive-text.classifier';
-import {
-  ChatConversation,
-  ChatMessage,
-  ChatMediaUpload,
-  ConversationPage,
-  ConversationReadReceipt,
-  CreateChatPhotoUploadInput,
-  CreateChatVoiceUploadInput,
-  Icebreaker,
-  MessagePage,
-  SendMessageInput,
-  UnreadSummary,
-} from './dtos/chat.dto';
+import { ChatConversation, ChatMessage, ConversationReadReceipt, Icebreaker } from './dtos/chat.dto';
+import type { ConversationsOutput } from './dtos/conversations.output';
+import type { CreateChatPhotoUploadInput } from './dtos/create-chat-photo-upload.input';
+import type { CreateChatPhotoUploadOutput } from './dtos/create-chat-photo-upload.output';
+import type { CreateChatVoiceUploadInput } from './dtos/create-chat-voice-upload.input';
+import type { CreateChatVoiceUploadOutput } from './dtos/create-chat-voice-upload.output';
+import type { MessagesOutput } from './dtos/messages.output';
+import type { SendMessageInput } from './dtos/send-message.input';
+import type { UnreadSummaryOutput } from './dtos/unread-summary.output';
 import type { VideoCallSettings } from './dtos/call.dto';
 import { ChatError } from './chats.errors';
 import { ChatLimitsService } from './services/chat-limits.service';
-import { encodeCursor, tryDecodeCursor } from '@modules/@shared/pagination/cursor';
+import { tryDecodeCursor } from '@modules/@shared/pagination/cursor';
+import { paginate } from '@modules/@shared/pagination/paginate';
 import { ChatRealtimeService } from './services/chat-realtime.service';
 import { GifsService } from './services/gifs.service';
 import { IcebreakersService } from './services/icebreakers.service';
@@ -200,7 +197,7 @@ export class ChatsService {
   }
 
   /** CHA-21..23: open conversations with at least one message, latest first. */
-  async conversations(userId: string, first?: number | null, after?: string | null): Promise<ConversationPage> {
+  async conversations(userId: string, first?: number | null, after?: string | null): Promise<ConversationsOutput> {
     const take = pageSize(first, CHAT_LIMITS.conversationsPageSize);
     const cursor = after ? decodeConversationCursor(after) : null;
     const rows = await this.prisma.conversation.findMany({
@@ -216,19 +213,12 @@ export class ChatsService {
       take: take + 1,
       include: { members: true },
     });
-    const hasNextPage = rows.length > take;
-    const page = rows.slice(0, take);
-    const data = await this.toConversations(userId, page);
-    const last = page[page.length - 1];
-    return {
-      data,
-      pageInfo: {
-        hasNextPage,
-        hasPreviousPage: !!after,
-        startCursor: page[0] ? encodeConversationCursor(page[0].lastMessageAt!, page[0].id) : null,
-        endCursor: last ? encodeConversationCursor(last.lastMessageAt!, last.id) : null,
-      },
-    };
+    const { data: page, pageInfo } = paginate(rows, {
+      first: take,
+      after,
+      cursorOf: (row) => ({ at: row.lastMessageAt!.toISOString(), id: row.id }),
+    });
+    return { data: await this.toConversations(userId, page), pageInfo };
   }
 
   /** One conversation for the chat screen header. */
@@ -251,7 +241,7 @@ export class ChatsService {
     first?: number | null,
     before?: string | null,
     after?: string | null,
-  ): Promise<MessagePage> {
+  ): Promise<MessagesOutput> {
     const access = await this.access(userId, conversationId);
     const take = pageSize(first, CHAT_LIMITS.messagesPageSize);
     const where: Prisma.MessageWhereInput = {
@@ -282,7 +272,7 @@ export class ChatsService {
   }
 
   /** Step 1 of a photo message: a private presigned PUT (CHA-7). */
-  async createPhotoUpload(userId: string, input: CreateChatPhotoUploadInput): Promise<ChatMediaUpload> {
+  async createPhotoUpload(userId: string, input: CreateChatPhotoUploadInput): Promise<CreateChatPhotoUploadOutput> {
     if (!CHAT_PHOTO_TYPES.includes(input.contentType) || input.sizeBytes > CHAT_LIMITS.photoMaxBytes) {
       throw new ChatError(ChatErrorCode.PHOTO_UNSUPPORTED);
     }
@@ -300,7 +290,7 @@ export class ChatsService {
   }
 
   /** CHA-82 step 1: a private presigned PUT for a voice note (CHA-81). */
-  async createVoiceUpload(userId: string, input: CreateChatVoiceUploadInput): Promise<ChatMediaUpload> {
+  async createVoiceUpload(userId: string, input: CreateChatVoiceUploadInput): Promise<CreateChatVoiceUploadOutput> {
     if (!CHAT_VOICE_TYPES.includes(input.contentType) || input.sizeBytes > CHAT_LIMITS.voiceMaxBytes) {
       throw new ChatError(ChatErrorCode.VOICE_INVALID);
     }
@@ -547,7 +537,7 @@ export class ChatsService {
   }
 
   /** CHA-20: tab badges. */
-  async unreadSummary(userId: string): Promise<UnreadSummary> {
+  async unreadSummary(userId: string): Promise<UnreadSummaryOutput> {
     const rows = await this.visibleUnread(userId, await this.unreadRows(userId, null));
     return { conversations: rows.length, messages: rows.reduce((sum, r) => sum + r.unread, 0) };
   }
@@ -906,10 +896,6 @@ function pageSize(first: number | null | undefined, fallback: number): number {
 
 export const typingKey = (conversationId: string, userId: string) => `chats:typing:${conversationId}:${userId}`;
 const viewingKey = (userId: string, conversationId: string) => `chats:viewing:${userId}:${conversationId}`;
-
-function encodeConversationCursor(at: Date, id: string): string {
-  return encodeCursor({ at: at.toISOString(), id });
-}
 
 function decodeConversationCursor(cursor: string): { at: Date; id: string } {
   const value = tryDecodeCursor<{ at: string; id: string }>(cursor);

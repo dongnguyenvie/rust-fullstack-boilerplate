@@ -35,7 +35,7 @@ document. Phase: 🟢 MVP.
 | Rule | Value |
 |---|---|
 | CHA-12 | Transport: GraphQL subscriptions over WebSocket (`graphql-ws`), authenticated with the same JWT as HTTP. Mutations and queries stay on HTTP. |
-| CHA-13 | Subscriptions: `messageAdded(conversationId?)` (the member's own sends included, for their other devices), `typingChanged(conversationId)`, `conversationRead(conversationId)` (read receipts of both members). A client with no `conversationId` receives messages for all its conversations. A closed conversation is announced by the matches module's `matchRemoved`. Every event checks membership again on delivery; subscribing to a conversation the member cannot reach is `NOT_FOUND`. |
+| CHA-13 | Subscriptions: `messageAdded(input: { conversationId? })` (the member's own sends included, for their other devices), `typingChanged(input: { conversationId })`, `conversationRead(input: { conversationId })` (read receipts of both members). A client with no `input.conversationId` receives messages for all its conversations. A closed conversation is announced by the matches module's `matchRemoved`. Every event checks membership again on delivery; subscribing to a conversation the member cannot reach is `NOT_FOUND`. |
 | CHA-14 | Events fan out through Redis pub/sub so any API instance can serve any socket. |
 | CHA-15 | On reconnect the client refetches messages with `after: <last known message id>`; no event is assumed to be delivered. The server never relies on the socket for correctness. |
 | CHA-16 | When the recipient has no active subscription, a push is sent ([Notifications](/specs/heart-flint/notifications)). While a member is subscribed to `typingChanged(X)` they count as viewing X (Redis key, 60 s TTL refreshed every 30 s, cleared on unsubscribe); notifications read it through `ChatsService.isViewing` to skip the push (NTF-2). |
@@ -44,9 +44,9 @@ document. Phase: 🟢 MVP.
 
 | Rule | Value |
 |---|---|
-| CHA-17 | `markConversationRead(conversationId, upToMessageId)` stores the reader's `lastReadMessageId`; it only moves forward. All messages up to it become `read` for the sender. |
+| CHA-17 | `markConversationRead(input: { conversationId, messageId })` stores the reader's `lastReadMessageId`; it only moves forward. All messages up to it become `read` for the sender. |
 | CHA-18 | The client calls it when the chat screen is focused and the message is visible. Read receipts cannot be turned off in the MVP. |
-| CHA-19 | Typing: `setTyping(conversationId, isTyping)` is throttled to one call per 3 s on the client; the server expires the typing state after 5 s without a refresh and never persists it. Typing is not sent when the other side is blocked or the conversation is closed. |
+| CHA-19 | Typing: `setTyping(input: { conversationId, isTyping })` is throttled to one call per 3 s on the client; the server expires the typing state after 5 s without a refresh and never persists it. Typing is not sent when the other side is blocked or the conversation is closed. |
 | CHA-20 | Unread count per conversation = messages from the other member with id > `lastReadMessageId`. The app badge = sum over open conversations, capped at display `99+`. Closed conversations count as 0. |
 
 ## List
@@ -104,7 +104,7 @@ Phase: 🔵 Post-MVP (NOL-78).
 |---|---|
 | CHA-70 | Provider: **GIPHY**, behind a `GifProvider` interface so Tenor can replace it. The API key stays on the server (`GIPHY_API_KEY`); clients only talk to the API. Without a key (dev) the `stub` provider serves a fixed set of placeholder images. |
 | CHA-71 | Content rating: every provider call asks for rating `pg-13`; a GIF whose rating is anything else (`r`, unrated) is dropped from results and refused on send. |
-| CHA-72 | `trendingGifs(first, offset)` and `searchGifs(query, first, offset, locale?)`: 24 per page, max 50. Query 1–50 characters after trimming; an empty query is the trending list. The locale (`en` / `vi`) is passed to the provider as the search language. Results are cached in Redis for 10 minutes per (query, page). Search costs one slot of a 60-per-minute per-member limit (`RATE_LIMITED`). |
+| CHA-72 | `trendingGifs(input: { first, after })` and `searchGifs(input: { query, first, after, locale? })`: 24 per page; `after` is the opaque `pageInfo.endCursor` of the previous page, max 50. Query 1–50 characters after trimming; an empty query is the trending list. The locale (`en` / `vi`) is passed to the provider as the search language. Results are cached in Redis for 10 minutes per (query, page). Search costs one slot of a 60-per-minute per-member limit (`RATE_LIMITED`). |
 | CHA-73 | Sending: `sendMessage(gifId)`. The server looks the GIF up again by id at the provider (never trusts URLs from the client), checks the rating, and stores provider, id, the animated URL, the still URL, width and height on the message. Unknown or refused id → `GIF_UNAVAILABLE`. |
 | CHA-74 | GIFs need no screening (the provider rating is the filter): the recipient sees them at once. They count towards CHA-30 like any message. |
 | CHA-75 | The picker shows trending on open, a search field (debounced 400 ms), a grid of stills animating in place, and the "Powered by GIPHY" attribution the provider requires. A tap sends at once. |
@@ -130,7 +130,7 @@ Phase: 🔵 Post-MVP (NOL-78).
 |---|---|
 | CHA-90 | The sender can unsend their own message within **15 minutes** of `createdAt` with `unsendMessage(messageId)`. Later → `UNSEND_EXPIRED`. Someone else's message or an unreachable conversation → `NOT_FOUND` (CHA-29). Unsending twice returns the same result. |
 | CHA-91 | For both members the message becomes a placeholder: kind kept, content gone (`text`, `photoUrl`, `gif`, `voice*` all null), `unsentAt` set. The clients show "Message unsent" in italics in place of the bubble, on both sides. It no longer counts as unread (CHA-20); as the last message it previews as `Message unsent`. A photo still waiting for screening is dropped from the screening (its result is ignored). |
-| CHA-92 | Event: subscription `messageUnsent(conversationId?)` delivers the placeholder message to both members (same filtering as `messageAdded`). Clients replace the bubble by id; a client that missed it sees the placeholder on the next refetch (CHA-15). A push already delivered is not recalled. |
+| CHA-92 | Event: subscription `messageUnsent(input: { conversationId? })` delivers the placeholder message to both members (same filtering as `messageAdded`). Clients replace the bubble by id; a client that missed it sees the placeholder on the next refetch (CHA-15). A push already delivered is not recalled. |
 | CHA-93 | **Evidence retention**: unsending hides the content from members only. The row, its text and its file stay in the database for **180 days** after `unsentAt`, readable only by the report evidence snapshot (SAF-12, SAF-34), which copies them like any message (and marks them `unsentAt`). After 180 days a nightly job scrubs the content (text, GIF data, waveform cleared; photo / voice file released); the CHA-27 purge removes everything when the conversation closes for good. The member's data export (ACC) does not include unsent messages. |
 | CHA-94 | Unsend is offered from the message's long-press menu (mobile) or hover menu (web), only on own messages younger than 15 minutes (`unsendableUntil`), with a confirmation "Unsend this message? It will be removed for both of you." |
 
@@ -144,9 +144,9 @@ audio, one to one, never recorded.
 
 | Rule | Value |
 |---|---|
-| CHA-100 | Each member has a **Video calls** switch per conversation, **off** by default, set with `setVideoCalls(conversationId, enabled)`. Calls are **unlocked** only while both members have it on. The switch lives in the chat header menu (mobile) / conversation menu (web). |
+| CHA-100 | Each member has a **Video calls** switch per conversation, **off** by default, set with `setVideoCalls(input: { conversationId, enabled })`. Calls are **unlocked** only while both members have it on. The switch lives in the chat header menu (mobile) / conversation menu (web). |
 | CHA-101 | A member sees their own switch and whether the other member turned theirs on (`ChatConversation.videoCalls { mine, theirs, unlocked }`). When the other is on and I am off, the chat shows a banner "{firstName} would like to video chat" with **Turn on** and a dismiss (dismissed per conversation on the device). The call button shows only while `unlocked`. |
-| CHA-102 | Turning the switch on or off is delivered live to both members through `callEvents` (`SETTINGS_CHANGED`). Turning it off while a call rings or runs ends that call (`ENDED`, reason `LOCKED`). |
+| CHA-102 | Turning the switch on or off is delivered live to both members through `callChanged` (`SETTINGS_CHANGED`). Turning it off while a call rings or runs ends that call (`ENDED`, reason `LOCKED`). |
 | CHA-103 | A call needs an open, reachable conversation (CHA-29): closed, unmatched, blocked or a member suspended / banned → `NOT_FOUND`. A switch is stored on the conversation member, so it goes with the conversation (CHA-27); a new match starts locked again. |
 
 ### Provider
@@ -163,7 +163,7 @@ audio, one to one, never recorded.
 | Rule | Value |
 |---|---|
 | CHA-108 | States: `RINGING` → `ONGOING` → `ENDED`; or from `RINGING` to `DECLINED` (callee), `CANCELLED` (caller hung up first), `MISSED` (no answer in time) or `ENDED` (CHA-102, CHA-115). `ENDED`, `DECLINED`, `CANCELLED` and `MISSED` are final. |
-| CHA-109 | `startCall(conversationId)` (caller): `CALLS_LOCKED` unless unlocked (CHA-100); `CALL_BUSY` when either member already has a `RINGING` or `ONGOING` call (any conversation; the other member is not told which); `RATE_LIMITED` above **10 starts per hour per member** or **5 per hour in one conversation**. Returns the call with the caller's join (`{ url, token, room }`); the caller connects at once and waits in the room. |
+| CHA-109 | `startCall(input: { conversationId })` (caller): `CALLS_LOCKED` unless unlocked (CHA-100); `CALL_BUSY` when either member already has a `RINGING` or `ONGOING` call (any conversation; the other member is not told which); `RATE_LIMITED` above **10 starts per hour per member** or **5 per hour in one conversation**. Returns the call with the caller's join (`{ url, token, room }`); the caller connects at once and waits in the room. |
 | CHA-110 | **Ringing** lasts **30 s**. The callee gets a `RINGING` event on every signed-in client and the `incoming_call` push (CHA-116). No answer in 30 s → `MISSED` (a delayed job; a client that still shows the ringing screen drops it on the event or on its own 30 s timer). |
 | CHA-111 | `answerCall(callId)` (callee, while `RINGING`) → `ONGOING` with `answeredAt`, returns the callee's join. The first device to answer wins; the others stop ringing on the `ACCEPTED` event. `declineCall(callId)` (callee, while `RINGING`) → `DECLINED`. Acting on a call that already left `RINGING` returns it unchanged (idempotent, no error). |
 | CHA-112 | `endCall(callId)` (either member): while `RINGING` by the caller → `CANCELLED`, by the callee → `DECLINED`; while `ONGOING` → `ENDED` with `durationS` = `endedAt - answeredAt`. The provider room is closed (stub: nothing to do). Final calls return unchanged. |
@@ -182,7 +182,7 @@ audio, one to one, never recorded.
 
 | Rule | Value |
 |---|---|
-| CHA-118 | One `callEvents` subscription runs while signed in (with `messageAdded`, CHA-41). `RINGING` for me as callee opens the **incoming call** screen (mobile: full screen; web: a dialog over any `/app` page): the caller's first photo and first name, "Incoming video call", **Decline** and **Accept**, vibration on mobile. Opening the app from the push, or returning to the foreground, reads `activeCall` and shows the same screen while it still rings. |
+| CHA-118 | One `callChanged` subscription runs while signed in (with `messageAdded`, CHA-41). `RINGING` for me as callee opens the **incoming call** screen (mobile: full screen; web: a dialog over any `/app` page): the caller's first photo and first name, "Incoming video call", **Decline** and **Accept**, vibration on mobile. Opening the app from the push, or returning to the foreground, reads `activeCall` and shows the same screen while it still rings. |
 | CHA-119 | **Call screen**: the other member full screen, my preview in a corner; controls microphone on / off, camera on / off, flip camera (mobile), background blur (web, where supported), **End** and **Report** (CHA-115), always visible. While the caller waits: the callee's photo and "Ringing…"; on `DECLINED` "Not available right now", on `MISSED` "No answer"; then the screen closes after 2 s. A running timer shows `mm:ss` from `answeredAt`. |
 | CHA-120 | Camera and microphone permissions are asked on the first start or accept. Refused → a message with a link to the OS / browser settings, and the call is ended (`endCall`). Leaving the call screen (back, closing the tab) ends the call. |
 
@@ -190,14 +190,14 @@ audio, one to one, never recorded.
 
 | Operation | Notes |
 |---|---|
-| `setVideoCalls(conversationId, enabled)` | CHA-100..102. Returns `VideoCallSettings { mine, theirs, unlocked }`. |
+| `setVideoCalls(input: { conversationId, enabled })` | CHA-100..102. Returns `SetVideoCallsOutput { videoCalls: VideoCallSettings { mine, theirs, unlocked } }`. |
 | `ChatConversation.videoCalls` | CHA-101. |
-| `startCall(conversationId)` | CHA-109. Returns `Call` with `join`. |
+| `startCall(input: { conversationId })` | CHA-109. Returns `StartCallOutput { call }` with `call.join`. |
 | `answerCall(callId)` / `declineCall(callId)` / `endCall(callId)` | CHA-111, CHA-112. `answerCall` returns `Call` with `join`. |
 | `joinCall(callId)` | A fresh join for a member of a `RINGING` (caller) or `ONGOING` call, e.g. after the app restarted. Otherwise `NOT_FOUND`. |
 | `keepCallAlive(callId)` | CHA-113. `true`; `false` once the call is final. |
 | `activeCall` | My `RINGING` or `ONGOING` call, or null. |
-| `callEvents` | Subscription, my events only: `CallEvent { type: RINGING \| ACCEPTED \| DECLINED \| CANCELLED \| MISSED \| ENDED \| SETTINGS_CHANGED, conversationId, call, videoCalls }`. |
+| `callChanged` | Subscription, my events only: `CallChangedOutput { type: RINGING \| ACCEPTED \| DECLINED \| CANCELLED \| MISSED \| ENDED \| SETTINGS_CHANGED, conversationId, call, videoCalls }`. |
 
 `Call { id, conversationId, callerId, calleeId, status, endReason, createdAt, answeredAt, endedAt, durationS, other (public profile), join }`;
 `join` is only set on the responses of `startCall`, `answerCall` and `joinCall`. `ChatMessage.call` is set on `CALL` messages.
@@ -219,17 +219,19 @@ Events (after commit): `chats.callRinging` (notifications sends `incoming_call`)
 | Operation | Notes |
 |---|---|
 | `conversations(first, after)` | CHA-21..23. Each row: `matchId`, `otherUserId`, `other` (public profile, null while not visible), `lastMessage`, `lastMessageAt`, `unreadCount`, `otherLastReadMessageId`. |
-| `conversation(conversationId)` | One open conversation (chat screen header). |
-| `messages(conversationId, first, before, after)` | Newest first. `before` pages back; `after` returns the oldest page newer than a known id (CHA-15), with `hasPreviousPage` when more remain. |
-| `createChatPhotoUpload(input: { contentType, sizeBytes })` | Private presigned PUT (feature `CHAT_PHOTO`); returns `uploadId`. |
+| `conversation(input: { conversationId })` | One open conversation (chat screen header). Returns `ConversationOutput { conversation }`. |
+| `messages(input: { conversationId, first, before, after })` | Returns `MessagesOutput { data, pageInfo }`, newest first; `before` and `after` are message ids. `before` pages back; `after` returns the oldest page newer than a known id (CHA-15), with `hasPreviousPage` when more remain. |
+| `createChatPhotoUpload(input: { contentType, sizeBytes })` | Private presigned PUT (feature `CHAT_PHOTO`); returns `CreateChatPhotoUploadOutput { uploadId, uploadUrl, expiresAt }`. |
 | `createChatVoiceUpload(input: { contentType, sizeBytes })` | Private presigned PUT (feature `CHAT_VOICE`, CHA-81, CHA-82); returns `uploadId`. |
-| `trendingGifs(first, offset)` / `searchGifs(query, first, offset, locale?)` | CHA-72. `GifPage { data: [Gif { id, url, stillUrl, width, height, title }], nextOffset }`. |
+| `trendingGifs(first, offset)` / `searchGifs(query, first, offset, locale?)` | CHA-72. `{ data: [Gif { id, url, stillUrl, width, height, title }], pageInfo }`; `hasNextPage` tells whether `after: pageInfo.endCursor` has more. |
 | `unsendMessage(messageId)` | CHA-90..92. Returns the placeholder message. |
 | `sendMessage(input: { conversationId, clientMessageId, text?, photoUploadId?, gifId?, voiceUploadId?, voiceDurationMs?, voiceWaveform?, confirmed? })` | Exactly one of `text` / `photoUploadId` / `gifId` / `voiceUploadId`; a voice note needs `voiceDurationMs`. A risky text without `confirmed: true` fails with `CONFIRM_REQUIRED` (CHA-60). A photo message's `photoUrl` (and a voice note's `voiceUrl`) is a signed URL valid 5 minutes, only reachable through the two members' queries. A message carries `gif`, `voiceDurationMs`, `voiceWaveform`, `unsentAt` and, on own messages, `unsendableUntil`. |
-| `markConversationRead(conversationId, messageId)` | CHA-17. Returns the reader's receipt. |
-| `setTyping(conversationId, isTyping)` | CHA-19. Redis key with a 5 s TTL. |
+| `markConversationRead(input: { conversationId, messageId })` | CHA-17. Returns `MarkConversationReadOutput { receipt }`. |
+| `setTyping(input: { conversationId, isTyping })` | CHA-19. Redis key with a 5 s TTL. Returns `{ ok }`. |
 | `unreadSummary { conversations, messages }` | CHA-20, for tab badges. |
-| `icebreakers(conversationId, locale?)` | CHA-50..54. `[{ key, text }]`, 3 items (fewer only if the catalog runs out), `[]` once the conversation has a message. |
+| `icebreakers(input: { conversationId, locale? })` | CHA-50..54. `IcebreakersOutput { icebreakers: [{ key, text }] }`, 3 items (fewer only if the catalog runs out), `[]` once the conversation has a message. |
+
+Every chat operation follows ENG-58..66: one `input`, an `<Op>Output` with named fields (`SendMessageOutput { message }`, `StartCallOutput { call }`, `MessageAddedOutput { message }`, `ConversationReadOutput { receipt }`). The call operations `answerCall`, `declineCall`, `endCall`, `joinCall`, `keepCallAlive` take `input: { callId }`; `unsendMessage` takes `input: { messageId }`.
 
 The match types carry the conversation (MAT-21): `Match.conversationId`, `lastMessage`, `unreadCount`, and `SwipeMatch.conversationId` for "Send a message" (MAT-11).
 

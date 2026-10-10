@@ -20,11 +20,14 @@ const COLUMNS = 3;
 const GAP = 4;
 const SIDE_PADDING = 12;
 
-type Page = { data: Gif[]; nextOffset?: number | null } | null;
+type GifPageData = { data: Gif[]; pageInfo: { hasNextPage: boolean; endCursor?: string | null } };
+const toPage = (page: GifPageData) => ({ data: page.data, nextCursor: page.pageInfo.hasNextPage ? (page.pageInfo.endCursor ?? null) : null });
+
+type Page = { data: Gif[]; nextCursor: string | null } | null;
 
 /**
  * CHA-75: trending on open, a debounced search, a grid of GIFs animating in place with
- * paging by `nextOffset`, and the GIPHY attribution. A tap picks the GIF (sent at once).
+ * paging by the `endCursor`, and the GIPHY attribution. A tap picks the GIF (sent at once).
  */
 export function GifPicker({ open, onClose, onPick }: { open: boolean; onClose: () => void; onPick: (gif: Gif) => void }) {
   const colors = useThemeColors();
@@ -37,7 +40,7 @@ export function GifPicker({ open, onClose, onPick }: { open: boolean; onClose: (
   const [query, setQuery] = useState('');
   const [term, setTerm] = useState('');
   const [items, setItems] = useState<Gif[]>([]);
-  const [nextOffset, setNextOffset] = useState<number | null>(null);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
   const generation = useRef(0);
@@ -49,41 +52,41 @@ export function GifPicker({ open, onClose, onPick }: { open: boolean; onClose: (
   }, [query]);
 
   const fetchPage = useCallback(
-    async (q: string, offset: number): Promise<Page> => {
+    async (q: string, after: string | null): Promise<Page> => {
       if (q) {
-        const { data } = await client.query(SearchGifsDocument, { query: q, first: PAGE_SIZE, offset, locale }).toPromise();
-        return data?.searchGifs ?? null;
+        const { data } = await client.query(SearchGifsDocument, { input: { query: q, first: PAGE_SIZE, after, locale } }).toPromise();
+        return data ? toPage(data.searchGifs) : null;
       }
-      const { data } = await client.query(TrendingGifsDocument, { first: PAGE_SIZE, offset }).toPromise();
-      return data?.trendingGifs ?? null;
+      const { data } = await client.query(TrendingGifsDocument, { input: { first: PAGE_SIZE, after } }).toPromise();
+      return data ? toPage(data.trendingGifs) : null;
     },
     [client, locale],
   );
 
   const load = useCallback(
-    async (q: string, offset: number) => {
-      if (offset > 0 && busy.current) return;
-      const gen = offset === 0 ? ++generation.current : generation.current;
+    async (q: string, after: string | null) => {
+      if (after && busy.current) return;
+      const gen = !after ? ++generation.current : generation.current;
       busy.current = true;
       setLoading(true);
-      if (offset === 0) setFailed(false);
-      const page = await fetchPage(q, offset);
+      if (!after) setFailed(false);
+      const page = await fetchPage(q, after);
       if (gen !== generation.current) return;
       busy.current = false;
       setLoading(false);
-      if (!page) return void (offset === 0 && setFailed(true));
+      if (!page) return void (!after && setFailed(true));
       setItems((current) => {
-        const base = offset === 0 ? [] : current;
+        const base = !after ? [] : current;
         const seen = new Set(base.map((g) => g.id));
         return [...base, ...page.data.filter((g) => !seen.has(g.id))];
       });
-      setNextOffset(page.nextOffset ?? null);
+      setNextCursor(page.nextCursor);
     },
     [fetchPage],
   );
 
   useEffect(() => {
-    if (open) void load(term, 0);
+    if (open) void load(term, null);
   }, [open, term, load]);
 
   const close = () => {
@@ -93,7 +96,7 @@ export function GifPicker({ open, onClose, onPick }: { open: boolean; onClose: (
     setQuery('');
     setTerm('');
     setItems([]);
-    setNextOffset(null);
+    setNextCursor(null);
     onClose();
   };
 
@@ -125,7 +128,7 @@ export function GifPicker({ open, onClose, onPick }: { open: boolean; onClose: (
         keyboardDismissMode="on-drag"
         contentContainerStyle={{ paddingHorizontal: SIDE_PADDING, gap: GAP }}
         columnWrapperStyle={{ gap: GAP }}
-        onEndReached={() => nextOffset != null && void load(term, nextOffset)}
+        onEndReached={() => nextCursor != null && void load(term, nextCursor)}
         onEndReachedThreshold={0.5}
         ListEmptyComponent={
           loading ? (

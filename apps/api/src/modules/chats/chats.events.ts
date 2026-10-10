@@ -64,7 +64,7 @@ export interface CallRingingEvent {
 export type CallMissedEvent = CallRingingEvent;
 
 export const CALL_TOPICS = {
-  events: 'chats:callEvents',
+  events: 'chats:callChanged',
 } as const;
 
 export interface CallEventPayload extends RecipientPayload {

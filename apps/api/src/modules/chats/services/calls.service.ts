@@ -27,7 +27,7 @@ const FINAL_EVENT: Record<string, CallEventType> = {
 /**
  * Video calls between the two members of a conversation (chat.md Video call,
  * CHA-100..120): the per-member switch, the call lifecycle, ringing and
- * liveness timeouts, the call log and the `callEvents` fan-out. Media goes
+ * liveness timeouts, the call log and the `callChanged` fan-out. Media goes
  * through the `VideoProvider`; this service only names rooms and mints tokens.
  *
  * Reachability is the chat's (CHA-29) through `ChatsService.access`, so a
@@ -192,7 +192,7 @@ export class CallsService {
     return toCall(call, userId);
   }
 
-  /** For `callEvents` delivery: the call as this member sees it, null when they are not in it. */
+  /** For `callChanged` delivery: the call as this member sees it, null when they are not in it. */
   async callFor(userId: string, callId: string): Promise<Call | null> {
     const call = await this.prisma.callSession.findUnique({ where: { id: callId } });
     if (!call || (call.callerId !== userId && call.calleeId !== userId)) return null;

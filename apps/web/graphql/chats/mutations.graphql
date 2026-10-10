@@ -1,55 +1,69 @@
 # CHA-100..102.
-mutation SetVideoCalls($conversationId: ID!, $enabled: Boolean!) {
-  setVideoCalls(conversationId: $conversationId, enabled: $enabled) {
-    ...VideoCallSettingsFields
+mutation SetVideoCalls($input: SetVideoCallsInput!) {
+  setVideoCalls(input: $input) {
+    videoCalls {
+      ...VideoCallSettingsFields
+    }
   }
 }
 
 # CHA-109.
-mutation StartCall($conversationId: ID!) {
-  startCall(conversationId: $conversationId) {
-    ...CallFields
-    join {
-      ...CallJoinFields
+mutation StartCall($input: StartCallInput!) {
+  startCall(input: $input) {
+    call {
+      ...CallFields
+      join {
+        ...CallJoinFields
+      }
     }
   }
 }
 
 # CHA-111.
-mutation AnswerCall($callId: ID!) {
-  answerCall(callId: $callId) {
-    ...CallFields
-    join {
-      ...CallJoinFields
+mutation AnswerCall($input: AnswerCallInput!) {
+  answerCall(input: $input) {
+    call {
+      ...CallFields
+      join {
+        ...CallJoinFields
+      }
     }
   }
 }
 
-mutation DeclineCall($callId: ID!) {
-  declineCall(callId: $callId) {
-    ...CallFields
+mutation DeclineCall($input: DeclineCallInput!) {
+  declineCall(input: $input) {
+    call {
+      ...CallFields
+    }
   }
 }
 
 # CHA-112.
-mutation EndCall($callId: ID!) {
-  endCall(callId: $callId) {
-    ...CallFields
+mutation EndCall($input: EndCallInput!) {
+  endCall(input: $input) {
+    call {
+      ...CallFields
+    }
   }
 }
 
-mutation JoinCall($callId: ID!) {
-  joinCall(callId: $callId) {
-    ...CallFields
-    join {
-      ...CallJoinFields
+mutation JoinCall($input: JoinCallInput!) {
+  joinCall(input: $input) {
+    call {
+      ...CallFields
+      join {
+        ...CallJoinFields
+      }
     }
   }
 }
 
 # CHA-113: every 20 s while ongoing; false once the call is final.
-mutation KeepCallAlive($callId: ID!) {
-  keepCallAlive(callId: $callId)
+mutation KeepCallAlive($input: KeepCallAliveInput!) {
+  keepCallAlive(input: $input) {
+    ok
+  }
 }
 
 mutation CreateChatPhotoUpload($input: CreateChatPhotoUploadInput!) {
@@ -68,25 +82,33 @@ mutation CreateChatVoiceUpload($input: CreateChatVoiceUploadInput!) {
 }
 
 # CHA-90: returns the placeholder message.
-mutation UnsendMessage($messageId: ID!) {
-  unsendMessage(messageId: $messageId) {
-    ...ChatMessageFields
+mutation UnsendMessage($input: UnsendMessageInput!) {
+  unsendMessage(input: $input) {
+    message {
+      ...ChatMessageFields
+    }
   }
 }
 
 mutation SendMessage($input: SendMessageInput!) {
   sendMessage(input: $input) {
-    ...ChatMessageFields
+    message {
+      ...ChatMessageFields
+    }
   }
 }
 
-mutation MarkConversationRead($conversationId: ID!, $messageId: ID!) {
-  markConversationRead(conversationId: $conversationId, messageId: $messageId) {
-    conversationId
-    lastReadMessageId
+mutation MarkConversationRead($input: MarkConversationReadInput!) {
+  markConversationRead(input: $input) {
+    receipt {
+      conversationId
+      lastReadMessageId
+    }
   }
 }
 
-mutation SetTyping($conversationId: ID!, $isTyping: Boolean!) {
-  setTyping(conversationId: $conversationId, isTyping: $isTyping)
+mutation SetTyping($input: SetTypingInput!) {
+  setTyping(input: $input) {
+    ok
+  }
 }

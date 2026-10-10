@@ -40,7 +40,7 @@ async function load(client: Client, reset: boolean, silent = false) {
   if (reset) set(state.status === 'ready' ? { refreshing: !silent } : { status: 'loading' });
   else set({ loadingMore: true });
   const after = reset ? null : state.nextCursor;
-  const { data } = await client.query(ConversationsDocument, { first: PAGE_SIZE, after }, { requestPolicy: 'network-only' }).toPromise();
+  const { data } = await client.query(ConversationsDocument, { input: { first: PAGE_SIZE, after } }, { requestPolicy: 'network-only' }).toPromise();
   if (gen !== generation) return;
   if (!data) return set({ status: state.status === 'ready' ? 'ready' : 'error', refreshing: false, loadingMore: false });
   const page = data.conversations;

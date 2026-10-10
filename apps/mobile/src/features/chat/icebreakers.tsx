@@ -8,8 +8,8 @@ import { IcebreakersDocument } from '@/graphql';
 export function Icebreakers({ conversationId, onPick }: { conversationId: string; onPick: (text: string) => void }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language === 'vi' ? 'vi' : 'en';
-  const [{ data }] = useQuery({ query: IcebreakersDocument, variables: { conversationId, locale } });
-  const items = data?.icebreakers ?? [];
+  const [{ data }] = useQuery({ query: IcebreakersDocument, variables: { input: { conversationId, locale } } });
+  const items = data?.icebreakers.icebreakers ?? [];
   if (!items.length) return null;
   return (
     <View className="w-full gap-2">

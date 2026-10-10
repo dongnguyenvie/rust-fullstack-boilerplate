@@ -62,6 +62,11 @@ export type AccountDeletion = {
   purgeAt: Scalars['DateTime']['output'];
 };
 
+export type ActiveCallOutput = {
+  __typename?: 'ActiveCallOutput';
+  call?: Maybe<Call>;
+};
+
 export type AddBanEntryInput = {
   kind: BanEntryKind;
   note: Scalars['String']['input'];
@@ -520,6 +525,15 @@ export type AdminVerifyTotpOutput = {
   session: AdminAuthPayload;
 };
 
+export type AnswerCallInput = {
+  callId: Scalars['ID']['input'];
+};
+
+export type AnswerCallOutput = {
+  __typename?: 'AnswerCallOutput';
+  call: Call;
+};
+
 export type AppConfigOutput = {
   __typename?: 'AppConfigOutput';
   latestVersionAndroid?: Maybe<Scalars['String']['output']>;
@@ -715,20 +729,20 @@ export type Call = {
   status: CallStatus;
 };
 
+export type CallChangedOutput = {
+  __typename?: 'CallChangedOutput';
+  call?: Maybe<Call>;
+  conversationId: Scalars['ID']['output'];
+  type: CallEventType;
+  videoCalls?: Maybe<VideoCallSettings>;
+};
+
 /** Why a call ended without a hang-up (CHA-113, CHA-115) */
 export type CallEndReason =
   | 'DROPPED'
   | 'LOCKED'
   | 'TIME_LIMIT'
   | 'UNAVAILABLE';
-
-export type CallEvent = {
-  __typename?: 'CallEvent';
-  call?: Maybe<Call>;
-  conversationId: Scalars['ID']['output'];
-  type: CallEventType;
-  videoCalls?: Maybe<VideoCallSettings>;
-};
 
 /** Video call event (CHA-118) */
 export type CallEventType =
@@ -824,13 +838,6 @@ export type ChatConversation = {
   otherUserId: Scalars['ID']['output'];
   unreadCount: Scalars['Int']['output'];
   videoCalls: VideoCallSettings;
-};
-
-export type ChatMediaUpload = {
-  __typename?: 'ChatMediaUpload';
-  expiresAt: Scalars['DateTime']['output'];
-  uploadId: Scalars['ID']['output'];
-  uploadUrl: Scalars['String']['output'];
 };
 
 export type ChatMessage = {
@@ -947,10 +954,22 @@ export type ContactKind =
   | 'EMAIL'
   | 'PHONE';
 
-export type ConversationPage = {
-  __typename?: 'ConversationPage';
-  data: Array<ChatConversation>;
-  pageInfo: PageInfo;
+export type ConversationInput = {
+  conversationId: Scalars['ID']['input'];
+};
+
+export type ConversationOutput = {
+  __typename?: 'ConversationOutput';
+  conversation: ChatConversation;
+};
+
+export type ConversationReadInput = {
+  conversationId: Scalars['ID']['input'];
+};
+
+export type ConversationReadOutput = {
+  __typename?: 'ConversationReadOutput';
+  receipt: ConversationReadReceipt;
 };
 
 export type ConversationReadReceipt = {
@@ -961,14 +980,39 @@ export type ConversationReadReceipt = {
   userId: Scalars['ID']['output'];
 };
 
+export type ConversationsInput = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+};
+
+export type ConversationsOutput = {
+  __typename?: 'ConversationsOutput';
+  data: Array<ChatConversation>;
+  pageInfo: PageInfo;
+};
+
 export type CreateChatPhotoUploadInput = {
   contentType: Scalars['String']['input'];
   sizeBytes: Scalars['Int']['input'];
 };
 
+export type CreateChatPhotoUploadOutput = {
+  __typename?: 'CreateChatPhotoUploadOutput';
+  expiresAt: Scalars['DateTime']['output'];
+  uploadId: Scalars['ID']['output'];
+  uploadUrl: Scalars['String']['output'];
+};
+
 export type CreateChatVoiceUploadInput = {
   contentType: Scalars['String']['input'];
   sizeBytes: Scalars['Int']['input'];
+};
+
+export type CreateChatVoiceUploadOutput = {
+  __typename?: 'CreateChatVoiceUploadOutput';
+  expiresAt: Scalars['DateTime']['output'];
+  uploadId: Scalars['ID']['output'];
+  uploadUrl: Scalars['String']['output'];
 };
 
 export type CreatePhotoUploadInput = {
@@ -1066,6 +1110,15 @@ export type DeckWidened = {
   distance: Scalars['Boolean']['output'];
 };
 
+export type DeclineCallInput = {
+  callId: Scalars['ID']['input'];
+};
+
+export type DeclineCallOutput = {
+  __typename?: 'DeclineCallOutput';
+  call: Call;
+};
+
 export type DeleteAccountInput = {
   reason?: InputMaybe<Scalars['String']['input']>;
 };
@@ -1105,6 +1158,15 @@ export type DismissReason =
   | 'NO_ACTION';
 
 export { Drinking };
+
+export type EndCallInput = {
+  callId: Scalars['ID']['input'];
+};
+
+export type EndCallOutput = {
+  __typename?: 'EndCallOutput';
+  call: Call;
+};
 
 export { EntitlementSource };
 
@@ -1178,20 +1240,42 @@ export type Gif = {
   width: Scalars['Int']['output'];
 };
 
-export type GifPage = {
-  __typename?: 'GifPage';
-  data: Array<Gif>;
-  nextOffset?: Maybe<Scalars['Int']['output']>;
-};
-
 export type Icebreaker = {
   __typename?: 'Icebreaker';
   key: Scalars['String']['output'];
   text: Scalars['String']['output'];
 };
 
+export type IcebreakersInput = {
+  conversationId: Scalars['ID']['input'];
+  locale?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type IcebreakersOutput = {
+  __typename?: 'IcebreakersOutput';
+  icebreakers: Array<Icebreaker>;
+};
+
 export type IdentityIdInput = {
   id: Scalars['String']['input'];
+};
+
+export type JoinCallInput = {
+  callId: Scalars['ID']['input'];
+};
+
+export type JoinCallOutput = {
+  __typename?: 'JoinCallOutput';
+  call: Call;
+};
+
+export type KeepCallAliveInput = {
+  callId: Scalars['ID']['input'];
+};
+
+export type KeepCallAliveOutput = {
+  __typename?: 'KeepCallAliveOutput';
+  ok: Scalars['Boolean']['output'];
 };
 
 export type LegalDocument = {
@@ -1268,6 +1352,16 @@ export type MaintenanceOutput = {
   endsAt?: Maybe<Scalars['DateTime']['output']>;
   messageEn?: Maybe<Scalars['String']['output']>;
   messageVi?: Maybe<Scalars['String']['output']>;
+};
+
+export type MarkConversationReadInput = {
+  conversationId: Scalars['ID']['input'];
+  messageId: Scalars['ID']['input'];
+};
+
+export type MarkConversationReadOutput = {
+  __typename?: 'MarkConversationReadOutput';
+  receipt: ConversationReadReceipt;
 };
 
 export type MarketingConsentSource =
@@ -1368,6 +1462,15 @@ export type MemberVerificationStatus =
   | 'PENDING'
   | 'REJECTED';
 
+export type MessageAddedInput = {
+  conversationId?: InputMaybe<Scalars['ID']['input']>;
+};
+
+export type MessageAddedOutput = {
+  __typename?: 'MessageAddedOutput';
+  message: ChatMessage;
+};
+
 /** Text, photo, GIF, voice message or call log entry (CHA-5) */
 export type MessageKind =
   | 'CALL'
@@ -1376,17 +1479,33 @@ export type MessageKind =
   | 'TEXT'
   | 'VOICE';
 
-export type MessagePage = {
-  __typename?: 'MessagePage';
-  data: Array<ChatMessage>;
-  pageInfo: PageInfo;
-};
-
 /** Delivery state of a message for its sender (CHA-11) */
 export type MessageStatus =
   | 'READ'
   | 'SENDING'
   | 'SENT';
+
+export type MessageUnsentInput = {
+  conversationId?: InputMaybe<Scalars['ID']['input']>;
+};
+
+export type MessageUnsentOutput = {
+  __typename?: 'MessageUnsentOutput';
+  message: ChatMessage;
+};
+
+export type MessagesInput = {
+  after?: InputMaybe<Scalars['ID']['input']>;
+  before?: InputMaybe<Scalars['ID']['input']>;
+  conversationId: Scalars['ID']['input'];
+  first?: InputMaybe<Scalars['Int']['input']>;
+};
+
+export type MessagesOutput = {
+  __typename?: 'MessagesOutput';
+  data: Array<ChatMessage>;
+  pageInfo: PageInfo;
+};
 
 /** How daily values make the period value */
 export type MetricAggregation =
@@ -1477,7 +1596,7 @@ export type Mutation = {
   adminTestSendCampaign: Scalars['Boolean']['output'];
   adminUpdateCampaign: AdminCampaign;
   adminVerifyTotp: AdminVerifyTotpOutput;
-  answerCall: Call;
+  answerCall: AnswerCallOutput;
   applyInviteCode: MyInvite;
   blockUser: Scalars['Boolean']['output'];
   claimQueueItem: QueueClaim;
@@ -1492,8 +1611,8 @@ export type Mutation = {
   confirmSupportScreenshotUpload: FileDataOutput;
   confirmVideoUpload: ProfileVideoDataOutput;
   connectSpotify: SpotifyConnectOutput;
-  createChatPhotoUpload: ChatMediaUpload;
-  createChatVoiceUpload: ChatMediaUpload;
+  createChatPhotoUpload: CreateChatPhotoUploadOutput;
+  createChatVoiceUpload: CreateChatVoiceUploadOutput;
   createPhotoUpload: MediaUpload;
   createPresignedUpload: PresignedUploadDataOutput;
   createPromoCode: PromoCode;
@@ -1501,7 +1620,7 @@ export type Mutation = {
   createVerificationUpload: VerificationUpload;
   createVideoUpload: MediaUpload;
   decideBanAppeal: AppealQueueItem;
-  declineCall: Call;
+  declineCall: DeclineCallOutput;
   deleteAccount: AccountDeletion;
   deleteFile: Scalars['Boolean']['output'];
   deletePhoto: Scalars['Boolean']['output'];
@@ -1510,14 +1629,14 @@ export type Mutation = {
   dismissBoostSummary: BoostStatus;
   dismissFlag: FlagQueueItem;
   downloadDataExport: Scalars['String']['output'];
-  endCall: Call;
+  endCall: EndCallOutput;
   extendMatch: Match;
-  joinCall: Call;
-  keepCallAlive: Scalars['Boolean']['output'];
+  joinCall: JoinCallOutput;
+  keepCallAlive: KeepCallAliveOutput;
   linkAppleIdentity: MemberIdentity;
   linkFacebookIdentity: MemberIdentity;
   linkGoogleIdentity: MemberIdentity;
-  markConversationRead: ConversationReadReceipt;
+  markConversationRead: MarkConversationReadOutput;
   markMatchSeen: Scalars['Boolean']['output'];
   moderateUser: ModerationAction;
   pauseProfile: MyProfile;
@@ -1543,19 +1662,19 @@ export type Mutation = {
   reviewVerification: VerificationQueueItem;
   revokeSession: RevokeSessionOutput;
   rewind: RewindResult;
-  sendMessage: ChatMessage;
+  sendMessage: SendMessageOutput;
   setMarketingEmailOptIn: MarketingEmailConsent;
   setPassportLocation: PassportStatus;
   setPromoCodeActive: PromoCode;
   setSpotifyAnthem: MySpotify;
-  setTyping: Scalars['Boolean']['output'];
-  setVideoCalls: VideoCallSettings;
+  setTyping: SetTypingOutput;
+  setVideoCalls: SetVideoCallsOutput;
   signInWithApple: SignInWithAppleOutput;
   signInWithFacebook: SignInWithFacebookOutput;
   signInWithGoogle: SignInWithGoogleOutput;
   signOut: SignOutOutput;
   signOutEverywhere: SignOutEverywhereOutput;
-  startCall: Call;
+  startCall: StartCallOutput;
   startVerification: VerificationStart;
   submitBanAppeal: BanAppeal;
   submitSupportRequest: SupportRequest;
@@ -1565,7 +1684,7 @@ export type Mutation = {
   unlinkIdentity: Scalars['Boolean']['output'];
   unmatch: Scalars['Boolean']['output'];
   unregisterPushToken: Scalars['Boolean']['output'];
-  unsendMessage: ChatMessage;
+  unsendMessage: UnsendMessageOutput;
   unsubscribeMarketingEmail: Scalars['Boolean']['output'];
   updateAppConfig: AppConfigOutput;
   updateDiscoverySettings: DiscoverySettingsOutput;
@@ -1682,7 +1801,7 @@ export type MutationAdminVerifyTotpArgs = {
 
 
 export type MutationAnswerCallArgs = {
-  callId: Scalars['ID']['input'];
+  input: AnswerCallInput;
 };
 
 
@@ -1793,7 +1912,7 @@ export type MutationDecideBanAppealArgs = {
 
 
 export type MutationDeclineCallArgs = {
-  callId: Scalars['ID']['input'];
+  input: DeclineCallInput;
 };
 
 
@@ -1828,7 +1947,7 @@ export type MutationDownloadDataExportArgs = {
 
 
 export type MutationEndCallArgs = {
-  callId: Scalars['ID']['input'];
+  input: EndCallInput;
 };
 
 
@@ -1838,12 +1957,12 @@ export type MutationExtendMatchArgs = {
 
 
 export type MutationJoinCallArgs = {
-  callId: Scalars['ID']['input'];
+  input: JoinCallInput;
 };
 
 
 export type MutationKeepCallAliveArgs = {
-  callId: Scalars['ID']['input'];
+  input: KeepCallAliveInput;
 };
 
 
@@ -1863,8 +1982,7 @@ export type MutationLinkGoogleIdentityArgs = {
 
 
 export type MutationMarkConversationReadArgs = {
-  conversationId: Scalars['ID']['input'];
-  messageId: Scalars['ID']['input'];
+  input: MarkConversationReadInput;
 };
 
 
@@ -1999,14 +2117,12 @@ export type MutationSetSpotifyAnthemArgs = {
 
 
 export type MutationSetTypingArgs = {
-  conversationId: Scalars['ID']['input'];
-  isTyping: Scalars['Boolean']['input'];
+  input: SetTypingInput;
 };
 
 
 export type MutationSetVideoCallsArgs = {
-  conversationId: Scalars['ID']['input'];
-  enabled: Scalars['Boolean']['input'];
+  input: SetVideoCallsInput;
 };
 
 
@@ -2026,7 +2142,7 @@ export type MutationSignInWithGoogleArgs = {
 
 
 export type MutationStartCallArgs = {
-  conversationId: Scalars['ID']['input'];
+  input: StartCallInput;
 };
 
 
@@ -2072,7 +2188,7 @@ export type MutationUnregisterPushTokenArgs = {
 
 
 export type MutationUnsendMessageArgs = {
-  messageId: Scalars['ID']['input'];
+  input: UnsendMessageInput;
 };
 
 
@@ -2484,7 +2600,7 @@ export type PublishLegalDocumentInput = {
 
 export type Query = {
   __typename?: 'Query';
-  activeCall?: Maybe<Call>;
+  activeCall: ActiveCallOutput;
   adminAccounts: AdminAccountsOutput;
   adminAppConfig: AppConfigOutput;
   adminAuditLog: AdminAuditLogOutput;
@@ -2503,15 +2619,15 @@ export type Query = {
   consumableProducts: Array<ConsumableProduct>;
   contactBlockConfig: ContactBlockConfig;
   contactBlocks: ContactBlockSummary;
-  conversation: ChatConversation;
-  conversations: ConversationPage;
+  conversation: ConversationOutput;
+  conversations: ConversationsOutput;
   discoveryDeck: DiscoveryDeck;
   exploreDeck: DiscoveryDeck;
   flagQueue: FlagQueuePage;
   getFile: FileDataOutput;
   /** GraphQL health check */
   gqlHealth: Scalars['String']['output'];
-  icebreakers: Array<Icebreaker>;
+  icebreakers: IcebreakersOutput;
   legalDocument?: Maybe<LegalDocument>;
   legalDocumentVersions: Array<LegalDocumentVersionOutput>;
   likesYou: LikesYouOutput;
@@ -2519,7 +2635,7 @@ export type Query = {
   match: Match;
   matches: MatchPage;
   me: Me;
-  messages: MessagePage;
+  messages: MessagesOutput;
   moderationActions: Array<ModerationAction>;
   moderationQueueCounts: ModerationQueueCounts;
   myBalances: Balances;
@@ -2545,7 +2661,7 @@ export type Query = {
   report: ReportDetail;
   reportQueue: ReportQueuePage;
   reportableContacts: Array<ReportableContact>;
-  searchGifs: GifPage;
+  searchGifs: SearchGifsOutput;
   searchPlaces: Array<Place>;
   searchSpotifyTracks: Array<SpotifyTrack>;
   sentLikes: SentLikesOutput;
@@ -2554,8 +2670,8 @@ export type Query = {
   supportRequests: SupportRequestConnection;
   swipeLimits: SwipeLimits;
   topPicks: TopPicks;
-  trendingGifs: GifPage;
-  unreadSummary: UnreadSummary;
+  trendingGifs: TrendingGifsOutput;
+  unreadSummary: UnreadSummaryOutput;
   unseenMatches: Array<Match>;
   verificationQueue: VerificationQueuePage;
 };
@@ -2623,13 +2739,12 @@ export type QueryBanListArgs = {
 
 
 export type QueryConversationArgs = {
-  conversationId: Scalars['ID']['input'];
+  input: ConversationInput;
 };
 
 
 export type QueryConversationsArgs = {
-  after?: InputMaybe<Scalars['String']['input']>;
-  first?: InputMaybe<Scalars['Int']['input']>;
+  input: ConversationsInput;
 };
 
 
@@ -2659,8 +2774,7 @@ export type QueryGetFileArgs = {
 
 
 export type QueryIcebreakersArgs = {
-  conversationId: Scalars['ID']['input'];
-  locale?: InputMaybe<Scalars['String']['input']>;
+  input: IcebreakersInput;
 };
 
 
@@ -2688,10 +2802,7 @@ export type QueryMatchesArgs = {
 
 
 export type QueryMessagesArgs = {
-  after?: InputMaybe<Scalars['ID']['input']>;
-  before?: InputMaybe<Scalars['ID']['input']>;
-  conversationId: Scalars['ID']['input'];
-  first?: InputMaybe<Scalars['Int']['input']>;
+  input: MessagesInput;
 };
 
 
@@ -2725,10 +2836,7 @@ export type QueryReportQueueArgs = {
 
 
 export type QuerySearchGifsArgs = {
-  first?: InputMaybe<Scalars['Int']['input']>;
-  locale?: InputMaybe<Scalars['String']['input']>;
-  offset?: InputMaybe<Scalars['Int']['input']>;
-  query: Scalars['String']['input'];
+  input: SearchGifsInput;
 };
 
 
@@ -2755,8 +2863,7 @@ export type QuerySupportRequestsArgs = {
 
 
 export type QueryTrendingGifsArgs = {
-  first?: InputMaybe<Scalars['Int']['input']>;
-  offset?: InputMaybe<Scalars['Int']['input']>;
+  input: TrendingGifsInput;
 };
 
 
@@ -3023,6 +3130,19 @@ export type SanctionInput = {
   type: ModerationActionType;
 };
 
+export type SearchGifsInput = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  locale?: InputMaybe<Scalars['String']['input']>;
+  query: Scalars['String']['input'];
+};
+
+export type SearchGifsOutput = {
+  __typename?: 'SearchGifsOutput';
+  data: Array<Gif>;
+  pageInfo: PageInfo;
+};
+
 export type SearchSpotifyTracksInput = {
   query: Scalars['String']['input'];
 };
@@ -3037,6 +3157,11 @@ export type SendMessageInput = {
   voiceDurationMs?: InputMaybe<Scalars['Int']['input']>;
   voiceUploadId?: InputMaybe<Scalars['ID']['input']>;
   voiceWaveform?: InputMaybe<Array<Scalars['Int']['input']>>;
+};
+
+export type SendMessageOutput = {
+  __typename?: 'SendMessageOutput';
+  message: ChatMessage;
 };
 
 export type SentLike = {
@@ -3060,6 +3185,26 @@ export type SetPassportLocationInput = {
 
 export type SetSpotifyAnthemInput = {
   trackId?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type SetTypingInput = {
+  conversationId: Scalars['ID']['input'];
+  isTyping: Scalars['Boolean']['input'];
+};
+
+export type SetTypingOutput = {
+  __typename?: 'SetTypingOutput';
+  ok: Scalars['Boolean']['output'];
+};
+
+export type SetVideoCallsInput = {
+  conversationId: Scalars['ID']['input'];
+  enabled: Scalars['Boolean']['input'];
+};
+
+export type SetVideoCallsOutput = {
+  __typename?: 'SetVideoCallsOutput';
+  videoCalls: VideoCallSettings;
 };
 
 export type SignInWithAppleInput = {
@@ -3135,6 +3280,15 @@ export type SpotifyTrack = {
   title: Scalars['String']['output'];
 };
 
+export type StartCallInput = {
+  conversationId: Scalars['ID']['input'];
+};
+
+export type StartCallOutput = {
+  __typename?: 'StartCallOutput';
+  call: Call;
+};
+
 export type SubmitBanAppealInput = {
   appealToken: Scalars['String']['input'];
   locale?: InputMaybe<Scalars['String']['input']>;
@@ -3153,33 +3307,33 @@ export type SubmitSupportRequestInput = {
 
 export type Subscription = {
   __typename?: 'Subscription';
-  callEvents: CallEvent;
-  conversationRead: ConversationReadReceipt;
+  callChanged: CallChangedOutput;
+  conversationRead: ConversationReadOutput;
   matchCreated: Match;
   matchRemoved: MatchRemoved;
-  messageAdded: ChatMessage;
-  messageUnsent: ChatMessage;
-  typingChanged: TypingEvent;
+  messageAdded: MessageAddedOutput;
+  messageUnsent: MessageUnsentOutput;
+  typingChanged: TypingChangedOutput;
 };
 
 
 export type SubscriptionConversationReadArgs = {
-  conversationId: Scalars['ID']['input'];
+  input: ConversationReadInput;
 };
 
 
 export type SubscriptionMessageAddedArgs = {
-  conversationId?: InputMaybe<Scalars['ID']['input']>;
+  input: MessageAddedInput;
 };
 
 
 export type SubscriptionMessageUnsentArgs = {
-  conversationId?: InputMaybe<Scalars['ID']['input']>;
+  input: MessageUnsentInput;
 };
 
 
 export type SubscriptionTypingChangedArgs = {
-  conversationId: Scalars['ID']['input'];
+  input: TypingChangedInput;
 };
 
 export type SubscriptionProduct = {
@@ -3295,17 +3449,41 @@ export type TopPicks = {
   unlocked: Scalars['Boolean']['output'];
 };
 
-export type TypingEvent = {
-  __typename?: 'TypingEvent';
+export type TrendingGifsInput = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+};
+
+export type TrendingGifsOutput = {
+  __typename?: 'TrendingGifsOutput';
+  data: Array<Gif>;
+  pageInfo: PageInfo;
+};
+
+export type TypingChangedInput = {
+  conversationId: Scalars['ID']['input'];
+};
+
+export type TypingChangedOutput = {
+  __typename?: 'TypingChangedOutput';
   conversationId: Scalars['ID']['output'];
   isTyping: Scalars['Boolean']['output'];
   userId: Scalars['ID']['output'];
 };
 
-export type UnreadSummary = {
-  __typename?: 'UnreadSummary';
+export type UnreadSummaryOutput = {
+  __typename?: 'UnreadSummaryOutput';
   conversations: Scalars['Int']['output'];
   messages: Scalars['Int']['output'];
+};
+
+export type UnsendMessageInput = {
+  messageId: Scalars['ID']['input'];
+};
+
+export type UnsendMessageOutput = {
+  __typename?: 'UnsendMessageOutput';
+  message: ChatMessage;
 };
 
 export type UpdateAppConfigInput = {
@@ -3602,181 +3780,173 @@ export type ChatMessageFieldsFragment = { __typename?: 'ChatMessage', id: string
 export type ChatConversationFieldsFragment = { __typename?: 'ChatConversation', id: string, matchId: string, otherUserId: string, lastMessageAt?: string | null, unreadCount: number, otherLastReadMessageId?: string | null, videoCalls: { __typename?: 'VideoCallSettings', mine: boolean, theirs: boolean, unlocked: boolean }, lastMessage?: { __typename?: 'ChatMessage', id: string, conversationId: string, clientMessageId: string, senderId: string, kind: MessageKind, text?: string | null, photoUrl?: string | null, voiceUrl?: string | null, voiceDurationMs?: number | null, voiceWaveform: Array<number>, unsentAt?: string | null, unsendableUntil?: string | null, mine: boolean, status?: MessageStatus | null, createdAt: string, gif?: { __typename?: 'Gif', id: string, url: string, stillUrl: string, width: number, height: number, title: string } | null, call?: { __typename?: 'CallLog', id: string, status: CallStatus, durationS?: number | null } | null } | null, other?: { __typename?: 'PublicProfile', userId: string, firstName?: string | null, age?: number | null, distanceKm?: number | null, gender?: Gender | null, bio?: string | null, interests: Array<string>, jobTitle?: string | null, company?: string | null, school?: string | null, heightCm?: number | null, lookingFor?: LookingFor | null, smoking?: Smoking | null, drinking?: Drinking | null, workout?: Workout | null, pets?: Pets | null, diet?: Diet | null, zodiac?: Zodiac | null, religion?: Religion | null, recentlyActive: boolean, verified: boolean, passportPlace?: { __typename?: 'Place', id: string, name: string, countryName: string } | null, photos: Array<{ __typename?: 'Photo', id: string, url: string }>, prompts: Array<{ __typename?: 'ProfilePromptAnswer', key: string, answer: string }>, video?: { __typename?: 'ProfileVideo', id: string, url: string, durationMs: number, width: number, height: number } | null, spotify?: { __typename?: 'PublicSpotify', topArtists: Array<{ __typename?: 'SpotifyArtist', id: string, name: string, imageUrl?: string | null, spotifyUrl: string }>, anthem?: { __typename?: 'SpotifyTrack', id: string, title: string, artists: Array<string>, imageUrl?: string | null, spotifyUrl: string } | null } | null } | null };
 
 export type SetVideoCallsMutationVariables = Exact<{
-  conversationId: Scalars['ID']['input'];
-  enabled: Scalars['Boolean']['input'];
+  input: SetVideoCallsInput;
 }>;
 
 
-export type SetVideoCallsMutation = { __typename?: 'Mutation', setVideoCalls: { __typename?: 'VideoCallSettings', mine: boolean, theirs: boolean, unlocked: boolean } };
+export type SetVideoCallsMutation = { __typename?: 'Mutation', setVideoCalls: { __typename?: 'SetVideoCallsOutput', videoCalls: { __typename?: 'VideoCallSettings', mine: boolean, theirs: boolean, unlocked: boolean } } };
 
 export type StartCallMutationVariables = Exact<{
-  conversationId: Scalars['ID']['input'];
+  input: StartCallInput;
 }>;
 
 
-export type StartCallMutation = { __typename?: 'Mutation', startCall: { __typename?: 'Call', id: string, conversationId: string, callerId: string, calleeId: string, status: CallStatus, endReason?: CallEndReason | null, outgoing: boolean, createdAt: string, answeredAt?: string | null, endedAt?: string | null, durationS?: number | null, join?: { __typename?: 'CallJoin', provider: string, url?: string | null, token: string, room: string, expiresAt: string } | null, other?: { __typename?: 'PublicProfile', userId: string, firstName?: string | null, photos: Array<{ __typename?: 'Photo', id: string, url: string }> } | null } };
+export type StartCallMutation = { __typename?: 'Mutation', startCall: { __typename?: 'StartCallOutput', call: { __typename?: 'Call', id: string, conversationId: string, callerId: string, calleeId: string, status: CallStatus, endReason?: CallEndReason | null, outgoing: boolean, createdAt: string, answeredAt?: string | null, endedAt?: string | null, durationS?: number | null, join?: { __typename?: 'CallJoin', provider: string, url?: string | null, token: string, room: string, expiresAt: string } | null, other?: { __typename?: 'PublicProfile', userId: string, firstName?: string | null, photos: Array<{ __typename?: 'Photo', id: string, url: string }> } | null } } };
 
 export type AnswerCallMutationVariables = Exact<{
-  callId: Scalars['ID']['input'];
+  input: AnswerCallInput;
 }>;
 
 
-export type AnswerCallMutation = { __typename?: 'Mutation', answerCall: { __typename?: 'Call', id: string, conversationId: string, callerId: string, calleeId: string, status: CallStatus, endReason?: CallEndReason | null, outgoing: boolean, createdAt: string, answeredAt?: string | null, endedAt?: string | null, durationS?: number | null, join?: { __typename?: 'CallJoin', provider: string, url?: string | null, token: string, room: string, expiresAt: string } | null, other?: { __typename?: 'PublicProfile', userId: string, firstName?: string | null, photos: Array<{ __typename?: 'Photo', id: string, url: string }> } | null } };
+export type AnswerCallMutation = { __typename?: 'Mutation', answerCall: { __typename?: 'AnswerCallOutput', call: { __typename?: 'Call', id: string, conversationId: string, callerId: string, calleeId: string, status: CallStatus, endReason?: CallEndReason | null, outgoing: boolean, createdAt: string, answeredAt?: string | null, endedAt?: string | null, durationS?: number | null, join?: { __typename?: 'CallJoin', provider: string, url?: string | null, token: string, room: string, expiresAt: string } | null, other?: { __typename?: 'PublicProfile', userId: string, firstName?: string | null, photos: Array<{ __typename?: 'Photo', id: string, url: string }> } | null } } };
 
 export type DeclineCallMutationVariables = Exact<{
-  callId: Scalars['ID']['input'];
+  input: DeclineCallInput;
 }>;
 
 
-export type DeclineCallMutation = { __typename?: 'Mutation', declineCall: { __typename?: 'Call', id: string, conversationId: string, callerId: string, calleeId: string, status: CallStatus, endReason?: CallEndReason | null, outgoing: boolean, createdAt: string, answeredAt?: string | null, endedAt?: string | null, durationS?: number | null, other?: { __typename?: 'PublicProfile', userId: string, firstName?: string | null, photos: Array<{ __typename?: 'Photo', id: string, url: string }> } | null } };
+export type DeclineCallMutation = { __typename?: 'Mutation', declineCall: { __typename?: 'DeclineCallOutput', call: { __typename?: 'Call', id: string, conversationId: string, callerId: string, calleeId: string, status: CallStatus, endReason?: CallEndReason | null, outgoing: boolean, createdAt: string, answeredAt?: string | null, endedAt?: string | null, durationS?: number | null, other?: { __typename?: 'PublicProfile', userId: string, firstName?: string | null, photos: Array<{ __typename?: 'Photo', id: string, url: string }> } | null } } };
 
 export type EndCallMutationVariables = Exact<{
-  callId: Scalars['ID']['input'];
+  input: EndCallInput;
 }>;
 
 
-export type EndCallMutation = { __typename?: 'Mutation', endCall: { __typename?: 'Call', id: string, conversationId: string, callerId: string, calleeId: string, status: CallStatus, endReason?: CallEndReason | null, outgoing: boolean, createdAt: string, answeredAt?: string | null, endedAt?: string | null, durationS?: number | null, other?: { __typename?: 'PublicProfile', userId: string, firstName?: string | null, photos: Array<{ __typename?: 'Photo', id: string, url: string }> } | null } };
+export type EndCallMutation = { __typename?: 'Mutation', endCall: { __typename?: 'EndCallOutput', call: { __typename?: 'Call', id: string, conversationId: string, callerId: string, calleeId: string, status: CallStatus, endReason?: CallEndReason | null, outgoing: boolean, createdAt: string, answeredAt?: string | null, endedAt?: string | null, durationS?: number | null, other?: { __typename?: 'PublicProfile', userId: string, firstName?: string | null, photos: Array<{ __typename?: 'Photo', id: string, url: string }> } | null } } };
 
 export type KeepCallAliveMutationVariables = Exact<{
-  callId: Scalars['ID']['input'];
+  input: KeepCallAliveInput;
 }>;
 
 
-export type KeepCallAliveMutation = { __typename?: 'Mutation', keepCallAlive: boolean };
+export type KeepCallAliveMutation = { __typename?: 'Mutation', keepCallAlive: { __typename?: 'KeepCallAliveOutput', ok: boolean } };
 
 export type SendMessageMutationVariables = Exact<{
   input: SendMessageInput;
 }>;
 
 
-export type SendMessageMutation = { __typename?: 'Mutation', sendMessage: { __typename?: 'ChatMessage', id: string, conversationId: string, clientMessageId: string, senderId: string, kind: MessageKind, text?: string | null, photoUrl?: string | null, voiceUrl?: string | null, voiceDurationMs?: number | null, voiceWaveform: Array<number>, unsentAt?: string | null, unsendableUntil?: string | null, mine: boolean, status?: MessageStatus | null, createdAt: string, gif?: { __typename?: 'Gif', id: string, url: string, stillUrl: string, width: number, height: number, title: string } | null, call?: { __typename?: 'CallLog', id: string, status: CallStatus, durationS?: number | null } | null } };
+export type SendMessageMutation = { __typename?: 'Mutation', sendMessage: { __typename?: 'SendMessageOutput', message: { __typename?: 'ChatMessage', id: string, conversationId: string, clientMessageId: string, senderId: string, kind: MessageKind, text?: string | null, photoUrl?: string | null, voiceUrl?: string | null, voiceDurationMs?: number | null, voiceWaveform: Array<number>, unsentAt?: string | null, unsendableUntil?: string | null, mine: boolean, status?: MessageStatus | null, createdAt: string, gif?: { __typename?: 'Gif', id: string, url: string, stillUrl: string, width: number, height: number, title: string } | null, call?: { __typename?: 'CallLog', id: string, status: CallStatus, durationS?: number | null } | null } } };
 
 export type CreateChatPhotoUploadMutationVariables = Exact<{
   input: CreateChatPhotoUploadInput;
 }>;
 
 
-export type CreateChatPhotoUploadMutation = { __typename?: 'Mutation', createChatPhotoUpload: { __typename?: 'ChatMediaUpload', uploadId: string, uploadUrl: string } };
+export type CreateChatPhotoUploadMutation = { __typename?: 'Mutation', createChatPhotoUpload: { __typename?: 'CreateChatPhotoUploadOutput', uploadId: string, uploadUrl: string } };
 
 export type CreateChatVoiceUploadMutationVariables = Exact<{
   input: CreateChatVoiceUploadInput;
 }>;
 
 
-export type CreateChatVoiceUploadMutation = { __typename?: 'Mutation', createChatVoiceUpload: { __typename?: 'ChatMediaUpload', uploadId: string, uploadUrl: string } };
+export type CreateChatVoiceUploadMutation = { __typename?: 'Mutation', createChatVoiceUpload: { __typename?: 'CreateChatVoiceUploadOutput', uploadId: string, uploadUrl: string } };
 
 export type UnsendMessageMutationVariables = Exact<{
-  messageId: Scalars['ID']['input'];
+  input: UnsendMessageInput;
 }>;
 
 
-export type UnsendMessageMutation = { __typename?: 'Mutation', unsendMessage: { __typename?: 'ChatMessage', id: string, conversationId: string, clientMessageId: string, senderId: string, kind: MessageKind, text?: string | null, photoUrl?: string | null, voiceUrl?: string | null, voiceDurationMs?: number | null, voiceWaveform: Array<number>, unsentAt?: string | null, unsendableUntil?: string | null, mine: boolean, status?: MessageStatus | null, createdAt: string, gif?: { __typename?: 'Gif', id: string, url: string, stillUrl: string, width: number, height: number, title: string } | null, call?: { __typename?: 'CallLog', id: string, status: CallStatus, durationS?: number | null } | null } };
+export type UnsendMessageMutation = { __typename?: 'Mutation', unsendMessage: { __typename?: 'UnsendMessageOutput', message: { __typename?: 'ChatMessage', id: string, conversationId: string, clientMessageId: string, senderId: string, kind: MessageKind, text?: string | null, photoUrl?: string | null, voiceUrl?: string | null, voiceDurationMs?: number | null, voiceWaveform: Array<number>, unsentAt?: string | null, unsendableUntil?: string | null, mine: boolean, status?: MessageStatus | null, createdAt: string, gif?: { __typename?: 'Gif', id: string, url: string, stillUrl: string, width: number, height: number, title: string } | null, call?: { __typename?: 'CallLog', id: string, status: CallStatus, durationS?: number | null } | null } } };
 
 export type MarkConversationReadMutationVariables = Exact<{
-  conversationId: Scalars['ID']['input'];
-  messageId: Scalars['ID']['input'];
+  input: MarkConversationReadInput;
 }>;
 
 
-export type MarkConversationReadMutation = { __typename?: 'Mutation', markConversationRead: { __typename?: 'ConversationReadReceipt', conversationId: string, userId: string, lastReadMessageId?: string | null } };
+export type MarkConversationReadMutation = { __typename?: 'Mutation', markConversationRead: { __typename?: 'MarkConversationReadOutput', receipt: { __typename?: 'ConversationReadReceipt', conversationId: string, userId: string, lastReadMessageId?: string | null } } };
 
 export type SetTypingMutationVariables = Exact<{
-  conversationId: Scalars['ID']['input'];
-  isTyping: Scalars['Boolean']['input'];
+  input: SetTypingInput;
 }>;
 
 
-export type SetTypingMutation = { __typename?: 'Mutation', setTyping: boolean };
+export type SetTypingMutation = { __typename?: 'Mutation', setTyping: { __typename?: 'SetTypingOutput', ok: boolean } };
 
 export type ActiveCallQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type ActiveCallQuery = { __typename?: 'Query', activeCall?: { __typename?: 'Call', id: string, conversationId: string, callerId: string, calleeId: string, status: CallStatus, endReason?: CallEndReason | null, outgoing: boolean, createdAt: string, answeredAt?: string | null, endedAt?: string | null, durationS?: number | null, other?: { __typename?: 'PublicProfile', userId: string, firstName?: string | null, photos: Array<{ __typename?: 'Photo', id: string, url: string }> } | null } | null };
+export type ActiveCallQuery = { __typename?: 'Query', activeCall: { __typename?: 'ActiveCallOutput', call?: { __typename?: 'Call', id: string, conversationId: string, callerId: string, calleeId: string, status: CallStatus, endReason?: CallEndReason | null, outgoing: boolean, createdAt: string, answeredAt?: string | null, endedAt?: string | null, durationS?: number | null, other?: { __typename?: 'PublicProfile', userId: string, firstName?: string | null, photos: Array<{ __typename?: 'Photo', id: string, url: string }> } | null } | null } };
 
 export type ConversationsQueryVariables = Exact<{
-  first?: InputMaybe<Scalars['Int']['input']>;
-  after?: InputMaybe<Scalars['String']['input']>;
+  input: ConversationsInput;
 }>;
 
 
-export type ConversationsQuery = { __typename?: 'Query', conversations: { __typename?: 'ConversationPage', data: Array<{ __typename?: 'ChatConversation', id: string, matchId: string, otherUserId: string, lastMessageAt?: string | null, unreadCount: number, otherLastReadMessageId?: string | null, videoCalls: { __typename?: 'VideoCallSettings', mine: boolean, theirs: boolean, unlocked: boolean }, lastMessage?: { __typename?: 'ChatMessage', id: string, conversationId: string, clientMessageId: string, senderId: string, kind: MessageKind, text?: string | null, photoUrl?: string | null, voiceUrl?: string | null, voiceDurationMs?: number | null, voiceWaveform: Array<number>, unsentAt?: string | null, unsendableUntil?: string | null, mine: boolean, status?: MessageStatus | null, createdAt: string, gif?: { __typename?: 'Gif', id: string, url: string, stillUrl: string, width: number, height: number, title: string } | null, call?: { __typename?: 'CallLog', id: string, status: CallStatus, durationS?: number | null } | null } | null, other?: { __typename?: 'PublicProfile', userId: string, firstName?: string | null, age?: number | null, distanceKm?: number | null, gender?: Gender | null, bio?: string | null, interests: Array<string>, jobTitle?: string | null, company?: string | null, school?: string | null, heightCm?: number | null, lookingFor?: LookingFor | null, smoking?: Smoking | null, drinking?: Drinking | null, workout?: Workout | null, pets?: Pets | null, diet?: Diet | null, zodiac?: Zodiac | null, religion?: Religion | null, recentlyActive: boolean, verified: boolean, passportPlace?: { __typename?: 'Place', id: string, name: string, countryName: string } | null, photos: Array<{ __typename?: 'Photo', id: string, url: string }>, prompts: Array<{ __typename?: 'ProfilePromptAnswer', key: string, answer: string }>, video?: { __typename?: 'ProfileVideo', id: string, url: string, durationMs: number, width: number, height: number } | null, spotify?: { __typename?: 'PublicSpotify', topArtists: Array<{ __typename?: 'SpotifyArtist', id: string, name: string, imageUrl?: string | null, spotifyUrl: string }>, anthem?: { __typename?: 'SpotifyTrack', id: string, title: string, artists: Array<string>, imageUrl?: string | null, spotifyUrl: string } | null } | null } | null }>, pageInfo: { __typename?: 'PageInfo', hasNextPage: boolean, endCursor?: string | null } } };
+export type ConversationsQuery = { __typename?: 'Query', conversations: { __typename?: 'ConversationsOutput', data: Array<{ __typename?: 'ChatConversation', id: string, matchId: string, otherUserId: string, lastMessageAt?: string | null, unreadCount: number, otherLastReadMessageId?: string | null, videoCalls: { __typename?: 'VideoCallSettings', mine: boolean, theirs: boolean, unlocked: boolean }, lastMessage?: { __typename?: 'ChatMessage', id: string, conversationId: string, clientMessageId: string, senderId: string, kind: MessageKind, text?: string | null, photoUrl?: string | null, voiceUrl?: string | null, voiceDurationMs?: number | null, voiceWaveform: Array<number>, unsentAt?: string | null, unsendableUntil?: string | null, mine: boolean, status?: MessageStatus | null, createdAt: string, gif?: { __typename?: 'Gif', id: string, url: string, stillUrl: string, width: number, height: number, title: string } | null, call?: { __typename?: 'CallLog', id: string, status: CallStatus, durationS?: number | null } | null } | null, other?: { __typename?: 'PublicProfile', userId: string, firstName?: string | null, age?: number | null, distanceKm?: number | null, gender?: Gender | null, bio?: string | null, interests: Array<string>, jobTitle?: string | null, company?: string | null, school?: string | null, heightCm?: number | null, lookingFor?: LookingFor | null, smoking?: Smoking | null, drinking?: Drinking | null, workout?: Workout | null, pets?: Pets | null, diet?: Diet | null, zodiac?: Zodiac | null, religion?: Religion | null, recentlyActive: boolean, verified: boolean, passportPlace?: { __typename?: 'Place', id: string, name: string, countryName: string } | null, photos: Array<{ __typename?: 'Photo', id: string, url: string }>, prompts: Array<{ __typename?: 'ProfilePromptAnswer', key: string, answer: string }>, video?: { __typename?: 'ProfileVideo', id: string, url: string, durationMs: number, width: number, height: number } | null, spotify?: { __typename?: 'PublicSpotify', topArtists: Array<{ __typename?: 'SpotifyArtist', id: string, name: string, imageUrl?: string | null, spotifyUrl: string }>, anthem?: { __typename?: 'SpotifyTrack', id: string, title: string, artists: Array<string>, imageUrl?: string | null, spotifyUrl: string } | null } | null } | null }>, pageInfo: { __typename?: 'PageInfo', hasNextPage: boolean, endCursor?: string | null } } };
 
 export type ConversationQueryVariables = Exact<{
-  conversationId: Scalars['ID']['input'];
+  input: ConversationInput;
 }>;
 
 
-export type ConversationQuery = { __typename?: 'Query', conversation: { __typename?: 'ChatConversation', id: string, matchId: string, otherUserId: string, lastMessageAt?: string | null, unreadCount: number, otherLastReadMessageId?: string | null, videoCalls: { __typename?: 'VideoCallSettings', mine: boolean, theirs: boolean, unlocked: boolean }, lastMessage?: { __typename?: 'ChatMessage', id: string, conversationId: string, clientMessageId: string, senderId: string, kind: MessageKind, text?: string | null, photoUrl?: string | null, voiceUrl?: string | null, voiceDurationMs?: number | null, voiceWaveform: Array<number>, unsentAt?: string | null, unsendableUntil?: string | null, mine: boolean, status?: MessageStatus | null, createdAt: string, gif?: { __typename?: 'Gif', id: string, url: string, stillUrl: string, width: number, height: number, title: string } | null, call?: { __typename?: 'CallLog', id: string, status: CallStatus, durationS?: number | null } | null } | null, other?: { __typename?: 'PublicProfile', userId: string, firstName?: string | null, age?: number | null, distanceKm?: number | null, gender?: Gender | null, bio?: string | null, interests: Array<string>, jobTitle?: string | null, company?: string | null, school?: string | null, heightCm?: number | null, lookingFor?: LookingFor | null, smoking?: Smoking | null, drinking?: Drinking | null, workout?: Workout | null, pets?: Pets | null, diet?: Diet | null, zodiac?: Zodiac | null, religion?: Religion | null, recentlyActive: boolean, verified: boolean, passportPlace?: { __typename?: 'Place', id: string, name: string, countryName: string } | null, photos: Array<{ __typename?: 'Photo', id: string, url: string }>, prompts: Array<{ __typename?: 'ProfilePromptAnswer', key: string, answer: string }>, video?: { __typename?: 'ProfileVideo', id: string, url: string, durationMs: number, width: number, height: number } | null, spotify?: { __typename?: 'PublicSpotify', topArtists: Array<{ __typename?: 'SpotifyArtist', id: string, name: string, imageUrl?: string | null, spotifyUrl: string }>, anthem?: { __typename?: 'SpotifyTrack', id: string, title: string, artists: Array<string>, imageUrl?: string | null, spotifyUrl: string } | null } | null } | null } };
+export type ConversationQuery = { __typename?: 'Query', conversation: { __typename?: 'ConversationOutput', conversation: { __typename?: 'ChatConversation', id: string, matchId: string, otherUserId: string, lastMessageAt?: string | null, unreadCount: number, otherLastReadMessageId?: string | null, videoCalls: { __typename?: 'VideoCallSettings', mine: boolean, theirs: boolean, unlocked: boolean }, lastMessage?: { __typename?: 'ChatMessage', id: string, conversationId: string, clientMessageId: string, senderId: string, kind: MessageKind, text?: string | null, photoUrl?: string | null, voiceUrl?: string | null, voiceDurationMs?: number | null, voiceWaveform: Array<number>, unsentAt?: string | null, unsendableUntil?: string | null, mine: boolean, status?: MessageStatus | null, createdAt: string, gif?: { __typename?: 'Gif', id: string, url: string, stillUrl: string, width: number, height: number, title: string } | null, call?: { __typename?: 'CallLog', id: string, status: CallStatus, durationS?: number | null } | null } | null, other?: { __typename?: 'PublicProfile', userId: string, firstName?: string | null, age?: number | null, distanceKm?: number | null, gender?: Gender | null, bio?: string | null, interests: Array<string>, jobTitle?: string | null, company?: string | null, school?: string | null, heightCm?: number | null, lookingFor?: LookingFor | null, smoking?: Smoking | null, drinking?: Drinking | null, workout?: Workout | null, pets?: Pets | null, diet?: Diet | null, zodiac?: Zodiac | null, religion?: Religion | null, recentlyActive: boolean, verified: boolean, passportPlace?: { __typename?: 'Place', id: string, name: string, countryName: string } | null, photos: Array<{ __typename?: 'Photo', id: string, url: string }>, prompts: Array<{ __typename?: 'ProfilePromptAnswer', key: string, answer: string }>, video?: { __typename?: 'ProfileVideo', id: string, url: string, durationMs: number, width: number, height: number } | null, spotify?: { __typename?: 'PublicSpotify', topArtists: Array<{ __typename?: 'SpotifyArtist', id: string, name: string, imageUrl?: string | null, spotifyUrl: string }>, anthem?: { __typename?: 'SpotifyTrack', id: string, title: string, artists: Array<string>, imageUrl?: string | null, spotifyUrl: string } | null } | null } | null } } };
 
 export type MessagesQueryVariables = Exact<{
-  conversationId: Scalars['ID']['input'];
-  first?: InputMaybe<Scalars['Int']['input']>;
-  before?: InputMaybe<Scalars['ID']['input']>;
-  after?: InputMaybe<Scalars['ID']['input']>;
+  input: MessagesInput;
 }>;
 
 
-export type MessagesQuery = { __typename?: 'Query', messages: { __typename?: 'MessagePage', data: Array<{ __typename?: 'ChatMessage', id: string, conversationId: string, clientMessageId: string, senderId: string, kind: MessageKind, text?: string | null, photoUrl?: string | null, voiceUrl?: string | null, voiceDurationMs?: number | null, voiceWaveform: Array<number>, unsentAt?: string | null, unsendableUntil?: string | null, mine: boolean, status?: MessageStatus | null, createdAt: string, gif?: { __typename?: 'Gif', id: string, url: string, stillUrl: string, width: number, height: number, title: string } | null, call?: { __typename?: 'CallLog', id: string, status: CallStatus, durationS?: number | null } | null }>, pageInfo: { __typename?: 'PageInfo', hasNextPage: boolean, hasPreviousPage: boolean } } };
+export type MessagesQuery = { __typename?: 'Query', messages: { __typename?: 'MessagesOutput', data: Array<{ __typename?: 'ChatMessage', id: string, conversationId: string, clientMessageId: string, senderId: string, kind: MessageKind, text?: string | null, photoUrl?: string | null, voiceUrl?: string | null, voiceDurationMs?: number | null, voiceWaveform: Array<number>, unsentAt?: string | null, unsendableUntil?: string | null, mine: boolean, status?: MessageStatus | null, createdAt: string, gif?: { __typename?: 'Gif', id: string, url: string, stillUrl: string, width: number, height: number, title: string } | null, call?: { __typename?: 'CallLog', id: string, status: CallStatus, durationS?: number | null } | null }>, pageInfo: { __typename?: 'PageInfo', hasNextPage: boolean, hasPreviousPage: boolean } } };
 
 export type UnreadSummaryQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type UnreadSummaryQuery = { __typename?: 'Query', unreadSummary: { __typename?: 'UnreadSummary', conversations: number, messages: number } };
+export type UnreadSummaryQuery = { __typename?: 'Query', unreadSummary: { __typename?: 'UnreadSummaryOutput', conversations: number, messages: number } };
 
 export type IcebreakersQueryVariables = Exact<{
-  conversationId: Scalars['ID']['input'];
-  locale?: InputMaybe<Scalars['String']['input']>;
+  input: IcebreakersInput;
 }>;
 
 
-export type IcebreakersQuery = { __typename?: 'Query', icebreakers: Array<{ __typename?: 'Icebreaker', key: string, text: string }> };
+export type IcebreakersQuery = { __typename?: 'Query', icebreakers: { __typename?: 'IcebreakersOutput', icebreakers: Array<{ __typename?: 'Icebreaker', key: string, text: string }> } };
 
 export type TrendingGifsQueryVariables = Exact<{
-  first?: InputMaybe<Scalars['Int']['input']>;
-  offset?: InputMaybe<Scalars['Int']['input']>;
+  input: TrendingGifsInput;
 }>;
 
 
-export type TrendingGifsQuery = { __typename?: 'Query', trendingGifs: { __typename?: 'GifPage', nextOffset?: number | null, data: Array<{ __typename?: 'Gif', id: string, url: string, stillUrl: string, width: number, height: number, title: string }> } };
+export type TrendingGifsQuery = { __typename?: 'Query', trendingGifs: { __typename?: 'TrendingGifsOutput', data: Array<{ __typename?: 'Gif', id: string, url: string, stillUrl: string, width: number, height: number, title: string }>, pageInfo: { __typename?: 'PageInfo', hasNextPage: boolean, endCursor?: string | null } } };
 
 export type SearchGifsQueryVariables = Exact<{
-  query: Scalars['String']['input'];
-  first?: InputMaybe<Scalars['Int']['input']>;
-  offset?: InputMaybe<Scalars['Int']['input']>;
-  locale?: InputMaybe<Scalars['String']['input']>;
+  input: SearchGifsInput;
 }>;
 
 
-export type SearchGifsQuery = { __typename?: 'Query', searchGifs: { __typename?: 'GifPage', nextOffset?: number | null, data: Array<{ __typename?: 'Gif', id: string, url: string, stillUrl: string, width: number, height: number, title: string }> } };
+export type SearchGifsQuery = { __typename?: 'Query', searchGifs: { __typename?: 'SearchGifsOutput', data: Array<{ __typename?: 'Gif', id: string, url: string, stillUrl: string, width: number, height: number, title: string }>, pageInfo: { __typename?: 'PageInfo', hasNextPage: boolean, endCursor?: string | null } } };
 
-export type CallEventsSubscriptionVariables = Exact<{ [key: string]: never; }>;
-
-
-export type CallEventsSubscription = { __typename?: 'Subscription', callEvents: { __typename?: 'CallEvent', type: CallEventType, conversationId: string, call?: { __typename?: 'Call', id: string, conversationId: string, callerId: string, calleeId: string, status: CallStatus, endReason?: CallEndReason | null, outgoing: boolean, createdAt: string, answeredAt?: string | null, endedAt?: string | null, durationS?: number | null, other?: { __typename?: 'PublicProfile', userId: string, firstName?: string | null, photos: Array<{ __typename?: 'Photo', id: string, url: string }> } | null } | null, videoCalls?: { __typename?: 'VideoCallSettings', mine: boolean, theirs: boolean, unlocked: boolean } | null } };
-
-export type MessageAddedSubscriptionVariables = Exact<{ [key: string]: never; }>;
+export type CallChangedSubscriptionVariables = Exact<{ [key: string]: never; }>;
 
 
-export type MessageAddedSubscription = { __typename?: 'Subscription', messageAdded: { __typename?: 'ChatMessage', id: string, conversationId: string, clientMessageId: string, senderId: string, kind: MessageKind, text?: string | null, photoUrl?: string | null, voiceUrl?: string | null, voiceDurationMs?: number | null, voiceWaveform: Array<number>, unsentAt?: string | null, unsendableUntil?: string | null, mine: boolean, status?: MessageStatus | null, createdAt: string, gif?: { __typename?: 'Gif', id: string, url: string, stillUrl: string, width: number, height: number, title: string } | null, call?: { __typename?: 'CallLog', id: string, status: CallStatus, durationS?: number | null } | null } };
+export type CallChangedSubscription = { __typename?: 'Subscription', callChanged: { __typename?: 'CallChangedOutput', type: CallEventType, conversationId: string, call?: { __typename?: 'Call', id: string, conversationId: string, callerId: string, calleeId: string, status: CallStatus, endReason?: CallEndReason | null, outgoing: boolean, createdAt: string, answeredAt?: string | null, endedAt?: string | null, durationS?: number | null, other?: { __typename?: 'PublicProfile', userId: string, firstName?: string | null, photos: Array<{ __typename?: 'Photo', id: string, url: string }> } | null } | null, videoCalls?: { __typename?: 'VideoCallSettings', mine: boolean, theirs: boolean, unlocked: boolean } | null } };
 
-export type MessageUnsentSubscriptionVariables = Exact<{ [key: string]: never; }>;
+export type MessageAddedSubscriptionVariables = Exact<{
+  input: MessageAddedInput;
+}>;
 
 
-export type MessageUnsentSubscription = { __typename?: 'Subscription', messageUnsent: { __typename?: 'ChatMessage', id: string, conversationId: string, clientMessageId: string, senderId: string, kind: MessageKind, text?: string | null, photoUrl?: string | null, voiceUrl?: string | null, voiceDurationMs?: number | null, voiceWaveform: Array<number>, unsentAt?: string | null, unsendableUntil?: string | null, mine: boolean, status?: MessageStatus | null, createdAt: string, gif?: { __typename?: 'Gif', id: string, url: string, stillUrl: string, width: number, height: number, title: string } | null, call?: { __typename?: 'CallLog', id: string, status: CallStatus, durationS?: number | null } | null } };
+export type MessageAddedSubscription = { __typename?: 'Subscription', messageAdded: { __typename?: 'MessageAddedOutput', message: { __typename?: 'ChatMessage', id: string, conversationId: string, clientMessageId: string, senderId: string, kind: MessageKind, text?: string | null, photoUrl?: string | null, voiceUrl?: string | null, voiceDurationMs?: number | null, voiceWaveform: Array<number>, unsentAt?: string | null, unsendableUntil?: string | null, mine: boolean, status?: MessageStatus | null, createdAt: string, gif?: { __typename?: 'Gif', id: string, url: string, stillUrl: string, width: number, height: number, title: string } | null, call?: { __typename?: 'CallLog', id: string, status: CallStatus, durationS?: number | null } | null } } };
+
+export type MessageUnsentSubscriptionVariables = Exact<{
+  input: MessageUnsentInput;
+}>;
+
+
+export type MessageUnsentSubscription = { __typename?: 'Subscription', messageUnsent: { __typename?: 'MessageUnsentOutput', message: { __typename?: 'ChatMessage', id: string, conversationId: string, clientMessageId: string, senderId: string, kind: MessageKind, text?: string | null, photoUrl?: string | null, voiceUrl?: string | null, voiceDurationMs?: number | null, voiceWaveform: Array<number>, unsentAt?: string | null, unsendableUntil?: string | null, mine: boolean, status?: MessageStatus | null, createdAt: string, gif?: { __typename?: 'Gif', id: string, url: string, stillUrl: string, width: number, height: number, title: string } | null, call?: { __typename?: 'CallLog', id: string, status: CallStatus, durationS?: number | null } | null } } };
 
 export type TypingChangedSubscriptionVariables = Exact<{
-  conversationId: Scalars['ID']['input'];
+  input: TypingChangedInput;
 }>;
 
 
-export type TypingChangedSubscription = { __typename?: 'Subscription', typingChanged: { __typename?: 'TypingEvent', userId: string, isTyping: boolean } };
+export type TypingChangedSubscription = { __typename?: 'Subscription', typingChanged: { __typename?: 'TypingChangedOutput', userId: string, isTyping: boolean } };
 
 export type ConversationReadSubscriptionVariables = Exact<{
-  conversationId: Scalars['ID']['input'];
+  input: ConversationReadInput;
 }>;
 
 
-export type ConversationReadSubscription = { __typename?: 'Subscription', conversationRead: { __typename?: 'ConversationReadReceipt', userId: string, lastReadMessageId?: string | null } };
+export type ConversationReadSubscription = { __typename?: 'Subscription', conversationRead: { __typename?: 'ConversationReadOutput', receipt: { __typename?: 'ConversationReadReceipt', userId: string, lastReadMessageId?: string | null } } };
 
 export type DeckCardFieldsFragment = { __typename?: 'DeckCard', userId: string, firstName?: string | null, age?: number | null, distanceKm?: number | null, gender?: Gender | null, bio?: string | null, interests: Array<string>, jobTitle?: string | null, company?: string | null, school?: string | null, heightCm?: number | null, lookingFor?: LookingFor | null, smoking?: Smoking | null, drinking?: Drinking | null, workout?: Workout | null, pets?: Pets | null, diet?: Diet | null, zodiac?: Zodiac | null, religion?: Religion | null, recentlyActive: boolean, verified: boolean, superLikedYou: boolean, passportPlace?: { __typename?: 'Place', id: string, name: string, countryName: string } | null, photos: Array<{ __typename?: 'Photo', id: string, url: string }>, prompts: Array<{ __typename?: 'ProfilePromptAnswer', key: string, answer: string }>, video?: { __typename?: 'ProfileVideo', id: string, url: string, durationMs: number, width: number, height: number } | null, spotify?: { __typename?: 'PublicSpotify', topArtists: Array<{ __typename?: 'SpotifyArtist', id: string, name: string, imageUrl?: string | null, spotifyUrl: string }>, anthem?: { __typename?: 'SpotifyTrack', id: string, title: string, artists: Array<string>, imageUrl?: string | null, spotifyUrl: string } | null } | null };
 
@@ -4461,31 +4631,31 @@ export const RestoreAccountDocument = {"kind":"Document","definitions":[{"kind":
 export const SignOutDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SignOut"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"signOut"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"ok"}}]}}]}}]} as unknown as DocumentNode<SignOutMutation, SignOutMutationVariables>;
 export const RefreshSessionDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"RefreshSession"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"RefreshSessionInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"refreshSession"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"session"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"accessToken"}},{"kind":"Field","name":{"kind":"Name","value":"refreshToken"}},{"kind":"Field","name":{"kind":"Name","value":"needsConsent"}},{"kind":"Field","name":{"kind":"Name","value":"user"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"email"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"status"}}]}}]}}]}}]}}]} as unknown as DocumentNode<RefreshSessionMutation, RefreshSessionMutationVariables>;
 export const SignOutEverywhereDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SignOutEverywhere"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"signOutEverywhere"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"ok"}}]}}]}}]} as unknown as DocumentNode<SignOutEverywhereMutation, SignOutEverywhereMutationVariables>;
-export const SetVideoCallsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SetVideoCalls"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"conversationId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"enabled"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Boolean"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"setVideoCalls"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"conversationId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"conversationId"}}},{"kind":"Argument","name":{"kind":"Name","value":"enabled"},"value":{"kind":"Variable","name":{"kind":"Name","value":"enabled"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"VideoCallSettingsFields"}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"VideoCallSettingsFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"VideoCallSettings"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"mine"}},{"kind":"Field","name":{"kind":"Name","value":"theirs"}},{"kind":"Field","name":{"kind":"Name","value":"unlocked"}}]}}]} as unknown as DocumentNode<SetVideoCallsMutation, SetVideoCallsMutationVariables>;
-export const StartCallDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"StartCall"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"conversationId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"startCall"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"conversationId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"conversationId"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"CallFields"}},{"kind":"Field","name":{"kind":"Name","value":"join"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"CallJoinFields"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"CallFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Call"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"conversationId"}},{"kind":"Field","name":{"kind":"Name","value":"callerId"}},{"kind":"Field","name":{"kind":"Name","value":"calleeId"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"endReason"}},{"kind":"Field","name":{"kind":"Name","value":"outgoing"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"answeredAt"}},{"kind":"Field","name":{"kind":"Name","value":"endedAt"}},{"kind":"Field","name":{"kind":"Name","value":"durationS"}},{"kind":"Field","name":{"kind":"Name","value":"other"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"userId"}},{"kind":"Field","name":{"kind":"Name","value":"firstName"}},{"kind":"Field","name":{"kind":"Name","value":"photos"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"CallJoinFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"CallJoin"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"provider"}},{"kind":"Field","name":{"kind":"Name","value":"url"}},{"kind":"Field","name":{"kind":"Name","value":"token"}},{"kind":"Field","name":{"kind":"Name","value":"room"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}}]}}]} as unknown as DocumentNode<StartCallMutation, StartCallMutationVariables>;
-export const AnswerCallDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"AnswerCall"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"callId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"answerCall"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"callId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"callId"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"CallFields"}},{"kind":"Field","name":{"kind":"Name","value":"join"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"CallJoinFields"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"CallFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Call"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"conversationId"}},{"kind":"Field","name":{"kind":"Name","value":"callerId"}},{"kind":"Field","name":{"kind":"Name","value":"calleeId"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"endReason"}},{"kind":"Field","name":{"kind":"Name","value":"outgoing"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"answeredAt"}},{"kind":"Field","name":{"kind":"Name","value":"endedAt"}},{"kind":"Field","name":{"kind":"Name","value":"durationS"}},{"kind":"Field","name":{"kind":"Name","value":"other"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"userId"}},{"kind":"Field","name":{"kind":"Name","value":"firstName"}},{"kind":"Field","name":{"kind":"Name","value":"photos"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"CallJoinFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"CallJoin"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"provider"}},{"kind":"Field","name":{"kind":"Name","value":"url"}},{"kind":"Field","name":{"kind":"Name","value":"token"}},{"kind":"Field","name":{"kind":"Name","value":"room"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}}]}}]} as unknown as DocumentNode<AnswerCallMutation, AnswerCallMutationVariables>;
-export const DeclineCallDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"DeclineCall"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"callId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"declineCall"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"callId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"callId"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"CallFields"}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"CallFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Call"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"conversationId"}},{"kind":"Field","name":{"kind":"Name","value":"callerId"}},{"kind":"Field","name":{"kind":"Name","value":"calleeId"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"endReason"}},{"kind":"Field","name":{"kind":"Name","value":"outgoing"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"answeredAt"}},{"kind":"Field","name":{"kind":"Name","value":"endedAt"}},{"kind":"Field","name":{"kind":"Name","value":"durationS"}},{"kind":"Field","name":{"kind":"Name","value":"other"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"userId"}},{"kind":"Field","name":{"kind":"Name","value":"firstName"}},{"kind":"Field","name":{"kind":"Name","value":"photos"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}}]}}]}}]}}]} as unknown as DocumentNode<DeclineCallMutation, DeclineCallMutationVariables>;
-export const EndCallDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"EndCall"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"callId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"endCall"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"callId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"callId"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"CallFields"}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"CallFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Call"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"conversationId"}},{"kind":"Field","name":{"kind":"Name","value":"callerId"}},{"kind":"Field","name":{"kind":"Name","value":"calleeId"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"endReason"}},{"kind":"Field","name":{"kind":"Name","value":"outgoing"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"answeredAt"}},{"kind":"Field","name":{"kind":"Name","value":"endedAt"}},{"kind":"Field","name":{"kind":"Name","value":"durationS"}},{"kind":"Field","name":{"kind":"Name","value":"other"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"userId"}},{"kind":"Field","name":{"kind":"Name","value":"firstName"}},{"kind":"Field","name":{"kind":"Name","value":"photos"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}}]}}]}}]}}]} as unknown as DocumentNode<EndCallMutation, EndCallMutationVariables>;
-export const KeepCallAliveDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"KeepCallAlive"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"callId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"keepCallAlive"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"callId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"callId"}}}]}]}}]} as unknown as DocumentNode<KeepCallAliveMutation, KeepCallAliveMutationVariables>;
-export const SendMessageDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SendMessage"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"SendMessageInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"sendMessage"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"ChatMessageFields"}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"GifFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Gif"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}},{"kind":"Field","name":{"kind":"Name","value":"stillUrl"}},{"kind":"Field","name":{"kind":"Name","value":"width"}},{"kind":"Field","name":{"kind":"Name","value":"height"}},{"kind":"Field","name":{"kind":"Name","value":"title"}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"ChatMessageFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"ChatMessage"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"conversationId"}},{"kind":"Field","name":{"kind":"Name","value":"clientMessageId"}},{"kind":"Field","name":{"kind":"Name","value":"senderId"}},{"kind":"Field","name":{"kind":"Name","value":"kind"}},{"kind":"Field","name":{"kind":"Name","value":"text"}},{"kind":"Field","name":{"kind":"Name","value":"photoUrl"}},{"kind":"Field","name":{"kind":"Name","value":"gif"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"GifFields"}}]}},{"kind":"Field","name":{"kind":"Name","value":"voiceUrl"}},{"kind":"Field","name":{"kind":"Name","value":"voiceDurationMs"}},{"kind":"Field","name":{"kind":"Name","value":"voiceWaveform"}},{"kind":"Field","name":{"kind":"Name","value":"call"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"durationS"}}]}},{"kind":"Field","name":{"kind":"Name","value":"unsentAt"}},{"kind":"Field","name":{"kind":"Name","value":"unsendableUntil"}},{"kind":"Field","name":{"kind":"Name","value":"mine"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}}]}}]} as unknown as DocumentNode<SendMessageMutation, SendMessageMutationVariables>;
+export const SetVideoCallsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SetVideoCalls"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"SetVideoCallsInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"setVideoCalls"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"videoCalls"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"VideoCallSettingsFields"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"VideoCallSettingsFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"VideoCallSettings"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"mine"}},{"kind":"Field","name":{"kind":"Name","value":"theirs"}},{"kind":"Field","name":{"kind":"Name","value":"unlocked"}}]}}]} as unknown as DocumentNode<SetVideoCallsMutation, SetVideoCallsMutationVariables>;
+export const StartCallDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"StartCall"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"StartCallInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"startCall"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"call"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"CallFields"}},{"kind":"Field","name":{"kind":"Name","value":"join"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"CallJoinFields"}}]}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"CallFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Call"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"conversationId"}},{"kind":"Field","name":{"kind":"Name","value":"callerId"}},{"kind":"Field","name":{"kind":"Name","value":"calleeId"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"endReason"}},{"kind":"Field","name":{"kind":"Name","value":"outgoing"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"answeredAt"}},{"kind":"Field","name":{"kind":"Name","value":"endedAt"}},{"kind":"Field","name":{"kind":"Name","value":"durationS"}},{"kind":"Field","name":{"kind":"Name","value":"other"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"userId"}},{"kind":"Field","name":{"kind":"Name","value":"firstName"}},{"kind":"Field","name":{"kind":"Name","value":"photos"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"CallJoinFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"CallJoin"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"provider"}},{"kind":"Field","name":{"kind":"Name","value":"url"}},{"kind":"Field","name":{"kind":"Name","value":"token"}},{"kind":"Field","name":{"kind":"Name","value":"room"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}}]}}]} as unknown as DocumentNode<StartCallMutation, StartCallMutationVariables>;
+export const AnswerCallDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"AnswerCall"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"AnswerCallInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"answerCall"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"call"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"CallFields"}},{"kind":"Field","name":{"kind":"Name","value":"join"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"CallJoinFields"}}]}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"CallFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Call"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"conversationId"}},{"kind":"Field","name":{"kind":"Name","value":"callerId"}},{"kind":"Field","name":{"kind":"Name","value":"calleeId"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"endReason"}},{"kind":"Field","name":{"kind":"Name","value":"outgoing"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"answeredAt"}},{"kind":"Field","name":{"kind":"Name","value":"endedAt"}},{"kind":"Field","name":{"kind":"Name","value":"durationS"}},{"kind":"Field","name":{"kind":"Name","value":"other"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"userId"}},{"kind":"Field","name":{"kind":"Name","value":"firstName"}},{"kind":"Field","name":{"kind":"Name","value":"photos"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"CallJoinFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"CallJoin"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"provider"}},{"kind":"Field","name":{"kind":"Name","value":"url"}},{"kind":"Field","name":{"kind":"Name","value":"token"}},{"kind":"Field","name":{"kind":"Name","value":"room"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}}]}}]} as unknown as DocumentNode<AnswerCallMutation, AnswerCallMutationVariables>;
+export const DeclineCallDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"DeclineCall"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"DeclineCallInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"declineCall"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"call"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"CallFields"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"CallFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Call"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"conversationId"}},{"kind":"Field","name":{"kind":"Name","value":"callerId"}},{"kind":"Field","name":{"kind":"Name","value":"calleeId"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"endReason"}},{"kind":"Field","name":{"kind":"Name","value":"outgoing"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"answeredAt"}},{"kind":"Field","name":{"kind":"Name","value":"endedAt"}},{"kind":"Field","name":{"kind":"Name","value":"durationS"}},{"kind":"Field","name":{"kind":"Name","value":"other"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"userId"}},{"kind":"Field","name":{"kind":"Name","value":"firstName"}},{"kind":"Field","name":{"kind":"Name","value":"photos"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}}]}}]}}]}}]} as unknown as DocumentNode<DeclineCallMutation, DeclineCallMutationVariables>;
+export const EndCallDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"EndCall"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"EndCallInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"endCall"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"call"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"CallFields"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"CallFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Call"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"conversationId"}},{"kind":"Field","name":{"kind":"Name","value":"callerId"}},{"kind":"Field","name":{"kind":"Name","value":"calleeId"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"endReason"}},{"kind":"Field","name":{"kind":"Name","value":"outgoing"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"answeredAt"}},{"kind":"Field","name":{"kind":"Name","value":"endedAt"}},{"kind":"Field","name":{"kind":"Name","value":"durationS"}},{"kind":"Field","name":{"kind":"Name","value":"other"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"userId"}},{"kind":"Field","name":{"kind":"Name","value":"firstName"}},{"kind":"Field","name":{"kind":"Name","value":"photos"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}}]}}]}}]}}]} as unknown as DocumentNode<EndCallMutation, EndCallMutationVariables>;
+export const KeepCallAliveDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"KeepCallAlive"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"KeepCallAliveInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"keepCallAlive"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"ok"}}]}}]}}]} as unknown as DocumentNode<KeepCallAliveMutation, KeepCallAliveMutationVariables>;
+export const SendMessageDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SendMessage"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"SendMessageInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"sendMessage"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"message"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"ChatMessageFields"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"GifFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Gif"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}},{"kind":"Field","name":{"kind":"Name","value":"stillUrl"}},{"kind":"Field","name":{"kind":"Name","value":"width"}},{"kind":"Field","name":{"kind":"Name","value":"height"}},{"kind":"Field","name":{"kind":"Name","value":"title"}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"ChatMessageFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"ChatMessage"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"conversationId"}},{"kind":"Field","name":{"kind":"Name","value":"clientMessageId"}},{"kind":"Field","name":{"kind":"Name","value":"senderId"}},{"kind":"Field","name":{"kind":"Name","value":"kind"}},{"kind":"Field","name":{"kind":"Name","value":"text"}},{"kind":"Field","name":{"kind":"Name","value":"photoUrl"}},{"kind":"Field","name":{"kind":"Name","value":"gif"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"GifFields"}}]}},{"kind":"Field","name":{"kind":"Name","value":"voiceUrl"}},{"kind":"Field","name":{"kind":"Name","value":"voiceDurationMs"}},{"kind":"Field","name":{"kind":"Name","value":"voiceWaveform"}},{"kind":"Field","name":{"kind":"Name","value":"call"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"durationS"}}]}},{"kind":"Field","name":{"kind":"Name","value":"unsentAt"}},{"kind":"Field","name":{"kind":"Name","value":"unsendableUntil"}},{"kind":"Field","name":{"kind":"Name","value":"mine"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}}]}}]} as unknown as DocumentNode<SendMessageMutation, SendMessageMutationVariables>;
 export const CreateChatPhotoUploadDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"CreateChatPhotoUpload"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"CreateChatPhotoUploadInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"createChatPhotoUpload"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"uploadId"}},{"kind":"Field","name":{"kind":"Name","value":"uploadUrl"}}]}}]}}]} as unknown as DocumentNode<CreateChatPhotoUploadMutation, CreateChatPhotoUploadMutationVariables>;
 export const CreateChatVoiceUploadDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"CreateChatVoiceUpload"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"CreateChatVoiceUploadInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"createChatVoiceUpload"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"uploadId"}},{"kind":"Field","name":{"kind":"Name","value":"uploadUrl"}}]}}]}}]} as unknown as DocumentNode<CreateChatVoiceUploadMutation, CreateChatVoiceUploadMutationVariables>;
-export const UnsendMessageDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"UnsendMessage"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"messageId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"unsendMessage"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"messageId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"messageId"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"ChatMessageFields"}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"GifFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Gif"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}},{"kind":"Field","name":{"kind":"Name","value":"stillUrl"}},{"kind":"Field","name":{"kind":"Name","value":"width"}},{"kind":"Field","name":{"kind":"Name","value":"height"}},{"kind":"Field","name":{"kind":"Name","value":"title"}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"ChatMessageFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"ChatMessage"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"conversationId"}},{"kind":"Field","name":{"kind":"Name","value":"clientMessageId"}},{"kind":"Field","name":{"kind":"Name","value":"senderId"}},{"kind":"Field","name":{"kind":"Name","value":"kind"}},{"kind":"Field","name":{"kind":"Name","value":"text"}},{"kind":"Field","name":{"kind":"Name","value":"photoUrl"}},{"kind":"Field","name":{"kind":"Name","value":"gif"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"GifFields"}}]}},{"kind":"Field","name":{"kind":"Name","value":"voiceUrl"}},{"kind":"Field","name":{"kind":"Name","value":"voiceDurationMs"}},{"kind":"Field","name":{"kind":"Name","value":"voiceWaveform"}},{"kind":"Field","name":{"kind":"Name","value":"call"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"durationS"}}]}},{"kind":"Field","name":{"kind":"Name","value":"unsentAt"}},{"kind":"Field","name":{"kind":"Name","value":"unsendableUntil"}},{"kind":"Field","name":{"kind":"Name","value":"mine"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}}]}}]} as unknown as DocumentNode<UnsendMessageMutation, UnsendMessageMutationVariables>;
-export const MarkConversationReadDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"MarkConversationRead"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"conversationId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"messageId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"markConversationRead"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"conversationId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"conversationId"}}},{"kind":"Argument","name":{"kind":"Name","value":"messageId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"messageId"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"conversationId"}},{"kind":"Field","name":{"kind":"Name","value":"userId"}},{"kind":"Field","name":{"kind":"Name","value":"lastReadMessageId"}}]}}]}}]} as unknown as DocumentNode<MarkConversationReadMutation, MarkConversationReadMutationVariables>;
-export const SetTypingDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SetTyping"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"conversationId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"isTyping"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Boolean"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"setTyping"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"conversationId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"conversationId"}}},{"kind":"Argument","name":{"kind":"Name","value":"isTyping"},"value":{"kind":"Variable","name":{"kind":"Name","value":"isTyping"}}}]}]}}]} as unknown as DocumentNode<SetTypingMutation, SetTypingMutationVariables>;
-export const ActiveCallDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"ActiveCall"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"activeCall"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"CallFields"}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"CallFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Call"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"conversationId"}},{"kind":"Field","name":{"kind":"Name","value":"callerId"}},{"kind":"Field","name":{"kind":"Name","value":"calleeId"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"endReason"}},{"kind":"Field","name":{"kind":"Name","value":"outgoing"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"answeredAt"}},{"kind":"Field","name":{"kind":"Name","value":"endedAt"}},{"kind":"Field","name":{"kind":"Name","value":"durationS"}},{"kind":"Field","name":{"kind":"Name","value":"other"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"userId"}},{"kind":"Field","name":{"kind":"Name","value":"firstName"}},{"kind":"Field","name":{"kind":"Name","value":"photos"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}}]}}]}}]}}]} as unknown as DocumentNode<ActiveCallQuery, ActiveCallQueryVariables>;
-export const ConversationsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"Conversations"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"first"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"after"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"conversations"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"first"},"value":{"kind":"Variable","name":{"kind":"Name","value":"first"}}},{"kind":"Argument","name":{"kind":"Name","value":"after"},"value":{"kind":"Variable","name":{"kind":"Name","value":"after"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"data"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"ChatConversationFields"}}]}},{"kind":"Field","name":{"kind":"Name","value":"pageInfo"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"hasNextPage"}},{"kind":"Field","name":{"kind":"Name","value":"endCursor"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"VideoCallSettingsFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"VideoCallSettings"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"mine"}},{"kind":"Field","name":{"kind":"Name","value":"theirs"}},{"kind":"Field","name":{"kind":"Name","value":"unlocked"}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"GifFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Gif"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}},{"kind":"Field","name":{"kind":"Name","value":"stillUrl"}},{"kind":"Field","name":{"kind":"Name","value":"width"}},{"kind":"Field","name":{"kind":"Name","value":"height"}},{"kind":"Field","name":{"kind":"Name","value":"title"}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"ChatMessageFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"ChatMessage"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"conversationId"}},{"kind":"Field","name":{"kind":"Name","value":"clientMessageId"}},{"kind":"Field","name":{"kind":"Name","value":"senderId"}},{"kind":"Field","name":{"kind":"Name","value":"kind"}},{"kind":"Field","name":{"kind":"Name","value":"text"}},{"kind":"Field","name":{"kind":"Name","value":"photoUrl"}},{"kind":"Field","name":{"kind":"Name","value":"gif"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"GifFields"}}]}},{"kind":"Field","name":{"kind":"Name","value":"voiceUrl"}},{"kind":"Field","name":{"kind":"Name","value":"voiceDurationMs"}},{"kind":"Field","name":{"kind":"Name","value":"voiceWaveform"}},{"kind":"Field","name":{"kind":"Name","value":"call"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"durationS"}}]}},{"kind":"Field","name":{"kind":"Name","value":"unsentAt"}},{"kind":"Field","name":{"kind":"Name","value":"unsendableUntil"}},{"kind":"Field","name":{"kind":"Name","value":"mine"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"PublicProfileFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"PublicProfile"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"userId"}},{"kind":"Field","name":{"kind":"Name","value":"firstName"}},{"kind":"Field","name":{"kind":"Name","value":"age"}},{"kind":"Field","name":{"kind":"Name","value":"distanceKm"}},{"kind":"Field","name":{"kind":"Name","value":"passportPlace"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"countryName"}}]}},{"kind":"Field","name":{"kind":"Name","value":"gender"}},{"kind":"Field","name":{"kind":"Name","value":"photos"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}}]}},{"kind":"Field","name":{"kind":"Name","value":"bio"}},{"kind":"Field","name":{"kind":"Name","value":"interests"}},{"kind":"Field","name":{"kind":"Name","value":"jobTitle"}},{"kind":"Field","name":{"kind":"Name","value":"company"}},{"kind":"Field","name":{"kind":"Name","value":"school"}},{"kind":"Field","name":{"kind":"Name","value":"heightCm"}},{"kind":"Field","name":{"kind":"Name","value":"lookingFor"}},{"kind":"Field","name":{"kind":"Name","value":"smoking"}},{"kind":"Field","name":{"kind":"Name","value":"drinking"}},{"kind":"Field","name":{"kind":"Name","value":"workout"}},{"kind":"Field","name":{"kind":"Name","value":"pets"}},{"kind":"Field","name":{"kind":"Name","value":"diet"}},{"kind":"Field","name":{"kind":"Name","value":"zodiac"}},{"kind":"Field","name":{"kind":"Name","value":"religion"}},{"kind":"Field","name":{"kind":"Name","value":"recentlyActive"}},{"kind":"Field","name":{"kind":"Name","value":"verified"}},{"kind":"Field","name":{"kind":"Name","value":"prompts"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"key"}},{"kind":"Field","name":{"kind":"Name","value":"answer"}}]}},{"kind":"Field","name":{"kind":"Name","value":"video"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}},{"kind":"Field","name":{"kind":"Name","value":"durationMs"}},{"kind":"Field","name":{"kind":"Name","value":"width"}},{"kind":"Field","name":{"kind":"Name","value":"height"}}]}},{"kind":"Field","name":{"kind":"Name","value":"spotify"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"topArtists"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"imageUrl"}},{"kind":"Field","name":{"kind":"Name","value":"spotifyUrl"}}]}},{"kind":"Field","name":{"kind":"Name","value":"anthem"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"title"}},{"kind":"Field","name":{"kind":"Name","value":"artists"}},{"kind":"Field","name":{"kind":"Name","value":"imageUrl"}},{"kind":"Field","name":{"kind":"Name","value":"spotifyUrl"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"ChatConversationFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"ChatConversation"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"matchId"}},{"kind":"Field","name":{"kind":"Name","value":"otherUserId"}},{"kind":"Field","name":{"kind":"Name","value":"lastMessageAt"}},{"kind":"Field","name":{"kind":"Name","value":"unreadCount"}},{"kind":"Field","name":{"kind":"Name","value":"otherLastReadMessageId"}},{"kind":"Field","name":{"kind":"Name","value":"videoCalls"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"VideoCallSettingsFields"}}]}},{"kind":"Field","name":{"kind":"Name","value":"lastMessage"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"ChatMessageFields"}}]}},{"kind":"Field","name":{"kind":"Name","value":"other"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"PublicProfileFields"}}]}}]}}]} as unknown as DocumentNode<ConversationsQuery, ConversationsQueryVariables>;
-export const ConversationDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"Conversation"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"conversationId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"conversation"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"conversationId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"conversationId"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"ChatConversationFields"}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"VideoCallSettingsFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"VideoCallSettings"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"mine"}},{"kind":"Field","name":{"kind":"Name","value":"theirs"}},{"kind":"Field","name":{"kind":"Name","value":"unlocked"}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"GifFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Gif"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}},{"kind":"Field","name":{"kind":"Name","value":"stillUrl"}},{"kind":"Field","name":{"kind":"Name","value":"width"}},{"kind":"Field","name":{"kind":"Name","value":"height"}},{"kind":"Field","name":{"kind":"Name","value":"title"}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"ChatMessageFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"ChatMessage"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"conversationId"}},{"kind":"Field","name":{"kind":"Name","value":"clientMessageId"}},{"kind":"Field","name":{"kind":"Name","value":"senderId"}},{"kind":"Field","name":{"kind":"Name","value":"kind"}},{"kind":"Field","name":{"kind":"Name","value":"text"}},{"kind":"Field","name":{"kind":"Name","value":"photoUrl"}},{"kind":"Field","name":{"kind":"Name","value":"gif"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"GifFields"}}]}},{"kind":"Field","name":{"kind":"Name","value":"voiceUrl"}},{"kind":"Field","name":{"kind":"Name","value":"voiceDurationMs"}},{"kind":"Field","name":{"kind":"Name","value":"voiceWaveform"}},{"kind":"Field","name":{"kind":"Name","value":"call"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"durationS"}}]}},{"kind":"Field","name":{"kind":"Name","value":"unsentAt"}},{"kind":"Field","name":{"kind":"Name","value":"unsendableUntil"}},{"kind":"Field","name":{"kind":"Name","value":"mine"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"PublicProfileFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"PublicProfile"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"userId"}},{"kind":"Field","name":{"kind":"Name","value":"firstName"}},{"kind":"Field","name":{"kind":"Name","value":"age"}},{"kind":"Field","name":{"kind":"Name","value":"distanceKm"}},{"kind":"Field","name":{"kind":"Name","value":"passportPlace"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"countryName"}}]}},{"kind":"Field","name":{"kind":"Name","value":"gender"}},{"kind":"Field","name":{"kind":"Name","value":"photos"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}}]}},{"kind":"Field","name":{"kind":"Name","value":"bio"}},{"kind":"Field","name":{"kind":"Name","value":"interests"}},{"kind":"Field","name":{"kind":"Name","value":"jobTitle"}},{"kind":"Field","name":{"kind":"Name","value":"company"}},{"kind":"Field","name":{"kind":"Name","value":"school"}},{"kind":"Field","name":{"kind":"Name","value":"heightCm"}},{"kind":"Field","name":{"kind":"Name","value":"lookingFor"}},{"kind":"Field","name":{"kind":"Name","value":"smoking"}},{"kind":"Field","name":{"kind":"Name","value":"drinking"}},{"kind":"Field","name":{"kind":"Name","value":"workout"}},{"kind":"Field","name":{"kind":"Name","value":"pets"}},{"kind":"Field","name":{"kind":"Name","value":"diet"}},{"kind":"Field","name":{"kind":"Name","value":"zodiac"}},{"kind":"Field","name":{"kind":"Name","value":"religion"}},{"kind":"Field","name":{"kind":"Name","value":"recentlyActive"}},{"kind":"Field","name":{"kind":"Name","value":"verified"}},{"kind":"Field","name":{"kind":"Name","value":"prompts"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"key"}},{"kind":"Field","name":{"kind":"Name","value":"answer"}}]}},{"kind":"Field","name":{"kind":"Name","value":"video"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}},{"kind":"Field","name":{"kind":"Name","value":"durationMs"}},{"kind":"Field","name":{"kind":"Name","value":"width"}},{"kind":"Field","name":{"kind":"Name","value":"height"}}]}},{"kind":"Field","name":{"kind":"Name","value":"spotify"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"topArtists"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"imageUrl"}},{"kind":"Field","name":{"kind":"Name","value":"spotifyUrl"}}]}},{"kind":"Field","name":{"kind":"Name","value":"anthem"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"title"}},{"kind":"Field","name":{"kind":"Name","value":"artists"}},{"kind":"Field","name":{"kind":"Name","value":"imageUrl"}},{"kind":"Field","name":{"kind":"Name","value":"spotifyUrl"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"ChatConversationFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"ChatConversation"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"matchId"}},{"kind":"Field","name":{"kind":"Name","value":"otherUserId"}},{"kind":"Field","name":{"kind":"Name","value":"lastMessageAt"}},{"kind":"Field","name":{"kind":"Name","value":"unreadCount"}},{"kind":"Field","name":{"kind":"Name","value":"otherLastReadMessageId"}},{"kind":"Field","name":{"kind":"Name","value":"videoCalls"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"VideoCallSettingsFields"}}]}},{"kind":"Field","name":{"kind":"Name","value":"lastMessage"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"ChatMessageFields"}}]}},{"kind":"Field","name":{"kind":"Name","value":"other"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"PublicProfileFields"}}]}}]}}]} as unknown as DocumentNode<ConversationQuery, ConversationQueryVariables>;
-export const MessagesDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"Messages"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"conversationId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"first"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"before"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"after"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"messages"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"conversationId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"conversationId"}}},{"kind":"Argument","name":{"kind":"Name","value":"first"},"value":{"kind":"Variable","name":{"kind":"Name","value":"first"}}},{"kind":"Argument","name":{"kind":"Name","value":"before"},"value":{"kind":"Variable","name":{"kind":"Name","value":"before"}}},{"kind":"Argument","name":{"kind":"Name","value":"after"},"value":{"kind":"Variable","name":{"kind":"Name","value":"after"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"data"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"ChatMessageFields"}}]}},{"kind":"Field","name":{"kind":"Name","value":"pageInfo"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"hasNextPage"}},{"kind":"Field","name":{"kind":"Name","value":"hasPreviousPage"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"GifFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Gif"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}},{"kind":"Field","name":{"kind":"Name","value":"stillUrl"}},{"kind":"Field","name":{"kind":"Name","value":"width"}},{"kind":"Field","name":{"kind":"Name","value":"height"}},{"kind":"Field","name":{"kind":"Name","value":"title"}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"ChatMessageFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"ChatMessage"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"conversationId"}},{"kind":"Field","name":{"kind":"Name","value":"clientMessageId"}},{"kind":"Field","name":{"kind":"Name","value":"senderId"}},{"kind":"Field","name":{"kind":"Name","value":"kind"}},{"kind":"Field","name":{"kind":"Name","value":"text"}},{"kind":"Field","name":{"kind":"Name","value":"photoUrl"}},{"kind":"Field","name":{"kind":"Name","value":"gif"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"GifFields"}}]}},{"kind":"Field","name":{"kind":"Name","value":"voiceUrl"}},{"kind":"Field","name":{"kind":"Name","value":"voiceDurationMs"}},{"kind":"Field","name":{"kind":"Name","value":"voiceWaveform"}},{"kind":"Field","name":{"kind":"Name","value":"call"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"durationS"}}]}},{"kind":"Field","name":{"kind":"Name","value":"unsentAt"}},{"kind":"Field","name":{"kind":"Name","value":"unsendableUntil"}},{"kind":"Field","name":{"kind":"Name","value":"mine"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}}]}}]} as unknown as DocumentNode<MessagesQuery, MessagesQueryVariables>;
+export const UnsendMessageDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"UnsendMessage"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UnsendMessageInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"unsendMessage"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"message"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"ChatMessageFields"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"GifFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Gif"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}},{"kind":"Field","name":{"kind":"Name","value":"stillUrl"}},{"kind":"Field","name":{"kind":"Name","value":"width"}},{"kind":"Field","name":{"kind":"Name","value":"height"}},{"kind":"Field","name":{"kind":"Name","value":"title"}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"ChatMessageFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"ChatMessage"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"conversationId"}},{"kind":"Field","name":{"kind":"Name","value":"clientMessageId"}},{"kind":"Field","name":{"kind":"Name","value":"senderId"}},{"kind":"Field","name":{"kind":"Name","value":"kind"}},{"kind":"Field","name":{"kind":"Name","value":"text"}},{"kind":"Field","name":{"kind":"Name","value":"photoUrl"}},{"kind":"Field","name":{"kind":"Name","value":"gif"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"GifFields"}}]}},{"kind":"Field","name":{"kind":"Name","value":"voiceUrl"}},{"kind":"Field","name":{"kind":"Name","value":"voiceDurationMs"}},{"kind":"Field","name":{"kind":"Name","value":"voiceWaveform"}},{"kind":"Field","name":{"kind":"Name","value":"call"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"durationS"}}]}},{"kind":"Field","name":{"kind":"Name","value":"unsentAt"}},{"kind":"Field","name":{"kind":"Name","value":"unsendableUntil"}},{"kind":"Field","name":{"kind":"Name","value":"mine"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}}]}}]} as unknown as DocumentNode<UnsendMessageMutation, UnsendMessageMutationVariables>;
+export const MarkConversationReadDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"MarkConversationRead"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"MarkConversationReadInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"markConversationRead"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"receipt"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"conversationId"}},{"kind":"Field","name":{"kind":"Name","value":"userId"}},{"kind":"Field","name":{"kind":"Name","value":"lastReadMessageId"}}]}}]}}]}}]} as unknown as DocumentNode<MarkConversationReadMutation, MarkConversationReadMutationVariables>;
+export const SetTypingDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SetTyping"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"SetTypingInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"setTyping"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"ok"}}]}}]}}]} as unknown as DocumentNode<SetTypingMutation, SetTypingMutationVariables>;
+export const ActiveCallDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"ActiveCall"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"activeCall"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"call"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"CallFields"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"CallFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Call"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"conversationId"}},{"kind":"Field","name":{"kind":"Name","value":"callerId"}},{"kind":"Field","name":{"kind":"Name","value":"calleeId"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"endReason"}},{"kind":"Field","name":{"kind":"Name","value":"outgoing"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"answeredAt"}},{"kind":"Field","name":{"kind":"Name","value":"endedAt"}},{"kind":"Field","name":{"kind":"Name","value":"durationS"}},{"kind":"Field","name":{"kind":"Name","value":"other"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"userId"}},{"kind":"Field","name":{"kind":"Name","value":"firstName"}},{"kind":"Field","name":{"kind":"Name","value":"photos"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}}]}}]}}]}}]} as unknown as DocumentNode<ActiveCallQuery, ActiveCallQueryVariables>;
+export const ConversationsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"Conversations"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ConversationsInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"conversations"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"data"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"ChatConversationFields"}}]}},{"kind":"Field","name":{"kind":"Name","value":"pageInfo"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"hasNextPage"}},{"kind":"Field","name":{"kind":"Name","value":"endCursor"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"VideoCallSettingsFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"VideoCallSettings"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"mine"}},{"kind":"Field","name":{"kind":"Name","value":"theirs"}},{"kind":"Field","name":{"kind":"Name","value":"unlocked"}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"GifFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Gif"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}},{"kind":"Field","name":{"kind":"Name","value":"stillUrl"}},{"kind":"Field","name":{"kind":"Name","value":"width"}},{"kind":"Field","name":{"kind":"Name","value":"height"}},{"kind":"Field","name":{"kind":"Name","value":"title"}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"ChatMessageFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"ChatMessage"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"conversationId"}},{"kind":"Field","name":{"kind":"Name","value":"clientMessageId"}},{"kind":"Field","name":{"kind":"Name","value":"senderId"}},{"kind":"Field","name":{"kind":"Name","value":"kind"}},{"kind":"Field","name":{"kind":"Name","value":"text"}},{"kind":"Field","name":{"kind":"Name","value":"photoUrl"}},{"kind":"Field","name":{"kind":"Name","value":"gif"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"GifFields"}}]}},{"kind":"Field","name":{"kind":"Name","value":"voiceUrl"}},{"kind":"Field","name":{"kind":"Name","value":"voiceDurationMs"}},{"kind":"Field","name":{"kind":"Name","value":"voiceWaveform"}},{"kind":"Field","name":{"kind":"Name","value":"call"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"durationS"}}]}},{"kind":"Field","name":{"kind":"Name","value":"unsentAt"}},{"kind":"Field","name":{"kind":"Name","value":"unsendableUntil"}},{"kind":"Field","name":{"kind":"Name","value":"mine"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"PublicProfileFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"PublicProfile"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"userId"}},{"kind":"Field","name":{"kind":"Name","value":"firstName"}},{"kind":"Field","name":{"kind":"Name","value":"age"}},{"kind":"Field","name":{"kind":"Name","value":"distanceKm"}},{"kind":"Field","name":{"kind":"Name","value":"passportPlace"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"countryName"}}]}},{"kind":"Field","name":{"kind":"Name","value":"gender"}},{"kind":"Field","name":{"kind":"Name","value":"photos"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}}]}},{"kind":"Field","name":{"kind":"Name","value":"bio"}},{"kind":"Field","name":{"kind":"Name","value":"interests"}},{"kind":"Field","name":{"kind":"Name","value":"jobTitle"}},{"kind":"Field","name":{"kind":"Name","value":"company"}},{"kind":"Field","name":{"kind":"Name","value":"school"}},{"kind":"Field","name":{"kind":"Name","value":"heightCm"}},{"kind":"Field","name":{"kind":"Name","value":"lookingFor"}},{"kind":"Field","name":{"kind":"Name","value":"smoking"}},{"kind":"Field","name":{"kind":"Name","value":"drinking"}},{"kind":"Field","name":{"kind":"Name","value":"workout"}},{"kind":"Field","name":{"kind":"Name","value":"pets"}},{"kind":"Field","name":{"kind":"Name","value":"diet"}},{"kind":"Field","name":{"kind":"Name","value":"zodiac"}},{"kind":"Field","name":{"kind":"Name","value":"religion"}},{"kind":"Field","name":{"kind":"Name","value":"recentlyActive"}},{"kind":"Field","name":{"kind":"Name","value":"verified"}},{"kind":"Field","name":{"kind":"Name","value":"prompts"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"key"}},{"kind":"Field","name":{"kind":"Name","value":"answer"}}]}},{"kind":"Field","name":{"kind":"Name","value":"video"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}},{"kind":"Field","name":{"kind":"Name","value":"durationMs"}},{"kind":"Field","name":{"kind":"Name","value":"width"}},{"kind":"Field","name":{"kind":"Name","value":"height"}}]}},{"kind":"Field","name":{"kind":"Name","value":"spotify"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"topArtists"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"imageUrl"}},{"kind":"Field","name":{"kind":"Name","value":"spotifyUrl"}}]}},{"kind":"Field","name":{"kind":"Name","value":"anthem"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"title"}},{"kind":"Field","name":{"kind":"Name","value":"artists"}},{"kind":"Field","name":{"kind":"Name","value":"imageUrl"}},{"kind":"Field","name":{"kind":"Name","value":"spotifyUrl"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"ChatConversationFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"ChatConversation"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"matchId"}},{"kind":"Field","name":{"kind":"Name","value":"otherUserId"}},{"kind":"Field","name":{"kind":"Name","value":"lastMessageAt"}},{"kind":"Field","name":{"kind":"Name","value":"unreadCount"}},{"kind":"Field","name":{"kind":"Name","value":"otherLastReadMessageId"}},{"kind":"Field","name":{"kind":"Name","value":"videoCalls"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"VideoCallSettingsFields"}}]}},{"kind":"Field","name":{"kind":"Name","value":"lastMessage"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"ChatMessageFields"}}]}},{"kind":"Field","name":{"kind":"Name","value":"other"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"PublicProfileFields"}}]}}]}}]} as unknown as DocumentNode<ConversationsQuery, ConversationsQueryVariables>;
+export const ConversationDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"Conversation"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ConversationInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"conversation"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"conversation"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"ChatConversationFields"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"VideoCallSettingsFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"VideoCallSettings"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"mine"}},{"kind":"Field","name":{"kind":"Name","value":"theirs"}},{"kind":"Field","name":{"kind":"Name","value":"unlocked"}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"GifFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Gif"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}},{"kind":"Field","name":{"kind":"Name","value":"stillUrl"}},{"kind":"Field","name":{"kind":"Name","value":"width"}},{"kind":"Field","name":{"kind":"Name","value":"height"}},{"kind":"Field","name":{"kind":"Name","value":"title"}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"ChatMessageFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"ChatMessage"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"conversationId"}},{"kind":"Field","name":{"kind":"Name","value":"clientMessageId"}},{"kind":"Field","name":{"kind":"Name","value":"senderId"}},{"kind":"Field","name":{"kind":"Name","value":"kind"}},{"kind":"Field","name":{"kind":"Name","value":"text"}},{"kind":"Field","name":{"kind":"Name","value":"photoUrl"}},{"kind":"Field","name":{"kind":"Name","value":"gif"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"GifFields"}}]}},{"kind":"Field","name":{"kind":"Name","value":"voiceUrl"}},{"kind":"Field","name":{"kind":"Name","value":"voiceDurationMs"}},{"kind":"Field","name":{"kind":"Name","value":"voiceWaveform"}},{"kind":"Field","name":{"kind":"Name","value":"call"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"durationS"}}]}},{"kind":"Field","name":{"kind":"Name","value":"unsentAt"}},{"kind":"Field","name":{"kind":"Name","value":"unsendableUntil"}},{"kind":"Field","name":{"kind":"Name","value":"mine"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"PublicProfileFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"PublicProfile"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"userId"}},{"kind":"Field","name":{"kind":"Name","value":"firstName"}},{"kind":"Field","name":{"kind":"Name","value":"age"}},{"kind":"Field","name":{"kind":"Name","value":"distanceKm"}},{"kind":"Field","name":{"kind":"Name","value":"passportPlace"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"countryName"}}]}},{"kind":"Field","name":{"kind":"Name","value":"gender"}},{"kind":"Field","name":{"kind":"Name","value":"photos"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}}]}},{"kind":"Field","name":{"kind":"Name","value":"bio"}},{"kind":"Field","name":{"kind":"Name","value":"interests"}},{"kind":"Field","name":{"kind":"Name","value":"jobTitle"}},{"kind":"Field","name":{"kind":"Name","value":"company"}},{"kind":"Field","name":{"kind":"Name","value":"school"}},{"kind":"Field","name":{"kind":"Name","value":"heightCm"}},{"kind":"Field","name":{"kind":"Name","value":"lookingFor"}},{"kind":"Field","name":{"kind":"Name","value":"smoking"}},{"kind":"Field","name":{"kind":"Name","value":"drinking"}},{"kind":"Field","name":{"kind":"Name","value":"workout"}},{"kind":"Field","name":{"kind":"Name","value":"pets"}},{"kind":"Field","name":{"kind":"Name","value":"diet"}},{"kind":"Field","name":{"kind":"Name","value":"zodiac"}},{"kind":"Field","name":{"kind":"Name","value":"religion"}},{"kind":"Field","name":{"kind":"Name","value":"recentlyActive"}},{"kind":"Field","name":{"kind":"Name","value":"verified"}},{"kind":"Field","name":{"kind":"Name","value":"prompts"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"key"}},{"kind":"Field","name":{"kind":"Name","value":"answer"}}]}},{"kind":"Field","name":{"kind":"Name","value":"video"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}},{"kind":"Field","name":{"kind":"Name","value":"durationMs"}},{"kind":"Field","name":{"kind":"Name","value":"width"}},{"kind":"Field","name":{"kind":"Name","value":"height"}}]}},{"kind":"Field","name":{"kind":"Name","value":"spotify"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"topArtists"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"imageUrl"}},{"kind":"Field","name":{"kind":"Name","value":"spotifyUrl"}}]}},{"kind":"Field","name":{"kind":"Name","value":"anthem"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"title"}},{"kind":"Field","name":{"kind":"Name","value":"artists"}},{"kind":"Field","name":{"kind":"Name","value":"imageUrl"}},{"kind":"Field","name":{"kind":"Name","value":"spotifyUrl"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"ChatConversationFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"ChatConversation"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"matchId"}},{"kind":"Field","name":{"kind":"Name","value":"otherUserId"}},{"kind":"Field","name":{"kind":"Name","value":"lastMessageAt"}},{"kind":"Field","name":{"kind":"Name","value":"unreadCount"}},{"kind":"Field","name":{"kind":"Name","value":"otherLastReadMessageId"}},{"kind":"Field","name":{"kind":"Name","value":"videoCalls"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"VideoCallSettingsFields"}}]}},{"kind":"Field","name":{"kind":"Name","value":"lastMessage"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"ChatMessageFields"}}]}},{"kind":"Field","name":{"kind":"Name","value":"other"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"PublicProfileFields"}}]}}]}}]} as unknown as DocumentNode<ConversationQuery, ConversationQueryVariables>;
+export const MessagesDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"Messages"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"MessagesInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"messages"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"data"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"ChatMessageFields"}}]}},{"kind":"Field","name":{"kind":"Name","value":"pageInfo"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"hasNextPage"}},{"kind":"Field","name":{"kind":"Name","value":"hasPreviousPage"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"GifFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Gif"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}},{"kind":"Field","name":{"kind":"Name","value":"stillUrl"}},{"kind":"Field","name":{"kind":"Name","value":"width"}},{"kind":"Field","name":{"kind":"Name","value":"height"}},{"kind":"Field","name":{"kind":"Name","value":"title"}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"ChatMessageFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"ChatMessage"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"conversationId"}},{"kind":"Field","name":{"kind":"Name","value":"clientMessageId"}},{"kind":"Field","name":{"kind":"Name","value":"senderId"}},{"kind":"Field","name":{"kind":"Name","value":"kind"}},{"kind":"Field","name":{"kind":"Name","value":"text"}},{"kind":"Field","name":{"kind":"Name","value":"photoUrl"}},{"kind":"Field","name":{"kind":"Name","value":"gif"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"GifFields"}}]}},{"kind":"Field","name":{"kind":"Name","value":"voiceUrl"}},{"kind":"Field","name":{"kind":"Name","value":"voiceDurationMs"}},{"kind":"Field","name":{"kind":"Name","value":"voiceWaveform"}},{"kind":"Field","name":{"kind":"Name","value":"call"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"durationS"}}]}},{"kind":"Field","name":{"kind":"Name","value":"unsentAt"}},{"kind":"Field","name":{"kind":"Name","value":"unsendableUntil"}},{"kind":"Field","name":{"kind":"Name","value":"mine"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}}]}}]} as unknown as DocumentNode<MessagesQuery, MessagesQueryVariables>;
 export const UnreadSummaryDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"UnreadSummary"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"unreadSummary"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"conversations"}},{"kind":"Field","name":{"kind":"Name","value":"messages"}}]}}]}}]} as unknown as DocumentNode<UnreadSummaryQuery, UnreadSummaryQueryVariables>;
-export const IcebreakersDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"Icebreakers"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"conversationId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"locale"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"icebreakers"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"conversationId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"conversationId"}}},{"kind":"Argument","name":{"kind":"Name","value":"locale"},"value":{"kind":"Variable","name":{"kind":"Name","value":"locale"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"key"}},{"kind":"Field","name":{"kind":"Name","value":"text"}}]}}]}}]} as unknown as DocumentNode<IcebreakersQuery, IcebreakersQueryVariables>;
-export const TrendingGifsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"TrendingGifs"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"first"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"offset"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"trendingGifs"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"first"},"value":{"kind":"Variable","name":{"kind":"Name","value":"first"}}},{"kind":"Argument","name":{"kind":"Name","value":"offset"},"value":{"kind":"Variable","name":{"kind":"Name","value":"offset"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"data"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"GifFields"}}]}},{"kind":"Field","name":{"kind":"Name","value":"nextOffset"}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"GifFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Gif"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}},{"kind":"Field","name":{"kind":"Name","value":"stillUrl"}},{"kind":"Field","name":{"kind":"Name","value":"width"}},{"kind":"Field","name":{"kind":"Name","value":"height"}},{"kind":"Field","name":{"kind":"Name","value":"title"}}]}}]} as unknown as DocumentNode<TrendingGifsQuery, TrendingGifsQueryVariables>;
-export const SearchGifsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"SearchGifs"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"query"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"first"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"offset"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"locale"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"searchGifs"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"query"},"value":{"kind":"Variable","name":{"kind":"Name","value":"query"}}},{"kind":"Argument","name":{"kind":"Name","value":"first"},"value":{"kind":"Variable","name":{"kind":"Name","value":"first"}}},{"kind":"Argument","name":{"kind":"Name","value":"offset"},"value":{"kind":"Variable","name":{"kind":"Name","value":"offset"}}},{"kind":"Argument","name":{"kind":"Name","value":"locale"},"value":{"kind":"Variable","name":{"kind":"Name","value":"locale"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"data"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"GifFields"}}]}},{"kind":"Field","name":{"kind":"Name","value":"nextOffset"}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"GifFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Gif"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}},{"kind":"Field","name":{"kind":"Name","value":"stillUrl"}},{"kind":"Field","name":{"kind":"Name","value":"width"}},{"kind":"Field","name":{"kind":"Name","value":"height"}},{"kind":"Field","name":{"kind":"Name","value":"title"}}]}}]} as unknown as DocumentNode<SearchGifsQuery, SearchGifsQueryVariables>;
-export const CallEventsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"subscription","name":{"kind":"Name","value":"CallEvents"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"callEvents"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"type"}},{"kind":"Field","name":{"kind":"Name","value":"conversationId"}},{"kind":"Field","name":{"kind":"Name","value":"call"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"CallFields"}}]}},{"kind":"Field","name":{"kind":"Name","value":"videoCalls"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"VideoCallSettingsFields"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"CallFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Call"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"conversationId"}},{"kind":"Field","name":{"kind":"Name","value":"callerId"}},{"kind":"Field","name":{"kind":"Name","value":"calleeId"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"endReason"}},{"kind":"Field","name":{"kind":"Name","value":"outgoing"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"answeredAt"}},{"kind":"Field","name":{"kind":"Name","value":"endedAt"}},{"kind":"Field","name":{"kind":"Name","value":"durationS"}},{"kind":"Field","name":{"kind":"Name","value":"other"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"userId"}},{"kind":"Field","name":{"kind":"Name","value":"firstName"}},{"kind":"Field","name":{"kind":"Name","value":"photos"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"VideoCallSettingsFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"VideoCallSettings"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"mine"}},{"kind":"Field","name":{"kind":"Name","value":"theirs"}},{"kind":"Field","name":{"kind":"Name","value":"unlocked"}}]}}]} as unknown as DocumentNode<CallEventsSubscription, CallEventsSubscriptionVariables>;
-export const MessageAddedDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"subscription","name":{"kind":"Name","value":"MessageAdded"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"messageAdded"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"ChatMessageFields"}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"GifFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Gif"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}},{"kind":"Field","name":{"kind":"Name","value":"stillUrl"}},{"kind":"Field","name":{"kind":"Name","value":"width"}},{"kind":"Field","name":{"kind":"Name","value":"height"}},{"kind":"Field","name":{"kind":"Name","value":"title"}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"ChatMessageFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"ChatMessage"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"conversationId"}},{"kind":"Field","name":{"kind":"Name","value":"clientMessageId"}},{"kind":"Field","name":{"kind":"Name","value":"senderId"}},{"kind":"Field","name":{"kind":"Name","value":"kind"}},{"kind":"Field","name":{"kind":"Name","value":"text"}},{"kind":"Field","name":{"kind":"Name","value":"photoUrl"}},{"kind":"Field","name":{"kind":"Name","value":"gif"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"GifFields"}}]}},{"kind":"Field","name":{"kind":"Name","value":"voiceUrl"}},{"kind":"Field","name":{"kind":"Name","value":"voiceDurationMs"}},{"kind":"Field","name":{"kind":"Name","value":"voiceWaveform"}},{"kind":"Field","name":{"kind":"Name","value":"call"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"durationS"}}]}},{"kind":"Field","name":{"kind":"Name","value":"unsentAt"}},{"kind":"Field","name":{"kind":"Name","value":"unsendableUntil"}},{"kind":"Field","name":{"kind":"Name","value":"mine"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}}]}}]} as unknown as DocumentNode<MessageAddedSubscription, MessageAddedSubscriptionVariables>;
-export const MessageUnsentDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"subscription","name":{"kind":"Name","value":"MessageUnsent"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"messageUnsent"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"ChatMessageFields"}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"GifFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Gif"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}},{"kind":"Field","name":{"kind":"Name","value":"stillUrl"}},{"kind":"Field","name":{"kind":"Name","value":"width"}},{"kind":"Field","name":{"kind":"Name","value":"height"}},{"kind":"Field","name":{"kind":"Name","value":"title"}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"ChatMessageFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"ChatMessage"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"conversationId"}},{"kind":"Field","name":{"kind":"Name","value":"clientMessageId"}},{"kind":"Field","name":{"kind":"Name","value":"senderId"}},{"kind":"Field","name":{"kind":"Name","value":"kind"}},{"kind":"Field","name":{"kind":"Name","value":"text"}},{"kind":"Field","name":{"kind":"Name","value":"photoUrl"}},{"kind":"Field","name":{"kind":"Name","value":"gif"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"GifFields"}}]}},{"kind":"Field","name":{"kind":"Name","value":"voiceUrl"}},{"kind":"Field","name":{"kind":"Name","value":"voiceDurationMs"}},{"kind":"Field","name":{"kind":"Name","value":"voiceWaveform"}},{"kind":"Field","name":{"kind":"Name","value":"call"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"durationS"}}]}},{"kind":"Field","name":{"kind":"Name","value":"unsentAt"}},{"kind":"Field","name":{"kind":"Name","value":"unsendableUntil"}},{"kind":"Field","name":{"kind":"Name","value":"mine"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}}]}}]} as unknown as DocumentNode<MessageUnsentSubscription, MessageUnsentSubscriptionVariables>;
-export const TypingChangedDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"subscription","name":{"kind":"Name","value":"TypingChanged"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"conversationId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"typingChanged"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"conversationId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"conversationId"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"userId"}},{"kind":"Field","name":{"kind":"Name","value":"isTyping"}}]}}]}}]} as unknown as DocumentNode<TypingChangedSubscription, TypingChangedSubscriptionVariables>;
-export const ConversationReadDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"subscription","name":{"kind":"Name","value":"ConversationRead"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"conversationId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"conversationRead"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"conversationId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"conversationId"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"userId"}},{"kind":"Field","name":{"kind":"Name","value":"lastReadMessageId"}}]}}]}}]} as unknown as DocumentNode<ConversationReadSubscription, ConversationReadSubscriptionVariables>;
+export const IcebreakersDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"Icebreakers"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"IcebreakersInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"icebreakers"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"icebreakers"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"key"}},{"kind":"Field","name":{"kind":"Name","value":"text"}}]}}]}}]}}]} as unknown as DocumentNode<IcebreakersQuery, IcebreakersQueryVariables>;
+export const TrendingGifsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"TrendingGifs"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"TrendingGifsInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"trendingGifs"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"data"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"GifFields"}}]}},{"kind":"Field","name":{"kind":"Name","value":"pageInfo"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"hasNextPage"}},{"kind":"Field","name":{"kind":"Name","value":"endCursor"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"GifFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Gif"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}},{"kind":"Field","name":{"kind":"Name","value":"stillUrl"}},{"kind":"Field","name":{"kind":"Name","value":"width"}},{"kind":"Field","name":{"kind":"Name","value":"height"}},{"kind":"Field","name":{"kind":"Name","value":"title"}}]}}]} as unknown as DocumentNode<TrendingGifsQuery, TrendingGifsQueryVariables>;
+export const SearchGifsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"SearchGifs"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"SearchGifsInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"searchGifs"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"data"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"GifFields"}}]}},{"kind":"Field","name":{"kind":"Name","value":"pageInfo"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"hasNextPage"}},{"kind":"Field","name":{"kind":"Name","value":"endCursor"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"GifFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Gif"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}},{"kind":"Field","name":{"kind":"Name","value":"stillUrl"}},{"kind":"Field","name":{"kind":"Name","value":"width"}},{"kind":"Field","name":{"kind":"Name","value":"height"}},{"kind":"Field","name":{"kind":"Name","value":"title"}}]}}]} as unknown as DocumentNode<SearchGifsQuery, SearchGifsQueryVariables>;
+export const CallChangedDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"subscription","name":{"kind":"Name","value":"CallChanged"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"callChanged"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"type"}},{"kind":"Field","name":{"kind":"Name","value":"conversationId"}},{"kind":"Field","name":{"kind":"Name","value":"call"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"CallFields"}}]}},{"kind":"Field","name":{"kind":"Name","value":"videoCalls"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"VideoCallSettingsFields"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"CallFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Call"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"conversationId"}},{"kind":"Field","name":{"kind":"Name","value":"callerId"}},{"kind":"Field","name":{"kind":"Name","value":"calleeId"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"endReason"}},{"kind":"Field","name":{"kind":"Name","value":"outgoing"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"answeredAt"}},{"kind":"Field","name":{"kind":"Name","value":"endedAt"}},{"kind":"Field","name":{"kind":"Name","value":"durationS"}},{"kind":"Field","name":{"kind":"Name","value":"other"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"userId"}},{"kind":"Field","name":{"kind":"Name","value":"firstName"}},{"kind":"Field","name":{"kind":"Name","value":"photos"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"VideoCallSettingsFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"VideoCallSettings"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"mine"}},{"kind":"Field","name":{"kind":"Name","value":"theirs"}},{"kind":"Field","name":{"kind":"Name","value":"unlocked"}}]}}]} as unknown as DocumentNode<CallChangedSubscription, CallChangedSubscriptionVariables>;
+export const MessageAddedDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"subscription","name":{"kind":"Name","value":"MessageAdded"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"MessageAddedInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"messageAdded"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"message"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"ChatMessageFields"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"GifFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Gif"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}},{"kind":"Field","name":{"kind":"Name","value":"stillUrl"}},{"kind":"Field","name":{"kind":"Name","value":"width"}},{"kind":"Field","name":{"kind":"Name","value":"height"}},{"kind":"Field","name":{"kind":"Name","value":"title"}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"ChatMessageFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"ChatMessage"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"conversationId"}},{"kind":"Field","name":{"kind":"Name","value":"clientMessageId"}},{"kind":"Field","name":{"kind":"Name","value":"senderId"}},{"kind":"Field","name":{"kind":"Name","value":"kind"}},{"kind":"Field","name":{"kind":"Name","value":"text"}},{"kind":"Field","name":{"kind":"Name","value":"photoUrl"}},{"kind":"Field","name":{"kind":"Name","value":"gif"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"GifFields"}}]}},{"kind":"Field","name":{"kind":"Name","value":"voiceUrl"}},{"kind":"Field","name":{"kind":"Name","value":"voiceDurationMs"}},{"kind":"Field","name":{"kind":"Name","value":"voiceWaveform"}},{"kind":"Field","name":{"kind":"Name","value":"call"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"durationS"}}]}},{"kind":"Field","name":{"kind":"Name","value":"unsentAt"}},{"kind":"Field","name":{"kind":"Name","value":"unsendableUntil"}},{"kind":"Field","name":{"kind":"Name","value":"mine"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}}]}}]} as unknown as DocumentNode<MessageAddedSubscription, MessageAddedSubscriptionVariables>;
+export const MessageUnsentDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"subscription","name":{"kind":"Name","value":"MessageUnsent"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"MessageUnsentInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"messageUnsent"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"message"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"ChatMessageFields"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"GifFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Gif"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}},{"kind":"Field","name":{"kind":"Name","value":"stillUrl"}},{"kind":"Field","name":{"kind":"Name","value":"width"}},{"kind":"Field","name":{"kind":"Name","value":"height"}},{"kind":"Field","name":{"kind":"Name","value":"title"}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"ChatMessageFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"ChatMessage"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"conversationId"}},{"kind":"Field","name":{"kind":"Name","value":"clientMessageId"}},{"kind":"Field","name":{"kind":"Name","value":"senderId"}},{"kind":"Field","name":{"kind":"Name","value":"kind"}},{"kind":"Field","name":{"kind":"Name","value":"text"}},{"kind":"Field","name":{"kind":"Name","value":"photoUrl"}},{"kind":"Field","name":{"kind":"Name","value":"gif"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"GifFields"}}]}},{"kind":"Field","name":{"kind":"Name","value":"voiceUrl"}},{"kind":"Field","name":{"kind":"Name","value":"voiceDurationMs"}},{"kind":"Field","name":{"kind":"Name","value":"voiceWaveform"}},{"kind":"Field","name":{"kind":"Name","value":"call"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"durationS"}}]}},{"kind":"Field","name":{"kind":"Name","value":"unsentAt"}},{"kind":"Field","name":{"kind":"Name","value":"unsendableUntil"}},{"kind":"Field","name":{"kind":"Name","value":"mine"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}}]}}]} as unknown as DocumentNode<MessageUnsentSubscription, MessageUnsentSubscriptionVariables>;
+export const TypingChangedDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"subscription","name":{"kind":"Name","value":"TypingChanged"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"TypingChangedInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"typingChanged"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"userId"}},{"kind":"Field","name":{"kind":"Name","value":"isTyping"}}]}}]}}]} as unknown as DocumentNode<TypingChangedSubscription, TypingChangedSubscriptionVariables>;
+export const ConversationReadDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"subscription","name":{"kind":"Name","value":"ConversationRead"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ConversationReadInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"conversationRead"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"receipt"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"userId"}},{"kind":"Field","name":{"kind":"Name","value":"lastReadMessageId"}}]}}]}}]}}]} as unknown as DocumentNode<ConversationReadSubscription, ConversationReadSubscriptionVariables>;
 export const DiscoveryDeckDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"DiscoveryDeck"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"first"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"after"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"discoveryDeck"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"first"},"value":{"kind":"Variable","name":{"kind":"Name","value":"first"}}},{"kind":"Argument","name":{"kind":"Name","value":"after"},"value":{"kind":"Variable","name":{"kind":"Name","value":"after"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"cards"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"DeckCardFields"}}]}},{"kind":"Field","name":{"kind":"Name","value":"nextCursor"}},{"kind":"Field","name":{"kind":"Name","value":"exhausted"}},{"kind":"Field","name":{"kind":"Name","value":"paused"}},{"kind":"Field","name":{"kind":"Name","value":"widened"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"distance"}},{"kind":"Field","name":{"kind":"Name","value":"age"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"DeckCardFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"DeckCard"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"userId"}},{"kind":"Field","name":{"kind":"Name","value":"firstName"}},{"kind":"Field","name":{"kind":"Name","value":"age"}},{"kind":"Field","name":{"kind":"Name","value":"distanceKm"}},{"kind":"Field","name":{"kind":"Name","value":"passportPlace"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"countryName"}}]}},{"kind":"Field","name":{"kind":"Name","value":"gender"}},{"kind":"Field","name":{"kind":"Name","value":"photos"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}}]}},{"kind":"Field","name":{"kind":"Name","value":"bio"}},{"kind":"Field","name":{"kind":"Name","value":"interests"}},{"kind":"Field","name":{"kind":"Name","value":"jobTitle"}},{"kind":"Field","name":{"kind":"Name","value":"company"}},{"kind":"Field","name":{"kind":"Name","value":"school"}},{"kind":"Field","name":{"kind":"Name","value":"heightCm"}},{"kind":"Field","name":{"kind":"Name","value":"lookingFor"}},{"kind":"Field","name":{"kind":"Name","value":"smoking"}},{"kind":"Field","name":{"kind":"Name","value":"drinking"}},{"kind":"Field","name":{"kind":"Name","value":"workout"}},{"kind":"Field","name":{"kind":"Name","value":"pets"}},{"kind":"Field","name":{"kind":"Name","value":"diet"}},{"kind":"Field","name":{"kind":"Name","value":"zodiac"}},{"kind":"Field","name":{"kind":"Name","value":"religion"}},{"kind":"Field","name":{"kind":"Name","value":"recentlyActive"}},{"kind":"Field","name":{"kind":"Name","value":"verified"}},{"kind":"Field","name":{"kind":"Name","value":"superLikedYou"}},{"kind":"Field","name":{"kind":"Name","value":"prompts"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"key"}},{"kind":"Field","name":{"kind":"Name","value":"answer"}}]}},{"kind":"Field","name":{"kind":"Name","value":"video"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}},{"kind":"Field","name":{"kind":"Name","value":"durationMs"}},{"kind":"Field","name":{"kind":"Name","value":"width"}},{"kind":"Field","name":{"kind":"Name","value":"height"}}]}},{"kind":"Field","name":{"kind":"Name","value":"spotify"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"topArtists"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"imageUrl"}},{"kind":"Field","name":{"kind":"Name","value":"spotifyUrl"}}]}},{"kind":"Field","name":{"kind":"Name","value":"anthem"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"title"}},{"kind":"Field","name":{"kind":"Name","value":"artists"}},{"kind":"Field","name":{"kind":"Name","value":"imageUrl"}},{"kind":"Field","name":{"kind":"Name","value":"spotifyUrl"}}]}}]}}]}}]} as unknown as DocumentNode<DiscoveryDeckQuery, DiscoveryDeckQueryVariables>;
 export const ExploreDeckDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"ExploreDeck"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"theme"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"first"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"after"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"exploreDeck"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"theme"},"value":{"kind":"Variable","name":{"kind":"Name","value":"theme"}}},{"kind":"Argument","name":{"kind":"Name","value":"first"},"value":{"kind":"Variable","name":{"kind":"Name","value":"first"}}},{"kind":"Argument","name":{"kind":"Name","value":"after"},"value":{"kind":"Variable","name":{"kind":"Name","value":"after"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"cards"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"DeckCardFields"}}]}},{"kind":"Field","name":{"kind":"Name","value":"nextCursor"}},{"kind":"Field","name":{"kind":"Name","value":"exhausted"}},{"kind":"Field","name":{"kind":"Name","value":"paused"}},{"kind":"Field","name":{"kind":"Name","value":"widened"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"distance"}},{"kind":"Field","name":{"kind":"Name","value":"age"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"DeckCardFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"DeckCard"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"userId"}},{"kind":"Field","name":{"kind":"Name","value":"firstName"}},{"kind":"Field","name":{"kind":"Name","value":"age"}},{"kind":"Field","name":{"kind":"Name","value":"distanceKm"}},{"kind":"Field","name":{"kind":"Name","value":"passportPlace"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"countryName"}}]}},{"kind":"Field","name":{"kind":"Name","value":"gender"}},{"kind":"Field","name":{"kind":"Name","value":"photos"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}}]}},{"kind":"Field","name":{"kind":"Name","value":"bio"}},{"kind":"Field","name":{"kind":"Name","value":"interests"}},{"kind":"Field","name":{"kind":"Name","value":"jobTitle"}},{"kind":"Field","name":{"kind":"Name","value":"company"}},{"kind":"Field","name":{"kind":"Name","value":"school"}},{"kind":"Field","name":{"kind":"Name","value":"heightCm"}},{"kind":"Field","name":{"kind":"Name","value":"lookingFor"}},{"kind":"Field","name":{"kind":"Name","value":"smoking"}},{"kind":"Field","name":{"kind":"Name","value":"drinking"}},{"kind":"Field","name":{"kind":"Name","value":"workout"}},{"kind":"Field","name":{"kind":"Name","value":"pets"}},{"kind":"Field","name":{"kind":"Name","value":"diet"}},{"kind":"Field","name":{"kind":"Name","value":"zodiac"}},{"kind":"Field","name":{"kind":"Name","value":"religion"}},{"kind":"Field","name":{"kind":"Name","value":"recentlyActive"}},{"kind":"Field","name":{"kind":"Name","value":"verified"}},{"kind":"Field","name":{"kind":"Name","value":"superLikedYou"}},{"kind":"Field","name":{"kind":"Name","value":"prompts"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"key"}},{"kind":"Field","name":{"kind":"Name","value":"answer"}}]}},{"kind":"Field","name":{"kind":"Name","value":"video"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}},{"kind":"Field","name":{"kind":"Name","value":"durationMs"}},{"kind":"Field","name":{"kind":"Name","value":"width"}},{"kind":"Field","name":{"kind":"Name","value":"height"}}]}},{"kind":"Field","name":{"kind":"Name","value":"spotify"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"topArtists"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"imageUrl"}},{"kind":"Field","name":{"kind":"Name","value":"spotifyUrl"}}]}},{"kind":"Field","name":{"kind":"Name","value":"anthem"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"title"}},{"kind":"Field","name":{"kind":"Name","value":"artists"}},{"kind":"Field","name":{"kind":"Name","value":"imageUrl"}},{"kind":"Field","name":{"kind":"Name","value":"spotifyUrl"}}]}}]}}]}}]} as unknown as DocumentNode<ExploreDeckQuery, ExploreDeckQueryVariables>;
 export const TopPicksDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"TopPicks"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"topPicks"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"cards"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"DeckCardFields"}}]}},{"kind":"Field","name":{"kind":"Name","value":"locked"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"imageUrl"}}]}},{"kind":"Field","name":{"kind":"Name","value":"total"}},{"kind":"Field","name":{"kind":"Name","value":"unlocked"}},{"kind":"Field","name":{"kind":"Name","value":"refreshesAt"}},{"kind":"Field","name":{"kind":"Name","value":"paused"}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"DeckCardFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"DeckCard"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"userId"}},{"kind":"Field","name":{"kind":"Name","value":"firstName"}},{"kind":"Field","name":{"kind":"Name","value":"age"}},{"kind":"Field","name":{"kind":"Name","value":"distanceKm"}},{"kind":"Field","name":{"kind":"Name","value":"passportPlace"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"countryName"}}]}},{"kind":"Field","name":{"kind":"Name","value":"gender"}},{"kind":"Field","name":{"kind":"Name","value":"photos"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}}]}},{"kind":"Field","name":{"kind":"Name","value":"bio"}},{"kind":"Field","name":{"kind":"Name","value":"interests"}},{"kind":"Field","name":{"kind":"Name","value":"jobTitle"}},{"kind":"Field","name":{"kind":"Name","value":"company"}},{"kind":"Field","name":{"kind":"Name","value":"school"}},{"kind":"Field","name":{"kind":"Name","value":"heightCm"}},{"kind":"Field","name":{"kind":"Name","value":"lookingFor"}},{"kind":"Field","name":{"kind":"Name","value":"smoking"}},{"kind":"Field","name":{"kind":"Name","value":"drinking"}},{"kind":"Field","name":{"kind":"Name","value":"workout"}},{"kind":"Field","name":{"kind":"Name","value":"pets"}},{"kind":"Field","name":{"kind":"Name","value":"diet"}},{"kind":"Field","name":{"kind":"Name","value":"zodiac"}},{"kind":"Field","name":{"kind":"Name","value":"religion"}},{"kind":"Field","name":{"kind":"Name","value":"recentlyActive"}},{"kind":"Field","name":{"kind":"Name","value":"verified"}},{"kind":"Field","name":{"kind":"Name","value":"superLikedYou"}},{"kind":"Field","name":{"kind":"Name","value":"prompts"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"key"}},{"kind":"Field","name":{"kind":"Name","value":"answer"}}]}},{"kind":"Field","name":{"kind":"Name","value":"video"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}},{"kind":"Field","name":{"kind":"Name","value":"durationMs"}},{"kind":"Field","name":{"kind":"Name","value":"width"}},{"kind":"Field","name":{"kind":"Name","value":"height"}}]}},{"kind":"Field","name":{"kind":"Name","value":"spotify"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"topArtists"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"imageUrl"}},{"kind":"Field","name":{"kind":"Name","value":"spotifyUrl"}}]}},{"kind":"Field","name":{"kind":"Name","value":"anthem"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"title"}},{"kind":"Field","name":{"kind":"Name","value":"artists"}},{"kind":"Field","name":{"kind":"Name","value":"imageUrl"}},{"kind":"Field","name":{"kind":"Name","value":"spotifyUrl"}}]}}]}}]}}]} as unknown as DocumentNode<TopPicksQuery, TopPicksQueryVariables>;

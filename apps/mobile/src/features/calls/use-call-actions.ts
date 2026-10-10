@@ -12,11 +12,12 @@ export function useStartCall(onError: (code: string) => void) {
   const start = useCallback(
     async (conversationId: string) => {
       setStarting(true);
-      const { data, error } = await client.mutation(StartCallDocument, { conversationId }).toPromise();
+      const { data, error } = await client.mutation(StartCallDocument, { input: { conversationId } }).toPromise();
       setStarting(false);
       if (!data) return onError(readApiError(error).code);
-      putCall(data.startCall, data.startCall.join);
-      openCallScreen(data.startCall.id);
+      const { call } = data.startCall;
+      putCall(call, call.join);
+      openCallScreen(call.id);
     },
     [client, onError],
   );
@@ -29,8 +30,8 @@ export function useSetVideoCalls(onError: (code: string) => void) {
   return useCallback(
     async (conversationId: string, current: VideoCalls, enabled: boolean) => {
       putVideoCalls(conversationId, { ...current, mine: enabled, unlocked: enabled && current.theirs });
-      const { data, error } = await client.mutation(SetVideoCallsDocument, { conversationId, enabled }).toPromise();
-      if (data) return putVideoCalls(conversationId, data.setVideoCalls);
+      const { data, error } = await client.mutation(SetVideoCallsDocument, { input: { conversationId, enabled } }).toPromise();
+      if (data) return putVideoCalls(conversationId, data.setVideoCalls.videoCalls);
       putVideoCalls(conversationId, current);
       onError(readApiError(error).code);
     },

@@ -107,8 +107,8 @@ export function CallScreen({ callId }: { callId: string }) {
   async function end() {
     done.current = true;
     media.stop();
-    const { data } = await client.mutation(EndCallDocument, { callId }).toPromise();
-    if (data) putCall(data.endCall);
+    const { data } = await client.mutation(EndCallDocument, { input: { callId } }).toPromise();
+    if (data) putCall(data.endCall.call);
   }
 
   // Leaving (back, a swipe, the app closing the screen) ends a call this device takes part in (CHA-120).
@@ -121,9 +121,9 @@ export function CallScreen({ callId }: { callId: string }) {
       const current = latest.current;
       if (done.current || !current || FINAL_STATUSES.has(current.status)) return;
       void client
-        .mutation(EndCallDocument, { callId })
+        .mutation(EndCallDocument, { input: { callId } })
         .toPromise()
-        .then(({ data }) => data && putCall(data.endCall));
+        .then(({ data }) => data && putCall(data.endCall.call));
     };
   }, [callId]);
 
@@ -134,7 +134,7 @@ export function CallScreen({ callId }: { callId: string }) {
       .query(ActiveCallDocument, {}, { requestPolicy: 'network-only' })
       .toPromise()
       .then(({ data }) => {
-        if (data?.activeCall?.id === callId) putCall(data.activeCall);
+        if (data?.activeCall.call?.id === callId) putCall(data.activeCall.call);
         setLoaded(true);
       });
   }, [callId]);
@@ -200,10 +200,10 @@ export function CallScreen({ callId }: { callId: string }) {
     if (!ongoing) return;
     const timer = setInterval(() => {
       void client
-        .mutation(KeepCallAliveDocument, { callId })
+        .mutation(KeepCallAliveDocument, { input: { callId } })
         .toPromise()
         .then(({ data }) => {
-          if (data?.keepCallAlive === false) void end();
+          if (data?.keepCallAlive.ok === false) void end();
         });
     }, KEEP_ALIVE_MS);
     return () => clearInterval(timer);
@@ -226,9 +226,9 @@ export function CallScreen({ callId }: { callId: string }) {
       return void end();
     }
     setAllowed(true);
-    const { data } = await client.mutation(AnswerCallDocument, { callId }).toPromise();
+    const { data } = await client.mutation(AnswerCallDocument, { input: { callId } }).toPromise();
     setAnswering(false);
-    if (data) return putCall(data.answerCall, data.answerCall.join);
+    if (data) return putCall(data.answerCall.call, data.answerCall.call.join);
     setFailed(true);
     void end();
   }
@@ -237,9 +237,9 @@ export function CallScreen({ callId }: { callId: string }) {
     done.current = true;
     Vibration.cancel();
     void client
-      .mutation(DeclineCallDocument, { callId })
+      .mutation(DeclineCallDocument, { input: { callId } })
       .toPromise()
-      .then(({ data }) => data && putCall(data.declineCall));
+      .then(({ data }) => data && putCall(data.declineCall.call));
     close();
   }
 

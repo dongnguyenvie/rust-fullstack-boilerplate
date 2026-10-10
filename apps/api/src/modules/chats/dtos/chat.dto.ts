@@ -1,8 +1,6 @@
-import { Field, ID, InputType, Int, ObjectType } from '@nestjs/graphql';
-import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Max, Min } from 'class-validator';
-import { createCursorOutput } from '@modules/@shared/dtos/cursor-output.factory';
+import { Field, ID, Int, ObjectType } from '@nestjs/graphql';
 import { PublicProfile } from '@modules/profiles/dtos/profile.dto';
-import { CHAT_LIMITS, CHAT_PHOTO_TYPES, CHAT_VOICE_TYPES, MessageKind, MessageStatus } from '../chats.constants';
+import { MessageKind, MessageStatus } from '../chats.constants';
 import { CallLog, VideoCallSettings } from './call.dto';
 
 /** CHA-72, CHA-73: a provider GIF, in search results and on a GIF message. */
@@ -16,13 +14,6 @@ export class Gif {
   @Field(() => Int) width: number;
   @Field(() => Int) height: number;
   @Field() title: string;
-}
-
-@ObjectType()
-export class GifPage {
-  @Field(() => [Gif]) data: Gif[];
-  /** Pass as `offset` for the next page; null at the end. */
-  @Field(() => Int, { nullable: true }) nextOffset: number | null;
 }
 
 @ObjectType()
@@ -77,20 +68,6 @@ export class ChatConversation {
   @Field(() => Date) createdAt: Date;
 }
 
-export const ConversationPage = createCursorOutput(ChatConversation, 'ConversationPage');
-export type ConversationPage = InstanceType<typeof ConversationPage>;
-
-export const MessagePage = createCursorOutput(ChatMessage, 'MessagePage');
-export type MessagePage = InstanceType<typeof MessagePage>;
-
-@ObjectType()
-export class UnreadSummary {
-  /** Open conversations with at least one unread message. */
-  @Field(() => Int) conversations: number;
-  /** Unread messages across open conversations (CHA-20; the client shows `99+`). */
-  @Field(() => Int) messages: number;
-}
-
 @ObjectType()
 export class ConversationReadReceipt {
   @Field(() => ID) conversationId: string;
@@ -99,110 +76,10 @@ export class ConversationReadReceipt {
   @Field(() => Date, { nullable: true }) lastReadAt: Date | null;
 }
 
-@ObjectType()
-export class ChatMediaUpload {
-  /** Pass to `sendMessage` as `photoUploadId` after the PUT succeeds. */
-  @Field(() => ID) uploadId: string;
-  /** Presigned PUT URL; send the same Content-Type and Content-Length. */
-  @Field() uploadUrl: string;
-  @Field(() => Date) expiresAt: Date;
-}
-
-@InputType()
-export class CreateChatPhotoUploadInput {
-  @Field()
-  @IsIn(CHAT_PHOTO_TYPES)
-  contentType: string;
-
-  @Field(() => Int)
-  @IsInt()
-  @Min(1)
-  @Max(CHAT_LIMITS.photoMaxBytes)
-  sizeBytes: number;
-}
-
-@InputType()
-export class CreateChatVoiceUploadInput {
-  @Field()
-  @IsIn(CHAT_VOICE_TYPES)
-  contentType: string;
-
-  @Field(() => Int)
-  @IsInt()
-  @Min(1)
-  @Max(CHAT_LIMITS.voiceMaxBytes)
-  sizeBytes: number;
-}
-
-@InputType()
-export class SendMessageInput {
-  @Field(() => ID)
-  @IsUUID()
-  conversationId: string;
-
-  /** CHA-9: client-generated, the same on every retry. */
-  @Field()
-  @IsString()
-  @Length(1, 64)
-  clientMessageId: string;
-
-  /** Text message; exactly one of `text`, `photoUploadId`, `gifId` and `voiceUploadId`. Length is checked after trimming (CHA-6). */
-  @Field(() => String, { nullable: true })
-  @IsOptional()
-  @IsString()
-  text?: string | null;
-
-  @Field(() => ID, { nullable: true })
-  @IsOptional()
-  @IsUUID()
-  photoUploadId?: string | null;
-
-  /** CHA-73: provider GIF id from `trendingGifs` / `searchGifs`. */
-  @Field(() => String, { nullable: true })
-  @IsOptional()
-  @IsString()
-  @Length(1, 64)
-  gifId?: string | null;
-
-  /** CHA-82: confirmed `createChatVoiceUpload` id. */
-  @Field(() => ID, { nullable: true })
-  @IsOptional()
-  @IsUUID()
-  voiceUploadId?: string | null;
-
-  /** CHA-80: required with `voiceUploadId`. */
-  @Field(() => Int, { nullable: true })
-  @IsOptional()
-  @IsInt()
-  voiceDurationMs?: number | null;
-
-  /** CHA-83: up to 48 samples 0–100; clamped and trimmed by the server. */
-  @Field(() => [Int], { nullable: true })
-  @IsOptional()
-  @IsArray()
-  @ArrayMaxSize(200)
-  @IsInt({ each: true })
-  voiceWaveform?: number[] | null;
-
-  /** CHA-60: "Send anyway" after `CONFIRM_REQUIRED`. */
-  @Field(() => Boolean, { nullable: true })
-  @IsOptional()
-  @IsBoolean()
-  confirmed?: boolean | null;
-}
-
 /** CHA-50: a suggested opener for an empty conversation. */
 @ObjectType()
 export class Icebreaker {
   /** Template key, e.g. `interest.coffee`, `detail.job`, `generic.week`. */
   @Field() key: string;
   @Field() text: string;
-}
-
-/** CHA-19: the other member started or stopped typing. */
-@ObjectType()
-export class TypingEvent {
-  @Field(() => ID) conversationId: string;
-  @Field(() => ID) userId: string;
-  @Field() isTyping: boolean;
 }

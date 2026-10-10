@@ -2,21 +2,21 @@ import { useEffect } from 'react';
 import { AppState } from 'react-native';
 import { useClient, type Client } from 'urql';
 import { onWsReconnect, useSubscriptionEvent } from '@/lib/graphql';
-import { ActiveCallDocument, CallEventsDocument } from '@/graphql';
+import { ActiveCallDocument, CallChangedDocument } from '@/graphql';
 import { openCallScreen, putCall, putVideoCalls } from './calls-store';
 import { reportError } from '@/lib/observability';
 
 /** CHA-118: a call still ringing for me opens the incoming call screen. */
 async function syncActiveCall(client: Client) {
   const { data } = await client.query(ActiveCallDocument, {}, { requestPolicy: 'network-only' }).toPromise();
-  const call = data?.activeCall;
+  const call = data?.activeCall.call;
   if (!call) return;
   putCall(call);
   if (call.status === 'RINGING' && !call.outgoing) openCallScreen(call.id);
 }
 
 /**
- * Realtime for video calls while signed in (CHA-118): one `callEvents` feeds the call
+ * Realtime for video calls while signed in (CHA-118): one `callChanged` feeds the call
  * screen and the switches (CHA-102); `RINGING` for me as callee opens the incoming call
  * screen. App start, a socket reconnect and the foreground read `activeCall`, so a ring
  * missed meanwhile still shows. Mounted once under the tabs, next to `ChatEvents`; renders nothing.
@@ -24,8 +24,8 @@ async function syncActiveCall(client: Client) {
 export function CallEvents() {
   const client = useClient();
 
-  useSubscriptionEvent({ query: CallEventsDocument }, (data) => {
-    const event = data.callEvents;
+  useSubscriptionEvent({ query: CallChangedDocument }, (data) => {
+    const event = data.callChanged;
     if (event.videoCalls) putVideoCalls(event.conversationId, event.videoCalls);
     if (event.call) {
       putCall(event.call);

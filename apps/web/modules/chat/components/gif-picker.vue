@@ -19,24 +19,24 @@ const { locale } = useI18n();
 
 const query = ref('');
 const items = ref<ChatGif[]>([]);
-const nextOffset = ref<number | null>(null);
+const nextCursor = ref<string | null>(null);
 const status = ref<'idle' | 'loading' | 'ready' | 'error'>('idle');
 const loadingMore = ref(false);
 /** Answers to a query the member has since changed are dropped. */
 let requestId = 0;
 
-async function fetchPage(offset: number) {
+async function fetchPage(after: string | null) {
   const search = query.value.trim().slice(0, 50);
   if (!search) {
     const { data, error } = await client.executeQuery<TrendingGifsQuery>({
       query: TrendingGifsDocument,
-      variables: { first: GIF_PAGE, offset },
+      variables: { input: { first: GIF_PAGE, after } },
     });
     return error || !data ? null : data.trendingGifs;
   }
   const { data, error } = await client.executeQuery<SearchGifsQuery>({
     query: SearchGifsDocument,
-    variables: { query: search, first: GIF_PAGE, offset, locale: locale.value === 'vi' ? 'vi' : 'en' },
+    variables: { input: { query: search, first: GIF_PAGE, after, locale: locale.value === 'vi' ? 'vi' : 'en' } },
   });
   return error || !data ? null : data.searchGifs;
 }
@@ -44,27 +44,27 @@ async function fetchPage(offset: number) {
 async function reload() {
   const id = ++requestId;
   status.value = 'loading';
-  const page = await fetchPage(0);
+  const page = await fetchPage(null);
   if (id !== requestId) return;
   if (!page) {
     status.value = 'error';
     return;
   }
   items.value = page.data;
-  nextOffset.value = page.nextOffset ?? null;
+  nextCursor.value = page.pageInfo.hasNextPage ? (page.pageInfo.endCursor ?? null) : null;
   status.value = 'ready';
 }
 
 async function loadMore() {
-  if (nextOffset.value === null || loadingMore.value) return;
+  if (nextCursor.value === null || loadingMore.value) return;
   const id = requestId;
   loadingMore.value = true;
-  const page = await fetchPage(nextOffset.value);
+  const page = await fetchPage(nextCursor.value);
   loadingMore.value = false;
   if (id !== requestId || !page) return;
   const held = new Set(items.value.map((gif) => gif.id));
   items.value = [...items.value, ...page.data.filter((gif) => !held.has(gif.id))];
-  nextOffset.value = page.nextOffset ?? null;
+  nextCursor.value = page.pageInfo.hasNextPage ? (page.pageInfo.endCursor ?? null) : null;
 }
 
 watch(open, (isOpen) => {
@@ -112,7 +112,7 @@ function pick(gif: ChatGif) {
               <img :src="gif.url" alt="" class="size-full object-cover" loading="lazy" />
             </button>
           </div>
-          <div v-if="nextOffset !== null" class="flex justify-center py-2">
+          <div v-if="nextCursor !== null" class="flex justify-center py-2">
             <Button variant="outline" size="sm" class="rounded-full" :disabled="loadingMore" @click="loadMore">
               {{ $t('chat.loadMore') }}
             </Button>

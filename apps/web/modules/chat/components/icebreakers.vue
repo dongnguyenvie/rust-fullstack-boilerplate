@@ -9,9 +9,9 @@ const emit = defineEmits<{ pick: [text: string] }>();
 const { locale } = useI18n();
 const { data } = useQuery({
   query: IcebreakersDocument,
-  variables: computed(() => ({ conversationId: props.conversationId, locale: locale.value === 'vi' ? 'vi' : 'en' })),
+  variables: computed(() => ({ input: { conversationId: props.conversationId, locale: locale.value === 'vi' ? 'vi' : 'en' } })),
 });
-const items = computed(() => data.value?.icebreakers ?? []);
+const items = computed(() => data.value?.icebreakers.icebreakers ?? []);
 </script>
 
 <template>

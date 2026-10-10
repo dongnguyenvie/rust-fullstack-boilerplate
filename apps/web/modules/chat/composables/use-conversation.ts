@@ -116,7 +116,7 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
   function fetchMessages(variables: { before?: string; after?: string; first?: number }) {
     return client.executeQuery<MessagesQuery>({
       query: MessagesDocument,
-      variables: { conversationId, first: MESSAGES_PAGE, ...variables },
+      variables: { input: { conversationId, first: MESSAGES_PAGE, ...variables } },
       cachePolicy: 'network-only',
     });
   }
@@ -140,14 +140,14 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
   async function loadConversation(): Promise<ApiFailure | null> {
     const { data, error } = await client.executeQuery<ConversationQuery>({
       query: ConversationDocument,
-      variables: { conversationId },
+      variables: { input: { conversationId } },
       cachePolicy: 'network-only',
     });
     if (isClosed(error)) close();
     if (!data) return operationFailure(error);
-    conversation.value = data.conversation;
-    inbox.opened.value = data.conversation;
-    const lastRead = data.conversation.otherLastReadMessageId ?? null;
+    conversation.value = data.conversation.conversation;
+    inbox.opened.value = data.conversation.conversation;
+    const lastRead = data.conversation.conversation.otherLastReadMessageId ?? null;
     if (lastRead && isAfter(lastRead, otherLastReadId.value)) otherLastReadId.value = lastRead;
     return null;
   }
@@ -263,8 +263,8 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
       return;
     }
     if (error || !data) return fail(local.clientMessageId, error ? operationFailure(error).code : 'UNKNOWN');
-    upsert([data.sendMessage]);
-    inbox.applyMessage(data.sendMessage);
+    upsert([data.sendMessage.message]);
+    inbox.applyMessage(data.sendMessage.message);
   }
 
   /** What `sendMessage` carries besides the ids, by kind (CHA-5). */
@@ -346,7 +346,7 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
 
   /** CHA-90: resolves to a failure code when it did not work. */
   async function unsend(messageId: string): Promise<string | null> {
-    const { data, error } = await unsendMutation.execute({ messageId });
+    const { data, error } = await unsendMutation.execute({ input: { messageId } });
     if (error) {
       const code = operationFailure(error).code;
       if (code === 'UNSEND_EXPIRED') return code;
@@ -355,8 +355,8 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
       return 'UNSEND_FAILED';
     }
     if (!data) return 'UNSEND_FAILED';
-    upsert([data.unsendMessage]);
-    inbox.applyUnsent(data.unsendMessage);
+    upsert([data.unsendMessage.message]);
+    inbox.applyUnsent(data.unsendMessage.message);
     return null;
   }
 
@@ -396,14 +396,14 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
     if (now - typingSentAt < TYPING_THROTTLE_MS) return;
     typingSentAt = now;
     typingOn = true;
-    void typingMutation.execute({ conversationId, isTyping: true });
+    void typingMutation.execute({ input: { conversationId, isTyping: true } });
   }
 
   function stopTyping() {
     if (!typingOn) return;
     typingOn = false;
     typingSentAt = 0;
-    void typingMutation.execute({ conversationId, isTyping: false });
+    void typingMutation.execute({ input: { conversationId, isTyping: false } });
   }
 
   let typingTimer: ReturnType<typeof setTimeout> | null = null;
@@ -415,7 +415,7 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
   }
 
   const typingSub = useSubscription<TypingChangedSubscription, null>(
-    { query: TypingChangedDocument, variables: { conversationId } },
+    { query: TypingChangedDocument, variables: { input: { conversationId } } },
     ({ data }) => {
       const event = data?.typingChanged;
       if (event && event.userId === conversation.value?.otherUserId) showTyping(event.isTyping);
@@ -429,9 +429,9 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
   let markedUpTo: string | null = null;
 
   const readSub = useSubscription<ConversationReadSubscription, null>(
-    { query: ConversationReadDocument, variables: { conversationId } },
+    { query: ConversationReadDocument, variables: { input: { conversationId } } },
     ({ data }) => {
-      const receipt = data?.conversationRead;
+      const receipt = data?.conversationRead.receipt;
       if (!receipt?.lastReadMessageId) return null;
       if (receipt.userId === conversation.value?.otherUserId) {
         if (isAfter(receipt.lastReadMessageId, otherLastReadId.value)) otherLastReadId.value = receipt.lastReadMessageId;
@@ -455,7 +455,7 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
     const target = newestFromOther.value;
     if (!target || !options.canRead.value || status.value !== 'ready' || !isAfter(target, markedUpTo)) return;
     markedUpTo = target;
-    const { error } = await readMutation.execute({ conversationId, messageId: target });
+    const { error } = await readMutation.execute({ input: { conversationId, messageId: target } });
     if (isClosed(error)) return close();
     if (error) {
       markedUpTo = null;

@@ -1,5 +1,5 @@
 import { Field, ID, Int, ObjectType } from '@nestjs/graphql';
-import { CallEndReason, CallEventType, CallStatus } from '../calls.constants';
+import { CallEndReason, CallStatus } from '../calls.constants';
 
 /** CHA-101: the two video call switches of a conversation. */
 @ObjectType()
@@ -50,14 +50,4 @@ export class CallLog {
   @Field(() => ID) id: string;
   @Field(() => CallStatus) status: CallStatus;
   @Field(() => Int, { nullable: true }) durationS: number | null;
-}
-
-/** CHA-118. `call` is null on `SETTINGS_CHANGED` and when the call is no longer visible. */
-@ObjectType()
-export class CallEvent {
-  @Field(() => CallEventType) type: CallEventType;
-  @Field(() => ID) conversationId: string;
-  @Field(() => Call, { nullable: true }) call: Call | null;
-  /** Set on `SETTINGS_CHANGED`. */
-  @Field(() => VideoCallSettings, { nullable: true }) videoCalls: VideoCallSettings | null;
 }

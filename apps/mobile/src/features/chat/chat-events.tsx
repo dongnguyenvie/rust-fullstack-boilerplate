@@ -25,8 +25,8 @@ export function ChatEvents() {
   const client = useClient();
   const { refresh } = useConversations();
 
-  useSubscriptionEvent({ query: MessageAddedDocument }, (data) => {
-    const message = data.messageAdded;
+  useSubscriptionEvent({ query: MessageAddedDocument, variables: { input: {} } }, (data) => {
+    const message = data.messageAdded.message;
     // First message of a conversation: not listed yet, so the list and the badge come from the API.
     if (!applyMessage(message)) {
       void refresh(true);
@@ -35,8 +35,8 @@ export function ChatEvents() {
     screens.forEach((s) => s.message(message));
   });
   // CHA-92: the placeholder replaces the bubble and, as the last message, the preview. An unread one stops counting (CHA-91).
-  useSubscriptionEvent({ query: MessageUnsentDocument }, (data) => {
-    const message = data.messageUnsent;
+  useSubscriptionEvent({ query: MessageUnsentDocument, variables: { input: {} } }, (data) => {
+    const message = data.messageUnsent.message;
     if (applyUnsent(message)) {
       void refresh(true);
       void loadUnread(client);

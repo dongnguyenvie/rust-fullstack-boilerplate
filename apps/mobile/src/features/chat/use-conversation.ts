@@ -150,8 +150,8 @@ export function useConversation(conversationId: string, onError: (code: string) 
   const client = useClient();
   const focused = useIsFocused();
   const listed = findConversation(conversationId);
-  const [fetched] = useQuery({ query: ConversationDocument, variables: { conversationId }, requestPolicy: 'cache-and-network' });
-  const conversation = fetched.data?.conversation ?? listed;
+  const [fetched] = useQuery({ query: ConversationDocument, variables: { input: { conversationId } }, requestPolicy: 'cache-and-network' });
+  const conversation = fetched.data?.conversation.conversation ?? listed;
   const otherUserId = conversation?.otherUserId;
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -201,7 +201,7 @@ export function useConversation(conversationId: string, onError: (code: string) 
 
   const loadLatest = useCallback(async () => {
     const { data, error } = await client
-      .query(MessagesDocument, { conversationId, first: PAGE_SIZE }, { requestPolicy: 'network-only' })
+      .query(MessagesDocument, { input: { conversationId, first: PAGE_SIZE } }, { requestPolicy: 'network-only' })
       .toPromise();
     if (error) {
       if (!closedCodes(errorCode(error))) setStatus((s) => (s === 'ready' ? s : 'error'));
@@ -222,7 +222,7 @@ export function useConversation(conversationId: string, onError: (code: string) 
     if (!hasOlder || loadingOlder || !oldest) return;
     setLoadingOlder(true);
     const { data, error } = await client
-      .query(MessagesDocument, { conversationId, first: PAGE_SIZE, before: oldest.id }, { requestPolicy: 'network-only' })
+      .query(MessagesDocument, { input: { conversationId, first: PAGE_SIZE, before: oldest.id } }, { requestPolicy: 'network-only' })
       .toPromise();
     setLoadingOlder(false);
     if (error) return void closedCodes(errorCode(error));
@@ -237,7 +237,7 @@ export function useConversation(conversationId: string, onError: (code: string) 
     if (!after) return loadLatest();
     for (let page = 0; page < CATCH_UP_PAGES; page++) {
       const { data, error } = await client
-        .query(MessagesDocument, { conversationId, first: PAGE_SIZE, after }, { requestPolicy: 'network-only' })
+        .query(MessagesDocument, { input: { conversationId, first: PAGE_SIZE, after } }, { requestPolicy: 'network-only' })
         .toPromise();
       if (error) return void closedCodes(errorCode(error));
       if (!data) return;
@@ -276,7 +276,7 @@ export function useConversation(conversationId: string, onError: (code: string) 
   );
 
   // Subscribed only while the app is in front: the server counts it as viewing and skips the push (CHA-16).
-  useSubscriptionEvent({ query: TypingChangedDocument, variables: { conversationId }, pause: closed || !otherUserId || !appActive }, (data) => {
+  useSubscriptionEvent({ query: TypingChangedDocument, variables: { input: { conversationId } }, pause: closed || !otherUserId || !appActive }, (data) => {
     if (data.typingChanged.userId === otherUserId) {
       if (typingTimer.current) clearTimeout(typingTimer.current);
       setOtherTyping(data.typingChanged.isTyping);
@@ -284,9 +284,9 @@ export function useConversation(conversationId: string, onError: (code: string) 
     }
   });
 
-  useSubscriptionEvent({ query: ConversationReadDocument, variables: { conversationId }, pause: closed || !otherUserId }, (data) => {
-    const read = data.conversationRead.lastReadMessageId;
-    if (data.conversationRead.userId === otherUserId && read) setOtherReadId((current) => (current && current >= read ? current : read));
+  useSubscriptionEvent({ query: ConversationReadDocument, variables: { input: { conversationId } }, pause: closed || !otherUserId }, (data) => {
+    const read = data.conversationRead.receipt.lastReadMessageId;
+    if (data.conversationRead.receipt.userId === otherUserId && read) setOtherReadId((current) => (current && current >= read ? current : read));
   });
 
   useEffect(() => {
@@ -312,7 +312,7 @@ export function useConversation(conversationId: string, onError: (code: string) 
     lastMarked.current = newestIncoming;
     markReadLocally(conversationId);
     void client
-      .mutation(MarkConversationReadDocument, { conversationId, messageId: newestIncoming })
+      .mutation(MarkConversationReadDocument, { input: { conversationId, messageId: newestIncoming } })
       .toPromise()
       .then(({ error }) => {
         if (error && !closedCodes(errorCode(error))) lastMarked.current = null;
@@ -322,7 +322,7 @@ export function useConversation(conversationId: string, onError: (code: string) 
   const sendTyping = useCallback(
     (isTyping: boolean) => {
       if (closed) return;
-      void client.mutation(SetTypingDocument, { conversationId, isTyping }).toPromise();
+      void client.mutation(SetTypingDocument, { input: { conversationId, isTyping } }).toPromise();
     },
     [client, conversationId, closed],
   );
@@ -399,8 +399,8 @@ export function useConversation(conversationId: string, onError: (code: string) 
           })
           .toPromise();
         if (!data) throw error ?? new Error('Send failed');
-        receive([data.sendMessage]);
-        applyMessage(data.sendMessage);
+        receive([data.sendMessage.message]);
+        applyMessage(data.sendMessage.message);
       } catch (error) {
         const code = errorCode(error);
         if (closedCodes(code)) return;
@@ -454,10 +454,10 @@ export function useConversation(conversationId: string, onError: (code: string) 
 
   /** CHA-90: unsend my message; the placeholder replaces it here and in the list preview. */
   const unsend = async (messageId: string) => {
-    const { data, error } = await client.mutation(UnsendMessageDocument, { messageId }).toPromise();
+    const { data, error } = await client.mutation(UnsendMessageDocument, { input: { messageId } }).toPromise();
     if (data) {
-      receive([data.unsendMessage]);
-      applyUnsent(data.unsendMessage);
+      receive([data.unsendMessage.message]);
+      applyUnsent(data.unsendMessage.message);
       return;
     }
     const code = errorCode(error);
@@ -500,7 +500,7 @@ export function useConversation(conversationId: string, onError: (code: string) 
       if (Date.now() - (fetchedAt.current.get(message.id) ?? 0) < SIGNED_URL_FRESH_MS) return message.voiceUrl ?? null;
       const newer = list[index - 1];
       const { data } = await client
-        .query(MessagesDocument, { conversationId, first: 1, before: newer?.id }, { requestPolicy: 'network-only' })
+        .query(MessagesDocument, { input: { conversationId, first: 1, before: newer?.id } }, { requestPolicy: 'network-only' })
         .toPromise();
       const fresh = data?.messages.data.find((m) => m.id === message.id);
       if (!fresh) return message.voiceUrl ?? null;

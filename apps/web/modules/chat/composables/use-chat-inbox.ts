@@ -55,7 +55,7 @@ export function useChatInbox() {
     if (!items.value.length) status.value = 'loading';
     const { data, error } = await client.executeQuery<ConversationsQuery>({
       query: ConversationsDocument,
-      variables: { first: CONVERSATIONS_PAGE, after: null },
+      variables: { input: { first: CONVERSATIONS_PAGE, after: null } },
       cachePolicy: 'network-only',
     });
     void loadUnread();
@@ -77,7 +77,7 @@ export function useChatInbox() {
     loadMoreError.value = null;
     const { data, error } = await client.executeQuery<ConversationsQuery>({
       query: ConversationsDocument,
-      variables: { first: CONVERSATIONS_PAGE, after: cursor.value },
+      variables: { input: { first: CONVERSATIONS_PAGE, after: cursor.value } },
       cachePolicy: 'network-only',
     });
     loadingMore.value = false;
@@ -139,7 +139,7 @@ export function useChatInbox() {
 
   /**
    * CHA-101, CHA-102: the video call switches changed (mine from `setVideoCalls`,
-   * either from `callEvents`): the list row and the open conversation follow.
+   * either from `callChanged`): the list row and the open conversation follow.
    */
   function applyVideoCalls(conversationId: string, videoCalls: ChatConversationItem['videoCalls']) {
     if (items.value.some((item) => item.id === conversationId)) {

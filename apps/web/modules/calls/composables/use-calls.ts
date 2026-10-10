@@ -13,7 +13,7 @@ import {
   StartCallDocument,
   type ActiveCallQuery,
   type AnswerCallMutation,
-  type CallEventsSubscription,
+  type CallChangedSubscription,
   type JoinCallMutation,
   type KeepCallAliveMutation,
   type SetVideoCallsMutation,
@@ -26,7 +26,7 @@ import { deviceHeaders } from '~/modules/session/device';
 import { useSessionStore } from '~/modules/session/session-store';
 import { CALL_NOTICE_MS, type CallItem, type CallJoin, type CallNotice, type CallSession } from '../call-types';
 
-type CallEvent = CallEventsSubscription['callEvents'];
+type CallEvent = CallChangedSubscription['callChanged'];
 
 /** The pending "close the call screen" after a notice (CHA-119); one at a time. */
 let closeTimer: ReturnType<typeof setTimeout> | null = null;
@@ -35,7 +35,7 @@ let closeTimer: ReturnType<typeof setTimeout> | null = null;
  * Video calls on this device (CHA-109..120): the call on screen (`session`,
  * shown by `CallsCallView`) and the call ringing for me (`incoming`, shown by
  * `CallsIncomingDialog`). `CallsListener`, mounted once in the app layout,
- * feeds it `callEvents` and `activeCall`; the chat screens start calls and
+ * feeds it `callChanged` and `activeCall`; the chat screens start calls and
  * flip the per-conversation switch (CHA-100) through it. Actions resolve to
  * an i18n key when they fail, for the caller to show.
  */
@@ -82,11 +82,11 @@ export function useCalls() {
     if (session.value && !session.value.notice) return apiFailure('CALL_BUSY');
     const { data, error } = await client.executeMutation<StartCallMutation>({
       query: StartCallDocument,
-      variables: { conversationId },
+      variables: { input: { conversationId } },
     });
     if (error) return operationFailure(error);
     if (!data) return apiFailure('UNKNOWN');
-    const { join, ...call } = data.startCall;
+    const { join, ...call } = data.startCall.call;
     open(call, join ?? null);
     return null;
   }
@@ -98,11 +98,11 @@ export function useCalls() {
     incoming.value = null;
     const { data, error } = await client.executeMutation<AnswerCallMutation>({
       query: AnswerCallDocument,
-      variables: { callId: call.id },
+      variables: { input: { callId: call.id } },
     });
     // Anything but a lost connection means it stopped ringing: `CALL_ENDED` is the client's code for that.
     if (error || !data) return error && operationFailure(error).code === 'NETWORK' ? apiFailure('NETWORK') : apiFailure('CALL_ENDED');
-    const { join, ...answered } = data.answerCall;
+    const { join, ...answered } = data.answerCall.call;
     if (answered.status !== CallStatus.ONGOING || !join) return apiFailure('CALL_ENDED');
     open(answered, join);
     return null;
@@ -112,7 +112,7 @@ export function useCalls() {
     const call = incoming.value;
     if (!call) return;
     incoming.value = null;
-    await client.executeMutation({ query: DeclineCallDocument, variables: { callId: call.id } });
+    await client.executeMutation({ query: DeclineCallDocument, variables: { input: { callId: call.id } } });
   }
 
   /**
@@ -129,7 +129,7 @@ export function useCalls() {
     }
     if (notice) finish(current.call.id, notice);
     else close();
-    await client.executeMutation({ query: EndCallDocument, variables: { callId: current.call.id } });
+    await client.executeMutation({ query: EndCallDocument, variables: { input: { callId: current.call.id } } });
   }
 
   /**
@@ -149,7 +149,7 @@ export function useCalls() {
           ...deviceHeaders(),
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
-        body: JSON.stringify({ query: print(EndCallDocument), variables: { callId: current.call.id } }),
+        body: JSON.stringify({ query: print(EndCallDocument), variables: { input: { callId: current.call.id } } }),
       });
     } catch {
       // Nothing more can be done from an unloading page; the liveness check ends it (CHA-113).
@@ -160,8 +160,8 @@ export function useCalls() {
   async function rejoin(): Promise<CallJoin | null> {
     const current = session.value;
     if (!current) return null;
-    const { data } = await client.executeMutation<JoinCallMutation>({ query: JoinCallDocument, variables: { callId: current.call.id } });
-    const join = data?.joinCall.join ?? null;
+    const { data } = await client.executeMutation<JoinCallMutation>({ query: JoinCallDocument, variables: { input: { callId: current.call.id } } });
+    const join = data?.joinCall.call.join ?? null;
     if (join && session.value?.call.id === current.call.id) session.value = { ...session.value, join };
     return join;
   }
@@ -172,23 +172,23 @@ export function useCalls() {
     if (!current || current.notice) return;
     const { data } = await client.executeMutation<KeepCallAliveMutation>({
       query: KeepCallAliveDocument,
-      variables: { callId: current.call.id },
+      variables: { input: { callId: current.call.id } },
     });
-    if (data?.keepCallAlive === false) finish(current.call.id, 'ended');
+    if (data?.keepCallAlive.ok === false) finish(current.call.id, 'ended');
   }
 
   /** CHA-100: resolves to a failure when it did not work (`VIDEO_CALLS_UNCHANGED` unless the connection was lost). */
   async function setVideoCalls(conversationId: string, enabled: boolean): Promise<ApiFailure | null> {
     const { data, error } = await client.executeMutation<SetVideoCallsMutation>({
       query: SetVideoCallsDocument,
-      variables: { conversationId, enabled },
+      variables: { input: { conversationId, enabled } },
     });
     if (error || !data) return error && operationFailure(error).code === 'NETWORK' ? apiFailure('NETWORK') : apiFailure('VIDEO_CALLS_UNCHANGED');
-    inbox.applyVideoCalls(conversationId, data.setVideoCalls);
+    inbox.applyVideoCalls(conversationId, data.setVideoCalls.videoCalls);
     return null;
   }
 
-  /** CHA-118: one `callEvents` delivery. */
+  /** CHA-118: one `callChanged` delivery. */
   function applyEvent(event: CallEvent) {
     if (event.type === CallEventType.SETTINGS_CHANGED) {
       if (event.videoCalls) inbox.applyVideoCalls(event.conversationId, event.videoCalls);
@@ -233,7 +233,7 @@ export function useCalls() {
       if (failure.code !== 'NETWORK') reportError(error ?? failure, 'calls.sync');
       return;
     }
-    const active = data.activeCall ?? null;
+    const active = data.activeCall.call ?? null;
     const ringing = active && !active.outgoing && active.status === CallStatus.RINGING ? active : null;
     if (incoming.value && incoming.value.id !== ringing?.id) incoming.value = null;
     if (ringing && session.value?.call.id !== ringing.id) incoming.value = ringing;

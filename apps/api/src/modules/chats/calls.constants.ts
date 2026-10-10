@@ -19,7 +19,7 @@ export enum CallEndReason {
   TIME_LIMIT = 'TIME_LIMIT',
 }
 
-/** CHA-118: what `callEvents` delivers. */
+/** CHA-118: what `callChanged` delivers. */
 export enum CallEventType {
   RINGING = 'RINGING',
   ACCEPTED = 'ACCEPTED',

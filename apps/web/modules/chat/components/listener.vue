@@ -20,8 +20,8 @@ import { getSubscriptionClient } from '~/modules/graphql/subscription-client';
 const inbox = useChatInbox();
 const itsAMatch = useItsAMatch();
 
-useSubscription<MessageAddedSubscription, MessageAddedSubscription | null>({ query: MessageAddedDocument }, ({ data }) => {
-  const message = data?.messageAdded;
+useSubscription<MessageAddedSubscription, MessageAddedSubscription | null>({ query: MessageAddedDocument, variables: { input: {} } }, ({ data }) => {
+  const message = data?.messageAdded.message;
   if (message) {
     // A conversation's first message: it joins the list and its match leaves the new-matches strip (CHA-3).
     if (!inbox.applyMessage(message).known) itsAMatch.changed();
@@ -31,8 +31,8 @@ useSubscription<MessageAddedSubscription, MessageAddedSubscription | null>({ que
 });
 
 // CHA-92: the placeholder replaces the message by id, in the list preview and the open conversation.
-useSubscription<MessageUnsentSubscription, MessageUnsentSubscription | null>({ query: MessageUnsentDocument }, ({ data }) => {
-  const message = data?.messageUnsent;
+useSubscription<MessageUnsentSubscription, MessageUnsentSubscription | null>({ query: MessageUnsentDocument, variables: { input: {} } }, ({ data }) => {
+  const message = data?.messageUnsent.message;
   if (message) {
     inbox.applyUnsent(message);
     emitChatEvent({ type: 'unsent', message });

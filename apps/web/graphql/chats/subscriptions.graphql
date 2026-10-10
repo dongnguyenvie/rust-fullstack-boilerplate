@@ -1,5 +1,5 @@
-subscription CallEvents {
-  callEvents {
+subscription CallChanged {
+  callChanged {
     type
     conversationId
     call {
@@ -11,31 +11,37 @@ subscription CallEvents {
   }
 }
 
-subscription MessageAdded {
-  messageAdded {
-    ...ChatMessageFields
+subscription MessageAdded($input: MessageAddedInput!) {
+  messageAdded(input: $input) {
+    message {
+      ...ChatMessageFields
+    }
   }
 }
 
 # CHA-92: the placeholder replaces the message by id, for every conversation.
-subscription MessageUnsent {
-  messageUnsent {
-    ...ChatMessageFields
+subscription MessageUnsent($input: MessageUnsentInput!) {
+  messageUnsent(input: $input) {
+    message {
+      ...ChatMessageFields
+    }
   }
 }
 
-subscription TypingChanged($conversationId: ID!) {
-  typingChanged(conversationId: $conversationId) {
+subscription TypingChanged($input: TypingChangedInput!) {
+  typingChanged(input: $input) {
     conversationId
     userId
     isTyping
   }
 }
 
-subscription ConversationRead($conversationId: ID!) {
-  conversationRead(conversationId: $conversationId) {
-    conversationId
-    userId
-    lastReadMessageId
+subscription ConversationRead($input: ConversationReadInput!) {
+  conversationRead(input: $input) {
+    receipt {
+      conversationId
+      userId
+      lastReadMessageId
+    }
   }
 }

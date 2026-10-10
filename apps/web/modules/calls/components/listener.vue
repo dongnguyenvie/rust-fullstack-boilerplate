@@ -1,21 +1,21 @@
 <script setup lang="ts">
 import { useDebounceFn, useDocumentVisibility, useEventListener } from '@vueuse/core';
 import { useSubscription } from 'villus';
-import { CallEventsDocument, type CallEventsSubscription } from '~/graphql';
+import { CallChangedDocument, type CallChangedSubscription } from '~/graphql';
 import { getSubscriptionClient } from '~/modules/graphql/subscription-client';
 import { CALL_RING_MS } from '../call-types';
 
 /**
  * Video calls for the whole member app (CHA-118), mounted once in the app
- * layout next to `ChatListener`: one `callEvents` subscription, `activeCall`
+ * layout next to `ChatListener`: one `callChanged` subscription, `activeCall`
  * read on mount, after a reconnect and when the tab comes back, the incoming
  * call dialog over any `/app` page and the call screen. The web has no push,
  * so this is how a call reaches it.
  */
 const calls = useCalls();
 
-useSubscription<CallEventsSubscription, null>({ query: CallEventsDocument }, ({ data }) => {
-  if (data?.callEvents) calls.applyEvent(data.callEvents);
+useSubscription<CallChangedSubscription, null>({ query: CallChangedDocument }, ({ data }) => {
+  if (data?.callChanged) calls.applyEvent(data.callChanged);
   return null;
 });
 
