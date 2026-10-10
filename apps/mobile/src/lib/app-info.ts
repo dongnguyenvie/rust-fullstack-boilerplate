@@ -3,7 +3,7 @@ import * as Application from 'expo-application';
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 
-/** ENG-133: the one place that reads the installed app's version, build and platform. */
+/** ENG-154: the one place that reads the installed app's version, build and platform. */
 
 /** Store version the server compares against `minVersion` / `recommendedVersion` (APP-24). */
 export const appVersion = Application.nativeApplicationVersion ?? Constants.expoConfig?.version ?? '0.0.0';

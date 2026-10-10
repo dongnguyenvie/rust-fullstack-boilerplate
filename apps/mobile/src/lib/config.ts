@@ -1,5 +1,5 @@
 /**
- * ENG-133: the only reader of `process.env` in the app (Expo inlines `EXPO_PUBLIC_*` at bundle
+ * ENG-154: the only reader of `process.env` in the app (Expo inlines `EXPO_PUBLIC_*` at bundle
  * time, and only for a literal `process.env.EXPO_PUBLIC_X`). `.env.example` lists exactly these.
  * `app.config.ts` runs in Node at build time and reads its own copy of the native-plugin ids.
  */

@@ -1,6 +1,6 @@
 import i18n from 'i18next';
 
-/** ENG-133: the date shapes the app shows; every one is rendered in the app language. */
+/** ENG-153: the date shapes the app shows; every one is rendered in the app language. */
 const DATE_STYLES = {
   /** "1 Nov 2026" */
   short: { day: 'numeric', month: 'short', year: 'numeric' },
