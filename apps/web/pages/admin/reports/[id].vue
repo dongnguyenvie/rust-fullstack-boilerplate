@@ -12,6 +12,7 @@ import { useAdminReport } from '~/modules/admin-queues/composables/use-admin-rep
 import { useQueueClaim } from '~/modules/admin-queues/composables/use-queue-claim';
 import { nextOpenReportId } from '~/modules/admin-queues/composables/use-report-queue';
 import { useQueueAge } from '~/modules/admin-queues/queue-format';
+import { parseEnum } from '~/utils/parse-enum';
 
 /**
  * Report case (admin.md Screens, MOD-14, ADM-28): reporter and target, reasons,
@@ -31,9 +32,7 @@ const { formatDateTime, formatEnum } = useAdminFormat();
 const age = useQueueAge();
 
 const id = computed(() => String(route.params.id));
-const reasonFilter = computed(() =>
-  Object.values(ReportReason).includes(route.query.reason as ReportReason) ? (route.query.reason as ReportReason) : null,
-);
+const reasonFilter = computed(() => parseEnum(route.query.reason, ReportReason));
 const { report, loading, error } = useAdminReport(id);
 
 const isOpen = computed(() => report.value?.status === ReportStatus.OPEN || report.value?.status === ReportStatus.IN_REVIEW);
@@ -44,9 +43,10 @@ useHead({ title: () => t('admin.queues.report.detailTitle', { id: id.value.slice
 
 const targetName = computed(() => report.value?.targetFirstName ?? t('admin.detail.noName'));
 const decidable = computed(() => isOpen.value && canResolve.value && !claim.heldBy.value);
+const targetStatus = computed(() => parseEnum(report.value?.targetStatus, MemberStatus));
 const actions = computed(() =>
-  report.value
-    ? availableActions(report.value.targetStatus as MemberStatus)
+  targetStatus.value
+    ? availableActions(targetStatus.value)
         .filter((action) => action !== ModerationActionType.RESTORE)
         .filter((action) => can(ACTION_PERMISSION[action]))
     : [],

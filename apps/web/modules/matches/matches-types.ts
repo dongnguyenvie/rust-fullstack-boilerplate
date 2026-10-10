@@ -1,3 +1,4 @@
+import { HOUR_MS, MATCH_WINDOW } from '@repo/core';
 import { ROUTES } from '~/config/routes';
 import type { MatchFieldsFragment, MatchProfileFieldsFragment } from '~/graphql';
 import type { ProfileCardData } from '~/modules/profile-card/profile-card-types';
@@ -23,11 +24,6 @@ export function likesCountLabel(count: number): string {
   return count > 99 ? '99+' : String(count);
 }
 
-const HOUR_MS = 60 * 60 * 1000;
-/** MAT-60: a new match expires 48 hours after it was made. */
-export const MATCH_WINDOW_MS = 48 * HOUR_MS;
-/** MAT-64: one extend adds 24 hours. */
-export const MATCH_EXTEND_MS = 24 * HOUR_MS;
 /** MAT-67: under 6 hours left the name gives way to "Expires soon". */
 export const EXPIRES_SOON_MS = 6 * HOUR_MS;
 
@@ -50,7 +46,7 @@ export function matchExpiry(
   if (!match.expiresAt || match.lastMessage) return null;
   const expiresAt = new Date(match.expiresAt).getTime();
   const span = expiresAt - new Date(match.createdAt).getTime();
-  const total = span > MATCH_WINDOW_MS ? MATCH_WINDOW_MS + MATCH_EXTEND_MS : MATCH_WINDOW_MS;
+  const total = span > MATCH_WINDOW.durationMs ? MATCH_WINDOW.durationMs + MATCH_WINDOW.extendMs : MATCH_WINDOW.durationMs;
   const leftMs = Math.max(0, expiresAt - now);
   return { leftMs, fraction: Math.min(1, leftMs / total), soon: leftMs < EXPIRES_SOON_MS };
 }

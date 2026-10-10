@@ -1,5 +1,6 @@
+import { MESSAGE_LIMITS } from '@repo/core';
 import { ignoreError } from '~/modules/analytics/report-error';
-import { VOICE_MAX_MS, VOICE_MIN_MS, VOICE_WAVEFORM_SAMPLES, type VoiceNote } from '../chat-types';
+import type { VoiceNote } from '../chat-types';
 
 /** How often the analyser is read while recording. */
 const METER_INTERVAL_MS = 100;
@@ -24,7 +25,7 @@ function baseType(mimeType: string): string {
 /** CHA-83: at most 48 values 0–100, the loudest of each slice, scaled so the peak is full height. */
 function toWaveform(levels: number[]): number[] {
   if (!levels.length) return [];
-  const count = Math.min(VOICE_WAVEFORM_SAMPLES, levels.length);
+  const count = Math.min(MESSAGE_LIMITS.voiceWaveformSamples, levels.length);
   const buckets: number[] = [];
   for (let index = 0; index < count; index += 1) {
     const start = Math.floor((index * levels.length) / count);
@@ -122,7 +123,7 @@ export function useVoiceRecorder(options: { onAutoStop: (note: VoiceNote | null)
     startedAt = Date.now();
     elapsedMs.value = 0;
     recording.value = true;
-    stopTimer = setTimeout(() => void finish().then(options.onAutoStop), VOICE_MAX_MS);
+    stopTimer = setTimeout(() => void finish().then(options.onAutoStop), MESSAGE_LIMITS.voiceMaxMs);
     return null;
   }
 
@@ -130,14 +131,14 @@ export function useVoiceRecorder(options: { onAutoStop: (note: VoiceNote | null)
   function finish(): Promise<VoiceNote | null> {
     const active = recorder;
     if (!active || !recording.value) return Promise.resolve(null);
-    const durationMs = Math.min(Date.now() - startedAt, VOICE_MAX_MS);
+    const durationMs = Math.min(Date.now() - startedAt, MESSAGE_LIMITS.voiceMaxMs);
     const waveform = toWaveform(levels);
     const contentType = baseType(active.mimeType || pickMimeType() || 'audio/webm');
     return new Promise((resolve) => {
       active.onstop = () => {
         const blob = new Blob(chunks, { type: contentType });
         chunks = [];
-        resolve(durationMs < VOICE_MIN_MS || !blob.size ? null : { blob, contentType, durationMs, waveform });
+        resolve(durationMs < MESSAGE_LIMITS.voiceMinMs || !blob.size ? null : { blob, contentType, durationMs, waveform });
       };
       active.stop();
       release();

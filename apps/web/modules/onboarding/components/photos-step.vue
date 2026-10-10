@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import { PHOTO_LIMITS } from '@repo/core';
 import { useMyPhotos } from '~/modules/photos/composables/use-my-photos';
-import { PHOTOS_MIN } from '~/modules/photos/photo-limits';
 import type { OnboardingState } from '../composables/use-onboarding';
 
 const props = defineProps<{ state: OnboardingState }>();
@@ -14,7 +14,7 @@ onMounted(() => photos.load());
   <div class="flex flex-col gap-4">
     <PhotosPhotoGrid :state="photos" />
     <p class="text-sm text-muted-foreground">
-      {{ $t('onboarding.photos.count', { count: photos.usableCount.value, min: PHOTOS_MIN }) }}
+      {{ $t('onboarding.photos.count', { count: photos.usableCount.value, min: PHOTO_LIMITS.min }) }}
     </p>
     <Button
       variant="primary"

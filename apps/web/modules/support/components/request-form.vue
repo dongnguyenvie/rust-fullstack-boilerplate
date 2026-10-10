@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { SUPPORT_SCREENSHOT_MAX_BYTES } from '@repo/core';
 import { useMounted } from '@vueuse/core';
 import { CheckCircle2, ImagePlus, X } from 'lucide-vue-next';
 import {
@@ -21,7 +22,6 @@ const MESSAGE_MIN = 10;
 const MESSAGE_MAX = 2000;
 // APP-20b: what the API takes for SUPPORT_SCREENSHOT (HEIC is left out: browsers cannot preview it).
 const SCREENSHOT_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
-const SCREENSHOT_MAX_BYTES = 5 * 1024 * 1024;
 
 const { locale } = useI18n();
 const session = useSessionStore();
@@ -67,7 +67,7 @@ function setScreenshot(file: File | null) {
     errorCode.value = 'SCREENSHOT_TYPE';
     return;
   }
-  if (file.size > SCREENSHOT_MAX_BYTES) {
+  if (file.size > SUPPORT_SCREENSHOT_MAX_BYTES) {
     errorCode.value = 'SCREENSHOT_TOO_LARGE';
     return;
   }
@@ -115,7 +115,8 @@ async function uploadScreenshot(file: File, headers: Record<string, string>): Pr
 async function submit() {
   touched.value = true;
   errorCode.value = null;
-  if (invalid.value || submitting.value) return;
+  const chosen = category.value;
+  if (invalid.value || !chosen || submitting.value) return;
 
   submitting.value = true;
   try {
@@ -131,7 +132,7 @@ async function submit() {
       SubmitSupportRequestDocument,
       {
         input: {
-          category: category.value as SupportCategory,
+          category: chosen,
           message: message.value.trim(),
           email: signedIn.value ? undefined : email.value.trim(),
           locale: locale.value,

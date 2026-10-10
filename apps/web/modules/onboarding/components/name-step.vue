@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import { FIRST_NAME_MAX, FIRST_NAME_PATTERN } from '@repo/core';
 import type { OnboardingState } from '../composables/use-onboarding';
-import { FIRST_NAME_MAX, FIRST_NAME_PATTERN } from '../onboarding-steps';
 
 const props = defineProps<{ state: OnboardingState }>();
 

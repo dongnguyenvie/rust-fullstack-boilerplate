@@ -7,23 +7,15 @@ export type ChatGif = ChatGifFieldsFragment;
 /** CHA-23: page sizes, mirrored from the API's chats.constants.ts. */
 export const CONVERSATIONS_PAGE = 30;
 export const MESSAGES_PAGE = 50;
-/** CHA-6. */
-export const TEXT_MAX = 1000;
 /** CHA-19: one `setTyping(true)` per 3 s; the server drops it after 5 s, the client a little later. */
 export const TYPING_THROTTLE_MS = 3000;
 export const TYPING_SHOW_MS = 6000;
 /** CHA-7: what the web uploads — JPEG, longest side ≤ 1600 px. */
 export const CHAT_PHOTO_TYPE = 'image/jpeg';
 export const CHAT_PHOTO_MAX_SIDE_PX = 1600;
-export const CHAT_PHOTO_MAX_BYTES = 10 * 1024 * 1024;
 /** CHA-72: GIFs per picker page; CHA-75: search debounce. */
 export const GIF_PAGE = 24;
 export const GIF_SEARCH_DEBOUNCE_MS = 400;
-/** CHA-80, CHA-81, CHA-83: voice note limits. */
-export const VOICE_MIN_MS = 1000;
-export const VOICE_MAX_MS = 60_000;
-export const VOICE_MAX_BYTES = 2 * 1024 * 1024;
-export const VOICE_WAVEFORM_SAMPLES = 48;
 /** Photo and voice URLs are signed for 5 minutes (CHA-82); older than this, ask for a fresh one first. */
 export const SIGNED_URL_FRESH_MS = 4 * 60 * 1000;
 

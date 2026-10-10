@@ -1,9 +1,9 @@
 <script setup lang="ts">
+import { PHOTO_LIMITS } from '@repo/core';
 import { ImagePlus, X } from 'lucide-vue-next';
 import { PhotoModerationStatus } from '~/graphql';
 import { useErrorMessage } from '~/modules/graphql/use-error-message';
 import type { useMyPhotos } from '../composables/use-my-photos';
-import { PHOTOS_MAX } from '../photo-limits';
 
 /**
  * The 3 × 3 photo grid: photos in position order (the first is the main
@@ -20,7 +20,7 @@ const dragFrom = ref<number | null>(null);
 
 const photos = computed(() => props.state.photos.value);
 const uploads = computed(() => props.state.uploads.value);
-const emptySlots = computed(() => Math.max(0, PHOTOS_MAX - photos.value.length - uploads.value.length));
+const emptySlots = computed(() => Math.max(0, PHOTO_LIMITS.max - photos.value.length - uploads.value.length));
 const errorMessage = computed(() => photoError(props.state.lastError.value));
 
 function pickFiles() {

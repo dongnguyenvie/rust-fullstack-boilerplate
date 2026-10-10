@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { MESSAGE_LIMITS } from '@repo/core';
 import { ImagePlus, Mic, SendHorizontal, X } from 'lucide-vue-next';
-import { TEXT_MAX, VOICE_MIN_MS, type ChatGif, type VoiceNote } from '../chat-types';
+import type { ChatGif, VoiceNote } from '../chat-types';
 
 /**
  * The message box (WEB-62): `Enter` sends, `Shift+Enter` breaks the line
@@ -29,7 +30,7 @@ const fileInput = ref<HTMLInputElement | null>(null);
 const box = ref<HTMLTextAreaElement | null>(null);
 
 const length = computed(() => text.value.trim().length);
-const tooLong = computed(() => length.value > TEXT_MAX);
+const tooLong = computed(() => length.value > MESSAGE_LIMITS.textMax);
 const canSend = computed(() => !props.disabled && length.value > 0 && !tooLong.value);
 
 function submit() {
@@ -44,7 +45,7 @@ async function startRecording() {
 }
 
 async function stopRecording() {
-  const short = recorder.elapsedMs.value < VOICE_MIN_MS;
+  const short = recorder.elapsedMs.value < MESSAGE_LIMITS.voiceMinMs;
   const note = await recorder.finish();
   if (!note && short) pushAlert(t('chat.voice.tooShort'), { status: 'info' });
   deliverVoice(note);
@@ -138,8 +139,8 @@ defineExpose({ focus: () => box.value?.focus() });
         @blur="emit('idle')"
         @paste="onPaste"
       />
-      <span v-if="length > TEXT_MAX - 100" class="px-4 pt-1 text-right text-xs" :class="tooLong ? 'text-destructive' : 'text-muted-foreground'">
-        {{ $t('chat.composer.counter', { count: length, max: TEXT_MAX }) }}
+      <span v-if="length > MESSAGE_LIMITS.textMax - 100" class="px-4 pt-1 text-right text-xs" :class="tooLong ? 'text-destructive' : 'text-muted-foreground'">
+        {{ $t('chat.composer.counter', { count: length, max: MESSAGE_LIMITS.textMax }) }}
       </span>
     </div>
     <Button

@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import { REPORT_DETAILS_MAX } from '@repo/core';
 import { CircleCheck } from 'lucide-vue-next';
 import { useMutation } from 'villus';
 import { ReportReason, ReportUserDocument } from '~/graphql';
 import { operationFailure } from '~/modules/graphql/graphql-errors';
 import { useErrorMessage } from '~/modules/graphql/use-error-message';
-import { REPORT_DETAILS_MAX, REPORT_REASONS, type SafetyTarget } from '../safety-types';
+import { REPORT_REASONS, type SafetyTarget } from '../safety-types';
 
 /**
  * SAF-9..17: reason → optional note (required for "Something else") →

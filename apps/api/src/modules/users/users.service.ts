@@ -2,7 +2,7 @@ import { isPhoneUserEmail } from '@modules/auth/utils/email.util';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { ageOn, dateOnlyFromDate, dateOnlyToDate, Gender, Locale, MAX_MEMBER_AGE, isTimeZone, MemberStatus, MIN_MEMBER_AGE, OnboardingStep, UserErrorCode, PhotoModerationStatus } from '@repo/core';
+import { ageOn, dateOnlyFromDate, dateOnlyToDate, FIRST_NAME_MAX, FIRST_NAME_PATTERN, Gender, Locale, MAX_MEMBER_AGE, isTimeZone, MemberStatus, MIN_MEMBER_AGE, OnboardingStep, UserErrorCode, PhotoModerationStatus } from '@repo/core';
 import type { User } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { ConsentService } from '@modules/auth/services/consent.service';
@@ -13,7 +13,7 @@ import { Me, OnboardingStatus } from './dtos/me.dto';
 import { UpdateLocationInput, UpdateOnboardingInput } from './dtos/onboarding.input';
 import { AccountDeletionService } from './services/account-deletion.service';
 import { UnderageBlockService } from './services/underage-block.service';
-import { FIRST_NAME_MAX, FIRST_NAME_PATTERN, LOCATION_THROTTLE_BYPASS_KM } from './users.constants';
+import { LOCATION_THROTTLE_BYPASS_KM } from './users.constants';
 import { USER_EVENTS, type UserLifecycleEvent } from './users.events';
 
 /** Default for `USERS_LOCATION_MIN_INTERVAL_S` (PRO-10: at most once per 15 min). */

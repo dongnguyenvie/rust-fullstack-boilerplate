@@ -1,18 +1,18 @@
 <script setup lang="ts">
+import { ageOn, isValidDateOnly, MAX_MEMBER_AGE } from '@repo/core';
 import type { OnboardingState } from '../composables/use-onboarding';
-import { AGE_MAX, ageOn } from '../onboarding-steps';
 
 const props = defineProps<{ state: OnboardingState }>();
 
 const birthday = ref<string>(props.state.me.value?.birthday ?? '');
 const invalid = ref(false);
 const confirming = ref(false);
-const age = computed(() => (birthday.value ? ageOn(birthday.value) : null));
+const age = computed(() => (isValidDateOnly(birthday.value) ? ageOn(birthday.value) : null));
 const today = new Date().toISOString().slice(0, 10);
 
 /** PRO-4: the client shows the age and the member confirms before anything is saved. */
 function review() {
-  invalid.value = age.value === null || age.value < 0 || age.value > AGE_MAX;
+  invalid.value = age.value === null || age.value < 0 || age.value > MAX_MEMBER_AGE;
   if (!invalid.value) confirming.value = true;
 }
 

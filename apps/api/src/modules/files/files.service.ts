@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { DELETABLE_FILE_STATUSES, FileErrorCode, FileFeatureType, FileStatus, PROFILE_VIDEO_LIMITS, DAY_MS } from '@repo/core';
+import { DELETABLE_FILE_STATUSES, FileErrorCode, FileFeatureType, FileStatus, PROFILE_VIDEO_LIMITS, DAY_MS, PHOTO_LIMITS, SUPPORT_SCREENSHOT_MAX_BYTES } from '@repo/core';
 import { PrismaService } from '../@core/prisma/prisma.service';
 import { S3Service } from '../@core/s3/s3.service';
 import { storageKeys } from '../@core/s3/storage-keys';
@@ -23,7 +23,7 @@ const PRIVATE_FEATURES: string[] = [
 ];
 
 /** APP-15: support screenshots are smaller than the 10 MB photo cap. */
-const MAX_BYTES: Partial<Record<string, number>> = { [FileFeatureType.SUPPORT_SCREENSHOT]: 5 * 1024 * 1024 };
+const MAX_BYTES: Partial<Record<string, number>> = { [FileFeatureType.SUPPORT_SCREENSHOT]: SUPPORT_SCREENSHOT_MAX_BYTES };
 
 /** CFS pending → client PUT → confirm flow, scoped to the uploading user. */
 @Injectable()
@@ -35,7 +35,7 @@ export class FilesService {
 
   async createPresignedUpload(input: CreatePresignedUploadInput, userId: string) {
     const isPhoto = PHOTO_FEATURES.includes(input.featureType);
-    const maxBytes = MAX_BYTES[input.featureType] ?? 10 * 1024 * 1024;
+    const maxBytes = MAX_BYTES[input.featureType] ?? PHOTO_LIMITS.maxBytes;
     if (
       isPhoto &&
       (!PHOTO_TYPES.includes(input.contentType) || input.fileSize > maxBytes)

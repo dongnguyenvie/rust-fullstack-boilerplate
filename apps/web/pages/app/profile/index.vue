@@ -1,9 +1,9 @@
 <script setup lang="ts">
+import { PHOTO_LIMITS } from '@repo/core';
 import { Eye, Settings } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
 import { useErrorMessage } from '~/modules/graphql/use-error-message';
 import { useMyPhotos } from '~/modules/photos/composables/use-my-photos';
-import { PHOTOS_MIN } from '~/modules/photos/photo-limits';
 import { useProfileEditor } from '~/modules/profile/composables/use-profile-editor';
 
 definePageMeta({ layout: 'app', wide: true });
@@ -82,7 +82,7 @@ onBeforeRouteLeave(() => {
         <ProfileVerificationStatus />
         <SharedFormError
           v-if="!photos.hasMinimum.value && !photos.loading.value"
-          :message="$t('profile.photosBelowMinimum', { min: PHOTOS_MIN })"
+          :message="$t('profile.photosBelowMinimum', { min: PHOTO_LIMITS.min })"
         />
         <p v-if="editor.profile.value?.paused" class="rounded-lg bg-muted p-3 text-sm">
           {{ $t('profile.pausedNote') }}

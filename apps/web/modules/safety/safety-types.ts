@@ -12,9 +12,6 @@ export const REPORT_REASONS = [
   ReportReason.OTHER,
 ] as const;
 
-/** Max length of the free-text note; required for `OTHER`. */
-export const REPORT_DETAILS_MAX = 500;
-
 /** Who the block or report is about, and where it was started (SAF-9). */
 export interface SafetyTarget {
   userId: string;

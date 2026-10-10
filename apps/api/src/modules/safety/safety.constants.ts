@@ -1,4 +1,5 @@
 import { registerEnumType } from '@nestjs/graphql';
+import { REPORT_DETAILS_MAX } from '@repo/core';
 
 /** safety.md "Reasons". Stored upper-case; the clients map them to the EN / VI labels. */
 export enum ReportReason {
@@ -106,7 +107,7 @@ export const SAFETY_RULES = {
   reportMergeDays: 30,
   /** SAF-12: messages copied into the evidence snapshot. */
   evidenceMessages: 50,
-  detailsMax: 500,
+  detailsMax: REPORT_DETAILS_MAX,
   /** SAF-13 / MAT-34: how far back Past matches goes. */
   pastContactDays: 180,
   pastContactsMax: 100,

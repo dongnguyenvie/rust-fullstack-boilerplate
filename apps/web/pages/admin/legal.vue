@@ -30,7 +30,12 @@ const VERSION_PATTERN = /^[A-Za-z0-9._-]{1,32}$/;
 
 const today = () => new Date().toISOString().slice(0, 10);
 
-const draft = reactive({ type: LegalDocumentType.TERMS as LegalDocumentType, locale: LegalLocale.EN as LegalLocale, version: today(), content: '' });
+const draft = reactive<{ type: LegalDocumentType; locale: LegalLocale; version: string; content: string }>({
+  type: LegalDocumentType.TERMS,
+  locale: LegalLocale.EN,
+  version: today(),
+  content: '',
+});
 
 const versionInvalid = computed(() => !VERSION_PATTERN.test(draft.version.trim()));
 const canPublish = computed(() => !versionInvalid.value && draft.content.trim().length > 0 && !publishing.value);

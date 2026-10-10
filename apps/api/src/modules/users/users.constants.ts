@@ -1,9 +1,5 @@
 import { registerEnumType } from '@nestjs/graphql';
 
-/** PRO-3: Unicode letters (Vietnamese diacritics included), combining marks, spaces, `-` and `'`. */
-export const FIRST_NAME_PATTERN = /^[\p{L}\p{M}][\p{L}\p{M} '-]*$/u;
-export const FIRST_NAME_MAX = 30;
-
 /** P1.2 / ACC-74: how long an identity that failed the 18+ check stays blocked. */
 export const UNDERAGE_BLOCK_DAYS = 365;
 

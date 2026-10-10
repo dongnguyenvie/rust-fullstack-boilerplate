@@ -1,3 +1,4 @@
+import { MESSAGE_LIMITS } from '@repo/core';
 import { getActiveClient, useMutation, useSubscription, type Client, type CombinedError } from 'villus';
 import {
   ConversationDocument,
@@ -24,7 +25,6 @@ import {
   CLOSED_CODES,
   MESSAGES_PAGE,
   SIGNED_URL_FRESH_MS,
-  TEXT_MAX,
   TYPING_SHOW_MS,
   TYPING_THROTTLE_MS,
   isAfter,
@@ -310,7 +310,7 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
   /** CHA-6: 1–1000 characters after trimming; returns false when the text is not sendable. */
   function sendText(raw: string): boolean {
     const text = raw.trim();
-    if (!text || text.length > TEXT_MAX || status.value !== 'ready') return false;
+    if (!text || text.length > MESSAGE_LIMITS.textMax || status.value !== 'ready') return false;
     stopTyping();
     enqueue({ kind: MessageKind.TEXT, text });
     return true;

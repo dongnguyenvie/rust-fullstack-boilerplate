@@ -1,4 +1,5 @@
 import { registerEnumType } from '@nestjs/graphql';
+import { APPEAL_MESSAGE } from '@repo/core';
 import { registerEnumAlias } from '@modules/@shared/enums/register-enum-alias';
 import { ReportResolution, ReportStatus, SafetyPriority } from '../safety/safety.constants';
 
@@ -148,8 +149,8 @@ export const MODERATION_RULES = {
   imageUrlTtlS: 10 * 60,
   pageSizeMax: 100,
   /** MOD-82: appeal message length. */
-  appealMessageMin: 20,
-  appealMessageMax: 2000,
+  appealMessageMin: APPEAL_MESSAGE.min,
+  appealMessageMax: APPEAL_MESSAGE.max,
   /** MOD-81: appeal token lifetime. */
   appealTokenTtlS: 30 * 60,
   /** MOD-82: submissions per IP per window. */

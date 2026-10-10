@@ -1,4 +1,4 @@
-import { HOUR_MS } from '@repo/core';
+import { HOUR_MS, MATCH_WINDOW } from '@repo/core';
 
 export enum MatchEndedReason {
   UNMATCH = 'unmatch',
@@ -26,8 +26,8 @@ export const LIKES_YOU_BLUR_SIGMA = 8;
 
 /** MAT-60..65: expiring matches. */
 export const MATCH_EXPIRY = {
-  windowMs: 48 * HOUR_MS,
-  extendMs: 24 * HOUR_MS,
+  windowMs: MATCH_WINDOW.durationMs,
+  extendMs: MATCH_WINDOW.extendMs,
   /** MAT-65: the reminder push goes out this long before `expires_at`. */
   reminderLeadMs: 3 * HOUR_MS,
   /** MAT-62: the backstop sweep ends at most this many due matches per run. */

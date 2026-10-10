@@ -4,6 +4,7 @@ import { SupportCategory, SupportRequestStatus } from '~/graphql';
 import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
 import { useAdminFormat } from '~/modules/admin/admin-format';
 import { useSupportRequests, type SupportRequestRow } from '~/modules/admin-config/composables/use-support-requests';
+import { parseEnum } from '~/utils/parse-enum';
 
 /** Support inbox (APP-19, APP-20, ADM-32, `support:read`): safety first, then longest waiting; status and category filters. */
 definePageMeta({ layout: 'admin' });
@@ -18,11 +19,11 @@ useHead({ title: () => t('admin.support.title') });
 const ALL = 'all';
 const status = computed({
   get: () => filters.status ?? ALL,
-  set: (value: string) => (filters.status = value === ALL ? null : (value as SupportRequestStatus)),
+  set: (value: string) => (filters.status = parseEnum(value, SupportRequestStatus)),
 });
 const category = computed({
   get: () => filters.category ?? ALL,
-  set: (value: string) => (filters.category = value === ALL ? null : (value as SupportCategory)),
+  set: (value: string) => (filters.category = parseEnum(value, SupportCategory)),
 });
 
 watch(() => [filters.status, filters.category], () => void search());

@@ -56,10 +56,18 @@ export const PROFILE_LIMITS = {
   heightMaxCm: 220,
 } as const;
 
-/** PRO-20: a profile holds 2–9 photos. */
+/** PRO-3: first name length after trimming, and the characters it may contain. */
+export const FIRST_NAME_MAX = 30;
+/** Unicode letters (Vietnamese diacritics included), combining marks, spaces, `-` and `'`. */
+export const FIRST_NAME_PATTERN = /^[\p{L}\p{M}][\p{L}\p{M} '-]*$/u;
+
+/** PRO-20: a profile holds 2–9 photos. PRO-21: accepted upload types, size and smallest side. */
 export const PHOTO_LIMITS = {
   min: 2,
   max: 9,
+  contentTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/heic'],
+  maxBytes: 10 * 1024 * 1024,
+  minSidePx: 320,
 } as const;
 
 /**

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { EMAIL_MAX_LENGTH } from '@repo/core';
 import { useMutation } from 'villus';
 import { RequestEmailOtpDocument } from '~/graphql';
 import { apiFailure, operationFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
@@ -10,7 +11,6 @@ const emit = defineEmits<{ sent: [challenge: EmailChallenge] }>();
 
 /** Same bounds as the API (ACC-1); the API stays the judge of RFC 5322. */
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const EMAIL_MAX = 254;
 
 const { locale } = useI18n();
 const email = ref(props.initialEmail ?? '');
@@ -20,7 +20,7 @@ const { execute, isFetching } = useMutation(RequestEmailOtpDocument);
 
 async function submit() {
   const value = email.value.trim().toLowerCase();
-  if (!EMAIL_PATTERN.test(value) || value.length > EMAIL_MAX) {
+  if (!EMAIL_PATTERN.test(value) || value.length > EMAIL_MAX_LENGTH) {
     failure.value = apiFailure('INVALID_EMAIL');
     return;
   }

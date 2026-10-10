@@ -1,4 +1,5 @@
-import { CHAT_PHOTO_MAX_BYTES, CHAT_PHOTO_MAX_SIDE_PX, CHAT_PHOTO_TYPE } from './chat-types';
+import { MESSAGE_LIMITS } from '@repo/core';
+import { CHAT_PHOTO_MAX_SIDE_PX, CHAT_PHOTO_TYPE } from './chat-types';
 
 const JPEG_QUALITY = 0.85;
 
@@ -16,7 +17,7 @@ export class ChatPhotoError extends Error {
  */
 export async function resizeChatPhoto(file: File): Promise<Blob> {
   if (!file.type.startsWith('image/')) throw new ChatPhotoError('PHOTO_UNSUPPORTED');
-  if (file.size > CHAT_PHOTO_MAX_BYTES) throw new ChatPhotoError('PHOTO_TOO_LARGE');
+  if (file.size > MESSAGE_LIMITS.photoMaxBytes) throw new ChatPhotoError('PHOTO_TOO_LARGE');
   let bitmap: ImageBitmap;
   try {
     bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });

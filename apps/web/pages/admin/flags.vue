@@ -7,6 +7,7 @@ import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
 import { useAdminPermissions } from '~/modules/admin/admin-permissions';
 import { useFlagQueue, type FlagQueueRow } from '~/modules/admin-queues/composables/use-flag-queue';
 import { useQueueAge } from '~/modules/admin-queues/queue-format';
+import { parseEnum } from '~/utils/parse-enum';
 
 /**
  * Flags queue (admin.md Screens, MOD-39, ADM-33): unresolved automatic flags,
@@ -26,13 +27,11 @@ useHead({ title: () => t('admin.queues.flags.title') });
 
 const ALL = 'all';
 const TYPES = Object.values(UserFlagType);
-const initial = typeof route.query.type === 'string' && (TYPES as string[]).includes(route.query.type) ? (route.query.type as UserFlagType) : null;
-
-const { type, rows, loading, busy, error, pages, reload, goTo, dismiss } = useFlagQueue(initial);
+const { type, rows, loading, busy, error, pages, reload, goTo, dismiss } = useFlagQueue(parseEnum(route.query.type, UserFlagType));
 
 const typeTab = computed({
   get: () => type.value ?? ALL,
-  set: (value: string) => (type.value = value === ALL ? null : (value as UserFlagType)),
+  set: (value: string) => (type.value = parseEnum(value, UserFlagType)),
 });
 
 watch(type, () => {

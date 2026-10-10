@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { MESSAGE_LIMITS } from '@repo/core';
 import { Pause, Play } from 'lucide-vue-next';
 import { ignoreError } from '~/modules/analytics/report-error';
-import { SIGNED_URL_FRESH_MS, VOICE_WAVEFORM_SAMPLES } from '../chat-types';
+import { SIGNED_URL_FRESH_MS } from '../chat-types';
 import { claimPlayback, releasePlayback } from '../voice-playback';
 
 /**
@@ -28,7 +29,7 @@ const progress = computed(() => (totalMs.value ? Math.min(1, positionMs.value / 
 const remaining = computed(() => formatDuration(playing.value || positionMs.value ? totalMs.value - positionMs.value : totalMs.value, { round: 'up' }));
 
 /** No samples (scrubbed or not metered): flat bars. */
-const bars = computed(() => (props.waveform.length ? props.waveform : Array.from({ length: VOICE_WAVEFORM_SAMPLES }, () => 20)));
+const bars = computed(() => (props.waveform.length ? props.waveform : Array.from({ length: MESSAGE_LIMITS.voiceWaveformSamples }, () => 20)));
 
 function tick() {
   if (!audio) return;

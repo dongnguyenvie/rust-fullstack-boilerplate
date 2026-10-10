@@ -11,3 +11,6 @@ export const OTP = {
   /** Codes requested per IP per rolling hour. */
   perIpPerHour: 30,
 } as const;
+
+/** RFC 5321 cap on an email address, checked by the API on every email input. */
+export const EMAIL_MAX_LENGTH = 254;

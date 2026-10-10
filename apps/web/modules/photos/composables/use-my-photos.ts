@@ -1,3 +1,4 @@
+import { PHOTO_LIMITS } from '@repo/core';
 import type { CombinedError } from 'villus';
 import { useMutation, useQuery } from 'villus';
 import {
@@ -10,7 +11,7 @@ import {
   type MyPhotoFragment,
 } from '~/graphql';
 import { operationFailure } from '~/modules/graphql/graphql-errors';
-import { PHOTO_INPUT_TYPES, PHOTO_MAX_BYTES, PHOTO_UPLOAD_TYPE, PHOTOS_MAX, PHOTOS_MIN } from '../photo-limits';
+import { PHOTO_UPLOAD_TYPE } from '../photo-limits';
 import { putWithProgress } from '../put-with-progress';
 import { PhotoFileError, resizeImage } from '../resize-image';
 
@@ -51,8 +52,8 @@ export function useMyPhotos() {
   );
   const activeUploads = computed(() => uploads.value.filter((upload) => !upload.errorCode).length);
   /** Rejected photos keep their slot (PRO-29), as do uploads in flight. */
-  const freeSlots = computed(() => Math.max(0, PHOTOS_MAX - photos.value.length - activeUploads.value));
-  const hasMinimum = computed(() => usableCount.value >= PHOTOS_MIN);
+  const freeSlots = computed(() => Math.max(0, PHOTO_LIMITS.max - photos.value.length - activeUploads.value));
+  const hasMinimum = computed(() => usableCount.value >= PHOTO_LIMITS.min);
   const busy = computed(() => activeUploads.value > 0);
 
   async function load(): Promise<boolean> {
@@ -77,11 +78,11 @@ export function useMyPhotos() {
 
   async function uploadOne(file: File, key: string) {
     try {
-      if (!(PHOTO_INPUT_TYPES as readonly string[]).includes(file.type) && !file.type.startsWith('image/')) {
+      if (!(PHOTO_LIMITS.contentTypes as readonly string[]).includes(file.type) && !file.type.startsWith('image/')) {
         throw new PhotoFileError('PHOTO_UNREADABLE');
       }
       const image = await resizeImage(file);
-      if (image.blob.size > PHOTO_MAX_BYTES) throw new PhotoFileError('PHOTO_TOO_LARGE');
+      if (image.blob.size > PHOTO_LIMITS.maxBytes) throw new PhotoFileError('PHOTO_TOO_LARGE');
 
       const created = await create.execute({ input: { contentType: PHOTO_UPLOAD_TYPE, sizeBytes: image.blob.size } });
       if (created.error || !created.data) throw new Error(firstCode(created.error));

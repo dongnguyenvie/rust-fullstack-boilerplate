@@ -5,7 +5,7 @@ export const PHOTOS_MIN = PHOTO_LIMITS.min;
 export const PHOTOS_MAX = PHOTO_LIMITS.max;
 
 /** PRO-21: accepted upload types and size. */
-export const PHOTO_CONTENT_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic'] as const;
-export const PHOTO_MAX_BYTES = 10 * 1024 * 1024;
-export const PHOTO_MIN_SIDE_PX = 320;
+export const PHOTO_CONTENT_TYPES = PHOTO_LIMITS.contentTypes;
+export const PHOTO_MAX_BYTES = PHOTO_LIMITS.maxBytes;
+export const PHOTO_MIN_SIDE_PX = PHOTO_LIMITS.minSidePx;
 

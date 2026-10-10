@@ -1,4 +1,5 @@
 import { registerEnumType } from '@nestjs/graphql';
+import { MESSAGE_LIMITS } from '@repo/core';
 import { RATE_LIMITS } from '../safety/safety.constants';
 
 /** CHA-5: one type per message. */
@@ -26,8 +27,8 @@ registerEnumType(MessageStatus, { name: 'MessageStatus', description: 'Delivery 
 /** CHA-6, CHA-7, CHA-23; the CHA-30..32 rate limits live with the other hard caps in safety's `RATE_LIMITS`. */
 export const CHAT_LIMITS = {
   ...RATE_LIMITS.messages,
-  textMax: 1000,
-  photoMaxBytes: 10 * 1024 * 1024,
+  textMax: MESSAGE_LIMITS.textMax,
+  photoMaxBytes: MESSAGE_LIMITS.photoMaxBytes,
   conversationsPageSize: 30,
   messagesPageSize: 50,
   pageSizeMax: 100,
@@ -49,13 +50,11 @@ export const CHAT_LIMITS = {
   gifQueryMax: 50,
   gifCacheTtlS: 10 * 60,
   gifSearchesPerMinute: 60,
-  /** CHA-80: server tolerance around the 60 s cap. */
-  voiceMinMs: 500,
-  voiceMaxMs: 61_000,
-  /** CHA-81. */
-  voiceMaxBytes: 2 * 1024 * 1024,
-  /** CHA-83. */
-  voiceWaveformSamples: 48,
+  /** CHA-80: server tolerance around the apps' 1–60 s. */
+  voiceMinMs: MESSAGE_LIMITS.voiceMinMs - 500,
+  voiceMaxMs: MESSAGE_LIMITS.voiceMaxMs + 1000,
+  voiceMaxBytes: MESSAGE_LIMITS.voiceMaxBytes,
+  voiceWaveformSamples: MESSAGE_LIMITS.voiceWaveformSamples,
   /** CHA-84. */
   voicePerHour: 10,
   /** CHA-90: 15 minutes. */

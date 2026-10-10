@@ -7,6 +7,7 @@ import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
 import { useReportQueue, type ReportQueueRow } from '~/modules/admin-queues/composables/use-report-queue';
 import { openReportCount, statusCount, useQueueAge } from '~/modules/admin-queues/queue-format';
 import { badgeCell, badgeListCell } from '~/utils/ag-grid';
+import { parseEnum } from '~/utils/parse-enum';
 
 /**
  * Report queue (admin.md Screens, MOD-31, ADM-28): the API's order (auto-hidden
@@ -26,22 +27,21 @@ useHead({ title: () => t('admin.queues.report.title') });
 const OPEN = 'open';
 const ALL = 'all';
 const STATUS_TABS = [OPEN, ReportStatus.ACTIONED, ReportStatus.DISMISSED] as const;
-
-const fromQuery = <T extends string>(value: unknown, allowed: readonly T[]): T | null =>
-  typeof value === 'string' && (allowed as readonly string[]).includes(value) ? (value as T) : null;
+/** The tabs after Open; Open itself is `status: null`. */
+const CLOSED_STATUSES = [ReportStatus.ACTIONED, ReportStatus.DISMISSED];
 
 const { filters, rows, counts, loading, busy, error, pages, search, goTo } = useReportQueue({
-  status: fromQuery(route.query.status, [ReportStatus.ACTIONED, ReportStatus.DISMISSED]),
-  reason: fromQuery(route.query.reason, Object.values(ReportReason)),
+  status: parseEnum(route.query.status, CLOSED_STATUSES),
+  reason: parseEnum(route.query.reason, ReportReason),
 });
 
 const statusTab = computed({
   get: () => filters.status ?? OPEN,
-  set: (value: string) => (filters.status = value === OPEN ? null : (value as ReportStatus)),
+  set: (value: string) => (filters.status = parseEnum(value, CLOSED_STATUSES)),
 });
 const reason = computed({
   get: () => filters.reason ?? ALL,
-  set: (value: string) => (filters.reason = value === ALL ? null : (value as ReportReason)),
+  set: (value: string) => (filters.reason = parseEnum(value, ReportReason)),
 });
 
 function tabCount(tab: (typeof STATUS_TABS)[number]) {

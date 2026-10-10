@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { EntitlementStatus, SubscriptionStore } from '@repo/core';
+import { EntitlementStatus, SubscriptionStore } from '~/graphql';
 import { useErrorMessage } from '~/modules/graphql/use-error-message';
 import { useMySubscription } from '../composables/use-my-subscription';
 import { useRedeemPromo } from '../composables/use-redeem-promo';

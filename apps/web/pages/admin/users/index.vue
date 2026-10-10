@@ -9,6 +9,7 @@ import { useAdminFormat } from '~/modules/admin/admin-format';
 import { MEMBER_STATUS_BADGE, MEMBER_STATUSES } from '~/modules/admin/admin-status';
 import { useAdminUsers, type AdminUserRow } from '~/modules/admin/composables/use-admin-users';
 import { badgeCell, badgeListCell } from '~/utils/ag-grid';
+import { parseEnum } from '~/utils/parse-enum';
 
 /** Member search (ADM-8..10): id, email, first name, Google/Apple subject or report id; status, tier and flag filters. */
 definePageMeta({ layout: 'admin' });
@@ -24,11 +25,11 @@ useHead({ title: () => t('admin.users.title') });
 const ALL = 'all';
 const status = computed({
   get: () => filters.status ?? ALL,
-  set: (value: string) => (filters.status = value === ALL ? null : (value as MemberStatus)),
+  set: (value: string) => (filters.status = parseEnum(value, MemberStatus)),
 });
 const tier = computed({
   get: () => filters.tier ?? ALL,
-  set: (value: string) => (filters.tier = value === ALL ? null : (value as SubscriptionTier)),
+  set: (value: string) => (filters.tier = parseEnum(value, SubscriptionTier)),
 });
 
 const searchSoon = useDebounceFn(search, 350);

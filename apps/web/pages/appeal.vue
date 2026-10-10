@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { APPEAL_MESSAGE } from '@repo/core';
 import { useMutation } from 'villus';
 import { ROUTES } from '~/config/routes';
 import { SubmitBanAppealDocument } from '~/graphql';
@@ -15,9 +16,6 @@ import { useSessionStore } from '~/modules/session/session-store';
  */
 definePageMeta({ layout: 'auth' });
 
-/** MOD-82: the API's bounds for the appeal message. */
-const MESSAGE_MIN = 20;
-const MESSAGE_MAX = 2000;
 /** Sanction reason keys with a label (admin's SANCTION_REASONS); anything else reads "Other". */
 const REASONS = [
   'fake_profile',
@@ -70,7 +68,7 @@ async function send() {
   const appealToken = pendingAppeal.value?.appealToken;
   if (!appealToken || submit.isFetching.value) return;
   errorCode.value = null;
-  if (message.value.trim().length < MESSAGE_MIN) {
+  if (message.value.trim().length < APPEAL_MESSAGE.min) {
     errorCode.value = 'MESSAGE_LENGTH';
     return;
   }
@@ -122,12 +120,12 @@ async function send() {
             id="appeal-message"
             v-model="message"
             rows="6"
-            :maxlength="MESSAGE_MAX"
-            :placeholder="$t('auth.appeal.placeholder', { min: MESSAGE_MIN })"
+            :maxlength="APPEAL_MESSAGE.max"
+            :placeholder="$t('auth.appeal.placeholder', { min: APPEAL_MESSAGE.min })"
             :aria-invalid="!!errorCode"
           />
-          <span class="self-end text-xs text-muted-foreground">{{ message.length }} / {{ MESSAGE_MAX }}</span>
-          <SharedFormError v-if="errorCode" :message="errorMessage(errorCode, { min: MESSAGE_MIN })" />
+          <span class="self-end text-xs text-muted-foreground">{{ message.length }} / {{ APPEAL_MESSAGE.max }}</span>
+          <SharedFormError v-if="errorCode" :message="errorMessage(errorCode, { min: APPEAL_MESSAGE.min })" />
           <Button type="submit" variant="primary" size="lg" :disabled="submit.isFetching.value">
             {{ submit.isFetching.value ? $t('auth.appeal.sending') : $t('auth.appeal.submit') }}
           </Button>

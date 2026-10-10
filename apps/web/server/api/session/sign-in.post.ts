@@ -1,5 +1,5 @@
 import type { TypedDocumentNode } from '@graphql-typed-document-node/core';
-import { createError, defineEventHandler, readBody } from 'h3';
+import { createError, defineEventHandler, readBody, type H3Event } from 'h3';
 import {
   SessionSignInAppleDocument,
   SessionSignInEmailOtpDocument,
@@ -11,15 +11,13 @@ import {
 import { callApi, issueSession, type ApiAuthPayload } from '~/modules/session/server/session-api';
 import { SIGN_IN_METHODS, type SignInMethod, type SignInRequest } from '~/modules/session/session-types';
 
-/** The API mutation behind a sign-in method: its typed document and how to read the `AuthPayload` out of the result. */
-interface SignInOperation {
-  document: TypedDocumentNode<unknown, { input: Record<string, unknown> }>;
-  pick: (result: never) => ApiAuthPayload;
-}
+/** The API mutation behind a sign-in method: runs its typed document and reads the `AuthPayload` out of the result. */
+type SignInOperation = (event: H3Event, input: Record<string, unknown>) => Promise<ApiAuthPayload>;
 
 /** `pick` is typed against the document's result, so renaming a mutation or its output in the API breaks the typecheck. */
-function operation<R, V>(document: TypedDocumentNode<R, V>, pick: (result: R) => ApiAuthPayload): SignInOperation {
-  return { document: document as unknown as SignInOperation['document'], pick: pick as SignInOperation['pick'] };
+function operation<R, V extends { input: unknown }>(document: TypedDocumentNode<R, V>, pick: (result: R) => ApiAuthPayload): SignInOperation {
+  // The body's `input` is untrusted JSON; the API validates it against the mutation's input type.
+  return async (event, input) => pick(await callApi(event, useRuntimeConfig(event), document, { input } as V));
 }
 
 /** Sign-in methods and the API mutation each one maps to (ACC-10, ACC-13, ACC-103, ACC-150). */
@@ -44,7 +42,5 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: 'Invalid sign-in request' });
   }
 
-  const signIn = SIGN_IN_OPERATIONS[body.method];
-  const result = await callApi(event, useRuntimeConfig(event), signIn.document, { input: body.input });
-  return issueSession(event, signIn.pick(result as never));
+  return issueSession(event, await SIGN_IN_OPERATIONS[body.method](event, body.input));
 });

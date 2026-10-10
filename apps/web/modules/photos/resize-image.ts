@@ -1,4 +1,5 @@
-import { PHOTO_JPEG_QUALITY, PHOTO_MAX_SIDE_PX, PHOTO_MIN_SIDE_PX, PHOTO_UPLOAD_TYPE } from './photo-limits';
+import { PHOTO_LIMITS } from '@repo/core';
+import { PHOTO_JPEG_QUALITY, PHOTO_MAX_SIDE_PX, PHOTO_UPLOAD_TYPE } from './photo-limits';
 
 export interface ResizedImage {
   blob: Blob;
@@ -29,8 +30,8 @@ export async function resizeImage(file: File): Promise<ResizedImage> {
   try {
     const long = Math.max(bitmap.width, bitmap.height);
     const short = Math.min(bitmap.width, bitmap.height);
-    if (short < PHOTO_MIN_SIDE_PX) throw new PhotoFileError('PHOTO_TOO_SMALL');
-    const scale = Math.min(1, Math.max(PHOTO_MAX_SIDE_PX / long, PHOTO_MIN_SIDE_PX / short));
+    if (short < PHOTO_LIMITS.minSidePx) throw new PhotoFileError('PHOTO_TOO_SMALL');
+    const scale = Math.min(1, Math.max(PHOTO_MAX_SIDE_PX / long, PHOTO_LIMITS.minSidePx / short));
     const width = Math.round(bitmap.width * scale);
     const height = Math.round(bitmap.height * scale);
 
