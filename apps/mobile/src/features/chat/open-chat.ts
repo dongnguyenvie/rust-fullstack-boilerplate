@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useCallback } from 'react';
 import { useClient } from 'urql';
-import { MatchQuery } from '@/features/matches';
+import { MatchDocument } from '@/graphql';
 import { routes } from '@/lib/routes';
 
 /**
@@ -15,7 +15,7 @@ export function useOpenMatchChat() {
     async (matchId: string, known?: string | null, how: 'push' | 'replace' = 'push') => {
       let conversationId = known ?? null;
       if (!conversationId) {
-        const { data } = await client.query(MatchQuery, { id: matchId }, { requestPolicy: 'network-only' }).toPromise();
+        const { data } = await client.query(MatchDocument, { id: matchId }, { requestPolicy: 'network-only' }).toPromise();
         conversationId = data?.match.conversationId ?? null;
       }
       if (!conversationId) return void router.navigate(routes.chats);

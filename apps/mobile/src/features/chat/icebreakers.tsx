@@ -2,13 +2,13 @@ import { View, Pressable } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from 'urql';
 import { Text } from '@/components/ui/text';
-import { IcebreakersQuery } from './chat.graphql';
+import { IcebreakersDocument } from '@/graphql';
 
 /** CHA-50: three suggested openers in an empty conversation; a tap fills the composer. */
 export function Icebreakers({ conversationId, onPick }: { conversationId: string; onPick: (text: string) => void }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language === 'vi' ? 'vi' : 'en';
-  const [{ data }] = useQuery({ query: IcebreakersQuery, variables: { conversationId, locale } });
+  const [{ data }] = useQuery({ query: IcebreakersDocument, variables: { conversationId, locale } });
   const items = data?.icebreakers ?? [];
   if (!items.length) return null;
   return (

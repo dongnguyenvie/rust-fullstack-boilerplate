@@ -2,13 +2,13 @@ import { useEffect } from 'react';
 import { AppState } from 'react-native';
 import { useClient, type Client } from 'urql';
 import { onWsReconnect, useSubscriptionEvent } from '@/lib/graphql';
-import { ActiveCallQuery, CallEventsSubscription } from './calls.graphql';
+import { ActiveCallDocument, CallEventsDocument } from '@/graphql';
 import { openCallScreen, putCall, putVideoCalls } from './calls-store';
 import { reportError } from '@/lib/observability';
 
 /** CHA-118: a call still ringing for me opens the incoming call screen. */
 async function syncActiveCall(client: Client) {
-  const { data } = await client.query(ActiveCallQuery, {}, { requestPolicy: 'network-only' }).toPromise();
+  const { data } = await client.query(ActiveCallDocument, {}, { requestPolicy: 'network-only' }).toPromise();
   const call = data?.activeCall;
   if (!call) return;
   putCall(call);
@@ -24,7 +24,7 @@ async function syncActiveCall(client: Client) {
 export function CallEvents() {
   const client = useClient();
 
-  useSubscriptionEvent({ query: CallEventsSubscription }, (data) => {
+  useSubscriptionEvent({ query: CallEventsDocument }, (data) => {
     const event = data.callEvents;
     if (event.videoCalls) putVideoCalls(event.conversationId, event.videoCalls);
     if (event.call) {

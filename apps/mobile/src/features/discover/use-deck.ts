@@ -1,14 +1,15 @@
 import { Image } from 'expo-image';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useClient } from 'urql';
+import { SwipeAction } from '@repo/core';
 import { fail, ok, readApiError, type ApiError, type Result } from '@/lib/graphql';
-import type { SwipeAction, SwipeMutation as SwipeMutationResult } from '@/graphql/graphql';
-import { DiscoveryDeckQuery, ExploreDeckQuery, RewindMutation, SwipeLimitsQuery, SwipeMutation } from './discover.graphql';
+import { DiscoveryDeckDocument, ExploreDeckDocument, RewindDocument, SwipeDocument, SwipeLimitsDocument } from '@/graphql';
+import type { SwipeMutation } from '@/graphql';
 import type { DeckCard, SwipeLimits } from './types';
 
 export type Direction = 'left' | 'right' | 'up';
 /** DIS-28 / MAT-10: the "It's a match" payload. */
-export type SwipeMatch = NonNullable<SwipeMutationResult['swipe']['match']>;
+export type SwipeMatch = NonNullable<SwipeMutation['swipe']['match']>;
 
 /** Discover error: an API code plus `resetsAt` for the limit codes (DIS-31, DIS-41). */
 export type DeckError = ApiError & { resetsAt?: string };
@@ -16,7 +17,7 @@ export type DeckError = ApiError & { resetsAt?: string };
 /** Deck screen states besides "showing cards". */
 export type DeckStatus = 'loading' | 'ready' | 'exhausted' | 'paused' | 'locationRequired' | 'error';
 
-export const ACTION: Record<Direction, SwipeAction> = { right: 'LIKE', left: 'PASS', up: 'SUPER_LIKE' };
+export const ACTION: Record<Direction, SwipeAction> = { right: SwipeAction.LIKE, left: SwipeAction.PASS, up: SwipeAction.SUPER_LIKE };
 const DIRECTION: Record<SwipeAction, Direction> = { LIKE: 'right', PASS: 'left', SUPER_LIKE: 'up' };
 
 const PAGE_SIZE = 10;
@@ -63,7 +64,7 @@ export function useDeck({ onMatch, onLimit, onFailed, theme }: Options) {
   callbacks.current = { onMatch, onLimit, onFailed };
 
   const refreshLimits = useCallback(async () => {
-    const { data } = await client.query(SwipeLimitsQuery, {}, { requestPolicy: 'network-only' }).toPromise();
+    const { data } = await client.query(SwipeLimitsDocument, {}, { requestPolicy: 'network-only' }).toPromise();
     if (data) setLimits(data.swipeLimits);
   }, [client]);
 
@@ -81,10 +82,10 @@ export function useDeck({ onMatch, onLimit, onFailed, theme }: Options) {
         const vars = { first: PAGE_SIZE, after: cursor.current };
         const { data, error: failure } = theme
           ? await client
-              .query(ExploreDeckQuery, { ...vars, theme }, { requestPolicy: 'network-only' })
+              .query(ExploreDeckDocument, { ...vars, theme }, { requestPolicy: 'network-only' })
               .toPromise()
               .then((r) => ({ data: r.data ? { discoveryDeck: r.data.exploreDeck } : undefined, error: r.error }))
-          : await client.query(DiscoveryDeckQuery, vars, { requestPolicy: 'network-only' }).toPromise();
+          : await client.query(DiscoveryDeckDocument, vars, { requestPolicy: 'network-only' }).toPromise();
         if (gen !== generation.current) return;
         if (!data) {
           const err = readApiError<DeckError>(failure);
@@ -151,9 +152,9 @@ export function useDeck({ onMatch, onLimit, onFailed, theme }: Options) {
       // Optimistic allowance, corrected by the response's `limits`.
       setLimits((l) => {
         if (!l) return l;
-        if (action === 'LIKE' && l.likesRemaining != null) return { ...l, likesRemaining: Math.max(0, l.likesRemaining - 1) };
+        if (action === SwipeAction.LIKE && l.likesRemaining != null) return { ...l, likesRemaining: Math.max(0, l.likesRemaining - 1) };
         // SUB-45: the plan allowance goes first, then the purchased balance.
-        if (action === 'SUPER_LIKE' && l.superLikesRemaining != null) {
+        if (action === SwipeAction.SUPER_LIKE && l.superLikesRemaining != null) {
           return l.superLikesRemaining > 0
             ? { ...l, superLikesRemaining: l.superLikesRemaining - 1 }
             : { ...l, superLikesBalance: Math.max(0, l.superLikesBalance - 1) };
@@ -162,7 +163,7 @@ export function useDeck({ onMatch, onLimit, onFailed, theme }: Options) {
       });
 
       const run = client
-        .mutation(SwipeMutation, { targetId: card.userId, action })
+        .mutation(SwipeDocument, { targetId: card.userId, action })
         .toPromise()
         .then(({ data, error: failure }) => {
           if (data) {
@@ -197,7 +198,7 @@ export function useDeck({ onMatch, onLimit, onFailed, theme }: Options) {
     setRewinding(true);
     try {
       await Promise.allSettled([...pending.current]);
-      const { data, error: failure } = await client.mutation(RewindMutation, {}).toPromise();
+      const { data, error: failure } = await client.mutation(RewindDocument, {}).toPromise();
       if (!data) {
         void refreshLimits();
         return fail(readApiError<DeckError>(failure));

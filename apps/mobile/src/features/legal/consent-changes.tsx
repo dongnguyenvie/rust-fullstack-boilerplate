@@ -6,7 +6,7 @@ import { Text } from '@/components/ui/text';
 import { useThemeColors } from '@/lib/theme';
 import { openLegal, type LegalDocument } from './documents';
 import { formatDate } from '@/lib/format-date';
-import { LegalVersionsQuery } from './legal.graphql';
+import { LegalDocumentVersionsDocument } from '@/graphql';
 
 const ROWS: { document: LegalDocument; type: 'TERMS' | 'PRIVACY' }[] = [
   { document: 'terms', type: 'TERMS' },
@@ -17,7 +17,7 @@ const ROWS: { document: LegalDocument; type: 'TERMS' | 'PRIVACY' }[] = [
 export function ConsentChanges() {
   const colors = useThemeColors();
   const { t } = useTranslation();
-  const [{ data }] = useQuery({ query: LegalVersionsQuery, requestPolicy: 'network-only' });
+  const [{ data }] = useQuery({ query: LegalDocumentVersionsDocument, requestPolicy: 'network-only' });
 
   return (
     <View className="rounded-lg border border-border bg-card px-4 py-1">

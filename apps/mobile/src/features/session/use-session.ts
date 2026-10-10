@@ -1,6 +1,6 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { useClient, type Client } from 'urql';
-import { SignOutMutation } from './session.graphql';
+import { SignOutDocument } from '@/graphql';
 import { sessionStore, type SessionPayload } from './session-store';
 import { reportError } from '@/lib/observability';
 
@@ -28,7 +28,7 @@ export function useSession() {
   // ACC-37: revoke the session on the API first; local state is cleared even when that fails (offline).
   const signOut = useCallback(async () => {
     await Promise.all([...signOutHooks].map((hook) => hook(client).catch((e) => reportError(e, 'session.signOutHook'))));
-    await client.mutation(SignOutMutation, {}).toPromise().catch((e) => reportError(e, 'session.signOut'));
+    await client.mutation(SignOutDocument, {}).toPromise().catch((e) => reportError(e, 'session.signOut'));
     await sessionStore.clear();
   }, [client]);
   return { status, member, needsConsent, signIn, signOut };

@@ -2,17 +2,18 @@ import { ageOn } from '@repo/core';
 import { useState } from 'react';
 import { useClient, useQuery, type CombinedError } from 'urql';
 import { fail, ok, readApiError, type ApiError, type Result } from '@/lib/graphql';
-import type { UpdateDiscoverySettingsInput, UpdateProfileInput } from '@/graphql/graphql';
-import type { CardProfile } from '@/features/profile-card';
 import {
-  MyCardPreviewQuery,
-  MyDiscoverySettingsQuery,
-  MyProfileQuery,
-  PauseProfileMutation,
-  ResumeProfileMutation,
-  UpdateDiscoverySettingsMutation,
-  UpdateProfileMutation,
-} from './profile.graphql';
+  MyCardPreviewDocument,
+  MyDiscoverySettingsDocument,
+  MyProfileDocument,
+  PauseProfileDocument,
+  ResumeProfileDocument,
+  UpdateDiscoverySettingsDocument,
+  UpdateProfileDocument,
+} from '@/graphql';
+import type { UpdateDiscoverySettingsInput, UpdateProfileInput } from '@/graphql';
+import { useMe } from '@/features/onboarding';
+import type { CardProfile } from '@/features/profile-card';
 import type { DiscoverySettings } from './types';
 
 /** API error with the `field` the profile rules report (PRO-38a, PRO-74). */
@@ -29,19 +30,24 @@ export function ageFromBirthday(birthday: string | null | undefined): number | n
 
 /** `me` basics and the profile fields (PRO-30..36), plus pause state. */
 export function useMyProfile() {
-  const [{ data, fetching, error }, refetch] = useQuery({ query: MyProfileQuery, requestPolicy: 'cache-and-network' });
+  const me = useMe();
+  const [{ data, fetching, error }, refetch] = useQuery({ query: MyProfileDocument, requestPolicy: 'cache-and-network' });
+  const failed = error ?? me.error;
   return {
-    me: data?.me ?? null,
+    me: me.me,
     profile: data?.myProfile ?? null,
-    loading: fetching && !data,
-    error: data ? null : error ? toError(error) : null,
-    retry: () => refetch({ requestPolicy: 'network-only' }),
+    loading: (fetching && !data) || (me.fetching && !me.me),
+    error: data && me.me ? null : failed ? toError(failed) : null,
+    retry: () => {
+      me.refetch({ requestPolicy: 'network-only' });
+      refetch({ requestPolicy: 'network-only' });
+    },
   };
 }
 
 /** PRO-40: my card as the deck renders it (approved photos, gender only when shown, 1 km). */
 export function useCardPreview() {
-  const [{ data, fetching, error }, refetch] = useQuery({ query: MyCardPreviewQuery, requestPolicy: 'network-only' });
+  const [{ data, fetching, error }, refetch] = useQuery({ query: MyCardPreviewDocument, requestPolicy: 'network-only' });
   const card: CardProfile | null = data?.myCardPreview ?? null;
   return {
     card,
@@ -58,7 +64,7 @@ export function useUpdateProfile() {
   async function save(input: UpdateProfileInput): Promise<ProfileResult> {
     setSaving(true);
     try {
-      const { data, error } = await client.mutation(UpdateProfileMutation, { input }).toPromise();
+      const { data, error } = await client.mutation(UpdateProfileDocument, { input }).toPromise();
       return data ? ok() : fail(toError(error));
     } finally {
       setSaving(false);
@@ -75,8 +81,8 @@ export function usePauseProfile() {
     setPending(true);
     try {
       const { data, error } = paused
-        ? await client.mutation(PauseProfileMutation, {}).toPromise()
-        : await client.mutation(ResumeProfileMutation, {}).toPromise();
+        ? await client.mutation(PauseProfileDocument, {}).toPromise()
+        : await client.mutation(ResumeProfileDocument, {}).toPromise();
       return data ? ok() : fail(toError(error));
     } finally {
       setPending(false);
@@ -89,12 +95,12 @@ export function usePauseProfile() {
 /** PRO-50..56: read and save the discovery settings; each committed change is saved at once. */
 export function useDiscoverySettings() {
   const client = useClient();
-  const [{ data, fetching, error }, refetch] = useQuery({ query: MyDiscoverySettingsQuery, requestPolicy: 'cache-and-network' });
+  const [{ data, fetching, error }, refetch] = useQuery({ query: MyDiscoverySettingsDocument, requestPolicy: 'cache-and-network' });
   const [saving, setSaving] = useState(false);
   async function save(input: UpdateDiscoverySettingsInput): Promise<ProfileResult> {
     setSaving(true);
     try {
-      const result = await client.mutation(UpdateDiscoverySettingsMutation, { input }).toPromise();
+      const result = await client.mutation(UpdateDiscoverySettingsDocument, { input }).toPromise();
       return result.data ? ok() : fail(toError(result.error));
     } finally {
       setSaving(false);

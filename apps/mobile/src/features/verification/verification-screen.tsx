@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import type { LocalImage } from '@/features/photos';
 import { SUPER_LIKE } from '@/features/profile-card';
-import type { VerificationPose } from '@/graphql/graphql';
+import type { VerificationPose } from '@/graphql';
 import { errorMessage } from '@/lib/graphql';
 import { useThemeColors } from '@/lib/theme';
 import { useMyVerification, useVerificationFlow } from './use-verification';

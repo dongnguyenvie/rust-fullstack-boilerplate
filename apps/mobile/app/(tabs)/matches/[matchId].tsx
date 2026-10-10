@@ -10,20 +10,8 @@ import { Text } from '@/components/ui/text';
 import { readApiError } from '@/lib/graphql';
 import { closeConversation, useOpenMatchChat } from '@/features/chat';
 import { useToast } from '@/components/toast';
-import {
-  ExtendMatchMutation,
-  expiryOf,
-  findMatch,
-  formatExpiry,
-  MatchMenu,
-  MatchQuery,
-  patchMatch,
-  removeMatch,
-  UnmatchDialog,
-  UnmatchMutation,
-  useMatches,
-  useMinuteClock,
-} from '@/features/matches';
+import { ExtendMatchDocument, MatchDocument, UnmatchDocument } from '@/graphql';
+import { expiryOf, findMatch, formatExpiry, MatchMenu, patchMatch, removeMatch, UnmatchDialog, useMatches, useMinuteClock } from '@/features/matches';
 import { nameAge, ProfileDetails } from '@/features/profile-card';
 import { useSafetyFlow } from '@/features/safety';
 import { useThemeColors } from '@/lib/theme';
@@ -39,9 +27,9 @@ export default function MatchProfileScreen() {
   const { refresh } = useMatches();
   const openChat = useOpenMatchChat();
   const listed = findMatch(matchId);
-  const [fetched] = useQuery({ query: MatchQuery, variables: { id: matchId }, pause: !!listed });
-  const [unmatchState, unmatch] = useMutation(UnmatchMutation);
-  const [extendState, extend] = useMutation(ExtendMatchMutation);
+  const [fetched] = useQuery({ query: MatchDocument, variables: { id: matchId }, pause: !!listed });
+  const [unmatchState, unmatch] = useMutation(UnmatchDocument);
+  const [extendState, extend] = useMutation(ExtendMatchDocument);
   /** MAT-64: my extend, shown at once even when the match came from `match(id)` rather than the list. */
   const [extended, setExtended] = useState<{ expiresAt?: string | null; canExtend: boolean } | null>(null);
   const [menu, setMenu] = useState(false);

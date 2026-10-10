@@ -1,4 +1,4 @@
-import { DISCOVERY_LIMITS } from '@repo/core';
+import { DISCOVERY_LIMITS, Gender } from '@repo/core';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Text } from '@/components/ui/text';
-import type { Gender, UpdateDiscoverySettingsInput } from '@/graphql/graphql';
+import type { UpdateDiscoverySettingsInput } from '@/graphql';
 import { ChoiceRow, GENDERS } from '@/features/onboarding';
 import { RangeSlider, useDiscoverySettings } from '@/features/profile';
 import { errorMessage } from '@/lib/graphql';

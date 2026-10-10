@@ -7,7 +7,7 @@ import { BottomSheet } from '@/components/bottom-sheet';
 import { useClient } from 'urql';
 import { Text } from '@/components/ui/text';
 import { useThemeColors } from '@/lib/theme';
-import { SearchGifsQuery, TrendingGifsQuery } from './chat.graphql';
+import { SearchGifsDocument, TrendingGifsDocument } from '@/graphql';
 import type { Gif } from './types';
 
 /** Plum 500: readable on both light and dark sheets. */
@@ -51,10 +51,10 @@ export function GifPicker({ open, onClose, onPick }: { open: boolean; onClose: (
   const fetchPage = useCallback(
     async (q: string, offset: number): Promise<Page> => {
       if (q) {
-        const { data } = await client.query(SearchGifsQuery, { query: q, first: PAGE_SIZE, offset, locale }).toPromise();
+        const { data } = await client.query(SearchGifsDocument, { query: q, first: PAGE_SIZE, offset, locale }).toPromise();
         return data?.searchGifs ?? null;
       }
-      const { data } = await client.query(TrendingGifsQuery, { first: PAGE_SIZE, offset }).toPromise();
+      const { data } = await client.query(TrendingGifsDocument, { first: PAGE_SIZE, offset }).toPromise();
       return data?.trendingGifs ?? null;
     },
     [client, locale],

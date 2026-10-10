@@ -5,17 +5,17 @@ import { useCallback, useState } from 'react';
 import { useClient, useQuery, type CombinedError } from 'urql';
 import { fail, ok, readApiError, type Result } from '@/lib/graphql';
 import { putWithProgress, readFile } from '@/features/photos';
-import type { MySpotifyFieldsFragment } from '@/graphql/graphql';
 import {
-  ConfirmVideoUploadMutation,
-  ConnectSpotifyMutation,
-  CreateVideoUploadMutation,
-  DeleteVideoMutation,
-  DisconnectSpotifyMutation,
-  MyConnectedAccountsQuery,
-  MyVideoQuery,
-  SetSpotifyAnthemMutation,
-} from './profile-media.graphql';
+  ConfirmVideoUploadDocument,
+  ConnectSpotifyDocument,
+  CreateVideoUploadDocument,
+  DeleteVideoDocument,
+  DisconnectSpotifyDocument,
+  MyConnectedAccountsDocument,
+  MyVideoDocument,
+  SetSpotifyAnthemDocument,
+} from '@/graphql';
+import type { MySpotifyFieldsFragment } from '@/graphql';
 import { reportError } from '@/lib/observability';
 
 const codeOf = (error: CombinedError | undefined) => readApiError(error).code;
@@ -44,12 +44,12 @@ export type VideoUploadState = { progress: number } | null;
  */
 export function useProfileVideo() {
   const client = useClient();
-  const [{ data, fetching }] = useQuery({ query: MyVideoQuery, requestPolicy: 'cache-and-network' });
+  const [{ data, fetching }] = useQuery({ query: MyVideoDocument, requestPolicy: 'cache-and-network' });
   const [upload, setUpload] = useState<VideoUploadState>(null);
   const [removing, setRemoving] = useState(false);
   const [errorCode, setErrorCode] = useState<string | null>(null);
 
-  const reload = useCallback(() => client.query(MyVideoQuery, {}, { requestPolicy: 'network-only' }).toPromise(), [client]);
+  const reload = useCallback(() => client.query(MyVideoDocument, {}, { requestPolicy: 'network-only' }).toPromise(), [client]);
 
   async function send(asset: ImagePicker.ImagePickerAsset) {
     const contentType = videoContentType(asset);
@@ -61,14 +61,14 @@ export function useProfileVideo() {
     setUpload({ progress: 0 });
     const body = await readFile(asset.uri);
     if (body.size > PROFILE_VIDEO_LIMITS.maxBytes) throw new MediaError('VIDEO_TOO_LARGE');
-    const created = await client.mutation(CreateVideoUploadMutation, { input: { contentType, sizeBytes: body.size, durationMs } }).toPromise();
+    const created = await client.mutation(CreateVideoUploadDocument, { input: { contentType, sizeBytes: body.size, durationMs } }).toPromise();
     if (!created.data) throw new MediaError(codeOf(created.error));
     const { uploadId, uploadUrl } = created.data.createVideoUpload.data;
     await putWithProgress(uploadUrl, body, contentType, (progress) => setUpload({ progress })).catch(() => {
       throw new MediaError('NETWORK');
     });
     const confirmed = await client
-      .mutation(ConfirmVideoUploadMutation, { input: { uploadId, durationMs, width: asset.width, height: asset.height } })
+      .mutation(ConfirmVideoUploadDocument, { input: { uploadId, durationMs, width: asset.width, height: asset.height } })
       .toPromise();
     if (!confirmed.data) throw new MediaError(codeOf(confirmed.error));
     await reload();
@@ -104,7 +104,7 @@ export function useProfileVideo() {
   async function remove() {
     setErrorCode(null);
     setRemoving(true);
-    const result = await client.mutation(DeleteVideoMutation, {}).toPromise();
+    const result = await client.mutation(DeleteVideoDocument, {}).toPromise();
     if (result.error) setErrorCode(codeOf(result.error));
     await reload();
     setRemoving(false);
@@ -129,12 +129,12 @@ export type SpotifyConnectResult = 'connected' | 'denied' | 'failed' | 'cancelle
 /** PRO-160..165: the connected Spotify account, connect / disconnect and the anthem. */
 export function useSpotify() {
   const client = useClient();
-  const [{ data, fetching }] = useQuery({ query: MyConnectedAccountsQuery, requestPolicy: 'cache-and-network' });
+  const [{ data, fetching }] = useQuery({ query: MyConnectedAccountsDocument, requestPolicy: 'cache-and-network' });
   const [pending, setPending] = useState(false);
   const [errorCode, setErrorCode] = useState<string | null>(null);
 
   const reload = useCallback(
-    () => client.query(MyConnectedAccountsQuery, {}, { requestPolicy: 'network-only' }).toPromise(),
+    () => client.query(MyConnectedAccountsDocument, {}, { requestPolicy: 'network-only' }).toPromise(),
     [client],
   );
 
@@ -143,7 +143,7 @@ export function useSpotify() {
     setErrorCode(null);
     setPending(true);
     try {
-      const started = await client.mutation(ConnectSpotifyMutation, { input: { client: 'MOBILE' } }).toPromise();
+      const started = await client.mutation(ConnectSpotifyDocument, { input: { client: 'MOBILE' } }).toPromise();
       if (!started.data) {
         setErrorCode(codeOf(started.error));
         return 'failed';
@@ -166,7 +166,7 @@ export function useSpotify() {
     setErrorCode(null);
     setPending(true);
     try {
-      const result = await client.mutation(DisconnectSpotifyMutation, {}).toPromise();
+      const result = await client.mutation(DisconnectSpotifyDocument, {}).toPromise();
       const error = result.error && readApiError(result.error);
       if (error) setErrorCode(error.code);
       await reload();
@@ -181,7 +181,7 @@ export function useSpotify() {
     setErrorCode(null);
     setPending(true);
     try {
-      const result = await client.mutation(SetSpotifyAnthemMutation, { input: { trackId } }).toPromise();
+      const result = await client.mutation(SetSpotifyAnthemDocument, { input: { trackId } }).toPromise();
       const error = result.error && readApiError(result.error);
       if (error) setErrorCode(error.code);
       await reload();

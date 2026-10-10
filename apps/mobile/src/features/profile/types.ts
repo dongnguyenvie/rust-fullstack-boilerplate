@@ -1,3 +1,3 @@
-import type { DiscoverySettingsFieldsFragment } from '@/graphql/graphql';
+import type { DiscoverySettingsFieldsFragment } from '@/graphql';
 
 export type DiscoverySettings = DiscoverySettingsFieldsFragment;

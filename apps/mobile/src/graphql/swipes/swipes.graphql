@@ -1,0 +1,52 @@
+fragment SwipeLimitsFields on SwipeLimits {
+  likesRemaining
+  likesResetAt
+  superLikesRemaining
+  superLikesResetAt
+  superLikesBalance
+  canRewind
+}
+
+query SwipeLimits {
+  swipeLimits {
+    ...SwipeLimitsFields
+  }
+}
+
+mutation Swipe($targetId: ID!, $action: SwipeAction!) {
+  swipe(targetId: $targetId, action: $action) {
+    swipe {
+      id
+      targetId
+      action
+    }
+    match {
+      id
+      createdAt
+      isSuperLike
+      # MAT-66: the ring shows at once, before the list refetches.
+      expiresAt
+      canExtend
+      conversationId
+      other {
+        ...PublicProfileFields
+      }
+    }
+    limits {
+      ...SwipeLimitsFields
+    }
+  }
+}
+
+mutation Rewind {
+  rewind {
+    swipe {
+      id
+      targetId
+      action
+    }
+    limits {
+      ...SwipeLimitsFields
+    }
+  }
+}

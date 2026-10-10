@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
 import { openLegal } from '@/features/legal';
-import type { ReportReason } from '@/graphql/graphql';
+import type { ReportReason } from '@/graphql';
 
 import { errorMessage } from '@/lib/graphql';
 import { useThemeColors } from '@/lib/theme';

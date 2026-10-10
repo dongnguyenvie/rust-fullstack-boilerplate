@@ -1,0 +1,39 @@
+mutation RegisterPushToken($token: String!, $deviceId: String!, $platform: DevicePlatform!) {
+  registerPushToken(token: $token, deviceId: $deviceId, platform: $platform)
+}
+
+mutation UnregisterPushToken($token: String!) {
+  unregisterPushToken(token: $token)
+}
+
+query NotificationPreferences {
+  notificationPreferences {
+    newMatch
+    newMessage
+    superLike
+    accountUpdates
+  }
+}
+
+mutation UpdateNotificationPreferences($input: UpdateNotificationPreferencesInput!) {
+  updateNotificationPreferences(input: $input) {
+    newMatch
+    newMessage
+    superLike
+    accountUpdates
+  }
+}
+
+query MarketingEmailConsent {
+  marketingEmailConsent {
+    optIn
+    changedAt
+  }
+}
+
+mutation SetMarketingEmailOptIn($optIn: Boolean!, $source: MemberConsentSource!) {
+  setMarketingEmailOptIn(optIn: $optIn, source: $source) {
+    optIn
+    changedAt
+  }
+}

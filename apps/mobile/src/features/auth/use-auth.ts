@@ -4,21 +4,21 @@ import { useTranslation } from 'react-i18next';
 import { useClient, useMutation, useQuery } from 'urql';
 import { getClientInfo, sessionStore, useSession } from '@/features/session';
 import { AnalyticsEvent, track } from '@/lib/observability';
-import type { AuthPayloadFieldsFragment, DeviceInput } from '@/graphql/graphql';
-import { getAppleCredential } from './apple';
 import {
-  AcceptConsentMutation,
-  PhoneCountriesQuery,
-  RequestPhoneOtpMutation,
-  RequestEmailOtpMutation,
-  RestoreAccountMutation,
-  SubmitBanAppealMutation,
-  SignInWithAppleMutation,
-  SignInWithFacebookMutation,
-  SignInWithGoogleMutation,
-  VerifyEmailOtpMutation,
-  VerifyPhoneOtpMutation,
-} from './auth.graphql';
+  AcceptConsentDocument,
+  PhoneCountriesDocument,
+  RequestEmailOtpDocument,
+  RequestPhoneOtpDocument,
+  RestoreAccountDocument,
+  SignInWithAppleDocument,
+  SignInWithFacebookDocument,
+  SignInWithGoogleDocument,
+  SubmitBanAppealDocument,
+  VerifyEmailOtpDocument,
+  VerifyPhoneOtpDocument,
+} from '@/graphql';
+import type { AuthPayloadFieldsFragment, DeviceInput } from '@/graphql';
+import { getAppleCredential } from './apple';
 import { fetchCurrentConsent } from './consent';
 import { errorMessage, fail, ok, readApiError, type Result } from '@/lib/graphql';
 import { type AuthError } from './errors';
@@ -71,7 +71,7 @@ function useOpenRestore() {
 
 export function useRequestEmailOtp() {
   const { i18n } = useTranslation();
-  const [{ fetching }, run] = useMutation(RequestEmailOtpMutation);
+  const [{ fetching }, run] = useMutation(RequestEmailOtpDocument);
   async function requestEmailOtp(email: string): Promise<AuthResult<{ challengeId: string; resendAvailableAt: string }>> {
     const locale = i18n.language === 'vi' ? 'vi' : 'en';
     const { data, error } = await run({ input: { email, locale } });
@@ -83,7 +83,7 @@ export function useRequestEmailOtp() {
 
 export function useVerifyEmailOtp() {
   const client = useClient();
-  const [{ fetching }, run] = useMutation(VerifyEmailOtpMutation);
+  const [{ fetching }, run] = useMutation(VerifyEmailOtpDocument);
   const complete = useCompleteSignIn();
   const openRestore = useOpenRestore();
   async function verifyEmailOtp(challengeId: string, code: string): Promise<AuthResult> {
@@ -103,14 +103,14 @@ export function useVerifyEmailOtp() {
 
 /** ACC-151: the countries the picker offers; `VN` until the query answers. */
 export function usePhoneCountries() {
-  const [{ data }] = useQuery({ query: PhoneCountriesQuery });
+  const [{ data }] = useQuery({ query: PhoneCountriesDocument });
   return data?.phoneCountries.countries ?? [{ code: 'VN', dialCode: '84' }];
 }
 
 /** ACC-152: `phone` is what the member typed, `country` the picked ISO code. */
 export function useRequestPhoneOtp() {
   const { i18n } = useTranslation();
-  const [{ fetching }, run] = useMutation(RequestPhoneOtpMutation);
+  const [{ fetching }, run] = useMutation(RequestPhoneOtpDocument);
   async function requestPhoneOtp(phone: string, country: string): Promise<AuthResult<{ challengeId: string; resendAvailableAt: string }>> {
     const locale = i18n.language === 'vi' ? 'vi' : 'en';
     const { data, error } = await run({ input: { phone, country, locale } });
@@ -122,7 +122,7 @@ export function useRequestPhoneOtp() {
 
 export function useVerifyPhoneOtp() {
   const client = useClient();
-  const [{ fetching }, run] = useMutation(VerifyPhoneOtpMutation);
+  const [{ fetching }, run] = useMutation(VerifyPhoneOtpDocument);
   const complete = useCompleteSignIn();
   const openRestore = useOpenRestore();
   async function verifyPhoneOtp(challengeId: string, code: string): Promise<AuthResult> {
@@ -145,9 +145,9 @@ export function useSocialSignIn() {
   const [pending, setPending] = useState<'google' | 'apple' | 'facebook' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const client = useClient();
-  const [, runGoogle] = useMutation(SignInWithGoogleMutation);
-  const [, runApple] = useMutation(SignInWithAppleMutation);
-  const [, runFacebook] = useMutation(SignInWithFacebookMutation);
+  const [, runGoogle] = useMutation(SignInWithGoogleDocument);
+  const [, runApple] = useMutation(SignInWithAppleDocument);
+  const [, runFacebook] = useMutation(SignInWithFacebookDocument);
   const complete = useCompleteSignIn();
   const openRestore = useOpenRestore();
 
@@ -215,7 +215,7 @@ export function useSocialSignIn() {
 
 export function useAcceptConsent() {
   const client = useClient();
-  const [{ fetching }, run] = useMutation(AcceptConsentMutation);
+  const [{ fetching }, run] = useMutation(AcceptConsentDocument);
   async function acceptConsent(): Promise<AuthResult> {
     const { data, error } = await run({ input: await fetchCurrentConsent(client) });
     if (!data?.acceptConsent.ok) return fail(readApiError<AuthError>(error));
@@ -227,7 +227,7 @@ export function useAcceptConsent() {
 
 /** ACC-62, ACC-103: `restoreAccount` with the token from the sign-in error, then signs in. */
 export function useRestoreAccount() {
-  const [{ fetching }, run] = useMutation(RestoreAccountMutation);
+  const [{ fetching }, run] = useMutation(RestoreAccountDocument);
   const complete = useCompleteSignIn();
   async function restoreAccount(restoreToken: string): Promise<AuthResult> {
     const { data, error } = await run({ input: { restoreToken, device: deviceInput() } });
@@ -241,7 +241,7 @@ export function useRestoreAccount() {
 /** MOD-82: appeal with the token from the refused sign-in; no session. */
 export function useSubmitBanAppeal() {
   const { i18n } = useTranslation();
-  const [{ fetching }, run] = useMutation(SubmitBanAppealMutation);
+  const [{ fetching }, run] = useMutation(SubmitBanAppealDocument);
   async function submitBanAppeal(appealToken: string, message: string): Promise<AuthResult> {
     const locale = i18n.language === 'vi' ? 'vi' : 'en';
     const { data, error } = await run({ input: { appealToken, message, locale } });

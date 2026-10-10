@@ -14,7 +14,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { openLegal } from '@/features/legal';
-import { AcknowledgeModerationNoticeMutation, MyModerationNoticesQuery } from './moderation-notice.graphql';
+import { AcknowledgeModerationNoticeDocument, MyModerationNoticesDocument } from '@/graphql';
 import { formatDate } from '@/lib/format-date';
 
 type Notice = { id: string; createdAt: string };
@@ -36,7 +36,7 @@ export function ModerationNotice() {
   const load = useCallback(async () => {
     if (inFlight.current) return;
     inFlight.current = true;
-    const { data } = await client.query(MyModerationNoticesQuery, {}, { requestPolicy: 'network-only' }).toPromise();
+    const { data } = await client.query(MyModerationNoticesDocument, {}, { requestPolicy: 'network-only' }).toPromise();
     inFlight.current = false;
     // A failed check keeps what is shown; the next foreground retries.
     if (data) setNotices(data.myModerationNotices.map(({ id, createdAt }) => ({ id, createdAt })));
@@ -54,7 +54,7 @@ export function ModerationNotice() {
     if (!current || sending) return;
     setSending(true);
     setFailed(false);
-    const { error } = await client.mutation(AcknowledgeModerationNoticeMutation, { id: current.id }).toPromise();
+    const { error } = await client.mutation(AcknowledgeModerationNoticeDocument, { id: current.id }).toPromise();
     setSending(false);
     if (error) {
       setFailed(true);

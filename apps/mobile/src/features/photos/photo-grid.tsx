@@ -3,10 +3,11 @@ import { Plus, RotateCw, X } from 'lucide-react-native';
 import { ActivityIndicator, Linking, Pressable, View } from 'react-native';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
+import { PhotoModerationStatus } from '@repo/core';
 import { useToast } from '@/components/toast';
 import { useDialog } from '@/components/confirm-dialog';
 import { Text } from '@/components/ui/text';
-import type { PhotoFieldsFragment } from '@/graphql/graphql';
+import type { PhotoFieldsFragment } from '@/graphql';
 import { errorMessage } from '@/lib/graphql';
 import { cn } from '@/lib/utils';
 import { pickPhotos, type PhotoSource } from './prepare';
@@ -55,12 +56,12 @@ export function PhotoTile({
   return (
     <View className={cn(TILE, className)}>
       <Image source={{ uri: photo.url }} style={{ flex: 1 }} contentFit="cover" />
-      {photo.moderationStatus === 'PENDING' ? (
+      {photo.moderationStatus === PhotoModerationStatus.PENDING ? (
         <View className="absolute bottom-1 left-1 rounded-full bg-black/60 px-2 py-0.5">
           <Text className="text-xs text-white">{t('photos.underReview')}</Text>
         </View>
       ) : null}
-      {photo.moderationStatus === 'REJECTED' ? (
+      {photo.moderationStatus === PhotoModerationStatus.REJECTED ? (
         <View className="absolute inset-0 items-center justify-center bg-black/60 p-2">
           <Text className="text-center text-xs font-semibold text-white">{t('photos.rejected')}</Text>
         </View>

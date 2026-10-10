@@ -6,7 +6,7 @@ import { Text } from '@/components/ui/text';
 import { useThemeColors } from '@/lib/theme';
 import { LEGAL_TYPE, type LegalDocument } from './documents';
 import { formatDate } from '@/lib/format-date';
-import { LegalDocumentQuery } from './legal.graphql';
+import { LegalDocumentDocument } from '@/graphql';
 import { Markdown } from './markdown';
 
 /** APP-9, APP-13: the API's document in the app language (English fallback), with its version and date. */
@@ -14,7 +14,7 @@ export function LegalDocumentView({ document }: { document: LegalDocument }) {
   const colors = useThemeColors();
   const { t, i18n } = useTranslation();
   const [{ data, fetching, error }, refetch] = useQuery({
-    query: LegalDocumentQuery,
+    query: LegalDocumentDocument,
     variables: { type: LEGAL_TYPE[document], locale: i18n.language === 'vi' ? 'VI' : 'EN' },
   });
   const doc = data?.legalDocument;

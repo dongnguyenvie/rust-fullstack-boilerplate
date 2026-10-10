@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useClient } from 'urql';
 import { readApiError } from '@/lib/graphql';
-import { SetVideoCallsMutation, StartCallMutation } from './calls.graphql';
+import { SetVideoCallsDocument, StartCallDocument } from '@/graphql';
 import { openCallScreen, putCall, putVideoCalls } from './calls-store';
 import type { VideoCalls } from './types';
 
@@ -12,7 +12,7 @@ export function useStartCall(onError: (code: string) => void) {
   const start = useCallback(
     async (conversationId: string) => {
       setStarting(true);
-      const { data, error } = await client.mutation(StartCallMutation, { conversationId }).toPromise();
+      const { data, error } = await client.mutation(StartCallDocument, { conversationId }).toPromise();
       setStarting(false);
       if (!data) return onError(readApiError(error).code);
       putCall(data.startCall, data.startCall.join);
@@ -29,7 +29,7 @@ export function useSetVideoCalls(onError: (code: string) => void) {
   return useCallback(
     async (conversationId: string, current: VideoCalls, enabled: boolean) => {
       putVideoCalls(conversationId, { ...current, mine: enabled, unlocked: enabled && current.theirs });
-      const { data, error } = await client.mutation(SetVideoCallsMutation, { conversationId, enabled }).toPromise();
+      const { data, error } = await client.mutation(SetVideoCallsDocument, { conversationId, enabled }).toPromise();
       if (data) return putVideoCalls(conversationId, data.setVideoCalls);
       putVideoCalls(conversationId, current);
       onError(readApiError(error).code);

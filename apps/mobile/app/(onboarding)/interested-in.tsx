@@ -1,4 +1,4 @@
-import { OnboardingStep } from '@repo/core';
+import { OnboardingStep, type Gender } from '@repo/core';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -9,7 +9,6 @@ import {
   useOnboardingNav,
   useOnboardingState,
   useSaveInterestedIn,
-  type Gender,
 } from '@/features/onboarding';
 import { errorMessage } from '@/lib/graphql';
 

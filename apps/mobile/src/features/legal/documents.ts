@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import type { LegalDocumentType } from '@/graphql/graphql';
+import { LegalDocumentType } from '@repo/core';
 import { routes } from '@/lib/routes';
 
 /** Route slugs, the same as the web pages (`/terms`, `/privacy`, `/community-guidelines`). */
@@ -7,9 +7,9 @@ export const LEGAL_DOCUMENTS = ['terms', 'privacy', 'community-guidelines'] as c
 export type LegalDocument = (typeof LEGAL_DOCUMENTS)[number];
 
 export const LEGAL_TYPE: Record<LegalDocument, LegalDocumentType> = {
-  terms: 'TERMS',
-  privacy: 'PRIVACY',
-  'community-guidelines': 'COMMUNITY_GUIDELINES',
+  terms: LegalDocumentType.TERMS,
+  privacy: LegalDocumentType.PRIVACY,
+  'community-guidelines': LegalDocumentType.COMMUNITY_GUIDELINES,
 };
 
 export function isLegalDocument(value: unknown): value is LegalDocument {

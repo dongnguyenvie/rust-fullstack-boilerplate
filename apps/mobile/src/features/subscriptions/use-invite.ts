@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useClient } from 'urql';
 import { fail, ok, readApiError, type Result } from '@/lib/graphql';
-import type { MyInviteQuery as MyInviteResult } from '@/graphql/graphql';
-import { ApplyInviteCodeMutation, MyInviteQuery } from './subscriptions.graphql';
+import { ApplyInviteCodeDocument, MyInviteDocument } from '@/graphql';
+import type { MyInviteQuery } from '@/graphql';
 
-export type MyInvite = MyInviteResult['myInvite'];
+export type MyInvite = MyInviteQuery['myInvite'];
 
 /** Invite friends (SUB-31..36): the member's link and progress, and entering a friend's code. */
 export function useInvite() {
@@ -14,7 +14,7 @@ export function useInvite() {
   const [busy, setBusy] = useState(false);
 
   const refresh = useCallback(async () => {
-    const { data } = await client.query(MyInviteQuery, {}, { requestPolicy: 'network-only' }).toPromise();
+    const { data } = await client.query(MyInviteDocument, {}, { requestPolicy: 'network-only' }).toPromise();
     if (data) {
       setInvite(data.myInvite);
       setStatus('ready');
@@ -31,7 +31,7 @@ export function useInvite() {
     async (code: string): Promise<Result> => {
       setBusy(true);
       try {
-        const { data, error } = await client.mutation(ApplyInviteCodeMutation, { code }).toPromise();
+        const { data, error } = await client.mutation(ApplyInviteCodeDocument, { code }).toPromise();
         if (!data) return fail(readApiError(error));
         setInvite(data.applyInviteCode);
         return ok();

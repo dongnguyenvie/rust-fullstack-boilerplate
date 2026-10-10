@@ -1,0 +1,70 @@
+# CHA-118: my ringing or ongoing call, read on start, foreground and reconnect.
+query ActiveCall {
+  activeCall {
+    ...CallFields
+  }
+}
+
+query Conversations($first: Int, $after: String) {
+  conversations(first: $first, after: $after) {
+    data {
+      ...ChatConversationFields
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}
+
+query Conversation($conversationId: ID!) {
+  conversation(conversationId: $conversationId) {
+    ...ChatConversationFields
+  }
+}
+
+query Messages($conversationId: ID!, $first: Int, $before: ID, $after: ID) {
+  messages(conversationId: $conversationId, first: $first, before: $before, after: $after) {
+    data {
+      ...ChatMessageFields
+    }
+    pageInfo {
+      hasNextPage
+      hasPreviousPage
+    }
+  }
+}
+
+query UnreadSummary {
+  unreadSummary {
+    conversations
+    messages
+  }
+}
+
+# CHA-50: suggested openers; `[]` once the conversation has a message.
+query Icebreakers($conversationId: ID!, $locale: String) {
+  icebreakers(conversationId: $conversationId, locale: $locale) {
+    key
+    text
+  }
+}
+
+# CHA-72: the picker's first view.
+query TrendingGifs($first: Int, $offset: Int) {
+  trendingGifs(first: $first, offset: $offset) {
+    data {
+      ...GifFields
+    }
+    nextOffset
+  }
+}
+
+query SearchGifs($query: String!, $first: Int, $offset: Int, $locale: String) {
+  searchGifs(query: $query, first: $first, offset: $offset, locale: $locale) {
+    data {
+      ...GifFields
+    }
+    nextOffset
+  }
+}

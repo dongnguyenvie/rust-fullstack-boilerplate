@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import type { MatchProfileFieldsFragment } from '@/graphql/graphql';
+import type { PublicProfileFieldsFragment } from '@/graphql';
 import { addMatch } from './matches-store';
 import { routes } from '@/lib/routes';
 
@@ -12,7 +12,7 @@ export type Celebration = {
   /** MAT-60: null = never expires; a swipe payload carries it too. */
   expiresAt?: string | null;
   canExtend?: boolean;
-  other: MatchProfileFieldsFragment;
+  other: PublicProfileFieldsFragment;
   /** For "Send a message" (MAT-11); fetched with `match(id)` when the payload lacks it. */
   conversationId?: string | null;
 };

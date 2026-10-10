@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
-import type { AppStatusQuery } from '@/graphql/graphql';
+import type { AppStatusQuery } from '@/graphql';
 import { ignoreError } from '@/lib/observability';
 
 const CACHE_KEY = 'hf.appStatus';

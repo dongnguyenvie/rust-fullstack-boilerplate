@@ -1,7 +1,6 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { useClient, type Client } from 'urql';
-import type { } from '@/graphql/graphql';
-import { ConversationsQuery, UnreadSummaryQuery } from './chat.graphql';
+import { ConversationsDocument, UnreadSummaryDocument } from '@/graphql';
 import type { Conversation, ChatMessage } from './types';
 
 export type ConversationsStatus = 'loading' | 'ready' | 'error';
@@ -41,7 +40,7 @@ async function load(client: Client, reset: boolean, silent = false) {
   if (reset) set(state.status === 'ready' ? { refreshing: !silent } : { status: 'loading' });
   else set({ loadingMore: true });
   const after = reset ? null : state.nextCursor;
-  const { data } = await client.query(ConversationsQuery, { first: PAGE_SIZE, after }, { requestPolicy: 'network-only' }).toPromise();
+  const { data } = await client.query(ConversationsDocument, { first: PAGE_SIZE, after }, { requestPolicy: 'network-only' }).toPromise();
   if (gen !== generation) return;
   if (!data) return set({ status: state.status === 'ready' ? 'ready' : 'error', refreshing: false, loadingMore: false });
   const page = data.conversations;
@@ -57,7 +56,7 @@ async function load(client: Client, reset: boolean, silent = false) {
 }
 
 export async function loadUnread(client: Client) {
-  const { data } = await client.query(UnreadSummaryQuery, {}, { requestPolicy: 'network-only' }).toPromise();
+  const { data } = await client.query(UnreadSummaryDocument, {}, { requestPolicy: 'network-only' }).toPromise();
   if (data) set({ unreadMessages: data.unreadSummary.messages });
 }
 

@@ -1,0 +1,84 @@
+# CHA-100..102: my switch in one conversation.
+mutation SetVideoCalls($conversationId: ID!, $enabled: Boolean!) {
+  setVideoCalls(conversationId: $conversationId, enabled: $enabled) {
+    ...VideoCallSettingsFields
+  }
+}
+
+# CHA-109: rings the other member; the caller connects with `join` at once.
+mutation StartCall($conversationId: ID!) {
+  startCall(conversationId: $conversationId) {
+    ...CallFields
+    join {
+      ...CallJoinFields
+    }
+  }
+}
+
+# CHA-111: the callee's join while ringing; unchanged otherwise.
+mutation AnswerCall($callId: ID!) {
+  answerCall(callId: $callId) {
+    ...CallFields
+    join {
+      ...CallJoinFields
+    }
+  }
+}
+
+mutation DeclineCall($callId: ID!) {
+  declineCall(callId: $callId) {
+    ...CallFields
+  }
+}
+
+# CHA-112: cancel, decline or hang up, depending on the state.
+mutation EndCall($callId: ID!) {
+  endCall(callId: $callId) {
+    ...CallFields
+  }
+}
+
+# CHA-113: every 20 s while ongoing; false once the call is final.
+mutation KeepCallAlive($callId: ID!) {
+  keepCallAlive(callId: $callId)
+}
+
+mutation SendMessage($input: SendMessageInput!) {
+  sendMessage(input: $input) {
+    ...ChatMessageFields
+  }
+}
+
+mutation CreateChatPhotoUpload($input: CreateChatPhotoUploadInput!) {
+  createChatPhotoUpload(input: $input) {
+    uploadId
+    uploadUrl
+  }
+}
+
+# CHA-82: private presigned PUT for a voice note.
+mutation CreateChatVoiceUpload($input: CreateChatVoiceUploadInput!) {
+  createChatVoiceUpload(input: $input) {
+    uploadId
+    uploadUrl
+  }
+}
+
+# CHA-90: the placeholder comes back with `unsentAt` set and no content.
+mutation UnsendMessage($messageId: ID!) {
+  unsendMessage(messageId: $messageId) {
+    ...ChatMessageFields
+  }
+}
+
+mutation MarkConversationRead($conversationId: ID!, $messageId: ID!) {
+  markConversationRead(conversationId: $conversationId, messageId: $messageId) {
+    conversationId
+    userId
+    lastReadMessageId
+  }
+}
+
+mutation SetTyping($conversationId: ID!, $isTyping: Boolean!) {
+  setTyping(conversationId: $conversationId, isTyping: $isTyping)
+}

@@ -2,12 +2,13 @@ import { getAvailablePurchases, restorePurchases as syncStorePurchases } from 'e
 import { useCallback, useEffect, useState } from 'react';
 import { Linking, Platform } from 'react-native';
 import { useClient } from 'urql';
+import { SubscriptionStore } from '@repo/core';
 import { readApiError } from '@/lib/graphql';
-import type { MySubscriptionQuery as MySubscriptionResult } from '@/graphql/graphql';
-import { MySubscriptionQuery, RestorePurchasesMutation } from './subscriptions.graphql';
+import { MySubscriptionDocument, RestorePurchasesDocument } from '@/graphql';
+import type { MySubscriptionQuery } from '@/graphql';
 import { reportError } from '@/lib/observability';
 
-export type MySubscription = MySubscriptionResult['mySubscription'];
+export type MySubscription = MySubscriptionQuery['mySubscription'];
 
 const STORE_PAGE = Platform.select({
   ios: 'https://apps.apple.com/account/subscriptions',
@@ -22,7 +23,7 @@ export function useMySubscription() {
   const [restoring, setRestoring] = useState(false);
 
   const refresh = useCallback(async () => {
-    const { data } = await client.query(MySubscriptionQuery, {}, { requestPolicy: 'network-only' }).toPromise();
+    const { data } = await client.query(MySubscriptionDocument, {}, { requestPolicy: 'network-only' }).toPromise();
     if (data) {
       setSubscription(data.mySubscription);
       setStatus('ready');
@@ -45,8 +46,8 @@ export function useMySubscription() {
       if (tokens.length === 0) return 'none';
       const ios = Platform.OS === 'ios';
       const { data, error } = await client
-        .mutation(RestorePurchasesMutation, {
-          input: ios ? { store: 'APP_STORE', signedTransactions: tokens } : { store: 'PLAY_STORE', purchaseTokens: tokens },
+        .mutation(RestorePurchasesDocument, {
+          input: ios ? { store: SubscriptionStore.APP_STORE, signedTransactions: tokens } : { store: SubscriptionStore.PLAY_STORE, purchaseTokens: tokens },
         })
         .toPromise();
       if (!data) return error && readApiError(error).code === 'INVALID_PURCHASE' ? 'none' : 'failed';

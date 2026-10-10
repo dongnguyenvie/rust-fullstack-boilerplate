@@ -61,4 +61,5 @@ ignore:
   - apps/api/src/@generated-dto
   - apps/api/src/modules/@core/prisma/generated
   - apps/mobile/.expo
+  - apps/mobile/src/graphql/__generated__
   - apps/api/prisma/migrations

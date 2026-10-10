@@ -1,9 +1,8 @@
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 import { useClient } from 'urql';
-import { MatchRemovedSubscription } from '@/features/matches';
+import { MatchRemovedDocument, MessageAddedDocument, MessageUnsentDocument } from '@/graphql';
 import { onWsReconnect, useSubscriptionEvent } from '@/lib/graphql';
-import { MessageAddedSubscription, MessageUnsentSubscription } from './chat.graphql';
 import { applyMessage, applyUnsent, closeConversation, loadUnread, useConversations } from './conversations-store';
 import type { ChatMessage } from './types';
 
@@ -26,7 +25,7 @@ export function ChatEvents() {
   const client = useClient();
   const { refresh } = useConversations();
 
-  useSubscriptionEvent({ query: MessageAddedSubscription }, (data) => {
+  useSubscriptionEvent({ query: MessageAddedDocument }, (data) => {
     const message = data.messageAdded;
     // First message of a conversation: not listed yet, so the list and the badge come from the API.
     if (!applyMessage(message)) {
@@ -36,7 +35,7 @@ export function ChatEvents() {
     screens.forEach((s) => s.message(message));
   });
   // CHA-92: the placeholder replaces the bubble and, as the last message, the preview. An unread one stops counting (CHA-91).
-  useSubscriptionEvent({ query: MessageUnsentSubscription }, (data) => {
+  useSubscriptionEvent({ query: MessageUnsentDocument }, (data) => {
     const message = data.messageUnsent;
     if (applyUnsent(message)) {
       void refresh(true);
@@ -44,7 +43,7 @@ export function ChatEvents() {
     }
     screens.forEach((s) => s.unsent(message));
   });
-  useSubscriptionEvent({ query: MatchRemovedSubscription }, (data) => {
+  useSubscriptionEvent({ query: MatchRemovedDocument }, (data) => {
     closeConversation({ matchId: data.matchRemoved.matchId });
   });
 

@@ -1,3 +1,4 @@
+import { MemberStatus } from '@repo/core';
 import { useSessionState } from '@/features/session';
 
 export type AuthRoute = 'loading' | 'auth' | 'consent' | 'onboarding' | 'tabs';
@@ -8,6 +9,6 @@ export function useAuthRoute(): AuthRoute {
   if (status === 'loading') return 'loading';
   if (status === 'signedOut') return 'auth';
   if (needsConsent) return 'consent';
-  if (member?.status === 'ONBOARDING') return 'onboarding';
+  if (member?.status === MemberStatus.ONBOARDING) return 'onboarding';
   return 'tabs';
 }

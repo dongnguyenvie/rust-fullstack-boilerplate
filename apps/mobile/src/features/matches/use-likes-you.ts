@@ -1,15 +1,16 @@
 import { useCallback, useRef, useState } from 'react';
 import { useClient } from 'urql';
+import { SwipeAction } from '@repo/core';
 import { fail, ok, readApiError, type Result } from '@/lib/graphql';
-import type { LikesYouQuery, SwipeAction } from '@/graphql/graphql';
+import { LikesYouDocument, SwipeDocument } from '@/graphql';
+import type { LikesYouQuery } from '@/graphql';
 import { celebrate } from './celebrate';
-import { LikesYouQuery as LikesYouDocument, LikesYouSwipeMutation } from './matches.graphql';
 
 type LikesYou = LikesYouQuery['likesYou'];
 export type LikePreview = LikesYou['previews'][number];
 export type LikeCard = LikesYou['profiles'][number];
 /** A swipe from the Likes You grid: never a super like. */
-export type LikeAction = Exclude<SwipeAction, 'SUPER_LIKE'>;
+export type LikeAction = Exclude<SwipeAction, SwipeAction.SUPER_LIKE>;
 
 /** MAT-28: Gold list page size. */
 const PAGE_SIZE = 20;
@@ -65,7 +66,7 @@ export function useLikesYou() {
     async (card: LikeCard, action: LikeAction): Promise<Result> => {
       const userId = card.profile.userId;
       setData((held) => held && { ...held, count: Math.max(0, held.count - 1), profiles: held.profiles.filter((p) => p.profile.userId !== userId) });
-      const { data: result, error } = await client.mutation(LikesYouSwipeMutation, { targetId: userId, action }).toPromise();
+      const { data: result, error } = await client.mutation(SwipeDocument, { targetId: userId, action }).toPromise();
       if (result) {
         if (result.swipe.match) celebrate(result.swipe.match);
         return ok();

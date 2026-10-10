@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useClient } from 'urql';
 import { fail, ok, readApiError, type Result } from '@/lib/graphql';
-import type { } from '@/graphql/graphql';
-import { ClearPassportMutation, MyPassportQuery, SearchPlacesQuery, SetPassportLocationMutation } from './passport.graphql';
+import { ClearPassportDocument, MyPassportDocument, SearchPlacesDocument, SetPassportLocationDocument } from '@/graphql';
 import type { PassportStatus, Place } from './types';
 
 
@@ -21,7 +20,7 @@ export function usePassport() {
   const [saving, setSaving] = useState(false);
 
   const refresh = useCallback(async () => {
-    const { data } = await client.query(MyPassportQuery, {}, { requestPolicy: 'network-only' }).toPromise();
+    const { data } = await client.query(MyPassportDocument, {}, { requestPolicy: 'network-only' }).toPromise();
     if (data) setPassport(data.myPassport);
     return data?.myPassport ?? null;
   }, [client]);
@@ -36,8 +35,8 @@ export function usePassport() {
       setSaving(true);
       try {
         const result = placeId
-          ? await client.mutation(SetPassportLocationMutation, { input: { placeId } }).toPromise()
-          : await client.mutation(ClearPassportMutation, {}).toPromise();
+          ? await client.mutation(SetPassportLocationDocument, { input: { placeId } }).toPromise()
+          : await client.mutation(ClearPassportDocument, {}).toPromise();
         const next = result.data && ('setPassportLocation' in result.data ? result.data.setPassportLocation : result.data.clearPassport);
         if (next) setPassport(next);
         return result.error ? fail(readApiError(result.error)) : ok();
@@ -67,7 +66,7 @@ export function usePlaceSearch(query: string) {
     let cancelled = false;
     setSearching(true);
     const timer = setTimeout(async () => {
-      const { data } = await client.query(SearchPlacesQuery, { query: q, first: SEARCH_FIRST }, { requestPolicy: 'network-only' }).toPromise();
+      const { data } = await client.query(SearchPlacesDocument, { query: q, first: SEARCH_FIRST }, { requestPolicy: 'network-only' }).toPromise();
       if (cancelled) return;
       setPlaces(data?.searchPlaces ?? []);
       setSearching(false);

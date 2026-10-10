@@ -2,6 +2,7 @@ import { ChevronDown, Heart, X } from 'lucide-react-native';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { SwipeAction } from '@repo/core';
 import { Button } from '@/components/ui/button';
 import { ProfileDetails } from '@/features/profile-card';
 import { useThemeColors } from '@/lib/theme';
@@ -33,10 +34,10 @@ export function LikeProfileSheet({
         </Pressable>
         {card ? (
           <View className="absolute inset-x-0 bottom-10 flex-row items-center justify-center gap-8">
-            <Button variant="pass" size="action" onPress={() => onSwipe(card, 'PASS')} accessibilityLabel={t('matches.likes.pass')}>
+            <Button variant="pass" size="action" onPress={() => onSwipe(card, SwipeAction.PASS)} accessibilityLabel={t('matches.likes.pass')}>
               <X size={32} color="#F43F5E" />
             </Button>
-            <Button variant="like" size="action" onPress={() => onSwipe(card, 'LIKE')} accessibilityLabel={t('matches.likes.like')}>
+            <Button variant="like" size="action" onPress={() => onSwipe(card, SwipeAction.LIKE)} accessibilityLabel={t('matches.likes.like')}>
               <Heart size={30} color="#10B981" fill="#10B981" />
             </Button>
           </View>

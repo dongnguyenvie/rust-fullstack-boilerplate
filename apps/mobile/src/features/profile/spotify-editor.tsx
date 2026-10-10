@@ -11,7 +11,7 @@ import { useThemeColors } from '@/lib/theme';
 import { Text } from '@/components/ui/text';
 import { ArtistGrid, TrackRow } from '@/features/profile-card';
 import { errorMessage } from '@/lib/graphql';
-import { SearchSpotifyTracksQuery, SpotifyTopTracksQuery } from './profile-media.graphql';
+import { SearchSpotifyTracksDocument, SpotifyTopTracksDocument } from '@/graphql';
 import { useSpotify } from './use-profile-media';
 
 const SEARCH_DEBOUNCE_MS = 350;
@@ -42,8 +42,8 @@ function AnthemPicker({
   const colors = useThemeColors();
   const [query, setQuery] = useState('');
   const search = useDebounced(query.trim(), SEARCH_DEBOUNCE_MS);
-  const [top] = useQuery({ query: SpotifyTopTracksQuery, pause: !open, requestPolicy: 'cache-and-network' });
-  const [found] = useQuery({ query: SearchSpotifyTracksQuery, variables: { input: { query: search } }, pause: !open || search.length === 0 });
+  const [top] = useQuery({ query: SpotifyTopTracksDocument, pause: !open, requestPolicy: 'cache-and-network' });
+  const [found] = useQuery({ query: SearchSpotifyTracksDocument, variables: { input: { query: search } }, pause: !open || search.length === 0 });
   const searching = search.length > 0;
   const result = searching ? found : top;
   const tracks = (searching ? found.data?.searchSpotifyTracks : top.data?.spotifyTopTracks) ?? [];

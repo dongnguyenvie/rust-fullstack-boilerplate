@@ -1,0 +1,86 @@
+# MAT-10: the "It's a match" payload, also one row of the match list.
+fragment MatchFields on Match {
+  id
+  createdAt
+  isSuperLike
+  isNew
+  expiresAt
+  canExtend
+  conversationId
+  unreadCount
+  lastMessage {
+    id
+  }
+  other {
+    ...PublicProfileFields
+  }
+}
+
+# MAT-12: matches I have not seen yet, newest first, for the replay on app open.
+query UnseenMatches {
+  unseenMatches {
+    ...MatchFields
+  }
+}
+
+mutation MarkMatchSeen($matchId: ID!) {
+  markMatchSeen(matchId: $matchId)
+}
+
+query Matches($first: Int!, $after: String) {
+  matches(first: $first, after: $after) {
+    items {
+      ...MatchFields
+    }
+    nextCursor
+  }
+}
+
+query Match($id: ID!) {
+  match(id: $id) {
+    ...MatchFields
+  }
+}
+
+query LikesYou($first: Int!, $after: String) {
+  likesYou(first: $first, after: $after) {
+    count
+    unlocked
+    nextCursor
+    previews {
+      imageUrl
+    }
+    profiles {
+      isSuperLike
+      likedAt
+      profile {
+        ...PublicProfileFields
+      }
+    }
+  }
+}
+
+# MAT-64: one free 24-hour extension per match.
+mutation ExtendMatch($matchId: ID!) {
+  extendMatch(matchId: $matchId) {
+    id
+    expiresAt
+    canExtend
+  }
+}
+
+mutation Unmatch($matchId: ID!) {
+  unmatch(matchId: $matchId)
+}
+
+subscription MatchCreated {
+  matchCreated {
+    ...MatchFields
+  }
+}
+
+subscription MatchRemoved {
+  matchRemoved {
+    matchId
+  }
+}

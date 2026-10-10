@@ -5,7 +5,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { useAnimatedReaction, useAnimatedStyle, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { Text } from '@/components/ui/text';
-import type { PhotoFieldsFragment } from '@/graphql/graphql';
+import type { PhotoFieldsFragment } from '@/graphql';
 import { EmptyTile, PHOTOS_MAX, PHOTOS_MIN, PhotoTile, photoErrorMessage, UploadTile, usePhotoPicker, type PhotoGridState } from '@/features/photos';
 
 const COLUMNS = 3;

@@ -14,7 +14,7 @@ import { Text } from '@/components/ui/text';
 import { readApiError } from '@/lib/graphql';
 import { celebrationPayload, type Celebration } from './celebrate';
 import { Confetti } from './confetti';
-import { MatchQuery, MyMainPhotoQuery } from './matches.graphql';
+import { MatchDocument, MyPhotosDocument } from '@/graphql';
 
 /** Mockup `.match-screen`: plum night to rose at 160deg, with an ember glow above the photos. */
 const NIGHT = ['#2A1060', '#6A35F0', '#F43F73'] as const;
@@ -63,8 +63,8 @@ function Photo({ url, delay }: { url?: string | null; delay: number }) {
 export function ItsAMatch({ matchId, onMessage, onClose }: { matchId: string; onMessage: () => void; onClose: () => void }) {
   const { t } = useTranslation();
   const known = celebrationPayload(matchId);
-  const [fetched] = useQuery({ query: MatchQuery, variables: { id: matchId }, pause: !!known });
-  const [mine] = useQuery({ query: MyMainPhotoQuery });
+  const [fetched] = useQuery({ query: MatchDocument, variables: { id: matchId }, pause: !!known });
+  const [mine] = useQuery({ query: MyPhotosDocument });
   const match: Celebration | undefined = known ?? fetched.data?.match;
   const myPhoto = mine.data?.myPhotos.data[0]?.url;
 

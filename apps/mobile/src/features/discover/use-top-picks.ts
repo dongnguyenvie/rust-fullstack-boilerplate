@@ -2,12 +2,12 @@ import { useCallback, useRef, useState } from 'react';
 import { useClient } from 'urql';
 import { fail, ok, readApiError, type Result } from '@/lib/graphql';
 import { celebrate } from '@/features/matches';
-import type { TopPicksQuery as TopPicksResult } from '@/graphql/graphql';
-import { SwipeLimitsQuery, SwipeMutation, TopPicksQuery } from './discover.graphql';
+import { SwipeDocument, SwipeLimitsDocument, TopPicksDocument } from '@/graphql';
+import type { TopPicksQuery } from '@/graphql';
 import { ACTION, type DeckError, type Direction } from './use-deck';
 import type { DeckCard, SwipeLimits } from './types';
 
-export type TopPicks = TopPicksResult['topPicks'];
+export type TopPicks = TopPicksQuery['topPicks'];
 
 /**
  * Top Picks (DIS-123..126): today's set, refetched on focus. A swipe is the ordinary
@@ -24,8 +24,8 @@ export function useTopPicks() {
   const refresh = useCallback(async () => {
     const gen = ++generation.current;
     const [picks, swipeLimits] = await Promise.all([
-      client.query(TopPicksQuery, {}, { requestPolicy: 'network-only' }).toPromise(),
-      client.query(SwipeLimitsQuery, {}, { requestPolicy: 'network-only' }).toPromise(),
+      client.query(TopPicksDocument, {}, { requestPolicy: 'network-only' }).toPromise(),
+      client.query(SwipeLimitsDocument, {}, { requestPolicy: 'network-only' }).toPromise(),
     ]);
     if (gen !== generation.current) return;
     if (swipeLimits.data) setLimits(swipeLimits.data.swipeLimits);
@@ -45,7 +45,7 @@ export function useTopPicks() {
         held && { ...held, total: Math.max(0, held.total - 1), cards: held.cards.filter((c) => c.userId !== card.userId) };
       setData(drop);
       const { data: result, error: failure } = await client
-        .mutation(SwipeMutation, { targetId: card.userId, action: ACTION[direction] })
+        .mutation(SwipeDocument, { targetId: card.userId, action: ACTION[direction] })
         .toPromise();
       if (result) {
         setLimits(result.swipe.limits);

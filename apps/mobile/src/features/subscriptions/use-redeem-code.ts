@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 import { Linking, Platform } from 'react-native';
 import { useClient } from 'urql';
 import { fail, ok, readApiError, type Result } from '@/lib/graphql';
-import { RedeemPromoCodeMutation } from './subscriptions.graphql';
+import { RedeemPromoCodeDocument } from '@/graphql';
 import { ignoreError, reportError } from '@/lib/observability';
 
 /** Where Play promo codes are redeemed; the code can be typed there (SUB-27). */
@@ -27,7 +27,7 @@ export function useRedeemCode(onRedeemed: () => void) {
     async (code: string): Promise<Result> => {
       setBusy(true);
       try {
-        const { data, error } = await client.mutation(RedeemPromoCodeMutation, { code }).toPromise();
+        const { data, error } = await client.mutation(RedeemPromoCodeDocument, { code }).toPromise();
         if (!data) return fail(readApiError(error));
         onRedeemed();
         return ok();

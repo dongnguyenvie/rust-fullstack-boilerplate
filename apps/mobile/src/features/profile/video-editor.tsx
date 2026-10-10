@@ -1,4 +1,4 @@
-import { PROFILE_VIDEO_LIMITS } from '@repo/core';
+import { PROFILE_VIDEO_LIMITS, PhotoModerationStatus } from '@repo/core';
 import { Film, RefreshCw, Trash2 } from 'lucide-react-native';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -43,12 +43,12 @@ export function VideoEditor() {
       {video ? (
         <View className="w-2/3 self-center">
           <LoopingVideo key={video.id} url={video.url} width={video.width} height={video.height} className="rounded-card" />
-          {video.moderationStatus === 'PENDING' ? (
+          {video.moderationStatus === PhotoModerationStatus.PENDING ? (
             <View className="absolute bottom-2 left-2 rounded-full bg-black/60 px-2 py-0.5">
               <Text className="text-xs text-white">{t('profile.edit.video.underReview')}</Text>
             </View>
           ) : null}
-          {video.moderationStatus === 'REJECTED' ? (
+          {video.moderationStatus === PhotoModerationStatus.REJECTED ? (
             <View className="absolute inset-0 items-center justify-center gap-1 rounded-card bg-black/60 p-3">
               <Text className="text-center font-semibold text-white">{t('profile.edit.video.rejected')}</Text>
               {video.rejectionReason ? <Text className="text-center text-xs text-white/80">{video.rejectionReason}</Text> : null}

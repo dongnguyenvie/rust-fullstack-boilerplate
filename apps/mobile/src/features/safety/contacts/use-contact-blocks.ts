@@ -3,12 +3,7 @@ import { useClient } from 'urql';
 import * as Contacts from 'expo-contacts/legacy';
 import { getLocales } from 'expo-localization';
 import { fail, ok, readApiError, type Result } from '@/lib/graphql';
-import {
-  ContactBlockConfigQuery,
-  ContactBlocksQuery,
-  RemoveAllContactBlocksMutation,
-  SyncContactBlocksMutation,
-} from './contacts.graphql';
+import { ContactBlockConfigDocument, ContactBlocksDocument, RemoveAllContactBlocksDocument, SyncContactBlocksDocument } from '@/graphql';
 import { hashContacts } from './hash';
 
 /** SAF-47: ask for the OS contacts permission; `blocked` means the member must open Settings. */
@@ -40,16 +35,16 @@ export function useSyncContactBlocks() {
       try {
         const region = getLocales()[0]?.regionCode ?? undefined;
         for (let attempt = 0; attempt < 2; attempt++) {
-          const config = await client.query(ContactBlockConfigQuery, {}, { requestPolicy: 'network-only' }).toPromise();
+          const config = await client.query(ContactBlockConfigDocument, {}, { requestPolicy: 'network-only' }).toPromise();
           if (!config.data) return fail(readApiError(config.error));
           const { pepper, pepperVersion, maxHashes } = config.data.contactBlockConfig;
           const all = await hashContacts(picked, pepper, region ?? undefined);
           const hashes = all.slice(0, maxHashes);
           const { data, error } = await client
-            .mutation(SyncContactBlocksMutation, { input: { pepperVersion, hashes } })
+            .mutation(SyncContactBlocksDocument, { input: { pepperVersion, hashes } })
             .toPromise();
           if (data) {
-            await client.query(ContactBlocksQuery, {}, { requestPolicy: 'network-only' }).toPromise();
+            await client.query(ContactBlocksDocument, {}, { requestPolicy: 'network-only' }).toPromise();
             return ok({ truncated: all.length > hashes.length });
           }
           const err = readApiError(error);
@@ -65,10 +60,10 @@ export function useSyncContactBlocks() {
 
   const removeAll = useCallback(async (): Promise<Result> => {
     setFetching(true);
-    const { data, error } = await client.mutation(RemoveAllContactBlocksMutation, {}).toPromise();
+    const { data, error } = await client.mutation(RemoveAllContactBlocksDocument, {}).toPromise();
     setFetching(false);
     if (!data?.removeAllContactBlocks) return fail(readApiError(error));
-    await client.query(ContactBlocksQuery, {}, { requestPolicy: 'network-only' }).toPromise();
+    await client.query(ContactBlocksDocument, {}, { requestPolicy: 'network-only' }).toPromise();
     return ok();
   }, [client]);
 

@@ -3,7 +3,7 @@ import { useClient } from 'urql';
 import { useSubscriptionEvent } from '@/lib/graphql';
 import { celebrate } from './celebrate';
 import { removeMatch } from './matches-store';
-import { MatchCreatedSubscription, MatchRemovedSubscription, UnseenMatchesQuery } from './matches.graphql';
+import { MatchCreatedDocument, MatchRemovedDocument, UnseenMatchesDocument } from '@/graphql';
 
 /** MAT-12: on app open the client replays "It's a match" for at most this many unseen matches. */
 const REPLAY_MAX = 3;
@@ -17,7 +17,7 @@ export function MatchEvents() {
   useEffect(() => {
     let live = true;
     void client
-      .query(UnseenMatchesQuery, {}, { requestPolicy: 'network-only' })
+      .query(UnseenMatchesDocument, {}, { requestPolicy: 'network-only' })
       .toPromise()
       .then(({ data }) => {
         // The rest keep their "new" dot in the match list; `celebrate` also adds each to the store.
@@ -27,10 +27,10 @@ export function MatchEvents() {
       live = false;
     };
   }, [client]);
-  useSubscriptionEvent({ query: MatchCreatedSubscription }, (data) => {
+  useSubscriptionEvent({ query: MatchCreatedDocument }, (data) => {
     celebrate(data.matchCreated);
   });
-  useSubscriptionEvent({ query: MatchRemovedSubscription }, (data) => {
+  useSubscriptionEvent({ query: MatchRemovedDocument }, (data) => {
     removeMatch(data.matchRemoved.matchId);
   });
   return null;

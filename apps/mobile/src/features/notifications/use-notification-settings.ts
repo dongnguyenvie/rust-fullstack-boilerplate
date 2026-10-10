@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
-import type { MemberConsentSource } from '@/graphql/graphql';
-import { useClient, useQuery } from 'urql';
 import {
-  MarketingEmailConsentQuery,
-  NotificationPreferencesQuery,
-  SetMarketingEmailOptInMutation,
-  UpdateNotificationPreferencesMutation,
-} from './notifications.graphql';
+  MarketingEmailConsentDocument,
+  NotificationPreferencesDocument,
+  SetMarketingEmailOptInDocument,
+  UpdateNotificationPreferencesDocument,
+} from '@/graphql';
+import type { MemberConsentSource } from '@/graphql';
+import { useClient, useQuery } from 'urql';
 import { readPushPermission, registerPush, requestPushPermission, type PushPermission } from './push';
 import { reportError } from '@/lib/observability';
 
@@ -17,7 +17,7 @@ type Preferences = Record<PreferenceKey, boolean>;
 /** NTF-13: per-type toggles, stored on the member; all on until changed. */
 export function useNotificationPreferences() {
   const client = useClient();
-  const [{ data, fetching, error }, refetch] = useQuery({ query: NotificationPreferencesQuery, requestPolicy: 'cache-and-network' });
+  const [{ data, fetching, error }, refetch] = useQuery({ query: NotificationPreferencesDocument, requestPolicy: 'cache-and-network' });
   const [local, setLocal] = useState<Partial<Preferences>>({});
   const [failed, setFailed] = useState(false);
   const server = data?.notificationPreferences;
@@ -32,7 +32,7 @@ export function useNotificationPreferences() {
   async function toggle(key: PreferenceKey, value: boolean) {
     setFailed(false);
     setLocal((prev) => ({ ...prev, [key]: value }));
-    const result = await client.mutation(UpdateNotificationPreferencesMutation, { input: { [key]: value } }).toPromise();
+    const result = await client.mutation(UpdateNotificationPreferencesDocument, { input: { [key]: value } }).toPromise();
     setLocal((prev) => {
       const next = { ...prev };
       delete next[key];
@@ -54,7 +54,7 @@ export function useNotificationPreferences() {
 /** MKT-4: the marketing email consent, off until the member turns it on. */
 export function useMarketingEmailOptIn() {
   const client = useClient();
-  const [{ data }] = useQuery({ query: MarketingEmailConsentQuery, requestPolicy: 'cache-and-network' });
+  const [{ data }] = useQuery({ query: MarketingEmailConsentDocument, requestPolicy: 'cache-and-network' });
   const [local, setLocal] = useState<boolean | null>(null);
   const [failed, setFailed] = useState(false);
   const optIn = local ?? data?.marketingEmailConsent.optIn ?? false;
@@ -62,7 +62,7 @@ export function useMarketingEmailOptIn() {
   async function toggle(value: boolean, source: MemberConsentSource = 'SETTINGS') {
     setFailed(false);
     setLocal(value);
-    const result = await client.mutation(SetMarketingEmailOptInMutation, { optIn: value, source }).toPromise();
+    const result = await client.mutation(SetMarketingEmailOptInDocument, { optIn: value, source }).toPromise();
     setLocal(null);
     if (result.error) setFailed(true);
   }

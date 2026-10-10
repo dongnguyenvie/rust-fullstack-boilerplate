@@ -1,0 +1,54 @@
+mutation SubmitBanAppeal($input: SubmitBanAppealInput!) {
+  submitBanAppeal(input: $input) {
+    id
+    status
+  }
+}
+
+# MOD-33: unacknowledged warnings, oldest first; no reason or note.
+query MyModerationNotices {
+  myModerationNotices {
+    id
+    type
+    createdAt
+  }
+}
+
+# MOD-33: the "I understand"; idempotent.
+mutation AcknowledgeModerationNotice($id: ID!) {
+  acknowledgeModerationNotice(id: $id)
+}
+
+query MyVerification {
+  myVerification {
+    status
+    badge
+    verifiedAt
+    reason
+    attemptsLeft
+  }
+}
+
+mutation StartVerification {
+  startVerification {
+    id
+    pose
+  }
+}
+
+mutation CreateVerificationUpload($input: CreateVerificationUploadInput!) {
+  createVerificationUpload(input: $input) {
+    uploadId
+    uploadUrl
+  }
+}
+
+mutation SubmitVerification($requestId: ID!) {
+  submitVerification(requestId: $requestId) {
+    status
+    badge
+    verifiedAt
+    reason
+    attemptsLeft
+  }
+}

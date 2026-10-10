@@ -8,7 +8,6 @@ export { MatchEvents } from './match-events';
 export { MatchMenu } from './match-menu';
 export { findMatch, markMatchSeen, patchMatch, removeMatch, useMatches } from './matches-store';
 export type { Match } from './types';
-export { ExtendMatchMutation, MatchQuery, MatchRemovedSubscription, UnmatchMutation } from './matches.graphql';
 export { NewMatchesRow } from './new-matches-row';
 export { UnmatchDialog } from './unmatch-dialog';
 export { UpsellSheet } from './upsell-sheet';

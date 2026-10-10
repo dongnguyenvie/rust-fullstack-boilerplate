@@ -6,7 +6,7 @@ import { useClient } from 'urql';
 import { sessionStore } from '@/features/session';
 import { reportError, track } from '@/lib/observability';
 import { purchaseStore } from './purchase-store';
-import { ConsumableProductsQuery, MyBalancesQuery } from './subscriptions.graphql';
+import { ConsumableProductsDocument, MyBalancesDocument } from '@/graphql';
 
 export type PackOption = {
   productId: string;
@@ -27,13 +27,13 @@ export function usePacks() {
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
 
   const loadBalances = useCallback(async () => {
-    const { data } = await client.query(MyBalancesQuery, {}, { requestPolicy: 'network-only' }).toPromise();
+    const { data } = await client.query(MyBalancesDocument, {}, { requestPolicy: 'network-only' }).toPromise();
     if (data) setBalances(data.myBalances);
   }, [client]);
 
   const load = useCallback(async () => {
     setStatus('loading');
-    const [{ data }] = await Promise.all([client.query(ConsumableProductsQuery, {}, { requestPolicy: 'network-only' }).toPromise(), loadBalances()]);
+    const [{ data }] = await Promise.all([client.query(ConsumableProductsDocument, {}, { requestPolicy: 'network-only' }).toPromise(), loadBalances()]);
     if (!data) return setStatus('error');
     const items = data.consumableProducts.map((p) => ({ productId: p.productId, kind: p.kind as ConsumableKind, quantity: p.quantity }));
     setCatalog(items);

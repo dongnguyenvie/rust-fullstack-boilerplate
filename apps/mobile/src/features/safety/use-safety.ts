@@ -1,9 +1,9 @@
 import { useCallback, useState } from 'react';
 import { useClient } from 'urql';
 import { fail, ok, readApiError, type Result } from '@/lib/graphql';
-import type { ReportContext, ReportReason } from '@/graphql/graphql';
+import { BlockUserDocument, ReportUserDocument } from '@/graphql';
+import type { ReportContext, ReportReason } from '@/graphql';
 import { memberBlocked, type BlockedMember } from './blocked';
-import { BlockUserMutation, ReportUserMutation } from './safety.graphql';
 
 /** The member a block or report is about, and where it was started from. */
 export type SafetyTarget = BlockedMember & { name: string; context: ReportContext };
@@ -15,7 +15,7 @@ export function useBlockUser() {
   const block = useCallback(
     async (target: SafetyTarget): Promise<Result> => {
       setFetching(true);
-      const { data, error } = await client.mutation(BlockUserMutation, { userId: target.userId }).toPromise();
+      const { data, error } = await client.mutation(BlockUserDocument, { userId: target.userId }).toPromise();
       setFetching(false);
       const err = data?.blockUser ? null : readApiError(error);
       if (err && err.code !== 'NOT_FOUND') return fail(err);
@@ -39,7 +39,7 @@ export function useReportUser() {
       setFetching(true);
       const note = details.trim();
       const { data, error } = await client
-        .mutation(ReportUserMutation, {
+        .mutation(ReportUserDocument, {
           input: {
             userId: target.userId,
             reason,

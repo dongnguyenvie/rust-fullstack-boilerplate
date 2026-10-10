@@ -1,4 +1,4 @@
-import { LIFESTYLE_FIELD_KEYS, type Lifestyle, PROFILE_LIMITS } from '@repo/core';
+import { LIFESTYLE_FIELD_KEYS, type Lifestyle, PROFILE_LIMITS, LookingFor } from '@repo/core';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Text } from '@/components/ui/text';
-import type { LookingFor, MyProfileFieldsFragment, UpdateProfileInput } from '@/graphql/graphql';
+import type { MyProfileFieldsFragment, UpdateProfileInput } from '@/graphql';
 import { useToast } from '@/components/toast';
 import { usePhotoGrid } from '@/features/photos';
 import {
@@ -28,7 +28,7 @@ import { cn } from '@/lib/utils';
 import { routes } from '@/lib/routes';
 import { useThemeColors } from '@/lib/theme';
 
-const LOOKING_FOR: LookingFor[] = ['LONG_TERM', 'SHORT_TERM', 'NEW_FRIENDS', 'NOT_SURE'];
+const LOOKING_FOR: LookingFor[] = [LookingFor.LONG_TERM, LookingFor.SHORT_TERM, LookingFor.NEW_FRIENDS, LookingFor.NOT_SURE];
 
 type Form = {
   bio: string;

@@ -10,7 +10,8 @@ import { Text } from '@/components/ui/text';
 import { Avatar } from '@/components/ui/avatar';
 import { useToast } from '@/components/toast';
 import { openLegal } from '@/features/legal';
-import { ReportableContactsQuery, useSafetyFlow } from '@/features/safety';
+import { ReportableContactsDocument } from '@/graphql';
+import { useSafetyFlow } from '@/features/safety';
 import { SettingsRow, SettingsSection } from '@/features/settings';
 import { routes } from '@/lib/routes';
 import { useThemeColors } from '@/lib/theme';
@@ -23,7 +24,7 @@ export default function SafetyCenterScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const toast = useToast();
-  const [contacts, refetch] = useQuery({ query: ReportableContactsQuery, requestPolicy: 'cache-and-network' });
+  const [contacts, refetch] = useQuery({ query: ReportableContactsDocument, requestPolicy: 'cache-and-network' });
   const [reported, setReported] = useState<Set<string>>(new Set());
   // The reported member leaves the list at once; the next fetch drops them too (blocked pairs, SAF-13).
   const safety = useSafetyFlow({

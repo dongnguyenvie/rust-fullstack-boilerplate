@@ -1,11 +1,12 @@
 import { randomUUID } from 'expo-crypto';
 import { Platform } from 'react-native';
+import { FacebookTokenKind } from '@repo/core';
 import { FACEBOOK_APP_ID } from '@/lib/config';
 import { AccessToken, AuthenticationToken, LoginManager } from 'react-native-fbsdk-next';
 
 export type FacebookCredential = {
   token: string;
-  kind: 'ACCESS_TOKEN' | 'LIMITED_LOGIN';
+  kind: FacebookTokenKind;
   /** Limited Login only: the raw nonce the token carries (ACC-172). */
   nonce: string | null;
 };
@@ -30,12 +31,12 @@ export async function getFacebookCredential(): Promise<FacebookCredential | null
     if (!auth?.authenticationToken) throw new Error('Facebook returned no authentication token');
     // Drop the local Facebook session so the next attempt asks again.
     LoginManager.logOut();
-    return { token: auth.authenticationToken, kind: 'LIMITED_LOGIN', nonce };
+    return { token: auth.authenticationToken, kind: FacebookTokenKind.LIMITED_LOGIN, nonce };
   }
   const result = await LoginManager.logInWithPermissions(PERMISSIONS);
   if (result.isCancelled) return null;
   const access = await AccessToken.getCurrentAccessToken();
   if (!access?.accessToken) throw new Error('Facebook returned no access token');
   LoginManager.logOut();
-  return { token: access.accessToken, kind: 'ACCESS_TOKEN', nonce: null };
+  return { token: access.accessToken, kind: FacebookTokenKind.ACCESS_TOKEN, nonce: null };
 }

@@ -6,12 +6,12 @@ export {
   GENDERS,
   useCompleteOnboarding,
   useConfirmBirthday,
+  useMe,
   syncMemberStatus,
   useOnboardingState,
   useSaveFirstName,
   useSaveGender,
   useSaveInterestedIn,
   useUpdateLocation,
-  type Gender,
 } from './use-onboarding';
 export { useOnboardingNav } from './use-onboarding-nav';

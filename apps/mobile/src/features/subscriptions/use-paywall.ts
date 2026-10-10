@@ -4,10 +4,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Platform } from 'react-native';
 import { useClient } from 'urql';
 import { sessionStore } from '@/features/session';
-import type { SubscriptionProductsQuery as ProductsResult } from '@/graphql/graphql';
+import { SubscriptionProductsDocument } from '@/graphql';
+import type { SubscriptionProductsQuery } from '@/graphql';
 import { reportError, track } from '@/lib/observability';
 import { purchaseStore } from './purchase-store';
-import { SubscriptionProductsQuery } from './subscriptions.graphql';
 
 export type PaywallOption = {
   productId: string;
@@ -33,7 +33,7 @@ function playTrial(offer: { pricingPhasesAndroid?: { pricingPhaseList: { billing
   return { count: Number(match[1]) * Math.max(1, phase.billingCycleCount), unit: ISO_UNITS[match[2] as keyof typeof ISO_UNITS] };
 }
 
-type Catalog = ProductsResult['subscriptionProducts'];
+type Catalog = SubscriptionProductsQuery['subscriptionProducts'];
 
 function perMonth(product: ProductSubscription, months: number): string | null {
   if (product.price == null || !product.currency || months <= 1) return null;
@@ -56,7 +56,7 @@ export function usePaywall() {
 
   const load = useCallback(async () => {
     setStatus('loading');
-    const { data } = await client.query(SubscriptionProductsQuery, {}, { requestPolicy: 'network-only' }).toPromise();
+    const { data } = await client.query(SubscriptionProductsDocument, {}, { requestPolicy: 'network-only' }).toPromise();
     if (!data) return setStatus('error');
     setCatalog(data.subscriptionProducts);
     try {

@@ -1,4 +1,10 @@
-import type { BoostStatusFieldsFragment, DeckCardFieldsFragment, PassportStatusFieldsFragment, PlaceFieldsFragment, SwipeLimitsFieldsFragment } from '@/graphql/graphql';
+import type {
+  BoostStatusFieldsFragment,
+  DeckCardFieldsFragment,
+  PassportStatusFieldsFragment,
+  PlaceFieldsFragment,
+  SwipeLimitsFieldsFragment,
+} from '@/graphql';
 
 export type DeckCard = DeckCardFieldsFragment;
 export type SwipeLimits = SwipeLimitsFieldsFragment;

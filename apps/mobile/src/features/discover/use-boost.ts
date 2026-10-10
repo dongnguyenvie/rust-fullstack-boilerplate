@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useClient } from 'urql';
 import { fail, ok, readApiError, type Result } from '@/lib/graphql';
-import type { } from '@/graphql/graphql';
-import { ActivateBoostMutation, DismissBoostSummaryMutation, MyBoostQuery } from './discover.graphql';
+import { ActivateBoostDocument, DismissBoostSummaryDocument, MyBoostDocument } from '@/graphql';
 import type { BoostStatus } from './types';
 
 
@@ -16,7 +15,7 @@ export function useBoost() {
   const [activating, setActivating] = useState(false);
 
   const refresh = useCallback(async () => {
-    const { data } = await client.query(MyBoostQuery, {}, { requestPolicy: 'network-only' }).toPromise();
+    const { data } = await client.query(MyBoostDocument, {}, { requestPolicy: 'network-only' }).toPromise();
     if (data) setBoost(data.myBoost);
   }, [client]);
 
@@ -28,7 +27,7 @@ export function useBoost() {
   const activate = useCallback(async (): Promise<Result> => {
     setActivating(true);
     try {
-      const { data, error } = await client.mutation(ActivateBoostMutation, {}).toPromise();
+      const { data, error } = await client.mutation(ActivateBoostDocument, {}).toPromise();
       if (data) setBoost(data.activateBoost);
       if (error) {
         void refresh();
@@ -44,7 +43,7 @@ export function useBoost() {
     const id = boost?.summary?.id;
     if (!id) return;
     setBoost((b) => (b ? { ...b, summary: null } : b));
-    const { data } = await client.mutation(DismissBoostSummaryMutation, { id }).toPromise();
+    const { data } = await client.mutation(DismissBoostSummaryDocument, { id }).toPromise();
     if (data) setBoost(data.dismissBoostSummary);
   }, [client, boost?.summary?.id]);
 

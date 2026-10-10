@@ -3,7 +3,7 @@ import { AppState, StyleSheet, View } from 'react-native';
 import { useClient } from 'urql';
 import { sessionStore } from '@/features/session';
 import { onGlobalError } from '@/lib/graphql';
-import { AppStatusQuery } from './app-status.graphql';
+import { AppStatusDocument } from '@/graphql';
 import { appStatusStore, useAppStatus, type Maintenance } from './app-status-store';
 import { MaintenanceScreen } from './maintenance-screen';
 import { SoftUpdateBanner } from './soft-update-banner';
@@ -32,7 +32,7 @@ export function AppStatusGate() {
   // Fail-open (APP-27): a network error keeps the last values.
   const check = useCallback(() => {
     inFlight.current ??= clientRef.current
-      .query(AppStatusQuery, { platform, version }, { requestPolicy: 'network-only' })
+      .query(AppStatusDocument, { platform, version }, { requestPolicy: 'network-only' })
       .toPromise()
       .then(({ data }) => {
         if (!data) return;

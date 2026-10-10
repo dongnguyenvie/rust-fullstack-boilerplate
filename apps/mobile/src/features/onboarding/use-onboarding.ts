@@ -1,39 +1,44 @@
 import { useState } from 'react';
 import { useClient, useQuery, type AnyVariables, type CombinedError, type TypedDocumentNode } from 'urql';
+import { Gender, OnboardingStep } from '@repo/core';
 import { fail, ok, readApiError, type ApiError, type Result } from '@/lib/graphql';
 import { sessionStore } from '@/features/session';
-import type { Gender, OnboardingMeFieldsFragment } from '@/graphql/graphql';
 import {
-  CompleteOnboardingMutation,
-  ConfirmBirthdayMutation,
-  OnboardingMeQuery,
-  UpdateLocationMutation,
-  UpdateOnboardingMutation,
-} from './onboarding.graphql';
+  CompleteOnboardingDocument,
+  ConfirmBirthdayDocument,
+  MeDocument,
+  UpdateLocationDocument,
+  UpdateOnboardingDocument,
+} from '@/graphql';
+import type { MeFieldsFragment } from '@/graphql';
 import { resumeStep } from './steps';
 
-export type { Gender };
-export const GENDERS: Gender[] = ['WOMAN', 'MAN', 'NONBINARY'];
+export const GENDERS: Gender[] = [Gender.WOMAN, Gender.MAN, Gender.NONBINARY];
 
 const toError = (error: CombinedError | undefined) => readApiError<ApiError>(error);
 
 /** Keeps the routing snapshot in step with the API: a status other than ONBOARDING sends the member to the tabs. */
-export async function syncMemberStatus(me: Pick<OnboardingMeFieldsFragment, 'status'>) {
+export async function syncMemberStatus(me: Pick<MeFieldsFragment, 'status'>) {
   const { member } = sessionStore.getState();
   if (member && member.status !== me.status) await sessionStore.updateMember({ member: { ...member, status: me.status } });
 }
 
+/** The one `me` document (ENG-230): onboarding, profile and settings all read the member through it. */
+export function useMe() {
+  const [{ data, fetching, error }, refetch] = useQuery({ query: MeDocument, requestPolicy: 'cache-and-network' });
+  return { me: data?.me ?? null, fetching, error, refetch };
+}
+
 /** `me` with saved onboarding values and `onboarding.nextStep` (PRO-2). */
 export function useOnboardingState() {
-  const [{ data, fetching, error }, refetch] = useQuery({ query: OnboardingMeQuery, requestPolicy: 'cache-and-network' });
-  const me = data?.me ?? null;
+  const { me, fetching, error, refetch } = useMe();
   return {
     loading: fetching && !me,
     error: me ? null : error ? toError(error) : null,
     retry: () => refetch({ requestPolicy: 'network-only' }),
     me,
     completed: me?.onboarding.completed ?? false,
-    nextStep: resumeStep(me?.onboarding.nextStep ?? 'NAME'),
+    nextStep: resumeStep(me?.onboarding.nextStep ?? OnboardingStep.NAME),
     profile: {
       firstName: me?.firstName ?? null,
       gender: me?.gender ?? null,
@@ -66,19 +71,19 @@ function useMutationAction<D, V extends AnyVariables, A extends unknown[]>(
   return { run, fetching };
 }
 
-export const useSaveFirstName = () => useMutationAction(UpdateOnboardingMutation, (firstName: string) => ({ input: { firstName } }));
+export const useSaveFirstName = () => useMutationAction(UpdateOnboardingDocument, (firstName: string) => ({ input: { firstName } }));
 
-export const useSaveGender = () => useMutationAction(UpdateOnboardingMutation, (gender: Gender) => ({ input: { gender } }));
+export const useSaveGender = () => useMutationAction(UpdateOnboardingDocument, (gender: Gender) => ({ input: { gender } }));
 
 export const useSaveInterestedIn = () =>
-  useMutationAction(UpdateOnboardingMutation, (interestedIn: Gender[]) => ({ input: { interestedIn } }));
+  useMutationAction(UpdateOnboardingDocument, (interestedIn: Gender[]) => ({ input: { interestedIn } }));
 
 /** `birthday` is the picked calendar date, `YYYY-MM-DD`. */
-export const useConfirmBirthday = () => useMutationAction(ConfirmBirthdayMutation, (birthday: string) => ({ input: { birthday } }));
+export const useConfirmBirthday = () => useMutationAction(ConfirmBirthdayDocument, (birthday: string) => ({ input: { birthday } }));
 
 export const useUpdateLocation = () =>
-  useMutationAction(UpdateLocationMutation, (input: { lat: number; lng: number; timeZone: string }) => ({ input }));
+  useMutationAction(UpdateLocationDocument, (input: { lat: number; lng: number; timeZone: string }) => ({ input }));
 
 /** PRO-9: status becomes ACTIVE; the session snapshot follows so routing moves to the tabs. */
 export const useCompleteOnboarding = () =>
-  useMutationAction(CompleteOnboardingMutation, () => ({}), (data) => syncMemberStatus(data.completeOnboarding));
+  useMutationAction(CompleteOnboardingDocument, () => ({}), (data) => syncMemberStatus(data.completeOnboarding));

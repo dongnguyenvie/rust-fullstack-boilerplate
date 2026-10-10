@@ -15,11 +15,11 @@ import { readApiError } from '@/lib/graphql';
 import { reportError, track } from '@/lib/observability';
 import { purchaseStore } from './purchase-store';
 import {
-  VerifyAppStoreConsumableMutation,
-  VerifyAppStorePurchaseMutation,
-  VerifyPlayConsumableMutation,
-  VerifyPlayPurchaseMutation,
-} from './subscriptions.graphql';
+  VerifyAppStoreConsumableDocument,
+  VerifyAppStorePurchaseDocument,
+  VerifyPlayConsumableDocument,
+  VerifyPlayPurchaseDocument,
+} from '@/graphql';
 
 const inFlight = new Set<string>();
 
@@ -58,11 +58,11 @@ export function PurchaseSync() {
         const ios = Platform.OS === 'ios';
         const { data, error } = consumable
           ? ios
-            ? await client.mutation(VerifyAppStoreConsumableMutation, { signedTransaction: token }).toPromise()
-            : await client.mutation(VerifyPlayConsumableMutation, { productId: purchase.productId, purchaseToken: token }).toPromise()
+            ? await client.mutation(VerifyAppStoreConsumableDocument, { signedTransaction: token }).toPromise()
+            : await client.mutation(VerifyPlayConsumableDocument, { productId: purchase.productId, purchaseToken: token }).toPromise()
           : ios
-            ? await client.mutation(VerifyAppStorePurchaseMutation, { signedTransaction: token }).toPromise()
-            : await client.mutation(VerifyPlayPurchaseMutation, { productId: purchase.productId, purchaseToken: token }).toPromise();
+            ? await client.mutation(VerifyAppStorePurchaseDocument, { signedTransaction: token }).toPromise()
+            : await client.mutation(VerifyPlayPurchaseDocument, { productId: purchase.productId, purchaseToken: token }).toPromise();
         if (!alive) return;
         if (!data) {
           const code = readApiError(error).code;

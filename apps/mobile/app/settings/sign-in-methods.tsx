@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { AuthProvider } from '@repo/core';
 import { useDialog } from '@/components/confirm-dialog';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Text } from '@/components/ui/text';
 import { isAppleAvailable, isFacebookAvailable } from '@/features/auth';
-import type { AuthProvider } from '@/graphql/graphql';
 import { SettingsRow, SettingsSection, useIdentities, useSettingsMe } from '@/features/settings';
 import { errorMessage } from '@/lib/graphql';
 import { routes } from '@/lib/routes';
@@ -56,7 +56,7 @@ export default function SignInMethodsScreen() {
           <SettingsRowWithSeparator key={identity.id} first={index === 0}>
             <SettingsRow
               label={t(`settings.methods.providers.${identity.provider}`)}
-              value={identity.provider === 'PHONE' ? identity.phone : identity.email}
+              value={identity.provider === AuthProvider.PHONE ? identity.phone : identity.email}
               trailing={
                 pending === identity.id ? (
                   <ActivityIndicator color={colors.primary} />
@@ -71,11 +71,11 @@ export default function SignInMethodsScreen() {
         ))}
       </SettingsSection>
 
-      {!has('EMAIL') || !has('PHONE') || !has('GOOGLE') || (apple && !has('APPLE')) || (isFacebookAvailable() && !has('FACEBOOK')) ? (
+      {!has(AuthProvider.EMAIL) || !has(AuthProvider.PHONE) || !has(AuthProvider.GOOGLE) || (apple && !has(AuthProvider.APPLE)) || (isFacebookAvailable() && !has(AuthProvider.FACEBOOK)) ? (
         <SettingsSection title={t('settings.methods.add')}>
-          {!has('EMAIL') ? <SettingsRow label={t('settings.methods.addEmail')} onPress={() => router.push(routes.settingsEmail)} /> : null}
-          {!has('PHONE') ? <SettingsRow label={t('settings.methods.addPhone')} onPress={() => router.push(routes.settingsPhone)} /> : null}
-          {!has('GOOGLE') ? (
+          {!has(AuthProvider.EMAIL) ? <SettingsRow label={t('settings.methods.addEmail')} onPress={() => router.push(routes.settingsEmail)} /> : null}
+          {!has(AuthProvider.PHONE) ? <SettingsRow label={t('settings.methods.addPhone')} onPress={() => router.push(routes.settingsPhone)} /> : null}
+          {!has(AuthProvider.GOOGLE) ? (
             <SettingsRow
               label={t('settings.methods.addGoogle')}
               onPress={async () => {
@@ -85,7 +85,7 @@ export default function SignInMethodsScreen() {
               trailing={pending === 'GOOGLE' ? <ActivityIndicator color={colors.primary} /> : undefined}
             />
           ) : null}
-          {apple && !has('APPLE') ? (
+          {apple && !has(AuthProvider.APPLE) ? (
             <SettingsRow
               label={t('settings.methods.addApple')}
               onPress={async () => {
@@ -95,7 +95,7 @@ export default function SignInMethodsScreen() {
               trailing={pending === 'APPLE' ? <ActivityIndicator color={colors.primary} /> : undefined}
             />
           ) : null}
-          {isFacebookAvailable() && !has('FACEBOOK') ? (
+          {isFacebookAvailable() && !has(AuthProvider.FACEBOOK) ? (
             <SettingsRow
               label={t('settings.methods.addFacebook')}
               onPress={async () => {

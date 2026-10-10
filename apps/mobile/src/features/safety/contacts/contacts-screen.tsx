@@ -11,7 +11,7 @@ import { Text } from '@/components/ui/text';
 import { useToast } from '@/components/toast';
 import { SettingsSection } from '@/features/settings';
 import { errorMessage } from '@/lib/graphql';
-import { ContactBlocksQuery } from './contacts.graphql';
+import { ContactBlocksDocument } from '@/graphql';
 import { loadContacts, requestContactsAccess, useSyncContactBlocks } from './use-contact-blocks';
 import { reportError } from '@/lib/observability';
 import { useThemeColors } from '@/lib/theme';
@@ -24,7 +24,7 @@ export function ContactBlocksScreen() {
   const { t } = useTranslation();
   const toast = useToast();
   const dialog = useDialog();
-  const [summary, refetch] = useQuery({ query: ContactBlocksQuery, requestPolicy: 'cache-and-network' });
+  const [summary, refetch] = useQuery({ query: ContactBlocksDocument, requestPolicy: 'cache-and-network' });
   const { sync, removeAll, fetching } = useSyncContactBlocks();
   const [contacts, setContacts] = useState<ExistingContact[] | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());

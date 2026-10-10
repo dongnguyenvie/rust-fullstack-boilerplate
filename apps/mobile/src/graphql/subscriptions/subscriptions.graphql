@@ -1,0 +1,107 @@
+query SubscriptionProducts {
+  subscriptionProducts {
+    productId
+    plan
+    periodMonths
+  }
+}
+
+query MySubscription {
+  mySubscription {
+    plan
+    status
+    store
+    expiresAt
+    willRenew
+    managementUrl
+    isTrial
+    source
+  }
+}
+
+mutation VerifyAppStorePurchase($signedTransaction: String!) {
+  verifyAppStorePurchase(signedTransaction: $signedTransaction) {
+    plan
+    status
+    expiresAt
+  }
+}
+
+mutation VerifyPlayPurchase($productId: String!, $purchaseToken: String!) {
+  verifyPlayPurchase(productId: $productId, purchaseToken: $purchaseToken) {
+    plan
+    status
+    expiresAt
+  }
+}
+
+mutation RestorePurchases($input: RestorePurchasesInput!) {
+  restorePurchases(input: $input) {
+    plan
+    status
+    expiresAt
+  }
+}
+
+mutation RedeemPromoCode($code: String!) {
+  redeemPromoCode(code: $code) {
+    plan
+    status
+    expiresAt
+  }
+}
+
+query MyInvite {
+  myInvite {
+    code
+    link
+    rewardDays
+    maxRewards
+    rewardedCount
+    pendingCount
+    canApplyCode
+    invited
+  }
+}
+
+mutation ApplyInviteCode($code: String!) {
+  applyInviteCode(code: $code) {
+    code
+    link
+    rewardDays
+    maxRewards
+    rewardedCount
+    pendingCount
+    canApplyCode
+    invited
+  }
+}
+
+query ConsumableProducts {
+  consumableProducts {
+    productId
+    kind
+    quantity
+  }
+}
+
+query MyBalances {
+  myBalances {
+    superLikes
+    boosts
+  }
+}
+
+mutation VerifyAppStoreConsumable($signedTransaction: String!) {
+  verifyAppStoreConsumable(signedTransaction: $signedTransaction) {
+    superLikes
+    boosts
+  }
+}
+
+mutation VerifyPlayConsumable($productId: String!, $purchaseToken: String!) {
+  verifyPlayConsumable(productId: $productId, purchaseToken: $purchaseToken) {
+    superLikes
+    boosts
+  }
+}

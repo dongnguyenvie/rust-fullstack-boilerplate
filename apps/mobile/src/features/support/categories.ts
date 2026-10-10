@@ -1,4 +1,4 @@
-import type { SupportCategory } from '@/graphql/graphql';
+import type { SupportCategory } from '@/graphql';
 
 /** Form order; `SAFETY` shows a pointer to the report flow (APP-20). */
 export const SUPPORT_CATEGORIES = ['ACCOUNT', 'BILLING', 'SAFETY', 'BUG', 'FEEDBACK', 'OTHER'] as const satisfies readonly SupportCategory[];

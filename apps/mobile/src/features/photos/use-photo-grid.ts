@@ -3,8 +3,14 @@ import { useCallback, useRef, useState } from 'react';
 import { useClient, useQuery, type CombinedError } from 'urql';
 import { PHOTO_LIMITS } from '@repo/core';
 import { readApiError } from '@/lib/graphql';
-import type { PhotoFieldsFragment } from '@/graphql/graphql';
-import { ConfirmPhotoUploadMutation, CreatePhotoUploadMutation, DeletePhotoMutation, MyPhotosQuery, ReorderPhotosMutation } from './photos.graphql';
+import {
+  ConfirmPhotoUploadDocument,
+  CreatePhotoUploadDocument,
+  DeletePhotoDocument,
+  MyPhotosDocument,
+  ReorderPhotosDocument,
+} from '@/graphql';
+import type { PhotoFieldsFragment } from '@/graphql';
 import { PHOTO_MIN_SIDE_PX, preparePhoto, type LocalImage } from './prepare';
 import { putWithProgress, readFile } from './upload';
 
@@ -43,7 +49,7 @@ const apiError = (error: CombinedError | undefined) => new UploadError(readApiEr
  */
 export function usePhotoGrid() {
   const client = useClient();
-  const [{ data, fetching }] = useQuery({ query: MyPhotosQuery, requestPolicy: 'cache-and-network' });
+  const [{ data, fetching }] = useQuery({ query: MyPhotosDocument, requestPolicy: 'cache-and-network' });
   const [uploads, setUploads] = useState<PhotoUpload[]>([]);
   const [removing, setRemoving] = useState<string | null>(null);
   const [errorCode, setErrorCode] = useState<string | null>(null);
@@ -59,7 +65,7 @@ export function usePhotoGrid() {
     setUploads((list) => list.map((u) => (u.key === key ? { ...u, ...next } : u)));
   }, []);
 
-  const reload = useCallback(() => client.query(MyPhotosQuery, {}, { requestPolicy: 'network-only' }).toPromise(), [client]);
+  const reload = useCallback(() => client.query(MyPhotosDocument, {}, { requestPolicy: 'network-only' }).toPromise(), [client]);
 
   const run = useCallback(
     async (upload: PhotoUpload) => {
@@ -76,7 +82,7 @@ export function usePhotoGrid() {
           if (Math.min(image.width, image.height) < PHOTO_MIN_SIDE_PX) throw new UploadError('PHOTO_INVALID');
           const body = await readFile(image.uri);
           const created = await client
-            .mutation(CreatePhotoUploadMutation, { input: { contentType: CONTENT_TYPE, sizeBytes: body.size } })
+            .mutation(CreatePhotoUploadDocument, { input: { contentType: CONTENT_TYPE, sizeBytes: body.size } })
             .toPromise();
           if (!created.data) throw apiError(created.error);
           const { uploadId, uploadUrl } = created.data.createPhotoUpload.data;
@@ -87,7 +93,7 @@ export function usePhotoGrid() {
           patch(key, { uploaded, progress: 1 });
         }
         await previous;
-        const confirmed = await client.mutation(ConfirmPhotoUploadMutation, { input: uploaded }).toPromise();
+        const confirmed = await client.mutation(ConfirmPhotoUploadDocument, { input: uploaded }).toPromise();
         if (!confirmed.data) throw apiError(confirmed.error);
         await reload();
         setUploads((list) => list.filter((u) => u.key !== key));
@@ -128,7 +134,7 @@ export function usePhotoGrid() {
     async (photoId: string) => {
       setRemoving(photoId);
       setErrorCode(null);
-      const result = await client.mutation(DeletePhotoMutation, { input: { id: photoId } }).toPromise();
+      const result = await client.mutation(DeletePhotoDocument, { input: { id: photoId } }).toPromise();
       if (result.error) setErrorCode(readApiError(result.error).code);
       await reload();
       setRemoving(null);
@@ -140,7 +146,7 @@ export function usePhotoGrid() {
   const reorder = useCallback(
     async (photoIds: string[]) => {
       setErrorCode(null);
-      const result = await client.mutation(ReorderPhotosMutation, { input: { photoIds } }).toPromise();
+      const result = await client.mutation(ReorderPhotosDocument, { input: { photoIds } }).toPromise();
       if (result.error) setErrorCode(readApiError(result.error).code);
       await reload();
       return !result.error;

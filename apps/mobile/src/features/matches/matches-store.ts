@@ -1,7 +1,6 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { useClient, type Client } from 'urql';
-import type { } from '@/graphql/graphql';
-import { MarkMatchSeenMutation, MatchesQuery } from './matches.graphql';
+import { MarkMatchSeenDocument, MatchesDocument } from '@/graphql';
 import type { Match } from './types';
 
 export type MatchesStatus = 'loading' | 'ready' | 'error';
@@ -38,7 +37,7 @@ async function load(client: Client, reset: boolean, silent = false) {
   if (reset) set(state.status === 'ready' ? { refreshing: !silent } : { status: 'loading' });
   else set({ loadingMore: true });
   const after = reset ? null : state.nextCursor;
-  const { data } = await client.query(MatchesQuery, { first: PAGE_SIZE, after }, { requestPolicy: 'network-only' }).toPromise();
+  const { data } = await client.query(MatchesDocument, { first: PAGE_SIZE, after }, { requestPolicy: 'network-only' }).toPromise();
   if (gen !== generation) return;
   if (!data) return set({ status: state.status === 'ready' ? 'ready' : 'error', refreshing: false, loadingMore: false });
   const page = data.matches;
@@ -71,7 +70,7 @@ export function addMatch(
 export function markMatchSeen(client: Client, matchId: string) {
   const known = state.items.find((m) => m.id === matchId);
   if (known?.isNew) set({ items: state.items.map((m) => (m.id === matchId ? { ...m, isNew: false } : m)) });
-  void client.mutation(MarkMatchSeenMutation, { matchId }).toPromise();
+  void client.mutation(MarkMatchSeenDocument, { matchId }).toPromise();
 }
 
 /** Unmatch, or `matchRemoved` from the other side (MAT-31). */

@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
 import { useSessionState } from '@/features/session';
-import type { SupportCategory } from '@/graphql/graphql';
+import type { SupportCategory } from '@/graphql';
 import { errorMessage } from '@/lib/graphql';
 import { cn } from '@/lib/utils';
 import { MESSAGE_MAX, MESSAGE_MIN, SUPPORT_CATEGORIES } from './categories';

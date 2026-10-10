@@ -1,0 +1,121 @@
+fragment AuthPayloadFields on AuthPayload {
+  accessToken
+  refreshToken
+  isNewUser
+  needsConsent
+  user {
+    id
+    email
+    name
+    status
+  }
+}
+
+mutation RequestEmailOtp($input: RequestEmailOtpInput!) {
+  requestEmailOtp(input: $input) {
+    challenge {
+      challengeId
+      resendAvailableAt
+    }
+  }
+}
+
+mutation VerifyEmailOtp($input: VerifyEmailOtpInput!) {
+  verifyEmailOtp(input: $input) {
+    session {
+      ...AuthPayloadFields
+    }
+  }
+}
+
+mutation RequestPhoneOtp($input: RequestPhoneOtpInput!) {
+  requestPhoneOtp(input: $input) {
+    challenge {
+      challengeId
+      resendAvailableAt
+    }
+  }
+}
+
+mutation VerifyPhoneOtp($input: VerifyPhoneOtpInput!) {
+  verifyPhoneOtp(input: $input) {
+    session {
+      ...AuthPayloadFields
+    }
+  }
+}
+
+query PhoneCountries {
+  phoneCountries {
+    countries {
+      code
+      dialCode
+    }
+  }
+}
+
+mutation SignInWithGoogle($input: SignInWithGoogleInput!) {
+  signInWithGoogle(input: $input) {
+    session {
+      ...AuthPayloadFields
+    }
+  }
+}
+
+mutation SignInWithFacebook($input: SignInWithFacebookInput!) {
+  signInWithFacebook(input: $input) {
+    session {
+      ...AuthPayloadFields
+    }
+  }
+}
+
+mutation SignInWithApple($input: SignInWithAppleInput!) {
+  signInWithApple(input: $input) {
+    session {
+      ...AuthPayloadFields
+    }
+  }
+}
+
+mutation AcceptConsent($input: AcceptConsentInput!) {
+  acceptConsent(input: $input) {
+    ok
+  }
+}
+
+mutation RestoreAccount($input: RestoreAccountInput!) {
+  restoreAccount(input: $input) {
+    ...AuthPayloadFields
+  }
+}
+
+mutation SignOut {
+  signOut {
+    ok
+  }
+}
+
+# Sent by `lib/graphql/refresh.ts` with a plain fetch (it runs inside the auth exchange, spec ACC-40),
+# so it is printed to a string there; the payload also refreshes the member snapshot (ACC-92).
+mutation RefreshSession($input: RefreshSessionInput!) {
+  refreshSession(input: $input) {
+    session {
+      accessToken
+      refreshToken
+      needsConsent
+      user {
+        id
+        email
+        name
+        status
+      }
+    }
+  }
+}
+
+mutation SignOutEverywhere {
+  signOutEverywhere {
+    ok
+  }
+}

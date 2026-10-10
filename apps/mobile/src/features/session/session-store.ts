@@ -1,5 +1,5 @@
 import * as SecureStore from 'expo-secure-store';
-import type { AuthPayloadFieldsFragment } from '@/graphql/graphql';
+import type { AuthPayloadFieldsFragment } from '@/graphql';
 import { loadDeviceId } from './device';
 
 const REFRESH_TOKEN_KEY = 'hf.refreshToken';

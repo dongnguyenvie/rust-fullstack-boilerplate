@@ -1,0 +1,41 @@
+# CHA-118: my call events and switch changes.
+subscription CallEvents {
+  callEvents {
+    type
+    conversationId
+    call {
+      ...CallFields
+    }
+    videoCalls {
+      ...VideoCallSettingsFields
+    }
+  }
+}
+
+# All my conversations (no `conversationId`): feeds the list, the badge and the open chat.
+subscription MessageAdded {
+  messageAdded {
+    ...ChatMessageFields
+  }
+}
+
+# CHA-92: an unsent message in any of my conversations, as its placeholder.
+subscription MessageUnsent {
+  messageUnsent {
+    ...ChatMessageFields
+  }
+}
+
+subscription TypingChanged($conversationId: ID!) {
+  typingChanged(conversationId: $conversationId) {
+    userId
+    isTyping
+  }
+}
+
+subscription ConversationRead($conversationId: ID!) {
+  conversationRead(conversationId: $conversationId) {
+    userId
+    lastReadMessageId
+  }
+}

@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useSyncExternalStore } from 'react';
 import { patchConversation } from '@/features/chat';
-import type { CallStatus } from '@/graphql/graphql';
+import type { CallStatus } from '@/graphql';
 import { routes } from '@/lib/routes';
 import type { Call, CallJoin, VideoCalls } from './types';
 

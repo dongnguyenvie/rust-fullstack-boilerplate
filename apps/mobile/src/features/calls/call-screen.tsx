@@ -15,7 +15,7 @@ import { Avatar } from '@/components/ui/avatar';
 import { findConversation } from '@/features/chat';
 import { LIKE, PASS } from '@/features/profile-card';
 import { memberBlocked, ReportSheet, type SafetyTarget } from '@/features/safety';
-import { ActiveCallQuery, AnswerCallMutation, DeclineCallMutation, EndCallMutation, KeepCallAliveMutation } from './calls.graphql';
+import { ActiveCallDocument, AnswerCallDocument, DeclineCallDocument, EndCallDocument, KeepCallAliveDocument } from '@/graphql';
 import { FINAL_STATUSES, markCallLeft, putCall, setScreenCall, useCall } from './calls-store';
 import { askCallPermissions } from './permissions';
 import { useCallMedia } from './use-call-media';
@@ -107,7 +107,7 @@ export function CallScreen({ callId }: { callId: string }) {
   async function end() {
     done.current = true;
     media.stop();
-    const { data } = await client.mutation(EndCallMutation, { callId }).toPromise();
+    const { data } = await client.mutation(EndCallDocument, { callId }).toPromise();
     if (data) putCall(data.endCall);
   }
 
@@ -121,7 +121,7 @@ export function CallScreen({ callId }: { callId: string }) {
       const current = latest.current;
       if (done.current || !current || FINAL_STATUSES.has(current.status)) return;
       void client
-        .mutation(EndCallMutation, { callId })
+        .mutation(EndCallDocument, { callId })
         .toPromise()
         .then(({ data }) => data && putCall(data.endCall));
     };
@@ -131,7 +131,7 @@ export function CallScreen({ callId }: { callId: string }) {
   useEffect(() => {
     if (call) return void setLoaded(true);
     void client
-      .query(ActiveCallQuery, {}, { requestPolicy: 'network-only' })
+      .query(ActiveCallDocument, {}, { requestPolicy: 'network-only' })
       .toPromise()
       .then(({ data }) => {
         if (data?.activeCall?.id === callId) putCall(data.activeCall);
@@ -200,7 +200,7 @@ export function CallScreen({ callId }: { callId: string }) {
     if (!ongoing) return;
     const timer = setInterval(() => {
       void client
-        .mutation(KeepCallAliveMutation, { callId })
+        .mutation(KeepCallAliveDocument, { callId })
         .toPromise()
         .then(({ data }) => {
           if (data?.keepCallAlive === false) void end();
@@ -226,7 +226,7 @@ export function CallScreen({ callId }: { callId: string }) {
       return void end();
     }
     setAllowed(true);
-    const { data } = await client.mutation(AnswerCallMutation, { callId }).toPromise();
+    const { data } = await client.mutation(AnswerCallDocument, { callId }).toPromise();
     setAnswering(false);
     if (data) return putCall(data.answerCall, data.answerCall.join);
     setFailed(true);
@@ -237,7 +237,7 @@ export function CallScreen({ callId }: { callId: string }) {
     done.current = true;
     Vibration.cancel();
     void client
-      .mutation(DeclineCallMutation, { callId })
+      .mutation(DeclineCallDocument, { callId })
       .toPromise()
       .then(({ data }) => data && putCall(data.declineCall));
     close();

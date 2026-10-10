@@ -1,4 +1,4 @@
-import type { MyProfileFieldsFragment } from '@/graphql/graphql';
+import type { MyProfileFieldsFragment } from '@/graphql';
 
 /** What the completion hint can ask for, most valuable first. */
 export type CompletionItem = 'photos' | 'bio' | 'interests' | 'lookingFor' | 'work' | 'school' | 'height';

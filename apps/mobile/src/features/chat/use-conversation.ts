@@ -5,19 +5,19 @@ import { AppState } from 'react-native';
 import { CombinedError, useClient, useQuery } from 'urql';
 import { readApiError, useSubscriptionEvent } from '@/lib/graphql';
 import { putWithProgress, readFile, type LocalImage } from '@/features/photos';
-import type { CallStatus, MessageKind } from '@/graphql/graphql';
 import {
-  ConversationQuery,
-  ConversationReadSubscription,
-  CreateChatPhotoUploadMutation,
-  CreateChatVoiceUploadMutation,
-  MarkConversationReadMutation,
-  MessagesQuery,
-  SendMessageMutation,
-  SetTypingMutation,
-  TypingChangedSubscription,
-  UnsendMessageMutation,
-} from './chat.graphql';
+  ConversationDocument,
+  ConversationReadDocument,
+  CreateChatPhotoUploadDocument,
+  CreateChatVoiceUploadDocument,
+  MarkConversationReadDocument,
+  MessagesDocument,
+  SendMessageDocument,
+  SetTypingDocument,
+  TypingChangedDocument,
+  UnsendMessageDocument,
+} from '@/graphql';
+import type { CallStatus, MessageKind } from '@/graphql';
 import { onChatEvents } from './chat-events';
 import { applyMessage, applyUnsent, findConversation, markReadLocally, onConversationClosed, setActiveConversation } from './conversations-store';
 import type { ChatMessage } from './types';
@@ -150,7 +150,7 @@ export function useConversation(conversationId: string, onError: (code: string) 
   const client = useClient();
   const focused = useIsFocused();
   const listed = findConversation(conversationId);
-  const [fetched] = useQuery({ query: ConversationQuery, variables: { conversationId }, requestPolicy: 'cache-and-network' });
+  const [fetched] = useQuery({ query: ConversationDocument, variables: { conversationId }, requestPolicy: 'cache-and-network' });
   const conversation = fetched.data?.conversation ?? listed;
   const otherUserId = conversation?.otherUserId;
 
@@ -201,7 +201,7 @@ export function useConversation(conversationId: string, onError: (code: string) 
 
   const loadLatest = useCallback(async () => {
     const { data, error } = await client
-      .query(MessagesQuery, { conversationId, first: PAGE_SIZE }, { requestPolicy: 'network-only' })
+      .query(MessagesDocument, { conversationId, first: PAGE_SIZE }, { requestPolicy: 'network-only' })
       .toPromise();
     if (error) {
       if (!closedCodes(errorCode(error))) setStatus((s) => (s === 'ready' ? s : 'error'));
@@ -222,7 +222,7 @@ export function useConversation(conversationId: string, onError: (code: string) 
     if (!hasOlder || loadingOlder || !oldest) return;
     setLoadingOlder(true);
     const { data, error } = await client
-      .query(MessagesQuery, { conversationId, first: PAGE_SIZE, before: oldest.id }, { requestPolicy: 'network-only' })
+      .query(MessagesDocument, { conversationId, first: PAGE_SIZE, before: oldest.id }, { requestPolicy: 'network-only' })
       .toPromise();
     setLoadingOlder(false);
     if (error) return void closedCodes(errorCode(error));
@@ -237,7 +237,7 @@ export function useConversation(conversationId: string, onError: (code: string) 
     if (!after) return loadLatest();
     for (let page = 0; page < CATCH_UP_PAGES; page++) {
       const { data, error } = await client
-        .query(MessagesQuery, { conversationId, first: PAGE_SIZE, after }, { requestPolicy: 'network-only' })
+        .query(MessagesDocument, { conversationId, first: PAGE_SIZE, after }, { requestPolicy: 'network-only' })
         .toPromise();
       if (error) return void closedCodes(errorCode(error));
       if (!data) return;
@@ -276,7 +276,7 @@ export function useConversation(conversationId: string, onError: (code: string) 
   );
 
   // Subscribed only while the app is in front: the server counts it as viewing and skips the push (CHA-16).
-  useSubscriptionEvent({ query: TypingChangedSubscription, variables: { conversationId }, pause: closed || !otherUserId || !appActive }, (data) => {
+  useSubscriptionEvent({ query: TypingChangedDocument, variables: { conversationId }, pause: closed || !otherUserId || !appActive }, (data) => {
     if (data.typingChanged.userId === otherUserId) {
       if (typingTimer.current) clearTimeout(typingTimer.current);
       setOtherTyping(data.typingChanged.isTyping);
@@ -284,7 +284,7 @@ export function useConversation(conversationId: string, onError: (code: string) 
     }
   });
 
-  useSubscriptionEvent({ query: ConversationReadSubscription, variables: { conversationId }, pause: closed || !otherUserId }, (data) => {
+  useSubscriptionEvent({ query: ConversationReadDocument, variables: { conversationId }, pause: closed || !otherUserId }, (data) => {
     const read = data.conversationRead.lastReadMessageId;
     if (data.conversationRead.userId === otherUserId && read) setOtherReadId((current) => (current && current >= read ? current : read));
   });
@@ -312,7 +312,7 @@ export function useConversation(conversationId: string, onError: (code: string) 
     lastMarked.current = newestIncoming;
     markReadLocally(conversationId);
     void client
-      .mutation(MarkConversationReadMutation, { conversationId, messageId: newestIncoming })
+      .mutation(MarkConversationReadDocument, { conversationId, messageId: newestIncoming })
       .toPromise()
       .then(({ error }) => {
         if (error && !closedCodes(errorCode(error))) lastMarked.current = null;
@@ -322,7 +322,7 @@ export function useConversation(conversationId: string, onError: (code: string) 
   const sendTyping = useCallback(
     (isTyping: boolean) => {
       if (closed) return;
-      void client.mutation(SetTypingMutation, { conversationId, isTyping }).toPromise();
+      void client.mutation(SetTypingDocument, { conversationId, isTyping }).toPromise();
     },
     [client, conversationId, closed],
   );
@@ -359,7 +359,7 @@ export function useConversation(conversationId: string, onError: (code: string) 
           const prepared = await prepareChatPhoto(p.image);
           const body = await readFile(prepared.uri);
           const upload = await client
-            .mutation(CreateChatPhotoUploadMutation, { input: { contentType: PHOTO_TYPE, sizeBytes: body.size } })
+            .mutation(CreateChatPhotoUploadDocument, { input: { contentType: PHOTO_TYPE, sizeBytes: body.size } })
             .toPromise();
           if (!upload.data) throw upload.error ?? new Error('Upload failed');
           patchPending(p.clientMessageId, { progress: 0 });
@@ -376,7 +376,7 @@ export function useConversation(conversationId: string, onError: (code: string) 
         if (p.kind === 'VOICE' && !uploadId && p.voice) {
           const body = await readFile(p.voice.uri);
           const upload = await client
-            .mutation(CreateChatVoiceUploadMutation, { input: { contentType: VOICE_TYPE, sizeBytes: body.size } })
+            .mutation(CreateChatVoiceUploadDocument, { input: { contentType: VOICE_TYPE, sizeBytes: body.size } })
             .toPromise();
           if (!upload.data) throw upload.error ?? new Error('Upload failed');
           await putWithProgress(upload.data.createChatVoiceUpload.uploadUrl, body, VOICE_TYPE, () => {});
@@ -384,7 +384,7 @@ export function useConversation(conversationId: string, onError: (code: string) 
           patchPending(p.clientMessageId, { uploadId });
         }
         const { data, error } = await client
-          .mutation(SendMessageMutation, {
+          .mutation(SendMessageDocument, {
             input: {
               conversationId,
               clientMessageId: p.clientMessageId,
@@ -454,7 +454,7 @@ export function useConversation(conversationId: string, onError: (code: string) 
 
   /** CHA-90: unsend my message; the placeholder replaces it here and in the list preview. */
   const unsend = async (messageId: string) => {
-    const { data, error } = await client.mutation(UnsendMessageMutation, { messageId }).toPromise();
+    const { data, error } = await client.mutation(UnsendMessageDocument, { messageId }).toPromise();
     if (data) {
       receive([data.unsendMessage]);
       applyUnsent(data.unsendMessage);
@@ -500,7 +500,7 @@ export function useConversation(conversationId: string, onError: (code: string) 
       if (Date.now() - (fetchedAt.current.get(message.id) ?? 0) < SIGNED_URL_FRESH_MS) return message.voiceUrl ?? null;
       const newer = list[index - 1];
       const { data } = await client
-        .query(MessagesQuery, { conversationId, first: 1, before: newer?.id }, { requestPolicy: 'network-only' })
+        .query(MessagesDocument, { conversationId, first: 1, before: newer?.id }, { requestPolicy: 'network-only' })
         .toPromise();
       const fresh = data?.messages.data.find((m) => m.id === message.id);
       if (!fresh) return message.voiceUrl ?? null;

@@ -1,4 +1,4 @@
-import type { ReportReason } from '@/graphql/graphql';
+import type { ReportReason } from '@/graphql';
 
 /** The report reasons in the spec's order (safety.md Reasons); labels are `safety.reasons.<key>`. */
 export const REPORT_REASONS: ReportReason[] = [
