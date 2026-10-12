@@ -58,12 +58,15 @@ fragment DeckCardFields on DeckCard {
   }
 }
 
-query DiscoveryDeck($first: Int!, $after: String) {
-  discoveryDeck(first: $first, after: $after) {
+query DiscoveryDeck($input: DiscoveryDeckInput!) {
+  discoveryDeck(input: $input) {
     cards {
       ...DeckCardFields
     }
-    nextCursor
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
     exhausted
     paused
     widened {
@@ -74,12 +77,15 @@ query DiscoveryDeck($first: Int!, $after: String) {
 }
 
 # DIS-131: the deck of one Explore theme (`EXPLORE_THEMES` key).
-query ExploreDeck($theme: String!, $first: Int!, $after: String) {
-  exploreDeck(theme: $theme, first: $first, after: $after) {
+query ExploreDeck($input: ExploreDeckInput!) {
+  exploreDeck(input: $input) {
     cards {
       ...DeckCardFields
     }
-    nextCursor
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
     exhausted
     paused
     widened {
@@ -124,78 +130,86 @@ fragment BoostStatusFields on BoostStatus {
 
 query MyBoost {
   myBoost {
-    ...BoostStatusFields
+    boost {
+      ...BoostStatusFields
+    }
   }
 }
 
 mutation ActivateBoost {
   activateBoost {
-    ...BoostStatusFields
+    boost {
+      ...BoostStatusFields
+    }
   }
 }
 
-mutation DismissBoostSummary($id: ID!) {
-  dismissBoostSummary(id: $id) {
-    ...BoostStatusFields
+mutation DismissBoostSummary($input: DismissBoostSummaryInput!) {
+  dismissBoostSummary(input: $input) {
+    boost {
+      ...BoostStatusFields
+    }
   }
 }
 
 query MyCardPreview {
   myCardPreview {
-    userId
-    firstName
-    age
-    distanceKm
-    passportPlace {
-      id
-      name
-      countryName
-    }
-    gender
-    photos {
-      id
-      url
-    }
-    bio
-    interests
-    jobTitle
-    company
-    school
-    heightCm
-    lookingFor
-    smoking
-    drinking
-    workout
-    pets
-    diet
-    zodiac
-    religion
-    recentlyActive
-    verified
-    prompts {
-      key
-      answer
-    }
-    video {
-      id
-      url
-      durationMs
-      width
-      height
-    }
-    spotify {
-      topArtists {
+    card {
+      userId
+      firstName
+      age
+      distanceKm
+      passportPlace {
         id
         name
-        imageUrl
-        spotifyUrl
+        countryName
       }
-      anthem {
+      gender
+      photos {
         id
-        title
-        artists
-        imageUrl
-        spotifyUrl
+        url
+      }
+      bio
+      interests
+      jobTitle
+      company
+      school
+      heightCm
+      lookingFor
+      smoking
+      drinking
+      workout
+      pets
+      diet
+      zodiac
+      religion
+      recentlyActive
+      verified
+      prompts {
+        key
+        answer
+      }
+      video {
+        id
+        url
+        durationMs
+        width
+        height
+      }
+      spotify {
+        topArtists {
+          id
+          name
+          imageUrl
+          spotifyUrl
+        }
+        anthem {
+          id
+          title
+          artists
+          imageUrl
+          spotifyUrl
+        }
       }
     }
   }

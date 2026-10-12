@@ -9,12 +9,14 @@ fragment SwipeLimitsFields on SwipeLimits {
 
 query SwipeLimits {
   swipeLimits {
-    ...SwipeLimitsFields
+    limits {
+      ...SwipeLimitsFields
+    }
   }
 }
 
-mutation Swipe($targetId: ID!, $action: SwipeAction!) {
-  swipe(targetId: $targetId, action: $action) {
+mutation Swipe($input: SwipeInput!) {
+  swipe(input: $input) {
     swipe {
       id
       targetId

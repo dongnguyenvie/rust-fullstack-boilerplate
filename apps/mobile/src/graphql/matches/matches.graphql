@@ -19,34 +19,46 @@ fragment MatchFields on Match {
 # MAT-12: matches I have not seen yet, newest first, for the replay on app open.
 query UnseenMatches {
   unseenMatches {
-    ...MatchFields
-  }
-}
-
-mutation MarkMatchSeen($matchId: ID!) {
-  markMatchSeen(matchId: $matchId)
-}
-
-query Matches($first: Int!, $after: String) {
-  matches(first: $first, after: $after) {
-    items {
+    matches {
       ...MatchFields
     }
-    nextCursor
   }
 }
 
-query Match($id: ID!) {
-  match(id: $id) {
-    ...MatchFields
+mutation MarkMatchSeen($input: MarkMatchSeenInput!) {
+  markMatchSeen(input: $input) {
+    ok
   }
 }
 
-query LikesYou($first: Int!, $after: String) {
-  likesYou(first: $first, after: $after) {
+query Matches($input: MatchesInput!) {
+  matches(input: $input) {
+    data {
+      ...MatchFields
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}
+
+query Match($input: MatchInput!) {
+  match(input: $input) {
+    match {
+      ...MatchFields
+    }
+  }
+}
+
+query LikesYou($input: LikesYouInput!) {
+  likesYou(input: $input) {
     count
     unlocked
-    nextCursor
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
     previews {
       imageUrl
     }
@@ -61,21 +73,27 @@ query LikesYou($first: Int!, $after: String) {
 }
 
 # MAT-64: one free 24-hour extension per match.
-mutation ExtendMatch($matchId: ID!) {
-  extendMatch(matchId: $matchId) {
-    id
-    expiresAt
-    canExtend
+mutation ExtendMatch($input: ExtendMatchInput!) {
+  extendMatch(input: $input) {
+    match {
+      id
+      expiresAt
+      canExtend
+    }
   }
 }
 
-mutation Unmatch($matchId: ID!) {
-  unmatch(matchId: $matchId)
+mutation Unmatch($input: UnmatchInput!) {
+  unmatch(input: $input) {
+    ok
+  }
 }
 
 subscription MatchCreated {
   matchCreated {
-    ...MatchFields
+    match {
+      ...MatchFields
+    }
   }
 }
 

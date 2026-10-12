@@ -48,7 +48,7 @@ export function useMyProfile() {
 /** PRO-40: my card as the deck renders it (approved photos, gender only when shown, 1 km). */
 export function useCardPreview() {
   const [{ data, fetching, error }, refetch] = useQuery({ query: MyCardPreviewDocument, requestPolicy: 'network-only' });
-  const card: CardProfile | null = data?.myCardPreview ?? null;
+  const card: CardProfile | null = data?.myCardPreview.card ?? null;
   return {
     card,
     loading: fetching && !data,

@@ -15,8 +15,8 @@ const route = useRoute();
 const id = computed(() => String(route.params.id));
 
 /** MAT-13: the push target; also the match profile with Unmatch (MAT-30). */
-const query = useQuery({ query: MatchDocument, variables: () => ({ id: id.value }), cachePolicy: 'network-only' });
-const match = computed(() => query.data.value?.match ?? null);
+const query = useQuery({ query: MatchDocument, variables: () => ({ input: { id: id.value } }), cachePolicy: 'network-only' });
+const match = computed(() => query.data.value?.match.match ?? null);
 const card = computed(() => (match.value ? toCard(match.value.other) : null));
 const gone = computed(() => !!query.error.value && operationFailure(query.error.value).code === 'NOT_FOUND');
 const photoIndex = ref(0);
@@ -32,7 +32,7 @@ watch(version, () => void query.execute());
 const markSeen = useMutation(MarkMatchSeenDocument);
 onMounted(() => {
   track(AnalyticsEvent.PROFILE_OPENED, { source: 'match' });
-  void markSeen.execute({ matchId: id.value });
+  void markSeen.execute({ input: { matchId: id.value } });
 });
 
 // MAT-67: "Expires in {time}" and, once per match, "Extend 24 h".
@@ -48,7 +48,7 @@ const extend = useMutation(ExtendMatchDocument);
 const itsAMatch = useItsAMatch();
 
 async function extendMatch() {
-  const { data, error } = await extend.execute({ matchId: id.value });
+  const { data, error } = await extend.execute({ input: { matchId: id.value } });
   if (error || !data) {
     const code = error ? operationFailure(error).code : 'UNKNOWN';
     pushAlert(t(code === 'EXTEND_NOT_ALLOWED' ? 'matches.expiry.notAllowed' : 'matches.expiry.failed'), { status: 'error' });

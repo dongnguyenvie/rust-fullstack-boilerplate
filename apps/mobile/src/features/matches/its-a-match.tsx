@@ -63,9 +63,9 @@ function Photo({ url, delay }: { url?: string | null; delay: number }) {
 export function ItsAMatch({ matchId, onMessage, onClose }: { matchId: string; onMessage: () => void; onClose: () => void }) {
   const { t } = useTranslation();
   const known = celebrationPayload(matchId);
-  const [fetched] = useQuery({ query: MatchDocument, variables: { id: matchId }, pause: !!known });
+  const [fetched] = useQuery({ query: MatchDocument, variables: { input: { id: matchId } }, pause: !!known });
   const [mine] = useQuery({ query: MyPhotosDocument });
-  const match: Celebration | undefined = known ?? fetched.data?.match;
+  const match: Celebration | undefined = known ?? fetched.data?.match.match;
   const myPhoto = mine.data?.myPhotos.photos[0]?.url;
 
   useEffect(() => {

@@ -25,19 +25,19 @@ export function useMatches() {
   const refreshError = ref<ApiFailure | null>(null);
   const { version } = useItsAMatch();
 
-  const query = useQuery({ query: MatchesDocument, variables: { first: MATCHES_PAGE, after: null as string | null }, fetchOnMount: false });
+  const query = useQuery({ query: MatchesDocument, variables: { input: { first: MATCHES_PAGE, after: null as string | null } }, fetchOnMount: false });
 
   async function load() {
     if (!items.value.length) status.value = 'loading';
-    const { data, error } = await query.execute({ variables: { first: MATCHES_PAGE, after: null }, cachePolicy: 'network-only' });
+    const { data, error } = await query.execute({ variables: { input: { first: MATCHES_PAGE, after: null } }, cachePolicy: 'network-only' });
     if (error || !data) {
       if (!items.value.length) status.value = 'error';
       else refreshError.value = operationFailure(error);
       return;
     }
     refreshError.value = null;
-    items.value = data.matches.items;
-    cursor.value = data.matches.nextCursor ?? null;
+    items.value = data.matches.data;
+    cursor.value = data.matches.pageInfo.hasNextPage ? (data.matches.pageInfo.endCursor ?? null) : null;
     status.value = 'ready';
   }
 
@@ -45,15 +45,15 @@ export function useMatches() {
     if (!cursor.value || loadingMore.value) return;
     loadingMore.value = true;
     loadMoreError.value = null;
-    const { data, error } = await query.execute({ variables: { first: MATCHES_PAGE, after: cursor.value }, cachePolicy: 'network-only' });
+    const { data, error } = await query.execute({ variables: { input: { first: MATCHES_PAGE, after: cursor.value } }, cachePolicy: 'network-only' });
     loadingMore.value = false;
     if (!data) {
       loadMoreError.value = operationFailure(error);
       return;
     }
     const held = new Set(items.value.map((item) => item.id));
-    items.value = [...items.value, ...data.matches.items.filter((item) => !held.has(item.id))];
-    cursor.value = data.matches.nextCursor ?? null;
+    items.value = [...items.value, ...data.matches.data.filter((item) => !held.has(item.id))];
+    cursor.value = data.matches.pageInfo.hasNextPage ? (data.matches.pageInfo.endCursor ?? null) : null;
   }
 
   function drop(matchId: string) {
@@ -89,11 +89,11 @@ export function useLikesYou() {
   const refreshError = ref<ApiFailure | null>(null);
   const { version } = useItsAMatch();
 
-  const query = useQuery({ query: LikesYouDocument, variables: { first: LIKES_PAGE, after: null as string | null }, fetchOnMount: false });
+  const query = useQuery({ query: LikesYouDocument, variables: { input: { first: LIKES_PAGE, after: null as string | null } }, fetchOnMount: false });
 
   async function load() {
     if (!result.value) status.value = 'loading';
-    const { data, error } = await query.execute({ variables: { first: LIKES_PAGE, after: null }, cachePolicy: 'network-only' });
+    const { data, error } = await query.execute({ variables: { input: { first: LIKES_PAGE, after: null } }, cachePolicy: 'network-only' });
     if (error || !data) {
       if (!result.value) status.value = 'error';
       else refreshError.value = operationFailure(error);
@@ -106,10 +106,11 @@ export function useLikesYou() {
 
   async function loadMore() {
     const current = result.value;
-    if (!current?.nextCursor || loadingMore.value) return;
+    const after = current?.pageInfo.hasNextPage ? (current.pageInfo.endCursor ?? null) : null;
+    if (!current || !after || loadingMore.value) return;
     loadingMore.value = true;
     loadMoreError.value = null;
-    const { data, error } = await query.execute({ variables: { first: LIKES_PAGE, after: current.nextCursor }, cachePolicy: 'network-only' });
+    const { data, error } = await query.execute({ variables: { input: { first: LIKES_PAGE, after } }, cachePolicy: 'network-only' });
     loadingMore.value = false;
     if (!data) {
       loadMoreError.value = operationFailure(error);
@@ -142,7 +143,7 @@ export function useLikesYou() {
     status,
     count: computed(() => result.value?.count ?? 0),
     unlocked: computed(() => result.value?.unlocked ?? false),
-    hasMore: computed(() => !!result.value?.nextCursor),
+    hasMore: computed(() => !!result.value?.pageInfo.hasNextPage),
     loadingMore,
     loadMoreError,
     refreshError,

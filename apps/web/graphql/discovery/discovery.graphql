@@ -1,8 +1,12 @@
-fragment DeckPageFields on DiscoveryDeck {
+# The deck and an Explore deck share their fields (DeckPage in the API); one fragment per type.
+fragment DiscoveryDeckFields on DiscoveryDeckOutput {
   cards {
     ...DeckCardFields
   }
-  nextCursor
+  pageInfo {
+    hasNextPage
+    endCursor
+  }
   exhausted
   paused
   widened {
@@ -11,16 +15,32 @@ fragment DeckPageFields on DiscoveryDeck {
   }
 }
 
-query DiscoveryDeck($first: Int!, $after: String) {
-  discoveryDeck(first: $first, after: $after) {
-    ...DeckPageFields
+fragment ExploreDeckFields on ExploreDeckOutput {
+  cards {
+    ...DeckCardFields
+  }
+  pageInfo {
+    hasNextPage
+    endCursor
+  }
+  exhausted
+  paused
+  widened {
+    distance
+    age
+  }
+}
+
+query DiscoveryDeck($input: DiscoveryDeckInput!) {
+  discoveryDeck(input: $input) {
+    ...DiscoveryDeckFields
   }
 }
 
 # DIS-131: the same deck with one Explore theme's filter.
-query ExploreDeck($theme: String!, $first: Int!, $after: String) {
-  exploreDeck(theme: $theme, first: $first, after: $after) {
-    ...DeckPageFields
+query ExploreDeck($input: ExploreDeckInput!) {
+  exploreDeck(input: $input) {
+    ...ExploreDeckFields
   }
 }
 
@@ -42,13 +62,17 @@ fragment BoostStatusFields on BoostStatus {
 
 query MyBoost {
   myBoost {
-    ...BoostStatusFields
+    boost {
+      ...BoostStatusFields
+    }
   }
 }
 
-mutation DismissBoostSummary($id: ID!) {
-  dismissBoostSummary(id: $id) {
-    ...BoostStatusFields
+mutation DismissBoostSummary($input: DismissBoostSummaryInput!) {
+  dismissBoostSummary(input: $input) {
+    boost {
+      ...BoostStatusFields
+    }
   }
 }
 
@@ -71,11 +95,13 @@ query TopPicks {
 # My first name and main photo for the "It's a match" screen (MAT-10 `me`).
 query MatchMe {
   myCardPreview {
-    userId
-    firstName
-    photos {
-      id
-      url
+    card {
+      userId
+      firstName
+      photos {
+        id
+        url
+      }
     }
   }
 }
@@ -137,6 +163,8 @@ fragment DeckCardFields on DeckCard {
 # PRO-40: my own card exactly as the deck serves it.
 query MyCardPreview {
   myCardPreview {
-    ...DeckCardFields
+    card {
+      ...DeckCardFields
+    }
   }
 }

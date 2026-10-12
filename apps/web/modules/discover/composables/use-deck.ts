@@ -6,8 +6,9 @@ import {
   SwipeAction,
   SwipeDocument,
   SwipeLimitsDocument,
-  type DeckPageFieldsFragment,
   type DeckWidened,
+  type DiscoveryDeckFieldsFragment,
+  type ExploreDeckFieldsFragment,
   type SwipeLimitsFieldsFragment,
 } from '~/graphql';
 import { operationFailure } from '~/modules/graphql/graphql-errors';
@@ -53,10 +54,10 @@ export function useDeck(options: { onMatch?: (match: DeckMatch) => void; theme?:
   const pageLoading = ref(false);
   let generation = 0;
 
-  const deckQuery = useQuery({ query: DiscoveryDeckDocument, variables: { first: PAGE_SIZE, after: null as string | null }, fetchOnMount: false });
+  const deckQuery = useQuery({ query: DiscoveryDeckDocument, variables: { input: { first: PAGE_SIZE, after: null as string | null } }, fetchOnMount: false });
   const exploreQuery = useQuery({
     query: ExploreDeckDocument,
-    variables: { theme: options.theme ?? '', first: PAGE_SIZE, after: null as string | null },
+    variables: { input: { theme: options.theme ?? '', first: PAGE_SIZE, after: null as string | null } },
     fetchOnMount: false,
   });
   const limitsQuery = useQuery({ query: SwipeLimitsDocument, fetchOnMount: false });
@@ -85,7 +86,7 @@ export function useDeck(options: { onMatch?: (match: DeckMatch) => void; theme?:
     }
     const held = new Set([...cards.value, ...swiped].map((card) => card.userId));
     cards.value = [...cards.value, ...page.cards.filter((card) => !held.has(card.userId))];
-    cursor.value = page.nextCursor ?? null;
+    cursor.value = page.pageInfo.hasNextPage ? (page.pageInfo.endCursor ?? null) : null;
     exhausted.value = page.exhausted;
     paused.value = page.paused;
     widened.value = page.widened?.distance || page.widened?.age ? page.widened : null;
@@ -93,21 +94,21 @@ export function useDeck(options: { onMatch?: (match: DeckMatch) => void; theme?:
     return true;
   }
 
-  async function requestPage(after: string | null): Promise<{ page: DeckPageFieldsFragment | null; error: CombinedError | null }> {
+  async function requestPage(after: string | null): Promise<{ page: DiscoveryDeckFieldsFragment | ExploreDeckFieldsFragment | null; error: CombinedError | null }> {
     if (options.theme) {
       const { data, error } = await exploreQuery.execute({
-        variables: { theme: options.theme, first: PAGE_SIZE, after },
+        variables: { input: { theme: options.theme, first: PAGE_SIZE, after } },
         cachePolicy: 'network-only',
       });
       return { page: data?.exploreDeck ?? null, error };
     }
-    const { data, error } = await deckQuery.execute({ variables: { first: PAGE_SIZE, after }, cachePolicy: 'network-only' });
+    const { data, error } = await deckQuery.execute({ variables: { input: { first: PAGE_SIZE, after } }, cachePolicy: 'network-only' });
     return { page: data?.discoveryDeck ?? null, error };
   }
 
   async function refreshLimits() {
     const { data } = await limitsQuery.execute({ cachePolicy: 'network-only' });
-    if (data) limits.value = data.swipeLimits;
+    if (data) limits.value = data.swipeLimits.limits;
   }
 
   /** First page and limits; also the retry after an error or a new location. */
@@ -160,7 +161,7 @@ export function useDeck(options: { onMatch?: (match: DeckMatch) => void; theme?:
     cards.value = cards.value.slice(1);
     prefetch();
 
-    const { data, error } = await swipeMutation.execute({ targetId: card.userId, action });
+    const { data, error } = await swipeMutation.execute({ input: { targetId: card.userId, action } });
     if (data) {
       limits.value = data.swipe.limits;
       remember(card);

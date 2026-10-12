@@ -4,7 +4,7 @@ import { DeckCard } from './deck.dto';
 
 /** DIS-125: today's Top Picks. Without `TOP_PICKS` only the first pick is a card; the rest are blurred tiles. */
 @ObjectType()
-export class TopPicks {
+export class TopPicksOutput {
   /** Full cards in rank order: every remaining pick with `TOP_PICKS`, else at most the first one. */
   @Field(() => [DeckCard]) cards: DeckCard[];
   /** Blurred tiles for the picks that are not cards (MAT-27 blur: no id, name or age). */

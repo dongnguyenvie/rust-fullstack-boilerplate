@@ -8,9 +8,14 @@ import { BLOCK_CHECKER, type BlockChecker, ProfilesService } from '@modules/prof
 import { BalanceService } from '@modules/subscriptions/consumables/balance.service';
 import { isUniqueViolation } from '@modules/@shared/utils/unique-violation.util';
 import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.events';
-import { RewindResult, SentLike, SentLikesOutput, SwipeLimits, SwipeMatch, SwipeModel, SwipeResult } from './dtos/swipe.dto';
+import { SentLike, SwipeLimits, SwipeMatch, SwipeModel } from './dtos/swipe.dto';
+import type { RewindOutput } from './dtos/rewind.output';
+import type { SentLikesOutput } from './dtos/sent-likes.output';
+import type { SwipeOutput } from './dtos/swipe.output';
+import { SENT_LIKES_PAGE_MAX, SENT_LIKES_PAGE_SIZE } from './swipes.constants';
 import { ENTITLEMENT_SERVICE, type EntitlementService } from '@modules/subscriptions/entitlements';
-import { encodeCursor, tryDecodeCursor } from '@modules/@shared/pagination/cursor';
+import { tryDecodeCursor } from '@modules/@shared/pagination/cursor';
+import { paginate } from '@modules/@shared/pagination/paginate';
 import { SwipeError } from './swipes.errors';
 import { SwipeAllowanceService } from './services/swipe-allowance.service';
 import { SWIPE_GUARD, type SwipeGuard } from './swipe-guard';
@@ -52,7 +57,7 @@ export class SwipesService {
     private readonly profiles: ProfilesService,
   ) {}
 
-  async swipe(userId: string, targetId: string, action: SwipeAction): Promise<SwipeResult> {
+  async swipe(userId: string, targetId: string, action: SwipeAction): Promise<SwipeOutput> {
     if (targetId === userId) throw new SwipeError(SwipeErrorCode.NOT_FOUND);
     const swiper = await this.swiper(userId);
 
@@ -96,7 +101,7 @@ export class SwipesService {
   }
 
   /** DIS-50..55: undo the member's most recent swipe. */
-  async rewind(userId: string): Promise<RewindResult> {
+  async rewind(userId: string): Promise<RewindOutput> {
     const swiper = await this.swiper(userId);
     if (!(await this.entitlements.has(userId, PaidFeature.REWIND))) {
       throw new SwipeError(SwipeErrorCode.ENTITLEMENT_REQUIRED, { entitlement: PaidFeature.REWIND });
@@ -156,7 +161,7 @@ export class SwipesService {
   }
 
   /** DIS-27: the same action again returns the original result and uses no allowance; another action is refused. */
-  private async replay(swiper: Swiper, existing: Swipe, action: SwipeAction): Promise<SwipeResult> {
+  private async replay(swiper: Swiper, existing: Swipe, action: SwipeAction): Promise<SwipeOutput> {
     if (existing.action !== action) throw new SwipeError(SwipeErrorCode.ALREADY_SWIPED, { action: existing.action });
     const match = POSITIVE.includes(existing.action)
       ? await this.matcher.matchBetween(this.prisma, swiper.id, existing.targetId)
@@ -219,11 +224,11 @@ export class SwipesService {
   }
 
   /** SUB-40: likes the member sent in the last 7 days that are still waiting for an answer. */
-  async sentLikes(userId: string, first = 20, after?: string | null): Promise<SentLikesOutput> {
+  async sentLikes(userId: string, first = SENT_LIKES_PAGE_SIZE, after?: string | null): Promise<SentLikesOutput> {
     if (!(await this.entitlements.has(userId, PaidFeature.SENT_LIKES))) {
       throw new SwipeError(SwipeErrorCode.ENTITLEMENT_REQUIRED, { entitlement: PaidFeature.SENT_LIKES });
     }
-    const size = Math.min(Math.max(Math.trunc(first) || 20, 1), 50);
+    const size = Math.min(Math.max(Math.trunc(first) || SENT_LIKES_PAGE_SIZE, 1), SENT_LIKES_PAGE_MAX);
     const cursor = decodeSentCursor(after);
     const since = dayjs().subtract(SENT_LIKES_DAYS, 'day').toDate();
     const rows = await this.prisma.$queryRaw<{ target_id: string; action: string; created_at: Date }[]>`
@@ -246,16 +251,18 @@ export class SwipesService {
           (r) => r.created_at < cursor.at || (r.created_at.getTime() === cursor.at.getTime() && r.target_id < cursor.id),
         )
       : 0;
-    const slice = start < 0 ? [] : visible.slice(start, start + size);
+    const { data: slice, pageInfo } = paginate(start < 0 ? [] : visible.slice(start, start + size + 1), {
+      first: size,
+      after,
+      cursorOf: (r) => sentCursor(r.created_at, r.target_id),
+    });
     const profiles = await this.profiles.publicProfiles(userId, slice.map((r) => r.target_id));
     const items: SentLike[] = [];
     for (const r of slice) {
       const profile = profiles.get(r.target_id);
       if (profile) items.push({ profile, isSuperLike: r.action === SwipeAction.SUPER_LIKE, likedAt: r.created_at });
     }
-    const last = slice[slice.length - 1];
-    const more = start >= 0 && start + size < visible.length;
-    return { items, nextCursor: more && last ? encodeSentCursor(last.created_at, last.target_id) : null };
+    return { data: items, pageInfo };
   }
 
   private async limitsFor(swiper: Swiper): Promise<SwipeLimits> {
@@ -370,8 +377,8 @@ function toEvent(swipe: Swipe, matchId: string | null): SwipeEvent {
   };
 }
 
-function encodeSentCursor(at: Date, id: string): string {
-  return encodeCursor({ t: at.toISOString(), id });
+function sentCursor(at: Date, id: string): { t: string; id: string } {
+  return { t: at.toISOString(), id };
 }
 
 /** A malformed cursor restarts the list. */

@@ -9,7 +9,7 @@ import { DismissBoostSummaryDocument, MyBoostDocument } from '~/graphql';
  */
 const query = useQuery({ query: MyBoostDocument, cachePolicy: 'network-only' });
 const dismissMutation = useMutation(DismissBoostSummaryDocument);
-const boost = computed(() => dismissMutation.data.value?.dismissBoostSummary ?? query.data.value?.myBoost ?? null);
+const boost = computed(() => dismissMutation.data.value?.dismissBoostSummary.boost ?? query.data.value?.myBoost.boost ?? null);
 
 const countdown = useCountdown(() => boost.value?.active?.endsAt);
 const running = computed(() => !!boost.value?.active && !countdown.expired.value);
@@ -19,7 +19,7 @@ watch(countdown.expired, (expired) => {
 
 async function dismiss() {
   const id = boost.value?.summary?.id;
-  if (id) await dismissMutation.execute({ id });
+  if (id) await dismissMutation.execute({ input: { id } });
 }
 </script>
 

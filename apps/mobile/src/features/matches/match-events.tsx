@@ -21,14 +21,14 @@ export function MatchEvents() {
       .toPromise()
       .then(({ data }) => {
         // The rest keep their "new" dot in the match list; `celebrate` also adds each to the store.
-        if (live) data?.unseenMatches.slice(0, REPLAY_MAX).forEach(celebrate);
+        if (live) data?.unseenMatches.matches.slice(0, REPLAY_MAX).forEach(celebrate);
       });
     return () => {
       live = false;
     };
   }, [client]);
   useSubscriptionEvent({ query: MatchCreatedDocument }, (data) => {
-    celebrate(data.matchCreated);
+    celebrate(data.matchCreated.match);
   });
   useSubscriptionEvent({ query: MatchRemovedDocument }, (data) => {
     removeMatch(data.matchRemoved.matchId);

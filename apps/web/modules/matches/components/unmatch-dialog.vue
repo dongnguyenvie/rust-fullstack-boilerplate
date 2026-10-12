@@ -16,7 +16,7 @@ const unmatch = useMutation(UnmatchDocument);
 const itsAMatch = useItsAMatch();
 
 async function confirm() {
-  const { error } = await unmatch.execute({ matchId: props.matchId });
+  const { error } = await unmatch.execute({ input: { matchId: props.matchId } });
   // NOT_FOUND: already ended (by the other member, or in another tab) — the outcome is the same.
   if (error && operationFailure(error).code !== 'NOT_FOUND') {
     pushAlert(t('matches.unmatch.failed'), { status: 'error' });

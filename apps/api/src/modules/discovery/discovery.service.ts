@@ -5,9 +5,9 @@ import { RedisService } from '@core/redis/redis.service';
 import { ProfilesService } from '../profiles/profiles.service';
 import { PASSPORT_PLANS, PassportService } from '../users/passport';
 import { BoostService } from './boost.service';
-import { DeckCard, DiscoveryDeck } from './dtos/deck.dto';
+import { DeckCard, DeckPage } from './dtos/deck.dto';
 import { deckQuery, themeCondition, type DeckFilters, type DeckRow, type DeckViewer } from './deck.query';
-import { decodeCursor, encodeCursor } from './discovery.cursor';
+import { deckPageInfo, decodeCursor, encodeCursor } from './discovery.cursor';
 import { AGE_FLOOR, AGE_OPEN_ENDED, DECK_PAGE_DEFAULT, DECK_PAGE_MAX, MAX_DISTANCE_KM, PREVIEW_DISTANCE_KM, SERVED_MAX, SERVED_TTL_S, WIDEN_AGE_YEARS, WIDEN_DISTANCE_FACTORS, exploreServedKey, servedKey } from './discovery.constants';
 import { DiscoveryError } from './discovery.errors';
 import { DiscoveryExclusions } from './discovery-exclusion.provider';
@@ -49,12 +49,12 @@ export class DiscoveryService {
     private readonly passports: PassportService,
   ) {}
 
-  async deck(viewerId: string, first = DECK_PAGE_DEFAULT, after?: string | null): Promise<DiscoveryDeck> {
+  async deck(viewerId: string, first = DECK_PAGE_DEFAULT, after?: string | null): Promise<DeckPage> {
     return this.serve(viewerId, first, after, null);
   }
 
   /** DIS-131: the normal deck with one Explore theme's filter; served ids are per theme. */
-  async exploreDeck(viewerId: string, theme: string, first = DECK_PAGE_DEFAULT, after?: string | null): Promise<DiscoveryDeck> {
+  async exploreDeck(viewerId: string, theme: string, first = DECK_PAGE_DEFAULT, after?: string | null): Promise<DeckPage> {
     if (!isExploreTheme(theme)) throw new DiscoveryError(DiscoveryErrorCode.THEME_NOT_FOUND);
     return this.serve(viewerId, first, after, theme);
   }
@@ -104,10 +104,10 @@ export class DiscoveryService {
     first: number,
     after: string | null | undefined,
     theme: ExploreThemeKey | null,
-  ): Promise<DiscoveryDeck> {
+  ): Promise<DeckPage> {
     const size = Math.min(Math.max(Math.trunc(first) || DECK_PAGE_DEFAULT, 1), DECK_PAGE_MAX);
     const context = await this.viewerContext(viewerId);
-    if (!context) return { cards: [], nextCursor: null, widened: null, exhausted: true, paused: true };
+    if (!context) return { cards: [], pageInfo: deckPageInfo(after, null), widened: null, exhausted: true, paused: true };
     const { viewer } = context;
     const where = theme ? themeCondition(EXPLORE_THEMES[theme], context.interests) : undefined;
     const servedSet = theme ? exploreServedKey(viewerId, theme) : servedKey(viewerId);
@@ -171,7 +171,7 @@ export class DiscoveryService {
     const exhausted = cards.length < size;
     return {
       cards,
-      nextCursor: exhausted ? null : encodeCursor({ step: reached, day }),
+      pageInfo: deckPageInfo(after, exhausted ? null : encodeCursor({ step: reached, day })),
       widened: cards.length && (rung.distance || rung.age) ? { distance: rung.distance, age: rung.age } : null,
       exhausted,
       paused: false,

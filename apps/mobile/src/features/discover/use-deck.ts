@@ -65,7 +65,7 @@ export function useDeck({ onMatch, onLimit, onFailed, theme }: Options) {
 
   const refreshLimits = useCallback(async () => {
     const { data } = await client.query(SwipeLimitsDocument, {}, { requestPolicy: 'network-only' }).toPromise();
-    if (data) setLimits(data.swipeLimits);
+    if (data) setLimits(data.swipeLimits.limits);
   }, [client]);
 
   const loadPage = useCallback(
@@ -82,10 +82,10 @@ export function useDeck({ onMatch, onLimit, onFailed, theme }: Options) {
         const vars = { first: PAGE_SIZE, after: cursor.current };
         const { data, error: failure } = theme
           ? await client
-              .query(ExploreDeckDocument, { ...vars, theme }, { requestPolicy: 'network-only' })
+              .query(ExploreDeckDocument, { input: { ...vars, theme } }, { requestPolicy: 'network-only' })
               .toPromise()
               .then((r) => ({ data: r.data ? { discoveryDeck: r.data.exploreDeck } : undefined, error: r.error }))
-          : await client.query(DiscoveryDeckDocument, vars, { requestPolicy: 'network-only' }).toPromise();
+          : await client.query(DiscoveryDeckDocument, { input: vars }, { requestPolicy: 'network-only' }).toPromise();
         if (gen !== generation.current) return;
         if (!data) {
           const err = readApiError<DeckError>(failure);
@@ -94,8 +94,8 @@ export function useDeck({ onMatch, onLimit, onFailed, theme }: Options) {
           return;
         }
         const deck = data.discoveryDeck;
-        cursor.current = deck.nextCursor ?? null;
-        exhausted.current = deck.exhausted || !deck.nextCursor;
+        cursor.current = deck.pageInfo.hasNextPage ? (deck.pageInfo.endCursor ?? null) : null;
+        exhausted.current = deck.exhausted || !deck.pageInfo.hasNextPage;
         setError(null);
         setWidened(deck.widened ?? null);
         // First photo of every new card now; the rest when it reaches the top three.
@@ -163,7 +163,7 @@ export function useDeck({ onMatch, onLimit, onFailed, theme }: Options) {
       });
 
       const run = client
-        .mutation(SwipeDocument, { targetId: card.userId, action })
+        .mutation(SwipeDocument, { input: { targetId: card.userId, action } })
         .toPromise()
         .then(({ data, error: failure }) => {
           if (data) {

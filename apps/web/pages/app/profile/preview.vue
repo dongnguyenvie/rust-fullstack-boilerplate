@@ -29,7 +29,7 @@ async function load() {
 }
 onMounted(load);
 
-const preview = computed(() => query.data.value?.myCardPreview ?? null);
+const preview = computed(() => query.data.value?.myCardPreview.card ?? null);
 const hiddenPhotos = computed(() => photos.photos.value.length - (preview.value?.photos.length ?? 0));
 </script>
 

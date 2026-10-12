@@ -9,14 +9,13 @@ import { BLOCK_CHECKER, ProfilesService, type BlockChecker } from '@modules/prof
 import { PhotosService } from '@modules/photos';
 import { ENTITLEMENT_SERVICE, type EntitlementService } from '@modules/subscriptions/entitlements';
 import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.events';
-import { LikePreview, LikesYouOutput, LikesYouProfile, MatchModel, MatchPage } from './dtos/match.dto';
+import type { PageInfo } from '@modules/@shared/dtos/cursor-output.factory';
+import { paginate } from '@modules/@shared/pagination/paginate';
+import { LikePreview, LikesYouProfile, MatchModel } from './dtos/match.dto';
+import type { LikesYouOutput } from './dtos/likes-you.output';
+import type { MatchesOutput } from './dtos/matches.output';
 import { LikesBlurService } from './likes-blur.service';
-import {
-  decodeLikesCursor,
-  decodeMatchCursor,
-  encodeLikesCursor,
-  encodeMatchCursor,
-} from './matches.cursor';
+import { decodeLikesCursor, decodeMatchCursor, type LikesCursor, type MatchCursor } from './matches.cursor';
 import {
   LIKES_YOU_PAGE_MAX,
   LIKES_YOU_PAGE_SIZE,
@@ -67,6 +66,9 @@ interface LikerRow {
 
 /** SUB-39: super likes, then Platinum likes, then the rest. */
 const likeRank = (r: LikerRow): number => (r.is_super ? 2 : r.is_priority ? 1 : 0);
+
+/** The blurred likes-you view is one page. */
+const NO_PAGES: PageInfo = { hasNextPage: false, hasPreviousPage: false, startCursor: null, endCursor: null };
 
 /**
  * Matches (MAT-1..34). Creation is called by `swipes` inside the swipe
@@ -247,7 +249,7 @@ export class MatchesService implements OnModuleInit {
   }
 
   /** MAT-20..24: active matches, newest first, 30 per page. Suspended or blocked members drop out (MAT-23, MAT-24). */
-  async list(viewerId: string, first = MATCHES_PAGE_SIZE, after?: string | null): Promise<MatchPage> {
+  async list(viewerId: string, first = MATCHES_PAGE_SIZE, after?: string | null): Promise<MatchesOutput> {
     const size = Math.min(Math.max(Math.trunc(first) || MATCHES_PAGE_SIZE, 1), MATCHES_PAGE_MAX);
     const cursor = decodeMatchCursor(after);
     const rows = await this.prisma.match.findMany({
@@ -265,12 +267,12 @@ export class MatchesService implements OnModuleInit {
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: size + 1,
     });
-    const page = rows.slice(0, size);
-    const last = page[page.length - 1];
-    return {
-      items: await this.toOutputs(viewerId, page),
-      nextCursor: rows.length > size && last ? encodeMatchCursor({ t: last.createdAt.toISOString(), id: last.id }) : null,
-    };
+    const { data, pageInfo } = paginate(rows, {
+      first: size,
+      after,
+      cursorOf: (m): MatchCursor => ({ t: m.createdAt.toISOString(), id: m.id }),
+    });
+    return { data: await this.toOutputs(viewerId, data), pageInfo };
   }
 
   // ---- likes you ---------------------------------------------------------
@@ -311,7 +313,7 @@ export class MatchesService implements OnModuleInit {
           return { imageUrl: main ? await this.blur.previewUrl(r.swiper_id, { id: main.id, storageKey: main.storageKey, bucket: main.bucket }) : null };
         }),
       );
-      return { count: rows.length, previews, profiles: [], nextCursor: null, unlocked: false };
+      return { count: rows.length, previews, profiles: [], pageInfo: NO_PAGES, unlocked: false };
     }
 
     const size = Math.min(Math.max(Math.trunc(first) || LIKES_YOU_PAGE_SIZE, 1), LIKES_YOU_PAGE_MAX);
@@ -324,22 +326,18 @@ export class MatchesService implements OnModuleInit {
               (r.liked_at < cursor.likedAt || (r.liked_at.getTime() === cursor.likedAt.getTime() && r.swiper_id < cursor.id))),
         )
       : 0;
-    const slice = start < 0 ? [] : rows.slice(start, start + size);
+    const { data: slice, pageInfo } = paginate(start < 0 ? [] : rows.slice(start, start + size + 1), {
+      first: size,
+      after,
+      cursorOf: (r): LikesCursor => ({ s: likeRank(r), t: r.liked_at.toISOString(), id: r.swiper_id }),
+    });
     const profiles = await this.profiles.publicProfiles(viewerId, slice.map((r) => r.swiper_id));
     const items: LikesYouProfile[] = [];
     for (const r of slice) {
       const profile = profiles.get(r.swiper_id);
       if (profile) items.push({ profile, isSuperLike: r.is_super, likedAt: r.liked_at });
     }
-    const last = slice[slice.length - 1];
-    const more = start >= 0 && start + size < rows.length;
-    return {
-      count: rows.length,
-      previews: [],
-      profiles: items,
-      nextCursor: more && last ? encodeLikesCursor({ s: likeRank(last), t: last.liked_at.toISOString(), id: last.swiper_id }) : null,
-      unlocked: true,
-    };
+    return { count: rows.length, previews: [], profiles: items, pageInfo, unlocked: true };
   }
 
   // ---- ending ------------------------------------------------------------

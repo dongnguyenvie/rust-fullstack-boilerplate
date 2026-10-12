@@ -1,15 +1,11 @@
-import { encodeCursor, tryDecodeCursor } from '@modules/@shared/pagination/cursor';
+import { tryDecodeCursor } from '@modules/@shared/pagination/cursor';
 
-// Opaque cursors; a malformed one restarts the list (tryDecodeCursor returns null).
+// Opaque cursors (encoded by paginate()); a malformed one restarts the list (tryDecodeCursor returns null).
 
 export interface MatchCursor {
   /** ISO time of the last match on the previous page. */
   t: string;
   id: string;
-}
-
-export function encodeMatchCursor(cursor: MatchCursor): string {
-  return encodeCursor(cursor);
 }
 
 export function decodeMatchCursor(raw?: string | null): { createdAt: Date; id: string } | null {
@@ -24,10 +20,6 @@ export interface LikesCursor {
   s: number;
   t: string;
   id: string;
-}
-
-export function encodeLikesCursor(cursor: LikesCursor): string {
-  return encodeCursor(cursor);
 }
 
 export function decodeLikesCursor(raw?: string | null): { rank: number; likedAt: Date; id: string } | null {

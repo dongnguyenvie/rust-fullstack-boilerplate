@@ -24,7 +24,7 @@ import {
 import { DiscoveryExclusions } from './discovery-exclusion.provider';
 import { DiscoveryService } from './discovery.service';
 import type { DeckCard } from './dtos/deck.dto';
-import type { TopPicks } from './dtos/top-picks.dto';
+import type { TopPicksOutput } from './dtos/top-picks.output';
 
 /**
  * Top Picks (DIS-120..126): a daily set per member, scored in the database over
@@ -140,7 +140,7 @@ export class TopPicksService implements OnApplicationBootstrap {
   }
 
   /** DIS-123..125: today's set minus everyone who stopped being a candidate. */
-  async topPicks(viewerId: string, now: Date = new Date()): Promise<TopPicks> {
+  async topPicks(viewerId: string, now: Date = new Date()): Promise<TopPicksOutput> {
     const refreshesAt = nextRefresh(now);
     const context = await this.discovery.viewerContext(viewerId);
     if (!context) return { cards: [], locked: [], total: 0, unlocked: false, refreshesAt, paused: true };

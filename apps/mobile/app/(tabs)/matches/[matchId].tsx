@@ -27,7 +27,7 @@ export default function MatchProfileScreen() {
   const { refresh } = useMatches();
   const openChat = useOpenMatchChat();
   const listed = findMatch(matchId);
-  const [fetched] = useQuery({ query: MatchDocument, variables: { id: matchId }, pause: !!listed });
+  const [fetched] = useQuery({ query: MatchDocument, variables: { input: { id: matchId } }, pause: !!listed });
   const [unmatchState, unmatch] = useMutation(UnmatchDocument);
   const [extendState, extend] = useMutation(ExtendMatchDocument);
   /** MAT-64: my extend, shown at once even when the match came from `match(id)` rather than the list. */
@@ -36,8 +36,8 @@ export default function MatchProfileScreen() {
   const [confirm, setConfirm] = useState(false);
   const safety = useSafetyFlow({ onDone: () => router.back(), onError: toast.show });
   // The report also ends the match (`matchRemoved`); keep showing it until the confirmation closes.
-  const held = useRef(listed ?? fetched.data?.match);
-  const match = listed ?? fetched.data?.match ?? (safety.reporting ? held.current : undefined);
+  const held = useRef(listed ?? fetched.data?.match.match);
+  const match = listed ?? fetched.data?.match.match ?? (safety.reporting ? held.current : undefined);
   if (match) held.current = match;
   const expiresAt = extended ? extended.expiresAt : match?.expiresAt;
   const canExtend = extended ? extended.canExtend : !!match?.canExtend;
@@ -49,9 +49,9 @@ export default function MatchProfileScreen() {
     : null;
 
   async function confirmUnmatch() {
-    const { data, error } = await unmatch({ matchId });
+    const { data, error } = await unmatch({ input: { matchId } });
     // NOT_FOUND: already ended (the other side, or another device); it is gone either way.
-    if (data?.unmatch || (error && readApiError(error).code === 'NOT_FOUND')) {
+    if (data?.unmatch.ok || (error && readApiError(error).code === 'NOT_FOUND')) {
       removeMatch(matchId);
       closeConversation({ matchId });
       void refresh(true);
@@ -62,9 +62,9 @@ export default function MatchProfileScreen() {
   }
 
   async function extendMatch() {
-    const { data, error } = await extend({ matchId });
+    const { data, error } = await extend({ input: { matchId } });
     if (data?.extendMatch) {
-      const next = { expiresAt: data.extendMatch.expiresAt, canExtend: data.extendMatch.canExtend };
+      const next = { expiresAt: data.extendMatch.match.expiresAt, canExtend: data.extendMatch.match.canExtend };
       setExtended(next);
       patchMatch(matchId, next);
       void refresh(true);

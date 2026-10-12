@@ -15,8 +15,8 @@ export function useOpenMatchChat() {
     async (matchId: string, known?: string | null, how: 'push' | 'replace' = 'push') => {
       let conversationId = known ?? null;
       if (!conversationId) {
-        const { data } = await client.query(MatchDocument, { id: matchId }, { requestPolicy: 'network-only' }).toPromise();
-        conversationId = data?.match.conversationId ?? null;
+        const { data } = await client.query(MatchDocument, { input: { id: matchId } }, { requestPolicy: 'network-only' }).toPromise();
+        conversationId = data?.match.match.conversationId ?? null;
       }
       if (!conversationId) return void router.navigate(routes.chats);
       const target = routes.chat(conversationId);

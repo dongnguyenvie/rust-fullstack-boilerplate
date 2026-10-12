@@ -51,7 +51,7 @@ function openProfile(card: ProfileCardData) {
 async function swipe(card: ProfileCardData, action: SwipeAction) {
   selected.value = null;
   picks.drop(card.userId);
-  const { data, error } = await swipeMutation.execute({ targetId: card.userId, action });
+  const { data, error } = await swipeMutation.execute({ input: { targetId: card.userId, action } });
   if (data) {
     const match = data.swipe.match;
     if (match) {

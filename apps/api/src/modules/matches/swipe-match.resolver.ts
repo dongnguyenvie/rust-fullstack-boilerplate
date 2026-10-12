@@ -8,7 +8,7 @@ import { SwipeMatch } from '@modules/swipes/dtos/swipe.dto';
 import type { MatchRef } from './matches-swipe.matcher';
 
 /**
- * Completes `SwipeResult.match` to the "It's a match" payload (MAT-10):
+ * Completes `SwipeOutput.match` to the "It's a match" payload (MAT-10):
  * `{ id, other, createdAt, isSuperLike }`. `matchId` stays for existing callers.
  */
 @Resolver(() => SwipeMatch)

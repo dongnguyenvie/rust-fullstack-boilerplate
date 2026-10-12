@@ -14,7 +14,7 @@ const itsAMatch = useItsAMatch();
 const match = itsAMatch.current;
 
 const me = useQuery({ query: MatchMeDocument, fetchOnMount: false });
-const myPhoto = computed(() => mainPhoto(me.data.value?.myCardPreview));
+const myPhoto = computed(() => mainPhoto(me.data.value?.myCardPreview.card));
 watch(match, (value) => {
   if (value && !me.data.value) void me.execute();
 }, { immediate: true });
@@ -26,7 +26,7 @@ const open = computed({
   set: (value) => {
     if (!value) {
       // MAT-12: closing the screen marks the match seen.
-      if (match.value) void markSeen.execute({ matchId: match.value.matchId });
+      if (match.value) void markSeen.execute({ input: { matchId: match.value.matchId } });
       itsAMatch.dismiss();
     }
   },
@@ -58,7 +58,7 @@ const otherPhoto = computed(() => mainPhoto(match.value?.other));
         <div class="relative mb-7 mt-6 flex items-center justify-center">
           <Avatar class="size-[7.375rem] border-4 border-white shadow-[0_16px_40px_rgb(0_0_0/35%)]">
             <AvatarImage v-if="myPhoto" :src="myPhoto" :alt="$t('matches.itsAMatch.you')" />
-            <AvatarFallback class="text-foreground">{{ me.data.value?.myCardPreview.firstName?.[0] ?? '' }}</AvatarFallback>
+            <AvatarFallback class="text-foreground">{{ me.data.value?.myCardPreview.card.firstName?.[0] ?? '' }}</AvatarFallback>
           </Avatar>
           <Avatar class="-ml-6.5 size-[7.375rem] border-4 border-white shadow-[0_16px_40px_rgb(0_0_0/35%)]">
             <AvatarImage v-if="otherPhoto" :src="otherPhoto" :alt="match.other.firstName ?? ''" />

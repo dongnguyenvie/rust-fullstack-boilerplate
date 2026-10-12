@@ -16,7 +16,7 @@ export function useBoost() {
 
   const refresh = useCallback(async () => {
     const { data } = await client.query(MyBoostDocument, {}, { requestPolicy: 'network-only' }).toPromise();
-    if (data) setBoost(data.myBoost);
+    if (data) setBoost(data.myBoost.boost);
   }, [client]);
 
   useEffect(() => {
@@ -28,7 +28,7 @@ export function useBoost() {
     setActivating(true);
     try {
       const { data, error } = await client.mutation(ActivateBoostDocument, {}).toPromise();
-      if (data) setBoost(data.activateBoost);
+      if (data) setBoost(data.activateBoost.boost);
       if (error) {
         void refresh();
         return fail(readApiError(error));
@@ -43,8 +43,8 @@ export function useBoost() {
     const id = boost?.summary?.id;
     if (!id) return;
     setBoost((b) => (b ? { ...b, summary: null } : b));
-    const { data } = await client.mutation(DismissBoostSummaryDocument, { id }).toPromise();
-    if (data) setBoost(data.dismissBoostSummary);
+    const { data } = await client.mutation(DismissBoostSummaryDocument, { input: { id } }).toPromise();
+    if (data) setBoost(data.dismissBoostSummary.boost);
   }, [client, boost?.summary?.id]);
 
   return { boost, activating, activate, dismissSummary, refresh };

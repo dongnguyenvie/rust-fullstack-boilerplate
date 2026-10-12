@@ -32,11 +32,11 @@ export function useLikesYou() {
   const refresh = useCallback(async (silent = false) => {
     const gen = ++generation.current;
     if (!silent) setRefreshing(true);
-    const { data: next } = await client.query(LikesYouDocument, { first: PAGE_SIZE }, { requestPolicy: 'network-only' }).toPromise();
+    const { data: next } = await client.query(LikesYouDocument, { input: { first: PAGE_SIZE } }, { requestPolicy: 'network-only' }).toPromise();
     if (gen !== generation.current) return;
     setRefreshing(false);
     if (!next) return setStatus((s) => (s === 'ready' ? s : 'error'));
-    cursor.current = next.likesYou.nextCursor ?? null;
+    cursor.current = next.likesYou.pageInfo.hasNextPage ? (next.likesYou.pageInfo.endCursor ?? null) : null;
     setData(next.likesYou);
     setStatus('ready');
   }, [client]);
@@ -47,10 +47,10 @@ export function useLikesYou() {
     loadingMore.current = true;
     try {
       const { data: next } = await client
-        .query(LikesYouDocument, { first: PAGE_SIZE, after: cursor.current }, { requestPolicy: 'network-only' })
+        .query(LikesYouDocument, { input: { first: PAGE_SIZE, after: cursor.current } }, { requestPolicy: 'network-only' })
         .toPromise();
       if (!next || gen !== generation.current) return;
-      cursor.current = next.likesYou.nextCursor ?? null;
+      cursor.current = next.likesYou.pageInfo.hasNextPage ? (next.likesYou.pageInfo.endCursor ?? null) : null;
       setData((held) => {
         if (!held) return next.likesYou;
         const seen = new Set(held.profiles.map((p) => p.profile.userId));
@@ -66,7 +66,7 @@ export function useLikesYou() {
     async (card: LikeCard, action: LikeAction): Promise<Result> => {
       const userId = card.profile.userId;
       setData((held) => held && { ...held, count: Math.max(0, held.count - 1), profiles: held.profiles.filter((p) => p.profile.userId !== userId) });
-      const { data: result, error } = await client.mutation(SwipeDocument, { targetId: userId, action }).toPromise();
+      const { data: result, error } = await client.mutation(SwipeDocument, { input: { targetId: userId, action } }).toPromise();
       if (result) {
         if (result.swipe.match) celebrate(result.swipe.match);
         return ok();

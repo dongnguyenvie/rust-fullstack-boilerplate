@@ -21,7 +21,7 @@ const REPLAY_MAX = 3;
 const unseen = useQuery({ query: UnseenMatchesDocument, cachePolicy: 'network-only', fetchOnMount: false });
 onMounted(async () => {
   await unseen.execute();
-  for (const match of (unseen.data.value?.unseenMatches ?? []).slice(0, REPLAY_MAX)) {
+  for (const match of (unseen.data.value?.unseenMatches.matches ?? []).slice(0, REPLAY_MAX)) {
     itsAMatch.show({
       matchId: match.id,
       conversationId: match.conversationId ?? null,
@@ -32,7 +32,7 @@ onMounted(async () => {
 });
 
 useSubscription<MatchCreatedSubscription, MatchCreatedSubscription | null>({ query: MatchCreatedDocument }, ({ data }) => {
-  const match = data?.matchCreated;
+  const match = data?.matchCreated.match;
   if (match) {
     itsAMatch.show({
       matchId: match.id,

@@ -34,31 +34,10 @@ export class SwipeLimits {
   @Field() canRewind: boolean;
 }
 
-@ObjectType()
-export class SwipeResult {
-  @Field(() => SwipeModel) swipe: SwipeModel;
-  /** Null for a pass, or when the other member has not liked back. */
-  @Field(() => SwipeMatch, { nullable: true }) match: SwipeMatch | null;
-  @Field(() => SwipeLimits) limits: SwipeLimits;
-}
-
-@ObjectType()
-export class RewindResult {
-  /** The swipe that was undone; the client puts that card back on top of its deck (DIS-50). */
-  @Field(() => SwipeModel) swipe: SwipeModel;
-  @Field(() => SwipeLimits) limits: SwipeLimits;
-}
-
 /** SUB-40: one like the Platinum member sent in the last 7 days. */
 @ObjectType()
 export class SentLike {
   @Field(() => PublicProfile) profile: PublicProfile;
   @Field() isSuperLike: boolean;
   @Field(() => Date) likedAt: Date;
-}
-
-@ObjectType()
-export class SentLikesOutput {
-  @Field(() => [SentLike]) items: SentLike[];
-  @Field(() => String, { nullable: true }) nextCursor: string | null;
 }

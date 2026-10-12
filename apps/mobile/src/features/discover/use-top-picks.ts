@@ -28,7 +28,7 @@ export function useTopPicks() {
       client.query(SwipeLimitsDocument, {}, { requestPolicy: 'network-only' }).toPromise(),
     ]);
     if (gen !== generation.current) return;
-    if (swipeLimits.data) setLimits(swipeLimits.data.swipeLimits);
+    if (swipeLimits.data) setLimits(swipeLimits.data.swipeLimits.limits);
     if (!picks.data) {
       setError(readApiError<DeckError>(picks.error));
       return setStatus((s) => (s === 'ready' ? s : 'error'));
@@ -45,7 +45,7 @@ export function useTopPicks() {
         held && { ...held, total: Math.max(0, held.total - 1), cards: held.cards.filter((c) => c.userId !== card.userId) };
       setData(drop);
       const { data: result, error: failure } = await client
-        .mutation(SwipeDocument, { targetId: card.userId, action: ACTION[direction] })
+        .mutation(SwipeDocument, { input: { targetId: card.userId, action: ACTION[direction] } })
         .toPromise();
       if (result) {
         setLimits(result.swipe.limits);
