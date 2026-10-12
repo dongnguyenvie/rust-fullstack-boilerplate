@@ -1,7 +1,7 @@
 import {
   AdminPromoCodesDocument,
-  CreatePromoCodeDocument,
-  SetPromoCodeActiveDocument,
+  AdminCreatePromoCodeDocument,
+  AdminSetPromoCodeActiveDocument,
   SubscriptionTier,
   type AdminPromoCodeFieldsFragment,
 } from '~/graphql';
@@ -39,13 +39,13 @@ export function useAdminPromoCodes() {
     const result = await adminRequest(AdminPromoCodesDocument);
     loading.value = false;
     error.value = result.error;
-    rows.value = result.data?.adminPromoCodes ?? [];
+    rows.value = result.data?.adminPromoCodes.promoCodes ?? [];
   }
 
   async function create(form: PromoCodeForm): Promise<boolean> {
     saving.value = true;
     const max = Number.parseInt(form.maxRedemptions, 10);
-    const result = await adminRequest(CreatePromoCodeDocument, {
+    const result = await adminRequest(AdminCreatePromoCodeDocument, {
       input: {
         code: form.code.trim().toUpperCase(),
         plan: form.plan,
@@ -59,16 +59,16 @@ export function useAdminPromoCodes() {
     saving.value = false;
     error.value = result.error;
     if (result.error) return false;
-    rows.value = [result.data.createPromoCode, ...rows.value];
+    rows.value = [result.data.adminCreatePromoCode.promoCode, ...rows.value];
     return true;
   }
 
   async function setActive(row: AdminPromoCodeRow, active: boolean) {
     pending.value = row.id;
-    const result = await adminRequest(SetPromoCodeActiveDocument, { id: row.id, active });
+    const result = await adminRequest(AdminSetPromoCodeActiveDocument, { input: { id: row.id, active } });
     pending.value = null;
     error.value = result.error;
-    if (result.data) rows.value = rows.value.map((r) => (r.id === row.id ? result.data.setPromoCodeActive : r));
+    if (result.data) rows.value = rows.value.map((r) => (r.id === row.id ? result.data.adminSetPromoCodeActive.promoCode : r));
   }
 
   return { rows, loading, saving, pending, error, reload, create, setActive };

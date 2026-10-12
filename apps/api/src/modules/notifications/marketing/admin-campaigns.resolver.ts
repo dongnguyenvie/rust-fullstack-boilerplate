@@ -1,12 +1,28 @@
-import { Args, ID, Int, Mutation, Query, Resolver } from '@nestjs/graphql';
+import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { PermissionKey } from '@repo/core';
 import type { StaffPrincipal } from '@core/auth/principals';
 import { CurrentUser } from '@core/decorators/current-user.decorator';
 import { PoliciesGuard } from '@core/guards/policies.guard';
 import { ClientMetaParam } from '@modules/auth/decorators/client-meta.decorator';
 import type { ClientMeta } from '@modules/auth/services/session.service';
-import { AdminCampaign, AdminCampaignPage, CampaignInput, CampaignPreview } from './dtos/marketing.dto';
-import { CampaignLocale, CampaignSegment } from './marketing.constants';
+import { AdminCampaignInput } from './dtos/admin-campaign.input';
+import { AdminCampaignOutput } from './dtos/admin-campaign.output';
+import { AdminCampaignAudienceInput } from './dtos/admin-campaign-audience.input';
+import { AdminCampaignAudienceOutput } from './dtos/admin-campaign-audience.output';
+import { AdminCampaignPreviewInput } from './dtos/admin-campaign-preview.input';
+import { AdminCampaignPreviewOutput } from './dtos/admin-campaign-preview.output';
+import { AdminCampaignsInput } from './dtos/admin-campaigns.input';
+import { AdminCampaignsOutput } from './dtos/admin-campaigns.output';
+import { AdminCancelCampaignInput } from './dtos/admin-cancel-campaign.input';
+import { AdminCancelCampaignOutput } from './dtos/admin-cancel-campaign.output';
+import { AdminCreateCampaignInput } from './dtos/admin-create-campaign.input';
+import { AdminCreateCampaignOutput } from './dtos/admin-create-campaign.output';
+import { AdminScheduleCampaignInput } from './dtos/admin-schedule-campaign.input';
+import { AdminScheduleCampaignOutput } from './dtos/admin-schedule-campaign.output';
+import { AdminTestSendCampaignInput } from './dtos/admin-test-send-campaign.input';
+import { AdminTestSendCampaignOutput } from './dtos/admin-test-send-campaign.output';
+import { AdminUpdateCampaignInput } from './dtos/admin-update-campaign.input';
+import { AdminUpdateCampaignOutput } from './dtos/admin-update-campaign.output';
 import { CampaignsService } from './campaigns.service';
 
 /** `/admin/campaigns` (ADM-34, MKT-7..13, MKT-19). Every mutation is audited by the service. */
@@ -15,85 +31,76 @@ export class AdminCampaignsResolver {
   constructor(private readonly campaigns: CampaignsService) {}
 
   @PoliciesGuard({ permissions: [PermissionKey.CAMPAIGN_WRITE] })
-  @Query(() => AdminCampaignPage)
-  adminCampaigns(
-    @Args('first', { type: () => Int, nullable: true }) first: number | null,
-    @Args('after', { type: () => String, nullable: true }) after: string | null,
-  ) {
-    return this.campaigns.list(first ?? undefined, after);
+  @Query(() => AdminCampaignsOutput)
+  adminCampaigns(@Args('input') input: AdminCampaignsInput): Promise<AdminCampaignsOutput> {
+    return this.campaigns.list(input);
   }
 
   @PoliciesGuard({ permissions: [PermissionKey.CAMPAIGN_WRITE] })
-  @Query(() => AdminCampaign)
-  adminCampaign(@Args('id', { type: () => ID }) id: string) {
-    return this.campaigns.get(id);
+  @Query(() => AdminCampaignOutput)
+  async adminCampaign(@Args('input') input: AdminCampaignInput): Promise<AdminCampaignOutput> {
+    return { campaign: await this.campaigns.get(input.id) };
   }
 
   @PoliciesGuard({ permissions: [PermissionKey.CAMPAIGN_WRITE] })
-  @Query(() => Int)
-  adminCampaignAudience(@Args('segment', { type: () => CampaignSegment }) segment: CampaignSegment) {
-    return this.campaigns.audienceSize(segment);
+  @Query(() => AdminCampaignAudienceOutput)
+  async adminCampaignAudience(@Args('input') input: AdminCampaignAudienceInput): Promise<AdminCampaignAudienceOutput> {
+    return { count: await this.campaigns.audienceSize(input.segment) };
   }
 
   @PoliciesGuard({ permissions: [PermissionKey.CAMPAIGN_WRITE] })
-  @Query(() => CampaignPreview)
-  adminPreviewCampaign(
-    @Args('id', { type: () => ID }) id: string,
-    @Args('locale', { type: () => CampaignLocale }) locale: CampaignLocale,
-  ) {
-    return this.campaigns.preview(id, locale);
+  @Query(() => AdminCampaignPreviewOutput)
+  adminCampaignPreview(@Args('input') input: AdminCampaignPreviewInput): Promise<AdminCampaignPreviewOutput> {
+    return this.campaigns.preview(input.id, input.locale);
   }
 
   @PoliciesGuard({ permissions: [PermissionKey.CAMPAIGN_WRITE] })
-  @Mutation(() => AdminCampaign)
-  adminCreateCampaign(
+  @Mutation(() => AdminCreateCampaignOutput)
+  async adminCreateCampaign(
     @CurrentUser() user: StaffPrincipal,
-    @Args('input') input: CampaignInput,
+    @Args('input') input: AdminCreateCampaignInput,
     @ClientMetaParam() meta: ClientMeta,
-  ) {
-    return this.campaigns.create(user.id, input, meta);
+  ): Promise<AdminCreateCampaignOutput> {
+    return { campaign: await this.campaigns.create(user.id, input, meta) };
   }
 
   @PoliciesGuard({ permissions: [PermissionKey.CAMPAIGN_WRITE] })
-  @Mutation(() => AdminCampaign)
-  adminUpdateCampaign(
+  @Mutation(() => AdminUpdateCampaignOutput)
+  async adminUpdateCampaign(
     @CurrentUser() user: StaffPrincipal,
-    @Args('id', { type: () => ID }) id: string,
-    @Args('input') input: CampaignInput,
+    @Args('input') input: AdminUpdateCampaignInput,
     @ClientMetaParam() meta: ClientMeta,
-  ) {
-    return this.campaigns.update(user.id, id, input, meta);
+  ): Promise<AdminUpdateCampaignOutput> {
+    return { campaign: await this.campaigns.update(user.id, input.id, input, meta) };
   }
 
   @PoliciesGuard({ permissions: [PermissionKey.CAMPAIGN_WRITE] })
-  @Mutation(() => Boolean)
-  adminTestSendCampaign(
+  @Mutation(() => AdminTestSendCampaignOutput)
+  async adminTestSendCampaign(
     @CurrentUser() user: StaffPrincipal,
-    @Args('id', { type: () => ID }) id: string,
-    @Args('locale', { type: () => CampaignLocale }) locale: CampaignLocale,
+    @Args('input') input: AdminTestSendCampaignInput,
     @ClientMetaParam() meta: ClientMeta,
-  ) {
-    return this.campaigns.testSend(user.id, id, locale, meta);
+  ): Promise<AdminTestSendCampaignOutput> {
+    return { ok: await this.campaigns.testSend(user.id, input.id, input.locale, meta) };
   }
 
   @PoliciesGuard({ permissions: [PermissionKey.CAMPAIGN_WRITE] })
-  @Mutation(() => AdminCampaign)
-  adminScheduleCampaign(
+  @Mutation(() => AdminScheduleCampaignOutput)
+  async adminScheduleCampaign(
     @CurrentUser() user: StaffPrincipal,
-    @Args('id', { type: () => ID }) id: string,
-    @Args('scheduledAt') scheduledAt: Date,
+    @Args('input') input: AdminScheduleCampaignInput,
     @ClientMetaParam() meta: ClientMeta,
-  ) {
-    return this.campaigns.schedule(user.id, id, scheduledAt, meta);
+  ): Promise<AdminScheduleCampaignOutput> {
+    return { campaign: await this.campaigns.schedule(user.id, input.id, input.scheduledAt, meta) };
   }
 
   @PoliciesGuard({ permissions: [PermissionKey.CAMPAIGN_WRITE] })
-  @Mutation(() => AdminCampaign)
-  adminCancelCampaign(
+  @Mutation(() => AdminCancelCampaignOutput)
+  async adminCancelCampaign(
     @CurrentUser() user: StaffPrincipal,
-    @Args('id', { type: () => ID }) id: string,
+    @Args('input') input: AdminCancelCampaignInput,
     @ClientMetaParam() meta: ClientMeta,
-  ) {
-    return this.campaigns.cancel(user.id, id, meta);
+  ): Promise<AdminCancelCampaignOutput> {
+    return { campaign: await this.campaigns.cancel(user.id, input.id, meta) };
   }
 }

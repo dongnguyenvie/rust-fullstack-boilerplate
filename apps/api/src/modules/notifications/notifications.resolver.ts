@@ -1,9 +1,14 @@
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
-import { DevicePlatform } from '@repo/core';
 import { CurrentUser } from '@core/decorators/current-user.decorator';
 import { MemberGuard } from '@core/guards/member-auth.guard';
 import type { MemberPrincipal } from '@core/auth/principals';
-import { NotificationPreferences, UpdateNotificationPreferencesInput } from './dtos/notification.dto';
+import { UpdateNotificationPreferencesInput } from './dtos/update-notification-preferences.input';
+import { NotificationPreferencesOutput } from './dtos/notification-preferences.output';
+import { RegisterPushTokenInput } from './dtos/register-push-token.input';
+import { RegisterPushTokenOutput } from './dtos/register-push-token.output';
+import { UnregisterPushTokenInput } from './dtos/unregister-push-token.input';
+import { UnregisterPushTokenOutput } from './dtos/unregister-push-token.output';
+import { UpdateNotificationPreferencesOutput } from './dtos/update-notification-preferences.output';
 import { NotificationsService } from './notifications.service';
 
 @Resolver()
@@ -12,31 +17,29 @@ export class NotificationsResolver {
 
   /** NTF-7: after sign-in and once the OS permission is granted. */
   @MemberGuard()
-  @Mutation(() => Boolean)
-  registerPushToken(
+  @Mutation(() => RegisterPushTokenOutput)
+  async registerPushToken(@CurrentUser() user: MemberPrincipal, @Args('input') input: RegisterPushTokenInput): Promise<RegisterPushTokenOutput> {
+    return { ok: await this.notifications.registerPushToken(user.id, input.token, input.deviceId, input.platform) };
+  }
+
+  @MemberGuard()
+  @Mutation(() => UnregisterPushTokenOutput)
+  async unregisterPushToken(@CurrentUser() user: MemberPrincipal, @Args('input') input: UnregisterPushTokenInput): Promise<UnregisterPushTokenOutput> {
+    return { ok: await this.notifications.unregisterPushToken(user.id, input.token) };
+  }
+
+  @MemberGuard()
+  @Query(() => NotificationPreferencesOutput)
+  async notificationPreferences(@CurrentUser() user: MemberPrincipal): Promise<NotificationPreferencesOutput> {
+    return { preferences: await this.notifications.preferences(user.id) };
+  }
+
+  @MemberGuard()
+  @Mutation(() => UpdateNotificationPreferencesOutput)
+  async updateNotificationPreferences(
     @CurrentUser() user: MemberPrincipal,
-    @Args('token') token: string,
-    @Args('deviceId') deviceId: string,
-    @Args('platform', { type: () => DevicePlatform }) platform: DevicePlatform,
-  ) {
-    return this.notifications.registerPushToken(user.id, token, deviceId, platform);
-  }
-
-  @MemberGuard()
-  @Mutation(() => Boolean)
-  unregisterPushToken(@CurrentUser() user: MemberPrincipal, @Args('token') token: string) {
-    return this.notifications.unregisterPushToken(user.id, token);
-  }
-
-  @MemberGuard()
-  @Query(() => NotificationPreferences)
-  notificationPreferences(@CurrentUser() user: MemberPrincipal) {
-    return this.notifications.preferences(user.id);
-  }
-
-  @MemberGuard()
-  @Mutation(() => NotificationPreferences)
-  updateNotificationPreferences(@CurrentUser() user: MemberPrincipal, @Args('input') input: UpdateNotificationPreferencesInput) {
-    return this.notifications.updatePreferences(user.id, input);
+    @Args('input') input: UpdateNotificationPreferencesInput,
+  ): Promise<UpdateNotificationPreferencesOutput> {
+    return { preferences: await this.notifications.updatePreferences(user.id, input) };
   }
 }

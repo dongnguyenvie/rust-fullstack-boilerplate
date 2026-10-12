@@ -23,7 +23,7 @@ const state = ref<'idle' | 'busy' | 'done' | 'invalid' | 'failed'>(token.value ?
 async function confirm() {
   state.value = 'busy';
   try {
-    await publicQuery(UnsubscribeMarketingEmailDocument, { token: token.value });
+    await publicQuery(UnsubscribeMarketingEmailDocument, { input: { token: token.value } });
     state.value = 'done';
   } catch (error) {
     state.value = (error as { code?: string | null }).code === 'INVALID_UNSUBSCRIBE_TOKEN' ? 'invalid' : 'failed';

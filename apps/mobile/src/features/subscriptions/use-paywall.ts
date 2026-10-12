@@ -33,7 +33,7 @@ function playTrial(offer: { pricingPhasesAndroid?: { pricingPhaseList: { billing
   return { count: Number(match[1]) * Math.max(1, phase.billingCycleCount), unit: ISO_UNITS[match[2] as keyof typeof ISO_UNITS] };
 }
 
-type Catalog = SubscriptionProductsQuery['subscriptionProducts'];
+type Catalog = SubscriptionProductsQuery['subscriptionProducts']['products'];
 
 function perMonth(product: ProductSubscription, months: number): string | null {
   if (product.price == null || !product.currency || months <= 1) return null;
@@ -58,10 +58,10 @@ export function usePaywall() {
     setStatus('loading');
     const { data } = await client.query(SubscriptionProductsDocument, {}, { requestPolicy: 'network-only' }).toPromise();
     if (!data) return setStatus('error');
-    setCatalog(data.subscriptionProducts);
+    setCatalog(data.subscriptionProducts.products);
     try {
       await initConnection();
-      const found = await fetchProducts({ skus: data.subscriptionProducts.map((p) => p.productId), type: 'subs' });
+      const found = await fetchProducts({ skus: data.subscriptionProducts.products.map((p) => p.productId), type: 'subs' });
       const subs = (found ?? []).filter((p): p is ProductSubscription => p.type === 'subs');
       if (Platform.OS === 'ios') {
         const eligible = new Set<string>();

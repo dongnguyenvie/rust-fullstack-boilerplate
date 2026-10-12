@@ -5,8 +5,12 @@ import { ClientMetaParam } from '@modules/auth/decorators/client-meta.decorator'
 import { MemberGuard } from '@core/guards/member-auth.guard';
 import type { MemberPrincipal } from '@core/auth/principals';
 import type { ClientMeta } from '@modules/auth/services/session.service';
-import { MarketingEmailConsent } from './dtos/marketing.dto';
-import { MarketingConsentSource, MemberConsentSource } from './marketing.constants';
+import { MarketingEmailConsentOutput } from './dtos/marketing-email-consent.output';
+import { SetMarketingEmailOptInInput } from './dtos/set-marketing-email-opt-in.input';
+import { SetMarketingEmailOptInOutput } from './dtos/set-marketing-email-opt-in.output';
+import { UnsubscribeMarketingEmailInput } from './dtos/unsubscribe-marketing-email.input';
+import { UnsubscribeMarketingEmailOutput } from './dtos/unsubscribe-marketing-email.output';
+import { MarketingConsentSource } from './marketing.constants';
 import { MarketingConsentService } from './marketing-consent.service';
 
 /** Member consent (MKT-1..5) and the public unsubscribe (MKT-15). */
@@ -15,26 +19,28 @@ export class MarketingResolver {
   constructor(private readonly consent: MarketingConsentService) {}
 
   @MemberGuard()
-  @Query(() => MarketingEmailConsent)
-  marketingEmailConsent(@CurrentUser() user: MemberPrincipal) {
-    return this.consent.state(user.id);
+  @Query(() => MarketingEmailConsentOutput)
+  async marketingEmailConsent(@CurrentUser() user: MemberPrincipal): Promise<MarketingEmailConsentOutput> {
+    return { consent: await this.consent.state(user.id) };
   }
 
   @MemberGuard()
-  @Mutation(() => MarketingEmailConsent)
-  setMarketingEmailOptIn(
+  @Mutation(() => SetMarketingEmailOptInOutput)
+  async setMarketingEmailOptIn(
     @CurrentUser() user: MemberPrincipal,
-    @Args('optIn') optIn: boolean,
-    @Args('source', { type: () => MemberConsentSource }) source: MemberConsentSource,
+    @Args('input') input: SetMarketingEmailOptInInput,
     @ClientMetaParam() meta: ClientMeta,
-  ) {
-    return this.consent.set(user.id, optIn, source, meta);
+  ): Promise<SetMarketingEmailOptInOutput> {
+    return { consent: await this.consent.set(user.id, input.optIn, input.source, meta) };
   }
 
   /** No session: the signed token is the authority (MKT-16). */
   @PublicRateLimit('marketing.unsubscribe')
-  @Mutation(() => Boolean)
-  unsubscribeMarketingEmail(@Args('token') token: string, @ClientMetaParam() meta: ClientMeta) {
-    return this.consent.unsubscribe(token, MarketingConsentSource.UNSUBSCRIBE_LINK, meta);
+  @Mutation(() => UnsubscribeMarketingEmailOutput)
+  async unsubscribeMarketingEmail(
+    @Args('input') input: UnsubscribeMarketingEmailInput,
+    @ClientMetaParam() meta: ClientMeta,
+  ): Promise<UnsubscribeMarketingEmailOutput> {
+    return { ok: await this.consent.unsubscribe(input.token, MarketingConsentSource.UNSUBSCRIBE_LINK, meta) };
   }
 }

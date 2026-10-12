@@ -212,10 +212,53 @@ export type AdminCampaign = {
   updatedAt: Scalars['DateTime']['output'];
 };
 
-export type AdminCampaignPage = {
-  __typename?: 'AdminCampaignPage';
-  items: Array<AdminCampaign>;
-  nextCursor?: Maybe<Scalars['String']['output']>;
+export type AdminCampaignAudienceInput = {
+  segment: CampaignSegment;
+};
+
+export type AdminCampaignAudienceOutput = {
+  __typename?: 'AdminCampaignAudienceOutput';
+  count: Scalars['Int']['output'];
+};
+
+export type AdminCampaignInput = {
+  id: Scalars['ID']['input'];
+};
+
+export type AdminCampaignOutput = {
+  __typename?: 'AdminCampaignOutput';
+  campaign: AdminCampaign;
+};
+
+export type AdminCampaignPreviewInput = {
+  id: Scalars['ID']['input'];
+  locale: Locale;
+};
+
+export type AdminCampaignPreviewOutput = {
+  __typename?: 'AdminCampaignPreviewOutput';
+  html: Scalars['String']['output'];
+  subject: Scalars['String']['output'];
+};
+
+export type AdminCampaignsInput = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  first?: Scalars['Int']['input'];
+};
+
+export type AdminCampaignsOutput = {
+  __typename?: 'AdminCampaignsOutput';
+  data: Array<AdminCampaign>;
+  pageInfo: PageInfo;
+};
+
+export type AdminCancelCampaignInput = {
+  id: Scalars['ID']['input'];
+};
+
+export type AdminCancelCampaignOutput = {
+  __typename?: 'AdminCancelCampaignOutput';
+  campaign: AdminCampaign;
 };
 
 export type AdminChangePasswordInput = {
@@ -269,6 +312,39 @@ export type AdminCreateAccountOutput = {
   account: AdminAccount;
   inviteEmailQueued: Scalars['Boolean']['output'];
   temporaryPassword: Scalars['String']['output'];
+};
+
+export type AdminCreateCampaignInput = {
+  bodyEn: Scalars['String']['input'];
+  bodyVi: Scalars['String']['input'];
+  ctaLabelEn?: InputMaybe<Scalars['String']['input']>;
+  ctaLabelVi?: InputMaybe<Scalars['String']['input']>;
+  ctaUrl?: InputMaybe<Scalars['String']['input']>;
+  name: Scalars['String']['input'];
+  previewEn?: InputMaybe<Scalars['String']['input']>;
+  previewVi?: InputMaybe<Scalars['String']['input']>;
+  segment: CampaignSegment;
+  subjectEn: Scalars['String']['input'];
+  subjectVi: Scalars['String']['input'];
+};
+
+export type AdminCreateCampaignOutput = {
+  __typename?: 'AdminCreateCampaignOutput';
+  campaign: AdminCampaign;
+};
+
+export type AdminCreatePromoCodeInput = {
+  code: Scalars['String']['input'];
+  durationDays: Scalars['Int']['input'];
+  expiresAt?: InputMaybe<Scalars['DateTime']['input']>;
+  maxRedemptions?: InputMaybe<Scalars['Int']['input']>;
+  note?: InputMaybe<Scalars['String']['input']>;
+  plan: SubscriptionTier;
+};
+
+export type AdminCreatePromoCodeOutput = {
+  __typename?: 'AdminCreatePromoCodeOutput';
+  promoCode: PromoCode;
 };
 
 export type AdminDecideBanAppealInput = {
@@ -491,6 +567,11 @@ export type AdminProfileInfo = {
   locale?: Maybe<Scalars['String']['output']>;
 };
 
+export type AdminPromoCodesOutput = {
+  __typename?: 'AdminPromoCodesOutput';
+  promoCodes: Array<PromoCode>;
+};
+
 export type AdminPublishLegalDocumentInput = {
   content: Scalars['String']['input'];
   locale: Locale;
@@ -622,6 +703,16 @@ export type AdminSanction = {
   type: Scalars['String']['output'];
 };
 
+export type AdminScheduleCampaignInput = {
+  id: Scalars['ID']['input'];
+  scheduledAt: Scalars['DateTime']['input'];
+};
+
+export type AdminScheduleCampaignOutput = {
+  __typename?: 'AdminScheduleCampaignOutput';
+  campaign: AdminCampaign;
+};
+
 export type AdminSessionInfo = {
   __typename?: 'AdminSessionInfo';
   appVersion?: Maybe<Scalars['String']['output']>;
@@ -641,6 +732,16 @@ export type AdminSetAccountRoleInput = {
 export type AdminSetAccountRoleOutput = {
   __typename?: 'AdminSetAccountRoleOutput';
   account: AdminAccount;
+};
+
+export type AdminSetPromoCodeActiveInput = {
+  active: Scalars['Boolean']['input'];
+  id: Scalars['String']['input'];
+};
+
+export type AdminSetPromoCodeActiveOutput = {
+  __typename?: 'AdminSetPromoCodeActiveOutput';
+  promoCode: PromoCode;
 };
 
 export type AdminSetupTotpInput = {
@@ -703,6 +804,16 @@ export type AdminSupportRequestsOutput = {
   totalCount: Scalars['Int']['output'];
 };
 
+export type AdminTestSendCampaignInput = {
+  id: Scalars['ID']['input'];
+  locale: Locale;
+};
+
+export type AdminTestSendCampaignOutput = {
+  __typename?: 'AdminTestSendCampaignOutput';
+  ok: Scalars['Boolean']['output'];
+};
+
 export type AdminUpdateAppConfigInput = {
   latestVersionAndroid?: InputMaybe<Scalars['String']['input']>;
   latestVersionIos?: InputMaybe<Scalars['String']['input']>;
@@ -719,6 +830,26 @@ export type AdminUpdateAppConfigInput = {
 export type AdminUpdateAppConfigOutput = {
   __typename?: 'AdminUpdateAppConfigOutput';
   appConfig: AppConfig;
+};
+
+export type AdminUpdateCampaignInput = {
+  bodyEn: Scalars['String']['input'];
+  bodyVi: Scalars['String']['input'];
+  ctaLabelEn?: InputMaybe<Scalars['String']['input']>;
+  ctaLabelVi?: InputMaybe<Scalars['String']['input']>;
+  ctaUrl?: InputMaybe<Scalars['String']['input']>;
+  id: Scalars['ID']['input'];
+  name: Scalars['String']['input'];
+  previewEn?: InputMaybe<Scalars['String']['input']>;
+  previewVi?: InputMaybe<Scalars['String']['input']>;
+  segment: CampaignSegment;
+  subjectEn: Scalars['String']['input'];
+  subjectVi: Scalars['String']['input'];
+};
+
+export type AdminUpdateCampaignOutput = {
+  __typename?: 'AdminUpdateCampaignOutput';
+  campaign: AdminCampaign;
 };
 
 export type AdminUserDetail = {
@@ -886,6 +1017,15 @@ export type AppleFullNameInput = {
   givenName?: InputMaybe<Scalars['String']['input']>;
 };
 
+export type ApplyInviteCodeInput = {
+  code: Scalars['String']['input'];
+};
+
+export type ApplyInviteCodeOutput = {
+  __typename?: 'ApplyInviteCodeOutput';
+  invite: MyInvite;
+};
+
 export type AuditLogEntry = {
   __typename?: 'AuditLogEntry';
   action: Scalars['String']['output'];
@@ -1047,30 +1187,6 @@ export type CallStatus =
   | 'MISSED'
   | 'ONGOING'
   | 'RINGING';
-
-export type CampaignInput = {
-  bodyEn: Scalars['String']['input'];
-  bodyVi: Scalars['String']['input'];
-  ctaLabelEn?: InputMaybe<Scalars['String']['input']>;
-  ctaLabelVi?: InputMaybe<Scalars['String']['input']>;
-  ctaUrl?: InputMaybe<Scalars['String']['input']>;
-  name: Scalars['String']['input'];
-  previewEn?: InputMaybe<Scalars['String']['input']>;
-  previewVi?: InputMaybe<Scalars['String']['input']>;
-  segment: CampaignSegment;
-  subjectEn: Scalars['String']['input'];
-  subjectVi: Scalars['String']['input'];
-};
-
-export type CampaignLocale =
-  | 'EN'
-  | 'VI';
-
-export type CampaignPreview = {
-  __typename?: 'CampaignPreview';
-  html: Scalars['String']['output'];
-  subject: Scalars['String']['output'];
-};
 
 export type CampaignSegment =
   | 'ALL_OPTED_IN'
@@ -1240,6 +1356,11 @@ export type ConsumableProduct = {
   quantity: Scalars['Int']['output'];
 };
 
+export type ConsumableProductsOutput = {
+  __typename?: 'ConsumableProductsOutput';
+  products: Array<ConsumableProduct>;
+};
+
 export type ContactBlockConfigOutput = {
   __typename?: 'ContactBlockConfigOutput';
   maxHashes: Scalars['Int']['output'];
@@ -1359,15 +1480,6 @@ export type CreatePresignedUploadInput = {
 export type CreatePresignedUploadOutput = {
   __typename?: 'CreatePresignedUploadOutput';
   upload: PresignedUpload;
-};
-
-export type CreatePromoCodeInput = {
-  code: Scalars['String']['input'];
-  durationDays: Scalars['Int']['input'];
-  expiresAt?: InputMaybe<Scalars['DateTime']['input']>;
-  maxRedemptions?: InputMaybe<Scalars['Int']['input']>;
-  note?: InputMaybe<Scalars['String']['input']>;
-  plan: SubscriptionTier;
 };
 
 export type CreateSupportScreenshotUploadInput = {
@@ -1816,6 +1928,11 @@ export type MarketingEmailConsent = {
   source?: Maybe<MarketingConsentSource>;
 };
 
+export type MarketingEmailConsentOutput = {
+  __typename?: 'MarketingEmailConsentOutput';
+  consent: MarketingEmailConsent;
+};
+
 export type Match = {
   __typename?: 'Match';
   canExtend: Scalars['Boolean']['output'];
@@ -2037,13 +2154,14 @@ export type Mutation = {
   acknowledgeModerationNotice: AcknowledgeModerationNoticeOutput;
   activateBoost: ActivateBoostOutput;
   adminAddBanEntry: AdminAddBanEntryOutput;
-  adminCancelCampaign: AdminCampaign;
+  adminCancelCampaign: AdminCancelCampaignOutput;
   adminChangePassword: AdminChangePasswordOutput;
   adminClaimQueueItem: AdminClaimQueueItemOutput;
   adminCloseSupportRequest: AdminCloseSupportRequestOutput;
   adminConfirmTotp: AdminConfirmTotpOutput;
   adminCreateAccount: AdminCreateAccountOutput;
-  adminCreateCampaign: AdminCampaign;
+  adminCreateCampaign: AdminCreateCampaignOutput;
+  adminCreatePromoCode: AdminCreatePromoCodeOutput;
   adminDecideBanAppeal: AdminDecideBanAppealOutput;
   adminDisableAccount: AdminDisableAccountOutput;
   adminDismissFlag: AdminDismissFlagOutput;
@@ -2057,17 +2175,18 @@ export type Mutation = {
   adminResolveReport: AdminResolveReportOutput;
   adminReviewPhoto: AdminReviewPhotoOutput;
   adminReviewVerification: AdminReviewVerificationOutput;
-  adminScheduleCampaign: AdminCampaign;
+  adminScheduleCampaign: AdminScheduleCampaignOutput;
   adminSetAccountRole: AdminSetAccountRoleOutput;
+  adminSetPromoCodeActive: AdminSetPromoCodeActiveOutput;
   adminSetupTotp: AdminSetupTotpOutput;
   adminSignIn: AdminSignInOutput;
   adminSignOut: AdminSignOutOutput;
-  adminTestSendCampaign: Scalars['Boolean']['output'];
+  adminTestSendCampaign: AdminTestSendCampaignOutput;
   adminUpdateAppConfig: AdminUpdateAppConfigOutput;
-  adminUpdateCampaign: AdminCampaign;
+  adminUpdateCampaign: AdminUpdateCampaignOutput;
   adminVerifyTotp: AdminVerifyTotpOutput;
   answerCall: AnswerCallOutput;
-  applyInviteCode: MyInvite;
+  applyInviteCode: ApplyInviteCodeOutput;
   blockUser: BlockUserOutput;
   clearPassport: ClearPassportOutput;
   completeOnboarding: CompleteOnboardingOutput;
@@ -2083,7 +2202,6 @@ export type Mutation = {
   createChatVoiceUpload: CreateChatVoiceUploadOutput;
   createPhotoUpload: CreatePhotoUploadOutput;
   createPresignedUpload: CreatePresignedUploadOutput;
-  createPromoCode: PromoCode;
   createSupportScreenshotUpload: CreateSupportScreenshotUploadOutput;
   createVerificationUpload: CreateVerificationUploadOutput;
   createVideoUpload: CreateVideoUploadOutput;
@@ -2104,9 +2222,9 @@ export type Mutation = {
   markConversationRead: MarkConversationReadOutput;
   markMatchSeen: MarkMatchSeenOutput;
   pauseProfile: PauseProfileOutput;
-  redeemPromoCode: MySubscription;
+  redeemPromoCode: RedeemPromoCodeOutput;
   refreshSession: RefreshSessionOutput;
-  registerPushToken: Scalars['Boolean']['output'];
+  registerPushToken: RegisterPushTokenOutput;
   removeAllContactBlocks: RemoveAllContactBlocksOutput;
   reorderPhotos: ReorderPhotosOutput;
   reportUser: ReportUserOutput;
@@ -2116,14 +2234,13 @@ export type Mutation = {
   requestPhoneChange: RequestPhoneChangeOutput;
   requestPhoneOtp: RequestPhoneOtpOutput;
   restoreAccount: RestoreAccountOutput;
-  restorePurchases: MySubscription;
+  restorePurchases: RestorePurchasesOutput;
   resumeProfile: ResumeProfileOutput;
   revokeSession: RevokeSessionOutput;
   rewind: RewindOutput;
   sendMessage: SendMessageOutput;
-  setMarketingEmailOptIn: MarketingEmailConsent;
+  setMarketingEmailOptIn: SetMarketingEmailOptInOutput;
   setPassportLocation: SetPassportLocationOutput;
-  setPromoCodeActive: PromoCode;
   setSpotifyAnthem: SetSpotifyAnthemOutput;
   setTyping: SetTypingOutput;
   setVideoCalls: SetVideoCallsOutput;
@@ -2141,21 +2258,21 @@ export type Mutation = {
   syncContactBlocks: SyncContactBlocksOutput;
   unlinkIdentity: UnlinkIdentityOutput;
   unmatch: UnmatchOutput;
-  unregisterPushToken: Scalars['Boolean']['output'];
+  unregisterPushToken: UnregisterPushTokenOutput;
   unsendMessage: UnsendMessageOutput;
-  unsubscribeMarketingEmail: Scalars['Boolean']['output'];
+  unsubscribeMarketingEmail: UnsubscribeMarketingEmailOutput;
   updateDiscoverySettings: UpdateDiscoverySettingsOutput;
   updateLocale: UpdateLocaleOutput;
   updateLocation: UpdateLocationOutput;
-  updateNotificationPreferences: NotificationPreferences;
+  updateNotificationPreferences: UpdateNotificationPreferencesOutput;
   updateOnboarding: UpdateOnboardingOutput;
   updateProfile: UpdateProfileOutput;
-  verifyAppStoreConsumable: Balances;
-  verifyAppStorePurchase: MySubscription;
+  verifyAppStoreConsumable: VerifyAppStoreConsumableOutput;
+  verifyAppStorePurchase: VerifyAppStorePurchaseOutput;
   verifyEmailOtp: VerifyEmailOtpOutput;
   verifyPhoneOtp: VerifyPhoneOtpOutput;
-  verifyPlayConsumable: Balances;
-  verifyPlayPurchase: MySubscription;
+  verifyPlayConsumable: VerifyPlayConsumableOutput;
+  verifyPlayPurchase: VerifyPlayPurchaseOutput;
 };
 
 
@@ -2175,7 +2292,7 @@ export type MutationAdminAddBanEntryArgs = {
 
 
 export type MutationAdminCancelCampaignArgs = {
-  id: Scalars['ID']['input'];
+  input: AdminCancelCampaignInput;
 };
 
 
@@ -2205,7 +2322,12 @@ export type MutationAdminCreateAccountArgs = {
 
 
 export type MutationAdminCreateCampaignArgs = {
-  input: CampaignInput;
+  input: AdminCreateCampaignInput;
+};
+
+
+export type MutationAdminCreatePromoCodeArgs = {
+  input: AdminCreatePromoCodeInput;
 };
 
 
@@ -2275,13 +2397,17 @@ export type MutationAdminReviewVerificationArgs = {
 
 
 export type MutationAdminScheduleCampaignArgs = {
-  id: Scalars['ID']['input'];
-  scheduledAt: Scalars['DateTime']['input'];
+  input: AdminScheduleCampaignInput;
 };
 
 
 export type MutationAdminSetAccountRoleArgs = {
   input: AdminSetAccountRoleInput;
+};
+
+
+export type MutationAdminSetPromoCodeActiveArgs = {
+  input: AdminSetPromoCodeActiveInput;
 };
 
 
@@ -2296,8 +2422,7 @@ export type MutationAdminSignInArgs = {
 
 
 export type MutationAdminTestSendCampaignArgs = {
-  id: Scalars['ID']['input'];
-  locale: CampaignLocale;
+  input: AdminTestSendCampaignInput;
 };
 
 
@@ -2307,8 +2432,7 @@ export type MutationAdminUpdateAppConfigArgs = {
 
 
 export type MutationAdminUpdateCampaignArgs = {
-  id: Scalars['ID']['input'];
-  input: CampaignInput;
+  input: AdminUpdateCampaignInput;
 };
 
 
@@ -2323,7 +2447,7 @@ export type MutationAnswerCallArgs = {
 
 
 export type MutationApplyInviteCodeArgs = {
-  code: Scalars['String']['input'];
+  input: ApplyInviteCodeInput;
 };
 
 
@@ -2389,11 +2513,6 @@ export type MutationCreatePhotoUploadArgs = {
 
 export type MutationCreatePresignedUploadArgs = {
   input: CreatePresignedUploadInput;
-};
-
-
-export type MutationCreatePromoCodeArgs = {
-  input: CreatePromoCodeInput;
 };
 
 
@@ -2483,7 +2602,7 @@ export type MutationMarkMatchSeenArgs = {
 
 
 export type MutationRedeemPromoCodeArgs = {
-  code: Scalars['String']['input'];
+  input: RedeemPromoCodeInput;
 };
 
 
@@ -2493,9 +2612,7 @@ export type MutationRefreshSessionArgs = {
 
 
 export type MutationRegisterPushTokenArgs = {
-  deviceId: Scalars['String']['input'];
-  platform: DevicePlatform;
-  token: Scalars['String']['input'];
+  input: RegisterPushTokenInput;
 };
 
 
@@ -2550,19 +2667,12 @@ export type MutationSendMessageArgs = {
 
 
 export type MutationSetMarketingEmailOptInArgs = {
-  optIn: Scalars['Boolean']['input'];
-  source: MemberConsentSource;
+  input: SetMarketingEmailOptInInput;
 };
 
 
 export type MutationSetPassportLocationArgs = {
   input: SetPassportLocationInput;
-};
-
-
-export type MutationSetPromoCodeActiveArgs = {
-  active: Scalars['Boolean']['input'];
-  id: Scalars['String']['input'];
 };
 
 
@@ -2637,7 +2747,7 @@ export type MutationUnmatchArgs = {
 
 
 export type MutationUnregisterPushTokenArgs = {
-  token: Scalars['String']['input'];
+  input: UnregisterPushTokenInput;
 };
 
 
@@ -2647,7 +2757,7 @@ export type MutationUnsendMessageArgs = {
 
 
 export type MutationUnsubscribeMarketingEmailArgs = {
-  token: Scalars['String']['input'];
+  input: UnsubscribeMarketingEmailInput;
 };
 
 
@@ -2682,12 +2792,12 @@ export type MutationUpdateProfileArgs = {
 
 
 export type MutationVerifyAppStoreConsumableArgs = {
-  signedTransaction: Scalars['String']['input'];
+  input: VerifyAppStoreConsumableInput;
 };
 
 
 export type MutationVerifyAppStorePurchaseArgs = {
-  signedTransaction: Scalars['String']['input'];
+  input: VerifyAppStorePurchaseInput;
 };
 
 
@@ -2702,14 +2812,17 @@ export type MutationVerifyPhoneOtpArgs = {
 
 
 export type MutationVerifyPlayConsumableArgs = {
-  productId: Scalars['String']['input'];
-  purchaseToken: Scalars['String']['input'];
+  input: VerifyPlayConsumableInput;
 };
 
 
 export type MutationVerifyPlayPurchaseArgs = {
-  productId: Scalars['String']['input'];
-  purchaseToken: Scalars['String']['input'];
+  input: VerifyPlayPurchaseInput;
+};
+
+export type MyBalancesOutput = {
+  __typename?: 'MyBalancesOutput';
+  balances: Balances;
 };
 
 export type MyBoostOutput = {
@@ -2752,6 +2865,11 @@ export type MyInvite = {
   pendingCount: Scalars['Int']['output'];
   rewardDays: Scalars['Int']['output'];
   rewardedCount: Scalars['Int']['output'];
+};
+
+export type MyInviteOutput = {
+  __typename?: 'MyInviteOutput';
+  invite: MyInvite;
 };
 
 export type MyModerationNoticesOutput = {
@@ -2827,6 +2945,11 @@ export type MySubscription = {
   willRenew: Scalars['Boolean']['output'];
 };
 
+export type MySubscriptionOutput = {
+  __typename?: 'MySubscriptionOutput';
+  subscription: MySubscription;
+};
+
 export type MyVerification = {
   __typename?: 'MyVerification';
   attemptsLeft: Scalars['Int']['output'];
@@ -2852,6 +2975,11 @@ export type NotificationPreferences = {
   newMatch: Scalars['Boolean']['output'];
   newMessage: Scalars['Boolean']['output'];
   superLike: Scalars['Boolean']['output'];
+};
+
+export type NotificationPreferencesOutput = {
+  __typename?: 'NotificationPreferencesOutput';
+  preferences: NotificationPreferences;
 };
 
 /** App that started an account connection (PRO-160) */
@@ -3075,17 +3203,17 @@ export type Query = {
   adminAppealQueue: AdminAppealQueueOutput;
   adminAuditLog: AdminAuditLogOutput;
   adminBanEntries: AdminBanEntriesOutput;
-  adminCampaign: AdminCampaign;
-  adminCampaignAudience: Scalars['Int']['output'];
-  adminCampaigns: AdminCampaignPage;
+  adminCampaign: AdminCampaignOutput;
+  adminCampaignAudience: AdminCampaignAudienceOutput;
+  adminCampaignPreview: AdminCampaignPreviewOutput;
+  adminCampaigns: AdminCampaignsOutput;
   adminFlagQueue: AdminFlagQueueOutput;
   adminMe: AdminMeOutput;
   adminMetrics: AdminMetricsOutput;
   adminModerationActions: AdminModerationActionsOutput;
   adminModerationQueueCounts: AdminModerationQueueCountsOutput;
   adminPhotoQueue: AdminPhotoQueueOutput;
-  adminPreviewCampaign: CampaignPreview;
-  adminPromoCodes: Array<PromoCode>;
+  adminPromoCodes: AdminPromoCodesOutput;
   adminReport: AdminReportOutput;
   adminReportQueue: AdminReportQueueOutput;
   adminSupportRequests: AdminSupportRequestsOutput;
@@ -3093,7 +3221,7 @@ export type Query = {
   adminUsers: AdminUsersOutput;
   adminVerificationQueue: AdminVerificationQueueOutput;
   appStatus: AppStatusOutput;
-  consumableProducts: Array<ConsumableProduct>;
+  consumableProducts: ConsumableProductsOutput;
   contactBlockConfig: ContactBlockConfigOutput;
   contactBlocks: ContactBlocksOutput;
   conversation: ConversationOutput;
@@ -3106,28 +3234,28 @@ export type Query = {
   legalDocument: LegalDocumentOutput;
   legalDocumentVersions: LegalDocumentVersionsOutput;
   likesYou: LikesYouOutput;
-  marketingEmailConsent: MarketingEmailConsent;
+  marketingEmailConsent: MarketingEmailConsentOutput;
   match: MatchOutput;
   matches: MatchesOutput;
   me: MeOutput;
   messages: MessagesOutput;
-  myBalances: Balances;
+  myBalances: MyBalancesOutput;
   myBoost: MyBoostOutput;
   myCardPreview: MyCardPreviewOutput;
   myConnectedAccounts: MyConnectedAccountsOutput;
   myDataExport: MyDataExportOutput;
   myDiscoverySettings: MyDiscoverySettingsOutput;
   myIdentities: MyIdentitiesOutput;
-  myInvite: MyInvite;
+  myInvite: MyInviteOutput;
   myModerationNotices: MyModerationNoticesOutput;
   myPassport: MyPassportOutput;
   myPhotos: MyPhotosOutput;
   myProfile: MyProfileOutput;
   mySessions: MySessionsOutput;
-  mySubscription: MySubscription;
+  mySubscription: MySubscriptionOutput;
   myVerification: MyVerificationOutput;
   myVideo: MyVideoOutput;
-  notificationPreferences: NotificationPreferences;
+  notificationPreferences: NotificationPreferencesOutput;
   phoneCountries: PhoneCountriesOutput;
   profile: ProfileOutput;
   reportableContacts: ReportableContactsOutput;
@@ -3136,7 +3264,7 @@ export type Query = {
   searchSpotifyTracks: SearchSpotifyTracksOutput;
   sentLikes: SentLikesOutput;
   spotifyTopTracks: SpotifyTopTracksOutput;
-  subscriptionProducts: Array<SubscriptionProduct>;
+  subscriptionProducts: SubscriptionProductsOutput;
   swipeLimits: SwipeLimitsOutput;
   topPicks: TopPicksOutput;
   trendingGifs: TrendingGifsOutput;
@@ -3161,18 +3289,22 @@ export type QueryAdminBanEntriesArgs = {
 
 
 export type QueryAdminCampaignArgs = {
-  id: Scalars['ID']['input'];
+  input: AdminCampaignInput;
 };
 
 
 export type QueryAdminCampaignAudienceArgs = {
-  segment: CampaignSegment;
+  input: AdminCampaignAudienceInput;
+};
+
+
+export type QueryAdminCampaignPreviewArgs = {
+  input: AdminCampaignPreviewInput;
 };
 
 
 export type QueryAdminCampaignsArgs = {
-  after?: InputMaybe<Scalars['String']['input']>;
-  first?: InputMaybe<Scalars['Int']['input']>;
+  input: AdminCampaignsInput;
 };
 
 
@@ -3193,12 +3325,6 @@ export type QueryAdminModerationActionsArgs = {
 
 export type QueryAdminPhotoQueueArgs = {
   input: AdminPhotoQueueInput;
-};
-
-
-export type QueryAdminPreviewCampaignArgs = {
-  id: Scalars['ID']['input'];
-  locale: CampaignLocale;
 };
 
 
@@ -3333,6 +3459,15 @@ export type QueueItemType =
   | 'REPORT'
   | 'VERIFICATION';
 
+export type RedeemPromoCodeInput = {
+  code: Scalars['String']['input'];
+};
+
+export type RedeemPromoCodeOutput = {
+  __typename?: 'RedeemPromoCodeOutput';
+  subscription: MySubscription;
+};
+
 export type RefreshSessionInput = {
   deviceId: Scalars['String']['input'];
   refreshToken: Scalars['String']['input'];
@@ -3341,6 +3476,17 @@ export type RefreshSessionInput = {
 export type RefreshSessionOutput = {
   __typename?: 'RefreshSessionOutput';
   session: AuthPayload;
+};
+
+export type RegisterPushTokenInput = {
+  deviceId: Scalars['String']['input'];
+  platform: DevicePlatform;
+  token: Scalars['String']['input'];
+};
+
+export type RegisterPushTokenOutput = {
+  __typename?: 'RegisterPushTokenOutput';
+  ok: Scalars['Boolean']['output'];
 };
 
 export { Religion };
@@ -3557,6 +3703,11 @@ export type RestorePurchasesInput = {
   store: SubscriptionStore;
 };
 
+export type RestorePurchasesOutput = {
+  __typename?: 'RestorePurchasesOutput';
+  subscription: MySubscription;
+};
+
 export type ResumeProfileOutput = {
   __typename?: 'ResumeProfileOutput';
   profile: MyProfile;
@@ -3654,6 +3805,16 @@ export type SentLikesOutput = {
   __typename?: 'SentLikesOutput';
   data: Array<SentLike>;
   pageInfo: PageInfo;
+};
+
+export type SetMarketingEmailOptInInput = {
+  optIn: Scalars['Boolean']['input'];
+  source: MemberConsentSource;
+};
+
+export type SetMarketingEmailOptInOutput = {
+  __typename?: 'SetMarketingEmailOptInOutput';
+  consent: MarketingEmailConsent;
 };
 
 export type SetPassportLocationInput = {
@@ -3856,6 +4017,11 @@ export type SubscriptionProduct = {
   productId: Scalars['String']['output'];
 };
 
+export type SubscriptionProductsOutput = {
+  __typename?: 'SubscriptionProductsOutput';
+  products: Array<SubscriptionProduct>;
+};
+
 export { SubscriptionStore };
 
 export { SubscriptionTier };
@@ -4008,6 +4174,15 @@ export type UnreadSummaryOutput = {
   messages: Scalars['Int']['output'];
 };
 
+export type UnregisterPushTokenInput = {
+  token: Scalars['String']['input'];
+};
+
+export type UnregisterPushTokenOutput = {
+  __typename?: 'UnregisterPushTokenOutput';
+  ok: Scalars['Boolean']['output'];
+};
+
 export type UnseenMatchesOutput = {
   __typename?: 'UnseenMatchesOutput';
   matches: Array<Match>;
@@ -4020,6 +4195,15 @@ export type UnsendMessageInput = {
 export type UnsendMessageOutput = {
   __typename?: 'UnsendMessageOutput';
   message: ChatMessage;
+};
+
+export type UnsubscribeMarketingEmailInput = {
+  token: Scalars['String']['input'];
+};
+
+export type UnsubscribeMarketingEmailOutput = {
+  __typename?: 'UnsubscribeMarketingEmailOutput';
+  ok: Scalars['Boolean']['output'];
 };
 
 export type UpdateDiscoverySettingsInput = {
@@ -4060,6 +4244,11 @@ export type UpdateNotificationPreferencesInput = {
   newMatch?: InputMaybe<Scalars['Boolean']['input']>;
   newMessage?: InputMaybe<Scalars['Boolean']['input']>;
   superLike?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+export type UpdateNotificationPreferencesOutput = {
+  __typename?: 'UpdateNotificationPreferencesOutput';
+  preferences: NotificationPreferences;
 };
 
 export type UpdateOnboardingInput = {
@@ -4161,6 +4350,24 @@ export type VerificationUpload = {
   uploadUrl: Scalars['String']['output'];
 };
 
+export type VerifyAppStoreConsumableInput = {
+  signedTransaction: Scalars['String']['input'];
+};
+
+export type VerifyAppStoreConsumableOutput = {
+  __typename?: 'VerifyAppStoreConsumableOutput';
+  balances: Balances;
+};
+
+export type VerifyAppStorePurchaseInput = {
+  signedTransaction: Scalars['String']['input'];
+};
+
+export type VerifyAppStorePurchaseOutput = {
+  __typename?: 'VerifyAppStorePurchaseOutput';
+  subscription: MySubscription;
+};
+
 export type VerifyEmailOtpInput = {
   challengeId: Scalars['String']['input'];
   code: Scalars['String']['input'];
@@ -4183,6 +4390,26 @@ export type VerifyPhoneOtpInput = {
 export type VerifyPhoneOtpOutput = {
   __typename?: 'VerifyPhoneOtpOutput';
   session: AuthPayload;
+};
+
+export type VerifyPlayConsumableInput = {
+  productId: Scalars['String']['input'];
+  purchaseToken: Scalars['String']['input'];
+};
+
+export type VerifyPlayConsumableOutput = {
+  __typename?: 'VerifyPlayConsumableOutput';
+  balances: Balances;
+};
+
+export type VerifyPlayPurchaseInput = {
+  productId: Scalars['String']['input'];
+  purchaseToken: Scalars['String']['input'];
+};
+
+export type VerifyPlayPurchaseOutput = {
+  __typename?: 'VerifyPlayPurchaseOutput';
+  subscription: MySubscription;
 };
 
 export type VideoCallSettings = {
@@ -4634,45 +4861,42 @@ export type SubmitVerificationMutationVariables = Exact<{
 export type SubmitVerificationMutation = { __typename?: 'Mutation', submitVerification: { __typename?: 'SubmitVerificationOutput', verification: { __typename?: 'MyVerification', status: MemberVerificationStatus, badge: boolean, verifiedAt?: string | null, reason?: string | null, attemptsLeft: number } } };
 
 export type RegisterPushTokenMutationVariables = Exact<{
-  token: Scalars['String']['input'];
-  deviceId: Scalars['String']['input'];
-  platform: DevicePlatform;
+  input: RegisterPushTokenInput;
 }>;
 
 
-export type RegisterPushTokenMutation = { __typename?: 'Mutation', registerPushToken: boolean };
+export type RegisterPushTokenMutation = { __typename?: 'Mutation', registerPushToken: { __typename?: 'RegisterPushTokenOutput', ok: boolean } };
 
 export type UnregisterPushTokenMutationVariables = Exact<{
-  token: Scalars['String']['input'];
+  input: UnregisterPushTokenInput;
 }>;
 
 
-export type UnregisterPushTokenMutation = { __typename?: 'Mutation', unregisterPushToken: boolean };
+export type UnregisterPushTokenMutation = { __typename?: 'Mutation', unregisterPushToken: { __typename?: 'UnregisterPushTokenOutput', ok: boolean } };
 
 export type NotificationPreferencesQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type NotificationPreferencesQuery = { __typename?: 'Query', notificationPreferences: { __typename?: 'NotificationPreferences', newMatch: boolean, newMessage: boolean, superLike: boolean, accountUpdates: boolean } };
+export type NotificationPreferencesQuery = { __typename?: 'Query', notificationPreferences: { __typename?: 'NotificationPreferencesOutput', preferences: { __typename?: 'NotificationPreferences', newMatch: boolean, newMessage: boolean, superLike: boolean, accountUpdates: boolean } } };
 
 export type UpdateNotificationPreferencesMutationVariables = Exact<{
   input: UpdateNotificationPreferencesInput;
 }>;
 
 
-export type UpdateNotificationPreferencesMutation = { __typename?: 'Mutation', updateNotificationPreferences: { __typename?: 'NotificationPreferences', newMatch: boolean, newMessage: boolean, superLike: boolean, accountUpdates: boolean } };
+export type UpdateNotificationPreferencesMutation = { __typename?: 'Mutation', updateNotificationPreferences: { __typename?: 'UpdateNotificationPreferencesOutput', preferences: { __typename?: 'NotificationPreferences', newMatch: boolean, newMessage: boolean, superLike: boolean, accountUpdates: boolean } } };
 
 export type MarketingEmailConsentQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type MarketingEmailConsentQuery = { __typename?: 'Query', marketingEmailConsent: { __typename?: 'MarketingEmailConsent', optIn: boolean, changedAt?: string | null } };
+export type MarketingEmailConsentQuery = { __typename?: 'Query', marketingEmailConsent: { __typename?: 'MarketingEmailConsentOutput', consent: { __typename?: 'MarketingEmailConsent', optIn: boolean, changedAt?: string | null } } };
 
 export type SetMarketingEmailOptInMutationVariables = Exact<{
-  optIn: Scalars['Boolean']['input'];
-  source: MemberConsentSource;
+  input: SetMarketingEmailOptInInput;
 }>;
 
 
-export type SetMarketingEmailOptInMutation = { __typename?: 'Mutation', setMarketingEmailOptIn: { __typename?: 'MarketingEmailConsent', optIn: boolean, changedAt?: string | null } };
+export type SetMarketingEmailOptInMutation = { __typename?: 'Mutation', setMarketingEmailOptIn: { __typename?: 'SetMarketingEmailOptInOutput', consent: { __typename?: 'MarketingEmailConsent', optIn: boolean, changedAt?: string | null } } };
 
 export type PhotoFieldsFragment = { __typename?: 'Photo', id: string, url: string, position: number, width: number, height: number, moderationStatus: PhotoModerationStatus };
 
@@ -4859,78 +5083,76 @@ export type ReportableContactsQuery = { __typename?: 'Query', reportableContacts
 export type SubscriptionProductsQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type SubscriptionProductsQuery = { __typename?: 'Query', subscriptionProducts: Array<{ __typename?: 'SubscriptionProduct', productId: string, plan: SubscriptionTier, periodMonths: number }> };
+export type SubscriptionProductsQuery = { __typename?: 'Query', subscriptionProducts: { __typename?: 'SubscriptionProductsOutput', products: Array<{ __typename?: 'SubscriptionProduct', productId: string, plan: SubscriptionTier, periodMonths: number }> } };
 
 export type MySubscriptionQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type MySubscriptionQuery = { __typename?: 'Query', mySubscription: { __typename?: 'MySubscription', plan: SubscriptionTier, status?: EntitlementStatus | null, store?: SubscriptionStore | null, expiresAt?: string | null, willRenew: boolean, managementUrl?: string | null, isTrial: boolean, source?: EntitlementSource | null } };
+export type MySubscriptionQuery = { __typename?: 'Query', mySubscription: { __typename?: 'MySubscriptionOutput', subscription: { __typename?: 'MySubscription', plan: SubscriptionTier, status?: EntitlementStatus | null, store?: SubscriptionStore | null, expiresAt?: string | null, willRenew: boolean, managementUrl?: string | null, isTrial: boolean, source?: EntitlementSource | null } } };
 
 export type VerifyAppStorePurchaseMutationVariables = Exact<{
-  signedTransaction: Scalars['String']['input'];
+  input: VerifyAppStorePurchaseInput;
 }>;
 
 
-export type VerifyAppStorePurchaseMutation = { __typename?: 'Mutation', verifyAppStorePurchase: { __typename?: 'MySubscription', plan: SubscriptionTier, status?: EntitlementStatus | null, expiresAt?: string | null } };
+export type VerifyAppStorePurchaseMutation = { __typename?: 'Mutation', verifyAppStorePurchase: { __typename?: 'VerifyAppStorePurchaseOutput', subscription: { __typename?: 'MySubscription', plan: SubscriptionTier, status?: EntitlementStatus | null, expiresAt?: string | null } } };
 
 export type VerifyPlayPurchaseMutationVariables = Exact<{
-  productId: Scalars['String']['input'];
-  purchaseToken: Scalars['String']['input'];
+  input: VerifyPlayPurchaseInput;
 }>;
 
 
-export type VerifyPlayPurchaseMutation = { __typename?: 'Mutation', verifyPlayPurchase: { __typename?: 'MySubscription', plan: SubscriptionTier, status?: EntitlementStatus | null, expiresAt?: string | null } };
+export type VerifyPlayPurchaseMutation = { __typename?: 'Mutation', verifyPlayPurchase: { __typename?: 'VerifyPlayPurchaseOutput', subscription: { __typename?: 'MySubscription', plan: SubscriptionTier, status?: EntitlementStatus | null, expiresAt?: string | null } } };
 
 export type RestorePurchasesMutationVariables = Exact<{
   input: RestorePurchasesInput;
 }>;
 
 
-export type RestorePurchasesMutation = { __typename?: 'Mutation', restorePurchases: { __typename?: 'MySubscription', plan: SubscriptionTier, status?: EntitlementStatus | null, expiresAt?: string | null } };
+export type RestorePurchasesMutation = { __typename?: 'Mutation', restorePurchases: { __typename?: 'RestorePurchasesOutput', subscription: { __typename?: 'MySubscription', plan: SubscriptionTier, status?: EntitlementStatus | null, expiresAt?: string | null } } };
 
 export type RedeemPromoCodeMutationVariables = Exact<{
-  code: Scalars['String']['input'];
+  input: RedeemPromoCodeInput;
 }>;
 
 
-export type RedeemPromoCodeMutation = { __typename?: 'Mutation', redeemPromoCode: { __typename?: 'MySubscription', plan: SubscriptionTier, status?: EntitlementStatus | null, expiresAt?: string | null } };
+export type RedeemPromoCodeMutation = { __typename?: 'Mutation', redeemPromoCode: { __typename?: 'RedeemPromoCodeOutput', subscription: { __typename?: 'MySubscription', plan: SubscriptionTier, status?: EntitlementStatus | null, expiresAt?: string | null } } };
 
 export type MyInviteQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type MyInviteQuery = { __typename?: 'Query', myInvite: { __typename?: 'MyInvite', code: string, link: string, rewardDays: number, maxRewards: number, rewardedCount: number, pendingCount: number, canApplyCode: boolean, invited: boolean } };
+export type MyInviteQuery = { __typename?: 'Query', myInvite: { __typename?: 'MyInviteOutput', invite: { __typename?: 'MyInvite', code: string, link: string, rewardDays: number, maxRewards: number, rewardedCount: number, pendingCount: number, canApplyCode: boolean, invited: boolean } } };
 
 export type ApplyInviteCodeMutationVariables = Exact<{
-  code: Scalars['String']['input'];
+  input: ApplyInviteCodeInput;
 }>;
 
 
-export type ApplyInviteCodeMutation = { __typename?: 'Mutation', applyInviteCode: { __typename?: 'MyInvite', code: string, link: string, rewardDays: number, maxRewards: number, rewardedCount: number, pendingCount: number, canApplyCode: boolean, invited: boolean } };
+export type ApplyInviteCodeMutation = { __typename?: 'Mutation', applyInviteCode: { __typename?: 'ApplyInviteCodeOutput', invite: { __typename?: 'MyInvite', code: string, link: string, rewardDays: number, maxRewards: number, rewardedCount: number, pendingCount: number, canApplyCode: boolean, invited: boolean } } };
 
 export type ConsumableProductsQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type ConsumableProductsQuery = { __typename?: 'Query', consumableProducts: Array<{ __typename?: 'ConsumableProduct', productId: string, kind: ConsumableKind, quantity: number }> };
+export type ConsumableProductsQuery = { __typename?: 'Query', consumableProducts: { __typename?: 'ConsumableProductsOutput', products: Array<{ __typename?: 'ConsumableProduct', productId: string, kind: ConsumableKind, quantity: number }> } };
 
 export type MyBalancesQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type MyBalancesQuery = { __typename?: 'Query', myBalances: { __typename?: 'Balances', superLikes: number, boosts: number } };
+export type MyBalancesQuery = { __typename?: 'Query', myBalances: { __typename?: 'MyBalancesOutput', balances: { __typename?: 'Balances', superLikes: number, boosts: number } } };
 
 export type VerifyAppStoreConsumableMutationVariables = Exact<{
-  signedTransaction: Scalars['String']['input'];
+  input: VerifyAppStoreConsumableInput;
 }>;
 
 
-export type VerifyAppStoreConsumableMutation = { __typename?: 'Mutation', verifyAppStoreConsumable: { __typename?: 'Balances', superLikes: number, boosts: number } };
+export type VerifyAppStoreConsumableMutation = { __typename?: 'Mutation', verifyAppStoreConsumable: { __typename?: 'VerifyAppStoreConsumableOutput', balances: { __typename?: 'Balances', superLikes: number, boosts: number } } };
 
 export type VerifyPlayConsumableMutationVariables = Exact<{
-  productId: Scalars['String']['input'];
-  purchaseToken: Scalars['String']['input'];
+  input: VerifyPlayConsumableInput;
 }>;
 
 
-export type VerifyPlayConsumableMutation = { __typename?: 'Mutation', verifyPlayConsumable: { __typename?: 'Balances', superLikes: number, boosts: number } };
+export type VerifyPlayConsumableMutation = { __typename?: 'Mutation', verifyPlayConsumable: { __typename?: 'VerifyPlayConsumableOutput', balances: { __typename?: 'Balances', superLikes: number, boosts: number } } };
 
 export type SubmitSupportRequestMutationVariables = Exact<{
   input: SubmitSupportRequestInput;
@@ -5211,12 +5433,12 @@ export const MyVerificationDocument = {"kind":"Document","definitions":[{"kind":
 export const StartVerificationDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"StartVerification"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"startVerification"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"request"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"pose"}}]}}]}}]}}]} as unknown as DocumentNode<StartVerificationMutation, StartVerificationMutationVariables>;
 export const CreateVerificationUploadDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"CreateVerificationUpload"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"CreateVerificationUploadInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"createVerificationUpload"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"upload"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"uploadId"}},{"kind":"Field","name":{"kind":"Name","value":"uploadUrl"}}]}}]}}]}}]} as unknown as DocumentNode<CreateVerificationUploadMutation, CreateVerificationUploadMutationVariables>;
 export const SubmitVerificationDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SubmitVerification"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"SubmitVerificationInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"submitVerification"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"verification"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"MyVerificationFields"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"MyVerificationFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"MyVerification"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"badge"}},{"kind":"Field","name":{"kind":"Name","value":"verifiedAt"}},{"kind":"Field","name":{"kind":"Name","value":"reason"}},{"kind":"Field","name":{"kind":"Name","value":"attemptsLeft"}}]}}]} as unknown as DocumentNode<SubmitVerificationMutation, SubmitVerificationMutationVariables>;
-export const RegisterPushTokenDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"RegisterPushToken"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"token"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"deviceId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"platform"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"DevicePlatform"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"registerPushToken"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"token"},"value":{"kind":"Variable","name":{"kind":"Name","value":"token"}}},{"kind":"Argument","name":{"kind":"Name","value":"deviceId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"deviceId"}}},{"kind":"Argument","name":{"kind":"Name","value":"platform"},"value":{"kind":"Variable","name":{"kind":"Name","value":"platform"}}}]}]}}]} as unknown as DocumentNode<RegisterPushTokenMutation, RegisterPushTokenMutationVariables>;
-export const UnregisterPushTokenDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"UnregisterPushToken"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"token"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"unregisterPushToken"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"token"},"value":{"kind":"Variable","name":{"kind":"Name","value":"token"}}}]}]}}]} as unknown as DocumentNode<UnregisterPushTokenMutation, UnregisterPushTokenMutationVariables>;
-export const NotificationPreferencesDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"NotificationPreferences"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"notificationPreferences"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"newMatch"}},{"kind":"Field","name":{"kind":"Name","value":"newMessage"}},{"kind":"Field","name":{"kind":"Name","value":"superLike"}},{"kind":"Field","name":{"kind":"Name","value":"accountUpdates"}}]}}]}}]} as unknown as DocumentNode<NotificationPreferencesQuery, NotificationPreferencesQueryVariables>;
-export const UpdateNotificationPreferencesDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"UpdateNotificationPreferences"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UpdateNotificationPreferencesInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"updateNotificationPreferences"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"newMatch"}},{"kind":"Field","name":{"kind":"Name","value":"newMessage"}},{"kind":"Field","name":{"kind":"Name","value":"superLike"}},{"kind":"Field","name":{"kind":"Name","value":"accountUpdates"}}]}}]}}]} as unknown as DocumentNode<UpdateNotificationPreferencesMutation, UpdateNotificationPreferencesMutationVariables>;
-export const MarketingEmailConsentDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"MarketingEmailConsent"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"marketingEmailConsent"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"optIn"}},{"kind":"Field","name":{"kind":"Name","value":"changedAt"}}]}}]}}]} as unknown as DocumentNode<MarketingEmailConsentQuery, MarketingEmailConsentQueryVariables>;
-export const SetMarketingEmailOptInDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SetMarketingEmailOptIn"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"optIn"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Boolean"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"source"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"MemberConsentSource"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"setMarketingEmailOptIn"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"optIn"},"value":{"kind":"Variable","name":{"kind":"Name","value":"optIn"}}},{"kind":"Argument","name":{"kind":"Name","value":"source"},"value":{"kind":"Variable","name":{"kind":"Name","value":"source"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"optIn"}},{"kind":"Field","name":{"kind":"Name","value":"changedAt"}}]}}]}}]} as unknown as DocumentNode<SetMarketingEmailOptInMutation, SetMarketingEmailOptInMutationVariables>;
+export const RegisterPushTokenDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"RegisterPushToken"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"RegisterPushTokenInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"registerPushToken"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"ok"}}]}}]}}]} as unknown as DocumentNode<RegisterPushTokenMutation, RegisterPushTokenMutationVariables>;
+export const UnregisterPushTokenDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"UnregisterPushToken"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UnregisterPushTokenInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"unregisterPushToken"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"ok"}}]}}]}}]} as unknown as DocumentNode<UnregisterPushTokenMutation, UnregisterPushTokenMutationVariables>;
+export const NotificationPreferencesDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"NotificationPreferences"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"notificationPreferences"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"preferences"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"newMatch"}},{"kind":"Field","name":{"kind":"Name","value":"newMessage"}},{"kind":"Field","name":{"kind":"Name","value":"superLike"}},{"kind":"Field","name":{"kind":"Name","value":"accountUpdates"}}]}}]}}]}}]} as unknown as DocumentNode<NotificationPreferencesQuery, NotificationPreferencesQueryVariables>;
+export const UpdateNotificationPreferencesDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"UpdateNotificationPreferences"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UpdateNotificationPreferencesInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"updateNotificationPreferences"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"preferences"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"newMatch"}},{"kind":"Field","name":{"kind":"Name","value":"newMessage"}},{"kind":"Field","name":{"kind":"Name","value":"superLike"}},{"kind":"Field","name":{"kind":"Name","value":"accountUpdates"}}]}}]}}]}}]} as unknown as DocumentNode<UpdateNotificationPreferencesMutation, UpdateNotificationPreferencesMutationVariables>;
+export const MarketingEmailConsentDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"MarketingEmailConsent"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"marketingEmailConsent"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"consent"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"optIn"}},{"kind":"Field","name":{"kind":"Name","value":"changedAt"}}]}}]}}]}}]} as unknown as DocumentNode<MarketingEmailConsentQuery, MarketingEmailConsentQueryVariables>;
+export const SetMarketingEmailOptInDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SetMarketingEmailOptIn"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"SetMarketingEmailOptInInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"setMarketingEmailOptIn"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"consent"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"optIn"}},{"kind":"Field","name":{"kind":"Name","value":"changedAt"}}]}}]}}]}}]} as unknown as DocumentNode<SetMarketingEmailOptInMutation, SetMarketingEmailOptInMutationVariables>;
 export const MyPhotosDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"MyPhotos"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"myPhotos"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"photos"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"PhotoFields"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"PhotoFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Photo"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}},{"kind":"Field","name":{"kind":"Name","value":"position"}},{"kind":"Field","name":{"kind":"Name","value":"width"}},{"kind":"Field","name":{"kind":"Name","value":"height"}},{"kind":"Field","name":{"kind":"Name","value":"moderationStatus"}}]}}]} as unknown as DocumentNode<MyPhotosQuery, MyPhotosQueryVariables>;
 export const CreatePhotoUploadDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"CreatePhotoUpload"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"CreatePhotoUploadInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"createPhotoUpload"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"upload"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"uploadId"}},{"kind":"Field","name":{"kind":"Name","value":"uploadUrl"}}]}}]}}]}}]} as unknown as DocumentNode<CreatePhotoUploadMutation, CreatePhotoUploadMutationVariables>;
 export const ConfirmPhotoUploadDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"ConfirmPhotoUpload"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ConfirmPhotoUploadInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"confirmPhotoUpload"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"photo"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"PhotoFields"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"PhotoFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Photo"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}},{"kind":"Field","name":{"kind":"Name","value":"position"}},{"kind":"Field","name":{"kind":"Name","value":"width"}},{"kind":"Field","name":{"kind":"Name","value":"height"}},{"kind":"Field","name":{"kind":"Name","value":"moderationStatus"}}]}}]} as unknown as DocumentNode<ConfirmPhotoUploadMutation, ConfirmPhotoUploadMutationVariables>;
@@ -5245,18 +5467,18 @@ export const RemoveAllContactBlocksDocument = {"kind":"Document","definitions":[
 export const BlockUserDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"BlockUser"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"BlockUserInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"blockUser"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"ok"}}]}}]}}]} as unknown as DocumentNode<BlockUserMutation, BlockUserMutationVariables>;
 export const ReportUserDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"ReportUser"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ReportUserInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"reportUser"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"ok"}}]}}]}}]} as unknown as DocumentNode<ReportUserMutation, ReportUserMutationVariables>;
 export const ReportableContactsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"ReportableContacts"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"reportableContacts"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"contacts"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"userId"}},{"kind":"Field","name":{"kind":"Name","value":"matchId"}},{"kind":"Field","name":{"kind":"Name","value":"firstName"}},{"kind":"Field","name":{"kind":"Name","value":"matchedAt"}},{"kind":"Field","name":{"kind":"Name","value":"endedAt"}},{"kind":"Field","name":{"kind":"Name","value":"photo"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}}]}}]}}]}}]}}]} as unknown as DocumentNode<ReportableContactsQuery, ReportableContactsQueryVariables>;
-export const SubscriptionProductsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"SubscriptionProducts"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"subscriptionProducts"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"productId"}},{"kind":"Field","name":{"kind":"Name","value":"plan"}},{"kind":"Field","name":{"kind":"Name","value":"periodMonths"}}]}}]}}]} as unknown as DocumentNode<SubscriptionProductsQuery, SubscriptionProductsQueryVariables>;
-export const MySubscriptionDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"MySubscription"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"mySubscription"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"plan"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"store"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}},{"kind":"Field","name":{"kind":"Name","value":"willRenew"}},{"kind":"Field","name":{"kind":"Name","value":"managementUrl"}},{"kind":"Field","name":{"kind":"Name","value":"isTrial"}},{"kind":"Field","name":{"kind":"Name","value":"source"}}]}}]}}]} as unknown as DocumentNode<MySubscriptionQuery, MySubscriptionQueryVariables>;
-export const VerifyAppStorePurchaseDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"VerifyAppStorePurchase"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"signedTransaction"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"verifyAppStorePurchase"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"signedTransaction"},"value":{"kind":"Variable","name":{"kind":"Name","value":"signedTransaction"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"plan"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}}]}}]}}]} as unknown as DocumentNode<VerifyAppStorePurchaseMutation, VerifyAppStorePurchaseMutationVariables>;
-export const VerifyPlayPurchaseDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"VerifyPlayPurchase"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"productId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"purchaseToken"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"verifyPlayPurchase"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"productId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"productId"}}},{"kind":"Argument","name":{"kind":"Name","value":"purchaseToken"},"value":{"kind":"Variable","name":{"kind":"Name","value":"purchaseToken"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"plan"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}}]}}]}}]} as unknown as DocumentNode<VerifyPlayPurchaseMutation, VerifyPlayPurchaseMutationVariables>;
-export const RestorePurchasesDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"RestorePurchases"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"RestorePurchasesInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"restorePurchases"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"plan"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}}]}}]}}]} as unknown as DocumentNode<RestorePurchasesMutation, RestorePurchasesMutationVariables>;
-export const RedeemPromoCodeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"RedeemPromoCode"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"code"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"redeemPromoCode"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"code"},"value":{"kind":"Variable","name":{"kind":"Name","value":"code"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"plan"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}}]}}]}}]} as unknown as DocumentNode<RedeemPromoCodeMutation, RedeemPromoCodeMutationVariables>;
-export const MyInviteDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"MyInvite"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"myInvite"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"code"}},{"kind":"Field","name":{"kind":"Name","value":"link"}},{"kind":"Field","name":{"kind":"Name","value":"rewardDays"}},{"kind":"Field","name":{"kind":"Name","value":"maxRewards"}},{"kind":"Field","name":{"kind":"Name","value":"rewardedCount"}},{"kind":"Field","name":{"kind":"Name","value":"pendingCount"}},{"kind":"Field","name":{"kind":"Name","value":"canApplyCode"}},{"kind":"Field","name":{"kind":"Name","value":"invited"}}]}}]}}]} as unknown as DocumentNode<MyInviteQuery, MyInviteQueryVariables>;
-export const ApplyInviteCodeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"ApplyInviteCode"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"code"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"applyInviteCode"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"code"},"value":{"kind":"Variable","name":{"kind":"Name","value":"code"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"code"}},{"kind":"Field","name":{"kind":"Name","value":"link"}},{"kind":"Field","name":{"kind":"Name","value":"rewardDays"}},{"kind":"Field","name":{"kind":"Name","value":"maxRewards"}},{"kind":"Field","name":{"kind":"Name","value":"rewardedCount"}},{"kind":"Field","name":{"kind":"Name","value":"pendingCount"}},{"kind":"Field","name":{"kind":"Name","value":"canApplyCode"}},{"kind":"Field","name":{"kind":"Name","value":"invited"}}]}}]}}]} as unknown as DocumentNode<ApplyInviteCodeMutation, ApplyInviteCodeMutationVariables>;
-export const ConsumableProductsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"ConsumableProducts"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"consumableProducts"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"productId"}},{"kind":"Field","name":{"kind":"Name","value":"kind"}},{"kind":"Field","name":{"kind":"Name","value":"quantity"}}]}}]}}]} as unknown as DocumentNode<ConsumableProductsQuery, ConsumableProductsQueryVariables>;
-export const MyBalancesDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"MyBalances"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"myBalances"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"superLikes"}},{"kind":"Field","name":{"kind":"Name","value":"boosts"}}]}}]}}]} as unknown as DocumentNode<MyBalancesQuery, MyBalancesQueryVariables>;
-export const VerifyAppStoreConsumableDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"VerifyAppStoreConsumable"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"signedTransaction"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"verifyAppStoreConsumable"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"signedTransaction"},"value":{"kind":"Variable","name":{"kind":"Name","value":"signedTransaction"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"superLikes"}},{"kind":"Field","name":{"kind":"Name","value":"boosts"}}]}}]}}]} as unknown as DocumentNode<VerifyAppStoreConsumableMutation, VerifyAppStoreConsumableMutationVariables>;
-export const VerifyPlayConsumableDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"VerifyPlayConsumable"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"productId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"purchaseToken"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"verifyPlayConsumable"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"productId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"productId"}}},{"kind":"Argument","name":{"kind":"Name","value":"purchaseToken"},"value":{"kind":"Variable","name":{"kind":"Name","value":"purchaseToken"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"superLikes"}},{"kind":"Field","name":{"kind":"Name","value":"boosts"}}]}}]}}]} as unknown as DocumentNode<VerifyPlayConsumableMutation, VerifyPlayConsumableMutationVariables>;
+export const SubscriptionProductsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"SubscriptionProducts"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"subscriptionProducts"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"products"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"productId"}},{"kind":"Field","name":{"kind":"Name","value":"plan"}},{"kind":"Field","name":{"kind":"Name","value":"periodMonths"}}]}}]}}]}}]} as unknown as DocumentNode<SubscriptionProductsQuery, SubscriptionProductsQueryVariables>;
+export const MySubscriptionDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"MySubscription"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"mySubscription"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"subscription"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"plan"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"store"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}},{"kind":"Field","name":{"kind":"Name","value":"willRenew"}},{"kind":"Field","name":{"kind":"Name","value":"managementUrl"}},{"kind":"Field","name":{"kind":"Name","value":"isTrial"}},{"kind":"Field","name":{"kind":"Name","value":"source"}}]}}]}}]}}]} as unknown as DocumentNode<MySubscriptionQuery, MySubscriptionQueryVariables>;
+export const VerifyAppStorePurchaseDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"VerifyAppStorePurchase"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"VerifyAppStorePurchaseInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"verifyAppStorePurchase"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"subscription"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"plan"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}}]}}]}}]}}]} as unknown as DocumentNode<VerifyAppStorePurchaseMutation, VerifyAppStorePurchaseMutationVariables>;
+export const VerifyPlayPurchaseDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"VerifyPlayPurchase"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"VerifyPlayPurchaseInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"verifyPlayPurchase"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"subscription"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"plan"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}}]}}]}}]}}]} as unknown as DocumentNode<VerifyPlayPurchaseMutation, VerifyPlayPurchaseMutationVariables>;
+export const RestorePurchasesDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"RestorePurchases"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"RestorePurchasesInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"restorePurchases"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"subscription"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"plan"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}}]}}]}}]}}]} as unknown as DocumentNode<RestorePurchasesMutation, RestorePurchasesMutationVariables>;
+export const RedeemPromoCodeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"RedeemPromoCode"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"RedeemPromoCodeInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"redeemPromoCode"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"subscription"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"plan"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}}]}}]}}]}}]} as unknown as DocumentNode<RedeemPromoCodeMutation, RedeemPromoCodeMutationVariables>;
+export const MyInviteDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"MyInvite"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"myInvite"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"invite"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"code"}},{"kind":"Field","name":{"kind":"Name","value":"link"}},{"kind":"Field","name":{"kind":"Name","value":"rewardDays"}},{"kind":"Field","name":{"kind":"Name","value":"maxRewards"}},{"kind":"Field","name":{"kind":"Name","value":"rewardedCount"}},{"kind":"Field","name":{"kind":"Name","value":"pendingCount"}},{"kind":"Field","name":{"kind":"Name","value":"canApplyCode"}},{"kind":"Field","name":{"kind":"Name","value":"invited"}}]}}]}}]}}]} as unknown as DocumentNode<MyInviteQuery, MyInviteQueryVariables>;
+export const ApplyInviteCodeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"ApplyInviteCode"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ApplyInviteCodeInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"applyInviteCode"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"invite"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"code"}},{"kind":"Field","name":{"kind":"Name","value":"link"}},{"kind":"Field","name":{"kind":"Name","value":"rewardDays"}},{"kind":"Field","name":{"kind":"Name","value":"maxRewards"}},{"kind":"Field","name":{"kind":"Name","value":"rewardedCount"}},{"kind":"Field","name":{"kind":"Name","value":"pendingCount"}},{"kind":"Field","name":{"kind":"Name","value":"canApplyCode"}},{"kind":"Field","name":{"kind":"Name","value":"invited"}}]}}]}}]}}]} as unknown as DocumentNode<ApplyInviteCodeMutation, ApplyInviteCodeMutationVariables>;
+export const ConsumableProductsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"ConsumableProducts"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"consumableProducts"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"products"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"productId"}},{"kind":"Field","name":{"kind":"Name","value":"kind"}},{"kind":"Field","name":{"kind":"Name","value":"quantity"}}]}}]}}]}}]} as unknown as DocumentNode<ConsumableProductsQuery, ConsumableProductsQueryVariables>;
+export const MyBalancesDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"MyBalances"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"myBalances"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"balances"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"superLikes"}},{"kind":"Field","name":{"kind":"Name","value":"boosts"}}]}}]}}]}}]} as unknown as DocumentNode<MyBalancesQuery, MyBalancesQueryVariables>;
+export const VerifyAppStoreConsumableDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"VerifyAppStoreConsumable"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"VerifyAppStoreConsumableInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"verifyAppStoreConsumable"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"balances"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"superLikes"}},{"kind":"Field","name":{"kind":"Name","value":"boosts"}}]}}]}}]}}]} as unknown as DocumentNode<VerifyAppStoreConsumableMutation, VerifyAppStoreConsumableMutationVariables>;
+export const VerifyPlayConsumableDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"VerifyPlayConsumable"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"VerifyPlayConsumableInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"verifyPlayConsumable"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"balances"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"superLikes"}},{"kind":"Field","name":{"kind":"Name","value":"boosts"}}]}}]}}]}}]} as unknown as DocumentNode<VerifyPlayConsumableMutation, VerifyPlayConsumableMutationVariables>;
 export const SubmitSupportRequestDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SubmitSupportRequest"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"SubmitSupportRequestInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"submitSupportRequest"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"request"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"category"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}}]}}]}}]}}]} as unknown as DocumentNode<SubmitSupportRequestMutation, SubmitSupportRequestMutationVariables>;
 export const CreateSupportScreenshotUploadDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"CreateSupportScreenshotUpload"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"CreateSupportScreenshotUploadInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"createSupportScreenshotUpload"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"upload"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"uploadUrl"}},{"kind":"Field","name":{"kind":"Name","value":"file"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}}]}}]}}]}}]}}]} as unknown as DocumentNode<CreateSupportScreenshotUploadMutation, CreateSupportScreenshotUploadMutationVariables>;
 export const ConfirmSupportScreenshotUploadDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"ConfirmSupportScreenshotUpload"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ConfirmSupportScreenshotUploadInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"confirmSupportScreenshotUpload"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"file"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"status"}}]}}]}}]}}]} as unknown as DocumentNode<ConfirmSupportScreenshotUploadMutation, ConfirmSupportScreenshotUploadMutationVariables>;

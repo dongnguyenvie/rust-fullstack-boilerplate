@@ -27,7 +27,7 @@ export function useRedeemCode(onRedeemed: () => void) {
     async (code: string): Promise<Result> => {
       setBusy(true);
       try {
-        const { data, error } = await client.mutation(RedeemPromoCodeDocument, { code }).toPromise();
+        const { data, error } = await client.mutation(RedeemPromoCodeDocument, { input: { code } }).toPromise();
         if (!data) return fail(readApiError(error));
         onRedeemed();
         return ok();

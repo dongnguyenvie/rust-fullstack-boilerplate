@@ -12,7 +12,7 @@ const saving = ref(false);
 
 onMounted(async () => {
   const result = await query.execute();
-  optIn.value = !!result.data?.marketingEmailConsent.optIn;
+  optIn.value = !!result.data?.marketingEmailConsent.consent.optIn;
   loaded.value = !result.error;
 });
 
@@ -20,14 +20,14 @@ async function choose(value: boolean) {
   const previous = optIn.value;
   optIn.value = value;
   saving.value = true;
-  const result = await save.execute({ optIn: value, source: MemberConsentSource.SETTINGS });
+  const result = await save.execute({ input: { optIn: value, source: MemberConsentSource.SETTINGS } });
   saving.value = false;
   if (result.error || !result.data) {
     optIn.value = previous;
     pushAlert(t('settings.marketingEmail.saveFailed'), { status: 'error' });
     return;
   }
-  optIn.value = result.data.setMarketingEmailOptIn.optIn;
+  optIn.value = result.data.setMarketingEmailOptIn.consent.optIn;
 }
 </script>
 

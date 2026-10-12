@@ -9,7 +9,8 @@ import { CodeAttemptsService } from '../code-attempts.service';
 import { EntitlementGrantsService } from '../entitlement-grants.service';
 import { SubscriptionEntitlementService } from '../entitlements';
 import { SubscriptionError } from '../subscriptions.errors';
-import { CreatePromoCodeInput, PromoCodeModel } from './promo-code.dto';
+import type { AdminCreatePromoCodeInput } from '../dtos/admin-create-promo-code.input';
+import { PromoCodeModel } from './promo-code.dto';
 
 const normalise = (code: string) => code.trim().toUpperCase();
 
@@ -76,7 +77,7 @@ export class PromoCodesService {
     return rows.map(toOutput);
   }
 
-  async create(actorId: string, input: CreatePromoCodeInput, meta: ClientMeta): Promise<PromoCodeModel> {
+  async create(actorId: string, input: AdminCreatePromoCodeInput, meta: ClientMeta): Promise<PromoCodeModel> {
     const code = normalise(input.code);
     try {
       const row = await this.prisma.$transaction(async (tx) => {

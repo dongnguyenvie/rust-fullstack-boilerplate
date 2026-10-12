@@ -4,7 +4,7 @@ import {
   CampaignSegment,
   CampaignStatus,
   type AdminCampaignFieldsFragment,
-  type CampaignInput,
+  type AdminCreateCampaignInput,
 } from '~/graphql';
 import { adminRequest, type AdminOperationError } from '~/modules/admin/admin-client';
 
@@ -70,7 +70,7 @@ export function campaignToForm(campaign: AdminCampaignRow): CampaignForm {
   };
 }
 
-export function formToInput(form: CampaignForm): CampaignInput {
+export function formToInput(form: CampaignForm): AdminCreateCampaignInput {
   const optional = (value: string) => value.trim() || null;
   return {
     name: form.name.trim(),
@@ -87,6 +87,8 @@ export function formToInput(form: CampaignForm): CampaignInput {
   };
 }
 
+const endCursorOf = (pageInfo?: { hasNextPage: boolean; endCursor?: string | null }) => (pageInfo?.hasNextPage ? (pageInfo.endCursor ?? null) : null);
+
 /** ADM-34: campaigns newest first, 25 at a time with "Load more". */
 export function useAdminCampaigns() {
   const rows = ref<AdminCampaignRow[]>([]);
@@ -97,24 +99,24 @@ export function useAdminCampaigns() {
 
   async function reload() {
     loading.value = true;
-    const result = await adminRequest(AdminCampaignsDocument, { first: 25 });
+    const result = await adminRequest(AdminCampaignsDocument, { input: { first: 25 } });
     loading.value = false;
     error.value = result.error;
-    rows.value = result.data?.adminCampaigns.items ?? [];
-    nextCursor.value = result.data?.adminCampaigns.nextCursor ?? null;
+    rows.value = result.data?.adminCampaigns.data ?? [];
+    nextCursor.value = endCursorOf(result.data?.adminCampaigns.pageInfo);
   }
 
   async function loadMore() {
     if (!nextCursor.value) return;
     loadingMore.value = true;
-    const result = await adminRequest(AdminCampaignsDocument, { first: 25, after: nextCursor.value });
+    const result = await adminRequest(AdminCampaignsDocument, { input: { first: 25, after: nextCursor.value } });
     loadingMore.value = false;
     if (result.error) {
       error.value = result.error;
       return;
     }
-    rows.value = [...rows.value, ...result.data.adminCampaigns.items];
-    nextCursor.value = result.data.adminCampaigns.nextCursor ?? null;
+    rows.value = [...rows.value, ...result.data.adminCampaigns.data];
+    nextCursor.value = endCursorOf(result.data.adminCampaigns.pageInfo);
   }
 
   return { rows, nextCursor, loading, loadingMore, error, reload, loadMore };

@@ -22,7 +22,7 @@ import { VERIFICATION_EVENTS, type VerificationDecidedEvent } from '@modules/mod
 import { SWIPE_EVENTS, type SwipeEvent } from '@modules/swipes/swipes.events';
 import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.events';
 import { NotificationError } from './notifications.errors';
-import type { UpdateNotificationPreferencesInput } from './dtos/notification.dto';
+import type { UpdateNotificationPreferencesInput } from './dtos/update-notification-preferences.input';
 import { NOTIFICATION_LIMITS, NotificationType, notificationKeys } from './notifications.constants';
 import { normalizeLocale } from './notifications.strings';
 

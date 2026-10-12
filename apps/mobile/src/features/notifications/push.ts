@@ -114,7 +114,7 @@ export async function registerPush(client: Client) {
   const { data: token } = await Notifications.getExpoPushTokenAsync({ projectId });
   const { deviceId, platform } = getClientInfo();
   const { error } = await client
-    .mutation(RegisterPushTokenDocument, { token, deviceId, platform })
+    .mutation(RegisterPushTokenDocument, { input: { token, deviceId, platform } })
     .toPromise();
   if (!error) registeredToken = token;
 }
@@ -125,7 +125,7 @@ export async function unregisterPush(client: Client) {
   registeredToken = null;
   await Promise.all([Notifications.setBadgeCountAsync(0), Notifications.dismissAllNotificationsAsync()]).catch(ignoreError('badge or tray not supported'));
   if (!token) return;
-  await client.mutation(UnregisterPushTokenDocument, { token }).toPromise().catch((e) => reportError(e, 'notifications.unregister'));
+  await client.mutation(UnregisterPushTokenDocument, { input: { token } }).toPromise().catch((e) => reportError(e, 'notifications.unregister'));
 }
 
 /** NTF-5: the app clears the badge once the member looks at their chats. */

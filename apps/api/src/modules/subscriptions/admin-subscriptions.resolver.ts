@@ -5,7 +5,11 @@ import { CurrentUser } from '@core/decorators/current-user.decorator';
 import { PoliciesGuard } from '@core/guards/policies.guard';
 import { ClientMetaParam } from '../auth/decorators/client-meta.decorator';
 import type { ClientMeta } from '../auth/services/session.service';
-import { CreatePromoCodeInput, PromoCodeModel } from './promo/promo-code.dto';
+import { AdminCreatePromoCodeInput } from './dtos/admin-create-promo-code.input';
+import { AdminCreatePromoCodeOutput } from './dtos/admin-create-promo-code.output';
+import { AdminPromoCodesOutput } from './dtos/admin-promo-codes.output';
+import { AdminSetPromoCodeActiveInput } from './dtos/admin-set-promo-code-active.input';
+import { AdminSetPromoCodeActiveOutput } from './dtos/admin-set-promo-code-active.output';
 import { PromoCodesService } from './promo/promo-codes.service';
 
 /** Promo codes in the admin console. The member side is `SubscriptionsResolver`. */
@@ -14,29 +18,28 @@ export class AdminSubscriptionsResolver {
   constructor(private readonly promoCodes: PromoCodesService) {}
 
   @PoliciesGuard({ permissions: [PermissionKey.APP_CONFIG_WRITE] })
-  @Query(() => [PromoCodeModel])
-  adminPromoCodes() {
-    return this.promoCodes.list();
+  @Query(() => AdminPromoCodesOutput)
+  async adminPromoCodes(): Promise<AdminPromoCodesOutput> {
+    return { promoCodes: await this.promoCodes.list() };
   }
 
   @PoliciesGuard({ permissions: [PermissionKey.APP_CONFIG_WRITE] })
-  @Mutation(() => PromoCodeModel)
-  createPromoCode(
+  @Mutation(() => AdminCreatePromoCodeOutput)
+  async adminCreatePromoCode(
     @CurrentUser() user: StaffPrincipal,
-    @Args('input') input: CreatePromoCodeInput,
+    @Args('input') input: AdminCreatePromoCodeInput,
     @ClientMetaParam() meta: ClientMeta,
-  ) {
-    return this.promoCodes.create(user.id, input, meta);
+  ): Promise<AdminCreatePromoCodeOutput> {
+    return { promoCode: await this.promoCodes.create(user.id, input, meta) };
   }
 
   @PoliciesGuard({ permissions: [PermissionKey.APP_CONFIG_WRITE] })
-  @Mutation(() => PromoCodeModel)
-  setPromoCodeActive(
+  @Mutation(() => AdminSetPromoCodeActiveOutput)
+  async adminSetPromoCodeActive(
     @CurrentUser() user: StaffPrincipal,
-    @Args('id') id: string,
-    @Args('active') active: boolean,
+    @Args('input') input: AdminSetPromoCodeActiveInput,
     @ClientMetaParam() meta: ClientMeta,
-  ) {
-    return this.promoCodes.setActive(user.id, id, active, meta);
+  ): Promise<AdminSetPromoCodeActiveOutput> {
+    return { promoCode: await this.promoCodes.setActive(user.id, input.id, input.active, meta) };
   }
 }

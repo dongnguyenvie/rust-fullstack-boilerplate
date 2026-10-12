@@ -3,7 +3,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Queue } from 'bullmq';
 import { renderEmail } from '@repo/email';
-import { MemberStatus, MarketingErrorCode, DAY_MS } from '@repo/core';
+import { MemberStatus, MarketingErrorCode, DAY_MS, Locale } from '@repo/core';
 import { EMAIL_SERVICE, type IEmailService } from '@core/email/email.service.interface';
 import { MAIL_SENDER, type MailSender } from '@core/email/mail-sender';
 import { Prisma, type Campaign } from '@core/prisma/generated';
@@ -12,10 +12,13 @@ import { type DispatchCampaignJob, JOB_NAMES, jobId, type MarketingJob, type Mar
 import { AdminAuditService } from '@modules/admin/admin-audit.service';
 import { AdminAuditAction, AdminAuditEntity } from '@modules/admin/admin-audit-vocabulary';
 import type { ClientMeta } from '@modules/auth/services/session.service';
-import type { AdminCampaign, CampaignInput, CampaignStats } from './dtos/marketing.dto';
+import { decodeCursor } from '@modules/@shared/pagination/cursor';
+import { paginate } from '@modules/@shared/pagination/paginate';
+import type { AdminCampaignsInput } from './dtos/admin-campaigns.input';
+import type { AdminCreateCampaignInput } from './dtos/admin-create-campaign.input';
+import type { AdminCampaign, CampaignStats } from './dtos/marketing.dto';
 import {
   CampaignDeliveryStatus,
-  CampaignLocale,
   CampaignSegment,
   CampaignStatus,
   MARKETING_LIMITS,
@@ -25,6 +28,8 @@ import { MarketingConsentService } from './marketing-consent.service';
 import { UnsubscribeTokenService } from './unsubscribe-token.service';
 
 const ELIGIBLE_STATUSES = [MemberStatus.ONBOARDING, MemberStatus.ACTIVE, MemberStatus.PAUSED, MemberStatus.HIDDEN];
+
+const isIdCursor = (value: { id?: string }): value is { id: string } => typeof value.id === 'string';
 
 interface Recipient {
   id: string;
@@ -60,20 +65,17 @@ export class CampaignsService {
 
   // ---- admin -------------------------------------------------------------
 
-  async list(first?: number, after?: string | null) {
-    const take = Math.min(Math.max(first ?? MARKETING_LIMITS.pageSize, 1), MARKETING_LIMITS.maxPageSize);
-    // uuid v7 ids sort by creation time, so the id is the cursor.
+  async list(input: AdminCampaignsInput) {
+    const first = Math.min(input.first, MARKETING_LIMITS.maxPageSize);
+    // uuid v7 ids sort by creation time, so the id is the keyset.
     const rows = await this.prisma.campaign.findMany({
-      where: after ? { id: { lt: after } } : undefined,
+      where: input.after ? { id: { lt: decodeCursor(input.after, isIdCursor).id } } : undefined,
       orderBy: { id: 'desc' },
-      take: take + 1,
+      take: first + 1,
     });
-    const page = rows.slice(0, take);
+    const { data: page, pageInfo } = paginate(rows, { first, after: input.after, cursorOf: (row) => ({ id: row.id }) });
     const stats = await this.statsFor(page.map((r) => r.id));
-    return {
-      items: page.map((row) => this.toDto(row, stats.get(row.id))),
-      nextCursor: rows.length > take ? (page[page.length - 1]?.id ?? null) : null,
-    };
+    return { data: page.map((row) => this.toDto(row, stats.get(row.id))), pageInfo };
   }
 
   async get(id: string): Promise<AdminCampaign> {
@@ -82,7 +84,7 @@ export class CampaignsService {
     return this.toDto(row, stats.get(id));
   }
 
-  async create(actorId: string, input: CampaignInput, meta: ClientMeta): Promise<AdminCampaign> {
+  async create(actorId: string, input: AdminCreateCampaignInput, meta: ClientMeta): Promise<AdminCampaign> {
     const row = await this.prisma.$transaction(async (tx) => {
       const created = await tx.campaign.create({ data: { ...this.contentOf(input), createdById: actorId } });
       await this.audit.record(
@@ -102,7 +104,7 @@ export class CampaignsService {
     return this.toDto(row);
   }
 
-  async update(actorId: string, id: string, input: CampaignInput, meta: ClientMeta): Promise<AdminCampaign> {
+  async update(actorId: string, id: string, input: AdminCreateCampaignInput, meta: ClientMeta): Promise<AdminCampaign> {
     const current = await this.find(id);
     if (current.status !== CampaignStatus.DRAFT) throw new MarketingError(MarketingErrorCode.CAMPAIGN_NOT_EDITABLE);
     const row = await this.prisma.$transaction(async (tx) => {
@@ -125,7 +127,7 @@ export class CampaignsService {
     return this.get(row.id);
   }
 
-  async preview(id: string, locale: CampaignLocale) {
+  async preview(id: string, locale: Locale) {
     const campaign = await this.find(id);
     const { subject, html } = await renderEmail('marketing-campaign', {
       ...this.propsOf(campaign, locale),
@@ -136,7 +138,7 @@ export class CampaignsService {
   }
 
   /** MKT-13: to the admin's own address, `[TEST]` subject, inert unsubscribe link, no stats. */
-  async testSend(actorId: string, id: string, locale: CampaignLocale, meta: ClientMeta): Promise<boolean> {
+  async testSend(actorId: string, id: string, locale: Locale, meta: ClientMeta): Promise<boolean> {
     const campaign = await this.find(id);
     const admin = await this.prisma.adminAccount.findUnique({ where: { id: actorId }, select: { email: true } });
     if (!admin?.email) throw new MarketingError(MarketingErrorCode.NO_TEST_RECIPIENT);
@@ -257,7 +259,7 @@ export class CampaignsService {
       lastId = batch[batch.length - 1]!.id;
 
       await this.prisma.campaignDelivery.createMany({
-        data: batch.map((r) => ({ campaignId, userId: r.id, locale: r.locale === CampaignLocale.VI ? 'vi' : 'en' })),
+        data: batch.map((r) => ({ campaignId, userId: r.id, locale: r.locale === Locale.VI ? 'vi' : 'en' })),
         skipDuplicates: true,
       });
       const queued = await this.prisma.campaignDelivery.findMany({
@@ -309,7 +311,7 @@ export class CampaignsService {
       return;
     }
 
-    const locale = user.locale === CampaignLocale.VI ? CampaignLocale.VI : CampaignLocale.EN;
+    const locale = user.locale === Locale.VI ? Locale.VI : Locale.EN;
     const token = this.tokens.sign(delivery.userId);
     const mail = await renderEmail('marketing-campaign', {
       ...this.propsOf(delivery.campaign, locale),
@@ -391,13 +393,13 @@ export class CampaignsService {
     });
   }
 
-  private unsubscribePageUrl(token: string, locale: CampaignLocale): string {
-    const prefix = locale === CampaignLocale.VI ? '/vi' : '';
+  private unsubscribePageUrl(token: string, locale: Locale): string {
+    const prefix = locale === Locale.VI ? '/vi' : '';
     return `${this.webBase}${prefix}/unsubscribe?token=${encodeURIComponent(token)}`;
   }
 
-  private propsOf(campaign: Campaign, locale: CampaignLocale) {
-    const vi = locale === CampaignLocale.VI;
+  private propsOf(campaign: Campaign, locale: Locale) {
+    const vi = locale === Locale.VI;
     return {
       subject: vi ? campaign.subjectVi : campaign.subjectEn,
       preview: (vi ? campaign.previewVi : campaign.previewEn) || (vi ? campaign.subjectVi : campaign.subjectEn),
@@ -408,7 +410,7 @@ export class CampaignsService {
     };
   }
 
-  private contentOf(input: CampaignInput) {
+  private contentOf(input: AdminCreateCampaignInput) {
     const blank = (v?: string | null) => (v?.trim() ? v.trim() : null);
     return {
       name: input.name.trim(),

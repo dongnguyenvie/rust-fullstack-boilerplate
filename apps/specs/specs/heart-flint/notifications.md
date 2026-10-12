@@ -39,7 +39,7 @@ Texts exist in EN and VI, chosen by the receiver's app language
 
 | Rule | Value |
 |---|---|
-| NTF-7 | The app registers an Expo push token with `registerPushToken(token, platform, deviceId)` after sign-in and after the OS permission is granted. |
+| NTF-7 | The app registers an Expo push token with `registerPushToken(input: { token, deviceId, platform })` after sign-in and after the OS permission is granted. |
 | NTF-8 | One row per (member, deviceId). Re-registering updates the token and `lastSeenAt`. |
 | NTF-9 | Sign-out on a device deletes that device's token; "sign out everywhere" deletes all. Deleting the account deletes all tokens. |
 | NTF-10 | When Expo reports `DeviceNotRegistered` for a token, the token is deleted. Tokens not seen for 90 days are purged. |
@@ -82,9 +82,9 @@ GraphQL, member-guarded. Code: `apps/api/src/modules/notifications`, worker in `
 
 | Operation | Behaviour |
 |---|---|
-| `registerPushToken(token, deviceId, platform)` | Upsert on (member, deviceId). The token must be an Expo push token (`INVALID_PUSH_TOKEN` otherwise). A token already held by another member or device is moved to this one. Stores the member's language for the row and clears `disabledAt`. |
-| `unregisterPushToken(token)` | Deletes the member's row for that token. |
-| `notificationPreferences` / `updateNotificationPreferences(input)` | Reads / changes `newMatch`, `newMessage`, `superLike`, `accountUpdates`; a member with no row has all four on. |
+| `registerPushToken(input: { token, deviceId, platform })` → `{ ok }` | Upsert on (member, deviceId). The token must be an Expo push token (`INVALID_PUSH_TOKEN` otherwise). A token already held by another member or device is moved to this one. Stores the member's language for the row and clears `disabledAt`. |
+| `unregisterPushToken(input: { token })` → `{ ok }` | Deletes the member's row for that token. |
+| `notificationPreferences` / `updateNotificationPreferences(input)` → `{ preferences }` | Reads / changes `newMatch`, `newMessage`, `superLike`, `accountUpdates`; a member with no row has all four on. |
 
 Implementation choices (not spelled out above):
 
@@ -157,13 +157,16 @@ them at `/admin/campaigns`.
 
 ### API
 
-Member (GraphQL, member-guarded): `marketingEmailConsent` → `{ optIn, changedAt, source }`;
-`setMarketingEmailOptIn(optIn, source: SETTINGS | ONBOARDING)`. Public:
-`unsubscribeMarketingEmail(token)` → `Boolean` (`INVALID_UNSUBSCRIBE_TOKEN` otherwise).
-Admin (`campaign:write`): `adminCampaigns(first, after)`, `adminCampaign(id)`,
-`adminCampaignAudience(segment)`, `adminCreateCampaign(input)`, `adminUpdateCampaign(id, input)`,
-`adminPreviewCampaign(id, locale)` → `{ subject, html }`, `adminTestSendCampaign(id, locale)`,
-`adminScheduleCampaign(id, scheduledAt)`, `adminCancelCampaign(id)`. Errors:
+Every operation takes one `input` and returns a named payload (ENG-58..61).
+Member (GraphQL, member-guarded): `marketingEmailConsent` → `{ consent { optIn, changedAt, source } }`;
+`setMarketingEmailOptIn(input: { optIn, source: SETTINGS | ONBOARDING })` → `{ consent }`. Public:
+`unsubscribeMarketingEmail(input: { token })` → `{ ok }` (`INVALID_UNSUBSCRIBE_TOKEN` otherwise).
+Admin (`campaign:write`): `adminCampaigns(input: { first = 25, after })` → `{ data, pageInfo }`,
+`adminCampaign(input: { id })` → `{ campaign }`, `adminCampaignAudience(input: { segment })` → `{ count }`,
+`adminCreateCampaign(input)` / `adminUpdateCampaign(input: { id, ... })` → `{ campaign }` (the update
+sends the whole content again), `adminCampaignPreview(input: { id, locale })` → `{ subject, html }`,
+`adminTestSendCampaign(input: { id, locale })` → `{ ok }`, `adminScheduleCampaign(input: { id, scheduledAt })`
+and `adminCancelCampaign(input: { id })` → `{ campaign }`. `locale` is the shared `Locale` enum. Errors:
 `CAMPAIGN_NOT_FOUND`, `CAMPAIGN_NOT_EDITABLE`, `INVALID_SCHEDULE`.
 
 Code: `apps/api/src/modules/notifications/marketing/`, worker `@queue/marketing`, template

@@ -58,11 +58,11 @@ export function PurchaseSync() {
         const ios = Platform.OS === 'ios';
         const { data, error } = consumable
           ? ios
-            ? await client.mutation(VerifyAppStoreConsumableDocument, { signedTransaction: token }).toPromise()
-            : await client.mutation(VerifyPlayConsumableDocument, { productId: purchase.productId, purchaseToken: token }).toPromise()
+            ? await client.mutation(VerifyAppStoreConsumableDocument, { input: { signedTransaction: token } }).toPromise()
+            : await client.mutation(VerifyPlayConsumableDocument, { input: { productId: purchase.productId, purchaseToken: token } }).toPromise()
           : ios
-            ? await client.mutation(VerifyAppStorePurchaseDocument, { signedTransaction: token }).toPromise()
-            : await client.mutation(VerifyPlayPurchaseDocument, { productId: purchase.productId, purchaseToken: token }).toPromise();
+            ? await client.mutation(VerifyAppStorePurchaseDocument, { input: { signedTransaction: token } }).toPromise()
+            : await client.mutation(VerifyPlayPurchaseDocument, { input: { productId: purchase.productId, purchaseToken: token } }).toPromise();
         if (!alive) return;
         if (!data) {
           const code = readApiError(error).code;

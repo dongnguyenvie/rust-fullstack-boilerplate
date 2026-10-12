@@ -9,7 +9,7 @@ export function useRedeemPromo() {
 
   async function run(code: string): Promise<boolean> {
     errorCode.value = null;
-    const { data, error } = await redeem.execute({ code });
+    const { data, error } = await redeem.execute({ input: { code } });
     if (error || !data) {
       errorCode.value = operationFailure(error!).code;
       return false;

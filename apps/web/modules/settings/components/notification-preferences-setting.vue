@@ -15,7 +15,7 @@ const saving = ref<Key | null>(null);
 
 onMounted(async () => {
   const result = await query.execute();
-  if (result.data) preferences.value = { ...result.data.notificationPreferences };
+  if (result.data) preferences.value = { ...result.data.notificationPreferences.preferences };
   loaded.value = !result.error;
 });
 
@@ -30,7 +30,7 @@ async function choose(key: Key, value: boolean) {
     pushAlert(t('settings.notifications.saveFailed'), { status: 'error' });
     return;
   }
-  preferences.value = { ...result.data.updateNotificationPreferences };
+  preferences.value = { ...result.data.updateNotificationPreferences.preferences };
 }
 </script>
 

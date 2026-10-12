@@ -1,6 +1,4 @@
 import { registerEnumType } from '@nestjs/graphql';
-import { Locale } from '@repo/core';
-import { registerEnumAlias } from '@modules/@shared/enums/register-enum-alias';
 
 /** MKT-3: where a consent change came from. Persisted; add values, never rename. */
 export enum MarketingConsentSource {
@@ -46,10 +44,6 @@ export enum CampaignDeliveryStatus {
   SKIPPED = 'SKIPPED',
   FAILED = 'FAILED',
 }
-
-/** `Locale` under its published GraphQL name (ENG-104). */
-export const CampaignLocale = registerEnumAlias(Locale, 'CampaignLocale');
-export type CampaignLocale = Locale;
 
 export const MARKETING_LIMITS = {
   /** MKT-10: one marketing email per member per this many days. */

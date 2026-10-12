@@ -1,5 +1,4 @@
-import { Field, InputType, Int, ObjectType } from '@nestjs/graphql';
-import { IsArray, IsOptional, IsString, MaxLength } from 'class-validator';
+import { Field, Int, ObjectType } from '@nestjs/graphql';
 import { EntitlementSource, EntitlementStatus, SubscriptionStore, SubscriptionTier } from '@repo/core';
 
 /** SUB-4, SUB-16: the member's current plan; the free plan has no status, expiry or store. */
@@ -25,23 +24,4 @@ export class SubscriptionProduct {
   @Field() productId: string;
   @Field(() => SubscriptionTier) plan: SubscriptionTier;
   @Field(() => Int) periodMonths: number;
-}
-
-@InputType()
-export class RestorePurchasesInput {
-  @Field(() => SubscriptionStore) store: SubscriptionStore;
-  /** App Store: signed transactions (JWS) the device holds. */
-  @Field(() => [String], { nullable: true })
-  @IsOptional()
-  @IsArray()
-  @IsString({ each: true })
-  @MaxLength(20_000, { each: true })
-  signedTransactions?: string[];
-  /** Google Play purchase tokens. */
-  @Field(() => [String], { nullable: true })
-  @IsOptional()
-  @IsArray()
-  @IsString({ each: true })
-  @MaxLength(4_000, { each: true })
-  purchaseTokens?: string[];
 }

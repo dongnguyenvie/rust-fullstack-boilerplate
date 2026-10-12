@@ -31,7 +31,7 @@ async function locate() {
   try {
     const { coords } = await position();
     // Best effort: a failed opt-in must not block onboarding; Settings can turn it on later.
-    if (marketing.value) await marketingOptIn.execute({ optIn: true, source: MemberConsentSource.ONBOARDING });
+    if (marketing.value) await marketingOptIn.execute({ input: { optIn: true, source: MemberConsentSource.ONBOARDING } });
     await props.state.saveLocation({ lat: coords.latitude, lng: coords.longitude, timeZone: deviceTimeZone() });
   } catch (error) {
     const code = (error as GeolocationPositionError | undefined)?.code;

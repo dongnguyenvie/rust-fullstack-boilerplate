@@ -28,94 +28,121 @@ fragment AdminCampaignFields on AdminCampaign {
   }
 }
 
-query AdminCampaigns($first: Int, $after: String) {
-  adminCampaigns(first: $first, after: $after) {
-    items {
+query AdminCampaigns($input: AdminCampaignsInput!) {
+  adminCampaigns(input: $input) {
+    data {
       ...AdminCampaignFields
     }
-    nextCursor
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
   }
 }
 
-query AdminCampaign($id: ID!) {
-  adminCampaign(id: $id) {
-    ...AdminCampaignFields
+query AdminCampaign($input: AdminCampaignInput!) {
+  adminCampaign(input: $input) {
+    campaign {
+      ...AdminCampaignFields
+    }
   }
 }
 
-query AdminCampaignAudience($segment: CampaignSegment!) {
-  adminCampaignAudience(segment: $segment)
+query AdminCampaignAudience($input: AdminCampaignAudienceInput!) {
+  adminCampaignAudience(input: $input) {
+    count
+  }
 }
 
-query AdminPreviewCampaign($id: ID!, $locale: CampaignLocale!) {
-  adminPreviewCampaign(id: $id, locale: $locale) {
+query AdminCampaignPreview($input: AdminCampaignPreviewInput!) {
+  adminCampaignPreview(input: $input) {
     subject
     html
   }
 }
 
-mutation AdminCreateCampaign($input: CampaignInput!) {
+mutation AdminCreateCampaign($input: AdminCreateCampaignInput!) {
   adminCreateCampaign(input: $input) {
-    ...AdminCampaignFields
+    campaign {
+      ...AdminCampaignFields
+    }
   }
 }
 
-mutation AdminUpdateCampaign($id: ID!, $input: CampaignInput!) {
-  adminUpdateCampaign(id: $id, input: $input) {
-    ...AdminCampaignFields
+mutation AdminUpdateCampaign($input: AdminUpdateCampaignInput!) {
+  adminUpdateCampaign(input: $input) {
+    campaign {
+      ...AdminCampaignFields
+    }
   }
 }
 
-mutation AdminTestSendCampaign($id: ID!, $locale: CampaignLocale!) {
-  adminTestSendCampaign(id: $id, locale: $locale)
-}
-
-mutation AdminScheduleCampaign($id: ID!, $scheduledAt: DateTime!) {
-  adminScheduleCampaign(id: $id, scheduledAt: $scheduledAt) {
-    ...AdminCampaignFields
+mutation AdminTestSendCampaign($input: AdminTestSendCampaignInput!) {
+  adminTestSendCampaign(input: $input) {
+    ok
   }
 }
 
-mutation AdminCancelCampaign($id: ID!) {
-  adminCancelCampaign(id: $id) {
-    ...AdminCampaignFields
+mutation AdminScheduleCampaign($input: AdminScheduleCampaignInput!) {
+  adminScheduleCampaign(input: $input) {
+    campaign {
+      ...AdminCampaignFields
+    }
+  }
+}
+
+mutation AdminCancelCampaign($input: AdminCancelCampaignInput!) {
+  adminCancelCampaign(input: $input) {
+    campaign {
+      ...AdminCampaignFields
+    }
   }
 }
 
 # Marketing email consent (notifications.md MKT-1..5) and the signed-out unsubscribe (MKT-15).
 query MarketingEmailConsent {
   marketingEmailConsent {
-    optIn
-    changedAt
+    consent {
+      optIn
+      changedAt
+    }
   }
 }
 
-mutation SetMarketingEmailOptIn($optIn: Boolean!, $source: MemberConsentSource!) {
-  setMarketingEmailOptIn(optIn: $optIn, source: $source) {
-    optIn
-    changedAt
+mutation SetMarketingEmailOptIn($input: SetMarketingEmailOptInInput!) {
+  setMarketingEmailOptIn(input: $input) {
+    consent {
+      optIn
+      changedAt
+    }
   }
 }
 
-mutation UnsubscribeMarketingEmail($token: String!) {
-  unsubscribeMarketingEmail(token: $token)
+mutation UnsubscribeMarketingEmail($input: UnsubscribeMarketingEmailInput!) {
+  unsubscribeMarketingEmail(input: $input) {
+    ok
+  }
 }
 
 # Push toggles (notifications.md NTF-13). Stored per member, so the web edits what the phones get.
 query NotificationPreferences {
   notificationPreferences {
-    newMatch
-    newMessage
-    superLike
-    accountUpdates
+    preferences {
+      newMatch
+      newMessage
+      superLike
+      accountUpdates
+    }
   }
 }
 
 mutation UpdateNotificationPreferences($input: UpdateNotificationPreferencesInput!) {
   updateNotificationPreferences(input: $input) {
-    newMatch
-    newMessage
-    superLike
-    accountUpdates
+    preferences {
+      newMatch
+      newMessage
+      superLike
+      accountUpdates
+    }
   }
 }

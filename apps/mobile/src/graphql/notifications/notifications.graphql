@@ -1,39 +1,51 @@
-mutation RegisterPushToken($token: String!, $deviceId: String!, $platform: DevicePlatform!) {
-  registerPushToken(token: $token, deviceId: $deviceId, platform: $platform)
+mutation RegisterPushToken($input: RegisterPushTokenInput!) {
+  registerPushToken(input: $input) {
+    ok
+  }
 }
 
-mutation UnregisterPushToken($token: String!) {
-  unregisterPushToken(token: $token)
+mutation UnregisterPushToken($input: UnregisterPushTokenInput!) {
+  unregisterPushToken(input: $input) {
+    ok
+  }
 }
 
 query NotificationPreferences {
   notificationPreferences {
-    newMatch
-    newMessage
-    superLike
-    accountUpdates
+    preferences {
+      newMatch
+      newMessage
+      superLike
+      accountUpdates
+    }
   }
 }
 
 mutation UpdateNotificationPreferences($input: UpdateNotificationPreferencesInput!) {
   updateNotificationPreferences(input: $input) {
-    newMatch
-    newMessage
-    superLike
-    accountUpdates
+    preferences {
+      newMatch
+      newMessage
+      superLike
+      accountUpdates
+    }
   }
 }
 
 query MarketingEmailConsent {
   marketingEmailConsent {
-    optIn
-    changedAt
+    consent {
+      optIn
+      changedAt
+    }
   }
 }
 
-mutation SetMarketingEmailOptIn($optIn: Boolean!, $source: MemberConsentSource!) {
-  setMarketingEmailOptIn(optIn: $optIn, source: $source) {
-    optIn
-    changedAt
+mutation SetMarketingEmailOptIn($input: SetMarketingEmailOptInInput!) {
+  setMarketingEmailOptIn(input: $input) {
+    consent {
+      optIn
+      changedAt
+    }
   }
 }

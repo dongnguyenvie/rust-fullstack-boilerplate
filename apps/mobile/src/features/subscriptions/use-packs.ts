@@ -28,14 +28,14 @@ export function usePacks() {
 
   const loadBalances = useCallback(async () => {
     const { data } = await client.query(MyBalancesDocument, {}, { requestPolicy: 'network-only' }).toPromise();
-    if (data) setBalances(data.myBalances);
+    if (data) setBalances(data.myBalances.balances);
   }, [client]);
 
   const load = useCallback(async () => {
     setStatus('loading');
     const [{ data }] = await Promise.all([client.query(ConsumableProductsDocument, {}, { requestPolicy: 'network-only' }).toPromise(), loadBalances()]);
     if (!data) return setStatus('error');
-    const items = data.consumableProducts.map((p) => ({ productId: p.productId, kind: p.kind as ConsumableKind, quantity: p.quantity }));
+    const items = data.consumableProducts.products.map((p) => ({ productId: p.productId, kind: p.kind as ConsumableKind, quantity: p.quantity }));
     setCatalog(items);
     try {
       await initConnection();

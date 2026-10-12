@@ -1,107 +1,131 @@
 query SubscriptionProducts {
   subscriptionProducts {
-    productId
-    plan
-    periodMonths
+    products {
+      productId
+      plan
+      periodMonths
+    }
   }
 }
 
 query MySubscription {
   mySubscription {
-    plan
-    status
-    store
-    expiresAt
-    willRenew
-    managementUrl
-    isTrial
-    source
+    subscription {
+      plan
+      status
+      store
+      expiresAt
+      willRenew
+      managementUrl
+      isTrial
+      source
+    }
   }
 }
 
-mutation VerifyAppStorePurchase($signedTransaction: String!) {
-  verifyAppStorePurchase(signedTransaction: $signedTransaction) {
-    plan
-    status
-    expiresAt
+mutation VerifyAppStorePurchase($input: VerifyAppStorePurchaseInput!) {
+  verifyAppStorePurchase(input: $input) {
+    subscription {
+      plan
+      status
+      expiresAt
+    }
   }
 }
 
-mutation VerifyPlayPurchase($productId: String!, $purchaseToken: String!) {
-  verifyPlayPurchase(productId: $productId, purchaseToken: $purchaseToken) {
-    plan
-    status
-    expiresAt
+mutation VerifyPlayPurchase($input: VerifyPlayPurchaseInput!) {
+  verifyPlayPurchase(input: $input) {
+    subscription {
+      plan
+      status
+      expiresAt
+    }
   }
 }
 
 mutation RestorePurchases($input: RestorePurchasesInput!) {
   restorePurchases(input: $input) {
-    plan
-    status
-    expiresAt
+    subscription {
+      plan
+      status
+      expiresAt
+    }
   }
 }
 
-mutation RedeemPromoCode($code: String!) {
-  redeemPromoCode(code: $code) {
-    plan
-    status
-    expiresAt
+mutation RedeemPromoCode($input: RedeemPromoCodeInput!) {
+  redeemPromoCode(input: $input) {
+    subscription {
+      plan
+      status
+      expiresAt
+    }
   }
 }
 
 query MyInvite {
   myInvite {
-    code
-    link
-    rewardDays
-    maxRewards
-    rewardedCount
-    pendingCount
-    canApplyCode
-    invited
+    invite {
+      code
+      link
+      rewardDays
+      maxRewards
+      rewardedCount
+      pendingCount
+      canApplyCode
+      invited
+    }
   }
 }
 
-mutation ApplyInviteCode($code: String!) {
-  applyInviteCode(code: $code) {
-    code
-    link
-    rewardDays
-    maxRewards
-    rewardedCount
-    pendingCount
-    canApplyCode
-    invited
+mutation ApplyInviteCode($input: ApplyInviteCodeInput!) {
+  applyInviteCode(input: $input) {
+    invite {
+      code
+      link
+      rewardDays
+      maxRewards
+      rewardedCount
+      pendingCount
+      canApplyCode
+      invited
+    }
   }
 }
 
 query ConsumableProducts {
   consumableProducts {
-    productId
-    kind
-    quantity
+    products {
+      productId
+      kind
+      quantity
+    }
   }
 }
 
 query MyBalances {
   myBalances {
-    superLikes
-    boosts
+    balances {
+      superLikes
+      boosts
+    }
   }
 }
 
-mutation VerifyAppStoreConsumable($signedTransaction: String!) {
-  verifyAppStoreConsumable(signedTransaction: $signedTransaction) {
-    superLikes
-    boosts
+mutation VerifyAppStoreConsumable($input: VerifyAppStoreConsumableInput!) {
+  verifyAppStoreConsumable(input: $input) {
+    balances {
+      superLikes
+      boosts
+    }
   }
 }
 
-mutation VerifyPlayConsumable($productId: String!, $purchaseToken: String!) {
-  verifyPlayConsumable(productId: $productId, purchaseToken: $purchaseToken) {
-    superLikes
-    boosts
+mutation VerifyPlayConsumable($input: VerifyPlayConsumableInput!) {
+  verifyPlayConsumable(input: $input) {
+    balances {
+      superLikes
+      boosts
+    }
   }
 }

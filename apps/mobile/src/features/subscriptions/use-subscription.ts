@@ -8,7 +8,7 @@ import { MySubscriptionDocument, RestorePurchasesDocument } from '@/graphql';
 import type { MySubscriptionQuery } from '@/graphql';
 import { reportError } from '@/lib/observability';
 
-export type MySubscription = MySubscriptionQuery['mySubscription'];
+export type MySubscription = MySubscriptionQuery['mySubscription']['subscription'];
 
 const STORE_PAGE = Platform.select({
   ios: 'https://apps.apple.com/account/subscriptions',
@@ -25,7 +25,7 @@ export function useMySubscription() {
   const refresh = useCallback(async () => {
     const { data } = await client.query(MySubscriptionDocument, {}, { requestPolicy: 'network-only' }).toPromise();
     if (data) {
-      setSubscription(data.mySubscription);
+      setSubscription(data.mySubscription.subscription);
       setStatus('ready');
     } else {
       setStatus((s) => (s === 'ready' ? s : 'error'));

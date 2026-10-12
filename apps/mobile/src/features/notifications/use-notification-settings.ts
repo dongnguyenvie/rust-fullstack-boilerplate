@@ -20,7 +20,7 @@ export function useNotificationPreferences() {
   const [{ data, fetching, error }, refetch] = useQuery({ query: NotificationPreferencesDocument, requestPolicy: 'cache-and-network' });
   const [local, setLocal] = useState<Partial<Preferences>>({});
   const [failed, setFailed] = useState(false);
-  const server = data?.notificationPreferences;
+  const server = data?.notificationPreferences.preferences;
   const preferences: Preferences = {
     newMatch: local.newMatch ?? server?.newMatch ?? true,
     newMessage: local.newMessage ?? server?.newMessage ?? true,
@@ -57,12 +57,12 @@ export function useMarketingEmailOptIn() {
   const [{ data }] = useQuery({ query: MarketingEmailConsentDocument, requestPolicy: 'cache-and-network' });
   const [local, setLocal] = useState<boolean | null>(null);
   const [failed, setFailed] = useState(false);
-  const optIn = local ?? data?.marketingEmailConsent.optIn ?? false;
+  const optIn = local ?? data?.marketingEmailConsent.consent.optIn ?? false;
 
   async function toggle(value: boolean, source: MemberConsentSource = 'SETTINGS') {
     setFailed(false);
     setLocal(value);
-    const result = await client.mutation(SetMarketingEmailOptInDocument, { optIn: value, source }).toPromise();
+    const result = await client.mutation(SetMarketingEmailOptInDocument, { input: { optIn: value, source } }).toPromise();
     setLocal(null);
     if (result.error) setFailed(true);
   }

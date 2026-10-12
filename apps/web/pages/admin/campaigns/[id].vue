@@ -4,14 +4,14 @@ import { ROUTES } from '~/config/routes';
 import {
   AdminCampaignAudienceDocument,
   AdminCampaignDocument,
+  AdminCampaignPreviewDocument,
   AdminCancelCampaignDocument,
   AdminCreateCampaignDocument,
-  AdminPreviewCampaignDocument,
   AdminScheduleCampaignDocument,
   AdminTestSendCampaignDocument,
   AdminUpdateCampaignDocument,
-  CampaignLocale,
   CampaignStatus,
+  Locale,
 } from '~/graphql';
 import { adminRequest, type AdminOperationError } from '~/modules/admin/admin-client';
 import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
@@ -49,7 +49,7 @@ const saved = ref(JSON.stringify(form.value));
 const loading = ref(false);
 const loadError = ref<AdminOperationError | null>(null);
 const busy = ref(false);
-const locale = ref<CampaignLocale>(CampaignLocale.EN);
+const locale = ref<Locale>(Locale.EN);
 
 const editable = computed(() => isEditable(campaign.value));
 const dirty = computed(() => JSON.stringify(form.value) !== saved.value);
@@ -71,10 +71,10 @@ function apply(row: AdminCampaignRow) {
 async function load() {
   if (isNew.value) return;
   loading.value = true;
-  const result = await adminRequest(AdminCampaignDocument, { id: id.value });
+  const result = await adminRequest(AdminCampaignDocument, { input: { id: id.value } });
   loading.value = false;
   loadError.value = result.error;
-  if (result.data) apply(result.data.adminCampaign);
+  if (result.data) apply(result.data.adminCampaign.campaign);
 }
 onMounted(load);
 
@@ -84,8 +84,8 @@ watch(
   () => form.value.segment,
   async (segment) => {
     audience.value = null;
-    const result = await adminRequest(AdminCampaignAudienceDocument, { segment });
-    if (result.data && form.value.segment === segment) audience.value = result.data.adminCampaignAudience;
+    const result = await adminRequest(AdminCampaignAudienceDocument, { input: { segment } });
+    if (result.data && form.value.segment === segment) audience.value = result.data.adminCampaignAudience.count;
   },
   { immediate: true },
 );
@@ -99,14 +99,14 @@ async function save(): Promise<boolean> {
   const input = formToInput(form.value);
   busy.value = true;
   const result = campaign.value
-    ? await adminRequest(AdminUpdateCampaignDocument, { id: campaign.value.id, input })
+    ? await adminRequest(AdminUpdateCampaignDocument, { input: { ...input, id: campaign.value.id } })
     : await adminRequest(AdminCreateCampaignDocument, { input });
   busy.value = false;
   if (result.error) {
     fail(result.error);
     return false;
   }
-  const row = 'adminCreateCampaign' in result.data ? result.data.adminCreateCampaign : result.data.adminUpdateCampaign;
+  const row = 'adminCreateCampaign' in result.data ? result.data.adminCreateCampaign.campaign : result.data.adminUpdateCampaign.campaign;
   const created = !campaign.value;
   apply(row);
   if (created) await router.replace(ROUTES.admin.campaignDetail(row.id));
@@ -138,11 +138,11 @@ async function preview() {
   const campaignId = editable.value ? await ensureSaved() : campaign.value?.id;
   if (!campaignId) return;
   busy.value = true;
-  const result = await adminRequest(AdminPreviewCampaignDocument, { id: campaignId, locale: locale.value });
+  const result = await adminRequest(AdminCampaignPreviewDocument, { input: { id: campaignId, locale: locale.value } });
   busy.value = false;
   if (result.error) return fail(result.error);
-  previewSubject.value = result.data.adminPreviewCampaign.subject;
-  previewHtml.value = result.data.adminPreviewCampaign.html;
+  previewSubject.value = result.data.adminCampaignPreview.subject;
+  previewHtml.value = result.data.adminCampaignPreview.html;
 }
 
 // Test send (MKT-13): to the signed-in admin's own address.
@@ -150,7 +150,7 @@ async function testSend() {
   const campaignId = editable.value ? await ensureSaved() : campaign.value?.id;
   if (!campaignId) return;
   busy.value = true;
-  const result = await adminRequest(AdminTestSendCampaignDocument, { id: campaignId, locale: locale.value });
+  const result = await adminRequest(AdminTestSendCampaignDocument, { input: { id: campaignId, locale: locale.value } });
   busy.value = false;
   if (result.error) return fail(result.error);
   pushAlert(t('admin.campaigns.testSent'), { status: 'success' });
@@ -167,11 +167,11 @@ async function confirmSchedule() {
   const campaignId = await ensureSaved();
   if (!campaignId) return;
   busy.value = true;
-  const result = await adminRequest(AdminScheduleCampaignDocument, { id: campaignId, scheduledAt: at.toISOString() });
+  const result = await adminRequest(AdminScheduleCampaignDocument, { input: { id: campaignId, scheduledAt: at.toISOString() } });
   busy.value = false;
   scheduleOpen.value = false;
   if (result.error) return fail(result.error);
-  apply(result.data.adminScheduleCampaign);
+  apply(result.data.adminScheduleCampaign.campaign);
   pushAlert(t('admin.campaigns.scheduled'), { status: 'success' });
 }
 
@@ -179,18 +179,18 @@ const cancelOpen = ref(false);
 async function confirmCancel() {
   if (!campaign.value) return;
   busy.value = true;
-  const result = await adminRequest(AdminCancelCampaignDocument, { id: campaign.value.id });
+  const result = await adminRequest(AdminCancelCampaignDocument, { input: { id: campaign.value.id } });
   busy.value = false;
   cancelOpen.value = false;
   if (result.error) return fail(result.error);
-  apply(result.data.adminCancelCampaign);
+  apply(result.data.adminCancelCampaign.campaign);
   pushAlert(t('admin.campaigns.cancelled'), { status: 'success' });
 }
 
-const LOCALES = [CampaignLocale.EN, CampaignLocale.VI] as const;
-const suffix = (value: CampaignLocale) => (value === CampaignLocale.EN ? 'En' : 'Vi');
+const LOCALES = [Locale.EN, Locale.VI] as const;
+const suffix = (value: Locale) => (value === Locale.EN ? 'En' : 'Vi');
 type LocalizedField = 'subject' | 'preview' | 'body' | 'ctaLabel';
-const field = (name: LocalizedField, value: CampaignLocale) => `${name}${suffix(value)}` as keyof CampaignForm;
+const field = (name: LocalizedField, value: Locale) => `${name}${suffix(value)}` as keyof CampaignForm;
 </script>
 
 <template>
