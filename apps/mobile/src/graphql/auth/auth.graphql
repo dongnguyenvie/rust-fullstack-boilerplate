@@ -86,7 +86,9 @@ mutation AcceptConsent($input: AcceptConsentInput!) {
 
 mutation RestoreAccount($input: RestoreAccountInput!) {
   restoreAccount(input: $input) {
-    ...AuthPayloadFields
+    session {
+      ...AuthPayloadFields
+    }
   }
 }
 

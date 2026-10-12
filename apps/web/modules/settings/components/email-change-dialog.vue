@@ -50,7 +50,7 @@ async function sendCode() {
     errorCode.value = error ? operationFailure(error).code : 'UNKNOWN';
     return;
   }
-  resendAt.value = data.requestEmailChange.resendAvailableAt;
+  resendAt.value = data.requestEmailChange.request.resendAvailableAt;
   digits.value = [];
   step.value = 'code';
 }

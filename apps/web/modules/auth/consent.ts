@@ -16,7 +16,7 @@ export function useCurrentConsent() {
     const { data, error } = await execute({ cachePolicy: 'network-only' });
     if (error) throw error;
     const find = (type: LegalDocumentType) =>
-      data?.legalDocumentVersions.find((v) => v.type === type)?.version ?? UNPUBLISHED;
+      data?.legalDocumentVersions.versions.find((v) => v.type === type)?.version ?? UNPUBLISHED;
     return { termsVersion: find(LegalDocumentType.TERMS), privacyVersion: find(LegalDocumentType.PRIVACY) };
   }
 

@@ -30,7 +30,7 @@ const query = useQuery({ query: MyPassportDocument, cachePolicy: 'network-only' 
 const setMutation = useMutation(SetPassportLocationDocument);
 const clearMutation = useMutation(ClearPassportDocument);
 const latest = ref<PassportStatusFieldsFragment | null>(null);
-const passport = computed(() => latest.value ?? query.data.value?.myPassport ?? null);
+const passport = computed(() => latest.value ?? query.data.value?.myPassport.passport ?? null);
 const saving = computed(() => setMutation.isFetching.value || clearMutation.isFetching.value);
 
 const open = ref(false);
@@ -48,11 +48,11 @@ const rows = computed(() => (typed.value ? places.value : (passport.value?.recen
 const search = useDebounceFn(async (q: string) => {
   const { data } = await client.executeQuery<SearchPlacesQuery>({
     query: SearchPlacesDocument,
-    variables: { query: q, first: SEARCH_FIRST },
+    variables: { input: { query: q, first: SEARCH_FIRST } },
     cachePolicy: 'network-only',
   });
   if (q !== text.value.trim()) return;
-  places.value = data?.searchPlaces ?? [];
+  places.value = data?.searchPlaces.places ?? [];
   searching.value = false;
 }, 250);
 
@@ -92,8 +92,11 @@ async function apply(placeId: string | null) {
     error.value = failure;
     return;
   }
-  const data = result.data as { setPassportLocation?: PassportStatusFieldsFragment; clearPassport?: PassportStatusFieldsFragment } | null;
-  latest.value = data?.setPassportLocation ?? data?.clearPassport ?? latest.value;
+  const data = result.data as {
+    setPassportLocation?: { passport: PassportStatusFieldsFragment };
+    clearPassport?: { passport: PassportStatusFieldsFragment };
+  } | null;
+  latest.value = data?.setPassportLocation?.passport ?? data?.clearPassport?.passport ?? latest.value;
   open.value = false;
   emit('changed');
 }

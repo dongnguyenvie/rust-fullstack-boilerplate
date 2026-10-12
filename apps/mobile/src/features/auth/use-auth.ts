@@ -232,7 +232,7 @@ export function useRestoreAccount() {
   async function restoreAccount(restoreToken: string): Promise<AuthResult> {
     const { data, error } = await run({ input: { restoreToken, device: deviceInput() } });
     if (!data) return fail(readApiError<AuthError>(error));
-    await complete(data.restoreAccount);
+    await complete(data.restoreAccount.session);
     return ok();
   }
   return { restoreAccount, fetching };

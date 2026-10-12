@@ -1,4 +1,4 @@
-import { AdminAppConfigDocument, UpdateAppConfigDocument, type AppConfigFieldsFragment, type UpdateAppConfigInput } from '~/graphql';
+import { AdminAppConfigDocument, AdminUpdateAppConfigDocument, type AdminUpdateAppConfigInput, type AppConfigFieldsFragment } from '~/graphql';
 import { adminRequest, type AdminOperationError } from '~/modules/admin/admin-client';
 
 export type AppConfig = AppConfigFieldsFragment;
@@ -14,15 +14,15 @@ export function useAdminAppConfig() {
     const result = await adminRequest(AdminAppConfigDocument, {});
     loading.value = false;
     error.value = result.error;
-    if (!result.error) config.value = result.data.adminAppConfig;
+    if (!result.error) config.value = result.data.adminAppConfig.appConfig;
   }
 
-  async function save(input: UpdateAppConfigInput) {
+  async function save(input: AdminUpdateAppConfigInput) {
     saving.value = true;
-    const result = await adminRequest(UpdateAppConfigDocument, { input });
+    const result = await adminRequest(AdminUpdateAppConfigDocument, { input });
     saving.value = false;
     error.value = result.error;
-    if (!result.error) config.value = result.data.updateAppConfig;
+    if (!result.error) config.value = result.data.adminUpdateAppConfig.appConfig;
     return !result.error;
   }
 

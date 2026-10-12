@@ -7,7 +7,8 @@ import { ENTITLEMENT_SERVICE, type EntitlementService } from '@modules/subscript
 import { SUBSCRIPTION_EVENTS, type SubscriptionEvent } from '@modules/subscriptions/subscriptions.events';
 import { UserError } from '../users.errors';
 import { USER_EVENTS, type UserLifecycleEvent } from '../users.events';
-import { PassportStatus, Place, PLACE_SEARCH_DEFAULT, PLACE_SEARCH_MAX, SetPassportLocationInput } from './dtos/passport.dto';
+import { PassportStatus, Place, PLACE_SEARCH_DEFAULT, PLACE_SEARCH_MAX } from './dtos/passport.dto';
+import type { SetPassportLocationInput } from './dtos/set-passport-location.input';
 import { GEOCODING_PROVIDER, type GeocodingProvider, type GeoPlace } from './geocoding';
 import {
   PASSPORT_CHANGE_WINDOW_S,

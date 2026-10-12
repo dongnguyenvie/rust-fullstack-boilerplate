@@ -73,7 +73,7 @@ export function useProfileEditor() {
       loadFailed.value = true;
       return false;
     }
-    reset(data.me, data.myProfile.profile);
+    reset(data.me.me, data.myProfile.profile);
     serverErrors.value = {};
     return true;
   }
@@ -164,7 +164,7 @@ export function useProfileEditor() {
         fail(basicsResult.error!);
         return false;
       }
-      nextMe = basicsResult.data.updateOnboarding;
+      nextMe = basicsResult.data.updateOnboarding.me;
     }
     reset(nextMe, result.data.updateProfile.profile);
     return true;

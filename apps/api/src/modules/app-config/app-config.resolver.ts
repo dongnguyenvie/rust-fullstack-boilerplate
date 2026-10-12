@@ -1,15 +1,21 @@
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
-import { DevicePlatform, PermissionKey, LegalDocumentType } from '@repo/core';
+import { DevicePlatform, PermissionKey } from '@repo/core';
 import type { StaffPrincipal } from '@core/auth/principals';
 import { CurrentUser } from '@core/decorators/current-user.decorator';
 import { PoliciesGuard } from '@core/guards/policies.guard';
 import { ClientMetaParam } from '../auth/decorators/client-meta.decorator';
 import type { ClientMeta } from '../auth/services/session.service';
-import { LegalLocale } from './app-config.constants';
 
 import { AppConfigService } from './app-config.service';
-import { AppConfigOutput, AppStatusOutput, UpdateAppConfigInput } from './dtos/app-config.dto';
-import { LegalDocumentModel, LegalDocumentVersionOutput, PublishLegalDocumentInput } from './dtos/legal-document.dto';
+import { AdminAppConfigOutput } from './dtos/admin-app-config.output';
+import { AdminPublishLegalDocumentInput } from './dtos/admin-publish-legal-document.input';
+import { AdminPublishLegalDocumentOutput } from './dtos/admin-publish-legal-document.output';
+import { AdminUpdateAppConfigInput } from './dtos/admin-update-app-config.input';
+import { AdminUpdateAppConfigOutput } from './dtos/admin-update-app-config.output';
+import { AppStatusOutput } from './dtos/app-config.dto';
+import { LegalDocumentInput } from './dtos/legal-document.input';
+import { LegalDocumentOutput } from './dtos/legal-document.output';
+import { LegalDocumentVersionsOutput } from './dtos/legal-document-versions.output';
 import { LegalDocumentsService } from './legal-documents.service';
 
 @Resolver()
@@ -19,7 +25,7 @@ export class AppConfigResolver {
     private readonly legal: LegalDocumentsService,
   ) {}
 
-  /** Public, no sign-in: called at cold start and on foreground (APP-21). */
+  /** Public, no sign-in: called at cold start and on foreground (APP-21). Frozen: old builds call it (ENG-58). */
   @Query(() => AppStatusOutput)
   appStatus(
     @Args('platform', { type: () => DevicePlatform }) platform: DevicePlatform,
@@ -29,44 +35,41 @@ export class AppConfigResolver {
   }
 
   /** Public; falls back to English when the locale has no published document. */
-  @Query(() => LegalDocumentModel, { nullable: true })
-  legalDocument(
-    @Args('type', { type: () => LegalDocumentType }) type: LegalDocumentType,
-    @Args('locale', { type: () => LegalLocale, defaultValue: LegalLocale.EN }) locale: LegalLocale,
-  ): Promise<LegalDocumentModel | null> {
-    return this.legal.current(type, locale);
+  @Query(() => LegalDocumentOutput)
+  async legalDocument(@Args('input') input: LegalDocumentInput): Promise<LegalDocumentOutput> {
+    return { document: await this.legal.current(input.type, input.locale) };
   }
 
   /** Public: the version each member must accept (Terms, Privacy) plus Community Guidelines. */
-  @Query(() => [LegalDocumentVersionOutput])
-  legalDocumentVersions(): Promise<LegalDocumentVersionOutput[]> {
-    return this.legal.currentVersions();
+  @Query(() => LegalDocumentVersionsOutput)
+  async legalDocumentVersions(): Promise<LegalDocumentVersionsOutput> {
+    return { versions: await this.legal.currentVersions() };
   }
 
   @PoliciesGuard({ permissions: [PermissionKey.APP_CONFIG_WRITE] })
-  @Query(() => AppConfigOutput)
-  adminAppConfig(): Promise<AppConfigOutput> {
-    return this.appConfig.current();
+  @Query(() => AdminAppConfigOutput)
+  async adminAppConfig(): Promise<AdminAppConfigOutput> {
+    return { appConfig: await this.appConfig.current() };
   }
 
   @PoliciesGuard({ permissions: [PermissionKey.APP_CONFIG_WRITE] })
-  @Mutation(() => AppConfigOutput)
-  updateAppConfig(
+  @Mutation(() => AdminUpdateAppConfigOutput)
+  async adminUpdateAppConfig(
     @CurrentUser() user: StaffPrincipal,
-    @Args('input') input: UpdateAppConfigInput,
+    @Args('input') input: AdminUpdateAppConfigInput,
     @ClientMetaParam() meta: ClientMeta,
-  ): Promise<AppConfigOutput> {
-    return this.appConfig.update(user.id, input, meta);
+  ): Promise<AdminUpdateAppConfigOutput> {
+    return { appConfig: await this.appConfig.update(user.id, input, meta) };
   }
 
   /** Publishing a new Terms or Privacy version makes every member accept again (APP-11). */
   @PoliciesGuard({ permissions: [PermissionKey.APP_CONFIG_WRITE] })
-  @Mutation(() => LegalDocumentModel)
-  publishLegalDocument(
+  @Mutation(() => AdminPublishLegalDocumentOutput)
+  async adminPublishLegalDocument(
     @CurrentUser() user: StaffPrincipal,
-    @Args('input') input: PublishLegalDocumentInput,
+    @Args('input') input: AdminPublishLegalDocumentInput,
     @ClientMetaParam() meta: ClientMeta,
-  ): Promise<LegalDocumentModel> {
-    return this.legal.publish(user.id, input, meta);
+  ): Promise<AdminPublishLegalDocumentOutput> {
+    return { document: await this.legal.publish(user.id, input, meta) };
   }
 }

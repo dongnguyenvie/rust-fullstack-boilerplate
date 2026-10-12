@@ -14,19 +14,23 @@ query AppStatus($platform: DevicePlatform!, $version: String!) {
 
 query LegalDocumentVersions {
   legalDocumentVersions {
-    type
-    version
-    publishedAt
+    versions {
+      type
+      version
+      publishedAt
+    }
   }
 }
 
-query LegalDocument($type: LegalDocumentType!, $locale: LegalLocale!) {
-  legalDocument(type: $type, locale: $locale) {
-    id
-    type
-    locale
-    version
-    publishedAt
-    content
+query LegalDocument($input: LegalDocumentInput!) {
+  legalDocument(input: $input) {
+    document {
+      id
+      type
+      locale
+      version
+      publishedAt
+      content
+    }
   }
 }

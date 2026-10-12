@@ -45,8 +45,8 @@ export function useSettingsMe() {
   const failed = error ?? meError;
   return {
     email: me?.email ?? null,
-    identities: data?.myIdentities ?? [],
-    phone: data?.myIdentities.find((i) => i.provider === AuthProvider.PHONE)?.phone ?? null,
+    identities: data?.myIdentities.identities ?? [],
+    phone: data?.myIdentities.identities.find((i) => i.provider === AuthProvider.PHONE)?.phone ?? null,
     loading: (fetching && !data) || (meFetching && !me),
     error: data && me ? null : failed ? toError(failed) : null,
     reload: () => {
@@ -85,7 +85,7 @@ export function useEmailChange() {
       const { data, error } = await client
         .mutation(RequestEmailChangeDocument, { input: { newEmail, locale: locale === 'vi' ? 'VI' : 'EN' } })
         .toPromise();
-      return data ? ok({ resendAvailableAt: data.requestEmailChange.resendAvailableAt }) : fail(toError(error));
+      return data ? ok({ resendAvailableAt: data.requestEmailChange.request.resendAvailableAt }) : fail(toError(error));
     });
 
   const confirm = (code: string): Promise<Result> =>
@@ -118,7 +118,7 @@ export function usePhoneChange() {
       const { data, error } = await client
         .mutation(RequestPhoneChangeDocument, { input: { newPhone, country, locale: locale === 'vi' ? 'VI' : 'EN' } })
         .toPromise();
-      return data ? ok({ resendAvailableAt: data.requestPhoneChange.resendAvailableAt }) : fail(toError(error));
+      return data ? ok({ resendAvailableAt: data.requestPhoneChange.request.resendAvailableAt }) : fail(toError(error));
     });
 
   const confirm = (code: string): Promise<Result> =>
@@ -236,7 +236,7 @@ const EXPORT_POLL_MS = 3000;
 export function useDataExport() {
   const client = useClient();
   const [{ data, fetching, error }, refetch] = useQuery({ query: MyDataExportDocument, requestPolicy: 'cache-and-network' });
-  const pending = data?.myDataExport?.status === 'PENDING';
+  const pending = data?.myDataExport.dataExport?.status === 'PENDING';
 
   useEffect(() => {
     if (!pending) return;
@@ -268,17 +268,17 @@ export function useDataExport() {
   /** ACC-143: a 5-minute storage URL, opened in the browser. */
   const download = (id: string) =>
     run(async () => {
-      const result = await client.mutation(DownloadDataExportDocument, { id }).toPromise();
+      const result = await client.mutation(DownloadDataExportDocument, { input: { id } }).toPromise();
       if (!result.data) {
         refetch({ requestPolicy: 'network-only' });
         return toError(result.error);
       }
-      await Linking.openURL(result.data.downloadDataExport);
+      await Linking.openURL(result.data.downloadDataExport.url);
       return null;
     });
 
   return {
-    latest: data?.myDataExport ?? null,
+    latest: data?.myDataExport.dataExport ?? null,
     loading: fetching && !data,
     loadError: data ? null : error ? toError(error) : null,
     actionError,

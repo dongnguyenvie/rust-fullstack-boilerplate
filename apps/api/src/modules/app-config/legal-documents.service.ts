@@ -1,13 +1,14 @@
 import { Injectable } from '@nestjs/common';
-import { AppConfigErrorCode, LegalDocumentType } from '@repo/core';
+import { AppConfigErrorCode, LegalDocumentType, Locale } from '@repo/core';
 import { CacheService } from '@core/cache/cache.service';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { AdminAuditService } from '../admin/admin-audit.service';
 import { AdminAuditAction, AdminAuditEntity } from '../admin/admin-audit-vocabulary';
-import { DEFAULT_LEGAL_LOCALE, LegalLocale, UNPUBLISHED_LEGAL_VERSION } from './app-config.constants';
+import { DEFAULT_LEGAL_LOCALE, UNPUBLISHED_LEGAL_VERSION } from './app-config.constants';
 
 import { AppConfigError } from './app-config.errors';
-import type { LegalDocumentModel, LegalDocumentVersionOutput, PublishLegalDocumentInput } from './dtos/legal-document.dto';
+import type { AdminPublishLegalDocumentInput } from './dtos/admin-publish-legal-document.input';
+import type { LegalDocumentModel, LegalDocumentVersion } from './dtos/legal-document.dto';
 
 const VERSIONS_CACHE_KEY = 'legal:versions';
 const VERSIONS_CACHE_TTL_S = 300;
@@ -27,14 +28,14 @@ export class LegalDocumentsService {
   ) {}
 
   /** The current document in `locale`, falling back to English when that locale has none (APP-7). */
-  async current(type: LegalDocumentType, locale: LegalLocale): Promise<LegalDocumentModel | null> {
+  async current(type: LegalDocumentType, locale: Locale): Promise<LegalDocumentModel | null> {
     const row =
       (await this.latest(type, locale)) ?? (locale === DEFAULT_LEGAL_LOCALE ? null : await this.latest(type, DEFAULT_LEGAL_LOCALE));
     return row ? toOutput(row) : null;
   }
 
   /** Current version of each type; the English document decides, both languages being published together. */
-  async currentVersions(): Promise<LegalDocumentVersionOutput[]> {
+  async currentVersions(): Promise<LegalDocumentVersion[]> {
     const cached = await this.cache.get<Array<{ type: LegalDocumentType; version: string | null; publishedAt: string | null }>>(
       VERSIONS_CACHE_KEY,
     );
@@ -56,7 +57,7 @@ export class LegalDocumentsService {
     return { termsVersion: find(LegalDocumentType.TERMS), privacyVersion: find(LegalDocumentType.PRIVACY) };
   }
 
-  async publish(actorId: string, input: PublishLegalDocumentInput, meta: { ip?: string | null; userAgent?: string | null } = {}) {
+  async publish(actorId: string, input: AdminPublishLegalDocumentInput, meta: { ip?: string | null; userAgent?: string | null } = {}) {
     const exists = await this.prisma.legalDocument.findUnique({
       where: { type_locale_version: { type: input.type, locale: input.locale, version: input.version } },
       select: { id: true },
@@ -85,7 +86,7 @@ export class LegalDocumentsService {
     return toOutput(row);
   }
 
-  private latest(type: LegalDocumentType, locale: LegalLocale) {
+  private latest(type: LegalDocumentType, locale: Locale) {
     return this.prisma.legalDocument.findFirst({ where: { type, locale }, orderBy: { publishedAt: 'desc' } });
   }
 }
@@ -94,7 +95,7 @@ function toOutput(row: { id: string; type: string; locale: string; version: stri
   return {
     id: row.id,
     type: row.type as LegalDocumentType,
-    locale: row.locale as LegalLocale,
+    locale: row.locale as Locale,
     version: row.version,
     content: row.content,
     publishedAt: row.publishedAt,

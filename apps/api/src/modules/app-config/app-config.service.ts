@@ -11,7 +11,8 @@ import {
   APP_CONFIG_ROW_ID,
 } from './app-config.constants';
 import { isBelow } from './app-version';
-import type { AppConfigOutput, AppStatusOutput, UpdateAppConfigInput } from './dtos/app-config.dto';
+import type { AppConfigModel, AppStatusOutput } from './dtos/app-config.dto';
+import type { AdminUpdateAppConfigInput } from './dtos/admin-update-app-config.input';
 
 export interface AppConfigSnapshot {
   minVersionIos: string | null;
@@ -95,12 +96,12 @@ export class AppConfigService {
     };
   }
 
-  async current(): Promise<AppConfigOutput> {
+  async current(): Promise<AppConfigModel> {
     const config = await this.get();
     return { ...toOutput(config), maintenance: toMaintenance(config, config.maintenanceEnabled) };
   }
 
-  async update(actorId: string, input: UpdateAppConfigInput, meta: { ip?: string | null; userAgent?: string | null } = {}) {
+  async update(actorId: string, input: AdminUpdateAppConfigInput, meta: { ip?: string | null; userAgent?: string | null } = {}) {
     const data: Record<string, unknown> = {};
     for (const key of UPDATABLE) {
       if (input[key] !== undefined) data[key] = input[key];
@@ -170,7 +171,7 @@ function toMaintenance(config: AppConfigSnapshot, enabled: boolean) {
   };
 }
 
-function toOutput(config: AppConfigSnapshot): Omit<AppConfigOutput, 'maintenance'> {
+function toOutput(config: AppConfigSnapshot): Omit<AppConfigModel, 'maintenance'> {
   return {
     minVersionIos: config.minVersionIos,
     minVersionAndroid: config.minVersionAndroid,

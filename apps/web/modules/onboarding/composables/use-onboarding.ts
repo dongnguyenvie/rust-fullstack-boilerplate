@@ -81,9 +81,9 @@ export function useOnboarding() {
       failure.value = failureOf(error);
       return false;
     }
-    me.value = data.me;
-    if (data.me.onboarding.completed) return finish();
-    const nextStep = data.me.onboarding.nextStep;
+    me.value = data.me.me;
+    if (data.me.me.onboarding.completed) return finish();
+    const nextStep = data.me.me.onboarding.nextStep;
     if (nextStep === OnboardingStep.DONE) return finish();
     step.value = nextStep as OnboardingStepKey;
     return true;
@@ -103,16 +103,16 @@ export function useOnboarding() {
   }
 
   const saveBasics = (input: UpdateOnboardingInput) =>
-    run(() => update.execute({ input }), (data) => data.updateOnboarding);
+    run(() => update.execute({ input }), (data) => data.updateOnboarding.me);
 
   const confirmBirthday = (value: string) =>
-    run(() => birthday.execute({ input: { birthday: value } }), (data) => data.confirmBirthday);
+    run(() => birthday.execute({ input: { birthday: value } }), (data) => data.confirmBirthday.me);
 
   const saveLocation = (input: UpdateLocationInput) =>
-    run(() => location.execute({ input }), (data) => data.updateLocation);
+    run(() => location.execute({ input }), (data) => data.updateLocation.me);
 
   /** Rechecks the server state, e.g. after photos were uploaded. */
-  const refresh = () => run(() => query.execute({ cachePolicy: 'network-only' }), (data) => data.me);
+  const refresh = () => run(() => query.execute({ cachePolicy: 'network-only' }), (data) => data.me.me);
 
   /** PRO-9: status becomes ACTIVE; the session store follows so the route guard lets /app through. */
   async function finish(): Promise<boolean> {
@@ -122,8 +122,8 @@ export function useOnboarding() {
       failure.value = failureOf(error);
       return false;
     }
-    me.value = data.completeOnboarding;
-    store.$patch({ memberStatus: data.completeOnboarding.status });
+    me.value = data.completeOnboarding.me;
+    store.$patch({ memberStatus: data.completeOnboarding.me.status });
     done.value = true;
     return true;
   }

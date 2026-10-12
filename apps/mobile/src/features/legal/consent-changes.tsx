@@ -22,7 +22,7 @@ export function ConsentChanges() {
   return (
     <View className="rounded-lg border border-border bg-card px-4 py-1">
       {ROWS.map(({ document, type }) => {
-        const current = data?.legalDocumentVersions.find((v) => v.type === type);
+        const current = data?.legalDocumentVersions.versions.find((v) => v.type === type);
         const detail = current?.version
           ? current.publishedAt
             ? t('legal.changes.versionDate', { version: current.version, date: formatDate(current.publishedAt) })

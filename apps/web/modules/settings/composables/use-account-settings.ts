@@ -61,13 +61,13 @@ export function useAccountSettings() {
   async function deleteAccount(reason: string): Promise<string | null> {
     errorCode.value = null;
     const trimmed = reason.trim();
-    const { data, error } = await remove.execute({ input: trimmed ? { reason: trimmed } : null });
+    const { data, error } = await remove.execute({ input: trimmed ? { reason: trimmed } : {} });
     if (error || !data) {
       errorCode.value = error ? operationFailure(error).code : 'UNKNOWN';
       return null;
     }
     await signOut();
-    return data.deleteAccount.purgeAt;
+    return data.deleteAccount.deletion.purgeAt;
   }
 
   return {

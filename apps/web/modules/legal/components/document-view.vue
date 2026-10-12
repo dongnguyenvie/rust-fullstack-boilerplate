@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { FileText } from 'lucide-vue-next';
-import { LegalDocumentDocument, LegalLocale, type LegalDocumentType } from '~/graphql';
+import { LegalDocumentDocument, Locale, type LegalDocumentType } from '~/graphql';
 import { usePublicSeo } from '~/modules/marketing/composables/use-public-seo';
 import { publicQuery } from '~/modules/marketing/public-api';
 import { renderMarkdown } from '../render-markdown';
@@ -14,7 +14,7 @@ const props = defineProps<{
 const { t, locale } = useI18n();
 const fmt = useFormat();
 
-const requestedLocale = computed(() => (locale.value === 'vi' ? LegalLocale.VI : LegalLocale.EN));
+const requestedLocale = computed(() => (locale.value === 'vi' ? Locale.VI : Locale.EN));
 
 // Rendered on the server so crawlers and the store reviewers get the text
 // without running JS (WEB-10); the key carries the locale so /vi/ never reuses
@@ -23,7 +23,7 @@ const requestedLocale = computed(() => (locale.value === 'vi' ? LegalLocale.VI :
 const { data: result, error, refresh, status } = await useAsyncData(
   () => `legal-${props.type}-${requestedLocale.value}`,
   async () => ({
-    doc: (await publicQuery(LegalDocumentDocument, { type: props.type, locale: requestedLocale.value })).legalDocument ?? null,
+    doc: (await publicQuery(LegalDocumentDocument, { input: { type: props.type, locale: requestedLocale.value } })).legalDocument.document,
   }),
   { watch: [requestedLocale] },
 );

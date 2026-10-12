@@ -109,7 +109,9 @@ fragment MyProfileFields on MyProfile {
 
 query ProfileEditor {
   me {
-    ...ProfileMe
+    me {
+      ...ProfileMe
+    }
   }
   myProfile {
     profile {

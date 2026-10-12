@@ -15,9 +15,9 @@ export function LegalDocumentView({ document }: { document: LegalDocument }) {
   const { t, i18n } = useTranslation();
   const [{ data, fetching, error }, refetch] = useQuery({
     query: LegalDocumentDocument,
-    variables: { type: LEGAL_TYPE[document], locale: i18n.language === 'vi' ? 'VI' : 'EN' },
+    variables: { input: { type: LEGAL_TYPE[document], locale: i18n.language === 'vi' ? 'VI' : 'EN' } },
   });
-  const doc = data?.legalDocument;
+  const doc = data?.legalDocument.document;
 
   if (!data && fetching) {
     return (

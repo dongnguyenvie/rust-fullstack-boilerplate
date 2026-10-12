@@ -28,7 +28,7 @@ const SIGN_IN_OPERATIONS: Record<SignInMethod, SignInOperation> = {
   apple: operation(SessionSignInAppleDocument, (r) => r.signInWithApple.session),
   facebook: operation(SessionSignInFacebookDocument, (r) => r.signInWithFacebook.session),
   /** ACC-103: the `restoreToken` from an `ACCOUNT_PENDING_DELETION` sign-in. */
-  restore: operation(SessionSignInRestoreDocument, (r) => r.restoreAccount),
+  restore: operation(SessionSignInRestoreDocument, (r) => r.restoreAccount.session),
 };
 
 /**

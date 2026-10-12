@@ -107,7 +107,9 @@ mutation SessionSignInFacebook($input: SignInWithFacebookInput!) {
 
 mutation SessionSignInRestore($input: RestoreAccountInput!) {
   restoreAccount(input: $input) {
-    ...SessionAuthPayload
+    session {
+      ...SessionAuthPayload
+    }
   }
 }
 

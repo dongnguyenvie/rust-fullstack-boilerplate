@@ -22,7 +22,7 @@ const { t, locale } = useI18n();
 const settingsError = useErrorMessage('settings');
 const { googleClientId, facebookAppId, appleServicesId, appleRedirectUri } = useConfiguredProviders();
 
-const identities = computed(() => props.state.account.value?.myIdentities ?? []);
+const identities = computed(() => props.state.account.value?.myIdentities.identities ?? []);
 const linked = (provider: AuthProvider) => identities.value.find((identity) => identity.provider === provider);
 const linkError = ref<string | null>(null);
 const message = computed(() => {

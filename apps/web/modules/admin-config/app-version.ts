@@ -1,4 +1,4 @@
-/** `major.minor.patch`, the only shape `updateAppConfig` accepts (APP-24). */
+/** `major.minor.patch`, the only shape `adminUpdateAppConfig` accepts (APP-24). */
 export const SEMVER_PATTERN = /^\d+\.\d+\.\d+$/;
 
 /** Negative when `a < b`, 0 when equal, positive when `a > b`. Both must match SEMVER_PATTERN. */

@@ -19,25 +19,33 @@ fragment PassportStatusFields on PassportStatus {
 
 query MyPassport {
   myPassport {
-    ...PassportStatusFields
+    passport {
+      ...PassportStatusFields
+    }
   }
 }
 
-query SearchPlaces($query: String!, $first: Int!) {
-  searchPlaces(query: $query, first: $first) {
-    ...PlaceFields
+query SearchPlaces($input: SearchPlacesInput!) {
+  searchPlaces(input: $input) {
+    places {
+      ...PlaceFields
+    }
   }
 }
 
 mutation SetPassportLocation($input: SetPassportLocationInput!) {
   setPassportLocation(input: $input) {
-    ...PassportStatusFields
+    passport {
+      ...PassportStatusFields
+    }
   }
 }
 
 mutation ClearPassport {
   clearPassport {
-    ...PassportStatusFields
+    passport {
+      ...PassportStatusFields
+    }
   }
 }
 
@@ -59,31 +67,41 @@ fragment OnboardingMe on Me {
 
 query OnboardingMe {
   me {
-    ...OnboardingMe
+    me {
+      ...OnboardingMe
+    }
   }
 }
 
 mutation UpdateOnboarding($input: UpdateOnboardingInput!) {
   updateOnboarding(input: $input) {
-    ...OnboardingMe
+    me {
+      ...OnboardingMe
+    }
   }
 }
 
 mutation ConfirmBirthday($input: ConfirmBirthdayInput!) {
   confirmBirthday(input: $input) {
-    ...OnboardingMe
+    me {
+      ...OnboardingMe
+    }
   }
 }
 
 mutation UpdateLocation($input: UpdateLocationInput!) {
   updateLocation(input: $input) {
-    ...OnboardingMe
+    me {
+      ...OnboardingMe
+    }
   }
 }
 
 mutation CompleteOnboarding {
   completeOnboarding {
-    ...OnboardingMe
+    me {
+      ...OnboardingMe
+    }
   }
 }
 
@@ -97,23 +115,29 @@ fragment ProfileMe on Me {
 
 mutation UpdateProfileBasics($input: UpdateOnboardingInput!) {
   updateOnboarding(input: $input) {
-    ...ProfileMe
+    me {
+      ...ProfileMe
+    }
   }
 }
 
 query AccountSettings {
   me {
-    id
-    email
-    phone
-    locale
+    me {
+      id
+      email
+      phone
+      locale
+    }
   }
   myIdentities {
-    id
-    provider
-    email
-    phone
-    createdAt
+    identities {
+      id
+      provider
+      email
+      phone
+      createdAt
+    }
   }
   mySessions {
     sessions {
@@ -129,82 +153,108 @@ query AccountSettings {
 
 mutation UpdateLocale($input: UpdateLocaleInput!) {
   updateLocale(input: $input) {
-    id
-    locale
+    me {
+      id
+      locale
+    }
   }
 }
 
 mutation RequestEmailChange($input: RequestEmailChangeInput!) {
   requestEmailChange(input: $input) {
-    expiresAt
-    resendAvailableAt
+    request {
+      expiresAt
+      resendAvailableAt
+    }
   }
 }
 
 mutation ConfirmEmailChange($input: ConfirmEmailChangeInput!) {
-  confirmEmailChange(input: $input)
+  confirmEmailChange(input: $input) {
+    email
+  }
 }
 
 mutation RequestPhoneChange($input: RequestPhoneChangeInput!) {
   requestPhoneChange(input: $input) {
-    expiresAt
-    resendAvailableAt
+    request {
+      expiresAt
+      resendAvailableAt
+    }
   }
 }
 
 mutation ConfirmPhoneChange($input: ConfirmPhoneChangeInput!) {
-  confirmPhoneChange(input: $input)
+  confirmPhoneChange(input: $input) {
+    phone
+  }
 }
 
 mutation LinkGoogleIdentity($input: LinkGoogleIdentityInput!) {
   linkGoogleIdentity(input: $input) {
-    id
+    identity {
+      id
+    }
   }
 }
 
 mutation LinkAppleIdentity($input: LinkAppleIdentityInput!) {
   linkAppleIdentity(input: $input) {
-    id
+    identity {
+      id
+    }
   }
 }
 
 mutation LinkFacebookIdentity($input: LinkFacebookIdentityInput!) {
   linkFacebookIdentity(input: $input) {
-    id
+    identity {
+      id
+    }
   }
 }
 
-mutation UnlinkIdentity($input: IdentityIdInput!) {
-  unlinkIdentity(input: $input)
+mutation UnlinkIdentity($input: UnlinkIdentityInput!) {
+  unlinkIdentity(input: $input) {
+    ok
+  }
 }
 
-mutation DeleteAccount($input: DeleteAccountInput) {
+mutation DeleteAccount($input: DeleteAccountInput!) {
   deleteAccount(input: $input) {
-    deletedAt
-    purgeAt
+    deletion {
+      deletedAt
+      purgeAt
+    }
   }
 }
 
 query MyDataExport {
   myDataExport {
-    id
-    status
-    requestedAt
-    readyAt
-    expiresAt
+    dataExport {
+      id
+      status
+      requestedAt
+      readyAt
+      expiresAt
+    }
   }
 }
 
 mutation RequestDataExport {
   requestDataExport {
-    id
-    status
-    requestedAt
-    readyAt
-    expiresAt
+    dataExport {
+      id
+      status
+      requestedAt
+      readyAt
+      expiresAt
+    }
   }
 }
 
-mutation DownloadDataExport($id: ID!) {
-  downloadDataExport(id: $id)
+mutation DownloadDataExport($input: DownloadDataExportInput!) {
+  downloadDataExport(input: $input) {
+    url
+  }
 }

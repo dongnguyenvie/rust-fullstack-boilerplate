@@ -26,7 +26,7 @@ export async function syncMemberStatus(me: Pick<MeFieldsFragment, 'status'>) {
 /** The one `me` document (ENG-230): onboarding, profile and settings all read the member through it. */
 export function useMe() {
   const [{ data, fetching, error }, refetch] = useQuery({ query: MeDocument, requestPolicy: 'cache-and-network' });
-  return { me: data?.me ?? null, fetching, error, refetch };
+  return { me: data?.me.me ?? null, fetching, error, refetch };
 }
 
 /** `me` with saved onboarding values and `onboarding.nextStep` (PRO-2). */
@@ -86,4 +86,4 @@ export const useUpdateLocation = () =>
 
 /** PRO-9: status becomes ACTIVE; the session snapshot follows so routing moves to the tabs. */
 export const useCompleteOnboarding = () =>
-  useMutationAction(CompleteOnboardingDocument, () => ({}), (data) => syncMemberStatus(data.completeOnboarding));
+  useMutationAction(CompleteOnboardingDocument, () => ({}), (data) => syncMemberStatus(data.completeOnboarding.me));

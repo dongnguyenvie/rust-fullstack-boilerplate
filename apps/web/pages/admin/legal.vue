@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Pencil } from 'lucide-vue-next';
-import { LegalDocumentType, LegalLocale } from '~/graphql';
+import { LegalDocumentType, Locale } from '~/graphql';
 import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
 import { useAdminFormat } from '~/modules/admin/admin-format';
 import {
@@ -30,9 +30,9 @@ const VERSION_PATTERN = /^[A-Za-z0-9._-]{1,32}$/;
 
 const today = () => new Date().toISOString().slice(0, 10);
 
-const draft = reactive<{ type: LegalDocumentType; locale: LegalLocale; version: string; content: string }>({
+const draft = reactive<{ type: LegalDocumentType; locale: Locale; version: string; content: string }>({
   type: LegalDocumentType.TERMS,
-  locale: LegalLocale.EN,
+  locale: Locale.EN,
   version: today(),
   content: '',
 });
@@ -42,9 +42,9 @@ const canPublish = computed(() => !versionInvalid.value && draft.content.trim().
 const triggersReconsent = computed(() => RECONSENT_TYPES.includes(draft.type));
 const existing = computed(() => current(draft.type, draft.locale));
 /** Both languages go out under one version (APP-8): suggest the other locale's newest. */
-const otherLocaleVersion = computed(() => current(draft.type, draft.locale === LegalLocale.EN ? LegalLocale.VI : LegalLocale.EN)?.version);
+const otherLocaleVersion = computed(() => current(draft.type, draft.locale === Locale.EN ? Locale.VI : Locale.EN)?.version);
 
-function edit(type: LegalDocumentType, locale: LegalLocale) {
+function edit(type: LegalDocumentType, locale: Locale) {
   draft.type = type;
   draft.locale = locale;
   draft.content = current(type, locale)?.content ?? '';

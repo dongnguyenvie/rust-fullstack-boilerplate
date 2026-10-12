@@ -30,7 +30,7 @@ async function loadAll() {
 onMounted(loadAll);
 
 const failed = computed(() => discovery.loadFailed.value || account.loadFailed.value);
-const hasEmailIdentity = computed(() => !!account.account.value?.myIdentities.some((i) => i.provider === 'EMAIL'));
+const hasEmailIdentity = computed(() => !!account.account.value?.myIdentities.identities.some((i) => i.provider === 'EMAIL'));
 
 async function onEmailChanged() {
   pushAlert(t('settings.email.changed'), { status: 'success' });
@@ -152,7 +152,7 @@ async function signOutEverywhere() {
             <section class="flex items-center justify-between gap-3">
               <div class="min-w-0">
                 <p class="text-sm font-medium">{{ $t('settings.email.title') }}</p>
-                <p class="truncate text-sm text-muted-foreground">{{ account.account.value.me.email ?? '—' }}</p>
+                <p class="truncate text-sm text-muted-foreground">{{ account.account.value.me.me.email ?? '—' }}</p>
               </div>
               <Button variant="outline" size="sm" class="rounded-full" @click="emailOpen = true">
                 {{ hasEmailIdentity ? $t('settings.email.change') : $t('settings.methods.addEmail') }}
@@ -162,10 +162,10 @@ async function signOutEverywhere() {
             <section class="flex items-center justify-between gap-3">
               <div class="min-w-0">
                 <p class="text-sm font-medium">{{ $t('settings.phone.title') }}</p>
-                <p class="truncate text-sm text-muted-foreground">{{ account.account.value.me.phone ?? '—' }}</p>
+                <p class="truncate text-sm text-muted-foreground">{{ account.account.value.me.me.phone ?? '—' }}</p>
               </div>
               <Button variant="outline" size="sm" class="rounded-full" @click="phoneOpen = true">
-                {{ account.account.value.me.phone ? $t('settings.phone.change') : $t('settings.methods.addPhone') }}
+                {{ account.account.value.me.me.phone ? $t('settings.phone.change') : $t('settings.methods.addPhone') }}
               </Button>
             </section>
 
@@ -247,11 +247,11 @@ async function signOutEverywhere() {
       </div>
     </div>
 
-    <SettingsPhoneChangeDialog v-model:open="phoneOpen" :has-phone="!!account.account.value?.me.phone" @changed="onPhoneChanged" />
+    <SettingsPhoneChangeDialog v-model:open="phoneOpen" :has-phone="!!account.account.value?.me.me.phone" @changed="onPhoneChanged" />
 
     <SettingsEmailChangeDialog
       v-model:open="emailOpen"
-      :current-email="account.account.value?.me.email ?? null"
+      :current-email="account.account.value?.me.me.email ?? null"
       :has-email-identity="hasEmailIdentity"
       @changed="onEmailChanged"
     />

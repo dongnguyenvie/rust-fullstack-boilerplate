@@ -56,7 +56,7 @@ async function sendCode() {
     errorCode.value = error ? operationFailure(error).code : 'UNKNOWN';
     return;
   }
-  resendAt.value = data.requestPhoneChange.resendAvailableAt;
+  resendAt.value = data.requestPhoneChange.request.resendAvailableAt;
   digits.value = [];
   step.value = 'code';
 }

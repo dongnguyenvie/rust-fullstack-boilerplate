@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { UpdateAppConfigInput } from '~/graphql';
+import type { AdminUpdateAppConfigInput } from '~/graphql';
 import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
 import { useAdminFormat } from '~/modules/admin/admin-format';
 import { raisesMinimum, SEMVER_PATTERN } from '~/modules/admin-config/app-version';
@@ -84,7 +84,7 @@ const invalid = computed(() =>
   ),
 );
 
-function input(): UpdateAppConfigInput {
+function input(): AdminUpdateAppConfigInput {
   return {
     minVersionIos: blank(form.minVersionIos),
     minVersionAndroid: blank(form.minVersionAndroid),
@@ -100,7 +100,7 @@ function input(): UpdateAppConfigInput {
 }
 
 /** What the confirm step spells out (ADM-30); empty when the save needs no confirmation. */
-function effects(next: UpdateAppConfigInput): string[] {
+function effects(next: AdminUpdateAppConfigInput): string[] {
   const before = config.value;
   const lines: string[] = [];
   if (next.maintenanceEnabled && !before?.maintenance.enabled) lines.push(t('admin.config.confirm.maintenance'));

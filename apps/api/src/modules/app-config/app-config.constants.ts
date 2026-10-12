@@ -1,11 +1,9 @@
 import { Locale } from '@repo/core';
-import { registerEnumAlias } from '@modules/@shared/enums/register-enum-alias';
 
-/** `Locale` under its published GraphQL name (ENG-104). */
-export const LegalLocale = registerEnumAlias(Locale, 'LegalLocale', 'Language of a legal document');
-export type LegalLocale = Locale;
+export const DEFAULT_LEGAL_LOCALE = Locale.EN;
 
-export const DEFAULT_LEGAL_LOCALE = LegalLocale.EN;
+/** `major.minor.patch`; builds are ignored when comparing (APP-24). */
+export const SEMVER_PATTERN = /^\d+\.\d+\.\d+$/;
 
 /** Version reported (and accepted) while no Terms / Privacy has been published yet. */
 export const UNPUBLISHED_LEGAL_VERSION = '1';
