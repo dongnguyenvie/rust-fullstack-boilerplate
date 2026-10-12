@@ -95,7 +95,7 @@ export class PublicProfile {
 
 /** PRO-50..53. `showGenders` is the member's `interestedIn` (PRO-52). */
 @ObjectType()
-export class DiscoverySettingsOutput {
+export class DiscoverySettings {
   @Field(() => Int) maxDistanceKm: number;
   @Field(() => Int) ageMin: number;
   /** 80 means "80 and over". */

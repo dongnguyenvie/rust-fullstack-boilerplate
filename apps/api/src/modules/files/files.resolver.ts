@@ -1,13 +1,11 @@
-import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
+import { Args, Mutation, Resolver } from '@nestjs/graphql';
 import type { StaffPrincipal } from '@core/auth/principals';
 import { CurrentUser } from '@core/decorators/current-user.decorator';
 import { PoliciesGuard } from '@core/guards/policies.guard';
-import {
-  CreatePresignedUploadInput,
-  FileDataOutput,
-  FileIdInput,
-  PresignedUploadDataOutput,
-} from './files.dto';
+import { CreatePresignedUploadInput } from './files.dto';
+import { ConfirmFileUploadInput } from './dtos/confirm-file-upload.input';
+import { ConfirmFileUploadOutput } from './dtos/confirm-file-upload.output';
+import { CreatePresignedUploadOutput } from './dtos/create-presigned-upload.output';
 import { FilesService } from './files.service';
 
 @Resolver()
@@ -15,35 +13,20 @@ export class FilesResolver {
   constructor(private readonly files: FilesService) {}
 
   @PoliciesGuard()
-  @Mutation(() => PresignedUploadDataOutput)
+  @Mutation(() => CreatePresignedUploadOutput)
   async createPresignedUpload(
     @CurrentUser() user: StaffPrincipal,
     @Args('input') input: CreatePresignedUploadInput,
-  ) {
-    return {
-      data: await this.files.createPresignedUpload(input, user.id),
-    };
+  ): Promise<CreatePresignedUploadOutput> {
+    return { upload: await this.files.createPresignedUpload(input, user.id) };
   }
 
   @PoliciesGuard()
-  @Mutation(() => FileDataOutput)
-  async confirmFileUpload(@CurrentUser() user: StaffPrincipal, @Args('input') input: FileIdInput) {
-    return {
-      data: await this.files.confirmUpload(input.id, user.id),
-    };
-  }
-
-  @PoliciesGuard()
-  @Query(() => FileDataOutput)
-  async getFile(@CurrentUser() user: StaffPrincipal, @Args('input') input: FileIdInput) {
-    return {
-      data: await this.files.getFile(input.id, user.id),
-    };
-  }
-
-  @PoliciesGuard()
-  @Mutation(() => Boolean)
-  async deleteFile(@CurrentUser() user: StaffPrincipal, @Args('input') input: FileIdInput) {
-    return this.files.deleteFile(input.id, user.id);
+  @Mutation(() => ConfirmFileUploadOutput)
+  async confirmFileUpload(
+    @CurrentUser() user: StaffPrincipal,
+    @Args('input') input: ConfirmFileUploadInput,
+  ): Promise<ConfirmFileUploadOutput> {
+    return { file: await this.files.confirmUpload(input.id, user.id) };
   }
 }

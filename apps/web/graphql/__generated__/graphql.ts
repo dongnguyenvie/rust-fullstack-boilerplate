@@ -624,6 +624,14 @@ export type BanEntryPage = {
   pageInfo: PageInfo;
 };
 
+export type BlockUserInput = {
+  userId: Scalars['ID']['input'];
+};
+
+export type BlockUserOutput = {
+  ok: Scalars['Boolean']['output'];
+};
+
 export type BoostRun = {
   endsAt: Scalars['DateTime']['output'];
   id: Scalars['ID']['output'];
@@ -811,6 +819,14 @@ export type ConfirmEmailChangeInput = {
   code: Scalars['String']['input'];
 };
 
+export type ConfirmFileUploadInput = {
+  id: Scalars['String']['input'];
+};
+
+export type ConfirmFileUploadOutput = {
+  file: File;
+};
+
 export type ConfirmPhoneChangeInput = {
   code: Scalars['String']['input'];
 };
@@ -822,6 +838,10 @@ export type ConfirmPhotoUploadInput = {
   width: Scalars['Int']['input'];
 };
 
+export type ConfirmPhotoUploadOutput = {
+  photo: Photo;
+};
+
 export type ConfirmVideoUploadInput = {
   durationMs: Scalars['Int']['input'];
   height: Scalars['Int']['input'];
@@ -829,12 +849,16 @@ export type ConfirmVideoUploadInput = {
   width: Scalars['Int']['input'];
 };
 
+export type ConfirmVideoUploadOutput = {
+  video: ProfileVideo;
+};
+
 export type ConnectSpotifyInput = {
   client: OAuthClient;
 };
 
-export type ConnectedAccountsOutput = {
-  spotify?: Maybe<MySpotify>;
+export type ConnectSpotifyOutput = {
+  url: Scalars['String']['output'];
 };
 
 export type ConsentInput = {
@@ -854,7 +878,7 @@ export type ConsumableProduct = {
   quantity: Scalars['Int']['output'];
 };
 
-export type ContactBlockConfig = {
+export type ContactBlockConfigOutput = {
   maxHashes: Scalars['Int']['output'];
   pepper: Scalars['String']['output'];
   pepperVersion: Scalars['String']['output'];
@@ -864,6 +888,10 @@ export type ContactBlockSummary = {
   count: Scalars['Int']['output'];
   pepperVersion?: Maybe<Scalars['String']['output']>;
   syncedAt?: Maybe<Scalars['DateTime']['output']>;
+};
+
+export type ContactBlocksOutput = {
+  summary: ContactBlockSummary;
 };
 
 export type ContactChangeRequest = {
@@ -942,6 +970,10 @@ export type CreatePhotoUploadInput = {
   sizeBytes: Scalars['Int']['input'];
 };
 
+export type CreatePhotoUploadOutput = {
+  upload: MediaUpload;
+};
+
 export type CreatePresignedUploadInput = {
   contentType: Scalars['String']['input'];
   expiresIn?: InputMaybe<Scalars['Int']['input']>;
@@ -950,6 +982,10 @@ export type CreatePresignedUploadInput = {
   filename: Scalars['String']['input'];
   folder?: InputMaybe<Scalars['String']['input']>;
   isPublic?: Scalars['Boolean']['input'];
+};
+
+export type CreatePresignedUploadOutput = {
+  upload: PresignedUpload;
 };
 
 export type CreatePromoCodeInput = {
@@ -971,6 +1007,10 @@ export type CreateVideoUploadInput = {
   contentType: Scalars['String']['input'];
   durationMs: Scalars['Int']['input'];
   sizeBytes: Scalars['Int']['input'];
+};
+
+export type CreateVideoUploadOutput = {
+  upload: MediaUpload;
 };
 
 export type DataExport = {
@@ -1042,6 +1082,18 @@ export type DeleteAccountInput = {
   reason?: InputMaybe<Scalars['String']['input']>;
 };
 
+export type DeletePhotoInput = {
+  id: Scalars['ID']['input'];
+};
+
+export type DeletePhotoOutput = {
+  ok: Scalars['Boolean']['output'];
+};
+
+export type DeleteVideoOutput = {
+  ok: Scalars['Boolean']['output'];
+};
+
 export type DeviceInput = {
   appVersion?: InputMaybe<Scalars['String']['input']>;
   deviceId: Scalars['String']['input'];
@@ -1067,6 +1119,10 @@ export enum Diet {
   VEGETARIAN = 'VEGETARIAN'
 }
 
+export type DisconnectSpotifyOutput = {
+  ok: Scalars['Boolean']['output'];
+};
+
 export type DiscoveryDeck = {
   cards: Array<DeckCard>;
   exhausted: Scalars['Boolean']['output'];
@@ -1075,7 +1131,7 @@ export type DiscoveryDeck = {
   widened?: Maybe<DeckWidened>;
 };
 
-export type DiscoverySettingsOutput = {
+export type DiscoverySettings = {
   ageMax: Scalars['Int']['output'];
   ageMin: Scalars['Int']['output'];
   maxDistanceKm: Scalars['Int']['output'];
@@ -1388,7 +1444,9 @@ export type Me = {
 };
 
 export type MediaUpload = {
-  data: PhotoUploadOutput;
+  expiresAt: Scalars['DateTime']['output'];
+  uploadId: Scalars['ID']['output'];
+  uploadUrl: Scalars['String']['output'];
 };
 
 export enum MemberConsentSource {
@@ -1567,34 +1625,33 @@ export type Mutation = {
   adminVerifyTotp: AdminVerifyTotpOutput;
   answerCall: AnswerCallOutput;
   applyInviteCode: MyInvite;
-  blockUser: Scalars['Boolean']['output'];
+  blockUser: BlockUserOutput;
   claimQueueItem: QueueClaim;
   clearPassport: PassportStatus;
   closeSupportRequest: SupportRequest;
   completeOnboarding: Me;
   confirmBirthday: Me;
   confirmEmailChange: Scalars['String']['output'];
-  confirmFileUpload: FileDataOutput;
+  confirmFileUpload: ConfirmFileUploadOutput;
   confirmPhoneChange: Scalars['String']['output'];
-  confirmPhotoUpload: PhotoDataOutput;
+  confirmPhotoUpload: ConfirmPhotoUploadOutput;
   confirmSupportScreenshotUpload: FileDataOutput;
-  confirmVideoUpload: ProfileVideoDataOutput;
-  connectSpotify: SpotifyConnectOutput;
+  confirmVideoUpload: ConfirmVideoUploadOutput;
+  connectSpotify: ConnectSpotifyOutput;
   createChatPhotoUpload: CreateChatPhotoUploadOutput;
   createChatVoiceUpload: CreateChatVoiceUploadOutput;
-  createPhotoUpload: MediaUpload;
-  createPresignedUpload: PresignedUploadDataOutput;
+  createPhotoUpload: CreatePhotoUploadOutput;
+  createPresignedUpload: CreatePresignedUploadOutput;
   createPromoCode: PromoCode;
   createSupportScreenshotUpload: PresignedUploadDataOutput;
   createVerificationUpload: VerificationUpload;
-  createVideoUpload: MediaUpload;
+  createVideoUpload: CreateVideoUploadOutput;
   decideBanAppeal: AppealQueueItem;
   declineCall: DeclineCallOutput;
   deleteAccount: AccountDeletion;
-  deleteFile: Scalars['Boolean']['output'];
-  deletePhoto: Scalars['Boolean']['output'];
-  deleteVideo: Scalars['Boolean']['output'];
-  disconnectSpotify: Scalars['Boolean']['output'];
+  deletePhoto: DeletePhotoOutput;
+  deleteVideo: DeleteVideoOutput;
+  disconnectSpotify: DisconnectSpotifyOutput;
   dismissBoostSummary: BoostStatus;
   dismissFlag: FlagQueueItem;
   downloadDataExport: Scalars['String']['output'];
@@ -1608,16 +1665,16 @@ export type Mutation = {
   markConversationRead: MarkConversationReadOutput;
   markMatchSeen: Scalars['Boolean']['output'];
   moderateUser: ModerationAction;
-  pauseProfile: MyProfile;
+  pauseProfile: PauseProfileOutput;
   publishLegalDocument: LegalDocument;
   redeemPromoCode: MySubscription;
   refreshSession: RefreshSessionOutput;
   registerPushToken: Scalars['Boolean']['output'];
   releaseQueueItem: Scalars['Boolean']['output'];
-  removeAllContactBlocks: Scalars['Boolean']['output'];
+  removeAllContactBlocks: RemoveAllContactBlocksOutput;
   removeBanEntry: Scalars['Boolean']['output'];
-  reorderPhotos: PhotoListOutput;
-  reportUser: Scalars['Boolean']['output'];
+  reorderPhotos: ReorderPhotosOutput;
+  reportUser: ReportUserOutput;
   requestDataExport: DataExport;
   requestEmailChange: ContactChangeRequest;
   requestEmailOtp: RequestEmailOtpOutput;
@@ -1626,7 +1683,7 @@ export type Mutation = {
   resolveReport: ReportQueueItem;
   restoreAccount: AuthPayload;
   restorePurchases: MySubscription;
-  resumeProfile: MyProfile;
+  resumeProfile: ResumeProfileOutput;
   reviewPhoto: PhotoQueueItem;
   reviewVerification: VerificationQueueItem;
   revokeSession: RevokeSessionOutput;
@@ -1635,7 +1692,7 @@ export type Mutation = {
   setMarketingEmailOptIn: MarketingEmailConsent;
   setPassportLocation: PassportStatus;
   setPromoCodeActive: PromoCode;
-  setSpotifyAnthem: MySpotify;
+  setSpotifyAnthem: SetSpotifyAnthemOutput;
   setTyping: SetTypingOutput;
   setVideoCalls: SetVideoCallsOutput;
   signInWithApple: SignInWithAppleOutput;
@@ -1649,19 +1706,19 @@ export type Mutation = {
   submitSupportRequest: SupportRequest;
   submitVerification: MyVerification;
   swipe: SwipeResult;
-  syncContactBlocks: ContactBlockSummary;
+  syncContactBlocks: SyncContactBlocksOutput;
   unlinkIdentity: Scalars['Boolean']['output'];
   unmatch: Scalars['Boolean']['output'];
   unregisterPushToken: Scalars['Boolean']['output'];
   unsendMessage: UnsendMessageOutput;
   unsubscribeMarketingEmail: Scalars['Boolean']['output'];
   updateAppConfig: AppConfigOutput;
-  updateDiscoverySettings: DiscoverySettingsOutput;
+  updateDiscoverySettings: UpdateDiscoverySettingsOutput;
   updateLocale: Me;
   updateLocation: Me;
   updateNotificationPreferences: NotificationPreferences;
   updateOnboarding: Me;
-  updateProfile: MyProfile;
+  updateProfile: UpdateProfileOutput;
   verifyAppStoreConsumable: Balances;
   verifyAppStorePurchase: MySubscription;
   verifyEmailOtp: VerifyEmailOtpOutput;
@@ -1780,7 +1837,7 @@ export type MutationApplyInviteCodeArgs = {
 
 
 export type MutationBlockUserArgs = {
-  userId: Scalars['ID']['input'];
+  input: BlockUserInput;
 };
 
 
@@ -1806,7 +1863,7 @@ export type MutationConfirmEmailChangeArgs = {
 
 
 export type MutationConfirmFileUploadArgs = {
-  input: FileIdInput;
+  input: ConfirmFileUploadInput;
 };
 
 
@@ -1890,13 +1947,8 @@ export type MutationDeleteAccountArgs = {
 };
 
 
-export type MutationDeleteFileArgs = {
-  input: FileIdInput;
-};
-
-
 export type MutationDeletePhotoArgs = {
-  input: PhotoIdInput;
+  input: DeletePhotoInput;
 };
 
 
@@ -2232,6 +2284,14 @@ export type MutationVerifyPlayPurchaseArgs = {
   purchaseToken: Scalars['String']['input'];
 };
 
+export type MyConnectedAccountsOutput = {
+  spotify?: Maybe<MySpotify>;
+};
+
+export type MyDiscoverySettingsOutput = {
+  settings: DiscoverySettings;
+};
+
 export type MyInvite = {
   canApplyCode: Scalars['Boolean']['output'];
   code: Scalars['String']['output'];
@@ -2241,6 +2301,10 @@ export type MyInvite = {
   pendingCount: Scalars['Int']['output'];
   rewardDays: Scalars['Int']['output'];
   rewardedCount: Scalars['Int']['output'];
+};
+
+export type MyPhotosOutput = {
+  photos: Array<Photo>;
 };
 
 export type MyProfile = {
@@ -2268,6 +2332,10 @@ export type MyProfile = {
   smoking?: Maybe<Smoking>;
   workout?: Maybe<Workout>;
   zodiac?: Maybe<Zodiac>;
+};
+
+export type MyProfileOutput = {
+  profile: MyProfile;
 };
 
 export type MySessionsOutput = {
@@ -2301,7 +2369,7 @@ export type MyVerification = {
 };
 
 export type MyVideoOutput = {
-  data?: Maybe<ProfileVideo>;
+  video?: Maybe<ProfileVideo>;
 };
 
 export type NotificationPreferences = {
@@ -2352,6 +2420,10 @@ export type PassportStatus = {
   setAt?: Maybe<Scalars['DateTime']['output']>;
 };
 
+export type PauseProfileOutput = {
+  profile: MyProfile;
+};
+
 /** Lifestyle: pets (PRO-80) */
 export enum Pets {
   ALLERGIC = 'ALLERGIC',
@@ -2386,28 +2458,16 @@ export type Photo = {
   width: Scalars['Int']['output'];
 };
 
-export type PhotoDataOutput = {
-  data: Photo;
-};
-
 /** Moderator decision on a queued photo */
 export enum PhotoDecision {
   APPROVE = 'APPROVE',
   REJECT = 'REJECT'
 }
 
-export type PhotoIdInput = {
-  id: Scalars['ID']['input'];
-};
-
 export type PhotoLabel = {
   confidence: Scalars['Float']['output'];
   name: Scalars['String']['output'];
   parent: Scalars['String']['output'];
-};
-
-export type PhotoListOutput = {
-  data: Array<Photo>;
 };
 
 /** Moderation status of a profile photo */
@@ -2459,12 +2519,6 @@ export enum PhotoReviewStatus {
   SCREENING = 'SCREENING'
 }
 
-export type PhotoUploadOutput = {
-  expiresAt: Scalars['DateTime']['output'];
-  uploadId: Scalars['ID']['output'];
-  uploadUrl: Scalars['String']['output'];
-};
-
 export type Place = {
   countryCode: Scalars['String']['output'];
   countryName: Scalars['String']['output'];
@@ -2472,15 +2526,23 @@ export type Place = {
   name: Scalars['String']['output'];
 };
 
-export type PresignedUploadDataOutput = {
-  data: PresignedUploadOutput;
-};
-
-export type PresignedUploadOutput = {
+export type PresignedUpload = {
   expiresAt: Scalars['DateTime']['output'];
   expiresIn: Scalars['Int']['output'];
   file: File;
   uploadUrl: Scalars['String']['output'];
+};
+
+export type PresignedUploadDataOutput = {
+  data: PresignedUpload;
+};
+
+export type ProfileInput = {
+  userId: Scalars['ID']['input'];
+};
+
+export type ProfileOutput = {
+  profile: PublicProfile;
 };
 
 export type ProfilePromptAnswer = {
@@ -2504,10 +2566,6 @@ export type ProfileVideo = {
   sizeBytes: Scalars['Int']['output'];
   url: Scalars['String']['output'];
   width: Scalars['Int']['output'];
-};
-
-export type ProfileVideoDataOutput = {
-  data: ProfileVideo;
 };
 
 export type PromoCode = {
@@ -2582,14 +2640,13 @@ export type Query = {
   appealQueue: AppealQueuePage;
   banList: BanEntryPage;
   consumableProducts: Array<ConsumableProduct>;
-  contactBlockConfig: ContactBlockConfig;
-  contactBlocks: ContactBlockSummary;
+  contactBlockConfig: ContactBlockConfigOutput;
+  contactBlocks: ContactBlocksOutput;
   conversation: ConversationOutput;
   conversations: ConversationsOutput;
   discoveryDeck: DiscoveryDeck;
   exploreDeck: DiscoveryDeck;
   flagQueue: FlagQueuePage;
-  getFile: FileDataOutput;
   /** GraphQL health check */
   gqlHealth: Scalars['String']['output'];
   icebreakers: IcebreakersOutput;
@@ -2606,15 +2663,15 @@ export type Query = {
   myBalances: Balances;
   myBoost: BoostStatus;
   myCardPreview: DeckCard;
-  myConnectedAccounts: ConnectedAccountsOutput;
+  myConnectedAccounts: MyConnectedAccountsOutput;
   myDataExport?: Maybe<DataExport>;
-  myDiscoverySettings: DiscoverySettingsOutput;
+  myDiscoverySettings: MyDiscoverySettingsOutput;
   myIdentities: Array<MemberIdentity>;
   myInvite: MyInvite;
   myModerationNotices: Array<ModerationNotice>;
   myPassport: PassportStatus;
-  myPhotos: PhotoListOutput;
-  myProfile: MyProfile;
+  myPhotos: MyPhotosOutput;
+  myProfile: MyProfileOutput;
   mySessions: MySessionsOutput;
   mySubscription: MySubscription;
   myVerification: MyVerification;
@@ -2622,15 +2679,15 @@ export type Query = {
   notificationPreferences: NotificationPreferences;
   phoneCountries: PhoneCountriesOutput;
   photoQueue: PhotoQueuePage;
-  profile: PublicProfile;
+  profile: ProfileOutput;
   report: ReportDetail;
   reportQueue: ReportQueuePage;
-  reportableContacts: Array<ReportableContact>;
+  reportableContacts: ReportableContactsOutput;
   searchGifs: SearchGifsOutput;
   searchPlaces: Array<Place>;
-  searchSpotifyTracks: Array<SpotifyTrack>;
+  searchSpotifyTracks: SearchSpotifyTracksOutput;
   sentLikes: SentLikesOutput;
-  spotifyTopTracks: Array<SpotifyTrack>;
+  spotifyTopTracks: SpotifyTopTracksOutput;
   subscriptionProducts: Array<SubscriptionProduct>;
   supportRequests: SupportRequestConnection;
   swipeLimits: SwipeLimits;
@@ -2733,11 +2790,6 @@ export type QueryFlagQueueArgs = {
 };
 
 
-export type QueryGetFileArgs = {
-  input: FileIdInput;
-};
-
-
 export type QueryIcebreakersArgs = {
   input: IcebreakersInput;
 };
@@ -2783,7 +2835,7 @@ export type QueryPhotoQueueArgs = {
 
 
 export type QueryProfileArgs = {
-  userId: Scalars['ID']['input'];
+  input: ProfileInput;
 };
 
 
@@ -2878,6 +2930,10 @@ export enum Religion {
   SPIRITUAL = 'SPIRITUAL'
 }
 
+export type RemoveAllContactBlocksOutput = {
+  ok: Scalars['Boolean']['output'];
+};
+
 export type RemoveBanEntryInput = {
   id: Scalars['ID']['input'];
   note: Scalars['String']['input'];
@@ -2885,6 +2941,10 @@ export type RemoveBanEntryInput = {
 
 export type ReorderPhotosInput = {
   photoIds: Array<Scalars['ID']['input']>;
+};
+
+export type ReorderPhotosOutput = {
+  photos: Array<Photo>;
 };
 
 /** Where a report was filed from (SAF-9) */
@@ -3008,6 +3068,10 @@ export type ReportUserInput = {
   userId: Scalars['ID']['input'];
 };
 
+export type ReportUserOutput = {
+  ok: Scalars['Boolean']['output'];
+};
+
 export type ReportableContact = {
   endedAt: Scalars['DateTime']['output'];
   firstName?: Maybe<Scalars['String']['output']>;
@@ -3015,6 +3079,10 @@ export type ReportableContact = {
   matchedAt: Scalars['DateTime']['output'];
   photo?: Maybe<Photo>;
   userId: Scalars['ID']['output'];
+};
+
+export type ReportableContactsOutput = {
+  contacts: Array<ReportableContact>;
 };
 
 export type RequestEmailChangeInput = {
@@ -3064,6 +3132,10 @@ export type RestorePurchasesInput = {
   purchaseTokens?: InputMaybe<Array<Scalars['String']['input']>>;
   signedTransactions?: InputMaybe<Array<Scalars['String']['input']>>;
   store: SubscriptionStore;
+};
+
+export type ResumeProfileOutput = {
+  profile: MyProfile;
 };
 
 export type ReviewPhotoInput = {
@@ -3120,6 +3192,10 @@ export type SearchSpotifyTracksInput = {
   query: Scalars['String']['input'];
 };
 
+export type SearchSpotifyTracksOutput = {
+  tracks: Array<SpotifyTrack>;
+};
+
 export type SendMessageInput = {
   clientMessageId: Scalars['String']['input'];
   confirmed?: InputMaybe<Scalars['Boolean']['input']>;
@@ -3155,6 +3231,10 @@ export type SetPassportLocationInput = {
 
 export type SetSpotifyAnthemInput = {
   trackId?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type SetSpotifyAnthemOutput = {
+  spotify: MySpotify;
 };
 
 export type SetTypingInput = {
@@ -3233,8 +3313,8 @@ export type SpotifyArtist = {
   spotifyUrl: Scalars['String']['output'];
 };
 
-export type SpotifyConnectOutput = {
-  url: Scalars['String']['output'];
+export type SpotifyTopTracksOutput = {
+  tracks: Array<SpotifyTrack>;
 };
 
 export type SpotifyTrack = {
@@ -3413,6 +3493,10 @@ export type SyncContactBlocksInput = {
   pepperVersion: Scalars['String']['input'];
 };
 
+export type SyncContactBlocksOutput = {
+  summary: ContactBlockSummary;
+};
+
 export type TopPicks = {
   cards: Array<DeckCard>;
   locked: Array<LikePreview>;
@@ -3476,6 +3560,10 @@ export type UpdateDiscoverySettingsInput = {
   widenWhenEmpty?: InputMaybe<Scalars['Boolean']['input']>;
 };
 
+export type UpdateDiscoverySettingsOutput = {
+  settings: DiscoverySettings;
+};
+
 export type UpdateLocaleInput = {
   locale: Locale;
 };
@@ -3520,6 +3608,10 @@ export type UpdateProfileInput = {
   smoking?: InputMaybe<Smoking>;
   workout?: InputMaybe<Workout>;
   zodiac?: InputMaybe<Zodiac>;
+};
+
+export type UpdateProfileOutput = {
+  profile: MyProfile;
 };
 
 /** Automatic safety flag on a member (moderation.md Flags) */
@@ -4475,66 +4567,66 @@ export type MyPhotoFragment = { id: string, url: string, position: number, width
 export type MyPhotosQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type MyPhotosQuery = { myPhotos: { data: Array<{ id: string, url: string, position: number, width: number, height: number, moderationStatus: PhotoModerationStatus, rejectionReason?: string | null }> } };
+export type MyPhotosQuery = { myPhotos: { photos: Array<{ id: string, url: string, position: number, width: number, height: number, moderationStatus: PhotoModerationStatus, rejectionReason?: string | null }> } };
 
 export type CreatePhotoUploadMutationVariables = Exact<{
   input: CreatePhotoUploadInput;
 }>;
 
 
-export type CreatePhotoUploadMutation = { createPhotoUpload: { data: { uploadId: string, uploadUrl: string, expiresAt: string } } };
+export type CreatePhotoUploadMutation = { createPhotoUpload: { upload: { uploadId: string, uploadUrl: string, expiresAt: string } } };
 
 export type ConfirmPhotoUploadMutationVariables = Exact<{
   input: ConfirmPhotoUploadInput;
 }>;
 
 
-export type ConfirmPhotoUploadMutation = { confirmPhotoUpload: { data: { id: string, url: string, position: number, width: number, height: number, moderationStatus: PhotoModerationStatus, rejectionReason?: string | null } } };
+export type ConfirmPhotoUploadMutation = { confirmPhotoUpload: { photo: { id: string, url: string, position: number, width: number, height: number, moderationStatus: PhotoModerationStatus, rejectionReason?: string | null } } };
 
 export type DeletePhotoMutationVariables = Exact<{
-  input: PhotoIdInput;
+  input: DeletePhotoInput;
 }>;
 
 
-export type DeletePhotoMutation = { deletePhoto: boolean };
+export type DeletePhotoMutation = { deletePhoto: { ok: boolean } };
 
 export type ReorderPhotosMutationVariables = Exact<{
   input: ReorderPhotosInput;
 }>;
 
 
-export type ReorderPhotosMutation = { reorderPhotos: { data: Array<{ id: string, url: string, position: number, width: number, height: number, moderationStatus: PhotoModerationStatus, rejectionReason?: string | null }> } };
+export type ReorderPhotosMutation = { reorderPhotos: { photos: Array<{ id: string, url: string, position: number, width: number, height: number, moderationStatus: PhotoModerationStatus, rejectionReason?: string | null }> } };
 
 export type MyVideoFieldsFragment = { id: string, url: string, durationMs: number, width: number, height: number, contentType: string, sizeBytes: number, moderationStatus: PhotoModerationStatus, rejectionReason?: string | null, createdAt: string };
 
 export type MyVideoQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type MyVideoQuery = { myVideo: { data?: { id: string, url: string, durationMs: number, width: number, height: number, contentType: string, sizeBytes: number, moderationStatus: PhotoModerationStatus, rejectionReason?: string | null, createdAt: string } | null } };
+export type MyVideoQuery = { myVideo: { video?: { id: string, url: string, durationMs: number, width: number, height: number, contentType: string, sizeBytes: number, moderationStatus: PhotoModerationStatus, rejectionReason?: string | null, createdAt: string } | null } };
 
 export type CreateVideoUploadMutationVariables = Exact<{
   input: CreateVideoUploadInput;
 }>;
 
 
-export type CreateVideoUploadMutation = { createVideoUpload: { data: { uploadId: string, uploadUrl: string, expiresAt: string } } };
+export type CreateVideoUploadMutation = { createVideoUpload: { upload: { uploadId: string, uploadUrl: string, expiresAt: string } } };
 
 export type ConfirmVideoUploadMutationVariables = Exact<{
   input: ConfirmVideoUploadInput;
 }>;
 
 
-export type ConfirmVideoUploadMutation = { confirmVideoUpload: { data: { id: string, url: string, durationMs: number, width: number, height: number, contentType: string, sizeBytes: number, moderationStatus: PhotoModerationStatus, rejectionReason?: string | null, createdAt: string } } };
+export type ConfirmVideoUploadMutation = { confirmVideoUpload: { video: { id: string, url: string, durationMs: number, width: number, height: number, contentType: string, sizeBytes: number, moderationStatus: PhotoModerationStatus, rejectionReason?: string | null, createdAt: string } } };
 
 export type DeleteVideoMutationVariables = Exact<{ [key: string]: never; }>;
 
 
-export type DeleteVideoMutation = { deleteVideo: boolean };
+export type DeleteVideoMutation = { deleteVideo: { ok: boolean } };
 
 export type MyInterestsQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type MyInterestsQuery = { myProfile: { interests: Array<string> } };
+export type MyInterestsQuery = { myProfile: { profile: { interests: Array<string> } } };
 
 export type MatchProfileFieldsFragment = { userId: string, firstName?: string | null, age?: number | null, distanceKm?: number | null, gender?: Gender | null, bio?: string | null, interests: Array<string>, jobTitle?: string | null, company?: string | null, school?: string | null, heightCm?: number | null, lookingFor?: LookingFor | null, smoking?: Smoking | null, drinking?: Drinking | null, workout?: Workout | null, pets?: Pets | null, diet?: Diet | null, zodiac?: Zodiac | null, religion?: Religion | null, recentlyActive: boolean, verified: boolean, passportPlace?: { id: string, name: string, countryName: string } | null, photos: Array<{ id: string, url: string }>, prompts: Array<{ key: string, answer: string }>, video?: { id: string, url: string, durationMs: number, width: number, height: number } | null, spotify?: { topArtists: Array<{ id: string, name: string, imageUrl?: string | null, spotifyUrl: string }>, anthem?: { id: string, title: string, artists: Array<string>, imageUrl?: string | null, previewUrl?: string | null, spotifyUrl: string } | null } | null };
 
@@ -4547,38 +4639,38 @@ export type MyProfileFieldsFragment = { bio?: string | null, company?: string | 
 export type ProfileEditorQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type ProfileEditorQuery = { me: { id: string, firstName?: string | null, birthday?: any | null, gender?: Gender | null, status: MemberStatus }, myProfile: { bio?: string | null, company?: string | null, heightCm?: number | null, interests: Array<string>, jobTitle?: string | null, lookingFor?: LookingFor | null, smoking?: Smoking | null, drinking?: Drinking | null, workout?: Workout | null, pets?: Pets | null, diet?: Diet | null, zodiac?: Zodiac | null, religion?: Religion | null, paused: boolean, pausedAt?: string | null, school?: string | null, showGender: boolean, showRecentlyActive: boolean, hideAge: boolean, hideDistance: boolean, canHideAgeDistance: boolean, incognito: boolean, canGoIncognito: boolean, prompts: Array<{ key: string, answer: string }> } };
+export type ProfileEditorQuery = { me: { id: string, firstName?: string | null, birthday?: any | null, gender?: Gender | null, status: MemberStatus }, myProfile: { profile: { bio?: string | null, company?: string | null, heightCm?: number | null, interests: Array<string>, jobTitle?: string | null, lookingFor?: LookingFor | null, smoking?: Smoking | null, drinking?: Drinking | null, workout?: Workout | null, pets?: Pets | null, diet?: Diet | null, zodiac?: Zodiac | null, religion?: Religion | null, paused: boolean, pausedAt?: string | null, school?: string | null, showGender: boolean, showRecentlyActive: boolean, hideAge: boolean, hideDistance: boolean, canHideAgeDistance: boolean, incognito: boolean, canGoIncognito: boolean, prompts: Array<{ key: string, answer: string }> } } };
 
 export type UpdateProfileMutationVariables = Exact<{
   input: UpdateProfileInput;
 }>;
 
 
-export type UpdateProfileMutation = { updateProfile: { bio?: string | null, company?: string | null, heightCm?: number | null, interests: Array<string>, jobTitle?: string | null, lookingFor?: LookingFor | null, smoking?: Smoking | null, drinking?: Drinking | null, workout?: Workout | null, pets?: Pets | null, diet?: Diet | null, zodiac?: Zodiac | null, religion?: Religion | null, paused: boolean, pausedAt?: string | null, school?: string | null, showGender: boolean, showRecentlyActive: boolean, hideAge: boolean, hideDistance: boolean, canHideAgeDistance: boolean, incognito: boolean, canGoIncognito: boolean, prompts: Array<{ key: string, answer: string }> } };
+export type UpdateProfileMutation = { updateProfile: { profile: { bio?: string | null, company?: string | null, heightCm?: number | null, interests: Array<string>, jobTitle?: string | null, lookingFor?: LookingFor | null, smoking?: Smoking | null, drinking?: Drinking | null, workout?: Workout | null, pets?: Pets | null, diet?: Diet | null, zodiac?: Zodiac | null, religion?: Religion | null, paused: boolean, pausedAt?: string | null, school?: string | null, showGender: boolean, showRecentlyActive: boolean, hideAge: boolean, hideDistance: boolean, canHideAgeDistance: boolean, incognito: boolean, canGoIncognito: boolean, prompts: Array<{ key: string, answer: string }> } } };
 
 export type PauseProfileMutationVariables = Exact<{ [key: string]: never; }>;
 
 
-export type PauseProfileMutation = { pauseProfile: { bio?: string | null, company?: string | null, heightCm?: number | null, interests: Array<string>, jobTitle?: string | null, lookingFor?: LookingFor | null, smoking?: Smoking | null, drinking?: Drinking | null, workout?: Workout | null, pets?: Pets | null, diet?: Diet | null, zodiac?: Zodiac | null, religion?: Religion | null, paused: boolean, pausedAt?: string | null, school?: string | null, showGender: boolean, showRecentlyActive: boolean, hideAge: boolean, hideDistance: boolean, canHideAgeDistance: boolean, incognito: boolean, canGoIncognito: boolean, prompts: Array<{ key: string, answer: string }> } };
+export type PauseProfileMutation = { pauseProfile: { profile: { bio?: string | null, company?: string | null, heightCm?: number | null, interests: Array<string>, jobTitle?: string | null, lookingFor?: LookingFor | null, smoking?: Smoking | null, drinking?: Drinking | null, workout?: Workout | null, pets?: Pets | null, diet?: Diet | null, zodiac?: Zodiac | null, religion?: Religion | null, paused: boolean, pausedAt?: string | null, school?: string | null, showGender: boolean, showRecentlyActive: boolean, hideAge: boolean, hideDistance: boolean, canHideAgeDistance: boolean, incognito: boolean, canGoIncognito: boolean, prompts: Array<{ key: string, answer: string }> } } };
 
 export type ResumeProfileMutationVariables = Exact<{ [key: string]: never; }>;
 
 
-export type ResumeProfileMutation = { resumeProfile: { bio?: string | null, company?: string | null, heightCm?: number | null, interests: Array<string>, jobTitle?: string | null, lookingFor?: LookingFor | null, smoking?: Smoking | null, drinking?: Drinking | null, workout?: Workout | null, pets?: Pets | null, diet?: Diet | null, zodiac?: Zodiac | null, religion?: Religion | null, paused: boolean, pausedAt?: string | null, school?: string | null, showGender: boolean, showRecentlyActive: boolean, hideAge: boolean, hideDistance: boolean, canHideAgeDistance: boolean, incognito: boolean, canGoIncognito: boolean, prompts: Array<{ key: string, answer: string }> } };
+export type ResumeProfileMutation = { resumeProfile: { profile: { bio?: string | null, company?: string | null, heightCm?: number | null, interests: Array<string>, jobTitle?: string | null, lookingFor?: LookingFor | null, smoking?: Smoking | null, drinking?: Drinking | null, workout?: Workout | null, pets?: Pets | null, diet?: Diet | null, zodiac?: Zodiac | null, religion?: Religion | null, paused: boolean, pausedAt?: string | null, school?: string | null, showGender: boolean, showRecentlyActive: boolean, hideAge: boolean, hideDistance: boolean, canHideAgeDistance: boolean, incognito: boolean, canGoIncognito: boolean, prompts: Array<{ key: string, answer: string }> } } };
 
 export type DiscoverySettingsFieldsFragment = { ageMax: number, ageMin: number, maxDistanceKm: number, showGenders: Array<Gender>, widenWhenEmpty: boolean };
 
 export type MyDiscoverySettingsQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type MyDiscoverySettingsQuery = { myDiscoverySettings: { ageMax: number, ageMin: number, maxDistanceKm: number, showGenders: Array<Gender>, widenWhenEmpty: boolean } };
+export type MyDiscoverySettingsQuery = { myDiscoverySettings: { settings: { ageMax: number, ageMin: number, maxDistanceKm: number, showGenders: Array<Gender>, widenWhenEmpty: boolean } } };
 
 export type UpdateDiscoverySettingsMutationVariables = Exact<{
   input: UpdateDiscoverySettingsInput;
 }>;
 
 
-export type UpdateDiscoverySettingsMutation = { updateDiscoverySettings: { ageMax: number, ageMin: number, maxDistanceKm: number, showGenders: Array<Gender>, widenWhenEmpty: boolean } };
+export type UpdateDiscoverySettingsMutation = { updateDiscoverySettings: { settings: { ageMax: number, ageMin: number, maxDistanceKm: number, showGenders: Array<Gender>, widenWhenEmpty: boolean } } };
 
 export type MySpotifyFieldsFragment = { displayName?: string | null, connectedAt: string, topArtists: Array<{ id: string, name: string, imageUrl?: string | null, spotifyUrl: string }>, anthem?: { id: string, title: string, artists: Array<string>, imageUrl?: string | null, previewUrl?: string | null, spotifyUrl: string } | null };
 
@@ -4597,45 +4689,45 @@ export type ConnectSpotifyMutation = { connectSpotify: { url: string } };
 export type DisconnectSpotifyMutationVariables = Exact<{ [key: string]: never; }>;
 
 
-export type DisconnectSpotifyMutation = { disconnectSpotify: boolean };
+export type DisconnectSpotifyMutation = { disconnectSpotify: { ok: boolean } };
 
 export type SpotifyTopTracksQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type SpotifyTopTracksQuery = { spotifyTopTracks: Array<{ id: string, title: string, artists: Array<string>, imageUrl?: string | null, previewUrl?: string | null, spotifyUrl: string }> };
+export type SpotifyTopTracksQuery = { spotifyTopTracks: { tracks: Array<{ id: string, title: string, artists: Array<string>, imageUrl?: string | null, previewUrl?: string | null, spotifyUrl: string }> } };
 
 export type SearchSpotifyTracksQueryVariables = Exact<{
   input: SearchSpotifyTracksInput;
 }>;
 
 
-export type SearchSpotifyTracksQuery = { searchSpotifyTracks: Array<{ id: string, title: string, artists: Array<string>, imageUrl?: string | null, previewUrl?: string | null, spotifyUrl: string }> };
+export type SearchSpotifyTracksQuery = { searchSpotifyTracks: { tracks: Array<{ id: string, title: string, artists: Array<string>, imageUrl?: string | null, previewUrl?: string | null, spotifyUrl: string }> } };
 
 export type SetSpotifyAnthemMutationVariables = Exact<{
   input: SetSpotifyAnthemInput;
 }>;
 
 
-export type SetSpotifyAnthemMutation = { setSpotifyAnthem: { displayName?: string | null, connectedAt: string, topArtists: Array<{ id: string, name: string, imageUrl?: string | null, spotifyUrl: string }>, anthem?: { id: string, title: string, artists: Array<string>, imageUrl?: string | null, previewUrl?: string | null, spotifyUrl: string } | null } };
+export type SetSpotifyAnthemMutation = { setSpotifyAnthem: { spotify: { displayName?: string | null, connectedAt: string, topArtists: Array<{ id: string, name: string, imageUrl?: string | null, spotifyUrl: string }>, anthem?: { id: string, title: string, artists: Array<string>, imageUrl?: string | null, previewUrl?: string | null, spotifyUrl: string } | null } } };
 
 export type BlockUserMutationVariables = Exact<{
-  userId: Scalars['ID']['input'];
+  input: BlockUserInput;
 }>;
 
 
-export type BlockUserMutation = { blockUser: boolean };
+export type BlockUserMutation = { blockUser: { ok: boolean } };
 
 export type ReportUserMutationVariables = Exact<{
   input: ReportUserInput;
 }>;
 
 
-export type ReportUserMutation = { reportUser: boolean };
+export type ReportUserMutation = { reportUser: { ok: boolean } };
 
 export type ReportableContactsQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type ReportableContactsQuery = { reportableContacts: Array<{ userId: string, matchId: string, firstName?: string | null, matchedAt: string, endedAt: string, photo?: { id: string, url: string } | null }> };
+export type ReportableContactsQuery = { reportableContacts: { contacts: Array<{ userId: string, matchId: string, firstName?: string | null, matchedAt: string, endedAt: string, photo?: { id: string, url: string } | null }> } };
 
 export type AdminPromoCodeFieldsFragment = { id: string, code: string, plan: SubscriptionTier, durationDays: number, maxRedemptions?: number | null, redeemedCount: number, expiresAt?: string | null, active: boolean, note?: string | null, createdAt: string };
 
@@ -4936,7 +5028,7 @@ export const AdminCampaignFieldsFragmentDoc = {"kind":"Document","definitions":[
 export const MyPhotoFragmentDoc = {"kind":"Document","definitions":[{"kind":"FragmentDefinition","name":{"kind":"Name","value":"MyPhoto"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Photo"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}},{"kind":"Field","name":{"kind":"Name","value":"position"}},{"kind":"Field","name":{"kind":"Name","value":"width"}},{"kind":"Field","name":{"kind":"Name","value":"height"}},{"kind":"Field","name":{"kind":"Name","value":"moderationStatus"}},{"kind":"Field","name":{"kind":"Name","value":"rejectionReason"}}]}}]} as unknown as DocumentNode<MyPhotoFragment, unknown>;
 export const MyVideoFieldsFragmentDoc = {"kind":"Document","definitions":[{"kind":"FragmentDefinition","name":{"kind":"Name","value":"MyVideoFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"ProfileVideo"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}},{"kind":"Field","name":{"kind":"Name","value":"durationMs"}},{"kind":"Field","name":{"kind":"Name","value":"width"}},{"kind":"Field","name":{"kind":"Name","value":"height"}},{"kind":"Field","name":{"kind":"Name","value":"contentType"}},{"kind":"Field","name":{"kind":"Name","value":"sizeBytes"}},{"kind":"Field","name":{"kind":"Name","value":"moderationStatus"}},{"kind":"Field","name":{"kind":"Name","value":"rejectionReason"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}}]}}]} as unknown as DocumentNode<MyVideoFieldsFragment, unknown>;
 export const MyProfileFieldsFragmentDoc = {"kind":"Document","definitions":[{"kind":"FragmentDefinition","name":{"kind":"Name","value":"MyProfileFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"MyProfile"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"bio"}},{"kind":"Field","name":{"kind":"Name","value":"company"}},{"kind":"Field","name":{"kind":"Name","value":"heightCm"}},{"kind":"Field","name":{"kind":"Name","value":"interests"}},{"kind":"Field","name":{"kind":"Name","value":"jobTitle"}},{"kind":"Field","name":{"kind":"Name","value":"lookingFor"}},{"kind":"Field","name":{"kind":"Name","value":"smoking"}},{"kind":"Field","name":{"kind":"Name","value":"drinking"}},{"kind":"Field","name":{"kind":"Name","value":"workout"}},{"kind":"Field","name":{"kind":"Name","value":"pets"}},{"kind":"Field","name":{"kind":"Name","value":"diet"}},{"kind":"Field","name":{"kind":"Name","value":"zodiac"}},{"kind":"Field","name":{"kind":"Name","value":"religion"}},{"kind":"Field","name":{"kind":"Name","value":"prompts"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"key"}},{"kind":"Field","name":{"kind":"Name","value":"answer"}}]}},{"kind":"Field","name":{"kind":"Name","value":"paused"}},{"kind":"Field","name":{"kind":"Name","value":"pausedAt"}},{"kind":"Field","name":{"kind":"Name","value":"school"}},{"kind":"Field","name":{"kind":"Name","value":"showGender"}},{"kind":"Field","name":{"kind":"Name","value":"showRecentlyActive"}},{"kind":"Field","name":{"kind":"Name","value":"hideAge"}},{"kind":"Field","name":{"kind":"Name","value":"hideDistance"}},{"kind":"Field","name":{"kind":"Name","value":"canHideAgeDistance"}},{"kind":"Field","name":{"kind":"Name","value":"incognito"}},{"kind":"Field","name":{"kind":"Name","value":"canGoIncognito"}}]}}]} as unknown as DocumentNode<MyProfileFieldsFragment, unknown>;
-export const DiscoverySettingsFieldsFragmentDoc = {"kind":"Document","definitions":[{"kind":"FragmentDefinition","name":{"kind":"Name","value":"DiscoverySettingsFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"DiscoverySettingsOutput"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"ageMax"}},{"kind":"Field","name":{"kind":"Name","value":"ageMin"}},{"kind":"Field","name":{"kind":"Name","value":"maxDistanceKm"}},{"kind":"Field","name":{"kind":"Name","value":"showGenders"}},{"kind":"Field","name":{"kind":"Name","value":"widenWhenEmpty"}}]}}]} as unknown as DocumentNode<DiscoverySettingsFieldsFragment, unknown>;
+export const DiscoverySettingsFieldsFragmentDoc = {"kind":"Document","definitions":[{"kind":"FragmentDefinition","name":{"kind":"Name","value":"DiscoverySettingsFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"DiscoverySettings"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"ageMax"}},{"kind":"Field","name":{"kind":"Name","value":"ageMin"}},{"kind":"Field","name":{"kind":"Name","value":"maxDistanceKm"}},{"kind":"Field","name":{"kind":"Name","value":"showGenders"}},{"kind":"Field","name":{"kind":"Name","value":"widenWhenEmpty"}}]}}]} as unknown as DocumentNode<DiscoverySettingsFieldsFragment, unknown>;
 export const MySpotifyFieldsFragmentDoc = {"kind":"Document","definitions":[{"kind":"FragmentDefinition","name":{"kind":"Name","value":"MySpotifyFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"MySpotify"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"displayName"}},{"kind":"Field","name":{"kind":"Name","value":"connectedAt"}},{"kind":"Field","name":{"kind":"Name","value":"topArtists"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"SpotifyArtistFields"}}]}},{"kind":"Field","name":{"kind":"Name","value":"anthem"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"SpotifyTrackFields"}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"SpotifyArtistFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"SpotifyArtist"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"imageUrl"}},{"kind":"Field","name":{"kind":"Name","value":"spotifyUrl"}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"SpotifyTrackFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"SpotifyTrack"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"title"}},{"kind":"Field","name":{"kind":"Name","value":"artists"}},{"kind":"Field","name":{"kind":"Name","value":"imageUrl"}},{"kind":"Field","name":{"kind":"Name","value":"previewUrl"}},{"kind":"Field","name":{"kind":"Name","value":"spotifyUrl"}}]}}]} as unknown as DocumentNode<MySpotifyFieldsFragment, unknown>;
 export const AdminPromoCodeFieldsFragmentDoc = {"kind":"Document","definitions":[{"kind":"FragmentDefinition","name":{"kind":"Name","value":"AdminPromoCodeFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"PromoCode"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"code"}},{"kind":"Field","name":{"kind":"Name","value":"plan"}},{"kind":"Field","name":{"kind":"Name","value":"durationDays"}},{"kind":"Field","name":{"kind":"Name","value":"maxRedemptions"}},{"kind":"Field","name":{"kind":"Name","value":"redeemedCount"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}},{"kind":"Field","name":{"kind":"Name","value":"active"}},{"kind":"Field","name":{"kind":"Name","value":"note"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}}]}}]} as unknown as DocumentNode<AdminPromoCodeFieldsFragment, unknown>;
 export const SupportRequestFieldsFragmentDoc = {"kind":"Document","definitions":[{"kind":"FragmentDefinition","name":{"kind":"Name","value":"SupportRequestFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"SupportRequest"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"category"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"message"}},{"kind":"Field","name":{"kind":"Name","value":"email"}},{"kind":"Field","name":{"kind":"Name","value":"accountEmail"}},{"kind":"Field","name":{"kind":"Name","value":"memberFirstName"}},{"kind":"Field","name":{"kind":"Name","value":"userId"}},{"kind":"Field","name":{"kind":"Name","value":"appVersion"}},{"kind":"Field","name":{"kind":"Name","value":"platform"}},{"kind":"Field","name":{"kind":"Name","value":"locale"}},{"kind":"Field","name":{"kind":"Name","value":"adminNote"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"closedAt"}}]}}]} as unknown as DocumentNode<SupportRequestFieldsFragment, unknown>;
@@ -5060,31 +5152,31 @@ export const SetMarketingEmailOptInDocument = {"kind":"Document","definitions":[
 export const UnsubscribeMarketingEmailDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"UnsubscribeMarketingEmail"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"token"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"unsubscribeMarketingEmail"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"token"},"value":{"kind":"Variable","name":{"kind":"Name","value":"token"}}}]}]}}]} as unknown as DocumentNode<UnsubscribeMarketingEmailMutation, UnsubscribeMarketingEmailMutationVariables>;
 export const NotificationPreferencesDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"NotificationPreferences"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"notificationPreferences"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"newMatch"}},{"kind":"Field","name":{"kind":"Name","value":"newMessage"}},{"kind":"Field","name":{"kind":"Name","value":"superLike"}},{"kind":"Field","name":{"kind":"Name","value":"accountUpdates"}}]}}]}}]} as unknown as DocumentNode<NotificationPreferencesQuery, NotificationPreferencesQueryVariables>;
 export const UpdateNotificationPreferencesDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"UpdateNotificationPreferences"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UpdateNotificationPreferencesInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"updateNotificationPreferences"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"newMatch"}},{"kind":"Field","name":{"kind":"Name","value":"newMessage"}},{"kind":"Field","name":{"kind":"Name","value":"superLike"}},{"kind":"Field","name":{"kind":"Name","value":"accountUpdates"}}]}}]}}]} as unknown as DocumentNode<UpdateNotificationPreferencesMutation, UpdateNotificationPreferencesMutationVariables>;
-export const MyPhotosDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"MyPhotos"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"myPhotos"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"data"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"MyPhoto"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"MyPhoto"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Photo"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}},{"kind":"Field","name":{"kind":"Name","value":"position"}},{"kind":"Field","name":{"kind":"Name","value":"width"}},{"kind":"Field","name":{"kind":"Name","value":"height"}},{"kind":"Field","name":{"kind":"Name","value":"moderationStatus"}},{"kind":"Field","name":{"kind":"Name","value":"rejectionReason"}}]}}]} as unknown as DocumentNode<MyPhotosQuery, MyPhotosQueryVariables>;
-export const CreatePhotoUploadDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"CreatePhotoUpload"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"CreatePhotoUploadInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"createPhotoUpload"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"data"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"uploadId"}},{"kind":"Field","name":{"kind":"Name","value":"uploadUrl"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}}]}}]}}]}}]} as unknown as DocumentNode<CreatePhotoUploadMutation, CreatePhotoUploadMutationVariables>;
-export const ConfirmPhotoUploadDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"ConfirmPhotoUpload"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ConfirmPhotoUploadInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"confirmPhotoUpload"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"data"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"MyPhoto"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"MyPhoto"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Photo"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}},{"kind":"Field","name":{"kind":"Name","value":"position"}},{"kind":"Field","name":{"kind":"Name","value":"width"}},{"kind":"Field","name":{"kind":"Name","value":"height"}},{"kind":"Field","name":{"kind":"Name","value":"moderationStatus"}},{"kind":"Field","name":{"kind":"Name","value":"rejectionReason"}}]}}]} as unknown as DocumentNode<ConfirmPhotoUploadMutation, ConfirmPhotoUploadMutationVariables>;
-export const DeletePhotoDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"DeletePhoto"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"PhotoIdInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"deletePhoto"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}]}]}}]} as unknown as DocumentNode<DeletePhotoMutation, DeletePhotoMutationVariables>;
-export const ReorderPhotosDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"ReorderPhotos"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ReorderPhotosInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"reorderPhotos"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"data"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"MyPhoto"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"MyPhoto"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Photo"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}},{"kind":"Field","name":{"kind":"Name","value":"position"}},{"kind":"Field","name":{"kind":"Name","value":"width"}},{"kind":"Field","name":{"kind":"Name","value":"height"}},{"kind":"Field","name":{"kind":"Name","value":"moderationStatus"}},{"kind":"Field","name":{"kind":"Name","value":"rejectionReason"}}]}}]} as unknown as DocumentNode<ReorderPhotosMutation, ReorderPhotosMutationVariables>;
-export const MyVideoDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"MyVideo"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"myVideo"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"data"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"MyVideoFields"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"MyVideoFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"ProfileVideo"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}},{"kind":"Field","name":{"kind":"Name","value":"durationMs"}},{"kind":"Field","name":{"kind":"Name","value":"width"}},{"kind":"Field","name":{"kind":"Name","value":"height"}},{"kind":"Field","name":{"kind":"Name","value":"contentType"}},{"kind":"Field","name":{"kind":"Name","value":"sizeBytes"}},{"kind":"Field","name":{"kind":"Name","value":"moderationStatus"}},{"kind":"Field","name":{"kind":"Name","value":"rejectionReason"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}}]}}]} as unknown as DocumentNode<MyVideoQuery, MyVideoQueryVariables>;
-export const CreateVideoUploadDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"CreateVideoUpload"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"CreateVideoUploadInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"createVideoUpload"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"data"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"uploadId"}},{"kind":"Field","name":{"kind":"Name","value":"uploadUrl"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}}]}}]}}]}}]} as unknown as DocumentNode<CreateVideoUploadMutation, CreateVideoUploadMutationVariables>;
-export const ConfirmVideoUploadDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"ConfirmVideoUpload"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ConfirmVideoUploadInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"confirmVideoUpload"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"data"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"MyVideoFields"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"MyVideoFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"ProfileVideo"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}},{"kind":"Field","name":{"kind":"Name","value":"durationMs"}},{"kind":"Field","name":{"kind":"Name","value":"width"}},{"kind":"Field","name":{"kind":"Name","value":"height"}},{"kind":"Field","name":{"kind":"Name","value":"contentType"}},{"kind":"Field","name":{"kind":"Name","value":"sizeBytes"}},{"kind":"Field","name":{"kind":"Name","value":"moderationStatus"}},{"kind":"Field","name":{"kind":"Name","value":"rejectionReason"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}}]}}]} as unknown as DocumentNode<ConfirmVideoUploadMutation, ConfirmVideoUploadMutationVariables>;
-export const DeleteVideoDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"DeleteVideo"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"deleteVideo"}}]}}]} as unknown as DocumentNode<DeleteVideoMutation, DeleteVideoMutationVariables>;
-export const MyInterestsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"MyInterests"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"myProfile"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"interests"}}]}}]}}]} as unknown as DocumentNode<MyInterestsQuery, MyInterestsQueryVariables>;
-export const ProfileEditorDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"ProfileEditor"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"me"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"ProfileMe"}}]}},{"kind":"Field","name":{"kind":"Name","value":"myProfile"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"MyProfileFields"}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"ProfileMe"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Me"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"firstName"}},{"kind":"Field","name":{"kind":"Name","value":"birthday"}},{"kind":"Field","name":{"kind":"Name","value":"gender"}},{"kind":"Field","name":{"kind":"Name","value":"status"}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"MyProfileFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"MyProfile"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"bio"}},{"kind":"Field","name":{"kind":"Name","value":"company"}},{"kind":"Field","name":{"kind":"Name","value":"heightCm"}},{"kind":"Field","name":{"kind":"Name","value":"interests"}},{"kind":"Field","name":{"kind":"Name","value":"jobTitle"}},{"kind":"Field","name":{"kind":"Name","value":"lookingFor"}},{"kind":"Field","name":{"kind":"Name","value":"smoking"}},{"kind":"Field","name":{"kind":"Name","value":"drinking"}},{"kind":"Field","name":{"kind":"Name","value":"workout"}},{"kind":"Field","name":{"kind":"Name","value":"pets"}},{"kind":"Field","name":{"kind":"Name","value":"diet"}},{"kind":"Field","name":{"kind":"Name","value":"zodiac"}},{"kind":"Field","name":{"kind":"Name","value":"religion"}},{"kind":"Field","name":{"kind":"Name","value":"prompts"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"key"}},{"kind":"Field","name":{"kind":"Name","value":"answer"}}]}},{"kind":"Field","name":{"kind":"Name","value":"paused"}},{"kind":"Field","name":{"kind":"Name","value":"pausedAt"}},{"kind":"Field","name":{"kind":"Name","value":"school"}},{"kind":"Field","name":{"kind":"Name","value":"showGender"}},{"kind":"Field","name":{"kind":"Name","value":"showRecentlyActive"}},{"kind":"Field","name":{"kind":"Name","value":"hideAge"}},{"kind":"Field","name":{"kind":"Name","value":"hideDistance"}},{"kind":"Field","name":{"kind":"Name","value":"canHideAgeDistance"}},{"kind":"Field","name":{"kind":"Name","value":"incognito"}},{"kind":"Field","name":{"kind":"Name","value":"canGoIncognito"}}]}}]} as unknown as DocumentNode<ProfileEditorQuery, ProfileEditorQueryVariables>;
-export const UpdateProfileDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"UpdateProfile"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UpdateProfileInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"updateProfile"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"MyProfileFields"}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"MyProfileFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"MyProfile"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"bio"}},{"kind":"Field","name":{"kind":"Name","value":"company"}},{"kind":"Field","name":{"kind":"Name","value":"heightCm"}},{"kind":"Field","name":{"kind":"Name","value":"interests"}},{"kind":"Field","name":{"kind":"Name","value":"jobTitle"}},{"kind":"Field","name":{"kind":"Name","value":"lookingFor"}},{"kind":"Field","name":{"kind":"Name","value":"smoking"}},{"kind":"Field","name":{"kind":"Name","value":"drinking"}},{"kind":"Field","name":{"kind":"Name","value":"workout"}},{"kind":"Field","name":{"kind":"Name","value":"pets"}},{"kind":"Field","name":{"kind":"Name","value":"diet"}},{"kind":"Field","name":{"kind":"Name","value":"zodiac"}},{"kind":"Field","name":{"kind":"Name","value":"religion"}},{"kind":"Field","name":{"kind":"Name","value":"prompts"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"key"}},{"kind":"Field","name":{"kind":"Name","value":"answer"}}]}},{"kind":"Field","name":{"kind":"Name","value":"paused"}},{"kind":"Field","name":{"kind":"Name","value":"pausedAt"}},{"kind":"Field","name":{"kind":"Name","value":"school"}},{"kind":"Field","name":{"kind":"Name","value":"showGender"}},{"kind":"Field","name":{"kind":"Name","value":"showRecentlyActive"}},{"kind":"Field","name":{"kind":"Name","value":"hideAge"}},{"kind":"Field","name":{"kind":"Name","value":"hideDistance"}},{"kind":"Field","name":{"kind":"Name","value":"canHideAgeDistance"}},{"kind":"Field","name":{"kind":"Name","value":"incognito"}},{"kind":"Field","name":{"kind":"Name","value":"canGoIncognito"}}]}}]} as unknown as DocumentNode<UpdateProfileMutation, UpdateProfileMutationVariables>;
-export const PauseProfileDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"PauseProfile"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"pauseProfile"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"MyProfileFields"}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"MyProfileFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"MyProfile"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"bio"}},{"kind":"Field","name":{"kind":"Name","value":"company"}},{"kind":"Field","name":{"kind":"Name","value":"heightCm"}},{"kind":"Field","name":{"kind":"Name","value":"interests"}},{"kind":"Field","name":{"kind":"Name","value":"jobTitle"}},{"kind":"Field","name":{"kind":"Name","value":"lookingFor"}},{"kind":"Field","name":{"kind":"Name","value":"smoking"}},{"kind":"Field","name":{"kind":"Name","value":"drinking"}},{"kind":"Field","name":{"kind":"Name","value":"workout"}},{"kind":"Field","name":{"kind":"Name","value":"pets"}},{"kind":"Field","name":{"kind":"Name","value":"diet"}},{"kind":"Field","name":{"kind":"Name","value":"zodiac"}},{"kind":"Field","name":{"kind":"Name","value":"religion"}},{"kind":"Field","name":{"kind":"Name","value":"prompts"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"key"}},{"kind":"Field","name":{"kind":"Name","value":"answer"}}]}},{"kind":"Field","name":{"kind":"Name","value":"paused"}},{"kind":"Field","name":{"kind":"Name","value":"pausedAt"}},{"kind":"Field","name":{"kind":"Name","value":"school"}},{"kind":"Field","name":{"kind":"Name","value":"showGender"}},{"kind":"Field","name":{"kind":"Name","value":"showRecentlyActive"}},{"kind":"Field","name":{"kind":"Name","value":"hideAge"}},{"kind":"Field","name":{"kind":"Name","value":"hideDistance"}},{"kind":"Field","name":{"kind":"Name","value":"canHideAgeDistance"}},{"kind":"Field","name":{"kind":"Name","value":"incognito"}},{"kind":"Field","name":{"kind":"Name","value":"canGoIncognito"}}]}}]} as unknown as DocumentNode<PauseProfileMutation, PauseProfileMutationVariables>;
-export const ResumeProfileDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"ResumeProfile"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"resumeProfile"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"MyProfileFields"}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"MyProfileFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"MyProfile"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"bio"}},{"kind":"Field","name":{"kind":"Name","value":"company"}},{"kind":"Field","name":{"kind":"Name","value":"heightCm"}},{"kind":"Field","name":{"kind":"Name","value":"interests"}},{"kind":"Field","name":{"kind":"Name","value":"jobTitle"}},{"kind":"Field","name":{"kind":"Name","value":"lookingFor"}},{"kind":"Field","name":{"kind":"Name","value":"smoking"}},{"kind":"Field","name":{"kind":"Name","value":"drinking"}},{"kind":"Field","name":{"kind":"Name","value":"workout"}},{"kind":"Field","name":{"kind":"Name","value":"pets"}},{"kind":"Field","name":{"kind":"Name","value":"diet"}},{"kind":"Field","name":{"kind":"Name","value":"zodiac"}},{"kind":"Field","name":{"kind":"Name","value":"religion"}},{"kind":"Field","name":{"kind":"Name","value":"prompts"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"key"}},{"kind":"Field","name":{"kind":"Name","value":"answer"}}]}},{"kind":"Field","name":{"kind":"Name","value":"paused"}},{"kind":"Field","name":{"kind":"Name","value":"pausedAt"}},{"kind":"Field","name":{"kind":"Name","value":"school"}},{"kind":"Field","name":{"kind":"Name","value":"showGender"}},{"kind":"Field","name":{"kind":"Name","value":"showRecentlyActive"}},{"kind":"Field","name":{"kind":"Name","value":"hideAge"}},{"kind":"Field","name":{"kind":"Name","value":"hideDistance"}},{"kind":"Field","name":{"kind":"Name","value":"canHideAgeDistance"}},{"kind":"Field","name":{"kind":"Name","value":"incognito"}},{"kind":"Field","name":{"kind":"Name","value":"canGoIncognito"}}]}}]} as unknown as DocumentNode<ResumeProfileMutation, ResumeProfileMutationVariables>;
-export const MyDiscoverySettingsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"MyDiscoverySettings"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"myDiscoverySettings"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"DiscoverySettingsFields"}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"DiscoverySettingsFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"DiscoverySettingsOutput"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"ageMax"}},{"kind":"Field","name":{"kind":"Name","value":"ageMin"}},{"kind":"Field","name":{"kind":"Name","value":"maxDistanceKm"}},{"kind":"Field","name":{"kind":"Name","value":"showGenders"}},{"kind":"Field","name":{"kind":"Name","value":"widenWhenEmpty"}}]}}]} as unknown as DocumentNode<MyDiscoverySettingsQuery, MyDiscoverySettingsQueryVariables>;
-export const UpdateDiscoverySettingsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"UpdateDiscoverySettings"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UpdateDiscoverySettingsInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"updateDiscoverySettings"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"DiscoverySettingsFields"}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"DiscoverySettingsFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"DiscoverySettingsOutput"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"ageMax"}},{"kind":"Field","name":{"kind":"Name","value":"ageMin"}},{"kind":"Field","name":{"kind":"Name","value":"maxDistanceKm"}},{"kind":"Field","name":{"kind":"Name","value":"showGenders"}},{"kind":"Field","name":{"kind":"Name","value":"widenWhenEmpty"}}]}}]} as unknown as DocumentNode<UpdateDiscoverySettingsMutation, UpdateDiscoverySettingsMutationVariables>;
+export const MyPhotosDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"MyPhotos"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"myPhotos"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"photos"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"MyPhoto"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"MyPhoto"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Photo"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}},{"kind":"Field","name":{"kind":"Name","value":"position"}},{"kind":"Field","name":{"kind":"Name","value":"width"}},{"kind":"Field","name":{"kind":"Name","value":"height"}},{"kind":"Field","name":{"kind":"Name","value":"moderationStatus"}},{"kind":"Field","name":{"kind":"Name","value":"rejectionReason"}}]}}]} as unknown as DocumentNode<MyPhotosQuery, MyPhotosQueryVariables>;
+export const CreatePhotoUploadDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"CreatePhotoUpload"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"CreatePhotoUploadInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"createPhotoUpload"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"upload"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"uploadId"}},{"kind":"Field","name":{"kind":"Name","value":"uploadUrl"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}}]}}]}}]}}]} as unknown as DocumentNode<CreatePhotoUploadMutation, CreatePhotoUploadMutationVariables>;
+export const ConfirmPhotoUploadDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"ConfirmPhotoUpload"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ConfirmPhotoUploadInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"confirmPhotoUpload"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"photo"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"MyPhoto"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"MyPhoto"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Photo"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}},{"kind":"Field","name":{"kind":"Name","value":"position"}},{"kind":"Field","name":{"kind":"Name","value":"width"}},{"kind":"Field","name":{"kind":"Name","value":"height"}},{"kind":"Field","name":{"kind":"Name","value":"moderationStatus"}},{"kind":"Field","name":{"kind":"Name","value":"rejectionReason"}}]}}]} as unknown as DocumentNode<ConfirmPhotoUploadMutation, ConfirmPhotoUploadMutationVariables>;
+export const DeletePhotoDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"DeletePhoto"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"DeletePhotoInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"deletePhoto"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"ok"}}]}}]}}]} as unknown as DocumentNode<DeletePhotoMutation, DeletePhotoMutationVariables>;
+export const ReorderPhotosDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"ReorderPhotos"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ReorderPhotosInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"reorderPhotos"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"photos"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"MyPhoto"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"MyPhoto"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Photo"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}},{"kind":"Field","name":{"kind":"Name","value":"position"}},{"kind":"Field","name":{"kind":"Name","value":"width"}},{"kind":"Field","name":{"kind":"Name","value":"height"}},{"kind":"Field","name":{"kind":"Name","value":"moderationStatus"}},{"kind":"Field","name":{"kind":"Name","value":"rejectionReason"}}]}}]} as unknown as DocumentNode<ReorderPhotosMutation, ReorderPhotosMutationVariables>;
+export const MyVideoDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"MyVideo"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"myVideo"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"video"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"MyVideoFields"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"MyVideoFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"ProfileVideo"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}},{"kind":"Field","name":{"kind":"Name","value":"durationMs"}},{"kind":"Field","name":{"kind":"Name","value":"width"}},{"kind":"Field","name":{"kind":"Name","value":"height"}},{"kind":"Field","name":{"kind":"Name","value":"contentType"}},{"kind":"Field","name":{"kind":"Name","value":"sizeBytes"}},{"kind":"Field","name":{"kind":"Name","value":"moderationStatus"}},{"kind":"Field","name":{"kind":"Name","value":"rejectionReason"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}}]}}]} as unknown as DocumentNode<MyVideoQuery, MyVideoQueryVariables>;
+export const CreateVideoUploadDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"CreateVideoUpload"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"CreateVideoUploadInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"createVideoUpload"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"upload"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"uploadId"}},{"kind":"Field","name":{"kind":"Name","value":"uploadUrl"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}}]}}]}}]}}]} as unknown as DocumentNode<CreateVideoUploadMutation, CreateVideoUploadMutationVariables>;
+export const ConfirmVideoUploadDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"ConfirmVideoUpload"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ConfirmVideoUploadInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"confirmVideoUpload"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"video"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"MyVideoFields"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"MyVideoFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"ProfileVideo"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}},{"kind":"Field","name":{"kind":"Name","value":"durationMs"}},{"kind":"Field","name":{"kind":"Name","value":"width"}},{"kind":"Field","name":{"kind":"Name","value":"height"}},{"kind":"Field","name":{"kind":"Name","value":"contentType"}},{"kind":"Field","name":{"kind":"Name","value":"sizeBytes"}},{"kind":"Field","name":{"kind":"Name","value":"moderationStatus"}},{"kind":"Field","name":{"kind":"Name","value":"rejectionReason"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}}]}}]} as unknown as DocumentNode<ConfirmVideoUploadMutation, ConfirmVideoUploadMutationVariables>;
+export const DeleteVideoDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"DeleteVideo"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"deleteVideo"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"ok"}}]}}]}}]} as unknown as DocumentNode<DeleteVideoMutation, DeleteVideoMutationVariables>;
+export const MyInterestsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"MyInterests"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"myProfile"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"profile"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"interests"}}]}}]}}]}}]} as unknown as DocumentNode<MyInterestsQuery, MyInterestsQueryVariables>;
+export const ProfileEditorDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"ProfileEditor"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"me"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"ProfileMe"}}]}},{"kind":"Field","name":{"kind":"Name","value":"myProfile"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"profile"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"MyProfileFields"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"ProfileMe"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Me"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"firstName"}},{"kind":"Field","name":{"kind":"Name","value":"birthday"}},{"kind":"Field","name":{"kind":"Name","value":"gender"}},{"kind":"Field","name":{"kind":"Name","value":"status"}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"MyProfileFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"MyProfile"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"bio"}},{"kind":"Field","name":{"kind":"Name","value":"company"}},{"kind":"Field","name":{"kind":"Name","value":"heightCm"}},{"kind":"Field","name":{"kind":"Name","value":"interests"}},{"kind":"Field","name":{"kind":"Name","value":"jobTitle"}},{"kind":"Field","name":{"kind":"Name","value":"lookingFor"}},{"kind":"Field","name":{"kind":"Name","value":"smoking"}},{"kind":"Field","name":{"kind":"Name","value":"drinking"}},{"kind":"Field","name":{"kind":"Name","value":"workout"}},{"kind":"Field","name":{"kind":"Name","value":"pets"}},{"kind":"Field","name":{"kind":"Name","value":"diet"}},{"kind":"Field","name":{"kind":"Name","value":"zodiac"}},{"kind":"Field","name":{"kind":"Name","value":"religion"}},{"kind":"Field","name":{"kind":"Name","value":"prompts"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"key"}},{"kind":"Field","name":{"kind":"Name","value":"answer"}}]}},{"kind":"Field","name":{"kind":"Name","value":"paused"}},{"kind":"Field","name":{"kind":"Name","value":"pausedAt"}},{"kind":"Field","name":{"kind":"Name","value":"school"}},{"kind":"Field","name":{"kind":"Name","value":"showGender"}},{"kind":"Field","name":{"kind":"Name","value":"showRecentlyActive"}},{"kind":"Field","name":{"kind":"Name","value":"hideAge"}},{"kind":"Field","name":{"kind":"Name","value":"hideDistance"}},{"kind":"Field","name":{"kind":"Name","value":"canHideAgeDistance"}},{"kind":"Field","name":{"kind":"Name","value":"incognito"}},{"kind":"Field","name":{"kind":"Name","value":"canGoIncognito"}}]}}]} as unknown as DocumentNode<ProfileEditorQuery, ProfileEditorQueryVariables>;
+export const UpdateProfileDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"UpdateProfile"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UpdateProfileInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"updateProfile"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"profile"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"MyProfileFields"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"MyProfileFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"MyProfile"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"bio"}},{"kind":"Field","name":{"kind":"Name","value":"company"}},{"kind":"Field","name":{"kind":"Name","value":"heightCm"}},{"kind":"Field","name":{"kind":"Name","value":"interests"}},{"kind":"Field","name":{"kind":"Name","value":"jobTitle"}},{"kind":"Field","name":{"kind":"Name","value":"lookingFor"}},{"kind":"Field","name":{"kind":"Name","value":"smoking"}},{"kind":"Field","name":{"kind":"Name","value":"drinking"}},{"kind":"Field","name":{"kind":"Name","value":"workout"}},{"kind":"Field","name":{"kind":"Name","value":"pets"}},{"kind":"Field","name":{"kind":"Name","value":"diet"}},{"kind":"Field","name":{"kind":"Name","value":"zodiac"}},{"kind":"Field","name":{"kind":"Name","value":"religion"}},{"kind":"Field","name":{"kind":"Name","value":"prompts"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"key"}},{"kind":"Field","name":{"kind":"Name","value":"answer"}}]}},{"kind":"Field","name":{"kind":"Name","value":"paused"}},{"kind":"Field","name":{"kind":"Name","value":"pausedAt"}},{"kind":"Field","name":{"kind":"Name","value":"school"}},{"kind":"Field","name":{"kind":"Name","value":"showGender"}},{"kind":"Field","name":{"kind":"Name","value":"showRecentlyActive"}},{"kind":"Field","name":{"kind":"Name","value":"hideAge"}},{"kind":"Field","name":{"kind":"Name","value":"hideDistance"}},{"kind":"Field","name":{"kind":"Name","value":"canHideAgeDistance"}},{"kind":"Field","name":{"kind":"Name","value":"incognito"}},{"kind":"Field","name":{"kind":"Name","value":"canGoIncognito"}}]}}]} as unknown as DocumentNode<UpdateProfileMutation, UpdateProfileMutationVariables>;
+export const PauseProfileDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"PauseProfile"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"pauseProfile"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"profile"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"MyProfileFields"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"MyProfileFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"MyProfile"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"bio"}},{"kind":"Field","name":{"kind":"Name","value":"company"}},{"kind":"Field","name":{"kind":"Name","value":"heightCm"}},{"kind":"Field","name":{"kind":"Name","value":"interests"}},{"kind":"Field","name":{"kind":"Name","value":"jobTitle"}},{"kind":"Field","name":{"kind":"Name","value":"lookingFor"}},{"kind":"Field","name":{"kind":"Name","value":"smoking"}},{"kind":"Field","name":{"kind":"Name","value":"drinking"}},{"kind":"Field","name":{"kind":"Name","value":"workout"}},{"kind":"Field","name":{"kind":"Name","value":"pets"}},{"kind":"Field","name":{"kind":"Name","value":"diet"}},{"kind":"Field","name":{"kind":"Name","value":"zodiac"}},{"kind":"Field","name":{"kind":"Name","value":"religion"}},{"kind":"Field","name":{"kind":"Name","value":"prompts"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"key"}},{"kind":"Field","name":{"kind":"Name","value":"answer"}}]}},{"kind":"Field","name":{"kind":"Name","value":"paused"}},{"kind":"Field","name":{"kind":"Name","value":"pausedAt"}},{"kind":"Field","name":{"kind":"Name","value":"school"}},{"kind":"Field","name":{"kind":"Name","value":"showGender"}},{"kind":"Field","name":{"kind":"Name","value":"showRecentlyActive"}},{"kind":"Field","name":{"kind":"Name","value":"hideAge"}},{"kind":"Field","name":{"kind":"Name","value":"hideDistance"}},{"kind":"Field","name":{"kind":"Name","value":"canHideAgeDistance"}},{"kind":"Field","name":{"kind":"Name","value":"incognito"}},{"kind":"Field","name":{"kind":"Name","value":"canGoIncognito"}}]}}]} as unknown as DocumentNode<PauseProfileMutation, PauseProfileMutationVariables>;
+export const ResumeProfileDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"ResumeProfile"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"resumeProfile"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"profile"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"MyProfileFields"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"MyProfileFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"MyProfile"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"bio"}},{"kind":"Field","name":{"kind":"Name","value":"company"}},{"kind":"Field","name":{"kind":"Name","value":"heightCm"}},{"kind":"Field","name":{"kind":"Name","value":"interests"}},{"kind":"Field","name":{"kind":"Name","value":"jobTitle"}},{"kind":"Field","name":{"kind":"Name","value":"lookingFor"}},{"kind":"Field","name":{"kind":"Name","value":"smoking"}},{"kind":"Field","name":{"kind":"Name","value":"drinking"}},{"kind":"Field","name":{"kind":"Name","value":"workout"}},{"kind":"Field","name":{"kind":"Name","value":"pets"}},{"kind":"Field","name":{"kind":"Name","value":"diet"}},{"kind":"Field","name":{"kind":"Name","value":"zodiac"}},{"kind":"Field","name":{"kind":"Name","value":"religion"}},{"kind":"Field","name":{"kind":"Name","value":"prompts"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"key"}},{"kind":"Field","name":{"kind":"Name","value":"answer"}}]}},{"kind":"Field","name":{"kind":"Name","value":"paused"}},{"kind":"Field","name":{"kind":"Name","value":"pausedAt"}},{"kind":"Field","name":{"kind":"Name","value":"school"}},{"kind":"Field","name":{"kind":"Name","value":"showGender"}},{"kind":"Field","name":{"kind":"Name","value":"showRecentlyActive"}},{"kind":"Field","name":{"kind":"Name","value":"hideAge"}},{"kind":"Field","name":{"kind":"Name","value":"hideDistance"}},{"kind":"Field","name":{"kind":"Name","value":"canHideAgeDistance"}},{"kind":"Field","name":{"kind":"Name","value":"incognito"}},{"kind":"Field","name":{"kind":"Name","value":"canGoIncognito"}}]}}]} as unknown as DocumentNode<ResumeProfileMutation, ResumeProfileMutationVariables>;
+export const MyDiscoverySettingsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"MyDiscoverySettings"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"myDiscoverySettings"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"settings"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"DiscoverySettingsFields"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"DiscoverySettingsFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"DiscoverySettings"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"ageMax"}},{"kind":"Field","name":{"kind":"Name","value":"ageMin"}},{"kind":"Field","name":{"kind":"Name","value":"maxDistanceKm"}},{"kind":"Field","name":{"kind":"Name","value":"showGenders"}},{"kind":"Field","name":{"kind":"Name","value":"widenWhenEmpty"}}]}}]} as unknown as DocumentNode<MyDiscoverySettingsQuery, MyDiscoverySettingsQueryVariables>;
+export const UpdateDiscoverySettingsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"UpdateDiscoverySettings"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UpdateDiscoverySettingsInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"updateDiscoverySettings"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"settings"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"DiscoverySettingsFields"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"DiscoverySettingsFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"DiscoverySettings"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"ageMax"}},{"kind":"Field","name":{"kind":"Name","value":"ageMin"}},{"kind":"Field","name":{"kind":"Name","value":"maxDistanceKm"}},{"kind":"Field","name":{"kind":"Name","value":"showGenders"}},{"kind":"Field","name":{"kind":"Name","value":"widenWhenEmpty"}}]}}]} as unknown as DocumentNode<UpdateDiscoverySettingsMutation, UpdateDiscoverySettingsMutationVariables>;
 export const MyConnectedAccountsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"MyConnectedAccounts"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"myConnectedAccounts"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"spotify"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"MySpotifyFields"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"SpotifyArtistFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"SpotifyArtist"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"imageUrl"}},{"kind":"Field","name":{"kind":"Name","value":"spotifyUrl"}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"SpotifyTrackFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"SpotifyTrack"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"title"}},{"kind":"Field","name":{"kind":"Name","value":"artists"}},{"kind":"Field","name":{"kind":"Name","value":"imageUrl"}},{"kind":"Field","name":{"kind":"Name","value":"previewUrl"}},{"kind":"Field","name":{"kind":"Name","value":"spotifyUrl"}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"MySpotifyFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"MySpotify"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"displayName"}},{"kind":"Field","name":{"kind":"Name","value":"connectedAt"}},{"kind":"Field","name":{"kind":"Name","value":"topArtists"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"SpotifyArtistFields"}}]}},{"kind":"Field","name":{"kind":"Name","value":"anthem"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"SpotifyTrackFields"}}]}}]}}]} as unknown as DocumentNode<MyConnectedAccountsQuery, MyConnectedAccountsQueryVariables>;
 export const ConnectSpotifyDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"ConnectSpotify"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ConnectSpotifyInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"connectSpotify"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"url"}}]}}]}}]} as unknown as DocumentNode<ConnectSpotifyMutation, ConnectSpotifyMutationVariables>;
-export const DisconnectSpotifyDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"DisconnectSpotify"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"disconnectSpotify"}}]}}]} as unknown as DocumentNode<DisconnectSpotifyMutation, DisconnectSpotifyMutationVariables>;
-export const SpotifyTopTracksDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"SpotifyTopTracks"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"spotifyTopTracks"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"SpotifyTrackFields"}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"SpotifyTrackFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"SpotifyTrack"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"title"}},{"kind":"Field","name":{"kind":"Name","value":"artists"}},{"kind":"Field","name":{"kind":"Name","value":"imageUrl"}},{"kind":"Field","name":{"kind":"Name","value":"previewUrl"}},{"kind":"Field","name":{"kind":"Name","value":"spotifyUrl"}}]}}]} as unknown as DocumentNode<SpotifyTopTracksQuery, SpotifyTopTracksQueryVariables>;
-export const SearchSpotifyTracksDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"SearchSpotifyTracks"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"SearchSpotifyTracksInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"searchSpotifyTracks"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"SpotifyTrackFields"}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"SpotifyTrackFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"SpotifyTrack"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"title"}},{"kind":"Field","name":{"kind":"Name","value":"artists"}},{"kind":"Field","name":{"kind":"Name","value":"imageUrl"}},{"kind":"Field","name":{"kind":"Name","value":"previewUrl"}},{"kind":"Field","name":{"kind":"Name","value":"spotifyUrl"}}]}}]} as unknown as DocumentNode<SearchSpotifyTracksQuery, SearchSpotifyTracksQueryVariables>;
-export const SetSpotifyAnthemDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SetSpotifyAnthem"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"SetSpotifyAnthemInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"setSpotifyAnthem"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"MySpotifyFields"}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"SpotifyArtistFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"SpotifyArtist"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"imageUrl"}},{"kind":"Field","name":{"kind":"Name","value":"spotifyUrl"}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"SpotifyTrackFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"SpotifyTrack"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"title"}},{"kind":"Field","name":{"kind":"Name","value":"artists"}},{"kind":"Field","name":{"kind":"Name","value":"imageUrl"}},{"kind":"Field","name":{"kind":"Name","value":"previewUrl"}},{"kind":"Field","name":{"kind":"Name","value":"spotifyUrl"}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"MySpotifyFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"MySpotify"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"displayName"}},{"kind":"Field","name":{"kind":"Name","value":"connectedAt"}},{"kind":"Field","name":{"kind":"Name","value":"topArtists"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"SpotifyArtistFields"}}]}},{"kind":"Field","name":{"kind":"Name","value":"anthem"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"SpotifyTrackFields"}}]}}]}}]} as unknown as DocumentNode<SetSpotifyAnthemMutation, SetSpotifyAnthemMutationVariables>;
-export const BlockUserDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"BlockUser"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"userId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"blockUser"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"userId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"userId"}}}]}]}}]} as unknown as DocumentNode<BlockUserMutation, BlockUserMutationVariables>;
-export const ReportUserDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"ReportUser"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ReportUserInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"reportUser"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}]}]}}]} as unknown as DocumentNode<ReportUserMutation, ReportUserMutationVariables>;
-export const ReportableContactsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"ReportableContacts"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"reportableContacts"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"userId"}},{"kind":"Field","name":{"kind":"Name","value":"matchId"}},{"kind":"Field","name":{"kind":"Name","value":"firstName"}},{"kind":"Field","name":{"kind":"Name","value":"matchedAt"}},{"kind":"Field","name":{"kind":"Name","value":"endedAt"}},{"kind":"Field","name":{"kind":"Name","value":"photo"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}}]}}]}}]}}]} as unknown as DocumentNode<ReportableContactsQuery, ReportableContactsQueryVariables>;
+export const DisconnectSpotifyDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"DisconnectSpotify"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"disconnectSpotify"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"ok"}}]}}]}}]} as unknown as DocumentNode<DisconnectSpotifyMutation, DisconnectSpotifyMutationVariables>;
+export const SpotifyTopTracksDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"SpotifyTopTracks"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"spotifyTopTracks"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"tracks"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"SpotifyTrackFields"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"SpotifyTrackFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"SpotifyTrack"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"title"}},{"kind":"Field","name":{"kind":"Name","value":"artists"}},{"kind":"Field","name":{"kind":"Name","value":"imageUrl"}},{"kind":"Field","name":{"kind":"Name","value":"previewUrl"}},{"kind":"Field","name":{"kind":"Name","value":"spotifyUrl"}}]}}]} as unknown as DocumentNode<SpotifyTopTracksQuery, SpotifyTopTracksQueryVariables>;
+export const SearchSpotifyTracksDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"SearchSpotifyTracks"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"SearchSpotifyTracksInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"searchSpotifyTracks"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"tracks"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"SpotifyTrackFields"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"SpotifyTrackFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"SpotifyTrack"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"title"}},{"kind":"Field","name":{"kind":"Name","value":"artists"}},{"kind":"Field","name":{"kind":"Name","value":"imageUrl"}},{"kind":"Field","name":{"kind":"Name","value":"previewUrl"}},{"kind":"Field","name":{"kind":"Name","value":"spotifyUrl"}}]}}]} as unknown as DocumentNode<SearchSpotifyTracksQuery, SearchSpotifyTracksQueryVariables>;
+export const SetSpotifyAnthemDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SetSpotifyAnthem"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"SetSpotifyAnthemInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"setSpotifyAnthem"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"spotify"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"MySpotifyFields"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"SpotifyArtistFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"SpotifyArtist"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"imageUrl"}},{"kind":"Field","name":{"kind":"Name","value":"spotifyUrl"}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"SpotifyTrackFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"SpotifyTrack"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"title"}},{"kind":"Field","name":{"kind":"Name","value":"artists"}},{"kind":"Field","name":{"kind":"Name","value":"imageUrl"}},{"kind":"Field","name":{"kind":"Name","value":"previewUrl"}},{"kind":"Field","name":{"kind":"Name","value":"spotifyUrl"}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"MySpotifyFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"MySpotify"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"displayName"}},{"kind":"Field","name":{"kind":"Name","value":"connectedAt"}},{"kind":"Field","name":{"kind":"Name","value":"topArtists"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"SpotifyArtistFields"}}]}},{"kind":"Field","name":{"kind":"Name","value":"anthem"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"SpotifyTrackFields"}}]}}]}}]} as unknown as DocumentNode<SetSpotifyAnthemMutation, SetSpotifyAnthemMutationVariables>;
+export const BlockUserDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"BlockUser"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"BlockUserInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"blockUser"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"ok"}}]}}]}}]} as unknown as DocumentNode<BlockUserMutation, BlockUserMutationVariables>;
+export const ReportUserDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"ReportUser"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ReportUserInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"reportUser"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"ok"}}]}}]}}]} as unknown as DocumentNode<ReportUserMutation, ReportUserMutationVariables>;
+export const ReportableContactsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"ReportableContacts"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"reportableContacts"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"contacts"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"userId"}},{"kind":"Field","name":{"kind":"Name","value":"matchId"}},{"kind":"Field","name":{"kind":"Name","value":"firstName"}},{"kind":"Field","name":{"kind":"Name","value":"matchedAt"}},{"kind":"Field","name":{"kind":"Name","value":"endedAt"}},{"kind":"Field","name":{"kind":"Name","value":"photo"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}}]}}]}}]}}]}}]} as unknown as DocumentNode<ReportableContactsQuery, ReportableContactsQueryVariables>;
 export const AdminPromoCodesDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"AdminPromoCodes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"adminPromoCodes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"AdminPromoCodeFields"}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"AdminPromoCodeFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"PromoCode"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"code"}},{"kind":"Field","name":{"kind":"Name","value":"plan"}},{"kind":"Field","name":{"kind":"Name","value":"durationDays"}},{"kind":"Field","name":{"kind":"Name","value":"maxRedemptions"}},{"kind":"Field","name":{"kind":"Name","value":"redeemedCount"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}},{"kind":"Field","name":{"kind":"Name","value":"active"}},{"kind":"Field","name":{"kind":"Name","value":"note"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}}]}}]} as unknown as DocumentNode<AdminPromoCodesQuery, AdminPromoCodesQueryVariables>;
 export const CreatePromoCodeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"CreatePromoCode"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"CreatePromoCodeInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"createPromoCode"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"AdminPromoCodeFields"}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"AdminPromoCodeFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"PromoCode"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"code"}},{"kind":"Field","name":{"kind":"Name","value":"plan"}},{"kind":"Field","name":{"kind":"Name","value":"durationDays"}},{"kind":"Field","name":{"kind":"Name","value":"maxRedemptions"}},{"kind":"Field","name":{"kind":"Name","value":"redeemedCount"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}},{"kind":"Field","name":{"kind":"Name","value":"active"}},{"kind":"Field","name":{"kind":"Name","value":"note"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}}]}}]} as unknown as DocumentNode<CreatePromoCodeMutation, CreatePromoCodeMutationVariables>;
 export const SetPromoCodeActiveDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SetPromoCodeActive"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"id"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"active"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Boolean"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"setPromoCodeActive"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"id"},"value":{"kind":"Variable","name":{"kind":"Name","value":"id"}}},{"kind":"Argument","name":{"kind":"Name","value":"active"},"value":{"kind":"Variable","name":{"kind":"Name","value":"active"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"AdminPromoCodeFields"}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"AdminPromoCodeFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"PromoCode"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"code"}},{"kind":"Field","name":{"kind":"Name","value":"plan"}},{"kind":"Field","name":{"kind":"Name","value":"durationDays"}},{"kind":"Field","name":{"kind":"Name","value":"maxRedemptions"}},{"kind":"Field","name":{"kind":"Name","value":"redeemedCount"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}},{"kind":"Field","name":{"kind":"Name","value":"active"}},{"kind":"Field","name":{"kind":"Name","value":"note"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}}]}}]} as unknown as DocumentNode<SetPromoCodeActiveMutation, SetPromoCodeActiveMutationVariables>;

@@ -62,7 +62,7 @@ export function useMyPhotos() {
       lastError.value = firstCode(error);
       return false;
     }
-    photos.value = [...data.myPhotos.data].sort((a, b) => a.position - b.position);
+    photos.value = [...data.myPhotos.photos].sort((a, b) => a.position - b.position);
     return true;
   }
 
@@ -86,7 +86,7 @@ export function useMyPhotos() {
 
       const created = await create.execute({ input: { contentType: PHOTO_UPLOAD_TYPE, sizeBytes: image.blob.size } });
       if (created.error || !created.data) throw new Error(firstCode(created.error));
-      const { uploadId, uploadUrl } = created.data.createPhotoUpload.data;
+      const { uploadId, uploadUrl } = created.data.createPhotoUpload.upload;
 
       await putWithProgress(uploadUrl, image.blob, PHOTO_UPLOAD_TYPE, (fraction) =>
         // The PUT is most of the wait; leave the last slice for confirm.
@@ -95,7 +95,7 @@ export function useMyPhotos() {
 
       const confirmed = await confirm.execute({ input: { uploadId, width: image.width, height: image.height } });
       if (confirmed.error || !confirmed.data) throw new Error(firstCode(confirmed.error));
-      photos.value = [...photos.value, confirmed.data.confirmPhotoUpload.data].sort((a, b) => a.position - b.position);
+      photos.value = [...photos.value, confirmed.data.confirmPhotoUpload.photo].sort((a, b) => a.position - b.position);
       dismissUpload(key);
     } catch (error) {
       const code = error instanceof PhotoFileError ? error.code : error instanceof Error ? error.message : 'UNKNOWN';
@@ -144,7 +144,7 @@ export function useMyPhotos() {
       lastError.value = firstCode(error);
       return false;
     }
-    photos.value = [...data.reorderPhotos.data].sort((a, b) => a.position - b.position);
+    photos.value = [...data.reorderPhotos.photos].sort((a, b) => a.position - b.position);
     return true;
   }
 

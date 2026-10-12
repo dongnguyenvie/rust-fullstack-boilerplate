@@ -23,7 +23,7 @@ export function useTopPicks() {
       query.execute({ cachePolicy: 'network-only' }),
       myInterests.value.length ? Promise.resolve(null) : interestsQuery.execute(),
     ]);
-    if (mine?.data) myInterests.value = mine.data.myProfile.interests;
+    if (mine?.data) myInterests.value = mine.data.myProfile.profile.interests;
     if (error || !data) {
       if (error && operationFailure(error).code === 'LOCATION_REQUIRED') status.value = 'locationRequired';
       else if (!result.value) status.value = 'error';

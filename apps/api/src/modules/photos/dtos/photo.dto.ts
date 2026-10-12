@@ -1,7 +1,5 @@
 import { PhotoModerationStatus } from '@repo/core';
 import { Field, ID, Int, ObjectType } from '@nestjs/graphql';
-import { createDataOutput } from '@modules/@shared/dtos/data-output.factory';
-
 
 @ObjectType('Photo')
 export class PhotoModel {
@@ -19,12 +17,4 @@ export class PhotoModel {
   // Resolved by PhotosResolver.url; not part of the row.
   storageKey: string;
   bucket: string;
-}
-
-export const PhotoDataOutput = createDataOutput(PhotoModel, 'PhotoDataOutput');
-export type PhotoDataOutput = InstanceType<typeof PhotoDataOutput>;
-
-@ObjectType()
-export class PhotoListOutput {
-  @Field(() => [PhotoModel]) data: PhotoModel[];
 }

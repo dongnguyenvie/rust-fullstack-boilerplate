@@ -1,22 +1,28 @@
 # Block, report and past contacts (safety.md SAF-1..17).
-mutation BlockUser($userId: ID!) {
-  blockUser(userId: $userId)
+mutation BlockUser($input: BlockUserInput!) {
+  blockUser(input: $input) {
+    ok
+  }
 }
 
 mutation ReportUser($input: ReportUserInput!) {
-  reportUser(input: $input)
+  reportUser(input: $input) {
+    ok
+  }
 }
 
 query ReportableContacts {
   reportableContacts {
-    userId
-    matchId
-    firstName
-    matchedAt
-    endedAt
-    photo {
-      id
-      url
+    contacts {
+      userId
+      matchId
+      firstName
+      matchedAt
+      endedAt
+      photo {
+        id
+        url
+      }
     }
   }
 }

@@ -1,8 +1,16 @@
-import { Args, ID, Mutation, Query, Resolver } from '@nestjs/graphql';
+import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { CurrentUser } from '@core/decorators/current-user.decorator';
 import { MemberGuard } from '@core/guards/member-auth.guard';
 import type { MemberPrincipal } from '@core/auth/principals';
-import { ContactBlockConfig, ContactBlockSummary, ReportableContact, ReportUserInput, SyncContactBlocksInput } from './dtos/safety.dto';
+import { ReportUserInput, SyncContactBlocksInput } from './dtos/safety.dto';
+import { BlockUserInput } from './dtos/block-user.input';
+import { BlockUserOutput } from './dtos/block-user.output';
+import { ContactBlockConfigOutput } from './dtos/contact-block-config.output';
+import { ContactBlocksOutput } from './dtos/contact-blocks.output';
+import { RemoveAllContactBlocksOutput } from './dtos/remove-all-contact-blocks.output';
+import { ReportUserOutput } from './dtos/report-user.output';
+import { ReportableContactsOutput } from './dtos/reportable-contacts.output';
+import { SyncContactBlocksOutput } from './dtos/sync-contact-blocks.output';
 import { SafetyService } from './safety.service';
 import { ContactBlocksService } from './services/contact-blocks.service';
 
@@ -13,52 +21,55 @@ export class SafetyResolver {
     private readonly contacts: ContactBlocksService,
   ) {}
 
-  /** SAF-1..7: silent and permanent; true also when already blocked. */
+  /** SAF-1..7: silent and permanent; `ok` also when already blocked. */
   @MemberGuard()
-  @Mutation(() => Boolean)
-  blockUser(@CurrentUser() user: MemberPrincipal, @Args('userId', { type: () => ID }) userId: string) {
-    return this.safety.block(user.id, userId);
+  @Mutation(() => BlockUserOutput)
+  async blockUser(@CurrentUser() user: MemberPrincipal, @Args('input') input: BlockUserInput): Promise<BlockUserOutput> {
+    return { ok: await this.safety.block(user.id, input.userId) };
   }
 
-  /** SAF-9..17: reports and blocks; true means "Thanks, we'll review this" (SAF-14). */
+  /** SAF-9..17: reports and blocks; `ok` means "Thanks, we'll review this" (SAF-14). */
   @MemberGuard()
-  @Mutation(() => Boolean)
-  reportUser(@CurrentUser() user: MemberPrincipal, @Args('input') input: ReportUserInput) {
-    return this.safety.report(user.id, input);
+  @Mutation(() => ReportUserOutput)
+  async reportUser(@CurrentUser() user: MemberPrincipal, @Args('input') input: ReportUserInput): Promise<ReportUserOutput> {
+    return { ok: await this.safety.report(user.id, input) };
   }
 
   /** SAF-13: Settings → Past matches. */
   @MemberGuard()
-  @Query(() => [ReportableContact])
-  reportableContacts(@CurrentUser() user: MemberPrincipal) {
-    return this.safety.reportableContacts(user.id);
+  @Query(() => ReportableContactsOutput)
+  async reportableContacts(@CurrentUser() user: MemberPrincipal): Promise<ReportableContactsOutput> {
+    return { contacts: await this.safety.reportableContacts(user.id) };
   }
 
   /** SAF-49: pepper the device hashes its contacts with. */
   @MemberGuard()
-  @Query(() => ContactBlockConfig)
-  contactBlockConfig() {
+  @Query(() => ContactBlockConfigOutput)
+  contactBlockConfig(): ContactBlockConfigOutput {
     return this.contacts.blockConfig();
   }
 
   /** SAF-55 */
   @MemberGuard()
-  @Query(() => ContactBlockSummary)
-  contactBlocks(@CurrentUser() user: MemberPrincipal) {
-    return this.contacts.summary(user.id);
+  @Query(() => ContactBlocksOutput)
+  async contactBlocks(@CurrentUser() user: MemberPrincipal): Promise<ContactBlocksOutput> {
+    return { summary: await this.contacts.summary(user.id) };
   }
 
   /** SAF-48..51: replaces the whole set. */
   @MemberGuard()
-  @Mutation(() => ContactBlockSummary)
-  syncContactBlocks(@CurrentUser() user: MemberPrincipal, @Args('input') input: SyncContactBlocksInput) {
-    return this.contacts.sync(user.id, input);
+  @Mutation(() => SyncContactBlocksOutput)
+  async syncContactBlocks(
+    @CurrentUser() user: MemberPrincipal,
+    @Args('input') input: SyncContactBlocksInput,
+  ): Promise<SyncContactBlocksOutput> {
+    return { summary: await this.contacts.sync(user.id, input) };
   }
 
   /** SAF-52 */
   @MemberGuard()
-  @Mutation(() => Boolean)
-  removeAllContactBlocks(@CurrentUser() user: MemberPrincipal) {
-    return this.contacts.removeAll(user.id);
+  @Mutation(() => RemoveAllContactBlocksOutput)
+  async removeAllContactBlocks(@CurrentUser() user: MemberPrincipal): Promise<RemoveAllContactBlocksOutput> {
+    return { ok: await this.contacts.removeAll(user.id) };
   }
 }

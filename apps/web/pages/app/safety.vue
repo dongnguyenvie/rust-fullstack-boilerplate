@@ -17,7 +17,7 @@ useHead({ title: () => t('safety.center.title') });
 const safety = useSafety();
 const query = useQuery({ query: ReportableContactsDocument, cachePolicy: 'network-only' });
 const contacts = computed(() =>
-  (query.data.value?.reportableContacts ?? []).filter((contact) => !safety.blocked.value.includes(contact.userId)),
+  (query.data.value?.reportableContacts.contacts ?? []).filter((contact) => !safety.blocked.value.includes(contact.userId)),
 );
 
 const { date: formatDate } = useFormat();

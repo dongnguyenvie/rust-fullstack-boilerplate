@@ -106,20 +106,6 @@ export class FilesService {
     return this.toDto(await this.getOwned(id, userId));
   }
 
-  async deleteFile(id: string, userId: string) {
-    const record = await this.getOwned(id, userId);
-    const retired = await this.prisma.file.updateMany({
-      where: { id, ownerUserId: userId, status: { in: [...DELETABLE_FILE_STATUSES] } },
-      data: { status: FileStatus.DELETED },
-    });
-    if (!retired.count)
-      throw new FileError(FileErrorCode.FILE_ATTACHED);
-    // Keep the tombstone: a still-valid PUT may recreate bytes until its URL expires.
-    // The orphan job deletes again after the maximum presign lifetime.
-    await this.s3.deleteObject(record.storageKey, record.bucket);
-    return true;
-  }
-
   /**
    * Claims a confirmed upload for a feature row, inside the caller's transaction.
    * Returns false when the file is not the caller's or is not `UPLOADED`.

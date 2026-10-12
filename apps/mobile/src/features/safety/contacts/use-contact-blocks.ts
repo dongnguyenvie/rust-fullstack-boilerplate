@@ -62,7 +62,7 @@ export function useSyncContactBlocks() {
     setFetching(true);
     const { data, error } = await client.mutation(RemoveAllContactBlocksDocument, {}).toPromise();
     setFetching(false);
-    if (!data?.removeAllContactBlocks) return fail(readApiError(error));
+    if (!data?.removeAllContactBlocks.ok) return fail(readApiError(error));
     await client.query(ContactBlocksDocument, {}, { requestPolicy: 'network-only' }).toPromise();
     return ok();
   }, [client]);

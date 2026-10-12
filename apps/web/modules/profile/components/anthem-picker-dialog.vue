@@ -39,7 +39,7 @@ async function loadTopTracks() {
   const result = await client.executeQuery<SpotifyTopTracksQuery>({ query: SpotifyTopTracksDocument, cachePolicy: 'network-only' });
   loading.value = false;
   if (result.error || !result.data) error.value = operationFailure(result.error!).code;
-  else topTracks.value = result.data.spotifyTopTracks;
+  else topTracks.value = result.data.spotifyTopTracks.tracks;
 }
 
 watch(open, (isOpen) => {
@@ -64,7 +64,7 @@ watchDebounced(
     if (seq !== searchSeq) return;
     loading.value = false;
     if (result.error || !result.data) error.value = operationFailure(result.error!).code;
-    else results.value = result.data.searchSpotifyTracks;
+    else results.value = result.data.searchSpotifyTracks.tracks;
   },
   { debounce: 350 },
 );

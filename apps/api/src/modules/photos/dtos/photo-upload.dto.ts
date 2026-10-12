@@ -1,6 +1,5 @@
 import { Field, ID, InputType, Int, ObjectType } from '@nestjs/graphql';
 import { ArrayMaxSize, ArrayUnique, IsArray, IsIn, IsInt, IsOptional, IsUUID, Max, Min } from 'class-validator';
-import { createDataOutput } from '@modules/@shared/dtos/data-output.factory';
 import { PHOTO_CONTENT_TYPES, PHOTO_MAX_BYTES, PHOTOS_MAX } from '../photos.constants';
 
 @InputType()
@@ -16,17 +15,15 @@ export class CreatePhotoUploadInput {
   sizeBytes: number;
 }
 
+/** ENG-65: shared by `createPhotoUpload` and `createVideoUpload`. */
 @ObjectType()
-export class PhotoUploadOutput {
-  /** Pass back to confirmPhotoUpload after the PUT succeeds. */
+export class MediaUpload {
+  /** Pass back to the matching confirm op after the PUT succeeds. */
   @Field(() => ID) uploadId: string;
   /** Presigned PUT URL; send the same Content-Type and Content-Length. */
   @Field() uploadUrl: string;
   @Field(() => Date) expiresAt: Date;
 }
-
-export const MediaUpload = createDataOutput(PhotoUploadOutput, 'MediaUpload');
-export type MediaUpload = InstanceType<typeof MediaUpload>;
 
 @InputType()
 export class ConfirmPhotoUploadInput {
@@ -64,11 +61,4 @@ export class ReorderPhotosInput {
   @ArrayUnique()
   @IsUUID('all', { each: true })
   photoIds: string[];
-}
-
-@InputType()
-export class PhotoIdInput {
-  @Field(() => ID)
-  @IsUUID()
-  id: string;
 }

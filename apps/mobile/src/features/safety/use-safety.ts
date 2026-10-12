@@ -15,9 +15,9 @@ export function useBlockUser() {
   const block = useCallback(
     async (target: SafetyTarget): Promise<Result> => {
       setFetching(true);
-      const { data, error } = await client.mutation(BlockUserDocument, { userId: target.userId }).toPromise();
+      const { data, error } = await client.mutation(BlockUserDocument, { input: { userId: target.userId } }).toPromise();
       setFetching(false);
-      const err = data?.blockUser ? null : readApiError(error);
+      const err = data?.blockUser.ok ? null : readApiError(error);
       if (err && err.code !== 'NOT_FOUND') return fail(err);
       memberBlocked(target);
       return ok();
@@ -50,7 +50,7 @@ export function useReportUser() {
         })
         .toPromise();
       setFetching(false);
-      return data?.reportUser ? ok() : fail(readApiError(error));
+      return data?.reportUser.ok ? ok() : fail(readApiError(error));
     },
     [client],
   );

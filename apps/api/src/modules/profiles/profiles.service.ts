@@ -9,8 +9,9 @@ import { ENTITLEMENT_SERVICE, type EntitlementService } from '@modules/subscript
 import { PassportService, toPlace } from '@modules/users/passport';
 import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.events';
 import { BLOCK_CHECKER, type BlockChecker } from './block-checker';
-import { DiscoverySettingsOutput, MyProfile, ProfilePromptAnswer, PublicProfile } from './dtos/profile.dto';
-import { ProfilePromptInput, UpdateDiscoverySettingsInput, UpdateProfileInput } from './dtos/profile.input';
+import { DiscoverySettings, MyProfile, ProfilePromptAnswer, PublicProfile } from './dtos/profile.dto';
+import { ProfilePromptInput, UpdateProfileInput } from './dtos/update-profile.input';
+import { UpdateDiscoverySettingsInput } from './dtos/update-discovery-settings.input';
 import { ProfileError } from './profiles.errors';
 import { isBadgeValid, RECENTLY_ACTIVE_WINDOW_MS } from './profiles.constants';
 import { SpotifyService } from './spotify/spotify.service';
@@ -176,14 +177,14 @@ export class ProfilesService {
     });
   }
 
-  async myDiscoverySettings(userId: string): Promise<DiscoverySettingsOutput> {
+  async myDiscoverySettings(userId: string): Promise<DiscoverySettings> {
     const user = await this.member(userId);
     const row = await this.prisma.discoveryPreference.findUnique({ where: { userId } });
     return toSettingsOutput(row ?? defaultSettings(userId, user.birthday), user.interestedIn as Gender[]);
   }
 
   /** PRO-50..52. The genders shown are the member's `interestedIn`, so they are saved on the user row. */
-  async updateDiscoverySettings(userId: string, input: UpdateDiscoverySettingsInput): Promise<DiscoverySettingsOutput> {
+  async updateDiscoverySettings(userId: string, input: UpdateDiscoverySettingsInput): Promise<DiscoverySettings> {
     const user = await this.member(userId);
     const current =
       (await this.prisma.discoveryPreference.findUnique({ where: { userId } })) ?? defaultSettings(userId, user.birthday);
@@ -411,7 +412,7 @@ function defaultSettings(userId: string, birthday: Date | null): Omit<DiscoveryP
 function toSettingsOutput(
   row: Pick<DiscoveryPreference, 'maxDistanceKm' | 'ageMin' | 'ageMax' | 'widenWhenEmpty'>,
   showGenders: Gender[],
-): DiscoverySettingsOutput {
+): DiscoverySettings {
   return {
     maxDistanceKm: row.maxDistanceKm,
     ageMin: row.ageMin,

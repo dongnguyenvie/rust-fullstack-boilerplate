@@ -27,7 +27,7 @@ export function useDiscoverySettings() {
       loadFailed.value = true;
       return false;
     }
-    settings.value = data.myDiscoverySettings;
+    settings.value = data.myDiscoverySettings.settings;
     return true;
   }
 
@@ -42,7 +42,7 @@ export function useDiscoverySettings() {
       errorCode.value = operationFailure(error!).code;
       return false;
     }
-    settings.value = data.updateDiscoverySettings;
+    settings.value = data.updateDiscoverySettings.settings;
     return true;
   }
 

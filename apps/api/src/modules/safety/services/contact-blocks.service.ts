@@ -7,7 +7,8 @@ import { PrismaService } from '@core/prisma/prisma.service';
 import { AuthProvider, SafetyErrorCode } from '@repo/core';
 import { normalizeEmail } from '@modules/auth/utils/email.util';
 import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.events';
-import { ContactBlockConfig, ContactBlockSummary, SyncContactBlocksInput } from '../dtos/safety.dto';
+import { ContactBlockSummary, SyncContactBlocksInput } from '../dtos/safety.dto';
+import { ContactBlockConfigOutput } from '../dtos/contact-block-config.output';
 import { SafetyError } from '../safety.errors';
 import { CONTACT_BLOCK_RULES, ContactKind } from '../safety.constants';
 
@@ -25,7 +26,7 @@ export class ContactBlocksService {
     private readonly config: ConfigService,
   ) {}
 
-  blockConfig(): ContactBlockConfig {
+  blockConfig(): ContactBlockConfigOutput {
     return { pepper: this.pepper(), pepperVersion: CONTACT_BLOCK_RULES.pepperVersion, maxHashes: CONTACT_BLOCK_RULES.maxHashes };
   }
 

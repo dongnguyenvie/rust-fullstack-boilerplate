@@ -31,7 +31,7 @@ export function ContactBlocksScreen() {
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const info = summary.data?.contactBlocks;
+  const info = summary.data?.contactBlocks.summary;
   const visible = useMemo(() => {
     const needle = search.trim().toLowerCase();
     return (contacts ?? []).filter((c) => !needle || (c.name ?? '').toLowerCase().includes(needle));

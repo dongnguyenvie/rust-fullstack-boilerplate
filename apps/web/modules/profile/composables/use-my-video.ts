@@ -79,7 +79,7 @@ export function useMyVideo() {
       loadFailed.value = true;
       return false;
     }
-    video.value = data.myVideo.data ?? null;
+    video.value = data.myVideo.video ?? null;
     return true;
   }
 
@@ -98,7 +98,7 @@ export function useMyVideo() {
 
       const created = await create.execute({ input: { contentType, sizeBytes: file.size, durationMs: meta.durationMs } });
       if (created.error || !created.data) throw new VideoFileError(operationFailure(created.error!).code);
-      const { uploadId, uploadUrl } = created.data.createVideoUpload.data;
+      const { uploadId, uploadUrl } = created.data.createVideoUpload.upload;
 
       await putWithProgress(uploadUrl, file, contentType, (fraction) => {
         // The PUT is most of the wait; leave the last slice for confirm.
@@ -107,7 +107,7 @@ export function useMyVideo() {
 
       const confirmed = await confirm.execute({ input: { uploadId, ...meta } });
       if (confirmed.error || !confirmed.data) throw new VideoFileError(operationFailure(confirmed.error!).code);
-      video.value = confirmed.data.confirmVideoUpload.data;
+      video.value = confirmed.data.confirmVideoUpload.video;
       return true;
     } catch (error) {
       lastError.value = error instanceof VideoFileError ? error.code : 'UPLOAD_FAILED';

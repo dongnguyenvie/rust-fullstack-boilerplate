@@ -19,7 +19,7 @@ export function useProfilePause() {
   async function load(): Promise<boolean> {
     const { data } = await query.execute({ cachePolicy: 'network-only' });
     if (!data) return false;
-    paused.value = data.myProfile.paused;
+    paused.value = data.myProfile.profile.paused;
     return true;
   }
 

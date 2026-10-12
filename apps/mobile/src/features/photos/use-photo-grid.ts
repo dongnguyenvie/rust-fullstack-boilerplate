@@ -56,7 +56,7 @@ export function usePhotoGrid() {
   /** Settles when the last queued upload is done confirming (or failed). */
   const confirmTurn = useRef<Promise<void>>(Promise.resolve());
 
-  const photos: PhotoFieldsFragment[] = [...(data?.myPhotos.data ?? [])].sort((a, b) => a.position - b.position);
+  const photos: PhotoFieldsFragment[] = [...(data?.myPhotos.photos ?? [])].sort((a, b) => a.position - b.position);
   /** PRO-7: rejected photos keep their slot but do not count toward the minimum. */
   const usableCount = photos.filter((p) => p.moderationStatus !== 'REJECTED').length;
   const freeSlots = Math.max(0, PHOTOS_MAX - photos.length - uploads.length);
@@ -85,7 +85,7 @@ export function usePhotoGrid() {
             .mutation(CreatePhotoUploadDocument, { input: { contentType: CONTENT_TYPE, sizeBytes: body.size } })
             .toPromise();
           if (!created.data) throw apiError(created.error);
-          const { uploadId, uploadUrl } = created.data.createPhotoUpload.data;
+          const { uploadId, uploadUrl } = created.data.createPhotoUpload.upload;
           await putWithProgress(uploadUrl, body, CONTENT_TYPE, (progress) => patch(key, { progress })).catch(() => {
             throw new UploadError('NETWORK');
           });

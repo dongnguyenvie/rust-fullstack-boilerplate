@@ -35,7 +35,7 @@ export function useMyProfile() {
   const failed = error ?? me.error;
   return {
     me: me.me,
-    profile: data?.myProfile ?? null,
+    profile: data?.myProfile.profile ?? null,
     loading: (fetching && !data) || (me.fetching && !me.me),
     error: data && me.me ? null : failed ? toError(failed) : null,
     retry: () => {
@@ -107,7 +107,7 @@ export function useDiscoverySettings() {
     }
   }
   return {
-    settings: data?.myDiscoverySettings ?? null,
+    settings: data?.myDiscoverySettings.settings ?? null,
     loading: fetching && !data,
     error: data ? null : error ? toError(error) : null,
     retry: () => refetch({ requestPolicy: 'network-only' }),

@@ -1,7 +1,9 @@
 # Only the interests, for the shared-interest chip on a pick.
 query MyInterests {
   myProfile {
-    interests
+    profile {
+      interests
+    }
   }
 }
 
@@ -110,29 +112,37 @@ query ProfileEditor {
     ...ProfileMe
   }
   myProfile {
-    ...MyProfileFields
+    profile {
+      ...MyProfileFields
+    }
   }
 }
 
 mutation UpdateProfile($input: UpdateProfileInput!) {
   updateProfile(input: $input) {
-    ...MyProfileFields
+    profile {
+      ...MyProfileFields
+    }
   }
 }
 
 mutation PauseProfile {
   pauseProfile {
-    ...MyProfileFields
+    profile {
+      ...MyProfileFields
+    }
   }
 }
 
 mutation ResumeProfile {
   resumeProfile {
-    ...MyProfileFields
+    profile {
+      ...MyProfileFields
+    }
   }
 }
 
-fragment DiscoverySettingsFields on DiscoverySettingsOutput {
+fragment DiscoverySettingsFields on DiscoverySettings {
   ageMax
   ageMin
   maxDistanceKm
@@ -142,13 +152,17 @@ fragment DiscoverySettingsFields on DiscoverySettingsOutput {
 
 query MyDiscoverySettings {
   myDiscoverySettings {
-    ...DiscoverySettingsFields
+    settings {
+      ...DiscoverySettingsFields
+    }
   }
 }
 
 mutation UpdateDiscoverySettings($input: UpdateDiscoverySettingsInput!) {
   updateDiscoverySettings(input: $input) {
-    ...DiscoverySettingsFields
+    settings {
+      ...DiscoverySettingsFields
+    }
   }
 }
 
@@ -179,23 +193,31 @@ mutation ConnectSpotify($input: ConnectSpotifyInput!) {
 }
 
 mutation DisconnectSpotify {
-  disconnectSpotify
+  disconnectSpotify {
+    ok
+  }
 }
 
 query SpotifyTopTracks {
   spotifyTopTracks {
-    ...SpotifyTrackFields
+    tracks {
+      ...SpotifyTrackFields
+    }
   }
 }
 
 query SearchSpotifyTracks($input: SearchSpotifyTracksInput!) {
   searchSpotifyTracks(input: $input) {
-    ...SpotifyTrackFields
+    tracks {
+      ...SpotifyTrackFields
+    }
   }
 }
 
 mutation SetSpotifyAnthem($input: SetSpotifyAnthemInput!) {
   setSpotifyAnthem(input: $input) {
-    ...MySpotifyFields
+    spotify {
+      ...MySpotifyFields
+    }
   }
 }

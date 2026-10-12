@@ -34,7 +34,7 @@ export default function SafetyCenterScreen() {
     },
     onError: toast.show,
   });
-  const rows = contacts.data?.reportableContacts.filter((c) => !reported.has(c.userId)) ?? [];
+  const rows = contacts.data?.reportableContacts.contacts.filter((c) => !reported.has(c.userId)) ?? [];
   const date = (iso: string) => formatDate(iso);
 
   let list;

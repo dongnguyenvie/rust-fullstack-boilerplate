@@ -1,8 +1,6 @@
 import { Field, ID, InputType, Int, ObjectType } from '@nestjs/graphql';
 import { PROFILE_VIDEO_LIMITS, PhotoModerationStatus } from '@repo/core';
 import { IsIn, IsInt, IsUUID, Max, Min } from 'class-validator';
-import { createDataOutput } from '@modules/@shared/dtos/data-output.factory';
-
 
 /** PRO-150..153: the member's profile video. Others only ever get an `APPROVED` one. */
 @ObjectType('ProfileVideo')
@@ -20,15 +18,6 @@ export class ProfileVideoModel {
   // Resolved by ProfileVideosResolver.url; not part of the row.
   storageKey: string;
   bucket: string;
-}
-
-export const ProfileVideoDataOutput = createDataOutput(ProfileVideoModel, 'ProfileVideoDataOutput');
-export type ProfileVideoDataOutput = InstanceType<typeof ProfileVideoDataOutput>;
-
-/** `myVideo`: null when the member has none. */
-@ObjectType()
-export class MyVideoOutput {
-  @Field(() => ProfileVideoModel, { nullable: true }) data: ProfileVideoModel | null;
 }
 
 @InputType()

@@ -66,7 +66,7 @@ export function ItsAMatch({ matchId, onMessage, onClose }: { matchId: string; on
   const [fetched] = useQuery({ query: MatchDocument, variables: { id: matchId }, pause: !!known });
   const [mine] = useQuery({ query: MyPhotosDocument });
   const match: Celebration | undefined = known ?? fetched.data?.match;
-  const myPhoto = mine.data?.myPhotos.data[0]?.url;
+  const myPhoto = mine.data?.myPhotos.photos[0]?.url;
 
   useEffect(() => {
     if (match) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);

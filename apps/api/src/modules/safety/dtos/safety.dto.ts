@@ -26,14 +26,6 @@ export class ReportableContact {
   @Field(() => Date) endedAt: Date;
 }
 
-/** SAF-49: what the device needs to hash its contacts. */
-@ObjectType()
-export class ContactBlockConfig {
-  @Field() pepper: string;
-  @Field() pepperVersion: string;
-  @Field(() => Int) maxHashes: number;
-}
-
 /** SAF-55 */
 @ObjectType()
 export class ContactBlockSummary {

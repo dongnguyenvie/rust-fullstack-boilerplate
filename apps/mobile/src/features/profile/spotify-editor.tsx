@@ -46,7 +46,7 @@ function AnthemPicker({
   const [found] = useQuery({ query: SearchSpotifyTracksDocument, variables: { input: { query: search } }, pause: !open || search.length === 0 });
   const searching = search.length > 0;
   const result = searching ? found : top;
-  const tracks = (searching ? found.data?.searchSpotifyTracks : top.data?.spotifyTopTracks) ?? [];
+  const tracks = (searching ? found.data?.searchSpotifyTracks.tracks : top.data?.spotifyTopTracks.tracks) ?? [];
 
   return (
     <Modal visible={open} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>

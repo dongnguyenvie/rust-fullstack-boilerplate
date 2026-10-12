@@ -82,13 +82,15 @@ export class FileModel {
   @Field(() => String, { nullable: true }) url?: string;
   @Field(() => String, { nullable: true }) etag?: string | null;
 }
+
+// `{ data }` wrappers kept only for the support screenshot ops until NOL-123 moves them to named fields.
 export const FileDataOutput = createDataOutput(FileModel, 'FileDataOutput');
 
-@ObjectType()
-export class PresignedUploadOutput {
+@ObjectType('PresignedUpload')
+export class PresignedUploadModel {
   @Field(() => FileModel) file: FileModel;
   @Field() uploadUrl: string;
   @Field(() => Int) expiresIn: number;
   @Field(() => Date) expiresAt: Date;
 }
-export const PresignedUploadDataOutput = createDataOutput(PresignedUploadOutput, 'PresignedUploadDataOutput');
+export const PresignedUploadDataOutput = createDataOutput(PresignedUploadModel, 'PresignedUploadDataOutput');

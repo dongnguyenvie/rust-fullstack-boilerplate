@@ -73,7 +73,7 @@ export function useProfileEditor() {
       loadFailed.value = true;
       return false;
     }
-    reset(data.me, data.myProfile);
+    reset(data.me, data.myProfile.profile);
     serverErrors.value = {};
     return true;
   }
@@ -160,13 +160,13 @@ export function useProfileEditor() {
     if (Object.keys(basics).length) {
       const basicsResult = await updateBasics.execute({ input: basics });
       if (basicsResult.error || !basicsResult.data) {
-        profile.value = result.data.updateProfile;
+        profile.value = result.data.updateProfile.profile;
         fail(basicsResult.error!);
         return false;
       }
       nextMe = basicsResult.data.updateOnboarding;
     }
-    reset(nextMe, result.data.updateProfile);
+    reset(nextMe, result.data.updateProfile.profile);
     return true;
   }
 

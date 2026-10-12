@@ -72,7 +72,7 @@ export function useSpotify() {
       if (code === 'SPOTIFY_NOT_CONNECTED') spotify.value = null;
       return false;
     }
-    spotify.value = data.setSpotifyAnthem;
+    spotify.value = data.setSpotifyAnthem.spotify;
     return true;
   }
 

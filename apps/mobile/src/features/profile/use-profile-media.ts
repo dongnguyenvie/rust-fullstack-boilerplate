@@ -63,7 +63,7 @@ export function useProfileVideo() {
     if (body.size > PROFILE_VIDEO_LIMITS.maxBytes) throw new MediaError('VIDEO_TOO_LARGE');
     const created = await client.mutation(CreateVideoUploadDocument, { input: { contentType, sizeBytes: body.size, durationMs } }).toPromise();
     if (!created.data) throw new MediaError(codeOf(created.error));
-    const { uploadId, uploadUrl } = created.data.createVideoUpload.data;
+    const { uploadId, uploadUrl } = created.data.createVideoUpload.upload;
     await putWithProgress(uploadUrl, body, contentType, (progress) => setUpload({ progress })).catch(() => {
       throw new MediaError('NETWORK');
     });
@@ -111,7 +111,7 @@ export function useProfileVideo() {
   }
 
   return {
-    video: data?.myVideo.data ?? null,
+    video: data?.myVideo.video ?? null,
     loading: fetching && !data,
     upload,
     removing,

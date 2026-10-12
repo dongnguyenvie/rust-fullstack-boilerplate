@@ -115,13 +115,13 @@ Module `safety`. Schema `safety.prisma`: `blocks`, `contact_blocks`, `contact_id
 
 | Operation | Notes |
 |---|---|
-| `blockUser(userId)` | SAF-1..7. Returns `true`, also when already blocked. Ends the pair's match with reason `block` through the matches module, so both clients get `matches:removed` and chats closes the conversation (CHA-25). Errors: `INVALID_TARGET` (self), `NOT_FOUND` (no such account). No `unblockUser` (SAF-6). |
-| `reportUser(input: { userId, reason, details?, context, conversationId? })` | SAF-9..17. `reason` is the upper-case key of the table above (`FAKE_PROFILE`, …, `OFFLINE_BEHAVIOR`, `OTHER`); `context` is `PROFILE \| CHAT \| MATCH \| PAST_CONTACT`. Returns `true` ("Thanks, we'll review this"). Errors: `DETAILS_REQUIRED` (`OTHER` without a note), `RATE_LIMITED` (SAF-15), `NOT_FOUND` (a `conversationId` the two do not share), `INVALID_TARGET`. Without `conversationId`, `MATCH` and `PAST_CONTACT` use the pair's conversation if one still exists. |
-| `contactBlockConfig` | SAF-49. `{ pepper, pepperVersion, maxHashes }`. |
-| `contactBlocks` | SAF-55. `{ count, syncedAt, pepperVersion }` (`count` 0 and `syncedAt` null when none). |
-| `syncContactBlocks(input: { pepperVersion, hashes: [{ kind, hash }] })` | SAF-48..51. Replaces the member's whole set in one transaction and returns the new `contactBlocks`. Errors: `PEPPER_OUTDATED`, `INVALID_HASHES` (not 64 hex chars, or more than the max). |
-| `removeAllContactBlocks` | SAF-52. Returns `true`. |
-| `reportableContacts` | SAF-13. `[{ userId, matchId, firstName, photo, matchedAt, endedAt }]`, newest end first, at most 100. Members no longer visible (suspended, banned, deleted) and blocked pairs drop out. |
+| `blockUser(input: { userId })` | SAF-1..7. Returns `{ ok: true }`, also when already blocked. Ends the pair's match with reason `block` through the matches module, so both clients get `matches:removed` and chats closes the conversation (CHA-25). Errors: `INVALID_TARGET` (self), `NOT_FOUND` (no such account). No `unblockUser` (SAF-6). |
+| `reportUser(input: { userId, reason, details?, context, conversationId? })` | SAF-9..17. `reason` is the upper-case key of the table above (`FAKE_PROFILE`, …, `OFFLINE_BEHAVIOR`, `OTHER`); `context` is `PROFILE \| CHAT \| MATCH \| PAST_CONTACT`. Returns `{ ok: true }` ("Thanks, we'll review this"). Errors: `DETAILS_REQUIRED` (`OTHER` without a note), `RATE_LIMITED` (SAF-15), `NOT_FOUND` (a `conversationId` the two do not share), `INVALID_TARGET`. Without `conversationId`, `MATCH` and `PAST_CONTACT` use the pair's conversation if one still exists. |
+| `contactBlockConfig` | SAF-49. `ContactBlockConfigOutput { pepper, pepperVersion, maxHashes }`. |
+| `contactBlocks` | SAF-55. `{ summary { count, syncedAt, pepperVersion } }` (`count` 0 and `syncedAt` null when none). |
+| `syncContactBlocks(input: { pepperVersion, hashes: [{ kind, hash }] })` | SAF-48..51. Replaces the member's whole set in one transaction and returns the new summary (`{ summary }`, as `contactBlocks`). Errors: `PEPPER_OUTDATED`, `INVALID_HASHES` (not 64 hex chars, or more than the max). |
+| `removeAllContactBlocks` | SAF-52. Returns `{ ok: true }`. |
+| `reportableContacts` | SAF-13. `{ contacts: [{ userId, matchId, firstName, photo, matchedAt, endedAt }] }`, newest end first, at most 100. Members no longer visible (suspended, banned, deleted) and blocked pairs drop out. |
 
 Implementation rules not stated above:
 

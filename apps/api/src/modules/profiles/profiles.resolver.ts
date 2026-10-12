@@ -1,10 +1,18 @@
-import { ParseUUIDPipe } from '@nestjs/common';
-import { Args, ID, Mutation, Query, Resolver } from '@nestjs/graphql';
+import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { CurrentUser } from '@core/decorators/current-user.decorator';
 import { MemberGuard } from '@core/guards/member-auth.guard';
 import type { MemberPrincipal } from '@core/auth/principals';
-import { DiscoverySettingsOutput, MyProfile, PublicProfile } from './dtos/profile.dto';
-import { UpdateDiscoverySettingsInput, UpdateProfileInput } from './dtos/profile.input';
+import { MyProfile } from './dtos/profile.dto';
+import { MyDiscoverySettingsOutput } from './dtos/my-discovery-settings.output';
+import { MyProfileOutput } from './dtos/my-profile.output';
+import { PauseProfileOutput } from './dtos/pause-profile.output';
+import { ProfileInput } from './dtos/profile.input';
+import { ProfileOutput } from './dtos/profile.output';
+import { ResumeProfileOutput } from './dtos/resume-profile.output';
+import { UpdateDiscoverySettingsInput } from './dtos/update-discovery-settings.input';
+import { UpdateDiscoverySettingsOutput } from './dtos/update-discovery-settings.output';
+import { UpdateProfileInput } from './dtos/update-profile.input';
+import { UpdateProfileOutput } from './dtos/update-profile.output';
 import { ProfilesService } from './profiles.service';
 
 @Resolver(() => MyProfile)
@@ -12,47 +20,50 @@ export class ProfilesResolver {
   constructor(private readonly profiles: ProfilesService) {}
 
   @MemberGuard()
-  @Query(() => MyProfile)
-  myProfile(@CurrentUser() user: MemberPrincipal) {
-    return this.profiles.myProfile(user.id);
+  @Query(() => MyProfileOutput)
+  async myProfile(@CurrentUser() user: MemberPrincipal): Promise<MyProfileOutput> {
+    return { profile: await this.profiles.myProfile(user.id) };
   }
 
   /** PRO-30..37; text fields go through the contact-info rules (PRO-70..74). */
   @MemberGuard()
-  @Mutation(() => MyProfile)
-  updateProfile(@CurrentUser() user: MemberPrincipal, @Args('input') input: UpdateProfileInput) {
-    return this.profiles.updateProfile(user.id, input);
+  @Mutation(() => UpdateProfileOutput)
+  async updateProfile(@CurrentUser() user: MemberPrincipal, @Args('input') input: UpdateProfileInput): Promise<UpdateProfileOutput> {
+    return { profile: await this.profiles.updateProfile(user.id, input) };
   }
 
   @MemberGuard()
-  @Query(() => DiscoverySettingsOutput)
-  myDiscoverySettings(@CurrentUser() user: MemberPrincipal) {
-    return this.profiles.myDiscoverySettings(user.id);
+  @Query(() => MyDiscoverySettingsOutput)
+  async myDiscoverySettings(@CurrentUser() user: MemberPrincipal): Promise<MyDiscoverySettingsOutput> {
+    return { settings: await this.profiles.myDiscoverySettings(user.id) };
   }
 
   @MemberGuard()
-  @Mutation(() => DiscoverySettingsOutput)
-  updateDiscoverySettings(@CurrentUser() user: MemberPrincipal, @Args('input') input: UpdateDiscoverySettingsInput) {
-    return this.profiles.updateDiscoverySettings(user.id, input);
+  @Mutation(() => UpdateDiscoverySettingsOutput)
+  async updateDiscoverySettings(
+    @CurrentUser() user: MemberPrincipal,
+    @Args('input') input: UpdateDiscoverySettingsInput,
+  ): Promise<UpdateDiscoverySettingsOutput> {
+    return { settings: await this.profiles.updateDiscoverySettings(user.id, input) };
   }
 
   /** PRO-60..62: hidden from decks and likes-you; matches and chats keep working. */
   @MemberGuard()
-  @Mutation(() => MyProfile)
-  pauseProfile(@CurrentUser() user: MemberPrincipal) {
-    return this.profiles.pauseProfile(user.id);
+  @Mutation(() => PauseProfileOutput)
+  async pauseProfile(@CurrentUser() user: MemberPrincipal): Promise<PauseProfileOutput> {
+    return { profile: await this.profiles.pauseProfile(user.id) };
   }
 
   @MemberGuard()
-  @Mutation(() => MyProfile)
-  resumeProfile(@CurrentUser() user: MemberPrincipal) {
-    return this.profiles.resumeProfile(user.id);
+  @Mutation(() => ResumeProfileOutput)
+  async resumeProfile(@CurrentUser() user: MemberPrincipal): Promise<ResumeProfileOutput> {
+    return { profile: await this.profiles.resumeProfile(user.id) };
   }
 
   /** Another member's public view; `NOT_FOUND` when inactive or a blocked pair (P2.1, P3.4). */
   @MemberGuard()
-  @Query(() => PublicProfile)
-  profile(@CurrentUser() user: MemberPrincipal, @Args('userId', { type: () => ID }, ParseUUIDPipe) userId: string) {
-    return this.profiles.publicProfile(user.id, userId);
+  @Query(() => ProfileOutput)
+  async profile(@CurrentUser() user: MemberPrincipal, @Args('input') input: ProfileInput): Promise<ProfileOutput> {
+    return { profile: await this.profiles.publicProfile(user.id, input.userId) };
   }
 }

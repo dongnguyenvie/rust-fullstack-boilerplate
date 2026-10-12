@@ -44,18 +44,6 @@ export class MySpotify {
   @Field(() => Date) connectedAt: Date;
 }
 
-/** PRO-165: Spotify only; Instagram was dropped (PRO-170). */
-@ObjectType()
-export class ConnectedAccountsOutput {
-  @Field(() => MySpotify, { nullable: true }) spotify: MySpotify | null;
-}
-
-@ObjectType()
-export class SpotifyConnectOutput {
-  /** Open in a browser (PRO-160). */
-  @Field() url: string;
-}
-
 @InputType()
 export class SearchSpotifyTracksInput {
   @Field() @IsString() @Length(1, 100) query: string;

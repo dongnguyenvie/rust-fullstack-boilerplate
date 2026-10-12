@@ -20,7 +20,7 @@ const block = useMutation(BlockUserDocument);
 const name = computed(() => props.target.name ?? t('safety.someone'));
 
 async function confirm() {
-  const { error } = await block.execute({ userId: props.target.userId });
+  const { error } = await block.execute({ input: { userId: props.target.userId } });
   const failure = error ? operationFailure(error) : null;
   if (failure && failure.code !== 'NOT_FOUND') {
     pushAlert(errorMessage(failure), { status: 'error' });
