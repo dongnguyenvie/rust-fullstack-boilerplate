@@ -1,13 +1,13 @@
 import {
   AdminReviewVerificationDocument,
   AdminVerificationQueueDocument,
-  VerificationDecision,
+  ModerationDecision,
   type AdminVerificationQueueQuery,
 } from '~/graphql';
 import { adminRequest, type AdminOperationError, type AdminResult } from '~/modules/admin/admin-client';
 import { useCursorPages } from '~/modules/admin/composables/use-cursor-pages';
 
-export type VerificationQueueRow = AdminVerificationQueueQuery['verificationQueue']['data'][number];
+export type VerificationQueueRow = AdminVerificationQueueQuery['adminVerificationQueue']['data'][number];
 
 const PAGE_SIZE = 20;
 
@@ -21,7 +21,7 @@ export function useVerificationQueue() {
 
   async function load() {
     busy.value = true;
-    const result = await adminRequest(AdminVerificationQueueDocument, { first: PAGE_SIZE, after: pages.after.value });
+    const result = await adminRequest(AdminVerificationQueueDocument, { input: { first: PAGE_SIZE, after: pages.after.value } });
     busy.value = false;
     loading.value = false;
     error.value = result.error;
@@ -29,8 +29,8 @@ export function useVerificationQueue() {
       rows.value = [];
       return;
     }
-    rows.value = result.data.verificationQueue.data;
-    pages.received(result.data.verificationQueue.pageInfo);
+    rows.value = result.data.adminVerificationQueue.data;
+    pages.received(result.data.adminVerificationQueue.pageInfo);
   }
 
   function reload() {
@@ -44,9 +44,9 @@ export function useVerificationQueue() {
   }
 
   /** `reason` is required for a rejection (a VERIFICATION_REJECT_REASONS key). */
-  async function review(id: string, decision: VerificationDecision, reason?: string): Promise<AdminResult<unknown>> {
+  async function review(id: string, decision: ModerationDecision, reason?: string): Promise<AdminResult<unknown>> {
     const result = await adminRequest(AdminReviewVerificationDocument, {
-      input: { requestId: id, decision, reason: decision === VerificationDecision.REJECT ? reason : null },
+      input: { requestId: id, decision, reason: decision === ModerationDecision.REJECT ? reason : null },
     });
     if (!result.error) rows.value = rows.value.filter((row) => row.id !== id);
     return result;

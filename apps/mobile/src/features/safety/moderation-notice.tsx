@@ -39,7 +39,7 @@ export function ModerationNotice() {
     const { data } = await client.query(MyModerationNoticesDocument, {}, { requestPolicy: 'network-only' }).toPromise();
     inFlight.current = false;
     // A failed check keeps what is shown; the next foreground retries.
-    if (data) setNotices(data.myModerationNotices.map(({ id, createdAt }) => ({ id, createdAt })));
+    if (data) setNotices(data.myModerationNotices.notices.map(({ id, createdAt }) => ({ id, createdAt })));
   }, [client]);
 
   useEffect(() => {
@@ -54,7 +54,7 @@ export function ModerationNotice() {
     if (!current || sending) return;
     setSending(true);
     setFailed(false);
-    const { error } = await client.mutation(AcknowledgeModerationNoticeDocument, { id: current.id }).toPromise();
+    const { error } = await client.mutation(AcknowledgeModerationNoticeDocument, { input: { id: current.id } }).toPromise();
     setSending(false);
     if (error) {
       setFailed(true);

@@ -15,33 +15,39 @@ fragment SupportRequestFields on SupportRequest {
   closedAt
 }
 
-query SupportRequests($filter: SupportRequestsFilterInput) {
-  supportRequests(filter: $filter) {
-    nodes {
+query AdminSupportRequests($input: AdminSupportRequestsInput!) {
+  adminSupportRequests(input: $input) {
+    data {
       ...SupportRequestFields
     }
-    endCursor
-    hasNextPage
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
     totalCount
   }
 }
 
-mutation CloseSupportRequest($input: CloseSupportRequestInput!) {
-  closeSupportRequest(input: $input) {
-    ...SupportRequestFields
+mutation AdminCloseSupportRequest($input: AdminCloseSupportRequestInput!) {
+  adminCloseSupportRequest(input: $input) {
+    request {
+      ...SupportRequestFields
+    }
   }
 }
 
 mutation SubmitSupportRequest($input: SubmitSupportRequestInput!) {
   submitSupportRequest(input: $input) {
-    id
+    request {
+      id
+    }
   }
 }
 
 # APP-20b: member-only presigned PUT for a private support screenshot, then confirm.
-mutation CreateSupportScreenshotUpload($input: CreatePresignedUploadInput!) {
+mutation CreateSupportScreenshotUpload($input: CreateSupportScreenshotUploadInput!) {
   createSupportScreenshotUpload(input: $input) {
-    data {
+    upload {
       uploadUrl
       file {
         id
@@ -50,9 +56,9 @@ mutation CreateSupportScreenshotUpload($input: CreatePresignedUploadInput!) {
   }
 }
 
-mutation ConfirmSupportScreenshot($input: FileIdInput!) {
+mutation ConfirmSupportScreenshotUpload($input: ConfirmSupportScreenshotUploadInput!) {
   confirmSupportScreenshotUpload(input: $input) {
-    data {
+    file {
       id
       status
     }

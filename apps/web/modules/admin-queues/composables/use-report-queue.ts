@@ -1,7 +1,7 @@
 import {
-  AdminQueueCountsDocument,
+  AdminModerationQueueCountsDocument,
   AdminReportQueueDocument,
-  type AdminQueueCountsQuery,
+  type AdminModerationQueueCountsQuery,
   type AdminReportQueueQuery,
   type ReportReason,
   type ReportStatus,
@@ -9,8 +9,8 @@ import {
 import { adminRequest, type AdminOperationError } from '~/modules/admin/admin-client';
 import { useCursorPages } from '~/modules/admin/composables/use-cursor-pages';
 
-export type ReportQueueRow = AdminReportQueueQuery['reportQueue']['data'][number];
-export type QueueCounts = AdminQueueCountsQuery['moderationQueueCounts'];
+export type ReportQueueRow = AdminReportQueueQuery['adminReportQueue']['data'][number];
+export type QueueCounts = AdminModerationQueueCountsQuery['adminModerationQueueCounts']['counts'];
 
 const PAGE_SIZE = 25;
 
@@ -22,8 +22,8 @@ export interface ReportQueueFilters {
 
 /** The queue in the API's order (MOD-31), counts per status (MOD-92). */
 export async function fetchQueueCounts(): Promise<QueueCounts | null> {
-  const result = await adminRequest(AdminQueueCountsDocument);
-  return result.error ? null : result.data.moderationQueueCounts;
+  const result = await adminRequest(AdminModerationQueueCountsDocument);
+  return result.error ? null : result.data.adminModerationQueueCounts.counts;
 }
 
 /** Report queue (admin.md Screens, MOD-31): status and reason filters, cursor pages. */
@@ -40,10 +40,7 @@ export function useReportQueue(initial: Partial<ReportQueueFilters> = {}) {
     busy.value = true;
     const [result, nextCounts] = await Promise.all([
       adminRequest(AdminReportQueueDocument, {
-        status: filters.status,
-        reason: filters.reason,
-        first: PAGE_SIZE,
-        after: pages.after.value,
+        input: { status: filters.status, reason: filters.reason, first: PAGE_SIZE, after: pages.after.value },
       }),
       fetchQueueCounts(),
     ]);
@@ -55,8 +52,8 @@ export function useReportQueue(initial: Partial<ReportQueueFilters> = {}) {
       rows.value = [];
       return;
     }
-    rows.value = result.data.reportQueue.data;
-    pages.received(result.data.reportQueue.pageInfo);
+    rows.value = result.data.adminReportQueue.data;
+    pages.received(result.data.adminReportQueue.pageInfo);
   }
 
   function search() {
@@ -81,9 +78,9 @@ export async function nextOpenReportId(
   reason: ReportReason | null,
   myAdminId: string | null,
 ): Promise<string | null> {
-  const result = await adminRequest(AdminReportQueueDocument, { status: null, reason, first: PAGE_SIZE, after: null });
+  const result = await adminRequest(AdminReportQueueDocument, { input: { status: null, reason, first: PAGE_SIZE, after: null } });
   if (result.error) return null;
-  const next = result.data.reportQueue.data.find(
+  const next = result.data.adminReportQueue.data.find(
     (row) => row.id !== currentId && (!row.claim || row.claim.moderatorId === myAdminId),
   );
   return next?.id ?? null;

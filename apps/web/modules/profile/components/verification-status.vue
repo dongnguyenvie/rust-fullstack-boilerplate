@@ -5,7 +5,7 @@ import { MyVerificationStatusDocument } from '~/graphql';
 
 /** PRO-133: web shows the verification state only; the selfie is taken in the mobile app. */
 const { data } = useQuery({ query: MyVerificationStatusDocument, cachePolicy: 'network-only' });
-const verification = computed(() => data.value?.myVerification ?? null);
+const verification = computed(() => data.value?.myVerification.verification ?? null);
 const state = computed(() => {
   const value = verification.value;
   if (!value) return null;

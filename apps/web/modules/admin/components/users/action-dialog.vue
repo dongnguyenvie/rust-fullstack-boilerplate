@@ -15,7 +15,7 @@ import { SANCTION_REASONS, SANCTION_RULES } from '../../admin-moderation';
  * and a note of at least 10 characters (plus the days for a suspension, the
  * field for clear content), then a confirm step that states the effect.
  * With `reportId` it is the report's Take action (ADM-28): the reason starts at
- * `presetReason` and the sanction goes through `resolveReport`, closing every
+ * `presetReason` and the sanction goes through `adminResolveReport`, closing every
  * open report on the member.
  */
 const props = defineProps<{

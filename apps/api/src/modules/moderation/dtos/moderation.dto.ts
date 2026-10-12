@@ -1,8 +1,6 @@
 import { Field, Float, ID, InputType, Int, ObjectType } from '@nestjs/graphql';
-import { Type } from 'class-transformer';
-import { IsEnum, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
+import { IsEnum, IsInt, IsOptional, IsString, Max, MaxLength, Min, MinLength } from 'class-validator';
 import GraphQLJSON from 'graphql-type-json';
-import { createCursorOutput } from '@modules/@shared/dtos/cursor-output.factory';
 import {
   ReportContext,
   ReportReason,
@@ -14,14 +12,11 @@ import {
 import {
   BanEntryKind,
   ClearableField,
-  DismissReason,
   ModerationActionType,
   MODERATION_RULES,
-  PhotoDecision,
   PhotoReviewKind,
   PhotoReviewStatus,
   QueueItemType,
-  ReportDecision,
 } from '../moderation.constants';
 
 // ---- claims ---------------------------------------------------------------
@@ -77,21 +72,6 @@ export class PhotoQueueItem {
   @Field(() => QueueClaim, { nullable: true }) claim: QueueClaim | null;
 }
 
-export const PhotoQueuePage = createCursorOutput(PhotoQueueItem, 'PhotoQueuePage');
-export type PhotoQueuePage = InstanceType<typeof PhotoQueuePage>;
-
-@InputType()
-export class ReviewPhotoInput {
-  @Field(() => ID) @IsUUID() reviewId: string;
-  @Field(() => PhotoDecision) @IsEnum(PhotoDecision) decision: PhotoDecision;
-  /** Required for `REJECT`: a reason key, e.g. `nudity`. */
-  @Field(() => String, { nullable: true })
-  @IsOptional()
-  @IsString()
-  @MaxLength(MODERATION_RULES.reasonMax)
-  reason?: string;
-}
-
 // ---- actions --------------------------------------------------------------
 
 @ObjectType('ModerationAction')
@@ -128,14 +108,6 @@ export class SanctionInput {
   @IsOptional()
   @IsEnum(ClearableField)
   field?: ClearableField;
-}
-
-@InputType()
-export class ModerateUserInput extends SanctionInput {
-  @Field(() => ID) @IsUUID() userId: string;
-  /** MOD-16: at least 10 characters, never shown to the member. */
-  @Field(() => String) @IsString() @MinLength(MODERATION_RULES.noteMin) @MaxLength(MODERATION_RULES.noteMax) note: string;
-  @Field(() => ID, { nullable: true }) @IsOptional() @IsUUID() reportId?: string;
 }
 
 /** Member-facing: a generic warning or content-removed notice, never the moderator's note (MOD-16). */
@@ -176,9 +148,6 @@ export class ReportQueueItem {
   @Field(() => QueueClaim, { nullable: true }) claim: QueueClaim | null;
 }
 
-export const ReportQueuePage = createCursorOutput(ReportQueueItem, 'ReportQueuePage');
-export type ReportQueuePage = InstanceType<typeof ReportQueuePage>;
-
 @ObjectType()
 export class EvidencePhoto {
   @Field(() => ID, { nullable: true }) photoId: string | null;
@@ -208,21 +177,6 @@ export class ReportDetail extends ReportQueueItem {
   @Field(() => [ReportQueueItem]) targetReports: ReportQueueItem[];
   /** The target's sanctions, newest first. */
   @Field(() => [ModerationActionModel]) targetActions: ModerationActionModel[];
-}
-
-@InputType()
-export class ResolveReportInput {
-  @Field(() => ID) @IsUUID() reportId: string;
-  @Field(() => ReportDecision) @IsEnum(ReportDecision) decision: ReportDecision;
-  /** `DISMISS` only; default `NO_ACTION`. `NOT_A_VIOLATION` lowers the reporter's trust (SAF-17). */
-  @Field(() => DismissReason, { nullable: true }) @IsOptional() @IsEnum(DismissReason) dismissReason?: DismissReason;
-  /** Required for `ACTION`. */
-  @Field(() => SanctionInput, { nullable: true })
-  @IsOptional()
-  @ValidateNested()
-  @Type(() => SanctionInput)
-  action?: SanctionInput;
-  @Field(() => String) @IsString() @MinLength(MODERATION_RULES.noteMin) @MaxLength(MODERATION_RULES.noteMax) note: string;
 }
 
 // ---- queue counts ---------------------------------------------------------
@@ -273,9 +227,6 @@ export class FlagQueueItem {
   @Field(() => Date, { nullable: true }) resolvedAt: Date | null;
 }
 
-export const FlagQueuePage = createCursorOutput(FlagQueueItem, 'FlagQueuePage');
-export type FlagQueuePage = InstanceType<typeof FlagQueuePage>;
-
 // ---- ban list -------------------------------------------------------------
 
 /** MOD-21: the hash prefix only; the list cannot be reversed into an email. */
@@ -289,22 +240,4 @@ export class BanEntryModel {
   @Field(() => ID, { nullable: true }) actorId: string | null;
   @Field(() => ID, { nullable: true }) actionId: string | null;
   @Field(() => Date) createdAt: Date;
-}
-
-export const BanEntryPage = createCursorOutput(BanEntryModel, 'BanEntryPage');
-export type BanEntryPage = InstanceType<typeof BanEntryPage>;
-
-/** MOD-23: the raw value is hashed and never stored. */
-@InputType()
-export class AddBanEntryInput {
-  @Field(() => BanEntryKind) @IsEnum(BanEntryKind) kind: BanEntryKind;
-  @Field(() => String) @IsString() @MinLength(3) @MaxLength(320) value: string;
-  @Field(() => String) @IsString() @MinLength(1) @MaxLength(MODERATION_RULES.reasonMax) reason: string;
-  @Field(() => String) @IsString() @MinLength(MODERATION_RULES.noteMin) @MaxLength(MODERATION_RULES.noteMax) note: string;
-}
-
-@InputType()
-export class RemoveBanEntryInput {
-  @Field(() => ID) @IsUUID() id: string;
-  @Field(() => String) @IsString() @MinLength(MODERATION_RULES.noteMin) @MaxLength(MODERATION_RULES.noteMax) note: string;
 }

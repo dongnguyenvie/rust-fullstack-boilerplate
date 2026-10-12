@@ -18,7 +18,7 @@ export function useQueueClaim(type: QueueItemType, id: MaybeRefOrGetter<string |
   async function take() {
     const itemId = toValue(id);
     if (!itemId) return;
-    const result = await adminRequest(AdminClaimQueueItemDocument, { type, id: itemId });
+    const result = await adminRequest(AdminClaimQueueItemDocument, { input: { type, id: itemId } });
     if (itemId !== toValue(id)) return;
     if (result.error) {
       claim.value = null;
@@ -26,7 +26,7 @@ export function useQueueClaim(type: QueueItemType, id: MaybeRefOrGetter<string |
       error.value = result.error.code === 'CLAIMED' ? null : result.error;
       return;
     }
-    claim.value = result.data.claimQueueItem;
+    claim.value = result.data.adminClaimQueueItem.claim;
     heldBy.value = null;
     error.value = null;
   }
@@ -34,7 +34,7 @@ export function useQueueClaim(type: QueueItemType, id: MaybeRefOrGetter<string |
   function release(itemId: string | null) {
     if (!itemId || claim.value?.itemId !== itemId) return;
     claim.value = null;
-    void adminRequest(AdminReleaseQueueItemDocument, { type, id: itemId });
+    void adminRequest(AdminReleaseQueueItemDocument, { input: { type, id: itemId } });
   }
 
   function onVisible() {

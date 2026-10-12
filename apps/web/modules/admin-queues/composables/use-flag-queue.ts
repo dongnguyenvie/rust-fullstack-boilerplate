@@ -2,7 +2,7 @@ import { AdminDismissFlagDocument, AdminFlagQueueDocument, type AdminFlagQueueQu
 import { adminRequest, type AdminOperationError, type AdminResult } from '~/modules/admin/admin-client';
 import { useCursorPages } from '~/modules/admin/composables/use-cursor-pages';
 
-export type FlagQueueRow = AdminFlagQueueQuery['flagQueue']['data'][number];
+export type FlagQueueRow = AdminFlagQueueQuery['adminFlagQueue']['data'][number];
 
 const PAGE_SIZE = 25;
 
@@ -17,7 +17,7 @@ export function useFlagQueue(initialType: UserFlagType | null) {
 
   async function load() {
     busy.value = true;
-    const result = await adminRequest(AdminFlagQueueDocument, { type: type.value, first: PAGE_SIZE, after: pages.after.value });
+    const result = await adminRequest(AdminFlagQueueDocument, { input: { type: type.value, first: PAGE_SIZE, after: pages.after.value } });
     busy.value = false;
     loading.value = false;
     error.value = result.error;
@@ -25,8 +25,8 @@ export function useFlagQueue(initialType: UserFlagType | null) {
       rows.value = [];
       return;
     }
-    rows.value = result.data.flagQueue.data;
-    pages.received(result.data.flagQueue.pageInfo);
+    rows.value = result.data.adminFlagQueue.data;
+    pages.received(result.data.adminFlagQueue.pageInfo);
   }
 
   function reload() {
@@ -40,7 +40,7 @@ export function useFlagQueue(initialType: UserFlagType | null) {
   }
 
   async function dismiss(id: string): Promise<AdminResult<unknown>> {
-    const result = await adminRequest(AdminDismissFlagDocument, { id });
+    const result = await adminRequest(AdminDismissFlagDocument, { input: { id } });
     if (!result.error) rows.value = rows.value.filter((row) => row.id !== id);
     return result;
   }

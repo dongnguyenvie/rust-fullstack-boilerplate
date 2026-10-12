@@ -8,7 +8,8 @@ import { SafetyFlagsService } from '@modules/safety/services/safety-flags.servic
 import { SafetyPriority, UserFlagResolution, UserFlagType } from '@modules/safety/safety.constants';
 import { AdminAuditService } from '../../admin/admin-audit.service';
 import { AdminAuditAction, AdminAuditEntity } from '../../admin/admin-audit-vocabulary';
-import { FlagQueueItem, FlagQueuePage } from '../dtos/moderation.dto';
+import { AdminFlagQueueOutput } from '../dtos/admin-flag-queue.output';
+import { FlagQueueItem } from '../dtos/moderation.dto';
 import { ModerationError } from '../moderation.errors';
 import { MODERATION_RULES } from '../moderation.constants';
 import { decodeOffset, encodeOffset } from '../moderation.cursor';
@@ -29,7 +30,7 @@ export class FlagQueueService {
     private readonly flags: SafetyFlagsService,
   ) {}
 
-  async flagQueue(type: UserFlagType | null | undefined, first = 20, after?: string | null): Promise<FlagQueuePage> {
+  async flagQueue(type: UserFlagType | null | undefined, first = 20, after?: string | null): Promise<AdminFlagQueueOutput> {
     const take = Math.min(Math.max(first, 1), MODERATION_RULES.pageSizeMax);
     const skip = decodeOffset(after);
     const rows = await this.prisma.userFlag.findMany({

@@ -1,15 +1,17 @@
 mutation SubmitSupportRequest($input: SubmitSupportRequestInput!) {
   submitSupportRequest(input: $input) {
-    id
-    category
-    createdAt
+    request {
+      id
+      category
+      createdAt
+    }
   }
 }
 
 # APP-20b: private presigned PUT for a support screenshot (`SUPPORT_SCREENSHOT`).
-mutation CreateSupportScreenshotUpload($input: CreatePresignedUploadInput!) {
+mutation CreateSupportScreenshotUpload($input: CreateSupportScreenshotUploadInput!) {
   createSupportScreenshotUpload(input: $input) {
-    data {
+    upload {
       uploadUrl
       file {
         id
@@ -18,9 +20,9 @@ mutation CreateSupportScreenshotUpload($input: CreatePresignedUploadInput!) {
   }
 }
 
-mutation ConfirmSupportScreenshot($input: FileIdInput!) {
+mutation ConfirmSupportScreenshotUpload($input: ConfirmSupportScreenshotUploadInput!) {
   confirmSupportScreenshotUpload(input: $input) {
-    data {
+    file {
       id
       status
     }

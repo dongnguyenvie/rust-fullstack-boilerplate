@@ -5,12 +5,10 @@ import { CurrentUser } from '@core/decorators/current-user.decorator';
 import { PoliciesGuard } from '@core/guards/policies.guard';
 import { ClientMetaParam } from '../auth/decorators/client-meta.decorator';
 import type { ClientMeta } from '../auth/services/session.service';
-import {
-  CloseSupportRequestInput,
-  SupportRequestConnection,
-  SupportRequestModel,
-  SupportRequestsFilterInput,
-} from './dtos/support.dto';
+import { AdminCloseSupportRequestInput } from './dtos/admin-close-support-request.input';
+import { AdminCloseSupportRequestOutput } from './dtos/admin-close-support-request.output';
+import { AdminSupportRequestsInput } from './dtos/admin-support-requests.input';
+import { AdminSupportRequestsOutput } from './dtos/admin-support-requests.output';
 import { SupportService } from './support.service';
 
 /** The support inbox in the admin console (APP-20). */
@@ -19,18 +17,18 @@ export class AdminSupportResolver {
   constructor(private readonly support: SupportService) {}
 
   @PoliciesGuard({ permissions: [PermissionKey.SUPPORT_READ] })
-  @Query(() => SupportRequestConnection)
-  supportRequests(@Args('filter', { nullable: true }) filter?: SupportRequestsFilterInput): Promise<SupportRequestConnection> {
-    return this.support.list(filter ?? ({} as SupportRequestsFilterInput));
+  @Query(() => AdminSupportRequestsOutput)
+  adminSupportRequests(@Args('input') input: AdminSupportRequestsInput): Promise<AdminSupportRequestsOutput> {
+    return this.support.list(input);
   }
 
   @PoliciesGuard({ permissions: [PermissionKey.SUPPORT_REPLY] })
-  @Mutation(() => SupportRequestModel)
-  closeSupportRequest(
+  @Mutation(() => AdminCloseSupportRequestOutput)
+  async adminCloseSupportRequest(
     @CurrentUser() user: StaffPrincipal,
-    @Args('input') input: CloseSupportRequestInput,
+    @Args('input') input: AdminCloseSupportRequestInput,
     @ClientMetaParam() meta: ClientMeta,
-  ): Promise<SupportRequestModel> {
-    return this.support.close(user.id, input, meta);
+  ): Promise<AdminCloseSupportRequestOutput> {
+    return { request: await this.support.close(user.id, input, meta) };
   }
 }

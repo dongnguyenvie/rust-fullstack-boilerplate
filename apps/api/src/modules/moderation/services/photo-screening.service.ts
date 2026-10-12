@@ -28,11 +28,12 @@ import { ReportReason, SafetyPriority, UserFlagType } from '@modules/safety/safe
 import { SAFETY_EVENTS, type ReportedEvent } from '@modules/safety/safety.events';
 import { AdminAuditService } from '../../admin/admin-audit.service';
 import { AdminAuditAction, AdminAuditEntity } from '../../admin/admin-audit-vocabulary';
-import { PhotoQueueItem, PhotoQueuePage } from '../dtos/moderation.dto';
+import { AdminPhotoQueueOutput } from '../dtos/admin-photo-queue.output';
+import { PhotoQueueItem } from '../dtos/moderation.dto';
 import { ModerationError } from '../moderation.errors';
 import {
   MODERATION_RULES,
-  PhotoDecision,
+  ModerationDecision,
   PhotoReviewKind,
   PhotoReviewStatus,
   QueueItemType,
@@ -411,7 +412,7 @@ export class PhotoScreeningService {
   // ---- moderator queue ---------------------------------------------------
 
   /** Photo queue (moderation.md Queues): `urgent` first, then oldest first (MOD-13). */
-  async photoQueue(first = 20, after?: string | null): Promise<PhotoQueuePage> {
+  async photoQueue(first = 20, after?: string | null): Promise<AdminPhotoQueueOutput> {
     const take = Math.min(Math.max(first, 1), MODERATION_RULES.pageSizeMax);
     const skip = decodeOffset(after);
     const rows = await this.prisma.photoReview.findMany({
@@ -455,7 +456,7 @@ export class PhotoScreeningService {
   async reviewPhoto(
     actorId: string,
     reviewId: string,
-    decision: PhotoDecision,
+    decision: ModerationDecision,
     reason: string | null | undefined,
     meta: ClientMeta,
   ): Promise<PhotoQueueItem> {
@@ -465,10 +466,10 @@ export class PhotoScreeningService {
       throw new ModerationError(ModerationErrorCode.ALREADY_RESOLVED);
     }
     const key = reason?.trim() || null;
-    if (decision === PhotoDecision.REJECT && !key) throw new ModerationError(ModerationErrorCode.REASON_REQUIRED);
+    if (decision === ModerationDecision.REJECT && !key) throw new ModerationError(ModerationErrorCode.REASON_REQUIRED);
     await this.claims.assertFree(actorId, QueueItemType.PHOTO, [review.id]);
     const outcome: Outcome =
-      decision === PhotoDecision.APPROVE
+      decision === ModerationDecision.APPROVE
         ? { status: PhotoReviewStatus.APPROVED, reason: null }
         : { status: PhotoReviewStatus.REJECTED, reason: key };
 

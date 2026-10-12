@@ -8,8 +8,12 @@ import { RateLimiterService } from '@core/rate-limit/rate-limiter.service';
 import { TooManyRequestsException } from '@core/rate-limit/too-many-requests.exception';
 import { ClientMetaParam } from '../auth/decorators/client-meta.decorator';
 import type { ClientMeta } from '../auth/services/session.service';
-import { SubmitSupportRequestInput, SupportRequestModel } from './dtos/support.dto';
-import { CreatePresignedUploadInput, FileDataOutput, FileIdInput, PresignedUploadDataOutput } from '../files/files.dto';
+import { ConfirmSupportScreenshotUploadInput } from './dtos/confirm-support-screenshot-upload.input';
+import { ConfirmSupportScreenshotUploadOutput } from './dtos/confirm-support-screenshot-upload.output';
+import { CreateSupportScreenshotUploadInput } from './dtos/create-support-screenshot-upload.input';
+import { CreateSupportScreenshotUploadOutput } from './dtos/create-support-screenshot-upload.output';
+import { SubmitSupportRequestInput } from './dtos/submit-support-request.input';
+import { SubmitSupportRequestOutput } from './dtos/submit-support-request.output';
 import { SUPPORT_RATE_LIMIT } from './support.constants';
 import { SupportService } from './support.service';
 
@@ -23,32 +27,38 @@ export class SupportResolver {
 
   /** Signed-in (app) or anonymous (website form); limited per member, or per IP when anonymous (APP-18). */
   @OptionalMemberGuard()
-  @Mutation(() => SupportRequestModel)
+  @Mutation(() => SubmitSupportRequestOutput)
   async submitSupportRequest(
     @CurrentUser() user: MemberPrincipal | undefined,
     @Args('input') input: SubmitSupportRequestInput,
     @ClientMetaParam() meta: ClientMeta,
-  ): Promise<SupportRequestModel> {
+  ): Promise<SubmitSupportRequestOutput> {
     const subject = user ? `user:${user.id}` : `ip:${meta.ip ?? 'unknown'}`;
     const key = `rl:support.submit:${hashToMd5(subject)}`;
     const allowed = await this.rateLimiter.consume(key, SUPPORT_RATE_LIMIT.max, SUPPORT_RATE_LIMIT.windowSeconds);
     if (!allowed) {
       throw new TooManyRequestsException(await this.rateLimiter.retryAfter(key, SUPPORT_RATE_LIMIT.windowSeconds));
     }
-    return this.support.submit(user?.id ?? null, input);
+    return { request: await this.support.submit(user?.id ?? null, input) };
   }
 
-  /** APP-20b step 1: presigned PUT for a private `SUPPORT_SCREENSHOT` of the signed-in member (`featureType` and `isPublic` are ignored). */
+  /** APP-20b step 1: presigned PUT for a private `SUPPORT_SCREENSHOT` of the signed-in member. */
   @MemberGuard()
-  @Mutation(() => PresignedUploadDataOutput)
-  async createSupportScreenshotUpload(@CurrentUser() user: MemberPrincipal, @Args('input') input: CreatePresignedUploadInput) {
-    return { data: await this.support.createScreenshotUpload(user.id, input) };
+  @Mutation(() => CreateSupportScreenshotUploadOutput)
+  async createSupportScreenshotUpload(
+    @CurrentUser() user: MemberPrincipal,
+    @Args('input') input: CreateSupportScreenshotUploadInput,
+  ): Promise<CreateSupportScreenshotUploadOutput> {
+    return { upload: await this.support.createScreenshotUpload(user.id, input) };
   }
 
   /** APP-20b step 3: confirms the member's own screenshot upload; its id goes on `submitSupportRequest`. */
   @MemberGuard()
-  @Mutation(() => FileDataOutput)
-  async confirmSupportScreenshotUpload(@CurrentUser() user: MemberPrincipal, @Args('input') input: FileIdInput) {
-    return { data: await this.support.confirmScreenshotUpload(user.id, input.id) };
+  @Mutation(() => ConfirmSupportScreenshotUploadOutput)
+  async confirmSupportScreenshotUpload(
+    @CurrentUser() user: MemberPrincipal,
+    @Args('input') input: ConfirmSupportScreenshotUploadInput,
+  ): Promise<ConfirmSupportScreenshotUploadOutput> {
+    return { file: await this.support.confirmScreenshotUpload(user.id, input.id) };
   }
 }

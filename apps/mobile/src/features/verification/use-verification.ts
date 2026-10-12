@@ -13,7 +13,7 @@ export type VerificationStart = { id: string; pose: VerificationPose };
 export function useMyVerification() {
   const [result, refetch] = useQuery({ query: MyVerificationDocument, requestPolicy: 'cache-and-network' });
   return {
-    verification: result.data?.myVerification ?? null,
+    verification: result.data?.myVerification.verification ?? null,
     loading: result.fetching && !result.data,
     error: !!result.error && !result.data,
     refetch: useCallback(() => refetch({ requestPolicy: 'network-only' }), [refetch]),
@@ -27,7 +27,7 @@ export function useVerificationFlow() {
 
   const start = useCallback(async (): Promise<Result<VerificationStart>> => {
     const { data, error } = await client.mutation(StartVerificationDocument, {}).toPromise();
-    return data?.startVerification ? ok(data.startVerification) : fail(readApiError(error));
+    return data?.startVerification ? ok(data.startVerification.request) : fail(readApiError(error));
   }, [client]);
 
   const send = useCallback(
@@ -40,8 +40,8 @@ export function useVerificationFlow() {
           .mutation(CreateVerificationUploadDocument, { input: { requestId, contentType: CONTENT_TYPE, sizeBytes: blob.size } })
           .toPromise();
         if (!created.data) return fail(readApiError(created.error));
-        await putWithProgress(created.data.createVerificationUpload.uploadUrl, blob, CONTENT_TYPE, setProgress);
-        const submitted = await client.mutation(SubmitVerificationDocument, { requestId }).toPromise();
+        await putWithProgress(created.data.createVerificationUpload.upload.uploadUrl, blob, CONTENT_TYPE, setProgress);
+        const submitted = await client.mutation(SubmitVerificationDocument, { input: { requestId } }).toPromise();
         if (!submitted.data) return fail(readApiError(submitted.error));
         return ok();
       } catch {

@@ -1,10 +1,9 @@
 import { useState } from 'react';
 import { useClient, useMutation } from 'urql';
-import { FileFeatureType } from '@repo/core';
 import { fail, ok, readApiError, type ApiError, type Result } from '@/lib/graphql';
 import { putWithProgress, readFile } from '@/features/photos';
 import { getClientInfo } from '@/features/session';
-import { ConfirmSupportScreenshotDocument, CreateSupportScreenshotUploadDocument, SubmitSupportRequestDocument } from '@/graphql';
+import { ConfirmSupportScreenshotUploadDocument, CreateSupportScreenshotUploadDocument, SubmitSupportRequestDocument } from '@/graphql';
 import type { SupportCategory } from '@/graphql';
 import { SCREENSHOT_CONTENT_TYPE, SCREENSHOT_MAX_BYTES } from './screenshot';
 
@@ -20,17 +19,17 @@ export function useSubmitSupport() {
     if (blob.size > SCREENSHOT_MAX_BYTES) return { error: { code: 'SCREENSHOT_TOO_LARGE' } };
     const created = await client
       .mutation(CreateSupportScreenshotUploadDocument, {
-        input: { filename: 'screenshot.jpg', contentType: SCREENSHOT_CONTENT_TYPE, fileSize: blob.size, featureType: FileFeatureType.SUPPORT_SCREENSHOT },
+        input: { filename: 'screenshot.jpg', contentType: SCREENSHOT_CONTENT_TYPE, fileSize: blob.size },
       })
       .toPromise();
-    const upload = created.data?.createSupportScreenshotUpload.data;
+    const upload = created.data?.createSupportScreenshotUpload.upload;
     if (!upload) return { error: readApiError(created.error) };
     try {
       await putWithProgress(upload.uploadUrl, blob, SCREENSHOT_CONTENT_TYPE, () => undefined);
     } catch {
       return { error: { code: 'NETWORK' } };
     }
-    const confirmed = await client.mutation(ConfirmSupportScreenshotDocument, { input: { id: upload.file.id } }).toPromise();
+    const confirmed = await client.mutation(ConfirmSupportScreenshotUploadDocument, { input: { id: upload.file.id } }).toPromise();
     if (!confirmed.data) return { error: readApiError(confirmed.error) };
     return { id: upload.file.id };
   }

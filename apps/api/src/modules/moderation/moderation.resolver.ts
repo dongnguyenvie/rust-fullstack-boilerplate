@@ -1,4 +1,4 @@
-import { Args, ID, Int, Mutation, Query, Resolver } from '@nestjs/graphql';
+import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { PermissionKey } from '@repo/core';
 import type { StaffPrincipal } from '@core/auth/principals';
 import { CurrentUser } from '@core/decorators/current-user.decorator';
@@ -6,26 +6,35 @@ import { PoliciesGuard } from '@core/guards/policies.guard';
 import { ClientMetaParam } from '../auth/decorators/client-meta.decorator';
 import { AdminAccessService } from '../admin/admin-access.service';
 import type { ClientMeta } from '../auth/services/session.service';
-import { ReportReason, ReportStatus, UserFlagType } from '../safety/safety.constants';
-import {
-  AddBanEntryInput,
-  BanEntryModel,
-  BanEntryPage,
-  FlagQueueItem,
-  FlagQueuePage,
-  ModerateUserInput,
-  ModerationActionModel,
-  ModerationQueueCounts,
-  PhotoQueueItem,
-  PhotoQueuePage,
-  QueueClaim,
-  RemoveBanEntryInput,
-  ReportDetail,
-  ReportQueueItem,
-  ReportQueuePage,
-  ResolveReportInput,
-  ReviewPhotoInput,
-} from './dtos/moderation.dto';
+import { AdminAddBanEntryInput } from './dtos/admin-add-ban-entry.input';
+import { AdminAddBanEntryOutput } from './dtos/admin-add-ban-entry.output';
+import { AdminBanEntriesInput } from './dtos/admin-ban-entries.input';
+import { AdminBanEntriesOutput } from './dtos/admin-ban-entries.output';
+import { AdminClaimQueueItemInput } from './dtos/admin-claim-queue-item.input';
+import { AdminClaimQueueItemOutput } from './dtos/admin-claim-queue-item.output';
+import { AdminDismissFlagInput } from './dtos/admin-dismiss-flag.input';
+import { AdminDismissFlagOutput } from './dtos/admin-dismiss-flag.output';
+import { AdminFlagQueueInput } from './dtos/admin-flag-queue.input';
+import { AdminFlagQueueOutput } from './dtos/admin-flag-queue.output';
+import { AdminModerateUserInput } from './dtos/admin-moderate-user.input';
+import { AdminModerateUserOutput } from './dtos/admin-moderate-user.output';
+import { AdminModerationActionsInput } from './dtos/admin-moderation-actions.input';
+import { AdminModerationActionsOutput } from './dtos/admin-moderation-actions.output';
+import { AdminModerationQueueCountsOutput } from './dtos/admin-moderation-queue-counts.output';
+import { AdminPhotoQueueInput } from './dtos/admin-photo-queue.input';
+import { AdminPhotoQueueOutput } from './dtos/admin-photo-queue.output';
+import { AdminReleaseQueueItemInput } from './dtos/admin-release-queue-item.input';
+import { AdminReleaseQueueItemOutput } from './dtos/admin-release-queue-item.output';
+import { AdminRemoveBanEntryInput } from './dtos/admin-remove-ban-entry.input';
+import { AdminRemoveBanEntryOutput } from './dtos/admin-remove-ban-entry.output';
+import { AdminReportInput } from './dtos/admin-report.input';
+import { AdminReportOutput } from './dtos/admin-report.output';
+import { AdminReportQueueInput } from './dtos/admin-report-queue.input';
+import { AdminReportQueueOutput } from './dtos/admin-report-queue.output';
+import { AdminResolveReportInput } from './dtos/admin-resolve-report.input';
+import { AdminResolveReportOutput } from './dtos/admin-resolve-report.output';
+import { AdminReviewPhotoInput } from './dtos/admin-review-photo.input';
+import { AdminReviewPhotoOutput } from './dtos/admin-review-photo.output';
 import { ModerationActionType, QueueItemType, ReportDecision } from './moderation.constants';
 import { FlagQueueService } from './services/flag-queue.service';
 import { ModerationActionsService } from './services/moderation-actions.service';
@@ -50,6 +59,7 @@ const CLAIM_PERMISSION: Record<QueueItemType, PermissionKey> = {
   [QueueItemType.VERIFICATION]: PermissionKey.PHOTO_REVIEW,
 };
 
+/** The moderator side of reports, flags, photos, sanctions and the ban list. */
 @Resolver()
 export class ModerationResolver {
   constructor(
@@ -65,161 +75,144 @@ export class ModerationResolver {
 
   /** MOD-12: take or refresh a 30-minute claim; `CLAIMED` with the holder when someone else has it. */
   @PoliciesGuard()
-  @Mutation(() => QueueClaim)
-  async claimQueueItem(
+  @Mutation(() => AdminClaimQueueItemOutput)
+  async adminClaimQueueItem(
     @CurrentUser() user: StaffPrincipal,
-    @Args('type', { type: () => QueueItemType }) type: QueueItemType,
-    @Args('id', { type: () => ID }) id: string,
-  ) {
-    await this.access.require(user, CLAIM_PERMISSION[type], 'claimQueueItem');
-    return this.claims.claim(user.id, type, id);
+    @Args('input') input: AdminClaimQueueItemInput,
+  ): Promise<AdminClaimQueueItemOutput> {
+    await this.access.require(user, CLAIM_PERMISSION[input.type], 'adminClaimQueueItem');
+    return { claim: await this.claims.claim(user.id, input.type, input.id) };
   }
 
   @PoliciesGuard()
-  @Mutation(() => Boolean)
-  releaseQueueItem(
+  @Mutation(() => AdminReleaseQueueItemOutput)
+  async adminReleaseQueueItem(
     @CurrentUser() user: StaffPrincipal,
-    @Args('type', { type: () => QueueItemType }) type: QueueItemType,
-    @Args('id', { type: () => ID }) id: string,
-  ) {
-    return this.claims.release(user.id, type, id);
+    @Args('input') input: AdminReleaseQueueItemInput,
+  ): Promise<AdminReleaseQueueItemOutput> {
+    return { ok: await this.claims.release(user.id, input.type, input.id) };
   }
 
   // ---- report queue ------------------------------------------------------
 
   @PoliciesGuard({ permissions: [PermissionKey.REPORT_READ] })
-  @Query(() => ReportQueuePage)
-  reportQueue(
-    @Args('status', { type: () => ReportStatus, nullable: true }) status: ReportStatus | null,
-    @Args('first', { type: () => Int, nullable: true }) first: number | null,
-    @Args('after', { type: () => String, nullable: true }) after: string | null,
-    @Args('reason', { type: () => ReportReason, nullable: true }) reason: ReportReason | null,
-  ) {
-    return this.reports.reportQueue(status, first ?? undefined, after, reason);
+  @Query(() => AdminReportQueueOutput)
+  adminReportQueue(@Args('input') input: AdminReportQueueInput): Promise<AdminReportQueueOutput> {
+    return this.reports.reportQueue(input.status, input.first, input.after, input.reason);
   }
 
   /** MOD-92: counts for the admin home; any admin. */
   @PoliciesGuard()
-  @Query(() => ModerationQueueCounts)
-  moderationQueueCounts(@CurrentUser() user: StaffPrincipal) {
-    return this.reports.queueCounts(user.id);
+  @Query(() => AdminModerationQueueCountsOutput)
+  async adminModerationQueueCounts(@CurrentUser() user: StaffPrincipal): Promise<AdminModerationQueueCountsOutput> {
+    return { counts: await this.reports.queueCounts(user.id) };
   }
 
   @PoliciesGuard({ permissions: [PermissionKey.REPORT_READ] })
-  @Query(() => ReportDetail)
-  report(
+  @Query(() => AdminReportOutput)
+  async adminReport(
     @CurrentUser() user: StaffPrincipal,
-    @Args('id', { type: () => ID }) id: string,
+    @Args('input') input: AdminReportInput,
     @ClientMetaParam() meta: ClientMeta,
-  ) {
-    return this.reports.report(user.id, id, this.access.can(user, PermissionKey.EVIDENCE_READ), meta);
+  ): Promise<AdminReportOutput> {
+    return { report: await this.reports.report(user.id, input.id, this.access.can(user, PermissionKey.EVIDENCE_READ), meta) };
   }
 
   @PoliciesGuard({ permissions: [PermissionKey.REPORT_RESOLVE] })
-  @Mutation(() => ReportQueueItem)
-  async resolveReport(
+  @Mutation(() => AdminResolveReportOutput)
+  async adminResolveReport(
     @CurrentUser() user: StaffPrincipal,
-    @Args('input') input: ResolveReportInput,
+    @Args('input') input: AdminResolveReportInput,
     @ClientMetaParam() meta: ClientMeta,
-  ) {
+  ): Promise<AdminResolveReportOutput> {
     if (input.decision === ReportDecision.ACTION && input.action) {
-      await this.access.require(user, SANCTION_PERMISSION[input.action.type], 'resolveReport');
+      await this.access.require(user, SANCTION_PERMISSION[input.action.type], 'adminResolveReport');
     }
-    return this.reports.resolve(user.id, input, meta);
+    return { report: await this.reports.resolve(user.id, input, meta) };
   }
 
   // ---- flags -------------------------------------------------------------
 
   /** MOD-39: unresolved automatic flags, urgent first. */
   @PoliciesGuard({ permissions: [PermissionKey.FLAG_REVIEW] })
-  @Query(() => FlagQueuePage)
-  flagQueue(
-    @Args('type', { type: () => UserFlagType, nullable: true }) type: UserFlagType | null,
-    @Args('first', { type: () => Int, nullable: true }) first: number | null,
-    @Args('after', { type: () => String, nullable: true }) after: string | null,
-  ) {
-    return this.flags.flagQueue(type, first ?? undefined, after);
+  @Query(() => AdminFlagQueueOutput)
+  adminFlagQueue(@Args('input') input: AdminFlagQueueInput): Promise<AdminFlagQueueOutput> {
+    return this.flags.flagQueue(input.type, input.first, input.after);
   }
 
   @PoliciesGuard({ permissions: [PermissionKey.FLAG_REVIEW] })
-  @Mutation(() => FlagQueueItem)
-  dismissFlag(
+  @Mutation(() => AdminDismissFlagOutput)
+  async adminDismissFlag(
     @CurrentUser() user: StaffPrincipal,
-    @Args('id', { type: () => ID }) id: string,
+    @Args('input') input: AdminDismissFlagInput,
     @ClientMetaParam() meta: ClientMeta,
-  ) {
-    return this.flags.dismiss(user.id, id, meta);
+  ): Promise<AdminDismissFlagOutput> {
+    return { flag: await this.flags.dismiss(user.id, input.id, meta) };
   }
 
   // ---- photo queue -------------------------------------------------------
 
   @PoliciesGuard({ permissions: [PermissionKey.PHOTO_REVIEW] })
-  @Query(() => PhotoQueuePage)
-  photoQueue(
-    @Args('first', { type: () => Int, nullable: true }) first: number | null,
-    @Args('after', { type: () => String, nullable: true }) after: string | null,
-  ) {
-    return this.photos.photoQueue(first ?? undefined, after);
+  @Query(() => AdminPhotoQueueOutput)
+  adminPhotoQueue(@Args('input') input: AdminPhotoQueueInput): Promise<AdminPhotoQueueOutput> {
+    return this.photos.photoQueue(input.first, input.after);
   }
 
   @PoliciesGuard({ permissions: [PermissionKey.PHOTO_REVIEW] })
-  @Mutation(() => PhotoQueueItem)
-  reviewPhoto(
+  @Mutation(() => AdminReviewPhotoOutput)
+  async adminReviewPhoto(
     @CurrentUser() user: StaffPrincipal,
-    @Args('input') input: ReviewPhotoInput,
+    @Args('input') input: AdminReviewPhotoInput,
     @ClientMetaParam() meta: ClientMeta,
-  ) {
-    return this.photos.reviewPhoto(user.id, input.reviewId, input.decision, input.reason, meta);
+  ): Promise<AdminReviewPhotoOutput> {
+    return { item: await this.photos.reviewPhoto(user.id, input.reviewId, input.decision, input.reason, meta) };
   }
 
   // ---- sanctions ---------------------------------------------------------
 
   /** Warn, suspend, ban or restore from the user page; the permission depends on the type. */
   @PoliciesGuard()
-  @Mutation(() => ModerationActionModel)
-  async moderateUser(
+  @Mutation(() => AdminModerateUserOutput)
+  async adminModerateUser(
     @CurrentUser() user: StaffPrincipal,
-    @Args('input') input: ModerateUserInput,
+    @Args('input') input: AdminModerateUserInput,
     @ClientMetaParam() meta: ClientMeta,
-  ) {
-    await this.access.require(user, SANCTION_PERMISSION[input.type], 'moderateUser');
-    return this.actions.act(user.id, input, meta);
+  ): Promise<AdminModerateUserOutput> {
+    await this.access.require(user, SANCTION_PERMISSION[input.type], 'adminModerateUser');
+    return { action: await this.actions.act(user.id, input, meta) };
   }
 
   @PoliciesGuard({ permissions: [PermissionKey.USER_READ] })
-  @Query(() => [ModerationActionModel])
-  moderationActions(@Args('userId', { type: () => ID }) userId: string) {
-    return this.actions.history(userId);
+  @Query(() => AdminModerationActionsOutput)
+  async adminModerationActions(@Args('input') input: AdminModerationActionsInput): Promise<AdminModerationActionsOutput> {
+    return { actions: await this.actions.history(input.userId) };
   }
 
   // ---- ban list ----------------------------------------------------------
 
   @PoliciesGuard({ permissions: [PermissionKey.BAN_LIST_READ] })
-  @Query(() => BanEntryPage)
-  banList(
-    @Args('first', { type: () => Int, nullable: true }) first: number | null,
-    @Args('after', { type: () => String, nullable: true }) after: string | null,
-  ) {
-    return this.actions.banEntries(first ?? undefined, after);
+  @Query(() => AdminBanEntriesOutput)
+  adminBanEntries(@Args('input') input: AdminBanEntriesInput): Promise<AdminBanEntriesOutput> {
+    return this.actions.banEntries(input.first, input.after);
   }
 
   @PoliciesGuard({ permissions: [PermissionKey.BAN_LIST_WRITE] })
-  @Mutation(() => BanEntryModel)
-  addBanEntry(
+  @Mutation(() => AdminAddBanEntryOutput)
+  async adminAddBanEntry(
     @CurrentUser() user: StaffPrincipal,
-    @Args('input') input: AddBanEntryInput,
+    @Args('input') input: AdminAddBanEntryInput,
     @ClientMetaParam() meta: ClientMeta,
-  ) {
-    return this.actions.addBanEntry(user.id, input, meta);
+  ): Promise<AdminAddBanEntryOutput> {
+    return { entry: await this.actions.addBanEntry(user.id, input, meta) };
   }
 
   @PoliciesGuard({ permissions: [PermissionKey.BAN_LIST_WRITE] })
-  @Mutation(() => Boolean)
-  removeBanEntry(
+  @Mutation(() => AdminRemoveBanEntryOutput)
+  async adminRemoveBanEntry(
     @CurrentUser() user: StaffPrincipal,
-    @Args('input') input: RemoveBanEntryInput,
+    @Args('input') input: AdminRemoveBanEntryInput,
     @ClientMetaParam() meta: ClientMeta,
-  ) {
-    return this.actions.removeBanEntry(user.id, input, meta);
+  ): Promise<AdminRemoveBanEntryOutput> {
+    return { ok: await this.actions.removeBanEntry(user.id, input, meta) };
   }
 }

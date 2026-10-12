@@ -1,6 +1,4 @@
 import { registerEnumType } from '@nestjs/graphql';
-import { registerEnumAlias } from '@modules/@shared/enums/register-enum-alias';
-import { ModerationDecision } from './moderation.constants';
 
 /** MOD-60: the poses a selfie can ask for; the apps label each in EN and VI. */
 export enum VerificationPose {
@@ -31,10 +29,6 @@ export enum VerificationMethod {
   MANUAL = 'MANUAL',
   AUTOMATIC = 'AUTOMATIC',
 }
-
-/** `ModerationDecision` under its published GraphQL name (ENG-104). */
-export const VerificationDecision = registerEnumAlias(ModerationDecision, 'VerificationDecision', 'Moderator decision on a verification request');
-export type VerificationDecision = ModerationDecision;
 
 /** MOD-65: reject reason keys. */
 export enum VerificationRejectReason {

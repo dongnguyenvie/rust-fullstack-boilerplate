@@ -1,7 +1,7 @@
 import { AdminReportDocument, type AdminReportQuery } from '~/graphql';
 import { adminRequest, type AdminOperationError } from '~/modules/admin/admin-client';
 
-export type AdminReportDetail = AdminReportQuery['report'];
+export type AdminReportDetail = AdminReportQuery['adminReport']['report'];
 
 /** One report with its evidence (MOD-14). Opening it is logged as `evidence_viewed` by the API (MOD-27). */
 export function useAdminReport(id: MaybeRefOrGetter<string>) {
@@ -11,11 +11,11 @@ export function useAdminReport(id: MaybeRefOrGetter<string>) {
 
   async function reload() {
     const requested = toValue(id);
-    const result = await adminRequest(AdminReportDocument, { id: requested });
+    const result = await adminRequest(AdminReportDocument, { input: { id: requested } });
     if (requested !== toValue(id)) return;
     loading.value = false;
     error.value = result.error;
-    if (!result.error) report.value = result.data.report;
+    if (!result.error) report.value = result.data.adminReport.report;
   }
 
   watch(

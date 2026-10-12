@@ -1,8 +1,8 @@
-import { AdminPhotoQueueDocument, AdminReviewPhotoDocument, PhotoDecision, type AdminPhotoQueueQuery } from '~/graphql';
+import { AdminPhotoQueueDocument, AdminReviewPhotoDocument, ModerationDecision, type AdminPhotoQueueQuery } from '~/graphql';
 import { adminRequest, type AdminOperationError, type AdminResult } from '~/modules/admin/admin-client';
 import { useCursorPages } from '~/modules/admin/composables/use-cursor-pages';
 
-export type PhotoQueueRow = AdminPhotoQueueQuery['photoQueue']['data'][number];
+export type PhotoQueueRow = AdminPhotoQueueQuery['adminPhotoQueue']['data'][number];
 
 const PAGE_SIZE = 48;
 
@@ -16,7 +16,7 @@ export function usePhotoQueue() {
 
   async function load() {
     busy.value = true;
-    const result = await adminRequest(AdminPhotoQueueDocument, { first: PAGE_SIZE, after: pages.after.value });
+    const result = await adminRequest(AdminPhotoQueueDocument, { input: { first: PAGE_SIZE, after: pages.after.value } });
     busy.value = false;
     loading.value = false;
     error.value = result.error;
@@ -24,8 +24,8 @@ export function usePhotoQueue() {
       rows.value = [];
       return;
     }
-    rows.value = result.data.photoQueue.data;
-    pages.received(result.data.photoQueue.pageInfo);
+    rows.value = result.data.adminPhotoQueue.data;
+    pages.received(result.data.adminPhotoQueue.pageInfo);
   }
 
   function reload() {
@@ -39,9 +39,9 @@ export function usePhotoQueue() {
   }
 
   /** `reason` is required for a rejection (a PHOTO_REJECT_REASONS key). */
-  async function review(id: string, decision: PhotoDecision, reason?: string): Promise<AdminResult<unknown>> {
+  async function review(id: string, decision: ModerationDecision, reason?: string): Promise<AdminResult<unknown>> {
     const result = await adminRequest(AdminReviewPhotoDocument, {
-      input: { reviewId: id, decision, reason: decision === PhotoDecision.REJECT ? reason : null },
+      input: { reviewId: id, decision, reason: decision === ModerationDecision.REJECT ? reason : null },
     });
     if (!result.error) rows.value = rows.value.filter((row) => row.id !== id);
     return result;

@@ -42,7 +42,7 @@ export const VERIFICATION_REJECT_REASONS = [
 ] as const;
 
 /**
- * Reason keys for rejecting a photo (`reviewPhoto` REJECT, ADM-29). The key is
+ * Reason keys for rejecting a photo (`adminReviewPhoto` REJECT, ADM-29). The key is
  * stored on the screening and shown to the member as "Photo not allowed".
  */
 export const PHOTO_REJECT_REASONS = [

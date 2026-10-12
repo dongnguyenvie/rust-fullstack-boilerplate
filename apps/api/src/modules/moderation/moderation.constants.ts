@@ -1,6 +1,5 @@
 import { registerEnumType } from '@nestjs/graphql';
 import { APPEAL_MESSAGE } from '@repo/core';
-import { registerEnumAlias } from '@modules/@shared/enums/register-enum-alias';
 import { ReportResolution, ReportStatus, SafetyPriority } from '../safety/safety.constants';
 
 /** What a `PhotoReview` screens (MOD-3, MOD-11, MOD-71). */
@@ -24,10 +23,6 @@ export enum ModerationDecision {
   APPROVE = 'APPROVE',
   REJECT = 'REJECT',
 }
-
-/** `ModerationDecision` under its published GraphQL name (ENG-104). */
-export const PhotoDecision = registerEnumAlias(ModerationDecision, 'PhotoDecision', 'Moderator decision on a queued photo');
-export type PhotoDecision = ModerationDecision;
 
 /**
  * moderation.md Actions. `dismiss`, `approve_photo` and `reject_photo` are
@@ -111,6 +106,7 @@ export enum ScreeningProviderName {
   REKOGNITION = 'rekognition',
 }
 
+registerEnumType(ModerationDecision, { name: 'ModerationDecision', description: 'Moderator decision on a queued photo or verification request' });
 registerEnumType(PhotoReviewKind, { name: 'PhotoReviewKind', description: 'Profile photo, chat photo or profile video (MOD-11, MOD-71)' });
 registerEnumType(PhotoReviewStatus, { name: 'PhotoReviewStatus', description: 'Screening state of a photo (MOD-3..6)' });
 registerEnumType(ModerationActionType, { name: 'ModerationActionType', description: 'Sanction or its lifting (moderation.md Actions)' });

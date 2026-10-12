@@ -11,15 +11,11 @@ import { isPhoneUserEmail } from '@modules/auth/utils/email.util';
 import { ReportReason, ReportStatus } from '@modules/safety/safety.constants';
 import { AdminAuditService } from '../../admin/admin-audit.service';
 import { AdminAuditAction, AdminAuditEntity } from '../../admin/admin-audit-vocabulary';
-import {
-  AppealQueueItem,
-  AppealQueuePage,
-  AppealReport,
-  BanAppeal,
-  DecideBanAppealInput,
-  SubmitBanAppealInput,
-} from '../dtos/appeal.dto';
-import { ModerateUserInput } from '../dtos/moderation.dto';
+import type { AdminAppealQueueOutput } from '../dtos/admin-appeal-queue.output';
+import type { AdminDecideBanAppealInput } from '../dtos/admin-decide-ban-appeal.input';
+import type { AdminModerateUserInput } from '../dtos/admin-moderate-user.input';
+import { AppealQueueItem, AppealReport, BanAppeal } from '../dtos/appeal.dto';
+import type { SubmitBanAppealInput } from '../dtos/submit-ban-appeal.input';
 import { ModerationError } from '../moderation.errors';
 import { APPEAL_OVERTURNED_REASON, AppealDecision, AppealStatus, MODERATION_RULES, ModerationActionType, UNAPPEALABLE_REASON } from '../moderation.constants';
 import { decodeOffset, encodeOffset } from '../moderation.cursor';
@@ -111,7 +107,7 @@ export class AppealsService {
   // ---- admin queue ---------------------------------------------------------
 
   /** MOD-84: pending oldest first; decided ones newest first. */
-  async queue(status: AppealStatus | null, first = 20, after?: string | null): Promise<AppealQueuePage> {
+  async queue(status: AppealStatus | null, first = 20, after?: string | null): Promise<AdminAppealQueueOutput> {
     const wanted = status ?? AppealStatus.PENDING;
     const take = Math.min(Math.max(first, 1), MODERATION_RULES.pageSizeMax);
     const skip = decodeOffset(after);
@@ -212,7 +208,7 @@ export class AppealsService {
   // ---- decision ------------------------------------------------------------
 
   /** MOD-85..88. The caller has checked `report:resolve` (and `user:restore` for an overturn). */
-  async decide(actorId: string, input: DecideBanAppealInput, meta: ClientMeta): Promise<AppealQueueItem> {
+  async decide(actorId: string, input: AdminDecideBanAppealInput, meta: ClientMeta): Promise<AppealQueueItem> {
     const note = input.note.trim();
     if (note.length < MODERATION_RULES.noteMin) throw new ModerationError(ModerationErrorCode.NOTE_REQUIRED);
     const appeal = await this.prisma.banAppeal.findUnique({ where: { id: input.appealId }, include: { action: true } });
@@ -224,7 +220,7 @@ export class AppealsService {
 
     if (input.decision === AppealDecision.OVERTURN && (await this.needsRestore(appeal))) {
       // MOD-86: the restore and the appeal commit together (MOD-17).
-      const restore: ModerateUserInput = {
+      const restore: AdminModerateUserInput = {
         userId: appeal.userId,
         type: ModerationActionType.RESTORE,
         reason: APPEAL_OVERTURNED_REASON,

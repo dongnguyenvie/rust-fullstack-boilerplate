@@ -1,64 +1,84 @@
-mutation AdminResolveReport($input: ResolveReportInput!) {
-  resolveReport(input: $input) {
-    id
-    status
-    resolution
+mutation AdminResolveReport($input: AdminResolveReportInput!) {
+  adminResolveReport(input: $input) {
+    report {
+      id
+      status
+      resolution
+    }
   }
 }
 
-mutation AdminReviewPhoto($input: ReviewPhotoInput!) {
-  reviewPhoto(input: $input) {
-    id
-    status
-    reason
+mutation AdminReviewPhoto($input: AdminReviewPhotoInput!) {
+  adminReviewPhoto(input: $input) {
+    item {
+      id
+      status
+      reason
+    }
   }
 }
 
-mutation AdminClaimQueueItem($type: QueueItemType!, $id: ID!) {
-  claimQueueItem(type: $type, id: $id) {
-    ...QueueClaimFields
+mutation AdminClaimQueueItem($input: AdminClaimQueueItemInput!) {
+  adminClaimQueueItem(input: $input) {
+    claim {
+      ...QueueClaimFields
+    }
   }
 }
 
-mutation AdminReleaseQueueItem($type: QueueItemType!, $id: ID!) {
-  releaseQueueItem(type: $type, id: $id)
-}
-
-mutation AdminDismissFlag($id: ID!) {
-  dismissFlag(id: $id) {
-    ...FlagQueueItemFields
+mutation AdminReleaseQueueItem($input: AdminReleaseQueueItemInput!) {
+  adminReleaseQueueItem(input: $input) {
+    ok
   }
 }
 
-mutation AdminReviewVerification($input: ReviewVerificationInput!) {
-  reviewVerification(input: $input) {
-    id
-    status
-    reason
+mutation AdminDismissFlag($input: AdminDismissFlagInput!) {
+  adminDismissFlag(input: $input) {
+    flag {
+      ...FlagQueueItemFields
+    }
   }
 }
 
-mutation AdminDecideBanAppeal($input: DecideBanAppealInput!) {
-  decideBanAppeal(input: $input) {
-    ...AppealQueueItemFields
+mutation AdminReviewVerification($input: AdminReviewVerificationInput!) {
+  adminReviewVerification(input: $input) {
+    item {
+      id
+      status
+      reason
+    }
   }
 }
 
-mutation AdminModerateUser($input: ModerateUserInput!) {
-  moderateUser(input: $input) {
-    id
+mutation AdminDecideBanAppeal($input: AdminDecideBanAppealInput!) {
+  adminDecideBanAppeal(input: $input) {
+    appeal {
+      ...AppealQueueItemFields
+    }
+  }
+}
+
+mutation AdminModerateUser($input: AdminModerateUserInput!) {
+  adminModerateUser(input: $input) {
+    action {
+      id
+    }
   }
 }
 
 # MOD-82: no session; the token comes from the refused sign-in.
 mutation SubmitBanAppeal($input: SubmitBanAppealInput!) {
   submitBanAppeal(input: $input) {
-    id
-    status
+    appeal {
+      id
+      status
+    }
   }
 }
 
 # MOD-33: the "I understand"; idempotent.
-mutation AcknowledgeModerationNotice($id: ID!) {
-  acknowledgeModerationNotice(id: $id)
+mutation AcknowledgeModerationNotice($input: AcknowledgeModerationNoticeInput!) {
+  acknowledgeModerationNotice(input: $input) {
+    ok
+  }
 }

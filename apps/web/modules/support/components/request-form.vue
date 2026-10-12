@@ -3,10 +3,9 @@ import { SUPPORT_SCREENSHOT_MAX_BYTES } from '@repo/core';
 import { useMounted } from '@vueuse/core';
 import { CheckCircle2, ImagePlus, X } from 'lucide-vue-next';
 import {
-  ConfirmSupportScreenshotDocument,
+  ConfirmSupportScreenshotUploadDocument,
   CreateSupportScreenshotUploadDocument,
   DevicePlatform,
-  FileFeatureType,
   SubmitSupportRequestDocument,
   SupportCategory,
 } from '~/graphql';
@@ -101,14 +100,13 @@ async function uploadScreenshot(file: File, headers: Record<string, string>): Pr
         filename: file.name || 'screenshot',
         contentType: file.type,
         fileSize: file.size,
-        featureType: FileFeatureType.SUPPORT_SCREENSHOT,
       },
     },
     headers,
   );
-  const { uploadUrl, file: stored } = created.createSupportScreenshotUpload.data;
+  const { uploadUrl, file: stored } = created.createSupportScreenshotUpload.upload;
   await putWithProgress(uploadUrl, file, file.type, () => undefined);
-  await publicQuery(ConfirmSupportScreenshotDocument, { input: { id: stored.id } }, headers);
+  await publicQuery(ConfirmSupportScreenshotUploadDocument, { input: { id: stored.id } }, headers);
   return stored.id;
 }
 

@@ -1,8 +1,10 @@
-import { Args, ID, Mutation, Query, Resolver } from '@nestjs/graphql';
+import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import type { MemberPrincipal } from '@core/auth/principals';
 import { CurrentUser } from '@core/decorators/current-user.decorator';
 import { MemberGuard } from '@core/guards/member-auth.guard';
-import { ModerationNotice } from './dtos/moderation.dto';
+import { AcknowledgeModerationNoticeInput } from './dtos/acknowledge-moderation-notice.input';
+import { AcknowledgeModerationNoticeOutput } from './dtos/acknowledge-moderation-notice.output';
+import { MyModerationNoticesOutput } from './dtos/my-moderation-notices.output';
 import { ModerationActionsService } from './services/moderation-actions.service';
 
 /** The member side of sanctions: warnings shown once on next open. The staff side is `ModerationResolver`. */
@@ -12,14 +14,17 @@ export class ModerationNoticesResolver {
 
   /** Warnings to show once on next open, with the Community Guidelines link. */
   @MemberGuard()
-  @Query(() => [ModerationNotice])
-  myModerationNotices(@CurrentUser() user: MemberPrincipal) {
-    return this.actions.notices(user.id);
+  @Query(() => MyModerationNoticesOutput)
+  async myModerationNotices(@CurrentUser() user: MemberPrincipal): Promise<MyModerationNoticesOutput> {
+    return { notices: await this.actions.notices(user.id) };
   }
 
   @MemberGuard()
-  @Mutation(() => Boolean)
-  acknowledgeModerationNotice(@CurrentUser() user: MemberPrincipal, @Args('id', { type: () => ID }) id: string) {
-    return this.actions.acknowledge(user.id, id);
+  @Mutation(() => AcknowledgeModerationNoticeOutput)
+  async acknowledgeModerationNotice(
+    @CurrentUser() user: MemberPrincipal,
+    @Args('input') input: AcknowledgeModerationNoticeInput,
+  ): Promise<AcknowledgeModerationNoticeOutput> {
+    return { ok: await this.actions.acknowledge(user.id, input.id) };
   }
 }

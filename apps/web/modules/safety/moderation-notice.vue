@@ -17,7 +17,7 @@ const { t } = useI18n();
 const fmt = useFormat();
 const localePath = useLocalePath();
 
-const notices = ref<MyModerationNoticesQuery['myModerationNotices']>([]);
+const notices = ref<MyModerationNoticesQuery['myModerationNotices']['notices']>([]);
 const failed = ref(false);
 const query = useQuery({ query: MyModerationNoticesDocument, fetchOnMount: false });
 const acknowledgeMutation = useMutation(AcknowledgeModerationNoticeDocument);
@@ -26,7 +26,7 @@ async function load() {
   if (query.isFetching.value) return;
   const { data, error } = await query.execute({ cachePolicy: 'network-only' });
   // A failed check keeps what is shown; the next focus retries.
-  if (!error && data) notices.value = data.myModerationNotices;
+  if (!error && data) notices.value = data.myModerationNotices.notices;
 }
 
 onMounted(load);
@@ -43,7 +43,7 @@ async function acknowledge() {
   const notice = current.value;
   if (!notice || acknowledgeMutation.isFetching.value) return;
   failed.value = false;
-  const { error } = await acknowledgeMutation.execute({ id: notice.id });
+  const { error } = await acknowledgeMutation.execute({ input: { id: notice.id } });
   if (error) {
     failed.value = true;
     return;

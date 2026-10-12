@@ -1,14 +1,5 @@
-import { Field, Float, ID, InputType, Int, ObjectType } from '@nestjs/graphql';
-import { IsEnum, IsInt, IsIn, IsOptional, IsString, IsUUID, Max, MaxLength, Min } from 'class-validator';
-import { createCursorOutput } from '@modules/@shared/dtos/cursor-output.factory';
-import { MODERATION_RULES } from '../moderation.constants';
-import {
-  MemberVerificationStatus,
-  VERIFICATION_RULES,
-  VerificationDecision,
-  VerificationMethod,
-  VerificationPose,
-} from '../verification.constants';
+import { Field, Float, ID, Int, ObjectType } from '@nestjs/graphql';
+import { MemberVerificationStatus, VerificationMethod, VerificationPose } from '../verification.constants';
 import { QueueClaim } from './moderation.dto';
 
 /** MOD-60: a started request with the pose to show. */
@@ -23,13 +14,6 @@ export class VerificationUpload {
   @Field(() => ID) uploadId: string;
   @Field(() => String) uploadUrl: string;
   @Field(() => Date) expiresAt: Date;
-}
-
-@InputType()
-export class CreateVerificationUploadInput {
-  @Field(() => ID) @IsUUID() requestId: string;
-  @Field() @IsIn([...VERIFICATION_RULES.contentTypes]) contentType: string;
-  @Field(() => Int) @IsInt() @Min(1) @Max(VERIFICATION_RULES.maxBytes) sizeBytes: number;
 }
 
 /** MOD-63. */
@@ -71,19 +55,4 @@ export class VerificationQueueItem {
   @Field(() => Date, { nullable: true }) submittedAt: Date | null;
   @Field(() => Date, { nullable: true }) decidedAt: Date | null;
   @Field(() => QueueClaim, { nullable: true }) claim: QueueClaim | null;
-}
-
-export const VerificationQueuePage = createCursorOutput(VerificationQueueItem, 'VerificationQueuePage');
-export type VerificationQueuePage = InstanceType<typeof VerificationQueuePage>;
-
-@InputType()
-export class ReviewVerificationInput {
-  @Field(() => ID) @IsUUID() requestId: string;
-  @Field(() => VerificationDecision) @IsEnum(VerificationDecision) decision: VerificationDecision;
-  /** Required for `REJECT`: one of the MOD-65 reason keys. */
-  @Field(() => String, { nullable: true })
-  @IsOptional()
-  @IsString()
-  @MaxLength(MODERATION_RULES.reasonMax)
-  reason?: string;
 }

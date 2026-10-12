@@ -1,0 +1,17 @@
+import { Field, ID, InputType } from '@nestjs/graphql';
+import { DevicePlatform } from '@repo/core';
+import { IsEmail, IsEnum, IsIn, IsOptional, IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
+import { SupportCategory, SUPPORT_MESSAGE_MAX } from '../support.constants';
+
+@InputType()
+export class SubmitSupportRequestInput {
+  @Field(() => SupportCategory) @IsEnum(SupportCategory) category: SupportCategory;
+  @Field() @IsString() @MinLength(1) @MaxLength(SUPPORT_MESSAGE_MAX) message: string;
+  /** Required when not signed in. */
+  @Field(() => String, { nullable: true }) @IsOptional() @IsEmail() @MaxLength(320) email?: string;
+  @Field(() => String, { nullable: true }) @IsOptional() @IsString() @MaxLength(32) appVersion?: string;
+  @Field(() => DevicePlatform, { nullable: true }) @IsOptional() @IsEnum(DevicePlatform) platform?: DevicePlatform;
+  @Field(() => String, { nullable: true }) @IsOptional() @IsIn(['en', 'vi']) locale?: 'en' | 'vi';
+  /** APP-20b: a confirmed `SUPPORT_SCREENSHOT` upload of the signed-in member. */
+  @Field(() => ID, { nullable: true }) @IsOptional() @IsUUID() attachmentFileId?: string;
+}

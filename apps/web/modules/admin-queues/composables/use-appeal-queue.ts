@@ -8,7 +8,7 @@ import {
 import { adminRequest, type AdminOperationError, type AdminResult } from '~/modules/admin/admin-client';
 import { useCursorPages } from '~/modules/admin/composables/use-cursor-pages';
 
-export type AppealQueueRow = AdminAppealQueueQuery['appealQueue']['data'][number];
+export type AppealQueueRow = AdminAppealQueueQuery['adminAppealQueue']['data'][number];
 
 const PAGE_SIZE = 20;
 
@@ -24,9 +24,7 @@ export function useAppealQueue() {
   async function load() {
     busy.value = true;
     const result = await adminRequest(AdminAppealQueueDocument, {
-      status: status.value,
-      first: PAGE_SIZE,
-      after: pages.after.value,
+      input: { status: status.value, first: PAGE_SIZE, after: pages.after.value },
     });
     busy.value = false;
     loading.value = false;
@@ -35,8 +33,8 @@ export function useAppealQueue() {
       rows.value = [];
       return;
     }
-    rows.value = result.data.appealQueue.data;
-    pages.received(result.data.appealQueue.pageInfo);
+    rows.value = result.data.adminAppealQueue.data;
+    pages.received(result.data.adminAppealQueue.pageInfo);
   }
 
   function reload() {

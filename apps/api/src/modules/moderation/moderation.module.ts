@@ -14,6 +14,7 @@ import { ScreeningProviderName } from './moderation.constants';
 import { ModerationResolver } from './moderation.resolver';
 import { ModerationNoticesResolver } from './moderation-notices.resolver';
 import { AppealResolver } from './appeal.resolver';
+import { AdminAppealResolver } from './admin-appeal.resolver';
 import { PHOTO_SCREENING_PROVIDER } from './providers/photo-screening.provider';
 import { RekognitionProvider } from './providers/rekognition.provider';
 import { StubProvider } from './providers/stub.provider';
@@ -103,6 +104,7 @@ import { ModerationCron } from './moderation.cron';
     ModerationNoticesResolver,
     AppealsService,
     AppealResolver,
+    AdminAppealResolver,
     ModerationProcessor,
   ],
   exports: [ModerationActionsService, PhotoScreeningService],

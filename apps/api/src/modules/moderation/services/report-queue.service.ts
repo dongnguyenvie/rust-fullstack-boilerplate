@@ -24,9 +24,9 @@ import {
   QueueClaim,
   ReportDetail,
   ReportQueueItem,
-  ReportQueuePage,
-  ResolveReportInput,
 } from '../dtos/moderation.dto';
+import type { AdminReportQueueOutput } from '../dtos/admin-report-queue.output';
+import type { AdminResolveReportInput } from '../dtos/admin-resolve-report.input';
 import { ModerationError } from '../moderation.errors';
 import { AppealStatus, DismissReason, MODERATION_RULES, PhotoReviewStatus, QueueItemType, ReportDecision } from '../moderation.constants';
 import { decodeOffset, encodeOffset } from '../moderation.cursor';
@@ -66,7 +66,7 @@ export class ReportQueueService {
     first = 20,
     after?: string | null,
     reason?: ReportReason | null,
-  ): Promise<ReportQueuePage> {
+  ): Promise<AdminReportQueueOutput> {
     const take = Math.min(Math.max(first, 1), MODERATION_RULES.pageSizeMax);
     const skip = decodeOffset(after);
     const statuses = status ? [status] : OPEN_REPORT_STATUSES;
@@ -225,7 +225,7 @@ export class ReportQueueService {
    * Refused while another moderator holds the report (MOD-12); closing a
    * report drops its claim.
    */
-  async resolve(actorId: string, input: ResolveReportInput, meta: ClientMeta): Promise<ReportQueueItem> {
+  async resolve(actorId: string, input: AdminResolveReportInput, meta: ClientMeta): Promise<ReportQueueItem> {
     const report = await this.prisma.report.findUnique({ where: { id: input.reportId } });
     if (!report) throw new ModerationError(ModerationErrorCode.NOT_FOUND);
     if (!OPEN_REPORT_STATUSES.includes(report.status)) throw new ModerationError(ModerationErrorCode.ALREADY_RESOLVED);

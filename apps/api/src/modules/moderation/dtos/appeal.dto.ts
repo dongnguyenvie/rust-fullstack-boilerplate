@@ -1,20 +1,8 @@
-import { Field, ID, InputType, Int, ObjectType } from '@nestjs/graphql';
-import { IsEnum, IsIn, IsOptional, IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
-import { createCursorOutput } from '@modules/@shared/dtos/cursor-output.factory';
+import { Field, ID, Int, ObjectType } from '@nestjs/graphql';
 import { ReportReason, ReportStatus } from '../../safety/safety.constants';
-import { AppealDecision, AppealStatus, ModerationActionType, MODERATION_RULES } from '../moderation.constants';
+import { AppealStatus, ModerationActionType } from '../moderation.constants';
 
 // ---- member side ------------------------------------------------------------
-
-/** MOD-82: no session; the token from the refused sign-in proves who is appealing. */
-@InputType()
-export class SubmitBanAppealInput {
-  @Field() @IsString() @MaxLength(256) appealToken: string;
-  /** Length is checked after trimming (`MESSAGE_LENGTH`). */
-  @Field() @IsString() @MaxLength(MODERATION_RULES.appealMessageMax + 200) message: string;
-  /** The app's language, used for the outcome mail. */
-  @Field(() => String, { nullable: true }) @IsOptional() @IsIn(['en', 'vi']) locale?: string | null;
-}
 
 @ObjectType()
 export class BanAppeal {
@@ -72,19 +60,4 @@ export class AppealQueueItem {
   @Field(() => ID, { nullable: true }) decidedBy: string | null;
   @Field(() => Date, { nullable: true }) decidedAt: Date | null;
   @Field(() => Date) createdAt: Date;
-}
-
-export const AppealQueuePage = createCursorOutput(AppealQueueItem, 'AppealQueuePage');
-export type AppealQueuePage = InstanceType<typeof AppealQueuePage>;
-
-/** MOD-85: the note is internal, never shown to the member. */
-@InputType()
-export class DecideBanAppealInput {
-  @Field(() => ID) @IsUUID() appealId: string;
-  @Field(() => AppealDecision) @IsEnum(AppealDecision) decision: AppealDecision;
-  @Field()
-  @IsString()
-  @MinLength(MODERATION_RULES.noteMin)
-  @MaxLength(MODERATION_RULES.noteMax)
-  note: string;
 }

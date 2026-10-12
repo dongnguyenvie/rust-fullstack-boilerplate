@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Check, Images, X } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
-import { PhotoDecision, PhotoReviewKind } from '~/graphql';
+import { ModerationDecision, PhotoReviewKind } from '~/graphql';
 import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
 import { useAdminSessionStore } from '~/modules/admin/session/admin-session-store';
 import { usePhotoQueue, type PhotoQueueRow } from '~/modules/admin-queues/composables/use-photo-queue';
@@ -50,7 +50,7 @@ function toggleAll() {
   selected.value = allSelected.value ? new Set() : new Set(selectable.value.map((row) => row.id));
 }
 
-async function decide(row: PhotoQueueRow, decision: PhotoDecision, reason?: string): Promise<boolean> {
+async function decide(row: PhotoQueueRow, decision: ModerationDecision, reason?: string): Promise<boolean> {
   if (heldByOther(row) || working.value.has(row.id)) return false;
   working.value = new Set(working.value).add(row.id);
   const index = rows.value.indexOf(row);
@@ -70,7 +70,7 @@ async function decide(row: PhotoQueueRow, decision: PhotoDecision, reason?: stri
 }
 
 function approve(row: PhotoQueueRow) {
-  void decide(row, PhotoDecision.APPROVE);
+  void decide(row, ModerationDecision.APPROVE);
 }
 
 function startReject(row: PhotoQueueRow) {
@@ -82,7 +82,7 @@ function startReject(row: PhotoQueueRow) {
 function reject(reason: string) {
   const row = rows.value.find((candidate) => candidate.id === rejectTarget.value);
   rejectTarget.value = null;
-  if (row) void decide(row, PhotoDecision.REJECT, reason);
+  if (row) void decide(row, ModerationDecision.REJECT, reason);
 }
 
 async function approveSelected() {
@@ -90,7 +90,7 @@ async function approveSelected() {
   if (!targets.length) return;
   bulkBusy.value = true;
   let approved = 0;
-  for (const row of targets) if (await decide(row, PhotoDecision.APPROVE)) approved += 1;
+  for (const row of targets) if (await decide(row, ModerationDecision.APPROVE)) approved += 1;
   bulkBusy.value = false;
   pushAlert(t('admin.queues.photo.bulkDone', { approved, total: targets.length }), {
     status: approved === targets.length ? 'success' : 'error',

@@ -1,54 +1,68 @@
 mutation SubmitBanAppeal($input: SubmitBanAppealInput!) {
   submitBanAppeal(input: $input) {
-    id
-    status
+    appeal {
+      id
+      status
+    }
   }
 }
 
 # MOD-33: unacknowledged warnings, oldest first; no reason or note.
 query MyModerationNotices {
   myModerationNotices {
-    id
-    type
-    createdAt
+    notices {
+      id
+      type
+      createdAt
+    }
   }
 }
 
 # MOD-33: the "I understand"; idempotent.
-mutation AcknowledgeModerationNotice($id: ID!) {
-  acknowledgeModerationNotice(id: $id)
+mutation AcknowledgeModerationNotice($input: AcknowledgeModerationNoticeInput!) {
+  acknowledgeModerationNotice(input: $input) {
+    ok
+  }
+}
+
+fragment MyVerificationFields on MyVerification {
+  status
+  badge
+  verifiedAt
+  reason
+  attemptsLeft
 }
 
 query MyVerification {
   myVerification {
-    status
-    badge
-    verifiedAt
-    reason
-    attemptsLeft
+    verification {
+      ...MyVerificationFields
+    }
   }
 }
 
 mutation StartVerification {
   startVerification {
-    id
-    pose
+    request {
+      id
+      pose
+    }
   }
 }
 
 mutation CreateVerificationUpload($input: CreateVerificationUploadInput!) {
   createVerificationUpload(input: $input) {
-    uploadId
-    uploadUrl
+    upload {
+      uploadId
+      uploadUrl
+    }
   }
 }
 
-mutation SubmitVerification($requestId: ID!) {
-  submitVerification(requestId: $requestId) {
-    status
-    badge
-    verifiedAt
-    reason
-    attemptsLeft
+mutation SubmitVerification($input: SubmitVerificationInput!) {
+  submitVerification(input: $input) {
+    verification {
+      ...MyVerificationFields
+    }
   }
 }

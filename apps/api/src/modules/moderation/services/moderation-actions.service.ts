@@ -12,15 +12,11 @@ import { MatchEndedReason, MatchesService } from '@modules/matches';
 import { UserFlagResolution, UserFlagType } from '@modules/safety/safety.constants';
 import { AdminAuditService } from '../../admin/admin-audit.service';
 import { AdminAuditAction, AdminAuditEntity } from '../../admin/admin-audit-vocabulary';
-import {
-  AddBanEntryInput,
-  BanEntryModel,
-  BanEntryPage,
-  ModerateUserInput,
-  ModerationActionModel,
-  ModerationNotice,
-  RemoveBanEntryInput,
-} from '../dtos/moderation.dto';
+import type { AdminAddBanEntryInput } from '../dtos/admin-add-ban-entry.input';
+import type { AdminBanEntriesOutput } from '../dtos/admin-ban-entries.output';
+import type { AdminModerateUserInput } from '../dtos/admin-moderate-user.input';
+import type { AdminRemoveBanEntryInput } from '../dtos/admin-remove-ban-entry.input';
+import { BanEntryModel, ModerationActionModel, ModerationNotice } from '../dtos/moderation.dto';
 import { ModerationError } from '../moderation.errors';
 import {
   BanEntryKind,
@@ -75,7 +71,7 @@ export class ModerationActionsService {
    */
   async act(
     actorId: string | null,
-    input: ModerateUserInput,
+    input: AdminModerateUserInput,
     meta: ClientMeta,
     within?: (tx: Tx, action: ModerationAction) => Promise<void>,
   ): Promise<ModerationActionModel> {
@@ -341,7 +337,7 @@ export class ModerationActionsService {
     return result.count;
   }
 
-  async banEntries(first = 20, after?: string | null): Promise<BanEntryPage> {
+  async banEntries(first = 20, after?: string | null): Promise<AdminBanEntriesOutput> {
     const take = Math.min(Math.max(first, 1), MODERATION_RULES.pageSizeMax);
     const skip = decodeOffset(after);
     const rows = await this.prisma.banEntry.findMany({ orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], skip, take: take + 1 });
@@ -359,7 +355,7 @@ export class ModerationActionsService {
   }
 
   /** MOD-23: hashed on the way in; an already-listed value returns its existing row. */
-  async addBanEntry(actorId: string, input: AddBanEntryInput, meta: ClientMeta): Promise<BanEntryModel> {
+  async addBanEntry(actorId: string, input: AdminAddBanEntryInput, meta: ClientMeta): Promise<BanEntryModel> {
     const valueHash = this.banList.hashRaw(input.kind, input.value);
     const row = await this.prisma.$transaction(async (tx) => {
       const existing = await tx.banEntry.findUnique({ where: { valueHash } });
@@ -385,7 +381,7 @@ export class ModerationActionsService {
   }
 
   /** MOD-22: manual removal with a note, audited. */
-  async removeBanEntry(actorId: string, input: RemoveBanEntryInput, meta: ClientMeta): Promise<boolean> {
+  async removeBanEntry(actorId: string, input: AdminRemoveBanEntryInput, meta: ClientMeta): Promise<boolean> {
     await this.prisma.$transaction(async (tx) => {
       const row = await tx.banEntry.findUnique({ where: { id: input.id } });
       if (!row) throw new ModerationError(ModerationErrorCode.NOT_FOUND);

@@ -1,7 +1,7 @@
 import {
-  CloseSupportRequestDocument,
+  AdminCloseSupportRequestDocument,
+  AdminSupportRequestsDocument,
   SupportRequestStatus,
-  SupportRequestsDocument,
   type SupportCategory,
   type SupportRequestFieldsFragment,
 } from '~/graphql';
@@ -30,8 +30,8 @@ export function useSupportRequests() {
 
   async function load() {
     busy.value = true;
-    const result = await adminRequest(SupportRequestsDocument, {
-      filter: { first: PAGE_SIZE, after: pages.after.value, status: filters.status, category: filters.category },
+    const result = await adminRequest(AdminSupportRequestsDocument, {
+      input: { first: PAGE_SIZE, after: pages.after.value, status: filters.status, category: filters.category },
     });
     busy.value = false;
     loading.value = false;
@@ -40,10 +40,10 @@ export function useSupportRequests() {
       rows.value = [];
       return;
     }
-    const { nodes, totalCount, hasNextPage, endCursor } = result.data.supportRequests;
-    rows.value = nodes;
+    const { data, totalCount, pageInfo } = result.data.adminSupportRequests;
+    rows.value = data;
     total.value = totalCount;
-    pages.received({ hasNextPage, endCursor });
+    pages.received(pageInfo);
   }
 
   function search() {
@@ -59,11 +59,11 @@ export function useSupportRequests() {
   /** Returns the closed ticket, or null with `error` set (`NOTE_REQUIRED`, `NO_RECIPIENT`, …). */
   async function close(id: string, note: string, replyToMember: boolean): Promise<SupportRequestRow | null> {
     closing.value = true;
-    const result = await adminRequest(CloseSupportRequestDocument, { input: { id, note: note.trim() || null, replyToMember } });
+    const result = await adminRequest(AdminCloseSupportRequestDocument, { input: { id, note: note.trim() || null, replyToMember } });
     closing.value = false;
     error.value = result.error;
     if (result.error) return null;
-    const closed = result.data.closeSupportRequest;
+    const closed = result.data.adminCloseSupportRequest.request;
     rows.value = rows.value.map((row) => (row.id === closed.id ? closed : row));
     return closed;
   }

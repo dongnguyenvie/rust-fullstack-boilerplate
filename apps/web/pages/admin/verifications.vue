@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { BadgeCheck, Check, X } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
-import { QueueItemType, VerificationDecision } from '~/graphql';
+import { QueueItemType, ModerationDecision } from '~/graphql';
 import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
 import { useAdminSessionStore } from '~/modules/admin/session/admin-session-store';
 import { useQueueClaim } from '~/modules/admin-queues/composables/use-queue-claim';
@@ -33,7 +33,7 @@ const holder = computed(() => claim.heldBy.value?.moderatorName ?? current.value
 const working = ref(false);
 const rejectOpen = ref(false);
 
-async function decide(decision: VerificationDecision, reason?: string) {
+async function decide(decision: ModerationDecision, reason?: string) {
   const row = current.value;
   if (!row || heldByOther.value || working.value) return;
   working.value = true;
@@ -55,7 +55,7 @@ function onKey(event: KeyboardEvent) {
   if (rejectOpen.value || event.metaKey || event.ctrlKey || event.altKey) return;
   const target = event.target as HTMLElement | null;
   if (target?.closest('input, textarea, select, [contenteditable="true"], [role="dialog"]')) return;
-  if (event.key === 'a' || event.key === 'A') void decide(VerificationDecision.APPROVE);
+  if (event.key === 'a' || event.key === 'A') void decide(ModerationDecision.APPROVE);
   else if (event.key === 'r' || event.key === 'R') startReject();
   else return;
   event.preventDefault();
@@ -134,7 +134,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
         </div>
 
         <div class="grid grid-cols-2 gap-2">
-          <Button variant="outline" :disabled="heldByOther || working" @click="decide(VerificationDecision.APPROVE)">
+          <Button variant="outline" :disabled="heldByOther || working" @click="decide(ModerationDecision.APPROVE)">
             <Check class="mr-1 size-4" /> {{ $t('admin.queues.verification.approve') }}
           </Button>
           <Button variant="destructive" :disabled="heldByOther || working" @click="startReject">
@@ -152,6 +152,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
       />
     </template>
 
-    <AdminQueuesVerificationRejectDialog v-model:open="rejectOpen" @reject="(reason) => decide(VerificationDecision.REJECT, reason)" />
+    <AdminQueuesVerificationRejectDialog v-model:open="rejectOpen" @reject="(reason) => decide(ModerationDecision.REJECT, reason)" />
   </section>
 </template>

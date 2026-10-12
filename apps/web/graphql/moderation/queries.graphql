@@ -1,23 +1,25 @@
-query AdminQueueCounts {
-  moderationQueueCounts {
-    reportsByStatus {
-      status
-      count
+query AdminModerationQueueCounts {
+  adminModerationQueueCounts {
+    counts {
+      reportsByStatus {
+        status
+        count
+      }
+      autoHidden
+      pendingPhotos
+      pendingVerifications
+      pendingAppeals
+      oldestOpenReportAt
+      oldestPendingPhotoAt
+      oldestPendingVerificationAt
+      myClaims
+      openFlags
     }
-    autoHidden
-    pendingPhotos
-    pendingVerifications
-    pendingAppeals
-    oldestOpenReportAt
-    oldestPendingPhotoAt
-    oldestPendingVerificationAt
-    myClaims
-    openFlags
   }
 }
 
-query AdminReportQueue($status: ReportStatus, $reason: ReportReason, $first: Int, $after: String) {
-  reportQueue(status: $status, reason: $reason, first: $first, after: $after) {
+query AdminReportQueue($input: AdminReportQueueInput!) {
+  adminReportQueue(input: $input) {
     data {
       ...ReportQueueItemFields
     }
@@ -28,67 +30,69 @@ query AdminReportQueue($status: ReportStatus, $reason: ReportReason, $first: Int
   }
 }
 
-query AdminReport($id: ID!) {
-  report(id: $id) {
-    id
-    reporterId
-    reporterFirstName
-    reportedId
-    reasons
-    details
-    context
-    conversationId
-    status
-    priority
-    lowTrust
-    resolution
-    resolvedBy
-    resolvedAt
-    createdAt
-    targetAutoHidden
-    targetOpenReports
-    targetStatus
-    targetFirstName
-    claim {
-      ...QueueClaimFields
-    }
-    evidence {
+query AdminReport($input: AdminReportInput!) {
+  adminReport(input: $input) {
+    report {
       id
-      profileSnapshot
-      chatSnapshot
-      photos {
-        photoId
-        url
-      }
-      chatPhotos {
-        photoId
-        url
-      }
-      chatVoices {
-        photoId
-        url
-      }
+      reporterId
+      reporterFirstName
+      reportedId
+      reasons
+      details
+      context
+      conversationId
+      status
+      priority
+      lowTrust
+      resolution
+      resolvedBy
+      resolvedAt
       createdAt
-    }
-    targetReports {
-      ...ReportQueueItemFields
-    }
-    targetActions {
-      id
-      type
-      field
-      reason
-      note
-      expiresAt
-      actorId
-      reportId
-      createdAt
+      targetAutoHidden
+      targetOpenReports
+      targetStatus
+      targetFirstName
+      claim {
+        ...QueueClaimFields
+      }
+      evidence {
+        id
+        profileSnapshot
+        chatSnapshot
+        photos {
+          photoId
+          url
+        }
+        chatPhotos {
+          photoId
+          url
+        }
+        chatVoices {
+          photoId
+          url
+        }
+        createdAt
+      }
+      targetReports {
+        ...ReportQueueItemFields
+      }
+      targetActions {
+        id
+        type
+        field
+        reason
+        note
+        expiresAt
+        actorId
+        reportId
+        createdAt
+      }
     }
   }
 }
 
-query AdminPhotoQueue($first: Int, $after: String) {
-  photoQueue(first: $first, after: $after) {
+query AdminPhotoQueue($input: AdminPhotoQueueInput!) {
+  adminPhotoQueue(input: $input) {
     data {
       id
       kind
@@ -121,8 +125,8 @@ query AdminPhotoQueue($first: Int, $after: String) {
   }
 }
 
-query AdminFlagQueue($type: UserFlagType, $first: Int, $after: String) {
-  flagQueue(type: $type, first: $first, after: $after) {
+query AdminFlagQueue($input: AdminFlagQueueInput!) {
+  adminFlagQueue(input: $input) {
     data {
       ...FlagQueueItemFields
     }
@@ -133,8 +137,8 @@ query AdminFlagQueue($type: UserFlagType, $first: Int, $after: String) {
   }
 }
 
-query AdminVerificationQueue($first: Int, $after: String) {
-  verificationQueue(first: $first, after: $after) {
+query AdminVerificationQueue($input: AdminVerificationQueueInput!) {
+  adminVerificationQueue(input: $input) {
     data {
       id
       userId
@@ -162,8 +166,8 @@ query AdminVerificationQueue($first: Int, $after: String) {
   }
 }
 
-query AdminAppealQueue($status: AppealStatus, $first: Int, $after: String) {
-  appealQueue(status: $status, first: $first, after: $after) {
+query AdminAppealQueue($input: AdminAppealQueueInput!) {
+  adminAppealQueue(input: $input) {
     data {
       ...AppealQueueItemFields
     }
@@ -177,17 +181,21 @@ query AdminAppealQueue($status: AppealStatus, $first: Int, $after: String) {
 # PRO-133: read-only verification status on web; the selfie is taken in the app.
 query MyVerificationStatus {
   myVerification {
-    status
-    badge
-    reason
+    verification {
+      status
+      badge
+      reason
+    }
   }
 }
 
 # MOD-33: unacknowledged warnings, oldest first; no reason or note.
 query MyModerationNotices {
   myModerationNotices {
-    id
-    type
-    createdAt
+    notices {
+      id
+      type
+      createdAt
+    }
   }
 }

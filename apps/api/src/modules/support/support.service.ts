@@ -4,13 +4,17 @@ import { Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { AdminAuditService } from '../admin/admin-audit.service';
 import { AdminAuditAction, AdminAuditEntity } from '../admin/admin-audit-vocabulary';
-import type { CreatePresignedUploadInput } from '../files/files.dto';
 import { FilesService } from '../files/files.service';
-import { decodeCursor, encodeCursor } from '@modules/@shared/pagination/cursor';
+import { decodeCursor } from '@modules/@shared/pagination/cursor';
+import { paginate } from '@modules/@shared/pagination/paginate';
 import { SupportCategory, SupportRequestStatus } from './support.constants';
 import { SupportError } from './support.errors';
 import { SupportMailService } from './support-mail.service';
-import type { CloseSupportRequestInput, SubmitSupportRequestInput, SupportRequestsFilterInput } from './dtos/support.dto';
+import type { AdminCloseSupportRequestInput } from './dtos/admin-close-support-request.input';
+import type { AdminSupportRequestsInput } from './dtos/admin-support-requests.input';
+import type { AdminSupportRequestsOutput } from './dtos/admin-support-requests.output';
+import type { CreateSupportScreenshotUploadInput } from './dtos/create-support-screenshot-upload.input';
+import type { SubmitSupportRequestInput } from './dtos/submit-support-request.input';
 
 type SupportRow = Awaited<ReturnType<PrismaService['supportRequest']['findFirstOrThrow']>>;
 
@@ -27,7 +31,7 @@ export class SupportService {
   ) {}
 
   /** APP-20b step 1: a private presigned PUT for the member's screenshot; the feature is always `SUPPORT_SCREENSHOT`. */
-  createScreenshotUpload(userId: string, input: CreatePresignedUploadInput) {
+  createScreenshotUpload(userId: string, input: CreateSupportScreenshotUploadInput) {
     return this.files.createPresignedUpload({ ...input, featureType: FileFeatureType.SUPPORT_SCREENSHOT, isPublic: false }, userId);
   }
 
@@ -81,7 +85,7 @@ export class SupportService {
    * `SAFETY` first, then oldest first, so the longest-waiting request in each group is on top.
    * The cursor is `<group>:<id>` (group 0 = SAFETY, 1 = the rest; UUID v7 ids are time-ordered).
    */
-  async list(filter: SupportRequestsFilterInput) {
+  async list(filter: AdminSupportRequestsInput): Promise<AdminSupportRequestsOutput> {
     const first = filter.first ?? 20;
     const base: Prisma.SupportRequestWhereInput = {
       ...(filter.status ? { status: filter.status } : {}),
@@ -110,20 +114,18 @@ export class SupportService {
     }
 
     const totalCount = await this.prisma.supportRequest.count({ where: base });
-    const page = rows.slice(0, first);
-    const last = page.at(-1);
-    const members = await this.members(page.map((r) => r.row));
+    const page = paginate(rows, { first, after: filter.after, cursorOf: (r) => ({ g: r.group, id: r.row.id }) });
+    const members = await this.members(page.data.map((r) => r.row));
     return {
-      nodes: await Promise.all(
-        page.map(async (r) => toOutput(r.row, await this.attachmentUrl(r.row), r.row.userId ? members.get(r.row.userId) : undefined)),
+      data: await Promise.all(
+        page.data.map(async (r) => toOutput(r.row, await this.attachmentUrl(r.row), r.row.userId ? members.get(r.row.userId) : undefined)),
       ),
-      endCursor: last ? encodeSupportCursor(last.group, last.row.id) : null,
-      hasNextPage: rows.length > first,
+      pageInfo: page.pageInfo,
       totalCount,
     };
   }
 
-  async close(actorId: string, input: CloseSupportRequestInput, meta: { ip?: string | null; userAgent?: string | null } = {}) {
+  async close(actorId: string, input: AdminCloseSupportRequestInput, meta: { ip?: string | null; userAgent?: string | null } = {}) {
     const existing = await this.prisma.supportRequest.findUnique({ where: { id: input.id } });
     if (!existing) throw new SupportError(SupportErrorCode.NOT_FOUND);
 
@@ -188,10 +190,6 @@ export class SupportService {
 
 type SupportRequestGroup = 0 | 1;
 type Member = { email: string | null; firstName: string | null };
-
-function encodeSupportCursor(group: SupportRequestGroup, id: string): string {
-  return encodeCursor({ g: group, id });
-}
 
 function decodeSupportCursor(cursor: string): { group: SupportRequestGroup; id: string } {
   const value = decodeCursor<{ g: SupportRequestGroup; id: string }>(

@@ -36,19 +36,20 @@ export type AccountDeletion = {
   purgeAt: Scalars['DateTime']['output'];
 };
 
+export type AcknowledgeModerationNoticeInput = {
+  id: Scalars['ID']['input'];
+};
+
+export type AcknowledgeModerationNoticeOutput = {
+  ok: Scalars['Boolean']['output'];
+};
+
 export type ActivateBoostOutput = {
   boost: BoostStatus;
 };
 
 export type ActiveCallOutput = {
   call?: Maybe<Call>;
-};
-
-export type AddBanEntryInput = {
-  kind: BanEntryKind;
-  note: Scalars['String']['input'];
-  reason: Scalars['String']['input'];
-  value: Scalars['String']['input'];
 };
 
 export type AdminAccount = {
@@ -89,8 +90,30 @@ export type AdminActivityCounts = {
   swipes: Scalars['Int']['output'];
 };
 
+export type AdminAddBanEntryInput = {
+  kind: BanEntryKind;
+  note: Scalars['String']['input'];
+  reason: Scalars['String']['input'];
+  value: Scalars['String']['input'];
+};
+
+export type AdminAddBanEntryOutput = {
+  entry: BanEntry;
+};
+
 export type AdminAppConfigOutput = {
   appConfig: AppConfig;
+};
+
+export type AdminAppealQueueInput = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  status?: InputMaybe<AppealStatus>;
+};
+
+export type AdminAppealQueueOutput = {
+  data: Array<AppealQueueItem>;
+  pageInfo: PageInfo;
 };
 
 export type AdminAuditLogInput = {
@@ -115,6 +138,16 @@ export type AdminAuthPayload = {
   recoveryCodes?: Maybe<Array<Scalars['String']['output']>>;
   refreshToken: Scalars['String']['output'];
   refreshTokenExpiresAt: Scalars['DateTime']['output'];
+};
+
+export type AdminBanEntriesInput = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+};
+
+export type AdminBanEntriesOutput = {
+  data: Array<BanEntry>;
+  pageInfo: PageInfo;
 };
 
 export type AdminCampaign = {
@@ -153,6 +186,25 @@ export type AdminChangePasswordOutput = {
   ok: Scalars['Boolean']['output'];
 };
 
+export type AdminClaimQueueItemInput = {
+  id: Scalars['ID']['input'];
+  type: QueueItemType;
+};
+
+export type AdminClaimQueueItemOutput = {
+  claim: QueueClaim;
+};
+
+export type AdminCloseSupportRequestInput = {
+  id: Scalars['ID']['input'];
+  note?: InputMaybe<Scalars['String']['input']>;
+  replyToMember?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+export type AdminCloseSupportRequestOutput = {
+  request: SupportRequest;
+};
+
 export type AdminConfirmTotpInput = {
   challengeId: Scalars['String']['input'];
   code: Scalars['String']['input'];
@@ -173,6 +225,16 @@ export type AdminCreateAccountOutput = {
   temporaryPassword: Scalars['String']['output'];
 };
 
+export type AdminDecideBanAppealInput = {
+  appealId: Scalars['ID']['input'];
+  decision: AppealDecision;
+  note: Scalars['String']['input'];
+};
+
+export type AdminDecideBanAppealOutput = {
+  appeal: AppealQueueItem;
+};
+
 export type AdminDisableAccountInput = {
   adminId: Scalars['String']['input'];
 };
@@ -187,6 +249,14 @@ export type AdminDiscoverySummary = {
   interestedIn: Array<Scalars['String']['output']>;
   maxDistanceKm: Scalars['Int']['output'];
   paused: Scalars['Boolean']['output'];
+};
+
+export type AdminDismissFlagInput = {
+  id: Scalars['ID']['input'];
+};
+
+export type AdminDismissFlagOutput = {
+  flag: FlagQueueItem;
 };
 
 export type AdminEnableAccountInput = {
@@ -204,6 +274,17 @@ export type AdminFlagInfo = {
   resolution?: Maybe<Scalars['String']['output']>;
   resolvedAt?: Maybe<Scalars['DateTime']['output']>;
   type: Scalars['String']['output'];
+};
+
+export type AdminFlagQueueInput = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  type?: InputMaybe<UserFlagType>;
+};
+
+export type AdminFlagQueueOutput = {
+  data: Array<FlagQueueItem>;
+  pageInfo: PageInfo;
 };
 
 export type AdminMe = {
@@ -273,6 +354,28 @@ export type AdminMetricsOutput = {
   to: Scalars['CalendarDate']['output'];
 };
 
+export type AdminModerateUserInput = {
+  days?: InputMaybe<Scalars['Int']['input']>;
+  field?: InputMaybe<ClearableField>;
+  note: Scalars['String']['input'];
+  reason: Scalars['String']['input'];
+  reportId?: InputMaybe<Scalars['ID']['input']>;
+  type: ModerationActionType;
+  userId: Scalars['ID']['input'];
+};
+
+export type AdminModerateUserOutput = {
+  action: ModerationAction;
+};
+
+export type AdminModerationActionsInput = {
+  userId: Scalars['ID']['input'];
+};
+
+export type AdminModerationActionsOutput = {
+  actions: Array<ModerationAction>;
+};
+
 export type AdminModerationEvent = {
   action: Scalars['String']['output'];
   actorEmail?: Maybe<Scalars['String']['output']>;
@@ -283,6 +386,10 @@ export type AdminModerationEvent = {
   entityId?: Maybe<Scalars['String']['output']>;
   entityType: Scalars['String']['output'];
   id: Scalars['String']['output'];
+};
+
+export type AdminModerationQueueCountsOutput = {
+  counts: ModerationQueueCounts;
 };
 
 export type AdminPhotoInfo = {
@@ -296,6 +403,16 @@ export type AdminPhotoInfo = {
   screeningLabels?: Maybe<Scalars['JSON']['output']>;
   screeningStatus?: Maybe<Scalars['String']['output']>;
   url?: Maybe<Scalars['String']['output']>;
+};
+
+export type AdminPhotoQueueInput = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+};
+
+export type AdminPhotoQueueOutput = {
+  data: Array<PhotoQueueItem>;
+  pageInfo: PageInfo;
 };
 
 export type AdminProfileInfo = {
@@ -328,6 +445,24 @@ export type AdminRefreshOutput = {
   session: AdminAuthPayload;
 };
 
+export type AdminReleaseQueueItemInput = {
+  id: Scalars['ID']['input'];
+  type: QueueItemType;
+};
+
+export type AdminReleaseQueueItemOutput = {
+  ok: Scalars['Boolean']['output'];
+};
+
+export type AdminRemoveBanEntryInput = {
+  id: Scalars['ID']['input'];
+  note: Scalars['String']['input'];
+};
+
+export type AdminRemoveBanEntryOutput = {
+  ok: Scalars['Boolean']['output'];
+};
+
 export type AdminReportInfo = {
   createdAt: Scalars['DateTime']['output'];
   id: Scalars['String']['output'];
@@ -339,12 +474,64 @@ export type AdminReportInfo = {
   status: Scalars['String']['output'];
 };
 
+export type AdminReportInput = {
+  id: Scalars['ID']['input'];
+};
+
+export type AdminReportOutput = {
+  report: ReportDetail;
+};
+
+export type AdminReportQueueInput = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  reason?: InputMaybe<ReportReason>;
+  status?: InputMaybe<ReportStatus>;
+};
+
+export type AdminReportQueueOutput = {
+  data: Array<ReportQueueItem>;
+  pageInfo: PageInfo;
+};
+
 export type AdminResetTotpInput = {
   adminId: Scalars['String']['input'];
 };
 
 export type AdminResetTotpOutput = {
   account: AdminAccount;
+};
+
+export type AdminResolveReportInput = {
+  action?: InputMaybe<SanctionInput>;
+  decision: ReportDecision;
+  dismissReason?: InputMaybe<DismissReason>;
+  note: Scalars['String']['input'];
+  reportId: Scalars['ID']['input'];
+};
+
+export type AdminResolveReportOutput = {
+  report: ReportQueueItem;
+};
+
+export type AdminReviewPhotoInput = {
+  decision: ModerationDecision;
+  reason?: InputMaybe<Scalars['String']['input']>;
+  reviewId: Scalars['ID']['input'];
+};
+
+export type AdminReviewPhotoOutput = {
+  item: PhotoQueueItem;
+};
+
+export type AdminReviewVerificationInput = {
+  decision: ModerationDecision;
+  reason?: InputMaybe<Scalars['String']['input']>;
+  requestId: Scalars['ID']['input'];
+};
+
+export type AdminReviewVerificationOutput = {
+  item: VerificationQueueItem;
 };
 
 export type AdminSanction = {
@@ -419,6 +606,19 @@ export type AdminSubscriptionInfo = {
   tier: SubscriptionTier;
 };
 
+export type AdminSupportRequestsInput = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  category?: InputMaybe<SupportCategory>;
+  first?: Scalars['Int']['input'];
+  status?: InputMaybe<SupportRequestStatus>;
+};
+
+export type AdminSupportRequestsOutput = {
+  data: Array<SupportRequest>;
+  pageInfo: PageInfo;
+  totalCount: Scalars['Int']['output'];
+};
+
 export type AdminUpdateAppConfigInput = {
   latestVersionAndroid?: InputMaybe<Scalars['String']['input']>;
   latestVersionIos?: InputMaybe<Scalars['String']['input']>;
@@ -487,6 +687,16 @@ export type AdminUsersOutput = {
   pageInfo: PageInfo;
 };
 
+export type AdminVerificationQueueInput = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+};
+
+export type AdminVerificationQueueOutput = {
+  data: Array<VerificationQueueItem>;
+  pageInfo: PageInfo;
+};
+
 export type AdminVerifyTotpInput = {
   challengeId: Scalars['String']['input'];
   code: Scalars['String']['input'];
@@ -542,11 +752,6 @@ export type AppealQueueItem = {
   userId: Scalars['ID']['output'];
   userName?: Maybe<Scalars['String']['output']>;
   userStatus?: Maybe<Scalars['String']['output']>;
-};
-
-export type AppealQueuePage = {
-  data: Array<AppealQueueItem>;
-  pageInfo: PageInfo;
 };
 
 export type AppealReport = {
@@ -654,11 +859,6 @@ export enum BanEntryKind {
   PHONE = 'PHONE',
   PROVIDER_SUBJECT = 'PROVIDER_SUBJECT'
 }
-
-export type BanEntryPage = {
-  data: Array<BanEntry>;
-  pageInfo: PageInfo;
-};
 
 export type BlockUserInput = {
   userId: Scalars['ID']['input'];
@@ -845,12 +1045,6 @@ export enum ClearableField {
   SCHOOL = 'SCHOOL'
 }
 
-export type CloseSupportRequestInput = {
-  id: Scalars['ID']['input'];
-  note?: InputMaybe<Scalars['String']['input']>;
-  replyToMember?: InputMaybe<Scalars['Boolean']['input']>;
-};
-
 export type CompleteOnboardingOutput = {
   me: Me;
 };
@@ -896,6 +1090,14 @@ export type ConfirmPhotoUploadInput = {
 
 export type ConfirmPhotoUploadOutput = {
   photo: Photo;
+};
+
+export type ConfirmSupportScreenshotUploadInput = {
+  id: Scalars['ID']['input'];
+};
+
+export type ConfirmSupportScreenshotUploadOutput = {
+  file: File;
 };
 
 export type ConfirmVideoUploadInput = {
@@ -1053,10 +1255,24 @@ export type CreatePromoCodeInput = {
   plan: SubscriptionTier;
 };
 
+export type CreateSupportScreenshotUploadInput = {
+  contentType: Scalars['String']['input'];
+  fileSize: Scalars['Int']['input'];
+  filename: Scalars['String']['input'];
+};
+
+export type CreateSupportScreenshotUploadOutput = {
+  upload: PresignedUpload;
+};
+
 export type CreateVerificationUploadInput = {
   contentType: Scalars['String']['input'];
   requestId: Scalars['ID']['input'];
   sizeBytes: Scalars['Int']['input'];
+};
+
+export type CreateVerificationUploadOutput = {
+  upload: VerificationUpload;
 };
 
 export type CreateVideoUploadInput = {
@@ -1084,12 +1300,6 @@ export enum DataExportStatus {
   PENDING = 'PENDING',
   READY = 'READY'
 }
-
-export type DecideBanAppealInput = {
-  appealId: Scalars['ID']['input'];
-  decision: AppealDecision;
-  note: Scalars['String']['input'];
-};
 
 export type DeckCard = {
   age?: Maybe<Scalars['Int']['output']>;
@@ -1304,10 +1514,6 @@ export type File = {
   url?: Maybe<Scalars['String']['output']>;
 };
 
-export type FileDataOutput = {
-  data: File;
-};
-
 /** Feature surface an uploaded file belongs to */
 export enum FileFeatureType {
   CHAT_PHOTO = 'CHAT_PHOTO',
@@ -1317,10 +1523,6 @@ export enum FileFeatureType {
   SUPPORT_SCREENSHOT = 'SUPPORT_SCREENSHOT',
   VERIFICATION_SELFIE = 'VERIFICATION_SELFIE'
 }
-
-export type FileIdInput = {
-  id: Scalars['String']['input'];
-};
 
 /** Lifecycle of an uploaded file */
 export enum FileStatus {
@@ -1341,11 +1543,6 @@ export type FlagQueueItem = {
   userId: Scalars['ID']['output'];
   userName?: Maybe<Scalars['String']['output']>;
   userStatus?: Maybe<Scalars['String']['output']>;
-};
-
-export type FlagQueuePage = {
-  data: Array<FlagQueueItem>;
-  pageInfo: PageInfo;
 };
 
 /** Member gender, also used for who to meet */
@@ -1694,16 +1891,6 @@ export enum MetricAggregation {
   SUM = 'SUM'
 }
 
-export type ModerateUserInput = {
-  days?: InputMaybe<Scalars['Int']['input']>;
-  field?: InputMaybe<ClearableField>;
-  note: Scalars['String']['input'];
-  reason: Scalars['String']['input'];
-  reportId?: InputMaybe<Scalars['ID']['input']>;
-  type: ModerationActionType;
-  userId: Scalars['ID']['input'];
-};
-
 export type ModerationAction = {
   acknowledgedAt?: Maybe<Scalars['DateTime']['output']>;
   actorId?: Maybe<Scalars['ID']['output']>;
@@ -1725,6 +1912,12 @@ export enum ModerationActionType {
   RESTORE = 'RESTORE',
   SUSPEND = 'SUSPEND',
   WARN = 'WARN'
+}
+
+/** Moderator decision on a queued photo or verification request */
+export enum ModerationDecision {
+  APPROVE = 'APPROVE',
+  REJECT = 'REJECT'
 }
 
 export type ModerationNotice = {
@@ -1755,19 +1948,29 @@ export type ModerationQueueCounts = {
 
 export type Mutation = {
   acceptConsent: AcceptConsentOutput;
-  acknowledgeModerationNotice: Scalars['Boolean']['output'];
+  acknowledgeModerationNotice: AcknowledgeModerationNoticeOutput;
   activateBoost: ActivateBoostOutput;
-  addBanEntry: BanEntry;
+  adminAddBanEntry: AdminAddBanEntryOutput;
   adminCancelCampaign: AdminCampaign;
   adminChangePassword: AdminChangePasswordOutput;
+  adminClaimQueueItem: AdminClaimQueueItemOutput;
+  adminCloseSupportRequest: AdminCloseSupportRequestOutput;
   adminConfirmTotp: AdminConfirmTotpOutput;
   adminCreateAccount: AdminCreateAccountOutput;
   adminCreateCampaign: AdminCampaign;
+  adminDecideBanAppeal: AdminDecideBanAppealOutput;
   adminDisableAccount: AdminDisableAccountOutput;
+  adminDismissFlag: AdminDismissFlagOutput;
   adminEnableAccount: AdminEnableAccountOutput;
+  adminModerateUser: AdminModerateUserOutput;
   adminPublishLegalDocument: AdminPublishLegalDocumentOutput;
   adminRefresh: AdminRefreshOutput;
+  adminReleaseQueueItem: AdminReleaseQueueItemOutput;
+  adminRemoveBanEntry: AdminRemoveBanEntryOutput;
   adminResetTotp: AdminResetTotpOutput;
+  adminResolveReport: AdminResolveReportOutput;
+  adminReviewPhoto: AdminReviewPhotoOutput;
+  adminReviewVerification: AdminReviewVerificationOutput;
   adminScheduleCampaign: AdminCampaign;
   adminSetAccountRole: AdminSetAccountRoleOutput;
   adminSetupTotp: AdminSetupTotpOutput;
@@ -1780,16 +1983,14 @@ export type Mutation = {
   answerCall: AnswerCallOutput;
   applyInviteCode: MyInvite;
   blockUser: BlockUserOutput;
-  claimQueueItem: QueueClaim;
   clearPassport: ClearPassportOutput;
-  closeSupportRequest: SupportRequest;
   completeOnboarding: CompleteOnboardingOutput;
   confirmBirthday: ConfirmBirthdayOutput;
   confirmEmailChange: ConfirmEmailChangeOutput;
   confirmFileUpload: ConfirmFileUploadOutput;
   confirmPhoneChange: ConfirmPhoneChangeOutput;
   confirmPhotoUpload: ConfirmPhotoUploadOutput;
-  confirmSupportScreenshotUpload: FileDataOutput;
+  confirmSupportScreenshotUpload: ConfirmSupportScreenshotUploadOutput;
   confirmVideoUpload: ConfirmVideoUploadOutput;
   connectSpotify: ConnectSpotifyOutput;
   createChatPhotoUpload: CreateChatPhotoUploadOutput;
@@ -1797,17 +1998,15 @@ export type Mutation = {
   createPhotoUpload: CreatePhotoUploadOutput;
   createPresignedUpload: CreatePresignedUploadOutput;
   createPromoCode: PromoCode;
-  createSupportScreenshotUpload: PresignedUploadDataOutput;
-  createVerificationUpload: VerificationUpload;
+  createSupportScreenshotUpload: CreateSupportScreenshotUploadOutput;
+  createVerificationUpload: CreateVerificationUploadOutput;
   createVideoUpload: CreateVideoUploadOutput;
-  decideBanAppeal: AppealQueueItem;
   declineCall: DeclineCallOutput;
   deleteAccount: DeleteAccountOutput;
   deletePhoto: DeletePhotoOutput;
   deleteVideo: DeleteVideoOutput;
   disconnectSpotify: DisconnectSpotifyOutput;
   dismissBoostSummary: DismissBoostSummaryOutput;
-  dismissFlag: FlagQueueItem;
   downloadDataExport: DownloadDataExportOutput;
   endCall: EndCallOutput;
   extendMatch: ExtendMatchOutput;
@@ -1818,14 +2017,11 @@ export type Mutation = {
   linkGoogleIdentity: LinkGoogleIdentityOutput;
   markConversationRead: MarkConversationReadOutput;
   markMatchSeen: MarkMatchSeenOutput;
-  moderateUser: ModerationAction;
   pauseProfile: PauseProfileOutput;
   redeemPromoCode: MySubscription;
   refreshSession: RefreshSessionOutput;
   registerPushToken: Scalars['Boolean']['output'];
-  releaseQueueItem: Scalars['Boolean']['output'];
   removeAllContactBlocks: RemoveAllContactBlocksOutput;
-  removeBanEntry: Scalars['Boolean']['output'];
   reorderPhotos: ReorderPhotosOutput;
   reportUser: ReportUserOutput;
   requestDataExport: RequestDataExportOutput;
@@ -1833,12 +2029,9 @@ export type Mutation = {
   requestEmailOtp: RequestEmailOtpOutput;
   requestPhoneChange: RequestPhoneChangeOutput;
   requestPhoneOtp: RequestPhoneOtpOutput;
-  resolveReport: ReportQueueItem;
   restoreAccount: RestoreAccountOutput;
   restorePurchases: MySubscription;
   resumeProfile: ResumeProfileOutput;
-  reviewPhoto: PhotoQueueItem;
-  reviewVerification: VerificationQueueItem;
   revokeSession: RevokeSessionOutput;
   rewind: RewindOutput;
   sendMessage: SendMessageOutput;
@@ -1854,10 +2047,10 @@ export type Mutation = {
   signOut: SignOutOutput;
   signOutEverywhere: SignOutEverywhereOutput;
   startCall: StartCallOutput;
-  startVerification: VerificationStart;
-  submitBanAppeal: BanAppeal;
-  submitSupportRequest: SupportRequest;
-  submitVerification: MyVerification;
+  startVerification: StartVerificationOutput;
+  submitBanAppeal: SubmitBanAppealOutput;
+  submitSupportRequest: SubmitSupportRequestOutput;
+  submitVerification: SubmitVerificationOutput;
   swipe: SwipeOutput;
   syncContactBlocks: SyncContactBlocksOutput;
   unlinkIdentity: UnlinkIdentityOutput;
@@ -1886,12 +2079,12 @@ export type MutationAcceptConsentArgs = {
 
 
 export type MutationAcknowledgeModerationNoticeArgs = {
-  id: Scalars['ID']['input'];
+  input: AcknowledgeModerationNoticeInput;
 };
 
 
-export type MutationAddBanEntryArgs = {
-  input: AddBanEntryInput;
+export type MutationAdminAddBanEntryArgs = {
+  input: AdminAddBanEntryInput;
 };
 
 
@@ -1902,6 +2095,16 @@ export type MutationAdminCancelCampaignArgs = {
 
 export type MutationAdminChangePasswordArgs = {
   input: AdminChangePasswordInput;
+};
+
+
+export type MutationAdminClaimQueueItemArgs = {
+  input: AdminClaimQueueItemInput;
+};
+
+
+export type MutationAdminCloseSupportRequestArgs = {
+  input: AdminCloseSupportRequestInput;
 };
 
 
@@ -1920,13 +2123,28 @@ export type MutationAdminCreateCampaignArgs = {
 };
 
 
+export type MutationAdminDecideBanAppealArgs = {
+  input: AdminDecideBanAppealInput;
+};
+
+
 export type MutationAdminDisableAccountArgs = {
   input: AdminDisableAccountInput;
 };
 
 
+export type MutationAdminDismissFlagArgs = {
+  input: AdminDismissFlagInput;
+};
+
+
 export type MutationAdminEnableAccountArgs = {
   input: AdminEnableAccountInput;
+};
+
+
+export type MutationAdminModerateUserArgs = {
+  input: AdminModerateUserInput;
 };
 
 
@@ -1940,8 +2158,33 @@ export type MutationAdminRefreshArgs = {
 };
 
 
+export type MutationAdminReleaseQueueItemArgs = {
+  input: AdminReleaseQueueItemInput;
+};
+
+
+export type MutationAdminRemoveBanEntryArgs = {
+  input: AdminRemoveBanEntryInput;
+};
+
+
 export type MutationAdminResetTotpArgs = {
   input: AdminResetTotpInput;
+};
+
+
+export type MutationAdminResolveReportArgs = {
+  input: AdminResolveReportInput;
+};
+
+
+export type MutationAdminReviewPhotoArgs = {
+  input: AdminReviewPhotoInput;
+};
+
+
+export type MutationAdminReviewVerificationArgs = {
+  input: AdminReviewVerificationInput;
 };
 
 
@@ -2003,17 +2246,6 @@ export type MutationBlockUserArgs = {
 };
 
 
-export type MutationClaimQueueItemArgs = {
-  id: Scalars['ID']['input'];
-  type: QueueItemType;
-};
-
-
-export type MutationCloseSupportRequestArgs = {
-  input: CloseSupportRequestInput;
-};
-
-
 export type MutationConfirmBirthdayArgs = {
   input: ConfirmBirthdayInput;
 };
@@ -2040,7 +2272,7 @@ export type MutationConfirmPhotoUploadArgs = {
 
 
 export type MutationConfirmSupportScreenshotUploadArgs = {
-  input: FileIdInput;
+  input: ConfirmSupportScreenshotUploadInput;
 };
 
 
@@ -2080,7 +2312,7 @@ export type MutationCreatePromoCodeArgs = {
 
 
 export type MutationCreateSupportScreenshotUploadArgs = {
-  input: CreatePresignedUploadInput;
+  input: CreateSupportScreenshotUploadInput;
 };
 
 
@@ -2091,11 +2323,6 @@ export type MutationCreateVerificationUploadArgs = {
 
 export type MutationCreateVideoUploadArgs = {
   input: CreateVideoUploadInput;
-};
-
-
-export type MutationDecideBanAppealArgs = {
-  input: DecideBanAppealInput;
 };
 
 
@@ -2116,11 +2343,6 @@ export type MutationDeletePhotoArgs = {
 
 export type MutationDismissBoostSummaryArgs = {
   input: DismissBoostSummaryInput;
-};
-
-
-export type MutationDismissFlagArgs = {
-  id: Scalars['ID']['input'];
 };
 
 
@@ -2174,11 +2396,6 @@ export type MutationMarkMatchSeenArgs = {
 };
 
 
-export type MutationModerateUserArgs = {
-  input: ModerateUserInput;
-};
-
-
 export type MutationRedeemPromoCodeArgs = {
   code: Scalars['String']['input'];
 };
@@ -2193,17 +2410,6 @@ export type MutationRegisterPushTokenArgs = {
   deviceId: Scalars['String']['input'];
   platform: DevicePlatform;
   token: Scalars['String']['input'];
-};
-
-
-export type MutationReleaseQueueItemArgs = {
-  id: Scalars['ID']['input'];
-  type: QueueItemType;
-};
-
-
-export type MutationRemoveBanEntryArgs = {
-  input: RemoveBanEntryInput;
 };
 
 
@@ -2237,11 +2443,6 @@ export type MutationRequestPhoneOtpArgs = {
 };
 
 
-export type MutationResolveReportArgs = {
-  input: ResolveReportInput;
-};
-
-
 export type MutationRestoreAccountArgs = {
   input: RestoreAccountInput;
 };
@@ -2249,16 +2450,6 @@ export type MutationRestoreAccountArgs = {
 
 export type MutationRestorePurchasesArgs = {
   input: RestorePurchasesInput;
-};
-
-
-export type MutationReviewPhotoArgs = {
-  input: ReviewPhotoInput;
-};
-
-
-export type MutationReviewVerificationArgs = {
-  input: ReviewVerificationInput;
 };
 
 
@@ -2335,7 +2526,7 @@ export type MutationSubmitSupportRequestArgs = {
 
 
 export type MutationSubmitVerificationArgs = {
-  requestId: Scalars['ID']['input'];
+  input: SubmitVerificationInput;
 };
 
 
@@ -2470,6 +2661,10 @@ export type MyInvite = {
   rewardedCount: Scalars['Int']['output'];
 };
 
+export type MyModerationNoticesOutput = {
+  notices: Array<ModerationNotice>;
+};
+
 export type MyPassportOutput = {
   passport: PassportStatus;
 };
@@ -2537,6 +2732,10 @@ export type MyVerification = {
   reason?: Maybe<Scalars['String']['output']>;
   status: MemberVerificationStatus;
   verifiedAt?: Maybe<Scalars['DateTime']['output']>;
+};
+
+export type MyVerificationOutput = {
+  verification: MyVerification;
 };
 
 export type MyVideoOutput = {
@@ -2629,12 +2828,6 @@ export type Photo = {
   width: Scalars['Int']['output'];
 };
 
-/** Moderator decision on a queued photo */
-export enum PhotoDecision {
-  APPROVE = 'APPROVE',
-  REJECT = 'REJECT'
-}
-
 export type PhotoLabel = {
   confidence: Scalars['Float']['output'];
   name: Scalars['String']['output'];
@@ -2670,11 +2863,6 @@ export type PhotoQueueItem = {
   videoId?: Maybe<Scalars['ID']['output']>;
 };
 
-export type PhotoQueuePage = {
-  data: Array<PhotoQueueItem>;
-  pageInfo: PageInfo;
-};
-
 /** Profile photo, chat photo or profile video (MOD-11, MOD-71) */
 export enum PhotoReviewKind {
   CHAT = 'CHAT',
@@ -2702,10 +2890,6 @@ export type PresignedUpload = {
   expiresIn: Scalars['Int']['output'];
   file: File;
   uploadUrl: Scalars['String']['output'];
-};
-
-export type PresignedUploadDataOutput = {
-  data: PresignedUpload;
 };
 
 export type ProfileInput = {
@@ -2790,19 +2974,27 @@ export type Query = {
   activeCall: ActiveCallOutput;
   adminAccounts: AdminAccountsOutput;
   adminAppConfig: AdminAppConfigOutput;
+  adminAppealQueue: AdminAppealQueueOutput;
   adminAuditLog: AdminAuditLogOutput;
+  adminBanEntries: AdminBanEntriesOutput;
   adminCampaign: AdminCampaign;
   adminCampaignAudience: Scalars['Int']['output'];
   adminCampaigns: AdminCampaignPage;
+  adminFlagQueue: AdminFlagQueueOutput;
   adminMe: AdminMeOutput;
   adminMetrics: AdminMetricsOutput;
+  adminModerationActions: AdminModerationActionsOutput;
+  adminModerationQueueCounts: AdminModerationQueueCountsOutput;
+  adminPhotoQueue: AdminPhotoQueueOutput;
   adminPreviewCampaign: CampaignPreview;
   adminPromoCodes: Array<PromoCode>;
+  adminReport: AdminReportOutput;
+  adminReportQueue: AdminReportQueueOutput;
+  adminSupportRequests: AdminSupportRequestsOutput;
   adminUser: AdminUserOutput;
   adminUsers: AdminUsersOutput;
+  adminVerificationQueue: AdminVerificationQueueOutput;
   appStatus: AppStatusOutput;
-  appealQueue: AppealQueuePage;
-  banList: BanEntryPage;
   consumableProducts: Array<ConsumableProduct>;
   contactBlockConfig: ContactBlockConfigOutput;
   contactBlocks: ContactBlocksOutput;
@@ -2810,7 +3002,6 @@ export type Query = {
   conversations: ConversationsOutput;
   discoveryDeck: DiscoveryDeckOutput;
   exploreDeck: ExploreDeckOutput;
-  flagQueue: FlagQueuePage;
   /** GraphQL health check */
   gqlHealth: Scalars['String']['output'];
   icebreakers: IcebreakersOutput;
@@ -2822,8 +3013,6 @@ export type Query = {
   matches: MatchesOutput;
   me: MeOutput;
   messages: MessagesOutput;
-  moderationActions: Array<ModerationAction>;
-  moderationQueueCounts: ModerationQueueCounts;
   myBalances: Balances;
   myBoost: MyBoostOutput;
   myCardPreview: MyCardPreviewOutput;
@@ -2832,20 +3021,17 @@ export type Query = {
   myDiscoverySettings: MyDiscoverySettingsOutput;
   myIdentities: MyIdentitiesOutput;
   myInvite: MyInvite;
-  myModerationNotices: Array<ModerationNotice>;
+  myModerationNotices: MyModerationNoticesOutput;
   myPassport: MyPassportOutput;
   myPhotos: MyPhotosOutput;
   myProfile: MyProfileOutput;
   mySessions: MySessionsOutput;
   mySubscription: MySubscription;
-  myVerification: MyVerification;
+  myVerification: MyVerificationOutput;
   myVideo: MyVideoOutput;
   notificationPreferences: NotificationPreferences;
   phoneCountries: PhoneCountriesOutput;
-  photoQueue: PhotoQueuePage;
   profile: ProfileOutput;
-  report: ReportDetail;
-  reportQueue: ReportQueuePage;
   reportableContacts: ReportableContactsOutput;
   searchGifs: SearchGifsOutput;
   searchPlaces: SearchPlacesOutput;
@@ -2853,18 +3039,26 @@ export type Query = {
   sentLikes: SentLikesOutput;
   spotifyTopTracks: SpotifyTopTracksOutput;
   subscriptionProducts: Array<SubscriptionProduct>;
-  supportRequests: SupportRequestConnection;
   swipeLimits: SwipeLimitsOutput;
   topPicks: TopPicksOutput;
   trendingGifs: TrendingGifsOutput;
   unreadSummary: UnreadSummaryOutput;
   unseenMatches: UnseenMatchesOutput;
-  verificationQueue: VerificationQueuePage;
+};
+
+
+export type QueryAdminAppealQueueArgs = {
+  input: AdminAppealQueueInput;
 };
 
 
 export type QueryAdminAuditLogArgs = {
   input: AdminAuditLogInput;
+};
+
+
+export type QueryAdminBanEntriesArgs = {
+  input: AdminBanEntriesInput;
 };
 
 
@@ -2884,14 +3078,44 @@ export type QueryAdminCampaignsArgs = {
 };
 
 
+export type QueryAdminFlagQueueArgs = {
+  input: AdminFlagQueueInput;
+};
+
+
 export type QueryAdminMetricsArgs = {
   input: AdminMetricsInput;
+};
+
+
+export type QueryAdminModerationActionsArgs = {
+  input: AdminModerationActionsInput;
+};
+
+
+export type QueryAdminPhotoQueueArgs = {
+  input: AdminPhotoQueueInput;
 };
 
 
 export type QueryAdminPreviewCampaignArgs = {
   id: Scalars['ID']['input'];
   locale: CampaignLocale;
+};
+
+
+export type QueryAdminReportArgs = {
+  input: AdminReportInput;
+};
+
+
+export type QueryAdminReportQueueArgs = {
+  input: AdminReportQueueInput;
+};
+
+
+export type QueryAdminSupportRequestsArgs = {
+  input: AdminSupportRequestsInput;
 };
 
 
@@ -2905,22 +3129,14 @@ export type QueryAdminUsersArgs = {
 };
 
 
+export type QueryAdminVerificationQueueArgs = {
+  input: AdminVerificationQueueInput;
+};
+
+
 export type QueryAppStatusArgs = {
   platform: DevicePlatform;
   version: Scalars['String']['input'];
-};
-
-
-export type QueryAppealQueueArgs = {
-  after?: InputMaybe<Scalars['String']['input']>;
-  first?: InputMaybe<Scalars['Int']['input']>;
-  status?: InputMaybe<AppealStatus>;
-};
-
-
-export type QueryBanListArgs = {
-  after?: InputMaybe<Scalars['String']['input']>;
-  first?: InputMaybe<Scalars['Int']['input']>;
 };
 
 
@@ -2941,13 +3157,6 @@ export type QueryDiscoveryDeckArgs = {
 
 export type QueryExploreDeckArgs = {
   input: ExploreDeckInput;
-};
-
-
-export type QueryFlagQueueArgs = {
-  after?: InputMaybe<Scalars['String']['input']>;
-  first?: InputMaybe<Scalars['Int']['input']>;
-  type?: InputMaybe<UserFlagType>;
 };
 
 
@@ -2981,32 +3190,8 @@ export type QueryMessagesArgs = {
 };
 
 
-export type QueryModerationActionsArgs = {
-  userId: Scalars['ID']['input'];
-};
-
-
-export type QueryPhotoQueueArgs = {
-  after?: InputMaybe<Scalars['String']['input']>;
-  first?: InputMaybe<Scalars['Int']['input']>;
-};
-
-
 export type QueryProfileArgs = {
   input: ProfileInput;
-};
-
-
-export type QueryReportArgs = {
-  id: Scalars['ID']['input'];
-};
-
-
-export type QueryReportQueueArgs = {
-  after?: InputMaybe<Scalars['String']['input']>;
-  first?: InputMaybe<Scalars['Int']['input']>;
-  reason?: InputMaybe<ReportReason>;
-  status?: InputMaybe<ReportStatus>;
 };
 
 
@@ -3030,19 +3215,8 @@ export type QuerySentLikesArgs = {
 };
 
 
-export type QuerySupportRequestsArgs = {
-  filter?: InputMaybe<SupportRequestsFilterInput>;
-};
-
-
 export type QueryTrendingGifsArgs = {
   input: TrendingGifsInput;
-};
-
-
-export type QueryVerificationQueueArgs = {
-  after?: InputMaybe<Scalars['String']['input']>;
-  first?: InputMaybe<Scalars['Int']['input']>;
 };
 
 export type QueueClaim = {
@@ -3088,11 +3262,6 @@ export enum Religion {
 
 export type RemoveAllContactBlocksOutput = {
   ok: Scalars['Boolean']['output'];
-};
-
-export type RemoveBanEntryInput = {
-  id: Scalars['ID']['input'];
-  note: Scalars['String']['input'];
 };
 
 export type ReorderPhotosInput = {
@@ -3173,11 +3342,6 @@ export type ReportQueueItem = {
   targetFirstName?: Maybe<Scalars['String']['output']>;
   targetOpenReports: Scalars['Int']['output'];
   targetStatus: Scalars['String']['output'];
-};
-
-export type ReportQueuePage = {
-  data: Array<ReportQueueItem>;
-  pageInfo: PageInfo;
 };
 
 /** Why a member is reported (safety.md Reasons) */
@@ -3283,14 +3447,6 @@ export type RequestPhoneOtpOutput = {
   challenge: OtpChallenge;
 };
 
-export type ResolveReportInput = {
-  action?: InputMaybe<SanctionInput>;
-  decision: ReportDecision;
-  dismissReason?: InputMaybe<DismissReason>;
-  note: Scalars['String']['input'];
-  reportId: Scalars['ID']['input'];
-};
-
 export type RestoreAccountInput = {
   device: DeviceInput;
   restoreToken: Scalars['String']['input'];
@@ -3308,18 +3464,6 @@ export type RestorePurchasesInput = {
 
 export type ResumeProfileOutput = {
   profile: MyProfile;
-};
-
-export type ReviewPhotoInput = {
-  decision: PhotoDecision;
-  reason?: InputMaybe<Scalars['String']['input']>;
-  reviewId: Scalars['ID']['input'];
-};
-
-export type ReviewVerificationInput = {
-  decision: VerificationDecision;
-  reason?: InputMaybe<Scalars['String']['input']>;
-  requestId: Scalars['ID']['input'];
 };
 
 export type RevokeSessionInput = {
@@ -3524,10 +3668,18 @@ export type StartCallOutput = {
   call: Call;
 };
 
+export type StartVerificationOutput = {
+  request: VerificationStart;
+};
+
 export type SubmitBanAppealInput = {
   appealToken: Scalars['String']['input'];
   locale?: InputMaybe<Scalars['String']['input']>;
   message: Scalars['String']['input'];
+};
+
+export type SubmitBanAppealOutput = {
+  appeal: BanAppeal;
 };
 
 export type SubmitSupportRequestInput = {
@@ -3538,6 +3690,18 @@ export type SubmitSupportRequestInput = {
   locale?: InputMaybe<Scalars['String']['input']>;
   message: Scalars['String']['input'];
   platform?: InputMaybe<DevicePlatform>;
+};
+
+export type SubmitSupportRequestOutput = {
+  request: SupportRequest;
+};
+
+export type SubmitVerificationInput = {
+  requestId: Scalars['ID']['input'];
+};
+
+export type SubmitVerificationOutput = {
+  verification: MyVerification;
 };
 
 export type Subscription = {
@@ -3618,25 +3782,11 @@ export type SupportRequest = {
   userId?: Maybe<Scalars['String']['output']>;
 };
 
-export type SupportRequestConnection = {
-  endCursor?: Maybe<Scalars['String']['output']>;
-  hasNextPage: Scalars['Boolean']['output'];
-  nodes: Array<SupportRequest>;
-  totalCount: Scalars['Int']['output'];
-};
-
 /** Support request status */
 export enum SupportRequestStatus {
   CLOSED = 'CLOSED',
   OPEN = 'OPEN'
 }
-
-export type SupportRequestsFilterInput = {
-  after?: InputMaybe<Scalars['String']['input']>;
-  category?: InputMaybe<SupportCategory>;
-  first?: Scalars['Int']['input'];
-  status?: InputMaybe<SupportRequestStatus>;
-};
 
 export type Swipe = {
   action: SwipeAction;
@@ -3841,12 +3991,6 @@ export enum UserFlagType {
   RATE_LIMITED = 'RATE_LIMITED'
 }
 
-/** Moderator decision on a verification request */
-export enum VerificationDecision {
-  APPROVE = 'APPROVE',
-  REJECT = 'REJECT'
-}
-
 /** Moderator or automatic check (MOD-68) */
 export enum VerificationMethod {
   AUTOMATIC = 'AUTOMATIC',
@@ -3884,11 +4028,6 @@ export type VerificationQueueItem = {
   submittedAt?: Maybe<Scalars['DateTime']['output']>;
   userId: Scalars['ID']['output'];
   userName?: Maybe<Scalars['String']['output']>;
-};
-
-export type VerificationQueuePage = {
-  data: Array<VerificationQueueItem>;
-  pageInfo: PageInfo;
 };
 
 export type VerificationStart = {
@@ -4536,142 +4675,131 @@ export type FlagQueueItemFieldsFragment = { id: string, userId: string, userName
 export type AppealQueueItemFieldsFragment = { id: string, status: AppealStatus, message: string, locale: string, userId: string, userName?: string | null, userStatus?: string | null, note?: string | null, decidedBy?: string | null, decidedAt?: string | null, createdAt: string, action: { id: string, type: ModerationActionType, reason: string, note: string, expiresAt?: string | null, actorId?: string | null, actorName?: string | null, reportId?: string | null, banEntries: number, createdAt: string }, reports: Array<{ id: string, reasons: Array<ReportReason>, details?: string | null, status: ReportStatus, resolution?: string | null, evidenceCount: number, createdAt: string }> };
 
 export type AdminResolveReportMutationVariables = Exact<{
-  input: ResolveReportInput;
+  input: AdminResolveReportInput;
 }>;
 
 
-export type AdminResolveReportMutation = { resolveReport: { id: string, status: ReportStatus, resolution?: ReportResolution | null } };
+export type AdminResolveReportMutation = { adminResolveReport: { report: { id: string, status: ReportStatus, resolution?: ReportResolution | null } } };
 
 export type AdminReviewPhotoMutationVariables = Exact<{
-  input: ReviewPhotoInput;
+  input: AdminReviewPhotoInput;
 }>;
 
 
-export type AdminReviewPhotoMutation = { reviewPhoto: { id: string, status: PhotoReviewStatus, reason?: string | null } };
+export type AdminReviewPhotoMutation = { adminReviewPhoto: { item: { id: string, status: PhotoReviewStatus, reason?: string | null } } };
 
 export type AdminClaimQueueItemMutationVariables = Exact<{
-  type: QueueItemType;
-  id: Scalars['ID']['input'];
+  input: AdminClaimQueueItemInput;
 }>;
 
 
-export type AdminClaimQueueItemMutation = { claimQueueItem: { itemType: QueueItemType, itemId: string, moderatorId: string, moderatorName: string, claimedAt: string, expiresAt: string } };
+export type AdminClaimQueueItemMutation = { adminClaimQueueItem: { claim: { itemType: QueueItemType, itemId: string, moderatorId: string, moderatorName: string, claimedAt: string, expiresAt: string } } };
 
 export type AdminReleaseQueueItemMutationVariables = Exact<{
-  type: QueueItemType;
-  id: Scalars['ID']['input'];
+  input: AdminReleaseQueueItemInput;
 }>;
 
 
-export type AdminReleaseQueueItemMutation = { releaseQueueItem: boolean };
+export type AdminReleaseQueueItemMutation = { adminReleaseQueueItem: { ok: boolean } };
 
 export type AdminDismissFlagMutationVariables = Exact<{
-  id: Scalars['ID']['input'];
+  input: AdminDismissFlagInput;
 }>;
 
 
-export type AdminDismissFlagMutation = { dismissFlag: { id: string, userId: string, userName?: string | null, userStatus?: string | null, type: UserFlagType, priority: ModerationPriority, details?: unknown | null, resolution?: string | null, createdAt: string, resolvedAt?: string | null } };
+export type AdminDismissFlagMutation = { adminDismissFlag: { flag: { id: string, userId: string, userName?: string | null, userStatus?: string | null, type: UserFlagType, priority: ModerationPriority, details?: unknown | null, resolution?: string | null, createdAt: string, resolvedAt?: string | null } } };
 
 export type AdminReviewVerificationMutationVariables = Exact<{
-  input: ReviewVerificationInput;
+  input: AdminReviewVerificationInput;
 }>;
 
 
-export type AdminReviewVerificationMutation = { reviewVerification: { id: string, status: string, reason?: string | null } };
+export type AdminReviewVerificationMutation = { adminReviewVerification: { item: { id: string, status: string, reason?: string | null } } };
 
 export type AdminDecideBanAppealMutationVariables = Exact<{
-  input: DecideBanAppealInput;
+  input: AdminDecideBanAppealInput;
 }>;
 
 
-export type AdminDecideBanAppealMutation = { decideBanAppeal: { id: string, status: AppealStatus, message: string, locale: string, userId: string, userName?: string | null, userStatus?: string | null, note?: string | null, decidedBy?: string | null, decidedAt?: string | null, createdAt: string, action: { id: string, type: ModerationActionType, reason: string, note: string, expiresAt?: string | null, actorId?: string | null, actorName?: string | null, reportId?: string | null, banEntries: number, createdAt: string }, reports: Array<{ id: string, reasons: Array<ReportReason>, details?: string | null, status: ReportStatus, resolution?: string | null, evidenceCount: number, createdAt: string }> } };
+export type AdminDecideBanAppealMutation = { adminDecideBanAppeal: { appeal: { id: string, status: AppealStatus, message: string, locale: string, userId: string, userName?: string | null, userStatus?: string | null, note?: string | null, decidedBy?: string | null, decidedAt?: string | null, createdAt: string, action: { id: string, type: ModerationActionType, reason: string, note: string, expiresAt?: string | null, actorId?: string | null, actorName?: string | null, reportId?: string | null, banEntries: number, createdAt: string }, reports: Array<{ id: string, reasons: Array<ReportReason>, details?: string | null, status: ReportStatus, resolution?: string | null, evidenceCount: number, createdAt: string }> } } };
 
 export type AdminModerateUserMutationVariables = Exact<{
-  input: ModerateUserInput;
+  input: AdminModerateUserInput;
 }>;
 
 
-export type AdminModerateUserMutation = { moderateUser: { id: string } };
+export type AdminModerateUserMutation = { adminModerateUser: { action: { id: string } } };
 
 export type SubmitBanAppealMutationVariables = Exact<{
   input: SubmitBanAppealInput;
 }>;
 
 
-export type SubmitBanAppealMutation = { submitBanAppeal: { id: string, status: AppealStatus } };
+export type SubmitBanAppealMutation = { submitBanAppeal: { appeal: { id: string, status: AppealStatus } } };
 
 export type AcknowledgeModerationNoticeMutationVariables = Exact<{
-  id: Scalars['ID']['input'];
+  input: AcknowledgeModerationNoticeInput;
 }>;
 
 
-export type AcknowledgeModerationNoticeMutation = { acknowledgeModerationNotice: boolean };
+export type AcknowledgeModerationNoticeMutation = { acknowledgeModerationNotice: { ok: boolean } };
 
-export type AdminQueueCountsQueryVariables = Exact<{ [key: string]: never; }>;
+export type AdminModerationQueueCountsQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type AdminQueueCountsQuery = { moderationQueueCounts: { autoHidden: number, pendingPhotos: number, pendingVerifications: number, pendingAppeals: number, oldestOpenReportAt?: string | null, oldestPendingPhotoAt?: string | null, oldestPendingVerificationAt?: string | null, myClaims: number, openFlags: number, reportsByStatus: Array<{ status: ReportStatus, count: number }> } };
+export type AdminModerationQueueCountsQuery = { adminModerationQueueCounts: { counts: { autoHidden: number, pendingPhotos: number, pendingVerifications: number, pendingAppeals: number, oldestOpenReportAt?: string | null, oldestPendingPhotoAt?: string | null, oldestPendingVerificationAt?: string | null, myClaims: number, openFlags: number, reportsByStatus: Array<{ status: ReportStatus, count: number }> } } };
 
 export type AdminReportQueueQueryVariables = Exact<{
-  status?: InputMaybe<ReportStatus>;
-  reason?: InputMaybe<ReportReason>;
-  first?: InputMaybe<Scalars['Int']['input']>;
-  after?: InputMaybe<Scalars['String']['input']>;
+  input: AdminReportQueueInput;
 }>;
 
 
-export type AdminReportQueueQuery = { reportQueue: { data: Array<{ id: string, reporterId: string, reportedId: string, reasons: Array<ReportReason>, details?: string | null, context: ReportContext, conversationId?: string | null, status: ReportStatus, priority: ModerationPriority, lowTrust: boolean, resolution?: ReportResolution | null, resolvedBy?: string | null, resolvedAt?: string | null, createdAt: string, targetAutoHidden: boolean, targetOpenReports: number, targetStatus: string, targetFirstName?: string | null, claim?: { itemType: QueueItemType, itemId: string, moderatorId: string, moderatorName: string, claimedAt: string, expiresAt: string } | null }>, pageInfo: { hasNextPage: boolean, endCursor?: string | null } } };
+export type AdminReportQueueQuery = { adminReportQueue: { data: Array<{ id: string, reporterId: string, reportedId: string, reasons: Array<ReportReason>, details?: string | null, context: ReportContext, conversationId?: string | null, status: ReportStatus, priority: ModerationPriority, lowTrust: boolean, resolution?: ReportResolution | null, resolvedBy?: string | null, resolvedAt?: string | null, createdAt: string, targetAutoHidden: boolean, targetOpenReports: number, targetStatus: string, targetFirstName?: string | null, claim?: { itemType: QueueItemType, itemId: string, moderatorId: string, moderatorName: string, claimedAt: string, expiresAt: string } | null }>, pageInfo: { hasNextPage: boolean, endCursor?: string | null } } };
 
 export type AdminReportQueryVariables = Exact<{
-  id: Scalars['ID']['input'];
+  input: AdminReportInput;
 }>;
 
 
-export type AdminReportQuery = { report: { id: string, reporterId: string, reporterFirstName?: string | null, reportedId: string, reasons: Array<ReportReason>, details?: string | null, context: ReportContext, conversationId?: string | null, status: ReportStatus, priority: ModerationPriority, lowTrust: boolean, resolution?: ReportResolution | null, resolvedBy?: string | null, resolvedAt?: string | null, createdAt: string, targetAutoHidden: boolean, targetOpenReports: number, targetStatus: string, targetFirstName?: string | null, claim?: { itemType: QueueItemType, itemId: string, moderatorId: string, moderatorName: string, claimedAt: string, expiresAt: string } | null, evidence: Array<{ id: string, profileSnapshot?: unknown | null, chatSnapshot?: unknown | null, createdAt: string, photos: Array<{ photoId?: string | null, url: string }>, chatPhotos: Array<{ photoId?: string | null, url: string }>, chatVoices: Array<{ photoId?: string | null, url: string }> }>, targetReports: Array<{ id: string, reporterId: string, reportedId: string, reasons: Array<ReportReason>, details?: string | null, context: ReportContext, conversationId?: string | null, status: ReportStatus, priority: ModerationPriority, lowTrust: boolean, resolution?: ReportResolution | null, resolvedBy?: string | null, resolvedAt?: string | null, createdAt: string, targetAutoHidden: boolean, targetOpenReports: number, targetStatus: string, targetFirstName?: string | null, claim?: { itemType: QueueItemType, itemId: string, moderatorId: string, moderatorName: string, claimedAt: string, expiresAt: string } | null }>, targetActions: Array<{ id: string, type: ModerationActionType, field?: ClearableField | null, reason: string, note: string, expiresAt?: string | null, actorId?: string | null, reportId?: string | null, createdAt: string }> } };
+export type AdminReportQuery = { adminReport: { report: { id: string, reporterId: string, reporterFirstName?: string | null, reportedId: string, reasons: Array<ReportReason>, details?: string | null, context: ReportContext, conversationId?: string | null, status: ReportStatus, priority: ModerationPriority, lowTrust: boolean, resolution?: ReportResolution | null, resolvedBy?: string | null, resolvedAt?: string | null, createdAt: string, targetAutoHidden: boolean, targetOpenReports: number, targetStatus: string, targetFirstName?: string | null, claim?: { itemType: QueueItemType, itemId: string, moderatorId: string, moderatorName: string, claimedAt: string, expiresAt: string } | null, evidence: Array<{ id: string, profileSnapshot?: unknown | null, chatSnapshot?: unknown | null, createdAt: string, photos: Array<{ photoId?: string | null, url: string }>, chatPhotos: Array<{ photoId?: string | null, url: string }>, chatVoices: Array<{ photoId?: string | null, url: string }> }>, targetReports: Array<{ id: string, reporterId: string, reportedId: string, reasons: Array<ReportReason>, details?: string | null, context: ReportContext, conversationId?: string | null, status: ReportStatus, priority: ModerationPriority, lowTrust: boolean, resolution?: ReportResolution | null, resolvedBy?: string | null, resolvedAt?: string | null, createdAt: string, targetAutoHidden: boolean, targetOpenReports: number, targetStatus: string, targetFirstName?: string | null, claim?: { itemType: QueueItemType, itemId: string, moderatorId: string, moderatorName: string, claimedAt: string, expiresAt: string } | null }>, targetActions: Array<{ id: string, type: ModerationActionType, field?: ClearableField | null, reason: string, note: string, expiresAt?: string | null, actorId?: string | null, reportId?: string | null, createdAt: string }> } } };
 
 export type AdminPhotoQueueQueryVariables = Exact<{
-  first?: InputMaybe<Scalars['Int']['input']>;
-  after?: InputMaybe<Scalars['String']['input']>;
+  input: AdminPhotoQueueInput;
 }>;
 
 
-export type AdminPhotoQueueQuery = { photoQueue: { data: Array<{ id: string, kind: PhotoReviewKind, status: PhotoReviewStatus, priority: ModerationPriority, photoId?: string | null, messageId?: string | null, videoId?: string | null, userId: string, provider: string, topConfidence?: number | null, reason?: string | null, faceCount?: number | null, imageUrl: string, ownerRejections: number, createdAt: string, labels: Array<{ name: string, parent: string, confidence: number }>, claim?: { itemType: QueueItemType, itemId: string, moderatorId: string, moderatorName: string, claimedAt: string, expiresAt: string } | null }>, pageInfo: { hasNextPage: boolean, endCursor?: string | null } } };
+export type AdminPhotoQueueQuery = { adminPhotoQueue: { data: Array<{ id: string, kind: PhotoReviewKind, status: PhotoReviewStatus, priority: ModerationPriority, photoId?: string | null, messageId?: string | null, videoId?: string | null, userId: string, provider: string, topConfidence?: number | null, reason?: string | null, faceCount?: number | null, imageUrl: string, ownerRejections: number, createdAt: string, labels: Array<{ name: string, parent: string, confidence: number }>, claim?: { itemType: QueueItemType, itemId: string, moderatorId: string, moderatorName: string, claimedAt: string, expiresAt: string } | null }>, pageInfo: { hasNextPage: boolean, endCursor?: string | null } } };
 
 export type AdminFlagQueueQueryVariables = Exact<{
-  type?: InputMaybe<UserFlagType>;
-  first?: InputMaybe<Scalars['Int']['input']>;
-  after?: InputMaybe<Scalars['String']['input']>;
+  input: AdminFlagQueueInput;
 }>;
 
 
-export type AdminFlagQueueQuery = { flagQueue: { data: Array<{ id: string, userId: string, userName?: string | null, userStatus?: string | null, type: UserFlagType, priority: ModerationPriority, details?: unknown | null, resolution?: string | null, createdAt: string, resolvedAt?: string | null }>, pageInfo: { hasNextPage: boolean, endCursor?: string | null } } };
+export type AdminFlagQueueQuery = { adminFlagQueue: { data: Array<{ id: string, userId: string, userName?: string | null, userStatus?: string | null, type: UserFlagType, priority: ModerationPriority, details?: unknown | null, resolution?: string | null, createdAt: string, resolvedAt?: string | null }>, pageInfo: { hasNextPage: boolean, endCursor?: string | null } } };
 
 export type AdminVerificationQueueQueryVariables = Exact<{
-  first?: InputMaybe<Scalars['Int']['input']>;
-  after?: InputMaybe<Scalars['String']['input']>;
+  input: AdminVerificationQueueInput;
 }>;
 
 
-export type AdminVerificationQueueQuery = { verificationQueue: { data: Array<{ id: string, userId: string, userName?: string | null, pose: VerificationPose, selfieUrl?: string | null, previousRejections: number, provider?: string | null, similarity?: number | null, method?: VerificationMethod | null, status: string, submittedAt?: string | null, photos: Array<{ id: string, url: string }>, claim?: { itemType: QueueItemType, itemId: string, moderatorId: string, moderatorName: string, claimedAt: string, expiresAt: string } | null }>, pageInfo: { hasNextPage: boolean, endCursor?: string | null } } };
+export type AdminVerificationQueueQuery = { adminVerificationQueue: { data: Array<{ id: string, userId: string, userName?: string | null, pose: VerificationPose, selfieUrl?: string | null, previousRejections: number, provider?: string | null, similarity?: number | null, method?: VerificationMethod | null, status: string, submittedAt?: string | null, photos: Array<{ id: string, url: string }>, claim?: { itemType: QueueItemType, itemId: string, moderatorId: string, moderatorName: string, claimedAt: string, expiresAt: string } | null }>, pageInfo: { hasNextPage: boolean, endCursor?: string | null } } };
 
 export type AdminAppealQueueQueryVariables = Exact<{
-  status?: InputMaybe<AppealStatus>;
-  first?: InputMaybe<Scalars['Int']['input']>;
-  after?: InputMaybe<Scalars['String']['input']>;
+  input: AdminAppealQueueInput;
 }>;
 
 
-export type AdminAppealQueueQuery = { appealQueue: { data: Array<{ id: string, status: AppealStatus, message: string, locale: string, userId: string, userName?: string | null, userStatus?: string | null, note?: string | null, decidedBy?: string | null, decidedAt?: string | null, createdAt: string, action: { id: string, type: ModerationActionType, reason: string, note: string, expiresAt?: string | null, actorId?: string | null, actorName?: string | null, reportId?: string | null, banEntries: number, createdAt: string }, reports: Array<{ id: string, reasons: Array<ReportReason>, details?: string | null, status: ReportStatus, resolution?: string | null, evidenceCount: number, createdAt: string }> }>, pageInfo: { hasNextPage: boolean, endCursor?: string | null } } };
+export type AdminAppealQueueQuery = { adminAppealQueue: { data: Array<{ id: string, status: AppealStatus, message: string, locale: string, userId: string, userName?: string | null, userStatus?: string | null, note?: string | null, decidedBy?: string | null, decidedAt?: string | null, createdAt: string, action: { id: string, type: ModerationActionType, reason: string, note: string, expiresAt?: string | null, actorId?: string | null, actorName?: string | null, reportId?: string | null, banEntries: number, createdAt: string }, reports: Array<{ id: string, reasons: Array<ReportReason>, details?: string | null, status: ReportStatus, resolution?: string | null, evidenceCount: number, createdAt: string }> }>, pageInfo: { hasNextPage: boolean, endCursor?: string | null } } };
 
 export type MyVerificationStatusQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type MyVerificationStatusQuery = { myVerification: { status: MemberVerificationStatus, badge: boolean, reason?: string | null } };
+export type MyVerificationStatusQuery = { myVerification: { verification: { status: MemberVerificationStatus, badge: boolean, reason?: string | null } } };
 
 export type MyModerationNoticesQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type MyModerationNoticesQuery = { myModerationNotices: Array<{ id: string, type: ModerationActionType, createdAt: string }> };
+export type MyModerationNoticesQuery = { myModerationNotices: { notices: Array<{ id: string, type: ModerationActionType, createdAt: string }> } };
 
 export type AdminCampaignFieldsFragment = { id: string, name: string, segment: CampaignSegment, status: CampaignStatus, subjectEn: string, subjectVi: string, previewEn: string, previewVi: string, bodyEn: string, bodyVi: string, ctaLabelEn?: string | null, ctaLabelVi?: string | null, ctaUrl?: string | null, scheduledAt?: string | null, startedAt?: string | null, finishedAt?: string | null, createdAt: string, updatedAt: string, stats: { recipients: number, queued: number, sent: number, skipped: number, failed: number, opened: number } };
 
@@ -4995,40 +5123,40 @@ export type MyBalancesQuery = { myBalances: { superLikes: number, boosts: number
 
 export type SupportRequestFieldsFragment = { id: string, category: SupportCategory, status: SupportRequestStatus, message: string, email?: string | null, accountEmail?: string | null, memberFirstName?: string | null, userId?: string | null, appVersion?: string | null, platform?: string | null, locale?: string | null, adminNote?: string | null, createdAt: string, closedAt?: string | null };
 
-export type SupportRequestsQueryVariables = Exact<{
-  filter?: InputMaybe<SupportRequestsFilterInput>;
+export type AdminSupportRequestsQueryVariables = Exact<{
+  input: AdminSupportRequestsInput;
 }>;
 
 
-export type SupportRequestsQuery = { supportRequests: { endCursor?: string | null, hasNextPage: boolean, totalCount: number, nodes: Array<{ id: string, category: SupportCategory, status: SupportRequestStatus, message: string, email?: string | null, accountEmail?: string | null, memberFirstName?: string | null, userId?: string | null, appVersion?: string | null, platform?: string | null, locale?: string | null, adminNote?: string | null, createdAt: string, closedAt?: string | null }> } };
+export type AdminSupportRequestsQuery = { adminSupportRequests: { totalCount: number, data: Array<{ id: string, category: SupportCategory, status: SupportRequestStatus, message: string, email?: string | null, accountEmail?: string | null, memberFirstName?: string | null, userId?: string | null, appVersion?: string | null, platform?: string | null, locale?: string | null, adminNote?: string | null, createdAt: string, closedAt?: string | null }>, pageInfo: { hasNextPage: boolean, endCursor?: string | null } } };
 
-export type CloseSupportRequestMutationVariables = Exact<{
-  input: CloseSupportRequestInput;
+export type AdminCloseSupportRequestMutationVariables = Exact<{
+  input: AdminCloseSupportRequestInput;
 }>;
 
 
-export type CloseSupportRequestMutation = { closeSupportRequest: { id: string, category: SupportCategory, status: SupportRequestStatus, message: string, email?: string | null, accountEmail?: string | null, memberFirstName?: string | null, userId?: string | null, appVersion?: string | null, platform?: string | null, locale?: string | null, adminNote?: string | null, createdAt: string, closedAt?: string | null } };
+export type AdminCloseSupportRequestMutation = { adminCloseSupportRequest: { request: { id: string, category: SupportCategory, status: SupportRequestStatus, message: string, email?: string | null, accountEmail?: string | null, memberFirstName?: string | null, userId?: string | null, appVersion?: string | null, platform?: string | null, locale?: string | null, adminNote?: string | null, createdAt: string, closedAt?: string | null } } };
 
 export type SubmitSupportRequestMutationVariables = Exact<{
   input: SubmitSupportRequestInput;
 }>;
 
 
-export type SubmitSupportRequestMutation = { submitSupportRequest: { id: string } };
+export type SubmitSupportRequestMutation = { submitSupportRequest: { request: { id: string } } };
 
 export type CreateSupportScreenshotUploadMutationVariables = Exact<{
-  input: CreatePresignedUploadInput;
+  input: CreateSupportScreenshotUploadInput;
 }>;
 
 
-export type CreateSupportScreenshotUploadMutation = { createSupportScreenshotUpload: { data: { uploadUrl: string, file: { id: string } } } };
+export type CreateSupportScreenshotUploadMutation = { createSupportScreenshotUpload: { upload: { uploadUrl: string, file: { id: string } } } };
 
-export type ConfirmSupportScreenshotMutationVariables = Exact<{
-  input: FileIdInput;
+export type ConfirmSupportScreenshotUploadMutationVariables = Exact<{
+  input: ConfirmSupportScreenshotUploadInput;
 }>;
 
 
-export type ConfirmSupportScreenshotMutation = { confirmSupportScreenshotUpload: { data: { id: string, status: FileStatus } } };
+export type ConfirmSupportScreenshotUploadMutation = { confirmSupportScreenshotUpload: { file: { id: string, status: FileStatus } } };
 
 export type SwipeLimitsFieldsFragment = { likesRemaining?: number | null, likesResetAt?: string | null, superLikesRemaining?: number | null, superLikesResetAt: string, canRewind: boolean };
 
@@ -5331,25 +5459,25 @@ export const ExtendMatchDocument = {"kind":"Document","definitions":[{"kind":"Op
 export const UnmatchDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"Unmatch"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UnmatchInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"unmatch"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"ok"}}]}}]}}]} as unknown as DocumentNode<UnmatchMutation, UnmatchMutationVariables>;
 export const MatchCreatedDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"subscription","name":{"kind":"Name","value":"MatchCreated"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"matchCreated"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"match"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"MatchFields"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"SpotifyArtistFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"SpotifyArtist"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"imageUrl"}},{"kind":"Field","name":{"kind":"Name","value":"spotifyUrl"}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"SpotifyTrackFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"SpotifyTrack"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"title"}},{"kind":"Field","name":{"kind":"Name","value":"artists"}},{"kind":"Field","name":{"kind":"Name","value":"imageUrl"}},{"kind":"Field","name":{"kind":"Name","value":"previewUrl"}},{"kind":"Field","name":{"kind":"Name","value":"spotifyUrl"}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"MatchProfileFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"PublicProfile"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"userId"}},{"kind":"Field","name":{"kind":"Name","value":"firstName"}},{"kind":"Field","name":{"kind":"Name","value":"age"}},{"kind":"Field","name":{"kind":"Name","value":"distanceKm"}},{"kind":"Field","name":{"kind":"Name","value":"passportPlace"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"countryName"}}]}},{"kind":"Field","name":{"kind":"Name","value":"gender"}},{"kind":"Field","name":{"kind":"Name","value":"bio"}},{"kind":"Field","name":{"kind":"Name","value":"interests"}},{"kind":"Field","name":{"kind":"Name","value":"jobTitle"}},{"kind":"Field","name":{"kind":"Name","value":"company"}},{"kind":"Field","name":{"kind":"Name","value":"school"}},{"kind":"Field","name":{"kind":"Name","value":"heightCm"}},{"kind":"Field","name":{"kind":"Name","value":"lookingFor"}},{"kind":"Field","name":{"kind":"Name","value":"smoking"}},{"kind":"Field","name":{"kind":"Name","value":"drinking"}},{"kind":"Field","name":{"kind":"Name","value":"workout"}},{"kind":"Field","name":{"kind":"Name","value":"pets"}},{"kind":"Field","name":{"kind":"Name","value":"diet"}},{"kind":"Field","name":{"kind":"Name","value":"zodiac"}},{"kind":"Field","name":{"kind":"Name","value":"religion"}},{"kind":"Field","name":{"kind":"Name","value":"recentlyActive"}},{"kind":"Field","name":{"kind":"Name","value":"verified"}},{"kind":"Field","name":{"kind":"Name","value":"photos"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}}]}},{"kind":"Field","name":{"kind":"Name","value":"prompts"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"key"}},{"kind":"Field","name":{"kind":"Name","value":"answer"}}]}},{"kind":"Field","name":{"kind":"Name","value":"video"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}},{"kind":"Field","name":{"kind":"Name","value":"durationMs"}},{"kind":"Field","name":{"kind":"Name","value":"width"}},{"kind":"Field","name":{"kind":"Name","value":"height"}}]}},{"kind":"Field","name":{"kind":"Name","value":"spotify"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"topArtists"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"SpotifyArtistFields"}}]}},{"kind":"Field","name":{"kind":"Name","value":"anthem"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"SpotifyTrackFields"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"MatchFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Match"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"conversationId"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"isSuperLike"}},{"kind":"Field","name":{"kind":"Name","value":"isNew"}},{"kind":"Field","name":{"kind":"Name","value":"unreadCount"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}},{"kind":"Field","name":{"kind":"Name","value":"canExtend"}},{"kind":"Field","name":{"kind":"Name","value":"lastMessage"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"kind"}},{"kind":"Field","name":{"kind":"Name","value":"text"}},{"kind":"Field","name":{"kind":"Name","value":"mine"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}}]}},{"kind":"Field","name":{"kind":"Name","value":"other"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"MatchProfileFields"}}]}}]}}]} as unknown as DocumentNode<MatchCreatedSubscription, MatchCreatedSubscriptionVariables>;
 export const MatchRemovedDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"subscription","name":{"kind":"Name","value":"MatchRemoved"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"matchRemoved"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"matchId"}}]}}]}}]} as unknown as DocumentNode<MatchRemovedSubscription, MatchRemovedSubscriptionVariables>;
-export const AdminResolveReportDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"AdminResolveReport"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ResolveReportInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"resolveReport"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"resolution"}}]}}]}}]} as unknown as DocumentNode<AdminResolveReportMutation, AdminResolveReportMutationVariables>;
-export const AdminReviewPhotoDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"AdminReviewPhoto"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ReviewPhotoInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"reviewPhoto"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"reason"}}]}}]}}]} as unknown as DocumentNode<AdminReviewPhotoMutation, AdminReviewPhotoMutationVariables>;
-export const AdminClaimQueueItemDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"AdminClaimQueueItem"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"type"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"QueueItemType"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"id"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"claimQueueItem"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"type"},"value":{"kind":"Variable","name":{"kind":"Name","value":"type"}}},{"kind":"Argument","name":{"kind":"Name","value":"id"},"value":{"kind":"Variable","name":{"kind":"Name","value":"id"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"QueueClaimFields"}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"QueueClaimFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"QueueClaim"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"itemType"}},{"kind":"Field","name":{"kind":"Name","value":"itemId"}},{"kind":"Field","name":{"kind":"Name","value":"moderatorId"}},{"kind":"Field","name":{"kind":"Name","value":"moderatorName"}},{"kind":"Field","name":{"kind":"Name","value":"claimedAt"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}}]}}]} as unknown as DocumentNode<AdminClaimQueueItemMutation, AdminClaimQueueItemMutationVariables>;
-export const AdminReleaseQueueItemDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"AdminReleaseQueueItem"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"type"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"QueueItemType"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"id"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"releaseQueueItem"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"type"},"value":{"kind":"Variable","name":{"kind":"Name","value":"type"}}},{"kind":"Argument","name":{"kind":"Name","value":"id"},"value":{"kind":"Variable","name":{"kind":"Name","value":"id"}}}]}]}}]} as unknown as DocumentNode<AdminReleaseQueueItemMutation, AdminReleaseQueueItemMutationVariables>;
-export const AdminDismissFlagDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"AdminDismissFlag"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"id"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"dismissFlag"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"id"},"value":{"kind":"Variable","name":{"kind":"Name","value":"id"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"FlagQueueItemFields"}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"FlagQueueItemFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"FlagQueueItem"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"userId"}},{"kind":"Field","name":{"kind":"Name","value":"userName"}},{"kind":"Field","name":{"kind":"Name","value":"userStatus"}},{"kind":"Field","name":{"kind":"Name","value":"type"}},{"kind":"Field","name":{"kind":"Name","value":"priority"}},{"kind":"Field","name":{"kind":"Name","value":"details"}},{"kind":"Field","name":{"kind":"Name","value":"resolution"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"resolvedAt"}}]}}]} as unknown as DocumentNode<AdminDismissFlagMutation, AdminDismissFlagMutationVariables>;
-export const AdminReviewVerificationDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"AdminReviewVerification"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ReviewVerificationInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"reviewVerification"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"reason"}}]}}]}}]} as unknown as DocumentNode<AdminReviewVerificationMutation, AdminReviewVerificationMutationVariables>;
-export const AdminDecideBanAppealDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"AdminDecideBanAppeal"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"DecideBanAppealInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"decideBanAppeal"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"AppealQueueItemFields"}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"AppealQueueItemFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"AppealQueueItem"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"message"}},{"kind":"Field","name":{"kind":"Name","value":"locale"}},{"kind":"Field","name":{"kind":"Name","value":"userId"}},{"kind":"Field","name":{"kind":"Name","value":"userName"}},{"kind":"Field","name":{"kind":"Name","value":"userStatus"}},{"kind":"Field","name":{"kind":"Name","value":"note"}},{"kind":"Field","name":{"kind":"Name","value":"decidedBy"}},{"kind":"Field","name":{"kind":"Name","value":"decidedAt"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"action"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"type"}},{"kind":"Field","name":{"kind":"Name","value":"reason"}},{"kind":"Field","name":{"kind":"Name","value":"note"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}},{"kind":"Field","name":{"kind":"Name","value":"actorId"}},{"kind":"Field","name":{"kind":"Name","value":"actorName"}},{"kind":"Field","name":{"kind":"Name","value":"reportId"}},{"kind":"Field","name":{"kind":"Name","value":"banEntries"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}}]}},{"kind":"Field","name":{"kind":"Name","value":"reports"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"reasons"}},{"kind":"Field","name":{"kind":"Name","value":"details"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"resolution"}},{"kind":"Field","name":{"kind":"Name","value":"evidenceCount"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}}]}}]}}]} as unknown as DocumentNode<AdminDecideBanAppealMutation, AdminDecideBanAppealMutationVariables>;
-export const AdminModerateUserDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"AdminModerateUser"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ModerateUserInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"moderateUser"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}}]}}]}}]} as unknown as DocumentNode<AdminModerateUserMutation, AdminModerateUserMutationVariables>;
-export const SubmitBanAppealDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SubmitBanAppeal"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"SubmitBanAppealInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"submitBanAppeal"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"status"}}]}}]}}]} as unknown as DocumentNode<SubmitBanAppealMutation, SubmitBanAppealMutationVariables>;
-export const AcknowledgeModerationNoticeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"AcknowledgeModerationNotice"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"id"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"acknowledgeModerationNotice"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"id"},"value":{"kind":"Variable","name":{"kind":"Name","value":"id"}}}]}]}}]} as unknown as DocumentNode<AcknowledgeModerationNoticeMutation, AcknowledgeModerationNoticeMutationVariables>;
-export const AdminQueueCountsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"AdminQueueCounts"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"moderationQueueCounts"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"reportsByStatus"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"count"}}]}},{"kind":"Field","name":{"kind":"Name","value":"autoHidden"}},{"kind":"Field","name":{"kind":"Name","value":"pendingPhotos"}},{"kind":"Field","name":{"kind":"Name","value":"pendingVerifications"}},{"kind":"Field","name":{"kind":"Name","value":"pendingAppeals"}},{"kind":"Field","name":{"kind":"Name","value":"oldestOpenReportAt"}},{"kind":"Field","name":{"kind":"Name","value":"oldestPendingPhotoAt"}},{"kind":"Field","name":{"kind":"Name","value":"oldestPendingVerificationAt"}},{"kind":"Field","name":{"kind":"Name","value":"myClaims"}},{"kind":"Field","name":{"kind":"Name","value":"openFlags"}}]}}]}}]} as unknown as DocumentNode<AdminQueueCountsQuery, AdminQueueCountsQueryVariables>;
-export const AdminReportQueueDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"AdminReportQueue"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"status"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"ReportStatus"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"reason"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"ReportReason"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"first"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"after"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"reportQueue"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"status"},"value":{"kind":"Variable","name":{"kind":"Name","value":"status"}}},{"kind":"Argument","name":{"kind":"Name","value":"reason"},"value":{"kind":"Variable","name":{"kind":"Name","value":"reason"}}},{"kind":"Argument","name":{"kind":"Name","value":"first"},"value":{"kind":"Variable","name":{"kind":"Name","value":"first"}}},{"kind":"Argument","name":{"kind":"Name","value":"after"},"value":{"kind":"Variable","name":{"kind":"Name","value":"after"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"data"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"ReportQueueItemFields"}}]}},{"kind":"Field","name":{"kind":"Name","value":"pageInfo"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"hasNextPage"}},{"kind":"Field","name":{"kind":"Name","value":"endCursor"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"QueueClaimFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"QueueClaim"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"itemType"}},{"kind":"Field","name":{"kind":"Name","value":"itemId"}},{"kind":"Field","name":{"kind":"Name","value":"moderatorId"}},{"kind":"Field","name":{"kind":"Name","value":"moderatorName"}},{"kind":"Field","name":{"kind":"Name","value":"claimedAt"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"ReportQueueItemFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"ReportQueueItem"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"reporterId"}},{"kind":"Field","name":{"kind":"Name","value":"reportedId"}},{"kind":"Field","name":{"kind":"Name","value":"reasons"}},{"kind":"Field","name":{"kind":"Name","value":"details"}},{"kind":"Field","name":{"kind":"Name","value":"context"}},{"kind":"Field","name":{"kind":"Name","value":"conversationId"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"priority"}},{"kind":"Field","name":{"kind":"Name","value":"lowTrust"}},{"kind":"Field","name":{"kind":"Name","value":"resolution"}},{"kind":"Field","name":{"kind":"Name","value":"resolvedBy"}},{"kind":"Field","name":{"kind":"Name","value":"resolvedAt"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"targetAutoHidden"}},{"kind":"Field","name":{"kind":"Name","value":"targetOpenReports"}},{"kind":"Field","name":{"kind":"Name","value":"targetStatus"}},{"kind":"Field","name":{"kind":"Name","value":"targetFirstName"}},{"kind":"Field","name":{"kind":"Name","value":"claim"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"QueueClaimFields"}}]}}]}}]} as unknown as DocumentNode<AdminReportQueueQuery, AdminReportQueueQueryVariables>;
-export const AdminReportDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"AdminReport"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"id"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"report"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"id"},"value":{"kind":"Variable","name":{"kind":"Name","value":"id"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"reporterId"}},{"kind":"Field","name":{"kind":"Name","value":"reporterFirstName"}},{"kind":"Field","name":{"kind":"Name","value":"reportedId"}},{"kind":"Field","name":{"kind":"Name","value":"reasons"}},{"kind":"Field","name":{"kind":"Name","value":"details"}},{"kind":"Field","name":{"kind":"Name","value":"context"}},{"kind":"Field","name":{"kind":"Name","value":"conversationId"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"priority"}},{"kind":"Field","name":{"kind":"Name","value":"lowTrust"}},{"kind":"Field","name":{"kind":"Name","value":"resolution"}},{"kind":"Field","name":{"kind":"Name","value":"resolvedBy"}},{"kind":"Field","name":{"kind":"Name","value":"resolvedAt"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"targetAutoHidden"}},{"kind":"Field","name":{"kind":"Name","value":"targetOpenReports"}},{"kind":"Field","name":{"kind":"Name","value":"targetStatus"}},{"kind":"Field","name":{"kind":"Name","value":"targetFirstName"}},{"kind":"Field","name":{"kind":"Name","value":"claim"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"QueueClaimFields"}}]}},{"kind":"Field","name":{"kind":"Name","value":"evidence"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"profileSnapshot"}},{"kind":"Field","name":{"kind":"Name","value":"chatSnapshot"}},{"kind":"Field","name":{"kind":"Name","value":"photos"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"photoId"}},{"kind":"Field","name":{"kind":"Name","value":"url"}}]}},{"kind":"Field","name":{"kind":"Name","value":"chatPhotos"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"photoId"}},{"kind":"Field","name":{"kind":"Name","value":"url"}}]}},{"kind":"Field","name":{"kind":"Name","value":"chatVoices"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"photoId"}},{"kind":"Field","name":{"kind":"Name","value":"url"}}]}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}}]}},{"kind":"Field","name":{"kind":"Name","value":"targetReports"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"ReportQueueItemFields"}}]}},{"kind":"Field","name":{"kind":"Name","value":"targetActions"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"type"}},{"kind":"Field","name":{"kind":"Name","value":"field"}},{"kind":"Field","name":{"kind":"Name","value":"reason"}},{"kind":"Field","name":{"kind":"Name","value":"note"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}},{"kind":"Field","name":{"kind":"Name","value":"actorId"}},{"kind":"Field","name":{"kind":"Name","value":"reportId"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"QueueClaimFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"QueueClaim"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"itemType"}},{"kind":"Field","name":{"kind":"Name","value":"itemId"}},{"kind":"Field","name":{"kind":"Name","value":"moderatorId"}},{"kind":"Field","name":{"kind":"Name","value":"moderatorName"}},{"kind":"Field","name":{"kind":"Name","value":"claimedAt"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"ReportQueueItemFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"ReportQueueItem"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"reporterId"}},{"kind":"Field","name":{"kind":"Name","value":"reportedId"}},{"kind":"Field","name":{"kind":"Name","value":"reasons"}},{"kind":"Field","name":{"kind":"Name","value":"details"}},{"kind":"Field","name":{"kind":"Name","value":"context"}},{"kind":"Field","name":{"kind":"Name","value":"conversationId"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"priority"}},{"kind":"Field","name":{"kind":"Name","value":"lowTrust"}},{"kind":"Field","name":{"kind":"Name","value":"resolution"}},{"kind":"Field","name":{"kind":"Name","value":"resolvedBy"}},{"kind":"Field","name":{"kind":"Name","value":"resolvedAt"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"targetAutoHidden"}},{"kind":"Field","name":{"kind":"Name","value":"targetOpenReports"}},{"kind":"Field","name":{"kind":"Name","value":"targetStatus"}},{"kind":"Field","name":{"kind":"Name","value":"targetFirstName"}},{"kind":"Field","name":{"kind":"Name","value":"claim"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"QueueClaimFields"}}]}}]}}]} as unknown as DocumentNode<AdminReportQuery, AdminReportQueryVariables>;
-export const AdminPhotoQueueDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"AdminPhotoQueue"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"first"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"after"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"photoQueue"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"first"},"value":{"kind":"Variable","name":{"kind":"Name","value":"first"}}},{"kind":"Argument","name":{"kind":"Name","value":"after"},"value":{"kind":"Variable","name":{"kind":"Name","value":"after"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"data"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"kind"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"priority"}},{"kind":"Field","name":{"kind":"Name","value":"photoId"}},{"kind":"Field","name":{"kind":"Name","value":"messageId"}},{"kind":"Field","name":{"kind":"Name","value":"videoId"}},{"kind":"Field","name":{"kind":"Name","value":"userId"}},{"kind":"Field","name":{"kind":"Name","value":"provider"}},{"kind":"Field","name":{"kind":"Name","value":"labels"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"parent"}},{"kind":"Field","name":{"kind":"Name","value":"confidence"}}]}},{"kind":"Field","name":{"kind":"Name","value":"topConfidence"}},{"kind":"Field","name":{"kind":"Name","value":"reason"}},{"kind":"Field","name":{"kind":"Name","value":"faceCount"}},{"kind":"Field","name":{"kind":"Name","value":"imageUrl"}},{"kind":"Field","name":{"kind":"Name","value":"ownerRejections"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"claim"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"QueueClaimFields"}}]}}]}},{"kind":"Field","name":{"kind":"Name","value":"pageInfo"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"hasNextPage"}},{"kind":"Field","name":{"kind":"Name","value":"endCursor"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"QueueClaimFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"QueueClaim"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"itemType"}},{"kind":"Field","name":{"kind":"Name","value":"itemId"}},{"kind":"Field","name":{"kind":"Name","value":"moderatorId"}},{"kind":"Field","name":{"kind":"Name","value":"moderatorName"}},{"kind":"Field","name":{"kind":"Name","value":"claimedAt"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}}]}}]} as unknown as DocumentNode<AdminPhotoQueueQuery, AdminPhotoQueueQueryVariables>;
-export const AdminFlagQueueDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"AdminFlagQueue"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"type"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UserFlagType"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"first"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"after"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"flagQueue"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"type"},"value":{"kind":"Variable","name":{"kind":"Name","value":"type"}}},{"kind":"Argument","name":{"kind":"Name","value":"first"},"value":{"kind":"Variable","name":{"kind":"Name","value":"first"}}},{"kind":"Argument","name":{"kind":"Name","value":"after"},"value":{"kind":"Variable","name":{"kind":"Name","value":"after"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"data"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"FlagQueueItemFields"}}]}},{"kind":"Field","name":{"kind":"Name","value":"pageInfo"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"hasNextPage"}},{"kind":"Field","name":{"kind":"Name","value":"endCursor"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"FlagQueueItemFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"FlagQueueItem"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"userId"}},{"kind":"Field","name":{"kind":"Name","value":"userName"}},{"kind":"Field","name":{"kind":"Name","value":"userStatus"}},{"kind":"Field","name":{"kind":"Name","value":"type"}},{"kind":"Field","name":{"kind":"Name","value":"priority"}},{"kind":"Field","name":{"kind":"Name","value":"details"}},{"kind":"Field","name":{"kind":"Name","value":"resolution"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"resolvedAt"}}]}}]} as unknown as DocumentNode<AdminFlagQueueQuery, AdminFlagQueueQueryVariables>;
-export const AdminVerificationQueueDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"AdminVerificationQueue"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"first"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"after"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"verificationQueue"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"first"},"value":{"kind":"Variable","name":{"kind":"Name","value":"first"}}},{"kind":"Argument","name":{"kind":"Name","value":"after"},"value":{"kind":"Variable","name":{"kind":"Name","value":"after"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"data"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"userId"}},{"kind":"Field","name":{"kind":"Name","value":"userName"}},{"kind":"Field","name":{"kind":"Name","value":"pose"}},{"kind":"Field","name":{"kind":"Name","value":"selfieUrl"}},{"kind":"Field","name":{"kind":"Name","value":"photos"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}}]}},{"kind":"Field","name":{"kind":"Name","value":"previousRejections"}},{"kind":"Field","name":{"kind":"Name","value":"provider"}},{"kind":"Field","name":{"kind":"Name","value":"similarity"}},{"kind":"Field","name":{"kind":"Name","value":"method"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"submittedAt"}},{"kind":"Field","name":{"kind":"Name","value":"claim"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"QueueClaimFields"}}]}}]}},{"kind":"Field","name":{"kind":"Name","value":"pageInfo"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"hasNextPage"}},{"kind":"Field","name":{"kind":"Name","value":"endCursor"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"QueueClaimFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"QueueClaim"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"itemType"}},{"kind":"Field","name":{"kind":"Name","value":"itemId"}},{"kind":"Field","name":{"kind":"Name","value":"moderatorId"}},{"kind":"Field","name":{"kind":"Name","value":"moderatorName"}},{"kind":"Field","name":{"kind":"Name","value":"claimedAt"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}}]}}]} as unknown as DocumentNode<AdminVerificationQueueQuery, AdminVerificationQueueQueryVariables>;
-export const AdminAppealQueueDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"AdminAppealQueue"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"status"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"AppealStatus"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"first"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"after"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"appealQueue"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"status"},"value":{"kind":"Variable","name":{"kind":"Name","value":"status"}}},{"kind":"Argument","name":{"kind":"Name","value":"first"},"value":{"kind":"Variable","name":{"kind":"Name","value":"first"}}},{"kind":"Argument","name":{"kind":"Name","value":"after"},"value":{"kind":"Variable","name":{"kind":"Name","value":"after"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"data"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"AppealQueueItemFields"}}]}},{"kind":"Field","name":{"kind":"Name","value":"pageInfo"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"hasNextPage"}},{"kind":"Field","name":{"kind":"Name","value":"endCursor"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"AppealQueueItemFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"AppealQueueItem"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"message"}},{"kind":"Field","name":{"kind":"Name","value":"locale"}},{"kind":"Field","name":{"kind":"Name","value":"userId"}},{"kind":"Field","name":{"kind":"Name","value":"userName"}},{"kind":"Field","name":{"kind":"Name","value":"userStatus"}},{"kind":"Field","name":{"kind":"Name","value":"note"}},{"kind":"Field","name":{"kind":"Name","value":"decidedBy"}},{"kind":"Field","name":{"kind":"Name","value":"decidedAt"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"action"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"type"}},{"kind":"Field","name":{"kind":"Name","value":"reason"}},{"kind":"Field","name":{"kind":"Name","value":"note"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}},{"kind":"Field","name":{"kind":"Name","value":"actorId"}},{"kind":"Field","name":{"kind":"Name","value":"actorName"}},{"kind":"Field","name":{"kind":"Name","value":"reportId"}},{"kind":"Field","name":{"kind":"Name","value":"banEntries"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}}]}},{"kind":"Field","name":{"kind":"Name","value":"reports"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"reasons"}},{"kind":"Field","name":{"kind":"Name","value":"details"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"resolution"}},{"kind":"Field","name":{"kind":"Name","value":"evidenceCount"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}}]}}]}}]} as unknown as DocumentNode<AdminAppealQueueQuery, AdminAppealQueueQueryVariables>;
-export const MyVerificationStatusDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"MyVerificationStatus"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"myVerification"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"badge"}},{"kind":"Field","name":{"kind":"Name","value":"reason"}}]}}]}}]} as unknown as DocumentNode<MyVerificationStatusQuery, MyVerificationStatusQueryVariables>;
-export const MyModerationNoticesDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"MyModerationNotices"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"myModerationNotices"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"type"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}}]}}]}}]} as unknown as DocumentNode<MyModerationNoticesQuery, MyModerationNoticesQueryVariables>;
+export const AdminResolveReportDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"AdminResolveReport"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"AdminResolveReportInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"adminResolveReport"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"report"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"resolution"}}]}}]}}]}}]} as unknown as DocumentNode<AdminResolveReportMutation, AdminResolveReportMutationVariables>;
+export const AdminReviewPhotoDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"AdminReviewPhoto"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"AdminReviewPhotoInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"adminReviewPhoto"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"item"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"reason"}}]}}]}}]}}]} as unknown as DocumentNode<AdminReviewPhotoMutation, AdminReviewPhotoMutationVariables>;
+export const AdminClaimQueueItemDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"AdminClaimQueueItem"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"AdminClaimQueueItemInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"adminClaimQueueItem"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"claim"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"QueueClaimFields"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"QueueClaimFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"QueueClaim"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"itemType"}},{"kind":"Field","name":{"kind":"Name","value":"itemId"}},{"kind":"Field","name":{"kind":"Name","value":"moderatorId"}},{"kind":"Field","name":{"kind":"Name","value":"moderatorName"}},{"kind":"Field","name":{"kind":"Name","value":"claimedAt"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}}]}}]} as unknown as DocumentNode<AdminClaimQueueItemMutation, AdminClaimQueueItemMutationVariables>;
+export const AdminReleaseQueueItemDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"AdminReleaseQueueItem"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"AdminReleaseQueueItemInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"adminReleaseQueueItem"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"ok"}}]}}]}}]} as unknown as DocumentNode<AdminReleaseQueueItemMutation, AdminReleaseQueueItemMutationVariables>;
+export const AdminDismissFlagDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"AdminDismissFlag"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"AdminDismissFlagInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"adminDismissFlag"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"flag"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"FlagQueueItemFields"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"FlagQueueItemFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"FlagQueueItem"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"userId"}},{"kind":"Field","name":{"kind":"Name","value":"userName"}},{"kind":"Field","name":{"kind":"Name","value":"userStatus"}},{"kind":"Field","name":{"kind":"Name","value":"type"}},{"kind":"Field","name":{"kind":"Name","value":"priority"}},{"kind":"Field","name":{"kind":"Name","value":"details"}},{"kind":"Field","name":{"kind":"Name","value":"resolution"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"resolvedAt"}}]}}]} as unknown as DocumentNode<AdminDismissFlagMutation, AdminDismissFlagMutationVariables>;
+export const AdminReviewVerificationDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"AdminReviewVerification"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"AdminReviewVerificationInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"adminReviewVerification"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"item"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"reason"}}]}}]}}]}}]} as unknown as DocumentNode<AdminReviewVerificationMutation, AdminReviewVerificationMutationVariables>;
+export const AdminDecideBanAppealDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"AdminDecideBanAppeal"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"AdminDecideBanAppealInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"adminDecideBanAppeal"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"appeal"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"AppealQueueItemFields"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"AppealQueueItemFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"AppealQueueItem"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"message"}},{"kind":"Field","name":{"kind":"Name","value":"locale"}},{"kind":"Field","name":{"kind":"Name","value":"userId"}},{"kind":"Field","name":{"kind":"Name","value":"userName"}},{"kind":"Field","name":{"kind":"Name","value":"userStatus"}},{"kind":"Field","name":{"kind":"Name","value":"note"}},{"kind":"Field","name":{"kind":"Name","value":"decidedBy"}},{"kind":"Field","name":{"kind":"Name","value":"decidedAt"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"action"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"type"}},{"kind":"Field","name":{"kind":"Name","value":"reason"}},{"kind":"Field","name":{"kind":"Name","value":"note"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}},{"kind":"Field","name":{"kind":"Name","value":"actorId"}},{"kind":"Field","name":{"kind":"Name","value":"actorName"}},{"kind":"Field","name":{"kind":"Name","value":"reportId"}},{"kind":"Field","name":{"kind":"Name","value":"banEntries"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}}]}},{"kind":"Field","name":{"kind":"Name","value":"reports"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"reasons"}},{"kind":"Field","name":{"kind":"Name","value":"details"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"resolution"}},{"kind":"Field","name":{"kind":"Name","value":"evidenceCount"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}}]}}]}}]} as unknown as DocumentNode<AdminDecideBanAppealMutation, AdminDecideBanAppealMutationVariables>;
+export const AdminModerateUserDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"AdminModerateUser"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"AdminModerateUserInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"adminModerateUser"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"action"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}}]}}]}}]}}]} as unknown as DocumentNode<AdminModerateUserMutation, AdminModerateUserMutationVariables>;
+export const SubmitBanAppealDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SubmitBanAppeal"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"SubmitBanAppealInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"submitBanAppeal"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"appeal"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"status"}}]}}]}}]}}]} as unknown as DocumentNode<SubmitBanAppealMutation, SubmitBanAppealMutationVariables>;
+export const AcknowledgeModerationNoticeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"AcknowledgeModerationNotice"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"AcknowledgeModerationNoticeInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"acknowledgeModerationNotice"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"ok"}}]}}]}}]} as unknown as DocumentNode<AcknowledgeModerationNoticeMutation, AcknowledgeModerationNoticeMutationVariables>;
+export const AdminModerationQueueCountsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"AdminModerationQueueCounts"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"adminModerationQueueCounts"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"counts"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"reportsByStatus"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"count"}}]}},{"kind":"Field","name":{"kind":"Name","value":"autoHidden"}},{"kind":"Field","name":{"kind":"Name","value":"pendingPhotos"}},{"kind":"Field","name":{"kind":"Name","value":"pendingVerifications"}},{"kind":"Field","name":{"kind":"Name","value":"pendingAppeals"}},{"kind":"Field","name":{"kind":"Name","value":"oldestOpenReportAt"}},{"kind":"Field","name":{"kind":"Name","value":"oldestPendingPhotoAt"}},{"kind":"Field","name":{"kind":"Name","value":"oldestPendingVerificationAt"}},{"kind":"Field","name":{"kind":"Name","value":"myClaims"}},{"kind":"Field","name":{"kind":"Name","value":"openFlags"}}]}}]}}]}}]} as unknown as DocumentNode<AdminModerationQueueCountsQuery, AdminModerationQueueCountsQueryVariables>;
+export const AdminReportQueueDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"AdminReportQueue"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"AdminReportQueueInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"adminReportQueue"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"data"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"ReportQueueItemFields"}}]}},{"kind":"Field","name":{"kind":"Name","value":"pageInfo"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"hasNextPage"}},{"kind":"Field","name":{"kind":"Name","value":"endCursor"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"QueueClaimFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"QueueClaim"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"itemType"}},{"kind":"Field","name":{"kind":"Name","value":"itemId"}},{"kind":"Field","name":{"kind":"Name","value":"moderatorId"}},{"kind":"Field","name":{"kind":"Name","value":"moderatorName"}},{"kind":"Field","name":{"kind":"Name","value":"claimedAt"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"ReportQueueItemFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"ReportQueueItem"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"reporterId"}},{"kind":"Field","name":{"kind":"Name","value":"reportedId"}},{"kind":"Field","name":{"kind":"Name","value":"reasons"}},{"kind":"Field","name":{"kind":"Name","value":"details"}},{"kind":"Field","name":{"kind":"Name","value":"context"}},{"kind":"Field","name":{"kind":"Name","value":"conversationId"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"priority"}},{"kind":"Field","name":{"kind":"Name","value":"lowTrust"}},{"kind":"Field","name":{"kind":"Name","value":"resolution"}},{"kind":"Field","name":{"kind":"Name","value":"resolvedBy"}},{"kind":"Field","name":{"kind":"Name","value":"resolvedAt"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"targetAutoHidden"}},{"kind":"Field","name":{"kind":"Name","value":"targetOpenReports"}},{"kind":"Field","name":{"kind":"Name","value":"targetStatus"}},{"kind":"Field","name":{"kind":"Name","value":"targetFirstName"}},{"kind":"Field","name":{"kind":"Name","value":"claim"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"QueueClaimFields"}}]}}]}}]} as unknown as DocumentNode<AdminReportQueueQuery, AdminReportQueueQueryVariables>;
+export const AdminReportDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"AdminReport"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"AdminReportInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"adminReport"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"report"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"reporterId"}},{"kind":"Field","name":{"kind":"Name","value":"reporterFirstName"}},{"kind":"Field","name":{"kind":"Name","value":"reportedId"}},{"kind":"Field","name":{"kind":"Name","value":"reasons"}},{"kind":"Field","name":{"kind":"Name","value":"details"}},{"kind":"Field","name":{"kind":"Name","value":"context"}},{"kind":"Field","name":{"kind":"Name","value":"conversationId"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"priority"}},{"kind":"Field","name":{"kind":"Name","value":"lowTrust"}},{"kind":"Field","name":{"kind":"Name","value":"resolution"}},{"kind":"Field","name":{"kind":"Name","value":"resolvedBy"}},{"kind":"Field","name":{"kind":"Name","value":"resolvedAt"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"targetAutoHidden"}},{"kind":"Field","name":{"kind":"Name","value":"targetOpenReports"}},{"kind":"Field","name":{"kind":"Name","value":"targetStatus"}},{"kind":"Field","name":{"kind":"Name","value":"targetFirstName"}},{"kind":"Field","name":{"kind":"Name","value":"claim"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"QueueClaimFields"}}]}},{"kind":"Field","name":{"kind":"Name","value":"evidence"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"profileSnapshot"}},{"kind":"Field","name":{"kind":"Name","value":"chatSnapshot"}},{"kind":"Field","name":{"kind":"Name","value":"photos"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"photoId"}},{"kind":"Field","name":{"kind":"Name","value":"url"}}]}},{"kind":"Field","name":{"kind":"Name","value":"chatPhotos"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"photoId"}},{"kind":"Field","name":{"kind":"Name","value":"url"}}]}},{"kind":"Field","name":{"kind":"Name","value":"chatVoices"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"photoId"}},{"kind":"Field","name":{"kind":"Name","value":"url"}}]}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}}]}},{"kind":"Field","name":{"kind":"Name","value":"targetReports"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"ReportQueueItemFields"}}]}},{"kind":"Field","name":{"kind":"Name","value":"targetActions"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"type"}},{"kind":"Field","name":{"kind":"Name","value":"field"}},{"kind":"Field","name":{"kind":"Name","value":"reason"}},{"kind":"Field","name":{"kind":"Name","value":"note"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}},{"kind":"Field","name":{"kind":"Name","value":"actorId"}},{"kind":"Field","name":{"kind":"Name","value":"reportId"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}}]}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"QueueClaimFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"QueueClaim"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"itemType"}},{"kind":"Field","name":{"kind":"Name","value":"itemId"}},{"kind":"Field","name":{"kind":"Name","value":"moderatorId"}},{"kind":"Field","name":{"kind":"Name","value":"moderatorName"}},{"kind":"Field","name":{"kind":"Name","value":"claimedAt"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"ReportQueueItemFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"ReportQueueItem"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"reporterId"}},{"kind":"Field","name":{"kind":"Name","value":"reportedId"}},{"kind":"Field","name":{"kind":"Name","value":"reasons"}},{"kind":"Field","name":{"kind":"Name","value":"details"}},{"kind":"Field","name":{"kind":"Name","value":"context"}},{"kind":"Field","name":{"kind":"Name","value":"conversationId"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"priority"}},{"kind":"Field","name":{"kind":"Name","value":"lowTrust"}},{"kind":"Field","name":{"kind":"Name","value":"resolution"}},{"kind":"Field","name":{"kind":"Name","value":"resolvedBy"}},{"kind":"Field","name":{"kind":"Name","value":"resolvedAt"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"targetAutoHidden"}},{"kind":"Field","name":{"kind":"Name","value":"targetOpenReports"}},{"kind":"Field","name":{"kind":"Name","value":"targetStatus"}},{"kind":"Field","name":{"kind":"Name","value":"targetFirstName"}},{"kind":"Field","name":{"kind":"Name","value":"claim"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"QueueClaimFields"}}]}}]}}]} as unknown as DocumentNode<AdminReportQuery, AdminReportQueryVariables>;
+export const AdminPhotoQueueDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"AdminPhotoQueue"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"AdminPhotoQueueInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"adminPhotoQueue"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"data"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"kind"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"priority"}},{"kind":"Field","name":{"kind":"Name","value":"photoId"}},{"kind":"Field","name":{"kind":"Name","value":"messageId"}},{"kind":"Field","name":{"kind":"Name","value":"videoId"}},{"kind":"Field","name":{"kind":"Name","value":"userId"}},{"kind":"Field","name":{"kind":"Name","value":"provider"}},{"kind":"Field","name":{"kind":"Name","value":"labels"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"parent"}},{"kind":"Field","name":{"kind":"Name","value":"confidence"}}]}},{"kind":"Field","name":{"kind":"Name","value":"topConfidence"}},{"kind":"Field","name":{"kind":"Name","value":"reason"}},{"kind":"Field","name":{"kind":"Name","value":"faceCount"}},{"kind":"Field","name":{"kind":"Name","value":"imageUrl"}},{"kind":"Field","name":{"kind":"Name","value":"ownerRejections"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"claim"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"QueueClaimFields"}}]}}]}},{"kind":"Field","name":{"kind":"Name","value":"pageInfo"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"hasNextPage"}},{"kind":"Field","name":{"kind":"Name","value":"endCursor"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"QueueClaimFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"QueueClaim"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"itemType"}},{"kind":"Field","name":{"kind":"Name","value":"itemId"}},{"kind":"Field","name":{"kind":"Name","value":"moderatorId"}},{"kind":"Field","name":{"kind":"Name","value":"moderatorName"}},{"kind":"Field","name":{"kind":"Name","value":"claimedAt"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}}]}}]} as unknown as DocumentNode<AdminPhotoQueueQuery, AdminPhotoQueueQueryVariables>;
+export const AdminFlagQueueDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"AdminFlagQueue"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"AdminFlagQueueInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"adminFlagQueue"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"data"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"FlagQueueItemFields"}}]}},{"kind":"Field","name":{"kind":"Name","value":"pageInfo"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"hasNextPage"}},{"kind":"Field","name":{"kind":"Name","value":"endCursor"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"FlagQueueItemFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"FlagQueueItem"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"userId"}},{"kind":"Field","name":{"kind":"Name","value":"userName"}},{"kind":"Field","name":{"kind":"Name","value":"userStatus"}},{"kind":"Field","name":{"kind":"Name","value":"type"}},{"kind":"Field","name":{"kind":"Name","value":"priority"}},{"kind":"Field","name":{"kind":"Name","value":"details"}},{"kind":"Field","name":{"kind":"Name","value":"resolution"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"resolvedAt"}}]}}]} as unknown as DocumentNode<AdminFlagQueueQuery, AdminFlagQueueQueryVariables>;
+export const AdminVerificationQueueDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"AdminVerificationQueue"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"AdminVerificationQueueInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"adminVerificationQueue"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"data"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"userId"}},{"kind":"Field","name":{"kind":"Name","value":"userName"}},{"kind":"Field","name":{"kind":"Name","value":"pose"}},{"kind":"Field","name":{"kind":"Name","value":"selfieUrl"}},{"kind":"Field","name":{"kind":"Name","value":"photos"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"url"}}]}},{"kind":"Field","name":{"kind":"Name","value":"previousRejections"}},{"kind":"Field","name":{"kind":"Name","value":"provider"}},{"kind":"Field","name":{"kind":"Name","value":"similarity"}},{"kind":"Field","name":{"kind":"Name","value":"method"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"submittedAt"}},{"kind":"Field","name":{"kind":"Name","value":"claim"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"QueueClaimFields"}}]}}]}},{"kind":"Field","name":{"kind":"Name","value":"pageInfo"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"hasNextPage"}},{"kind":"Field","name":{"kind":"Name","value":"endCursor"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"QueueClaimFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"QueueClaim"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"itemType"}},{"kind":"Field","name":{"kind":"Name","value":"itemId"}},{"kind":"Field","name":{"kind":"Name","value":"moderatorId"}},{"kind":"Field","name":{"kind":"Name","value":"moderatorName"}},{"kind":"Field","name":{"kind":"Name","value":"claimedAt"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}}]}}]} as unknown as DocumentNode<AdminVerificationQueueQuery, AdminVerificationQueueQueryVariables>;
+export const AdminAppealQueueDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"AdminAppealQueue"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"AdminAppealQueueInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"adminAppealQueue"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"data"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"AppealQueueItemFields"}}]}},{"kind":"Field","name":{"kind":"Name","value":"pageInfo"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"hasNextPage"}},{"kind":"Field","name":{"kind":"Name","value":"endCursor"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"AppealQueueItemFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"AppealQueueItem"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"message"}},{"kind":"Field","name":{"kind":"Name","value":"locale"}},{"kind":"Field","name":{"kind":"Name","value":"userId"}},{"kind":"Field","name":{"kind":"Name","value":"userName"}},{"kind":"Field","name":{"kind":"Name","value":"userStatus"}},{"kind":"Field","name":{"kind":"Name","value":"note"}},{"kind":"Field","name":{"kind":"Name","value":"decidedBy"}},{"kind":"Field","name":{"kind":"Name","value":"decidedAt"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"action"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"type"}},{"kind":"Field","name":{"kind":"Name","value":"reason"}},{"kind":"Field","name":{"kind":"Name","value":"note"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}},{"kind":"Field","name":{"kind":"Name","value":"actorId"}},{"kind":"Field","name":{"kind":"Name","value":"actorName"}},{"kind":"Field","name":{"kind":"Name","value":"reportId"}},{"kind":"Field","name":{"kind":"Name","value":"banEntries"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}}]}},{"kind":"Field","name":{"kind":"Name","value":"reports"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"reasons"}},{"kind":"Field","name":{"kind":"Name","value":"details"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"resolution"}},{"kind":"Field","name":{"kind":"Name","value":"evidenceCount"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}}]}}]}}]} as unknown as DocumentNode<AdminAppealQueueQuery, AdminAppealQueueQueryVariables>;
+export const MyVerificationStatusDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"MyVerificationStatus"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"myVerification"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"verification"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"badge"}},{"kind":"Field","name":{"kind":"Name","value":"reason"}}]}}]}}]}}]} as unknown as DocumentNode<MyVerificationStatusQuery, MyVerificationStatusQueryVariables>;
+export const MyModerationNoticesDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"MyModerationNotices"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"myModerationNotices"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"notices"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"type"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}}]}}]}}]}}]} as unknown as DocumentNode<MyModerationNoticesQuery, MyModerationNoticesQueryVariables>;
 export const AdminCampaignsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"AdminCampaigns"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"first"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"after"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"adminCampaigns"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"first"},"value":{"kind":"Variable","name":{"kind":"Name","value":"first"}}},{"kind":"Argument","name":{"kind":"Name","value":"after"},"value":{"kind":"Variable","name":{"kind":"Name","value":"after"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"items"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"AdminCampaignFields"}}]}},{"kind":"Field","name":{"kind":"Name","value":"nextCursor"}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"AdminCampaignFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"AdminCampaign"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"segment"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"subjectEn"}},{"kind":"Field","name":{"kind":"Name","value":"subjectVi"}},{"kind":"Field","name":{"kind":"Name","value":"previewEn"}},{"kind":"Field","name":{"kind":"Name","value":"previewVi"}},{"kind":"Field","name":{"kind":"Name","value":"bodyEn"}},{"kind":"Field","name":{"kind":"Name","value":"bodyVi"}},{"kind":"Field","name":{"kind":"Name","value":"ctaLabelEn"}},{"kind":"Field","name":{"kind":"Name","value":"ctaLabelVi"}},{"kind":"Field","name":{"kind":"Name","value":"ctaUrl"}},{"kind":"Field","name":{"kind":"Name","value":"scheduledAt"}},{"kind":"Field","name":{"kind":"Name","value":"startedAt"}},{"kind":"Field","name":{"kind":"Name","value":"finishedAt"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"updatedAt"}},{"kind":"Field","name":{"kind":"Name","value":"stats"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"recipients"}},{"kind":"Field","name":{"kind":"Name","value":"queued"}},{"kind":"Field","name":{"kind":"Name","value":"sent"}},{"kind":"Field","name":{"kind":"Name","value":"skipped"}},{"kind":"Field","name":{"kind":"Name","value":"failed"}},{"kind":"Field","name":{"kind":"Name","value":"opened"}}]}}]}}]} as unknown as DocumentNode<AdminCampaignsQuery, AdminCampaignsQueryVariables>;
 export const AdminCampaignDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"AdminCampaign"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"id"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"adminCampaign"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"id"},"value":{"kind":"Variable","name":{"kind":"Name","value":"id"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"AdminCampaignFields"}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"AdminCampaignFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"AdminCampaign"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"segment"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"subjectEn"}},{"kind":"Field","name":{"kind":"Name","value":"subjectVi"}},{"kind":"Field","name":{"kind":"Name","value":"previewEn"}},{"kind":"Field","name":{"kind":"Name","value":"previewVi"}},{"kind":"Field","name":{"kind":"Name","value":"bodyEn"}},{"kind":"Field","name":{"kind":"Name","value":"bodyVi"}},{"kind":"Field","name":{"kind":"Name","value":"ctaLabelEn"}},{"kind":"Field","name":{"kind":"Name","value":"ctaLabelVi"}},{"kind":"Field","name":{"kind":"Name","value":"ctaUrl"}},{"kind":"Field","name":{"kind":"Name","value":"scheduledAt"}},{"kind":"Field","name":{"kind":"Name","value":"startedAt"}},{"kind":"Field","name":{"kind":"Name","value":"finishedAt"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"updatedAt"}},{"kind":"Field","name":{"kind":"Name","value":"stats"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"recipients"}},{"kind":"Field","name":{"kind":"Name","value":"queued"}},{"kind":"Field","name":{"kind":"Name","value":"sent"}},{"kind":"Field","name":{"kind":"Name","value":"skipped"}},{"kind":"Field","name":{"kind":"Name","value":"failed"}},{"kind":"Field","name":{"kind":"Name","value":"opened"}}]}}]}}]} as unknown as DocumentNode<AdminCampaignQuery, AdminCampaignQueryVariables>;
 export const AdminCampaignAudienceDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"AdminCampaignAudience"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"segment"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"CampaignSegment"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"adminCampaignAudience"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"segment"},"value":{"kind":"Variable","name":{"kind":"Name","value":"segment"}}}]}]}}]} as unknown as DocumentNode<AdminCampaignAudienceQuery, AdminCampaignAudienceQueryVariables>;
@@ -5397,11 +5525,11 @@ export const RedeemPromoCodeDocument = {"kind":"Document","definitions":[{"kind"
 export const MyInviteDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"MyInvite"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"myInvite"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"code"}},{"kind":"Field","name":{"kind":"Name","value":"link"}},{"kind":"Field","name":{"kind":"Name","value":"rewardDays"}},{"kind":"Field","name":{"kind":"Name","value":"maxRewards"}},{"kind":"Field","name":{"kind":"Name","value":"rewardedCount"}},{"kind":"Field","name":{"kind":"Name","value":"pendingCount"}},{"kind":"Field","name":{"kind":"Name","value":"canApplyCode"}},{"kind":"Field","name":{"kind":"Name","value":"invited"}}]}}]}}]} as unknown as DocumentNode<MyInviteQuery, MyInviteQueryVariables>;
 export const ApplyInviteCodeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"ApplyInviteCode"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"code"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"applyInviteCode"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"code"},"value":{"kind":"Variable","name":{"kind":"Name","value":"code"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"code"}},{"kind":"Field","name":{"kind":"Name","value":"link"}},{"kind":"Field","name":{"kind":"Name","value":"rewardDays"}},{"kind":"Field","name":{"kind":"Name","value":"maxRewards"}},{"kind":"Field","name":{"kind":"Name","value":"rewardedCount"}},{"kind":"Field","name":{"kind":"Name","value":"pendingCount"}},{"kind":"Field","name":{"kind":"Name","value":"canApplyCode"}},{"kind":"Field","name":{"kind":"Name","value":"invited"}}]}}]}}]} as unknown as DocumentNode<ApplyInviteCodeMutation, ApplyInviteCodeMutationVariables>;
 export const MyBalancesDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"MyBalances"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"myBalances"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"superLikes"}},{"kind":"Field","name":{"kind":"Name","value":"boosts"}}]}}]}}]} as unknown as DocumentNode<MyBalancesQuery, MyBalancesQueryVariables>;
-export const SupportRequestsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"SupportRequests"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"filter"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"SupportRequestsFilterInput"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"supportRequests"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"filter"},"value":{"kind":"Variable","name":{"kind":"Name","value":"filter"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"nodes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"SupportRequestFields"}}]}},{"kind":"Field","name":{"kind":"Name","value":"endCursor"}},{"kind":"Field","name":{"kind":"Name","value":"hasNextPage"}},{"kind":"Field","name":{"kind":"Name","value":"totalCount"}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"SupportRequestFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"SupportRequest"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"category"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"message"}},{"kind":"Field","name":{"kind":"Name","value":"email"}},{"kind":"Field","name":{"kind":"Name","value":"accountEmail"}},{"kind":"Field","name":{"kind":"Name","value":"memberFirstName"}},{"kind":"Field","name":{"kind":"Name","value":"userId"}},{"kind":"Field","name":{"kind":"Name","value":"appVersion"}},{"kind":"Field","name":{"kind":"Name","value":"platform"}},{"kind":"Field","name":{"kind":"Name","value":"locale"}},{"kind":"Field","name":{"kind":"Name","value":"adminNote"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"closedAt"}}]}}]} as unknown as DocumentNode<SupportRequestsQuery, SupportRequestsQueryVariables>;
-export const CloseSupportRequestDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"CloseSupportRequest"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"CloseSupportRequestInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"closeSupportRequest"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"SupportRequestFields"}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"SupportRequestFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"SupportRequest"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"category"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"message"}},{"kind":"Field","name":{"kind":"Name","value":"email"}},{"kind":"Field","name":{"kind":"Name","value":"accountEmail"}},{"kind":"Field","name":{"kind":"Name","value":"memberFirstName"}},{"kind":"Field","name":{"kind":"Name","value":"userId"}},{"kind":"Field","name":{"kind":"Name","value":"appVersion"}},{"kind":"Field","name":{"kind":"Name","value":"platform"}},{"kind":"Field","name":{"kind":"Name","value":"locale"}},{"kind":"Field","name":{"kind":"Name","value":"adminNote"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"closedAt"}}]}}]} as unknown as DocumentNode<CloseSupportRequestMutation, CloseSupportRequestMutationVariables>;
-export const SubmitSupportRequestDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SubmitSupportRequest"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"SubmitSupportRequestInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"submitSupportRequest"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}}]}}]}}]} as unknown as DocumentNode<SubmitSupportRequestMutation, SubmitSupportRequestMutationVariables>;
-export const CreateSupportScreenshotUploadDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"CreateSupportScreenshotUpload"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"CreatePresignedUploadInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"createSupportScreenshotUpload"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"data"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"uploadUrl"}},{"kind":"Field","name":{"kind":"Name","value":"file"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}}]}}]}}]}}]}}]} as unknown as DocumentNode<CreateSupportScreenshotUploadMutation, CreateSupportScreenshotUploadMutationVariables>;
-export const ConfirmSupportScreenshotDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"ConfirmSupportScreenshot"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"FileIdInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"confirmSupportScreenshotUpload"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"data"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"status"}}]}}]}}]}}]} as unknown as DocumentNode<ConfirmSupportScreenshotMutation, ConfirmSupportScreenshotMutationVariables>;
+export const AdminSupportRequestsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"AdminSupportRequests"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"AdminSupportRequestsInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"adminSupportRequests"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"data"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"SupportRequestFields"}}]}},{"kind":"Field","name":{"kind":"Name","value":"pageInfo"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"hasNextPage"}},{"kind":"Field","name":{"kind":"Name","value":"endCursor"}}]}},{"kind":"Field","name":{"kind":"Name","value":"totalCount"}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"SupportRequestFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"SupportRequest"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"category"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"message"}},{"kind":"Field","name":{"kind":"Name","value":"email"}},{"kind":"Field","name":{"kind":"Name","value":"accountEmail"}},{"kind":"Field","name":{"kind":"Name","value":"memberFirstName"}},{"kind":"Field","name":{"kind":"Name","value":"userId"}},{"kind":"Field","name":{"kind":"Name","value":"appVersion"}},{"kind":"Field","name":{"kind":"Name","value":"platform"}},{"kind":"Field","name":{"kind":"Name","value":"locale"}},{"kind":"Field","name":{"kind":"Name","value":"adminNote"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"closedAt"}}]}}]} as unknown as DocumentNode<AdminSupportRequestsQuery, AdminSupportRequestsQueryVariables>;
+export const AdminCloseSupportRequestDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"AdminCloseSupportRequest"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"AdminCloseSupportRequestInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"adminCloseSupportRequest"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"request"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"SupportRequestFields"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"SupportRequestFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"SupportRequest"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"category"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"message"}},{"kind":"Field","name":{"kind":"Name","value":"email"}},{"kind":"Field","name":{"kind":"Name","value":"accountEmail"}},{"kind":"Field","name":{"kind":"Name","value":"memberFirstName"}},{"kind":"Field","name":{"kind":"Name","value":"userId"}},{"kind":"Field","name":{"kind":"Name","value":"appVersion"}},{"kind":"Field","name":{"kind":"Name","value":"platform"}},{"kind":"Field","name":{"kind":"Name","value":"locale"}},{"kind":"Field","name":{"kind":"Name","value":"adminNote"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"closedAt"}}]}}]} as unknown as DocumentNode<AdminCloseSupportRequestMutation, AdminCloseSupportRequestMutationVariables>;
+export const SubmitSupportRequestDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SubmitSupportRequest"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"SubmitSupportRequestInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"submitSupportRequest"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"request"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}}]}}]}}]}}]} as unknown as DocumentNode<SubmitSupportRequestMutation, SubmitSupportRequestMutationVariables>;
+export const CreateSupportScreenshotUploadDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"CreateSupportScreenshotUpload"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"CreateSupportScreenshotUploadInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"createSupportScreenshotUpload"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"upload"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"uploadUrl"}},{"kind":"Field","name":{"kind":"Name","value":"file"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}}]}}]}}]}}]}}]} as unknown as DocumentNode<CreateSupportScreenshotUploadMutation, CreateSupportScreenshotUploadMutationVariables>;
+export const ConfirmSupportScreenshotUploadDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"ConfirmSupportScreenshotUpload"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ConfirmSupportScreenshotUploadInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"confirmSupportScreenshotUpload"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"file"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"status"}}]}}]}}]}}]} as unknown as DocumentNode<ConfirmSupportScreenshotUploadMutation, ConfirmSupportScreenshotUploadMutationVariables>;
 export const SwipeLimitsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"SwipeLimits"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"swipeLimits"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"limits"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"SwipeLimitsFields"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"SwipeLimitsFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"SwipeLimits"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"likesRemaining"}},{"kind":"Field","name":{"kind":"Name","value":"likesResetAt"}},{"kind":"Field","name":{"kind":"Name","value":"superLikesRemaining"}},{"kind":"Field","name":{"kind":"Name","value":"superLikesResetAt"}},{"kind":"Field","name":{"kind":"Name","value":"canRewind"}}]}}]} as unknown as DocumentNode<SwipeLimitsQuery, SwipeLimitsQueryVariables>;
 export const SwipeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"Swipe"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"SwipeInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"swipe"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"swipe"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"targetId"}},{"kind":"Field","name":{"kind":"Name","value":"action"}}]}},{"kind":"Field","name":{"kind":"Name","value":"match"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"matchId"}},{"kind":"Field","name":{"kind":"Name","value":"conversationId"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"isSuperLike"}}]}},{"kind":"Field","name":{"kind":"Name","value":"limits"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"SwipeLimitsFields"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"SwipeLimitsFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"SwipeLimits"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"likesRemaining"}},{"kind":"Field","name":{"kind":"Name","value":"likesResetAt"}},{"kind":"Field","name":{"kind":"Name","value":"superLikesRemaining"}},{"kind":"Field","name":{"kind":"Name","value":"superLikesResetAt"}},{"kind":"Field","name":{"kind":"Name","value":"canRewind"}}]}}]} as unknown as DocumentNode<SwipeMutation, SwipeMutationVariables>;
 export const RewindDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"Rewind"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rewind"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"swipe"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"targetId"}},{"kind":"Field","name":{"kind":"Name","value":"action"}}]}},{"kind":"Field","name":{"kind":"Name","value":"limits"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"SwipeLimitsFields"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"SwipeLimitsFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"SwipeLimits"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"likesRemaining"}},{"kind":"Field","name":{"kind":"Name","value":"likesResetAt"}},{"kind":"Field","name":{"kind":"Name","value":"superLikesRemaining"}},{"kind":"Field","name":{"kind":"Name","value":"superLikesResetAt"}},{"kind":"Field","name":{"kind":"Name","value":"canRewind"}}]}}]} as unknown as DocumentNode<RewindMutation, RewindMutationVariables>;

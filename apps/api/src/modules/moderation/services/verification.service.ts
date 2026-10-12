@@ -15,13 +15,13 @@ import { AdminAuditAction, AdminAuditEntity } from '../../admin/admin-audit-voca
 import type {
   MyVerification,
   VerificationQueueItem,
-  VerificationQueuePage,
   VerificationStart,
   VerificationUpload,
 } from '../dtos/verification.dto';
+import type { AdminVerificationQueueOutput } from '../dtos/admin-verification-queue.output';
 import type { QueueClaim } from '../dtos/moderation.dto';
 import { ModerationError } from '../moderation.errors';
-import { MODERATION_RULES, QueueItemType } from '../moderation.constants';
+import { ModerationDecision, MODERATION_RULES, QueueItemType } from '../moderation.constants';
 import { decodeOffset, encodeOffset } from '../moderation.cursor';
 import {
   FACE_VERIFICATION_PROVIDER,
@@ -30,7 +30,6 @@ import {
 import {
   MemberVerificationStatus,
   VERIFICATION_RULES,
-  VerificationDecision,
   VerificationMethod,
   VerificationPose,
   VerificationRejectReason,
@@ -156,7 +155,7 @@ export class VerificationService {
   // ---- moderator queue ---------------------------------------------------
 
   /** MOD-64: pending requests, oldest first. */
-  async queue(first = 20, after?: string | null): Promise<VerificationQueuePage> {
+  async queue(first = 20, after?: string | null): Promise<AdminVerificationQueueOutput> {
     const take = Math.min(Math.max(first, 1), MODERATION_RULES.pageSizeMax);
     const skip = decodeOffset(after);
     const rows = await this.prisma.verificationRequest.findMany({
@@ -184,7 +183,7 @@ export class VerificationService {
   async review(
     actorId: string,
     requestId: string,
-    decision: VerificationDecision,
+    decision: ModerationDecision,
     reason: string | null | undefined,
     meta: ClientMeta,
   ): Promise<VerificationQueueItem> {
@@ -192,11 +191,11 @@ export class VerificationService {
     if (!request) throw new ModerationError(ModerationErrorCode.NOT_FOUND);
     if (request.status !== VerificationStatus.PENDING) throw new ModerationError(ModerationErrorCode.ALREADY_RESOLVED);
     const key = reason?.trim() || null;
-    if (decision === VerificationDecision.REJECT && (!key || !REJECT_REASONS.includes(key))) {
+    if (decision === ModerationDecision.REJECT && (!key || !REJECT_REASONS.includes(key))) {
       throw new ModerationError(ModerationErrorCode.REASON_REQUIRED);
     }
     await this.claims.assertFree(actorId, QueueItemType.VERIFICATION, [request.id]);
-    const updated = await this.decide(request, decision === VerificationDecision.APPROVE, key, VerificationMethod.MANUAL, {
+    const updated = await this.decide(request, decision === ModerationDecision.APPROVE, key, VerificationMethod.MANUAL, {
       actorId,
       meta,
     });
