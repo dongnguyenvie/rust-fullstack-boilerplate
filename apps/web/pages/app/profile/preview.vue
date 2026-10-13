@@ -3,6 +3,7 @@ import { ArrowLeft, X } from 'lucide-vue-next';
 import { useQuery } from 'villus';
 import { ROUTES } from '~/config/routes';
 import { MyCardPreviewDocument } from '~/graphql';
+import { operationFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
 import { useMyPhotos } from '~/modules/photos/composables/use-my-photos';
 
 definePageMeta({ layout: 'app', wide: true });
@@ -17,15 +18,15 @@ useHead({ title: () => t('profile.previewTitle') });
 
 const photos = useMyPhotos();
 const query = useQuery({ query: MyCardPreviewDocument, fetchOnMount: false });
-const failed = ref(false);
+const failure = ref<ApiFailure | null>(null);
 const fullOpen = ref(false);
 const cardPhoto = ref(0);
 const fullPhoto = ref(0);
 
 async function load() {
-  failed.value = false;
-  const [{ error }, ok] = await Promise.all([query.execute({ cachePolicy: 'network-only' }), photos.load()]);
-  failed.value = !!error || !ok;
+  failure.value = null;
+  const [{ error }, photosFailure] = await Promise.all([query.execute({ cachePolicy: 'network-only' }), photos.load()]);
+  failure.value = error ? operationFailure(error) : photosFailure;
 }
 onMounted(load);
 
@@ -47,7 +48,7 @@ const hiddenPhotos = computed(() => photos.photos.value.length - (preview.value?
       </div>
     </header>
 
-    <SharedLoadError v-if="failed" @retry="load" />
+    <SharedLoadError v-if="failure" @retry="load" />
     <Skeleton v-else-if="!preview" class="mx-auto aspect-[3/4] w-full max-w-sm rounded-[1.625rem]" />
     <template v-else>
       <p v-if="hiddenPhotos > 0" class="rounded-lg bg-muted p-3 text-sm">

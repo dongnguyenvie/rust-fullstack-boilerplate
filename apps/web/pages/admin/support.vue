@@ -12,7 +12,7 @@ definePageMeta({ layout: 'admin' });
 const { t } = useI18n();
 const errorMessage = useAdminErrorMessage();
 const { formatDateTime } = useAdminFormat();
-const { filters, rows, total, loading, busy, closing, error, pages, search, goTo, close } = useSupportRequests();
+const { filters, rows, total, loading, busy, closing, failure, pages, search, goTo, close } = useSupportRequests();
 
 useHead({ title: () => t('admin.support.title') });
 
@@ -66,8 +66,8 @@ const preview = (row: SupportRequestRow) => (row.message.length > 120 ? `${row.m
       </Select>
     </div>
 
-    <Alert v-if="error && !sheetOpen" variant="destructive">
-      <AlertDescription>{{ errorMessage(error) }}</AlertDescription>
+    <Alert v-if="failure && !sheetOpen" variant="destructive">
+      <AlertDescription>{{ errorMessage(failure) }}</AlertDescription>
     </Alert>
 
     <Card class="py-0">
@@ -119,7 +119,7 @@ const preview = (row: SupportRequestRow) => (row.message.length > 120 ? `${row.m
       v-model:open="sheetOpen"
       :request="selected"
       :closing="closing"
-      :error="errorMessage(error)"
+      :error="errorMessage(failure)"
       :close="close"
     />
   </section>

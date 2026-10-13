@@ -59,7 +59,7 @@ function toggleLookingFor(value: LookingFor) {
         :aria-invalid="!!errors.firstName"
         aria-describedby="profile-first-name-error"
       />
-      <ProfileFieldError id="profile-first-name-error" :error="errors.firstName" />
+      <ProfileFieldError id="profile-first-name-error" :failure="errors.firstName" />
     </section>
 
     <section class="flex flex-col gap-2">
@@ -82,7 +82,7 @@ function toggleLookingFor(value: LookingFor) {
         :aria-invalid="!!errors.bio"
         aria-describedby="profile-bio-error"
       />
-      <ProfileFieldError id="profile-bio-error" :error="errors.bio" />
+      <ProfileFieldError id="profile-bio-error" :failure="errors.bio" />
     </section>
 
     <section class="flex flex-col gap-2">
@@ -93,7 +93,7 @@ function toggleLookingFor(value: LookingFor) {
     <section class="flex flex-col gap-2">
       <Label>{{ $t('profile.fields.interests') }}</Label>
       <ProfileInterestPicker v-model="form.interests" />
-      <ProfileFieldError :error="errors.interests" />
+      <ProfileFieldError :failure="errors.interests" />
     </section>
 
     <section class="flex flex-col gap-2">
@@ -127,7 +127,7 @@ function toggleLookingFor(value: LookingFor) {
         :aria-invalid="!!errors[field.key]"
         :aria-describedby="`profile-${field.key}-error`"
       />
-      <ProfileFieldError :id="`profile-${field.key}-error`" :error="errors[field.key]" />
+      <ProfileFieldError :id="`profile-${field.key}-error`" :failure="errors[field.key]" />
     </section>
 
     <section class="flex flex-col gap-2">
@@ -146,7 +146,7 @@ function toggleLookingFor(value: LookingFor) {
         />
         <span class="text-sm text-muted-foreground">{{ $t('profile.units.cm') }}</span>
       </div>
-      <ProfileFieldError id="profile-height-error" :error="errors.heightCm" />
+      <ProfileFieldError id="profile-height-error" :failure="errors.heightCm" />
     </section>
 
     <section class="flex flex-col gap-2">

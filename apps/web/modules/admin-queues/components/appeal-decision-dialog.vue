@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { AppealDecision } from '~/graphql';
-import type { AdminOperationError } from '~/modules/admin/admin-client';
 import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
 import { SANCTION_RULES } from '~/modules/admin/admin-moderation';
+import type { ApiFailure } from '~/modules/graphql/graphql-errors';
 
 /**
  * Uphold or overturn an appeal (MOD-85, MOD-86) with an internal note of at
- * least 10 characters. The parent runs the decision and reports back `error`.
+ * least 10 characters. The parent runs the decision and reports back `failure`.
  */
-const props = defineProps<{ decision: AppealDecision; saving: boolean; error: AdminOperationError | null }>();
+const props = defineProps<{ decision: AppealDecision; saving: boolean; failure: ApiFailure | null }>();
 const emit = defineEmits<{ confirm: [note: string] }>();
 const open = defineModel<boolean>('open', { required: true });
 
@@ -43,7 +43,7 @@ function submit() {
         <p class="text-xs text-muted-foreground">{{ $t('admin.actions.noteHint', { min: SANCTION_RULES.noteMin }) }}</p>
       </div>
 
-      <SharedFormError v-if="error" :message="errorMessage(error)" />
+      <SharedFormError v-if="failure" :message="errorMessage(failure)" />
 
       <DialogFooter class="gap-2">
         <Button variant="outline" :disabled="saving" @click="open = false">{{ $t('admin.actions.cancel') }}</Button>

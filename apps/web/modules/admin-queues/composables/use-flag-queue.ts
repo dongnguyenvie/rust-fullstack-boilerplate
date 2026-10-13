@@ -1,6 +1,7 @@
 import { AdminDismissFlagDocument, AdminFlagQueueDocument, type AdminFlagQueueQuery, type UserFlagType } from '~/graphql';
-import { adminRequest, type AdminOperationError, type AdminResult } from '~/modules/admin/admin-client';
+import { adminRequest } from '~/modules/admin/admin-client';
 import { useCursorPages } from '~/modules/admin/composables/use-cursor-pages';
+import type { ApiFailure } from '~/modules/graphql/graphql-errors';
 
 export type FlagQueueRow = AdminFlagQueueQuery['adminFlagQueue']['data'][number];
 
@@ -12,7 +13,7 @@ export function useFlagQueue(initialType: UserFlagType | null) {
   const rows = ref<FlagQueueRow[]>([]);
   const loading = ref(true);
   const busy = ref(false);
-  const error = ref<AdminOperationError | null>(null);
+  const failure = ref<ApiFailure | null>(null);
   const pages = useCursorPages();
 
   async function load() {
@@ -20,8 +21,8 @@ export function useFlagQueue(initialType: UserFlagType | null) {
     const result = await adminRequest(AdminFlagQueueDocument, { input: { type: type.value, first: PAGE_SIZE, after: pages.after.value } });
     busy.value = false;
     loading.value = false;
-    error.value = result.error;
-    if (result.error) {
+    failure.value = result.failure;
+    if (result.failure) {
       rows.value = [];
       return;
     }
@@ -39,11 +40,11 @@ export function useFlagQueue(initialType: UserFlagType | null) {
     return load();
   }
 
-  async function dismiss(id: string): Promise<AdminResult<unknown>> {
+  async function dismiss(id: string): Promise<ApiFailure | null> {
     const result = await adminRequest(AdminDismissFlagDocument, { input: { id } });
-    if (!result.error) rows.value = rows.value.filter((row) => row.id !== id);
-    return result;
+    if (!result.failure) rows.value = rows.value.filter((row) => row.id !== id);
+    return result.failure;
   }
 
-  return { type, rows, loading, busy, error, pages, reload, goTo, dismiss };
+  return { type, rows, loading, busy, failure, pages, reload, goTo, dismiss };
 }

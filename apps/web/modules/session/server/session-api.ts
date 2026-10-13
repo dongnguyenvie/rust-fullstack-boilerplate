@@ -3,8 +3,8 @@ import { print } from 'graphql';
 import { createError, deleteCookie, getCookie, getHeader, getRequestIP, setCookie, type H3Event } from 'h3';
 import type { SessionAuthPayloadFragment } from '~/graphql';
 import { resolveApiUrls } from '~/modules/graphql/api-url';
-import { errorCode, type GraphQLErrorLike } from '~/modules/graphql/graphql-errors';
-import type { ClientSession, SessionErrorData } from '../session-types';
+import { errorCode, HttpErrorCode, WebErrorCode, type GraphQLErrorLike, type RouteErrorData } from '~/modules/graphql/graphql-errors';
+import type { ClientSession } from '../session-types';
 
 /**
  * Server-side half of the member session, used by server/api/session/*.
@@ -66,20 +66,28 @@ export async function callApi<T, V extends Record<string, unknown> = Record<stri
       ignoreResponseError: true,
     });
   } catch {
-    throw createError({ statusCode: 502, statusMessage: 'API unreachable' });
+    throw routeError(502, WebErrorCode.NETWORK);
   }
 
   const error = response.errors?.[0];
   if (error || !response.data) {
-    const code = errorCode(error) ?? 'INTERNAL_SERVER_ERROR';
+    const code = errorCode(error) ?? HttpErrorCode.INTERNAL_SERVER_ERROR;
     const { code: _code, statusCode: _statusCode, message: _message, error: _error, ...extras } =
       error?.extensions?.originalError ?? {};
     const status = error?.extensions?.status;
     const statusCode = typeof status === 'number' && status >= 400 && status < 500 ? status : 400;
-    const data: SessionErrorData = { code, extensions: extras };
-    throw createError({ statusCode, statusMessage: code, data });
+    throw routeError(statusCode, code, extras);
   }
   return response.data;
+}
+
+/**
+ * ENG-305: the one way a server route fails. The code is both the `statusMessage` and
+ * `data.code`, the extras ride in `data.extensions`; the browser reads it with `fetchFailure`.
+ */
+export function routeError(statusCode: number, code: string, extensions: Record<string, unknown> = {}) {
+  const data: RouteErrorData = { code, extensions };
+  return createError({ statusCode, statusMessage: code, data });
 }
 
 /** Stores the refresh token and returns what the browser may hold. */

@@ -15,7 +15,7 @@ definePageMeta({ layout: 'admin' });
 const { t } = useI18n();
 const errorMessage = useAdminErrorMessage();
 const { formatDateTime } = useAdminFormat();
-const { config, loading, saving, error, load, save } = useAdminAppConfig();
+const { config, loading, saving, failure, load, save } = useAdminAppConfig();
 
 useHead({ title: () => t('admin.config.title') });
 
@@ -132,9 +132,9 @@ async function submit() {
 }
 
 async function commit() {
-  const ok = await save(input());
+  const failed = await save(input());
   pendingEffects.value = null;
-  if (ok && config.value) {
+  if (!failed && config.value) {
     fill(config.value);
     pushAlert(t('admin.config.saved'), { status: 'success' });
   }
@@ -148,8 +148,8 @@ async function commit() {
       <p v-if="config" class="text-sm text-muted-foreground">{{ $t('admin.config.updatedAt', { date: formatDateTime(config.updatedAt) }) }}</p>
     </div>
 
-    <Alert v-if="error" variant="destructive">
-      <AlertDescription>{{ errorMessage(error) }}</AlertDescription>
+    <Alert v-if="failure" variant="destructive">
+      <AlertDescription>{{ errorMessage(failure) }}</AlertDescription>
     </Alert>
 
     <SharedSpinner v-if="loading" pane />

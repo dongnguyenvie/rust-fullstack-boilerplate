@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from 'villus';
 import { PauseProfileDocument, ProfileEditorDocument, ResumeProfileDocument } from '~/graphql';
-import { operationFailure } from '~/modules/graphql/graphql-errors';
+import { operationFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
 import { useSessionStore } from '~/modules/session/session-store';
 
 /**
@@ -9,36 +9,37 @@ import { useSessionStore } from '~/modules/session/session-store';
  */
 export function useProfilePause() {
   const paused = ref<boolean | null>(null);
-  const errorCode = ref<string | null>(null);
+  const failure = ref<ApiFailure | null>(null);
 
   const query = useQuery({ query: ProfileEditorDocument, fetchOnMount: false });
   const pause = useMutation(PauseProfileDocument);
   const resume = useMutation(ResumeProfileDocument);
   const saving = computed(() => pause.isFetching.value || resume.isFetching.value);
 
-  async function load(): Promise<boolean> {
-    const { data } = await query.execute({ cachePolicy: 'network-only' });
-    if (!data) return false;
+  /** A failed load leaves the switch disabled (`paused` stays `null`); the page shows its own load error. */
+  async function load(): Promise<ApiFailure | null> {
+    const { data, error } = await query.execute({ cachePolicy: 'network-only' });
+    if (error || !data) return operationFailure(error);
     paused.value = data.myProfile.profile.paused;
-    return true;
+    return null;
   }
 
-  async function setPaused(next: boolean): Promise<boolean> {
+  async function setPaused(next: boolean): Promise<ApiFailure | null> {
     const previous = paused.value;
-    errorCode.value = null;
+    failure.value = null;
     paused.value = next;
     const result = next ? await pause.execute() : await resume.execute();
     if (result.error || !result.data) {
       paused.value = previous;
-      errorCode.value = operationFailure(result.error!).code;
-      return false;
+      failure.value = operationFailure(result.error);
+      return failure.value;
     }
     paused.value = next;
     // The session snapshot drives routing; keep its status in step.
     const store = useSessionStore();
     if (store.memberStatus) store.memberStatus = next ? 'PAUSED' : 'ACTIVE';
-    return true;
+    return null;
   }
 
-  return { paused, errorCode, saving, load, setPaused };
+  return { paused, failure, saving, load, setPaused };
 }

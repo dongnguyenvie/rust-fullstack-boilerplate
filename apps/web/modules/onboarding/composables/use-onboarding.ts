@@ -11,18 +11,19 @@ import {
   type UpdateLocationInput,
   type UpdateOnboardingInput,
 } from '~/graphql';
-import { apiFailure, operationFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
+import { apiFailure, operationFailure, WebErrorCode, type ApiFailure } from '~/modules/graphql/graphql-errors';
 import { useSessionStore } from '~/modules/session/session-store';
 import { ONBOARDING_STEPS, type OnboardingStepKey } from '../onboarding-steps';
 
 function failureOf(error: CombinedError | null): ApiFailure {
-  return error ? operationFailure(error) : apiFailure('NETWORK');
+  return error ? operationFailure(error) : apiFailure(WebErrorCode.NETWORK);
 }
 
 /**
  * Onboarding state for the web wizard (PRO-1, PRO-2): every step is saved when
  * submitted and the wizard resumes at `me.onboarding.nextStep`. Going back to
  * an earlier step is allowed for editing, except the birthday once confirmed.
+ * Each action resolves its failure, `null` once saved (ENG-302).
  */
 export function useOnboarding() {
   const store = useSessionStore();
@@ -63,7 +64,7 @@ export function useOnboarding() {
   }
 
   /** Moves to the server's next step, or finishes when it says DONE. */
-  async function advance(next: OnboardingMeFragment): Promise<boolean> {
+  async function advance(next: OnboardingMeFragment): Promise<ApiFailure | null> {
     me.value = next;
     const nextStep = next.onboarding.nextStep;
     if (nextStep === OnboardingStep.DONE || next.onboarding.completed) return finish();
@@ -71,33 +72,33 @@ export function useOnboarding() {
     const after = stepAfter(index.value);
     const resume = ONBOARDING_STEPS.indexOf(nextStep as OnboardingStepKey);
     step.value = after && ONBOARDING_STEPS.indexOf(after) < resume ? after : (nextStep as OnboardingStepKey);
-    return true;
+    return null;
   }
 
-  async function load(): Promise<boolean> {
+  async function load(): Promise<ApiFailure | null> {
     failure.value = null;
     const { data, error } = await query.execute({ cachePolicy: 'network-only' });
     if (error || !data) {
       failure.value = failureOf(error);
-      return false;
+      return failure.value;
     }
     me.value = data.me.me;
     if (data.me.me.onboarding.completed) return finish();
     const nextStep = data.me.me.onboarding.nextStep;
     if (nextStep === OnboardingStep.DONE) return finish();
     step.value = nextStep as OnboardingStepKey;
-    return true;
+    return null;
   }
 
   async function run<T>(
     exec: () => Promise<{ data: T | null; error: CombinedError | null }>,
     pick: (data: T) => OnboardingMeFragment,
-  ): Promise<boolean> {
+  ): Promise<ApiFailure | null> {
     failure.value = null;
     const { data, error } = await exec();
     if (error || !data) {
       failure.value = failureOf(error);
-      return false;
+      return failure.value;
     }
     return advance(pick(data));
   }
@@ -115,17 +116,17 @@ export function useOnboarding() {
   const refresh = () => run(() => query.execute({ cachePolicy: 'network-only' }), (data) => data.me.me);
 
   /** PRO-9: status becomes ACTIVE; the session store follows so the route guard lets /app through. */
-  async function finish(): Promise<boolean> {
+  async function finish(): Promise<ApiFailure | null> {
     failure.value = null;
     const { data, error } = await complete.execute();
     if (error || !data) {
       failure.value = failureOf(error);
-      return false;
+      return failure.value;
     }
     me.value = data.completeOnboarding.me;
     store.$patch({ memberStatus: data.completeOnboarding.me.status });
     done.value = true;
-    return true;
+    return null;
   }
 
   function back() {

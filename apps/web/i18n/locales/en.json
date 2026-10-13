@@ -1833,8 +1833,7 @@
       "system": "Same as device"
     },
     "language": {
-      "title": "Language",
-      "saveFailed": "Changed on this device, but it couldn't be saved to your account."
+      "title": "Language"
     },
     "account": {
       "title": "Account"
@@ -1949,7 +1948,6 @@
     "notifications": {
       "title": "Notifications",
       "hint": "Push notifications on your phones. These choices apply on all your devices.",
-      "saveFailed": "Could not save your notification setting. Please try again.",
       "types": {
         "newMatch": {
           "title": "New matches",
@@ -1972,8 +1970,7 @@
     "marketingEmail": {
       "title": "Email",
       "label": "Tips, news and offers by email",
-      "consent": "Get occasional emails from Heart Flint with tips, news and offers. At most one a week; unsubscribe at any time. Account and safety emails are always sent.",
-      "saveFailed": "Could not save your email preference. Please try again."
+      "consent": "Get occasional emails from Heart Flint with tips, news and offers. At most one a week; unsubscribe at any time. Account and safety emails are always sent."
     }
   },
   "matches": {
@@ -2010,8 +2007,7 @@
       "title": "Unmatch {name}?",
       "body": "You'll disappear from each other's matches and the conversation will be removed. {name} won't be told. This can't be undone.",
       "cancel": "Cancel",
-      "confirm": "Unmatch",
-      "failed": "Couldn't unmatch. Check your connection and try again."
+      "confirm": "Unmatch"
     },
     "expiry": {
       "soon": "Expires soon",
@@ -2022,9 +2018,7 @@
         "minutes": "{minutes}m"
       },
       "extend": "Extend 24 h",
-      "extended": "Match extended by 24 hours.",
-      "notAllowed": "This match can't be extended.",
-      "failed": "Couldn't extend the match. Check your connection and try again."
+      "extended": "Match extended by 24 hours."
     },
     "likesYou": {
       "tile": "Likes",
@@ -2046,6 +2040,9 @@
     "title": "Matches",
     "detail": {
       "title": "Match"
+    },
+    "errors": {
+      "EXTEND_NOT_ALLOWED": "This match can't be extended."
     }
   },
   "subscriptions": {
@@ -2404,8 +2401,7 @@
       "title": "A warning from our moderators",
       "body": "On {date} our moderators found that something on your account went against our Community Guidelines. Please read them and keep Heart Flint kind and safe. Further breaks can lead to a suspension or a ban.",
       "guidelines": "Read the Community Guidelines",
-      "acknowledge": "I understand",
-      "failed": "Couldn't save that. Check your connection and try again."
+      "acknowledge": "I understand"
     }
   },
   "marketing": {
@@ -2475,7 +2471,6 @@
       "done": "You are unsubscribed. You will not get marketing emails from us any more.",
       "doneHint": "Changed your mind? Turn emails back on in the app under Settings.",
       "invalid": "This unsubscribe link is not valid. Open the latest email again, or turn emails off in the app under Settings.",
-      "failed": "Something went wrong. Please try again.",
       "home": "Go to Heart Flint",
       "title": "Unsubscribe"
     }

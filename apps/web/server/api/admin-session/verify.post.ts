@@ -1,8 +1,9 @@
-import { createError, defineEventHandler, getQuery, readBody } from 'h3';
+import { defineEventHandler, getQuery, readBody } from 'h3';
 import { AdminSessionConfirmDocument, AdminSessionVerifyDocument } from '~/graphql';
+import { WebErrorCode } from '~/modules/graphql/graphql-errors';
 import { issueAdminSession } from '~/modules/admin/server/admin-session-api';
 import type { AdminChallengeBody } from '~/modules/admin/session/admin-session-types';
-import { callApi } from '~/modules/session/server/session-api';
+import { callApi, routeError } from '~/modules/session/server/session-api';
 
 /**
  * POST /api/admin-session/verify?step=verify|confirm — the TOTP step (an enrolled admin
@@ -15,7 +16,7 @@ export default defineEventHandler(async (event) => {
   const step = getQuery(event).step === 'confirm' ? 'confirm' : 'verify';
   const body = await readBody<Partial<AdminChallengeBody> | undefined>(event);
   if (typeof body?.challengeId !== 'string' || typeof body.code !== 'string') {
-    throw createError({ statusCode: 400, statusMessage: 'Invalid TOTP request' });
+    throw routeError(400, WebErrorCode.INVALID_REQUEST);
   }
 
   const variables = { input: { challengeId: body.challengeId, code: body.code } };

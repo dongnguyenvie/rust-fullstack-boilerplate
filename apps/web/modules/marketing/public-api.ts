@@ -1,7 +1,8 @@
+import { ErrorCode } from '@repo/core';
 import { print } from 'graphql';
 import type { TypedDocumentNode } from '@graphql-typed-document-node/core';
 import { resolveApiUrls } from '~/modules/graphql/api-url';
-import { apiFailure, failureFromError, type ApiFailure, type GraphQLErrorLike } from '~/modules/graphql/graphql-errors';
+import { apiFailure, failureFromError, WebErrorCode, type ApiFailure, type GraphQLErrorLike } from '~/modules/graphql/graphql-errors';
 
 interface GraphQLResponse<TData> {
   data?: TData | null;
@@ -45,7 +46,7 @@ export async function publicQuery<TData, TVariables extends Record<string, unkno
     // Non-2xx: the API still answers GraphQL errors as JSON (rate limit, validation).
     const { data: body, statusCode } = error as { data?: GraphQLResponse<TData>; statusCode?: number };
     const first = body?.errors?.[0];
-    const failure = first ? failureFromError(first) : apiFailure(statusCode === 429 ? 'RATE_LIMITED' : 'NETWORK');
+    const failure = first ? failureFromError(first) : apiFailure(statusCode === 429 ? ErrorCode.RATE_LIMITED : WebErrorCode.NETWORK);
     throw new PublicApiError(first?.message ?? 'API unreachable', failure, statusCode ?? null);
   }
 

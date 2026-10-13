@@ -8,7 +8,7 @@ import { useRedeemPromo } from '../composables/use-redeem-promo';
 const { t } = useI18n();
 const fmt = useFormat();
 const errorMessage = useErrorMessage('subscriptions.promo');
-const { subscription, balances, loadFailed, load } = useMySubscription();
+const { subscription, balances, loadFailure, load } = useMySubscription();
 
 const promo = useRedeemPromo();
 const promoCode = ref('');
@@ -17,14 +17,14 @@ const redeeming = ref(false);
 async function onRedeem() {
   if (!promoCode.value.trim() || redeeming.value) return;
   redeeming.value = true;
-  promoDone.value = await promo.run(promoCode.value);
+  promoDone.value = !(await promo.run(promoCode.value));
   redeeming.value = false;
   if (promoDone.value) {
     promoCode.value = '';
     await load();
   }
 }
-const promoError = computed(() => errorMessage(promo.errorCode.value));
+const promoError = computed(() => errorMessage(promo.failure.value));
 /** SUB-26, SUB-30: what the plan came from, shown instead of the store. */
 const origin = computed(() => {
   const s = subscription.value;
@@ -55,7 +55,7 @@ const status = computed(() => {
       <CardTitle>{{ $t('subscriptions.title') }}</CardTitle>
     </CardHeader>
     <CardContent class="flex flex-col gap-4">
-      <SharedLoadError v-if="loadFailed" @retry="load" />
+      <SharedLoadError v-if="loadFailure" @retry="load" />
       <Skeleton v-else-if="!subscription" class="h-24 w-full" />
       <template v-else>
         <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">

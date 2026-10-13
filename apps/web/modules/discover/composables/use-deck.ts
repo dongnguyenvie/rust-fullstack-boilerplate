@@ -1,3 +1,4 @@
+import { ErrorCode } from '@repo/core';
 import { useMutation, useQuery, type CombinedError } from 'villus';
 import {
   DiscoveryDeckDocument,
@@ -11,7 +12,7 @@ import {
   type ExploreDeckFieldsFragment,
   type SwipeLimitsFieldsFragment,
 } from '~/graphql';
-import { operationFailure } from '~/modules/graphql/graphql-errors';
+import { operationFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
 import type { ProfileCardData } from '~/modules/profile-card/profile-card-types';
 
 /** DIS-12: page size, and how few unswiped cards trigger the next page. */
@@ -47,8 +48,8 @@ export function useDeck(options: { onMatch?: (match: DeckMatch) => void; theme?:
   const limits = ref<SwipeLimitsFieldsFragment | null>(null);
   /** Which allowance ran out, for the limit dialog (DIS-31, DIS-41). */
   const limitReached = ref<{ kind: LimitKind; resetsAt: string | null } | null>(null);
-  /** The code of an action that failed for a reason the member should read (`discover.errors.<CODE>`, ENG-96). */
-  const failure = ref<string | null>(null);
+  /** An action that failed for a reason the member should read (`discover.errors.<CODE>`, ENG-96). */
+  const failure = ref<ApiFailure | null>(null);
 
   const swiped: ProfileCardData[] = [];
   const pageLoading = ref(false);
@@ -73,16 +74,18 @@ export function useDeck(options: { onMatch?: (match: DeckMatch) => void; theme?:
   /** Paid members have no like cap (DIS-32), and only they can rewind (DIS-51). */
   const entitled = computed(() => limits.value !== null && limits.value.likesRemaining === null);
 
-  async function fetchPage(after: string | null): Promise<boolean> {
+  /** A page of the deck; a page a newer `load()` superseded is dropped and counts as done. */
+  async function fetchPage(after: string | null): Promise<ApiFailure | null> {
     const run = generation;
     pageLoading.value = true;
     const { page, error } = await requestPage(after);
     pageLoading.value = false;
-    if (run !== generation) return false;
+    if (run !== generation) return null;
     if (error || !page) {
-      if (operationFailure(error!).code === 'LOCATION_REQUIRED') status.value = 'locationRequired';
+      const pageFailure = operationFailure(error);
+      if (pageFailure.code === ErrorCode.LOCATION_REQUIRED) status.value = 'locationRequired';
       else if (!cards.value.length) status.value = 'error';
-      return false;
+      return pageFailure;
     }
     const held = new Set([...cards.value, ...swiped].map((card) => card.userId));
     cards.value = [...cards.value, ...page.cards.filter((card) => !held.has(card.userId))];
@@ -91,7 +94,7 @@ export function useDeck(options: { onMatch?: (match: DeckMatch) => void; theme?:
     paused.value = page.paused;
     widened.value = page.widened?.distance || page.widened?.age ? page.widened : null;
     status.value = 'ready';
-    return true;
+    return null;
   }
 
   async function requestPage(after: string | null): Promise<{ page: DiscoveryDeckFieldsFragment | ExploreDeckFieldsFragment | null; error: CombinedError | null }> {
@@ -172,43 +175,46 @@ export function useDeck(options: { onMatch?: (match: DeckMatch) => void; theme?:
       return;
     }
 
-    const { code, extras } = operationFailure(error!);
-    const resetsAt = typeof extras.resetsAt === 'string' ? extras.resetsAt : null;
-    switch (code) {
+    const refused = operationFailure(error);
+    const resetsAt = typeof refused.extras.resetsAt === 'string' ? refused.extras.resetsAt : null;
+    switch (refused.code) {
       // DIS-27: swiped already (another tab); DIS-26: no longer a candidate. Either way the card stays gone.
-      case 'ALREADY_SWIPED':
-      case 'NOT_FOUND':
+      case ErrorCode.ALREADY_SWIPED:
+      case ErrorCode.NOT_FOUND:
         return;
-      case 'LIKE_LIMIT_REACHED':
+      case ErrorCode.LIKE_LIMIT_REACHED:
         if (limits.value) limits.value = { ...limits.value, likesRemaining: 0, likesResetAt: resetsAt };
         limitReached.value = { kind: 'like', resetsAt };
         break;
-      case 'SUPER_LIKE_LIMIT_REACHED':
+      case ErrorCode.SUPER_LIKE_LIMIT_REACHED:
         if (limits.value) {
           limits.value = { ...limits.value, superLikesRemaining: 0, superLikesResetAt: resetsAt ?? limits.value.superLikesResetAt };
         }
         limitReached.value = { kind: 'superLike', resetsAt };
         break;
-      case 'PROFILE_PAUSED':
+      case ErrorCode.PROFILE_PAUSED:
         paused.value = true;
         break;
       // DIS-38: on TEMPORARILY_UNAVAILABLE the allowance counters are down; nothing was stored, so the card comes back for a later try.
       default:
-        failure.value = code;
+        failure.value = refused;
     }
     cards.value = [card, ...cards.value.filter((c) => c.userId !== card.userId)];
   }
 
-  /** DIS-50: undo the last swipe and put that card back on top. */
-  async function rewind(): Promise<'done' | 'entitlementRequired' | 'failed'> {
+  /**
+   * DIS-50: undo the last swipe and put that card back on top. Resolves to the failure;
+   * `ENTITLEMENT_REQUIRED` is left to the caller (the upsell), any other is also kept in `failure`.
+   */
+  async function rewind(): Promise<ApiFailure | null> {
     failure.value = null;
     const { data, error } = await rewindMutation.execute({});
     if (!data) {
-      const { code } = operationFailure(error!);
-      if (code === 'ENTITLEMENT_REQUIRED') return 'entitlementRequired';
-      failure.value = code;
+      const refused = operationFailure(error);
+      if (refused.code === ErrorCode.ENTITLEMENT_REQUIRED) return refused;
+      failure.value = refused;
       void refreshLimits();
-      return 'failed';
+      return refused;
     }
     limits.value = data.rewind.limits;
     const targetId = data.rewind.swipe.targetId;
@@ -220,7 +226,7 @@ export function useDeck(options: { onMatch?: (match: DeckMatch) => void; theme?:
       // Swiped before this page load: the next deck request includes them again (DIS-50).
       await load();
     }
-    return 'done';
+    return null;
   }
 
   return {

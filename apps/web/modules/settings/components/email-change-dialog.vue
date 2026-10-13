@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { useMutation } from 'villus';
-import { OTP } from '@repo/core';
+import { ErrorCode, OTP } from '@repo/core';
 import { ConfirmEmailChangeDocument, Locale, RequestEmailChangeDocument } from '~/graphql';
-import { operationFailure } from '~/modules/graphql/graphql-errors';
+import { apiFailure, operationFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
 import { useErrorMessage } from '~/modules/graphql/use-error-message';
 
 /**
@@ -20,34 +20,34 @@ const email = ref('');
 const digits = ref<number[]>([]);
 const resendAt = ref<string | null>(null);
 const step = ref<'email' | 'code'>('email');
-const errorCode = ref<string | null>(null);
+const failure = ref<ApiFailure | null>(null);
 
 const request = useMutation(RequestEmailChangeDocument);
 const confirm = useMutation(ConfirmEmailChangeDocument);
 const countdown = useCountdown(() => resendAt.value);
 const busy = computed(() => request.isFetching.value || confirm.isFetching.value);
-const message = computed(() => settingsError(errorCode.value));
+const message = computed(() => settingsError(failure.value));
 
 watch(open, (isOpen) => {
   if (!isOpen) return;
   email.value = '';
   digits.value = [];
   step.value = 'email';
-  errorCode.value = null;
+  failure.value = null;
 });
 
 async function sendCode() {
   const newEmail = email.value.trim();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)) {
-    errorCode.value = 'INVALID_EMAIL';
+    failure.value = apiFailure(ErrorCode.INVALID_EMAIL);
     return;
   }
-  errorCode.value = null;
+  failure.value = null;
   const { data, error } = await request.execute({
     input: { newEmail, locale: locale.value === 'vi' ? Locale.VI : Locale.EN },
   });
   if (error || !data) {
-    errorCode.value = error ? operationFailure(error).code : 'UNKNOWN';
+    failure.value = operationFailure(error);
     return;
   }
   resendAt.value = data.requestEmailChange.request.resendAvailableAt;
@@ -58,10 +58,10 @@ async function sendCode() {
 async function submitCode(value: number[] = digits.value) {
   const code = value.join('');
   if (code.length !== CODE_LENGTH || busy.value) return;
-  errorCode.value = null;
+  failure.value = null;
   const { error } = await confirm.execute({ input: { code } });
   if (error) {
-    errorCode.value = operationFailure(error).code;
+    failure.value = operationFailure(error);
     digits.value = [];
     return;
   }

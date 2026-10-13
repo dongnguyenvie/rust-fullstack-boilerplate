@@ -40,13 +40,3 @@ export interface SessionDevice {
   platform: 'WEB';
   deviceName: string;
 }
-
-/**
- * Error body of a session route: the API's domain code and its extras
- * (`extensions.originalError`, ACC-91) passed through, so the sign-in screen
- * can show `OTP_INVALID` / `attemptsLeft` etc. as it would from the API.
- */
-export interface SessionErrorData {
-  code: string;
-  extensions?: Record<string, unknown>;
-}

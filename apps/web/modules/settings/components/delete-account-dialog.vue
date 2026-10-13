@@ -16,7 +16,7 @@ const fmt = useFormat();
 const settingsError = useErrorMessage('settings');
 const reason = ref('');
 const acknowledged = ref(false);
-const message = computed(() => settingsError(props.state.errorCode.value));
+const message = computed(() => settingsError(props.state.failure.value));
 
 watch(open, (isOpen) => {
   if (isOpen) {
@@ -26,7 +26,7 @@ watch(open, (isOpen) => {
 });
 
 async function confirmDelete() {
-  const purgeAt = await props.state.deleteAccount(reason.value);
+  const { data: purgeAt } = await props.state.deleteAccount(reason.value);
   if (!purgeAt) return;
   open.value = false;
   const date = fmt.date(purgeAt, 'long');

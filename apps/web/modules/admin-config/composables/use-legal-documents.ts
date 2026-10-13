@@ -6,7 +6,8 @@ import {
   type AdminLegalDocumentFieldsFragment,
   type AdminPublishLegalDocumentInput,
 } from '~/graphql';
-import { adminRequest, type AdminOperationError } from '~/modules/admin/admin-client';
+import { adminRequest } from '~/modules/admin/admin-client';
+import type { ApiFailure } from '~/modules/graphql/graphql-errors';
 
 export type LegalDocumentRow = AdminLegalDocumentFieldsFragment;
 
@@ -27,7 +28,7 @@ export function useLegalDocuments() {
   const documents = ref<Record<string, LegalDocumentRow | null>>({});
   const loading = ref(true);
   const publishing = ref(false);
-  const error = ref<AdminOperationError | null>(null);
+  const failure = ref<ApiFailure | null>(null);
 
   async function load() {
     const results = await Promise.all(
@@ -36,10 +37,10 @@ export function useLegalDocuments() {
       ),
     );
     loading.value = false;
-    error.value = results.find(({ result }) => result.error)?.result.error ?? null;
+    failure.value = results.find(({ result }) => result.failure)?.result.failure ?? null;
     const next: Record<string, LegalDocumentRow | null> = {};
     for (const { type, locale, result } of results) {
-      const doc = result.error ? null : result.data.legalDocument.document;
+      const doc = result.failure ? null : result.data.legalDocument.document;
       next[key(type, locale)] = doc && doc.locale === locale ? doc : null;
     }
     documents.value = next;
@@ -47,15 +48,15 @@ export function useLegalDocuments() {
 
   const current = (type: LegalDocumentType, locale: Locale) => documents.value[key(type, locale)] ?? null;
 
-  async function publish(input: AdminPublishLegalDocumentInput) {
+  async function publish(input: AdminPublishLegalDocumentInput): Promise<ApiFailure | null> {
     publishing.value = true;
     const result = await adminRequest(AdminPublishLegalDocumentDocument, { input });
     publishing.value = false;
-    error.value = result.error;
-    if (result.error) return false;
+    failure.value = result.failure;
+    if (result.failure) return result.failure;
     documents.value = { ...documents.value, [key(input.type, input.locale)]: result.data.adminPublishLegalDocument.document };
-    return true;
+    return null;
   }
 
-  return { loading, publishing, error, load, current, publish };
+  return { loading, publishing, failure, load, current, publish };
 }

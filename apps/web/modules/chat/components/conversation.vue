@@ -76,6 +76,7 @@ function readDismissed(): boolean {
   try {
     return localStorage.getItem(BANNER_KEY) === '1';
   } catch {
+    // Private mode or storage blocked: the banner shows again.
     return false;
   }
 }
@@ -193,8 +194,8 @@ function editMessage() {
 
 async function sendPhotos(files: File[]) {
   for (const file of files) {
-    const code = await chat.sendPhoto(file);
-    if (code) pushAlert(chatError(code), { status: 'error' });
+    const failure = await chat.sendPhoto(file);
+    if (failure) pushAlert(chatError(failure), { status: 'error' });
   }
 }
 
@@ -227,10 +228,10 @@ async function confirmUnsend() {
   const messageId = unsending.value;
   if (!messageId || unsendBusy.value) return;
   unsendBusy.value = true;
-  const code = await chat.unsend(messageId);
+  const failure = await chat.unsend(messageId);
   unsendBusy.value = false;
   unsending.value = null;
-  if (code) pushAlert(chatError(code), { status: 'error' });
+  if (failure) pushAlert(chatError(failure), { status: 'error' });
 }
 
 function onDrop(event: DragEvent) {

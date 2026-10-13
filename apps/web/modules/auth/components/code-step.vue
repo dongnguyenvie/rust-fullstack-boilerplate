@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import { useMutation } from 'villus';
-import { OTP } from '@repo/core';
+import { ErrorCode, OTP } from '@repo/core';
 import { RequestEmailOtpDocument, RequestPhoneOtpDocument } from '~/graphql';
-import { apiFailure, operationFailure } from '~/modules/graphql/graphql-errors';
+import { operationFailure } from '~/modules/graphql/graphql-errors';
 import { useAuthFailureMessage } from '../composables/use-auth-failure-message';
 import { useMemberSignIn } from '../composables/use-member-sign-in';
 import type { CodeChallenge, PhoneChallenge } from '../auth-types';
 
 const CODE_LENGTH = OTP.codeLength;
 /** After these the challenge is dead; only a new code helps (ACC-4, ACC-6). */
-const DEAD_CHALLENGE = ['OTP_LOCKED', 'OTP_EXPIRED'];
+const DEAD_CHALLENGE: string[] = [ErrorCode.OTP_LOCKED, ErrorCode.OTP_EXPIRED];
 
 const props = defineProps<{ challenge: CodeChallenge }>();
 const emit = defineEmits<{ back: []; resent: [challenge: CodeChallenge] }>();
@@ -35,8 +35,8 @@ onMounted(focusFirstSlot);
 async function submit(value: number[] = digits.value) {
   const code = value.join('');
   if (code.length !== CODE_LENGTH || pending.value || challengeDead.value) return;
-  const ok = await run(phoneChallenge.value ? 'phoneOtp' : 'emailOtp', { challengeId: props.challenge.challengeId, code });
-  if (!ok) {
+  const failed = await run(phoneChallenge.value ? 'phoneOtp' : 'emailOtp', { challengeId: props.challenge.challengeId, code });
+  if (failed) {
     digits.value = [];
     focusFirstSlot();
   }
@@ -50,7 +50,7 @@ async function requestNewCode() {
     : await resend.execute({ input: { email, locale: locale.value } });
   const next = data && ('requestPhoneOtp' in data ? data.requestPhoneOtp.challenge : data.requestEmailOtp.challenge);
   if (error || !next) {
-    failure.value = error ? operationFailure(error) : apiFailure('UNKNOWN');
+    failure.value = operationFailure(error);
     return;
   }
   failure.value = null;

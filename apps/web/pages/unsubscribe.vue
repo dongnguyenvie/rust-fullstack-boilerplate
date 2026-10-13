@@ -1,8 +1,12 @@
 <script setup lang="ts">
 import { CheckCircle2 } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
+import { ErrorCode } from '@repo/core';
 import { UnsubscribeMarketingEmailDocument } from '~/graphql';
-import { publicQuery } from '~/modules/marketing/public-api';
+import { reportError } from '~/modules/analytics/report-error';
+import { apiFailure, WebErrorCode, type ApiFailure } from '~/modules/graphql/graphql-errors';
+import { useErrorMessage } from '~/modules/graphql/use-error-message';
+import { PublicApiError, publicQuery } from '~/modules/marketing/public-api';
 import { usePublicSeo } from '~/modules/marketing/composables/use-public-seo';
 
 /**
@@ -18,15 +22,23 @@ usePublicSeo(() => ({ title: t('marketing.unsubscribe.title'), description: t('m
 useHead({ meta: [{ name: 'robots', content: 'noindex' }] });
 
 const token = computed(() => (typeof route.query.token === 'string' ? route.query.token : ''));
-const state = ref<'idle' | 'busy' | 'done' | 'invalid' | 'failed'>(token.value ? 'idle' : 'invalid');
+const state = ref<'idle' | 'busy' | 'done' | 'invalid'>(token.value ? 'idle' : 'invalid');
+const failure = ref<ApiFailure | null>(null);
+const errorMessage = useErrorMessage('marketing.unsubscribe');
 
 async function confirm() {
   state.value = 'busy';
+  failure.value = null;
   try {
     await publicQuery(UnsubscribeMarketingEmailDocument, { input: { token: token.value } });
     state.value = 'done';
   } catch (error) {
-    state.value = (error as { code?: string | null }).code === 'INVALID_UNSUBSCRIBE_TOKEN' ? 'invalid' : 'failed';
+    if (error instanceof PublicApiError) failure.value = error.failure;
+    else {
+      reportError(error, 'marketing.unsubscribe');
+      failure.value = apiFailure(WebErrorCode.UNKNOWN);
+    }
+    state.value = failure.value.code === ErrorCode.INVALID_UNSUBSCRIBE_TOKEN ? 'invalid' : 'idle';
   }
 }
 </script>
@@ -46,7 +58,7 @@ async function confirm() {
         <p v-else-if="state === 'invalid'" class="text-destructive">{{ $t('marketing.unsubscribe.invalid') }}</p>
         <template v-else>
           <p>{{ $t('marketing.unsubscribe.intro') }}</p>
-          <p v-if="state === 'failed'" class="text-sm text-destructive">{{ $t('marketing.unsubscribe.failed') }}</p>
+          <p v-if="failure" class="text-sm text-destructive">{{ errorMessage(failure) }}</p>
           <Button variant="primary" :disabled="state === 'busy'" @click="confirm">
             <SharedSpinner v-if="state === 'busy'" />
             {{ $t('marketing.unsubscribe.confirm') }}

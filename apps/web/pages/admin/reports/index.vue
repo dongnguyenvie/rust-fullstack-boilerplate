@@ -30,7 +30,7 @@ const STATUS_TABS = [OPEN, ReportStatus.ACTIONED, ReportStatus.DISMISSED] as con
 /** The tabs after Open; Open itself is `status: null`. */
 const CLOSED_STATUSES = [ReportStatus.ACTIONED, ReportStatus.DISMISSED];
 
-const { filters, rows, counts, loading, busy, error, pages, search, goTo } = useReportQueue({
+const { filters, rows, counts, loading, busy, failure, pages, search, goTo } = useReportQueue({
   status: parseEnum(route.query.status, CLOSED_STATUSES),
   reason: parseEnum(route.query.reason, ReportReason),
 });
@@ -140,7 +140,7 @@ function open(event: RowClickedEvent<ReportQueueRow>) {
     <SharedAdminDataGrid
       :loading="loading"
       :busy="busy"
-      :error="errorMessage(error)"
+      :error="errorMessage(failure)"
       :row-data="rows"
       :column-defs="columnDefs"
       :get-row-id="({ data }) => data.id"

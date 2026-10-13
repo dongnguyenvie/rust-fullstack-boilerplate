@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { Check, Copy } from 'lucide-vue-next';
 import { RoleName } from '~/graphql';
-import type { AdminOperationError } from '../../admin-client';
-import type { AdminInviteResult } from '../../composables/use-admin-accounts';
+import type { ActionResult, ApiFailure } from '~/modules/graphql/graphql-errors';
 import { useAdminErrorMessage } from '../../admin-errors';
+import type { AdminInvite } from '../../composables/use-admin-accounts';
 
 /**
  * Invite an admin (admin.md Admin accounts): email and role. The temporary
@@ -11,7 +11,7 @@ import { useAdminErrorMessage } from '../../admin-errors';
  * (ADM-21); the new admin must change it and enrol TOTP at first sign-in.
  */
 const props = defineProps<{
-  invite: (email: string, role: RoleName) => Promise<AdminInviteResult>;
+  invite: (email: string, role: RoleName) => Promise<ActionResult<AdminInvite>>;
 }>();
 const open = defineModel<boolean>('open', { required: true });
 
@@ -19,7 +19,7 @@ const errorMessage = useAdminErrorMessage();
 const email = ref('');
 const role = ref<RoleName>(RoleName.MODERATOR);
 const saving = ref(false);
-const error = ref<AdminOperationError | null>(null);
+const failure = ref<ApiFailure | null>(null);
 const temporaryPassword = ref<string | null>(null);
 const emailQueued = ref(false);
 const copied = ref(false);
@@ -30,7 +30,7 @@ watch(open, (isOpen) => {
   if (!isOpen) return;
   email.value = '';
   role.value = RoleName.MODERATOR;
-  error.value = null;
+  failure.value = null;
   temporaryPassword.value = null;
   copied.value = false;
 });
@@ -40,9 +40,9 @@ async function submit() {
   saving.value = true;
   const result = await props.invite(email.value.trim(), role.value);
   saving.value = false;
-  error.value = result.error;
-  temporaryPassword.value = result.temporaryPassword;
-  emailQueued.value = result.inviteEmailQueued;
+  failure.value = result.failure;
+  temporaryPassword.value = result.data?.temporaryPassword ?? null;
+  emailQueued.value = result.data?.inviteEmailQueued ?? false;
 }
 
 async function copy() {
@@ -95,7 +95,7 @@ async function copy() {
             </SelectContent>
           </Select>
         </div>
-        <SharedFormError v-if="error" :message="errorMessage(error)" />
+        <SharedFormError v-if="failure" :message="errorMessage(failure)" />
         <DialogFooter class="gap-2">
           <Button type="button" variant="outline" @click="open = false">{{ $t('admin.actions.cancel') }}</Button>
           <Button type="submit" :disabled="!emailValid || saving">{{ $t('admin.admins.invite.submit') }}</Button>

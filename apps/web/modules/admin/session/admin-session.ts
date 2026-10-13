@@ -1,5 +1,5 @@
 import { ignoreError } from '~/modules/analytics/report-error';
-import type { ApiFailure } from '~/modules/graphql/graphql-errors';
+import { fetchStatus } from '~/modules/graphql/graphql-errors';
 import { useAdminSessionStore } from './admin-session-store';
 import type { AdminChallengeBody, AdminClientSession, AdminSignInChallenge, AdminTotpSetup } from './admin-session-types';
 
@@ -19,11 +19,6 @@ let onSessionExpired: () => void = () => {};
 /** Where to send the admin when a refresh is rejected; set once by the admin guard. */
 export function setAdminSessionExpiredHandler(handler: () => void) {
   onSessionExpired = handler;
-}
-
-interface FetchFailure {
-  statusCode?: number;
-  data?: { data?: { code?: string; extensions?: Record<string, unknown> } };
 }
 
 /** Refresh tokens rotate, and a replayed one revokes the session: one refresh at a time across tabs. */
@@ -47,7 +42,7 @@ export function refreshAdminSession(): Promise<boolean> {
       store.setSession(await requestRefresh());
       return true;
     } catch (error) {
-      if ((error as FetchFailure | null)?.statusCode !== 401) return false;
+      if (fetchStatus(error) !== 401) return false;
       const wasSignedIn = store.status === 'signedIn';
       store.clearSession();
       if (wasSignedIn) onSessionExpired();
@@ -66,6 +61,7 @@ export async function restoreAdminSession(): Promise<void> {
   try {
     store.setSession(await requestRefresh());
   } catch {
+    // No admin cookie or a rejected one: signed out, the guard sends the admin to sign-in.
     store.clearSession();
   }
 }
@@ -78,7 +74,7 @@ export async function getAdminAccessToken(): Promise<string | null> {
   return store.accessToken;
 }
 
-/** Step 1: email + password. Throws the `$fetch` error (see `adminSessionErrorCode`). */
+/** Step 1: email + password. Throws the `$fetch` error; read it with `fetchFailure` (ENG-304). */
 export function adminSignIn(email: string, password: string): Promise<AdminSignInChallenge> {
   return $fetch<AdminSignInChallenge>('/api/admin-session/sign-in', { method: 'POST', body: { email, password } });
 }
@@ -115,11 +111,4 @@ export async function adminSignOut(): Promise<void> {
   } finally {
     store.clearSession();
   }
-}
-
-/** The API code behind a failed session call, e.g. `INVALID_TOTP`, with its extras (`until`). */
-export function adminSessionErrorCode(error: unknown): ApiFailure {
-  const data = (error as FetchFailure | null)?.data?.data;
-  if (data?.code) return { code: data.code, extras: data.extensions ?? {} };
-  return { code: (error as FetchFailure | null)?.statusCode === 502 ? 'NETWORK' : 'UNKNOWN', extras: {} };
 }

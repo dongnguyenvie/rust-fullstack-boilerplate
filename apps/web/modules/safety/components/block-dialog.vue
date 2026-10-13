@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ErrorCode } from '@repo/core';
 import { useMutation } from 'villus';
 import { BlockUserDocument } from '~/graphql';
 import { operationFailure } from '~/modules/graphql/graphql-errors';
@@ -22,7 +23,7 @@ const name = computed(() => props.target.name ?? t('safety.someone'));
 async function confirm() {
   const { error } = await block.execute({ input: { userId: props.target.userId } });
   const failure = error ? operationFailure(error) : null;
-  if (failure && failure.code !== 'NOT_FOUND') {
+  if (failure && failure.code !== ErrorCode.NOT_FOUND) {
     pushAlert(errorMessage(failure), { status: 'error' });
     return;
   }

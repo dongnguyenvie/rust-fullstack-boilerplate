@@ -1,3 +1,4 @@
+import { ErrorCode } from '@repo/core';
 import { useQuery } from 'villus';
 import { MyInterestsDocument, TopPicksDocument, type TopPicksQuery } from '~/graphql';
 import { operationFailure } from '~/modules/graphql/graphql-errors';
@@ -25,7 +26,7 @@ export function useTopPicks() {
     ]);
     if (mine?.data) myInterests.value = mine.data.myProfile.profile.interests;
     if (error || !data) {
-      if (error && operationFailure(error).code === 'LOCATION_REQUIRED') status.value = 'locationRequired';
+      if (error && operationFailure(error).code === ErrorCode.LOCATION_REQUIRED) status.value = 'locationRequired';
       else if (!result.value) status.value = 'error';
       return;
     }

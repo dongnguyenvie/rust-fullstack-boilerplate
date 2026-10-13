@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ErrorCode } from '@repo/core';
 import { Heart, Lock, Star, X } from 'lucide-vue-next';
 import { useMutation } from 'villus';
 import { SwipeAction, SwipeDocument } from '~/graphql';
@@ -44,9 +45,9 @@ async function swipe(card: ProfileCardData, action: SwipeAction) {
     }
     return;
   }
-  const { code } = operationFailure(error!);
-  if (code === 'ALREADY_SWIPED' || code === 'NOT_FOUND') return;
-  pushAlert(errorMessage(code), { status: 'error' });
+  const failure = operationFailure(error);
+  if (failure.code === ErrorCode.ALREADY_SWIPED || failure.code === ErrorCode.NOT_FOUND) return;
+  pushAlert(errorMessage(failure), { status: 'error' });
   void likes.load();
 }
 

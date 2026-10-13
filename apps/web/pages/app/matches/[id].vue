@@ -1,16 +1,19 @@
 <script setup lang="ts">
+import { ErrorCode } from '@repo/core';
 import { useNow } from '@vueuse/core';
 import { ArrowLeft, HeartOff, Hourglass, MessageCircle } from 'lucide-vue-next';
 import { useMutation, useQuery } from 'villus';
 import { ROUTES } from '~/config/routes';
 import { ExtendMatchDocument, MarkMatchSeenDocument, MatchDocument, ReportContext } from '~/graphql';
 import { AnalyticsEvent, track } from '~/modules/analytics/analytics';
-import { operationFailure } from '~/modules/graphql/graphql-errors';
+import { operationFailure, WebErrorCode } from '~/modules/graphql/graphql-errors';
+import { useErrorMessage } from '~/modules/graphql/use-error-message';
 import { matchExpiry, timeLeftParts, toCard } from '~/modules/matches/matches-types';
 
 definePageMeta({ layout: 'app' });
 
 const { t } = useI18n();
+const errorMessage = useErrorMessage('matches');
 const route = useRoute();
 const id = computed(() => String(route.params.id));
 
@@ -18,7 +21,7 @@ const id = computed(() => String(route.params.id));
 const query = useQuery({ query: MatchDocument, variables: () => ({ input: { id: id.value } }), cachePolicy: 'network-only' });
 const match = computed(() => query.data.value?.match.match ?? null);
 const card = computed(() => (match.value ? toCard(match.value.other) : null));
-const gone = computed(() => !!query.error.value && operationFailure(query.error.value).code === 'NOT_FOUND');
+const gone = computed(() => !!query.error.value && operationFailure(query.error.value).code === ErrorCode.NOT_FOUND);
 const photoIndex = ref(0);
 const unmatchOpen = ref(false);
 
@@ -50,10 +53,10 @@ const itsAMatch = useItsAMatch();
 async function extendMatch() {
   const { data, error } = await extend.execute({ input: { matchId: id.value } });
   if (error || !data) {
-    const code = error ? operationFailure(error).code : 'UNKNOWN';
-    pushAlert(t(code === 'EXTEND_NOT_ALLOWED' ? 'matches.expiry.notAllowed' : 'matches.expiry.failed'), { status: 'error' });
+    const failure = operationFailure(error);
+    pushAlert(errorMessage(failure), { status: 'error' });
     // The match may have changed (extended by the other member, a message, or ended).
-    if (code !== 'NETWORK') void query.execute();
+    if (failure.code !== WebErrorCode.NETWORK) void query.execute();
     return;
   }
   query.data.value = { match: data.extendMatch };

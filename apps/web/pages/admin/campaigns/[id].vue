@@ -13,7 +13,7 @@ import {
   CampaignStatus,
   Locale,
 } from '~/graphql';
-import { adminRequest, type AdminOperationError } from '~/modules/admin/admin-client';
+import { adminRequest } from '~/modules/admin/admin-client';
 import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
 import { useAdminFormat } from '~/modules/admin/admin-format';
 import {
@@ -26,6 +26,7 @@ import {
   type AdminCampaignRow,
   type CampaignForm,
 } from '~/modules/admin-campaigns/composables/use-admin-campaigns';
+import type { ApiFailure } from '~/modules/graphql/graphql-errors';
 
 /**
  * Campaign editor (admin.md ADM-34, notifications.md MKT-7..13). `new` creates a draft.
@@ -47,7 +48,7 @@ const campaign = ref<AdminCampaignRow | null>(null);
 const form = ref<CampaignForm>(emptyCampaignForm());
 const saved = ref(JSON.stringify(form.value));
 const loading = ref(false);
-const loadError = ref<AdminOperationError | null>(null);
+const loadFailure = ref<ApiFailure | null>(null);
 const busy = ref(false);
 const locale = ref<Locale>(Locale.EN);
 
@@ -73,7 +74,7 @@ async function load() {
   loading.value = true;
   const result = await adminRequest(AdminCampaignDocument, { input: { id: id.value } });
   loading.value = false;
-  loadError.value = result.error;
+  loadFailure.value = result.failure;
   if (result.data) apply(result.data.adminCampaign.campaign);
 }
 onMounted(load);
@@ -90,36 +91,36 @@ watch(
   { immediate: true },
 );
 
-function fail(error: AdminOperationError) {
-  pushAlert(errorMessage(error) ?? '', { status: 'error' });
+function fail(failure: ApiFailure) {
+  pushAlert(errorMessage(failure) ?? '', { status: 'error' });
 }
 
-/** Creates or updates the draft; false when the API refused. */
-async function save(): Promise<boolean> {
+/** Creates or updates the draft; the failure (already shown) when the API refused. */
+async function save(): Promise<ApiFailure | null> {
   const input = formToInput(form.value);
   busy.value = true;
   const result = campaign.value
     ? await adminRequest(AdminUpdateCampaignDocument, { input: { ...input, id: campaign.value.id } })
     : await adminRequest(AdminCreateCampaignDocument, { input });
   busy.value = false;
-  if (result.error) {
-    fail(result.error);
-    return false;
+  if (result.failure) {
+    fail(result.failure);
+    return result.failure;
   }
   const row = 'adminCreateCampaign' in result.data ? result.data.adminCreateCampaign.campaign : result.data.adminUpdateCampaign.campaign;
   const created = !campaign.value;
   apply(row);
   if (created) await router.replace(ROUTES.admin.campaignDetail(row.id));
-  return true;
+  return null;
 }
 
 async function saveClicked() {
-  if (await save()) pushAlert(t('admin.campaigns.saved'), { status: 'success' });
+  if (!(await save())) pushAlert(t('admin.campaigns.saved'), { status: 'success' });
 }
 
 async function ensureSaved(): Promise<string | null> {
   if (!campaign.value || dirty.value) {
-    if (!(await save())) return null;
+    if (await save()) return null;
   }
   return campaign.value?.id ?? null;
 }
@@ -140,7 +141,7 @@ async function preview() {
   busy.value = true;
   const result = await adminRequest(AdminCampaignPreviewDocument, { input: { id: campaignId, locale: locale.value } });
   busy.value = false;
-  if (result.error) return fail(result.error);
+  if (result.failure) return fail(result.failure);
   previewSubject.value = result.data.adminCampaignPreview.subject;
   previewHtml.value = result.data.adminCampaignPreview.html;
 }
@@ -152,7 +153,7 @@ async function testSend() {
   busy.value = true;
   const result = await adminRequest(AdminTestSendCampaignDocument, { input: { id: campaignId, locale: locale.value } });
   busy.value = false;
-  if (result.error) return fail(result.error);
+  if (result.failure) return fail(result.failure);
   pushAlert(t('admin.campaigns.testSent'), { status: 'success' });
 }
 
@@ -170,7 +171,7 @@ async function confirmSchedule() {
   const result = await adminRequest(AdminScheduleCampaignDocument, { input: { id: campaignId, scheduledAt: at.toISOString() } });
   busy.value = false;
   scheduleOpen.value = false;
-  if (result.error) return fail(result.error);
+  if (result.failure) return fail(result.failure);
   apply(result.data.adminScheduleCampaign.campaign);
   pushAlert(t('admin.campaigns.scheduled'), { status: 'success' });
 }
@@ -182,7 +183,7 @@ async function confirmCancel() {
   const result = await adminRequest(AdminCancelCampaignDocument, { input: { id: campaign.value.id } });
   busy.value = false;
   cancelOpen.value = false;
-  if (result.error) return fail(result.error);
+  if (result.failure) return fail(result.failure);
   apply(result.data.adminCancelCampaign.campaign);
   pushAlert(t('admin.campaigns.cancelled'), { status: 'success' });
 }
@@ -200,7 +201,7 @@ const field = (name: LocalizedField, value: Locale) => `${name}${suffix(value)}`
     </NuxtLink>
 
     <SharedSpinner v-if="loading" pane />
-    <SharedLoadError v-else-if="loadError" :message="errorMessage(loadError) ?? undefined" @retry="load" />
+    <SharedLoadError v-else-if="loadFailure" :message="errorMessage(loadFailure) ?? undefined" @retry="load" />
 
     <template v-else>
       <div class="flex flex-wrap items-center justify-between gap-3">

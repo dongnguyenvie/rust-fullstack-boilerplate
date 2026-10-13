@@ -2,6 +2,7 @@
 import { AlertCircle, MoreHorizontal, Undo2, Video } from 'lucide-vue-next';
 import { CallStatus, MessageKind } from '~/graphql';
 import { formatCallDuration } from '~/modules/calls/call-types';
+import { apiFailure, WebErrorCode } from '~/modules/graphql/graphql-errors';
 import { useErrorMessage } from '~/modules/graphql/use-error-message';
 import type { ChatBubble } from '../chat-types';
 
@@ -123,7 +124,7 @@ function onExpired() {
 
     <span v-if="bubble.local === 'failed'" class="mt-1 flex items-center gap-2 text-xs text-destructive">
       <AlertCircle class="size-3.5" />
-      {{ errorMessage(bubble.errorCode ?? 'UNKNOWN') }}
+      {{ errorMessage(bubble.failure ?? apiFailure(WebErrorCode.UNKNOWN)) }}
       <button type="button" class="font-semibold underline" @click="emit('retry')">{{ $t('chat.retry') }}</button>
       <button type="button" class="text-muted-foreground underline" @click="emit('discard')">{{ $t('chat.discard') }}</button>
     </span>

@@ -1,11 +1,11 @@
+import { ErrorCode } from '@repo/core';
 import type { CombinedError } from 'villus';
 import { ROUTES } from '~/config/routes';
 import { AnalyticsEvent, track } from '~/modules/analytics/analytics';
-import { isApiFailure, operationFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
+import { fetchFailure, operationFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
 import { useSessionStore } from '~/modules/session/session-store';
 import type { SignInMethod } from '~/modules/session/session-types';
 import { nextMemberRoute, safeRedirect } from '../auth-redirect';
-import { signInFailure } from '../auth-errors';
 import { useCurrentConsent } from '../consent';
 import { usePendingAppeal } from './use-pending-appeal';
 import { usePendingRestore } from './use-pending-restore';
@@ -14,7 +14,7 @@ import { usePendingRestore } from './use-pending-restore';
  * One sign-in, whatever the method: sends the current consent (ACC-120: the
  * small print on the sign-in screen is the acceptance; the API ignores it for
  * an existing account), then routes on to consent, onboarding or the
- * requested page.
+ * requested page. `run` resolves the failure, `null` once signed in (ENG-302).
  */
 export function useMemberSignIn() {
   const { signIn } = useSession();
@@ -25,7 +25,7 @@ export function useMemberSignIn() {
   const pending = ref(false);
   const failure = ref<ApiFailure | null>(null);
 
-  async function run(method: Exclude<SignInMethod, 'restore'>, input: Record<string, unknown>): Promise<boolean> {
+  async function run(method: Exclude<SignInMethod, 'restore'>, input: Record<string, unknown>): Promise<ApiFailure | null> {
     pending.value = true;
     failure.value = null;
     track(AnalyticsEvent.SIGN_IN_STARTED, { method: method === 'emailOtp' ? 'email' : method === 'phoneOtp' ? 'phone' : method });
@@ -35,10 +35,11 @@ export function useMemberSignIn() {
       });
       await signIn(method, { ...input, consent: current });
     } catch (error) {
-      failure.value = isApiFailure(error) ? error : signInFailure(error);
+      const failed = fetchFailure(error);
+      failure.value = failed;
       // ACC-62 / WEB-30: a deleted account within its 30 days can be restored.
-      if (failure.value.code === 'ACCOUNT_PENDING_DELETION') {
-        const { restoreToken, purgeAt } = failure.value.extras;
+      if (failed.code === ErrorCode.ACCOUNT_PENDING_DELETION) {
+        const { restoreToken, purgeAt } = failed.extras;
         pendingRestore.value = {
           restoreToken: typeof restoreToken === 'string' ? restoreToken : null,
           purgeAt: typeof purgeAt === 'string' ? purgeAt : null,
@@ -47,10 +48,10 @@ export function useMemberSignIn() {
         await navigateTo(ROUTES.auth.restore);
       }
       // MOD-89: a banned or suspended member gets the appeal page instead of an inline error.
-      if (failure.value.code === 'ACCOUNT_BANNED' || failure.value.code === 'ACCOUNT_SUSPENDED') {
-        const { until, reasonCategory, appealStatus, appealToken } = failure.value.extras;
+      if (failed.code === ErrorCode.ACCOUNT_BANNED || failed.code === ErrorCode.ACCOUNT_SUSPENDED) {
+        const { until, reasonCategory, appealStatus, appealToken } = failed.extras;
         pendingAppeal.value = {
-          code: failure.value.code,
+          code: failed.code,
           until: typeof until === 'string' ? until : null,
           reasonCategory: typeof reasonCategory === 'string' ? reasonCategory : null,
           appealStatus: typeof appealStatus === 'string' ? appealStatus : 'UNAVAILABLE',
@@ -58,7 +59,7 @@ export function useMemberSignIn() {
         };
         await navigateTo(ROUTES.auth.appeal);
       }
-      return false;
+      return failed;
     } finally {
       pending.value = false;
     }
@@ -70,7 +71,7 @@ export function useMemberSignIn() {
       ),
       { replace: true },
     );
-    return true;
+    return null;
   }
 
   return { run, pending, failure };

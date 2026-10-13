@@ -1,4 +1,4 @@
-import { MESSAGE_LIMITS } from '@repo/core';
+import { ErrorCode, MESSAGE_LIMITS } from '@repo/core';
 import { getActiveClient, useMutation, useSubscription, type Client, type CombinedError } from 'villus';
 import {
   ConversationDocument,
@@ -18,7 +18,8 @@ import {
   type MessagesQuery,
   type TypingChangedSubscription,
 } from '~/graphql';
-import { operationFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
+import { reportError } from '~/modules/analytics/report-error';
+import { apiFailure, operationFailure, WebErrorCode, type ApiFailure } from '~/modules/graphql/graphql-errors';
 import { putWithProgress } from '~/modules/photos/put-with-progress';
 import {
   CHAT_PHOTO_TYPE,
@@ -53,8 +54,8 @@ interface LocalMessage {
   voice: Omit<VoiceNote, 'blob'> | null;
   createdAt: string;
   state: 'pending' | 'failed';
-  /** The failure code (`chat.errors.<CODE>`, ENG-96) of a failed send. */
-  errorCode: string | null;
+  /** Why a send failed (`chat.errors.<CODE>`, ENG-96). */
+  failure: ApiFailure | null;
   /** CHA-60: "Send anyway" after `CONFIRM_REQUIRED`. */
   confirmed: boolean;
 }
@@ -214,22 +215,23 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
     locals.value = locals.value.map((local) => (local.clientMessageId === clientMessageId ? { ...local, ...patch } : local));
   }
 
-  function fail(clientMessageId: string, code: string) {
-    patchLocal(clientMessageId, { state: 'failed', errorCode: code });
+  function fail(clientMessageId: string, failure: ApiFailure) {
+    patchLocal(clientMessageId, { state: 'failed', failure });
   }
 
   async function deliver(local: LocalMessage) {
-    patchLocal(local.clientMessageId, { state: 'pending', errorCode: null });
+    patchLocal(local.clientMessageId, { state: 'pending', failure: null });
     let uploadId = local.uploadId;
     if (local.kind === MessageKind.PHOTO && !uploadId) {
       const blob = local.blob!;
       const created = await uploadMutation.execute({ input: { contentType: CHAT_PHOTO_TYPE, sizeBytes: blob.size } });
       if (isClosed(created.error)) return close();
-      if (created.error || !created.data) return fail(local.clientMessageId, created.error ? operationFailure(created.error).code : 'UNKNOWN');
+      if (created.error || !created.data) return fail(local.clientMessageId, operationFailure(created.error));
       try {
         await putWithProgress(created.data.createChatPhotoUpload.uploadUrl, blob, CHAT_PHOTO_TYPE, () => {});
       } catch {
-        return fail(local.clientMessageId, 'NETWORK');
+        // The PUT did not get through (offline, aborted): the bubble offers a retry.
+        return fail(local.clientMessageId, apiFailure(WebErrorCode.NETWORK));
       }
       uploadId = created.data.createChatPhotoUpload.uploadId;
       patchLocal(local.clientMessageId, { uploadId });
@@ -239,11 +241,12 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
       const contentType = local.voice!.contentType;
       const created = await voiceUploadMutation.execute({ input: { contentType, sizeBytes: blob.size } });
       if (isClosed(created.error)) return close();
-      if (created.error || !created.data) return fail(local.clientMessageId, created.error ? operationFailure(created.error).code : 'UNKNOWN');
+      if (created.error || !created.data) return fail(local.clientMessageId, operationFailure(created.error));
       try {
         await putWithProgress(created.data.createChatVoiceUpload.uploadUrl, blob, contentType, () => {});
       } catch {
-        return fail(local.clientMessageId, 'NETWORK');
+        // The PUT did not get through (offline, aborted): the bubble offers a retry.
+        return fail(local.clientMessageId, apiFailure(WebErrorCode.NETWORK));
       }
       uploadId = created.data.createChatVoiceUpload.uploadId;
       patchLocal(local.clientMessageId, { uploadId });
@@ -256,13 +259,13 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
       },
     });
     if (isClosed(error)) return close();
-    if (error && operationFailure(error).code === 'CONFIRM_REQUIRED' && local.text) {
+    if (error && operationFailure(error).code === ErrorCode.CONFIRM_REQUIRED && local.text) {
       // CHA-61: nothing was sent; the bubble goes and the dialog decides.
       dropLocals((item) => item.clientMessageId === local.clientMessageId);
       confirming.value = { clientMessageId: local.clientMessageId, text: local.text };
       return;
     }
-    if (error || !data) return fail(local.clientMessageId, error ? operationFailure(error).code : 'UNKNOWN');
+    if (error || !data) return fail(local.clientMessageId, operationFailure(error));
     upsert([data.sendMessage.message]);
     inbox.applyMessage(data.sendMessage.message);
   }
@@ -299,7 +302,7 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
       clientMessageId: confirm?.clientMessageId ?? newClientMessageId(),
       createdAt: new Date().toISOString(),
       state: 'pending',
-      errorCode: null,
+      failure: null,
       uploadId: null,
       confirmed: !!confirm,
     };
@@ -316,14 +319,16 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
     return true;
   }
 
-  /** Resolves to a failure code when the file is refused before anything is sent. */
-  async function sendPhoto(file: File): Promise<string | null> {
+  /** Resolves to a failure when the file is refused before anything is sent. */
+  async function sendPhoto(file: File): Promise<ApiFailure | null> {
     if (status.value !== 'ready') return null;
     let blob: Blob;
     try {
       blob = await resizeChatPhoto(file);
     } catch (error) {
-      return error instanceof ChatPhotoError ? error.code : 'PHOTO_UNSUPPORTED';
+      if (error instanceof ChatPhotoError) return apiFailure(error.code);
+      reportError(error, 'chat.resizePhoto');
+      return apiFailure(ErrorCode.PHOTO_UNSUPPORTED);
     }
     enqueue({ kind: MessageKind.PHOTO, blob, previewUrl: URL.createObjectURL(blob) });
     return null;
@@ -344,17 +349,17 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
     enqueue({ kind: MessageKind.VOICE, blob, previewUrl: URL.createObjectURL(blob), voice });
   }
 
-  /** CHA-90: resolves to a failure code when it did not work. */
-  async function unsend(messageId: string): Promise<string | null> {
+  /** CHA-90: resolves to a failure when it did not work; anything but `UNSEND_EXPIRED` or a lost connection reads as `UNSEND_FAILED`. */
+  async function unsend(messageId: string): Promise<ApiFailure | null> {
     const { data, error } = await unsendMutation.execute({ input: { messageId } });
     if (error) {
-      const code = operationFailure(error).code;
-      if (code === 'UNSEND_EXPIRED') return code;
+      const failure = operationFailure(error);
+      if (failure.code === ErrorCode.UNSEND_EXPIRED || failure.code === WebErrorCode.NETWORK) return failure;
       // NOT_FOUND may mean the conversation is gone (CHA-29): check, and close if so.
-      if (CLOSED_CODES.includes(code)) void loadConversation();
-      return 'UNSEND_FAILED';
+      if (CLOSED_CODES.includes(failure.code)) void loadConversation();
+      return apiFailure(WebErrorCode.UNSEND_FAILED);
     }
-    if (!data) return 'UNSEND_FAILED';
+    if (!data) return apiFailure(WebErrorCode.UNSEND_FAILED);
     upsert([data.unsendMessage.message]);
     inbox.applyUnsent(data.unsendMessage.message);
     return null;
@@ -528,7 +533,7 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
           ? MessageStatus.READ
           : (message.status ?? null),
       local: null,
-      errorCode: null,
+      failure: null,
     }));
     const pending = locals.value.map<ChatBubble>((local) => ({
       key: local.clientMessageId,
@@ -548,7 +553,7 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
       createdAt: local.createdAt,
       status: MessageStatus.SENDING,
       local: local.state,
-      errorCode: local.errorCode,
+      failure: local.failure,
     }));
     return [...server, ...pending];
   });

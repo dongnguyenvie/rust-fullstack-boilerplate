@@ -18,6 +18,7 @@ export function getDeviceId(): string {
     localStorage.setItem(DEVICE_ID_KEY, id);
     return id;
   } catch {
+    // Storage blocked (private mode): one id for this page's lifetime.
     volatileDeviceId ??= crypto.randomUUID();
     return volatileDeviceId;
   }

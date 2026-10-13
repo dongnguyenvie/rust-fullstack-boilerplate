@@ -22,6 +22,7 @@ export function useMetricsFormat() {
     try {
       return new Intl.NumberFormat(locale.value, { style: 'currency', currency, maximumFractionDigits: 2 }).format(value);
     } catch {
+      // An ISO code Intl does not know: the plain number and the code.
       return `${integer.value.format(value)} ${currency}`;
     }
   };

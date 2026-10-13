@@ -5,7 +5,8 @@ import {
   SubscriptionTier,
   type AdminPromoCodeFieldsFragment,
 } from '~/graphql';
-import { adminRequest, type AdminOperationError } from '~/modules/admin/admin-client';
+import { adminRequest } from '~/modules/admin/admin-client';
+import type { ApiFailure } from '~/modules/graphql/graphql-errors';
 
 export type AdminPromoCodeRow = AdminPromoCodeFieldsFragment;
 
@@ -32,17 +33,17 @@ export function useAdminPromoCodes() {
   const loading = ref(false);
   const saving = ref(false);
   const pending = ref<string | null>(null);
-  const error = ref<AdminOperationError | null>(null);
+  const failure = ref<ApiFailure | null>(null);
 
   async function reload() {
     loading.value = true;
     const result = await adminRequest(AdminPromoCodesDocument);
     loading.value = false;
-    error.value = result.error;
+    failure.value = result.failure;
     rows.value = result.data?.adminPromoCodes.promoCodes ?? [];
   }
 
-  async function create(form: PromoCodeForm): Promise<boolean> {
+  async function create(form: PromoCodeForm): Promise<ApiFailure | null> {
     saving.value = true;
     const max = Number.parseInt(form.maxRedemptions, 10);
     const result = await adminRequest(AdminCreatePromoCodeDocument, {
@@ -57,19 +58,19 @@ export function useAdminPromoCodes() {
       },
     });
     saving.value = false;
-    error.value = result.error;
-    if (result.error) return false;
+    failure.value = result.failure;
+    if (result.failure) return result.failure;
     rows.value = [result.data.adminCreatePromoCode.promoCode, ...rows.value];
-    return true;
+    return null;
   }
 
   async function setActive(row: AdminPromoCodeRow, active: boolean) {
     pending.value = row.id;
     const result = await adminRequest(AdminSetPromoCodeActiveDocument, { input: { id: row.id, active } });
     pending.value = null;
-    error.value = result.error;
+    failure.value = result.failure;
     if (result.data) rows.value = rows.value.map((r) => (r.id === row.id ? result.data.adminSetPromoCodeActive.promoCode : r));
   }
 
-  return { rows, loading, saving, pending, error, reload, create, setActive };
+  return { rows, loading, saving, pending, failure, reload, create, setActive };
 }

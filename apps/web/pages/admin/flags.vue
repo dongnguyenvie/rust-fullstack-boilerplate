@@ -27,7 +27,7 @@ useHead({ title: () => t('admin.queues.flags.title') });
 
 const ALL = 'all';
 const TYPES = Object.values(UserFlagType);
-const { type, rows, loading, busy, error, pages, reload, goTo, dismiss } = useFlagQueue(parseEnum(route.query.type, UserFlagType));
+const { type, rows, loading, busy, failure, pages, reload, goTo, dismiss } = useFlagQueue(parseEnum(route.query.type, UserFlagType));
 
 const typeTab = computed({
   get: () => type.value ?? ALL,
@@ -61,10 +61,10 @@ async function confirmDismiss() {
   const flag = confirming.value;
   if (!flag) return;
   saving.value = true;
-  const result = await dismiss(flag.id);
+  const dismissFailure = await dismiss(flag.id);
   saving.value = false;
   confirming.value = null;
-  if (result.error) pushAlert(errorMessage(result.error) ?? '', { status: 'error' });
+  if (dismissFailure) pushAlert(errorMessage(dismissFailure) ?? '', { status: 'error' });
   else pushAlert(t('admin.queues.flags.dismissed'), { status: 'success' });
 }
 </script>
@@ -81,7 +81,7 @@ async function confirmDismiss() {
     </Tabs>
 
     <SharedSpinner v-if="loading" pane />
-    <SharedLoadError v-else-if="error" :message="errorMessage(error) ?? undefined" @retry="reload" />
+    <SharedLoadError v-else-if="failure" :message="errorMessage(failure) ?? undefined" @retry="reload" />
     <SharedEmptyState v-else-if="!rows.length" :icon="ShieldAlert" :title="$t('admin.queues.flags.empty')" />
 
     <Card v-else class="py-0" :class="busy ? 'opacity-60' : ''">

@@ -5,8 +5,9 @@ import {
   type AdminAppealQueueQuery,
   type AppealDecision,
 } from '~/graphql';
-import { adminRequest, type AdminOperationError, type AdminResult } from '~/modules/admin/admin-client';
+import { adminRequest } from '~/modules/admin/admin-client';
 import { useCursorPages } from '~/modules/admin/composables/use-cursor-pages';
+import type { ApiFailure } from '~/modules/graphql/graphql-errors';
 
 export type AppealQueueRow = AdminAppealQueueQuery['adminAppealQueue']['data'][number];
 
@@ -18,7 +19,7 @@ export function useAppealQueue() {
   const rows = ref<AppealQueueRow[]>([]);
   const loading = ref(true);
   const busy = ref(false);
-  const error = ref<AdminOperationError | null>(null);
+  const failure = ref<ApiFailure | null>(null);
   const pages = useCursorPages();
 
   async function load() {
@@ -28,8 +29,8 @@ export function useAppealQueue() {
     });
     busy.value = false;
     loading.value = false;
-    error.value = result.error;
-    if (result.error) {
+    failure.value = result.failure;
+    if (result.failure) {
       rows.value = [];
       return;
     }
@@ -47,13 +48,13 @@ export function useAppealQueue() {
     return load();
   }
 
-  async function decide(id: string, decision: AppealDecision, note: string): Promise<AdminResult<unknown>> {
+  async function decide(id: string, decision: AppealDecision, note: string): Promise<ApiFailure | null> {
     const result = await adminRequest(AdminDecideBanAppealDocument, { input: { appealId: id, decision, note } });
-    if (!result.error) rows.value = rows.value.filter((row) => row.id !== id);
-    return result;
+    if (!result.failure) rows.value = rows.value.filter((row) => row.id !== id);
+    return result.failure;
   }
 
   watch(status, () => void reload());
 
-  return { status, rows, loading, busy, error, pages, reload, goTo, decide };
+  return { status, rows, loading, busy, failure, pages, reload, goTo, decide };
 }

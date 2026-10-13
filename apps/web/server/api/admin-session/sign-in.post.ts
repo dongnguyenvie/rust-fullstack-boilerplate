@@ -1,7 +1,8 @@
-import { createError, defineEventHandler, readBody } from 'h3';
+import { defineEventHandler, readBody } from 'h3';
 import { AdminSessionSignInDocument } from '~/graphql';
+import { WebErrorCode } from '~/modules/graphql/graphql-errors';
 import type { AdminSignInBody, AdminSignInChallenge } from '~/modules/admin/session/admin-session-types';
-import { callApi } from '~/modules/session/server/session-api';
+import { callApi, routeError } from '~/modules/session/server/session-api';
 
 /**
  * POST /api/admin-session/sign-in — the password step (ACC-81). Answers the
@@ -11,7 +12,7 @@ import { callApi } from '~/modules/session/server/session-api';
 export default defineEventHandler(async (event): Promise<AdminSignInChallenge> => {
   const body = await readBody<Partial<AdminSignInBody> | undefined>(event);
   if (typeof body?.email !== 'string' || typeof body.password !== 'string') {
-    throw createError({ statusCode: 400, statusMessage: 'Invalid sign-in request' });
+    throw routeError(400, WebErrorCode.INVALID_REQUEST);
   }
 
   const result = await callApi(

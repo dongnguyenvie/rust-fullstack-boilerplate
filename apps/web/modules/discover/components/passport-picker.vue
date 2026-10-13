@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ErrorCode } from '@repo/core';
 import { useDebounceFn } from '@vueuse/core';
 import { Clock, LocateFixed, MapPin, Plane, Search } from 'lucide-vue-next';
 import { getActiveClient, useMutation, useQuery, type Client } from 'villus';
@@ -39,7 +40,7 @@ const text = ref('');
 const places = ref<PlaceFieldsFragment[]>([]);
 const searching = ref(false);
 const picked = ref<PlaceFieldsFragment | null>(null);
-const error = ref<ApiFailure | null>(null);
+const failure = ref<ApiFailure | null>(null);
 const errorMessage = useErrorMessage('discover.passport');
 
 const typed = computed(() => text.value.trim().length >= QUERY_MIN);
@@ -72,24 +73,24 @@ function onChip() {
   if (p && !p.canUsePassport && !p.active) return void (upsellOpen.value = true);
   text.value = '';
   picked.value = null;
-  error.value = null;
+  failure.value = null;
   open.value = true;
 }
 
 async function apply(placeId: string | null) {
-  error.value = null;
+  failure.value = null;
   const result = placeId
     ? await setMutation.execute({ input: { placeId } })
     : await clearMutation.execute({});
   picked.value = null;
   if (result.error) {
-    const failure = operationFailure(result.error);
-    if (failure.code === 'ENTITLEMENT_REQUIRED') {
+    const refused = operationFailure(result.error);
+    if (refused.code === ErrorCode.ENTITLEMENT_REQUIRED) {
       open.value = false;
       upsellOpen.value = true;
       return;
     }
-    error.value = failure;
+    failure.value = refused;
     return;
   }
   const data = result.data as {
@@ -162,7 +163,7 @@ async function apply(placeId: string | null) {
             </span>
           </button>
 
-          <SharedFormError v-if="error" :message="errorMessage(error)" />
+          <SharedFormError v-if="failure" :message="errorMessage(failure)" />
 
           <div class="min-h-24 overflow-y-auto">
             <p v-if="!typed && rows.length" class="pb-1 text-xs font-semibold text-muted-foreground uppercase">

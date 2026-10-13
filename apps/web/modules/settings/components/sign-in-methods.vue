@@ -2,11 +2,8 @@
 import { Apple, Mail, Phone } from 'lucide-vue-next';
 import { useMutation } from 'villus';
 import { AuthProvider, FacebookTokenKind, LinkAppleIdentityDocument, LinkFacebookIdentityDocument, LinkGoogleIdentityDocument } from '~/graphql';
-import { isAppleCancel, signInWithAppleJs } from '~/modules/auth/apple-sign-in';
-import { useConfiguredProviders } from '~/modules/auth/composables/use-configured-providers';
-import { isFacebookCancel, loadFacebookSdk, loginWithFacebookJs } from '~/modules/auth/facebook-login';
-import { renderGoogleButton } from '~/modules/auth/google-identity';
-import { operationFailure } from '~/modules/graphql/graphql-errors';
+import { useSocialProviders } from '~/modules/auth/composables/use-social-providers';
+import { operationFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
 import { useErrorMessage } from '~/modules/graphql/use-error-message';
 import type { AccountSettingsState } from '../composables/use-account-settings';
 
@@ -18,30 +15,27 @@ import type { AccountSettingsState } from '../composables/use-account-settings';
 const props = defineProps<{ state: AccountSettingsState }>();
 const emit = defineEmits<{ addEmail: []; addPhone: [] }>();
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
 const settingsError = useErrorMessage('settings');
-const { googleClientId, facebookAppId, appleServicesId, appleRedirectUri } = useConfiguredProviders();
+const providers = useSocialProviders();
+const { googleClientId, facebookAppId, appleServicesId, facebookReady } = providers;
 
 const identities = computed(() => props.state.account.value?.myIdentities.identities ?? []);
 const linked = (provider: AuthProvider) => identities.value.find((identity) => identity.provider === provider);
-const linkError = ref<string | null>(null);
-const message = computed(() => {
-  const code = linkError.value ?? props.state.errorCode.value;
-  return settingsError(code);
-});
+const linkFailure = ref<ApiFailure | null>(null);
+const message = computed(() => settingsError(linkFailure.value ?? props.state.failure.value));
 
 const linkGoogle = useMutation(LinkGoogleIdentityDocument);
 const linkApple = useMutation(LinkAppleIdentityDocument);
 const linkFacebook = useMutation(LinkFacebookIdentityDocument);
-const facebookReady = ref(false);
 
-onMounted(() => {
-  if (facebookAppId) loadFacebookSdk(facebookAppId).then(() => (facebookReady.value = true), () => undefined);
+onMounted(async () => {
+  linkFailure.value = await providers.loadFacebook();
 });
 const googleContainer = ref<HTMLElement | null>(null);
 
 async function afterLink(error: Parameters<typeof operationFailure>[0] | null) {
-  linkError.value = error ? operationFailure(error).code : null;
+  linkFailure.value = error ? operationFailure(error) : null;
   if (!error) await props.state.load();
 }
 
@@ -49,40 +43,28 @@ watch(
   [googleContainer, () => !!linked(AuthProvider.GOOGLE)],
   async ([container, isLinked]) => {
     if (!container || isLinked || !googleClientId) return;
-    try {
-      await renderGoogleButton(container, {
-        clientId: googleClientId,
-        locale: locale.value,
-        onIdToken: async (idToken) => afterLink((await linkGoogle.execute({ input: { idToken } })).error),
-      });
-    } catch {
-      linkError.value = 'PROVIDER_UNAVAILABLE';
-    }
+    linkFailure.value = await providers.mountGoogle(container, async (idToken) =>
+      afterLink((await linkGoogle.execute({ input: { idToken } })).error),
+    );
   },
   { flush: 'post' },
 );
 
 async function startApple() {
-  linkError.value = null;
-  try {
-    const { identityToken, rawNonce, authorizationCode } = await signInWithAppleJs({
-      servicesId: appleServicesId,
-      redirectUri: appleRedirectUri,
-    });
-    await afterLink((await linkApple.execute({ input: { identityToken, rawNonce, authorizationCode } })).error);
-  } catch (error) {
-    if (!isAppleCancel(error)) linkError.value = 'PROVIDER_UNAVAILABLE';
-  }
+  linkFailure.value = null;
+  const apple = await providers.appleToken();
+  linkFailure.value = apple.failure;
+  if (!apple.data) return;
+  const { identityToken, rawNonce, authorizationCode } = apple.data;
+  await afterLink((await linkApple.execute({ input: { identityToken, rawNonce, authorizationCode } })).error);
 }
 
 async function startFacebook() {
-  linkError.value = null;
-  try {
-    const token = await loginWithFacebookJs();
-    await afterLink((await linkFacebook.execute({ input: { token, kind: FacebookTokenKind.ACCESS_TOKEN } })).error);
-  } catch (error) {
-    if (!isFacebookCancel(error)) linkError.value = 'PROVIDER_UNAVAILABLE';
-  }
+  linkFailure.value = null;
+  const facebook = await providers.facebookToken();
+  linkFailure.value = facebook.failure;
+  if (!facebook.data) return;
+  await afterLink((await linkFacebook.execute({ input: { token: facebook.data, kind: FacebookTokenKind.ACCESS_TOKEN } })).error);
 }
 
 function label(provider: AuthProvider) {

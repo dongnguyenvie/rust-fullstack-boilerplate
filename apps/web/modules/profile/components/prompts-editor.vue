@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-vue-next';
 import { PROMPT_LIMITS, promptText } from '@repo/core';
-import type { FieldError } from '../composables/use-profile-editor';
+import type { ApiFailure } from '~/modules/graphql/graphql-errors';
 import { charCount, type ProfileErrorKey, type PromptAnswer } from '../profile-form';
 
 /**
@@ -9,7 +9,7 @@ import { charCount, type ProfileErrorKey, type PromptAnswer } from '../profile-f
  * locale, the answer with a `n / 150` counter and the contact-info warning; rows
  * can be removed and moved. Saved with the rest of the form.
  */
-const props = defineProps<{ errors: Partial<Record<ProfileErrorKey, FieldError>> }>();
+const props = defineProps<{ errors: Partial<Record<ProfileErrorKey, ApiFailure>> }>();
 const prompts = defineModel<PromptAnswer[]>({ required: true });
 
 const { locale } = useI18n();
@@ -19,7 +19,7 @@ const usedKeys = computed(() => prompts.value.map((prompt) => prompt.key));
 const canAdd = computed(() => prompts.value.length < PROMPT_LIMITS.answersMax);
 
 /** Local checks (length, contact info while typing) and API refusals for one row. */
-function errorAt(index: number): FieldError | undefined {
+function errorAt(index: number): ApiFailure | undefined {
   return props.errors[`prompts.${index}`];
 }
 
@@ -99,7 +99,7 @@ function move(index: number, delta: number) {
         :aria-describedby="`profile-prompt-${index}-error`"
       />
       <div class="flex items-start justify-between gap-3">
-        <ProfileFieldError :id="`profile-prompt-${index}-error`" :error="errorAt(index)" />
+        <ProfileFieldError :id="`profile-prompt-${index}-error`" :failure="errorAt(index)" />
         <span
           class="ml-auto shrink-0 text-xs"
           :class="charCount(prompt.answer) > PROMPT_LIMITS.answerMax ? 'text-destructive' : 'text-muted-foreground'"
@@ -110,7 +110,7 @@ function move(index: number, delta: number) {
       </div>
     </div>
 
-    <ProfileFieldError :error="errors.prompts" />
+    <ProfileFieldError :failure="errors.prompts" />
 
     <Button v-if="canAdd" type="button" variant="outline" class="self-start rounded-full" @click="pickerOpen = true">
       <Plus class="size-4" />

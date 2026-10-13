@@ -21,7 +21,7 @@ const dragFrom = ref<number | null>(null);
 const photos = computed(() => props.state.photos.value);
 const uploads = computed(() => props.state.uploads.value);
 const emptySlots = computed(() => Math.max(0, PHOTO_LIMITS.max - photos.value.length - uploads.value.length));
-const errorMessage = computed(() => photoError(props.state.lastError.value));
+const errorMessage = computed(() => photoError(props.state.failure.value));
 
 function pickFiles() {
   fileInput.value?.click();
@@ -136,7 +136,7 @@ function onTileKey(index: number, event: KeyboardEvent) {
         class="relative aspect-[3/4] overflow-hidden rounded-xl bg-muted"
       >
         <img :src="upload.previewUrl" alt="" class="size-full object-cover opacity-60" />
-        <div v-if="!upload.errorCode" class="absolute inset-0 flex flex-col items-center justify-center gap-1">
+        <div v-if="!upload.failure" class="absolute inset-0 flex flex-col items-center justify-center gap-1">
           <SharedSpinner size="lg" class="text-primary" />
           <span class="text-xs font-semibold">{{ Math.round(upload.progress * 100) }}%</span>
           <div class="absolute inset-x-2 bottom-2 h-1 overflow-hidden rounded-full bg-background/70">
@@ -144,7 +144,7 @@ function onTileKey(index: number, event: KeyboardEvent) {
           </div>
         </div>
         <div v-else class="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-destructive/70 p-2 text-center">
-          <span class="text-xs font-semibold text-white">{{ photoError(upload.errorCode) }}</span>
+          <span class="text-xs font-semibold text-white">{{ photoError(upload.failure) }}</span>
           <button type="button" class="text-xs text-white underline" @click="state.dismissUpload(upload.key)">
             {{ $t('common.dismiss') }}
           </button>

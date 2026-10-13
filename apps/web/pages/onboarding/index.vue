@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ErrorCode } from '@repo/core';
 import { ChevronLeft } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
 import { OnboardingStep } from '~/graphql';
@@ -30,7 +31,7 @@ const STEP_KEYS = {
 const stepKey = computed(() => STEP_KEYS[state.step.value]);
 const loaded = ref(false);
 /** PRO-4 / P1.2: an under-18 birthday deletes the account; the API has already revoked the session. */
-const underage = computed(() => state.failure.value?.code === 'UNDERAGE');
+const underage = computed(() => state.failure.value?.code === ErrorCode.UNDERAGE);
 const progress = computed(() => Math.round(((state.index.value + 1) / ONBOARDING_STEPS.length) * 100));
 
 useHead({ title: () => t('onboarding.title') });
@@ -61,7 +62,7 @@ watch(
   () => state.failure.value,
   (failure) => {
     // completeOnboarding refuses until the current Terms / Privacy are accepted (ACC-27).
-    if (failure?.code === 'ONBOARDING_INCOMPLETE' && failure.extras.consentRequired) {
+    if (failure?.code === ErrorCode.ONBOARDING_INCOMPLETE && failure.extras.consentRequired) {
       void navigateTo({ path: ROUTES.auth.consent, query: route.query }, { replace: true });
     }
   },

@@ -1,5 +1,7 @@
+import { ErrorCode } from '@repo/core';
 import { AdminClaimQueueItemDocument, AdminReleaseQueueItemDocument, type QueueClaimFieldsFragment, type QueueItemType } from '~/graphql';
-import { adminRequest, type AdminOperationError } from '~/modules/admin/admin-client';
+import { adminRequest } from '~/modules/admin/admin-client';
+import type { ApiFailure } from '~/modules/graphql/graphql-errors';
 
 /** Re-claim well inside the 30-minute lock (MOD-12a) while the tab is visible; an idle tab lets it lapse. */
 const REFRESH_MS = 10 * 60 * 1000;
@@ -12,7 +14,7 @@ const REFRESH_MS = 10 * 60 * 1000;
 export function useQueueClaim(type: QueueItemType, id: MaybeRefOrGetter<string | null>) {
   const claim = ref<QueueClaimFieldsFragment | null>(null);
   const heldBy = ref<QueueClaimFieldsFragment | null>(null);
-  const error = ref<AdminOperationError | null>(null);
+  const failure = ref<ApiFailure | null>(null);
   let timer: ReturnType<typeof setInterval> | null = null;
 
   async function take() {
@@ -20,15 +22,15 @@ export function useQueueClaim(type: QueueItemType, id: MaybeRefOrGetter<string |
     if (!itemId) return;
     const result = await adminRequest(AdminClaimQueueItemDocument, { input: { type, id: itemId } });
     if (itemId !== toValue(id)) return;
-    if (result.error) {
+    if (result.failure) {
       claim.value = null;
-      heldBy.value = result.error.code === 'CLAIMED' ? ((result.error.extras.claim as QueueClaimFieldsFragment | null) ?? null) : null;
-      error.value = result.error.code === 'CLAIMED' ? null : result.error;
+      heldBy.value = result.failure.code === ErrorCode.CLAIMED ? ((result.failure.extras.claim as QueueClaimFieldsFragment | null) ?? null) : null;
+      failure.value = result.failure.code === ErrorCode.CLAIMED ? null : result.failure;
       return;
     }
     claim.value = result.data.adminClaimQueueItem.claim;
     heldBy.value = null;
-    error.value = null;
+    failure.value = null;
   }
 
   function release(itemId: string | null) {
@@ -69,5 +71,5 @@ export function useQueueClaim(type: QueueItemType, id: MaybeRefOrGetter<string |
     claim.value = null;
   }
 
-  return { claim, heldBy, error, take, forget };
+  return { claim, heldBy, failure, take, forget };
 }

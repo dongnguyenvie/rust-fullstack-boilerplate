@@ -1,14 +1,14 @@
 <script setup lang="ts">
+import { ErrorCode } from '@repo/core';
 import { ROUTES } from '~/config/routes';
-import type { AdminOperationError } from '~/modules/admin/admin-client';
 import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
 import {
-  adminSessionErrorCode,
   adminSignIn,
   adminTotpSetup,
   adminVerifyTotp,
 } from '~/modules/admin/session/admin-session';
 import type { AdminTotpSetup } from '~/modules/admin/session/admin-session-types';
+import { fetchFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
 
 /**
  * Admin sign-in (ACC-81, ACC-82): email + password, then an authenticator or
@@ -35,7 +35,7 @@ const challengeId = ref<string | null>(null);
 const setup = ref<AdminTotpSetup | null>(null);
 const recoveryCodes = ref<string[]>([]);
 const busy = ref(false);
-const error = ref<AdminOperationError | null>(null);
+const failure = ref<ApiFailure | null>(null);
 
 const subtitle = computed(() => t(`admin.signIn.steps.${step.value}`));
 
@@ -49,23 +49,23 @@ function destination(): string {
 
 async function run(task: () => Promise<void>) {
   busy.value = true;
-  error.value = null;
+  failure.value = null;
   try {
     await task();
-  } catch (failure) {
-    error.value = adminSessionErrorCode(failure);
+  } catch (error) {
+    failure.value = fetchFailure(error);
     // The 5-minute challenge is gone: start over from the password.
-    if (error.value.code === 'CHALLENGE_EXPIRED') restart(false);
+    if (failure.value.code === ErrorCode.CHALLENGE_EXPIRED) restart(false);
   } finally {
     busy.value = false;
   }
 }
 
-function restart(clearError = true) {
+function restart(clearFailure = true) {
   step.value = 'credentials';
   challengeId.value = null;
   setup.value = null;
-  if (clearError) error.value = null;
+  if (clearFailure) failure.value = null;
 }
 
 const submitCredentials = (email: string, password: string) =>
@@ -109,14 +109,14 @@ const finish = () => router.replace(destination());
         <AdminSignInCredentialsStep
           v-if="step === 'credentials'"
           :busy="busy"
-          :error="errorMessage(error)"
+          :error="errorMessage(failure)"
           @submit="submitCredentials"
         />
         <AdminSignInCodeForm
           v-else-if="step === 'totp'"
           allow-recovery
           :busy="busy"
-          :error="errorMessage(error)"
+          :error="errorMessage(failure)"
           :submit-label="$t('admin.signIn.verify')"
           @submit="submitCode"
           @back="restart()"
@@ -125,7 +125,7 @@ const finish = () => router.replace(destination());
           v-else-if="step === 'enrol' && setup"
           :setup="setup"
           :busy="busy"
-          :error="errorMessage(error)"
+          :error="errorMessage(failure)"
           @submit="submitCode"
           @back="restart()"
         />

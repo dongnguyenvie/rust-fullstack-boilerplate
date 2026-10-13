@@ -20,7 +20,7 @@ const { formatDate, formatDateTime, formatEnum, formatLanguage } = useAdminForma
 const actionLabel = useAuditActionLabel();
 
 const id = computed(() => String(route.params.id));
-const { user, loading, error, reload } = useAdminUser(id);
+const { user, loading, failure, reload } = useAdminUser(id);
 
 useHead({ title: () => user.value?.profile.firstName ?? t('admin.detail.title') });
 
@@ -58,8 +58,8 @@ function reasonLabels(reasons: string[]) {
     </NuxtLink>
 
     <SharedSpinner v-if="loading" pane />
-    <Alert v-else-if="error && !user" variant="destructive">
-      <AlertDescription>{{ errorMessage(error) }}</AlertDescription>
+    <Alert v-else-if="failure && !user" variant="destructive">
+      <AlertDescription>{{ errorMessage(failure) }}</AlertDescription>
     </Alert>
 
     <template v-else-if="user">

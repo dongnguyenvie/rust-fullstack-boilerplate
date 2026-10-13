@@ -115,11 +115,13 @@ async function connect(join: CallJoin, retried = false) {
     });
   try {
     await next.connect(join.url, join.token);
-  } catch {
+  } catch (error) {
     if (room !== next || disposed) return;
     room = null;
+    // CHA-105: most often a token that expired before the join; a fresh one gets one more try.
     const fresh = retried ? null : await calls.rejoin();
     if (fresh && !disposed && !notice.value) return connect(fresh, true);
+    reportError(error, 'calls.connect');
     if (!disposed) void calls.end('ended');
     return;
   }
@@ -196,6 +198,7 @@ async function detectBlur() {
     const processors = await import('@livekit/track-processors');
     blurSupported.value = processors.supportsBackgroundProcessors();
   } catch {
+    // The processor bundle does not load in this browser: blur is simply not offered.
     blurSupported.value = false;
   }
 }

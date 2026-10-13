@@ -29,7 +29,7 @@ async function loadAll() {
 }
 onMounted(loadAll);
 
-const failed = computed(() => discovery.loadFailed.value || account.loadFailed.value);
+const failed = computed(() => !!discovery.loadFailure.value || !!account.loadFailure.value);
 const hasEmailIdentity = computed(() => !!account.account.value?.myIdentities.identities.some((i) => i.provider === 'EMAIL'));
 
 async function onEmailChanged() {
@@ -50,9 +50,9 @@ async function signOutHere() {
 
 async function signOutEverywhere() {
   signingOut.value = true;
-  const ok = await account.signOutEverywhere();
+  const failure = await account.signOutEverywhere();
   signingOut.value = false;
-  if (!ok) return;
+  if (failure) return;
   signOutEverywhereOpen.value = false;
   await navigateTo(ROUTES.auth.signIn, { replace: true });
 }

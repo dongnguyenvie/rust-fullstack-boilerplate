@@ -5,46 +5,47 @@ import {
   type DiscoverySettingsFieldsFragment,
   type UpdateDiscoverySettingsInput,
 } from '~/graphql';
-import { operationFailure } from '~/modules/graphql/graphql-errors';
+import { apiFailure, operationFailure, WebErrorCode, type ApiFailure } from '~/modules/graphql/graphql-errors';
 
 /**
  * Discovery settings (PRO-50..56). Each control saves on its own when the
- * member lets go of it; a refusal rolls the control back and keeps the code
+ * member lets go of it; a refusal rolls the control back and keeps the failure
  * for the page to show. Changes apply to the next deck request (PRO-54).
  */
 export function useDiscoverySettings() {
   const settings = ref<DiscoverySettingsFieldsFragment | null>(null);
-  const errorCode = ref<string | null>(null);
-  const loadFailed = ref(false);
+  const failure = ref<ApiFailure | null>(null);
+  const loadFailure = ref<ApiFailure | null>(null);
 
   const query = useQuery({ query: MyDiscoverySettingsDocument, fetchOnMount: false });
   const update = useMutation(UpdateDiscoverySettingsDocument);
 
-  async function load(): Promise<boolean> {
-    loadFailed.value = false;
+  async function load(): Promise<ApiFailure | null> {
+    loadFailure.value = null;
     const { data, error } = await query.execute({ cachePolicy: 'network-only' });
     if (error || !data) {
-      loadFailed.value = true;
-      return false;
+      loadFailure.value = operationFailure(error);
+      return loadFailure.value;
     }
     settings.value = data.myDiscoverySettings.settings;
-    return true;
+    return null;
   }
 
-  async function save(input: UpdateDiscoverySettingsInput): Promise<boolean> {
+  async function save(input: UpdateDiscoverySettingsInput): Promise<ApiFailure | null> {
     const previous = settings.value;
-    if (!previous) return false;
-    errorCode.value = null;
+    // Nothing to save onto before the first load.
+    if (!previous) return apiFailure(WebErrorCode.UNKNOWN);
+    failure.value = null;
     settings.value = { ...previous, ...(input as Partial<DiscoverySettingsFieldsFragment>) };
     const { data, error } = await update.execute({ input });
     if (error || !data) {
       settings.value = previous;
-      errorCode.value = operationFailure(error!).code;
-      return false;
+      failure.value = operationFailure(error);
+      return failure.value;
     }
     settings.value = data.updateDiscoverySettings.settings;
-    return true;
+    return null;
   }
 
-  return { settings, errorCode, loadFailed, loading: query.isFetching, saving: update.isFetching, load, save };
+  return { settings, failure, loadFailure, loading: query.isFetching, saving: update.isFetching, load, save };
 }

@@ -18,14 +18,14 @@ const status = computed(() => {
   return row.status;
 });
 const canRequest = computed(() => status.value !== DataExportStatus.PENDING);
-const errorMessage = computed(() => settingsError(state.errorCode.value));
+const errorMessage = computed(() => settingsError(state.failure.value));
 </script>
 
 <template>
   <div class="flex flex-col gap-4">
     <p class="text-sm text-muted-foreground">{{ $t('settings.dataExport.hint') }}</p>
 
-    <SharedLoadError v-if="state.loadFailed.value" @retry="state.load" />
+    <SharedLoadError v-if="state.loadFailure.value" @retry="state.load" />
     <Skeleton v-else-if="!state.loaded.value" class="h-16 w-full" />
 
     <template v-else>

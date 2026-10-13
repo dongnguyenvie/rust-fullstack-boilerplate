@@ -5,8 +5,9 @@ import {
   type SupportCategory,
   type SupportRequestFieldsFragment,
 } from '~/graphql';
-import { adminRequest, type AdminOperationError } from '~/modules/admin/admin-client';
+import { adminRequest } from '~/modules/admin/admin-client';
 import { useCursorPages } from '~/modules/admin/composables/use-cursor-pages';
+import type { ActionResult, ApiFailure } from '~/modules/graphql/graphql-errors';
 
 export type SupportRequestRow = SupportRequestFieldsFragment;
 
@@ -25,7 +26,7 @@ export function useSupportRequests() {
   const loading = ref(true);
   const busy = ref(false);
   const closing = ref(false);
-  const error = ref<AdminOperationError | null>(null);
+  const failure = ref<ApiFailure | null>(null);
   const pages = useCursorPages();
 
   async function load() {
@@ -35,8 +36,8 @@ export function useSupportRequests() {
     });
     busy.value = false;
     loading.value = false;
-    error.value = result.error;
-    if (result.error) {
+    failure.value = result.failure;
+    if (result.failure) {
       rows.value = [];
       return;
     }
@@ -56,17 +57,17 @@ export function useSupportRequests() {
     return load();
   }
 
-  /** Returns the closed ticket, or null with `error` set (`NOTE_REQUIRED`, `NO_RECIPIENT`, …). */
-  async function close(id: string, note: string, replyToMember: boolean): Promise<SupportRequestRow | null> {
+  /** The closed ticket, or the failure (`NOTE_REQUIRED`, `NO_RECIPIENT`, …), also kept in `failure`. */
+  async function close(id: string, note: string, replyToMember: boolean): Promise<ActionResult<SupportRequestRow>> {
     closing.value = true;
     const result = await adminRequest(AdminCloseSupportRequestDocument, { input: { id, note: note.trim() || null, replyToMember } });
     closing.value = false;
-    error.value = result.error;
-    if (result.error) return null;
+    failure.value = result.failure;
+    if (result.failure) return result;
     const closed = result.data.adminCloseSupportRequest.request;
     rows.value = rows.value.map((row) => (row.id === closed.id ? closed : row));
-    return closed;
+    return { data: closed, failure: null };
   }
 
-  return { filters, rows, total, loading, busy, closing, error, pages, search, goTo, close };
+  return { filters, rows, total, loading, busy, closing, failure, pages, search, goTo, close };
 }

@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { APPEAL_MESSAGE } from '@repo/core';
+import { APPEAL_MESSAGE, ErrorCode } from '@repo/core';
 import { useMutation } from 'villus';
 import { ROUTES } from '~/config/routes';
 import { SubmitBanAppealDocument } from '~/graphql';
 import { usePendingAppeal } from '~/modules/auth/composables/use-pending-appeal';
-import { operationFailure } from '~/modules/graphql/graphql-errors';
+import { apiFailure, operationFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
 import { useErrorMessage } from '~/modules/graphql/use-error-message';
 import { useSessionStore } from '~/modules/session/session-store';
 
@@ -37,10 +37,10 @@ useHead({ title: () => t('auth.appeal.pageTitle') });
 const submit = useMutation(SubmitBanAppealDocument);
 const message = ref('');
 const sent = ref(false);
-const errorCode = ref<string | null>(null);
+const failure = ref<ApiFailure | null>(null);
 const errorMessage = useErrorMessage('auth.appeal');
 
-const suspended = computed(() => pendingAppeal.value?.code === 'ACCOUNT_SUSPENDED');
+const suspended = computed(() => pendingAppeal.value?.code === ErrorCode.ACCOUNT_SUSPENDED);
 const until = computed(() => fmt.date(pendingAppeal.value?.until, 'long'));
 const reason = computed(() => {
   const key = pendingAppeal.value?.reasonCategory;
@@ -67,9 +67,9 @@ const statusKey = computed(() => {
 async function send() {
   const appealToken = pendingAppeal.value?.appealToken;
   if (!appealToken || submit.isFetching.value) return;
-  errorCode.value = null;
+  failure.value = null;
   if (message.value.trim().length < APPEAL_MESSAGE.min) {
-    errorCode.value = 'MESSAGE_LENGTH';
+    failure.value = apiFailure(ErrorCode.MESSAGE_LENGTH);
     return;
   }
   const { error } = await submit.execute({
@@ -81,7 +81,7 @@ async function send() {
     if (pendingAppeal.value) pendingAppeal.value = { ...pendingAppeal.value, appealToken: null, appealStatus: 'PENDING' };
     return;
   }
-  errorCode.value = operationFailure(error).code;
+  failure.value = operationFailure(error);
 }
 </script>
 
@@ -122,10 +122,10 @@ async function send() {
             rows="6"
             :maxlength="APPEAL_MESSAGE.max"
             :placeholder="$t('auth.appeal.placeholder', { min: APPEAL_MESSAGE.min })"
-            :aria-invalid="!!errorCode"
+            :aria-invalid="!!failure"
           />
           <span class="self-end text-xs text-muted-foreground">{{ message.length }} / {{ APPEAL_MESSAGE.max }}</span>
-          <SharedFormError v-if="errorCode" :message="errorMessage(errorCode, { min: APPEAL_MESSAGE.min })" />
+          <SharedFormError v-if="failure" :message="errorMessage(failure, { min: APPEAL_MESSAGE.min })" />
           <Button type="submit" variant="primary" size="lg" :disabled="submit.isFetching.value">
             {{ submit.isFetching.value ? $t('auth.appeal.sending') : $t('auth.appeal.submit') }}
           </Button>

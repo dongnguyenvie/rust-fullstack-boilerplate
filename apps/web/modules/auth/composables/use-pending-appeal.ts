@@ -1,6 +1,8 @@
+import type { ErrorCode } from '@repo/core';
+
 /** What an `ACCOUNT_BANNED` / `ACCOUNT_SUSPENDED` sign-in left for the appeal page (MOD-81, MOD-89). */
 export interface PendingAppeal {
-  code: 'ACCOUNT_BANNED' | 'ACCOUNT_SUSPENDED';
+  code: typeof ErrorCode.ACCOUNT_BANNED | typeof ErrorCode.ACCOUNT_SUSPENDED;
   until: string | null;
   reasonCategory: string | null;
   /** NONE, PENDING, UPHELD, OVERTURNED or UNAVAILABLE. */

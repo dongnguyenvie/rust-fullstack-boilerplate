@@ -18,7 +18,7 @@ const { t } = useI18n();
 const router = useRouter();
 const errorMessage = useAdminErrorMessage();
 const { formatDate } = useAdminFormat();
-const { filters, rows, loading, busy, error, pages, search, goTo } = useAdminUsers();
+const { filters, rows, loading, busy, failure, pages, search, goTo } = useAdminUsers();
 
 useHead({ title: () => t('admin.users.title') });
 
@@ -113,7 +113,7 @@ function open(event: RowClickedEvent<AdminUserRow>) {
     <SharedAdminDataGrid
       :loading="loading"
       :busy="busy"
-      :error="errorMessage(error)"
+      :error="errorMessage(failure)"
       :row-data="rows"
       :column-defs="columnDefs"
       :get-row-id="({ data }) => data.id"

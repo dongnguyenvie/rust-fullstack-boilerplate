@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from 'villus';
-import { PROFILE_VIDEO_LIMITS } from '@repo/core';
+import { ErrorCode, PROFILE_VIDEO_LIMITS } from '@repo/core';
 import {
   ConfirmVideoUploadDocument,
   CreateVideoUploadDocument,
@@ -7,7 +7,7 @@ import {
   MyVideoDocument,
   type MyVideoFieldsFragment,
 } from '~/graphql';
-import { operationFailure } from '~/modules/graphql/graphql-errors';
+import { apiFailure, operationFailure, WebErrorCode, type ApiFailure } from '~/modules/graphql/graphql-errors';
 import { putWithProgress } from '~/modules/photos/put-with-progress';
 
 /** What the browser reads from the clip before uploading (PRO-154). */
@@ -17,9 +17,9 @@ export interface VideoMetadata {
   height: number;
 }
 
-/** A local refusal, before anything is sent: wrong type, too big, too long, unreadable. */
+/** The browser could not read the clip's metadata; the other local checks return their failure directly. */
 class VideoFileError extends Error {
-  constructor(readonly code: string) {
+  constructor(readonly code: typeof WebErrorCode.VIDEO_UNREADABLE) {
     super(code);
   }
 }
@@ -40,12 +40,12 @@ export function readVideoMetadata(file: File): Promise<VideoMetadata> {
       const meta = { durationMs: Math.round(video.duration * 1000), width: video.videoWidth, height: video.videoHeight };
       done();
       if (!Number.isFinite(meta.durationMs) || meta.durationMs <= 0 || !meta.width || !meta.height) {
-        reject(new VideoFileError('VIDEO_UNREADABLE'));
+        reject(new VideoFileError(WebErrorCode.VIDEO_UNREADABLE));
       } else resolve(meta);
     };
     video.onerror = () => {
       done();
-      reject(new VideoFileError('VIDEO_UNREADABLE'));
+      reject(new VideoFileError(WebErrorCode.VIDEO_UNREADABLE));
     };
     video.src = url;
   });
@@ -61,8 +61,8 @@ export function useMyVideo() {
   const video = ref<MyVideoFieldsFragment | null>(null);
   /** 0..1 while a clip is going up, else null. */
   const progress = ref<number | null>(null);
-  const lastError = ref<string | null>(null);
-  const loadFailed = ref(false);
+  const failure = ref<ApiFailure | null>(null);
+  const loadFailure = ref<ApiFailure | null>(null);
 
   const query = useQuery({ query: MyVideoDocument, fetchOnMount: false });
   const create = useMutation(CreateVideoUploadDocument);
@@ -72,61 +72,75 @@ export function useMyVideo() {
   const uploading = computed(() => progress.value !== null);
   const deleting = computed(() => remove.isFetching.value);
 
-  async function load(): Promise<boolean> {
-    loadFailed.value = false;
+  async function load(): Promise<ApiFailure | null> {
+    loadFailure.value = null;
     const { data, error } = await query.execute({ cachePolicy: 'network-only' });
     if (error || !data) {
-      loadFailed.value = true;
-      return false;
+      loadFailure.value = operationFailure(error);
+      return loadFailure.value;
     }
     video.value = data.myVideo.video ?? null;
-    return true;
+    return null;
   }
 
-  async function upload(file: File): Promise<boolean> {
-    if (uploading.value) return false;
-    lastError.value = null;
-    progress.value = 0;
+  /** Local checks → create → PUT → confirm; the failure of the step that failed, else `null`. */
+  async function send(file: File): Promise<ApiFailure | null> {
+    const contentType = file.type;
+    if (!(PROFILE_VIDEO_LIMITS.contentTypes as readonly string[]).includes(contentType)) {
+      return apiFailure(WebErrorCode.VIDEO_TYPE);
+    }
+    if (file.size > PROFILE_VIDEO_LIMITS.maxBytes) return apiFailure(WebErrorCode.VIDEO_TOO_LARGE);
+    let meta: VideoMetadata;
     try {
-      const contentType = file.type;
-      if (!(PROFILE_VIDEO_LIMITS.contentTypes as readonly string[]).includes(contentType)) {
-        throw new VideoFileError('VIDEO_TYPE');
-      }
-      if (file.size > PROFILE_VIDEO_LIMITS.maxBytes) throw new VideoFileError('VIDEO_TOO_LARGE');
-      const meta = await readVideoMetadata(file);
-      if (meta.durationMs > PROFILE_VIDEO_LIMITS.maxDurationMs) throw new VideoFileError('VIDEO_TOO_LONG');
+      meta = await readVideoMetadata(file);
+    } catch (error) {
+      if (error instanceof VideoFileError) return apiFailure(error.code);
+      throw error;
+    }
+    if (meta.durationMs > PROFILE_VIDEO_LIMITS.maxDurationMs) return apiFailure(WebErrorCode.VIDEO_TOO_LONG);
 
-      const created = await create.execute({ input: { contentType, sizeBytes: file.size, durationMs: meta.durationMs } });
-      if (created.error || !created.data) throw new VideoFileError(operationFailure(created.error!).code);
-      const { uploadId, uploadUrl } = created.data.createVideoUpload.upload;
+    const created = await create.execute({ input: { contentType, sizeBytes: file.size, durationMs: meta.durationMs } });
+    if (created.error || !created.data) return operationFailure(created.error);
+    const { uploadId, uploadUrl } = created.data.createVideoUpload.upload;
 
+    try {
       await putWithProgress(uploadUrl, file, contentType, (fraction) => {
         // The PUT is most of the wait; leave the last slice for confirm.
         progress.value = fraction * 0.95;
       });
+    } catch {
+      // A dropped connection or a refused PUT: shown as UPLOAD_FAILED and the member retries.
+      return apiFailure(WebErrorCode.UPLOAD_FAILED);
+    }
 
-      const confirmed = await confirm.execute({ input: { uploadId, ...meta } });
-      if (confirmed.error || !confirmed.data) throw new VideoFileError(operationFailure(confirmed.error!).code);
-      video.value = confirmed.data.confirmVideoUpload.video;
-      return true;
-    } catch (error) {
-      lastError.value = error instanceof VideoFileError ? error.code : 'UPLOAD_FAILED';
-      return false;
+    const confirmed = await confirm.execute({ input: { uploadId, ...meta } });
+    if (confirmed.error || !confirmed.data) return operationFailure(confirmed.error);
+    video.value = confirmed.data.confirmVideoUpload.video;
+    return null;
+  }
+
+  async function upload(file: File): Promise<ApiFailure | null> {
+    if (uploading.value) return apiFailure(ErrorCode.OPERATION_IN_PROGRESS);
+    failure.value = null;
+    progress.value = 0;
+    try {
+      failure.value = await send(file);
+      return failure.value;
     } finally {
       progress.value = null;
     }
   }
 
-  async function deleteVideo(): Promise<boolean> {
-    lastError.value = null;
+  async function deleteVideo(): Promise<ApiFailure | null> {
+    failure.value = null;
     const { error } = await remove.execute();
     if (error) {
-      lastError.value = operationFailure(error).code;
-      return false;
+      failure.value = operationFailure(error);
+      return failure.value;
     }
     video.value = null;
-    return true;
+    return null;
   }
 
-  return { video, progress, uploading, deleting, lastError, loadFailed, loading: query.isFetching, load, upload, deleteVideo };
+  return { video, progress, uploading, deleting, failure, loadFailure, loading: query.isFetching, load, upload, deleteVideo };
 }

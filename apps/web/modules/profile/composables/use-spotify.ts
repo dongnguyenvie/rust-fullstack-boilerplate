@@ -1,3 +1,4 @@
+import { ErrorCode } from '@repo/core';
 import { useMutation, useQuery } from 'villus';
 import {
   ConnectSpotifyDocument,
@@ -7,7 +8,7 @@ import {
   SetSpotifyAnthemDocument,
   type MySpotifyFieldsFragment,
 } from '~/graphql';
-import { operationFailure } from '~/modules/graphql/graphql-errors';
+import { operationFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
 
 /**
  * The member's Spotify connection (PRO-160..166). Connect is a full-page
@@ -16,8 +17,8 @@ import { operationFailure } from '~/modules/graphql/graphql-errors';
  */
 export function useSpotify() {
   const spotify = ref<MySpotifyFieldsFragment | null>(null);
-  const loadFailed = ref(false);
-  const lastError = ref<string | null>(null);
+  const loadFailure = ref<ApiFailure | null>(null);
+  const failure = ref<ApiFailure | null>(null);
 
   const query = useQuery({ query: MyConnectedAccountsDocument, fetchOnMount: false });
   const connectMutation = useMutation(ConnectSpotifyDocument);
@@ -27,54 +28,54 @@ export function useSpotify() {
   const connecting = ref(false);
   const busy = computed(() => connecting.value || disconnectMutation.isFetching.value || anthemMutation.isFetching.value);
 
-  async function load(): Promise<boolean> {
-    loadFailed.value = false;
+  async function load(): Promise<ApiFailure | null> {
+    loadFailure.value = null;
     const { data, error } = await query.execute({ cachePolicy: 'network-only' });
     if (error || !data) {
-      loadFailed.value = true;
-      return false;
+      loadFailure.value = operationFailure(error);
+      return loadFailure.value;
     }
     spotify.value = data.myConnectedAccounts.spotify ?? null;
-    return true;
+    return null;
   }
 
-  async function connect(): Promise<void> {
-    lastError.value = null;
+  async function connect(): Promise<ApiFailure | null> {
+    failure.value = null;
     connecting.value = true;
     const { data, error } = await connectMutation.execute({ input: { client: OAuthClient.WEB } });
     if (error || !data) {
       connecting.value = false;
-      lastError.value = operationFailure(error!).code;
-      return;
+      failure.value = operationFailure(error);
+      return failure.value;
     }
     // Stays "connecting" until the browser leaves the page.
     window.location.assign(data.connectSpotify.url);
+    return null;
   }
 
-  async function disconnect(): Promise<boolean> {
-    lastError.value = null;
+  async function disconnect(): Promise<ApiFailure | null> {
+    failure.value = null;
     const { error } = await disconnectMutation.execute();
     if (error) {
-      lastError.value = operationFailure(error).code;
-      return false;
+      failure.value = operationFailure(error);
+      return failure.value;
     }
     spotify.value = null;
-    return true;
+    return null;
   }
 
   /** PRO-162: `null` clears the anthem. */
-  async function setAnthem(trackId: string | null): Promise<boolean> {
-    lastError.value = null;
+  async function setAnthem(trackId: string | null): Promise<ApiFailure | null> {
+    failure.value = null;
     const { data, error } = await anthemMutation.execute({ input: { trackId } });
     if (error || !data) {
-      const code = operationFailure(error!).code;
-      lastError.value = code;
-      if (code === 'SPOTIFY_NOT_CONNECTED') spotify.value = null;
-      return false;
+      failure.value = operationFailure(error);
+      if (failure.value.code === ErrorCode.SPOTIFY_NOT_CONNECTED) spotify.value = null;
+      return failure.value;
     }
     spotify.value = data.setSpotifyAnthem.spotify;
-    return true;
+    return null;
   }
 
-  return { spotify, loadFailed, lastError, busy, connecting, loading: query.isFetching, load, connect, disconnect, setAnthem };
+  return { spotify, loadFailure, failure, busy, connecting, loading: query.isFetching, load, connect, disconnect, setAnthem };
 }

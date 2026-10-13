@@ -10,6 +10,7 @@ import {
   SupportCategory,
 } from '~/graphql';
 import { AnalyticsEvent, track } from '~/modules/analytics/analytics';
+import { apiFailure, WebErrorCode, type ApiFailure } from '~/modules/graphql/graphql-errors';
 import { useErrorMessage } from '~/modules/graphql/use-error-message';
 import { PublicApiError, publicQuery } from '~/modules/marketing/public-api';
 import { putWithProgress } from '~/modules/photos/put-with-progress';
@@ -38,7 +39,7 @@ const category = ref<SupportCategory | ''>('');
 const message = ref('');
 const submitting = ref(false);
 const submitted = ref(false);
-const errorCode = ref<string | null>(null);
+const failure = ref<ApiFailure | null>(null);
 const errorMessage = useErrorMessage('support.form');
 const touched = ref(false);
 const screenshot = ref<File | null>(null);
@@ -61,14 +62,14 @@ function setScreenshot(file: File | null) {
   screenshotPreview.value = null;
   if (!file) return;
   if (!SCREENSHOT_TYPES.includes(file.type)) {
-    errorCode.value = 'SCREENSHOT_TYPE';
+    failure.value = apiFailure(WebErrorCode.SCREENSHOT_TYPE);
     return;
   }
   if (file.size > SUPPORT_SCREENSHOT_MAX_BYTES) {
-    errorCode.value = 'SCREENSHOT_TOO_LARGE';
+    failure.value = apiFailure(WebErrorCode.SCREENSHOT_TOO_LARGE);
     return;
   }
-  errorCode.value = null;
+  failure.value = null;
   screenshot.value = file;
   screenshotPreview.value = URL.createObjectURL(file);
 }
@@ -110,7 +111,7 @@ async function uploadScreenshot(file: File, headers: Record<string, string>): Pr
 
 async function submit() {
   touched.value = true;
-  errorCode.value = null;
+  failure.value = null;
   const chosen = category.value;
   if (invalid.value || !chosen || submitting.value) return;
 
@@ -142,7 +143,8 @@ async function submit() {
     setScreenshot(null);
     track(AnalyticsEvent.SUPPORT_SUBMITTED, { category: category.value });
   } catch (error) {
-    errorCode.value = error instanceof PublicApiError ? error.failure.code : 'NETWORK';
+    // A refusal keeps its code and extras; anything else (the screenshot PUT) failed in transit.
+    failure.value = error instanceof PublicApiError ? error.failure : apiFailure(WebErrorCode.NETWORK);
   } finally {
     submitting.value = false;
   }
@@ -241,7 +243,7 @@ function reset() {
       <p class="text-sm text-muted-foreground">{{ $t('support.form.screenshot.hint') }}</p>
     </div>
 
-    <SharedFormError v-if="errorCode" :message="errorMessage(errorCode)" />
+    <SharedFormError v-if="failure" :message="errorMessage(failure)" />
 
     <Button type="submit" class="rounded-full px-8" :disabled="submitting">
       {{ submitting ? $t('support.form.sending') : $t('support.form.submit') }}

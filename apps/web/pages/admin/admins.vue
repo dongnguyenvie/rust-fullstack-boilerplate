@@ -17,7 +17,7 @@ const { t } = useI18n();
 const store = useAdminSessionStore();
 const errorMessage = useAdminErrorMessage();
 const { formatDateTime } = useAdminFormat();
-const { accounts, loading, error, pending, load, setRole, disable, enable, resetTotp, invite } = useAdminAccounts();
+const { accounts, loading, failure, pending, load, setRole, disable, enable, resetTotp, invite } = useAdminAccounts();
 
 useHead({ title: () => t('admin.admins.title') });
 onMounted(load);
@@ -36,18 +36,18 @@ const confirmOpen = computed({
 async function runConfirmed() {
   if (!confirming.value) return;
   const { kind, account } = confirming.value;
-  const ok = kind === 'disable' ? await disable(account.id) : await resetTotp(account.id);
+  const failed = kind === 'disable' ? await disable(account.id) : await resetTotp(account.id);
   confirming.value = null;
-  if (ok) pushAlert(t(`admin.admins.${kind}.done`, { email: account.email }), { status: 'success' });
+  if (!failed) pushAlert(t(`admin.admins.${kind}.done`, { email: account.email }), { status: 'success' });
 }
 
 async function changeRole(account: AdminAccountRow, role: RoleName) {
   if (role === account.role) return;
-  if (await setRole(account.id, role)) pushAlert(t('admin.admins.roleChanged', { email: account.email }), { status: 'success' });
+  if (!(await setRole(account.id, role))) pushAlert(t('admin.admins.roleChanged', { email: account.email }), { status: 'success' });
 }
 
 async function reenable(account: AdminAccountRow) {
-  if (await enable(account.id)) pushAlert(t('admin.admins.enable.done', { email: account.email }), { status: 'success' });
+  if (!(await enable(account.id))) pushAlert(t('admin.admins.enable.done', { email: account.email }), { status: 'success' });
 }
 
 const isSelf = (account: AdminAccountRow) => account.id === store.admin?.id;
@@ -61,8 +61,8 @@ const isLocked = (account: AdminAccountRow) => !!account.lockedUntil && new Date
       <Button @click="inviteOpen = true"><UserPlus class="size-4" /> {{ $t('admin.admins.invite.button') }}</Button>
     </div>
 
-    <Alert v-if="error" variant="destructive">
-      <AlertDescription>{{ errorMessage(error) }}</AlertDescription>
+    <Alert v-if="failure" variant="destructive">
+      <AlertDescription>{{ errorMessage(failure) }}</AlertDescription>
     </Alert>
 
     <Card class="py-0">

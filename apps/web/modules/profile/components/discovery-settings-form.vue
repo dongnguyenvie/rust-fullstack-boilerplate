@@ -31,7 +31,7 @@ const ageLabel = computed(() => {
     : t('profile.discoverySettings.ageRange', { min, max });
 });
 
-const errorMessage = computed(() => settingsError(props.state.errorCode.value));
+const errorMessage = computed(() => settingsError(props.state.failure.value));
 
 function commitDistance(value: number[] | undefined) {
   if (value?.[0] !== undefined && value[0] !== settings.value.maxDistanceKm) {

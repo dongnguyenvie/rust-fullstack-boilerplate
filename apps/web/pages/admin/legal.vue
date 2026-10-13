@@ -20,7 +20,7 @@ definePageMeta({ layout: 'admin' });
 const { t } = useI18n();
 const errorMessage = useAdminErrorMessage();
 const { formatDate } = useAdminFormat();
-const { loading, publishing, error, load, current, publish } = useLegalDocuments();
+const { loading, publishing, failure, load, current, publish } = useLegalDocuments();
 
 useHead({ title: () => t('admin.legal.title') });
 onMounted(load);
@@ -58,9 +58,9 @@ function startFromCurrent() {
 const confirmOpen = ref(false);
 
 async function runPublish() {
-  const ok = await publish({ type: draft.type, locale: draft.locale, version: draft.version.trim(), content: draft.content });
+  const failed = await publish({ type: draft.type, locale: draft.locale, version: draft.version.trim(), content: draft.content });
   confirmOpen.value = false;
-  if (ok) {
+  if (!failed) {
     pushAlert(t('admin.legal.published', { type: t(`admin.legal.type.${draft.type}`), version: draft.version.trim() }), { status: 'success' });
   }
 }
@@ -70,8 +70,8 @@ async function runPublish() {
   <section class="w-full space-y-4">
     <h1 class="text-2xl font-extrabold">{{ $t('admin.legal.title') }}</h1>
 
-    <Alert v-if="error" variant="destructive">
-      <AlertDescription>{{ errorMessage(error) }}</AlertDescription>
+    <Alert v-if="failure" variant="destructive">
+      <AlertDescription>{{ errorMessage(failure) }}</AlertDescription>
     </Alert>
 
     <Card class="py-0">

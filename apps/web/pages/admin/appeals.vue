@@ -3,12 +3,12 @@ import { PermissionKey } from '@repo/core';
 import { Check, Gavel, RotateCcw } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
 import { AppealDecision, AppealStatus } from '~/graphql';
-import type { AdminOperationError } from '~/modules/admin/admin-client';
 import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
 import { useAdminFormat } from '~/modules/admin/admin-format';
 import { useAdminPermissions } from '~/modules/admin/admin-permissions';
 import { useAppealQueue } from '~/modules/admin-queues/composables/use-appeal-queue';
 import { useQueueAge } from '~/modules/admin-queues/queue-format';
+import type { ApiFailure } from '~/modules/graphql/graphql-errors';
 
 /**
  * Appeal queue (admin.md Screens, MOD-84..86): the member's message next to the
@@ -22,7 +22,7 @@ const { t, te } = useI18n();
 const { can } = useAdminPermissions();
 const errorMessage = useAdminErrorMessage();
 const age = useQueueAge();
-const { status, rows, loading, busy, error, pages, reload, goTo, decide } = useAppealQueue();
+const { status, rows, loading, busy, failure, pages, reload, goTo, decide } = useAppealQueue();
 
 useHead({ title: () => t('admin.queues.appeal.title') });
 
@@ -32,7 +32,7 @@ const dialogOpen = ref(false);
 const decision = ref<AppealDecision>(AppealDecision.UPHOLD);
 const target = ref<string | null>(null);
 const saving = ref(false);
-const decideError = ref<AdminOperationError | null>(null);
+const decideFailure = ref<ApiFailure | null>(null);
 
 const { formatDateTime } = useAdminFormat();
 const reasonLabel = (reason: string) => (te(`admin.reasons.${reason}`) ? t(`admin.reasons.${reason}`) : reason);
@@ -40,19 +40,16 @@ const reasonLabel = (reason: string) => (te(`admin.reasons.${reason}`) ? t(`admi
 function start(id: string, value: AppealDecision) {
   target.value = id;
   decision.value = value;
-  decideError.value = null;
+  decideFailure.value = null;
   dialogOpen.value = true;
 }
 
 async function confirm(note: string) {
   if (!target.value || saving.value) return;
   saving.value = true;
-  const result = await decide(target.value, decision.value, note);
+  decideFailure.value = await decide(target.value, decision.value, note);
   saving.value = false;
-  if (result.error) {
-    decideError.value = result.error;
-    return;
-  }
+  if (decideFailure.value) return;
   dialogOpen.value = false;
   pushAlert(t(`admin.queues.appeal.${decision.value === AppealDecision.OVERTURN ? 'overturn' : 'uphold'}.done`), { status: 'success' });
   if (rows.value.length === 0) void reload();
@@ -79,8 +76,8 @@ onMounted(() => void reload());
     </div>
 
     <SharedSpinner v-if="loading" pane />
-    <Alert v-else-if="error" variant="destructive">
-      <AlertDescription>{{ errorMessage(error) }}</AlertDescription>
+    <Alert v-else-if="failure" variant="destructive">
+      <AlertDescription>{{ errorMessage(failure) }}</AlertDescription>
     </Alert>
     <SharedEmptyState
       v-else-if="rows.length === 0"
@@ -184,7 +181,7 @@ onMounted(() => void reload());
       v-model:open="dialogOpen"
       :decision="decision"
       :saving="saving"
-      :error="decideError"
+      :failure="decideFailure"
       @confirm="confirm"
     />
   </section>

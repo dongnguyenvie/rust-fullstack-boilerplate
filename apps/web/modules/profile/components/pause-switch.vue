@@ -6,7 +6,7 @@ import type { useProfilePause } from '../composables/use-profile-pause';
 const props = defineProps<{ state: ReturnType<typeof useProfilePause> }>();
 
 const pauseError = useErrorMessage('profile.pause');
-const errorMessage = computed(() => pauseError(props.state.errorCode.value));
+const errorMessage = computed(() => pauseError(props.state.failure.value));
 </script>
 
 <template>

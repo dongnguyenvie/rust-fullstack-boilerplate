@@ -1,69 +1,51 @@
 <script setup lang="ts">
-import { apiFailure } from '~/modules/graphql/graphql-errors';
-import { isAppleCancel, signInWithAppleJs } from '../apple-sign-in';
-import { isFacebookCancel, loadFacebookSdk, loginWithFacebookJs } from '../facebook-login';
-import { renderGoogleButton } from '../google-identity';
+import { FacebookTokenKind } from '~/graphql';
+import type { ApiFailure } from '~/modules/graphql/graphql-errors';
+import { useErrorMessage } from '~/modules/graphql/use-error-message';
 import { useAuthFailureMessage } from '../composables/use-auth-failure-message';
-import { useConfiguredProviders } from '../composables/use-configured-providers';
 import { useMemberSignIn } from '../composables/use-member-sign-in';
+import { useSocialProviders } from '../composables/use-social-providers';
 
 /**
  * Google (Google's own rendered button), Apple (popup) and Facebook (JS SDK popup). Either is hidden
  * when its client id is not configured, so a local setup without OAuth
  * credentials still offers the email code.
  */
-const { googleClientId, facebookAppId, appleServicesId, appleRedirectUri, any: anyProvider } = useConfiguredProviders();
+const providers = useSocialProviders();
+const { googleClientId, facebookAppId, appleServicesId, facebookReady, any: anyProvider } = providers;
 
 const { locale } = useI18n();
 const { run, pending, failure } = useMemberSignIn();
 const message = useAuthFailureMessage(failure);
+const authError = useErrorMessage('auth');
 const googleContainer = ref<HTMLElement | null>(null);
-const googleUnavailable = ref(false);
+/** A provider whose SDK did not load: shown in its own place, the others stay usable. */
+const googleFailure = ref<ApiFailure | null>(null);
+const facebookFailure = ref<ApiFailure | null>(null);
 
 async function mountGoogle() {
   if (!googleClientId || !googleContainer.value) return;
-  try {
-    await renderGoogleButton(googleContainer.value, {
-      clientId: googleClientId,
-      locale: locale.value,
-      onIdToken: (idToken) => void run('google', { idToken }),
-    });
-    googleUnavailable.value = false;
-  } catch {
-    googleUnavailable.value = true;
-  }
+  googleFailure.value = await providers.mountGoogle(googleContainer.value, (idToken) => void run('google', { idToken }));
 }
 
-const facebookReady = ref(false);
-
-onMounted(() => {
+onMounted(async () => {
   void mountGoogle();
-  if (facebookAppId) loadFacebookSdk(facebookAppId).then(() => (facebookReady.value = true), () => undefined);
+  facebookFailure.value = await providers.loadFacebook();
 });
 watch(locale, mountGoogle);
 
 async function signInWithApple() {
   failure.value = null;
-  let result;
-  try {
-    result = await signInWithAppleJs({ servicesId: appleServicesId, redirectUri: appleRedirectUri });
-  } catch (error) {
-    if (!isAppleCancel(error)) failure.value = apiFailure('PROVIDER_UNAVAILABLE');
-    return;
-  }
-  await run('apple', { ...result });
+  const apple = await providers.appleToken();
+  failure.value = apple.failure;
+  if (apple.data) await run('apple', { ...apple.data });
 }
 
 async function signInWithFacebook() {
   failure.value = null;
-  let token;
-  try {
-    token = await loginWithFacebookJs();
-  } catch (error) {
-    if (!isFacebookCancel(error)) failure.value = apiFailure('PROVIDER_UNAVAILABLE');
-    return;
-  }
-  await run('facebook', { token, kind: 'ACCESS_TOKEN' });
+  const facebook = await providers.facebookToken();
+  failure.value = facebook.failure;
+  if (facebook.data) await run('facebook', { token: facebook.data, kind: FacebookTokenKind.ACCESS_TOKEN });
 }
 </script>
 
@@ -71,7 +53,7 @@ async function signInWithFacebook() {
   <div v-if="anyProvider" class="flex flex-col items-stretch gap-2.5">
     <div v-if="googleClientId" class="flex min-h-(--control-h-lg) justify-center" :class="{ 'pointer-events-none opacity-60': pending }">
       <div ref="googleContainer" class="flex w-full justify-center" />
-      <p v-if="googleUnavailable" class="text-sm text-muted-foreground">{{ $t('auth.errors.PROVIDER_UNAVAILABLE') }}</p>
+      <p v-if="googleFailure" class="text-sm text-muted-foreground">{{ authError(googleFailure) }}</p>
     </div>
     <Button
       v-if="appleServicesId"
@@ -100,6 +82,7 @@ async function signInWithFacebook() {
       <span class="flex size-5 items-center justify-center text-lg font-extrabold leading-none">f</span>
       {{ $t('auth.facebook') }}
     </Button>
+    <p v-if="facebookFailure" class="text-center text-sm text-muted-foreground">{{ authError(facebookFailure) }}</p>
     <SharedFormError center :message="message" />
   </div>
 </template>

@@ -1,5 +1,6 @@
 import { AdminUsersDocument, type AdminUsersInput, type AdminUsersQuery, type MemberStatus, type SubscriptionTier } from '~/graphql';
-import { adminRequest, type AdminOperationError } from '../admin-client';
+import type { ApiFailure } from '~/modules/graphql/graphql-errors';
+import { adminRequest } from '../admin-client';
 import { useCursorPages } from './use-cursor-pages';
 
 export type AdminUserRow = AdminUsersQuery['adminUsers']['data'][number];
@@ -24,7 +25,7 @@ export function useAdminUsers() {
   const rows = ref<AdminUserRow[]>([]);
   const loading = ref(true);
   const busy = ref(false);
-  const error = ref<AdminOperationError | null>(null);
+  const failure = ref<ApiFailure | null>(null);
   const pages = useCursorPages();
 
   async function load() {
@@ -41,8 +42,8 @@ export function useAdminUsers() {
     const result = await adminRequest(AdminUsersDocument, { input });
     busy.value = false;
     loading.value = false;
-    error.value = result.error;
-    if (result.error) {
+    failure.value = result.failure;
+    if (result.failure) {
       rows.value = [];
       return;
     }
@@ -61,5 +62,5 @@ export function useAdminUsers() {
     return load();
   }
 
-  return { filters, rows, loading, busy, error, pages, search, goTo };
+  return { filters, rows, loading, busy, failure, pages, search, goTo };
 }

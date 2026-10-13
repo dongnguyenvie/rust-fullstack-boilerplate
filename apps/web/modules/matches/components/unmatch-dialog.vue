@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { ErrorCode } from '@repo/core';
 import { useMutation } from 'villus';
 import { UnmatchDocument } from '~/graphql';
 import { operationFailure } from '~/modules/graphql/graphql-errors';
+import { useErrorMessage } from '~/modules/graphql/use-error-message';
 
 /**
  * Unmatch after a confirm (MAT-30..32). Silent for the other member; cannot
@@ -11,15 +13,16 @@ const props = defineProps<{ matchId: string; name: string | null | undefined }>(
 const open = defineModel<boolean>('open', { required: true });
 const emit = defineEmits<{ unmatched: [] }>();
 
-const { t } = useI18n();
+const errorMessage = useErrorMessage('matches');
 const unmatch = useMutation(UnmatchDocument);
 const itsAMatch = useItsAMatch();
 
 async function confirm() {
   const { error } = await unmatch.execute({ input: { matchId: props.matchId } });
   // NOT_FOUND: already ended (by the other member, or in another tab) — the outcome is the same.
-  if (error && operationFailure(error).code !== 'NOT_FOUND') {
-    pushAlert(t('matches.unmatch.failed'), { status: 'error' });
+  const failure = error && operationFailure(error);
+  if (failure && failure.code !== ErrorCode.NOT_FOUND) {
+    pushAlert(errorMessage(failure), { status: 'error' });
     return;
   }
   open.value = false;

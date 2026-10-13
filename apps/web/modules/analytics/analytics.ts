@@ -12,6 +12,7 @@ function storedConsent(): boolean {
   try {
     return localStorage.getItem(CONSENT_KEY) === '1';
   } catch {
+    // Storage blocked: no stored consent, so analytics stays off.
     return false;
   }
 }

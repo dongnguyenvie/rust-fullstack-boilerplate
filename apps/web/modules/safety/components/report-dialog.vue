@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { REPORT_DETAILS_MAX } from '@repo/core';
+import { ErrorCode, REPORT_DETAILS_MAX } from '@repo/core';
 import { CircleCheck } from 'lucide-vue-next';
 import { useMutation } from 'villus';
 import { ReportReason, ReportUserDocument } from '~/graphql';
-import { operationFailure } from '~/modules/graphql/graphql-errors';
+import { apiFailure, operationFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
 import { useErrorMessage } from '~/modules/graphql/use-error-message';
 import { REPORT_REASONS, type SafetyTarget } from '../safety-types';
 
@@ -25,7 +25,7 @@ const name = computed(() => props.target.name ?? t('safety.someone'));
 const step = ref<'reason' | 'details' | 'done'>('reason');
 const reason = ref<ReportReason | null>(null);
 const details = ref('');
-const errorCode = ref<string | null>(null);
+const failure = ref<ApiFailure | null>(null);
 
 const trimmed = computed(() => details.value.trim());
 const detailsMissing = computed(() => reason.value === ReportReason.OTHER && !trimmed.value);
@@ -37,21 +37,21 @@ watch(
     step.value = 'reason';
     reason.value = null;
     details.value = '';
-    errorCode.value = null;
+    failure.value = null;
   },
   { immediate: true },
 );
 
 watch(details, () => {
-  if (errorCode.value === 'DETAILS_REQUIRED') errorCode.value = null;
+  if (failure.value?.code === ErrorCode.DETAILS_REQUIRED) failure.value = null;
 });
 
 async function submit() {
   if (!reason.value || detailsMissing.value) {
-    errorCode.value = 'DETAILS_REQUIRED';
+    failure.value = apiFailure(ErrorCode.DETAILS_REQUIRED);
     return;
   }
-  errorCode.value = null;
+  failure.value = null;
   const { error } = await report.execute({
     input: {
       userId: props.target.userId,
@@ -61,16 +61,16 @@ async function submit() {
       conversationId: props.target.conversationId ?? null,
     },
   });
-  const code = error ? operationFailure(error).code : null;
-  if (code === 'NOT_FOUND') {
+  const refused = error ? operationFailure(error) : null;
+  if (refused?.code === ErrorCode.NOT_FOUND) {
     // The account is gone (or no longer shares the conversation): nothing left to file against.
     open.value = false;
-    pushAlert(errorMessage(code), { status: 'info' });
+    pushAlert(errorMessage(refused), { status: 'info' });
     emit('blocked');
     return;
   }
-  if (code) {
-    errorCode.value = code;
+  if (refused) {
+    failure.value = refused;
     return;
   }
   step.value = 'done';
@@ -124,7 +124,7 @@ async function submit() {
           />
           <p v-if="target.conversationId" class="text-xs text-muted-foreground">{{ $t('safety.report.evidenceNote') }}</p>
         </div>
-        <SharedFormError v-if="errorCode" :message="errorMessage(errorCode)" />
+        <SharedFormError v-if="failure" :message="errorMessage(failure)" />
         <DialogFooter class="gap-2">
           <Button variant="outline" class="rounded-full" :disabled="report.isFetching.value" @click="step = 'reason'">
             {{ $t('safety.report.back') }}

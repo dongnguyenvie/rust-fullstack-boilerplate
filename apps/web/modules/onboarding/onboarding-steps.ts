@@ -17,6 +17,7 @@ export function deviceTimeZone(): string | undefined {
   try {
     return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
   } catch {
+    // No Intl time zone support: the API falls back to UTC.
     return undefined;
   }
 }

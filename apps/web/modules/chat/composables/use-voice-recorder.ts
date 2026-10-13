@@ -81,6 +81,7 @@ export function useVoiceRecorder(options: { onAutoStop: (note: VoiceNote | null)
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true } });
     } catch {
+      // Refused, or no microphone: the composer says how to allow it.
       return 'permission';
     } finally {
       starting = false;
@@ -94,6 +95,7 @@ export function useVoiceRecorder(options: { onAutoStop: (note: VoiceNote | null)
     try {
       recorder = new MediaRecorder(stream, { mimeType, audioBitsPerSecond: 64_000 });
     } catch {
+      // This browser cannot record the picked type after all.
       release();
       return 'unsupported';
     }
@@ -116,6 +118,7 @@ export function useVoiceRecorder(options: { onAutoStop: (note: VoiceNote | null)
         elapsedMs.value = Date.now() - startedAt;
       }, METER_INTERVAL_MS);
     } catch {
+      // No Web Audio here: record with a flat waveform.
       meterTimer = setInterval(() => (elapsedMs.value = Date.now() - startedAt), METER_INTERVAL_MS);
     }
 

@@ -6,8 +6,9 @@ import {
   type ReportReason,
   type ReportStatus,
 } from '~/graphql';
-import { adminRequest, type AdminOperationError } from '~/modules/admin/admin-client';
+import { adminRequest } from '~/modules/admin/admin-client';
 import { useCursorPages } from '~/modules/admin/composables/use-cursor-pages';
+import type { ApiFailure } from '~/modules/graphql/graphql-errors';
 
 export type ReportQueueRow = AdminReportQueueQuery['adminReportQueue']['data'][number];
 export type QueueCounts = AdminModerationQueueCountsQuery['adminModerationQueueCounts']['counts'];
@@ -23,7 +24,7 @@ export interface ReportQueueFilters {
 /** The queue in the API's order (MOD-31), counts per status (MOD-92). */
 export async function fetchQueueCounts(): Promise<QueueCounts | null> {
   const result = await adminRequest(AdminModerationQueueCountsDocument);
-  return result.error ? null : result.data.adminModerationQueueCounts.counts;
+  return result.failure ? null : result.data.adminModerationQueueCounts.counts;
 }
 
 /** Report queue (admin.md Screens, MOD-31): status and reason filters, cursor pages. */
@@ -33,7 +34,7 @@ export function useReportQueue(initial: Partial<ReportQueueFilters> = {}) {
   const counts = ref<QueueCounts | null>(null);
   const loading = ref(true);
   const busy = ref(false);
-  const error = ref<AdminOperationError | null>(null);
+  const failure = ref<ApiFailure | null>(null);
   const pages = useCursorPages();
 
   async function load() {
@@ -47,8 +48,8 @@ export function useReportQueue(initial: Partial<ReportQueueFilters> = {}) {
     busy.value = false;
     loading.value = false;
     counts.value = nextCounts;
-    error.value = result.error;
-    if (result.error) {
+    failure.value = result.failure;
+    if (result.failure) {
       rows.value = [];
       return;
     }
@@ -66,7 +67,7 @@ export function useReportQueue(initial: Partial<ReportQueueFilters> = {}) {
     return load();
   }
 
-  return { filters, rows, counts, loading, busy, error, pages, search, goTo };
+  return { filters, rows, counts, loading, busy, failure, pages, search, goTo };
 }
 
 /**
@@ -79,7 +80,7 @@ export async function nextOpenReportId(
   myAdminId: string | null,
 ): Promise<string | null> {
   const result = await adminRequest(AdminReportQueueDocument, { input: { status: null, reason, first: PAGE_SIZE, after: null } });
-  if (result.error) return null;
+  if (result.failure) return null;
   const next = result.data.adminReportQueue.data.find(
     (row) => row.id !== currentId && (!row.claim || row.claim.moderatorId === myAdminId),
   );

@@ -18,6 +18,7 @@ export function useAdminFormat() {
       try {
         return languages.value.of(code.toLowerCase()) ?? code;
       } catch {
+        // Not a valid BCP 47 tag: show the stored code as it is.
         return code;
       }
     },

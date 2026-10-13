@@ -1,5 +1,6 @@
 import { AdminAppConfigDocument, AdminUpdateAppConfigDocument, type AdminUpdateAppConfigInput, type AppConfigFieldsFragment } from '~/graphql';
-import { adminRequest, type AdminOperationError } from '~/modules/admin/admin-client';
+import { adminRequest } from '~/modules/admin/admin-client';
+import type { ApiFailure } from '~/modules/graphql/graphql-errors';
 
 export type AppConfig = AppConfigFieldsFragment;
 
@@ -8,23 +9,23 @@ export function useAdminAppConfig() {
   const config = ref<AppConfig | null>(null);
   const loading = ref(true);
   const saving = ref(false);
-  const error = ref<AdminOperationError | null>(null);
+  const failure = ref<ApiFailure | null>(null);
 
   async function load() {
     const result = await adminRequest(AdminAppConfigDocument, {});
     loading.value = false;
-    error.value = result.error;
-    if (!result.error) config.value = result.data.adminAppConfig.appConfig;
+    failure.value = result.failure;
+    if (!result.failure) config.value = result.data.adminAppConfig.appConfig;
   }
 
-  async function save(input: AdminUpdateAppConfigInput) {
+  async function save(input: AdminUpdateAppConfigInput): Promise<ApiFailure | null> {
     saving.value = true;
     const result = await adminRequest(AdminUpdateAppConfigDocument, { input });
     saving.value = false;
-    error.value = result.error;
-    if (!result.error) config.value = result.data.adminUpdateAppConfig.appConfig;
-    return !result.error;
+    failure.value = result.failure;
+    if (!result.failure) config.value = result.data.adminUpdateAppConfig.appConfig;
+    return result.failure;
   }
 
-  return { config, loading, saving, error, load, save };
+  return { config, loading, saving, failure, load, save };
 }

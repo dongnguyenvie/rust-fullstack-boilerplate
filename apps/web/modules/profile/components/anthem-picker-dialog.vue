@@ -9,7 +9,7 @@ import {
   type SpotifyTopTracksQuery,
   type SpotifyTrackFieldsFragment,
 } from '~/graphql';
-import { operationFailure } from '~/modules/graphql/graphql-errors';
+import { operationFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
 import { useErrorMessage } from '~/modules/graphql/use-error-message';
 
 /** PRO-162: pick the anthem from my top tracks, or search the Spotify catalog. */
@@ -23,22 +23,22 @@ const query = ref('');
 const topTracks = ref<SpotifyTrackFieldsFragment[] | null>(null);
 const results = ref<SpotifyTrackFieldsFragment[] | null>(null);
 const loading = ref(false);
-const error = ref<string | null>(null);
+const failure = ref<ApiFailure | null>(null);
 let searchSeq = 0;
 
 const searching = computed(() => query.value.trim().length > 0);
 const tracks = computed(() => (searching.value ? results.value : topTracks.value) ?? []);
 
 const errorMessage = computed(() => {
-  return spotifyError(error.value);
+  return spotifyError(failure.value);
 });
 
 async function loadTopTracks() {
   loading.value = true;
-  error.value = null;
+  failure.value = null;
   const result = await client.executeQuery<SpotifyTopTracksQuery>({ query: SpotifyTopTracksDocument, cachePolicy: 'network-only' });
   loading.value = false;
-  if (result.error || !result.data) error.value = operationFailure(result.error!).code;
+  if (result.error || !result.data) failure.value = operationFailure(result.error);
   else topTracks.value = result.data.spotifyTopTracks.tracks;
 }
 
@@ -59,11 +59,11 @@ watchDebounced(
       return;
     }
     loading.value = true;
-    error.value = null;
+    failure.value = null;
     const result = await client.executeQuery<SearchSpotifyTracksQuery>({ query: SearchSpotifyTracksDocument, variables: { input: { query: q } }, cachePolicy: 'network-only' });
     if (seq !== searchSeq) return;
     loading.value = false;
-    if (result.error || !result.data) error.value = operationFailure(result.error!).code;
+    if (result.error || !result.data) failure.value = operationFailure(result.error);
     else results.value = result.data.searchSpotifyTracks.tracks;
   },
   { debounce: 350 },
@@ -99,7 +99,7 @@ watchDebounced(
             <Check v-if="track.id === props.currentId" class="size-4 shrink-0 text-primary" :aria-label="$t('profile.spotify.currentAnthem')" />
           </button>
         </li>
-        <li v-if="!loading && !error && tracks.length === 0" class="px-3 py-6 text-center text-sm text-muted-foreground">
+        <li v-if="!loading && !failure && tracks.length === 0" class="px-3 py-6 text-center text-sm text-muted-foreground">
           {{ $t('profile.spotify.noTracks') }}
         </li>
       </ul>

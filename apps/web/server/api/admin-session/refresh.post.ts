@@ -1,11 +1,12 @@
-import { createError, defineEventHandler } from 'h3';
+import { defineEventHandler } from 'h3';
 import { AdminSessionRefreshDocument } from '~/graphql';
+import { fetchStatus, HttpErrorCode } from '~/modules/graphql/graphql-errors';
 import {
   clearAdminRefreshCookie,
   issueAdminSession,
   readAdminRefreshToken,
 } from '~/modules/admin/server/admin-session-api';
-import { callApi } from '~/modules/session/server/session-api';
+import { callApi, routeError } from '~/modules/session/server/session-api';
 
 /**
  * POST /api/admin-session/refresh — rotates the admin refresh token and
@@ -15,7 +16,7 @@ import { callApi } from '~/modules/session/server/session-api';
 export default defineEventHandler(async (event) => {
   const refreshToken = readAdminRefreshToken(event);
   if (!refreshToken) {
-    throw createError({ statusCode: 401, statusMessage: 'UNAUTHENTICATED', data: { code: 'UNAUTHENTICATED' } });
+    throw routeError(401, HttpErrorCode.UNAUTHENTICATED);
   }
 
   try {
@@ -27,7 +28,7 @@ export default defineEventHandler(async (event) => {
     );
     return issueAdminSession(event, result.adminRefresh.session);
   } catch (error) {
-    if ((error as { statusCode?: number }).statusCode === 401) clearAdminRefreshCookie(event);
+    if (fetchStatus(error) === 401) clearAdminRefreshCookie(event);
     throw error;
   }
 });

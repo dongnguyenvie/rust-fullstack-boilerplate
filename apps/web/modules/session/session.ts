@@ -1,7 +1,8 @@
 import { ignoreError } from '~/modules/analytics/report-error';
+import { fetchStatus } from '~/modules/graphql/graphql-errors';
 import { deviceHeaders, sessionDevice } from './device';
 import { useSessionStore } from './session-store';
-import type { ClientSession, SessionErrorData, SignInMethod, SignInRequest } from './session-types';
+import type { ClientSession, SignInMethod, SignInRequest } from './session-types';
 
 /**
  * Member session lifecycle in the browser. The refresh token lives in an
@@ -34,16 +35,6 @@ function withRefreshLock<T>(task: () => Promise<T>): Promise<T> {
   return task();
 }
 
-/** `$fetch` failures carry the response status and the parsed error body. */
-interface FetchFailure {
-  statusCode?: number;
-  data?: { data?: SessionErrorData };
-}
-
-function isRejected(error: unknown): boolean {
-  return (error as FetchFailure | null)?.statusCode === 401;
-}
-
 async function requestRefresh(): Promise<ClientSession> {
   return withRefreshLock(() =>
     $fetch<ClientSession>('/api/session/refresh', { method: 'POST', headers: deviceHeaders() }),
@@ -63,7 +54,7 @@ export function refreshSession(): Promise<boolean> {
       store.setSession(await requestRefresh());
       return true;
     } catch (error) {
-      if (!isRejected(error)) return false;
+      if (fetchStatus(error) !== 401) return false;
       const wasSignedIn = store.status === 'signedIn';
       store.clearSession();
       if (wasSignedIn) onSessionExpired();
@@ -84,6 +75,7 @@ export async function restoreSession(): Promise<void> {
   try {
     store.setSession(await requestRefresh());
   } catch {
+    // No or a dead refresh cookie, or the API is down: the member starts signed out.
     store.clearSession();
   }
 }
@@ -104,7 +96,7 @@ export async function getAccessToken(): Promise<string | null> {
 /**
  * Sign in with a verified OTP or a Google / Apple id token. `input` is the API
  * mutation input without `device`, which is added here. Throws the `$fetch`
- * error, whose `data.data` is a SessionErrorData (see `sessionErrorCode`).
+ * error; read it with `fetchFailure` (ENG-304).
  */
 export async function signIn(method: SignInMethod, input: Record<string, unknown>): Promise<void> {
   const body: SignInRequest = { method, input: { ...input, device: sessionDevice() } };
@@ -130,10 +122,4 @@ export async function signOut(): Promise<void> {
   } finally {
     store.clearSession();
   }
-}
-
-/** The API error code behind a failed sign-in, e.g. `OTP_INVALID`. */
-export function sessionErrorCode(error: unknown): SessionErrorData | null {
-  const data = (error as FetchFailure | null)?.data?.data;
-  return data?.code ? data : null;
 }

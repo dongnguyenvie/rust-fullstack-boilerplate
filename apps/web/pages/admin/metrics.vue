@@ -11,7 +11,7 @@ definePageMeta({ layout: 'admin' });
 
 const { t } = useI18n();
 const errorMessage = useAdminErrorMessage();
-const { preset, from, to, platform, data, loading, busy, error, rangeValid, maxDate, applyPreset, load } = useAdminMetrics();
+const { preset, from, to, platform, data, loading, busy, failure, rangeValid, maxDate, applyPreset, load } = useAdminMetrics();
 
 useHead({ title: () => t('admin.metrics.title') });
 
@@ -84,8 +84,8 @@ function exportCsv() {
     <Alert v-if="!rangeValid" variant="destructive">
       <AlertDescription>{{ $t('admin.metrics.invalidRange') }}</AlertDescription>
     </Alert>
-    <Alert v-else-if="error" variant="destructive">
-      <AlertDescription>{{ errorMessage(error) }}</AlertDescription>
+    <Alert v-else-if="failure" variant="destructive">
+      <AlertDescription>{{ errorMessage(failure) }}</AlertDescription>
     </Alert>
 
     <SharedSpinner v-if="loading" pane />

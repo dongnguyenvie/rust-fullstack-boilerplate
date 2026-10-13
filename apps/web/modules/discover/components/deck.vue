@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ErrorCode } from '@repo/core';
 import { useEventListener, usePreferredReducedMotion } from '@vueuse/core';
 import { Compass, MapPin, PauseCircle, Sparkles } from 'lucide-vue-next';
 import { useMutation } from 'villus';
@@ -55,8 +56,8 @@ watch(top, (card, previous) => {
   if (!card) profileOpen.value = false;
 });
 
-watch(deck.failure, (code) => {
-  if (code) pushAlert(errorMessage(code), { status: 'error' });
+watch(deck.failure, (failure) => {
+  if (failure) pushAlert(errorMessage(failure), { status: 'error' });
 });
 
 /** Buttons and keys: same checks as a drag, then the same flight. */
@@ -77,7 +78,8 @@ async function rewind() {
     return;
   }
   if (!deck.limits.value?.canRewind) return;
-  if ((await deck.rewind()) === 'entitlementRequired') upsellOpen.value = true;
+  const failure = await deck.rewind();
+  if (failure?.code === ErrorCode.ENTITLEMENT_REQUIRED) upsellOpen.value = true;
 }
 
 function openProfile() {

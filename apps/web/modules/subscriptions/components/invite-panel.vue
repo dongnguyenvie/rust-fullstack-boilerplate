@@ -5,7 +5,7 @@ import { useInvite } from '../composables/use-invite';
 
 /** Invite a friend (SUB-36): the member's link with Copy, reward progress and entering a friend's code. */
 const errorMessage = useErrorMessage('subscriptions.invite');
-const { invite, loadFailed, errorCode, load, applyCode } = useInvite();
+const { invite, loadFailure, failure, load, applyCode } = useInvite();
 const { copy, copied } = useClipboard({ copiedDuring: 2000 });
 const code = ref('');
 const applying = ref(false);
@@ -19,15 +19,15 @@ watch(invite, (value) => {
 async function onApply() {
   if (!code.value.trim() || applying.value) return;
   applying.value = true;
-  applied.value = await applyCode(code.value);
+  applied.value = !(await applyCode(code.value));
   applying.value = false;
 }
-const errorText = computed(() => errorMessage(errorCode.value));
+const errorText = computed(() => errorMessage(failure.value));
 </script>
 
 <template>
   <div class="flex flex-col gap-6">
-    <SharedLoadError v-if="loadFailed" @retry="load" />
+    <SharedLoadError v-if="loadFailure" @retry="load" />
     <Skeleton v-else-if="!invite" class="h-40 w-full" />
     <template v-else>
       <Card>

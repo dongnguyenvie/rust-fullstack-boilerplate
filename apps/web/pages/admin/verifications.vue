@@ -19,7 +19,7 @@ const { t } = useI18n();
 const store = useAdminSessionStore();
 const errorMessage = useAdminErrorMessage();
 const age = useQueueAge();
-const { rows, loading, busy, error, pages, reload, goTo, review } = useVerificationQueue();
+const { rows, loading, busy, failure, pages, reload, goTo, review } = useVerificationQueue();
 
 useHead({ title: () => t('admin.queues.verification.title') });
 
@@ -37,10 +37,10 @@ async function decide(decision: ModerationDecision, reason?: string) {
   const row = current.value;
   if (!row || heldByOther.value || working.value) return;
   working.value = true;
-  const result = await review(row.id, decision, reason);
+  const reviewFailure = await review(row.id, decision, reason);
   working.value = false;
-  if (result.error) {
-    pushAlert(errorMessage(result.error) ?? '', { status: 'error' });
+  if (reviewFailure) {
+    pushAlert(errorMessage(reviewFailure) ?? '', { status: 'error' });
     return;
   }
   claim.forget();
@@ -76,8 +76,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
     </div>
 
     <SharedSpinner v-if="loading" pane />
-    <Alert v-else-if="error" variant="destructive">
-      <AlertDescription>{{ errorMessage(error) }}</AlertDescription>
+    <Alert v-else-if="failure" variant="destructive">
+      <AlertDescription>{{ errorMessage(failure) }}</AlertDescription>
     </Alert>
     <SharedEmptyState
       v-else-if="!current"

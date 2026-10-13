@@ -33,7 +33,7 @@ const age = useQueueAge();
 
 const id = computed(() => String(route.params.id));
 const reasonFilter = computed(() => parseEnum(route.query.reason, ReportReason));
-const { report, loading, error } = useAdminReport(id);
+const { report, loading, failure } = useAdminReport(id);
 
 const isOpen = computed(() => report.value?.status === ReportStatus.OPEN || report.value?.status === ReportStatus.IN_REVIEW);
 const canResolve = computed(() => can(PermissionKey.REPORT_RESOLVE));
@@ -103,8 +103,8 @@ const reasonLabels = (reasons: string[]) => reasons.map((reason) => t(`safety.re
     </NuxtLink>
 
     <SharedSpinner v-if="loading" pane />
-    <Alert v-else-if="error && !report" variant="destructive">
-      <AlertDescription>{{ errorMessage(error) }}</AlertDescription>
+    <Alert v-else-if="failure && !report" variant="destructive">
+      <AlertDescription>{{ errorMessage(failure) }}</AlertDescription>
     </Alert>
 
     <template v-else-if="report">
@@ -153,8 +153,8 @@ const reasonLabels = (reasons: string[]) => reasons.map((reason) => t(`safety.re
           {{ $t('admin.queues.claim.heldByUntil', { name: claim.heldBy.value.moderatorName, until: formatDateTime(claim.heldBy.value.expiresAt) }) }}
         </AlertDescription>
       </Alert>
-      <Alert v-else-if="claim.error.value" variant="destructive">
-        <AlertDescription>{{ errorMessage(claim.error.value) }}</AlertDescription>
+      <Alert v-else-if="claim.failure.value" variant="destructive">
+        <AlertDescription>{{ errorMessage(claim.failure.value) }}</AlertDescription>
       </Alert>
 
       <div class="grid gap-4 lg:grid-cols-2">

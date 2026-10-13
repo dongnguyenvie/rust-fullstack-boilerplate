@@ -1,4 +1,5 @@
 import { PHOTO_LIMITS } from '@repo/core';
+import { WebErrorCode } from '~/modules/graphql/graphql-errors';
 import { PHOTO_JPEG_QUALITY, PHOTO_MAX_SIDE_PX, PHOTO_UPLOAD_TYPE } from './photo-limits';
 
 export interface ResizedImage {
@@ -9,7 +10,9 @@ export interface ResizedImage {
 
 /** A file the browser cannot decode (e.g. HEIC outside Safari) or one too small (PRO-21). */
 export class PhotoFileError extends Error {
-  constructor(readonly code: 'PHOTO_UNREADABLE' | 'PHOTO_TOO_SMALL' | 'PHOTO_TOO_LARGE') {
+  constructor(
+    readonly code: typeof WebErrorCode.PHOTO_UNREADABLE | typeof WebErrorCode.PHOTO_TOO_SMALL | typeof WebErrorCode.PHOTO_TOO_LARGE,
+  ) {
     super(code);
   }
 }
@@ -25,12 +28,13 @@ export async function resizeImage(file: File): Promise<ResizedImage> {
   try {
     bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
   } catch {
-    throw new PhotoFileError('PHOTO_UNREADABLE');
+    // The browser cannot decode it (HEIC outside Safari, a broken file): the member picks another.
+    throw new PhotoFileError(WebErrorCode.PHOTO_UNREADABLE);
   }
   try {
     const long = Math.max(bitmap.width, bitmap.height);
     const short = Math.min(bitmap.width, bitmap.height);
-    if (short < PHOTO_LIMITS.minSidePx) throw new PhotoFileError('PHOTO_TOO_SMALL');
+    if (short < PHOTO_LIMITS.minSidePx) throw new PhotoFileError(WebErrorCode.PHOTO_TOO_SMALL);
     const scale = Math.min(1, Math.max(PHOTO_MAX_SIDE_PX / long, PHOTO_LIMITS.minSidePx / short));
     const width = Math.round(bitmap.width * scale);
     const height = Math.round(bitmap.height * scale);
@@ -39,7 +43,7 @@ export async function resizeImage(file: File): Promise<ResizedImage> {
     canvas.width = width;
     canvas.height = height;
     const context = canvas.getContext('2d');
-    if (!context) throw new PhotoFileError('PHOTO_UNREADABLE');
+    if (!context) throw new PhotoFileError(WebErrorCode.PHOTO_UNREADABLE);
     // JPEG has no alpha: a transparent PNG would otherwise turn black.
     context.fillStyle = '#ffffff';
     context.fillRect(0, 0, width, height);
@@ -48,7 +52,7 @@ export async function resizeImage(file: File): Promise<ResizedImage> {
     const blob = await new Promise<Blob | null>((resolve) =>
       canvas.toBlob(resolve, PHOTO_UPLOAD_TYPE, PHOTO_JPEG_QUALITY),
     );
-    if (!blob) throw new PhotoFileError('PHOTO_UNREADABLE');
+    if (!blob) throw new PhotoFileError(WebErrorCode.PHOTO_UNREADABLE);
     return { blob, width, height };
   } finally {
     bitmap.close();

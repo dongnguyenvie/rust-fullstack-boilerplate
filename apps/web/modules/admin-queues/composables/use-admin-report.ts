@@ -1,5 +1,6 @@
 import { AdminReportDocument, type AdminReportQuery } from '~/graphql';
-import { adminRequest, type AdminOperationError } from '~/modules/admin/admin-client';
+import { adminRequest } from '~/modules/admin/admin-client';
+import type { ApiFailure } from '~/modules/graphql/graphql-errors';
 
 export type AdminReportDetail = AdminReportQuery['adminReport']['report'];
 
@@ -7,15 +8,15 @@ export type AdminReportDetail = AdminReportQuery['adminReport']['report'];
 export function useAdminReport(id: MaybeRefOrGetter<string>) {
   const report = ref<AdminReportDetail | null>(null);
   const loading = ref(true);
-  const error = ref<AdminOperationError | null>(null);
+  const failure = ref<ApiFailure | null>(null);
 
   async function reload() {
     const requested = toValue(id);
     const result = await adminRequest(AdminReportDocument, { input: { id: requested } });
     if (requested !== toValue(id)) return;
     loading.value = false;
-    error.value = result.error;
-    if (!result.error) report.value = result.data.adminReport.report;
+    failure.value = result.failure;
+    if (!result.failure) report.value = result.data.adminReport.report;
   }
 
   watch(
@@ -28,5 +29,5 @@ export function useAdminReport(id: MaybeRefOrGetter<string>) {
     { immediate: true },
   );
 
-  return { report, loading, error, reload };
+  return { report, loading, failure, reload };
 }

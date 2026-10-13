@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { useMutation } from 'villus';
 import { Locale, UpdateLocaleDocument } from '~/graphql';
+import { operationFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
+import { useErrorMessage } from '~/modules/graphql/use-error-message';
 
 /**
  * APP-3 / WEB-12a: the UI switches at once and the choice is kept on the
@@ -9,14 +11,15 @@ import { Locale, UpdateLocaleDocument } from '~/graphql';
  */
 const { locale, locales, choose } = useLocalePreference();
 const update = useMutation(UpdateLocaleDocument);
-const failed = ref(false);
+const settingsError = useErrorMessage('settings');
+const failure = ref<ApiFailure | null>(null);
 
 async function select(code: string) {
   if (code === locale.value) return;
-  failed.value = false;
+  failure.value = null;
   await choose(code);
   const { error } = await update.execute({ input: { locale: code === 'vi' ? Locale.VI : Locale.EN } });
-  failed.value = !!error;
+  failure.value = error ? operationFailure(error) : null;
 }
 </script>
 
@@ -36,6 +39,6 @@ async function select(code: string) {
         {{ l.name }}
       </button>
     </div>
-    <SharedFormError v-if="failed" :message="$t('settings.language.saveFailed')" />
+    <SharedFormError :message="settingsError(failure)" />
   </div>
 </template>

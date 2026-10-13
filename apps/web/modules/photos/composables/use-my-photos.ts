@@ -1,5 +1,4 @@
-import { PHOTO_LIMITS } from '@repo/core';
-import type { CombinedError } from 'villus';
+import { ErrorCode, PHOTO_LIMITS } from '@repo/core';
 import { useMutation, useQuery } from 'villus';
 import {
   ConfirmPhotoUploadDocument,
@@ -10,7 +9,8 @@ import {
   ReorderPhotosDocument,
   type MyPhotoFragment,
 } from '~/graphql';
-import { operationFailure } from '~/modules/graphql/graphql-errors';
+import { reportError } from '~/modules/analytics/report-error';
+import { apiFailure, operationFailure, WebErrorCode, type ApiFailure } from '~/modules/graphql/graphql-errors';
 import { PHOTO_UPLOAD_TYPE } from '../photo-limits';
 import { putWithProgress } from '../put-with-progress';
 import { PhotoFileError, resizeImage } from '../resize-image';
@@ -22,11 +22,7 @@ export interface PendingUpload {
   /** 0..1 */
   progress: number;
   /** Set when this upload failed; the tile then offers a dismiss. */
-  errorCode: string | null;
-}
-
-function firstCode(error: CombinedError | null): string {
-  return error ? operationFailure(error).code : 'UNKNOWN';
+  failure: ApiFailure | null;
 }
 
 /**
@@ -38,7 +34,7 @@ function firstCode(error: CombinedError | null): string {
 export function useMyPhotos() {
   const photos = ref<MyPhotoFragment[]>([]);
   const uploads = ref<PendingUpload[]>([]);
-  const lastError = ref<string | null>(null);
+  const failure = ref<ApiFailure | null>(null);
 
   const list = useQuery({ query: MyPhotosDocument, fetchOnMount: false });
   const create = useMutation(CreatePhotoUploadDocument);
@@ -50,20 +46,20 @@ export function useMyPhotos() {
   const usableCount = computed(
     () => photos.value.filter((photo) => photo.moderationStatus !== PhotoModerationStatus.REJECTED).length,
   );
-  const activeUploads = computed(() => uploads.value.filter((upload) => !upload.errorCode).length);
+  const activeUploads = computed(() => uploads.value.filter((upload) => !upload.failure).length);
   /** Rejected photos keep their slot (PRO-29), as do uploads in flight. */
   const freeSlots = computed(() => Math.max(0, PHOTO_LIMITS.max - photos.value.length - activeUploads.value));
   const hasMinimum = computed(() => usableCount.value >= PHOTO_LIMITS.min);
   const busy = computed(() => activeUploads.value > 0);
 
-  async function load(): Promise<boolean> {
+  async function load(): Promise<ApiFailure | null> {
     const { data, error } = await list.execute({ cachePolicy: 'network-only' });
     if (error || !data) {
-      lastError.value = firstCode(error);
-      return false;
+      failure.value = operationFailure(error);
+      return failure.value;
     }
     photos.value = [...data.myPhotos.photos].sort((a, b) => a.position - b.position);
-    return true;
+    return null;
   }
 
   function patchUpload(key: string, patch: Partial<PendingUpload>) {
@@ -76,63 +72,75 @@ export function useMyPhotos() {
     uploads.value = uploads.value.filter((item) => item.key !== key);
   }
 
-  async function uploadOne(file: File, key: string) {
+  /** One file through resize, create, PUT and confirm; the failure of the step that failed, else `null`. */
+  async function uploadOne(file: File, key: string): Promise<ApiFailure | null> {
+    if (!(PHOTO_LIMITS.contentTypes as readonly string[]).includes(file.type) && !file.type.startsWith('image/')) {
+      return apiFailure(WebErrorCode.PHOTO_UNREADABLE);
+    }
+    let image: Awaited<ReturnType<typeof resizeImage>>;
     try {
-      if (!(PHOTO_LIMITS.contentTypes as readonly string[]).includes(file.type) && !file.type.startsWith('image/')) {
-        throw new PhotoFileError('PHOTO_UNREADABLE');
-      }
-      const image = await resizeImage(file);
-      if (image.blob.size > PHOTO_LIMITS.maxBytes) throw new PhotoFileError('PHOTO_TOO_LARGE');
+      image = await resizeImage(file);
+    } catch (error) {
+      if (error instanceof PhotoFileError) return apiFailure(error.code);
+      reportError(error, 'photos.resize');
+      return apiFailure(WebErrorCode.UPLOAD_FAILED);
+    }
+    if (image.blob.size > PHOTO_LIMITS.maxBytes) return apiFailure(WebErrorCode.PHOTO_TOO_LARGE);
 
-      const created = await create.execute({ input: { contentType: PHOTO_UPLOAD_TYPE, sizeBytes: image.blob.size } });
-      if (created.error || !created.data) throw new Error(firstCode(created.error));
-      const { uploadId, uploadUrl } = created.data.createPhotoUpload.upload;
+    const created = await create.execute({ input: { contentType: PHOTO_UPLOAD_TYPE, sizeBytes: image.blob.size } });
+    if (created.error || !created.data) return operationFailure(created.error);
+    const { uploadId, uploadUrl } = created.data.createPhotoUpload.upload;
 
+    try {
       await putWithProgress(uploadUrl, image.blob, PHOTO_UPLOAD_TYPE, (fraction) =>
         // The PUT is most of the wait; leave the last slice for confirm.
         patchUpload(key, { progress: fraction * 0.95 }),
       );
-
-      const confirmed = await confirm.execute({ input: { uploadId, width: image.width, height: image.height } });
-      if (confirmed.error || !confirmed.data) throw new Error(firstCode(confirmed.error));
-      photos.value = [...photos.value, confirmed.data.confirmPhotoUpload.photo].sort((a, b) => a.position - b.position);
-      dismissUpload(key);
-    } catch (error) {
-      const code = error instanceof PhotoFileError ? error.code : error instanceof Error ? error.message : 'UNKNOWN';
-      patchUpload(key, { errorCode: /^[A-Z_]+$/.test(code) && code !== 'UNKNOWN' ? code : 'UPLOAD_FAILED' });
+    } catch {
+      // A dropped connection or a refused PUT: the tile says so and the member retries.
+      return apiFailure(WebErrorCode.UPLOAD_FAILED);
     }
+
+    const confirmed = await confirm.execute({ input: { uploadId, width: image.width, height: image.height } });
+    if (confirmed.error || !confirmed.data) return operationFailure(confirmed.error);
+    photos.value = [...photos.value, confirmed.data.confirmPhotoUpload.photo].sort((a, b) => a.position - b.position);
+    dismissUpload(key);
+    return null;
   }
 
   let queue: Promise<void> = Promise.resolve();
 
   /** Takes up to the free slots from `files`; extra files are reported as `PHOTOS_MAX`. */
   function addFiles(files: Iterable<File>) {
-    lastError.value = null;
+    failure.value = null;
     const picked = [...files].filter((file) => file.type.startsWith('image/') || file.name.toLowerCase().endsWith('.heic'));
     const accepted = picked.slice(0, freeSlots.value);
-    if (accepted.length < picked.length) lastError.value = 'PHOTOS_MAX';
+    if (accepted.length < picked.length) failure.value = apiFailure(ErrorCode.PHOTOS_MAX);
     for (const file of accepted) {
       const key = crypto.randomUUID();
-      uploads.value = [...uploads.value, { key, previewUrl: URL.createObjectURL(file), progress: 0, errorCode: null }];
-      queue = queue.then(() => uploadOne(file, key));
+      uploads.value = [...uploads.value, { key, previewUrl: URL.createObjectURL(file), progress: 0, failure: null }];
+      queue = queue.then(async () => {
+        const uploadFailure = await uploadOne(file, key);
+        if (uploadFailure) patchUpload(key, { failure: uploadFailure });
+      });
     }
   }
 
-  async function deletePhoto(id: string): Promise<boolean> {
-    lastError.value = null;
+  async function deletePhoto(id: string): Promise<ApiFailure | null> {
+    failure.value = null;
     const { error } = await remove.execute({ input: { id } });
     if (error) {
-      lastError.value = firstCode(error);
-      return false;
+      failure.value = operationFailure(error);
+      return failure.value;
     }
     // Positions are compacted server-side (PRO-23); reload rather than guess.
     return load();
   }
 
   /** Moves a photo and sends the full new order (PRO-22). */
-  async function movePhoto(from: number, to: number): Promise<boolean> {
-    if (from === to || from < 0 || to < 0 || from >= photos.value.length || to >= photos.value.length) return true;
-    lastError.value = null;
+  async function movePhoto(from: number, to: number): Promise<ApiFailure | null> {
+    if (from === to || from < 0 || to < 0 || from >= photos.value.length || to >= photos.value.length) return null;
+    failure.value = null;
     const previous = photos.value;
     const next = [...previous];
     const [moved] = next.splice(from, 1);
@@ -141,11 +149,11 @@ export function useMyPhotos() {
     const { data, error } = await reorder.execute({ input: { photoIds: next.map((photo) => photo.id) } });
     if (error || !data) {
       photos.value = previous;
-      lastError.value = firstCode(error);
-      return false;
+      failure.value = operationFailure(error);
+      return failure.value;
     }
     photos.value = [...data.reorderPhotos.photos].sort((a, b) => a.position - b.position);
-    return true;
+    return null;
   }
 
   onScopeDispose(() => {
@@ -155,7 +163,7 @@ export function useMyPhotos() {
   return {
     photos,
     uploads,
-    lastError,
+    failure,
     usableCount,
     freeSlots,
     hasMinimum,

@@ -1,5 +1,6 @@
 import { AdminAuditLogDocument, type AdminAuditLogInput, type AdminAuditLogQuery } from '~/graphql';
-import { adminRequest, type AdminOperationError } from '../admin-client';
+import type { ApiFailure } from '~/modules/graphql/graphql-errors';
+import { adminRequest } from '../admin-client';
 import { useCursorPages } from './use-cursor-pages';
 
 export type AuditLogRow = AdminAuditLogQuery['adminAuditLog']['data'][number];
@@ -29,7 +30,7 @@ export function useAuditLog(initial: Partial<AuditLogFilters> = {}) {
   const rows = ref<AuditLogRow[]>([]);
   const loading = ref(true);
   const busy = ref(false);
-  const error = ref<AdminOperationError | null>(null);
+  const failure = ref<ApiFailure | null>(null);
   const pages = useCursorPages();
 
   async function load() {
@@ -46,8 +47,8 @@ export function useAuditLog(initial: Partial<AuditLogFilters> = {}) {
     const result = await adminRequest(AdminAuditLogDocument, { input });
     busy.value = false;
     loading.value = false;
-    error.value = result.error;
-    if (result.error) {
+    failure.value = result.failure;
+    if (result.failure) {
       rows.value = [];
       return;
     }
@@ -65,5 +66,5 @@ export function useAuditLog(initial: Partial<AuditLogFilters> = {}) {
     return load();
   }
 
-  return { filters, rows, loading, busy, error, pages, search, goTo };
+  return { filters, rows, loading, busy, failure, pages, search, goTo };
 }

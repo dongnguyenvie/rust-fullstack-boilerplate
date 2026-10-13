@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ErrorCode } from '@repo/core';
 import { useMutation } from 'villus';
 import { RequestPhoneOtpDocument } from '~/graphql';
 import { apiFailure, operationFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
@@ -18,13 +19,13 @@ async function submit() {
   const typed = phone.value.trim();
   const value = (typed.startsWith('+') ? '+' : '') + typed.replace(/\D/g, '');
   if (value.replace(/\D/g, '').length < 6) {
-    failure.value = apiFailure('INVALID_PHONE');
+    failure.value = apiFailure(ErrorCode.INVALID_PHONE);
     return;
   }
   failure.value = null;
   const { data, error } = await execute({ input: { phone: value, country: country.value || undefined, locale: locale.value } });
   if (error || !data) {
-    failure.value = error ? operationFailure(error) : apiFailure('UNKNOWN');
+    failure.value = operationFailure(error);
     return;
   }
   emit('sent', { phone: value, country: country.value, ...data.requestPhoneOtp.challenge });

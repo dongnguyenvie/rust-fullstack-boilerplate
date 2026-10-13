@@ -18,7 +18,7 @@ const { t } = useI18n();
 const store = useAdminSessionStore();
 const errorMessage = useAdminErrorMessage();
 const age = useQueueAge();
-const { rows, loading, busy, error, pages, reload, goTo, review } = usePhotoQueue();
+const { rows, loading, busy, failure, pages, reload, goTo, review } = usePhotoQueue();
 
 useHead({ title: () => t('admin.queues.photo.title') });
 
@@ -54,12 +54,12 @@ async function decide(row: PhotoQueueRow, decision: ModerationDecision, reason?:
   if (heldByOther(row) || working.value.has(row.id)) return false;
   working.value = new Set(working.value).add(row.id);
   const index = rows.value.indexOf(row);
-  const result = await review(row.id, decision, reason);
+  const reviewFailure = await review(row.id, decision, reason);
   const rest = new Set(working.value);
   rest.delete(row.id);
   working.value = rest;
-  if (result.error) {
-    pushAlert(errorMessage(result.error) ?? '', { status: 'error' });
+  if (reviewFailure) {
+    pushAlert(errorMessage(reviewFailure) ?? '', { status: 'error' });
     return false;
   }
   if (selected.value.has(row.id)) toggle(row.id);
@@ -164,8 +164,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
     </div>
 
     <SharedSpinner v-if="loading" pane />
-    <Alert v-else-if="error" variant="destructive">
-      <AlertDescription>{{ errorMessage(error) }}</AlertDescription>
+    <Alert v-else-if="failure" variant="destructive">
+      <AlertDescription>{{ errorMessage(failure) }}</AlertDescription>
     </Alert>
     <SharedEmptyState
       v-else-if="rows.length === 0"

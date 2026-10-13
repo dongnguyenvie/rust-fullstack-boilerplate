@@ -1,3 +1,4 @@
+import { ErrorCode } from '@repo/core';
 import { print } from 'graphql';
 import { getActiveClient, type Client } from 'villus';
 import {
@@ -21,7 +22,7 @@ import {
 } from '~/graphql';
 import { reportError } from '~/modules/analytics/report-error';
 import { useApiConfig } from '~/modules/graphql/composables/use-api-config';
-import { apiFailure, operationFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
+import { apiFailure, operationFailure, WebErrorCode, type ApiFailure } from '~/modules/graphql/graphql-errors';
 import { deviceHeaders } from '~/modules/session/device';
 import { useSessionStore } from '~/modules/session/session-store';
 import { CALL_NOTICE_MS, type CallItem, type CallJoin, type CallNotice, type CallSession } from '../call-types';
@@ -79,13 +80,13 @@ export function useCalls() {
 
   /** CHA-109: rings the other member; the caller's screen opens with its join. */
   async function start(conversationId: string): Promise<ApiFailure | null> {
-    if (session.value && !session.value.notice) return apiFailure('CALL_BUSY');
+    if (session.value && !session.value.notice) return apiFailure(ErrorCode.CALL_BUSY);
     const { data, error } = await client.executeMutation<StartCallMutation>({
       query: StartCallDocument,
       variables: { input: { conversationId } },
     });
     if (error) return operationFailure(error);
-    if (!data) return apiFailure('UNKNOWN');
+    if (!data) return apiFailure(WebErrorCode.UNKNOWN);
     const { join, ...call } = data.startCall.call;
     open(call, join ?? null);
     return null;
@@ -101,9 +102,9 @@ export function useCalls() {
       variables: { input: { callId: call.id } },
     });
     // Anything but a lost connection means it stopped ringing: `CALL_ENDED` is the client's code for that.
-    if (error || !data) return error && operationFailure(error).code === 'NETWORK' ? apiFailure('NETWORK') : apiFailure('CALL_ENDED');
+    if (error || !data) return error && operationFailure(error).code === WebErrorCode.NETWORK ? apiFailure(WebErrorCode.NETWORK) : apiFailure(WebErrorCode.CALL_ENDED);
     const { join, ...answered } = data.answerCall.call;
-    if (answered.status !== CallStatus.ONGOING || !join) return apiFailure('CALL_ENDED');
+    if (answered.status !== CallStatus.ONGOING || !join) return apiFailure(WebErrorCode.CALL_ENDED);
     open(answered, join);
     return null;
   }
@@ -183,7 +184,7 @@ export function useCalls() {
       query: SetVideoCallsDocument,
       variables: { input: { conversationId, enabled } },
     });
-    if (error || !data) return error && operationFailure(error).code === 'NETWORK' ? apiFailure('NETWORK') : apiFailure('VIDEO_CALLS_UNCHANGED');
+    if (error || !data) return error && operationFailure(error).code === WebErrorCode.NETWORK ? apiFailure(WebErrorCode.NETWORK) : apiFailure(WebErrorCode.VIDEO_CALLS_UNCHANGED);
     inbox.applyVideoCalls(conversationId, data.setVideoCalls.videoCalls);
     return null;
   }
@@ -230,7 +231,7 @@ export function useCalls() {
     if (!data) {
       // ENG-100: nothing on screen to mark stale; a lost connection resyncs on `online` / reconnect, anything else is reported.
       const failure = operationFailure(error);
-      if (failure.code !== 'NETWORK') reportError(error ?? failure, 'calls.sync');
+      if (failure.code !== WebErrorCode.NETWORK) reportError(error ?? failure, 'calls.sync');
       return;
     }
     const active = data.activeCall.call ?? null;

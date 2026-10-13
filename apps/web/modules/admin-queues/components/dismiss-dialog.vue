@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { AdminResolveReportDocument, DismissReason, ReportDecision } from '~/graphql';
-import { adminRequest, type AdminOperationError } from '~/modules/admin/admin-client';
+import { adminRequest } from '~/modules/admin/admin-client';
 import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
 import { SANCTION_RULES } from '~/modules/admin/admin-moderation';
+import type { ApiFailure } from '~/modules/graphql/graphql-errors';
 
 /**
  * Dismiss a report (MOD-15, MOD-31): `no_action` or `not_a_violation` (which
@@ -19,14 +20,14 @@ const errorMessage = useAdminErrorMessage();
 const dismissReason = ref<DismissReason>(DismissReason.NO_ACTION);
 const note = ref('');
 const saving = ref(false);
-const error = ref<AdminOperationError | null>(null);
+const failure = ref<ApiFailure | null>(null);
 const noteLength = computed(() => note.value.trim().length);
 
 watch(open, (isOpen) => {
   if (!isOpen) return;
   dismissReason.value = DismissReason.NO_ACTION;
   note.value = '';
-  error.value = null;
+  failure.value = null;
 });
 
 async function submit() {
@@ -36,8 +37,8 @@ async function submit() {
     input: { reportId: props.reportId, decision: ReportDecision.DISMISS, dismissReason: dismissReason.value, note: note.value.trim() },
   });
   saving.value = false;
-  if (result.error) {
-    error.value = result.error;
+  if (result.failure) {
+    failure.value = result.failure;
     return;
   }
   open.value = false;
@@ -78,7 +79,7 @@ async function submit() {
         <p class="text-xs text-muted-foreground">{{ $t('admin.actions.noteHint', { min: SANCTION_RULES.noteMin }) }}</p>
       </div>
 
-      <SharedFormError v-if="error" :message="errorMessage(error)" />
+      <SharedFormError v-if="failure" :message="errorMessage(failure)" />
 
       <DialogFooter class="gap-2">
         <Button variant="outline" :disabled="saving" @click="open = false">{{ $t('admin.actions.cancel') }}</Button>

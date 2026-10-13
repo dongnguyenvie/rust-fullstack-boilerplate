@@ -6,7 +6,8 @@ import {
   type AdminCampaignFieldsFragment,
   type AdminCreateCampaignInput,
 } from '~/graphql';
-import { adminRequest, type AdminOperationError } from '~/modules/admin/admin-client';
+import { adminRequest } from '~/modules/admin/admin-client';
+import type { ApiFailure } from '~/modules/graphql/graphql-errors';
 
 export type AdminCampaignRow = AdminCampaignFieldsFragment;
 
@@ -95,13 +96,13 @@ export function useAdminCampaigns() {
   const nextCursor = ref<string | null>(null);
   const loading = ref(false);
   const loadingMore = ref(false);
-  const error = ref<AdminOperationError | null>(null);
+  const failure = ref<ApiFailure | null>(null);
 
   async function reload() {
     loading.value = true;
     const result = await adminRequest(AdminCampaignsDocument, { input: { first: 25 } });
     loading.value = false;
-    error.value = result.error;
+    failure.value = result.failure;
     rows.value = result.data?.adminCampaigns.data ?? [];
     nextCursor.value = endCursorOf(result.data?.adminCampaigns.pageInfo);
   }
@@ -111,13 +112,13 @@ export function useAdminCampaigns() {
     loadingMore.value = true;
     const result = await adminRequest(AdminCampaignsDocument, { input: { first: 25, after: nextCursor.value } });
     loadingMore.value = false;
-    if (result.error) {
-      error.value = result.error;
+    if (result.failure) {
+      failure.value = result.failure;
       return;
     }
     rows.value = [...rows.value, ...result.data.adminCampaigns.data];
     nextCursor.value = endCursorOf(result.data.adminCampaigns.pageInfo);
   }
 
-  return { rows, nextCursor, loading, loadingMore, error, reload, loadMore };
+  return { rows, nextCursor, loading, loadingMore, failure, reload, loadMore };
 }

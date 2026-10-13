@@ -7,6 +7,8 @@ import {
   MyModerationNoticesDocument,
   type MyModerationNoticesQuery,
 } from '~/graphql';
+import { operationFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
+import { useErrorMessage } from '~/modules/graphql/use-error-message';
 
 /**
  * Moderator warnings (MOD-36..38): checked after sign-in (the app layout mounts
@@ -16,9 +18,10 @@ import {
 const { t } = useI18n();
 const fmt = useFormat();
 const localePath = useLocalePath();
+const errorMessage = useErrorMessage('safety');
 
 const notices = ref<MyModerationNoticesQuery['myModerationNotices']['notices']>([]);
-const failed = ref(false);
+const failure = ref<ApiFailure | null>(null);
 const query = useQuery({ query: MyModerationNoticesDocument, fetchOnMount: false });
 const acknowledgeMutation = useMutation(AcknowledgeModerationNoticeDocument);
 
@@ -42,10 +45,10 @@ const body = computed(() => {
 async function acknowledge() {
   const notice = current.value;
   if (!notice || acknowledgeMutation.isFetching.value) return;
-  failed.value = false;
+  failure.value = null;
   const { error } = await acknowledgeMutation.execute({ input: { id: notice.id } });
   if (error) {
-    failed.value = true;
+    failure.value = operationFailure(error);
     return;
   }
   notices.value = notices.value.filter((n) => n.id !== notice.id);
@@ -73,7 +76,7 @@ async function acknowledge() {
       >
         {{ $t('safety.moderationNotice.guidelines') }}
       </NuxtLink>
-      <SharedFormError v-if="failed" :message="$t('safety.moderationNotice.failed')" />
+      <SharedFormError :message="errorMessage(failure)" />
       <DialogFooter>
         <Button class="rounded-full" :disabled="acknowledgeMutation.isFetching.value" @click="acknowledge">
           {{ $t('safety.moderationNotice.acknowledge') }}

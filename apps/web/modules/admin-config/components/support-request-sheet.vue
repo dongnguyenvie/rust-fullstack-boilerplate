@@ -4,6 +4,7 @@ import { ROUTES } from '~/config/routes';
 import { SupportRequestStatus } from '~/graphql';
 import { useAdminFormat } from '~/modules/admin/admin-format';
 import { useAdminPermissions } from '~/modules/admin/admin-permissions';
+import type { ActionResult } from '~/modules/graphql/graphql-errors';
 import type { SupportRequestRow } from '../composables/use-support-requests';
 
 /**
@@ -16,7 +17,7 @@ const props = defineProps<{
   closing: boolean;
   /** Translated failure of the last close (`NOTE_REQUIRED`, `NO_RECIPIENT`, …). */
   error: string | null;
-  close: (id: string, note: string, replyToMember: boolean) => Promise<SupportRequestRow | null>;
+  close: (id: string, note: string, replyToMember: boolean) => Promise<ActionResult<SupportRequestRow>>;
 }>();
 const open = defineModel<boolean>('open', { required: true });
 
@@ -41,8 +42,8 @@ const missingNote = computed(() => reply.value && !note.value.trim());
 
 async function submit() {
   if (!props.request || missingNote.value) return;
-  const closed = await props.close(props.request.id, note.value, reply.value);
-  if (closed) pushAlert(t(reply.value ? 'admin.support.closedAndReplied' : 'admin.support.closed'), { status: 'success' });
+  const result = await props.close(props.request.id, note.value, reply.value);
+  if (!result.failure) pushAlert(t(reply.value ? 'admin.support.closedAndReplied' : 'admin.support.closed'), { status: 'success' });
 }
 </script>
 

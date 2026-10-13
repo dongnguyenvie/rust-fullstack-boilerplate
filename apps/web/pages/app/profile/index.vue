@@ -43,10 +43,10 @@ function spotifyReturn() {
 }
 
 const errorMessage = useErrorMessage('profile');
-const formErrorMessage = computed(() => errorMessage(editor.formError.value));
+const formErrorMessage = computed(() => errorMessage(editor.failure.value));
 
 async function save() {
-  if (await editor.save()) pushAlert(t('profile.saved'), { status: 'success' });
+  if (!(await editor.save())) pushAlert(t('profile.saved'), { status: 'success' });
 }
 
 onBeforeRouteLeave(() => {
@@ -73,7 +73,7 @@ onBeforeRouteLeave(() => {
       </div>
     </header>
 
-    <SharedLoadError v-if="editor.loadFailed.value" @retry="loadAll" />
+    <SharedLoadError v-if="editor.loadFailure.value" @retry="loadAll" />
 
     <div v-else class="grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:grid-rows-[auto_1fr] lg:items-start">
       <section class="flex flex-col gap-3 lg:col-start-1 lg:row-start-1" :aria-labelledby="'profile-photos-title'">

@@ -4,8 +4,9 @@ import { ROUTES } from '~/config/routes';
 import { AcceptConsentDocument } from '~/graphql';
 import { nextMemberRoute, safeRedirect } from '~/modules/auth/auth-redirect';
 import { useAuthFailureMessage } from '~/modules/auth/composables/use-auth-failure-message';
+import { reportError } from '~/modules/analytics/report-error';
 import { useCurrentConsent } from '~/modules/auth/consent';
-import { apiFailure, isApiFailure, operationFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
+import { apiFailure, isApiFailure, operationFailure, WebErrorCode, type ApiFailure } from '~/modules/graphql/graphql-errors';
 import { useSessionStore } from '~/modules/session/session-store';
 
 /** ACC-27: an existing member accepts new Terms / Privacy versions before anything else. */
@@ -34,7 +35,11 @@ async function accept() {
     const { error } = await execute({ input });
     if (error) throw operationFailure(error);
   } catch (error) {
-    failure.value = isApiFailure(error) ? error : apiFailure('UNKNOWN');
+    if (isApiFailure(error)) failure.value = error;
+    else {
+      reportError(error, 'auth.consent');
+      failure.value = apiFailure(WebErrorCode.UNKNOWN);
+    }
     return;
   }
   store.$patch({ needsConsent: false });

@@ -4,8 +4,9 @@ import {
   ModerationDecision,
   type AdminVerificationQueueQuery,
 } from '~/graphql';
-import { adminRequest, type AdminOperationError, type AdminResult } from '~/modules/admin/admin-client';
+import { adminRequest } from '~/modules/admin/admin-client';
 import { useCursorPages } from '~/modules/admin/composables/use-cursor-pages';
+import type { ApiFailure } from '~/modules/graphql/graphql-errors';
 
 export type VerificationQueueRow = AdminVerificationQueueQuery['adminVerificationQueue']['data'][number];
 
@@ -16,7 +17,7 @@ export function useVerificationQueue() {
   const rows = ref<VerificationQueueRow[]>([]);
   const loading = ref(true);
   const busy = ref(false);
-  const error = ref<AdminOperationError | null>(null);
+  const failure = ref<ApiFailure | null>(null);
   const pages = useCursorPages();
 
   async function load() {
@@ -24,8 +25,8 @@ export function useVerificationQueue() {
     const result = await adminRequest(AdminVerificationQueueDocument, { input: { first: PAGE_SIZE, after: pages.after.value } });
     busy.value = false;
     loading.value = false;
-    error.value = result.error;
-    if (result.error) {
+    failure.value = result.failure;
+    if (result.failure) {
       rows.value = [];
       return;
     }
@@ -44,13 +45,13 @@ export function useVerificationQueue() {
   }
 
   /** `reason` is required for a rejection (a VERIFICATION_REJECT_REASONS key). */
-  async function review(id: string, decision: ModerationDecision, reason?: string): Promise<AdminResult<unknown>> {
+  async function review(id: string, decision: ModerationDecision, reason?: string): Promise<ApiFailure | null> {
     const result = await adminRequest(AdminReviewVerificationDocument, {
       input: { requestId: id, decision, reason: decision === ModerationDecision.REJECT ? reason : null },
     });
-    if (!result.error) rows.value = rows.value.filter((row) => row.id !== id);
-    return result;
+    if (!result.failure) rows.value = rows.value.filter((row) => row.id !== id);
+    return result.failure;
   }
 
-  return { rows, loading, busy, error, pages, reload, goTo, review };
+  return { rows, loading, busy, failure, pages, reload, goTo, review };
 }

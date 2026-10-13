@@ -26,7 +26,7 @@ const limits = {
 };
 
 const errorMessage = computed(() => {
-  return videoError(state.lastError.value, limits);
+  return videoError(state.failure.value, limits);
 });
 
 const rejectedReason = computed(() => {
@@ -43,12 +43,12 @@ async function onFile(event: Event) {
   const target = event.target as HTMLInputElement;
   const file = target.files?.[0];
   target.value = '';
-  if (file && (await state.upload(file))) pushAlert(t('profile.video.uploaded'), { status: 'success' });
+  if (file && !(await state.upload(file))) pushAlert(t('profile.video.uploaded'), { status: 'success' });
 }
 
 async function confirmDelete() {
   deleteOpen.value = false;
-  if (await state.deleteVideo()) pushAlert(t('profile.video.deleted'), { status: 'success' });
+  if (!(await state.deleteVideo())) pushAlert(t('profile.video.deleted'), { status: 'success' });
 }
 </script>
 
@@ -61,7 +61,7 @@ async function confirmDelete() {
 
     <input ref="input" type="file" class="hidden" :accept="accept" @change="onFile" />
 
-    <SharedLoadError v-if="state.loadFailed.value" @retry="state.load" />
+    <SharedLoadError v-if="state.loadFailure.value" @retry="state.load" />
     <Skeleton v-else-if="state.loading.value && !video" class="aspect-[3/4] w-40 rounded-lg" />
 
     <div v-else-if="video" class="flex flex-wrap items-start gap-4">

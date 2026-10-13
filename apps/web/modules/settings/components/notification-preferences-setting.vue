@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { useMutation, useQuery } from 'villus';
 import { NotificationPreferencesDocument, UpdateNotificationPreferencesDocument } from '~/graphql';
+import { operationFailure } from '~/modules/graphql/graphql-errors';
+import { useErrorMessage } from '~/modules/graphql/use-error-message';
 
 type Key = 'newMatch' | 'newMessage' | 'superLike' | 'accountUpdates';
 const KEYS: Key[] = ['newMatch', 'newMessage', 'superLike', 'accountUpdates'];
 
 /** NTF-13, NTF-26: per-type push toggles for the member's phones, saved at once and switched back if the save fails. */
-const { t } = useI18n();
+const settingsError = useErrorMessage('settings');
 const query = useQuery({ query: NotificationPreferencesDocument, fetchOnMount: false });
 const save = useMutation(UpdateNotificationPreferencesDocument);
 const preferences = ref<Record<Key, boolean>>({ newMatch: true, newMessage: true, superLike: true, accountUpdates: true });
@@ -27,7 +29,7 @@ async function choose(key: Key, value: boolean) {
   saving.value = null;
   if (result.error || !result.data) {
     preferences.value[key] = previous;
-    pushAlert(t('settings.notifications.saveFailed'), { status: 'error' });
+    pushAlert(settingsError(operationFailure(result.error)), { status: 'error' });
     return;
   }
   preferences.value = { ...result.data.updateNotificationPreferences.preferences };

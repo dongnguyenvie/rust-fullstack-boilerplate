@@ -17,12 +17,12 @@ const { formatDate } = useAdminFormat();
 
 useHead({ title: () => t('admin.promoCodes.title') });
 
-const { rows, loading, saving, pending, error, reload, create, setActive } = useAdminPromoCodes();
+const { rows, loading, saving, pending, failure, reload, create, setActive } = useAdminPromoCodes();
 const form = reactive(emptyPromoCodeForm());
 const open = ref(false);
 
 async function submit() {
-  if (await create(form)) {
+  if (!(await create(form))) {
     Object.assign(form, emptyPromoCodeForm());
     open.value = false;
   }
@@ -38,10 +38,10 @@ onMounted(reload);
       <Button @click="open = true"><Plus class="size-4" />{{ $t('admin.promoCodes.new') }}</Button>
     </div>
 
-    <SharedFormError v-if="error && rows.length" :message="errorMessage(error)" />
+    <SharedFormError v-if="failure && rows.length" :message="errorMessage(failure)" />
 
     <SharedSpinner v-if="loading" pane />
-    <SharedLoadError v-else-if="error && !rows.length" :message="errorMessage(error) ?? undefined" @retry="reload" />
+    <SharedLoadError v-else-if="failure && !rows.length" :message="errorMessage(failure) ?? undefined" @retry="reload" />
     <SharedEmptyState v-else-if="!rows.length" :icon="Ticket" :title="$t('admin.promoCodes.empty')" />
 
     <Card v-else class="py-0">
@@ -118,7 +118,7 @@ onMounted(reload);
             <Label for="promo-note">{{ $t('admin.promoCodes.columns.note') }}</Label>
             <Input id="promo-note" v-model="form.note" maxlength="200" />
           </div>
-          <SharedFormError v-if="error" :message="errorMessage(error)" />
+          <SharedFormError v-if="failure" :message="errorMessage(failure)" />
           <DialogFooter>
             <Button type="button" variant="ghost" @click="open = false">{{ $t('admin.promoCodes.cancel') }}</Button>
             <Button type="submit" :disabled="saving">

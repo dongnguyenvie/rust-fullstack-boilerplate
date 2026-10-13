@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ROUTES } from '~/config/routes';
 import type { CodeChallenge } from '~/modules/auth/auth-types';
-import { useConfiguredProviders } from '~/modules/auth/composables/use-configured-providers';
+import { useSocialProviders } from '~/modules/auth/composables/use-social-providers';
 
 definePageMeta({ layout: 'auth' });
 
@@ -14,7 +14,7 @@ const lastEmail = ref('');
 /** ACC-150: the phone form replaces the email form until the member goes back. */
 const usePhone = ref(false);
 /** The "or" divider only separates two things: social buttons and the email / phone form. */
-const providers = useConfiguredProviders();
+const providers = useSocialProviders();
 
 function onSent(next: CodeChallenge) {
   if ('email' in next) lastEmail.value = next.email;

@@ -15,7 +15,7 @@ const { t } = useI18n();
 const errorMessage = useAdminErrorMessage();
 const { formatDateTime } = useAdminFormat();
 const actionLabel = useAuditActionLabel();
-const { filters, rows, loading, busy, error, pages, search, goTo } = useAuditLog({
+const { filters, rows, loading, busy, failure, pages, search, goTo } = useAuditLog({
   targetUserId: typeof route.query.target === 'string' ? route.query.target : '',
   actorId: typeof route.query.actor === 'string' ? route.query.actor : '',
 });
@@ -111,7 +111,7 @@ function open(event: RowClickedEvent<AuditLogRow>) {
     <SharedAdminDataGrid
       :loading="loading"
       :busy="busy"
-      :error="errorMessage(error)"
+      :error="errorMessage(failure)"
       :row-data="rows"
       :column-defs="columnDefs"
       :get-row-id="({ data }) => data.id"

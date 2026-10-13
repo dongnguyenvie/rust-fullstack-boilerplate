@@ -1,5 +1,6 @@
 import { AdminUserDocument, type AdminUserQuery } from '~/graphql';
-import { adminRequest, type AdminOperationError } from '../admin-client';
+import type { ApiFailure } from '~/modules/graphql/graphql-errors';
+import { adminRequest } from '../admin-client';
 
 export type AdminUserDetail = AdminUserQuery['adminUser']['user'];
 
@@ -7,13 +8,13 @@ export type AdminUserDetail = AdminUserQuery['adminUser']['user'];
 export function useAdminUser(id: MaybeRefOrGetter<string>) {
   const user = ref<AdminUserDetail | null>(null);
   const loading = ref(true);
-  const error = ref<AdminOperationError | null>(null);
+  const failure = ref<ApiFailure | null>(null);
 
   async function reload() {
     const result = await adminRequest(AdminUserDocument, { input: { id: toValue(id) } });
     loading.value = false;
-    error.value = result.error;
-    if (!result.error) user.value = result.data.adminUser.user;
+    failure.value = result.failure;
+    if (!result.failure) user.value = result.data.adminUser.user;
   }
 
   watch(() => toValue(id), () => {
@@ -22,5 +23,5 @@ export function useAdminUser(id: MaybeRefOrGetter<string>) {
     void reload();
   }, { immediate: true });
 
-  return { user, loading, error, reload };
+  return { user, loading, failure, reload };
 }

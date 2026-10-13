@@ -5,7 +5,7 @@ import {
   RequestDataExportDocument,
   type MyDataExportQuery,
 } from '~/graphql';
-import { operationFailure } from '~/modules/graphql/graphql-errors';
+import { operationFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
 
 /**
  * Settings → Download my data (ACC-140..145): the latest export with its status, a request (one per
@@ -14,53 +14,56 @@ import { operationFailure } from '~/modules/graphql/graphql-errors';
 export function useDataExport() {
   const latest = ref<MyDataExportQuery['myDataExport']['dataExport']>(null);
   const loaded = ref(false);
-  const loadFailed = ref(false);
-  const errorCode = ref<string | null>(null);
+  const loadFailure = ref<ApiFailure | null>(null);
+  const failure = ref<ApiFailure | null>(null);
 
   const query = useQuery({ query: MyDataExportDocument, fetchOnMount: false });
   const request = useMutation(RequestDataExportDocument);
   const download = useMutation(DownloadDataExportDocument);
 
-  async function load(): Promise<void> {
-    loadFailed.value = false;
+  async function load(): Promise<ApiFailure | null> {
+    loadFailure.value = null;
     const { data, error } = await query.execute({ cachePolicy: 'network-only' });
     if (error || !data) {
-      loadFailed.value = true;
-      return;
+      loadFailure.value = operationFailure(error);
+      return loadFailure.value;
     }
     latest.value = data.myDataExport.dataExport;
     loaded.value = true;
+    return null;
   }
 
-  async function requestExport(): Promise<void> {
-    errorCode.value = null;
+  async function requestExport(): Promise<ApiFailure | null> {
+    failure.value = null;
     const { data, error } = await request.execute();
     if (error || !data) {
-      errorCode.value = error ? operationFailure(error).code : 'UNKNOWN';
-      return;
+      failure.value = operationFailure(error);
+      return failure.value;
     }
     latest.value = data.requestDataExport.dataExport;
+    return null;
   }
 
   /** ACC-143: fetches a 5-minute storage URL and navigates to it. */
-  async function downloadFile(): Promise<void> {
-    if (!latest.value) return;
-    errorCode.value = null;
+  async function downloadFile(): Promise<ApiFailure | null> {
+    if (!latest.value) return null;
+    failure.value = null;
     const { data, error } = await download.execute({ input: { id: latest.value.id } });
     if (error || !data) {
-      errorCode.value = error ? operationFailure(error).code : 'UNKNOWN';
+      failure.value = operationFailure(error);
       // Expired meanwhile: show the new state.
       await load();
-      return;
+      return failure.value;
     }
     window.location.assign(data.downloadDataExport.url);
+    return null;
   }
 
   return {
     latest,
     loaded,
-    loadFailed,
-    errorCode,
+    loadFailure,
+    failure,
     requesting: request.isFetching,
     downloading: download.isFetching,
     load,

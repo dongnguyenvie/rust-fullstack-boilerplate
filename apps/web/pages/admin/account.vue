@@ -2,9 +2,10 @@
 import { ADMIN_PASSWORD_MIN_LENGTH } from '@repo/core';
 import { ROUTES } from '~/config/routes';
 import { AdminChangePasswordDocument, AdminMeDocument } from '~/graphql';
-import { adminRequest, type AdminOperationError } from '~/modules/admin/admin-client';
+import { adminRequest } from '~/modules/admin/admin-client';
 import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
 import { useAdminSessionStore } from '~/modules/admin/session/admin-session-store';
+import type { ApiFailure } from '~/modules/graphql/graphql-errors';
 
 /**
  * Your admin account: who you are and a password change. An invited admin
@@ -23,7 +24,7 @@ const current = ref('');
 const next = ref('');
 const confirmation = ref('');
 const saving = ref(false);
-const error = ref<AdminOperationError | null>(null);
+const failure = ref<ApiFailure | null>(null);
 
 const forced = computed(() => store.admin?.mustChangePassword ?? false);
 const tooShort = computed(() => next.value.length > 0 && next.value.length < ADMIN_PASSWORD_MIN_LENGTH);
@@ -40,15 +41,15 @@ async function submit() {
   const result = await adminRequest(AdminChangePasswordDocument, {
     input: { currentPassword: current.value, newPassword: next.value },
   });
-  if (result.error) {
+  if (result.failure) {
     saving.value = false;
-    error.value = result.error;
+    failure.value = result.failure;
     return;
   }
   const me = await adminRequest(AdminMeDocument, {});
   saving.value = false;
-  error.value = null;
-  if (!me.error) store.setAdmin(me.data.adminMe.admin);
+  failure.value = null;
+  if (!me.failure) store.setAdmin(me.data.adminMe.admin);
   else if (store.admin) store.setAdmin({ ...store.admin, mustChangePassword: false });
   current.value = next.value = confirmation.value = '';
   pushAlert(t('admin.account.changed'), { status: 'success' });
@@ -101,7 +102,7 @@ async function submit() {
             <Input id="admin-confirm-password" v-model="confirmation" type="password" autocomplete="new-password" required />
             <SharedFormError v-if="mismatch" :message="$t('admin.account.mismatch')" />
           </div>
-          <SharedFormError v-if="error" :message="errorMessage(error)" />
+          <SharedFormError v-if="failure" :message="errorMessage(failure)" />
           <Button type="submit" :disabled="!valid || saving">{{ $t('admin.account.submit') }}</Button>
         </form>
       </CardContent>

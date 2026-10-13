@@ -1833,8 +1833,7 @@
       "system": "Theo thiết bị"
     },
     "language": {
-      "title": "Ngôn ngữ",
-      "saveFailed": "Đã đổi trên thiết bị này nhưng chưa lưu được vào tài khoản."
+      "title": "Ngôn ngữ"
     },
     "account": {
       "title": "Tài khoản"
@@ -1949,7 +1948,6 @@
     "notifications": {
       "title": "Thông báo",
       "hint": "Thông báo đẩy trên điện thoại của bạn. Các lựa chọn này áp dụng trên mọi thiết bị.",
-      "saveFailed": "Không lưu được cài đặt thông báo. Vui lòng thử lại.",
       "types": {
         "newMatch": {
           "title": "Ghép đôi mới",
@@ -1972,8 +1970,7 @@
     "marketingEmail": {
       "title": "Email",
       "label": "Mẹo, tin tức và ưu đãi qua email",
-      "consent": "Thỉnh thoảng nhận email từ Heart Flint với mẹo, tin tức và ưu đãi. Tối đa một email mỗi tuần; hủy đăng ký bất cứ lúc nào. Email về tài khoản và an toàn luôn được gửi.",
-      "saveFailed": "Không lưu được lựa chọn email. Vui lòng thử lại."
+      "consent": "Thỉnh thoảng nhận email từ Heart Flint với mẹo, tin tức và ưu đãi. Tối đa một email mỗi tuần; hủy đăng ký bất cứ lúc nào. Email về tài khoản và an toàn luôn được gửi."
     }
   },
   "matches": {
@@ -2010,8 +2007,7 @@
       "title": "Hủy tương hợp với {name}?",
       "body": "Hai bạn sẽ biến mất khỏi danh sách tương hợp của nhau và cuộc trò chuyện sẽ bị xóa. {name} sẽ không được thông báo. Không thể hoàn tác.",
       "cancel": "Hủy",
-      "confirm": "Hủy tương hợp",
-      "failed": "Không thể hủy tương hợp. Hãy kiểm tra kết nối và thử lại."
+      "confirm": "Hủy tương hợp"
     },
     "expiry": {
       "soon": "Sắp hết hạn",
@@ -2022,9 +2018,7 @@
         "minutes": "{minutes} phút"
       },
       "extend": "Gia hạn 24 giờ",
-      "extended": "Đã gia hạn tương hợp thêm 24 giờ.",
-      "notAllowed": "Không thể gia hạn tương hợp này.",
-      "failed": "Không thể gia hạn tương hợp. Hãy kiểm tra kết nối và thử lại."
+      "extended": "Đã gia hạn tương hợp thêm 24 giờ."
     },
     "likesYou": {
       "tile": "Lượt thích",
@@ -2046,6 +2040,9 @@
     "title": "Tương hợp",
     "detail": {
       "title": "Tương hợp"
+    },
+    "errors": {
+      "EXTEND_NOT_ALLOWED": "Không thể gia hạn tương hợp này."
     }
   },
   "subscriptions": {
@@ -2404,8 +2401,7 @@
       "title": "Cảnh báo từ đội ngũ kiểm duyệt",
       "body": "Ngày {date}, đội ngũ kiểm duyệt nhận thấy tài khoản của bạn có nội dung vi phạm Nguyên tắc cộng đồng. Hãy đọc lại các nguyên tắc và cùng giữ Heart Flint thân thiện, an toàn. Nếu tiếp tục vi phạm, tài khoản có thể bị tạm khóa hoặc bị cấm.",
       "guidelines": "Đọc Nguyên tắc cộng đồng",
-      "acknowledge": "Tôi đã hiểu",
-      "failed": "Không lưu được. Hãy kiểm tra kết nối và thử lại."
+      "acknowledge": "Tôi đã hiểu"
     }
   },
   "marketing": {
@@ -2475,7 +2471,6 @@
       "done": "Bạn đã hủy đăng ký. Bạn sẽ không nhận email tiếp thị từ chúng tôi nữa.",
       "doneHint": "Đổi ý? Hãy bật lại email trong ứng dụng ở phần Cài đặt.",
       "invalid": "Liên kết hủy đăng ký này không hợp lệ. Hãy mở lại email mới nhất, hoặc tắt email trong ứng dụng ở phần Cài đặt.",
-      "failed": "Đã xảy ra lỗi. Vui lòng thử lại.",
       "home": "Đến Heart Flint",
       "title": "Hủy đăng ký"
     }

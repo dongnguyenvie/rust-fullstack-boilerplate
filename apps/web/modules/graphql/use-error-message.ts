@@ -20,12 +20,11 @@ export function useErrorMessage(ns?: string) {
     return fmt.dateTime(value);
   }
 
-  /** Takes a failure or a bare code; `null` in, `null` out. */
-  function message(failure: ApiFailure | string, params?: Record<string, unknown>): string;
-  function message(failure: ApiFailure | string | null | undefined, params?: Record<string, unknown>): string | null;
-  function message(input: ApiFailure | string | null | undefined, params: Record<string, unknown> = {}): string | null {
-    if (!input) return null;
-    const failure = typeof input === 'string' ? { code: input, extras: {} } : input;
+  /** Takes the whole failure, never its code alone (ENG-301); `null` in, `null` out. */
+  function message(failure: ApiFailure, params?: Record<string, unknown>): string;
+  function message(failure: ApiFailure | null | undefined, params?: Record<string, unknown>): string | null;
+  function message(failure: ApiFailure | null | undefined, params: Record<string, unknown> = {}): string | null {
+    if (!failure) return null;
     const { extras } = failure;
     const primitives = Object.fromEntries(Object.entries(extras).filter(([, value]) => typeof value !== 'object' || value === null));
     return t(keyFor(failure.code), {

@@ -2,7 +2,7 @@ import { cache, createClient, dedup, fetch as fetchPlugin, handleSubscriptions }
 import { deviceHeaders } from '~/modules/session/device';
 import { getAccessToken, refreshSession } from '~/modules/session/session';
 import { useSessionStore } from '~/modules/session/session-store';
-import { hasErrorCode, type GraphQLErrorLike } from './graphql-errors';
+import { hasErrorCode, HttpErrorCode, type GraphQLErrorLike } from './graphql-errors';
 import { getSubscriptionClient } from './subscription-client';
 
 function withHeaders(init: RequestInit | undefined, token: string | null): RequestInit {
@@ -17,8 +17,9 @@ async function isUnauthenticated(response: Response): Promise<boolean> {
   if (response.status === 401) return true;
   try {
     const body = (await response.clone().json()) as { errors?: GraphQLErrorLike[] };
-    return hasErrorCode(body.errors, 'UNAUTHENTICATED');
+    return hasErrorCode(body.errors, HttpErrorCode.UNAUTHENTICATED);
   } catch {
+    // Not a JSON body, so not a GraphQL auth error.
     return false;
   }
 }

@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { useMutation, useQuery } from 'villus';
 import { MarketingEmailConsentDocument, MemberConsentSource, SetMarketingEmailOptInDocument } from '~/graphql';
+import { operationFailure } from '~/modules/graphql/graphql-errors';
+import { useErrorMessage } from '~/modules/graphql/use-error-message';
 
 /** MKT-4: the marketing email switch, saved at once and switched back if the save fails. */
-const { t } = useI18n();
+const settingsError = useErrorMessage('settings');
 const query = useQuery({ query: MarketingEmailConsentDocument, fetchOnMount: false });
 const save = useMutation(SetMarketingEmailOptInDocument);
 const optIn = ref(false);
@@ -24,7 +26,7 @@ async function choose(value: boolean) {
   saving.value = false;
   if (result.error || !result.data) {
     optIn.value = previous;
-    pushAlert(t('settings.marketingEmail.saveFailed'), { status: 'error' });
+    pushAlert(settingsError(operationFailure(result.error)), { status: 'error' });
     return;
   }
   optIn.value = result.data.setMarketingEmailOptIn.consent.optIn;

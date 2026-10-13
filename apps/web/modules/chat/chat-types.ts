@@ -1,4 +1,6 @@
+import { ErrorCode } from '@repo/core';
 import type { ChatConversationFieldsFragment, ChatGifFieldsFragment, ChatMessageFieldsFragment } from '~/graphql';
+import type { ApiFailure } from '~/modules/graphql/graphql-errors';
 
 export type ChatConversationItem = ChatConversationFieldsFragment;
 export type ChatMessageItem = ChatMessageFieldsFragment;
@@ -57,12 +59,12 @@ export interface ChatBubble {
   createdAt: string;
   status: ChatMessageItem['status'];
   local: 'pending' | 'failed' | null;
-  /** Failure code of a failed local message (`chat.errors.<CODE>`, ENG-96). */
-  errorCode: string | null;
+  /** Why a local message failed (`chat.errors.<CODE>`, ENG-96). */
+  failure: ApiFailure | null;
 }
 
 /** Codes that mean the conversation is gone for this member (CHA-29); handled silently. */
-export const CLOSED_CODES = ['NOT_FOUND', 'CONVERSATION_CLOSED'];
+export const CLOSED_CODES: readonly string[] = [ErrorCode.NOT_FOUND];
 
 /** Message ids are UUIDv7, so string order is send order (the API compares them the same way). */
 export function isAfter(a: string, b: string | null | undefined): boolean {

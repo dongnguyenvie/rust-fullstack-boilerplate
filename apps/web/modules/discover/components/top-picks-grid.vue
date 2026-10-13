@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ErrorCode } from '@repo/core';
 import { Crown, Heart, Lock, MapPin, PauseCircle, Star, X } from 'lucide-vue-next';
 import { useMutation } from 'villus';
 import { ROUTES } from '~/config/routes';
@@ -59,13 +60,13 @@ async function swipe(card: ProfileCardData, action: SwipeAction) {
     }
     return;
   }
-  const { code, extras } = operationFailure(error!);
+  const failure = operationFailure(error);
   // DIS-27, DIS-26: swiped already or no longer a candidate; the pick stays gone.
-  if (code === 'ALREADY_SWIPED' || code === 'NOT_FOUND') return;
-  const resetsAt = typeof extras.resetsAt === 'string' ? extras.resetsAt : null;
-  if (code === 'LIKE_LIMIT_REACHED') limitReached.value = { kind: 'like', resetsAt };
-  else if (code === 'SUPER_LIKE_LIMIT_REACHED') limitReached.value = { kind: 'superLike', resetsAt };
-  else pushAlert(errorMessage(code), { status: 'error' });
+  if (failure.code === ErrorCode.ALREADY_SWIPED || failure.code === ErrorCode.NOT_FOUND) return;
+  const resetsAt = typeof failure.extras.resetsAt === 'string' ? failure.extras.resetsAt : null;
+  if (failure.code === ErrorCode.LIKE_LIMIT_REACHED) limitReached.value = { kind: 'like', resetsAt };
+  else if (failure.code === ErrorCode.SUPER_LIKE_LIMIT_REACHED) limitReached.value = { kind: 'superLike', resetsAt };
+  else pushAlert(errorMessage(failure), { status: 'error' });
   // The refused pick comes back with the set.
   void picks.load();
 }

@@ -1,8 +1,17 @@
 import type { TypedDocumentNode } from '@graphql-typed-document-node/core';
 import { print } from 'graphql';
+import { ErrorCode } from '@repo/core';
 import { ROUTES } from '~/config/routes';
 import { resolveApiUrls } from '~/modules/graphql/api-url';
-import { apiFailure, failureFromError, hasErrorCode, type ApiFailure, type GraphQLErrorLike } from '~/modules/graphql/graphql-errors';
+import {
+  apiFailure,
+  failureFromError,
+  hasErrorCode,
+  HttpErrorCode,
+  WebErrorCode,
+  type ActionResult,
+  type GraphQLErrorLike,
+} from '~/modules/graphql/graphql-errors';
 import { getAdminAccessToken, refreshAdminSession } from './session/admin-session';
 import { useAdminSessionStore } from './session/admin-session-store';
 
@@ -10,13 +19,9 @@ import { useAdminSessionStore } from './session/admin-session-store';
  * GraphQL for the admin console. Separate from the member villus client on
  * purpose: it carries the admin access token, never the member one (ADM-1).
  * On `UNAUTHENTICATED` it refreshes once and retries; a rejected refresh
- * signs the admin out (see admin-session.ts).
+ * signs the admin out (see admin-session.ts). A call resolves to
+ * `ActionResult<T>`: the data, or the failure with the API's code (ENG-95, ENG-302).
  */
-
-/** An admin call that failed: the API's domain code (`FORBIDDEN`, `LAST_ADMIN`, …) and its extras (ENG-95). */
-export type AdminOperationError = ApiFailure;
-
-export type AdminResult<T> = { data: T; error: null } | { data: null; error: AdminOperationError };
 
 let graphqlUrl: string | null = null;
 
@@ -62,22 +67,23 @@ function holdForPasswordChange() {
 export async function adminRequest<TData, TVariables>(
   document: TypedDocumentNode<TData, TVariables>,
   variables?: TVariables,
-): Promise<AdminResult<TData>> {
+): Promise<ActionResult<TData>> {
   initAdminClient();
   const query = print(document);
   try {
     let result = await post<TData>(query, variables ?? {}, await getAdminAccessToken());
-    if (result.status === 401 || hasErrorCode(result.body.errors, 'UNAUTHENTICATED')) {
+    if (result.status === 401 || hasErrorCode(result.body.errors, HttpErrorCode.UNAUTHENTICATED)) {
       if (await refreshAdminSession()) result = await post<TData>(query, variables ?? {}, useAdminSessionStore().accessToken);
     }
     const error = result.body.errors?.[0];
     if (error || !result.body.data) {
-      const failed = failureFromError(error);
-      if (failed.code === 'PASSWORD_CHANGE_REQUIRED') holdForPasswordChange();
-      return { data: null, error: failed };
+      const failure = failureFromError(error);
+      if (failure.code === ErrorCode.PASSWORD_CHANGE_REQUIRED) holdForPasswordChange();
+      return { data: null, failure };
     }
-    return { data: result.body.data, error: null };
+    return { data: result.body.data, failure: null };
   } catch {
-    return { data: null, error: apiFailure('NETWORK') };
+    // fetch rejects only when no response came back.
+    return { data: null, failure: apiFailure(WebErrorCode.NETWORK) };
   }
 }

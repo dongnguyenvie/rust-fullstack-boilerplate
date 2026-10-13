@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { useMutation } from 'villus';
-import { OTP } from '@repo/core';
+import { ErrorCode, OTP } from '@repo/core';
 import { ConfirmPhoneChangeDocument, Locale, RequestPhoneChangeDocument } from '~/graphql';
-import { operationFailure } from '~/modules/graphql/graphql-errors';
+import { apiFailure, operationFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
 import { useErrorMessage } from '~/modules/graphql/use-error-message';
 
 /**
@@ -21,20 +21,20 @@ const country = ref('');
 const digits = ref<number[]>([]);
 const resendAt = ref<string | null>(null);
 const step = ref<'phone' | 'code'>('phone');
-const errorCode = ref<string | null>(null);
+const failure = ref<ApiFailure | null>(null);
 
 const request = useMutation(RequestPhoneChangeDocument);
 const confirm = useMutation(ConfirmPhoneChangeDocument);
 const countdown = useCountdown(() => resendAt.value);
 const busy = computed(() => request.isFetching.value || confirm.isFetching.value);
-const message = computed(() => settingsError(errorCode.value));
+const message = computed(() => settingsError(failure.value));
 
 watch(open, (isOpen) => {
   if (!isOpen) return;
   phone.value = '';
   digits.value = [];
   step.value = 'phone';
-  errorCode.value = null;
+  failure.value = null;
 });
 
 function cleaned() {
@@ -45,15 +45,15 @@ function cleaned() {
 async function sendCode() {
   const newPhone = cleaned();
   if (newPhone.replace(/\D/g, '').length < 6) {
-    errorCode.value = 'INVALID_PHONE';
+    failure.value = apiFailure(ErrorCode.INVALID_PHONE);
     return;
   }
-  errorCode.value = null;
+  failure.value = null;
   const { data, error } = await request.execute({
     input: { newPhone, country: country.value || undefined, locale: locale.value === 'vi' ? Locale.VI : Locale.EN },
   });
   if (error || !data) {
-    errorCode.value = error ? operationFailure(error).code : 'UNKNOWN';
+    failure.value = operationFailure(error);
     return;
   }
   resendAt.value = data.requestPhoneChange.request.resendAvailableAt;
@@ -64,10 +64,10 @@ async function sendCode() {
 async function submitCode(value: number[] = digits.value) {
   const code = value.join('');
   if (code.length !== CODE_LENGTH || busy.value) return;
-  errorCode.value = null;
+  failure.value = null;
   const { error } = await confirm.execute({ input: { code } });
   if (error) {
-    errorCode.value = operationFailure(error).code;
+    failure.value = operationFailure(error);
     digits.value = [];
     return;
   }

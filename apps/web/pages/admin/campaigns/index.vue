@@ -14,7 +14,7 @@ const { formatDateTime } = useAdminFormat();
 
 useHead({ title: () => t('admin.campaigns.title') });
 
-const { rows, nextCursor, loading, loadingMore, error, reload, loadMore } = useAdminCampaigns();
+const { rows, nextCursor, loading, loadingMore, failure, reload, loadMore } = useAdminCampaigns();
 onMounted(reload);
 </script>
 
@@ -28,7 +28,7 @@ onMounted(reload);
     </div>
 
     <SharedSpinner v-if="loading" pane />
-    <SharedLoadError v-else-if="error && !rows.length" :message="errorMessage(error) ?? undefined" @retry="reload" />
+    <SharedLoadError v-else-if="failure && !rows.length" :message="errorMessage(failure) ?? undefined" @retry="reload" />
     <SharedEmptyState v-else-if="!rows.length" :icon="Mail" :title="$t('admin.campaigns.empty')" />
 
     <Card v-else class="py-0">

@@ -19,17 +19,17 @@ const spotify = computed(() => state.spotify.value);
 const artists = computed(() => spotify.value?.topArtists.slice(0, 6) ?? []);
 
 const errorMessage = computed(() => {
-  return spotifyError(state.lastError.value);
+  return spotifyError(state.failure.value);
 });
 
 async function pickAnthem(trackId: string) {
   pickerOpen.value = false;
-  if (await state.setAnthem(trackId)) pushAlert(t('profile.spotify.anthemSaved'), { status: 'success' });
+  if (!(await state.setAnthem(trackId))) pushAlert(t('profile.spotify.anthemSaved'), { status: 'success' });
 }
 
 async function confirmDisconnect() {
   disconnectOpen.value = false;
-  if (await state.disconnect()) pushAlert(t('profile.spotify.disconnected'), { status: 'success' });
+  if (!(await state.disconnect())) pushAlert(t('profile.spotify.disconnected'), { status: 'success' });
 }
 </script>
 
@@ -59,7 +59,7 @@ async function confirmDisconnect() {
       </Button>
     </div>
 
-    <SharedLoadError v-if="state.loadFailed.value" @retry="state.load" />
+    <SharedLoadError v-if="state.loadFailure.value" @retry="state.load" />
     <Skeleton v-else-if="state.loading.value && !spotify" class="h-20 w-full rounded-lg" />
 
     <Button

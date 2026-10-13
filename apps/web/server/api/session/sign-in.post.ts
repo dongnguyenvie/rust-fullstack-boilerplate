@@ -1,5 +1,5 @@
 import type { TypedDocumentNode } from '@graphql-typed-document-node/core';
-import { createError, defineEventHandler, readBody, type H3Event } from 'h3';
+import { defineEventHandler, readBody, type H3Event } from 'h3';
 import {
   SessionSignInAppleDocument,
   SessionSignInEmailOtpDocument,
@@ -8,7 +8,8 @@ import {
   SessionSignInPhoneOtpDocument,
   SessionSignInRestoreDocument,
 } from '~/graphql';
-import { callApi, issueSession, type ApiAuthPayload } from '~/modules/session/server/session-api';
+import { WebErrorCode } from '~/modules/graphql/graphql-errors';
+import { callApi, issueSession, routeError, type ApiAuthPayload } from '~/modules/session/server/session-api';
 import { SIGN_IN_METHODS, type SignInMethod, type SignInRequest } from '~/modules/session/session-types';
 
 /** The API mutation behind a sign-in method: runs its typed document and reads the `AuthPayload` out of the result. */
@@ -39,7 +40,7 @@ const SIGN_IN_OPERATIONS: Record<SignInMethod, SignInOperation> = {
 export default defineEventHandler(async (event) => {
   const body = await readBody<SignInRequest | undefined>(event);
   if (!body || !SIGN_IN_METHODS.includes(body.method) || typeof body.input !== 'object' || body.input === null) {
-    throw createError({ statusCode: 400, statusMessage: 'Invalid sign-in request' });
+    throw routeError(400, WebErrorCode.INVALID_REQUEST);
   }
 
   return issueSession(event, await SIGN_IN_OPERATIONS[body.method](event, body.input));

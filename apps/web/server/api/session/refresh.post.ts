@@ -1,10 +1,12 @@
-import { createError, defineEventHandler, getHeader } from 'h3';
+import { defineEventHandler, getHeader } from 'h3';
 import { SessionRefreshDocument } from '~/graphql';
+import { fetchStatus, HttpErrorCode } from '~/modules/graphql/graphql-errors';
 import {
   callApi,
   clearRefreshCookie,
   issueSession,
   readRefreshToken,
+  routeError,
 } from '~/modules/session/server/session-api';
 
 /**
@@ -18,7 +20,7 @@ export default defineEventHandler(async (event) => {
   // The session is bound to the browser's device id (ACC-33); without one the API cannot match it.
   const deviceId = getHeader(event, 'x-device-id');
   if (!refreshToken || !deviceId) {
-    throw createError({ statusCode: 401, statusMessage: 'UNAUTHENTICATED', data: { code: 'UNAUTHENTICATED' } });
+    throw routeError(401, HttpErrorCode.UNAUTHENTICATED);
   }
 
   try {
@@ -31,7 +33,7 @@ export default defineEventHandler(async (event) => {
     return issueSession(event, result.refreshSession.session);
   } catch (error) {
     // Expired, revoked or already rotated (ACC-32): the cookie is dead either way.
-    if ((error as { statusCode?: number }).statusCode === 401) clearRefreshCookie(event);
+    if (fetchStatus(error) === 401) clearRefreshCookie(event);
     throw error;
   }
 });

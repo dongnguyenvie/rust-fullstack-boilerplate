@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { EMAIL_MAX_LENGTH } from '@repo/core';
+import { EMAIL_MAX_LENGTH, ErrorCode } from '@repo/core';
 import { useMutation } from 'villus';
 import { RequestEmailOtpDocument } from '~/graphql';
 import { apiFailure, operationFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
@@ -21,13 +21,13 @@ const { execute, isFetching } = useMutation(RequestEmailOtpDocument);
 async function submit() {
   const value = email.value.trim().toLowerCase();
   if (!EMAIL_PATTERN.test(value) || value.length > EMAIL_MAX_LENGTH) {
-    failure.value = apiFailure('INVALID_EMAIL');
+    failure.value = apiFailure(ErrorCode.INVALID_EMAIL);
     return;
   }
   failure.value = null;
   const { data, error } = await execute({ input: { email: value, locale: locale.value } });
   if (error || !data) {
-    failure.value = error ? operationFailure(error) : apiFailure('UNKNOWN');
+    failure.value = operationFailure(error);
     return;
   }
   emit('sent', { email: value, ...data.requestEmailOtp.challenge });

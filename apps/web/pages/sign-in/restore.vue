@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { ROUTES } from '~/config/routes';
-import { signInFailure } from '~/modules/auth/auth-errors';
 import { nextMemberRoute } from '~/modules/auth/auth-redirect';
 import { useAuthFailureMessage } from '~/modules/auth/composables/use-auth-failure-message';
 import { usePendingRestore } from '~/modules/auth/composables/use-pending-restore';
-import { isApiFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
+import { fetchFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
 import { useSessionStore } from '~/modules/session/session-store';
 
 /**
@@ -38,7 +37,7 @@ async function restore() {
   try {
     await signIn('restore', { restoreToken });
   } catch (error) {
-    failure.value = isApiFailure(error) ? error : signInFailure(error);
+    failure.value = fetchFailure(error);
     return;
   } finally {
     pending.value = false;

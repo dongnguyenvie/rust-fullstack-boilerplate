@@ -6,7 +6,8 @@ import {
   ModerationActionType,
   ReportDecision,
 } from '~/graphql';
-import { adminRequest, type AdminOperationError } from '../../admin-client';
+import type { ApiFailure } from '~/modules/graphql/graphql-errors';
+import { adminRequest } from '../../admin-client';
 import { useAdminErrorMessage } from '../../admin-errors';
 import { SANCTION_REASONS, SANCTION_RULES } from '../../admin-moderation';
 
@@ -36,7 +37,7 @@ const days = ref<number>(7);
 const field = ref<ClearableField | ''>('');
 const confirming = ref(false);
 const saving = ref(false);
-const error = ref<AdminOperationError | null>(null);
+const failure = ref<ApiFailure | null>(null);
 
 const kind = computed(() => props.action?.toLowerCase() ?? 'warn');
 const isSuspend = computed(() => props.action === ModerationActionType.SUSPEND);
@@ -56,7 +57,7 @@ watch(open, (isOpen) => {
   days.value = 7;
   field.value = '';
   confirming.value = false;
-  error.value = null;
+  failure.value = null;
 });
 
 async function submit() {
@@ -74,8 +75,8 @@ async function submit() {
       })
     : await adminRequest(AdminModerateUserDocument, { input: { ...sanction, userId: props.userId, note: note.value.trim() } });
   saving.value = false;
-  if (result.error) {
-    error.value = result.error;
+  if (result.failure) {
+    failure.value = result.failure;
     confirming.value = false;
     return;
   }
@@ -155,7 +156,7 @@ async function submit() {
         <p v-if="reportId">{{ $t('admin.queues.report.closesAll') }}</p>
       </div>
 
-      <SharedFormError v-if="error" :message="errorMessage(error)" />
+      <SharedFormError v-if="failure" :message="errorMessage(failure)" />
 
       <DialogFooter class="gap-2">
         <Button v-if="confirming" variant="outline" :disabled="saving" @click="confirming = false">{{ $t('admin.actions.back') }}</Button>
