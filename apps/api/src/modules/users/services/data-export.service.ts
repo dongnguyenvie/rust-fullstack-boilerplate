@@ -12,7 +12,7 @@ import { EMAIL_SERVICE, IEmailService } from '@core/email/email.service.interfac
 import { PrismaService } from '@core/prisma/prisma.service';
 import { S3Service } from '@core/s3/s3.service';
 import { storageKeys } from '@core/s3/storage-keys';
-import { type BuildDataExportJob, JOB_NAMES, jobId, QUEUE_NAMES, type UsersJob } from '@modules/@queue/core';
+import { type BuildDataExportJob, JOB_NAMES, jobId, QUEUE_NAMES, type UsersJob } from '@queue/core';
 import { UserError } from '../users.errors';
 import { DATA_EXPORT, DataExportStatus } from '../users.constants';
 

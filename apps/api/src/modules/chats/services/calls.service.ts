@@ -6,14 +6,14 @@ import { ChatErrorCode } from '@repo/core';
 import type { CallSession, Prisma } from '@core/prisma/generated';
 import { PubSubService } from '@core/graphql/pubsub.service';
 import { PrismaService } from '@core/prisma/prisma.service';
-import { type CallTimeoutJob, type ChatsJob, JOB_NAMES, jobId, QUEUE_NAMES } from '@modules/@queue/core';
+import { type CallTimeoutJob, type ChatsJob, JOB_NAMES, jobId, QUEUE_NAMES } from '@queue/core';
 import { MATCH_EVENTS, type MatchUnmatchedEvent } from '@modules/matches/matches.events';
 import { ACTIVE_CALL_STATUSES, CALL_LIMITS, CallEndReason, CallEventType, CallStatus } from '../calls.constants';
 import { CALL_EVENTS, CALL_TOPICS, type CallEventPayload, type CallRingingEvent } from '../chats.events';
 import { ChatsService, videoCallSettings } from '../chats.service';
 import type { Call, CallJoin, VideoCallSettings } from '../dtos/call.dto';
 import { ChatError } from '../chats.errors';
-import { roomName, VIDEO_PROVIDER, type VideoProvider } from '../video/video.provider';
+import { roomName, VIDEO_PROVIDER, type VideoProvider } from '../providers/video.provider';
 import { ChatLimitsService } from './chat-limits.service';
 
 /** The event each final status is announced with. */

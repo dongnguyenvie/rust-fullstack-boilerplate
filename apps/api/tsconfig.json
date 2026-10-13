@@ -7,7 +7,7 @@
     "paths": {
       "@core/*": ["./src/modules/@core/*"],
       "@queue/*": ["./src/modules/@queue/*"],
-      "@auth/*": ["./src/modules/auth/*"],
+      "@shared/*": ["./src/modules/@shared/*"],
       "@modules/*": ["./src/modules/*"],
       "@generated-dto/*": ["./src/@generated-dto/*"]
     }

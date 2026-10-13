@@ -1,5 +1,5 @@
 import { Field, ObjectType } from '@nestjs/graphql';
-import { PhoneCountry } from '../member-auth.dto';
+import { PhoneCountry } from '../../dtos/member-auth.dto';
 
 @ObjectType()
 export class PhoneCountriesOutput {

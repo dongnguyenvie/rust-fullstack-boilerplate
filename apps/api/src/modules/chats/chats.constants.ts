@@ -1,6 +1,6 @@
 import { registerEnumType } from '@nestjs/graphql';
 import { MESSAGE_LIMITS } from '@repo/core';
-import { RATE_LIMITS } from '../safety/safety.constants';
+import { RATE_LIMITS } from '@modules/safety/safety.constants';
 
 /** CHA-5: one type per message. */
 export enum MessageKind {

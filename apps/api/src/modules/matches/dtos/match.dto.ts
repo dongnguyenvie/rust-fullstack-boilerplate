@@ -1,5 +1,5 @@
 import { Field, ID, ObjectType } from '@nestjs/graphql';
-import { PublicProfile } from '../../profiles/dtos/profile.dto';
+import { PublicProfile } from '@modules/profiles/dtos/profile.dto';
 
 /** MAT-10 "It's a match" payload and one row of the match list. */
 @ObjectType('Match')

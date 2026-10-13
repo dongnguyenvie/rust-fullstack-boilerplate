@@ -21,7 +21,7 @@ import { UnmatchOutput } from './dtos/unmatch.output';
 import { UnseenMatchesOutput } from './dtos/unseen-matches.output';
 import { MATCH_TOPICS } from './matches.events';
 import { MatchesService } from './matches.service';
-import { MatchExpiryService } from './match-expiry.service';
+import { MatchExpiryService } from './services/match-expiry.service';
 
 @Resolver()
 export class MatchesResolver {

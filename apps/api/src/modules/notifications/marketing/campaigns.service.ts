@@ -8,12 +8,12 @@ import { EMAIL_SERVICE, type IEmailService } from '@core/email/email.service.int
 import { MAIL_SENDER, type MailSender } from '@core/email/mail-sender';
 import { Prisma, type Campaign } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
-import { type DispatchCampaignJob, JOB_NAMES, jobId, type MarketingJob, type MarketingSendJob, QUEUE_NAMES } from '@modules/@queue/core';
-import { AdminAuditService } from '@modules/admin/admin-audit.service';
+import { type DispatchCampaignJob, JOB_NAMES, jobId, type MarketingJob, type MarketingSendJob, QUEUE_NAMES } from '@queue/core';
+import { AdminAuditService } from '@modules/admin/services/admin-audit.service';
 import { AdminAuditAction, AdminAuditEntity } from '@modules/admin/admin-audit-vocabulary';
 import type { ClientMeta } from '@modules/auth/services/session.service';
-import { decodeCursor } from '@modules/@shared/pagination/cursor';
-import { paginate } from '@modules/@shared/pagination/paginate';
+import { decodeCursor } from '@shared/pagination/cursor';
+import { paginate } from '@shared/pagination/paginate';
 import type { AdminCampaignsInput } from './dtos/admin-campaigns.input';
 import type { AdminCreateCampaignInput } from './dtos/admin-create-campaign.input';
 import type { AdminCampaign, CampaignStats } from './dtos/marketing.dto';

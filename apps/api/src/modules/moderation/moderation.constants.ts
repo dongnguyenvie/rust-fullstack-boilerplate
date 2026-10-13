@@ -1,6 +1,6 @@
 import { registerEnumType } from '@nestjs/graphql';
 import { APPEAL_MESSAGE } from '@repo/core';
-import { ReportResolution, ReportStatus, SafetyPriority } from '../safety/safety.constants';
+import { ReportResolution, ReportStatus, SafetyPriority } from '@modules/safety/safety.constants';
 
 /** What a `PhotoReview` screens (MOD-3, MOD-11, MOD-71). */
 export enum PhotoReviewKind {

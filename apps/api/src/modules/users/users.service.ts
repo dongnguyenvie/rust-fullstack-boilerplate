@@ -7,7 +7,7 @@ import type { User } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { ConsentService } from '@modules/auth/services/consent.service';
 import { PhotosService, PHOTOS_MIN } from '@modules/photos';
-import { assertNoContactInfo } from '@modules/@shared/validators/no-contact-info.validator';
+import { assertNoContactInfo } from '@shared/validators/no-contact-info.validator';
 import { UserError } from './users.errors';
 import { Me, OnboardingStatus } from './dtos/me.dto';
 import type { UpdateLocationInput } from './dtos/update-location.input';

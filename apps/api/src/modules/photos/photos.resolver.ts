@@ -1,5 +1,5 @@
 import { Args, Mutation, Parent, Query, ResolveField, Resolver } from '@nestjs/graphql';
-import { CurrentUser } from '../@core/decorators/current-user.decorator';
+import { CurrentUser } from '@core/decorators/current-user.decorator';
 import { MemberGuard } from '@core/guards/member-auth.guard';
 import type { MemberPrincipal } from '@core/auth/principals';
 import { PhotoModel } from './dtos/photo.dto';

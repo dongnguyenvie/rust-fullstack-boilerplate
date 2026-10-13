@@ -2,8 +2,8 @@ import { Field, Float, InputType, ObjectType } from '@nestjs/graphql';
 import { ArrayMinSize, IsEnum, IsOptional, Validate } from 'class-validator';
 import GraphQLJSON from 'graphql-type-json';
 import { DevicePlatform } from '@repo/core';
-import { CalendarDateScalar } from '@modules/@shared/scalars/time.scalars';
-import { IsDateOnly } from '@modules/@shared/validators/is-date-only.validator';
+import { CalendarDateScalar } from '@shared/scalars/time.scalars';
+import { IsDateOnly } from '@shared/validators/is-date-only.validator';
 import { AdminMetric, MetricAggregation } from '../admin-metrics.constants';
 
 @InputType()

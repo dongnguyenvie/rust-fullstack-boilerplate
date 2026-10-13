@@ -1,4 +1,4 @@
-import { encodeCursor, tryDecodeCursor } from '@modules/@shared/pagination/cursor';
+import { encodeCursor, tryDecodeCursor } from '@shared/pagination/cursor';
 
 /**
  * Opaque offset cursors for the moderator queues. Their order (priority, report

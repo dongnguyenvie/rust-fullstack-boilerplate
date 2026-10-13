@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { USER_DATA_REGISTRY } from '../src/modules/users/user-data.registry';
+import { USER_DATA_REGISTRY } from '@modules/users/user-data.registry';
 
 /**
  * ENG-129: every Prisma model is classified in USER_DATA_REGISTRY (purge / keep / none).

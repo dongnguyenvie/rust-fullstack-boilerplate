@@ -1,10 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { DELETABLE_FILE_STATUSES, FileErrorCode, FileFeatureType, FileStatus, PROFILE_VIDEO_LIMITS, DAY_MS, PHOTO_LIMITS, SUPPORT_SCREENSHOT_MAX_BYTES } from '@repo/core';
-import { PrismaService } from '../@core/prisma/prisma.service';
-import { S3Service } from '../@core/s3/s3.service';
-import { storageKeys } from '../@core/s3/storage-keys';
+import { PrismaService } from '@core/prisma/prisma.service';
+import { S3Service } from '@core/s3/s3.service';
+import { storageKeys } from '@core/s3/storage-keys';
 import type { File as FileRecord, Prisma } from '../@core/prisma/generated';
-import { CreatePresignedUploadInput, FileModel, PHOTO_TYPES } from './files.dto';
+import { CreatePresignedUploadInput, FileModel, PHOTO_TYPES } from './dtos/files.dto';
 import { FileError } from './files.errors';
 
 const PHOTO_FEATURES: string[] = [

@@ -28,7 +28,7 @@ import {
   type CapReachedEvent,
   type ReportedEvent,
 } from './safety.events';
-import { SafetyBlockChecker } from './safety-block-checker';
+import { SafetyBlockChecker } from './safety-block.checker';
 import { ReportEvidenceService } from './services/report-evidence.service';
 import { SafetyFlagsService } from './services/safety-flags.service';
 

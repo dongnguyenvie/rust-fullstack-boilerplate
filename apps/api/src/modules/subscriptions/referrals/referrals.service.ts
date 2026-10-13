@@ -7,11 +7,11 @@ import { Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
 import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.events';
-import { CodeAttemptsService } from '../code-attempts.service';
-import { EntitlementGrantsService } from '../entitlement-grants.service';
+import { CodeAttemptsService } from '../services/code-attempts.service';
+import { EntitlementGrantsService } from '../services/entitlement-grants.service';
 import { INVITE_ALPHABET, INVITE_CODE_LENGTH, REFERRAL_LOCK } from '../subscriptions.constants';
 import { SubscriptionError } from '../subscriptions.errors';
-import { MyInvite } from './referral.dto';
+import { MyInvite } from '../dtos/referral.dto';
 
 /** A referral whose invitee never finishes onboarding is dropped after this long. */
 const STALE_AFTER_DAYS = 60;

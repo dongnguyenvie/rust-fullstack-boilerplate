@@ -3,7 +3,7 @@ import { Reflector } from '@nestjs/core';
 import { GqlContextType, GqlExecutionContext } from '@nestjs/graphql';
 import { Observable, of } from 'rxjs';
 import { tap } from 'rxjs/operators';
-import { PrismaSelect } from '@modules/@shared/prisma/prisma-select';
+import { PrismaSelect } from '@shared/prisma/prisma-select';
 import { CacheService } from './cache.service';
 import { CACHE_METADATA_KEY, CacheOptions } from './cache.decorator';
 import { isFunction, md5, pick } from './cache.util';

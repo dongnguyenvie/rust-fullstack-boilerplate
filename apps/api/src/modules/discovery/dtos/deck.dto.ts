@@ -1,6 +1,6 @@
 import { Field, ObjectType } from '@nestjs/graphql';
-import { PageInfo } from '@modules/@shared/dtos/cursor-output.factory';
-import { PublicProfile } from '../../profiles/dtos/profile.dto';
+import { PageInfo } from '@shared/dtos/cursor-output.factory';
+import { PublicProfile } from '@modules/profiles/dtos/profile.dto';
 
 /** A deck card (DIS-13): the public profile plus whether this member super liked the viewer (DIS-42). */
 @ObjectType()

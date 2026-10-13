@@ -6,7 +6,7 @@ import { IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
 // ordering by `id` yields chronological order and `id` is a stable keyset cursor.
 @InputType()
 export class CursorPaginationInput {
-  // Capped at 100 to match the offset-based PaginationInput in this project.
+  // Capped at 100.
   @Field(() => Int, { defaultValue: 20 })
   @IsInt()
   @Min(1)

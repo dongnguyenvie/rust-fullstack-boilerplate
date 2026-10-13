@@ -1,5 +1,5 @@
 import { Field, ObjectType } from '@nestjs/graphql';
-import { PageInfo } from '@modules/@shared/dtos/cursor-output.factory';
+import { PageInfo } from '@shared/dtos/cursor-output.factory';
 import { BanEntryModel } from './moderation.dto';
 
 @ObjectType()

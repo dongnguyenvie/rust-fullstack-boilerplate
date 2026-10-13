@@ -9,12 +9,12 @@ import { BLOCK_CHECKER, ProfilesService, type BlockChecker } from '@modules/prof
 import { PhotosService } from '@modules/photos';
 import { ENTITLEMENT_SERVICE, type EntitlementService } from '@modules/subscriptions/entitlements';
 import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.events';
-import type { PageInfo } from '@modules/@shared/dtos/cursor-output.factory';
-import { paginate } from '@modules/@shared/pagination/paginate';
+import type { PageInfo } from '@shared/dtos/cursor-output.factory';
+import { paginate } from '@shared/pagination/paginate';
 import { LikePreview, LikesYouProfile, MatchModel } from './dtos/match.dto';
 import type { LikesYouOutput } from './dtos/likes-you.output';
 import type { MatchesOutput } from './dtos/matches.output';
-import { LikesBlurService } from './likes-blur.service';
+import { LikesBlurService } from './services/likes-blur.service';
 import { decodeLikesCursor, decodeMatchCursor, type LikesCursor, type MatchCursor } from './matches.cursor';
 import {
   LIKES_YOU_PAGE_MAX,

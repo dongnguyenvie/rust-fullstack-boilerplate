@@ -34,8 +34,8 @@ export const USER_DATA_REGISTRY: Record<string, UserDataFate> = {
   ConnectedAccount: { purge: 'profiles/spotify/spotify.service.ts' },
 
   // discovery, swipes, matches, chats
-  Boost: { purge: 'discovery/boost.service.ts' },
-  TopPick: { purge: 'discovery/top-picks.service.ts' },
+  Boost: { purge: 'discovery/services/boost.service.ts' },
+  TopPick: { purge: 'discovery/services/top-picks.service.ts' },
   Swipe: { purge: 'swipes/swipes.service.ts' },
   SwipeRewind: { purge: 'swipes/swipes.service.ts' },
   Match: { keep: 'Ended, never deleted, so the pair never matches again (MAT-6).' },

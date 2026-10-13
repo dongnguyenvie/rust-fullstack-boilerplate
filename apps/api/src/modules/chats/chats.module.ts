@@ -1,13 +1,13 @@
 import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { ChatsProcessor } from '@modules/@queue/chats/chats.processor';
-import { QUEUE_NAMES } from '@modules/@queue/core';
-import { FilesModule } from '../files/files.module';
-import { ProfilesModule } from '../profiles/profiles.module';
+import { ChatsProcessor } from '@queue/chats/chats.processor';
+import { QUEUE_NAMES } from '@queue/core';
+import { FilesModule } from '@modules/files/files.module';
+import { ProfilesModule } from '@modules/profiles/profiles.module';
 import { ChatsCallsResolver } from './chats-calls.resolver';
 import { ChatsMatchResolver, ChatsSwipeMatchResolver } from './chats-match.resolver';
-import { ChatsRetentionCron } from './chats-retention.cron';
+import { ChatsRetentionCron } from './jobs/chats-retention.cron';
 import { ChatsResolver } from './chats.resolver';
 import { ChatsService } from './chats.service';
 import {
@@ -16,12 +16,12 @@ import {
   WordListClassifier,
 } from './classifier/offensive-text.classifier';
 import { ChatLimitsService } from './services/chat-limits.service';
-import { GIF_PROVIDER, GiphyGifProvider, StubGifProvider } from './gifs/gif.provider';
+import { GIF_PROVIDER, GiphyGifProvider, StubGifProvider } from './providers/gif.provider';
 import { CallsService } from './services/calls.service';
 import { ChatRealtimeService } from './services/chat-realtime.service';
 import { GifsService } from './services/gifs.service';
 import { IcebreakersService } from './services/icebreakers.service';
-import { LiveKitVideoProvider, StubVideoProvider, VIDEO_PROVIDER } from './video/video.provider';
+import { LiveKitVideoProvider, StubVideoProvider, VIDEO_PROVIDER } from './providers/video.provider';
 
 /**
  * Conversations, messages, read receipts, typing and unread counts (chat.md).

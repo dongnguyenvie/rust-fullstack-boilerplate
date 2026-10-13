@@ -8,7 +8,7 @@ import {
   ReportStatus,
   SafetyPriority,
   UserFlagType,
-} from '../../safety/safety.constants';
+} from '@modules/safety/safety.constants';
 import {
   BanEntryKind,
   ClearableField,

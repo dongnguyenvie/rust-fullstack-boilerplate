@@ -3,8 +3,8 @@ import { AuthProvider, FacebookTokenKind, Locale, MemberStatus, UserErrorCode } 
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
 import { EMAIL_SERVICE, IEmailService } from '@core/email/email.service.interface';
-import { isUniqueViolation } from '@modules/@shared/utils/unique-violation.util';
-import { BAN_LIST_CHECKER, BanListChecker } from '@modules/auth/services/ban-list';
+import { isUniqueViolation } from '@shared/utils/unique-violation.util';
+import { BAN_LIST_CHECKER, BanListChecker } from '@modules/auth/services/ban-list.checker';
 import { IdentityTokenService, type VerifiedIdentity } from '@modules/auth/services/identity-token.service';
 import { MemberAuthService } from '@modules/auth/member/member-auth.service';
 import { OtpService } from '@modules/auth/services/otp.service';

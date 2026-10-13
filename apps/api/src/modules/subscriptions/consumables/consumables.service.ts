@@ -6,7 +6,7 @@ import { SubscriptionError } from '../subscriptions.errors';
 import { GooglePlayService } from '../google-play/google-play.service';
 import { AppStoreService } from '../services/app-store.service';
 import { BalanceService } from './balance.service';
-import { Balances, ConsumableProduct } from './consumable.dto';
+import { Balances, ConsumableProduct } from '../dtos/consumable.dto';
 
 /** `voidedPurchaseNotification.productType` for a one-time product. */
 export const VOIDED_ONE_TIME = 2;

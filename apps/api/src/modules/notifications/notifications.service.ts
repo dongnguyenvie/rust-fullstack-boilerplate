@@ -7,7 +7,7 @@ import { DevicePlatform, NotificationErrorCode, safeZone, todayInTimeZone, DAY_M
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RateLimiterService } from '@core/rate-limit/rate-limiter.service';
 import { RedisService } from '@core/redis/redis.service';
-import { JOB_NAMES, jobId, type NotificationsJob, type PushJob, QUEUE_NAMES } from '@modules/@queue/core';
+import { JOB_NAMES, jobId, type NotificationsJob, type PushJob, QUEUE_NAMES } from '@queue/core';
 import { AUTH_EVENTS, type SignedOutEvent, type SignedOutEverywhereEvent } from '@modules/auth/auth.events';
 import {
   CHAT_EVENTS,

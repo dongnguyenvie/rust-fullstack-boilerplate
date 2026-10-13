@@ -1,5 +1,5 @@
 import { Field, ObjectType } from '@nestjs/graphql';
-import { MemberSession } from '../member-auth.dto';
+import { MemberSession } from '../../dtos/member-auth.dto';
 
 @ObjectType()
 export class MySessionsOutput {

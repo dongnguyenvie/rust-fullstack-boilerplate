@@ -2,7 +2,7 @@ import { Field, InputType } from '@nestjs/graphql';
 import { Type } from 'class-transformer';
 import { IsEnum, IsOptional, IsString, MaxLength, ValidateNested } from 'class-validator';
 import { FacebookTokenKind } from '@repo/core';
-import { ConsentInput, DeviceInput } from '../member-auth.dto';
+import { ConsentInput, DeviceInput } from '../../dtos/member-auth.dto';
 
 @InputType()
 export class SignInWithFacebookInput {

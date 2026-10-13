@@ -1,5 +1,5 @@
 import { Field, ObjectType } from '@nestjs/graphql';
-import { MyInvite } from '../referrals/referral.dto';
+import { MyInvite } from './referral.dto';
 
 @ObjectType()
 export class MyInviteOutput {

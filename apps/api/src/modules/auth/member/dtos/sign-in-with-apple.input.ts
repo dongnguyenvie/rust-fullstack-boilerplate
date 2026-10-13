@@ -1,7 +1,7 @@
 import { Field, InputType } from '@nestjs/graphql';
 import { Type } from 'class-transformer';
 import { IsOptional, IsString, MaxLength, ValidateNested } from 'class-validator';
-import { AppleFullNameInput, ConsentInput, DeviceInput } from '../member-auth.dto';
+import { AppleFullNameInput, ConsentInput, DeviceInput } from '../../dtos/member-auth.dto';
 
 @InputType()
 export class SignInWithAppleInput {

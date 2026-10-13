@@ -1,8 +1,8 @@
 import { OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
-import { JOB_NAMES, type NotificationsJob, type PushJob, QUEUE_NAMES, type ReceiptsJob } from '@modules/@queue/core';
-import { PushDeliveryService } from '@modules/notifications/push-delivery.service';
+import { JOB_NAMES, type NotificationsJob, type PushJob, QUEUE_NAMES, type ReceiptsJob } from '@queue/core';
+import { PushDeliveryService } from '@modules/notifications/services/push-delivery.service';
 
 /** Worker for the `notifications` queue: the Expo send (NTF-1) and the receipts check (NTF-10). Retries come from the queue defaults. */
 @Processor(QUEUE_NAMES.notifications)

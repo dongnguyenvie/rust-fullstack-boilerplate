@@ -1,7 +1,7 @@
 import { Field, InputType, Int } from '@nestjs/graphql';
 import { SUPPORT_SCREENSHOT_MAX_BYTES } from '@repo/core';
 import { IsIn, IsInt, IsString, Length, Max, Min } from 'class-validator';
-import { PHOTO_TYPES } from '../../files/files.dto';
+import { PHOTO_TYPES } from '@modules/files/dtos/files.dto';
 
 /** APP-20b: always a private `SUPPORT_SCREENSHOT` of the signed-in member. */
 @InputType()

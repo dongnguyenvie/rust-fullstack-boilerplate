@@ -5,7 +5,7 @@ import { Queue } from 'bullmq';
 import { AuthProvider, MemberStatus, UserErrorCode, DAY_MS } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
-import { JOB_NAMES, jobId, QUEUE_NAMES, type RevokeAppleGrantJob, type UsersJob } from '@modules/@queue/core';
+import { JOB_NAMES, jobId, QUEUE_NAMES, type RevokeAppleGrantJob, type UsersJob } from '@queue/core';
 import { ConsentService } from '@modules/auth/services/consent.service';
 import { ClientMeta, DeviceInfo, SessionService } from '@modules/auth/services/session.service';
 import { assertSignInAllowed, DELETION_GRACE_DAYS } from '@modules/auth/utils/account-status';

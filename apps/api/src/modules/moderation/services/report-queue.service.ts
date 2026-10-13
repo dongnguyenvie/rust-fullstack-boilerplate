@@ -16,8 +16,8 @@ import {
   UserFlagResolution,
   UserFlagType,
 } from '@modules/safety/safety.constants';
-import { AdminAuditService } from '../../admin/admin-audit.service';
-import { AdminAuditAction, AdminAuditEntity } from '../../admin/admin-audit-vocabulary';
+import { AdminAuditService } from '@modules/admin/services/admin-audit.service';
+import { AdminAuditAction, AdminAuditEntity } from '@modules/admin/admin-audit-vocabulary';
 import {
   EvidencePhoto,
   ModerationQueueCounts,

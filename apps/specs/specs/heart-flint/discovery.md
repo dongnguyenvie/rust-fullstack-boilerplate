@@ -197,7 +197,7 @@ city, swipes there as if they were in it, and returns home whenever they like.
 Phase: 🔵 Post-MVP (NOL-75).
 
 A small daily set of members chosen for the viewer by a score, not by distance.
-Module `discovery` (`top-picks.service.ts`), job on the `discovery` queue.
+Module `discovery` (`services/top-picks.service.ts`), job on the `discovery` queue.
 
 | ID | Rule |
 |---|---|

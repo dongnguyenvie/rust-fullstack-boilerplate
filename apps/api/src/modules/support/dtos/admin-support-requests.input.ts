@@ -1,6 +1,6 @@
 import { Field, InputType } from '@nestjs/graphql';
 import { IsEnum, IsOptional } from 'class-validator';
-import { CursorPaginationInput } from '@modules/@shared/dtos/cursor-pagination.input';
+import { CursorPaginationInput } from '@shared/dtos/cursor-pagination.input';
 import { SupportCategory, SupportRequestStatus } from '../support.constants';
 
 @InputType()

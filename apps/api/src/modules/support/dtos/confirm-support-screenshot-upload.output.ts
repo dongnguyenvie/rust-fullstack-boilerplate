@@ -1,5 +1,5 @@
 import { Field, ObjectType } from '@nestjs/graphql';
-import { FileModel } from '../../files/files.dto';
+import { FileModel } from '@modules/files/dtos/files.dto';
 
 @ObjectType()
 export class ConfirmSupportScreenshotUploadOutput {

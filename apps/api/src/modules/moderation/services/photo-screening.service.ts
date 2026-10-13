@@ -10,7 +10,7 @@ import type { PhotoReview, Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { S3Service } from '@core/s3/s3.service';
 import { storageKeys } from '@core/s3/storage-keys';
-import { JOB_NAMES, jobId, type ModerationJob, QUEUE_NAMES } from '@modules/@queue/core';
+import { JOB_NAMES, jobId, type ModerationJob, QUEUE_NAMES } from '@queue/core';
 import type { ClientMeta } from '@modules/auth/services/session.service';
 import { CHAT_EVENTS, type ChatPhotoPendingEvent } from '@modules/chats/chats.events';
 import { ChatsService } from '@modules/chats/chats.service';
@@ -22,12 +22,12 @@ import {
   type VideoUploadedEvent,
 } from '@modules/photos/photos.events';
 import { PhotosService } from '@modules/photos/photos.service';
-import { ProfileVideosService } from '@modules/photos/profile-videos.service';
+import { ProfileVideosService } from '@modules/photos/services/profile-videos.service';
 import { SafetyFlagsService } from '@modules/safety/services/safety-flags.service';
 import { ReportReason, SafetyPriority, UserFlagType } from '@modules/safety/safety.constants';
 import { SAFETY_EVENTS, type ReportedEvent } from '@modules/safety/safety.events';
-import { AdminAuditService } from '../../admin/admin-audit.service';
-import { AdminAuditAction, AdminAuditEntity } from '../../admin/admin-audit-vocabulary';
+import { AdminAuditService } from '@modules/admin/services/admin-audit.service';
+import { AdminAuditAction, AdminAuditEntity } from '@modules/admin/admin-audit-vocabulary';
 import { AdminPhotoQueueOutput } from '../dtos/admin-photo-queue.output';
 import { PhotoQueueItem } from '../dtos/moderation.dto';
 import { ModerationError } from '../moderation.errors';

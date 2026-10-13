@@ -1,11 +1,11 @@
 import 'reflect-metadata';
-import '../src/modules/@shared/enums/register-graphql-enums';
+import '@shared/enums/register-graphql-enums';
 import { NestFactory } from '@nestjs/core';
 import { GraphQLSchemaBuilderModule, GraphQLSchemaFactory } from '@nestjs/graphql';
 import { lexicographicSortSchema, printSchema } from 'graphql';
 import { readdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { DateTimeScalar } from '../src/modules/@shared/scalars/time.scalars';
+import { DateTimeScalar } from '@shared/scalars/time.scalars';
 
 const GENERATED_FILE_HEADER = [
   '# ------------------------------------------------------',

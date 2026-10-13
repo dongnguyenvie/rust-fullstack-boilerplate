@@ -1,7 +1,7 @@
 import { Field, Int, ObjectType } from '@nestjs/graphql';
 import GraphQLJSON from 'graphql-type-json';
 import { MemberStatus, SubscriptionTier } from '@repo/core';
-import { CalendarDateScalar } from '@modules/@shared/scalars/time.scalars';
+import { CalendarDateScalar } from '@shared/scalars/time.scalars';
 
 @ObjectType()
 export class AdminUserListItem {

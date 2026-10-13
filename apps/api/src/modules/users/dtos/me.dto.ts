@@ -1,7 +1,7 @@
 import { Field, ID, ObjectType } from '@nestjs/graphql';
 import { AuthProvider, Gender, Locale, MemberStatus, OnboardingStep } from '@repo/core';
 import { DataExportStatus } from '../users.constants';
-import { CalendarDateScalar } from '@modules/@shared/scalars/time.scalars';
+import { CalendarDateScalar } from '@shared/scalars/time.scalars';
 
 @ObjectType()
 export class OnboardingStatus {

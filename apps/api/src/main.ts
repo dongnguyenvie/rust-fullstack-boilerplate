@@ -17,10 +17,10 @@ import helmet from 'helmet';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const compression = require('compression');
 import { AppModule } from './app.module';
-import { CustomLogger } from './modules/@core/logger/custom-logger';
-import { AllExceptionsFilter } from './modules/@core/filters/http-exception.filter';
-import { ErrorsInterceptor } from './modules/@core/interceptors/errors.interceptor';
-import { TransformResponseInterceptor } from './modules/@core/interceptors/transform-response.interceptor';
+import { CustomLogger } from '@core/logger/custom-logger';
+import { AllExceptionsFilter } from '@core/filters/http-exception.filter';
+import { ErrorsInterceptor } from '@core/interceptors/errors.interceptor';
+import { TransformResponseInterceptor } from '@core/interceptors/transform-response.interceptor';
 
 async function bootstrap() {
   const logger = new Logger('Bootstrap');

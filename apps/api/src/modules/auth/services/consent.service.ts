@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { AuthErrorCode, ConsentDocument } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
-import { LegalDocumentsService } from '../../app-config/legal-documents.service';
+import { LegalDocumentsService } from '@modules/app-config/legal-documents.service';
 import { AuthError } from '../auth.errors';
 import type { ClientMeta } from './session.service';
 

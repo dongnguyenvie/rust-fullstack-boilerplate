@@ -1,6 +1,6 @@
 import { Field, ID, Int, ObjectType } from '@nestjs/graphql';
 import { SwipeAction } from '@repo/core';
-import { PublicProfile } from '../../profiles/dtos/profile.dto';
+import { PublicProfile } from '@modules/profiles/dtos/profile.dto';
 
 @ObjectType('Swipe')
 export class SwipeModel {

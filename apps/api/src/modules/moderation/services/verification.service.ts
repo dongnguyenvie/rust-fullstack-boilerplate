@@ -10,8 +10,8 @@ import { FilesService } from '@modules/files/files.service';
 import { PhotosService } from '@modules/photos/photos.service';
 import { isBadgeValid } from '@modules/profiles/profiles.constants';
 import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.events';
-import { AdminAuditService } from '../../admin/admin-audit.service';
-import { AdminAuditAction, AdminAuditEntity } from '../../admin/admin-audit-vocabulary';
+import { AdminAuditService } from '@modules/admin/services/admin-audit.service';
+import { AdminAuditAction, AdminAuditEntity } from '@modules/admin/admin-audit-vocabulary';
 import type {
   MyVerification,
   VerificationQueueItem,

@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { SubscriptionsModule } from '../../subscriptions/subscriptions.module';
+import { SubscriptionsModule } from '@modules/subscriptions/subscriptions.module';
 import { BundledCitiesGeocodingProvider, GEOCODING_PROVIDER } from './geocoding';
 import { PassportResolver } from './passport.resolver';
 import { PassportService } from './passport.service';

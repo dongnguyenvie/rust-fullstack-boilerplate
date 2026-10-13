@@ -2,7 +2,7 @@ import { Args, Mutation, Resolver } from '@nestjs/graphql';
 import type { StaffPrincipal } from '@core/auth/principals';
 import { CurrentUser } from '@core/decorators/current-user.decorator';
 import { PoliciesGuard } from '@core/guards/policies.guard';
-import { CreatePresignedUploadInput } from './files.dto';
+import { CreatePresignedUploadInput } from './dtos/files.dto';
 import { ConfirmFileUploadInput } from './dtos/confirm-file-upload.input';
 import { ConfirmFileUploadOutput } from './dtos/confirm-file-upload.output';
 import { CreatePresignedUploadOutput } from './dtos/create-presigned-upload.output';

@@ -6,13 +6,13 @@ import { AuthErrorCode, AuthProvider, DAY_MS, DevicePlatform, FacebookTokenKind,
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
 import { issueRestoreToken } from '@modules/users/services/restore-token';
-import { isUniqueViolation } from '@modules/@shared/utils/unique-violation.util';
+import { isUniqueViolation } from '@shared/utils/unique-violation.util';
 import { AUTH_EVENTS, type SignedOutEvent, type SignedOutEverywhereEvent, type SignedUpEvent } from '../auth.events';
 import { AuthError } from '../auth.errors';
 import { assertSignInAllowed, DELETION_GRACE_DAYS } from '../utils/account-status';
 import { canonicalEmail, isPhoneUserEmail, phoneUserEmail } from '../utils/email.util';
-import { BAN_LIST_CHECKER, BanListChecker, type BanListQuery } from '../services/ban-list';
-import { SANCTION_APPEALS, type AppealOffer, type SanctionAppeals } from '../services/sanction-appeals';
+import { BAN_LIST_CHECKER, BanListChecker, type BanListQuery } from '../services/ban-list.checker';
+import { SANCTION_APPEALS, type AppealOffer, type SanctionAppeals } from '../providers/sanction-appeals.provider';
 import { ConsentService, ConsentVersions } from '../services/consent.service';
 import { AppleGrantService } from '../services/apple-grant.service';
 import { IdentityTokenService } from '../services/identity-token.service';

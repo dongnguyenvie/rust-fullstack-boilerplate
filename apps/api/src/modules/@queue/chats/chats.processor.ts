@@ -1,7 +1,7 @@
 import { OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
-import { type ChatsJob, JOB_NAMES, QUEUE_NAMES } from '@modules/@queue/core';
+import { type ChatsJob, JOB_NAMES, QUEUE_NAMES } from '@queue/core';
 import { CallsService } from '@modules/chats/services/calls.service';
 
 /** Worker for the `chats` queue: the video call ring timeout and time limit (CHA-110, CHA-113). */

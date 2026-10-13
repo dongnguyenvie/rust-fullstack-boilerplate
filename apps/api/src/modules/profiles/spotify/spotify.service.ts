@@ -14,11 +14,11 @@ import { SPOTIFY_RULES } from '../profiles.constants';
 import { SPOTIFY_API, SpotifyRevokedError, type SpotifyApi, type SpotifyArtist, type SpotifyTokens, type SpotifyTrack } from './spotify.api';
 import {
   MySpotify,
-  OAuthClient,
   PublicSpotify,
   SpotifyArtistModel,
   SpotifyTrackModel,
 } from './dtos/spotify.dto';
+import { OAuthClient } from './spotify.constants';
 
 const PROVIDER = 'SPOTIFY';
 const MOBILE_RETURN_URL = 'heartflint://spotify';

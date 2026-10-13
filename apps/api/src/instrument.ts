@@ -1,6 +1,6 @@
 // Must be the first import of main.ts: Sentry patches http, express and graphql as they load (ENG-2).
 import * as Sentry from '@sentry/nestjs';
-import { scrubEvent } from './modules/@core/observability/sentry-scrub';
+import { scrubEvent } from '@core/observability/sentry-scrub';
 
 // ConfigModule loads .env too late for this file, so read it here; real env vars win.
 try {

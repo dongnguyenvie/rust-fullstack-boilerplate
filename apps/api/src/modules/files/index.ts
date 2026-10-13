@@ -1,3 +1,3 @@
 export * from './files.module';
 export * from './files.service';
-export * from './files.dto';
+export * from './dtos/files.dto';

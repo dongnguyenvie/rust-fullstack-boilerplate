@@ -1,16 +1,16 @@
 import { Module } from '@nestjs/common';
 import { S3Module } from '@core/s3/s3.module';
-import { DiscoveryModule } from '../discovery/discovery.module';
-import { MatchesModule } from '../matches/matches.module';
-import { ProfilesModule } from '../profiles/profiles.module';
-import { SafetyBlockChecker } from './safety-block-checker';
-import { SafetyDiscoveryProvider } from './safety-discovery.provider';
+import { DiscoveryModule } from '@modules/discovery/discovery.module';
+import { MatchesModule } from '@modules/matches/matches.module';
+import { ProfilesModule } from '@modules/profiles/profiles.module';
+import { SafetyBlockChecker } from './safety-block.checker';
+import { SafetyDiscoveryProvider } from './providers/safety-discovery.provider';
 import { SafetyResolver } from './safety.resolver';
 import { SafetyService } from './safety.service';
 import { ReportEvidenceService } from './services/report-evidence.service';
 import { ContactBlocksService } from './services/contact-blocks.service';
 import { SafetyFlagsService } from './services/safety-flags.service';
-import { SafetyCron } from './safety.cron';
+import { SafetyCron } from './jobs/safety.cron';
 
 /**
  * Block, report with evidence, past contacts, auto-hide and the automatic flags

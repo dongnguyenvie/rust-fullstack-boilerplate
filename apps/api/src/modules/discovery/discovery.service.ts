@@ -2,15 +2,15 @@ import { Injectable, Logger } from '@nestjs/common';
 import { BOOST_RULES, EXPLORE_THEMES, MemberStatus, isExploreTheme, safeZone, todayInTimeZone, type ExploreThemeKey, DiscoveryErrorCode } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
-import { ProfilesService } from '../profiles/profiles.service';
-import { PASSPORT_PLANS, PassportService } from '../users/passport';
-import { BoostService } from './boost.service';
+import { ProfilesService } from '@modules/profiles/profiles.service';
+import { PASSPORT_PLANS, PassportService } from '@modules/users/passport';
+import { BoostService } from './services/boost.service';
 import { DeckCard, DeckPage } from './dtos/deck.dto';
 import { deckQuery, themeCondition, type DeckFilters, type DeckRow, type DeckViewer } from './deck.query';
 import { deckPageInfo, decodeCursor, encodeCursor } from './discovery.cursor';
 import { AGE_FLOOR, AGE_OPEN_ENDED, DECK_PAGE_DEFAULT, DECK_PAGE_MAX, MAX_DISTANCE_KM, PREVIEW_DISTANCE_KM, SERVED_MAX, SERVED_TTL_S, WIDEN_AGE_YEARS, WIDEN_DISTANCE_FACTORS, exploreServedKey, servedKey } from './discovery.constants';
 import { DiscoveryError } from './discovery.errors';
-import { DiscoveryExclusions } from './discovery-exclusion.provider';
+import { DiscoveryExclusions } from './providers/discovery-exclusion.provider';
 
 /** The viewer side of every deck query (DIS-1..5, DIS-113). */
 export interface ViewerContext {

@@ -1,14 +1,14 @@
 import { forwardRef, Module } from '@nestjs/common';
-import { DiscoveryModule } from '../discovery/discovery.module';
-import { MatchesModule } from '../matches/matches.module';
-import { MatchesSwipeMatcher } from '../matches/matches-swipe.matcher';
-import { ProfilesModule } from '../profiles/profiles.module';
-import { SubscriptionsModule } from '../subscriptions/subscriptions.module';
-import { SafetySwipeGuard } from '../safety/services/safety-swipe-guard';
+import { DiscoveryModule } from '@modules/discovery/discovery.module';
+import { MatchesModule } from '@modules/matches/matches.module';
+import { MatchesSwipeMatcher } from '@modules/matches/services/matches-swipe.matcher';
+import { ProfilesModule } from '@modules/profiles/profiles.module';
+import { SubscriptionsModule } from '@modules/subscriptions/subscriptions.module';
+import { SafetySwipeGuard } from '@modules/safety/services/safety-swipe.guard';
 import { SwipeAllowanceService } from './services/swipe-allowance.service';
-import { SwipesDiscoveryProvider } from './swipes-discovery.provider';
-import { SWIPE_GUARD } from './swipe-guard';
-import { SWIPE_MATCHER } from './swipe-matcher';
+import { SwipesDiscoveryProvider } from './providers/swipes-discovery.provider';
+import { SWIPE_GUARD } from './swipe.guard';
+import { SWIPE_MATCHER } from './swipe.matcher';
 import { SwipesResolver } from './swipes.resolver';
 import { SwipesService } from './swipes.service';
 

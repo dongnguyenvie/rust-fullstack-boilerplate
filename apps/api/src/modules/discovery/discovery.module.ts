@@ -1,19 +1,19 @@
 import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
 import { S3Module } from '@core/s3/s3.module';
-import { QUEUE_NAMES } from '@modules/@queue/core';
-import { DiscoveryProcessor } from '@modules/@queue/discovery/discovery.processor';
-import { LikesBlurService } from '../matches/likes-blur.service';
-import { PhotosModule } from '../photos/photos.module';
-import { ProfilesModule } from '../profiles/profiles.module';
-import { SubscriptionsModule } from '../subscriptions/subscriptions.module';
-import { PassportModule } from '../users/passport/passport.module';
-import { BoostService } from './boost.service';
-import { DiscoveryExclusions } from './discovery-exclusion.provider';
+import { QUEUE_NAMES } from '@queue/core';
+import { DiscoveryProcessor } from '@queue/discovery/discovery.processor';
+import { LikesBlurService } from '@modules/matches/services/likes-blur.service';
+import { PhotosModule } from '@modules/photos/photos.module';
+import { ProfilesModule } from '@modules/profiles/profiles.module';
+import { SubscriptionsModule } from '@modules/subscriptions/subscriptions.module';
+import { PassportModule } from '@modules/users/passport/passport.module';
+import { BoostService } from './services/boost.service';
+import { DiscoveryExclusions } from './providers/discovery-exclusion.provider';
 import { DiscoveryResolver } from './discovery.resolver';
 import { DiscoveryService } from './discovery.service';
-import { IncognitoDiscoveryProvider } from './incognito-discovery.provider';
-import { TopPicksService } from './top-picks.service';
+import { IncognitoDiscoveryProvider } from './providers/incognito-discovery.provider';
+import { TopPicksService } from './services/top-picks.service';
 
 /**
  * The card deck. Swipes, matches and safety register a `DiscoveryExclusionProvider`

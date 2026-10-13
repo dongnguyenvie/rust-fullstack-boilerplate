@@ -1,4 +1,4 @@
-import { tryDecodeCursor } from '@modules/@shared/pagination/cursor';
+import { tryDecodeCursor } from '@shared/pagination/cursor';
 
 // Opaque cursors (encoded by paginate()); a malformed one restarts the list (tryDecodeCursor returns null).
 

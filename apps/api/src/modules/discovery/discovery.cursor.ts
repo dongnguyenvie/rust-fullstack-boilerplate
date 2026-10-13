@@ -1,5 +1,5 @@
-import { encodeCursor, tryDecodeCursor } from '@modules/@shared/pagination/cursor';
-import type { PageInfo } from '@modules/@shared/dtos/cursor-output.factory';
+import { encodeCursor, tryDecodeCursor } from '@shared/pagination/cursor';
+import type { PageInfo } from '@shared/dtos/cursor-output.factory';
 
 /** Opaque deck cursor: the widen step the previous page reached and the jitter day. */
 export interface DeckCursor {

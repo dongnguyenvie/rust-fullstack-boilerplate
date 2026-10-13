@@ -1,7 +1,7 @@
 import { OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
-import { type DispatchCampaignJob, JOB_NAMES, type MarketingJob, type MarketingSendJob, QUEUE_NAMES } from '@modules/@queue/core';
+import { type DispatchCampaignJob, JOB_NAMES, type MarketingJob, type MarketingSendJob, QUEUE_NAMES } from '@queue/core';
 import { CampaignsService } from '@modules/notifications/marketing/campaigns.service';
 import { MARKETING_LIMITS } from '@modules/notifications/marketing/marketing.constants';
 

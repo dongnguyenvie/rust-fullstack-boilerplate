@@ -1,6 +1,6 @@
 import { Field, InputType, Int } from '@nestjs/graphql';
 import { IsEnum, IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
-import { ReportReason, ReportStatus } from '../../safety/safety.constants';
+import { ReportReason, ReportStatus } from '@modules/safety/safety.constants';
 import { MODERATION_RULES } from '../moderation.constants';
 
 @InputType()

@@ -1,4 +1,4 @@
-import { DateTimeScalar } from '../../@shared/scalars/time.scalars';
+import { DateTimeScalar } from '@shared/scalars/time.scalars';
 import { ApolloDriver, ApolloDriverConfig } from '@nestjs/apollo';
 import { HttpException, Injectable } from '@nestjs/common';
 import { unwrapResolverError } from '@apollo/server/errors';

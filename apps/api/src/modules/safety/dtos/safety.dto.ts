@@ -1,7 +1,7 @@
 import { Field, ID, InputType, Int, ObjectType } from '@nestjs/graphql';
 import { Type } from 'class-transformer';
 import { IsArray, IsEnum, IsOptional, IsString, IsUUID, Matches, MaxLength, ValidateNested } from 'class-validator';
-import { PhotoModel } from '../../photos/dtos/photo.dto';
+import { PhotoModel } from '@modules/photos/dtos/photo.dto';
 import { ContactKind, ReportContext, ReportReason, SAFETY_RULES } from '../safety.constants';
 
 @InputType()

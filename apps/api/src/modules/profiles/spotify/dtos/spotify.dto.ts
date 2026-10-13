@@ -1,13 +1,6 @@
-import { Field, ID, InputType, ObjectType, registerEnumType } from '@nestjs/graphql';
+import { Field, ID, InputType, ObjectType } from '@nestjs/graphql';
 import { IsEnum, IsOptional, IsString, Length, MaxLength } from 'class-validator';
-
-/** PRO-160: where the callback sends the member back to. */
-export enum OAuthClient {
-  MOBILE = 'MOBILE',
-  WEB = 'WEB',
-}
-
-registerEnumType(OAuthClient, { name: 'OAuthClient', description: 'App that started an account connection (PRO-160)' });
+import { OAuthClient } from '../spotify.constants';
 
 @ObjectType('SpotifyArtist')
 export class SpotifyArtistModel {

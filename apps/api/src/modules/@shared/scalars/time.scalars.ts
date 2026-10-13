@@ -3,10 +3,7 @@ import {
   calendarDate,
   dateOnlyFromDate,
   instantIso,
-  localDateTime,
-  localTime,
   parseInstant,
-  timeOnlyFromDate,
 } from '@repo/core';
 
 function scalar<Input>(
@@ -42,23 +39,6 @@ export const CalendarDateScalar = scalar(
     value instanceof Date || (typeof value === 'string' && value.includes('T'))
       ? dateOnlyFromDate(value)
       : calendarDate(value),
-);
-
-export const LocalTimeScalar = scalar(
-  'LocalTime',
-  'Property clock time HH:mm or HH:mm:ss, without date or timezone.',
-  localTime,
-  (value) =>
-    value instanceof Date || (typeof value === 'string' && value.startsWith('1970-01-01T'))
-      ? timeOnlyFromDate(value)
-      : localTime(value),
-);
-
-export const LocalDateTimeScalar = scalar(
-  'LocalDateTime',
-  'Wall-clock datetime YYYY-MM-DDTHH:mm:ss, without timezone. Never an instant.',
-  localDateTime,
-  localDateTime,
 );
 
 export const DateTimeScalar = scalar(

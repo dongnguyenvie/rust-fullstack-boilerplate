@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { createHash } from 'crypto';
 import { AuthErrorCode } from '@repo/core';
 import { AuthError } from '../auth.errors';
-import { SMS_PROVIDER, type SmsProvider } from '../sms/sms-provider';
+import { SMS_PROVIDER, type SmsProvider } from '../providers/sms.provider';
 import { parsePhone, type ParsedPhone } from '../utils/phone.util';
 import { OtpLimit, OtpService } from './otp.service';
 

@@ -1,5 +1,5 @@
 import { Field, ObjectType } from '@nestjs/graphql';
-import { AuthPayload } from '../member-auth.dto';
+import { AuthPayload } from '../../dtos/member-auth.dto';
 
 @ObjectType()
 export class VerifyPhoneOtpOutput {

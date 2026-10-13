@@ -1,5 +1,5 @@
 import { Field, ObjectType } from '@nestjs/graphql';
-import { OtpChallenge } from '../member-auth.dto';
+import { OtpChallenge } from '../../dtos/member-auth.dto';
 
 @ObjectType()
 export class RequestPhoneOtpOutput {

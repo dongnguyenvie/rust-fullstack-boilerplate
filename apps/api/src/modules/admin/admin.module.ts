@@ -3,21 +3,21 @@ import { Global, Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { S3Module } from '@core/s3/s3.module';
-import { QUEUE_NAMES } from '@modules/@queue/core';
-import { MetricsProcessor } from '@modules/@queue/metrics/metrics.processor';
-import { AdminTotpHelper } from './admin-totp.helper';
-import { AdminAccessService } from './admin-access.service';
+import { QUEUE_NAMES } from '@queue/core';
+import { MetricsProcessor } from '@queue/metrics/metrics.processor';
+import { AdminTotpService } from './services/admin-totp.service';
+import { AdminAccessService } from './services/admin-access.service';
 import { AdminAccountsResolver } from './admin-accounts.resolver';
-import { AdminAccountsService } from './admin-accounts.service';
-import { AdminAuditLogService } from './admin-audit-log.service';
-import { AdminAuditService } from './admin-audit.service';
+import { AdminAccountsService } from './services/admin-accounts.service';
+import { AdminAuditLogService } from './services/admin-audit-log.service';
+import { AdminAuditService } from './services/admin-audit.service';
 import { AdminAuthResolver } from './admin-auth.resolver';
-import { AdminAuthService } from './admin-auth.service';
-import { AdminMetricsAggregationService } from './admin-metrics-aggregation.service';
+import { AdminAuthService } from './services/admin-auth.service';
+import { AdminMetricsAggregationService } from './services/admin-metrics-aggregation.service';
 import { AdminMetricsResolver } from './admin-metrics.resolver';
-import { AdminMetricsService } from './admin-metrics.service';
+import { AdminMetricsService } from './services/admin-metrics.service';
 import { AdminUsersResolver } from './admin-users.resolver';
-import { AdminUsersService } from './admin-users.service';
+import { AdminUsersService } from './services/admin-users.service';
 
 /**
  * The admin console API: sign-in with TOTP, sessions apart from members', RBAC, member search and
@@ -44,7 +44,7 @@ import { AdminUsersService } from './admin-users.service';
     AdminAuditService,
     AdminAccessService,
     AdminAuthService,
-    AdminTotpHelper,
+    AdminTotpService,
     AdminAuthResolver,
     AdminUsersService,
     AdminAuditLogService,

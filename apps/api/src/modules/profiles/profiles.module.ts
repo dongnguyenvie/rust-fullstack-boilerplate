@@ -1,10 +1,10 @@
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { PhotosModule } from '../photos/photos.module';
-import { SafetyBlockChecker } from '../safety/safety-block-checker';
-import { SubscriptionsModule } from '../subscriptions/subscriptions.module';
-import { PassportModule } from '../users/passport/passport.module';
-import { BLOCK_CHECKER } from './block-checker';
+import { PhotosModule } from '@modules/photos/photos.module';
+import { SafetyBlockChecker } from '@modules/safety/safety-block.checker';
+import { SubscriptionsModule } from '@modules/subscriptions/subscriptions.module';
+import { PassportModule } from '@modules/users/passport/passport.module';
+import { BLOCK_CHECKER } from './block.checker';
 import { ProfilesResolver } from './profiles.resolver';
 import { ProfilesService } from './profiles.service';
 import { SPOTIFY_API, SpotifyWebApi, StubSpotifyApi } from './spotify/spotify.api';

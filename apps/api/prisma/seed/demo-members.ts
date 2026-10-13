@@ -17,7 +17,7 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { FileFeatureType, FileStatus, Gender, INTERESTS, LookingFor } from '@repo/core';
 import * as dotenv from 'dotenv';
 import { PrismaClient } from '../../src/modules/@core/prisma/generated';
-import { normalizeKeyPrefix } from '../../src/modules/@core/s3/storage-keys';
+import { normalizeKeyPrefix } from '@core/s3/storage-keys';
 
 dotenv.config();
 

@@ -1,20 +1,20 @@
 import { BullModule } from '@nestjs/bullmq';
 import { forwardRef, Module } from '@nestjs/common';
 import { S3Module } from '@core/s3/s3.module';
-import { QUEUE_NAMES } from '@modules/@queue/core';
-import { MatchesProcessor } from '@modules/@queue/matches/matches.processor';
-import { DiscoveryModule } from '../discovery/discovery.module';
-import { PhotosModule } from '../photos/photos.module';
-import { ProfilesModule } from '../profiles/profiles.module';
-import { SubscriptionsModule } from '../subscriptions/subscriptions.module';
-import { SwipesModule } from '../swipes/swipes.module';
-import { LikesBlurService } from './likes-blur.service';
-import { MatchExpiryCron } from './match-expiry.cron';
-import { MatchExpiryService } from './match-expiry.service';
-import { MatchesSwipeMatcher } from './matches-swipe.matcher';
+import { QUEUE_NAMES } from '@queue/core';
+import { MatchesProcessor } from '@queue/matches/matches.processor';
+import { DiscoveryModule } from '@modules/discovery/discovery.module';
+import { PhotosModule } from '@modules/photos/photos.module';
+import { ProfilesModule } from '@modules/profiles/profiles.module';
+import { SubscriptionsModule } from '@modules/subscriptions/subscriptions.module';
+import { SwipesModule } from '@modules/swipes/swipes.module';
+import { LikesBlurService } from './services/likes-blur.service';
+import { MatchExpiryCron } from './jobs/match-expiry.cron';
+import { MatchExpiryService } from './services/match-expiry.service';
+import { MatchesSwipeMatcher } from './services/matches-swipe.matcher';
 import { MatchesResolver } from './matches.resolver';
 import { MatchesService } from './matches.service';
-import { SwipeMatchResolver } from './swipe-match.resolver';
+import { SwipeMatchResolver } from './matches-swipe-match.resolver';
 
 /**
  * Mutual-like matches, likes-you, unmatch and the match realtime events.

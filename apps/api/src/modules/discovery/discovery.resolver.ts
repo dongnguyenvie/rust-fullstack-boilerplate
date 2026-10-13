@@ -2,7 +2,7 @@ import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { CurrentUser } from '@core/decorators/current-user.decorator';
 import { MemberGuard } from '@core/guards/member-auth.guard';
 import type { MemberPrincipal } from '@core/auth/principals';
-import { BoostService } from './boost.service';
+import { BoostService } from './services/boost.service';
 import { ActivateBoostOutput } from './dtos/activate-boost.output';
 import { DiscoveryDeckInput } from './dtos/discovery-deck.input';
 import { DiscoveryDeckOutput } from './dtos/discovery-deck.output';
@@ -14,7 +14,7 @@ import { MyBoostOutput } from './dtos/my-boost.output';
 import { MyCardPreviewOutput } from './dtos/my-card-preview.output';
 import { TopPicksOutput } from './dtos/top-picks.output';
 import { DiscoveryService } from './discovery.service';
-import { TopPicksService } from './top-picks.service';
+import { TopPicksService } from './services/top-picks.service';
 
 @Resolver(() => DiscoveryDeckOutput)
 export class DiscoveryResolver {

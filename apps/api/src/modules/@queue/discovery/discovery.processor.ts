@@ -1,8 +1,8 @@
 import { OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
-import { type DiscoveryJob, JOB_NAMES, QUEUE_NAMES } from '@modules/@queue/core';
-import { TopPicksService } from '@modules/discovery/top-picks.service';
+import { type DiscoveryJob, JOB_NAMES, QUEUE_NAMES } from '@queue/core';
+import { TopPicksService } from '@modules/discovery/services/top-picks.service';
 
 /** Worker for the `discovery` queue: the daily Top Picks fan-out and its batches (DIS-120). Retries come from the queue defaults. */
 @Processor(QUEUE_NAMES.discovery)

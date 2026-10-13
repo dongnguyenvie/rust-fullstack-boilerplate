@@ -4,11 +4,11 @@ import { ageOn, dateOnlyFromDate, DEFAULT_LOCALE, DISCOVERY_LIMITS, PaidFeature,
 import type { DiscoveryPreference, Profile, ProfilePrompt, Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { PhotosService, ProfileVideosService } from '@modules/photos';
-import { assertNoContactInfo } from '@modules/@shared/validators/no-contact-info.validator';
+import { assertNoContactInfo } from '@shared/validators/no-contact-info.validator';
 import { ENTITLEMENT_SERVICE, type EntitlementService } from '@modules/subscriptions/entitlements';
 import { PassportService, toPlace } from '@modules/users/passport';
 import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.events';
-import { BLOCK_CHECKER, type BlockChecker } from './block-checker';
+import { BLOCK_CHECKER, type BlockChecker } from './block.checker';
 import { DiscoverySettings, MyProfile, ProfilePromptAnswer, PublicProfile } from './dtos/profile.dto';
 import { ProfilePromptInput, UpdateProfileInput } from './dtos/update-profile.input';
 import { UpdateDiscoverySettingsInput } from './dtos/update-discovery-settings.input';

@@ -2,15 +2,15 @@ import { Injectable } from '@nestjs/common';
 import { EntitlementSource, SubscriptionTier, SubscriptionErrorCode } from '@repo/core';
 import { Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
-import type { ClientMeta } from '../../auth/services/session.service';
-import { AdminAuditService } from '../../admin/admin-audit.service';
-import { AdminAuditAction, AdminAuditEntity } from '../../admin/admin-audit-vocabulary';
-import { CodeAttemptsService } from '../code-attempts.service';
-import { EntitlementGrantsService } from '../entitlement-grants.service';
+import type { ClientMeta } from '@modules/auth/services/session.service';
+import { AdminAuditService } from '@modules/admin/services/admin-audit.service';
+import { AdminAuditAction, AdminAuditEntity } from '@modules/admin/admin-audit-vocabulary';
+import { CodeAttemptsService } from '../services/code-attempts.service';
+import { EntitlementGrantsService } from '../services/entitlement-grants.service';
 import { SubscriptionEntitlementService } from '../entitlements';
 import { SubscriptionError } from '../subscriptions.errors';
 import type { AdminCreatePromoCodeInput } from '../dtos/admin-create-promo-code.input';
-import { PromoCodeModel } from './promo-code.dto';
+import { PromoCodeModel } from '../dtos/promo-code.dto';
 
 const normalise = (code: string) => code.trim().toUpperCase();
 

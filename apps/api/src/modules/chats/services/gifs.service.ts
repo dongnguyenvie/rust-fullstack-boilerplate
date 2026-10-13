@@ -1,12 +1,12 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { RedisService } from '@core/redis/redis.service';
 import { CHAT_LIMITS } from '../chats.constants';
-import { encodeCursor, tryDecodeCursor } from '@modules/@shared/pagination/cursor';
+import { encodeCursor, tryDecodeCursor } from '@shared/pagination/cursor';
 import type { SearchGifsInput } from '../dtos/search-gifs.input';
 import type { TrendingGifsInput } from '../dtos/trending-gifs.input';
 import type { SearchGifsOutput } from '../dtos/search-gifs.output';
 import type { TrendingGifsOutput } from '../dtos/trending-gifs.output';
-import { GIF_PROVIDER, type GifProvider, type ProviderGif, type ProviderGifPage } from '../gifs/gif.provider';
+import { GIF_PROVIDER, type GifProvider, type ProviderGif, type ProviderGifPage } from '../providers/gif.provider';
 import { ChatLimitsService } from './chat-limits.service';
 
 /** CHA-72: trending and search through the provider, cached 10 minutes per (query, page). */

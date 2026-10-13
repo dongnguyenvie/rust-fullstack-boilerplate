@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common';
-import { FilesModule } from '../files/files.module';
+import { FilesModule } from '@modules/files/files.module';
 import { PhotosService } from './photos.service';
 import { PhotosResolver } from './photos.resolver';
-import { ProfileVideosResolver } from './profile-videos.resolver';
-import { ProfileVideosService } from './profile-videos.service';
+import { ProfileVideosResolver } from './photos-videos.resolver';
+import { ProfileVideosService } from './services/profile-videos.service';
 
 @Module({
   imports: [FilesModule],

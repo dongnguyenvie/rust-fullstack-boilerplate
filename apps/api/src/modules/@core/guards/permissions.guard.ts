@@ -2,7 +2,7 @@ import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@
 import { GqlContextType, GqlExecutionContext } from '@nestjs/graphql';
 import { ModuleRef, Reflector } from '@nestjs/core';
 import { ROLE_PERMISSIONS } from '@repo/core';
-import { AdminAccessService } from '../../admin/admin-access.service';
+import { AdminAccessService } from '@modules/admin/services/admin-access.service';
 import type { StaffPrincipal } from '../auth/principals';
 
 export const PERMISSIONS_KEY = 'permissions';
