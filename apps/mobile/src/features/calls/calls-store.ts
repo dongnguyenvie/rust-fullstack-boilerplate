@@ -1,10 +1,9 @@
 import { router } from 'expo-router';
-import { useSyncExternalStore } from 'react';
 import { patchConversation } from '@/features/chat';
 import type { CallStatus } from '@/graphql';
 import { routes } from '@/lib/routes';
+import { createStore } from '@/lib/store';
 import type { Call, CallJoin, VideoCalls } from './types';
-
 
 /** CHA-108: `ENDED`, `DECLINED`, `CANCELLED` and `MISSED` are final. */
 export const FINAL_STATUSES = new Set<CallStatus>(['ENDED', 'DECLINED', 'CANCELLED', 'MISSED']);
@@ -17,22 +16,11 @@ type State = {
   videoCalls: Record<string, VideoCalls>;
 };
 
-let state: State = { calls: {}, joins: {}, videoCalls: {} };
-const listeners = new Set<() => void>();
+const store = createStore<State>({ calls: {}, joins: {}, videoCalls: {} });
 /** The call on screen, so an event or a resync never opens it twice. */
 let screenCallId: string | null = null;
 /** Calls this device left (CHA-120): a late resync must not open them again. */
 const left = new Set<string>();
-
-function set(patch: Partial<State>) {
-  state = { ...state, ...patch };
-  listeners.forEach((l) => l());
-}
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => void listeners.delete(listener);
-}
 
 /** RINGING, then ONGOING, then a final state: an older event never moves a call back. */
 function rank(status: CallStatus) {
@@ -40,28 +28,28 @@ function rank(status: CallStatus) {
 }
 
 export function putCall(call: Call, join?: CallJoin | null) {
-  const current = state.calls[call.id];
+  const current = store.get().calls[call.id];
   const keep = current && rank(current.status) > rank(call.status);
-  set({
-    calls: keep ? state.calls : { ...state.calls, [call.id]: call },
-    joins: join ? { ...state.joins, [call.id]: join } : state.joins,
+  store.set({
+    calls: keep ? store.get().calls : { ...store.get().calls, [call.id]: call },
+    joins: join ? { ...store.get().joins, [call.id]: join } : store.get().joins,
   });
 }
 
 /** CHA-101, CHA-102: the switches from `callEvents` or my own `setVideoCalls`; also patches the list row. */
 export function putVideoCalls(conversationId: string, videoCalls: VideoCalls) {
-  set({ videoCalls: { ...state.videoCalls, [conversationId]: videoCalls } });
+  store.set({ videoCalls: { ...store.get().videoCalls, [conversationId]: videoCalls } });
   patchConversation(conversationId, { videoCalls });
 }
 
 export function useCall(callId: string) {
-  const snapshot = useSyncExternalStore(subscribe, () => state);
+  const snapshot = store.use();
   return { call: snapshot.calls[callId] ?? null, join: snapshot.joins[callId] ?? null };
 }
 
 /** The conversation's switches: the latest change heard here, else what the conversation was fetched with. */
 export function useVideoCalls(conversationId: string, fetched: VideoCalls | null | undefined): VideoCalls {
-  const snapshot = useSyncExternalStore(subscribe, () => state);
+  const snapshot = store.use();
   return snapshot.videoCalls[conversationId] ?? fetched ?? { mine: false, theirs: false, unlocked: false };
 }
 

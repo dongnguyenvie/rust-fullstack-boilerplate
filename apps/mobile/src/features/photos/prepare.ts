@@ -1,14 +1,10 @@
-import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
+import { prepareImage, type LocalImage } from '@/lib/image';
 
 /** Long edge after resizing; PRO-21 allows up to 1600 px, the app sends 1080 px. */
 const LONG_EDGE_PX = 1080;
-const JPEG_QUALITY = 0.8;
 
 export type PhotoSource = 'library' | 'camera';
-
-/** Picked or prepared image: a local file uri and its pixel size. */
-export type LocalImage = { uri: string; width: number; height: number };
 
 /** `permission` when the camera was denied (the caller offers the OS settings); empty when cancelled. */
 export type PickResult = { images: LocalImage[] } | { permission: 'denied' };
@@ -32,12 +28,6 @@ export async function pickPhotos(source: PhotoSource, limit: number): Promise<Pi
  * Resizes to 1080 px on the long edge (never up) and re-encodes as JPEG 0.8. Re-encoding
  * drops EXIF, GPS included (PRO-21).
  */
-export async function preparePhoto(image: LocalImage): Promise<LocalImage> {
-  const context = ImageManipulator.manipulate(image.uri);
-  if (Math.max(image.width, image.height) > LONG_EDGE_PX) {
-    context.resize(image.width >= image.height ? { width: LONG_EDGE_PX } : { height: LONG_EDGE_PX });
-  }
-  const rendered = await context.renderAsync();
-  const saved = await rendered.saveAsync({ compress: JPEG_QUALITY, format: SaveFormat.JPEG });
-  return { uri: saved.uri, width: saved.width, height: saved.height };
+export function preparePhoto(image: LocalImage): Promise<LocalImage> {
+  return prepareImage(image, { maxSide: LONG_EDGE_PX });
 }

@@ -1,4 +1,5 @@
 import { mapExchange, type CombinedError } from 'urql';
+import { createEmitter } from '@/lib/store';
 
 /**
  * An API refusal as the app handles it (ENG-95): the domain code from `extensions.originalError`
@@ -56,7 +57,7 @@ export type GlobalErrorCode = 'UPGRADE_REQUIRED' | 'MAINTENANCE' | 'CONSENT_REQU
 export type GlobalError = { code: GlobalErrorCode } & Record<string, unknown>;
 
 const CODES = new Set<string>(['UPGRADE_REQUIRED', 'MAINTENANCE', 'CONSENT_REQUIRED']);
-const listeners = new Set<(error: GlobalError) => void>();
+const globalErrors = createEmitter<[error: GlobalError]>();
 
 /** First global error in a GraphQL response's `errors`; works for urql results and plain `fetch` bodies. */
 export function findGlobalError(errors: readonly { extensions?: Record<string, unknown> | null }[] | undefined): GlobalError | null {
@@ -69,14 +70,11 @@ export function findGlobalError(errors: readonly { extensions?: Record<string, u
 
 /** Tells the listeners; refresh (plain fetch) calls this too. */
 export function reportGlobalError(error: GlobalError) {
-  listeners.forEach((listener) => listener(error));
+  globalErrors.emit(error);
 }
 
 /** Subscribes to `UPGRADE_REQUIRED` / `MAINTENANCE` / `CONSENT_REQUIRED` from any request. */
-export function onGlobalError(listener: (error: GlobalError) => void): () => void {
-  listeners.add(listener);
-  return () => void listeners.delete(listener);
-}
+export const onGlobalError = globalErrors.on;
 
 function fromCombined(error: CombinedError): GlobalError | null {
   const found = findGlobalError(error.graphQLErrors);

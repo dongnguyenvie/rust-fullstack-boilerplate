@@ -1,9 +1,10 @@
 import { useRouter } from 'expo-router';
 import { ArrowLeft } from 'lucide-react-native';
 import { useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { KeyboardView } from '@/components/keyboard-view';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useThemeColors } from '@/lib/theme';
@@ -39,7 +40,7 @@ export default function EmailScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background">
-      <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardView>
         <View className="flex-1 gap-6 px-6 pt-2">
           <Pressable className="size-10 justify-center" onPress={() => router.back()} aria-label={t('common.back')}>
             <ArrowLeft size={24} color={colors.ink} />
@@ -69,7 +70,7 @@ export default function EmailScreen() {
             <Text>{t('auth.email.submit')}</Text>
           </Button>
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardView>
     </SafeAreaView>
   );
 }

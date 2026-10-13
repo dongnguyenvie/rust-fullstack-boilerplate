@@ -1,6 +1,6 @@
 import * as Notifications from 'expo-notifications';
 import { router, usePathname, type Href } from 'expo-router';
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import { useClient } from 'urql';
 import { useAuthRoute } from '@/features/auth';
@@ -70,7 +70,7 @@ export function PushSetup() {
   const client = useClient();
   const pathname = usePathname();
   const { member } = useSessionState();
-  const pending = useSyncExternalStore(pendingLink.subscribe, pendingLink.get);
+  const pending = pendingLink.use();
   const [prompt, setPrompt] = useState(false);
 
   useEffect(() => {

@@ -1,6 +1,7 @@
 import { createClient, type Client } from 'graphql-ws';
 import { getClientHeaders, sessionStore } from '@/features/session';
 import { WS_URL } from '@/lib/config';
+import { createEmitter } from '@/lib/store';
 import { refreshSession } from './refresh';
 
 /** Close code graphql-ws treats as retryable; the client reconnects and resubscribes. */
@@ -10,7 +11,7 @@ let client: Client | null = null;
 let socket: WebSocket | null = null;
 let lastToken: string | null = null;
 let connectedOnce = false;
-const reconnectListeners = new Set<() => void>();
+const reconnected = createEmitter();
 
 function create(): Client {
   return createClient({
@@ -28,7 +29,7 @@ function create(): Client {
     on: {
       // CHA-15: events may have been missed while the socket was down; listeners refetch.
       connected: () => {
-        if (connectedOnce) reconnectListeners.forEach((l) => l());
+        if (connectedOnce) reconnected.emit();
         connectedOnce = true;
       },
       opened: (opened) => {
@@ -49,10 +50,7 @@ export function getWsClient(): Client | null {
 }
 
 /** Called after every reconnect of the socket (not the first connect). */
-export function onWsReconnect(listener: () => void): () => void {
-  reconnectListeners.add(listener);
-  return () => void reconnectListeners.delete(listener);
-}
+export const onWsReconnect = reconnected.on;
 
 // Sign out closes the socket; a refreshed token reconnects so the server sees the new one.
 sessionStore.subscribe(() => {

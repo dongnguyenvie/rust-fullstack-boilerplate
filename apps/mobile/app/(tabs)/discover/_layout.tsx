@@ -1,5 +1,8 @@
 import { Stack } from 'expo-router';
 
+/** A deep link or push straight to a nested screen still gets `index` underneath for Back (ENG-344). */
+export const unstable_settings = { initialRouteName: 'index' };
+
 export default function DiscoverLayout() {
   return (
     <Stack screenOptions={{ headerShown: false }}>

@@ -3,8 +3,8 @@ import { ChevronLeft, EllipsisVertical, RefreshCw, Video } from 'lucide-react-na
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { KeyboardView } from '@/components/keyboard-view';
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
@@ -12,7 +12,6 @@ import { useSetVideoCalls, useStartCall, useVideoCalls, VideoCallBanner, VideoCa
 import {
   closeConversation,
   Composer,
-  ConfirmSendDialog,
   DaySeparator,
   GifPicker,
   Icebreakers,
@@ -22,6 +21,7 @@ import {
   pickChatPhoto,
   TypingDots,
   UnsendMenu,
+  useConfirmSend,
   useConversation,
   VoicePlayerHost,
   type ChatItem,
@@ -86,6 +86,15 @@ export default function ConversationScreen() {
   const target = other
     ? { userId: other.userId, matchId: chat.conversation?.matchId, conversationId, name, context: 'CHAT' as const }
     : null;
+  useConfirmSend({
+    confirming: chat.confirming,
+    name,
+    onEdit: () => {
+      const text = chat.editConfirming();
+      if (text) fill(text);
+    },
+    onSend: chat.sendAnyway,
+  });
 
   const choosePhoto = async () => {
     const image = await pickChatPhoto();
@@ -145,7 +154,7 @@ export default function ConversationScreen() {
         onTurnOn={() => void setVideoCalls(conversationId, videoCalls, true)}
       />
 
-      <KeyboardAvoidingView behavior="padding" className="flex-1">
+      <KeyboardView>
         {chat.status === 'loading' ? (
           <View className="flex-1 items-center justify-center">
             <ActivityIndicator color={colors.primary} />
@@ -205,17 +214,8 @@ export default function ConversationScreen() {
           onTyping={chat.notifyTyping}
           draft={draft}
         />
-      </KeyboardAvoidingView>
+      </KeyboardView>
 
-      <ConfirmSendDialog
-        open={!!chat.confirming}
-        name={name}
-        onEdit={() => {
-          const text = chat.editConfirming();
-          if (text) fill(text);
-        }}
-        onSend={chat.sendAnyway}
-      />
       <GifPicker open={gifsOpen} onClose={() => setGifsOpen(false)} onPick={chat.sendGif} />
       <UnsendMenu messageId={unsendId} onClose={() => setUnsendId(null)} onUnsend={(id) => void chat.unsend(id)} />
       <VoicePlayerHost />

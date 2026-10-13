@@ -4,16 +4,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
+import { useDialog } from '@/components/confirm-dialog';
 import { Text } from '@/components/ui/text';
 import {
   ageOfPicked,
@@ -34,11 +25,11 @@ const RANGE = birthdayPickerRange();
 export default function BirthdayStep() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
+  const dialog = useDialog();
   const { profile } = useOnboardingState();
   const { goNext, goBack } = useOnboardingNav(OnboardingStep.BIRTHDAY);
   const locked = profile.birthday ? new Date(`${profile.birthday}T00:00:00`) : null;
   const [date, setDate] = useState<Date | null>(locked);
-  const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { run, fetching } = useConfirmBirthday();
   const age = date ? ageOfPicked(date) : null;
@@ -58,7 +49,13 @@ export default function BirthdayStep() {
 
   async function confirm() {
     if (!date) return;
-    setConfirming(false);
+    const confirmed = await dialog.confirm({
+      title: t('onboarding.birthday.confirmTitle', { count: age ?? 0 }),
+      body: t('onboarding.birthday.confirmBody', { date: formatted }),
+      confirmLabel: t('onboarding.birthday.confirm'),
+      cancelLabel: t('onboarding.birthday.edit'),
+    });
+    if (!confirmed) return;
     setError(null);
     const result = await run(toCalendarDate(date));
     if (result.ok) return goNext();
@@ -76,7 +73,7 @@ export default function BirthdayStep() {
       error={error}
       action={{
         label: t('common.continue'),
-        onPress: () => (locked ? goNext() : setConfirming(true)),
+        onPress: () => (locked ? goNext() : void confirm()),
         disabled: !date,
         loading: fetching,
       }}
@@ -106,23 +103,6 @@ export default function BirthdayStep() {
           <Text className="text-xl font-bold text-primary">{t('onboarding.birthday.age', { count: age })}</Text>
         </View>
       ) : null}
-
-      <AlertDialog open={confirming} onOpenChange={setConfirming}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t('onboarding.birthday.confirmTitle', { count: age ?? 0 })}</AlertDialogTitle>
-            <AlertDialogDescription>{t('onboarding.birthday.confirmBody', { date: formatted })}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>
-              <Text>{t('onboarding.birthday.edit')}</Text>
-            </AlertDialogCancel>
-            <AlertDialogAction onPress={confirm}>
-              <Text>{t('onboarding.birthday.confirm')}</Text>
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </OnboardingLayout>
   );
 }

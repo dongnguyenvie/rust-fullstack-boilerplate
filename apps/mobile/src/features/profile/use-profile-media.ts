@@ -4,7 +4,6 @@ import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useState } from 'react';
 import { useClient, useQuery, type CombinedError } from 'urql';
 import { fail, ok, readApiError, type Result } from '@/lib/graphql';
-import { putWithProgress, readFile } from '@/features/photos';
 import {
   ConfirmVideoUploadDocument,
   ConnectSpotifyDocument,
@@ -17,14 +16,9 @@ import {
 } from '@/graphql';
 import type { MySpotifyFieldsFragment } from '@/graphql';
 import { reportError } from '@/lib/observability';
+import { uploadMedia } from '@/lib/upload';
 
 const codeOf = (error: CombinedError | undefined) => readApiError(error).code;
-
-class MediaError extends Error {
-  constructor(readonly code: string) {
-    super(code);
-  }
-}
 
 const EXTENSION_TYPES: Record<string, string> = { mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm' };
 
@@ -51,27 +45,30 @@ export function useProfileVideo() {
 
   const reload = useCallback(() => client.query(MyVideoDocument, {}, { requestPolicy: 'network-only' }).toPromise(), [client]);
 
-  async function send(asset: ImagePicker.ImagePickerAsset) {
+  async function send(asset: ImagePicker.ImagePickerAsset): Promise<Result> {
     const contentType = videoContentType(asset);
-    if (!contentType || !(PROFILE_VIDEO_LIMITS.contentTypes as readonly string[]).includes(contentType)) throw new MediaError('VIDEO_TYPE');
+    if (!contentType || !(PROFILE_VIDEO_LIMITS.contentTypes as readonly string[]).includes(contentType)) return fail({ code: 'VIDEO_TYPE' });
     const durationMs = Math.round(asset.duration ?? 0);
-    if (durationMs <= 0) throw new MediaError('VIDEO_INVALID');
-    if (durationMs > PROFILE_VIDEO_LIMITS.maxDurationMs) throw new MediaError('VIDEO_TOO_LONG');
-    if (asset.fileSize && asset.fileSize > PROFILE_VIDEO_LIMITS.maxBytes) throw new MediaError('VIDEO_TOO_LARGE');
+    if (durationMs <= 0) return fail({ code: 'VIDEO_INVALID' });
+    if (durationMs > PROFILE_VIDEO_LIMITS.maxDurationMs) return fail({ code: 'VIDEO_TOO_LONG' });
+    if (asset.fileSize && asset.fileSize > PROFILE_VIDEO_LIMITS.maxBytes) return fail({ code: 'VIDEO_TOO_LARGE' });
     setUpload({ progress: 0 });
-    const body = await readFile(asset.uri);
-    if (body.size > PROFILE_VIDEO_LIMITS.maxBytes) throw new MediaError('VIDEO_TOO_LARGE');
-    const created = await client.mutation(CreateVideoUploadDocument, { input: { contentType, sizeBytes: body.size, durationMs } }).toPromise();
-    if (!created.data) throw new MediaError(codeOf(created.error));
-    const { uploadId, uploadUrl } = created.data.createVideoUpload.upload;
-    await putWithProgress(uploadUrl, body, contentType, (progress) => setUpload({ progress })).catch(() => {
-      throw new MediaError('NETWORK');
+    const uploaded = await uploadMedia({
+      file: { uri: asset.uri, contentType, maxBytes: PROFILE_VIDEO_LIMITS.maxBytes, tooLargeCode: 'VIDEO_TOO_LARGE' },
+      create: async (sizeBytes) => {
+        const { data, error } = await client.mutation(CreateVideoUploadDocument, { input: { contentType, sizeBytes, durationMs } }).toPromise();
+        return data ? ok(data.createVideoUpload.upload) : fail(readApiError(error));
+      },
+      onProgress: (progress) => setUpload({ progress }),
+      confirm: async ({ uploadId }) => {
+        const { data, error } = await client
+          .mutation(ConfirmVideoUploadDocument, { input: { uploadId, durationMs, width: asset.width, height: asset.height } })
+          .toPromise();
+        return data ? ok() : fail(readApiError(error));
+      },
     });
-    const confirmed = await client
-      .mutation(ConfirmVideoUploadDocument, { input: { uploadId, durationMs, width: asset.width, height: asset.height } })
-      .toPromise();
-    if (!confirmed.data) throw new MediaError(codeOf(confirmed.error));
-    await reload();
+    if (uploaded.ok) await reload();
+    return uploaded;
   }
 
   /** Opens the library limited to 15 s (PRO-154: the app records nothing) and uploads the clip. */
@@ -92,13 +89,9 @@ export function useProfileVideo() {
     }
     const asset = result.canceled ? null : result.assets[0];
     if (!asset) return;
-    try {
-      await send(asset);
-    } catch (error) {
-      setErrorCode(error instanceof MediaError ? error.code : 'UNKNOWN');
-    } finally {
-      setUpload(null);
-    }
+    const sent = await send(asset);
+    setUpload(null);
+    if (!sent.ok) setErrorCode(sent.error.code);
   }
 
   async function remove() {

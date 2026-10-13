@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useSyncExternalStore } from 'react';
 import type { AppStatusQuery } from '@/graphql';
 import { ignoreError } from '@/lib/observability';
+import { createStore } from '@/lib/store';
 
 const CACHE_KEY = 'hf.appStatus';
 const DISMISS_KEY = 'hf.softUpdateDismissed';
@@ -18,29 +18,19 @@ export type AppStatus = Pick<AppStatusQuery['appStatus'], 'forceUpdate' | 'softU
 
 type State = AppStatus & { softUpdateDismissed: boolean; checkedAt: number | null };
 
-let state: State = {
+const store = createStore<State>({
   forceUpdate: false,
   softUpdate: false,
   storeUrl: null,
   maintenance: null,
   softUpdateDismissed: false,
   checkedAt: null,
-};
-const listeners = new Set<() => void>();
-
-function setState(next: Partial<State>) {
-  state = { ...state, ...next };
-  listeners.forEach((listener) => listener());
-}
+});
 
 type Dismissal = { version: string; at: number };
 
 export const appStatusStore = {
-  getState: () => state,
-  subscribe(listener: () => void) {
-    listeners.add(listener);
-    return () => void listeners.delete(listener);
-  },
+  getState: store.get,
 
   /** Last known values (APP-27: fail-open, a cold start offline keeps them) and the banner dismissal. */
   async restore(version: string) {
@@ -48,8 +38,8 @@ export const appStatusStore = {
       const [cached, dismissed] = await Promise.all([AsyncStorage.getItem(CACHE_KEY), AsyncStorage.getItem(DISMISS_KEY)]);
       const status = cached ? (JSON.parse(cached) as AppStatus) : null;
       const dismissal = dismissed ? (JSON.parse(dismissed) as Dismissal) : null;
-      setState({
-        ...(status && state.checkedAt === null ? status : {}),
+      store.set({
+        ...(status && store.get().checkedAt === null ? status : {}),
         softUpdateDismissed: Boolean(dismissal && dismissal.version === version && Date.now() - dismissal.at < DISMISS_MS),
       });
     } catch {
@@ -59,26 +49,26 @@ export const appStatusStore = {
 
   /** Fresh values from `appStatus`. */
   apply(status: AppStatus) {
-    setState({ ...status, checkedAt: Date.now() });
+    store.set({ ...status, checkedAt: Date.now() });
     void AsyncStorage.setItem(CACHE_KEY, JSON.stringify(status)).catch(ignoreError('storage unavailable: the next start checks again'));
   },
 
   /** `UPGRADE_REQUIRED` from any request: block now, the next check fills in the store URL. */
   requireUpdate() {
-    setState({ forceUpdate: true });
+    store.set({ forceUpdate: true });
   },
 
   /** `MAINTENANCE` from any request, with the message the API sent along. */
   enterMaintenance(maintenance: Maintenance) {
-    setState({ maintenance });
+    store.set({ maintenance });
   },
 
   dismissSoftUpdate(version: string) {
-    setState({ softUpdateDismissed: true });
+    store.set({ softUpdateDismissed: true });
     void AsyncStorage.setItem(DISMISS_KEY, JSON.stringify({ version, at: Date.now() } satisfies Dismissal)).catch(ignoreError('storage unavailable: the prompt shows again'));
   },
 };
 
 export function useAppStatus(): State {
-  return useSyncExternalStore(appStatusStore.subscribe, appStatusStore.getState);
+  return store.use();
 }

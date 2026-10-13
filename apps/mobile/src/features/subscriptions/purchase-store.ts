@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { createStore } from '@/lib/store';
 
 /** What the paywall shows for the purchase in flight; `notice` keys live under `subscriptions.notice`. */
 export type PurchaseState = {
@@ -7,25 +7,14 @@ export type PurchaseState = {
 };
 
 const IDLE: PurchaseState = { status: 'idle', notice: null };
-let state = IDLE;
-const listeners = new Set<() => void>();
+const store = createStore<PurchaseState>(IDLE);
 
 export const purchaseStore = {
-  get: () => state,
-  set(next: Partial<PurchaseState>) {
-    state = { ...state, ...next };
-    listeners.forEach((l) => l());
-  },
-  reset() {
-    state = IDLE;
-    listeners.forEach((l) => l());
-  },
-  subscribe(listener: () => void) {
-    listeners.add(listener);
-    return () => void listeners.delete(listener);
-  },
+  get: store.get,
+  set: store.set,
+  reset: () => store.replace(IDLE),
 };
 
 export function usePurchaseState(): PurchaseState {
-  return useSyncExternalStore(purchaseStore.subscribe, purchaseStore.get, purchaseStore.get);
+  return store.use();
 }

@@ -2,9 +2,10 @@ import { APPEAL_MESSAGE } from '@repo/core';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ShieldAlert } from 'lucide-react-native';
 import { useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { KeyboardView } from '@/components/keyboard-view';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
@@ -73,7 +74,7 @@ export default function BannedScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background">
-      <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardView>
         <ScrollView contentContainerClassName="grow gap-4 px-6 py-8" keyboardShouldPersistTaps="handled">
           <View className="items-center gap-4">
             <View className="size-20 items-center justify-center rounded-full bg-accent">
@@ -129,7 +130,7 @@ export default function BannedScreen() {
             <Text>{t('common.close')}</Text>
           </Button>
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardView>
     </SafeAreaView>
   );
 }

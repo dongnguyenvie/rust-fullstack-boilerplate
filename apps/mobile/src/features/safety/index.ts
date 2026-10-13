@@ -1,4 +1,3 @@
-export { BlockDialog } from './block-dialog';
 export { memberBlocked, onMemberBlocked } from './blocked';
 export { ReportSheet } from './report-sheet';
 export { useSafetyFlow } from './safety-flow';

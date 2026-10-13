@@ -1,6 +1,6 @@
 export { ChatEvents } from './chat-events';
 export { Composer, type ComposerDraft } from './composer';
-export { ConfirmSendDialog } from './confirm-send-dialog';
+export { useConfirmSend } from './use-confirm-send';
 export { ConversationRow, ConversationRowSkeleton } from './conversation-row';
 export { closeConversation, findConversation, patchConversation, useConversations } from './conversations-store';
 export type { Conversation } from './types';

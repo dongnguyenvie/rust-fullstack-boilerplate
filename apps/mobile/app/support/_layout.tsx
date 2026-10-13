@@ -1,13 +1,13 @@
 import { Stack } from 'expo-router';
-import { useThemeColors } from '@/lib/theme';
 import { useTranslation } from 'react-i18next';
 import { StackRootBack } from '@/components/stack-root-back';
+import { useStackScreenOptions } from '@/components/stack-screen-options';
 
 export default function SupportLayout() {
-  const colors = useThemeColors();
+  const screenOptions = useStackScreenOptions();
   const { t } = useTranslation();
   return (
-    <Stack screenOptions={{ headerTintColor: colors.primary, headerBackButtonDisplayMode: 'minimal', headerShadowVisible: false }}>
+    <Stack screenOptions={screenOptions}>
       <Stack.Screen name="index" options={{ title: t('support.title'), headerLeft: () => <StackRootBack /> }} />
     </Stack>
   );

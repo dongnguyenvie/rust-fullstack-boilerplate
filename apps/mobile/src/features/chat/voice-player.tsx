@@ -1,6 +1,7 @@
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus, type AudioPlayer } from 'expo-audio';
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect } from 'react';
 import { ignoreError, reportError } from '@/lib/observability';
+import { createStore } from '@/lib/store';
 
 type State = {
   /** The bubble whose voice note is loaded; null when nothing plays. */
@@ -10,19 +11,8 @@ type State = {
   durationMs: number;
 };
 
-let state: State = { activeKey: null, playing: false, currentMs: 0, durationMs: 0 };
+const store = createStore<State>({ activeKey: null, playing: false, currentMs: 0, durationMs: 0 });
 let player: AudioPlayer | null = null;
-const listeners = new Set<() => void>();
-
-function set(patch: Partial<State>) {
-  state = { ...state, ...patch };
-  listeners.forEach((l) => l());
-}
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => void listeners.delete(listener);
-}
 
 /** The bubble whose URL is being resolved, so a second tap meanwhile does not start it twice. */
 let resolving: string | null = null;
@@ -33,7 +23,7 @@ let resolving: string | null = null;
  */
 async function toggle(key: string, resolveUrl: () => Promise<string | null>) {
   if (!player) return;
-  if (key === state.activeKey) {
+  if (key === store.get().activeKey) {
     if (player.playing) player.pause();
     else player.play();
     return;
@@ -46,12 +36,12 @@ async function toggle(key: string, resolveUrl: () => Promise<string | null>) {
   if (!url || !player) return;
   player.replace({ uri: url });
   player.play();
-  set({ activeKey: key, currentMs: 0 });
+  store.set({ activeKey: key, currentMs: 0 });
 }
 
 /** The voice note player as a bubble sees it. */
 export function useVoicePlayer() {
-  return { ...useSyncExternalStore(subscribe, () => state), toggle };
+  return { ...store.use(), toggle };
 }
 
 /**
@@ -67,12 +57,12 @@ export function VoicePlayerHost() {
     void setAudioModeAsync({ playsInSilentMode: true }).catch((e) => reportError(e, 'chat.voice.audioMode'));
     return () => {
       player = null;
-      set({ activeKey: null, playing: false, currentMs: 0, durationMs: 0 });
+      store.set({ activeKey: null, playing: false, currentMs: 0, durationMs: 0 });
     };
   }, [audio]);
 
   useEffect(() => {
-    set({ playing: status.playing, currentMs: status.currentTime * 1000, durationMs: status.duration * 1000 });
+    store.set({ playing: status.playing, currentMs: status.currentTime * 1000, durationMs: status.duration * 1000 });
   }, [status.playing, status.currentTime, status.duration]);
 
   // Back to the start once it ends, so the bubble shows its full length again.
@@ -80,7 +70,7 @@ export function VoicePlayerHost() {
     if (!status.didJustFinish) return;
     audio.pause();
     void audio.seekTo(0).catch(ignoreError('player already released'));
-    set({ activeKey: null, playing: false, currentMs: 0 });
+    store.set({ activeKey: null, playing: false, currentMs: 0 });
   }, [status.didJustFinish, audio]);
 
   return null;

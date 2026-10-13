@@ -1,12 +1,12 @@
 import { SUPPORT_SCREENSHOT_MAX_BYTES } from '@repo/core';
 import { useState } from 'react';
 import { useClient, useMutation } from 'urql';
-import { fail, ok, readApiError, type ApiError, type Result } from '@/lib/graphql';
-import { putWithProgress, readFile } from '@/features/photos';
+import { fail, ok, readApiError, type Result } from '@/lib/graphql';
 import { getClientInfo } from '@/features/session';
 import { ConfirmSupportScreenshotUploadDocument, CreateSupportScreenshotUploadDocument, SubmitSupportRequestDocument } from '@/graphql';
 import type { SupportCategory } from '@/graphql';
-import { SCREENSHOT_CONTENT_TYPE } from './screenshot';
+import { IMAGE_CONTENT_TYPE } from '@/lib/image';
+import { uploadMedia } from '@/lib/upload';
 
 /** APP-17: sends the ticket with app version, platform and locale; the API adds the member when signed in. */
 export function useSubmitSupport() {
@@ -15,24 +15,20 @@ export function useSubmitSupport() {
   const [uploading, setUploading] = useState(false);
 
   /** APP-20b: presign, PUT and confirm a `SUPPORT_SCREENSHOT`; resolves with the file id. */
-  async function uploadScreenshot(uri: string): Promise<{ id: string } | { error: ApiError }> {
-    const blob = await readFile(uri);
-    if (blob.size > SUPPORT_SCREENSHOT_MAX_BYTES) return { error: { code: 'SCREENSHOT_TOO_LARGE' } };
-    const created = await client
-      .mutation(CreateSupportScreenshotUploadDocument, {
-        input: { filename: 'screenshot.jpg', contentType: SCREENSHOT_CONTENT_TYPE, fileSize: blob.size },
-      })
-      .toPromise();
-    const upload = created.data?.createSupportScreenshotUpload.upload;
-    if (!upload) return { error: readApiError(created.error) };
-    try {
-      await putWithProgress(upload.uploadUrl, blob, SCREENSHOT_CONTENT_TYPE, () => undefined);
-    } catch {
-      return { error: { code: 'NETWORK' } };
-    }
-    const confirmed = await client.mutation(ConfirmSupportScreenshotUploadDocument, { input: { id: upload.file.id } }).toPromise();
-    if (!confirmed.data) return { error: readApiError(confirmed.error) };
-    return { id: upload.file.id };
+  function uploadScreenshot(uri: string): Promise<Result<string>> {
+    return uploadMedia({
+      file: { uri, contentType: IMAGE_CONTENT_TYPE, maxBytes: SUPPORT_SCREENSHOT_MAX_BYTES, tooLargeCode: 'SCREENSHOT_TOO_LARGE' },
+      create: async (fileSize) => {
+        const { data, error } = await client
+          .mutation(CreateSupportScreenshotUploadDocument, { input: { filename: 'screenshot.jpg', contentType: IMAGE_CONTENT_TYPE, fileSize } })
+          .toPromise();
+        return data ? ok(data.createSupportScreenshotUpload.upload) : fail(readApiError(error));
+      },
+      confirm: async ({ file }) => {
+        const { data, error } = await client.mutation(ConfirmSupportScreenshotUploadDocument, { input: { id: file.id } }).toPromise();
+        return data ? ok(file.id) : fail(readApiError(error));
+      },
+    });
   }
 
   async function submit(input: {
@@ -47,8 +43,8 @@ export function useSubmitSupport() {
     if (input.screenshotUri) {
       setUploading(true);
       const uploaded = await uploadScreenshot(input.screenshotUri).finally(() => setUploading(false));
-      if ('error' in uploaded) return fail(uploaded.error);
-      attachmentFileId = uploaded.id;
+      if (!uploaded.ok) return uploaded;
+      attachmentFileId = uploaded.value;
     }
     const { data, error } = await run({
       input: {

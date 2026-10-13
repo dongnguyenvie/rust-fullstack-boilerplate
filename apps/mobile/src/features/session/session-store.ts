@@ -1,5 +1,6 @@
 import * as SecureStore from 'expo-secure-store';
 import type { AuthPayloadFieldsFragment } from '@/graphql';
+import { createStore } from '@/lib/store';
 import { loadDeviceId } from './device';
 
 const REFRESH_TOKEN_KEY = 'hf.refreshToken';
@@ -30,14 +31,8 @@ type State = {
   needsConsent: boolean;
 };
 
-let state: State = { status: 'loading', accessToken: null, accessTokenExpiresAt: null, member: null, needsConsent: false };
-const listeners = new Set<() => void>();
+const store = createStore<State>({ status: 'loading', accessToken: null, accessTokenExpiresAt: null, member: null, needsConsent: false });
 let ready: Promise<void> | null = null;
-
-function setState(next: Partial<State>) {
-  state = { ...state, ...next };
-  listeners.forEach((listener) => listener());
-}
 
 /** Reads `exp` from the JWT payload; the token is not verified here, the API does that. */
 function readExpiry(token: string): number | null {
@@ -65,14 +60,9 @@ function saveSnapshot(snapshot: MemberSnapshot) {
 }
 
 export const sessionStore = {
-  getState: () => state,
-
-  subscribe(listener: () => void) {
-    listeners.add(listener);
-    return () => {
-      listeners.delete(listener);
-    };
-  },
+  getState: store.get,
+  subscribe: store.subscribe,
+  use: store.use,
 
   /** Loads the device id and any saved refresh token; safe to call many times. */
   bootstrap(): Promise<void> {
@@ -84,7 +74,7 @@ export const sessionStore = {
       ]);
       const snapshot = refreshToken && saved ? readSnapshot(saved) : null;
       // Signed in without an access token: the first API call refreshes, so start-up works offline.
-      setState({
+      store.set({
         status: refreshToken ? 'signedIn' : 'signedOut',
         member: snapshot?.member ?? null,
         needsConsent: snapshot?.needsConsent ?? false,
@@ -97,6 +87,7 @@ export const sessionStore = {
 
   /** True when signed in and the access token is missing or expires within 30 s. */
   needsRefresh() {
+    const state = store.get();
     if (state.status !== 'signedIn') return false;
     if (!state.accessToken) return true;
     return state.accessTokenExpiresAt !== null && state.accessTokenExpiresAt - Date.now() < EXPIRY_MARGIN_MS;
@@ -104,10 +95,10 @@ export const sessionStore = {
 
   async setTokens(payload: SessionPayload) {
     await SecureStore.setItemAsync(REFRESH_TOKEN_KEY, payload.refreshToken);
-    const member = payload.user ?? state.member;
-    const needsConsent = payload.needsConsent ?? state.needsConsent;
+    const member = payload.user ?? store.get().member;
+    const needsConsent = payload.needsConsent ?? store.get().needsConsent;
     if (member) await saveSnapshot({ member, needsConsent });
-    setState({
+    store.set({
       status: 'signedIn',
       accessToken: payload.accessToken,
       accessTokenExpiresAt: readExpiry(payload.accessToken),
@@ -118,14 +109,14 @@ export const sessionStore = {
 
   /** Local update after `acceptConsent` or an onboarding / status change. */
   async updateMember(next: { member?: SessionMember; needsConsent?: boolean }) {
-    const member = next.member ?? state.member;
-    const needsConsent = next.needsConsent ?? state.needsConsent;
+    const member = next.member ?? store.get().member;
+    const needsConsent = next.needsConsent ?? store.get().needsConsent;
     if (member) await saveSnapshot({ member, needsConsent });
-    setState({ member, needsConsent });
+    store.set({ member, needsConsent });
   },
 
   async clear() {
     await Promise.all([SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY), SecureStore.deleteItemAsync(MEMBER_KEY)]);
-    setState({ status: 'signedOut', accessToken: null, accessTokenExpiresAt: null, member: null, needsConsent: false });
+    store.set({ status: 'signedOut', accessToken: null, accessTokenExpiresAt: null, member: null, needsConsent: false });
   },
 };

@@ -3,8 +3,9 @@ import { useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { CombinedError, useClient, useQuery } from 'urql';
-import { readApiError, useSubscriptionEvent } from '@/lib/graphql';
-import { putWithProgress, readFile, type LocalImage } from '@/features/photos';
+import { fail, ok, readApiError, useSubscriptionEvent } from '@/lib/graphql';
+import { IMAGE_CONTENT_TYPE, type LocalImage } from '@/lib/image';
+import { putMedia } from '@/lib/upload';
 import {
   ConversationDocument,
   ConversationReadDocument,
@@ -33,7 +34,6 @@ const TYPING_THROTTLE_MS = 3000;
 const TYPING_SHOW_MS = 6000;
 /** Catch-up pages after a reconnect before giving up and reloading (CHA-15). */
 const CATCH_UP_PAGES = 5;
-const PHOTO_TYPE = 'image/jpeg';
 /** CHA-81: AAC in MP4 (.m4a). */
 const VOICE_TYPE = 'audio/mp4';
 /** Photo and voice URLs are signed for 5 minutes (CHA-82); older than this, refetch before playing. */
@@ -353,34 +353,44 @@ export function useConversation(conversationId: string, onError: (code: string) 
   const deliver = useCallback(
     async (p: Pending) => {
       patchPending(p.clientMessageId, { failed: false });
+      const failed = (code: string) => {
+        if (closedCodes(code)) return;
+        patchPending(p.clientMessageId, { failed: true, progress: null });
+        onErrorRef.current(code);
+      };
       try {
         let uploadId = p.uploadId;
         if (p.kind === 'PHOTO' && !uploadId && p.image) {
           const prepared = await prepareChatPhoto(p.image);
-          const body = await readFile(prepared.uri);
-          const upload = await client
-            .mutation(CreateChatPhotoUploadDocument, { input: { contentType: PHOTO_TYPE, sizeBytes: body.size } })
-            .toPromise();
-          if (!upload.data) throw upload.error ?? new Error('Upload failed');
           patchPending(p.clientMessageId, { progress: 0 });
           let shown = 0;
-          await putWithProgress(upload.data.createChatPhotoUpload.uploadUrl, body, PHOTO_TYPE, (progress) => {
-            // A re-render per 5 %, not per progress event.
-            if (progress - shown < 0.05 && progress < 1) return;
-            shown = progress;
-            patchPending(p.clientMessageId, { progress });
+          const put = await putMedia({
+            file: { uri: prepared.uri, contentType: IMAGE_CONTENT_TYPE },
+            create: async (sizeBytes) => {
+              const { data, error } = await client.mutation(CreateChatPhotoUploadDocument, { input: { contentType: IMAGE_CONTENT_TYPE, sizeBytes } }).toPromise();
+              return data ? ok(data.createChatPhotoUpload) : fail(readApiError(error));
+            },
+            onProgress: (progress) => {
+              // A re-render per 5 %, not per progress event.
+              if (progress - shown < 0.05 && progress < 1) return;
+              shown = progress;
+              patchPending(p.clientMessageId, { progress });
+            },
           });
-          uploadId = upload.data.createChatPhotoUpload.uploadId;
+          if (!put.ok) return failed(put.error.code);
+          uploadId = put.value.uploadId;
           patchPending(p.clientMessageId, { uploadId, progress: null });
         }
         if (p.kind === 'VOICE' && !uploadId && p.voice) {
-          const body = await readFile(p.voice.uri);
-          const upload = await client
-            .mutation(CreateChatVoiceUploadDocument, { input: { contentType: VOICE_TYPE, sizeBytes: body.size } })
-            .toPromise();
-          if (!upload.data) throw upload.error ?? new Error('Upload failed');
-          await putWithProgress(upload.data.createChatVoiceUpload.uploadUrl, body, VOICE_TYPE, () => {});
-          uploadId = upload.data.createChatVoiceUpload.uploadId;
+          const put = await putMedia({
+            file: { uri: p.voice.uri, contentType: VOICE_TYPE },
+            create: async (sizeBytes) => {
+              const { data, error } = await client.mutation(CreateChatVoiceUploadDocument, { input: { contentType: VOICE_TYPE, sizeBytes } }).toPromise();
+              return data ? ok(data.createChatVoiceUpload) : fail(readApiError(error));
+            },
+          });
+          if (!put.ok) return failed(put.error.code);
+          uploadId = put.value.uploadId;
           patchPending(p.clientMessageId, { uploadId });
         }
         const { data, error } = await client
@@ -403,15 +413,13 @@ export function useConversation(conversationId: string, onError: (code: string) 
         applyMessage(data.sendMessage.message);
       } catch (error) {
         const code = errorCode(error);
-        if (closedCodes(code)) return;
         if (code === 'CONFIRM_REQUIRED' && p.text) {
           // CHA-61: nothing was sent; the bubble goes and the dialog decides.
           setPending((current) => current.filter((x) => x.clientMessageId !== p.clientMessageId));
           setConfirming({ clientMessageId: p.clientMessageId, text: p.text });
           return;
         }
-        patchPending(p.clientMessageId, { failed: true, progress: null });
-        onErrorRef.current(code);
+        failed(code);
       }
     },
     [client, conversationId, receive],

@@ -3,8 +3,8 @@ import { ChevronLeft, ChevronRight, CircleCheckBig, X } from 'lucide-react-nativ
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { KeyboardView } from '@/components/keyboard-view';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
@@ -102,7 +102,7 @@ export function ReportSheet({
     );
   } else if (step === 'details') {
     body = (
-      <KeyboardAvoidingView behavior="padding" className="flex-1">
+      <KeyboardView>
         <ScrollView contentContainerClassName="gap-4 px-5 pb-10" keyboardShouldPersistTaps="handled">
           <Text className="text-2xl font-bold">{reason ? t(`safety.reasons.${reason}`) : ''}</Text>
           <Text className="text-muted-foreground">{t(reason === 'OTHER' ? 'safety.report.detailsRequired' : 'safety.report.detailsPrompt')}</Text>
@@ -125,7 +125,7 @@ export function ReportSheet({
             {fetching ? <ActivityIndicator color="#FFFFFF" /> : <Text>{t('safety.report.submit')}</Text>}
           </Button>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardView>
     );
   } else {
     body = (

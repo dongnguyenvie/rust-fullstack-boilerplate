@@ -1,4 +1,4 @@
-import { useCallback, useSyncExternalStore } from 'react';
+import { useCallback } from 'react';
 import { useClient, type Client } from 'urql';
 import { SignOutDocument } from '@/graphql';
 import { sessionStore, type SessionPayload } from './session-store';
@@ -17,7 +17,7 @@ export function onBeforeSignOut(hook: SignOutHook) {
 
 /** Session state without the API client; for code outside the urql provider. */
 export function useSessionState() {
-  return useSyncExternalStore(sessionStore.subscribe, sessionStore.getState);
+  return sessionStore.use();
 }
 
 /** Session status and member snapshot for auth routing, plus sign-in / sign-out. */

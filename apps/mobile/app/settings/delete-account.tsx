@@ -2,17 +2,7 @@ import { DELETE_ACCOUNT_REASON_MAX } from '@repo/core';
 import { useState } from 'react';
 import { ActivityIndicator, ScrollView } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
+import { useDialog } from '@/components/confirm-dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
@@ -22,11 +12,19 @@ import { errorMessage } from '@/lib/graphql';
 /** ACC-60..62, ACC-104: explains the 30-day window, optional reason, confirm → `deleteAccount` → Welcome. */
 export default function DeleteAccountScreen() {
   const { t } = useTranslation();
+  const dialog = useDialog();
   const { deleteAccount, fetching } = useDeleteAccount();
   const [reason, setReason] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   async function submit() {
+    const confirmed = await dialog.confirm({
+      title: t('settings.delete.confirmTitle'),
+      body: t('settings.delete.confirmBody'),
+      confirmLabel: t('settings.delete.confirm'),
+      destructive: true,
+    });
+    if (!confirmed) return;
     setError(null);
     const result = await deleteAccount(reason);
     // On success the session is cleared and the root layout opens Welcome.
@@ -51,27 +49,9 @@ export default function DeleteAccountScreen() {
         aria-label={t('settings.delete.reasonLabel')}
       />
       {error ? <Text className="text-sm text-pass">{error}</Text> : null}
-      <AlertDialog>
-        <AlertDialogTrigger asChild>
-          <Button variant="destructive" disabled={fetching}>
-            {fetching ? <ActivityIndicator color="#FFFFFF" /> : <Text>{t('settings.delete.submit')}</Text>}
-          </Button>
-        </AlertDialogTrigger>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t('settings.delete.confirmTitle')}</AlertDialogTitle>
-            <AlertDialogDescription>{t('settings.delete.confirmBody')}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>
-              <Text>{t('common.cancel')}</Text>
-            </AlertDialogCancel>
-            <AlertDialogAction className="bg-pass" onPress={() => void submit()}>
-              <Text>{t('settings.delete.confirm')}</Text>
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <Button variant="destructive" disabled={fetching} onPress={() => void submit()}>
+        {fetching ? <ActivityIndicator color="#FFFFFF" /> : <Text>{t('settings.delete.submit')}</Text>}
+      </Button>
     </ScrollView>
   );
 }

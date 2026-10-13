@@ -1,11 +1,11 @@
 import { Stack } from 'expo-router';
-import { useThemeColors } from '@/lib/theme';
 import { StackRootBack } from '@/components/stack-root-back';
+import { useStackScreenOptions } from '@/components/stack-screen-options';
 
 export default function LegalLayout() {
-  const colors = useThemeColors();
+  const screenOptions = useStackScreenOptions();
   return (
-    <Stack screenOptions={{ headerTintColor: colors.primary, headerBackButtonDisplayMode: 'minimal', headerShadowVisible: false }}>
+    <Stack screenOptions={screenOptions}>
       <Stack.Screen name="[document]" options={{ headerLeft: () => <StackRootBack /> }} />
     </Stack>
   );

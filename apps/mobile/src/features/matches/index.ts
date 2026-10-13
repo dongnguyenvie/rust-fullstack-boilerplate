@@ -9,6 +9,5 @@ export { MatchMenu } from './match-menu';
 export { findMatch, markMatchSeen, patchMatch, removeMatch, useMatches } from './matches-store';
 export type { Match } from './types';
 export { NewMatchesRow } from './new-matches-row';
-export { UnmatchDialog } from './unmatch-dialog';
 export { UpsellSheet } from './upsell-sheet';
 export { useLikesYou, type LikeAction, type LikeCard, type LikePreview } from './use-likes-you';

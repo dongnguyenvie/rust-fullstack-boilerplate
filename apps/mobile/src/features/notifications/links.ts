@@ -1,5 +1,6 @@
 import { sessionStore } from '@/features/session';
 import { reportError } from '@/lib/observability';
+import { createStore } from '@/lib/store';
 
 /**
  * Deep links (NTF-16..18): `heartflint://matches/<id>`, `heartflint://chats/<id>`,
@@ -26,26 +27,16 @@ export function pathFromLink(link: string | null | undefined): string | null {
 }
 
 /** NTF-17: a link opened before the member reaches the tabs waits here until they do. */
-let pending: string | null = null;
-const listeners = new Set<() => void>();
+const pending = createStore<{ path: string | null }>({ path: null });
 
 export const pendingLink = {
-  get: () => pending,
-  set(path: string | null) {
-    pending = path;
-    listeners.forEach((listener) => listener());
-  },
+  set: (path: string | null) => pending.set({ path }),
   take() {
-    const path = pending;
-    pending = null;
+    const { path } = pending.get();
+    if (path) pending.set({ path: null });
     return path;
   },
-  subscribe(listener: () => void) {
-    listeners.add(listener);
-    return () => {
-      listeners.delete(listener);
-    };
-  },
+  use: () => pending.use().path,
 };
 
 /** Same rule as `useAuthRoute`: only a signed-in, consented, onboarded member can open a target. */

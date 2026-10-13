@@ -1,8 +1,9 @@
 import { ArrowLeft } from 'lucide-react-native';
 import { useEffect, type ReactNode } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { KeyboardView } from '@/components/keyboard-view';
 import { Button } from '@/components/ui/button';
 import { GradientFill } from '@/components/ui/gradient';
 import { useThemeColors } from '@/lib/theme';
@@ -35,7 +36,7 @@ export function OnboardingLayout({ step, title, subtitle, onBack, action, error,
   }, [step]);
   return (
     <SafeAreaView className="flex-1 bg-background">
-      <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardView>
         <View className="gap-3 px-6 pt-2">
           <View className="h-1.5 overflow-hidden rounded-full bg-muted" aria-label={t('onboarding.progress', { step: stepIndex(step) + 1, total: ONBOARDING_STEPS.length })}>
             <View className="h-full overflow-hidden rounded-full" style={{ width: `${progress * 100}%` }}>
@@ -65,7 +66,7 @@ export function OnboardingLayout({ step, title, subtitle, onBack, action, error,
           </Button>
           {footer}
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardView>
     </SafeAreaView>
   );
 }

@@ -1,8 +1,11 @@
 import { randomUUID } from 'expo-crypto';
 import { useCallback, useRef, useState } from 'react';
-import { useClient, useQuery, type CombinedError } from 'urql';
+import { useClient, useQuery } from 'urql';
 import { PHOTO_LIMITS } from '@repo/core';
-import { readApiError } from '@/lib/graphql';
+import { fail, ok, readApiError, type Result } from '@/lib/graphql';
+import { IMAGE_CONTENT_TYPE, type LocalImage } from '@/lib/image';
+import { reportError } from '@/lib/observability';
+import { putMedia } from '@/lib/upload';
 import {
   ConfirmPhotoUploadDocument,
   CreatePhotoUploadDocument,
@@ -11,10 +14,7 @@ import {
   ReorderPhotosDocument,
 } from '@/graphql';
 import type { PhotoFieldsFragment } from '@/graphql';
-import { preparePhoto, type LocalImage } from './prepare';
-import { putWithProgress, readFile } from './upload';
-
-const CONTENT_TYPE = 'image/jpeg';
+import { preparePhoto } from './prepare';
 
 /** A local photo on its way to the API; it becomes a server photo once confirmed. */
 export type PhotoUpload = {
@@ -28,14 +28,6 @@ export type PhotoUpload = {
   /** Set once the bytes are stored, so a retry only repeats `confirmPhotoUpload`. */
   uploaded: { uploadId: string; width: number; height: number } | null;
 };
-
-class UploadError extends Error {
-  constructor(readonly code: string) {
-    super(code);
-  }
-}
-
-const apiError = (error: CombinedError | undefined) => new UploadError(readApiError(error).code);
 
 /**
  * The member's photos plus uploads in flight, for the onboarding step and the profile tab.
@@ -71,30 +63,35 @@ export function usePhotoGrid() {
       const previous = confirmTurn.current;
       let release = () => {};
       confirmTurn.current = new Promise((resolve) => (release = resolve));
-      try {
+      const send = async (): Promise<Result> => {
         let uploaded = upload.uploaded;
         if (!uploaded) {
           const image = await preparePhoto(upload.original);
-          if (Math.min(image.width, image.height) < PHOTO_LIMITS.minSidePx) throw new UploadError('PHOTO_INVALID');
-          const body = await readFile(image.uri);
-          const created = await client
-            .mutation(CreatePhotoUploadDocument, { input: { contentType: CONTENT_TYPE, sizeBytes: body.size } })
-            .toPromise();
-          if (!created.data) throw apiError(created.error);
-          const { uploadId, uploadUrl } = created.data.createPhotoUpload.upload;
-          await putWithProgress(uploadUrl, body, CONTENT_TYPE, (progress) => patch(key, { progress })).catch(() => {
-            throw new UploadError('NETWORK');
+          if (Math.min(image.width, image.height) < PHOTO_LIMITS.minSidePx) return fail({ code: 'PHOTO_INVALID' });
+          const put = await putMedia({
+            file: { uri: image.uri, contentType: IMAGE_CONTENT_TYPE },
+            create: async (sizeBytes) => {
+              const { data, error } = await client.mutation(CreatePhotoUploadDocument, { input: { contentType: IMAGE_CONTENT_TYPE, sizeBytes } }).toPromise();
+              return data ? ok(data.createPhotoUpload.upload) : fail(readApiError(error));
+            },
+            onProgress: (progress) => patch(key, { progress }),
           });
-          uploaded = { uploadId, width: image.width, height: image.height };
+          if (!put.ok) return put;
+          uploaded = { uploadId: put.value.uploadId, width: image.width, height: image.height };
           patch(key, { uploaded, progress: 1 });
         }
         await previous;
-        const confirmed = await client.mutation(ConfirmPhotoUploadDocument, { input: uploaded }).toPromise();
-        if (!confirmed.data) throw apiError(confirmed.error);
+        const { data, error } = await client.mutation(ConfirmPhotoUploadDocument, { input: uploaded }).toPromise();
+        return data ? ok() : fail(readApiError(error));
+      };
+      try {
+        const result = await send();
+        if (!result.ok) return patch(key, { status: 'failed', errorCode: result.error.code });
         await reload();
         setUploads((list) => list.filter((u) => u.key !== key));
       } catch (error) {
-        patch(key, { status: 'failed', errorCode: error instanceof UploadError ? error.code : 'UNKNOWN' });
+        reportError(error, 'photos.upload');
+        patch(key, { status: 'failed', errorCode: 'UNKNOWN' });
       } finally {
         // A failure before the turn still waits for it, so a later upload never jumps ahead.
         void previous.then(release);

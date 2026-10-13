@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
-import type { LocalImage } from '@/features/photos';
+import type { LocalImage } from '@/lib/image';
 import { SUPER_LIKE } from '@/features/profile-card';
 import type { VerificationPose } from '@/graphql';
 import { errorMessage } from '@/lib/graphql';

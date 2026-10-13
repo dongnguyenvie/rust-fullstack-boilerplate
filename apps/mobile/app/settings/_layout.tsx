@@ -1,13 +1,16 @@
 import { Stack } from 'expo-router';
-import { useThemeColors } from '@/lib/theme';
 import { useTranslation } from 'react-i18next';
 import { StackRootBack } from '@/components/stack-root-back';
+import { useStackScreenOptions } from '@/components/stack-screen-options';
+
+/** A deep link or push straight to a nested screen still gets `index` underneath for Back (ENG-344). */
+export const unstable_settings = { initialRouteName: 'index' };
 
 export default function SettingsLayout() {
-  const colors = useThemeColors();
+  const screenOptions = useStackScreenOptions();
   const { t } = useTranslation();
   return (
-    <Stack screenOptions={{ headerTintColor: colors.primary, headerBackButtonDisplayMode: 'minimal', headerShadowVisible: false }}>
+    <Stack screenOptions={screenOptions}>
       <Stack.Screen name="index" options={{ title: t('settings.title'), headerLeft: () => <StackRootBack /> }} />
       <Stack.Screen name="notifications" options={{ title: t('notifications.settings.title') }} />
       <Stack.Screen name="email" options={{ title: t('settings.email.title') }} />

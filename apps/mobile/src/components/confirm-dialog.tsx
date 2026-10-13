@@ -10,6 +10,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 
 export type DialogAction<T extends string> = { value: T; label: string; destructive?: boolean };
@@ -116,4 +117,42 @@ export function useDialog(): DialogApi {
   const api = useContext(DialogContext);
   if (!api) throw new Error('useDialog needs <DialogProvider> (root layout)');
   return api;
+}
+
+/**
+ * A notice only its own buttons close (moderation warning, MOD-36): declarative, because it
+ * follows server state rather than a tap. `children` sits under the body (e.g. a failure line);
+ * `actions` stack top-down, the first one primary.
+ */
+export function NoticeDialog({
+  open,
+  title,
+  body,
+  children,
+  actions,
+}: {
+  open: boolean;
+  title: string;
+  body?: string;
+  children?: ReactNode;
+  actions: { label: string; onPress: () => void; disabled?: boolean; variant?: 'default' | 'link' }[];
+}) {
+  return (
+    <AlertDialog open={open} onOpenChange={() => undefined}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{title}</AlertDialogTitle>
+          {body ? <AlertDialogDescription>{body}</AlertDialogDescription> : null}
+          {children}
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          {[...actions].reverse().map((action) => (
+            <Button key={action.label} variant={action.variant} disabled={action.disabled} onPress={action.onPress}>
+              <Text>{action.label}</Text>
+            </Button>
+          ))}
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
 }

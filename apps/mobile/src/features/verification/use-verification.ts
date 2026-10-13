@@ -1,11 +1,12 @@
 import { useCallback, useState } from 'react';
 import { useClient, useQuery } from 'urql';
 import { fail, ok, readApiError, type Result } from '@/lib/graphql';
-import { preparePhoto, putWithProgress, readFile, type LocalImage } from '@/features/photos';
+import { preparePhoto } from '@/features/photos';
 import { CreateVerificationUploadDocument, MyVerificationDocument, StartVerificationDocument, SubmitVerificationDocument } from '@/graphql';
 import type { VerificationPose } from '@/graphql';
-
-const CONTENT_TYPE = 'image/jpeg';
+import { IMAGE_CONTENT_TYPE, type LocalImage } from '@/lib/image';
+import { reportError } from '@/lib/observability';
+import { uploadMedia } from '@/lib/upload';
 
 export type VerificationStart = { id: string; pose: VerificationPose };
 
@@ -32,21 +33,28 @@ export function useVerificationFlow() {
 
   const send = useCallback(
     async (requestId: string, image: LocalImage): Promise<Result> => {
+      setProgress(0);
+      let prepared: LocalImage;
       try {
-        setProgress(0);
-        const prepared = await preparePhoto(image); // JPEG, EXIF dropped.
-        const blob = await readFile(prepared.uri);
-        const created = await client
-          .mutation(CreateVerificationUploadDocument, { input: { requestId, contentType: CONTENT_TYPE, sizeBytes: blob.size } })
-          .toPromise();
-        if (!created.data) return fail(readApiError(created.error));
-        await putWithProgress(created.data.createVerificationUpload.upload.uploadUrl, blob, CONTENT_TYPE, setProgress);
-        const submitted = await client.mutation(SubmitVerificationDocument, { input: { requestId } }).toPromise();
-        if (!submitted.data) return fail(readApiError(submitted.error));
-        return ok();
-      } catch {
-        return fail({ code: 'NETWORK' });
+        prepared = await preparePhoto(image); // JPEG, EXIF dropped.
+      } catch (error) {
+        reportError(error, 'verification.prepare');
+        return fail({ code: 'UNKNOWN' });
       }
+      return uploadMedia({
+        file: { uri: prepared.uri, contentType: IMAGE_CONTENT_TYPE },
+        create: async (sizeBytes) => {
+          const { data, error } = await client
+            .mutation(CreateVerificationUploadDocument, { input: { requestId, contentType: IMAGE_CONTENT_TYPE, sizeBytes } })
+            .toPromise();
+          return data ? ok(data.createVerificationUpload.upload) : fail(readApiError(error));
+        },
+        onProgress: setProgress,
+        confirm: async () => {
+          const { data, error } = await client.mutation(SubmitVerificationDocument, { input: { requestId } }).toPromise();
+          return data ? ok() : fail(readApiError(error));
+        },
+      });
     },
     [client],
   );

@@ -9,9 +9,10 @@ import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { readApiError } from '@/lib/graphql';
 import { closeConversation, useOpenMatchChat } from '@/features/chat';
+import { useDialog } from '@/components/confirm-dialog';
 import { useToast } from '@/components/toast';
 import { ExtendMatchDocument, MatchDocument, UnmatchDocument } from '@/graphql';
-import { expiryOf, findMatch, formatExpiry, MatchMenu, patchMatch, removeMatch, UnmatchDialog, useMatches, useMinuteClock } from '@/features/matches';
+import { expiryOf, findMatch, formatExpiry, MatchMenu, patchMatch, removeMatch, useMatches, useMinuteClock } from '@/features/matches';
 import { nameAge, ProfileDetails } from '@/features/profile-card';
 import { useSafetyFlow } from '@/features/safety';
 import { useThemeColors } from '@/lib/theme';
@@ -23,6 +24,7 @@ export default function MatchProfileScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const toast = useToast();
+  const dialog = useDialog();
   const { matchId } = useLocalSearchParams<{ matchId: string }>();
   const { refresh } = useMatches();
   const openChat = useOpenMatchChat();
@@ -33,7 +35,6 @@ export default function MatchProfileScreen() {
   /** MAT-64: my extend, shown at once even when the match came from `match(id)` rather than the list. */
   const [extended, setExtended] = useState<{ expiresAt?: string | null; canExtend: boolean } | null>(null);
   const [menu, setMenu] = useState(false);
-  const [confirm, setConfirm] = useState(false);
   const safety = useSafetyFlow({ onDone: () => router.back(), onError: toast.show });
   // The report also ends the match (`matchRemoved`); keep showing it until the confirmation closes.
   const held = useRef(listed ?? fetched.data?.match.match);
@@ -48,7 +49,15 @@ export default function MatchProfileScreen() {
     ? { userId: match.other.userId, matchId, conversationId: match.conversationId, name: match.other.firstName ?? '', context: 'MATCH' as const }
     : null;
 
-  async function confirmUnmatch() {
+  /** MAT-30: unmatch only after a confirm. MAT-31: nothing tells the other member. */
+  async function confirmUnmatch(name: string) {
+    const confirmed = await dialog.confirm({
+      title: t('matches.unmatch.title', { name }),
+      body: t('matches.unmatch.body'),
+      confirmLabel: t('matches.unmatch.confirm'),
+      destructive: true,
+    });
+    if (!confirmed) return;
     const { data, error } = await unmatch({ input: { matchId } });
     // NOT_FOUND: already ended (the other side, or another device); it is gone either way.
     if (data?.unmatch.ok || (error && readApiError(error).code === 'NOT_FOUND')) {
@@ -156,7 +165,7 @@ export default function MatchProfileScreen() {
         onClose={() => setMenu(false)}
         onUnmatch={() => {
           setMenu(false);
-          setConfirm(true);
+          void confirmUnmatch(match.other.firstName ?? '');
         }}
         onReport={() => {
           setMenu(false);
@@ -167,7 +176,6 @@ export default function MatchProfileScreen() {
           if (target) safety.askBlock(target);
         }}
       />
-      <UnmatchDialog open={confirm} name={match.other.firstName ?? ''} onOpenChange={setConfirm} onConfirm={() => void confirmUnmatch()} />
       {safety.element}
     </SafeAreaView>
   );

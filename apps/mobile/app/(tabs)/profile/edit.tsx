@@ -1,8 +1,9 @@
 import { LIFESTYLE_FIELD_KEYS, type Lifestyle, PROFILE_LIMITS, LookingFor } from '@repo/core';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { KeyboardView } from '@/components/keyboard-view';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Text } from '@/components/ui/text';
@@ -207,7 +208,7 @@ export default function EditProfileScreen() {
   );
 
   return (
-    <KeyboardAvoidingView className="flex-1 bg-background" behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={100}>
+    <KeyboardView className="bg-background" keyboardVerticalOffset={100}>
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerClassName="gap-8 p-5 pb-32" keyboardShouldPersistTaps="handled">
         <FormSection title={t('profile.edit.photos')}>
           <SortablePhotoGrid grid={grid} />
@@ -319,6 +320,6 @@ export default function EditProfileScreen() {
           {saving ? <ActivityIndicator color="#FFFFFF" /> : <Text>{t('profile.edit.save')}</Text>}
         </Button>
       </View>
-    </KeyboardAvoidingView>
+    </KeyboardView>
   );
 }
