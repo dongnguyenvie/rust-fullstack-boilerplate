@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { SUPPORT_SCREENSHOT_MAX_BYTES } from '@repo/core';
+import { SUPPORT_MESSAGE, SUPPORT_SCREENSHOT_MAX_BYTES } from '@repo/core';
 import { useMounted } from '@vueuse/core';
 import { CheckCircle2, ImagePlus, X } from 'lucide-vue-next';
 import {
@@ -17,8 +17,6 @@ import { deviceHeaders } from '~/modules/session/device';
 import { getAccessToken } from '~/modules/session/session';
 import { useSessionStore } from '~/modules/session/session-store';
 
-const MESSAGE_MIN = 10;
-const MESSAGE_MAX = 2000;
 // APP-20b: what the API takes for SUPPORT_SCREENSHOT (HEIC is left out: browsers cannot preview it).
 const SCREENSHOT_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
@@ -53,7 +51,7 @@ const signedIn = computed(() => mounted.value && session.status === 'signedIn');
 
 const emailInvalid = computed(() => !signedIn.value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim()));
 const categoryInvalid = computed(() => category.value === '');
-const messageInvalid = computed(() => message.value.trim().length < MESSAGE_MIN || message.value.length > MESSAGE_MAX);
+const messageInvalid = computed(() => message.value.trim().length < SUPPORT_MESSAGE.min || message.value.length > SUPPORT_MESSAGE.max);
 const invalid = computed(() => emailInvalid.value || categoryInvalid.value || messageInvalid.value);
 
 /** APP-20b: one image from the file input or a paste; replaces the previous one. */
@@ -203,15 +201,15 @@ function reset() {
       <Textarea
         id="support-message"
         v-model="message"
-        :maxlength="MESSAGE_MAX"
+        :maxlength="SUPPORT_MESSAGE.max"
         class="min-h-36"
         :placeholder="$t('support.form.messagePlaceholder')"
         :aria-invalid="touched && messageInvalid"
       />
       <div class="flex justify-between gap-4 text-sm">
-        <SharedFormError v-if="touched && messageInvalid" :message="$t('support.form.validation.message', { min: MESSAGE_MIN })" />
+        <SharedFormError v-if="touched && messageInvalid" :message="$t('support.form.validation.message', { min: SUPPORT_MESSAGE.min })" />
         <span v-else />
-        <span class="text-muted-foreground">{{ message.length }} / {{ MESSAGE_MAX }}</span>
+        <span class="text-muted-foreground">{{ message.length }} / {{ SUPPORT_MESSAGE.max }}</span>
       </div>
     </div>
 

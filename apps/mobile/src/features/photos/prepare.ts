@@ -4,8 +4,6 @@ import * as ImagePicker from 'expo-image-picker';
 /** Long edge after resizing; PRO-21 allows up to 1600 px, the app sends 1080 px. */
 const LONG_EDGE_PX = 1080;
 const JPEG_QUALITY = 0.8;
-/** PRO-21: the API refuses a shortest side below this. */
-export const PHOTO_MIN_SIDE_PX = 320;
 
 export type PhotoSource = 'library' | 'camera';
 

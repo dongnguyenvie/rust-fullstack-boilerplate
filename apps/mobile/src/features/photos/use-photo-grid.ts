@@ -11,12 +11,8 @@ import {
   ReorderPhotosDocument,
 } from '@/graphql';
 import type { PhotoFieldsFragment } from '@/graphql';
-import { PHOTO_MIN_SIDE_PX, preparePhoto, type LocalImage } from './prepare';
+import { preparePhoto, type LocalImage } from './prepare';
 import { putWithProgress, readFile } from './upload';
-
-/** PRO-20: a profile holds 2–9 photos. */
-export const PHOTOS_MIN = PHOTO_LIMITS.min;
-export const PHOTOS_MAX = PHOTO_LIMITS.max;
 
 const CONTENT_TYPE = 'image/jpeg';
 
@@ -59,7 +55,7 @@ export function usePhotoGrid() {
   const photos: PhotoFieldsFragment[] = [...(data?.myPhotos.photos ?? [])].sort((a, b) => a.position - b.position);
   /** PRO-7: rejected photos keep their slot but do not count toward the minimum. */
   const usableCount = photos.filter((p) => p.moderationStatus !== 'REJECTED').length;
-  const freeSlots = Math.max(0, PHOTOS_MAX - photos.length - uploads.length);
+  const freeSlots = Math.max(0, PHOTO_LIMITS.max - photos.length - uploads.length);
 
   const patch = useCallback((key: string, next: Partial<PhotoUpload>) => {
     setUploads((list) => list.map((u) => (u.key === key ? { ...u, ...next } : u)));
@@ -79,7 +75,7 @@ export function usePhotoGrid() {
         let uploaded = upload.uploaded;
         if (!uploaded) {
           const image = await preparePhoto(upload.original);
-          if (Math.min(image.width, image.height) < PHOTO_MIN_SIDE_PX) throw new UploadError('PHOTO_INVALID');
+          if (Math.min(image.width, image.height) < PHOTO_LIMITS.minSidePx) throw new UploadError('PHOTO_INVALID');
           const body = await readFile(image.uri);
           const created = await client
             .mutation(CreatePhotoUploadDocument, { input: { contentType: CONTENT_TYPE, sizeBytes: body.size } })
@@ -129,7 +125,7 @@ export function usePhotoGrid() {
 
   const discard = useCallback((key: string) => setUploads((list) => list.filter((u) => u.key !== key)), []);
 
-  /** Deletes a server photo; `PHOTOS_MIN` applies only after onboarding (PRO-23). */
+  /** Deletes a server photo; `PHOTO_LIMITS.min` applies only after onboarding (PRO-23). */
   const remove = useCallback(
     async (photoId: string) => {
       setRemoving(photoId);

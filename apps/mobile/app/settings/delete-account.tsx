@@ -1,3 +1,4 @@
+import { DELETE_ACCOUNT_REASON_MAX } from '@repo/core';
 import { useState } from 'react';
 import { ActivityIndicator, ScrollView } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -17,8 +18,6 @@ import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
 import { useDeleteAccount } from '@/features/settings';
 import { errorMessage } from '@/lib/graphql';
-
-const REASON_MAX = 500;
 
 /** ACC-60..62, ACC-104: explains the 30-day window, optional reason, confirm → `deleteAccount` → Welcome. */
 export default function DeleteAccountScreen() {
@@ -46,7 +45,7 @@ export default function DeleteAccountScreen() {
         onChangeText={setReason}
         placeholder={t('settings.delete.reasonPlaceholder')}
         multiline
-        maxLength={REASON_MAX}
+        maxLength={DELETE_ACCOUNT_REASON_MAX}
         className="h-28 rounded-md py-3"
         textAlignVertical="top"
         aria-label={t('settings.delete.reasonLabel')}

@@ -1,3 +1,4 @@
+import { PHOTO_LIMITS } from '@repo/core';
 import { useEffect, useMemo, useState } from 'react';
 import { View, type LayoutChangeEvent } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -6,7 +7,7 @@ import Animated, { useAnimatedReaction, useAnimatedStyle, useSharedValue, withSp
 import { scheduleOnRN } from 'react-native-worklets';
 import { Text } from '@/components/ui/text';
 import type { PhotoFieldsFragment } from '@/graphql';
-import { EmptyTile, PHOTOS_MAX, PHOTOS_MIN, PhotoTile, photoErrorMessage, UploadTile, usePhotoPicker, type PhotoGridState } from '@/features/photos';
+import { EmptyTile, PhotoTile, photoErrorMessage, UploadTile, usePhotoPicker, type PhotoGridState } from '@/features/photos';
 
 const COLUMNS = 3;
 const GAP = 8;
@@ -146,8 +147,8 @@ export function SortablePhotoGrid({ grid }: { grid: PhotoGridState }) {
   const photos = order.map((id) => byId.get(id)).filter((p): p is PhotoFieldsFragment => Boolean(p));
   const tileW = width > 0 ? (width - GAP * (COLUMNS - 1)) / COLUMNS : 0;
   const size = useMemo(() => ({ tileW, tileH: tileW * 1.5 }), [tileW]);
-  const rows = Math.ceil(PHOTOS_MAX / COLUMNS);
-  const emptyCount = Math.max(0, PHOTOS_MAX - photos.length - grid.uploads.length);
+  const rows = Math.ceil(PHOTO_LIMITS.max / COLUMNS);
+  const emptyCount = Math.max(0, PHOTO_LIMITS.max - photos.length - grid.uploads.length);
 
   const onDrop = useMemo(
     () => (next: Positions) => {
@@ -166,7 +167,7 @@ export function SortablePhotoGrid({ grid }: { grid: PhotoGridState }) {
 
   function remove(photo: PhotoFieldsFragment) {
     // PRO-23: the API refuses it too; checking here avoids a round trip.
-    if (photo.moderationStatus !== 'REJECTED' && grid.usableCount <= PHOTOS_MIN) {
+    if (photo.moderationStatus !== 'REJECTED' && grid.usableCount <= PHOTO_LIMITS.min) {
       grid.setErrorCode('PHOTOS_MIN');
       return;
     }

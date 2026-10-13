@@ -1,3 +1,4 @@
+import { SUPPORT_MESSAGE } from '@repo/core';
 import { useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import { CircleCheck, ImagePlus, X } from 'lucide-react-native';
@@ -11,7 +12,7 @@ import { useSessionState } from '@/features/session';
 import type { SupportCategory } from '@/graphql';
 import { errorMessage } from '@/lib/graphql';
 import { cn } from '@/lib/utils';
-import { MESSAGE_MAX, MESSAGE_MIN, SUPPORT_CATEGORIES } from './categories';
+import { SUPPORT_CATEGORIES } from './categories';
 import { pickScreenshot } from './screenshot';
 import { useSubmitSupport } from './use-submit-support';
 import { reportError } from '@/lib/observability';
@@ -44,7 +45,7 @@ export function SupportForm({ initialCategory }: { initialCategory?: SupportCate
     setError(null);
     const address = email.trim().toLowerCase();
     if (!category) return setError(t('support.validation.category'));
-    if (message.trim().length < MESSAGE_MIN) return setError(t('support.validation.messageShort', { count: MESSAGE_MIN }));
+    if (message.trim().length < SUPPORT_MESSAGE.min) return setError(t('support.validation.messageShort', { count: SUPPORT_MESSAGE.min }));
     if (address ? !EMAIL.test(address) : !signedIn) return setError(t('support.validation.email'));
     const result = await submit({ category, message: message.trim(), email: address || null, locale: i18n.language, screenshotUri: signedIn ? screenshot : null });
     if (!result.ok) return setError(errorMessage(t, 'support', result.error));
@@ -92,14 +93,14 @@ export function SupportForm({ initialCategory }: { initialCategory?: SupportCate
           value={message}
           onChangeText={setMessage}
           multiline
-          maxLength={MESSAGE_MAX}
+          maxLength={SUPPORT_MESSAGE.max}
           textAlignVertical="top"
           placeholder={t('support.messagePlaceholder')}
           aria-label={t('support.message')}
           className="h-auto min-h-40 py-3"
         />
         <Text className="self-end text-xs text-muted-foreground">
-          {message.length} / {MESSAGE_MAX}
+          {message.length} / {SUPPORT_MESSAGE.max}
         </Text>
       </View>
 

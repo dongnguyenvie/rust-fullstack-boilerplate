@@ -1,3 +1,4 @@
+import { REPORT_DETAILS_MAX } from '@repo/core';
 import { ChevronLeft, ChevronRight, CircleCheckBig, X } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, View } from 'react-native';
@@ -12,7 +13,7 @@ import type { ReportReason } from '@/graphql';
 
 import { errorMessage } from '@/lib/graphql';
 import { useThemeColors } from '@/lib/theme';
-import { DETAILS_MAX, REPORT_REASONS } from './reasons';
+import { REPORT_REASONS } from './reasons';
 import { useReportUser, type SafetyTarget } from './use-safety';
 
 
@@ -110,13 +111,13 @@ export function ReportSheet({
             placeholder={t('safety.report.detailsPlaceholder')}
             value={details}
             onChangeText={setDetails}
-            maxLength={DETAILS_MAX}
+            maxLength={REPORT_DETAILS_MAX}
             multiline
             textAlignVertical="top"
             aria-label={t('safety.report.detailsPlaceholder')}
           />
           <Text className="self-end text-xs text-muted-foreground">
-            {details.length}/{DETAILS_MAX}
+            {details.length}/{REPORT_DETAILS_MAX}
           </Text>
           <Text className="text-sm text-muted-foreground">{t('safety.report.alsoBlocks', { name })}</Text>
           {error ? <Text className="text-sm text-destructive">{error}</Text> : null}

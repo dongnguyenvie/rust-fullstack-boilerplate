@@ -1,3 +1,4 @@
+import { APPEAL_MESSAGE } from '@repo/core';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ShieldAlert } from 'lucide-react-native';
 import { useState } from 'react';
@@ -13,9 +14,6 @@ import { routes } from '@/lib/routes';
 import { useThemeColors } from '@/lib/theme';
 import { formatDate } from '@/lib/format-date';
 
-/** MOD-82: the API's bounds for the appeal message. */
-const MESSAGE_MIN = 20;
-const MESSAGE_MAX = 2000;
 /** Sanction reason keys with a label (admin's SANCTION_REASONS); anything else reads "Other". */
 const REASONS = new Set([
   'fake_profile',
@@ -52,14 +50,14 @@ export default function BannedScreen() {
 
   async function send() {
     if (!params.appealToken) return;
-    if (length < MESSAGE_MIN) {
-      setError(t('auth.banned.errors.MESSAGE_LENGTH', { min: MESSAGE_MIN }));
+    if (length < APPEAL_MESSAGE.min) {
+      setError(t('auth.banned.errors.MESSAGE_LENGTH', { min: APPEAL_MESSAGE.min }));
       return;
     }
     setError(null);
     const result = await submitBanAppeal(params.appealToken, message.trim());
     if (result.ok) return setSent(true);
-    setError(errorMessage(t, ['auth.banned', 'auth'], result.error, { min: MESSAGE_MIN }));
+    setError(errorMessage(t, ['auth.banned', 'auth'], result.error, { min: APPEAL_MESSAGE.min }));
   }
 
   const leave = () => (router.canGoBack() ? router.dismissAll() : router.replace(routes.welcome));
@@ -107,14 +105,14 @@ export default function BannedScreen() {
                 value={message}
                 onChangeText={setMessage}
                 multiline
-                maxLength={MESSAGE_MAX}
+                maxLength={APPEAL_MESSAGE.max}
                 textAlignVertical="top"
                 placeholder={t('auth.banned.placeholder')}
                 aria-label={t('auth.banned.appealTitle')}
                 className="h-auto min-h-40 py-3"
               />
               <Text className="self-end text-xs text-muted-foreground">
-                {message.length} / {MESSAGE_MAX}
+                {message.length} / {APPEAL_MESSAGE.max}
               </Text>
               {error ? <Text className="text-sm text-pass">{error}</Text> : null}
             </View>

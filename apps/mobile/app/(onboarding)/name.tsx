@@ -1,4 +1,4 @@
-import { OnboardingStep } from '@repo/core';
+import { FIRST_NAME_MAX, FIRST_NAME_PATTERN, OnboardingStep } from '@repo/core';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
@@ -7,9 +7,6 @@ import { Text } from '@/components/ui/text';
 import { OnboardingLayout, useOnboardingNav, useOnboardingState, useSaveFirstName } from '@/features/onboarding';
 import { useSession } from '@/features/session';
 import { errorMessage } from '@/lib/graphql';
-
-/** PRO-3: 1–30 letters (any script, diacritics included), spaces, `-` and `'`. */
-const FIRST_NAME = /^[\p{L}\p{M}][\p{L}\p{M} '-]{0,29}$/u;
 
 export default function NameStep() {
   const { t } = useTranslation();
@@ -22,7 +19,8 @@ export default function NameStep() {
   const trimmed = name.normalize('NFC').trim().replace(/\s+/g, ' ');
 
   async function submit() {
-    if (!FIRST_NAME.test(trimmed)) {
+    // PRO-3: 1 to FIRST_NAME_MAX characters (any script, diacritics included), spaces, `-` and `'`.
+    if ([...trimmed].length > FIRST_NAME_MAX || !FIRST_NAME_PATTERN.test(trimmed)) {
       setError(t('onboarding.errors.INVALID_FIRST_NAME'));
       return;
     }
@@ -53,7 +51,7 @@ export default function NameStep() {
         autoComplete="given-name"
         autoCapitalize="words"
         autoCorrect={false}
-        maxLength={30}
+        maxLength={FIRST_NAME_MAX}
         autoFocus
         returnKeyType="next"
         onSubmitEditing={submit}

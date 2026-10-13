@@ -14,3 +14,6 @@ export const OTP = {
 
 /** RFC 5321 cap on an email address, checked by the API on every email input. */
 export const EMAIL_MAX_LENGTH = 254;
+
+/** ACC-81: minimum length of a staff password. */
+export const ADMIN_PASSWORD_MIN_LENGTH = 12;

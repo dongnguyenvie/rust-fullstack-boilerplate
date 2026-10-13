@@ -18,7 +18,6 @@ export enum SupportRequestStatus {
 registerEnumType(SupportCategory, { name: 'SupportCategory', description: 'Topic of a support request' });
 registerEnumType(SupportRequestStatus, { name: 'SupportRequestStatus', description: 'Support request status' });
 
-export const SUPPORT_MESSAGE_MAX = 4000;
 export const SUPPORT_NOTE_MAX = 2000;
 
 /** APP-18: 5 requests per member (or per IP when signed out) per day. */

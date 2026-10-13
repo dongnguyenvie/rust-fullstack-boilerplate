@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { DELETE_ACCOUNT_REASON_MAX } from '@repo/core';
 import { useErrorMessage } from '~/modules/graphql/use-error-message';
 import type { AccountSettingsState } from '../composables/use-account-settings';
 
@@ -10,7 +11,6 @@ import type { AccountSettingsState } from '../composables/use-account-settings';
 const props = defineProps<{ state: AccountSettingsState }>();
 const open = defineModel<boolean>('open', { required: true });
 
-const REASON_MAX = 500;
 const { t } = useI18n();
 const fmt = useFormat();
 const settingsError = useErrorMessage('settings');
@@ -52,13 +52,13 @@ async function confirmDelete() {
       <div class="flex flex-col gap-2">
         <div class="flex items-baseline justify-between">
           <Label for="settings-delete-reason">{{ $t('settings.delete.reason') }}</Label>
-          <span class="text-xs text-muted-foreground">{{ [...reason].length }} / {{ REASON_MAX }}</span>
+          <span class="text-xs text-muted-foreground">{{ [...reason].length }} / {{ DELETE_ACCOUNT_REASON_MAX }}</span>
         </div>
         <Textarea
           id="settings-delete-reason"
           v-model="reason"
           rows="3"
-          :maxlength="REASON_MAX"
+          :maxlength="DELETE_ACCOUNT_REASON_MAX"
           :placeholder="$t('settings.delete.reasonPlaceholder')"
         />
       </div>

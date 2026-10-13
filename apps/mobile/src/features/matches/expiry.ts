@@ -1,13 +1,9 @@
+import { HOUR_MS, MATCH_WINDOW } from '@repo/core';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { AppState } from 'react-native';
 import type { TFunction } from 'i18next';
 
-const HOUR_MS = 60 * 60 * 1000;
-/** MAT-60: the window a new match gets. */
-const WINDOW_MS = 48 * HOUR_MS;
-/** MAT-64: one extend adds a day. */
-const EXTEND_MS = 24 * HOUR_MS;
 /** MAT-67: under this, "Expires soon" replaces the name. */
 const SOON_MS = 6 * HOUR_MS;
 
@@ -26,7 +22,7 @@ export function expiryOf(match: Expiring, now: number): Expiry | null {
   if (!match.expiresAt) return null;
   const end = new Date(match.expiresAt).getTime();
   // An extended match runs longer than the base window from its creation.
-  const total = end - new Date(match.createdAt).getTime() > WINDOW_MS ? WINDOW_MS + EXTEND_MS : WINDOW_MS;
+  const total = end - new Date(match.createdAt).getTime() > MATCH_WINDOW.durationMs ? MATCH_WINDOW.durationMs + MATCH_WINDOW.extendMs : MATCH_WINDOW.durationMs;
   const left = Math.max(0, end - now);
   return { left, fraction: Math.min(1, left / total), soon: left < SOON_MS };
 }

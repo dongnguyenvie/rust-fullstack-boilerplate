@@ -1,14 +1,14 @@
 import { Field, ID, InputType } from '@nestjs/graphql';
-import { DevicePlatform } from '@repo/core';
+import { DevicePlatform, EMAIL_MAX_LENGTH, SUPPORT_MESSAGE } from '@repo/core';
 import { IsEmail, IsEnum, IsIn, IsOptional, IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
-import { SupportCategory, SUPPORT_MESSAGE_MAX } from '../support.constants';
+import { SupportCategory } from '../support.constants';
 
 @InputType()
 export class SubmitSupportRequestInput {
   @Field(() => SupportCategory) @IsEnum(SupportCategory) category: SupportCategory;
-  @Field() @IsString() @MinLength(1) @MaxLength(SUPPORT_MESSAGE_MAX) message: string;
+  @Field() @IsString() @MinLength(SUPPORT_MESSAGE.min) @MaxLength(SUPPORT_MESSAGE.max) message: string;
   /** Required when not signed in. */
-  @Field(() => String, { nullable: true }) @IsOptional() @IsEmail() @MaxLength(320) email?: string;
+  @Field(() => String, { nullable: true }) @IsOptional() @IsEmail() @MaxLength(EMAIL_MAX_LENGTH) email?: string;
   @Field(() => String, { nullable: true }) @IsOptional() @IsString() @MaxLength(32) appVersion?: string;
   @Field(() => DevicePlatform, { nullable: true }) @IsOptional() @IsEnum(DevicePlatform) platform?: DevicePlatform;
   @Field(() => String, { nullable: true }) @IsOptional() @IsIn(['en', 'vi']) locale?: 'en' | 'vi';

@@ -4,20 +4,18 @@
 // Idempotent: an existing admin with that email is left alone, so this never resets a password
 // or an enrolled authenticator. The admin enrols TOTP at first sign-in (ACC-82).
 import { PrismaPg } from '@prisma/adapter-pg';
-import { RoleName } from '@repo/core';
+import { ADMIN_PASSWORD_MIN_LENGTH, RoleName } from '@repo/core';
 import * as argon2 from 'argon2';
 import * as dotenv from 'dotenv';
 import { PrismaClient } from '../../src/modules/@core/prisma/generated';
 
 dotenv.config();
 
-const MIN_PASSWORD_LENGTH = 12;
-
 async function main() {
   const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
   const password = process.env.ADMIN_PASSWORD;
   if (!email || !password) throw new Error('Set ADMIN_EMAIL and ADMIN_PASSWORD.');
-  if (password.length < MIN_PASSWORD_LENGTH) throw new Error(`ADMIN_PASSWORD needs at least ${MIN_PASSWORD_LENGTH} characters.`);
+  if (password.length < ADMIN_PASSWORD_MIN_LENGTH) throw new Error(`ADMIN_PASSWORD needs at least ${ADMIN_PASSWORD_MIN_LENGTH} characters.`);
 
   const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
   try {

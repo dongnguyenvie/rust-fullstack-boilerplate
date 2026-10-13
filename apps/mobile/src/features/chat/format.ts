@@ -1,7 +1,6 @@
+import { DAY_MS } from '@repo/core';
 import type { TFunction } from 'i18next';
 import { formatDate, formatTime } from '@/lib/format-date';
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 function startOfDay(date: Date): number {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();

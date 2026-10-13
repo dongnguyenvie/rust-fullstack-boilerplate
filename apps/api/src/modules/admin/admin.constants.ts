@@ -2,7 +2,6 @@ import { registerEnumType } from '@nestjs/graphql';
 import { HOUR_MS } from '@repo/core';
 
 /** Admin account rules (ACC-80..85). */
-export const ADMIN_PASSWORD_MIN_LENGTH = 12;
 export const ADMIN_ACCESS_TTL_S = 15 * 60;
 /** Absolute: refresh rotates the token but never extends the session. */
 export const ADMIN_SESSION_TTL_MS = 12 * HOUR_MS;

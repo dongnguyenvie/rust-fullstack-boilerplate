@@ -7,6 +7,7 @@ import {
   useAudioRecorder,
   type RecordingOptions,
 } from 'expo-audio';
+import { MESSAGE_LIMITS } from '@repo/core';
 import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ignoreError, reportError } from '@/lib/observability';
@@ -14,11 +15,8 @@ import { ignoreError, reportError } from '@/lib/observability';
 /** A finished recording, ready to upload (CHA-80..83). */
 export type RecordedVoice = { uri: string; durationMs: number; waveform: number[] };
 
-/** CHA-80: 1–60 s; the recorder stops by itself at 60 s, shorter than 1 s is dropped with a "hold to record" hint. */
-const MAX_MS = 60_000;
-const MIN_MS = 1000;
-/** CHA-83: at most 48 samples, 0–100. */
-const WAVEFORM_SAMPLES = 48;
+// CHA-80: the recorder stops by itself at `voiceMaxMs`; shorter than `voiceMinMs` is dropped with a "hold to record" hint.
+// CHA-83: at most `voiceWaveformSamples` samples, 0–100.
 const TICK_MS = 100;
 /** Metering is in dBFS (about -160..0); anything quieter than this draws as silence. */
 const FLOOR_DB = -50;
@@ -41,10 +39,10 @@ function level(db: number): number {
 
 /** Loudest value per bucket, so short peaks survive the reduction to 48 bars. */
 function downsample(levels: number[]): number[] {
-  if (levels.length <= WAVEFORM_SAMPLES) return levels;
-  return Array.from({ length: WAVEFORM_SAMPLES }, (_, i) => {
-    const from = Math.floor((i * levels.length) / WAVEFORM_SAMPLES);
-    const to = Math.max(from + 1, Math.floor(((i + 1) * levels.length) / WAVEFORM_SAMPLES));
+  if (levels.length <= MESSAGE_LIMITS.voiceWaveformSamples) return levels;
+  return Array.from({ length: MESSAGE_LIMITS.voiceWaveformSamples }, (_, i) => {
+    const from = Math.floor((i * levels.length) / MESSAGE_LIMITS.voiceWaveformSamples);
+    const to = Math.max(from + 1, Math.floor(((i + 1) * levels.length) / MESSAGE_LIMITS.voiceWaveformSamples));
     return Math.max(...levels.slice(from, to));
   });
 }
@@ -97,10 +95,10 @@ export function useVoiceRecorder({ onDone, onError }: { onDone: (voice: Recorded
       phase.current = 'idle';
       const uri = recorder.uri;
       if (how === 'cancel' || !uri) return;
-      if (durationMs < MIN_MS) return callbacks.current.onError('VOICE_TOO_SHORT');
+      if (durationMs < MESSAGE_LIMITS.voiceMinMs) return callbacks.current.onError('VOICE_TOO_SHORT');
       callbacks.current.onDone({
         uri,
-        durationMs: Math.min(durationMs, MAX_MS),
+        durationMs: Math.min(durationMs, MESSAGE_LIMITS.voiceMaxMs),
         waveform: downsample(levels.current),
       });
     },
@@ -113,7 +111,7 @@ export function useVoiceRecorder({ onDone, onError }: { onDone: (voice: Recorded
     if (typeof status.metering === 'number') levels.current.push(level(status.metering));
     const elapsed = status.durationMillis || Date.now() - startedAt.current;
     setElapsedMs(elapsed);
-    if (elapsed >= MAX_MS) void finish('send');
+    if (elapsed >= MESSAGE_LIMITS.voiceMaxMs) void finish('send');
   }, [recorder, finish]);
 
   const start = useCallback(async () => {

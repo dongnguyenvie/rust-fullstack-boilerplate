@@ -1,3 +1,4 @@
+import { MESSAGE_LIMITS } from '@repo/core';
 import { ChevronLeft, ImagePlus, Mic, SendHorizontal } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, TextInput, View, type GestureResponderEvent } from 'react-native';
@@ -8,8 +9,6 @@ import { PASS, usePalette } from '@/features/profile-card';
 import { durationLabel } from './format';
 import { useVoiceRecorder, type RecordedVoice } from './use-voice-recorder';
 
-/** CHA-6. */
-export const TEXT_MAX = 1000;
 /** CHA-85: sliding the held mic this far left cancels the recording. */
 const CANCEL_DX = 100;
 
@@ -49,7 +48,7 @@ export function Composer({
 
   useEffect(() => {
     if (!draft) return;
-    setText(draft.text.slice(0, TEXT_MAX));
+    setText(draft.text.slice(0, MESSAGE_LIMITS.textMax));
     onTyping(draft.text);
   }, [draft]);
 
@@ -125,7 +124,7 @@ export function Composer({
                 setText(next);
                 onTyping(next);
               }}
-              maxLength={TEXT_MAX}
+              maxLength={MESSAGE_LIMITS.textMax}
               multiline
             />
           </>

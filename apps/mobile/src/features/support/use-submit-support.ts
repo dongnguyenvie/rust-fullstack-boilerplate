@@ -1,3 +1,4 @@
+import { SUPPORT_SCREENSHOT_MAX_BYTES } from '@repo/core';
 import { useState } from 'react';
 import { useClient, useMutation } from 'urql';
 import { fail, ok, readApiError, type ApiError, type Result } from '@/lib/graphql';
@@ -5,7 +6,7 @@ import { putWithProgress, readFile } from '@/features/photos';
 import { getClientInfo } from '@/features/session';
 import { ConfirmSupportScreenshotUploadDocument, CreateSupportScreenshotUploadDocument, SubmitSupportRequestDocument } from '@/graphql';
 import type { SupportCategory } from '@/graphql';
-import { SCREENSHOT_CONTENT_TYPE, SCREENSHOT_MAX_BYTES } from './screenshot';
+import { SCREENSHOT_CONTENT_TYPE } from './screenshot';
 
 /** APP-17: sends the ticket with app version, platform and locale; the API adds the member when signed in. */
 export function useSubmitSupport() {
@@ -16,7 +17,7 @@ export function useSubmitSupport() {
   /** APP-20b: presign, PUT and confirm a `SUPPORT_SCREENSHOT`; resolves with the file id. */
   async function uploadScreenshot(uri: string): Promise<{ id: string } | { error: ApiError }> {
     const blob = await readFile(uri);
-    if (blob.size > SCREENSHOT_MAX_BYTES) return { error: { code: 'SCREENSHOT_TOO_LARGE' } };
+    if (blob.size > SUPPORT_SCREENSHOT_MAX_BYTES) return { error: { code: 'SCREENSHOT_TOO_LARGE' } };
     const created = await client
       .mutation(CreateSupportScreenshotUploadDocument, {
         input: { filename: 'screenshot.jpg', contentType: SCREENSHOT_CONTENT_TYPE, fileSize: blob.size },

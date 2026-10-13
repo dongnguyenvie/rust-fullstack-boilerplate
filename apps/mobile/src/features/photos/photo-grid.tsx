@@ -3,7 +3,7 @@ import { Plus, RotateCw, X } from 'lucide-react-native';
 import { ActivityIndicator, Linking, Pressable, View } from 'react-native';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
-import { PhotoModerationStatus } from '@repo/core';
+import { PHOTO_LIMITS, PhotoModerationStatus } from '@repo/core';
 import { useToast } from '@/components/toast';
 import { useDialog } from '@/components/confirm-dialog';
 import { Text } from '@/components/ui/text';
@@ -11,7 +11,7 @@ import type { PhotoFieldsFragment } from '@/graphql';
 import { errorMessage } from '@/lib/graphql';
 import { cn } from '@/lib/utils';
 import { pickPhotos, type PhotoSource } from './prepare';
-import { PHOTOS_MAX, type PhotoGridState, type PhotoUpload } from './use-photo-grid';
+import type { PhotoGridState, PhotoUpload } from './use-photo-grid';
 import { reportError } from '@/lib/observability';
 import { useThemeColors } from '@/lib/theme';
 
@@ -173,7 +173,7 @@ export function usePhotoPicker(grid: PhotoGridState) {
 export function PhotoGrid({ grid }: { grid: PhotoGridState }) {
   const { t } = useTranslation();
   const choose = usePhotoPicker(grid);
-  const emptyCount = Math.max(0, PHOTOS_MAX - grid.photos.length - grid.uploads.length);
+  const emptyCount = Math.max(0, PHOTO_LIMITS.max - grid.photos.length - grid.uploads.length);
 
   return (
     <View className="gap-3">

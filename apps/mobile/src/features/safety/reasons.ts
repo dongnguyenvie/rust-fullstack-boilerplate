@@ -11,6 +11,3 @@ export const REPORT_REASONS: ReportReason[] = [
   'OFFLINE_BEHAVIOR',
   'OTHER',
 ];
-
-/** Optional note with any reason, required for `OTHER`. */
-export const DETAILS_MAX = 500;

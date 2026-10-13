@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ADMIN_PASSWORD_MIN_LENGTH } from '@repo/core';
 import { ROUTES } from '~/config/routes';
 import { AdminChangePasswordDocument, AdminMeDocument } from '~/graphql';
 import { adminRequest, type AdminOperationError } from '~/modules/admin/admin-client';
@@ -11,8 +12,6 @@ import { useAdminSessionStore } from '~/modules/admin/session/admin-session-stor
  * other sessions of this admin end, this one stays (ADM-15).
  */
 definePageMeta({ layout: 'admin' });
-
-const PASSWORD_MIN = 12;
 
 const { t } = useI18n();
 const store = useAdminSessionStore();
@@ -27,11 +26,11 @@ const saving = ref(false);
 const error = ref<AdminOperationError | null>(null);
 
 const forced = computed(() => store.admin?.mustChangePassword ?? false);
-const tooShort = computed(() => next.value.length > 0 && next.value.length < PASSWORD_MIN);
+const tooShort = computed(() => next.value.length > 0 && next.value.length < ADMIN_PASSWORD_MIN_LENGTH);
 const mismatch = computed(() => confirmation.value.length > 0 && confirmation.value !== next.value);
 const sameAsCurrent = computed(() => next.value.length > 0 && next.value === current.value);
 const valid = computed(
-  () => current.value.length > 0 && next.value.length >= PASSWORD_MIN && next.value === confirmation.value && !sameAsCurrent.value,
+  () => current.value.length > 0 && next.value.length >= ADMIN_PASSWORD_MIN_LENGTH && next.value === confirmation.value && !sameAsCurrent.value,
 );
 
 async function submit() {
@@ -83,7 +82,7 @@ async function submit() {
     <Card>
       <CardHeader>
         <CardTitle class="text-base">{{ $t('admin.account.changePassword') }}</CardTitle>
-        <CardDescription>{{ $t('admin.account.changePasswordHint', { min: PASSWORD_MIN }) }}</CardDescription>
+        <CardDescription>{{ $t('admin.account.changePasswordHint', { min: ADMIN_PASSWORD_MIN_LENGTH }) }}</CardDescription>
       </CardHeader>
       <CardContent>
         <form class="space-y-4" @submit.prevent="submit">
@@ -94,7 +93,7 @@ async function submit() {
           <div class="grid gap-2">
             <Label for="admin-new-password">{{ $t('admin.account.newPassword') }}</Label>
             <Input id="admin-new-password" v-model="next" type="password" autocomplete="new-password" required />
-            <SharedFormError v-if="tooShort" :message="$t('admin.account.tooShort', { min: PASSWORD_MIN })" />
+            <SharedFormError v-if="tooShort" :message="$t('admin.account.tooShort', { min: ADMIN_PASSWORD_MIN_LENGTH })" />
             <SharedFormError v-else-if="sameAsCurrent" :message="$t('admin.account.sameAsCurrent')" />
           </div>
           <div class="grid gap-2">
