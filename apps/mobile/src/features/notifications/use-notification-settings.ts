@@ -9,6 +9,7 @@ import {
 import type { MemberConsentSource } from '@/graphql';
 import { useClient, useQuery } from 'urql';
 import { readPushPermission, registerPush, requestPushPermission, type PushPermission } from './push';
+import { fail, ok, readApiError, type Result } from '@/lib/graphql';
 import { reportError } from '@/lib/observability';
 
 export type PreferenceKey = 'newMatch' | 'newMessage' | 'superLike' | 'accountUpdates';
@@ -19,7 +20,6 @@ export function useNotificationPreferences() {
   const client = useClient();
   const [{ data, fetching, error }, refetch] = useQuery({ query: NotificationPreferencesDocument, requestPolicy: 'cache-and-network' });
   const [local, setLocal] = useState<Partial<Preferences>>({});
-  const [failed, setFailed] = useState(false);
   const server = data?.notificationPreferences.preferences;
   const preferences: Preferences = {
     newMatch: local.newMatch ?? server?.newMatch ?? true,
@@ -29,8 +29,7 @@ export function useNotificationPreferences() {
   };
 
   // Optimistic: the switch moves at once and goes back if the API refuses.
-  async function toggle(key: PreferenceKey, value: boolean) {
-    setFailed(false);
+  async function toggle(key: PreferenceKey, value: boolean): Promise<Result> {
     setLocal((prev) => ({ ...prev, [key]: value }));
     const result = await client.mutation(UpdateNotificationPreferencesDocument, { input: { [key]: value } }).toPromise();
     setLocal((prev) => {
@@ -38,14 +37,13 @@ export function useNotificationPreferences() {
       delete next[key];
       return next;
     });
-    if (result.error) setFailed(true);
+    return result.error ? fail(readApiError(result.error)) : ok();
   }
 
   return {
     preferences,
     loading: fetching && !data,
-    loadError: !data && !!error,
-    failed,
+    loadError: !data && error ? readApiError(error) : null,
     toggle,
     reload: () => refetch({ requestPolicy: 'network-only' }),
   };
@@ -56,18 +54,16 @@ export function useMarketingEmailOptIn() {
   const client = useClient();
   const [{ data }] = useQuery({ query: MarketingEmailConsentDocument, requestPolicy: 'cache-and-network' });
   const [local, setLocal] = useState<boolean | null>(null);
-  const [failed, setFailed] = useState(false);
   const optIn = local ?? data?.marketingEmailConsent.consent.optIn ?? false;
 
-  async function toggle(value: boolean, source: MemberConsentSource = 'SETTINGS') {
-    setFailed(false);
+  async function toggle(value: boolean, source: MemberConsentSource = 'SETTINGS'): Promise<Result> {
     setLocal(value);
     const result = await client.mutation(SetMarketingEmailOptInDocument, { input: { optIn: value, source } }).toPromise();
     setLocal(null);
-    if (result.error) setFailed(true);
+    return result.error ? fail(readApiError(result.error)) : ok();
   }
 
-  return { optIn, ready: !!data, failed, toggle };
+  return { optIn, ready: !!data, toggle };
 }
 
 /** The OS permission, re-read when the app returns from the OS settings. */

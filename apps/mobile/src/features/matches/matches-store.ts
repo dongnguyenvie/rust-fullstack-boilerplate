@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import { useClient, type Client } from 'urql';
+import { fireAndForget, readApiError, type ApiError } from '@/lib/graphql';
 import { MarkMatchSeenDocument, MatchesDocument } from '@/graphql';
 import { createStore } from '@/lib/store';
 import type { Match } from './types';
@@ -12,24 +13,35 @@ type State = {
   status: MatchesStatus;
   refreshing: boolean;
   loadingMore: boolean;
+  /** The first load failed (`status: 'error'`). */
+  error: ApiError | null;
+  /** A refetch over rows on screen failed (ENG-100); the rows stay. */
+  refreshError: ApiError | null;
+  /** The next page failed; the rows stay and the list footer retries. */
+  loadMoreError: ApiError | null;
 };
 
 /** MAT-22: one page of the match list. */
 const PAGE_SIZE = 30;
 
-const store = createStore<State>({ items: [], nextCursor: null, status: 'loading', refreshing: false, loadingMore: false });
+const store = createStore<State>({ items: [], nextCursor: null, status: 'loading', refreshing: false, loadingMore: false, error: null, refreshError: null, loadMoreError: null });
 /** Bumped by every reset load, so a stale page never lands over a newer one. */
 let generation = 0;
 
 async function load(client: Client, reset: boolean, silent = false) {
   if (!reset && (store.get().loadingMore || !store.get().nextCursor)) return;
   const gen = reset ? ++generation : generation;
-  if (reset) store.set(store.get().status === 'ready' ? { refreshing: !silent } : { status: 'loading' });
-  else store.set({ loadingMore: true });
+  if (reset) store.set(store.get().status === 'ready' ? { refreshing: !silent, refreshError: null } : { status: 'loading', error: null });
+  else store.set({ loadingMore: true, loadMoreError: null });
   const after = reset ? null : store.get().nextCursor;
-  const { data } = await client.query(MatchesDocument, { input: { first: PAGE_SIZE, after } }, { requestPolicy: 'network-only' }).toPromise();
+  const { data, error } = await client.query(MatchesDocument, { input: { first: PAGE_SIZE, after } }, { requestPolicy: 'network-only' }).toPromise();
   if (gen !== generation) return;
-  if (!data) return store.set({ status: store.get().status === 'ready' ? 'ready' : 'error', refreshing: false, loadingMore: false });
+  if (!data) {
+    const failure = readApiError(error);
+    const idle = { refreshing: false, loadingMore: false };
+    if (store.get().status !== 'ready') return store.set({ ...idle, status: 'error', error: failure });
+    return store.set({ ...idle, ...(reset ? { refreshError: failure } : { loadMoreError: failure }) });
+  }
   const page = data.matches;
   const base = reset ? [] : store.get().items;
   const seen = new Set(base.map((m) => m.id));
@@ -39,6 +51,9 @@ async function load(client: Client, reset: boolean, silent = false) {
     status: 'ready',
     refreshing: false,
     loadingMore: false,
+    error: null,
+    refreshError: null,
+    loadMoreError: null,
   });
 }
 
@@ -60,7 +75,7 @@ export function addMatch(
 export function markMatchSeen(client: Client, matchId: string) {
   const known = store.get().items.find((m) => m.id === matchId);
   if (known?.isNew) store.set({ items: store.get().items.map((m) => (m.id === matchId ? { ...m, isNew: false } : m)) });
-  void client.mutation(MarkMatchSeenDocument, { input: { matchId } }).toPromise();
+  fireAndForget(client.mutation(MarkMatchSeenDocument, { input: { matchId } }).toPromise(), 'the dot is already gone; the next open marks it again');
 }
 
 /** Unmatch, or `matchRemoved` from the other side (MAT-31). */

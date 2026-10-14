@@ -284,9 +284,8 @@ export const vi: Resources = {
       allow: 'Chia sẻ vị trí',
       denied: 'Vị trí đang bị tắt cho Heart Flint. Hãy bật trong Cài đặt.',
       unavailable: 'Không lấy được vị trí của bạn. Hãy thử lại.',
-      failed: 'Không lưu được vị trí của bạn. Hãy thử lại.',
     },
-    error: { title: 'Đã xảy ra lỗi' },
+    loadError: 'Không tải được hồ sơ.',
     errors: {
       NETWORK: 'Không có kết nối. Lượt vuốt chưa được gửi.',
       RATE_LIMITED: 'Bạn đang vuốt quá nhanh. Hãy nghỉ một chút.',
@@ -342,7 +341,6 @@ export const vi: Resources = {
       message: 'Gửi tin nhắn',
       keepSwiping: 'Tiếp tục vuốt',
       gone: 'Ghép đôi này không còn nữa.',
-      failed: 'Không tải được ghép đôi này. Kiểm tra kết nối của bạn.',
     },
     likes: {
       title: 'Ai thích bạn',
@@ -373,7 +371,6 @@ export const vi: Resources = {
       title: 'Hủy ghép đôi với {{name}}?',
       body: 'Hai bạn sẽ không thấy nhau nữa và cuộc trò chuyện kết thúc. Không thể hoàn tác.',
       confirm: 'Hủy ghép đôi',
-      failed: 'Không hủy ghép đôi được. Thử lại.',
     },
     expiry: {
       soon: 'Sắp hết hạn',
@@ -384,7 +381,6 @@ export const vi: Resources = {
       extend: 'Gia hạn 24 giờ',
       extended: 'Đã gia hạn thêm 24 giờ.',
       notAllowed: 'Không thể gia hạn ghép đôi này nữa.',
-      failed: 'Không gia hạn được ghép đôi này. Thử lại.',
     },
   },
   chat: {
@@ -611,9 +607,9 @@ export const vi: Resources = {
         result: {
           connected: 'Đã kết nối Spotify',
           denied: 'Chưa kết nối Spotify: bạn chưa cho phép truy cập.',
-          failed: 'Không kết nối được Spotify. Vui lòng thử lại.',
         },
         errors: {
+          SPOTIFY_CONNECT_FAILED: 'Không kết nối được Spotify. Vui lòng thử lại.',
           SPOTIFY_NOT_CONNECTED: 'Spotify không còn được kết nối. Hãy kết nối lại.',
           SPOTIFY_UNAVAILABLE: 'Spotify hiện không khả dụng. Vui lòng thử lại sau.',
         },
@@ -842,7 +838,6 @@ export const vi: Resources = {
       action: 'Khôi phục giao dịch',
       restored: 'Đã khôi phục gói đăng ký của bạn.',
       none: 'Không tìm thấy giao dịch nào để khôi phục trên tài khoản cửa hàng này.',
-      failed: 'Không khôi phục được giao dịch. Vui lòng thử lại.',
     },
     plans: { FREE: 'Miễn phí', PLUS: 'Plus', GOLD: 'Gold', PLATINUM: 'Platinum' },
     stores: { APP_STORE: 'App Store', PLAY_STORE: 'Google Play' },
@@ -954,7 +949,6 @@ export const vi: Resources = {
       askBody: 'Cho phép thông báo để biết về ghép đôi và tin nhắn mới.',
       turnOn: 'Bật',
       loadError: 'Không tải được cài đặt thông báo.',
-      saveFailed: 'Không lưu được thay đổi. Vui lòng thử lại.',
       email: {
         section: 'Email',
         title: 'Mẹo, tin tức và ưu đãi',
@@ -989,6 +983,7 @@ export const vi: Resources = {
       another: 'Dùng số khác',
     },
     methods: {
+      loadError: 'Không tải được các cách đăng nhập của bạn.',
       title: 'Phương thức đăng nhập',
       linked: 'Đã liên kết',
       add: 'Thêm phương thức',
@@ -1239,7 +1234,6 @@ export const vi: Resources = {
       body: 'Ngày {{date}}, đội ngũ kiểm duyệt nhận thấy tài khoản của bạn có nội dung vi phạm Nguyên tắc cộng đồng. Hãy đọc lại các nguyên tắc và cùng giữ Heart Flint thân thiện, an toàn. Nếu tiếp tục vi phạm, tài khoản có thể bị tạm khóa hoặc bị cấm.',
       guidelines: 'Đọc Nguyên tắc cộng đồng',
       acknowledge: 'Tôi đã hiểu',
-      failed: 'Không lưu được. Hãy kiểm tra kết nối và thử lại.',
     },
   },
 };

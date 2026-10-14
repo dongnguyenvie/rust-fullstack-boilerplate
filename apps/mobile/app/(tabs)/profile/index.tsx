@@ -18,13 +18,14 @@ import { errorMessage } from '@/lib/graphql';
 import { SettingsRow } from '@/features/settings';
 import { routes } from '@/lib/routes';
 import { useThemeColors } from '@/lib/theme';
+import { LoadError } from '@/components/load-error';
 
 
 export default function ProfileScreen() {
   const colors = useThemeColors();
   const { t } = useTranslation();
   const router = useRouter();
-  const { me, profile, loading, error, retry } = useMyProfile();
+  const { me, profile, loading, error, reload } = useMyProfile();
   const grid = usePhotoGrid();
   const pause = usePauseProfile();
   const [pauseError, setPauseError] = useState<string | null>(null);
@@ -52,12 +53,7 @@ export default function ProfileScreen() {
           <ActivityIndicator color={colors.primary} />
         </View>
       ) : error || !me ? (
-        <View className="flex-1 items-center justify-center gap-3 p-6">
-          <Text className="text-center text-muted-foreground">{t('profile.loadError')}</Text>
-          <Button variant="outline" onPress={retry}>
-            <Text>{t('common.retry')}</Text>
-          </Button>
-        </View>
+        <LoadError className="flex-1" title={t('profile.loadError')} error={error} ns="profile" onRetry={reload} />
       ) : (
         <ScrollView contentContainerClassName="gap-4 p-5">
           <View className="items-center gap-3">

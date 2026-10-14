@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { useClient } from 'urql';
 import { SwipeAction } from '@repo/core';
-import { fail, ok, readApiError, type Result } from '@/lib/graphql';
+import { fail, ok, readApiError, type ApiError, type Result } from '@/lib/graphql';
 import { LikesYouDocument, SwipeDocument } from '@/graphql';
 import type { LikesYouQuery } from '@/graphql';
 import { celebrate } from './celebrate';
@@ -24,19 +24,32 @@ export function useLikesYou() {
   const [data, setData] = useState<LikesYou | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<ApiError | null>(null);
+  const [refreshError, setRefreshError] = useState<ApiError | null>(null);
+  const [loadMoreError, setLoadMoreError] = useState<ApiError | null>(null);
   const cursor = useRef<string | null>(null);
   const loadingMore = useRef(false);
   const generation = useRef(0);
+  /** Whether rows are on screen, so a failed refetch keeps them (ENG-100). */
+  const hasData = useRef(false);
 
   /** `silent`: a background refetch (tab focus, after a swipe) without the pull-to-refresh spinner. */
   const refresh = useCallback(async (silent = false) => {
     const gen = ++generation.current;
     if (!silent) setRefreshing(true);
-    const { data: next } = await client.query(LikesYouDocument, { input: { first: PAGE_SIZE } }, { requestPolicy: 'network-only' }).toPromise();
+    setRefreshError(null);
+    const { data: next, error: failure } = await client.query(LikesYouDocument, { input: { first: PAGE_SIZE } }, { requestPolicy: 'network-only' }).toPromise();
     if (gen !== generation.current) return;
     setRefreshing(false);
-    if (!next) return setStatus((s) => (s === 'ready' ? s : 'error'));
+    if (!next) {
+      const reason = readApiError(failure);
+      if (hasData.current) return setRefreshError(reason);
+      setError(reason);
+      return setStatus('error');
+    }
+    setError(null);
     cursor.current = next.likesYou.pageInfo.hasNextPage ? (next.likesYou.pageInfo.endCursor ?? null) : null;
+    hasData.current = true;
     setData(next.likesYou);
     setStatus('ready');
   }, [client]);
@@ -45,11 +58,13 @@ export function useLikesYou() {
     if (loadingMore.current || !cursor.current || !data?.unlocked) return;
     const gen = generation.current;
     loadingMore.current = true;
+    setLoadMoreError(null);
     try {
-      const { data: next } = await client
+      const { data: next, error: failure } = await client
         .query(LikesYouDocument, { input: { first: PAGE_SIZE, after: cursor.current } }, { requestPolicy: 'network-only' })
         .toPromise();
-      if (!next || gen !== generation.current) return;
+      if (gen !== generation.current) return;
+      if (!next) return setLoadMoreError(readApiError(failure));
       cursor.current = next.likesYou.pageInfo.hasNextPage ? (next.likesYou.pageInfo.endCursor ?? null) : null;
       setData((held) => {
         if (!held) return next.likesYou;
@@ -79,5 +94,5 @@ export function useLikesYou() {
     [client, refresh],
   );
 
-  return { data, status, refreshing, refresh, loadMore, swipe };
+  return { data, status, error, refreshing, refreshError, loadMoreError, refresh, loadMore, swipe };
 }

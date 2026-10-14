@@ -1,23 +1,30 @@
+import { useState } from 'react';
 import { ActivityIndicator, ScrollView } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { useDataExport } from '@/features/settings';
-import { errorMessage } from '@/lib/graphql';
+import { errorMessage, type ApiError, type Result } from '@/lib/graphql';
+import { LoadError } from '@/components/load-error';
 import { formatDateTime } from '@/lib/format-date';
 
 /** ACC-145: "Download my data" with the status of the latest export; ready files open in the browser. */
 export default function DataExportScreen() {
   const { t } = useTranslation();
-  const { latest, loading, loadError, actionError, busy, request, download, reload } = useDataExport();
+  const { latest, loading, loadError, busy, request, download, reload } = useDataExport();
+  const [actionError, setActionError] = useState<ApiError | null>(null);
+  const act = async (work: Promise<Result>) => {
+    setActionError(null);
+    const result = await work;
+    if (!result.ok) setActionError(result.error);
+  };
   const date = (value?: string | null) =>
     value ? formatDateTime(value) : '';
 
   // The hourly sweep may expire a file while the screen is open.
   const expired = latest?.status === 'READY' && latest.expiresAt != null && new Date(latest.expiresAt) <= new Date();
   const status = expired ? 'EXPIRED' : latest?.status;
-  const error = loadError ?? actionError;
-
+  
   return (
     <ScrollView contentInsetAdjustmentBehavior="automatic" className="bg-background" contentContainerClassName="gap-4 p-5 pb-12">
       <Text>{t('settings.dataExport.hint')}</Text>
@@ -28,21 +35,17 @@ export default function DataExportScreen() {
       {status === 'READY' ? <Text>{t('settings.dataExport.ready', { date: date(latest?.expiresAt) })}</Text> : null}
       {status === 'EXPIRED' ? <Text className="text-muted-foreground">{t('settings.dataExport.expired')}</Text> : null}
       {status === 'FAILED' ? <Text className="text-pass">{t('settings.dataExport.failed')}</Text> : null}
-      {error ? <Text className="text-sm text-pass">{errorMessage(t, ['settings', 'auth'], error)}</Text> : null}
+      {actionError ? <Text className="text-sm text-pass">{errorMessage(t, ['settings', 'auth'], actionError)}</Text> : null}
 
-      {loadError ? (
-        <Button variant="outline" onPress={reload}>
-          <Text>{t('common.retry')}</Text>
-        </Button>
-      ) : null}
+      {loadError ? <LoadError error={loadError} ns={['settings', 'auth']} onRetry={reload} /> : null}
 
       {!loading && !loadError && status === 'READY' && latest ? (
-        <Button disabled={busy} onPress={() => void download(latest.id)}>
+        <Button disabled={busy} onPress={() => void act(download(latest.id))}>
           {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text>{t('settings.dataExport.download')}</Text>}
         </Button>
       ) : null}
       {!loading && !loadError && status !== 'READY' ? (
-        <Button variant="outline" disabled={busy || status === 'PENDING'} onPress={() => void request()}>
+        <Button variant="outline" disabled={busy || status === 'PENDING'} onPress={() => void act(request())}>
           {busy ? <ActivityIndicator /> : <Text>{t('settings.dataExport.request')}</Text>}
         </Button>
       ) : null}

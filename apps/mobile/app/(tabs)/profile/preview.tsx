@@ -7,13 +7,14 @@ import { usePhotoGrid } from '@/features/photos';
 import { useCardPreview } from '@/features/profile';
 import { ProfileCard, ProfileSheet } from '@/features/profile-card';
 import { useThemeColors } from '@/lib/theme';
+import { LoadError } from '@/components/load-error';
 
 
 /** PRO-40: my card exactly as the deck renders it (`myCardPreview`), with the full profile sheet behind it. */
 export default function ProfilePreviewScreen() {
   const colors = useThemeColors();
   const { t } = useTranslation();
-  const { card, loading, error, retry } = useCardPreview();
+  const { card, loading, error, reload } = useCardPreview();
   const grid = usePhotoGrid();
   const [open, setOpen] = useState(false);
 
@@ -26,12 +27,7 @@ export default function ProfilePreviewScreen() {
   }
   if (error || !card) {
     return (
-      <View className="flex-1 items-center justify-center gap-3 bg-background p-6">
-        <Text className="text-center text-muted-foreground">{t('profile.loadError')}</Text>
-        <Button variant="outline" onPress={retry}>
-          <Text>{t('common.retry')}</Text>
-        </Button>
-      </View>
+      <LoadError className="flex-1 bg-background" title={t('profile.loadError')} error={error} ns="profile" onRetry={reload} />
     );
   }
 

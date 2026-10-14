@@ -1,10 +1,11 @@
 import * as Localization from 'expo-localization';
 import * as Location from 'expo-location';
 import { useRouter } from 'expo-router';
-import { MapPin, PauseCircle, SearchX, WifiOff } from 'lucide-react-native';
+import { MapPin, PauseCircle, SearchX } from 'lucide-react-native';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, AppState, Linking, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { errorMessage } from '@/lib/graphql';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
@@ -68,18 +69,6 @@ export function DeckPaused() {
   );
 }
 
-export function DeckError({ message, onRetry }: { message: string; onRetry: () => void }) {
-  const colors = useThemeColors();
-  const { t } = useTranslation();
-  return (
-    <StateView icon={<WifiOff size={44} color={colors.primary} />} title={t('discover.error.title')} body={message}>
-      <Button variant="outline" onPress={onRetry}>
-        <Text>{t('common.retry')}</Text>
-      </Button>
-    </StateView>
-  );
-}
-
 type Permission = 'unknown' | 'granted' | 'ask' | 'blocked';
 
 async function readPermission(): Promise<Permission> {
@@ -127,7 +116,7 @@ export function DeckLocationRequired({ onSaved }: { onSaved: () => void }) {
       if (!position) return setError(t('discover.location.unavailable'));
       const timeZone = Localization.getCalendars()[0]?.timeZone ?? 'UTC';
       const saved = await updateLocation.run({ lat: position.coords.latitude, lng: position.coords.longitude, timeZone });
-      if (!saved.ok) return setError(t('discover.location.failed'));
+      if (!saved.ok) return setError(errorMessage(t, null, saved.error));
       onSaved();
     } finally {
       setLocating(false);

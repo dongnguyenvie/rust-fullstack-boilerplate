@@ -15,8 +15,6 @@ import { resumeStep } from './steps';
 
 export const GENDERS: Gender[] = [Gender.WOMAN, Gender.MAN, Gender.NONBINARY];
 
-const toError = (error: CombinedError | undefined) => readApiError<ApiError>(error);
-
 /** Keeps the routing snapshot in step with the API: a status other than ONBOARDING sends the member to the tabs. */
 export async function syncMemberStatus(me: Pick<MeFieldsFragment, 'status'>) {
   const { member } = sessionStore.getState();
@@ -34,8 +32,8 @@ export function useOnboardingState() {
   const { me, fetching, error, refetch } = useMe();
   return {
     loading: fetching && !me,
-    error: me ? null : error ? toError(error) : null,
-    retry: () => refetch({ requestPolicy: 'network-only' }),
+    error: me ? null : error ? readApiError(error) : null,
+    reload: () => refetch({ requestPolicy: 'network-only' }),
     me,
     completed: me?.onboarding.completed ?? false,
     nextStep: resumeStep(me?.onboarding.nextStep ?? OnboardingStep.NAME),
@@ -61,7 +59,7 @@ function useMutationAction<D, V extends AnyVariables, A extends unknown[]>(
     setFetching(true);
     try {
       const { data, error } = await client.mutation(document, toVariables(...args)).toPromise();
-      if (!data) return fail(toError(error));
+      if (!data) return fail(readApiError(error));
       await onData?.(data);
       return ok();
     } finally {

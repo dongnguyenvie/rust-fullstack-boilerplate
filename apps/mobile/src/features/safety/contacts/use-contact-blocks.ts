@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import { useClient } from 'urql';
 import * as Contacts from 'expo-contacts/legacy';
 import { getLocales } from 'expo-localization';
-import { fail, ok, readApiError, type Result } from '@/lib/graphql';
+import { fail, internalError, ok, readApiError, type Result } from '@/lib/graphql';
 import { ContactBlockConfigDocument, ContactBlocksDocument, RemoveAllContactBlocksDocument, SyncContactBlocksDocument } from '@/graphql';
 import { hashContacts } from './hash';
 
@@ -50,7 +50,7 @@ export function useSyncContactBlocks() {
           const err = readApiError(error);
           if (err.code !== 'PEPPER_OUTDATED' || attempt === 1) return fail(err);
         }
-        return fail({ code: 'UNKNOWN' });
+        return fail(internalError());
       } finally {
         setFetching(false);
       }

@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useClient, useQuery } from 'urql';
-import { fail, ok, readApiError, type Result } from '@/lib/graphql';
+import { fail, internalError, ok, readApiError, type Result } from '@/lib/graphql';
 import { preparePhoto } from '@/features/photos';
 import { CreateVerificationUploadDocument, MyVerificationDocument, StartVerificationDocument, SubmitVerificationDocument } from '@/graphql';
 import type { VerificationPose } from '@/graphql';
@@ -16,8 +16,8 @@ export function useMyVerification() {
   return {
     verification: result.data?.myVerification.verification ?? null,
     loading: result.fetching && !result.data,
-    error: !!result.error && !result.data,
-    refetch: useCallback(() => refetch({ requestPolicy: 'network-only' }), [refetch]),
+    error: result.error && !result.data ? readApiError(result.error) : null,
+    reload: useCallback(() => refetch({ requestPolicy: 'network-only' }), [refetch]),
   };
 }
 
@@ -39,7 +39,7 @@ export function useVerificationFlow() {
         prepared = await preparePhoto(image); // JPEG, EXIF dropped.
       } catch (error) {
         reportError(error, 'verification.prepare');
-        return fail({ code: 'UNKNOWN' });
+        return fail(internalError());
       }
       return uploadMedia({
         file: { uri: prepared.uri, contentType: IMAGE_CONTENT_TYPE },

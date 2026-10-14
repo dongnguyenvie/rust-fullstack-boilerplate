@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import { useClient, type Client } from 'urql';
+import { readApiError, type ApiError } from '@/lib/graphql';
 import { ConversationsDocument, UnreadSummaryDocument } from '@/graphql';
 import { createEmitter, createStore } from '@/lib/store';
 import type { Conversation, ChatMessage } from './types';
@@ -12,6 +13,12 @@ type State = {
   status: ConversationsStatus;
   refreshing: boolean;
   loadingMore: boolean;
+  /** The first load failed (`status: 'error'`). */
+  error: ApiError | null;
+  /** A refetch over rows on screen failed (ENG-100); the rows stay. */
+  refreshError: ApiError | null;
+  /** The next page failed; the rows stay and the list footer retries. */
+  loadMoreError: ApiError | null;
   /** CHA-20: unread messages over open conversations, for the tab badge. */
   unreadMessages: number;
 };
@@ -19,7 +26,7 @@ type State = {
 /** CHA-23: one page of the conversation list. */
 const PAGE_SIZE = 30;
 
-const store = createStore<State>({ items: [], nextCursor: null, status: 'loading', refreshing: false, loadingMore: false, unreadMessages: 0 });
+const store = createStore<State>({ items: [], nextCursor: null, status: 'loading', refreshing: false, loadingMore: false, error: null, refreshError: null, loadMoreError: null, unreadMessages: 0 });
 let generation = 0;
 /** The conversation on screen: its incoming messages are read at once, so they never count as unread. */
 let active: string | null = null;
@@ -27,12 +34,17 @@ let active: string | null = null;
 async function load(client: Client, reset: boolean, silent = false) {
   if (!reset && (store.get().loadingMore || !store.get().nextCursor)) return;
   const gen = reset ? ++generation : generation;
-  if (reset) store.set(store.get().status === 'ready' ? { refreshing: !silent } : { status: 'loading' });
-  else store.set({ loadingMore: true });
+  if (reset) store.set(store.get().status === 'ready' ? { refreshing: !silent, refreshError: null } : { status: 'loading', error: null });
+  else store.set({ loadingMore: true, loadMoreError: null });
   const after = reset ? null : store.get().nextCursor;
-  const { data } = await client.query(ConversationsDocument, { input: { first: PAGE_SIZE, after } }, { requestPolicy: 'network-only' }).toPromise();
+  const { data, error } = await client.query(ConversationsDocument, { input: { first: PAGE_SIZE, after } }, { requestPolicy: 'network-only' }).toPromise();
   if (gen !== generation) return;
-  if (!data) return store.set({ status: store.get().status === 'ready' ? 'ready' : 'error', refreshing: false, loadingMore: false });
+  if (!data) {
+    const failure = readApiError(error);
+    const idle = { refreshing: false, loadingMore: false };
+    if (store.get().status !== 'ready') return store.set({ ...idle, status: 'error', error: failure });
+    return store.set({ ...idle, ...(reset ? { refreshError: failure } : { loadMoreError: failure }) });
+  }
   const page = data.conversations;
   const base = reset ? [] : store.get().items;
   const seen = new Set(base.map((c) => c.id));
@@ -42,6 +54,9 @@ async function load(client: Client, reset: boolean, silent = false) {
     status: 'ready',
     refreshing: false,
     loadingMore: false,
+    error: null,
+    refreshError: null,
+    loadMoreError: null,
   });
 }
 

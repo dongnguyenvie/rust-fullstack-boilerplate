@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ActivityIndicator, ScrollView, Share, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { LoadError } from '@/components/load-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
@@ -10,7 +11,7 @@ import { useInvite } from './use-invite';
 /** Settings → Invite friends: share the link, see reward progress, enter a friend's code (SUB-36). */
 export function InviteScreen() {
   const { t } = useTranslation();
-  const { invite, status, busy, refresh, apply } = useInvite();
+  const { invite, status, error: loadError, busy, reload, apply } = useInvite();
   const [code, setCode] = useState('');
   const [applied, setApplied] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -18,12 +19,7 @@ export function InviteScreen() {
   if (status === 'loading') return <ActivityIndicator className="mt-10" />;
   if (!invite) {
     return (
-      <View className="items-center gap-3 p-6">
-        <Text className="text-center text-muted-foreground">{t('subscriptions.invite.error')}</Text>
-        <Button variant="outline" onPress={() => void refresh()}>
-          <Text>{t('common.retry')}</Text>
-        </Button>
-      </View>
+      <LoadError title={t('subscriptions.invite.error')} error={loadError} ns="subscriptions.invite" onRetry={() => void reload()} />
     );
   }
 

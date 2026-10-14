@@ -1,10 +1,10 @@
 import { useFocusEffect, useRouter } from 'expo-router';
-import { MessageCircle, RefreshCw, Shield } from 'lucide-react-native';
+import { MessageCircle, Shield } from 'lucide-react-native';
 import { useCallback, useMemo } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Button } from '@/components/ui/button';
+import { InlineError, LoadError } from '@/components/load-error';
 import { Text } from '@/components/ui/text';
 import { ConversationRow, useConversations } from '@/features/chat';
 import { NewMatchesRow, useLikesYou, useMatches } from '@/features/matches';
@@ -73,15 +73,9 @@ export default function MatchesScreen() {
           onEndReached={() => void matches.loadMore()}
         />
         {empty ? <Text className="px-5 text-muted-foreground">{t('matches.empty')}</Text> : null}
-        {matches.status === 'error' ? (
-          <View className="flex-row items-center gap-3 px-5">
-            <Text className="flex-1 text-muted-foreground">{t('matches.error')}</Text>
-            <Button variant="outline" size="sm" onPress={onRefresh}>
-              <RefreshCw size={16} color={palette.accent} />
-              <Text>{t('common.retry')}</Text>
-            </Button>
-          </View>
-        ) : null}
+        {matches.status === 'error' ? <LoadError title={t('matches.error')} error={matches.error} ns="matches" onRetry={onRefresh} /> : null}
+        {matches.refreshError ? <InlineError error={matches.refreshError} ns="matches" onRetry={() => void matches.refresh()} /> : null}
+        {matches.loadMoreError ? <InlineError error={matches.loadMoreError} ns="matches" onRetry={() => void matches.loadMore()} /> : null}
 
         <Text className="px-[18px] pt-3 text-xs font-extrabold uppercase tracking-wider text-muted-foreground">{t('matches.messages')}</Text>
         {conversations.items.length > 0 ? (

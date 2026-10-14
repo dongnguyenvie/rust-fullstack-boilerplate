@@ -11,7 +11,7 @@ import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { useQuery } from 'urql';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
-import { readApiError } from '@/lib/graphql';
+import { errorMessage, readApiError } from '@/lib/graphql';
 import { celebrationPayload, type Celebration } from './celebrate';
 import { Confetti } from './confetti';
 import { MatchDocument, MyPhotosDocument } from '@/graphql';
@@ -81,7 +81,7 @@ export function ItsAMatch({ matchId, onMessage, onClose }: { matchId: string; on
           <ActivityIndicator color="#FFFFFF" />
         ) : (
           <>
-            <Text className="text-center text-lg text-white">{t(gone ? 'matches.celebration.gone' : 'matches.celebration.failed')}</Text>
+            <Text className="text-center text-lg text-white">{gone ? t('matches.celebration.gone') : errorMessage(t, 'matches', readApiError(fetched.error))}</Text>
             <Button variant="outline" className="border-white/40 bg-transparent" onPress={onClose}>
               <Text className="text-white">{t('common.close')}</Text>
             </Button>

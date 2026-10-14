@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useMutation, useQuery } from 'urql';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
-import { readApiError } from '@/lib/graphql';
+import { errorMessage, readApiError } from '@/lib/graphql';
 import { closeConversation, useOpenMatchChat } from '@/features/chat';
 import { useDialog } from '@/components/confirm-dialog';
 import { useToast } from '@/components/toast';
@@ -67,7 +67,7 @@ export default function MatchProfileScreen() {
       router.back();
       return;
     }
-    toast.show(t('matches.unmatch.failed'));
+    toast.show(errorMessage(t, 'matches', readApiError(error)));
   }
 
   async function extendMatch() {
@@ -97,7 +97,7 @@ export default function MatchProfileScreen() {
       toast.show(t('matches.profile.gone'));
       return;
     }
-    toast.show(t('matches.expiry.failed'));
+    toast.show(errorMessage(t, 'matches', readApiError(error)));
   }
 
   const header = (

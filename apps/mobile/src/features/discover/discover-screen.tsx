@@ -16,7 +16,8 @@ import { BoostButton } from './boost-button';
 import { BoostSheet, type BoostSheetMode } from './boost-sheet';
 import { Deck } from './deck';
 import { DeckProfileSheet } from './deck-profile-sheet';
-import { DeckError, DeckExhausted, DeckLocationRequired, DeckPaused, DeckSkeleton } from './deck-states';
+import { LoadError } from '@/components/load-error';
+import { DeckExhausted, DeckLocationRequired, DeckPaused, DeckSkeleton } from './deck-states';
 import { DiscoverSegments, type DiscoverSegment } from './discover-segments';
 
 import { ExploreView } from './explore-view';
@@ -164,7 +165,7 @@ export function DiscoverScreen({ theme }: { theme?: ExploreThemeKey }) {
   if (status === 'locationRequired') body = <DeckLocationRequired onSaved={deck.reload} />;
   else if (status === 'paused') body = <DeckPaused />;
   else if (status === 'exhausted') body = <DeckExhausted onRetry={deck.reload} />;
-  else if (status === 'error') body = <DeckError message={errorMessage(t, 'discover', deck.error ?? { code: 'UNKNOWN' })} onRetry={deck.reload} />;
+  else if (status === 'error') body = <LoadError className="flex-1" title={t('discover.loadError')} error={deck.error} ns={null} onRetry={deck.reload} />;
   else if (!showDeck) body = <DeckSkeleton />;
   else {
     body = (

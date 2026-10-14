@@ -6,6 +6,7 @@ import { useClient } from 'urql';
 import { sessionStore } from '@/features/session';
 import { SubscriptionProductsDocument } from '@/graphql';
 import type { SubscriptionProductsQuery } from '@/graphql';
+import { internalError, readApiError, type ApiError } from '@/lib/graphql';
 import { reportError, track } from '@/lib/observability';
 import { purchaseStore } from './purchase-store';
 
@@ -53,11 +54,16 @@ export function usePaywall() {
   /** Product ids the App Store says this member can still get the free trial on. */
   const [trialEligible, setTrialEligible] = useState<Set<string>>(new Set());
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [error, setError] = useState<ApiError | null>(null);
 
   const load = useCallback(async () => {
     setStatus('loading');
-    const { data } = await client.query(SubscriptionProductsDocument, {}, { requestPolicy: 'network-only' }).toPromise();
-    if (!data) return setStatus('error');
+    setError(null);
+    const { data, error: failure } = await client.query(SubscriptionProductsDocument, {}, { requestPolicy: 'network-only' }).toPromise();
+    if (!data) {
+      setError(readApiError(failure));
+      return setStatus('error');
+    }
     setCatalog(data.subscriptionProducts.products);
     try {
       await initConnection();
@@ -73,9 +79,11 @@ export function usePaywall() {
         setTrialEligible(eligible);
       }
       setStoreProducts(subs);
+      if (subs.length === 0) setError(internalError());
       setStatus(subs.length > 0 ? 'ready' : 'error');
     } catch (e) {
       reportError(e, 'subscriptions.products');
+      setError(internalError());
       setStatus('error');
     }
   }, [client]);
@@ -150,5 +158,5 @@ export function usePaywall() {
     }
   }, []);
 
-  return { options, status, reload: load, buy };
+  return { options, status, error, reload: load, buy };
 }

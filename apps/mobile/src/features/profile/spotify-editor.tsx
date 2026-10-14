@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { useThemeColors } from '@/lib/theme';
 import { Text } from '@/components/ui/text';
 import { ArtistGrid, TrackRow } from '@/features/profile-card';
-import { errorMessage } from '@/lib/graphql';
+import { errorMessage, type ApiError, type Result } from '@/lib/graphql';
 import { SearchSpotifyTracksDocument, SpotifyTopTracksDocument } from '@/graphql';
 import { useSpotify } from './use-profile-media';
 
@@ -95,13 +95,21 @@ function AnthemPicker({
 export function SpotifyEditor({ onMessage }: { onMessage: (text: string) => void }) {
   const colors = useThemeColors();
   const { t } = useTranslation();
-  const { spotify, loading, pending, errorCode, connect, disconnect, setAnthem } = useSpotify();
+  const { spotify, loading, pending, connect, disconnect, setAnthem } = useSpotify();
+  const [error, setError] = useState<ApiError | null>(null);
+  /** Runs one action; its failure shows under the controls. */
+  const act = async <T,>(action: Promise<Result<T>>) => {
+    setError(null);
+    const result = await action;
+    if (!result.ok) setError(result.error);
+    return result;
+  };
   const [picking, setPicking] = useState(false);
   const dialog = useDialog();
 
   async function startConnect() {
-    const result = await connect();
-    if (result !== 'cancelled') onMessage(t(`profile.edit.spotify.result.${result}`));
+    const result = await act(connect());
+    if (result.ok && result.value !== 'cancelled') onMessage(t(`profile.edit.spotify.result.${result.value}`));
   }
 
   const confirmDisconnect = async () => {
@@ -111,14 +119,12 @@ export function SpotifyEditor({ onMessage }: { onMessage: (text: string) => void
       confirmLabel: t('profile.edit.spotify.disconnect'),
       destructive: true,
     });
-    if (ok) void disconnect();
+    if (ok) void act(disconnect());
   };
 
   if (loading) return <ActivityIndicator color={colors.primary} />;
 
-  const error = errorCode ? (
-    <Text className="text-sm text-pass">{errorMessage(t, 'profile.edit.spotify', { code: errorCode })}</Text>
-  ) : null;
+  const errorText = error ? <Text className="text-sm text-pass">{errorMessage(t, 'profile.edit.spotify', error)}</Text> : null;
 
   if (!spotify) {
     return (
@@ -128,7 +134,7 @@ export function SpotifyEditor({ onMessage }: { onMessage: (text: string) => void
           {pending ? <ActivityIndicator color={colors.primary} /> : <Music size={18} color={colors.primary} />}
           <Text>{t('profile.edit.spotify.connect')}</Text>
         </Button>
-        {error}
+        {errorText}
       </View>
     );
   }
@@ -153,7 +159,7 @@ export function SpotifyEditor({ onMessage }: { onMessage: (text: string) => void
             track={spotify.anthem}
             onPress={() => setPicking(true)}
             right={
-              <Pressable onPress={() => void setAnthem(null)} disabled={pending} aria-label={t('profile.edit.spotify.clearAnthem')} hitSlop={8}>
+              <Pressable onPress={() => void act(setAnthem(null))} disabled={pending} aria-label={t('profile.edit.spotify.clearAnthem')} hitSlop={8}>
                 <X size={18} color={colors.muted} />
               </Pressable>
             }
@@ -163,7 +169,7 @@ export function SpotifyEditor({ onMessage }: { onMessage: (text: string) => void
           <Text>{spotify.anthem ? t('profile.edit.spotify.changeAnthem') : t('profile.edit.spotify.chooseAnthem')}</Text>
         </Button>
       </View>
-      {error}
+      {errorText}
       <Button variant="ghost" size="sm" onPress={confirmDisconnect} disabled={pending}>
         <Text className="text-pass">{t('profile.edit.spotify.disconnect')}</Text>
       </Button>
@@ -173,7 +179,7 @@ export function SpotifyEditor({ onMessage }: { onMessage: (text: string) => void
         onClose={() => setPicking(false)}
         onPick={(trackId) => {
           setPicking(false);
-          void setAnthem(trackId);
+          void act(setAnthem(trackId));
         }}
       />
     </View>

@@ -29,7 +29,7 @@ import {
 import { useToast } from '@/components/toast';
 import { ProfileSheet, usePalette } from '@/features/profile-card';
 import { SafetyMenu, useSafetyFlow } from '@/features/safety';
-import { errorMessage } from '@/lib/graphql';
+import { errorMessage, type Result } from '@/lib/graphql';
 import { routes } from '@/lib/routes';
 import { useThemeColors } from '@/lib/theme';
 
@@ -64,9 +64,11 @@ export default function ConversationScreen() {
   const [gifsOpen, setGifsOpen] = useState(false);
   const [unsendId, setUnsendId] = useState<string | null>(null);
   const focused = useIsFocused();
-  const showCallError = useCallback((code: string) => toast.show(errorMessage(t, 'calls', { code })), [toast.show, t]);
-  const call = useStartCall(showCallError);
-  const setVideoCalls = useSetVideoCalls(showCallError);
+  const call = useStartCall();
+  const setVideoCalls = useSetVideoCalls();
+  const showCallResult = (result: Result) => {
+    if (!result.ok) toast.show(errorMessage(t, 'calls', result.error));
+  };
   const videoCalls = useVideoCalls(conversationId, chat.conversation?.videoCalls);
   const fill = (text: string) => setDraft((current) => ({ text, seq: (current?.seq ?? 0) + 1 }));
 
@@ -128,7 +130,7 @@ export default function ConversationScreen() {
         {videoCalls.unlocked ? (
           <Pressable
             className="size-[38px] items-center justify-center rounded-full border border-border bg-card"
-            onPress={() => void call.start(conversationId)}
+            onPress={() => void call.start(conversationId).then(showCallResult)}
             disabled={!other || call.starting}
             hitSlop={6}
             aria-label={t('calls.start', { name })}
@@ -151,7 +153,7 @@ export default function ConversationScreen() {
         conversationId={conversationId}
         name={name}
         visible={!!other && videoCalls.theirs && !videoCalls.mine}
-        onTurnOn={() => void setVideoCalls(conversationId, videoCalls, true)}
+        onTurnOn={() => void setVideoCalls(conversationId, videoCalls, true).then(showCallResult)}
       />
 
       <KeyboardView>
@@ -234,7 +236,7 @@ export default function ConversationScreen() {
           if (target) safety.askBlock(target);
         }}
       >
-        <VideoCallsSwitch enabled={videoCalls.mine} onChange={(enabled) => void setVideoCalls(conversationId, videoCalls, enabled)} />
+        <VideoCallsSwitch enabled={videoCalls.mine} onChange={(enabled) => void setVideoCalls(conversationId, videoCalls, enabled).then(showCallResult)} />
       </SafetyMenu>
       {safety.element}
     </SafeAreaView>

@@ -6,6 +6,7 @@ import { useClient } from 'urql';
 import { NoticeDialog } from '@/components/confirm-dialog';
 import { Text } from '@/components/ui/text';
 import { openLegal } from '@/features/legal';
+import { errorMessage, readApiError, type ApiError } from '@/lib/graphql';
 import { AcknowledgeModerationNoticeDocument, MyModerationNoticesDocument } from '@/graphql';
 import { formatDate } from '@/lib/format-date';
 
@@ -22,7 +23,7 @@ export function ModerationNotice() {
   const pathname = usePathname();
   const [notices, setNotices] = useState<Notice[]>([]);
   const [sending, setSending] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<ApiError | null>(null);
   const inFlight = useRef(false);
 
   const load = useCallback(async () => {
@@ -45,11 +46,11 @@ export function ModerationNotice() {
   async function acknowledge() {
     if (!current || sending) return;
     setSending(true);
-    setFailed(false);
+    setFailed(null);
     const { error } = await client.mutation(AcknowledgeModerationNoticeDocument, { input: { id: current.id } }).toPromise();
     setSending(false);
     if (error) {
-      setFailed(true);
+      setFailed(readApiError(error));
       return;
     }
     setNotices((list) => list.filter((n) => n.id !== current.id));
@@ -67,7 +68,7 @@ export function ModerationNotice() {
         { label: t('safety.moderationNotice.guidelines'), onPress: () => openLegal('community-guidelines'), variant: 'link' },
       ]}
     >
-      {failed ? <Text className="text-sm text-destructive">{t('safety.moderationNotice.failed')}</Text> : null}
+      {failed ? <Text className="text-sm text-destructive">{errorMessage(t, 'safety', failed)}</Text> : null}
     </NoticeDialog>
   );
 }

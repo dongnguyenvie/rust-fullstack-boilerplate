@@ -282,9 +282,8 @@ export const en = {
       allow: 'Share location',
       denied: 'Location is turned off for Heart Flint. Turn it on in Settings.',
       unavailable: "We couldn't get your location. Try again.",
-      failed: "We couldn't save your location. Try again.",
     },
-    error: { title: 'Something went wrong' },
+    loadError: 'Could not load profiles.',
     errors: {
       NETWORK: 'No connection. Your swipe was not sent.',
       RATE_LIMITED: "You're swiping very fast. Take a short break.",
@@ -340,7 +339,6 @@ export const en = {
       message: 'Send a message',
       keepSwiping: 'Keep swiping',
       gone: 'This match is no longer available.',
-      failed: "Couldn't load this match. Check your connection.",
     },
     likes: {
       title: 'Likes you',
@@ -371,7 +369,6 @@ export const en = {
       title: 'Unmatch {{name}}?',
       body: "You won't see each other again and your conversation ends. This can't be undone.",
       confirm: 'Unmatch',
-      failed: "Couldn't unmatch. Try again.",
     },
     expiry: {
       soon: 'Expires soon',
@@ -382,7 +379,6 @@ export const en = {
       extend: 'Extend 24 h',
       extended: 'Extended by 24 hours.',
       notAllowed: "This match can't be extended anymore.",
-      failed: "Couldn't extend this match. Try again.",
     },
   },
   chat: {
@@ -609,9 +605,9 @@ export const en = {
         result: {
           connected: 'Spotify connected',
           denied: 'Spotify was not connected: access was not allowed.',
-          failed: 'Could not connect Spotify. Please try again.',
         },
         errors: {
+          SPOTIFY_CONNECT_FAILED: 'Could not connect Spotify. Please try again.',
           SPOTIFY_NOT_CONNECTED: 'Spotify is not connected anymore. Connect it again.',
           SPOTIFY_UNAVAILABLE: 'Spotify is not available right now. Please try again later.',
         },
@@ -840,7 +836,6 @@ export const en = {
       action: 'Restore purchases',
       restored: 'Your subscription was restored.',
       none: 'No purchases to restore were found for this store account.',
-      failed: "We couldn't restore your purchases. Please try again.",
     },
     plans: { FREE: 'Free', PLUS: 'Plus', GOLD: 'Gold', PLATINUM: 'Platinum' },
     stores: { APP_STORE: 'App Store', PLAY_STORE: 'Google Play' },
@@ -952,7 +947,6 @@ export const en = {
       askBody: 'Allow notifications to hear about new matches and messages.',
       turnOn: 'Turn on',
       loadError: 'Could not load your notification settings.',
-      saveFailed: 'Could not save that change. Please try again.',
       email: {
         section: 'Email',
         title: 'Tips, news and offers',
@@ -987,6 +981,7 @@ export const en = {
       another: 'Use another number',
     },
     methods: {
+      loadError: 'Could not load your sign-in methods.',
       title: 'Sign-in methods',
       linked: 'Linked',
       add: 'Add a method',
@@ -1237,7 +1232,6 @@ export const en = {
       body: 'On {{date}} our moderators found that something on your account went against our Community Guidelines. Please read them and keep Heart Flint kind and safe. Further breaks can lead to a suspension or a ban.',
       guidelines: 'Read the Community Guidelines',
       acknowledge: 'I understand',
-      failed: "Couldn't save that. Check your connection and try again.",
     },
   },
 };

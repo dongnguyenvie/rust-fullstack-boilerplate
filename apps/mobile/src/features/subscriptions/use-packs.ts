@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Platform } from 'react-native';
 import { useClient } from 'urql';
 import { sessionStore } from '@/features/session';
+import { internalError, readApiError, type ApiError } from '@/lib/graphql';
 import { reportError, track } from '@/lib/observability';
 import { purchaseStore } from './purchase-store';
 import { ConsumableProductsDocument, MyBalancesDocument } from '@/graphql';
@@ -25,6 +26,7 @@ export function usePacks() {
   const [storeProducts, setStoreProducts] = useState<Product[] | null>(null);
   const [balances, setBalances] = useState<Balances | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [error, setError] = useState<ApiError | null>(null);
 
   const loadBalances = useCallback(async () => {
     const { data } = await client.query(MyBalancesDocument, {}, { requestPolicy: 'network-only' }).toPromise();
@@ -33,8 +35,12 @@ export function usePacks() {
 
   const load = useCallback(async () => {
     setStatus('loading');
-    const [{ data }] = await Promise.all([client.query(ConsumableProductsDocument, {}, { requestPolicy: 'network-only' }).toPromise(), loadBalances()]);
-    if (!data) return setStatus('error');
+    setError(null);
+    const [{ data, error: failure }] = await Promise.all([client.query(ConsumableProductsDocument, {}, { requestPolicy: 'network-only' }).toPromise(), loadBalances()]);
+    if (!data) {
+      setError(readApiError(failure));
+      return setStatus('error');
+    }
     const items = data.consumableProducts.products.map((p) => ({ productId: p.productId, kind: p.kind as ConsumableKind, quantity: p.quantity }));
     setCatalog(items);
     try {
@@ -42,9 +48,11 @@ export function usePacks() {
       const found = await fetchProducts({ skus: items.map((p) => p.productId), type: 'in-app' });
       const products = (found ?? []).filter((p): p is Product => p.type === 'in-app');
       setStoreProducts(products);
+      if (products.length === 0) setError(internalError());
       setStatus(products.length > 0 ? 'ready' : 'error');
     } catch (e) {
       reportError(e, 'subscriptions.packs');
+      setError(internalError());
       setStatus('error');
     }
   }, [client, loadBalances]);
@@ -83,5 +91,5 @@ export function usePacks() {
     }
   }, []);
 
-  return { options, balances, status, reload: load, refreshBalances: loadBalances, buy };
+  return { options, balances, status, error, reload: load, refreshBalances: loadBalances, buy };
 }

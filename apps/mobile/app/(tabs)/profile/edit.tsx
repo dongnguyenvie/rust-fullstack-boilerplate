@@ -115,7 +115,7 @@ export default function EditProfileScreen() {
   const colors = useThemeColors();
   const { t } = useTranslation();
   const router = useRouter();
-  const { profile, loading, retry } = useMyProfile();
+  const { profile, loading, reload } = useMyProfile();
   const grid = usePhotoGrid();
   const { save, saving } = useUpdateProfile();
   const [saved, setSaved] = useState<Form | null>(null);
@@ -126,7 +126,7 @@ export default function EditProfileScreen() {
   const toast = useToast();
 
   // DIS-89: back from the paywall, pick up `canHideAgeDistance`.
-  useFocusEffect(useCallback(() => void retry(), []));
+  useFocusEffect(useCallback(() => void reload(), []));
 
   useEffect(() => {
     if (profile && !form) {

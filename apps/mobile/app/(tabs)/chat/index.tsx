@@ -1,10 +1,10 @@
 import { useFocusEffect, useRouter } from 'expo-router';
-import { MessageCircle, RefreshCw } from 'lucide-react-native';
+import { MessageCircle } from 'lucide-react-native';
 import { useCallback } from 'react';
 import { FlatList, RefreshControl, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Button } from '@/components/ui/button';
+import { InlineError, LoadError } from '@/components/load-error';
 import { Text } from '@/components/ui/text';
 import { ConversationRow, ConversationRowSkeleton, useConversations } from '@/features/chat';
 import { usePalette } from '@/features/profile-card';
@@ -35,13 +35,7 @@ export default function ChatListScreen() {
           ))}
         </View>
       ) : conversations.status === 'error' ? (
-        <View className="flex-1 items-center justify-center gap-3 px-8">
-          <Text className="text-center text-muted-foreground">{t('chat.loadError')}</Text>
-          <Button variant="outline" size="sm" onPress={() => void conversations.refresh()}>
-            <RefreshCw size={16} color={palette.accent} />
-            <Text>{t('common.retry')}</Text>
-          </Button>
-        </View>
+        <LoadError className="flex-1" title={t('chat.loadError')} error={conversations.error} ns="chat" onRetry={() => void conversations.refresh()} />
       ) : (
         <FlatList
           data={conversations.items}
@@ -56,6 +50,16 @@ export default function ChatListScreen() {
           onEndReachedThreshold={0.5}
           refreshControl={<RefreshControl refreshing={conversations.refreshing} onRefresh={() => void conversations.refresh()} tintColor={palette.accent} />}
           contentContainerClassName="grow pb-8"
+          ListHeaderComponent={
+            conversations.refreshError ? (
+              <InlineError error={conversations.refreshError} ns="chat" onRetry={() => void conversations.refresh()} />
+            ) : undefined
+          }
+          ListFooterComponent={
+            conversations.loadMoreError ? (
+              <InlineError error={conversations.loadMoreError} ns="chat" onRetry={() => void conversations.loadMore()} />
+            ) : undefined
+          }
           ListEmptyComponent={
             <View className="flex-1 items-center justify-center gap-3 px-8">
               <MessageCircle size={40} color={palette.accent} />

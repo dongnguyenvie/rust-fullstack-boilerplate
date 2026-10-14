@@ -11,6 +11,7 @@ import { Text } from '@/components/ui/text';
 import type { LocalImage } from '@/lib/image';
 import { SUPER_LIKE } from '@/features/profile-card';
 import type { VerificationPose } from '@/graphql';
+import { LoadError } from '@/components/load-error';
 import { errorMessage } from '@/lib/graphql';
 import { useThemeColors } from '@/lib/theme';
 import { useMyVerification, useVerificationFlow } from './use-verification';
@@ -24,7 +25,7 @@ type Phase = 'idle' | 'camera' | 'review' | 'sending';
 export function VerificationScreen() {
   const colors = useThemeColors();
   const { t } = useTranslation();
-  const { verification, loading, error, refetch } = useMyVerification();
+  const { verification, loading, error, reload } = useMyVerification();
   const flow = useVerificationFlow();
   const [permission, requestPermission] = useCameraPermissions();
   const camera = useRef<CameraView>(null);
@@ -78,7 +79,7 @@ export function VerificationScreen() {
     setRequest(null);
     setShot(null);
     setPhase('idle');
-    refetch();
+    reload();
   }
 
   if (phase === 'camera' && request) {
@@ -136,12 +137,7 @@ export function VerificationScreen() {
           <ActivityIndicator color={colors.primary} />
         </View>
       ) : error || !verification ? (
-        <View className="items-center gap-3 py-10">
-          <Text className="text-center text-muted-foreground">{t('verification.loadError')}</Text>
-          <Button variant="outline" onPress={refetch}>
-            <Text>{t('common.retry')}</Text>
-          </Button>
-        </View>
+        <LoadError title={t('verification.loadError')} error={error} ns="verification" onRetry={reload} />
       ) : verification.badge ? (
         <View className="items-center gap-3 py-8">
           <BadgeCheck size={64} color="#FFFFFF" fill={SUPER_LIKE} />
@@ -153,7 +149,7 @@ export function VerificationScreen() {
           <Clock size={56} color={colors.primary} />
           <Text className="text-2xl font-extrabold">{t('verification.pending.title')}</Text>
           <Text className="text-center text-muted-foreground">{t('verification.pending.body')}</Text>
-          <Button variant="outline" onPress={refetch}>
+          <Button variant="outline" onPress={reload}>
             <Text>{t('verification.refresh')}</Text>
           </Button>
         </View>

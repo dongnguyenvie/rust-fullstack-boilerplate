@@ -17,6 +17,7 @@ import {
   type LikeAction,
   type LikeCard,
 } from '@/features/matches';
+import { InlineError, LoadError } from '@/components/load-error';
 import { GOLD } from '@/features/profile-card';
 import { errorMessage } from '@/lib/graphql';
 import { useThemeColors } from '@/lib/theme';
@@ -54,12 +55,7 @@ export default function LikesYouScreen() {
     );
   } else if (likes.status === 'error' || !data) {
     body = (
-      <View className="flex-1 items-center justify-center gap-3 px-8">
-        <Text className="text-center text-muted-foreground">{t('matches.likes.error')}</Text>
-        <Button variant="outline" onPress={() => void likes.refresh()}>
-          <Text>{t('common.retry')}</Text>
-        </Button>
-      </View>
+      <LoadError className="flex-1" title={t('matches.likes.error')} error={likes.error} ns="matches" onRetry={() => void likes.refresh()} />
     );
   } else if (data.count === 0) {
     body = (
@@ -80,7 +76,15 @@ export default function LikesYouScreen() {
         numColumns={2}
         columnWrapperClassName="justify-between"
         contentContainerClassName="gap-3 p-4"
-        ListHeaderComponent={<Text className="pb-1 text-muted-foreground">{t('matches.likes.countGold', { count: data.count, shown: count })}</Text>}
+        ListHeaderComponent={
+          <View>
+            {likes.refreshError ? <InlineError error={likes.refreshError} ns="matches" onRetry={() => void likes.refresh()} className="px-0" /> : null}
+            <Text className="pb-1 text-muted-foreground">{t('matches.likes.countGold', { count: data.count, shown: count })}</Text>
+          </View>
+        }
+        ListFooterComponent={
+          likes.loadMoreError ? <InlineError error={likes.loadMoreError} ns="matches" onRetry={() => void likes.loadMore()} className="px-0" /> : undefined
+        }
         renderItem={({ item }) => <LikerTile card={item} onPress={() => setOpened(item)} />}
         onEndReached={() => void likes.loadMore()}
         onEndReachedThreshold={0.5}
@@ -97,6 +101,7 @@ export default function LikesYouScreen() {
         contentContainerClassName="gap-3 p-4"
         ListHeaderComponent={
           <View className="items-center gap-3 pb-2">
+            {likes.refreshError ? <InlineError error={likes.refreshError} ns="matches" onRetry={() => void likes.refresh()} /> : null}
             <Text className="text-center text-xl font-extrabold">{t('matches.likes.countFree', { count: data.count, shown: count })}</Text>
             <Text className="text-center text-muted-foreground">{t('matches.likes.upsellBody')}</Text>
             <Button className="w-full bg-gold" onPress={() => setUpsell(true)}>

@@ -1,12 +1,15 @@
-import { BellOff, RefreshCw } from 'lucide-react-native';
+import { BellOff } from 'lucide-react-native';
+import { useState } from 'react';
 import { ActivityIndicator, Linking, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { LoadError } from '@/components/load-error';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Switch } from '@/components/ui/switch';
 import { Text } from '@/components/ui/text';
 import { useMarketingEmailOptIn, useNotificationPreferences, usePushPermission, type PreferenceKey } from '@/features/notifications';
 import { SettingsSection } from '@/features/settings';
+import { errorMessage, type ApiError, type Result } from '@/lib/graphql';
 import { useThemeColors } from '@/lib/theme';
 
 const KEYS: PreferenceKey[] = ['newMatch', 'newMessage', 'superLike', 'accountUpdates'];
@@ -15,9 +18,15 @@ const KEYS: PreferenceKey[] = ['newMatch', 'newMessage', 'superLike', 'accountUp
 export default function NotificationSettingsScreen() {
   const colors = useThemeColors();
   const { t } = useTranslation();
-  const { preferences, loading, loadError, failed, toggle, reload } = useNotificationPreferences();
+  const { preferences, loading, loadError, toggle, reload } = useNotificationPreferences();
   const { permission, request } = usePushPermission();
   const marketing = useMarketingEmailOptIn();
+  const [saveError, setSaveError] = useState<ApiError | null>(null);
+  const save = async (work: Promise<Result>) => {
+    setSaveError(null);
+    const result = await work;
+    if (!result.ok) setSaveError(result.error);
+  };
 
   return (
     <ScrollView contentInsetAdjustmentBehavior="automatic" className="bg-background" contentContainerClassName="gap-6 p-5 pb-12">
@@ -39,13 +48,7 @@ export default function NotificationSettingsScreen() {
       {loading ? (
         <ActivityIndicator color={colors.primary} />
       ) : loadError ? (
-        <View className="items-center gap-3">
-          <Text className="text-center text-muted-foreground">{t('notifications.settings.loadError')}</Text>
-          <Button variant="outline" size="sm" onPress={reload}>
-            <RefreshCw size={16} color={colors.primary} />
-            <Text>{t('common.retry')}</Text>
-          </Button>
-        </View>
+        <LoadError title={t('notifications.settings.loadError')} error={loadError} ns="notifications" onRetry={reload} />
       ) : (
         <SettingsSection title={t('notifications.settings.section')}>
           {KEYS.map((key, index) => (
@@ -58,7 +61,7 @@ export default function NotificationSettingsScreen() {
                 </View>
                 <Switch
                   checked={preferences[key]}
-                  onCheckedChange={(value) => void toggle(key, value)}
+                  onCheckedChange={(value) => void save(toggle(key, value))}
                   aria-label={t(`notifications.settings.types.${key}.title`)}
                 />
               </View>
@@ -67,7 +70,6 @@ export default function NotificationSettingsScreen() {
         </SettingsSection>
       )}
 
-      {failed ? <Text className="text-center text-sm text-pass">{t('notifications.settings.saveFailed')}</Text> : null}
       <Text className="px-1 text-xs text-muted-foreground">{t('notifications.settings.hint')}</Text>
 
       <SettingsSection title={t('notifications.settings.email.section')}>
@@ -79,12 +81,12 @@ export default function NotificationSettingsScreen() {
           <Switch
             checked={marketing.optIn}
             disabled={!marketing.ready}
-            onCheckedChange={(value) => void marketing.toggle(value)}
+            onCheckedChange={(value) => void save(marketing.toggle(value))}
             aria-label={t('notifications.settings.email.title')}
           />
         </View>
       </SettingsSection>
-      {marketing.failed ? <Text className="text-center text-sm text-pass">{t('notifications.settings.saveFailed')}</Text> : null}
+      {saveError ? <Text className="text-center text-sm text-pass">{errorMessage(t, 'notifications', saveError)}</Text> : null}
     </ScrollView>
   );
 }

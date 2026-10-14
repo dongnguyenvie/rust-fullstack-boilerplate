@@ -7,6 +7,7 @@ import Animated, { useAnimatedReaction, useAnimatedStyle, useSharedValue, withSp
 import { scheduleOnRN } from 'react-native-worklets';
 import { Text } from '@/components/ui/text';
 import type { PhotoFieldsFragment } from '@/graphql';
+import type { ApiError } from '@/lib/graphql';
 import { EmptyTile, PhotoTile, photoErrorMessage, UploadTile, usePhotoPicker, type PhotoGridState } from '@/features/photos';
 
 const COLUMNS = 3;
@@ -132,6 +133,7 @@ export function SortablePhotoGrid({ grid }: { grid: PhotoGridState }) {
   const { t } = useTranslation();
   const choose = usePhotoPicker(grid);
   const [width, setWidth] = useState(0);
+  const [error, setError] = useState<ApiError | null>(null);
   const serverIds = grid.photos.map((p) => p.id);
   const serverKey = serverIds.join(',');
   const [order, setOrder] = useState<string[]>(serverIds);
@@ -155,8 +157,9 @@ export function SortablePhotoGrid({ grid }: { grid: PhotoGridState }) {
       const ids = Object.keys(next).sort((a, b) => next[a]! - next[b]!);
       if (ids.join(',') === order.join(',')) return;
       setOrder(ids);
-      void grid.reorder(ids).then((ok) => {
-        if (ok) return;
+      void grid.reorder(ids).then((result) => {
+        setError(result.ok ? null : result.error);
+        if (result.ok) return;
         // Refused or offline: the server order did not change, so put the tiles back.
         setOrder(serverIds);
         positions.value = toPositions(serverIds);
@@ -168,10 +171,11 @@ export function SortablePhotoGrid({ grid }: { grid: PhotoGridState }) {
   function remove(photo: PhotoFieldsFragment) {
     // PRO-23: the API refuses it too; checking here avoids a round trip.
     if (photo.moderationStatus !== 'REJECTED' && grid.usableCount <= PHOTO_LIMITS.min) {
-      grid.setErrorCode('PHOTOS_MIN');
+      setError({ code: 'PHOTOS_MIN' });
       return;
     }
-    void grid.remove(photo.id);
+    setError(null);
+    void grid.remove(photo.id).then((result) => setError(result.ok ? null : result.error));
   }
 
   const staticStyle = (index: number) => {
@@ -212,7 +216,7 @@ export function SortablePhotoGrid({ grid }: { grid: PhotoGridState }) {
         ) : null}
       </View>
       <Text className="text-sm text-muted-foreground">{t('profile.edit.photosHint')}</Text>
-      {grid.errorCode ? <Text className="text-pass">{photoErrorMessage(t, grid.errorCode)}</Text> : null}
+      {error ? <Text className="text-pass">{photoErrorMessage(t, error)}</Text> : null}
     </View>
   );
 }

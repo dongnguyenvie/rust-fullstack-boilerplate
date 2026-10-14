@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { AuthProvider } from '@repo/core';
 import { useDialog } from '@/components/confirm-dialog';
+import { LoadError } from '@/components/load-error';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Text } from '@/components/ui/text';
@@ -19,7 +20,7 @@ export default function SignInMethodsScreen() {
   const colors = useThemeColors();
   const { t } = useTranslation();
   const router = useRouter();
-  const { identities, loading } = useSettingsMe();
+  const { identities, loading, error: loadError, reload } = useSettingsMe();
   const { linkGoogle, linkApple, linkFacebook, unlink, pending } = useIdentities();
   const [apple, setApple] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -48,6 +49,7 @@ export default function SignInMethodsScreen() {
   }
 
   if (loading) return <ActivityIndicator className="mt-10" color={colors.primary} />;
+  if (loadError) return <LoadError className="flex-1 bg-background" title={t('settings.methods.loadError')} error={loadError} ns={['settings', 'auth']} onRetry={reload} />;
 
   return (
     <ScrollView contentInsetAdjustmentBehavior="automatic" className="bg-background" contentContainerClassName="gap-6 p-5">

@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import { useState } from 'react';
 import { Plus, RotateCw, X } from 'lucide-react-native';
 import { ActivityIndicator, Linking, Pressable, View } from 'react-native';
 import type { TFunction } from 'i18next';
@@ -8,7 +9,7 @@ import { useToast } from '@/components/toast';
 import { useDialog } from '@/components/confirm-dialog';
 import { Text } from '@/components/ui/text';
 import type { PhotoFieldsFragment } from '@/graphql';
-import { errorMessage } from '@/lib/graphql';
+import { errorMessage, type ApiError } from '@/lib/graphql';
 import { cn } from '@/lib/utils';
 import { pickPhotos, type PhotoSource } from './prepare';
 import type { PhotoGridState, PhotoUpload } from './use-photo-grid';
@@ -19,9 +20,9 @@ const TILE = 'overflow-hidden rounded-md';
 /** Size of a tile in the wrapping grid; the profile's sortable grid passes its own. */
 const GRID_TILE = 'aspect-[2/3] w-[31.5%]';
 
-/** Message for an upload or reorder failure code (`photos.errors.<CODE>`, then the shared `errors.*`). */
-export function photoErrorMessage(t: TFunction, code: string) {
-  return errorMessage(t, 'photos', { code });
+/** Message for an upload, delete or reorder failure (`photos.errors.<CODE>`, then the shared `errors.*`). */
+export function photoErrorMessage(t: TFunction, error: ApiError) {
+  return errorMessage(t, 'photos', error);
 }
 
 function RemoveButton({ onPress, label }: { onPress: () => void; label: string }) {
@@ -103,7 +104,7 @@ export function UploadTile({
           <RotateCw size={22} color="#FFFFFF" />
           <Text className="text-center text-xs font-semibold text-white">{t('common.retry')}</Text>
           <Text className="text-center text-[10px] text-white/80" numberOfLines={3}>
-            {photoErrorMessage(t, upload.errorCode ?? 'UNKNOWN')}
+            {upload.error ? photoErrorMessage(t, upload.error) : t('errors.unknown')}
           </Text>
         </Pressable>
       ) : (
@@ -173,6 +174,7 @@ export function usePhotoPicker(grid: PhotoGridState) {
 export function PhotoGrid({ grid }: { grid: PhotoGridState }) {
   const { t } = useTranslation();
   const choose = usePhotoPicker(grid);
+  const [error, setError] = useState<ApiError | null>(null);
   const emptyCount = Math.max(0, PHOTO_LIMITS.max - grid.photos.length - grid.uploads.length);
 
   return (
@@ -184,7 +186,9 @@ export function PhotoGrid({ grid }: { grid: PhotoGridState }) {
             photo={photo}
             main={index === 0}
             removing={grid.removing === photo.id}
-            onRemove={() => void grid.remove(photo.id)}
+            onRemove={() =>
+              void grid.remove(photo.id).then((result) => setError(result.ok ? null : result.error))
+            }
           />
         ))}
         {grid.uploads.map((upload) => (
@@ -194,7 +198,7 @@ export function PhotoGrid({ grid }: { grid: PhotoGridState }) {
           <EmptyTile key={`empty-${i}`} onPress={grid.loading ? undefined : choose} />
         ))}
       </View>
-      {grid.errorCode ? <Text className="text-pass">{photoErrorMessage(t, grid.errorCode)}</Text> : null}
+      {error ? <Text className="text-pass">{photoErrorMessage(t, error)}</Text> : null}
     </View>
   );
 }

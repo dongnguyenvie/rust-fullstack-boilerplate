@@ -11,13 +11,14 @@ import { ChoiceRow, GENDERS } from '@/features/onboarding';
 import { RangeSlider, useDiscoverySettings } from '@/features/profile';
 import { errorMessage } from '@/lib/graphql';
 import { useThemeColors } from '@/lib/theme';
+import { LoadError } from '@/components/load-error';
 
 
 /** PRO-50..56: every committed change is saved at once and applies to the next deck request. */
 export default function DiscoverySettingsScreen() {
   const colors = useThemeColors();
   const { t } = useTranslation();
-  const { settings, loading, error, retry, save } = useDiscoverySettings();
+  const { settings, loading, error, reload, save } = useDiscoverySettings();
   const [distance, setDistance] = useState<number>(DISCOVERY_LIMITS.maxDistanceDefaultKm);
   const [ages, setAges] = useState<number[]>([DISCOVERY_LIMITS.ageMin, DISCOVERY_LIMITS.ageMax]);
   const [genders, setGenders] = useState<Gender[]>([]);
@@ -41,12 +42,7 @@ export default function DiscoverySettingsScreen() {
   }
   if (error || !settings) {
     return (
-      <View className="flex-1 items-center justify-center gap-3 bg-background p-6">
-        <Text className="text-center text-muted-foreground">{t('profile.loadError')}</Text>
-        <Button variant="outline" onPress={retry}>
-          <Text>{t('common.retry')}</Text>
-        </Button>
-      </View>
+      <LoadError className="flex-1 bg-background" title={t('profile.loadError')} error={error} ns="profile" onRetry={reload} />
     );
   }
 

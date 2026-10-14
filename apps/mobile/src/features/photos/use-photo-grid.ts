@@ -2,7 +2,7 @@ import { randomUUID } from 'expo-crypto';
 import { useCallback, useRef, useState } from 'react';
 import { useClient, useQuery } from 'urql';
 import { PHOTO_LIMITS } from '@repo/core';
-import { fail, ok, readApiError, type Result } from '@/lib/graphql';
+import { fail, internalError, ok, readApiError, type ApiError, type Result } from '@/lib/graphql';
 import { IMAGE_CONTENT_TYPE, type LocalImage } from '@/lib/image';
 import { reportError } from '@/lib/observability';
 import { putMedia } from '@/lib/upload';
@@ -23,8 +23,8 @@ export type PhotoUpload = {
   status: 'uploading' | 'failed';
   /** 0–1 of the PUT. */
   progress: number;
-  /** API or local error code (`photos.errors.<code>`) while `failed`. */
-  errorCode: string | null;
+  /** API or local error (`photos.errors.<code>`) while `failed`. */
+  error: ApiError | null;
   /** Set once the bytes are stored, so a retry only repeats `confirmPhotoUpload`. */
   uploaded: { uploadId: string; width: number; height: number } | null;
 };
@@ -40,7 +40,6 @@ export function usePhotoGrid() {
   const [{ data, fetching }] = useQuery({ query: MyPhotosDocument, requestPolicy: 'cache-and-network' });
   const [uploads, setUploads] = useState<PhotoUpload[]>([]);
   const [removing, setRemoving] = useState<string | null>(null);
-  const [errorCode, setErrorCode] = useState<string | null>(null);
   /** Settles when the last queued upload is done confirming (or failed). */
   const confirmTurn = useRef<Promise<void>>(Promise.resolve());
 
@@ -58,7 +57,7 @@ export function usePhotoGrid() {
   const run = useCallback(
     async (upload: PhotoUpload) => {
       const { key } = upload;
-      patch(key, { status: 'uploading', progress: upload.uploaded ? 1 : 0, errorCode: null });
+      patch(key, { status: 'uploading', progress: upload.uploaded ? 1 : 0, error: null });
       // Reserve the confirm turn now, before any await, so it follows the queue order.
       const previous = confirmTurn.current;
       let release = () => {};
@@ -86,12 +85,12 @@ export function usePhotoGrid() {
       };
       try {
         const result = await send();
-        if (!result.ok) return patch(key, { status: 'failed', errorCode: result.error.code });
+        if (!result.ok) return patch(key, { status: 'failed', error: result.error });
         await reload();
         setUploads((list) => list.filter((u) => u.key !== key));
       } catch (error) {
         reportError(error, 'photos.upload');
-        patch(key, { status: 'failed', errorCode: 'UNKNOWN' });
+        patch(key, { status: 'failed', error: internalError() });
       } finally {
         // A failure before the turn still waits for it, so a later upload never jumps ahead.
         void previous.then(release);
@@ -108,7 +107,7 @@ export function usePhotoGrid() {
         original,
         status: 'uploading',
         progress: 0,
-        errorCode: null,
+        error: null,
         uploaded: null,
       }));
       if (queued.length === 0) return;
@@ -124,25 +123,22 @@ export function usePhotoGrid() {
 
   /** Deletes a server photo; `PHOTO_LIMITS.min` applies only after onboarding (PRO-23). */
   const remove = useCallback(
-    async (photoId: string) => {
+    async (photoId: string): Promise<Result> => {
       setRemoving(photoId);
-      setErrorCode(null);
       const result = await client.mutation(DeletePhotoDocument, { input: { id: photoId } }).toPromise();
-      if (result.error) setErrorCode(readApiError(result.error).code);
       await reload();
       setRemoving(null);
+      return result.error ? fail(readApiError(result.error)) : ok();
     },
     [client, reload],
   );
 
   /** PRO-22: the complete ordered list of the member's photo ids; position 0 becomes the main photo. */
   const reorder = useCallback(
-    async (photoIds: string[]) => {
-      setErrorCode(null);
+    async (photoIds: string[]): Promise<Result> => {
       const result = await client.mutation(ReorderPhotosDocument, { input: { photoIds } }).toPromise();
-      if (result.error) setErrorCode(readApiError(result.error).code);
       await reload();
-      return !result.error;
+      return result.error ? fail(readApiError(result.error)) : ok();
     },
     [client, reload],
   );
@@ -155,13 +151,11 @@ export function usePhotoGrid() {
     freeSlots,
     uploading: uploads.some((u) => u.status === 'uploading'),
     removing,
-    errorCode,
     add,
     retry,
     discard,
     remove,
     reorder,
-    setErrorCode,
   };
 }
 

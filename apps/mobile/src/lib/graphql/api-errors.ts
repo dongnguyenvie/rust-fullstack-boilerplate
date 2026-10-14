@@ -15,6 +15,11 @@ export type ApiError = {
   [extra: string]: unknown;
 };
 
+/** A failure no code describes: an unexpected exception, or a result with neither data nor error. */
+export function internalError(): ApiError {
+  return { code: 'INTERNAL' };
+}
+
 /** Outcome of a mutation hook (ENG-98). */
 export type Result<T = void, E = ApiError> = { ok: true; value: T } | { ok: false; error: E };
 
@@ -38,16 +43,17 @@ function originalError(extensions: ErrorExtensions): ({ code: string } & Record<
 
 /**
  * Code and extras of the first API error. Network failures map to `NETWORK`; a missing error
- * (no data and no error) and an error without a domain code map to `UNKNOWN`.
+ * (no data and no error) and an error without a domain code map to `INTERNAL` (ENG-360), which
+ * has no copy of its own and reads as `errors.unknown`.
  */
 export function readApiError<E extends ApiError = ApiError>(error: CombinedError | undefined | null): E {
-  if (!error) return { code: 'UNKNOWN' } as E;
+  if (!error) return internalError() as E;
   if (error.networkError) return { code: 'NETWORK' } as E;
   const extensions = error.graphQLErrors[0]?.extensions;
   const original = originalError(extensions);
   if (original) return original as E;
   // The generic rate-limit guard sends no domain code, only the HTTP class.
-  return { code: extensions?.code === 'TOO_MANY_REQUESTS' ? 'RATE_LIMITED' : 'UNKNOWN' } as E;
+  return { code: extensions?.code === 'TOO_MANY_REQUESTS' ? 'RATE_LIMITED' : 'INTERNAL' } as E;
 }
 
 /** Codes any request can answer with that the app handles globally (APP-26, ACC-27). */

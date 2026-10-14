@@ -9,6 +9,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { openLegal } from '@/features/auth';
+import { LoadError } from '@/components/load-error';
+import { errorMessage } from '@/lib/graphql';
 import { track } from '@/lib/observability';
 import { useThemeColors } from '@/lib/theme';
 import { purchaseStore, usePurchaseState } from './purchase-store';
@@ -57,7 +59,7 @@ export function PaywallScreen() {
   const params = useLocalSearchParams<{ entry?: string; tier?: string }>();
   const entry = (params.entry ?? 'settings') as PaywallEntry;
   const [tier, setTier] = useState<PaidTier>(params.tier === 'PLATINUM' ? 'PLATINUM' : params.tier === 'GOLD' ? 'GOLD' : 'PLUS');
-  const { options, status, reload, buy } = usePaywall();
+  const { options, status, error, reload, buy } = usePaywall();
   const purchase = usePurchaseState();
   const { restore, restoring } = useMySubscription();
   const [selected, setSelected] = useState<string | null>(null);
@@ -79,8 +81,9 @@ export function PaywallScreen() {
 
   async function onRestore() {
     const result = await restore();
-    if (result === 'restored') return router.back();
-    setRestoreNote(t(`subscriptions.restore.${result}`));
+    if (!result.ok) return setRestoreNote(errorMessage(t, 'subscriptions', result.error));
+    if (result.value === 'restored') return router.back();
+    setRestoreNote(t(`subscriptions.restore.${result.value}`));
   }
 
   return (
@@ -111,12 +114,7 @@ export function PaywallScreen() {
 
         {status === 'loading' ? <ActivityIndicator color={colors.primary} /> : null}
         {status === 'error' ? (
-          <View className="items-center gap-2">
-            <Text className="text-center text-muted-foreground">{t('subscriptions.pricesUnavailable')}</Text>
-            <Button variant="outline" onPress={() => void reload()}>
-              <Text>{t('common.retry')}</Text>
-            </Button>
-          </View>
+          <LoadError title={t('subscriptions.pricesUnavailable')} error={error} ns="subscriptions" onRetry={() => void reload()} />
         ) : null}
         <View className="gap-3">
           {shown.map((o) => {

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useClient, useMutation, useQuery } from 'urql';
 import { getClientInfo, sessionStore, useSession } from '@/features/session';
-import { AnalyticsEvent, track } from '@/lib/observability';
+import { AnalyticsEvent, reportError, track } from '@/lib/observability';
 import {
   AcceptConsentDocument,
   PhoneCountriesDocument,
@@ -158,8 +158,9 @@ export function useSocialSignIn() {
     try {
       const result = await flow();
       if (result && !result.ok && !openRestore(result.error)) setError(errorMessage(t, 'auth', result.error));
-    } catch {
-      setError(t('auth.errors.SOCIAL_FAILED'));
+    } catch (e) {
+      reportError(e, `auth.social.${provider}`);
+      setError(errorMessage(t, 'auth', { code: 'SOCIAL_FAILED' }));
     } finally {
       setPending(null);
     }

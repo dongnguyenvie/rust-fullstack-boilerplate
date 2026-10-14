@@ -1,8 +1,8 @@
 import { AuthProvider, type Locale } from '@repo/core';
 import { useEffect, useState } from 'react';
 import { Linking } from 'react-native';
-import { useClient, useQuery, type Client, type CombinedError } from 'urql';
-import { fail, ok, readApiError, type ApiError, type Result } from '@/lib/graphql';
+import { useClient, useQuery, type Client } from 'urql';
+import { fail, ok, readApiError, type Result } from '@/lib/graphql';
 import { getAppleCredential } from '@/features/auth/apple';
 import { getFacebookCredential } from '@/features/auth/facebook';
 import { getGoogleIdToken } from '@/features/auth/google';
@@ -29,7 +29,6 @@ import {
   UpdateLocaleDocument,
 } from '@/graphql';
 
-const toError = (error: CombinedError | undefined) => readApiError<ApiError>(error);
 
 /** After a change to a sign-in method: the email on `me` and the identity list. */
 const reloadAccount = (client: Client) =>
@@ -48,7 +47,7 @@ export function useSettingsMe() {
     identities: data?.myIdentities.identities ?? [],
     phone: data?.myIdentities.identities.find((i) => i.provider === AuthProvider.PHONE)?.phone ?? null,
     loading: (fetching && !data) || (meFetching && !me),
-    error: data && me ? null : failed ? toError(failed) : null,
+    error: data && me ? null : failed ? readApiError(failed) : null,
     reload: () => {
       refetchMe({ requestPolicy: 'network-only' });
       refetch({ requestPolicy: 'network-only' });
@@ -85,13 +84,13 @@ export function useEmailChange() {
       const { data, error } = await client
         .mutation(RequestEmailChangeDocument, { input: { newEmail, locale: locale === 'vi' ? 'VI' : 'EN' } })
         .toPromise();
-      return data ? ok({ resendAvailableAt: data.requestEmailChange.request.resendAvailableAt }) : fail(toError(error));
+      return data ? ok({ resendAvailableAt: data.requestEmailChange.request.resendAvailableAt }) : fail(readApiError(error));
     });
 
   const confirm = (code: string): Promise<Result> =>
     busy(async () => {
       const { data, error } = await client.mutation(ConfirmEmailChangeDocument, { input: { code } }).toPromise();
-      if (!data) return fail(toError(error));
+      if (!data) return fail(readApiError(error));
       await reloadAccount(client);
       return ok();
     });
@@ -118,13 +117,13 @@ export function usePhoneChange() {
       const { data, error } = await client
         .mutation(RequestPhoneChangeDocument, { input: { newPhone, country, locale: locale === 'vi' ? 'VI' : 'EN' } })
         .toPromise();
-      return data ? ok({ resendAvailableAt: data.requestPhoneChange.request.resendAvailableAt }) : fail(toError(error));
+      return data ? ok({ resendAvailableAt: data.requestPhoneChange.request.resendAvailableAt }) : fail(readApiError(error));
     });
 
   const confirm = (code: string): Promise<Result> =>
     busy(async () => {
       const { data, error } = await client.mutation(ConfirmPhoneChangeDocument, { input: { code } }).toPromise();
-      if (!data) return fail(toError(error));
+      if (!data) return fail(readApiError(error));
       await reloadAccount(client);
       return ok();
     });
@@ -144,7 +143,8 @@ export function useIdentities() {
       const result = await work();
       if (result?.ok) await reload();
       return result;
-    } catch {
+    } catch (e) {
+      reportError(e, 'settings.identities');
       return fail({ code: 'SOCIAL_FAILED' });
     } finally {
       setPending(null);
@@ -156,7 +156,7 @@ export function useIdentities() {
       const idToken = await getGoogleIdToken();
       if (!idToken) return null;
       const { data, error } = await client.mutation(LinkGoogleIdentityDocument, { input: { idToken } }).toPromise();
-      return data ? ok() : fail(toError(error));
+      return data ? ok() : fail(readApiError(error));
     });
 
   const linkFacebook = () =>
@@ -166,7 +166,7 @@ export function useIdentities() {
       const { data, error } = await client
         .mutation(LinkFacebookIdentityDocument, { input: { token: credential.token, kind: credential.kind, nonce: credential.nonce } })
         .toPromise();
-      return data ? ok() : fail(toError(error));
+      return data ? ok() : fail(readApiError(error));
     });
 
   const linkApple = () =>
@@ -178,13 +178,13 @@ export function useIdentities() {
           input: { identityToken: credential.idToken, rawNonce: credential.rawNonce, authorizationCode: credential.authorizationCode },
         })
         .toPromise();
-      return data ? ok() : fail(toError(error));
+      return data ? ok() : fail(readApiError(error));
     });
 
   const unlink = (id: string) =>
     run(id, async () => {
       const { data, error } = await client.mutation(UnlinkIdentityDocument, { input: { id } }).toPromise();
-      return data?.unlinkIdentity ? ok() : fail(toError(error));
+      return data?.unlinkIdentity ? ok() : fail(readApiError(error));
     });
 
   return { linkGoogle, linkApple, linkFacebook, unlink, pending };
@@ -199,7 +199,7 @@ export function useSignOutEverywhere() {
     try {
       const { error } = await client.mutation(SignOutEverywhereDocument, {}).toPromise();
       // Without the network the other devices stay signed in, so keep this one too and say so.
-      if (error?.networkError) return fail(toError(error));
+      if (error?.networkError) return fail(readApiError(error));
       await sessionStore.clear();
       return ok();
     } finally {
@@ -218,7 +218,7 @@ export function useDeleteAccount() {
     try {
       const trimmed = reason.trim();
       const { data, error } = await client.mutation(DeleteAccountDocument, { input: trimmed ? { reason: trimmed } : {} }).toPromise();
-      if (!data) return fail(toError(error));
+      if (!data) return fail(readApiError(error));
       resetAnalytics();
       await sessionStore.clear();
       return ok();
@@ -244,14 +244,11 @@ export function useDataExport() {
     return () => clearInterval(timer);
   }, [pending, refetch]);
   const [busy, setBusy] = useState(false);
-  const [actionError, setActionError] = useState<ApiError | null>(null);
 
-  async function run(work: () => Promise<ApiError | null>) {
+  async function run(work: () => Promise<Result>): Promise<Result> {
     setBusy(true);
-    setActionError(null);
     try {
-      const failure = await work();
-      if (failure) setActionError(failure);
+      return await work();
     } finally {
       setBusy(false);
     }
@@ -260,9 +257,9 @@ export function useDataExport() {
   const request = () =>
     run(async () => {
       const result = await client.mutation(RequestDataExportDocument, {}).toPromise();
-      if (!result.data) return toError(result.error);
+      if (!result.data) return fail(readApiError(result.error));
       refetch({ requestPolicy: 'network-only' });
-      return null;
+      return ok();
     });
 
   /** ACC-143: a 5-minute storage URL, opened in the browser. */
@@ -271,17 +268,16 @@ export function useDataExport() {
       const result = await client.mutation(DownloadDataExportDocument, { input: { id } }).toPromise();
       if (!result.data) {
         refetch({ requestPolicy: 'network-only' });
-        return toError(result.error);
+        return fail(readApiError(result.error));
       }
       await Linking.openURL(result.data.downloadDataExport.url);
-      return null;
+      return ok();
     });
 
   return {
     latest: data?.myDataExport.dataExport ?? null,
     loading: fetching && !data,
-    loadError: data ? null : error ? toError(error) : null,
-    actionError,
+    loadError: data ? null : error ? readApiError(error) : null,
     busy,
     request,
     download,

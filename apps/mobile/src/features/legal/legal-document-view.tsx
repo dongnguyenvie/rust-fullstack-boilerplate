@@ -8,6 +8,8 @@ import { LEGAL_TYPE, type LegalDocument } from './documents';
 import { formatDate } from '@/lib/format-date';
 import { LegalDocumentDocument } from '@/graphql';
 import { Markdown } from './markdown';
+import { LoadError } from '@/components/load-error';
+import { readApiError } from '@/lib/graphql';
 
 /** APP-9, APP-13: the API's document in the app language (English fallback), with its version and date. */
 export function LegalDocumentView({ document }: { document: LegalDocument }) {
@@ -28,12 +30,7 @@ export function LegalDocumentView({ document }: { document: LegalDocument }) {
   }
   if (!data && error) {
     return (
-      <View className="flex-1 items-center justify-center gap-4 bg-background px-8">
-        <Text className="text-center text-muted-foreground">{t('legal.error')}</Text>
-        <Button variant="outline" onPress={() => refetch({ requestPolicy: 'network-only' })}>
-          <Text>{t('common.retry')}</Text>
-        </Button>
-      </View>
+      <LoadError className="flex-1 bg-background" title={t('legal.error')} error={readApiError(error)} ns="legal" onRetry={() => refetch({ requestPolicy: 'network-only' })} />
     );
   }
   if (!doc) {

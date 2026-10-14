@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { LoadError } from '@/components/load-error';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { GradientFill } from '@/components/ui/gradient';
@@ -22,7 +23,7 @@ export function StoreScreen() {
   const colors = useThemeColors();
   const params = useLocalSearchParams<{ kind?: string }>();
   const [kind, setKind] = useState<ConsumableKind>(params.kind === ConsumableKind.BOOSTS ? ConsumableKind.BOOSTS : ConsumableKind.SUPER_LIKES);
-  const { options, balances, status, reload, refreshBalances, buy } = usePacks();
+  const { options, balances, status, error, reload, refreshBalances, buy } = usePacks();
   const purchase = usePurchaseState();
   const busy = purchase.status === 'purchasing' || purchase.status === 'verifying';
 
@@ -92,12 +93,7 @@ export function StoreScreen() {
 
         {status === 'loading' ? <ActivityIndicator color={colors.primary} /> : null}
         {status === 'error' ? (
-          <View className="items-center gap-2">
-            <Text className="text-center text-muted-foreground">{t('subscriptions.pricesUnavailable')}</Text>
-            <Button variant="outline" onPress={() => void reload()}>
-              <Text>{t('common.retry')}</Text>
-            </Button>
-          </View>
+          <LoadError title={t('subscriptions.pricesUnavailable')} error={error} ns="subscriptions" onRetry={() => void reload()} />
         ) : null}
         <View className="gap-3">
           {shown.map((o) => (

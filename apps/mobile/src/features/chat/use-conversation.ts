@@ -3,7 +3,7 @@ import { useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { CombinedError, useClient, useQuery } from 'urql';
-import { fail, ok, readApiError, useSubscriptionEvent } from '@/lib/graphql';
+import { fail, fireAndForget, ok, readApiError, useSubscriptionEvent } from '@/lib/graphql';
 import { IMAGE_CONTENT_TYPE, type LocalImage } from '@/lib/image';
 import { putMedia } from '@/lib/upload';
 import {
@@ -322,7 +322,7 @@ export function useConversation(conversationId: string, onError: (code: string) 
   const sendTyping = useCallback(
     (isTyping: boolean) => {
       if (closed) return;
-      void client.mutation(SetTypingDocument, { input: { conversationId, isTyping } }).toPromise();
+      fireAndForget(client.mutation(SetTypingDocument, { input: { conversationId, isTyping } }).toPromise(), 'typing indicator: the next keystroke sends it again');
     },
     [client, conversationId, closed],
   );

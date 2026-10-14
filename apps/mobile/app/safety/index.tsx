@@ -1,5 +1,4 @@
 import { useRouter } from 'expo-router';
-import { RefreshCw } from 'lucide-react-native';
 import { useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -11,11 +10,13 @@ import { Avatar } from '@/components/ui/avatar';
 import { useToast } from '@/components/toast';
 import { openLegal } from '@/features/legal';
 import { ReportableContactsDocument } from '@/graphql';
+import { readApiError } from '@/lib/graphql';
 import { useSafetyFlow } from '@/features/safety';
 import { SettingsRow, SettingsSection } from '@/features/settings';
 import { routes } from '@/lib/routes';
 import { useThemeColors } from '@/lib/theme';
 import { formatDate } from '@/lib/format-date';
+import { LoadError } from '@/components/load-error';
 
 
 /** Safety center (Profile → Settings): report someone I unmatched (SAF-13) and the Community Guidelines. */
@@ -41,13 +42,7 @@ export default function SafetyCenterScreen() {
   if (!contacts.data && contacts.fetching) list = <ActivityIndicator className="py-6" color={colors.primary} />;
   else if (!contacts.data) {
     list = (
-      <View className="items-center gap-3 py-6">
-        <Text className="text-center text-muted-foreground">{t('safety.center.error')}</Text>
-        <Button variant="outline" size="sm" onPress={() => refetch({ requestPolicy: 'network-only' })}>
-          <RefreshCw size={16} color={colors.primary} />
-          <Text>{t('common.retry')}</Text>
-        </Button>
-      </View>
+      <LoadError title={t('safety.center.error')} error={contacts.error && readApiError(contacts.error)} ns="safety" onRetry={() => refetch({ requestPolicy: 'network-only' })} />
     );
   } else if (rows.length === 0) list = <Text className="py-4 text-muted-foreground">{t('safety.center.empty')}</Text>;
   else {

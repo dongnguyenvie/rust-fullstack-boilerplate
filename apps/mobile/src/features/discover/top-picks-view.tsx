@@ -1,6 +1,6 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Image } from 'expo-image';
-import { Crown, Lock, PauseCircle, Sparkles, User, WifiOff } from 'lucide-react-native';
+import { Crown, Lock, PauseCircle, Sparkles, User } from 'lucide-react-native';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -19,6 +19,7 @@ import { formatCountdown, useCountdown } from './use-countdown';
 import type { Direction } from './use-deck';
 import type { DeckCard } from './types';
 import { useTopPicks, type TopPicks } from './use-top-picks';
+import { LoadError } from '@/components/load-error';
 import { routes } from '@/lib/routes';
 import { useThemeColors } from '@/lib/theme';
 
@@ -76,13 +77,7 @@ export function TopPicksView() {
   let body;
   if (picks.status === 'loading') body = <PicksSkeleton />;
   else if (picks.status === 'error' || !data) {
-    body = (
-      <PicksState icon={<WifiOff size={40} color={colors.primary} />} title={errorMessage(t, 'discover', picks.error ?? { code: 'UNKNOWN' })}>
-        <Button variant="ghost" onPress={() => void picks.refresh()}>
-          <Text>{t('common.retry')}</Text>
-        </Button>
-      </PicksState>
-    );
+    body = <LoadError className="flex-1" title={t('discover.loadError')} error={picks.error} ns={null} onRetry={() => void picks.refresh()} />;
   } else if (data.paused) {
     body = <PicksState icon={<PauseCircle size={40} color={colors.primary} />} title={t('discover.paused.title')} body={t('discover.paused.body')} />;
   } else if (data.total === 0) {

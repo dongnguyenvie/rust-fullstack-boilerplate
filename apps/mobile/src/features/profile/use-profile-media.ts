@@ -2,8 +2,8 @@ import { PROFILE_VIDEO_LIMITS } from '@repo/core';
 import * as ImagePicker from 'expo-image-picker';
 import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useState } from 'react';
-import { useClient, useQuery, type CombinedError } from 'urql';
-import { fail, ok, readApiError, type Result } from '@/lib/graphql';
+import { useClient, useQuery } from 'urql';
+import { fail, internalError, ok, readApiError, type Result } from '@/lib/graphql';
 import {
   ConfirmVideoUploadDocument,
   ConnectSpotifyDocument,
@@ -17,8 +17,6 @@ import {
 import type { MySpotifyFieldsFragment } from '@/graphql';
 import { reportError } from '@/lib/observability';
 import { uploadMedia } from '@/lib/upload';
-
-const codeOf = (error: CombinedError | undefined) => readApiError(error).code;
 
 const EXTENSION_TYPES: Record<string, string> = { mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm' };
 
@@ -41,7 +39,6 @@ export function useProfileVideo() {
   const [{ data, fetching }] = useQuery({ query: MyVideoDocument, requestPolicy: 'cache-and-network' });
   const [upload, setUpload] = useState<VideoUploadState>(null);
   const [removing, setRemoving] = useState(false);
-  const [errorCode, setErrorCode] = useState<string | null>(null);
 
   const reload = useCallback(() => client.query(MyVideoDocument, {}, { requestPolicy: 'network-only' }).toPromise(), [client]);
 
@@ -72,8 +69,7 @@ export function useProfileVideo() {
   }
 
   /** Opens the library limited to 15 s (PRO-154: the app records nothing) and uploads the clip. */
-  async function pickAndUpload() {
-    setErrorCode(null);
+  async function pickAndUpload(): Promise<Result> {
     let result: ImagePicker.ImagePickerResult;
     try {
       result = await ImagePicker.launchImageLibraryAsync({
@@ -84,23 +80,21 @@ export function useProfileVideo() {
       });
     } catch (e) {
       reportError(e, 'profile.video.picker');
-      setErrorCode('UNKNOWN');
-      return;
+      return fail(internalError());
     }
     const asset = result.canceled ? null : result.assets[0];
-    if (!asset) return;
+    if (!asset) return ok();
     const sent = await send(asset);
     setUpload(null);
-    if (!sent.ok) setErrorCode(sent.error.code);
+    return sent;
   }
 
-  async function remove() {
-    setErrorCode(null);
+  async function remove(): Promise<Result> {
     setRemoving(true);
     const result = await client.mutation(DeleteVideoDocument, {}).toPromise();
-    if (result.error) setErrorCode(codeOf(result.error));
     await reload();
     setRemoving(false);
+    return result.error ? fail(readApiError(result.error)) : ok();
   }
 
   return {
@@ -108,7 +102,6 @@ export function useProfileVideo() {
     loading: fetching && !data,
     upload,
     removing,
-    errorCode,
     pickAndUpload,
     remove,
   };
@@ -117,14 +110,13 @@ export function useProfileVideo() {
 /** Where the API sends the auth session back (PRO-160). */
 const SPOTIFY_RETURN_URL = 'heartflint://spotify';
 
-export type SpotifyConnectResult = 'connected' | 'denied' | 'failed' | 'cancelled';
+export type SpotifyConnectOutcome = 'connected' | 'denied' | 'cancelled';
 
 /** PRO-160..165: the connected Spotify account, connect / disconnect and the anthem. */
 export function useSpotify() {
   const client = useClient();
   const [{ data, fetching }] = useQuery({ query: MyConnectedAccountsDocument, requestPolicy: 'cache-and-network' });
   const [pending, setPending] = useState(false);
-  const [errorCode, setErrorCode] = useState<string | null>(null);
 
   const reload = useCallback(
     () => client.query(MyConnectedAccountsDocument, {}, { requestPolicy: 'network-only' }).toPromise(),
@@ -132,38 +124,31 @@ export function useSpotify() {
   );
 
   /** Opens Spotify's consent page in an auth session; the result comes back on `heartflint://spotify?result=`. */
-  async function connect(): Promise<SpotifyConnectResult> {
-    setErrorCode(null);
+  async function connect(): Promise<Result<SpotifyConnectOutcome>> {
     setPending(true);
     try {
       const started = await client.mutation(ConnectSpotifyDocument, { input: { client: 'MOBILE' } }).toPromise();
-      if (!started.data) {
-        setErrorCode(codeOf(started.error));
-        return 'failed';
-      }
+      if (!started.data) return fail(readApiError(started.error));
       const session = await WebBrowser.openAuthSessionAsync(started.data.connectSpotify.url, SPOTIFY_RETURN_URL);
-      if (session.type !== 'success') return 'cancelled';
+      if (session.type !== 'success') return ok('cancelled');
       const match = /[?&]result=([a-z]+)/.exec(session.url);
       const result = match?.[1];
       await reload();
-      return result === 'connected' || result === 'denied' ? result : 'failed';
+      return result === 'connected' || result === 'denied' ? ok(result) : fail({ code: 'SPOTIFY_CONNECT_FAILED' });
     } catch (e) {
       reportError(e, 'profile.spotify.connect');
-      return 'failed';
+      return fail({ code: 'SPOTIFY_CONNECT_FAILED' });
     } finally {
       setPending(false);
     }
   }
 
   async function disconnect(): Promise<Result> {
-    setErrorCode(null);
     setPending(true);
     try {
       const result = await client.mutation(DisconnectSpotifyDocument, {}).toPromise();
-      const error = result.error && readApiError(result.error);
-      if (error) setErrorCode(error.code);
       await reload();
-      return error ? fail(error) : ok();
+      return result.error ? fail(readApiError(result.error)) : ok();
     } finally {
       setPending(false);
     }
@@ -171,19 +156,16 @@ export function useSpotify() {
 
   /** PRO-162: `null` clears the anthem. */
   async function setAnthem(trackId: string | null): Promise<Result> {
-    setErrorCode(null);
     setPending(true);
     try {
       const result = await client.mutation(SetSpotifyAnthemDocument, { input: { trackId } }).toPromise();
-      const error = result.error && readApiError(result.error);
-      if (error) setErrorCode(error.code);
       await reload();
-      return error ? fail(error) : ok();
+      return result.error ? fail(readApiError(result.error)) : ok();
     } finally {
       setPending(false);
     }
   }
 
   const spotify: MySpotifyFieldsFragment | null = data?.myConnectedAccounts.spotify ?? null;
-  return { spotify, loading: fetching && !data, pending, errorCode, connect, disconnect, setAnthem };
+  return { spotify, loading: fetching && !data, pending, connect, disconnect, setAnthem };
 }

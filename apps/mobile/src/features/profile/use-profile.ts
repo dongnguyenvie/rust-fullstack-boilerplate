@@ -21,8 +21,6 @@ export type ProfileError = ApiError & { field?: string; rule?: string };
 
 type ProfileResult = Result<void, ProfileError>;
 
-const toError = (error: CombinedError | undefined) => readApiError<ProfileError>(error);
-
 /** Age from a `YYYY-MM-DD` birthday, on today's date (P1.1). */
 export function ageFromBirthday(birthday: string | null | undefined): number | null {
   return birthday ? ageOn(birthday) : null;
@@ -37,8 +35,8 @@ export function useMyProfile() {
     me: me.me,
     profile: data?.myProfile.profile ?? null,
     loading: (fetching && !data) || (me.fetching && !me.me),
-    error: data && me.me ? null : failed ? toError(failed) : null,
-    retry: () => {
+    error: data && me.me ? null : failed ? readApiError<ProfileError>(failed) : null,
+    reload: () => {
       me.refetch({ requestPolicy: 'network-only' });
       refetch({ requestPolicy: 'network-only' });
     },
@@ -52,8 +50,8 @@ export function useCardPreview() {
   return {
     card,
     loading: fetching && !data,
-    error: data ? null : error ? toError(error) : null,
-    retry: () => refetch({ requestPolicy: 'network-only' }),
+    error: data ? null : error ? readApiError<ProfileError>(error) : null,
+    reload: () => refetch({ requestPolicy: 'network-only' }),
   };
 }
 
@@ -65,7 +63,7 @@ export function useUpdateProfile() {
     setSaving(true);
     try {
       const { data, error } = await client.mutation(UpdateProfileDocument, { input }).toPromise();
-      return data ? ok() : fail(toError(error));
+      return data ? ok() : fail(readApiError<ProfileError>(error));
     } finally {
       setSaving(false);
     }
@@ -83,7 +81,7 @@ export function usePauseProfile() {
       const { data, error } = paused
         ? await client.mutation(PauseProfileDocument, {}).toPromise()
         : await client.mutation(ResumeProfileDocument, {}).toPromise();
-      return data ? ok() : fail(toError(error));
+      return data ? ok() : fail(readApiError<ProfileError>(error));
     } finally {
       setPending(false);
     }
@@ -101,7 +99,7 @@ export function useDiscoverySettings() {
     setSaving(true);
     try {
       const result = await client.mutation(UpdateDiscoverySettingsDocument, { input }).toPromise();
-      return result.data ? ok() : fail(toError(result.error));
+      return result.data ? ok() : fail(readApiError<ProfileError>(result.error));
     } finally {
       setSaving(false);
     }
@@ -109,8 +107,8 @@ export function useDiscoverySettings() {
   return {
     settings: data?.myDiscoverySettings.settings ?? null,
     loading: fetching && !data,
-    error: data ? null : error ? toError(error) : null,
-    retry: () => refetch({ requestPolicy: 'network-only' }),
+    error: data ? null : error ? readApiError<ProfileError>(error) : null,
+    reload: () => refetch({ requestPolicy: 'network-only' }),
     save,
     saving,
   };

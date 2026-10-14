@@ -4,7 +4,7 @@ export { BoostSheet, type BoostSheetMode } from './boost-sheet';
 export { Deck } from './deck';
 export { DiscoverScreen } from './discover-screen';
 export { DeckProfileSheet } from './deck-profile-sheet';
-export { DeckError, DeckExhausted, DeckLocationRequired, DeckPaused, DeckSkeleton } from './deck-states';
+export { DeckExhausted, DeckLocationRequired, DeckPaused, DeckSkeleton } from './deck-states';
 export { LimitSheet, type LimitKind } from './limit-sheet';
 export type { SwipeCardHandle } from './swipe-card';
 export { useBoost } from './use-boost';

@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { LoadError } from '@/components/load-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
@@ -20,14 +21,14 @@ const NEXT_TIER = { FREE: undefined, PLUS: 'GOLD', GOLD: 'PLATINUM', PLATINUM: n
 export function SubscriptionScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { subscription, status, restoring, restore, manage, refresh } = useMySubscription();
-  const { busy, openStoreSheet, redeemPromo } = useRedeemCode(() => void refresh());
+  const { subscription, status, restoring, restore, manage, reload, error } = useMySubscription();
+  const { busy, openStoreSheet, redeemPromo } = useRedeemCode(() => void reload());
   const [redeemError, setRedeemError] = useState<string | null>(null);
   const [promo, setPromo] = useState('');
   const [note, setNote] = useState<string | null>(null);
 
   if (status === 'loading') return <ActivityIndicator className="mt-10" />;
-  if (!subscription) return <Text className="p-6 text-center text-muted-foreground">{t('subscriptions.settings.error')}</Text>;
+  if (!subscription) return <LoadError title={t('subscriptions.settings.error')} error={error} ns="subscriptions" onRetry={() => void reload()} />;
 
   const paid = subscription.plan !== 'FREE';
   const date = subscription.expiresAt ? formatDate(subscription.expiresAt) : null;
@@ -51,7 +52,8 @@ export function SubscriptionScreen() {
   }
 
   async function onRestore() {
-    setNote(t(`subscriptions.restore.${await restore()}`));
+    const result = await restore();
+    setNote(result.ok ? t(`subscriptions.restore.${result.value}`) : errorMessage(t, 'subscriptions', result.error));
   }
 
   return (

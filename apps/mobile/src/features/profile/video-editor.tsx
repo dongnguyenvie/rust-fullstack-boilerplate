@@ -1,4 +1,5 @@
 import { PROFILE_VIDEO_LIMITS, PhotoModerationStatus } from '@repo/core';
+import { useState } from 'react';
 import { Film, RefreshCw, Trash2 } from 'lucide-react-native';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -6,7 +7,7 @@ import { useDialog } from '@/components/confirm-dialog';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { LoopingVideo } from '@/features/profile-card';
-import { errorMessage } from '@/lib/graphql';
+import { errorMessage, type ApiError } from '@/lib/graphql';
 import { useThemeColors } from '@/lib/theme';
 import { useProfileVideo } from './use-profile-media';
 
@@ -19,7 +20,13 @@ import { useProfileVideo } from './use-profile-media';
 export function VideoEditor() {
   const colors = useThemeColors();
   const { t } = useTranslation();
-  const { video, loading, upload, removing, errorCode, pickAndUpload, remove } = useProfileVideo();
+  const { video, loading, upload, removing, pickAndUpload, remove } = useProfileVideo();
+  const [error, setError] = useState<ApiError | null>(null);
+  const pick = async () => {
+    setError(null);
+    const result = await pickAndUpload();
+    if (!result.ok) setError(result.error);
+  };
   const busy = upload !== null || removing;
   const seconds = PROFILE_VIDEO_LIMITS.maxDurationMs / 1000;
   const megabytes = PROFILE_VIDEO_LIMITS.maxBytes / (1024 * 1024);
@@ -32,7 +39,10 @@ export function VideoEditor() {
       confirmLabel: t('profile.edit.video.delete'),
       destructive: true,
     });
-    if (ok) void remove();
+    if (!ok) return;
+    setError(null);
+    const result = await remove();
+    if (!result.ok) setError(result.error);
   };
 
   if (loading) return <ActivityIndicator color={colors.primary} />;
@@ -58,7 +68,7 @@ export function VideoEditor() {
       ) : upload ? null : (
         <Pressable
           className="aspect-[3/4] w-2/3 items-center justify-center gap-2 self-center rounded-card border-2 border-dashed border-input bg-muted"
-          onPress={() => void pickAndUpload()}
+          onPress={() => void pick()}
           aria-label={t('profile.edit.video.add')}
         >
           <Film size={28} color={colors.primary} />
@@ -73,14 +83,14 @@ export function VideoEditor() {
           </View>
         </View>
       ) : null}
-      {errorCode ? (
+      {error ? (
         <Text className="text-sm text-pass">
-          {errorMessage(t, 'profile.edit.video', { code: errorCode }, { seconds, megabytes })}
+          {errorMessage(t, 'profile.edit.video', error, { seconds, megabytes })}
         </Text>
       ) : null}
       {video ? (
         <View className="flex-row gap-3">
-          <Button variant="outline" className="flex-1" onPress={() => void pickAndUpload()} disabled={busy}>
+          <Button variant="outline" className="flex-1" onPress={() => void pick()} disabled={busy}>
             <RefreshCw size={16} color={colors.primary} />
             <Text>{t('profile.edit.video.replace')}</Text>
           </Button>

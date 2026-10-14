@@ -1,4 +1,4 @@
-import { fail, ok, type Result } from '@/lib/graphql';
+import { fail, internalError, ok, type Result } from '@/lib/graphql';
 import { reportError } from '@/lib/observability';
 
 /** Bytes of a local file, for the presigned PUT and the declared size. */
@@ -44,7 +44,7 @@ export type PutMediaOptions<U extends { uploadUrl: string }> = {
 /**
  * Create → PUT (ENG-342): reads the file, runs `create`, PUTs the bytes to its `uploadUrl`.
  * Resolves with what `create` returned (the upload id the next step needs). A failed PUT is
- * `NETWORK`; anything unexpected is reported and `UNKNOWN`. For a flow whose last step is not a
+ * `NETWORK`; anything unexpected is reported and `INTERNAL`. For a flow whose last step is not a
  * plain confirm (a chat message carrying the id, photos confirming in queue order).
  */
 export async function putMedia<U extends { uploadUrl: string }>({ file, create, onProgress }: PutMediaOptions<U>): Promise<Result<U>> {
@@ -53,7 +53,7 @@ export async function putMedia<U extends { uploadUrl: string }>({ file, create, 
     body = await readFile(file.uri);
   } catch (error) {
     reportError(error, 'upload.read');
-    return fail({ code: 'UNKNOWN' });
+    return fail(internalError());
   }
   if (file.maxBytes !== undefined && body.size > file.maxBytes) return fail({ code: file.tooLargeCode ?? 'FILE_TOO_LARGE' });
   const created = await create(body.size);
