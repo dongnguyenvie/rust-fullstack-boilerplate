@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { TextInput, type TextInputProps } from 'react-native';
-import { useThemeColors } from '@/lib/theme';
+import { useThemeColors } from '@/lib/use-theme-colors';
 import { cn } from '@/lib/utils';
 
 /** 52px field, 14px radius; primary border and soft ring while focused. */

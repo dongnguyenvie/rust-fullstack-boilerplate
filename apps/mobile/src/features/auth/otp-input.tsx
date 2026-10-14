@@ -1,7 +1,7 @@
 import { useRef, useState, type ComponentRef } from 'react';
 import { Platform, Pressable, TextInput, View } from 'react-native';
 import { Text } from '@/components/ui/text';
-import { useThemeColors } from '@/lib/theme';
+import { useThemeColors } from '@/lib/use-theme-colors';
 import { cn } from '@/lib/utils';
 
 /** Six large digit boxes over one hidden input, so SMS / e-mail autofill and paste keep working. */

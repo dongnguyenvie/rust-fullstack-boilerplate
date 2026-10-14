@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text } from '@/components/ui/text';
 import { VerifiedBadge } from '@/features/verification/verified-badge';
-import { useThemeColors } from '@/lib/theme';
+import { useThemeColors } from '@/lib/use-theme-colors';
 import { locationLabel, nameAge, workLine } from './format';
 import { LifestyleChips, lifestyleEntries } from './lifestyle-chips';
 import { LoopingVideo } from './looping-video';

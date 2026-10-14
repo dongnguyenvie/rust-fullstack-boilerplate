@@ -1,6 +1,6 @@
 import type { ResultOf, VariablesOf } from '@graphql-typed-document-node/core';
 import { print } from 'graphql';
-import { getClientHeaders, getClientInfo, sessionStore } from '@/features/session';
+import { getClientHeaders, getClientInfo, sessionStore } from '@/lib/session';
 import { RefreshSessionDocument } from '@/graphql';
 import { findGlobalError, reportGlobalError } from './api-errors';
 import { API_URL } from '@/lib/config';

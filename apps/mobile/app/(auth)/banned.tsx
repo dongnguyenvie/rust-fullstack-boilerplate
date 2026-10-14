@@ -12,8 +12,9 @@ import { Text } from '@/components/ui/text';
 import { openLegal, useSubmitBanAppeal } from '@/features/auth';
 import { errorMessage } from '@/lib/graphql';
 import { routes } from '@/lib/routes';
-import { useThemeColors } from '@/lib/theme';
+import { useThemeColors } from '@/lib/use-theme-colors';
 import { formatDate } from '@/lib/format-date';
+import { COLORS } from '@/lib/colors';
 
 /** Sanction reason keys with a label (admin's SANCTION_REASONS); anything else reads "Other". */
 const REASONS = new Set([
@@ -122,7 +123,7 @@ export default function BannedScreen() {
         <View className="gap-2 px-6 pb-6">
           {canAppeal ? (
             <Button variant="primary" size="lg" disabled={fetching} onPress={send}>
-              {fetching ? <ActivityIndicator color="#FFFFFF" /> : null}
+              {fetching ? <ActivityIndicator color={COLORS.white} /> : null}
               <Text>{t('auth.banned.submit')}</Text>
             </Button>
           ) : null}

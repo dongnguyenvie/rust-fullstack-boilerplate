@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
 import { OnboardingLayout, useOnboardingNav, useOnboardingState, useSaveFirstName } from '@/features/onboarding';
-import { useSession } from '@/features/session';
+import { useSession } from '@/lib/session';
 import { errorMessage } from '@/lib/graphql';
 
 export default function NameStep() {

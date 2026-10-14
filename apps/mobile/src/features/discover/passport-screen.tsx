@@ -12,7 +12,7 @@ import { BottomSheet } from '@/components/bottom-sheet';
 import { usePassport, usePlaceSearch } from './use-passport';
 import type { Place } from './types';
 import { routes } from '@/lib/routes';
-import { useThemeColors } from '@/lib/theme';
+import { useThemeColors } from '@/lib/use-theme-colors';
 
 
 /**

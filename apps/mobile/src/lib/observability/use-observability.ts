@@ -1,7 +1,7 @@
 import { AnalyticsEvent } from '@repo/core';
 import { usePathname } from 'expo-router';
 import { useEffect, useRef } from 'react';
-import { useSessionState } from '@/features/session';
+import { useSessionState } from '@/lib/session';
 import { identifyMember, resetAnalytics, restoreAnalyticsConsent, track, trackScreen } from './analytics';
 import { setSentryUser } from './sentry';
 

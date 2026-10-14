@@ -6,7 +6,7 @@ import { Avatar } from '@/components/ui/avatar';
 import { GradientFill } from '@/components/ui/gradient';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
-import { useThemeColors } from '@/lib/theme';
+import { useThemeColors } from '@/lib/use-theme-colors';
 import type { Conversation } from './types';
 import { rowTimeLabel, unreadLabel } from './format';
 

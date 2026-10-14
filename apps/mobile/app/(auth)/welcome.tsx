@@ -8,9 +8,10 @@ import { Button } from '@/components/ui/button';
 import { LogoMark } from '@/components/ui/logo-mark';
 import { Text } from '@/components/ui/text';
 import { isAppleAvailable, isFacebookAvailable, isGoogleAvailable, openLegal, useSocialSignIn } from '@/features/auth';
-import { useThemeColors } from '@/lib/theme';
+import { useThemeColors } from '@/lib/use-theme-colors';
 import { AnalyticsEvent, track } from '@/lib/observability';
 import { routes } from '@/lib/routes';
+import { COLORS } from '@/lib/colors';
 
 export default function WelcomeScreen() {
   const { t } = useTranslation();
@@ -38,7 +39,7 @@ export default function WelcomeScreen() {
           {error ? <Text className="text-center font-semibold text-pass">{error}</Text> : null}
           {appleAvailable ? (
             <Button className="h-[50px] bg-black" disabled={pending !== null} onPress={signInWithApple}>
-              {pending === 'apple' ? <ActivityIndicator color="#FFFFFF" /> : <Apple size={20} color="#FFFFFF" />}
+              {pending === 'apple' ? <ActivityIndicator color={COLORS.white} /> : <Apple size={20} color={COLORS.white} />}
               <Text className="text-white">{t('auth.welcome.apple')}</Text>
             </Button>
           ) : null}
@@ -49,8 +50,8 @@ export default function WelcomeScreen() {
             </Button>
           ) : null}
           {facebookAvailable ? (
-            <Button className="h-[50px] bg-[#1877F2]" disabled={pending !== null} onPress={signInWithFacebook}>
-              {pending === 'facebook' ? <ActivityIndicator color="#FFFFFF" /> : <Text className="text-lg font-extrabold text-white">f</Text>}
+            <Button className="h-[50px] bg-facebook" disabled={pending !== null} onPress={signInWithFacebook}>
+              {pending === 'facebook' ? <ActivityIndicator color={COLORS.white} /> : <Text className="text-lg font-extrabold text-white">f</Text>}
               <Text className="text-white">{t('auth.welcome.facebook')}</Text>
             </Button>
           ) : null}
@@ -70,7 +71,7 @@ export default function WelcomeScreen() {
               router.push(routes.email);
             }}
           >
-            <Mail size={20} color="#FFFFFF" />
+            <Mail size={20} color={COLORS.white} />
             <Text>{t('auth.welcome.email')}</Text>
           </Button>
           <Button

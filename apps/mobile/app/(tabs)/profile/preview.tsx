@@ -6,7 +6,7 @@ import { Text } from '@/components/ui/text';
 import { usePhotoGrid } from '@/features/photos';
 import { useCardPreview } from '@/features/profile';
 import { ProfileCard, ProfileSheet } from '@/features/profile-card';
-import { useThemeColors } from '@/lib/theme';
+import { useThemeColors } from '@/lib/use-theme-colors';
 import { LoadError } from '@/components/load-error';
 
 

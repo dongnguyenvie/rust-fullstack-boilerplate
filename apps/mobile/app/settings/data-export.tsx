@@ -8,6 +8,7 @@ import { useDataExport } from '@/features/settings';
 import { errorMessage, type ApiError, type Result } from '@/lib/graphql';
 import { LoadError } from '@/components/load-error';
 import { formatDateTime } from '@/lib/format-date';
+import { COLORS } from '@/lib/colors';
 
 /** ACC-145: "Download my data" with the status of the latest export; ready files open in the browser. */
 export default function DataExportScreen() {
@@ -42,7 +43,7 @@ export default function DataExportScreen() {
 
       {!loading && !loadError && status === DataExportStatus.READY && latest ? (
         <Button disabled={busy} onPress={() => void act(download(latest.id))}>
-          {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text>{t('settings.dataExport.download')}</Text>}
+          {busy ? <ActivityIndicator color={COLORS.white} /> : <Text>{t('settings.dataExport.download')}</Text>}
         </Button>
       ) : null}
       {!loading && !loadError && status !== DataExportStatus.READY ? (

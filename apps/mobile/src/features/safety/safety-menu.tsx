@@ -4,8 +4,8 @@ import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { BottomSheet } from '@/components/bottom-sheet';
 import { Text } from '@/components/ui/text';
-import { useThemeColors } from '@/lib/theme';
-
+import { useThemeColors } from '@/lib/use-theme-colors';
+import { COLORS } from '@/lib/colors';
 
 /** Block and report as menu lines, for any bottom-sheet menu (SAF-1, SAF-9). */
 export function SafetyMenuItems({ name, onBlock, onReport }: { name: string; onBlock: () => void; onReport: () => void }) {
@@ -14,11 +14,11 @@ export function SafetyMenuItems({ name, onBlock, onReport }: { name: string; onB
   return (
     <>
       <Pressable className="flex-row items-center gap-3 rounded-md px-3 py-4 active:bg-accent" onPress={onReport}>
-        <Flag size={22} color={colors.pass} />
+        <Flag size={22} color={COLORS.pass} />
         <Text className="text-base font-semibold text-pass">{t('safety.menu.report', { name })}</Text>
       </Pressable>
       <Pressable className="flex-row items-center gap-3 rounded-md px-3 py-4 active:bg-accent" onPress={onBlock}>
-        <Ban size={22} color={colors.pass} />
+        <Ban size={22} color={COLORS.pass} />
         <Text className="text-base font-semibold text-pass">{t('safety.menu.block', { name })}</Text>
       </Pressable>
     </>

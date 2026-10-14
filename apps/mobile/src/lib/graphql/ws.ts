@@ -1,5 +1,5 @@
 import { createClient, type Client } from 'graphql-ws';
-import { getClientHeaders, sessionStore } from '@/features/session';
+import { getClientHeaders, sessionStore } from '@/lib/session';
 import { WS_URL } from '@/lib/config';
 import { createEmitter } from '@/lib/store';
 import { refreshSession } from './refresh';
@@ -21,7 +21,7 @@ function create(): Client {
     // Evaluated on every (re)connect, so a reconnect always carries the current token.
     connectionParams: async () => {
       if (sessionStore.needsRefresh()) await refreshSession();
-      const { accessToken } = sessionStore.getState();
+      const { accessToken } = sessionStore.get();
       return {
         headers: { ...getClientHeaders(), ...(accessToken ? { authorization: `Bearer ${accessToken}` } : {}) },
       };
@@ -44,7 +44,7 @@ function create(): Client {
 
 /** The WebSocket client, created on first use while signed in; null when signed out. */
 export function getWsClient(): Client | null {
-  if (sessionStore.getState().status !== 'signedIn') return null;
+  if (sessionStore.get().status !== 'signedIn') return null;
   client ??= create();
   return client;
 }
@@ -54,7 +54,7 @@ export const onWsReconnect = reconnected.on;
 
 // Sign out closes the socket; a refreshed token reconnects so the server sees the new one.
 sessionStore.subscribe(() => {
-  const { status, accessToken } = sessionStore.getState();
+  const { status, accessToken } = sessionStore.get();
   if (status !== 'signedIn') {
     client?.dispose();
     client = null;

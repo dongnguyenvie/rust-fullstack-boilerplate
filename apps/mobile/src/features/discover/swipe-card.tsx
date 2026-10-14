@@ -15,11 +15,12 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 import { Text } from '@/components/ui/text';
-import { LIKE, PASS, ProfileCard, SUPER_LIKE } from '@/features/profile-card';
+import { ProfileCard } from '@/features/profile-card';
 import { cn } from '@/lib/utils';
 import type { Direction } from './use-deck';
 import type { DeckCard } from './types';
 import { ignoreError } from '@/lib/observability';
+import { COLORS } from '@/lib/colors';
 
 const SPRING = { damping: 18, stiffness: 180 };
 const FLY_MS = 260;
@@ -45,7 +46,7 @@ function Stamp({ label, className, color, style }: { label: string; className: s
 
 /**
  * The top card of the deck: drag right to like, left to pass, up to super like.
- * Rotation follows the drag, LIKE / NOPE / SUPER LIKE stamps fade in, a release short of
+ * Rotation follows the drag, COLORS.like / NOPE / SUPER COLORS.like stamps fade in, a release short of
  * the threshold springs back. `progress` (0–1) drives the cards behind it.
  */
 export function SwipeCard({
@@ -156,13 +157,13 @@ export function SwipeCard({
         <ProfileCard profile={card} onOpen={onOpen} className="aspect-auto h-full" />
         {card.superLikedYou ? (
           <View pointerEvents="none" className="absolute left-3 top-6 flex-row items-center gap-1 rounded-full bg-superlike px-3 py-1">
-            <Star size={14} color="#FFFFFF" fill="#FFFFFF" />
+            <Star size={14} color={COLORS.white} fill={COLORS.white} />
             <Text className="text-sm font-bold text-white">{t('discover.superLikedYou')}</Text>
           </View>
         ) : null}
-        <Stamp label={t('discover.stamps.like')} className="left-[18px] top-[46px]" color={LIKE} style={likeStyle} />
-        <Stamp label={t('discover.stamps.nope')} className="right-[18px] top-[46px]" color={PASS} style={nopeStyle} />
-        <Stamp label={t('discover.stamps.superLike')} className="bottom-40 self-center" color={SUPER_LIKE} style={superStyle} />
+        <Stamp label={t('discover.stamps.like')} className="left-[18px] top-[46px]" color={COLORS.like} style={likeStyle} />
+        <Stamp label={t('discover.stamps.nope')} className="right-[18px] top-[46px]" color={COLORS.pass} style={nopeStyle} />
+        <Stamp label={t('discover.stamps.superLike')} className="bottom-40 self-center" color={COLORS.superlike} style={superStyle} />
       </Animated.View>
     </GestureDetector>
   );

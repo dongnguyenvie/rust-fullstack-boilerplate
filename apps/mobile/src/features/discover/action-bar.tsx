@@ -3,14 +3,15 @@ import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/ui/text';
-import { GOLD, LIKE, PASS, SUPER_LIKE } from '@/features/profile-card';
+
 import { cn } from '@/lib/utils';
 import type { Direction } from './use-deck';
+import { COLORS } from '@/lib/colors';
 
 /** Mockup `.act.s` / `.act.l`: 46 and 62 px. */
 const SMALL = 46;
 const LARGE = 62;
-const SHADOW = { shadowColor: '#1B1530', shadowOpacity: 0.18, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, elevation: 6 } as const;
+const SHADOW = { shadowColor: COLORS.shadow, shadowOpacity: 0.18, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, elevation: 6 } as const;
 
 /** One round white (dark: surface) button with a semantic-coloured icon. */
 export function RoundAction({
@@ -68,15 +69,15 @@ export function ActionBar({
     <View className="flex-row items-center justify-center gap-3.5">
       {showRewind ? (
         <RoundAction size="sm" onPress={onRewind} disabled={rewinding} label={t('discover.rewind')}>
-          {rewinding ? <ActivityIndicator color={GOLD} /> : <RotateCcw size={22} color={GOLD} strokeWidth={2.6} />}
+          {rewinding ? <ActivityIndicator color={COLORS.gold} /> : <RotateCcw size={22} color={COLORS.gold} strokeWidth={2.6} />}
         </RoundAction>
       ) : null}
       <RoundAction size="lg" onPress={() => onSwipe('left')} disabled={disabled} label={t('discover.pass')}>
-        <X size={30} color={PASS} strokeWidth={3} />
+        <X size={30} color={COLORS.pass} strokeWidth={3} />
       </RoundAction>
       <View>
         <RoundAction size="sm" onPress={() => onSwipe('up')} disabled={disabled} label={t('discover.superLike')}>
-          <Star size={22} color={SUPER_LIKE} fill={superLikesRemaining === 0 ? 'transparent' : SUPER_LIKE} />
+          <Star size={22} color={COLORS.superlike} fill={superLikesRemaining === 0 ? 'transparent' : COLORS.superlike} />
         </RoundAction>
         {superLikesRemaining != null ? (
           <View
@@ -88,7 +89,7 @@ export function ActionBar({
         ) : null}
       </View>
       <RoundAction size="lg" onPress={() => onSwipe('right')} disabled={disabled} label={t('discover.like')}>
-        <Heart size={30} color={LIKE} fill={LIKE} />
+        <Heart size={30} color={COLORS.like} fill={COLORS.like} />
       </RoundAction>
       {boost}
     </View>

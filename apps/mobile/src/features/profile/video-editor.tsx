@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { LoopingVideo } from '@/features/profile-card';
 import { errorMessage, type ApiError } from '@/lib/graphql';
-import { useThemeColors } from '@/lib/theme';
+import { useThemeColors } from '@/lib/use-theme-colors';
 import { useProfileVideo } from './use-profile-media';
 
 

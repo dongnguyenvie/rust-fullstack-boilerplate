@@ -3,7 +3,7 @@ import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from 'urql';
 import { Text } from '@/components/ui/text';
-import { useThemeColors } from '@/lib/theme';
+import { useThemeColors } from '@/lib/use-theme-colors';
 import { openLegal, type LegalDocument } from './documents';
 import { formatDate } from '@/lib/format-date';
 import { LegalDocumentVersionsDocument } from '@/graphql';

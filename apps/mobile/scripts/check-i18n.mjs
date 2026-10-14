@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Mobile i18n gate (ENG-113): `src/features/i18n/locales/en.ts` and `vi.ts` carry
+ * Mobile i18n gate (ENG-113): `src/lib/i18n/locales/en.ts` and `vi.ts` carry
  * the same keys with no empty value, every literal key passed to `t()` / `i18n.t()` exists
  * (a plural key counts through its `_one` / `_other` forms, a template literal through the
  * prefix before its first `${}`, an `errorMessage(t, ns)` namespace by its prefix), and no `.tsx` under `app/` or `src/` carries bare UI text:
@@ -12,8 +12,8 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { en } from '../src/features/i18n/locales/en.ts';
-import { vi } from '../src/features/i18n/locales/vi.ts';
+import { en } from '../src/lib/i18n/locales/en.ts';
+import { vi } from '../src/lib/i18n/locales/vi.ts';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const BARE_TEXT_EXEMPT = /^src\/components\/ui\//;
@@ -57,7 +57,7 @@ const lineOf = (text, index) => text.slice(0, index).split('\n').length;
 
 for (const file of [...sourceFiles(join(ROOT, 'app')), ...sourceFiles(join(ROOT, 'src'))]) {
   const rel = relative(ROOT, file);
-  if (rel.startsWith('src/features/i18n/')) continue;
+  if (rel.startsWith('src/lib/i18n/')) continue;
   const text = readFileSync(file, 'utf8');
   for (const m of text.matchAll(/\bt\(\s*(['`])([^'`$]+)\1/g)) {
     if (!leafOrBranch(m[2])) findings.push(`${rel}:${lineOf(text, m.index)} unknown key '${m[2]}'`);

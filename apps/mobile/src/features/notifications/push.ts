@@ -5,7 +5,7 @@ import * as Notifications from 'expo-notifications';
 import i18n from 'i18next';
 import { Platform } from 'react-native';
 import type { Client } from 'urql';
-import { getClientInfo } from '@/features/session';
+import { getClientInfo } from '@/lib/session';
 import { AnalyticsEvent, ignoreError, reportError, track } from '@/lib/observability';
 import { RegisterPushTokenDocument, UnregisterPushTokenDocument } from '@/graphql';
 

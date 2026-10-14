@@ -10,11 +10,12 @@ import { type VerificationPose, MemberVerificationStatus } from '@repo/core';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import type { LocalImage } from '@/lib/image';
-import { SUPER_LIKE } from '@/features/profile-card';
+
 import { LoadError } from '@/components/load-error';
 import { errorMessage } from '@/lib/graphql';
-import { useThemeColors } from '@/lib/theme';
+import { useThemeColors } from '@/lib/use-theme-colors';
 import { useMyVerification, useVerificationFlow } from './use-verification';
+import { COLORS } from '@/lib/colors';
 
 type Phase = 'idle' | 'camera' | 'review' | 'sending';
 
@@ -140,7 +141,7 @@ export function VerificationScreen() {
         <LoadError title={t('verification.loadError')} error={error} ns="verification" onRetry={reload} />
       ) : verification.badge ? (
         <View className="items-center gap-3 py-8">
-          <BadgeCheck size={64} color="#FFFFFF" fill={SUPER_LIKE} />
+          <BadgeCheck size={64} color={COLORS.white} fill={COLORS.superlike} />
           <Text className="text-2xl font-extrabold">{t('verification.verified.title')}</Text>
           <Text className="text-center text-muted-foreground">{t('verification.verified.body')}</Text>
         </View>

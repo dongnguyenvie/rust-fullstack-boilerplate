@@ -9,13 +9,14 @@ import { useUpsellViewed } from '@/features/subscriptions';
 import { BottomSheet } from '@/components/bottom-sheet';
 import { formatCountdown, useCountdown } from './use-countdown';
 import { routes } from '@/lib/routes';
+import { COLORS } from '@/lib/colors';
 
 /** Why the sheet opened: out of likes (DIS-31), out of super likes (DIS-41), rewind not included (DIS-51). */
 export type LimitKind = 'likes' | 'superLikes' | 'rewind';
 
 const ICON = { likes: Heart, superLikes: Star, rewind: RotateCcw };
 const ENTRY: Record<LimitKind, PaywallEntry> = { likes: 'like_limit', superLikes: 'super_like_limit', rewind: 'rewind' };
-const COLOR = { likes: '#10B981', superLikes: '#3B82F6', rewind: '#F5B83D' };
+const COLOR = { likes: COLORS.like, superLikes: COLORS.superlike, rewind: COLORS.gold };
 
 /**
  * Limit reached: a live countdown to the reset and the upgrade pitch that leads to the paywall.

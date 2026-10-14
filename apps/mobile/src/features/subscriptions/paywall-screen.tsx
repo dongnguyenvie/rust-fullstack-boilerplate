@@ -12,10 +12,11 @@ import { openLegal } from '@/features/auth';
 import { LoadError } from '@/components/load-error';
 import { errorMessage } from '@/lib/graphql';
 import { track } from '@/lib/observability';
-import { useThemeColors } from '@/lib/theme';
+import { useThemeColors } from '@/lib/use-theme-colors';
 import { purchaseStore, usePurchaseState } from './purchase-store';
 import { usePaywall, type PaywallOption } from './use-paywall';
 import { useMySubscription } from './use-subscription';
+import { COLORS, GRADIENTS, PLUM, SCHEMES } from '@/lib/colors';
 
 const FEATURES: Record<PaidTier, string[]> = {
   PLUS: ['unlimitedLikes', 'superLikes', 'rewind', 'hideAgeDistance', 'incognito', 'boost', 'passport'],
@@ -24,9 +25,9 @@ const FEATURES: Record<PaidTier, string[]> = {
 };
 /** Each plan's accent: plum Plus, gold Gold, a cool silver Platinum; the gradient fills the selected card's icon. */
 const TIER_STYLE: Record<PaidTier, { icon: LucideIcon; colors: readonly [string, string]; accent: string }> = {
-  PLUS: { icon: Flame, colors: ['#6A35F0', '#9B5CFF'], accent: '#7C4DFF' },
-  GOLD: { icon: Crown, colors: ['#F5B83D', '#FF8A3D'], accent: '#F5B83D' },
-  PLATINUM: { icon: Gem, colors: ['#9A90AD', '#4B4360'], accent: '#9A90AD' },
+  PLUS: { icon: Flame, colors: GRADIENTS.plus, accent: PLUM[500] },
+  GOLD: { icon: Crown, colors: GRADIENTS.gold, accent: COLORS.gold },
+  PLATINUM: { icon: Gem, colors: GRADIENTS.platinum, accent: SCHEMES.dark.muted },
 };
 const TIERS: PaidTier[] = ['PLUS', 'GOLD', 'PLATINUM'];
 
@@ -44,7 +45,7 @@ function TierCard({ tier, selected, onPress }: { tier: PaidTier; selected: boole
       style={selected ? { borderColor: style.accent } : undefined}
     >
       <LinearGradient colors={style.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center', opacity: selected ? 1 : 0.55 }}>
-        <Icon size={20} color="#FFFFFF" fill={tier === 'PLUS' ? '#FFFFFF' : 'transparent'} />
+        <Icon size={20} color={COLORS.white} fill={tier === 'PLUS' ? COLORS.white : 'transparent'} />
       </LinearGradient>
       <Text className={`text-sm font-extrabold ${selected ? 'text-foreground' : 'text-muted-foreground'}`}>{t(`subscriptions.plans.${tier}`)}</Text>
     </Pressable>

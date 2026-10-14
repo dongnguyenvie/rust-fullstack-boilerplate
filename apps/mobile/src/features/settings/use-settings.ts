@@ -7,8 +7,8 @@ import { getAppleCredential } from '@/features/auth/apple';
 import { getFacebookCredential } from '@/features/auth/facebook';
 import { getGoogleIdToken } from '@/features/auth/google';
 import { useMe } from '@/features/onboarding';
-import { setLocale } from '@/features/i18n';
-import { sessionStore } from '@/features/session';
+import { setLocale } from '@/lib/i18n';
+import { sessionStore } from '@/lib/session';
 import { reportError, resetAnalytics } from '@/lib/observability';
 import {
   ConfirmEmailChangeDocument,

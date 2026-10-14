@@ -18,8 +18,9 @@ import { nameAge } from '@/features/profile-card';
 import { errorMessage } from '@/lib/graphql';
 import { SettingsRow } from '@/features/settings';
 import { routes } from '@/lib/routes';
-import { useThemeColors } from '@/lib/theme';
+import { useThemeColors } from '@/lib/use-theme-colors';
 import { LoadError } from '@/components/load-error';
+import { COLORS } from '@/lib/colors';
 
 export default function ProfileScreen() {
   const colors = useThemeColors();
@@ -65,7 +66,7 @@ export default function ProfileScreen() {
                 </View>
               </View>
               <View className="absolute bottom-1 right-1 size-9 items-center justify-center rounded-full border-2 border-background bg-primary">
-                <Pencil size={16} color="#FFFFFF" />
+                <Pencil size={16} color={COLORS.white} />
               </View>
             </Pressable>
             <Text className="font-display text-2xl">{nameAge({ firstName: me.firstName ?? null, age: ageFromBirthday(me.birthday) })}</Text>

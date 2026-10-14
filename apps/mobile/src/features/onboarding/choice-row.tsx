@@ -2,6 +2,7 @@ import { Check } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 import { Text } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
+import { COLORS } from '@/lib/colors';
 
 /** A full-width option for single (radio) or multi (checkbox) choice steps. */
 export function ChoiceRow({ label, selected, multi, onPress }: { label: string; selected: boolean; multi?: boolean; onPress: () => void }) {
@@ -14,7 +15,7 @@ export function ChoiceRow({ label, selected, multi, onPress }: { label: string; 
     >
       <Text className={cn('text-base font-semibold', selected && 'text-primary')}>{label}</Text>
       <View className={cn('size-6 items-center justify-center border-2', multi ? 'rounded-md' : 'rounded-full', selected ? 'border-primary bg-primary' : 'border-input')}>
-        {selected ? <Check size={14} color="#FFFFFF" /> : null}
+        {selected ? <Check size={14} color={COLORS.white} /> : null}
       </View>
     </Pressable>
   );

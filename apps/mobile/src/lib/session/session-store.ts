@@ -60,7 +60,7 @@ function saveSnapshot(snapshot: MemberSnapshot) {
 }
 
 export const sessionStore = {
-  getState: store.get,
+  get: store.get,
   subscribe: store.subscribe,
   use: store.use,
 

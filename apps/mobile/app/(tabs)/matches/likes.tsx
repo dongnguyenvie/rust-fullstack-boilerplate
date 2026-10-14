@@ -18,9 +18,10 @@ import {
   type LikeCard,
 } from '@/features/matches';
 import { InlineError, LoadError } from '@/components/load-error';
-import { GOLD } from '@/features/profile-card';
+
 import { errorMessage } from '@/lib/graphql';
-import { useThemeColors } from '@/lib/theme';
+import { useThemeColors } from '@/lib/use-theme-colors';
+import { COLORS } from '@/lib/colors';
 
 /** Likes you (MAT-25..29): blurred tiles and the Gold pitch, or real cards for Gold. */
 export default function LikesYouScreen() {
@@ -105,13 +106,13 @@ export default function LikesYouScreen() {
             <Text className="text-center text-xl font-extrabold">{t('matches.likes.countFree', { count: data.count, shown: count })}</Text>
             <Text className="text-center text-muted-foreground">{t('matches.likes.upsellBody')}</Text>
             <Button className="w-full bg-gold" onPress={() => setUpsell(true)}>
-              <Heart size={18} color="#FFFFFF" fill="#FFFFFF" />
+              <Heart size={18} color={COLORS.white} fill={COLORS.white} />
               <Text className="text-white">{t('matches.likes.seeWho')}</Text>
             </Button>
           </View>
         }
         renderItem={({ item }) => <BlurredTile preview={item.preview} onPress={() => setUpsell(true)} />}
-        refreshControl={<RefreshControl refreshing={likes.refreshing} onRefresh={() => void likes.refresh()} tintColor={GOLD} />}
+        refreshControl={<RefreshControl refreshing={likes.refreshing} onRefresh={() => void likes.refresh()} tintColor={COLORS.gold} />}
       />
     );
   }

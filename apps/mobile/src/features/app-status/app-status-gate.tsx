@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, StyleSheet, View } from 'react-native';
 import { useClient } from 'urql';
-import { sessionStore } from '@/features/session';
+import { sessionStore } from '@/lib/session';
 import { onGlobalError } from '@/lib/graphql';
 import { AppStatusDocument } from '@/graphql';
 import { appStatusStore, useAppStatus, type Maintenance } from './app-status-store';
@@ -56,7 +56,7 @@ export function AppStatusGate() {
   useEffect(() => {
     const sub = AppState.addEventListener('change', (next) => {
       if (next !== 'active') return;
-      const { checkedAt } = appStatusStore.getState();
+      const { checkedAt } = appStatusStore.get();
       if (checkedAt === null || Date.now() - checkedAt >= FOREGROUND_RECHECK_MS) void check();
     });
     return () => sub.remove();
@@ -70,7 +70,7 @@ export function AppStatusGate() {
           void check();
         } else if (error.code === 'MAINTENANCE') {
           appStatusStore.enterMaintenance(error as Maintenance);
-        } else if (sessionStore.getState().status === 'signedIn') {
+        } else if (sessionStore.get().status === 'signedIn') {
           void sessionStore.updateMember({ needsConsent: true });
         }
       }),

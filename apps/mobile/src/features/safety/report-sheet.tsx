@@ -11,9 +11,10 @@ import { Text } from '@/components/ui/text';
 import { openLegal } from '@/features/legal';
 
 import { errorMessage } from '@/lib/graphql';
-import { useThemeColors } from '@/lib/theme';
+import { useThemeColors } from '@/lib/use-theme-colors';
 import { REPORT_REASONS } from './reasons';
 import { useReportUser, type SafetyTarget } from './use-safety';
+import { COLORS } from '@/lib/colors';
 
 type Step = 'reason' | 'details' | 'done';
 
@@ -120,7 +121,7 @@ export function ReportSheet({
           <Text className="text-sm text-muted-foreground">{t('safety.report.alsoBlocks', { name })}</Text>
           {error ? <Text className="text-sm text-destructive">{error}</Text> : null}
           <Button onPress={() => void submit()} disabled={fetching || needsNote}>
-            {fetching ? <ActivityIndicator color="#FFFFFF" /> : <Text>{t('safety.report.submit')}</Text>}
+            {fetching ? <ActivityIndicator color={COLORS.white} /> : <Text>{t('safety.report.submit')}</Text>}
           </Button>
         </ScrollView>
       </KeyboardView>

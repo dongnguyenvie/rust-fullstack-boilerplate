@@ -307,9 +307,6 @@ importers:
       '@expo-google-fonts/plus-jakarta-sans':
         specifier: ^0.4.2
         version: 0.4.2
-      '@expo/vector-icons':
-        specifier: ^15.0.2
-        version: 15.1.1(expo-font@58.0.9)(react-native@0.88.0)(react@19.3.0)
       '@livekit/react-native':
         specifier: ^3.1.0
         version: 3.1.0(@livekit/react-native-webrtc@150.1.0)(livekit-client@2.23.0)(react-dom@19.2.5)(react-native@0.88.0)(react@19.3.0)(tslib@2.8.1)
@@ -334,15 +331,6 @@ importers:
       '@rn-primitives/alert-dialog':
         specifier: ^1.5.2
         version: 1.5.2(@rn-primitives/portal@1.5.3)(@types/react@19.2.18)(react-dom@19.2.5)(react-native@0.88.0)(react@19.3.0)
-      '@rn-primitives/avatar':
-        specifier: ^1.5.2
-        version: 1.5.2(react-native@0.88.0)(react@19.3.0)
-      '@rn-primitives/dialog':
-        specifier: ^1.5.2
-        version: 1.5.2(@rn-primitives/portal@1.5.3)(@types/react@19.2.18)(react-dom@19.2.5)(react-native@0.88.0)(react@19.3.0)
-      '@rn-primitives/label':
-        specifier: ^1.5.2
-        version: 1.5.2(@types/react@19.2.18)(react-dom@19.2.5)(react-native@0.88.0)(react@19.3.0)
       '@rn-primitives/portal':
         specifier: ^1.5.3
         version: 1.5.3(@types/react@19.2.18)(react-native@0.88.0)(react@19.3.0)
@@ -358,9 +346,6 @@ importers:
       '@rn-primitives/tabs':
         specifier: ^1.5.2
         version: 1.5.2(@types/react@19.2.18)(react-dom@19.2.5)(react-native@0.88.0)(react@19.3.0)
-      '@rn-primitives/types':
-        specifier: ^1.5.2
-        version: 1.5.2(react-native@0.88.0)(react@19.3.0)
       '@sentry/react-native':
         specifier: ^8.31.0
         version: 8.31.0(@babel/core@7.29.0)(expo-router@58.0.24)(expo@58.0.16)(react-native@0.88.0)(react@19.3.0)
@@ -4224,18 +4209,6 @@ packages:
     resolution: {integrity: sha512-HHQigo3rQWKMDzYDLkubN5WQOYXJJE2eNqIQC2axC2iO3mHdwnIR7FgZVvHWtBwAdzBgAP0ECp8KqS8TiMKvgw==}
     dev: false
 
-  /@expo/vector-icons@15.1.1(expo-font@58.0.9)(react-native@0.88.0)(react@19.3.0):
-    resolution: {integrity: sha512-Iu2VkcoI5vygbtYngm7jb4ifxElNVXQYdDrYkT7UCEIiKLeWnQY0wf2ZhHZ+Wro6Sc5TaumpKUOqDRpLi5rkvw==}
-    peerDependencies:
-      expo-font: '>=14.0.4'
-      react: '*'
-      react-native: '*'
-    dependencies:
-      expo-font: 58.0.9(expo@58.0.16)(react-native@0.88.0)(react@19.3.0)
-      react: 19.3.0
-      react-native: 0.88.0(@babel/core@7.29.0)(@react-native/metro-config@0.88.0)(@types/react@19.2.18)(react@19.3.0)
-    dev: false
-
   /@expo/ws-tunnel@2.0.1(ws@8.21.1):
     resolution: {integrity: sha512-mljsRffbOHzmSimYQbQu9h9NR3alwCCwEEouRGFL4QRTt8dNvsNtKEPa/5jHmtDLDtsh4xXsWKwzjN9BTpeXHQ==}
     peerDependencies:
@@ -4384,12 +4357,12 @@ packages:
       '@graphql-tools/apollo-engine-loader': 8.0.28(graphql@16.13.2)
       '@graphql-tools/code-file-loader': 8.1.30(graphql@16.13.2)
       '@graphql-tools/git-loader': 8.0.34(graphql@16.13.2)
-      '@graphql-tools/github-loader': 8.0.22(@types/node@22.19.3)(graphql@16.13.2)
+      '@graphql-tools/github-loader': 8.0.22(graphql@16.13.2)
       '@graphql-tools/graphql-file-loader': 8.1.12(graphql@16.13.2)
       '@graphql-tools/json-file-loader': 8.0.26(graphql@16.13.2)
       '@graphql-tools/load': 8.1.8(graphql@16.13.2)
-      '@graphql-tools/prisma-loader': 8.0.17(@types/node@22.19.3)(graphql@16.13.2)
-      '@graphql-tools/url-loader': 8.0.33(@types/node@22.19.3)(graphql@16.13.2)
+      '@graphql-tools/prisma-loader': 8.0.17(graphql@16.13.2)
+      '@graphql-tools/url-loader': 8.0.33(graphql@16.13.2)
       '@graphql-tools/utils': 10.11.0(graphql@16.13.2)
       '@whatwg-node/fetch': 0.10.13
       chalk: 4.1.2
@@ -4398,7 +4371,7 @@ packages:
       detect-indent: 6.1.0
       graphql: 16.13.2
       graphql-config: 5.1.6(graphql@16.13.2)(typescript@7.0.2)
-      inquirer: 8.2.7(@types/node@22.19.3)
+      inquirer: 8.2.7
       is-glob: 4.0.3
       jiti: 1.21.7
       json-to-pretty-yaml: 1.2.2
@@ -4774,6 +4747,26 @@ packages:
       - '@types/node'
     dev: true
 
+  /@graphql-tools/executor-http@1.3.3(graphql@16.13.2):
+    resolution: {integrity: sha512-LIy+l08/Ivl8f8sMiHW2ebyck59JzyzO/yF9SFS4NH6MJZUezA1xThUXCDIKhHiD56h/gPojbkpcFvM2CbNE7A==}
+    engines: {node: '>=18.0.0'}
+    peerDependencies:
+      graphql: ^14.0.0 || ^15.0.0 || ^16.0.0 || ^17.0.0
+    dependencies:
+      '@graphql-hive/signal': 1.0.0
+      '@graphql-tools/executor-common': 0.0.4(graphql@16.13.2)
+      '@graphql-tools/utils': 10.11.0(graphql@16.13.2)
+      '@repeaterjs/repeater': 3.0.6
+      '@whatwg-node/disposablestack': 0.0.6
+      '@whatwg-node/fetch': 0.10.13
+      '@whatwg-node/promise-helpers': 1.3.2
+      graphql: 16.13.2
+      meros: 1.3.2
+      tslib: 2.8.1
+    transitivePeerDependencies:
+      - '@types/node'
+    dev: true
+
   /@graphql-tools/executor-http@3.2.1(@types/node@22.19.3)(graphql@16.13.2):
     resolution: {integrity: sha512-53i0TYO0cznIlZDJcnq4gQ6SOZ8efGgCDV33MYh6oqEapcp36tCMEVnVGVxcX5qRRyNHkqTY6hkA+/AyK9kicQ==}
     engines: {node: '>=20.0.0'}
@@ -4789,6 +4782,26 @@ packages:
       '@whatwg-node/promise-helpers': 1.3.2
       graphql: 16.13.2
       meros: 1.3.2(@types/node@22.19.3)
+      tslib: 2.8.1
+    transitivePeerDependencies:
+      - '@types/node'
+    dev: true
+
+  /@graphql-tools/executor-http@3.2.1(graphql@16.13.2):
+    resolution: {integrity: sha512-53i0TYO0cznIlZDJcnq4gQ6SOZ8efGgCDV33MYh6oqEapcp36tCMEVnVGVxcX5qRRyNHkqTY6hkA+/AyK9kicQ==}
+    engines: {node: '>=20.0.0'}
+    peerDependencies:
+      graphql: ^14.0.0 || ^15.0.0 || ^16.0.0 || ^17.0.0
+    dependencies:
+      '@graphql-hive/signal': 2.0.0
+      '@graphql-tools/executor-common': 1.0.6(graphql@16.13.2)
+      '@graphql-tools/utils': 11.0.0(graphql@16.13.2)
+      '@repeaterjs/repeater': 3.0.6
+      '@whatwg-node/disposablestack': 0.0.6
+      '@whatwg-node/fetch': 0.10.13
+      '@whatwg-node/promise-helpers': 1.3.2
+      graphql: 16.13.2
+      meros: 1.3.2
       tslib: 2.8.1
     transitivePeerDependencies:
       - '@types/node'
@@ -4850,6 +4863,25 @@ packages:
       graphql: ^14.0.0 || ^15.0.0 || ^16.0.0 || ^17.0.0
     dependencies:
       '@graphql-tools/executor-http': 1.3.3(@types/node@22.19.3)(graphql@16.13.2)
+      '@graphql-tools/graphql-tag-pluck': 8.3.29(graphql@16.13.2)
+      '@graphql-tools/utils': 10.11.0(graphql@16.13.2)
+      '@whatwg-node/fetch': 0.10.13
+      '@whatwg-node/promise-helpers': 1.3.2
+      graphql: 16.13.2
+      sync-fetch: 0.6.0-2
+      tslib: 2.8.1
+    transitivePeerDependencies:
+      - '@types/node'
+      - supports-color
+    dev: true
+
+  /@graphql-tools/github-loader@8.0.22(graphql@16.13.2):
+    resolution: {integrity: sha512-uQ4JNcNPsyMkTIgzeSbsoT9hogLjYrZooLUYd173l5eUGUi49EAcsGdiBCKaKfEjanv410FE8hjaHr7fjSRkJw==}
+    engines: {node: '>=16.0.0'}
+    peerDependencies:
+      graphql: ^14.0.0 || ^15.0.0 || ^16.0.0 || ^17.0.0
+    dependencies:
+      '@graphql-tools/executor-http': 1.3.3(graphql@16.13.2)
       '@graphql-tools/graphql-tag-pluck': 8.3.29(graphql@16.13.2)
       '@graphql-tools/utils': 10.11.0(graphql@16.13.2)
       '@whatwg-node/fetch': 0.10.13
@@ -4986,6 +5018,40 @@ packages:
       - utf-8-validate
     dev: true
 
+  /@graphql-tools/prisma-loader@8.0.17(graphql@16.13.2):
+    resolution: {integrity: sha512-fnuTLeQhqRbA156pAyzJYN0KxCjKYRU5bz1q/SKOwElSnAU4k7/G1kyVsWLh7fneY78LoMNH5n+KlFV8iQlnyg==}
+    engines: {node: '>=16.0.0'}
+    deprecated: 'This package was intended to be used with an older versions of Prisma.\nThe newer versions of Prisma has a different approach to GraphQL integration.\nTherefore, this package is no longer needed and has been deprecated and removed.\nLearn more: https://www.prisma.io/graphql'
+    peerDependencies:
+      graphql: ^14.0.0 || ^15.0.0 || ^16.0.0 || ^17.0.0
+    dependencies:
+      '@graphql-tools/url-loader': 8.0.33(graphql@16.13.2)
+      '@graphql-tools/utils': 10.11.0(graphql@16.13.2)
+      '@types/js-yaml': 4.0.9
+      '@whatwg-node/fetch': 0.10.13
+      chalk: 4.1.2
+      debug: 4.4.3
+      dotenv: 16.6.1
+      graphql: 16.13.2
+      graphql-request: 6.1.0(graphql@16.13.2)
+      http-proxy-agent: 7.0.2
+      https-proxy-agent: 7.0.6
+      jose: 5.10.0
+      js-yaml: 4.1.1
+      lodash: 4.18.1
+      scuid: 1.1.0
+      tslib: 2.8.1
+      yaml-ast-parser: 0.0.43
+    transitivePeerDependencies:
+      - '@fastify/websocket'
+      - '@types/node'
+      - bufferutil
+      - crossws
+      - encoding
+      - supports-color
+      - utf-8-validate
+    dev: true
+
   /@graphql-tools/relay-operation-optimizer@7.1.2(graphql@16.13.2):
     resolution: {integrity: sha512-n/yNuj9aQVdk1bxHvnbqQdvZ5P3Ru8L7BoDlBGK9OXr2Q44XBhFIonqaxREqAWyMme5WnE+DjUswa5H70PQbRg==}
     engines: {node: '>=16.0.0'}
@@ -5036,6 +5102,33 @@ packages:
       - utf-8-validate
     dev: true
 
+  /@graphql-tools/url-loader@8.0.33(graphql@16.13.2):
+    resolution: {integrity: sha512-Fu626qcNHcqAj8uYd7QRarcJn5XZ863kmxsg1sm0fyjyfBJnsvC7ddFt6Hayz5kxVKfsnjxiDfPMXanvsQVBKw==}
+    engines: {node: '>=16.0.0'}
+    peerDependencies:
+      graphql: ^14.0.0 || ^15.0.0 || ^16.0.0 || ^17.0.0
+    dependencies:
+      '@graphql-tools/executor-graphql-ws': 2.0.7(graphql@16.13.2)
+      '@graphql-tools/executor-http': 1.3.3(graphql@16.13.2)
+      '@graphql-tools/executor-legacy-ws': 1.1.26(graphql@16.13.2)
+      '@graphql-tools/utils': 10.11.0(graphql@16.13.2)
+      '@graphql-tools/wrap': 10.1.4(graphql@16.13.2)
+      '@types/ws': 8.18.1
+      '@whatwg-node/fetch': 0.10.13
+      '@whatwg-node/promise-helpers': 1.3.2
+      graphql: 16.13.2
+      isomorphic-ws: 5.0.0(ws@8.21.1)
+      sync-fetch: 0.6.0-2
+      tslib: 2.8.1
+      ws: 8.21.1
+    transitivePeerDependencies:
+      - '@fastify/websocket'
+      - '@types/node'
+      - bufferutil
+      - crossws
+      - utf-8-validate
+    dev: true
+
   /@graphql-tools/url-loader@9.1.0(@types/node@22.19.3)(graphql@16.13.2):
     resolution: {integrity: sha512-G3Ul5sLsLOJlfT4LkdQSKcHoJ+4CuSeUbRT1XjBXZSgNkeXZt2MXHJQX0X8+b4mJq7fI3thcfbiB+5sEUlnT7g==}
     engines: {node: '>=20.0.0'}
@@ -5044,6 +5137,33 @@ packages:
     dependencies:
       '@graphql-tools/executor-graphql-ws': 3.1.5(graphql@16.13.2)
       '@graphql-tools/executor-http': 3.2.1(@types/node@22.19.3)(graphql@16.13.2)
+      '@graphql-tools/executor-legacy-ws': 1.1.26(graphql@16.13.2)
+      '@graphql-tools/utils': 11.0.0(graphql@16.13.2)
+      '@graphql-tools/wrap': 11.1.13(graphql@16.13.2)
+      '@types/ws': 8.18.1
+      '@whatwg-node/fetch': 0.10.13
+      '@whatwg-node/promise-helpers': 1.3.2
+      graphql: 16.13.2
+      isomorphic-ws: 5.0.0(ws@8.21.1)
+      sync-fetch: 0.6.0
+      tslib: 2.8.1
+      ws: 8.21.1
+    transitivePeerDependencies:
+      - '@fastify/websocket'
+      - '@types/node'
+      - bufferutil
+      - crossws
+      - utf-8-validate
+    dev: true
+
+  /@graphql-tools/url-loader@9.1.0(graphql@16.13.2):
+    resolution: {integrity: sha512-G3Ul5sLsLOJlfT4LkdQSKcHoJ+4CuSeUbRT1XjBXZSgNkeXZt2MXHJQX0X8+b4mJq7fI3thcfbiB+5sEUlnT7g==}
+    engines: {node: '>=20.0.0'}
+    peerDependencies:
+      graphql: ^14.0.0 || ^15.0.0 || ^16.0.0 || ^17.0.0
+    dependencies:
+      '@graphql-tools/executor-graphql-ws': 3.1.5(graphql@16.13.2)
+      '@graphql-tools/executor-http': 3.2.1(graphql@16.13.2)
       '@graphql-tools/executor-legacy-ws': 1.1.26(graphql@16.13.2)
       '@graphql-tools/utils': 11.0.0(graphql@16.13.2)
       '@graphql-tools/wrap': 11.1.13(graphql@16.13.2)
@@ -5712,6 +5832,19 @@ packages:
       '@inquirer/type': 3.0.10(@types/node@22.19.3)
       '@types/node': 22.19.3
       yoctocolors-cjs: 2.1.3
+    dev: true
+
+  /@inquirer/external-editor@1.0.3:
+    resolution: {integrity: sha512-RWbSrDiYmO4LbejWY7ttpxczuwQyZLBUyygsA9Nsv95hpzUWwnNTVQmAq3xuh7vNwCp07UTmE5i11XAEExx4RA==}
+    engines: {node: '>=18'}
+    peerDependencies:
+      '@types/node': '>=18'
+    peerDependenciesMeta:
+      '@types/node':
+        optional: true
+    dependencies:
+      chardet: 2.1.1
+      iconv-lite: 0.7.1
     dev: true
 
   /@inquirer/external-editor@1.0.3(@types/node@22.19.3):
@@ -9752,25 +9885,6 @@ packages:
       react: 19.3.0
     dev: false
 
-  /@radix-ui/react-label@2.1.17(@types/react@19.2.18)(react-dom@19.2.5)(react@19.3.0):
-    resolution: {integrity: sha512-xmj7MN/drx1oUAXkfiFIvyDmGNUIN/omGobvA5oAoNqu9zO2MkISYGZOkBcqSzs/UZXXwV+/3ACRE7q7mGcmkA==}
-    peerDependencies:
-      '@types/react': 19.2.18
-      '@types/react-dom': 19.2.7
-      react: ^16.8 || ^17.0 || ^18.0 || ^19.0 || ^19.0.0-rc
-      react-dom: ^16.8 || ^17.0 || ^18.0 || ^19.0 || ^19.0.0-rc
-    peerDependenciesMeta:
-      '@types/react':
-        optional: true
-      '@types/react-dom':
-        optional: true
-    dependencies:
-      '@radix-ui/react-primitive': 2.2.0(@types/react@19.2.18)(react-dom@19.2.5)(react@19.3.0)
-      '@types/react': 19.2.18
-      react: 19.3.0
-      react-dom: 19.2.5(react@19.3.0)
-    dev: false
-
   /@radix-ui/react-portal@1.2.0(@types/react@19.2.18)(react-dom@19.2.5)(react@19.3.0):
     resolution: {integrity: sha512-StX7xXnaRU41VvFtMm9zlhVGz8XF6GmWWTXftkQaY+tqVkbs/R9UmAp5mLzHHapk5hM9RMZQvO/3usyIP/g42g==}
     peerDependencies:
@@ -10712,51 +10826,6 @@ packages:
       - react-dom
     dev: false
 
-  /@rn-primitives/avatar@1.5.2(react-native@0.88.0)(react@19.3.0):
-    resolution: {integrity: sha512-anWmIPe0foF6k4L8FH0m3RY61XBcF9GbObAIyDh7NYNSI4H3AHkSYxAdcWrM6+X8pGcRWLh93ed1TgreHUKyMQ==}
-    peerDependencies:
-      react: '*'
-      react-native: '*'
-      react-native-web: '*'
-    peerDependenciesMeta:
-      react-native:
-        optional: true
-      react-native-web:
-        optional: true
-    dependencies:
-      '@rn-primitives/hooks': 1.5.2(react-native@0.88.0)(react@19.3.0)
-      '@rn-primitives/slot': 1.5.2(react-native@0.88.0)(react@19.3.0)
-      '@rn-primitives/types': 1.5.2(react-native@0.88.0)(react@19.3.0)
-      react: 19.3.0
-      react-native: 0.88.0(@babel/core@7.29.0)(@react-native/metro-config@0.88.0)(@types/react@19.2.18)(react@19.3.0)
-    dev: false
-
-  /@rn-primitives/dialog@1.5.2(@rn-primitives/portal@1.5.3)(@types/react@19.2.18)(react-dom@19.2.5)(react-native@0.88.0)(react@19.3.0):
-    resolution: {integrity: sha512-FNrpYIULeZpFY5VFIaaU2EH1VxF52B4AfNlqic9eAKG74JAtRSoew/IMJOnsH4ujR/AA4I+9JZGZ35adFuc7DA==}
-    peerDependencies:
-      '@rn-primitives/portal': '*'
-      react: '*'
-      react-native: '*'
-      react-native-web: '*'
-    peerDependenciesMeta:
-      react-native:
-        optional: true
-      react-native-web:
-        optional: true
-    dependencies:
-      '@radix-ui/react-dialog': 1.3.1(@types/react@19.2.18)(react-dom@19.2.5)(react@19.3.0)
-      '@rn-primitives/hooks': 1.5.2(react-native@0.88.0)(react@19.3.0)
-      '@rn-primitives/portal': 1.5.3(@types/react@19.2.18)(react-native@0.88.0)(react@19.3.0)
-      '@rn-primitives/slot': 1.5.2(react-native@0.88.0)(react@19.3.0)
-      '@rn-primitives/types': 1.5.2(react-native@0.88.0)(react@19.3.0)
-      react: 19.3.0
-      react-native: 0.88.0(@babel/core@7.29.0)(@react-native/metro-config@0.88.0)(@types/react@19.2.18)(react@19.3.0)
-    transitivePeerDependencies:
-      - '@types/react'
-      - '@types/react-dom'
-      - react-dom
-    dev: false
-
   /@rn-primitives/hooks@1.5.2(react-native@0.88.0)(react@19.3.0):
     resolution: {integrity: sha512-7XUVqR/nS309Fpltd19GflRTUPE/bYwZnOh/ofEDw7UMMelfI5CIgc70BXfZPHAkrjG9/tU3JAZl0KWSrWLJCQ==}
     peerDependencies:
@@ -10772,29 +10841,6 @@ packages:
       '@rn-primitives/types': 1.5.2(react-native@0.88.0)(react@19.3.0)
       react: 19.3.0
       react-native: 0.88.0(@babel/core@7.29.0)(@react-native/metro-config@0.88.0)(@types/react@19.2.18)(react@19.3.0)
-    dev: false
-
-  /@rn-primitives/label@1.5.2(@types/react@19.2.18)(react-dom@19.2.5)(react-native@0.88.0)(react@19.3.0):
-    resolution: {integrity: sha512-x4eYuhO8cGv9xzo11yQGswXQVF8lUH1I4Ph5wkVtfN3Bp/+kL58GT9QXrupHCY8Z5ivIWBSUdVO/tSJKJrSybw==}
-    peerDependencies:
-      react: '*'
-      react-native: '*'
-      react-native-web: '*'
-    peerDependenciesMeta:
-      react-native:
-        optional: true
-      react-native-web:
-        optional: true
-    dependencies:
-      '@radix-ui/react-label': 2.1.17(@types/react@19.2.18)(react-dom@19.2.5)(react@19.3.0)
-      '@rn-primitives/slot': 1.5.2(react-native@0.88.0)(react@19.3.0)
-      '@rn-primitives/types': 1.5.2(react-native@0.88.0)(react@19.3.0)
-      react: 19.3.0
-      react-native: 0.88.0(@babel/core@7.29.0)(@react-native/metro-config@0.88.0)(@types/react@19.2.18)(react@19.3.0)
-    transitivePeerDependencies:
-      - '@types/react'
-      - '@types/react-dom'
-      - react-dom
     dev: false
 
   /@rn-primitives/portal@1.5.3(@types/react@19.2.18)(react-native@0.88.0)(react@19.3.0):
@@ -18178,7 +18224,7 @@ packages:
       '@graphql-tools/json-file-loader': 8.0.26(graphql@16.13.2)
       '@graphql-tools/load': 8.1.8(graphql@16.13.2)
       '@graphql-tools/merge': 9.1.7(graphql@16.13.2)
-      '@graphql-tools/url-loader': 9.1.0(@types/node@22.19.3)(graphql@16.13.2)
+      '@graphql-tools/url-loader': 9.1.0(graphql@16.13.2)
       '@graphql-tools/utils': 11.0.0(graphql@16.13.2)
       cosmiconfig: 8.3.6(typescript@7.0.2)
       graphql: 16.13.2
@@ -18623,6 +18669,29 @@ packages:
     resolution: {integrity: sha512-QQnnxNyfvmHFIsj7gkPcYymR8Jdw/o7mp5ZFihxn6h8Ci6fh3Dx4E1gPjpQEpIuPo9XVNY/ZUwh4BPMjGyL01g==}
     engines: {node: ^14.17.0 || ^16.13.0 || >=18.0.0}
     dev: false
+
+  /inquirer@8.2.7:
+    resolution: {integrity: sha512-UjOaSel/iddGZJ5xP/Eixh6dY1XghiBw4XK13rCCIJcJfyhhoul/7KhLLUGtebEj6GDYM6Vnx/mVsjx2L/mFIA==}
+    engines: {node: '>=12.0.0'}
+    dependencies:
+      '@inquirer/external-editor': 1.0.3
+      ansi-escapes: 4.3.2
+      chalk: 4.1.2
+      cli-cursor: 3.1.0
+      cli-width: 3.0.0
+      figures: 3.2.0
+      lodash: 4.18.1
+      mute-stream: 0.0.8
+      ora: 5.4.1
+      run-async: 2.4.1
+      rxjs: 7.8.2
+      string-width: 4.2.3
+      strip-ansi: 6.0.1
+      through: 2.3.8
+      wrap-ansi: 6.2.0
+    transitivePeerDependencies:
+      - '@types/node'
+    dev: true
 
   /inquirer@8.2.7(@types/node@22.19.3):
     resolution: {integrity: sha512-UjOaSel/iddGZJ5xP/Eixh6dY1XghiBw4XK13rCCIJcJfyhhoul/7KhLLUGtebEj6GDYM6Vnx/mVsjx2L/mFIA==}
@@ -20567,6 +20636,16 @@ packages:
   /merge2@1.4.1:
     resolution: {integrity: sha512-8q7VEgMJW4J8tcfVPy8g09NcQwZdbwFEqhe/WZkoIzjn/3TGDwtOCYtXGxA3O8tPzpczCCDgv+P2P5y00ZJOOg==}
     engines: {node: '>= 8'}
+
+  /meros@1.3.2:
+    resolution: {integrity: sha512-Q3mobPbvEx7XbwhnC1J1r60+5H6EZyNccdzSz0eGexJRwouUtTZxPVRGdqKtxlpD84ScK4+tIGldkqDtCKdI0A==}
+    engines: {node: '>=13'}
+    peerDependencies:
+      '@types/node': '>=13'
+    peerDependenciesMeta:
+      '@types/node':
+        optional: true
+    dev: true
 
   /meros@1.3.2(@types/node@22.19.3):
     resolution: {integrity: sha512-Q3mobPbvEx7XbwhnC1J1r60+5H6EZyNccdzSz0eGexJRwouUtTZxPVRGdqKtxlpD84ScK4+tIGldkqDtCKdI0A==}

@@ -7,7 +7,7 @@ import { useQuery } from 'urql';
 import { useDialog } from '@/components/confirm-dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { useThemeColors } from '@/lib/theme';
+import { useThemeColors } from '@/lib/use-theme-colors';
 import { Text } from '@/components/ui/text';
 import { ArtistGrid, TrackRow } from '@/features/profile-card';
 import { errorMessage, type ApiError, type Result } from '@/lib/graphql';

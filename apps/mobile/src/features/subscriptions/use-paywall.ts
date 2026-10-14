@@ -3,7 +3,7 @@ import { fetchProducts, initConnection, isEligibleForIntroOfferIOS, requestPurch
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Platform } from 'react-native';
 import { useClient } from 'urql';
-import { sessionStore } from '@/features/session';
+import { sessionStore } from '@/lib/session';
 import { SubscriptionProductsDocument } from '@/graphql';
 import type { SubscriptionProductsQuery } from '@/graphql';
 import { internalError, readApiError, type ApiError } from '@/lib/graphql';
@@ -134,7 +134,7 @@ export function usePaywall() {
 
   /** Opens the store sheet; the outcome arrives through `PurchaseSync`. */
   const buy = useCallback(async (option: PaywallOption) => {
-    const userId = sessionStore.getState().member?.id;
+    const userId = sessionStore.get().member?.id;
     if (!userId) return;
     track(AnalyticsEvent.PURCHASE_STARTED, { product_id: option.productId });
     purchaseStore.set({ status: 'purchasing', notice: null });

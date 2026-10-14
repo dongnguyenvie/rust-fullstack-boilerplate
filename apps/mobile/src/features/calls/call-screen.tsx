@@ -14,13 +14,14 @@ import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { Avatar } from '@/components/ui/avatar';
 import { findConversation } from '@/features/chat';
-import { LIKE, PASS } from '@/features/profile-card';
+
 import { memberBlocked, ReportSheet, type SafetyTarget } from '@/features/safety';
 import { ActiveCallDocument, AnswerCallDocument, DeclineCallDocument, EndCallDocument, KeepCallAliveDocument } from '@/graphql';
 import { FINAL_STATUSES, markCallLeft, putCall, setScreenCall, useCall } from './calls-store';
 import { askCallPermissions } from './permissions';
 import { useCallMedia } from './use-call-media';
 import { routes } from '@/lib/routes';
+import { COLORS, GRADIENTS, withAlpha } from '@/lib/colors';
 
 /** CHA-110: the callee's own ring timer, in case the `MISSED` event never arrives. */
 const RING_MS = 30_000;
@@ -29,7 +30,6 @@ const KEEP_ALIVE_MS = 20_000;
 /** CHA-119: "Not available right now", "No answer" and "Call ended" stay this long. */
 const CLOSE_MS = 2000;
 /** Mockup Ember & Plum night: plum 900 into the dark canvas, behind the photo while no video shows. */
-const NIGHT = ['#26124F', '#110D19'] as const;
 /** Vibrate 1 s, pause 1 s, repeated while it rings (CHA-118). */
 const RING_PATTERN = [0, 1000, 1000];
 
@@ -41,7 +41,7 @@ function clock(ms: number) {
   return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
 }
 
-function RoundButton({ label, onPress, color = 'rgba(255,255,255,0.15)', size = 60, children }: {
+function RoundButton({ label, onPress, color = withAlpha(COLORS.white, 0.15), size = 60, children }: {
   label: string;
   onPress: () => void;
   color?: string;
@@ -51,7 +51,7 @@ function RoundButton({ label, onPress, color = 'rgba(255,255,255,0.15)', size = 
   return (
     <Pressable
       className="items-center justify-center rounded-full border border-white/15 active:opacity-70"
-      style={{ width: size, height: size, backgroundColor: color, shadowColor: '#000000', shadowOpacity: 0.3, shadowRadius: 12, shadowOffset: { width: 0, height: 8 }, elevation: 6 }}
+      style={{ width: size, height: size, backgroundColor: color, shadowColor: COLORS.black, shadowOpacity: 0.3, shadowRadius: 12, shadowOffset: { width: 0, height: 8 }, elevation: 6 }}
       onPress={onPress}
       aria-label={label}
       role="button"
@@ -281,7 +281,7 @@ export function CallScreen({ callId }: { callId: string }) {
   return (
     <View className="flex-1 bg-plum-900">
       <StatusBar style="light" />
-      <LinearGradient colors={NIGHT} style={StyleSheet.absoluteFill} pointerEvents="none" />
+      <LinearGradient colors={GRADIENTS.call} style={StyleSheet.absoluteFill} pointerEvents="none" />
       {showRemote ? (
         <VideoTrack
           trackRef={{ participant: remote.participant, publication: remote.publication, source: Track.Source.Camera }}
@@ -295,7 +295,7 @@ export function CallScreen({ callId }: { callId: string }) {
         <View className="h-12 flex-row items-center justify-between px-4">
           {phase !== 'over' && phase !== 'loading' ? (
             <Pressable className="flex-row items-center gap-1.5 rounded-full bg-white/15 px-3 py-2 active:opacity-70" onPress={report} role="button">
-              <Flag size={16} color="#FFFFFF" />
+              <Flag size={16} color={COLORS.white} />
               <Text className="text-sm font-semibold text-white">{t('calls.report')}</Text>
             </Pressable>
           ) : (
@@ -311,10 +311,10 @@ export function CallScreen({ callId }: { callId: string }) {
         ) : (
           <View className="flex-1 items-center justify-center gap-4 px-8">
             {phase === 'loading' ? (
-              <ActivityIndicator color="#FFFFFF" />
+              <ActivityIndicator color={COLORS.white} />
             ) : (
               <>
-                <View className="rounded-full border-4 border-white" style={{ shadowColor: '#000000', shadowOpacity: 0.35, shadowRadius: 20, shadowOffset: { width: 0, height: 16 }, elevation: 12 }}>
+                <View className="rounded-full border-4 border-white" style={{ shadowColor: COLORS.black, shadowOpacity: 0.35, shadowRadius: 20, shadowOffset: { width: 0, height: 16 }, elevation: 12 }}>
                   <Avatar url={photo} size={152} />
                 </View>
                 <Text className="font-display text-4xl text-white">{name}</Text>
@@ -350,14 +350,14 @@ export function CallScreen({ callId }: { callId: string }) {
         {phase === 'incoming' ? (
           <View className="flex-row items-start justify-around px-10 pb-10">
             <View className="items-center gap-2">
-              <RoundButton label={t('calls.decline')} onPress={decline} color={PASS} size={72}>
-                <PhoneOff size={30} color="#FFFFFF" />
+              <RoundButton label={t('calls.decline')} onPress={decline} color={COLORS.pass} size={72}>
+                <PhoneOff size={30} color={COLORS.white} />
               </RoundButton>
               <Text className="text-white">{t('calls.decline')}</Text>
             </View>
             <View className="items-center gap-2">
-              <RoundButton label={t('calls.accept')} onPress={() => void accept()} color={LIKE} size={72}>
-                <Phone size={30} color="#FFFFFF" />
+              <RoundButton label={t('calls.accept')} onPress={() => void accept()} color={COLORS.like} size={72}>
+                <Phone size={30} color={COLORS.white} />
               </RoundButton>
               <Text className="text-white">{t('calls.accept')}</Text>
             </View>
@@ -365,16 +365,16 @@ export function CallScreen({ callId }: { callId: string }) {
         ) : active ? (
           <View className="flex-row items-center justify-center gap-5 pb-8">
             <RoundButton label={media.micOn ? t('calls.micOff') : t('calls.micOn')} onPress={() => void media.toggleMic()}>
-              {media.micOn ? <Mic size={26} color="#FFFFFF" /> : <MicOff size={26} color="#FFFFFF" />}
+              {media.micOn ? <Mic size={26} color={COLORS.white} /> : <MicOff size={26} color={COLORS.white} />}
             </RoundButton>
             <RoundButton label={media.cameraOn ? t('calls.cameraOff') : t('calls.cameraOn')} onPress={() => void media.toggleCamera()}>
-              {media.cameraOn ? <Video size={26} color="#FFFFFF" /> : <VideoOff size={26} color="#FFFFFF" />}
+              {media.cameraOn ? <Video size={26} color={COLORS.white} /> : <VideoOff size={26} color={COLORS.white} />}
             </RoundButton>
             <RoundButton label={t('calls.flip')} onPress={() => void media.flip()}>
-              <SwitchCamera size={26} color="#FFFFFF" />
+              <SwitchCamera size={26} color={COLORS.white} />
             </RoundButton>
-            <RoundButton label={t('calls.end')} onPress={hangUp} color={PASS} size={68}>
-              <PhoneOff size={28} color="#FFFFFF" />
+            <RoundButton label={t('calls.end')} onPress={hangUp} color={COLORS.pass} size={68}>
+              <PhoneOff size={28} color={COLORS.white} />
             </RoundButton>
           </View>
         ) : null}

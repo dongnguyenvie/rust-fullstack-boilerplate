@@ -7,6 +7,7 @@ import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-g
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
+import { COLORS } from '@/lib/colors';
 
 const MAX_SCALE = 4;
 /** Double tap zooms to this around the tapped point, and back. */
@@ -114,7 +115,7 @@ export function ImageViewer({ url, onClose }: { url: string | null; onClose: () 
           </GestureDetector>
           <SafeAreaView className="absolute right-0 top-0" edges={['top']}>
             <Pressable className="m-4 size-10 items-center justify-center rounded-full bg-white/20" onPress={onClose} hitSlop={8} aria-label={t('chat.closePhoto')}>
-              <X size={22} color="#FFFFFF" />
+              <X size={22} color={COLORS.white} />
             </Pressable>
           </SafeAreaView>
         </View>

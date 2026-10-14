@@ -10,7 +10,7 @@ import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Text } from '@/components/ui/text';
 import { openLegal } from '@/features/legal';
-import { useSession } from '@/features/session';
+import { useSession } from '@/lib/session';
 import {
   appVersionLabel,
   SettingsRow,

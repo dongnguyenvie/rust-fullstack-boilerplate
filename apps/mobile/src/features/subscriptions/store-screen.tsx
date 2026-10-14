@@ -10,11 +10,11 @@ import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { GradientFill } from '@/components/ui/gradient';
 import { Text } from '@/components/ui/text';
-import { BOOST, SUPER_LIKE } from '@/features/profile-card';
-import { useThemeColors } from '@/lib/theme';
+
+import { useThemeColors } from '@/lib/use-theme-colors';
 import { purchaseStore, usePurchaseState } from './purchase-store';
 import { usePacks, type PackOption } from './use-packs';
-
+import { COLORS } from '@/lib/colors';
 
 /** "Get more" (SUB-46): Super Like and Boost packs at store prices. Param: `kind`. */
 export function StoreScreen() {
@@ -44,7 +44,7 @@ export function StoreScreen() {
   const key = kind === ConsumableKind.SUPER_LIKES ? 'superLikes' : 'boosts';
 
   const Icon = kind === ConsumableKind.SUPER_LIKES ? Star : Zap;
-  const color = kind === ConsumableKind.SUPER_LIKES ? SUPER_LIKE : BOOST;
+  const color = kind === ConsumableKind.SUPER_LIKES ? COLORS.superlike : COLORS.boost;
 
   function PackRow({ o }: { o: PackOption }) {
     return (

@@ -8,7 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { type ExploreThemeKey, ReportContext } from '@repo/core';
 import { Text } from '@/components/ui/text';
 import { celebrate } from '@/features/matches';
-import { usePalette } from '@/features/profile-card';
+
 import { onMemberBlocked, useSafetyFlow } from '@/features/safety';
 import { errorMessage } from '@/lib/graphql';
 import { ActionBar } from './action-bar';
@@ -32,6 +32,7 @@ import { useDeck, type DeckError as DeckErrorInfo, type Direction, type SwipeMat
 import type { DeckCard } from './types';
 import { usePassport } from './use-passport';
 import { routes } from '@/lib/routes';
+import { useThemeColors } from '@/lib/use-theme-colors';
 
 /** Wait for the full-profile sheet to slide away before the card flies out behind it. */
 const SHEET_CLOSE_MS = 250;
@@ -45,7 +46,7 @@ export function DiscoverScreen({ theme }: { theme?: ExploreThemeKey }) {
   const { t } = useTranslation();
   const [segment, setSegment] = useState<DiscoverSegment>('deck');
   const router = useRouter();
-  const palette = usePalette();
+  const palette = useThemeColors();
   const toast = useToast();
   const topRef = useRef<SwipeCardHandle>(null);
   const [limit, setLimit] = useState<{ kind: LimitKind; resetsAt?: string | null } | null>(null);

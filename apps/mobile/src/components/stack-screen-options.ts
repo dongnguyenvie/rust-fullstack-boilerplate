@@ -1,4 +1,4 @@
-import { useThemeColors } from '@/lib/theme';
+import { useThemeColors } from '@/lib/use-theme-colors';
 
 /**
  * `screenOptions` for every stack that shows a header (ENG-343): theme-primary tint, a back button

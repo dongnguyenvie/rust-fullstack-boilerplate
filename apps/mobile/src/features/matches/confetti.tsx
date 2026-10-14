@@ -1,8 +1,9 @@
 import { useEffect, useMemo } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming, type SharedValue } from 'react-native-reanimated';
+import { COLORS } from '@/lib/colors';
 
-const COLORS = ['#10B981', '#F43F5E', '#3B82F6', '#F5B83D', '#FFFFFF'];
+const CONFETTI = [COLORS.like, COLORS.pass, COLORS.superlike, COLORS.gold, COLORS.white];
 const PIECES = 36;
 
 type Piece = { x: number; size: number; color: string; delay: number; duration: number; spin: number; sway: number };
@@ -42,7 +43,7 @@ export function Confetti() {
       Array.from({ length: PIECES }, (_, i) => ({
         x: Math.random() * width,
         size: 8 + Math.random() * 8,
-        color: COLORS[i % COLORS.length],
+        color: CONFETTI[i % CONFETTI.length],
         delay: Math.random() * 600,
         duration: 2200 + Math.random() * 1600,
         spin: (Math.random() < 0.5 ? -1 : 1) * (360 + Math.random() * 720),

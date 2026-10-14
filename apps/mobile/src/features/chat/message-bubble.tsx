@@ -6,10 +6,12 @@ import { useTranslation } from 'react-i18next';
 import { CallStatus, MessageKind } from '@repo/core';
 import { GradientFill } from '@/components/ui/gradient';
 import { Text } from '@/components/ui/text';
-import { PASS, usePalette } from '@/features/profile-card';
+
 import { dayLabel, durationLabel, timeLabel } from './format';
 import type { ChatItem } from './use-conversation';
 import { VoiceBubble } from './voice-bubble';
+import { COLORS } from '@/lib/colors';
+import { useThemeColors } from '@/lib/use-theme-colors';
 
 const PHOTO_SIZE = 220;
 /** A tall GIF keeps its aspect ratio within this height. */
@@ -34,7 +36,7 @@ export function DaySeparator({ iso }: { iso: string }) {
 /** CHA-114: a call log as a centred row with the time; never unsendable. The caller's own missed call reads "No answer". */
 function CallRow({ item }: { item: ChatItem }) {
   const { t } = useTranslation();
-  const palette = usePalette();
+  const palette = useThemeColors();
   const status = item.call?.status;
   const missed = status === CallStatus.MISSED || status === CallStatus.DECLINED || status === CallStatus.CANCELLED;
   const label =
@@ -50,7 +52,7 @@ function CallRow({ item }: { item: ChatItem }) {
   return (
     <View className="items-center px-4 py-2">
       <View className="flex-row items-center gap-2 rounded-full bg-muted px-4 py-2">
-        <Video size={16} color={missed && !item.mine ? PASS : palette.muted} />
+        <Video size={16} color={missed && !item.mine ? COLORS.pass : palette.muted} />
         <Text className={`text-sm font-semibold ${missed && !item.mine ? 'text-pass' : 'text-foreground'}`}>{label}</Text>
         <Text className="text-xs text-muted-foreground">{timeLabel(item.createdAt)}</Text>
       </View>
@@ -82,7 +84,7 @@ export function MessageBubble({
   onLongPress?: () => void;
 }) {
   const { t } = useTranslation();
-  const palette = usePalette();
+  const palette = useThemeColors();
   if (item.kind === MessageKind.CALL) return <CallRow item={item} />;
   const failed = item.state === 'failed';
   const waiting = item.state === 'pending' || item.state === 'sending';
@@ -137,7 +139,7 @@ export function MessageBubble({
         </View>
       ) : waiting ? (
         <View className="absolute inset-0 items-center justify-center">
-          <ActivityIndicator color="#FFFFFF" />
+          <ActivityIndicator color={COLORS.white} />
         </View>
       ) : null}
     </Pressable>
@@ -159,7 +161,7 @@ export function MessageBubble({
         <Pressable className={`gap-1 ${align}`} onPress={onRetry} aria-label={t('common.retry')}>
           {body}
           <View className="flex-row items-center gap-1">
-            <RotateCw size={12} color={PASS} />
+            <RotateCw size={12} color={COLORS.pass} />
             <Text className="text-xs text-pass">{t('chat.failed')}</Text>
           </View>
         </Pressable>

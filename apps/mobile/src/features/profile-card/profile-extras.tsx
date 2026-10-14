@@ -7,7 +7,7 @@ import { Text } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
 import type { CardSpotifyArtist, CardSpotifyTrack } from './types';
 import { ignoreError } from '@/lib/observability';
-import { useThemeColors } from '@/lib/theme';
+import { useThemeColors } from '@/lib/use-theme-colors';
 
 /** PRO-161: the profile shows the first 6 artists. */
 const ARTISTS_SHOWN = 6;

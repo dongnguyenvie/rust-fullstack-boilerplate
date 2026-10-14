@@ -30,7 +30,7 @@ const store = createStore<State>({
 type Dismissal = { version: string; at: number };
 
 export const appStatusStore = {
-  getState: store.get,
+  get: store.get,
 
   /** Last known values (APP-27: fail-open, a cold start offline keeps them) and the banner dismissal. */
   async restore(version: string) {

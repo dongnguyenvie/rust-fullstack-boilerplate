@@ -12,7 +12,7 @@ import { isAppleAvailable, isFacebookAvailable } from '@/features/auth';
 import { SettingsRow, SettingsSection, useIdentities, useSettingsMe } from '@/features/settings';
 import { errorMessage } from '@/lib/graphql';
 import { routes } from '@/lib/routes';
-import { useThemeColors } from '@/lib/theme';
+import { useThemeColors } from '@/lib/use-theme-colors';
 
 
 /** ACC-20..22: linked methods with unlink (one must remain), plus linking the missing Google / Apple / Facebook. */

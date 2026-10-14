@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
 import { useDeleteAccount } from '@/features/settings';
 import { errorMessage } from '@/lib/graphql';
+import { COLORS } from '@/lib/colors';
 
 /** ACC-60..62, ACC-104: explains the 30-day window, optional reason, confirm → `deleteAccount` → Welcome. */
 export default function DeleteAccountScreen() {
@@ -50,7 +51,7 @@ export default function DeleteAccountScreen() {
       />
       {error ? <Text className="text-sm text-pass">{error}</Text> : null}
       <Button variant="destructive" disabled={fetching} onPress={() => void submit()}>
-        {fetching ? <ActivityIndicator color="#FFFFFF" /> : <Text>{t('settings.delete.submit')}</Text>}
+        {fetching ? <ActivityIndicator color={COLORS.white} /> : <Text>{t('settings.delete.submit')}</Text>}
       </Button>
     </ScrollView>
   );

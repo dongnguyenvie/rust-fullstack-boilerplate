@@ -6,11 +6,12 @@ import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { KeyboardView } from '@/components/keyboard-view';
 import { Button } from '@/components/ui/button';
-import { useThemeColors } from '@/lib/theme';
+import { useThemeColors } from '@/lib/use-theme-colors';
 import { Text } from '@/components/ui/text';
 import { nationalDigits, PhoneField, usePhoneCountries, useRequestPhoneOtp } from '@/features/auth';
 import { errorMessage } from '@/lib/graphql';
 import { routes } from '@/lib/routes';
+import { COLORS } from '@/lib/colors';
 
 /** ACC-160: country picker + national number → `requestPhoneOtp` → the code screen. */
 export default function PhoneScreen() {
@@ -71,7 +72,7 @@ export default function PhoneScreen() {
         </View>
         <View className="px-6 pb-6">
           <Button variant="primary" size="lg" disabled={fetching || phone.length === 0} onPress={submit}>
-            {fetching ? <ActivityIndicator color="#FFFFFF" /> : null}
+            {fetching ? <ActivityIndicator color={COLORS.white} /> : null}
             <Text>{t('auth.phone.submit')}</Text>
           </Button>
         </View>

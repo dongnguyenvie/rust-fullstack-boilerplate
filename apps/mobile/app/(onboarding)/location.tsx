@@ -17,7 +17,7 @@ import {
 } from '@/features/onboarding';
 import { errorMessage } from '@/lib/graphql';
 import { routes } from '@/lib/routes';
-import { useThemeColors } from '@/lib/theme';
+import { useThemeColors } from '@/lib/use-theme-colors';
 
 type Permission = 'unknown' | 'granted' | 'ask' | 'blocked';
 

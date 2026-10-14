@@ -1,5 +1,5 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
-import permissions from './src/features/i18n/native/en.json';
+import permissions from './src/lib/i18n/native/en.json';
 
 type PluginEntry = NonNullable<ExpoConfig['plugins']>[number];
 
@@ -40,7 +40,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     slug: config.slug ?? 'heart-flint',
     // getExpoPushTokenAsync needs the EAS project id (NTF-7).
     extra: { ...config.extra, eas: { ...config.extra?.eas, projectId: process.env.EAS_PROJECT_ID ?? config.extra?.eas?.projectId } },
-    locales: { ...config.locales, en: './src/features/i18n/native/en.json', vi: './src/features/i18n/native/vi.json' },
+    locales: { ...config.locales, en: './src/lib/i18n/native/en.json', vi: './src/lib/i18n/native/vi.json' },
     plugins: [
       ...(config.plugins ?? []).map(withPermissionTexts),
       ...(iosUrlScheme ? [['@react-native-google-signin/google-signin', { iosUrlScheme }] as [string, unknown]] : []),

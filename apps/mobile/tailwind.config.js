@@ -1,5 +1,7 @@
 const { hairlineWidth } = require('nativewind/theme');
 const plugin = require('tailwindcss/plugin');
+// Tailwind loads its config through jiti, which reads the TypeScript colour module (ENG-374).
+const { COLORS, EMBER, PLUM, SCHEMES } = require('./src/lib/colors.ts');
 
 /** @type {import('tailwindcss').Config} */
 module.exports = {
@@ -20,18 +22,18 @@ module.exports = {
         accent: { DEFAULT: 'hsl(var(--accent))', foreground: 'hsl(var(--accent-foreground))' },
         popover: { DEFAULT: 'hsl(var(--popover))', foreground: 'hsl(var(--popover-foreground))' },
         card: { DEFAULT: 'hsl(var(--card))', foreground: 'hsl(var(--card-foreground))' },
-        // Heart Flint brand tokens
-        // Ember & Plum (mockups/heart-flint-redesign.html, section 07)
-        plum: { 50: '#F5F0FF', 100: '#EBE1FF', 300: '#B69CFF', 500: '#7C4DFF', 600: '#6A35F0', 700: '#5524C9', 900: '#26124F' },
-        ember: { 400: '#FF7A59', 500: '#FF5A5F', rose: '#F43F73', orange: '#FF8A3D' },
-        ink: '#1B1530',
-        canvas: '#FBF8F6',
+        // Ember & Plum (src/lib/colors.ts)
+        plum: PLUM,
+        ember: EMBER,
+        ink: SCHEMES.light.ink,
+        canvas: SCHEMES.light.canvas,
         surface: { DEFAULT: 'hsl(var(--card))', 2: 'hsl(var(--muted))' },
-        like: '#10B981',
-        pass: '#F43F5E',
-        superlike: '#3B82F6',
-        boost: '#A855F7',
-        gold: '#F5B83D',
+        like: COLORS.like,
+        pass: COLORS.pass,
+        superlike: COLORS.superlike,
+        boost: COLORS.boost,
+        gold: COLORS.gold,
+        facebook: COLORS.facebook,
       },
       borderRadius: { xl: '32px', lg: '16px', md: '14px', sm: '10px', card: '24px' },
       fontFamily: {

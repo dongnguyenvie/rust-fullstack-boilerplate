@@ -15,7 +15,7 @@ import { readApiError } from '@/lib/graphql';
 import { useSafetyFlow } from '@/features/safety';
 import { SettingsRow, SettingsSection } from '@/features/settings';
 import { routes } from '@/lib/routes';
-import { useThemeColors } from '@/lib/theme';
+import { useThemeColors } from '@/lib/use-theme-colors';
 import { formatDate } from '@/lib/format-date';
 import { LoadError } from '@/components/load-error';
 

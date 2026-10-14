@@ -11,8 +11,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { useUpdateLocation } from '@/features/onboarding';
 import { routes } from '@/lib/routes';
-import { useThemeColors } from '@/lib/theme';
-
+import { useThemeColors } from '@/lib/use-theme-colors';
+import { COLORS } from '@/lib/colors';
 
 function StateView({ icon, title, body, children }: { icon: ReactNode; title: string; body?: string; children?: ReactNode }) {
   return (
@@ -128,7 +128,7 @@ export function DeckLocationRequired({ onSaved }: { onSaved: () => void }) {
       {permission === 'blocked' ? <Text className="text-center font-semibold text-pass">{t('discover.location.denied')}</Text> : null}
       {error ? <Text className="text-center text-pass">{error}</Text> : null}
       <Button onPress={share} disabled={permission === 'unknown' || locating}>
-        {locating ? <ActivityIndicator color="#FFFFFF" /> : null}
+        {locating ? <ActivityIndicator color={COLORS.white} /> : null}
         <Text>{permission === 'blocked' ? t('common.openSettings') : t('discover.location.allow')}</Text>
       </Button>
     </StateView>

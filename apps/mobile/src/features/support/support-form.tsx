@@ -8,14 +8,15 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
-import { useSessionState } from '@/features/session';
+import { useSessionState } from '@/lib/session';
 import { errorMessage } from '@/lib/graphql';
 import { cn } from '@/lib/utils';
 import { SUPPORT_CATEGORIES } from './categories';
 import { pickScreenshot } from './screenshot';
 import { useSubmitSupport } from './use-submit-support';
 import { reportError } from '@/lib/observability';
-import { useThemeColors } from '@/lib/theme';
+import { useThemeColors } from '@/lib/use-theme-colors';
+import { COLORS } from '@/lib/colors';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -129,7 +130,7 @@ export function SupportForm({ initialCategory }: { initialCategory?: SupportCate
                 role="button"
                 className="absolute -right-2 -top-2 rounded-full bg-foreground p-1"
               >
-                <X size={14} color="#FFFFFF" />
+                <X size={14} color={COLORS.white} />
               </Pressable>
             </View>
           ) : (
@@ -145,7 +146,7 @@ export function SupportForm({ initialCategory }: { initialCategory?: SupportCate
       {error ? <Text className="text-sm text-pass">{error}</Text> : null}
 
       <Button variant="primary" size="lg" disabled={fetching} onPress={send}>
-        {fetching ? <ActivityIndicator color="#FFFFFF" /> : null}
+        {fetching ? <ActivityIndicator color={COLORS.white} /> : null}
         <Text>{t('support.submit')}</Text>
       </Button>
     </ScrollView>

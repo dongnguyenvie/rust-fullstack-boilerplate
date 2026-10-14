@@ -27,7 +27,8 @@ import {
 } from '@/features/profile';
 import { cn } from '@/lib/utils';
 import { routes } from '@/lib/routes';
-import { useThemeColors } from '@/lib/theme';
+import { useThemeColors } from '@/lib/use-theme-colors';
+import { COLORS } from '@/lib/colors';
 
 const LOOKING_FOR: LookingFor[] = [LookingFor.LONG_TERM, LookingFor.SHORT_TERM, LookingFor.NEW_FRIENDS, LookingFor.NOT_SURE];
 
@@ -317,7 +318,7 @@ export default function EditProfileScreen() {
         {formError ? <Text className="text-center text-sm text-pass">{formError}</Text> : null}
         {notice && !dirty ? <Text className="text-center text-sm text-like">{notice}</Text> : null}
         <Button variant="primary" onPress={() => void submit()} disabled={!dirty || saving}>
-          {saving ? <ActivityIndicator color="#FFFFFF" /> : <Text>{t('profile.edit.save')}</Text>}
+          {saving ? <ActivityIndicator color={COLORS.white} /> : <Text>{t('profile.edit.save')}</Text>}
         </Button>
       </View>
     </KeyboardView>

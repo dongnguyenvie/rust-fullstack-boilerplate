@@ -5,9 +5,11 @@ import { Pressable, TextInput, View, type GestureResponderEvent } from 'react-na
 import { useTranslation } from 'react-i18next';
 import { GradientFill } from '@/components/ui/gradient';
 import { Text } from '@/components/ui/text';
-import { PASS, usePalette } from '@/features/profile-card';
+
 import { durationLabel } from './format';
 import { useVoiceRecorder, type RecordedVoice } from './use-voice-recorder';
+import { COLORS } from '@/lib/colors';
+import { useThemeColors } from '@/lib/use-theme-colors';
 
 /** CHA-85: sliding the held mic this far left cancels the recording. */
 const CANCEL_DX = 100;
@@ -37,7 +39,7 @@ export function Composer({
   draft?: ComposerDraft | null;
 }) {
   const { t } = useTranslation();
-  const palette = usePalette();
+  const palette = useThemeColors();
   const [text, setText] = useState('');
   const trimmed = text.trim();
   const voice = useVoiceRecorder({ onDone: onVoice, onError });
@@ -91,7 +93,7 @@ export function Composer({
             <View className="size-2.5 rounded-full bg-pass" />
             <Text className="text-base tabular-nums text-foreground">{durationLabel(voice.elapsedMs)}</Text>
             <View className="flex-1 flex-row items-center justify-center gap-1">
-              <ChevronLeft size={16} color={cancelling ? PASS : palette.muted} />
+              <ChevronLeft size={16} color={cancelling ? COLORS.pass : palette.muted} />
               <Text className={`text-sm ${cancelling ? 'font-semibold text-pass' : 'text-muted-foreground'}`}>
                 {cancelling ? t('chat.releaseToCancel') : t('chat.slideToCancel')}
               </Text>
@@ -133,7 +135,7 @@ export function Composer({
       {trimmed ? (
         <Pressable className="size-[42px] items-center justify-center overflow-hidden rounded-full" onPress={send} aria-label={t('chat.send')}>
           <GradientFill />
-          <SendHorizontal size={18} color="#FFFFFF" />
+          <SendHorizontal size={18} color={COLORS.white} />
         </Pressable>
       ) : (
         <View
@@ -143,7 +145,7 @@ export function Composer({
           role="button"
           aria-label={t('chat.holdToRecord')}
         >
-          <Mic size={20} color={voice.recording ? '#FFFFFF' : palette.accent} />
+          <Mic size={20} color={voice.recording ? COLORS.white : palette.accent} />
         </View>
       )}
     </View>

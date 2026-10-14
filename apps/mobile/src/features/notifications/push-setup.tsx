@@ -1,11 +1,11 @@
 import * as Notifications from 'expo-notifications';
-import { router, usePathname, type Href } from 'expo-router';
+import { router, useGlobalSearchParams, usePathname, useSegments, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import { useClient } from 'urql';
 import { useAuthRoute } from '@/features/auth';
-import { onBeforeSignOut, useSessionState } from '@/features/session';
-import { pathFromLink, pendingLink } from './links';
+import { onBeforeSignOut, useSessionState } from '@/lib/session';
+import { setPendingLink, takePendingLink, usePendingLink } from './pending-link-store';
 import { PushPrompt } from './push-prompt';
 import {
   clearBadge,
@@ -22,6 +22,8 @@ import {
   type PushData,
 } from './push';
 import { reportError } from '@/lib/observability';
+import { hrefToPath, linkToRoute } from '@/lib/links';
+import { routes } from '@/lib/routes';
 
 setUpNotifications();
 
@@ -29,22 +31,15 @@ setUpNotifications();
 const handled = new Set<string>();
 
 /** NTF-16: the push target, from `data.url` or, failing that, its type. */
-function targetOf(response: Notifications.NotificationResponse): string | null {
+function targetOf(response: Notifications.NotificationResponse): Href | null {
   const data = response.notification.request.content.data as PushData | undefined;
-  return (
-    pathFromLink(data?.url) ??
-    (data?.type === 'incoming_call' && data.callId
-      ? `/call/${data.callId}`
-      : data?.type === 'verification_decided'
-        ? '/profile/verification'
-        : data?.conversationId
-          ? `/chat/${data.conversationId}`
-          : data?.matchId
-            ? `/matches/${data.matchId}`
-            : data?.type
-              ? '/discover'
-              : null)
-  );
+  const linked = linkToRoute(data?.url);
+  if (linked) return linked;
+  if (data?.type === 'incoming_call' && data.callId) return routes.call(data.callId);
+  if (data?.type === 'verification_decided') return routes.verification;
+  if (data?.conversationId) return routes.chat(data.conversationId);
+  if (data?.matchId) return routes.matchDetail(data.matchId);
+  return data?.type ? routes.discover : null;
 }
 
 function onResponse(response: Notifications.NotificationResponse | null) {
@@ -53,11 +48,8 @@ function onResponse(response: Notifications.NotificationResponse | null) {
   if (handled.has(id)) return;
   handled.add(id);
   const target = targetOf(response);
-  if (target) pendingLink.set(target);
+  if (target) setPendingLink(target);
 }
-
-const CHAT = /^\/chat\/([^/]+)$/;
-const CALL = /^\/call\/([^/]+)$/;
 
 /**
  * Push for the signed-in app (notifications.md): registers the token on sign-in and token
@@ -69,8 +61,10 @@ export function PushSetup() {
   const ready = useAuthRoute() === 'tabs';
   const client = useClient();
   const pathname = usePathname();
+  const screen = useSegments().join('/');
+  const params = useGlobalSearchParams<{ conversationId?: string; callId?: string }>();
   const { member } = useSessionState();
-  const pending = pendingLink.use();
+  const pending = usePendingLink();
   const [prompt, setPrompt] = useState(false);
 
   useEffect(() => {
@@ -99,15 +93,15 @@ export function PushSetup() {
   // NTF-17: wait for the tabs and for `index` to redirect before opening the target.
   useEffect(() => {
     if (!ready || !pending || pathname === '/') return;
-    const target = pendingLink.take();
-    if (target && target !== pathname) router.push(target as Href);
+    const target = takePendingLink();
+    if (target && hrefToPath(target) !== pathname) router.push(target);
   }, [ready, pending, pathname]);
 
   useEffect(() => {
-    setActiveConversation(CHAT.exec(pathname)?.[1] ?? null);
-    setActiveCall(CALL.exec(pathname)?.[1] ?? null);
-    if (pathname === '/chat') clearBadge();
-  }, [pathname]);
+    setActiveConversation(screen === 'chat/[conversationId]' ? (params.conversationId ?? null) : null);
+    setActiveCall(screen === 'call/[callId]' ? (params.callId ?? null) : null);
+    if (pathname === routes.chats) clearBadge();
+  }, [screen, params.conversationId, params.callId, pathname]);
 
   // NTF-11: after onboarding, once, on Discover, while the OS has not been asked yet.
   useEffect(() => {

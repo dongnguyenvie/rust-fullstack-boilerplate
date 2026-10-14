@@ -15,20 +15,20 @@ import { errorMessage, readApiError } from '@/lib/graphql';
 import { celebrationPayload, type Celebration } from './celebrate';
 import { Confetti } from './confetti';
 import { MatchDocument, MyPhotosDocument } from '@/graphql';
+import { COLORS, GRADIENTS } from '@/lib/colors';
 
 /** Mockup `.match-screen`: plum night to rose at 160deg, with an ember glow above the photos. */
-const NIGHT = ['#2A1060', '#6A35F0', '#F43F73'] as const;
-const PHOTO_SHADOW = { shadowColor: '#000000', shadowOpacity: 0.35, shadowRadius: 20, shadowOffset: { width: 0, height: 16 }, elevation: 12 } as const;
+const PHOTO_SHADOW = { shadowColor: COLORS.black, shadowOpacity: 0.35, shadowRadius: 20, shadowOffset: { width: 0, height: 16 }, elevation: 12 } as const;
 
 function Backdrop() {
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      <LinearGradient colors={NIGHT} locations={[0, 0.55, 1]} start={{ x: 0.33, y: 0 }} end={{ x: 0.67, y: 1 }} style={StyleSheet.absoluteFill} />
+      <LinearGradient colors={GRADIENTS.match} locations={[0, 0.55, 1]} start={{ x: 0.33, y: 0 }} end={{ x: 0.67, y: 1 }} style={StyleSheet.absoluteFill} />
       <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
         <Defs>
           <RadialGradient id="glow" cx="50%" cy="30%" rx="55%" ry="55%">
-            <Stop offset="0" stopColor="#FF8A3D" stopOpacity={0.55} />
-            <Stop offset="1" stopColor="#FF8A3D" stopOpacity={0} />
+            <Stop offset="0" stopColor={COLORS.orange} stopOpacity={0.55} />
+            <Stop offset="1" stopColor={COLORS.orange} stopOpacity={0} />
           </RadialGradient>
         </Defs>
         <Rect width="100%" height="100%" fill="url(#glow)" />
@@ -48,7 +48,7 @@ function Photo({ url, delay }: { url?: string | null; delay: number }) {
         <Image source={{ uri: url }} style={{ width: '100%', height: '100%' }} contentFit="cover" />
       ) : (
         <View className="flex-1 items-center justify-center">
-          <User size={56} color="#FFFFFF" />
+          <User size={56} color={COLORS.white} />
         </View>
       )}
     </Animated.View>
@@ -78,7 +78,7 @@ export function ItsAMatch({ matchId, onMessage, onClose }: { matchId: string; on
       <SafeAreaView className="flex-1 items-center justify-center gap-4 bg-plum-900 px-8">
         <Backdrop />
         {fetched.fetching || !fetched.error ? (
-          <ActivityIndicator color="#FFFFFF" />
+          <ActivityIndicator color={COLORS.white} />
         ) : (
           <>
             <Text className="text-center text-lg text-white">{gone ? t('matches.celebration.gone') : errorMessage(t, 'matches', readApiError(fetched.error))}</Text>
@@ -109,7 +109,7 @@ export function ItsAMatch({ matchId, onMessage, onClose }: { matchId: string; on
         <Text className="text-center text-white/85">{t('matches.celebration.body', { name })}</Text>
         {match.isSuperLike ? (
           <Animated.View entering={FadeIn.delay(600)} className="mt-4 flex-row items-center gap-2 rounded-full bg-white/15 px-4 py-2">
-            <Star size={16} color="#FFFFFF" fill="#FFFFFF" />
+            <Star size={16} color={COLORS.white} fill={COLORS.white} />
             <Text className="font-semibold text-white">{t('matches.celebration.superLike')}</Text>
           </Animated.View>
         ) : null}

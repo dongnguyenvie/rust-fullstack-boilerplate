@@ -6,8 +6,9 @@ import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { ConsentCheckboxes, useAcceptConsent } from '@/features/auth';
 import { ConsentChanges } from '@/features/legal';
-import { useSession } from '@/features/session';
+import { useSession } from '@/lib/session';
 import { errorMessage } from '@/lib/graphql';
+import { COLORS } from '@/lib/colors';
 
 /** Shown while `needsConsent` (ACC-27, ACC-92): the API refuses other calls until accepted. */
 export default function ConsentScreen() {
@@ -37,7 +38,7 @@ export default function ConsentScreen() {
       </ScrollView>
       <View className="gap-2 px-6 pb-6">
         <Button variant="primary" size="lg" disabled={!checked.terms || !checked.privacy || fetching} onPress={submit}>
-          {fetching ? <ActivityIndicator color="#FFFFFF" /> : null}
+          {fetching ? <ActivityIndicator color={COLORS.white} /> : null}
           <Text>{t('auth.consent.submit')}</Text>
         </Button>
         <Button variant="ghost" onPress={signOut}>

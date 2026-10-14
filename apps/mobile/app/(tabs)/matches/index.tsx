@@ -8,14 +8,15 @@ import { InlineError, LoadError } from '@/components/load-error';
 import { Text } from '@/components/ui/text';
 import { ConversationRow, useConversations } from '@/features/chat';
 import { NewMatchesRow, useLikesYou, useMatches } from '@/features/matches';
-import { usePalette } from '@/features/profile-card';
+
 import { routes } from '@/lib/routes';
+import { useThemeColors } from '@/lib/use-theme-colors';
 
 /** Matches tab (MAT-20): new matches led by the likes-you tile, then conversations (CHA-3, CHA-21). */
 export default function MatchesScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const palette = usePalette();
+  const palette = useThemeColors();
   const matches = useMatches();
   const likes = useLikesYou();
   const conversations = useConversations();

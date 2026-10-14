@@ -3,10 +3,12 @@ import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { GradientFill } from '@/components/ui/gradient';
 import { Text } from '@/components/ui/text';
-import { usePalette } from '@/features/profile-card';
+
 import { durationLabel } from './format';
 import type { ChatItem } from './use-conversation';
 import { useVoicePlayer } from './voice-player';
+import { COLORS, withAlpha } from '@/lib/colors';
+import { useThemeColors } from '@/lib/use-theme-colors';
 
 /** Drawn when a voice note came without samples. */
 const FLAT_WAVEFORM = Array.from({ length: 32 }, () => 12);
@@ -20,15 +22,15 @@ const BAR_MAX = 22;
 export function VoiceBubble({ item, waiting, voiceUrl }: { item: ChatItem; waiting: boolean; voiceUrl: (key: string) => Promise<string | null> }) {
   const { t } = useTranslation();
   const player = useVoicePlayer();
-  const palette = usePalette();
+  const palette = useThemeColors();
   const active = player.activeKey === item.key;
   const playing = active && player.playing;
   const durationMs = item.voiceDurationMs ?? (active ? player.durationMs : 0);
   const progress = active && durationMs > 0 ? Math.min(1, player.currentMs / durationMs) : 0;
   const remaining = active ? Math.max(0, durationMs - player.currentMs) : durationMs;
   const bars = item.voiceWaveform.length ? item.voiceWaveform : FLAT_WAVEFORM;
-  const played = item.mine ? '#FFFFFF' : palette.accent;
-  const unplayed = item.mine ? 'rgba(255,255,255,0.45)' : `${palette.accent}4D`;
+  const played = item.mine ? COLORS.white : palette.accent;
+  const unplayed = item.mine ? withAlpha(COLORS.white, 0.45) : withAlpha(palette.accent, 0.3);
   const Icon = playing ? Pause : Play;
 
   return (

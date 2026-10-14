@@ -6,12 +6,14 @@ import { useTranslation } from 'react-i18next';
 import Svg, { Circle } from 'react-native-svg';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
-import { GOLD_GRADIENT, PASS, ROSE, SUPER_LIKE, usePalette } from '@/features/profile-card';
+
 import { expiryOf, formatExpiry, useMinuteClock, type Expiry } from './expiry';
 import { likesCount } from './format';
 import { useClient } from 'urql';
 import { markMatchSeen } from './matches-store';
 import type { Match } from './types';
+import { COLORS, GRADIENTS } from '@/lib/colors';
+import { useThemeColors } from '@/lib/use-theme-colors';
 
 /** Mockup `.nm`: 66 px photos with a 3 px countdown ring. */
 const AVATAR = 66;
@@ -27,12 +29,12 @@ function LikesYouTile({ count, imageUrl, onPress }: { count: number | null; imag
       <View className="size-[66px] items-center justify-center overflow-hidden rounded-full">
         {imageUrl ? <Image source={{ uri: imageUrl }} style={StyleSheet.absoluteFill} contentFit="cover" blurRadius={12} /> : null}
         <LinearGradient
-          colors={GOLD_GRADIENT}
+          colors={GRADIENTS.gold}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={[StyleSheet.absoluteFill, { opacity: imageUrl ? 0.85 : 1 }]}
         />
-        {count == null ? <Heart size={22} color="#FFFFFF" fill="#FFFFFF" /> : <Text className="text-lg font-extrabold text-white">{likesCount(count)}</Text>}
+        {count == null ? <Heart size={22} color={COLORS.white} fill={COLORS.white} /> : <Text className="text-lg font-extrabold text-white">{likesCount(count)}</Text>}
       </View>
       <Text className="text-[11px] font-bold" numberOfLines={1}>
         {t('matches.likes.tile')}
@@ -43,8 +45,8 @@ function LikesYouTile({ count, imageUrl, onPress }: { count: number | null; imag
 
 /** MAT-67: the rose arc is the time left of the window; super-like matches keep their blue, the last hours turn red. */
 function CountdownRing({ expiry, superLike }: { expiry: Expiry; superLike: boolean }) {
-  const palette = usePalette();
-  const color = expiry.soon ? PASS : superLike ? SUPER_LIKE : ROSE;
+  const palette = useThemeColors();
+  const color = expiry.soon ? COLORS.pass : superLike ? COLORS.superlike : COLORS.rose;
   const c = AVATAR / 2;
   return (
     <Svg width={AVATAR} height={AVATAR} style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }} pointerEvents="none">
@@ -70,7 +72,7 @@ function MatchAvatar({ match, now, onPress }: { match: Match; now: number; onPre
   const client = useClient();
   const name = match.other.firstName ?? '';
   const expiry = expiryOf(match, now);
-  const palette = usePalette();
+  const palette = useThemeColors();
   const picture = photo ? (
     <Image source={{ uri: photo }} style={{ width: '100%', height: '100%' }} contentFit="cover" transition={150} />
   ) : (

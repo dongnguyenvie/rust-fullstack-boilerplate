@@ -8,6 +8,7 @@ import { Text } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
 import { locationLabel, workLine } from './format';
 import type { CardProfile } from './types';
+import { COLORS, GRADIENTS } from '@/lib/colors';
 
 /** Tap the left or right third of the photo to step through photos, as on the deck. */
 export function PhotoPager({ photos, className }: { photos: CardProfile['photos']; className?: string }) {
@@ -55,7 +56,6 @@ export function RecentlyActive({ profile, className, textClassName }: { profile:
 }
 
 /** The info overlay fades from clear to this over the bottom of the photo. */
-const SCRIM = ['rgba(10,6,20,0)', 'rgba(10,6,20,0.85)'] as const;
 /** Interests shown as chips on the card; the full profile lists them all. */
 const CARD_INTERESTS = 3;
 
@@ -64,7 +64,7 @@ function VerifiedDot() {
   const { t } = useTranslation();
   return (
     <View className="size-5 items-center justify-center rounded-full bg-superlike" aria-label={t('verification.badge')}>
-      <Check size={12} color="#FFFFFF" strokeWidth={3.5} />
+      <Check size={12} color={COLORS.white} strokeWidth={3.5} />
     </View>
   );
 }
@@ -84,7 +84,7 @@ export function ProfileCard({ profile, onOpen, className }: { profile: CardProfi
     <View className={cn('aspect-[2/3] w-full overflow-hidden rounded-[26px] bg-muted shadow-lg shadow-black/20', className)}>
       <PhotoPager photos={profile.photos} className="flex-1" />
       <Pressable className="absolute inset-x-0 bottom-0" onPress={onOpen} disabled={!onOpen}>
-        <LinearGradient colors={SCRIM} style={{ paddingTop: 70, paddingHorizontal: 18, paddingBottom: 18, gap: 4 }}>
+        <LinearGradient colors={GRADIENTS.scrim} style={{ paddingTop: 70, paddingHorizontal: 18, paddingBottom: 18, gap: 4 }}>
           <View className="flex-row items-end justify-between gap-2">
             <View className="flex-1 flex-row items-center gap-2">
               <Text className="shrink text-[26px] font-bold text-white" numberOfLines={1}>
@@ -95,7 +95,7 @@ export function ProfileCard({ profile, onOpen, className }: { profile: CardProfi
             </View>
             {onOpen ? (
               <View className="size-8 items-center justify-center rounded-full bg-white/20" aria-label={t('profileCard.open')}>
-                <ChevronUp size={20} color="#FFFFFF" />
+                <ChevronUp size={20} color={COLORS.white} />
               </View>
             ) : null}
           </View>
@@ -103,13 +103,13 @@ export function ProfileCard({ profile, onOpen, className }: { profile: CardProfi
             <RecentlyActive profile={profile} textClassName="text-[13px] text-white/90" />
             {location ? (
               <View className="flex-row items-center gap-1">
-                {location.away ? <Plane size={13} color="#FFFFFF" /> : <MapPin size={13} color="#FFFFFF" />}
+                {location.away ? <Plane size={13} color={COLORS.white} /> : <MapPin size={13} color={COLORS.white} />}
                 <Text className="text-[13px] text-white/90">{location.text}</Text>
               </View>
             ) : null}
             {work || profile.school ? (
               <View className="shrink flex-row items-center gap-1">
-                {work ? <Briefcase size={13} color="#FFFFFF" /> : <GraduationCap size={13} color="#FFFFFF" />}
+                {work ? <Briefcase size={13} color={COLORS.white} /> : <GraduationCap size={13} color={COLORS.white} />}
                 <Text className="shrink text-[13px] text-white/90" numberOfLines={1}>
                   {work ?? profile.school}
                 </Text>

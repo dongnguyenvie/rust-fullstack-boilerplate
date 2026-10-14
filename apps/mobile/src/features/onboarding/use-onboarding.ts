@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useClient, useQuery, type AnyVariables, type CombinedError, type TypedDocumentNode } from 'urql';
 import { Gender, OnboardingStep } from '@repo/core';
 import { fail, ok, readApiError, type ApiError, type Result } from '@/lib/graphql';
-import { sessionStore } from '@/features/session';
+import { sessionStore } from '@/lib/session';
 import {
   CompleteOnboardingDocument,
   ConfirmBirthdayDocument,
@@ -17,7 +17,7 @@ export const GENDERS: Gender[] = [Gender.WOMAN, Gender.MAN, Gender.NONBINARY];
 
 /** Keeps the routing snapshot in step with the API: a status other than ONBOARDING sends the member to the tabs. */
 export async function syncMemberStatus(me: Pick<MeFieldsFragment, 'status'>) {
-  const { member } = sessionStore.getState();
+  const { member } = sessionStore.get();
   if (member && member.status !== me.status) await sessionStore.updateMember({ member: { ...member, status: me.status } });
 }
 

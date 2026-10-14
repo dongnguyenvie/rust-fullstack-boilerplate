@@ -7,11 +7,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { KeyboardView } from '@/components/keyboard-view';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { useThemeColors } from '@/lib/theme';
+import { useThemeColors } from '@/lib/use-theme-colors';
 import { Text } from '@/components/ui/text';
 import { useRequestEmailOtp } from '@/features/auth';
 import { errorMessage } from '@/lib/graphql';
 import { routes } from '@/lib/routes';
+import { COLORS } from '@/lib/colors';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -66,7 +67,7 @@ export default function EmailScreen() {
         </View>
         <View className="px-6 pb-6">
           <Button variant="primary" size="lg" disabled={fetching || trimmed.length === 0} onPress={submit}>
-            {fetching ? <ActivityIndicator color="#FFFFFF" /> : null}
+            {fetching ? <ActivityIndicator color={COLORS.white} /> : null}
             <Text>{t('auth.email.submit')}</Text>
           </Button>
         </View>

@@ -7,10 +7,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { OTP } from '@repo/core';
 import { KeyboardView } from '@/components/keyboard-view';
 import { Button } from '@/components/ui/button';
-import { useThemeColors } from '@/lib/theme';
+import { useThemeColors } from '@/lib/use-theme-colors';
 import { Text } from '@/components/ui/text';
 import { OtpInput, useRequestEmailOtp, useRequestPhoneOtp, useVerifyEmailOtp, useVerifyPhoneOtp } from '@/features/auth';
 import { errorMessage } from '@/lib/graphql';
+import { COLORS } from '@/lib/colors';
 
 const CODE_LENGTH = OTP.codeLength;
 
@@ -105,7 +106,7 @@ export default function CodeScreen() {
         </View>
         <View className="px-6 pb-6">
           <Button variant="primary" size="lg" disabled={code.length !== CODE_LENGTH || verifying || dead} onPress={() => verify(code)}>
-            {verifying ? <ActivityIndicator color="#FFFFFF" /> : null}
+            {verifying ? <ActivityIndicator color={COLORS.white} /> : null}
             <Text>{t('auth.code.submit')}</Text>
           </Button>
         </View>

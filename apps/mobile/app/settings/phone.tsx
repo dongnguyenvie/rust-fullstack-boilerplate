@@ -10,6 +10,7 @@ import { Text } from '@/components/ui/text';
 import { nationalDigits, PhoneField, usePhoneCountries } from '@/features/auth';
 import { usePhoneChange, useSettingsMe } from '@/features/settings';
 import { errorMessage } from '@/lib/graphql';
+import { COLORS } from '@/lib/colors';
 
 const CODE_LENGTH = OTP.codeLength;
 
@@ -74,7 +75,7 @@ export default function ChangePhoneScreen() {
           <Text className="text-sm text-muted-foreground">{t('settings.phone.hint')}</Text>
           {error ? <Text className="text-sm text-pass">{error}</Text> : null}
           <Button onPress={() => void send()} disabled={fetching || !phone}>
-            {fetching ? <ActivityIndicator color="#FFFFFF" /> : <Text>{t('settings.phone.send')}</Text>}
+            {fetching ? <ActivityIndicator color={COLORS.white} /> : <Text>{t('settings.phone.send')}</Text>}
           </Button>
         </>
       ) : (
@@ -91,7 +92,7 @@ export default function ChangePhoneScreen() {
           />
           {error ? <Text className="text-sm text-pass">{error}</Text> : null}
           <Button variant="primary" onPress={() => void submit(code)} disabled={fetching || code.length !== CODE_LENGTH}>
-            {fetching ? <ActivityIndicator color="#FFFFFF" /> : <Text>{t('settings.phone.confirm')}</Text>}
+            {fetching ? <ActivityIndicator color={COLORS.white} /> : <Text>{t('settings.phone.confirm')}</Text>}
           </Button>
           <View className="items-center">
             <Button variant="ghost" onPress={() => void send()} disabled={fetching || wait > 0}>

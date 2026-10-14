@@ -14,7 +14,8 @@ import { cn } from '@/lib/utils';
 import { pickPhotos, type PhotoSource } from './prepare';
 import type { PhotoGridState, PhotoUpload } from './use-photo-grid';
 import { reportError } from '@/lib/observability';
-import { useThemeColors } from '@/lib/theme';
+import { useThemeColors } from '@/lib/use-theme-colors';
+import { COLORS } from '@/lib/colors';
 
 const TILE = 'overflow-hidden rounded-md';
 /** Size of a tile in the wrapping grid; the profile's sortable grid passes its own. */
@@ -101,7 +102,7 @@ export function UploadTile({
       <Image source={{ uri: upload.original.uri }} style={{ flex: 1, opacity: 0.6 }} contentFit="cover" />
       {failed ? (
         <Pressable className="absolute inset-0 items-center justify-center gap-1 bg-black/50 p-2" onPress={onRetry} aria-label={t('common.retry')}>
-          <RotateCw size={22} color="#FFFFFF" />
+          <RotateCw size={22} color={COLORS.white} />
           <Text className="text-center text-xs font-semibold text-white">{t('common.retry')}</Text>
           <Text className="text-center text-[10px] text-white/80" numberOfLines={3}>
             {upload.error ? photoErrorMessage(t, upload.error) : t('errors.unknown')}
@@ -127,7 +128,7 @@ export function EmptyTile({ onPress, className = GRID_TILE }: { onPress?: () => 
       aria-label={t('photos.add')}
     >
       <View className="size-8 items-center justify-center rounded-full bg-primary">
-        <Plus size={20} color="#FFFFFF" />
+        <Plus size={20} color={COLORS.white} />
       </View>
     </Pressable>
   );

@@ -4,14 +4,15 @@ import { useTranslation } from 'react-i18next';
 import { CallEvents } from '@/features/calls';
 import { ChatEvents, unreadLabel, useConversations } from '@/features/chat';
 import { MatchEvents, useMatches } from '@/features/matches';
-import { ROSE, usePalette } from '@/features/profile-card';
+import { COLORS } from '@/lib/colors';
+import { useThemeColors } from '@/lib/use-theme-colors';
 
-const BADGE = { backgroundColor: ROSE, color: '#FFFFFF', fontSize: 10, fontFamily: 'PlusJakartaSans_800ExtraBold' } as const;
+const BADGE = { backgroundColor: COLORS.rose, color: COLORS.white, fontSize: 10, fontFamily: 'PlusJakartaSans_800ExtraBold' } as const;
 
 /** Mockup `.tabbar`: labelled icons, plum when active, rose count badges. */
 export default function TabsLayout() {
   const { t } = useTranslation();
-  const palette = usePalette();
+  const palette = useThemeColors();
   // CHA-20: unread messages over open conversations.
   const { unreadMessages } = useConversations();
   // New matches not opened yet, as far as the match list knows them.

@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { BottomSheet } from '@/components/bottom-sheet';
 import { useClient } from 'urql';
 import { Text } from '@/components/ui/text';
-import { useThemeColors } from '@/lib/theme';
+import { useThemeColors } from '@/lib/use-theme-colors';
 import { SearchGifsDocument, TrendingGifsDocument } from '@/graphql';
 import type { Gif } from './types';
 

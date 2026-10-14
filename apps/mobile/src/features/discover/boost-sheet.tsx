@@ -9,7 +9,7 @@ import { BottomSheet } from '@/components/bottom-sheet';
 import { formatCountdown } from './use-countdown';
 import type { BoostStatus } from './types';
 import { routes } from '@/lib/routes';
-import { useThemeColors } from '@/lib/theme';
+import { useThemeColors } from '@/lib/use-theme-colors';
 import { formatDate } from '@/lib/format-date';
 
 /** Which Boost sheet is up (DIS-106). */

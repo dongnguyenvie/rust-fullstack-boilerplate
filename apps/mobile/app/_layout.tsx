@@ -1,5 +1,5 @@
 import '../global.css';
-import '@/features/i18n';
+import '@/lib/i18n';
 
 import { registerGlobals } from '@livekit/react-native';
 import { PortalHost } from '@rn-primitives/portal';
@@ -24,13 +24,14 @@ import { DialogProvider } from '@/components/confirm-dialog';
 import { ToastProvider } from '@/components/toast';
 import { AppStatusGate } from '@/features/app-status';
 import { useAuthRoute } from '@/features/auth';
-import { restoreLocale } from '@/features/i18n';
+import { restoreLocale } from '@/lib/i18n';
 import { PushSetup } from '@/features/notifications';
 import { ModerationNotice } from '@/features/safety/moderation-notice';
 import { PurchaseSync } from '@/features/subscriptions';
-import { sessionStore } from '@/features/session';
+import { sessionStore } from '@/lib/session';
 import { GraphqlProvider, refreshSession } from '@/lib/graphql';
 import { ignoreError, initSentry, useObservability, wrapWithSentry } from '@/lib/observability';
+import { SCHEMES } from '@/lib/colors';
 
 initSentry();
 // Keep the splash up until the Ember & Plum fonts are ready.
@@ -44,7 +45,7 @@ function RootStack() {
 
   // Cold start while signed in: refresh now so status / needsConsent come from the API (ACC-92).
   useEffect(() => {
-    const { status, accessToken } = sessionStore.getState();
+    const { status, accessToken } = sessionStore.get();
     if (status === 'signedIn' && !accessToken) refreshSession();
   }, [route === 'loading']);
 
@@ -79,8 +80,8 @@ function RootStack() {
 }
 
 const NAV_THEMES = {
-  light: { ...DefaultTheme, colors: { ...DefaultTheme.colors, primary: '#6A35F0', background: '#FBF8F6', card: '#FBF8F6', text: '#1B1530', border: '#ECE4DF' } },
-  dark: { ...DarkTheme, colors: { ...DarkTheme.colors, primary: '#7C4DFF', background: '#110D19', card: '#110D19', text: '#F4F0FA', border: '#2E2540' } },
+  light: { ...DefaultTheme, colors: { ...DefaultTheme.colors, primary: SCHEMES.light.primary, background: SCHEMES.light.canvas, card: SCHEMES.light.canvas, text: SCHEMES.light.ink, border: SCHEMES.light.line } },
+  dark: { ...DarkTheme, colors: { ...DarkTheme.colors, primary: SCHEMES.dark.primary, background: SCHEMES.dark.canvas, card: SCHEMES.dark.canvas, text: SCHEMES.dark.ink, border: SCHEMES.dark.line } },
 };
 
 function RootLayout() {

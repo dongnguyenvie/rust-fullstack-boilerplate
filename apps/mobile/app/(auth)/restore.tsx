@@ -9,8 +9,9 @@ import { Text } from '@/components/ui/text';
 import { useRestoreAccount } from '@/features/auth';
 import { errorMessage } from '@/lib/graphql';
 import { routes } from '@/lib/routes';
-import { useThemeColors } from '@/lib/theme';
+import { useThemeColors } from '@/lib/use-theme-colors';
 import { formatDate } from '@/lib/format-date';
+import { COLORS } from '@/lib/colors';
 
 /**
  * ACC-62: sign-in hit a deleted account within its 30 days. Restoring signs in with the token
@@ -49,7 +50,7 @@ export default function RestoreScreen() {
       <View className="gap-2 px-6 pb-6">
         {restoreToken ? (
           <Button variant="primary" size="lg" disabled={fetching} onPress={restore}>
-            {fetching ? <ActivityIndicator color="#FFFFFF" /> : null}
+            {fetching ? <ActivityIndicator color={COLORS.white} /> : null}
             <Text>{t('auth.restore.submit')}</Text>
           </Button>
         ) : null}

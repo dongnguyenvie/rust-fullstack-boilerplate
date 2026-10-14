@@ -6,10 +6,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { KeyboardView } from '@/components/keyboard-view';
 import { Button } from '@/components/ui/button';
 import { GradientFill } from '@/components/ui/gradient';
-import { useThemeColors } from '@/lib/theme';
+import { useThemeColors } from '@/lib/use-theme-colors';
 import { Text } from '@/components/ui/text';
 import { AnalyticsEvent, track } from '@/lib/observability';
 import { ONBOARDING_STEPS, stepIndex, type ProfileStep } from './steps';
+import { COLORS } from '@/lib/colors';
 
 type Props = {
   step: ProfileStep;
@@ -61,7 +62,7 @@ export function OnboardingLayout({ step, title, subtitle, onBack, action, error,
         <View className="gap-2 px-6 pb-6 pt-2">
           {error ? <Text className="text-pass">{error}</Text> : null}
           <Button variant="primary" size="lg" disabled={action.disabled || action.loading} onPress={action.onPress}>
-            {action.loading ? <ActivityIndicator color="#FFFFFF" /> : null}
+            {action.loading ? <ActivityIndicator color={COLORS.white} /> : null}
             <Text>{action.label}</Text>
           </Button>
           {footer}

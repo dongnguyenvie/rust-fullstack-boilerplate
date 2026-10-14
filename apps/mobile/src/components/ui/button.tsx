@@ -4,6 +4,7 @@ import { Pressable } from 'react-native';
 import { GradientFill } from '@/components/ui/gradient';
 import { TextClassContext } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
+import { COLORS } from '@/lib/colors';
 
 const buttonVariants = cva(
   'group flex-row items-center justify-center gap-2 rounded-full active:opacity-80 disabled:opacity-50',
@@ -59,8 +60,8 @@ const buttonTextVariants = cva('text-[15px] font-bold text-foreground', {
 type ButtonProps = React.ComponentProps<typeof Pressable> & VariantProps<typeof buttonVariants>;
 
 const GRADIENT_SHADOW = {
-  primary: { shadowColor: '#F43F73', shadowOpacity: 0.45, shadowRadius: 12, shadowOffset: { width: 0, height: 8 }, elevation: 6 },
-  plum: { shadowColor: '#6A35F0', shadowOpacity: 0.4, shadowRadius: 12, shadowOffset: { width: 0, height: 8 }, elevation: 6 },
+  primary: { shadowColor: COLORS.rose, shadowOpacity: 0.45, shadowRadius: 12, shadowOffset: { width: 0, height: 8 }, elevation: 6 },
+  plum: { shadowColor: COLORS.plum, shadowOpacity: 0.4, shadowRadius: 12, shadowOffset: { width: 0, height: 8 }, elevation: 6 },
 } as const;
 
 function Button({ className, variant, size, children, style, ...props }: ButtonProps) {

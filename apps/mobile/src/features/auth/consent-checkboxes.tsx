@@ -4,13 +4,14 @@ import { Trans, useTranslation } from 'react-i18next';
 import { Text } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
 import { openLegal, type LegalDocument } from '@/features/legal';
+import { COLORS } from '@/lib/colors';
 
 function Row({ document, checked, onChange }: { document: Extract<LegalDocument, 'terms' | 'privacy'>; checked: boolean; onChange: (v: boolean) => void }) {
   const { t } = useTranslation();
   return (
     <Pressable className="flex-row items-center gap-3" role="checkbox" aria-checked={checked} onPress={() => onChange(!checked)}>
       <View className={cn('size-6 items-center justify-center rounded-md border-2 border-primary', checked && 'bg-primary')}>
-        {checked ? <Check size={16} color="#FFFFFF" /> : null}
+        {checked ? <Check size={16} color={COLORS.white} /> : null}
       </View>
       <Text className="flex-1">
         <Trans

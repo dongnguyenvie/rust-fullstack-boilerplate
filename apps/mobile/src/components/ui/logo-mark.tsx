@@ -2,6 +2,7 @@ import type { LucideIcon } from 'lucide-react-native';
 import { Flame } from 'lucide-react-native';
 import { View } from 'react-native';
 import { GradientFill } from '@/components/ui/gradient';
+import { COLORS } from '@/lib/colors';
 
 /** Rounded gradient tile with an icon; the brand mark at the top of auth cards. */
 export function LogoMark({ icon: Icon = Flame, kind = 'brand', size = 52 }: { icon?: LucideIcon; kind?: 'brand' | 'plum'; size?: number }) {
@@ -12,7 +13,7 @@ export function LogoMark({ icon: Icon = Flame, kind = 'brand', size = 52 }: { ic
         width: size,
         height: size,
         borderRadius: size * 0.3,
-        shadowColor: kind === 'brand' ? '#F43F73' : '#6A35F0',
+        shadowColor: kind === 'brand' ? COLORS.rose : COLORS.plum,
         shadowOpacity: 0.5,
         shadowRadius: 8,
         shadowOffset: { width: 0, height: 6 },
@@ -20,7 +21,7 @@ export function LogoMark({ icon: Icon = Flame, kind = 'brand', size = 52 }: { ic
       }}
     >
       <GradientFill kind={kind} style={{ borderRadius: size * 0.3 }} />
-      <Icon size={size * 0.5} color="#FFFFFF" />
+      <Icon size={size * 0.5} color={COLORS.white} />
     </View>
   );
 }

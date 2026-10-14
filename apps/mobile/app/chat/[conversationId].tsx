@@ -28,11 +28,11 @@ import {
   type ChatItem,
 } from '@/features/chat';
 import { useToast } from '@/components/toast';
-import { ProfileSheet, usePalette } from '@/features/profile-card';
+import { ProfileSheet } from '@/features/profile-card';
 import { SafetyMenu, useSafetyFlow } from '@/features/safety';
 import { errorMessage, type Result } from '@/lib/graphql';
 import { routes } from '@/lib/routes';
-import { useThemeColors } from '@/lib/theme';
+import { useThemeColors } from '@/lib/use-theme-colors';
 
 function sameDay(a: string, b: string) {
   return new Date(a).toDateString() === new Date(b).toDateString();
@@ -52,7 +52,7 @@ function canUnsend(item: ChatItem) {
 export default function ConversationScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const palette = usePalette();
+  const palette = useThemeColors();
   const colors = useThemeColors();
   const toast = useToast();
   const { conversationId } = useLocalSearchParams<{ conversationId: string }>();

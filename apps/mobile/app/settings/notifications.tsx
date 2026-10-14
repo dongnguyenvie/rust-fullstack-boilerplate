@@ -10,7 +10,7 @@ import { Text } from '@/components/ui/text';
 import { useMarketingEmailOptIn, useNotificationPreferences, usePushPermission, type PreferenceKey } from '@/features/notifications';
 import { SettingsSection } from '@/features/settings';
 import { errorMessage, type ApiError, type Result } from '@/lib/graphql';
-import { useThemeColors } from '@/lib/theme';
+import { useThemeColors } from '@/lib/use-theme-colors';
 
 const KEYS: PreferenceKey[] = ['newMatch', 'newMessage', 'superLike', 'accountUpdates'];
 

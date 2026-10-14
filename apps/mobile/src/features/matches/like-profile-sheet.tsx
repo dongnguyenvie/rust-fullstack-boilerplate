@@ -5,8 +5,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { SwipeAction } from '@repo/core';
 import { Button } from '@/components/ui/button';
 import { ProfileDetails } from '@/features/profile-card';
-import { useThemeColors } from '@/lib/theme';
+import { useThemeColors } from '@/lib/use-theme-colors';
 import type { LikeAction, LikeCard } from './use-likes-you';
+import { COLORS } from '@/lib/colors';
 
 /** A Gold member opens a liker (MAT-28): the full profile with pass and like at the bottom. */
 export function LikeProfileSheet({
@@ -35,10 +36,10 @@ export function LikeProfileSheet({
         {card ? (
           <View className="absolute inset-x-0 bottom-10 flex-row items-center justify-center gap-8">
             <Button variant="pass" size="action" onPress={() => onSwipe(card, SwipeAction.PASS)} accessibilityLabel={t('matches.likes.pass')}>
-              <X size={32} color="#F43F5E" />
+              <X size={32} color={COLORS.pass} />
             </Button>
             <Button variant="like" size="action" onPress={() => onSwipe(card, SwipeAction.LIKE)} accessibilityLabel={t('matches.likes.like')}>
-              <Heart size={30} color="#10B981" fill="#10B981" />
+              <Heart size={30} color={COLORS.like} fill={COLORS.like} />
             </Button>
           </View>
         ) : null}

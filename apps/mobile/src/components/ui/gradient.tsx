@@ -1,10 +1,9 @@
 import { LinearGradient, type LinearGradientProps } from 'expo-linear-gradient';
 import { StyleSheet } from 'react-native';
+import { GRADIENTS } from '@/lib/colors';
 
 /** Ember & Plum gradients; 135deg from top-left to bottom-right. */
-export const BRAND_GRADIENT = ['#F43F73', '#FF5A5F', '#FF8A3D'] as const;
-export const BRAND_GRADIENT_LOCATIONS = [0, 0.45, 1] as const;
-export const PLUM_GRADIENT = ['#6A35F0', '#9B5CFF'] as const;
+const BRAND_GRADIENT_LOCATIONS = [0, 0.45, 1] as const;
 
 type GradientFillProps = Omit<LinearGradientProps, 'colors'> & { kind?: 'brand' | 'plum' };
 
@@ -12,7 +11,7 @@ type GradientFillProps = Omit<LinearGradientProps, 'colors'> & { kind?: 'brand' 
 function GradientFill({ kind = 'brand', style, ...props }: GradientFillProps) {
   return (
     <LinearGradient
-      colors={kind === 'brand' ? BRAND_GRADIENT : PLUM_GRADIENT}
+      colors={kind === 'brand' ? GRADIENTS.brand : GRADIENTS.plus}
       locations={kind === 'brand' ? BRAND_GRADIENT_LOCATIONS : undefined}
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 1 }}

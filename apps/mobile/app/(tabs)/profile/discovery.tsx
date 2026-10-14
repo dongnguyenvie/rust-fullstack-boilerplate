@@ -10,7 +10,7 @@ import type { UpdateDiscoverySettingsInput } from '@/graphql';
 import { ChoiceRow, GENDERS } from '@/features/onboarding';
 import { RangeSlider, useDiscoverySettings } from '@/features/profile';
 import { errorMessage } from '@/lib/graphql';
-import { useThemeColors } from '@/lib/theme';
+import { useThemeColors } from '@/lib/use-theme-colors';
 import { LoadError } from '@/components/load-error';
 
 

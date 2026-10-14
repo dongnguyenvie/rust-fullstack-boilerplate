@@ -1,6 +1,6 @@
 import { authExchange } from '@urql/exchange-auth';
 import { cacheExchange, Client, fetchExchange, subscriptionExchange } from 'urql';
-import { getClientHeaders, sessionStore } from '@/features/session';
+import { getClientHeaders, sessionStore } from '@/lib/session';
 import { globalErrorExchange } from './api-errors';
 import { API_URL } from '@/lib/config';
 import { refreshSession } from './refresh';
@@ -10,7 +10,7 @@ const auth = authExchange(async (utils) => {
   await sessionStore.bootstrap();
   return {
     addAuthToOperation(operation) {
-      const { accessToken } = sessionStore.getState();
+      const { accessToken } = sessionStore.get();
       const headers = getClientHeaders();
       return utils.appendHeaders(operation, accessToken ? { ...headers, Authorization: `Bearer ${accessToken}` } : headers);
     },

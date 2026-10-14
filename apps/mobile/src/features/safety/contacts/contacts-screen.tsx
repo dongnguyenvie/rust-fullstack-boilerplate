@@ -14,9 +14,9 @@ import { errorMessage } from '@/lib/graphql';
 import { ContactBlocksDocument } from '@/graphql';
 import { loadContacts, requestContactsAccess, useSyncContactBlocks } from './use-contact-blocks';
 import { reportError } from '@/lib/observability';
-import { useThemeColors } from '@/lib/theme';
+import { useThemeColors } from '@/lib/use-theme-colors';
 import { formatDate } from '@/lib/format-date';
-
+import { COLORS } from '@/lib/colors';
 
 /** Settings → Safety → Block contacts (SAF-47..57): summary first, picker on demand. */
 export function ContactBlocksScreen() {
@@ -125,7 +125,7 @@ export function ContactBlocksScreen() {
             return (
               <Pressable className="flex-row items-center gap-3 py-3" onPress={() => item.id && toggle(item.id)}>
                 <View className={`h-6 w-6 items-center justify-center rounded-full border ${on ? 'border-primary bg-primary' : 'border-input'}`}>
-                  {on ? <Check size={14} color="#fff" /> : null}
+                  {on ? <Check size={14} color={COLORS.white} /> : null}
                 </View>
                 <Text className="flex-1 text-base" numberOfLines={1}>
                   {item.name || t('safety.contacts.unnamed')}
@@ -139,7 +139,7 @@ export function ContactBlocksScreen() {
             <Text>{t('common.cancel')}</Text>
           </Button>
           <Button className="flex-1" onPress={confirm} disabled={fetching || selected.size === 0}>
-            {fetching ? <ActivityIndicator color="#fff" /> : <Text>{t('safety.contacts.confirm')}</Text>}
+            {fetching ? <ActivityIndicator color={COLORS.white} /> : <Text>{t('safety.contacts.confirm')}</Text>}
           </Button>
         </View>
       </View>
@@ -168,7 +168,7 @@ export function ContactBlocksScreen() {
           )}
           <View className="gap-3 pb-3">
             <Button onPress={startPicking} disabled={loading}>
-              {loading ? <ActivityIndicator color="#fff" /> : <Text>{t(count ? 'safety.contacts.resync' : 'safety.contacts.choose')}</Text>}
+              {loading ? <ActivityIndicator color={COLORS.white} /> : <Text>{t(count ? 'safety.contacts.resync' : 'safety.contacts.choose')}</Text>}
             </Button>
             {count ? (
               <Button variant="outline" onPress={askRemoveAll} disabled={fetching}>

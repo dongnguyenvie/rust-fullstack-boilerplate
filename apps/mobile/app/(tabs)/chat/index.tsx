@@ -7,14 +7,15 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { InlineError, LoadError } from '@/components/load-error';
 import { Text } from '@/components/ui/text';
 import { ConversationRow, ConversationRowSkeleton, useConversations } from '@/features/chat';
-import { usePalette } from '@/features/profile-card';
+
 import { routes } from '@/lib/routes';
+import { useThemeColors } from '@/lib/use-theme-colors';
 
 /** Chat tab (CHA-21..23): conversations with messages, latest first; live through `ChatEvents`. */
 export default function ChatListScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const palette = usePalette();
+  const palette = useThemeColors();
   const conversations = useConversations();
 
   useFocusEffect(

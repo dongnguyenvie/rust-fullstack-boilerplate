@@ -5,8 +5,9 @@ import { useTranslation } from 'react-i18next';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { nameAge } from '@/features/profile-card';
-import { useThemeColors } from '@/lib/theme';
+import { useThemeColors } from '@/lib/use-theme-colors';
 import type { LikeCard, LikePreview } from './use-likes-you';
+import { COLORS } from '@/lib/colors';
 
 /** Two columns, portrait tiles. */
 const TILE = 'aspect-[3/4] w-[48%] overflow-hidden rounded-card bg-muted';
@@ -25,7 +26,7 @@ export function BlurredTile({ preview, onPress }: { preview: LikePreview; onPres
         </View>
       )}
       <View className="absolute inset-0 items-center justify-center">
-        <Heart size={28} color="#FFFFFF" fill="#FFFFFF" />
+        <Heart size={28} color={COLORS.white} fill={COLORS.white} />
       </View>
     </Pressable>
   );
@@ -52,7 +53,7 @@ export function LikerTile({ card, onPress }: { card: LikeCard; onPress: () => vo
       </View>
       {card.isSuperLike ? (
         <View className="absolute right-2 top-2 flex-row items-center gap-1 rounded-full bg-superlike px-2 py-1">
-          <Star size={12} color="#FFFFFF" fill="#FFFFFF" />
+          <Star size={12} color={COLORS.white} fill={COLORS.white} />
           <Text className="text-xs font-semibold text-white">{t('matches.likes.superLike')}</Text>
         </View>
       ) : null}

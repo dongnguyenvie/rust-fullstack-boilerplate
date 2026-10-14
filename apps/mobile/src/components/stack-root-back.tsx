@@ -3,7 +3,7 @@ import { ChevronLeft } from 'lucide-react-native';
 import { Pressable } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { routes } from '@/lib/routes';
-import { useThemeColors } from '@/lib/theme';
+import { useThemeColors } from '@/lib/use-theme-colors';
 
 
 /**

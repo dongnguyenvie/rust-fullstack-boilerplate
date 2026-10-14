@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Provider } from 'urql';
-import { sessionStore, useSessionState } from '@/features/session';
+import { sessionStore, useSessionState } from '@/lib/session';
 import { createGraphqlClient } from './client';
 
 /** urql provider; swaps in a new client (empty cache) when the member signs in or out. */

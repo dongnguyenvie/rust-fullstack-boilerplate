@@ -9,6 +9,7 @@ import { OtpInput } from '@/features/auth';
 import { Text } from '@/components/ui/text';
 import { useEmailChange, useSettingsMe } from '@/features/settings';
 import { errorMessage } from '@/lib/graphql';
+import { COLORS } from '@/lib/colors';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const CODE_LENGTH = OTP.codeLength;
@@ -71,7 +72,7 @@ export default function ChangeEmailScreen() {
           <Text className="text-sm text-muted-foreground">{t('settings.email.hint')}</Text>
           {error ? <Text className="text-sm text-pass">{error}</Text> : null}
           <Button onPress={() => void send(email)} disabled={fetching || !email.trim()}>
-            {fetching ? <ActivityIndicator color="#FFFFFF" /> : <Text>{t('settings.email.send')}</Text>}
+            {fetching ? <ActivityIndicator color={COLORS.white} /> : <Text>{t('settings.email.send')}</Text>}
           </Button>
         </>
       ) : (
@@ -88,7 +89,7 @@ export default function ChangeEmailScreen() {
           />
           {error ? <Text className="text-sm text-pass">{error}</Text> : null}
           <Button variant="primary" onPress={() => void submit(code)} disabled={fetching || code.length !== CODE_LENGTH}>
-            {fetching ? <ActivityIndicator color="#FFFFFF" /> : <Text>{t('settings.email.confirm')}</Text>}
+            {fetching ? <ActivityIndicator color={COLORS.white} /> : <Text>{t('settings.email.confirm')}</Text>}
           </Button>
           <View className="items-center">
             <Button variant="ghost" onPress={() => void send(sentTo)} disabled={fetching || wait > 0}>

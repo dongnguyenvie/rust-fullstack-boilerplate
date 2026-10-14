@@ -1,9 +1,11 @@
 import { Plane } from 'lucide-react-native';
 import { Pressable } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { usePalette } from '@/features/profile-card';
+
 import { cn } from '@/lib/utils';
 import type { Place } from './types';
+import { COLORS } from '@/lib/colors';
+import { useThemeColors } from '@/lib/use-theme-colors';
 
 /**
  * DIS-116: where the deck is swiping from, as a round header button (mockup `.icon-btn`):
@@ -11,7 +13,7 @@ import type { Place } from './types';
  */
 export function PassportChip({ place, onPress }: { place: Place | null | undefined; onPress: () => void }) {
   const { t } = useTranslation();
-  const palette = usePalette();
+  const palette = useThemeColors();
   return (
     <Pressable
       onPress={onPress}
@@ -19,7 +21,7 @@ export function PassportChip({ place, onPress }: { place: Place | null | undefin
       aria-label={place ? `${t('discover.passport.chipLabel')}: ${place.name}` : t('discover.passport.chipLabel')}
       className={cn('size-[38px] items-center justify-center rounded-full border', place ? 'border-primary bg-primary' : 'border-border bg-card')}
     >
-      <Plane size={18} color={place ? '#FFFFFF' : palette.ink2} />
+      <Plane size={18} color={place ? COLORS.white : palette.ink2} />
     </Pressable>
   );
 }

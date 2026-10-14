@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useQuery } from 'urql';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
-import { useThemeColors } from '@/lib/theme';
+import { useThemeColors } from '@/lib/use-theme-colors';
 import { LEGAL_TYPE, type LegalDocument } from './documents';
 import { formatDate } from '@/lib/format-date';
 import { LegalDocumentDocument } from '@/graphql';

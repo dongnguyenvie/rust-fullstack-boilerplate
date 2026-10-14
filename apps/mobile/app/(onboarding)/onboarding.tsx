@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { stepRoute, syncMemberStatus, useOnboardingState } from '@/features/onboarding';
 import { errorMessage } from '@/lib/graphql';
-import { useThemeColors } from '@/lib/theme';
+import { useThemeColors } from '@/lib/use-theme-colors';
 import { LoadError } from '@/components/load-error';
 
 /** Entry of the group: resumes at `me.onboarding.nextStep` (PRO-2, PRO-101). */

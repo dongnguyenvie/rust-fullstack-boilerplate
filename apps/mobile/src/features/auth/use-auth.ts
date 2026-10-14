@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useClient, useMutation, useQuery } from 'urql';
 import { AppealStatus } from '@repo/core';
-import { getClientInfo, sessionStore, useSession } from '@/features/session';
+import { getClientInfo, sessionStore, useSession } from '@/lib/session';
 import { AnalyticsEvent, reportError, track } from '@/lib/observability';
 import {
   AcceptConsentDocument,

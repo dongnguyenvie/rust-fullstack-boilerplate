@@ -5,9 +5,10 @@ import { useTranslation } from 'react-i18next';
 import { BottomSheet } from '@/components/bottom-sheet';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
-import { GOLD } from '@/features/profile-card';
+
 import { useUpsellViewed } from '@/features/subscriptions';
 import { routes } from '@/lib/routes';
+import { COLORS } from '@/lib/colors';
 
 /** MAT-27: tapping a blurred tile pitches Gold. The upgrade button opens the paywall on Gold. */
 export function UpsellSheet({ open, count, onClose }: { open: boolean; count: string; onClose: () => void }) {
@@ -17,7 +18,7 @@ export function UpsellSheet({ open, count, onClose }: { open: boolean; count: st
   return (
     <BottomSheet open={open} onClose={onClose} className="items-center gap-3">
       <View className="size-16 items-center justify-center rounded-full bg-muted">
-        <Heart size={32} color={GOLD} fill={GOLD} />
+        <Heart size={32} color={COLORS.gold} fill={COLORS.gold} />
       </View>
       <Text className="text-center text-2xl font-extrabold">{t('matches.likes.upsellTitle', { count })}</Text>
       <Text className="text-center text-muted-foreground">{t('matches.likes.upsellBody')}</Text>

@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { BottomSheet } from '@/components/bottom-sheet';
 import { useDialog } from '@/components/confirm-dialog';
 import { Text } from '@/components/ui/text';
-import { useThemeColors } from '@/lib/theme';
+import { useThemeColors } from '@/lib/use-theme-colors';
+import { COLORS } from '@/lib/colors';
 
 /**
  * CHA-94: the long-press menu of my own message (still unsendable), then the
@@ -42,7 +43,7 @@ export function UnsendMenu({
           if (messageId) void confirmUnsend(messageId);
         }}
       >
-        <Undo2 size={22} color={colors.pass} />
+        <Undo2 size={22} color={COLORS.pass} />
         <Text className="text-base font-semibold text-pass">{t('chat.unsend.action')}</Text>
       </Pressable>
       <Pressable className="items-center rounded-md px-3 py-4 active:bg-accent" onPress={onClose}>

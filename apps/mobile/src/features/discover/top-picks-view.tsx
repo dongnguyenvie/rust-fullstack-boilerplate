@@ -22,7 +22,8 @@ import type { DeckCard } from './types';
 import { useTopPicks, type TopPicks } from './use-top-picks';
 import { LoadError } from '@/components/load-error';
 import { routes } from '@/lib/routes';
-import { useThemeColors } from '@/lib/theme';
+import { useThemeColors } from '@/lib/use-theme-colors';
+import { COLORS } from '@/lib/colors';
 
 /** Two columns, portrait tiles (as the likes-you grid). */
 const TILE = 'aspect-[3/4] w-[48%] overflow-hidden rounded-card bg-muted';
@@ -206,7 +207,7 @@ function LockedTile({ imageUrl, onPress }: { imageUrl: string | null; onPress: (
       )}
       <View className="absolute inset-0 items-center justify-center">
         <View className="size-12 items-center justify-center rounded-full bg-black/40">
-          <Lock size={22} color="#FFFFFF" />
+          <Lock size={22} color={COLORS.white} />
         </View>
       </View>
     </Pressable>

@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { User } from 'lucide-react-native';
 import { View } from 'react-native';
-import { useThemeColors } from '@/lib/theme';
+import { useThemeColors } from '@/lib/use-theme-colors';
 
 /** A round photo; `online` adds the green recently-active dot (DIS-81) at the bottom right. */
 export function Avatar({ url, size, online }: { url?: string | null; size: number; online?: boolean | null }) {
