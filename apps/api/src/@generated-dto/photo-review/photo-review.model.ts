@@ -1,9 +1,9 @@
 import { Field } from '@nestjs/graphql';
 import { ObjectType } from '@nestjs/graphql';
 import { ID } from '@nestjs/graphql';
-import { PhotoReviewKind } from '@modules/moderation/moderation.constants';
-import { PhotoReviewStatus } from '@modules/moderation/moderation.constants';
-import { SafetyPriority } from '@modules/safety/safety.constants';
+import { PhotoReviewKind } from '@repo/core';
+import { PhotoReviewStatus } from '@repo/core';
+import { ModerationPriority } from '@repo/core';
 import { ScreeningProviderName } from '@modules/moderation/moderation.constants';
 import { GraphQLJSON } from 'graphql-type-json';
 import { Float } from '@nestjs/graphql';
@@ -50,7 +50,7 @@ export class PhotoReview {
   @Field(() => PhotoReviewStatus, { defaultValue: 'SCREENING', nullable: false })
   status!: string;
 
-  @Field(() => SafetyPriority, { defaultValue: 'NORMAL', nullable: false })
+  @Field(() => ModerationPriority, { defaultValue: 'NORMAL', nullable: false })
   priority!: string;
 
   @Field(() => ScreeningProviderName, { nullable: false })

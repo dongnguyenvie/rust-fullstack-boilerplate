@@ -3,7 +3,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Queue } from 'bullmq';
 import { renderEmail } from '@repo/email';
-import { MemberStatus, MarketingErrorCode, DAY_MS, Locale } from '@repo/core';
+import { MemberStatus, MarketingErrorCode, DAY_MS, Locale, CampaignSegment, CampaignStatus } from '@repo/core';
 import { EMAIL_SERVICE, type IEmailService } from '@core/email/email.service.interface';
 import { MAIL_SENDER, type MailSender } from '@core/email/mail-sender';
 import { Prisma, type Campaign } from '@core/prisma/generated';
@@ -19,8 +19,6 @@ import type { AdminCreateCampaignInput } from './dtos/admin-create-campaign.inpu
 import type { AdminCampaign, CampaignStats } from './dtos/marketing.dto';
 import {
   CampaignDeliveryStatus,
-  CampaignSegment,
-  CampaignStatus,
   MARKETING_LIMITS,
 } from './marketing.constants';
 import { MarketingError } from './marketing.errors';

@@ -5,7 +5,6 @@ import { MemberGuard } from '@core/guards/member-auth.guard';
 import type { MemberPrincipal } from '@core/auth/principals';
 import { ProfilesService } from '@modules/profiles';
 import { PublicProfile } from '@modules/profiles/dtos/profile.dto';
-import { CallEventType } from './calls.constants';
 import { CALL_TOPICS, type CallEventPayload } from './chats.events';
 import { Call } from './dtos/call.dto';
 import { ActiveCallOutput } from './dtos/active-call.output';
@@ -25,6 +24,7 @@ import { SetVideoCallsOutput } from './dtos/set-video-calls.output';
 import { StartCallInput } from './dtos/start-call.input';
 import { StartCallOutput } from './dtos/start-call.output';
 import { CallsService } from './services/calls.service';
+import { CallEventType } from '@repo/core';
 
 type SocketContext = { req?: { user?: { id?: string } } };
 

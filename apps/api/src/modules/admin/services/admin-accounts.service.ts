@@ -1,7 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { randomBytes } from 'node:crypto';
-import { RoleName, AdminErrorCode } from '@repo/core';
+import { RoleName, AdminErrorCode, AdminStatus } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { EMAIL_SERVICE, type IEmailService } from '@core/email/email.service.interface';
 import { isUniqueViolation } from '@shared/utils/unique-violation.util';
@@ -10,7 +10,6 @@ import { AdminAuditAction, AdminAuditEntity } from '../admin-audit-vocabulary';
 import { AdminAuthService, hashPassword } from './admin-auth.service';
 import type { StaffPrincipal } from '@core/auth/principals';
 import { AdminError } from '../admin.errors';
-import { AdminStatus } from '../admin.constants';
 import type { ClientMeta } from '@modules/auth/services/session.service';
 
 type AdminRow = NonNullable<Awaited<ReturnType<PrismaService['adminAccount']['findUnique']>>>;

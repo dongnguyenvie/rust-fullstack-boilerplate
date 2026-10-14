@@ -1,4 +1,3 @@
-import { registerEnumType } from '@nestjs/graphql';
 import { HOUR_MS } from '@repo/core';
 
 /** Admin account rules (ACC-80..85). */
@@ -23,8 +22,3 @@ export const ADMIN_MAX_PAGE_SIZE = 100;
 /** ADM-19: lifetime of the signed photo URLs in user detail. */
 export const ADMIN_PHOTO_URL_TTL_S = 10 * 60;
 
-export enum AdminStatus {
-  ACTIVE = 'ACTIVE',
-  DISABLED = 'DISABLED',
-}
-registerEnumType(AdminStatus, { name: 'AdminStatus', description: 'Whether a staff account can sign in (ACC-80..85)' });

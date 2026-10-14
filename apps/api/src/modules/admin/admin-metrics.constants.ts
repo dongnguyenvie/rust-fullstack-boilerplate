@@ -1,33 +1,5 @@
-import { registerEnumType } from '@nestjs/graphql';
-import { PRODUCT_TIME_ZONE } from '@repo/core';
+import { AdminMetric, MetricAggregation, PRODUCT_TIME_ZONE } from '@repo/core';
 
-/** Metrics of the admin dashboard (admin.md "Metrics dashboard"). The value is stored in `daily_metrics.metric`. */
-export enum AdminMetric {
-  DAU = 'DAU',
-  WAU = 'WAU',
-  MAU = 'MAU',
-  SIGN_UPS = 'SIGN_UPS',
-  ONBOARDING_COMPLETIONS = 'ONBOARDING_COMPLETIONS',
-  SWIPES = 'SWIPES',
-  MATCHES = 'MATCHES',
-  FIRST_MESSAGES = 'FIRST_MESSAGES',
-  MESSAGES = 'MESSAGES',
-  REPORTS = 'REPORTS',
-  BANS = 'BANS',
-  ACTIVE_SUBSCRIPTIONS = 'ACTIVE_SUBSCRIPTIONS',
-  REVENUE = 'REVENUE',
-}
-
-/** How a metric's daily values make the period value of a KPI tile. */
-export enum MetricAggregation {
-  SUM = 'SUM',
-  AVERAGE = 'AVERAGE',
-  /** The latest day of the period that has a value. */
-  LAST = 'LAST',
-}
-
-registerEnumType(AdminMetric, { name: 'AdminMetric', description: 'Metric of the admin dashboard (ADM-40..48)' });
-registerEnumType(MetricAggregation, { name: 'MetricAggregation', description: 'How daily values make the period value' });
 
 /** ADM-40: every metric counts business days in this zone (UTC+7, no daylight saving). */
 export const METRICS_TIME_ZONE = PRODUCT_TIME_ZONE;

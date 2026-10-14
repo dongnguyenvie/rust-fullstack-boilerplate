@@ -1,6 +1,7 @@
 import { Camera, Mic, Video } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { MessageKind, CallStatus } from '@repo/core';
 import { Avatar } from '@/components/ui/avatar';
 import { GradientFill } from '@/components/ui/gradient';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -17,20 +18,20 @@ export function ConversationRow({ conversation, onPress }: { conversation: Conve
   const name = conversation.other?.firstName ?? t('chat.someone');
   const unread = conversation.unreadCount > 0;
   const unsent = !!last?.unsentAt;
-  const call = last?.kind === 'CALL';
+  const call = last?.kind === MessageKind.CALL;
   const preview = !last
     ? ''
     : call
-      ? t(last.call?.status !== 'MISSED' ? 'chat.callPreview' : last.mine ? 'chat.noAnswerCallPreview' : 'chat.missedCallPreview')
-      : last.kind === 'PHOTO'
+      ? t(last.call?.status !== CallStatus.MISSED ? 'chat.callPreview' : last.mine ? 'chat.noAnswerCallPreview' : 'chat.missedCallPreview')
+      : last.kind === MessageKind.PHOTO
       ? t('chat.photoPreview')
-      : last.kind === 'GIF'
+      : last.kind === MessageKind.GIF
         ? t('chat.gifPreview')
-        : last.kind === 'VOICE'
+        : last.kind === MessageKind.VOICE
           ? t('chat.voicePreview')
           : (last.text ?? '');
   // An icon, not an emoji in the string: the app font has no emoji glyphs and iOS drew a missing-glyph box.
-  const Icon = call ? Video : last?.kind === 'PHOTO' ? Camera : last?.kind === 'VOICE' ? Mic : null;
+  const Icon = call ? Video : last?.kind === MessageKind.PHOTO ? Camera : last?.kind === MessageKind.VOICE ? Mic : null;
   return (
     <Pressable className="flex-row items-center gap-3 px-[18px] py-2.5 active:bg-muted/60" onPress={onPress} aria-label={name}>
       <Avatar url={conversation.other?.photos[0]?.url} size={52} online={conversation.other?.recentlyActive} />

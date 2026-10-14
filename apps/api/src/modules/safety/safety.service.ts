@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
-import { MemberStatus, SafetyErrorCode, DAY_MS } from '@repo/core';
+import { MemberStatus, SafetyErrorCode, DAY_MS, ReportContext, ReportReason, ReportResolution, ModerationPriority, UserFlagType } from '@repo/core';
 import type { Report } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RateLimiterService } from '@core/rate-limit/rate-limiter.service';
@@ -12,14 +12,9 @@ import { SafetyError } from './safety.errors';
 import {
   OPEN_REPORT_STATUSES,
   RATE_LIMITS,
-  ReportContext,
-  ReportReason,
-  ReportResolution,
   SAFETY_RULES,
-  SafetyPriority,
   URGENT_REASONS,
   UserFlagResolution,
-  UserFlagType,
 } from './safety.constants';
 import {
   SAFETY_EVENTS,
@@ -155,7 +150,7 @@ export class SafetyService {
       reportedId,
       reasons: report.reasons as ReportReason[],
       context: report.context as ReportContext,
-      priority: report.priority as SafetyPriority,
+      priority: report.priority as ModerationPriority,
     };
     this.events.emit(SAFETY_EVENTS.reported, event);
     return true;
@@ -235,11 +230,11 @@ export class SafetyService {
       }),
       this.prisma.report.updateMany({
         where: { reportedId: userId, status: { in: OPEN_REPORT_STATUSES } },
-        data: { priority: SafetyPriority.URGENT },
+        data: { priority: ModerationPriority.URGENT },
       }),
     ]);
     if (already) return;
-    await this.flags.raise(userId, UserFlagType.AUTO_HIDDEN, SafetyPriority.URGENT, { reason });
+    await this.flags.raise(userId, UserFlagType.AUTO_HIDDEN, ModerationPriority.URGENT, { reason });
     const event: AutoHiddenEvent = { userId, reason };
     this.events.emit(SAFETY_EVENTS.autoHidden, event);
   }
@@ -316,7 +311,7 @@ export class SafetyService {
   }
 }
 
-function priorityOf(reasons: string[], current?: string): SafetyPriority {
-  if (current === SafetyPriority.URGENT) return SafetyPriority.URGENT;
-  return reasons.some((r) => URGENT_REASONS.includes(r as ReportReason)) ? SafetyPriority.URGENT : SafetyPriority.NORMAL;
+function priorityOf(reasons: string[], current?: string): ModerationPriority {
+  if (current === ModerationPriority.URGENT) return ModerationPriority.URGENT;
+  return reasons.some((r) => URGENT_REASONS.includes(r as ReportReason)) ? ModerationPriority.URGENT : ModerationPriority.NORMAL;
 }

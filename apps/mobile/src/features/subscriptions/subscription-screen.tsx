@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { SubscriptionTier, EntitlementStatus, EntitlementSource } from '@repo/core';
 import { LoadError } from '@/components/load-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -30,16 +31,16 @@ export function SubscriptionScreen() {
   if (status === 'loading') return <ActivityIndicator className="mt-10" />;
   if (!subscription) return <LoadError title={t('subscriptions.settings.error')} error={error} ns="subscriptions" onRetry={() => void reload()} />;
 
-  const paid = subscription.plan !== 'FREE';
+  const paid = subscription.plan !== SubscriptionTier.FREE;
   const date = subscription.expiresAt ? formatDate(subscription.expiresAt) : null;
-  const payment = subscription.status === 'GRACE';
+  const payment = subscription.status === EntitlementStatus.GRACE;
   const next = NEXT_TIER[subscription.plan];
 
   const endsKey = subscription.isTrial
     ? 'trialEndsOn'
-    : subscription.source === 'PROMO'
+    : subscription.source === EntitlementSource.PROMO
       ? 'promoEndsOn'
-      : subscription.source === 'REFERRAL'
+      : subscription.source === EntitlementSource.REFERRAL
         ? 'referralEndsOn'
         : null;
 

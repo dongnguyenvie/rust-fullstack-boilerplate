@@ -5,6 +5,7 @@ import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useMutation, useQuery } from 'urql';
+import { ReportContext } from '@repo/core';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { errorMessage, readApiError } from '@/lib/graphql';
@@ -16,7 +17,6 @@ import { expiryOf, findMatch, formatExpiry, MatchMenu, patchMatch, removeMatch, 
 import { nameAge, ProfileDetails } from '@/features/profile-card';
 import { useSafetyFlow } from '@/features/safety';
 import { useThemeColors } from '@/lib/theme';
-
 
 /** A match's full profile, from its avatar; the menu holds Unmatch (MAT-30), Report and Block (SAF-1, SAF-9). */
 export default function MatchProfileScreen() {
@@ -46,7 +46,7 @@ export default function MatchProfileScreen() {
   const expiry = match ? expiryOf({ createdAt: match.createdAt, expiresAt }, now) : null;
   // SAF-3: once blocked the member is gone from every list; this screen leaves too.
   const target = match
-    ? { userId: match.other.userId, matchId, conversationId: match.conversationId, name: match.other.firstName ?? '', context: 'MATCH' as const }
+    ? { userId: match.other.userId, matchId, conversationId: match.conversationId, name: match.other.firstName ?? '', context: ReportContext.MATCH }
     : null;
 
   /** MAT-30: unmatch only after a confirm. MAT-31: nothing tells the other member. */

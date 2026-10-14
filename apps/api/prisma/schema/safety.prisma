@@ -21,21 +21,21 @@ model Report {
   id             String    @id @default(uuid(7)) @db.Uuid
   reporterId     String    @map("reporter_id") @db.Uuid
   reportedId     String    @map("reported_id") @db.Uuid
-  /// @FieldType({ name: 'ReportReason', from: '@modules/safety/safety.constants', output: true, input: true })
+  /// @FieldType({ name: 'ReportReason', from: '@repo/core', output: true, input: true })
   reasons        String[]
   /// Optional note, ≤ 500; required for OTHER.
   details        String?
-  /// @FieldType({ name: 'ReportContext', from: '@modules/safety/safety.constants', output: true, input: true })
+  /// @FieldType({ name: 'ReportContext', from: '@repo/core', output: true, input: true })
   context        String
   conversationId String?   @map("conversation_id") @db.Uuid
-  /// @FieldType({ name: 'ReportStatus', from: '@modules/safety/safety.constants', output: true, input: true })
+  /// @FieldType({ name: 'ReportStatus', from: '@repo/core', output: true, input: true })
   status         String    @default("OPEN")
-  /// @FieldType({ name: 'SafetyPriority', from: '@modules/safety/safety.constants', output: true, input: true })
+  /// @FieldType({ name: 'ModerationPriority', from: '@repo/core', output: true, input: true })
   priority       String    @default("NORMAL")
   /// SAF-17: stored but sorted lower and not counted toward auto-hide.
   isLowTrust     Boolean   @default(false) @map("is_low_trust")
   /// Set by moderation.
-  /// @FieldType({ name: 'ReportResolution', from: '@modules/safety/safety.constants', output: true, input: true })
+  /// @FieldType({ name: 'ReportResolution', from: '@repo/core', output: true, input: true })
   resolution     String?
   resolvedById   String?   @map("resolved_by_id") @db.Uuid
   resolvedAt     DateTime? @map("resolved_at") @db.Timestamptz(6)
@@ -73,9 +73,9 @@ model ReportSnapshot {
 model UserFlag {
   id         String    @id @default(uuid(7)) @db.Uuid
   userId     String    @map("user_id") @db.Uuid
-  /// @FieldType({ name: 'UserFlagType', from: '@modules/safety/safety.constants', output: true, input: true })
+  /// @FieldType({ name: 'UserFlagType', from: '@repo/core', output: true, input: true })
   type       String
-  /// @FieldType({ name: 'SafetyPriority', from: '@modules/safety/safety.constants', output: true, input: true })
+  /// @FieldType({ name: 'ModerationPriority', from: '@repo/core', output: true, input: true })
   priority   String    @default("NORMAL")
   details    Json?
   /// Set by moderation.
@@ -110,7 +110,7 @@ model OffensiveSendConfirmation {
 model ContactBlock {
   id            String   @id @default(uuid(7)) @db.Uuid
   ownerId       String   @map("owner_id") @db.Uuid
-  /// @FieldType({ name: 'ContactKind', from: '@modules/safety/safety.constants', output: true, input: true })
+  /// @FieldType({ name: 'ContactKind', from: '@repo/core', output: true, input: true })
   kind          String
   /// SHA-256 hex of "<pepper>:<kind>:<value>" computed on the device.
   hash          String
@@ -127,7 +127,7 @@ model ContactBlock {
 model ContactIdentityHash {
   id            String   @id @default(uuid(7)) @db.Uuid
   userId        String   @map("user_id") @db.Uuid
-  /// @FieldType({ name: 'ContactKind', from: '@modules/safety/safety.constants', output: true, input: true })
+  /// @FieldType({ name: 'ContactKind', from: '@repo/core', output: true, input: true })
   kind          String
   hash          String
   pepperVersion String   @map("pepper_version")

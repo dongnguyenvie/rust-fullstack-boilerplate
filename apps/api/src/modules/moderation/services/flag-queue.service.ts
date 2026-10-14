@@ -1,11 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import { ModerationErrorCode } from '@repo/core';
+import { ModerationErrorCode, ModerationPriority, UserFlagType } from '@repo/core';
 import type { UserFlag } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import type { ClientMeta } from '@modules/auth/services/session.service';
 import { SafetyService } from '@modules/safety/safety.service';
 import { SafetyFlagsService } from '@modules/safety/services/safety-flags.service';
-import { SafetyPriority, UserFlagResolution, UserFlagType } from '@modules/safety/safety.constants';
+import { UserFlagResolution } from '@modules/safety/safety.constants';
 import { AdminAuditService } from '@modules/admin/services/admin-audit.service';
 import { AdminAuditAction, AdminAuditEntity } from '@modules/admin/admin-audit-vocabulary';
 import { AdminFlagQueueOutput } from '../dtos/admin-flag-queue.output';
@@ -100,7 +100,7 @@ function toFlagItem(flag: UserFlag, member: Member | undefined): FlagQueueItem {
     userName: member?.firstName ?? null,
     userStatus: member?.status ?? null,
     type: flag.type as UserFlagType,
-    priority: flag.priority as SafetyPriority,
+    priority: flag.priority as ModerationPriority,
     details: flag.details ?? null,
     resolution: flag.resolution,
     createdAt: flag.createdAt,

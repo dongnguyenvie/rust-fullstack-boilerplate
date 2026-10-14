@@ -1,6 +1,6 @@
 import { Field, ID, InputType, ObjectType } from '@nestjs/graphql';
 import { IsEnum, IsOptional, IsString, Length, MaxLength } from 'class-validator';
-import { OAuthClient } from '../spotify.constants';
+import { OAuthClient } from '@repo/core';
 
 @ObjectType('SpotifyArtist')
 export class SpotifyArtistModel {

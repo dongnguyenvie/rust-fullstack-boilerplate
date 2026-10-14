@@ -1,4 +1,4 @@
-import { ModerationActionType, PhotoReviewKind, PhotoReviewStatus } from './moderation.constants';
+import { ModerationActionType, PhotoReviewKind, PhotoReviewStatus } from '@repo/core';
 
 /** Domain events, emitted after commit. */
 export const MODERATION_EVENTS = {

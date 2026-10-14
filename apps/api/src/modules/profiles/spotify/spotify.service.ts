@@ -3,7 +3,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { OnEvent } from '@nestjs/event-emitter';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { ProfileErrorCode, DAY_MS } from '@repo/core';
+import { ProfileErrorCode, DAY_MS, OAuthClient } from '@repo/core';
 import { Prisma, type ConnectedAccount } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
@@ -18,7 +18,6 @@ import {
   SpotifyArtistModel,
   SpotifyTrackModel,
 } from './dtos/spotify.dto';
-import { OAuthClient } from './spotify.constants';
 
 const PROVIDER = 'SPOTIFY';
 const MOBILE_RETURN_URL = 'heartflint://spotify';

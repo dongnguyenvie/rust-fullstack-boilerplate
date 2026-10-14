@@ -1,6 +1,6 @@
 import { Field, InputType } from '@nestjs/graphql';
 import { IsEnum, IsOptional, IsString, IsUrl, MaxLength, MinLength } from 'class-validator';
-import { CampaignSegment } from '../marketing.constants';
+import { CampaignSegment } from '@repo/core';
 
 /** MKT-7: both locales required; the body is plain text. */
 @InputType()

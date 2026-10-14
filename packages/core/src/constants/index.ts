@@ -12,3 +12,4 @@ export * from './chat.constant';
 export * from './match.constant';
 export * from './safety.constant';
 export * from './support.constant';
+export * from './marketing.constant';

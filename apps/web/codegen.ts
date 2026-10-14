@@ -1,4 +1,71 @@
+import { readFileSync, writeFileSync } from 'node:fs';
 import type { CodegenConfig } from '@graphql-codegen/cli';
+
+// Enums a client needs live in @repo/core (ENG-104): codegen re-exports the core enum from `~/graphql`
+// instead of generating a copy, so a generated row and `~/graphql` carry the same enum object.
+// `Locale` and `RoleName` stay generated: their core values (`en`, `super_admin`) are not the wire names.
+const CORE_ENUMS = [
+  'AdminMetric',
+  'AdminStatus',
+  'AppealDecision',
+  'AppealStatus',
+  'AuthProvider',
+  'CallEndReason',
+  'CallEventType',
+  'CallStatus',
+  'CampaignSegment',
+  'CampaignStatus',
+  'ClearableField',
+  'ConsumableKind',
+  'ContactKind',
+  'DataExportStatus',
+  'DevicePlatform',
+  'Diet',
+  'DismissReason',
+  'Drinking',
+  'EntitlementSource',
+  'EntitlementStatus',
+  'FacebookTokenKind',
+  'FileFeatureType',
+  'FileStatus',
+  'Gender',
+  'LegalDocumentType',
+  'LookingFor',
+  'MarketingConsentSource',
+  'MemberConsentSource',
+  'MemberStatus',
+  'MemberVerificationStatus',
+  'MessageKind',
+  'MessageStatus',
+  'MetricAggregation',
+  'ModerationActionType',
+  'ModerationDecision',
+  'ModerationPriority',
+  'OAuthClient',
+  'OnboardingStep',
+  'Pets',
+  'PhotoModerationStatus',
+  'PhotoReviewKind',
+  'PhotoReviewStatus',
+  'QueueItemType',
+  'Religion',
+  'ReportContext',
+  'ReportDecision',
+  'ReportReason',
+  'ReportResolution',
+  'ReportStatus',
+  'Smoking',
+  'SubscriptionStore',
+  'SubscriptionTier',
+  'SupportCategory',
+  'SupportRequestStatus',
+  'SwipeAction',
+  'UserFlagType',
+  'VerificationMethod',
+  'VerificationPose',
+  'Workout',
+  'Zodiac',
+];
 
 /**
  * Types for the web app's GraphQL documents, generated from the API contract.
@@ -12,6 +79,17 @@ import type { CodegenConfig } from '@graphql-codegen/cli';
  * imports it through `~/graphql` (graphql/index.ts).
  */
 const config: CodegenConfig = {
+  hooks: {
+    // `useTypeImports` imports a mapped enum with `import type`, but the file re-exports it as a value
+    // (`export { Gender }`), which verbatimModuleSyntax rejects; the app also needs the enum object.
+    afterAllFileWrite: (...paths: string[]) => {
+      for (const path of paths) {
+        const src = readFileSync(path, 'utf8');
+        const out = src.replace(/^import type (\{ \w+ \} from '@repo\/core';)$/gm, 'import $1');
+        if (out !== src) writeFileSync(path, out);
+      }
+    },
+  },
   schema: '../api/schema.gql',
   documents: ['graphql/**/*.graphql'],
   ignoreNoDocuments: true,
@@ -26,6 +104,7 @@ const config: CodegenConfig = {
         scalars: { DateTime: 'string', JSON: 'unknown' },
         skipTypename: true,
         enumsAsTypes: false,
+        enumValues: Object.fromEntries(CORE_ENUMS.map((name) => [name, `@repo/core#${name}`])),
         namingConvention: {
           enumValues: 'keep',
         },

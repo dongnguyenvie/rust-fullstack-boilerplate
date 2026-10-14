@@ -195,7 +195,7 @@ function reset() {
         </SelectContent>
       </Select>
       <SharedFormError v-if="touched && categoryInvalid" :message="$t('support.form.validation.category')" />
-      <p v-if="category === 'SAFETY'" class="text-sm text-muted-foreground">{{ $t('support.form.safetyHint') }}</p>
+      <p v-if="category === SupportCategory.SAFETY" class="text-sm text-muted-foreground">{{ $t('support.form.safetyHint') }}</p>
     </div>
 
     <div class="space-y-2">

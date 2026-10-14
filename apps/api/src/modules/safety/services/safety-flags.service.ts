@@ -5,9 +5,9 @@ import type { Prisma, UserFlag } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { CHAT_EVENTS, type SentAnywayEvent, type SpamSuspectedEvent } from '@modules/chats/chats.events';
 import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.events';
-import { SAFETY_RULES, SafetyPriority, UserFlagResolution, UserFlagType } from '../safety.constants';
+import { SAFETY_RULES, UserFlagResolution } from '../safety.constants';
 import { SAFETY_EVENTS, type CapReachedEvent, type FlaggedEvent, type SwipeCheckpointEvent } from '../safety.events';
-import { DAY_MS } from '@repo/core';
+import { DAY_MS, ModerationPriority, UserFlagType } from '@repo/core';
 
 /**
  * Automatic flags for the moderation queue (moderation.md Flags): the SAF-26
@@ -29,12 +29,12 @@ export class SafetyFlagsService {
   async raise(
     userId: string,
     type: UserFlagType,
-    priority: SafetyPriority = SafetyPriority.NORMAL,
+    priority: ModerationPriority = ModerationPriority.NORMAL,
     details?: Prisma.InputJsonValue,
   ): Promise<UserFlag> {
     const open = await this.prisma.userFlag.findFirst({ where: { userId, type, resolvedAt: null } });
     if (open) {
-      if (priority === SafetyPriority.URGENT && open.priority !== SafetyPriority.URGENT) {
+      if (priority === ModerationPriority.URGENT && open.priority !== ModerationPriority.URGENT) {
         return this.prisma.userFlag.update({ where: { id: open.id }, data: { priority } });
       }
       return open;
@@ -85,7 +85,7 @@ export class SafetyFlagsService {
       select: { id: true },
     });
     if (recent) return false;
-    await this.raise(userId, UserFlagType.LIKE_EVERYONE, SafetyPriority.NORMAL, { total, likes, ratio: likes / total });
+    await this.raise(userId, UserFlagType.LIKE_EVERYONE, ModerationPriority.NORMAL, { total, likes, ratio: likes / total });
     return true;
   }
 
@@ -109,13 +109,13 @@ export class SafetyFlagsService {
 
   @OnEvent(SAFETY_EVENTS.capReached)
   async onCapReached({ userId, cap }: CapReachedEvent): Promise<void> {
-    await this.safely(() => this.raise(userId, UserFlagType.RATE_LIMITED, SafetyPriority.NORMAL, { cap }));
+    await this.safely(() => this.raise(userId, UserFlagType.RATE_LIMITED, ModerationPriority.NORMAL, { cap }));
   }
 
   @OnEvent(CHAT_EVENTS.spamSuspected)
   async onSpamSuspected({ userId, conversationId }: SpamSuspectedEvent): Promise<void> {
     await this.safely(() =>
-      this.raise(userId, UserFlagType.RATE_LIMITED, SafetyPriority.NORMAL, { cap: 'messages.spam', conversationId }),
+      this.raise(userId, UserFlagType.RATE_LIMITED, ModerationPriority.NORMAL, { cap: 'messages.spam', conversationId }),
     );
   }
 
@@ -129,7 +129,7 @@ export class SafetyFlagsService {
         where: { userId, createdAt: { gt: new Date(Date.now() - windowDays * DAY_MS) } },
       });
       if (count >= SAFETY_RULES.sentAnywayFlagCount) {
-        await this.raise(userId, UserFlagType.OFFENSIVE_MESSAGES, SafetyPriority.NORMAL, { count, windowDays });
+        await this.raise(userId, UserFlagType.OFFENSIVE_MESSAGES, ModerationPriority.NORMAL, { count, windowDays });
       }
     });
   }

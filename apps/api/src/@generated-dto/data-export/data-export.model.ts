@@ -1,7 +1,7 @@
 import { Field } from '@nestjs/graphql';
 import { ObjectType } from '@nestjs/graphql';
 import { ID } from '@nestjs/graphql';
-import { DataExportStatus } from '@modules/users/users.constants';
+import { DataExportStatus } from '@repo/core';
 import { Int } from '@nestjs/graphql';
 
 @ObjectType()

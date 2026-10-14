@@ -1,7 +1,7 @@
 import { Field } from '@nestjs/graphql';
 import { ObjectType } from '@nestjs/graphql';
 import { ID } from '@nestjs/graphql';
-import { QueueItemType } from '@modules/moderation/moderation.constants';
+import { QueueItemType } from '@repo/core';
 
 @ObjectType()
 export class ModerationClaim {

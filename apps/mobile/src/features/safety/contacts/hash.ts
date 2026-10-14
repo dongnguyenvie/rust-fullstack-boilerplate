@@ -1,7 +1,7 @@
 import * as Crypto from 'expo-crypto';
 import type { ExistingContact } from 'expo-contacts/legacy';
-import type { ContactKind } from '@/graphql';
 import { parsePhoneNumberFromString, type CountryCode } from 'libphonenumber-js';
+import { ContactKind } from '@repo/core';
 
 export interface ContactHash {
   kind: ContactKind;
@@ -14,11 +14,11 @@ export function contactValues(contacts: ExistingContact[], region?: string): { k
   for (const contact of contacts) {
     for (const entry of contact.phoneNumbers ?? []) {
       const parsed = entry.number ? parsePhoneNumberFromString(entry.number.trim(), region as CountryCode | undefined) : undefined;
-      if (parsed?.isValid()) values.set(`PHONE:${parsed.number}`, { kind: 'PHONE', value: parsed.number });
+      if (parsed?.isValid()) values.set(`PHONE:${parsed.number}`, { kind: ContactKind.PHONE, value: parsed.number });
     }
     for (const entry of contact.emails ?? []) {
       const email = entry.email?.trim().toLowerCase();
-      if (email && email.includes('@')) values.set(`EMAIL:${email}`, { kind: 'EMAIL', value: email });
+      if (email && email.includes('@')) values.set(`EMAIL:${email}`, { kind: ContactKind.EMAIL, value: email });
     }
   }
   return [...values.values()];

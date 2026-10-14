@@ -1,5 +1,5 @@
 import { Field, ID, ObjectType } from '@nestjs/graphql';
-import { SupportCategory, SupportRequestStatus } from '../support.constants';
+import { SupportCategory, SupportRequestStatus } from '@repo/core';
 
 @ObjectType('SupportRequest')
 export class SupportRequestModel {

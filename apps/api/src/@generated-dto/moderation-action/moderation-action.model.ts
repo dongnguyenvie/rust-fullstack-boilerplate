@@ -1,8 +1,8 @@
 import { Field } from '@nestjs/graphql';
 import { ObjectType } from '@nestjs/graphql';
 import { ID } from '@nestjs/graphql';
-import { ModerationActionType } from '@modules/moderation/moderation.constants';
-import { ClearableField } from '@modules/moderation/moderation.constants';
+import { ModerationActionType } from '@repo/core';
+import { ClearableField } from '@repo/core';
 import { BanEntry } from '../ban-entry/ban-entry.model';
 import { BanAppeal } from '../ban-appeal/ban-appeal.model';
 import { ModerationActionCount } from './moderation-action-count.output';

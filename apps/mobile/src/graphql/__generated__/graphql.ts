@@ -1,8 +1,21 @@
 /* eslint-disable */
+import type { AdminMetric } from '@repo/core';
+import type { AdminStatus } from '@repo/core';
+import type { AppealDecision } from '@repo/core';
+import type { AppealStatus } from '@repo/core';
 import type { AuthProvider } from '@repo/core';
+import type { CallEndReason } from '@repo/core';
+import type { CallEventType } from '@repo/core';
+import type { CallStatus } from '@repo/core';
+import type { CampaignSegment } from '@repo/core';
+import type { CampaignStatus } from '@repo/core';
+import type { ClearableField } from '@repo/core';
 import type { ConsumableKind } from '@repo/core';
+import type { ContactKind } from '@repo/core';
+import type { DataExportStatus } from '@repo/core';
 import type { DevicePlatform } from '@repo/core';
 import type { Diet } from '@repo/core';
+import type { DismissReason } from '@repo/core';
 import type { Drinking } from '@repo/core';
 import type { EntitlementSource } from '@repo/core';
 import type { EntitlementStatus } from '@repo/core';
@@ -12,15 +25,38 @@ import type { FileStatus } from '@repo/core';
 import type { Gender } from '@repo/core';
 import type { LegalDocumentType } from '@repo/core';
 import type { LookingFor } from '@repo/core';
+import type { MarketingConsentSource } from '@repo/core';
+import type { MemberConsentSource } from '@repo/core';
 import type { MemberStatus } from '@repo/core';
+import type { MemberVerificationStatus } from '@repo/core';
+import type { MessageKind } from '@repo/core';
+import type { MessageStatus } from '@repo/core';
+import type { MetricAggregation } from '@repo/core';
+import type { ModerationActionType } from '@repo/core';
+import type { ModerationDecision } from '@repo/core';
+import type { ModerationPriority } from '@repo/core';
+import type { OAuthClient } from '@repo/core';
 import type { OnboardingStep } from '@repo/core';
 import type { Pets } from '@repo/core';
 import type { PhotoModerationStatus } from '@repo/core';
+import type { PhotoReviewKind } from '@repo/core';
+import type { PhotoReviewStatus } from '@repo/core';
+import type { QueueItemType } from '@repo/core';
 import type { Religion } from '@repo/core';
+import type { ReportContext } from '@repo/core';
+import type { ReportDecision } from '@repo/core';
+import type { ReportReason } from '@repo/core';
+import type { ReportResolution } from '@repo/core';
+import type { ReportStatus } from '@repo/core';
 import type { Smoking } from '@repo/core';
 import type { SubscriptionStore } from '@repo/core';
 import type { SubscriptionTier } from '@repo/core';
+import type { SupportCategory } from '@repo/core';
+import type { SupportRequestStatus } from '@repo/core';
 import type { SwipeAction } from '@repo/core';
+import type { UserFlagType } from '@repo/core';
+import type { VerificationMethod } from '@repo/core';
+import type { VerificationPose } from '@repo/core';
 import type { Workout } from '@repo/core';
 import type { Zodiac } from '@repo/core';
 import type { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-node/core';
@@ -431,21 +467,7 @@ export type AdminMeOutput = {
   admin: AdminMe;
 };
 
-/** Metric of the admin dashboard (ADM-40..48) */
-export type AdminMetric =
-  | 'ACTIVE_SUBSCRIPTIONS'
-  | 'BANS'
-  | 'DAU'
-  | 'FIRST_MESSAGES'
-  | 'MATCHES'
-  | 'MAU'
-  | 'MESSAGES'
-  | 'ONBOARDING_COMPLETIONS'
-  | 'REPORTS'
-  | 'REVENUE'
-  | 'SIGN_UPS'
-  | 'SWIPES'
-  | 'WAU';
+export { AdminMetric };
 
 export type AdminMetricPoint = {
   __typename?: 'AdminMetricPoint';
@@ -778,10 +800,7 @@ export type AdminSignOutOutput = {
   ok: Scalars['Boolean']['output'];
 };
 
-/** Whether a staff account can sign in (ACC-80..85) */
-export type AdminStatus =
-  | 'ACTIVE'
-  | 'DISABLED';
+export { AdminStatus };
 
 export type AdminSubscriptionInfo = {
   __typename?: 'AdminSubscriptionInfo';
@@ -957,10 +976,7 @@ export type AppStatusOutput = {
   storeUrl?: Maybe<Scalars['String']['output']>;
 };
 
-/** Moderator decision on an appeal (MOD-85) */
-export type AppealDecision =
-  | 'OVERTURN'
-  | 'UPHOLD';
+export { AppealDecision };
 
 export type AppealQueueItem = {
   __typename?: 'AppealQueueItem';
@@ -990,13 +1006,7 @@ export type AppealReport = {
   status: ReportStatus;
 };
 
-/** State of a ban or suspension appeal (MOD-81) */
-export type AppealStatus =
-  | 'NONE'
-  | 'OVERTURNED'
-  | 'PENDING'
-  | 'UNAVAILABLE'
-  | 'UPHELD';
+export { AppealStatus };
 
 export type AppealedAction = {
   __typename?: 'AppealedAction';
@@ -1078,6 +1088,7 @@ export type BanAppeal = {
 export type BanEntry = {
   __typename?: 'BanEntry';
   actionId?: Maybe<Scalars['ID']['output']>;
+  actorEmail?: Maybe<Scalars['String']['output']>;
   actorId?: Maybe<Scalars['ID']['output']>;
   createdAt: Scalars['DateTime']['output'];
   hashPrefix: Scalars['String']['output'];
@@ -1146,22 +1157,9 @@ export type CallChangedOutput = {
   videoCalls?: Maybe<VideoCallSettings>;
 };
 
-/** Why a call ended without a hang-up (CHA-113, CHA-115) */
-export type CallEndReason =
-  | 'DROPPED'
-  | 'LOCKED'
-  | 'TIME_LIMIT'
-  | 'UNAVAILABLE';
+export { CallEndReason };
 
-/** Video call event (CHA-118) */
-export type CallEventType =
-  | 'ACCEPTED'
-  | 'CANCELLED'
-  | 'DECLINED'
-  | 'ENDED'
-  | 'MISSED'
-  | 'RINGING'
-  | 'SETTINGS_CHANGED';
+export { CallEventType };
 
 export type CallJoin = {
   __typename?: 'CallJoin';
@@ -1179,20 +1177,9 @@ export type CallLog = {
   status: CallStatus;
 };
 
-/** Video call state (CHA-108) */
-export type CallStatus =
-  | 'CANCELLED'
-  | 'DECLINED'
-  | 'ENDED'
-  | 'MISSED'
-  | 'ONGOING'
-  | 'RINGING';
+export { CallStatus };
 
-export type CampaignSegment =
-  | 'ALL_OPTED_IN'
-  | 'INACTIVE_14_DAYS'
-  | 'INACTIVE_30_DAYS'
-  | 'NO_PHOTOS';
+export { CampaignSegment };
 
 export type CampaignStats = {
   __typename?: 'CampaignStats';
@@ -1204,12 +1191,7 @@ export type CampaignStats = {
   skipped: Scalars['Int']['output'];
 };
 
-export type CampaignStatus =
-  | 'CANCELLED'
-  | 'DRAFT'
-  | 'SCHEDULED'
-  | 'SENDING'
-  | 'SENT';
+export { CampaignStatus };
 
 export type ChatConversation = {
   __typename?: 'ChatConversation';
@@ -1251,13 +1233,7 @@ export type ClearPassportOutput = {
   passport: PassportStatus;
 };
 
-/** Profile text field `clear_content` blanks */
-export type ClearableField =
-  | 'BIO'
-  | 'COMPANY'
-  | 'JOB_TITLE'
-  | 'PROMPTS'
-  | 'SCHOOL';
+export { ClearableField };
 
 export type CompleteOnboardingOutput = {
   __typename?: 'CompleteOnboardingOutput';
@@ -1391,10 +1367,7 @@ export type ContactHashInput = {
   kind: ContactKind;
 };
 
-/** What a contact hash was made from (SAF-49) */
-export type ContactKind =
-  | 'EMAIL'
-  | 'PHONE';
+export { ContactKind };
 
 export type ConversationInput = {
   conversationId: Scalars['ID']['input'];
@@ -1524,12 +1497,7 @@ export type DataExport = {
   status: DataExportStatus;
 };
 
-/** State of a personal data export (ACC-140) */
-export type DataExportStatus =
-  | 'EXPIRED'
-  | 'FAILED'
-  | 'PENDING'
-  | 'READY';
+export { DataExportStatus };
 
 export type DeckCard = {
   __typename?: 'DeckCard';
@@ -1648,10 +1616,7 @@ export type DismissBoostSummaryOutput = {
   boost: BoostStatus;
 };
 
-/** How a dismissed report is stored (MOD-15) */
-export type DismissReason =
-  | 'NOT_A_VIOLATION'
-  | 'NO_ACTION';
+export { DismissReason };
 
 export type DownloadDataExportInput = {
   id: Scalars['ID']['input'];
@@ -1913,13 +1878,7 @@ export type MarkMatchSeenOutput = {
   ok: Scalars['Boolean']['output'];
 };
 
-export type MarketingConsentSource =
-  | 'BOUNCE'
-  | 'COMPLAINT'
-  | 'ONBOARDING'
-  | 'ONE_CLICK'
-  | 'SETTINGS'
-  | 'UNSUBSCRIBE_LINK';
+export { MarketingConsentSource };
 
 export type MarketingEmailConsent = {
   __typename?: 'MarketingEmailConsent';
@@ -2009,9 +1968,7 @@ export type MediaUpload = {
   uploadUrl: Scalars['String']['output'];
 };
 
-export type MemberConsentSource =
-  | 'ONBOARDING'
-  | 'SETTINGS';
+export { MemberConsentSource };
 
 export type MemberIdentity = {
   __typename?: 'MemberIdentity';
@@ -2035,12 +1992,7 @@ export type MemberSession = {
 
 export { MemberStatus };
 
-/** A member's verification state (MOD-63) */
-export type MemberVerificationStatus =
-  | 'APPROVED'
-  | 'NONE'
-  | 'PENDING'
-  | 'REJECTED';
+export { MemberVerificationStatus };
 
 export type MessageAddedInput = {
   conversationId?: InputMaybe<Scalars['ID']['input']>;
@@ -2051,19 +2003,9 @@ export type MessageAddedOutput = {
   message: ChatMessage;
 };
 
-/** Text, photo, GIF, voice message or call log entry (CHA-5) */
-export type MessageKind =
-  | 'CALL'
-  | 'GIF'
-  | 'PHOTO'
-  | 'TEXT'
-  | 'VOICE';
+export { MessageKind };
 
-/** Delivery state of a message for its sender (CHA-11) */
-export type MessageStatus =
-  | 'READ'
-  | 'SENDING'
-  | 'SENT';
+export { MessageStatus };
 
 export type MessageUnsentInput = {
   conversationId?: InputMaybe<Scalars['ID']['input']>;
@@ -2087,11 +2029,7 @@ export type MessagesOutput = {
   pageInfo: PageInfo;
 };
 
-/** How daily values make the period value */
-export type MetricAggregation =
-  | 'AVERAGE'
-  | 'LAST'
-  | 'SUM';
+export { MetricAggregation };
 
 export type ModerationAction = {
   __typename?: 'ModerationAction';
@@ -2108,18 +2046,9 @@ export type ModerationAction = {
   userId: Scalars['ID']['output'];
 };
 
-/** Sanction or its lifting (moderation.md Actions) */
-export type ModerationActionType =
-  | 'BAN'
-  | 'CLEAR_CONTENT'
-  | 'RESTORE'
-  | 'SUSPEND'
-  | 'WARN';
+export { ModerationActionType };
 
-/** Moderator decision on a queued photo or verification request */
-export type ModerationDecision =
-  | 'APPROVE'
-  | 'REJECT';
+export { ModerationDecision };
 
 export type ModerationNotice = {
   __typename?: 'ModerationNotice';
@@ -2129,10 +2058,7 @@ export type ModerationNotice = {
   type: ModerationActionType;
 };
 
-/** Queue priority (MOD-13) */
-export type ModerationPriority =
-  | 'NORMAL'
-  | 'URGENT';
+export { ModerationPriority };
 
 export type ModerationQueueCounts = {
   __typename?: 'ModerationQueueCounts';
@@ -2982,10 +2908,7 @@ export type NotificationPreferencesOutput = {
   preferences: NotificationPreferences;
 };
 
-/** App that started an account connection (PRO-160) */
-export type OAuthClient =
-  | 'MOBILE'
-  | 'WEB';
+export { OAuthClient };
 
 export type OnboardingStatus = {
   __typename?: 'OnboardingStatus';
@@ -3082,18 +3005,9 @@ export type PhotoQueueItem = {
   videoId?: Maybe<Scalars['ID']['output']>;
 };
 
-/** Profile photo, chat photo or profile video (MOD-11, MOD-71) */
-export type PhotoReviewKind =
-  | 'CHAT'
-  | 'PROFILE'
-  | 'VIDEO';
+export { PhotoReviewKind };
 
-/** Screening state of a photo (MOD-3..6) */
-export type PhotoReviewStatus =
-  | 'APPROVED'
-  | 'NEEDS_REVIEW'
-  | 'REJECTED'
-  | 'SCREENING';
+export { PhotoReviewStatus };
 
 export type Place = {
   __typename?: 'Place';
@@ -3453,11 +3367,7 @@ export type QueueClaim = {
   moderatorName: Scalars['String']['output'];
 };
 
-/** Moderator queue item a claim holds (MOD-12) */
-export type QueueItemType =
-  | 'PHOTO'
-  | 'REPORT'
-  | 'VERIFICATION';
+export { QueueItemType };
 
 export type RedeemPromoCodeInput = {
   code: Scalars['String']['input'];
@@ -3505,17 +3415,9 @@ export type ReorderPhotosOutput = {
   photos: Array<Photo>;
 };
 
-/** Where a report was filed from (SAF-9) */
-export type ReportContext =
-  | 'CHAT'
-  | 'MATCH'
-  | 'PAST_CONTACT'
-  | 'PROFILE';
+export { ReportContext };
 
-/** Dismiss a report or act on its target (MOD-15) */
-export type ReportDecision =
-  | 'ACTION'
-  | 'DISMISS';
+export { ReportDecision };
 
 export type ReportDetail = {
   __typename?: 'ReportDetail';
@@ -3578,33 +3480,11 @@ export type ReportQueueItem = {
   targetStatus: Scalars['String']['output'];
 };
 
-/** Why a member is reported (safety.md Reasons) */
-export type ReportReason =
-  | 'FAKE_PROFILE'
-  | 'HARASSMENT'
-  | 'INAPPROPRIATE_MESSAGES'
-  | 'INAPPROPRIATE_PHOTOS'
-  | 'OFFLINE_BEHAVIOR'
-  | 'OTHER'
-  | 'SPAM_SCAM'
-  | 'UNDERAGE';
+export { ReportReason };
 
-/** How moderation closed a report (MOD-15) */
-export type ReportResolution =
-  | 'BAN'
-  | 'CLEAR_CONTENT'
-  | 'NOT_A_VIOLATION'
-  | 'NO_ACTION'
-  | 'RESTORE'
-  | 'SUSPEND'
-  | 'WARN';
+export { ReportResolution };
 
-/** Moderation state of a report */
-export type ReportStatus =
-  | 'ACTIONED'
-  | 'DISMISSED'
-  | 'IN_REVIEW'
-  | 'OPEN';
+export { ReportStatus };
 
 export type ReportStatusCount = {
   __typename?: 'ReportStatusCount';
@@ -4026,14 +3906,7 @@ export { SubscriptionStore };
 
 export { SubscriptionTier };
 
-/** Topic of a support request */
-export type SupportCategory =
-  | 'ACCOUNT'
-  | 'BILLING'
-  | 'BUG'
-  | 'FEEDBACK'
-  | 'OTHER'
-  | 'SAFETY';
+export { SupportCategory };
 
 export type SupportRequest = {
   __typename?: 'SupportRequest';
@@ -4054,10 +3927,7 @@ export type SupportRequest = {
   userId?: Maybe<Scalars['String']['output']>;
 };
 
-/** Support request status */
-export type SupportRequestStatus =
-  | 'CLOSED'
-  | 'OPEN';
+export { SupportRequestStatus };
 
 export type Swipe = {
   __typename?: 'Swipe';
@@ -4290,18 +4160,9 @@ export type UpdateProfileOutput = {
   profile: MyProfile;
 };
 
-/** Automatic safety flag on a member (moderation.md Flags) */
-export type UserFlagType =
-  | 'AUTO_HIDDEN'
-  | 'LIKE_EVERYONE'
-  | 'OFFENSIVE_MESSAGES'
-  | 'PHOTO_REJECTIONS'
-  | 'RATE_LIMITED';
+export { UserFlagType };
 
-/** Moderator or automatic check (MOD-68) */
-export type VerificationMethod =
-  | 'AUTOMATIC'
-  | 'MANUAL';
+export { VerificationMethod };
 
 export type VerificationPhoto = {
   __typename?: 'VerificationPhoto';
@@ -4309,14 +4170,7 @@ export type VerificationPhoto = {
   url: Scalars['String']['output'];
 };
 
-/** Pose a verification selfie must show (MOD-60) */
-export type VerificationPose =
-  | 'COVER_ONE_EYE'
-  | 'HAND_ON_CHIN'
-  | 'PEACE_SIGN'
-  | 'THUMBS_UP'
-  | 'TOUCH_NOSE'
-  | 'WAVE';
+export { VerificationPose };
 
 export type VerificationQueueItem = {
   __typename?: 'VerificationQueueItem';

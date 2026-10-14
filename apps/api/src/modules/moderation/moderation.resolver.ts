@@ -1,5 +1,5 @@
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
-import { PermissionKey } from '@repo/core';
+import { PermissionKey, ModerationActionType, QueueItemType, ReportDecision } from '@repo/core';
 import type { StaffPrincipal } from '@core/auth/principals';
 import { CurrentUser } from '@core/decorators/current-user.decorator';
 import { PoliciesGuard } from '@core/guards/policies.guard';
@@ -35,7 +35,6 @@ import { AdminResolveReportInput } from './dtos/admin-resolve-report.input';
 import { AdminResolveReportOutput } from './dtos/admin-resolve-report.output';
 import { AdminReviewPhotoInput } from './dtos/admin-review-photo.input';
 import { AdminReviewPhotoOutput } from './dtos/admin-review-photo.output';
-import { ModerationActionType, QueueItemType, ReportDecision } from './moderation.constants';
 import { FlagQueueService } from './services/flag-queue.service';
 import { ModerationActionsService } from './services/moderation-actions.service';
 import { PhotoScreeningService } from './services/photo-screening.service';

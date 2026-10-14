@@ -1,7 +1,7 @@
 import { Field, ID, Int, ObjectType } from '@nestjs/graphql';
 import { PublicProfile } from '@modules/profiles/dtos/profile.dto';
-import { MessageKind, MessageStatus } from '../chats.constants';
 import { CallLog, VideoCallSettings } from './call.dto';
+import { MessageKind, MessageStatus } from '@repo/core';
 
 /** CHA-72, CHA-73: a provider GIF, in search results and on a GIF message. */
 @ObjectType()

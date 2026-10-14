@@ -26,3 +26,11 @@ export enum Locale {
   EN = 'en',
   VI = 'vi',
 }
+
+/** ACC-140..145: personal data export. */
+export enum DataExportStatus {
+  PENDING = 'PENDING',
+  READY = 'READY',
+  FAILED = 'FAILED',
+  EXPIRED = 'EXPIRED',
+}

@@ -67,7 +67,7 @@ export function PhotoTile({
           <Text className="text-center text-xs font-semibold text-white">{t('photos.rejected')}</Text>
         </View>
       ) : null}
-      {main && photo.moderationStatus !== 'REJECTED' ? (
+      {main && photo.moderationStatus !== PhotoModerationStatus.REJECTED ? (
         <View className="absolute left-1 top-1 rounded-full bg-primary px-2 py-0.5">
           <Text className="text-xs font-semibold text-white">{t('photos.main')}</Text>
         </View>

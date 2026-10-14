@@ -1,8 +1,9 @@
 import { Field, ID, InputType } from '@nestjs/graphql';
 import { Type } from 'class-transformer';
 import { IsEnum, IsOptional, IsString, IsUUID, MaxLength, MinLength, ValidateNested } from 'class-validator';
-import { DismissReason, MODERATION_RULES, ReportDecision } from '../moderation.constants';
+import { MODERATION_RULES } from '../moderation.constants';
 import { SanctionInput } from './moderation.dto';
+import { DismissReason, ReportDecision } from '@repo/core';
 
 @InputType()
 export class AdminResolveReportInput {

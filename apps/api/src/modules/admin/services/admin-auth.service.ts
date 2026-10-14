@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { createHash, randomBytes } from 'node:crypto';
 import * as argon2 from 'argon2';
-import { ADMIN_PASSWORD_MIN_LENGTH, PermissionKey, ROLE_PERMISSIONS, RoleName, AdminErrorCode } from '@repo/core';
+import { ADMIN_PASSWORD_MIN_LENGTH, PermissionKey, ROLE_PERMISSIONS, RoleName, AdminErrorCode, AdminStatus } from '@repo/core';
 import type { StaffPrincipal } from '@core/auth/principals';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { decryptString, encryptString } from '@core/crypto/aes-gcm.util';
@@ -20,7 +20,6 @@ import {
   ADMIN_MAX_FAILURES,
   ADMIN_RECOVERY_CODE_COUNT,
   ADMIN_SESSION_TTL_MS,
-  AdminStatus,
 } from '../admin.constants';
 
 type AdminRow = NonNullable<Awaited<ReturnType<PrismaService['adminAccount']['findUnique']>>>;

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from 'urql';
+import { ReportContext } from '@repo/core';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Text } from '@/components/ui/text';
@@ -17,7 +18,6 @@ import { routes } from '@/lib/routes';
 import { useThemeColors } from '@/lib/theme';
 import { formatDate } from '@/lib/format-date';
 import { LoadError } from '@/components/load-error';
-
 
 /** Safety center (Profile → Settings): report someone I unmatched (SAF-13) and the Community Guidelines. */
 export default function SafetyCenterScreen() {
@@ -62,7 +62,7 @@ export default function SafetyCenterScreen() {
             <Button
               variant="outline"
               size="sm"
-              onPress={() => safety.askReport({ userId: contact.userId, matchId: contact.matchId, name, context: 'PAST_CONTACT' })}
+              onPress={() => safety.askReport({ userId: contact.userId, matchId: contact.matchId, name, context: ReportContext.PAST_CONTACT })}
             >
               <Text>{t('safety.center.report')}</Text>
             </Button>

@@ -1,6 +1,6 @@
 import { Field, Float, ID, Int, ObjectType } from '@nestjs/graphql';
-import { MemberVerificationStatus, VerificationMethod, VerificationPose } from '../verification.constants';
 import { QueueClaim } from './moderation.dto';
+import { MemberVerificationStatus, VerificationMethod, VerificationPose } from '@repo/core';
 
 /** MOD-60: a started request with the pose to show. */
 @ObjectType()

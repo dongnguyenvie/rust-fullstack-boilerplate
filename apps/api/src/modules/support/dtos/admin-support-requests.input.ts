@@ -1,7 +1,7 @@
 import { Field, InputType } from '@nestjs/graphql';
 import { IsEnum, IsOptional } from 'class-validator';
+import { SupportCategory, SupportRequestStatus } from '@repo/core';
 import { CursorPaginationInput } from '@shared/dtos/cursor-pagination.input';
-import { SupportCategory, SupportRequestStatus } from '../support.constants';
 
 @InputType()
 export class AdminSupportRequestsInput extends CursorPaginationInput {

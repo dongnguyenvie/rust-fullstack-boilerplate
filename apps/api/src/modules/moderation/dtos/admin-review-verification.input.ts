@@ -1,6 +1,7 @@
 import { Field, ID, InputType } from '@nestjs/graphql';
 import { IsEnum, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
-import { ModerationDecision, MODERATION_RULES } from '../moderation.constants';
+import { MODERATION_RULES } from '../moderation.constants';
+import { ModerationDecision } from '@repo/core';
 
 @InputType()
 export class AdminReviewVerificationInput {

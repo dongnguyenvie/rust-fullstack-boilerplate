@@ -1,4 +1,4 @@
-import { ReportContext, ReportReason, SafetyPriority, UserFlagType } from './safety.constants';
+import { ReportContext, ReportReason, ModerationPriority, UserFlagType } from '@repo/core';
 
 /** Domain events, emitted after commit. Moderation, notifications and analytics listen. */
 export const SAFETY_EVENTS = {
@@ -28,7 +28,7 @@ export interface ReportedEvent {
   reportedId: string;
   reasons: ReportReason[];
   context: ReportContext;
-  priority: SafetyPriority;
+  priority: ModerationPriority;
 }
 
 export interface AutoHiddenEvent {

@@ -1,8 +1,8 @@
 import { useCallback, useState } from 'react';
 import { useClient } from 'urql';
+import { type ReportContext, type ReportReason } from '@repo/core';
 import { fail, ok, readApiError, type Result } from '@/lib/graphql';
 import { BlockUserDocument, ReportUserDocument } from '@/graphql';
-import type { ReportContext, ReportReason } from '@/graphql';
 import { memberBlocked, type BlockedMember } from './blocked';
 
 /** The member a block or report is about, and where it was started from. */

@@ -1,7 +1,7 @@
 import { Field } from '@nestjs/graphql';
 import { ObjectType } from '@nestjs/graphql';
 import { ID } from '@nestjs/graphql';
-import { MarketingConsentSource } from '@modules/notifications/marketing/marketing.constants';
+import { MarketingConsentSource } from '@repo/core';
 
 @ObjectType()
 export class MarketingConsentEvent {

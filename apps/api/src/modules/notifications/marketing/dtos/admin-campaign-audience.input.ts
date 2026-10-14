@@ -1,6 +1,6 @@
 import { Field, InputType } from '@nestjs/graphql';
 import { IsEnum } from 'class-validator';
-import { CampaignSegment } from '../marketing.constants';
+import { CampaignSegment } from '@repo/core';
 
 @InputType()
 export class AdminCampaignAudienceInput {

@@ -10,8 +10,8 @@ import { SetMarketingEmailOptInInput } from './dtos/set-marketing-email-opt-in.i
 import { SetMarketingEmailOptInOutput } from './dtos/set-marketing-email-opt-in.output';
 import { UnsubscribeMarketingEmailInput } from './dtos/unsubscribe-marketing-email.input';
 import { UnsubscribeMarketingEmailOutput } from './dtos/unsubscribe-marketing-email.output';
-import { MarketingConsentSource } from './marketing.constants';
 import { MarketingConsentService } from './marketing-consent.service';
+import { MarketingConsentSource } from '@repo/core';
 
 /** Member consent (MKT-1..5) and the public unsubscribe (MKT-15). */
 @Resolver()

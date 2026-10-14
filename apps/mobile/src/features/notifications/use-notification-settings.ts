@@ -6,8 +6,8 @@ import {
   SetMarketingEmailOptInDocument,
   UpdateNotificationPreferencesDocument,
 } from '@/graphql';
-import type { MemberConsentSource } from '@/graphql';
 import { useClient, useQuery } from 'urql';
+import { MemberConsentSource } from '@repo/core';
 import { readPushPermission, registerPush, requestPushPermission, type PushPermission } from './push';
 import { fail, ok, readApiError, type Result } from '@/lib/graphql';
 import { reportError } from '@/lib/observability';
@@ -56,7 +56,7 @@ export function useMarketingEmailOptIn() {
   const [local, setLocal] = useState<boolean | null>(null);
   const optIn = local ?? data?.marketingEmailConsent.consent.optIn ?? false;
 
-  async function toggle(value: boolean, source: MemberConsentSource = 'SETTINGS'): Promise<Result> {
+  async function toggle(value: boolean, source: MemberConsentSource = MemberConsentSource.SETTINGS): Promise<Result> {
     setLocal(value);
     const result = await client.mutation(SetMarketingEmailOptInDocument, { input: { optIn: value, source } }).toPromise();
     setLocal(null);

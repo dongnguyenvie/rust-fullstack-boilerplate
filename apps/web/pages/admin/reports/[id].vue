@@ -2,7 +2,7 @@
 import { PermissionKey } from '@repo/core';
 import { ArrowLeft, ChevronDown, ChevronRight } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
-import { MemberStatus, ModerationActionType, QueueItemType, ReportReason, ReportStatus } from '~/graphql';
+import { MemberStatus, ModerationActionType, QueueItemType, ReportReason, ReportStatus, ModerationPriority } from '~/graphql';
 import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
 import { useAdminFormat } from '~/modules/admin/admin-format';
 import { ACTION_PERMISSION, REPORT_REASON_SANCTION, availableActions } from '~/modules/admin/admin-moderation';
@@ -119,7 +119,7 @@ const reasonLabels = (reasons: string[]) => reasons.map((reason) => t(`safety.re
             </Badge>
             <Badge v-if="report.resolution" variant="soft" tone="muted">{{ report.resolution }}</Badge>
             <Badge v-if="report.targetAutoHidden" variant="soft" tone="danger">{{ $t('admin.queues.report.autoHidden') }}</Badge>
-            <Badge v-if="report.priority === 'URGENT'" variant="soft" tone="danger">{{ $t('admin.queues.report.urgent') }}</Badge>
+            <Badge v-if="report.priority === ModerationPriority.URGENT" variant="soft" tone="danger">{{ $t('admin.queues.report.urgent') }}</Badge>
             <Badge v-if="report.lowTrust" variant="soft" tone="warning">{{ $t('admin.queues.report.lowTrust') }}</Badge>
             <span class="text-sm text-muted-foreground">{{ age(report.createdAt) }}</span>
           </div>

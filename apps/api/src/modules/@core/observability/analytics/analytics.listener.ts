@@ -1,10 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
-import { AnalyticsEvent } from '@repo/core';
+import { AnalyticsEvent, MessageKind } from '@repo/core';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AUTH_EVENTS, type SignedUpEvent } from '@modules/auth/auth.events';
 import { MATCH_EVENTS, type MatchCreatedEvent } from '@modules/matches/matches.events';
-import { MessageKind } from '@modules/chats/chats.constants';
 import { CHAT_EVENTS, type MessageSentEvent } from '@modules/chats/chats.events';
 import { SUBSCRIPTION_EVENTS, type SubscriptionEvent } from '@modules/subscriptions/subscriptions.events';
 import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.events';

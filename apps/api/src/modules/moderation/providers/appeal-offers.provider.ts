@@ -1,12 +1,12 @@
 import { createHash, randomBytes } from 'crypto';
 import { Inject, Injectable } from '@nestjs/common';
-import { MemberStatus } from '@repo/core';
+import { MemberStatus, AppealStatus, ModerationActionType } from '@repo/core';
 import type { BanAppeal, ModerationAction } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
 import { BAN_LIST_CHECKER, type BanListQuery } from '@modules/auth/services/ban-list.checker';
 import type { AppealOffer, SanctionAppeals } from '@modules/auth/providers/sanction-appeals.provider';
-import { AppealStatus, MODERATION_RULES, ModerationActionType, UNAPPEALABLE_REASON } from '../moderation.constants';
+import { MODERATION_RULES, UNAPPEALABLE_REASON } from '../moderation.constants';
 import type { ModerationBanListChecker } from '../services/ban-list.checker';
 
 /** What an appeal token stands for. */

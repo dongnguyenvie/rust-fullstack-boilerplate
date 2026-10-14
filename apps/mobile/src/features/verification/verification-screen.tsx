@@ -6,11 +6,11 @@ import { BadgeCheck, Clock } from 'lucide-react-native';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { type VerificationPose, MemberVerificationStatus } from '@repo/core';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import type { LocalImage } from '@/lib/image';
 import { SUPER_LIKE } from '@/features/profile-card';
-import type { VerificationPose } from '@/graphql';
 import { LoadError } from '@/components/load-error';
 import { errorMessage } from '@/lib/graphql';
 import { useThemeColors } from '@/lib/theme';
@@ -144,7 +144,7 @@ export function VerificationScreen() {
           <Text className="text-2xl font-extrabold">{t('verification.verified.title')}</Text>
           <Text className="text-center text-muted-foreground">{t('verification.verified.body')}</Text>
         </View>
-      ) : verification.status === 'PENDING' ? (
+      ) : verification.status === MemberVerificationStatus.PENDING ? (
         <View className="items-center gap-3 py-8">
           <Clock size={56} color={colors.primary} />
           <Text className="text-2xl font-extrabold">{t('verification.pending.title')}</Text>
@@ -157,8 +157,8 @@ export function VerificationScreen() {
         <View className="gap-4 py-4">
           <Text className="text-2xl font-extrabold">{t('verification.intro.title')}</Text>
           <Text className="text-muted-foreground">{t('verification.intro.body')}</Text>
-          {verification.status === 'APPROVED' ? <Text className="text-muted-foreground">{t('verification.intro.dropped')}</Text> : null}
-          {verification.status === 'REJECTED' ? (
+          {verification.status === MemberVerificationStatus.APPROVED ? <Text className="text-muted-foreground">{t('verification.intro.dropped')}</Text> : null}
+          {verification.status === MemberVerificationStatus.REJECTED ? (
             <Text className="text-pass">
               {t('verification.rejected', { reason: t(`verification.reasons.${verification.reason ?? 'other'}`, { defaultValue: t('verification.reasons.other') }) })}
             </Text>
@@ -174,7 +174,7 @@ export function VerificationScreen() {
             <Text className="text-pass">{errorText(failure)}</Text>
           ) : null}
           <Button onPress={() => void begin()} disabled={verification.attemptsLeft === 0}>
-            <Text>{t(verification.status === 'REJECTED' ? 'common.retry' : 'verification.start')}</Text>
+            <Text>{t(verification.status === MemberVerificationStatus.REJECTED ? 'common.retry' : 'verification.start')}</Text>
           </Button>
         </View>
       )}

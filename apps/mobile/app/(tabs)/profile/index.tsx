@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { PhotoModerationStatus } from '@repo/core';
 import { Button } from '@/components/ui/button';
 import { GradientFill } from '@/components/ui/gradient';
 import { Card, CardContent } from '@/components/ui/card';
@@ -20,7 +21,6 @@ import { routes } from '@/lib/routes';
 import { useThemeColors } from '@/lib/theme';
 import { LoadError } from '@/components/load-error';
 
-
 export default function ProfileScreen() {
   const colors = useThemeColors();
   const { t } = useTranslation();
@@ -30,7 +30,7 @@ export default function ProfileScreen() {
   const pause = usePauseProfile();
   const [pauseError, setPauseError] = useState<string | null>(null);
 
-  const main = grid.photos.find((p) => p.moderationStatus !== 'REJECTED');
+  const main = grid.photos.find((p) => p.moderationStatus !== PhotoModerationStatus.REJECTED);
   const completion = profileCompletion(profile, grid.usableCount);
   const paused = profile?.paused ?? false;
 

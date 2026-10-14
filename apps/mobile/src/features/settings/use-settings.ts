@@ -1,4 +1,4 @@
-import { AuthProvider, type Locale } from '@repo/core';
+import { AuthProvider, Locale, DataExportStatus } from '@repo/core';
 import { useEffect, useState } from 'react';
 import { Linking } from 'react-native';
 import { useClient, useQuery, type Client } from 'urql';
@@ -28,7 +28,6 @@ import {
   UnlinkIdentityDocument,
   UpdateLocaleDocument,
 } from '@/graphql';
-
 
 /** After a change to a sign-in method: the email on `me` and the identity list. */
 const reloadAccount = (client: Client) =>
@@ -61,7 +60,7 @@ export function useChangeLanguage() {
   return async (locale: Locale) => {
     await setLocale(locale);
     // Best effort: the device choice already applies; the server copy only drives push and email language.
-    await client.mutation(UpdateLocaleDocument, { input: { locale: locale === 'vi' ? 'VI' : 'EN' } }).toPromise().catch((e) => reportError(e, 'settings.locale'));
+    await client.mutation(UpdateLocaleDocument, { input: { locale: locale === Locale.VI ? 'VI' : 'EN' } }).toPromise().catch((e) => reportError(e, 'settings.locale'));
   };
 }
 
@@ -82,7 +81,7 @@ export function useEmailChange() {
   const request = (newEmail: string, locale: Locale): Promise<Result<{ resendAvailableAt: string }>> =>
     busy(async () => {
       const { data, error } = await client
-        .mutation(RequestEmailChangeDocument, { input: { newEmail, locale: locale === 'vi' ? 'VI' : 'EN' } })
+        .mutation(RequestEmailChangeDocument, { input: { newEmail, locale: locale === Locale.VI ? 'VI' : 'EN' } })
         .toPromise();
       return data ? ok({ resendAvailableAt: data.requestEmailChange.request.resendAvailableAt }) : fail(readApiError(error));
     });
@@ -115,7 +114,7 @@ export function usePhoneChange() {
   const request = (newPhone: string, country: string, locale: Locale): Promise<Result<{ resendAvailableAt: string }>> =>
     busy(async () => {
       const { data, error } = await client
-        .mutation(RequestPhoneChangeDocument, { input: { newPhone, country, locale: locale === 'vi' ? 'VI' : 'EN' } })
+        .mutation(RequestPhoneChangeDocument, { input: { newPhone, country, locale: locale === Locale.VI ? 'VI' : 'EN' } })
         .toPromise();
       return data ? ok({ resendAvailableAt: data.requestPhoneChange.request.resendAvailableAt }) : fail(readApiError(error));
     });
@@ -236,7 +235,7 @@ const EXPORT_POLL_MS = 3000;
 export function useDataExport() {
   const client = useClient();
   const [{ data, fetching, error }, refetch] = useQuery({ query: MyDataExportDocument, requestPolicy: 'cache-and-network' });
-  const pending = data?.myDataExport.dataExport?.status === 'PENDING';
+  const pending = data?.myDataExport.dataExport?.status === DataExportStatus.PENDING;
 
   useEffect(() => {
     if (!pending) return;

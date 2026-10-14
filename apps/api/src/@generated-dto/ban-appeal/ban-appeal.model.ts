@@ -1,9 +1,9 @@
 import { Field } from '@nestjs/graphql';
 import { ObjectType } from '@nestjs/graphql';
 import { ID } from '@nestjs/graphql';
-import { ModerationActionType } from '@modules/moderation/moderation.constants';
+import { ModerationActionType } from '@repo/core';
 import { Locale } from '@repo/core';
-import { AppealStatus } from '@modules/moderation/moderation.constants';
+import { AppealStatus } from '@repo/core';
 import { ModerationAction } from '../moderation-action/moderation-action.model';
 
 @ObjectType()

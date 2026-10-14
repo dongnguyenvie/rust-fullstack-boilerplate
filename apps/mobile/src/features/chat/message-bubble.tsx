@@ -3,6 +3,7 @@ import { RotateCw, Video } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { CallStatus, MessageKind } from '@repo/core';
 import { GradientFill } from '@/components/ui/gradient';
 import { Text } from '@/components/ui/text';
 import { PASS, usePalette } from '@/features/profile-card';
@@ -35,13 +36,13 @@ function CallRow({ item }: { item: ChatItem }) {
   const { t } = useTranslation();
   const palette = usePalette();
   const status = item.call?.status;
-  const missed = status === 'MISSED' || status === 'DECLINED' || status === 'CANCELLED';
+  const missed = status === CallStatus.MISSED || status === CallStatus.DECLINED || status === CallStatus.CANCELLED;
   const label =
-    status === 'MISSED'
+    status === CallStatus.MISSED
       ? t(item.mine ? 'chat.callLog.noAnswer' : 'chat.callLog.missed')
-      : status === 'DECLINED'
+      : status === CallStatus.DECLINED
         ? t('chat.callLog.declined')
-        : status === 'CANCELLED'
+        : status === CallStatus.CANCELLED
           ? t('chat.callLog.cancelled')
           : item.call?.durationS
             ? t('chat.callLog.ended', { duration: durationLabel(item.call.durationS * 1000) })
@@ -82,7 +83,7 @@ export function MessageBubble({
 }) {
   const { t } = useTranslation();
   const palette = usePalette();
-  if (item.kind === 'CALL') return <CallRow item={item} />;
+  if (item.kind === MessageKind.CALL) return <CallRow item={item} />;
   const failed = item.state === 'failed';
   const waiting = item.state === 'pending' || item.state === 'sending';
   const align = item.mine ? 'items-end' : 'items-start';
@@ -101,7 +102,7 @@ export function MessageBubble({
     <View className="max-w-[76%] rounded-[20px] border border-border px-3.5 py-2.5">
       <Text className="text-base italic text-muted-foreground">{t('chat.unsent')}</Text>
     </View>
-  ) : item.kind === 'GIF' && gif ? (
+  ) : item.kind === MessageKind.GIF && gif ? (
     holdable(
       <Image
         source={{ uri: gif.url }}
@@ -111,9 +112,9 @@ export function MessageBubble({
         accessibilityLabel={gif.title}
       />,
     )
-  ) : item.kind === 'VOICE' ? (
+  ) : item.kind === MessageKind.VOICE ? (
     holdable(<VoiceBubble item={item} waiting={waiting} voiceUrl={voiceUrl} />)
-  ) : item.kind === 'PHOTO' && item.photoUrl ? (
+  ) : item.kind === MessageKind.PHOTO && item.photoUrl ? (
     <Pressable
       onPress={() => item.photoUrl && onOpenPhoto(item.photoUrl)}
       onLongPress={onLongPress}

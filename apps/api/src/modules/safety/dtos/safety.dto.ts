@@ -1,8 +1,9 @@
 import { Field, ID, InputType, Int, ObjectType } from '@nestjs/graphql';
 import { Type } from 'class-transformer';
 import { IsArray, IsEnum, IsOptional, IsString, IsUUID, Matches, MaxLength, ValidateNested } from 'class-validator';
+import { ContactKind, ReportContext, ReportReason } from '@repo/core';
 import { PhotoModel } from '@modules/photos/dtos/photo.dto';
-import { ContactKind, ReportContext, ReportReason, SAFETY_RULES } from '../safety.constants';
+import { SAFETY_RULES } from '../safety.constants';
 
 @InputType()
 export class ReportUserInput {

@@ -1,10 +1,10 @@
 import { Field } from '@nestjs/graphql';
 import { ObjectType } from '@nestjs/graphql';
 import { ID } from '@nestjs/graphql';
-import { SupportCategory } from '@modules/support/support.constants';
+import { SupportCategory } from '@repo/core';
 import { DevicePlatform } from '@repo/core';
 import { Locale } from '@repo/core';
-import { SupportRequestStatus } from '@modules/support/support.constants';
+import { SupportRequestStatus } from '@repo/core';
 
 @ObjectType()
 export class SupportRequest {

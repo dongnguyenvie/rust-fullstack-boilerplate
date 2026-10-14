@@ -1,50 +1,5 @@
 import { registerEnumType } from '@nestjs/graphql';
-import { APPEAL_MESSAGE } from '@repo/core';
-import { ReportResolution, ReportStatus, SafetyPriority } from '@modules/safety/safety.constants';
-
-/** What a `PhotoReview` screens (MOD-3, MOD-11, MOD-71). */
-export enum PhotoReviewKind {
-  PROFILE = 'PROFILE',
-  CHAT = 'CHAT',
-  /** MOD-71: a profile video. */
-  VIDEO = 'VIDEO',
-}
-
-/** Queue state of one screening; the photo's public status stays `PENDING` while `NEEDS_REVIEW` (PRO-24). */
-export enum PhotoReviewStatus {
-  SCREENING = 'SCREENING',
-  NEEDS_REVIEW = 'NEEDS_REVIEW',
-  APPROVED = 'APPROVED',
-  REJECTED = 'REJECTED',
-}
-
-/** A moderator's decision on a queued photo or verification request. */
-export enum ModerationDecision {
-  APPROVE = 'APPROVE',
-  REJECT = 'REJECT',
-}
-
-/**
- * moderation.md Actions. `dismiss`, `approve_photo` and `reject_photo` are
- * queue decisions, not sanctions. `CLEAR_CONTENT` blanks one profile text field.
- */
-export enum ModerationActionType {
-  WARN = 'WARN',
-  SUSPEND = 'SUSPEND',
-  BAN = 'BAN',
-  RESTORE = 'RESTORE',
-  CLEAR_CONTENT = 'CLEAR_CONTENT',
-}
-
-/** `clear_content`: the profile text fields a moderator can blank. */
-export enum ClearableField {
-  BIO = 'BIO',
-  JOB_TITLE = 'JOB_TITLE',
-  COMPANY = 'COMPANY',
-  SCHOOL = 'SCHOOL',
-  /** PRO-145: every prompt answer (rows in `profile_prompts`, not a column). */
-  PROMPTS = 'PROMPTS',
-}
+import { APPEAL_MESSAGE, ClearableField } from '@repo/core';
 
 /** `profiles` column behind each text `ClearableField`. */
 export const CLEARABLE_COLUMN = {
@@ -54,44 +9,11 @@ export const CLEARABLE_COLUMN = {
   [ClearableField.SCHOOL]: 'school',
 } as const satisfies Record<Exclude<ClearableField, ClearableField.PROMPTS>, string>;
 
-/** MOD-12: what a claim holds. */
-export enum QueueItemType {
-  PHOTO = 'PHOTO',
-  REPORT = 'REPORT',
-  VERIFICATION = 'VERIFICATION',
-}
-
-export enum ReportDecision {
-  DISMISS = 'DISMISS',
-  ACTION = 'ACTION',
-}
-
-/** MOD-15: how a dismissed report is stored. */
-export enum DismissReason {
-  NOT_A_VIOLATION = 'NOT_A_VIOLATION',
-  NO_ACTION = 'NO_ACTION',
-}
-
 /** ACC-70: the identity value a ban-list hash was made from. */
 export enum BanEntryKind {
   EMAIL = 'EMAIL',
   PROVIDER_SUBJECT = 'PROVIDER_SUBJECT',
   PHONE = 'PHONE',
-}
-
-/** MOD-81: what the sign-in refusal says about appealing the sanction. */
-export enum AppealStatus {
-  NONE = 'NONE',
-  PENDING = 'PENDING',
-  UPHELD = 'UPHELD',
-  OVERTURNED = 'OVERTURNED',
-  UNAVAILABLE = 'UNAVAILABLE',
-}
-
-/** MOD-85. */
-export enum AppealDecision {
-  UPHOLD = 'UPHOLD',
-  OVERTURN = 'OVERTURN',
 }
 
 /** MOD-73: Rekognition video moderation polling. */
@@ -106,21 +28,8 @@ export enum ScreeningProviderName {
   REKOGNITION = 'rekognition',
 }
 
-registerEnumType(ModerationDecision, { name: 'ModerationDecision', description: 'Moderator decision on a queued photo or verification request' });
-registerEnumType(PhotoReviewKind, { name: 'PhotoReviewKind', description: 'Profile photo, chat photo or profile video (MOD-11, MOD-71)' });
-registerEnumType(PhotoReviewStatus, { name: 'PhotoReviewStatus', description: 'Screening state of a photo (MOD-3..6)' });
-registerEnumType(ModerationActionType, { name: 'ModerationActionType', description: 'Sanction or its lifting (moderation.md Actions)' });
-registerEnumType(ClearableField, { name: 'ClearableField', description: 'Profile text field `clear_content` blanks' });
-registerEnumType(QueueItemType, { name: 'QueueItemType', description: 'Moderator queue item a claim holds (MOD-12)' });
-registerEnumType(ReportDecision, { name: 'ReportDecision', description: 'Dismiss a report or act on its target (MOD-15)' });
-registerEnumType(DismissReason, { name: 'DismissReason', description: 'How a dismissed report is stored (MOD-15)' });
-registerEnumType(AppealStatus, { name: 'AppealStatus', description: 'State of a ban or suspension appeal (MOD-81)' });
-registerEnumType(AppealDecision, { name: 'AppealDecision', description: 'Moderator decision on an appeal (MOD-85)' });
 registerEnumType(BanEntryKind, { name: 'BanEntryKind', description: 'Identity kind behind a ban-list hash (ACC-70)' });
 // Safety's queue enums, registered here because only the admin queues expose them.
-registerEnumType(ReportStatus, { name: 'ReportStatus', description: 'Moderation state of a report' });
-registerEnumType(ReportResolution, { name: 'ReportResolution', description: 'How moderation closed a report (MOD-15)' });
-registerEnumType(SafetyPriority, { name: 'ModerationPriority', description: 'Queue priority (MOD-13)' });
 
 export const MODERATION_RULES = {
   /** MOD-16: sanction notes. */

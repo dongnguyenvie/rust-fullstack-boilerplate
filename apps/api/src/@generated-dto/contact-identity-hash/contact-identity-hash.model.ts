@@ -1,7 +1,7 @@
 import { Field } from '@nestjs/graphql';
 import { ObjectType } from '@nestjs/graphql';
 import { ID } from '@nestjs/graphql';
-import { ContactKind } from '@modules/safety/safety.constants';
+import { ContactKind } from '@repo/core';
 
 @ObjectType()
 export class ContactIdentityHash {

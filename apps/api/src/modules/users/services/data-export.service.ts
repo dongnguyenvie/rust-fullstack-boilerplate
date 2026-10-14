@@ -7,14 +7,14 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import archiver from 'archiver';
 import { Queue } from 'bullmq';
-import { dateOnlyFromDate, DAY_MS, HOUR_MS, Locale, UserErrorCode } from '@repo/core';
+import { dateOnlyFromDate, DAY_MS, HOUR_MS, Locale, UserErrorCode, DataExportStatus } from '@repo/core';
 import { EMAIL_SERVICE, IEmailService } from '@core/email/email.service.interface';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { S3Service } from '@core/s3/s3.service';
 import { storageKeys } from '@core/s3/storage-keys';
 import { type BuildDataExportJob, JOB_NAMES, jobId, QUEUE_NAMES, type UsersJob } from '@queue/core';
 import { UserError } from '../users.errors';
-import { DATA_EXPORT, DataExportStatus } from '../users.constants';
+import { DATA_EXPORT } from '../users.constants';
 
 const README = `Heart Flint: a copy of your personal data
 

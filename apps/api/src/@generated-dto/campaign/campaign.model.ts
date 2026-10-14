@@ -1,8 +1,8 @@
 import { Field } from '@nestjs/graphql';
 import { ObjectType } from '@nestjs/graphql';
 import { ID } from '@nestjs/graphql';
-import { CampaignSegment } from '@modules/notifications/marketing/marketing.constants';
-import { CampaignStatus } from '@modules/notifications/marketing/marketing.constants';
+import { CampaignSegment } from '@repo/core';
+import { CampaignStatus } from '@repo/core';
 import { Int } from '@nestjs/graphql';
 import { CampaignDelivery } from '../campaign-delivery/campaign-delivery.model';
 import { CampaignCount } from './campaign-count.output';

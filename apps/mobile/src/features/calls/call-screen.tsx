@@ -9,6 +9,7 @@ import { ActivityIndicator, Linking, Pressable, StyleSheet, Vibration, View } fr
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useClient } from 'urql';
+import { ReportContext, CallStatus } from '@repo/core';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { Avatar } from '@/components/ui/avatar';
@@ -145,7 +146,7 @@ export function CallScreen({ callId }: { callId: string }) {
       : 'loading'
     : FINAL_STATUSES.has(call.status)
       ? 'over'
-      : call.status === 'RINGING'
+      : call.status === CallStatus.RINGING
         ? call.outgoing
           ? 'ringing'
           : answering
@@ -195,7 +196,7 @@ export function CallScreen({ callId }: { callId: string }) {
   }, [phase, denied, !!reporting]);
 
   // CHA-113: keep-alive while ongoing; `false` means the call is already final.
-  const ongoing = call?.status === 'ONGOING' && !!join;
+  const ongoing = call?.status === CallStatus.ONGOING && !!join;
   useEffect(() => {
     if (!ongoing) return;
     const timer = setInterval(() => {
@@ -257,7 +258,7 @@ export function CallScreen({ callId }: { callId: string }) {
       matchId: findConversation(call.conversationId)?.matchId ?? null,
       conversationId: call.conversationId,
       name: call.other?.firstName ?? '',
-      context: 'CHAT',
+      context: ReportContext.CHAT,
     });
   }
 
@@ -266,9 +267,9 @@ export function CallScreen({ callId }: { callId: string }) {
   const status = call?.status;
   const outcome = failed
     ? t('calls.failed')
-    : outgoing && status === 'DECLINED'
+    : outgoing && status === CallStatus.DECLINED
       ? t('calls.declined')
-      : outgoing && status === 'MISSED'
+      : outgoing && status === CallStatus.MISSED
         ? t('calls.missed')
         : t('calls.ended');
 

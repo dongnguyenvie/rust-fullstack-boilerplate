@@ -1,8 +1,7 @@
-import { MessageKind } from './chats.constants';
 import type { RecipientPayload } from '@core/graphql/pubsub.service';
-import { CallEventType } from './calls.constants';
 import type { Message } from '@core/prisma/generated';
 import type { ConversationReadReceipt } from './dtos/chat.dto';
+import { MessageKind, CallEventType } from '@repo/core';
 
 /** Domain events, emitted after commit. Notifications (NTF-2) and analytics listen. */
 export const CHAT_EVENTS = {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { MoreHorizontal, UserPlus } from 'lucide-vue-next';
-import { RoleName } from '~/graphql';
+import { RoleName, AdminStatus } from '~/graphql';
 import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
 import { useAdminFormat } from '~/modules/admin/admin-format';
 import { useAdminAccounts, type AdminAccountRow } from '~/modules/admin/composables/use-admin-accounts';
@@ -85,7 +85,7 @@ const isLocked = (account: AdminAccountRow) => !!account.lockedUntil && new Date
               <span v-if="isSelf(account)" class="text-muted-foreground">({{ $t('admin.admins.you') }})</span>
             </TableCell>
             <TableCell>
-              <span v-if="isSelf(account) || account.status !== 'ACTIVE'">{{ $t(`admin.roles.${account.role.toLowerCase()}`) }}</span>
+              <span v-if="isSelf(account) || account.status !== AdminStatus.ACTIVE">{{ $t(`admin.roles.${account.role.toLowerCase()}`) }}</span>
               <Select
                 v-else
                 :model-value="account.role"
@@ -102,7 +102,7 @@ const isLocked = (account: AdminAccountRow) => !!account.lockedUntil && new Date
             </TableCell>
             <TableCell>
               <div class="flex flex-wrap gap-1">
-                <Badge variant="soft" :tone="account.status === 'ACTIVE' ? 'success' : 'muted'">{{ $t(`admin.admins.status.${account.status}`) }}</Badge>
+                <Badge variant="soft" :tone="account.status === AdminStatus.ACTIVE ? 'success' : 'muted'">{{ $t(`admin.admins.status.${account.status}`) }}</Badge>
                 <Badge v-if="isLocked(account)" variant="soft" tone="warning">
                   {{ $t('admin.admins.locked') }}
                 </Badge>
@@ -123,7 +123,7 @@ const isLocked = (account: AdminAccountRow) => !!account.lockedUntil && new Date
                     {{ $t('admin.admins.resetTotp.button') }}
                   </DropdownMenuItem>
                   <DropdownMenuItem
-                    v-if="account.status === 'ACTIVE'"
+                    v-if="account.status === AdminStatus.ACTIVE"
                     class="text-destructive"
                     @select="confirming = { kind: 'disable', account }"
                   >

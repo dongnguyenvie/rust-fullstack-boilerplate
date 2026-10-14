@@ -1,4 +1,64 @@
 /* eslint-disable */
+import { AdminMetric } from '@repo/core';
+import { AdminStatus } from '@repo/core';
+import { AppealDecision } from '@repo/core';
+import { AppealStatus } from '@repo/core';
+import { AuthProvider } from '@repo/core';
+import { CallEndReason } from '@repo/core';
+import { CallEventType } from '@repo/core';
+import { CallStatus } from '@repo/core';
+import { CampaignSegment } from '@repo/core';
+import { CampaignStatus } from '@repo/core';
+import { ClearableField } from '@repo/core';
+import { ConsumableKind } from '@repo/core';
+import { ContactKind } from '@repo/core';
+import { DataExportStatus } from '@repo/core';
+import { DevicePlatform } from '@repo/core';
+import { Diet } from '@repo/core';
+import { DismissReason } from '@repo/core';
+import { Drinking } from '@repo/core';
+import { EntitlementSource } from '@repo/core';
+import { EntitlementStatus } from '@repo/core';
+import { FacebookTokenKind } from '@repo/core';
+import { FileFeatureType } from '@repo/core';
+import { FileStatus } from '@repo/core';
+import { Gender } from '@repo/core';
+import { LegalDocumentType } from '@repo/core';
+import { LookingFor } from '@repo/core';
+import { MarketingConsentSource } from '@repo/core';
+import { MemberConsentSource } from '@repo/core';
+import { MemberStatus } from '@repo/core';
+import { MemberVerificationStatus } from '@repo/core';
+import { MessageKind } from '@repo/core';
+import { MessageStatus } from '@repo/core';
+import { MetricAggregation } from '@repo/core';
+import { ModerationActionType } from '@repo/core';
+import { ModerationDecision } from '@repo/core';
+import { ModerationPriority } from '@repo/core';
+import { OAuthClient } from '@repo/core';
+import { OnboardingStep } from '@repo/core';
+import { Pets } from '@repo/core';
+import { PhotoModerationStatus } from '@repo/core';
+import { PhotoReviewKind } from '@repo/core';
+import { PhotoReviewStatus } from '@repo/core';
+import { QueueItemType } from '@repo/core';
+import { Religion } from '@repo/core';
+import { ReportContext } from '@repo/core';
+import { ReportDecision } from '@repo/core';
+import { ReportReason } from '@repo/core';
+import { ReportResolution } from '@repo/core';
+import { ReportStatus } from '@repo/core';
+import { Smoking } from '@repo/core';
+import { SubscriptionStore } from '@repo/core';
+import { SubscriptionTier } from '@repo/core';
+import { SupportCategory } from '@repo/core';
+import { SupportRequestStatus } from '@repo/core';
+import { SwipeAction } from '@repo/core';
+import { UserFlagType } from '@repo/core';
+import { VerificationMethod } from '@repo/core';
+import { VerificationPose } from '@repo/core';
+import { Workout } from '@repo/core';
+import { Zodiac } from '@repo/core';
 import type { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-node/core';
 export type Maybe<T> = T | null;
 export type InputMaybe<T> = Maybe<T>;
@@ -370,22 +430,7 @@ export type AdminMeOutput = {
   admin: AdminMe;
 };
 
-/** Metric of the admin dashboard (ADM-40..48) */
-export enum AdminMetric {
-  ACTIVE_SUBSCRIPTIONS = 'ACTIVE_SUBSCRIPTIONS',
-  BANS = 'BANS',
-  DAU = 'DAU',
-  FIRST_MESSAGES = 'FIRST_MESSAGES',
-  MATCHES = 'MATCHES',
-  MAU = 'MAU',
-  MESSAGES = 'MESSAGES',
-  ONBOARDING_COMPLETIONS = 'ONBOARDING_COMPLETIONS',
-  REPORTS = 'REPORTS',
-  REVENUE = 'REVENUE',
-  SIGN_UPS = 'SIGN_UPS',
-  SWIPES = 'SWIPES',
-  WAU = 'WAU'
-}
+export { AdminMetric };
 
 export type AdminMetricPoint = {
   date: Scalars['CalendarDate']['output'];
@@ -686,11 +731,7 @@ export type AdminSignOutOutput = {
   ok: Scalars['Boolean']['output'];
 };
 
-/** Whether a staff account can sign in (ACC-80..85) */
-export enum AdminStatus {
-  ACTIVE = 'ACTIVE',
-  DISABLED = 'DISABLED'
-}
+export { AdminStatus };
 
 export type AdminSubscriptionInfo = {
   expiresAt?: Maybe<Scalars['DateTime']['output']>;
@@ -852,11 +893,7 @@ export type AppStatusOutput = {
   storeUrl?: Maybe<Scalars['String']['output']>;
 };
 
-/** Moderator decision on an appeal (MOD-85) */
-export enum AppealDecision {
-  OVERTURN = 'OVERTURN',
-  UPHOLD = 'UPHOLD'
-}
+export { AppealDecision };
 
 export type AppealQueueItem = {
   action: AppealedAction;
@@ -884,14 +921,7 @@ export type AppealReport = {
   status: ReportStatus;
 };
 
-/** State of a ban or suspension appeal (MOD-81) */
-export enum AppealStatus {
-  NONE = 'NONE',
-  OVERTURNED = 'OVERTURNED',
-  PENDING = 'PENDING',
-  UNAVAILABLE = 'UNAVAILABLE',
-  UPHELD = 'UPHELD'
-}
+export { AppealStatus };
 
 export type AppealedAction = {
   actorId?: Maybe<Scalars['ID']['output']>;
@@ -942,14 +972,7 @@ export type AuthPayload = {
   user: AuthUser;
 };
 
-/** How a member signs in */
-export enum AuthProvider {
-  APPLE = 'APPLE',
-  EMAIL = 'EMAIL',
-  FACEBOOK = 'FACEBOOK',
-  GOOGLE = 'GOOGLE',
-  PHONE = 'PHONE'
-}
+export { AuthProvider };
 
 export type AuthUser = {
   email?: Maybe<Scalars['String']['output']>;
@@ -1037,24 +1060,9 @@ export type CallChangedOutput = {
   videoCalls?: Maybe<VideoCallSettings>;
 };
 
-/** Why a call ended without a hang-up (CHA-113, CHA-115) */
-export enum CallEndReason {
-  DROPPED = 'DROPPED',
-  LOCKED = 'LOCKED',
-  TIME_LIMIT = 'TIME_LIMIT',
-  UNAVAILABLE = 'UNAVAILABLE'
-}
+export { CallEndReason };
 
-/** Video call event (CHA-118) */
-export enum CallEventType {
-  ACCEPTED = 'ACCEPTED',
-  CANCELLED = 'CANCELLED',
-  DECLINED = 'DECLINED',
-  ENDED = 'ENDED',
-  MISSED = 'MISSED',
-  RINGING = 'RINGING',
-  SETTINGS_CHANGED = 'SETTINGS_CHANGED'
-}
+export { CallEventType };
 
 export type CallJoin = {
   expiresAt: Scalars['DateTime']['output'];
@@ -1070,22 +1078,9 @@ export type CallLog = {
   status: CallStatus;
 };
 
-/** Video call state (CHA-108) */
-export enum CallStatus {
-  CANCELLED = 'CANCELLED',
-  DECLINED = 'DECLINED',
-  ENDED = 'ENDED',
-  MISSED = 'MISSED',
-  ONGOING = 'ONGOING',
-  RINGING = 'RINGING'
-}
+export { CallStatus };
 
-export enum CampaignSegment {
-  ALL_OPTED_IN = 'ALL_OPTED_IN',
-  INACTIVE_14_DAYS = 'INACTIVE_14_DAYS',
-  INACTIVE_30_DAYS = 'INACTIVE_30_DAYS',
-  NO_PHOTOS = 'NO_PHOTOS'
-}
+export { CampaignSegment };
 
 export type CampaignStats = {
   failed: Scalars['Int']['output'];
@@ -1096,13 +1091,7 @@ export type CampaignStats = {
   skipped: Scalars['Int']['output'];
 };
 
-export enum CampaignStatus {
-  CANCELLED = 'CANCELLED',
-  DRAFT = 'DRAFT',
-  SCHEDULED = 'SCHEDULED',
-  SENDING = 'SENDING',
-  SENT = 'SENT'
-}
+export { CampaignStatus };
 
 export type ChatConversation = {
   createdAt: Scalars['DateTime']['output'];
@@ -1141,14 +1130,7 @@ export type ClearPassportOutput = {
   passport: PassportStatus;
 };
 
-/** Profile text field `clear_content` blanks */
-export enum ClearableField {
-  BIO = 'BIO',
-  COMPANY = 'COMPANY',
-  JOB_TITLE = 'JOB_TITLE',
-  PROMPTS = 'PROMPTS',
-  SCHOOL = 'SCHOOL'
-}
+export { ClearableField };
 
 export type CompleteOnboardingOutput = {
   me: Me;
@@ -1229,11 +1211,7 @@ export type ConsentInput = {
   termsVersion: Scalars['String']['input'];
 };
 
-/** What a consumable pack credits */
-export enum ConsumableKind {
-  BOOSTS = 'BOOSTS',
-  SUPER_LIKES = 'SUPER_LIKES'
-}
+export { ConsumableKind };
 
 export type ConsumableProduct = {
   kind: ConsumableKind;
@@ -1271,11 +1249,7 @@ export type ContactHashInput = {
   kind: ContactKind;
 };
 
-/** What a contact hash was made from (SAF-49) */
-export enum ContactKind {
-  EMAIL = 'EMAIL',
-  PHONE = 'PHONE'
-}
+export { ContactKind };
 
 export type ConversationInput = {
   conversationId: Scalars['ID']['input'];
@@ -1393,13 +1367,7 @@ export type DataExport = {
   status: DataExportStatus;
 };
 
-/** State of a personal data export (ACC-140) */
-export enum DataExportStatus {
-  EXPIRED = 'EXPIRED',
-  FAILED = 'FAILED',
-  PENDING = 'PENDING',
-  READY = 'READY'
-}
+export { DataExportStatus };
 
 export type DeckCard = {
   age?: Maybe<Scalars['Int']['output']>;
@@ -1471,23 +1439,9 @@ export type DeviceInput = {
   platform: DevicePlatform;
 };
 
-/** Client platform of a session */
-export enum DevicePlatform {
-  ANDROID = 'ANDROID',
-  IOS = 'IOS',
-  WEB = 'WEB'
-}
+export { DevicePlatform };
 
-/** Lifestyle: diet (PRO-80) */
-export enum Diet {
-  HALAL = 'HALAL',
-  KOSHER = 'KOSHER',
-  OMNIVORE = 'OMNIVORE',
-  OTHER = 'OTHER',
-  PESCATARIAN = 'PESCATARIAN',
-  VEGAN = 'VEGAN',
-  VEGETARIAN = 'VEGETARIAN'
-}
+export { Diet };
 
 export type DisconnectSpotifyOutput = {
   ok: Scalars['Boolean']['output'];
@@ -1522,11 +1476,7 @@ export type DismissBoostSummaryOutput = {
   boost: BoostStatus;
 };
 
-/** How a dismissed report is stored (MOD-15) */
-export enum DismissReason {
-  NOT_A_VIOLATION = 'NOT_A_VIOLATION',
-  NO_ACTION = 'NO_ACTION'
-}
+export { DismissReason };
 
 export type DownloadDataExportInput = {
   id: Scalars['ID']['input'];
@@ -1536,13 +1486,7 @@ export type DownloadDataExportOutput = {
   url: Scalars['String']['output'];
 };
 
-/** Lifestyle: drinking (PRO-80) */
-export enum Drinking {
-  NEVER = 'NEVER',
-  REGULARLY = 'REGULARLY',
-  SOBER = 'SOBER',
-  SOCIALLY = 'SOCIALLY'
-}
+export { Drinking };
 
 export type EndCallInput = {
   callId: Scalars['ID']['input'];
@@ -1552,20 +1496,9 @@ export type EndCallOutput = {
   call: Call;
 };
 
-/** What granted a plan */
-export enum EntitlementSource {
-  PROMO = 'PROMO',
-  REFERRAL = 'REFERRAL',
-  STORE = 'STORE'
-}
+export { EntitlementSource };
 
-/** State of a granted plan */
-export enum EntitlementStatus {
-  ACTIVE = 'ACTIVE',
-  EXPIRED = 'EXPIRED',
-  GRACE = 'GRACE',
-  REVOKED = 'REVOKED'
-}
+export { EntitlementStatus };
 
 export type EvidencePhoto = {
   photoId?: Maybe<Scalars['ID']['output']>;
@@ -1594,11 +1527,7 @@ export type ExtendMatchOutput = {
   match: Match;
 };
 
-/** Kind of Facebook token sent for sign-in */
-export enum FacebookTokenKind {
-  ACCESS_TOKEN = 'ACCESS_TOKEN',
-  LIMITED_LOGIN = 'LIMITED_LOGIN'
-}
+export { FacebookTokenKind };
 
 export type File = {
   bucket: Scalars['String']['output'];
@@ -1614,23 +1543,9 @@ export type File = {
   url?: Maybe<Scalars['String']['output']>;
 };
 
-/** Feature surface an uploaded file belongs to */
-export enum FileFeatureType {
-  CHAT_PHOTO = 'CHAT_PHOTO',
-  CHAT_VOICE = 'CHAT_VOICE',
-  PROFILE_PHOTO = 'PROFILE_PHOTO',
-  PROFILE_VIDEO = 'PROFILE_VIDEO',
-  SUPPORT_SCREENSHOT = 'SUPPORT_SCREENSHOT',
-  VERIFICATION_SELFIE = 'VERIFICATION_SELFIE'
-}
+export { FileFeatureType };
 
-/** Lifecycle of an uploaded file */
-export enum FileStatus {
-  ATTACHED = 'ATTACHED',
-  DELETED = 'DELETED',
-  PENDING = 'PENDING',
-  UPLOADED = 'UPLOADED'
-}
+export { FileStatus };
 
 export type FlagQueueItem = {
   createdAt: Scalars['DateTime']['output'];
@@ -1645,12 +1560,7 @@ export type FlagQueueItem = {
   userStatus?: Maybe<Scalars['String']['output']>;
 };
 
-/** Member gender, also used for who to meet */
-export enum Gender {
-  MAN = 'MAN',
-  NONBINARY = 'NONBINARY',
-  WOMAN = 'WOMAN'
-}
+export { Gender };
 
 export type Gif = {
   height: Scalars['Int']['output'];
@@ -1709,12 +1619,7 @@ export type LegalDocumentOutput = {
   document?: Maybe<LegalDocument>;
 };
 
-/** Versioned legal document */
-export enum LegalDocumentType {
-  COMMUNITY_GUIDELINES = 'COMMUNITY_GUIDELINES',
-  PRIVACY = 'PRIVACY',
-  TERMS = 'TERMS'
-}
+export { LegalDocumentType };
 
 export type LegalDocumentVersion = {
   publishedAt?: Maybe<Scalars['DateTime']['output']>;
@@ -1783,13 +1688,7 @@ export enum Locale {
   VI = 'VI'
 }
 
-/** What a member is looking for */
-export enum LookingFor {
-  LONG_TERM = 'LONG_TERM',
-  NEW_FRIENDS = 'NEW_FRIENDS',
-  NOT_SURE = 'NOT_SURE',
-  SHORT_TERM = 'SHORT_TERM'
-}
+export { LookingFor };
 
 export type Maintenance = {
   enabled: Scalars['Boolean']['output'];
@@ -1815,14 +1714,7 @@ export type MarkMatchSeenOutput = {
   ok: Scalars['Boolean']['output'];
 };
 
-export enum MarketingConsentSource {
-  BOUNCE = 'BOUNCE',
-  COMPLAINT = 'COMPLAINT',
-  ONBOARDING = 'ONBOARDING',
-  ONE_CLICK = 'ONE_CLICK',
-  SETTINGS = 'SETTINGS',
-  UNSUBSCRIBE_LINK = 'UNSUBSCRIBE_LINK'
-}
+export { MarketingConsentSource };
 
 export type MarketingEmailConsent = {
   changedAt?: Maybe<Scalars['DateTime']['output']>;
@@ -1902,10 +1794,7 @@ export type MediaUpload = {
   uploadUrl: Scalars['String']['output'];
 };
 
-export enum MemberConsentSource {
-  ONBOARDING = 'ONBOARDING',
-  SETTINGS = 'SETTINGS'
-}
+export { MemberConsentSource };
 
 export type MemberIdentity = {
   createdAt: Scalars['DateTime']['output'];
@@ -1925,24 +1814,9 @@ export type MemberSession = {
   platform: DevicePlatform;
 };
 
-/** Member account lifecycle status */
-export enum MemberStatus {
-  ACTIVE = 'ACTIVE',
-  BANNED = 'BANNED',
-  DELETED = 'DELETED',
-  HIDDEN = 'HIDDEN',
-  ONBOARDING = 'ONBOARDING',
-  PAUSED = 'PAUSED',
-  SUSPENDED = 'SUSPENDED'
-}
+export { MemberStatus };
 
-/** A member's verification state (MOD-63) */
-export enum MemberVerificationStatus {
-  APPROVED = 'APPROVED',
-  NONE = 'NONE',
-  PENDING = 'PENDING',
-  REJECTED = 'REJECTED'
-}
+export { MemberVerificationStatus };
 
 export type MessageAddedInput = {
   conversationId?: InputMaybe<Scalars['ID']['input']>;
@@ -1952,21 +1826,9 @@ export type MessageAddedOutput = {
   message: ChatMessage;
 };
 
-/** Text, photo, GIF, voice message or call log entry (CHA-5) */
-export enum MessageKind {
-  CALL = 'CALL',
-  GIF = 'GIF',
-  PHOTO = 'PHOTO',
-  TEXT = 'TEXT',
-  VOICE = 'VOICE'
-}
+export { MessageKind };
 
-/** Delivery state of a message for its sender (CHA-11) */
-export enum MessageStatus {
-  READ = 'READ',
-  SENDING = 'SENDING',
-  SENT = 'SENT'
-}
+export { MessageStatus };
 
 export type MessageUnsentInput = {
   conversationId?: InputMaybe<Scalars['ID']['input']>;
@@ -1988,12 +1850,7 @@ export type MessagesOutput = {
   pageInfo: PageInfo;
 };
 
-/** How daily values make the period value */
-export enum MetricAggregation {
-  AVERAGE = 'AVERAGE',
-  LAST = 'LAST',
-  SUM = 'SUM'
-}
+export { MetricAggregation };
 
 export type ModerationAction = {
   acknowledgedAt?: Maybe<Scalars['DateTime']['output']>;
@@ -2009,20 +1866,9 @@ export type ModerationAction = {
   userId: Scalars['ID']['output'];
 };
 
-/** Sanction or its lifting (moderation.md Actions) */
-export enum ModerationActionType {
-  BAN = 'BAN',
-  CLEAR_CONTENT = 'CLEAR_CONTENT',
-  RESTORE = 'RESTORE',
-  SUSPEND = 'SUSPEND',
-  WARN = 'WARN'
-}
+export { ModerationActionType };
 
-/** Moderator decision on a queued photo or verification request */
-export enum ModerationDecision {
-  APPROVE = 'APPROVE',
-  REJECT = 'REJECT'
-}
+export { ModerationDecision };
 
 export type ModerationNotice = {
   createdAt: Scalars['DateTime']['output'];
@@ -2031,11 +1877,7 @@ export type ModerationNotice = {
   type: ModerationActionType;
 };
 
-/** Queue priority (MOD-13) */
-export enum ModerationPriority {
-  NORMAL = 'NORMAL',
-  URGENT = 'URGENT'
-}
+export { ModerationPriority };
 
 export type ModerationQueueCounts = {
   autoHidden: Scalars['Int']['output'];
@@ -2860,27 +2702,14 @@ export type NotificationPreferencesOutput = {
   preferences: NotificationPreferences;
 };
 
-/** App that started an account connection (PRO-160) */
-export enum OAuthClient {
-  MOBILE = 'MOBILE',
-  WEB = 'WEB'
-}
+export { OAuthClient };
 
 export type OnboardingStatus = {
   completed: Scalars['Boolean']['output'];
   nextStep: OnboardingStep;
 };
 
-/** Onboarding step, in order */
-export enum OnboardingStep {
-  BIRTHDAY = 'BIRTHDAY',
-  DONE = 'DONE',
-  GENDER = 'GENDER',
-  INTERESTED_IN = 'INTERESTED_IN',
-  LOCATION = 'LOCATION',
-  NAME = 'NAME',
-  PHOTOS = 'PHOTOS'
-}
+export { OnboardingStep };
 
 export type OtpChallenge = {
   challengeId: Scalars['String']['output'];
@@ -2905,16 +2734,7 @@ export type PauseProfileOutput = {
   profile: MyProfile;
 };
 
-/** Lifestyle: pets (PRO-80) */
-export enum Pets {
-  ALLERGIC = 'ALLERGIC',
-  CAT = 'CAT',
-  DOG = 'DOG',
-  DOG_AND_CAT = 'DOG_AND_CAT',
-  NONE = 'NONE',
-  OTHER = 'OTHER',
-  WANT_ONE = 'WANT_ONE'
-}
+export { Pets };
 
 export type PhoneCountriesOutput = {
   countries: Array<PhoneCountry>;
@@ -2945,12 +2765,7 @@ export type PhotoLabel = {
   parent: Scalars['String']['output'];
 };
 
-/** Moderation status of a profile photo */
-export enum PhotoModerationStatus {
-  APPROVED = 'APPROVED',
-  PENDING = 'PENDING',
-  REJECTED = 'REJECTED'
-}
+export { PhotoModerationStatus };
 
 export type PhotoQueueItem = {
   claim?: Maybe<QueueClaim>;
@@ -2974,20 +2789,9 @@ export type PhotoQueueItem = {
   videoId?: Maybe<Scalars['ID']['output']>;
 };
 
-/** Profile photo, chat photo or profile video (MOD-11, MOD-71) */
-export enum PhotoReviewKind {
-  CHAT = 'CHAT',
-  PROFILE = 'PROFILE',
-  VIDEO = 'VIDEO'
-}
+export { PhotoReviewKind };
 
-/** Screening state of a photo (MOD-3..6) */
-export enum PhotoReviewStatus {
-  APPROVED = 'APPROVED',
-  NEEDS_REVIEW = 'NEEDS_REVIEW',
-  REJECTED = 'REJECTED',
-  SCREENING = 'SCREENING'
-}
+export { PhotoReviewStatus };
 
 export type Place = {
   countryCode: Scalars['String']['output'];
@@ -3337,12 +3141,7 @@ export type QueueClaim = {
   moderatorName: Scalars['String']['output'];
 };
 
-/** Moderator queue item a claim holds (MOD-12) */
-export enum QueueItemType {
-  PHOTO = 'PHOTO',
-  REPORT = 'REPORT',
-  VERIFICATION = 'VERIFICATION'
-}
+export { QueueItemType };
 
 export type RedeemPromoCodeInput = {
   code: Scalars['String']['input'];
@@ -3371,21 +3170,7 @@ export type RegisterPushTokenOutput = {
   ok: Scalars['Boolean']['output'];
 };
 
-/** Lifestyle: religion (PRO-80) */
-export enum Religion {
-  AGNOSTIC = 'AGNOSTIC',
-  ATHEIST = 'ATHEIST',
-  BUDDHIST = 'BUDDHIST',
-  CAO_DAI = 'CAO_DAI',
-  CATHOLIC = 'CATHOLIC',
-  CHRISTIAN = 'CHRISTIAN',
-  HINDU = 'HINDU',
-  HOA_HAO = 'HOA_HAO',
-  JEWISH = 'JEWISH',
-  MUSLIM = 'MUSLIM',
-  OTHER = 'OTHER',
-  SPIRITUAL = 'SPIRITUAL'
-}
+export { Religion };
 
 export type RemoveAllContactBlocksOutput = {
   ok: Scalars['Boolean']['output'];
@@ -3399,19 +3184,9 @@ export type ReorderPhotosOutput = {
   photos: Array<Photo>;
 };
 
-/** Where a report was filed from (SAF-9) */
-export enum ReportContext {
-  CHAT = 'CHAT',
-  MATCH = 'MATCH',
-  PAST_CONTACT = 'PAST_CONTACT',
-  PROFILE = 'PROFILE'
-}
+export { ReportContext };
 
-/** Dismiss a report or act on its target (MOD-15) */
-export enum ReportDecision {
-  ACTION = 'ACTION',
-  DISMISS = 'DISMISS'
-}
+export { ReportDecision };
 
 export type ReportDetail = {
   claim?: Maybe<QueueClaim>;
@@ -3471,36 +3246,11 @@ export type ReportQueueItem = {
   targetStatus: Scalars['String']['output'];
 };
 
-/** Why a member is reported (safety.md Reasons) */
-export enum ReportReason {
-  FAKE_PROFILE = 'FAKE_PROFILE',
-  HARASSMENT = 'HARASSMENT',
-  INAPPROPRIATE_MESSAGES = 'INAPPROPRIATE_MESSAGES',
-  INAPPROPRIATE_PHOTOS = 'INAPPROPRIATE_PHOTOS',
-  OFFLINE_BEHAVIOR = 'OFFLINE_BEHAVIOR',
-  OTHER = 'OTHER',
-  SPAM_SCAM = 'SPAM_SCAM',
-  UNDERAGE = 'UNDERAGE'
-}
+export { ReportReason };
 
-/** How moderation closed a report (MOD-15) */
-export enum ReportResolution {
-  BAN = 'BAN',
-  CLEAR_CONTENT = 'CLEAR_CONTENT',
-  NOT_A_VIOLATION = 'NOT_A_VIOLATION',
-  NO_ACTION = 'NO_ACTION',
-  RESTORE = 'RESTORE',
-  SUSPEND = 'SUSPEND',
-  WARN = 'WARN'
-}
+export { ReportResolution };
 
-/** Moderation state of a report */
-export enum ReportStatus {
-  ACTIONED = 'ACTIONED',
-  DISMISSED = 'DISMISSED',
-  IN_REVIEW = 'IN_REVIEW',
-  OPEN = 'OPEN'
-}
+export { ReportStatus };
 
 export type ReportStatusCount = {
   count: Scalars['Int']['output'];
@@ -3772,13 +3522,7 @@ export type SignOutOutput = {
   ok: Scalars['Boolean']['output'];
 };
 
-/** Lifestyle: smoking (PRO-80) */
-export enum Smoking {
-  NEVER = 'NEVER',
-  REGULARLY = 'REGULARLY',
-  SOCIALLY = 'SOCIALLY',
-  TRYING_TO_QUIT = 'TRYING_TO_QUIT'
-}
+export { Smoking };
 
 export type SpotifyArtist = {
   id: Scalars['ID']['output'];
@@ -3884,29 +3628,11 @@ export type SubscriptionProductsOutput = {
   products: Array<SubscriptionProduct>;
 };
 
-/** App Store or Google Play */
-export enum SubscriptionStore {
-  APP_STORE = 'APP_STORE',
-  PLAY_STORE = 'PLAY_STORE'
-}
+export { SubscriptionStore };
 
-/** Free, Plus, Gold or Platinum */
-export enum SubscriptionTier {
-  FREE = 'FREE',
-  GOLD = 'GOLD',
-  PLATINUM = 'PLATINUM',
-  PLUS = 'PLUS'
-}
+export { SubscriptionTier };
 
-/** Topic of a support request */
-export enum SupportCategory {
-  ACCOUNT = 'ACCOUNT',
-  BILLING = 'BILLING',
-  BUG = 'BUG',
-  FEEDBACK = 'FEEDBACK',
-  OTHER = 'OTHER',
-  SAFETY = 'SAFETY'
-}
+export { SupportCategory };
 
 export type SupportRequest = {
   accountEmail?: Maybe<Scalars['String']['output']>;
@@ -3926,11 +3652,7 @@ export type SupportRequest = {
   userId?: Maybe<Scalars['String']['output']>;
 };
 
-/** Support request status */
-export enum SupportRequestStatus {
-  CLOSED = 'CLOSED',
-  OPEN = 'OPEN'
-}
+export { SupportRequestStatus };
 
 export type Swipe = {
   action: SwipeAction;
@@ -3939,12 +3661,7 @@ export type Swipe = {
   targetId: Scalars['ID']['output'];
 };
 
-/** Like, pass or super like */
-export enum SwipeAction {
-  LIKE = 'LIKE',
-  PASS = 'PASS',
-  SUPER_LIKE = 'SUPER_LIKE'
-}
+export { SwipeAction };
 
 export type SwipeInput = {
   action: SwipeAction;
@@ -4146,35 +3863,16 @@ export type UpdateProfileOutput = {
   profile: MyProfile;
 };
 
-/** Automatic safety flag on a member (moderation.md Flags) */
-export enum UserFlagType {
-  AUTO_HIDDEN = 'AUTO_HIDDEN',
-  LIKE_EVERYONE = 'LIKE_EVERYONE',
-  OFFENSIVE_MESSAGES = 'OFFENSIVE_MESSAGES',
-  PHOTO_REJECTIONS = 'PHOTO_REJECTIONS',
-  RATE_LIMITED = 'RATE_LIMITED'
-}
+export { UserFlagType };
 
-/** Moderator or automatic check (MOD-68) */
-export enum VerificationMethod {
-  AUTOMATIC = 'AUTOMATIC',
-  MANUAL = 'MANUAL'
-}
+export { VerificationMethod };
 
 export type VerificationPhoto = {
   id: Scalars['ID']['output'];
   url: Scalars['String']['output'];
 };
 
-/** Pose a verification selfie must show (MOD-60) */
-export enum VerificationPose {
-  COVER_ONE_EYE = 'COVER_ONE_EYE',
-  HAND_ON_CHIN = 'HAND_ON_CHIN',
-  PEACE_SIGN = 'PEACE_SIGN',
-  THUMBS_UP = 'THUMBS_UP',
-  TOUCH_NOSE = 'TOUCH_NOSE',
-  WAVE = 'WAVE'
-}
+export { VerificationPose };
 
 export type VerificationQueueItem = {
   claim?: Maybe<QueueClaim>;
@@ -4267,29 +3965,9 @@ export type VideoCallSettings = {
   unlocked: Scalars['Boolean']['output'];
 };
 
-/** Lifestyle: workout (PRO-80) */
-export enum Workout {
-  EVERY_DAY = 'EVERY_DAY',
-  NEVER = 'NEVER',
-  OFTEN = 'OFTEN',
-  SOMETIMES = 'SOMETIMES'
-}
+export { Workout };
 
-/** Lifestyle: zodiac sign (PRO-80) */
-export enum Zodiac {
-  AQUARIUS = 'AQUARIUS',
-  ARIES = 'ARIES',
-  CANCER = 'CANCER',
-  CAPRICORN = 'CAPRICORN',
-  GEMINI = 'GEMINI',
-  LEO = 'LEO',
-  LIBRA = 'LIBRA',
-  PISCES = 'PISCES',
-  SAGITTARIUS = 'SAGITTARIUS',
-  SCORPIO = 'SCORPIO',
-  TAURUS = 'TAURUS',
-  VIRGO = 'VIRGO'
-}
+export { Zodiac };
 
 export type AdminMeFieldsFragment = { id: string, email: string, role: string, permissions: Array<string>, totpEnabled: boolean, mustChangePassword: boolean };
 

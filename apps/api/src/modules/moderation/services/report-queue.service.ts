@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { ModerationErrorCode } from '@repo/core';
+import { ModerationErrorCode, ReportContext, ReportReason, ReportResolution, ReportStatus, ModerationPriority, UserFlagType, AppealStatus, DismissReason, PhotoReviewStatus, QueueItemType, ReportDecision } from '@repo/core';
 import type { Report } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { S3Service } from '@core/s3/s3.service';
@@ -8,13 +8,7 @@ import { SafetyService } from '@modules/safety/safety.service';
 import type { ChatSnapshot, ProfileSnapshot } from '@modules/safety/services/report-evidence.service';
 import {
   OPEN_REPORT_STATUSES,
-  ReportContext,
-  ReportReason,
-  ReportResolution,
-  ReportStatus,
-  SafetyPriority,
   UserFlagResolution,
-  UserFlagType,
 } from '@modules/safety/safety.constants';
 import { AdminAuditService } from '@modules/admin/services/admin-audit.service';
 import { AdminAuditAction, AdminAuditEntity } from '@modules/admin/admin-audit-vocabulary';
@@ -28,7 +22,7 @@ import {
 import type { AdminReportQueueOutput } from '../dtos/admin-report-queue.output';
 import type { AdminResolveReportInput } from '../dtos/admin-resolve-report.input';
 import { ModerationError } from '../moderation.errors';
-import { AppealStatus, DismissReason, MODERATION_RULES, PhotoReviewStatus, QueueItemType, ReportDecision } from '../moderation.constants';
+import { MODERATION_RULES } from '../moderation.constants';
 import { decodeOffset, encodeOffset } from '../moderation.cursor';
 import { VerificationStatus } from '../verification.constants';
 import { ModerationActionsService, toActionOutput } from './moderation-actions.service';
@@ -81,7 +75,7 @@ export class ReportQueueService {
           SELECT 1 FROM user_flags f
           WHERE f.user_id = r.reported_id AND f.type = ${UserFlagType.AUTO_HIDDEN} AND f.resolved_at IS NULL
         ) DESC,
-        (r.priority = ${SafetyPriority.URGENT}) DESC,
+        (r.priority = ${ModerationPriority.URGENT}) DESC,
         (SELECT count(*) FROM reports o WHERE o.reported_id = r.reported_id AND o.status = ANY(${open}::text[])) DESC,
         r.is_low_trust ASC,
         r.created_at ASC,
@@ -372,7 +366,7 @@ function toQueueItem(row: Report, target: Target | undefined, claim?: QueueClaim
     context: row.context as ReportContext,
     conversationId: row.conversationId,
     status: row.status as ReportStatus,
-    priority: row.priority as SafetyPriority,
+    priority: row.priority as ModerationPriority,
     lowTrust: row.isLowTrust,
     resolution: (row.resolution as ReportResolution | null) ?? null,
     resolvedBy: row.resolvedById,

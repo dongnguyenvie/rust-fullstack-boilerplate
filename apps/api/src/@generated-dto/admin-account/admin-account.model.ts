@@ -3,7 +3,7 @@ import { ObjectType } from '@nestjs/graphql';
 import { ID } from '@nestjs/graphql';
 import { HideField } from '@nestjs/graphql';
 import { RoleName } from '@repo/core';
-import { AdminStatus } from '@modules/admin/admin.constants';
+import { AdminStatus } from '@repo/core';
 import { Int } from '@nestjs/graphql';
 import { AdminSession } from '../admin-session/admin-session.model';
 import { AdminRecoveryCode } from '../admin-recovery-code/admin-recovery-code.model';

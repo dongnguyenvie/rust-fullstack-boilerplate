@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { FileFeatureType, SupportErrorCode } from '@repo/core';
+import { FileFeatureType, SupportErrorCode, SupportCategory, SupportRequestStatus } from '@repo/core';
 import { Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { AdminAuditService } from '@modules/admin/services/admin-audit.service';
@@ -7,7 +7,6 @@ import { AdminAuditAction, AdminAuditEntity } from '@modules/admin/admin-audit-v
 import { FilesService } from '@modules/files/files.service';
 import { decodeCursor } from '@shared/pagination/cursor';
 import { paginate } from '@shared/pagination/paginate';
-import { SupportCategory, SupportRequestStatus } from './support.constants';
 import { SupportError } from './support.errors';
 import { SupportMailService } from './support-mail.service';
 import type { AdminCloseSupportRequestInput } from './dtos/admin-close-support-request.input';

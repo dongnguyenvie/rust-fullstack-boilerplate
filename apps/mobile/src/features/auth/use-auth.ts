@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useClient, useMutation, useQuery } from 'urql';
+import { AppealStatus } from '@repo/core';
 import { getClientInfo, sessionStore, useSession } from '@/features/session';
 import { AnalyticsEvent, reportError, track } from '@/lib/observability';
 import {
@@ -57,7 +58,7 @@ function useOpenRestore() {
           code: error.code,
           until: error.until ?? '',
           reasonCategory: error.reasonCategory ?? '',
-          appealStatus: error.appealStatus ?? 'UNAVAILABLE',
+          appealStatus: error.appealStatus ?? AppealStatus.UNAVAILABLE,
           appealToken: error.appealToken ?? '',
         }),
       );

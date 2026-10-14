@@ -1,11 +1,11 @@
 import { Field } from '@nestjs/graphql';
 import { ObjectType } from '@nestjs/graphql';
 import { ID } from '@nestjs/graphql';
-import { ReportReason } from '@modules/safety/safety.constants';
-import { ReportContext } from '@modules/safety/safety.constants';
-import { ReportStatus } from '@modules/safety/safety.constants';
-import { SafetyPriority } from '@modules/safety/safety.constants';
-import { ReportResolution } from '@modules/safety/safety.constants';
+import { ReportReason } from '@repo/core';
+import { ReportContext } from '@repo/core';
+import { ReportStatus } from '@repo/core';
+import { ModerationPriority } from '@repo/core';
+import { ReportResolution } from '@repo/core';
 import { ReportSnapshot } from '../report-snapshot/report-snapshot.model';
 import { ReportCount } from './report-count.output';
 
@@ -38,7 +38,7 @@ export class Report {
   @Field(() => ReportStatus, { defaultValue: 'OPEN', nullable: false })
   status!: string;
 
-  @Field(() => SafetyPriority, { defaultValue: 'NORMAL', nullable: false })
+  @Field(() => ModerationPriority, { defaultValue: 'NORMAL', nullable: false })
   priority!: string;
 
   /**

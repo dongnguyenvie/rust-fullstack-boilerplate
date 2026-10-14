@@ -1,9 +1,9 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
+import { UserFlagType } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { DiscoveryExclusions, type DiscoveryExclusionProvider } from '@modules/discovery';
 import { SafetyBlockChecker } from '../safety-block.checker';
 import { ContactBlocksService } from '../services/contact-blocks.service';
-import { UserFlagType } from '../safety.constants';
 
 /**
  * SAF-3: members blocked either way never appear in the viewer's deck. SAF-20:

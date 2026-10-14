@@ -3,13 +3,13 @@ import { Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import type { Queue } from 'bullmq';
-import { MemberStatus, ModerationErrorCode, DAY_MS } from '@repo/core';
+import { MemberStatus, ModerationErrorCode, DAY_MS, UserFlagType, ClearableField, ModerationActionType } from '@repo/core';
 import type { BanEntry, ModerationAction, Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { JOB_NAMES, jobId, type ModerationJob, QUEUE_NAMES } from '@queue/core';
 import { SessionService, type ClientMeta } from '@modules/auth/services/session.service';
 import { MatchEndedReason, MatchesService } from '@modules/matches';
-import { UserFlagResolution, UserFlagType } from '@modules/safety/safety.constants';
+import { UserFlagResolution } from '@modules/safety/safety.constants';
 import { AdminAuditService } from '@modules/admin/services/admin-audit.service';
 import { AdminAuditAction, AdminAuditEntity } from '@modules/admin/admin-audit-vocabulary';
 import type { AdminAddBanEntryInput } from '../dtos/admin-add-ban-entry.input';
@@ -21,9 +21,7 @@ import { ModerationError } from '../moderation.errors';
 import {
   BanEntryKind,
   CLEARABLE_COLUMN,
-  ClearableField,
   MODERATION_RULES,
-  ModerationActionType,
 } from '../moderation.constants';
 import { MODERATION_EVENTS, type ModerationActionEvent } from '../moderation.events';
 import { decodeOffset, encodeOffset } from '../moderation.cursor';

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { BadgeCheck } from 'lucide-vue-next';
 import { useQuery } from 'villus';
-import { MyVerificationStatusDocument } from '~/graphql';
+import { MyVerificationStatusDocument, MemberVerificationStatus } from '~/graphql';
 
 /** PRO-133: web shows the verification state only; the selfie is taken in the mobile app. */
 const { data } = useQuery({ query: MyVerificationStatusDocument, cachePolicy: 'network-only' });
@@ -10,7 +10,7 @@ const state = computed(() => {
   const value = verification.value;
   if (!value) return null;
   if (value.badge) return 'verified';
-  return value.status === 'PENDING' ? 'pending' : 'unverified';
+  return value.status === MemberVerificationStatus.PENDING ? 'pending' : 'unverified';
 });
 </script>
 

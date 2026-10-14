@@ -1,4 +1,4 @@
-import { SUPPORT_MESSAGE } from '@repo/core';
+import { SUPPORT_MESSAGE, SupportCategory } from '@repo/core';
 import { useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import { CircleCheck, ImagePlus, X } from 'lucide-react-native';
@@ -9,7 +9,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
 import { useSessionState } from '@/features/session';
-import type { SupportCategory } from '@/graphql';
 import { errorMessage } from '@/lib/graphql';
 import { cn } from '@/lib/utils';
 import { SUPPORT_CATEGORIES } from './categories';
@@ -84,7 +83,7 @@ export function SupportForm({ initialCategory }: { initialCategory?: SupportCate
             </Pressable>
           ))}
         </View>
-        {category === 'SAFETY' ? <Text className="text-sm text-muted-foreground">{t('support.safetyHint')}</Text> : null}
+        {category === SupportCategory.SAFETY ? <Text className="text-sm text-muted-foreground">{t('support.safetyHint')}</Text> : null}
       </View>
 
       <View className="gap-2">

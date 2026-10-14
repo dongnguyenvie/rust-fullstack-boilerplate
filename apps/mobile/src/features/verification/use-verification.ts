@@ -1,9 +1,9 @@
 import { useCallback, useState } from 'react';
 import { useClient, useQuery } from 'urql';
+import { type VerificationPose } from '@repo/core';
 import { fail, internalError, ok, readApiError, type Result } from '@/lib/graphql';
 import { preparePhoto } from '@/features/photos';
 import { CreateVerificationUploadDocument, MyVerificationDocument, StartVerificationDocument, SubmitVerificationDocument } from '@/graphql';
-import type { VerificationPose } from '@/graphql';
 import { IMAGE_CONTENT_TYPE, type LocalImage } from '@/lib/image';
 import { reportError } from '@/lib/observability';
 import { uploadMedia } from '@/lib/upload';

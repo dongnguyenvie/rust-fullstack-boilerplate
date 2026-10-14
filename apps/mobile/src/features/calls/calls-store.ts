@@ -1,12 +1,12 @@
 import { router } from 'expo-router';
+import { CallStatus } from '@repo/core';
 import { patchConversation } from '@/features/chat';
-import type { CallStatus } from '@/graphql';
 import { routes } from '@/lib/routes';
 import { createStore } from '@/lib/store';
 import type { Call, CallJoin, VideoCalls } from './types';
 
 /** CHA-108: `ENDED`, `DECLINED`, `CANCELLED` and `MISSED` are final. */
-export const FINAL_STATUSES = new Set<CallStatus>(['ENDED', 'DECLINED', 'CANCELLED', 'MISSED']);
+export const FINAL_STATUSES = new Set<CallStatus>([CallStatus.ENDED, CallStatus.DECLINED, CallStatus.CANCELLED, CallStatus.MISSED]);
 
 type State = {
   calls: Record<string, Call>;
@@ -24,7 +24,7 @@ const left = new Set<string>();
 
 /** RINGING, then ONGOING, then a final state: an older event never moves a call back. */
 function rank(status: CallStatus) {
-  return FINAL_STATUSES.has(status) ? 2 : status === 'ONGOING' ? 1 : 0;
+  return FINAL_STATUSES.has(status) ? 2 : status === CallStatus.ONGOING ? 1 : 0;
 }
 
 export function putCall(call: Call, join?: CallJoin | null) {

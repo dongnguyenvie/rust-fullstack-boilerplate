@@ -1,8 +1,8 @@
 import { Field } from '@nestjs/graphql';
 import { ObjectType } from '@nestjs/graphql';
 import { ID } from '@nestjs/graphql';
-import { UserFlagType } from '@modules/safety/safety.constants';
-import { SafetyPriority } from '@modules/safety/safety.constants';
+import { UserFlagType } from '@repo/core';
+import { ModerationPriority } from '@repo/core';
 import { GraphQLJSON } from 'graphql-type-json';
 import { UserFlagResolution } from '@modules/safety/safety.constants';
 
@@ -17,7 +17,7 @@ export class UserFlag {
   @Field(() => UserFlagType, { nullable: false })
   type!: string;
 
-  @Field(() => SafetyPriority, { defaultValue: 'NORMAL', nullable: false })
+  @Field(() => ModerationPriority, { defaultValue: 'NORMAL', nullable: false })
   priority!: string;
 
   @Field(() => GraphQLJSON, { nullable: true })

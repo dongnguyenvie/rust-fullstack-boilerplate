@@ -1,10 +1,9 @@
-import { SUPPORT_SCREENSHOT_MAX_BYTES } from '@repo/core';
+import { SUPPORT_SCREENSHOT_MAX_BYTES, type SupportCategory } from '@repo/core';
 import { useState } from 'react';
 import { useClient, useMutation } from 'urql';
 import { fail, ok, readApiError, type Result } from '@/lib/graphql';
 import { getClientInfo } from '@/features/session';
 import { ConfirmSupportScreenshotUploadDocument, CreateSupportScreenshotUploadDocument, SubmitSupportRequestDocument } from '@/graphql';
-import type { SupportCategory } from '@/graphql';
 import { IMAGE_CONTENT_TYPE } from '@/lib/image';
 import { uploadMedia } from '@/lib/upload';
 

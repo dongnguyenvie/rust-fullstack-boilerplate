@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { EntitlementStatus, SubscriptionStore } from '~/graphql';
+import { EntitlementStatus, SubscriptionStore, EntitlementSource, SubscriptionTier } from '~/graphql';
 import { useErrorMessage } from '~/modules/graphql/use-error-message';
 import { useMySubscription } from '../composables/use-my-subscription';
 import { useRedeemPromo } from '../composables/use-redeem-promo';
@@ -29,12 +29,12 @@ const promoError = computed(() => errorMessage(promo.failure.value));
 const origin = computed(() => {
   const s = subscription.value;
   if (!s) return null;
-  if (s.source === 'PROMO') return 'promo';
-  if (s.source === 'REFERRAL') return 'referral';
+  if (s.source === EntitlementSource.PROMO) return 'promo';
+  if (s.source === EntitlementSource.REFERRAL) return 'referral';
   return s.isTrial ? 'trial' : null;
 });
 
-const paid = computed(() => !!subscription.value && subscription.value.plan !== 'FREE');
+const paid = computed(() => !!subscription.value && subscription.value.plan !== SubscriptionTier.FREE);
 const planName = computed(() => t(`subscriptions.plan.${subscription.value?.plan ?? 'FREE'}`));
 const storeName = computed(() =>
   subscription.value?.store === SubscriptionStore.PLAY_STORE ? t('subscriptions.store.PLAY_STORE') : t('subscriptions.store.APP_STORE'),
@@ -96,7 +96,7 @@ const status = computed(() => {
         </section>
         <p v-if="status === 'grace'" class="rounded-lg bg-muted p-3 text-sm">{{ $t('subscriptions.graceNote') }}</p>
         <p v-if="paid && subscription.store" class="text-sm text-muted-foreground">
-          {{ $t(subscription.store === 'PLAY_STORE' ? 'subscriptions.manage.PLAY_STORE' : 'subscriptions.manage.APP_STORE') }}
+          {{ $t(subscription.store === SubscriptionStore.PLAY_STORE ? 'subscriptions.manage.PLAY_STORE' : 'subscriptions.manage.APP_STORE') }}
         </p>
         <template v-else>
           <p class="text-sm text-muted-foreground">{{ $t('subscriptions.freeNote') }}</p>

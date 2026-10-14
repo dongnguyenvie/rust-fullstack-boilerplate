@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { MessageKind } from '~/graphql';
 import { ImageOff } from 'lucide-vue-next';
 import type { AdminReportDetail } from '../composables/use-admin-report';
 import { useAdminFormat } from '~/modules/admin/admin-format';
@@ -118,7 +119,7 @@ const items = computed(() =>
                   <audio :src="message.voiceUrl" controls preload="none" class="h-9 max-w-64" />
                   <span v-if="message.voiceDurationMs" class="text-xs text-muted-foreground tabular-nums">{{ duration(message.voiceDurationMs) }}</span>
                 </div>
-                <span v-else-if="message.kind !== 'TEXT' && !message.text" class="inline-flex items-center gap-1 text-muted-foreground">
+                <span v-else-if="message.kind !== MessageKind.TEXT && !message.text" class="inline-flex items-center gap-1 text-muted-foreground">
                   <ImageOff class="size-4" /> {{ message.kind }}
                 </span>
                 <p v-if="message.text" class="whitespace-pre-line break-words">{{ message.text }}</p>

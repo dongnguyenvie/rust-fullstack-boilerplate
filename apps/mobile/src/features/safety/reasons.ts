@@ -1,13 +1,13 @@
-import type { ReportReason } from '@/graphql';
+import { ReportReason } from '@repo/core';
 
 /** The report reasons in the spec's order (safety.md Reasons); labels are `safety.reasons.<key>`. */
 export const REPORT_REASONS: ReportReason[] = [
-  'FAKE_PROFILE',
-  'INAPPROPRIATE_PHOTOS',
-  'INAPPROPRIATE_MESSAGES',
-  'HARASSMENT',
-  'SPAM_SCAM',
-  'UNDERAGE',
-  'OFFLINE_BEHAVIOR',
-  'OTHER',
+  ReportReason.FAKE_PROFILE,
+  ReportReason.INAPPROPRIATE_PHOTOS,
+  ReportReason.INAPPROPRIATE_MESSAGES,
+  ReportReason.HARASSMENT,
+  ReportReason.SPAM_SCAM,
+  ReportReason.UNDERAGE,
+  ReportReason.OFFLINE_BEHAVIOR,
+  ReportReason.OTHER,
 ];

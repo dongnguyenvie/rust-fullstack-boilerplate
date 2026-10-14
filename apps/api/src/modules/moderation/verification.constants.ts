@@ -1,33 +1,9 @@
-import { registerEnumType } from '@nestjs/graphql';
-
-/** MOD-60: the poses a selfie can ask for; the apps label each in EN and VI. */
-export enum VerificationPose {
-  PEACE_SIGN = 'PEACE_SIGN',
-  THUMBS_UP = 'THUMBS_UP',
-  HAND_ON_CHIN = 'HAND_ON_CHIN',
-  WAVE = 'WAVE',
-  TOUCH_NOSE = 'TOUCH_NOSE',
-  COVER_ONE_EYE = 'COVER_ONE_EYE',
-}
-
 /** Request state; `NONE` is only what `myVerification` reports before any attempt. */
 export enum VerificationStatus {
   STARTED = 'STARTED',
   PENDING = 'PENDING',
   APPROVED = 'APPROVED',
   REJECTED = 'REJECTED',
-}
-
-export enum MemberVerificationStatus {
-  NONE = 'NONE',
-  PENDING = 'PENDING',
-  APPROVED = 'APPROVED',
-  REJECTED = 'REJECTED',
-}
-
-export enum VerificationMethod {
-  MANUAL = 'MANUAL',
-  AUTOMATIC = 'AUTOMATIC',
 }
 
 /** MOD-65: reject reason keys. */
@@ -57,6 +33,3 @@ export const VERIFICATION_RULES = {
   maxBytes: 10 * 1024 * 1024,
 } as const;
 
-registerEnumType(VerificationPose, { name: 'VerificationPose', description: 'Pose a verification selfie must show (MOD-60)' });
-registerEnumType(MemberVerificationStatus, { name: 'MemberVerificationStatus', description: 'A member\'s verification state (MOD-63)' });
-registerEnumType(VerificationMethod, { name: 'VerificationMethod', description: 'Moderator or automatic check (MOD-68)' });

@@ -3,6 +3,7 @@ import { useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { CombinedError, useClient, useQuery } from 'urql';
+import { type CallStatus, MessageKind, MessageStatus } from '@repo/core';
 import { fail, fireAndForget, ok, readApiError, useSubscriptionEvent } from '@/lib/graphql';
 import { IMAGE_CONTENT_TYPE, type LocalImage } from '@/lib/image';
 import { putMedia } from '@/lib/upload';
@@ -18,7 +19,6 @@ import {
   TypingChangedDocument,
   UnsendMessageDocument,
 } from '@/graphql';
-import type { CallStatus, MessageKind } from '@/graphql';
 import { onChatEvents } from './chat-events';
 import { applyMessage, applyUnsent, findConversation, markReadLocally, onConversationClosed, setActiveConversation } from './conversations-store';
 import type { ChatMessage } from './types';
@@ -105,7 +105,7 @@ function fromMessage(m: ChatMessage): ChatItem {
     unsent: !!m.unsentAt,
     unsendableUntil: m.unsendableUntil ?? null,
     createdAt: m.createdAt,
-    state: m.status === 'SENDING' ? 'sending' : m.status === 'READ' ? 'read' : m.status === 'SENT' ? 'sent' : null,
+    state: m.status === MessageStatus.SENDING ? 'sending' : m.status === MessageStatus.READ ? 'read' : m.status === MessageStatus.SENT ? 'sent' : null,
   };
 }
 
@@ -360,7 +360,7 @@ export function useConversation(conversationId: string, onError: (code: string) 
       };
       try {
         let uploadId = p.uploadId;
-        if (p.kind === 'PHOTO' && !uploadId && p.image) {
+        if (p.kind === MessageKind.PHOTO && !uploadId && p.image) {
           const prepared = await prepareChatPhoto(p.image);
           patchPending(p.clientMessageId, { progress: 0 });
           let shown = 0;
@@ -381,7 +381,7 @@ export function useConversation(conversationId: string, onError: (code: string) 
           uploadId = put.value.uploadId;
           patchPending(p.clientMessageId, { uploadId, progress: null });
         }
-        if (p.kind === 'VOICE' && !uploadId && p.voice) {
+        if (p.kind === MessageKind.VOICE && !uploadId && p.voice) {
           const put = await putMedia({
             file: { uri: p.voice.uri, contentType: VOICE_TYPE },
             create: async (sizeBytes) => {
@@ -399,9 +399,9 @@ export function useConversation(conversationId: string, onError: (code: string) 
               conversationId,
               clientMessageId: p.clientMessageId,
               text: p.text,
-              photoUploadId: p.kind === 'PHOTO' ? uploadId : null,
+              photoUploadId: p.kind === MessageKind.PHOTO ? uploadId : null,
               gifId: p.gif?.id ?? null,
-              voiceUploadId: p.kind === 'VOICE' ? uploadId : null,
+              voiceUploadId: p.kind === MessageKind.VOICE ? uploadId : null,
               voiceDurationMs: p.voice?.durationMs ?? null,
               voiceWaveform: p.voice?.waveform ?? null,
               confirmed: p.confirmed || null,
@@ -449,16 +449,16 @@ export function useConversation(conversationId: string, onError: (code: string) 
   /** CHA-6: the caller trims and keeps it to 1–1000 characters. */
   const sendText = (text: string) => {
     notifyTyping('');
-    enqueue({ kind: 'TEXT', text });
+    enqueue({ kind: MessageKind.TEXT, text });
   };
 
-  const sendPhoto = (image: LocalImage) => enqueue({ kind: 'PHOTO', image });
+  const sendPhoto = (image: LocalImage) => enqueue({ kind: MessageKind.PHOTO, image });
 
   /** CHA-73: a tap in the picker sends at once. */
-  const sendGif = (gif: Gif) => enqueue({ kind: 'GIF', gif });
+  const sendGif = (gif: Gif) => enqueue({ kind: MessageKind.GIF, gif });
 
   /** CHA-80..82: a finished recording (already 1–60 s). */
-  const sendVoice = (voice: RecordedVoice) => enqueue({ kind: 'VOICE', voice });
+  const sendVoice = (voice: RecordedVoice) => enqueue({ kind: MessageKind.VOICE, voice });
 
   /** CHA-90: unsend my message; the placeholder replaces it here and in the list preview. */
   const unsend = async (messageId: string) => {
@@ -477,7 +477,7 @@ export function useConversation(conversationId: string, onError: (code: string) 
   const sendAnyway = () => {
     if (!confirming) return;
     setConfirming(null);
-    enqueue({ kind: 'TEXT', text: confirming.text }, confirming);
+    enqueue({ kind: MessageKind.TEXT, text: confirming.text }, confirming);
   };
 
   /** CHA-61 "Edit": closes the dialog and hands the text back to the composer. */
@@ -523,9 +523,9 @@ export function useConversation(conversationId: string, onError: (code: string) 
   /** "Seen" sits under my newest sent message once the other member read it. */
   const seenKey = useMemo(() => {
     if (pending.length) return null;
-    const mine = messages.find((m) => m.mine && m.kind !== 'CALL' && m.status !== 'SENDING');
+    const mine = messages.find((m) => m.mine && m.kind !== MessageKind.CALL && m.status !== MessageStatus.SENDING);
     if (!mine) return null;
-    const read = mine.status === 'READ' || (otherReadId != null && otherReadId >= mine.id);
+    const read = mine.status === MessageStatus.READ || (otherReadId != null && otherReadId >= mine.id);
     return read ? fromMessage(mine).key : null;
   }, [messages, pending.length, otherReadId]);
 

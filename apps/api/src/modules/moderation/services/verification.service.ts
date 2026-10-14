@@ -1,7 +1,7 @@
 import { BadRequestException, Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
-import { FileFeatureType, MemberStatus, ModerationErrorCode, DAY_MS, HOUR_MS, PhotoModerationStatus } from '@repo/core';
+import { FileFeatureType, MemberStatus, ModerationErrorCode, DAY_MS, HOUR_MS, PhotoModerationStatus, ModerationDecision, QueueItemType, MemberVerificationStatus, VerificationMethod, VerificationPose } from '@repo/core';
 import type { VerificationRequest } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { S3Service } from '@core/s3/s3.service';
@@ -21,17 +21,14 @@ import type {
 import type { AdminVerificationQueueOutput } from '../dtos/admin-verification-queue.output';
 import type { QueueClaim } from '../dtos/moderation.dto';
 import { ModerationError } from '../moderation.errors';
-import { ModerationDecision, MODERATION_RULES, QueueItemType } from '../moderation.constants';
+import { MODERATION_RULES } from '../moderation.constants';
 import { decodeOffset, encodeOffset } from '../moderation.cursor';
 import {
   FACE_VERIFICATION_PROVIDER,
   type FaceVerificationProvider,
 } from '../providers/face-verification.provider';
 import {
-  MemberVerificationStatus,
   VERIFICATION_RULES,
-  VerificationMethod,
-  VerificationPose,
   VerificationRejectReason,
   VerificationStatus,
 } from '../verification.constants';

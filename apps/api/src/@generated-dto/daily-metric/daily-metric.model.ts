@@ -1,7 +1,7 @@
 import { Field } from '@nestjs/graphql';
 import { ObjectType } from '@nestjs/graphql';
 import { ID } from '@nestjs/graphql';
-import { AdminMetric } from '@modules/admin/admin-metrics.constants';
+import { AdminMetric } from '@repo/core';
 import { GraphQLJSON } from 'graphql-type-json';
 import { Float } from '@nestjs/graphql';
 

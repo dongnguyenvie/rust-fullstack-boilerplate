@@ -5,7 +5,7 @@
 // No Prisma relations so the photos and chats schemas stay untouched.
 model PhotoReview {
   id            String    @id @default(uuid(7)) @db.Uuid
-  /// @FieldType({ name: 'PhotoReviewKind', from: '@modules/moderation/moderation.constants', output: true, input: true })
+  /// @FieldType({ name: 'PhotoReviewKind', from: '@repo/core', output: true, input: true })
   kind          String
   photoId       String?   @map("photo_id") @db.Uuid
   /// MOD-71: a profile video (kind VIDEO).
@@ -16,9 +16,9 @@ model PhotoReview {
   /// Logical object key (no S3_KEY_PREFIX; S3Service adds it).
   storageKey    String    @map("storage_key")
   bucket        String
-  /// @FieldType({ name: 'PhotoReviewStatus', from: '@modules/moderation/moderation.constants', output: true, input: true })
+  /// @FieldType({ name: 'PhotoReviewStatus', from: '@repo/core', output: true, input: true })
   status        String    @default("SCREENING")
-  /// @FieldType({ name: 'SafetyPriority', from: '@modules/safety/safety.constants', output: true, input: true })
+  /// @FieldType({ name: 'ModerationPriority', from: '@repo/core', output: true, input: true })
   priority      String    @default("NORMAL")
   /// @FieldType({ name: 'ScreeningProviderName', from: '@modules/moderation/moderation.constants', output: true, input: true })
   provider      String
@@ -58,10 +58,10 @@ model PhotoReview {
 model ModerationAction {
   id             String    @id @default(uuid(7)) @db.Uuid
   userId         String    @map("user_id") @db.Uuid
-  /// @FieldType({ name: 'ModerationActionType', from: '@modules/moderation/moderation.constants', output: true, input: true })
+  /// @FieldType({ name: 'ModerationActionType', from: '@repo/core', output: true, input: true })
   type           String
   /// CLEAR_CONTENT only: the profile field that was blanked (BIO, JOB_TITLE, COMPANY, SCHOOL).
-  /// @FieldType({ name: 'ClearableField', from: '@modules/moderation/moderation.constants', output: true, input: true })
+  /// @FieldType({ name: 'ClearableField', from: '@repo/core', output: true, input: true })
   field          String?
   /// Reason key (MOD-16), e.g. `harassment`, `underage`.
   reason         String
@@ -114,13 +114,13 @@ model BanAppeal {
   /// The sanction appealed; one appeal per action.
   actionId     String    @unique @map("action_id") @db.Uuid
   /// BAN or SUSPEND, copied from the action.
-  /// @FieldType({ name: 'ModerationActionType', from: '@modules/moderation/moderation.constants', output: true, input: true })
+  /// @FieldType({ name: 'ModerationActionType', from: '@repo/core', output: true, input: true })
   sanctionType String    @map("sanction_type")
   message      String
   /// The language the member wrote in, for the outcome mail.
   /// @FieldType({ name: 'Locale', from: '@repo/core', output: true, input: true })
   locale       String    @default("en")
-  /// @FieldType({ name: 'AppealStatus', from: '@modules/moderation/moderation.constants', output: true, input: true })
+  /// @FieldType({ name: 'AppealStatus', from: '@repo/core', output: true, input: true })
   status       String    @default("PENDING")
   /// Moderator's internal note (MOD-85), never shown to the member.
   note         String?
@@ -143,7 +143,7 @@ model BanAppeal {
 model ModerationClaim {
   id          String   @id @default(uuid(7)) @db.Uuid
   /// PHOTO (a `photo_reviews` id) | REPORT (a `reports` id) | VERIFICATION (a `verification_requests` id)
-  /// @FieldType({ name: 'QueueItemType', from: '@modules/moderation/moderation.constants', output: true, input: true })
+  /// @FieldType({ name: 'QueueItemType', from: '@repo/core', output: true, input: true })
   itemType    String   @map("item_type")
   itemId      String   @map("item_id") @db.Uuid
   moderatorId String   @map("moderator_id") @db.Uuid
@@ -163,12 +163,12 @@ model ModerationClaim {
 model VerificationRequest {
   id              String    @id @default(uuid(7)) @db.Uuid
   userId          String    @map("user_id") @db.Uuid
-  /// @FieldType({ name: 'VerificationPose', from: '@modules/moderation/verification.constants', output: true, input: true })
+  /// @FieldType({ name: 'VerificationPose', from: '@repo/core', output: true, input: true })
   pose            String
   /// @FieldType({ name: 'VerificationStatus', from: '@modules/moderation/verification.constants', output: true, input: true })
   status          String    @default("STARTED")
   /// Set with the decision.
-  /// @FieldType({ name: 'VerificationMethod', from: '@modules/moderation/verification.constants', output: true, input: true })
+  /// @FieldType({ name: 'VerificationMethod', from: '@repo/core', output: true, input: true })
   method          String?
   /// Set once the member asks for the upload URL (MOD-60).
   fileId          String?   @map("file_id") @db.Uuid

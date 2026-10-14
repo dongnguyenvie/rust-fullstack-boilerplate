@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 import { useClient, type Client } from 'urql';
+import { CallStatus, CallEventType } from '@repo/core';
 import { onWsReconnect, useSubscriptionEvent } from '@/lib/graphql';
 import { ActiveCallDocument, CallChangedDocument } from '@/graphql';
 import { openCallScreen, putCall, putVideoCalls } from './calls-store';
@@ -12,7 +13,7 @@ async function syncActiveCall(client: Client) {
   const call = data?.activeCall.call;
   if (!call) return;
   putCall(call);
-  if (call.status === 'RINGING' && !call.outgoing) openCallScreen(call.id);
+  if (call.status === CallStatus.RINGING && !call.outgoing) openCallScreen(call.id);
 }
 
 /**
@@ -29,7 +30,7 @@ export function CallEvents() {
     if (event.videoCalls) putVideoCalls(event.conversationId, event.videoCalls);
     if (event.call) {
       putCall(event.call);
-      if (event.type === 'RINGING' && !event.call.outgoing && event.call.status === 'RINGING') openCallScreen(event.call.id);
+      if (event.type === CallEventType.RINGING && !event.call.outgoing && event.call.status === CallStatus.RINGING) openCallScreen(event.call.id);
     }
   });
 

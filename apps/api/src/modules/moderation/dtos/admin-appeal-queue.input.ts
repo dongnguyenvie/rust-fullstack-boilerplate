@@ -1,6 +1,7 @@
 import { Field, InputType, Int } from '@nestjs/graphql';
 import { IsEnum, IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
-import { AppealStatus, MODERATION_RULES } from '../moderation.constants';
+import { MODERATION_RULES } from '../moderation.constants';
+import { AppealStatus } from '@repo/core';
 
 @InputType()
 export class AdminAppealQueueInput {

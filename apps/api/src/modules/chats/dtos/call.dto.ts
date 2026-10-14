@@ -1,5 +1,5 @@
 import { Field, ID, Int, ObjectType } from '@nestjs/graphql';
-import { CallEndReason, CallStatus } from '../calls.constants';
+import { CallEndReason, CallStatus } from '@repo/core';
 
 /** CHA-101: the two video call switches of a conversation. */
 @ObjectType()

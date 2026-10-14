@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AuthProvider } from '~/graphql';
 import { ArrowLeft } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
 import { useDiscoverySettings } from '~/modules/profile/composables/use-discovery-settings';
@@ -30,7 +31,7 @@ async function loadAll() {
 onMounted(loadAll);
 
 const failed = computed(() => !!discovery.loadFailure.value || !!account.loadFailure.value);
-const hasEmailIdentity = computed(() => !!account.account.value?.myIdentities.identities.some((i) => i.provider === 'EMAIL'));
+const hasEmailIdentity = computed(() => !!account.account.value?.myIdentities.identities.some((i) => i.provider === AuthProvider.EMAIL));
 
 async function onEmailChanged() {
   pushAlert(t('settings.email.changed'), { status: 'success' });

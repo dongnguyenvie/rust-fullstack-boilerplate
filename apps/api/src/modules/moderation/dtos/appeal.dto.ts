@@ -1,6 +1,5 @@
 import { Field, ID, Int, ObjectType } from '@nestjs/graphql';
-import { ReportReason, ReportStatus } from '@modules/safety/safety.constants';
-import { AppealStatus, ModerationActionType } from '../moderation.constants';
+import { ReportReason, ReportStatus, AppealStatus, ModerationActionType } from '@repo/core';
 
 // ---- member side ------------------------------------------------------------
 

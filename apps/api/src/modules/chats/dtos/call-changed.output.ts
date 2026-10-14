@@ -1,6 +1,6 @@
 import { Field, ID, ObjectType } from '@nestjs/graphql';
-import { CallEventType } from '../calls.constants';
 import { Call, VideoCallSettings } from './call.dto';
+import { CallEventType } from '@repo/core';
 
 /** CHA-118. `call` is null on `SETTINGS_CHANGED` and when the call is no longer visible. */
 @ObjectType()

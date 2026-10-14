@@ -2,7 +2,7 @@
 import { PermissionKey } from '@repo/core';
 import { ShieldAlert } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
-import { UserFlagType } from '~/graphql';
+import { UserFlagType, ModerationPriority } from '~/graphql';
 import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
 import { useAdminPermissions } from '~/modules/admin/admin-permissions';
 import { useFlagQueue, type FlagQueueRow } from '~/modules/admin-queues/composables/use-flag-queue';
@@ -106,7 +106,7 @@ async function confirmDismiss() {
             <TableCell>
               <div class="flex flex-wrap gap-1">
                 <Badge variant="outline">{{ $t(`admin.queues.flagTypes.${flag.type}`) }}</Badge>
-                <Badge v-if="flag.priority === 'URGENT'" variant="soft" tone="danger">{{ $t('admin.queues.report.urgent') }}</Badge>
+                <Badge v-if="flag.priority === ModerationPriority.URGENT" variant="soft" tone="danger">{{ $t('admin.queues.report.urgent') }}</Badge>
               </div>
             </TableCell>
             <TableCell class="max-w-sm truncate font-mono text-xs text-muted-foreground" :title="detailText(flag.details)">

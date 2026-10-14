@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Check, Images, X } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
-import { ModerationDecision, PhotoReviewKind } from '~/graphql';
+import { ModerationDecision, PhotoReviewKind, ModerationPriority } from '~/graphql';
 import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
 import { useAdminSessionStore } from '~/modules/admin/session/admin-session-store';
 import { usePhotoQueue, type PhotoQueueRow } from '~/modules/admin-queues/composables/use-photo-queue';
@@ -209,7 +209,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
               />
             </div>
             <div class="absolute right-2 top-2 flex flex-wrap justify-end gap-1">
-              <Badge v-if="row.priority === 'URGENT'" variant="soft" tone="danger">{{ $t('admin.queues.report.urgent') }}</Badge>
+              <Badge v-if="row.priority === ModerationPriority.URGENT" variant="soft" tone="danger">{{ $t('admin.queues.report.urgent') }}</Badge>
               <Badge variant="secondary">{{ $t(`admin.queues.photo.kind.${row.kind}`) }}</Badge>
             </div>
           </div>

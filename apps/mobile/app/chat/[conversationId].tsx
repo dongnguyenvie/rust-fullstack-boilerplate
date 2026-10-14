@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { ReportContext, MessageKind } from '@repo/core';
 import { KeyboardView } from '@/components/keyboard-view';
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -39,7 +40,7 @@ function sameDay(a: string, b: string) {
 
 /** CHA-94: my own sent message, not unsent yet, still inside its 15 minutes. A call log is never unsendable (CHA-114). */
 function canUnsend(item: ChatItem) {
-  return item.kind !== 'CALL' && item.mine && !!item.id && !item.unsent && !!item.unsendableUntil && Date.now() < Date.parse(item.unsendableUntil);
+  return item.kind !== MessageKind.CALL && item.mine && !!item.id && !item.unsent && !!item.unsendableUntil && Date.now() < Date.parse(item.unsendableUntil);
 }
 
 /**
@@ -86,7 +87,7 @@ export default function ConversationScreen() {
   const other = chat.conversation?.other;
   const name = other?.firstName ?? '';
   const target = other
-    ? { userId: other.userId, matchId: chat.conversation?.matchId, conversationId, name, context: 'CHAT' as const }
+    ? { userId: other.userId, matchId: chat.conversation?.matchId, conversationId, name, context: ReportContext.CHAT }
     : null;
   useConfirmSend({
     confirming: chat.confirming,

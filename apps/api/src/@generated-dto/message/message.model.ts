@@ -1,10 +1,10 @@
 import { Field } from '@nestjs/graphql';
 import { ObjectType } from '@nestjs/graphql';
 import { ID } from '@nestjs/graphql';
-import { MessageKind } from '@modules/chats/chats.constants';
+import { MessageKind } from '@repo/core';
 import { PhotoModerationStatus } from '@repo/core';
 import { Int } from '@nestjs/graphql';
-import { CallStatus } from '@modules/chats/calls.constants';
+import { CallStatus } from '@repo/core';
 import { Conversation } from '../conversation/conversation.model';
 
 @ObjectType()

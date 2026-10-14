@@ -1,6 +1,5 @@
 import { Field, ObjectType } from '@nestjs/graphql';
-import { RoleName } from '@repo/core';
-import { AdminStatus } from '../admin.constants';
+import { RoleName, AdminStatus } from '@repo/core';
 
 @ObjectType('AdminAccount')
 export class AdminAccountModel {

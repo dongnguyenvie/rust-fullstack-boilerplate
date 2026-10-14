@@ -1,3 +1,4 @@
+import { MemberStatus } from '@repo/core';
 import { sessionStore } from '@/features/session';
 import { reportError } from '@/lib/observability';
 import { createStore } from '@/lib/store';
@@ -43,7 +44,7 @@ export const pendingLink = {
 export async function canOpenLinkNow() {
   await sessionStore.bootstrap();
   const { status, member, needsConsent } = sessionStore.getState();
-  return status === 'signedIn' && !needsConsent && member?.status !== 'ONBOARDING';
+  return status === 'signedIn' && !needsConsent && member?.status !== MemberStatus.ONBOARDING;
 }
 
 /**

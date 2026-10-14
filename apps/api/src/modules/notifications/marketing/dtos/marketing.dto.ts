@@ -1,5 +1,5 @@
 import { Field, ID, Int, ObjectType } from '@nestjs/graphql';
-import { CampaignSegment, CampaignStatus, MarketingConsentSource } from '../marketing.constants';
+import { CampaignSegment, CampaignStatus, MarketingConsentSource } from '@repo/core';
 
 @ObjectType()
 export class MarketingEmailConsent {

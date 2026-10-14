@@ -2,22 +2,10 @@ import { Field, Float, ID, InputType, Int, ObjectType } from '@nestjs/graphql';
 import { IsEnum, IsInt, IsOptional, IsString, Max, MaxLength, Min, MinLength } from 'class-validator';
 import GraphQLJSON from 'graphql-type-json';
 import {
-  ReportContext,
-  ReportReason,
-  ReportResolution,
-  ReportStatus,
-  SafetyPriority,
-  UserFlagType,
-} from '@modules/safety/safety.constants';
-import {
   BanEntryKind,
-  ClearableField,
-  ModerationActionType,
   MODERATION_RULES,
-  PhotoReviewKind,
-  PhotoReviewStatus,
-  QueueItemType,
 } from '../moderation.constants';
+import { ReportContext, ReportReason, ReportResolution, ReportStatus, ModerationPriority, UserFlagType, ClearableField, ModerationActionType, PhotoReviewKind, PhotoReviewStatus, QueueItemType } from '@repo/core';
 
 // ---- claims ---------------------------------------------------------------
 
@@ -48,7 +36,7 @@ export class PhotoQueueItem {
   @Field(() => ID) id: string;
   @Field(() => PhotoReviewKind) kind: PhotoReviewKind;
   @Field(() => PhotoReviewStatus) status: PhotoReviewStatus;
-  @Field(() => SafetyPriority) priority: SafetyPriority;
+  @Field(() => ModerationPriority) priority: ModerationPriority;
   @Field(() => ID, { nullable: true }) photoId: string | null;
   @Field(() => ID, { nullable: true }) messageId: string | null;
   /** MOD-71: set for kind `VIDEO`; `imageUrl` is then the clip. */
@@ -132,7 +120,7 @@ export class ReportQueueItem {
   @Field(() => ReportContext) context: ReportContext;
   @Field(() => ID, { nullable: true }) conversationId: string | null;
   @Field(() => ReportStatus) status: ReportStatus;
-  @Field(() => SafetyPriority) priority: SafetyPriority;
+  @Field(() => ModerationPriority) priority: ModerationPriority;
   @Field(() => Boolean) lowTrust: boolean;
   @Field(() => ReportResolution, { nullable: true }) resolution: ReportResolution | null;
   @Field(() => ID, { nullable: true }) resolvedBy: string | null;
@@ -219,7 +207,7 @@ export class FlagQueueItem {
   /** Member status (MemberStatus). */
   @Field(() => String, { nullable: true }) userStatus: string | null;
   @Field(() => UserFlagType) type: UserFlagType;
-  @Field(() => SafetyPriority) priority: SafetyPriority;
+  @Field(() => ModerationPriority) priority: ModerationPriority;
   /** What tripped it, e.g. `{ cap }`, `{ conversationId }`, `{ count }`. */
   @Field(() => GraphQLJSON, { nullable: true }) details: unknown;
   @Field(() => String, { nullable: true }) resolution: string | null;

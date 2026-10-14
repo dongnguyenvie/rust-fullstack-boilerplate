@@ -4,6 +4,7 @@ import { Crown, Lock, PauseCircle, Sparkles, User } from 'lucide-react-native';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { ReportContext } from '@repo/core';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
@@ -63,7 +64,7 @@ export function TopPicksView() {
 
   function fromSheet(card: DeckCard, action: 'block' | 'report') {
     setOpened(null);
-    const target = { userId: card.userId, name: card.firstName ?? '', context: 'PROFILE' as const };
+    const target = { userId: card.userId, name: card.firstName ?? '', context: ReportContext.PROFILE };
     setTimeout(() => (action === 'block' ? safety.askBlock(target) : safety.askReport(target)), SHEET_CLOSE_MS);
   }
 

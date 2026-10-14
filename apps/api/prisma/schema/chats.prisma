@@ -49,7 +49,7 @@ model Message {
   id              String       @id @default(uuid(7)) @db.Uuid
   conversationId  String       @map("conversation_id") @db.Uuid
   senderId        String       @map("sender_id") @db.Uuid
-  /// @FieldType({ name: 'MessageKind', from: '@modules/chats/chats.constants', output: true, input: true })
+  /// @FieldType({ name: 'MessageKind', from: '@repo/core', output: true, input: true })
   kind            String
   text            String?
   photoFileId     String?      @map("photo_file_id") @db.Uuid
@@ -71,7 +71,7 @@ model Message {
   voiceDurationMs Int?         @map("voice_duration_ms")
   voiceWaveform   Int[]        @default([]) @map("voice_waveform")
   callId          String?      @unique @map("call_id") @db.Uuid
-  /// @FieldType({ name: 'CallStatus', from: '@modules/chats/calls.constants', output: true, input: true })
+  /// @FieldType({ name: 'CallStatus', from: '@repo/core', output: true, input: true })
   callStatus      String?      @map("call_status")
   callDurationS   Int?         @map("call_duration_s")
   clientMessageId String       @map("client_message_id")
@@ -98,10 +98,10 @@ model CallSession {
   conversationId String       @map("conversation_id") @db.Uuid
   callerId       String       @map("caller_id") @db.Uuid
   calleeId       String       @map("callee_id") @db.Uuid
-  /// @FieldType({ name: 'CallStatus', from: '@modules/chats/calls.constants', output: true, input: true })
+  /// @FieldType({ name: 'CallStatus', from: '@repo/core', output: true, input: true })
   status         String
   /// Null for a hang-up.
-  /// @FieldType({ name: 'CallEndReason', from: '@modules/chats/calls.constants', output: true, input: true })
+  /// @FieldType({ name: 'CallEndReason', from: '@repo/core', output: true, input: true })
   endReason      String?      @map("end_reason")
   provider       String
   room           String

@@ -9,6 +9,7 @@ import { nextMemberRoute, safeRedirect } from '../auth-redirect';
 import { useCurrentConsent } from '../consent';
 import { usePendingAppeal } from './use-pending-appeal';
 import { usePendingRestore } from './use-pending-restore';
+import { AppealStatus } from '~/graphql';
 
 /**
  * One sign-in, whatever the method: sends the current consent (ACC-120: the
@@ -54,7 +55,7 @@ export function useMemberSignIn() {
           code: failed.code,
           until: typeof until === 'string' ? until : null,
           reasonCategory: typeof reasonCategory === 'string' ? reasonCategory : null,
-          appealStatus: typeof appealStatus === 'string' ? appealStatus : 'UNAVAILABLE',
+          appealStatus: typeof appealStatus === 'string' ? appealStatus : AppealStatus.UNAVAILABLE,
           appealToken: typeof appealToken === 'string' ? appealToken : null,
         };
         await navigateTo(ROUTES.auth.appeal);

@@ -1,4 +1,4 @@
-import { PROFILE_VIDEO_LIMITS } from '@repo/core';
+import { PROFILE_VIDEO_LIMITS, OAuthClient } from '@repo/core';
 import * as ImagePicker from 'expo-image-picker';
 import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useState } from 'react';
@@ -127,7 +127,7 @@ export function useSpotify() {
   async function connect(): Promise<Result<SpotifyConnectOutcome>> {
     setPending(true);
     try {
-      const started = await client.mutation(ConnectSpotifyDocument, { input: { client: 'MOBILE' } }).toPromise();
+      const started = await client.mutation(ConnectSpotifyDocument, { input: { client: OAuthClient.MOBILE } }).toPromise();
       if (!started.data) return fail(readApiError(started.error));
       const session = await WebBrowser.openAuthSessionAsync(started.data.connectSpotify.url, SPOTIFY_RETURN_URL);
       if (session.type !== 'success') return ok('cancelled');

@@ -1,7 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
-import { FileFeatureType, MemberStatus, ChatErrorCode, DAY_MS, PhotoModerationStatus } from '@repo/core';
+import { FileFeatureType, MemberStatus, ChatErrorCode, DAY_MS, PhotoModerationStatus, MessageKind, MessageStatus, type CallStatus } from '@repo/core';
 import type { ConversationMember, Message, Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
@@ -13,11 +13,8 @@ import {
   CHAT_LIMITS,
   CHAT_PHOTO_TYPES,
   CHAT_VOICE_TYPES,
-  MessageKind,
-  MessageStatus,
 } from './chats.constants';
 import { CHAT_EVENTS, type ChatPhotoPendingEvent, type MessageSentEvent, type SentAnywayEvent } from './chats.events';
-import type { CallStatus } from './calls.constants';
 import { OFFENSIVE_TEXT_CLASSIFIER, type OffensiveTextClassifier } from './classifier/offensive-text.classifier';
 import { ChatConversation, ChatMessage, ConversationReadReceipt, Icebreaker } from './dtos/chat.dto';
 import type { ConversationsOutput } from './dtos/conversations.output';

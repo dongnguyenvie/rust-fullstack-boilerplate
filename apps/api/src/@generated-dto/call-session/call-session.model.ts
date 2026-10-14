@@ -1,8 +1,8 @@
 import { Field } from '@nestjs/graphql';
 import { ObjectType } from '@nestjs/graphql';
 import { ID } from '@nestjs/graphql';
-import { CallStatus } from '@modules/chats/calls.constants';
-import { CallEndReason } from '@modules/chats/calls.constants';
+import { CallStatus } from '@repo/core';
+import { CallEndReason } from '@repo/core';
 import { Conversation } from '../conversation/conversation.model';
 
 @ObjectType()

@@ -1,11 +1,11 @@
 import { InjectQueue } from '@nestjs/bullmq';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { ModerationErrorCode, DAY_MS, HOUR_MS, PhotoModerationStatus, ReportReason, ModerationPriority, UserFlagType, ModerationDecision, PhotoReviewKind, PhotoReviewStatus, QueueItemType } from '@repo/core';
 import type { IAppConfig } from '@core/config/configuration';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import type { Queue } from 'bullmq';
-import { ModerationErrorCode, DAY_MS, HOUR_MS, PhotoModerationStatus } from '@repo/core';
 import type { PhotoReview, Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { S3Service } from '@core/s3/s3.service';
@@ -24,7 +24,6 @@ import {
 import { PhotosService } from '@modules/photos/photos.service';
 import { ProfileVideosService } from '@modules/photos/services/profile-videos.service';
 import { SafetyFlagsService } from '@modules/safety/services/safety-flags.service';
-import { ReportReason, SafetyPriority, UserFlagType } from '@modules/safety/safety.constants';
 import { SAFETY_EVENTS, type ReportedEvent } from '@modules/safety/safety.events';
 import { AdminAuditService } from '@modules/admin/services/admin-audit.service';
 import { AdminAuditAction, AdminAuditEntity } from '@modules/admin/admin-audit-vocabulary';
@@ -33,10 +32,6 @@ import { PhotoQueueItem } from '../dtos/moderation.dto';
 import { ModerationError } from '../moderation.errors';
 import {
   MODERATION_RULES,
-  ModerationDecision,
-  PhotoReviewKind,
-  PhotoReviewStatus,
-  QueueItemType,
   SCREENING_DEFAULTS,
   SCREENING_REASONS,
 } from '../moderation.constants';
@@ -161,7 +156,7 @@ export class PhotoScreeningService {
       for (const photo of photos) {
         await this.enqueue(
           { kind: PhotoReviewKind.PROFILE, userId: photo.userId, photoId: photo.id, storageKey: photo.storageKey, bucket: photo.bucket },
-          SafetyPriority.URGENT,
+          ModerationPriority.URGENT,
         );
       }
       // MOD-71: the approved profile video is re-screened the same way.
@@ -171,13 +166,13 @@ export class PhotoScreeningService {
       if (video) {
         await this.enqueue(
           { kind: PhotoReviewKind.VIDEO, userId: video.userId, videoId: video.id, storageKey: video.storageKey, bucket: video.bucket },
-          SafetyPriority.URGENT,
+          ModerationPriority.URGENT,
         );
       }
     });
   }
 
-  private async enqueue(target: ScreeningTarget, priority = SafetyPriority.NORMAL): Promise<void> {
+  private async enqueue(target: ScreeningTarget, priority = ModerationPriority.NORMAL): Promise<void> {
     const review = await this.prisma.photoReview.create({
       data: {
         kind: target.kind,
@@ -199,7 +194,7 @@ export class PhotoScreeningService {
       JOB_NAMES.moderation.photoScreening,
       { reviewId: review.id },
       // MOD-3: 3 attempts from the queue defaults; the job id makes a re-add a no-op.
-      { jobId: jobId(JOB_NAMES.moderation.photoScreening, review.id), priority: review.priority === SafetyPriority.URGENT ? 1 : 10 },
+      { jobId: jobId(JOB_NAMES.moderation.photoScreening, review.id), priority: review.priority === ModerationPriority.URGENT ? 1 : 10 },
     );
   }
 
@@ -575,7 +570,7 @@ export class PhotoScreeningService {
       },
     });
     if (count >= MODERATION_RULES.autoRejectionsToFlag) {
-      await this.flags.raise(userId, UserFlagType.PHOTO_REJECTIONS, SafetyPriority.NORMAL, { rejections: count });
+      await this.flags.raise(userId, UserFlagType.PHOTO_REJECTIONS, ModerationPriority.NORMAL, { rejections: count });
     }
   }
 
@@ -646,7 +641,7 @@ export class PhotoScreeningService {
       id: row.id,
       kind: row.kind as PhotoReviewKind,
       status: row.status as PhotoReviewStatus,
-      priority: row.priority as SafetyPriority,
+      priority: row.priority as ModerationPriority,
       photoId: row.photoId,
       messageId: row.messageId,
       videoId: row.videoId,

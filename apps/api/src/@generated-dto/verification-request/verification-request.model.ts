@@ -1,9 +1,9 @@
 import { Field } from '@nestjs/graphql';
 import { ObjectType } from '@nestjs/graphql';
 import { ID } from '@nestjs/graphql';
-import { VerificationPose } from '@modules/moderation/verification.constants';
+import { VerificationPose } from '@repo/core';
 import { VerificationStatus } from '@modules/moderation/verification.constants';
-import { VerificationMethod } from '@modules/moderation/verification.constants';
+import { VerificationMethod } from '@repo/core';
 import { ScreeningProviderName } from '@modules/moderation/moderation.constants';
 import { Float } from '@nestjs/graphql';
 import { Int } from '@nestjs/graphql';

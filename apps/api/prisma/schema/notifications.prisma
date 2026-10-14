@@ -43,7 +43,7 @@ model NotificationPreference {
 model MarketingConsent {
   userId    String   @id @map("user_id") @db.Uuid
   optIn     Boolean  @default(false) @map("opt_in")
-  /// @FieldType({ name: 'MarketingConsentSource', from: '@modules/notifications/marketing/marketing.constants', output: true, input: true })
+  /// @FieldType({ name: 'MarketingConsentSource', from: '@repo/core', output: true, input: true })
   source    String
   changedAt DateTime @default(now()) @map("changed_at") @db.Timestamptz(6)
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -56,7 +56,7 @@ model MarketingConsentEvent {
   id        String   @id @default(uuid(7)) @db.Uuid
   userId    String   @map("user_id") @db.Uuid
   optIn     Boolean  @map("opt_in")
-  /// @FieldType({ name: 'MarketingConsentSource', from: '@modules/notifications/marketing/marketing.constants', output: true, input: true })
+  /// @FieldType({ name: 'MarketingConsentSource', from: '@repo/core', output: true, input: true })
   source    String
   ip        String?
   userAgent String?  @map("user_agent")
@@ -71,7 +71,7 @@ model MarketingConsentEvent {
 model EmailSuppression {
   emailHash String   @id @map("email_hash")
   /// BOUNCE or COMPLAINT.
-  /// @FieldType({ name: 'MarketingConsentSource', from: '@modules/notifications/marketing/marketing.constants', output: true, input: true })
+  /// @FieldType({ name: 'MarketingConsentSource', from: '@repo/core', output: true, input: true })
   reason    String
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
@@ -82,9 +82,9 @@ model EmailSuppression {
 model Campaign {
   id             String    @id @default(uuid(7)) @db.Uuid
   name           String
-  /// @FieldType({ name: 'CampaignSegment', from: '@modules/notifications/marketing/marketing.constants', output: true, input: true })
+  /// @FieldType({ name: 'CampaignSegment', from: '@repo/core', output: true, input: true })
   segment        String
-  /// @FieldType({ name: 'CampaignStatus', from: '@modules/notifications/marketing/marketing.constants', output: true, input: true })
+  /// @FieldType({ name: 'CampaignStatus', from: '@repo/core', output: true, input: true })
   status         String    @default("DRAFT")
   subjectEn      String    @map("subject_en")
   subjectVi      String    @map("subject_vi")

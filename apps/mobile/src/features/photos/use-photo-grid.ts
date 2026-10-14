@@ -1,7 +1,7 @@
 import { randomUUID } from 'expo-crypto';
 import { useCallback, useRef, useState } from 'react';
 import { useClient, useQuery } from 'urql';
-import { PHOTO_LIMITS } from '@repo/core';
+import { PHOTO_LIMITS, PhotoModerationStatus } from '@repo/core';
 import { fail, internalError, ok, readApiError, type ApiError, type Result } from '@/lib/graphql';
 import { IMAGE_CONTENT_TYPE, type LocalImage } from '@/lib/image';
 import { reportError } from '@/lib/observability';
@@ -45,7 +45,7 @@ export function usePhotoGrid() {
 
   const photos: PhotoFieldsFragment[] = [...(data?.myPhotos.photos ?? [])].sort((a, b) => a.position - b.position);
   /** PRO-7: rejected photos keep their slot but do not count toward the minimum. */
-  const usableCount = photos.filter((p) => p.moderationStatus !== 'REJECTED').length;
+  const usableCount = photos.filter((p) => p.moderationStatus !== PhotoModerationStatus.REJECTED).length;
   const freeSlots = Math.max(0, PHOTO_LIMITS.max - photos.length - uploads.length);
 
   const patch = useCallback((key: string, next: Partial<PhotoUpload>) => {

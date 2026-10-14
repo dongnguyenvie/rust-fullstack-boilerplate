@@ -89,14 +89,14 @@ const preview = (row: SupportRequestRow) => (row.message.length > 120 ? `${row.m
         <TableBody>
           <TableRow v-for="row in rows" :key="row.id" class="cursor-pointer" @click="selectedId = row.id">
             <TableCell>
-              <Badge variant="soft" :tone="row.category === 'SAFETY' ? 'danger' : 'muted'">{{ $t(`admin.support.category.${row.category}`) }}</Badge>
+              <Badge variant="soft" :tone="row.category === SupportCategory.SAFETY ? 'danger' : 'muted'">{{ $t(`admin.support.category.${row.category}`) }}</Badge>
             </TableCell>
             <TableCell class="max-w-md truncate">{{ preview(row) }}</TableCell>
             <TableCell class="max-w-48 truncate">
               {{ row.email ?? row.accountEmail ?? (row.userId ? $t('admin.support.member') : '—') }}
             </TableCell>
             <TableCell>
-              <Badge variant="soft" :tone="row.status === 'OPEN' ? 'plum' : 'success'">{{ $t(`admin.support.status.${row.status}`) }}</Badge>
+              <Badge variant="soft" :tone="row.status === SupportRequestStatus.OPEN ? 'plum' : 'success'">{{ $t(`admin.support.status.${row.status}`) }}</Badge>
             </TableCell>
             <TableCell class="whitespace-nowrap">{{ formatDateTime(row.createdAt) }}</TableCell>
           </TableRow>

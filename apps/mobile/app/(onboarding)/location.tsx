@@ -1,4 +1,4 @@
-import { OnboardingStep } from '@repo/core';
+import { OnboardingStep, MemberConsentSource } from '@repo/core';
 import * as Localization from 'expo-localization';
 import * as Location from 'expo-location';
 import { useRouter } from 'expo-router';
@@ -71,7 +71,7 @@ export default function LocationStep() {
       const saved = await updateLocation.run({ lat: position.coords.latitude, lng: position.coords.longitude, timeZone });
       if (!saved.ok) return setError(errorMessage(t, 'onboarding', saved.error));
       // Best effort: a failed opt-in must not block onboarding; Settings can turn it on later.
-      if (marketing) await marketingOptIn.toggle(true, 'ONBOARDING');
+      if (marketing) await marketingOptIn.toggle(true, MemberConsentSource.ONBOARDING);
       const done = await complete.run();
       if (!done.ok) return setError(errorMessage(t, 'onboarding', done.error));
       router.replace(routes.discover);

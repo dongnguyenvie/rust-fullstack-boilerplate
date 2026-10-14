@@ -1,42 +1,5 @@
-import { registerEnumType } from '@nestjs/graphql';
-import { HOUR_MS } from '@repo/core';
+import { CallStatus, HOUR_MS } from '@repo/core';
 
-/** CHA-108. `ENDED`, `DECLINED`, `CANCELLED` and `MISSED` are final. */
-export enum CallStatus {
-  RINGING = 'RINGING',
-  ONGOING = 'ONGOING',
-  ENDED = 'ENDED',
-  DECLINED = 'DECLINED',
-  CANCELLED = 'CANCELLED',
-  MISSED = 'MISSED',
-}
-
-/** Why a call ended other than a hang-up (CHA-102, CHA-113, CHA-115). */
-export enum CallEndReason {
-  LOCKED = 'LOCKED',
-  UNAVAILABLE = 'UNAVAILABLE',
-  DROPPED = 'DROPPED',
-  TIME_LIMIT = 'TIME_LIMIT',
-}
-
-/** CHA-118: what `callChanged` delivers. */
-export enum CallEventType {
-  RINGING = 'RINGING',
-  ACCEPTED = 'ACCEPTED',
-  DECLINED = 'DECLINED',
-  CANCELLED = 'CANCELLED',
-  MISSED = 'MISSED',
-  ENDED = 'ENDED',
-  /** CHA-102: a member turned video calls on or off. */
-  SETTINGS_CHANGED = 'SETTINGS_CHANGED',
-}
-
-registerEnumType(CallStatus, { name: 'CallStatus', description: 'Video call state (CHA-108)' });
-registerEnumType(CallEndReason, {
-  name: 'CallEndReason',
-  description: 'Why a call ended without a hang-up (CHA-113, CHA-115)',
-});
-registerEnumType(CallEventType, { name: 'CallEventType', description: 'Video call event (CHA-118)' });
 
 export const ACTIVE_CALL_STATUSES: string[] = [CallStatus.RINGING, CallStatus.ONGOING];
 

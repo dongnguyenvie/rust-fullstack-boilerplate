@@ -1,10 +1,10 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
-import { MarketingErrorCode } from '@repo/core';
+import { MarketingErrorCode, MarketingConsentSource } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import type { ClientMeta } from '@modules/auth/services/session.service';
 import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.events';
-import { MarketingConsentSource, EmailProviderEvent } from './marketing.constants';
+import { EmailProviderEvent } from './marketing.constants';
 import { MarketingError } from './marketing.errors';
 import { UnsubscribeTokenService, emailHash } from './unsubscribe-token.service';
 

@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Locale, MemberStatus, ModerationErrorCode } from '@repo/core';
+import { Locale, MemberStatus, ModerationErrorCode, ReportReason, ReportStatus, AppealDecision, AppealStatus, ModerationActionType } from '@repo/core';
 import type { BanAppeal as BanAppealRow, Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
@@ -8,7 +8,6 @@ import { EMAIL_SERVICE, type IEmailService } from '@core/email/email.service.int
 import { isUniqueViolation } from '@shared/utils/unique-violation.util';
 import type { ClientMeta } from '@modules/auth/services/session.service';
 import { isPhoneUserEmail } from '@modules/auth/utils/email.util';
-import { ReportReason, ReportStatus } from '@modules/safety/safety.constants';
 import { AdminAuditService } from '@modules/admin/services/admin-audit.service';
 import { AdminAuditAction, AdminAuditEntity } from '@modules/admin/admin-audit-vocabulary';
 import type { AdminAppealQueueOutput } from '../dtos/admin-appeal-queue.output';
@@ -17,7 +16,7 @@ import type { AdminModerateUserInput } from '../dtos/admin-moderate-user.input';
 import { AppealQueueItem, AppealReport, BanAppeal } from '../dtos/appeal.dto';
 import type { SubmitBanAppealInput } from '../dtos/submit-ban-appeal.input';
 import { ModerationError } from '../moderation.errors';
-import { APPEAL_OVERTURNED_REASON, AppealDecision, AppealStatus, MODERATION_RULES, ModerationActionType, UNAPPEALABLE_REASON } from '../moderation.constants';
+import { APPEAL_OVERTURNED_REASON, MODERATION_RULES, UNAPPEALABLE_REASON } from '../moderation.constants';
 import { decodeOffset, encodeOffset } from '../moderation.cursor';
 import { redeemAppealToken } from '../providers/appeal-offers.provider';
 import { ModerationActionsService } from './moderation-actions.service';

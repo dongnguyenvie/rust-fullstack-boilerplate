@@ -2,7 +2,7 @@
 import type { ColDef, RowClickedEvent } from 'ag-grid-community';
 import { Flag } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
-import { ReportReason, ReportStatus } from '~/graphql';
+import { ReportReason, ReportStatus, ModerationPriority } from '~/graphql';
 import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
 import { useReportQueue, type ReportQueueRow } from '~/modules/admin-queues/composables/use-report-queue';
 import { openReportCount, statusCount, useQueueAge } from '~/modules/admin-queues/queue-format';
@@ -68,7 +68,7 @@ const columnDefs = computed<ColDef<ReportQueueRow>[]>(() => [
     headerName: t('admin.queues.report.columns.signals'),
     cellRenderer: badgeListCell<ReportQueueRow>((row) => [
       ...(row.targetAutoHidden ? [t('admin.queues.report.autoHidden')] : []),
-      ...(row.priority === 'URGENT' ? [t('admin.queues.report.urgent')] : []),
+      ...(row.priority === ModerationPriority.URGENT ? [t('admin.queues.report.urgent')] : []),
       ...(row.lowTrust ? [t('admin.queues.report.lowTrust')] : []),
     ]),
     flex: 1,

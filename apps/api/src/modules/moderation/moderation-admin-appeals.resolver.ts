@@ -1,5 +1,5 @@
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
-import { PermissionKey } from '@repo/core';
+import { PermissionKey, AppealDecision } from '@repo/core';
 import type { StaffPrincipal } from '@core/auth/principals';
 import { CurrentUser } from '@core/decorators/current-user.decorator';
 import { PoliciesGuard } from '@core/guards/policies.guard';
@@ -10,7 +10,6 @@ import { AdminAppealQueueInput } from './dtos/admin-appeal-queue.input';
 import { AdminAppealQueueOutput } from './dtos/admin-appeal-queue.output';
 import { AdminDecideBanAppealInput } from './dtos/admin-decide-ban-appeal.input';
 import { AdminDecideBanAppealOutput } from './dtos/admin-decide-ban-appeal.output';
-import { AppealDecision } from './moderation.constants';
 import { AppealsService } from './services/appeals.service';
 
 /** Ban and suspension appeals (moderation.md Appeals): the moderator queue. The member side is `AppealResolver`. */

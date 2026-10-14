@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ArrowLeft, ImageOff } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
-import type { ModerationActionType } from '~/graphql';
+import { ModerationActionType, PhotoModerationStatus } from '~/graphql';
 import { useAuditActionLabel } from '~/modules/admin/admin-audit';
 import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
 import { useAdminFormat } from '~/modules/admin/admin-format';
@@ -84,7 +84,7 @@ function reasonLabels(reasons: string[]) {
           <Button
             v-for="action in actions"
             :key="action"
-            :variant="action === 'RESTORE' ? 'default' : action === 'BAN' || action === 'SUSPEND' ? 'destructive' : 'outline'"
+            :variant="action === ModerationActionType.RESTORE ? 'default' : action === ModerationActionType.BAN || action === ModerationActionType.SUSPEND ? 'destructive' : 'outline'"
             size="sm"
             @click="startAction(action)"
           >
@@ -193,7 +193,7 @@ function reasonLabels(reasons: string[]) {
                     </div>
                   </TableCell>
                   <TableCell>
-                    <Badge variant="soft" :tone="photo.moderationStatus === 'REJECTED' ? 'danger' : photo.moderationStatus === 'APPROVED' ? 'success' : 'warning'">{{ formatEnum('admin.enums.photoStatus', photo.moderationStatus) }}</Badge>
+                    <Badge variant="soft" :tone="photo.moderationStatus === PhotoModerationStatus.REJECTED ? 'danger' : photo.moderationStatus === PhotoModerationStatus.APPROVED ? 'success' : 'warning'">{{ formatEnum('admin.enums.photoStatus', photo.moderationStatus) }}</Badge>
                     <p v-if="photo.rejectionReason" class="mt-1 text-xs text-muted-foreground">{{ photo.rejectionReason }}</p>
                     <p v-if="photo.deletedAt" class="mt-1 text-xs text-muted-foreground">{{ $t('admin.detail.photos.deleted') }}</p>
                   </TableCell>

@@ -60,7 +60,7 @@ async function submit() {
           <dl class="grid grid-cols-[8rem_1fr] gap-x-3 gap-y-2">
             <dt class="text-muted-foreground">{{ $t('admin.support.columns.status') }}</dt>
             <dd>
-              <Badge variant="soft" :tone="request.status === 'OPEN' ? 'plum' : 'success'">{{ $t(`admin.support.status.${request.status}`) }}</Badge>
+              <Badge variant="soft" :tone="request.status === SupportRequestStatus.OPEN ? 'plum' : 'success'">{{ $t(`admin.support.status.${request.status}`) }}</Badge>
             </dd>
             <dt class="text-muted-foreground">{{ $t('admin.support.member') }}</dt>
             <dd>

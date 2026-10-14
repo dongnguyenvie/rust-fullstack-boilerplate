@@ -2,7 +2,7 @@
 import { APPEAL_MESSAGE, ErrorCode } from '@repo/core';
 import { useMutation } from 'villus';
 import { ROUTES } from '~/config/routes';
-import { SubmitBanAppealDocument } from '~/graphql';
+import { SubmitBanAppealDocument, AppealStatus } from '~/graphql';
 import { usePendingAppeal } from '~/modules/auth/composables/use-pending-appeal';
 import { apiFailure, operationFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
 import { useErrorMessage } from '~/modules/graphql/use-error-message';
@@ -47,17 +47,17 @@ const reason = computed(() => {
   return key && REASONS.includes(key) ? key : 'other';
 });
 const canAppeal = computed(
-  () => pendingAppeal.value?.appealStatus === 'NONE' && !!pendingAppeal.value.appealToken && !sent.value,
+  () => pendingAppeal.value?.appealStatus === AppealStatus.NONE && !!pendingAppeal.value.appealToken && !sent.value,
 );
 const statusKey = computed(() => {
   if (sent.value) return 'auth.appeal.sent';
   switch (pendingAppeal.value?.appealStatus) {
-    case 'PENDING':
+    case AppealStatus.PENDING:
       return 'auth.appeal.pending';
-    case 'UPHELD':
+    case AppealStatus.UPHELD:
       return 'auth.appeal.upheld';
-    case 'NONE':
-    case 'OVERTURNED':
+    case AppealStatus.NONE:
+    case AppealStatus.OVERTURNED:
       return null;
     default:
       return 'auth.appeal.unavailable';
@@ -78,7 +78,7 @@ async function send() {
   if (!error) {
     sent.value = true;
     // The token is burned either way; drop it so a reload cannot resend.
-    if (pendingAppeal.value) pendingAppeal.value = { ...pendingAppeal.value, appealToken: null, appealStatus: 'PENDING' };
+    if (pendingAppeal.value) pendingAppeal.value = { ...pendingAppeal.value, appealToken: null, appealStatus: AppealStatus.PENDING };
     return;
   }
   failure.value = operationFailure(error);

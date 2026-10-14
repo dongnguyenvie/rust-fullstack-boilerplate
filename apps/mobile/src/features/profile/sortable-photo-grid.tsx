@@ -1,4 +1,4 @@
-import { PHOTO_LIMITS } from '@repo/core';
+import { PHOTO_LIMITS, PhotoModerationStatus } from '@repo/core';
 import { useEffect, useMemo, useState } from 'react';
 import { View, type LayoutChangeEvent } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -170,7 +170,7 @@ export function SortablePhotoGrid({ grid }: { grid: PhotoGridState }) {
 
   function remove(photo: PhotoFieldsFragment) {
     // PRO-23: the API refuses it too; checking here avoids a round trip.
-    if (photo.moderationStatus !== 'REJECTED' && grid.usableCount <= PHOTO_LIMITS.min) {
+    if (photo.moderationStatus !== PhotoModerationStatus.REJECTED && grid.usableCount <= PHOTO_LIMITS.min) {
       setError({ code: 'PHOTOS_MIN' });
       return;
     }

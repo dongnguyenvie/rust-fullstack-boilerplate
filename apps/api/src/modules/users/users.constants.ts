@@ -1,5 +1,3 @@
-import { registerEnumType } from '@nestjs/graphql';
-
 /** P1.2 / ACC-74: how long an identity that failed the 18+ check stays blocked. */
 export const UNDERAGE_BLOCK_DAYS = 365;
 
@@ -16,14 +14,6 @@ export const EMAIL_CHANGE_TTL_S = 10 * 60;
 export const LAST_ACTIVE_THROTTLE_S = 300;
 export const lastActiveKey = (userId: string) => `last-active:${userId}`;
 
-/** ACC-140..145: personal data export. */
-export enum DataExportStatus {
-  PENDING = 'PENDING',
-  READY = 'READY',
-  FAILED = 'FAILED',
-  EXPIRED = 'EXPIRED',
-}
-registerEnumType(DataExportStatus, { name: 'DataExportStatus', description: 'State of a personal data export (ACC-140)' });
 
 export const DATA_EXPORT = {
   /** ACC-140: one request per this many hours. */

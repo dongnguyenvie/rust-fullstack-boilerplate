@@ -1,6 +1,6 @@
 import { Field, ID, InputType } from '@nestjs/graphql';
 import { IsEnum, IsUUID } from 'class-validator';
-import { QueueItemType } from '../moderation.constants';
+import { QueueItemType } from '@repo/core';
 
 @InputType()
 export class AdminClaimQueueItemInput {

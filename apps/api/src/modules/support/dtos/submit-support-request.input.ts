@@ -1,7 +1,6 @@
 import { Field, ID, InputType } from '@nestjs/graphql';
-import { DevicePlatform, EMAIL_MAX_LENGTH, SUPPORT_MESSAGE } from '@repo/core';
+import { DevicePlatform, EMAIL_MAX_LENGTH, SUPPORT_MESSAGE, SupportCategory } from '@repo/core';
 import { IsEmail, IsEnum, IsIn, IsOptional, IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
-import { SupportCategory } from '../support.constants';
 
 @InputType()
 export class SubmitSupportRequestInput {

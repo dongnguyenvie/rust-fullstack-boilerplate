@@ -4,13 +4,13 @@ import { OnEvent } from '@nestjs/event-emitter';
 import { createHash } from 'crypto';
 import { Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
-import { AuthProvider, SafetyErrorCode } from '@repo/core';
+import { AuthProvider, SafetyErrorCode, ContactKind } from '@repo/core';
 import { normalizeEmail } from '@modules/auth/utils/email.util';
 import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.events';
 import { ContactBlockSummary, SyncContactBlocksInput } from '../dtos/safety.dto';
 import { ContactBlockConfigOutput } from '../dtos/contact-block-config.output';
 import { SafetyError } from '../safety.errors';
-import { CONTACT_BLOCK_RULES, ContactKind } from '../safety.constants';
+import { CONTACT_BLOCK_RULES } from '../safety.constants';
 
 /**
  * Block contacts (SAF-47..57): stores the hashes a member uploaded, keeps an index of

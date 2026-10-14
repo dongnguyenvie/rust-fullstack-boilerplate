@@ -1,10 +1,11 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import { UserFlagType } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RateLimiterService } from '@core/rate-limit/rate-limiter.service';
 import { RedisService } from '@core/redis/redis.service';
 import type { SwipeGuard } from '@modules/swipes/swipe.guard';
-import { RATE_LIMITS, SAFETY_RULES, UserFlagType } from '../safety.constants';
+import { RATE_LIMITS, SAFETY_RULES } from '../safety.constants';
 import { SAFETY_EVENTS, type CapReachedEvent, type SwipeCheckpointEvent } from '../safety.events';
 
 const MINUTE_S = 60;

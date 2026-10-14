@@ -1,4 +1,4 @@
-import { REPORT_DETAILS_MAX } from '@repo/core';
+import { REPORT_DETAILS_MAX, ReportReason } from '@repo/core';
 import { ChevronLeft, ChevronRight, CircleCheckBig, X } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, View } from 'react-native';
@@ -9,13 +9,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
 import { openLegal } from '@/features/legal';
-import type { ReportReason } from '@/graphql';
 
 import { errorMessage } from '@/lib/graphql';
 import { useThemeColors } from '@/lib/theme';
 import { REPORT_REASONS } from './reasons';
 import { useReportUser, type SafetyTarget } from './use-safety';
-
 
 type Step = 'reason' | 'details' | 'done';
 
@@ -50,7 +48,7 @@ export function ReportSheet({
   }, [target?.userId]);
 
   const name = target?.name ?? '';
-  const needsNote = reason === 'OTHER' && !details.trim();
+  const needsNote = reason === ReportReason.OTHER && !details.trim();
 
   function close() {
     if (fetching) return;
@@ -105,7 +103,7 @@ export function ReportSheet({
       <KeyboardView>
         <ScrollView contentContainerClassName="gap-4 px-5 pb-10" keyboardShouldPersistTaps="handled">
           <Text className="text-2xl font-bold">{reason ? t(`safety.reasons.${reason}`) : ''}</Text>
-          <Text className="text-muted-foreground">{t(reason === 'OTHER' ? 'safety.report.detailsRequired' : 'safety.report.detailsPrompt')}</Text>
+          <Text className="text-muted-foreground">{t(reason === ReportReason.OTHER ? 'safety.report.detailsRequired' : 'safety.report.detailsPrompt')}</Text>
           <Input
             className="h-auto min-h-32 py-3"
             placeholder={t('safety.report.detailsPlaceholder')}

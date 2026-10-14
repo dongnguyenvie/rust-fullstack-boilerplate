@@ -15,7 +15,7 @@ model AdminAccount {
 
   /// @FieldType({ name: 'RoleName', from: '@repo/core', output: true, input: true })
   role   String
-  /// @FieldType({ name: 'AdminStatus', from: '@modules/admin/admin.constants', output: true, input: true })
+  /// @FieldType({ name: 'AdminStatus', from: '@repo/core', output: true, input: true })
   status String @default("ACTIVE")
 
   /// AES-GCM encrypted base32 secret; null until enrolment is confirmed.
@@ -127,7 +127,7 @@ model DailyMetric {
   /// Business day, stored at 00:00 UTC like every calendar date.
   date         DateTime @db.Date
   /// AdminMetric value, e.g. `DAU`, `REVENUE`.
-  /// @FieldType({ name: 'AdminMetric', from: '@modules/admin/admin-metrics.constants', output: true, input: true })
+  /// @FieldType({ name: 'AdminMetric', from: '@repo/core', output: true, input: true })
   metric       String
   /// Canonical `name:value` pairs joined by `|` in name order (`currency:VND|store:APP_STORE`);
   /// empty for the metric's total.

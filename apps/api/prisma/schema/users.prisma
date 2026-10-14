@@ -82,7 +82,7 @@ model UnderageBlock {
 model DataExport {
   id          String    @id @default(uuid(7)) @db.Uuid
   userId      String    @map("user_id") @db.Uuid
-  /// @FieldType({ name: 'DataExportStatus', from: '@modules/users/users.constants', output: true, input: true })
+  /// @FieldType({ name: 'DataExportStatus', from: '@repo/core', output: true, input: true })
   status      String    @default("PENDING")
   requestedAt DateTime  @default(now()) @map("requested_at") @db.Timestamptz(6)
   readyAt     DateTime? @map("ready_at") @db.Timestamptz(6)

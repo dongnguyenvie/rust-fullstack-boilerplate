@@ -5,7 +5,7 @@ import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useSharedValue } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import type { ExploreThemeKey } from '@repo/core';
+import { type ExploreThemeKey, ReportContext } from '@repo/core';
 import { Text } from '@/components/ui/text';
 import { celebrate } from '@/features/matches';
 import { usePalette } from '@/features/profile-card';
@@ -32,7 +32,6 @@ import { useDeck, type DeckError as DeckErrorInfo, type Direction, type SwipeMat
 import type { DeckCard } from './types';
 import { usePassport } from './use-passport';
 import { routes } from '@/lib/routes';
-
 
 /** Wait for the full-profile sheet to slide away before the card flies out behind it. */
 const SHEET_CLOSE_MS = 250;
@@ -107,7 +106,7 @@ export function DiscoverScreen({ theme }: { theme?: ExploreThemeKey }) {
   /** From the full profile: close it first, then the block confirm or the report sheet. */
   function fromSheet(card: DeckCard, action: 'block' | 'report') {
     setOpened(null);
-    const target = { userId: card.userId, name: card.firstName ?? '', context: 'PROFILE' as const };
+    const target = { userId: card.userId, name: card.firstName ?? '', context: ReportContext.PROFILE };
     setTimeout(() => (action === 'block' ? safety.askBlock(target) : safety.askReport(target)), SHEET_CLOSE_MS);
   }
 
