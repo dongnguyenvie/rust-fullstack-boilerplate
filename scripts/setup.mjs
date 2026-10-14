@@ -36,10 +36,10 @@ run('pnpm install');
 log('[+] Dependencies installed\n');
 
 // ── Sync the database schema ────────────────────────────────────
-// MVP phase: no migrations yet, the schema is pushed straight from prisma/schema.
-log('[*] Generating Prisma client and pushing the schema...');
+log('[*] Generating Prisma client and applying migrations...');
 run('pnpm --filter api prisma:generate');
-run('pnpm --filter api exec prisma db push');
+run('pnpm --filter api db:deploy');
+run('pnpm --filter api seed');
 log('[+] Database schema in sync\n');
 
 // ── Done ────────────────────────────────────────────────────────

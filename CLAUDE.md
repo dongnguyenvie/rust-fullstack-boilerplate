@@ -67,9 +67,11 @@ Full rules: `apps/specs/specs/heart-flint/engineering.md` (ENG-58..66).
   - all four at once: `pnpm typecheck:all` (builds `@repo/core` first).
 - One `@types/react` / `@types/react-dom` version for the whole workspace, pinned in
   root `package.json` `pnpm.overrides`. Bump it there, never per package.
-- No Prisma migrations yet. Edit `prisma/schema/*.prisma`, run `pnpm --filter api prisma:generate`,
-  and use `prisma db push` against your local DB if you need to run it. A baseline
-  migration is created in a later ticket.
+- Schema changes are migrations (ENG-400): edit `prisma/schema/*.prisma`, run
+  `pnpm --filter api db:migrate -- --name <what>` against your local DB, commit the new
+  `apps/api/prisma/migrations/` folder with the schema change. Never `prisma db push`.
+  Fresh DB: `pnpm --filter api db:migrate && pnpm --filter api seed`. Two workers adding a
+  migration at once is fine (timestamped folders); after a rebase conflict in the schema, regenerate yours.
 - Spec first: if your ticket changes behaviour that the spec does not describe, add or fix
   the spec section in the same commit.
 

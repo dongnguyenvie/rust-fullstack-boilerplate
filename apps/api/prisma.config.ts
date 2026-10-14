@@ -10,6 +10,7 @@ export default defineConfig({
     ...(process.env.SHADOW_DATABASE_URL ? { shadowDatabaseUrl: process.env.SHADOW_DATABASE_URL } : {}),
   },
   migrations: {
+    path: 'prisma/migrations',
     seed: 'ts-node -r tsconfig-paths/register prisma/seed.ts',
   },
 });

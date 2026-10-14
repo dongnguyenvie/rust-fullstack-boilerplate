@@ -56,14 +56,15 @@ pnpm run setup                   # `pnpm setup` is a built-in pnpm command
 
 `scripts/setup.mjs` copies the `.env.example` files, starts the dev services from
 `docker-compose.dev.yml`, installs dependencies, generates the Prisma client and
-pushes the schema to the local database. Or step by step:
+applies the migrations and seeds the local database. Or step by step:
 
 ```bash
 cp apps/api/.env.example apps/api/.env
 docker compose -f docker-compose.dev.yml up -d
 pnpm install
 pnpm --filter api prisma:generate
-pnpm --filter api exec prisma db push
+pnpm --filter api db:migrate
+pnpm --filter api seed
 ```
 
 Dev services:

@@ -11,16 +11,17 @@
     "start:prod": "node dist/main",
     "lint": "eslint \"{src,apps,libs,test}/**/*.ts\"",
     "prisma:generate": "prisma generate && node scripts/format-generated.mjs",
-    "prisma:migrate:dev": "prisma migrate dev",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
+    "db:reset": "prisma migrate reset --force",
     "prisma:studio": "prisma studio",
-    "prisma:seed": "ts-node -r tsconfig-paths/register prisma/seed.ts",
+    "seed": "ts-node -r tsconfig-paths/register prisma/seed.ts",
     "seed:admin": "ts-node -r tsconfig-paths/register prisma/seed/admin.ts",
     "seed:demo": "ts-node -r tsconfig-paths/register prisma/seed/demo-members.ts",
     "schema:generate": "ts-node -r tsconfig-paths/register scripts/generate-schema.ts",
     "check:dto": "ts-node -r tsconfig-paths/register scripts/check-dto-names.ts",
     "check:user-data": "ts-node -r tsconfig-paths/register scripts/check-user-data.ts",
-    "typecheck": "tsc --noEmit -p tsconfig.json",
-    "prisma:push": "prisma db push"
+    "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
     "@apollo/server": "^5.5.0",

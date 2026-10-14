@@ -10,8 +10,11 @@ dotenv.config();
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
 const prisma = new PrismaClient({ adapter });
 
-// `prisma db seed` / `pnpm prisma:seed`: development reference data only. Staff are
-// AdminAccount rows created by `pnpm --filter api seed:admin`; demo members by `seed:demo`.
+// `pnpm --filter api seed` (also `prisma db seed`). Idempotent reference data every environment needs:
+// legal v1, the app config row and the first admin (when ADMIN_EMAIL / ADMIN_PASSWORD are set).
+// Staff roles and their permissions are code (`ROLE_PERMISSIONS` in @repo/core), not rows.
+// The subscription catalog is code too (no table). SEED_DEMO=true also runs the demo members.
+import { seedAdmin } from './seed/admin';
 
 /**
  * WEB-12c: a fresh database has no legal documents, so the public pages show
@@ -42,10 +45,26 @@ async function seedLegalDocuments() {
   console.log(`✅ Legal documents: ${created} placeholder v1 published`);
 }
 
+/** APP-21: the single `default` row, maintenance off and no forced update. An existing row is never touched. */
+async function seedAppConfig() {
+  await prisma.appConfig.upsert({ where: { id: 'default' }, create: { id: 'default', maintenanceEnabled: false }, update: {} });
+  console.log('✅ App config: default row present');
+}
+
 async function main() {
   await seedLegalDocuments();
+  await seedAppConfig();
+  if (process.env.ADMIN_EMAIL && process.env.ADMIN_PASSWORD) await seedAdmin(prisma);
+  else console.log('⏭  Admin: ADMIN_EMAIL / ADMIN_PASSWORD not set, skipped');
+  if (process.env.SEED_DEMO === 'true') {
+    if (process.env.NODE_ENV === 'production') throw new Error('SEED_DEMO=true is refused in production.');
+    await import('./seed/demo-members'); // runs on import, uses its own client
+  }
 }
 
 main()
-  .catch(console.error)
+  .catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+  })
   .finally(() => prisma.$disconnect());

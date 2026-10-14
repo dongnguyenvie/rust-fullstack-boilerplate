@@ -9,15 +9,31 @@ Product scope: `SUMMARY.md` at the repo root. Business spec: `apps/specs/specs/h
 ## Quick Start
 
 ```bash
-docker compose -f docker-compose.dev.yml up -d   # Postgres, Redis, MinIO (repo root)
-cp .env.example .env               # defaults match docker-compose.dev.yml
+cp .env.example .env               # defaults match docker-compose.dev.yml (set ADMIN_EMAIL / ADMIN_PASSWORD for the first admin)
+docker compose -f docker-compose.dev.yml up -d   # from the repo root: Postgres, Redis, Mailpit
+                                                 # add `--profile local-s3` for a local MinIO (see the compose file for the S3_* values)
+pnpm install
 pnpm --filter @repo/core build     # the API consumes the shared packages from dist/
 pnpm --filter @repo/email build
 pnpm --filter api prisma:generate  # Prisma client + @generated-dto
-pnpm --filter api prisma:push      # sync the schema to your local DB (no migrations yet)
+pnpm --filter api db:migrate       # apply prisma/migrations to the local database
+pnpm --filter api seed             # legal v1, app config, first admin; SEED_DEMO=true adds demo members
 pnpm --filter api dev              # start dev server (port 7001)
 pnpm --filter api typecheck        # the only gate in the MVP phase
 ```
+
+### Database
+
+The schema is `prisma/schema/*.prisma`; the database changes only through `prisma/migrations/` (ENG-400).
+
+| Script | Does |
+|---|---|
+| `db:migrate` | `prisma migrate dev`: applies pending migrations, or creates one after a schema edit (`-- --name <what>`) |
+| `db:deploy` | `prisma migrate deploy`: production and CI, never creates anything |
+| `db:reset` | drops the local database, re-applies every migration, runs the seed |
+| `seed` | idempotent reference data (ENG-403); `seed:admin` and `seed:demo` run one part |
+
+Never use `prisma db push`. Hand-written SQL (CHECK constraints) lives at the end of the baseline migration (ENG-401).
 
 REST: `http://localhost:7001/api` · Swagger: `http://localhost:7001/api-docs` · GraphQL: `http://localhost:7001/graphql` · GraphiQL UI: `http://localhost:7001/graphql-ui`
 
@@ -29,8 +45,8 @@ Staff of the admin console are `admin_accounts` rows (ACC-80..85), never members
 with `ADMIN_EMAIL=… ADMIN_PASSWORD=… pnpm --filter api seed:admin`; it enrols TOTP at first sign-in, and
 later admins are created from the console. Its role (`moderator` | `admin`) grants the permission set in
 `ROLE_PERMISSIONS` (`packages/core/src/constants/rbac.constant.ts`), which mirrors the RBAC table in
-`apps/specs/specs/heart-flint/admin.md`. `pnpm --filter api prisma:seed` publishes placeholder legal
-documents; `seed:demo` adds demo members.
+`apps/specs/specs/heart-flint/admin.md`. `pnpm --filter api seed` also publishes placeholder legal
+documents and the app config row; `SEED_DEMO=true` (or `seed:demo`) adds demo members.
 
 ---
 
@@ -38,10 +54,12 @@ documents; `seed:demo` adds demo members.
 
 ```
 prisma/
+├── migrations/                # baseline + every later change (ENG-400)
 ├── schema/                    # multi-file Prisma schema, one file per domain
 │   ├── base.prisma            # datasource + generators
 │   ├── users.prisma auth.prisma roles.prisma files.prisma audit.prisma
-└── seed.ts                    # `prisma db seed` — RBAC + demo staff
+├── seed.ts                    # `pnpm seed` — legal v1, app config, first admin, optional demo members
+└── seed/                      # admin.ts, demo-members.ts
 src/
 ├── app.module.ts              # root module — imports @core, @queue + domain modules
 ├── app.controller.ts          # GET /api/health
