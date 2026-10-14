@@ -343,8 +343,13 @@ export class ModerationActionsService {
     const rows = await this.prisma.banEntry.findMany({ orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], skip, take: take + 1 });
     const page = rows.slice(0, take);
     const hasNextPage = rows.length > take;
+    const actorIds = [...new Set(page.map((r) => r.actorId).filter((id): id is string => !!id))];
+    const staff = actorIds.length
+      ? await this.prisma.adminAccount.findMany({ where: { id: { in: actorIds } }, select: { id: true, email: true } })
+      : [];
+    const emailOf = new Map(staff.map((s) => [s.id, s.email]));
     return {
-      data: page.map(toBanEntryOutput),
+      data: page.map((row) => toBanEntryOutput(row, row.actorId ? (emailOf.get(row.actorId) ?? null) : null)),
       pageInfo: {
         hasNextPage,
         hasPreviousPage: skip > 0,
@@ -377,7 +382,10 @@ export class ModerationActionsService {
       );
       return created;
     });
-    return toBanEntryOutput(row);
+    const actor = row.actorId
+      ? await this.prisma.adminAccount.findUnique({ where: { id: row.actorId }, select: { email: true } })
+      : null;
+    return toBanEntryOutput(row, actor?.email ?? null);
   }
 
   /** MOD-22: manual removal with a note, audited. */
@@ -424,7 +432,7 @@ export function toActionOutput(row: ModerationAction): ModerationActionModel {
   };
 }
 
-function toBanEntryOutput(row: BanEntry): BanEntryModel {
+function toBanEntryOutput(row: BanEntry, actorEmail: string | null): BanEntryModel {
   return {
     id: row.id,
     kind: row.kind as BanEntryKind,
@@ -432,6 +440,7 @@ function toBanEntryOutput(row: BanEntry): BanEntryModel {
     reason: row.reason,
     userId: row.userId,
     actorId: row.actorId,
+    actorEmail,
     actionId: row.actionId,
     createdAt: row.createdAt,
   };

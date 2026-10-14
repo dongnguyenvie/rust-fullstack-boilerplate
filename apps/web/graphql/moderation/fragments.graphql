@@ -80,3 +80,15 @@ fragment AppealQueueItemFields on AppealQueueItem {
     createdAt
   }
 }
+
+# Ban list (moderation.md Ban list, MOD-21..23): the hash prefix only, never the raw value.
+fragment BanEntryFields on BanEntry {
+  id
+  kind
+  hashPrefix
+  reason
+  userId
+  actorId
+  actorEmail
+  createdAt
+}

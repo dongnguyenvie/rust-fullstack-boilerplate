@@ -82,3 +82,17 @@ mutation AcknowledgeModerationNotice($input: AcknowledgeModerationNoticeInput!) 
     ok
   }
 }
+
+mutation AdminAddBanEntry($input: AdminAddBanEntryInput!) {
+  adminAddBanEntry(input: $input) {
+    entry {
+      ...BanEntryFields
+    }
+  }
+}
+
+mutation AdminRemoveBanEntry($input: AdminRemoveBanEntryInput!) {
+  adminRemoveBanEntry(input: $input) {
+    ok
+  }
+}

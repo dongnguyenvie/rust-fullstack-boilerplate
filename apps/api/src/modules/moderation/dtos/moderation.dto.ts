@@ -238,6 +238,8 @@ export class BanEntryModel {
   @Field(() => String) reason: string;
   @Field(() => ID, { nullable: true }) userId: string | null;
   @Field(() => ID, { nullable: true }) actorId: string | null;
+  /** The acting AdminAccount's email (staff carry no name); null for an entry no admin wrote. */
+  @Field(() => String, { nullable: true }) actorEmail: string | null;
   @Field(() => ID, { nullable: true }) actionId: string | null;
   @Field(() => Date) createdAt: Date;
 }

@@ -1105,7 +1105,37 @@
     "banList": {
       "title": "Ban list",
       "emptyTitle": "No entries",
-      "emptyBody": "Banned emails and sign-in identities will be listed here."
+      "emptyBody": "Banned emails and sign-in identities will be listed here.",
+      "add": "Add entry",
+      "addHint": "The value is hashed when you save it and is never stored or shown again. A value already on the list keeps its original entry.",
+      "addConfirm": "Add to ban list",
+      "added": "Added to the ban list.",
+      "value": "Value",
+      "valuePlaceholder": {
+        "EMAIL": "name@example.com",
+        "PHONE": "+84 912 345 678",
+        "PROVIDER_SUBJECT": "google:1234567890"
+      },
+      "noteHint": "At least {min} characters. Only staff see it.",
+      "remove": "Remove",
+      "removeTitle": "Remove this entry?",
+      "removeBody": "The {kind} with hash {hash}… can sign up again once removed.",
+      "removeConfirm": "Remove entry",
+      "removed": "Entry removed.",
+      "manual": "Added by hand",
+      "kinds": {
+        "EMAIL": "Email",
+        "PHONE": "Phone",
+        "PROVIDER_SUBJECT": "Sign-in identity"
+      },
+      "columns": {
+        "kind": "Type",
+        "hash": "Hash",
+        "reason": "Reason",
+        "member": "Member",
+        "createdBy": "Created by",
+        "createdAt": "Created"
+      }
     }
   },
   "discover": {

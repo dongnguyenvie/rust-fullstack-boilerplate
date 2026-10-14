@@ -14,7 +14,7 @@
  * Usage: node scripts/check-web-errors.mjs   (exits 1 on any finding)
  */
 import { readFileSync, readdirSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -62,7 +62,7 @@ const handled = (body) => /\b(reportError|ignoreError)\b|\bthrow\b|\/\//.test(bo
 
 const findings = [];
 for (const file of walk(WEB)) {
-  const rel = relative(WEB, file);
+  const rel = relative(WEB, file).split(sep).join("/");
   const text = readFileSync(file, 'utf8');
   const lineOf = (index) => text.slice(0, index).split('\n').length;
 

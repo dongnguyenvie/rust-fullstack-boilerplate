@@ -199,3 +199,15 @@ query MyModerationNotices {
     }
   }
 }
+
+query AdminBanEntries($input: AdminBanEntriesInput!) {
+  adminBanEntries(input: $input) {
+    data {
+      ...BanEntryFields
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

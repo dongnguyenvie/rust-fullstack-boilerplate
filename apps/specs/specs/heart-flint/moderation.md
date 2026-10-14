@@ -172,9 +172,9 @@ This spec adds the moderation side:
 | Rule | Value |
 |---|---|
 | MOD-20 | `ban` writes the ban-list entries (ACC-70) in the same transaction as the sanction and the audit entry. Phone hashes join the list when phone sign-in ships (post-MVP). |
-| MOD-21 | The admin ban-list screen shows only the hash prefix, the date, the acting admin, the reason key and the banned member id (the list cannot be reversed into an email). |
+| MOD-21 | The admin ban-list screen shows only the hash prefix, the identifier type (email, phone, sign-in identity), the date, the acting admin (`actorEmail`, the AdminAccount's email), the reason key and the banned member id (the list cannot be reversed into an email). Newest first, 50 per page. Add and remove are offered only with `ban_list:write`. |
 | MOD-22 | Entries are removed by `restore` (those created by that member's bans, except reason `underage`, MOD-18) or manually by an `admin` with a note, both audited. A value already on the list keeps its original row. |
-| MOD-23 | Adding an entry by hand (e.g. an email known to be abusive) takes the raw value, hashes it, and never stores it. Requires role `admin`. |
+| MOD-23 | Adding an entry by hand (e.g. an email known to be abusive) takes the type, the raw value, a reason key (the sanction reasons, MOD-16) and a note (10+ characters), hashes the value, and never stores it. Requires role `admin`. Removing one by hand asks for a note in a confirm step (MOD-22). |
 | MOD-24 | Deleting an account never clears a ban (ACC-64); the ban-list rows and audit trail survive the purge (ACC-61). |
 
 ## Audit log
