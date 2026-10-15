@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { Mail, Plus } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
-import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
-import { useAdminFormat } from '~/modules/admin/admin-format';
-import { STATUS_VARIANT, useAdminCampaigns } from '~/modules/admin-campaigns/composables/use-admin-campaigns';
+import { useAdminErrorMessage } from '~/modules/admin/composables/use-admin-error-message';
+import { useAdminFormat } from '~/modules/admin/composables/use-admin-format';
+import { useAdminCampaigns } from '~/modules/admin-campaigns/composables/use-admin-campaigns';
+import { STATUS_VARIANT } from '~/modules/admin-campaigns/campaign-form';
 
 /** Campaign list (admin.md ADM-34, notifications.md MKT-7..19): newest first with state and counts. */
 definePageMeta({ layout: 'admin' });

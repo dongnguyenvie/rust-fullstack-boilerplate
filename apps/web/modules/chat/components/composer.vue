@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useVoiceRecorder } from '../composables/use-voice-recorder';
 import { MESSAGE_LIMITS } from '@repo/core';
 import { ImagePlus, Mic, SendHorizontal, X } from 'lucide-vue-next';
 import type { ChatGif, VoiceNote } from '../chat-types';

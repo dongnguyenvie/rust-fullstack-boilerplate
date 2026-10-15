@@ -3,8 +3,8 @@ import { ErrorCode, REPORT_DETAILS_MAX } from '@repo/core';
 import { CircleCheck } from 'lucide-vue-next';
 import { useMutation } from 'villus';
 import { ReportReason, ReportUserDocument } from '~/graphql';
-import { apiFailure, operationFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
-import { useErrorMessage } from '~/modules/graphql/use-error-message';
+import { apiFailure, operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
+import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 import { REPORT_REASONS, type SafetyTarget } from '../safety-types';
 
 /**

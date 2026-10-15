@@ -2,9 +2,10 @@
 import { PermissionKey } from '@repo/core';
 import { BadgeCheck, EyeOff, Flag, Gavel, Hand, Images, ShieldAlert } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
-import { useAdminPermissions } from '~/modules/admin/admin-permissions';
-import { fetchQueueCounts, type QueueCounts } from '~/modules/admin-queues/composables/use-report-queue';
-import { openReportCount, useQueueAge } from '~/modules/admin-queues/queue-format';
+import { useAdminPermissions } from '~/modules/admin/composables/use-admin-permissions';
+import { fetchQueueCounts, type QueueCounts } from '~/modules/admin-queues/queue-api';
+import { openReportCount } from '~/modules/admin-queues/queue-format';
+import { useQueueAge } from '~/modules/admin-queues/composables/use-queue-age';
 
 /** Admin home (admin.md Screens, MOD-92, MOD-39): open items per queue, the oldest item's age, my claims. */
 definePageMeta({ layout: 'admin' });

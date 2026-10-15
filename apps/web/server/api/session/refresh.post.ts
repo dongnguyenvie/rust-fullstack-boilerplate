@@ -1,13 +1,13 @@
 import { defineEventHandler, getHeader } from 'h3';
 import { SessionRefreshDocument } from '~/graphql';
-import { fetchStatus, HttpErrorCode } from '~/modules/graphql/graphql-errors';
+import { fetchStatus, HttpErrorCode } from '~/core/graphql/graphql-errors';
 import {
   callApi,
   clearRefreshCookie,
   issueSession,
   readRefreshToken,
   routeError,
-} from '~/modules/session/server/session-api';
+} from '~/core/session/server/session-api';
 
 /**
  * POST /api/session/refresh — rotates the refresh token in the cookie and

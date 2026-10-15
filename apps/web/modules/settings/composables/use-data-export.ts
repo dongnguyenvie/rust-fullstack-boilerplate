@@ -5,7 +5,7 @@ import {
   RequestDataExportDocument,
   type MyDataExportQuery,
 } from '~/graphql';
-import { operationFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
+import { operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
 
 /**
  * Settings → Download my data (ACC-140..145): the latest export with its status, a request (one per

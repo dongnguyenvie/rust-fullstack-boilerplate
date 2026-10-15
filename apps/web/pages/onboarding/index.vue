@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import { useSession } from '~/core/session/composables/use-session';
 import { ErrorCode } from '@repo/core';
 import { ChevronLeft } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
 import { OnboardingStep } from '~/graphql';
-import { AnalyticsEvent, track } from '~/modules/analytics/analytics';
+import { AnalyticsEvent, track } from '~/core/analytics/analytics';
 import { safeRedirect } from '~/modules/auth/auth-redirect';
-import { useErrorMessage } from '~/modules/graphql/use-error-message';
+import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 import { useOnboarding } from '~/modules/onboarding/composables/use-onboarding';
 import { ONBOARDING_STEPS } from '~/modules/onboarding/onboarding-steps';
 

@@ -1,7 +1,7 @@
 import { defineEventHandler } from 'h3';
 import { AdminSessionSignOutDocument } from '~/graphql';
-import { clearAdminRefreshCookie, readAdminRefreshToken } from '~/modules/admin/server/admin-session-api';
-import { callApi } from '~/modules/session/server/session-api';
+import { clearAdminRefreshCookie, readAdminRefreshToken } from '~/modules/admin/session/server/admin-session-api';
+import { callApi } from '~/core/session/server/session-api';
 
 /**
  * POST /api/admin-session/sign-out — ends this admin session. The browser

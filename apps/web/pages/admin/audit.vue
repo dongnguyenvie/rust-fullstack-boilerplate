@@ -2,10 +2,11 @@
 import type { ColDef, RowClickedEvent } from 'ag-grid-community';
 import { ScrollText } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
-import { AUDIT_ACTIONS, useAuditActionLabel } from '~/modules/admin/admin-audit';
-import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
-import { useAdminFormat } from '~/modules/admin/admin-format';
-import { useAuditLog, type AuditLogRow } from '~/modules/admin/composables/use-audit-log';
+import { AUDIT_ACTIONS } from '~/modules/admin-audit/admin-audit-actions';
+import { useAuditActionLabel } from '~/modules/admin-audit/composables/use-audit-action-label';
+import { useAdminErrorMessage } from '~/modules/admin/composables/use-admin-error-message';
+import { useAdminFormat } from '~/modules/admin/composables/use-admin-format';
+import { useAuditLog, type AuditLogRow } from '~/modules/admin-audit/composables/use-audit-log';
 
 /** Audit log (admin.md Audit log, `audit:read`): filter by actor, target, action and date range; a row opens its before / after. */
 definePageMeta({ layout: 'admin' });
@@ -108,7 +109,7 @@ function open(event: RowClickedEvent<AuditLogRow>) {
       <Button type="button" variant="ghost" @click="clear">{{ $t('admin.audit.clear') }}</Button>
     </form>
 
-    <SharedAdminDataGrid
+    <AdminDataGrid
       :loading="loading"
       :busy="busy"
       :error="errorMessage(failure)"
@@ -129,7 +130,7 @@ function open(event: RowClickedEvent<AuditLogRow>) {
           @update:page="goTo"
         />
       </template>
-    </SharedAdminDataGrid>
+    </AdminDataGrid>
 
     <Sheet v-model:open="sheetOpen">
       <SheetContent class="w-full overflow-y-auto sm:max-w-2xl">

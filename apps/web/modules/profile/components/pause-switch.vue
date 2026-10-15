@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useErrorMessage } from '~/modules/graphql/use-error-message';
+import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 import type { useProfilePause } from '../composables/use-profile-pause';
 
 /** PRO-60..63: pause with what it means, so nobody pauses by surprise. */

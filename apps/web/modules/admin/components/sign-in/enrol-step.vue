@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import QRCode from 'qrcode';
-import { reportError } from '~/modules/analytics/report-error';
+import { reportError } from '~/core/analytics/report-error';
 import type { AdminTotpSetup } from '../../session/admin-session-types';
 
 /** First sign-in: scan the otpauth URI (or type the secret), then confirm one code (ACC-82). */

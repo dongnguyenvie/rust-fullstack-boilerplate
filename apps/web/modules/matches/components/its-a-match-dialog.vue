@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useItsAMatch } from '../composables/use-its-a-match';
 import { Star } from 'lucide-vue-next';
 import { useMutation, useQuery } from 'villus';
 import { ROUTES } from '~/config/routes';

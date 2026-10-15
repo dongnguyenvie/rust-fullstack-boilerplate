@@ -12,8 +12,8 @@ import {
   type PlaceFieldsFragment,
   type SearchPlacesQuery,
 } from '~/graphql';
-import { operationFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
-import { useErrorMessage } from '~/modules/graphql/use-error-message';
+import { operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
+import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 
 /**
  * DIS-117: the location chip on Discover ("My location" or the passport city) and

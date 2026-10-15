@@ -1,7 +1,7 @@
 import { useEventListener } from '@vueuse/core';
 import { useQuery } from 'villus';
 import { MyBalancesDocument, MySubscriptionDocument, type MyBalancesQuery, type MySubscriptionQuery } from '~/graphql';
-import { operationFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
+import { operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
 
 /**
  * The member's plan (SUB-4). Bought in the app, so the web only reads it and

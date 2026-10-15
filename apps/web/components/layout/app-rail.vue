@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useChatInbox } from '~/modules/chat/composables/use-chat-inbox';
 import { APP_NAV, DISCOVER_NAV, ROUTES } from '~/config/routes';
 import { APP_NAV_ICONS, DISCOVER_NAV_ICONS } from '~/config/nav-icons';
 

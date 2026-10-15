@@ -2,8 +2,9 @@
 import { calendarDateRange } from '@repo/core';
 import { Download } from 'lucide-vue-next';
 import { DevicePlatform } from '~/graphql';
-import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
-import { RANGE_PRESETS, useAdminMetrics, type RangePreset } from '~/modules/admin-metrics/composables/use-admin-metrics';
+import { useAdminErrorMessage } from '~/modules/admin/composables/use-admin-error-message';
+import { useAdminMetrics } from '~/modules/admin-metrics/composables/use-admin-metrics';
+import { RANGE_PRESETS, type RangePreset } from '~/modules/admin-metrics/metrics-range';
 import { downloadCsv, metricsCsv } from '~/modules/admin-metrics/metrics-format';
 
 /** Metrics dashboard (ADM-40..48, `metrics:read`): KPI tiles with change vs previous period, a chart per metric, CSV. */

@@ -20,12 +20,13 @@ import {
   type SetVideoCallsMutation,
   type StartCallMutation,
 } from '~/graphql';
-import { reportError } from '~/modules/analytics/report-error';
-import { useApiConfig } from '~/modules/graphql/composables/use-api-config';
-import { apiFailure, operationFailure, WebErrorCode, type ApiFailure } from '~/modules/graphql/graphql-errors';
-import { deviceHeaders } from '~/modules/session/device';
-import { useSessionStore } from '~/modules/session/session-store';
-import { CALL_NOTICE_MS, type CallItem, type CallJoin, type CallNotice, type CallSession } from '../call-types';
+import { reportError } from '~/core/analytics/report-error';
+import { useApiConfig } from '~/core/graphql/composables/use-api-config';
+import { apiFailure, operationFailure, WebErrorCode, type ApiFailure } from '~/core/graphql/graphql-errors';
+import { deviceHeaders } from '~/core/session/device';
+import { useSessionStore } from '~/core/session/session-store';
+import { CALL_NOTICE_MS, type CallItem, type CallJoin, type CallNotice, type CallSession } from '../calls-types';
+import { useChatInbox } from '~/modules/chat/composables/use-chat-inbox';
 
 type CallEvent = CallChangedSubscription['callChanged'];
 

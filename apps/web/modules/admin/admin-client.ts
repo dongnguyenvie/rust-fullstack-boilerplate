@@ -2,7 +2,7 @@ import type { TypedDocumentNode } from '@graphql-typed-document-node/core';
 import { print } from 'graphql';
 import { ErrorCode } from '@repo/core';
 import { ROUTES } from '~/config/routes';
-import { resolveApiUrls } from '~/modules/graphql/api-url';
+import { resolveApiUrls } from '~/core/graphql/api-url';
 import {
   apiFailure,
   failureFromError,
@@ -11,7 +11,7 @@ import {
   WebErrorCode,
   type ActionResult,
   type GraphQLErrorLike,
-} from '~/modules/graphql/graphql-errors';
+} from '~/core/graphql/graphql-errors';
 import { getAdminAccessToken, refreshAdminSession } from './session/admin-session';
 import { useAdminSessionStore } from './session/admin-session-store';
 

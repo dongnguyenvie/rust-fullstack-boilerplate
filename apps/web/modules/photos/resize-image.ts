@@ -1,5 +1,5 @@
 import { PHOTO_LIMITS } from '@repo/core';
-import { WebErrorCode } from '~/modules/graphql/graphql-errors';
+import { WebErrorCode } from '~/core/graphql/graphql-errors';
 import { PHOTO_JPEG_QUALITY, PHOTO_MAX_SIDE_PX, PHOTO_UPLOAD_TYPE } from './photo-limits';
 
 export interface ResizedImage {

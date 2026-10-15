@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { AdminResolveReportDocument, DismissReason, ReportDecision } from '~/graphql';
 import { adminRequest } from '~/modules/admin/admin-client';
-import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
+import { useAdminErrorMessage } from '~/modules/admin/composables/use-admin-error-message';
 import { SANCTION_RULES } from '~/modules/admin/admin-moderation';
-import type { ApiFailure } from '~/modules/graphql/graphql-errors';
+import type { ApiFailure } from '~/core/graphql/graphql-errors';
 
 /**
  * Dismiss a report (MOD-15, MOD-31): `no_action` or `not_a_violation` (which

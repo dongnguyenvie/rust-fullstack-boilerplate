@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { DataExportStatus } from '~/graphql';
-import { useErrorMessage } from '~/modules/graphql/use-error-message';
-import { useDataExport } from '~/modules/settings/composables/use-data-export';
+import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
+import { useDataExport } from '../composables/use-data-export';
 
 /** ACC-145: "Download my data" with the status of the latest export. */
 const settingsError = useErrorMessage('settings');

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useChatInbox } from '../composables/use-chat-inbox';
 import { MessageCircle } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
 

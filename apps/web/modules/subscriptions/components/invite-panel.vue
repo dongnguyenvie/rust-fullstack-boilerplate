@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useClipboard } from '@vueuse/core';
-import { useErrorMessage } from '~/modules/graphql/use-error-message';
+import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 import { useInvite } from '../composables/use-invite';
 
 /** Invite a friend (SUB-36): the member's link with Copy, reward progress and entering a friend's code. */

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useSafety } from '~/modules/safety/composables/use-safety';
 import { ArrowLeft, BookOpen, LifeBuoy, ShieldCheck } from 'lucide-vue-next';
 import { useQuery } from 'villus';
 import { ROUTES } from '~/config/routes';

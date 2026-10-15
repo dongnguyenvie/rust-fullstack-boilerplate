@@ -2,7 +2,7 @@
 import { ErrorCode } from '@repo/core';
 import { useMutation } from 'villus';
 import { RequestPhoneOtpDocument } from '~/graphql';
-import { apiFailure, operationFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
+import { apiFailure, operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
 import type { PhoneChallenge } from '../auth-types';
 import { useAuthFailureMessage } from '../composables/use-auth-failure-message';
 

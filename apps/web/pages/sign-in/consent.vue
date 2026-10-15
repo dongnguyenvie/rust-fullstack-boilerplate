@@ -1,13 +1,14 @@
 <script setup lang="ts">
+import { useSession } from '~/core/session/composables/use-session';
 import { useMutation } from 'villus';
 import { ROUTES } from '~/config/routes';
 import { AcceptConsentDocument } from '~/graphql';
 import { nextMemberRoute, safeRedirect } from '~/modules/auth/auth-redirect';
 import { useAuthFailureMessage } from '~/modules/auth/composables/use-auth-failure-message';
-import { reportError } from '~/modules/analytics/report-error';
-import { useCurrentConsent } from '~/modules/auth/consent';
-import { apiFailure, isApiFailure, operationFailure, WebErrorCode, type ApiFailure } from '~/modules/graphql/graphql-errors';
-import { useSessionStore } from '~/modules/session/session-store';
+import { reportError } from '~/core/analytics/report-error';
+import { useCurrentConsent } from '~/modules/auth/composables/use-current-consent';
+import { apiFailure, isApiFailure, operationFailure, WebErrorCode, type ApiFailure } from '~/core/graphql/graphql-errors';
+import { useSessionStore } from '~/core/session/session-store';
 
 /** ACC-27: an existing member accepts new Terms / Privacy versions before anything else. */
 definePageMeta({ layout: 'auth' });

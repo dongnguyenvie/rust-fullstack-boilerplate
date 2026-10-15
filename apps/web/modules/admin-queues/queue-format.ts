@@ -1,11 +1,5 @@
 import { ReportStatus } from '~/graphql';
-import type { QueueCounts } from './composables/use-report-queue';
-
-/** "3 hours ago" for queue ages, in the admin's UI language. `—` for a missing value. */
-export function useQueueAge() {
-  const fmt = useFormat();
-  return (value: string | null | undefined) => fmt.relative(value) || '—';
-}
+import type { QueueCounts } from './queue-api';
 
 /** Open reports are `OPEN` plus `IN_REVIEW`, the queue's default view. */
 export function openReportCount(counts: QueueCounts | null): number {

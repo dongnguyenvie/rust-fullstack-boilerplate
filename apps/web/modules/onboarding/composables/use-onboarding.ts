@@ -11,8 +11,8 @@ import {
   type UpdateLocationInput,
   type UpdateOnboardingInput,
 } from '~/graphql';
-import { apiFailure, operationFailure, WebErrorCode, type ApiFailure } from '~/modules/graphql/graphql-errors';
-import { useSessionStore } from '~/modules/session/session-store';
+import { apiFailure, operationFailure, WebErrorCode, type ApiFailure } from '~/core/graphql/graphql-errors';
+import { useSessionStore } from '~/core/session/session-store';
 import { ONBOARDING_STEPS, type OnboardingStepKey } from '../onboarding-steps';
 
 function failureOf(error: CombinedError | null): ApiFailure {

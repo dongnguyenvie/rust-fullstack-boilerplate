@@ -2,12 +2,12 @@
 import { ArrowLeft, ImageOff } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
 import { ModerationActionType, PhotoModerationStatus } from '~/graphql';
-import { useAuditActionLabel } from '~/modules/admin/admin-audit';
-import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
-import { useAdminFormat } from '~/modules/admin/admin-format';
+import { useAuditActionLabel } from '~/modules/admin-audit/composables/use-audit-action-label';
+import { useAdminErrorMessage } from '~/modules/admin/composables/use-admin-error-message';
+import { useAdminFormat } from '~/modules/admin/composables/use-admin-format';
 import { ACTION_PERMISSION, availableActions } from '~/modules/admin/admin-moderation';
-import { useAdminPermissions } from '~/modules/admin/admin-permissions';
-import { useAdminUser } from '~/modules/admin/composables/use-admin-user';
+import { useAdminPermissions } from '~/modules/admin/composables/use-admin-permissions';
+import { useAdminUser } from '~/modules/admin-users/composables/use-admin-user';
 
 /** User detail (admin.md Screens, ADM-17, ADM-19): account, photos, reports, moderation history, sessions; sanction actions. */
 definePageMeta({ layout: 'admin' });
@@ -69,7 +69,7 @@ function reasonLabels(reasons: string[]) {
             {{ user.profile.firstName ?? $t('admin.detail.noName') }}<span v-if="user.profile.age" class="font-normal text-muted-foreground">, {{ user.profile.age }}</span>
           </h1>
           <div class="flex flex-wrap items-center gap-2">
-            <AdminMemberStatusBadge :status="user.account.status" />
+            <AdminUsersMemberStatusBadge :status="user.account.status" />
             <Badge v-if="user.onBanList" variant="soft" tone="danger">{{ $t('admin.detail.onBanList') }}</Badge>
             <Badge v-for="flag in openFlags" :key="flag.id" variant="soft" tone="warning">
               {{ $t('admin.detail.flag', { type: $t(`admin.queues.flagTypes.${flag.type}`), priority: flag.priority }) }}

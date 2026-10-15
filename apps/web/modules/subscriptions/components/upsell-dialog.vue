@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { AnalyticsEvent, track } from '~/modules/analytics/analytics';
+import { AnalyticsEvent, track } from '~/core/analytics/analytics';
 import type { UpsellEntry } from '../subscriptions-types';
 
 /**

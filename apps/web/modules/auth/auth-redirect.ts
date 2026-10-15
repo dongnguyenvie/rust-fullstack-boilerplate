@@ -1,5 +1,5 @@
 import { APP_ROUTES_PREFIX, ROUTES } from '~/config/routes';
-import type { ClientSession } from '~/modules/session/session-types';
+import type { ClientSession } from '~/core/session/session-types';
 
 /** Member status of an account that has not finished onboarding (API `MemberStatus`). */
 export const ONBOARDING_STATUS = 'ONBOARDING';

@@ -1,6 +1,6 @@
 import { defineEventHandler } from 'h3';
 import { SessionSignOutDocument } from '~/graphql';
-import { callApi, clearRefreshCookie, readRefreshToken } from '~/modules/session/server/session-api';
+import { callApi, clearRefreshCookie, readRefreshToken } from '~/core/session/server/session-api';
 
 /**
  * POST /api/session/sign-out — ends this browser's session only (WEB-13,

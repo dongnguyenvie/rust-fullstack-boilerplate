@@ -2,10 +2,11 @@
 import { Check, Images, X } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
 import { ModerationDecision, PhotoReviewKind, ModerationPriority } from '~/graphql';
-import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
+import { useAdminErrorMessage } from '~/modules/admin/composables/use-admin-error-message';
 import { useAdminSessionStore } from '~/modules/admin/session/admin-session-store';
 import { usePhotoQueue, type PhotoQueueRow } from '~/modules/admin-queues/composables/use-photo-queue';
-import { percent, useQueueAge } from '~/modules/admin-queues/queue-format';
+import { percent } from '~/modules/admin-queues/queue-format';
+import { useQueueAge } from '~/modules/admin-queues/composables/use-queue-age';
 
 /**
  * Photo review queue (admin.md Screens, MOD-14, ADM-29): a grid with the

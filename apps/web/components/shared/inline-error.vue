@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { RotateCw } from 'lucide-vue-next';
-import type { ApiFailure } from '~/modules/graphql/graphql-errors';
-import { useErrorMessage } from '~/modules/graphql/use-error-message';
+import type { ApiFailure } from '~/core/graphql/graphql-errors';
+import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 
 // ENG-100: a failed page or refetch under rows that stay on screen; the full
 // `SharedLoadError` is for an empty list.

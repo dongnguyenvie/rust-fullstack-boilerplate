@@ -9,14 +9,14 @@ import {
   SubmitSupportRequestDocument,
   SupportCategory,
 } from '~/graphql';
-import { AnalyticsEvent, track } from '~/modules/analytics/analytics';
-import { apiFailure, WebErrorCode, type ApiFailure } from '~/modules/graphql/graphql-errors';
-import { useErrorMessage } from '~/modules/graphql/use-error-message';
+import { AnalyticsEvent, track } from '~/core/analytics/analytics';
+import { apiFailure, WebErrorCode, type ApiFailure } from '~/core/graphql/graphql-errors';
+import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 import { PublicApiError, publicQuery } from '~/modules/marketing/public-api';
 import { putWithProgress } from '~/modules/photos/put-with-progress';
-import { deviceHeaders } from '~/modules/session/device';
-import { getAccessToken } from '~/modules/session/session';
-import { useSessionStore } from '~/modules/session/session-store';
+import { deviceHeaders } from '~/core/session/device';
+import { getAccessToken } from '~/core/session/session';
+import { useSessionStore } from '~/core/session/session-store';
 
 // APP-20b: what the API takes for SUPPORT_SCREENSHOT (HEIC is left out: browsers cannot preview it).
 const SCREENSHOT_TYPES = ['image/jpeg', 'image/png', 'image/webp'];

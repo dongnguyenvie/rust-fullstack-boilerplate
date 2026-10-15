@@ -4,11 +4,11 @@ import { useDebounceFn } from '@vueuse/core';
 import { Users } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
 import { MemberStatus, SubscriptionTier } from '~/graphql';
-import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
-import { useAdminFormat } from '~/modules/admin/admin-format';
-import { MEMBER_STATUS_BADGE, MEMBER_STATUSES } from '~/modules/admin/admin-status';
-import { useAdminUsers, type AdminUserRow } from '~/modules/admin/composables/use-admin-users';
-import { badgeCell, badgeListCell } from '~/utils/ag-grid';
+import { useAdminErrorMessage } from '~/modules/admin/composables/use-admin-error-message';
+import { useAdminFormat } from '~/modules/admin/composables/use-admin-format';
+import { MEMBER_STATUS_BADGE, MEMBER_STATUSES } from '~/modules/admin-users/admin-users-status';
+import { useAdminUsers, type AdminUserRow } from '~/modules/admin-users/composables/use-admin-users';
+import { badgeCell, badgeListCell } from '~/modules/admin/ag-grid';
 import { parseEnum } from '~/utils/parse-enum';
 
 /** Member search (ADM-8..10): id, email, first name, Google/Apple subject or report id; status, tier and flag filters. */
@@ -110,7 +110,7 @@ function open(event: RowClickedEvent<AdminUserRow>) {
       </label>
     </div>
 
-    <SharedAdminDataGrid
+    <AdminDataGrid
       :loading="loading"
       :busy="busy"
       :error="errorMessage(failure)"
@@ -131,6 +131,6 @@ function open(event: RowClickedEvent<AdminUserRow>) {
           @update:page="goTo"
         />
       </template>
-    </SharedAdminDataGrid>
+    </AdminDataGrid>
   </section>
 </template>

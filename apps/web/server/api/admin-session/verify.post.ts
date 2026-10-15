@@ -1,9 +1,9 @@
 import { defineEventHandler, getQuery, readBody } from 'h3';
 import { AdminSessionConfirmDocument, AdminSessionVerifyDocument } from '~/graphql';
-import { WebErrorCode } from '~/modules/graphql/graphql-errors';
-import { issueAdminSession } from '~/modules/admin/server/admin-session-api';
+import { WebErrorCode } from '~/core/graphql/graphql-errors';
+import { issueAdminSession } from '~/modules/admin/session/server/admin-session-api';
 import type { AdminChallengeBody } from '~/modules/admin/session/admin-session-types';
-import { callApi, routeError } from '~/modules/session/server/session-api';
+import { callApi, routeError } from '~/core/session/server/session-api';
 
 /**
  * POST /api/admin-session/verify?step=verify|confirm — the TOTP step (an enrolled admin

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useSafety } from '../composables/use-safety';
 import { Ban, EllipsisVertical, Flag } from 'lucide-vue-next';
 import type { SafetyTarget } from '../safety-types';
 

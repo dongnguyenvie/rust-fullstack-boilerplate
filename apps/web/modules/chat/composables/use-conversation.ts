@@ -18,8 +18,8 @@ import {
   type MessagesQuery,
   type TypingChangedSubscription,
 } from '~/graphql';
-import { reportError } from '~/modules/analytics/report-error';
-import { apiFailure, operationFailure, WebErrorCode, type ApiFailure } from '~/modules/graphql/graphql-errors';
+import { reportError } from '~/core/analytics/report-error';
+import { apiFailure, operationFailure, WebErrorCode, type ApiFailure } from '~/core/graphql/graphql-errors';
 import { putWithProgress } from '~/modules/photos/put-with-progress';
 import {
   CHAT_PHOTO_TYPE,
@@ -37,6 +37,9 @@ import {
   type VoiceNote,
 } from '../chat-types';
 import { ChatPhotoError, resizeChatPhoto } from '../resize-chat-photo';
+import { useChatInbox } from './use-chat-inbox';
+import { onChatEvent } from '../chat-events';
+import { useItsAMatch } from '~/modules/matches/composables/use-its-a-match';
 
 /** One of my messages that the server has not confirmed yet (CHA-9). */
 interface LocalMessage {

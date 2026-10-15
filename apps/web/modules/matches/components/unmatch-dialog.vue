@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import { useItsAMatch } from '../composables/use-its-a-match';
 import { ErrorCode } from '@repo/core';
 import { useMutation } from 'villus';
 import { UnmatchDocument } from '~/graphql';
-import { operationFailure } from '~/modules/graphql/graphql-errors';
-import { useErrorMessage } from '~/modules/graphql/use-error-message';
+import { operationFailure } from '~/core/graphql/graphql-errors';
+import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 
 /**
  * Unmatch after a confirm (MAT-30..32). Silent for the other member; cannot

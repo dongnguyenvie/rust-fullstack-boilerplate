@@ -1,6 +1,6 @@
 import { APP_ROUTES_PREFIX, ONBOARDING_ROUTES_PREFIX, ROUTES } from '~/config/routes';
 import { nextMemberRoute, ONBOARDING_STATUS, safeRedirect } from '~/modules/auth/auth-redirect';
-import { useSessionStore } from '~/modules/session/session-store';
+import { useSessionStore } from '~/core/session/session-store';
 
 /**
  * Member routing (WEB-14, ACC-123). The graphql plugin has already restored

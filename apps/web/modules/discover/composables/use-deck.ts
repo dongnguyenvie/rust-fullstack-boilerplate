@@ -12,8 +12,9 @@ import {
   type ExploreDeckFieldsFragment,
   type SwipeLimitsFieldsFragment,
 } from '~/graphql';
-import { operationFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
+import { operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
 import type { ProfileCardData } from '~/modules/profile-card/profile-card-types';
+import { useSafety } from '~/modules/safety/composables/use-safety';
 
 /** DIS-12: page size, and how few unswiped cards trigger the next page. */
 const PAGE_SIZE = 10;

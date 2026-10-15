@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { useMutation } from 'villus';
 import { Locale, UpdateLocaleDocument } from '~/graphql';
-import { operationFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
-import { useErrorMessage } from '~/modules/graphql/use-error-message';
+import { operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
+import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 
 /**
  * APP-3 / WEB-12a: the UI switches at once and the choice is kept on the

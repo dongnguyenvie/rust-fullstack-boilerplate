@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { Wrench } from 'lucide-vue-next';
 import { APP_ROUTES_PREFIX, ROUTES } from '~/config/routes';
-import { fetchMaintenance, type MaintenanceState } from '~/modules/marketing/composables/use-maintenance';
+import { fetchMaintenance, type MaintenanceState } from '~/modules/marketing/maintenance-api';
 import { usePublicSeo } from '~/modules/marketing/composables/use-public-seo';
-import { useSessionStore } from '~/modules/session/session-store';
+import { useSessionStore } from '~/core/session/session-store';
 
 definePageMeta({ layout: 'default' });
 

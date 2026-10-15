@@ -1,5 +1,5 @@
-import { identifyMember, initAnalytics, resetMember, trackPageView } from '~/modules/analytics/analytics';
-import { useSessionStore } from '~/modules/session/session-store';
+import { identifyMember, initAnalytics, resetMember, trackPageView } from '~/core/analytics/analytics';
+import { useSessionStore } from '~/core/session/session-store';
 
 /**
  * Client-only PostHog (ENG-9, ENG-10): autocapture off, page views on route

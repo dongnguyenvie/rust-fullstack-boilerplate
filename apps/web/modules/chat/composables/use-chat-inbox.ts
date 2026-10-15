@@ -5,27 +5,9 @@ import {
   type ConversationsQuery,
   type UnreadSummaryQuery,
 } from '~/graphql';
-import { operationFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
+import { operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
 import { CONVERSATIONS_PAGE, countLabel, type ChatConversationItem, type ChatMessageItem } from '../chat-types';
-
-type ChatEvent =
-  | { type: 'message'; message: ChatMessageItem }
-  | { type: 'unsent'; message: ChatMessageItem }
-  | { type: 'videoCalls'; conversationId: string; videoCalls: ChatConversationItem['videoCalls'] }
-  | { type: 'resync' };
-
-/** The open conversation screens, told about every live message and every reconnect. */
-const listeners = new Set<(event: ChatEvent) => void>();
-
-/** Subscribes a conversation screen to chat events; returns the unsubscribe. */
-export function onChatEvent(listener: (event: ChatEvent) => void): () => void {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
-
-export function emitChatEvent(event: ChatEvent) {
-  for (const listener of listeners) listener(event);
-}
+import { emitChatEvent } from '../chat-events';
 
 /**
  * The member's conversation list (CHA-21..23) and unread badge (CHA-20),

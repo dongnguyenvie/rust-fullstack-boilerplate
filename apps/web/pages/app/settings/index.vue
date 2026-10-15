@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { AuthProvider } from '~/graphql';
+import { useSession } from '~/core/session/composables/use-session';
 import { ArrowLeft } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
 import { useDiscoverySettings } from '~/modules/profile/composables/use-discovery-settings';

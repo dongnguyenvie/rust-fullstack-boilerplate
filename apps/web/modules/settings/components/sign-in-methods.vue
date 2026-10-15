@@ -3,8 +3,8 @@ import { Apple, Mail, Phone } from 'lucide-vue-next';
 import { useMutation } from 'villus';
 import { AuthProvider, FacebookTokenKind, LinkAppleIdentityDocument, LinkFacebookIdentityDocument, LinkGoogleIdentityDocument } from '~/graphql';
 import { useSocialProviders } from '~/modules/auth/composables/use-social-providers';
-import { operationFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
-import { useErrorMessage } from '~/modules/graphql/use-error-message';
+import { operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
+import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 import type { AccountSettingsState } from '../composables/use-account-settings';
 
 /**

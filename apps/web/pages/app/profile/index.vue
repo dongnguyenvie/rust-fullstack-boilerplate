@@ -2,7 +2,7 @@
 import { PHOTO_LIMITS } from '@repo/core';
 import { Eye, Settings } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
-import { useErrorMessage } from '~/modules/graphql/use-error-message';
+import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 import { useMyPhotos } from '~/modules/photos/composables/use-my-photos';
 import { useProfileEditor } from '~/modules/profile/composables/use-profile-editor';
 

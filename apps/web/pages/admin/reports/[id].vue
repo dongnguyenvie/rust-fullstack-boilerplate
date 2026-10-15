@@ -3,15 +3,15 @@ import { PermissionKey } from '@repo/core';
 import { ArrowLeft, ChevronDown, ChevronRight } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
 import { MemberStatus, ModerationActionType, QueueItemType, ReportReason, ReportStatus, ModerationPriority } from '~/graphql';
-import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
-import { useAdminFormat } from '~/modules/admin/admin-format';
+import { useAdminErrorMessage } from '~/modules/admin/composables/use-admin-error-message';
+import { useAdminFormat } from '~/modules/admin/composables/use-admin-format';
 import { ACTION_PERMISSION, REPORT_REASON_SANCTION, availableActions } from '~/modules/admin/admin-moderation';
-import { useAdminPermissions } from '~/modules/admin/admin-permissions';
+import { useAdminPermissions } from '~/modules/admin/composables/use-admin-permissions';
 import { useAdminSessionStore } from '~/modules/admin/session/admin-session-store';
 import { useAdminReport } from '~/modules/admin-queues/composables/use-admin-report';
 import { useQueueClaim } from '~/modules/admin-queues/composables/use-queue-claim';
-import { nextOpenReportId } from '~/modules/admin-queues/composables/use-report-queue';
-import { useQueueAge } from '~/modules/admin-queues/queue-format';
+import { nextOpenReportId } from '~/modules/admin-queues/queue-api';
+import { useQueueAge } from '~/modules/admin-queues/composables/use-queue-age';
 import { parseEnum } from '~/utils/parse-enum';
 
 /**

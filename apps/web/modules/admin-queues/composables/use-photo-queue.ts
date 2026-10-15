@@ -1,7 +1,7 @@
 import { AdminPhotoQueueDocument, AdminReviewPhotoDocument, ModerationDecision, type AdminPhotoQueueQuery } from '~/graphql';
 import { adminRequest } from '~/modules/admin/admin-client';
 import { useCursorPages } from '~/modules/admin/composables/use-cursor-pages';
-import type { ApiFailure } from '~/modules/graphql/graphql-errors';
+import type { ApiFailure } from '~/core/graphql/graphql-errors';
 
 export type PhotoQueueRow = AdminPhotoQueueQuery['adminPhotoQueue']['data'][number];
 

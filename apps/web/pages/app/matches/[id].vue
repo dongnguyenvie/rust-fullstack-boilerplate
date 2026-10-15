@@ -1,13 +1,14 @@
 <script setup lang="ts">
+import { useItsAMatch } from '~/modules/matches/composables/use-its-a-match';
 import { ErrorCode } from '@repo/core';
 import { useNow } from '@vueuse/core';
 import { ArrowLeft, HeartOff, Hourglass, MessageCircle } from 'lucide-vue-next';
 import { useMutation, useQuery } from 'villus';
 import { ROUTES } from '~/config/routes';
 import { ExtendMatchDocument, MarkMatchSeenDocument, MatchDocument, ReportContext } from '~/graphql';
-import { AnalyticsEvent, track } from '~/modules/analytics/analytics';
-import { operationFailure, WebErrorCode } from '~/modules/graphql/graphql-errors';
-import { useErrorMessage } from '~/modules/graphql/use-error-message';
+import { AnalyticsEvent, track } from '~/core/analytics/analytics';
+import { operationFailure, WebErrorCode } from '~/core/graphql/graphql-errors';
+import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 import { matchExpiry, timeLeftParts, toCard } from '~/modules/matches/matches-types';
 
 definePageMeta({ layout: 'app' });

@@ -4,7 +4,7 @@
  * (generated code and locales aside):
  *
  * 1. No error code is written as a string. A quoted value that is a key of `ErrorCode`
- *    (`packages/core`), `WebErrorCode` or `HttpErrorCode` (`modules/graphql/graphql-errors.ts`)
+ *    (`packages/core`), `WebErrorCode` or `HttpErrorCode` (`core/graphql/graphql-errors.ts`)
  *    is reported anywhere outside those definitions: compare and build with `ErrorCode.X`.
  * 2. No silently swallowed error. A `catch` block either uses the error it binds, rethrows,
  *    calls `reportError` / `ignoreError`, or says in a `//` comment why the failure is expected.
@@ -21,7 +21,7 @@ const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const WEB = join(REPO_ROOT, 'apps/web');
 const SKIP_DIRS = new Set(['node_modules', '.nuxt', '.output', '.data', '.nitro', '.cache', 'dist', 'public', 'i18n', '__generated__']);
 const SOURCE = /\.(ts|vue)$/;
-const WEB_CODES_FILE = 'modules/graphql/graphql-errors.ts';
+const WEB_CODES_FILE = 'core/graphql/graphql-errors.ts';
 
 function* walk(dir) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {

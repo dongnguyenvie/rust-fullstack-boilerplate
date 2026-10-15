@@ -3,10 +3,11 @@ import type { ColDef, RowClickedEvent } from 'ag-grid-community';
 import { Flag } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
 import { ReportReason, ReportStatus, ModerationPriority } from '~/graphql';
-import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
+import { useAdminErrorMessage } from '~/modules/admin/composables/use-admin-error-message';
 import { useReportQueue, type ReportQueueRow } from '~/modules/admin-queues/composables/use-report-queue';
-import { openReportCount, statusCount, useQueueAge } from '~/modules/admin-queues/queue-format';
-import { badgeCell, badgeListCell } from '~/utils/ag-grid';
+import { openReportCount, statusCount } from '~/modules/admin-queues/queue-format';
+import { useQueueAge } from '~/modules/admin-queues/composables/use-queue-age';
+import { badgeCell, badgeListCell } from '~/modules/admin/ag-grid';
 import { parseEnum } from '~/utils/parse-enum';
 
 /**
@@ -137,7 +138,7 @@ function open(event: RowClickedEvent<ReportQueueRow>) {
       </span>
     </div>
 
-    <SharedAdminDataGrid
+    <AdminDataGrid
       :loading="loading"
       :busy="busy"
       :error="errorMessage(failure)"
@@ -158,6 +159,6 @@ function open(event: RowClickedEvent<ReportQueueRow>) {
           @update:page="goTo"
         />
       </template>
-    </SharedAdminDataGrid>
+    </AdminDataGrid>
   </section>
 </template>

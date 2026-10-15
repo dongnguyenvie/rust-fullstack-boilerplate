@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { useCalls } from '~/modules/calls/composables/use-calls';
+import { useConversation } from '../composables/use-conversation';
 import { useDocumentVisibility, useIntersectionObserver, useNow, useWindowFocus } from '@vueuse/core';
 import { ArrowLeft, Video, X } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
 import { MessageKind, MessageStatus, ReportContext } from '~/graphql';
-import { useErrorMessage } from '~/modules/graphql/use-error-message';
+import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 import { mainPhoto, type ChatBubble } from '../chat-types';
 
 /**

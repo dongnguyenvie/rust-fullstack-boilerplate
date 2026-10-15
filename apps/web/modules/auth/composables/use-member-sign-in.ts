@@ -1,15 +1,16 @@
 import { ErrorCode } from '@repo/core';
 import type { CombinedError } from 'villus';
 import { ROUTES } from '~/config/routes';
-import { AnalyticsEvent, track } from '~/modules/analytics/analytics';
-import { fetchFailure, operationFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
-import { useSessionStore } from '~/modules/session/session-store';
-import type { SignInMethod } from '~/modules/session/session-types';
+import { AnalyticsEvent, track } from '~/core/analytics/analytics';
+import { fetchFailure, operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
+import { useSessionStore } from '~/core/session/session-store';
+import type { SignInMethod } from '~/core/session/session-types';
 import { nextMemberRoute, safeRedirect } from '../auth-redirect';
-import { useCurrentConsent } from '../consent';
+import { useCurrentConsent } from './use-current-consent';
 import { usePendingAppeal } from './use-pending-appeal';
 import { usePendingRestore } from './use-pending-restore';
 import { AppealStatus } from '~/graphql';
+import { useSession } from '~/core/session/composables/use-session';
 
 /**
  * One sign-in, whatever the method: sends the current consent (ACC-120: the

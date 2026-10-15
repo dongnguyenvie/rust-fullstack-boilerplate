@@ -14,19 +14,11 @@ import {
   Locale,
 } from '~/graphql';
 import { adminRequest } from '~/modules/admin/admin-client';
-import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
-import { useAdminFormat } from '~/modules/admin/admin-format';
-import {
-  CAMPAIGN_SEGMENTS,
-  STATUS_VARIANT,
-  campaignToForm,
-  emptyCampaignForm,
-  formToInput,
-  isEditable,
-  type AdminCampaignRow,
-  type CampaignForm,
-} from '~/modules/admin-campaigns/composables/use-admin-campaigns';
-import type { ApiFailure } from '~/modules/graphql/graphql-errors';
+import { useAdminErrorMessage } from '~/modules/admin/composables/use-admin-error-message';
+import { useAdminFormat } from '~/modules/admin/composables/use-admin-format';
+import { type AdminCampaignRow } from '~/modules/admin-campaigns/composables/use-admin-campaigns';
+import { CAMPAIGN_SEGMENTS, STATUS_VARIANT, campaignToForm, emptyCampaignForm, formToInput, isEditable, type CampaignForm } from '~/modules/admin-campaigns/campaign-form';
+import type { ApiFailure } from '~/core/graphql/graphql-errors';
 
 /**
  * Campaign editor (admin.md ADM-34, notifications.md MKT-7..13). `new` creates a draft.

@@ -3,10 +3,10 @@ import { PermissionKey } from '@repo/core';
 import { ShieldAlert } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
 import { UserFlagType, ModerationPriority } from '~/graphql';
-import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
-import { useAdminPermissions } from '~/modules/admin/admin-permissions';
+import { useAdminErrorMessage } from '~/modules/admin/composables/use-admin-error-message';
+import { useAdminPermissions } from '~/modules/admin/composables/use-admin-permissions';
 import { useFlagQueue, type FlagQueueRow } from '~/modules/admin-queues/composables/use-flag-queue';
-import { useQueueAge } from '~/modules/admin-queues/queue-format';
+import { useQueueAge } from '~/modules/admin-queues/composables/use-queue-age';
 import { parseEnum } from '~/utils/parse-enum';
 
 /**

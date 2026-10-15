@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { hasAnalyticsConsent, setAnalyticsConsent } from '~/modules/analytics/analytics';
+import { hasAnalyticsConsent, setAnalyticsConsent } from '~/core/analytics/analytics';
 
 /** ENG-11: the "Help improve the app" switch; the choice lives in this browser. */
 const granted = ref(false);

@@ -9,8 +9,8 @@ import {
   ReorderPhotosDocument,
   type MyPhotoFragment,
 } from '~/graphql';
-import { reportError } from '~/modules/analytics/report-error';
-import { apiFailure, operationFailure, WebErrorCode, type ApiFailure } from '~/modules/graphql/graphql-errors';
+import { reportError } from '~/core/analytics/report-error';
+import { apiFailure, operationFailure, WebErrorCode, type ApiFailure } from '~/core/graphql/graphql-errors';
 import { PHOTO_UPLOAD_TYPE } from '../photo-limits';
 import { putWithProgress } from '../put-with-progress';
 import { PhotoFileError, resizeImage } from '../resize-image';

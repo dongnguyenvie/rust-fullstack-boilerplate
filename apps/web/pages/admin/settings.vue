@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { AdminUpdateAppConfigInput } from '~/graphql';
-import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
-import { useAdminFormat } from '~/modules/admin/admin-format';
+import { useAdminErrorMessage } from '~/modules/admin/composables/use-admin-error-message';
+import { useAdminFormat } from '~/modules/admin/composables/use-admin-format';
 import { raisesMinimum, SEMVER_PATTERN } from '~/modules/admin-config/app-version';
 import { useAdminAppConfig, type AppConfig } from '~/modules/admin-config/composables/use-admin-app-config';
 

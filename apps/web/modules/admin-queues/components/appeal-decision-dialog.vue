@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { AppealDecision } from '~/graphql';
-import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
+import { useAdminErrorMessage } from '~/modules/admin/composables/use-admin-error-message';
 import { SANCTION_RULES } from '~/modules/admin/admin-moderation';
-import type { ApiFailure } from '~/modules/graphql/graphql-errors';
+import type { ApiFailure } from '~/core/graphql/graphql-errors';
 
 /**
  * Uphold or overturn an appeal (MOD-85, MOD-86) with an internal note of at

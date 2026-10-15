@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useMounted } from '@vueuse/core';
 import { PUBLIC_NAV, ROUTES } from '~/config/routes';
-import { useSessionStore } from '~/modules/session/session-store';
+import { useSessionStore } from '~/core/session/session-store';
 
 const route = useRoute();
 const localePath = useLocalePath();

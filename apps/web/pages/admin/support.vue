@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { LifeBuoy } from 'lucide-vue-next';
 import { SupportCategory, SupportRequestStatus } from '~/graphql';
-import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
-import { useAdminFormat } from '~/modules/admin/admin-format';
-import { useSupportRequests, type SupportRequestRow } from '~/modules/admin-config/composables/use-support-requests';
+import { useAdminErrorMessage } from '~/modules/admin/composables/use-admin-error-message';
+import { useAdminFormat } from '~/modules/admin/composables/use-admin-format';
+import { useSupportRequests, type SupportRequestRow } from '~/modules/admin-support/composables/use-support-requests';
 import { parseEnum } from '~/utils/parse-enum';
 
 /** Support inbox (APP-19, APP-20, ADM-32, `support:read`): safety first, then longest waiting; status and category filters. */
@@ -115,7 +115,7 @@ const preview = (row: SupportRequestRow) => (row.message.length > 120 ? `${row.m
       </div>
     </Card>
 
-    <AdminConfigSupportRequestSheet
+    <AdminSupportRequestSheet
       v-model:open="sheetOpen"
       :request="selected"
       :closing="closing"

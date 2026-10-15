@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useItsAMatch } from '~/modules/matches/composables/use-its-a-match';
 import { isExploreTheme } from '@repo/core';
 import { ArrowLeft } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';

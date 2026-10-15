@@ -2,16 +2,16 @@
 import { PermissionKey } from '@repo/core';
 import { Ban, Plus, Trash2 } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
-import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
-import { useAdminFormat } from '~/modules/admin/admin-format';
+import { useAdminErrorMessage } from '~/modules/admin/composables/use-admin-error-message';
+import { useAdminFormat } from '~/modules/admin/composables/use-admin-format';
 import { SANCTION_REASONS, SANCTION_RULES } from '~/modules/admin/admin-moderation';
-import { useAdminPermissions } from '~/modules/admin/admin-permissions';
+import { useAdminPermissions } from '~/modules/admin/composables/use-admin-permissions';
 import {
   BAN_ENTRY_KINDS,
   emptyBanEntryForm,
   useBanList,
   type BanEntryRow,
-} from '~/modules/admin/composables/use-ban-list';
+} from '~/modules/admin-users/composables/use-ban-list';
 
 /**
  * Ban list (admin.md Screens, moderation.md MOD-21..23, `ban_list:read`): hash prefix, type,

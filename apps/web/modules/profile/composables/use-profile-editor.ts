@@ -7,7 +7,7 @@ import {
   type MyProfileFieldsFragment,
   type ProfileMeFragment,
 } from '~/graphql';
-import { apiFailure, operationFailure, WebErrorCode, type ApiFailure } from '~/modules/graphql/graphql-errors';
+import { apiFailure, operationFailure, WebErrorCode, type ApiFailure } from '~/core/graphql/graphql-errors';
 import {
   charCount,
   isValidFirstName,

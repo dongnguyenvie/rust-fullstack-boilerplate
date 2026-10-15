@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { MESSAGE_LIMITS } from '@repo/core';
 import { Pause, Play } from 'lucide-vue-next';
-import { ignoreError } from '~/modules/analytics/report-error';
+import { ignoreError } from '~/core/analytics/report-error';
 import { SIGNED_URL_FRESH_MS } from '../chat-types';
 import { claimPlayback, releasePlayback } from '../voice-playback';
 

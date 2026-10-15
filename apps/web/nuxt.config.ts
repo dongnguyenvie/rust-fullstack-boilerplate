@@ -46,7 +46,7 @@ export default defineNuxtConfig({
     plugins: [tailwindcss()],
     build: {
       // AG Grid community core minifies to ~670 kB even with only the modules
-      // this app registers (see utils/ag-grid.ts) — isolated in its own chunk
+      // this app registers (see modules/admin/ag-grid.ts) — isolated in its own chunk
       // below, loaded only by admin grid pages and cached independently.
       chunkSizeWarningLimit: 700,
       rollupOptions: {
@@ -185,13 +185,19 @@ export default defineNuxtConfig({
     { path: '~/modules/subscriptions/components', prefix: 'Subscriptions' },
     { path: '~/modules/safety/components', prefix: 'Safety' },
     { path: '~/modules/admin/components', prefix: 'Admin' },
+    { path: '~/modules/admin-users/components', prefix: 'AdminUsers' },
+    { path: '~/modules/admin-accounts/components', prefix: 'AdminAccounts' },
     { path: '~/modules/admin-queues/components', prefix: 'AdminQueues' },
-    { path: '~/modules/admin-config/components', prefix: 'AdminConfig' },
+    { path: '~/modules/admin-legal/components', prefix: 'AdminLegal' },
+    { path: '~/modules/admin-support/components', prefix: 'AdminSupport' },
     { path: '~/modules/admin-metrics/components', prefix: 'AdminMetrics' },
   ],
 
+  // ENG-382: only the app-wide `composables/` and `stores/` (plus Nuxt's own
+  // `utils/`) are auto-imported. A module's composables are imported by path,
+  // so nothing a feature exports leaks into the global namespace.
   imports: {
-    dirs: ['composables', 'modules/*/composables', 'stores/*'],
+    dirs: ['composables', 'stores'],
   },
 
   runtimeConfig: {

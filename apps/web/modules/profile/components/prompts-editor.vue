@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-vue-next';
 import { PROMPT_LIMITS, promptText } from '@repo/core';
-import type { ApiFailure } from '~/modules/graphql/graphql-errors';
+import type { ApiFailure } from '~/core/graphql/graphql-errors';
 import { charCount, type ProfileErrorKey, type PromptAnswer } from '../profile-form';
 
 /**

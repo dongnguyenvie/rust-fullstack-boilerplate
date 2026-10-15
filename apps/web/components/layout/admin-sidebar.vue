@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ADMIN_NAV, ROUTES } from '~/config/routes';
 import { ADMIN_NAV_ICONS } from '~/config/nav-icons';
-import { useAdminPermissions } from '~/modules/admin/admin-permissions';
-import { fetchQueueCounts, type QueueCounts } from '~/modules/admin-queues/composables/use-report-queue';
+import { useAdminPermissions } from '~/modules/admin/composables/use-admin-permissions';
+import { fetchQueueCounts, type QueueCounts } from '~/modules/admin-queues/queue-api';
 import { openReportCount } from '~/modules/admin-queues/queue-format';
 
 defineProps<{

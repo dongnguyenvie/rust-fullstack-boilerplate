@@ -2,7 +2,7 @@
 import { MessageKind } from '~/graphql';
 import { ImageOff } from 'lucide-vue-next';
 import type { AdminReportDetail } from '../composables/use-admin-report';
-import { useAdminFormat } from '~/modules/admin/admin-format';
+import { useAdminFormat } from '~/modules/admin/composables/use-admin-format';
 
 /** Shapes the API stores (safety report-evidence.service); read defensively, they are JSON. */
 interface ProfileSnapshot {

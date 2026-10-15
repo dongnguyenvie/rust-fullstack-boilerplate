@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { ErrorCode } from '@repo/core';
 import { ROUTES } from '~/config/routes';
-import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
+import { useAdminErrorMessage } from '~/modules/admin/composables/use-admin-error-message';
 import {
   adminSignIn,
   adminTotpSetup,
   adminVerifyTotp,
 } from '~/modules/admin/session/admin-session';
 import type { AdminTotpSetup } from '~/modules/admin/session/admin-session-types';
-import { fetchFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
+import { fetchFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
 
 /**
  * Admin sign-in (ACC-81, ACC-82): email + password, then an authenticator or

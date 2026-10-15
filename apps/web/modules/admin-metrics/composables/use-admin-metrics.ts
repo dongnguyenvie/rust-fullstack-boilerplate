@@ -1,8 +1,9 @@
 import { addCalendarDays, calendarDaysBetween, PermissionKey, PRODUCT_TIME_ZONE, todayInTimeZone } from '@repo/core';
 import { AdminMetric, AdminMetricsDocument, type AdminMetricsQuery, type DevicePlatform } from '~/graphql';
 import { adminRequest } from '~/modules/admin/admin-client';
-import { useAdminPermissions } from '~/modules/admin/admin-permissions';
-import type { ApiFailure } from '~/modules/graphql/graphql-errors';
+import { useAdminPermissions } from '~/modules/admin/composables/use-admin-permissions';
+import type { ApiFailure } from '~/core/graphql/graphql-errors';
+import type { RangePreset } from '../metrics-range';
 
 export type AdminMetricsData = AdminMetricsQuery['adminMetrics'];
 export type MetricResult = AdminMetricsData['metrics'][number];
@@ -10,10 +11,6 @@ export type MetricSeries = MetricResult['series'][number];
 
 /** ADM-40: the business days of every metric. */
 export const METRICS_TIME_ZONE = PRODUCT_TIME_ZONE;
-
-/** ADM-47 presets, in days ending yesterday. */
-export const RANGE_PRESETS = [7, 30, 90] as const;
-export type RangePreset = (typeof RANGE_PRESETS)[number] | 'custom';
 
 const MAX_RANGE_DAYS = 366;
 

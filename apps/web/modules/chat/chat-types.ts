@@ -1,6 +1,6 @@
 import { ErrorCode } from '@repo/core';
 import type { ChatConversationFieldsFragment, ChatGifFieldsFragment, ChatMessageFieldsFragment } from '~/graphql';
-import type { ApiFailure } from '~/modules/graphql/graphql-errors';
+import type { ApiFailure } from '~/core/graphql/graphql-errors';
 
 export type ChatConversationItem = ChatConversationFieldsFragment;
 export type ChatMessageItem = ChatMessageFieldsFragment;

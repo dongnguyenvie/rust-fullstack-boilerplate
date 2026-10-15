@@ -1,14 +1,10 @@
 <script setup lang="ts">
 import { Pencil } from 'lucide-vue-next';
 import { LegalDocumentType, Locale } from '~/graphql';
-import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
-import { useAdminFormat } from '~/modules/admin/admin-format';
-import {
-  LEGAL_LOCALES,
-  LEGAL_TYPES,
-  RECONSENT_TYPES,
-  useLegalDocuments,
-} from '~/modules/admin-config/composables/use-legal-documents';
+import { useAdminErrorMessage } from '~/modules/admin/composables/use-admin-error-message';
+import { useAdminFormat } from '~/modules/admin/composables/use-admin-format';
+import { useLegalDocuments } from '~/modules/admin-legal/composables/use-legal-documents';
+import { LEGAL_LOCALES, LEGAL_TYPES, RECONSENT_TYPES } from '~/modules/admin-legal/legal-options';
 
 /**
  * Legal documents (APP-8..11, ADM-31, `app_config:write`): the current
@@ -144,7 +140,7 @@ async function runPublish() {
           <Button v-if="existing" variant="outline" size="sm" @click="startFromCurrent">{{ $t('admin.legal.startFromCurrent') }}</Button>
         </div>
 
-        <AdminConfigMarkdownEditor id="legal-content" v-model="draft.content" />
+        <AdminLegalMarkdownEditor id="legal-content" v-model="draft.content" />
 
         <Alert v-if="triggersReconsent">
           <AlertDescription>{{ $t('admin.legal.reconsentWarning') }}</AlertDescription>

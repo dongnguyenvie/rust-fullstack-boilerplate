@@ -1,11 +1,13 @@
 <script setup lang="ts">
+import { useCalls } from '../composables/use-calls';
+import { useSafety } from '~/modules/safety/composables/use-safety';
 import type { BackgroundProcessorWrapper } from '@livekit/track-processors';
 import { useEventListener, useNow } from '@vueuse/core';
 import type { LocalAudioTrack, LocalTrack, LocalVideoTrack, RemoteTrack, Room } from 'livekit-client';
 import { Flag, Mic, MicOff, PhoneOff, Sparkles, Video, VideoOff } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
 import { CallStatus, ReportContext } from '~/graphql';
-import { reportError } from '~/modules/analytics/report-error';
+import { reportError } from '~/core/analytics/report-error';
 import {
   CALL_DROP_MS,
   CALL_KEEP_ALIVE_MS,
@@ -15,7 +17,7 @@ import {
   formatCallDuration,
   type CallJoin,
   type CallSession,
-} from '../call-types';
+} from '../calls-types';
 
 /**
  * The call screen (CHA-119), full screen over the app: the other member

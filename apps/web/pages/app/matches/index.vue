@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { useChatInbox } from '~/modules/chat/composables/use-chat-inbox';
+import { useMatches } from '~/modules/matches/composables/use-matches';
+import { useLikesYou } from '~/modules/matches/composables/use-likes-you';
 import { Heart, MessageCircle } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
 import { mainPhoto } from '~/modules/matches/matches-types';

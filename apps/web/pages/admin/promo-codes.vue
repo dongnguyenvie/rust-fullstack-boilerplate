@@ -1,12 +1,9 @@
 <script setup lang="ts">
 import { Plus, Ticket } from 'lucide-vue-next';
-import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
-import { useAdminFormat } from '~/modules/admin/admin-format';
-import {
-  emptyPromoCodeForm,
-  PROMO_PLANS,
-  useAdminPromoCodes,
-} from '~/modules/admin-promo-codes/composables/use-admin-promo-codes';
+import { useAdminErrorMessage } from '~/modules/admin/composables/use-admin-error-message';
+import { useAdminFormat } from '~/modules/admin/composables/use-admin-format';
+import { useAdminPromoCodes } from '~/modules/admin-promo-codes/composables/use-admin-promo-codes';
+import { emptyPromoCodeForm, PROMO_PLANS } from '~/modules/admin-promo-codes/promo-code-form';
 
 /** Promo codes (subscriptions.md SUB-28): redeemed / max, expiry and the active switch, plus a create form. */
 definePageMeta({ layout: 'admin' });

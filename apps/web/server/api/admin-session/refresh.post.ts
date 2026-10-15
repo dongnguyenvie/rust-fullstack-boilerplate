@@ -1,12 +1,12 @@
 import { defineEventHandler } from 'h3';
 import { AdminSessionRefreshDocument } from '~/graphql';
-import { fetchStatus, HttpErrorCode } from '~/modules/graphql/graphql-errors';
+import { fetchStatus, HttpErrorCode } from '~/core/graphql/graphql-errors';
 import {
   clearAdminRefreshCookie,
   issueAdminSession,
   readAdminRefreshToken,
-} from '~/modules/admin/server/admin-session-api';
-import { callApi, routeError } from '~/modules/session/server/session-api';
+} from '~/modules/admin/session/server/admin-session-api';
+import { callApi, routeError } from '~/core/session/server/session-api';
 
 /**
  * POST /api/admin-session/refresh — rotates the admin refresh token and

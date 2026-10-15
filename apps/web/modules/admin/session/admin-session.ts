@@ -1,10 +1,10 @@
-import { ignoreError } from '~/modules/analytics/report-error';
-import { fetchStatus } from '~/modules/graphql/graphql-errors';
+import { ignoreError } from '~/core/analytics/report-error';
+import { fetchStatus } from '~/core/graphql/graphql-errors';
 import { useAdminSessionStore } from './admin-session-store';
 import type { AdminChallengeBody, AdminClientSession, AdminSignInChallenge, AdminTotpSetup } from './admin-session-types';
 
 /**
- * Admin session lifecycle in the browser, mirroring modules/session/session.ts
+ * Admin session lifecycle in the browser, mirroring core/session/session.ts
  * for the member: the refresh token lives in the `hf_admin_refresh` httpOnly
  * cookie that only server/api/admin-session/* reads; this file only sees
  * access tokens (15 min, ACC-84).

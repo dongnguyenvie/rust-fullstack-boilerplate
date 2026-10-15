@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import { useSession } from '~/core/session/composables/use-session';
 import { ROUTES } from '~/config/routes';
 import { nextMemberRoute } from '~/modules/auth/auth-redirect';
 import { useAuthFailureMessage } from '~/modules/auth/composables/use-auth-failure-message';
 import { usePendingRestore } from '~/modules/auth/composables/use-pending-restore';
-import { fetchFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
-import { useSessionStore } from '~/modules/session/session-store';
+import { fetchFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
+import { useSessionStore } from '~/core/session/session-store';
 
 /**
  * ACC-62 / ACC-125 / WEB-30: "Restore your account?" with the purge date.

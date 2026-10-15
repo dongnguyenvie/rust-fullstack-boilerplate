@@ -1,5 +1,5 @@
 import { APP_ROUTES_PREFIX, ROUTES } from '~/config/routes';
-import { fetchMaintenance } from '~/modules/marketing/composables/use-maintenance';
+import { fetchMaintenance } from '~/modules/marketing/maintenance-api';
 
 /**
  * While the API is in maintenance mode the member app area shows the

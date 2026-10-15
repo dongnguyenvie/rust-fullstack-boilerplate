@@ -1,6 +1,6 @@
 import { AdminReportDocument, type AdminReportQuery } from '~/graphql';
 import { adminRequest } from '~/modules/admin/admin-client';
-import type { ApiFailure } from '~/modules/graphql/graphql-errors';
+import type { ApiFailure } from '~/core/graphql/graphql-errors';
 
 export type AdminReportDetail = AdminReportQuery['adminReport']['report'];
 

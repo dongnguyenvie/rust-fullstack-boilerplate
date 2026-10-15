@@ -5,7 +5,7 @@ import {
   type DiscoverySettingsFieldsFragment,
   type UpdateDiscoverySettingsInput,
 } from '~/graphql';
-import { apiFailure, operationFailure, WebErrorCode, type ApiFailure } from '~/modules/graphql/graphql-errors';
+import { apiFailure, operationFailure, WebErrorCode, type ApiFailure } from '~/core/graphql/graphql-errors';
 
 /**
  * Discovery settings (PRO-50..56). Each control saves on its own when the

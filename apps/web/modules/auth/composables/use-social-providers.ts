@@ -1,5 +1,5 @@
-import { reportError } from '~/modules/analytics/report-error';
-import { apiFailure, WebErrorCode, type ActionResult, type ApiFailure } from '~/modules/graphql/graphql-errors';
+import { reportError } from '~/core/analytics/report-error';
+import { apiFailure, WebErrorCode, type ActionResult, type ApiFailure } from '~/core/graphql/graphql-errors';
 import { isAppleCancel, signInWithAppleJs, type AppleSignInResult } from '../apple-sign-in';
 import { isFacebookCancel, loadFacebookSdk, loginWithFacebookJs } from '../facebook-login';
 import { renderGoogleButton } from '../google-identity';

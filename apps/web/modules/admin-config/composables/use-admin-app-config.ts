@@ -1,6 +1,6 @@
 import { AdminAppConfigDocument, AdminUpdateAppConfigDocument, type AdminUpdateAppConfigInput, type AppConfigFieldsFragment } from '~/graphql';
 import { adminRequest } from '~/modules/admin/admin-client';
-import type { ApiFailure } from '~/modules/graphql/graphql-errors';
+import type { ApiFailure } from '~/core/graphql/graphql-errors';
 
 export type AppConfig = AppConfigFieldsFragment;
 

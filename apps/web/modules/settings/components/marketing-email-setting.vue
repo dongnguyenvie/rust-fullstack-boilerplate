@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { useMutation, useQuery } from 'villus';
 import { MarketingEmailConsentDocument, MemberConsentSource, SetMarketingEmailOptInDocument } from '~/graphql';
-import { operationFailure } from '~/modules/graphql/graphql-errors';
-import { useErrorMessage } from '~/modules/graphql/use-error-message';
+import { operationFailure } from '~/core/graphql/graphql-errors';
+import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 
 /** MKT-4: the marketing email switch, saved at once and switched back if the save fails. */
 const settingsError = useErrorMessage('settings');

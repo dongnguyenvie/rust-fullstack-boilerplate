@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { MoreHorizontal, UserPlus } from 'lucide-vue-next';
 import { RoleName, AdminStatus } from '~/graphql';
-import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
-import { useAdminFormat } from '~/modules/admin/admin-format';
-import { useAdminAccounts, type AdminAccountRow } from '~/modules/admin/composables/use-admin-accounts';
+import { useAdminErrorMessage } from '~/modules/admin/composables/use-admin-error-message';
+import { useAdminFormat } from '~/modules/admin/composables/use-admin-format';
+import { useAdminAccounts, type AdminAccountRow } from '~/modules/admin-accounts/composables/use-admin-accounts';
 import { useAdminSessionStore } from '~/modules/admin/session/admin-session-store';
 
 /**
@@ -138,7 +138,7 @@ const isLocked = (account: AdminAccountRow) => !!account.lockedUntil && new Date
       </Table>
     </Card>
 
-    <AdminAdminsInviteDialog v-model:open="inviteOpen" :invite="invite" />
+    <AdminAccountsInviteDialog v-model:open="inviteOpen" :invite="invite" />
     <AdminConfirmDialog
       v-model:open="confirmOpen"
       :title="confirming ? $t(`admin.admins.${confirming.kind}.title`) : ''"

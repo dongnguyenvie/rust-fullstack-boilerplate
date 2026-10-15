@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import { useCalls } from '../composables/use-calls';
 import { useDebounceFn, useDocumentVisibility, useEventListener } from '@vueuse/core';
 import { useSubscription } from 'villus';
 import { CallChangedDocument, type CallChangedSubscription } from '~/graphql';
-import { getSubscriptionClient } from '~/modules/graphql/subscription-client';
-import { CALL_RING_MS } from '../call-types';
+import { getSubscriptionClient } from '~/core/graphql/subscription-client';
+import { CALL_RING_MS } from '../calls-types';
 
 /**
  * Video calls for the whole member app (CHA-118), mounted once in the app

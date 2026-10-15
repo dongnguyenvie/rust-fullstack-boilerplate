@@ -149,7 +149,7 @@ shared components for the console.
   extra-bold; status pills in admin tables and detail pages. Lookup tables
   type their entries as `SoftBadge` and spread them onto `<Badge>` or a grid
   `badgeCell`.
-- **Admin data grid** (`utils/ag-grid.ts`): AG Grid Quartz on the tokens:
+- **Admin data grid** (`apps/web/modules/admin/ag-grid.ts`): AG Grid Quartz on the tokens:
   header on `secondary` with 11px extra-bold muted labels, plum-50 hover and
   selection, no outer border (the card draws it), gridlines on both axes.
   `row-class` needs `RowStyleModule`, registered with the other modules.

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { useMutation, useQuery } from 'villus';
 import { NotificationPreferencesDocument, UpdateNotificationPreferencesDocument } from '~/graphql';
-import { operationFailure } from '~/modules/graphql/graphql-errors';
-import { useErrorMessage } from '~/modules/graphql/use-error-message';
+import { operationFailure } from '~/core/graphql/graphql-errors';
+import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 
 type Key = 'newMatch' | 'newMessage' | 'superLike' | 'accountUpdates';
 const KEYS: Key[] = ['newMatch', 'newMessage', 'superLike', 'accountUpdates'];

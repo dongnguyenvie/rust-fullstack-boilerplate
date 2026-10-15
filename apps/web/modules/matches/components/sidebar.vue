@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { useChatInbox } from '~/modules/chat/composables/use-chat-inbox';
+import { useMatches } from '../composables/use-matches';
+import { useLikesYou } from '../composables/use-likes-you';
 import { useNow } from '@vueuse/core';
 import { mainPhoto, matchExpiry, matchTileTo } from '../matches-types';
 

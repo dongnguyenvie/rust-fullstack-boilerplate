@@ -7,7 +7,6 @@
 // the matches page, which shows the same lists, and the chat pages, which
 // bring their own list). Pages with `fill: true` (chat) take the whole area.
 import { ROUTES } from '~/config/routes';
-import ModerationNotice from '~/modules/safety/moderation-notice.vue';
 
 useHead({ htmlAttrs: { class: 'theme-app' } });
 const route = useRoute();
@@ -32,9 +31,9 @@ const showMatchesSidebar = computed(
     <LayoutAppTabBar class="md:hidden" />
   </div>
   <SharedAppAlerts />
-  <MatchesMatchListener />
+  <MatchesListener />
   <ChatListener />
   <CallsListener />
   <SafetyHost />
-  <ModerationNotice />
+  <SafetyModerationNotice />
 </template>

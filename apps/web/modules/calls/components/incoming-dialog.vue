@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { useCalls } from '../composables/use-calls';
 import { Phone, PhoneOff } from 'lucide-vue-next';
-import { useErrorMessage } from '~/modules/graphql/use-error-message';
-import { callPhoto, type CallItem } from '../call-types';
+import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
+import { callPhoto, type CallItem } from '../calls-types';
 
 /**
  * CHA-118: a call ringing for me, over any `/app` page — the caller's first

@@ -1,7 +1,7 @@
 import { ErrorCode } from '@repo/core';
 import { AdminClaimQueueItemDocument, AdminReleaseQueueItemDocument, type QueueClaimFieldsFragment, type QueueItemType } from '~/graphql';
 import { adminRequest } from '~/modules/admin/admin-client';
-import type { ApiFailure } from '~/modules/graphql/graphql-errors';
+import type { ApiFailure } from '~/core/graphql/graphql-errors';
 
 /** Re-claim well inside the 30-minute lock (MOD-12a) while the tab is visible; an idle tab lets it lapse. */
 const REFRESH_MS = 10 * 60 * 1000;

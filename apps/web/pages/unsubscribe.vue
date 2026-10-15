@@ -3,9 +3,9 @@ import { CheckCircle2 } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
 import { ErrorCode } from '@repo/core';
 import { UnsubscribeMarketingEmailDocument } from '~/graphql';
-import { reportError } from '~/modules/analytics/report-error';
-import { apiFailure, WebErrorCode, type ApiFailure } from '~/modules/graphql/graphql-errors';
-import { useErrorMessage } from '~/modules/graphql/use-error-message';
+import { reportError } from '~/core/analytics/report-error';
+import { apiFailure, WebErrorCode, type ApiFailure } from '~/core/graphql/graphql-errors';
+import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 import { PublicApiError, publicQuery } from '~/modules/marketing/public-api';
 import { usePublicSeo } from '~/modules/marketing/composables/use-public-seo';
 

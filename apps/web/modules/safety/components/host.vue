@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { useChatInbox } from '~/modules/chat/composables/use-chat-inbox';
+import { useItsAMatch } from '~/modules/matches/composables/use-its-a-match';
+import { useSafety } from '../composables/use-safety';
 import type { SafetyTarget } from '../safety-types';
 
 /**

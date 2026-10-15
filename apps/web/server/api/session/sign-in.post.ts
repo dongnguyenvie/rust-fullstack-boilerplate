@@ -8,9 +8,9 @@ import {
   SessionSignInPhoneOtpDocument,
   SessionSignInRestoreDocument,
 } from '~/graphql';
-import { WebErrorCode } from '~/modules/graphql/graphql-errors';
-import { callApi, issueSession, routeError, type ApiAuthPayload } from '~/modules/session/server/session-api';
-import { SIGN_IN_METHODS, type SignInMethod, type SignInRequest } from '~/modules/session/session-types';
+import { WebErrorCode } from '~/core/graphql/graphql-errors';
+import { callApi, issueSession, routeError, type ApiAuthPayload } from '~/core/session/server/session-api';
+import { SIGN_IN_METHODS, type SignInMethod, type SignInRequest } from '~/core/session/session-types';
 
 /** The API mutation behind a sign-in method: runs its typed document and reads the `AuthPayload` out of the result. */
 type SignInOperation = (event: H3Event, input: Record<string, unknown>) => Promise<ApiAuthPayload>;

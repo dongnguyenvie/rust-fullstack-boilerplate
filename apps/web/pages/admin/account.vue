@@ -3,9 +3,9 @@ import { ADMIN_PASSWORD_MIN_LENGTH } from '@repo/core';
 import { ROUTES } from '~/config/routes';
 import { AdminChangePasswordDocument, AdminMeDocument } from '~/graphql';
 import { adminRequest } from '~/modules/admin/admin-client';
-import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
+import { useAdminErrorMessage } from '~/modules/admin/composables/use-admin-error-message';
 import { useAdminSessionStore } from '~/modules/admin/session/admin-session-store';
-import type { ApiFailure } from '~/modules/graphql/graphql-errors';
+import type { ApiFailure } from '~/core/graphql/graphql-errors';
 
 /**
  * Your admin account: who you are and a password change. An invited admin

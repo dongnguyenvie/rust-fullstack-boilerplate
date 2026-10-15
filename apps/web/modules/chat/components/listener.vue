@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { useChatInbox } from '../composables/use-chat-inbox';
+import { emitChatEvent } from '../chat-events';
+import { useItsAMatch } from '~/modules/matches/composables/use-its-a-match';
 import { useDebounceFn, useDocumentVisibility, useEventListener } from '@vueuse/core';
 import { useSubscription } from 'villus';
 import {
@@ -7,7 +10,7 @@ import {
   type MessageAddedSubscription,
   type MessageUnsentSubscription,
 } from '~/graphql';
-import { getSubscriptionClient } from '~/modules/graphql/subscription-client';
+import { getSubscriptionClient } from '~/core/graphql/subscription-client';
 
 /**
  * Live chat for the whole member app (CHA-13, CHA-15), mounted once in the

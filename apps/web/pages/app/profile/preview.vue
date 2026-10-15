@@ -3,7 +3,7 @@ import { ArrowLeft, X } from 'lucide-vue-next';
 import { useQuery } from 'villus';
 import { ROUTES } from '~/config/routes';
 import { MyCardPreviewDocument } from '~/graphql';
-import { operationFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
+import { operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
 import { useMyPhotos } from '~/modules/photos/composables/use-my-photos';
 
 definePageMeta({ layout: 'app', wide: true });

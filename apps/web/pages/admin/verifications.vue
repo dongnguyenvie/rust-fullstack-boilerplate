@@ -2,11 +2,11 @@
 import { BadgeCheck, Check, X } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
 import { QueueItemType, ModerationDecision } from '~/graphql';
-import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
+import { useAdminErrorMessage } from '~/modules/admin/composables/use-admin-error-message';
 import { useAdminSessionStore } from '~/modules/admin/session/admin-session-store';
 import { useQueueClaim } from '~/modules/admin-queues/composables/use-queue-claim';
 import { useVerificationQueue } from '~/modules/admin-queues/composables/use-verification-queue';
-import { useQueueAge } from '~/modules/admin-queues/queue-format';
+import { useQueueAge } from '~/modules/admin-queues/composables/use-queue-age';
 
 /**
  * Selfie verification queue (admin.md Screens, MOD-66): the selfie, the pose it

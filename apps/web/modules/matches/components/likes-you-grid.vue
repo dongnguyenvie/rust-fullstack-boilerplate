@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import { useItsAMatch } from '../composables/use-its-a-match';
+import { useLikesYou } from '../composables/use-likes-you';
 import { ErrorCode } from '@repo/core';
 import { Heart, Lock, Star, X } from 'lucide-vue-next';
 import { useMutation } from 'villus';
 import { SwipeAction, SwipeDocument } from '~/graphql';
-import { operationFailure } from '~/modules/graphql/graphql-errors';
-import { useErrorMessage } from '~/modules/graphql/use-error-message';
+import { operationFailure } from '~/core/graphql/graphql-errors';
+import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 import type { ProfileCardData } from '~/modules/profile-card/profile-card-types';
 import { likesCountLabel, mainPhoto, toCard } from '../matches-types';
 

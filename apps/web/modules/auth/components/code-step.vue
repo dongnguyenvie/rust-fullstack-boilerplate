@@ -2,7 +2,7 @@
 import { useMutation } from 'villus';
 import { ErrorCode, OTP } from '@repo/core';
 import { RequestEmailOtpDocument, RequestPhoneOtpDocument } from '~/graphql';
-import { operationFailure } from '~/modules/graphql/graphql-errors';
+import { operationFailure } from '~/core/graphql/graphql-errors';
 import { useAuthFailureMessage } from '../composables/use-auth-failure-message';
 import { useMemberSignIn } from '../composables/use-member-sign-in';
 import type { CodeChallenge, PhoneChallenge } from '../auth-types';

@@ -2,8 +2,8 @@
 import { useMutation } from 'villus';
 import { ErrorCode, OTP } from '@repo/core';
 import { ConfirmPhoneChangeDocument, Locale, RequestPhoneChangeDocument } from '~/graphql';
-import { apiFailure, operationFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
-import { useErrorMessage } from '~/modules/graphql/use-error-message';
+import { apiFailure, operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
+import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 
 /**
  * ACC-156: new number → 6-digit SMS code sent there → `confirmPhoneChange`.

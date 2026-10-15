@@ -1,5 +1,5 @@
 import { MESSAGE_LIMITS } from '@repo/core';
-import { ignoreError } from '~/modules/analytics/report-error';
+import { ignoreError } from '~/core/analytics/report-error';
 import type { VoiceNote } from '../chat-types';
 
 /** How often the analyser is read while recording. */

@@ -9,8 +9,8 @@ import {
   type SpotifyTopTracksQuery,
   type SpotifyTrackFieldsFragment,
 } from '~/graphql';
-import { operationFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
-import { useErrorMessage } from '~/modules/graphql/use-error-message';
+import { operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
+import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 
 /** PRO-162: pick the anthem from my top tracks, or search the Spotify catalog. */
 const props = defineProps<{ currentId: string | null }>();

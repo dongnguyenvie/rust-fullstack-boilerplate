@@ -4,9 +4,9 @@ import { useMutation } from 'villus';
 import { ROUTES } from '~/config/routes';
 import { SubmitBanAppealDocument, AppealStatus } from '~/graphql';
 import { usePendingAppeal } from '~/modules/auth/composables/use-pending-appeal';
-import { apiFailure, operationFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
-import { useErrorMessage } from '~/modules/graphql/use-error-message';
-import { useSessionStore } from '~/modules/session/session-store';
+import { apiFailure, operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
+import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
+import { useSessionStore } from '~/core/session/session-store';
 
 /**
  * MOD-89: sign-in was refused with `ACCOUNT_BANNED` or `ACCOUNT_SUSPENDED`.

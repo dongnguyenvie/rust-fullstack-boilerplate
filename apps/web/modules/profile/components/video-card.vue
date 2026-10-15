@@ -2,7 +2,7 @@
 import { Clapperboard, RefreshCw, Trash2 } from 'lucide-vue-next';
 import { PROFILE_VIDEO_LIMITS } from '@repo/core';
 import { PhotoModerationStatus } from '~/graphql';
-import { useErrorMessage } from '~/modules/graphql/use-error-message';
+import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 import { useMyVideo } from '../composables/use-my-video';
 
 /**

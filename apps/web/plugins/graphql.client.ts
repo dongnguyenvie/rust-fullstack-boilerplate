@@ -1,9 +1,9 @@
 import { ROUTES } from '~/config/routes';
-import { useApiConfig } from '~/modules/graphql/composables/use-api-config';
-import { createGraphQLClient } from '~/modules/graphql/graphql-client';
-import { restartSubscriptions, startSubscriptions, stopSubscriptions } from '~/modules/graphql/subscription-client';
-import { restoreSession, setSessionExpiredHandler } from '~/modules/session/session';
-import { useSessionStore } from '~/modules/session/session-store';
+import { useApiConfig } from '~/core/graphql/composables/use-api-config';
+import { createGraphQLClient } from '~/core/graphql/graphql-client';
+import { restartSubscriptions, startSubscriptions, stopSubscriptions } from '~/core/graphql/subscription-client';
+import { restoreSession, setSessionExpiredHandler } from '~/core/session/session';
+import { useSessionStore } from '~/core/session/session-store';
 
 /**
  * Client-only: installs the villus client, restores the member session from

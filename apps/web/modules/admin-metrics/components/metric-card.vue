@@ -2,7 +2,8 @@
 import { TrendingDown, TrendingUp } from 'lucide-vue-next';
 import { AdminMetric } from '~/graphql';
 import type { MetricResult } from '../composables/use-admin-metrics';
-import { changeRatio, HIGHER_IS_WORSE, useMetricsFormat } from '../metrics-format';
+import { changeRatio, HIGHER_IS_WORSE } from '../metrics-format';
+import { useMetricsFormat } from '../composables/use-metrics-format';
 
 /** One metric: the KPI tile (period value, change vs previous period) over its line chart (ADM-46, ADM-47). */
 const props = defineProps<{ result: MetricResult; dates: string[]; platformFiltered: boolean }>();

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { AnalyticsEvent, track } from '~/modules/analytics/analytics';
+import { useItsAMatch } from '~/modules/matches/composables/use-its-a-match';
+import { AnalyticsEvent, track } from '~/core/analytics/analytics';
 import type { DeckMatch } from '~/modules/discover/composables/use-deck';
 
 definePageMeta({ layout: 'app' });

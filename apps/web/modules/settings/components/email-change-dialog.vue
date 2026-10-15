@@ -2,8 +2,8 @@
 import { useMutation } from 'villus';
 import { ErrorCode, OTP } from '@repo/core';
 import { ConfirmEmailChangeDocument, Locale, RequestEmailChangeDocument } from '~/graphql';
-import { apiFailure, operationFailure, type ApiFailure } from '~/modules/graphql/graphql-errors';
-import { useErrorMessage } from '~/modules/graphql/use-error-message';
+import { apiFailure, operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
+import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 
 /**
  * ACC-47 / ACC-48 / ACC-101: new address → 6-digit code sent there →

@@ -3,12 +3,12 @@ import { PermissionKey } from '@repo/core';
 import { Check, Gavel, RotateCcw } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
 import { AppealDecision, AppealStatus } from '~/graphql';
-import { useAdminErrorMessage } from '~/modules/admin/admin-errors';
-import { useAdminFormat } from '~/modules/admin/admin-format';
-import { useAdminPermissions } from '~/modules/admin/admin-permissions';
+import { useAdminErrorMessage } from '~/modules/admin/composables/use-admin-error-message';
+import { useAdminFormat } from '~/modules/admin/composables/use-admin-format';
+import { useAdminPermissions } from '~/modules/admin/composables/use-admin-permissions';
 import { useAppealQueue } from '~/modules/admin-queues/composables/use-appeal-queue';
-import { useQueueAge } from '~/modules/admin-queues/queue-format';
-import type { ApiFailure } from '~/modules/graphql/graphql-errors';
+import { useQueueAge } from '~/modules/admin-queues/composables/use-queue-age';
+import type { ApiFailure } from '~/core/graphql/graphql-errors';
 
 /**
  * Appeal queue (admin.md Screens, MOD-84..86): the member's message next to the

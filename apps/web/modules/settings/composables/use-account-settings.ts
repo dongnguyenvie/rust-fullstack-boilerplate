@@ -7,8 +7,8 @@ import {
   UnlinkIdentityDocument,
   type AccountSettingsQuery,
 } from '~/graphql';
-import { operationFailure, type ActionResult, type ApiFailure } from '~/modules/graphql/graphql-errors';
-import { signOut } from '~/modules/session/session';
+import { operationFailure, type ActionResult, type ApiFailure } from '~/core/graphql/graphql-errors';
+import { signOut } from '~/core/session/session';
 
 /**
  * Account settings (ACC-20..22, ACC-35..38, ACC-60): email, sign-in methods,

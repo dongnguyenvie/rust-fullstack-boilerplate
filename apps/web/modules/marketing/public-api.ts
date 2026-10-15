@@ -1,8 +1,8 @@
 import { ErrorCode } from '@repo/core';
 import { print } from 'graphql';
 import type { TypedDocumentNode } from '@graphql-typed-document-node/core';
-import { resolveApiUrls } from '~/modules/graphql/api-url';
-import { apiFailure, failureFromError, WebErrorCode, type ApiFailure, type GraphQLErrorLike } from '~/modules/graphql/graphql-errors';
+import { resolveApiUrls } from '~/core/graphql/api-url';
+import { apiFailure, failureFromError, WebErrorCode, type ApiFailure, type GraphQLErrorLike } from '~/core/graphql/graphql-errors';
 
 interface GraphQLResponse<TData> {
   data?: TData | null;
