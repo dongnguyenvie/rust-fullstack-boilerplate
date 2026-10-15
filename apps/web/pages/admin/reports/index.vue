@@ -8,7 +8,6 @@ import { useReportQueue, type ReportQueueRow } from '~/modules/admin-queues/comp
 import { openReportCount, statusCount } from '~/modules/admin-queues/queue-format';
 import { useQueueAge } from '~/modules/admin-queues/composables/use-queue-age';
 import { badgeCell, badgeListCell } from '~/modules/admin/ag-grid';
-import { parseEnum } from '~/utils/parse-enum';
 
 /**
  * Report queue (admin.md Screens, MOD-31, ADM-28): the API's order (auto-hidden

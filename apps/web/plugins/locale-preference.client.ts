@@ -1,4 +1,3 @@
-import { LOCALE_COOKIE } from '~/composables/use-locale-preference';
 
 /**
  * Re-applies the language saved by the switcher (see useLocalePreference).

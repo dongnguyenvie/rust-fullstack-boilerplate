@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { onKeyStroke, useMediaQuery } from '@vueuse/core';
-import { useAppStore } from '~/stores/app-store';
 
 const appStore = useAppStore();
 const route = useRoute();

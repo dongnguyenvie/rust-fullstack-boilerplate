@@ -1,15 +1,6 @@
-import type { ProfileCardData } from '~/modules/profile-card/profile-card-types';
-
-/** What the "It's a match" screen shows (MAT-10). */
-export interface ItsAMatch {
-  matchId: string;
-  conversationId: string | null;
-  isSuperLike: boolean;
-  other: ProfileCardData;
-}
-
-/** Matches already shown in this tab, so the swipe result and the realtime event never both open it. */
-const shown = new Set<string>();
+import type { ItsAMatch } from '../matches-types';
+import { storeToRefs } from 'pinia';
+import { useMatchesStore } from '../matches-store';
 
 /**
  * The "It's a match" queue (MAT-11). The swipe result (second swiper) and the
@@ -18,13 +9,13 @@ const shown = new Set<string>();
  * every match change so the match and likes lists refetch (MAT-29).
  */
 export function useItsAMatch() {
-  const queue = useState<ItsAMatch[]>('matches-its-a-match', () => []);
-  const version = useState<number>('matches-version', () => 0);
+  const store = useMatchesStore();
+  const { itsAMatchQueue: queue, version } = storeToRefs(store);
 
   function show(match: ItsAMatch) {
     version.value += 1;
-    if (shown.has(match.matchId)) return;
-    shown.add(match.matchId);
+    if (store.shownMatchIds.includes(match.matchId)) return;
+    store.shownMatchIds.push(match.matchId);
     queue.value = [...queue.value, match];
   }
 

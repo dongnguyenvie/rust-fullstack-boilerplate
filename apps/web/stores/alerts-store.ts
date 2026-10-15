@@ -34,7 +34,7 @@ const MAX_STACK = 4;
 const DEFAULT_TIMEOUT_MS = 4500;
 const ERROR_TIMEOUT_MS = 7000;
 
-export const useAlertsStore = defineStore('app-alerts', {
+export const useAlertsStore = defineStore('alerts', {
   state: () => ({
     alerts: [] as AppAlert[],
     /** In state (not module scope) so the store owns all its bookkeeping. */

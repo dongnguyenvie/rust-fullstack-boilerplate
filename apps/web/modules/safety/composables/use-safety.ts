@@ -1,4 +1,6 @@
-import type { SafetyDialog, SafetyTarget } from '../safety-types';
+import type { SafetyTarget } from '../safety-types';
+import { storeToRefs } from 'pinia';
+import { useSafetyStore } from '../safety-store';
 
 /**
  * Block and report from anywhere (WEB-67..70). Callers open a dialog here;
@@ -8,8 +10,7 @@ import type { SafetyDialog, SafetyTarget } from '../safety-types';
  * them at once, before any refetch (SAF-3).
  */
 export function useSafety() {
-  const dialog = useState<SafetyDialog | null>('safety-dialog', () => null);
-  const blocked = useState<string[]>('safety-blocked', () => []);
+  const { dialog, blocked } = storeToRefs(useSafetyStore());
 
   function openBlock(target: SafetyTarget) {
     dialog.value = { kind: 'block', target };

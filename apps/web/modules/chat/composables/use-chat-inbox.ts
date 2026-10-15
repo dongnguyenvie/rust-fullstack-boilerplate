@@ -8,6 +8,8 @@ import {
 import { operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
 import { CONVERSATIONS_PAGE, countLabel, type ChatConversationItem, type ChatMessageItem } from '../chat-types';
 import { emitChatEvent } from '../chat-events';
+import { storeToRefs } from 'pinia';
+import { useChatStore } from '../chat-store';
 
 /**
  * The member's conversation list (CHA-21..23) and unread badge (CHA-20),
@@ -20,18 +22,7 @@ import { emitChatEvent } from '../chat-events';
 export function useChatInbox() {
   // The client installed by the graphql plugin; also usable from event callbacks.
   const client = getActiveClient() as Client;
-  const items = useState<ChatConversationItem[]>('chat-conversations', () => []);
-  const cursor = useState<string | null>('chat-conversations-cursor', () => null);
-  const status = useState<'loading' | 'ready' | 'error'>('chat-conversations-status', () => 'loading');
-  const loadingMore = useState<boolean>('chat-conversations-loading-more', () => false);
-  /** ENG-100: a failed page or refetch keeps the rows on screen and says so. */
-  const loadMoreError = useState<ApiFailure | null>('chat-conversations-load-more-error', () => null);
-  const refreshError = useState<ApiFailure | null>('chat-conversations-refresh-error', () => null);
-  const unread = useState<UnreadSummaryQuery['unreadSummary']>('chat-unread', () => ({ conversations: 0, messages: 0 }));
-  /** The conversation on screen, whose new messages are read rather than counted. */
-  const activeId = useState<string | null>('chat-active', () => null);
-  /** The open conversation as loaded, so the list can show it before its first message (CHA-21). */
-  const opened = useState<ChatConversationItem | null>('chat-opened', () => null);
+  const { items, cursor, status, loadingMore, loadMoreError, refreshError, unread, activeId, opened } = storeToRefs(useChatStore());
 
   async function load() {
     if (!items.value.length) status.value = 'loading';

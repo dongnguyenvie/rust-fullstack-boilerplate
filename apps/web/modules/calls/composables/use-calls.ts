@@ -27,11 +27,10 @@ import { deviceHeaders } from '~/core/session/device';
 import { useSessionStore } from '~/core/session/session-store';
 import { CALL_NOTICE_MS, type CallItem, type CallJoin, type CallNotice, type CallSession } from '../calls-types';
 import { useChatInbox } from '~/modules/chat/composables/use-chat-inbox';
+import { storeToRefs } from 'pinia';
+import { useCallsStore } from '../calls-store';
 
 type CallEvent = CallChangedSubscription['callChanged'];
-
-/** The pending "close the call screen" after a notice (CHA-119); one at a time. */
-let closeTimer: ReturnType<typeof setTimeout> | null = null;
 
 /**
  * Video calls on this device (CHA-109..120): the call on screen (`session`,
@@ -47,12 +46,11 @@ export function useCalls() {
   const inbox = useChatInbox();
   const { graphqlUrl } = useApiConfig();
 
-  const session = useState<CallSession | null>('call-session', () => null);
-  const incoming = useState<CallItem | null>('call-incoming', () => null);
+  const { session, incoming, closeTimer } = storeToRefs(useCallsStore());
 
   function clearCloseTimer() {
-    if (closeTimer) clearTimeout(closeTimer);
-    closeTimer = null;
+    if (closeTimer.value) clearTimeout(closeTimer.value);
+    closeTimer.value = null;
   }
 
   function open(call: CallItem, join: CallJoin | null) {
@@ -73,7 +71,7 @@ export function useCalls() {
     session.value = { ...current, notice };
     clearCloseTimer();
     if (notice !== 'permission') {
-      closeTimer = setTimeout(() => {
+      closeTimer.value = setTimeout(() => {
         if (session.value?.call.id === callId) close();
       }, CALL_NOTICE_MS);
     }

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { storeToRefs } from 'pinia';
 import { CheckCircle2, CircleAlert, Info, TriangleAlert, X } from 'lucide-vue-next';
-import { useAlertsStore, type AlertStatus } from '~/stores/alerts-store';
+import type { AlertStatus } from '~/stores/alerts-store';
 
 /**
  * The alert stack — mounted once per layout, teleported to <body> so no

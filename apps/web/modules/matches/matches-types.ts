@@ -60,3 +60,11 @@ export function timeLeftParts(leftMs: number): { key: string; params: Record<str
   if (hours > 0) return { key: 'matches.expiry.time.hoursMinutes', params: { hours, minutes: minutes % 60 } };
   return { key: 'matches.expiry.time.minutes', params: { minutes } };
 }
+
+/** What the "It's a match" screen shows (MAT-10). */
+export interface ItsAMatch {
+  matchId: string;
+  conversationId: string | null;
+  isSuperLike: boolean;
+  other: ProfileCardData;
+}

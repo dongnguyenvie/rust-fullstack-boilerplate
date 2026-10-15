@@ -1,4 +1,3 @@
-export const LOCALE_COOKIE = 'hf_locale';
 const ONE_YEAR_S = 60 * 60 * 24 * 365;
 
 /**

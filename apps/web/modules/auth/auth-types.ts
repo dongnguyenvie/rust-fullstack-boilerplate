@@ -1,3 +1,4 @@
+import type { ErrorCode } from '@repo/core';
 import type { RequestEmailOtpMutation, RequestPhoneOtpMutation } from '~/graphql';
 
 /**
@@ -13,3 +14,22 @@ export type EmailChallenge = RequestEmailOtpMutation['requestEmailOtp']['challen
 export type PhoneChallenge = RequestPhoneOtpMutation['requestPhoneOtp']['challenge'] & { phone: string; country: string };
 
 export type CodeChallenge = EmailChallenge | PhoneChallenge;
+
+/** What an `ACCOUNT_BANNED` / `ACCOUNT_SUSPENDED` sign-in left for the appeal page (MOD-81, MOD-89). */
+export interface PendingAppeal {
+  code: typeof ErrorCode.ACCOUNT_BANNED | typeof ErrorCode.ACCOUNT_SUSPENDED;
+  until: string | null;
+  reasonCategory: string | null;
+  /** NONE, PENDING, UPHELD, OVERTURNED or UNAVAILABLE. */
+  appealStatus: string;
+  /** Single-use, 30 min; only with `NONE`. */
+  appealToken: string | null;
+}
+
+/** What an `ACCOUNT_PENDING_DELETION` sign-in left for the restore page (ACC-103). */
+export interface PendingRestore {
+  /** `null` once the purge date passed: only the unavailable message is shown. */
+  restoreToken: string | null;
+  purgeAt: string | null;
+  redirect: string | null;
+}

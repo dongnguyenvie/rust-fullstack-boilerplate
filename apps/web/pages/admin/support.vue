@@ -4,7 +4,6 @@ import { SupportCategory, SupportRequestStatus } from '~/graphql';
 import { useAdminErrorMessage } from '~/modules/admin/composables/use-admin-error-message';
 import { useAdminFormat } from '~/modules/admin/composables/use-admin-format';
 import { useSupportRequests, type SupportRequestRow } from '~/modules/admin-support/composables/use-support-requests';
-import { parseEnum } from '~/utils/parse-enum';
 
 /** Support inbox (APP-19, APP-20, ADM-32, `support:read`): safety first, then longest waiting; status and category filters. */
 definePageMeta({ layout: 'admin' });

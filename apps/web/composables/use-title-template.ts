@@ -1,3 +1,5 @@
+import { storeToRefs } from 'pinia';
+
 /**
  * ENG-260: the one `<title>` template. Pages set only their own title
  * (`useHead({ title })`); the template appends the suffix (`brand.name` from
@@ -20,5 +22,5 @@ export function useTitleTemplate(suffix: () => string) {
 
 /** Text shown before every title, such as the unread count `(3)`; `''` for none. */
 export function useTitlePrefix() {
-  return useState('title-prefix', () => '');
+  return storeToRefs(useAppStore()).titlePrefix;
 }

@@ -7,7 +7,6 @@ import { useAdminErrorMessage } from '~/modules/admin/composables/use-admin-erro
 import { useAdminPermissions } from '~/modules/admin/composables/use-admin-permissions';
 import { useFlagQueue, type FlagQueueRow } from '~/modules/admin-queues/composables/use-flag-queue';
 import { useQueueAge } from '~/modules/admin-queues/composables/use-queue-age';
-import { parseEnum } from '~/utils/parse-enum';
 
 /**
  * Flags queue (admin.md Screens, MOD-39, ADM-33): unresolved automatic flags,

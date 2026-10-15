@@ -1,4 +1,3 @@
-import { formatDuration } from '~/utils/format-duration';
 import type { CallFieldsFragment, CallJoinFieldsFragment, VideoCallSettingsFieldsFragment } from '~/graphql';
 
 export type CallItem = CallFieldsFragment;

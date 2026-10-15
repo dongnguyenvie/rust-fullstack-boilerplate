@@ -9,7 +9,6 @@ import { useAdminFormat } from '~/modules/admin/composables/use-admin-format';
 import { MEMBER_STATUS_BADGE, MEMBER_STATUSES } from '~/modules/admin-users/admin-users-status';
 import { useAdminUsers, type AdminUserRow } from '~/modules/admin-users/composables/use-admin-users';
 import { badgeCell, badgeListCell } from '~/modules/admin/ag-grid';
-import { parseEnum } from '~/utils/parse-enum';
 
 /** Member search (ADM-8..10): id, email, first name, Google/Apple subject or report id; status, tier and flag filters. */
 definePageMeta({ layout: 'admin' });
