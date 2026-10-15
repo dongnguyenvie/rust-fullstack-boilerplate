@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import { BottomSheet } from '@/components/bottom-sheet';
 import { useDialog } from '@/components/confirm-dialog';
 import { Text } from '@/components/ui/text';
-import { useThemeColors } from '@/lib/use-theme-colors';
 import { COLORS } from '@/lib/colors';
 
 /**
@@ -20,7 +19,6 @@ export function UnsendMenu({
   onClose: () => void;
   onUnsend: (messageId: string) => void;
 }) {
-  const colors = useThemeColors();
   const { t } = useTranslation();
   const dialog = useDialog();
 

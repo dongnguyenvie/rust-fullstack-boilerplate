@@ -1,19 +1,16 @@
 import { Image } from 'expo-image';
 import { useState } from 'react';
 import { Plus, RotateCw, X } from 'lucide-react-native';
-import { ActivityIndicator, Linking, Pressable, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { PHOTO_LIMITS, PhotoModerationStatus } from '@repo/core';
-import { useToast } from '@/components/toast';
-import { useDialog } from '@/components/confirm-dialog';
 import { Text } from '@/components/ui/text';
 import type { PhotoFieldsFragment } from '@/graphql';
 import { errorMessage, type ApiError } from '@/lib/graphql';
 import { cn } from '@/lib/utils';
-import { pickPhotos, type PhotoSource } from './prepare';
 import type { PhotoGridState, PhotoUpload } from './use-photo-grid';
-import { reportError } from '@/lib/observability';
+import { usePhotoPicker } from './use-photo-picker';
 import { useThemeColors } from '@/lib/use-theme-colors';
 import { COLORS } from '@/lib/colors';
 
@@ -132,43 +129,6 @@ export function EmptyTile({ onPress, className = GRID_TILE }: { onPress?: () => 
       </View>
     </Pressable>
   );
-}
-
-/** Library / camera choice for an empty slot; picked images are queued on the grid. */
-export function usePhotoPicker(grid: PhotoGridState) {
-  const { t } = useTranslation();
-  const dialog = useDialog();
-  const toast = useToast();
-
-  async function pick(source: PhotoSource) {
-    try {
-      const result = await pickPhotos(source, grid.freeSlots);
-      if ('permission' in result) {
-        const settings = await dialog.confirm({
-          title: t('photos.cameraDeniedTitle'),
-          body: t('photos.cameraDeniedBody'),
-          confirmLabel: t('common.openSettings'),
-        });
-        if (settings) void Linking.openSettings();
-        return;
-      }
-      grid.add(result.images);
-    } catch (e) {
-      reportError(e, 'photos.picker');
-      toast.show(t('errors.unknown'));
-    }
-  }
-
-  return async () => {
-    const source = await dialog.choose<PhotoSource>({
-      title: t('photos.addTitle'),
-      actions: [
-        { value: 'library', label: t('photos.library') },
-        { value: 'camera', label: t('photos.camera') },
-      ],
-    });
-    if (source) void pick(source);
-  };
 }
 
 /** 3×3 grid: server photos in position order, uploads in flight, then empty slots that open the picker. */

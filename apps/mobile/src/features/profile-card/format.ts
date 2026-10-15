@@ -16,7 +16,7 @@ export function locationLabel(t: TFunction, profile: Pick<CardProfile, 'distance
 }
 
 /** PRO-11: whole km, at least 1. */
-export function distanceLabel(t: TFunction, km: number | null | undefined): string | null {
+function distanceLabel(t: TFunction, km: number | null | undefined): string | null {
   if (km == null) return null;
   return t('profileCard.distance', { count: Math.max(1, Math.ceil(km)) });
 }

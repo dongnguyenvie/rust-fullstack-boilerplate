@@ -41,10 +41,10 @@ export default function CodeScreen() {
   // Locked or expired challenge: only a new code helps (ACC-4, ACC-6).
   const [dead, setDead] = useState(false);
   const [now, setNow] = useState(Date.now());
-  const { requestEmailOtp, fetching: resending } = useRequestEmailOtp();
-  const { requestPhoneOtp, fetching: resendingPhone } = useRequestPhoneOtp();
-  const { verifyEmailOtp, fetching: verifyingEmail } = useVerifyEmailOtp();
-  const { verifyPhoneOtp, fetching: verifyingPhone } = useVerifyPhoneOtp();
+  const { requestEmailOtp, pending: resending } = useRequestEmailOtp();
+  const { requestPhoneOtp, pending: resendingPhone } = useRequestPhoneOtp();
+  const { verifyEmailOtp, pending: verifyingEmail } = useVerifyEmailOtp();
+  const { verifyPhoneOtp, pending: verifyingPhone } = useVerifyPhoneOtp();
   const verifying = verifyingEmail || verifyingPhone;
   const wait = secondsUntil(resendAt, now);
 
@@ -107,7 +107,7 @@ export default function CodeScreen() {
         <View className="px-6 pb-6">
           <Button variant="primary" size="lg" disabled={code.length !== CODE_LENGTH || verifying || dead} onPress={() => verify(code)}>
             {verifying ? <ActivityIndicator color={COLORS.white} /> : null}
-            <Text>{t('auth.code.submit')}</Text>
+            <Text>{t('common.continue')}</Text>
           </Button>
         </View>
       </KeyboardView>

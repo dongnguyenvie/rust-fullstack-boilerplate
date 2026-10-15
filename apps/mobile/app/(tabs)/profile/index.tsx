@@ -6,7 +6,6 @@ import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PhotoModerationStatus } from '@repo/core';
-import { Button } from '@/components/ui/button';
 import { GradientFill } from '@/components/ui/gradient';
 import { Card, CardContent } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';

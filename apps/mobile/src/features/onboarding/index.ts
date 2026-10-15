@@ -1,17 +1,11 @@
 export { ageOfPicked, birthdayPickerRange, toCalendarDate } from './age';
 export { ChoiceRow } from './choice-row';
+export { GENDERS } from './genders';
+export { syncMemberStatus } from './member-status';
 export { OnboardingLayout } from './onboarding-layout';
-export { ONBOARDING_STEPS, resumeStep, stepRoute, type ProfileStep } from './steps';
-export {
-  GENDERS,
-  useCompleteOnboarding,
-  useConfirmBirthday,
-  useMe,
-  syncMemberStatus,
-  useOnboardingState,
-  useSaveFirstName,
-  useSaveGender,
-  useSaveInterestedIn,
-  useUpdateLocation,
-} from './use-onboarding';
+export { stepRoute } from './steps';
+export { useMe } from './use-me';
 export { useOnboardingNav } from './use-onboarding-nav';
+export { useOnboardingSave } from './use-onboarding-save';
+export { useOnboardingState } from './use-onboarding-state';
+export { useUpdateLocation } from './use-update-location';

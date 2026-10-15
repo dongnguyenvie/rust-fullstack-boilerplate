@@ -1,29 +1,17 @@
 import { Image } from 'expo-image';
 import { Search, X } from 'lucide-react-native';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, TextInput, useWindowDimensions, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { BottomSheet } from '@/components/bottom-sheet';
-import { useClient } from 'urql';
 import { Text } from '@/components/ui/text';
 import { useThemeColors } from '@/lib/use-theme-colors';
-import { SearchGifsDocument, TrendingGifsDocument } from '@/graphql';
 import type { Gif } from './types';
+import { GIF_QUERY_MAX, useGifSearch } from './use-gif-search';
 
-/** Plum 500: readable on both light and dark sheets. */
-/** CHA-72: 24 per page; queries are 1–50 characters. */
-const PAGE_SIZE = 24;
-const QUERY_MAX = 50;
-/** CHA-75. */
-const DEBOUNCE_MS = 400;
 const COLUMNS = 3;
 const GAP = 4;
 const SIDE_PADDING = 12;
-
-type GifPageData = { data: Gif[]; pageInfo: { hasNextPage: boolean; endCursor?: string | null } };
-const toPage = (page: GifPageData) => ({ data: page.data, nextCursor: page.pageInfo.hasNextPage ? (page.pageInfo.endCursor ?? null) : null });
-
-type Page = { data: Gif[]; nextCursor: string | null } | null;
 
 /**
  * CHA-75: trending on open, a debounced search, a grid of GIFs animating in place with
@@ -31,72 +19,16 @@ type Page = { data: Gif[]; nextCursor: string | null } | null;
  */
 export function GifPicker({ open, onClose, onPick }: { open: boolean; onClose: () => void; onPick: (gif: Gif) => void }) {
   const colors = useThemeColors();
-  const { t, i18n } = useTranslation();
-  const client = useClient();
+  const { t } = useTranslation();
   const { width } = useWindowDimensions();
   const cell = Math.floor((width - SIDE_PADDING * 2 - GAP * (COLUMNS - 1)) / COLUMNS);
-  const locale = i18n.language === 'vi' ? 'vi' : 'en';
 
   const [query, setQuery] = useState('');
-  const [term, setTerm] = useState('');
-  const [items, setItems] = useState<Gif[]>([]);
-  const [nextCursor, setNextCursor] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const generation = useRef(0);
-  const busy = useRef(false);
-
-  useEffect(() => {
-    const id = setTimeout(() => setTerm(query.trim().slice(0, QUERY_MAX)), DEBOUNCE_MS);
-    return () => clearTimeout(id);
-  }, [query]);
-
-  const fetchPage = useCallback(
-    async (q: string, after: string | null): Promise<Page> => {
-      if (q) {
-        const { data } = await client.query(SearchGifsDocument, { input: { query: q, first: PAGE_SIZE, after, locale } }).toPromise();
-        return data ? toPage(data.searchGifs) : null;
-      }
-      const { data } = await client.query(TrendingGifsDocument, { input: { first: PAGE_SIZE, after } }).toPromise();
-      return data ? toPage(data.trendingGifs) : null;
-    },
-    [client, locale],
-  );
-
-  const load = useCallback(
-    async (q: string, after: string | null) => {
-      if (after && busy.current) return;
-      const gen = !after ? ++generation.current : generation.current;
-      busy.current = true;
-      setLoading(true);
-      if (!after) setFailed(false);
-      const page = await fetchPage(q, after);
-      if (gen !== generation.current) return;
-      busy.current = false;
-      setLoading(false);
-      if (!page) return void (!after && setFailed(true));
-      setItems((current) => {
-        const base = !after ? [] : current;
-        const seen = new Set(base.map((g) => g.id));
-        return [...base, ...page.data.filter((g) => !seen.has(g.id))];
-      });
-      setNextCursor(page.nextCursor);
-    },
-    [fetchPage],
-  );
-
-  useEffect(() => {
-    if (open) void load(term, null);
-  }, [open, term, load]);
+  const gifs = useGifSearch(open, query);
 
   const close = () => {
-    generation.current++;
-    busy.current = false;
-    setLoading(false);
+    gifs.reset();
     setQuery('');
-    setTerm('');
-    setItems([]);
-    setNextCursor(null);
     onClose();
   };
 
@@ -111,7 +43,7 @@ export function GifPicker({ open, onClose, onPick }: { open: boolean; onClose: (
             placeholderTextColor={colors.muted}
             value={query}
             onChangeText={setQuery}
-            maxLength={QUERY_MAX}
+            maxLength={GIF_QUERY_MAX}
             returnKeyType="search"
             autoCorrect={false}
           />
@@ -121,23 +53,23 @@ export function GifPicker({ open, onClose, onPick }: { open: boolean; onClose: (
         </Pressable>
       </View>
       <FlatList
-        data={items}
+        data={gifs.items}
         keyExtractor={(gif) => gif.id}
         numColumns={COLUMNS}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         contentContainerStyle={{ paddingHorizontal: SIDE_PADDING, gap: GAP }}
         columnWrapperStyle={{ gap: GAP }}
-        onEndReached={() => nextCursor != null && void load(term, nextCursor)}
+        onEndReached={gifs.loadMore}
         onEndReachedThreshold={0.5}
         ListEmptyComponent={
-          loading ? (
+          gifs.loading ? (
             <ActivityIndicator className="py-10" color={colors.primary} />
           ) : (
-            <Text className="py-10 text-center text-muted-foreground">{failed ? t('chat.gifs.error') : t('chat.gifs.empty')}</Text>
+            <Text className="py-10 text-center text-muted-foreground">{gifs.error ? t('chat.gifs.error') : t('chat.gifs.empty')}</Text>
           )
         }
-        ListFooterComponent={loading && items.length ? <ActivityIndicator className="py-3" color={colors.primary} /> : undefined}
+        ListFooterComponent={gifs.loading && gifs.items.length ? <ActivityIndicator className="py-3" color={colors.primary} /> : undefined}
         renderItem={({ item: gif }) => (
           <Pressable
             onPress={() => {

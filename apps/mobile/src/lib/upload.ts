@@ -26,7 +26,7 @@ function putWithProgress(url: string, body: Blob, contentType: string, onProgres
   });
 }
 
-export type MediaFile = {
+type MediaFile = {
   uri: string;
   contentType: string;
   /** Checked on the bytes read before `create`; over it fails with `tooLargeCode`. */

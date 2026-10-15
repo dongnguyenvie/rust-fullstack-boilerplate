@@ -87,7 +87,7 @@ export function DeckLocationRequired({ onSaved }: { onSaved: () => void }) {
   const [permission, setPermission] = useState<Permission>('unknown');
   const [error, setError] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
-  const updateLocation = useUpdateLocation();
+  const { updateLocation } = useUpdateLocation();
 
   const refresh = useCallback(() => readPermission().then(setPermission, () => setPermission('ask')), []);
   useEffect(() => {
@@ -115,7 +115,7 @@ export function DeckLocationRequired({ onSaved }: { onSaved: () => void }) {
       }
       if (!position) return setError(t('discover.location.unavailable'));
       const timeZone = Localization.getCalendars()[0]?.timeZone ?? 'UTC';
-      const saved = await updateLocation.run({ lat: position.coords.latitude, lng: position.coords.longitude, timeZone });
+      const saved = await updateLocation({ lat: position.coords.latitude, lng: position.coords.longitude, timeZone });
       if (!saved.ok) return setError(errorMessage(t, null, saved.error));
       onSaved();
     } finally {

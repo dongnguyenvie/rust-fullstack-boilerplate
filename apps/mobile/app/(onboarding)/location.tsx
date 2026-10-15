@@ -11,7 +11,7 @@ import { Text } from '@/components/ui/text';
 import { useMarketingEmailOptIn } from '@/features/notifications';
 import {
   OnboardingLayout,
-  useCompleteOnboarding,
+  useOnboardingSave,
   useOnboardingNav,
   useUpdateLocation,
 } from '@/features/onboarding';
@@ -40,8 +40,8 @@ export default function LocationStep() {
   const [permission, setPermission] = useState<Permission>('unknown');
   const [error, setError] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
-  const updateLocation = useUpdateLocation();
-  const complete = useCompleteOnboarding();
+  const location = useUpdateLocation();
+  const onboarding = useOnboardingSave();
   // MKT-4: optional and off; saved with source ONBOARDING before the last step completes.
   const [marketing, setMarketing] = useState(false);
   const marketingOptIn = useMarketingEmailOptIn();
@@ -68,11 +68,11 @@ export default function LocationStep() {
       if (!position) return setError(t('onboarding.location.unavailable'));
       // PRO-12: the IANA zone sets the super-like day boundary.
       const timeZone = Localization.getCalendars()[0]?.timeZone ?? 'UTC';
-      const saved = await updateLocation.run({ lat: position.coords.latitude, lng: position.coords.longitude, timeZone });
+      const saved = await location.updateLocation({ lat: position.coords.latitude, lng: position.coords.longitude, timeZone });
       if (!saved.ok) return setError(errorMessage(t, 'onboarding', saved.error));
       // Best effort: a failed opt-in must not block onboarding; Settings can turn it on later.
       if (marketing) await marketingOptIn.toggle(true, MemberConsentSource.ONBOARDING);
-      const done = await complete.run();
+      const done = await onboarding.complete();
       if (!done.ok) return setError(errorMessage(t, 'onboarding', done.error));
       router.replace(routes.discover);
     } finally {
@@ -104,7 +104,7 @@ export default function LocationStep() {
         label,
         onPress: allow,
         disabled: permission === 'unknown',
-        loading: locating || updateLocation.fetching || complete.fetching,
+        loading: locating || location.pending || onboarding.pending,
       }}
     >
       <View className="items-center gap-4 py-6">

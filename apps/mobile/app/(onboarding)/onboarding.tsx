@@ -1,19 +1,14 @@
 import { Redirect } from 'expo-router';
 import { useEffect } from 'react';
 import { ActivityIndicator, View } from 'react-native';
-import { useTranslation } from 'react-i18next';
 import { MemberStatus } from '@repo/core';
-import { Button } from '@/components/ui/button';
-import { Text } from '@/components/ui/text';
 import { stepRoute, syncMemberStatus, useOnboardingState } from '@/features/onboarding';
-import { errorMessage } from '@/lib/graphql';
 import { useThemeColors } from '@/lib/use-theme-colors';
 import { LoadError } from '@/components/load-error';
 
 /** Entry of the group: resumes at `me.onboarding.nextStep` (PRO-2, PRO-101). */
 export default function OnboardingEntry() {
   const colors = useThemeColors();
-  const { t } = useTranslation();
   const { loading, error, reload, me, nextStep } = useOnboardingState();
 
   // Finished elsewhere (another device, the web): the snapshot moves the member to the tabs.

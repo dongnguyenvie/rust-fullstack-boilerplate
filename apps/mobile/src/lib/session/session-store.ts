@@ -8,10 +8,10 @@ const MEMBER_KEY = 'hf.member';
 /** Refresh ahead of time when the access token expires within this window. */
 const EXPIRY_MARGIN_MS = 30_000;
 
-export type SessionStatus = 'loading' | 'signedOut' | 'signedIn';
+type SessionStatus = 'loading' | 'signedOut' | 'signedIn';
 
 /** What a sign-in or refresh mutation returns. */
-export type SessionTokens = Pick<AuthPayloadFieldsFragment, 'accessToken' | 'refreshToken'>;
+type SessionTokens = Pick<AuthPayloadFieldsFragment, 'accessToken' | 'refreshToken'>;
 
 /** The signed-in member as the last sign-in / refresh returned it; drives auth routing. */
 export type SessionMember = Pick<AuthPayloadFieldsFragment['user'], 'id' | 'email' | 'name' | 'status'>;

@@ -9,7 +9,7 @@ import { Text } from '@/components/ui/text';
 import { LoopingVideo } from '@/features/profile-card';
 import { errorMessage, type ApiError } from '@/lib/graphql';
 import { useThemeColors } from '@/lib/use-theme-colors';
-import { useProfileVideo } from './use-profile-media';
+import { useProfileVideo } from './use-profile-video';
 
 
 
@@ -20,14 +20,14 @@ import { useProfileVideo } from './use-profile-media';
 export function VideoEditor() {
   const colors = useThemeColors();
   const { t } = useTranslation();
-  const { video, loading, upload, removing, pickAndUpload, remove } = useProfileVideo();
+  const { video, loading, upload, pending, pickAndUpload, remove } = useProfileVideo();
   const [error, setError] = useState<ApiError | null>(null);
   const pick = async () => {
     setError(null);
     const result = await pickAndUpload();
     if (!result.ok) setError(result.error);
   };
-  const busy = upload !== null || removing;
+  const busy = upload !== null || pending;
   const seconds = PROFILE_VIDEO_LIMITS.maxDurationMs / 1000;
   const megabytes = PROFILE_VIDEO_LIMITS.maxBytes / (1024 * 1024);
 
@@ -95,7 +95,7 @@ export function VideoEditor() {
             <Text>{t('profile.edit.video.replace')}</Text>
           </Button>
           <Button variant="outline" className="flex-1" onPress={confirmDelete} disabled={busy}>
-            {removing ? <ActivityIndicator color={colors.primary} /> : <Trash2 size={16} color={colors.primary} />}
+            {pending ? <ActivityIndicator color={colors.primary} /> : <Trash2 size={16} color={colors.primary} />}
             <Text>{t('profile.edit.video.delete')}</Text>
           </Button>
         </View>

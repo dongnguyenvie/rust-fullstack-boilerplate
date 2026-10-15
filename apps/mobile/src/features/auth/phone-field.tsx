@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { useThemeColors } from '@/lib/use-theme-colors';
 import { Text } from '@/components/ui/text';
 
-export interface PhoneCountry {
+interface PhoneCountry {
   code: string;
   dialCode: string;
 }

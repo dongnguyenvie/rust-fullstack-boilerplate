@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Mobile i18n gate (ENG-113): `src/lib/i18n/locales/en.ts` and `vi.ts` carry
- * the same keys with no empty value, every literal key passed to `t()` / `i18n.t()` exists
+ * the same keys with no empty value, so do the native permission texts `src/lib/i18n/native/en.json` and `vi.json` (ENG-114), every literal key passed to `t()` / `i18n.t()` exists
  * (a plural key counts through its `_one` / `_other` forms, a template literal through the
  * prefix before its first `${}`, an `errorMessage(t, ns)` namespace by its prefix), and no `.tsx` under `app/` or `src/` carries bare UI text:
  * a JSX text node, or a static `placeholder` / `title` / `label` / `aria-label` /
@@ -49,6 +49,18 @@ for (const [key, value] of viKeys) {
   if (value === '') findings.push(`vi.ts has an empty value at ${key}`);
 }
 
+// ENG-114: the OS permission texts, one JSON per language, keyed by the InfoPlist name.
+const nativeEn = JSON.parse(readFileSync(join(ROOT, 'src/lib/i18n/native/en.json'), 'utf8'));
+const nativeVi = JSON.parse(readFileSync(join(ROOT, 'src/lib/i18n/native/vi.json'), 'utf8'));
+for (const [key, value] of Object.entries(nativeEn)) {
+  if (!(key in nativeVi)) findings.push(`native/vi.json is missing ${key}`);
+  if (!value) findings.push(`native/en.json has an empty value at ${key}`);
+}
+for (const [key, value] of Object.entries(nativeVi)) {
+  if (!(key in nativeEn)) findings.push(`native/en.json is missing ${key}`);
+  if (!value) findings.push(`native/vi.json has an empty value at ${key}`);
+}
+
 const leafOrBranch = (key) =>
   enKeys.has(key) || enKeys.has(`${key}_one`) || enKeys.has(`${key}_other`) || [...enKeys.keys()].some((k) => k.startsWith(`${key}.`));
 const prefixExists = (prefix) => [...enKeys.keys()].some((k) => k.startsWith(prefix));
@@ -84,4 +96,4 @@ if (findings.length) {
   console.error(`\n${findings.length} i18n finding(s).`);
   process.exit(1);
 }
-console.log(`i18n ok: ${enKeys.size} keys, EN / VI in parity.`);
+console.log(`i18n ok: ${enKeys.size} keys and ${Object.keys(nativeEn).length} native permission texts, EN / VI in parity.`);

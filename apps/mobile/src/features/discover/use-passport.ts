@@ -1,81 +1,41 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useClient } from 'urql';
-import { fail, ok, readApiError, type Result } from '@/lib/graphql';
-import { ClearPassportDocument, MyPassportDocument, SearchPlacesDocument, SetPassportLocationDocument } from '@/graphql';
-import type { PassportStatus, Place } from './types';
-
-
-/** DIS-110: shorter queries are not sent; matches the API's minimum. */
-const QUERY_MIN = 2;
-const SEARCH_DEBOUNCE_MS = 250;
-const SEARCH_FIRST = 15;
+import { fail, ok, readApiError, usePending, type Result } from '@/lib/graphql';
+import { ClearPassportDocument, MyPassportDocument, SetPassportLocationDocument } from '@/graphql';
+import type { PassportStatus } from './types';
 
 /**
  * Passport state (DIS-111, DIS-112): `myPassport`, `setPassportLocation` and
- * `clearPassport`. `refresh` runs on mount and when the Discover tab regains focus.
+ * `clearPassport`. `reload` runs on mount and when the Discover tab regains focus.
  */
 export function usePassport() {
   const client = useClient();
   const [passport, setPassport] = useState<PassportStatus | null>(null);
-  const [saving, setSaving] = useState(false);
+  const { pending, track } = usePending();
 
-  const refresh = useCallback(async () => {
+  const reload = useCallback(async () => {
     const { data } = await client.query(MyPassportDocument, {}, { requestPolicy: 'network-only' }).toPromise();
     if (data) setPassport(data.myPassport.passport);
     return data?.myPassport.passport ?? null;
   }, [client]);
 
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    void reload();
+  }, [reload]);
 
   /** Sets (`placeId`) or clears (`null`) the passport; fails with the API error when refused. */
   const save = useCallback(
-    async (placeId: string | null): Promise<Result> => {
-      setSaving(true);
-      try {
+    (placeId: string | null): Promise<Result> =>
+      track(async () => {
         const result = placeId
           ? await client.mutation(SetPassportLocationDocument, { input: { placeId } }).toPromise()
           : await client.mutation(ClearPassportDocument, {}).toPromise();
         const next = result.data && ('setPassportLocation' in result.data ? result.data.setPassportLocation.passport : result.data.clearPassport.passport);
         if (next) setPassport(next);
         return result.error ? fail(readApiError(result.error)) : ok();
-      } finally {
-        setSaving(false);
-      }
-    },
-    [client],
+      }),
+    [client, track],
   );
 
-  return { passport, saving, save, refresh };
-}
-
-/** DIS-110: debounced city search; empty while the query is too short. */
-export function usePlaceSearch(query: string) {
-  const client = useClient();
-  const [places, setPlaces] = useState<Place[]>([]);
-  const [searching, setSearching] = useState(false);
-
-  useEffect(() => {
-    const q = query.trim();
-    if (q.length < QUERY_MIN) {
-      setPlaces([]);
-      setSearching(false);
-      return;
-    }
-    let cancelled = false;
-    setSearching(true);
-    const timer = setTimeout(async () => {
-      const { data } = await client.query(SearchPlacesDocument, { input: { query: q, first: SEARCH_FIRST } }, { requestPolicy: 'network-only' }).toPromise();
-      if (cancelled) return;
-      setPlaces(data?.searchPlaces.places ?? []);
-      setSearching(false);
-    }, SEARCH_DEBOUNCE_MS);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [client, query]);
-
-  return { places, searching };
+  return { passport, pending, save, reload };
 }

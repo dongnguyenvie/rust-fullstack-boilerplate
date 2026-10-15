@@ -27,7 +27,7 @@ export function SupportForm({ initialCategory }: { initialCategory?: SupportCate
   const router = useRouter();
   const { status, member } = useSessionState();
   const signedIn = status === 'signedIn';
-  const { submit, fetching } = useSubmitSupport();
+  const { submit, pending } = useSubmitSupport();
   const [category, setCategory] = useState<SupportCategory | null>(initialCategory ?? null);
   const [message, setMessage] = useState('');
   const [email, setEmail] = useState(member?.email ?? '');
@@ -145,8 +145,8 @@ export function SupportForm({ initialCategory }: { initialCategory?: SupportCate
 
       {error ? <Text className="text-sm text-pass">{error}</Text> : null}
 
-      <Button variant="primary" size="lg" disabled={fetching} onPress={send}>
-        {fetching ? <ActivityIndicator color={COLORS.white} /> : null}
+      <Button variant="primary" size="lg" disabled={pending} onPress={send}>
+        {pending ? <ActivityIndicator color={COLORS.white} /> : null}
         <Text>{t('support.submit')}</Text>
       </Button>
     </ScrollView>

@@ -22,7 +22,7 @@ export default function EmailScreen() {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const { requestEmailOtp, fetching } = useRequestEmailOtp();
+  const { requestEmailOtp, pending } = useRequestEmailOtp();
   const trimmed = email.trim().toLowerCase();
 
   async function submit() {
@@ -66,9 +66,9 @@ export default function EmailScreen() {
           {error ? <Text className="text-pass">{error}</Text> : null}
         </View>
         <View className="px-6 pb-6">
-          <Button variant="primary" size="lg" disabled={fetching || trimmed.length === 0} onPress={submit}>
-            {fetching ? <ActivityIndicator color={COLORS.white} /> : null}
-            <Text>{t('auth.email.submit')}</Text>
+          <Button variant="primary" size="lg" disabled={pending || trimmed.length === 0} onPress={submit}>
+            {pending ? <ActivityIndicator color={COLORS.white} /> : null}
+            <Text>{t('common.sendCode')}</Text>
           </Button>
         </View>
       </KeyboardView>

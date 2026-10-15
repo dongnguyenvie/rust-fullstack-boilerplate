@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { useStackScreenOptions } from '@/components/stack-screen-options';
+import { useStackScreenOptions } from '@/components/use-stack-screen-options';
 
 /** A deep link straight to `verification` (NTF-27) still gets the profile underneath for Back. */
 export const unstable_settings = { initialRouteName: 'index' };

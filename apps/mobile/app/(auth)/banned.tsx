@@ -42,7 +42,7 @@ export default function BannedScreen() {
   const [message, setMessage] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
-  const { submitBanAppeal, fetching } = useSubmitBanAppeal();
+  const { submitBanAppeal, pending } = useSubmitBanAppeal();
 
   const suspended = params.code === 'ACCOUNT_SUSPENDED';
   const until = params.until ? formatDate(params.until) : '';
@@ -122,8 +122,8 @@ export default function BannedScreen() {
         </ScrollView>
         <View className="gap-2 px-6 pb-6">
           {canAppeal ? (
-            <Button variant="primary" size="lg" disabled={fetching} onPress={send}>
-              {fetching ? <ActivityIndicator color={COLORS.white} /> : null}
+            <Button variant="primary" size="lg" disabled={pending} onPress={send}>
+              {pending ? <ActivityIndicator color={COLORS.white} /> : null}
               <Text>{t('auth.banned.submit')}</Text>
             </Button>
           ) : null}

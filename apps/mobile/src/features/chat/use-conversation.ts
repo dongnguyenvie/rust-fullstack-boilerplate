@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { CombinedError, useClient, useQuery } from 'urql';
 import { type CallStatus, MessageKind, MessageStatus } from '@repo/core';
-import { fail, fireAndForget, ok, readApiError, useSubscriptionEvent } from '@/lib/graphql';
+import { fail, fireAndForget, ok, readApiError, useSubscriptionEvent, type ApiError, type Result } from '@/lib/graphql';
 import { IMAGE_CONTENT_TYPE, type LocalImage } from '@/lib/image';
 import { putMedia } from '@/lib/upload';
 import {
@@ -39,7 +39,6 @@ const VOICE_TYPE = 'audio/mp4';
 /** Photo and voice URLs are signed for 5 minutes (CHA-82); older than this, refetch before playing. */
 const SIGNED_URL_FRESH_MS = 4 * 60 * 1000;
 
-
 /** A send not yet acknowledged by the API (optimistic bubble). */
 type Pending = {
   clientMessageId: string;
@@ -61,7 +60,7 @@ type Pending = {
 /** CHA-61: a text the server wants confirmed before it is sent. */
 export type ConfirmRequest = { clientMessageId: string; text: string };
 
-export type BubbleState = 'pending' | 'failed' | 'sending' | 'sent' | 'read' | null;
+type BubbleState = 'pending' | 'failed' | 'sending' | 'sent' | 'read' | null;
 
 /** One bubble: a server message or a pending send. `key` stays the same when a pending send lands. */
 export type ChatItem = {
@@ -145,8 +144,10 @@ function mergeMessages(current: ChatMessage[], incoming: ChatMessage[]): ChatMes
  * One conversation (CHA-5..19): history with paging, realtime messages, optimistic
  * sends with retry, photo upload, typing both ways and read receipts. `closed` turns
  * true when the conversation is unreachable (CHA-29); the screen leaves without a reason.
+ * A send, a retry and an unsend resolve a `Result` (ENG-368); `NOT_FOUND` is the closed
+ * conversation, which `closed` already reports.
  */
-export function useConversation(conversationId: string, onError: (code: string) => void) {
+export function useConversation(conversationId: string) {
   const client = useClient();
   const focused = useIsFocused();
   const listed = findConversation(conversationId);
@@ -167,8 +168,6 @@ export function useConversation(conversationId: string, onError: (code: string) 
 
   const messagesRef = useRef(messages);
   messagesRef.current = messages;
-  const onErrorRef = useRef(onError);
-  onErrorRef.current = onError;
   const typingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const typingSentAt = useRef(0);
   const lastMarked = useRef<string | null>(null);
@@ -351,12 +350,11 @@ export function useConversation(conversationId: string, onError: (code: string) 
     setPending((current) => current.map((p) => (p.clientMessageId === clientMessageId ? { ...p, ...patch } : p)));
 
   const deliver = useCallback(
-    async (p: Pending) => {
+    async (p: Pending): Promise<Result> => {
       patchPending(p.clientMessageId, { failed: false });
-      const failed = (code: string) => {
-        if (closedCodes(code)) return;
-        patchPending(p.clientMessageId, { failed: true, progress: null });
-        onErrorRef.current(code);
+      const failed = (error: ApiError) => {
+        if (!closedCodes(error.code)) patchPending(p.clientMessageId, { failed: true, progress: null });
+        return fail(error);
       };
       try {
         let uploadId = p.uploadId;
@@ -377,7 +375,7 @@ export function useConversation(conversationId: string, onError: (code: string) 
               patchPending(p.clientMessageId, { progress });
             },
           });
-          if (!put.ok) return failed(put.error.code);
+          if (!put.ok) return failed(put.error);
           uploadId = put.value.uploadId;
           patchPending(p.clientMessageId, { uploadId, progress: null });
         }
@@ -389,7 +387,7 @@ export function useConversation(conversationId: string, onError: (code: string) 
               return data ? ok(data.createChatVoiceUpload) : fail(readApiError(error));
             },
           });
-          if (!put.ok) return failed(put.error.code);
+          if (!put.ok) return failed(put.error);
           uploadId = put.value.uploadId;
           patchPending(p.clientMessageId, { uploadId });
         }
@@ -411,15 +409,16 @@ export function useConversation(conversationId: string, onError: (code: string) 
         if (!data) throw error ?? new Error('Send failed');
         receive([data.sendMessage.message]);
         applyMessage(data.sendMessage.message);
+        return ok();
       } catch (error) {
-        const code = errorCode(error);
-        if (code === 'CONFIRM_REQUIRED' && p.text) {
-          // CHA-61: nothing was sent; the bubble goes and the dialog decides.
+        const apiError: ApiError = error instanceof CombinedError ? readApiError(error) : { code: 'NETWORK' };
+        if (apiError.code === 'CONFIRM_REQUIRED' && p.text) {
+          // CHA-61: nothing was sent and nothing failed; the bubble goes and the dialog decides.
           setPending((current) => current.filter((x) => x.clientMessageId !== p.clientMessageId));
           setConfirming({ clientMessageId: p.clientMessageId, text: p.text });
-          return;
+          return ok();
         }
-        failed(code);
+        return failed(apiError);
       }
     },
     [client, conversationId, receive],
@@ -428,7 +427,7 @@ export function useConversation(conversationId: string, onError: (code: string) 
   const enqueue = (
     p: Pick<Pending, 'kind'> & Partial<Pick<Pending, 'text' | 'image' | 'gif' | 'voice'>>,
     confirm?: ConfirmRequest,
-  ) => {
+  ): Promise<Result> => {
     const item: Pending = {
       text: null,
       image: null,
@@ -443,13 +442,13 @@ export function useConversation(conversationId: string, onError: (code: string) 
       confirmed: !!confirm,
     };
     setPending((current) => [item, ...current]);
-    void deliver(item);
+    return deliver(item);
   };
 
   /** CHA-6: the caller trims and keeps it to 1–1000 characters. */
   const sendText = (text: string) => {
     notifyTyping('');
-    enqueue({ kind: MessageKind.TEXT, text });
+    return enqueue({ kind: MessageKind.TEXT, text });
   };
 
   const sendPhoto = (image: LocalImage) => enqueue({ kind: MessageKind.PHOTO, image });
@@ -461,23 +460,23 @@ export function useConversation(conversationId: string, onError: (code: string) 
   const sendVoice = (voice: RecordedVoice) => enqueue({ kind: MessageKind.VOICE, voice });
 
   /** CHA-90: unsend my message; the placeholder replaces it here and in the list preview. */
-  const unsend = async (messageId: string) => {
+  const unsend = async (messageId: string): Promise<Result> => {
     const { data, error } = await client.mutation(UnsendMessageDocument, { input: { messageId } }).toPromise();
     if (data) {
       receive([data.unsendMessage.message]);
       applyUnsent(data.unsendMessage.message);
-      return;
+      return ok();
     }
     const code = errorCode(error);
-    if (closedCodes(code)) return;
-    onErrorRef.current(code === 'UNSEND_EXPIRED' ? code : 'UNSEND_FAILED');
+    if (closedCodes(code)) return fail({ code });
+    return fail({ code: code === 'UNSEND_EXPIRED' ? code : 'UNSEND_FAILED' });
   };
 
   /** CHA-61 "Send anyway": the same `clientMessageId`, now with `confirmed`. */
-  const sendAnyway = () => {
-    if (!confirming) return;
+  const sendAnyway = (): Promise<Result> => {
+    if (!confirming) return Promise.resolve(ok());
     setConfirming(null);
-    enqueue({ kind: MessageKind.TEXT, text: confirming.text }, confirming);
+    return enqueue({ kind: MessageKind.TEXT, text: confirming.text }, confirming);
   };
 
   /** CHA-61 "Edit": closes the dialog and hands the text back to the composer. */
@@ -487,9 +486,9 @@ export function useConversation(conversationId: string, onError: (code: string) 
     return text;
   };
 
-  const retry = (key: string) => {
+  const retry = (key: string): Promise<Result> => {
     const p = pending.find((x) => x.clientMessageId === key);
-    if (p?.failed) void deliver(p);
+    return p?.failed ? deliver(p) : Promise.resolve(ok());
   };
 
   /**

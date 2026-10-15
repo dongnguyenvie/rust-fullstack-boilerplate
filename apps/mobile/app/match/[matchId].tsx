@@ -1,8 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef } from 'react';
-import { useClient } from 'urql';
 import { useOpenMatchChat } from '@/features/chat';
-import { celebrationClosed, celebrationPayload, findMatch, ItsAMatch, markMatchSeen } from '@/features/matches';
+import { celebrationClosed, celebrationPayload, findMatch, ItsAMatch, useMarkMatchSeen } from '@/features/matches';
 import { routes } from '@/lib/routes';
 
 /** "It's a match" as a full-screen modal (MAT-11); also the push deep link (MAT-13). */
@@ -13,10 +12,10 @@ export default function ItsAMatchScreen() {
   const showNext = useRef(true);
   const openChat = useOpenMatchChat();
   // MAT-12: closing the screen, however it closes, marks the match seen.
-  const client = useClient();
+  const markSeen = useMarkMatchSeen();
   useEffect(
     () => () => {
-      markMatchSeen(client, matchId);
+      markSeen(matchId);
       celebrationClosed(showNext.current);
     },
     [],

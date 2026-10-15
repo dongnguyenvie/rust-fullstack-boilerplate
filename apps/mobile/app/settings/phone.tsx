@@ -1,10 +1,9 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Platform, ScrollView, View } from 'react-native';
+import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { type Locale, OTP } from '@repo/core';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { OtpInput } from '@/features/auth';
 import { Text } from '@/components/ui/text';
 import { nationalDigits, PhoneField, usePhoneCountries } from '@/features/auth';
@@ -19,7 +18,7 @@ export default function ChangePhoneScreen() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
   const { phone: current } = useSettingsMe();
-  const { request, confirm, fetching } = usePhoneChange();
+  const { request, confirm, pending } = usePhoneChange();
   const countries = usePhoneCountries();
   const [picked, setPicked] = useState<string | null>(null);
   const [value, setValue] = useState('');
@@ -74,8 +73,8 @@ export default function ChangePhoneScreen() {
           />
           <Text className="text-sm text-muted-foreground">{t('settings.phone.hint')}</Text>
           {error ? <Text className="text-sm text-pass">{error}</Text> : null}
-          <Button onPress={() => void send()} disabled={fetching || !phone}>
-            {fetching ? <ActivityIndicator color={COLORS.white} /> : <Text>{t('settings.phone.send')}</Text>}
+          <Button onPress={() => void send()} disabled={pending || !phone}>
+            {pending ? <ActivityIndicator color={COLORS.white} /> : <Text>{t('common.sendCode')}</Text>}
           </Button>
         </>
       ) : (
@@ -91,11 +90,11 @@ export default function ChangePhoneScreen() {
             autoFocus
           />
           {error ? <Text className="text-sm text-pass">{error}</Text> : null}
-          <Button variant="primary" onPress={() => void submit(code)} disabled={fetching || code.length !== CODE_LENGTH}>
-            {fetching ? <ActivityIndicator color={COLORS.white} /> : <Text>{t('settings.phone.confirm')}</Text>}
+          <Button variant="primary" onPress={() => void submit(code)} disabled={pending || code.length !== CODE_LENGTH}>
+            {pending ? <ActivityIndicator color={COLORS.white} /> : <Text>{t('common.confirm')}</Text>}
           </Button>
           <View className="items-center">
-            <Button variant="ghost" onPress={() => void send()} disabled={fetching || wait > 0}>
+            <Button variant="ghost" onPress={() => void send()} disabled={pending || wait > 0}>
               <Text>{wait > 0 ? t('auth.code.resendIn', { seconds: wait }) : t('auth.code.resend')}</Text>
             </Button>
             <Button variant="ghost" onPress={() => setSent(false)}>

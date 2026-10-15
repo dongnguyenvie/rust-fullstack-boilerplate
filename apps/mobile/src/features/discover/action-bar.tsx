@@ -14,7 +14,7 @@ const LARGE = 62;
 const SHADOW = { shadowColor: COLORS.shadow, shadowOpacity: 0.18, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, elevation: 6 } as const;
 
 /** One round white (dark: surface) button with a semantic-coloured icon. */
-export function RoundAction({
+function RoundAction({
   size,
   label,
   onPress,

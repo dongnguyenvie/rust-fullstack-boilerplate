@@ -5,7 +5,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { ReportContext } from '@repo/core';
-import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { useMyProfile } from '@/features/profile';
@@ -49,7 +48,7 @@ export function TopPicksView() {
     }, [picks.refresh]),
   );
   useEffect(() => onMemberBlocked(picks.remove), [picks.remove]);
-  const safety = useSafetyFlow({ onDone: () => undefined, onError: toast.show });
+  const safety = useSafetyFlow();
 
   const toPaywall = () => router.push(routes.paywall('top_picks', 'GOLD'));
 

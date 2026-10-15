@@ -66,7 +66,7 @@ export function DiscoverScreen({ theme }: { theme?: ExploreThemeKey }) {
   // DIS-106: the Boost button, its countdown ring and sheets; the summary shows once a Boost ended.
   const boost = useBoost();
   const [boostSheet, setBoostSheet] = useState<BoostSheetMode | null>(null);
-  const boostLeft = useCountdown(boost.boost?.active?.endsAt, () => void boost.refresh());
+  const boostLeft = useCountdown(boost.boost?.active?.endsAt, () => void boost.reload());
   const boostMode: BoostSheetMode | null = boostSheet ?? (boost.boost?.summary && !theme && !limit && !opened ? 'summary' : null);
   function onBoostPress() {
     const b = boost.boost;
@@ -103,7 +103,7 @@ export function DiscoverScreen({ theme }: { theme?: ExploreThemeKey }) {
 
   // SAF-3: a member blocked or reported anywhere leaves the deck at once.
   useEffect(() => onMemberBlocked(deck.remove), [deck.remove]);
-  const safety = useSafetyFlow({ onDone: () => undefined, onError: toast.show });
+  const safety = useSafetyFlow();
   /** From the full profile: close it first, then the block confirm or the report sheet. */
   function fromSheet(card: DeckCard, action: 'block' | 'report') {
     setOpened(null);
@@ -128,9 +128,9 @@ export function DiscoverScreen({ theme }: { theme?: ExploreThemeKey }) {
       const s = statusRef.current;
       if (s === 'exhausted' || s === 'paused' || s === 'error') deck.reload();
       else void deck.refreshLimits();
-      void boost.refresh();
-      void passport.refresh();
-    }, [deck.reload, deck.refreshLimits, boost.refresh, passport.refresh]),
+      void boost.reload();
+      void passport.reload();
+    }, [deck.reload, deck.refreshLimits, boost.reload, passport.reload]),
   );
 
   const onBlocked = useCallback(
@@ -254,7 +254,7 @@ export function DiscoverScreen({ theme }: { theme?: ExploreThemeKey }) {
         mode={boostMode}
         boost={boost.boost}
         msLeft={boostLeft}
-        activating={boost.activating}
+        activating={boost.pending}
         onActivate={activateBoost}
         onDismissSummary={() => {
           setBoostSheet(null);

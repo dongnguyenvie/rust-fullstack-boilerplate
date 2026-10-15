@@ -1,7 +1,7 @@
 import { findContactInfo, PROFILE_LIMITS, PROMPT_LIMITS, type TextRule } from '@repo/core';
 import type { TFunction } from 'i18next';
 import { errorMessage } from '@/lib/graphql';
-import type { ProfileError } from './use-profile';
+import type { ProfileError } from './profile-error';
 
 /** Profile fields an API error can point at (`field` on PRO-38a / PRO-74 errors). */
 export type ProfileFieldName = 'bio' | 'jobTitle' | 'company' | 'school' | 'heightCm' | 'interests' | 'prompts' | `prompts.${number}`;
@@ -9,7 +9,7 @@ export type ProfileFieldName = 'bio' | 'jobTitle' | 'company' | 'school' | 'heig
 const CONTACT_RULES = new Set<string>(['PHONE', 'LINK', 'EMAIL', 'SOCIAL_HANDLE']);
 
 /** PRO-70..73 message for a rule (`profile.fieldErrors.contact.<RULE>`). */
-export function contactRuleMessage(t: TFunction, rule: TextRule | string): string {
+function contactRuleMessage(t: TFunction, rule: TextRule | string): string {
   return t(`profile.fieldErrors.contact.${CONTACT_RULES.has(rule) ? rule : 'PHONE'}`);
 }
 

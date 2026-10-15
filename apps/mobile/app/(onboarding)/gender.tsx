@@ -8,7 +8,7 @@ import {
   OnboardingLayout,
   useOnboardingNav,
   useOnboardingState,
-  useSaveGender,
+  useOnboardingSave,
 } from '@/features/onboarding';
 import { errorMessage } from '@/lib/graphql';
 
@@ -19,12 +19,12 @@ export default function GenderStep() {
   const { goNext, goBack } = useOnboardingNav(OnboardingStep.GENDER);
   const [gender, setGender] = useState<Gender | null>(profile.gender);
   const [error, setError] = useState<string | null>(null);
-  const { run, fetching } = useSaveGender();
+  const { saveGender, pending } = useOnboardingSave();
 
   async function submit() {
     if (!gender) return;
     setError(null);
-    const result = await run(gender);
+    const result = await saveGender(gender);
     if (!result.ok) return setError(errorMessage(t, 'onboarding', result.error));
     goNext();
   }
@@ -36,7 +36,7 @@ export default function GenderStep() {
       subtitle={t('onboarding.gender.subtitle')}
       onBack={goBack}
       error={error}
-      action={{ label: t('common.continue'), onPress: submit, disabled: !gender, loading: fetching }}
+      action={{ label: t('common.continue'), onPress: submit, disabled: !gender, loading: pending }}
     >
       <View className="gap-3">
         {GENDERS.map((g) => (

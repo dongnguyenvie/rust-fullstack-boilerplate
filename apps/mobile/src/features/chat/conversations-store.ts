@@ -5,7 +5,7 @@ import { ConversationsDocument, UnreadSummaryDocument } from '@/graphql';
 import { createEmitter, createStore } from '@/lib/store';
 import type { Conversation, ChatMessage } from './types';
 
-export type ConversationsStatus = 'loading' | 'ready' | 'error';
+type ConversationsStatus = 'loading' | 'ready' | 'error';
 
 type State = {
   items: Conversation[];

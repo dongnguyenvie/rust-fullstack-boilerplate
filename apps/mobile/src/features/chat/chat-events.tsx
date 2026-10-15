@@ -3,16 +3,17 @@ import { AppState } from 'react-native';
 import { useClient } from 'urql';
 import { MatchRemovedDocument, MessageAddedDocument, MessageUnsentDocument } from '@/graphql';
 import { onWsReconnect, useSubscriptionEvent } from '@/lib/graphql';
+import { createEmitter } from '@/lib/store';
 import { applyMessage, applyUnsent, closeConversation, loadUnread, useConversations } from './conversations-store';
 import type { ChatMessage } from './types';
 
 type Listener = { message: (message: ChatMessage) => void; unsent: (message: ChatMessage) => void; resync: () => void };
-const screens = new Set<Listener>();
+type ChatEvent = { type: 'message' | 'unsent'; message: ChatMessage } | { type: 'resync' };
+const events = createEmitter<[event: ChatEvent]>();
 
 /** The open chat screen hears new messages and resync requests from the one socket subscription. */
 export function onChatEvents(listener: Listener) {
-  screens.add(listener);
-  return () => void screens.delete(listener);
+  return events.on((event) => (event.type === 'resync' ? listener.resync() : listener[event.type](event.message)));
 }
 
 /**
@@ -32,7 +33,7 @@ export function ChatEvents() {
       void refresh(true);
       void loadUnread(client);
     }
-    screens.forEach((s) => s.message(message));
+    events.emit({ type: 'message', message });
   });
   // CHA-92: the placeholder replaces the bubble and, as the last message, the preview. An unread one stops counting (CHA-91).
   useSubscriptionEvent({ query: MessageUnsentDocument, variables: { input: {} } }, (data) => {
@@ -41,7 +42,7 @@ export function ChatEvents() {
       void refresh(true);
       void loadUnread(client);
     }
-    screens.forEach((s) => s.unsent(message));
+    events.emit({ type: 'unsent', message });
   });
   useSubscriptionEvent({ query: MatchRemovedDocument }, (data) => {
     closeConversation({ matchId: data.matchRemoved.matchId });
@@ -51,7 +52,7 @@ export function ChatEvents() {
     const resync = () => {
       void refresh(true);
       void loadUnread(client);
-      screens.forEach((s) => s.resync());
+      events.emit({ type: 'resync' });
     };
     resync();
     const off = onWsReconnect(resync);

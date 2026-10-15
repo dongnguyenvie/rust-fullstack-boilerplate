@@ -13,7 +13,7 @@ import { COLORS } from '@/lib/colors';
 /** ACC-145: "Download my data" with the status of the latest export; ready files open in the browser. */
 export default function DataExportScreen() {
   const { t } = useTranslation();
-  const { latest, loading, loadError, busy, request, download, reload } = useDataExport();
+  const { latest, loading, error, pending, request, download, reload } = useDataExport();
   const [actionError, setActionError] = useState<ApiError | null>(null);
   const act = async (work: Promise<Result>) => {
     setActionError(null);
@@ -39,16 +39,16 @@ export default function DataExportScreen() {
       {status === DataExportStatus.FAILED ? <Text className="text-pass">{t('settings.dataExport.failed')}</Text> : null}
       {actionError ? <Text className="text-sm text-pass">{errorMessage(t, ['settings', 'auth'], actionError)}</Text> : null}
 
-      {loadError ? <LoadError error={loadError} ns={['settings', 'auth']} onRetry={reload} /> : null}
+      {error ? <LoadError error={error} ns={['settings', 'auth']} onRetry={reload} /> : null}
 
-      {!loading && !loadError && status === DataExportStatus.READY && latest ? (
-        <Button disabled={busy} onPress={() => void act(download(latest.id))}>
-          {busy ? <ActivityIndicator color={COLORS.white} /> : <Text>{t('settings.dataExport.download')}</Text>}
+      {!loading && !error && status === DataExportStatus.READY && latest ? (
+        <Button disabled={pending} onPress={() => void act(download(latest.id))}>
+          {pending ? <ActivityIndicator color={COLORS.white} /> : <Text>{t('settings.dataExport.download')}</Text>}
         </Button>
       ) : null}
-      {!loading && !loadError && status !== DataExportStatus.READY ? (
-        <Button variant="outline" disabled={busy || status === DataExportStatus.PENDING} onPress={() => void act(request())}>
-          {busy ? <ActivityIndicator /> : <Text>{t('settings.dataExport.request')}</Text>}
+      {!loading && !error && status !== DataExportStatus.READY ? (
+        <Button variant="outline" disabled={pending || status === DataExportStatus.PENDING} onPress={() => void act(request())}>
+          {pending ? <ActivityIndicator /> : <Text>{t('settings.dataExport.request')}</Text>}
         </Button>
       ) : null}
     </ScrollView>

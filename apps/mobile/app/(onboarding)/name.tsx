@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
-import { OnboardingLayout, useOnboardingNav, useOnboardingState, useSaveFirstName } from '@/features/onboarding';
+import { OnboardingLayout, useOnboardingNav, useOnboardingState, useOnboardingSave } from '@/features/onboarding';
 import { useSession } from '@/lib/session';
 import { errorMessage } from '@/lib/graphql';
 
@@ -15,7 +15,7 @@ export default function NameStep() {
   const { goNext } = useOnboardingNav(OnboardingStep.NAME);
   const [name, setName] = useState(profile.firstName ?? member?.name?.split(' ')[0] ?? '');
   const [error, setError] = useState<string | null>(null);
-  const { run, fetching } = useSaveFirstName();
+  const { saveFirstName, pending } = useOnboardingSave();
   const trimmed = name.normalize('NFC').trim().replace(/\s+/g, ' ');
 
   async function submit() {
@@ -25,7 +25,7 @@ export default function NameStep() {
       return;
     }
     setError(null);
-    const result = await run(trimmed);
+    const result = await saveFirstName(trimmed);
     if (!result.ok) return setError(errorMessage(t, 'onboarding', result.error));
     goNext();
   }
@@ -36,10 +36,10 @@ export default function NameStep() {
       title={t('onboarding.name.title')}
       subtitle={t('onboarding.name.subtitle')}
       error={error}
-      action={{ label: t('common.continue'), onPress: submit, disabled: trimmed.length === 0, loading: fetching }}
+      action={{ label: t('common.continue'), onPress: submit, disabled: trimmed.length === 0, loading: pending }}
       footer={
         <Button variant="ghost" onPress={signOut}>
-          <Text>{t('onboarding.signOut')}</Text>
+          <Text>{t('common.signOut')}</Text>
         </Button>
       }
     >

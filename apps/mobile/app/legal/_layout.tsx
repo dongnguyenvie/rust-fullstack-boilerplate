@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
 import { StackRootBack } from '@/components/stack-root-back';
-import { useStackScreenOptions } from '@/components/stack-screen-options';
+import { useStackScreenOptions } from '@/components/use-stack-screen-options';
 
 export default function LegalLayout() {
   const screenOptions = useStackScreenOptions();

@@ -1,7 +1,7 @@
 import type { Resources } from './en';
 
 export const vi: Resources = {
-  common: { appName: 'Heart Flint', language: 'Ngôn ngữ', english: 'English', vietnamese: 'Tiếng Việt', back: 'Quay lại', cancel: 'Hủy', close: 'Đóng', retry: 'Thử lại', notNow: 'Để sau', openSettings: 'Mở Cài đặt', continue: 'Tiếp tục', done: 'Xong' },
+  common: { appName: 'Heart Flint', language: 'Ngôn ngữ', english: 'English', vietnamese: 'Tiếng Việt', back: 'Quay lại', cancel: 'Hủy', close: 'Đóng', retry: 'Thử lại', notNow: 'Để sau', openSettings: 'Mở Cài đặt', continue: 'Tiếp tục', done: 'Xong', save: 'Lưu', confirm: 'Xác nhận', signOut: 'Đăng xuất', sendCode: 'Gửi mã' },
   tabs: { discover: 'Khám phá', matches: 'Ghép đôi', chat: 'Trò chuyện', profile: 'Hồ sơ' },
   errors: {
     NETWORK: 'Không thể kết nối máy chủ. Kiểm tra kết nối và thử lại.',
@@ -39,19 +39,16 @@ export const vi: Resources = {
       title: 'Email của bạn là gì?',
       subtitle: 'Chúng tôi sẽ gửi mã 6 chữ số để bạn đăng nhập. Không cần mật khẩu.',
       placeholder: 'ban@example.com',
-      submit: 'Gửi mã',
     },
     phone: {
       title: 'Số điện thoại của bạn là gì?',
       subtitle: 'Chúng tôi sẽ nhắn tin mã 6 chữ số để bạn đăng nhập. Có thể áp dụng cước tin nhắn.',
       placeholder: 'Số điện thoại',
-      submit: 'Gửi mã',
     },
     code: {
       title: 'Nhập mã của bạn',
       subtitlePhone: 'Chúng tôi đã nhắn mã 6 chữ số đến {{phone}}.',
       subtitle: 'Chúng tôi đã gửi mã 6 chữ số đến {{email}}.',
-      submit: 'Tiếp tục',
       resend: 'Gửi mã mới',
       resendIn: 'Gửi mã mới sau {{seconds}} giây',
     },
@@ -61,7 +58,6 @@ export const vi: Resources = {
       acceptTerms: 'Tôi chấp nhận <link>Điều khoản dịch vụ</link>',
       acceptPrivacy: 'Tôi chấp nhận <link>Chính sách quyền riêng tư</link>',
       submit: 'Chấp nhận và tiếp tục',
-      signOut: 'Đăng xuất',
     },
     banned: {
       title: 'Tài khoản của bạn đã bị cấm',
@@ -121,7 +117,6 @@ export const vi: Resources = {
     },
   },
   onboarding: {
-    signOut: 'Đăng xuất',
     progress: 'Bước {{step}}/{{total}}',
     name: {
       title: 'Tên của bạn là gì?',
@@ -140,7 +135,6 @@ export const vi: Resources = {
       confirmTitle_other: 'Bạn {{count}} tuổi',
       confirmBody: 'Bạn sinh {{date}}. Bạn sẽ không thể thay đổi ngày sinh sau này.',
       edit: 'Sửa',
-      confirm: 'Xác nhận',
     },
     underage: {
       title: 'Heart Flint chỉ dành cho người lớn',
@@ -557,7 +551,6 @@ export const vi: Resources = {
       hidePaused: 'Tạm ngưng cho đến khi bạn gia hạn Plus hoặc Gold.',
       incognito: 'Chế độ ẩn danh',
       incognitoHint: 'Tính năng Plus. Chỉ những người bạn thích mới thấy bạn trong Khám phá.',
-      save: 'Lưu',
       saved: 'Đã lưu',
       prompts: {
         title: 'Câu hỏi gợi ý',
@@ -967,8 +960,6 @@ export const vi: Resources = {
       none: 'Thêm địa chỉ email để đăng nhập bằng mã.',
       newLabel: 'Email mới',
       hint: 'Chúng tôi sẽ gửi mã 6 chữ số tới địa chỉ mới. Địa chỉ cũ sẽ nhận được thông báo.',
-      send: 'Gửi mã',
-      confirm: 'Xác nhận',
       another: 'Dùng email khác',
     },
     phone: {
@@ -978,8 +969,6 @@ export const vi: Resources = {
       current: 'Số điện thoại của bạn là {{phone}}.',
       none: 'Thêm số điện thoại để đăng nhập bằng tin nhắn.',
       hint: 'Chúng tôi sẽ nhắn mã 6 chữ số tới số mới.',
-      send: 'Gửi mã',
-      confirm: 'Xác nhận',
       another: 'Dùng số khác',
     },
     methods: {
@@ -1002,7 +991,7 @@ export const vi: Resources = {
       title: 'Giúp cải thiện ứng dụng',
       body: 'Chia sẻ dữ liệu sử dụng ẩn danh. Tin nhắn và ảnh không bao giờ được gửi đi.',
     },
-    signOut: { row: 'Đăng xuất', title: 'Đăng xuất?', body: 'Bạn sẽ cần đăng nhập lại trên thiết bị này.', confirm: 'Đăng xuất' },
+    signOut: { title: 'Đăng xuất?', body: 'Bạn sẽ cần đăng nhập lại trên thiết bị này.' },
     signOutEverywhere: {
       row: 'Đăng xuất khỏi mọi thiết bị',
       title: 'Đăng xuất khỏi mọi thiết bị?',

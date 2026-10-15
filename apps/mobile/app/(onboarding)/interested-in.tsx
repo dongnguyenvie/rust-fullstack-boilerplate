@@ -8,7 +8,7 @@ import {
   OnboardingLayout,
   useOnboardingNav,
   useOnboardingState,
-  useSaveInterestedIn,
+  useOnboardingSave,
 } from '@/features/onboarding';
 import { errorMessage } from '@/lib/graphql';
 
@@ -19,7 +19,7 @@ export default function InterestedInStep() {
   const { goNext, goBack } = useOnboardingNav(OnboardingStep.INTERESTED_IN);
   const [selected, setSelected] = useState<Gender[]>(profile.interestedIn);
   const [error, setError] = useState<string | null>(null);
-  const { run, fetching } = useSaveInterestedIn();
+  const { saveInterestedIn, pending } = useOnboardingSave();
   const everyone = GENDERS.every((g) => selected.includes(g));
 
   const toggle = (g: Gender) => setSelected((list) => (list.includes(g) ? list.filter((x) => x !== g) : [...list, g]));
@@ -27,7 +27,7 @@ export default function InterestedInStep() {
   async function submit() {
     if (selected.length === 0) return;
     setError(null);
-    const result = await run(GENDERS.filter((g) => selected.includes(g)));
+    const result = await saveInterestedIn(GENDERS.filter((g) => selected.includes(g)));
     if (!result.ok) return setError(errorMessage(t, 'onboarding', result.error));
     goNext();
   }
@@ -39,7 +39,7 @@ export default function InterestedInStep() {
       subtitle={t('onboarding.interestedIn.subtitle')}
       onBack={goBack}
       error={error}
-      action={{ label: t('common.continue'), onPress: submit, disabled: selected.length === 0, loading: fetching }}
+      action={{ label: t('common.continue'), onPress: submit, disabled: selected.length === 0, loading: pending }}
     >
       <View className="gap-3">
         {GENDERS.map((g) => (

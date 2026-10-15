@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useQuery } from 'urql';
 import { useDialog } from '@/components/confirm-dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,8 +10,8 @@ import { useThemeColors } from '@/lib/use-theme-colors';
 import { Text } from '@/components/ui/text';
 import { ArtistGrid, TrackRow } from '@/features/profile-card';
 import { errorMessage, type ApiError, type Result } from '@/lib/graphql';
-import { SearchSpotifyTracksDocument, SpotifyTopTracksDocument } from '@/graphql';
-import { useSpotify } from './use-profile-media';
+import { useSpotify } from './use-spotify';
+import { useSpotifyTracks } from './use-spotify-tracks';
 
 const SEARCH_DEBOUNCE_MS = 350;
 
@@ -42,11 +41,8 @@ function AnthemPicker({
   const colors = useThemeColors();
   const [query, setQuery] = useState('');
   const search = useDebounced(query.trim(), SEARCH_DEBOUNCE_MS);
-  const [top] = useQuery({ query: SpotifyTopTracksDocument, pause: !open, requestPolicy: 'cache-and-network' });
-  const [found] = useQuery({ query: SearchSpotifyTracksDocument, variables: { input: { query: search } }, pause: !open || search.length === 0 });
   const searching = search.length > 0;
-  const result = searching ? found : top;
-  const tracks = (searching ? found.data?.searchSpotifyTracks.tracks : top.data?.spotifyTopTracks.tracks) ?? [];
+  const { tracks, loading, error } = useSpotifyTracks(open, search);
 
   return (
     <Modal visible={open} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
@@ -69,9 +65,9 @@ function AnthemPicker({
           </Text>
         </View>
         <ScrollView contentContainerClassName="gap-3 px-5 pb-10" keyboardShouldPersistTaps="handled">
-          {result.fetching && tracks.length === 0 ? <ActivityIndicator color={colors.primary} /> : null}
-          {result.error && tracks.length === 0 ? <Text className="text-pass">{t('profile.edit.spotify.errors.SPOTIFY_UNAVAILABLE')}</Text> : null}
-          {!result.fetching && !result.error && tracks.length === 0 ? (
+          {loading && tracks.length === 0 ? <ActivityIndicator color={colors.primary} /> : null}
+          {error && tracks.length === 0 ? <Text className="text-pass">{t('profile.edit.spotify.errors.SPOTIFY_UNAVAILABLE')}</Text> : null}
+          {!loading && !error && tracks.length === 0 ? (
             <Text className="text-muted-foreground">{t('profile.edit.spotify.noTracks')}</Text>
           ) : null}
           {tracks.map((track) => (

@@ -55,7 +55,7 @@ export function setUpNotifications() {
 }
 
 /** Android channel ids the API uses: `matches` (match, super like), `messages` and `calls` (incoming video call, CHA-116). */
-export async function createChannels() {
+async function createChannels() {
   if (Platform.OS !== 'android') return;
   await Promise.all([
     Notifications.setNotificationChannelAsync('matches', {

@@ -13,7 +13,8 @@ import { openLegal } from '@/features/legal';
 import { errorMessage } from '@/lib/graphql';
 import { useThemeColors } from '@/lib/use-theme-colors';
 import { REPORT_REASONS } from './reasons';
-import { useReportUser, type SafetyTarget } from './use-safety';
+import type { SafetyTarget } from './types';
+import { useReportUser } from './use-report-user';
 import { COLORS } from '@/lib/colors';
 
 type Step = 'reason' | 'details' | 'done';
@@ -34,7 +35,7 @@ export function ReportSheet({
 }) {
   const colors = useThemeColors();
   const { t } = useTranslation();
-  const { report, fetching } = useReportUser();
+  const { report, pending } = useReportUser();
   const [step, setStep] = useState<Step>('reason');
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [details, setDetails] = useState('');
@@ -52,7 +53,7 @@ export function ReportSheet({
   const needsNote = reason === ReportReason.OTHER && !details.trim();
 
   function close() {
-    if (fetching) return;
+    if (pending) return;
     if (step === 'done' && target) onReported(target);
     else onClose();
   }
@@ -120,8 +121,8 @@ export function ReportSheet({
           </Text>
           <Text className="text-sm text-muted-foreground">{t('safety.report.alsoBlocks', { name })}</Text>
           {error ? <Text className="text-sm text-destructive">{error}</Text> : null}
-          <Button onPress={() => void submit()} disabled={fetching || needsNote}>
-            {fetching ? <ActivityIndicator color={COLORS.white} /> : <Text>{t('safety.report.submit')}</Text>}
+          <Button onPress={() => void submit()} disabled={pending || needsNote}>
+            {pending ? <ActivityIndicator color={COLORS.white} /> : <Text>{t('safety.report.submit')}</Text>}
           </Button>
         </ScrollView>
       </KeyboardView>
@@ -144,14 +145,14 @@ export function ReportSheet({
       <SafeAreaView className="flex-1 bg-background" edges={['bottom']}>
         <View className="h-14 flex-row items-center justify-between px-3">
           {step === 'details' ? (
-            <Pressable className="size-10 items-center justify-center" onPress={() => setStep('reason')} hitSlop={8} aria-label={t('common.back')} disabled={fetching}>
+            <Pressable className="size-10 items-center justify-center" onPress={() => setStep('reason')} hitSlop={8} aria-label={t('common.back')} disabled={pending}>
               <ChevronLeft size={26} color={colors.primary} />
             </Pressable>
           ) : (
             <View className="size-10" />
           )}
           {step !== 'done' ? (
-            <Pressable className="size-10 items-center justify-center" onPress={close} hitSlop={8} aria-label={t('common.close')} disabled={fetching}>
+            <Pressable className="size-10 items-center justify-center" onPress={close} hitSlop={8} aria-label={t('common.close')} disabled={pending}>
               <X size={22} color={colors.ink} />
             </Pressable>
           ) : null}

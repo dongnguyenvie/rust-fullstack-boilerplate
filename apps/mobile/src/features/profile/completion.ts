@@ -1,7 +1,7 @@
 import type { MyProfileFieldsFragment } from '@/graphql';
 
 /** What the completion hint can ask for, most valuable first. */
-export type CompletionItem = 'photos' | 'bio' | 'interests' | 'lookingFor' | 'work' | 'school' | 'height';
+type CompletionItem = 'photos' | 'bio' | 'interests' | 'lookingFor' | 'work' | 'school' | 'height';
 
 /** PRO-110: 4 usable photos count as done; fewer add nothing. */
 const PHOTOS_DONE = 4;

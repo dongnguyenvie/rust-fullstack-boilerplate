@@ -8,7 +8,6 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Linking, Pressable, StyleSheet, Vibration, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useClient } from 'urql';
 import { ReportContext, CallStatus } from '@repo/core';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
@@ -16,10 +15,10 @@ import { Avatar } from '@/components/ui/avatar';
 import { findConversation } from '@/features/chat';
 
 import { memberBlocked, ReportSheet, type SafetyTarget } from '@/features/safety';
-import { ActiveCallDocument, AnswerCallDocument, DeclineCallDocument, EndCallDocument, KeepCallAliveDocument } from '@/graphql';
-import { FINAL_STATUSES, markCallLeft, putCall, setScreenCall, useCall } from './calls-store';
+import { FINAL_STATUSES, markCallLeft, setScreenCall, useCall } from './calls-store';
 import { askCallPermissions } from './permissions';
 import { useCallMedia } from './use-call-media';
+import { useCallSession } from './use-call-session';
 import { routes } from '@/lib/routes';
 import { COLORS, GRADIENTS, withAlpha } from '@/lib/colors';
 
@@ -29,7 +28,6 @@ const RING_MS = 30_000;
 const KEEP_ALIVE_MS = 20_000;
 /** CHA-119: "Not available right now", "No answer" and "Call ended" stay this long. */
 const CLOSE_MS = 2000;
-/** Mockup Ember & Plum night: plum 900 into the dark canvas, behind the photo while no video shows. */
 /** Vibrate 1 s, pause 1 s, repeated while it rings (CHA-118). */
 const RING_PATTERN = [0, 1000, 1000];
 
@@ -73,7 +71,7 @@ export function CallScreen({ callId }: { callId: string }) {
   const router = useRouter();
   // Padding from the insets hook so the Report pill and the self view clear the status bar / Dynamic Island in the full-screen modal.
   const insets = useSafeAreaInsets();
-  const client = useClient();
+  const session = useCallSession(callId);
   const { call, join } = useCall(callId);
   const [loaded, setLoaded] = useState(!!call);
   const [allowed, setAllowed] = useState(false);
@@ -108,8 +106,7 @@ export function CallScreen({ callId }: { callId: string }) {
   async function end() {
     done.current = true;
     media.stop();
-    const { data } = await client.mutation(EndCallDocument, { input: { callId } }).toPromise();
-    if (data) putCall(data.endCall.call);
+    await session.end();
   }
 
   // Leaving (back, a swipe, the app closing the screen) ends a call this device takes part in (CHA-120).
@@ -121,23 +118,14 @@ export function CallScreen({ callId }: { callId: string }) {
       Vibration.cancel();
       const current = latest.current;
       if (done.current || !current || FINAL_STATUSES.has(current.status)) return;
-      void client
-        .mutation(EndCallDocument, { input: { callId } })
-        .toPromise()
-        .then(({ data }) => data && putCall(data.endCall.call));
+      void session.end();
     };
   }, [callId]);
 
   // Opened from the push or a link: the call may not be known here yet (CHA-118).
   useEffect(() => {
     if (call) return void setLoaded(true);
-    void client
-      .query(ActiveCallDocument, {}, { requestPolicy: 'network-only' })
-      .toPromise()
-      .then(({ data }) => {
-        if (data?.activeCall.call?.id === callId) putCall(data.activeCall.call);
-        setLoaded(true);
-      });
+    void session.loadActive().then(() => setLoaded(true));
   }, [callId]);
 
   const phase: Phase = !call
@@ -200,12 +188,9 @@ export function CallScreen({ callId }: { callId: string }) {
   useEffect(() => {
     if (!ongoing) return;
     const timer = setInterval(() => {
-      void client
-        .mutation(KeepCallAliveDocument, { input: { callId } })
-        .toPromise()
-        .then(({ data }) => {
-          if (data?.keepCallAlive.ok === false) void end();
-        });
+      void session.keepAlive().then((alive) => {
+        if (!alive) void end();
+      });
     }, KEEP_ALIVE_MS);
     return () => clearInterval(timer);
   }, [ongoing, callId]);
@@ -227,9 +212,9 @@ export function CallScreen({ callId }: { callId: string }) {
       return void end();
     }
     setAllowed(true);
-    const { data } = await client.mutation(AnswerCallDocument, { input: { callId } }).toPromise();
+    const joined = await session.answer();
     setAnswering(false);
-    if (data) return putCall(data.answerCall.call, data.answerCall.call.join);
+    if (joined) return;
     setFailed(true);
     void end();
   }
@@ -237,10 +222,7 @@ export function CallScreen({ callId }: { callId: string }) {
   function decline() {
     done.current = true;
     Vibration.cancel();
-    void client
-      .mutation(DeclineCallDocument, { input: { callId } })
-      .toPromise()
-      .then(({ data }) => data && putCall(data.declineCall.call));
+    void session.decline();
     close();
   }
 

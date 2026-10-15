@@ -57,7 +57,7 @@ export function readApiError<E extends ApiError = ApiError>(error: CombinedError
 }
 
 /** Codes any request can answer with that the app handles globally (APP-26, ACC-27). */
-export type GlobalErrorCode = 'UPGRADE_REQUIRED' | 'MAINTENANCE' | 'CONSENT_REQUIRED';
+type GlobalErrorCode = 'UPGRADE_REQUIRED' | 'MAINTENANCE' | 'CONSENT_REQUIRED';
 
 /** The domain error body (`extensions.originalError`): `code` plus extra fields such as the maintenance message. */
 export type GlobalError = { code: GlobalErrorCode } & Record<string, unknown>;

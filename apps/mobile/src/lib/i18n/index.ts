@@ -27,4 +27,3 @@ export async function setLocale(locale: Locale) {
   await AsyncStorage.setItem(STORAGE_KEY, locale);
 }
 
-export default i18n;

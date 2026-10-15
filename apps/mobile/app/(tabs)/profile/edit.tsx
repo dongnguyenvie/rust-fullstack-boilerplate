@@ -118,7 +118,7 @@ export default function EditProfileScreen() {
   const router = useRouter();
   const { profile, loading, reload } = useMyProfile();
   const grid = usePhotoGrid();
-  const { save, saving } = useUpdateProfile();
+  const { save, pending: saving } = useUpdateProfile();
   const [saved, setSaved] = useState<Form | null>(null);
   const [form, setForm] = useState<Form | null>(null);
   const [errors, setErrors] = useState<Partial<Record<FieldName, string>>>({});
@@ -318,7 +318,7 @@ export default function EditProfileScreen() {
         {formError ? <Text className="text-center text-sm text-pass">{formError}</Text> : null}
         {notice && !dirty ? <Text className="text-center text-sm text-like">{notice}</Text> : null}
         <Button variant="primary" onPress={() => void submit()} disabled={!dirty || saving}>
-          {saving ? <ActivityIndicator color={COLORS.white} /> : <Text>{t('profile.edit.save')}</Text>}
+          {saving ? <ActivityIndicator color={COLORS.white} /> : <Text>{t('common.save')}</Text>}
         </Button>
       </View>
     </KeyboardView>

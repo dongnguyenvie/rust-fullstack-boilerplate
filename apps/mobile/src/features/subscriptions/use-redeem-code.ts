@@ -1,8 +1,8 @@
 import { openRedeemOfferCode } from 'expo-iap';
-import { useCallback, useState } from 'react';
+import { useCallback } from 'react';
 import { Linking, Platform } from 'react-native';
 import { useClient } from 'urql';
-import { fail, ok, readApiError, type Result } from '@/lib/graphql';
+import { fail, ok, readApiError, usePending, type Result } from '@/lib/graphql';
 import { RedeemPromoCodeDocument } from '@/graphql';
 import { ignoreError, reportError } from '@/lib/observability';
 
@@ -15,7 +15,7 @@ const PLAY_REDEEM_URL = 'https://play.google.com/redeem';
  */
 export function useRedeemCode(onRedeemed: () => void) {
   const client = useClient();
-  const [busy, setBusy] = useState(false);
+  const { pending, track } = usePending();
 
   const openStoreSheet = useCallback(async () => {
     if (Platform.OS === 'ios') await openRedeemOfferCode().catch((e) => reportError(e, 'subscriptions.redeem'));
@@ -24,19 +24,15 @@ export function useRedeemCode(onRedeemed: () => void) {
 
   /** Succeeds when the plan was granted; fails with the API error otherwise. */
   const redeemPromo = useCallback(
-    async (code: string): Promise<Result> => {
-      setBusy(true);
-      try {
+    (code: string): Promise<Result> =>
+      track(async () => {
         const { data, error } = await client.mutation(RedeemPromoCodeDocument, { input: { code } }).toPromise();
         if (!data) return fail(readApiError(error));
         onRedeemed();
         return ok();
-      } finally {
-        setBusy(false);
-      }
-    },
-    [client, onRedeemed],
+      }),
+    [client, onRedeemed, track],
   );
 
-  return { busy, openStoreSheet, redeemPromo };
+  return { pending, openStoreSheet, redeemPromo };
 }

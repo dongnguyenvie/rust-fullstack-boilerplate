@@ -5,7 +5,7 @@ import { MarkMatchSeenDocument, MatchesDocument } from '@/graphql';
 import { createStore } from '@/lib/store';
 import type { Match } from './types';
 
-export type MatchesStatus = 'loading' | 'ready' | 'error';
+type MatchesStatus = 'loading' | 'ready' | 'error';
 
 type State = {
   items: Match[];

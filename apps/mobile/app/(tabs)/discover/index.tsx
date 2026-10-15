@@ -1,5 +1,1 @@
-import { DiscoverScreen } from '@/features/discover';
-
-export default function DiscoverTab() {
-  return <DiscoverScreen />;
-}
+export { DiscoverScreen as default } from '@/features/discover';

@@ -1,5 +1,5 @@
 export const en = {
-  common: { appName: 'Heart Flint', language: 'Language', english: 'English', vietnamese: 'Tiếng Việt', back: 'Back', cancel: 'Cancel', close: 'Close', retry: 'Try again', notNow: 'Not now', openSettings: 'Open settings', continue: 'Continue', done: 'Done' },
+  common: { appName: 'Heart Flint', language: 'Language', english: 'English', vietnamese: 'Tiếng Việt', back: 'Back', cancel: 'Cancel', close: 'Close', retry: 'Try again', notNow: 'Not now', openSettings: 'Open settings', continue: 'Continue', done: 'Done', save: 'Save', confirm: 'Confirm', signOut: 'Sign out', sendCode: 'Send code' },
   tabs: { discover: 'Discover', matches: 'Matches', chat: 'Chat', profile: 'Profile' },
   errors: {
     NETWORK: 'Cannot reach the server. Check your connection and try again.',
@@ -37,19 +37,16 @@ export const en = {
       title: 'What is your email?',
       subtitle: 'We will send you a 6-digit code to sign in. No password needed.',
       placeholder: 'you@example.com',
-      submit: 'Send code',
     },
     phone: {
       title: 'What is your phone number?',
       subtitle: 'We will text you a 6-digit code to sign in. Standard message rates may apply.',
       placeholder: 'Phone number',
-      submit: 'Send code',
     },
     code: {
       title: 'Enter your code',
       subtitlePhone: 'We texted a 6-digit code to {{phone}}.',
       subtitle: 'We sent a 6-digit code to {{email}}.',
-      submit: 'Continue',
       resend: 'Send a new code',
       resendIn: 'Send a new code in {{seconds}} s',
     },
@@ -59,7 +56,6 @@ export const en = {
       acceptTerms: 'I accept the <link>Terms of Service</link>',
       acceptPrivacy: 'I accept the <link>Privacy Policy</link>',
       submit: 'Accept and continue',
-      signOut: 'Sign out',
     },
     banned: {
       title: 'Your account is banned',
@@ -119,7 +115,6 @@ export const en = {
     },
   },
   onboarding: {
-    signOut: 'Sign out',
     progress: 'Step {{step}} of {{total}}',
     name: {
       title: "What's your first name?",
@@ -138,7 +133,6 @@ export const en = {
       confirmTitle_other: "You're {{count}}",
       confirmBody: "Born on {{date}}. Your birthday can't be changed later.",
       edit: 'Edit',
-      confirm: 'Confirm',
     },
     underage: {
       title: 'Heart Flint is for adults only',
@@ -555,7 +549,6 @@ export const en = {
       hidePaused: 'Paused until you renew Plus or Gold.',
       incognito: 'Incognito mode',
       incognitoHint: 'Plus feature. Only people you like can see you in Discover.',
-      save: 'Save',
       saved: 'Saved',
       prompts: {
         title: 'Prompts',
@@ -965,8 +958,6 @@ export const en = {
       none: 'Add an email address to sign in with a code.',
       newLabel: 'New email',
       hint: 'We will send a 6-digit code to the new address. Your old address gets a notice.',
-      send: 'Send code',
-      confirm: 'Confirm',
       another: 'Use another email',
     },
     phone: {
@@ -976,8 +967,6 @@ export const en = {
       current: 'Your phone number is {{phone}}.',
       none: 'Add a phone number to sign in with a text message.',
       hint: 'We will text a 6-digit code to the new number.',
-      send: 'Send code',
-      confirm: 'Confirm',
       another: 'Use another number',
     },
     methods: {
@@ -1000,7 +989,7 @@ export const en = {
       title: 'Help improve the app',
       body: 'Share anonymous usage data. No messages or photos are ever sent.',
     },
-    signOut: { row: 'Sign out', title: 'Sign out?', body: 'You will need to sign in again on this device.', confirm: 'Sign out' },
+    signOut: { title: 'Sign out?', body: 'You will need to sign in again on this device.' },
     signOutEverywhere: {
       row: 'Sign out everywhere',
       title: 'Sign out everywhere?',

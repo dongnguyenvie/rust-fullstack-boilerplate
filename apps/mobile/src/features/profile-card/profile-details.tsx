@@ -5,7 +5,7 @@ import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text } from '@/components/ui/text';
-import { VerifiedBadge } from '@/features/verification/verified-badge';
+import { VerifiedBadge } from '@/features/verification';
 import { useThemeColors } from '@/lib/use-theme-colors';
 import { locationLabel, nameAge, workLine } from './format';
 import { LifestyleChips, lifestyleEntries } from './lifestyle-chips';
@@ -13,7 +13,6 @@ import { LoopingVideo } from './looping-video';
 import { PhotoPager, RecentlyActive } from './profile-card';
 import { ArtistGrid, PromptCard, TrackRow } from './profile-extras';
 import type { CardProfile } from './types';
-
 
 function InfoRow({ icon, children }: { icon: ReactNode; children: string }) {
   return (
@@ -42,7 +41,7 @@ type MediaItem =
  * PRO-143, PRO-154: photo 1, the video, prompt 1, photo 2, prompt 2, photo 3, prompt 3, then
  * the remaining photos; prompts with no photo left to follow come next.
  */
-export function mediaStream(profile: CardProfile): MediaItem[] {
+function mediaStream(profile: CardProfile): MediaItem[] {
   const photos = profile.photos;
   const prompts = profile.prompts ?? [];
   const items: MediaItem[] = [];

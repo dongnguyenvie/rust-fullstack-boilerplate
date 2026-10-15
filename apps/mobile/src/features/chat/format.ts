@@ -7,7 +7,7 @@ function startOfDay(date: Date): number {
 }
 
 /** Local calendar day, for day separators. */
-export function dayKey(iso: string): number {
+function dayKey(iso: string): number {
   return startOfDay(new Date(iso));
 }
 

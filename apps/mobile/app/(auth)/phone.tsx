@@ -22,7 +22,7 @@ export default function PhoneScreen() {
   const [picked, setPicked] = useState<string | null>(null);
   const [value, setValue] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const { requestPhoneOtp, fetching } = useRequestPhoneOtp();
+  const { requestPhoneOtp, pending } = useRequestPhoneOtp();
   const country = countries.find((c) => c.code === picked) ?? countries[0];
   const phone = nationalDigits(value);
 
@@ -71,9 +71,9 @@ export default function PhoneScreen() {
           {error ? <Text className="text-pass">{error}</Text> : null}
         </View>
         <View className="px-6 pb-6">
-          <Button variant="primary" size="lg" disabled={fetching || phone.length === 0} onPress={submit}>
-            {fetching ? <ActivityIndicator color={COLORS.white} /> : null}
-            <Text>{t('auth.phone.submit')}</Text>
+          <Button variant="primary" size="lg" disabled={pending || phone.length === 0} onPress={submit}>
+            {pending ? <ActivityIndicator color={COLORS.white} /> : null}
+            <Text>{t('common.sendCode')}</Text>
           </Button>
         </View>
       </KeyboardView>

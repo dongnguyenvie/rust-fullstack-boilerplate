@@ -1,6 +1,6 @@
 import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import { ChevronLeft, EllipsisVertical, RefreshCw, Video } from 'lucide-react-native';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -52,12 +52,15 @@ function canUnsend(item: ChatItem) {
 export default function ConversationScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const palette = useThemeColors();
   const colors = useThemeColors();
   const toast = useToast();
   const { conversationId } = useLocalSearchParams<{ conversationId: string }>();
   const showError = (code: string) => toast.show(errorMessage(t, 'chat', { code }));
-  const chat = useConversation(conversationId, showError);
+  /** `NOT_FOUND` is the closed conversation: `chat.closed` leaves, there is nothing to say. */
+  const showSendResult = (result: Result) => {
+    if (!result.ok && result.error.code !== 'NOT_FOUND') toast.show(errorMessage(t, 'chat', result.error));
+  };
+  const chat = useConversation(conversationId);
   const [profileOpen, setProfileOpen] = useState(false);
   const [photo, setPhoto] = useState<string | null>(null);
   const [menu, setMenu] = useState(false);
@@ -66,7 +69,7 @@ export default function ConversationScreen() {
   const [unsendId, setUnsendId] = useState<string | null>(null);
   const focused = useIsFocused();
   const call = useStartCall();
-  const setVideoCalls = useSetVideoCalls();
+  const { setVideoCalls } = useSetVideoCalls();
   const showCallResult = (result: Result) => {
     if (!result.ok) toast.show(errorMessage(t, 'calls', result.error));
   };
@@ -75,7 +78,7 @@ export default function ConversationScreen() {
 
   const leave = () => (router.canGoBack() ? router.back() : router.replace(routes.chats));
   // Blocking closes the conversation, which leaves through the effect below.
-  const safety = useSafetyFlow({ onDone: () => undefined, onError: toast.show });
+  const safety = useSafetyFlow();
 
   useEffect(() => {
     // A report closes the conversation at once; stay behind its confirmation (or the call screen on top) until it closes.
@@ -96,19 +99,19 @@ export default function ConversationScreen() {
       const text = chat.editConfirming();
       if (text) fill(text);
     },
-    onSend: chat.sendAnyway,
+    onSend: () => void chat.sendAnyway().then(showSendResult),
   });
 
   const choosePhoto = async () => {
     const image = await pickChatPhoto();
-    if (image) chat.sendPhoto(image);
+    if (image) showSendResult(await chat.sendPhoto(image));
   };
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top', 'bottom']}>
       <View className="flex-row items-center gap-2.5 border-b border-border px-2 pb-2.5 pt-1.5">
         <Pressable className="size-9 items-center justify-center" onPress={leave} hitSlop={8} aria-label={t('common.back')}>
-          <ChevronLeft size={26} color={palette.ink2} />
+          <ChevronLeft size={26} color={colors.ink2} />
         </Pressable>
         <Pressable
           className="flex-1 flex-row items-center gap-2.5"
@@ -132,21 +135,21 @@ export default function ConversationScreen() {
           <Pressable
             className="size-[38px] items-center justify-center rounded-full border border-border bg-card"
             onPress={() => void call.start(conversationId).then(showCallResult)}
-            disabled={!other || call.starting}
+            disabled={!other || call.pending}
             hitSlop={6}
             aria-label={t('calls.start', { name })}
           >
-            {call.starting ? <ActivityIndicator color={colors.primary} /> : <Video size={18} color={palette.ink2} />}
+            {call.pending ? <ActivityIndicator color={colors.primary} /> : <Video size={18} color={colors.ink2} />}
           </Pressable>
         ) : null}
         <Pressable
           className="size-[38px] items-center justify-center"
           onPress={() => setMenu(true)}
-          disabled={!other || safety.busy}
+          disabled={!other || safety.pending}
           hitSlop={6}
           aria-label={t('safety.menu.open')}
         >
-          {safety.busy ? <ActivityIndicator color={colors.primary} /> : <EllipsisVertical size={20} color={palette.ink2} />}
+          {safety.pending ? <ActivityIndicator color={colors.primary} /> : <EllipsisVertical size={20} color={colors.ink2} />}
         </Pressable>
       </View>
 
@@ -198,7 +201,7 @@ export default function ConversationScreen() {
                   <MessageBubble
                     item={item}
                     seen={item.key === chat.seenKey}
-                    onRetry={() => chat.retry(item.key)}
+                    onRetry={() => void chat.retry(item.key).then(showSendResult)}
                     onOpenPhoto={setPhoto}
                     voiceUrl={chat.voiceUrl}
                     onLongPress={canUnsend(item) ? () => item.id && canUnsend(item) && setUnsendId(item.id) : undefined}
@@ -209,18 +212,18 @@ export default function ConversationScreen() {
           />
         )}
         <Composer
-          onSend={chat.sendText}
+          onSend={(text) => void chat.sendText(text).then(showSendResult)}
           onPhoto={() => void choosePhoto()}
           onGif={() => setGifsOpen(true)}
-          onVoice={chat.sendVoice}
+          onVoice={(voice) => void chat.sendVoice(voice).then(showSendResult)}
           onError={showError}
           onTyping={chat.notifyTyping}
           draft={draft}
         />
       </KeyboardView>
 
-      <GifPicker open={gifsOpen} onClose={() => setGifsOpen(false)} onPick={chat.sendGif} />
-      <UnsendMenu messageId={unsendId} onClose={() => setUnsendId(null)} onUnsend={(id) => void chat.unsend(id)} />
+      <GifPicker open={gifsOpen} onClose={() => setGifsOpen(false)} onPick={(gif) => void chat.sendGif(gif).then(showSendResult)} />
+      <UnsendMenu messageId={unsendId} onClose={() => setUnsendId(null)} onUnsend={(id) => void chat.unsend(id).then(showSendResult)} />
       <VoicePlayerHost />
       <ImageViewer url={photo} onClose={() => setPhoto(null)} />
       {other ? <ProfileSheet profile={other} open={profileOpen} onClose={() => setProfileOpen(false)} /> : null}
@@ -234,7 +237,7 @@ export default function ConversationScreen() {
         }}
         onBlock={() => {
           setMenu(false);
-          if (target) safety.askBlock(target);
+          if (target) void safety.askBlock(target);
         }}
       >
         <VideoCallsSwitch enabled={videoCalls.mine} onChange={(enabled) => void setVideoCalls(conversationId, videoCalls, enabled).then(showCallResult)} />

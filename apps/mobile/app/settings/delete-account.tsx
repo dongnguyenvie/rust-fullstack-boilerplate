@@ -14,7 +14,7 @@ import { COLORS } from '@/lib/colors';
 export default function DeleteAccountScreen() {
   const { t } = useTranslation();
   const dialog = useDialog();
-  const { deleteAccount, fetching } = useDeleteAccount();
+  const { deleteAccount, pending } = useDeleteAccount();
   const [reason, setReason] = useState('');
   const [error, setError] = useState<string | null>(null);
 
@@ -50,8 +50,8 @@ export default function DeleteAccountScreen() {
         aria-label={t('settings.delete.reasonLabel')}
       />
       {error ? <Text className="text-sm text-pass">{error}</Text> : null}
-      <Button variant="destructive" disabled={fetching} onPress={() => void submit()}>
-        {fetching ? <ActivityIndicator color={COLORS.white} /> : <Text>{t('settings.delete.submit')}</Text>}
+      <Button variant="destructive" disabled={pending} onPress={() => void submit()}>
+        {pending ? <ActivityIndicator color={COLORS.white} /> : <Text>{t('settings.delete.submit')}</Text>}
       </Button>
     </ScrollView>
   );

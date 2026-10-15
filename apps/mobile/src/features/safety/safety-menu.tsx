@@ -4,12 +4,10 @@ import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { BottomSheet } from '@/components/bottom-sheet';
 import { Text } from '@/components/ui/text';
-import { useThemeColors } from '@/lib/use-theme-colors';
 import { COLORS } from '@/lib/colors';
 
 /** Block and report as menu lines, for any bottom-sheet menu (SAF-1, SAF-9). */
-export function SafetyMenuItems({ name, onBlock, onReport }: { name: string; onBlock: () => void; onReport: () => void }) {
-  const colors = useThemeColors();
+function SafetyMenuItems({ name, onBlock, onReport }: { name: string; onBlock: () => void; onReport: () => void }) {
   const { t } = useTranslation();
   return (
     <>

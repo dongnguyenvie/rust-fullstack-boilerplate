@@ -19,7 +19,7 @@ export default function ChangeEmailScreen() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
   const { email: current } = useSettingsMe();
-  const { request, confirm, fetching } = useEmailChange();
+  const { request, confirm, pending } = useEmailChange();
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -71,8 +71,8 @@ export default function ChangeEmailScreen() {
           />
           <Text className="text-sm text-muted-foreground">{t('settings.email.hint')}</Text>
           {error ? <Text className="text-sm text-pass">{error}</Text> : null}
-          <Button onPress={() => void send(email)} disabled={fetching || !email.trim()}>
-            {fetching ? <ActivityIndicator color={COLORS.white} /> : <Text>{t('settings.email.send')}</Text>}
+          <Button onPress={() => void send(email)} disabled={pending || !email.trim()}>
+            {pending ? <ActivityIndicator color={COLORS.white} /> : <Text>{t('common.sendCode')}</Text>}
           </Button>
         </>
       ) : (
@@ -88,11 +88,11 @@ export default function ChangeEmailScreen() {
             autoFocus
           />
           {error ? <Text className="text-sm text-pass">{error}</Text> : null}
-          <Button variant="primary" onPress={() => void submit(code)} disabled={fetching || code.length !== CODE_LENGTH}>
-            {fetching ? <ActivityIndicator color={COLORS.white} /> : <Text>{t('settings.email.confirm')}</Text>}
+          <Button variant="primary" onPress={() => void submit(code)} disabled={pending || code.length !== CODE_LENGTH}>
+            {pending ? <ActivityIndicator color={COLORS.white} /> : <Text>{t('common.confirm')}</Text>}
           </Button>
           <View className="items-center">
-            <Button variant="ghost" onPress={() => void send(sentTo)} disabled={fetching || wait > 0}>
+            <Button variant="ghost" onPress={() => void send(sentTo)} disabled={pending || wait > 0}>
               <Text>{wait > 0 ? t('auth.code.resendIn', { seconds: wait }) : t('auth.code.resend')}</Text>
             </Button>
             <Button variant="ghost" onPress={() => setSentTo(null)}>

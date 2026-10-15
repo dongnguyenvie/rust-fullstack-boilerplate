@@ -1,12 +1,11 @@
 import { ChevronRight } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { useQuery } from 'urql';
 import { Text } from '@/components/ui/text';
 import { useThemeColors } from '@/lib/use-theme-colors';
 import { openLegal, type LegalDocument } from './documents';
 import { formatDate } from '@/lib/format-date';
-import { LegalDocumentVersionsDocument } from '@/graphql';
+import { useLegalVersions } from './use-legal-versions';
 
 const ROWS: { document: LegalDocument; type: 'TERMS' | 'PRIVACY' }[] = [
   { document: 'terms', type: 'TERMS' },
@@ -17,12 +16,12 @@ const ROWS: { document: LegalDocument; type: 'TERMS' | 'PRIVACY' }[] = [
 export function ConsentChanges() {
   const colors = useThemeColors();
   const { t } = useTranslation();
-  const [{ data }] = useQuery({ query: LegalDocumentVersionsDocument, requestPolicy: 'network-only' });
+  const versions = useLegalVersions();
 
   return (
     <View className="rounded-lg border border-border bg-card px-4 py-1">
       {ROWS.map(({ document, type }) => {
-        const current = data?.legalDocumentVersions.versions.find((v) => v.type === type);
+        const current = versions.find((v) => v.type === type);
         const detail = current?.version
           ? current.publishedAt
             ? t('legal.changes.versionDate', { version: current.version, date: formatDate(current.publishedAt) })

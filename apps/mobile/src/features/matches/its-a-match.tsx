@@ -8,13 +8,11 @@ import { useTranslation } from 'react-i18next';
 import Animated, { FadeIn, FadeInDown, ZoomIn } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { useQuery } from 'urql';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
-import { errorMessage, readApiError } from '@/lib/graphql';
-import { celebrationPayload, type Celebration } from './celebrate';
+import { errorMessage } from '@/lib/graphql';
 import { Confetti } from './confetti';
-import { MatchDocument, MyPhotosDocument } from '@/graphql';
+import { useCelebration } from './use-celebration';
 import { COLORS, GRADIENTS } from '@/lib/colors';
 
 /** Mockup `.match-screen`: plum night to rose at 160deg, with an ember glow above the photos. */
@@ -62,26 +60,22 @@ function Photo({ url, delay }: { url?: string | null; delay: number }) {
  */
 export function ItsAMatch({ matchId, onMessage, onClose }: { matchId: string; onMessage: () => void; onClose: () => void }) {
   const { t } = useTranslation();
-  const known = celebrationPayload(matchId);
-  const [fetched] = useQuery({ query: MatchDocument, variables: { input: { id: matchId } }, pause: !!known });
-  const [mine] = useQuery({ query: MyPhotosDocument });
-  const match: Celebration | undefined = known ?? fetched.data?.match.match;
-  const myPhoto = mine.data?.myPhotos.photos[0]?.url;
+  const { match, myPhoto, loading, error } = useCelebration(matchId);
 
   useEffect(() => {
     if (match) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   }, [!!match]);
 
   if (!match) {
-    const gone = fetched.error && readApiError(fetched.error).code === 'NOT_FOUND';
+    const gone = error?.code === 'NOT_FOUND';
     return (
       <SafeAreaView className="flex-1 items-center justify-center gap-4 bg-plum-900 px-8">
         <Backdrop />
-        {fetched.fetching || !fetched.error ? (
+        {loading || !error ? (
           <ActivityIndicator color={COLORS.white} />
         ) : (
           <>
-            <Text className="text-center text-lg text-white">{gone ? t('matches.celebration.gone') : errorMessage(t, 'matches', readApiError(fetched.error))}</Text>
+            <Text className="text-center text-lg text-white">{gone ? t('matches.celebration.gone') : errorMessage(t, 'matches', error)}</Text>
             <Button variant="outline" className="border-white/40 bg-transparent" onPress={onClose}>
               <Text className="text-white">{t('common.close')}</Text>
             </Button>

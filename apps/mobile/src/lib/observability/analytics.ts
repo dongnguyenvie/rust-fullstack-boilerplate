@@ -9,8 +9,6 @@ import { ignoreError } from './report-error';
 /** ENG-11: analytics is off until the member accepts "Help improve the app"; the choice is kept on device. */
 const CONSENT_KEY = 'hf.analyticsConsent';
 
-export const analyticsEnabled = Boolean(POSTHOG_KEY);
-
 const client = POSTHOG_KEY
   ? new PostHog(POSTHOG_KEY, {
       host: POSTHOG_HOST,

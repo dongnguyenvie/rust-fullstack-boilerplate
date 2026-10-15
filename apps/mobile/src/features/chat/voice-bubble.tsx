@@ -6,7 +6,7 @@ import { Text } from '@/components/ui/text';
 
 import { durationLabel } from './format';
 import type { ChatItem } from './use-conversation';
-import { useVoicePlayer } from './voice-player';
+import { useVoicePlayer } from './voice-player-store';
 import { COLORS, withAlpha } from '@/lib/colors';
 import { useThemeColors } from '@/lib/use-theme-colors';
 

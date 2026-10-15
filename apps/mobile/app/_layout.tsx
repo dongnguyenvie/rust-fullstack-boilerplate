@@ -26,7 +26,7 @@ import { AppStatusGate } from '@/features/app-status';
 import { useAuthRoute } from '@/features/auth';
 import { restoreLocale } from '@/lib/i18n';
 import { PushSetup } from '@/features/notifications';
-import { ModerationNotice } from '@/features/safety/moderation-notice';
+import { ModerationNotice } from '@/features/safety';
 import { PurchaseSync } from '@/features/subscriptions';
 import { sessionStore } from '@/lib/session';
 import { GraphqlProvider, refreshSession } from '@/lib/graphql';

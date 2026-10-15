@@ -1,5 +1,10 @@
 export { memberBlocked, onMemberBlocked } from './blocked';
+export { loadContacts, requestContactsAccess } from './contacts';
+export { ModerationNotice } from './moderation-notice';
 export { ReportSheet } from './report-sheet';
-export { useSafetyFlow } from './safety-flow';
 export { SafetyLinks, SafetyMenu } from './safety-menu';
-export { type SafetyTarget } from './use-safety';
+export type { SafetyTarget } from './types';
+export { useContactBlocks } from './use-contact-blocks';
+export { useReportableContacts } from './use-reportable-contacts';
+export { useSafetyFlow } from './use-safety-flow';
+export { useSyncContactBlocks } from './use-sync-contact-blocks';

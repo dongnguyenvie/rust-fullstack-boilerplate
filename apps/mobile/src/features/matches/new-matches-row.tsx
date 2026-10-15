@@ -7,10 +7,10 @@ import Svg, { Circle } from 'react-native-svg';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 
-import { expiryOf, formatExpiry, useMinuteClock, type Expiry } from './expiry';
+import { expiryOf, formatExpiry, type Expiry } from './expiry';
+import { useMinuteClock } from './use-minute-clock';
 import { likesCount } from './format';
-import { useClient } from 'urql';
-import { markMatchSeen } from './matches-store';
+import { useMarkMatchSeen } from './use-mark-match-seen';
 import type { Match } from './types';
 import { COLORS, GRADIENTS } from '@/lib/colors';
 import { useThemeColors } from '@/lib/use-theme-colors';
@@ -69,7 +69,7 @@ function CountdownRing({ expiry, superLike }: { expiry: Expiry; superLike: boole
 function MatchAvatar({ match, now, onPress }: { match: Match; now: number; onPress: () => void }) {
   const { t } = useTranslation();
   const photo = match.other.photos[0]?.url;
-  const client = useClient();
+  const markSeen = useMarkMatchSeen();
   const name = match.other.firstName ?? '';
   const expiry = expiryOf(match, now);
   const palette = useThemeColors();
@@ -84,7 +84,7 @@ function MatchAvatar({ match, now, onPress }: { match: Match; now: number; onPre
     <Pressable
       className="w-[66px] items-center gap-1.5"
       onPress={() => {
-        if (match.isNew) markMatchSeen(client, match.id);
+        if (match.isNew) markSeen(match.id);
         onPress();
       }}
       aria-label={expiry ? `${name}, ${t('matches.expiry.in', { time: formatExpiry(expiry.left, t) })}` : name}

@@ -18,7 +18,7 @@ const KEYS: PreferenceKey[] = ['newMatch', 'newMessage', 'superLike', 'accountUp
 export default function NotificationSettingsScreen() {
   const colors = useThemeColors();
   const { t } = useTranslation();
-  const { preferences, loading, loadError, toggle, reload } = useNotificationPreferences();
+  const { preferences, loading, error: loadError, toggle, reload } = useNotificationPreferences();
   const { permission, request } = usePushPermission();
   const marketing = useMarketingEmailOptIn();
   const [saveError, setSaveError] = useState<ApiError | null>(null);
@@ -80,7 +80,7 @@ export default function NotificationSettingsScreen() {
           </View>
           <Switch
             checked={marketing.optIn}
-            disabled={!marketing.ready}
+            disabled={marketing.loading}
             onCheckedChange={(value) => void save(marketing.toggle(value))}
             aria-label={t('notifications.settings.email.title')}
           />

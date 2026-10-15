@@ -7,7 +7,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
 import { LogoMark } from '@/components/ui/logo-mark';
 import { Text } from '@/components/ui/text';
-import { isAppleAvailable, isFacebookAvailable, isGoogleAvailable, openLegal, useSocialSignIn } from '@/features/auth';
+import { isAppleAvailable, isFacebookAvailable, isGoogleAvailable, openLegal, useSocialSignIn, type AuthError, type AuthResult } from '@/features/auth';
+import { errorMessage } from '@/lib/graphql';
 import { useThemeColors } from '@/lib/use-theme-colors';
 import { AnalyticsEvent, track } from '@/lib/observability';
 import { routes } from '@/lib/routes';
@@ -21,7 +22,14 @@ export default function WelcomeScreen() {
   const googleAvailable = isGoogleAvailable();
   const facebookAvailable = isFacebookAvailable();
   const hasSocial = appleAvailable || googleAvailable || facebookAvailable;
-  const { signInWithApple, signInWithGoogle, signInWithFacebook, pending, error } = useSocialSignIn();
+  const social = useSocialSignIn();
+  const { pending } = social;
+  const [error, setError] = useState<AuthError | null>(null);
+  const signIn = (run: () => Promise<AuthResult | null>) => async () => {
+    setError(null);
+    const result = await run();
+    if (result && !result.ok) setError(result.error);
+  };
 
   useEffect(() => {
     isAppleAvailable().then(setAppleAvailable, () => setAppleAvailable(false));
@@ -36,21 +44,21 @@ export default function WelcomeScreen() {
             <Text className="text-center font-display text-[26px]">{t('auth.welcome.tagline')}</Text>
             <Text className="text-center text-[15px] text-muted-foreground">{t('auth.welcome.subtitle')}</Text>
           </View>
-          {error ? <Text className="text-center font-semibold text-pass">{error}</Text> : null}
+          {error ? <Text className="text-center font-semibold text-pass">{errorMessage(t, 'auth', error)}</Text> : null}
           {appleAvailable ? (
-            <Button className="h-[50px] bg-black" disabled={pending !== null} onPress={signInWithApple}>
+            <Button className="h-[50px] bg-black" disabled={pending !== null} onPress={signIn(social.signInWithApple)}>
               {pending === 'apple' ? <ActivityIndicator color={COLORS.white} /> : <Apple size={20} color={COLORS.white} />}
               <Text className="text-white">{t('auth.welcome.apple')}</Text>
             </Button>
           ) : null}
           {googleAvailable ? (
-            <Button variant="outline" className="h-[50px]" disabled={pending !== null} onPress={signInWithGoogle}>
+            <Button variant="outline" className="h-[50px]" disabled={pending !== null} onPress={signIn(social.signInWithGoogle)}>
               {pending === 'google' ? <ActivityIndicator color={colors.primary} /> : <Text className="text-lg font-extrabold text-primary">G</Text>}
               <Text>{t('auth.welcome.google')}</Text>
             </Button>
           ) : null}
           {facebookAvailable ? (
-            <Button className="h-[50px] bg-facebook" disabled={pending !== null} onPress={signInWithFacebook}>
+            <Button className="h-[50px] bg-facebook" disabled={pending !== null} onPress={signIn(social.signInWithFacebook)}>
               {pending === 'facebook' ? <ActivityIndicator color={COLORS.white} /> : <Text className="text-lg font-extrabold text-white">f</Text>}
               <Text className="text-white">{t('auth.welcome.facebook')}</Text>
             </Button>

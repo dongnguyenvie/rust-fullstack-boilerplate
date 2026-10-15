@@ -1,15 +1,12 @@
 import { View, Pressable } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { useQuery } from 'urql';
 import { Text } from '@/components/ui/text';
-import { IcebreakersDocument } from '@/graphql';
+import { useIcebreakers } from './use-icebreakers';
 
 /** CHA-50: three suggested openers in an empty conversation; a tap fills the composer. */
 export function Icebreakers({ conversationId, onPick }: { conversationId: string; onPick: (text: string) => void }) {
-  const { t, i18n } = useTranslation();
-  const locale = i18n.language === 'vi' ? 'vi' : 'en';
-  const [{ data }] = useQuery({ query: IcebreakersDocument, variables: { input: { conversationId, locale } } });
-  const items = data?.icebreakers.icebreakers ?? [];
+  const { t } = useTranslation();
+  const items = useIcebreakers(conversationId);
   if (!items.length) return null;
   return (
     <View className="w-full gap-2">

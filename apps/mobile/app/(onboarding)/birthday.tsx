@@ -11,7 +11,7 @@ import {
   birthdayPickerRange,
   OnboardingLayout,
   toCalendarDate,
-  useConfirmBirthday,
+  useOnboardingSave,
   useOnboardingNav,
   useOnboardingState,
 } from '@/features/onboarding';
@@ -31,7 +31,7 @@ export default function BirthdayStep() {
   const locked = profile.birthday ? new Date(`${profile.birthday}T00:00:00`) : null;
   const [date, setDate] = useState<Date | null>(locked);
   const [error, setError] = useState<string | null>(null);
-  const { run, fetching } = useConfirmBirthday();
+  const { confirmBirthday, pending } = useOnboardingSave();
   const age = date ? ageOfPicked(date) : null;
   const formatted = date ? formatDate(date, 'long') : undefined;
 
@@ -52,12 +52,12 @@ export default function BirthdayStep() {
     const confirmed = await dialog.confirm({
       title: t('onboarding.birthday.confirmTitle', { count: age ?? 0 }),
       body: t('onboarding.birthday.confirmBody', { date: formatted }),
-      confirmLabel: t('onboarding.birthday.confirm'),
+      confirmLabel: t('common.confirm'),
       cancelLabel: t('onboarding.birthday.edit'),
     });
     if (!confirmed) return;
     setError(null);
-    const result = await run(toCalendarDate(date));
+    const result = await confirmBirthday(toCalendarDate(date));
     if (result.ok) return goNext();
     // P1.2: the API has deleted the account; nothing else is possible.
     if (result.error.code === 'UNDERAGE') return router.replace(routes.underage);
@@ -75,7 +75,7 @@ export default function BirthdayStep() {
         label: t('common.continue'),
         onPress: () => (locked ? goNext() : void confirm()),
         disabled: !date,
-        loading: fetching,
+        loading: pending,
       }}
     >
       {Platform.OS === 'ios' && !locked ? (

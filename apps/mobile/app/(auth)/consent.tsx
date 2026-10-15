@@ -16,7 +16,7 @@ export default function ConsentScreen() {
   const { signOut } = useSession();
   const [checked, setChecked] = useState({ terms: false, privacy: false });
   const [error, setError] = useState<string | null>(null);
-  const { acceptConsent, fetching } = useAcceptConsent();
+  const { acceptConsent, pending } = useAcceptConsent();
 
   async function submit() {
     setError(null);
@@ -37,12 +37,12 @@ export default function ConsentScreen() {
         {error ? <Text className="text-pass">{error}</Text> : null}
       </ScrollView>
       <View className="gap-2 px-6 pb-6">
-        <Button variant="primary" size="lg" disabled={!checked.terms || !checked.privacy || fetching} onPress={submit}>
-          {fetching ? <ActivityIndicator color={COLORS.white} /> : null}
+        <Button variant="primary" size="lg" disabled={!checked.terms || !checked.privacy || pending} onPress={submit}>
+          {pending ? <ActivityIndicator color={COLORS.white} /> : null}
           <Text>{t('auth.consent.submit')}</Text>
         </Button>
         <Button variant="ghost" onPress={signOut}>
-          <Text>{t('auth.consent.signOut')}</Text>
+          <Text>{t('common.signOut')}</Text>
         </Button>
       </View>
     </SafeAreaView>

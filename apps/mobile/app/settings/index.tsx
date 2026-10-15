@@ -27,7 +27,7 @@ export default function SettingsScreen() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
   const { email, phone, identities } = useSettingsMe();
-  const changeLanguage = useChangeLanguage();
+  const { changeLanguage } = useChangeLanguage();
   const { signOut } = useSession();
   const { signOutEverywhere } = useSignOutEverywhere();
   const [analytics, setAnalytics] = useState(false);
@@ -47,7 +47,7 @@ export default function SettingsScreen() {
     const ok = await dialog.confirm({
       title: t('settings.signOut.title'),
       body: t('settings.signOut.body'),
-      confirmLabel: t('settings.signOut.confirm'),
+      confirmLabel: t('common.signOut'),
       destructive: true,
     });
     if (ok) void signOut();
@@ -124,7 +124,7 @@ export default function SettingsScreen() {
       </SettingsSection>
 
       <SettingsSection>
-        <SettingsRow label={t('settings.signOut.row')} onPress={confirmSignOut} />
+        <SettingsRow label={t('common.signOut')} onPress={confirmSignOut} />
         <Separator />
         <SettingsRow label={t('settings.signOutEverywhere.row')} onPress={confirmSignOutEverywhere} />
       </SettingsSection>

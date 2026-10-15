@@ -11,6 +11,6 @@ type DeckCardFields = Omit<DeckCardFieldsFragment, '__typename'>;
 export type CardProfile = Pick<DeckCardFields, 'photos' | 'interests'> &
   Partial<Omit<DeckCardFields, 'photos' | 'interests' | 'userId' | 'superLikedYou'>>;
 
-export type CardSpotify = NonNullable<CardProfile['spotify']>;
+type CardSpotify = NonNullable<CardProfile['spotify']>;
 export type CardSpotifyArtist = CardSpotify['topArtists'][number];
 export type CardSpotifyTrack = NonNullable<CardSpotify['anthem']>;

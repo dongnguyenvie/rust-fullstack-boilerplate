@@ -13,7 +13,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 
-export type DialogAction<T extends string> = { value: T; label: string; destructive?: boolean };
+type DialogAction<T extends string> = { value: T; label: string; destructive?: boolean };
 
 export type ChooseOptions<T extends string> = {
   title: string;

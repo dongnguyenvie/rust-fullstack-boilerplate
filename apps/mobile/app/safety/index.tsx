@@ -2,17 +2,13 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { useQuery } from 'urql';
 import { ReportContext } from '@repo/core';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Text } from '@/components/ui/text';
 import { Avatar } from '@/components/ui/avatar';
-import { useToast } from '@/components/toast';
 import { openLegal } from '@/features/legal';
-import { ReportableContactsDocument } from '@/graphql';
-import { readApiError } from '@/lib/graphql';
-import { useSafetyFlow } from '@/features/safety';
+import { useReportableContacts, useSafetyFlow } from '@/features/safety';
 import { SettingsRow, SettingsSection } from '@/features/settings';
 import { routes } from '@/lib/routes';
 import { useThemeColors } from '@/lib/use-theme-colors';
@@ -24,25 +20,23 @@ export default function SafetyCenterScreen() {
   const colors = useThemeColors();
   const { t } = useTranslation();
   const router = useRouter();
-  const toast = useToast();
-  const [contacts, refetch] = useQuery({ query: ReportableContactsDocument, requestPolicy: 'cache-and-network' });
+  const contacts = useReportableContacts();
   const [reported, setReported] = useState<Set<string>>(new Set());
   // The reported member leaves the list at once; the next fetch drops them too (blocked pairs, SAF-13).
   const safety = useSafetyFlow({
     onDone: (target) => {
       setReported((held) => new Set(held).add(target.userId));
-      refetch({ requestPolicy: 'network-only' });
+      contacts.reload();
     },
-    onError: toast.show,
   });
-  const rows = contacts.data?.reportableContacts.contacts.filter((c) => !reported.has(c.userId)) ?? [];
+  const rows = contacts.contacts?.filter((c) => !reported.has(c.userId)) ?? [];
   const date = (iso: string) => formatDate(iso);
 
   let list;
-  if (!contacts.data && contacts.fetching) list = <ActivityIndicator className="py-6" color={colors.primary} />;
-  else if (!contacts.data) {
+  if (contacts.loading) list = <ActivityIndicator className="py-6" color={colors.primary} />;
+  else if (!contacts.contacts) {
     list = (
-      <LoadError title={t('safety.center.error')} error={contacts.error && readApiError(contacts.error)} ns="safety" onRetry={() => refetch({ requestPolicy: 'network-only' })} />
+      <LoadError title={t('safety.center.error')} error={contacts.error} ns="safety" onRetry={contacts.reload} />
     );
   } else if (rows.length === 0) list = <Text className="py-4 text-muted-foreground">{t('safety.center.empty')}</Text>;
   else {
@@ -78,7 +72,7 @@ export default function SafetyCenterScreen() {
         contentInsetAdjustmentBehavior="automatic"
         contentContainerClassName="gap-6 p-5 pb-12"
         refreshControl={
-          <RefreshControl refreshing={!!contacts.data && contacts.fetching} onRefresh={() => refetch({ requestPolicy: 'network-only' })} tintColor={colors.primary} />
+          <RefreshControl refreshing={contacts.refreshing} onRefresh={contacts.reload} tintColor={colors.primary} />
         }
       >
         <SettingsSection title={t('safety.center.pastMatches')}>

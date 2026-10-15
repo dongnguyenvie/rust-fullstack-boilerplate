@@ -26,7 +26,7 @@ export function PromptCard({ prompt, className }: { prompt: { key: string; answe
 }
 
 /** Round artist image with its name; tapping opens the artist in Spotify. */
-export function ArtistBubble({ artist, onPress }: { artist: CardSpotifyArtist; onPress?: () => void }) {
+function ArtistBubble({ artist, onPress }: { artist: CardSpotifyArtist; onPress?: () => void }) {
   return (
     <Pressable className="w-20 items-center gap-1.5" onPress={onPress ?? (() => open(artist.spotifyUrl))} aria-label={artist.name}>
       <View className="aspect-square w-full overflow-hidden rounded-full bg-muted">

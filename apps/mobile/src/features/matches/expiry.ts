@@ -1,7 +1,4 @@
 import { HOUR_MS, MATCH_WINDOW } from '@repo/core';
-import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { AppState } from 'react-native';
 import type { TFunction } from 'i18next';
 
 /** MAT-67: under this, "Expires soon" replaces the name. */
@@ -35,24 +32,4 @@ export function formatExpiry(ms: number, t: TFunction): string {
   if (days > 0) return t('matches.expiry.days', { days, hours });
   if (hours > 0) return t('matches.expiry.hours', { hours, minutes: minutes % 60 });
   return t('matches.expiry.minutes', { minutes });
-}
-
-/** The clock for countdowns: ticks once a minute while the screen is focused and the app is in front. */
-export function useMinuteClock(active = true): number {
-  const [now, setNow] = useState(() => Date.now());
-  useFocusEffect(
-    useCallback(() => {
-      if (!active) return;
-      setNow(Date.now());
-      const id = setInterval(() => setNow(Date.now()), 60000);
-      const sub = AppState.addEventListener('change', (s) => {
-        if (s === 'active') setNow(Date.now());
-      });
-      return () => {
-        clearInterval(id);
-        sub.remove();
-      };
-    }, [active]),
-  );
-  return now;
 }

@@ -1,20 +1,18 @@
-export { isAppleAvailable } from './apple';
-export { isGoogleAvailable } from './google';
-export { isFacebookAvailable } from './facebook';
+export { getAppleCredential, isAppleAvailable } from './apple';
+export { getGoogleIdToken, isGoogleAvailable } from './google';
+export { getFacebookCredential, isFacebookAvailable } from './facebook';
 export { ConsentCheckboxes } from './consent-checkboxes';
-export type { AuthError } from './errors';
-export { openLegal, type LegalDocument } from '@/features/legal';
+export type { AuthError, AuthResult } from './errors';
+export { openLegal } from '@/features/legal';
 export { OtpInput } from './otp-input';
-export { PhoneField, nationalDigits, type PhoneCountry } from './phone-field';
-export {
-  useAcceptConsent,
-  usePhoneCountries,
-  useRequestEmailOtp,
-  useRequestPhoneOtp,
-  useRestoreAccount,
-  useSocialSignIn,
-  useSubmitBanAppeal,
-  useVerifyEmailOtp,
-  useVerifyPhoneOtp,
-} from './use-auth';
-export { useAuthRoute, type AuthRoute } from './use-auth-route';
+export { PhoneField, nationalDigits } from './phone-field';
+export { useAcceptConsent } from './use-accept-consent';
+export { usePhoneCountries } from './use-phone-countries';
+export { useRequestEmailOtp } from './use-request-email-otp';
+export { useRequestPhoneOtp } from './use-request-phone-otp';
+export { useRestoreAccount } from './use-restore-account';
+export { useSocialSignIn } from './use-social-sign-in';
+export { useSubmitBanAppeal } from './use-submit-ban-appeal';
+export { useVerifyEmailOtp } from './use-verify-email-otp';
+export { useVerifyPhoneOtp } from './use-verify-phone-otp';
+export { useAuthRoute } from './use-auth-route';

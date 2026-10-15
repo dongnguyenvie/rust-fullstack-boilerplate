@@ -1,16 +1,12 @@
 import { usePathname } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AppState } from 'react-native';
-import { useClient } from 'urql';
 import { NoticeDialog } from '@/components/confirm-dialog';
 import { Text } from '@/components/ui/text';
 import { openLegal } from '@/features/legal';
-import { errorMessage, readApiError, type ApiError } from '@/lib/graphql';
-import { AcknowledgeModerationNoticeDocument, MyModerationNoticesDocument } from '@/graphql';
+import { errorMessage, type ApiError } from '@/lib/graphql';
 import { formatDate } from '@/lib/format-date';
-
-type Notice = { id: string; createdAt: string };
+import { useModerationNotices } from './use-moderation-notices';
 
 /**
  * Moderator warnings (MOD-36..38): checked on open and on every foreground, shown one at a
@@ -19,41 +15,15 @@ type Notice = { id: string; createdAt: string };
  */
 export function ModerationNotice() {
   const { t } = useTranslation();
-  const client = useClient();
   const pathname = usePathname();
-  const [notices, setNotices] = useState<Notice[]>([]);
-  const [sending, setSending] = useState(false);
+  const { current, acknowledge, pending } = useModerationNotices();
   const [failed, setFailed] = useState<ApiError | null>(null);
-  const inFlight = useRef(false);
 
-  const load = useCallback(async () => {
-    if (inFlight.current) return;
-    inFlight.current = true;
-    const { data } = await client.query(MyModerationNoticesDocument, {}, { requestPolicy: 'network-only' }).toPromise();
-    inFlight.current = false;
-    // A failed check keeps what is shown; the next foreground retries.
-    if (data) setNotices(data.myModerationNotices.notices.map(({ id, createdAt }) => ({ id, createdAt })));
-  }, [client]);
-
-  useEffect(() => {
-    void load();
-    const sub = AppState.addEventListener('change', (next) => next === 'active' && void load());
-    return () => sub.remove();
-  }, [load]);
-
-  const current = notices[0];
-
-  async function acknowledge() {
-    if (!current || sending) return;
-    setSending(true);
+  async function confirm() {
+    if (!current || pending) return;
     setFailed(null);
-    const { error } = await client.mutation(AcknowledgeModerationNoticeDocument, { input: { id: current.id } }).toPromise();
-    setSending(false);
-    if (error) {
-      setFailed(readApiError(error));
-      return;
-    }
-    setNotices((list) => list.filter((n) => n.id !== current.id));
+    const result = await acknowledge(current.id);
+    if (!result.ok) setFailed(result.error);
   }
 
   const open = !!current && !pathname.startsWith('/legal');
@@ -64,7 +34,7 @@ export function ModerationNotice() {
       title={t('safety.moderationNotice.title')}
       body={current ? t('safety.moderationNotice.body', { date: formatDate(current.createdAt) }) : undefined}
       actions={[
-        { label: t('safety.moderationNotice.acknowledge'), onPress: () => void acknowledge(), disabled: sending },
+        { label: t('safety.moderationNotice.acknowledge'), onPress: () => void confirm(), disabled: pending },
         { label: t('safety.moderationNotice.guidelines'), onPress: () => openLegal('community-guidelines'), variant: 'link' },
       ]}
     >

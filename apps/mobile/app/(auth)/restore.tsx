@@ -23,7 +23,7 @@ export default function RestoreScreen() {
   const router = useRouter();
   const { purgeAt, restoreToken } = useLocalSearchParams<{ purgeAt: string; restoreToken: string }>();
   const [error, setError] = useState<string | null>(null);
-  const { restoreAccount, fetching } = useRestoreAccount();
+  const { restoreAccount, pending } = useRestoreAccount();
   const date = purgeAt ? formatDate(purgeAt) : '';
 
   async function restore() {
@@ -49,8 +49,8 @@ export default function RestoreScreen() {
       </View>
       <View className="gap-2 px-6 pb-6">
         {restoreToken ? (
-          <Button variant="primary" size="lg" disabled={fetching} onPress={restore}>
-            {fetching ? <ActivityIndicator color={COLORS.white} /> : null}
+          <Button variant="primary" size="lg" disabled={pending} onPress={restore}>
+            {pending ? <ActivityIndicator color={COLORS.white} /> : null}
             <Text>{t('auth.restore.submit')}</Text>
           </Button>
         ) : null}

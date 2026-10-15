@@ -1,43 +1,42 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useClient } from 'urql';
-import { fail, ok, readApiError, type Result } from '@/lib/graphql';
+import { fail, ok, readApiError, usePending, type Result } from '@/lib/graphql';
 import { ActivateBoostDocument, DismissBoostSummaryDocument, MyBoostDocument } from '@/graphql';
 import type { BoostStatus } from './types';
 
 
 /**
  * Boost state for the Discover header (DIS-105, DIS-106): `myBoost`, `activateBoost`
- * and `dismissBoostSummary`. `refresh` runs on mount, on focus and when the countdown ends.
+ * and `dismissBoostSummary`. `reload` runs on mount, on focus and when the countdown ends.
  */
 export function useBoost() {
   const client = useClient();
   const [boost, setBoost] = useState<BoostStatus | null>(null);
-  const [activating, setActivating] = useState(false);
+  const { pending, track } = usePending();
 
-  const refresh = useCallback(async () => {
+  const reload = useCallback(async () => {
     const { data } = await client.query(MyBoostDocument, {}, { requestPolicy: 'network-only' }).toPromise();
     if (data) setBoost(data.myBoost.boost);
   }, [client]);
 
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    void reload();
+  }, [reload]);
 
   /** Starts a Boost; fails with the API error when refused. */
-  const activate = useCallback(async (): Promise<Result> => {
-    setActivating(true);
-    try {
-      const { data, error } = await client.mutation(ActivateBoostDocument, {}).toPromise();
-      if (data) setBoost(data.activateBoost.boost);
-      if (error) {
-        void refresh();
-        return fail(readApiError(error));
-      }
-      return ok();
-    } finally {
-      setActivating(false);
-    }
-  }, [client, refresh]);
+  const activate = useCallback(
+    (): Promise<Result> =>
+      track(async () => {
+        const { data, error } = await client.mutation(ActivateBoostDocument, {}).toPromise();
+        if (data) setBoost(data.activateBoost.boost);
+        if (error) {
+          void reload();
+          return fail(readApiError(error));
+        }
+        return ok();
+      }),
+    [client, reload, track],
+  );
 
   const dismissSummary = useCallback(async () => {
     const id = boost?.summary?.id;
@@ -47,5 +46,5 @@ export function useBoost() {
     if (data) setBoost(data.dismissBoostSummary.boost);
   }, [client, boost?.summary?.id]);
 
-  return { boost, activating, activate, dismissSummary, refresh };
+  return { boost, pending, activate, dismissSummary, reload };
 }
