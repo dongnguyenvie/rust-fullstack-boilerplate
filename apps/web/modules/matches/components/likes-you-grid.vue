@@ -1,11 +1,8 @@
 <script setup lang="ts">
-import { useItsAMatch } from '../composables/use-its-a-match';
 import { useLikesYou } from '../composables/use-likes-you';
-import { ErrorCode } from '@repo/core';
 import { Heart, Lock, Star, X } from 'lucide-vue-next';
-import { useMutation } from 'villus';
-import { SwipeAction, SwipeDocument } from '~/graphql';
-import { operationFailure } from '~/core/graphql/graphql-errors';
+import { SwipeAction } from '~/graphql';
+import { useSwipe } from '~/modules/discover/composables/use-swipe';
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 import type { ProfileCardData } from '~/modules/profile-card/profile-card-types';
 import { likesCountLabel, mainPhoto, toCard } from '../matches-types';
@@ -18,8 +15,7 @@ import { likesCountLabel, mainPhoto, toCard } from '../matches-types';
  */
 const errorMessage = useErrorMessage('matches.likesYou');
 const likes = useLikesYou();
-const itsAMatch = useItsAMatch();
-const swipeMutation = useMutation(SwipeDocument);
+const { swipe: sendSwipe } = useSwipe();
 
 const selected = ref<ProfileCardData | null>(null);
 const photoIndex = ref(0);
@@ -39,16 +35,8 @@ function openProfile(card: ProfileCardData) {
 async function swipe(card: ProfileCardData, action: SwipeAction) {
   selected.value = null;
   likes.drop(card.userId);
-  const { data, error } = await swipeMutation.execute({ input: { targetId: card.userId, action } });
-  if (data) {
-    const match = data.swipe.match;
-    if (match) {
-      itsAMatch.show({ matchId: match.matchId, conversationId: match.conversationId ?? null, isSuperLike: match.isSuperLike, other: card });
-    }
-    return;
-  }
-  const failure = operationFailure(error);
-  if (failure.code === ErrorCode.ALREADY_SWIPED || failure.code === ErrorCode.NOT_FOUND) return;
+  const failure = await sendSwipe(card, action);
+  if (!failure) return;
   pushAlert(errorMessage(failure), { status: 'error' });
   void likes.load();
 }

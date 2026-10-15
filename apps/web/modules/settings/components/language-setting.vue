@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { useMutation } from 'villus';
-import { Locale, UpdateLocaleDocument } from '~/graphql';
-import { operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
+import type { ApiFailure } from '~/core/graphql/graphql-errors';
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
+import { useAccountLocale } from '../composables/use-account-locale';
 
 /**
  * APP-3 / WEB-12a: the UI switches at once and the choice is kept on the
@@ -10,7 +9,7 @@ import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
  * language of emails and of the app on other devices.
  */
 const { locale, locales, choose } = useLocalePreference();
-const update = useMutation(UpdateLocaleDocument);
+const { saveLocale } = useAccountLocale();
 const settingsError = useErrorMessage('settings');
 const failure = ref<ApiFailure | null>(null);
 
@@ -18,8 +17,7 @@ async function select(code: string) {
   if (code === locale.value) return;
   failure.value = null;
   await choose(code);
-  const { error } = await update.execute({ input: { locale: code === 'vi' ? Locale.VI : Locale.EN } });
-  failure.value = error ? operationFailure(error) : null;
+  failure.value = await saveLocale(code);
 }
 </script>
 

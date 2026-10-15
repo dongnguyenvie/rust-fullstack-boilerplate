@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { APPEAL_MESSAGE, ErrorCode } from '@repo/core';
-import { useMutation } from 'villus';
 import { ROUTES } from '~/config/routes';
-import { SubmitBanAppealDocument, AppealStatus } from '~/graphql';
+import { AppealStatus } from '~/graphql';
+import { useBanAppeal } from '~/modules/auth/composables/use-ban-appeal';
 import { usePendingAppeal } from '~/modules/auth/composables/use-pending-appeal';
-import { apiFailure, operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
+import { apiFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 import { useSessionStore } from '~/core/session/session-store';
 
@@ -28,13 +28,13 @@ const REASONS = [
   'other',
 ];
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
 const fmt = useFormat();
 const pendingAppeal = usePendingAppeal();
 const session = useSessionStore();
 useHead({ title: () => t('auth.appeal.pageTitle') });
 
-const submit = useMutation(SubmitBanAppealDocument);
+const appeal = useBanAppeal();
 const message = ref('');
 const sent = ref(false);
 const failure = ref<ApiFailure | null>(null);
@@ -66,22 +66,18 @@ const statusKey = computed(() => {
 
 async function send() {
   const appealToken = pendingAppeal.value?.appealToken;
-  if (!appealToken || submit.isFetching.value) return;
+  if (!appealToken || appeal.pending.value) return;
   failure.value = null;
   if (message.value.trim().length < APPEAL_MESSAGE.min) {
     failure.value = apiFailure(ErrorCode.MESSAGE_LENGTH);
     return;
   }
-  const { error } = await submit.execute({
-    input: { appealToken, message: message.value.trim(), locale: locale.value === 'vi' ? 'vi' : 'en' },
-  });
-  if (!error) {
+  failure.value = await appeal.submit(appealToken, message.value.trim());
+  if (!failure.value) {
     sent.value = true;
     // The token is burned either way; drop it so a reload cannot resend.
     if (pendingAppeal.value) pendingAppeal.value = { ...pendingAppeal.value, appealToken: null, appealStatus: AppealStatus.PENDING };
-    return;
   }
-  failure.value = operationFailure(error);
 }
 </script>
 
@@ -126,8 +122,8 @@ async function send() {
           />
           <span class="self-end text-xs text-muted-foreground">{{ message.length }} / {{ APPEAL_MESSAGE.max }}</span>
           <SharedFormError v-if="failure" :message="errorMessage(failure, { min: APPEAL_MESSAGE.min })" />
-          <Button type="submit" variant="primary" size="lg" :disabled="submit.isFetching.value">
-            {{ submit.isFetching.value ? $t('auth.appeal.sending') : $t('auth.appeal.submit') }}
+          <Button type="submit" variant="primary" size="lg" :disabled="appeal.pending.value">
+            {{ appeal.pending.value ? $t('auth.appeal.sending') : $t('auth.appeal.submit') }}
           </Button>
         </form>
 

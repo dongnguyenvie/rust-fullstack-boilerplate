@@ -2,13 +2,12 @@
 import { ErrorCode } from '@repo/core';
 import { useEventListener, usePreferredReducedMotion } from '@vueuse/core';
 import { Compass, MapPin, PauseCircle, Sparkles } from 'lucide-vue-next';
-import { useMutation } from 'villus';
 import { ROUTES } from '~/config/routes';
-import { SwipeAction, UpdateLocationDocument } from '~/graphql';
+import { SwipeAction } from '~/graphql';
 import { AnalyticsEvent, track } from '~/core/analytics/analytics';
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
-import { deviceTimeZone } from '~/modules/onboarding/onboarding-steps';
 import { useDeck, type DeckMatch } from '../composables/use-deck';
+import { useUpdateLocation } from '../composables/use-update-location';
 import type SwipeCard from './swipe-card.vue';
 
 /**
@@ -178,7 +177,7 @@ watch(
 );
 
 // DIS-24: no stored location. The browser can supply one, as in onboarding (PRO-8).
-const updateLocation = useMutation(UpdateLocationDocument);
+const { updateLocation } = useUpdateLocation();
 const locating = ref(false);
 const locationProblem = ref<'denied' | 'unavailable' | null>(null);
 async function shareLocation() {
@@ -192,10 +191,8 @@ async function shareLocation() {
     const { coords } = await new Promise<GeolocationPosition>((resolve, reject) =>
       navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 15_000, maximumAge: 60_000 }),
     );
-    const { error } = await updateLocation.execute({
-      input: { lat: coords.latitude, lng: coords.longitude, timeZone: deviceTimeZone() },
-    });
-    if (error) locationProblem.value = 'unavailable';
+    const failure = await updateLocation(coords);
+    if (failure) locationProblem.value = 'unavailable';
     else await deck.load();
   } catch (error) {
     locationProblem.value = (error as GeolocationPositionError | undefined)?.code === 1 ? 'denied' : 'unavailable';

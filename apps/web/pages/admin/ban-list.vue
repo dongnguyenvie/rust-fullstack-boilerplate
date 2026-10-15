@@ -6,12 +6,8 @@ import { useAdminErrorMessage } from '~/modules/admin/composables/use-admin-erro
 import { useAdminFormat } from '~/modules/admin/composables/use-admin-format';
 import { SANCTION_REASONS, SANCTION_RULES } from '~/modules/admin/admin-moderation';
 import { useAdminPermissions } from '~/modules/admin/composables/use-admin-permissions';
-import {
-  BAN_ENTRY_KINDS,
-  emptyBanEntryForm,
-  useBanList,
-  type BanEntryRow,
-} from '~/modules/admin-users/composables/use-ban-list';
+import { useBanList, type BanEntryRow } from '~/modules/admin-ban-list/composables/use-ban-list';
+import { BAN_ENTRY_KINDS, emptyBanEntryForm } from '~/modules/admin-ban-list/ban-entry-form';
 
 /**
  * Ban list (admin.md Screens, moderation.md MOD-21..23, `ban_list:read`): hash prefix, type,

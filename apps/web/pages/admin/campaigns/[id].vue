@@ -1,21 +1,10 @@
 <script setup lang="ts">
 import { ArrowLeft } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
-import {
-  AdminCampaignAudienceDocument,
-  AdminCampaignDocument,
-  AdminCampaignPreviewDocument,
-  AdminCancelCampaignDocument,
-  AdminCreateCampaignDocument,
-  AdminScheduleCampaignDocument,
-  AdminTestSendCampaignDocument,
-  AdminUpdateCampaignDocument,
-  CampaignStatus,
-  Locale,
-} from '~/graphql';
-import { adminRequest } from '~/modules/admin/admin-client';
+import { CampaignStatus, Locale } from '~/graphql';
 import { useAdminErrorMessage } from '~/modules/admin/composables/use-admin-error-message';
 import { useAdminFormat } from '~/modules/admin/composables/use-admin-format';
+import { useAdminCampaign } from '~/modules/admin-campaigns/composables/use-admin-campaign';
 import { type AdminCampaignRow } from '~/modules/admin-campaigns/composables/use-admin-campaigns';
 import { CAMPAIGN_SEGMENTS, STATUS_VARIANT, campaignToForm, emptyCampaignForm, formToInput, isEditable, type CampaignForm } from '~/modules/admin-campaigns/campaign-form';
 import type { ApiFailure } from '~/core/graphql/graphql-errors';
@@ -32,6 +21,7 @@ const route = useRoute();
 const router = useRouter();
 const errorMessage = useAdminErrorMessage();
 const { formatDateTime } = useAdminFormat();
+const campaigns = useAdminCampaign();
 
 const id = computed(() => String(route.params.id));
 const isNew = computed(() => id.value === 'new');
@@ -64,10 +54,10 @@ function apply(row: AdminCampaignRow) {
 async function load() {
   if (isNew.value) return;
   loading.value = true;
-  const result = await adminRequest(AdminCampaignDocument, { input: { id: id.value } });
+  const result = await campaigns.load(id.value);
   loading.value = false;
   loadFailure.value = result.failure;
-  if (result.data) apply(result.data.adminCampaign.campaign);
+  if (result.data) apply(result.data);
 }
 onMounted(load);
 
@@ -77,8 +67,8 @@ watch(
   () => form.value.segment,
   async (segment) => {
     audience.value = null;
-    const result = await adminRequest(AdminCampaignAudienceDocument, { input: { segment } });
-    if (result.data && form.value.segment === segment) audience.value = result.data.adminCampaignAudience.count;
+    const result = await campaigns.audience(segment);
+    if (!result.failure && form.value.segment === segment) audience.value = result.data;
   },
   { immediate: true },
 );
@@ -91,15 +81,13 @@ function fail(failure: ApiFailure) {
 async function save(): Promise<ApiFailure | null> {
   const input = formToInput(form.value);
   busy.value = true;
-  const result = campaign.value
-    ? await adminRequest(AdminUpdateCampaignDocument, { input: { ...input, id: campaign.value.id } })
-    : await adminRequest(AdminCreateCampaignDocument, { input });
+  const result = await campaigns.save(campaign.value?.id ?? null, input);
   busy.value = false;
   if (result.failure) {
     fail(result.failure);
     return result.failure;
   }
-  const row = 'adminCreateCampaign' in result.data ? result.data.adminCreateCampaign.campaign : result.data.adminUpdateCampaign.campaign;
+  const row = result.data;
   const created = !campaign.value;
   apply(row);
   if (created) await router.replace(ROUTES.admin.campaignDetail(row.id));
@@ -131,11 +119,11 @@ async function preview() {
   const campaignId = editable.value ? await ensureSaved() : campaign.value?.id;
   if (!campaignId) return;
   busy.value = true;
-  const result = await adminRequest(AdminCampaignPreviewDocument, { input: { id: campaignId, locale: locale.value } });
+  const result = await campaigns.preview(campaignId, locale.value);
   busy.value = false;
   if (result.failure) return fail(result.failure);
-  previewSubject.value = result.data.adminCampaignPreview.subject;
-  previewHtml.value = result.data.adminCampaignPreview.html;
+  previewSubject.value = result.data.subject;
+  previewHtml.value = result.data.html;
 }
 
 // Test send (MKT-13): to the signed-in admin's own address.
@@ -143,9 +131,9 @@ async function testSend() {
   const campaignId = editable.value ? await ensureSaved() : campaign.value?.id;
   if (!campaignId) return;
   busy.value = true;
-  const result = await adminRequest(AdminTestSendCampaignDocument, { input: { id: campaignId, locale: locale.value } });
+  const failure = await campaigns.testSend(campaignId, locale.value);
   busy.value = false;
-  if (result.failure) return fail(result.failure);
+  if (failure) return fail(failure);
   pushAlert(t('admin.campaigns.testSent'), { status: 'success' });
 }
 
@@ -160,11 +148,11 @@ async function confirmSchedule() {
   const campaignId = await ensureSaved();
   if (!campaignId) return;
   busy.value = true;
-  const result = await adminRequest(AdminScheduleCampaignDocument, { input: { id: campaignId, scheduledAt: at.toISOString() } });
+  const result = await campaigns.schedule(campaignId, at.toISOString());
   busy.value = false;
   scheduleOpen.value = false;
   if (result.failure) return fail(result.failure);
-  apply(result.data.adminScheduleCampaign.campaign);
+  apply(result.data);
   pushAlert(t('admin.campaigns.scheduled'), { status: 'success' });
 }
 
@@ -172,11 +160,11 @@ const cancelOpen = ref(false);
 async function confirmCancel() {
   if (!campaign.value) return;
   busy.value = true;
-  const result = await adminRequest(AdminCancelCampaignDocument, { input: { id: campaign.value.id } });
+  const result = await campaigns.cancel(campaign.value.id);
   busy.value = false;
   cancelOpen.value = false;
   if (result.failure) return fail(result.failure);
-  apply(result.data.adminCancelCampaign.campaign);
+  apply(result.data);
   pushAlert(t('admin.campaigns.cancelled'), { status: 'success' });
 }
 

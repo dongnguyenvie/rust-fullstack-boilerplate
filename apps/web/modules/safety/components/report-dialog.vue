@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { ErrorCode, REPORT_DETAILS_MAX } from '@repo/core';
 import { CircleCheck } from 'lucide-vue-next';
-import { useMutation } from 'villus';
-import { ReportReason, ReportUserDocument } from '~/graphql';
-import { apiFailure, operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
+import { ReportReason } from '~/graphql';
+import { apiFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 import { REPORT_REASONS, type SafetyTarget } from '../safety-types';
+import { useReportUser } from '../composables/use-report-user';
 
 /**
  * SAF-9..17: reason → optional note (required for "Something else") →
@@ -19,7 +19,7 @@ const emit = defineEmits<{ blocked: [] }>();
 
 const { t } = useI18n();
 const errorMessage = useErrorMessage('safety');
-const report = useMutation(ReportUserDocument);
+const report = useReportUser();
 const name = computed(() => props.target.name ?? t('safety.someone'));
 
 const step = ref<'reason' | 'details' | 'done'>('reason');
@@ -52,16 +52,7 @@ async function submit() {
     return;
   }
   failure.value = null;
-  const { error } = await report.execute({
-    input: {
-      userId: props.target.userId,
-      reason: reason.value,
-      details: trimmed.value || null,
-      context: props.target.context,
-      conversationId: props.target.conversationId ?? null,
-    },
-  });
-  const refused = error ? operationFailure(error) : null;
+  const refused = await report.report(props.target, reason.value, trimmed.value || null);
   if (refused?.code === ErrorCode.NOT_FOUND) {
     // The account is gone (or no longer shares the conversation): nothing left to file against.
     open.value = false;
@@ -126,13 +117,13 @@ async function submit() {
         </div>
         <SharedFormError v-if="failure" :message="errorMessage(failure)" />
         <DialogFooter class="gap-2">
-          <Button variant="outline" class="rounded-full" :disabled="report.isFetching.value" @click="step = 'reason'">
+          <Button variant="outline" class="rounded-full" :disabled="report.pending.value" @click="step = 'reason'">
             {{ $t('safety.report.back') }}
           </Button>
           <Button
             variant="destructive"
             class="rounded-full"
-            :disabled="report.isFetching.value || detailsMissing"
+            :disabled="report.pending.value || detailsMissing"
             @click="submit"
           >
             {{ $t('safety.report.submit') }}

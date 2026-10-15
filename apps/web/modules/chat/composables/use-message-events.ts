@@ -1,0 +1,73 @@
+import { useDebounceFn, useDocumentVisibility, useEventListener } from '@vueuse/core';
+import { useSubscription } from 'villus';
+import {
+  MessageAddedDocument,
+  MessageUnsentDocument,
+  type MessageAddedSubscription,
+  type MessageUnsentSubscription,
+} from '~/graphql';
+import { getSubscriptionClient } from '~/core/graphql/subscription-client';
+import { useItsAMatch } from '~/modules/matches/composables/use-its-a-match';
+import { emitChatEvent } from '../chat-events';
+import { useChatInbox } from './use-chat-inbox';
+
+/**
+ * Live chat for the whole member app (CHA-13, CHA-15): one `messageAdded` and
+ * one `messageUnsent` (CHA-92) for every conversation keep the list, the
+ * unread badge and the open conversation current. After a reconnect, a tab
+ * focus or a match change everything is refetched, because no event is
+ * assumed delivered. The unread count also leads the tab title. Called once,
+ * from `ChatListener` in the app layout.
+ */
+export function useMessageEvents() {
+  const inbox = useChatInbox();
+  const itsAMatch = useItsAMatch();
+
+  useSubscription<MessageAddedSubscription, MessageAddedSubscription | null>({ query: MessageAddedDocument, variables: { input: {} } }, ({ data }) => {
+    const message = data?.messageAdded.message;
+    if (message) {
+      // A conversation's first message: it joins the list and its match leaves the new-matches strip (CHA-3).
+      if (!inbox.applyMessage(message).known) itsAMatch.changed();
+      emitChatEvent({ type: 'message', message });
+    }
+    return data ?? null;
+  });
+
+  // CHA-92: the placeholder replaces the message by id, in the list preview and the open conversation.
+  useSubscription<MessageUnsentSubscription, MessageUnsentSubscription | null>({ query: MessageUnsentDocument, variables: { input: {} } }, ({ data }) => {
+    const message = data?.messageUnsent.message;
+    if (message) {
+      inbox.applyUnsent(message);
+      emitChatEvent({ type: 'unsent', message });
+    }
+    return data ?? null;
+  });
+
+  // Focus and visibility often fire together; one refetch is enough.
+  const resync = useDebounceFn(() => {
+    void inbox.load();
+    emitChatEvent({ type: 'resync' });
+  }, 300);
+
+  let offConnected: (() => void) | null = null;
+  onMounted(() => {
+    void inbox.load();
+    offConnected =
+      getSubscriptionClient()?.on('connected', (_socket, _payload, wasRetry) => {
+        if (wasRetry) void resync();
+      }) ?? null;
+  });
+  onBeforeUnmount(() => offConnected?.());
+
+  watch(itsAMatch.version, () => void inbox.load());
+  useEventListener(window, 'focus', () => void resync());
+  useEventListener(window, 'online', () => void resync());
+  const visibility = useDocumentVisibility();
+  watch(visibility, (state) => {
+    if (state === 'visible') void resync();
+  });
+
+  const titlePrefix = useTitlePrefix();
+  watchEffect(() => (titlePrefix.value = inbox.unreadLabel.value ? `(${inbox.unreadLabel.value})` : ''));
+  onBeforeUnmount(() => (titlePrefix.value = ''));
+}

@@ -2,18 +2,10 @@
 import { ErrorCode } from '@repo/core';
 import { useDebounceFn } from '@vueuse/core';
 import { Clock, LocateFixed, MapPin, Plane, Search } from 'lucide-vue-next';
-import { getActiveClient, useMutation, useQuery, type Client } from 'villus';
-import {
-  ClearPassportDocument,
-  MyPassportDocument,
-  SearchPlacesDocument,
-  SetPassportLocationDocument,
-  type PassportStatusFieldsFragment,
-  type PlaceFieldsFragment,
-  type SearchPlacesQuery,
-} from '~/graphql';
-import { operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
+import type { PlaceFieldsFragment } from '~/graphql';
+import type { ApiFailure } from '~/core/graphql/graphql-errors';
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
+import { usePassport } from '../composables/use-passport';
 
 /**
  * DIS-117: the location chip on Discover ("My location" or the passport city) and
@@ -24,15 +16,7 @@ import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 const emit = defineEmits<{ changed: [] }>();
 
 const QUERY_MIN = 2;
-const SEARCH_FIRST = 15;
-
-const client = getActiveClient() as Client;
-const query = useQuery({ query: MyPassportDocument, cachePolicy: 'network-only' });
-const setMutation = useMutation(SetPassportLocationDocument);
-const clearMutation = useMutation(ClearPassportDocument);
-const latest = ref<PassportStatusFieldsFragment | null>(null);
-const passport = computed(() => latest.value ?? query.data.value?.myPassport.passport ?? null);
-const saving = computed(() => setMutation.isFetching.value || clearMutation.isFetching.value);
+const { passport, saving, searchPlaces, apply: applyPassport } = usePassport();
 
 const open = ref(false);
 const upsellOpen = ref(false);
@@ -47,13 +31,9 @@ const typed = computed(() => text.value.trim().length >= QUERY_MIN);
 const rows = computed(() => (typed.value ? places.value : (passport.value?.recent ?? [])));
 
 const search = useDebounceFn(async (q: string) => {
-  const { data } = await client.executeQuery<SearchPlacesQuery>({
-    query: SearchPlacesDocument,
-    variables: { input: { query: q, first: SEARCH_FIRST } },
-    cachePolicy: 'network-only',
-  });
+  const found = await searchPlaces(q);
   if (q !== text.value.trim()) return;
-  places.value = data?.searchPlaces.places ?? [];
+  places.value = found;
   searching.value = false;
 }, 250);
 
@@ -79,12 +59,9 @@ function onChip() {
 
 async function apply(placeId: string | null) {
   failure.value = null;
-  const result = placeId
-    ? await setMutation.execute({ input: { placeId } })
-    : await clearMutation.execute({});
+  const refused = await applyPassport(placeId);
   picked.value = null;
-  if (result.error) {
-    const refused = operationFailure(result.error);
+  if (refused) {
     if (refused.code === ErrorCode.ENTITLEMENT_REQUIRED) {
       open.value = false;
       upsellOpen.value = true;
@@ -93,11 +70,6 @@ async function apply(placeId: string | null) {
     failure.value = refused;
     return;
   }
-  const data = result.data as {
-    setPassportLocation?: { passport: PassportStatusFieldsFragment };
-    clearPassport?: { passport: PassportStatusFieldsFragment };
-  } | null;
-  latest.value = data?.setPassportLocation?.passport ?? data?.clearPassport?.passport ?? latest.value;
   open.value = false;
   emit('changed');
 }

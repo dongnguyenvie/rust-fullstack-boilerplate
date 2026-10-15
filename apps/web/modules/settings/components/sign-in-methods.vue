@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { Apple, Mail, Phone } from 'lucide-vue-next';
-import { useMutation } from 'villus';
-import { AuthProvider, FacebookTokenKind, LinkAppleIdentityDocument, LinkFacebookIdentityDocument, LinkGoogleIdentityDocument } from '~/graphql';
+import { AuthProvider } from '~/graphql';
 import { useSocialProviders } from '~/modules/auth/composables/use-social-providers';
-import { operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
+import type { ApiFailure } from '~/core/graphql/graphql-errors';
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 import type { AccountSettingsState } from '../composables/use-account-settings';
+import { useIdentityLinks } from '../composables/use-identity-links';
 
 /**
  * ACC-20..22, ACC-106: the linked identities with Unlink (refused for the last
@@ -25,18 +25,16 @@ const linked = (provider: AuthProvider) => identities.value.find((identity) => i
 const linkFailure = ref<ApiFailure | null>(null);
 const message = computed(() => settingsError(linkFailure.value ?? props.state.failure.value));
 
-const linkGoogle = useMutation(LinkGoogleIdentityDocument);
-const linkApple = useMutation(LinkAppleIdentityDocument);
-const linkFacebook = useMutation(LinkFacebookIdentityDocument);
+const { linkGoogle, linkApple, linkFacebook, appleBusy, facebookBusy } = useIdentityLinks();
 
 onMounted(async () => {
   linkFailure.value = await providers.loadFacebook();
 });
 const googleContainer = ref<HTMLElement | null>(null);
 
-async function afterLink(error: Parameters<typeof operationFailure>[0] | null) {
-  linkFailure.value = error ? operationFailure(error) : null;
-  if (!error) await props.state.load();
+async function afterLink(failure: ApiFailure | null) {
+  linkFailure.value = failure;
+  if (!failure) await props.state.load();
 }
 
 watch(
@@ -44,7 +42,7 @@ watch(
   async ([container, isLinked]) => {
     if (!container || isLinked || !googleClientId) return;
     linkFailure.value = await providers.mountGoogle(container, async (idToken) =>
-      afterLink((await linkGoogle.execute({ input: { idToken } })).error),
+      afterLink(await linkGoogle(idToken)),
     );
   },
   { flush: 'post' },
@@ -56,7 +54,7 @@ async function startApple() {
   linkFailure.value = apple.failure;
   if (!apple.data) return;
   const { identityToken, rawNonce, authorizationCode } = apple.data;
-  await afterLink((await linkApple.execute({ input: { identityToken, rawNonce, authorizationCode } })).error);
+  await afterLink(await linkApple({ identityToken, rawNonce, authorizationCode }));
 }
 
 async function startFacebook() {
@@ -64,7 +62,7 @@ async function startFacebook() {
   const facebook = await providers.facebookToken();
   linkFailure.value = facebook.failure;
   if (!facebook.data) return;
-  await afterLink((await linkFacebook.execute({ input: { token: facebook.data, kind: FacebookTokenKind.ACCESS_TOKEN } })).error);
+  await afterLink(await linkFacebook(facebook.data));
 }
 
 function label(provider: AuthProvider) {
@@ -116,7 +114,7 @@ function label(provider: AuthProvider) {
         v-if="appleServicesId && !linked(AuthProvider.APPLE)"
         variant="outline"
         class="rounded-full"
-        :disabled="linkApple.isFetching.value"
+        :disabled="appleBusy"
         @click="startApple"
       >
         <Apple class="size-4" />
@@ -126,7 +124,7 @@ function label(provider: AuthProvider) {
         v-if="facebookAppId && !linked(AuthProvider.FACEBOOK)"
         variant="outline"
         class="rounded-full"
-        :disabled="linkFacebook.isFetching.value || !facebookReady"
+        :disabled="facebookBusy || !facebookReady"
         @click="startFacebook"
       >
         <span class="flex size-4 items-center justify-center text-sm font-bold">f</span>

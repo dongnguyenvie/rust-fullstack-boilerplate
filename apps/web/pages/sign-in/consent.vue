@@ -1,13 +1,10 @@
 <script setup lang="ts">
 import { useSession } from '~/core/session/composables/use-session';
-import { useMutation } from 'villus';
 import { ROUTES } from '~/config/routes';
-import { AcceptConsentDocument } from '~/graphql';
 import { nextMemberRoute, safeRedirect } from '~/modules/auth/auth-redirect';
 import { useAuthFailureMessage } from '~/modules/auth/composables/use-auth-failure-message';
-import { reportError } from '~/core/analytics/report-error';
-import { useCurrentConsent } from '~/modules/auth/composables/use-current-consent';
-import { apiFailure, isApiFailure, operationFailure, WebErrorCode, type ApiFailure } from '~/core/graphql/graphql-errors';
+import { useAcceptConsent } from '~/modules/auth/composables/use-accept-consent';
+import type { ApiFailure } from '~/core/graphql/graphql-errors';
 import { useSessionStore } from '~/core/session/session-store';
 
 /** ACC-27: an existing member accepts new Terms / Privacy versions before anything else. */
@@ -19,8 +16,7 @@ useHead({ title: () => t('auth.consent.title') });
 const route = useRoute();
 const store = useSessionStore();
 const { signOut } = useSession();
-const consent = useCurrentConsent();
-const { execute, isFetching } = useMutation(AcceptConsentDocument);
+const consent = useAcceptConsent();
 
 const terms = ref(false);
 const privacy = ref(false);
@@ -28,21 +24,8 @@ const failure = ref<ApiFailure | null>(null);
 const message = useAuthFailureMessage(failure);
 
 async function accept() {
-  failure.value = null;
-  try {
-    const input = await consent.fetch().catch((error) => {
-      throw operationFailure(error);
-    });
-    const { error } = await execute({ input });
-    if (error) throw operationFailure(error);
-  } catch (error) {
-    if (isApiFailure(error)) failure.value = error;
-    else {
-      reportError(error, 'auth.consent');
-      failure.value = apiFailure(WebErrorCode.UNKNOWN);
-    }
-    return;
-  }
+  failure.value = await consent.accept();
+  if (failure.value) return;
   store.$patch({ needsConsent: false });
   await navigateTo(
     nextMemberRoute({ memberStatus: store.memberStatus ?? '', needsConsent: false }, safeRedirect(route.query.redirect)),
@@ -80,7 +63,7 @@ async function leave() {
         </i18n-t>
       </label>
       <SharedFormError :message="message" />
-      <Button variant="primary" size="lg" class="mt-2 w-full" :disabled="!terms || !privacy || isFetching" @click="accept">
+      <Button variant="primary" size="lg" class="mt-2 w-full" :disabled="!terms || !privacy || consent.pending.value" @click="accept">
         {{ $t('auth.consent.accept') }}
       </Button>
       <Button variant="ghost" class="w-full" @click="leave">{{ $t('auth.signOut') }}</Button>

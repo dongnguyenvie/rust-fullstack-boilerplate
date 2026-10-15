@@ -1,25 +1,22 @@
 <script setup lang="ts">
 import { Zap } from 'lucide-vue-next';
-import { useMutation, useQuery } from 'villus';
-import { DismissBoostSummaryDocument, MyBoostDocument } from '~/graphql';
+import { useBoost } from '../composables/use-boost';
 
 /**
  * DIS-107: a running Boost with its countdown, the summary once it ended (dismissable),
  * otherwise nothing: the Boost button in the action bar opens the "Get it in the app" dialog.
  */
-const query = useQuery({ query: MyBoostDocument, cachePolicy: 'network-only' });
-const dismissMutation = useMutation(DismissBoostSummaryDocument);
-const boost = computed(() => dismissMutation.data.value?.dismissBoostSummary.boost ?? query.data.value?.myBoost.boost ?? null);
+const { boost, reload, dismiss: dismissSummary, dismissing } = useBoost();
 
 const countdown = useCountdown(() => boost.value?.active?.endsAt);
 const running = computed(() => !!boost.value?.active && !countdown.expired.value);
 watch(countdown.expired, (expired) => {
-  if (expired) void query.execute({ cachePolicy: 'network-only' });
+  if (expired) void reload();
 });
 
 async function dismiss() {
-  const id = boost.value?.summary?.id;
-  if (id) await dismissMutation.execute({ input: { id } });
+  // A failed dismiss leaves the summary up, so it can be dismissed again.
+  await dismissSummary();
 }
 </script>
 
@@ -42,7 +39,7 @@ async function dismiss() {
       <p class="font-bold">{{ $t('discover.boost.summaryTitle') }}</p>
       <p class="font-semibold text-primary">{{ $t('discover.boost.views', { count: boost.summary.views }, boost.summary.views) }}</p>
       <p class="text-sm text-muted-foreground">{{ $t('discover.boost.likes', { count: boost.summary.likes }, boost.summary.likes) }}</p>
-      <Button size="sm" variant="plum" class="mt-2" :disabled="dismissMutation.isFetching.value" @click="dismiss">
+      <Button size="sm" variant="plum" class="mt-2" :disabled="dismissing" @click="dismiss">
         {{ $t('discover.boost.dismiss') }}
       </Button>
     </div>

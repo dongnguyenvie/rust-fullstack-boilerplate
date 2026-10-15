@@ -1,10 +1,8 @@
 <script setup lang="ts">
-import { useMutation } from 'villus';
 import { ErrorCode, OTP } from '@repo/core';
-import { RequestEmailOtpDocument, RequestPhoneOtpDocument } from '~/graphql';
-import { operationFailure } from '~/core/graphql/graphql-errors';
 import { useAuthFailureMessage } from '../composables/use-auth-failure-message';
 import { useMemberSignIn } from '../composables/use-member-sign-in';
+import { useOtpRequest } from '../composables/use-otp-request';
 import type { CodeChallenge, PhoneChallenge } from '../auth-types';
 
 const CODE_LENGTH = OTP.codeLength;
@@ -14,14 +12,11 @@ const DEAD_CHALLENGE: string[] = [ErrorCode.OTP_LOCKED, ErrorCode.OTP_EXPIRED];
 const props = defineProps<{ challenge: CodeChallenge }>();
 const emit = defineEmits<{ back: []; resent: [challenge: CodeChallenge] }>();
 
-const { locale } = useI18n();
 const digits = ref<number[]>([]);
 const { run, pending, failure } = useMemberSignIn();
 const message = useAuthFailureMessage(failure);
-const resend = useMutation(RequestEmailOtpDocument);
-const resendSms = useMutation(RequestPhoneOtpDocument);
+const { pending: resending, requestEmail, requestPhone } = useOtpRequest();
 const phoneChallenge = computed<PhoneChallenge | null>(() => ('phone' in props.challenge ? props.challenge : null));
-const resending = computed(() => resend.isFetching.value || resendSms.isFetching.value);
 const countdown = useCountdown(() => props.challenge.resendAvailableAt);
 const challengeDead = computed(() => !!failure.value && DEAD_CHALLENGE.includes(failure.value.code));
 const form = useTemplateRef<HTMLFormElement>('form');
@@ -45,18 +40,15 @@ async function submit(value: number[] = digits.value) {
 async function requestNewCode() {
   const sms = phoneChallenge.value;
   const email = 'email' in props.challenge ? props.challenge.email : '';
-  const { data, error } = sms
-    ? await resendSms.execute({ input: { phone: sms.phone, country: sms.country, locale: locale.value } })
-    : await resend.execute({ input: { email, locale: locale.value } });
-  const next = data && ('requestPhoneOtp' in data ? data.requestPhoneOtp.challenge : data.requestEmailOtp.challenge);
-  if (error || !next) {
-    failure.value = operationFailure(error);
+  const sent = sms ? await requestPhone(sms.phone, sms.country) : await requestEmail(email);
+  if (sent.failure) {
+    failure.value = sent.failure;
     return;
   }
   failure.value = null;
   digits.value = [];
   focusFirstSlot();
-  emit('resent', sms ? { ...sms, ...next } : { email, ...next });
+  emit('resent', sent.data);
 }
 </script>
 

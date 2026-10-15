@@ -1,38 +1,18 @@
 <script setup lang="ts">
-import { useMutation, useQuery } from 'villus';
-import { NotificationPreferencesDocument, UpdateNotificationPreferencesDocument } from '~/graphql';
-import { operationFailure } from '~/core/graphql/graphql-errors';
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
+import { useNotificationPreferences, type NotificationPreferenceKey as Key } from '../composables/use-notification-preferences';
 
-type Key = 'newMatch' | 'newMessage' | 'superLike' | 'accountUpdates';
 const KEYS: Key[] = ['newMatch', 'newMessage', 'superLike', 'accountUpdates'];
 
 /** NTF-13, NTF-26: per-type push toggles for the member's phones, saved at once and switched back if the save fails. */
 const settingsError = useErrorMessage('settings');
-const query = useQuery({ query: NotificationPreferencesDocument, fetchOnMount: false });
-const save = useMutation(UpdateNotificationPreferencesDocument);
-const preferences = ref<Record<Key, boolean>>({ newMatch: true, newMessage: true, superLike: true, accountUpdates: true });
-const loaded = ref(false);
-const saving = ref<Key | null>(null);
+const { preferences, loaded, saving, load, choose: save } = useNotificationPreferences();
 
-onMounted(async () => {
-  const result = await query.execute();
-  if (result.data) preferences.value = { ...result.data.notificationPreferences.preferences };
-  loaded.value = !result.error;
-});
+onMounted(load);
 
 async function choose(key: Key, value: boolean) {
-  const previous = preferences.value[key];
-  preferences.value[key] = value;
-  saving.value = key;
-  const result = await save.execute({ input: { [key]: value } });
-  saving.value = null;
-  if (result.error || !result.data) {
-    preferences.value[key] = previous;
-    pushAlert(settingsError(operationFailure(result.error)), { status: 'error' });
-    return;
-  }
-  preferences.value = { ...result.data.updateNotificationPreferences.preferences };
+  const failure = await save(key, value);
+  if (failure) pushAlert(settingsError(failure), { status: 'error' });
 }
 </script>
 

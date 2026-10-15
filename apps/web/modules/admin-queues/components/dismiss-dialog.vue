@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { AdminResolveReportDocument, DismissReason, ReportDecision } from '~/graphql';
-import { adminRequest } from '~/modules/admin/admin-client';
+import { DismissReason } from '~/graphql';
 import { useAdminErrorMessage } from '~/modules/admin/composables/use-admin-error-message';
 import { SANCTION_RULES } from '~/modules/admin/admin-moderation';
 import type { ApiFailure } from '~/core/graphql/graphql-errors';
+import { useResolveReport } from '../composables/use-resolve-report';
 
 /**
  * Dismiss a report (MOD-15, MOD-31): `no_action` or `not_a_violation` (which
@@ -16,6 +16,7 @@ const open = defineModel<boolean>('open', { required: true });
 
 const { t } = useI18n();
 const errorMessage = useAdminErrorMessage();
+const { dismiss } = useResolveReport();
 
 const dismissReason = ref<DismissReason>(DismissReason.NO_ACTION);
 const note = ref('');
@@ -33,14 +34,9 @@ watch(open, (isOpen) => {
 async function submit() {
   if (noteLength.value < SANCTION_RULES.noteMin) return;
   saving.value = true;
-  const result = await adminRequest(AdminResolveReportDocument, {
-    input: { reportId: props.reportId, decision: ReportDecision.DISMISS, dismissReason: dismissReason.value, note: note.value.trim() },
-  });
+  failure.value = await dismiss(props.reportId, dismissReason.value, note.value.trim());
   saving.value = false;
-  if (result.failure) {
-    failure.value = result.failure;
-    return;
-  }
+  if (failure.value) return;
   open.value = false;
   pushAlert(t('admin.queues.dismiss.done'), { status: 'success' });
   emit('done');

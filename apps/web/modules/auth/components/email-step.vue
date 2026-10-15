@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { EMAIL_MAX_LENGTH, ErrorCode } from '@repo/core';
-import { useMutation } from 'villus';
-import { RequestEmailOtpDocument } from '~/graphql';
-import { apiFailure, operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
+import { apiFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
 import type { EmailChallenge } from '../auth-types';
 import { useAuthFailureMessage } from '../composables/use-auth-failure-message';
+import { useOtpRequest } from '../composables/use-otp-request';
 
 const props = defineProps<{ initialEmail?: string }>();
 const emit = defineEmits<{ sent: [challenge: EmailChallenge] }>();
@@ -12,11 +11,10 @@ const emit = defineEmits<{ sent: [challenge: EmailChallenge] }>();
 /** Same bounds as the API (ACC-1); the API stays the judge of RFC 5322. */
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-const { locale } = useI18n();
 const email = ref(props.initialEmail ?? '');
 const failure = ref<ApiFailure | null>(null);
 const message = useAuthFailureMessage(failure);
-const { execute, isFetching } = useMutation(RequestEmailOtpDocument);
+const { pending, requestEmail } = useOtpRequest();
 
 async function submit() {
   const value = email.value.trim().toLowerCase();
@@ -25,12 +23,12 @@ async function submit() {
     return;
   }
   failure.value = null;
-  const { data, error } = await execute({ input: { email: value, locale: locale.value } });
-  if (error || !data) {
-    failure.value = operationFailure(error);
+  const sent = await requestEmail(value);
+  if (sent.failure) {
+    failure.value = sent.failure;
     return;
   }
-  emit('sent', { email: value, ...data.requestEmailOtp.challenge });
+  emit('sent', sent.data);
 }
 </script>
 
@@ -48,8 +46,8 @@ async function submit() {
       aria-describedby="sign-in-email-error"
     />
     <SharedFormError id="sign-in-email-error" class="mt-2" :message="message" />
-    <Button type="submit" variant="primary" size="lg" class="mt-3.5 w-full" :disabled="isFetching">
-      {{ isFetching ? $t('auth.email.sending') : $t('auth.email.submit') }}
+    <Button type="submit" variant="primary" size="lg" class="mt-3.5 w-full" :disabled="pending">
+      {{ pending ? $t('auth.email.sending') : $t('auth.email.submit') }}
     </Button>
   </form>
 </template>

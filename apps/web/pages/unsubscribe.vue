@@ -2,11 +2,11 @@
 import { CheckCircle2 } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
 import { ErrorCode } from '@repo/core';
-import { UnsubscribeMarketingEmailDocument } from '~/graphql';
 import { reportError } from '~/core/analytics/report-error';
 import { apiFailure, WebErrorCode, type ApiFailure } from '~/core/graphql/graphql-errors';
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
-import { PublicApiError, publicQuery } from '~/modules/marketing/public-api';
+import { PublicApiError } from '~/modules/marketing/public-api';
+import { unsubscribeMarketingEmail } from '~/modules/marketing/unsubscribe-api';
 import { usePublicSeo } from '~/modules/marketing/composables/use-public-seo';
 
 /**
@@ -30,7 +30,7 @@ async function confirm() {
   state.value = 'busy';
   failure.value = null;
   try {
-    await publicQuery(UnsubscribeMarketingEmailDocument, { input: { token: token.value } });
+    await unsubscribeMarketingEmail(token.value);
     state.value = 'done';
   } catch (error) {
     if (error instanceof PublicApiError) failure.value = error.failure;

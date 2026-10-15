@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { watchDebounced } from '@vueuse/core';
 import { Search } from 'lucide-vue-next';
-import { getActiveClient, type Client } from 'villus';
-import { SearchGifsDocument, TrendingGifsDocument, type SearchGifsQuery, type TrendingGifsQuery } from '~/graphql';
-import { GIF_PAGE, GIF_SEARCH_DEBOUNCE_MS, type ChatGif } from '../chat-types';
+import { GIF_SEARCH_DEBOUNCE_MS, type ChatGif } from '../chat-types';
+import { useGifSearch } from '../composables/use-gif-search';
 
 /**
  * The GIF picker (CHA-72, CHA-75): trending on open, a search debounced by
@@ -14,58 +13,7 @@ import { GIF_PAGE, GIF_SEARCH_DEBOUNCE_MS, type ChatGif } from '../chat-types';
 const emit = defineEmits<{ pick: [gif: ChatGif] }>();
 const open = defineModel<boolean>('open', { required: true });
 
-const client = getActiveClient() as Client;
-const { locale } = useI18n();
-
-const query = ref('');
-const items = ref<ChatGif[]>([]);
-const nextCursor = ref<string | null>(null);
-const status = ref<'idle' | 'loading' | 'ready' | 'error'>('idle');
-const loadingMore = ref(false);
-/** Answers to a query the member has since changed are dropped. */
-let requestId = 0;
-
-async function fetchPage(after: string | null) {
-  const search = query.value.trim().slice(0, 50);
-  if (!search) {
-    const { data, error } = await client.executeQuery<TrendingGifsQuery>({
-      query: TrendingGifsDocument,
-      variables: { input: { first: GIF_PAGE, after } },
-    });
-    return error || !data ? null : data.trendingGifs;
-  }
-  const { data, error } = await client.executeQuery<SearchGifsQuery>({
-    query: SearchGifsDocument,
-    variables: { input: { query: search, first: GIF_PAGE, after, locale: locale.value === 'vi' ? 'vi' : 'en' } },
-  });
-  return error || !data ? null : data.searchGifs;
-}
-
-async function reload() {
-  const id = ++requestId;
-  status.value = 'loading';
-  const page = await fetchPage(null);
-  if (id !== requestId) return;
-  if (!page) {
-    status.value = 'error';
-    return;
-  }
-  items.value = page.data;
-  nextCursor.value = page.pageInfo.hasNextPage ? (page.pageInfo.endCursor ?? null) : null;
-  status.value = 'ready';
-}
-
-async function loadMore() {
-  if (nextCursor.value === null || loadingMore.value) return;
-  const id = requestId;
-  loadingMore.value = true;
-  const page = await fetchPage(nextCursor.value);
-  loadingMore.value = false;
-  if (id !== requestId || !page) return;
-  const held = new Set(items.value.map((gif) => gif.id));
-  items.value = [...items.value, ...page.data.filter((gif) => !held.has(gif.id))];
-  nextCursor.value = page.pageInfo.hasNextPage ? (page.pageInfo.endCursor ?? null) : null;
-}
+const { query, items, nextCursor, status, loadingMore, reload, loadMore } = useGifSearch();
 
 watch(open, (isOpen) => {
   if (!isOpen) return;

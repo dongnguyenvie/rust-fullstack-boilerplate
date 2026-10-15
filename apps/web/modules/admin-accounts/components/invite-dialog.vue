@@ -56,9 +56,9 @@ async function copy() {
   <Dialog v-model:open="open">
     <DialogContent class="max-w-md">
       <DialogHeader>
-        <DialogTitle>{{ $t('admin.admins.invite.title') }}</DialogTitle>
+        <DialogTitle>{{ $t('admin.accounts.invite.title') }}</DialogTitle>
         <DialogDescription>
-          {{ temporaryPassword ? $t('admin.admins.invite.created', { email }) : $t('admin.admins.invite.body') }}
+          {{ temporaryPassword ? $t('admin.accounts.invite.created', { email }) : $t('admin.accounts.invite.body') }}
         </DialogDescription>
       </DialogHeader>
 
@@ -71,21 +71,21 @@ async function copy() {
           </Button>
         </div>
         <p class="text-sm text-muted-foreground">
-          {{ $t(emailQueued ? 'admin.admins.invite.emailQueued' : 'admin.admins.invite.emailNotQueued') }}
-          {{ $t('admin.admins.invite.onceOnly') }}
+          {{ $t(emailQueued ? 'admin.accounts.invite.emailQueued' : 'admin.accounts.invite.emailNotQueued') }}
+          {{ $t('admin.accounts.invite.onceOnly') }}
         </p>
         <DialogFooter>
-          <Button @click="open = false">{{ $t('admin.admins.invite.done') }}</Button>
+          <Button @click="open = false">{{ $t('admin.accounts.invite.done') }}</Button>
         </DialogFooter>
       </template>
 
       <form v-else class="space-y-4" @submit.prevent="submit">
         <div class="grid gap-2">
-          <Label for="admin-invite-email">{{ $t('admin.admins.columns.email') }}</Label>
+          <Label for="admin-invite-email">{{ $t('admin.accounts.columns.email') }}</Label>
           <Input id="admin-invite-email" v-model="email" type="email" autocomplete="off" required />
         </div>
         <div class="grid gap-2">
-          <Label for="admin-invite-role">{{ $t('admin.admins.columns.role') }}</Label>
+          <Label for="admin-invite-role">{{ $t('admin.accounts.columns.role') }}</Label>
           <Select v-model="role">
             <SelectTrigger id="admin-invite-role" class="w-full"><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -98,7 +98,7 @@ async function copy() {
         <SharedFormError v-if="failure" :message="errorMessage(failure)" />
         <DialogFooter class="gap-2">
           <Button type="button" variant="outline" @click="open = false">{{ $t('admin.actions.cancel') }}</Button>
-          <Button type="submit" :disabled="!emailValid || saving">{{ $t('admin.admins.invite.submit') }}</Button>
+          <Button type="submit" :disabled="!emailValid || saving">{{ $t('admin.accounts.invite.submit') }}</Button>
         </DialogFooter>
       </form>
     </DialogContent>

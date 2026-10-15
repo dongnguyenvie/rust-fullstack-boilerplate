@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { MapPin } from 'lucide-vue-next';
-import { useMutation } from 'villus';
-import { MemberConsentSource, SetMarketingEmailOptInDocument } from '~/graphql';
+import { MemberConsentSource } from '~/graphql';
+import { useMarketingEmail } from '~/modules/settings/composables/use-marketing-email';
 import type { OnboardingState } from '../composables/use-onboarding';
 import { deviceTimeZone } from '../onboarding-steps';
 
@@ -13,7 +13,7 @@ const problem = ref<LocationProblem | null>(null);
 const locating = ref(false);
 /** MKT-4: optional, unticked; saved with source ONBOARDING just before the last step completes. */
 const marketing = ref(false);
-const marketingOptIn = useMutation(SetMarketingEmailOptInDocument);
+const marketingEmail = useMarketingEmail();
 
 function position(): Promise<GeolocationPosition> {
   return new Promise((resolve, reject) =>
@@ -31,7 +31,7 @@ async function locate() {
   try {
     const { coords } = await position();
     // Best effort: a failed opt-in must not block onboarding; Settings can turn it on later.
-    if (marketing.value) await marketingOptIn.execute({ input: { optIn: true, source: MemberConsentSource.ONBOARDING } });
+    if (marketing.value) await marketingEmail.choose(true, MemberConsentSource.ONBOARDING);
     await props.state.saveLocation({ lat: coords.latitude, lng: coords.longitude, timeZone: deviceTimeZone() });
   } catch (error) {
     const code = (error as GeolocationPositionError | undefined)?.code;

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { useItsAMatch } from '../composables/use-its-a-match';
 import { Star } from 'lucide-vue-next';
-import { useMutation, useQuery } from 'villus';
 import { ROUTES } from '~/config/routes';
-import { MarkMatchSeenDocument, MatchMeDocument } from '~/graphql';
+import { useMarkMatchSeen } from '../composables/use-mark-match-seen';
+import { useMyMatchCard } from '../composables/use-my-match-card';
 import { mainPhoto } from '../matches-types';
 
 /**
@@ -14,20 +14,20 @@ import { mainPhoto } from '../matches-types';
 const itsAMatch = useItsAMatch();
 const match = itsAMatch.current;
 
-const me = useQuery({ query: MatchMeDocument, fetchOnMount: false });
-const myPhoto = computed(() => mainPhoto(me.data.value?.myCardPreview.card));
+const me = useMyMatchCard();
+const myPhoto = computed(() => mainPhoto(me.card.value));
 watch(match, (value) => {
-  if (value && !me.data.value) void me.execute();
+  if (value) void me.load();
 }, { immediate: true });
 
-const markSeen = useMutation(MarkMatchSeenDocument);
+const { markSeen } = useMarkMatchSeen();
 
 const open = computed({
   get: () => match.value !== null,
   set: (value) => {
     if (!value) {
       // MAT-12: closing the screen marks the match seen.
-      if (match.value) void markSeen.execute({ input: { matchId: match.value.matchId } });
+      if (match.value) markSeen(match.value.matchId);
       itsAMatch.dismiss();
     }
   },
@@ -36,7 +36,7 @@ const open = computed({
 const messageTo = computed(() => {
   const value = match.value;
   if (!value) return ROUTES.app.matches;
-  return value.conversationId ? ROUTES.app.conversation(value.conversationId) : ROUTES.app.match(value.matchId);
+  return value.conversationId ? ROUTES.app.chatDetail(value.conversationId) : ROUTES.app.matchDetail(value.matchId);
 });
 
 const otherPhoto = computed(() => mainPhoto(match.value?.other));
@@ -59,7 +59,7 @@ const otherPhoto = computed(() => mainPhoto(match.value?.other));
         <div class="relative mb-7 mt-6 flex items-center justify-center">
           <Avatar class="size-[7.375rem] border-4 border-white shadow-[0_16px_40px_rgb(0_0_0/35%)]">
             <AvatarImage v-if="myPhoto" :src="myPhoto" :alt="$t('matches.itsAMatch.you')" />
-            <AvatarFallback class="text-foreground">{{ me.data.value?.myCardPreview.card.firstName?.[0] ?? '' }}</AvatarFallback>
+            <AvatarFallback class="text-foreground">{{ me.card.value?.firstName?.[0] ?? '' }}</AvatarFallback>
           </Avatar>
           <Avatar class="-ml-6.5 size-[7.375rem] border-4 border-white shadow-[0_16px_40px_rgb(0_0_0/35%)]">
             <AvatarImage v-if="otherPhoto" :src="otherPhoto" :alt="match.other.firstName ?? ''" />

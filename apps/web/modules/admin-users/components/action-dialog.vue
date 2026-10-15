@@ -1,13 +1,8 @@
 <script setup lang="ts">
-import {
-  AdminModerateUserDocument,
-  AdminResolveReportDocument,
-  ClearableField,
-  ModerationActionType,
-  ReportDecision,
-} from '~/graphql';
+import { ClearableField, ModerationActionType } from '~/graphql';
 import type { ApiFailure } from '~/core/graphql/graphql-errors';
-import { adminRequest } from '../../admin/admin-client';
+import { useResolveReport } from '~/modules/admin-queues/composables/use-resolve-report';
+import { useModerateUser } from '../composables/use-moderate-user';
 import { useAdminErrorMessage } from '~/modules/admin/composables/use-admin-error-message';
 import { SANCTION_REASONS, SANCTION_RULES } from '../../admin/admin-moderation';
 
@@ -30,6 +25,8 @@ const open = defineModel<boolean>('open', { required: true });
 
 const { t } = useI18n();
 const errorMessage = useAdminErrorMessage();
+const { takeAction } = useResolveReport();
+const { moderate } = useModerateUser();
 
 const reason = ref<string>('');
 const note = ref('');
@@ -69,14 +66,11 @@ async function submit() {
     days: isSuspend.value ? days.value : null,
     field: isClear.value && field.value ? field.value : null,
   };
-  const result = props.reportId
-    ? await adminRequest(AdminResolveReportDocument, {
-        input: { reportId: props.reportId, decision: ReportDecision.ACTION, action: sanction, note: note.value.trim() },
-      })
-    : await adminRequest(AdminModerateUserDocument, { input: { ...sanction, userId: props.userId, note: note.value.trim() } });
+  failure.value = props.reportId
+    ? await takeAction(props.reportId, sanction, note.value.trim())
+    : await moderate(props.userId, sanction, note.value.trim());
   saving.value = false;
-  if (result.failure) {
-    failure.value = result.failure;
+  if (failure.value) {
     confirming.value = false;
     return;
   }

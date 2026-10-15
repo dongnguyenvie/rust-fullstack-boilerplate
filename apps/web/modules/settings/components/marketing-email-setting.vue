@@ -1,35 +1,16 @@
 <script setup lang="ts">
-import { useMutation, useQuery } from 'villus';
-import { MarketingEmailConsentDocument, MemberConsentSource, SetMarketingEmailOptInDocument } from '~/graphql';
-import { operationFailure } from '~/core/graphql/graphql-errors';
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
+import { useMarketingEmail } from '../composables/use-marketing-email';
 
 /** MKT-4: the marketing email switch, saved at once and switched back if the save fails. */
 const settingsError = useErrorMessage('settings');
-const query = useQuery({ query: MarketingEmailConsentDocument, fetchOnMount: false });
-const save = useMutation(SetMarketingEmailOptInDocument);
-const optIn = ref(false);
-const loaded = ref(false);
-const saving = ref(false);
+const { optIn, loaded, saving, load, choose: save } = useMarketingEmail();
 
-onMounted(async () => {
-  const result = await query.execute();
-  optIn.value = !!result.data?.marketingEmailConsent.consent.optIn;
-  loaded.value = !result.error;
-});
+onMounted(load);
 
 async function choose(value: boolean) {
-  const previous = optIn.value;
-  optIn.value = value;
-  saving.value = true;
-  const result = await save.execute({ input: { optIn: value, source: MemberConsentSource.SETTINGS } });
-  saving.value = false;
-  if (result.error || !result.data) {
-    optIn.value = previous;
-    pushAlert(settingsError(operationFailure(result.error)), { status: 'error' });
-    return;
-  }
-  optIn.value = result.data.setMarketingEmailOptIn.consent.optIn;
+  const failure = await save(value);
+  if (failure) pushAlert(settingsError(failure), { status: 'error' });
 }
 </script>
 

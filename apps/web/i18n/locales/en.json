@@ -60,7 +60,7 @@
       "label": "App",
       "discover": "Discover",
       "matches": "Matches",
-      "chat": "Chat",
+      "chats": "Chat",
       "profile": "Profile",
       "topPicks": "Top Picks",
       "explore": "Explore"
@@ -71,11 +71,11 @@
       "reports": "Reports",
       "photos": "Photos",
       "users": "Users",
-      "auditLog": "Audit log",
+      "audit": "Audit log",
       "flags": "Flags",
       "banList": "Ban list",
       "support": "Support",
-      "config": "App config",
+      "settings": "App config",
       "admins": "Admins",
       "legal": "Legal documents",
       "metrics": "Metrics",
@@ -536,7 +536,7 @@
       },
       "title": "Audit log"
     },
-    "admins": {
+    "accounts": {
       "columns": {
         "email": "Email",
         "role": "Role",

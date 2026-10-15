@@ -34,9 +34,9 @@ export const ROUTES = {
   app: {
     discover: '/app/discover',
     matches: '/app/matches',
-    match: (id: string) => `/app/matches/${id}`,
+    matchDetail: (id: string) => `/app/matches/${id}`,
     chats: '/app/chats',
-    conversation: (id: string) => `/app/chats/${id}`,
+    chatDetail: (id: string) => `/app/chats/${id}`,
     likes: '/app/likes',
     /** Today's Top Picks (DIS-134). */
     topPicks: '/app/top-picks',
@@ -46,7 +46,7 @@ export const ROUTES = {
     profile: '/app/profile',
     profilePreview: '/app/profile/preview',
     settings: '/app/settings',
-    subscription: '/app/settings/subscription',
+    settingsSubscription: '/app/settings/subscription',
     /** Invite a friend: link, progress, enter a code (SUB-36). */
     invite: '/app/invite',
     /** Download my data; the export-ready email links here (ACC-142). */
@@ -80,7 +80,7 @@ export const ROUTES = {
     promoCodes: '/admin/promo-codes',
     support: '/admin/support',
     /** Versions, store URLs, maintenance (ADM-30). */
-    config: '/admin/settings',
+    settings: '/admin/settings',
     /** Legal document versions (ADM-31). */
     legal: '/admin/legal',
     admins: '/admin/admins',
@@ -114,7 +114,7 @@ export const PUBLIC_FOOTER_LINKS = [
 export const APP_NAV = [
   { labelKey: 'nav.app.discover', to: ROUTES.app.discover, icon: 'Flame' },
   { labelKey: 'nav.app.matches', to: ROUTES.app.matches, icon: 'Heart' },
-  { labelKey: 'nav.app.chat', to: ROUTES.app.chats, icon: 'MessageCircle' },
+  { labelKey: 'nav.app.chats', to: ROUTES.app.chats, icon: 'MessageCircle' },
   { labelKey: 'nav.app.profile', to: ROUTES.app.profile, icon: 'User' },
 ] as const;
 
@@ -143,10 +143,10 @@ export const ADMIN_NAV = [
   { labelKey: 'nav.admin.banList', to: ROUTES.admin.banList, icon: 'Ban', permission: PermissionKey.BAN_LIST_READ },
   { labelKey: 'nav.admin.support', to: ROUTES.admin.support, icon: 'LifeBuoy', permission: PermissionKey.SUPPORT_READ },
   { labelKey: 'nav.admin.metrics', to: ROUTES.admin.metrics, icon: 'LineChart', permission: PermissionKey.METRICS_READ },
-  { labelKey: 'nav.admin.auditLog', to: ROUTES.admin.audit, icon: 'ScrollText', permission: PermissionKey.AUDIT_READ },
+  { labelKey: 'nav.admin.audit', to: ROUTES.admin.audit, icon: 'ScrollText', permission: PermissionKey.AUDIT_READ },
   { labelKey: 'nav.admin.campaigns', to: ROUTES.admin.campaigns, icon: 'Mail', permission: PermissionKey.CAMPAIGN_WRITE },
   { labelKey: 'nav.admin.promoCodes', to: ROUTES.admin.promoCodes, icon: 'Ticket', permission: PermissionKey.APP_CONFIG_WRITE },
-  { labelKey: 'nav.admin.config', to: ROUTES.admin.config, icon: 'Settings', permission: PermissionKey.APP_CONFIG_WRITE },
+  { labelKey: 'nav.admin.settings', to: ROUTES.admin.settings, icon: 'Settings', permission: PermissionKey.APP_CONFIG_WRITE },
   { labelKey: 'nav.admin.legal', to: ROUTES.admin.legal, icon: 'FileText', permission: PermissionKey.APP_CONFIG_WRITE },
   { labelKey: 'nav.admin.admins', to: ROUTES.admin.admins, icon: 'UserCog', permission: PermissionKey.ADMIN_WRITE },
 ] as const;

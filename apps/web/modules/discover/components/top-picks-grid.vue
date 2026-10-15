@@ -1,12 +1,10 @@
 <script setup lang="ts">
+import { useSwipe } from '../composables/use-swipe';
 import { useTopPicks } from '../composables/use-top-picks';
-import { useItsAMatch } from '~/modules/matches/composables/use-its-a-match';
 import { ErrorCode } from '@repo/core';
 import { Crown, Heart, Lock, MapPin, PauseCircle, Star, X } from 'lucide-vue-next';
-import { useMutation } from 'villus';
 import { ROUTES } from '~/config/routes';
-import { SwipeAction, SwipeDocument } from '~/graphql';
-import { operationFailure } from '~/core/graphql/graphql-errors';
+import { SwipeAction } from '~/graphql';
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 import type { ProfileCardData } from '~/modules/profile-card/profile-card-types';
 import type { LimitKind } from '../composables/use-deck';
@@ -19,8 +17,7 @@ import type { LimitKind } from '../composables/use-deck';
  */
 const errorMessage = useErrorMessage('discover');
 const picks = useTopPicks();
-const itsAMatch = useItsAMatch();
-const swipeMutation = useMutation(SwipeDocument);
+const { swipe: sendSwipe } = useSwipe();
 
 const selected = ref<ProfileCardData | null>(null);
 const photoIndex = ref(0);
@@ -54,17 +51,9 @@ function openProfile(card: ProfileCardData) {
 async function swipe(card: ProfileCardData, action: SwipeAction) {
   selected.value = null;
   picks.drop(card.userId);
-  const { data, error } = await swipeMutation.execute({ input: { targetId: card.userId, action } });
-  if (data) {
-    const match = data.swipe.match;
-    if (match) {
-      itsAMatch.show({ matchId: match.matchId, conversationId: match.conversationId ?? null, isSuperLike: match.isSuperLike, other: card });
-    }
-    return;
-  }
-  const failure = operationFailure(error);
-  // DIS-27, DIS-26: swiped already or no longer a candidate; the pick stays gone.
-  if (failure.code === ErrorCode.ALREADY_SWIPED || failure.code === ErrorCode.NOT_FOUND) return;
+  // DIS-27, DIS-26: swiped already or no longer a candidate comes back as done; the pick stays gone.
+  const failure = await sendSwipe(card, action);
+  if (!failure) return;
   const resetsAt = typeof failure.extras.resetsAt === 'string' ? failure.extras.resetsAt : null;
   if (failure.code === ErrorCode.LIKE_LIMIT_REACHED) limitReached.value = { kind: 'like', resetsAt };
   else if (failure.code === ErrorCode.SUPER_LIKE_LIMIT_REACHED) limitReached.value = { kind: 'superLike', resetsAt };

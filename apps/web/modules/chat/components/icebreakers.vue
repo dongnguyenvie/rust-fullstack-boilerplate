@@ -1,17 +1,11 @@
 <script setup lang="ts">
-import { useQuery } from 'villus';
-import { IcebreakersDocument } from '~/graphql';
+import { useIcebreakers } from '../composables/use-icebreakers';
 
 /** CHA-50: three suggested openers in an empty conversation; a click fills the composer. */
 const props = defineProps<{ conversationId: string }>();
 const emit = defineEmits<{ pick: [text: string] }>();
 
-const { locale } = useI18n();
-const { data } = useQuery({
-  query: IcebreakersDocument,
-  variables: computed(() => ({ input: { conversationId: props.conversationId, locale: locale.value === 'vi' ? 'vi' : 'en' } })),
-});
-const items = computed(() => data.value?.icebreakers.icebreakers ?? []);
+const { items } = useIcebreakers(() => props.conversationId);
 </script>
 
 <template>

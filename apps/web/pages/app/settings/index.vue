@@ -101,7 +101,7 @@ async function signOutEverywhere() {
           </CardHeader>
           <CardContent>
             <Button variant="outline" class="rounded-full" as-child>
-              <NuxtLink :to="ROUTES.app.subscription">{{ $t('subscriptions.viewPlan') }}</NuxtLink>
+              <NuxtLink :to="ROUTES.app.settingsSubscription">{{ $t('subscriptions.viewPlan') }}</NuxtLink>
             </Button>
           </CardContent>
         </Card>

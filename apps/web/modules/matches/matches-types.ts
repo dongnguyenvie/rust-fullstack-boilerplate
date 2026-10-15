@@ -16,7 +16,7 @@ export function mainPhoto(profile: { photos: { url: string }[] } | null | undefi
 
 /** A new-match tile opens the conversation when the match has one, else the match page (WEB-50). */
 export function matchTileTo(item: { id: string; conversationId?: string | null }): string {
-  return item.conversationId ? ROUTES.app.conversation(item.conversationId) : ROUTES.app.match(item.id);
+  return item.conversationId ? ROUTES.app.chatDetail(item.conversationId) : ROUTES.app.matchDetail(item.id);
 }
 
 /** MAT-26: exact up to 99, then "99+". */

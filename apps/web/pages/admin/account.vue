@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { ADMIN_PASSWORD_MIN_LENGTH } from '@repo/core';
 import { ROUTES } from '~/config/routes';
-import { AdminChangePasswordDocument, AdminMeDocument } from '~/graphql';
-import { adminRequest } from '~/modules/admin/admin-client';
+import { useAdminAccount } from '~/modules/admin/composables/use-admin-account';
 import { useAdminErrorMessage } from '~/modules/admin/composables/use-admin-error-message';
 import { useAdminSessionStore } from '~/modules/admin/session/admin-session-store';
 import type { ApiFailure } from '~/core/graphql/graphql-errors';
@@ -17,6 +16,7 @@ definePageMeta({ layout: 'admin' });
 const { t } = useI18n();
 const store = useAdminSessionStore();
 const errorMessage = useAdminErrorMessage();
+const { changePassword } = useAdminAccount();
 
 useHead({ title: () => t('admin.account.title') });
 
@@ -38,19 +38,9 @@ async function submit() {
   if (!valid.value) return;
   saving.value = true;
   const wasForced = forced.value;
-  const result = await adminRequest(AdminChangePasswordDocument, {
-    input: { currentPassword: current.value, newPassword: next.value },
-  });
-  if (result.failure) {
-    saving.value = false;
-    failure.value = result.failure;
-    return;
-  }
-  const me = await adminRequest(AdminMeDocument, {});
+  failure.value = await changePassword(current.value, next.value);
   saving.value = false;
-  failure.value = null;
-  if (!me.failure) store.setAdmin(me.data.adminMe.admin);
-  else if (store.admin) store.setAdmin({ ...store.admin, mustChangePassword: false });
+  if (failure.value) return;
   current.value = next.value = confirmation.value = '';
   pushAlert(t('admin.account.changed'), { status: 'success' });
   // The guard held a forced change here; now the console opens.
@@ -75,7 +65,7 @@ async function submit() {
           <dt class="text-muted-foreground">{{ $t('admin.account.role') }}</dt>
           <dd>{{ $t(`admin.roles.${store.admin.role.toLowerCase()}`) }}</dd>
           <dt class="text-muted-foreground">{{ $t('admin.account.totp') }}</dt>
-          <dd>{{ store.admin.totpEnabled ? $t('admin.admins.totpOn') : $t('admin.admins.totpOff') }}</dd>
+          <dd>{{ store.admin.totpEnabled ? $t('admin.accounts.totpOn') : $t('admin.accounts.totpOff') }}</dd>
         </dl>
       </CardContent>
     </Card>

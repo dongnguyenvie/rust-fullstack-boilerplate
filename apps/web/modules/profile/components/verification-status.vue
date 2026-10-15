@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { BadgeCheck } from 'lucide-vue-next';
-import { useQuery } from 'villus';
-import { MyVerificationStatusDocument, MemberVerificationStatus } from '~/graphql';
+import { MemberVerificationStatus } from '~/graphql';
+import { useVerificationStatus } from '../composables/use-verification-status';
 
 /** PRO-133: web shows the verification state only; the selfie is taken in the mobile app. */
-const { data } = useQuery({ query: MyVerificationStatusDocument, cachePolicy: 'network-only' });
-const verification = computed(() => data.value?.myVerification.verification ?? null);
+const { verification } = useVerificationStatus();
 const state = computed(() => {
   const value = verification.value;
   if (!value) return null;

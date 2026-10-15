@@ -1,16 +1,10 @@
 <script setup lang="ts">
 import { watchDebounced } from '@vueuse/core';
 import { Check, Search } from 'lucide-vue-next';
-import { getActiveClient, type Client } from 'villus';
-import {
-  SearchSpotifyTracksDocument,
-  SpotifyTopTracksDocument,
-  type SearchSpotifyTracksQuery,
-  type SpotifyTopTracksQuery,
-  type SpotifyTrackFieldsFragment,
-} from '~/graphql';
-import { operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
+import type { SpotifyTrackFieldsFragment } from '~/graphql';
+import type { ApiFailure } from '~/core/graphql/graphql-errors';
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
+import { useSpotifyTracks } from '../composables/use-spotify-tracks';
 
 /** PRO-162: pick the anthem from my top tracks, or search the Spotify catalog. */
 const props = defineProps<{ currentId: string | null }>();
@@ -18,7 +12,7 @@ const emit = defineEmits<{ pick: [trackId: string] }>();
 const open = defineModel<boolean>('open', { required: true });
 
 const spotifyError = useErrorMessage('profile.spotify');
-const client = getActiveClient() as Client;
+const spotifyTracks = useSpotifyTracks();
 const query = ref('');
 const topTracks = ref<SpotifyTrackFieldsFragment[] | null>(null);
 const results = ref<SpotifyTrackFieldsFragment[] | null>(null);
@@ -36,10 +30,10 @@ const errorMessage = computed(() => {
 async function loadTopTracks() {
   loading.value = true;
   failure.value = null;
-  const result = await client.executeQuery<SpotifyTopTracksQuery>({ query: SpotifyTopTracksDocument, cachePolicy: 'network-only' });
+  const result = await spotifyTracks.topTracks();
   loading.value = false;
-  if (result.error || !result.data) failure.value = operationFailure(result.error);
-  else topTracks.value = result.data.spotifyTopTracks.tracks;
+  if (result.failure) failure.value = result.failure;
+  else topTracks.value = result.data;
 }
 
 watch(open, (isOpen) => {
@@ -60,11 +54,11 @@ watchDebounced(
     }
     loading.value = true;
     failure.value = null;
-    const result = await client.executeQuery<SearchSpotifyTracksQuery>({ query: SearchSpotifyTracksDocument, variables: { input: { query: q } }, cachePolicy: 'network-only' });
+    const result = await spotifyTracks.searchTracks(q);
     if (seq !== searchSeq) return;
     loading.value = false;
-    if (result.error || !result.data) failure.value = operationFailure(result.error);
-    else results.value = result.data.searchSpotifyTracks.tracks;
+    if (result.failure) failure.value = result.failure;
+    else results.value = result.data;
   },
   { debounce: 350 },
 );

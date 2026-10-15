@@ -57,7 +57,7 @@ function when(iso: string | null | undefined): string {
   <ul class="flex flex-col">
     <li v-for="item in items" :key="item.id">
       <NuxtLink
-        :to="ROUTES.app.conversation(item.id)"
+        :to="ROUTES.app.chatDetail(item.id)"
         class="flex items-center gap-3 rounded-lg px-2 py-2.5 transition-colors hover:bg-muted"
         :class="{ 'bg-accent hover:bg-accent': item.id === activeId }"
         :aria-current="item.id === activeId ? 'page' : undefined"

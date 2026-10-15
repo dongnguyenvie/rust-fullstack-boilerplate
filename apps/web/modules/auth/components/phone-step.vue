@@ -1,19 +1,17 @@
 <script setup lang="ts">
 import { ErrorCode } from '@repo/core';
-import { useMutation } from 'villus';
-import { RequestPhoneOtpDocument } from '~/graphql';
-import { apiFailure, operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
+import { apiFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
 import type { PhoneChallenge } from '../auth-types';
 import { useAuthFailureMessage } from '../composables/use-auth-failure-message';
+import { useOtpRequest } from '../composables/use-otp-request';
 
 const emit = defineEmits<{ sent: [challenge: PhoneChallenge] }>();
 
-const { locale } = useI18n();
 const phone = ref('');
 const country = ref('');
 const failure = ref<ApiFailure | null>(null);
 const message = useAuthFailureMessage(failure);
-const { execute, isFetching } = useMutation(RequestPhoneOtpDocument);
+const { pending, requestPhone } = useOtpRequest();
 
 async function submit() {
   const typed = phone.value.trim();
@@ -23,12 +21,12 @@ async function submit() {
     return;
   }
   failure.value = null;
-  const { data, error } = await execute({ input: { phone: value, country: country.value || undefined, locale: locale.value } });
-  if (error || !data) {
-    failure.value = operationFailure(error);
+  const sent = await requestPhone(value, country.value);
+  if (sent.failure) {
+    failure.value = sent.failure;
     return;
   }
-  emit('sent', { phone: value, country: country.value, ...data.requestPhoneOtp.challenge });
+  emit('sent', sent.data);
 }
 </script>
 
@@ -43,8 +41,8 @@ async function submit() {
       describedby="sign-in-phone-error"
     />
     <SharedFormError id="sign-in-phone-error" class="mt-2" :message="message" />
-    <Button type="submit" variant="primary" size="lg" class="mt-3.5 w-full" :disabled="isFetching">
-      {{ isFetching ? $t('auth.phone.sending') : $t('auth.phone.submit') }}
+    <Button type="submit" variant="primary" size="lg" class="mt-3.5 w-full" :disabled="pending">
+      {{ pending ? $t('auth.phone.sending') : $t('auth.phone.submit') }}
     </Button>
   </form>
 </template>

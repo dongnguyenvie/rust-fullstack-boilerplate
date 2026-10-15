@@ -9,9 +9,6 @@ export type AdminMetricsData = AdminMetricsQuery['adminMetrics'];
 export type MetricResult = AdminMetricsData['metrics'][number];
 export type MetricSeries = MetricResult['series'][number];
 
-/** ADM-40: the business days of every metric. */
-export const METRICS_TIME_ZONE = PRODUCT_TIME_ZONE;
-
 const MAX_RANGE_DAYS = 366;
 
 /** Dashboard order: activity, funnel, engagement, safety, money. */
@@ -34,7 +31,7 @@ const METRICS: AdminMetric[] = [
 /** Metrics dashboard (ADM-44..48): range, platform filter and the `adminMetrics` answer. */
 export function useAdminMetrics() {
   const { can } = useAdminPermissions();
-  const yesterday = addCalendarDays(todayInTimeZone(METRICS_TIME_ZONE), -1);
+  const yesterday = addCalendarDays(todayInTimeZone(PRODUCT_TIME_ZONE), -1);
 
   const preset = ref<RangePreset>(30);
   const from = ref(addCalendarDays(yesterday, -29));
@@ -52,7 +49,7 @@ export function useAdminMetrics() {
   const rangeValid = computed(() => {
     if (!from.value || !to.value) return false;
     const days = calendarDaysBetween(from.value, to.value) + 1;
-    return days >= 1 && days <= MAX_RANGE_DAYS && to.value <= todayInTimeZone(METRICS_TIME_ZONE);
+    return days >= 1 && days <= MAX_RANGE_DAYS && to.value <= todayInTimeZone(PRODUCT_TIME_ZONE);
   });
 
   function applyPreset(value: RangePreset) {

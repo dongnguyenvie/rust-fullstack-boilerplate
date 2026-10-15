@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { useMutation } from 'villus';
 import { ErrorCode, OTP } from '@repo/core';
-import { ConfirmPhoneChangeDocument, Locale, RequestPhoneChangeDocument } from '~/graphql';
-import { apiFailure, operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
+import { apiFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
+import { usePhoneChange } from '../composables/use-phone-change';
 
 /**
  * ACC-156: new number → 6-digit SMS code sent there → `confirmPhoneChange`.
@@ -14,7 +13,6 @@ const emit = defineEmits<{ changed: [] }>();
 const open = defineModel<boolean>('open', { required: true });
 
 const CODE_LENGTH = OTP.codeLength;
-const { locale } = useI18n();
 const settingsError = useErrorMessage('settings');
 const phone = ref('');
 const country = ref('');
@@ -23,10 +21,8 @@ const resendAt = ref<string | null>(null);
 const step = ref<'phone' | 'code'>('phone');
 const failure = ref<ApiFailure | null>(null);
 
-const request = useMutation(RequestPhoneChangeDocument);
-const confirm = useMutation(ConfirmPhoneChangeDocument);
+const { busy, requestCode, confirmCode } = usePhoneChange();
 const countdown = useCountdown(() => resendAt.value);
-const busy = computed(() => request.isFetching.value || confirm.isFetching.value);
 const message = computed(() => settingsError(failure.value));
 
 watch(open, (isOpen) => {
@@ -49,14 +45,12 @@ async function sendCode() {
     return;
   }
   failure.value = null;
-  const { data, error } = await request.execute({
-    input: { newPhone, country: country.value || undefined, locale: locale.value === 'vi' ? Locale.VI : Locale.EN },
-  });
-  if (error || !data) {
-    failure.value = operationFailure(error);
+  const sent = await requestCode(newPhone, country.value);
+  if (sent.failure) {
+    failure.value = sent.failure;
     return;
   }
-  resendAt.value = data.requestPhoneChange.request.resendAvailableAt;
+  resendAt.value = sent.data;
   digits.value = [];
   step.value = 'code';
 }
@@ -65,9 +59,8 @@ async function submitCode(value: number[] = digits.value) {
   const code = value.join('');
   if (code.length !== CODE_LENGTH || busy.value) return;
   failure.value = null;
-  const { error } = await confirm.execute({ input: { code } });
-  if (error) {
-    failure.value = operationFailure(error);
+  failure.value = await confirmCode(code);
+  if (failure.value) {
     digits.value = [];
     return;
   }

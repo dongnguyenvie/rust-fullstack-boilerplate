@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { FileText } from 'lucide-vue-next';
-import { LegalDocumentDocument, Locale, type LegalDocumentType } from '~/graphql';
+import { Locale, type LegalDocumentType } from '~/graphql';
 import { usePublicSeo } from '~/modules/marketing/composables/use-public-seo';
-import { publicQuery } from '~/modules/marketing/public-api';
+import { fetchLegalDocument } from '../legal-api';
 import { renderMarkdown } from '../render-markdown';
 
 const props = defineProps<{
@@ -22,9 +22,7 @@ const requestedLocale = computed(() => (locale.value === 'vi' ? Locale.VI : Loca
 // Wrapped so "not published" is a value: useAsyncData must not resolve to null.
 const { data: result, error, refresh, status } = await useAsyncData(
   () => `legal-${props.type}-${requestedLocale.value}`,
-  async () => ({
-    doc: (await publicQuery(LegalDocumentDocument, { input: { type: props.type, locale: requestedLocale.value } })).legalDocument.document,
-  }),
+  async () => ({ doc: await fetchLegalDocument(props.type, requestedLocale.value) }),
   { watch: [requestedLocale] },
 );
 const data = computed(() => result.value?.doc ?? null);

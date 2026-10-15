@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { ArrowLeft, X } from 'lucide-vue-next';
-import { useQuery } from 'villus';
 import { ROUTES } from '~/config/routes';
-import { MyCardPreviewDocument } from '~/graphql';
-import { operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
+import type { ApiFailure } from '~/core/graphql/graphql-errors';
+import { useMyCardPreview } from '~/modules/profile/composables/use-my-card-preview';
 import { useMyPhotos } from '~/modules/photos/composables/use-my-photos';
 
 definePageMeta({ layout: 'app', wide: true });
@@ -17,7 +16,7 @@ const { t } = useI18n();
 useHead({ title: () => t('profile.previewTitle') });
 
 const photos = useMyPhotos();
-const query = useQuery({ query: MyCardPreviewDocument, fetchOnMount: false });
+const myCard = useMyCardPreview();
 const failure = ref<ApiFailure | null>(null);
 const fullOpen = ref(false);
 const cardPhoto = ref(0);
@@ -25,12 +24,12 @@ const fullPhoto = ref(0);
 
 async function load() {
   failure.value = null;
-  const [{ error }, photosFailure] = await Promise.all([query.execute({ cachePolicy: 'network-only' }), photos.load()]);
-  failure.value = error ? operationFailure(error) : photosFailure;
+  const [cardFailure, photosFailure] = await Promise.all([myCard.load(), photos.load()]);
+  failure.value = cardFailure ?? photosFailure;
 }
 onMounted(load);
 
-const preview = computed(() => query.data.value?.myCardPreview.card ?? null);
+const preview = myCard.card;
 const hiddenPhotos = computed(() => photos.photos.value.length - (preview.value?.photos.length ?? 0));
 </script>
 

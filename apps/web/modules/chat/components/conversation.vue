@@ -263,7 +263,7 @@ function onDragOver(event: DragEvent) {
         </NuxtLink>
       </Button>
       <template v-if="chat.conversation.value">
-        <NuxtLink :to="ROUTES.app.match(chat.conversation.value.matchId)" class="flex min-w-0 items-center gap-2.5 rounded-full pr-3 hover:bg-muted">
+        <NuxtLink :to="ROUTES.app.matchDetail(chat.conversation.value.matchId)" class="flex min-w-0 items-center gap-2.5 rounded-full pr-3 hover:bg-muted">
           <Avatar class="size-9.5 shrink-0">
             <AvatarImage v-if="mainPhoto(other)" :src="mainPhoto(other)!" :alt="name" />
             <AvatarFallback>{{ name[0] }}</AvatarFallback>

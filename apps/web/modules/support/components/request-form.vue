@@ -2,21 +2,13 @@
 import { SUPPORT_MESSAGE, SUPPORT_SCREENSHOT_MAX_BYTES } from '@repo/core';
 import { useMounted } from '@vueuse/core';
 import { CheckCircle2, ImagePlus, X } from 'lucide-vue-next';
-import {
-  ConfirmSupportScreenshotUploadDocument,
-  CreateSupportScreenshotUploadDocument,
-  DevicePlatform,
-  SubmitSupportRequestDocument,
-  SupportCategory,
-} from '~/graphql';
+import { DevicePlatform, SupportCategory } from '~/graphql';
 import { AnalyticsEvent, track } from '~/core/analytics/analytics';
 import { apiFailure, WebErrorCode, type ApiFailure } from '~/core/graphql/graphql-errors';
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
-import { PublicApiError, publicQuery } from '~/modules/marketing/public-api';
-import { putWithProgress } from '~/modules/photos/put-with-progress';
-import { deviceHeaders } from '~/core/session/device';
-import { getAccessToken } from '~/core/session/session';
+import { PublicApiError } from '~/modules/marketing/public-api';
 import { useSessionStore } from '~/core/session/session-store';
+import { submitSupportRequest, supportRequestHeaders, uploadSupportScreenshot } from '../support-api';
 
 // APP-20b: what the API takes for SUPPORT_SCREENSHOT (HEIC is left out: browsers cannot preview it).
 const SCREENSHOT_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -90,25 +82,6 @@ function onPaste(event: ClipboardEvent) {
 
 onBeforeUnmount(() => setScreenshot(null));
 
-/** Presign, PUT and confirm the screenshot; the id goes on the request. */
-async function uploadScreenshot(file: File, headers: Record<string, string>): Promise<string> {
-  const created = await publicQuery(
-    CreateSupportScreenshotUploadDocument,
-    {
-      input: {
-        filename: file.name || 'screenshot',
-        contentType: file.type,
-        fileSize: file.size,
-      },
-    },
-    headers,
-  );
-  const { uploadUrl, file: stored } = created.createSupportScreenshotUpload.upload;
-  await putWithProgress(uploadUrl, file, file.type, () => undefined);
-  await publicQuery(ConfirmSupportScreenshotUploadDocument, { input: { id: stored.id } }, headers);
-  return stored.id;
-}
-
 async function submit() {
   touched.value = true;
   failure.value = null;
@@ -117,25 +90,16 @@ async function submit() {
 
   submitting.value = true;
   try {
-    // A signed-in request is linked to the member by the bearer token; signed
-    // out, the API needs the email (APP-16, APP-17).
-    const token = await getAccessToken();
-    const headers: Record<string, string> = { ...deviceHeaders() };
-    if (token) headers.Authorization = `Bearer ${token}`;
-
-    const attachmentFileId = signedIn.value && screenshot.value ? await uploadScreenshot(screenshot.value, headers) : undefined;
-
-    await publicQuery(
-      SubmitSupportRequestDocument,
+    const headers = await supportRequestHeaders();
+    const attachmentFileId = signedIn.value && screenshot.value ? await uploadSupportScreenshot(screenshot.value, headers) : undefined;
+    await submitSupportRequest(
       {
-        input: {
-          category: chosen,
-          message: message.value.trim(),
-          email: signedIn.value ? undefined : email.value.trim(),
-          locale: locale.value,
-          platform: DevicePlatform.WEB,
-          attachmentFileId,
-        },
+        category: chosen,
+        message: message.value.trim(),
+        email: signedIn.value ? undefined : email.value.trim(),
+        locale: locale.value,
+        platform: DevicePlatform.WEB,
+        attachmentFileId,
       },
       headers,
     );

@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { useMutation } from 'villus';
 import { ErrorCode, OTP } from '@repo/core';
-import { ConfirmEmailChangeDocument, Locale, RequestEmailChangeDocument } from '~/graphql';
-import { apiFailure, operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
+import { apiFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
+import { useEmailChange } from '../composables/use-email-change';
 
 /**
  * ACC-47 / ACC-48 / ACC-101: new address → 6-digit code sent there →
@@ -14,7 +13,6 @@ const emit = defineEmits<{ changed: [] }>();
 const open = defineModel<boolean>('open', { required: true });
 
 const CODE_LENGTH = OTP.codeLength;
-const { locale } = useI18n();
 const settingsError = useErrorMessage('settings');
 const email = ref('');
 const digits = ref<number[]>([]);
@@ -22,10 +20,8 @@ const resendAt = ref<string | null>(null);
 const step = ref<'email' | 'code'>('email');
 const failure = ref<ApiFailure | null>(null);
 
-const request = useMutation(RequestEmailChangeDocument);
-const confirm = useMutation(ConfirmEmailChangeDocument);
+const { busy, requestCode, confirmCode } = useEmailChange();
 const countdown = useCountdown(() => resendAt.value);
-const busy = computed(() => request.isFetching.value || confirm.isFetching.value);
 const message = computed(() => settingsError(failure.value));
 
 watch(open, (isOpen) => {
@@ -43,14 +39,12 @@ async function sendCode() {
     return;
   }
   failure.value = null;
-  const { data, error } = await request.execute({
-    input: { newEmail, locale: locale.value === 'vi' ? Locale.VI : Locale.EN },
-  });
-  if (error || !data) {
-    failure.value = operationFailure(error);
+  const sent = await requestCode(newEmail);
+  if (sent.failure) {
+    failure.value = sent.failure;
     return;
   }
-  resendAt.value = data.requestEmailChange.request.resendAvailableAt;
+  resendAt.value = sent.data;
   digits.value = [];
   step.value = 'code';
 }
@@ -59,9 +53,8 @@ async function submitCode(value: number[] = digits.value) {
   const code = value.join('');
   if (code.length !== CODE_LENGTH || busy.value) return;
   failure.value = null;
-  const { error } = await confirm.execute({ input: { code } });
-  if (error) {
-    failure.value = operationFailure(error);
+  failure.value = await confirmCode(code);
+  if (failure.value) {
     digits.value = [];
     return;
   }

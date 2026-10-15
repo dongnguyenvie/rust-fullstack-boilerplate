@@ -60,7 +60,7 @@
       "label": "Ứng dụng",
       "discover": "Khám phá",
       "matches": "Tương hợp",
-      "chat": "Trò chuyện",
+      "chats": "Trò chuyện",
       "profile": "Hồ sơ",
       "topPicks": "Gợi ý hàng đầu",
       "explore": "Khám phá"
@@ -71,11 +71,11 @@
       "reports": "Báo cáo",
       "photos": "Ảnh",
       "users": "Người dùng",
-      "auditLog": "Nhật ký thao tác",
+      "audit": "Nhật ký thao tác",
       "flags": "Gắn cờ",
       "banList": "Danh sách cấm",
       "support": "Hỗ trợ",
-      "config": "Cấu hình ứng dụng",
+      "settings": "Cấu hình ứng dụng",
       "admins": "Quản trị viên",
       "legal": "Văn bản pháp lý",
       "metrics": "Số liệu",
@@ -536,7 +536,7 @@
       },
       "title": "Nhật ký thao tác"
     },
-    "admins": {
+    "accounts": {
       "columns": {
         "email": "Email",
         "role": "Vai trò",

@@ -1,14 +1,12 @@
 <script setup lang="ts">
-import { useQuery } from 'villus';
-import { PhoneCountriesDocument } from '~/graphql';
+import { usePhoneCountries } from '../composables/use-phone-countries';
 
 /** ACC-153: country picker (allowed countries only) next to the national-number input. */
 const props = defineProps<{ id: string; invalid?: boolean; describedby?: string; placeholder?: string }>();
 const phone = defineModel<string>('phone', { required: true });
 const country = defineModel<string>('country', { required: true });
 
-const { data } = useQuery({ query: PhoneCountriesDocument });
-const countries = computed(() => data.value?.phoneCountries.countries ?? []);
+const { countries } = usePhoneCountries();
 
 watch(
   countries,

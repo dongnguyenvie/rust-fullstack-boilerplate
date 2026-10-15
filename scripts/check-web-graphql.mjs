@@ -5,6 +5,8 @@
  * anywhere else in `apps/web`, an inline `graphql(...)` / `gql` document in a
  * `.ts` / `.vue` / `.js` / `.mjs` file, or an import of a `.graphql` file or of
  * `graphql/__generated__` from outside `apps/web/graphql/` (app code imports `~/graphql`).
+ * ENG-386: a `.vue` file (page, layout, component) never imports a `*Document`;
+ * it calls a module composable that runs the operation.
  *
  * Usage: node scripts/check-web-graphql.mjs   (exits 1 on any finding)
  */
@@ -41,14 +43,20 @@ for (const file of walk(WEB)) {
     continue;
   }
   if (!CODE.test(rel) || inGraphql || rel === 'codegen.ts') continue;
-  const lines = readFileSync(file, 'utf8').split('\n');
-  lines.forEach((line, i) => {
+  const source = readFileSync(file, 'utf8');
+  source.split('\n').forEach((line, i) => {
     for (const { re, what } of INLINE) if (re.test(line)) findings.push(`${rel}:${i + 1}: ${what}`);
   });
+  if (rel.endsWith('.vue')) {
+    for (const m of source.matchAll(/import\s*\{([^}]*)\}\s*from\s*['"]~\/graphql['"]/g)) {
+      const documents = m[1].split(',').map((part) => part.trim()).filter((name) => /Document$/.test(name));
+      if (documents.length) findings.push(`${rel}: imports ${documents.join(', ')} (ENG-386: run it in a module composable)`);
+    }
+  }
 }
 
 if (findings.length) {
-  console.error(`check-web-graphql: ${findings.length} finding(s) (ENG-131)\n${findings.map((f) => `  apps/web/${f}`).join('\n')}`);
+  console.error(`check-web-graphql: ${findings.length} finding(s) (ENG-131, ENG-386)\n${findings.map((f) => `  apps/web/${f}`).join('\n')}`);
   process.exit(1);
 }
 console.log('check-web-graphql: ok');

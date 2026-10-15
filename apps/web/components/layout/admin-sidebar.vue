@@ -29,7 +29,7 @@ const GROUP_OF: Partial<Record<NavItem['to'], Group>> = {
   [ROUTES.admin.metrics]: 'manage',
   [ROUTES.admin.audit]: 'manage',
   [ROUTES.admin.promoCodes]: 'setup',
-  [ROUTES.admin.config]: 'setup',
+  [ROUTES.admin.settings]: 'setup',
   [ROUTES.admin.legal]: 'setup',
   [ROUTES.admin.admins]: 'setup',
 };

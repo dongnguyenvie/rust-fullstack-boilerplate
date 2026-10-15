@@ -1,13 +1,11 @@
 <script setup lang="ts">
-import { useItsAMatch } from '~/modules/matches/composables/use-its-a-match';
-import { ErrorCode } from '@repo/core';
+import { useMatch } from '~/modules/matches/composables/use-match';
+import { useMarkMatchSeen } from '~/modules/matches/composables/use-mark-match-seen';
 import { useNow } from '@vueuse/core';
 import { ArrowLeft, HeartOff, Hourglass, MessageCircle } from 'lucide-vue-next';
-import { useMutation, useQuery } from 'villus';
 import { ROUTES } from '~/config/routes';
-import { ExtendMatchDocument, MarkMatchSeenDocument, MatchDocument, ReportContext } from '~/graphql';
+import { ReportContext } from '~/graphql';
 import { AnalyticsEvent, track } from '~/core/analytics/analytics';
-import { operationFailure, WebErrorCode } from '~/core/graphql/graphql-errors';
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 import { matchExpiry, timeLeftParts, toCard } from '~/modules/matches/matches-types';
 
@@ -18,25 +16,19 @@ const errorMessage = useErrorMessage('matches');
 const route = useRoute();
 const id = computed(() => String(route.params.id));
 
-/** MAT-13: the push target; also the match profile with Unmatch (MAT-30). */
-const query = useQuery({ query: MatchDocument, variables: () => ({ input: { id: id.value } }), cachePolicy: 'network-only' });
-const match = computed(() => query.data.value?.match.match ?? null);
+/** MAT-13: the push target; also the match profile with Unmatch (MAT-30). MAT-31: refetched when the match changes. */
+const { match, loading, failure, gone, reload, extend, extending } = useMatch(() => id.value);
 const card = computed(() => (match.value ? toCard(match.value.other) : null));
-const gone = computed(() => !!query.error.value && operationFailure(query.error.value).code === ErrorCode.NOT_FOUND);
 const photoIndex = ref(0);
 const unmatchOpen = ref(false);
 
 useHead({ title: () => match.value?.other.firstName ?? t('matches.detail.title') });
 
-// MAT-31: the match ended while this page was open.
-const { version } = useItsAMatch();
-watch(version, () => void query.execute());
-
 // MAT-12: opening the match profile counts as seeing it.
-const markSeen = useMutation(MarkMatchSeenDocument);
+const { markSeen } = useMarkMatchSeen();
 onMounted(() => {
   track(AnalyticsEvent.PROFILE_OPENED, { source: 'match' });
-  void markSeen.execute({ input: { matchId: id.value } });
+  markSeen(id.value);
 });
 
 // MAT-67: "Expires in {time}" and, once per match, "Extend 24 h".
@@ -48,25 +40,17 @@ const expiresInLabel = computed(() => {
   const { key, params } = timeLeftParts(expiry.value.leftMs);
   return t('matches.expiry.expiresIn', { time: t(key, params) });
 });
-const extend = useMutation(ExtendMatchDocument);
-const itsAMatch = useItsAMatch();
-
 async function extendMatch() {
-  const { data, error } = await extend.execute({ input: { matchId: id.value } });
-  if (error || !data) {
-    const failure = operationFailure(error);
-    pushAlert(errorMessage(failure), { status: 'error' });
-    // The match may have changed (extended by the other member, a message, or ended).
-    if (failure.code !== WebErrorCode.NETWORK) void query.execute();
+  const extendFailure = await extend();
+  if (extendFailure) {
+    pushAlert(errorMessage(extendFailure), { status: 'error' });
     return;
   }
-  query.data.value = { match: data.extendMatch };
-  itsAMatch.changed();
   pushAlert(t('matches.expiry.extended'), { status: 'success' });
 }
 
 function messageTo() {
-  return match.value?.conversationId ? ROUTES.app.conversation(match.value.conversationId) : ROUTES.app.chats;
+  return match.value?.conversationId ? ROUTES.app.chatDetail(match.value.conversationId) : ROUTES.app.chats;
 }
 </script>
 
@@ -89,7 +73,7 @@ function messageTo() {
       />
     </div>
 
-    <Skeleton v-if="query.isFetching.value && !match" class="aspect-[3/4] w-full max-w-md self-center rounded-[1.625rem]" />
+    <Skeleton v-if="loading && !match" class="aspect-[3/4] w-full max-w-md self-center rounded-[1.625rem]" />
 
     <SharedEmptyState
       v-else-if="gone"
@@ -102,7 +86,7 @@ function messageTo() {
       </Button>
     </SharedEmptyState>
 
-    <SharedLoadError v-else-if="query.error.value || !card" @retry="query.execute" />
+    <SharedLoadError v-else-if="failure || !card" @retry="reload" />
 
     <div v-else class="mx-auto flex w-full max-w-md flex-col gap-4">
       <ProfileCardFullProfile v-model:photo-index="photoIndex" :profile="card" />
@@ -116,7 +100,7 @@ function messageTo() {
           size="sm"
           variant="outline"
           class="rounded-full"
-          :disabled="extend.isFetching.value"
+          :disabled="extending"
           @click="extendMatch"
         >
           {{ $t('matches.expiry.extend') }}
