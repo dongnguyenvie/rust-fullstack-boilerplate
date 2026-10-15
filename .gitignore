@@ -24,15 +24,10 @@ playwright-report/
 # Turbo
 .turbo
 
-# Vercel
-.vercel
-
-# Generated schema copies (synced from apps/api via pnpm sync-schema)
-apps/frontend/src/api-service/schema.gql
+# Generated GraphQL schema (pnpm --filter api schema:generate)
 apps/api/schema.gql
 
 # Build Outputs
-.next/
 out/
 build/
 dist/

@@ -5,16 +5,12 @@
 **/dist
 **/coverage
 **/.turbo
-**/.next
 **/build
 **/*.log
 **/*.md
 **/plans
 **/docs
 **/.claude
-**/local-script
-**/system-docs
 **/test
 **/*.test.ts
 **/*.spec.ts
-apps/frontend

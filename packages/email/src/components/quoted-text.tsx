@@ -3,7 +3,7 @@ import { Fragment } from 'react';
 import { theme } from '../theme';
 
 /**
- * Text a person typed — a guest's enquiry, an operator's note — shown
+ * Text a person typed — a member's support request, a staff reply — shown
  * verbatim. React escapes the string, so any markup in it renders as the
  * characters themselves, never as HTML. Line breaks survive twice over:
  * `white-space: pre-wrap` keeps them (and runs of spaces) in the HTML, and

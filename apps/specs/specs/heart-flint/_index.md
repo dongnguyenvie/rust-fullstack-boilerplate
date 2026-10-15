@@ -258,6 +258,5 @@ several modules.
 | `support` | Contact support / feedback, screenshot upload | [App settings](/specs/heart-flint/app-settings#support) | `support` |
 | `admin` | Admin console API: admin auth (password + TOTP), accounts and roles, user search and detail, audit log, metrics dashboard | [Admin](/specs/heart-flint/admin) | `metrics` |
 
-The API started as a copy of st-booking; the booking-domain folders were deleted
-and never ported. The original code is at tag `st-booking-baseline`
-(`git diff st-booking-baseline -- apps/api/src/modules/<folder>`).
+A module not in this table does not exist: code outside the Heart Flint spec is
+not added to the API.

@@ -3,13 +3,13 @@ node_modules
 
 # Build output
 dist
-.next
+.nuxt
+.output
 .turbo
 
 # Generated files
 apps/api/src/@generated-dto
-apps/frontend/src/api-service/generated
-apps/frontend/src/api-service/schema.gql
+apps/web/graphql/__generated__
 apps/api/schema.gql
 
 # Prisma migrations (auto-generated SQL)

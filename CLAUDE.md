@@ -4,12 +4,10 @@ Tinder-style dating app. Product scope and business-logic principles:
 `SUMMARY.md`. Business spec: `apps/specs/specs/heart-flint/` (start at `_index.md`).
 Tickets: Linear project `heart-flint`, team `NOL`.
 
-This repo started as a copy of st-booking (a vacation-rental booking engine). The
-original lives read-only at `../_reference/st-booking/`; diff with
-`git diff st-booking-baseline -- <path>`. Booking-domain code (listings, booking,
-availability, payments, integrations, partner-api, messaging email inbox,
-contact/enquiry, coupons, channel sync, Hostaway, Cleanover, Mailgun, Stripe) is
-being removed. Never copy booking logic back in.
+Everything in this repo is Heart Flint. Its infrastructure (auth, `@core`, queues,
+tooling) began as a fork of an unrelated codebase whose domain was removed; do not
+bring code from outside the Heart Flint spec back in. Real money goes through the
+app stores (SUMMARY.md principle 7), so there is no payment-processor code.
 
 ## Apps
 

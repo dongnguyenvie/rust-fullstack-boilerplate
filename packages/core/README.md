@@ -1,59 +1,41 @@
 # @repo/core
 
-Shared business logic, constants, enums, and utilities used across **both frontend (`apps/frontend`) and backend (`apps/api`)**.
+Enums, constants and small pure helpers shared by `apps/api`, `apps/web` and
+`apps/mobile`. One vocabulary, one place: a value stored in the database or sent
+over GraphQL is defined here once and imported everywhere.
 
-> This package is compiled — runs `tsc` to `dist/` before being consumed.
-
-## Build
+> Compiled package: `tsc` writes `dist/`, which is what the apps import. Run
+> `pnpm --filter @repo/core build` after a change (`pnpm typecheck:all` does it first).
 
 ```bash
-pnpm build   # compile src/ → dist/
-pnpm dev     # watch mode
+pnpm --filter @repo/core build   # src/ → dist/
+pnpm --filter @repo/core dev     # watch mode
 ```
-
----
 
 ## Usage
 
 ```ts
-import { APP_NAME, DEFAULT_PAGE_SIZE, Privilege } from '@repo/core';
-import dayjs from '@repo/core/lib/dayjs'; // pre-configured with plugins
+import { ErrorCode, SubscriptionTier, TIER_ENTITLEMENTS, dayjs } from '@repo/core';
+// dayjs comes pre-configured with its plugins (utc, timezone, …)
 ```
-
----
 
 ## Structure
 
 ```
-packages/core/
-├── src/
-│   ├── constants/
-│   │   └── app.constant.ts     # APP_NAME, DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE, ONE_DAY_SECONDS
-│   ├── enums/
-│   │   └── privilege.enum.ts   # Privilege (SUPER_ADMIN = 1)
-│   ├── lib/
-│   │   └── dayjs.ts            # dayjs pre-configured with plugins (utc, tz, duration, relativeTime, ...)
-│   └── index.ts                # barrel export
-└── dist/                       # compiled output (gitignored)
+packages/core/src/
+├── constants/   # one file per domain: auth, chat, discovery, match, profile, rbac,
+│                # safety, subscription, support, marketing, error-code, analytics-event…
+├── enums/       # one file per domain: member, profile, photo, swipe, chat, moderation,
+│                # safety, subscription, permission, role-name…
+├── lib/         # dayjs (utc, timezone, …), time and text-rules helpers
+└── index.ts     # barrel export
 ```
-
----
-
-## Exports
-
-| Export              | Source    | Description                                                                                                   |
-| ------------------- | --------- | ------------------------------------------------------------------------------------------------------------- |
-| `APP_NAME`          | constants | Application name string                                                                                       |
-| `DEFAULT_PAGE_SIZE` | constants | Default pagination size (20)                                                                                  |
-| `MAX_PAGE_SIZE`     | constants | Max pagination size (100)                                                                                     |
-| `ONE_DAY_SECONDS`   | constants | 86400                                                                                                         |
-| `Privilege`         | enums     | Numeric privilege flags: `SUPER_ADMIN = 1`                                                                    |
-| `dayjs`             | lib       | dayjs with utc, timezone, isBetween, isSameOrBefore, isSameOrAfter, duration, customParseFormat, relativeTime |
-
----
 
 ## Rules
 
-- **No framework-specific code** — no Next.js, NestJS, React, or Node.js built-ins. Must run in any environment.
-- **No side effects** — except `dayjs.ts` which extends plugins on import.
-- Always `pnpm build` after changes before consuming in other packages.
+- **No framework code**: no NestJS, Vue, React or Node built-ins. It runs in the
+  API, the browser and React Native.
+- **No side effects**, except `lib/dayjs.ts`, which extends its plugins on import.
+- Every error code lives in `ErrorCode` (`constants/error-code.constant.ts`, ENG-52).
+- Business rules that are numbers (quotas, limits, durations) are named constants here,
+  referenced by the spec rule that defines them.

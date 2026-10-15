@@ -83,7 +83,7 @@ export function Layout({
                 fontSize: 13,
                 letterSpacing: '0.08em',
                 textTransform: 'uppercase',
-                color: theme.color.clay,
+                color: theme.color.brand,
                 fontWeight: 700,
               }}
             >

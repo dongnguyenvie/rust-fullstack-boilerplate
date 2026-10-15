@@ -11,10 +11,10 @@ root of the monorepo; paths below are relative to it.
 |---|---|
 | Linear | [heart-flint](https://linear.app/nolan-wp/project/heart-flint-d035574c218a/overview) (team `NOL`) |
 | Spec | `apps/specs/specs/heart-flint/` (browse with `pnpm --filter @repo/specs dev` → http://127.0.0.1:3002) |
-| API | `apps/api/` — NestJS + GraphQL + Prisma + Postgres, rewritten from the st-booking source |
+| API | `apps/api/` — NestJS + GraphQL + Prisma + Postgres |
 | Web | `apps/web/` — Nuxt + shadcn-vue + Tailwind: the web version of the app (swipe included), public legal pages, admin console |
 | Mobile | `apps/mobile/` — Expo + Expo Router + NativeWind + React Native Reusables, UI modelled on [stevenpersia/tinder-expo](https://github.com/stevenpersia/tinder-expo) |
-| References | `../_reference/st-booking/` (original source), [stevenpersia/tinder-expo](https://github.com/stevenpersia/tinder-expo) (UI reference) — read-only |
+| References | [stevenpersia/tinder-expo](https://github.com/stevenpersia/tinder-expo) (UI reference, read-only), `mockups/heart-flint-redesign.html` (visual design) |
 
 ## Product
 
@@ -202,19 +202,12 @@ The spec will expand each principle into concrete rules.
 
 ## Engineering
 
-### API — rewritten on top of st-booking
+### API — NestJS + GraphQL
 
-This monorepo is a copy of st-booking (pnpm + turbo). We keep the infrastructure
-that is domain-agnostic, delete the whole booking domain, and write the dating
-domain fresh. The spec holds the keep / adapt / delete table per module.
-
-The original code is at tag `st-booking-baseline` (commit `bb39c068`); on the
-coordinator's Mac it is also checked out read-only at `../_reference/st-booking/`.
-
-```bash
-# compare a module with the original
-git diff st-booking-baseline -- apps/api/src/modules/auth
-```
+A pnpm + turbo monorepo. The API keeps domain-agnostic infrastructure (`@core`,
+`@shared`, `@queue`: auth, config, Prisma, Redis, BullMQ, S3, logging) and one
+module per dating domain. The spec lists every module and what it owns
+([Spec index](apps/specs/specs/heart-flint/_index.md)).
 
 ### Web — Nuxt + shadcn-vue
 

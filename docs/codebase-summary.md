@@ -13,9 +13,7 @@ is in [`SUMMARY.md`](../SUMMARY.md); conventions and the worker workflow are in
 | `apps/mobile` | Expo + Expo Router + NativeWind + React Native Reusables | `app/` (routes), `src/features/<feature>/` |
 | `apps/specs` | Spec hub (markdown served by Vite), port 3002 | `specs/heart-flint/_index.md` |
 | `packages/core` | Enums and constants shared by api, web and mobile | `src/index.ts` |
-| `packages/api` | Shared API contracts | |
 | `packages/email` | Transactional email templates (React Email) | |
-| `packages/dev-coordination` | File-ownership protocol for several people on one branch (mirrored in `docs/dev-coordination/`) | |
 | `packages/eslint-config`, `jest-config`, `typescript-config` | Shared tooling config | |
 
 ## API modules
@@ -35,7 +33,7 @@ per domain in `apps/api/prisma/schema/<module>.prisma`.
 | Naming, module layout, commit and sync rules | [`CLAUDE.md`](../CLAUDE.md) |
 | Code conventions (enums, GraphQL) | [`code-standards.md`](./code-standards.md) |
 | Web theming and design tokens | [`design-guidelines.md`](./design-guidelines.md) |
-| Splitting work between people on one branch | [`dev-coordination/`](./dev-coordination/README.md) |
+| Working as one of several workers, syncing to `master` | [`CLAUDE.md`](../CLAUDE.md) *Working as a worker*, `scripts/hf-sync.sh` |
 
 ## Enum vocabularies
 

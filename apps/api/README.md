@@ -55,9 +55,7 @@ documents and the app config row; `SEED_DEMO=true` (or `seed:demo`) adds demo me
 ```
 prisma/
 ├── migrations/                # baseline + every later change (ENG-400)
-├── schema/                    # multi-file Prisma schema, one file per domain
-│   ├── base.prisma            # datasource + generators
-│   ├── users.prisma auth.prisma roles.prisma files.prisma audit.prisma
+├── schema/                    # multi-file Prisma schema: base.prisma + one file per module
 ├── seed.ts                    # `pnpm seed` — legal v1, app config, first admin, optional demo members
 └── seed/                      # admin.ts, demo-members.ts
 src/
@@ -66,31 +64,15 @@ src/
 ├── main.ts                    # bootstrap (helmet, cors, pipes, swagger, global prefix `api`)
 ├── @generated-dto/            # GraphQL models generated from the Prisma schema (prisma-nestjs-graphql)
 └── modules/
-    ├── @core/                 # ── INFRA LAYER (@Global) ─────────────────────────
-    │   ├── config/            # env config factory + validation
-    │   ├── prisma/ redis/ cache/ logger/ crypto/ s3/ storage/ rate-limit/
-    │   ├── guards/            # UnifiedAuthGuard, PermissionsGuard, PoliciesGuard, OptionalAuthGuard
-    │   ├── decorators/        # @CurrentUser(), @IdempotencyGuard()
-    │   ├── interceptors/ filters/ pipes/
-    │   ├── email/             # transactional email transport (stdout stub)
-    │   ├── graphql/           # GraphQL module config + health resolver
-    │   └── seed/              # SeedModule — permissions, roles, demo staff
-    │
-    ├── @queue/                # ── BullMQ ────────────────────────────────────────
-    │   └── core/              # queue + job name registry (domain queues added per ticket)
-    │
-    ├── @shared/               # dtos, enums, scalars, validators, utils
-    │
-    ├── admin/                 # admin audit events + vocabularies
-    ├── auth/                  # staff email + password signIn, JwtStrategy (RS256)
-    ├── files/                 # presigned S3 upload + confirm
-    ├── role/                  # roles + permissions management
-    └── two-factor/            # TOTP / email OTP
+    ├── @core/                 # infra (@Global): config, prisma, redis, cache, logger, crypto, s3,
+    │                          # rate-limit, auth, guards, decorators, interceptors, filters, errors,
+    │                          # email (SMTP transport), graphql, observability
+    ├── @queue/                # BullMQ: queue + job registry (core/) and one processor folder per module
+    ├── @shared/               # dtos, enums, pagination (paginate, cursors), scalars, validators, utils
+    └── <domain>/              # auth, users, profiles, photos, discovery, swipes, matches, chats,
+                               # safety, moderation, notifications, subscriptions, app-config,
+                               # support, files, admin
 ```
-
-Domain modules from `CLAUDE.md` (`users`, `profiles`, `photos`, `discovery`,
-`swipes`, `matches`, `chats`, `safety`, `moderation`, `notifications`,
-`subscriptions`, `app-config`, `support`) are added by their own tickets.
 
 ### Layer Rules
 
@@ -109,15 +91,10 @@ Domain modules from `CLAUDE.md` (`users`, `profiles`, `photos`, `discovery`,
 ## DTO Conventions
 
 - **Generated** (`@generated-dto/`): Prisma models auto-generated as GraphQL `@ObjectType()`. Use directly for responses.
-- **Manual** (`modules/{domain}/dtos/`): Inputs, custom outputs (auth responses, aggregations, pagination wrappers).
+- **Manual** (`modules/{domain}/dtos/`): `foo-bar.input.ts` / `foo-bar.output.ts` per root operation.
 
-```typescript
-// Single item — { data: T }
-createDataOutput(User, 'GetUserOutput');
-
-// Paginated list — { data: T[], meta: { total, page, limit } }
-createPaginatedOutput(User, 'GetUsersOutput');
-```
+Payloads use named fields (`{ message }`, `{ ok }`); lists are cursor pages `{ data, pageInfo }`
+built with `paginate()` and `encodeCursor` / `decodeCursor` from `@shared/pagination` (ENG-58..66).
 
 | Concern       | Type                         | Rule                                                    |
 | ------------- | ---------------------------- | ------------------------------------------------------- |

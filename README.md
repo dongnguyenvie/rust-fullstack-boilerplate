@@ -31,14 +31,13 @@ people nearby one card at a time, and when two people both swipe right they
 │   └── specs        # Spec hub, markdown-only (port 3002)
 ├── packages
 │   ├── core                 # @repo/core: enums and constants shared by api, web, mobile
-│   ├── api                  # @repo/api: shared API contracts
 │   ├── email                # @repo/email: transactional email templates (React Email)
-│   ├── dev-coordination     # file-ownership protocol for several people on one branch
 │   ├── eslint-config
 │   ├── jest-config
 │   └── typescript-config
 ├── docs             # code standards, design guidelines, codebase summary
-└── scripts          # setup.mjs, hf-sync.sh, check-doc-anchors.mjs
+├── mockups          # heart-flint-redesign.html: visual reference for web and mobile
+└── scripts          # setup.mjs, hf-sync.sh, lint-spec.mjs, check-*.mjs
 ```
 
 ## Prerequisites
@@ -129,6 +128,7 @@ apps you touched:
 pnpm --filter api typecheck
 pnpm --filter web check-types
 pnpm --filter mobile typecheck
+pnpm typecheck:all               # all of the above (builds @repo/core first)
 pnpm lint:names                  # kebab-case file and folder names
 ```
 
