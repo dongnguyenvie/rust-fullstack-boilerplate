@@ -1112,7 +1112,7 @@
       "added": "Đã thêm vào danh sách cấm.",
       "value": "Giá trị",
       "valuePlaceholder": {
-        "EMAIL": "ten@example.com",
+        "EMAIL": "ten{'@'}example.com",
         "PHONE": "+84 912 345 678",
         "PROVIDER_SUBJECT": "google:1234567890"
       },
