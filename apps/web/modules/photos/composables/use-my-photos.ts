@@ -7,7 +7,7 @@ import {
   MyPhotosDocument,
   PhotoModerationStatus,
   ReorderPhotosDocument,
-  type MyPhotoFragment,
+  type MyPhotoFieldsFragment,
 } from '~/graphql';
 import { reportError } from '~/core/analytics/report-error';
 import { apiFailure, operationFailure, WebErrorCode, type ApiFailure } from '~/core/graphql/graphql-errors';
@@ -32,7 +32,7 @@ export interface PendingUpload {
  * the order they were picked. Used by onboarding and the profile editor.
  */
 export function useMyPhotos() {
-  const photos = ref<MyPhotoFragment[]>([]);
+  const photos = ref<MyPhotoFieldsFragment[]>([]);
   const uploads = ref<PendingUpload[]>([]);
   const failure = ref<ApiFailure | null>(null);
 

@@ -46,28 +46,28 @@ mutation AdminResetTotp($input: AdminResetTotpInput!) {
   }
 }
 
-mutation AdminSessionRefresh($input: AdminRefreshInput!) {
+mutation AdminRefresh($input: AdminRefreshInput!) {
   adminRefresh(input: $input) {
     session {
-      ...AdminSessionAuthPayload
+      ...AdminAuthPayloadFields
     }
   }
 }
 
-mutation AdminSessionSignIn($input: AdminSignInInput!) {
+mutation AdminSignIn($input: AdminSignInInput!) {
   adminSignIn(input: $input) {
     challengeId
     totpSetupRequired
   }
 }
 
-mutation AdminSessionSignOut {
+mutation AdminSignOut {
   adminSignOut {
     ok
   }
 }
 
-mutation AdminSessionSetupTotp($input: AdminSetupTotpInput!) {
+mutation AdminSetupTotp($input: AdminSetupTotpInput!) {
   adminSetupTotp(input: $input) {
     otpauthUri
     secret
@@ -75,19 +75,19 @@ mutation AdminSessionSetupTotp($input: AdminSetupTotpInput!) {
 }
 
 # Enrolled admin: verify a code.
-mutation AdminSessionVerify($input: AdminVerifyTotpInput!) {
+mutation AdminVerifyTotp($input: AdminVerifyTotpInput!) {
   adminVerifyTotp(input: $input) {
     session {
-      ...AdminSessionAuthPayload
+      ...AdminAuthPayloadFields
     }
   }
 }
 
 # First sign-in: confirm the new authenticator.
-mutation AdminSessionConfirm($input: AdminConfirmTotpInput!) {
+mutation AdminConfirmTotp($input: AdminConfirmTotpInput!) {
   adminConfirmTotp(input: $input) {
     session {
-      ...AdminSessionAuthPayload
+      ...AdminAuthPayloadFields
     }
   }
 }

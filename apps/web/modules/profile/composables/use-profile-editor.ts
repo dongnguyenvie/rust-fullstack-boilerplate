@@ -1,11 +1,11 @@
 import { useMutation, useQuery } from 'villus';
 import { ErrorCode, findContactInfo, PROFILE_LIMITS, PROMPT_LIMITS } from '@repo/core';
 import {
-  ProfileEditorDocument,
-  UpdateProfileBasicsDocument,
+  ProfileMeDocument,
+  ProfileUpdateOnboardingDocument,
   UpdateProfileDocument,
   type MyProfileFieldsFragment,
-  type ProfileMeFragment,
+  type ProfileMeFieldsFragment,
 } from '~/graphql';
 import { apiFailure, operationFailure, WebErrorCode, type ApiFailure } from '~/core/graphql/graphql-errors';
 import {
@@ -38,7 +38,7 @@ function fieldOf(failure: ApiFailure): ProfileErrorKey | null {
  * when the first name or gender changed. API refusals land on their field.
  */
 export function useProfileEditor() {
-  const me = ref<ProfileMeFragment | null>(null);
+  const me = ref<ProfileMeFieldsFragment | null>(null);
   const profile = ref<MyProfileFieldsFragment | null>(null);
   const form = ref<ProfileForm | null>(null);
   const saved = ref<string>('');
@@ -48,14 +48,14 @@ export function useProfileEditor() {
   const failure = ref<ApiFailure | null>(null);
   const loadFailure = ref<ApiFailure | null>(null);
 
-  const query = useQuery({ query: ProfileEditorDocument, fetchOnMount: false });
+  const query = useQuery({ query: ProfileMeDocument, fetchOnMount: false });
   const updateProfile = useMutation(UpdateProfileDocument);
-  const updateBasics = useMutation(UpdateProfileBasicsDocument);
+  const updateBasics = useMutation(ProfileUpdateOnboardingDocument);
 
   const saving = computed(() => updateProfile.isFetching.value || updateBasics.isFetching.value);
   const dirty = computed(() => !!form.value && JSON.stringify(form.value) !== saved.value);
 
-  function reset(nextMe: ProfileMeFragment, nextProfile: MyProfileFieldsFragment) {
+  function reset(nextMe: ProfileMeFieldsFragment, nextProfile: MyProfileFieldsFragment) {
     me.value = nextMe;
     profile.value = nextProfile;
     form.value = toForm(nextMe, nextProfile);

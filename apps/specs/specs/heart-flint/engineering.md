@@ -322,6 +322,14 @@ How `apps/web` applies the client error rules above (ENG-52, ENG-95..101) in eve
 | ENG-306 | **Social providers**. `useSocialProviders()` in `modules/auth/composables` owns the Google / Apple / Facebook client ids from runtime config, the Apple redirect fallback, SDK loading and token acquisition, for both sign-in (`provider-buttons.vue`) and Settings' linked methods (`sign-in-methods.vue`). An SDK that fails to load goes through `reportError` and leaves that provider showing `PROVIDER_UNAVAILABLE`; a failed token request other than the member closing the popup does the same. Enum values such as the Facebook token kind come from codegen (ENG-241). |
 | ENG-307 | **Gate**. `pnpm check:errors` (`scripts/check-web-errors.mjs`, part of `typecheck:all`) fails on a quoted value that is a key of `ErrorCode`, `WebErrorCode` or `HttpErrorCode` anywhere in `apps/web` outside their definitions (ENG-300), and on a `catch` block or `.catch()` handler that neither uses the error, rethrows, calls `reportError` / `ignoreError`, nor carries a `//` comment saying why the failure is expected (ENG-101). |
 
+## Web data access
+
+How the web client reaches the API (NOL-138): one transport per context, one URL source, one refetch vocabulary.
+
+| ID | Rule |
+|---|---|
+| ENG-430 | **Document names**. A web operation is named after its root field in PascalCase (`refreshSession` → `RefreshSession`, `adminSignIn` → `AdminSignIn`, `gqlHealth` → `GqlHealth`). A second document on a root field another document already selects, or a document selecting several root fields, is `<Module><RootField>` with the web module that owns it (`OnboardingMe`, `SettingsMe`, `ProfileMe`, `DiscoverMyProfile`, `MatchesMyCardPreview`, `ProfileUpdateOnboarding`, `AdminLegalDocument`). A fragment is `<TypeName>Fields`, or `<Feature><TypeName>Fields` when two features need different slices of one type (`AuthPayloadFields`, `AdminAuthPayloadFields`, `MyPhotoFields`, `OnboardingMeFields`, `ProfileMeFields`), as on mobile (ENG-230). Generated names follow: `<Op>Document`, `<Op>Query` / `Mutation` / `Subscription`, `<Fragment>Fragment`. When a DTO ticket renames a root field, it renames the document with it. |
+
 ## Shared contracts (web)
 
 Where a client takes the numbers and vocabularies it shares with the API (NOL-139).

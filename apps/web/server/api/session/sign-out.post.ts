@@ -1,5 +1,5 @@
 import { defineEventHandler } from 'h3';
-import { SessionSignOutDocument } from '~/graphql';
+import { SignOutDocument } from '~/graphql';
 import { callApi, clearRefreshCookie, readRefreshToken } from '~/core/session/server/session-api';
 
 /**
@@ -13,7 +13,7 @@ export default defineEventHandler(async (event) => {
   if (!hadSession) return { ok: true };
 
   try {
-    await callApi(event, useRuntimeConfig(event), SessionSignOutDocument);
+    await callApi(event, useRuntimeConfig(event), SignOutDocument);
   } catch {
     // An expired or already revoked session is signed out as far as the member is concerned.
   }

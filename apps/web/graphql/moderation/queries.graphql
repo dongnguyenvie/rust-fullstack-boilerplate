@@ -179,7 +179,7 @@ query AdminAppealQueue($input: AdminAppealQueueInput!) {
 }
 
 # PRO-133: read-only verification status on web; the selfie is taken in the app.
-query MyVerificationStatus {
+query MyVerification {
   myVerification {
     verification {
       status

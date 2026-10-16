@@ -1,4 +1,4 @@
-fragment MyPhoto on Photo {
+fragment MyPhotoFields on Photo {
   id
   url
   position
@@ -11,7 +11,7 @@ fragment MyPhoto on Photo {
 query MyPhotos {
   myPhotos {
     photos {
-      ...MyPhoto
+      ...MyPhotoFields
     }
   }
 }
@@ -29,7 +29,7 @@ mutation CreatePhotoUpload($input: CreatePhotoUploadInput!) {
 mutation ConfirmPhotoUpload($input: ConfirmPhotoUploadInput!) {
   confirmPhotoUpload(input: $input) {
     photo {
-      ...MyPhoto
+      ...MyPhotoFields
     }
   }
 }
@@ -43,7 +43,7 @@ mutation DeletePhoto($input: DeletePhotoInput!) {
 mutation ReorderPhotos($input: ReorderPhotosInput!) {
   reorderPhotos(input: $input) {
     photos {
-      ...MyPhoto
+      ...MyPhotoFields
     }
   }
 }

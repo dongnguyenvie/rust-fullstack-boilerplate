@@ -1,7 +1,7 @@
 import type { TypedDocumentNode } from '@graphql-typed-document-node/core';
 import { print } from 'graphql';
 import { createError, deleteCookie, getCookie, getHeader, getRequestIP, setCookie, type H3Event } from 'h3';
-import type { SessionAuthPayloadFragment } from '~/graphql';
+import type { AuthPayloadFieldsFragment } from '~/graphql';
 import { resolveApiUrls } from '~/core/graphql/api-url';
 import { errorCode, HttpErrorCode, WebErrorCode, type GraphQLErrorLike, type RouteErrorData } from '~/core/graphql/graphql-errors';
 import type { ClientSession } from '../session-types';
@@ -18,7 +18,7 @@ const REFRESH_COOKIE = 'hf_refresh';
 const REFRESH_COOKIE_MAX_AGE = 30 * 24 * 60 * 60;
 
 /** `AuthPayload` (ACC-90), as far as the session routes read it. */
-export type ApiAuthPayload = SessionAuthPayloadFragment;
+export type ApiAuthPayload = AuthPayloadFieldsFragment;
 
 interface ApiConfig {
   public: { apiEndpoint?: unknown; useSsl?: unknown };

@@ -1,5 +1,5 @@
 import { defineEventHandler, getQuery, readBody } from 'h3';
-import { AdminSessionConfirmDocument, AdminSessionVerifyDocument } from '~/graphql';
+import { AdminConfirmTotpDocument, AdminVerifyTotpDocument } from '~/graphql';
 import { WebErrorCode } from '~/core/graphql/graphql-errors';
 import { issueAdminSession } from '~/modules/admin/session/server/admin-session-api';
 import type { AdminChallengeBody } from '~/modules/admin/session/admin-session-types';
@@ -24,7 +24,7 @@ export default defineEventHandler(async (event) => {
   // One call per branch keeps each result typed against its own document.
   const payload =
     step === 'confirm'
-      ? (await callApi(event, config, AdminSessionConfirmDocument, variables)).adminConfirmTotp.session
-      : (await callApi(event, config, AdminSessionVerifyDocument, variables)).adminVerifyTotp.session;
+      ? (await callApi(event, config, AdminConfirmTotpDocument, variables)).adminConfirmTotp.session
+      : (await callApi(event, config, AdminVerifyTotpDocument, variables)).adminVerifyTotp.session;
   return issueAdminSession(event, payload);
 });

@@ -2,7 +2,7 @@
  * Shapes exchanged between the browser and the admin session routes
  * (server/api/admin-session/*). The refresh token never appears here.
  */
-import type { AdminMeFieldsFragment, AdminSessionSetupTotpMutation, AdminSessionSignInMutation } from '~/graphql';
+import type { AdminMeFieldsFragment, AdminSetupTotpMutation, AdminSignInMutation } from '~/graphql';
 
 /** `AdminMe`: who is signed in and what their role allows (ADM-7). */
 export type AdminProfile = AdminMeFieldsFragment;
@@ -18,10 +18,10 @@ export interface AdminClientSession {
 }
 
 /** The password step's answer: the challenge, and whether this is the first sign-in (ACC-82). */
-export type AdminSignInChallenge = AdminSessionSignInMutation['adminSignIn'];
+export type AdminSignInChallenge = AdminSignInMutation['adminSignIn'];
 
 /** The otpauth URI and secret to enrol the authenticator. */
-export type AdminTotpSetup = AdminSessionSetupTotpMutation['adminSetupTotp'];
+export type AdminTotpSetup = AdminSetupTotpMutation['adminSetupTotp'];
 
 /** Bodies of the admin session routes. */
 export interface AdminSignInBody {

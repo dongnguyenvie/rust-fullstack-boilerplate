@@ -1,12 +1,12 @@
 import type { TypedDocumentNode } from '@graphql-typed-document-node/core';
 import { defineEventHandler, readBody, type H3Event } from 'h3';
 import {
-  SessionSignInAppleDocument,
-  SessionSignInEmailOtpDocument,
-  SessionSignInFacebookDocument,
-  SessionSignInGoogleDocument,
-  SessionSignInPhoneOtpDocument,
-  SessionSignInRestoreDocument,
+  SignInWithAppleDocument,
+  VerifyEmailOtpDocument,
+  SignInWithFacebookDocument,
+  SignInWithGoogleDocument,
+  VerifyPhoneOtpDocument,
+  RestoreAccountDocument,
 } from '~/graphql';
 import { WebErrorCode } from '~/core/graphql/graphql-errors';
 import { callApi, issueSession, routeError, type ApiAuthPayload } from '~/core/session/server/session-api';
@@ -23,13 +23,13 @@ function operation<R, V extends { input: unknown }>(document: TypedDocumentNode<
 
 /** Sign-in methods and the API mutation each one maps to (ACC-10, ACC-13, ACC-103, ACC-150). */
 const SIGN_IN_OPERATIONS: Record<SignInMethod, SignInOperation> = {
-  emailOtp: operation(SessionSignInEmailOtpDocument, (r) => r.verifyEmailOtp.session),
-  phoneOtp: operation(SessionSignInPhoneOtpDocument, (r) => r.verifyPhoneOtp.session),
-  google: operation(SessionSignInGoogleDocument, (r) => r.signInWithGoogle.session),
-  apple: operation(SessionSignInAppleDocument, (r) => r.signInWithApple.session),
-  facebook: operation(SessionSignInFacebookDocument, (r) => r.signInWithFacebook.session),
+  emailOtp: operation(VerifyEmailOtpDocument, (r) => r.verifyEmailOtp.session),
+  phoneOtp: operation(VerifyPhoneOtpDocument, (r) => r.verifyPhoneOtp.session),
+  google: operation(SignInWithGoogleDocument, (r) => r.signInWithGoogle.session),
+  apple: operation(SignInWithAppleDocument, (r) => r.signInWithApple.session),
+  facebook: operation(SignInWithFacebookDocument, (r) => r.signInWithFacebook.session),
   /** ACC-103: the `restoreToken` from an `ACCOUNT_PENDING_DELETION` sign-in. */
-  restore: operation(SessionSignInRestoreDocument, (r) => r.restoreAccount.session),
+  restore: operation(RestoreAccountDocument, (r) => r.restoreAccount.session),
 };
 
 /**

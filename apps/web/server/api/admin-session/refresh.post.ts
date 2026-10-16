@@ -1,5 +1,5 @@
 import { defineEventHandler } from 'h3';
-import { AdminSessionRefreshDocument } from '~/graphql';
+import { AdminRefreshDocument } from '~/graphql';
 import { fetchStatus, HttpErrorCode } from '~/core/graphql/graphql-errors';
 import {
   clearAdminRefreshCookie,
@@ -23,7 +23,7 @@ export default defineEventHandler(async (event) => {
     const result = await callApi(
       event,
       useRuntimeConfig(event),
-      AdminSessionRefreshDocument,
+      AdminRefreshDocument,
       { input: { refreshToken } },
     );
     return issueAdminSession(event, result.adminRefresh.session);

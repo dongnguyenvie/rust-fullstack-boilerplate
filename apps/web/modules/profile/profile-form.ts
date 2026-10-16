@@ -1,5 +1,5 @@
 import { type Lifestyle, PROFILE_LIMITS } from '@repo/core';
-import type { Gender, LookingFor, MyProfileFieldsFragment, ProfileMeFragment, UpdateProfileInput } from '~/graphql';
+import type { Gender, LookingFor, MyProfileFieldsFragment, ProfileMeFieldsFragment, UpdateProfileInput } from '~/graphql';
 
 /** The editable profile (PRO-3, PRO-5, PRO-30..36, PRO-80) as the form holds it. */
 export interface ProfileForm {
@@ -46,7 +46,7 @@ export type ProfileFieldKey = keyof ProfileForm;
 /** Where an error lands: a form field, or one prompt row (`prompts.<index>`, PRO-142). */
 export type ProfileErrorKey = ProfileFieldKey | `prompts.${number}`;
 
-export function toForm(me: ProfileMeFragment, profile: MyProfileFieldsFragment): ProfileForm {
+export function toForm(me: ProfileMeFieldsFragment, profile: MyProfileFieldsFragment): ProfileForm {
   return {
     firstName: me.firstName ?? '',
     gender: me.gender ?? null,

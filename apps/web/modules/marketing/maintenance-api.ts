@@ -1,4 +1,4 @@
-import { PublicAppStatusDocument, DevicePlatform } from '~/graphql';
+import { AppStatusDocument, DevicePlatform } from '~/graphql';
 import { publicQuery } from './public-api';
 
 export interface MaintenanceState {
@@ -15,7 +15,7 @@ export interface MaintenanceState {
  */
 export async function fetchMaintenance(): Promise<MaintenanceState | null> {
   try {
-    const { appStatus } = await publicQuery(PublicAppStatusDocument, { platform: DevicePlatform.WEB, version: '0.0.0' });
+    const { appStatus } = await publicQuery(AppStatusDocument, { platform: DevicePlatform.WEB, version: '0.0.0' });
     return appStatus.maintenance.enabled ? appStatus.maintenance : null;
   } catch {
     // Unreachable API: the page renders as usual; maintenance is also caught on the next request.

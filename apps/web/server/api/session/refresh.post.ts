@@ -1,5 +1,5 @@
 import { defineEventHandler, getHeader } from 'h3';
-import { SessionRefreshDocument } from '~/graphql';
+import { RefreshSessionDocument } from '~/graphql';
 import { fetchStatus, HttpErrorCode } from '~/core/graphql/graphql-errors';
 import {
   callApi,
@@ -27,7 +27,7 @@ export default defineEventHandler(async (event) => {
     const result = await callApi(
       event,
       useRuntimeConfig(event),
-      SessionRefreshDocument,
+      RefreshSessionDocument,
       { input: { refreshToken, deviceId } },
     );
     return issueSession(event, result.refreshSession.session);

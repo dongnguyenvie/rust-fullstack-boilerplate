@@ -35,7 +35,7 @@ fragment AdminAccountFields on AdminAccount {
 
 # Operations sent by the Nuxt admin session routes (server/api/admin-session/*); typed by codegen
 # for the same reason as the member session documents in graphql/auth/auth.graphql.
-fragment AdminSessionAuthPayload on AdminAuthPayload {
+fragment AdminAuthPayloadFields on AdminAuthPayload {
   accessToken
   accessTokenExpiresAt
   refreshToken

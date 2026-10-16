@@ -1,5 +1,5 @@
 import { defineEventHandler } from 'h3';
-import { AdminSessionSignOutDocument } from '~/graphql';
+import { AdminSignOutDocument } from '~/graphql';
 import { clearAdminRefreshCookie, readAdminRefreshToken } from '~/modules/admin/session/server/admin-session-api';
 import { callApi } from '~/core/session/server/session-api';
 
@@ -14,7 +14,7 @@ export default defineEventHandler(async (event) => {
   if (!hadSession) return { ok: true };
 
   try {
-    await callApi(event, useRuntimeConfig(event), AdminSessionSignOutDocument);
+    await callApi(event, useRuntimeConfig(event), AdminSignOutDocument);
   } catch {
     // Already expired or revoked: signed out either way.
   }

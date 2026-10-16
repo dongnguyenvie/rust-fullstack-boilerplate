@@ -1,11 +1,11 @@
 import { useMutation, useQuery } from 'villus';
 import {
-  AccountSettingsDocument,
+  SettingsMeDocument,
   DeleteAccountDocument,
   RevokeSessionDocument,
   SignOutEverywhereDocument,
   UnlinkIdentityDocument,
-  type AccountSettingsQuery,
+  type SettingsMeQuery,
 } from '~/graphql';
 import { operationFailure, type ActionResult, type ApiFailure } from '~/core/graphql/graphql-errors';
 import { signOut } from '~/core/session/session';
@@ -16,11 +16,11 @@ import { signOut } from '~/core/session/session';
  * so the page can show it next to the control that failed.
  */
 export function useAccountSettings() {
-  const account = ref<AccountSettingsQuery | null>(null);
+  const account = ref<SettingsMeQuery | null>(null);
   const loadFailure = ref<ApiFailure | null>(null);
   const failure = ref<ApiFailure | null>(null);
 
-  const query = useQuery({ query: AccountSettingsDocument, fetchOnMount: false });
+  const query = useQuery({ query: SettingsMeDocument, fetchOnMount: false });
   const unlink = useMutation(UnlinkIdentityDocument);
   const revoke = useMutation(RevokeSessionDocument);
   const everywhere = useMutation(SignOutEverywhereDocument);

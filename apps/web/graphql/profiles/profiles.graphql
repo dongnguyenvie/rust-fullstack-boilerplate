@@ -1,5 +1,5 @@
 # Only the interests, for the shared-interest chip on a pick.
-query MyInterests {
+query DiscoverMyProfile {
   myProfile {
     profile {
       interests
@@ -107,10 +107,10 @@ fragment MyProfileFields on MyProfile {
   canGoIncognito
 }
 
-query ProfileEditor {
+query ProfileMe {
   me {
     me {
-      ...ProfileMe
+      ...ProfileMeFields
     }
   }
   myProfile {

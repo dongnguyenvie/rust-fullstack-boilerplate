@@ -49,7 +49,7 @@ mutation ClearPassport {
   }
 }
 
-fragment OnboardingMe on Me {
+fragment OnboardingMeFields on Me {
   id
   status
   firstName
@@ -68,7 +68,7 @@ fragment OnboardingMe on Me {
 query OnboardingMe {
   me {
     me {
-      ...OnboardingMe
+      ...OnboardingMeFields
     }
   }
 }
@@ -76,7 +76,7 @@ query OnboardingMe {
 mutation UpdateOnboarding($input: UpdateOnboardingInput!) {
   updateOnboarding(input: $input) {
     me {
-      ...OnboardingMe
+      ...OnboardingMeFields
     }
   }
 }
@@ -84,7 +84,7 @@ mutation UpdateOnboarding($input: UpdateOnboardingInput!) {
 mutation ConfirmBirthday($input: ConfirmBirthdayInput!) {
   confirmBirthday(input: $input) {
     me {
-      ...OnboardingMe
+      ...OnboardingMeFields
     }
   }
 }
@@ -92,7 +92,7 @@ mutation ConfirmBirthday($input: ConfirmBirthdayInput!) {
 mutation UpdateLocation($input: UpdateLocationInput!) {
   updateLocation(input: $input) {
     me {
-      ...OnboardingMe
+      ...OnboardingMeFields
     }
   }
 }
@@ -100,12 +100,12 @@ mutation UpdateLocation($input: UpdateLocationInput!) {
 mutation CompleteOnboarding {
   completeOnboarding {
     me {
-      ...OnboardingMe
+      ...OnboardingMeFields
     }
   }
 }
 
-fragment ProfileMe on Me {
+fragment ProfileMeFields on Me {
   id
   firstName
   birthday
@@ -113,15 +113,15 @@ fragment ProfileMe on Me {
   status
 }
 
-mutation UpdateProfileBasics($input: UpdateOnboardingInput!) {
+mutation ProfileUpdateOnboarding($input: UpdateOnboardingInput!) {
   updateOnboarding(input: $input) {
     me {
-      ...ProfileMe
+      ...ProfileMeFields
     }
   }
 }
 
-query AccountSettings {
+query SettingsMe {
   me {
     me {
       id

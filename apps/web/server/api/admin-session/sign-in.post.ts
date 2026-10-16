@@ -1,5 +1,5 @@
 import { defineEventHandler, readBody } from 'h3';
-import { AdminSessionSignInDocument } from '~/graphql';
+import { AdminSignInDocument } from '~/graphql';
 import { WebErrorCode } from '~/core/graphql/graphql-errors';
 import type { AdminSignInBody, AdminSignInChallenge } from '~/modules/admin/session/admin-session-types';
 import { callApi, routeError } from '~/core/session/server/session-api';
@@ -18,7 +18,7 @@ export default defineEventHandler(async (event): Promise<AdminSignInChallenge> =
   const result = await callApi(
     event,
     useRuntimeConfig(event),
-    AdminSessionSignInDocument,
+    AdminSignInDocument,
     { input: { email: body.email, password: body.password } },
   );
   return result.adminSignIn;

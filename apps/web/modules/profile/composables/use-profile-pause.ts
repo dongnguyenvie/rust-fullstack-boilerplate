@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from 'villus';
-import { PauseProfileDocument, ProfileEditorDocument, ResumeProfileDocument } from '~/graphql';
+import { PauseProfileDocument, ProfileMeDocument, ResumeProfileDocument } from '~/graphql';
 import { operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
 import { useSessionStore } from '~/core/session/session-store';
 
@@ -11,7 +11,7 @@ export function useProfilePause() {
   const paused = ref<boolean | null>(null);
   const failure = ref<ApiFailure | null>(null);
 
-  const query = useQuery({ query: ProfileEditorDocument, fetchOnMount: false });
+  const query = useQuery({ query: ProfileMeDocument, fetchOnMount: false });
   const pause = useMutation(PauseProfileDocument);
   const resume = useMutation(ResumeProfileDocument);
   const saving = computed(() => pause.isFetching.value || resume.isFetching.value);

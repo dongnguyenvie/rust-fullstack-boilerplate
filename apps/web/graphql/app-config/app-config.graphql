@@ -68,7 +68,7 @@ query LegalDocumentVersions {
 }
 
 # Smallest operation the API serves without a session: a connectivity probe.
-query ApiHealth {
+query GqlHealth {
   gqlHealth
 }
 
@@ -85,7 +85,7 @@ query LegalDocument($input: LegalDocumentInput!) {
   }
 }
 
-query PublicAppStatus($platform: DevicePlatform!, $version: String!) {
+query AppStatus($platform: DevicePlatform!, $version: String!) {
   appStatus(platform: $platform, version: $version) {
     maintenance {
       enabled

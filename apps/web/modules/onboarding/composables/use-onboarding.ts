@@ -7,7 +7,7 @@ import {
   OnboardingStep,
   UpdateLocationDocument,
   UpdateOnboardingDocument,
-  type OnboardingMeFragment,
+  type OnboardingMeFieldsFragment,
   type UpdateLocationInput,
   type UpdateOnboardingInput,
 } from '~/graphql';
@@ -27,7 +27,7 @@ function failureOf(error: CombinedError | null): ApiFailure {
  */
 export function useOnboarding() {
   const store = useSessionStore();
-  const me = ref<OnboardingMeFragment | null>(null);
+  const me = ref<OnboardingMeFieldsFragment | null>(null);
   const step = ref<OnboardingStepKey>(OnboardingStep.NAME);
   const failure = ref<ApiFailure | null>(null);
   /** Set once completeOnboarding succeeded; the page then leaves for the app. */
@@ -64,7 +64,7 @@ export function useOnboarding() {
   }
 
   /** Moves to the server's next step, or finishes when it says DONE. */
-  async function advance(next: OnboardingMeFragment): Promise<ApiFailure | null> {
+  async function advance(next: OnboardingMeFieldsFragment): Promise<ApiFailure | null> {
     me.value = next;
     const nextStep = next.onboarding.nextStep;
     if (nextStep === OnboardingStep.DONE || next.onboarding.completed) return finish();
@@ -92,7 +92,7 @@ export function useOnboarding() {
 
   async function run<T>(
     exec: () => Promise<{ data: T | null; error: CombinedError | null }>,
-    pick: (data: T) => OnboardingMeFragment,
+    pick: (data: T) => OnboardingMeFieldsFragment,
   ): Promise<ApiFailure | null> {
     failure.value = null;
     const { data, error } = await exec();

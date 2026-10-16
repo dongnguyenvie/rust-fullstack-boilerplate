@@ -1,6 +1,6 @@
 import { ErrorCode } from '@repo/core';
 import { useQuery } from 'villus';
-import { MyInterestsDocument, TopPicksDocument, type TopPicksQuery } from '~/graphql';
+import { DiscoverMyProfileDocument, TopPicksDocument, type TopPicksQuery } from '~/graphql';
 import { operationFailure } from '~/core/graphql/graphql-errors';
 
 export type TopPicksStatus = 'loading' | 'ready' | 'error' | 'locationRequired';
@@ -16,7 +16,7 @@ export function useTopPicks() {
   const myInterests = ref<string[]>([]);
 
   const query = useQuery({ query: TopPicksDocument, fetchOnMount: false });
-  const interestsQuery = useQuery({ query: MyInterestsDocument, fetchOnMount: false });
+  const interestsQuery = useQuery({ query: DiscoverMyProfileDocument, fetchOnMount: false });
 
   async function load() {
     if (!result.value) status.value = 'loading';
