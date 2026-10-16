@@ -41,7 +41,7 @@ const likesImage = computed(() => {
       </div>
     </template>
 
-    <SharedLoadError v-else-if="matches.status.value === 'error'" @retry="matches.load" />
+    <SharedLoadError v-else-if="matches.status.value === 'error'" @retry="matches.refresh" />
 
     <SharedEmptyState
       v-else-if="!matches.items.value.length && !likes.count.value"
@@ -55,7 +55,7 @@ const likesImage = computed(() => {
     </SharedEmptyState>
 
     <template v-else>
-      <SharedInlineError v-if="matches.refreshError.value" :failure="matches.refreshError.value" @retry="matches.load" />
+      <SharedInlineError v-if="matches.refreshError.value" :failure="matches.refreshError.value" @retry="matches.refresh" />
       <div class="flex flex-col gap-3">
         <h2 class="text-xs font-extrabold uppercase tracking-[0.08em] text-muted-foreground">{{ $t('matches.newMatches') }}</h2>
         <MatchesNewMatchesRow

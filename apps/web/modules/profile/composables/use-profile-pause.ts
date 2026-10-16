@@ -17,8 +17,8 @@ export function useProfilePause() {
   const saving = computed(() => pause.isFetching.value || resume.isFetching.value);
 
   /** A failed load leaves the switch disabled (`paused` stays `null`); the page shows its own load error. */
-  async function load(): Promise<ApiFailure | null> {
-    const { data, error } = await query.execute({ cachePolicy: 'network-only' });
+  async function refresh(): Promise<ApiFailure | null> {
+    const { data, error } = await query.execute();
     if (error || !data) return operationFailure(error);
     paused.value = data.myProfile.profile.paused;
     return null;
@@ -41,5 +41,5 @@ export function useProfilePause() {
     return null;
   }
 
-  return { paused, failure, saving, load, setPaused };
+  return { paused, failure, saving, refresh, setPaused };
 }

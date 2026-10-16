@@ -27,7 +27,7 @@ const signOutEverywhereOpen = ref(false);
 const signingOut = ref(false);
 
 async function loadAll() {
-  await Promise.all([discovery.load(), pause.load(), account.load()]);
+  await Promise.all([discovery.refresh(), pause.refresh(), account.refresh()]);
 }
 onMounted(loadAll);
 
@@ -36,12 +36,12 @@ const hasEmailIdentity = computed(() => !!account.account.value?.myIdentities.id
 
 async function onEmailChanged() {
   pushAlert(t('settings.email.changed'), { status: 'success' });
-  await account.load();
+  await account.refresh();
 }
 
 async function onPhoneChanged() {
   pushAlert(t('settings.phone.changed'), { status: 'success' });
-  await account.load();
+  await account.refresh();
 }
 
 async function signOutHere() {

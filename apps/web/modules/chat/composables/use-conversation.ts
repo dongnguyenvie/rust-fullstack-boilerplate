@@ -1,5 +1,5 @@
 import { ErrorCode, MESSAGE_LIMITS } from '@repo/core';
-import { getActiveClient, useMutation, useSubscription, type Client, type CombinedError } from 'villus';
+import { useMutation, useSubscription, type CombinedError } from 'villus';
 import {
   ConversationDocument,
   ConversationReadDocument,
@@ -13,11 +13,10 @@ import {
   SetTypingDocument,
   TypingChangedDocument,
   UnsendMessageDocument,
-  type ConversationQuery,
   type ConversationReadSubscription,
-  type MessagesQuery,
   type TypingChangedSubscription,
 } from '~/graphql';
+import { useGraphQLClient } from '~/core/graphql/composables/use-graphql-client';
 import { reportError } from '~/core/analytics/report-error';
 import { apiFailure, operationFailure, WebErrorCode, type ApiFailure } from '~/core/graphql/graphql-errors';
 import { putWithProgress } from '~/modules/photos/put-with-progress';
@@ -86,7 +85,7 @@ function isClosed(error: CombinedError | null | undefined): boolean {
  */
 export function useConversation(conversationId: string, options: { canRead: Ref<boolean>; onClosed: () => void }) {
   // The client installed by the graphql plugin; also usable from event callbacks.
-  const client = getActiveClient() as Client;
+  const client = useGraphQLClient();
   const inbox = useChatInbox();
   const { version } = useItsAMatch();
 
@@ -118,10 +117,9 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
   }
 
   function fetchMessages(variables: { before?: string; after?: string; first?: number }) {
-    return client.executeQuery<MessagesQuery>({
+    return client.executeQuery({
       query: MessagesDocument,
       variables: { input: { conversationId, first: MESSAGES_PAGE, ...variables } },
-      cachePolicy: 'network-only',
     });
   }
 
@@ -142,10 +140,9 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
 
   /** The conversation header; resolves to the failure when it could not be loaded. */
   async function loadConversation(): Promise<ApiFailure | null> {
-    const { data, error } = await client.executeQuery<ConversationQuery>({
+    const { data, error } = await client.executeQuery({
       query: ConversationDocument,
       variables: { input: { conversationId } },
-      cachePolicy: 'network-only',
     });
     if (isClosed(error)) close();
     if (!data) return operationFailure(error);
@@ -159,7 +156,7 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
   /** Read through a function so TypeScript does not narrow it across awaits. */
   const gone = () => status.value === 'closed';
 
-  async function load() {
+  async function refresh() {
     if (gone()) return;
     status.value = 'loading';
     const [failed, page] = await Promise.all([loadConversation(), fetchMessages({})]);
@@ -175,7 +172,7 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
   }
 
   /** CHA-23: the page before the oldest message shown. */
-  async function loadOlder() {
+  async function loadMore() {
     const oldest = messages.value[0];
     if (!oldest || !hasOlder.value || loadingOlder.value) return;
     loadingOlder.value = true;
@@ -194,7 +191,7 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
   /** CHA-15: after a reconnect or focus, everything newer than the last known message. */
   async function catchUp() {
     if (status.value === 'closed') return;
-    if (status.value !== 'ready') return load();
+    if (status.value !== 'ready') return refresh();
     const failed = await loadConversation();
     if (gone()) return;
     refreshError.value = failed;
@@ -563,7 +560,7 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
 
   onMounted(() => {
     inbox.activeId.value = conversationId;
-    void load();
+    void refresh();
   });
 
   onBeforeUnmount(() => {
@@ -584,8 +581,8 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
     loadMoreError,
     refreshError,
     otherTyping,
-    load,
-    loadOlder,
+    refresh,
+    loadMore,
     catchUp,
     sendText,
     sendPhoto,

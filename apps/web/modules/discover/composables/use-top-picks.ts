@@ -18,10 +18,10 @@ export function useTopPicks() {
   const query = useQuery({ query: TopPicksDocument, fetchOnMount: false });
   const interestsQuery = useQuery({ query: DiscoverMyProfileDocument, fetchOnMount: false });
 
-  async function load() {
+  async function refresh() {
     if (!result.value) status.value = 'loading';
     const [{ data, error }, mine] = await Promise.all([
-      query.execute({ cachePolicy: 'network-only' }),
+      query.execute(),
       myInterests.value.length ? Promise.resolve(null) : interestsQuery.execute(),
     ]);
     if (mine?.data) myInterests.value = mine.data.myProfile.profile.interests;
@@ -46,5 +46,5 @@ export function useTopPicks() {
     return interests.find((key) => myInterests.value.includes(key)) ?? null;
   }
 
-  return { result, status, load, drop, sharedInterest };
+  return { result, status, refresh, drop, sharedInterest };
 }

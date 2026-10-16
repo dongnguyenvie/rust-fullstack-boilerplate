@@ -20,9 +20,9 @@ export function useDiscoverySettings() {
   const query = useQuery({ query: MyDiscoverySettingsDocument, fetchOnMount: false });
   const update = useMutation(UpdateDiscoverySettingsDocument);
 
-  async function load(): Promise<ApiFailure | null> {
+  async function refresh(): Promise<ApiFailure | null> {
     loadFailure.value = null;
-    const { data, error } = await query.execute({ cachePolicy: 'network-only' });
+    const { data, error } = await query.execute();
     if (error || !data) {
       loadFailure.value = operationFailure(error);
       return loadFailure.value;
@@ -47,5 +47,5 @@ export function useDiscoverySettings() {
     return null;
   }
 
-  return { settings, failure, loadFailure, loading: query.isFetching, saving: update.isFetching, load, save };
+  return { settings, failure, loadFailure, loading: query.isFetching, saving: update.isFetching, refresh, save };
 }

@@ -16,10 +16,10 @@ definePageMeta({ layout: 'admin' });
 const { t } = useI18n();
 const errorMessage = useAdminErrorMessage();
 const { formatDate } = useAdminFormat();
-const { loading, publishing, failure, load, current, publish } = useLegalDocuments();
+const { loading, publishing, failure, refresh, current, publish } = useLegalDocuments();
 
 useHead({ title: () => t('admin.legal.title') });
-onMounted(load);
+onMounted(refresh);
 
 /** Same shape the API accepts (APP-8a). */
 const VERSION_PATTERN = /^[A-Za-z0-9._-]{1,32}$/;

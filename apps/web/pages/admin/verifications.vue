@@ -19,7 +19,7 @@ const { t } = useI18n();
 const store = useAdminSessionStore();
 const errorMessage = useAdminErrorMessage();
 const age = useQueueAge();
-const { rows, loading, busy, failure, pages, reload, goTo, review } = useVerificationQueue();
+const { rows, loading, busy, failure, pages, refresh, goTo, review } = useVerificationQueue();
 
 useHead({ title: () => t('admin.queues.verification.title') });
 
@@ -44,7 +44,7 @@ async function decide(decision: ModerationDecision, reason?: string) {
     return;
   }
   claim.forget();
-  if (rows.value.length === 0) void reload();
+  if (rows.value.length === 0) void refresh();
 }
 
 function startReject() {
@@ -62,7 +62,7 @@ function onKey(event: KeyboardEvent) {
 }
 
 onMounted(() => {
-  void reload();
+  void refresh();
   window.addEventListener('keydown', onKey);
 });
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey));

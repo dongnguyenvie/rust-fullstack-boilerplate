@@ -6,9 +6,9 @@ export function useMyMatchCard() {
   const query = useQuery({ query: MatchesMyCardPreviewDocument, fetchOnMount: false });
   const card = computed(() => query.data.value?.myCardPreview.card ?? null);
 
-  async function load() {
+  async function refresh() {
     if (!query.data.value) await query.execute();
   }
 
-  return { card, load };
+  return { card, refresh };
 }

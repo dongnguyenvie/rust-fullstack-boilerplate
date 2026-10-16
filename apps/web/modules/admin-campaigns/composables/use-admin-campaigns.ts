@@ -17,7 +17,7 @@ export function useAdminCampaigns() {
   const loadingMore = ref(false);
   const failure = ref<ApiFailure | null>(null);
 
-  async function reload() {
+  async function refresh() {
     loading.value = true;
     const result = await adminRequest(AdminCampaignsDocument, { input: { first: 25 } });
     loading.value = false;
@@ -39,5 +39,5 @@ export function useAdminCampaigns() {
     nextCursor.value = endCursorOf(result.data.adminCampaigns.pageInfo);
   }
 
-  return { rows, nextCursor, loading, loadingMore, failure, reload, loadMore };
+  return { rows, nextCursor, loading, loadingMore, failure, refresh, loadMore };
 }

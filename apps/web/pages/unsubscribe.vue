@@ -2,10 +2,8 @@
 import { CheckCircle2 } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
 import { ErrorCode } from '@repo/core';
-import { reportError } from '~/core/analytics/report-error';
-import { apiFailure, WebErrorCode, type ApiFailure } from '~/core/graphql/graphql-errors';
+import type { ApiFailure } from '~/core/graphql/graphql-errors';
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
-import { PublicApiError } from '~/modules/marketing/public-api';
 import { unsubscribeMarketingEmail } from '~/modules/marketing/unsubscribe-api';
 import { usePublicSeo } from '~/modules/marketing/composables/use-public-seo';
 
@@ -29,17 +27,9 @@ const errorMessage = useErrorMessage('marketing.unsubscribe');
 async function confirm() {
   state.value = 'busy';
   failure.value = null;
-  try {
-    await unsubscribeMarketingEmail(token.value);
-    state.value = 'done';
-  } catch (error) {
-    if (error instanceof PublicApiError) failure.value = error.failure;
-    else {
-      reportError(error, 'marketing.unsubscribe');
-      failure.value = apiFailure(WebErrorCode.UNKNOWN);
-    }
-    state.value = failure.value.code === ErrorCode.INVALID_UNSUBSCRIBE_TOKEN ? 'invalid' : 'idle';
-  }
+  failure.value = await unsubscribeMarketingEmail(token.value);
+  if (!failure.value) state.value = 'done';
+  else state.value = failure.value.code === ErrorCode.INVALID_UNSUBSCRIBE_TOKEN ? 'invalid' : 'idle';
 }
 </script>
 

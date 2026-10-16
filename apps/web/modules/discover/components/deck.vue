@@ -44,7 +44,7 @@ const limitOpen = computed({
   },
 });
 
-onMounted(deck.load);
+onMounted(deck.refresh);
 
 watch(top, (card, previous) => {
   if (card?.userId === previous?.userId) return;
@@ -193,7 +193,7 @@ async function shareLocation() {
     );
     const failure = await updateLocation(coords);
     if (failure) locationProblem.value = 'unavailable';
-    else await deck.load();
+    else await deck.refresh();
   } catch (error) {
     locationProblem.value = (error as GeolocationPositionError | undefined)?.code === 1 ? 'denied' : 'unavailable';
   } finally {
@@ -206,7 +206,7 @@ async function shareLocation() {
   <div class="flex flex-col items-center gap-4">
     <Skeleton v-if="deck.status.value === 'loading'" class="aspect-[3/4] w-full max-w-sm rounded-[1.625rem]" />
 
-    <SharedLoadError v-else-if="deck.status.value === 'error'" @retry="deck.load" />
+    <SharedLoadError v-else-if="deck.status.value === 'error'" @retry="deck.refresh" />
 
     <SharedEmptyState
       v-else-if="deck.status.value === 'locationRequired'"
@@ -268,7 +268,7 @@ async function shareLocation() {
 
       <Skeleton v-else-if="deck.loadingMore.value" class="aspect-[3/4] w-full max-w-sm rounded-[1.625rem]" />
 
-      <SharedLoadError v-else-if="!deck.exhausted.value" @retry="deck.load" />
+      <SharedLoadError v-else-if="!deck.exhausted.value" @retry="deck.refresh" />
 
       <SharedEmptyState
         v-else-if="theme"
@@ -280,7 +280,7 @@ async function shareLocation() {
           <Button as-child class="rounded-full">
             <NuxtLink :to="ROUTES.app.explore">{{ $t('discover.explore.empty.back') }}</NuxtLink>
           </Button>
-          <Button variant="outline" class="rounded-full" @click="deck.load">{{ $t('discover.empty.refresh') }}</Button>
+          <Button variant="outline" class="rounded-full" @click="deck.refresh">{{ $t('discover.empty.refresh') }}</Button>
         </div>
       </SharedEmptyState>
 
@@ -294,7 +294,7 @@ async function shareLocation() {
           <Button as-child class="rounded-full">
             <NuxtLink :to="ROUTES.app.settings">{{ $t('discover.empty.settings') }}</NuxtLink>
           </Button>
-          <Button variant="outline" class="rounded-full" @click="deck.load">{{ $t('discover.empty.refresh') }}</Button>
+          <Button variant="outline" class="rounded-full" @click="deck.refresh">{{ $t('discover.empty.refresh') }}</Button>
         </div>
       </SharedEmptyState>
 

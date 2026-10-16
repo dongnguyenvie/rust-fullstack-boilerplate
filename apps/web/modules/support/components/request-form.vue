@@ -6,7 +6,6 @@ import { DevicePlatform, SupportCategory } from '~/graphql';
 import { AnalyticsEvent, track } from '~/core/analytics/analytics';
 import { apiFailure, WebErrorCode, type ApiFailure } from '~/core/graphql/graphql-errors';
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
-import { PublicApiError } from '~/modules/marketing/public-api';
 import { useSessionStore } from '~/core/session/session-store';
 import { submitSupportRequest, supportRequestHeaders, uploadSupportScreenshot } from '../support-api';
 
@@ -91,8 +90,16 @@ async function submit() {
   submitting.value = true;
   try {
     const headers = await supportRequestHeaders();
-    const attachmentFileId = signedIn.value && screenshot.value ? await uploadSupportScreenshot(screenshot.value, headers) : undefined;
-    await submitSupportRequest(
+    let attachmentFileId: string | undefined;
+    if (signedIn.value && screenshot.value) {
+      const upload = await uploadSupportScreenshot(screenshot.value, headers);
+      if (upload.failure) {
+        failure.value = upload.failure;
+        return;
+      }
+      attachmentFileId = upload.data;
+    }
+    failure.value = await submitSupportRequest(
       {
         category: chosen,
         message: message.value.trim(),
@@ -103,12 +110,10 @@ async function submit() {
       },
       headers,
     );
+    if (failure.value) return;
     submitted.value = true;
     setScreenshot(null);
     track(AnalyticsEvent.SUPPORT_SUBMITTED, { category: category.value });
-  } catch (error) {
-    // A refusal keeps its code and extras; anything else (the screenshot PUT) failed in transit.
-    failure.value = error instanceof PublicApiError ? error.failure : apiFailure(WebErrorCode.NETWORK);
   } finally {
     submitting.value = false;
   }

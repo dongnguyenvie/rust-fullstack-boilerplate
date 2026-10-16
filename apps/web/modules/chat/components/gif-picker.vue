@@ -13,14 +13,14 @@ import { useGifSearch } from '../composables/use-gif-search';
 const emit = defineEmits<{ pick: [gif: ChatGif] }>();
 const open = defineModel<boolean>('open', { required: true });
 
-const { query, items, nextCursor, status, loadingMore, reload, loadMore } = useGifSearch();
+const { query, items, nextCursor, status, loadingMore, refresh, loadMore } = useGifSearch();
 
 watch(open, (isOpen) => {
   if (!isOpen) return;
   query.value = '';
-  void reload();
+  void refresh();
 });
-watchDebounced(query, () => open.value && void reload(), { debounce: GIF_SEARCH_DEBOUNCE_MS });
+watchDebounced(query, () => open.value && void refresh(), { debounce: GIF_SEARCH_DEBOUNCE_MS });
 
 function pick(gif: ChatGif) {
   emit('pick', gif);
@@ -44,7 +44,7 @@ function pick(gif: ChatGif) {
         <div v-if="status === 'loading'" class="grid grid-cols-3 gap-1.5">
           <Skeleton v-for="n in 9" :key="n" class="aspect-square rounded-lg" />
         </div>
-        <SharedLoadError v-else-if="status === 'error'" @retry="reload" />
+        <SharedLoadError v-else-if="status === 'error'" @retry="refresh" />
         <p v-else-if="status === 'ready' && !items.length" class="py-16 text-center text-sm text-muted-foreground">{{ $t('chat.gif.empty') }}</p>
         <template v-else>
           <div class="columns-3 gap-1.5">

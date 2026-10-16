@@ -6,9 +6,9 @@ const KEYS: Key[] = ['newMatch', 'newMessage', 'superLike', 'accountUpdates'];
 
 /** NTF-13, NTF-26: per-type push toggles for the member's phones, saved at once and switched back if the save fails. */
 const settingsError = useErrorMessage('settings');
-const { preferences, loaded, saving, load, choose: save } = useNotificationPreferences();
+const { preferences, loaded, saving, refresh, choose: save } = useNotificationPreferences();
 
-onMounted(load);
+onMounted(refresh);
 
 async function choose(key: Key, value: boolean) {
   const failure = await save(key, value);

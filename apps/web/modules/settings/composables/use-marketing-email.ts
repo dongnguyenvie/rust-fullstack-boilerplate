@@ -13,7 +13,7 @@ export function useMarketingEmail() {
   const loaded = ref(false);
   const saving = ref(false);
 
-  async function load() {
+  async function refresh() {
     const result = await query.execute();
     optIn.value = !!result.data?.marketingEmailConsent.consent.optIn;
     loaded.value = !result.error;
@@ -33,5 +33,5 @@ export function useMarketingEmail() {
     return null;
   }
 
-  return { optIn, loaded, saving, load, choose };
+  return { optIn, loaded, saving, refresh, choose };
 }

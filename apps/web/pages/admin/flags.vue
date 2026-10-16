@@ -26,7 +26,7 @@ useHead({ title: () => t('admin.queues.flags.title') });
 
 const ALL = 'all';
 const TYPES = Object.values(UserFlagType);
-const { type, rows, loading, busy, failure, pages, reload, goTo, dismiss } = useFlagQueue(parseEnum(route.query.type, UserFlagType));
+const { type, rows, loading, busy, failure, pages, refresh, goTo, dismiss } = useFlagQueue(parseEnum(route.query.type, UserFlagType));
 
 const typeTab = computed({
   get: () => type.value ?? ALL,
@@ -35,9 +35,9 @@ const typeTab = computed({
 
 watch(type, () => {
   void router.replace({ query: { type: type.value ?? undefined } });
-  void reload();
+  void refresh();
 });
-onMounted(reload);
+onMounted(refresh);
 
 /** `details` is free-form JSON from the safety service; shown as `key: value`. */
 function detailText(details: unknown): string {
@@ -80,7 +80,7 @@ async function confirmDismiss() {
     </Tabs>
 
     <SharedSpinner v-if="loading" pane />
-    <SharedLoadError v-else-if="failure" :message="errorMessage(failure) ?? undefined" @retry="reload" />
+    <SharedLoadError v-else-if="failure" :message="errorMessage(failure) ?? undefined" @retry="refresh" />
     <SharedEmptyState v-else-if="!rows.length" :icon="ShieldAlert" :title="$t('admin.queues.flags.empty')" />
 
     <Card v-else class="py-0" :class="busy ? 'opacity-60' : ''">

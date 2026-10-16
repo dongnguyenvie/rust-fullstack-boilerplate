@@ -102,21 +102,20 @@ export function useDeck(options: { onMatch?: (match: DeckMatch) => void; theme?:
     if (options.theme) {
       const { data, error } = await exploreQuery.execute({
         variables: { input: { theme: options.theme, first: PAGE_SIZE, after } },
-        cachePolicy: 'network-only',
       });
       return { page: data?.exploreDeck ?? null, error };
     }
-    const { data, error } = await deckQuery.execute({ variables: { input: { first: PAGE_SIZE, after } }, cachePolicy: 'network-only' });
+    const { data, error } = await deckQuery.execute({ variables: { input: { first: PAGE_SIZE, after } } });
     return { page: data?.discoveryDeck ?? null, error };
   }
 
   async function refreshLimits() {
-    const { data } = await limitsQuery.execute({ cachePolicy: 'network-only' });
+    const { data } = await limitsQuery.execute();
     if (data) limits.value = data.swipeLimits.limits;
   }
 
   /** First page and limits; also the retry after an error or a new location. */
-  async function load() {
+  async function refresh() {
     generation += 1;
     status.value = 'loading';
     cards.value = [];
@@ -225,7 +224,7 @@ export function useDeck(options: { onMatch?: (match: DeckMatch) => void; theme?:
       cards.value = [card!, ...cards.value.filter((c) => c.userId !== targetId)];
     } else {
       // Swiped before this page load: the next deck request includes them again (DIS-50).
-      await load();
+      await refresh();
     }
     return null;
   }
@@ -242,7 +241,7 @@ export function useDeck(options: { onMatch?: (match: DeckMatch) => void; theme?:
     failure,
     loadingMore: pageLoading,
     rewinding: rewindMutation.isFetching,
-    load,
+    refresh,
     refreshLimits,
     canSwipe,
     swipe,

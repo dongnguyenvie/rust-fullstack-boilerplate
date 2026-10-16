@@ -21,9 +21,9 @@ export function useDataExport() {
   const request = useMutation(RequestDataExportDocument);
   const download = useMutation(DownloadDataExportDocument);
 
-  async function load(): Promise<ApiFailure | null> {
+  async function refresh(): Promise<ApiFailure | null> {
     loadFailure.value = null;
-    const { data, error } = await query.execute({ cachePolicy: 'network-only' });
+    const { data, error } = await query.execute();
     if (error || !data) {
       loadFailure.value = operationFailure(error);
       return loadFailure.value;
@@ -52,7 +52,7 @@ export function useDataExport() {
     if (error || !data) {
       failure.value = operationFailure(error);
       // Expired meanwhile: show the new state.
-      await load();
+      await refresh();
       return failure.value;
     }
     window.location.assign(data.downloadDataExport.url);
@@ -66,7 +66,7 @@ export function useDataExport() {
     failure,
     requesting: request.isFetching,
     downloading: download.isFetching,
-    load,
+    refresh,
     requestExport,
     downloadFile,
   };

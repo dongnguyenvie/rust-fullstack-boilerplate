@@ -24,8 +24,8 @@ const canWrite = computed(() => can(PermissionKey.BAN_LIST_WRITE));
 
 useHead({ title: () => t('admin.banList.title') });
 
-const { rows, loading, busy, saving, failure, pages, reload, goTo, add, remove } = useBanList();
-onMounted(reload);
+const { rows, loading, busy, saving, failure, pages, refresh, goTo, add, remove } = useBanList();
+onMounted(refresh);
 
 const form = reactive(emptyBanEntryForm());
 const addOpen = ref(false);
@@ -41,7 +41,7 @@ function openAdd() {
 
 async function submitAdd() {
   if (!addValid.value) return;
-  if (await add(form)) {
+  if (!(await add(form))) {
     Object.assign(form, emptyBanEntryForm());
     addOpen.value = false;
     pushAlert(t('admin.banList.added'), { status: 'success' });
@@ -66,7 +66,7 @@ function openRemove(row: BanEntryRow) {
 
 async function submitRemove() {
   if (!removing.value || !removeValid.value) return;
-  if (await remove(removing.value, removeNote.value)) {
+  if (!(await remove(removing.value, removeNote.value))) {
     removing.value = null;
     pushAlert(t('admin.banList.removed'), { status: 'success' });
   }
@@ -83,7 +83,7 @@ async function submitRemove() {
     <SharedFormError v-if="failure && rows.length && !addOpen && !removeOpen" :message="errorMessage(failure)" />
 
     <SharedSpinner v-if="loading" pane />
-    <SharedLoadError v-else-if="failure && !rows.length" :message="errorMessage(failure) ?? undefined" @retry="reload" />
+    <SharedLoadError v-else-if="failure && !rows.length" :message="errorMessage(failure) ?? undefined" @retry="refresh" />
     <SharedEmptyState v-else-if="!rows.length" :icon="Ban" :title="$t('admin.banList.emptyTitle')" :description="$t('admin.banList.emptyBody')" />
 
     <Card v-else class="py-0">

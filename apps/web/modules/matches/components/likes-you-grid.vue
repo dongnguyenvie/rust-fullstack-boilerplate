@@ -38,7 +38,7 @@ async function swipe(card: ProfileCardData, action: SwipeAction) {
   const failure = await sendSwipe(card, action);
   if (!failure) return;
   pushAlert(errorMessage(failure), { status: 'error' });
-  void likes.load();
+  void likes.refresh();
 }
 
 const swipeActions = [
@@ -49,12 +49,12 @@ const swipeActions = [
 
 <template>
   <div class="flex flex-col gap-5">
-    <SharedInlineError v-if="likes.refreshError.value" :failure="likes.refreshError.value" @retry="likes.load" />
+    <SharedInlineError v-if="likes.refreshError.value" :failure="likes.refreshError.value" @retry="likes.refresh" />
     <div v-if="likes.status.value === 'loading'" class="grid grid-cols-2 gap-3 sm:grid-cols-3">
       <Skeleton v-for="n in 6" :key="n" class="aspect-[3/4] rounded-lg" />
     </div>
 
-    <SharedLoadError v-else-if="likes.status.value === 'error'" @retry="likes.load" />
+    <SharedLoadError v-else-if="likes.status.value === 'error'" @retry="likes.refresh" />
 
     <SharedEmptyState
       v-else-if="likes.count.value === 0"

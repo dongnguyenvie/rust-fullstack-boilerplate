@@ -23,9 +23,9 @@ export function useLikesYou() {
 
   const query = useQuery({ query: LikesYouDocument, variables: { input: { first: LIKES_PAGE, after: null as string | null } }, fetchOnMount: false });
 
-  async function load() {
+  async function refresh() {
     if (!result.value) status.value = 'loading';
-    const { data, error } = await query.execute({ variables: { input: { first: LIKES_PAGE, after: null } }, cachePolicy: 'network-only' });
+    const { data, error } = await query.execute({ variables: { input: { first: LIKES_PAGE, after: null } } });
     if (error || !data) {
       if (!result.value) status.value = 'error';
       else refreshError.value = operationFailure(error);
@@ -42,7 +42,7 @@ export function useLikesYou() {
     if (!current || !after || loadingMore.value) return;
     loadingMore.value = true;
     loadMoreError.value = null;
-    const { data, error } = await query.execute({ variables: { input: { first: LIKES_PAGE, after } }, cachePolicy: 'network-only' });
+    const { data, error } = await query.execute({ variables: { input: { first: LIKES_PAGE, after } } });
     loadingMore.value = false;
     if (!data) {
       loadMoreError.value = operationFailure(error);
@@ -64,9 +64,9 @@ export function useLikesYou() {
     result.value = { ...current, profiles, count };
   }
 
-  onMounted(load);
-  watch(version, () => void load());
-  useEventListener(window, 'focus', () => void load());
+  onMounted(refresh);
+  watch(version, () => void refresh());
+  useEventListener(window, 'focus', () => void refresh());
   const { blocked } = useSafety();
   watch(blocked, (ids) => ids.forEach(drop));
 
@@ -79,7 +79,7 @@ export function useLikesYou() {
     loadingMore,
     loadMoreError,
     refreshError,
-    load,
+    refresh,
     loadMore,
     drop,
   };

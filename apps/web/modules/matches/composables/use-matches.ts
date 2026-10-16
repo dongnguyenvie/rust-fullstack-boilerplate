@@ -27,9 +27,9 @@ export function useMatches() {
 
   const query = useQuery({ query: MatchesDocument, variables: { input: { first: MATCHES_PAGE, after: null as string | null } }, fetchOnMount: false });
 
-  async function load() {
+  async function refresh() {
     if (!items.value.length) status.value = 'loading';
-    const { data, error } = await query.execute({ variables: { input: { first: MATCHES_PAGE, after: null } }, cachePolicy: 'network-only' });
+    const { data, error } = await query.execute({ variables: { input: { first: MATCHES_PAGE, after: null } } });
     if (error || !data) {
       if (!items.value.length) status.value = 'error';
       else refreshError.value = operationFailure(error);
@@ -45,7 +45,7 @@ export function useMatches() {
     if (!cursor.value || loadingMore.value) return;
     loadingMore.value = true;
     loadMoreError.value = null;
-    const { data, error } = await query.execute({ variables: { input: { first: MATCHES_PAGE, after: cursor.value } }, cachePolicy: 'network-only' });
+    const { data, error } = await query.execute({ variables: { input: { first: MATCHES_PAGE, after: cursor.value } } });
     loadingMore.value = false;
     if (!data) {
       loadMoreError.value = operationFailure(error);
@@ -64,14 +64,14 @@ export function useMatches() {
     items.value.filter((item) => !item.lastMessage).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
   );
 
-  onMounted(load);
-  watch(version, () => void load());
-  useEventListener(window, 'focus', () => void load());
+  onMounted(refresh);
+  watch(version, () => void refresh());
+  useEventListener(window, 'focus', () => void refresh());
   // SAF-3: a blocked member leaves the lists before the refetch lands.
   const { blocked } = useSafety();
   watch(blocked, (ids) => {
     items.value = items.value.filter((item) => !ids.includes(item.other.userId));
   });
 
-  return { items, status, newMatches, hasMore: computed(() => !!cursor.value), loadingMore, loadMoreError, refreshError, load, loadMore, drop };
+  return { items, status, newMatches, hasMore: computed(() => !!cursor.value), loadingMore, loadMoreError, refreshError, refresh, loadMore, drop };
 }

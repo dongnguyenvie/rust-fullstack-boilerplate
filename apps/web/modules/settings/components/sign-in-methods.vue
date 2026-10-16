@@ -34,7 +34,7 @@ const googleContainer = ref<HTMLElement | null>(null);
 
 async function afterLink(failure: ApiFailure | null) {
   linkFailure.value = failure;
-  if (!failure) await props.state.load();
+  if (!failure) await props.state.refresh();
 }
 
 watch(

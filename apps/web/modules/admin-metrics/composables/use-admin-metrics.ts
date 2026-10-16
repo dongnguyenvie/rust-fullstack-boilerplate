@@ -59,7 +59,7 @@ export function useAdminMetrics() {
     from.value = addCalendarDays(yesterday, -(value - 1));
   }
 
-  async function load() {
+  async function refresh() {
     if (!rangeValid.value) return;
     busy.value = true;
     const result = await adminRequest(AdminMetricsDocument, {
@@ -71,5 +71,5 @@ export function useAdminMetrics() {
     data.value = result.failure ? null : result.data.adminMetrics;
   }
 
-  return { preset, from, to, platform, data, loading, busy, failure, rangeValid, maxDate: yesterday, applyPreset, load };
+  return { preset, from, to, platform, data, loading, busy, failure, rangeValid, maxDate: yesterday, applyPreset, refresh };
 }

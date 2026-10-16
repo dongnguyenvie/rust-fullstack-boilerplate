@@ -54,7 +54,7 @@ function apply(row: AdminCampaignRow) {
 async function load() {
   if (isNew.value) return;
   loading.value = true;
-  const result = await campaigns.load(id.value);
+  const result = await campaigns.get(id.value);
   loading.value = false;
   loadFailure.value = result.failure;
   if (result.data) apply(result.data);

@@ -135,7 +135,7 @@ useIntersectionObserver(topSentinel, ([entry]) => {
 async function loadOlder() {
   const el = scroller.value;
   const before = el?.scrollHeight ?? 0;
-  await chat.loadOlder();
+  await chat.loadMore();
   await nextTick();
   if (el) el.scrollTop += el.scrollHeight - before;
 }
@@ -318,7 +318,7 @@ function onDragOver(event: DragEvent) {
       <div v-if="chat.status.value === 'loading'" class="flex flex-col gap-3">
         <Skeleton v-for="n in 6" :key="n" class="h-10 rounded-[1.25rem]" :class="n % 2 ? 'w-1/2' : 'ml-auto w-2/5'" />
       </div>
-      <SharedLoadError v-else-if="chat.status.value === 'error'" @retry="chat.load" />
+      <SharedLoadError v-else-if="chat.status.value === 'error'" @retry="chat.refresh" />
       <template v-else-if="chat.status.value === 'ready'">
         <div ref="topSentinel" class="h-px" />
         <div v-if="chat.loadingOlder.value" class="flex justify-center py-2" role="status" :aria-label="$t('common.loading')"><SharedSpinner size="md" class="text-muted-foreground" /></div>

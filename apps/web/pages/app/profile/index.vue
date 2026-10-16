@@ -24,7 +24,7 @@ const editor = useProfileEditor();
 useHead({ title: () => t('profile.title') });
 
 async function loadAll() {
-  await Promise.all([editor.load(), photos.load()]);
+  await Promise.all([editor.refresh(), photos.refresh()]);
 }
 onMounted(() => {
   void loadAll();

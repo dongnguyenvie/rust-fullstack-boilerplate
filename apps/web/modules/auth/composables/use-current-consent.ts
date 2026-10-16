@@ -7,18 +7,18 @@ const UNPUBLISHED = '1';
 /**
  * Current Terms / Privacy versions, fetched fresh each time: sent with every
  * sign-in (ACC-25, ACC-120) and with `acceptConsent`. Needs a component setup
- * (villus client injection); call `fetch()` later from handlers.
+ * (villus client injection); call `get()` later from handlers.
  */
 export function useCurrentConsent() {
   const { execute } = useQuery({ query: LegalDocumentVersionsDocument, fetchOnMount: false });
 
-  async function fetch(): Promise<ConsentInput> {
-    const { data, error } = await execute({ cachePolicy: 'network-only' });
+  async function get(): Promise<ConsentInput> {
+    const { data, error } = await execute();
     if (error) throw error;
     const find = (type: LegalDocumentType) =>
       data?.legalDocumentVersions.versions.find((v) => v.type === type)?.version ?? UNPUBLISHED;
     return { termsVersion: find(LegalDocumentType.TERMS), privacyVersion: find(LegalDocumentType.PRIVACY) };
   }
 
-  return { fetch };
+  return { get };
 }

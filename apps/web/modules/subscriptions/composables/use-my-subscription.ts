@@ -15,8 +15,8 @@ export function useMySubscription() {
   const query = useQuery({ query: MySubscriptionDocument, fetchOnMount: false });
   const balancesQuery = useQuery({ query: MyBalancesDocument, fetchOnMount: false });
 
-  async function load() {
-    const { data, error } = await query.execute({ cachePolicy: 'network-only' });
+  async function refresh() {
+    const { data, error } = await query.execute();
     if (error || !data) {
       loadFailure.value = subscription.value ? null : operationFailure(error);
       return;
@@ -24,12 +24,12 @@ export function useMySubscription() {
     loadFailure.value = null;
     subscription.value = data.mySubscription.subscription;
     // SUB-47: purchased packs; the plan stays visible if this one fails.
-    const packs = await balancesQuery.execute({ cachePolicy: 'network-only' });
+    const packs = await balancesQuery.execute();
     if (packs.data) balances.value = packs.data.myBalances.balances;
   }
 
-  onMounted(load);
-  useEventListener(window, 'focus', () => void load());
+  onMounted(refresh);
+  useEventListener(window, 'focus', () => void refresh());
 
-  return { subscription, balances, loadFailure, load };
+  return { subscription, balances, loadFailure, refresh };
 }

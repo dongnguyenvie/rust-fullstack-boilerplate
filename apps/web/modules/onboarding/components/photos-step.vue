@@ -7,7 +7,7 @@ const props = defineProps<{ state: OnboardingState }>();
 
 /** PRO-7: at least two non-rejected photos; the grid saves each upload on its own. */
 const photos = useMyPhotos();
-onMounted(() => photos.load());
+onMounted(() => photos.refresh());
 </script>
 
 <template>

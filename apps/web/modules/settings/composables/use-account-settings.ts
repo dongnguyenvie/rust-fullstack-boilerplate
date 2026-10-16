@@ -26,9 +26,9 @@ export function useAccountSettings() {
   const everywhere = useMutation(SignOutEverywhereDocument);
   const remove = useMutation(DeleteAccountDocument);
 
-  async function load(): Promise<ApiFailure | null> {
+  async function refresh(): Promise<ApiFailure | null> {
     loadFailure.value = null;
-    const { data, error } = await query.execute({ cachePolicy: 'network-only' });
+    const { data, error } = await query.execute();
     if (error || !data) {
       loadFailure.value = operationFailure(error);
       return loadFailure.value;
@@ -44,8 +44,8 @@ export function useAccountSettings() {
     return failure.value;
   }
 
-  const unlinkIdentity = async (id: string) => (await run(() => unlink.execute({ input: { id } }))) ?? load();
-  const revokeSession = async (id: string) => (await run(() => revoke.execute({ input: { id } }))) ?? load();
+  const unlinkIdentity = async (id: string) => (await run(() => unlink.execute({ input: { id } }))) ?? refresh();
+  const revokeSession = async (id: string) => (await run(() => revoke.execute({ input: { id } }))) ?? refresh();
 
   /** ACC-38: every session ends, this one included, so the browser signs out too. */
   async function signOutEverywhere(): Promise<ApiFailure | null> {
@@ -73,7 +73,7 @@ export function useAccountSettings() {
     failure,
     loading: query.isFetching,
     deleting: remove.isFetching,
-    load,
+    refresh,
     unlinkIdentity,
     revokeSession,
     signOutEverywhere,

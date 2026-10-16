@@ -16,7 +16,7 @@ const state = useMyVideo();
 const input = ref<HTMLInputElement | null>(null);
 const deleteOpen = ref(false);
 
-onMounted(() => void state.load());
+onMounted(() => void state.refresh());
 
 const video = computed(() => state.video.value);
 const accept = PROFILE_VIDEO_LIMITS.contentTypes.join(',');
@@ -61,7 +61,7 @@ async function confirmDelete() {
 
     <input ref="input" type="file" class="hidden" :accept="accept" @change="onFile" />
 
-    <SharedLoadError v-if="state.loadFailure.value" @retry="state.load" />
+    <SharedLoadError v-if="state.loadFailure.value" @retry="state.refresh" />
     <Skeleton v-else-if="state.loading.value && !video" class="aspect-[3/4] w-40 rounded-lg" />
 
     <div v-else-if="video" class="flex flex-wrap items-start gap-4">

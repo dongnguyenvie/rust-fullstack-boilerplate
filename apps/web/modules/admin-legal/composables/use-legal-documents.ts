@@ -25,7 +25,7 @@ export function useLegalDocuments() {
   const publishing = ref(false);
   const failure = ref<ApiFailure | null>(null);
 
-  async function load() {
+  async function refresh() {
     const results = await Promise.all(
       LEGAL_TYPES.flatMap((type) =>
         LEGAL_LOCALES.map(async (locale) => ({ type, locale, result: await adminRequest(AdminLegalDocumentDocument, { input: { type, locale } }) })),
@@ -53,5 +53,5 @@ export function useLegalDocuments() {
     return null;
   }
 
-  return { loading, publishing, failure, load, current, publish };
+  return { loading, publishing, failure, refresh, current, publish };
 }

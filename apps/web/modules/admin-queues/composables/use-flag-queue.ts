@@ -30,7 +30,7 @@ export function useFlagQueue(initialType: UserFlagType | null) {
     pages.received(result.data.adminFlagQueue.pageInfo);
   }
 
-  function reload() {
+  function refresh() {
     pages.reset();
     return load();
   }
@@ -46,5 +46,5 @@ export function useFlagQueue(initialType: UserFlagType | null) {
     return result.failure;
   }
 
-  return { type, rows, loading, busy, failure, pages, reload, goTo, dismiss };
+  return { type, rows, loading, busy, failure, pages, refresh, goTo, dismiss };
 }

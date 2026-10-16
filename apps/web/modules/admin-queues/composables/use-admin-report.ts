@@ -10,7 +10,7 @@ export function useAdminReport(id: MaybeRefOrGetter<string>) {
   const loading = ref(true);
   const failure = ref<ApiFailure | null>(null);
 
-  async function reload() {
+  async function refresh() {
     const requested = toValue(id);
     const result = await adminRequest(AdminReportDocument, { input: { id: requested } });
     if (requested !== toValue(id)) return;
@@ -24,10 +24,10 @@ export function useAdminReport(id: MaybeRefOrGetter<string>) {
     () => {
       loading.value = true;
       report.value = null;
-      void reload();
+      void refresh();
     },
     { immediate: true },
   );
 
-  return { report, loading, failure, reload };
+  return { report, loading, failure, refresh };
 }

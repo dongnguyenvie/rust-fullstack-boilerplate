@@ -38,7 +38,7 @@ const likesImage = computed(() => {
         <div v-if="matches.status.value === 'loading'" class="grid grid-cols-3 gap-2">
           <Skeleton v-for="n in 6" :key="n" class="mx-auto size-[4.5rem] rounded-full" />
         </div>
-        <SharedLoadError v-else-if="matches.status.value === 'error'" @retry="matches.load" />
+        <SharedLoadError v-else-if="matches.status.value === 'error'" @retry="matches.refresh" />
 
         <TabsContent v-else-if="tab === 'matches'" value="matches" class="mt-0">
           <div v-if="matches.newMatches.value.length || likes.count.value" class="grid grid-cols-3 justify-items-center gap-x-2 gap-y-4 pt-1">

@@ -12,7 +12,7 @@ definePageMeta({ layout: 'admin' });
 
 const { t } = useI18n();
 const errorMessage = useAdminErrorMessage();
-const { preset, from, to, platform, data, loading, busy, failure, rangeValid, maxDate, applyPreset, load } = useAdminMetrics();
+const { preset, from, to, platform, data, loading, busy, failure, rangeValid, maxDate, applyPreset, refresh } = useAdminMetrics();
 
 useHead({ title: () => t('admin.metrics.title') });
 
@@ -26,8 +26,8 @@ const presetValue = computed({
   set: (value: string) => applyPreset(value === 'custom' ? 'custom' : (Number(value) as RangePreset)),
 });
 
-watch([from, to, platform], () => void load());
-onMounted(load);
+watch([from, to, platform], () => void refresh());
+onMounted(refresh);
 
 const dates = computed(() => (data.value ? calendarDateRange(data.value.from, data.value.to) : []));
 

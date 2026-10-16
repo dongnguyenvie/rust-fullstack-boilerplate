@@ -28,9 +28,9 @@ export function useSpotify() {
   const connecting = ref(false);
   const busy = computed(() => connecting.value || disconnectMutation.isFetching.value || anthemMutation.isFetching.value);
 
-  async function load(): Promise<ApiFailure | null> {
+  async function refresh(): Promise<ApiFailure | null> {
     loadFailure.value = null;
-    const { data, error } = await query.execute({ cachePolicy: 'network-only' });
+    const { data, error } = await query.execute();
     if (error || !data) {
       loadFailure.value = operationFailure(error);
       return loadFailure.value;
@@ -77,5 +77,5 @@ export function useSpotify() {
     return null;
   }
 
-  return { spotify, loadFailure, failure, busy, connecting, loading: query.isFetching, load, connect, disconnect, setAnthem };
+  return { spotify, loadFailure, failure, busy, connecting, loading: query.isFetching, refresh, connect, disconnect, setAnthem };
 }

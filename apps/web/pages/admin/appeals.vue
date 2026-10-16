@@ -22,7 +22,7 @@ const { t, te } = useI18n();
 const { can } = useAdminPermissions();
 const errorMessage = useAdminErrorMessage();
 const age = useQueueAge();
-const { status, rows, loading, busy, failure, pages, reload, goTo, decide } = useAppealQueue();
+const { status, rows, loading, busy, failure, pages, refresh, goTo, decide } = useAppealQueue();
 
 useHead({ title: () => t('admin.queues.appeal.title') });
 
@@ -52,10 +52,10 @@ async function confirm(note: string) {
   if (decideFailure.value) return;
   dialogOpen.value = false;
   pushAlert(t(`admin.queues.appeal.${decision.value === AppealDecision.OVERTURN ? 'overturn' : 'uphold'}.done`), { status: 'success' });
-  if (rows.value.length === 0) void reload();
+  if (rows.value.length === 0) void refresh();
 }
 
-onMounted(() => void reload());
+onMounted(() => void refresh());
 </script>
 
 <template>

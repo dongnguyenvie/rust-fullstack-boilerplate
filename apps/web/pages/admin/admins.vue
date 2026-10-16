@@ -17,10 +17,10 @@ const { t } = useI18n();
 const store = useAdminSessionStore();
 const errorMessage = useAdminErrorMessage();
 const { formatDateTime } = useAdminFormat();
-const { accounts, loading, failure, pending, load, setRole, disable, enable, resetTotp, invite } = useAdminAccounts();
+const { accounts, loading, failure, pending, refresh, setRole, disable, enable, resetTotp, invite } = useAdminAccounts();
 
 useHead({ title: () => t('admin.accounts.title') });
-onMounted(load);
+onMounted(refresh);
 
 const inviteOpen = ref(false);
 

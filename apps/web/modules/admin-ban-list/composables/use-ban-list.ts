@@ -36,7 +36,7 @@ export function useBanList() {
     pages.received(result.data.adminBanEntries.pageInfo);
   }
 
-  function reload() {
+  function refresh() {
     pages.reset();
     return load();
   }
@@ -46,28 +46,29 @@ export function useBanList() {
     return load();
   }
 
-  async function add(form: BanEntryForm): Promise<boolean> {
+  /** Resolves to the failure (also held in `failure` for the dialog), `null` once added (ENG-302). */
+  async function add(form: BanEntryForm): Promise<ApiFailure | null> {
     saving.value = true;
     const result = await adminRequest(AdminAddBanEntryDocument, {
       input: { kind: form.kind, value: form.value.trim(), reason: form.reason, note: form.note.trim() },
     });
     saving.value = false;
     failure.value = result.failure;
-    if (result.failure) return false;
+    if (result.failure) return result.failure;
     // A value already listed returns its original row (MOD-22): back to page 1 shows it in place.
-    await reload();
-    return true;
+    await refresh();
+    return null;
   }
 
-  async function remove(row: BanEntryRow, note: string): Promise<boolean> {
+  async function remove(row: BanEntryRow, note: string): Promise<ApiFailure | null> {
     saving.value = true;
     const result = await adminRequest(AdminRemoveBanEntryDocument, { input: { id: row.id, note: note.trim() } });
     saving.value = false;
     failure.value = result.failure;
-    if (result.failure) return false;
+    if (result.failure) return result.failure;
     await load();
-    return true;
+    return null;
   }
 
-  return { rows, loading, busy, saving, failure, pages, reload, goTo, add, remove };
+  return { rows, loading, busy, saving, failure, pages, refresh, goTo, add, remove };
 }

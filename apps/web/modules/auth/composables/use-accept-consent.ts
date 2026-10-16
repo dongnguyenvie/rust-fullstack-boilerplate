@@ -11,7 +11,7 @@ export function useAcceptConsent() {
 
   async function accept(): Promise<ApiFailure | null> {
     try {
-      const input = await consent.fetch().catch((error) => {
+      const input = await consent.get().catch((error) => {
         throw operationFailure(error);
       });
       const { error } = await execute({ input });

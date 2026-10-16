@@ -10,7 +10,7 @@ export function useAdminUser(id: MaybeRefOrGetter<string>) {
   const loading = ref(true);
   const failure = ref<ApiFailure | null>(null);
 
-  async function reload() {
+  async function refresh() {
     const result = await adminRequest(AdminUserDocument, { input: { id: toValue(id) } });
     loading.value = false;
     failure.value = result.failure;
@@ -20,8 +20,8 @@ export function useAdminUser(id: MaybeRefOrGetter<string>) {
   watch(() => toValue(id), () => {
     loading.value = true;
     user.value = null;
-    void reload();
+    void refresh();
   }, { immediate: true });
 
-  return { user, loading, failure, reload };
+  return { user, loading, failure, refresh };
 }

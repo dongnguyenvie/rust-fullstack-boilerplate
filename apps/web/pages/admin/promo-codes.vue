@@ -14,7 +14,7 @@ const { formatDate } = useAdminFormat();
 
 useHead({ title: () => t('admin.promoCodes.title') });
 
-const { rows, loading, saving, pending, failure, reload, create, setActive } = useAdminPromoCodes();
+const { rows, loading, saving, pending, failure, refresh, create, setActive } = useAdminPromoCodes();
 const form = reactive(emptyPromoCodeForm());
 const open = ref(false);
 
@@ -25,7 +25,7 @@ async function submit() {
   }
 }
 
-onMounted(reload);
+onMounted(refresh);
 </script>
 
 <template>
@@ -38,7 +38,7 @@ onMounted(reload);
     <SharedFormError v-if="failure && rows.length" :message="errorMessage(failure)" />
 
     <SharedSpinner v-if="loading" pane />
-    <SharedLoadError v-else-if="failure && !rows.length" :message="errorMessage(failure) ?? undefined" @retry="reload" />
+    <SharedLoadError v-else-if="failure && !rows.length" :message="errorMessage(failure) ?? undefined" @retry="refresh" />
     <SharedEmptyState v-else-if="!rows.length" :icon="Ticket" :title="$t('admin.promoCodes.empty')" />
 
     <Card v-else class="py-0">

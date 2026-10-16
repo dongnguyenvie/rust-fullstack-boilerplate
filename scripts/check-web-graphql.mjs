@@ -7,6 +7,13 @@
  * `graphql/__generated__` from outside `apps/web/graphql/` (app code imports `~/graphql`).
  * ENG-386: a `.vue` file (page, layout, component) never imports a `*Document`;
  * it calls a module composable that runs the operation.
+ * ENG-431..433 (one transport per context): no `villus` import in a `.vue` file,
+ * `getActiveClient` only in `useGraphQLClient`, no type arguments on
+ * `executeQuery` / `executeMutation`, `adminRequest` only in `modules/admin*`,
+ * `print()` only in `core/graphql/post-graphql.ts`, `resolveApiUrls` only in
+ * `useApiConfig` and the server `callApi`, and no `cachePolicy` anywhere. A
+ * composable never returns `load` / `reload` / `fetch` / `execute` / `loadOlder`
+ * (it exposes `refresh()`, `loadMore()`, `refresh<What>()`, ENG-433).
  *
  * Usage: node scripts/check-web-graphql.mjs   (exits 1 on any finding)
  */
@@ -24,6 +31,18 @@ const INLINE = [
   { re: /from\s+['"][^'"]+\.(graphql|gql)['"]/, what: 'import of a .graphql file' },
   { re: /from\s+['"][^'"]*graphql\/__generated__[^'"]*['"]/, what: 'import of graphql/__generated__ (use ~/graphql)' },
 ];
+
+/** ENG-431..433: `allow` lists the files (or path prefixes) where the pattern belongs. */
+const TRANSPORT = [
+  { re: /\bgetActiveClient\b/, allow: ['core/graphql/composables/use-graphql-client.ts'], what: 'getActiveClient (use useGraphQLClient(), ENG-431)' },
+  { re: /\.execute(Query|Mutation)\s*</, allow: [], what: 'type arguments on executeQuery/executeMutation (the document carries them, ENG-431)' },
+  { re: /\badminRequest\s*\(/, allow: ['modules/admin'], what: 'adminRequest outside modules/admin* (ENG-431)' },
+  { re: /\bprint\s*\(/, allow: ['core/graphql/post-graphql.ts'], what: 'print() of a document outside postGraphQL (ENG-431)' },
+  { re: /\bresolveApiUrls\b/, allow: ['core/graphql/api-url.ts', 'core/graphql/composables/use-api-config.ts', 'core/session/server/session-api.ts'], what: 'resolveApiUrls (browser code uses useApiConfig(), ENG-432)' },
+  { re: /\bcachePolicy\b/, allow: [], what: 'cachePolicy (the client has no cache, ENG-433)' },
+];
+/** ENG-433: refetch verbs a composable's returned object must not carry. */
+const REFETCH_VERBS = new Set(['load', 'reload', 'fetch', 'refetch', 'execute', 'loadOlder', 'loadNewer']);
 
 function* walk(dir) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -47,7 +66,23 @@ for (const file of walk(WEB)) {
   source.split('\n').forEach((line, i) => {
     for (const { re, what } of INLINE) if (re.test(line)) findings.push(`${rel}:${i + 1}: ${what}`);
   });
+  source.split('\n').forEach((line, i) => {
+    if (/^\s*(\*|\/\/)/.test(line)) return;
+    for (const { re, allow, what } of TRANSPORT) {
+      if (re.test(line) && !allow.some((path) => rel.startsWith(path))) findings.push(`${rel}:${i + 1}: ${what}`);
+    }
+  });
+  if (/\/composables\/use-[\w-]+\.ts$/.test(rel)) {
+    const start = source.lastIndexOf('\n  return {');
+    if (start >= 0) {
+      const body = source.slice(start + '\n  return {'.length, source.indexOf('};', start));
+      for (const m of body.matchAll(/(?:^|[{,\s])(\w+)\s*(?=[,:}\n]|$)/g)) {
+        if (REFETCH_VERBS.has(m[1])) findings.push(`${rel}: returns \`${m[1]}\` (ENG-433: refresh() / loadMore() / refresh<What>())`);
+      }
+    }
+  }
   if (rel.endsWith('.vue')) {
+    if (/from\s+['"]villus['"]/.test(source)) findings.push(`${rel}: imports villus (ENG-431: run it in a module composable)`);
     for (const m of source.matchAll(/import\s*\{([^}]*)\}\s*from\s*['"]~\/graphql['"]/g)) {
       const documents = m[1].split(',').map((part) => part.trim()).filter((name) => /Document$/.test(name));
       if (documents.length) findings.push(`${rel}: imports ${documents.join(', ')} (ENG-386: run it in a module composable)`);
@@ -56,7 +91,7 @@ for (const file of walk(WEB)) {
 }
 
 if (findings.length) {
-  console.error(`check-web-graphql: ${findings.length} finding(s) (ENG-131, ENG-386)\n${findings.map((f) => `  apps/web/${f}`).join('\n')}`);
+  console.error(`check-web-graphql: ${findings.length} finding(s) (ENG-131, ENG-386, ENG-431..433)\n${findings.map((f) => `  apps/web/${f}`).join('\n')}`);
   process.exit(1);
 }
 console.log('check-web-graphql: ok');

@@ -1,9 +1,9 @@
 import type { TypedDocumentNode } from '@graphql-typed-document-node/core';
-import { print } from 'graphql';
 import { createError, deleteCookie, getCookie, getHeader, getRequestIP, setCookie, type H3Event } from 'h3';
 import type { AuthPayloadFieldsFragment } from '~/graphql';
 import { resolveApiUrls } from '~/core/graphql/api-url';
-import { errorCode, HttpErrorCode, WebErrorCode, type GraphQLErrorLike, type RouteErrorData } from '~/core/graphql/graphql-errors';
+import { errorCode, HttpErrorCode, WebErrorCode, type RouteErrorData } from '~/core/graphql/graphql-errors';
+import { postGraphQL } from '~/core/graphql/post-graphql';
 import type { ClientSession } from '../session-types';
 
 /**
@@ -24,14 +24,9 @@ interface ApiConfig {
   public: { apiEndpoint?: unknown; useSsl?: unknown };
 }
 
-interface GraphQLResponse<T> {
-  data?: T | null;
-  errors?: GraphQLErrorLike[];
-}
-
 /** Headers the API needs to attribute the call to this browser (ACC-26, ACC-33). */
 function forwardedHeaders(event: H3Event): Record<string, string> {
-  const headers: Record<string, string> = { 'content-type': 'application/json', 'x-platform': 'web' };
+  const headers: Record<string, string> = {};
   const deviceId = getHeader(event, 'x-device-id');
   const userAgent = getHeader(event, 'user-agent');
   const authorization = getHeader(event, 'authorization');
@@ -55,21 +50,12 @@ export async function callApi<T, V extends Record<string, unknown> = Record<stri
   document: TypedDocumentNode<T, V>,
   variables?: V,
 ): Promise<T> {
+  // The one server-side URL source (ENG-432): browser code reads it through `useApiConfig()`.
   const { graphqlUrl } = resolveApiUrls(config.public.apiEndpoint, config.public.useSsl);
-  let response: GraphQLResponse<T>;
-  try {
-    response = await $fetch<GraphQLResponse<T>>(graphqlUrl, {
-      method: 'POST',
-      headers: forwardedHeaders(event),
-      body: { query: print(document), variables: variables ?? {} },
-      // The API answers GraphQL errors with 200 or 4xx bodies alike; read both.
-      ignoreResponseError: true,
-    });
-  } catch {
-    throw routeError(502, WebErrorCode.NETWORK);
-  }
+  const response = await postGraphQL(graphqlUrl, document, variables, { headers: forwardedHeaders(event) });
+  if (response.status === null) throw routeError(502, WebErrorCode.NETWORK);
 
-  const error = response.errors?.[0];
+  const error = response.errors[0];
   if (error || !response.data) {
     const code = errorCode(error) ?? HttpErrorCode.INTERNAL_SERVER_ERROR;
     const { code: _code, statusCode: _statusCode, message: _message, error: _error, ...extras } =

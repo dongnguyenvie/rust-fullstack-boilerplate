@@ -31,7 +31,7 @@ const items = computed(() => {
           </div>
         </div>
       </div>
-      <SharedLoadError v-else-if="inbox.status.value === 'error'" @retry="inbox.load" />
+      <SharedLoadError v-else-if="inbox.status.value === 'error'" @retry="inbox.refresh" />
       <SharedEmptyState
         v-else-if="!items.length"
         :icon="MessageCircle"
@@ -43,7 +43,7 @@ const items = computed(() => {
         </Button>
       </SharedEmptyState>
       <template v-else>
-        <SharedInlineError v-if="inbox.refreshError.value" :failure="inbox.refreshError.value" @retry="inbox.load" />
+        <SharedInlineError v-if="inbox.refreshError.value" :failure="inbox.refreshError.value" @retry="inbox.refresh" />
         <ChatConversationList :items="items" :active-id="activeId" />
         <Button
           v-if="inbox.hasMore.value"

@@ -38,7 +38,7 @@ const progress = computed(() => Math.round(((state.index.value + 1) / ONBOARDING
 useHead({ title: () => t('onboarding.title') });
 
 onMounted(async () => {
-  await state.load();
+  await state.start();
   loaded.value = true;
 });
 
@@ -103,7 +103,7 @@ async function leave() {
         <CardDescription v-if="message">{{ message }}</CardDescription>
       </CardHeader>
       <CardFooter>
-        <Button variant="primary" size="lg" class="w-full" @click="state.load()">{{ $t('onboarding.retry') }}</Button>
+        <Button variant="primary" size="lg" class="w-full" @click="state.start()">{{ $t('onboarding.retry') }}</Button>
       </CardFooter>
     </template>
 

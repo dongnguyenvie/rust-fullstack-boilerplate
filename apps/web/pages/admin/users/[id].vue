@@ -20,7 +20,7 @@ const { formatDate, formatDateTime, formatEnum, formatLanguage } = useAdminForma
 const actionLabel = useAuditActionLabel();
 
 const id = computed(() => String(route.params.id));
-const { user, loading, failure, reload } = useAdminUser(id);
+const { user, loading, failure, refresh } = useAdminUser(id);
 
 useHead({ title: () => user.value?.profile.firstName ?? t('admin.detail.title') });
 
@@ -320,7 +320,7 @@ function reasonLabels(reasons: string[]) {
         </TabsContent>
       </Tabs>
 
-      <AdminUsersActionDialog v-model:open="dialogOpen" :user-id="user.id" :action="dialogAction" @done="reload" />
+      <AdminUsersActionDialog v-model:open="dialogOpen" :user-id="user.id" :action="dialogAction" @done="refresh" />
     </template>
   </section>
 </template>

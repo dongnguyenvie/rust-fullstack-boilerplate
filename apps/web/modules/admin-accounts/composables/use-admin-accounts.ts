@@ -26,7 +26,7 @@ export function useAdminAccounts() {
   /** Id of the row with a change in flight. */
   const pending = ref<string | null>(null);
 
-  async function load() {
+  async function refresh() {
     const result = await adminRequest(AdminAccountsDocument, {});
     loading.value = false;
     failure.value = result.failure;
@@ -79,5 +79,5 @@ export function useAdminAccounts() {
     return { data: { temporaryPassword, inviteEmailQueued }, failure: null };
   }
 
-  return { accounts, loading, failure, pending, load, setRole, disable, enable, resetTotp, invite };
+  return { accounts, loading, failure, pending, refresh, setRole, disable, enable, resetTotp, invite };
 }

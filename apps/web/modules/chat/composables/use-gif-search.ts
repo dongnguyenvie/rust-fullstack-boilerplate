@@ -1,5 +1,5 @@
-import { getActiveClient, type Client } from 'villus';
-import { SearchGifsDocument, TrendingGifsDocument, type SearchGifsQuery, type TrendingGifsQuery } from '~/graphql';
+import { SearchGifsDocument, TrendingGifsDocument } from '~/graphql';
+import { useGraphQLClient } from '~/core/graphql/composables/use-graphql-client';
 import { GIF_PAGE, type ChatGif } from '../chat-types';
 
 /**
@@ -8,7 +8,7 @@ import { GIF_PAGE, type ChatGif } from '../chat-types';
  * since changed are dropped.
  */
 export function useGifSearch() {
-  const client = getActiveClient() as Client;
+  const client = useGraphQLClient();
   const { locale } = useI18n();
 
   const query = ref('');
@@ -21,13 +21,13 @@ export function useGifSearch() {
   async function fetchPage(after: string | null) {
     const search = query.value.trim().slice(0, 50);
     if (!search) {
-      const { data, error } = await client.executeQuery<TrendingGifsQuery>({
+      const { data, error } = await client.executeQuery({
         query: TrendingGifsDocument,
         variables: { input: { first: GIF_PAGE, after } },
       });
       return error || !data ? null : data.trendingGifs;
     }
-    const { data, error } = await client.executeQuery<SearchGifsQuery>({
+    const { data, error } = await client.executeQuery({
       query: SearchGifsDocument,
       variables: { input: { query: search, first: GIF_PAGE, after, locale: locale.value === 'vi' ? 'vi' : 'en' } },
     });
@@ -35,7 +35,7 @@ export function useGifSearch() {
   }
 
   /** The first page for the current `query`; a failure shows as `status` 'error' with a retry. */
-  async function reload() {
+  async function refresh() {
     const id = ++requestId;
     status.value = 'loading';
     const page = await fetchPage(null);
@@ -62,5 +62,5 @@ export function useGifSearch() {
     nextCursor.value = page.pageInfo.hasNextPage ? (page.pageInfo.endCursor ?? null) : null;
   }
 
-  return { query, items, nextCursor, status, loadingMore, reload, loadMore };
+  return { query, items, nextCursor, status, loadingMore, refresh, loadMore };
 }

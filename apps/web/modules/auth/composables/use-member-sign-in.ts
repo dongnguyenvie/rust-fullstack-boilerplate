@@ -32,7 +32,7 @@ export function useMemberSignIn() {
     failure.value = null;
     track(AnalyticsEvent.SIGN_IN_STARTED, { method: method === 'emailOtp' ? 'email' : method === 'phoneOtp' ? 'phone' : method });
     try {
-      const current = await consent.fetch().catch((error: CombinedError) => {
+      const current = await consent.get().catch((error: CombinedError) => {
         throw operationFailure(error);
       });
       await signIn(method, { ...input, consent: current });

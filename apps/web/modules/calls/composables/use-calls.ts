@@ -1,6 +1,4 @@
 import { ErrorCode } from '@repo/core';
-import { print } from 'graphql';
-import { getActiveClient, type Client } from 'villus';
 import {
   ActiveCallDocument,
   AnswerCallDocument,
@@ -12,17 +10,13 @@ import {
   KeepCallAliveDocument,
   SetVideoCallsDocument,
   StartCallDocument,
-  type ActiveCallQuery,
-  type AnswerCallMutation,
   type CallChangedSubscription,
-  type JoinCallMutation,
-  type KeepCallAliveMutation,
-  type SetVideoCallsMutation,
-  type StartCallMutation,
 } from '~/graphql';
+import { useGraphQLClient } from '~/core/graphql/composables/use-graphql-client';
 import { reportError } from '~/core/analytics/report-error';
 import { useApiConfig } from '~/core/graphql/composables/use-api-config';
 import { apiFailure, operationFailure, WebErrorCode, type ApiFailure } from '~/core/graphql/graphql-errors';
+import { postGraphQL } from '~/core/graphql/post-graphql';
 import { deviceHeaders } from '~/core/session/device';
 import { useSessionStore } from '~/core/session/session-store';
 import { CALL_NOTICE_MS, type CallItem, type CallJoin, type CallNotice, type CallSession } from '../calls-types';
@@ -42,7 +36,7 @@ type CallEvent = CallChangedSubscription['callChanged'];
  */
 export function useCalls() {
   // The client installed by the graphql plugin; also usable from event callbacks.
-  const client = getActiveClient() as Client;
+  const client = useGraphQLClient();
   const inbox = useChatInbox();
   const { graphqlUrl } = useApiConfig();
 
@@ -80,7 +74,7 @@ export function useCalls() {
   /** CHA-109: rings the other member; the caller's screen opens with its join. */
   async function start(conversationId: string): Promise<ApiFailure | null> {
     if (session.value && !session.value.notice) return apiFailure(ErrorCode.CALL_BUSY);
-    const { data, error } = await client.executeMutation<StartCallMutation>({
+    const { data, error } = await client.executeMutation({
       query: StartCallDocument,
       variables: { input: { conversationId } },
     });
@@ -96,7 +90,7 @@ export function useCalls() {
     const call = incoming.value;
     if (!call) return null;
     incoming.value = null;
-    const { data, error } = await client.executeMutation<AnswerCallMutation>({
+    const { data, error } = await client.executeMutation({
       query: AnswerCallDocument,
       variables: { input: { callId: call.id } },
     });
@@ -134,33 +128,25 @@ export function useCalls() {
 
   /**
    * CHA-120: the tab is closing, so a normal request may never leave. A
-   * keepalive fetch with the token in hand is the best effort left.
+   * keepalive POST with the token in hand is the best effort left; the one
+   * member-app call outside villus (ENG-431). Nothing more can be done from an
+   * unloading page if it fails: the liveness check ends the call (CHA-113).
    */
   function endOnUnload() {
     const current = session.value;
     if (!current || current.notice) return;
     const token = useSessionStore().accessToken;
-    try {
-      void fetch(graphqlUrl, {
-        method: 'POST',
-        keepalive: true,
-        headers: {
-          'Content-Type': 'application/json',
-          ...deviceHeaders(),
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify({ query: print(EndCallDocument), variables: { input: { callId: current.call.id } } }),
-      });
-    } catch {
-      // Nothing more can be done from an unloading page; the liveness check ends it (CHA-113).
-    }
+    void postGraphQL(graphqlUrl, EndCallDocument, { input: { callId: current.call.id } }, {
+      keepalive: true,
+      headers: { ...deviceHeaders(), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    });
   }
 
   /** A fresh provider token for the call on screen, e.g. when the first one expired before connecting. */
   async function rejoin(): Promise<CallJoin | null> {
     const current = session.value;
     if (!current) return null;
-    const { data } = await client.executeMutation<JoinCallMutation>({ query: JoinCallDocument, variables: { input: { callId: current.call.id } } });
+    const { data } = await client.executeMutation({ query: JoinCallDocument, variables: { input: { callId: current.call.id } } });
     const join = data?.joinCall.call.join ?? null;
     if (join && session.value?.call.id === current.call.id) session.value = { ...session.value, join };
     return join;
@@ -170,7 +156,7 @@ export function useCalls() {
   async function keepAlive() {
     const current = session.value;
     if (!current || current.notice) return;
-    const { data } = await client.executeMutation<KeepCallAliveMutation>({
+    const { data } = await client.executeMutation({
       query: KeepCallAliveDocument,
       variables: { input: { callId: current.call.id } },
     });
@@ -179,7 +165,7 @@ export function useCalls() {
 
   /** CHA-100: resolves to a failure when it did not work (`VIDEO_CALLS_UNCHANGED` unless the connection was lost). */
   async function setVideoCalls(conversationId: string, enabled: boolean): Promise<ApiFailure | null> {
-    const { data, error } = await client.executeMutation<SetVideoCallsMutation>({
+    const { data, error } = await client.executeMutation({
       query: SetVideoCallsDocument,
       variables: { input: { conversationId, enabled } },
     });
@@ -226,7 +212,7 @@ export function useCalls() {
    */
   async function sync() {
     const watched = session.value && !session.value.notice ? session.value.call.id : null;
-    const { data, error } = await client.executeQuery<ActiveCallQuery>({ query: ActiveCallDocument, cachePolicy: 'network-only' });
+    const { data, error } = await client.executeQuery({ query: ActiveCallDocument });
     if (!data) {
       // ENG-100: nothing on screen to mark stale; a lost connection resyncs on `online` / reconnect, anything else is reported.
       const failure = operationFailure(error);

@@ -4,9 +4,9 @@ import { useMarketingEmail } from '../composables/use-marketing-email';
 
 /** MKT-4: the marketing email switch, saved at once and switched back if the save fails. */
 const settingsError = useErrorMessage('settings');
-const { optIn, loaded, saving, load, choose: save } = useMarketingEmail();
+const { optIn, loaded, saving, refresh, choose: save } = useMarketingEmail();
 
-onMounted(load);
+onMounted(refresh);
 
 async function choose(value: boolean) {
   const failure = await save(value);

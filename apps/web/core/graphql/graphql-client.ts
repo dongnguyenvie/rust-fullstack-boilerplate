@@ -1,4 +1,4 @@
-import { cache, createClient, dedup, fetch as fetchPlugin, handleSubscriptions } from 'villus';
+import { createClient, dedup, fetch as fetchPlugin, handleSubscriptions } from 'villus';
 import { deviceHeaders } from '~/core/session/device';
 import { getAccessToken, refreshSession } from '~/core/session/session';
 import { useSessionStore } from '~/core/session/session-store';
@@ -57,10 +57,14 @@ const subscriptionForwarder = handleSubscriptions((operation) => ({
   },
 }));
 
-/** The villus client for the member app. Admin console auth arrives with the admin tickets. */
+/**
+ * The villus client for the member app (the admin console has `adminRequest`, ENG-431).
+ * No `cache()` plugin: every query goes to the network, so no call sets a `cachePolicy`
+ * (ENG-433); `dedup()` still merges identical requests in flight.
+ */
 export function createGraphQLClient(graphqlUrl: string) {
   return createClient({
     url: graphqlUrl,
-    use: [subscriptionForwarder, cache(), dedup(), fetchPlugin({ fetch: authorizedFetch })],
+    use: [subscriptionForwarder, dedup(), fetchPlugin({ fetch: authorizedFetch })],
   });
 }

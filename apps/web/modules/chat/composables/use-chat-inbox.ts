@@ -1,10 +1,8 @@
-import { getActiveClient, type Client } from 'villus';
 import {
   ConversationsDocument,
   UnreadSummaryDocument,
-  type ConversationsQuery,
-  type UnreadSummaryQuery,
 } from '~/graphql';
+import { useGraphQLClient } from '~/core/graphql/composables/use-graphql-client';
 import { operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
 import { CONVERSATIONS_PAGE, countLabel, type ChatConversationItem, type ChatMessageItem } from '../chat-types';
 import { emitChatEvent } from '../chat-events';
@@ -21,17 +19,16 @@ import { useChatStore } from '../chat-store';
  */
 export function useChatInbox() {
   // The client installed by the graphql plugin; also usable from event callbacks.
-  const client = getActiveClient() as Client;
+  const client = useGraphQLClient();
   const { items, cursor, status, loadingMore, loadMoreError, refreshError, unread, activeId, opened } = storeToRefs(useChatStore());
 
-  async function load() {
+  async function refresh() {
     if (!items.value.length) status.value = 'loading';
-    const { data, error } = await client.executeQuery<ConversationsQuery>({
+    const { data, error } = await client.executeQuery({
       query: ConversationsDocument,
       variables: { input: { first: CONVERSATIONS_PAGE, after: null } },
-      cachePolicy: 'network-only',
     });
-    void loadUnread();
+    void refreshUnread();
     if (error || !data) {
       if (!items.value.length) status.value = 'error';
       else refreshError.value = operationFailure(error);
@@ -48,10 +45,9 @@ export function useChatInbox() {
     if (!cursor.value || loadingMore.value) return;
     loadingMore.value = true;
     loadMoreError.value = null;
-    const { data, error } = await client.executeQuery<ConversationsQuery>({
+    const { data, error } = await client.executeQuery({
       query: ConversationsDocument,
       variables: { input: { first: CONVERSATIONS_PAGE, after: cursor.value } },
-      cachePolicy: 'network-only',
     });
     loadingMore.value = false;
     if (!data) {
@@ -63,8 +59,8 @@ export function useChatInbox() {
     cursor.value = data.conversations.pageInfo.hasNextPage ? (data.conversations.pageInfo.endCursor ?? null) : null;
   }
 
-  async function loadUnread() {
-    const { data } = await client.executeQuery<UnreadSummaryQuery>({ query: UnreadSummaryDocument, cachePolicy: 'network-only' });
+  async function refreshUnread() {
+    const { data } = await client.executeQuery({ query: UnreadSummaryDocument });
     if (data) unread.value = data.unreadSummary;
   }
 
@@ -107,7 +103,7 @@ export function useChatInbox() {
     if (current?.lastMessage?.id === message.id) {
       items.value = items.value.map((item) => (item.id === message.conversationId ? { ...item, lastMessage: message } : item));
     }
-    if (!message.mine && current?.unreadCount) void load();
+    if (!message.mine && current?.unreadCount) void refresh();
   }
 
   /**
@@ -127,14 +123,14 @@ export function useChatInbox() {
     if (current?.unreadCount) {
       items.value = items.value.map((item) => (item.id === conversationId ? { ...item, unreadCount: 0 } : item));
     }
-    void loadUnread();
+    void refreshUnread();
   }
 
   /** CHA-24..29: a closed conversation leaves the list without a word. */
   function remove(conversationId: string) {
     items.value = items.value.filter((item) => item.id !== conversationId);
     if (opened.value?.id === conversationId) opened.value = null;
-    void loadUnread();
+    void refreshUnread();
   }
 
   return {
@@ -148,9 +144,9 @@ export function useChatInbox() {
     unreadLabel: computed(() => (unread.value.messages ? countLabel(unread.value.messages) : null)),
     activeId,
     opened,
-    load,
+    refresh,
     loadMore,
-    loadUnread,
+    refreshUnread,
     applyMessage,
     applyUnsent,
     applyVideoCalls,

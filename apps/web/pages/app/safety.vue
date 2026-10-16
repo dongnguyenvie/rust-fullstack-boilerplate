@@ -16,7 +16,7 @@ const { t } = useI18n();
 useHead({ title: () => t('safety.center.title') });
 
 const safety = useSafety();
-const { contacts, loading, error, reload } = useReportableContacts();
+const { contacts, loading, error, refresh } = useReportableContacts();
 
 const { date: formatDate } = useFormat();
 
@@ -45,7 +45,7 @@ function report(contact: (typeof contacts.value)[number]) {
         <div v-if="loading" class="flex flex-col gap-3">
           <Skeleton v-for="n in 3" :key="n" class="h-14 w-full rounded-xl" />
         </div>
-        <SharedLoadError v-else-if="error" @retry="reload" />
+        <SharedLoadError v-else-if="error" @retry="refresh" />
         <p v-else-if="!contacts.length" class="text-sm text-muted-foreground">{{ $t('safety.center.empty') }}</p>
         <ul v-else class="flex flex-col divide-y divide-border">
           <li v-for="contact in contacts" :key="contact.matchId" class="flex items-center gap-3 py-3">

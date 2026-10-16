@@ -6,10 +6,10 @@ import { operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors
 export function useMyCardPreview() {
   const query = useQuery({ query: MyCardPreviewDocument, fetchOnMount: false });
 
-  async function load(): Promise<ApiFailure | null> {
-    const { error } = await query.execute({ cachePolicy: 'network-only' });
+  async function refresh(): Promise<ApiFailure | null> {
+    const { error } = await query.execute();
     return error ? operationFailure(error) : null;
   }
 
-  return { card: computed(() => query.data.value?.myCardPreview.card ?? null), load };
+  return { card: computed(() => query.data.value?.myCardPreview.card ?? null), refresh };
 }

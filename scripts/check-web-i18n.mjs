@@ -6,7 +6,9 @@
  * template outside `components/ui` and the dev-only design system carries bare
  * text (a text node or a static `alt` / `placeholder` / `title` / `aria-label` /
  * `label` with letters in it). Single-character brand glyphs and HTML entities
- * are allowed.
+ * are allowed. Every message also compiles with vue-i18n's message compiler: a
+ * bare `@` (linked message), an unbalanced `{` / `}` or a broken placeholder fails
+ * here instead of taking the whole app down at runtime (escape with `{'@'}`).
  *
  * "Referenced" is generous on purpose, because keys are often built at runtime:
  * a locale key counts as used when any string literal in the web app equals it
@@ -19,6 +21,7 @@
  * Usage: node scripts/check-web-i18n.mjs   (exits 1 on any finding)
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -28,6 +31,13 @@ const LOCALES = join(WEB, 'i18n/locales');
 const SKIP_DIRS = new Set(['node_modules', '.nuxt', '.output', 'graphql', 'i18n', 'public']);
 /** Bare-string scan only: shadcn primitives and the dev-only `/design-system` gallery (fixture copy). */
 const BARE_TEXT_EXEMPT = /(^|\/)(components\/ui|components\/design-system)\/|(^|\/)pages\/design-system\.vue$/;
+
+/** vue-i18n's own compiler, reached through the web app's dependency chain (no extra dependency). */
+function messageCompiler() {
+  let require = createRequire(join(WEB, 'package.json'));
+  for (const dep of ['@nuxtjs/i18n', 'vue-i18n', '@intlify/core-base']) require = createRequire(require.resolve(`${dep}/package.json`));
+  return require('@intlify/message-compiler');
+}
 
 function flatten(obj, prefix = '', out = new Map()) {
   for (const [key, value] of Object.entries(obj)) {
@@ -54,6 +64,15 @@ const problems = [];
 
 for (const key of en.keys()) if (!vi.has(key)) problems.push(`missing in vi.json: ${key}`);
 for (const key of vi.keys()) if (!en.has(key)) problems.push(`missing in en.json: ${key}`);
+const { baseCompile } = messageCompiler();
+for (const [locale, messages] of [['en', en], ['vi', vi]]) {
+  for (const [key, value] of messages) {
+    if (typeof value !== 'string') continue;
+    const errors = [];
+    baseCompile(value, { onError: (error) => errors.push(error.message) });
+    if (errors.length) problems.push(`does not compile in ${locale}.json (${errors[0]}): ${key}`);
+  }
+}
 for (const [key, value] of [...en, ...vi]) {
   if (/_(zero|one|two|few|many|other)$/.test(key)) problems.push(`i18next plural suffix (use a | pipe plural): ${key}`);
   if (value === '') problems.push(`empty value: ${key}`);

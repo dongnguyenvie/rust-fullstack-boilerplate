@@ -20,7 +20,7 @@ const REPLAY_MAX = 3;
 export function useMatchEvents() {
   const itsAMatch = useItsAMatch();
 
-  const unseen = useQuery({ query: UnseenMatchesDocument, cachePolicy: 'network-only', fetchOnMount: false });
+  const unseen = useQuery({ query: UnseenMatchesDocument, fetchOnMount: false });
   onMounted(async () => {
     await unseen.execute();
     for (const match of (unseen.data.value?.unseenMatches.matches ?? []).slice(0, REPLAY_MAX)) {

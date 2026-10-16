@@ -11,7 +11,7 @@ import { useItsAMatch } from './use-its-a-match';
  */
 export function useMatch(id: () => string) {
   const itsAMatch = useItsAMatch();
-  const query = useQuery({ query: MatchDocument, variables: () => ({ input: { id: id() } }), cachePolicy: 'network-only' });
+  const query = useQuery({ query: MatchDocument, variables: () => ({ input: { id: id() } }) });
   const match = computed(() => query.data.value?.match.match ?? null);
   const failure = computed(() => (query.error.value ? operationFailure(query.error.value) : null));
   const gone = computed(() => failure.value?.code === ErrorCode.NOT_FOUND);
@@ -38,7 +38,7 @@ export function useMatch(id: () => string) {
     loading: query.isFetching,
     failure,
     gone,
-    reload: () => query.execute(),
+    refresh: () => query.execute(),
     extend,
     extending: extendMutation.isFetching,
   };

@@ -6,12 +6,12 @@ import { useBoost } from '../composables/use-boost';
  * DIS-107: a running Boost with its countdown, the summary once it ended (dismissable),
  * otherwise nothing: the Boost button in the action bar opens the "Get it in the app" dialog.
  */
-const { boost, reload, dismiss: dismissSummary, dismissing } = useBoost();
+const { boost, refresh, dismiss: dismissSummary, dismissing } = useBoost();
 
 const countdown = useCountdown(() => boost.value?.active?.endsAt);
 const running = computed(() => !!boost.value?.active && !countdown.expired.value);
 watch(countdown.expired, (expired) => {
-  if (expired) void reload();
+  if (expired) void refresh();
 });
 
 async function dismiss() {

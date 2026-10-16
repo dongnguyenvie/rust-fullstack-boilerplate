@@ -1,17 +1,9 @@
 import type { TypedDocumentNode } from '@graphql-typed-document-node/core';
-import { print } from 'graphql';
 import { ErrorCode } from '@repo/core';
 import { ROUTES } from '~/config/routes';
-import { resolveApiUrls } from '~/core/graphql/api-url';
-import {
-  apiFailure,
-  failureFromError,
-  hasErrorCode,
-  HttpErrorCode,
-  WebErrorCode,
-  type ActionResult,
-  type GraphQLErrorLike,
-} from '~/core/graphql/graphql-errors';
+import { useApiConfig } from '~/core/graphql/composables/use-api-config';
+import { hasErrorCode, HttpErrorCode, type ActionResult } from '~/core/graphql/graphql-errors';
+import { postGraphQL, replyResult } from '~/core/graphql/post-graphql';
 import { getAdminAccessToken, refreshAdminSession } from './session/admin-session';
 import { useAdminSessionStore } from './session/admin-session-store';
 
@@ -21,39 +13,22 @@ import { useAdminSessionStore } from './session/admin-session-store';
  * On `UNAUTHENTICATED` it refreshes once and retries; a rejected refresh
  * signs the admin out (see admin-session.ts). A call resolves to
  * `ActionResult<T>`: the data, or the failure with the API's code (ENG-95, ENG-302).
+ * Only `modules/admin*` call it (ENG-431).
  */
 
 let graphqlUrl: string | null = null;
 
-/** Called once by the admin guard, which runs inside the Nuxt context. */
+/** Read once inside the Nuxt context (the admin guard calls `initAdminClient`); calls made later reuse it. */
+function adminGraphqlUrl(): string {
+  return (graphqlUrl ??= useApiConfig().graphqlUrl);
+}
+
 export function initAdminClient() {
-  if (graphqlUrl) return;
-  const config = useRuntimeConfig();
-  graphqlUrl = resolveApiUrls(config.public.apiEndpoint, config.public.useSsl).graphqlUrl;
+  adminGraphqlUrl();
 }
 
-interface GraphQLBody<T> {
-  data?: T | null;
-  errors?: GraphQLErrorLike[];
-}
-
-async function post<T>(query: string, variables: unknown, token: string | null): Promise<{ status: number; body: GraphQLBody<T> }> {
-  const response = await globalThis.fetch(graphqlUrl!, {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      'x-platform': 'web',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-    body: JSON.stringify({ query, variables }),
-  });
-  let body: GraphQLBody<T> = {};
-  try {
-    body = (await response.json()) as GraphQLBody<T>;
-  } catch {
-    // Non-JSON (proxy error page): handled as a failed call below.
-  }
-  return { status: response.status, body };
+function bearer(token: string | null): Record<string, string> {
+  return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
 /** ADM-20: the API holds this admin until the password is changed; the guard keeps them on the account page. */
@@ -68,22 +43,14 @@ export async function adminRequest<TData, TVariables>(
   document: TypedDocumentNode<TData, TVariables>,
   variables?: TVariables,
 ): Promise<ActionResult<TData>> {
-  initAdminClient();
-  const query = print(document);
-  try {
-    let result = await post<TData>(query, variables ?? {}, await getAdminAccessToken());
-    if (result.status === 401 || hasErrorCode(result.body.errors, HttpErrorCode.UNAUTHENTICATED)) {
-      if (await refreshAdminSession()) result = await post<TData>(query, variables ?? {}, useAdminSessionStore().accessToken);
+  const url = adminGraphqlUrl();
+  let reply = await postGraphQL(url, document, variables, { headers: bearer(await getAdminAccessToken()) });
+  if (reply.status === 401 || hasErrorCode(reply.errors, HttpErrorCode.UNAUTHENTICATED)) {
+    if (await refreshAdminSession()) {
+      reply = await postGraphQL(url, document, variables, { headers: bearer(useAdminSessionStore().accessToken) });
     }
-    const error = result.body.errors?.[0];
-    if (error || !result.body.data) {
-      const failure = failureFromError(error);
-      if (failure.code === ErrorCode.PASSWORD_CHANGE_REQUIRED) holdForPasswordChange();
-      return { data: null, failure };
-    }
-    return { data: result.body.data, failure: null };
-  } catch {
-    // fetch rejects only when no response came back.
-    return { data: null, failure: apiFailure(WebErrorCode.NETWORK) };
   }
+  const result = replyResult(reply);
+  if (result.failure?.code === ErrorCode.PASSWORD_CHANGE_REQUIRED) holdForPasswordChange();
+  return result;
 }

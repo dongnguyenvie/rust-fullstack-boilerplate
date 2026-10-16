@@ -17,7 +17,7 @@ const match = itsAMatch.current;
 const me = useMyMatchCard();
 const myPhoto = computed(() => mainPhoto(me.card.value));
 watch(match, (value) => {
-  if (value) void me.load();
+  if (value) void me.refresh();
 }, { immediate: true });
 
 const { markSeen } = useMarkMatchSeen();

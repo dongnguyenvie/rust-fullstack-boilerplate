@@ -18,7 +18,7 @@ export function useModerationNotices() {
 
   async function load() {
     if (query.isFetching.value) return;
-    const { data, error } = await query.execute({ cachePolicy: 'network-only' });
+    const { data, error } = await query.execute();
     // A failed check keeps what is shown; the next focus retries.
     if (!error && data) notices.value = data.myModerationNotices.notices;
   }

@@ -38,7 +38,7 @@ export function useAppealQueue() {
     pages.received(result.data.adminAppealQueue.pageInfo);
   }
 
-  function reload() {
+  function refresh() {
     pages.reset();
     return load();
   }
@@ -54,7 +54,7 @@ export function useAppealQueue() {
     return result.failure;
   }
 
-  watch(status, () => void reload());
+  watch(status, () => void refresh());
 
-  return { status, rows, loading, busy, failure, pages, reload, goTo, decide };
+  return { status, rows, loading, busy, failure, pages, refresh, goTo, decide };
 }

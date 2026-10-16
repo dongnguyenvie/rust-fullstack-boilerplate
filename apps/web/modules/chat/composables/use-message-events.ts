@@ -45,13 +45,13 @@ export function useMessageEvents() {
 
   // Focus and visibility often fire together; one refetch is enough.
   const resync = useDebounceFn(() => {
-    void inbox.load();
+    void inbox.refresh();
     emitChatEvent({ type: 'resync' });
   }, 300);
 
   let offConnected: (() => void) | null = null;
   onMounted(() => {
-    void inbox.load();
+    void inbox.refresh();
     offConnected =
       getSubscriptionClient()?.on('connected', (_socket, _payload, wasRetry) => {
         if (wasRetry) void resync();
@@ -59,7 +59,7 @@ export function useMessageEvents() {
   });
   onBeforeUnmount(() => offConnected?.());
 
-  watch(itsAMatch.version, () => void inbox.load());
+  watch(itsAMatch.version, () => void inbox.refresh());
   useEventListener(window, 'focus', () => void resync());
   useEventListener(window, 'online', () => void resync());
   const visibility = useDocumentVisibility();

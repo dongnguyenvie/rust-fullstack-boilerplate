@@ -8,7 +8,7 @@ const settingsError = useErrorMessage('settings');
 const state = useDataExport();
 const { dateTime: when } = useFormat();
 
-onMounted(state.load);
+onMounted(state.refresh);
 
 // The sweep may expire a file while the page is open.
 const status = computed(() => {
@@ -25,7 +25,7 @@ const errorMessage = computed(() => settingsError(state.failure.value));
   <div class="flex flex-col gap-4">
     <p class="text-sm text-muted-foreground">{{ $t('settings.dataExport.hint') }}</p>
 
-    <SharedLoadError v-if="state.loadFailure.value" @retry="state.load" />
+    <SharedLoadError v-if="state.loadFailure.value" @retry="state.refresh" />
     <Skeleton v-else-if="!state.loaded.value" class="h-16 w-full" />
 
     <template v-else>

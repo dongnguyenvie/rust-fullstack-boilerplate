@@ -32,9 +32,9 @@ export function useMyVideo() {
   const uploading = computed(() => progress.value !== null);
   const deleting = computed(() => remove.isFetching.value);
 
-  async function load(): Promise<ApiFailure | null> {
+  async function refresh(): Promise<ApiFailure | null> {
     loadFailure.value = null;
-    const { data, error } = await query.execute({ cachePolicy: 'network-only' });
+    const { data, error } = await query.execute();
     if (error || !data) {
       loadFailure.value = operationFailure(error);
       return loadFailure.value;
@@ -102,5 +102,5 @@ export function useMyVideo() {
     return null;
   }
 
-  return { video, progress, uploading, deleting, failure, loadFailure, loading: query.isFetching, load, upload, deleteVideo };
+  return { video, progress, uploading, deleting, failure, loadFailure, loading: query.isFetching, refresh, upload, deleteVideo };
 }

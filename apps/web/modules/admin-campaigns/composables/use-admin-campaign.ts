@@ -19,12 +19,12 @@ import type { AdminCampaignRow } from './use-admin-campaigns';
 export type AdminCampaignPreview = AdminCampaignPreviewQuery['adminCampaignPreview'];
 
 /**
- * One campaign's operations for the editor (ADM-34, MKT-7..13): load, save the
+ * One campaign's operations for the editor (ADM-34, MKT-7..13): get, save the
  * draft, audience size, preview, test send, schedule and cancel. The editor
  * page keeps the form state; each call hands back the updated row or a failure.
  */
 export function useAdminCampaign() {
-  async function load(id: string): Promise<ActionResult<AdminCampaignRow>> {
+  async function get(id: string): Promise<ActionResult<AdminCampaignRow>> {
     const result = await adminRequest(AdminCampaignDocument, { input: { id } });
     return result.failure ? result : { data: result.data.adminCampaign.campaign, failure: null };
   }
@@ -68,5 +68,5 @@ export function useAdminCampaign() {
     return result.failure ? result : { data: result.data.adminCancelCampaign.campaign, failure: null };
   }
 
-  return { load, audience, save, preview, testSend, schedule, cancel };
+  return { get, audience, save, preview, testSend, schedule, cancel };
 }

@@ -34,7 +34,7 @@ export function useVerificationQueue() {
     pages.received(result.data.adminVerificationQueue.pageInfo);
   }
 
-  function reload() {
+  function refresh() {
     pages.reset();
     return load();
   }
@@ -53,5 +53,5 @@ export function useVerificationQueue() {
     return result.failure;
   }
 
-  return { rows, loading, busy, failure, pages, reload, goTo, review };
+  return { rows, loading, busy, failure, pages, refresh, goTo, review };
 }

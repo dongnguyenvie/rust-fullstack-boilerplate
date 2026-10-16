@@ -38,10 +38,10 @@ const limitOpen = computed({
 
 const countdown = useCountdown(() => picks.result.value?.refreshesAt);
 watch(countdown.expired, (expired) => {
-  if (expired) void picks.load();
+  if (expired) void picks.refresh();
 });
 
-onMounted(picks.load);
+onMounted(picks.refresh);
 
 function openProfile(card: ProfileCardData) {
   photoIndex.value = 0;
@@ -59,7 +59,7 @@ async function swipe(card: ProfileCardData, action: SwipeAction) {
   else if (failure.code === ErrorCode.SUPER_LIKE_LIMIT_REACHED) limitReached.value = { kind: 'superLike', resetsAt };
   else pushAlert(errorMessage(failure), { status: 'error' });
   // The refused pick comes back with the set.
-  void picks.load();
+  void picks.refresh();
 }
 
 const swipeActions = [
@@ -75,7 +75,7 @@ const swipeActions = [
       <Skeleton v-for="n in 6" :key="n" class="aspect-[3/4] rounded-lg" />
     </div>
 
-    <SharedLoadError v-else-if="picks.status.value === 'error'" @retry="picks.load" />
+    <SharedLoadError v-else-if="picks.status.value === 'error'" @retry="picks.refresh" />
 
     <SharedEmptyState
       v-else-if="picks.status.value === 'locationRequired'"

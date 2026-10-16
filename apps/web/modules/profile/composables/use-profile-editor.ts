@@ -62,9 +62,9 @@ export function useProfileEditor() {
     saved.value = JSON.stringify(form.value);
   }
 
-  async function load(): Promise<ApiFailure | null> {
+  async function refresh(): Promise<ApiFailure | null> {
     loadFailure.value = null;
-    const { data, error } = await query.execute({ cachePolicy: 'network-only' });
+    const { data, error } = await query.execute();
     if (error || !data) {
       loadFailure.value = operationFailure(error);
       return loadFailure.value;
@@ -170,5 +170,5 @@ export function useProfileEditor() {
     failure.value = null;
   }
 
-  return { me, profile, form, errors, failure, loadFailure, loading: query.isFetching, saving, dirty, canSave, load, save, discard };
+  return { me, profile, form, errors, failure, loadFailure, loading: query.isFetching, saving, dirty, canSave, refresh, save, discard };
 }

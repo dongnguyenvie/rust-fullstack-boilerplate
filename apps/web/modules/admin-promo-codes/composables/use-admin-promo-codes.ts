@@ -18,7 +18,7 @@ export function useAdminPromoCodes() {
   const pending = ref<string | null>(null);
   const failure = ref<ApiFailure | null>(null);
 
-  async function reload() {
+  async function refresh() {
     loading.value = true;
     const result = await adminRequest(AdminPromoCodesDocument);
     loading.value = false;
@@ -55,5 +55,5 @@ export function useAdminPromoCodes() {
     if (result.data) rows.value = rows.value.map((r) => (r.id === row.id ? result.data.adminSetPromoCodeActive.promoCode : r));
   }
 
-  return { rows, loading, saving, pending, failure, reload, create, setActive };
+  return { rows, loading, saving, pending, failure, refresh, create, setActive };
 }

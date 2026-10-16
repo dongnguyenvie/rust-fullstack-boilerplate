@@ -15,7 +15,7 @@ definePageMeta({ layout: 'admin' });
 const { t } = useI18n();
 const errorMessage = useAdminErrorMessage();
 const { formatDateTime } = useAdminFormat();
-const { config, loading, saving, failure, load, save } = useAdminAppConfig();
+const { config, loading, saving, failure, refresh, save } = useAdminAppConfig();
 
 useHead({ title: () => t('admin.config.title') });
 
@@ -59,7 +59,7 @@ function fill(value: AppConfig) {
 }
 
 onMounted(async () => {
-  await load();
+  await refresh();
   if (config.value) fill(config.value);
 });
 

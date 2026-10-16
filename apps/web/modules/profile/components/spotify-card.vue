@@ -13,7 +13,7 @@ const state = useSpotify();
 const pickerOpen = ref(false);
 const disconnectOpen = ref(false);
 
-onMounted(() => void state.load());
+onMounted(() => void state.refresh());
 
 const spotify = computed(() => state.spotify.value);
 const artists = computed(() => spotify.value?.topArtists.slice(0, 6) ?? []);
@@ -59,7 +59,7 @@ async function confirmDisconnect() {
       </Button>
     </div>
 
-    <SharedLoadError v-if="state.loadFailure.value" @retry="state.load" />
+    <SharedLoadError v-if="state.loadFailure.value" @retry="state.refresh" />
     <Skeleton v-else-if="state.loading.value && !spotify" class="h-20 w-full rounded-lg" />
 
     <Button

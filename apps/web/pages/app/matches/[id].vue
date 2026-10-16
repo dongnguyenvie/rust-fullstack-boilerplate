@@ -17,7 +17,7 @@ const route = useRoute();
 const id = computed(() => String(route.params.id));
 
 /** MAT-13: the push target; also the match profile with Unmatch (MAT-30). MAT-31: refetched when the match changes. */
-const { match, loading, failure, gone, reload, extend, extending } = useMatch(() => id.value);
+const { match, loading, failure, gone, refresh, extend, extending } = useMatch(() => id.value);
 const card = computed(() => (match.value ? toCard(match.value.other) : null));
 const photoIndex = ref(0);
 const unmatchOpen = ref(false);
@@ -86,7 +86,7 @@ function messageTo() {
       </Button>
     </SharedEmptyState>
 
-    <SharedLoadError v-else-if="failure || !card" @retry="reload" />
+    <SharedLoadError v-else-if="failure || !card" @retry="refresh" />
 
     <div v-else class="mx-auto flex w-full max-w-md flex-col gap-4">
       <ProfileCardFullProfile v-model:photo-index="photoIndex" :profile="card" />

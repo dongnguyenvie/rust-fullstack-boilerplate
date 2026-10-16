@@ -75,9 +75,9 @@ export function useOnboarding() {
     return null;
   }
 
-  async function load(): Promise<ApiFailure | null> {
+  async function start(): Promise<ApiFailure | null> {
     failure.value = null;
-    const { data, error } = await query.execute({ cachePolicy: 'network-only' });
+    const { data, error } = await query.execute();
     if (error || !data) {
       failure.value = failureOf(error);
       return failure.value;
@@ -113,7 +113,7 @@ export function useOnboarding() {
     run(() => location.execute({ input }), (data) => data.updateLocation.me);
 
   /** Rechecks the server state, e.g. after photos were uploaded. */
-  const refresh = () => run(() => query.execute({ cachePolicy: 'network-only' }), (data) => data.me.me);
+  const refresh = () => run(() => query.execute(), (data) => data.me.me);
 
   /** PRO-9: status becomes ACTIVE; the session store follows so the route guard lets /app through. */
   async function finish(): Promise<ApiFailure | null> {
@@ -146,7 +146,7 @@ export function useOnboarding() {
     loading: query.isFetching,
     done,
     canGoBack,
-    load,
+    start,
     back,
     saveBasics,
     confirmBirthday,

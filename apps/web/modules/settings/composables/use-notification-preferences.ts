@@ -12,7 +12,7 @@ export function useNotificationPreferences() {
   const loaded = ref(false);
   const saving = ref<NotificationPreferenceKey | null>(null);
 
-  async function load() {
+  async function refresh() {
     const result = await query.execute();
     if (result.data) preferences.value = { ...result.data.notificationPreferences.preferences };
     loaded.value = !result.error;
@@ -32,5 +32,5 @@ export function useNotificationPreferences() {
     return null;
   }
 
-  return { preferences, loaded, saving, load, choose };
+  return { preferences, loaded, saving, refresh, choose };
 }

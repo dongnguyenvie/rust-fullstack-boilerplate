@@ -11,7 +11,7 @@ export function useAdminAppConfig() {
   const saving = ref(false);
   const failure = ref<ApiFailure | null>(null);
 
-  async function load() {
+  async function refresh() {
     const result = await adminRequest(AdminAppConfigDocument, {});
     loading.value = false;
     failure.value = result.failure;
@@ -27,5 +27,5 @@ export function useAdminAppConfig() {
     return result.failure;
   }
 
-  return { config, loading, saving, failure, load, save };
+  return { config, loading, saving, failure, refresh, save };
 }

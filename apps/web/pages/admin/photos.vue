@@ -19,7 +19,7 @@ const { t } = useI18n();
 const store = useAdminSessionStore();
 const errorMessage = useAdminErrorMessage();
 const age = useQueueAge();
-const { rows, loading, busy, failure, pages, reload, goTo, review } = usePhotoQueue();
+const { rows, loading, busy, failure, pages, refresh, goTo, review } = usePhotoQueue();
 
 useHead({ title: () => t('admin.queues.photo.title') });
 
@@ -66,7 +66,7 @@ async function decide(row: PhotoQueueRow, decision: ModerationDecision, reason?:
   if (selected.value.has(row.id)) toggle(row.id);
   if (index >= 0 && index < focused.value) focused.value -= 1;
   focused.value = Math.min(focused.value, Math.max(rows.value.length - 1, 0));
-  if (rows.value.length === 0 && !bulkBusy.value) void reload();
+  if (rows.value.length === 0 && !bulkBusy.value) void refresh();
   return true;
 }
 
@@ -96,7 +96,7 @@ async function approveSelected() {
   pushAlert(t('admin.queues.photo.bulkDone', { approved, total: targets.length }), {
     status: approved === targets.length ? 'success' : 'error',
   });
-  if (rows.value.length === 0) void reload();
+  if (rows.value.length === 0) void refresh();
 }
 
 function onKey(event: KeyboardEvent) {
@@ -139,7 +139,7 @@ watch(rows, () => {
 });
 
 onMounted(() => {
-  void reload();
+  void refresh();
   window.addEventListener('keydown', onKey);
 });
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey));

@@ -4,12 +4,12 @@ import { operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors
 
 /** DIS-107: my running Boost, or the summary of the last one until dismissed. */
 export function useBoost() {
-  const query = useQuery({ query: MyBoostDocument, cachePolicy: 'network-only' });
+  const query = useQuery({ query: MyBoostDocument });
   const dismissMutation = useMutation(DismissBoostSummaryDocument);
   const boost = computed(() => dismissMutation.data.value?.dismissBoostSummary.boost ?? query.data.value?.myBoost.boost ?? null);
 
-  async function reload() {
-    await query.execute({ cachePolicy: 'network-only' });
+  async function refresh() {
+    await query.execute();
   }
 
   async function dismiss(): Promise<ApiFailure | null> {
@@ -19,5 +19,5 @@ export function useBoost() {
     return error ? operationFailure(error) : null;
   }
 
-  return { boost, reload, dismiss, dismissing: dismissMutation.isFetching };
+  return { boost, refresh, dismiss, dismissing: dismissMutation.isFetching };
 }

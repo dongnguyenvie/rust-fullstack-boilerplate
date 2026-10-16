@@ -52,8 +52,8 @@ export function useMyPhotos() {
   const hasMinimum = computed(() => usableCount.value >= PHOTO_LIMITS.min);
   const busy = computed(() => activeUploads.value > 0);
 
-  async function load(): Promise<ApiFailure | null> {
-    const { data, error } = await list.execute({ cachePolicy: 'network-only' });
+  async function refresh(): Promise<ApiFailure | null> {
+    const { data, error } = await list.execute();
     if (error || !data) {
       failure.value = operationFailure(error);
       return failure.value;
@@ -134,7 +134,7 @@ export function useMyPhotos() {
       return failure.value;
     }
     // Positions are compacted server-side (PRO-23); reload rather than guess.
-    return load();
+    return refresh();
   }
 
   /** Moves a photo and sends the full new order (PRO-22). */
@@ -169,7 +169,7 @@ export function useMyPhotos() {
     hasMinimum,
     busy,
     loading: list.isFetching,
-    load,
+    refresh,
     addFiles,
     dismissUpload,
     deletePhoto,

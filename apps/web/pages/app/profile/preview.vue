@@ -24,7 +24,7 @@ const fullPhoto = ref(0);
 
 async function load() {
   failure.value = null;
-  const [cardFailure, photosFailure] = await Promise.all([myCard.load(), photos.load()]);
+  const [cardFailure, photosFailure] = await Promise.all([myCard.refresh(), photos.refresh()]);
   failure.value = cardFailure ?? photosFailure;
 }
 onMounted(load);

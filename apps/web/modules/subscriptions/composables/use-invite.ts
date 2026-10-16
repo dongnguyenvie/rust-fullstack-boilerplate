@@ -11,8 +11,8 @@ export function useInvite() {
   const query = useQuery({ query: MyInviteDocument, fetchOnMount: false });
   const apply = useMutation(ApplyInviteCodeDocument);
 
-  async function load() {
-    const { data, error } = await query.execute({ cachePolicy: 'network-only' });
+  async function refresh() {
+    const { data, error } = await query.execute();
     if (error || !data) {
       loadFailure.value = invite.value ? null : operationFailure(error);
       return;
@@ -32,6 +32,6 @@ export function useInvite() {
     return null;
   }
 
-  onMounted(load);
-  return { invite, loadFailure, failure, load, applyCode };
+  onMounted(refresh);
+  return { invite, loadFailure, failure, refresh, applyCode };
 }

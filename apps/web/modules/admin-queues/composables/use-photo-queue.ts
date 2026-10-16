@@ -29,7 +29,7 @@ export function usePhotoQueue() {
     pages.received(result.data.adminPhotoQueue.pageInfo);
   }
 
-  function reload() {
+  function refresh() {
     pages.reset();
     return load();
   }
@@ -48,5 +48,5 @@ export function usePhotoQueue() {
     return result.failure;
   }
 
-  return { rows, loading, busy, failure, pages, reload, goTo, review };
+  return { rows, loading, busy, failure, pages, refresh, goTo, review };
 }
