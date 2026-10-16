@@ -3,7 +3,7 @@ import { useClient, type Client } from 'urql';
 import { SignOutDocument } from '@/graphql';
 import { sessionStore, type SessionPayload } from './session-store';
 import { useSessionState } from './use-session-state';
-import { reportError } from '@/lib/observability';
+import { reportError } from '@/lib/observability/report-error';
 
 type SignOutHook = (client: Client) => Promise<void>;
 const signOutHooks = new Set<SignOutHook>();

@@ -110,6 +110,7 @@ Phase: 🔵 Post-MVP (NOL-64).
 |---|---|
 | ACC-40 | Refresh call: `refreshSession(input: { refreshToken })` returns `{ accessToken, refreshToken }` (the new pair, ACC-31). The device is read from the `x-device-id` header. Any refusal (`SESSION_REVOKED`, expired or unknown token) is a GraphQL error; the client then deletes its stored tokens and shows the signed-out state. A network failure keeps the session. |
 | ACC-41 | Client storage: the refresh token and the device id live in the OS secure store (Keychain / Keystore); the access token is kept in memory only. The client refreshes when the access token expires within 30 s or a call returns `UNAUTHENTICATED`, with one refresh in flight at a time (ACC-32), then retries the call once. |
+| ACC-179 | Sign-in switches the session atomically: the tokens are stored, then the signed-in state is set, and the mobile GraphQL client is replaced in the same render as that state change, so the first screen after sign-in (onboarding) queries with the new token and never on the signed-out client. The auth header is read from the store at request time. "Try again" on a load error refetches with `network-only`. |
 
 ## Recovery and change email
 
