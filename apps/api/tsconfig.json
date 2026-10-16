@@ -9,7 +9,8 @@
       "@queue/*": ["./src/modules/@queue/*"],
       "@shared/*": ["./src/modules/@shared/*"],
       "@modules/*": ["./src/modules/*"],
-      "@generated-dto/*": ["./src/@generated-dto/*"]
+      "@generated-dto/*": ["./src/@generated-dto/*"],
+      "@test/*": ["./test/*"]
     }
   }
 }

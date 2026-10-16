@@ -9,6 +9,7 @@
     "eslint.config.mjs",
     "jest.config.mjs",
     "jest.config.ts",
+    "jest.e2e.config.ts",
     "prisma",
     "prisma.config.ts",
     // One-off ops scripts, same reason `prisma` is excluded: compiling them

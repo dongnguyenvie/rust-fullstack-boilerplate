@@ -57,12 +57,15 @@ Full rules: `apps/specs/specs/heart-flint/engineering.md` (ENG-58..66).
 
 ## Speed rules (MVP phase)
 
-- No tests, no `build`. The only gate is typecheck of the apps you touched:
+- No `build`; tests only in test tickets (below). The only gate is typecheck of the apps you touched:
   - api: `pnpm --filter api typecheck`
   - web: `pnpm --filter web check-types`
   - mobile: `pnpm --filter mobile typecheck`
   - email: `pnpm --filter @repo/email check-types`
   - all four at once: `pnpm typecheck:all` (builds `@repo/core` first).
+- Tests (API only, ENG-440..446): feature work still gates on `typecheck:all`. A test ticket gates on
+  `pnpm --filter api test` (`pnpm verify` = typecheck:all + tests). Specs sit next to the file as
+  `<name>.spec.ts`, use the toolkit in `apps/api/test/` (`@test/index`), and touch no network or real DB.
 - One `@types/react` / `@types/react-dom` version for the whole workspace, pinned in
   root `package.json` `pnpm.overrides`. Bump it there, never per package.
 - Schema changes are migrations (ENG-400): edit `prisma/schema/*.prisma`, run
