@@ -39,6 +39,17 @@ REST: `http://localhost:7001/api` Â· Swagger: `http://localhost:7001/api-docs` Â
 
 ---
 
+## End-to-end tests
+
+`pnpm --filter api test:e2e` boots the real `AppModule` against a throwaway Postgres and Redis (Docker required).
+Global setup starts `test/e2e/compose.yml`, runs `prisma migrate deploy` and the seed; teardown removes the containers.
+
+- Ports: Postgres 55432, Redis 56379 (override with `E2E_PG_PORT` / `E2E_REDIS_PORT`).
+- `E2E_KEEP=1` leaves the containers running after the run.
+- Mail (in-memory sink), S3 (fake) and Rekognition / app stores (stubs) are faked; queues, workers and pub/sub are real.
+- Flows: member sign-in and refresh, onboarding, match and chat subscription, report and block, admin TOTP and moderation.
+- Not part of `pnpm --filter api test` or `pnpm verify`. Rules: engineering.md ENG-450..457.
+
 ## Admin Accounts
 
 Staff of the admin console are `admin_accounts` rows (ACC-80..85), never members. Create the first one

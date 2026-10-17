@@ -266,6 +266,14 @@ Conventions for `apps/api/prisma/schema/*.prisma` (NOL-115). They are applied be
 | ENG-444 | **Wiring**. `createTestingModule(providers, overrides)` builds a Nest module from the class under test and `{ token, useValue }` overrides; a guard or pure function is constructed directly. A resolver spec asserts the payload shape and the arguments passed to the service, not the service logic. |
 | ENG-445 | **Time**. A spec that reads the clock freezes it with `useFixedClock()` and restores it in `afterEach(useRealClock)`; no `setTimeout` waits. |
 | ENG-446 | **Names**. `describe` is the class or function; each `it` states a behaviour and cites the spec rule it checks when there is one (`(DIS-40)`). |
+| ENG-450 | **E2E scope**. `pnpm --filter api test:e2e` boots the real `AppModule` on a throwaway Postgres 16 and Redis 7 from `apps/api/test/e2e/compose.yml` (compose project `heart-flint-e2e`, tmpfs, ports 55432 / 56379, override with `E2E_PG_PORT` / `E2E_REDIS_PORT`). It needs Docker, is not part of `pnpm verify`, and a unit spec never depends on it. |
+| ENG-451 | **E2E lifecycle**. Jest global setup recreates the containers, runs `prisma migrate deploy` and the seed; global teardown removes them (`E2E_KEEP=1` keeps them). Specs run in one worker and never reset the DB: each spec creates its own members with unique emails. |
+| ENG-452 | **E2E fakes**. Mail goes to an in-memory sink (the OTP is read from it), S3 is an in-memory fake, Rekognition and the app stores run as stubs. Everything else (queues, workers, pub/sub, guards, throttling) is real. |
+| ENG-453 | **E2E transport**. Requests go over GraphQL HTTP and subscriptions over graphql-ws against a listening server, exactly as the clients do; a spec never calls a service directly. |
+| ENG-454 | **E2E member flows**. Email-OTP sign-in with consent versions, refresh rotation (the old token is rejected and its reuse revokes the session) and sign-out; onboarding NAME to DONE until the account is ACTIVE. |
+| ENG-455 | **E2E matching**. A mutual like creates exactly one match and the other member receives `messageAdded` filtered on `conversationId`. |
+| ENG-456 | **E2E safety**. Report plus block removes the member from the deck and the conversation answers NOT_FOUND to both sides. |
+| ENG-457 | **E2E admin**. The seeded admin enrols TOTP at first sign-in, verifies it on the next, and decides a report with `adminResolveReport`. |
 
 ## Spec lint
 
