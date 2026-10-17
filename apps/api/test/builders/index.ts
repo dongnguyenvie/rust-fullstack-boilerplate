@@ -3,9 +3,12 @@ import type {
   AdminAccount,
   Conversation,
   Entitlement,
+  File,
   Match,
   Message,
   Photo,
+  PhotoReview,
+  Profile,
   User,
 } from '@core/prisma';
 import { TEST_NOW } from '../mocks/clock';
@@ -178,4 +181,88 @@ export function buildSubscription(o: Overrides<Entitlement> = {}): Entitlement {
     updatedAt: TEST_NOW,
     ...o,
   } as Entitlement;
+}
+
+/** Profile row with every optional field empty and the default flags (PRO-30..38, DIS-82..90). */
+export function buildProfile(o: Overrides<Profile> = {}): Profile {
+  return {
+    userId: uuid(),
+    bio: null,
+    jobTitle: null,
+    company: null,
+    school: null,
+    heightCm: null,
+    lookingFor: null,
+    interests: [],
+    smoking: null,
+    drinking: null,
+    workout: null,
+    pets: null,
+    diet: null,
+    zodiac: null,
+    religion: null,
+    showGender: true,
+    showRecentlyActive: true,
+    hideAge: false,
+    hideDistance: false,
+    incognito: false,
+    pausedAt: null,
+    verifiedAt: null,
+    verifiedPhotoIds: [],
+    createdAt: TEST_NOW,
+    updatedAt: TEST_NOW,
+    ...o,
+  } as Profile;
+}
+
+/** A `PENDING` profile photo upload owned by `ownerUserId`. */
+export function buildFile(o: Overrides<File> = {}): File {
+  const ownerUserId = o.ownerUserId ?? uuid();
+  return {
+    id: uuid(),
+    ownerUserId,
+    storageKey: `files/${ownerUserId}/profile_photo/${uuid()}.jpg`,
+    bucket: 'test',
+    originalName: 'photo.jpg',
+    contentType: 'image/jpeg',
+    size: 100_000,
+    folder: null,
+    featureType: 'PROFILE_PHOTO',
+    isPublic: false,
+    status: 'PENDING',
+    etag: null,
+    createdAt: TEST_NOW,
+    updatedAt: TEST_NOW,
+    ...o,
+  } as File;
+}
+
+/** A profile photo screening still in `SCREENING` (MOD-3). */
+export function buildPhotoReview(o: Overrides<PhotoReview> = {}): PhotoReview {
+  return {
+    id: uuid(),
+    kind: 'PROFILE',
+    photoId: uuid(),
+    videoId: null,
+    messageId: null,
+    userId: uuid(),
+    storageKey: 'files/u/profile_photo/a.jpg',
+    bucket: 'test',
+    status: 'SCREENING',
+    priority: 'NORMAL',
+    provider: 'rekognition',
+    labels: null,
+    topConfidence: null,
+    reason: null,
+    reviewedById: null,
+    reviewedAt: null,
+    phash: null,
+    faceCount: null,
+    heldKey: null,
+    heldBucket: null,
+    purgedAt: null,
+    createdAt: TEST_NOW,
+    updatedAt: TEST_NOW,
+    ...o,
+  } as PhotoReview;
 }
