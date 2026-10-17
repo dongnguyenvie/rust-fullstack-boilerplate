@@ -9,6 +9,7 @@ import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.event
 import { BalanceService } from './consumables/balance.service';
 import { ConsumablesService } from './consumables/consumables.service';
 import { SubscriptionEntitlementService } from './entitlements';
+import { GooglePlayService } from './google-play/google-play.service';
 import { AppStoreService, type StoreSubscriptionState } from './services/app-store.service';
 import { MySubscription, SubscriptionProduct } from './dtos/subscription.dto';
 import { EXPIRY_SWEEP_LOCK, MANAGEMENT_URLS } from './subscriptions.constants';
@@ -64,6 +65,7 @@ export class SubscriptionsService {
     private readonly entitlements: SubscriptionEntitlementService,
     private readonly consumables: ConsumablesService,
     private readonly balances: BalanceService,
+    private readonly play: GooglePlayService,
   ) {}
 
   /** The paywall catalog. Prices come from the store, not from here (SUB-5). */
@@ -281,6 +283,13 @@ export class SubscriptionsService {
     const transaction = await this.prisma.storeTransaction.findUnique({ where: { id: transactionId } });
     if (!transaction) return;
     try {
+      if (transaction.store === SubscriptionStore.PLAY_STORE) {
+        // SUB-15: a Play row is re-read from Play; a pending purchase is left as it is.
+        const state = await this.play.fetchState(transaction.originalTransactionId);
+        if (state.pending) return;
+        await this.apply(userId, SubscriptionStore.PLAY_STORE, state);
+        return;
+      }
       const state = await this.appStore.currentState({
         originalTransactionId: transaction.originalTransactionId,
         environment: transaction.environment === 'SANDBOX' ? 'Sandbox' : 'Production',
