@@ -93,7 +93,7 @@ export class SwipesService {
 
     if (match) await this.matcher.afterCommit?.(match);
     this.emit(swipe, match?.matchId ?? null);
-    return { swipe: toSwipeOutput(swipe), match, limits: await this.limitsFor(swiper) };
+    return { swipe: toSwipeOutput(swipe), match, limits: await this.limitsFor(swiper, action === SwipeAction.PASS) };
   }
 
   async swipeLimits(userId: string): Promise<SwipeLimits> {
@@ -129,7 +129,7 @@ export class SwipesService {
       await this.allowance.refundSend(userId, swipe.targetId);
       this.events.emit(SWIPE_EVENTS.rewound, toEvent(swipe, null));
     }
-    return { swipe: toSwipeOutput(swipe), limits: await this.limitsFor(swiper) };
+    return { swipe: toSwipeOutput(swipe), limits: await this.limitsFor(swiper, true) };
   }
 
   /** The subset of `candidateIds` that `viewerId` has swiped (DIS-3). One query for the whole batch. */
@@ -265,16 +265,23 @@ export class SwipesService {
     return { data: items, pageInfo };
   }
 
-  private async limitsFor(swiper: Swiper): Promise<SwipeLimits> {
+  /**
+   * DIS-36. `bestEffort` is for a response whose write needed no Redis (a pass,
+   * a rewind, DIS-38): Redis down then reads as nothing used instead of failing
+   * a swipe that is already stored. Likes still fail closed when they are sent.
+   */
+  private async limitsFor(swiper: Swiper, bestEffort = false): Promise<SwipeLimits> {
     const now = new Date();
+    const read = <T>(call: Promise<T>, fallback: T): Promise<T> =>
+      bestEffort ? call.catch((error: unknown) => (isUnavailable(error) ? fallback : Promise.reject(error))) : call;
     const [likeLimit, superLimit, rewindPlan] = await Promise.all([
       this.entitlements.quota(swiper.id, QuotaKind.LIKES),
       this.entitlements.quota(swiper.id, QuotaKind.SUPER_LIKES),
       this.entitlements.has(swiper.id, PaidFeature.REWIND),
     ]);
     const [likes, superUsed, superBalance, rewindable] = await Promise.all([
-      likeLimit === null ? null : this.allowance.likeWindow(swiper.id, now),
-      this.allowance.superLikesUsed(swiper.id, swiper.timeZone, now),
+      likeLimit === null ? null : read(this.allowance.likeWindow(swiper.id, now), { used: 0, oldestExpiresAt: null }),
+      read(this.allowance.superLikesUsed(swiper.id, swiper.timeZone, now), 0),
       this.balances.balance(swiper.id, ConsumableKind.SUPER_LIKES),
       rewindPlan ? this.rewindable(this.prisma, swiper.id) : null,
     ]);
@@ -386,6 +393,10 @@ function decodeSentCursor(raw?: string | null): { at: Date; id: string } | null 
   const value = tryDecodeCursor<{ t: string; id: string }>(raw);
   const at = value?.t ? new Date(value.t) : null;
   return at && !Number.isNaN(at.getTime()) && typeof value?.id === 'string' ? { at, id: value.id } : null;
+}
+
+function isUnavailable(error: unknown): boolean {
+  return error instanceof SwipeError && error.code === SwipeErrorCode.TEMPORARILY_UNAVAILABLE;
 }
 
 /** `retryAfterSeconds` of a `RATE_LIMITED` refusal: whole seconds until `resetsAt`, at least 1. */
