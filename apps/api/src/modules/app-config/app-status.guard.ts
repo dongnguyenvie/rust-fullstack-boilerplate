@@ -7,8 +7,8 @@ import { APP_STATUS_EXEMPT_OPERATIONS } from './app-config.constants';
 import { AppConfigError } from './app-config.errors';
 import { AppConfigService } from './app-config.service';
 
-/** Legacy staff sign-in (admin console): staff are exempt from maintenance. */
-const STAFF_RESOLVERS = new Set(['AuthResolver']);
+/** Admin console sign-in, TOTP, refresh and session (APP-25): staff are exempt from maintenance. */
+const STAFF_RESOLVERS = new Set(['AdminAuthResolver']);
 
 function header(headers: Record<string, string | string[] | undefined> | undefined, ...names: string[]): string | null {
   for (const name of names) {

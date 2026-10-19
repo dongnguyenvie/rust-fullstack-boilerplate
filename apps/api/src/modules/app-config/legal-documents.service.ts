@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { AppConfigErrorCode, LegalDocumentType, Locale } from '@repo/core';
 import { CacheService } from '@core/cache/cache.service';
 import { PrismaService } from '@core/prisma/prisma.service';
+import { isUniqueViolation } from '@shared/utils/unique-violation.util';
 import { AdminAuditService } from '@modules/admin/services/admin-audit.service';
 import { AdminAuditAction, AdminAuditEntity } from '@modules/admin/admin-audit-vocabulary';
 import { DEFAULT_LEGAL_LOCALE, UNPUBLISHED_LEGAL_VERSION } from './app-config.constants';
@@ -64,6 +65,7 @@ export class LegalDocumentsService {
     });
     if (exists) throw new AppConfigError(AppConfigErrorCode.VERSION_EXISTS);
 
+    // The check above answers the common case; the unique key answers a concurrent publish of the same version.
     const row = await this.prisma.$transaction(async (tx) => {
       const created = await tx.legalDocument.create({
         data: { type: input.type, locale: input.locale, version: input.version, content: input.content, publishedById: actorId },
@@ -81,6 +83,9 @@ export class LegalDocumentsService {
         tx,
       );
       return created;
+    }).catch((error: unknown) => {
+      if (isUniqueViolation(error)) throw new AppConfigError(AppConfigErrorCode.VERSION_EXISTS);
+      throw error;
     });
     await this.cache.invalidateByTags('legal');
     return toOutput(row);
