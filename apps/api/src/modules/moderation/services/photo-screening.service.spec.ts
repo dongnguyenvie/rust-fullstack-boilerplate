@@ -5,6 +5,7 @@ import {
   PhotoModerationStatus,
   PhotoReviewKind,
   PhotoReviewStatus,
+  QueueItemType,
   ReportReason,
   UserFlagType,
 } from '@repo/core';
@@ -15,6 +16,7 @@ import { PHOTO_EVENTS, VIDEO_EVENTS } from '@modules/photos/photos.events';
 import { SAFETY_EVENTS } from '@modules/safety/safety.events';
 import { MODERATION_EVENTS } from '../moderation.events';
 import { SCREENING_REASONS } from '../moderation.constants';
+import { decodeOffset, encodeOffset } from '../moderation.cursor';
 import type { PhotoScreeningProvider } from '../providers/photo-screening.provider';
 import type { VideoScreeningProvider } from '../providers/video-screening.provider';
 import { PhotoScreeningService } from './photo-screening.service';
@@ -417,6 +419,82 @@ describe('PhotoScreeningService', () => {
       await expect(service.run(review.id, false)).rejects.toThrow('timed out');
       await service.run(review.id, true);
       expect(decided()).toMatchObject({ status: PhotoReviewStatus.NEEDS_REVIEW, reason: SCREENING_REASONS.failed });
+    });
+  });
+
+  describe('photoQueue (MOD-12, MOD-13)', () => {
+    const queued = (o: Partial<PhotoReview> = {}) => buildPhotoReview({ status: PhotoReviewStatus.NEEDS_REVIEW, ...o });
+
+    it('MOD-13: lists NEEDS_REVIEW only, urgent first then oldest first, with a stable tie-break', async () => {
+      await service.photoQueue();
+      expect(prisma.photoReview.findMany).toHaveBeenCalledWith({
+        where: { status: PhotoReviewStatus.NEEDS_REVIEW },
+        orderBy: [{ priority: 'desc' }, { createdAt: 'asc' }, { id: 'asc' }],
+        skip: 0,
+        take: 21,
+      });
+    });
+
+    it('MOD-13: an empty queue is an empty page', async () => {
+      await expect(service.photoQueue()).resolves.toEqual({
+        data: [],
+        pageInfo: { hasNextPage: false, hasPreviousPage: false, startCursor: null, endCursor: null },
+      });
+      expect(prisma.photoReview.groupBy).not.toHaveBeenCalled();
+    });
+
+    it('MOD-13: pages by offset cursor; page size is clamped to 1..100', async () => {
+      prisma.photoReview.findMany.mockResolvedValue([queued(), queued(), queued()]);
+      prisma.photoReview.groupBy.mockResolvedValue([] as never);
+      const page = await service.photoQueue(2, encodeOffset(4));
+      expect(prisma.photoReview.findMany.mock.calls[0]![0]).toMatchObject({ skip: 4, take: 3 });
+      expect(page.data).toHaveLength(2);
+      expect(page.pageInfo).toEqual({
+        hasNextPage: true,
+        hasPreviousPage: true,
+        startCursor: encodeOffset(4),
+        endCursor: encodeOffset(6),
+      });
+      expect(decodeOffset(page.pageInfo.endCursor)).toBe(6);
+
+      await service.photoQueue(0, 'garbage');
+      expect(prisma.photoReview.findMany.mock.calls[1]![0]).toMatchObject({ skip: 0, take: 2 });
+      await service.photoQueue(1000);
+      expect(prisma.photoReview.findMany.mock.calls[2]![0]).toMatchObject({ take: 101 });
+    });
+
+    it("MOD-13: each item carries the owner's rejection count, a short-lived image URL (held copy first) and labels", async () => {
+      const a = queued({ userId: 'owner-a', priority: ModerationPriority.URGENT, labels: [label('Suggestive', 70)] as never });
+      const b = queued({ userId: 'owner-b', heldKey: 'held/b.jpg', heldBucket: 'held-bucket' });
+      prisma.photoReview.findMany.mockResolvedValue([a, b]);
+      prisma.photoReview.groupBy.mockResolvedValue([{ userId: 'owner-a', _count: { _all: 3 } }] as never);
+
+      const { data } = await service.photoQueue();
+
+      expect(prisma.photoReview.groupBy).toHaveBeenCalledWith({
+        by: ['userId'],
+        where: { userId: { in: ['owner-a', 'owner-b'] }, status: PhotoReviewStatus.REJECTED },
+        _count: { _all: true },
+      });
+      expect(data.map((d) => [d.id, d.ownerRejections, d.priority])).toEqual([
+        [a.id, 3, ModerationPriority.URGENT],
+        [b.id, 0, ModerationPriority.NORMAL],
+      ]);
+      expect(data[0]).toMatchObject({ labels: [label('Suggestive', 70)], imageUrl: 'https://s3.test/get', claim: null });
+      expect(data[1]!.labels).toEqual([]);
+      expect(s3.createPresignedDownloadUrl).toHaveBeenCalledWith({ key: a.storageKey, bucket: a.bucket, expiresIn: 600 });
+      expect(s3.createPresignedDownloadUrl).toHaveBeenCalledWith({ key: 'held/b.jpg', bucket: 'held-bucket', expiresIn: 600 });
+    });
+
+    it('MOD-12: an item claimed by another moderator shows the claim', async () => {
+      const row = queued();
+      const claim = { adminId: 'mod-2', name: 'Mod Two', expiresAt: TEST_NOW };
+      prisma.photoReview.findMany.mockResolvedValue([row]);
+      prisma.photoReview.groupBy.mockResolvedValue([] as never);
+      claims.claimsFor.mockResolvedValue(new Map([[row.id, claim]]));
+      const { data } = await service.photoQueue();
+      expect(claims.claimsFor).toHaveBeenCalledWith(QueueItemType.PHOTO, [row.id]);
+      expect(data[0]!.claim).toEqual(claim);
     });
   });
 

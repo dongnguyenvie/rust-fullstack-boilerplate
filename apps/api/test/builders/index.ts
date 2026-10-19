@@ -1,6 +1,7 @@
 import { randomUUID } from 'crypto';
 import type {
   AdminAccount,
+  ConnectedAccount,
   Conversation,
   Entitlement,
   File,
@@ -265,4 +266,25 @@ export function buildPhotoReview(o: Overrides<PhotoReview> = {}): PhotoReview {
     updatedAt: TEST_NOW,
     ...o,
   } as PhotoReview;
+}
+
+/** Spotify connection (PRO-160); tokens are placeholders, encrypt them in the spec when the code decrypts. */
+export function buildConnectedAccount(o: Overrides<ConnectedAccount> = {}): ConnectedAccount {
+  return {
+    id: uuid(),
+    userId: uuid(),
+    provider: 'SPOTIFY',
+    externalId: 'spotify-user',
+    displayName: 'Listener',
+    accessToken: 'enc-access',
+    refreshToken: 'enc-refresh',
+    tokenExpiresAt: new Date(TEST_NOW.getTime() + 3600_000),
+    scopes: ['user-top-read'],
+    topArtists: [],
+    anthem: null,
+    refreshedAt: TEST_NOW,
+    createdAt: TEST_NOW,
+    updatedAt: TEST_NOW,
+    ...o,
+  } as ConnectedAccount;
 }
