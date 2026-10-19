@@ -22,7 +22,6 @@ describe('SessionService', () => {
     useFixedClock();
     prisma = createPrismaMock();
     redis = createRedisServiceFake();
-    await redis.getClient().flushall();
     jwt = { sign: jest.fn().mockReturnValue('access.jwt') };
     build();
   });

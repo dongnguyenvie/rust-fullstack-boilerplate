@@ -34,7 +34,6 @@ describe('SubscriptionsReconcileService (SUB-14)', () => {
     prisma = createPrismaMock();
     prisma.storeTransaction.findMany.mockResolvedValue([]);
     redis = createRedisServiceFake();
-    await redis.getClient().flushall();
     appStore = { currentState: jest.fn().mockResolvedValue({ productId: 'hf_gold_1m' }) };
     googlePlay = { refresh: jest.fn() };
     subscriptions = { apply: jest.fn() };

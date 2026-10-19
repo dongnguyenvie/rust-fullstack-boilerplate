@@ -98,7 +98,6 @@ describe('SubscriptionsService', () => {
     prisma = createPrismaMock();
     redis = createRedisServiceFake();
     // ioredis-mock instances share one keyspace; start each test empty.
-    await redis.getClient().flushall();
     events = createEventsSpy();
     appStore = { verifyTransaction: jest.fn(), verifyNotification: jest.fn(), currentState: jest.fn() };
     play = { fetchState: jest.fn() };

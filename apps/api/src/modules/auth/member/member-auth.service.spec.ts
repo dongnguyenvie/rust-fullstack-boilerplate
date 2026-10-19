@@ -39,7 +39,6 @@ describe('MemberAuthService', () => {
     useFixedClock();
     prisma = createPrismaMock();
     redis = createRedisServiceFake();
-    await redis.getClient().flushall();
     events = createEventsSpy();
     banList.isBanned.mockResolvedValue(false);
     appeals.forBanList.mockResolvedValue({});

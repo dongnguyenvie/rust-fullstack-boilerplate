@@ -61,7 +61,6 @@ describe('PushDeliveryService', () => {
     queue = createQueueFake();
     redis = createRedisServiceFake();
     // ioredis-mock instances share one store per host:port.
-    await redis.getClient().flushall();
     chats = { isViewing: jest.fn().mockResolvedValue(false), unreadSummary: jest.fn().mockResolvedValue({ messages: 4 }) };
     blocks = { blockedAmong: jest.fn().mockResolvedValue(new Set()) };
     const module = await createTestingModule(

@@ -45,9 +45,3 @@ export function e2eEnv(): Record<string, string> {
 
 // Always assigned: a DATABASE_URL or REDIS_HOST exported in the developer's shell must never reach e2e.
 Object.assign(process.env, e2eEnv());
-
-// eventemitter2 warns when an event has more than 10 listeners (the full app does) by handing an Error
-// made inside jest's vm context to `process.emitWarning`, which Node rejects as foreign. Pass its text instead.
-const emitWarning = process.emitWarning.bind(process);
-process.emitWarning = ((warning: string | Error, ...rest: unknown[]) =>
-  (emitWarning as (...args: unknown[]) => void)(typeof warning === 'string' ? warning : `${warning.name}: ${warning.message}`, ...rest)) as typeof process.emitWarning;

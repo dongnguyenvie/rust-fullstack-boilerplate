@@ -1,9 +1,12 @@
 import RedisMock from 'ioredis-mock';
 import type { RedisService } from '@core/redis/redis.service';
 
+let fakeSeq = 0;
+
 /** In-memory ioredis (get/set/incr/expire/ttl/eval with Lua, ...). Every call returns a fresh, empty store. */
 export function createRedisClientFake() {
-  const client = new RedisMock();
+  // ioredis-mock shares one keyspace per host:port (and per `data` option); a unique host gives every fake its own store.
+  const client = new RedisMock({ host: `fake-${++fakeSeq}` });
   return client;
 }
 

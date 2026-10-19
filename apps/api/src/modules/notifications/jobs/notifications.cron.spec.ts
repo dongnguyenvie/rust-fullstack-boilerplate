@@ -13,7 +13,6 @@ describe('NotificationsCron', () => {
 
   beforeEach(async () => {
     redis = createRedisServiceFake();
-    await redis.getClient().flushall();
     notifications = { purgeStaleTokens: jest.fn().mockResolvedValue(2) };
     const module = await createTestingModule(
       [NotificationsCron],

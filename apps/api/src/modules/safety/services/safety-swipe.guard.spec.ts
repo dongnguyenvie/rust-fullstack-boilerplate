@@ -36,7 +36,6 @@ describe('SafetySwipeGuard', () => {
     );
     guard = module.get(SafetySwipeGuard);
     prisma.userFlag.findFirst.mockResolvedValue(null);
-    await redis.getClient().flushall();
   });
 
   afterEach(useRealClock);

@@ -32,7 +32,6 @@ describe('OtpService', () => {
       sent.push({ email, code });
     });
     redis = createRedisServiceFake();
-    await redis.getClient().flushall(); // ioredis-mock instances share one keyspace
     service = new OtpService(redis, new RateLimiterService(redis), createConfigFake({ 'secrets.otp': 'test-secret' }), emailSvc as never);
   });
 

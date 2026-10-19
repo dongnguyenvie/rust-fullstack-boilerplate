@@ -16,7 +16,6 @@ describe('CodeAttemptsService', () => {
   beforeEach(async () => {
     redis = createRedisServiceFake();
     // ioredis-mock instances share one in-memory store; start each test empty.
-    await redis.getClient().flushall();
     const module = await createTestingModule([CodeAttemptsService, RateLimiterService], [{ token: RedisService, useValue: redis }]);
     service = module.get(CodeAttemptsService);
   });

@@ -15,7 +15,6 @@ describe('ConsentService', () => {
   beforeEach(async () => {
     prisma = createPrismaMock();
     redis = createRedisServiceFake();
-    await redis.getClient().flushall();
     legal.consentVersions.mockResolvedValue(current);
     service = new ConsentService(prisma, redis, legal as unknown as LegalDocumentsService);
   });

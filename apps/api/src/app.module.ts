@@ -27,7 +27,9 @@ import { AppController } from './app.controller';
 @Module({
   imports: [
     CoreModule,
-    EventEmitterModule.forRoot(),
+    // Not a leak: every module that owns user data subscribes to USER_EVENTS.purged (erasure fan-out, 15 handlers),
+    // above eventemitter2's default of 10. Keep the limit finite so a real per-request leak still warns.
+    EventEmitterModule.forRoot({ maxListeners: 30 }),
     ObservabilityModule,
     AuthModule,
     QueueModule,

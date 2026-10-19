@@ -38,7 +38,6 @@ describe('NotificationsService', () => {
     queue = createQueueFake();
     redis = createRedisServiceFake();
     // ioredis-mock instances share one store per host:port.
-    await redis.getClient().flushall();
     limiter = { consume: jest.fn().mockResolvedValue(true) };
     const module = await createTestingModule(
       [NotificationsService],

@@ -32,7 +32,6 @@ describe('SubscriptionEntitlementService (SUB-2, SUB-4, SUB-15, SUB-37)', () => 
     prisma = createPrismaMock();
     prisma.entitlement.findMany.mockResolvedValue([]);
     const redis = createRedisServiceFake();
-    await redis.getClient().flushall();
     const module = await createTestingModule(
       [SubscriptionEntitlementService, CacheService],
       [
