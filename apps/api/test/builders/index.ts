@@ -1,8 +1,10 @@
 import { randomUUID } from 'crypto';
 import type {
   AdminAccount,
+  CallSession,
   ConnectedAccount,
   Conversation,
+  ConversationMember,
   Entitlement,
   File,
   Match,
@@ -108,6 +110,39 @@ export function buildConversation(o: Overrides<Conversation> = {}): Conversation
     updatedAt: TEST_NOW,
     ...o,
   } as Conversation;
+}
+
+export function buildConversationMember(o: Overrides<ConversationMember> = {}): ConversationMember {
+  return {
+    conversationId: uuid(),
+    userId: uuid(),
+    lastReadMessageId: null,
+    lastReadAt: null,
+    videoCallsEnabled: false,
+    createdAt: TEST_NOW,
+    ...o,
+  } as ConversationMember;
+}
+
+/** Video call (CHA-108), ringing by default. */
+export function buildCallSession(o: Overrides<CallSession> = {}): CallSession {
+  const id = o.id ?? uuid();
+  return {
+    id,
+    conversationId: uuid(),
+    callerId: uuid(),
+    calleeId: uuid(),
+    status: 'RINGING',
+    endReason: null,
+    provider: 'stub',
+    room: `call_${id}`,
+    createdAt: TEST_NOW,
+    answeredAt: null,
+    endedAt: null,
+    lastAliveAt: null,
+    updatedAt: TEST_NOW,
+    ...o,
+  } as CallSession;
 }
 
 /** Text message by default. */
