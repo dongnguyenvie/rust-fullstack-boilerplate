@@ -127,6 +127,7 @@ export class SupportService {
   async close(actorId: string, input: AdminCloseSupportRequestInput, meta: { ip?: string | null; userAgent?: string | null } = {}) {
     const existing = await this.prisma.supportRequest.findUnique({ where: { id: input.id } });
     if (!existing) throw new SupportError(SupportErrorCode.NOT_FOUND);
+    if (existing.status === SupportRequestStatus.CLOSED) throw new SupportError(SupportErrorCode.ALREADY_CLOSED);
 
     const reply = input.replyToMember === true;
     const note = input.note?.trim() || null;

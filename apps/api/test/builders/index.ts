@@ -323,3 +323,4 @@ export function buildConnectedAccount(o: Overrides<ConnectedAccount> = {}): Conn
     ...o,
   } as ConnectedAccount;
 }
+export * from './moderation';
