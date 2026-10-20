@@ -1,3 +1,4 @@
+import { PubSubService } from '@core/graphql/pubsub.service';
 import type { MemberPrincipal } from '@core/auth/principals';
 import { ProfilesService } from '@modules/profiles';
 import type { SwipeMatch } from '@modules/swipes/dtos/swipe.dto';
@@ -23,10 +24,17 @@ describe('MatchesResolver', () => {
   };
   const expiry = { extend: jest.fn(async () => ({ id: 'm1' })) };
 
-  beforeEach(() => {
+  beforeEach(async () => {
     pubsub = createPubSubFake();
-    // Built directly: the module-level MemberGuard would pull in the auth module's guards.
-    resolver = new MatchesResolver(matches as unknown as MatchesService, expiry as unknown as MatchExpiryService, pubsub);
+    const module = await createTestingModule(
+      [MatchesResolver],
+      [
+        { token: MatchesService, useValue: matches },
+        { token: MatchExpiryService, useValue: expiry },
+        { token: PubSubService, useValue: pubsub },
+      ],
+    );
+    resolver = module.get(MatchesResolver);
   });
 
   it('MAT-20..22: matches passes the page input', async () => {

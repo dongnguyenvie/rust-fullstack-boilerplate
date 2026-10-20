@@ -1,9 +1,10 @@
 import { GUARDS_METADATA } from '@nestjs/common/constants';
 import type { MemberPrincipal } from '@core/auth/principals';
 import { MemberAuthGuard } from '@core/guards/member-auth.guard';
+import { createTestingModule } from '@test/index';
 import { SafetyResolver } from './safety.resolver';
-import type { SafetyService } from './safety.service';
-import type { ContactBlocksService } from './services/contact-blocks.service';
+import { SafetyService } from './safety.service';
+import { ContactBlocksService } from './services/contact-blocks.service';
 
 describe('SafetyResolver', () => {
   const safety = { block: jest.fn(), report: jest.fn(), reportableContacts: jest.fn() };
@@ -11,9 +12,15 @@ describe('SafetyResolver', () => {
   const member = { id: 'user-1' } as MemberPrincipal;
   let resolver: SafetyResolver;
 
-  // @MemberGuard() pulls in the auth guards' providers, so the resolver is built directly (ENG-444).
-  beforeEach(() => {
-    resolver = new SafetyResolver(safety as unknown as SafetyService, contacts as unknown as ContactBlocksService);
+  beforeEach(async () => {
+    const module = await createTestingModule(
+      [SafetyResolver],
+      [
+        { token: SafetyService, useValue: safety },
+        { token: ContactBlocksService, useValue: contacts },
+      ],
+    );
+    resolver = module.get(SafetyResolver);
   });
 
   it('SAF-7: blockUser answers `ok` for the signed-in blocker', async () => {

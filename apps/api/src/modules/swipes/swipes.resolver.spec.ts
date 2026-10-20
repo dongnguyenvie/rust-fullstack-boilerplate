@@ -1,7 +1,8 @@
 import { SwipeAction } from '@repo/core';
 import type { MemberPrincipal } from '@core/auth/principals';
 import { SwipesResolver } from './swipes.resolver';
-import type { SwipesService } from './swipes.service';
+import { SwipesService } from './swipes.service';
+import { createTestingModule } from '@test/index';
 
 describe('SwipesResolver', () => {
   const user = { id: 'u1' } as MemberPrincipal;
@@ -13,9 +14,9 @@ describe('SwipesResolver', () => {
   };
   let resolver: SwipesResolver;
 
-  // Constructed directly: a Nest test module would also have to build MemberGuard's ConsentGuard.
-  beforeEach(() => {
-    resolver = new SwipesResolver(swipes as unknown as SwipesService);
+  beforeEach(async () => {
+    const module = await createTestingModule([SwipesResolver], [{ token: SwipesService, useValue: swipes }]);
+    resolver = module.get(SwipesResolver);
   });
 
   it('DIS-25: swipe passes the member, target and action', async () => {
