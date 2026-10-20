@@ -39,9 +39,26 @@ describe('assertNoContactInfo', () => {
     },
   );
 
-  // Bug: normalizeForTextRules glues "word @handle" into "word@handle", so AT_HANDLE (which needs a
-  // non-word char before `@`) misses it: `follow @john_99`, `find me on @john` pass. See report.
-  it.todo('PRO-73: rejects an @handle that follows a word and a space ("follow @john_99", "me @ john_99")');
+  it.each(['follow @john_99', 'find me on @john', 'me @ john_99', 'dm @ jane_doe', 'msg @ john99', 'hello@johnny'])(
+    'PRO-73: rejects an @handle after a word and a space (%p)',
+    (text) => {
+      expect(ruleOf(text)).toBe(TextRule.SOCIAL_HANDLE);
+    },
+  );
+
+  it.each(['dinner @ 7pm', 'coffee @ noon', 'me @ home', 'a lone @ here', 'beers @ the park', 'hi @ab'])(
+    'PRO-73: accepts a lone or spaced @ in prose (%p)',
+    (text) => {
+      expect(ruleOf(text)).toBeNull();
+    },
+  );
+
+  it.each(['write to john @ gmail.com', 'follow john_99@gmail.com', 'jane @gmail.com'])(
+    'PRO-72: an email is flagged once, as EMAIL not SOCIAL_HANDLE (%p)',
+    (text) => {
+      expect(ruleOf(text)).toBe(TextRule.EMAIL);
+    },
+  );
 
   it('PRO-74: refuses with TEXT_CONTACT_INFO (400) carrying field and rule', () => {
     let error: TextContactInfoError | undefined;
