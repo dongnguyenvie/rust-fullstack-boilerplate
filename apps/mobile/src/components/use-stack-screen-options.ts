@@ -6,5 +6,9 @@ import { useThemeColors } from '@/lib/use-theme-colors';
  */
 export function useStackScreenOptions() {
   const colors = useThemeColors();
-  return { headerTintColor: colors.primary, headerBackButtonDisplayMode: 'minimal', headerShadowVisible: false } as const;
+  return {
+    headerTintColor: colors.primary,
+    headerBackButtonDisplayMode: 'minimal',
+    headerShadowVisible: false,
+  } as const;
 }

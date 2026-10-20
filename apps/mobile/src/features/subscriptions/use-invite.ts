@@ -15,7 +15,9 @@ export function useInvite() {
   const { pending, track } = usePending();
 
   const refresh = useCallback(async () => {
-    const { data, error: failure } = await client.query(MyInviteDocument, {}, { requestPolicy: 'network-only' }).toPromise();
+    const { data, error: failure } = await client
+      .query(MyInviteDocument, {}, { requestPolicy: 'network-only' })
+      .toPromise();
     if (data) {
       setInvite(data.myInvite.invite);
       setError(null);
@@ -33,7 +35,9 @@ export function useInvite() {
   const apply = useCallback(
     (code: string): Promise<Result> =>
       track(async () => {
-        const { data, error } = await client.mutation(ApplyInviteCodeDocument, { input: { code } }).toPromise();
+        const { data, error } = await client
+          .mutation(ApplyInviteCodeDocument, { input: { code } })
+          .toPromise();
         if (!data) return fail(readApiError(error));
         setInvite(data.applyInviteCode.invite);
         return ok();

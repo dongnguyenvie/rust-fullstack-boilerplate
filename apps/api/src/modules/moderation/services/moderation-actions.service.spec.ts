@@ -1,7 +1,14 @@
 import { getQueueToken } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { ClearableField, DAY_MS, MemberStatus, ModerationActionType, ModerationErrorCode, UserFlagType } from '@repo/core';
+import {
+  ClearableField,
+  DAY_MS,
+  MemberStatus,
+  ModerationActionType,
+  ModerationErrorCode,
+  UserFlagType,
+} from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { JOB_NAMES, QUEUE_NAMES } from '@queue/core';
 import { SessionService } from '@modules/auth/services/session.service';
@@ -95,27 +102,37 @@ describe('ModerationActionsService', () => {
     });
 
     it('a suspension without days is INVALID_DURATION', async () => {
-      await expect(service.act(actor.id, input({ type: ModerationActionType.SUSPEND }), meta)).rejects.toMatchObject({
+      await expect(
+        service.act(actor.id, input({ type: ModerationActionType.SUSPEND }), meta),
+      ).rejects.toMatchObject({
         code: ModerationErrorCode.INVALID_DURATION,
       });
     });
 
     it('MOD-35: CLEAR_CONTENT without a field is FIELD_REQUIRED', async () => {
-      await expect(service.act(actor.id, input({ type: ModerationActionType.CLEAR_CONTENT }), meta)).rejects.toMatchObject({
+      await expect(
+        service.act(actor.id, input({ type: ModerationActionType.CLEAR_CONTENT }), meta),
+      ).rejects.toMatchObject({
         code: ModerationErrorCode.FIELD_REQUIRED,
       });
     });
 
     it('an unknown or purged member is NOT_FOUND', async () => {
       prisma.user.findUnique.mockResolvedValueOnce(null);
-      await expect(service.act(actor.id, input(), meta)).rejects.toMatchObject({ code: ModerationErrorCode.NOT_FOUND });
+      await expect(service.act(actor.id, input(), meta)).rejects.toMatchObject({
+        code: ModerationErrorCode.NOT_FOUND,
+      });
       prisma.user.findUnique.mockResolvedValueOnce(buildUser({ purgedAt: TEST_NOW }));
-      await expect(service.act(actor.id, input(), meta)).rejects.toMatchObject({ code: ModerationErrorCode.NOT_FOUND });
+      await expect(service.act(actor.id, input(), meta)).rejects.toMatchObject({
+        code: ModerationErrorCode.NOT_FOUND,
+      });
     });
 
     it('suspending a banned member is INVALID_TARGET', async () => {
       prisma.user.findUnique.mockResolvedValue(buildUser({ id: member.id, status: MemberStatus.BANNED }));
-      await expect(service.act(actor.id, input({ type: ModerationActionType.SUSPEND, days: 7 }), meta)).rejects.toMatchObject({
+      await expect(
+        service.act(actor.id, input({ type: ModerationActionType.SUSPEND, days: 7 }), meta),
+      ).rejects.toMatchObject({
         code: ModerationErrorCode.INVALID_TARGET,
       });
     });
@@ -123,9 +140,17 @@ describe('ModerationActionsService', () => {
 
   describe('warn', () => {
     it('MOD-17: records the action with its audit entry in one transaction, trimmed', async () => {
-      const result = await service.act(actor.id, input({ note: '  Rude messages to several matches  ' }), meta);
+      const result = await service.act(
+        actor.id,
+        input({ note: '  Rude messages to several matches  ' }),
+        meta,
+      );
 
-      expect(result).toMatchObject({ id: 'action-1', type: ModerationActionType.WARN, note: 'Rude messages to several matches' });
+      expect(result).toMatchObject({
+        id: 'action-1',
+        type: ModerationActionType.WARN,
+        note: 'Rude messages to several matches',
+      });
       expect(prisma.$transaction).toHaveBeenCalledTimes(1);
       expect(audit.record).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -134,7 +159,11 @@ describe('ModerationActionsService', () => {
           entityType: AdminAuditEntity.USER,
           entityId: member.id,
           before: { status: MemberStatus.ACTIVE, suspendedUntil: null },
-          after: expect.objectContaining({ status: MemberStatus.ACTIVE, actionId: 'action-1', reason: 'harassment' }),
+          after: expect.objectContaining({
+            status: MemberStatus.ACTIVE,
+            actionId: 'action-1',
+            reason: 'harassment',
+          }),
           actorIp: meta.ip,
         }),
         prisma,
@@ -160,7 +189,10 @@ describe('ModerationActionsService', () => {
     it('emits the action event after the commit', async () => {
       await service.act(actor.id, input(), meta);
       expect(events.named(MODERATION_EVENTS.actionTaken)).toEqual([
-        { event: MODERATION_EVENTS.actionTaken, payload: expect.objectContaining({ actionId: 'action-1', userId: member.id, type: 'WARN' }) },
+        {
+          event: MODERATION_EVENTS.actionTaken,
+          payload: expect.objectContaining({ actionId: 'action-1', userId: member.id, type: 'WARN' }),
+        },
       ]);
     });
   });
@@ -168,36 +200,56 @@ describe('ModerationActionsService', () => {
   describe('suspend', () => {
     it('suspends for N days, revokes every session and schedules the end at `until`', async () => {
       const until = new Date(TEST_NOW.getTime() + 7 * DAY_MS);
-      const result = await service.act(actor.id, input({ type: ModerationActionType.SUSPEND, days: 7 }), meta);
+      const result = await service.act(
+        actor.id,
+        input({ type: ModerationActionType.SUSPEND, days: 7 }),
+        meta,
+      );
 
       expect(result.expiresAt).toEqual(until);
       expect(prisma.user.update).toHaveBeenCalledWith({
         where: { id: member.id },
         data: { status: MemberStatus.SUSPENDED, suspendedUntil: until },
       });
-      expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: AdminAuditAction.USER_SUSPEND }), prisma);
+      expect(audit.record).toHaveBeenCalledWith(
+        expect.objectContaining({ action: AdminAuditAction.USER_SUSPEND }),
+        prisma,
+      );
       expect(sessions.revokeAllForUser).toHaveBeenCalledWith(member.id);
       expect(matches.endAllFor).not.toHaveBeenCalled();
       expect(queue.named(JOB_NAMES.moderation.endSuspension)).toEqual([
-        expect.objectContaining({ data: { userId: member.id, actionId: 'action-1' }, opts: expect.objectContaining({ delay: 7 * DAY_MS }) }),
+        expect.objectContaining({
+          data: { userId: member.id, actionId: 'action-1' },
+          opts: expect.objectContaining({ delay: 7 * DAY_MS }),
+        }),
       ]);
     });
 
     it('MOD-32: a member pending deletion has the suspension written to the status kept for restore (ACC-62)', async () => {
       prisma.user.findUnique.mockResolvedValue(
-        buildUser({ id: member.id, status: MemberStatus.DELETED, deletedAt: TEST_NOW, statusBeforeDeletion: MemberStatus.ACTIVE }),
+        buildUser({
+          id: member.id,
+          status: MemberStatus.DELETED,
+          deletedAt: TEST_NOW,
+          statusBeforeDeletion: MemberStatus.ACTIVE,
+        }),
       );
       await service.act(actor.id, input({ type: ModerationActionType.SUSPEND, days: 3 }), meta);
       expect(prisma.user.update).toHaveBeenCalledWith({
         where: { id: member.id },
-        data: { statusBeforeDeletion: MemberStatus.SUSPENDED, suspendedUntil: new Date(TEST_NOW.getTime() + 3 * DAY_MS) },
+        data: {
+          statusBeforeDeletion: MemberStatus.SUSPENDED,
+          suspendedUntil: new Date(TEST_NOW.getTime() + 3 * DAY_MS),
+        },
       });
     });
 
     it('a failed post-commit step is logged and does not fail the action', async () => {
       const log = jest.spyOn(Logger.prototype, 'error').mockImplementation();
       sessions.revokeAllForUser.mockRejectedValueOnce(new Error('redis down'));
-      await expect(service.act(actor.id, input({ type: ModerationActionType.SUSPEND, days: 1 }), meta)).resolves.toMatchObject({
+      await expect(
+        service.act(actor.id, input({ type: ModerationActionType.SUSPEND, days: 1 }), meta),
+      ).resolves.toMatchObject({
         id: 'action-1',
       });
       expect(log).toHaveBeenCalled();
@@ -217,8 +269,22 @@ describe('ModerationActionsService', () => {
       expect(banList.valuesOf).toHaveBeenCalledWith(member.id, prisma);
       expect(prisma.banEntry.createMany).toHaveBeenCalledWith({
         data: [
-          { kind: 'EMAIL', valueHash: 'h-email', reason: 'harassment', userId: member.id, actionId: 'action-1', actorId: actor.id },
-          { kind: 'PROVIDER_SUBJECT', valueHash: 'h-google', reason: 'harassment', userId: member.id, actionId: 'action-1', actorId: actor.id },
+          {
+            kind: 'EMAIL',
+            valueHash: 'h-email',
+            reason: 'harassment',
+            userId: member.id,
+            actionId: 'action-1',
+            actorId: actor.id,
+          },
+          {
+            kind: 'PROVIDER_SUBJECT',
+            valueHash: 'h-google',
+            reason: 'harassment',
+            userId: member.id,
+            actionId: 'action-1',
+            actorId: actor.id,
+          },
         ],
         skipDuplicates: true,
       });
@@ -227,7 +293,10 @@ describe('ModerationActionsService', () => {
         data: { status: MemberStatus.BANNED, suspendedUntil: null },
       });
       expect(audit.record).toHaveBeenCalledWith(
-        expect.objectContaining({ action: AdminAuditAction.USER_BAN, after: expect.objectContaining({ banEntries: { added: 2, removed: 0 } }) }),
+        expect.objectContaining({
+          action: AdminAuditAction.USER_BAN,
+          after: expect.objectContaining({ banEntries: { added: 2, removed: 0 } }),
+        }),
         prisma,
       );
       expect(sessions.revokeAllForUser).toHaveBeenCalledWith(member.id);
@@ -257,12 +326,23 @@ describe('ModerationActionsService', () => {
 
       await service.act(actor.id, input({ type: ModerationActionType.RESTORE, reason: 'mistake' }), meta);
 
-      expect(prisma.user.update).toHaveBeenCalledWith({ where: { id: member.id }, data: { status: MemberStatus.ACTIVE, suspendedUntil: null } });
+      expect(prisma.user.update).toHaveBeenCalledWith({
+        where: { id: member.id },
+        data: { status: MemberStatus.ACTIVE, suspendedUntil: null },
+      });
       expect(prisma.banEntry.deleteMany).toHaveBeenCalledWith({
-        where: { userId: member.id, actionId: { not: null }, reason: { not: 'underage' }, action: { type: ModerationActionType.BAN } },
+        where: {
+          userId: member.id,
+          actionId: { not: null },
+          reason: { not: 'underage' },
+          action: { type: ModerationActionType.BAN },
+        },
       });
       expect(audit.record).toHaveBeenCalledWith(
-        expect.objectContaining({ action: AdminAuditAction.USER_RESTORE, after: expect.objectContaining({ banEntries: { added: 0, removed: 3 } }) }),
+        expect.objectContaining({
+          action: AdminAuditAction.USER_RESTORE,
+          after: expect.objectContaining({ banEntries: { added: 0, removed: 3 } }),
+        }),
         prisma,
       );
       // Matches ended by the ban are not reopened.
@@ -270,10 +350,15 @@ describe('ModerationActionsService', () => {
     });
 
     it('restores a member who never finished onboarding to ONBOARDING', async () => {
-      prisma.user.findUnique.mockResolvedValue(buildUser({ id: member.id, status: MemberStatus.SUSPENDED, onboardingCompletedAt: null }));
+      prisma.user.findUnique.mockResolvedValue(
+        buildUser({ id: member.id, status: MemberStatus.SUSPENDED, onboardingCompletedAt: null }),
+      );
       prisma.banEntry.deleteMany.mockResolvedValue({ count: 0 });
       await service.act(actor.id, input({ type: ModerationActionType.RESTORE }), meta);
-      expect(prisma.user.update).toHaveBeenCalledWith({ where: { id: member.id }, data: { status: MemberStatus.ONBOARDING, suspendedUntil: null } });
+      expect(prisma.user.update).toHaveBeenCalledWith({
+        where: { id: member.id },
+        data: { status: MemberStatus.ONBOARDING, suspendedUntil: null },
+      });
     });
 
     it('leaves the status of a member who is not sanctioned', async () => {
@@ -287,10 +372,17 @@ describe('ModerationActionsService', () => {
     it('blanks the field, keeps the old value in the audit entry only, and leaves an auto-hide open', async () => {
       prisma.profile.findUnique.mockResolvedValue({ bio: 'buy followers at spam.example' } as never);
 
-      const result = await service.act(actor.id, input({ type: ModerationActionType.CLEAR_CONTENT, field: ClearableField.BIO }), meta);
+      const result = await service.act(
+        actor.id,
+        input({ type: ModerationActionType.CLEAR_CONTENT, field: ClearableField.BIO }),
+        meta,
+      );
 
       expect(result.field).toBe(ClearableField.BIO);
-      expect(prisma.profile.update).toHaveBeenCalledWith({ where: { userId: member.id }, data: { bio: null } });
+      expect(prisma.profile.update).toHaveBeenCalledWith({
+        where: { userId: member.id },
+        data: { bio: null },
+      });
       expect(audit.record).toHaveBeenCalledWith(
         expect.objectContaining({
           action: AdminAuditAction.USER_CLEAR_CONTENT,
@@ -306,10 +398,16 @@ describe('ModerationActionsService', () => {
         { promptKey: 'two_truths', answer: 'a' },
         { promptKey: 'green_flag', answer: 'b' },
       ] as never);
-      await service.act(actor.id, input({ type: ModerationActionType.CLEAR_CONTENT, field: ClearableField.PROMPTS }), meta);
+      await service.act(
+        actor.id,
+        input({ type: ModerationActionType.CLEAR_CONTENT, field: ClearableField.PROMPTS }),
+        meta,
+      );
       expect(prisma.profilePrompt.deleteMany).toHaveBeenCalledWith({ where: { userId: member.id } });
       expect(audit.record).toHaveBeenCalledWith(
-        expect.objectContaining({ before: expect.objectContaining({ PROMPTS: 'two_truths: a\ngreen_flag: b' }) }),
+        expect.objectContaining({
+          before: expect.objectContaining({ PROMPTS: 'two_truths: a\ngreen_flag: b' }),
+        }),
         prisma,
       );
     });
@@ -323,7 +421,12 @@ describe('ModerationActionsService', () => {
 
   describe('endSuspension (MOD-32)', () => {
     const suspended = (o = {}) =>
-      buildUser({ id: member.id, status: MemberStatus.SUSPENDED, suspendedUntil: new Date(TEST_NOW.getTime() - 1000), ...o });
+      buildUser({
+        id: member.id,
+        status: MemberStatus.SUSPENDED,
+        suspendedUntil: new Date(TEST_NOW.getTime() - 1000),
+        ...o,
+      });
 
     it('ends a suspension that ran out, audited with actor system and reason `suspension_expired`', async () => {
       prisma.user.findUnique.mockResolvedValue(suspended());
@@ -331,9 +434,16 @@ describe('ModerationActionsService', () => {
 
       await expect(service.endSuspension(member.id, 'action-1')).resolves.toBe(true);
 
-      expect(prisma.user.update).toHaveBeenCalledWith({ where: { id: member.id }, data: { status: MemberStatus.ACTIVE, suspendedUntil: null } });
+      expect(prisma.user.update).toHaveBeenCalledWith({
+        where: { id: member.id },
+        data: { status: MemberStatus.ACTIVE, suspendedUntil: null },
+      });
       expect(audit.record).toHaveBeenCalledWith(
-        expect.objectContaining({ actorId: null, action: AdminAuditAction.USER_RESTORE, after: expect.objectContaining({ reason: 'suspension_expired' }) }),
+        expect.objectContaining({
+          actorId: null,
+          action: AdminAuditAction.USER_RESTORE,
+          after: expect.objectContaining({ reason: 'suspension_expired' }),
+        }),
         prisma,
       );
     });
@@ -346,7 +456,9 @@ describe('ModerationActionsService', () => {
     });
 
     it('is a no-op before `until`, after a restore, or for an unknown member', async () => {
-      prisma.user.findUnique.mockResolvedValueOnce(suspended({ suspendedUntil: new Date(TEST_NOW.getTime() + 1000) }));
+      prisma.user.findUnique.mockResolvedValueOnce(
+        suspended({ suspendedUntil: new Date(TEST_NOW.getTime() + 1000) }),
+      );
       await expect(service.endSuspension(member.id)).resolves.toBe(false);
       prisma.user.findUnique.mockResolvedValueOnce(buildUser({ id: member.id }));
       await expect(service.endSuspension(member.id)).resolves.toBe(false);
@@ -356,7 +468,11 @@ describe('ModerationActionsService', () => {
 
     it('writes to the kept status of a member pending deletion', async () => {
       prisma.user.findUnique.mockResolvedValue(
-        suspended({ status: MemberStatus.DELETED, deletedAt: TEST_NOW, statusBeforeDeletion: MemberStatus.SUSPENDED }),
+        suspended({
+          status: MemberStatus.DELETED,
+          deletedAt: TEST_NOW,
+          statusBeforeDeletion: MemberStatus.SUSPENDED,
+        }),
       );
       await expect(service.endSuspension(member.id)).resolves.toBe(true);
       expect(prisma.user.update).toHaveBeenCalledWith({
@@ -408,7 +524,11 @@ describe('ModerationActionsService', () => {
     it('history returns the newest 100 actions', async () => {
       prisma.moderationAction.findMany.mockResolvedValue([buildModerationAction({ userId: member.id })]);
       await expect(service.history(member.id)).resolves.toHaveLength(1);
-      expect(prisma.moderationAction.findMany).toHaveBeenCalledWith({ where: { userId: member.id }, orderBy: { createdAt: 'desc' }, take: 100 });
+      expect(prisma.moderationAction.findMany).toHaveBeenCalledWith({
+        where: { userId: member.id },
+        orderBy: { createdAt: 'desc' },
+        take: 100,
+      });
     });
   });
 
@@ -423,7 +543,11 @@ describe('ModerationActionsService', () => {
 
       const page = await service.banEntries(2);
 
-      expect(prisma.banEntry.findMany).toHaveBeenCalledWith({ orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], skip: 0, take: 3 });
+      expect(prisma.banEntry.findMany).toHaveBeenCalledWith({
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        skip: 0,
+        take: 3,
+      });
       expect(page.data.map((e) => [e.hashPrefix, e.actorEmail])).toEqual([
         ['abcdef012345', actor.email],
         ['ffffffffffff', null],
@@ -435,21 +559,37 @@ describe('ModerationActionsService', () => {
     it('MOD-23: hashes a hand-added value, never stores it raw, and audits the add', async () => {
       banList.hashRaw.mockReturnValue('9'.repeat(64));
       prisma.banEntry.findUnique.mockResolvedValue(null);
-      prisma.banEntry.create.mockImplementation((async ({ data }: { data: object }) => buildBanEntry({ id: 'entry-1', ...data })) as never);
+      prisma.banEntry.create.mockImplementation((async ({ data }: { data: object }) =>
+        buildBanEntry({ id: 'entry-1', ...data })) as never);
       prisma.adminAccount.findUnique.mockResolvedValue({ email: actor.email } as never);
 
       const entry = await service.addBanEntry(
         actor.id,
-        { kind: BanEntryKind.EMAIL, value: 'Abuser@Example.com', reason: ' spam ', note: ' known spammer address ' },
+        {
+          kind: BanEntryKind.EMAIL,
+          value: 'Abuser@Example.com',
+          reason: ' spam ',
+          note: ' known spammer address ',
+        },
         meta,
       );
 
       expect(banList.hashRaw).toHaveBeenCalledWith(BanEntryKind.EMAIL, 'Abuser@Example.com');
       const data = prisma.banEntry.create.mock.calls[0]![0].data;
-      expect(data).toEqual({ kind: 'EMAIL', valueHash: '9'.repeat(64), reason: 'spam', note: 'known spammer address', actorId: actor.id });
+      expect(data).toEqual({
+        kind: 'EMAIL',
+        valueHash: '9'.repeat(64),
+        reason: 'spam',
+        note: 'known spammer address',
+        actorId: actor.id,
+      });
       expect(JSON.stringify(data)).not.toContain('Abuser');
       expect(audit.record).toHaveBeenCalledWith(
-        expect.objectContaining({ action: AdminAuditAction.BAN_LIST_ADD, entityType: AdminAuditEntity.BAN_ENTRY, entityId: 'entry-1' }),
+        expect.objectContaining({
+          action: AdminAuditAction.BAN_LIST_ADD,
+          entityType: AdminAuditEntity.BAN_ENTRY,
+          entityId: 'entry-1',
+        }),
         prisma,
       );
       expect(entry).toMatchObject({ id: 'entry-1', hashPrefix: '999999999999', actorEmail: actor.email });
@@ -460,7 +600,11 @@ describe('ModerationActionsService', () => {
       banList.hashRaw.mockReturnValue(existing.valueHash);
       prisma.banEntry.findUnique.mockResolvedValue(existing);
 
-      const entry = await service.addBanEntry(actor.id, { kind: BanEntryKind.EMAIL, value: 'x@y.z', reason: 'spam', note: 'again and again' }, meta);
+      const entry = await service.addBanEntry(
+        actor.id,
+        { kind: BanEntryKind.EMAIL, value: 'x@y.z', reason: 'spam', note: 'again and again' },
+        meta,
+      );
 
       expect(entry.id).toBe('old');
       expect(prisma.banEntry.create).not.toHaveBeenCalled();
@@ -470,17 +614,24 @@ describe('ModerationActionsService', () => {
     it('MOD-22: removes an entry by hand with the note, audited', async () => {
       const row = buildBanEntry({ id: 'entry-1' });
       prisma.banEntry.findUnique.mockResolvedValue(row);
-      await expect(service.removeBanEntry(actor.id, { id: 'entry-1', note: ' added by mistake ' }, meta)).resolves.toBe(true);
+      await expect(
+        service.removeBanEntry(actor.id, { id: 'entry-1', note: ' added by mistake ' }, meta),
+      ).resolves.toBe(true);
       expect(prisma.banEntry.delete).toHaveBeenCalledWith({ where: { id: 'entry-1' } });
       expect(audit.record).toHaveBeenCalledWith(
-        expect.objectContaining({ action: AdminAuditAction.BAN_LIST_REMOVE, after: { note: 'added by mistake' } }),
+        expect.objectContaining({
+          action: AdminAuditAction.BAN_LIST_REMOVE,
+          after: { note: 'added by mistake' },
+        }),
         prisma,
       );
     });
 
     it('removing an unknown entry is NOT_FOUND', async () => {
       prisma.banEntry.findUnique.mockResolvedValue(null);
-      await expect(service.removeBanEntry(actor.id, { id: 'nope', note: 'whatever note' }, meta)).rejects.toMatchObject({
+      await expect(
+        service.removeBanEntry(actor.id, { id: 'nope', note: 'whatever note' }, meta),
+      ).rejects.toMatchObject({
         code: ModerationErrorCode.NOT_FOUND,
       });
     });

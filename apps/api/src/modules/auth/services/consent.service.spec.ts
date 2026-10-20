@@ -41,8 +41,12 @@ describe('ConsentService', () => {
     it('ACC-27: true only when both documents are accepted at the current version', async () => {
       prisma.consent.count.mockResolvedValue(1);
       await expect(service.hasCurrent('u1')).resolves.toBe(true);
-      expect(prisma.consent.count).toHaveBeenCalledWith({ where: { userId: 'u1', document: ConsentDocument.TERMS, version: '3' } });
-      expect(prisma.consent.count).toHaveBeenCalledWith({ where: { userId: 'u1', document: ConsentDocument.PRIVACY, version: '2' } });
+      expect(prisma.consent.count).toHaveBeenCalledWith({
+        where: { userId: 'u1', document: ConsentDocument.TERMS, version: '3' },
+      });
+      expect(prisma.consent.count).toHaveBeenCalledWith({
+        where: { userId: 'u1', document: ConsentDocument.PRIVACY, version: '2' },
+      });
     });
 
     it('ACC-27: false when one is missing, and the miss is not cached', async () => {
@@ -77,12 +81,28 @@ describe('ConsentService', () => {
   });
 
   it('ACC-26: record appends one row per document with the client meta', async () => {
-    await service.record('u1', current, { ip: '1.1.1.1', userAgent: 'ua', platform: 'IOS', appVersion: '1.0' });
+    await service.record('u1', current, {
+      ip: '1.1.1.1',
+      userAgent: 'ua',
+      platform: 'IOS',
+      appVersion: '1.0',
+    });
     const { data } = prisma.consent.createMany.mock.calls[0]![0] as { data: Record<string, unknown>[] };
     expect(data).toHaveLength(2);
     expect(data).toEqual([
-      expect.objectContaining({ userId: 'u1', document: ConsentDocument.TERMS, version: '3', ip: '1.1.1.1', platform: 'IOS' }),
-      expect.objectContaining({ userId: 'u1', document: ConsentDocument.PRIVACY, version: '2', appVersion: '1.0' }),
+      expect.objectContaining({
+        userId: 'u1',
+        document: ConsentDocument.TERMS,
+        version: '3',
+        ip: '1.1.1.1',
+        platform: 'IOS',
+      }),
+      expect.objectContaining({
+        userId: 'u1',
+        document: ConsentDocument.PRIVACY,
+        version: '2',
+        appVersion: '1.0',
+      }),
     ]);
   });
 
@@ -94,7 +114,9 @@ describe('ConsentService', () => {
   });
 
   it('ACC-26: accept refuses outdated versions and records current ones', async () => {
-    await expect(service.accept('u1', { termsVersion: '1', privacyVersion: '2' }, { ip: null, userAgent: null })).rejects.toThrow(AuthErrorCode.CONSENT_OUTDATED);
+    await expect(
+      service.accept('u1', { termsVersion: '1', privacyVersion: '2' }, { ip: null, userAgent: null }),
+    ).rejects.toThrow(AuthErrorCode.CONSENT_OUTDATED);
     expect(prisma.consent.createMany).not.toHaveBeenCalled();
     await service.accept('u1', current, { ip: null, userAgent: null });
     expect(prisma.consent.createMany).toHaveBeenCalledTimes(1);

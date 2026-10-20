@@ -24,9 +24,12 @@ export interface VerifiedIdentity {
 @Injectable()
 export class IdentityTokenService {
   private readonly google = new OAuth2Client();
-  private readonly facebookJwks = createRemoteJWKSet(new URL(`${FACEBOOK_ISSUER}/.well-known/oauth/openid/jwks/`), {
-    cacheMaxAge: APPLE_JWKS_CACHE_MS,
-  });
+  private readonly facebookJwks = createRemoteJWKSet(
+    new URL(`${FACEBOOK_ISSUER}/.well-known/oauth/openid/jwks/`),
+    {
+      cacheMaxAge: APPLE_JWKS_CACHE_MS,
+    },
+  );
   private readonly appleJwks = createRemoteJWKSet(new URL(`${APPLE_ISSUER}/auth/keys`), {
     cacheMaxAge: APPLE_JWKS_CACHE_MS,
   });
@@ -87,10 +90,17 @@ export class IdentityTokenService {
     }
   }
 
-  private async verifyFacebookLimited(token: string, appId: string, nonce?: string): Promise<VerifiedIdentity> {
+  private async verifyFacebookLimited(
+    token: string,
+    appId: string,
+    nonce?: string,
+  ): Promise<VerifiedIdentity> {
     if (!nonce) throw new Error('nonce required');
     // jwtVerify checks the signature, `iss`, `aud` and `exp`.
-    const { payload } = await jwtVerify(token, this.facebookJwks, { issuer: FACEBOOK_ISSUER, audience: appId });
+    const { payload } = await jwtVerify(token, this.facebookJwks, {
+      issuer: FACEBOOK_ISSUER,
+      audience: appId,
+    });
     if (!payload.sub || payload.nonce !== nonce) throw new Error('bad nonce');
     return {
       subject: payload.sub,
@@ -101,10 +111,19 @@ export class IdentityTokenService {
     };
   }
 
-  private async verifyFacebookAccessToken(token: string, appId: string, appSecret: string): Promise<VerifiedIdentity> {
+  private async verifyFacebookAccessToken(
+    token: string,
+    appId: string,
+    appSecret: string,
+  ): Promise<VerifiedIdentity> {
     if (!appSecret) throw new Error('no app secret');
-    const debug = await this.graph('/debug_token', { input_token: token, access_token: `${appId}|${appSecret}` });
-    const data = debug.data as { is_valid?: boolean; app_id?: string; user_id?: string; expires_at?: number } | undefined;
+    const debug = await this.graph('/debug_token', {
+      input_token: token,
+      access_token: `${appId}|${appSecret}`,
+    });
+    const data = debug.data as
+      | { is_valid?: boolean; app_id?: string; user_id?: string; expires_at?: number }
+      | undefined;
     const nowS = Math.floor(Date.now() / 1000);
     if (!data?.is_valid || data.app_id !== appId || !data.user_id) throw new Error('invalid token');
     if (data.expires_at && data.expires_at <= nowS) throw new Error('expired');
@@ -120,7 +139,9 @@ export class IdentityTokenService {
   }
 
   private async graph(path: string, params: Record<string, string>): Promise<Record<string, any>> {
-    const res = await fetch(`${GRAPH_URL}${path}?${new URLSearchParams(params)}`, { signal: AbortSignal.timeout(8000) });
+    const res = await fetch(`${GRAPH_URL}${path}?${new URLSearchParams(params)}`, {
+      signal: AbortSignal.timeout(8000),
+    });
     if (!res.ok) throw new Error(`graph ${res.status}`);
     return (await res.json()) as Record<string, any>;
   }

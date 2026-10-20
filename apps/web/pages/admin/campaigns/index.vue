@@ -24,12 +24,18 @@ onMounted(refresh);
     <div class="flex flex-wrap items-center justify-between gap-3">
       <h1 class="text-2xl font-extrabold">{{ $t('admin.campaigns.title') }}</h1>
       <Button as-child>
-        <NuxtLink :to="ROUTES.admin.campaignDetail('new')"><Plus class="size-4" />{{ $t('admin.campaigns.new') }}</NuxtLink>
+        <NuxtLink :to="ROUTES.admin.campaignDetail('new')"
+          ><Plus class="size-4" />{{ $t('admin.campaigns.new') }}</NuxtLink
+        >
       </Button>
     </div>
 
     <SharedSpinner v-if="loading" pane />
-    <SharedLoadError v-else-if="failure && !rows.length" :message="errorMessage(failure) ?? undefined" @retry="refresh" />
+    <SharedLoadError
+      v-else-if="failure && !rows.length"
+      :message="errorMessage(failure) ?? undefined"
+      @retry="refresh"
+    />
     <SharedEmptyState v-else-if="!rows.length" :icon="Mail" :title="$t('admin.campaigns.empty')" />
 
     <Card v-else class="py-0">
@@ -49,17 +55,23 @@ onMounted(refresh);
         <TableBody>
           <TableRow v-for="campaign in rows" :key="campaign.id">
             <TableCell>
-              <NuxtLink :to="ROUTES.admin.campaignDetail(campaign.id)" class="font-medium hover:underline">{{ campaign.name }}</NuxtLink>
+              <NuxtLink :to="ROUTES.admin.campaignDetail(campaign.id)" class="font-medium hover:underline">{{
+                campaign.name
+              }}</NuxtLink>
             </TableCell>
             <TableCell>
-              <Badge v-bind="STATUS_VARIANT[campaign.status]">{{ $t(`admin.campaigns.status.${campaign.status}`) }}</Badge>
+              <Badge v-bind="STATUS_VARIANT[campaign.status]">{{
+                $t(`admin.campaigns.status.${campaign.status}`)
+              }}</Badge>
             </TableCell>
             <TableCell>{{ $t(`admin.campaigns.segments.${campaign.segment}`) }}</TableCell>
             <TableCell class="whitespace-nowrap">{{ formatDateTime(campaign.scheduledAt) }}</TableCell>
             <TableCell class="text-right tabular-nums">{{ campaign.stats.sent }}</TableCell>
             <TableCell class="text-right tabular-nums">{{ campaign.stats.skipped }}</TableCell>
             <TableCell class="text-right tabular-nums">{{ campaign.stats.failed }}</TableCell>
-            <TableCell class="text-right tabular-nums">{{ campaign.stats.sent ? campaign.stats.opened : '—' }}</TableCell>
+            <TableCell class="text-right tabular-nums">{{
+              campaign.stats.sent ? campaign.stats.opened : '—'
+            }}</TableCell>
           </TableRow>
         </TableBody>
       </Table>

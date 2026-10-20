@@ -16,7 +16,8 @@ const DATE_STYLES = {
 
 export type DateStyle = keyof typeof DATE_STYLES;
 
-const format = (iso: string | Date, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(i18n.language, options).format(new Date(iso));
+const format = (iso: string | Date, options: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat(i18n.language, options).format(new Date(iso));
 
 /** A date in the app language; `style` defaults to `short`. */
 export function formatDate(iso: string | Date, style: DateStyle = 'short'): string {

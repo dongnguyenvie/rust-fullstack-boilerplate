@@ -77,10 +77,20 @@ describe('MatchesResolver', () => {
 describe('SwipeMatchResolver', () => {
   let resolver: SwipeMatchResolver;
   const profiles = { publicProfile: jest.fn(async (_v: string, id: string) => ({ userId: id })) };
-  const ref = { matchId: 'm1', createdAt: TEST_NOW, isSuperLike: true, otherUserId: 'other', expiresAt: TEST_NOW, canExtend: true } as unknown as SwipeMatch;
+  const ref = {
+    matchId: 'm1',
+    createdAt: TEST_NOW,
+    isSuperLike: true,
+    otherUserId: 'other',
+    expiresAt: TEST_NOW,
+    canExtend: true,
+  } as unknown as SwipeMatch;
 
   beforeEach(async () => {
-    const module = await createTestingModule([SwipeMatchResolver], [{ token: ProfilesService, useValue: profiles }]);
+    const module = await createTestingModule(
+      [SwipeMatchResolver],
+      [{ token: ProfilesService, useValue: profiles }],
+    );
     resolver = module.get(SwipeMatchResolver);
   });
 
@@ -95,6 +105,10 @@ describe('SwipeMatchResolver', () => {
 
   it('MAT-66: a bare ref defaults to no super like, no expiry, no extend', () => {
     const bare = { matchId: 'm2', createdAt: TEST_NOW } as SwipeMatch;
-    expect([resolver.isSuperLike(bare), resolver.expiresAt(bare), resolver.canExtend(bare)]).toEqual([false, null, false]);
+    expect([resolver.isSuperLike(bare), resolver.expiresAt(bare), resolver.canExtend(bare)]).toEqual([
+      false,
+      null,
+      false,
+    ]);
   });
 });

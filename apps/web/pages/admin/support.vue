@@ -3,7 +3,10 @@ import { LifeBuoy } from 'lucide-vue-next';
 import { SupportCategory, SupportRequestStatus } from '~/graphql';
 import { useAdminErrorMessage } from '~/modules/admin/composables/use-admin-error-message';
 import { useAdminFormat } from '~/modules/admin/composables/use-admin-format';
-import { useSupportRequests, type SupportRequestRow } from '~/modules/admin-support/composables/use-support-requests';
+import {
+  useSupportRequests,
+  type SupportRequestRow,
+} from '~/modules/admin-support/composables/use-support-requests';
 
 /** Support inbox (APP-19, APP-20, ADM-32, `support:read`): safety first, then longest waiting; status and category filters. */
 definePageMeta({ layout: 'admin' });
@@ -11,7 +14,8 @@ definePageMeta({ layout: 'admin' });
 const { t } = useI18n();
 const errorMessage = useAdminErrorMessage();
 const { formatDateTime } = useAdminFormat();
-const { filters, rows, total, loading, busy, closing, failure, pages, search, goTo, close } = useSupportRequests();
+const { filters, rows, total, loading, busy, closing, failure, pages, search, goTo, close } =
+  useSupportRequests();
 
 useHead({ title: () => t('admin.support.title') });
 
@@ -25,7 +29,10 @@ const category = computed({
   set: (value: string) => (filters.category = parseEnum(value, SupportCategory)),
 });
 
-watch(() => [filters.status, filters.category], () => void search());
+watch(
+  () => [filters.status, filters.category],
+  () => void search(),
+);
 onMounted(search);
 
 const selectedId = ref<string | null>(null);
@@ -37,7 +44,8 @@ const sheetOpen = computed({
   },
 });
 
-const preview = (row: SupportRequestRow) => (row.message.length > 120 ? `${row.message.slice(0, 120)}…` : row.message);
+const preview = (row: SupportRequestRow) =>
+  row.message.length > 120 ? `${row.message.slice(0, 120)}…` : row.message;
 </script>
 
 <template>
@@ -46,7 +54,9 @@ const preview = (row: SupportRequestRow) => (row.message.length > 120 ? `${row.m
 
     <div class="flex flex-wrap items-center gap-3">
       <Select v-model="status">
-        <SelectTrigger class="w-40" :aria-label="$t('admin.support.columns.status')"><SelectValue /></SelectTrigger>
+        <SelectTrigger class="w-40" :aria-label="$t('admin.support.columns.status')"
+          ><SelectValue
+        /></SelectTrigger>
         <SelectContent>
           <SelectItem :value="ALL">{{ $t('admin.support.allStatuses') }}</SelectItem>
           <SelectItem v-for="value in Object.values(SupportRequestStatus)" :key="value" :value="value">
@@ -55,7 +65,9 @@ const preview = (row: SupportRequestRow) => (row.message.length > 120 ? `${row.m
         </SelectContent>
       </Select>
       <Select v-model="category">
-        <SelectTrigger class="w-44" :aria-label="$t('admin.support.columns.category')"><SelectValue /></SelectTrigger>
+        <SelectTrigger class="w-44" :aria-label="$t('admin.support.columns.category')"
+          ><SelectValue
+        /></SelectTrigger>
         <SelectContent>
           <SelectItem :value="ALL">{{ $t('admin.support.allCategories') }}</SelectItem>
           <SelectItem v-for="value in Object.values(SupportCategory)" :key="value" :value="value">
@@ -88,14 +100,18 @@ const preview = (row: SupportRequestRow) => (row.message.length > 120 ? `${row.m
         <TableBody>
           <TableRow v-for="row in rows" :key="row.id" class="cursor-pointer" @click="selectedId = row.id">
             <TableCell>
-              <Badge variant="soft" :tone="row.category === SupportCategory.SAFETY ? 'danger' : 'muted'">{{ $t(`admin.support.category.${row.category}`) }}</Badge>
+              <Badge variant="soft" :tone="row.category === SupportCategory.SAFETY ? 'danger' : 'muted'">{{
+                $t(`admin.support.category.${row.category}`)
+              }}</Badge>
             </TableCell>
             <TableCell class="max-w-md truncate">{{ preview(row) }}</TableCell>
             <TableCell class="max-w-48 truncate">
               {{ row.email ?? row.accountEmail ?? (row.userId ? $t('admin.support.member') : '—') }}
             </TableCell>
             <TableCell>
-              <Badge variant="soft" :tone="row.status === SupportRequestStatus.OPEN ? 'plum' : 'success'">{{ $t(`admin.support.status.${row.status}`) }}</Badge>
+              <Badge variant="soft" :tone="row.status === SupportRequestStatus.OPEN ? 'plum' : 'success'">{{
+                $t(`admin.support.status.${row.status}`)
+              }}</Badge>
             </TableCell>
             <TableCell class="whitespace-nowrap">{{ formatDateTime(row.createdAt) }}</TableCell>
           </TableRow>

@@ -30,7 +30,8 @@ onMounted(refresh);
 const form = reactive(emptyBanEntryForm());
 const addOpen = ref(false);
 const addValid = computed(
-  () => form.value.trim().length >= 3 && form.reason !== '' && form.note.trim().length >= SANCTION_RULES.noteMin,
+  () =>
+    form.value.trim().length >= 3 && form.reason !== '' && form.note.trim().length >= SANCTION_RULES.noteMin,
 );
 
 function openAdd() {
@@ -80,11 +81,23 @@ async function submitRemove() {
       <Button v-if="canWrite" @click="openAdd"><Plus class="size-4" />{{ $t('admin.banList.add') }}</Button>
     </div>
 
-    <SharedFormError v-if="failure && rows.length && !addOpen && !removeOpen" :message="errorMessage(failure)" />
+    <SharedFormError
+      v-if="failure && rows.length && !addOpen && !removeOpen"
+      :message="errorMessage(failure)"
+    />
 
     <SharedSpinner v-if="loading" pane />
-    <SharedLoadError v-else-if="failure && !rows.length" :message="errorMessage(failure) ?? undefined" @retry="refresh" />
-    <SharedEmptyState v-else-if="!rows.length" :icon="Ban" :title="$t('admin.banList.emptyTitle')" :description="$t('admin.banList.emptyBody')" />
+    <SharedLoadError
+      v-else-if="failure && !rows.length"
+      :message="errorMessage(failure) ?? undefined"
+      @retry="refresh"
+    />
+    <SharedEmptyState
+      v-else-if="!rows.length"
+      :icon="Ban"
+      :title="$t('admin.banList.emptyTitle')"
+      :description="$t('admin.banList.emptyBody')"
+    />
 
     <Card v-else class="py-0">
       <Table>
@@ -96,7 +109,9 @@ async function submitRemove() {
             <TableHead>{{ $t('admin.banList.columns.member') }}</TableHead>
             <TableHead>{{ $t('admin.banList.columns.createdBy') }}</TableHead>
             <TableHead>{{ $t('admin.banList.columns.createdAt') }}</TableHead>
-            <TableHead v-if="canWrite" class="w-12"><span class="sr-only">{{ $t('admin.banList.remove') }}</span></TableHead>
+            <TableHead v-if="canWrite" class="w-12"
+              ><span class="sr-only">{{ $t('admin.banList.remove') }}</span></TableHead
+            >
           </TableRow>
         </TableHeader>
         <TableBody :class="{ 'opacity-60': busy }">
@@ -105,7 +120,11 @@ async function submitRemove() {
             <TableCell class="font-mono text-muted-foreground">{{ row.hashPrefix }}…</TableCell>
             <TableCell>{{ formatEnum('admin.reasons', row.reason) }}</TableCell>
             <TableCell>
-              <NuxtLink v-if="row.userId" :to="ROUTES.admin.userDetail(row.userId)" class="font-mono text-xs underline underline-offset-2">
+              <NuxtLink
+                v-if="row.userId"
+                :to="ROUTES.admin.userDetail(row.userId)"
+                class="font-mono text-xs underline underline-offset-2"
+              >
                 {{ row.userId }}
               </NuxtLink>
               <span v-else class="text-muted-foreground">{{ $t('admin.banList.manual') }}</span>
@@ -113,7 +132,12 @@ async function submitRemove() {
             <TableCell>{{ row.actorEmail ?? row.actorId ?? $t('admin.audit.system') }}</TableCell>
             <TableCell class="whitespace-nowrap">{{ formatDateTime(row.createdAt) }}</TableCell>
             <TableCell v-if="canWrite">
-              <Button variant="ghost" size="icon" :aria-label="$t('admin.banList.remove')" @click="openRemove(row)">
+              <Button
+                variant="ghost"
+                size="icon"
+                :aria-label="$t('admin.banList.remove')"
+                @click="openRemove(row)"
+              >
                 <Trash2 class="size-4" />
               </Button>
             </TableCell>
@@ -143,7 +167,9 @@ async function submitRemove() {
             <Select v-model="form.kind">
               <SelectTrigger id="ban-kind" class="w-full"><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem v-for="kind in BAN_ENTRY_KINDS" :key="kind" :value="kind">{{ $t(`admin.banList.kinds.${kind}`) }}</SelectItem>
+                <SelectItem v-for="kind in BAN_ENTRY_KINDS" :key="kind" :value="kind">{{
+                  $t(`admin.banList.kinds.${kind}`)
+                }}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -166,18 +192,24 @@ async function submitRemove() {
                 <SelectValue :placeholder="$t('admin.actions.reasonPlaceholder')" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem v-for="key in SANCTION_REASONS" :key="key" :value="key">{{ $t(`admin.reasons.${key}`) }}</SelectItem>
+                <SelectItem v-for="key in SANCTION_REASONS" :key="key" :value="key">{{
+                  $t(`admin.reasons.${key}`)
+                }}</SelectItem>
               </SelectContent>
             </Select>
           </div>
           <div class="space-y-1.5">
             <Label for="ban-note">{{ $t('admin.actions.note') }}</Label>
             <Textarea id="ban-note" v-model="form.note" rows="3" :maxlength="SANCTION_RULES.noteMax" />
-            <p class="text-xs text-muted-foreground">{{ $t('admin.banList.noteHint', { min: SANCTION_RULES.noteMin }) }}</p>
+            <p class="text-xs text-muted-foreground">
+              {{ $t('admin.banList.noteHint', { min: SANCTION_RULES.noteMin }) }}
+            </p>
           </div>
           <SharedFormError v-if="failure" :message="errorMessage(failure)" />
           <DialogFooter class="gap-2">
-            <Button type="button" variant="ghost" :disabled="saving" @click="addOpen = false">{{ $t('admin.actions.cancel') }}</Button>
+            <Button type="button" variant="ghost" :disabled="saving" @click="addOpen = false">{{
+              $t('admin.actions.cancel')
+            }}</Button>
             <Button type="submit" :disabled="saving || !addValid">
               <SharedSpinner v-if="saving" />
               {{ $t('admin.banList.addConfirm') }}
@@ -192,18 +224,32 @@ async function submitRemove() {
         <DialogHeader>
           <DialogTitle>{{ $t('admin.banList.removeTitle') }}</DialogTitle>
           <DialogDescription>
-            {{ $t('admin.banList.removeBody', { kind: formatEnum('admin.banList.kinds', removing?.kind), hash: removing?.hashPrefix ?? '' }) }}
+            {{
+              $t('admin.banList.removeBody', {
+                kind: formatEnum('admin.banList.kinds', removing?.kind),
+                hash: removing?.hashPrefix ?? '',
+              })
+            }}
           </DialogDescription>
         </DialogHeader>
         <form class="space-y-4" @submit.prevent="submitRemove">
           <div class="space-y-1.5">
             <Label for="ban-remove-note">{{ $t('admin.actions.note') }}</Label>
-            <Textarea id="ban-remove-note" v-model="removeNote" rows="3" :maxlength="SANCTION_RULES.noteMax" />
-            <p class="text-xs text-muted-foreground">{{ $t('admin.banList.noteHint', { min: SANCTION_RULES.noteMin }) }}</p>
+            <Textarea
+              id="ban-remove-note"
+              v-model="removeNote"
+              rows="3"
+              :maxlength="SANCTION_RULES.noteMax"
+            />
+            <p class="text-xs text-muted-foreground">
+              {{ $t('admin.banList.noteHint', { min: SANCTION_RULES.noteMin }) }}
+            </p>
           </div>
           <SharedFormError v-if="failure" :message="errorMessage(failure)" />
           <DialogFooter class="gap-2">
-            <Button type="button" variant="outline" :disabled="saving" @click="removeOpen = false">{{ $t('admin.actions.cancel') }}</Button>
+            <Button type="button" variant="outline" :disabled="saving" @click="removeOpen = false">{{
+              $t('admin.actions.cancel')
+            }}</Button>
             <Button type="submit" variant="destructive" :disabled="saving || !removeValid">
               <SharedSpinner v-if="saving" />
               {{ $t('admin.banList.removeConfirm') }}

@@ -9,7 +9,8 @@ const invalid = ref(false);
 
 async function submit() {
   const value = name.value.trim().replace(/\s+/g, ' ');
-  invalid.value = [...value].length < 1 || [...value].length > FIRST_NAME_MAX || !FIRST_NAME_PATTERN.test(value);
+  invalid.value =
+    [...value].length < 1 || [...value].length > FIRST_NAME_MAX || !FIRST_NAME_PATTERN.test(value);
   if (invalid.value) return;
   await props.state.saveBasics({ firstName: value });
 }
@@ -27,7 +28,11 @@ async function submit() {
       :aria-invalid="invalid"
       autofocus
     />
-    <p class="text-sm" :class="invalid ? 'text-destructive' : 'text-muted-foreground'" :role="invalid ? 'alert' : undefined">
+    <p
+      class="text-sm"
+      :class="invalid ? 'text-destructive' : 'text-muted-foreground'"
+      :role="invalid ? 'alert' : undefined"
+    >
       {{ invalid ? $t('onboarding.errors.INVALID_FIRST_NAME') : $t('onboarding.name.hint') }}
     </p>
     <Button type="submit" variant="primary" size="lg" :disabled="state.saving.value || !name.trim()">

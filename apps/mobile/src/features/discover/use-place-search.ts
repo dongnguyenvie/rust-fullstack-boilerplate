@@ -24,7 +24,13 @@ export function usePlaceSearch(query: string) {
     let cancelled = false;
     setLoading(true);
     const timer = setTimeout(async () => {
-      const { data } = await client.query(SearchPlacesDocument, { input: { query: q, first: SEARCH_FIRST } }, { requestPolicy: 'network-only' }).toPromise();
+      const { data } = await client
+        .query(
+          SearchPlacesDocument,
+          { input: { query: q, first: SEARCH_FIRST } },
+          { requestPolicy: 'network-only' },
+        )
+        .toPromise();
       if (cancelled) return;
       setPlaces(data?.searchPlaces.places ?? []);
       setLoading(false);

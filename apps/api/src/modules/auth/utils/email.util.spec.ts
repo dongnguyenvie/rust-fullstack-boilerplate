@@ -5,8 +5,12 @@ describe('email utils', () => {
     expect(normalizeEmail('  Foo@Example.COM ')).toBe('foo@example.com');
   });
 
-  it.each(['a@b.co', 'first.last+tag@sub.example.com'])('accepts %s', (e) => expect(isValidEmail(e)).toBe(true));
-  it.each(['', 'nope', 'a@b', 'a@@b.co', '.a@b.co', `${'a'.repeat(300)}@b.co`])('rejects %p', (e) => expect(isValidEmail(e)).toBe(false));
+  it.each(['a@b.co', 'first.last+tag@sub.example.com'])('accepts %s', (e) =>
+    expect(isValidEmail(e)).toBe(true),
+  );
+  it.each(['', 'nope', 'a@b', 'a@@b.co', '.a@b.co', `${'a'.repeat(300)}@b.co`])('rejects %p', (e) =>
+    expect(isValidEmail(e)).toBe(false),
+  );
 
   it('ACC-73: canonical form drops +tag and Gmail dots', () => {
     expect(canonicalEmail('John.Doe+spam@Gmail.com')).toBe('johndoe@gmail.com');

@@ -42,9 +42,27 @@ export class PhoneOtpService {
       { key: `rl:sms-ip-h:${sha256(ip)}`, limit: IP_HOURLY_CAP, windowS: 3600 },
       { key: `rl:sms-ip-d:${sha256(ip)}`, limit: IP_DAILY_CAP, windowS: 86_400 },
       { key: `rl:sms-num:${sha256(phone.e164)}`, limit: NUMBER_DAILY_CAP, windowS: 86_400 },
-      { key: `rl:sms-pre-h:${phone.prefix}`, limit: PREFIX_HOURLY_CAP, windowS: 3600, alertAt: half(PREFIX_HOURLY_CAP), alertLabel: `prefix=${phone.prefix} hour` },
-      { key: `rl:sms-pre-d:${phone.prefix}`, limit: PREFIX_DAILY_CAP, windowS: 86_400, alertAt: half(PREFIX_DAILY_CAP), alertLabel: `prefix=${phone.prefix} day` },
-      { key: `rl:sms-cc:${phone.country}`, limit: COUNTRY_DAILY_CAP, windowS: 86_400, alertAt: half(COUNTRY_DAILY_CAP), alertLabel: `country=${phone.country} day` },
+      {
+        key: `rl:sms-pre-h:${phone.prefix}`,
+        limit: PREFIX_HOURLY_CAP,
+        windowS: 3600,
+        alertAt: half(PREFIX_HOURLY_CAP),
+        alertLabel: `prefix=${phone.prefix} hour`,
+      },
+      {
+        key: `rl:sms-pre-d:${phone.prefix}`,
+        limit: PREFIX_DAILY_CAP,
+        windowS: 86_400,
+        alertAt: half(PREFIX_DAILY_CAP),
+        alertLabel: `prefix=${phone.prefix} day`,
+      },
+      {
+        key: `rl:sms-cc:${phone.country}`,
+        limit: COUNTRY_DAILY_CAP,
+        windowS: 86_400,
+        alertAt: half(COUNTRY_DAILY_CAP),
+        alertLabel: `country=${phone.country} day`,
+      },
     ];
     const challenge = await this.otp.issue(phone.e164, limits, async (code) => {
       const body = this.message(code, locale);

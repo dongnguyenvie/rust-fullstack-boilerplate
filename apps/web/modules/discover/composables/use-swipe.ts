@@ -19,7 +19,12 @@ export function useSwipe() {
     if (data) {
       const match = data.swipe.match;
       if (match) {
-        itsAMatch.show({ matchId: match.matchId, conversationId: match.conversationId ?? null, isSuperLike: match.isSuperLike, other: card });
+        itsAMatch.show({
+          matchId: match.matchId,
+          conversationId: match.conversationId ?? null,
+          isSuperLike: match.isSuperLike,
+          other: card,
+        });
       }
       return null;
     }

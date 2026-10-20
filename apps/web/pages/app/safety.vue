@@ -21,7 +21,11 @@ const { contacts, loading, error, refresh } = useReportableContacts();
 const { date: formatDate } = useFormat();
 
 function report(contact: (typeof contacts.value)[number]) {
-  safety.openReport({ userId: contact.userId, name: contact.firstName ?? null, context: ReportContext.PAST_CONTACT });
+  safety.openReport({
+    userId: contact.userId,
+    name: contact.firstName ?? null,
+    context: ReportContext.PAST_CONTACT,
+  });
 }
 </script>
 
@@ -46,7 +50,9 @@ function report(contact: (typeof contacts.value)[number]) {
           <Skeleton v-for="n in 3" :key="n" class="h-14 w-full rounded-xl" />
         </div>
         <SharedLoadError v-else-if="error" @retry="refresh" />
-        <p v-else-if="!contacts.length" class="text-sm text-muted-foreground">{{ $t('safety.center.empty') }}</p>
+        <p v-else-if="!contacts.length" class="text-sm text-muted-foreground">
+          {{ $t('safety.center.empty') }}
+        </p>
         <ul v-else class="flex flex-col divide-y divide-border">
           <li v-for="contact in contacts" :key="contact.matchId" class="flex items-center gap-3 py-3">
             <Avatar class="size-12 shrink-0">
@@ -56,10 +62,20 @@ function report(contact: (typeof contacts.value)[number]) {
             <div class="min-w-0 flex-1">
               <p class="truncate font-semibold">{{ contact.firstName ?? $t('safety.someone') }}</p>
               <p class="truncate text-xs text-muted-foreground">
-                {{ $t('safety.center.dates', { matched: formatDate(contact.matchedAt), ended: formatDate(contact.endedAt) }) }}
+                {{
+                  $t('safety.center.dates', {
+                    matched: formatDate(contact.matchedAt),
+                    ended: formatDate(contact.endedAt),
+                  })
+                }}
               </p>
             </div>
-            <Button variant="outline" size="sm" class="rounded-full text-destructive hover:text-destructive" @click="report(contact)">
+            <Button
+              variant="outline"
+              size="sm"
+              class="rounded-full text-destructive hover:text-destructive"
+              @click="report(contact)"
+            >
               {{ $t('safety.center.report') }}
             </Button>
           </li>
@@ -69,7 +85,9 @@ function report(contact: (typeof contacts.value)[number]) {
 
     <Card>
       <CardHeader>
-        <CardTitle class="flex items-center gap-2"><ShieldCheck class="size-5" />{{ $t('safety.center.helpTitle') }}</CardTitle>
+        <CardTitle class="flex items-center gap-2"
+          ><ShieldCheck class="size-5" />{{ $t('safety.center.helpTitle') }}</CardTitle
+        >
         <CardDescription>{{ $t('safety.center.helpBody') }}</CardDescription>
       </CardHeader>
       <CardContent class="flex flex-col gap-2 sm:flex-row">

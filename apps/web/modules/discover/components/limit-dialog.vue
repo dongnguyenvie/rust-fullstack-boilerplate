@@ -40,10 +40,17 @@ watch(countdown.expired, (expired) => {
         </span>
       </p>
       <DialogFooter class="sm:justify-center">
-        <Button variant="outline" class="rounded-full" @click="open = false">{{ $t('discover.limit.ok') }}</Button>
-        <Button class="rounded-full" @click="((open = false), (upsellOpen = true))">{{ $t('discover.limit.more') }}</Button>
+        <Button variant="outline" class="rounded-full" @click="open = false">{{
+          $t('discover.limit.ok')
+        }}</Button>
+        <Button class="rounded-full" @click="((open = false), (upsellOpen = true))">{{
+          $t('discover.limit.more')
+        }}</Button>
       </DialogFooter>
     </DialogContent>
   </Dialog>
-  <SubscriptionsUpsellDialog v-model:open="upsellOpen" :entry="kind === 'like' ? 'like_limit' : 'super_like_limit'" />
+  <SubscriptionsUpsellDialog
+    v-model:open="upsellOpen"
+    :entry="kind === 'like' ? 'like_limit' : 'super_like_limit'"
+  />
 </template>

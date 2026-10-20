@@ -19,7 +19,9 @@ export function useModerationNotices() {
   const reload = useCallback(async () => {
     if (inFlight.current) return;
     inFlight.current = true;
-    const { data } = await client.query(MyModerationNoticesDocument, {}, { requestPolicy: 'network-only' }).toPromise();
+    const { data } = await client
+      .query(MyModerationNoticesDocument, {}, { requestPolicy: 'network-only' })
+      .toPromise();
     inFlight.current = false;
     if (data) setNotices(data.myModerationNotices.notices.map(({ id, createdAt }) => ({ id, createdAt })));
   }, [client]);
@@ -32,7 +34,9 @@ export function useModerationNotices() {
 
   const acknowledge = (id: string): Promise<Result> =>
     track(async () => {
-      const { error } = await client.mutation(AcknowledgeModerationNoticeDocument, { input: { id } }).toPromise();
+      const { error } = await client
+        .mutation(AcknowledgeModerationNoticeDocument, { input: { id } })
+        .toPromise();
       if (error) return fail(readApiError(error));
       setNotices((list) => list.filter((n) => n.id !== id));
       return ok();

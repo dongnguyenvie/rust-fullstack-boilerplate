@@ -37,15 +37,19 @@ export function useAccountSettings() {
     return null;
   }
 
-  async function run(exec: () => Promise<{ error: Parameters<typeof operationFailure>[0] | null }>): Promise<ApiFailure | null> {
+  async function run(
+    exec: () => Promise<{ error: Parameters<typeof operationFailure>[0] | null }>,
+  ): Promise<ApiFailure | null> {
     failure.value = null;
     const { error } = await exec();
     if (error) failure.value = operationFailure(error);
     return failure.value;
   }
 
-  const unlinkIdentity = async (id: string) => (await run(() => unlink.execute({ input: { id } }))) ?? refresh();
-  const revokeSession = async (id: string) => (await run(() => revoke.execute({ input: { id } }))) ?? refresh();
+  const unlinkIdentity = async (id: string) =>
+    (await run(() => unlink.execute({ input: { id } }))) ?? refresh();
+  const revokeSession = async (id: string) =>
+    (await run(() => revoke.execute({ input: { id } }))) ?? refresh();
 
   /** ACC-38: every session ends, this one included, so the browser signs out too. */
   async function signOutEverywhere(): Promise<ApiFailure | null> {

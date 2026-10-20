@@ -1,7 +1,15 @@
 import { ConfigService } from '@nestjs/config';
 import { MarketingConsentSource, MarketingErrorCode } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
-import { createConfigFake, createPrismaMock, createTestingModule, type PrismaMock, useFixedClock, useRealClock, TEST_NOW } from '@test/index';
+import {
+  createConfigFake,
+  createPrismaMock,
+  createTestingModule,
+  type PrismaMock,
+  useFixedClock,
+  useRealClock,
+  TEST_NOW,
+} from '@test/index';
 import { MarketingConsentService } from './marketing-consent.service';
 import { UnsubscribeTokenService, emailHash } from './unsubscribe-token.service';
 
@@ -39,8 +47,14 @@ describe('MarketingConsentService', () => {
     });
 
     it('MKT-1: returns the stored state', async () => {
-      prisma.marketingConsent.findUnique.mockResolvedValue(consentRow(true, MarketingConsentSource.ONBOARDING));
-      expect(await service.state(USER_ID)).toEqual({ optIn: true, changedAt: TEST_NOW, source: MarketingConsentSource.ONBOARDING });
+      prisma.marketingConsent.findUnique.mockResolvedValue(
+        consentRow(true, MarketingConsentSource.ONBOARDING),
+      );
+      expect(await service.state(USER_ID)).toEqual({
+        optIn: true,
+        changedAt: TEST_NOW,
+        source: MarketingConsentSource.ONBOARDING,
+      });
     });
   });
 
@@ -51,18 +65,32 @@ describe('MarketingConsentService', () => {
 
       expect(prisma.marketingConsent.upsert).toHaveBeenCalledWith({
         where: { userId: USER_ID },
-        create: { userId: USER_ID, optIn: true, source: MarketingConsentSource.SETTINGS, changedAt: TEST_NOW },
+        create: {
+          userId: USER_ID,
+          optIn: true,
+          source: MarketingConsentSource.SETTINGS,
+          changedAt: TEST_NOW,
+        },
         update: { optIn: true, source: MarketingConsentSource.SETTINGS, changedAt: TEST_NOW },
       });
       expect(prisma.marketingConsentEvent.create).toHaveBeenCalledWith({
-        data: { userId: USER_ID, optIn: true, source: MarketingConsentSource.SETTINGS, ip: META.ip, userAgent: META.userAgent, createdAt: TEST_NOW },
+        data: {
+          userId: USER_ID,
+          optIn: true,
+          source: MarketingConsentSource.SETTINGS,
+          ip: META.ip,
+          userAgent: META.userAgent,
+          createdAt: TEST_NOW,
+        },
       });
       expect(prisma.$transaction).toHaveBeenCalledTimes(1);
       expect(state.optIn).toBe(true);
     });
 
     it('MKT-2: opting out of an existing opt-in records the change, without meta', async () => {
-      prisma.marketingConsent.findUnique.mockResolvedValueOnce(consentRow(true)).mockResolvedValueOnce(consentRow(false));
+      prisma.marketingConsent.findUnique
+        .mockResolvedValueOnce(consentRow(true))
+        .mockResolvedValueOnce(consentRow(false));
       await service.set(USER_ID, false, MarketingConsentSource.SETTINGS);
       expect(prisma.marketingConsentEvent.create).toHaveBeenCalledWith({
         data: expect.objectContaining({ optIn: false, ip: null, userAgent: null }),
@@ -78,21 +106,29 @@ describe('MarketingConsentService', () => {
 
     it('MKT-3: opting out with no row adds no history (the default is already out)', async () => {
       prisma.marketingConsent.findUnique.mockResolvedValue(null);
-      expect(await service.set(USER_ID, false, MarketingConsentSource.ONE_CLICK)).toEqual({ optIn: false, changedAt: null, source: null });
+      expect(await service.set(USER_ID, false, MarketingConsentSource.ONE_CLICK)).toEqual({
+        optIn: false,
+        changedAt: null,
+        source: null,
+      });
       expect(prisma.$transaction).not.toHaveBeenCalled();
     });
   });
 
   describe('unsubscribe (MKT-14..16)', () => {
     it('MKT-16: an invalid token throws INVALID_UNSUBSCRIBE_TOKEN', async () => {
-      await expect(service.unsubscribe('nope', MarketingConsentSource.UNSUBSCRIBE_LINK)).rejects.toMatchObject({
+      await expect(
+        service.unsubscribe('nope', MarketingConsentSource.UNSUBSCRIBE_LINK),
+      ).rejects.toMatchObject({
         code: MarketingErrorCode.INVALID_UNSUBSCRIBE_TOKEN,
       });
       expect(prisma.user.findUnique).not.toHaveBeenCalled();
     });
 
     it('MKT-13: a test-send token is accepted and changes nothing', async () => {
-      expect(await service.unsubscribe(tokens.sign('test-campaign-1'), MarketingConsentSource.UNSUBSCRIBE_LINK)).toBe(true);
+      expect(
+        await service.unsubscribe(tokens.sign('test-campaign-1'), MarketingConsentSource.UNSUBSCRIBE_LINK),
+      ).toBe(true);
       expect(prisma.user.findUnique).not.toHaveBeenCalled();
       expect(prisma.$transaction).not.toHaveBeenCalled();
     });
@@ -100,24 +136,34 @@ describe('MarketingConsentService', () => {
     it('MKT-15: opts the member out with the given source', async () => {
       prisma.user.findUnique.mockResolvedValue({ id: USER_ID } as never);
       prisma.marketingConsent.findUnique.mockResolvedValue(consentRow(true));
-      expect(await service.unsubscribe(tokens.sign(USER_ID), MarketingConsentSource.ONE_CLICK, META)).toBe(true);
+      expect(await service.unsubscribe(tokens.sign(USER_ID), MarketingConsentSource.ONE_CLICK, META)).toBe(
+        true,
+      );
       expect(prisma.marketingConsent.upsert).toHaveBeenCalledWith(
-        expect.objectContaining({ update: expect.objectContaining({ optIn: false, source: MarketingConsentSource.ONE_CLICK }) }),
+        expect.objectContaining({
+          update: expect.objectContaining({ optIn: false, source: MarketingConsentSource.ONE_CLICK }),
+        }),
       );
     });
 
     it('MKT-15: a token for a member that no longer exists still succeeds', async () => {
       prisma.user.findUnique.mockResolvedValue(null);
-      expect(await service.unsubscribe(tokens.sign(USER_ID), MarketingConsentSource.UNSUBSCRIBE_LINK)).toBe(true);
+      expect(await service.unsubscribe(tokens.sign(USER_ID), MarketingConsentSource.UNSUBSCRIBE_LINK)).toBe(
+        true,
+      );
       expect(prisma.marketingConsent.findUnique).not.toHaveBeenCalled();
     });
   });
 
   describe('isSuppressed (MKT-18)', () => {
     it('MKT-18: looks the address up by its hash', async () => {
-      prisma.emailSuppression.findUnique.mockResolvedValueOnce({ emailHash: 'x' } as never).mockResolvedValueOnce(null);
+      prisma.emailSuppression.findUnique
+        .mockResolvedValueOnce({ emailHash: 'x' } as never)
+        .mockResolvedValueOnce(null);
       expect(await service.isSuppressed(' Ana@Example.com')).toBe(true);
-      expect(prisma.emailSuppression.findUnique).toHaveBeenCalledWith({ where: { emailHash: emailHash('ana@example.com') } });
+      expect(prisma.emailSuppression.findUnique).toHaveBeenCalledWith({
+        where: { emailHash: emailHash('ana@example.com') },
+      });
       expect(await service.isSuppressed('bo@example.com')).toBe(false);
     });
   });
@@ -152,7 +198,9 @@ describe('MarketingConsentService', () => {
         select: { id: true },
       });
       expect(prisma.marketingConsent.upsert).toHaveBeenCalledWith(
-        expect.objectContaining({ update: expect.objectContaining({ optIn: false, source: MarketingConsentSource.BOUNCE }) }),
+        expect.objectContaining({
+          update: expect.objectContaining({ optIn: false, source: MarketingConsentSource.BOUNCE }),
+        }),
       );
     });
 
@@ -160,7 +208,9 @@ describe('MarketingConsentService', () => {
       prisma.user.findFirst.mockResolvedValue(null);
       await service.handleProviderEvent({ type: 'complaint', email: 'gone@example.com' });
       expect(prisma.emailSuppression.upsert).toHaveBeenCalledWith(
-        expect.objectContaining({ create: { emailHash: emailHash('gone@example.com'), reason: MarketingConsentSource.COMPLAINT } }),
+        expect.objectContaining({
+          create: { emailHash: emailHash('gone@example.com'), reason: MarketingConsentSource.COMPLAINT },
+        }),
       );
       expect(prisma.marketingConsent.upsert).not.toHaveBeenCalled();
     });
@@ -170,7 +220,10 @@ describe('MarketingConsentService', () => {
       prisma.user.findUnique.mockResolvedValue({ email: 'Ana@Example.com' } as never);
       prisma.user.findFirst.mockResolvedValue(null);
       await service.handleProviderEvent({ type: 'complaint', messageId: '<m1>' });
-      expect(prisma.campaignDelivery.findFirst).toHaveBeenCalledWith({ where: { messageId: '<m1>' }, select: { userId: true } });
+      expect(prisma.campaignDelivery.findFirst).toHaveBeenCalledWith({
+        where: { messageId: '<m1>' },
+        select: { userId: true },
+      });
       expect(prisma.emailSuppression.upsert).toHaveBeenCalledWith(
         expect.objectContaining({ where: { emailHash: emailHash('ana@example.com') } }),
       );
@@ -181,7 +234,9 @@ describe('MarketingConsentService', () => {
       ['unknown message id', { type: 'bounce' as const, messageId: '<x>' }, false],
       ['delivery whose member is gone', { type: 'bounce' as const, messageId: '<x>' }, true],
     ])('MKT-18: does nothing when no address can be found (%s)', async (_label, event, hasDelivery) => {
-      prisma.campaignDelivery.findFirst.mockResolvedValue(hasDelivery ? ({ userId: USER_ID } as never) : null);
+      prisma.campaignDelivery.findFirst.mockResolvedValue(
+        hasDelivery ? ({ userId: USER_ID } as never) : null,
+      );
       prisma.user.findUnique.mockResolvedValue(null);
       await service.handleProviderEvent(event);
       expect(prisma.emailSuppression.upsert).not.toHaveBeenCalled();

@@ -4,7 +4,13 @@ import type { BanEntry, Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import type { BanListChecker, BanListQuery } from '@modules/auth/services/ban-list.checker';
 import { canonicalEmail } from '@modules/auth/utils/email.util';
-import { canonicalPhone, hashIdentityValue, identityValues, providerSubject, type IdentityValueKind } from '@modules/users/utils/identity-value.util';
+import {
+  canonicalPhone,
+  hashIdentityValue,
+  identityValues,
+  providerSubject,
+  type IdentityValueKind,
+} from '@modules/users/utils/identity-value.util';
 import { BanEntryKind } from '../moderation.constants';
 
 const KIND: Record<IdentityValueKind, BanEntryKind> = {
@@ -37,7 +43,11 @@ export class ModerationBanListChecker implements BanListChecker {
   }
 
   /** The listed row behind a hit, oldest first; the appeal offer (MOD-81) reads its member and action. */
-  async findEntry({ email, subject, phone }: BanListQuery): Promise<Pick<BanEntry, 'id' | 'userId' | 'actionId' | 'reason'> | null> {
+  async findEntry({
+    email,
+    subject,
+    phone,
+  }: BanListQuery): Promise<Pick<BanEntry, 'id' | 'userId' | 'actionId' | 'reason'> | null> {
     const hashes: string[] = [];
     if (email) hashes.push(this.hash(canonicalEmail(email)));
     if (subject) hashes.push(this.hash(subject));
@@ -54,9 +64,15 @@ export class ModerationBanListChecker implements BanListChecker {
   async valuesOf(userId: string, tx: Prisma.TransactionClient = this.prisma): Promise<BanValue[]> {
     const [user, identities] = await Promise.all([
       tx.user.findUnique({ where: { id: userId }, select: { email: true } }),
-      tx.identity.findMany({ where: { userId }, select: { provider: true, providerUserId: true, email: true } }),
+      tx.identity.findMany({
+        where: { userId },
+        select: { provider: true, providerUserId: true, email: true },
+      }),
     ]);
-    return identityValues([user?.email], identities).map(({ kind, value }) => ({ kind: KIND[kind], valueHash: this.hash(value) }));
+    return identityValues([user?.email], identities).map(({ kind, value }) => ({
+      kind: KIND[kind],
+      valueHash: this.hash(value),
+    }));
   }
 
   /** MOD-23: a raw value typed by an admin, hashed in the same form as a sign-in check. Never stored raw. */

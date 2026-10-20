@@ -4,7 +4,15 @@
  * this file free of imports: Tailwind loads it in Node.
  */
 
-export const PLUM = { 50: '#F5F0FF', 100: '#EBE1FF', 300: '#B69CFF', 500: '#7C4DFF', 600: '#6A35F0', 700: '#5524C9', 900: '#26124F' } as const;
+export const PLUM = {
+  50: '#F5F0FF',
+  100: '#EBE1FF',
+  300: '#B69CFF',
+  500: '#7C4DFF',
+  600: '#6A35F0',
+  700: '#5524C9',
+  900: '#26124F',
+} as const;
 export const EMBER = { 400: '#FF7A59', 500: '#FF5A5F', rose: '#F43F73', orange: '#FF8A3D' } as const;
 
 /** Colours that mean the same in light and dark. */
@@ -71,5 +79,8 @@ export const GRADIENTS = {
 
 /** `#RRGGBB` at `opacity` (0..1) as `#RRGGBBAA`. */
 export function withAlpha(hex: string, opacity: number): string {
-  return `${hex}${Math.round(opacity * 255).toString(16).padStart(2, '0').toUpperCase()}`;
+  return `${hex}${Math.round(opacity * 255)
+    .toString(16)
+    .padStart(2, '0')
+    .toUpperCase()}`;
 }

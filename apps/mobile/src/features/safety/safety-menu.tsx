@@ -7,15 +7,29 @@ import { Text } from '@/components/ui/text';
 import { COLORS } from '@/lib/colors';
 
 /** Block and report as menu lines, for any bottom-sheet menu (SAF-1, SAF-9). */
-function SafetyMenuItems({ name, onBlock, onReport }: { name: string; onBlock: () => void; onReport: () => void }) {
+function SafetyMenuItems({
+  name,
+  onBlock,
+  onReport,
+}: {
+  name: string;
+  onBlock: () => void;
+  onReport: () => void;
+}) {
   const { t } = useTranslation();
   return (
     <>
-      <Pressable className="flex-row items-center gap-3 rounded-md px-3 py-4 active:bg-accent" onPress={onReport}>
+      <Pressable
+        className="flex-row items-center gap-3 rounded-md px-3 py-4 active:bg-accent"
+        onPress={onReport}
+      >
         <Flag size={22} color={COLORS.pass} />
         <Text className="text-base font-semibold text-pass">{t('safety.menu.report', { name })}</Text>
       </Pressable>
-      <Pressable className="flex-row items-center gap-3 rounded-md px-3 py-4 active:bg-accent" onPress={onBlock}>
+      <Pressable
+        className="flex-row items-center gap-3 rounded-md px-3 py-4 active:bg-accent"
+        onPress={onBlock}
+      >
         <Ban size={22} color={COLORS.pass} />
         <Text className="text-base font-semibold text-pass">{t('safety.menu.block', { name })}</Text>
       </Pressable>
@@ -52,7 +66,15 @@ export function SafetyMenu({
 }
 
 /** Block and report as two quiet buttons at the end of a full profile (Discover's sheet). */
-export function SafetyLinks({ name, onBlock, onReport }: { name: string; onBlock: () => void; onReport: () => void }) {
+export function SafetyLinks({
+  name,
+  onBlock,
+  onReport,
+}: {
+  name: string;
+  onBlock: () => void;
+  onReport: () => void;
+}) {
   const { t } = useTranslation();
   return (
     <View className="mx-5 mt-6 gap-1 border-t border-border pt-4">
@@ -60,7 +82,9 @@ export function SafetyLinks({ name, onBlock, onReport }: { name: string; onBlock
         <Text className="text-base font-semibold text-pass">{t('safety.menu.report', { name })}</Text>
       </Pressable>
       <Pressable className="items-center py-3 active:opacity-70" onPress={onBlock} role="button">
-        <Text className="text-base font-semibold text-muted-foreground">{t('safety.menu.block', { name })}</Text>
+        <Text className="text-base font-semibold text-muted-foreground">
+          {t('safety.menu.block', { name })}
+        </Text>
       </Pressable>
     </View>
   );

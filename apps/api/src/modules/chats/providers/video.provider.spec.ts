@@ -39,7 +39,9 @@ describe('video providers (CHA-104..106)', () => {
       const provider = new LiveKitVideoProvider(config);
       const join = await provider.join('call_1', 'user-1', 'Lan');
       expect(join).toMatchObject({ provider: 'livekit', url: 'wss://lk.example.test/', room: 'call_1' });
-      const claims = await new JwtService({}).verifyAsync<{ exp: number; iat: number }>(join.token, { secret: SECRET });
+      const claims = await new JwtService({}).verifyAsync<{ exp: number; iat: number }>(join.token, {
+        secret: SECRET,
+      });
       expect(claims).toMatchObject({
         iss: 'key',
         sub: 'user-1',
@@ -57,7 +59,9 @@ describe('video providers (CHA-104..106)', () => {
     });
 
     it('CHA-105, CHA-112: creates and deletes rooms through the RoomService over HTTP', async () => {
-      const fetch = jest.spyOn(global, 'fetch').mockImplementation(async () => new Response('{}', { status: 200 }));
+      const fetch = jest
+        .spyOn(global, 'fetch')
+        .mockImplementation(async () => new Response('{}', { status: 200 }));
       const provider = new LiveKitVideoProvider(config);
       await provider.createRoom('call_1');
       await provider.closeRoom('call_1');
@@ -65,7 +69,11 @@ describe('video providers (CHA-104..106)', () => {
         'https://lk.example.test/twirp/livekit.RoomService/CreateRoom',
         'https://lk.example.test/twirp/livekit.RoomService/DeleteRoom',
       ]);
-      expect(JSON.parse(fetch.mock.calls[0]![1]!.body as string)).toEqual({ name: 'call_1', max_participants: 2, empty_timeout: 30 });
+      expect(JSON.parse(fetch.mock.calls[0]![1]!.body as string)).toEqual({
+        name: 'call_1',
+        max_participants: 2,
+        empty_timeout: 30,
+      });
       expect(JSON.parse(fetch.mock.calls[1]![1]!.body as string)).toEqual({ room: 'call_1' });
     });
 

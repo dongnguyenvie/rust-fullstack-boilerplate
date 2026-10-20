@@ -30,7 +30,11 @@ export class FlagQueueService {
     private readonly flags: SafetyFlagsService,
   ) {}
 
-  async flagQueue(type: UserFlagType | null | undefined, first = 20, after?: string | null): Promise<AdminFlagQueueOutput> {
+  async flagQueue(
+    type: UserFlagType | null | undefined,
+    first = 20,
+    after?: string | null,
+  ): Promise<AdminFlagQueueOutput> {
     const take = Math.min(Math.max(first, 1), MODERATION_RULES.pageSizeMax);
     const skip = decodeOffset(after);
     const rows = await this.prisma.userFlag.findMany({

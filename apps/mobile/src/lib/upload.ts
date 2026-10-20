@@ -11,7 +11,12 @@ async function readFile(uri: string): Promise<Blob> {
  * PUTs `body` to a presigned URL with the given `Content-Type` (PRO-28). XMLHttpRequest
  * rather than fetch because only it reports upload progress (0–1).
  */
-function putWithProgress(url: string, body: Blob, contentType: string, onProgress?: (fraction: number) => void): Promise<void> {
+function putWithProgress(
+  url: string,
+  body: Blob,
+  contentType: string,
+  onProgress?: (fraction: number) => void,
+): Promise<void> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open('PUT', url);
@@ -19,7 +24,10 @@ function putWithProgress(url: string, body: Blob, contentType: string, onProgres
     xhr.upload.onprogress = (event) => {
       if (onProgress && event.lengthComputable && event.total > 0) onProgress(event.loaded / event.total);
     };
-    xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`Upload failed with HTTP ${xhr.status}`)));
+    xhr.onload = () =>
+      xhr.status >= 200 && xhr.status < 300
+        ? resolve()
+        : reject(new Error(`Upload failed with HTTP ${xhr.status}`));
     xhr.onerror = () => reject(new Error('Upload failed'));
     xhr.ontimeout = () => reject(new Error('Upload timed out'));
     xhr.send(body);
@@ -47,7 +55,11 @@ export type PutMediaOptions<U extends { uploadUrl: string }> = {
  * `NETWORK`; anything unexpected is reported and `INTERNAL`. For a flow whose last step is not a
  * plain confirm (a chat message carrying the id, photos confirming in queue order).
  */
-export async function putMedia<U extends { uploadUrl: string }>({ file, create, onProgress }: PutMediaOptions<U>): Promise<Result<U>> {
+export async function putMedia<U extends { uploadUrl: string }>({
+  file,
+  create,
+  onProgress,
+}: PutMediaOptions<U>): Promise<Result<U>> {
   let body: Blob;
   try {
     body = await readFile(file.uri);
@@ -55,7 +67,8 @@ export async function putMedia<U extends { uploadUrl: string }>({ file, create, 
     reportError(error, 'upload.read');
     return fail(internalError());
   }
-  if (file.maxBytes !== undefined && body.size > file.maxBytes) return fail({ code: file.tooLargeCode ?? 'FILE_TOO_LARGE' });
+  if (file.maxBytes !== undefined && body.size > file.maxBytes)
+    return fail({ code: file.tooLargeCode ?? 'FILE_TOO_LARGE' });
   const created = await create(body.size);
   if (!created.ok) return created;
   try {

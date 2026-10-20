@@ -35,17 +35,19 @@ export class AllExceptionsFilter extends BaseExceptionFilter {
       (exception as { status: number }).status >= 400 &&
       (exception as { status: number }).status < 500;
 
-    const status = exception instanceof HttpException
-      ? exception.getStatus()
-      : clientError
-        ? (exception as { status: number }).status
-        : HttpStatus.INTERNAL_SERVER_ERROR;
+    const status =
+      exception instanceof HttpException
+        ? exception.getStatus()
+        : clientError
+          ? (exception as { status: number }).status
+          : HttpStatus.INTERNAL_SERVER_ERROR;
 
-    const message = exception instanceof HttpException
-      ? exception.getResponse()
-      : clientError
-        ? (exception as Error).message
-        : 'Internal server error';
+    const message =
+      exception instanceof HttpException
+        ? exception.getResponse()
+        : clientError
+          ? (exception as Error).message
+          : 'Internal server error';
 
     if (status >= 500) {
       captureError(exception, { userId: (request as any).user?.id, requestId: (request as any).id });

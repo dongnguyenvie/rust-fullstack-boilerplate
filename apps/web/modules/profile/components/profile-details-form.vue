@@ -15,7 +15,12 @@ const form = computed(() => props.editor.form.value!);
 const errors = computed(() => props.editor.errors.value);
 
 const GENDERS = [Gender.WOMAN, Gender.MAN, Gender.NONBINARY] as const;
-const LOOKING_FOR = [LookingFor.LONG_TERM, LookingFor.SHORT_TERM, LookingFor.NEW_FRIENDS, LookingFor.NOT_SURE] as const;
+const LOOKING_FOR = [
+  LookingFor.LONG_TERM,
+  LookingFor.SHORT_TERM,
+  LookingFor.NEW_FRIENDS,
+  LookingFor.NOT_SURE,
+] as const;
 
 const TEXT_INPUTS = [
   { key: 'jobTitle', max: PROFILE_LIMITS.jobTitleMax },
@@ -105,7 +110,11 @@ function toggleLookingFor(value: LookingFor) {
           type="button"
           role="radio"
           class="rounded-full border px-3 py-1.5 text-sm transition-colors"
-          :class="form.lookingFor === option ? 'border-primary bg-primary text-primary-foreground' : 'border-border hover:border-primary'"
+          :class="
+            form.lookingFor === option
+              ? 'border-primary bg-primary text-primary-foreground'
+              : 'border-border hover:border-primary'
+          "
           :aria-checked="form.lookingFor === option"
           @click="toggleLookingFor(option)"
         >
@@ -158,7 +167,11 @@ function toggleLookingFor(value: LookingFor) {
           type="button"
           role="radio"
           class="rounded-full border px-3 py-1.5 text-sm transition-colors"
-          :class="form.gender === option ? 'border-primary bg-primary text-primary-foreground' : 'border-border hover:border-primary'"
+          :class="
+            form.gender === option
+              ? 'border-primary bg-primary text-primary-foreground'
+              : 'border-border hover:border-primary'
+          "
           :aria-checked="form.gender === option"
           @click="form.gender = option"
         >
@@ -172,11 +185,17 @@ function toggleLookingFor(value: LookingFor) {
       <label class="flex items-center justify-between gap-3 text-sm">
         <span>
           {{ $t('profile.fields.showRecentlyActive') }}
-          <span class="block text-xs text-muted-foreground">{{ $t('profile.fields.showRecentlyActiveHint') }}</span>
+          <span class="block text-xs text-muted-foreground">{{
+            $t('profile.fields.showRecentlyActiveHint')
+          }}</span>
         </span>
         <Switch v-model="form.showRecentlyActive" />
       </label>
-      <label v-for="key in ['hideAge', 'hideDistance'] as const" :key="key" class="flex items-center justify-between gap-3 text-sm">
+      <label
+        v-for="key in ['hideAge', 'hideDistance'] as const"
+        :key="key"
+        class="flex items-center justify-between gap-3 text-sm"
+      >
         <span>
           {{ $t(`profile.fields.${key}`) }}
           <span class="block text-xs text-muted-foreground">
@@ -189,7 +208,13 @@ function toggleLookingFor(value: LookingFor) {
         <span>
           {{ $t('profile.fields.incognito') }}
           <span class="block text-xs text-muted-foreground">
-            {{ $t(!canIncognito && form.incognito ? 'profile.fields.hidePaused' : 'profile.fields.incognitoHint') }}
+            {{
+              $t(
+                !canIncognito && form.incognito
+                  ? 'profile.fields.hidePaused'
+                  : 'profile.fields.incognitoHint',
+              )
+            }}
           </span>
         </span>
         <Switch :model-value="form.incognito" @update:model-value="setIncognito" />

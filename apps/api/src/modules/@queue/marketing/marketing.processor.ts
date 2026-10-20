@@ -1,7 +1,13 @@
 import { OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
-import { type DispatchCampaignJob, JOB_NAMES, type MarketingJob, type MarketingSendJob, QUEUE_NAMES } from '@queue/core';
+import {
+  type DispatchCampaignJob,
+  JOB_NAMES,
+  type MarketingJob,
+  type MarketingSendJob,
+  QUEUE_NAMES,
+} from '@queue/core';
 import { CampaignsService } from '@modules/notifications/marketing/campaigns.service';
 import { MARKETING_LIMITS } from '@modules/notifications/marketing/marketing.constants';
 
@@ -18,7 +24,8 @@ export class MarketingProcessor extends WorkerHost {
   }
 
   async process(job: Job<MarketingJob>): Promise<unknown> {
-    if (job.name === JOB_NAMES.marketing.dispatchCampaign) return this.campaigns.dispatch(job.data as DispatchCampaignJob);
+    if (job.name === JOB_NAMES.marketing.dispatchCampaign)
+      return this.campaigns.dispatch(job.data as DispatchCampaignJob);
     if (job.name === JOB_NAMES.marketing.send) {
       const lastAttempt = job.attemptsMade + 1 >= (job.opts.attempts ?? 1);
       return this.campaigns.send(job.data as MarketingSendJob, lastAttempt);

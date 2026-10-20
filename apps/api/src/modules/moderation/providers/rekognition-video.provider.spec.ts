@@ -17,18 +17,27 @@ jest.mock('@aws-sdk/client-rekognition', () => {
 });
 
 type Sent = { type: string; input: Record<string, unknown> };
-const item = (Name: string, Confidence: number, ParentName = '') => ({ ModerationLabel: { Name, Confidence, ParentName } });
+const item = (Name: string, Confidence: number, ParentName = '') => ({
+  ModerationLabel: { Name, Confidence, ParentName },
+});
 
 describe('RekognitionVideoProvider', () => {
-  const s3 = { s3ObjectRef: jest.fn((key: string, bucket: string) => ({ Bucket: bucket, Name: `prefix/${key}` })) };
+  const s3 = {
+    s3ObjectRef: jest.fn((key: string, bucket: string) => ({ Bucket: bucket, Name: `prefix/${key}` })),
+  };
   let pages: Record<string, unknown>[];
   let provider: RekognitionVideoProvider;
 
   beforeEach(() => {
     useFixedClock();
     pages = [];
-    send.mockImplementation(async (c: Sent) => (c.type === 'Start' ? { JobId: 'job-1' } : (pages.shift() ?? { JobStatus: 'IN_PROGRESS' })));
-    provider = new RekognitionVideoProvider(createConfigFake({ 'moderation.rekognition': { region: 'us-east-1' } }), s3 as never);
+    send.mockImplementation(async (c: Sent) =>
+      c.type === 'Start' ? { JobId: 'job-1' } : (pages.shift() ?? { JobStatus: 'IN_PROGRESS' }),
+    );
+    provider = new RekognitionVideoProvider(
+      createConfigFake({ 'moderation.rekognition': { region: 'us-east-1' } }),
+      s3 as never,
+    );
   });
 
   afterEach(useRealClock);
@@ -44,13 +53,20 @@ describe('RekognitionVideoProvider', () => {
       type: 'Start',
       input: { Video: { S3Object: { Bucket: 'b', Name: 'prefix/files/u/v.mp4' } }, MinConfidence: 50 },
     });
-    expect(send.mock.calls[1][0]).toMatchObject({ type: 'Get', input: { JobId: 'job-1', NextToken: undefined, SortBy: 'NAME' } });
+    expect(send.mock.calls[1][0]).toMatchObject({
+      type: 'Get',
+      input: { JobId: 'job-1', NextToken: undefined, SortBy: 'NAME' },
+    });
   });
 
   it('MOD-73: polls every 5 s while the job runs, then keeps the highest confidence per label across pages', async () => {
     pages = [
       { JobStatus: 'IN_PROGRESS' },
-      { JobStatus: 'SUCCEEDED', ModerationLabels: [item('Suggestive', 60), item('Explicit Nudity', 70), {}], NextToken: 't2' },
+      {
+        JobStatus: 'SUCCEEDED',
+        ModerationLabels: [item('Suggestive', 60), item('Explicit Nudity', 70), {}],
+        NextToken: 't2',
+      },
       { JobStatus: 'SUCCEEDED', ModerationLabels: [item('Explicit Nudity', 95), item('Suggestive', 55)] },
     ];
     const result = provider.screen({ storageKey: 'k', bucket: 'b' });
@@ -66,18 +82,24 @@ describe('RekognitionVideoProvider', () => {
 
   it('MOD-73: a FAILED job is a provider failure', async () => {
     pages = [{ JobStatus: 'FAILED', StatusMessage: 'Unsupported codec' }];
-    await expect(provider.screen({ storageKey: 'k', bucket: 'b' })).rejects.toThrow('Video moderation FAILED: Unsupported codec');
+    await expect(provider.screen({ storageKey: 'k', bucket: 'b' })).rejects.toThrow(
+      'Video moderation FAILED: Unsupported codec',
+    );
   });
 
   it('MOD-73: no job id is a provider failure', async () => {
     send.mockResolvedValueOnce({});
-    await expect(provider.screen({ storageKey: 'k', bucket: 'b' })).rejects.toThrow('no video moderation job id');
+    await expect(provider.screen({ storageKey: 'k', bucket: 'b' })).rejects.toThrow(
+      'no video moderation job id',
+    );
   });
 
   it('MOD-73: gives up after 5 minutes of IN_PROGRESS', async () => {
     const result = provider.screen({ storageKey: 'k', bucket: 'b' });
     const rejected = expect(result).rejects.toThrow(`timed out after ${VIDEO_SCREENING_RULES.timeoutMs} ms`);
-    await jest.advanceTimersByTimeAsync(VIDEO_SCREENING_RULES.timeoutMs + VIDEO_SCREENING_RULES.pollIntervalMs);
+    await jest.advanceTimersByTimeAsync(
+      VIDEO_SCREENING_RULES.timeoutMs + VIDEO_SCREENING_RULES.pollIntervalMs,
+    );
     await rejected;
     const polls = send.mock.calls.filter(([c]) => (c as Sent).type === 'Get').length;
     expect(polls).toBe(VIDEO_SCREENING_RULES.timeoutMs / VIDEO_SCREENING_RULES.pollIntervalMs);

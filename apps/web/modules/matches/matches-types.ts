@@ -46,7 +46,10 @@ export function matchExpiry(
   if (!match.expiresAt || match.lastMessage) return null;
   const expiresAt = new Date(match.expiresAt).getTime();
   const span = expiresAt - new Date(match.createdAt).getTime();
-  const total = span > MATCH_WINDOW.durationMs ? MATCH_WINDOW.durationMs + MATCH_WINDOW.extendMs : MATCH_WINDOW.durationMs;
+  const total =
+    span > MATCH_WINDOW.durationMs
+      ? MATCH_WINDOW.durationMs + MATCH_WINDOW.extendMs
+      : MATCH_WINDOW.durationMs;
   const leftMs = Math.max(0, expiresAt - now);
   return { leftMs, fraction: Math.min(1, leftMs / total), soon: leftMs < EXPIRES_SOON_MS };
 }

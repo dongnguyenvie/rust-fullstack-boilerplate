@@ -9,7 +9,15 @@ describe('IcebreakersService (CHA-50..55)', () => {
   let service: IcebreakersService;
   let prisma: PrismaMock;
 
-  function pair(o: { mine?: string[]; theirs?: string[]; jobTitle?: string | null; school?: string | null; locale?: string } = {}) {
+  function pair(
+    o: {
+      mine?: string[];
+      theirs?: string[];
+      jobTitle?: string | null;
+      school?: string | null;
+      locale?: string;
+    } = {},
+  ) {
     prisma.profile.findMany.mockResolvedValue([
       { userId: ME, interests: o.mine ?? [], jobTitle: null, school: null },
       { userId: OTHER, interests: o.theirs ?? [], jobTitle: o.jobTitle ?? null, school: o.school ?? null },
@@ -24,7 +32,10 @@ describe('IcebreakersService (CHA-50..55)', () => {
 
   beforeEach(async () => {
     prisma = createPrismaMock();
-    const module = await createTestingModule([IcebreakersService], [{ token: PrismaService, useValue: prisma }]);
+    const module = await createTestingModule(
+      [IcebreakersService],
+      [{ token: PrismaService, useValue: prisma }],
+    );
     service = module.get(IcebreakersService);
   });
 
@@ -39,7 +50,10 @@ describe('IcebreakersService (CHA-50..55)', () => {
   it('CHA-51, CHA-52: a shared interest comes first with the "We both like" prefix, then a profile detail', async () => {
     pair({ mine: ['coffee'], theirs: ['coffee', 'travel', 'hiking', 'yoga'], jobTitle: 'nurse' });
     const items = await service.suggest('c1', ME, OTHER);
-    expect(items[0]).toEqual({ key: 'interest.coffee', text: "We both like coffee! What's your go-to coffee order?" });
+    expect(items[0]).toEqual({
+      key: 'interest.coffee',
+      text: "We both like coffee! What's your go-to coffee order?",
+    });
     expect(items[1]).toEqual({ key: 'detail.job', text: 'What do you enjoy most about being a nurse?' });
     expect(items).toHaveLength(3);
   });

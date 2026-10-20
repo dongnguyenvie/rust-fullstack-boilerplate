@@ -4,7 +4,6 @@ import { fail, ok, readApiError, usePending, type Result } from '@/lib/graphql';
 import { ActivateBoostDocument, DismissBoostSummaryDocument, MyBoostDocument } from '@/graphql';
 import type { BoostStatus } from './types';
 
-
 /**
  * Boost state for the Discover header (DIS-105, DIS-106): `myBoost`, `activateBoost`
  * and `dismissBoostSummary`. `reload` runs on mount, on focus and when the countdown ends.

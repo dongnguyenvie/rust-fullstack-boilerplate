@@ -20,8 +20,13 @@ async function signOut() {
 <template>
   <DropdownMenu>
     <DropdownMenuTrigger as-child>
-      <Button variant="ghost" class="flex h-auto items-center gap-2 rounded-md border border-border px-2.5 py-1.5">
-        <div class="flex size-6 items-center justify-center rounded-full bg-primary text-xs font-medium text-primary-foreground">
+      <Button
+        variant="ghost"
+        class="flex h-auto items-center gap-2 rounded-md border border-border px-2.5 py-1.5"
+      >
+        <div
+          class="flex size-6 items-center justify-center rounded-full bg-primary text-xs font-medium text-primary-foreground"
+        >
           {{ initials }}
         </div>
         <span class="hidden text-sm font-medium sm:inline">{{ admin?.email ?? $t('admin.signedOut') }}</span>

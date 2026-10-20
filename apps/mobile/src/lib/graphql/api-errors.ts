@@ -38,7 +38,9 @@ type ErrorExtensions = Record<string, unknown> | null | undefined;
 /** The domain error body of one GraphQL error, when it has a string `code`. */
 function originalError(extensions: ErrorExtensions): ({ code: string } & Record<string, unknown>) | null {
   const original = extensions?.originalError as Record<string, unknown> | undefined;
-  return original && typeof original.code === 'string' ? (original as { code: string } & Record<string, unknown>) : null;
+  return original && typeof original.code === 'string'
+    ? (original as { code: string } & Record<string, unknown>)
+    : null;
 }
 
 /**
@@ -66,7 +68,9 @@ const CODES = new Set<string>(['UPGRADE_REQUIRED', 'MAINTENANCE', 'CONSENT_REQUI
 const globalErrors = createEmitter<[error: GlobalError]>();
 
 /** First global error in a GraphQL response's `errors`; works for urql results and plain `fetch` bodies. */
-export function findGlobalError(errors: readonly { extensions?: Record<string, unknown> | null }[] | undefined): GlobalError | null {
+export function findGlobalError(
+  errors: readonly { extensions?: Record<string, unknown> | null }[] | undefined,
+): GlobalError | null {
   for (const e of errors ?? []) {
     const original = originalError(e.extensions);
     if (original && CODES.has(original.code)) return original as GlobalError;

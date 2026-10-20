@@ -8,7 +8,13 @@
  * `[text](url)` links with http(s), mailto and site-relative targets only.
  */
 
-const ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+const ESCAPES: Record<string, string> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;',
+};
 
 function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, (ch) => ESCAPES[ch]!);
@@ -49,11 +55,15 @@ export function renderMarkdown(source: string): string {
     paragraph = [];
   };
   const flushList = () => {
-    if (list) html.push(`<${list.tag}>${list.items.map((item) => `<li>${renderInline(escapeHtml(item))}</li>`).join('')}</${list.tag}>`);
+    if (list)
+      html.push(
+        `<${list.tag}>${list.items.map((item) => `<li>${renderInline(escapeHtml(item))}</li>`).join('')}</${list.tag}>`,
+      );
     list = null;
   };
   const flushQuote = () => {
-    if (quote.length) html.push(`<blockquote><p>${renderInline(escapeHtml(quote.join(' ')))}</p></blockquote>`);
+    if (quote.length)
+      html.push(`<blockquote><p>${renderInline(escapeHtml(quote.join(' ')))}</p></blockquote>`);
     quote = [];
   };
   const flushAll = () => {

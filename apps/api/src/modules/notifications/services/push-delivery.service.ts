@@ -60,13 +60,20 @@ export class PushDeliveryService {
     const context = await this.check(job);
     if (!context) return false;
 
-    const tokens = await this.prisma.pushToken.findMany({ where: { userId: job.recipientId, disabledAt: null } });
+    const tokens = await this.prisma.pushToken.findMany({
+      where: { userId: job.recipientId, disabledAt: null },
+    });
     const valid = tokens.filter((t) => Expo.isExpoPushToken(t.token));
     if (!valid.length) return false;
 
     const locale = normalizeLocale(context.recipientLocale);
     const count = job.type === NotificationType.NEW_MESSAGE ? await this.burstCount(job) : 1;
-    const text = pushText(job.type, locale, { name: context.actorName, text: job.text, count, approved: context.approved });
+    const text = pushText(job.type, locale, {
+      name: context.actorName,
+      text: job.text,
+      count,
+      approved: context.approved,
+    });
     const badge = await this.badge(job.recipientId);
     const target = this.target(job);
 
@@ -94,7 +101,8 @@ export class PushDeliveryService {
         collapseId: job.callId,
       }),
       // NTF-3: a newer push in the same conversation replaces the earlier one.
-      ...(job.type === NotificationType.NEW_MESSAGE && job.conversationId && { collapseId: job.conversationId }),
+      ...(job.type === NotificationType.NEW_MESSAGE &&
+        job.conversationId && { collapseId: job.conversationId }),
     }));
 
     const sent: { id: string; token: string }[] = [];
@@ -111,11 +119,9 @@ export class PushDeliveryService {
 
     await this.disableTokens(rejected);
     if (sent.length) {
-      await this.queue.add(
-        JOB_NAMES.notifications.receipts,
-        { tickets: sent } satisfies ReceiptsJob,
-        { delay: NOTIFICATION_LIMITS.receiptsDelayMs },
-      );
+      await this.queue.add(JOB_NAMES.notifications.receipts, { tickets: sent } satisfies ReceiptsJob, {
+        delay: NOTIFICATION_LIMITS.receiptsDelayMs,
+      });
     }
     return sent.length > 0;
   }
@@ -141,7 +147,10 @@ export class PushDeliveryService {
 
   async disableTokens(tokens: string[]): Promise<void> {
     if (!tokens.length) return;
-    await this.prisma.pushToken.updateMany({ where: { token: { in: tokens }, disabledAt: null }, data: { disabledAt: new Date() } });
+    await this.prisma.pushToken.updateMany({
+      where: { token: { in: tokens }, disabledAt: null },
+      data: { disabledAt: new Date() },
+    });
   }
 
   /** The quiet rules (notifications.md), checked now rather than when the job was queued. */
@@ -166,24 +175,38 @@ export class PushDeliveryService {
         select: { userId: true, status: true },
       });
       if (!request || request.userId !== job.recipientId) return null;
-      if (request.status !== VerificationStatus.APPROVED && request.status !== VerificationStatus.REJECTED) return null;
-      return { recipientLocale: recipient.locale, actorName: null, approved: request.status === VerificationStatus.APPROVED };
+      if (request.status !== VerificationStatus.APPROVED && request.status !== VerificationStatus.REJECTED)
+        return null;
+      return {
+        recipientLocale: recipient.locale,
+        actorName: null,
+        approved: request.status === VerificationStatus.APPROVED,
+      };
     }
 
     if ((await this.blocks.blockedAmong(job.recipientId, [job.actorId])).size) return null;
 
     if (!(await this.stillValid(job))) return null;
-    return { recipientLocale: recipient.locale, actorName: job.type === NotificationType.SUPER_LIKE ? null : actor.firstName };
+    return {
+      recipientLocale: recipient.locale,
+      actorName: job.type === NotificationType.SUPER_LIKE ? null : actor.firstName,
+    };
   }
 
   private async stillValid(job: PushJob): Promise<boolean> {
     if (job.type === NotificationType.NEW_MATCH) {
-      const match = await this.prisma.match.findUnique({ where: { id: job.matchId }, select: { unmatchedAt: true } });
+      const match = await this.prisma.match.findUnique({
+        where: { id: job.matchId },
+        select: { unmatchedAt: true },
+      });
       return !!match && !match.unmatchedAt;
     }
     if (job.type === NotificationType.MATCH_EXPIRING) {
       // MAT-65: still due at the queued time, and nobody has written yet.
-      const match = await this.prisma.match.findUnique({ where: { id: job.matchId }, select: { unmatchedAt: true, expiresAt: true } });
+      const match = await this.prisma.match.findUnique({
+        where: { id: job.matchId },
+        select: { unmatchedAt: true, expiresAt: true },
+      });
       if (!match || match.unmatchedAt || match.expiresAt?.getTime() !== job.expiresAt) return false;
       const written = await this.prisma.conversation.findFirst({
         where: { matchId: job.matchId, lastMessageId: { not: null } },
@@ -192,7 +215,10 @@ export class PushDeliveryService {
       return !written;
     }
     if (job.type === NotificationType.INCOMING_CALL) {
-      const call = await this.prisma.callSession.findUnique({ where: { id: job.callId }, select: { status: true } });
+      const call = await this.prisma.callSession.findUnique({
+        where: { id: job.callId },
+        select: { status: true },
+      });
       return call?.status === CallStatus.RINGING;
     }
     if (job.type === NotificationType.NEW_MESSAGE || job.type === NotificationType.MISSED_CALL) {
@@ -201,7 +227,10 @@ export class PushDeliveryService {
         select: { closedAt: true, matchId: true },
       });
       if (!conversation || conversation.closedAt) return false;
-      const match = await this.prisma.match.findUnique({ where: { id: conversation.matchId }, select: { unmatchedAt: true } });
+      const match = await this.prisma.match.findUnique({
+        where: { id: conversation.matchId },
+        select: { unmatchedAt: true },
+      });
       if (!match || match.unmatchedAt) return false;
       // NTF-2: the recipient has the conversation open.
       return !(await this.chats.isViewing(job.recipientId, job.conversationId!));
@@ -238,14 +267,17 @@ export class PushDeliveryService {
 
   private channel(type: NotificationType): string {
     if (type === NotificationType.INCOMING_CALL) return ANDROID_CHANNELS.calls;
-    if (type === NotificationType.NEW_MESSAGE || type === NotificationType.MISSED_CALL) return ANDROID_CHANNELS.messages;
+    if (type === NotificationType.NEW_MESSAGE || type === NotificationType.MISSED_CALL)
+      return ANDROID_CHANNELS.messages;
     return ANDROID_CHANNELS.matches;
   }
 
   private target(job: PushJob): string {
-    if (job.type === NotificationType.NEW_MATCH || job.type === NotificationType.MATCH_EXPIRING) return deepLink.match(job.matchId!);
+    if (job.type === NotificationType.NEW_MATCH || job.type === NotificationType.MATCH_EXPIRING)
+      return deepLink.match(job.matchId!);
     if (job.type === NotificationType.INCOMING_CALL) return deepLink.call(job.callId!);
-    if (job.type === NotificationType.NEW_MESSAGE || job.type === NotificationType.MISSED_CALL) return deepLink.chat(job.conversationId!);
+    if (job.type === NotificationType.NEW_MESSAGE || job.type === NotificationType.MISSED_CALL)
+      return deepLink.chat(job.conversationId!);
     if (job.type === NotificationType.VERIFICATION_DECIDED) return deepLink.verification();
     return deepLink.discover();
   }

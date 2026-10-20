@@ -25,7 +25,8 @@ export const buttonVariants = cva(
         plum: 'bg-plum text-white shadow-plum hover:-translate-y-px active:translate-y-0',
         destructive:
           'bg-destructive text-destructive-foreground hover:bg-destructive/90 focus-visible:ring-destructive/30',
-        outline: 'border-[1.5px] border-border bg-card text-foreground hover:border-plum-300 dark:hover:border-plum-300',
+        outline:
+          'border-[1.5px] border-border bg-card text-foreground hover:border-plum-300 dark:hover:border-plum-300',
         secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80',
         ghost: 'hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/70',
         link: 'text-primary underline-offset-4 hover:underline',

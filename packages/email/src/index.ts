@@ -6,7 +6,11 @@ import {
   emailChangedNoticeCopy,
   type EmailChangedNoticeProps,
 } from './templates/email-changed-notice';
-import { DataExportReady, dataExportReadyCopy, type DataExportReadyProps } from './templates/data-export-ready';
+import {
+  DataExportReady,
+  dataExportReadyCopy,
+  type DataExportReadyProps,
+} from './templates/data-export-ready';
 import { AdminInvite, adminInviteCopy, type AdminInviteProps } from './templates/admin-invite';
 import {
   SupportRequestReceived,

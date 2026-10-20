@@ -1,5 +1,22 @@
 export const en = {
-  common: { appName: 'Heart Flint', language: 'Language', english: 'English', vietnamese: 'Tiếng Việt', back: 'Back', cancel: 'Cancel', close: 'Close', retry: 'Try again', notNow: 'Not now', openSettings: 'Open settings', continue: 'Continue', done: 'Done', save: 'Save', confirm: 'Confirm', signOut: 'Sign out', sendCode: 'Send code' },
+  common: {
+    appName: 'Heart Flint',
+    language: 'Language',
+    english: 'English',
+    vietnamese: 'Tiếng Việt',
+    back: 'Back',
+    cancel: 'Cancel',
+    close: 'Close',
+    retry: 'Try again',
+    notNow: 'Not now',
+    openSettings: 'Open settings',
+    continue: 'Continue',
+    done: 'Done',
+    save: 'Save',
+    confirm: 'Confirm',
+    signOut: 'Sign out',
+    sendCode: 'Send code',
+  },
   tabs: { discover: 'Discover', matches: 'Matches', chat: 'Chat', profile: 'Profile' },
   errors: {
     NETWORK: 'Cannot reach the server. Check your connection and try again.',
@@ -29,7 +46,8 @@ export const en = {
       facebook: 'Continue with Facebook',
       email: 'Continue with email',
       phone: 'Continue with phone',
-      legal: 'By continuing you agree to our <terms>Terms of Service</terms> and <privacy>Privacy Policy</privacy>.',
+      legal:
+        'By continuing you agree to our <terms>Terms of Service</terms> and <privacy>Privacy Policy</privacy>.',
       support: 'Need help? Contact support',
       or: 'OR',
     },
@@ -156,7 +174,8 @@ export const en = {
       needMore_other: 'Add {{count}} more photos',
     },
     location: {
-      marketingEmail: 'Email me tips, news and offers from Heart Flint (at most one a week, unsubscribe any time).',
+      marketingEmail:
+        'Email me tips, news and offers from Heart Flint (at most one a week, unsubscribe any time).',
       title: 'Enable location',
       subtitle: 'Heart Flint needs your location to show you people nearby.',
       privacy: 'Others only see how far away you are, never your exact location.',
@@ -216,7 +235,11 @@ export const en = {
       remaining_one: '{{count}} Boost left this month',
       remaining_other: '{{count}} Boosts left this month',
       start: 'Boost me',
-      running: { title: "You're boosted", body: 'You are near the top of decks around you.', timeLeft: 'Time left' },
+      running: {
+        title: "You're boosted",
+        body: 'You are near the top of decks around you.',
+        timeLeft: 'Time left',
+      },
       summary: {
         title: 'Your Boost is over',
         views_one: 'Seen by {{count}} person',
@@ -225,7 +248,11 @@ export const en = {
         likes_other: '{{count}} likes while boosted',
         ok: 'OK',
       },
-      none: { title: 'No Boosts left', body: 'Plus and Gold include 1 Boost every month.', resets: 'Your next Boost arrives on {{date}}.' },
+      none: {
+        title: 'No Boosts left',
+        body: 'Plus and Gold include 1 Boost every month.',
+        resets: 'Your next Boost arrives on {{date}}.',
+      },
       errors: {
         BOOST_ACTIVE: 'A Boost is already running.',
         NO_BOOSTS_LEFT: 'You have no Boosts left this month.',
@@ -259,8 +286,14 @@ export const en = {
     limits: {
       resetsIn: 'More in',
       upgrade: 'Get Heart Flint Plus',
-      likes: { title: "You're out of likes", body: 'Free members get 50 likes every 12 hours. Upgrade for unlimited likes.' },
-      superLikes: { title: "You're out of super likes", body: 'You get a new super like every day. Upgrade for 5 a day.' },
+      likes: {
+        title: "You're out of likes",
+        body: 'Free members get 50 likes every 12 hours. Upgrade for unlimited likes.',
+      },
+      superLikes: {
+        title: "You're out of super likes",
+        body: 'You get a new super like every day. Upgrade for 5 a day.',
+      },
       rewind: { title: 'Undo your last swipe', body: 'Rewind is part of Heart Flint Plus and Gold.' },
     },
     exhausted: {
@@ -269,7 +302,11 @@ export const en = {
       settings: 'Discovery settings',
       refresh: 'Refresh',
     },
-    paused: { title: 'Your profile is paused', body: 'Nobody new sees you while paused, and the deck stays empty. Resume it from your profile.', open: 'Go to profile' },
+    paused: {
+      title: 'Your profile is paused',
+      body: 'Nobody new sees you while paused, and the deck stays empty. Resume it from your profile.',
+      open: 'Go to profile',
+    },
     location: {
       title: 'Share your location',
       body: 'Discover shows people near you. We only show others how far away you are, never where.',
@@ -284,7 +321,7 @@ export const en = {
       REWIND_NOT_ALLOWED: "That swipe made a match, so it can't be undone.",
       ENTITLEMENT_REQUIRED: 'Rewind is part of Heart Flint Plus and Gold.',
       ONBOARDING_REQUIRED: 'Finish your profile to start swiping.',
-      TEMPORARILY_UNAVAILABLE: "Something went wrong on our side. The card is back, try again in a moment.",
+      TEMPORARILY_UNAVAILABLE: 'Something went wrong on our side. The card is back, try again in a moment.',
     },
     topPicks: {
       subtitle: 'Hand-picked for you, refreshed every day.',
@@ -524,8 +561,10 @@ export const en = {
     pause: {
       title: 'Pause my profile',
       badge: 'Paused',
-      offBody: 'Take a break: you will be hidden from Discover and stop seeing new people. Your matches and chats stay open.',
-      onBody: 'Your profile is hidden from Discover. Matches and chats still work. Turn this off to start swiping again.',
+      offBody:
+        'Take a break: you will be hidden from Discover and stop seeing new people. Your matches and chats stay open.',
+      onBody:
+        'Your profile is hidden from Discover. Matches and chats still work. Turn this off to start swiping again.',
       errors: {
         PAUSE_NOT_ALLOWED: 'Your profile cannot be paused right now.',
       },
@@ -573,7 +612,8 @@ export const en = {
         rejected: 'Video not allowed',
         uploading: 'Uploading… {{percent}}%',
         errors: {
-          VIDEO_INVALID: 'This video cannot be used. Pick an MP4, MOV or WebM clip of up to {{seconds}} seconds.',
+          VIDEO_INVALID:
+            'This video cannot be used. Pick an MP4, MOV or WebM clip of up to {{seconds}} seconds.',
           VIDEO_TYPE: 'Pick an MP4, MOV or WebM video.',
           VIDEO_TOO_LONG: 'The video is longer than {{seconds}} seconds. Trim it and try again.',
           VIDEO_TOO_LARGE: 'The video is larger than {{megabytes}} MB.',
@@ -605,7 +645,13 @@ export const en = {
           SPOTIFY_UNAVAILABLE: 'Spotify is not available right now. Please try again later.',
         },
       },
-      fields: { bio: 'Bio', jobTitle: 'Job title', company: 'Company', school: 'School', height: 'Height (cm)' },
+      fields: {
+        bio: 'Bio',
+        jobTitle: 'Job title',
+        company: 'Company',
+        school: 'School',
+        height: 'Height (cm)',
+      },
       placeholders: {
         bio: 'A few words about you',
         jobTitle: 'What do you do?',
@@ -654,7 +700,7 @@ export const en = {
       drinking: {
         title: 'Drinking',
         options: {
-          NEVER: 'Doesn\'t drink',
+          NEVER: "Doesn't drink",
           SOBER: 'Sober',
           SOCIALLY: 'Drinks socially',
           REGULARLY: 'Drinks often',
@@ -777,7 +823,12 @@ export const en = {
     lookingForTitle: 'Looking for',
     aboutTitle: 'About {{name}}',
     interestsTitle: 'Interests',
-    lookingFor: { LONG_TERM: 'Long-term partner', SHORT_TERM: 'Short-term fun', NEW_FRIENDS: 'New friends', NOT_SURE: 'Still figuring it out' },
+    lookingFor: {
+      LONG_TERM: 'Long-term partner',
+      SHORT_TERM: 'Short-term fun',
+      NEW_FRIENDS: 'New friends',
+      NOT_SURE: 'Still figuring it out',
+    },
   },
   subscriptions: {
     subscribe: 'Subscribe to {{plan}}',
@@ -822,7 +873,8 @@ export const en = {
     notice: {
       pending: 'Your purchase is pending. You get access as soon as the store confirms the payment.',
       belongsToAnotherAccount: 'This store subscription is already linked to another Heart Flint account.',
-      network: "We couldn't reach the server. Check your connection and try again; you won't be charged twice.",
+      network:
+        "We couldn't reach the server. Check your connection and try again; you won't be charged twice.",
       failed: "The purchase didn't go through. Please try again.",
     },
     restore: {
@@ -875,7 +927,8 @@ export const en = {
     store: {
       title: 'Get more',
       getMore: 'Get more',
-      disclosure: 'One-time purchase charged to your App Store or Google Play account. Packs never expire and are not refundable once used.',
+      disclosure:
+        'One-time purchase charged to your App Store or Google Play account. Packs never expire and are not refundable once used.',
       superLikes: {
         tab: 'Super Likes',
         body: 'Stand out with a Super Like. Your plan allowance is used first, then your packs.',
@@ -1012,8 +1065,10 @@ export const en = {
       title: 'Delete account',
       heading: 'Delete your account?',
       body: 'Your profile disappears from Discover right away and your matches and chats end.',
-      restore: 'You have 30 days to change your mind: sign in again to restore your account. After that, your profile, photos and data are deleted for good.',
-      subscription: 'If you subscribed through the App Store or Google Play, cancel the subscription in the store. Deleting your account does not cancel it.',
+      restore:
+        'You have 30 days to change your mind: sign in again to restore your account. After that, your profile, photos and data are deleted for good.',
+      subscription:
+        'If you subscribed through the App Store or Google Play, cancel the subscription in the store. Deleting your account does not cancel it.',
       reasonLabel: 'Why are you leaving? (optional)',
       reasonPlaceholder: 'Your feedback helps us improve',
       submit: 'Delete my account',
@@ -1045,7 +1100,11 @@ export const en = {
     },
   },
   legal: {
-    titles: { terms: 'Terms of Service', privacy: 'Privacy Policy', 'community-guidelines': 'Community Guidelines' },
+    titles: {
+      terms: 'Terms of Service',
+      privacy: 'Privacy Policy',
+      'community-guidelines': 'Community Guidelines',
+    },
     versionLine: 'Version {{version}} · Updated {{date}}',
     error: "Couldn't load this document.",
     unpublished: 'This document has not been published yet.',
@@ -1071,7 +1130,8 @@ export const en = {
       FEEDBACK: 'Feedback',
       OTHER: 'Other',
     },
-    safetyHint: 'To report a member, open their profile or your chat and use Report: it sends us the evidence we need.',
+    safetyHint:
+      'To report a member, open their profile or your chat and use Report: it sends us the evidence we need.',
     message: 'Message',
     messagePlaceholder: 'Describe the problem or share your idea…',
     email: 'Email',
@@ -1154,8 +1214,10 @@ export const en = {
     },
     contacts: {
       title: 'Block contacts',
-      intro: "Pick people from your phone book who should never see you on Heart Flint, and who you won't see either. They won't be told, and nothing changes for matches you already have.",
-      privacy: 'Your contacts stay on your phone. We only receive scrambled codes made from their numbers and emails, never names or the numbers themselves.',
+      intro:
+        "Pick people from your phone book who should never see you on Heart Flint, and who you won't see either. They won't be told, and nothing changes for matches you already have.",
+      privacy:
+        'Your contacts stay on your phone. We only receive scrambled codes made from their numbers and emails, never names or the numbers themselves.',
       count_one: '{{count}} blocked contact code',
       count_other: '{{count}} blocked contact codes',
       synced: 'Last updated {{date}}',

@@ -16,6 +16,7 @@ export function ageOfPicked(birthday: Date, now = new Date()): number {
  */
 export function birthdayPickerRange(now = new Date()) {
   const today = new Date(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
-  const yearsAgo = (years: number) => new Date(today.getFullYear() - years, today.getMonth(), today.getDate());
+  const yearsAgo = (years: number) =>
+    new Date(today.getFullYear() - years, today.getMonth(), today.getDate());
   return { minimumDate: yearsAgo(MAX_MEMBER_AGE), maximumDate: today, initial: yearsAgo(25) };
 }

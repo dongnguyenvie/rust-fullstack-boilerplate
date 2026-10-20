@@ -90,8 +90,10 @@ describe('SafetyService', () => {
     evidence.snapshot.mockResolvedValue({ profileSnapshot: null, chatSnapshot: null });
     evidence.toCreateData.mockImplementation((reportId: string) => ({ reportId }));
     prisma.report.findFirst.mockResolvedValue(null);
-    prisma.report.create.mockImplementation((async ({ data }: { data: Partial<Report> }) => buildReport(data)) as never);
-    prisma.report.update.mockImplementation((async ({ data }: { data: Partial<Report> }) => buildReport(data)) as never);
+    prisma.report.create.mockImplementation((async ({ data }: { data: Partial<Report> }) =>
+      buildReport(data)) as never);
+    prisma.report.update.mockImplementation((async ({ data }: { data: Partial<Report> }) =>
+      buildReport(data)) as never);
     prisma.report.count.mockResolvedValue(0);
     prisma.report.findMany.mockResolvedValue([]);
     prisma.userFlag.findFirst.mockResolvedValue(null);
@@ -119,15 +121,21 @@ describe('SafetyService', () => {
     });
 
     it('refuses blocking yourself with INVALID_TARGET (SAF-7)', async () => {
-      await expect(service.block(REPORTER, REPORTER)).rejects.toMatchObject({ code: SafetyErrorCode.INVALID_TARGET });
+      await expect(service.block(REPORTER, REPORTER)).rejects.toMatchObject({
+        code: SafetyErrorCode.INVALID_TARGET,
+      });
       expect(prisma.block.createMany).not.toHaveBeenCalled();
     });
 
     it('refuses an unknown or purged target with NOT_FOUND', async () => {
       prisma.user.findUnique.mockResolvedValueOnce(null);
-      await expect(service.block(REPORTER, TARGET)).rejects.toMatchObject({ code: SafetyErrorCode.NOT_FOUND });
+      await expect(service.block(REPORTER, TARGET)).rejects.toMatchObject({
+        code: SafetyErrorCode.NOT_FOUND,
+      });
       prisma.user.findUnique.mockResolvedValueOnce(buildUser({ id: TARGET, purgedAt: new Date() }));
-      await expect(service.block(REPORTER, TARGET)).rejects.toMatchObject({ code: SafetyErrorCode.NOT_FOUND });
+      await expect(service.block(REPORTER, TARGET)).rejects.toMatchObject({
+        code: SafetyErrorCode.NOT_FOUND,
+      });
     });
 
     it('has no unblock operation (SAF-6)', () => {
@@ -189,7 +197,9 @@ describe('SafetyService', () => {
 
     it('refuses an unknown target (NOT_FOUND)', async () => {
       prisma.user.findUnique.mockResolvedValueOnce(null);
-      await expect(service.report(REPORTER, input)).rejects.toMatchObject({ code: SafetyErrorCode.NOT_FOUND });
+      await expect(service.report(REPORTER, input)).rejects.toMatchObject({
+        code: SafetyErrorCode.NOT_FOUND,
+      });
     });
 
     it('refuses the 11th report of the day with RATE_LIMITED and raises the cap event (SAF-15)', async () => {
@@ -198,8 +208,15 @@ describe('SafetyService', () => {
         code: SafetyErrorCode.RATE_LIMITED,
         response: expect.objectContaining({ retryAfterSeconds: 3600 }),
       });
-      expect(limiter.consume).toHaveBeenCalledWith(`safety:rl:report:${REPORTER}`, RATE_LIMITS.reportsPerDay, 86400);
-      expect(events.named(SAFETY_EVENTS.capReached)[0]!.payload).toEqual({ userId: REPORTER, cap: 'reports.perDay' });
+      expect(limiter.consume).toHaveBeenCalledWith(
+        `safety:rl:report:${REPORTER}`,
+        RATE_LIMITS.reportsPerDay,
+        86400,
+      );
+      expect(events.named(SAFETY_EVENTS.capReached)[0]!.payload).toEqual({
+        userId: REPORTER,
+        cap: 'reports.perDay',
+      });
       expect(prisma.report.create).not.toHaveBeenCalled();
     });
 
@@ -211,10 +228,15 @@ describe('SafetyService', () => {
     });
 
     it('attaches the given shared conversation as evidence (SAF-12)', async () => {
-      prisma.conversationMember.findMany.mockResolvedValue([{ userId: REPORTER }, { userId: TARGET }] as never);
+      prisma.conversationMember.findMany.mockResolvedValue([
+        { userId: REPORTER },
+        { userId: TARGET },
+      ] as never);
       await service.report(REPORTER, { ...input, context: ReportContext.CHAT, conversationId: 'c1' });
       expect(evidence.snapshot).toHaveBeenCalledWith(TARGET, 'c1');
-      expect(prisma.report.create).toHaveBeenCalledWith({ data: expect.objectContaining({ conversationId: 'c1' }) });
+      expect(prisma.report.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ conversationId: 'c1' }),
+      });
     });
 
     it("uses the pair's conversation for a chat-like context without an id (SAF-13)", async () => {
@@ -257,7 +279,10 @@ describe('SafetyService', () => {
       await service.report(REPORTER, input);
       expect(prisma.report.update).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: expect.objectContaining({ reasons: [ReportReason.SPAM_SCAM], priority: ModerationPriority.URGENT }),
+          data: expect.objectContaining({
+            reasons: [ReportReason.SPAM_SCAM],
+            priority: ModerationPriority.URGENT,
+          }),
         }),
       );
     });
@@ -268,7 +293,11 @@ describe('SafetyService', () => {
       const since = new Date(now().getTime() - 30 * 86400_000);
       expect(prisma.report.findFirst).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: expect.objectContaining({ reporterId: REPORTER, reportedId: TARGET, createdAt: { gte: since } }),
+          where: expect.objectContaining({
+            reporterId: REPORTER,
+            reportedId: TARGET,
+            createdAt: { gte: since },
+          }),
         }),
       );
     });
@@ -293,11 +322,18 @@ describe('SafetyService', () => {
       expect(flags.raise).toHaveBeenCalledWith(TARGET, UserFlagType.AUTO_HIDDEN, ModerationPriority.URGENT, {
         reason: 'underage',
       });
-      expect(events.named(SAFETY_EVENTS.autoHidden)[0]!.payload).toEqual({ userId: TARGET, reason: 'underage' });
+      expect(events.named(SAFETY_EVENTS.autoHidden)[0]!.payload).toEqual({
+        userId: TARGET,
+        reason: 'underage',
+      });
     });
 
     it('three distinct trusted reporters in 30 days auto-hide the target (SAF-18, SAF-19)', async () => {
-      prisma.report.findMany.mockResolvedValue([{ reporterId: 'r1' }, { reporterId: 'r2' }, { reporterId: REPORTER }] as never);
+      prisma.report.findMany.mockResolvedValue([
+        { reporterId: 'r1' },
+        { reporterId: 'r2' },
+        { reporterId: REPORTER },
+      ] as never);
       await service.report(REPORTER, input);
       expect(prisma.report.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -332,7 +368,9 @@ describe('SafetyService', () => {
     it('a banned reporter files a low-trust report that never auto-hides (SAF-17)', async () => {
       prisma.user.findUnique.mockResolvedValue(buildUser({ status: MemberStatus.BANNED }));
       await service.report(REPORTER, { ...input, reason: ReportReason.UNDERAGE });
-      expect(prisma.report.create).toHaveBeenCalledWith({ data: expect.objectContaining({ isLowTrust: true }) });
+      expect(prisma.report.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ isLowTrust: true }),
+      });
       expect(prisma.user.updateMany).not.toHaveBeenCalled();
       expect(flags.raise).not.toHaveBeenCalled();
     });
@@ -341,15 +379,23 @@ describe('SafetyService', () => {
       prisma.report.count.mockResolvedValue(5);
       await service.report(REPORTER, input);
       expect(prisma.report.count).toHaveBeenCalledWith({
-        where: { reporterId: REPORTER, resolution: ReportResolution.NOT_A_VIOLATION, resolvedAt: { gte: expect.any(Date) } },
+        where: {
+          reporterId: REPORTER,
+          resolution: ReportResolution.NOT_A_VIOLATION,
+          resolvedAt: { gte: expect.any(Date) },
+        },
       });
-      expect(prisma.report.create).toHaveBeenCalledWith({ data: expect.objectContaining({ isLowTrust: true }) });
+      expect(prisma.report.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ isLowTrust: true }),
+      });
     });
 
     it('4 dismissed reports keep the reporter trusted (SAF-17)', async () => {
       prisma.report.count.mockResolvedValue(4);
       await service.report(REPORTER, input);
-      expect(prisma.report.create).toHaveBeenCalledWith({ data: expect.objectContaining({ isLowTrust: false }) });
+      expect(prisma.report.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ isLowTrust: false }),
+      });
     });
   });
 
@@ -357,7 +403,11 @@ describe('SafetyService', () => {
     it('resolves the AUTO_HIDDEN flag and sets a hidden member back to active (SAF-22)', async () => {
       flags.resolve.mockResolvedValue(true);
       await expect(service.liftAutoHide(TARGET, UserFlagResolution.DISMISS)).resolves.toBe(true);
-      expect(flags.resolve).toHaveBeenCalledWith(TARGET, UserFlagType.AUTO_HIDDEN, UserFlagResolution.DISMISS);
+      expect(flags.resolve).toHaveBeenCalledWith(
+        TARGET,
+        UserFlagType.AUTO_HIDDEN,
+        UserFlagResolution.DISMISS,
+      );
       expect(prisma.user.updateMany).toHaveBeenCalledWith({
         where: { id: TARGET, status: MemberStatus.HIDDEN },
         data: { status: MemberStatus.ACTIVE },
@@ -370,10 +420,17 @@ describe('SafetyService', () => {
       const { now } = useFixedClock();
       const ended = new Date(now().getTime() - 86400_000);
       const visible = buildMatch({ id: 'm1', userLowId: REPORTER, userHighId: TARGET, unmatchedAt: ended });
-      const hidden = buildMatch({ id: 'm2', userLowId: '00000000-0000-4000-8000-000000000000', userHighId: REPORTER, unmatchedAt: ended });
+      const hidden = buildMatch({
+        id: 'm2',
+        userLowId: '00000000-0000-4000-8000-000000000000',
+        userHighId: REPORTER,
+        unmatchedAt: ended,
+      });
       prisma.match.findMany.mockResolvedValue([visible, hidden]);
       const photo = { id: 'p1' };
-      profiles.publicProfiles.mockResolvedValue(new Map([[TARGET, { userId: TARGET, firstName: 'Lan', photos: [photo] }]]));
+      profiles.publicProfiles.mockResolvedValue(
+        new Map([[TARGET, { userId: TARGET, firstName: 'Lan', photos: [photo] }]]),
+      );
 
       const contacts = await service.reportableContacts(REPORTER);
 
@@ -385,9 +442,19 @@ describe('SafetyService', () => {
         orderBy: { unmatchedAt: 'desc' },
         take: 100,
       });
-      expect(profiles.publicProfiles).toHaveBeenCalledWith(REPORTER, [TARGET, '00000000-0000-4000-8000-000000000000']);
+      expect(profiles.publicProfiles).toHaveBeenCalledWith(REPORTER, [
+        TARGET,
+        '00000000-0000-4000-8000-000000000000',
+      ]);
       expect(contacts).toEqual([
-        { userId: TARGET, matchId: 'm1', firstName: 'Lan', photo, matchedAt: visible.createdAt, endedAt: ended },
+        {
+          userId: TARGET,
+          matchId: 'm1',
+          firstName: 'Lan',
+          photo,
+          matchedAt: visible.createdAt,
+          endedAt: ended,
+        },
       ]);
     });
   });
@@ -395,7 +462,9 @@ describe('SafetyService', () => {
   describe('onPurged', () => {
     it('deletes every block the member is part of (P2.7, ACC-61)', async () => {
       await service.onPurged({ userId: TARGET } as never);
-      expect(prisma.block.deleteMany).toHaveBeenCalledWith({ where: { OR: [{ blockerId: TARGET }, { blockedId: TARGET }] } });
+      expect(prisma.block.deleteMany).toHaveBeenCalledWith({
+        where: { OR: [{ blockerId: TARGET }, { blockedId: TARGET }] },
+      });
     });
 
     it('swallows a failure', async () => {

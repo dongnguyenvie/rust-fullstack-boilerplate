@@ -17,7 +17,10 @@ type Resolve = (payload: unknown) => unknown;
 
 /** The `filter` / `resolve` options a `@Subscription` was declared with, bound like Apollo binds them. */
 function subscription(resolver: ChatsResolver, method: keyof ChatsResolver) {
-  const options = Reflect.getMetadata(SUBSCRIPTION_OPTIONS_METADATA, ChatsResolver.prototype[method]) as { filter: Filter; resolve: Resolve };
+  const options = Reflect.getMetadata(SUBSCRIPTION_OPTIONS_METADATA, ChatsResolver.prototype[method]) as {
+    filter: Filter;
+    resolve: Resolve;
+  };
   return { filter: options.filter.bind(resolver), resolve: options.resolve.bind(resolver) };
 }
 
@@ -59,11 +62,17 @@ describe('ChatsResolver', () => {
       const input = { conversationId: 'c1', clientMessageId: 'x', text: 'hi' };
       await expect(resolver.sendMessage(user, input as never)).resolves.toEqual({ message: { id: 'm1' } });
       expect(chats.sendMessage).toHaveBeenCalledWith(ME, input);
-      await expect(resolver.markConversationRead(user, { conversationId: 'c1', messageId: 'm1' })).resolves.toEqual({
+      await expect(
+        resolver.markConversationRead(user, { conversationId: 'c1', messageId: 'm1' }),
+      ).resolves.toEqual({
         receipt: { lastReadMessageId: 'm1' },
       });
-      await expect(resolver.setTyping(user, { conversationId: 'c1', isTyping: true })).resolves.toEqual({ ok: true });
-      await expect(resolver.unsendMessage(user, { messageId: 'm1' })).resolves.toEqual({ message: { id: 'm1', unsentAt: TEST_NOW } });
+      await expect(resolver.setTyping(user, { conversationId: 'c1', isTyping: true })).resolves.toEqual({
+        ok: true,
+      });
+      await expect(resolver.unsendMessage(user, { messageId: 'm1' })).resolves.toEqual({
+        message: { id: 'm1', unsentAt: TEST_NOW },
+      });
     });
 
     it('queries pass their paging arguments through', async () => {
@@ -87,7 +96,9 @@ describe('ChatsResolver', () => {
       'CHA-29: %s on a conversation the member cannot reach is NOT_FOUND',
       async (method) => {
         chats.canAccess.mockResolvedValue(false);
-        const error = await (resolver[method] as (u: MemberPrincipal, i: { conversationId: string }) => Promise<unknown>)(user, {
+        const error = await (
+          resolver[method] as (u: MemberPrincipal, i: { conversationId: string }) => Promise<unknown>
+        )(user, {
           conversationId: 'c1',
         }).catch((e: unknown) => e);
         expect(error).toBeInstanceOf(ChatError);
@@ -110,36 +121,49 @@ describe('ChatsResolver', () => {
   });
 
   describe('subscription filters (CHA-13, variables.input)', () => {
-    const payload = { recipientId: ME, conversationId: 'c1', message: buildMessage({ conversationId: 'c1' }) };
+    const payload = {
+      recipientId: ME,
+      conversationId: 'c1',
+      message: buildMessage({ conversationId: 'c1' }),
+    };
 
-    it.each(['messageAdded', 'messageUnsent'] as const)('%s: delivers to the recipient for any or the matching conversation', async (method) => {
-      const { filter } = subscription(resolver, method);
-      expect(await filter(payload, { input: {} }, socket(ME))).toBe(true);
-      expect(await filter(payload, {}, socket(ME))).toBe(true);
-      expect(await filter(payload, { input: { conversationId: 'c1' } }, socket(ME))).toBe(true);
-      expect(chats.canAccess).toHaveBeenCalledWith(ME, 'c1');
-    });
+    it.each(['messageAdded', 'messageUnsent'] as const)(
+      '%s: delivers to the recipient for any or the matching conversation',
+      async (method) => {
+        const { filter } = subscription(resolver, method);
+        expect(await filter(payload, { input: {} }, socket(ME))).toBe(true);
+        expect(await filter(payload, {}, socket(ME))).toBe(true);
+        expect(await filter(payload, { input: { conversationId: 'c1' } }, socket(ME))).toBe(true);
+        expect(chats.canAccess).toHaveBeenCalledWith(ME, 'c1');
+      },
+    );
 
-    it.each(['messageAdded', 'messageUnsent'] as const)('%s: drops other recipients, other conversations and lost access', async (method) => {
-      const { filter } = subscription(resolver, method);
-      expect(await filter(payload, { input: {} }, socket('user-2'))).toBe(false);
-      expect(await filter(payload, { input: {} }, socket())).toBe(false);
-      expect(await filter(payload, { input: {} }, {})).toBe(false);
-      expect(await filter(payload, { input: { conversationId: 'c2' } }, socket(ME))).toBe(false);
-      chats.canAccess.mockResolvedValue(false);
-      expect(await filter(payload, { input: {} }, socket(ME))).toBe(false);
-    });
+    it.each(['messageAdded', 'messageUnsent'] as const)(
+      '%s: drops other recipients, other conversations and lost access',
+      async (method) => {
+        const { filter } = subscription(resolver, method);
+        expect(await filter(payload, { input: {} }, socket('user-2'))).toBe(false);
+        expect(await filter(payload, { input: {} }, socket())).toBe(false);
+        expect(await filter(payload, { input: {} }, {})).toBe(false);
+        expect(await filter(payload, { input: { conversationId: 'c2' } }, socket(ME))).toBe(false);
+        chats.canAccess.mockResolvedValue(false);
+        expect(await filter(payload, { input: {} }, socket(ME))).toBe(false);
+      },
+    );
 
-    it.each(['typingChanged', 'conversationRead'] as const)('%s: only the recipient, only the subscribed conversation', async (method) => {
-      const { filter } = subscription(resolver, method);
-      const event = { recipientId: ME, conversationId: 'c1' };
-      expect(await filter(event, { input: { conversationId: 'c1' } }, socket(ME))).toBe(true);
-      expect(await filter(event, { input: { conversationId: 'c2' } }, socket(ME))).toBe(false);
-      expect(await filter(event, {}, socket(ME))).toBe(false);
-      expect(await filter(event, { input: { conversationId: 'c1' } }, socket('user-2'))).toBe(false);
-      chats.canAccess.mockResolvedValue(false);
-      expect(await filter(event, { input: { conversationId: 'c1' } }, socket(ME))).toBe(false);
-    });
+    it.each(['typingChanged', 'conversationRead'] as const)(
+      '%s: only the recipient, only the subscribed conversation',
+      async (method) => {
+        const { filter } = subscription(resolver, method);
+        const event = { recipientId: ME, conversationId: 'c1' };
+        expect(await filter(event, { input: { conversationId: 'c1' } }, socket(ME))).toBe(true);
+        expect(await filter(event, { input: { conversationId: 'c2' } }, socket(ME))).toBe(false);
+        expect(await filter(event, {}, socket(ME))).toBe(false);
+        expect(await filter(event, { input: { conversationId: 'c1' } }, socket('user-2'))).toBe(false);
+        chats.canAccess.mockResolvedValue(false);
+        expect(await filter(event, { input: { conversationId: 'c1' } }, socket(ME))).toBe(false);
+      },
+    );
 
     it('messageAdded: revives dates after the Redis round trip and renders it for the recipient', () => {
       const { resolve } = subscription(resolver, 'messageAdded');
@@ -157,9 +181,18 @@ describe('ChatsResolver', () => {
 
     it('conversationRead: revives lastReadAt', () => {
       const { resolve } = subscription(resolver, 'conversationRead');
-      const receipt = { conversationId: 'c1', userId: 'user-2', lastReadMessageId: 'm1', lastReadAt: TEST_NOW.toISOString() };
-      expect(resolve({ recipientId: ME, conversationId: 'c1', receipt })).toEqual({ receipt: { ...receipt, lastReadAt: TEST_NOW } });
-      expect(resolve({ recipientId: ME, conversationId: 'c1', receipt: { ...receipt, lastReadAt: null } })).toMatchObject({
+      const receipt = {
+        conversationId: 'c1',
+        userId: 'user-2',
+        lastReadMessageId: 'm1',
+        lastReadAt: TEST_NOW.toISOString(),
+      };
+      expect(resolve({ recipientId: ME, conversationId: 'c1', receipt })).toEqual({
+        receipt: { ...receipt, lastReadAt: TEST_NOW },
+      });
+      expect(
+        resolve({ recipientId: ME, conversationId: 'c1', receipt: { ...receipt, lastReadAt: null } }),
+      ).toMatchObject({
         receipt: { lastReadAt: null },
       });
     });

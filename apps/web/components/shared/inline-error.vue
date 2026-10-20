@@ -14,9 +14,16 @@ const message = computed(() => errorMessage(props.failure));
 </script>
 
 <template>
-  <p class="flex flex-wrap items-center justify-center gap-2 px-4 py-2 text-center text-sm text-destructive" role="alert">
+  <p
+    class="flex flex-wrap items-center justify-center gap-2 px-4 py-2 text-center text-sm text-destructive"
+    role="alert"
+  >
     {{ message }}
-    <button type="button" class="inline-flex items-center gap-1 font-semibold underline" @click="$emit('retry')">
+    <button
+      type="button"
+      class="inline-flex items-center gap-1 font-semibold underline"
+      @click="$emit('retry')"
+    >
       <RotateCw class="size-3.5" />
       {{ $t('common.retry') }}
     </button>

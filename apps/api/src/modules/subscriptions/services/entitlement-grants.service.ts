@@ -14,7 +14,13 @@ export class EntitlementGrantsService {
   ) {}
 
   /** New time-limited grant starting now. Returns the entitlement id. */
-  async grant(userId: string, plan: SubscriptionTier, days: number, source: EntitlementSource, tx?: GrantTx): Promise<string> {
+  async grant(
+    userId: string,
+    plan: SubscriptionTier,
+    days: number,
+    source: EntitlementSource,
+    tx?: GrantTx,
+  ): Promise<string> {
     const before = await this.entitlements.planFromDatabase(userId);
     const now = new Date();
     const client = tx ?? this.prisma;
@@ -38,7 +44,12 @@ export class EntitlementGrantsService {
   }
 
   /** Extends the running grant of this source by `days`, or creates one (SUB-34). */
-  async extendOrGrant(userId: string, plan: SubscriptionTier, days: number, source: EntitlementSource): Promise<void> {
+  async extendOrGrant(
+    userId: string,
+    plan: SubscriptionTier,
+    days: number,
+    source: EntitlementSource,
+  ): Promise<void> {
     const before = await this.entitlements.planFromDatabase(userId);
     const now = new Date();
     const running = await this.prisma.entitlement.findFirst({
@@ -52,7 +63,14 @@ export class EntitlementGrantsService {
       });
     } else {
       await this.prisma.entitlement.create({
-        data: { userId, plan, source, startsAt: now, expiresAt: new Date(now.getTime() + days * DAY_MS), status: EntitlementStatus.ACTIVE },
+        data: {
+          userId,
+          plan,
+          source,
+          startsAt: now,
+          expiresAt: new Date(now.getTime() + days * DAY_MS),
+          status: EntitlementStatus.ACTIVE,
+        },
       });
     }
     await this.subscriptions.afterChange(userId, before, null, null);

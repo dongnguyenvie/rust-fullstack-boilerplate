@@ -9,7 +9,6 @@ import { ProfileCard, ProfileSheet } from '@/features/profile-card';
 import { useThemeColors } from '@/lib/use-theme-colors';
 import { LoadError } from '@/components/load-error';
 
-
 /** PRO-40: my card exactly as the deck renders it (`myCardPreview`), with the full profile sheet behind it. */
 export default function ProfilePreviewScreen() {
   const colors = useThemeColors();
@@ -27,17 +26,31 @@ export default function ProfilePreviewScreen() {
   }
   if (error || !card) {
     return (
-      <LoadError className="flex-1 bg-background" title={t('profile.loadError')} error={error} ns="profile" onRetry={reload} />
+      <LoadError
+        className="flex-1 bg-background"
+        title={t('profile.loadError')}
+        error={error}
+        ns="profile"
+        onRetry={reload}
+      />
     );
   }
 
   const hidden = Math.max(0, grid.photos.length - card.photos.length);
 
   return (
-    <ScrollView contentInsetAdjustmentBehavior="automatic" className="bg-background" contentContainerClassName="gap-4 p-5">
+    <ScrollView
+      contentInsetAdjustmentBehavior="automatic"
+      className="bg-background"
+      contentContainerClassName="gap-4 p-5"
+    >
       <ProfileCard profile={card} onOpen={() => setOpen(true)} />
       <Text className="text-center text-sm text-muted-foreground">{t('profile.preview.hint')}</Text>
-      {hidden > 0 ? <Text className="text-center text-sm text-muted-foreground">{t('profile.preview.hiddenPhotos', { count: hidden })}</Text> : null}
+      {hidden > 0 ? (
+        <Text className="text-center text-sm text-muted-foreground">
+          {t('profile.preview.hiddenPhotos', { count: hidden })}
+        </Text>
+      ) : null}
       <Button variant="outline" onPress={() => setOpen(true)}>
         <Text>{t('profile.preview.openFull')}</Text>
       </Button>

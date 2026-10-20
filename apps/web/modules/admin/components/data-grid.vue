@@ -72,7 +72,10 @@ withDefaults(
         <slot name="empty-action" />
       </div>
 
-      <div v-else :class="[autoHeight ? undefined : 'admin-grid-viewport', { 'opacity-50 transition-opacity': busy }]">
+      <div
+        v-else
+        :class="[autoHeight ? undefined : 'admin-grid-viewport', { 'opacity-50 transition-opacity': busy }]"
+      >
         <AgGridVue
           :class="autoHeight ? 'w-full' : 'h-full w-full'"
           :theme="adminGridTheme"

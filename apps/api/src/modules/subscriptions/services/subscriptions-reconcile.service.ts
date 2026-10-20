@@ -32,7 +32,15 @@ export class SubscriptionsReconcileService {
       for (;;) {
         const page = await this.prisma.storeTransaction.findMany({
           // On hold is included: the member may have paid since and a store notification may have been lost.
-          where: { status: { in: [StoreTransactionStatus.ACTIVE, StoreTransactionStatus.GRACE, StoreTransactionStatus.ON_HOLD] } },
+          where: {
+            status: {
+              in: [
+                StoreTransactionStatus.ACTIVE,
+                StoreTransactionStatus.GRACE,
+                StoreTransactionStatus.ON_HOLD,
+              ],
+            },
+          },
           orderBy: { id: 'asc' },
           take: PAGE,
           ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
@@ -50,7 +58,9 @@ export class SubscriptionsReconcileService {
             }
             count += 1;
           } catch (error) {
-            this.logger.warn(`reconcile failed for ${transaction.store} ${transaction.id}: ${(error as Error)?.message}`);
+            this.logger.warn(
+              `reconcile failed for ${transaction.store} ${transaction.id}: ${(error as Error)?.message}`,
+            );
           }
         }
         if (page.length < PAGE) break;

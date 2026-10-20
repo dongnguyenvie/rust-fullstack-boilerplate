@@ -8,4 +8,3 @@ export const PHOTOS_MAX = PHOTO_LIMITS.max;
 export const PHOTO_CONTENT_TYPES = PHOTO_LIMITS.contentTypes;
 export const PHOTO_MAX_BYTES = PHOTO_LIMITS.maxBytes;
 export const PHOTO_MIN_SIDE_PX = PHOTO_LIMITS.minSidePx;
-

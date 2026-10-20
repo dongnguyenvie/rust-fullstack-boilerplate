@@ -22,7 +22,10 @@ function toggle(key: string) {
       <li v-for="key in INTERESTS" :key="key">
         <button
           type="button"
-          :class="[chipVariants({ selected: selected.includes(key) }), 'h-8.5 px-3.5 text-sm disabled:cursor-not-allowed disabled:opacity-40']"
+          :class="[
+            chipVariants({ selected: selected.includes(key) }),
+            'h-8.5 px-3.5 text-sm disabled:cursor-not-allowed disabled:opacity-40',
+          ]"
           :aria-pressed="selected.includes(key)"
           :disabled="full && !selected.includes(key)"
           @click="toggle(key)"

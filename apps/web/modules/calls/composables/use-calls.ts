@@ -19,7 +19,13 @@ import { apiFailure, operationFailure, WebErrorCode, type ApiFailure } from '~/c
 import { postGraphQL } from '~/core/graphql/post-graphql';
 import { deviceHeaders } from '~/core/session/device';
 import { useSessionStore } from '~/core/session/session-store';
-import { CALL_NOTICE_MS, type CallItem, type CallJoin, type CallNotice, type CallSession } from '../calls-types';
+import {
+  CALL_NOTICE_MS,
+  type CallItem,
+  type CallJoin,
+  type CallNotice,
+  type CallSession,
+} from '../calls-types';
 import { useChatInbox } from '~/modules/chat/composables/use-chat-inbox';
 import { storeToRefs } from 'pinia';
 import { useCallsStore } from '../calls-store';
@@ -95,7 +101,10 @@ export function useCalls() {
       variables: { input: { callId: call.id } },
     });
     // Anything but a lost connection means it stopped ringing: `CALL_ENDED` is the client's code for that.
-    if (error || !data) return error && operationFailure(error).code === WebErrorCode.NETWORK ? apiFailure(WebErrorCode.NETWORK) : apiFailure(WebErrorCode.CALL_ENDED);
+    if (error || !data)
+      return error && operationFailure(error).code === WebErrorCode.NETWORK
+        ? apiFailure(WebErrorCode.NETWORK)
+        : apiFailure(WebErrorCode.CALL_ENDED);
     const { join, ...answered } = data.answerCall.call;
     if (answered.status !== CallStatus.ONGOING || !join) return apiFailure(WebErrorCode.CALL_ENDED);
     open(answered, join);
@@ -123,7 +132,10 @@ export function useCalls() {
     }
     if (notice) finish(current.call.id, notice);
     else close();
-    await client.executeMutation({ query: EndCallDocument, variables: { input: { callId: current.call.id } } });
+    await client.executeMutation({
+      query: EndCallDocument,
+      variables: { input: { callId: current.call.id } },
+    });
   }
 
   /**
@@ -136,17 +148,25 @@ export function useCalls() {
     const current = session.value;
     if (!current || current.notice) return;
     const token = useSessionStore().accessToken;
-    void postGraphQL(graphqlUrl, EndCallDocument, { input: { callId: current.call.id } }, {
-      keepalive: true,
-      headers: { ...deviceHeaders(), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-    });
+    void postGraphQL(
+      graphqlUrl,
+      EndCallDocument,
+      { input: { callId: current.call.id } },
+      {
+        keepalive: true,
+        headers: { ...deviceHeaders(), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      },
+    );
   }
 
   /** A fresh provider token for the call on screen, e.g. when the first one expired before connecting. */
   async function rejoin(): Promise<CallJoin | null> {
     const current = session.value;
     if (!current) return null;
-    const { data } = await client.executeMutation({ query: JoinCallDocument, variables: { input: { callId: current.call.id } } });
+    const { data } = await client.executeMutation({
+      query: JoinCallDocument,
+      variables: { input: { callId: current.call.id } },
+    });
     const join = data?.joinCall.call.join ?? null;
     if (join && session.value?.call.id === current.call.id) session.value = { ...session.value, join };
     return join;
@@ -169,7 +189,10 @@ export function useCalls() {
       query: SetVideoCallsDocument,
       variables: { input: { conversationId, enabled } },
     });
-    if (error || !data) return error && operationFailure(error).code === WebErrorCode.NETWORK ? apiFailure(WebErrorCode.NETWORK) : apiFailure(WebErrorCode.VIDEO_CALLS_UNCHANGED);
+    if (error || !data)
+      return error && operationFailure(error).code === WebErrorCode.NETWORK
+        ? apiFailure(WebErrorCode.NETWORK)
+        : apiFailure(WebErrorCode.VIDEO_CALLS_UNCHANGED);
     inbox.applyVideoCalls(conversationId, data.setVideoCalls.videoCalls);
     return null;
   }
@@ -186,7 +209,8 @@ export function useCalls() {
       !!item && (call ? item.id === call.id : item.conversationId === event.conversationId);
     const onScreen = session.value && isIt(session.value.call) ? session.value : null;
     if (event.type === CallEventType.RINGING) {
-      if (call && !call.outgoing && call.status === CallStatus.RINGING && session.value?.call.id !== call.id) incoming.value = call;
+      if (call && !call.outgoing && call.status === CallStatus.RINGING && session.value?.call.id !== call.id)
+        incoming.value = call;
       return;
     }
     // Any other event means it stopped ringing: answered on another device, declined, cancelled, missed or ended.

@@ -36,7 +36,10 @@ export function useAdminCampaign() {
   }
 
   /** Creates the draft without `id`, updates it with one. */
-  async function save(id: string | null, input: AdminCreateCampaignInput): Promise<ActionResult<AdminCampaignRow>> {
+  async function save(
+    id: string | null,
+    input: AdminCreateCampaignInput,
+  ): Promise<ActionResult<AdminCampaignRow>> {
     if (id) {
       const result = await adminRequest(AdminUpdateCampaignDocument, { input: { ...input, id } });
       return result.failure ? result : { data: result.data.adminUpdateCampaign.campaign, failure: null };

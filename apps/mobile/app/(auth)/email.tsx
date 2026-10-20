@@ -36,14 +36,24 @@ export default function EmailScreen() {
       setError(errorMessage(t, 'auth', result.error));
       return;
     }
-    router.push(routes.code({ email: trimmed, challengeId: result.value.challengeId, resendAvailableAt: result.value.resendAvailableAt }));
+    router.push(
+      routes.code({
+        email: trimmed,
+        challengeId: result.value.challengeId,
+        resendAvailableAt: result.value.resendAvailableAt,
+      }),
+    );
   }
 
   return (
     <SafeAreaView className="flex-1 bg-background">
       <KeyboardView>
         <View className="flex-1 gap-6 px-6 pt-2">
-          <Pressable className="size-10 justify-center" onPress={() => router.back()} aria-label={t('common.back')}>
+          <Pressable
+            className="size-10 justify-center"
+            onPress={() => router.back()}
+            aria-label={t('common.back')}
+          >
             <ArrowLeft size={24} color={colors.ink} />
           </Pressable>
           <View className="gap-2">

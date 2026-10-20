@@ -48,9 +48,12 @@ export function useCallEvents() {
       if (!call) return;
       // Bounded both ways, so a skewed device clock neither drops it at once nor keeps it forever.
       const left = new Date(call.createdAt).getTime() + CALL_RING_MS - Date.now();
-      ringTimer = setTimeout(() => {
-        if (calls.incoming.value?.id === call.id) calls.incoming.value = null;
-      }, Math.min(Math.max(left, 5000), CALL_RING_MS));
+      ringTimer = setTimeout(
+        () => {
+          if (calls.incoming.value?.id === call.id) calls.incoming.value = null;
+        },
+        Math.min(Math.max(left, 5000), CALL_RING_MS),
+      );
     },
   );
   onBeforeUnmount(() => {

@@ -5,7 +5,8 @@ import type { AdminCampaignRow } from './composables/use-admin-campaigns';
 export const CAMPAIGN_SEGMENTS = Object.values(CampaignSegment);
 
 /** MKT-11: only a draft is edited; a scheduled one can still be cancelled. */
-export const isEditable = (campaign: Pick<AdminCampaignRow, 'status'> | null) => !campaign || campaign.status === CampaignStatus.DRAFT;
+export const isEditable = (campaign: Pick<AdminCampaignRow, 'status'> | null) =>
+  !campaign || campaign.status === CampaignStatus.DRAFT;
 
 export const STATUS_VARIANT: Record<CampaignStatus, SoftBadge> = {
   [CampaignStatus.DRAFT]: { variant: 'soft', tone: 'muted' },

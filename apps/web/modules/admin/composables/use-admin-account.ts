@@ -13,7 +13,9 @@ export function useAdminAccount() {
    * flag is cleared locally.
    */
   async function changePassword(currentPassword: string, newPassword: string): Promise<ApiFailure | null> {
-    const result = await adminRequest(AdminChangePasswordDocument, { input: { currentPassword, newPassword } });
+    const result = await adminRequest(AdminChangePasswordDocument, {
+      input: { currentPassword, newPassword },
+    });
     if (result.failure) return result.failure;
     const me = await adminRequest(AdminMeDocument, {});
     if (!me.failure) store.setAdmin(me.data.adminMe.admin);

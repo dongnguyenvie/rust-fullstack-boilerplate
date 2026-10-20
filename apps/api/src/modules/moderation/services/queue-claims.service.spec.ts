@@ -24,7 +24,10 @@ describe('QueueClaimsService', () => {
   beforeEach(async () => {
     useFixedClock();
     prisma = createPrismaMock();
-    const module = await createTestingModule([QueueClaimsService], [{ token: PrismaService, useValue: prisma }]);
+    const module = await createTestingModule(
+      [QueueClaimsService],
+      [{ token: PrismaService, useValue: prisma }],
+    );
     service = module.get(QueueClaimsService);
   });
 
@@ -65,7 +68,9 @@ describe('QueueClaimsService', () => {
 
       await expect(service.claim(moderator.id, QueueItemType.PHOTO, itemId)).rejects.toMatchObject({
         code: ModerationErrorCode.CLAIMED,
-        response: expect.objectContaining({ claim: expect.objectContaining({ moderatorId: other.id, moderatorName: other.email }) }),
+        response: expect.objectContaining({
+          claim: expect.objectContaining({ moderatorId: other.id, moderatorName: other.email }),
+        }),
       });
     });
 
@@ -99,10 +104,16 @@ describe('QueueClaimsService', () => {
         buildModerationClaim({ itemType: QueueItemType.VERIFICATION, itemId, moderatorId: moderator.id }),
       ]);
       prisma.adminAccount.findMany.mockResolvedValue([{ id: moderator.id, email: moderator.email }] as never);
-      prisma.verificationRequest.findUnique.mockResolvedValueOnce({ status: VerificationStatus.PENDING } as never);
-      await expect(service.claim(moderator.id, QueueItemType.VERIFICATION, itemId)).resolves.toMatchObject({ itemId });
+      prisma.verificationRequest.findUnique.mockResolvedValueOnce({
+        status: VerificationStatus.PENDING,
+      } as never);
+      await expect(service.claim(moderator.id, QueueItemType.VERIFICATION, itemId)).resolves.toMatchObject({
+        itemId,
+      });
 
-      prisma.verificationRequest.findUnique.mockResolvedValueOnce({ status: VerificationStatus.APPROVED } as never);
+      prisma.verificationRequest.findUnique.mockResolvedValueOnce({
+        status: VerificationStatus.APPROVED,
+      } as never);
       await expect(service.claim(moderator.id, QueueItemType.VERIFICATION, itemId)).rejects.toMatchObject({
         code: ModerationErrorCode.ALREADY_RESOLVED,
       });
@@ -120,7 +131,9 @@ describe('QueueClaimsService', () => {
       ]);
       prisma.adminAccount.findMany.mockResolvedValue([{ id: moderator.id, email: moderator.email }] as never);
       prisma.report.findUnique.mockResolvedValueOnce({ status: ReportStatus.IN_REVIEW } as never);
-      await expect(service.claim(moderator.id, QueueItemType.REPORT, itemId)).resolves.toMatchObject({ itemId });
+      await expect(service.claim(moderator.id, QueueItemType.REPORT, itemId)).resolves.toMatchObject({
+        itemId,
+      });
 
       prisma.report.findUnique.mockResolvedValueOnce({ status: ReportStatus.DISMISSED } as never);
       await expect(service.claim(moderator.id, QueueItemType.REPORT, itemId)).rejects.toMatchObject({
@@ -142,7 +155,7 @@ describe('QueueClaimsService', () => {
   });
 
   describe('assertFree', () => {
-    it("MOD-12a: refuses a decision on an item someone else holds with CLAIMED", async () => {
+    it('MOD-12a: refuses a decision on an item someone else holds with CLAIMED', async () => {
       prisma.moderationClaim.findFirst.mockResolvedValue({ itemId } as never);
       holdBy(other);
       await expect(service.assertFree(moderator.id, QueueItemType.PHOTO, [itemId])).rejects.toMatchObject({
@@ -150,7 +163,12 @@ describe('QueueClaimsService', () => {
       });
       expect(prisma.moderationClaim.findFirst).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { itemType: QueueItemType.PHOTO, itemId: { in: [itemId] }, moderatorId: { not: moderator.id }, expiresAt: { gt: TEST_NOW } },
+          where: {
+            itemType: QueueItemType.PHOTO,
+            itemId: { in: [itemId] },
+            moderatorId: { not: moderator.id },
+            expiresAt: { gt: TEST_NOW },
+          },
         }),
       );
     });
@@ -168,7 +186,9 @@ describe('QueueClaimsService', () => {
 
   it('MOD-12a: a decision drops the claims on every item, whoever held them', async () => {
     await service.drop(QueueItemType.REPORT, ['a', 'b']);
-    expect(prisma.moderationClaim.deleteMany).toHaveBeenCalledWith({ where: { itemType: QueueItemType.REPORT, itemId: { in: ['a', 'b'] } } });
+    expect(prisma.moderationClaim.deleteMany).toHaveBeenCalledWith({
+      where: { itemType: QueueItemType.REPORT, itemId: { in: ['a', 'b'] } },
+    });
     prisma.moderationClaim.deleteMany.mockClear();
     await service.drop(QueueItemType.REPORT, []);
     expect(prisma.moderationClaim.deleteMany).not.toHaveBeenCalled();
@@ -199,7 +219,9 @@ describe('QueueClaimsService', () => {
   describe('sweepExpired', () => {
     it('MOD-12: deletes the claims that ran out', async () => {
       await service.sweepExpired();
-      expect(prisma.moderationClaim.deleteMany).toHaveBeenCalledWith({ where: { expiresAt: { lt: TEST_NOW } } });
+      expect(prisma.moderationClaim.deleteMany).toHaveBeenCalledWith({
+        where: { expiresAt: { lt: TEST_NOW } },
+      });
     });
 
     it('logs and swallows a failure', async () => {

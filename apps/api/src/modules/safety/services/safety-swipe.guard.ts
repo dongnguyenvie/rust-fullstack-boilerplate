@@ -39,7 +39,8 @@ export class SafetySwipeGuard implements SwipeGuard {
       [`safety:rl:swipe:min:${userId}`, RATE_LIMITS.swipes.perMinute, MINUTE_S],
       [`safety:rl:swipe:day:${userId}`, RATE_LIMITS.swipes.perDay, DAY_S],
     ];
-    if (throttled) windows.push([`safety:rl:swipe:throttle:${userId}`, RATE_LIMITS.throttledSwipesPerHour, HOUR_S]);
+    if (throttled)
+      windows.push([`safety:rl:swipe:throttle:${userId}`, RATE_LIMITS.throttledSwipesPerHour, HOUR_S]);
     for (const [key, limit, windowS] of windows) {
       if (!(await this.limiter.consume(key, limit, windowS))) {
         if (windowS === DAY_S) {

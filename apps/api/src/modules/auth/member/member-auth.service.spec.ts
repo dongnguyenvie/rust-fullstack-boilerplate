@@ -1,5 +1,14 @@
 import { AuthErrorCode, AuthProvider, FacebookTokenKind, MemberStatus, DAY_MS } from '@repo/core';
-import { buildUser, createEventsSpy, createPrismaMock, createRedisServiceFake, TEST_NOW, useFixedClock, useRealClock, type PrismaMock } from '@test/index';
+import {
+  buildUser,
+  createEventsSpy,
+  createPrismaMock,
+  createRedisServiceFake,
+  TEST_NOW,
+  useFixedClock,
+  useRealClock,
+  type PrismaMock,
+} from '@test/index';
 import type { RedisService } from '@core/redis/redis.service';
 import { AUTH_EVENTS } from '../auth.events';
 import { AuthError } from '../auth.errors';
@@ -29,7 +38,14 @@ describe('MemberAuthService', () => {
   const otp = { request: jest.fn(), verify: jest.fn() };
   const phoneOtp = { request: jest.fn(), verify: jest.fn(), allowedCountries: jest.fn() };
   const tokens = { verifyGoogle: jest.fn(), verifyFacebook: jest.fn(), verifyApple: jest.fn() };
-  const sessions = { create: jest.fn(), refresh: jest.fn(), revoke: jest.fn(), revokeOwn: jest.fn(), revokeAllForUser: jest.fn(), listActive: jest.fn() };
+  const sessions = {
+    create: jest.fn(),
+    refresh: jest.fn(),
+    revoke: jest.fn(),
+    revokeOwn: jest.fn(),
+    revokeAllForUser: jest.fn(),
+    listActive: jest.fn(),
+  };
   const consents = { assertCurrent: jest.fn(), hasCurrent: jest.fn(), record: jest.fn(), accept: jest.fn() };
   const appleGrant = { exchangeCode: jest.fn() };
   const banList = { isBanned: jest.fn() };
@@ -48,10 +64,20 @@ describe('MemberAuthService', () => {
     consents.hasCurrent.mockResolvedValue(true);
     prisma.identity.findUnique.mockResolvedValue(null);
     prisma.identity.findFirst.mockResolvedValue(null);
-    prisma.user.create.mockImplementation((async ({ data }: { data: Record<string, unknown> }) => buildUser({ ...(data as object), status: 'ONBOARDING' } as never)) as never);
+    prisma.user.create.mockImplementation((async ({ data }: { data: Record<string, unknown> }) =>
+      buildUser({ ...(data as object), status: 'ONBOARDING' } as never)) as never);
     service = new MemberAuthService(
-      prisma, otp as never, phoneOtp as never, tokens as never, sessions as never, consents as never,
-      redis, appleGrant as never, events, banList, appeals,
+      prisma,
+      otp as never,
+      phoneOtp as never,
+      tokens as never,
+      sessions as never,
+      consents as never,
+      redis,
+      appleGrant as never,
+      events,
+      banList,
+      appeals,
     );
   });
   afterEach(useRealClock);
@@ -68,18 +94,32 @@ describe('MemberAuthService', () => {
     it('ACC-10: a first sign-in creates the user, records consent and starts a session', async () => {
       otp.verify.mockResolvedValue('a@b.co');
       const res = await service.verifyEmailOtp('c', '123456', ctx);
-      expect(res).toMatchObject({ accessToken: 'at', refreshToken: 'rt', isNewUser: true, needsConsent: false });
+      expect(res).toMatchObject({
+        accessToken: 'at',
+        refreshToken: 'rt',
+        isNewUser: true,
+        needsConsent: false,
+      });
       expect(res.user).toMatchObject({ email: 'a@b.co', status: MemberStatus.ONBOARDING });
       expect(consents.assertCurrent).toHaveBeenCalledWith(consent);
-      expect(consents.record).toHaveBeenCalledWith(expect.any(String), consent, expect.objectContaining({ platform: 'IOS', ip: '1.1.1.1' }), prisma);
+      expect(consents.record).toHaveBeenCalledWith(
+        expect.any(String),
+        consent,
+        expect.objectContaining({ platform: 'IOS', ip: '1.1.1.1' }),
+        prisma,
+      );
       expect(sessions.create).toHaveBeenCalledWith(res.user.id, device, meta);
-      expect(events.named(AUTH_EVENTS.signedUp)).toEqual([{ event: AUTH_EVENTS.signedUp, payload: { userId: res.user.id, method: 'email' } }]);
+      expect(events.named(AUTH_EVENTS.signedUp)).toEqual([
+        { event: AUTH_EVENTS.signedUp, payload: { userId: res.user.id, method: 'email' } },
+      ]);
     });
 
     it('ACC-25: a new user without consent is refused and no user row is created', async () => {
       otp.verify.mockResolvedValue('a@b.co');
       consents.assertCurrent.mockRejectedValue(new AuthError(AuthErrorCode.CONSENT_REQUIRED));
-      expect(await codeOf(service.verifyEmailOtp('c', '1', { ...ctx, consent: undefined }))).toBe(AuthErrorCode.CONSENT_REQUIRED);
+      expect(await codeOf(service.verifyEmailOtp('c', '1', { ...ctx, consent: undefined }))).toBe(
+        AuthErrorCode.CONSENT_REQUIRED,
+      );
       expect(prisma.user.create).not.toHaveBeenCalled();
       expect(sessions.create).not.toHaveBeenCalled();
     });
@@ -104,7 +144,10 @@ describe('MemberAuthService', () => {
   describe('phone OTP (ACC-152)', () => {
     it('request returns challenge and resend time only', async () => {
       phoneOtp.request.mockResolvedValue({ challengeId: 'c', resendAvailableAt: TEST_NOW, phone: {} });
-      await expect(service.requestPhoneOtp('0912', 'VN', 'en', '1.1.1.1')).resolves.toEqual({ challengeId: 'c', resendAvailableAt: TEST_NOW });
+      await expect(service.requestPhoneOtp('0912', 'VN', 'en', '1.1.1.1')).resolves.toEqual({
+        challengeId: 'c',
+        resendAvailableAt: TEST_NOW,
+      });
     });
 
     it('lists the allowed countries with dial codes', () => {
@@ -115,7 +158,9 @@ describe('MemberAuthService', () => {
     it('creates a phone-only user with a placeholder email that the API hides', async () => {
       phoneOtp.verify.mockResolvedValue('+84912345678');
       const res = await service.verifyPhoneOtp('c', '1', ctx);
-      const data = (prisma.user.create.mock.calls[0]![0] as { data: { id: string; email: string; phone: string } }).data;
+      const data = (
+        prisma.user.create.mock.calls[0]![0] as { data: { id: string; email: string; phone: string } }
+      ).data;
       expect(data.phone).toBe('+84912345678');
       expect(data.email).toBe(phoneUserEmail(data.id));
       expect(res.user.email).toBeNull();
@@ -137,14 +182,22 @@ describe('MemberAuthService', () => {
       const res = await service.signInWithGoogle('tok', ctx);
       expect(res.isNewUser).toBe(true);
       const data = (prisma.user.create.mock.calls[0]![0] as { data: any }).data;
-      expect(data.identities.create).toMatchObject({ provider: AuthProvider.GOOGLE, providerUserId: 'g1', emailVerified: true });
+      expect(data.identities.create).toMatchObject({
+        provider: AuthProvider.GOOGLE,
+        providerUserId: 'g1',
+        emailVerified: true,
+      });
       expect(events.named(AUTH_EVENTS.signedUp)[0]!.payload).toMatchObject({ method: 'google' });
     });
 
     it('ACC-73: the ban list gets the canonical email and the provider subject', async () => {
       tokens.verifyGoogle.mockResolvedValue({ ...googleUser, email: 'A.n.n+x@gmail.com' });
       await service.signInWithGoogle('tok', ctx);
-      expect(banList.isBanned).toHaveBeenCalledWith({ email: 'ann@gmail.com', subject: 'google:g1', phone: null });
+      expect(banList.isBanned).toHaveBeenCalledWith({
+        email: 'ann@gmail.com',
+        subject: 'google:g1',
+        phone: null,
+      });
     });
 
     it('ACC-13: an invalid token bubbles up as INVALID_ID_TOKEN', async () => {
@@ -153,25 +206,43 @@ describe('MemberAuthService', () => {
     });
 
     it('Facebook passes kind and nonce to the verifier', async () => {
-      tokens.verifyFacebook.mockResolvedValue({ subject: 'f1', email: 'f@b.co', emailVerified: true, name: 'F' });
+      tokens.verifyFacebook.mockResolvedValue({
+        subject: 'f1',
+        email: 'f@b.co',
+        emailVerified: true,
+        name: 'F',
+      });
       await service.signInWithFacebook('t', FacebookTokenKind.LIMITED_LOGIN, 'n', ctx);
       expect(tokens.verifyFacebook).toHaveBeenCalledWith('t', FacebookTokenKind.LIMITED_LOGIN, 'n');
     });
 
     it('ACC-16: a provider that gives no email cannot create an account', async () => {
       tokens.verifyApple.mockResolvedValue({ subject: 'a1', email: null, emailVerified: false, name: null });
-      expect(await codeOf(service.signInWithApple('t', 'n', undefined, ctx))).toBe(AuthErrorCode.INVALID_ID_TOKEN);
+      expect(await codeOf(service.signInWithApple('t', 'n', undefined, ctx))).toBe(
+        AuthErrorCode.INVALID_ID_TOKEN,
+      );
       expect(prisma.user.create).not.toHaveBeenCalled();
     });
 
     it('Apple: takes the name from the first-sign-in full name', async () => {
-      tokens.verifyApple.mockResolvedValue({ subject: 'a1', email: 'a@icloud.com', emailVerified: true, name: null });
+      tokens.verifyApple.mockResolvedValue({
+        subject: 'a1',
+        email: 'a@icloud.com',
+        emailVerified: true,
+        name: null,
+      });
       await service.signInWithApple('t', 'n', { givenName: 'Ann', familyName: 'Lee' }, ctx);
       expect((prisma.user.create.mock.calls[0]![0] as { data: any }).data.name).toBe('Ann Lee');
     });
 
     it('ACC-17: an authorization code is exchanged and stored on the Apple identity', async () => {
-      tokens.verifyApple.mockResolvedValue({ subject: 'a1', email: 'a@icloud.com', emailVerified: true, name: null, audience: 'com.hf' });
+      tokens.verifyApple.mockResolvedValue({
+        subject: 'a1',
+        email: 'a@icloud.com',
+        emailVerified: true,
+        name: null,
+        audience: 'com.hf',
+      });
       appleGrant.exchangeCode.mockResolvedValue('enc');
       await service.signInWithApple('t', 'n', undefined, ctx, 'auth-code');
       expect(appleGrant.exchangeCode).toHaveBeenCalledWith('auth-code', 'com.hf');
@@ -182,9 +253,17 @@ describe('MemberAuthService', () => {
     });
 
     it('ACC-17: a failed exchange stores nothing and does not fail the sign-in', async () => {
-      tokens.verifyApple.mockResolvedValue({ subject: 'a1', email: 'a@icloud.com', emailVerified: true, name: null, audience: 'com.hf' });
+      tokens.verifyApple.mockResolvedValue({
+        subject: 'a1',
+        email: 'a@icloud.com',
+        emailVerified: true,
+        name: null,
+        audience: 'com.hf',
+      });
       appleGrant.exchangeCode.mockResolvedValue(null);
-      await expect(service.signInWithApple('t', 'n', undefined, ctx, 'code')).resolves.toMatchObject({ isNewUser: true });
+      await expect(service.signInWithApple('t', 'n', undefined, ctx, 'code')).resolves.toMatchObject({
+        isNewUser: true,
+      });
       expect(prisma.identity.updateMany).not.toHaveBeenCalled();
     });
 
@@ -220,7 +299,8 @@ describe('MemberAuthService', () => {
 
   describe('bans, suspension, deletion', () => {
     beforeEach(() => tokens.verifyGoogle.mockResolvedValue(googleUser));
-    const existing = (o: object) => prisma.identity.findUnique.mockResolvedValue({ user: buildUser({ id: 'u1', ...o }) } as never);
+    const existing = (o: object) =>
+      prisma.identity.findUnique.mockResolvedValue({ user: buildUser({ id: 'u1', ...o }) } as never);
 
     it('ACC-72: a banned-list hit refuses with the appeal offer and creates no session', async () => {
       banList.isBanned.mockResolvedValue(true);
@@ -255,7 +335,11 @@ describe('MemberAuthService', () => {
     });
 
     it('ACC-62: a deleted member in the grace period gets a restore token redeemable once', async () => {
-      existing({ status: MemberStatus.DELETED, deletedAt: new Date(TEST_NOW.getTime() - DAY_MS), purgeAfter: new Date(TEST_NOW.getTime() + DAY_MS) });
+      existing({
+        status: MemberStatus.DELETED,
+        deletedAt: new Date(TEST_NOW.getTime() - DAY_MS),
+        purgeAfter: new Date(TEST_NOW.getTime() + DAY_MS),
+      });
       const err = (await service.signInWithGoogle('t', ctx).catch((e) => e)) as AuthError;
       const body = err.getResponse() as { restoreToken: string; purgeAt: string };
       expect(err.code).toBe(AuthErrorCode.ACCOUNT_PENDING_DELETION);
@@ -264,7 +348,11 @@ describe('MemberAuthService', () => {
     });
 
     it('ACC-62: a purged account offers no restore token', async () => {
-      existing({ status: MemberStatus.DELETED, deletedAt: new Date(TEST_NOW.getTime() - 40 * DAY_MS), purgedAt: TEST_NOW });
+      existing({
+        status: MemberStatus.DELETED,
+        deletedAt: new Date(TEST_NOW.getTime() - 40 * DAY_MS),
+        purgedAt: TEST_NOW,
+      });
       const err = (await service.signInWithGoogle('t', ctx).catch((e) => e)) as AuthError;
       expect((err.getResponse() as { restoreToken: unknown }).restoreToken).toBeNull();
     });
@@ -297,18 +385,45 @@ describe('MemberAuthService', () => {
   describe('sessions', () => {
     it('ACC-31: refresh returns the new tokens, the user and the consent flag', async () => {
       const user = buildUser({ id: 'u1' });
-      sessions.refresh.mockResolvedValue({ user, accessToken: 'a2', refreshToken: 'r2', accessTokenExpiresAt: TEST_NOW });
+      sessions.refresh.mockResolvedValue({
+        user,
+        accessToken: 'a2',
+        refreshToken: 'r2',
+        accessTokenExpiresAt: TEST_NOW,
+      });
       consents.hasCurrent.mockResolvedValue(false);
-      await expect(service.refreshSession('r1', 'dev', meta)).resolves.toMatchObject({ accessToken: 'a2', refreshToken: 'r2', isNewUser: false, needsConsent: true });
+      await expect(service.refreshSession('r1', 'dev', meta)).resolves.toMatchObject({
+        accessToken: 'a2',
+        refreshToken: 'r2',
+        isNewUser: false,
+        needsConsent: true,
+      });
     });
 
     it('ACC-35: mySessions marks the current device', async () => {
       sessions.listActive.mockResolvedValue([
-        { id: 's1', deviceId: 'd1', deviceName: 'A', platform: 'IOS', lastUsedAt: TEST_NOW, createdAt: TEST_NOW },
-        { id: 's2', deviceId: 'd2', deviceName: null, platform: 'ANDROID', lastUsedAt: TEST_NOW, createdAt: TEST_NOW },
+        {
+          id: 's1',
+          deviceId: 'd1',
+          deviceName: 'A',
+          platform: 'IOS',
+          lastUsedAt: TEST_NOW,
+          createdAt: TEST_NOW,
+        },
+        {
+          id: 's2',
+          deviceId: 'd2',
+          deviceName: null,
+          platform: 'ANDROID',
+          lastUsedAt: TEST_NOW,
+          createdAt: TEST_NOW,
+        },
       ]);
       const rows = await service.mySessions('u1', 's2');
-      expect(rows.map((r) => [r.id, r.isCurrent])).toEqual([['s1', false], ['s2', true]]);
+      expect(rows.map((r) => [r.id, r.isCurrent])).toEqual([
+        ['s1', false],
+        ['s2', true],
+      ]);
     });
 
     it('ACC-37: sign-out revokes the session and tells the device owners', async () => {

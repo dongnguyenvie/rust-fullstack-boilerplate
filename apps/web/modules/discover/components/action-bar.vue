@@ -66,9 +66,16 @@ const LARGE = `${ROUND} size-15.5`;
       >
         <Star class="size-6 fill-current" stroke-width="1.5" />
         <span
-          v-if="limits && limits.superLikesRemaining !== null && limits.superLikesRemaining !== undefined && !superOut"
+          v-if="
+            limits &&
+            limits.superLikesRemaining !== null &&
+            limits.superLikesRemaining !== undefined &&
+            !superOut
+          "
           class="absolute -right-1 -top-1 flex size-5 items-center justify-center rounded-full bg-super-like text-3xs font-extrabold text-white"
-          :aria-label="$t('discover.superLikesLeft', { count: limits.superLikesRemaining }, limits.superLikesRemaining)"
+          :aria-label="
+            $t('discover.superLikesLeft', { count: limits.superLikesRemaining }, limits.superLikesRemaining)
+          "
         >
           {{ limits.superLikesRemaining }}
         </span>
@@ -94,7 +101,12 @@ const LARGE = `${ROUND} size-15.5`;
     </div>
 
     <div class="flex flex-col items-center gap-1 pt-2">
-      <button type="button" :class="[SMALL, 'text-boost']" :aria-label="$t('discover.boost.inApp')" @click="boostOpen = true">
+      <button
+        type="button"
+        :class="[SMALL, 'text-boost']"
+        :aria-label="$t('discover.boost.inApp')"
+        @click="boostOpen = true"
+      >
         <Zap class="size-6 fill-current" stroke-width="1.5" />
       </button>
     </div>

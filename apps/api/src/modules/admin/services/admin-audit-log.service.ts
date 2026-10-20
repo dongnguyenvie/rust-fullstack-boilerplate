@@ -19,7 +19,9 @@ export class AdminAuditLogService {
       ...(filter.actorId && { actorId: filter.actorId }),
       ...(filter.targetUserId && { targetUserId: filter.targetUserId }),
       ...(filter.action && { action: filter.action }),
-      ...((filter.from || filter.to) && { createdAt: { ...(filter.from && { gte: filter.from }), ...(filter.to && { lte: filter.to }) } }),
+      ...((filter.from || filter.to) && {
+        createdAt: { ...(filter.from && { gte: filter.from }), ...(filter.to && { lte: filter.to }) },
+      }),
       ...(filter.after && { id: { lt: decodeCursor(filter.after, isIdCursor).id } }),
     };
 
@@ -30,7 +32,11 @@ export class AdminAuditLogService {
       take: first + 1,
       include: { actor: { select: { email: true } } },
     });
-    const { data: page, pageInfo } = paginate(rows, { first, after: filter.after, cursorOf: (e) => ({ id: e.id }) });
+    const { data: page, pageInfo } = paginate(rows, {
+      first,
+      after: filter.after,
+      cursorOf: (e) => ({ id: e.id }),
+    });
 
     return {
       data: page.map((e) => ({

@@ -23,7 +23,10 @@ interface AppealCopy {
   cta: string;
 }
 
-type OutcomeCopy = Record<AppealDecidedProps['outcome'], (sanction: AppealDecidedProps['sanction']) => AppealCopy>;
+type OutcomeCopy = Record<
+  AppealDecidedProps['outcome'],
+  (sanction: AppealDecidedProps['sanction']) => AppealCopy
+>;
 
 interface LocaleCopy {
   outcomes: OutcomeCopy;
@@ -67,7 +70,8 @@ export const appealDecidedCopy: Record<EmailLocale, LocaleCopy> = {
         cta: 'Đọc Nguyên tắc cộng đồng',
       }),
     },
-    footerReason: 'Bạn nhận được email này vì bạn đã kháng nghị một quyết định đối với tài khoản Heart Flint của mình.',
+    footerReason:
+      'Bạn nhận được email này vì bạn đã kháng nghị một quyết định đối với tài khoản Heart Flint của mình.',
   },
 };
 

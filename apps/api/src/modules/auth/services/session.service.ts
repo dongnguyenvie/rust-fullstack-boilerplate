@@ -51,7 +51,10 @@ export class SessionService {
     const refreshToken = this.newRefreshToken();
 
     const { session, dropped } = await this.prisma.$transaction(async (tx) => {
-      const replaced = await tx.session.findMany({ where: { userId, deviceId: device.deviceId }, select: { id: true } });
+      const replaced = await tx.session.findMany({
+        where: { userId, deviceId: device.deviceId },
+        select: { id: true },
+      });
       await tx.session.deleteMany({ where: { userId, deviceId: device.deviceId } });
 
       const active = await tx.session.findMany({
@@ -119,7 +122,12 @@ export class SessionService {
     // A concurrent refresh with the same token won the rotation.
     if (rotated.count !== 1) throw new AuthError(AuthErrorCode.SESSION_REVOKED);
 
-    return { user: session.user, sessionId: session.id, refreshToken: next, ...this.signAccess(session.userId, session.id) };
+    return {
+      user: session.user,
+      sessionId: session.id,
+      refreshToken: next,
+      ...this.signAccess(session.userId, session.id),
+    };
   }
 
   /** Whether the `sid` of an access token is still live (ACC-36). Redis-cached, database as fallback. */
@@ -143,7 +151,10 @@ export class SessionService {
   }
 
   async revoke(sessionId: string): Promise<void> {
-    await this.prisma.session.updateMany({ where: { id: sessionId, revokedAt: null }, data: { revokedAt: new Date() } });
+    await this.prisma.session.updateMany({
+      where: { id: sessionId, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
     await this.forget([sessionId]);
   }
 

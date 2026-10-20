@@ -15,8 +15,21 @@ const arcClass = computed(() =>
 </script>
 
 <template>
-  <svg class="pointer-events-none absolute inset-0 size-full -rotate-90" viewBox="0 0 100 100" aria-hidden="true">
-    <circle cx="50" cy="50" :r="R" fill="none" class="text-border" stroke="currentColor" :stroke-width="STROKE" vector-effect="non-scaling-stroke" />
+  <svg
+    class="pointer-events-none absolute inset-0 size-full -rotate-90"
+    viewBox="0 0 100 100"
+    aria-hidden="true"
+  >
+    <circle
+      cx="50"
+      cy="50"
+      :r="R"
+      fill="none"
+      class="text-border"
+      stroke="currentColor"
+      :stroke-width="STROKE"
+      vector-effect="non-scaling-stroke"
+    />
     <circle
       cx="50"
       cy="50"

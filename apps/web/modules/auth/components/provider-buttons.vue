@@ -25,7 +25,10 @@ const facebookFailure = ref<ApiFailure | null>(null);
 
 async function mountGoogle() {
   if (!googleClientId || !googleContainer.value) return;
-  googleFailure.value = await providers.mountGoogle(googleContainer.value, (idToken) => void run('google', { idToken }));
+  googleFailure.value = await providers.mountGoogle(
+    googleContainer.value,
+    (idToken) => void run('google', { idToken }),
+  );
 }
 
 onMounted(async () => {
@@ -51,7 +54,11 @@ async function signInWithFacebook() {
 
 <template>
   <div v-if="anyProvider" class="flex flex-col items-stretch gap-2.5">
-    <div v-if="googleClientId" class="flex min-h-(--control-h-lg) justify-center" :class="{ 'pointer-events-none opacity-60': pending }">
+    <div
+      v-if="googleClientId"
+      class="flex min-h-(--control-h-lg) justify-center"
+      :class="{ 'pointer-events-none opacity-60': pending }"
+    >
       <div ref="googleContainer" class="flex w-full justify-center" />
       <p v-if="googleFailure" class="text-sm text-muted-foreground">{{ authError(googleFailure) }}</p>
     </div>
@@ -82,7 +89,9 @@ async function signInWithFacebook() {
       <span class="flex size-5 items-center justify-center text-lg font-extrabold leading-none">f</span>
       {{ $t('auth.facebook') }}
     </Button>
-    <p v-if="facebookFailure" class="text-center text-sm text-muted-foreground">{{ authError(facebookFailure) }}</p>
+    <p v-if="facebookFailure" class="text-center text-sm text-muted-foreground">
+      {{ authError(facebookFailure) }}
+    </p>
     <SharedFormError center :message="message" />
   </div>
 </template>

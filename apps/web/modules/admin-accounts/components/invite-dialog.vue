@@ -58,7 +58,11 @@ async function copy() {
       <DialogHeader>
         <DialogTitle>{{ $t('admin.accounts.invite.title') }}</DialogTitle>
         <DialogDescription>
-          {{ temporaryPassword ? $t('admin.accounts.invite.created', { email }) : $t('admin.accounts.invite.body') }}
+          {{
+            temporaryPassword
+              ? $t('admin.accounts.invite.created', { email })
+              : $t('admin.accounts.invite.body')
+          }}
         </DialogDescription>
       </DialogHeader>
 
@@ -97,8 +101,12 @@ async function copy() {
         </div>
         <SharedFormError v-if="failure" :message="errorMessage(failure)" />
         <DialogFooter class="gap-2">
-          <Button type="button" variant="outline" @click="open = false">{{ $t('admin.actions.cancel') }}</Button>
-          <Button type="submit" :disabled="!emailValid || saving">{{ $t('admin.accounts.invite.submit') }}</Button>
+          <Button type="button" variant="outline" @click="open = false">{{
+            $t('admin.actions.cancel')
+          }}</Button>
+          <Button type="submit" :disabled="!emailValid || saving">{{
+            $t('admin.accounts.invite.submit')
+          }}</Button>
         </DialogFooter>
       </form>
     </DialogContent>

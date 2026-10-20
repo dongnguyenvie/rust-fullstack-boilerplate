@@ -96,10 +96,18 @@ export function apiFailure(code: string, extras: Record<string, unknown> = {}): 
  * HTTP-level code; the bare rate-limit guard reads as `RATE_LIMITED`, nothing at all as `UNKNOWN`.
  */
 export function failureFromError(error: GraphQLErrorLike | undefined): ApiFailure {
-  const { code: _code, statusCode: _statusCode, message: _message, error: _error, ...extras } =
-    error?.extensions?.originalError ?? {};
-  const code = error?.extensions?.originalError?.code
-    ?? (error?.extensions?.code === HttpErrorCode.TOO_MANY_REQUESTS ? ErrorCode.RATE_LIMITED : error?.extensions?.code);
+  const {
+    code: _code,
+    statusCode: _statusCode,
+    message: _message,
+    error: _error,
+    ...extras
+  } = error?.extensions?.originalError ?? {};
+  const code =
+    error?.extensions?.originalError?.code ??
+    (error?.extensions?.code === HttpErrorCode.TOO_MANY_REQUESTS
+      ? ErrorCode.RATE_LIMITED
+      : error?.extensions?.code);
   return { code: code ?? WebErrorCode.UNKNOWN, extras };
 }
 

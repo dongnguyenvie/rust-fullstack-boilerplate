@@ -36,11 +36,56 @@ const s3 = new S3Client({
   region: process.env.S3_REGION || 'us-east-1',
   endpoint: process.env.S3_ENDPOINT || undefined,
   forcePathStyle: process.env.S3_FORCE_PATH_STYLE === 'true' || undefined,
-  credentials: { accessKeyId: process.env.S3_ACCESS_KEY_ID ?? '', secretAccessKey: process.env.S3_SECRET_ACCESS_KEY ?? '' },
+  credentials: {
+    accessKeyId: process.env.S3_ACCESS_KEY_ID ?? '',
+    secretAccessKey: process.env.S3_SECRET_ACCESS_KEY ?? '',
+  },
 });
 
-const WOMEN = ['Linh', 'Mai', 'Lan', 'Hoa', 'Trang', 'Ngọc', 'Thảo', 'Hà', 'Vy', 'Chi', 'Anh', 'Yến', 'Nhi', 'Phương', 'My', 'Thu', 'Quỳnh', 'Hạnh', 'Ly', 'Trâm'];
-const MEN = ['Minh', 'Huy', 'Nam', 'Khoa', 'Long', 'Đức', 'Tuấn', 'Hùng', 'Bảo', 'Phúc', 'Quân', 'Sơn', 'Thành', 'Việt', 'Dũng', 'Khang', 'Tâm', 'Hiếu', 'Kiên', 'Lâm'];
+const WOMEN = [
+  'Linh',
+  'Mai',
+  'Lan',
+  'Hoa',
+  'Trang',
+  'Ngọc',
+  'Thảo',
+  'Hà',
+  'Vy',
+  'Chi',
+  'Anh',
+  'Yến',
+  'Nhi',
+  'Phương',
+  'My',
+  'Thu',
+  'Quỳnh',
+  'Hạnh',
+  'Ly',
+  'Trâm',
+];
+const MEN = [
+  'Minh',
+  'Huy',
+  'Nam',
+  'Khoa',
+  'Long',
+  'Đức',
+  'Tuấn',
+  'Hùng',
+  'Bảo',
+  'Phúc',
+  'Quân',
+  'Sơn',
+  'Thành',
+  'Việt',
+  'Dũng',
+  'Khang',
+  'Tâm',
+  'Hiếu',
+  'Kiên',
+  'Lâm',
+];
 const NEUTRAL = ['An', 'Bình', 'Dương', 'Giang', 'Hải', 'Khánh', 'Nguyên', 'Phong', 'Sương', 'Vân'];
 
 const BIOS: Array<[string, string]> = [
@@ -55,14 +100,32 @@ const BIOS: Array<[string, string]> = [
   ['Photographer chasing golden hour.', 'Chụp ảnh đuổi theo hoàng hôn.'],
   ['New in town, show me your favourite spot.', 'Mới đến thành phố, chỉ mình chỗ bạn thích nhé.'],
 ];
-const JOBS = ['Designer', 'Software engineer', 'Nurse', 'Teacher', 'Marketing manager', 'Barista', 'Accountant', 'Photographer', 'Architect', 'Product manager'];
+const JOBS = [
+  'Designer',
+  'Software engineer',
+  'Nurse',
+  'Teacher',
+  'Marketing manager',
+  'Barista',
+  'Accountant',
+  'Photographer',
+  'Architect',
+  'Product manager',
+];
 const COMPANIES = ['Saigon Studio', 'Lotus Labs', 'Pho Digital', 'Banyan Co', 'Mekong Works'];
-const SCHOOLS = ['Hanoi University', 'HCMC University of Technology', 'RMIT Vietnam', 'FPT University', 'Foreign Trade University'];
+const SCHOOLS = [
+  'Hanoi University',
+  'HCMC University of Technology',
+  'RMIT Vietnam',
+  'FPT University',
+  'Foreign Trade University',
+];
 const LOOKING_FOR = Object.values(LookingFor);
 
 const rand = (n: number) => Math.floor(Math.random() * n);
 const pick = <T>(list: readonly T[]): T => list[rand(list.length)]!;
-const sample = <T>(list: readonly T[], n: number): T[] => [...list].sort(() => Math.random() - 0.5).slice(0, n);
+const sample = <T>(list: readonly T[], n: number): T[] =>
+  [...list].sort(() => Math.random() - 0.5).slice(0, n);
 
 function pickGender(): Gender {
   const r = Math.random();
@@ -71,7 +134,12 @@ function pickGender(): Gender {
 
 function pickInterestedIn(gender: Gender): Gender[] {
   const r = Math.random();
-  if (r < 0.7) return gender === Gender.MAN ? [Gender.WOMAN] : gender === Gender.WOMAN ? [Gender.MAN] : [Gender.WOMAN, Gender.MAN];
+  if (r < 0.7)
+    return gender === Gender.MAN
+      ? [Gender.WOMAN]
+      : gender === Gender.WOMAN
+        ? [Gender.MAN]
+        : [Gender.WOMAN, Gender.MAN];
   if (r < 0.85) return [Gender.WOMAN, Gender.MAN];
   if (r < 0.93) return [gender];
   return [Gender.WOMAN, Gender.MAN, Gender.NONBINARY];
@@ -89,7 +157,9 @@ function around([lat, lng]: [number, number], radiusKm: number) {
 
 function birthdayForAge(age: number): Date {
   const now = new Date();
-  return new Date(Date.UTC(now.getUTCFullYear() - age - 1, now.getUTCMonth(), now.getUTCDate() + 1 + rand(360)));
+  return new Date(
+    Date.UTC(now.getUTCFullYear() - age - 1, now.getUTCMonth(), now.getUTCDate() + 1 + rand(360)),
+  );
 }
 
 // randomuser.me has 100 portraits per kind. Dealing from a shuffled deck means a portrait is
@@ -97,7 +167,13 @@ function birthdayForAge(age: number): Date {
 const portraitDecks: Record<'women' | 'men', number[]> = { women: [], men: [] };
 function dealPortrait(kind: 'women' | 'men'): number {
   const deck = portraitDecks[kind];
-  if (!deck.length) deck.push(...sample(Array.from({ length: 100 }, (_, i) => i), 100));
+  if (!deck.length)
+    deck.push(
+      ...sample(
+        Array.from({ length: 100 }, (_, i) => i),
+        100,
+      ),
+    );
   return deck.pop()!;
 }
 
@@ -119,10 +195,18 @@ async function removeDemoMembers() {
   const demo = await prisma.user.findMany({ where: { isDemo: true }, select: { id: true } });
   if (!demo.length) return;
   const ids = demo.map((u) => u.id);
-  const files = await prisma.file.findMany({ where: { ownerUserId: { in: ids } }, select: { storageKey: true } });
+  const files = await prisma.file.findMany({
+    where: { ownerUserId: { in: ids } },
+    select: { storageKey: true },
+  });
   for (let i = 0; i < files.length; i += 1000) {
     const batch = files.slice(i, i + 1000);
-    await s3.send(new DeleteObjectsCommand({ Bucket: BUCKET, Delete: { Objects: batch.map((f) => ({ Key: `${KEY_PREFIX}${f.storageKey}` })) } }));
+    await s3.send(
+      new DeleteObjectsCommand({
+        Bucket: BUCKET,
+        Delete: { Objects: batch.map((f) => ({ Key: `${KEY_PREFIX}${f.storageKey}` })) },
+      }),
+    );
   }
   await prisma.$transaction([
     prisma.photo.deleteMany({ where: { userId: { in: ids } } }),
@@ -138,7 +222,9 @@ async function removeDemoMembers() {
 async function likeDevAccount(demoIds: string[]) {
   const email = process.env.SEED_DEV_EMAIL;
   if (!email) return;
-  const exists = await prisma.$queryRaw<{ t: string | null }[]>`SELECT to_regclass('public.swipes')::text AS t`;
+  const exists = await prisma.$queryRaw<
+    { t: string | null }[]
+  >`SELECT to_regclass('public.swipes')::text AS t`;
   if (!exists[0]?.t) return;
   const dev = await prisma.user.findUnique({ where: { email }, select: { id: true } });
   if (!dev) {
@@ -218,14 +304,22 @@ async function main() {
       },
     });
 
-    const kinds: Array<'women' | 'men'> = gender === Gender.WOMAN ? ['women'] : gender === Gender.MAN ? ['men'] : ['women', 'men'];
+    const kinds: Array<'women' | 'men'> =
+      gender === Gender.WOMAN ? ['women'] : gender === Gender.MAN ? ['men'] : ['women', 'men'];
     const photoCount = 2 + rand(5);
     for (let position = 0; position < photoCount; position++) {
       const kind = kinds[position % kinds.length]!;
       const bytes = await portrait(kind, dealPortrait(kind));
       const fileId = randomUUID();
       const key = `files/${id}/${FileFeatureType.PROFILE_PHOTO.toLowerCase()}/${fileId}.jpg`;
-      await s3.send(new PutObjectCommand({ Bucket: BUCKET, Key: `${KEY_PREFIX}${key}`, Body: bytes, ContentType: 'image/jpeg' }));
+      await s3.send(
+        new PutObjectCommand({
+          Bucket: BUCKET,
+          Key: `${KEY_PREFIX}${key}`,
+          Body: bytes,
+          ContentType: 'image/jpeg',
+        }),
+      );
       await prisma.file.create({
         data: {
           id: fileId,

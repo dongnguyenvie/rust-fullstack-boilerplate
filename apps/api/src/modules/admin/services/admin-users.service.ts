@@ -1,5 +1,13 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { dateOnlyFromDate, EntitlementStatus, MemberStatus, PermissionKey, SubscriptionTier, SwipeAction, AdminErrorCode } from '@repo/core';
+import {
+  dateOnlyFromDate,
+  EntitlementStatus,
+  MemberStatus,
+  PermissionKey,
+  SubscriptionTier,
+  SwipeAction,
+  AdminErrorCode,
+} from '@repo/core';
 import { Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { S3Service } from '@core/s3/s3.service';
@@ -52,7 +60,8 @@ export class AdminUsersService {
     const query = filter.query?.trim();
     if (query) and.push(await this.queryClause(principal, query, canSeePrivate));
 
-    if (filter.status === MemberStatus.DELETED) and.push({ OR: [{ status: MemberStatus.DELETED }, { deletedAt: { not: null } }] });
+    if (filter.status === MemberStatus.DELETED)
+      and.push({ OR: [{ status: MemberStatus.DELETED }, { deletedAt: { not: null } }] });
     else if (filter.status) and.push({ status: filter.status, deletedAt: null });
 
     if (filter.tier === SubscriptionTier.FREE) {
@@ -77,12 +86,24 @@ export class AdminUsersService {
       take: first + 1,
       select: { id: true, email: true, firstName: true, status: true, deletedAt: true, createdAt: true },
     });
-    const { data: page, pageInfo } = paginate(rows, { first, after: filter.after, cursorOf: (r) => ({ id: r.id }) });
+    const { data: page, pageInfo } = paginate(rows, {
+      first,
+      after: filter.after,
+      cursorOf: (r) => ({ id: r.id }),
+    });
 
     const ids = page.map((r) => r.id);
     const [flagged, reported] = await Promise.all([
-      this.prisma.userFlag.findMany({ where: { userId: { in: ids }, resolvedAt: null }, distinct: ['userId'], select: { userId: true } }),
-      this.prisma.report.findMany({ where: { reportedId: { in: ids }, status: 'OPEN' }, distinct: ['reportedId'], select: { reportedId: true } }),
+      this.prisma.userFlag.findMany({
+        where: { userId: { in: ids }, resolvedAt: null },
+        distinct: ['userId'],
+        select: { userId: true },
+      }),
+      this.prisma.report.findMany({
+        where: { reportedId: { in: ids }, status: 'OPEN' },
+        distinct: ['reportedId'],
+        select: { reportedId: true },
+      }),
     ]);
     const flaggedSet = new Set(flagged.map((f) => f.userId));
     const reportedSet = new Set(reported.map((r) => r.reportedId));
@@ -135,7 +156,10 @@ export class AdminUsersService {
       banEntries,
     ] = await Promise.all([
       this.prisma.profile.findUnique({ where: { userId: id } }),
-      this.prisma.photo.findMany({ where: { userId: id }, orderBy: [{ deletedAt: { sort: 'asc', nulls: 'first' } }, { position: 'asc' }] }),
+      this.prisma.photo.findMany({
+        where: { userId: id },
+        orderBy: [{ deletedAt: { sort: 'asc', nulls: 'first' } }, { position: 'asc' }],
+      }),
       this.prisma.discoveryPreference.findUnique({ where: { userId: id } }),
       this.prisma.identity.findMany({ where: { userId: id }, orderBy: { createdAt: 'asc' } }),
       canSeePrivate
@@ -145,7 +169,11 @@ export class AdminUsersService {
           })
         : Promise.resolve([]),
       this.prisma.entitlement.findFirst({
-        where: { userId: id, status: { in: [EntitlementStatus.ACTIVE, EntitlementStatus.GRACE] }, expiresAt: { gt: now } },
+        where: {
+          userId: id,
+          status: { in: [EntitlementStatus.ACTIVE, EntitlementStatus.GRACE] },
+          expiresAt: { gt: now },
+        },
         orderBy: { expiresAt: 'desc' },
       }),
       this.prisma.report.findMany({ where: { reportedId: id }, orderBy: { id: 'desc' }, take: REPORT_LIMIT }),
@@ -158,13 +186,19 @@ export class AdminUsersService {
         include: { actor: { select: { email: true } } },
       }),
       this.prisma.swipe.count({ where: { swiperId: id } }),
-      this.prisma.swipe.count({ where: { swiperId: id, action: { in: [SwipeAction.LIKE, SwipeAction.SUPER_LIKE] } } }),
+      this.prisma.swipe.count({
+        where: { swiperId: id, action: { in: [SwipeAction.LIKE, SwipeAction.SUPER_LIKE] } },
+      }),
       this.prisma.match.count({ where: { OR: [{ userLowId: id }, { userHighId: id }] } }),
       this.prisma.message.count({ where: { senderId: id } }),
       this.prisma.block.count({ where: { blockerId: id } }),
       this.prisma.block.count({ where: { blockedId: id } }),
       this.prisma.photoReview.findMany({ where: { userId: id, kind: 'PROFILE' }, orderBy: { id: 'desc' } }),
-      this.prisma.moderationAction.findMany({ where: { userId: id }, orderBy: { id: 'desc' }, take: HISTORY_LIMIT }),
+      this.prisma.moderationAction.findMany({
+        where: { userId: id },
+        orderBy: { id: 'desc' },
+        take: HISTORY_LIMIT,
+      }),
       this.prisma.banEntry.count({ where: { userId: id } }),
     ]);
     // Newest screening per photo wins (MOD-10); rows come newest first.
@@ -173,9 +207,14 @@ export class AdminUsersService {
 
     const urls = await this.photoUrls(photos);
 
-    const otherIds = [...new Set([...reportsReceived.map((r) => r.reporterId), ...reportsMade.map((r) => r.reportedId)])];
+    const otherIds = [
+      ...new Set([...reportsReceived.map((r) => r.reporterId), ...reportsMade.map((r) => r.reportedId)]),
+    ];
     const others = otherIds.length
-      ? await this.prisma.user.findMany({ where: { id: { in: otherIds } }, select: { id: true, firstName: true } })
+      ? await this.prisma.user.findMany({
+          where: { id: { in: otherIds } },
+          select: { id: true, firstName: true },
+        })
       : [];
     const otherName = new Map(others.map((u) => [u.id, u.firstName]));
 
@@ -207,7 +246,16 @@ export class AdminUsersService {
           : identities.map((i) => ({ provider: i.provider, email: mask(i.email), createdAt: i.createdAt })),
       },
       profile: deleted
-        ? { firstName: null, age: null, birthday: null, gender: null, locale: null, bio: null, jobTitle: null, interests: [] }
+        ? {
+            firstName: null,
+            age: null,
+            birthday: null,
+            gender: null,
+            locale: null,
+            bio: null,
+            jobTitle: null,
+            interests: [],
+          }
         : {
             firstName: user.firstName,
             age: ageOf(user.birthday),
@@ -305,9 +353,14 @@ export class AdminUsersService {
    * ADM-8: exact member id / report id, first-name prefix; email and Google/Apple subject need
    * `user:read_private` (FORBIDDEN and an audit entry without it).
    */
-  private async queryClause(principal: StaffPrincipal, query: string, canSeePrivate: boolean): Promise<Prisma.UserWhereInput> {
+  private async queryClause(
+    principal: StaffPrincipal,
+    query: string,
+    canSeePrivate: boolean,
+  ): Promise<Prisma.UserWhereInput> {
     if (query.includes('@')) {
-      if (!canSeePrivate) await this.access.require(principal, PermissionKey.USER_READ_PRIVATE, 'adminUsers.searchByEmail');
+      if (!canSeePrivate)
+        await this.access.require(principal, PermissionKey.USER_READ_PRIVATE, 'adminUsers.searchByEmail');
       return { email: query.toLowerCase() };
     }
     if (UUID.test(query)) {
@@ -317,7 +370,10 @@ export class AdminUsersService {
     }
     const or: Prisma.UserWhereInput[] = [{ firstName: { startsWith: query, mode: 'insensitive' } }];
     if (canSeePrivate) {
-      const subject = await this.prisma.identity.findMany({ where: { providerUserId: query }, select: { userId: true } });
+      const subject = await this.prisma.identity.findMany({
+        where: { providerUserId: query },
+        select: { userId: true },
+      });
       if (subject.length) or.push({ id: { in: subject.map((s) => s.userId) } });
     }
     return { OR: or };
@@ -325,7 +381,11 @@ export class AdminUsersService {
 
   private async userIdsWithTier(tier: SubscriptionTier): Promise<string[]> {
     const rows = await this.prisma.entitlement.findMany({
-      where: { plan: tier, status: { in: [EntitlementStatus.ACTIVE, EntitlementStatus.GRACE] }, expiresAt: { gt: new Date() } },
+      where: {
+        plan: tier,
+        status: { in: [EntitlementStatus.ACTIVE, EntitlementStatus.GRACE] },
+        expiresAt: { gt: new Date() },
+      },
       distinct: ['userId'],
       select: { userId: true },
     });
@@ -334,7 +394,10 @@ export class AdminUsersService {
 
   private async paidUserIds(): Promise<string[]> {
     const rows = await this.prisma.entitlement.findMany({
-      where: { status: { in: [EntitlementStatus.ACTIVE, EntitlementStatus.GRACE] }, expiresAt: { gt: new Date() } },
+      where: {
+        status: { in: [EntitlementStatus.ACTIVE, EntitlementStatus.GRACE] },
+        expiresAt: { gt: new Date() },
+      },
       distinct: ['userId'],
       select: { userId: true },
     });
@@ -342,23 +405,37 @@ export class AdminUsersService {
   }
 
   private async flaggedUserIds(): Promise<string[]> {
-    const rows = await this.prisma.userFlag.findMany({ where: { resolvedAt: null }, distinct: ['userId'], select: { userId: true } });
+    const rows = await this.prisma.userFlag.findMany({
+      where: { resolvedAt: null },
+      distinct: ['userId'],
+      select: { userId: true },
+    });
     return rows.map((r) => r.userId);
   }
 
   private async openReportedUserIds(): Promise<string[]> {
-    const rows = await this.prisma.report.findMany({ where: { status: 'OPEN' }, distinct: ['reportedId'], select: { reportedId: true } });
+    const rows = await this.prisma.report.findMany({
+      where: { status: 'OPEN' },
+      distinct: ['reportedId'],
+      select: { reportedId: true },
+    });
     return rows.map((r) => r.reportedId);
   }
 
   /** ADM-19: short-lived signed URLs for the photos still on file; a signing failure leaves that one without. */
-  private async photoUrls(photos: { id: string; storageKey: string; bucket: string; deletedAt: Date | null }[]) {
+  private async photoUrls(
+    photos: { id: string; storageKey: string; bucket: string; deletedAt: Date | null }[],
+  ) {
     const signed = await Promise.all(
       photos
         .filter((p) => !p.deletedAt)
         .map(async (p) => {
           try {
-            const { url } = await this.s3.createPresignedDownloadUrl({ key: p.storageKey, bucket: p.bucket, expiresIn: ADMIN_PHOTO_URL_TTL_S });
+            const { url } = await this.s3.createPresignedDownloadUrl({
+              key: p.storageKey,
+              bucket: p.bucket,
+              expiresIn: ADMIN_PHOTO_URL_TTL_S,
+            });
             return [p.id, url] as const;
           } catch (error) {
             this.logger.warn(`Signing photo ${p.id} failed: ${(error as Error).message}`);

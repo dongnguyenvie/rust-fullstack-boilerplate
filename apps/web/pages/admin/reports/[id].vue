@@ -2,10 +2,21 @@
 import { PermissionKey } from '@repo/core';
 import { ArrowLeft, ChevronDown, ChevronRight } from 'lucide-vue-next';
 import { ROUTES } from '~/config/routes';
-import { MemberStatus, ModerationActionType, QueueItemType, ReportReason, ReportStatus, ModerationPriority } from '~/graphql';
+import {
+  MemberStatus,
+  ModerationActionType,
+  QueueItemType,
+  ReportReason,
+  ReportStatus,
+  ModerationPriority,
+} from '~/graphql';
 import { useAdminErrorMessage } from '~/modules/admin/composables/use-admin-error-message';
 import { useAdminFormat } from '~/modules/admin/composables/use-admin-format';
-import { ACTION_PERMISSION, REPORT_REASON_SANCTION, availableActions } from '~/modules/admin/admin-moderation';
+import {
+  ACTION_PERMISSION,
+  REPORT_REASON_SANCTION,
+  availableActions,
+} from '~/modules/admin/admin-moderation';
 import { useAdminPermissions } from '~/modules/admin/composables/use-admin-permissions';
 import { useAdminSessionStore } from '~/modules/admin/session/admin-session-store';
 import { useAdminReport } from '~/modules/admin-queues/composables/use-admin-report';
@@ -34,7 +45,9 @@ const id = computed(() => String(route.params.id));
 const reasonFilter = computed(() => parseEnum(route.query.reason, ReportReason));
 const { report, loading, failure } = useAdminReport(id);
 
-const isOpen = computed(() => report.value?.status === ReportStatus.OPEN || report.value?.status === ReportStatus.IN_REVIEW);
+const isOpen = computed(
+  () => report.value?.status === ReportStatus.OPEN || report.value?.status === ReportStatus.IN_REVIEW,
+);
 const canResolve = computed(() => can(PermissionKey.REPORT_RESOLVE));
 const claim = useQueueClaim(QueueItemType.REPORT, () => (canResolve.value && isOpen.value ? id.value : null));
 
@@ -52,11 +65,19 @@ const actions = computed(() =>
 );
 
 /** QA-13: the count includes this report, the table below does not. */
-const otherOpenCount = computed(() => Math.max(0, (report.value?.targetOpenReports ?? 0) - (isOpen.value ? 1 : 0)));
+const otherOpenCount = computed(() =>
+  Math.max(0, (report.value?.targetOpenReports ?? 0) - (isOpen.value ? 1 : 0)),
+);
 
 /** The target's other open reports first; closed ones after. */
-const openAgainstTarget = computed(() => (report.value?.targetReports ?? []).filter((row) => row.status === ReportStatus.OPEN || row.status === ReportStatus.IN_REVIEW));
-const closedAgainstTarget = computed(() => (report.value?.targetReports ?? []).filter((row) => !openAgainstTarget.value.includes(row)));
+const openAgainstTarget = computed(() =>
+  (report.value?.targetReports ?? []).filter(
+    (row) => row.status === ReportStatus.OPEN || row.status === ReportStatus.IN_REVIEW,
+  ),
+);
+const closedAgainstTarget = computed(() =>
+  (report.value?.targetReports ?? []).filter((row) => !openAgainstTarget.value.includes(row)),
+);
 
 const dismissOpen = ref(false);
 const actionOpen = ref(false);
@@ -113,13 +134,28 @@ const reasonLabels = (reasons: string[]) => reasons.map((reason) => t(`safety.re
             {{ $t('admin.queues.report.heading', { name: targetName }) }}
           </h1>
           <div class="flex flex-wrap items-center gap-2">
-            <Badge variant="soft" :tone="report.status === ReportStatus.ACTIONED ? 'success' : report.status === ReportStatus.DISMISSED ? 'muted' : 'warning'">
+            <Badge
+              variant="soft"
+              :tone="
+                report.status === ReportStatus.ACTIONED
+                  ? 'success'
+                  : report.status === ReportStatus.DISMISSED
+                    ? 'muted'
+                    : 'warning'
+              "
+            >
               {{ $t(`admin.queues.reportStatus.${report.status}`) }}
             </Badge>
             <Badge v-if="report.resolution" variant="soft" tone="muted">{{ report.resolution }}</Badge>
-            <Badge v-if="report.targetAutoHidden" variant="soft" tone="danger">{{ $t('admin.queues.report.autoHidden') }}</Badge>
-            <Badge v-if="report.priority === ModerationPriority.URGENT" variant="soft" tone="danger">{{ $t('admin.queues.report.urgent') }}</Badge>
-            <Badge v-if="report.lowTrust" variant="soft" tone="warning">{{ $t('admin.queues.report.lowTrust') }}</Badge>
+            <Badge v-if="report.targetAutoHidden" variant="soft" tone="danger">{{
+              $t('admin.queues.report.autoHidden')
+            }}</Badge>
+            <Badge v-if="report.priority === ModerationPriority.URGENT" variant="soft" tone="danger">{{
+              $t('admin.queues.report.urgent')
+            }}</Badge>
+            <Badge v-if="report.lowTrust" variant="soft" tone="warning">{{
+              $t('admin.queues.report.lowTrust')
+            }}</Badge>
             <span class="text-sm text-muted-foreground">{{ age(report.createdAt) }}</span>
           </div>
           <p class="font-mono text-xs text-muted-foreground">{{ report.id }}</p>
@@ -127,7 +163,9 @@ const reasonLabels = (reasons: string[]) => reasons.map((reason) => t(`safety.re
 
         <div class="flex flex-wrap gap-2">
           <template v-if="decidable">
-            <Button variant="outline" size="sm" @click="dismissOpen = true">{{ $t('admin.queues.report.dismiss') }}</Button>
+            <Button variant="outline" size="sm" @click="dismissOpen = true">{{
+              $t('admin.queues.report.dismiss')
+            }}</Button>
             <DropdownMenu v-if="actions.length">
               <DropdownMenuTrigger as-child>
                 <Button variant="destructive" size="sm">
@@ -149,7 +187,12 @@ const reasonLabels = (reasons: string[]) => reasons.map((reason) => t(`safety.re
 
       <Alert v-if="claim.heldBy.value" variant="destructive">
         <AlertDescription>
-          {{ $t('admin.queues.claim.heldByUntil', { name: claim.heldBy.value.moderatorName, until: formatDateTime(claim.heldBy.value.expiresAt) }) }}
+          {{
+            $t('admin.queues.claim.heldByUntil', {
+              name: claim.heldBy.value.moderatorName,
+              until: formatDateTime(claim.heldBy.value.expiresAt),
+            })
+          }}
         </AlertDescription>
       </Alert>
       <Alert v-else-if="claim.failure.value" variant="destructive">
@@ -158,17 +201,28 @@ const reasonLabels = (reasons: string[]) => reasons.map((reason) => t(`safety.re
 
       <div class="grid gap-4 lg:grid-cols-2">
         <Card>
-          <CardHeader><CardTitle class="text-base">{{ $t('admin.queues.report.case') }}</CardTitle></CardHeader>
+          <CardHeader
+            ><CardTitle class="text-base">{{ $t('admin.queues.report.case') }}</CardTitle></CardHeader
+          >
           <CardContent>
             <dl class="grid grid-cols-[9rem_1fr] gap-x-4 gap-y-2 text-sm">
               <dt class="text-muted-foreground">{{ $t('admin.queues.report.reported') }}</dt>
               <dd>
-                <NuxtLink :to="ROUTES.admin.userDetail(report.reportedId)" class="underline-offset-2 hover:underline">{{ targetName }}</NuxtLink>
-                <span class="text-muted-foreground"> · {{ $t(`admin.memberStatus.${report.targetStatus}`) }}</span>
+                <NuxtLink
+                  :to="ROUTES.admin.userDetail(report.reportedId)"
+                  class="underline-offset-2 hover:underline"
+                  >{{ targetName }}</NuxtLink
+                >
+                <span class="text-muted-foreground">
+                  · {{ $t(`admin.memberStatus.${report.targetStatus}`) }}</span
+                >
               </dd>
               <dt class="text-muted-foreground">{{ $t('admin.queues.report.reporter') }}</dt>
               <dd>
-                <NuxtLink :to="ROUTES.admin.userDetail(report.reporterId)" class="underline-offset-2 hover:underline">
+                <NuxtLink
+                  :to="ROUTES.admin.userDetail(report.reporterId)"
+                  class="underline-offset-2 hover:underline"
+                >
                   {{ report.reporterFirstName ?? $t('admin.detail.noName') }}
                 </NuxtLink>
               </dd>
@@ -204,7 +258,9 @@ const reasonLabels = (reasons: string[]) => reasons.map((reason) => t(`safety.re
             </TableHeader>
             <TableBody>
               <TableRow v-if="report.targetReports.length === 0">
-                <TableCell colspan="3" class="text-center text-muted-foreground">{{ $t('admin.detail.none') }}</TableCell>
+                <TableCell colspan="3" class="text-center text-muted-foreground">{{
+                  $t('admin.detail.none')
+                }}</TableCell>
               </TableRow>
               <TableRow
                 v-for="other in [...openAgainstTarget, ...closedAgainstTarget]"
@@ -222,7 +278,9 @@ const reasonLabels = (reasons: string[]) => reasons.map((reason) => t(`safety.re
         </Card>
 
         <Card class="gap-0 py-0 lg:col-span-2">
-          <CardHeader class="py-4"><CardTitle class="text-base">{{ $t('admin.detail.sanctions') }}</CardTitle></CardHeader>
+          <CardHeader class="py-4"
+            ><CardTitle class="text-base">{{ $t('admin.detail.sanctions') }}</CardTitle></CardHeader
+          >
           <Table>
             <TableHeader>
               <TableRow>
@@ -234,10 +292,16 @@ const reasonLabels = (reasons: string[]) => reasons.map((reason) => t(`safety.re
             </TableHeader>
             <TableBody>
               <TableRow v-if="report.targetActions.length === 0">
-                <TableCell colspan="4" class="text-center text-muted-foreground">{{ $t('admin.detail.none') }}</TableCell>
+                <TableCell colspan="4" class="text-center text-muted-foreground">{{
+                  $t('admin.detail.none')
+                }}</TableCell>
               </TableRow>
               <TableRow v-for="sanction in report.targetActions" :key="sanction.id">
-                <TableCell><Badge variant="outline">{{ formatEnum('admin.enums.sanctionType', sanction.type) }}</Badge></TableCell>
+                <TableCell
+                  ><Badge variant="outline">{{
+                    formatEnum('admin.enums.sanctionType', sanction.type)
+                  }}</Badge></TableCell
+                >
                 <TableCell>{{ formatEnum('admin.reasons', sanction.reason) }}</TableCell>
                 <TableCell class="max-w-md whitespace-pre-line">{{ sanction.note }}</TableCell>
                 <TableCell>{{ formatDateTime(sanction.createdAt) }}</TableCell>

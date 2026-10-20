@@ -1,5 +1,3 @@
-
-
 /** Domain events emitted by the photos module. */
 export const PHOTO_EVENTS = {
   /** A photo row was created from a confirmed upload; the M4 screening job listens (MOD-3). */
@@ -25,5 +23,5 @@ export interface VideoUploadedEvent {
   userId: string;
   storageKey: string;
   bucket: string;
-}import { PhotoModerationStatus } from '@repo/core';
-
+}
+import { PhotoModerationStatus } from '@repo/core';

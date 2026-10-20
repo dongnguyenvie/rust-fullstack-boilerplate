@@ -16,7 +16,9 @@ export function useVerifyEmailOtp() {
     track(async () => {
       // Consent is always sent: the code is burned before the API knows the account is new (ACC-25).
       const consent = await fetchCurrentConsent(client);
-      const { data, error } = await client.mutation(VerifyEmailOtpDocument, { input: { challengeId, code, consent, device: deviceInput() } }).toPromise();
+      const { data, error } = await client
+        .mutation(VerifyEmailOtpDocument, { input: { challengeId, code, consent, device: deviceInput() } })
+        .toPromise();
       if (!data) {
         const authError = readApiError<AuthError>(error);
         openRestore(authError);

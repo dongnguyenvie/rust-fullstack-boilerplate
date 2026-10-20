@@ -134,8 +134,14 @@ export const PROFILE_PROMPTS: readonly ProfilePromptDef[] = [
   { key: 'never_shut_up', text: { en: "I won't shut up about", vi: 'Tôi có thể nói mãi về' } },
   { key: 'together_we', text: { en: 'Together, we could', vi: 'Cùng nhau, chúng ta có thể' } },
   { key: 'love_language', text: { en: 'My love language is', vi: 'Ngôn ngữ tình yêu của tôi là' } },
-  { key: 'weirdly_attracted', text: { en: "I'm weirdly attracted to", vi: 'Tôi bị thu hút một cách lạ lùng bởi' } },
-  { key: 'recent_discovery', text: { en: 'Something I recently discovered', vi: 'Điều tôi mới khám phá gần đây' } },
+  {
+    key: 'weirdly_attracted',
+    text: { en: "I'm weirdly attracted to", vi: 'Tôi bị thu hút một cách lạ lùng bởi' },
+  },
+  {
+    key: 'recent_discovery',
+    text: { en: 'Something I recently discovered', vi: 'Điều tôi mới khám phá gần đây' },
+  },
   { key: 'friends_say', text: { en: 'My friends describe me as', vi: 'Bạn bè tả tôi là' } },
   { key: 'secret_talent', text: { en: 'My secret talent', vi: 'Tài lẻ bí mật của tôi' } },
   { key: 'looking_for_someone', text: { en: "I'm looking for someone who", vi: 'Tôi tìm một người' } },

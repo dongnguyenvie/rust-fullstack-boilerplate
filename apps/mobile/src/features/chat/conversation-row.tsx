@@ -11,7 +11,13 @@ import type { Conversation } from './types';
 import { rowTimeLabel, unreadLabel } from './format';
 
 /** CHA-22: photo, first name, last message preview, time and unread count. */
-export function ConversationRow({ conversation, onPress }: { conversation: Conversation; onPress: () => void }) {
+export function ConversationRow({
+  conversation,
+  onPress,
+}: {
+  conversation: Conversation;
+  onPress: () => void;
+}) {
   const { t } = useTranslation();
   const colors = useThemeColors();
   const last = conversation.lastMessage;
@@ -22,19 +28,39 @@ export function ConversationRow({ conversation, onPress }: { conversation: Conve
   const preview = !last
     ? ''
     : call
-      ? t(last.call?.status !== CallStatus.MISSED ? 'chat.callPreview' : last.mine ? 'chat.noAnswerCallPreview' : 'chat.missedCallPreview')
+      ? t(
+          last.call?.status !== CallStatus.MISSED
+            ? 'chat.callPreview'
+            : last.mine
+              ? 'chat.noAnswerCallPreview'
+              : 'chat.missedCallPreview',
+        )
       : last.kind === MessageKind.PHOTO
-      ? t('chat.photoPreview')
-      : last.kind === MessageKind.GIF
-        ? t('chat.gifPreview')
-        : last.kind === MessageKind.VOICE
-          ? t('chat.voicePreview')
-          : (last.text ?? '');
+        ? t('chat.photoPreview')
+        : last.kind === MessageKind.GIF
+          ? t('chat.gifPreview')
+          : last.kind === MessageKind.VOICE
+            ? t('chat.voicePreview')
+            : (last.text ?? '');
   // An icon, not an emoji in the string: the app font has no emoji glyphs and iOS drew a missing-glyph box.
-  const Icon = call ? Video : last?.kind === MessageKind.PHOTO ? Camera : last?.kind === MessageKind.VOICE ? Mic : null;
+  const Icon = call
+    ? Video
+    : last?.kind === MessageKind.PHOTO
+      ? Camera
+      : last?.kind === MessageKind.VOICE
+        ? Mic
+        : null;
   return (
-    <Pressable className="flex-row items-center gap-3 px-[18px] py-2.5 active:bg-muted/60" onPress={onPress} aria-label={name}>
-      <Avatar url={conversation.other?.photos[0]?.url} size={52} online={conversation.other?.recentlyActive} />
+    <Pressable
+      className="flex-row items-center gap-3 px-[18px] py-2.5 active:bg-muted/60"
+      onPress={onPress}
+      aria-label={name}
+    >
+      <Avatar
+        url={conversation.other?.photos[0]?.url}
+        size={52}
+        online={conversation.other?.recentlyActive}
+      />
       <View className="flex-1 gap-0.5">
         <Text className="text-[15px] font-bold" numberOfLines={1}>
           {name}
@@ -46,18 +72,27 @@ export function ConversationRow({ conversation, onPress }: { conversation: Conve
         ) : (
           <View className="flex-row items-center gap-1">
             {Icon ? <Icon size={14} color={unread ? colors.ink : colors.muted} /> : null}
-            <Text className={`shrink text-[13px] ${unread ? 'font-bold text-foreground' : 'text-muted-foreground'}`} numberOfLines={1}>
+            <Text
+              className={`shrink text-[13px] ${unread ? 'font-bold text-foreground' : 'text-muted-foreground'}`}
+              numberOfLines={1}
+            >
               {last?.mine && !call ? t('chat.youPrefix', { text: preview }) : preview}
             </Text>
           </View>
         )}
       </View>
       <View className="items-end gap-1">
-        {conversation.lastMessageAt ? <Text className="text-[11px] text-muted-foreground">{rowTimeLabel(conversation.lastMessageAt)}</Text> : null}
+        {conversation.lastMessageAt ? (
+          <Text className="text-[11px] text-muted-foreground">
+            {rowTimeLabel(conversation.lastMessageAt)}
+          </Text>
+        ) : null}
         {unread ? (
           <View className="h-5 min-w-5 items-center justify-center overflow-hidden rounded-full px-1.5">
             <GradientFill />
-            <Text className="text-[11px] font-extrabold text-white">{unreadLabel(conversation.unreadCount)}</Text>
+            <Text className="text-[11px] font-extrabold text-white">
+              {unreadLabel(conversation.unreadCount)}
+            </Text>
           </View>
         ) : null}
       </View>

@@ -19,7 +19,10 @@ export class ChatsMatchResolver {
 
   /** Null for a new match with no message yet (MAT-20). */
   @ResolveField(() => ChatMessage, { nullable: true })
-  async lastMessage(@CurrentUser() user: MemberPrincipal, @Parent() match: MatchModel): Promise<ChatMessage | null> {
+  async lastMessage(
+    @CurrentUser() user: MemberPrincipal,
+    @Parent() match: MatchModel,
+  ): Promise<ChatMessage | null> {
     return (await this.chats.matchSummary(user.id, match.id)).lastMessage;
   }
 

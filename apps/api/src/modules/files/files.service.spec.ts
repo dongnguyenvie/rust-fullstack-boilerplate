@@ -1,7 +1,15 @@
 import { FileErrorCode, FileFeatureType, FileStatus } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { S3Service } from '@core/s3/s3.service';
-import { buildFile, createPrismaMock, createTestingModule, type PrismaMock, TEST_NOW, useFixedClock, useRealClock } from '@test/index';
+import {
+  buildFile,
+  createPrismaMock,
+  createTestingModule,
+  type PrismaMock,
+  TEST_NOW,
+  useFixedClock,
+  useRealClock,
+} from '@test/index';
 import { FilesService } from './files.service';
 
 const MB = 1024 * 1024;
@@ -53,7 +61,11 @@ describe('FilesService', () => {
     it('stages a PENDING row owned by the caller under files/<userId>/<feature>/ (ENG-48)', async () => {
       const result = await service.createPresignedUpload(input({ folder: 'onboarding' }), 'u1');
       expect(s3.createPresignedUploadUrl).toHaveBeenCalledWith(
-        expect.objectContaining({ folder: 'files/u1/profile_photo/onboarding', contentType: 'image/jpeg', contentLength: 2 * MB }),
+        expect.objectContaining({
+          folder: 'files/u1/profile_photo/onboarding',
+          contentType: 'image/jpeg',
+          contentLength: 2 * MB,
+        }),
       );
       expect(prisma.file.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
@@ -76,18 +88,30 @@ describe('FilesService', () => {
       [FileFeatureType.SUPPORT_SCREENSHOT, 'image/png', 5 * MB + 1],
       [FileFeatureType.PROFILE_VIDEO, 'video/avi', 1 * MB],
       [FileFeatureType.PROFILE_VIDEO, 'video/mp4', 30 * MB + 1],
-    ])('ENG-56: %s with %s of %i bytes is FILE_INVALID with contentTypes and maxBytes', async (featureType, contentType, fileSize) => {
-      await expect(service.createPresignedUpload(input({ featureType, contentType, fileSize }), 'u1')).rejects.toMatchObject({
-        code: FileErrorCode.FILE_INVALID,
-        response: expect.objectContaining({ contentTypes: expect.any(Array), maxBytes: expect.any(Number) }),
-      });
-      expect(s3.createPresignedUploadUrl).not.toHaveBeenCalled();
-      expect(prisma.file.create).not.toHaveBeenCalled();
-    });
+    ])(
+      'ENG-56: %s with %s of %i bytes is FILE_INVALID with contentTypes and maxBytes',
+      async (featureType, contentType, fileSize) => {
+        await expect(
+          service.createPresignedUpload(input({ featureType, contentType, fileSize }), 'u1'),
+        ).rejects.toMatchObject({
+          code: FileErrorCode.FILE_INVALID,
+          response: expect.objectContaining({
+            contentTypes: expect.any(Array),
+            maxBytes: expect.any(Number),
+          }),
+        });
+        expect(s3.createPresignedUploadUrl).not.toHaveBeenCalled();
+        expect(prisma.file.create).not.toHaveBeenCalled();
+      },
+    );
 
     it('APP-15: a support screenshot of exactly 5 MB is accepted', async () => {
       await service.createPresignedUpload(
-        input({ featureType: FileFeatureType.SUPPORT_SCREENSHOT, contentType: 'image/png', fileSize: 5 * MB }),
+        input({
+          featureType: FileFeatureType.SUPPORT_SCREENSHOT,
+          contentType: 'image/png',
+          fileSize: 5 * MB,
+        }),
         'u1',
       );
       expect(prisma.file.create).toHaveBeenCalled();
@@ -100,8 +124,16 @@ describe('FilesService', () => {
       FileFeatureType.VERIFICATION_SELFIE,
       FileFeatureType.SUPPORT_SCREENSHOT,
     ])('%s stays private even when isPublic is asked for', async (featureType) => {
-      const contentType = featureType === FileFeatureType.PROFILE_VIDEO ? 'video/mp4' : featureType === FileFeatureType.CHAT_VOICE ? 'audio/mp4' : 'image/jpeg';
-      await service.createPresignedUpload(input({ featureType, contentType, isPublic: true, fileSize: 1 * MB }), 'u1');
+      const contentType =
+        featureType === FileFeatureType.PROFILE_VIDEO
+          ? 'video/mp4'
+          : featureType === FileFeatureType.CHAT_VOICE
+            ? 'audio/mp4'
+            : 'image/jpeg';
+      await service.createPresignedUpload(
+        input({ featureType, contentType, isPublic: true, fileSize: 1 * MB }),
+        'u1',
+      );
       expect(s3.createPresignedUploadUrl).toHaveBeenCalledWith(expect.objectContaining({ isPublic: false }));
       expect(prisma.file.create).toHaveBeenCalledWith({ data: expect.objectContaining({ isPublic: false }) });
     });
@@ -117,10 +149,16 @@ describe('FilesService', () => {
     const pending = buildFile({ id: 'f1', ownerUserId: 'u1', contentType: 'image/jpeg', size: 1000 });
 
     it('ENG-56: marks a pending upload UPLOADED when the object matches the declared size and type', async () => {
-      prisma.file.findFirst.mockResolvedValueOnce(pending).mockResolvedValueOnce({ ...pending, status: FileStatus.UPLOADED, etag: 'e1' });
+      prisma.file.findFirst
+        .mockResolvedValueOnce(pending)
+        .mockResolvedValueOnce({ ...pending, status: FileStatus.UPLOADED, etag: 'e1' });
       s3.getObjectMetadata.mockResolvedValue({ contentLength: 1000, contentType: 'image/jpeg', etag: 'e1' });
       prisma.file.updateMany.mockResolvedValue({ count: 1 });
-      await expect(service.confirmUpload('f1', 'u1')).resolves.toMatchObject({ id: 'f1', status: FileStatus.UPLOADED, etag: 'e1' });
+      await expect(service.confirmUpload('f1', 'u1')).resolves.toMatchObject({
+        id: 'f1',
+        status: FileStatus.UPLOADED,
+        etag: 'e1',
+      });
       expect(prisma.file.updateMany).toHaveBeenCalledWith({
         where: { id: 'f1', ownerUserId: 'u1', status: FileStatus.PENDING },
         data: { status: FileStatus.UPLOADED, etag: 'e1' },
@@ -129,19 +167,26 @@ describe('FilesService', () => {
 
     it('scopes the lookup to the caller: another member’s file is NOT_FOUND', async () => {
       prisma.file.findFirst.mockResolvedValue(null);
-      await expect(service.confirmUpload('f1', 'intruder')).rejects.toMatchObject({ code: FileErrorCode.NOT_FOUND });
+      await expect(service.confirmUpload('f1', 'intruder')).rejects.toMatchObject({
+        code: FileErrorCode.NOT_FOUND,
+      });
       expect(prisma.file.findFirst).toHaveBeenCalledWith({ where: { id: 'f1', ownerUserId: 'intruder' } });
     });
 
-    it.each([FileStatus.UPLOADED, FileStatus.ATTACHED])('is idempotent for a file already %s', async (status) => {
-      prisma.file.findFirst.mockResolvedValue({ ...pending, status });
-      await expect(service.confirmUpload('f1', 'u1')).resolves.toMatchObject({ status });
-      expect(s3.getObjectMetadata).not.toHaveBeenCalled();
-    });
+    it.each([FileStatus.UPLOADED, FileStatus.ATTACHED])(
+      'is idempotent for a file already %s',
+      async (status) => {
+        prisma.file.findFirst.mockResolvedValue({ ...pending, status });
+        await expect(service.confirmUpload('f1', 'u1')).resolves.toMatchObject({ status });
+        expect(s3.getObjectMetadata).not.toHaveBeenCalled();
+      },
+    );
 
     it('ENG-56: a deleted upload is FILE_UNAVAILABLE', async () => {
       prisma.file.findFirst.mockResolvedValue({ ...pending, status: FileStatus.DELETED });
-      await expect(service.confirmUpload('f1', 'u1')).rejects.toMatchObject({ code: FileErrorCode.FILE_UNAVAILABLE });
+      await expect(service.confirmUpload('f1', 'u1')).rejects.toMatchObject({
+        code: FileErrorCode.FILE_UNAVAILABLE,
+      });
     });
 
     it.each([
@@ -151,19 +196,27 @@ describe('FilesService', () => {
     ])('ENG-56: an object that is %s is FILE_MISMATCH', async (_, meta) => {
       prisma.file.findFirst.mockResolvedValue(pending);
       s3.getObjectMetadata.mockResolvedValue(meta);
-      await expect(service.confirmUpload('f1', 'u1')).rejects.toMatchObject({ code: FileErrorCode.FILE_MISMATCH });
+      await expect(service.confirmUpload('f1', 'u1')).rejects.toMatchObject({
+        code: FileErrorCode.FILE_MISMATCH,
+      });
       expect(prisma.file.updateMany).not.toHaveBeenCalled();
     });
 
     it('ENG-56: a file that changed state during confirmation is FILE_UNAVAILABLE', async () => {
-      prisma.file.findFirst.mockResolvedValueOnce(pending).mockResolvedValueOnce({ ...pending, status: FileStatus.DELETED });
+      prisma.file.findFirst
+        .mockResolvedValueOnce(pending)
+        .mockResolvedValueOnce({ ...pending, status: FileStatus.DELETED });
       s3.getObjectMetadata.mockResolvedValue({ contentLength: 1000, contentType: 'image/jpeg' });
       prisma.file.updateMany.mockResolvedValue({ count: 0 });
-      await expect(service.confirmUpload('f1', 'u1')).rejects.toMatchObject({ code: FileErrorCode.FILE_UNAVAILABLE });
+      await expect(service.confirmUpload('f1', 'u1')).rejects.toMatchObject({
+        code: FileErrorCode.FILE_UNAVAILABLE,
+      });
     });
 
     it('a concurrent confirm that already won returns the uploaded file', async () => {
-      prisma.file.findFirst.mockResolvedValueOnce(pending).mockResolvedValueOnce({ ...pending, status: FileStatus.UPLOADED });
+      prisma.file.findFirst
+        .mockResolvedValueOnce(pending)
+        .mockResolvedValueOnce({ ...pending, status: FileStatus.UPLOADED });
       s3.getObjectMetadata.mockResolvedValue({ contentLength: 1000, contentType: 'image/jpeg' });
       prisma.file.updateMany.mockResolvedValue({ count: 0 });
       await expect(service.confirmUpload('f1', 'u1')).resolves.toMatchObject({ status: FileStatus.UPLOADED });
@@ -227,7 +280,9 @@ describe('FilesService', () => {
         }),
       );
       expect(s3.deleteObject).toHaveBeenCalledWith('files/u1/profile_photo/a.jpg', 'test');
-      expect(prisma.file.deleteMany).toHaveBeenCalledWith({ where: { id: 'old', status: FileStatus.DELETED } });
+      expect(prisma.file.deleteMany).toHaveBeenCalledWith({
+        where: { id: 'old', status: FileStatus.DELETED },
+      });
     });
 
     it('leaves the object alone when an owner attached the file meanwhile', async () => {

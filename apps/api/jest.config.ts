@@ -23,7 +23,12 @@ export const baseConfig = {
 const config: Config = {
   ...baseConfig,
   testMatch: ['<rootDir>/src/**/*.spec.ts'],
-  collectCoverageFrom: ['src/**/*.ts', '!src/**/*.spec.ts', '!src/@generated-dto/**', '!src/modules/@core/prisma/generated/**'],
+  collectCoverageFrom: [
+    'src/**/*.ts',
+    '!src/**/*.spec.ts',
+    '!src/@generated-dto/**',
+    '!src/modules/@core/prisma/generated/**',
+  ],
   coverageDirectory: 'coverage',
 };
 

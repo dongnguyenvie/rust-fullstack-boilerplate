@@ -20,7 +20,9 @@ export default function StoreScreen() {
   const router = useRouter();
   const colors = useThemeColors();
   const params = useLocalSearchParams<{ kind?: string }>();
-  const [kind, setKind] = useState<ConsumableKind>(params.kind === ConsumableKind.BOOSTS ? ConsumableKind.BOOSTS : ConsumableKind.SUPER_LIKES);
+  const [kind, setKind] = useState<ConsumableKind>(
+    params.kind === ConsumableKind.BOOSTS ? ConsumableKind.BOOSTS : ConsumableKind.SUPER_LIKES,
+  );
   const { options, balances, status, error, reload, refreshBalances, buy } = usePacks();
   const purchase = usePurchaseState();
   const busy = purchase.status === 'purchasing' || purchase.status === 'verifying';
@@ -51,10 +53,15 @@ export default function StoreScreen() {
         onPress={() => void buy(o)}
         className="flex-row items-center gap-3 rounded-lg border border-border bg-card p-4 active:opacity-80"
       >
-        <View className="size-10 items-center justify-center rounded-full" style={{ backgroundColor: `${color}1F` }}>
+        <View
+          className="size-10 items-center justify-center rounded-full"
+          style={{ backgroundColor: `${color}1F` }}
+        >
           <Icon size={20} color={color} fill={color} />
         </View>
-        <Text className="flex-1 font-bold">{t(`subscriptions.store.${key}.pack`, { count: o.quantity })}</Text>
+        <Text className="flex-1 font-bold">
+          {t(`subscriptions.store.${key}.pack`, { count: o.quantity })}
+        </Text>
         <View className="h-[38px] items-center justify-center overflow-hidden rounded-full px-4">
           <GradientFill />
           <Text className="text-[13px] font-bold text-white">{o.price}</Text>
@@ -66,7 +73,12 @@ export default function StoreScreen() {
   return (
     <SafeAreaView className="flex-1 bg-background">
       <View className="flex-row justify-end px-4 pt-2">
-        <Pressable onPress={() => router.back()} hitSlop={12} aria-label={t('common.close')} className="size-9 items-center justify-center">
+        <Pressable
+          onPress={() => router.back()}
+          hitSlop={12}
+          aria-label={t('common.close')}
+          className="size-9 items-center justify-center"
+        >
           <X size={24} color={colors.primary} />
         </Pressable>
       </View>
@@ -85,13 +97,20 @@ export default function StoreScreen() {
         <Text className="text-center text-muted-foreground">{t(`subscriptions.store.${key}.body`)}</Text>
         {owned != null ? (
           <View className="self-center rounded-full bg-gold/20 px-3 py-1">
-            <Text className="text-sm font-bold text-foreground">{t(`subscriptions.store.${key}.owned`, { count: owned })}</Text>
+            <Text className="text-sm font-bold text-foreground">
+              {t(`subscriptions.store.${key}.owned`, { count: owned })}
+            </Text>
           </View>
         ) : null}
 
         {status === 'loading' ? <ActivityIndicator color={colors.primary} /> : null}
         {status === 'error' ? (
-          <LoadError title={t('subscriptions.pricesUnavailable')} error={error} ns="subscriptions" onRetry={() => void reload()} />
+          <LoadError
+            title={t('subscriptions.pricesUnavailable')}
+            error={error}
+            ns="subscriptions"
+            onRetry={() => void reload()}
+          />
         ) : null}
         <View className="gap-3">
           {shown.map((o) => (
@@ -100,11 +119,15 @@ export default function StoreScreen() {
         </View>
         {busy ? <ActivityIndicator color={colors.primary} /> : null}
         {purchase.notice ? (
-          <Text className={`text-center text-sm ${purchase.notice.kind === 'error' ? 'text-pass' : 'text-muted-foreground'}`}>
+          <Text
+            className={`text-center text-sm ${purchase.notice.kind === 'error' ? 'text-pass' : 'text-muted-foreground'}`}
+          >
             {t(`subscriptions.notice.${purchase.notice.key}`)}
           </Text>
         ) : null}
-        <Text className="text-center text-xs text-muted-foreground">{t('subscriptions.store.disclosure')}</Text>
+        <Text className="text-center text-xs text-muted-foreground">
+          {t('subscriptions.store.disclosure')}
+        </Text>
       </ScrollView>
     </SafeAreaView>
   );

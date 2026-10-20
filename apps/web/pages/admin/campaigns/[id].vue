@@ -6,7 +6,15 @@ import { useAdminErrorMessage } from '~/modules/admin/composables/use-admin-erro
 import { useAdminFormat } from '~/modules/admin/composables/use-admin-format';
 import { useAdminCampaign } from '~/modules/admin-campaigns/composables/use-admin-campaign';
 import { type AdminCampaignRow } from '~/modules/admin-campaigns/composables/use-admin-campaigns';
-import { CAMPAIGN_SEGMENTS, STATUS_VARIANT, campaignToForm, emptyCampaignForm, formToInput, isEditable, type CampaignForm } from '~/modules/admin-campaigns/campaign-form';
+import {
+  CAMPAIGN_SEGMENTS,
+  STATUS_VARIANT,
+  campaignToForm,
+  emptyCampaignForm,
+  formToInput,
+  isEditable,
+  type CampaignForm,
+} from '~/modules/admin-campaigns/campaign-form';
 import type { ApiFailure } from '~/core/graphql/graphql-errors';
 
 /**
@@ -176,28 +184,48 @@ const field = (name: LocalizedField, value: Locale) => `${name}${suffix(value)}`
 
 <template>
   <section class="w-full max-w-5xl space-y-4">
-    <NuxtLink :to="ROUTES.admin.campaigns" class="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline">
+    <NuxtLink
+      :to="ROUTES.admin.campaigns"
+      class="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline"
+    >
       <ArrowLeft class="size-4" />{{ $t('admin.campaigns.title') }}
     </NuxtLink>
 
     <SharedSpinner v-if="loading" pane />
-    <SharedLoadError v-else-if="loadFailure" :message="errorMessage(loadFailure) ?? undefined" @retry="load" />
+    <SharedLoadError
+      v-else-if="loadFailure"
+      :message="errorMessage(loadFailure) ?? undefined"
+      @retry="load"
+    />
 
     <template v-else>
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3">
           <h1 class="text-2xl font-extrabold">{{ campaign?.name ?? $t('admin.campaigns.new') }}</h1>
-          <Badge v-if="campaign" v-bind="STATUS_VARIANT[campaign.status]">{{ $t(`admin.campaigns.status.${campaign.status}`) }}</Badge>
+          <Badge v-if="campaign" v-bind="STATUS_VARIANT[campaign.status]">{{
+            $t(`admin.campaigns.status.${campaign.status}`)
+          }}</Badge>
         </div>
         <div class="flex flex-wrap gap-2">
-          <Button v-if="campaign?.status === CampaignStatus.SCHEDULED" variant="outline" :disabled="busy" @click="cancelOpen = true">
+          <Button
+            v-if="campaign?.status === CampaignStatus.SCHEDULED"
+            variant="outline"
+            :disabled="busy"
+            @click="cancelOpen = true"
+          >
             {{ $t('admin.campaigns.cancel') }}
           </Button>
           <template v-if="editable">
-            <Button variant="outline" :disabled="busy || !complete || (!dirty && !!campaign)" @click="saveClicked">
+            <Button
+              variant="outline"
+              :disabled="busy || !complete || (!dirty && !!campaign)"
+              @click="saveClicked"
+            >
               {{ $t('admin.campaigns.save') }}
             </Button>
-            <Button :disabled="busy || !complete" @click="scheduleOpen = true">{{ $t('admin.campaigns.schedule') }}</Button>
+            <Button :disabled="busy || !complete" @click="scheduleOpen = true">{{
+              $t('admin.campaigns.schedule')
+            }}</Button>
           </template>
         </div>
       </div>
@@ -214,7 +242,9 @@ const field = (name: LocalizedField, value: Locale) => `${name}${suffix(value)}`
           </div>
           <div>
             <p class="text-xs text-muted-foreground">{{ $t('admin.campaigns.stats.opened') }}</p>
-            <p class="text-lg font-semibold tabular-nums">{{ campaign.stats.sent ? campaign.stats.opened : '—' }}</p>
+            <p class="text-lg font-semibold tabular-nums">
+              {{ campaign.stats.sent ? campaign.stats.opened : '—' }}
+            </p>
           </div>
         </CardContent>
       </Card>
@@ -229,9 +259,13 @@ const field = (name: LocalizedField, value: Locale) => `${name}${suffix(value)}`
             <div class="space-y-1.5">
               <Label>{{ $t('admin.campaigns.fields.segment') }}</Label>
               <Select v-model="form.segment" :disabled="!editable">
-                <SelectTrigger class="w-full" :aria-label="$t('admin.campaigns.fields.segment')"><SelectValue /></SelectTrigger>
+                <SelectTrigger class="w-full" :aria-label="$t('admin.campaigns.fields.segment')"
+                  ><SelectValue
+                /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem v-for="value in CAMPAIGN_SEGMENTS" :key="value" :value="value">{{ $t(`admin.campaigns.segments.${value}`) }}</SelectItem>
+                  <SelectItem v-for="value in CAMPAIGN_SEGMENTS" :key="value" :value="value">{{
+                    $t(`admin.campaigns.segments.${value}`)
+                  }}</SelectItem>
                 </SelectContent>
               </Select>
               <p class="text-xs text-muted-foreground">
@@ -242,37 +276,71 @@ const field = (name: LocalizedField, value: Locale) => `${name}${suffix(value)}`
 
           <Tabs v-model="locale">
             <TabsList>
-              <TabsTrigger v-for="value in LOCALES" :key="value" :value="value">{{ $t(`admin.campaigns.locales.${value}`) }}</TabsTrigger>
+              <TabsTrigger v-for="value in LOCALES" :key="value" :value="value">{{
+                $t(`admin.campaigns.locales.${value}`)
+              }}</TabsTrigger>
             </TabsList>
             <TabsContent v-for="value in LOCALES" :key="value" :value="value" class="space-y-4 pt-2">
               <div class="space-y-1.5">
                 <Label :for="`subject-${value}`">{{ $t('admin.campaigns.fields.subject') }}</Label>
-                <Input :id="`subject-${value}`" v-model="form[field('subject', value)]" maxlength="150" :disabled="!editable" />
+                <Input
+                  :id="`subject-${value}`"
+                  v-model="form[field('subject', value)]"
+                  maxlength="150"
+                  :disabled="!editable"
+                />
               </div>
               <div class="space-y-1.5">
                 <Label :for="`preview-${value}`">{{ $t('admin.campaigns.fields.preview') }}</Label>
-                <Input :id="`preview-${value}`" v-model="form[field('preview', value)]" maxlength="200" :disabled="!editable" />
+                <Input
+                  :id="`preview-${value}`"
+                  v-model="form[field('preview', value)]"
+                  maxlength="200"
+                  :disabled="!editable"
+                />
               </div>
               <div class="space-y-1.5">
                 <Label :for="`body-${value}`">{{ $t('admin.campaigns.fields.body') }}</Label>
-                <Textarea :id="`body-${value}`" v-model="form[field('body', value)]" rows="10" maxlength="5000" :disabled="!editable" />
+                <Textarea
+                  :id="`body-${value}`"
+                  v-model="form[field('body', value)]"
+                  rows="10"
+                  maxlength="5000"
+                  :disabled="!editable"
+                />
                 <p class="text-xs text-muted-foreground">{{ $t('admin.campaigns.bodyHint') }}</p>
               </div>
               <div class="space-y-1.5">
                 <Label :for="`cta-${value}`">{{ $t('admin.campaigns.fields.ctaLabel') }}</Label>
-                <Input :id="`cta-${value}`" v-model="form[field('ctaLabel', value)]" maxlength="40" :disabled="!editable" />
+                <Input
+                  :id="`cta-${value}`"
+                  v-model="form[field('ctaLabel', value)]"
+                  maxlength="40"
+                  :disabled="!editable"
+                />
               </div>
             </TabsContent>
           </Tabs>
 
           <div class="space-y-1.5">
             <Label for="cta-url">{{ $t('admin.campaigns.fields.ctaUrl') }}</Label>
-            <Input id="cta-url" v-model="form.ctaUrl" type="url" :placeholder="$t('common.urlPlaceholder')" maxlength="500" :disabled="!editable" />
+            <Input
+              id="cta-url"
+              v-model="form.ctaUrl"
+              type="url"
+              :placeholder="$t('common.urlPlaceholder')"
+              maxlength="500"
+              :disabled="!editable"
+            />
           </div>
 
           <div class="flex flex-wrap gap-2 border-t pt-4">
-            <Button variant="outline" :disabled="busy || !complete" @click="preview">{{ $t('admin.campaigns.preview') }}</Button>
-            <Button variant="outline" :disabled="busy || !complete" @click="testSend">{{ $t('admin.campaigns.testSend') }}</Button>
+            <Button variant="outline" :disabled="busy || !complete" @click="preview">{{
+              $t('admin.campaigns.preview')
+            }}</Button>
+            <Button variant="outline" :disabled="busy || !complete" @click="testSend">{{
+              $t('admin.campaigns.testSend')
+            }}</Button>
             <SharedSpinner v-if="busy" class="self-center text-muted-foreground" />
           </div>
         </CardContent>
@@ -300,7 +368,12 @@ const field = (name: LocalizedField, value: Locale) => `${name}${suffix(value)}`
         <DialogHeader>
           <DialogTitle>{{ $t('admin.campaigns.scheduleTitle') }}</DialogTitle>
           <DialogDescription>
-            {{ $t('admin.campaigns.scheduleIntro', { count: audience ?? 0, segment: $t(`admin.campaigns.segments.${form.segment}`) }) }}
+            {{
+              $t('admin.campaigns.scheduleIntro', {
+                count: audience ?? 0,
+                segment: $t(`admin.campaigns.segments.${form.segment}`),
+              })
+            }}
           </DialogDescription>
         </DialogHeader>
         <div class="space-y-3">
@@ -310,11 +383,18 @@ const field = (name: LocalizedField, value: Locale) => `${name}${suffix(value)}`
           <label class="flex items-center gap-2 text-sm">
             <input v-model="sendNow" type="radio" :value="false" />{{ $t('admin.campaigns.sendLater') }}
           </label>
-          <Input v-if="!sendNow" v-model="scheduleAt" type="datetime-local" :aria-label="$t('admin.campaigns.sendLater')" />
+          <Input
+            v-if="!sendNow"
+            v-model="scheduleAt"
+            type="datetime-local"
+            :aria-label="$t('admin.campaigns.sendLater')"
+          />
           <p class="text-xs text-muted-foreground">{{ $t('admin.campaigns.scheduleHint') }}</p>
         </div>
         <DialogFooter>
-          <Button variant="outline" :disabled="busy" @click="scheduleOpen = false">{{ $t('admin.actions.cancel') }}</Button>
+          <Button variant="outline" :disabled="busy" @click="scheduleOpen = false">{{
+            $t('admin.actions.cancel')
+          }}</Button>
           <Button :disabled="busy || (!sendNow && !scheduleAt)" @click="confirmSchedule">
             <SharedSpinner v-if="busy" />
             {{ $t('admin.campaigns.confirmSchedule') }}
@@ -330,8 +410,12 @@ const field = (name: LocalizedField, value: Locale) => `${name}${suffix(value)}`
           <DialogDescription>{{ $t('admin.campaigns.cancelIntro') }}</DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <Button variant="outline" :disabled="busy" @click="cancelOpen = false">{{ $t('admin.actions.back') }}</Button>
-          <Button variant="destructive" :disabled="busy" @click="confirmCancel">{{ $t('admin.campaigns.cancel') }}</Button>
+          <Button variant="outline" :disabled="busy" @click="cancelOpen = false">{{
+            $t('admin.actions.back')
+          }}</Button>
+          <Button variant="destructive" :disabled="busy" @click="confirmCancel">{{
+            $t('admin.campaigns.cancel')
+          }}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -34,25 +34,30 @@ export function useLikesYou() {
   const hasData = useRef(false);
 
   /** `silent`: a background refetch (tab focus, after a swipe) without the pull-to-refresh spinner. */
-  const refresh = useCallback(async (silent = false) => {
-    const gen = ++generation.current;
-    if (!silent) setRefreshing(true);
-    setRefreshError(null);
-    const { data: next, error: failure } = await client.query(LikesYouDocument, { input: { first: PAGE_SIZE } }, { requestPolicy: 'network-only' }).toPromise();
-    if (gen !== generation.current) return;
-    setRefreshing(false);
-    if (!next) {
-      const reason = readApiError(failure);
-      if (hasData.current) return setRefreshError(reason);
-      setError(reason);
-      return setStatus('error');
-    }
-    setError(null);
-    cursor.current = next.likesYou.pageInfo.hasNextPage ? (next.likesYou.pageInfo.endCursor ?? null) : null;
-    hasData.current = true;
-    setData(next.likesYou);
-    setStatus('ready');
-  }, [client]);
+  const refresh = useCallback(
+    async (silent = false) => {
+      const gen = ++generation.current;
+      if (!silent) setRefreshing(true);
+      setRefreshError(null);
+      const { data: next, error: failure } = await client
+        .query(LikesYouDocument, { input: { first: PAGE_SIZE } }, { requestPolicy: 'network-only' })
+        .toPromise();
+      if (gen !== generation.current) return;
+      setRefreshing(false);
+      if (!next) {
+        const reason = readApiError(failure);
+        if (hasData.current) return setRefreshError(reason);
+        setError(reason);
+        return setStatus('error');
+      }
+      setError(null);
+      cursor.current = next.likesYou.pageInfo.hasNextPage ? (next.likesYou.pageInfo.endCursor ?? null) : null;
+      hasData.current = true;
+      setData(next.likesYou);
+      setStatus('ready');
+    },
+    [client],
+  );
 
   const loadMore = useCallback(async () => {
     if (loadingMore.current || !cursor.current || !data?.unlocked) return;
@@ -61,7 +66,11 @@ export function useLikesYou() {
     setLoadMoreError(null);
     try {
       const { data: next, error: failure } = await client
-        .query(LikesYouDocument, { input: { first: PAGE_SIZE, after: cursor.current } }, { requestPolicy: 'network-only' })
+        .query(
+          LikesYouDocument,
+          { input: { first: PAGE_SIZE, after: cursor.current } },
+          { requestPolicy: 'network-only' },
+        )
         .toPromise();
       if (gen !== generation.current) return;
       if (!next) return setLoadMoreError(readApiError(failure));
@@ -69,7 +78,10 @@ export function useLikesYou() {
       setData((held) => {
         if (!held) return next.likesYou;
         const seen = new Set(held.profiles.map((p) => p.profile.userId));
-        return { ...held, profiles: [...held.profiles, ...next.likesYou.profiles.filter((p) => !seen.has(p.profile.userId))] };
+        return {
+          ...held,
+          profiles: [...held.profiles, ...next.likesYou.profiles.filter((p) => !seen.has(p.profile.userId))],
+        };
       });
     } finally {
       loadingMore.current = false;
@@ -80,8 +92,17 @@ export function useLikesYou() {
   const swipe = useCallback(
     async (card: LikeCard, action: LikeAction): Promise<Result> => {
       const userId = card.profile.userId;
-      setData((held) => held && { ...held, count: Math.max(0, held.count - 1), profiles: held.profiles.filter((p) => p.profile.userId !== userId) });
-      const { data: result, error } = await client.mutation(SwipeDocument, { input: { targetId: userId, action } }).toPromise();
+      setData(
+        (held) =>
+          held && {
+            ...held,
+            count: Math.max(0, held.count - 1),
+            profiles: held.profiles.filter((p) => p.profile.userId !== userId),
+          },
+      );
+      const { data: result, error } = await client
+        .mutation(SwipeDocument, { input: { targetId: userId, action } })
+        .toPromise();
       if (result) {
         if (result.swipe.match) celebrate(result.swipe.match);
         return ok();

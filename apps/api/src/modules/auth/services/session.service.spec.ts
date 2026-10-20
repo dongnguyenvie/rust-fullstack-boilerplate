@@ -1,5 +1,14 @@
 import { AuthErrorCode, DAY_MS, MemberStatus } from '@repo/core';
-import { buildUser, createConfigFake, createPrismaMock, createRedisServiceFake, TEST_NOW, useFixedClock, useRealClock, type PrismaMock } from '@test/index';
+import {
+  buildUser,
+  createConfigFake,
+  createPrismaMock,
+  createRedisServiceFake,
+  TEST_NOW,
+  useFixedClock,
+  useRealClock,
+  type PrismaMock,
+} from '@test/index';
 import type { RedisService } from '@core/redis/redis.service';
 import { AuthError } from '../auth.errors';
 import { SessionService } from './session.service';
@@ -30,7 +39,10 @@ describe('SessionService', () => {
   describe('create', () => {
     beforeEach(() => {
       prisma.session.findMany.mockResolvedValue([] as never);
-      prisma.session.create.mockImplementation((async ({ data }: { data: Record<string, unknown> }) => ({ id: 's-new', ...data })) as never);
+      prisma.session.create.mockImplementation((async ({ data }: { data: Record<string, unknown> }) => ({
+        id: 's-new',
+        ...data,
+      })) as never);
     });
 
     it('ACC-30: issues an access JWT carrying sub, sid and typ, and a refresh token stored only as a hash', async () => {
@@ -44,8 +56,10 @@ describe('SessionService', () => {
       expect(data.expiresAt).toEqual(new Date(TEST_NOW.getTime() + 30 * DAY_MS));
     });
 
-    it('ACC-33: replaces the same device\'s previous session', async () => {
-      prisma.session.findMany.mockResolvedValueOnce([{ id: 'old' }] as never).mockResolvedValueOnce([] as never);
+    it("ACC-33: replaces the same device's previous session", async () => {
+      prisma.session.findMany
+        .mockResolvedValueOnce([{ id: 'old' }] as never)
+        .mockResolvedValueOnce([] as never);
       await redis.getClient().set('auth-session:old', '1');
       await service.create('u1', device, meta);
       expect(prisma.session.deleteMany).toHaveBeenCalledWith({ where: { userId: 'u1', deviceId: 'dev-1' } });
@@ -54,9 +68,14 @@ describe('SessionService', () => {
 
     it('ACC-34: over the session cap, the least recently used sessions are revoked', async () => {
       build({ 'memberAuth.maxSessions': 2 });
-      prisma.session.findMany.mockResolvedValueOnce([] as never).mockResolvedValueOnce([{ id: 'a' }, { id: 'b' }] as never);
+      prisma.session.findMany
+        .mockResolvedValueOnce([] as never)
+        .mockResolvedValueOnce([{ id: 'a' }, { id: 'b' }] as never);
       await service.create('u1', device, meta);
-      expect(prisma.session.updateMany).toHaveBeenCalledWith({ where: { id: { in: ['a'] } }, data: { revokedAt: TEST_NOW } });
+      expect(prisma.session.updateMany).toHaveBeenCalledWith({
+        where: { id: { in: ['a'] } },
+        data: { revokedAt: TEST_NOW },
+      });
     });
   });
 
@@ -80,14 +99,22 @@ describe('SessionService', () => {
       const res = await service.refresh('tok', 'dev-1', meta);
       expect(res.refreshToken).not.toBe('tok');
       const call = prisma.session.updateMany.mock.calls[0]![0] as { data: Record<string, unknown> };
-      expect(call.data).toMatchObject({ previousRefreshTokenHash: sha('tok'), refreshTokenHash: sha(res.refreshToken) });
+      expect(call.data).toMatchObject({
+        previousRefreshTokenHash: sha('tok'),
+        refreshTokenHash: sha(res.refreshToken),
+      });
       expect(res.sessionId).toBe('s1');
     });
 
     it('ACC-32: presenting an already rotated token revokes the session', async () => {
-      prisma.session.findFirst.mockResolvedValue(live({ refreshTokenHash: sha('newer'), previousRefreshTokenHash: sha('tok') }) as never);
+      prisma.session.findFirst.mockResolvedValue(
+        live({ refreshTokenHash: sha('newer'), previousRefreshTokenHash: sha('tok') }) as never,
+      );
       expect(await codeOf(service.refresh('tok', 'dev-1', meta))).toBe(AuthErrorCode.SESSION_REVOKED);
-      expect(prisma.session.updateMany).toHaveBeenCalledWith({ where: { id: 's1', revokedAt: null }, data: { revokedAt: TEST_NOW } });
+      expect(prisma.session.updateMany).toHaveBeenCalledWith({
+        where: { id: 's1', revokedAt: null },
+        data: { revokedAt: TEST_NOW },
+      });
     });
 
     it('ACC-31: an unknown token is SESSION_REVOKED', async () => {
@@ -105,7 +132,9 @@ describe('SessionService', () => {
     });
 
     it('refuses a banned member', async () => {
-      prisma.session.findFirst.mockResolvedValue(live({ user: buildUser({ status: MemberStatus.BANNED }) }) as never);
+      prisma.session.findFirst.mockResolvedValue(
+        live({ user: buildUser({ status: MemberStatus.BANNED }) }) as never,
+      );
       expect(await codeOf(service.refresh('tok', 'dev-1', meta))).toBe(AuthErrorCode.ACCOUNT_BANNED);
     });
 
@@ -143,15 +172,20 @@ describe('SessionService', () => {
     it('ACC-37: revoke marks the session and drops its cache entry', async () => {
       await redis.getClient().set('auth-session:s1', '1');
       await service.revoke('s1');
-      expect(prisma.session.updateMany).toHaveBeenCalledWith({ where: { id: 's1', revokedAt: null }, data: { revokedAt: TEST_NOW } });
+      expect(prisma.session.updateMany).toHaveBeenCalledWith({
+        where: { id: 's1', revokedAt: null },
+        data: { revokedAt: TEST_NOW },
+      });
       expect(await redis.getClient().get('auth-session:s1')).toBeNull();
     });
 
-    it('revokeOwn only touches the caller\'s sessions and reports whether one changed', async () => {
+    it("revokeOwn only touches the caller's sessions and reports whether one changed", async () => {
       prisma.session.updateMany.mockResolvedValueOnce({ count: 1 }).mockResolvedValueOnce({ count: 0 });
       await expect(service.revokeOwn('u1', 's1')).resolves.toBe(true);
       await expect(service.revokeOwn('u1', 's2')).resolves.toBe(false);
-      expect(prisma.session.updateMany).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 's1', userId: 'u1', revokedAt: null } }));
+      expect(prisma.session.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: 's1', userId: 'u1', revokedAt: null } }),
+      );
     });
 
     it('ACC-38: revokeAllForUser revokes every live session and clears their caches', async () => {
@@ -159,7 +193,10 @@ describe('SessionService', () => {
       await redis.getClient().set('auth-session:a', '1');
       await redis.getClient().set('auth-session:b', '1');
       await service.revokeAllForUser('u1');
-      expect(prisma.session.updateMany).toHaveBeenCalledWith({ where: { userId: 'u1', revokedAt: null }, data: { revokedAt: TEST_NOW } });
+      expect(prisma.session.updateMany).toHaveBeenCalledWith({
+        where: { userId: 'u1', revokedAt: null },
+        data: { revokedAt: TEST_NOW },
+      });
       expect(await redis.getClient().mget('auth-session:a', 'auth-session:b')).toEqual([null, null]);
     });
 

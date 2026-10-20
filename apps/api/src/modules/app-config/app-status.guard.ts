@@ -10,7 +10,10 @@ import { AppConfigService } from './app-config.service';
 /** Admin console sign-in, TOTP, refresh and session (APP-25): staff are exempt from maintenance. */
 const STAFF_RESOLVERS = new Set(['AdminAuthResolver']);
 
-function header(headers: Record<string, string | string[] | undefined> | undefined, ...names: string[]): string | null {
+function header(
+  headers: Record<string, string | string[] | undefined> | undefined,
+  ...names: string[]
+): string | null {
   for (const name of names) {
     const value = headers?.[name];
     const first = Array.isArray(value) ? value[0] : value;
@@ -21,7 +24,9 @@ function header(headers: Record<string, string | string[] | undefined> | undefin
 
 function toPlatform(value: string | null): DevicePlatform | null {
   const upper = value?.toUpperCase();
-  return upper === DevicePlatform.IOS || upper === DevicePlatform.ANDROID || upper === DevicePlatform.WEB ? upper : null;
+  return upper === DevicePlatform.IOS || upper === DevicePlatform.ANDROID || upper === DevicePlatform.WEB
+    ? upper
+    : null;
 }
 
 /**
@@ -58,7 +63,8 @@ export class AppStatusGuard implements CanActivate {
       });
     }
 
-    const headers = gql.getContext<{ req?: { headers?: Record<string, string | string[] | undefined> } }>().req?.headers;
+    const headers = gql.getContext<{ req?: { headers?: Record<string, string | string[] | undefined> } }>()
+      .req?.headers;
     const platform = toPlatform(header(headers, 'x-platform', 'x-app-platform'));
     const version = header(headers, 'x-app-version');
     if (platform && version && this.appConfig.isBelowMinimum(config, platform, version)) {

@@ -35,7 +35,9 @@ function goHome() {
           :title="$t(notFound ? 'errorPage.notFoundTitle' : 'errorPage.genericTitle')"
           :description="$t(notFound ? 'errorPage.notFoundBody' : 'errorPage.genericBody')"
         >
-          <p class="mb-4 text-xs text-muted-foreground">{{ $t('errorPage.code', { code: error.statusCode }) }}</p>
+          <p class="mb-4 text-xs text-muted-foreground">
+            {{ $t('errorPage.code', { code: error.statusCode }) }}
+          </p>
           <Button variant="primary" size="lg" @click="goHome">{{ $t('errorPage.home') }}</Button>
         </SharedEmptyState>
       </Card>

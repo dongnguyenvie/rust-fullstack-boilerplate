@@ -72,14 +72,20 @@ async function submit() {
           <span class="text-xs text-muted-foreground">{{ noteLength }} / {{ SANCTION_RULES.noteMax }}</span>
         </div>
         <Textarea id="admin-dismiss-note" v-model="note" rows="4" :maxlength="SANCTION_RULES.noteMax" />
-        <p class="text-xs text-muted-foreground">{{ $t('admin.actions.noteHint', { min: SANCTION_RULES.noteMin }) }}</p>
+        <p class="text-xs text-muted-foreground">
+          {{ $t('admin.actions.noteHint', { min: SANCTION_RULES.noteMin }) }}
+        </p>
       </div>
 
       <SharedFormError v-if="failure" :message="errorMessage(failure)" />
 
       <DialogFooter class="gap-2">
-        <Button variant="outline" :disabled="saving" @click="open = false">{{ $t('admin.actions.cancel') }}</Button>
-        <Button :disabled="saving || noteLength < SANCTION_RULES.noteMin" @click="submit">{{ $t('admin.queues.dismiss.confirm') }}</Button>
+        <Button variant="outline" :disabled="saving" @click="open = false">{{
+          $t('admin.actions.cancel')
+        }}</Button>
+        <Button :disabled="saving || noteLength < SANCTION_RULES.noteMin" @click="submit">{{
+          $t('admin.queues.dismiss.confirm')
+        }}</Button>
       </DialogFooter>
     </DialogContent>
   </Dialog>

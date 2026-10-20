@@ -11,8 +11,6 @@ import { errorMessage, type ApiError } from '@/lib/graphql';
 import { useThemeColors } from '@/lib/use-theme-colors';
 import { useProfileVideo } from './use-profile-video';
 
-
-
 /**
  * PRO-154: the clip with its moderation status, Replace and Delete; empty state "Add a video".
  * Uploads and deletes apply at once, outside the form Save.
@@ -49,10 +47,18 @@ export function VideoEditor() {
 
   return (
     <View className="gap-3">
-      <Text className="text-sm text-muted-foreground">{t('profile.edit.video.hint', { seconds, megabytes })}</Text>
+      <Text className="text-sm text-muted-foreground">
+        {t('profile.edit.video.hint', { seconds, megabytes })}
+      </Text>
       {video ? (
         <View className="w-2/3 self-center">
-          <LoopingVideo key={video.id} url={video.url} width={video.width} height={video.height} className="rounded-card" />
+          <LoopingVideo
+            key={video.id}
+            url={video.url}
+            width={video.width}
+            height={video.height}
+            className="rounded-card"
+          />
           {video.moderationStatus === PhotoModerationStatus.PENDING ? (
             <View className="absolute bottom-2 left-2 rounded-full bg-black/60 px-2 py-0.5">
               <Text className="text-xs text-white">{t('profile.edit.video.underReview')}</Text>
@@ -61,7 +67,9 @@ export function VideoEditor() {
           {video.moderationStatus === PhotoModerationStatus.REJECTED ? (
             <View className="absolute inset-0 items-center justify-center gap-1 rounded-card bg-black/60 p-3">
               <Text className="text-center font-semibold text-white">{t('profile.edit.video.rejected')}</Text>
-              {video.rejectionReason ? <Text className="text-center text-xs text-white/80">{video.rejectionReason}</Text> : null}
+              {video.rejectionReason ? (
+                <Text className="text-center text-xs text-white/80">{video.rejectionReason}</Text>
+              ) : null}
             </View>
           ) : null}
         </View>
@@ -77,7 +85,9 @@ export function VideoEditor() {
       )}
       {upload ? (
         <View className="gap-1.5">
-          <Text className="text-sm text-muted-foreground">{t('profile.edit.video.uploading', { percent: Math.round(upload.progress * 100) })}</Text>
+          <Text className="text-sm text-muted-foreground">
+            {t('profile.edit.video.uploading', { percent: Math.round(upload.progress * 100) })}
+          </Text>
           <View className="h-1.5 overflow-hidden rounded-full bg-muted">
             <View className="h-full bg-primary" style={{ width: `${Math.round(upload.progress * 100)}%` }} />
           </View>
@@ -95,7 +105,11 @@ export function VideoEditor() {
             <Text>{t('profile.edit.video.replace')}</Text>
           </Button>
           <Button variant="outline" className="flex-1" onPress={confirmDelete} disabled={busy}>
-            {pending ? <ActivityIndicator color={colors.primary} /> : <Trash2 size={16} color={colors.primary} />}
+            {pending ? (
+              <ActivityIndicator color={colors.primary} />
+            ) : (
+              <Trash2 size={16} color={colors.primary} />
+            )}
             <Text>{t('profile.edit.video.delete')}</Text>
           </Button>
         </View>

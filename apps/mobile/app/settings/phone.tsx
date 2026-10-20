@@ -58,10 +58,17 @@ export default function ChangePhoneScreen() {
   const label = phone.startsWith('+') ? phone : `+${country.dialCode} ${phone}`;
 
   return (
-    <ScrollView contentInsetAdjustmentBehavior="automatic" className="bg-background" contentContainerClassName="gap-4 p-5" keyboardShouldPersistTaps="handled">
+    <ScrollView
+      contentInsetAdjustmentBehavior="automatic"
+      className="bg-background"
+      contentContainerClassName="gap-4 p-5"
+      keyboardShouldPersistTaps="handled"
+    >
       {!sent ? (
         <>
-          <Text className="text-muted-foreground">{current ? t('settings.phone.current', { phone: current }) : t('settings.phone.none')}</Text>
+          <Text className="text-muted-foreground">
+            {current ? t('settings.phone.current', { phone: current }) : t('settings.phone.none')}
+          </Text>
           <PhoneField
             countries={countries}
             country={country}
@@ -90,7 +97,11 @@ export default function ChangePhoneScreen() {
             autoFocus
           />
           {error ? <Text className="text-sm text-pass">{error}</Text> : null}
-          <Button variant="primary" onPress={() => void submit(code)} disabled={pending || code.length !== CODE_LENGTH}>
+          <Button
+            variant="primary"
+            onPress={() => void submit(code)}
+            disabled={pending || code.length !== CODE_LENGTH}
+          >
             {pending ? <ActivityIndicator color={COLORS.white} /> : <Text>{t('common.confirm')}</Text>}
           </Button>
           <View className="items-center">

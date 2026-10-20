@@ -31,7 +31,10 @@ export class SupportService {
 
   /** APP-20b step 1: a private presigned PUT for the member's screenshot; the feature is always `SUPPORT_SCREENSHOT`. */
   createScreenshotUpload(userId: string, input: CreateSupportScreenshotUploadInput) {
-    return this.files.createPresignedUpload({ ...input, featureType: FileFeatureType.SUPPORT_SCREENSHOT, isPublic: false }, userId);
+    return this.files.createPresignedUpload(
+      { ...input, featureType: FileFeatureType.SUPPORT_SCREENSHOT, isPublic: false },
+      userId,
+    );
   }
 
   /** APP-20b step 3: confirms the member's own `SUPPORT_SCREENSHOT` upload; any other file is `INVALID_ATTACHMENT`. */
@@ -52,7 +55,10 @@ export class SupportService {
     const row = await this.prisma.$transaction(async (tx) => {
       if (attachmentFileId) {
         // APP-20b: a confirmed screenshot upload of this member, claimed once.
-        const file = await tx.file.findUnique({ where: { id: attachmentFileId }, select: { featureType: true } });
+        const file = await tx.file.findUnique({
+          where: { id: attachmentFileId },
+          select: { featureType: true },
+        });
         if (file?.featureType !== FileFeatureType.SUPPORT_SCREENSHOT) throw invalidAttachment();
         if (!(await this.files.attach(attachmentFileId, userId!, tx))) throw invalidAttachment();
       }
@@ -113,21 +119,36 @@ export class SupportService {
     }
 
     const totalCount = await this.prisma.supportRequest.count({ where: base });
-    const page = paginate(rows, { first, after: filter.after, cursorOf: (r) => ({ g: r.group, id: r.row.id }) });
+    const page = paginate(rows, {
+      first,
+      after: filter.after,
+      cursorOf: (r) => ({ g: r.group, id: r.row.id }),
+    });
     const members = await this.members(page.data.map((r) => r.row));
     return {
       data: await Promise.all(
-        page.data.map(async (r) => toOutput(r.row, await this.attachmentUrl(r.row), r.row.userId ? members.get(r.row.userId) : undefined)),
+        page.data.map(async (r) =>
+          toOutput(
+            r.row,
+            await this.attachmentUrl(r.row),
+            r.row.userId ? members.get(r.row.userId) : undefined,
+          ),
+        ),
       ),
       pageInfo: page.pageInfo,
       totalCount,
     };
   }
 
-  async close(actorId: string, input: AdminCloseSupportRequestInput, meta: { ip?: string | null; userAgent?: string | null } = {}) {
+  async close(
+    actorId: string,
+    input: AdminCloseSupportRequestInput,
+    meta: { ip?: string | null; userAgent?: string | null } = {},
+  ) {
     const existing = await this.prisma.supportRequest.findUnique({ where: { id: input.id } });
     if (!existing) throw new SupportError(SupportErrorCode.NOT_FOUND);
-    if (existing.status === SupportRequestStatus.CLOSED) throw new SupportError(SupportErrorCode.ALREADY_CLOSED);
+    if (existing.status === SupportRequestStatus.CLOSED)
+      throw new SupportError(SupportErrorCode.ALREADY_CLOSED);
 
     const reply = input.replyToMember === true;
     const note = input.note?.trim() || null;
@@ -142,7 +163,12 @@ export class SupportService {
     const row = await this.prisma.$transaction(async (tx) => {
       const updated = await tx.supportRequest.update({
         where: { id: input.id },
-        data: { status: SupportRequestStatus.CLOSED, adminNote: note ?? existing.adminNote, closedById: actorId, closedAt: new Date() },
+        data: {
+          status: SupportRequestStatus.CLOSED,
+          adminNote: note ?? existing.adminNote,
+          closedById: actorId,
+          closedAt: new Date(),
+        },
       });
       await this.audit.record(
         {
@@ -167,7 +193,10 @@ export class SupportService {
   /** APP-20b: null when there is none or the account purge removed it. */
   private async attachmentUrl(row: SupportRow): Promise<string | null> {
     if (!row.attachmentFileId) return null;
-    const file = await this.prisma.file.findUnique({ where: { id: row.attachmentFileId }, select: { storageKey: true, bucket: true } });
+    const file = await this.prisma.file.findUnique({
+      where: { id: row.attachmentFileId },
+      select: { storageKey: true, bucket: true },
+    });
     return file ? this.files.getReadUrl(file.storageKey, file.bucket, false, ATTACHMENT_URL_TTL_S) : null;
   }
 
@@ -176,7 +205,10 @@ export class SupportService {
   private async members(rows: SupportRow[]): Promise<Map<string, Member>> {
     const ids = [...new Set(rows.map((row) => row.userId).filter((id): id is string => !!id))];
     if (!ids.length) return new Map();
-    const users = await this.prisma.user.findMany({ where: { id: { in: ids } }, select: { id: true, email: true, firstName: true } });
+    const users = await this.prisma.user.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, email: true, firstName: true },
+    });
     return new Map(users.map((user) => [user.id, { email: user.email, firstName: user.firstName }]));
   }
 

@@ -54,14 +54,25 @@ export class MarketingConsentService {
         update: { optIn, source, changedAt: now },
       }),
       this.prisma.marketingConsentEvent.create({
-        data: { userId, optIn, source, ip: meta?.ip ?? null, userAgent: meta?.userAgent ?? null, createdAt: now },
+        data: {
+          userId,
+          optIn,
+          source,
+          ip: meta?.ip ?? null,
+          userAgent: meta?.userAgent ?? null,
+          createdAt: now,
+        },
       }),
     ]);
     return this.state(userId);
   }
 
   /** MKT-14..16: signed token, no session. A test-send token (no member) is accepted and changes nothing. */
-  async unsubscribe(token: string, source: MarketingConsentSource, meta?: ClientMeta | null): Promise<boolean> {
+  async unsubscribe(
+    token: string,
+    source: MarketingConsentSource,
+    meta?: ClientMeta | null,
+  ): Promise<boolean> {
     const userId = this.tokens.verify(token);
     if (!userId) throw new MarketingError(MarketingErrorCode.INVALID_UNSUBSCRIBE_TOKEN);
     if (!UUID.test(userId)) return true;
@@ -93,7 +104,10 @@ export class MarketingConsentService {
         select: { userId: true },
       });
       if (delivery) {
-        const user = await this.prisma.user.findUnique({ where: { id: delivery.userId }, select: { email: true } });
+        const user = await this.prisma.user.findUnique({
+          where: { id: delivery.userId },
+          select: { email: true },
+        });
         email = user?.email.toLowerCase() ?? null;
       }
     }

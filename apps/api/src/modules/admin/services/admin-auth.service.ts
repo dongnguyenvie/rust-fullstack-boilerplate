@@ -2,7 +2,14 @@ import { Injectable, Logger } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { createHash, randomBytes } from 'node:crypto';
 import * as argon2 from 'argon2';
-import { ADMIN_PASSWORD_MIN_LENGTH, PermissionKey, ROLE_PERMISSIONS, RoleName, AdminErrorCode, AdminStatus } from '@repo/core';
+import {
+  ADMIN_PASSWORD_MIN_LENGTH,
+  PermissionKey,
+  ROLE_PERMISSIONS,
+  RoleName,
+  AdminErrorCode,
+  AdminStatus,
+} from '@repo/core';
 import type { StaffPrincipal } from '@core/auth/principals';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { decryptString, encryptString } from '@core/crypto/aes-gcm.util';
@@ -108,7 +115,10 @@ export class AdminAuthService {
     if (admin.totpEnabledAt) throw new AdminError(AdminErrorCode.TOTP_ALREADY_ENROLLED);
 
     const secret = this.totp.generateSecret();
-    await this.prisma.adminAccount.update({ where: { id: admin.id }, data: { totpPendingEnc: encryptString(secret) } });
+    await this.prisma.adminAccount.update({
+      where: { id: admin.id },
+      data: { totpPendingEnc: encryptString(secret) },
+    });
     return { otpauthUri: this.totp.buildOtpauthUrl(secret, admin.email), secret };
   }
 
@@ -120,7 +130,8 @@ export class AdminAuthService {
     if (!admin.totpPendingEnc) throw new AdminError(AdminErrorCode.CHALLENGE_EXPIRED);
 
     const secret = decryptString(admin.totpPendingEnc);
-    if (!this.totp.verifyTokenWithWindow(secret, code.trim())) await this.registerFailure(admin, 'totp', meta);
+    if (!this.totp.verifyTokenWithWindow(secret, code.trim()))
+      await this.registerFailure(admin, 'totp', meta);
 
     const recoveryCodes = Array.from({ length: ADMIN_RECOVERY_CODE_COUNT }, () => this.newRecoveryCode());
     const updated = await this.prisma.$transaction(async (tx) => {
@@ -205,7 +216,12 @@ export class AdminAuthService {
   }
 
   /** Changing the password ends every other session of the admin. */
-  async changePassword(principal: StaffPrincipal, currentPassword: string, newPassword: string, meta: ClientMeta) {
+  async changePassword(
+    principal: StaffPrincipal,
+    currentPassword: string,
+    newPassword: string,
+    meta: ClientMeta,
+  ) {
     const admin = await this.prisma.adminAccount.findUniqueOrThrow({ where: { id: principal.id } });
     if (!(await argon2.verify(admin.passwordHash, currentPassword).catch(() => false))) {
       await this.registerFailure(admin, 'password', meta);
@@ -238,7 +254,13 @@ export class AdminAuthService {
   /** Resolves a verified token to a live principal (active admin, live session), or null. */
   async principal(adminId: string, sessionId: string): Promise<StaffPrincipal | null> {
     const session = await this.prisma.adminSession.findFirst({
-      where: { id: sessionId, adminId, revokedAt: null, expiresAt: { gt: new Date() }, admin: { status: AdminStatus.ACTIVE } },
+      where: {
+        id: sessionId,
+        adminId,
+        revokedAt: null,
+        expiresAt: { gt: new Date() },
+        admin: { status: AdminStatus.ACTIVE },
+      },
       include: { admin: true },
     });
     if (!session || !session.admin.totpEnabledAt) return null;
@@ -253,12 +275,21 @@ export class AdminAuthService {
     };
   }
 
-  async revokeAllSessions(adminId: string, tx: Pick<PrismaService, 'adminSession'> = this.prisma): Promise<void> {
-    await tx.adminSession.updateMany({ where: { adminId, revokedAt: null }, data: { revokedAt: new Date() } });
+  async revokeAllSessions(
+    adminId: string,
+    tx: Pick<PrismaService, 'adminSession'> = this.prisma,
+  ): Promise<void> {
+    await tx.adminSession.updateMany({
+      where: { adminId, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
   }
 
   private revokeSession(sessionId: string) {
-    return this.prisma.adminSession.updateMany({ where: { id: sessionId, revokedAt: null }, data: { revokedAt: new Date() } });
+    return this.prisma.adminSession.updateMany({
+      where: { id: sessionId, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
   }
 
   private async startSession(admin: AdminRow, meta: ClientMeta) {
@@ -271,7 +302,13 @@ export class AdminAuthService {
         data: { lastSignInAt: now, failedAttempts: 0, failedWindowStart: null, lockedUntil: null },
       });
       const created = await tx.adminSession.create({
-        data: { adminId: admin.id, refreshTokenHash: sha256(refreshToken), expiresAt, ip: meta.ip, userAgent: meta.userAgent },
+        data: {
+          adminId: admin.id,
+          refreshTokenHash: sha256(refreshToken),
+          expiresAt,
+          ip: meta.ip,
+          userAgent: meta.userAgent,
+        },
       });
       await this.audit.record(
         {
@@ -304,7 +341,10 @@ export class AdminAuthService {
   }
 
   private signChallenge(adminId: string, purpose: ChallengePurpose): string {
-    return this.jwt.sign({ sub: adminId, purpose }, { audience: ADMIN_CHALLENGE_AUDIENCE, expiresIn: ADMIN_CHALLENGE_TTL_S });
+    return this.jwt.sign(
+      { sub: adminId, purpose },
+      { audience: ADMIN_CHALLENGE_AUDIENCE, expiresIn: ADMIN_CHALLENGE_TTL_S },
+    );
   }
 
   private async adminForChallenge(challengeId: string, purpose: ChallengePurpose): Promise<AdminRow> {
@@ -341,9 +381,14 @@ export class AdminAuthService {
   }
 
   /** ACC-83: counts a failed password or TOTP, locks at the limit, and always throws. */
-  private async registerFailure(admin: AdminRow, step: 'password' | 'totp', meta: ClientMeta): Promise<never> {
+  private async registerFailure(
+    admin: AdminRow,
+    step: 'password' | 'totp',
+    meta: ClientMeta,
+  ): Promise<never> {
     const now = new Date();
-    const inWindow = admin.failedWindowStart && now.getTime() - admin.failedWindowStart.getTime() < ADMIN_FAILURE_WINDOW_MS;
+    const inWindow =
+      admin.failedWindowStart && now.getTime() - admin.failedWindowStart.getTime() < ADMIN_FAILURE_WINDOW_MS;
     const failed = inWindow ? admin.failedAttempts + 1 : 1;
     const locked = failed >= ADMIN_MAX_FAILURES;
     const lockedUntil = locked ? new Date(now.getTime() + ADMIN_LOCK_MS) : null;
@@ -369,7 +414,9 @@ export class AdminAuthService {
       this.logger.warn(`admin_locked adminId=${admin.id}`);
       throw new AdminError(AdminErrorCode.ADMIN_LOCKED, { until: lockedUntil!.toISOString() });
     }
-    throw new AdminError(step === 'password' ? AdminErrorCode.INVALID_CREDENTIALS : AdminErrorCode.INVALID_TOTP);
+    throw new AdminError(
+      step === 'password' ? AdminErrorCode.INVALID_CREDENTIALS : AdminErrorCode.INVALID_TOTP,
+    );
   }
 
   private getDummyHash(): Promise<string> {

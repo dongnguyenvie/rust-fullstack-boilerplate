@@ -55,33 +55,59 @@ function RootStack() {
       {route === 'tabs' ? <PurchaseSync /> : null}
       {route === 'tabs' ? <ModerationNotice /> : null}
       <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="index" />
-      <Stack.Screen name="legal" />
-      <Stack.Screen name="support" />
-      <Stack.Protected guard={route === 'auth' || route === 'consent'}>
-        <Stack.Screen name="(auth)" />
-      </Stack.Protected>
-      <Stack.Protected guard={route === 'onboarding'}>
-        <Stack.Screen name="(onboarding)" />
-      </Stack.Protected>
-      <Stack.Protected guard={route === 'tabs'}>
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="settings" />
-        <Stack.Screen name="safety" />
-        <Stack.Screen name="chat/[conversationId]" />
-        <Stack.Screen name="paywall" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="store" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="match/[matchId]" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
-        <Stack.Screen name="call/[callId]" options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }} />
-      </Stack.Protected>
+        <Stack.Screen name="index" />
+        <Stack.Screen name="legal" />
+        <Stack.Screen name="support" />
+        <Stack.Protected guard={route === 'auth' || route === 'consent'}>
+          <Stack.Screen name="(auth)" />
+        </Stack.Protected>
+        <Stack.Protected guard={route === 'onboarding'}>
+          <Stack.Screen name="(onboarding)" />
+        </Stack.Protected>
+        <Stack.Protected guard={route === 'tabs'}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="settings" />
+          <Stack.Screen name="safety" />
+          <Stack.Screen name="chat/[conversationId]" />
+          <Stack.Screen name="paywall" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="store" options={{ presentation: 'modal' }} />
+          <Stack.Screen
+            name="match/[matchId]"
+            options={{ presentation: 'fullScreenModal', animation: 'fade' }}
+          />
+          <Stack.Screen
+            name="call/[callId]"
+            options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }}
+          />
+        </Stack.Protected>
       </Stack>
     </>
   );
 }
 
 const NAV_THEMES = {
-  light: { ...DefaultTheme, colors: { ...DefaultTheme.colors, primary: SCHEMES.light.primary, background: SCHEMES.light.canvas, card: SCHEMES.light.canvas, text: SCHEMES.light.ink, border: SCHEMES.light.line } },
-  dark: { ...DarkTheme, colors: { ...DarkTheme.colors, primary: SCHEMES.dark.primary, background: SCHEMES.dark.canvas, card: SCHEMES.dark.canvas, text: SCHEMES.dark.ink, border: SCHEMES.dark.line } },
+  light: {
+    ...DefaultTheme,
+    colors: {
+      ...DefaultTheme.colors,
+      primary: SCHEMES.light.primary,
+      background: SCHEMES.light.canvas,
+      card: SCHEMES.light.canvas,
+      text: SCHEMES.light.ink,
+      border: SCHEMES.light.line,
+    },
+  },
+  dark: {
+    ...DarkTheme,
+    colors: {
+      ...DarkTheme.colors,
+      primary: SCHEMES.dark.primary,
+      background: SCHEMES.dark.canvas,
+      card: SCHEMES.dark.canvas,
+      text: SCHEMES.dark.ink,
+      border: SCHEMES.dark.line,
+    },
+  },
 };
 
 function RootLayout() {

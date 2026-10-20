@@ -18,7 +18,10 @@ export function isLegalDocument(value: unknown): value is LegalDocument {
 
 /** Slug of a link that points at one of our legal pages (`/privacy`, `https://…/vi/terms`), else null. */
 export function legalSlugFromUrl(url: string): LegalDocument | null {
-  const path = url.replace(/^[a-z]+:\/\/[^/]+/i, '').replace(/[?#].*$/, '').replace(/\/+$/, '');
+  const path = url
+    .replace(/^[a-z]+:\/\/[^/]+/i, '')
+    .replace(/[?#].*$/, '')
+    .replace(/\/+$/, '');
   const slug = path.split('/').pop();
   return path.startsWith('/') && isLegalDocument(slug) ? slug : null;
 }

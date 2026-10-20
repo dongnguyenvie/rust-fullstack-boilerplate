@@ -13,7 +13,8 @@ const SECRET = 'webhook-secret';
 const META = { ip: '203.0.113.7', userAgent: 'jest' };
 
 const asRequest = (body: unknown) => ({ body, readable: false }) as unknown as Request;
-const streamRequest = (raw: string) => Object.assign(Readable.from([Buffer.from(raw)]), { body: undefined }) as unknown as Request;
+const streamRequest = (raw: string) =>
+  Object.assign(Readable.from([Buffer.from(raw)]), { body: undefined }) as unknown as Request;
 
 describe('EmailEventsController', () => {
   let controller: EmailEventsController;
@@ -34,7 +35,12 @@ describe('EmailEventsController', () => {
 
   beforeEach(async () => {
     consent = { unsubscribe: jest.fn().mockResolvedValue(true), handleProviderEvent: jest.fn() };
-    ses = { enabled: true, verify: jest.fn().mockResolvedValue(true), confirmSubscription: jest.fn(), toEvents: jest.fn().mockReturnValue([]) };
+    ses = {
+      enabled: true,
+      verify: jest.fn().mockResolvedValue(true),
+      confirmSubscription: jest.fn(),
+      toEvents: jest.fn().mockReturnValue([]),
+    };
     controller = await build();
   });
 
@@ -81,7 +87,9 @@ describe('EmailEventsController', () => {
       ['wrong secret', 'wrong-secret!!'],
       ['wrong length', 'x'],
     ])('MKT-17: refuses a %s with 401', async (_label, secret) => {
-      await expect(controller.events(secret, { type: 'bounce', email: 'a@x.com' })).rejects.toBeInstanceOf(UnauthorizedException);
+      await expect(controller.events(secret, { type: 'bounce', email: 'a@x.com' })).rejects.toBeInstanceOf(
+        UnauthorizedException,
+      );
       expect(consent.handleProviderEvent).not.toHaveBeenCalled();
     });
 

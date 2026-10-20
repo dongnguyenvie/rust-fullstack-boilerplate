@@ -1,5 +1,10 @@
 import { ErrorCode } from '@repo/core';
-import { AdminClaimQueueItemDocument, AdminReleaseQueueItemDocument, type QueueClaimFieldsFragment, type QueueItemType } from '~/graphql';
+import {
+  AdminClaimQueueItemDocument,
+  AdminReleaseQueueItemDocument,
+  type QueueClaimFieldsFragment,
+  type QueueItemType,
+} from '~/graphql';
 import { adminRequest } from '~/modules/admin/admin-client';
 import type { ApiFailure } from '~/core/graphql/graphql-errors';
 
@@ -24,7 +29,10 @@ export function useQueueClaim(type: QueueItemType, id: MaybeRefOrGetter<string |
     if (itemId !== toValue(id)) return;
     if (result.failure) {
       claim.value = null;
-      heldBy.value = result.failure.code === ErrorCode.CLAIMED ? ((result.failure.extras.claim as QueueClaimFieldsFragment | null) ?? null) : null;
+      heldBy.value =
+        result.failure.code === ErrorCode.CLAIMED
+          ? ((result.failure.extras.claim as QueueClaimFieldsFragment | null) ?? null)
+          : null;
       failure.value = result.failure.code === ErrorCode.CLAIMED ? null : result.failure;
       return;
     }

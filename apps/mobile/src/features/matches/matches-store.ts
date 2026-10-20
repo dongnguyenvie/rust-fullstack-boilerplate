@@ -24,17 +24,33 @@ type State = {
 /** MAT-22: one page of the match list. */
 const PAGE_SIZE = 30;
 
-const store = createStore<State>({ items: [], nextCursor: null, status: 'loading', refreshing: false, loadingMore: false, error: null, refreshError: null, loadMoreError: null });
+const store = createStore<State>({
+  items: [],
+  nextCursor: null,
+  status: 'loading',
+  refreshing: false,
+  loadingMore: false,
+  error: null,
+  refreshError: null,
+  loadMoreError: null,
+});
 /** Bumped by every reset load, so a stale page never lands over a newer one. */
 let generation = 0;
 
 async function load(client: Client, reset: boolean, silent = false) {
   if (!reset && (store.get().loadingMore || !store.get().nextCursor)) return;
   const gen = reset ? ++generation : generation;
-  if (reset) store.set(store.get().status === 'ready' ? { refreshing: !silent, refreshError: null } : { status: 'loading', error: null });
+  if (reset)
+    store.set(
+      store.get().status === 'ready'
+        ? { refreshing: !silent, refreshError: null }
+        : { status: 'loading', error: null },
+    );
   else store.set({ loadingMore: true, loadMoreError: null });
   const after = reset ? null : store.get().nextCursor;
-  const { data, error } = await client.query(MatchesDocument, { input: { first: PAGE_SIZE, after } }, { requestPolicy: 'network-only' }).toPromise();
+  const { data, error } = await client
+    .query(MatchesDocument, { input: { first: PAGE_SIZE, after } }, { requestPolicy: 'network-only' })
+    .toPromise();
   if (gen !== generation) return;
   if (!data) {
     const failure = readApiError(error);
@@ -59,13 +75,21 @@ async function load(client: Client, reset: boolean, silent = false) {
 
 /** A new match (swipe response, `matchCreated`): newest first, once. A swipe payload has no chat fields yet. */
 export function addMatch(
-  match: Omit<Match, 'isNew' | 'conversationId' | 'unreadCount' | 'lastMessage' | 'canExtend'> & Partial<Match>,
+  match: Omit<Match, 'isNew' | 'conversationId' | 'unreadCount' | 'lastMessage' | 'canExtend'> &
+    Partial<Match>,
 ) {
   if (store.get().items.some((m) => m.id === match.id)) return;
   // My own swipe response carries no flag: I saw the modal at swipe time (MAT-12).
   store.set({
     items: [
-      { conversationId: null, unreadCount: 0, lastMessage: null, ...match, isNew: match.isNew ?? false, canExtend: match.canExtend ?? !!match.expiresAt },
+      {
+        conversationId: null,
+        unreadCount: 0,
+        lastMessage: null,
+        ...match,
+        isNew: match.isNew ?? false,
+        canExtend: match.canExtend ?? !!match.expiresAt,
+      },
       ...store.get().items,
     ],
   });
@@ -74,8 +98,12 @@ export function addMatch(
 /** MAT-12: the "new" dot goes out at once; the server call is idempotent and fire-and-forget. */
 export function markMatchSeen(client: Client, matchId: string) {
   const known = store.get().items.find((m) => m.id === matchId);
-  if (known?.isNew) store.set({ items: store.get().items.map((m) => (m.id === matchId ? { ...m, isNew: false } : m)) });
-  fireAndForget(client.mutation(MarkMatchSeenDocument, { input: { matchId } }).toPromise(), 'the dot is already gone; the next open marks it again');
+  if (known?.isNew)
+    store.set({ items: store.get().items.map((m) => (m.id === matchId ? { ...m, isNew: false } : m)) });
+  fireAndForget(
+    client.mutation(MarkMatchSeenDocument, { input: { matchId } }).toPromise(),
+    'the dot is already gone; the next open marks it again',
+  );
 }
 
 /** Unmatch, or `matchRemoved` from the other side (MAT-31). */

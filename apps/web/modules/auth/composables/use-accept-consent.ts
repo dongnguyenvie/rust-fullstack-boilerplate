@@ -1,7 +1,13 @@
 import { useMutation } from 'villus';
 import { AcceptConsentDocument } from '~/graphql';
 import { reportError } from '~/core/analytics/report-error';
-import { apiFailure, isApiFailure, operationFailure, WebErrorCode, type ApiFailure } from '~/core/graphql/graphql-errors';
+import {
+  apiFailure,
+  isApiFailure,
+  operationFailure,
+  WebErrorCode,
+  type ApiFailure,
+} from '~/core/graphql/graphql-errors';
 import { useCurrentConsent } from './use-current-consent';
 
 /** ACC-27: accepts the current Terms / Privacy versions, fetched fresh just before. */

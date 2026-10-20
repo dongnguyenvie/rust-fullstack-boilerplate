@@ -23,7 +23,12 @@ import {
   PLATFORM_METRICS,
   type MetricDimensions,
 } from '../admin-metrics.constants';
-import type { AdminMetricResult, AdminMetricSeries, AdminMetricsInput, AdminMetricsOutput } from '../dtos/admin-metrics.dto';
+import type {
+  AdminMetricResult,
+  AdminMetricSeries,
+  AdminMetricsInput,
+  AdminMetricsOutput,
+} from '../dtos/admin-metrics.dto';
 
 interface StoredRow {
   date: string;
@@ -48,12 +53,16 @@ export class AdminMetricsService {
     }
     const metrics = [...new Set(input.metrics)];
     // ADM-44: revenue is for the admin role only.
-    if (metrics.includes(AdminMetric.REVENUE)) await this.access.require(principal, PermissionKey.REVENUE_READ, 'adminMetrics');
+    if (metrics.includes(AdminMetric.REVENUE))
+      await this.access.require(principal, PermissionKey.REVENUE_READ, 'adminMetrics');
 
     const previousTo = addCalendarDays(from, -1);
     const previousFrom = addCalendarDays(from, -length);
     const rows = await this.prisma.dailyMetric.findMany({
-      where: { metric: { in: metrics }, date: { gte: dateOnlyToDate(previousFrom), lte: dateOnlyToDate(to) } },
+      where: {
+        metric: { in: metrics },
+        date: { gte: dateOnlyToDate(previousFrom), lte: dateOnlyToDate(to) },
+      },
       select: { date: true, metric: true, dimensionKey: true, dimensions: true, value: true },
     });
 

@@ -33,7 +33,11 @@ async function confirm() {
       :max="today"
       :aria-invalid="invalid"
     />
-    <p class="text-sm" :class="invalid ? 'text-destructive' : 'text-muted-foreground'" :role="invalid ? 'alert' : undefined">
+    <p
+      class="text-sm"
+      :class="invalid ? 'text-destructive' : 'text-muted-foreground'"
+      :role="invalid ? 'alert' : undefined"
+    >
       {{ invalid ? $t('onboarding.errors.INVALID_BIRTHDAY') : $t('onboarding.birthday.hint') }}
     </p>
     <Button type="submit" variant="primary" size="lg" :disabled="state.saving.value || !birthday">

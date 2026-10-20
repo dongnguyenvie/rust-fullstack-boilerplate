@@ -23,10 +23,15 @@ export function useErrorMessage(ns?: string) {
   /** Takes the whole failure, never its code alone (ENG-301); `null` in, `null` out. */
   function message(failure: ApiFailure, params?: Record<string, unknown>): string;
   function message(failure: ApiFailure | null | undefined, params?: Record<string, unknown>): string | null;
-  function message(failure: ApiFailure | null | undefined, params: Record<string, unknown> = {}): string | null {
+  function message(
+    failure: ApiFailure | null | undefined,
+    params: Record<string, unknown> = {},
+  ): string | null {
     if (!failure) return null;
     const { extras } = failure;
-    const primitives = Object.fromEntries(Object.entries(extras).filter(([, value]) => typeof value !== 'object' || value === null));
+    const primitives = Object.fromEntries(
+      Object.entries(extras).filter(([, value]) => typeof value !== 'object' || value === null),
+    );
     return t(keyFor(failure.code), {
       ...primitives,
       attemptsLeft: extras.attemptsLeft ?? 0,

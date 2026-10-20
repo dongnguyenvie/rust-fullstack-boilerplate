@@ -19,7 +19,18 @@ import { fileURLToPath } from 'node:url';
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const WEB = join(REPO_ROOT, 'apps/web');
-const SKIP_DIRS = new Set(['node_modules', '.nuxt', '.output', '.data', '.nitro', '.cache', 'dist', 'public', 'i18n', '__generated__']);
+const SKIP_DIRS = new Set([
+  'node_modules',
+  '.nuxt',
+  '.output',
+  '.data',
+  '.nitro',
+  '.cache',
+  'dist',
+  'public',
+  'i18n',
+  '__generated__',
+]);
 const SOURCE = /\.(ts|vue)$/;
 const WEB_CODES_FILE = 'core/graphql/graphql-errors.ts';
 
@@ -62,19 +73,21 @@ const handled = (body) => /\b(reportError|ignoreError)\b|\bthrow\b|\/\//.test(bo
 
 const findings = [];
 for (const file of walk(WEB)) {
-  const rel = relative(WEB, file).split(sep).join("/");
+  const rel = relative(WEB, file).split(sep).join('/');
   const text = readFileSync(file, 'utf8');
   const lineOf = (index) => text.slice(0, index).split('\n').length;
 
   if (rel !== WEB_CODES_FILE) {
     for (const match of text.matchAll(/(['"])([A-Z][A-Z0-9_]*)\1/g)) {
-      if (codes.has(match[2])) findings.push(`${rel}:${lineOf(match.index)}  code '${match[2]}' as a string (ENG-300)`);
+      if (codes.has(match[2]))
+        findings.push(`${rel}:${lineOf(match.index)}  code '${match[2]}' as a string (ENG-300)`);
     }
   }
 
   for (const match of text.matchAll(/\bcatch\s*(?:\(\s*([A-Za-z_$][\w$]*)[^)]*\))?\s*\{/g)) {
     const body = block(text, match.index + match[0].length - 1);
-    if (!uses(body, match[1]) && !handled(body)) findings.push(`${rel}:${lineOf(match.index)}  catch swallows the error (ENG-101)`);
+    if (!uses(body, match[1]) && !handled(body))
+      findings.push(`${rel}:${lineOf(match.index)}  catch swallows the error (ENG-101)`);
   }
   for (const match of text.matchAll(/\.catch\(/g)) {
     const handler = args(text, match.index + match[0].length - 1).trim();
@@ -88,7 +101,9 @@ for (const file of walk(WEB)) {
 }
 
 if (findings.length) {
-  console.error(`check-web-errors: ${findings.length} finding(s)\n${findings.map((f) => `  ${f}`).join('\n')}`);
+  console.error(
+    `check-web-errors: ${findings.length} finding(s)\n${findings.map((f) => `  ${f}`).join('\n')}`,
+  );
   process.exit(1);
 }
 console.log(`check-web-errors: ok (${codes.size} codes)`);

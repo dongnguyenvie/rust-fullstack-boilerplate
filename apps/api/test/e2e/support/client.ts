@@ -42,7 +42,8 @@ export class Client {
   /** Like `request`, but a GraphQL error fails the test with its message. */
   async ok<T = any>(query: string, variables?: Record<string, unknown>): Promise<T> {
     const result = await this.request<T>(query, variables);
-    if (result.errors?.length || !result.data) throw new Error(`GraphQL failed: ${JSON.stringify(result.errors)}`);
+    if (result.errors?.length || !result.data)
+      throw new Error(`GraphQL failed: ${JSON.stringify(result.errors)}`);
     return result.data;
   }
 
@@ -90,7 +91,8 @@ export class Client {
         while (received.length < n) {
           if (failure) throw new Error(`Subscription failed: ${JSON.stringify(failure)}`);
           const left = deadline - Date.now();
-          if (left <= 0) throw new Error(`Subscription received ${received.length} of ${n} payloads in ${timeoutMs}ms`);
+          if (left <= 0)
+            throw new Error(`Subscription received ${received.length} of ${n} payloads in ${timeoutMs}ms`);
           await new Promise<void>((resolve) => {
             waiters.push(resolve);
             setTimeout(resolve, left);

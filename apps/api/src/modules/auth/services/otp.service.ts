@@ -69,7 +69,8 @@ export class OtpService {
   async issue(subject: string, limits: OtpLimit[], send: (code: string) => Promise<unknown>) {
     const client = this.redis.getClient();
     const cooldownLeft = await client.ttl(cooldownKey(subject));
-    if (cooldownLeft > 0) throw new AuthError(AuthErrorCode.OTP_COOLDOWN, { retryAfterSeconds: cooldownLeft });
+    if (cooldownLeft > 0)
+      throw new AuthError(AuthErrorCode.OTP_COOLDOWN, { retryAfterSeconds: cooldownLeft });
 
     for (const limit of limits) await this.consumeOrThrow(limit);
 
@@ -81,7 +82,9 @@ export class OtpService {
     if (previous) await client.del(challengeKey(previous), attemptsKey(previous));
 
     const challengeId = randomUUID();
-    const code = randomInt(0, 10 ** OTP.codeLength).toString().padStart(OTP.codeLength, '0');
+    const code = randomInt(0, 10 ** OTP.codeLength)
+      .toString()
+      .padStart(OTP.codeLength, '0');
     const stored: StoredChallenge = { email: subject, hash: this.hash(challengeId, code) };
     await client
       .multi()
@@ -90,7 +93,11 @@ export class OtpService {
       .exec();
 
     await send(code);
-    return { challengeId, resendAvailableAt: new Date(Date.now() + COOLDOWN_S * 1000), expiresInMinutes: OTP_TTL_S / 60 };
+    return {
+      challengeId,
+      resendAvailableAt: new Date(Date.now() + COOLDOWN_S * 1000),
+      expiresInMinutes: OTP_TTL_S / 60,
+    };
   }
 
   /** Checks the code and burns the challenge. Returns the verified subject (email or E.164 phone). */
@@ -123,7 +130,9 @@ export class OtpService {
 
   /** ACC-5: HMAC-SHA256(serverSecret, challengeId + code), hex. */
   private hash(challengeId: string, code: string): string {
-    return createHmac('sha256', this.secret()).update(challengeId + code).digest('hex');
+    return createHmac('sha256', this.secret())
+      .update(challengeId + code)
+      .digest('hex');
   }
 
   private secret(): string {

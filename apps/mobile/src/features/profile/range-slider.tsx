@@ -107,16 +107,38 @@ export function RangeSlider({ min, max, values, onChange, onCommit, label }: Pro
     [],
   );
 
-  const fill = useAnimatedStyle(() => ({ left: (range ? low.value : 0) + THUMB / 2, width: high.value - (range ? low.value : 0) }));
+  const fill = useAnimatedStyle(() => ({
+    left: (range ? low.value : 0) + THUMB / 2,
+    width: high.value - (range ? low.value : 0),
+  }));
 
   return (
-    <View className="h-7 justify-center" onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}>
+    <View
+      className="h-7 justify-center"
+      onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}
+    >
       <View className="mx-3.5 h-1.5 rounded-full bg-muted" />
       <Animated.View className="absolute h-1.5 rounded-full bg-primary" style={fill} />
       {width > 0 ? (
         <>
-          {range ? <Thumb x={low} lower={zero} upper={high} onMove={handlers.move} onEnd={handlers.end} label={label} /> : null}
-          <Thumb x={high} lower={range ? low : zero} upper={end} onMove={handlers.move} onEnd={handlers.end} label={label} />
+          {range ? (
+            <Thumb
+              x={low}
+              lower={zero}
+              upper={high}
+              onMove={handlers.move}
+              onEnd={handlers.end}
+              label={label}
+            />
+          ) : null}
+          <Thumb
+            x={high}
+            lower={range ? low : zero}
+            upper={end}
+            onMove={handlers.move}
+            onEnd={handlers.end}
+            label={label}
+          />
         </>
       ) : null}
     </View>

@@ -22,9 +22,16 @@ export function LikeProfileSheet({
   const colors = useThemeColors();
   const { t } = useTranslation();
   return (
-    <Modal visible={card !== null} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
+    <Modal
+      visible={card !== null}
+      animationType="slide"
+      presentationStyle="pageSheet"
+      onRequestClose={onClose}
+    >
       <SafeAreaView className="flex-1 bg-background" edges={['bottom']}>
-        <ScrollView contentContainerClassName="pb-36">{card ? <ProfileDetails profile={card.profile} /> : null}</ScrollView>
+        <ScrollView contentContainerClassName="pb-36">
+          {card ? <ProfileDetails profile={card.profile} /> : null}
+        </ScrollView>
         <Pressable
           className="absolute right-4 top-4 size-10 items-center justify-center rounded-full bg-card shadow shadow-black/30"
           onPress={onClose}
@@ -35,10 +42,20 @@ export function LikeProfileSheet({
         </Pressable>
         {card ? (
           <View className="absolute inset-x-0 bottom-10 flex-row items-center justify-center gap-8">
-            <Button variant="pass" size="action" onPress={() => onSwipe(card, SwipeAction.PASS)} accessibilityLabel={t('matches.likes.pass')}>
+            <Button
+              variant="pass"
+              size="action"
+              onPress={() => onSwipe(card, SwipeAction.PASS)}
+              accessibilityLabel={t('matches.likes.pass')}
+            >
               <X size={32} color={COLORS.pass} />
             </Button>
-            <Button variant="like" size="action" onPress={() => onSwipe(card, SwipeAction.LIKE)} accessibilityLabel={t('matches.likes.like')}>
+            <Button
+              variant="like"
+              size="action"
+              onPress={() => onSwipe(card, SwipeAction.LIKE)}
+              accessibilityLabel={t('matches.likes.like')}
+            >
               <Heart size={30} color={COLORS.like} fill={COLORS.like} />
             </Button>
           </View>

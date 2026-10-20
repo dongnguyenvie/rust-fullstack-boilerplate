@@ -1,7 +1,12 @@
 import { ignoreError } from '~/core/analytics/report-error';
 import { fetchStatus } from '~/core/graphql/graphql-errors';
 import { useAdminSessionStore } from './admin-session-store';
-import type { AdminChallengeBody, AdminClientSession, AdminSignInChallenge, AdminTotpSetup } from './admin-session-types';
+import type {
+  AdminChallengeBody,
+  AdminClientSession,
+  AdminSignInChallenge,
+  AdminTotpSetup,
+} from './admin-session-types';
 
 /**
  * Admin session lifecycle in the browser, mirroring core/session/session.ts
@@ -70,13 +75,17 @@ export async function restoreAdminSession(): Promise<void> {
 export async function getAdminAccessToken(): Promise<string | null> {
   const store = useAdminSessionStore();
   if (store.status !== 'signedIn') return null;
-  if (store.expiresAt !== null && store.expiresAt - Date.now() < REFRESH_LEEWAY_MS) await refreshAdminSession();
+  if (store.expiresAt !== null && store.expiresAt - Date.now() < REFRESH_LEEWAY_MS)
+    await refreshAdminSession();
   return store.accessToken;
 }
 
 /** Step 1: email + password. Throws the `$fetch` error; read it with `fetchFailure` (ENG-304). */
 export function adminSignIn(email: string, password: string): Promise<AdminSignInChallenge> {
-  return $fetch<AdminSignInChallenge>('/api/admin-session/sign-in', { method: 'POST', body: { email, password } });
+  return $fetch<AdminSignInChallenge>('/api/admin-session/sign-in', {
+    method: 'POST',
+    body: { email, password },
+  });
 }
 
 /** First sign-in: the otpauth URI and secret to enrol an authenticator. */
@@ -90,9 +99,17 @@ export function adminTotpSetup(challengeId: string): Promise<AdminTotpSetup> {
  * new authenticator (`confirm`). Signs in and returns the recovery codes when
  * the API issued them (enrolment only).
  */
-export async function adminVerifyTotp(step: 'verify' | 'confirm', challengeId: string, code: string): Promise<string[] | null> {
+export async function adminVerifyTotp(
+  step: 'verify' | 'confirm',
+  challengeId: string,
+  code: string,
+): Promise<string[] | null> {
   const body: AdminChallengeBody = { challengeId, code };
-  const session = await $fetch<AdminClientSession>('/api/admin-session/verify', { method: 'POST', query: { step }, body });
+  const session = await $fetch<AdminClientSession>('/api/admin-session/verify', {
+    method: 'POST',
+    query: { step },
+    body,
+  });
   useAdminSessionStore().setSession(session);
   return session.recoveryCodes;
 }

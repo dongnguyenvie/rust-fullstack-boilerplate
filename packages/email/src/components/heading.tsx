@@ -25,7 +25,9 @@ export function Heading({ children, sub }: HeadingProps) {
         {children}
       </BaseHeading>
       {sub ? (
-        <Text style={{ margin: '8px 0 0', fontSize: 15, lineHeight: '23px', color: theme.color.inkSoft }}>{sub}</Text>
+        <Text style={{ margin: '8px 0 0', fontSize: 15, lineHeight: '23px', color: theme.color.inkSoft }}>
+          {sub}
+        </Text>
       ) : null}
     </>
   );
@@ -33,6 +35,8 @@ export function Heading({ children, sub }: HeadingProps) {
 
 export function Paragraph({ children }: { children: ReactNode }) {
   return (
-    <Text style={{ margin: '16px 0 0', fontSize: 15, lineHeight: '23px', color: theme.color.ink }}>{children}</Text>
+    <Text style={{ margin: '16px 0 0', fontSize: 15, lineHeight: '23px', color: theme.color.ink }}>
+      {children}
+    </Text>
   );
 }

@@ -40,7 +40,8 @@ describe('SafetySwipeGuard', () => {
 
   afterEach(useRealClock);
 
-  const swipe = (times: number, now: Date) => Promise.all(Array.from({ length: times }, () => guard.consume(USER, now)));
+  const swipe = (times: number, now: Date) =>
+    Promise.all(Array.from({ length: times }, () => guard.consume(USER, now)));
 
   it('allows 60 swipes a minute and refuses the 61st with the window reset time (SAF-24)', async () => {
     const { now } = useFixedClock();
@@ -60,7 +61,10 @@ describe('SafetySwipeGuard', () => {
     const resetsAt = await guard.consume(USER, now());
     expect(resetsAt!.getTime() - now().getTime()).toBeLessThanOrEqual(86_400_000);
     expect(resetsAt!.getTime() - now().getTime()).toBeGreaterThan(60_000);
-    expect(events.named(SAFETY_EVENTS.capReached)[0]!.payload).toEqual({ userId: USER, cap: 'swipes.perDay' });
+    expect(events.named(SAFETY_EVENTS.capReached)[0]!.payload).toEqual({
+      userId: USER,
+      cap: 'swipes.perDay',
+    });
   });
 
   it('throttles to 20 an hour while a LIKE_EVERYONE flag is open (SAF-27)', async () => {

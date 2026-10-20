@@ -98,7 +98,11 @@ export function UploadTile({
     <View className={cn(TILE, className)}>
       <Image source={{ uri: upload.original.uri }} style={{ flex: 1, opacity: 0.6 }} contentFit="cover" />
       {failed ? (
-        <Pressable className="absolute inset-0 items-center justify-center gap-1 bg-black/50 p-2" onPress={onRetry} aria-label={t('common.retry')}>
+        <Pressable
+          className="absolute inset-0 items-center justify-center gap-1 bg-black/50 p-2"
+          onPress={onRetry}
+          aria-label={t('common.retry')}
+        >
           <RotateCw size={22} color={COLORS.white} />
           <Text className="text-center text-xs font-semibold text-white">{t('common.retry')}</Text>
           <Text className="text-center text-[10px] text-white/80" numberOfLines={3}>
@@ -119,7 +123,11 @@ export function EmptyTile({ onPress, className = GRID_TILE }: { onPress?: () => 
   const { t } = useTranslation();
   return (
     <Pressable
-      className={cn(TILE, className, 'items-center justify-center border-2 border-dashed border-input bg-muted')}
+      className={cn(
+        TILE,
+        className,
+        'items-center justify-center border-2 border-dashed border-input bg-muted',
+      )}
       onPress={onPress}
       disabled={!onPress}
       aria-label={t('photos.add')}
@@ -153,7 +161,12 @@ export function PhotoGrid({ grid }: { grid: PhotoGridState }) {
           />
         ))}
         {grid.uploads.map((upload) => (
-          <UploadTile key={upload.key} upload={upload} onRetry={() => grid.retry(upload)} onDiscard={() => grid.discard(upload.key)} />
+          <UploadTile
+            key={upload.key}
+            upload={upload}
+            onRetry={() => grid.retry(upload)}
+            onDiscard={() => grid.discard(upload.key)}
+          />
         ))}
         {Array.from({ length: emptyCount }, (_, i) => (
           <EmptyTile key={`empty-${i}`} onPress={grid.loading ? undefined : choose} />

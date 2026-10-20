@@ -11,9 +11,14 @@ export function useMarketingEmailOptIn() {
   const [local, setLocal] = useState<boolean | null>(null);
   const optIn = local ?? data?.marketingEmailConsent.consent.optIn ?? false;
 
-  async function toggle(value: boolean, source: MemberConsentSource = MemberConsentSource.SETTINGS): Promise<Result> {
+  async function toggle(
+    value: boolean,
+    source: MemberConsentSource = MemberConsentSource.SETTINGS,
+  ): Promise<Result> {
     setLocal(value);
-    const result = await client.mutation(SetMarketingEmailOptInDocument, { input: { optIn: value, source } }).toPromise();
+    const result = await client
+      .mutation(SetMarketingEmailOptInDocument, { input: { optIn: value, source } })
+      .toPromise();
     setLocal(null);
     return result.error ? fail(readApiError(result.error)) : ok();
   }

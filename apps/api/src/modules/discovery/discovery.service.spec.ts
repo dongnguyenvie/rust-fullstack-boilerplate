@@ -3,7 +3,15 @@ import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
 import { ProfilesService } from '@modules/profiles/profiles.service';
 import { PassportService } from '@modules/users/passport';
-import { buildUser, createPrismaMock, createRedisServiceFake, createTestingModule, useFixedClock, useRealClock, type PrismaMock } from '@test/index';
+import {
+  buildUser,
+  createPrismaMock,
+  createRedisServiceFake,
+  createTestingModule,
+  useFixedClock,
+  useRealClock,
+  type PrismaMock,
+} from '@test/index';
 import * as deckModule from './deck.query';
 import type { DeckQueryInput } from './deck.query';
 import { decodeCursor, encodeCursor } from './discovery.cursor';
@@ -86,32 +94,48 @@ describe('DiscoveryService', () => {
     jest.restoreAllMocks();
   });
 
-  const ids = (n: number, km = 1, prefix = 'c') => Array.from({ length: n }, (_, i) => ({ id: `${prefix}${i}`, km }));
+  const ids = (n: number, km = 1, prefix = 'c') =>
+    Array.from({ length: n }, (_, i) => ({ id: `${prefix}${i}`, km }));
 
   describe('who can ask (DIS-1, DIS-24)', () => {
     it('DIS-1: an unknown or onboarding member gets ONBOARDING_REQUIRED', async () => {
       prisma.user.findUnique.mockResolvedValueOnce(null);
-      await expect(service.deck(VIEWER)).rejects.toMatchObject({ code: DiscoveryErrorCode.ONBOARDING_REQUIRED });
+      await expect(service.deck(VIEWER)).rejects.toMatchObject({
+        code: DiscoveryErrorCode.ONBOARDING_REQUIRED,
+      });
       prisma.user.findUnique.mockResolvedValueOnce(buildUser({ status: MemberStatus.ONBOARDING }) as never);
-      await expect(service.deck(VIEWER)).rejects.toMatchObject({ code: DiscoveryErrorCode.ONBOARDING_REQUIRED });
+      await expect(service.deck(VIEWER)).rejects.toMatchObject({
+        code: DiscoveryErrorCode.ONBOARDING_REQUIRED,
+      });
     });
 
     it('DIS-1: a member without gender or birthday has not finished onboarding', async () => {
       prisma.user.findUnique.mockResolvedValueOnce(buildUser({ gender: null }) as never);
-      await expect(service.deck(VIEWER)).rejects.toMatchObject({ code: DiscoveryErrorCode.ONBOARDING_REQUIRED });
+      await expect(service.deck(VIEWER)).rejects.toMatchObject({
+        code: DiscoveryErrorCode.ONBOARDING_REQUIRED,
+      });
       prisma.user.findUnique.mockResolvedValueOnce(buildUser({ birthday: null }) as never);
-      await expect(service.deck(VIEWER)).rejects.toMatchObject({ code: DiscoveryErrorCode.ONBOARDING_REQUIRED });
+      await expect(service.deck(VIEWER)).rejects.toMatchObject({
+        code: DiscoveryErrorCode.ONBOARDING_REQUIRED,
+      });
     });
 
     it('DIS-24: no stored location → LOCATION_REQUIRED', async () => {
       prisma.user.findUnique.mockResolvedValue(buildUser({ lat: null, lng: null }) as never);
-      await expect(service.deck(VIEWER)).rejects.toMatchObject({ code: DiscoveryErrorCode.LOCATION_REQUIRED });
+      await expect(service.deck(VIEWER)).rejects.toMatchObject({
+        code: DiscoveryErrorCode.LOCATION_REQUIRED,
+      });
     });
 
     it('DIS-1, PRO-61: a paused member gets an empty deck with paused: true', async () => {
       prisma.user.findUnique.mockResolvedValue(buildUser({ status: MemberStatus.PAUSED }) as never);
       pool = ids(3);
-      expect(await service.deck(VIEWER)).toMatchObject({ cards: [], paused: true, exhausted: true, pageInfo: { hasNextPage: false } });
+      expect(await service.deck(VIEWER)).toMatchObject({
+        cards: [],
+        paused: true,
+        exhausted: true,
+        pageInfo: { hasNextPage: false },
+      });
       expect(queries).toHaveLength(0);
     });
   });
@@ -137,12 +161,17 @@ describe('DiscoveryService', () => {
       pool = ids(12);
       const page = await service.deck(VIEWER);
       expect(page.cards).toHaveLength(10);
-      expect(page).toMatchObject({ exhausted: false, widened: null, paused: false, pageInfo: { hasNextPage: true } });
+      expect(page).toMatchObject({
+        exhausted: false,
+        widened: null,
+        paused: false,
+        pageInfo: { hasNextPage: true },
+      });
       expect(decodeCursor(page.pageInfo.endCursor)).toEqual({ step: 0, day: '2026-03-15' });
       expect(queries[0]!.day).toBe('2026-03-15');
     });
 
-    it('DIS-12: the jitter day follows the viewer\'s zone (ENG-89)', async () => {
+    it("DIS-12: the jitter day follows the viewer's zone (ENG-89)", async () => {
       useFixedClock('2026-03-15T20:00:00.000Z'); // already 03:00 on the 16th in Ho Chi Minh City
       await service.deck(VIEWER);
       expect(queries[0]!.day).toBe('2026-03-16');
@@ -171,7 +200,11 @@ describe('DiscoveryService', () => {
     });
 
     it('DIS-10, DIS-42: likers and super likers go to the query; super likers carry superLikedYou', async () => {
-      exclusions.register({ excludedUserIds: async () => [], likedViewerIds: async () => ['c1', 'c2'], superLikedViewerIds: async () => ['c2'] });
+      exclusions.register({
+        excludedUserIds: async () => [],
+        likedViewerIds: async () => ['c1', 'c2'],
+        superLikedViewerIds: async () => ['c2'],
+      });
       pool = ids(3);
       const page = await service.deck(VIEWER);
       expect(queries[0]).toMatchObject({ likedYouIds: ['c1', 'c2'], superLikedYouIds: ['c2'] });
@@ -238,10 +271,16 @@ describe('DiscoveryService', () => {
     });
 
     it('a Redis outage never fails the deck', async () => {
-      const broken = { getClient: () => { throw new Error('redis down'); } } as unknown as RedisService;
+      const broken = {
+        getClient: () => {
+          throw new Error('redis down');
+        },
+      } as unknown as RedisService;
       await build(broken);
       pool = ids(2);
-      await expect(service.deck(VIEWER, 10, encodeCursor({ step: 0, day: '2026-03-15' }))).resolves.toMatchObject({ cards: [{ userId: 'c0' }, { userId: 'c1' }] });
+      await expect(
+        service.deck(VIEWER, 10, encodeCursor({ step: 0, day: '2026-03-15' })),
+      ).resolves.toMatchObject({ cards: [{ userId: 'c0' }, { userId: 'c1' }] });
       await expect(service.deck(VIEWER)).resolves.toMatchObject({ exhausted: true });
     });
   });
@@ -261,7 +300,7 @@ describe('DiscoveryService', () => {
       pool = ids(1, 500);
       const page = await service.deck(VIEWER, 4);
       expect(queries.map((q) => q.filters)).toContainEqual({ maxDistanceKm: 160, ageMin: 18, ageMax: 42 });
-      expect(page).toMatchObject({ exhausted: true, cards: [] , widened: null });
+      expect(page).toMatchObject({ exhausted: true, cards: [], widened: null });
     });
 
     it('DIS-21: never widens when widenWhenEmpty is off', async () => {
@@ -280,7 +319,9 @@ describe('DiscoveryService', () => {
 
   describe('exploreDeck (DIS-131)', () => {
     it('unknown theme → THEME_NOT_FOUND', async () => {
-      await expect(service.exploreDeck(VIEWER, 'nope')).rejects.toMatchObject({ code: DiscoveryErrorCode.THEME_NOT_FOUND });
+      await expect(service.exploreDeck(VIEWER, 'nope')).rejects.toMatchObject({
+        code: DiscoveryErrorCode.THEME_NOT_FOUND,
+      });
     });
 
     it("adds the theme's condition and keeps served ids per theme", async () => {
@@ -294,17 +335,25 @@ describe('DiscoveryService', () => {
 
   describe('myCardPreview (PRO-40)', () => {
     it('reads "1 km away" and never super liked', async () => {
-      expect(await service.myCardPreview(VIEWER)).toMatchObject({ userId: VIEWER, distanceKm: 1, superLikedYou: false });
+      expect(await service.myCardPreview(VIEWER)).toMatchObject({
+        userId: VIEWER,
+        distanceKm: 1,
+        superLikedYou: false,
+      });
     });
 
     it('DIS-86, DIS-114: no distance where other viewers get none', async () => {
-      profiles.publicProfiles.mockResolvedValueOnce(new Map([[VIEWER, { userId: VIEWER, distanceKm: null }]]));
+      profiles.publicProfiles.mockResolvedValueOnce(
+        new Map([[VIEWER, { userId: VIEWER, distanceKm: null }]]),
+      );
       expect((await service.myCardPreview(VIEWER)).distanceKm).toBeNull();
     });
 
     it('a member without a public profile gets ONBOARDING_REQUIRED', async () => {
       hidden.add(VIEWER);
-      await expect(service.myCardPreview(VIEWER)).rejects.toMatchObject({ code: DiscoveryErrorCode.ONBOARDING_REQUIRED });
+      await expect(service.myCardPreview(VIEWER)).rejects.toMatchObject({
+        code: DiscoveryErrorCode.ONBOARDING_REQUIRED,
+      });
     });
   });
 });

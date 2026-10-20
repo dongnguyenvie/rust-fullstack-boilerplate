@@ -25,29 +25,39 @@ describe('assertSignInAllowed', () => {
   });
 
   it('refuses a banned member', () => {
-    expect(codeOf(() => assertSignInAllowed(user({ status: MemberStatus.BANNED }), now)).code).toBe(AuthErrorCode.ACCOUNT_BANNED);
+    expect(codeOf(() => assertSignInAllowed(user({ status: MemberStatus.BANNED }), now)).code).toBe(
+      AuthErrorCode.ACCOUNT_BANNED,
+    );
   });
 
   it('refuses a suspended member until the end date, with the date', () => {
     const until = new Date(now.getTime() + DAY_MS);
-    const err = codeOf(() => assertSignInAllowed(user({ status: MemberStatus.SUSPENDED, suspendedUntil: until }), now));
+    const err = codeOf(() =>
+      assertSignInAllowed(user({ status: MemberStatus.SUSPENDED, suspendedUntil: until }), now),
+    );
     expect(err.code).toBe(AuthErrorCode.ACCOUNT_SUSPENDED);
     expect(err.getResponse()).toMatchObject({ until: until.toISOString() });
   });
 
   it('refuses an open-ended suspension', () => {
-    expect(codeOf(() => assertSignInAllowed(user({ status: MemberStatus.SUSPENDED }), now)).code).toBe(AuthErrorCode.ACCOUNT_SUSPENDED);
+    expect(codeOf(() => assertSignInAllowed(user({ status: MemberStatus.SUSPENDED }), now)).code).toBe(
+      AuthErrorCode.ACCOUNT_SUSPENDED,
+    );
   });
 
   it('lets a member in once the suspension has lapsed', () => {
     const past = new Date(now.getTime() - 1000);
-    expect(() => assertSignInAllowed(user({ status: MemberStatus.SUSPENDED, suspendedUntil: past }), now)).not.toThrow();
+    expect(() =>
+      assertSignInAllowed(user({ status: MemberStatus.SUSPENDED, suspendedUntil: past }), now),
+    ).not.toThrow();
   });
 
   it('ACC-62: a deleted member gets ACCOUNT_PENDING_DELETION with the purge date', () => {
     const deletedAt = new Date(now.getTime() - DAY_MS);
     const err = codeOf(() => assertSignInAllowed(user({ status: MemberStatus.DELETED, deletedAt }), now));
     expect(err.code).toBe(AuthErrorCode.ACCOUNT_PENDING_DELETION);
-    expect(err.getResponse()).toMatchObject({ purgeAt: new Date(deletedAt.getTime() + DELETION_GRACE_DAYS * DAY_MS).toISOString() });
+    expect(err.getResponse()).toMatchObject({
+      purgeAt: new Date(deletedAt.getTime() + DELETION_GRACE_DAYS * DAY_MS).toISOString(),
+    });
   });
 });

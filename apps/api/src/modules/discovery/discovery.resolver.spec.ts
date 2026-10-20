@@ -6,8 +6,16 @@ import type { TopPicksService } from './services/top-picks.service';
 
 describe('DiscoveryResolver', () => {
   const user = { id: 'u1' } as MemberPrincipal;
-  const discovery = { deck: jest.fn(async () => 'deck'), exploreDeck: jest.fn(async () => 'explore'), myCardPreview: jest.fn(async () => 'card') };
-  const boosts = { status: jest.fn(async () => 'status'), activate: jest.fn(async () => 'started'), dismissSummary: jest.fn(async () => 'dismissed') };
+  const discovery = {
+    deck: jest.fn(async () => 'deck'),
+    exploreDeck: jest.fn(async () => 'explore'),
+    myCardPreview: jest.fn(async () => 'card'),
+  };
+  const boosts = {
+    status: jest.fn(async () => 'status'),
+    activate: jest.fn(async () => 'started'),
+    dismissSummary: jest.fn(async () => 'dismissed'),
+  };
   const topPicks = { topPicks: jest.fn(async () => 'picks') };
   const resolver = new DiscoveryResolver(
     discovery as unknown as DiscoveryService,

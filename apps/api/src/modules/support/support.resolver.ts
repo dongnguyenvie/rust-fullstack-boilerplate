@@ -35,9 +35,15 @@ export class SupportResolver {
   ): Promise<SubmitSupportRequestOutput> {
     const subject = user ? `user:${user.id}` : `ip:${meta.ip ?? 'unknown'}`;
     const key = `rl:support.submit:${hashToMd5(subject)}`;
-    const allowed = await this.rateLimiter.consume(key, SUPPORT_RATE_LIMIT.max, SUPPORT_RATE_LIMIT.windowSeconds);
+    const allowed = await this.rateLimiter.consume(
+      key,
+      SUPPORT_RATE_LIMIT.max,
+      SUPPORT_RATE_LIMIT.windowSeconds,
+    );
     if (!allowed) {
-      throw new TooManyRequestsException(await this.rateLimiter.retryAfter(key, SUPPORT_RATE_LIMIT.windowSeconds));
+      throw new TooManyRequestsException(
+        await this.rateLimiter.retryAfter(key, SUPPORT_RATE_LIMIT.windowSeconds),
+      );
     }
     return { request: await this.support.submit(user?.id ?? null, input) };
   }

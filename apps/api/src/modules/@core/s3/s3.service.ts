@@ -1,7 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { extname } from 'node:path';
 import type { Readable } from 'node:stream';
-import { CopyObjectCommand, DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import {
+  CopyObjectCommand,
+  DeleteObjectCommand,
+  GetObjectCommand,
+  PutObjectCommand,
+  S3Client,
+} from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { Injectable, OnModuleDestroy, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -98,7 +104,9 @@ export class S3Service implements OnModuleDestroy {
   async getObjectMetadata(key: string, bucket = this.getBucket()): Promise<ObjectMetadata | null> {
     try {
       // Ported from CFS: Vietnix does not support HEAD. Stop the GET body immediately.
-      const result = await this.getClient().send(new GetObjectCommand({ Bucket: bucket, Key: this.objectKey(key) }));
+      const result = await this.getClient().send(
+        new GetObjectCommand({ Bucket: bucket, Key: this.objectKey(key) }),
+      );
       (result.Body as Readable | undefined)?.destroy();
       return {
         key,
@@ -117,31 +125,55 @@ export class S3Service implements OnModuleDestroy {
   /** Server-side copy; used to keep report evidence after the original is deleted (SAF-12). */
   async copyObject(sourceKey: string, sourceBucket: string, destKey: string, destBucket = this.getBucket()) {
     const source = `${sourceBucket}/${this.objectKey(sourceKey).split('/').map(encodeURIComponent).join('/')}`;
-    await this.getClient().send(new CopyObjectCommand({ Bucket: destBucket, Key: this.objectKey(destKey), CopySource: source }));
+    await this.getClient().send(
+      new CopyObjectCommand({ Bucket: destBucket, Key: this.objectKey(destKey), CopySource: source }),
+    );
   }
 
   /** Whole object in memory; for images the API re-encodes (MOD-29, photo originals). */
   async getObjectBytes(key: string, bucket = this.getBucket()): Promise<Buffer> {
-    const result = await this.getClient().send(new GetObjectCommand({ Bucket: bucket, Key: this.objectKey(key) }));
+    const result = await this.getClient().send(
+      new GetObjectCommand({ Bucket: bucket, Key: this.objectKey(key) }),
+    );
     if (!result.Body) throw new Error(`Object ${key} has no body`);
     return Buffer.from(await result.Body.transformToByteArray());
   }
 
   async putObject(key: string, body: Buffer, contentType: string, bucket = this.getBucket()) {
     await this.getClient().send(
-      new PutObjectCommand({ Bucket: bucket, Key: this.objectKey(key), Body: body, ContentType: contentType, ContentLength: body.length }),
+      new PutObjectCommand({
+        Bucket: bucket,
+        Key: this.objectKey(key),
+        Body: body,
+        ContentType: contentType,
+        ContentLength: body.length,
+      }),
     );
   }
 
   /** Server-side upload of a known-length body (the personal data export ZIP, ACC-141). */
-  async putObjectStream(key: string, body: Readable, contentType: string, contentLength: number, bucket = this.getBucket()) {
+  async putObjectStream(
+    key: string,
+    body: Readable,
+    contentType: string,
+    contentLength: number,
+    bucket = this.getBucket(),
+  ) {
     await this.getClient().send(
-      new PutObjectCommand({ Bucket: bucket, Key: this.objectKey(key), Body: body, ContentType: contentType, ContentLength: contentLength }),
+      new PutObjectCommand({
+        Bucket: bucket,
+        Key: this.objectKey(key),
+        Body: body,
+        ContentType: contentType,
+        ContentLength: contentLength,
+      }),
     );
   }
 
   async getObjectStream(key: string, bucket = this.getBucket()): Promise<Readable> {
-    const result = await this.getClient().send(new GetObjectCommand({ Bucket: bucket, Key: this.objectKey(key) }));
+    const result = await this.getClient().send(
+      new GetObjectCommand({ Bucket: bucket, Key: this.objectKey(key) }),
+    );
     return result.Body as Readable;
   }
 

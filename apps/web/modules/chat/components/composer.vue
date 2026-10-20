@@ -42,7 +42,10 @@ function submit() {
 async function startRecording() {
   emit('idle');
   const error = await recorder.start();
-  if (error) pushAlert(t(error === 'permission' ? 'chat.voice.permission' : 'chat.voice.unsupported'), { status: 'error' });
+  if (error)
+    pushAlert(t(error === 'permission' ? 'chat.voice.permission' : 'chat.voice.unsupported'), {
+      status: 'error',
+    });
 }
 
 async function stopRecording() {
@@ -86,20 +89,44 @@ defineExpose({ focus: () => box.value?.focus() });
 </script>
 
 <template>
-  <form v-if="recorder.recording.value" class="flex items-center gap-2 border-t border-border bg-card px-3 py-2.5" @submit.prevent="submit">
-    <Button type="button" variant="outline" size="icon" class="size-10.5 shrink-0" :aria-label="$t('chat.voice.cancel')" @click="recorder.cancel()">
+  <form
+    v-if="recorder.recording.value"
+    class="flex items-center gap-2 border-t border-border bg-card px-3 py-2.5"
+    @submit.prevent="submit"
+  >
+    <Button
+      type="button"
+      variant="outline"
+      size="icon"
+      class="size-10.5 shrink-0"
+      :aria-label="$t('chat.voice.cancel')"
+      @click="recorder.cancel()"
+    >
       <X class="size-5" />
     </Button>
-    <div class="flex min-h-10.5 flex-1 items-center gap-2 rounded-full border border-border bg-secondary px-4" role="status">
+    <div
+      class="flex min-h-10.5 flex-1 items-center gap-2 rounded-full border border-border bg-secondary px-4"
+      role="status"
+    >
       <span class="size-2.5 animate-pulse rounded-full bg-destructive" />
       <span class="text-sm font-medium tabular-nums">{{ formatDuration(recorder.elapsedMs.value) }}</span>
       <span class="truncate text-sm text-muted-foreground">{{ $t('chat.voice.recording') }}</span>
     </div>
-    <Button type="submit" variant="primary" size="icon" class="size-10.5 shrink-0" :aria-label="$t('chat.voice.send')">
+    <Button
+      type="submit"
+      variant="primary"
+      size="icon"
+      class="size-10.5 shrink-0"
+      :aria-label="$t('chat.voice.send')"
+    >
       <SendHorizontal class="size-5" />
     </Button>
   </form>
-  <form v-else class="flex items-end gap-2 border-t border-border bg-card px-3 py-2.5" @submit.prevent="submit">
+  <form
+    v-else
+    class="flex items-end gap-2 border-t border-border bg-card px-3 py-2.5"
+    @submit.prevent="submit"
+  >
     <Button
       type="button"
       variant="ghost"
@@ -140,7 +167,11 @@ defineExpose({ focus: () => box.value?.focus() });
         @blur="emit('idle')"
         @paste="onPaste"
       />
-      <span v-if="length > MESSAGE_LIMITS.textMax - 100" class="px-4 pt-1 text-right text-xs" :class="tooLong ? 'text-destructive' : 'text-muted-foreground'">
+      <span
+        v-if="length > MESSAGE_LIMITS.textMax - 100"
+        class="px-4 pt-1 text-right text-xs"
+        :class="tooLong ? 'text-destructive' : 'text-muted-foreground'"
+      >
         {{ $t('chat.composer.counter', { count: length, max: MESSAGE_LIMITS.textMax }) }}
       </span>
     </div>
@@ -156,7 +187,15 @@ defineExpose({ focus: () => box.value?.focus() });
     >
       <Mic class="size-5" />
     </Button>
-    <Button v-else type="submit" variant="primary" size="icon" class="size-10.5 shrink-0" :disabled="!canSend" :aria-label="$t('chat.composer.send')">
+    <Button
+      v-else
+      type="submit"
+      variant="primary"
+      size="icon"
+      class="size-10.5 shrink-0"
+      :disabled="!canSend"
+      :aria-label="$t('chat.composer.send')"
+    >
       <SendHorizontal class="size-5" />
     </Button>
   </form>

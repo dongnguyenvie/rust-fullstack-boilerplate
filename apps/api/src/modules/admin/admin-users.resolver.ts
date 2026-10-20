@@ -27,7 +27,10 @@ export class AdminUsersResolver {
 
   @PoliciesGuard({ permissions: [PermissionKey.USER_READ] })
   @Query(() => AdminUserOutput)
-  async adminUser(@Args('input') input: AdminUserInput, @CurrentUser() admin: StaffPrincipal): Promise<AdminUserOutput> {
+  async adminUser(
+    @Args('input') input: AdminUserInput,
+    @CurrentUser() admin: StaffPrincipal,
+  ): Promise<AdminUserOutput> {
     return { user: await this.users.detail(admin, input.id) };
   }
 

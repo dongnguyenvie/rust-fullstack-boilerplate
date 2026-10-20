@@ -7,7 +7,11 @@ import { registerEnumType } from '@nestjs/graphql';
  * canonical members (`CampaignLocale.EN` is `Locale.EN`), so no cast is needed
  * between the two. New fields use the canonical enum.
  */
-export function registerEnumAlias<T extends Record<string, string>>(canonical: T, name: string, description?: string): T {
+export function registerEnumAlias<T extends Record<string, string>>(
+  canonical: T,
+  name: string,
+  description?: string,
+): T {
   const alias = { ...canonical };
   registerEnumType(alias, { name, description });
   return alias;

@@ -69,11 +69,20 @@ watchDebounced(
     <DialogContent class="flex max-h-[85dvh] max-w-md flex-col">
       <DialogHeader>
         <DialogTitle>{{ $t('profile.spotify.pickerTitle') }}</DialogTitle>
-        <DialogDescription>{{ $t(searching ? 'profile.spotify.searchResults' : 'profile.spotify.yourTopTracks') }}</DialogDescription>
+        <DialogDescription>{{
+          $t(searching ? 'profile.spotify.searchResults' : 'profile.spotify.yourTopTracks')
+        }}</DialogDescription>
       </DialogHeader>
       <div class="relative">
-        <Search class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input v-model="query" class="pl-9" :placeholder="$t('profile.spotify.searchPlaceholder')" :aria-label="$t('profile.spotify.searchPlaceholder')" />
+        <Search
+          class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+        />
+        <Input
+          v-model="query"
+          class="pl-9"
+          :placeholder="$t('profile.spotify.searchPlaceholder')"
+          :aria-label="$t('profile.spotify.searchPlaceholder')"
+        />
       </div>
       <SharedFormError :message="errorMessage" />
       <SharedSpinner v-if="loading && !tracks.length" pane />
@@ -84,16 +93,29 @@ watchDebounced(
             class="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left transition-colors hover:bg-muted"
             @click="emit('pick', track.id)"
           >
-            <img v-if="track.imageUrl" :src="track.imageUrl" alt="" class="size-11 shrink-0 rounded object-cover" loading="lazy" />
+            <img
+              v-if="track.imageUrl"
+              :src="track.imageUrl"
+              alt=""
+              class="size-11 shrink-0 rounded object-cover"
+              loading="lazy"
+            />
             <span v-else class="size-11 shrink-0 rounded bg-muted" />
             <span class="min-w-0 flex-1">
               <span class="block truncate text-sm font-medium">{{ track.title }}</span>
               <span class="block truncate text-xs text-muted-foreground">{{ track.artists.join(', ') }}</span>
             </span>
-            <Check v-if="track.id === props.currentId" class="size-4 shrink-0 text-primary" :aria-label="$t('profile.spotify.currentAnthem')" />
+            <Check
+              v-if="track.id === props.currentId"
+              class="size-4 shrink-0 text-primary"
+              :aria-label="$t('profile.spotify.currentAnthem')"
+            />
           </button>
         </li>
-        <li v-if="!loading && !failure && tracks.length === 0" class="px-3 py-6 text-center text-sm text-muted-foreground">
+        <li
+          v-if="!loading && !failure && tracks.length === 0"
+          class="px-3 py-6 text-center text-sm text-muted-foreground"
+        >
           {{ $t('profile.spotify.noTracks') }}
         </li>
       </ul>

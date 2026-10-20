@@ -1,6 +1,9 @@
 import { defineEventHandler } from 'h3';
 import { AdminSignOutDocument } from '~/graphql';
-import { clearAdminRefreshCookie, readAdminRefreshToken } from '~/modules/admin/session/server/admin-session-api';
+import {
+  clearAdminRefreshCookie,
+  readAdminRefreshToken,
+} from '~/modules/admin/session/server/admin-session-api';
 import { callApi } from '~/core/session/server/session-api';
 
 /**

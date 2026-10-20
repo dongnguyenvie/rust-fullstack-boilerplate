@@ -4,7 +4,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { CombinedError, useClient, useQuery } from 'urql';
 import { type CallStatus, MessageKind, MessageStatus } from '@repo/core';
-import { fail, fireAndForget, ok, readApiError, useSubscriptionEvent, type ApiError, type Result } from '@/lib/graphql';
+import {
+  fail,
+  fireAndForget,
+  ok,
+  readApiError,
+  useSubscriptionEvent,
+  type ApiError,
+  type Result,
+} from '@/lib/graphql';
 import { IMAGE_CONTENT_TYPE, type LocalImage } from '@/lib/image';
 import { putMedia } from '@/lib/upload';
 import {
@@ -20,7 +28,14 @@ import {
   UnsendMessageDocument,
 } from '@/graphql';
 import { onChatEvents } from './chat-events';
-import { applyMessage, applyUnsent, findConversation, markReadLocally, onConversationClosed, setActiveConversation } from './conversations-store';
+import {
+  applyMessage,
+  applyUnsent,
+  findConversation,
+  markReadLocally,
+  onConversationClosed,
+  setActiveConversation,
+} from './conversations-store';
 import type { ChatMessage } from './types';
 import { prepareChatPhoto } from './photo';
 import type { RecordedVoice } from './use-voice-recorder';
@@ -104,7 +119,14 @@ function fromMessage(m: ChatMessage): ChatItem {
     unsent: !!m.unsentAt,
     unsendableUntil: m.unsendableUntil ?? null,
     createdAt: m.createdAt,
-    state: m.status === MessageStatus.SENDING ? 'sending' : m.status === MessageStatus.READ ? 'read' : m.status === MessageStatus.SENT ? 'sent' : null,
+    state:
+      m.status === MessageStatus.SENDING
+        ? 'sending'
+        : m.status === MessageStatus.READ
+          ? 'read'
+          : m.status === MessageStatus.SENT
+            ? 'sent'
+            : null,
   };
 }
 
@@ -151,7 +173,11 @@ export function useConversation(conversationId: string) {
   const client = useClient();
   const focused = useIsFocused();
   const listed = findConversation(conversationId);
-  const [fetched] = useQuery({ query: ConversationDocument, variables: { input: { conversationId } }, requestPolicy: 'cache-and-network' });
+  const [fetched] = useQuery({
+    query: ConversationDocument,
+    variables: { input: { conversationId } },
+    requestPolicy: 'cache-and-network',
+  });
   const conversation = fetched.data?.conversation.conversation ?? listed;
   const otherUserId = conversation?.otherUserId;
 
@@ -200,7 +226,11 @@ export function useConversation(conversationId: string) {
 
   const loadLatest = useCallback(async () => {
     const { data, error } = await client
-      .query(MessagesDocument, { input: { conversationId, first: PAGE_SIZE } }, { requestPolicy: 'network-only' })
+      .query(
+        MessagesDocument,
+        { input: { conversationId, first: PAGE_SIZE } },
+        { requestPolicy: 'network-only' },
+      )
       .toPromise();
     if (error) {
       if (!closedCodes(errorCode(error))) setStatus((s) => (s === 'ready' ? s : 'error'));
@@ -221,7 +251,11 @@ export function useConversation(conversationId: string) {
     if (!hasOlder || loadingOlder || !oldest) return;
     setLoadingOlder(true);
     const { data, error } = await client
-      .query(MessagesDocument, { input: { conversationId, first: PAGE_SIZE, before: oldest.id } }, { requestPolicy: 'network-only' })
+      .query(
+        MessagesDocument,
+        { input: { conversationId, first: PAGE_SIZE, before: oldest.id } },
+        { requestPolicy: 'network-only' },
+      )
       .toPromise();
     setLoadingOlder(false);
     if (error) return void closedCodes(errorCode(error));
@@ -236,7 +270,11 @@ export function useConversation(conversationId: string) {
     if (!after) return loadLatest();
     for (let page = 0; page < CATCH_UP_PAGES; page++) {
       const { data, error } = await client
-        .query(MessagesDocument, { input: { conversationId, first: PAGE_SIZE, after } }, { requestPolicy: 'network-only' })
+        .query(
+          MessagesDocument,
+          { input: { conversationId, first: PAGE_SIZE, after } },
+          { requestPolicy: 'network-only' },
+        )
         .toPromise();
       if (error) return void closedCodes(errorCode(error));
       if (!data) return;
@@ -275,18 +313,34 @@ export function useConversation(conversationId: string) {
   );
 
   // Subscribed only while the app is in front: the server counts it as viewing and skips the push (CHA-16).
-  useSubscriptionEvent({ query: TypingChangedDocument, variables: { input: { conversationId } }, pause: closed || !otherUserId || !appActive }, (data) => {
-    if (data.typingChanged.userId === otherUserId) {
-      if (typingTimer.current) clearTimeout(typingTimer.current);
-      setOtherTyping(data.typingChanged.isTyping);
-      if (data.typingChanged.isTyping) typingTimer.current = setTimeout(() => setOtherTyping(false), TYPING_SHOW_MS);
-    }
-  });
+  useSubscriptionEvent(
+    {
+      query: TypingChangedDocument,
+      variables: { input: { conversationId } },
+      pause: closed || !otherUserId || !appActive,
+    },
+    (data) => {
+      if (data.typingChanged.userId === otherUserId) {
+        if (typingTimer.current) clearTimeout(typingTimer.current);
+        setOtherTyping(data.typingChanged.isTyping);
+        if (data.typingChanged.isTyping)
+          typingTimer.current = setTimeout(() => setOtherTyping(false), TYPING_SHOW_MS);
+      }
+    },
+  );
 
-  useSubscriptionEvent({ query: ConversationReadDocument, variables: { input: { conversationId } }, pause: closed || !otherUserId }, (data) => {
-    const read = data.conversationRead.receipt.lastReadMessageId;
-    if (data.conversationRead.receipt.userId === otherUserId && read) setOtherReadId((current) => (current && current >= read ? current : read));
-  });
+  useSubscriptionEvent(
+    {
+      query: ConversationReadDocument,
+      variables: { input: { conversationId } },
+      pause: closed || !otherUserId,
+    },
+    (data) => {
+      const read = data.conversationRead.receipt.lastReadMessageId;
+      if (data.conversationRead.receipt.userId === otherUserId && read)
+        setOtherReadId((current) => (current && current >= read ? current : read));
+    },
+  );
 
   useEffect(() => {
     const sub = AppState.addEventListener('change', (next) => setAppActive(next === 'active'));
@@ -321,7 +375,10 @@ export function useConversation(conversationId: string) {
   const sendTyping = useCallback(
     (isTyping: boolean) => {
       if (closed) return;
-      fireAndForget(client.mutation(SetTypingDocument, { input: { conversationId, isTyping } }).toPromise(), 'typing indicator: the next keystroke sends it again');
+      fireAndForget(
+        client.mutation(SetTypingDocument, { input: { conversationId, isTyping } }).toPromise(),
+        'typing indicator: the next keystroke sends it again',
+      );
     },
     [client, conversationId, closed],
   );
@@ -347,7 +404,9 @@ export function useConversation(conversationId: string) {
   useEffect(() => () => stopTypingRef.current(), []);
 
   const patchPending = (clientMessageId: string, patch: Partial<Pending>) =>
-    setPending((current) => current.map((p) => (p.clientMessageId === clientMessageId ? { ...p, ...patch } : p)));
+    setPending((current) =>
+      current.map((p) => (p.clientMessageId === clientMessageId ? { ...p, ...patch } : p)),
+    );
 
   const deliver = useCallback(
     async (p: Pending): Promise<Result> => {
@@ -365,7 +424,11 @@ export function useConversation(conversationId: string) {
           const put = await putMedia({
             file: { uri: prepared.uri, contentType: IMAGE_CONTENT_TYPE },
             create: async (sizeBytes) => {
-              const { data, error } = await client.mutation(CreateChatPhotoUploadDocument, { input: { contentType: IMAGE_CONTENT_TYPE, sizeBytes } }).toPromise();
+              const { data, error } = await client
+                .mutation(CreateChatPhotoUploadDocument, {
+                  input: { contentType: IMAGE_CONTENT_TYPE, sizeBytes },
+                })
+                .toPromise();
               return data ? ok(data.createChatPhotoUpload) : fail(readApiError(error));
             },
             onProgress: (progress) => {
@@ -383,7 +446,9 @@ export function useConversation(conversationId: string) {
           const put = await putMedia({
             file: { uri: p.voice.uri, contentType: VOICE_TYPE },
             create: async (sizeBytes) => {
-              const { data, error } = await client.mutation(CreateChatVoiceUploadDocument, { input: { contentType: VOICE_TYPE, sizeBytes } }).toPromise();
+              const { data, error } = await client
+                .mutation(CreateChatVoiceUploadDocument, { input: { contentType: VOICE_TYPE, sizeBytes } })
+                .toPromise();
               return data ? ok(data.createChatVoiceUpload) : fail(readApiError(error));
             },
           });
@@ -461,7 +526,9 @@ export function useConversation(conversationId: string) {
 
   /** CHA-90: unsend my message; the placeholder replaces it here and in the list preview. */
   const unsend = async (messageId: string): Promise<Result> => {
-    const { data, error } = await client.mutation(UnsendMessageDocument, { input: { messageId } }).toPromise();
+    const { data, error } = await client
+      .mutation(UnsendMessageDocument, { input: { messageId } })
+      .toPromise();
     if (data) {
       receive([data.unsendMessage.message]);
       applyUnsent(data.unsendMessage.message);
@@ -504,10 +571,15 @@ export function useConversation(conversationId: string) {
       const index = list.findIndex((m) => fromMessage(m).key === key);
       const message = list[index];
       if (!message) return null;
-      if (Date.now() - (fetchedAt.current.get(message.id) ?? 0) < SIGNED_URL_FRESH_MS) return message.voiceUrl ?? null;
+      if (Date.now() - (fetchedAt.current.get(message.id) ?? 0) < SIGNED_URL_FRESH_MS)
+        return message.voiceUrl ?? null;
       const newer = list[index - 1];
       const { data } = await client
-        .query(MessagesDocument, { input: { conversationId, first: 1, before: newer?.id } }, { requestPolicy: 'network-only' })
+        .query(
+          MessagesDocument,
+          { input: { conversationId, first: 1, before: newer?.id } },
+          { requestPolicy: 'network-only' },
+        )
         .toPromise();
       const fresh = data?.messages.data.find((m) => m.id === message.id);
       if (!fresh) return message.voiceUrl ?? null;
@@ -517,12 +589,17 @@ export function useConversation(conversationId: string) {
     [client, conversationId, pending, receive],
   );
 
-  const items = useMemo(() => [...pending.map(fromPending), ...messages.map(fromMessage)], [pending, messages]);
+  const items = useMemo(
+    () => [...pending.map(fromPending), ...messages.map(fromMessage)],
+    [pending, messages],
+  );
 
   /** "Seen" sits under my newest sent message once the other member read it. */
   const seenKey = useMemo(() => {
     if (pending.length) return null;
-    const mine = messages.find((m) => m.mine && m.kind !== MessageKind.CALL && m.status !== MessageStatus.SENDING);
+    const mine = messages.find(
+      (m) => m.mine && m.kind !== MessageKind.CALL && m.status !== MessageStatus.SENDING,
+    );
     if (!mine) return null;
     const read = mine.status === MessageStatus.READ || (otherReadId != null && otherReadId >= mine.id);
     return read ? fromMessage(mine).key : null;

@@ -12,7 +12,10 @@ export class MailSink implements MailSender {
   /** The newest 6-digit code mailed to `email`, once the `mail` queue worker has delivered it. */
   async otpFor(email: string, after = 0): Promise<string> {
     for (let attempt = 0; attempt < 100; attempt++) {
-      const mail = this.sent.slice(after).reverse().find((m) => m.to.toLowerCase() === email.toLowerCase());
+      const mail = this.sent
+        .slice(after)
+        .reverse()
+        .find((m) => m.to.toLowerCase() === email.toLowerCase());
       const code = mail?.text.match(/\b(\d{6})\b/)?.[1];
       if (code) return code;
       await new Promise((resolve) => setTimeout(resolve, 100));

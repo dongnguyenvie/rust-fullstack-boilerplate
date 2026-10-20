@@ -24,10 +24,13 @@ describe('ErrorsInterceptor', () => {
   });
   afterEach(() => jest.restoreAllMocks());
 
-  const make = (isDevelopment: boolean) => new ErrorsInterceptor(createConfigFake({ 'env.isDevelopment': isDevelopment }));
+  const make = (isDevelopment: boolean) =>
+    new ErrorsInterceptor(createConfigFake({ 'env.isDevelopment': isDevelopment }));
 
   it('passes successful results through untouched', async () => {
-    const result = await firstValueFrom(make(false).intercept(contextOf('http'), { handle: () => of({ ok: true }) }));
+    const result = await firstValueFrom(
+      make(false).intercept(contextOf('http'), { handle: () => of({ ok: true }) }),
+    );
     expect(result).toEqual({ ok: true });
   });
 
@@ -44,7 +47,11 @@ describe('ErrorsInterceptor', () => {
   });
 
   it('ENG-57: maps an unknown HTTP error to a 500 without leaking its message in production', async () => {
-    const err = (await caught(make(false), 'http', new Error('secret connection string'))) as InternalServerErrorException;
+    const err = (await caught(
+      make(false),
+      'http',
+      new Error('secret connection string'),
+    )) as InternalServerErrorException;
     expect(err).toBeInstanceOf(InternalServerErrorException);
     expect(err.getStatus()).toBe(500);
     expect(JSON.stringify(err.getResponse())).not.toContain('secret connection string');

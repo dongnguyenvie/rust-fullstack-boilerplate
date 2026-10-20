@@ -40,7 +40,11 @@ export function useOnboarding() {
   const complete = useMutation(CompleteOnboardingDocument);
 
   const saving = computed(
-    () => update.isFetching.value || birthday.isFetching.value || location.isFetching.value || complete.isFetching.value,
+    () =>
+      update.isFetching.value ||
+      birthday.isFetching.value ||
+      location.isFetching.value ||
+      complete.isFetching.value,
   );
   const index = computed(() => ONBOARDING_STEPS.indexOf(step.value));
   const canGoBack = computed(() => previousStep() !== null);
@@ -104,16 +108,29 @@ export function useOnboarding() {
   }
 
   const saveBasics = (input: UpdateOnboardingInput) =>
-    run(() => update.execute({ input }), (data) => data.updateOnboarding.me);
+    run(
+      () => update.execute({ input }),
+      (data) => data.updateOnboarding.me,
+    );
 
   const confirmBirthday = (value: string) =>
-    run(() => birthday.execute({ input: { birthday: value } }), (data) => data.confirmBirthday.me);
+    run(
+      () => birthday.execute({ input: { birthday: value } }),
+      (data) => data.confirmBirthday.me,
+    );
 
   const saveLocation = (input: UpdateLocationInput) =>
-    run(() => location.execute({ input }), (data) => data.updateLocation.me);
+    run(
+      () => location.execute({ input }),
+      (data) => data.updateLocation.me,
+    );
 
   /** Rechecks the server state, e.g. after photos were uploaded. */
-  const refresh = () => run(() => query.execute(), (data) => data.me.me);
+  const refresh = () =>
+    run(
+      () => query.execute(),
+      (data) => data.me.me,
+    );
 
   /** PRO-9: status becomes ACTIVE; the session store follows so the route guard lets /app through. */
   async function finish(): Promise<ApiFailure | null> {

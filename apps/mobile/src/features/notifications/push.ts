@@ -11,7 +11,13 @@ import { RegisterPushTokenDocument, UnregisterPushTokenDocument } from '@/graphq
 
 /** Push `data` as the API sends it (notifications.md, API). */
 export type PushData = {
-  type?: 'new_match' | 'new_message' | 'super_like' | 'incoming_call' | 'missed_call' | 'verification_decided';
+  type?:
+    | 'new_match'
+    | 'new_message'
+    | 'super_like'
+    | 'incoming_call'
+    | 'missed_call'
+    | 'verification_decided';
   matchId?: string;
   conversationId?: string;
   callId?: string;
@@ -22,7 +28,8 @@ export type PushPermission = 'granted' | 'undetermined' | 'denied';
 
 const PROMPTED_KEY = 'hf.pushPrompted';
 
-const projectId: string | undefined = Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
+const projectId: string | undefined =
+  Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
 
 /** The conversation on screen; its message pushes show no banner (NTF-2 covers the server side). */
 let activeConversationId: string | null = null;
@@ -48,7 +55,12 @@ export function setUpNotifications() {
         data?.type === 'incoming_call'
           ? !!data.callId && data.callId === activeCallId
           : !!data?.conversationId && data.conversationId === activeConversationId;
-      return { shouldShowBanner: !viewing, shouldShowList: !viewing, shouldPlaySound: !viewing, shouldSetBadge: true };
+      return {
+        shouldShowBanner: !viewing,
+        shouldShowList: !viewing,
+        shouldPlaySound: !viewing,
+        shouldSetBadge: true,
+      };
     },
   });
   void createChannels();
@@ -98,11 +110,17 @@ export async function skipPushPrompt() {
 }
 
 export async function wasPrompted() {
-  return (await AsyncStorage.getItem(PROMPTED_KEY).catch(ignoreError('storage unavailable: treated as not prompted'))) === 'true';
+  return (
+    (await AsyncStorage.getItem(PROMPTED_KEY).catch(
+      ignoreError('storage unavailable: treated as not prompted'),
+    )) === 'true'
+  );
 }
 
 function markPrompted() {
-  return AsyncStorage.setItem(PROMPTED_KEY, 'true').catch(ignoreError('storage unavailable: may prompt again'));
+  return AsyncStorage.setItem(PROMPTED_KEY, 'true').catch(
+    ignoreError('storage unavailable: may prompt again'),
+  );
 }
 
 /** Push needs a real device and an EAS project id; simulators and unconfigured dev builds skip it. */
@@ -123,9 +141,15 @@ export async function registerPush(client: Client) {
 export async function unregisterPush(client: Client) {
   const token = registeredToken;
   registeredToken = null;
-  await Promise.all([Notifications.setBadgeCountAsync(0), Notifications.dismissAllNotificationsAsync()]).catch(ignoreError('badge or tray not supported'));
+  await Promise.all([
+    Notifications.setBadgeCountAsync(0),
+    Notifications.dismissAllNotificationsAsync(),
+  ]).catch(ignoreError('badge or tray not supported'));
   if (!token) return;
-  await client.mutation(UnregisterPushTokenDocument, { input: { token } }).toPromise().catch((e) => reportError(e, 'notifications.unregister'));
+  await client
+    .mutation(UnregisterPushTokenDocument, { input: { token } })
+    .toPromise()
+    .catch((e) => reportError(e, 'notifications.unregister'));
 }
 
 /** NTF-5: the app clears the badge once the member looks at their chats. */

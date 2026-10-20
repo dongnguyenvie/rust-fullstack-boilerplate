@@ -27,10 +27,15 @@ export function useMemberSignIn() {
   const pending = ref(false);
   const failure = ref<ApiFailure | null>(null);
 
-  async function run(method: Exclude<SignInMethod, 'restore'>, input: Record<string, unknown>): Promise<ApiFailure | null> {
+  async function run(
+    method: Exclude<SignInMethod, 'restore'>,
+    input: Record<string, unknown>,
+  ): Promise<ApiFailure | null> {
     pending.value = true;
     failure.value = null;
-    track(AnalyticsEvent.SIGN_IN_STARTED, { method: method === 'emailOtp' ? 'email' : method === 'phoneOtp' ? 'phone' : method });
+    track(AnalyticsEvent.SIGN_IN_STARTED, {
+      method: method === 'emailOtp' ? 'email' : method === 'phoneOtp' ? 'phone' : method,
+    });
     try {
       const current = await consent.get().catch((error: CombinedError) => {
         throw operationFailure(error);

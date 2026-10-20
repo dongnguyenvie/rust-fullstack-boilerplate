@@ -9,10 +9,15 @@ export function useRequestPhoneOtp() {
   const { i18n } = useTranslation();
   const client = useClient();
   const { pending, track } = usePending();
-  const requestPhoneOtp = (phone: string, country: string): Promise<AuthResult<{ challengeId: string; resendAvailableAt: string }>> =>
+  const requestPhoneOtp = (
+    phone: string,
+    country: string,
+  ): Promise<AuthResult<{ challengeId: string; resendAvailableAt: string }>> =>
     track(async () => {
       const locale = i18n.language === 'vi' ? 'vi' : 'en';
-      const { data, error } = await client.mutation(RequestPhoneOtpDocument, { input: { phone, country, locale } }).toPromise();
+      const { data, error } = await client
+        .mutation(RequestPhoneOtpDocument, { input: { phone, country, locale } })
+        .toPromise();
       if (!data) return fail(readApiError<AuthError>(error));
       return ok(data.requestPhoneOtp.challenge);
     });

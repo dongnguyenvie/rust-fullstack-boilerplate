@@ -20,13 +20,19 @@ describe('assertNoContactInfo', () => {
     },
   );
 
-  it.each(['+84 90 123 4567', '0901.234.567', '(090) 1234-567'])('PRO-70: rejects a phone number (%p)', (text) => {
-    expect(ruleOf(text)).toBe(TextRule.PHONE);
-  });
+  it.each(['+84 90 123 4567', '0901.234.567', '(090) 1234-567'])(
+    'PRO-70: rejects a phone number (%p)',
+    (text) => {
+      expect(ruleOf(text)).toBe(TextRule.PHONE);
+    },
+  );
 
-  it.each(['see https://x.y', 'www.site', 'mysite.com', 'HEARTFLINT.VN'])('PRO-71: rejects a link (%p)', (text) => {
-    expect(ruleOf(text)).toBe(TextRule.LINK);
-  });
+  it.each(['see https://x.y', 'www.site', 'mysite.com', 'HEARTFLINT.VN'])(
+    'PRO-71: rejects a link (%p)',
+    (text) => {
+      expect(ruleOf(text)).toBe(TextRule.LINK);
+    },
+  );
 
   it.each(['mail me a@b.co', 'john (at) gmail (dot) com'])('PRO-72: rejects an email (%p)', (text) => {
     expect(ruleOf(text)).toBe(TextRule.EMAIL);
@@ -39,12 +45,16 @@ describe('assertNoContactInfo', () => {
     },
   );
 
-  it.each(['follow @john_99', 'find me on @john', 'me @ john_99', 'dm @ jane_doe', 'msg @ john99', 'hello@johnny'])(
-    'PRO-73: rejects an @handle after a word and a space (%p)',
-    (text) => {
-      expect(ruleOf(text)).toBe(TextRule.SOCIAL_HANDLE);
-    },
-  );
+  it.each([
+    'follow @john_99',
+    'find me on @john',
+    'me @ john_99',
+    'dm @ jane_doe',
+    'msg @ john99',
+    'hello@johnny',
+  ])('PRO-73: rejects an @handle after a word and a space (%p)', (text) => {
+    expect(ruleOf(text)).toBe(TextRule.SOCIAL_HANDLE);
+  });
 
   it.each(['dinner @ 7pm', 'coffee @ noon', 'me @ home', 'a lone @ here', 'beers @ the park', 'hi @ab'])(
     'PRO-73: accepts a lone or spaced @ in prose (%p)',
@@ -71,7 +81,11 @@ describe('assertNoContactInfo', () => {
     expect(error!.code).toBe(ErrorCode.TEXT_CONTACT_INFO);
     expect(error!.getStatus()).toBe(HttpStatus.BAD_REQUEST);
     expect(error!.getResponse()).toEqual(
-      expect.objectContaining({ code: ErrorCode.TEXT_CONTACT_INFO, field: 'prompt.answer', rule: TextRule.PHONE }),
+      expect.objectContaining({
+        code: ErrorCode.TEXT_CONTACT_INFO,
+        field: 'prompt.answer',
+        rule: TextRule.PHONE,
+      }),
     );
   });
 });

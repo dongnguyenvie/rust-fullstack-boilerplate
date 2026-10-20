@@ -65,7 +65,9 @@ describe('PublicRateLimitGuard', () => {
   it('ENG-81: PublicRateLimit stores the operation and window (default PUBLIC_RATE_LIMIT)', () => {
     const reflector = new Reflector();
     expect(reflector.get(PUBLIC_RATE_LIMIT_OPERATION_KEY, AuthResolver.prototype.signIn)).toBe('auth.signIn');
-    expect(reflector.get(PUBLIC_RATE_LIMIT_WINDOW_KEY, AuthResolver.prototype.signIn)).toEqual(PUBLIC_RATE_LIMIT);
+    expect(reflector.get(PUBLIC_RATE_LIMIT_WINDOW_KEY, AuthResolver.prototype.signIn)).toEqual(
+      PUBLIC_RATE_LIMIT,
+    );
     expect(PUBLIC_RATE_LIMIT).toEqual({ windowSeconds: 600, max: 10 });
   });
 
@@ -88,7 +90,9 @@ describe('PublicRateLimitGuard', () => {
     const consume = jest.spyOn(limiter, 'consume');
     await guard.canActivate(httpContext(AuthResolver.prototype.requestOtp, { ip: '1.1.1.1' }));
     await guard.canActivate(httpContext(AuthResolver.prototype.requestOtp, { ip: '1.1.1.1' }));
-    await expect(guard.canActivate(httpContext(AuthResolver.prototype.requestOtp, { ip: '2.2.2.2' }))).resolves.toBe(true);
+    await expect(
+      guard.canActivate(httpContext(AuthResolver.prototype.requestOtp, { ip: '2.2.2.2' })),
+    ).resolves.toBe(true);
 
     const key = consume.mock.calls[0]?.[0];
     expect(key).toBe(`rl:auth.requestOtp:${hashToMd5('ip:1.1.1.1')}`);
@@ -111,7 +115,9 @@ describe('resolveClientIp', () => {
   });
 
   it('falls back to the socket address, then "unknown"', () => {
-    expect(resolveClientIp(httpContext(AuthResolver.prototype.signIn, { socket: { remoteAddress: '8.8.8.8' } }))).toBe('8.8.8.8');
+    expect(
+      resolveClientIp(httpContext(AuthResolver.prototype.signIn, { socket: { remoteAddress: '8.8.8.8' } })),
+    ).toBe('8.8.8.8');
     expect(resolveClientIp(httpContext(AuthResolver.prototype.signIn, {}))).toBe('unknown');
   });
 

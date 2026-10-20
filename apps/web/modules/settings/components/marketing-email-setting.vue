@@ -18,7 +18,11 @@ async function choose(value: boolean) {
   <div class="flex flex-col gap-2">
     <label class="flex items-center justify-between gap-4">
       <span class="font-medium">{{ $t('settings.marketingEmail.label') }}</span>
-      <Switch :model-value="optIn" :disabled="!loaded || saving" @update:model-value="(value: boolean) => choose(value)" />
+      <Switch
+        :model-value="optIn"
+        :disabled="!loaded || saving"
+        @update:model-value="(value: boolean) => choose(value)"
+      />
     </label>
     <p class="text-sm text-muted-foreground">{{ $t('settings.marketingEmail.consent') }}</p>
   </div>

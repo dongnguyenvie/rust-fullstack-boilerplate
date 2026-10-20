@@ -27,7 +27,11 @@ export class ContactBlocksService {
   ) {}
 
   blockConfig(): ContactBlockConfigOutput {
-    return { pepper: this.pepper(), pepperVersion: CONTACT_BLOCK_RULES.pepperVersion, maxHashes: CONTACT_BLOCK_RULES.maxHashes };
+    return {
+      pepper: this.pepper(),
+      pepperVersion: CONTACT_BLOCK_RULES.pepperVersion,
+      maxHashes: CONTACT_BLOCK_RULES.maxHashes,
+    };
   }
 
   async summary(ownerId: string): Promise<ContactBlockSummary> {
@@ -37,18 +41,29 @@ export class ContactBlocksService {
       _max: { createdAt: true },
     });
     const count = agg._count._all;
-    return { count, syncedAt: count ? agg._max.createdAt : null, pepperVersion: count ? CONTACT_BLOCK_RULES.pepperVersion : null };
+    return {
+      count,
+      syncedAt: count ? agg._max.createdAt : null,
+      pepperVersion: count ? CONTACT_BLOCK_RULES.pepperVersion : null,
+    };
   }
 
   /** SAF-48..51: replaces the whole set in one transaction. */
   async sync(ownerId: string, input: SyncContactBlocksInput): Promise<ContactBlockSummary> {
-    if (input.pepperVersion !== CONTACT_BLOCK_RULES.pepperVersion) throw new SafetyError(SafetyErrorCode.PEPPER_OUTDATED);
-    if (input.hashes.length > CONTACT_BLOCK_RULES.maxHashes) throw new SafetyError(SafetyErrorCode.INVALID_HASHES);
+    if (input.pepperVersion !== CONTACT_BLOCK_RULES.pepperVersion)
+      throw new SafetyError(SafetyErrorCode.PEPPER_OUTDATED);
+    if (input.hashes.length > CONTACT_BLOCK_RULES.maxHashes)
+      throw new SafetyError(SafetyErrorCode.INVALID_HASHES);
     const unique = new Map(input.hashes.map((h) => [`${h.kind}:${h.hash}`, h]));
     await this.prisma.$transaction([
       this.prisma.contactBlock.deleteMany({ where: { ownerId } }),
       this.prisma.contactBlock.createMany({
-        data: [...unique.values()].map((h) => ({ ownerId, kind: h.kind, hash: h.hash, pepperVersion: input.pepperVersion })),
+        data: [...unique.values()].map((h) => ({
+          ownerId,
+          kind: h.kind,
+          hash: h.hash,
+          pepperVersion: input.pepperVersion,
+        })),
       }),
     ]);
     return this.summary(ownerId);
@@ -94,16 +109,21 @@ export class ContactBlocksService {
   private async indexUser(userId: string, version: string): Promise<void> {
     const [user, identities] = await Promise.all([
       this.prisma.user.findUnique({ where: { id: userId }, select: { email: true } }),
-      this.prisma.identity.findMany({ where: { userId }, select: { provider: true, providerUserId: true, email: true } }),
+      this.prisma.identity.findMany({
+        where: { userId },
+        select: { provider: true, providerUserId: true, email: true },
+      }),
     ]);
     const values = new Set<string>();
     const addEmail = (raw: string | null | undefined) => {
-      if (raw && raw.includes('@') && !raw.endsWith('.invalid')) values.add(`${ContactKind.EMAIL}:${normalizeEmail(raw)}`);
+      if (raw && raw.includes('@') && !raw.endsWith('.invalid'))
+        values.add(`${ContactKind.EMAIL}:${normalizeEmail(raw)}`);
     };
     addEmail(user?.email);
     for (const identity of identities) {
       addEmail(identity.email);
-      if (identity.provider === AuthProvider.PHONE) values.add(`${ContactKind.PHONE}:${identity.providerUserId}`);
+      if (identity.provider === AuthProvider.PHONE)
+        values.add(`${ContactKind.PHONE}:${identity.providerUserId}`);
     }
     const data = [...values].map((entry) => {
       const kind = entry.slice(0, entry.indexOf(':'));

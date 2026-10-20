@@ -59,7 +59,9 @@ export function useMyVideo() {
     }
     if (meta.durationMs > PROFILE_VIDEO_LIMITS.maxDurationMs) return apiFailure(WebErrorCode.VIDEO_TOO_LONG);
 
-    const created = await create.execute({ input: { contentType, sizeBytes: file.size, durationMs: meta.durationMs } });
+    const created = await create.execute({
+      input: { contentType, sizeBytes: file.size, durationMs: meta.durationMs },
+    });
     if (created.error || !created.data) return operationFailure(created.error);
     const { uploadId, uploadUrl } = created.data.createVideoUpload.upload;
 
@@ -102,5 +104,16 @@ export function useMyVideo() {
     return null;
   }
 
-  return { video, progress, uploading, deleting, failure, loadFailure, loading: query.isFetching, refresh, upload, deleteVideo };
+  return {
+    video,
+    progress,
+    uploading,
+    deleting,
+    failure,
+    loadFailure,
+    loading: query.isFetching,
+    refresh,
+    upload,
+    deleteVideo,
+  };
 }

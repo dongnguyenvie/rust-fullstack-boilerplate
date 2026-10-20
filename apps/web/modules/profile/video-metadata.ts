@@ -27,7 +27,11 @@ export function readVideoMetadata(file: File): Promise<VideoMetadata> {
     video.preload = 'metadata';
     video.muted = true;
     video.onloadedmetadata = () => {
-      const meta = { durationMs: Math.round(video.duration * 1000), width: video.videoWidth, height: video.videoHeight };
+      const meta = {
+        durationMs: Math.round(video.duration * 1000),
+        width: video.videoWidth,
+        height: video.videoHeight,
+      };
       done();
       if (!Number.isFinite(meta.durationMs) || meta.durationMs <= 0 || !meta.width || !meta.height) {
         reject(new VideoFileError(WebErrorCode.VIDEO_UNREADABLE));

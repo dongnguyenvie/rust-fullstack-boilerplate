@@ -3,7 +3,12 @@ import { useClient } from 'urql';
 import type { ExistingContact } from 'expo-contacts/legacy';
 import { getLocales } from 'expo-localization';
 import { fail, internalError, ok, readApiError, usePending, type Result } from '@/lib/graphql';
-import { ContactBlockConfigDocument, ContactBlocksDocument, RemoveAllContactBlocksDocument, SyncContactBlocksDocument } from '@/graphql';
+import {
+  ContactBlockConfigDocument,
+  ContactBlocksDocument,
+  RemoveAllContactBlocksDocument,
+  SyncContactBlocksDocument,
+} from '@/graphql';
 import { hashContacts } from './contacts-hash';
 
 /** SAF-48..51, SAF-56: hash on the device, upload hashes only, retry once on a rotated pepper. */
@@ -16,7 +21,9 @@ export function useSyncContactBlocks() {
       track(async () => {
         const region = getLocales()[0]?.regionCode ?? undefined;
         for (let attempt = 0; attempt < 2; attempt++) {
-          const config = await client.query(ContactBlockConfigDocument, {}, { requestPolicy: 'network-only' }).toPromise();
+          const config = await client
+            .query(ContactBlockConfigDocument, {}, { requestPolicy: 'network-only' })
+            .toPromise();
           if (!config.data) return fail(readApiError(config.error));
           const { pepper, pepperVersion, maxHashes } = config.data.contactBlockConfig;
           const all = await hashContacts(picked, pepper, region ?? undefined);

@@ -49,7 +49,9 @@ export function useAppealQueue() {
   }
 
   async function decide(id: string, decision: AppealDecision, note: string): Promise<ApiFailure | null> {
-    const result = await adminRequest(AdminDecideBanAppealDocument, { input: { appealId: id, decision, note } });
+    const result = await adminRequest(AdminDecideBanAppealDocument, {
+      input: { appealId: id, decision, note },
+    });
     if (!result.failure) rows.value = rows.value.filter((row) => row.id !== id);
     return result.failure;
   }

@@ -14,7 +14,13 @@ import type { ChatBubble } from '../chat-types';
  * time, never unsendable.
  */
 const props = defineProps<{ bubble: ChatBubble; unsendable?: boolean }>();
-const emit = defineEmits<{ open: [url: string]; expired: [id: string]; retry: []; discard: []; unsend: [] }>();
+const emit = defineEmits<{
+  open: [url: string];
+  expired: [id: string];
+  retry: [];
+  discard: [];
+  unsend: [];
+}>();
 
 const { t } = useI18n();
 const fmt = useFormat();
@@ -32,7 +38,9 @@ const callLabel = computed(() => {
     case CallStatus.CANCELLED:
       return t('calls.log.cancelled');
     default:
-      return call?.durationS != null ? t('calls.log.ended', { duration: formatCallDuration(call.durationS) }) : t('calls.log.call');
+      return call?.durationS != null
+        ? t('calls.log.ended', { duration: formatCallDuration(call.durationS) })
+        : t('calls.log.call');
   }
 });
 
@@ -43,8 +51,13 @@ function onExpired() {
 
 <template>
   <div v-if="bubble.kind === MessageKind.CALL" class="flex justify-center py-1">
-    <span class="flex items-center gap-2 rounded-full border border-border bg-secondary px-3.5 py-1.5 text-13 text-muted-foreground">
-      <Video class="size-4" :class="{ 'text-destructive': bubble.call?.status === CallStatus.MISSED && !bubble.mine }" />
+    <span
+      class="flex items-center gap-2 rounded-full border border-border bg-secondary px-3.5 py-1.5 text-13 text-muted-foreground"
+    >
+      <Video
+        class="size-4"
+        :class="{ 'text-destructive': bubble.call?.status === CallStatus.MISSED && !bubble.mine }"
+      />
       <span class="font-medium text-foreground">{{ callLabel }}</span>
       <span class="text-xs">{{ time }}</span>
     </span>
@@ -87,7 +100,14 @@ function onExpired() {
         :disabled="!bubble.photoUrl"
         @click="bubble.photoUrl && emit('open', bubble.photoUrl)"
       >
-        <img v-if="bubble.photoUrl" :src="bubble.photoUrl" alt="" class="max-h-80 max-w-64 object-cover" loading="lazy" @error="onExpired" />
+        <img
+          v-if="bubble.photoUrl"
+          :src="bubble.photoUrl"
+          alt=""
+          class="max-h-80 max-w-64 object-cover"
+          loading="lazy"
+          @error="onExpired"
+        />
         <span v-else class="block size-48" />
       </button>
       <div
@@ -97,7 +117,13 @@ function onExpired() {
         :title="bubble.gif?.title || time"
         :style="bubble.gif ? { aspectRatio: `${bubble.gif.width} / ${bubble.gif.height}` } : undefined"
       >
-        <img v-if="bubble.gif" :src="bubble.gif.url" :alt="bubble.gif.title" class="size-full object-cover" loading="lazy" />
+        <img
+          v-if="bubble.gif"
+          :src="bubble.gif.url"
+          :alt="bubble.gif.title"
+          class="size-full object-cover"
+          loading="lazy"
+        />
       </div>
       <ChatVoiceBubble
         v-else-if="bubble.kind === MessageKind.VOICE"
@@ -119,14 +145,20 @@ function onExpired() {
           { 'opacity-60': bubble.local === 'pending' },
         ]"
         :title="time"
-      >{{ bubble.text }}</p>
+      >
+        {{ bubble.text }}
+      </p>
     </div>
 
     <span v-if="bubble.local === 'failed'" class="mt-1 flex items-center gap-2 text-xs text-destructive">
       <AlertCircle class="size-3.5" />
       {{ errorMessage(bubble.failure ?? apiFailure(WebErrorCode.UNKNOWN)) }}
-      <button type="button" class="font-semibold underline" @click="emit('retry')">{{ $t('chat.retry') }}</button>
-      <button type="button" class="text-muted-foreground underline" @click="emit('discard')">{{ $t('chat.discard') }}</button>
+      <button type="button" class="font-semibold underline" @click="emit('retry')">
+        {{ $t('chat.retry') }}
+      </button>
+      <button type="button" class="text-muted-foreground underline" @click="emit('discard')">
+        {{ $t('chat.discard') }}
+      </button>
     </span>
   </div>
 </template>

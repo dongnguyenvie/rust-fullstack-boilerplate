@@ -2,7 +2,8 @@ import { bootApp, type E2eApp } from './support/app';
 import { addPhoto, newClient, signUp, uniqueEmail, waitForApprovedPhotos } from './support/members';
 
 const ME = `onboarding { completed nextStep } status`;
-const mutate = (name: string, type: string) => `mutation($input: ${type}!) { ${name}(input: $input) { me { ${ME} } } }`;
+const mutate = (name: string, type: string) =>
+  `mutation($input: ${type}!) { ${name}(input: $input) { me { ${ME} } } }`;
 
 describe('e2e: onboarding to ACTIVE (ENG-454)', () => {
   let app: E2eApp;
@@ -32,7 +33,9 @@ describe('e2e: onboarding to ACTIVE (ENG-454)', () => {
     await client.ok(mutate('updateOnboarding', 'UpdateOnboardingInput'), { input: { gender: 'WOMAN' } });
     expect(await next()).toBe('INTERESTED_IN');
 
-    await client.ok(mutate('updateOnboarding', 'UpdateOnboardingInput'), { input: { interestedIn: ['MAN'] } });
+    await client.ok(mutate('updateOnboarding', 'UpdateOnboardingInput'), {
+      input: { interestedIn: ['MAN'] },
+    });
     expect(await next()).toBe('PHOTOS');
 
     await addPhoto(app, client);
@@ -40,13 +43,18 @@ describe('e2e: onboarding to ACTIVE (ENG-454)', () => {
     await addPhoto(app, client);
     expect(await next()).toBe('LOCATION');
 
-    await client.ok(mutate('updateLocation', 'UpdateLocationInput'), { input: { lat: 10.7769, lng: 106.7009, timeZone: 'Asia/Ho_Chi_Minh' } });
+    await client.ok(mutate('updateLocation', 'UpdateLocationInput'), {
+      input: { lat: 10.7769, lng: 106.7009, timeZone: 'Asia/Ho_Chi_Minh' },
+    });
     expect(await next()).toBe('DONE');
 
     // The screening worker approves both photos (stub provider) before the member shows in anyone's deck.
     await waitForApprovedPhotos(app, client.userId!, 2);
     const done = await client.ok(`mutation { completeOnboarding { me { ${ME} } } }`);
-    expect(done.completeOnboarding.me).toMatchObject({ status: 'ACTIVE', onboarding: { completed: true, nextStep: 'DONE' } });
+    expect(done.completeOnboarding.me).toMatchObject({
+      status: 'ACTIVE',
+      onboarding: { completed: true, nextStep: 'DONE' },
+    });
 
     const row = await app.prisma.user.findUniqueOrThrow({ where: { id: client.userId! } });
     expect(row.status).toBe('ACTIVE');

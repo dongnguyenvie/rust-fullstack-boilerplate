@@ -81,13 +81,19 @@ async function apply(placeId: string | null) {
       variant="outline"
       size="sm"
       class="max-w-56 gap-2 rounded-full"
-      :class="passport.active ? 'border-primary bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground' : 'text-primary'"
+      :class="
+        passport.active
+          ? 'border-primary bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground'
+          : 'text-primary'
+      "
       :aria-label="$t('discover.passport.chipLabel')"
       @click="onChip"
     >
       <Plane v-if="passport.active" class="size-4 shrink-0" />
       <MapPin v-else class="size-4 shrink-0" />
-      <span class="truncate">{{ passport.active ? passport.active.name : $t('discover.passport.myLocation') }}</span>
+      <span class="truncate">{{
+        passport.active ? passport.active.name : $t('discover.passport.myLocation')
+      }}</span>
     </Button>
 
     <Dialog v-model:open="open">
@@ -100,18 +106,28 @@ async function apply(placeId: string | null) {
         <template v-if="picked">
           <div class="flex flex-col items-center gap-3 py-2 text-center">
             <Plane class="size-8 text-primary" />
-            <p class="text-lg font-bold">{{ $t('discover.passport.confirm.title', { city: picked.name }) }}</p>
-            <p class="text-sm text-muted-foreground">{{ $t('discover.passport.confirm.body', { city: picked.name }) }}</p>
+            <p class="text-lg font-bold">
+              {{ $t('discover.passport.confirm.title', { city: picked.name }) }}
+            </p>
+            <p class="text-sm text-muted-foreground">
+              {{ $t('discover.passport.confirm.body', { city: picked.name }) }}
+            </p>
           </div>
           <DialogFooter class="gap-2">
-            <Button variant="outline" class="rounded-full" @click="picked = null">{{ $t('discover.passport.confirm.cancel') }}</Button>
-            <Button class="rounded-full" :disabled="saving" @click="apply(picked.id)">{{ $t('discover.passport.confirm.go') }}</Button>
+            <Button variant="outline" class="rounded-full" @click="picked = null">{{
+              $t('discover.passport.confirm.cancel')
+            }}</Button>
+            <Button class="rounded-full" :disabled="saving" @click="apply(picked.id)">{{
+              $t('discover.passport.confirm.go')
+            }}</Button>
           </DialogFooter>
         </template>
 
         <template v-else>
           <div class="relative">
-            <Search class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Search
+              class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+            />
             <Input
               v-model="text"
               class="rounded-full pl-9"
@@ -131,14 +147,19 @@ async function apply(placeId: string | null) {
             <LocateFixed class="size-5 shrink-0 text-primary" />
             <span class="flex flex-col">
               <span class="font-semibold text-primary">{{ $t('discover.passport.backHome') }}</span>
-              <span class="text-sm text-muted-foreground">{{ $t('discover.passport.currently', { city: passport.active.name }) }}</span>
+              <span class="text-sm text-muted-foreground">{{
+                $t('discover.passport.currently', { city: passport.active.name })
+              }}</span>
             </span>
           </button>
 
           <SharedFormError v-if="failure" :message="errorMessage(failure)" />
 
           <div class="min-h-24 overflow-y-auto">
-            <p v-if="!typed && rows.length" class="pb-1 text-xs font-semibold text-muted-foreground uppercase">
+            <p
+              v-if="!typed && rows.length"
+              class="pb-1 text-xs font-semibold text-muted-foreground uppercase"
+            >
               {{ $t('discover.passport.recent') }}
             </p>
             <ul v-if="rows.length" class="divide-y">
@@ -154,13 +175,21 @@ async function apply(placeId: string | null) {
                     <span class="font-semibold">{{ place.name }}</span>
                     <span class="text-sm text-muted-foreground">{{ place.countryName }}</span>
                   </span>
-                  <span v-if="place.id === passport.active?.id" class="text-sm text-primary">{{ $t('discover.passport.current') }}</span>
+                  <span v-if="place.id === passport.active?.id" class="text-sm text-primary">{{
+                    $t('discover.passport.current')
+                  }}</span>
                 </button>
               </li>
             </ul>
-            <p v-else-if="typed && searching" class="pt-4 text-center text-sm text-muted-foreground">{{ $t('common.loading') }}</p>
-            <p v-else-if="typed" class="pt-4 text-center text-sm text-muted-foreground">{{ $t('discover.passport.noResults') }}</p>
-            <p v-else class="pt-4 text-center text-sm text-muted-foreground">{{ $t('discover.passport.hint') }}</p>
+            <p v-else-if="typed && searching" class="pt-4 text-center text-sm text-muted-foreground">
+              {{ $t('common.loading') }}
+            </p>
+            <p v-else-if="typed" class="pt-4 text-center text-sm text-muted-foreground">
+              {{ $t('discover.passport.noResults') }}
+            </p>
+            <p v-else class="pt-4 text-center text-sm text-muted-foreground">
+              {{ $t('discover.passport.hint') }}
+            </p>
           </div>
         </template>
       </DialogContent>

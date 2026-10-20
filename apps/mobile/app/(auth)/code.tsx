@@ -9,7 +9,13 @@ import { KeyboardView } from '@/components/keyboard-view';
 import { Button } from '@/components/ui/button';
 import { useThemeColors } from '@/lib/use-theme-colors';
 import { Text } from '@/components/ui/text';
-import { OtpInput, useRequestEmailOtp, useRequestPhoneOtp, useVerifyEmailOtp, useVerifyPhoneOtp } from '@/features/auth';
+import {
+  OtpInput,
+  useRequestEmailOtp,
+  useRequestPhoneOtp,
+  useVerifyEmailOtp,
+  useVerifyPhoneOtp,
+} from '@/features/auth';
 import { errorMessage } from '@/lib/graphql';
 import { COLORS } from '@/lib/colors';
 
@@ -57,7 +63,9 @@ export default function CodeScreen() {
   async function verify(value: string) {
     if (value.length !== CODE_LENGTH || dead) return;
     setError(null);
-    const result = isPhone ? await verifyPhoneOtp(challengeId, value) : await verifyEmailOtp(challengeId, value);
+    const result = isPhone
+      ? await verifyPhoneOtp(challengeId, value)
+      : await verifyEmailOtp(challengeId, value);
     // On success the root layout routes on the new session.
     if (result.ok) return;
     setCode('');
@@ -67,10 +75,13 @@ export default function CodeScreen() {
 
   async function resend() {
     setError(null);
-    const result = isPhone ? await requestPhoneOtp(params.phone ?? '', params.country ?? 'VN') : await requestEmailOtp(params.email ?? '');
+    const result = isPhone
+      ? await requestPhoneOtp(params.phone ?? '', params.country ?? 'VN')
+      : await requestEmailOtp(params.email ?? '');
     if (!result.ok) {
       setError(errorMessage(t, 'auth', result.error));
-      if (result.error.retryAfterSeconds) setResendAt(new Date(Date.now() + result.error.retryAfterSeconds * 1000).toISOString());
+      if (result.error.retryAfterSeconds)
+        setResendAt(new Date(Date.now() + result.error.retryAfterSeconds * 1000).toISOString());
       return;
     }
     setChallengeId(result.value.challengeId);
@@ -90,22 +101,37 @@ export default function CodeScreen() {
     <SafeAreaView className="flex-1 bg-background">
       <KeyboardView>
         <View className="flex-1 gap-6 px-6 pt-2">
-          <Pressable className="size-10 justify-center" onPress={() => router.back()} aria-label={t('common.back')}>
+          <Pressable
+            className="size-10 justify-center"
+            onPress={() => router.back()}
+            aria-label={t('common.back')}
+          >
             <ArrowLeft size={24} color={colors.ink} />
           </Pressable>
           <View className="gap-2">
             <Text className="font-display text-3xl">{t('auth.code.title')}</Text>
-            <Text className="text-muted-foreground">{isPhone ? t('auth.code.subtitlePhone', { phone: params.label }) : t('auth.code.subtitle', { email: params.email })}</Text>
+            <Text className="text-muted-foreground">
+              {isPhone
+                ? t('auth.code.subtitlePhone', { phone: params.label })
+                : t('auth.code.subtitle', { email: params.email })}
+            </Text>
           </View>
           <OtpInput value={code} onChangeText={onChange} autoFocus editable={!dead && !verifying} />
           {error ? <Text className="text-pass">{error}</Text> : null}
           <Button variant="ghost" disabled={wait > 0 || resending || resendingPhone} onPress={resend}>
             {resending || resendingPhone ? <ActivityIndicator /> : null}
-            <Text className="text-primary">{wait > 0 ? t('auth.code.resendIn', { seconds: wait }) : t('auth.code.resend')}</Text>
+            <Text className="text-primary">
+              {wait > 0 ? t('auth.code.resendIn', { seconds: wait }) : t('auth.code.resend')}
+            </Text>
           </Button>
         </View>
         <View className="px-6 pb-6">
-          <Button variant="primary" size="lg" disabled={code.length !== CODE_LENGTH || verifying || dead} onPress={() => verify(code)}>
+          <Button
+            variant="primary"
+            size="lg"
+            disabled={code.length !== CODE_LENGTH || verifying || dead}
+            onPress={() => verify(code)}
+          >
             {verifying ? <ActivityIndicator color={COLORS.white} /> : null}
             <Text>{t('common.continue')}</Text>
           </Button>

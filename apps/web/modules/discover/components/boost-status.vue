@@ -34,11 +34,19 @@ async function dismiss() {
         {{ $t('discover.boost.timeLeft', { time: countdown.label.value }) }}
       </span>
     </div>
-    <div v-else-if="boost.summary" class="flex w-full flex-col items-center gap-1 rounded-lg border border-border bg-card p-4 text-center shadow-sm" role="status">
+    <div
+      v-else-if="boost.summary"
+      class="flex w-full flex-col items-center gap-1 rounded-lg border border-border bg-card p-4 text-center shadow-sm"
+      role="status"
+    >
       <Zap class="size-6 fill-current text-boost" />
       <p class="font-bold">{{ $t('discover.boost.summaryTitle') }}</p>
-      <p class="font-semibold text-primary">{{ $t('discover.boost.views', { count: boost.summary.views }, boost.summary.views) }}</p>
-      <p class="text-sm text-muted-foreground">{{ $t('discover.boost.likes', { count: boost.summary.likes }, boost.summary.likes) }}</p>
+      <p class="font-semibold text-primary">
+        {{ $t('discover.boost.views', { count: boost.summary.views }, boost.summary.views) }}
+      </p>
+      <p class="text-sm text-muted-foreground">
+        {{ $t('discover.boost.likes', { count: boost.summary.likes }, boost.summary.likes) }}
+      </p>
       <Button size="sm" variant="plum" class="mt-2" :disabled="dismissing" @click="dismiss">
         {{ $t('discover.boost.dismiss') }}
       </Button>

@@ -17,7 +17,11 @@ watch(open, (isOpen) => {
 const options = computed(() => {
   const q = filter.value.trim().toLocaleLowerCase();
   return PROFILE_PROMPTS.filter((prompt) => !prompt.retired)
-    .map((prompt) => ({ key: prompt.key, text: promptText(prompt.key, locale.value), used: props.used.includes(prompt.key) }))
+    .map((prompt) => ({
+      key: prompt.key,
+      text: promptText(prompt.key, locale.value),
+      used: props.used.includes(prompt.key),
+    }))
     .filter((option) => !q || option.text.toLocaleLowerCase().includes(q));
 });
 
@@ -35,8 +39,15 @@ function choose(key: string) {
         <DialogDescription>{{ $t('profile.prompts.pickerIntro') }}</DialogDescription>
       </DialogHeader>
       <div class="relative">
-        <Search class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input v-model="filter" class="pl-9" :placeholder="$t('profile.prompts.pickerSearch')" :aria-label="$t('profile.prompts.pickerSearch')" />
+        <Search
+          class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+        />
+        <Input
+          v-model="filter"
+          class="pl-9"
+          :placeholder="$t('profile.prompts.pickerSearch')"
+          :aria-label="$t('profile.prompts.pickerSearch')"
+        />
       </div>
       <ul class="-mx-2 min-h-0 flex-1 overflow-y-auto">
         <li v-for="option in options" :key="option.key">
@@ -47,7 +58,11 @@ function choose(key: string) {
             @click="choose(option.key)"
           >
             <span>{{ option.text }}</span>
-            <Check v-if="option.used" class="size-4 shrink-0 text-muted-foreground" :aria-label="$t('profile.prompts.used')" />
+            <Check
+              v-if="option.used"
+              class="size-4 shrink-0 text-muted-foreground"
+              :aria-label="$t('profile.prompts.used')"
+            />
           </button>
         </li>
         <li v-if="options.length === 0" class="px-3 py-6 text-center text-sm text-muted-foreground">

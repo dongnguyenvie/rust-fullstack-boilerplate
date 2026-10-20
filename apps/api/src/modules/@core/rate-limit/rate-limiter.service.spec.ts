@@ -9,7 +9,10 @@ describe('RateLimiterService', () => {
 
   beforeEach(async () => {
     redis = createRedisServiceFake();
-    const module = await createTestingModule([RateLimiterService], [{ token: RedisService, useValue: redis }]);
+    const module = await createTestingModule(
+      [RateLimiterService],
+      [{ token: RedisService, useValue: redis }],
+    );
     limiter = module.get(RateLimiterService);
     // ioredis-mock instances share one store: empty it so keys never leak between tests.
     await (redis.getClient() as unknown as { flushall(): Promise<unknown> }).flushall();

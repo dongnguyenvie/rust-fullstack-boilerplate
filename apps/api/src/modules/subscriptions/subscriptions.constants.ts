@@ -19,7 +19,11 @@ export const MANAGEMENT_URLS = {
 export const RECONCILE_LOCK = { key: 'subscriptions:reconcile', ttlS: 60 * 60 } as const;
 
 /** SUB-29: failed promo / invite code attempts per member per hour. */
-export const CODE_ATTEMPTS = { limit: 10, ttlS: 60 * 60, key: (userId: string) => `subscriptions:code-attempts:${userId}` } as const;
+export const CODE_ATTEMPTS = {
+  limit: 10,
+  ttlS: 60 * 60,
+  key: (userId: string) => `subscriptions:code-attempts:${userId}`,
+} as const;
 
 /** SUB-33: the referral settlement job runs hourly; the lock keeps several instances from repeating it. */
 export const REFERRAL_LOCK = { key: 'subscriptions:referrals', ttlS: 30 * 60 } as const;

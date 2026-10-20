@@ -7,7 +7,10 @@ import type { PreferenceKey, Preferences } from './types';
 /** NTF-13: per-type toggles, stored on the member; all on until changed. */
 export function useNotificationPreferences() {
   const client = useClient();
-  const [{ data, fetching, error }, refetch] = useQuery({ query: NotificationPreferencesDocument, requestPolicy: 'cache-and-network' });
+  const [{ data, fetching, error }, refetch] = useQuery({
+    query: NotificationPreferencesDocument,
+    requestPolicy: 'cache-and-network',
+  });
   const [local, setLocal] = useState<Partial<Preferences>>({});
   const server = data?.notificationPreferences.preferences;
   const preferences: Preferences = {
@@ -20,7 +23,9 @@ export function useNotificationPreferences() {
   // Optimistic: the switch moves at once and goes back if the API refuses.
   async function toggle(key: PreferenceKey, value: boolean): Promise<Result> {
     setLocal((prev) => ({ ...prev, [key]: value }));
-    const result = await client.mutation(UpdateNotificationPreferencesDocument, { input: { [key]: value } }).toPromise();
+    const result = await client
+      .mutation(UpdateNotificationPreferencesDocument, { input: { [key]: value } })
+      .toPromise();
     setLocal((prev) => {
       const next = { ...prev };
       delete next[key];

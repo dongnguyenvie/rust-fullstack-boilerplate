@@ -49,7 +49,11 @@ export class AdminMetricsAggregationService implements OnApplicationBootstrap {
         { name: JOB_NAMES.metrics.daily, data: {} },
       );
       if ((await this.prisma.dailyMetric.count()) === 0) {
-        await this.queue.add(JOB_NAMES.metrics.backfill, { days: METRICS_BACKFILL.days }, { jobId: jobId(JOB_NAMES.metrics.backfill, 'once') });
+        await this.queue.add(
+          JOB_NAMES.metrics.backfill,
+          { days: METRICS_BACKFILL.days },
+          { jobId: jobId(JOB_NAMES.metrics.backfill, 'once') },
+        );
       }
     } catch (error) {
       this.logger.warn(`Could not schedule the metrics job: ${(error as Error)?.message ?? error}`);
@@ -84,7 +88,9 @@ export class AdminMetricsAggregationService implements OnApplicationBootstrap {
       ...(await this.revenue(date, day)),
     ];
     // Every metric this run measures, so a dimension (or revenue currency) gone since the last run is removed too.
-    const metrics = Object.values(AdminMetric).filter((metric) => withSnapshots || !SNAPSHOT_METRICS.includes(metric));
+    const metrics = Object.values(AdminMetric).filter(
+      (metric) => withSnapshots || !SNAPSHOT_METRICS.includes(metric),
+    );
     const stored = dateOnlyToDate(date);
 
     await this.prisma.$transaction([
@@ -127,7 +133,11 @@ export class AdminMetricsAggregationService implements OnApplicationBootstrap {
       { metric: AdminMetric.DAU, dimensions: {}, value: counts?.dau ?? 0 },
       { metric: AdminMetric.WAU, dimensions: {}, value: counts?.wau ?? 0 },
       { metric: AdminMetric.MAU, dimensions: {}, value: counts?.mau ?? 0 },
-      ...platforms.map((row) => ({ metric: AdminMetric.DAU, dimensions: { platform: row.platform }, value: row.value })),
+      ...platforms.map((row) => ({
+        metric: AdminMetric.DAU,
+        dimensions: { platform: row.platform },
+        value: row.value,
+      })),
     ];
   }
 
@@ -147,7 +157,11 @@ export class AdminMetricsAggregationService implements OnApplicationBootstrap {
       { metric: AdminMetric.SIGN_UPS, dimensions: {}, value: rows.reduce((sum, row) => sum + row.value, 0) },
       ...rows
         .filter((row) => row.platform !== null)
-        .map((row) => ({ metric: AdminMetric.SIGN_UPS, dimensions: { platform: row.platform! }, value: row.value })),
+        .map((row) => ({
+          metric: AdminMetric.SIGN_UPS,
+          dimensions: { platform: row.platform! },
+          value: row.value,
+        })),
     ];
   }
 
@@ -190,7 +204,11 @@ export class AdminMetricsAggregationService implements OnApplicationBootstrap {
       GROUP BY s.action`);
     return [
       { metric: AdminMetric.SWIPES, dimensions: {}, value: rows.reduce((sum, row) => sum + row.value, 0) },
-      ...rows.map((row) => ({ metric: AdminMetric.SWIPES, dimensions: { action: row.action }, value: row.value })),
+      ...rows.map((row) => ({
+        metric: AdminMetric.SWIPES,
+        dimensions: { action: row.action },
+        value: row.value,
+      })),
     ];
   }
 
@@ -223,8 +241,16 @@ export class AdminMetricsAggregationService implements OnApplicationBootstrap {
       ) best
       GROUP BY plan`);
     return [
-      { metric: AdminMetric.ACTIVE_SUBSCRIPTIONS, dimensions: {}, value: rows.reduce((sum, row) => sum + row.value, 0) },
-      ...rows.map((row) => ({ metric: AdminMetric.ACTIVE_SUBSCRIPTIONS, dimensions: { plan: row.plan }, value: row.value })),
+      {
+        metric: AdminMetric.ACTIVE_SUBSCRIPTIONS,
+        dimensions: {},
+        value: rows.reduce((sum, row) => sum + row.value, 0),
+      },
+      ...rows.map((row) => ({
+        metric: AdminMetric.ACTIVE_SUBSCRIPTIONS,
+        dimensions: { plan: row.plan },
+        value: row.value,
+      })),
     ];
   }
 
@@ -233,7 +259,9 @@ export class AdminMetricsAggregationService implements OnApplicationBootstrap {
    * milliunits; Play's `recurringPrice` is `units` + `nanos`. No total row: currencies never add up.
    */
   private async revenue(date: string, day: DayBounds): Promise<MetricRow[]> {
-    const rows = await this.prisma.$queryRaw<Array<{ store: string; currency: string | null; value: string | null; count: number }>>(Prisma.sql`
+    const rows = await this.prisma.$queryRaw<
+      Array<{ store: string; currency: string | null; value: string | null; count: number }>
+    >(Prisma.sql`
       SELECT store, currency, sum(amount)::text AS value, count(*)::int AS count
       FROM (
         SELECT t.store,
@@ -249,8 +277,11 @@ export class AdminMetricsAggregationService implements OnApplicationBootstrap {
           AND NOT EXISTS (SELECT 1 FROM users d WHERE d.id = t.user_id AND d.is_demo)
       ) priced
       GROUP BY store, currency, amount IS NULL`);
-    const unpriced = rows.filter((row) => row.currency === null || row.value === null).reduce((sum, row) => sum + row.count, 0);
-    if (unpriced) this.logger.warn(`Revenue for ${date}: ${unpriced} transactions without a price were skipped.`);
+    const unpriced = rows
+      .filter((row) => row.currency === null || row.value === null)
+      .reduce((sum, row) => sum + row.count, 0);
+    if (unpriced)
+      this.logger.warn(`Revenue for ${date}: ${unpriced} transactions without a price were skipped.`);
     return rows
       .filter((row) => row.currency !== null && row.value !== null)
       .map((row) => ({

@@ -14,7 +14,9 @@ export function assertSignInAllowed(user: StatusFields, now = new Date()): void 
   if (user.status === MemberStatus.BANNED) throw new AuthError(AuthErrorCode.ACCOUNT_BANNED);
   if (user.status === MemberStatus.SUSPENDED) {
     if (!user.suspendedUntil || user.suspendedUntil > now) {
-      throw new AuthError(AuthErrorCode.ACCOUNT_SUSPENDED, { until: user.suspendedUntil?.toISOString() ?? null });
+      throw new AuthError(AuthErrorCode.ACCOUNT_SUSPENDED, {
+        until: user.suspendedUntil?.toISOString() ?? null,
+      });
     }
   }
   if (user.status === MemberStatus.DELETED || user.deletedAt) {

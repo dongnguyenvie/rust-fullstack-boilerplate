@@ -10,6 +10,7 @@ dist
 # Generated files
 apps/api/src/@generated-dto
 apps/web/graphql/__generated__
+apps/mobile/src/graphql/__generated__
 apps/api/schema.gql
 
 # Prisma migrations (auto-generated SQL)
@@ -18,3 +19,9 @@ apps/api/prisma/migrations
 # Lock files
 pnpm-lock.yaml
 
+apps/api/src/modules/@core/prisma/generated
+apps/mobile/.expo
+
+# Markdown: Prettier rewrites emphasis and splits table cells that contain `\|`,
+# which corrupts the spec tables. Format markdown by hand.
+*.md

@@ -53,7 +53,10 @@ async function confirmDelete() {
 </script>
 
 <template>
-  <section class="flex flex-col gap-3 rounded-lg border border-border p-4" aria-labelledby="profile-video-title">
+  <section
+    class="flex flex-col gap-3 rounded-lg border border-border p-4"
+    aria-labelledby="profile-video-title"
+  >
     <div>
       <h2 id="profile-video-title" class="text-lg font-bold">{{ $t('profile.video.title') }}</h2>
       <p class="text-sm text-muted-foreground">{{ $t('profile.video.hint', limits) }}</p>
@@ -83,7 +86,11 @@ async function confirmDelete() {
         >
           {{ $t('profile.video.underReview') }}
         </Badge>
-        <Badge v-else-if="video.moderationStatus === PhotoModerationStatus.REJECTED" variant="destructive" class="absolute left-2 top-2">
+        <Badge
+          v-else-if="video.moderationStatus === PhotoModerationStatus.REJECTED"
+          variant="destructive"
+          class="absolute left-2 top-2"
+        >
           {{ $t('profile.video.rejected') }}
         </Badge>
       </div>
@@ -91,11 +98,20 @@ async function confirmDelete() {
         <p v-if="video.moderationStatus === PhotoModerationStatus.REJECTED" class="text-sm text-destructive">
           {{ rejectedReason }}
         </p>
-        <p v-else-if="video.moderationStatus === PhotoModerationStatus.PENDING" class="text-sm text-muted-foreground">
+        <p
+          v-else-if="video.moderationStatus === PhotoModerationStatus.PENDING"
+          class="text-sm text-muted-foreground"
+        >
           {{ $t('profile.video.underReviewHint') }}
         </p>
         <div class="flex flex-wrap gap-2">
-          <Button type="button" variant="outline" size="sm" :disabled="state.uploading.value || state.deleting.value" @click="pick">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            :disabled="state.uploading.value || state.deleting.value"
+            @click="pick"
+          >
             <RefreshCw class="size-4" />
             {{ $t('profile.video.replace') }}
           </Button>
@@ -127,9 +143,14 @@ async function confirmDelete() {
 
     <div v-if="state.uploading.value" class="flex items-center gap-3 text-sm" aria-live="polite">
       <SharedSpinner />
-      <span>{{ $t('profile.video.uploading', { percent: Math.round((state.progress.value ?? 0) * 100) }) }}</span>
+      <span>{{
+        $t('profile.video.uploading', { percent: Math.round((state.progress.value ?? 0) * 100) })
+      }}</span>
       <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-        <div class="h-full bg-primary transition-[width]" :style="{ width: `${(state.progress.value ?? 0) * 100}%` }" />
+        <div
+          class="h-full bg-primary transition-[width]"
+          :style="{ width: `${(state.progress.value ?? 0) * 100}%` }"
+        />
       </div>
     </div>
     <SharedFormError :message="errorMessage" />

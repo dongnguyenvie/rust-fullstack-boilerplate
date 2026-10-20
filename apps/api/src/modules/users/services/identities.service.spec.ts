@@ -22,7 +22,12 @@ import { AccountDeletionService } from './account-deletion.service';
 import { IdentitiesService } from './identities.service';
 
 // `jose` ships ESM only; the token verifiers are replaced by fakes below, so the library is never used.
-jest.mock('jose', () => ({ createRemoteJWKSet: jest.fn(), jwtVerify: jest.fn(), importPKCS8: jest.fn(), SignJWT: jest.fn() }));
+jest.mock('jose', () => ({
+  createRemoteJWKSet: jest.fn(),
+  jwtVerify: jest.fn(),
+  importPKCS8: jest.fn(),
+  SignJWT: jest.fn(),
+}));
 
 const USER_ID = 'user-1';
 
@@ -89,14 +94,28 @@ describe('IdentitiesService', () => {
   describe('myIdentities', () => {
     it('ACC-20: lists the identities oldest first, the phone number only on the PHONE identity', async () => {
       const mail = identity({ id: 'i1' });
-      const phone = identity({ id: 'i2', provider: AuthProvider.PHONE, providerUserId: '+84900000001', email: null });
+      const phone = identity({
+        id: 'i2',
+        provider: AuthProvider.PHONE,
+        providerUserId: '+84900000001',
+        email: null,
+      });
       prisma.identity.findMany.mockResolvedValue([mail, phone]);
 
       const rows = await service.myIdentities(USER_ID);
 
-      expect(prisma.identity.findMany).toHaveBeenCalledWith({ where: { userId: USER_ID }, orderBy: { createdAt: 'asc' } });
+      expect(prisma.identity.findMany).toHaveBeenCalledWith({
+        where: { userId: USER_ID },
+        orderBy: { createdAt: 'asc' },
+      });
       expect(rows).toEqual([
-        { id: 'i1', provider: AuthProvider.EMAIL, email: 'me@example.test', phone: null, createdAt: TEST_NOW },
+        {
+          id: 'i1',
+          provider: AuthProvider.EMAIL,
+          email: 'me@example.test',
+          phone: null,
+          createdAt: TEST_NOW,
+        },
         { id: 'i2', provider: AuthProvider.PHONE, email: null, phone: '+84900000001', createdAt: TEST_NOW },
       ]);
     });
@@ -108,14 +127,25 @@ describe('IdentitiesService', () => {
     it('ACC-21: links a new Google identity and returns it', async () => {
       tokens.verifyGoogle.mockResolvedValue(verified);
       prisma.identity.findUnique.mockResolvedValue(null);
-      const created = identity({ id: 'g1', provider: AuthProvider.GOOGLE, providerUserId: 'g-sub', email: verified.email });
+      const created = identity({
+        id: 'g1',
+        provider: AuthProvider.GOOGLE,
+        providerUserId: 'g-sub',
+        email: verified.email,
+      });
       prisma.identity.findMany.mockResolvedValue([identity(), created]);
 
       const result = await service.linkGoogle(USER_ID, 'id-token');
 
       expect(tokens.verifyGoogle).toHaveBeenCalledWith('id-token');
       expect(prisma.identity.create).toHaveBeenCalledWith({
-        data: { userId: USER_ID, provider: AuthProvider.GOOGLE, providerUserId: 'g-sub', email: verified.email, emailVerified: true },
+        data: {
+          userId: USER_ID,
+          provider: AuthProvider.GOOGLE,
+          providerUserId: 'g-sub',
+          email: verified.email,
+          emailVerified: true,
+        },
       });
       expect(result).toMatchObject({ id: 'g1', provider: AuthProvider.GOOGLE });
     });
@@ -142,7 +172,9 @@ describe('IdentitiesService', () => {
 
     it('ACC-21: refuses an identity linked to another user with IDENTITY_IN_USE', async () => {
       tokens.verifyGoogle.mockResolvedValue(verified);
-      prisma.identity.findUnique.mockResolvedValue(identity({ userId: 'someone-else', provider: AuthProvider.GOOGLE }));
+      prisma.identity.findUnique.mockResolvedValue(
+        identity({ userId: 'someone-else', provider: AuthProvider.GOOGLE }),
+      );
 
       await expectCode(service.linkGoogle(USER_ID, 'id-token'), UserErrorCode.IDENTITY_IN_USE);
       expect(prisma.identity.create).not.toHaveBeenCalled();
@@ -182,9 +214,16 @@ describe('IdentitiesService', () => {
     });
 
     it('ACC-107: linking Apple with an authorization code stores the Apple grant', async () => {
-      tokens.verifyApple.mockResolvedValue({ subject: 'a-sub', email: null, emailVerified: false, audience: 'app.bundle' });
+      tokens.verifyApple.mockResolvedValue({
+        subject: 'a-sub',
+        email: null,
+        emailVerified: false,
+        audience: 'app.bundle',
+      });
       prisma.identity.findUnique.mockResolvedValue(null);
-      prisma.identity.findMany.mockResolvedValue([identity({ provider: AuthProvider.APPLE, providerUserId: 'a-sub' })]);
+      prisma.identity.findMany.mockResolvedValue([
+        identity({ provider: AuthProvider.APPLE, providerUserId: 'a-sub' }),
+      ]);
 
       await service.linkApple(USER_ID, 'tok', 'nonce', 'auth-code');
 
@@ -193,9 +232,16 @@ describe('IdentitiesService', () => {
     });
 
     it('ACC-107: linking Apple without an authorization code stores no grant', async () => {
-      tokens.verifyApple.mockResolvedValue({ subject: 'a-sub', email: null, emailVerified: false, audience: 'app.bundle' });
+      tokens.verifyApple.mockResolvedValue({
+        subject: 'a-sub',
+        email: null,
+        emailVerified: false,
+        audience: 'app.bundle',
+      });
       prisma.identity.findUnique.mockResolvedValue(null);
-      prisma.identity.findMany.mockResolvedValue([identity({ provider: AuthProvider.APPLE, providerUserId: 'a-sub' })]);
+      prisma.identity.findMany.mockResolvedValue([
+        identity({ provider: AuthProvider.APPLE, providerUserId: 'a-sub' }),
+      ]);
 
       await service.linkApple(USER_ID, 'tok', 'nonce');
 
@@ -203,9 +249,15 @@ describe('IdentitiesService', () => {
     });
 
     it('ACC-176: links a Facebook identity after verifying the token', async () => {
-      tokens.verifyFacebook.mockResolvedValue({ subject: 'fb-sub', email: 'fb@example.test', emailVerified: true });
+      tokens.verifyFacebook.mockResolvedValue({
+        subject: 'fb-sub',
+        email: 'fb@example.test',
+        emailVerified: true,
+      });
       prisma.identity.findUnique.mockResolvedValue(null);
-      prisma.identity.findMany.mockResolvedValue([identity({ id: 'f1', provider: AuthProvider.FACEBOOK, providerUserId: 'fb-sub' })]);
+      prisma.identity.findMany.mockResolvedValue([
+        identity({ id: 'f1', provider: AuthProvider.FACEBOOK, providerUserId: 'fb-sub' }),
+      ]);
 
       const result = await service.linkFacebook(USER_ID, 'fb-token', FacebookTokenKind.LIMITED_LOGIN, 'n1');
 
@@ -217,7 +269,10 @@ describe('IdentitiesService', () => {
 
   describe('unlinkIdentity', () => {
     it('ACC-102: an identity that is not the caller’s is NOT_FOUND', async () => {
-      prisma.identity.findMany.mockResolvedValue([identity({ id: 'i1' }), identity({ id: 'i2', provider: AuthProvider.GOOGLE })]);
+      prisma.identity.findMany.mockResolvedValue([
+        identity({ id: 'i1' }),
+        identity({ id: 'i2', provider: AuthProvider.GOOGLE }),
+      ]);
 
       await expectCode(service.unlinkIdentity(USER_ID, 'foreign'), UserErrorCode.NOT_FOUND);
       expect(prisma.identity.delete).not.toHaveBeenCalled();
@@ -231,7 +286,10 @@ describe('IdentitiesService', () => {
     });
 
     it('ACC-22: serialises unlinks per user with an advisory lock inside the transaction', async () => {
-      prisma.identity.findMany.mockResolvedValue([identity({ id: 'i1' }), identity({ id: 'i2', provider: AuthProvider.GOOGLE })]);
+      prisma.identity.findMany.mockResolvedValue([
+        identity({ id: 'i1' }),
+        identity({ id: 'i2', provider: AuthProvider.GOOGLE }),
+      ]);
 
       await service.unlinkIdentity(USER_ID, 'i2');
 
@@ -249,7 +307,10 @@ describe('IdentitiesService', () => {
       await expect(service.unlinkIdentity(USER_ID, 'e1')).resolves.toBe(true);
 
       expect(prisma.identity.delete).toHaveBeenCalledWith({ where: { id: 'e1' } });
-      expect(prisma.user.update).toHaveBeenCalledWith({ where: { id: USER_ID }, data: { email: 'google@example.test' } });
+      expect(prisma.user.update).toHaveBeenCalledWith({
+        where: { id: USER_ID },
+        data: { email: 'google@example.test' },
+      });
     });
 
     it('ACC-176: Facebook email is the contact address only after Apple', async () => {
@@ -261,7 +322,10 @@ describe('IdentitiesService', () => {
 
       await service.unlinkIdentity(USER_ID, 'g1');
 
-      expect(prisma.user.update).toHaveBeenCalledWith({ where: { id: USER_ID }, data: { email: 'apple@example.test' } });
+      expect(prisma.user.update).toHaveBeenCalledWith({
+        where: { id: USER_ID },
+        data: { email: 'apple@example.test' },
+      });
     });
 
     it('ACC-152: when only a phone remains, user.email falls back to the phone placeholder', async () => {
@@ -272,7 +336,10 @@ describe('IdentitiesService', () => {
 
       await service.unlinkIdentity(USER_ID, 'e1');
 
-      expect(prisma.user.update).toHaveBeenCalledWith({ where: { id: USER_ID }, data: { email: `phone-${USER_ID}@phone.invalid` } });
+      expect(prisma.user.update).toHaveBeenCalledWith({
+        where: { id: USER_ID },
+        data: { email: `phone-${USER_ID}@phone.invalid` },
+      });
     });
 
     it('ACC-159: unlinking the phone clears user.phone', async () => {
@@ -283,23 +350,38 @@ describe('IdentitiesService', () => {
 
       await service.unlinkIdentity(USER_ID, 'p1');
 
-      expect(prisma.user.update).toHaveBeenCalledWith({ where: { id: USER_ID }, data: { email: 'me@example.test' } });
+      expect(prisma.user.update).toHaveBeenCalledWith({
+        where: { id: USER_ID },
+        data: { email: 'me@example.test' },
+      });
       expect(prisma.user.update).toHaveBeenCalledWith({ where: { id: USER_ID }, data: { phone: null } });
     });
 
     it('ACC-63: unlinking an Apple identity with a stored grant schedules its revoke', async () => {
       prisma.identity.findMany.mockResolvedValue([
         identity({ id: 'e1' }),
-        identity({ id: 'a1', provider: AuthProvider.APPLE, email: null, refreshTokenEnc: 'enc', clientId: 'app.bundle' }),
+        identity({
+          id: 'a1',
+          provider: AuthProvider.APPLE,
+          email: null,
+          refreshTokenEnc: 'enc',
+          clientId: 'app.bundle',
+        }),
       ]);
 
       await service.unlinkIdentity(USER_ID, 'a1');
 
-      expect(deletion.scheduleAppleRevoke).toHaveBeenCalledWith({ refreshTokenEnc: 'enc', clientId: 'app.bundle' });
+      expect(deletion.scheduleAppleRevoke).toHaveBeenCalledWith({
+        refreshTokenEnc: 'enc',
+        clientId: 'app.bundle',
+      });
     });
 
     it('ACC-63: an identity without a stored grant schedules no revoke', async () => {
-      prisma.identity.findMany.mockResolvedValue([identity({ id: 'e1' }), identity({ id: 'g1', provider: AuthProvider.GOOGLE })]);
+      prisma.identity.findMany.mockResolvedValue([
+        identity({ id: 'e1' }),
+        identity({ id: 'g1', provider: AuthProvider.GOOGLE }),
+      ]);
 
       await service.unlinkIdentity(USER_ID, 'g1');
 
@@ -328,7 +410,10 @@ describe('IdentitiesService', () => {
         expiresAt: new Date(now().getTime() + EMAIL_CHANGE_TTL_S * 1000),
       });
       const client = redis.getClient();
-      expect(JSON.parse((await client.get(`email-change:${USER_ID}`))!)).toEqual({ challengeId: 'ch-1', email: 'new@example.test' });
+      expect(JSON.parse((await client.get(`email-change:${USER_ID}`))!)).toEqual({
+        challengeId: 'ch-1',
+        email: 'new@example.test',
+      });
       expect(await client.ttl(`email-change:${USER_ID}`)).toBe(EMAIL_CHANGE_TTL_S);
     });
 
@@ -351,38 +436,56 @@ describe('IdentitiesService', () => {
     });
 
     it('ACC-101: an invalid address is INVALID_EMAIL and sends nothing', async () => {
-      await expectCode(service.requestEmailChange(USER_ID, 'not-an-email', undefined, 'ip'), UserErrorCode.INVALID_EMAIL);
+      await expectCode(
+        service.requestEmailChange(USER_ID, 'not-an-email', undefined, 'ip'),
+        UserErrorCode.INVALID_EMAIL,
+      );
       expect(otp.request).not.toHaveBeenCalled();
     });
 
     it('ACC-101: an unknown user is NOT_FOUND', async () => {
       prisma.user.findUnique.mockResolvedValue(null);
-      await expectCode(service.requestEmailChange(USER_ID, 'new@example.test', undefined, 'ip'), UserErrorCode.NOT_FOUND);
+      await expectCode(
+        service.requestEmailChange(USER_ID, 'new@example.test', undefined, 'ip'),
+        UserErrorCode.NOT_FOUND,
+      );
     });
 
     it('ACC-62: a deleted account is NOT_FOUND', async () => {
       prisma.user.findUnique.mockResolvedValue({ locale: Locale.EN, status: MemberStatus.DELETED } as never);
-      await expectCode(service.requestEmailChange(USER_ID, 'new@example.test', undefined, 'ip'), UserErrorCode.NOT_FOUND);
+      await expectCode(
+        service.requestEmailChange(USER_ID, 'new@example.test', undefined, 'ip'),
+        UserErrorCode.NOT_FOUND,
+      );
       expect(otp.request).not.toHaveBeenCalled();
     });
 
     it('ACC-72: a banned address is ACCOUNT_BANNED, checked with the canonical email', async () => {
       banList.isBanned.mockResolvedValue(true);
 
-      await expectCode(service.requestEmailChange(USER_ID, 'j.doe+x@googlemail.com', undefined, 'ip'), UserErrorCode.ACCOUNT_BANNED);
+      await expectCode(
+        service.requestEmailChange(USER_ID, 'j.doe+x@googlemail.com', undefined, 'ip'),
+        UserErrorCode.ACCOUNT_BANNED,
+      );
       expect(banList.isBanned).toHaveBeenCalledWith({ email: 'jdoe@gmail.com', subject: null });
       expect(otp.request).not.toHaveBeenCalled();
     });
 
     it('ACC-101: an address that is another user’s identity is IDENTITY_IN_USE', async () => {
       prisma.identity.findFirst.mockResolvedValue({ id: 'other' } as never);
-      await expectCode(service.requestEmailChange(USER_ID, 'taken@example.test', undefined, 'ip'), UserErrorCode.IDENTITY_IN_USE);
+      await expectCode(
+        service.requestEmailChange(USER_ID, 'taken@example.test', undefined, 'ip'),
+        UserErrorCode.IDENTITY_IN_USE,
+      );
       expect(otp.request).not.toHaveBeenCalled();
     });
 
     it('ACC-101: an address that is another user’s user.email is IDENTITY_IN_USE', async () => {
       prisma.user.findFirst.mockResolvedValue({ id: 'other' } as never);
-      await expectCode(service.requestEmailChange(USER_ID, 'taken@example.test', undefined, 'ip'), UserErrorCode.IDENTITY_IN_USE);
+      await expectCode(
+        service.requestEmailChange(USER_ID, 'taken@example.test', undefined, 'ip'),
+        UserErrorCode.IDENTITY_IN_USE,
+      );
       expect(prisma.user.findFirst).toHaveBeenCalledWith({
         where: { email: 'taken@example.test', id: { not: USER_ID } },
         select: { id: true },
@@ -392,13 +495,23 @@ describe('IdentitiesService', () => {
 
   describe('confirmEmailChange', () => {
     const pending = (email = 'new@example.test') =>
-      redis.getClient().set(`email-change:${USER_ID}`, JSON.stringify({ challengeId: 'ch-1', email }), 'EX', EMAIL_CHANGE_TTL_S);
+      redis
+        .getClient()
+        .set(
+          `email-change:${USER_ID}`,
+          JSON.stringify({ challengeId: 'ch-1', email }),
+          'EX',
+          EMAIL_CHANGE_TTL_S,
+        );
 
     beforeEach(() => {
       prisma.identity.findFirst.mockResolvedValue(null);
       prisma.user.findFirst.mockResolvedValue(null);
       otp.verify.mockResolvedValue('new@example.test');
-      prisma.user.findUniqueOrThrow.mockResolvedValue({ email: 'old@example.test', locale: Locale.EN } as never);
+      prisma.user.findUniqueOrThrow.mockResolvedValue({
+        email: 'old@example.test',
+        locale: Locale.EN,
+      } as never);
     });
 
     it('ACC-101: without a pending change it is OTP_EXPIRED', async () => {
@@ -417,7 +530,10 @@ describe('IdentitiesService', () => {
         where: { id: 'e1' },
         data: { providerUserId: 'new@example.test', email: 'new@example.test', emailVerified: true },
       });
-      expect(prisma.user.update).toHaveBeenCalledWith({ where: { id: USER_ID }, data: { email: 'new@example.test' } });
+      expect(prisma.user.update).toHaveBeenCalledWith({
+        where: { id: USER_ID },
+        data: { email: 'new@example.test' },
+      });
       expect(await redis.getClient().get(`email-change:${USER_ID}`)).toBeNull();
       expect(email.sendEmailChangedNotice).toHaveBeenCalledWith('old@example.test', 'en');
     });
@@ -425,12 +541,21 @@ describe('IdentitiesService', () => {
     it('ACC-48: a member without an email identity gets one added', async () => {
       await pending();
       prisma.identity.findUnique.mockResolvedValue(null);
-      prisma.user.findUniqueOrThrow.mockResolvedValue({ email: 'google@example.test', locale: Locale.VI } as never);
+      prisma.user.findUniqueOrThrow.mockResolvedValue({
+        email: 'google@example.test',
+        locale: Locale.VI,
+      } as never);
 
       await service.confirmEmailChange(USER_ID, '123456');
 
       expect(prisma.identity.create).toHaveBeenCalledWith({
-        data: { userId: USER_ID, provider: AuthProvider.EMAIL, providerUserId: 'new@example.test', email: 'new@example.test', emailVerified: true },
+        data: {
+          userId: USER_ID,
+          provider: AuthProvider.EMAIL,
+          providerUserId: 'new@example.test',
+          email: 'new@example.test',
+          emailVerified: true,
+        },
       });
       expect(email.sendEmailChangedNotice).toHaveBeenCalledWith('google@example.test', 'vi');
     });
@@ -511,24 +636,39 @@ describe('IdentitiesService', () => {
 
       expect(phoneOtp.parse).toHaveBeenCalledWith('0900000002', 'VN');
       expect(phoneOtp.request).toHaveBeenCalledWith('+84900000002', undefined, 'vi', '1.2.3.4');
-      expect(result).toEqual({ resendAvailableAt: challenge.resendAvailableAt, expiresAt: new Date(now().getTime() + EMAIL_CHANGE_TTL_S * 1000) });
+      expect(result).toEqual({
+        resendAvailableAt: challenge.resendAvailableAt,
+        expiresAt: new Date(now().getTime() + EMAIL_CHANGE_TTL_S * 1000),
+      });
       const client = redis.getClient();
-      expect(JSON.parse((await client.get(`phone-change:${USER_ID}`))!)).toEqual({ challengeId: 'pch-1', phone: '+84900000002' });
+      expect(JSON.parse((await client.get(`phone-change:${USER_ID}`))!)).toEqual({
+        challengeId: 'pch-1',
+        phone: '+84900000002',
+      });
       expect(await client.ttl(`phone-change:${USER_ID}`)).toBe(EMAIL_CHANGE_TTL_S);
     });
 
     it('ACC-157: an unknown or deleted user is NOT_FOUND', async () => {
       prisma.user.findUnique.mockResolvedValue(null);
-      await expectCode(service.requestPhoneChange(USER_ID, '0900000002', 'VN', undefined, 'ip'), UserErrorCode.NOT_FOUND);
+      await expectCode(
+        service.requestPhoneChange(USER_ID, '0900000002', 'VN', undefined, 'ip'),
+        UserErrorCode.NOT_FOUND,
+      );
       prisma.user.findUnique.mockResolvedValue({ locale: Locale.EN, status: MemberStatus.DELETED } as never);
-      await expectCode(service.requestPhoneChange(USER_ID, '0900000002', 'VN', undefined, 'ip'), UserErrorCode.NOT_FOUND);
+      await expectCode(
+        service.requestPhoneChange(USER_ID, '0900000002', 'VN', undefined, 'ip'),
+        UserErrorCode.NOT_FOUND,
+      );
       expect(phoneOtp.request).not.toHaveBeenCalled();
     });
 
     it('ACC-156: a banned number is ACCOUNT_BANNED and sends nothing', async () => {
       banList.isBanned.mockResolvedValue(true);
 
-      await expectCode(service.requestPhoneChange(USER_ID, '0900000002', 'VN', undefined, 'ip'), UserErrorCode.ACCOUNT_BANNED);
+      await expectCode(
+        service.requestPhoneChange(USER_ID, '0900000002', 'VN', undefined, 'ip'),
+        UserErrorCode.ACCOUNT_BANNED,
+      );
       expect(banList.isBanned).toHaveBeenCalledWith({ email: null, subject: null, phone: '+84900000002' });
       expect(phoneOtp.request).not.toHaveBeenCalled();
     });
@@ -536,7 +676,10 @@ describe('IdentitiesService', () => {
     it('ACC-157: a number of another user is IDENTITY_IN_USE', async () => {
       prisma.identity.findFirst.mockResolvedValue({ id: 'other' } as never);
 
-      await expectCode(service.requestPhoneChange(USER_ID, '0900000002', 'VN', undefined, 'ip'), UserErrorCode.IDENTITY_IN_USE);
+      await expectCode(
+        service.requestPhoneChange(USER_ID, '0900000002', 'VN', undefined, 'ip'),
+        UserErrorCode.IDENTITY_IN_USE,
+      );
       expect(phoneOtp.request).not.toHaveBeenCalled();
     });
 
@@ -546,13 +689,22 @@ describe('IdentitiesService', () => {
         throw parseError;
       });
 
-      await expect(service.requestPhoneChange(USER_ID, 'abc', undefined, undefined, 'ip')).rejects.toBe(parseError);
+      await expect(service.requestPhoneChange(USER_ID, 'abc', undefined, undefined, 'ip')).rejects.toBe(
+        parseError,
+      );
     });
   });
 
   describe('confirmPhoneChange', () => {
     const pending = () =>
-      redis.getClient().set(`phone-change:${USER_ID}`, JSON.stringify({ challengeId: 'pch-1', phone: '+84900000002' }), 'EX', EMAIL_CHANGE_TTL_S);
+      redis
+        .getClient()
+        .set(
+          `phone-change:${USER_ID}`,
+          JSON.stringify({ challengeId: 'pch-1', phone: '+84900000002' }),
+          'EX',
+          EMAIL_CHANGE_TTL_S,
+        );
 
     beforeEach(() => {
       phoneOtp.verify.mockResolvedValue('+84900000002');
@@ -572,26 +724,39 @@ describe('IdentitiesService', () => {
       await expect(service.confirmPhoneChange(USER_ID, '123456')).resolves.toBe('+84900000002');
 
       expect(phoneOtp.verify).toHaveBeenCalledWith('pch-1', '123456');
-      expect(prisma.identity.create).toHaveBeenCalledWith({ data: { userId: USER_ID, provider: AuthProvider.PHONE, providerUserId: '+84900000002' } });
-      expect(prisma.user.update).toHaveBeenCalledWith({ where: { id: USER_ID }, data: { phone: '+84900000002' }, select: { locale: true } });
+      expect(prisma.identity.create).toHaveBeenCalledWith({
+        data: { userId: USER_ID, provider: AuthProvider.PHONE, providerUserId: '+84900000002' },
+      });
+      expect(prisma.user.update).toHaveBeenCalledWith({
+        where: { id: USER_ID },
+        data: { phone: '+84900000002' },
+        select: { locale: true },
+      });
       expect(await redis.getClient().get(`phone-change:${USER_ID}`)).toBeNull();
       expect(phoneOtp.sendChangedNotice).not.toHaveBeenCalled();
     });
 
     it('ACC-158: replaces the phone identity and notifies the old number in the member’s language', async () => {
       await pending();
-      prisma.identity.findUnique.mockResolvedValue(identity({ id: 'p1', provider: AuthProvider.PHONE, providerUserId: '+84900000001' }));
+      prisma.identity.findUnique.mockResolvedValue(
+        identity({ id: 'p1', provider: AuthProvider.PHONE, providerUserId: '+84900000001' }),
+      );
       prisma.user.update.mockResolvedValue({ locale: Locale.VI } as never);
 
       await service.confirmPhoneChange(USER_ID, '123456');
 
-      expect(prisma.identity.update).toHaveBeenCalledWith({ where: { id: 'p1' }, data: { providerUserId: '+84900000002' } });
+      expect(prisma.identity.update).toHaveBeenCalledWith({
+        where: { id: 'p1' },
+        data: { providerUserId: '+84900000002' },
+      });
       expect(phoneOtp.sendChangedNotice).toHaveBeenCalledWith('+84900000001', '+84900000002', 'vi');
     });
 
     it('ACC-158: no notice when the number is the same', async () => {
       await pending();
-      prisma.identity.findUnique.mockResolvedValue(identity({ id: 'p1', provider: AuthProvider.PHONE, providerUserId: '+84900000002' }));
+      prisma.identity.findUnique.mockResolvedValue(
+        identity({ id: 'p1', provider: AuthProvider.PHONE, providerUserId: '+84900000002' }),
+      );
 
       await service.confirmPhoneChange(USER_ID, '123456');
 

@@ -4,7 +4,12 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
-import { OnboardingLayout, useOnboardingNav, useOnboardingState, useOnboardingSave } from '@/features/onboarding';
+import {
+  OnboardingLayout,
+  useOnboardingNav,
+  useOnboardingState,
+  useOnboardingSave,
+} from '@/features/onboarding';
 import { useSession } from '@/lib/session';
 import { errorMessage } from '@/lib/graphql';
 
@@ -36,7 +41,12 @@ export default function NameStep() {
       title={t('onboarding.name.title')}
       subtitle={t('onboarding.name.subtitle')}
       error={error}
-      action={{ label: t('common.continue'), onPress: submit, disabled: trimmed.length === 0, loading: pending }}
+      action={{
+        label: t('common.continue'),
+        onPress: submit,
+        disabled: trimmed.length === 0,
+        loading: pending,
+      }}
       footer={
         <Button variant="ghost" onPress={signOut}>
           <Text>{t('common.signOut')}</Text>

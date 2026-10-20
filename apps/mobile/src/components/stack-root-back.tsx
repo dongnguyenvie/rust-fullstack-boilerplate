@@ -5,7 +5,6 @@ import { useTranslation } from 'react-i18next';
 import { routes } from '@/lib/routes';
 import { useThemeColors } from '@/lib/use-theme-colors';
 
-
 /**
  * `headerLeft` for the first screen of a root-level stack (settings, safety, support, legal). The native back
  * button only pops inside its own stack, so the first screen has none; this one leaves the stack.
@@ -15,7 +14,11 @@ export function StackRootBack() {
   const { t } = useTranslation();
   const router = useRouter();
   return (
-    <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace(routes.root))} hitSlop={10} aria-label={t('common.back')}>
+    <Pressable
+      onPress={() => (router.canGoBack() ? router.back() : router.replace(routes.root))}
+      hitSlop={10}
+      aria-label={t('common.back')}
+    >
       <ChevronLeft size={28} color={colors.primary} />
     </Pressable>
   );

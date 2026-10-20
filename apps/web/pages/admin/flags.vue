@@ -26,7 +26,9 @@ useHead({ title: () => t('admin.queues.flags.title') });
 
 const ALL = 'all';
 const TYPES = Object.values(UserFlagType);
-const { type, rows, loading, busy, failure, pages, refresh, goTo, dismiss } = useFlagQueue(parseEnum(route.query.type, UserFlagType));
+const { type, rows, loading, busy, failure, pages, refresh, goTo, dismiss } = useFlagQueue(
+  parseEnum(route.query.type, UserFlagType),
+);
 
 const typeTab = computed({
   get: () => type.value ?? ALL,
@@ -75,7 +77,9 @@ async function confirmDismiss() {
     <Tabs v-model="typeTab">
       <TabsList class="flex-wrap">
         <TabsTrigger :value="ALL">{{ $t('admin.queues.flags.all') }}</TabsTrigger>
-        <TabsTrigger v-for="value in TYPES" :key="value" :value="value">{{ $t(`admin.queues.flagTypes.${value}`) }}</TabsTrigger>
+        <TabsTrigger v-for="value in TYPES" :key="value" :value="value">{{
+          $t(`admin.queues.flagTypes.${value}`)
+        }}</TabsTrigger>
       </TabsList>
     </Tabs>
 
@@ -100,20 +104,32 @@ async function confirmDismiss() {
               <NuxtLink :to="ROUTES.admin.userDetail(flag.userId)" class="font-medium hover:underline">
                 {{ flag.userName ?? $t('admin.detail.noName') }}
               </NuxtLink>
-              <span v-if="flag.userStatus" class="ml-2 text-xs text-muted-foreground">{{ $t(`admin.memberStatus.${flag.userStatus}`) }}</span>
+              <span v-if="flag.userStatus" class="ml-2 text-xs text-muted-foreground">{{
+                $t(`admin.memberStatus.${flag.userStatus}`)
+              }}</span>
             </TableCell>
             <TableCell>
               <div class="flex flex-wrap gap-1">
                 <Badge variant="outline">{{ $t(`admin.queues.flagTypes.${flag.type}`) }}</Badge>
-                <Badge v-if="flag.priority === ModerationPriority.URGENT" variant="soft" tone="danger">{{ $t('admin.queues.report.urgent') }}</Badge>
+                <Badge v-if="flag.priority === ModerationPriority.URGENT" variant="soft" tone="danger">{{
+                  $t('admin.queues.report.urgent')
+                }}</Badge>
               </div>
             </TableCell>
-            <TableCell class="max-w-sm truncate font-mono text-xs text-muted-foreground" :title="detailText(flag.details)">
+            <TableCell
+              class="max-w-sm truncate font-mono text-xs text-muted-foreground"
+              :title="detailText(flag.details)"
+            >
               {{ detailText(flag.details) }}
             </TableCell>
             <TableCell class="whitespace-nowrap">{{ age(flag.createdAt) }}</TableCell>
             <TableCell class="text-right">
-              <Button v-if="can(PermissionKey.FLAG_REVIEW)" size="sm" variant="outline" @click="confirming = flag">
+              <Button
+                v-if="can(PermissionKey.FLAG_REVIEW)"
+                size="sm"
+                variant="outline"
+                @click="confirming = flag"
+              >
                 {{ $t('admin.queues.flags.dismiss') }}
               </Button>
             </TableCell>
@@ -137,12 +153,16 @@ async function confirmDismiss() {
           <DialogTitle>{{ $t('admin.queues.flags.dismissTitle') }}</DialogTitle>
           <DialogDescription>
             {{
-              confirming?.type === UserFlagType.AUTO_HIDDEN ? $t('admin.queues.flags.dismissAutoHidden') : $t('admin.queues.flags.dismissIntro')
+              confirming?.type === UserFlagType.AUTO_HIDDEN
+                ? $t('admin.queues.flags.dismissAutoHidden')
+                : $t('admin.queues.flags.dismissIntro')
             }}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <Button variant="outline" :disabled="saving" @click="confirming = null">{{ $t('admin.actions.cancel') }}</Button>
+          <Button variant="outline" :disabled="saving" @click="confirming = null">{{
+            $t('admin.actions.cancel')
+          }}</Button>
           <Button :disabled="saving" @click="confirmDismiss">
             <SharedSpinner v-if="saving" />
             {{ $t('admin.queues.flags.dismiss') }}

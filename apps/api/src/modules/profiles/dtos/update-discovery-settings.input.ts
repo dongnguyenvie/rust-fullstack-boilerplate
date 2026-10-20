@@ -1,5 +1,13 @@
 import { Field, InputType, Int } from '@nestjs/graphql';
-import { ArrayMaxSize, ArrayMinSize, ArrayUnique, IsBoolean, IsEnum, IsInt, IsOptional } from 'class-validator';
+import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  ArrayUnique,
+  IsBoolean,
+  IsEnum,
+  IsInt,
+  IsOptional,
+} from 'class-validator';
 import { Gender } from '@repo/core';
 
 /** Partial update of PRO-50..53; ranges are checked in the service (`INVALID_AGE_RANGE`, `INVALID_DISTANCE`). */
@@ -17,4 +25,3 @@ export class UpdateDiscoverySettingsInput {
   showGenders?: Gender[];
   @Field({ nullable: true }) @IsOptional() @IsBoolean() widenWhenEmpty?: boolean;
 }
-

@@ -103,7 +103,9 @@ export class ModerationResolver {
   /** MOD-92: counts for the admin home; any admin. */
   @PoliciesGuard()
   @Query(() => AdminModerationQueueCountsOutput)
-  async adminModerationQueueCounts(@CurrentUser() user: StaffPrincipal): Promise<AdminModerationQueueCountsOutput> {
+  async adminModerationQueueCounts(
+    @CurrentUser() user: StaffPrincipal,
+  ): Promise<AdminModerationQueueCountsOutput> {
     return { counts: await this.reports.queueCounts(user.id) };
   }
 
@@ -114,7 +116,14 @@ export class ModerationResolver {
     @Args('input') input: AdminReportInput,
     @ClientMetaParam() meta: ClientMeta,
   ): Promise<AdminReportOutput> {
-    return { report: await this.reports.report(user.id, input.id, this.access.can(user, PermissionKey.EVIDENCE_READ), meta) };
+    return {
+      report: await this.reports.report(
+        user.id,
+        input.id,
+        this.access.can(user, PermissionKey.EVIDENCE_READ),
+        meta,
+      ),
+    };
   }
 
   @PoliciesGuard({ permissions: [PermissionKey.REPORT_RESOLVE] })
@@ -164,7 +173,9 @@ export class ModerationResolver {
     @Args('input') input: AdminReviewPhotoInput,
     @ClientMetaParam() meta: ClientMeta,
   ): Promise<AdminReviewPhotoOutput> {
-    return { item: await this.photos.reviewPhoto(user.id, input.reviewId, input.decision, input.reason, meta) };
+    return {
+      item: await this.photos.reviewPhoto(user.id, input.reviewId, input.decision, input.reason, meta),
+    };
   }
 
   // ---- sanctions ---------------------------------------------------------
@@ -183,7 +194,9 @@ export class ModerationResolver {
 
   @PoliciesGuard({ permissions: [PermissionKey.USER_READ] })
   @Query(() => AdminModerationActionsOutput)
-  async adminModerationActions(@Args('input') input: AdminModerationActionsInput): Promise<AdminModerationActionsOutput> {
+  async adminModerationActions(
+    @Args('input') input: AdminModerationActionsInput,
+  ): Promise<AdminModerationActionsOutput> {
     return { actions: await this.actions.history(input.userId) };
   }
 

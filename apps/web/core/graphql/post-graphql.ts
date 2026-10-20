@@ -1,7 +1,13 @@
 import type { TypedDocumentNode } from '@graphql-typed-document-node/core';
 import { print } from 'graphql';
 import { ErrorCode } from '@repo/core';
-import { apiFailure, failureFromError, WebErrorCode, type ActionResult, type GraphQLErrorLike } from './graphql-errors';
+import {
+  apiFailure,
+  failureFromError,
+  WebErrorCode,
+  type ActionResult,
+  type GraphQLErrorLike,
+} from './graphql-errors';
 
 /**
  * The wire under every GraphQL call that does not go through villus (ENG-431):

@@ -24,7 +24,9 @@ export function useMySubscription() {
   const { pending, track } = usePending();
 
   const refresh = useCallback(async () => {
-    const { data, error: failure } = await client.query(MySubscriptionDocument, {}, { requestPolicy: 'network-only' }).toPromise();
+    const { data, error: failure } = await client
+      .query(MySubscriptionDocument, {}, { requestPolicy: 'network-only' })
+      .toPromise();
     if (data) {
       setSubscription(data.mySubscription.subscription);
       setError(null);
@@ -51,7 +53,9 @@ export function useMySubscription() {
           const ios = Platform.OS === 'ios';
           const { data, error } = await client
             .mutation(RestorePurchasesDocument, {
-              input: ios ? { store: SubscriptionStore.APP_STORE, signedTransactions: tokens } : { store: SubscriptionStore.PLAY_STORE, purchaseTokens: tokens },
+              input: ios
+                ? { store: SubscriptionStore.APP_STORE, signedTransactions: tokens }
+                : { store: SubscriptionStore.PLAY_STORE, purchaseTokens: tokens },
             })
             .toPromise();
           if (!data) {
@@ -68,7 +72,10 @@ export function useMySubscription() {
     [client, refresh, track],
   );
 
-  const manage = useCallback(() => Linking.openURL(subscription?.managementUrl ?? STORE_PAGE), [subscription?.managementUrl]);
+  const manage = useCallback(
+    () => Linking.openURL(subscription?.managementUrl ?? STORE_PAGE),
+    [subscription?.managementUrl],
+  );
 
   return { subscription, status, error, pending, reload: refresh, restore, manage };
 }

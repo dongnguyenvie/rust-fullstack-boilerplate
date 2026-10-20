@@ -23,7 +23,10 @@ export async function getAppleCredential(): Promise<AppleCredential | null> {
   const nonce = await digestStringAsync(CryptoDigestAlgorithm.SHA256, rawNonce);
   try {
     const credential = await AppleAuthentication.signInAsync({
-      requestedScopes: [AppleAuthentication.AppleAuthenticationScope.FULL_NAME, AppleAuthentication.AppleAuthenticationScope.EMAIL],
+      requestedScopes: [
+        AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
+        AppleAuthentication.AppleAuthenticationScope.EMAIL,
+      ],
       nonce,
     });
     if (!credential.identityToken) throw new Error('Apple returned no identity token');

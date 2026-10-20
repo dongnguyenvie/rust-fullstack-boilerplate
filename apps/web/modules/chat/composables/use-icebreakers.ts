@@ -6,7 +6,9 @@ export function useIcebreakers(conversationId: () => string) {
   const { locale } = useI18n();
   const { data } = useQuery({
     query: IcebreakersDocument,
-    variables: computed(() => ({ input: { conversationId: conversationId(), locale: locale.value === 'vi' ? 'vi' : 'en' } })),
+    variables: computed(() => ({
+      input: { conversationId: conversationId(), locale: locale.value === 'vi' ? 'vi' : 'en' },
+    })),
   });
   return { items: computed(() => data.value?.icebreakers.icebreakers ?? []) };
 }

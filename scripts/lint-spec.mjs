@@ -16,15 +16,43 @@ import { join, relative } from 'node:path';
 const ROOT = join(import.meta.dirname, '..');
 const SPEC_DIR = join(ROOT, 'apps/specs/specs/heart-flint');
 const VERBOSE = process.argv.includes('--verbose');
-const FALLBACK = ['ACC', 'PRO', 'DIS', 'MAT', 'CHA', 'NTF', 'MKT', 'SAF', 'MOD', 'SUB', 'APP', 'ADM', 'WEB', 'ENG', 'WSH'];
+const FALLBACK = [
+  'ACC',
+  'PRO',
+  'DIS',
+  'MAT',
+  'CHA',
+  'NTF',
+  'MKT',
+  'SAF',
+  'MOD',
+  'SUB',
+  'APP',
+  'ADM',
+  'WEB',
+  'ENG',
+  'WSH',
+];
 // Not rule IDs even if a prefix ever collides with them.
-const ALLOW = new Set(['SHA-1', 'SHA-256', 'SHA-512', 'AES-256', 'UTF-8', 'UTF-16', 'ISO-8601', 'FNV-1', 'RFC-3339']);
+const ALLOW = new Set([
+  'SHA-1',
+  'SHA-256',
+  'SHA-512',
+  'AES-256',
+  'UTF-8',
+  'UTF-16',
+  'ISO-8601',
+  'FNV-1',
+  'RFC-3339',
+]);
 const CODE_EXT = /\.(ts|tsx|vue|prisma|graphql|js|mjs)$/;
 const SKIP_DIR = /^(node_modules|dist|\.nuxt|\.output|\.expo|\.turbo|\.git)$|generated/;
 const SKIP_FILE = /\.generated\.|\/graphql\/(graphql|gql)\.ts$/; // codegen output
 
 const rel = (f) => relative(ROOT, f).replaceAll('\\', '/');
-const specFiles = readdirSync(SPEC_DIR).filter((f) => f.endsWith('.md')).map((f) => join(SPEC_DIR, f));
+const specFiles = readdirSync(SPEC_DIR)
+  .filter((f) => f.endsWith('.md'))
+  .map((f) => join(SPEC_DIR, f));
 
 // Prefixes from the spec map table in _index.md ("Rule prefix" column), plus the fallback list.
 const prefixes = new Set();
@@ -45,13 +73,15 @@ const DEF = new RegExp(`^\\s*(?:[-*]\\s+\\*\\*(${ID})\\*\\*|\\|\\s*(?:\\*\\*)?($
 const defs = new Map(); // id -> [loc]
 let withdrawn = 0;
 for (const f of specFiles)
-  readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
-    const m = DEF.exec(line);
-    if (!m) return;
-    const id = m[1] ?? m[2];
-    defs.set(id, [...(defs.get(id) ?? []), `${rel(f)}:${i + 1}`]);
-    if (/withdrawn/i.test(line)) withdrawn++;
-  });
+  readFileSync(f, 'utf8')
+    .split('\n')
+    .forEach((line, i) => {
+      const m = DEF.exec(line);
+      if (!m) return;
+      const id = m[1] ?? m[2];
+      defs.set(id, [...(defs.get(id) ?? []), `${rel(f)}:${i + 1}`]);
+      if (/withdrawn/i.test(line)) withdrawn++;
+    });
 
 // 2. Citations: expand ranges (CHA-30..32, CHA-30..CHA-32) to every ID in between.
 // Range ends must exist; IDs inside a range only count as cited (gaps are not errors).
@@ -78,20 +108,26 @@ function walk(dir) {
     const p = join(dir, e.name);
     if (e.isDirectory()) walk(p);
     else if (CODE_EXT.test(e.name) && !SKIP_FILE.test(rel(p)))
-      readFileSync(p, 'utf8').split('\n').forEach((l, i) => scan(p, l, i, 'code'));
+      readFileSync(p, 'utf8')
+        .split('\n')
+        .forEach((l, i) => scan(p, l, i, 'code'));
   }
 }
 walk(join(ROOT, 'apps'));
 walk(join(ROOT, 'packages'));
 for (const f of specFiles)
-  readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
-    const m = DEF.exec(line); // drop the defining ID itself, keep the rest of the line
-    scan(f, m ? line.replace(m[1] ?? m[2], '') : line, i, 'spec');
-  });
+  readFileSync(f, 'utf8')
+    .split('\n')
+    .forEach((line, i) => {
+      const m = DEF.exec(line); // drop the defining ID itself, keep the rest of the line
+      scan(f, m ? line.replace(m[1] ?? m[2], '') : line, i, 'spec');
+    });
 
 // Report.
 const dups = [...defs].filter(([, locs]) => locs.length > 1);
-console.log(`spec lint: ${defs.size} rules defined (${withdrawn} withdrawn), prefixes ${[...prefixes].join(' ')}\n`);
+console.log(
+  `spec lint: ${defs.size} rules defined (${withdrawn} withdrawn), prefixes ${[...prefixes].join(' ')}\n`,
+);
 console.log(`1. Duplicate definitions: ${dups.length}`);
 for (const [id, locs] of dups) console.log(`   ${id}  ${locs.join('  ')}`);
 console.log(`\n2. Citations of undefined IDs: ${undefinedCites.length}`);

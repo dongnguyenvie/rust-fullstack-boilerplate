@@ -10,7 +10,6 @@ export enum UserFlagResolution {
   BAN = 'BAN',
 }
 
-
 /** Open reports: the ones that count toward auto-hide and that SAF-11 merges into. */
 export const OPEN_REPORT_STATUSES: string[] = [ReportStatus.OPEN, ReportStatus.IN_REVIEW];
 
@@ -68,7 +67,6 @@ export const SAFETY_RULES = {
   sentAnywayRetentionDays: 90,
 } as const;
 
-
 export const CONTACT_BLOCK_RULES = {
   /** SAF-49: bump when the pepper is rotated (SAF-56). */
   pepperVersion: '1',
@@ -77,4 +75,3 @@ export const CONTACT_BLOCK_RULES = {
   /** SAF-54: members re-indexed per batch. */
   indexBatch: 500,
 } as const;
-

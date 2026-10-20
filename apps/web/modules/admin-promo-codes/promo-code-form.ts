@@ -14,5 +14,12 @@ export interface PromoCodeForm {
 }
 
 export function emptyPromoCodeForm(): PromoCodeForm {
-  return { code: '', plan: SubscriptionTier.PLUS, durationDays: 30, maxRedemptions: '', expiresOn: '', note: '' };
+  return {
+    code: '',
+    plan: SubscriptionTier.PLUS,
+    durationDays: 30,
+    maxRedemptions: '',
+    expiresOn: '',
+    note: '',
+  };
 }

@@ -17,7 +17,10 @@ export class LikesBlurService {
   constructor(private readonly s3: S3Service) {}
 
   /** Signed URL of the blurred copy, made on first use. Null when the photo cannot be read or storage is down. */
-  async previewUrl(userId: string, photo: { id: string; storageKey: string; bucket: string }): Promise<string | null> {
+  async previewUrl(
+    userId: string,
+    photo: { id: string; storageKey: string; bucket: string },
+  ): Promise<string | null> {
     const key = storageKeys.blur(userId, photo.id);
     try {
       if (!(await this.s3.getObjectMetadata(key))) await this.make(photo, key);

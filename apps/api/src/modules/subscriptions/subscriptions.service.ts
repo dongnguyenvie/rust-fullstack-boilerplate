@@ -1,7 +1,17 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { NotificationTypeV2, Subtype } from '@apple/app-store-server-library';
-import { EntitlementSource, EntitlementStatus, consumableProductById, StoreTransactionStatus, SUBSCRIPTION_PRODUCTS, subscriptionProductById, SubscriptionStore, SubscriptionTier, SubscriptionErrorCode } from '@repo/core';
+import {
+  EntitlementSource,
+  EntitlementStatus,
+  consumableProductById,
+  StoreTransactionStatus,
+  SUBSCRIPTION_PRODUCTS,
+  subscriptionProductById,
+  SubscriptionStore,
+  SubscriptionTier,
+  SubscriptionErrorCode,
+} from '@repo/core';
 import { Prisma, type StoreTransaction } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
@@ -70,7 +80,11 @@ export class SubscriptionsService {
 
   /** The paywall catalog. Prices come from the store, not from here (SUB-5). */
   products(): SubscriptionProduct[] {
-    return SUBSCRIPTION_PRODUCTS.map((p) => ({ productId: p.id, plan: p.tier, periodMonths: p.periodMonths }));
+    return SUBSCRIPTION_PRODUCTS.map((p) => ({
+      productId: p.id,
+      plan: p.tier,
+      periodMonths: p.periodMonths,
+    }));
   }
 
   /** Plan, status and renewal of the highest current entitlement; the free plan has no store details. */
@@ -145,7 +159,8 @@ export class SubscriptionsService {
         await this.verifyAppStorePurchase(userId, signed);
         restored += 1;
       } catch (error) {
-        if (!(error instanceof SubscriptionError) || error.code === SubscriptionErrorCode.STORE_UNAVAILABLE) throw error;
+        if (!(error instanceof SubscriptionError) || error.code === SubscriptionErrorCode.STORE_UNAVAILABLE)
+          throw error;
         firstFailure ??= error;
       }
     }
@@ -184,7 +199,10 @@ export class SubscriptionsService {
     if (!record) return;
 
     if (HANDLED_NOTIFICATIONS.has(type)) await this.applyNotification(type, notification);
-    await this.prisma.storeNotification.update({ where: { id: record.id }, data: { processedAt: new Date() } });
+    await this.prisma.storeNotification.update({
+      where: { id: record.id },
+      data: { processedAt: new Date() },
+    });
   }
 
   /** SUB-15: ends entitlements past their end. A late renewal is looked up first so a missed notification self-heals (SUB-14). */
@@ -193,7 +211,10 @@ export class SubscriptionsService {
     if (!(await this.redis.acquireLock(EXPIRY_SWEEP_LOCK.key, EXPIRY_SWEEP_LOCK.ttlS, token))) return 0;
     try {
       const due = await this.prisma.entitlement.findMany({
-        where: { status: { in: [EntitlementStatus.ACTIVE, EntitlementStatus.GRACE] }, expiresAt: { lte: new Date() } },
+        where: {
+          status: { in: [EntitlementStatus.ACTIVE, EntitlementStatus.GRACE] },
+          expiresAt: { lte: new Date() },
+        },
         take: 500,
       });
       for (const entitlement of due) {
@@ -255,7 +276,9 @@ export class SubscriptionsService {
     });
     const userId = existing?.userId ?? (await this.userFromAccountToken(decoded.appAccountToken));
     if (!userId) {
-      this.logger.warn(`notification ${notification.notificationUUID}: no member for ${originalTransactionId}`);
+      this.logger.warn(
+        `notification ${notification.notificationUUID}: no member for ${originalTransactionId}`,
+      );
       return;
     }
 
@@ -263,7 +286,10 @@ export class SubscriptionsService {
     if (type === NotificationTypeV2.REFUND || type === NotificationTypeV2.REVOKE) {
       // SUB-17: removed immediately, as of the notification.
       state = { ...state, status: StoreTransactionStatus.REVOKED, revokedAt: state.revokedAt ?? new Date() };
-    } else if (type === NotificationTypeV2.DID_FAIL_TO_RENEW && notification.subtype !== Subtype.GRACE_PERIOD) {
+    } else if (
+      type === NotificationTypeV2.DID_FAIL_TO_RENEW &&
+      notification.subtype !== Subtype.GRACE_PERIOD
+    ) {
       // No grace period: access ends now unless the store lookup already says so.
       if (state.status === StoreTransactionStatus.ACTIVE && state.expiresAt.getTime() <= Date.now()) {
         state = { ...state, status: StoreTransactionStatus.ON_HOLD };
@@ -274,7 +300,10 @@ export class SubscriptionsService {
 
   private async userFromAccountToken(token: string | undefined): Promise<string | null> {
     if (!token || !UUID.test(token)) return null;
-    const user = await this.prisma.user.findUnique({ where: { id: token.toLowerCase() }, select: { id: true } });
+    const user = await this.prisma.user.findUnique({
+      where: { id: token.toLowerCase() },
+      select: { id: true },
+    });
     return user?.id ?? null;
   }
 
@@ -297,7 +326,9 @@ export class SubscriptionsService {
       await this.apply(userId, transaction.store as SubscriptionStore, state);
       return;
     } catch (error) {
-      this.logger.warn(`reconcile failed for ${transaction.originalTransactionId}: ${(error as Error)?.message}`);
+      this.logger.warn(
+        `reconcile failed for ${transaction.originalTransactionId}: ${(error as Error)?.message}`,
+      );
     }
     const before = await this.entitlements.planFromDatabase(userId);
     const now = new Date();
@@ -307,7 +338,11 @@ export class SubscriptionsService {
         data: { status: StoreTransactionStatus.EXPIRED },
       }),
       this.prisma.entitlement.updateMany({
-        where: { transactionId: transaction.id, status: { in: [EntitlementStatus.ACTIVE, EntitlementStatus.GRACE] }, expiresAt: { lte: now } },
+        where: {
+          transactionId: transaction.id,
+          status: { in: [EntitlementStatus.ACTIVE, EntitlementStatus.GRACE] },
+          expiresAt: { lte: now },
+        },
         data: { status: EntitlementStatus.EXPIRED },
       }),
     ]);
@@ -330,7 +365,12 @@ export class SubscriptionsService {
     await this.afterChange(userId, before, state.productId, store);
   }
 
-  private write(userId: string, store: SubscriptionStore, state: StoreSubscriptionState, plan: SubscriptionTier) {
+  private write(
+    userId: string,
+    store: SubscriptionStore,
+    state: StoreSubscriptionState,
+    plan: SubscriptionTier,
+  ) {
     const entitlementStatus = ENTITLEMENT_OF[state.status];
     const entitlementEnd =
       state.status === StoreTransactionStatus.GRACE
@@ -381,13 +421,28 @@ export class SubscriptionsService {
     });
   }
 
-  async afterChange(userId: string, before: SubscriptionTier, productId: string | null, store: string | null): Promise<void> {
+  async afterChange(
+    userId: string,
+    before: SubscriptionTier,
+    productId: string | null,
+    store: string | null,
+  ): Promise<void> {
     await this.entitlements.invalidate(userId);
     const after = await this.entitlements.planFromDatabase(userId);
     if (before === SubscriptionTier.FREE && after !== SubscriptionTier.FREE) {
-      this.events.emit(SUBSCRIPTION_EVENTS.started, { userId, plan: after, productId, store } satisfies SubscriptionEvent);
+      this.events.emit(SUBSCRIPTION_EVENTS.started, {
+        userId,
+        plan: after,
+        productId,
+        store,
+      } satisfies SubscriptionEvent);
     } else if (before !== SubscriptionTier.FREE && after === SubscriptionTier.FREE) {
-      this.events.emit(SUBSCRIPTION_EVENTS.ended, { userId, plan: before, productId, store } satisfies SubscriptionEvent);
+      this.events.emit(SUBSCRIPTION_EVENTS.ended, {
+        userId,
+        plan: before,
+        productId,
+        store,
+      } satisfies SubscriptionEvent);
     }
   }
 }

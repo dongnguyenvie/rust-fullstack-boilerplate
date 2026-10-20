@@ -4,18 +4,34 @@ const importPKCS8 = jest.fn().mockResolvedValue('key');
 const sign = jest.fn().mockResolvedValue('client-secret');
 jest.mock('jose', () => {
   const chain: Record<string, unknown> = {};
-  for (const m of ['setProtectedHeader', 'setIssuer', 'setIssuedAt', 'setExpirationTime', 'setAudience', 'setSubject']) chain[m] = jest.fn(() => chain);
+  for (const m of [
+    'setProtectedHeader',
+    'setIssuer',
+    'setIssuedAt',
+    'setExpirationTime',
+    'setAudience',
+    'setSubject',
+  ])
+    chain[m] = jest.fn(() => chain);
   chain.sign = (...a: unknown[]) => sign(...a);
   return { importPKCS8: (...a: unknown[]) => importPKCS8(...a), SignJWT: jest.fn(() => chain) };
 });
 const encryptString = jest.fn((v: string) => `enc(${v})`);
 const decryptString = jest.fn((v: string) => v.replace(/^enc\(|\)$/g, ''));
-jest.mock('@core/crypto/aes-gcm.util', () => ({ encryptString: (v: string) => encryptString(v), decryptString: (v: string) => decryptString(v) }));
+jest.mock('@core/crypto/aes-gcm.util', () => ({
+  encryptString: (v: string) => encryptString(v),
+  decryptString: (v: string) => decryptString(v),
+}));
 
 import { AppleGrantService } from './apple-grant.service';
 
-const configured = { 'memberAuth.apple.teamId': 'T', 'memberAuth.apple.keyId': 'K', 'memberAuth.apple.privateKey': 'P' };
-const make = (values: Record<string, unknown> = configured) => new AppleGrantService(createConfigFake(values));
+const configured = {
+  'memberAuth.apple.teamId': 'T',
+  'memberAuth.apple.keyId': 'K',
+  'memberAuth.apple.privateKey': 'P',
+};
+const make = (values: Record<string, unknown> = configured) =>
+  new AppleGrantService(createConfigFake(values));
 
 describe('AppleGrantService', () => {
   const fetchMock = jest.fn();

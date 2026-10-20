@@ -25,7 +25,10 @@ const INLINE = [
   { re: /\bgql\s*`/, what: 'inline gql`` document' },
   { re: /\bgraphql\s*\(\s*[`'"]/, what: 'inline graphql(...) document' },
   { re: /from\s+['"][^'"]+\.(graphql|gql)['"]/, what: 'import of a .graphql file' },
-  { re: /from\s+['"][^'"]*graphql\/__generated__[^'"]*['"]/, what: 'import of graphql/__generated__ (use @/graphql)' },
+  {
+    re: /from\s+['"][^'"]*graphql\/__generated__[^'"]*['"]/,
+    what: 'import of graphql/__generated__ (use @/graphql)',
+  },
   { re: /from\s+['"]@\/graphql\/graphql['"]/, what: 'import of @/graphql/graphql (use @/graphql)' },
 ];
 const GRAPHQL_IMPORT = /import(?:\s+type)?\s*\{([^}]*)\}\s*from\s*'@\/graphql';/g;
@@ -44,7 +47,8 @@ for (const file of walk(MOBILE)) {
   const rel = relative(MOBILE, file).split(sep).join('/');
   const inGraphql = rel.startsWith('src/graphql/');
   if (/\.(graphql|gql)$/.test(rel)) {
-    if (!inGraphql || rel.startsWith('src/graphql/__generated__/')) findings.push(`${rel}: GraphQL document outside src/graphql/<group>/`);
+    if (!inGraphql || rel.startsWith('src/graphql/__generated__/'))
+      findings.push(`${rel}: GraphQL document outside src/graphql/<group>/`);
     continue;
   }
   if (!CODE.test(rel) || inGraphql || rel === 'codegen.ts' || rel.startsWith('scripts/')) continue;
@@ -54,15 +58,24 @@ for (const file of walk(MOBILE)) {
   });
   for (const m of src.matchAll(GRAPHQL_IMPORT)) {
     const line = src.slice(0, m.index).split('\n').length;
-    for (const item of m[1].split(',').map((s) => s.trim().replace(/^type\s+/, '')).filter(Boolean)) {
-      if (/\sas\s/.test(item)) findings.push(`${rel}:${line}: aliased import "${item}" from @/graphql (documents end in Document, so no alias is needed)`);
-      if (CORE_ENUMS.has(item.split(/\s/)[0])) findings.push(`${rel}:${line}: enum ${item} from @/graphql (import it from @repo/core, ENG-104)`);
+    for (const item of m[1]
+      .split(',')
+      .map((s) => s.trim().replace(/^type\s+/, ''))
+      .filter(Boolean)) {
+      if (/\sas\s/.test(item))
+        findings.push(
+          `${rel}:${line}: aliased import "${item}" from @/graphql (documents end in Document, so no alias is needed)`,
+        );
+      if (CORE_ENUMS.has(item.split(/\s/)[0]))
+        findings.push(`${rel}:${line}: enum ${item} from @/graphql (import it from @repo/core, ENG-104)`);
     }
   }
 }
 
 if (findings.length) {
-  console.error(`check-mobile-graphql: ${findings.length} finding(s) (ENG-230)\n${findings.map((f) => `  apps/mobile/${f}`).join('\n')}`);
+  console.error(
+    `check-mobile-graphql: ${findings.length} finding(s) (ENG-230)\n${findings.map((f) => `  apps/mobile/${f}`).join('\n')}`,
+  );
   process.exit(1);
 }
 console.log('check-mobile-graphql: ok');

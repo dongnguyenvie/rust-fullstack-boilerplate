@@ -50,8 +50,10 @@ export class ChatLimitsService {
       [`chats:rl:conv:${userId}:${conversationId}`, CHAT_LIMITS.perConversationPerMinute, MINUTE_S],
       [`chats:rl:day:${userId}`, CHAT_LIMITS.perDay, DAY_S],
     ];
-    if (kind === MessageKind.PHOTO) windows.push([`chats:rl:photo:${userId}`, CHAT_LIMITS.photosPerHour, HOUR_S]);
-    if (kind === MessageKind.VOICE) windows.push([`chats:rl:voice:${userId}`, CHAT_LIMITS.voicePerHour, HOUR_S]);
+    if (kind === MessageKind.PHOTO)
+      windows.push([`chats:rl:photo:${userId}`, CHAT_LIMITS.photosPerHour, HOUR_S]);
+    if (kind === MessageKind.VOICE)
+      windows.push([`chats:rl:voice:${userId}`, CHAT_LIMITS.voicePerHour, HOUR_S]);
     for (const [key, limit, windowS] of windows) {
       if (!(await this.limiter.consume(key, limit, windowS))) await this.refuse(key, windowS);
     }
@@ -60,7 +62,8 @@ export class ChatLimitsService {
   /** CHA-72: GIF searches per member per minute. */
   async consumeGifSearch(userId: string): Promise<void> {
     const key = `chats:rl:gif:${userId}`;
-    if (!(await this.limiter.consume(key, CHAT_LIMITS.gifSearchesPerMinute, MINUTE_S))) await this.refuse(key, MINUTE_S);
+    if (!(await this.limiter.consume(key, CHAT_LIMITS.gifSearchesPerMinute, MINUTE_S)))
+      await this.refuse(key, MINUTE_S);
   }
 
   /** CHA-109: call starts per member per hour and per conversation per hour. */
@@ -83,7 +86,15 @@ export class ChatLimitsService {
       count = Number(
         await this.redis
           .getClient()
-          .eval(SPAM_WINDOW, 1, key, Date.now(), CHAT_LIMITS.spamWindowS * 1000, conversationId, CHAT_LIMITS.spamConversations),
+          .eval(
+            SPAM_WINDOW,
+            1,
+            key,
+            Date.now(),
+            CHAT_LIMITS.spamWindowS * 1000,
+            conversationId,
+            CHAT_LIMITS.spamConversations,
+          ),
       );
     } catch (error) {
       this.logger.warn(`Spam check unavailable (${String(error)}), failing open`);

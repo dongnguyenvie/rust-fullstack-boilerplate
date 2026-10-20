@@ -26,4 +26,3 @@ export async function setLocale(locale: Locale) {
   await i18n.changeLanguage(locale);
   await AsyncStorage.setItem(STORAGE_KEY, locale);
 }
-

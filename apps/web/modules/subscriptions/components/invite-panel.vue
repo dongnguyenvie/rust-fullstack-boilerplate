@@ -12,9 +12,14 @@ const applying = ref(false);
 const applied = ref(false);
 const route = useRoute();
 
-watch(invite, (value) => {
-  if (value?.canApplyCode && !code.value && typeof route.query.code === 'string') code.value = route.query.code.toUpperCase();
-}, { once: true });
+watch(
+  invite,
+  (value) => {
+    if (value?.canApplyCode && !code.value && typeof route.query.code === 'string')
+      code.value = route.query.code.toUpperCase();
+  },
+  { once: true },
+);
 
 async function onApply() {
   if (!code.value.trim() || applying.value) return;
@@ -33,16 +38,32 @@ const errorText = computed(() => errorMessage(failure.value));
       <Card>
         <CardHeader>
           <CardTitle>{{ $t('subscriptions.invite.yourLink') }}</CardTitle>
-          <CardDescription>{{ $t('subscriptions.invite.hint', { days: invite.rewardDays }) }}</CardDescription>
+          <CardDescription>{{
+            $t('subscriptions.invite.hint', { days: invite.rewardDays })
+          }}</CardDescription>
         </CardHeader>
         <CardContent class="flex flex-col gap-4">
           <div class="flex items-center gap-2">
-            <Input :model-value="invite.link" readonly class="font-mono text-sm" @focus="($event.target as HTMLInputElement).select()" />
-            <Button variant="primary" @click="copy(invite.link)">{{ copied ? $t('subscriptions.invite.copied') : $t('subscriptions.invite.copy') }}</Button>
+            <Input
+              :model-value="invite.link"
+              readonly
+              class="font-mono text-sm"
+              @focus="($event.target as HTMLInputElement).select()"
+            />
+            <Button variant="primary" @click="copy(invite.link)">{{
+              copied ? $t('subscriptions.invite.copied') : $t('subscriptions.invite.copy')
+            }}</Button>
           </div>
-          <p class="text-sm text-muted-foreground">{{ $t('subscriptions.invite.yourCode') }}: <span class="font-mono font-semibold">{{ invite.code }}</span></p>
-          <p class="text-sm font-medium">{{ $t('subscriptions.invite.progress', { done: invite.rewardedCount, max: invite.maxRewards }) }}</p>
-          <p v-if="invite.pendingCount" class="text-sm text-muted-foreground">{{ $t('subscriptions.invite.pending', { count: invite.pendingCount }) }}</p>
+          <p class="text-sm text-muted-foreground">
+            {{ $t('subscriptions.invite.yourCode') }}:
+            <span class="font-mono font-semibold">{{ invite.code }}</span>
+          </p>
+          <p class="text-sm font-medium">
+            {{ $t('subscriptions.invite.progress', { done: invite.rewardedCount, max: invite.maxRewards }) }}
+          </p>
+          <p v-if="invite.pendingCount" class="text-sm text-muted-foreground">
+            {{ $t('subscriptions.invite.pending', { count: invite.pendingCount }) }}
+          </p>
         </CardContent>
       </Card>
       <Card v-if="invite.canApplyCode || applied || invite.invited">
@@ -51,10 +72,20 @@ const errorText = computed(() => errorMessage(failure.value));
         </CardHeader>
         <CardContent class="flex flex-col gap-3">
           <p v-if="applied" class="text-sm">{{ $t('subscriptions.invite.applied') }}</p>
-          <p v-else-if="invite.invited" class="text-sm text-muted-foreground">{{ $t('subscriptions.invite.invitedNote') }}</p>
+          <p v-else-if="invite.invited" class="text-sm text-muted-foreground">
+            {{ $t('subscriptions.invite.invitedNote') }}
+          </p>
           <form v-else class="flex items-center gap-2" @submit.prevent="onApply">
-            <Input v-model="code" :placeholder="$t('subscriptions.invite.enterCode')" maxlength="16" autocapitalize="characters" class="font-mono placeholder:font-sans" />
-            <Button type="submit" variant="plum" :disabled="applying || !code.trim()">{{ $t('subscriptions.invite.apply') }}</Button>
+            <Input
+              v-model="code"
+              :placeholder="$t('subscriptions.invite.enterCode')"
+              maxlength="16"
+              autocapitalize="characters"
+              class="font-mono placeholder:font-sans"
+            />
+            <Button type="submit" variant="plum" :disabled="applying || !code.trim()">{{
+              $t('subscriptions.invite.apply')
+            }}</Button>
           </form>
           <SharedFormError :message="errorText" />
         </CardContent>

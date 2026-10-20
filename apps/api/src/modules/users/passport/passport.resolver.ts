@@ -17,7 +17,10 @@ export class PassportResolver {
   /** DIS-110: catalog cities matching free text, accents ignored. */
   @MemberGuard()
   @Query(() => SearchPlacesOutput)
-  async searchPlaces(@CurrentUser() user: MemberPrincipal, @Args('input') input: SearchPlacesInput): Promise<SearchPlacesOutput> {
+  async searchPlaces(
+    @CurrentUser() user: MemberPrincipal,
+    @Args('input') input: SearchPlacesInput,
+  ): Promise<SearchPlacesOutput> {
     return { places: await this.passport.searchPlaces(user.id, input.query, input.first) };
   }
 

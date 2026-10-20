@@ -6,8 +6,7 @@ import { loadScript } from './script-loader';
  * nonce to the API, which checks `nonce == sha256(rawNonce)` (ACC-13).
  */
 
-const APPLE_JS_SRC =
-  'https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/en_US/appleid.auth.js';
+const APPLE_JS_SRC = 'https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/en_US/appleid.auth.js';
 
 interface AppleSignInResponse {
   authorization: { id_token: string; code: string; state?: string };

@@ -22,7 +22,8 @@ export default function InterestedInStep() {
   const { saveInterestedIn, pending } = useOnboardingSave();
   const everyone = GENDERS.every((g) => selected.includes(g));
 
-  const toggle = (g: Gender) => setSelected((list) => (list.includes(g) ? list.filter((x) => x !== g) : [...list, g]));
+  const toggle = (g: Gender) =>
+    setSelected((list) => (list.includes(g) ? list.filter((x) => x !== g) : [...list, g]));
 
   async function submit() {
     if (selected.length === 0) return;
@@ -39,13 +40,29 @@ export default function InterestedInStep() {
       subtitle={t('onboarding.interestedIn.subtitle')}
       onBack={goBack}
       error={error}
-      action={{ label: t('common.continue'), onPress: submit, disabled: selected.length === 0, loading: pending }}
+      action={{
+        label: t('common.continue'),
+        onPress: submit,
+        disabled: selected.length === 0,
+        loading: pending,
+      }}
     >
       <View className="gap-3">
         {GENDERS.map((g) => (
-          <ChoiceRow key={g} multi label={t(`onboarding.interestedIn.${g}`)} selected={selected.includes(g)} onPress={() => toggle(g)} />
+          <ChoiceRow
+            key={g}
+            multi
+            label={t(`onboarding.interestedIn.${g}`)}
+            selected={selected.includes(g)}
+            onPress={() => toggle(g)}
+          />
         ))}
-        <ChoiceRow multi label={t('onboarding.interestedIn.everyone')} selected={everyone} onPress={() => setSelected(everyone ? [] : [...GENDERS])} />
+        <ChoiceRow
+          multi
+          label={t('onboarding.interestedIn.everyone')}
+          selected={everyone}
+          onPress={() => setSelected(everyone ? [] : [...GENDERS])}
+        />
       </View>
     </OnboardingLayout>
   );

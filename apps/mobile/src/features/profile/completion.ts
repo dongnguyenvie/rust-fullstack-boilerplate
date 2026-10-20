@@ -20,8 +20,19 @@ export function profileCompletion(profile: MyProfileFieldsFragment | null, photo
     school: Boolean(profile?.school),
     height: Boolean(profile?.heightCm),
   };
-  const weights: Record<CompletionItem, number> = { photos: 30, bio: 20, interests: 15, lookingFor: 10, work: 10, school: 8, height: 7 };
-  const percent = (Object.keys(done) as CompletionItem[]).reduce((sum, key) => sum + (done[key] ? weights[key] : 0), 0);
+  const weights: Record<CompletionItem, number> = {
+    photos: 30,
+    bio: 20,
+    interests: 15,
+    lookingFor: 10,
+    work: 10,
+    school: 8,
+    height: 7,
+  };
+  const percent = (Object.keys(done) as CompletionItem[]).reduce(
+    (sum, key) => sum + (done[key] ? weights[key] : 0),
+    0,
+  );
   const next = (Object.keys(weights) as CompletionItem[]).find((key) => !done[key]) ?? null;
   return { percent, next };
 }

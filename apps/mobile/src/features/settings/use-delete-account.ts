@@ -11,7 +11,9 @@ export function useDeleteAccount() {
   const deleteAccount = (reason: string): Promise<Result> =>
     track(async () => {
       const trimmed = reason.trim();
-      const { data, error } = await client.mutation(DeleteAccountDocument, { input: trimmed ? { reason: trimmed } : {} }).toPromise();
+      const { data, error } = await client
+        .mutation(DeleteAccountDocument, { input: trimmed ? { reason: trimmed } : {} })
+        .toPromise();
       if (!data) return fail(readApiError(error));
       resetAnalytics();
       await sessionStore.clear();

@@ -67,8 +67,10 @@ export class PublicRateLimitGuard implements CanActivate {
       this.reflector.get<string | undefined>(PUBLIC_RATE_LIMIT_OPERATION_KEY, context.getHandler()) ??
       `${context.getClass().name}.${context.getHandler().name}`;
     const window =
-      this.reflector.get<PublicRateLimitWindow | undefined>(PUBLIC_RATE_LIMIT_WINDOW_KEY, context.getHandler()) ??
-      PUBLIC_RATE_LIMIT;
+      this.reflector.get<PublicRateLimitWindow | undefined>(
+        PUBLIC_RATE_LIMIT_WINDOW_KEY,
+        context.getHandler(),
+      ) ?? PUBLIC_RATE_LIMIT;
     const key = `rl:${operation}:${hashToMd5(`ip:${resolveClientIp(context)}`)}`;
 
     const allowed = await this.rateLimiter.consume(key, window.max, window.windowSeconds);

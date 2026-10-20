@@ -55,7 +55,10 @@ export class PhotosResolver {
 
   @MemberGuard()
   @Mutation(() => DeletePhotoOutput)
-  async deletePhoto(@CurrentUser() user: MemberPrincipal, @Args('input') input: DeletePhotoInput): Promise<DeletePhotoOutput> {
+  async deletePhoto(
+    @CurrentUser() user: MemberPrincipal,
+    @Args('input') input: DeletePhotoInput,
+  ): Promise<DeletePhotoOutput> {
     return { ok: await this.photos.delete(user.id, input.id) };
   }
 

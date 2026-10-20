@@ -1,7 +1,24 @@
 import type { Resources } from './en';
 
 export const vi: Resources = {
-  common: { appName: 'Heart Flint', language: 'Ngôn ngữ', english: 'English', vietnamese: 'Tiếng Việt', back: 'Quay lại', cancel: 'Hủy', close: 'Đóng', retry: 'Thử lại', notNow: 'Để sau', openSettings: 'Mở Cài đặt', continue: 'Tiếp tục', done: 'Xong', save: 'Lưu', confirm: 'Xác nhận', signOut: 'Đăng xuất', sendCode: 'Gửi mã' },
+  common: {
+    appName: 'Heart Flint',
+    language: 'Ngôn ngữ',
+    english: 'English',
+    vietnamese: 'Tiếng Việt',
+    back: 'Quay lại',
+    cancel: 'Hủy',
+    close: 'Đóng',
+    retry: 'Thử lại',
+    notNow: 'Để sau',
+    openSettings: 'Mở Cài đặt',
+    continue: 'Tiếp tục',
+    done: 'Xong',
+    save: 'Lưu',
+    confirm: 'Xác nhận',
+    signOut: 'Đăng xuất',
+    sendCode: 'Gửi mã',
+  },
   tabs: { discover: 'Khám phá', matches: 'Ghép đôi', chat: 'Trò chuyện', profile: 'Hồ sơ' },
   errors: {
     NETWORK: 'Không thể kết nối máy chủ. Kiểm tra kết nối và thử lại.',
@@ -31,7 +48,8 @@ export const vi: Resources = {
       facebook: 'Tiếp tục với Facebook',
       email: 'Tiếp tục với email',
       phone: 'Tiếp tục với số điện thoại',
-      legal: 'Khi tiếp tục, bạn đồng ý với <terms>Điều khoản dịch vụ</terms> và <privacy>Chính sách quyền riêng tư</privacy> của chúng tôi.',
+      legal:
+        'Khi tiếp tục, bạn đồng ý với <terms>Điều khoản dịch vụ</terms> và <privacy>Chính sách quyền riêng tư</privacy> của chúng tôi.',
       support: 'Cần trợ giúp? Liên hệ hỗ trợ',
       or: 'HOẶC',
     },
@@ -158,7 +176,8 @@ export const vi: Resources = {
       needMore_other: 'Thêm {{count}} ảnh nữa',
     },
     location: {
-      marketingEmail: 'Gửi cho tôi mẹo, tin tức và ưu đãi từ Heart Flint qua email (tối đa một email mỗi tuần, hủy bất cứ lúc nào).',
+      marketingEmail:
+        'Gửi cho tôi mẹo, tin tức và ưu đãi từ Heart Flint qua email (tối đa một email mỗi tuần, hủy bất cứ lúc nào).',
       title: 'Bật vị trí',
       subtitle: 'Heart Flint cần vị trí của bạn để hiển thị những người ở gần.',
       privacy: 'Người khác chỉ thấy khoảng cách, không bao giờ thấy vị trí chính xác của bạn.',
@@ -218,7 +237,11 @@ export const vi: Resources = {
       remaining_one: 'Còn {{count}} lượt Tăng tốc tháng này',
       remaining_other: 'Còn {{count}} lượt Tăng tốc tháng này',
       start: 'Tăng tốc ngay',
-      running: { title: 'Bạn đang được tăng tốc', body: 'Hồ sơ của bạn đang ở gần đầu bộ thẻ của mọi người quanh bạn.', timeLeft: 'Thời gian còn lại' },
+      running: {
+        title: 'Bạn đang được tăng tốc',
+        body: 'Hồ sơ của bạn đang ở gần đầu bộ thẻ của mọi người quanh bạn.',
+        timeLeft: 'Thời gian còn lại',
+      },
       summary: {
         title: 'Lượt Tăng tốc đã kết thúc',
         views_one: '{{count}} người đã xem bạn',
@@ -227,7 +250,11 @@ export const vi: Resources = {
         likes_other: '{{count}} lượt thích trong lúc tăng tốc',
         ok: 'OK',
       },
-      none: { title: 'Hết lượt Tăng tốc', body: 'Plus và Gold có 1 lượt Tăng tốc mỗi tháng.', resets: 'Lượt Tăng tốc tiếp theo có vào {{date}}.' },
+      none: {
+        title: 'Hết lượt Tăng tốc',
+        body: 'Plus và Gold có 1 lượt Tăng tốc mỗi tháng.',
+        resets: 'Lượt Tăng tốc tiếp theo có vào {{date}}.',
+      },
       errors: {
         BOOST_ACTIVE: 'Một lượt Tăng tốc đang chạy.',
         NO_BOOSTS_LEFT: 'Bạn đã hết lượt Tăng tốc tháng này.',
@@ -261,9 +288,18 @@ export const vi: Resources = {
     limits: {
       resetsIn: 'Có thêm sau',
       upgrade: 'Nâng cấp Heart Flint Plus',
-      likes: { title: 'Bạn đã hết lượt thích', body: 'Thành viên miễn phí có 50 lượt thích mỗi 12 giờ. Nâng cấp để thích không giới hạn.' },
-      superLikes: { title: 'Bạn đã hết lượt siêu thích', body: 'Mỗi ngày bạn có một lượt siêu thích mới. Nâng cấp để có 5 lượt mỗi ngày.' },
-      rewind: { title: 'Hoàn tác lượt vuốt vừa rồi', body: 'Hoàn tác có trong gói Heart Flint Plus và Gold.' },
+      likes: {
+        title: 'Bạn đã hết lượt thích',
+        body: 'Thành viên miễn phí có 50 lượt thích mỗi 12 giờ. Nâng cấp để thích không giới hạn.',
+      },
+      superLikes: {
+        title: 'Bạn đã hết lượt siêu thích',
+        body: 'Mỗi ngày bạn có một lượt siêu thích mới. Nâng cấp để có 5 lượt mỗi ngày.',
+      },
+      rewind: {
+        title: 'Hoàn tác lượt vuốt vừa rồi',
+        body: 'Hoàn tác có trong gói Heart Flint Plus và Gold.',
+      },
     },
     exhausted: {
       title: 'Bạn đã xem hết mọi người quanh đây',
@@ -271,7 +307,11 @@ export const vi: Resources = {
       settings: 'Cài đặt khám phá',
       refresh: 'Làm mới',
     },
-    paused: { title: 'Hồ sơ của bạn đang tạm dừng', body: 'Khi tạm dừng, không ai mới thấy bạn và bộ thẻ sẽ trống. Hãy tiếp tục từ trang hồ sơ.', open: 'Đến hồ sơ' },
+    paused: {
+      title: 'Hồ sơ của bạn đang tạm dừng',
+      body: 'Khi tạm dừng, không ai mới thấy bạn và bộ thẻ sẽ trống. Hãy tiếp tục từ trang hồ sơ.',
+      open: 'Đến hồ sơ',
+    },
     location: {
       title: 'Chia sẻ vị trí của bạn',
       body: 'Khám phá hiển thị những người gần bạn. Người khác chỉ thấy bạn cách bao xa, không bao giờ thấy bạn ở đâu.',
@@ -379,7 +419,8 @@ export const vi: Resources = {
   },
   chat: {
     title: 'Trò chuyện',
-    empty: 'Các cuộc trò chuyện của bạn sẽ hiện ở đây. Hãy gửi tin nhắn cho một người đã ghép đôi để bắt đầu.',
+    empty:
+      'Các cuộc trò chuyện của bạn sẽ hiện ở đây. Hãy gửi tin nhắn cho một người đã ghép đôi để bắt đầu.',
     loadError: 'Không tải được các cuộc trò chuyện.',
     messagesError: 'Không tải được tin nhắn.',
     someone: 'Ai đó',
@@ -526,8 +567,10 @@ export const vi: Resources = {
     pause: {
       title: 'Tạm ẩn hồ sơ',
       badge: 'Đang tạm ẩn',
-      offBody: 'Nghỉ ngơi một chút: bạn sẽ bị ẩn khỏi Khám phá và không thấy người mới. Các ghép đôi và cuộc trò chuyện vẫn giữ nguyên.',
-      onBody: 'Hồ sơ của bạn đang ẩn khỏi Khám phá. Ghép đôi và trò chuyện vẫn hoạt động. Tắt để tiếp tục vuốt.',
+      offBody:
+        'Nghỉ ngơi một chút: bạn sẽ bị ẩn khỏi Khám phá và không thấy người mới. Các ghép đôi và cuộc trò chuyện vẫn giữ nguyên.',
+      onBody:
+        'Hồ sơ của bạn đang ẩn khỏi Khám phá. Ghép đôi và trò chuyện vẫn hoạt động. Tắt để tiếp tục vuốt.',
       errors: {
         PAUSE_NOT_ALLOWED: 'Hiện không thể tạm ẩn hồ sơ của bạn.',
       },
@@ -575,7 +618,8 @@ export const vi: Resources = {
         rejected: 'Video không được chấp nhận',
         uploading: 'Đang tải lên… {{percent}}%',
         errors: {
-          VIDEO_INVALID: 'Không dùng được video này. Hãy chọn video MP4, MOV hoặc WebM dài tối đa {{seconds}} giây.',
+          VIDEO_INVALID:
+            'Không dùng được video này. Hãy chọn video MP4, MOV hoặc WebM dài tối đa {{seconds}} giây.',
           VIDEO_TYPE: 'Hãy chọn video MP4, MOV hoặc WebM.',
           VIDEO_TOO_LONG: 'Video dài hơn {{seconds}} giây. Hãy cắt ngắn rồi thử lại.',
           VIDEO_TOO_LARGE: 'Video lớn hơn {{megabytes}} MB.',
@@ -607,7 +651,13 @@ export const vi: Resources = {
           SPOTIFY_UNAVAILABLE: 'Spotify hiện không khả dụng. Vui lòng thử lại sau.',
         },
       },
-      fields: { bio: 'Giới thiệu', jobTitle: 'Chức danh', company: 'Công ty', school: 'Trường học', height: 'Chiều cao (cm)' },
+      fields: {
+        bio: 'Giới thiệu',
+        jobTitle: 'Chức danh',
+        company: 'Công ty',
+        school: 'Trường học',
+        height: 'Chiều cao (cm)',
+      },
       placeholders: {
         bio: 'Vài dòng về bạn',
         jobTitle: 'Bạn làm nghề gì?',
@@ -779,7 +829,12 @@ export const vi: Resources = {
     lookingForTitle: 'Đang tìm kiếm',
     aboutTitle: 'Về {{name}}',
     interestsTitle: 'Sở thích',
-    lookingFor: { LONG_TERM: 'Mối quan hệ lâu dài', SHORT_TERM: 'Vui vẻ ngắn hạn', NEW_FRIENDS: 'Bạn bè mới', NOT_SURE: 'Chưa chắc chắn' },
+    lookingFor: {
+      LONG_TERM: 'Mối quan hệ lâu dài',
+      SHORT_TERM: 'Vui vẻ ngắn hạn',
+      NEW_FRIENDS: 'Bạn bè mới',
+      NOT_SURE: 'Chưa chắc chắn',
+    },
   },
   subscriptions: {
     subscribe: 'Đăng ký {{plan}}',
@@ -877,7 +932,8 @@ export const vi: Resources = {
     store: {
       title: 'Mua thêm',
       getMore: 'Mua thêm',
-      disclosure: 'Giao dịch mua một lần, tính vào tài khoản App Store hoặc Google Play của bạn. Gói không hết hạn và không hoàn lại sau khi đã dùng.',
+      disclosure:
+        'Giao dịch mua một lần, tính vào tài khoản App Store hoặc Google Play của bạn. Gói không hết hạn và không hoàn lại sau khi đã dùng.',
       superLikes: {
         tab: 'Super Like',
         body: 'Nổi bật hơn với Super Like. Lượt trong gói thành viên được dùng trước, sau đó đến gói đã mua.',
@@ -985,7 +1041,13 @@ export const vi: Resources = {
       unlinkTitle: 'Hủy liên kết {{provider}}?',
       unlinkBody: 'Bạn sẽ không thể đăng nhập bằng phương thức này nữa.',
       hint: 'Liên kết Google hoặc Apple để vẫn đăng nhập được nếu bạn mất quyền truy cập email.',
-      providers: { EMAIL: 'Email', PHONE: 'Điện thoại', GOOGLE: 'Google', APPLE: 'Apple', FACEBOOK: 'Facebook' },
+      providers: {
+        EMAIL: 'Email',
+        PHONE: 'Điện thoại',
+        GOOGLE: 'Google',
+        APPLE: 'Apple',
+        FACEBOOK: 'Facebook',
+      },
     },
     analytics: {
       title: 'Giúp cải thiện ứng dụng',
@@ -1014,8 +1076,10 @@ export const vi: Resources = {
       title: 'Xóa tài khoản',
       heading: 'Xóa tài khoản của bạn?',
       body: 'Hồ sơ của bạn sẽ biến mất khỏi Khám phá ngay lập tức, các ghép đôi và cuộc trò chuyện sẽ kết thúc.',
-      restore: 'Bạn có 30 ngày để đổi ý: đăng nhập lại để khôi phục tài khoản. Sau đó, hồ sơ, ảnh và dữ liệu của bạn sẽ bị xóa vĩnh viễn.',
-      subscription: 'Nếu bạn đăng ký gói qua App Store hoặc Google Play, hãy hủy gói trong cửa hàng. Xóa tài khoản không tự hủy gói.',
+      restore:
+        'Bạn có 30 ngày để đổi ý: đăng nhập lại để khôi phục tài khoản. Sau đó, hồ sơ, ảnh và dữ liệu của bạn sẽ bị xóa vĩnh viễn.',
+      subscription:
+        'Nếu bạn đăng ký gói qua App Store hoặc Google Play, hãy hủy gói trong cửa hàng. Xóa tài khoản không tự hủy gói.',
       reasonLabel: 'Vì sao bạn rời đi? (không bắt buộc)',
       reasonPlaceholder: 'Góp ý của bạn giúp chúng tôi cải thiện',
       submit: 'Xóa tài khoản của tôi',
@@ -1047,11 +1111,19 @@ export const vi: Resources = {
     },
   },
   legal: {
-    titles: { terms: 'Điều khoản dịch vụ', privacy: 'Chính sách quyền riêng tư', 'community-guidelines': 'Quy tắc cộng đồng' },
+    titles: {
+      terms: 'Điều khoản dịch vụ',
+      privacy: 'Chính sách quyền riêng tư',
+      'community-guidelines': 'Quy tắc cộng đồng',
+    },
     versionLine: 'Phiên bản {{version}} · Cập nhật {{date}}',
     error: 'Không thể tải tài liệu này.',
     unpublished: 'Tài liệu này chưa được công bố.',
-    changes: { version: 'Phiên bản {{version}}', versionDate: 'Phiên bản {{version}} · {{date}}', read: 'Đọc' },
+    changes: {
+      version: 'Phiên bản {{version}}',
+      versionDate: 'Phiên bản {{version}} · {{date}}',
+      read: 'Đọc',
+    },
   },
   support: {
     validation: {
@@ -1073,7 +1145,8 @@ export const vi: Resources = {
       FEEDBACK: 'Góp ý',
       OTHER: 'Khác',
     },
-    safetyHint: 'Để báo cáo một thành viên, hãy mở hồ sơ hoặc cuộc trò chuyện của họ và chọn Báo cáo: cách này gửi cho chúng tôi bằng chứng cần thiết.',
+    safetyHint:
+      'Để báo cáo một thành viên, hãy mở hồ sơ hoặc cuộc trò chuyện của họ và chọn Báo cáo: cách này gửi cho chúng tôi bằng chứng cần thiết.',
     message: 'Nội dung',
     messagePlaceholder: 'Mô tả vấn đề hoặc chia sẻ ý tưởng của bạn…',
     email: 'Email',
@@ -1156,8 +1229,10 @@ export const vi: Resources = {
     },
     contacts: {
       title: 'Chặn danh bạ',
-      intro: 'Chọn những người trong danh bạ không bao giờ thấy bạn trên Heart Flint và bạn cũng không thấy họ. Họ sẽ không được báo, và các cặp đôi hiện có không thay đổi.',
-      privacy: 'Danh bạ vẫn nằm trên điện thoại của bạn. Chúng tôi chỉ nhận mã đã được mã hóa từ số điện thoại và email, không bao giờ nhận tên hay số gốc.',
+      intro:
+        'Chọn những người trong danh bạ không bao giờ thấy bạn trên Heart Flint và bạn cũng không thấy họ. Họ sẽ không được báo, và các cặp đôi hiện có không thay đổi.',
+      privacy:
+        'Danh bạ vẫn nằm trên điện thoại của bạn. Chúng tôi chỉ nhận mã đã được mã hóa từ số điện thoại và email, không bao giờ nhận tên hay số gốc.',
       count_one: '{{count}} mã liên hệ bị chặn',
       count_other: '{{count}} mã liên hệ bị chặn',
       synced: 'Cập nhật lần cuối {{date}}',

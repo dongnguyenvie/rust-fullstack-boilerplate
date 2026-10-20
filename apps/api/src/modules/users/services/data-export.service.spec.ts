@@ -114,7 +114,10 @@ describe('DataExportService', () => {
       prisma.dataExport.findFirst.mockResolvedValue(row);
 
       await expect(service.latest(USER_ID)).resolves.toBe(row);
-      expect(prisma.dataExport.findFirst).toHaveBeenCalledWith({ where: { userId: USER_ID }, orderBy: { requestedAt: 'desc' } });
+      expect(prisma.dataExport.findFirst).toHaveBeenCalledWith({
+        where: { userId: USER_ID },
+        orderBy: { requestedAt: 'desc' },
+      });
     });
   });
 
@@ -129,7 +132,11 @@ describe('DataExportService', () => {
       expect(row.id).toBe('exp-9');
       expect(prisma.dataExport.create).toHaveBeenCalledWith({ data: { userId: USER_ID } });
       expect(queue.named(JOB_NAMES.users.buildDataExport)).toEqual([
-        { name: JOB_NAMES.users.buildDataExport, data: { exportId: 'exp-9' }, opts: { jobId: 'users:build-data-export:exp-9' } },
+        {
+          name: JOB_NAMES.users.buildDataExport,
+          data: { exportId: 'exp-9' },
+          opts: { jobId: 'users:build-data-export:exp-9' },
+        },
       ]);
     });
 
@@ -149,19 +156,25 @@ describe('DataExportService', () => {
     it('ACC-140: refuses a second request within 24 h with EXPORT_RATE_LIMITED and retryAt', async () => {
       const { now } = useFixedClock();
       const requestedAt = new Date(now().getTime() - 23 * HOUR);
-      prisma.dataExport.findFirst.mockResolvedValue(buildExport({ requestedAt, status: DataExportStatus.READY }));
+      prisma.dataExport.findFirst.mockResolvedValue(
+        buildExport({ requestedAt, status: DataExportStatus.READY }),
+      );
 
       const error = await service.request(USER_ID).catch((e: unknown) => e);
 
       expect(error).toMatchObject({ code: UserErrorCode.EXPORT_RATE_LIMITED });
-      expect((error as { getResponse(): { retryAt: Date } }).getResponse().retryAt).toEqual(new Date(requestedAt.getTime() + DAY));
+      expect((error as { getResponse(): { retryAt: Date } }).getResponse().retryAt).toEqual(
+        new Date(requestedAt.getTime() + DAY),
+      );
       expect(prisma.dataExport.create).not.toHaveBeenCalled();
       expect(queue.jobs).toHaveLength(0);
     });
 
     it('ACC-140: allows a new request once 24 h have passed', async () => {
       const { now } = useFixedClock();
-      prisma.dataExport.findFirst.mockResolvedValue(buildExport({ requestedAt: new Date(now().getTime() - DAY) }));
+      prisma.dataExport.findFirst.mockResolvedValue(
+        buildExport({ requestedAt: new Date(now().getTime() - DAY) }),
+      );
       prisma.dataExport.create.mockResolvedValue(buildExport({ id: 'exp-2' }));
 
       await expect(service.request(USER_ID)).resolves.toMatchObject({ id: 'exp-2' });
@@ -196,30 +209,44 @@ describe('DataExportService', () => {
 
     it('ACC-143: a foreign or unknown id is NOT_FOUND', async () => {
       prisma.dataExport.findFirst.mockResolvedValue(null);
-      await expect(service.downloadUrl(USER_ID, 'nope')).rejects.toMatchObject({ code: UserErrorCode.NOT_FOUND });
+      await expect(service.downloadUrl(USER_ID, 'nope')).rejects.toMatchObject({
+        code: UserErrorCode.NOT_FOUND,
+      });
     });
 
     it('ACC-143: an EXPIRED export is EXPORT_EXPIRED', async () => {
-      prisma.dataExport.findFirst.mockResolvedValue(ready({ status: DataExportStatus.EXPIRED, storageKey: null }));
-      await expect(service.downloadUrl(USER_ID, 'exp-1')).rejects.toMatchObject({ code: UserErrorCode.EXPORT_EXPIRED });
+      prisma.dataExport.findFirst.mockResolvedValue(
+        ready({ status: DataExportStatus.EXPIRED, storageKey: null }),
+      );
+      await expect(service.downloadUrl(USER_ID, 'exp-1')).rejects.toMatchObject({
+        code: UserErrorCode.EXPORT_EXPIRED,
+      });
     });
 
     it('ACC-143: a READY export past expires_at (sweep not yet run) is EXPORT_EXPIRED', async () => {
       prisma.dataExport.findFirst.mockResolvedValue(ready({ expiresAt: TEST_NOW }));
-      await expect(service.downloadUrl(USER_ID, 'exp-1')).rejects.toMatchObject({ code: UserErrorCode.EXPORT_EXPIRED });
+      await expect(service.downloadUrl(USER_ID, 'exp-1')).rejects.toMatchObject({
+        code: UserErrorCode.EXPORT_EXPIRED,
+      });
       expect(s3.createPresignedDownloadUrl).not.toHaveBeenCalled();
     });
 
     it('ACC-143: a PENDING or FAILED export is EXPORT_NOT_READY', async () => {
       prisma.dataExport.findFirst.mockResolvedValue(buildExport({ status: DataExportStatus.PENDING }));
-      await expect(service.downloadUrl(USER_ID, 'exp-1')).rejects.toMatchObject({ code: UserErrorCode.EXPORT_NOT_READY });
+      await expect(service.downloadUrl(USER_ID, 'exp-1')).rejects.toMatchObject({
+        code: UserErrorCode.EXPORT_NOT_READY,
+      });
       prisma.dataExport.findFirst.mockResolvedValue(buildExport({ status: DataExportStatus.FAILED }));
-      await expect(service.downloadUrl(USER_ID, 'exp-1')).rejects.toMatchObject({ code: UserErrorCode.EXPORT_NOT_READY });
+      await expect(service.downloadUrl(USER_ID, 'exp-1')).rejects.toMatchObject({
+        code: UserErrorCode.EXPORT_NOT_READY,
+      });
     });
 
     it('ACC-143: a READY row without a file is EXPORT_NOT_READY', async () => {
       prisma.dataExport.findFirst.mockResolvedValue(ready({ storageKey: null }));
-      await expect(service.downloadUrl(USER_ID, 'exp-1')).rejects.toMatchObject({ code: UserErrorCode.EXPORT_NOT_READY });
+      await expect(service.downloadUrl(USER_ID, 'exp-1')).rejects.toMatchObject({
+        code: UserErrorCode.EXPORT_NOT_READY,
+      });
     });
   });
 
@@ -227,7 +254,13 @@ describe('DataExportService', () => {
     const OTHER = 'user-2';
     const user = buildUser({ id: USER_ID, email: 'me@example.test', locale: Locale.VI, firstName: 'Me' });
     const match = buildMatch({ id: 'm1', userLowId: USER_ID, userHighId: OTHER });
-    const photo = buildPhoto({ userId: USER_ID, position: 0, contentType: 'image/png', storageKey: 'photos/me.png', bucket: 'b' });
+    const photo = buildPhoto({
+      userId: USER_ID,
+      position: 0,
+      contentType: 'image/png',
+      storageKey: 'photos/me.png',
+      bucket: 'b',
+    });
     const message = buildMessage({ id: 'msg-1', conversationId: 'c1', senderId: USER_ID, text: 'hi there' });
     let uploaded: Buffer | undefined;
 
@@ -243,18 +276,39 @@ describe('DataExportService', () => {
       prisma.discoveryPreference.findUnique.mockResolvedValue(null);
       prisma.photo.findMany.mockResolvedValue([photo]);
       prisma.match.findMany.mockResolvedValue([match]);
-      prisma.swipe.findMany.mockResolvedValue([{ targetId: OTHER, action: 'LIKE', createdAt: TEST_NOW }] as never);
+      prisma.swipe.findMany.mockResolvedValue([
+        { targetId: OTHER, action: 'LIKE', createdAt: TEST_NOW },
+      ] as never);
       prisma.block.findMany.mockResolvedValue([{ blockedId: OTHER, createdAt: TEST_NOW }] as never);
       prisma.report.findMany.mockResolvedValue([
-        { reportedId: OTHER, reasons: ['SPAM'], details: 'd', context: 'PROFILE', status: 'OPEN', createdAt: TEST_NOW },
+        {
+          reportedId: OTHER,
+          reasons: ['SPAM'],
+          details: 'd',
+          context: 'PROFILE',
+          status: 'OPEN',
+          createdAt: TEST_NOW,
+        },
       ] as never);
       prisma.consent.findMany.mockResolvedValue([
         { document: 'TERMS', version: '1', acceptedAt: TEST_NOW, platform: 'IOS', appVersion: '1.0.0' },
       ] as never);
       prisma.storeTransaction.findMany.mockResolvedValue([
-        { store: 'APP_STORE', productId: 'gold', environment: 'PRODUCTION', purchasedAt: TEST_NOW, expiresAt: null, autoRenew: true, status: 'ACTIVE', revokedAt: null, receipt: 'raw' },
+        {
+          store: 'APP_STORE',
+          productId: 'gold',
+          environment: 'PRODUCTION',
+          purchasedAt: TEST_NOW,
+          expiresAt: null,
+          autoRenew: true,
+          status: 'ACTIVE',
+          revokedAt: null,
+          receipt: 'raw',
+        },
       ] as never);
-      prisma.entitlement.findMany.mockResolvedValue([{ plan: 'GOLD', startsAt: TEST_NOW, expiresAt: null, status: 'ACTIVE' }] as never);
+      prisma.entitlement.findMany.mockResolvedValue([
+        { plan: 'GOLD', startsAt: TEST_NOW, expiresAt: null, status: 'ACTIVE' },
+      ] as never);
       prisma.message.findMany.mockResolvedValue([{ ...message, conversation: { matchId: 'm1' } }] as never);
       prisma.profilePrompt.findMany.mockResolvedValue([]);
       prisma.profileVideo.findFirst.mockResolvedValue(null);
@@ -303,17 +357,28 @@ describe('DataExportService', () => {
         ].sort(),
       );
       const json = (name: string) => JSON.parse(files.get(name)!.toString('utf8'));
-      expect(json('account.json')).toMatchObject({ id: USER_ID, email: 'me@example.test', signInMethods: [{ provider: 'EMAIL', email: user.email }] });
+      expect(json('account.json')).toMatchObject({
+        id: USER_ID,
+        email: 'me@example.test',
+        signInMethods: [{ provider: 'EMAIL', email: user.email }],
+      });
       expect(files.get('account.json')!.toString()).not.toContain('secret-token');
-      expect(json('matches.json')).toEqual([expect.objectContaining({ id: 'm1', withFirstName: 'Alex', endedByMe: false })]);
+      expect(json('matches.json')).toEqual([
+        expect.objectContaining({ id: 'm1', withFirstName: 'Alex', endedByMe: false }),
+      ]);
       expect(json('matches.json')[0]).not.toHaveProperty('userHighId');
-      expect(json('messages.json')).toEqual([expect.objectContaining({ id: 'msg-1', toFirstName: 'Alex', text: 'hi there' })]);
+      expect(json('messages.json')).toEqual([
+        expect.objectContaining({ id: 'msg-1', toFirstName: 'Alex', text: 'hi there' }),
+      ]);
       expect(json('blocks_reports_made.json')).toEqual({
         blocks: [expect.objectContaining({ firstName: 'Alex' })],
         reports: [expect.objectContaining({ aboutFirstName: 'Alex', reasons: ['SPAM'] })],
       });
       expect(json('consents.json')).toEqual([expect.objectContaining({ document: 'TERMS', version: '1' })]);
-      expect(json('subscriptions.json').transactions[0]).toMatchObject({ store: 'APP_STORE', productId: 'gold' });
+      expect(json('subscriptions.json').transactions[0]).toMatchObject({
+        store: 'APP_STORE',
+        productId: 'gold',
+      });
       expect(json('subscriptions.json').transactions[0]).not.toHaveProperty('receipt');
       expect(json('subscriptions.json').entitlements).toEqual([expect.objectContaining({ plan: 'GOLD' })]);
       expect(json('swipes.json')).toEqual([expect.objectContaining({ action: 'LIKE', onFirstName: 'Alex' })]);

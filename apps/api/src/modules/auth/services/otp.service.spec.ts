@@ -32,7 +32,12 @@ describe('OtpService', () => {
       sent.push({ email, code });
     });
     redis = createRedisServiceFake();
-    service = new OtpService(redis, new RateLimiterService(redis), createConfigFake({ 'secrets.otp': 'test-secret' }), emailSvc as never);
+    service = new OtpService(
+      redis,
+      new RateLimiterService(redis),
+      createConfigFake({ 'secrets.otp': 'test-secret' }),
+      emailSvc as never,
+    );
   });
 
   describe('request', () => {
@@ -83,7 +88,9 @@ describe('OtpService', () => {
       const firstCode = lastCode();
       await clearCooldown('a@b.co');
       const second = await service.request('a@b.co', 'en', '1.1.1.1');
-      expect((await codeOf(service.verify(first.challengeId, firstCode))).code).toBe(AuthErrorCode.OTP_EXPIRED);
+      expect((await codeOf(service.verify(first.challengeId, firstCode))).code).toBe(
+        AuthErrorCode.OTP_EXPIRED,
+      );
       await expect(service.verify(second.challengeId, lastCode())).resolves.toBe('a@b.co');
     });
   });
@@ -111,7 +118,8 @@ describe('OtpService', () => {
       const { challengeId } = await service.request('a@b.co', 'en', '1.1.1.1');
       const right = lastCode();
       const wrong = right === '000000' ? '000001' : '000000';
-      for (let i = 1; i < OTP.maxAttempts; i++) expect((await codeOf(service.verify(challengeId, wrong))).code).toBe(AuthErrorCode.OTP_INVALID);
+      for (let i = 1; i < OTP.maxAttempts; i++)
+        expect((await codeOf(service.verify(challengeId, wrong))).code).toBe(AuthErrorCode.OTP_INVALID);
       expect((await codeOf(service.verify(challengeId, wrong))).code).toBe(AuthErrorCode.OTP_LOCKED);
       expect((await codeOf(service.verify(challengeId, right))).code).toBe(AuthErrorCode.OTP_EXPIRED);
     });

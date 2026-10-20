@@ -25,7 +25,9 @@ jest.mock('@apple/app-store-server-library', () => {
   const actual = jest.requireActual('@apple/app-store-server-library');
   return {
     ...actual,
-    SignedDataVerifier: jest.fn((_certs: unknown, _online: unknown, environment: string) => mockVerifiers[environment]),
+    SignedDataVerifier: jest.fn(
+      (_certs: unknown, _online: unknown, environment: string) => mockVerifiers[environment],
+    ),
     AppStoreServerAPIClient: jest.fn(() => mockClient),
   };
 });
@@ -42,7 +44,11 @@ const FULL_CONFIG = {
 };
 
 function verifier(): VerifierMock {
-  return { verifyAndDecodeTransaction: jest.fn(), verifyAndDecodeNotification: jest.fn(), verifyAndDecodeRenewalInfo: jest.fn() };
+  return {
+    verifyAndDecodeTransaction: jest.fn(),
+    verifyAndDecodeNotification: jest.fn(),
+    verifyAndDecodeRenewalInfo: jest.fn(),
+  };
 }
 
 const wrongEnvironment = () => new VerificationException(VerificationStatus.INVALID_ENVIRONMENT);
@@ -89,7 +95,13 @@ describe('AppStoreService (SUB-7, SUB-12, SUB-13)', () => {
       const service = await serviceWith();
       production.verifyAndDecodeTransaction.mockResolvedValue(transaction());
       await expect(service.verifyTransaction('jws')).resolves.toEqual(transaction());
-      expect(SignedDataVerifier).toHaveBeenCalledWith([Buffer.from('cm9vdA==', 'base64')], true, Environment.PRODUCTION, 'app.heartflint', 123);
+      expect(SignedDataVerifier).toHaveBeenCalledWith(
+        [Buffer.from('cm9vdA==', 'base64')],
+        true,
+        Environment.PRODUCTION,
+        'app.heartflint',
+        123,
+      );
       expect(sandbox.verifyAndDecodeTransaction).not.toHaveBeenCalled();
     });
 
@@ -97,20 +109,26 @@ describe('AppStoreService (SUB-7, SUB-12, SUB-13)', () => {
       const service = await serviceWith();
       production.verifyAndDecodeTransaction.mockRejectedValue(wrongEnvironment());
       sandbox.verifyAndDecodeTransaction.mockResolvedValue(transaction({ environment: Environment.SANDBOX }));
-      await expect(service.verifyTransaction('jws')).resolves.toMatchObject({ environment: Environment.SANDBOX });
+      await expect(service.verifyTransaction('jws')).resolves.toMatchObject({
+        environment: Environment.SANDBOX,
+      });
     });
 
     it('SUB-7: a Sandbox server never accepts Production data', async () => {
       const service = await serviceWith({ environment: 'Sandbox' as never });
       sandbox.verifyAndDecodeTransaction.mockRejectedValue(wrongEnvironment());
-      await expect(service.verifyTransaction('jws')).rejects.toEqual(code(SubscriptionErrorCode.INVALID_PURCHASE));
+      await expect(service.verifyTransaction('jws')).rejects.toEqual(
+        code(SubscriptionErrorCode.INVALID_PURCHASE),
+      );
       expect(production.verifyAndDecodeTransaction).not.toHaveBeenCalled();
     });
 
     it('SUB-7: INVALID_PURCHASE for a bad signature, without trying another environment', async () => {
       const service = await serviceWith();
       production.verifyAndDecodeTransaction.mockRejectedValue(badSignature());
-      await expect(service.verifyTransaction('forged')).rejects.toEqual(code(SubscriptionErrorCode.INVALID_PURCHASE));
+      await expect(service.verifyTransaction('forged')).rejects.toEqual(
+        code(SubscriptionErrorCode.INVALID_PURCHASE),
+      );
       expect(sandbox.verifyAndDecodeTransaction).not.toHaveBeenCalled();
     });
 
@@ -126,7 +144,9 @@ describe('AppStoreService (SUB-7, SUB-12, SUB-13)', () => {
       ['no app Apple id in Production', { appAppleId: undefined }],
     ])('SUB-7: STORE_UNAVAILABLE when the verifier is not configured (%s)', async (_label, config) => {
       const service = await serviceWith(config as never);
-      await expect(service.verifyTransaction('jws')).rejects.toEqual(code(SubscriptionErrorCode.STORE_UNAVAILABLE));
+      await expect(service.verifyTransaction('jws')).rejects.toEqual(
+        code(SubscriptionErrorCode.STORE_UNAVAILABLE),
+      );
     });
 
     it('SUB-7: builds each verifier once', async () => {
@@ -142,7 +162,9 @@ describe('AppStoreService (SUB-7, SUB-12, SUB-13)', () => {
       production.verifyAndDecodeNotification.mockResolvedValueOnce({ notificationUUID: 'n-1' });
       await expect(service.verifyNotification('jws')).resolves.toEqual({ notificationUUID: 'n-1' });
       production.verifyAndDecodeNotification.mockRejectedValueOnce(badSignature());
-      await expect(service.verifyNotification('forged')).rejects.toEqual(code(SubscriptionErrorCode.INVALID_PURCHASE));
+      await expect(service.verifyNotification('forged')).rejects.toEqual(
+        code(SubscriptionErrorCode.INVALID_PURCHASE),
+      );
     });
   });
 
@@ -159,7 +181,12 @@ describe('AppStoreService (SUB-7, SUB-12, SUB-13)', () => {
           {
             lastTransactions: [
               { originalTransactionId: 'other', signedTransactionInfo: 'x', status: Status.ACTIVE },
-              { originalTransactionId: 'orig-1', signedTransactionInfo: 'latest', signedRenewalInfo: 'renewal', status: Status.ACTIVE },
+              {
+                originalTransactionId: 'orig-1',
+                signedTransactionInfo: 'latest',
+                signedRenewalInfo: 'renewal',
+                status: Status.ACTIVE,
+              },
             ],
           },
         ],
@@ -169,7 +196,13 @@ describe('AppStoreService (SUB-7, SUB-12, SUB-13)', () => {
 
       const state = await service.currentState(transaction({ transactionId: 'tx-1' }));
 
-      expect(AppStoreServerAPIClient).toHaveBeenCalledWith('pem', 'key', 'issuer', 'app.heartflint', Environment.PRODUCTION);
+      expect(AppStoreServerAPIClient).toHaveBeenCalledWith(
+        'pem',
+        'key',
+        'issuer',
+        'app.heartflint',
+        Environment.PRODUCTION,
+      );
       expect(mockClient.getAllSubscriptionStatuses).toHaveBeenCalledWith('orig-1');
       expect(production.verifyAndDecodeTransaction).toHaveBeenCalledWith('latest');
       expect(state).toMatchObject({
@@ -192,10 +225,16 @@ describe('AppStoreService (SUB-7, SUB-12, SUB-13)', () => {
     it('SUB-13: a Sandbox subscription is read from the Sandbox API', async () => {
       const service = await serviceWith();
       mockClient.getAllSubscriptionStatuses.mockResolvedValue({ data: [] });
-      await expect(service.currentState({ originalTransactionId: 'orig-1', environment: Environment.SANDBOX })).rejects.toEqual(
-        code(SubscriptionErrorCode.INVALID_PURCHASE),
+      await expect(
+        service.currentState({ originalTransactionId: 'orig-1', environment: Environment.SANDBOX }),
+      ).rejects.toEqual(code(SubscriptionErrorCode.INVALID_PURCHASE));
+      expect(AppStoreServerAPIClient).toHaveBeenCalledWith(
+        'pem',
+        'key',
+        'issuer',
+        'app.heartflint',
+        Environment.SANDBOX,
       );
-      expect(AppStoreServerAPIClient).toHaveBeenCalledWith('pem', 'key', 'issuer', 'app.heartflint', Environment.SANDBOX);
     });
 
     it.each([
@@ -207,7 +246,11 @@ describe('AppStoreService (SUB-7, SUB-12, SUB-13)', () => {
     ])('SUB-14: Apple status %s maps to %s', async (status, expected) => {
       const service = await serviceWith();
       mockClient.getAllSubscriptionStatuses.mockResolvedValue({
-        data: [{ lastTransactions: [{ originalTransactionId: 'orig-1', signedTransactionInfo: 'latest', status }] }],
+        data: [
+          {
+            lastTransactions: [{ originalTransactionId: 'orig-1', signedTransactionInfo: 'latest', status }],
+          },
+        ],
       });
       production.verifyAndDecodeTransaction.mockResolvedValue(transaction());
       await expect(service.currentState(transaction())).resolves.toMatchObject({ status: expected });
@@ -217,10 +260,26 @@ describe('AppStoreService (SUB-7, SUB-12, SUB-13)', () => {
       const service = await serviceWith();
       const graceEnd = TEST_NOW.getTime() + 6 * DAY_MS;
       mockClient.getAllSubscriptionStatuses.mockResolvedValue({
-        data: [{ lastTransactions: [{ originalTransactionId: 'orig-1', signedTransactionInfo: 't', signedRenewalInfo: 'r', status: Status.BILLING_GRACE_PERIOD }] }],
+        data: [
+          {
+            lastTransactions: [
+              {
+                originalTransactionId: 'orig-1',
+                signedTransactionInfo: 't',
+                signedRenewalInfo: 'r',
+                status: Status.BILLING_GRACE_PERIOD,
+              },
+            ],
+          },
+        ],
       });
-      production.verifyAndDecodeTransaction.mockResolvedValue(transaction({ expiresDate: TEST_NOW.getTime() - DAY_MS }));
-      production.verifyAndDecodeRenewalInfo.mockResolvedValue({ autoRenewStatus: 1, gracePeriodExpiresDate: graceEnd });
+      production.verifyAndDecodeTransaction.mockResolvedValue(
+        transaction({ expiresDate: TEST_NOW.getTime() - DAY_MS }),
+      );
+      production.verifyAndDecodeRenewalInfo.mockResolvedValue({
+        autoRenewStatus: 1,
+        gracePeriodExpiresDate: graceEnd,
+      });
       await expect(service.currentState(transaction())).resolves.toMatchObject({
         status: StoreTransactionStatus.GRACE,
         graceExpiresAt: new Date(graceEnd),
@@ -230,33 +289,61 @@ describe('AppStoreService (SUB-7, SUB-12, SUB-13)', () => {
 
     it('SUB-13: INVALID_PURCHASE when Apple does not know the subscription', async () => {
       const service = await serviceWith();
-      mockClient.getAllSubscriptionStatuses.mockResolvedValue({ data: [{ lastTransactions: [{ originalTransactionId: 'orig-1' }] }] });
-      await expect(service.currentState(transaction())).rejects.toEqual(code(SubscriptionErrorCode.INVALID_PURCHASE));
+      mockClient.getAllSubscriptionStatuses.mockResolvedValue({
+        data: [{ lastTransactions: [{ originalTransactionId: 'orig-1' }] }],
+      });
+      await expect(service.currentState(transaction())).rejects.toEqual(
+        code(SubscriptionErrorCode.INVALID_PURCHASE),
+      );
     });
 
     it('SUB-14: STORE_UNAVAILABLE when the API call fails', async () => {
       const service = await serviceWith();
       mockClient.getAllSubscriptionStatuses.mockRejectedValue(new Error('ECONNRESET'));
-      await expect(service.currentState(transaction())).rejects.toEqual(code(SubscriptionErrorCode.STORE_UNAVAILABLE));
+      await expect(service.currentState(transaction())).rejects.toEqual(
+        code(SubscriptionErrorCode.STORE_UNAVAILABLE),
+      );
     });
 
     it('SUB-13: a forged transaction in the API answer stays INVALID_PURCHASE', async () => {
       const service = await serviceWith();
       mockClient.getAllSubscriptionStatuses.mockResolvedValue({
-        data: [{ lastTransactions: [{ originalTransactionId: 'orig-1', signedTransactionInfo: 'forged', status: Status.ACTIVE }] }],
+        data: [
+          {
+            lastTransactions: [
+              { originalTransactionId: 'orig-1', signedTransactionInfo: 'forged', status: Status.ACTIVE },
+            ],
+          },
+        ],
       });
       production.verifyAndDecodeTransaction.mockRejectedValue(badSignature());
-      await expect(service.currentState(transaction())).rejects.toEqual(code(SubscriptionErrorCode.INVALID_PURCHASE));
+      await expect(service.currentState(transaction())).rejects.toEqual(
+        code(SubscriptionErrorCode.INVALID_PURCHASE),
+      );
     });
 
     it('SUB-13: an unreadable renewal info is ignored', async () => {
       const service = await serviceWith();
       mockClient.getAllSubscriptionStatuses.mockResolvedValue({
-        data: [{ lastTransactions: [{ originalTransactionId: 'orig-1', signedTransactionInfo: 't', signedRenewalInfo: 'bad', status: Status.ACTIVE }] }],
+        data: [
+          {
+            lastTransactions: [
+              {
+                originalTransactionId: 'orig-1',
+                signedTransactionInfo: 't',
+                signedRenewalInfo: 'bad',
+                status: Status.ACTIVE,
+              },
+            ],
+          },
+        ],
       });
       production.verifyAndDecodeTransaction.mockResolvedValue(transaction());
       production.verifyAndDecodeRenewalInfo.mockRejectedValue(badSignature());
-      await expect(service.currentState(transaction())).resolves.toMatchObject({ status: StoreTransactionStatus.ACTIVE, autoRenew: true });
+      await expect(service.currentState(transaction())).resolves.toMatchObject({
+        status: StoreTransactionStatus.ACTIVE,
+        autoRenew: true,
+      });
     });
   });
 
@@ -268,7 +355,10 @@ describe('AppStoreService (SUB-7, SUB-12, SUB-13)', () => {
     });
 
     it('SUB-13: derives ACTIVE from a future expiry, without calling the API', async () => {
-      await expect(service.currentState(transaction())).resolves.toMatchObject({ status: StoreTransactionStatus.ACTIVE, autoRenew: true });
+      await expect(service.currentState(transaction())).resolves.toMatchObject({
+        status: StoreTransactionStatus.ACTIVE,
+        autoRenew: true,
+      });
       expect(AppStoreServerAPIClient).not.toHaveBeenCalled();
     });
 
@@ -283,15 +373,22 @@ describe('AppStoreService (SUB-7, SUB-12, SUB-13)', () => {
 
     it('SUB-14: past expiry inside the renewal grace period is GRACE', async () => {
       const graceEnd = TEST_NOW.getTime() + DAY_MS;
-      production.verifyAndDecodeRenewalInfo.mockResolvedValue({ autoRenewStatus: 1, gracePeriodExpiresDate: graceEnd });
-      await expect(service.currentState(transaction({ expiresDate: TEST_NOW.getTime() - 1 }), 'renewal')).resolves.toMatchObject({
+      production.verifyAndDecodeRenewalInfo.mockResolvedValue({
+        autoRenewStatus: 1,
+        gracePeriodExpiresDate: graceEnd,
+      });
+      await expect(
+        service.currentState(transaction({ expiresDate: TEST_NOW.getTime() - 1 }), 'renewal'),
+      ).resolves.toMatchObject({
         status: StoreTransactionStatus.GRACE,
         graceExpiresAt: new Date(graceEnd),
       });
     });
 
     it('SUB-15: past expiry with no grace is EXPIRED', async () => {
-      await expect(service.currentState(transaction({ expiresDate: TEST_NOW.getTime() - 1 }))).resolves.toMatchObject({
+      await expect(
+        service.currentState(transaction({ expiresDate: TEST_NOW.getTime() - 1 })),
+      ).resolves.toMatchObject({
         status: StoreTransactionStatus.EXPIRED,
         graceExpiresAt: null,
         autoRenew: false,
@@ -299,7 +396,9 @@ describe('AppStoreService (SUB-7, SUB-12, SUB-13)', () => {
     });
 
     it('SUB-25: an introductory free trial is a trial', async () => {
-      await expect(service.currentState(transaction({ offerType: 1, offerDiscountType: 'FREE_TRIAL' }))).resolves.toMatchObject({
+      await expect(
+        service.currentState(transaction({ offerType: 1, offerDiscountType: 'FREE_TRIAL' })),
+      ).resolves.toMatchObject({
         isTrial: true,
         offerType: StoreOfferType.INTRODUCTORY,
       });
@@ -309,15 +408,26 @@ describe('AppStoreService (SUB-7, SUB-12, SUB-13)', () => {
       [2, StoreOfferType.PROMOTIONAL],
       [3, StoreOfferType.OFFER_CODE],
     ])('SUB-25: offer type %s is %s and not a trial', async (offerType, expected) => {
-      await expect(service.currentState(transaction({ offerType, offerDiscountType: 'FREE_TRIAL' }))).resolves.toMatchObject({
+      await expect(
+        service.currentState(transaction({ offerType, offerDiscountType: 'FREE_TRIAL' })),
+      ).resolves.toMatchObject({
         isTrial: false,
         offerType: expected,
       });
     });
 
     it('SUB-13: falls back to the transaction id and the Production environment', async () => {
-      const state = await service.currentState({ transactionId: 'only', productId: 'hf_plus_1m', expiresDate: TEST_NOW.getTime() + DAY_MS });
-      expect(state).toMatchObject({ originalTransactionId: 'only', transactionId: 'only', environment: StoreEnvironment.PRODUCTION, accountToken: null });
+      const state = await service.currentState({
+        transactionId: 'only',
+        productId: 'hf_plus_1m',
+        expiresDate: TEST_NOW.getTime() + DAY_MS,
+      });
+      expect(state).toMatchObject({
+        originalTransactionId: 'only',
+        transactionId: 'only',
+        environment: StoreEnvironment.PRODUCTION,
+        accountToken: null,
+      });
     });
   });
 });

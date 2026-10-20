@@ -30,7 +30,11 @@ async function select(code: string) {
         type="button"
         role="radio"
         class="rounded-full border px-4 py-1.5 text-sm transition-colors"
-        :class="locale === l.code ? 'border-primary bg-primary text-primary-foreground' : 'border-border hover:border-primary'"
+        :class="
+          locale === l.code
+            ? 'border-primary bg-primary text-primary-foreground'
+            : 'border-border hover:border-primary'
+        "
         :aria-checked="locale === l.code"
         @click="select(l.code)"
       >

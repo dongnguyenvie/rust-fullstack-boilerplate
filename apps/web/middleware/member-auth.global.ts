@@ -20,7 +20,8 @@ import { useSessionStore } from '~/core/session/session-store';
  */
 export default defineNuxtRouteMiddleware((to) => {
   const isApp = to.path === APP_ROUTES_PREFIX || to.path.startsWith(`${APP_ROUTES_PREFIX}/`);
-  const isOnboarding = to.path === ONBOARDING_ROUTES_PREFIX || to.path.startsWith(`${ONBOARDING_ROUTES_PREFIX}/`);
+  const isOnboarding =
+    to.path === ONBOARDING_ROUTES_PREFIX || to.path.startsWith(`${ONBOARDING_ROUTES_PREFIX}/`);
   const isConsent = to.path === ROUTES.auth.consent;
   const isSignIn = to.path === ROUTES.auth.signIn;
   if (!isApp && !isOnboarding && !isConsent && !isSignIn) return;
@@ -30,7 +31,10 @@ export default defineNuxtRouteMiddleware((to) => {
 
   if (session.status !== 'signedIn') {
     if (isSignIn) return;
-    return navigateTo({ path: ROUTES.auth.signIn, query: redirect ? { redirect } : undefined }, { replace: true });
+    return navigateTo(
+      { path: ROUTES.auth.signIn, query: redirect ? { redirect } : undefined },
+      { replace: true },
+    );
   }
 
   const target = nextMemberRoute(
@@ -41,7 +45,10 @@ export default defineNuxtRouteMiddleware((to) => {
   if (isSignIn) return navigateTo(target, { replace: true });
   if (session.needsConsent) {
     if (isConsent) return;
-    return navigateTo({ path: ROUTES.auth.consent, query: redirect ? { redirect } : undefined }, { replace: true });
+    return navigateTo(
+      { path: ROUTES.auth.consent, query: redirect ? { redirect } : undefined },
+      { replace: true },
+    );
   }
   const onboarding = session.memberStatus === ONBOARDING_STATUS;
   if (isConsent || (isOnboarding && !onboarding)) return navigateTo(target, { replace: true });

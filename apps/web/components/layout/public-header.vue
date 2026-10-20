@@ -14,7 +14,9 @@ const signedIn = computed(() => mounted.value && session.status === 'signedIn');
 </script>
 
 <template>
-  <header class="sticky top-0 z-(--z-sticky) border-b border-border bg-background/80 backdrop-blur-md backdrop-saturate-150">
+  <header
+    class="sticky top-0 z-(--z-sticky) border-b border-border bg-background/80 backdrop-blur-md backdrop-saturate-150"
+  >
     <div class="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4 sm:px-6">
       <SharedAppLogo :to="localePath(ROUTES.public.home)" />
 
@@ -24,7 +26,11 @@ const signedIn = computed(() => mounted.value && session.status === 'signedIn');
           :key="item.to"
           :to="localePath(item.to)"
           class="rounded-full px-3 py-1.5 text-sm font-semibold transition-colors"
-          :class="route.path === localePath(item.to) ? 'text-foreground' : 'text-soft-foreground hover:bg-secondary hover:text-foreground'"
+          :class="
+            route.path === localePath(item.to)
+              ? 'text-foreground'
+              : 'text-soft-foreground hover:bg-secondary hover:text-foreground'
+          "
         >
           {{ $t(item.labelKey) }}
         </NuxtLink>

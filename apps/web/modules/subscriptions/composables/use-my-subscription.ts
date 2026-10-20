@@ -1,6 +1,11 @@
 import { useEventListener } from '@vueuse/core';
 import { useQuery } from 'villus';
-import { MyBalancesDocument, MySubscriptionDocument, type MyBalancesQuery, type MySubscriptionQuery } from '~/graphql';
+import {
+  MyBalancesDocument,
+  MySubscriptionDocument,
+  type MyBalancesQuery,
+  type MySubscriptionQuery,
+} from '~/graphql';
 import { operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
 
 /**

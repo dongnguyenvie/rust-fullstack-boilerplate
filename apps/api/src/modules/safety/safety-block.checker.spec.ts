@@ -8,7 +8,10 @@ describe('SafetyBlockChecker', () => {
 
   beforeEach(async () => {
     prisma = createPrismaMock();
-    const module = await createTestingModule([SafetyBlockChecker], [{ token: PrismaService, useValue: prisma }]);
+    const module = await createTestingModule(
+      [SafetyBlockChecker],
+      [{ token: PrismaService, useValue: prisma }],
+    );
     checker = module.get(SafetyBlockChecker);
   });
 
@@ -45,7 +48,9 @@ describe('SafetyBlockChecker', () => {
   });
 
   it('isBlockedEitherWay answers for one pair (SAF-2)', async () => {
-    prisma.block.findMany.mockResolvedValueOnce([{ blockerId: 'b', blockedId: 'a' }] as never).mockResolvedValueOnce([]);
+    prisma.block.findMany
+      .mockResolvedValueOnce([{ blockerId: 'b', blockedId: 'a' }] as never)
+      .mockResolvedValueOnce([]);
     await expect(checker.isBlockedEitherWay('a', 'b')).resolves.toBe(true);
     await expect(checker.isBlockedEitherWay('a', 'c')).resolves.toBe(false);
   });

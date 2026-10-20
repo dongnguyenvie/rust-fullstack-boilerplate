@@ -1,4 +1,9 @@
-import { CopyObjectCommand, DeleteObjectCommand, GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
+import {
+  CopyObjectCommand,
+  DeleteObjectCommand,
+  GetObjectCommand,
+  PutObjectCommand,
+} from '@aws-sdk/client-s3';
 import { ServiceUnavailableException } from '@nestjs/common';
 import { createConfigFake } from '@test/index';
 import { S3Service } from './s3.service';
@@ -23,14 +28,19 @@ function withSend(service: S3Service, send: jest.Mock) {
 describe('S3Service', () => {
   describe('S3_KEY_PREFIX', () => {
     it('prepends the prefix to a logical key (ENG-44)', () => {
-      expect(make({ 'storage.keyPrefix': 'dev/alice/' }).objectKey('files/u1/a.jpg')).toBe('dev/alice/files/u1/a.jpg');
+      expect(make({ 'storage.keyPrefix': 'dev/alice/' }).objectKey('files/u1/a.jpg')).toBe(
+        'dev/alice/files/u1/a.jpg',
+      );
       expect(make().objectKey('files/u1/a.jpg')).toBe('files/u1/a.jpg');
     });
 
     it('builds the Rekognition S3Object reference with the prefix (ENG-47)', () => {
       const service = make({ 'storage.keyPrefix': 'dev/' });
       expect(service.s3ObjectRef('files/a.jpg')).toEqual({ Bucket: 'hf-test', Name: 'dev/files/a.jpg' });
-      expect(service.s3ObjectRef('files/a.jpg', 'other')).toEqual({ Bucket: 'other', Name: 'dev/files/a.jpg' });
+      expect(service.s3ObjectRef('files/a.jpg', 'other')).toEqual({
+        Bucket: 'other',
+        Name: 'dev/files/a.jpg',
+      });
     });
 
     it('applies the prefix to copy source and destination, put and delete (ENG-44)', async () => {
@@ -42,9 +52,18 @@ describe('S3Service', () => {
 
       const [copy, put, del] = send.mock.calls.map(([cmd]) => cmd);
       expect(copy).toBeInstanceOf(CopyObjectCommand);
-      expect(copy.input).toEqual({ Bucket: 'dst', Key: 'dev/evidence/x/a.jpg', CopySource: 'src/dev/files/a%20b.jpg' });
+      expect(copy.input).toEqual({
+        Bucket: 'dst',
+        Key: 'dev/evidence/x/a.jpg',
+        CopySource: 'src/dev/files/a%20b.jpg',
+      });
       expect(put).toBeInstanceOf(PutObjectCommand);
-      expect(put.input).toMatchObject({ Bucket: 'hf-test', Key: 'dev/files/a.jpg', ContentType: 'image/jpeg', ContentLength: 2 });
+      expect(put.input).toMatchObject({
+        Bucket: 'hf-test',
+        Key: 'dev/files/a.jpg',
+        ContentType: 'image/jpeg',
+        ContentLength: 2,
+      });
       expect(del).toBeInstanceOf(DeleteObjectCommand);
       expect(del.input).toEqual({ Bucket: 'hf-test', Key: 'dev/derived/u/blur/h.jpg' });
     });
@@ -52,12 +71,18 @@ describe('S3Service', () => {
 
   describe('getPublicUrl', () => {
     it('uses the public URL origin, then bucket, then the encoded prefixed key', () => {
-      const service = make({ 'storage.keyPrefix': 'dev/', 'storage.publicUrl': 'https://cdn.test/', 'storage.endpoint': 'https://s3.test' });
+      const service = make({
+        'storage.keyPrefix': 'dev/',
+        'storage.publicUrl': 'https://cdn.test/',
+        'storage.endpoint': 'https://s3.test',
+      });
       expect(service.getPublicUrl('files/a b.jpg')).toBe('https://cdn.test/hf-test/dev/files/a%20b.jpg');
     });
 
     it('falls back to the endpoint', () => {
-      expect(make({ 'storage.endpoint': 'https://s3.test' }).getPublicUrl('k.jpg', 'b')).toBe('https://s3.test/b/k.jpg');
+      expect(make({ 'storage.endpoint': 'https://s3.test' }).getPublicUrl('k.jpg', 'b')).toBe(
+        'https://s3.test/b/k.jpg',
+      );
     });
 
     it('uses the AWS virtual-host form without an endpoint', () => {
@@ -90,16 +115,24 @@ describe('S3Service', () => {
     });
 
     it('signs a GET for the prefixed key and refuses one without a key', async () => {
-      const service = make({ 'storage.keyPrefix': 'dev/', 'storage.endpoint': 'https://s3.test', 'storage.presignTtlS': 300 });
+      const service = make({
+        'storage.keyPrefix': 'dev/',
+        'storage.endpoint': 'https://s3.test',
+        'storage.presignTtlS': 300,
+      });
       const result = await service.createPresignedDownloadUrl({ key: 'files/a.jpg' });
       expect(new URL(result.url).pathname).toBe('/hf-test/dev/files/a.jpg');
       expect(result).toMatchObject({ key: 'files/a.jpg', method: 'GET', expiresIn: 300 });
-      await expect(service.createPresignedDownloadUrl({})).rejects.toThrow('A download requires an object key');
+      await expect(service.createPresignedDownloadUrl({})).rejects.toThrow(
+        'A download requires an object key',
+      );
     });
 
     it('refuses to build a client without a bucket', async () => {
       const service = make({ 'storage.bucket': '' });
-      await expect(service.createPresignedUploadUrl({ key: 'k' })).rejects.toBeInstanceOf(ServiceUnavailableException);
+      await expect(service.createPresignedUploadUrl({ key: 'k' })).rejects.toBeInstanceOf(
+        ServiceUnavailableException,
+      );
     });
   });
 
@@ -109,7 +142,12 @@ describe('S3Service', () => {
       const destroy = jest.fn();
       const send = withSend(
         service,
-        jest.fn().mockResolvedValue({ ContentType: 'image/png', ContentLength: 5, ETag: '"abc"', Body: { destroy } }),
+        jest.fn().mockResolvedValue({
+          ContentType: 'image/png',
+          ContentLength: 5,
+          ETag: '"abc"',
+          Body: { destroy },
+        }),
       );
       await expect(service.getObjectMetadata('files/a.png')).resolves.toEqual({
         key: 'files/a.png',

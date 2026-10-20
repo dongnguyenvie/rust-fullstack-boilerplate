@@ -42,7 +42,8 @@ export const otpCodeCopy: Record<EmailLocale, OtpCopy> = {
     preview: (code) => `Mã đăng nhập của bạn là ${code}`,
     heading: 'Mã đăng nhập của bạn',
     body: (minutes) => `Nhập mã này trong Heart Flint để đăng nhập. Mã hết hạn sau ${minutes} phút.`,
-    ignore: 'Nếu bạn không yêu cầu đăng nhập, hãy bỏ qua email này. Không ai có thể đăng nhập nếu không có mã này.',
+    ignore:
+      'Nếu bạn không yêu cầu đăng nhập, hãy bỏ qua email này. Không ai có thể đăng nhập nếu không có mã này.',
     footerReason: 'Bạn nhận được email này vì có người đã nhập địa chỉ này để đăng nhập Heart Flint.',
   },
 };

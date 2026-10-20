@@ -14,7 +14,17 @@ import { routes } from '@/lib/routes';
 import { useThemeColors } from '@/lib/use-theme-colors';
 import { COLORS } from '@/lib/colors';
 
-function StateView({ icon, title, body, children }: { icon: ReactNode; title: string; body?: string; children?: ReactNode }) {
+function StateView({
+  icon,
+  title,
+  body,
+  children,
+}: {
+  icon: ReactNode;
+  title: string;
+  body?: string;
+  children?: ReactNode;
+}) {
   return (
     <View className="flex-1 items-center justify-center gap-3 px-8">
       <View className="size-24 items-center justify-center rounded-full bg-accent">{icon}</View>
@@ -44,7 +54,11 @@ export function DeckExhausted({ onRetry }: { onRetry: () => void }) {
   const { t } = useTranslation();
   const router = useRouter();
   return (
-    <StateView icon={<SearchX size={44} color={colors.primary} />} title={t('discover.exhausted.title')} body={t('discover.exhausted.body')}>
+    <StateView
+      icon={<SearchX size={44} color={colors.primary} />}
+      title={t('discover.exhausted.title')}
+      body={t('discover.exhausted.body')}
+    >
       <Button onPress={() => router.push(routes.discoverySettings)}>
         <Text>{t('discover.exhausted.settings')}</Text>
       </Button>
@@ -61,7 +75,11 @@ export function DeckPaused() {
   const { t } = useTranslation();
   const router = useRouter();
   return (
-    <StateView icon={<PauseCircle size={44} color={colors.primary} />} title={t('discover.paused.title')} body={t('discover.paused.body')}>
+    <StateView
+      icon={<PauseCircle size={44} color={colors.primary} />}
+      title={t('discover.paused.title')}
+      body={t('discover.paused.body')}
+    >
       <Button onPress={() => router.push(routes.profile)}>
         <Text>{t('discover.paused.open')}</Text>
       </Button>
@@ -115,7 +133,11 @@ export function DeckLocationRequired({ onSaved }: { onSaved: () => void }) {
       }
       if (!position) return setError(t('discover.location.unavailable'));
       const timeZone = Localization.getCalendars()[0]?.timeZone ?? 'UTC';
-      const saved = await updateLocation({ lat: position.coords.latitude, lng: position.coords.longitude, timeZone });
+      const saved = await updateLocation({
+        lat: position.coords.latitude,
+        lng: position.coords.longitude,
+        timeZone,
+      });
       if (!saved.ok) return setError(errorMessage(t, null, saved.error));
       onSaved();
     } finally {
@@ -124,8 +146,14 @@ export function DeckLocationRequired({ onSaved }: { onSaved: () => void }) {
   }
 
   return (
-    <StateView icon={<MapPin size={44} color={colors.primary} />} title={t('discover.location.title')} body={t('discover.location.body')}>
-      {permission === 'blocked' ? <Text className="text-center font-semibold text-pass">{t('discover.location.denied')}</Text> : null}
+    <StateView
+      icon={<MapPin size={44} color={colors.primary} />}
+      title={t('discover.location.title')}
+      body={t('discover.location.body')}
+    >
+      {permission === 'blocked' ? (
+        <Text className="text-center font-semibold text-pass">{t('discover.location.denied')}</Text>
+      ) : null}
       {error ? <Text className="text-center text-pass">{error}</Text> : null}
       <Button onPress={share} disabled={permission === 'unknown' || locating}>
         {locating ? <ActivityIndicator color={COLORS.white} /> : null}

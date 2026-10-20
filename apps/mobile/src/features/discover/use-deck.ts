@@ -3,7 +3,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useClient } from 'urql';
 import { SwipeAction } from '@repo/core';
 import { fail, ok, readApiError, type ApiError, type Result } from '@/lib/graphql';
-import { DiscoveryDeckDocument, ExploreDeckDocument, RewindDocument, SwipeDocument, SwipeLimitsDocument } from '@/graphql';
+import {
+  DiscoveryDeckDocument,
+  ExploreDeckDocument,
+  RewindDocument,
+  SwipeDocument,
+  SwipeLimitsDocument,
+} from '@/graphql';
 import type { SwipeMutation } from '@/graphql';
 import type { DeckCard, SwipeLimits } from './types';
 
@@ -17,7 +23,11 @@ export type DeckError = ApiError & { resetsAt?: string };
 /** Deck screen states besides "showing cards". */
 export type DeckStatus = 'loading' | 'ready' | 'exhausted' | 'paused' | 'locationRequired' | 'error';
 
-export const ACTION: Record<Direction, SwipeAction> = { right: SwipeAction.LIKE, left: SwipeAction.PASS, up: SwipeAction.SUPER_LIKE };
+export const ACTION: Record<Direction, SwipeAction> = {
+  right: SwipeAction.LIKE,
+  left: SwipeAction.PASS,
+  up: SwipeAction.SUPER_LIKE,
+};
 const DIRECTION: Record<SwipeAction, Direction> = { LIKE: 'right', PASS: 'left', SUPER_LIKE: 'up' };
 
 const PAGE_SIZE = 10;
@@ -64,7 +74,9 @@ export function useDeck({ onMatch, onLimit, onFailed, theme }: Options) {
   callbacks.current = { onMatch, onLimit, onFailed };
 
   const refreshLimits = useCallback(async () => {
-    const { data } = await client.query(SwipeLimitsDocument, {}, { requestPolicy: 'network-only' }).toPromise();
+    const { data } = await client
+      .query(SwipeLimitsDocument, {}, { requestPolicy: 'network-only' })
+      .toPromise();
     if (data) setLimits(data.swipeLimits.limits);
   }, [client]);
 
@@ -84,8 +96,13 @@ export function useDeck({ onMatch, onLimit, onFailed, theme }: Options) {
           ? await client
               .query(ExploreDeckDocument, { input: { ...vars, theme } }, { requestPolicy: 'network-only' })
               .toPromise()
-              .then((r) => ({ data: r.data ? { discoveryDeck: r.data.exploreDeck } : undefined, error: r.error }))
-          : await client.query(DiscoveryDeckDocument, { input: vars }, { requestPolicy: 'network-only' }).toPromise();
+              .then((r) => ({
+                data: r.data ? { discoveryDeck: r.data.exploreDeck } : undefined,
+                error: r.error,
+              }))
+          : await client
+              .query(DiscoveryDeckDocument, { input: vars }, { requestPolicy: 'network-only' })
+              .toPromise();
         if (gen !== generation.current) return;
         if (!data) {
           const err = readApiError<DeckError>(failure);
@@ -129,7 +146,10 @@ export function useDeck({ onMatch, onLimit, onFailed, theme }: Options) {
   }, [cards.length, status, loadPage]);
 
   // All photos of the cards about to be seen.
-  const topIds = cards.slice(0, 3).map((c) => c.userId).join(',');
+  const topIds = cards
+    .slice(0, 3)
+    .map((c) => c.userId)
+    .join(',');
   useEffect(() => {
     const urls = cards.slice(0, 3).flatMap((c) => c.photos.map((p) => p.url));
     if (urls.length) void Image.prefetch(urls);
@@ -152,7 +172,8 @@ export function useDeck({ onMatch, onLimit, onFailed, theme }: Options) {
       // Optimistic allowance, corrected by the response's `limits`.
       setLimits((l) => {
         if (!l) return l;
-        if (action === SwipeAction.LIKE && l.likesRemaining != null) return { ...l, likesRemaining: Math.max(0, l.likesRemaining - 1) };
+        if (action === SwipeAction.LIKE && l.likesRemaining != null)
+          return { ...l, likesRemaining: Math.max(0, l.likesRemaining - 1) };
         // SUB-45: the plan allowance goes first, then the purchased balance.
         if (action === SwipeAction.SUPER_LIKE && l.superLikesRemaining != null) {
           return l.superLikesRemaining > 0
@@ -176,7 +197,8 @@ export function useDeck({ onMatch, onLimit, onFailed, theme }: Options) {
           if (err.code === 'ALREADY_SWIPED' || err.code === 'NOT_FOUND') return;
           putBack(card, direction);
           void refreshLimits();
-          if (err.code === 'LIKE_LIMIT_REACHED' || err.code === 'SUPER_LIKE_LIMIT_REACHED') callbacks.current.onLimit(err);
+          if (err.code === 'LIKE_LIMIT_REACHED' || err.code === 'SUPER_LIKE_LIMIT_REACHED')
+            callbacks.current.onLimit(err);
           else if (err.code === 'LOCATION_REQUIRED') setStatus('locationRequired');
           else if (err.code === 'PROFILE_PAUSED') void loadPage(true);
           else callbacks.current.onFailed(err);
@@ -214,5 +236,18 @@ export function useDeck({ onMatch, onLimit, onFailed, theme }: Options) {
     }
   }, [client, putBack, refreshLimits, loadPage]);
 
-  return { cards, status, error, widened, limits, returning, rewinding, swipe, rewind, remove, reload, refreshLimits };
+  return {
+    cards,
+    status,
+    error,
+    widened,
+    limits,
+    returning,
+    rewinding,
+    swipe,
+    rewind,
+    remove,
+    reload,
+    refreshLimits,
+  };
 }

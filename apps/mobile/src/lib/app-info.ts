@@ -14,4 +14,5 @@ export const appBuild = Application.nativeBuildVersion;
 export const appRelease = `${Application.applicationId ?? 'app.heartflint.mobile'}@${appVersion}+${appBuild ?? '0'}`;
 
 /** The API's `DevicePlatform`; lower-case it where a header or an analytics property wants that. */
-export const platform: DevicePlatform.IOS | DevicePlatform.ANDROID = Platform.OS === 'android' ? DevicePlatform.ANDROID : DevicePlatform.IOS;
+export const platform: DevicePlatform.IOS | DevicePlatform.ANDROID =
+  Platform.OS === 'android' ? DevicePlatform.ANDROID : DevicePlatform.IOS;

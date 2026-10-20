@@ -4,7 +4,10 @@ import { readApiError } from '@/lib/graphql';
 
 /** The one `me` document (ENG-230): onboarding, profile and settings all read the member through it. */
 export function useMe() {
-  const [{ data, fetching, error }, refetch] = useQuery({ query: MeDocument, requestPolicy: 'cache-and-network' });
+  const [{ data, fetching, error }, refetch] = useQuery({
+    query: MeDocument,
+    requestPolicy: 'cache-and-network',
+  });
   const me = data?.me.me ?? null;
   return {
     me,

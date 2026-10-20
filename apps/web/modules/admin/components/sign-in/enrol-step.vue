@@ -28,7 +28,12 @@ const secret = computed(() => props.setup.secret.replace(/(.{4})/g, '$1 ').trim(
   <div class="space-y-4">
     <p class="text-sm text-muted-foreground">{{ $t('admin.signIn.enrolIntro') }}</p>
     <div class="flex justify-center">
-      <img v-if="qr" :src="qr" :alt="$t('admin.signIn.qrAlt')" class="size-48 rounded-md border bg-white p-1" />
+      <img
+        v-if="qr"
+        :src="qr"
+        :alt="$t('admin.signIn.qrAlt')"
+        class="size-48 rounded-md border bg-white p-1"
+      />
       <Skeleton v-else class="size-48" />
     </div>
     <div class="space-y-1">

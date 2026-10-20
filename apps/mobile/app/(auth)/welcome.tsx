@@ -7,7 +7,15 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
 import { LogoMark } from '@/components/ui/logo-mark';
 import { Text } from '@/components/ui/text';
-import { isAppleAvailable, isFacebookAvailable, isGoogleAvailable, openLegal, useSocialSignIn, type AuthError, type AuthResult } from '@/features/auth';
+import {
+  isAppleAvailable,
+  isFacebookAvailable,
+  isGoogleAvailable,
+  openLegal,
+  useSocialSignIn,
+  type AuthError,
+  type AuthResult,
+} from '@/features/auth';
 import { errorMessage } from '@/lib/graphql';
 import { useThemeColors } from '@/lib/use-theme-colors';
 import { AnalyticsEvent, track } from '@/lib/observability';
@@ -37,36 +45,70 @@ export default function WelcomeScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background">
-      <ScrollView contentContainerClassName="flex-grow justify-center px-5 py-6" keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerClassName="flex-grow justify-center px-5 py-6"
+        keyboardShouldPersistTaps="handled"
+      >
         <View className="gap-3 rounded-xl border border-border bg-card px-8 pb-7 pt-9 shadow-lg shadow-ink/10">
           <LogoMark />
           <View className="mb-3 mt-2 gap-2">
             <Text className="text-center font-display text-[26px]">{t('auth.welcome.tagline')}</Text>
-            <Text className="text-center text-[15px] text-muted-foreground">{t('auth.welcome.subtitle')}</Text>
+            <Text className="text-center text-[15px] text-muted-foreground">
+              {t('auth.welcome.subtitle')}
+            </Text>
           </View>
-          {error ? <Text className="text-center font-semibold text-pass">{errorMessage(t, 'auth', error)}</Text> : null}
+          {error ? (
+            <Text className="text-center font-semibold text-pass">{errorMessage(t, 'auth', error)}</Text>
+          ) : null}
           {appleAvailable ? (
-            <Button className="h-[50px] bg-black" disabled={pending !== null} onPress={signIn(social.signInWithApple)}>
-              {pending === 'apple' ? <ActivityIndicator color={COLORS.white} /> : <Apple size={20} color={COLORS.white} />}
+            <Button
+              className="h-[50px] bg-black"
+              disabled={pending !== null}
+              onPress={signIn(social.signInWithApple)}
+            >
+              {pending === 'apple' ? (
+                <ActivityIndicator color={COLORS.white} />
+              ) : (
+                <Apple size={20} color={COLORS.white} />
+              )}
               <Text className="text-white">{t('auth.welcome.apple')}</Text>
             </Button>
           ) : null}
           {googleAvailable ? (
-            <Button variant="outline" className="h-[50px]" disabled={pending !== null} onPress={signIn(social.signInWithGoogle)}>
-              {pending === 'google' ? <ActivityIndicator color={colors.primary} /> : <Text className="text-lg font-extrabold text-primary">G</Text>}
+            <Button
+              variant="outline"
+              className="h-[50px]"
+              disabled={pending !== null}
+              onPress={signIn(social.signInWithGoogle)}
+            >
+              {pending === 'google' ? (
+                <ActivityIndicator color={colors.primary} />
+              ) : (
+                <Text className="text-lg font-extrabold text-primary">G</Text>
+              )}
               <Text>{t('auth.welcome.google')}</Text>
             </Button>
           ) : null}
           {facebookAvailable ? (
-            <Button className="h-[50px] bg-facebook" disabled={pending !== null} onPress={signIn(social.signInWithFacebook)}>
-              {pending === 'facebook' ? <ActivityIndicator color={COLORS.white} /> : <Text className="text-lg font-extrabold text-white">f</Text>}
+            <Button
+              className="h-[50px] bg-facebook"
+              disabled={pending !== null}
+              onPress={signIn(social.signInWithFacebook)}
+            >
+              {pending === 'facebook' ? (
+                <ActivityIndicator color={COLORS.white} />
+              ) : (
+                <Text className="text-lg font-extrabold text-white">f</Text>
+              )}
               <Text className="text-white">{t('auth.welcome.facebook')}</Text>
             </Button>
           ) : null}
           {hasSocial ? (
             <View className="my-2 flex-row items-center gap-3.5">
               <View className="h-px flex-1 bg-border" />
-              <Text className="text-xs font-bold tracking-widest text-muted-foreground">{t('auth.welcome.or')}</Text>
+              <Text className="text-xs font-bold tracking-widest text-muted-foreground">
+                {t('auth.welcome.or')}
+              </Text>
               <View className="h-px flex-1 bg-border" />
             </View>
           ) : null}
@@ -99,12 +141,19 @@ export default function WelcomeScreen() {
               t={t}
               i18nKey="auth.welcome.legal"
               components={{
-                terms: <Text className="text-xs font-semibold text-primary" onPress={() => openLegal('terms')} />,
-                privacy: <Text className="text-xs font-semibold text-primary" onPress={() => openLegal('privacy')} />,
+                terms: (
+                  <Text className="text-xs font-semibold text-primary" onPress={() => openLegal('terms')} />
+                ),
+                privacy: (
+                  <Text className="text-xs font-semibold text-primary" onPress={() => openLegal('privacy')} />
+                ),
               }}
             />
           </Text>
-          <Text className="text-center text-xs font-semibold text-primary" onPress={() => router.push(routes.support())}>
+          <Text
+            className="text-center text-xs font-semibold text-primary"
+            onPress={() => router.push(routes.support())}
+          >
             {t('auth.welcome.support')}
           </Text>
         </View>

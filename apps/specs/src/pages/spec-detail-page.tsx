@@ -4,7 +4,15 @@ import { findSpec } from '../core/corpus';
 import { renderMarkdown } from '../core/markdown';
 import { specMemory, type SpecLink } from '../core/memory';
 
-function DependencyList({ heading, links, memoryMode }: { heading: string; links: SpecLink[]; memoryMode: boolean }) {
+function DependencyList({
+  heading,
+  links,
+  memoryMode,
+}: {
+  heading: string;
+  links: SpecLink[];
+  memoryMode: boolean;
+}) {
   if (links.length === 0) return null;
   return (
     <div>
@@ -95,8 +103,8 @@ export function SpecDetailPage() {
             <h1 className="text-xl font-semibold text-slate-900">{memory.title}</h1>
             {memory.description ? <p className="mt-1 text-sm text-slate-500">{memory.description}</p> : null}
             <p className="mt-2 text-xs text-slate-400">
-              {memory.chunks.length} retrieval chunk{memory.chunks.length === 1 ? '' : 's'} · this is what search and AI
-              retrieval see.
+              {memory.chunks.length} retrieval chunk{memory.chunks.length === 1 ? '' : 's'} · this is what
+              search and AI retrieval see.
             </p>
           </header>
 

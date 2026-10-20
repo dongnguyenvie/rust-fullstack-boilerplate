@@ -40,7 +40,9 @@ export function AppStatusGate() {
         appStatusStore.apply({
           ...status,
           storeUrl: status.storeUrl ?? null,
-          maintenance: m.enabled ? { messageEn: m.messageEn, messageVi: m.messageVi, endsAt: m.endsAt } : null,
+          maintenance: m.enabled
+            ? { messageEn: m.messageEn, messageVi: m.messageVi, endsAt: m.endsAt }
+            : null,
         });
       })
       .finally(() => {
@@ -102,7 +104,9 @@ export function AppStatusGate() {
     );
   }
   if (softUpdate && !softUpdateDismissed) {
-    return <SoftUpdateBanner storeUrl={storeUrl} onDismiss={() => appStatusStore.dismissSoftUpdate(version)} />;
+    return (
+      <SoftUpdateBanner storeUrl={storeUrl} onDismiss={() => appStatusStore.dismissSoftUpdate(version)} />
+    );
   }
   return null;
 }

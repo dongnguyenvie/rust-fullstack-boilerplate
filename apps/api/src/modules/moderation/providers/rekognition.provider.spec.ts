@@ -16,7 +16,9 @@ jest.mock('@aws-sdk/client-rekognition', () => {
 });
 jest.mock('@modules/photos/photo-image', () => ({ screeningJpeg: jest.fn() }));
 const { screeningJpeg } = jest.requireMock('@modules/photos/photo-image') as { screeningJpeg: jest.Mock };
-const { RekognitionClient } = jest.requireMock('@aws-sdk/client-rekognition') as { RekognitionClient: jest.Mock };
+const { RekognitionClient } = jest.requireMock('@aws-sdk/client-rekognition') as {
+  RekognitionClient: jest.Mock;
+};
 
 type Sent = { type: string; input: Record<string, unknown> };
 const sent = () => send.mock.calls.map(([c]) => c as Sent);
@@ -36,7 +38,12 @@ describe('RekognitionProvider', () => {
     send.mockImplementation(async (c: Sent) =>
       c.type === 'DetectFaces'
         ? { FaceDetails: [{ Confidence: 99.5 }, { Confidence: 90 }, { Confidence: 89.9 }] }
-        : { ModerationLabels: [{ Name: 'Suggestive', ParentName: '', Confidence: 72 }, { Name: 'Swimwear', ParentName: 'Suggestive' }] },
+        : {
+            ModerationLabels: [
+              { Name: 'Suggestive', ParentName: '', Confidence: 72 },
+              { Name: 'Swimwear', ParentName: 'Suggestive' },
+            ],
+          },
     );
     provider = new RekognitionProvider(createConfigFake(config), s3 as never);
   });
@@ -44,7 +51,9 @@ describe('RekognitionProvider', () => {
   it('MOD-3: screens prepared bytes with DetectModerationLabels at MinConfidence 50 and maps the labels', async () => {
     const bytes = Buffer.from('jpeg');
     const result = await provider.screen({ storageKey: 'k', bucket: 'b', bytes });
-    expect(sent()).toEqual([{ type: 'DetectModerationLabels', input: { Image: { Bytes: bytes }, MinConfidence: 50 } }]);
+    expect(sent()).toEqual([
+      { type: 'DetectModerationLabels', input: { Image: { Bytes: bytes }, MinConfidence: 50 } },
+    ]);
     expect(result).toEqual({
       provider: 'rekognition',
       labels: [
@@ -61,7 +70,12 @@ describe('RekognitionProvider', () => {
   });
 
   it('MOD-5: counts faces at confidence 90 or more only when asked', async () => {
-    const result = await provider.screen({ storageKey: 'k', bucket: 'b', bytes: Buffer.from('x'), detectFaces: true });
+    const result = await provider.screen({
+      storageKey: 'k',
+      bucket: 'b',
+      bytes: Buffer.from('x'),
+      detectFaces: true,
+    });
     expect(sent().map((c) => c.type)).toEqual(['DetectModerationLabels', 'DetectFaces']);
     expect(sent()[1]!.input).toEqual({ Image: { Bytes: Buffer.from('x') }, Attributes: ['DEFAULT'] });
     expect(result.faces).toBe(2);
@@ -101,7 +115,9 @@ describe('RekognitionProvider', () => {
 
   it('MOD-6: a Rekognition error reaches the caller', async () => {
     send.mockRejectedValue(new Error('ThrottlingException'));
-    await expect(provider.screen({ storageKey: 'k', bucket: 'b', bytes: Buffer.from('x') })).rejects.toThrow('ThrottlingException');
+    await expect(provider.screen({ storageKey: 'k', bucket: 'b', bytes: Buffer.from('x') })).rejects.toThrow(
+      'ThrottlingException',
+    );
   });
 
   it('uses the default AWS credential chain without dedicated keys, and builds the client once', async () => {

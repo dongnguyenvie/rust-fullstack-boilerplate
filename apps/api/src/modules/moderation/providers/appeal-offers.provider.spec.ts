@@ -23,7 +23,11 @@ describe('ModerationAppealOffers', () => {
   let redis: RedisService;
   const banList = { findEntry: jest.fn() };
   const member = buildUser({ status: MemberStatus.BANNED });
-  const ban = buildModerationAction({ userId: member.id, type: ModerationActionType.BAN, reason: 'harassment' });
+  const ban = buildModerationAction({
+    userId: member.id,
+    type: ModerationActionType.BAN,
+    reason: 'harassment',
+  });
 
   beforeEach(async () => {
     prisma = createPrismaMock();
@@ -67,7 +71,10 @@ describe('ModerationAppealOffers', () => {
   });
 
   it('MOD-81: an existing appeal returns its status and no token', async () => {
-    prisma.moderationAction.findFirst.mockResolvedValue({ ...ban, appeal: buildBanAppeal({ status: AppealStatus.UPHELD }) } as never);
+    prisma.moderationAction.findFirst.mockResolvedValue({
+      ...ban,
+      appeal: buildBanAppeal({ status: AppealStatus.UPHELD }),
+    } as never);
     await expect(offers.forUser(member.id)).resolves.toEqual({
       appealStatus: AppealStatus.UPHELD,
       reasonCategory: 'harassment',
@@ -76,14 +83,27 @@ describe('ModerationAppealOffers', () => {
   });
 
   it('MOD-80: an `underage` ban, a member not sanctioned and a missing action are UNAVAILABLE', async () => {
-    prisma.moderationAction.findFirst.mockResolvedValueOnce({ ...ban, reason: 'underage', appeal: null } as never);
-    await expect(offers.forUser(member.id)).resolves.toEqual({ appealStatus: AppealStatus.UNAVAILABLE, reasonCategory: 'underage', appealToken: null });
+    prisma.moderationAction.findFirst.mockResolvedValueOnce({
+      ...ban,
+      reason: 'underage',
+      appeal: null,
+    } as never);
+    await expect(offers.forUser(member.id)).resolves.toEqual({
+      appealStatus: AppealStatus.UNAVAILABLE,
+      reasonCategory: 'underage',
+      appealToken: null,
+    });
 
     prisma.user.findUnique.mockResolvedValueOnce(buildUser({ status: MemberStatus.ACTIVE }));
-    await expect(offers.forUser(member.id)).resolves.toMatchObject({ appealStatus: AppealStatus.UNAVAILABLE, reasonCategory: null });
+    await expect(offers.forUser(member.id)).resolves.toMatchObject({
+      appealStatus: AppealStatus.UNAVAILABLE,
+      reasonCategory: null,
+    });
 
     prisma.moderationAction.findFirst.mockResolvedValueOnce(null);
-    await expect(offers.forUser(member.id)).resolves.toMatchObject({ appealStatus: AppealStatus.UNAVAILABLE });
+    await expect(offers.forUser(member.id)).resolves.toMatchObject({
+      appealStatus: AppealStatus.UNAVAILABLE,
+    });
   });
 
   it('MOD-80: a hand-added ban-list entry has nothing to appeal; a member ban-list hit offers its action', async () => {
@@ -96,12 +116,17 @@ describe('ModerationAppealOffers', () => {
 
     banList.findEntry.mockResolvedValueOnce(buildBanEntry({ actionId: ban.id }));
     prisma.moderationAction.findUnique.mockResolvedValue({ ...ban, appeal: null } as never);
-    await expect(offers.forBanList({ email: 'a@b.c', subject: null })).resolves.toMatchObject({ appealStatus: AppealStatus.NONE });
+    await expect(offers.forBanList({ email: 'a@b.c', subject: null })).resolves.toMatchObject({
+      appealStatus: AppealStatus.NONE,
+    });
   });
 
   it('MOD-81: Redis down means no token this time', async () => {
     prisma.moderationAction.findFirst.mockResolvedValue({ ...ban, appeal: null } as never);
     jest.spyOn(redis.getClient(), 'set').mockRejectedValue(new Error('redis down'));
-    await expect(offers.forUser(member.id)).resolves.toMatchObject({ appealStatus: AppealStatus.NONE, appealToken: null });
+    await expect(offers.forUser(member.id)).resolves.toMatchObject({
+      appealStatus: AppealStatus.NONE,
+      appealToken: null,
+    });
   });
 });

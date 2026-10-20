@@ -13,7 +13,11 @@ export const ADMIN_FAILURE_WINDOW_MS = 15 * 60 * 1000;
 export const ADMIN_LOCK_MS = 15 * 60 * 1000;
 
 /** ADM-20: the only operations an admin with a temporary password may call (resolver method names). */
-export const ADMIN_PASSWORD_CHANGE_OPERATIONS: readonly string[] = ['adminChangePassword', 'adminMe', 'adminSignOut'];
+export const ADMIN_PASSWORD_CHANGE_OPERATIONS: readonly string[] = [
+  'adminChangePassword',
+  'adminMe',
+  'adminSignOut',
+];
 
 export const ADMIN_RECOVERY_CODE_COUNT = 10;
 
@@ -21,4 +25,3 @@ export const ADMIN_USERS_PAGE_SIZE = 25;
 export const ADMIN_MAX_PAGE_SIZE = 100;
 /** ADM-19: lifetime of the signed photo URLs in user detail. */
 export const ADMIN_PHOTO_URL_TTL_S = 10 * 60;
-

@@ -15,11 +15,8 @@ export default defineEventHandler(async (event): Promise<AdminSignInChallenge> =
     throw routeError(400, WebErrorCode.INVALID_REQUEST);
   }
 
-  const result = await callApi(
-    event,
-    useRuntimeConfig(event),
-    AdminSignInDocument,
-    { input: { email: body.email, password: body.password } },
-  );
+  const result = await callApi(event, useRuntimeConfig(event), AdminSignInDocument, {
+    input: { email: body.email, password: body.password },
+  });
   return result.adminSignIn;
 });

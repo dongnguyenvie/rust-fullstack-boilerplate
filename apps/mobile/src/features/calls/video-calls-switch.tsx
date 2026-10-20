@@ -12,11 +12,20 @@ import { useThemeColors } from '@/lib/use-theme-colors';
 const DISMISS_KEY = 'hf.videoCallBanner.dismissed.';
 
 /** CHA-100: my switch, as a line of the chat header menu. */
-export function VideoCallsSwitch({ enabled, onChange }: { enabled: boolean; onChange: (enabled: boolean) => void }) {
+export function VideoCallsSwitch({
+  enabled,
+  onChange,
+}: {
+  enabled: boolean;
+  onChange: (enabled: boolean) => void;
+}) {
   const colors = useThemeColors();
   const { t } = useTranslation();
   return (
-    <Pressable className="flex-row items-center gap-3 rounded-md px-3 py-4 active:bg-accent" onPress={() => onChange(!enabled)}>
+    <Pressable
+      className="flex-row items-center gap-3 rounded-md px-3 py-4 active:bg-accent"
+      onPress={() => onChange(!enabled)}
+    >
       <Video size={22} color={colors.primary} />
       <View className="flex-1">
         <Text className="text-base font-semibold">{t('calls.settings.title')}</Text>
@@ -60,7 +69,9 @@ export function VideoCallBanner({
 
   const dismiss = () => {
     setDismissed(true);
-    void AsyncStorage.setItem(DISMISS_KEY + conversationId, 'true').catch(ignoreError('storage unavailable: the hint shows again'));
+    void AsyncStorage.setItem(DISMISS_KEY + conversationId, 'true').catch(
+      ignoreError('storage unavailable: the hint shows again'),
+    );
   };
 
   return (
@@ -72,7 +83,12 @@ export function VideoCallBanner({
       <Button size="sm" onPress={onTurnOn}>
         <Text>{t('calls.banner.turnOn')}</Text>
       </Button>
-      <Pressable className="size-8 items-center justify-center" onPress={dismiss} hitSlop={8} aria-label={t('calls.banner.dismiss')}>
+      <Pressable
+        className="size-8 items-center justify-center"
+        onPress={dismiss}
+        hitSlop={8}
+        aria-label={t('calls.banner.dismiss')}
+      >
         <X size={18} color={colors.muted} />
       </Pressable>
     </View>

@@ -9,7 +9,11 @@ export function useOnboardingSave() {
   const client = useClient();
   const { pending, track } = usePending();
 
-  const run = <D, V extends AnyVariables>(document: TypedDocumentNode<D, V>, variables: V, onData?: (data: D) => Promise<void>) =>
+  const run = <D, V extends AnyVariables>(
+    document: TypedDocumentNode<D, V>,
+    variables: V,
+    onData?: (data: D) => Promise<void>,
+  ) =>
     track(async (): Promise<Result> => {
       const { data, error } = await client.mutation(document, variables).toPromise();
       if (!data) return fail(readApiError(error));
@@ -24,7 +28,8 @@ export function useOnboardingSave() {
     /** `birthday` is the picked calendar date, `YYYY-MM-DD`. */
     confirmBirthday: (birthday: string) => run(ConfirmBirthdayDocument, { input: { birthday } }),
     /** PRO-9: status becomes ACTIVE; the session snapshot follows so routing moves to the tabs. */
-    complete: () => run(CompleteOnboardingDocument, {}, (data) => syncMemberStatus(data.completeOnboarding.me)),
+    complete: () =>
+      run(CompleteOnboardingDocument, {}, (data) => syncMemberStatus(data.completeOnboarding.me)),
     pending,
   };
 }

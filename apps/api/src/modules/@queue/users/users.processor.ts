@@ -1,7 +1,14 @@
 import { OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
-import { type BuildDataExportJob, JOB_NAMES, type PurgeAccountJob, QUEUE_NAMES, type RevokeAppleGrantJob, type UsersJob } from '@queue/core';
+import {
+  type BuildDataExportJob,
+  JOB_NAMES,
+  type PurgeAccountJob,
+  QUEUE_NAMES,
+  type RevokeAppleGrantJob,
+  type UsersJob,
+} from '@queue/core';
 import { AppleGrantService } from '@modules/auth/services/apple-grant.service';
 import { DataExportService } from '@modules/users/services/data-export.service';
 import { AccountPurgeJob } from '@modules/users/jobs/account-purge.job';
@@ -20,13 +27,15 @@ export class UsersProcessor extends WorkerHost {
   }
 
   async process(job: Job<UsersJob>): Promise<unknown> {
-    if (job.name === JOB_NAMES.users.purgeAccount) return this.purge.run((job.data as PurgeAccountJob).userId);
+    if (job.name === JOB_NAMES.users.purgeAccount)
+      return this.purge.run((job.data as PurgeAccountJob).userId);
     if (job.name === JOB_NAMES.users.revokeAppleGrant) {
       const data = job.data as RevokeAppleGrantJob;
       return this.appleGrant.revoke(data.refreshTokenEnc, data.clientId);
     }
 
-    if (job.name === JOB_NAMES.users.buildDataExport) return this.dataExport.build((job.data as BuildDataExportJob).exportId);
+    if (job.name === JOB_NAMES.users.buildDataExport)
+      return this.dataExport.build((job.data as BuildDataExportJob).exportId);
 
     this.logger.warn(`Unknown users job ${job.name}`);
     return null;

@@ -44,20 +44,26 @@ describe('validate (env-validation)', () => {
   });
 
   it('ENG-75: an empty secret counts as missing in production', () => {
-    expect(errorOf({ ...BASE, ...SECRETS, AUTH_OTP_SECRET: '', NODE_ENV: 'production' })).toContain('AUTH_OTP_SECRET');
+    expect(errorOf({ ...BASE, ...SECRETS, AUTH_OTP_SECRET: '', NODE_ENV: 'production' })).toContain(
+      'AUTH_OTP_SECRET',
+    );
   });
 
   it('ENG-77: CONTACT_BLOCK_PEPPER_V1 satisfies CONTACT_BLOCK_PEPPER for one release', () => {
     const { CONTACT_BLOCK_PEPPER: _unused, ...rest } = SECRETS;
     expect(errorOf({ ...BASE, ...rest, NODE_ENV: 'production' })).toContain('CONTACT_BLOCK_PEPPER');
-    expect(() => validate({ ...BASE, ...rest, CONTACT_BLOCK_PEPPER_V1: 'legacy', NODE_ENV: 'production' })).not.toThrow();
+    expect(() =>
+      validate({ ...BASE, ...rest, CONTACT_BLOCK_PEPPER_V1: 'legacy', NODE_ENV: 'production' }),
+    ).not.toThrow();
   });
 
   it('ENG-74: provider switches accept only their enum values; empty means unset', () => {
     expect(errorOf({ ...BASE, SMS_PROVIDER: 'sendgrid' })).toContain('SMS_PROVIDER');
     expect(errorOf({ ...BASE, PHOTO_SCREENING_PROVIDER: 'openai' })).toContain('PHOTO_SCREENING_PROVIDER');
     expect(errorOf({ ...BASE, OFFENSIVE_TEXT_PROVIDER: 'x' })).toContain('OFFENSIVE_TEXT_PROVIDER');
-    expect(() => validate({ ...BASE, SMS_PROVIDER: '', PHOTO_SCREENING_PROVIDER: 'rekognition' })).not.toThrow();
+    expect(() =>
+      validate({ ...BASE, SMS_PROVIDER: '', PHOTO_SCREENING_PROVIDER: 'rekognition' }),
+    ).not.toThrow();
   });
 
   it('ENG-74: TWILIO_* is required only when SMS_PROVIDER=twilio', () => {
@@ -77,7 +83,9 @@ describe('validate (env-validation)', () => {
 
   it('ENG-74: OFFENSIVE_TEXT_URL is required when OFFENSIVE_TEXT_PROVIDER=http', () => {
     expect(errorOf({ ...BASE, OFFENSIVE_TEXT_PROVIDER: 'http' })).toContain('OFFENSIVE_TEXT_URL');
-    expect(() => validate({ ...BASE, OFFENSIVE_TEXT_PROVIDER: 'http', OFFENSIVE_TEXT_URL: 'http://x' })).not.toThrow();
+    expect(() =>
+      validate({ ...BASE, OFFENSIVE_TEXT_PROVIDER: 'http', OFFENSIVE_TEXT_URL: 'http://x' }),
+    ).not.toThrow();
   });
 
   it('ENG-74: flags are true/false and numbers match their pattern when set', () => {
@@ -85,7 +93,13 @@ describe('validate (env-validation)', () => {
     expect(errorOf({ ...BASE, AUTH_ACCESS_TTL_S: '15m' })).toContain('AUTH_ACCESS_TTL_S');
     expect(errorOf({ ...BASE, OFFENSIVE_TEXT_THRESHOLD: '0.8x' })).toContain('OFFENSIVE_TEXT_THRESHOLD');
     expect(() =>
-      validate({ ...BASE, SMTP_SECURE: 'true', AUTH_ACCESS_TTL_S: '900', OFFENSIVE_TEXT_THRESHOLD: '0.8', SMTP_PORT: '' }),
+      validate({
+        ...BASE,
+        SMTP_SECURE: 'true',
+        AUTH_ACCESS_TTL_S: '900',
+        OFFENSIVE_TEXT_THRESHOLD: '0.8',
+        SMTP_PORT: '',
+      }),
     ).not.toThrow();
   });
 

@@ -1,5 +1,11 @@
 /** Plan quotas, store catalogs and invite numbers shared by api, web and mobile (subscriptions.md). */
-import { ConsumableKind, PaidFeature, QuotaKind, SubscriptionPeriod, SubscriptionTier } from '../enums/subscription.enum';
+import {
+  ConsumableKind,
+  PaidFeature,
+  QuotaKind,
+  SubscriptionPeriod,
+  SubscriptionTier,
+} from '../enums/subscription.enum';
 
 /** SUB entitlements table: which tier grants what. Gold includes everything in Plus (SUB-5). */
 export const TIER_ENTITLEMENTS: Record<SubscriptionTier, readonly PaidFeature[]> = {
@@ -41,7 +47,11 @@ export const TIER_QUOTAS: Record<SubscriptionTier, Record<QuotaKind, number | nu
   [SubscriptionTier.FREE]: { [QuotaKind.LIKES]: 50, [QuotaKind.SUPER_LIKES]: 1, [QuotaKind.BOOSTS]: 0 },
   [SubscriptionTier.PLUS]: { [QuotaKind.LIKES]: null, [QuotaKind.SUPER_LIKES]: 5, [QuotaKind.BOOSTS]: 1 },
   [SubscriptionTier.GOLD]: { [QuotaKind.LIKES]: null, [QuotaKind.SUPER_LIKES]: 5, [QuotaKind.BOOSTS]: 1 },
-  [SubscriptionTier.PLATINUM]: { [QuotaKind.LIKES]: null, [QuotaKind.SUPER_LIKES]: 10, [QuotaKind.BOOSTS]: 2 },
+  [SubscriptionTier.PLATINUM]: {
+    [QuotaKind.LIKES]: null,
+    [QuotaKind.SUPER_LIKES]: 10,
+    [QuotaKind.BOOSTS]: 2,
+  },
 };
 
 /** SUB-34 / SUB-33 / SUB-28: invite and promo numbers shared by api, web and mobile. */

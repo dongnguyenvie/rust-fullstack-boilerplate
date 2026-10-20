@@ -39,7 +39,13 @@ export function OnboardingLayout({ step, title, subtitle, onBack, action, error,
     <SafeAreaView className="flex-1 bg-background">
       <KeyboardView>
         <View className="gap-3 px-6 pt-2">
-          <View className="h-1.5 overflow-hidden rounded-full bg-muted" aria-label={t('onboarding.progress', { step: stepIndex(step) + 1, total: ONBOARDING_STEPS.length })}>
+          <View
+            className="h-1.5 overflow-hidden rounded-full bg-muted"
+            aria-label={t('onboarding.progress', {
+              step: stepIndex(step) + 1,
+              total: ONBOARDING_STEPS.length,
+            })}
+          >
             <View className="h-full overflow-hidden rounded-full" style={{ width: `${progress * 100}%` }}>
               <GradientFill />
             </View>
@@ -52,7 +58,11 @@ export function OnboardingLayout({ step, title, subtitle, onBack, action, error,
             ) : null}
           </View>
         </View>
-        <ScrollView className="flex-1" contentContainerClassName="gap-6 px-6 pb-6" keyboardShouldPersistTaps="handled">
+        <ScrollView
+          className="flex-1"
+          contentContainerClassName="gap-6 px-6 pb-6"
+          keyboardShouldPersistTaps="handled"
+        >
           <View className="gap-2">
             <Text className="font-display text-3xl">{title}</Text>
             {subtitle ? <Text className="text-muted-foreground">{subtitle}</Text> : null}
@@ -61,7 +71,12 @@ export function OnboardingLayout({ step, title, subtitle, onBack, action, error,
         </ScrollView>
         <View className="gap-2 px-6 pb-6 pt-2">
           {error ? <Text className="text-pass">{error}</Text> : null}
-          <Button variant="primary" size="lg" disabled={action.disabled || action.loading} onPress={action.onPress}>
+          <Button
+            variant="primary"
+            size="lg"
+            disabled={action.disabled || action.loading}
+            onPress={action.onPress}
+          >
             {action.loading ? <ActivityIndicator color={COLORS.white} /> : null}
             <Text>{action.label}</Text>
           </Button>

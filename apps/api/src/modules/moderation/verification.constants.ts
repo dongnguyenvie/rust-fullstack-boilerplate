@@ -32,4 +32,3 @@ export const VERIFICATION_RULES = {
   contentTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/heic'],
   maxBytes: 10 * 1024 * 1024,
 } as const;
-

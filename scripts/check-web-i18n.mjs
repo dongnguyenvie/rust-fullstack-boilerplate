@@ -30,12 +30,14 @@ const WEB = join(REPO_ROOT, 'apps/web');
 const LOCALES = join(WEB, 'i18n/locales');
 const SKIP_DIRS = new Set(['node_modules', '.nuxt', '.output', 'graphql', 'i18n', 'public']);
 /** Bare-string scan only: shadcn primitives and the dev-only `/design-system` gallery (fixture copy). */
-const BARE_TEXT_EXEMPT = /(^|\/)(components\/ui|components\/design-system)\/|(^|\/)pages\/design-system\.vue$/;
+const BARE_TEXT_EXEMPT =
+  /(^|\/)(components\/ui|components\/design-system)\/|(^|\/)pages\/design-system\.vue$/;
 
 /** vue-i18n's own compiler, reached through the web app's dependency chain (no extra dependency). */
 function messageCompiler() {
   let require = createRequire(join(WEB, 'package.json'));
-  for (const dep of ['@nuxtjs/i18n', 'vue-i18n', '@intlify/core-base']) require = createRequire(require.resolve(`${dep}/package.json`));
+  for (const dep of ['@nuxtjs/i18n', 'vue-i18n', '@intlify/core-base'])
+    require = createRequire(require.resolve(`${dep}/package.json`));
   return require('@intlify/message-compiler');
 }
 
@@ -65,7 +67,10 @@ const problems = [];
 for (const key of en.keys()) if (!vi.has(key)) problems.push(`missing in vi.json: ${key}`);
 for (const key of vi.keys()) if (!en.has(key)) problems.push(`missing in en.json: ${key}`);
 const { baseCompile } = messageCompiler();
-for (const [locale, messages] of [['en', en], ['vi', vi]]) {
+for (const [locale, messages] of [
+  ['en', en],
+  ['vi', vi],
+]) {
   for (const [key, value] of messages) {
     if (typeof value !== 'string') continue;
     const errors = [];
@@ -74,7 +79,8 @@ for (const [locale, messages] of [['en', en], ['vi', vi]]) {
   }
 }
 for (const [key, value] of [...en, ...vi]) {
-  if (/_(zero|one|two|few|many|other)$/.test(key)) problems.push(`i18next plural suffix (use a | pipe plural): ${key}`);
+  if (/_(zero|one|two|few|many|other)$/.test(key))
+    problems.push(`i18next plural suffix (use a | pipe plural): ${key}`);
   if (value === '') problems.push(`empty value: ${key}`);
 }
 
@@ -91,7 +97,8 @@ for (const file of sourceFiles(WEB)) {
   for (const m of source.matchAll(new RegExp(String.raw`\b\$?(?:t|te|tm)\(\s*(['"])(${KEY})\1`, 'g'))) {
     called.push([relative(REPO_ROOT, file), m[2]]);
   }
-  if (file.endsWith('.vue') && !BARE_TEXT_EXEMPT.test(relative(WEB, file).split(sep).join('/'))) problems.push(...bareText(file, source));
+  if (file.endsWith('.vue') && !BARE_TEXT_EXEMPT.test(relative(WEB, file).split(sep).join('/')))
+    problems.push(...bareText(file, source));
 }
 
 function bareText(file, source) {
@@ -99,7 +106,8 @@ function bareText(file, source) {
   if (!template) return [];
   const markup = template.replace(/<!--[\s\S]*?-->/g, '');
   const found = [];
-  for (const m of markup.matchAll(/\s(alt|placeholder|title|aria-label|label)="([^"]*[A-Za-z][^"]*)"/g)) found.push(m[0].trim());
+  for (const m of markup.matchAll(/\s(alt|placeholder|title|aria-label|label)="([^"]*[A-Za-z][^"]*)"/g))
+    found.push(m[0].trim());
   const text = markup.replace(/<(?:[^>"']|"[^"]*"|'[^']*')*>/g, '\0').replace(/\{\{[\s\S]*?\}\}/g, '');
   for (const node of text.split('\0').map((s) => s.trim())) {
     if (/[A-Za-z]/.test(node) && node.length > 1 && !/^&\w+;$/.test(node)) found.push(node.slice(0, 60));

@@ -226,7 +226,8 @@
      Non-color foundations
      ------------------------------------------------------------------------ */
   --radius: 1rem;
-  --font-family-app: 'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-family-app:
+    'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-family-display: 'Fraunces Variable', 'Fraunces', 'Plus Jakarta Sans Variable', Georgia, serif;
 
   /* Control sizes (buttons, inputs). Member-facing: 48–52px touch targets;

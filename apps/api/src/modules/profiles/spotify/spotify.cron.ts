@@ -17,7 +17,9 @@ export class SpotifyCron {
   @Cron(CronExpression.EVERY_DAY_AT_4AM, CRON_OPTIONS)
   async refresh() {
     try {
-      await this.redis.runOnce(cronLockKey('profiles', 'spotify-refresh'), CRON_LOCK_TTL_S.day, () => this.spotify.refreshStale());
+      await this.redis.runOnce(cronLockKey('profiles', 'spotify-refresh'), CRON_LOCK_TTL_S.day, () =>
+        this.spotify.refreshStale(),
+      );
     } catch (error) {
       this.logger.error('Spotify refresh failed; will retry on the next run.', (error as Error).stack);
     }

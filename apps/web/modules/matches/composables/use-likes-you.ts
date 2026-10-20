@@ -21,7 +21,11 @@ export function useLikesYou() {
   const refreshError = ref<ApiFailure | null>(null);
   const { version } = useItsAMatch();
 
-  const query = useQuery({ query: LikesYouDocument, variables: { input: { first: LIKES_PAGE, after: null as string | null } }, fetchOnMount: false });
+  const query = useQuery({
+    query: LikesYouDocument,
+    variables: { input: { first: LIKES_PAGE, after: null as string | null } },
+    fetchOnMount: false,
+  });
 
   async function refresh() {
     if (!result.value) status.value = 'loading';
@@ -51,7 +55,10 @@ export function useLikesYou() {
     const held = new Set(current.profiles.map((like) => like.profile.userId));
     result.value = {
       ...data.likesYou,
-      profiles: [...current.profiles, ...data.likesYou.profiles.filter((like) => !held.has(like.profile.userId))],
+      profiles: [
+        ...current.profiles,
+        ...data.likesYou.profiles.filter((like) => !held.has(like.profile.userId)),
+      ],
     };
   }
 

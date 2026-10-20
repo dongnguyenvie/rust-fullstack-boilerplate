@@ -98,7 +98,12 @@ export class PromoCodesService {
             action: AdminAuditAction.PROMO_CODE_CREATE,
             entityType: AdminAuditEntity.PROMO_CODE,
             entityId: created.id,
-            after: { code, plan: input.plan, durationDays: input.durationDays, maxRedemptions: input.maxRedemptions ?? null },
+            after: {
+              code,
+              plan: input.plan,
+              durationDays: input.durationDays,
+              maxRedemptions: input.maxRedemptions ?? null,
+            },
             actorIp: meta.ip,
             userAgent: meta.userAgent,
           },

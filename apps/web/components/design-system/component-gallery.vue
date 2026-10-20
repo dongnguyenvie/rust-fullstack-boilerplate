@@ -71,7 +71,9 @@ const tableRows = [
         </Select>
       </div>
       <label class="flex items-center gap-2 text-sm"><Checkbox default-checked /> Show me on Discover</label>
-      <label class="flex items-center gap-2 text-sm"><Switch default-checked /> New match notifications</label>
+      <label class="flex items-center gap-2 text-sm"
+        ><Switch default-checked /> New match notifications</label
+      >
     </section>
 
     <!-- Tabs -->
@@ -134,9 +136,15 @@ const tableRows = [
         </div>
       </CardContent>
       <CardFooter class="justify-center gap-4">
-        <span class="flex size-14 items-center justify-center rounded-full bg-card text-pass shadow-lg"><X class="size-7" /></span>
-        <span class="flex size-11 items-center justify-center rounded-full bg-card text-super-like shadow-lg"><Star class="size-5" /></span>
-        <span class="flex size-14 items-center justify-center rounded-full bg-card text-like shadow-lg"><Heart class="size-7" /></span>
+        <span class="flex size-14 items-center justify-center rounded-full bg-card text-pass shadow-lg"
+          ><X class="size-7"
+        /></span>
+        <span class="flex size-11 items-center justify-center rounded-full bg-card text-super-like shadow-lg"
+          ><Star class="size-5"
+        /></span>
+        <span class="flex size-14 items-center justify-center rounded-full bg-card text-like shadow-lg"
+          ><Heart class="size-7"
+        /></span>
       </CardFooter>
     </Card>
 

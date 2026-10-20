@@ -216,7 +216,9 @@ export function themeCondition(theme: ExploreThemeFilter, viewerInterests: strin
   if (theme.petsAny?.length) any.push(Prisma.sql`pr.pets = ANY(${[...theme.petsAny]}::text[])`);
   if (any.length) conditions.push(Prisma.sql`(${Prisma.join(any, ' OR ')})`);
   // A candidate without a profile row never matches a theme: COALESCE turns the NULLs into false.
-  return conditions.length ? Prisma.sql`COALESCE(${Prisma.join(conditions, ' AND ')}, false)` : Prisma.sql`TRUE`;
+  return conditions.length
+    ? Prisma.sql`COALESCE(${Prisma.join(conditions, ' AND ')}, false)`
+    : Prisma.sql`TRUE`;
 }
 
 export interface TopPicksQueryInput extends CandidateQueryInput {

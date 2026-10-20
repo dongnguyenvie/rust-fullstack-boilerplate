@@ -21,7 +21,8 @@ const files = import.meta.glob<string>('../../specs/**/*.md', {
 });
 
 function toSlugArray(value: unknown): string[] {
-  if (Array.isArray(value)) return value.filter((v): v is string => typeof v === 'string').map((v) => v.trim());
+  if (Array.isArray(value))
+    return value.filter((v): v is string => typeof v === 'string').map((v) => v.trim());
   if (typeof value === 'string' && value.trim()) return [value.trim()];
   return [];
 }

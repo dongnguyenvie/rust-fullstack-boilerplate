@@ -46,10 +46,18 @@ export async function bootApp(): Promise<E2eApp> {
   app.set('trust proxy', 1);
   app.setGlobalPrefix('api');
   app.useGlobalPipes(
-    new ValidationPipe({ transform: true, whitelist: true, forbidNonWhitelisted: true, validationError: { target: false, value: false } }),
+    new ValidationPipe({
+      transform: true,
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      validationError: { target: false, value: false },
+    }),
   );
   app.useGlobalFilters(new AllExceptionsFilter());
-  app.useGlobalInterceptors(new ErrorsInterceptor(app.get(ConfigService)), new TransformResponseInterceptor());
+  app.useGlobalInterceptors(
+    new ErrorsInterceptor(app.get(ConfigService)),
+    new TransformResponseInterceptor(),
+  );
   await app.listen(0, '127.0.0.1');
 
   const port = (app.getHttpServer().address() as AddressInfo).port;
@@ -68,7 +76,9 @@ export async function bootApp(): Promise<E2eApp> {
 
 /** Lets running BullMQ jobs finish so closing the app never cuts one off mid-transaction (delayed jobs are left). */
 async function drainQueues(app: INestApplication) {
-  const queues = Object.values(QUEUE_NAMES).map((name) => app.get<Queue>(getQueueToken(name), { strict: false }));
+  const queues = Object.values(QUEUE_NAMES).map((name) =>
+    app.get<Queue>(getQueueToken(name), { strict: false }),
+  );
   for (let attempt = 0; attempt < 50; attempt++) {
     const counts = await Promise.all(queues.map((queue) => queue.getJobCounts('active', 'waiting')));
     if (counts.every((c) => !c.active && !c.waiting)) return;

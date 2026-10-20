@@ -11,7 +11,13 @@ import { COLORS } from '@/lib/colors';
 /** Mockup `.act.s` / `.act.l`: 46 and 62 px. */
 const SMALL = 46;
 const LARGE = 62;
-const SHADOW = { shadowColor: COLORS.shadow, shadowOpacity: 0.18, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, elevation: 6 } as const;
+const SHADOW = {
+  shadowColor: COLORS.shadow,
+  shadowOpacity: 0.18,
+  shadowRadius: 14,
+  shadowOffset: { width: 0, height: 8 },
+  elevation: 6,
+} as const;
 
 /** One round white (dark: surface) button with a semantic-coloured icon. */
 function RoundAction({
@@ -30,7 +36,10 @@ function RoundAction({
   const side = size === 'lg' ? LARGE : SMALL;
   return (
     <Pressable
-      className={cn('items-center justify-center rounded-full bg-card active:scale-95', disabled && 'opacity-50')}
+      className={cn(
+        'items-center justify-center rounded-full bg-card active:scale-95',
+        disabled && 'opacity-50',
+      )}
       style={[{ width: side, height: side }, SHADOW]}
       onPress={onPress}
       disabled={disabled}
@@ -69,15 +78,28 @@ export function ActionBar({
     <View className="flex-row items-center justify-center gap-3.5">
       {showRewind ? (
         <RoundAction size="sm" onPress={onRewind} disabled={rewinding} label={t('discover.rewind')}>
-          {rewinding ? <ActivityIndicator color={COLORS.gold} /> : <RotateCcw size={22} color={COLORS.gold} strokeWidth={2.6} />}
+          {rewinding ? (
+            <ActivityIndicator color={COLORS.gold} />
+          ) : (
+            <RotateCcw size={22} color={COLORS.gold} strokeWidth={2.6} />
+          )}
         </RoundAction>
       ) : null}
       <RoundAction size="lg" onPress={() => onSwipe('left')} disabled={disabled} label={t('discover.pass')}>
         <X size={30} color={COLORS.pass} strokeWidth={3} />
       </RoundAction>
       <View>
-        <RoundAction size="sm" onPress={() => onSwipe('up')} disabled={disabled} label={t('discover.superLike')}>
-          <Star size={22} color={COLORS.superlike} fill={superLikesRemaining === 0 ? 'transparent' : COLORS.superlike} />
+        <RoundAction
+          size="sm"
+          onPress={() => onSwipe('up')}
+          disabled={disabled}
+          label={t('discover.superLike')}
+        >
+          <Star
+            size={22}
+            color={COLORS.superlike}
+            fill={superLikesRemaining === 0 ? 'transparent' : COLORS.superlike}
+          />
         </RoundAction>
         {superLikesRemaining != null ? (
           <View

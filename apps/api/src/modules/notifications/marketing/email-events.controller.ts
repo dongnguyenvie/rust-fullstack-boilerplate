@@ -1,4 +1,14 @@
-import { Body, Controller, Headers, HttpCode, HttpStatus, Post, Query, Req, UnauthorizedException } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Headers,
+  HttpCode,
+  HttpStatus,
+  Post,
+  Query,
+  Req,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ApiExcludeController } from '@nestjs/swagger';
 import type { Request } from 'express';
@@ -34,7 +44,10 @@ export class EmailEventsController {
 
   @Post('unsubscribe')
   @HttpCode(HttpStatus.OK)
-  async oneClick(@Query('token') token: string | undefined, @ClientMetaParam() meta: ClientMeta): Promise<string> {
+  async oneClick(
+    @Query('token') token: string | undefined,
+    @ClientMetaParam() meta: ClientMeta,
+  ): Promise<string> {
     try {
       await this.consent.unsubscribe(token ?? '', MarketingConsentSource.ONE_CLICK, meta);
     } catch (error) {
@@ -50,7 +63,8 @@ export class EmailEventsController {
     @Headers('x-email-webhook-secret') secret: string | undefined,
     @Body() body: unknown,
   ): Promise<Record<string, never>> {
-    if (!this.webhookSecret || !secret || !safeEqual(secret, this.webhookSecret)) throw new UnauthorizedException();
+    if (!this.webhookSecret || !secret || !safeEqual(secret, this.webhookSecret))
+      throw new UnauthorizedException();
     const events = (Array.isArray(body) ? body : [body]).filter(isEvent);
     for (const event of events) await this.consent.handleProviderEvent(event);
     return {};

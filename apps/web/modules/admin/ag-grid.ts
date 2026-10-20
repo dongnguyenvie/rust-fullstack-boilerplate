@@ -104,7 +104,11 @@ export function badgeCell<T>(
       const badge = row ? pick(row) : null;
       if (!badge) return null;
       return h('div', { class: 'flex h-full items-center' }, [
-        h(Badge, { variant: badge.variant as never, tone: badge.tone, class: badge.class }, () => badge.label),
+        h(
+          Badge,
+          { variant: badge.variant as never, tone: badge.tone, class: badge.class },
+          () => badge.label,
+        ),
       ]);
     },
   });

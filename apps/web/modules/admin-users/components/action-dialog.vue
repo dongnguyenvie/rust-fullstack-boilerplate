@@ -40,11 +40,19 @@ const kind = computed(() => props.action?.toLowerCase() ?? 'warn');
 const isSuspend = computed(() => props.action === ModerationActionType.SUSPEND);
 const isClear = computed(() => props.action === ModerationActionType.CLEAR_CONTENT);
 const daysValid = computed(
-  () => !isSuspend.value || (Number.isInteger(days.value) && days.value >= SANCTION_RULES.suspendDaysMin && days.value <= SANCTION_RULES.suspendDaysMax),
+  () =>
+    !isSuspend.value ||
+    (Number.isInteger(days.value) &&
+      days.value >= SANCTION_RULES.suspendDaysMin &&
+      days.value <= SANCTION_RULES.suspendDaysMax),
 );
 const noteLength = computed(() => note.value.trim().length);
 const valid = computed(
-  () => reason.value !== '' && noteLength.value >= SANCTION_RULES.noteMin && daysValid.value && (!isClear.value || field.value !== ''),
+  () =>
+    reason.value !== '' &&
+    noteLength.value >= SANCTION_RULES.noteMin &&
+    daysValid.value &&
+    (!isClear.value || field.value !== ''),
 );
 
 watch(open, (isOpen) => {
@@ -129,7 +137,12 @@ async function submit() {
           />
           <SharedFormError
             v-if="!daysValid"
-            :message="$t('admin.actions.daysRange', { min: SANCTION_RULES.suspendDaysMin, max: SANCTION_RULES.suspendDaysMax })"
+            :message="
+              $t('admin.actions.daysRange', {
+                min: SANCTION_RULES.suspendDaysMin,
+                max: SANCTION_RULES.suspendDaysMax,
+              })
+            "
           />
         </div>
 
@@ -139,23 +152,38 @@ async function submit() {
             <span class="text-xs text-muted-foreground">{{ noteLength }} / {{ SANCTION_RULES.noteMax }}</span>
           </div>
           <Textarea id="admin-action-note" v-model="note" rows="4" :maxlength="SANCTION_RULES.noteMax" />
-          <p class="text-xs text-muted-foreground">{{ $t('admin.actions.noteHint', { min: SANCTION_RULES.noteMin }) }}</p>
+          <p class="text-xs text-muted-foreground">
+            {{ $t('admin.actions.noteHint', { min: SANCTION_RULES.noteMin }) }}
+          </p>
         </div>
       </template>
 
       <div v-else class="space-y-2 rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm">
         <p class="font-medium">{{ $t('admin.actions.confirmTitle') }}</p>
-        <p>{{ $t(`admin.actions.${kind}.effect`, { days, field: field ? $t(`admin.clearableField.${field}`) : '' }) }}</p>
-        <p class="text-muted-foreground">{{ $t('admin.actions.reason') }}: {{ $t(`admin.reasons.${reason}`) }}</p>
+        <p>
+          {{
+            $t(`admin.actions.${kind}.effect`, {
+              days,
+              field: field ? $t(`admin.clearableField.${field}`) : '',
+            })
+          }}
+        </p>
+        <p class="text-muted-foreground">
+          {{ $t('admin.actions.reason') }}: {{ $t(`admin.reasons.${reason}`) }}
+        </p>
         <p v-if="reportId">{{ $t('admin.queues.report.closesAll') }}</p>
       </div>
 
       <SharedFormError v-if="failure" :message="errorMessage(failure)" />
 
       <DialogFooter class="gap-2">
-        <Button v-if="confirming" variant="outline" :disabled="saving" @click="confirming = false">{{ $t('admin.actions.back') }}</Button>
+        <Button v-if="confirming" variant="outline" :disabled="saving" @click="confirming = false">{{
+          $t('admin.actions.back')
+        }}</Button>
         <Button v-else variant="outline" @click="open = false">{{ $t('admin.actions.cancel') }}</Button>
-        <Button v-if="!confirming" :disabled="!valid" @click="confirming = true">{{ $t('admin.actions.continue') }}</Button>
+        <Button v-if="!confirming" :disabled="!valid" @click="confirming = true">{{
+          $t('admin.actions.continue')
+        }}</Button>
         <Button
           v-else
           :variant="action === ModerationActionType.RESTORE ? 'default' : 'destructive'"

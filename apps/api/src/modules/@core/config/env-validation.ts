@@ -1,7 +1,16 @@
 // Validates required env vars at application startup
 import { plainToInstance } from 'class-transformer';
 import { applyDecorators } from '@nestjs/common';
-import { IsIn, IsNotEmpty, IsNumber, IsOptional, IsString, Matches, ValidateIf, validateSync } from 'class-validator';
+import {
+  IsIn,
+  IsNotEmpty,
+  IsNumber,
+  IsOptional,
+  IsString,
+  Matches,
+  ValidateIf,
+  validateSync,
+} from 'class-validator';
 
 type Env = Record<string, string | undefined>;
 

@@ -27,7 +27,9 @@ describe('FilesResolver', () => {
 
   it('confirms an upload by id', async () => {
     files.confirmUpload.mockResolvedValue({ id: 'f1' });
-    await expect(resolver.confirmFileUpload(admin, { id: 'f1' } as never)).resolves.toEqual({ file: { id: 'f1' } });
+    await expect(resolver.confirmFileUpload(admin, { id: 'f1' } as never)).resolves.toEqual({
+      file: { id: 'f1' },
+    });
     expect(files.confirmUpload).toHaveBeenCalledWith('f1', 'admin-1');
   });
 

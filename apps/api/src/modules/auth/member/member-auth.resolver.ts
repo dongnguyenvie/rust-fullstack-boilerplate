@@ -46,8 +46,17 @@ export class MemberAuthResolver {
 
   @PublicRateLimit('member.verifyEmailOtp')
   @Mutation(() => VerifyEmailOtpOutput)
-  async verifyEmailOtp(@Args('input') input: VerifyEmailOtpInput, @ClientMetaParam() meta: ClientMeta): Promise<VerifyEmailOtpOutput> {
-    return { session: await this.auth.verifyEmailOtp(input.challengeId, input.code, { consent: input.consent, device: input.device, meta }) };
+  async verifyEmailOtp(
+    @Args('input') input: VerifyEmailOtpInput,
+    @ClientMetaParam() meta: ClientMeta,
+  ): Promise<VerifyEmailOtpOutput> {
+    return {
+      session: await this.auth.verifyEmailOtp(input.challengeId, input.code, {
+        consent: input.consent,
+        device: input.device,
+        meta,
+      }),
+    };
   }
 
   @PublicRateLimit('member.requestPhoneOtp')
@@ -56,13 +65,29 @@ export class MemberAuthResolver {
     @Args('input') input: RequestPhoneOtpInput,
     @ClientMetaParam() meta: ClientMeta,
   ): Promise<RequestPhoneOtpOutput> {
-    return { challenge: await this.auth.requestPhoneOtp(input.phone, input.country, input.locale, meta.ip ?? 'unknown') };
+    return {
+      challenge: await this.auth.requestPhoneOtp(
+        input.phone,
+        input.country,
+        input.locale,
+        meta.ip ?? 'unknown',
+      ),
+    };
   }
 
   @PublicRateLimit('member.verifyPhoneOtp')
   @Mutation(() => VerifyPhoneOtpOutput)
-  async verifyPhoneOtp(@Args('input') input: VerifyPhoneOtpInput, @ClientMetaParam() meta: ClientMeta): Promise<VerifyPhoneOtpOutput> {
-    return { session: await this.auth.verifyPhoneOtp(input.challengeId, input.code, { consent: input.consent, device: input.device, meta }) };
+  async verifyPhoneOtp(
+    @Args('input') input: VerifyPhoneOtpInput,
+    @ClientMetaParam() meta: ClientMeta,
+  ): Promise<VerifyPhoneOtpOutput> {
+    return {
+      session: await this.auth.verifyPhoneOtp(input.challengeId, input.code, {
+        consent: input.consent,
+        device: input.device,
+        meta,
+      }),
+    };
   }
 
   /** ACC-151: the countries the pickers offer. */
@@ -73,8 +98,17 @@ export class MemberAuthResolver {
 
   @PublicRateLimit('member.signInWithGoogle')
   @Mutation(() => SignInWithGoogleOutput)
-  async signInWithGoogle(@Args('input') input: SignInWithGoogleInput, @ClientMetaParam() meta: ClientMeta): Promise<SignInWithGoogleOutput> {
-    return { session: await this.auth.signInWithGoogle(input.idToken, { consent: input.consent, device: input.device, meta }) };
+  async signInWithGoogle(
+    @Args('input') input: SignInWithGoogleInput,
+    @ClientMetaParam() meta: ClientMeta,
+  ): Promise<SignInWithGoogleOutput> {
+    return {
+      session: await this.auth.signInWithGoogle(input.idToken, {
+        consent: input.consent,
+        device: input.device,
+        meta,
+      }),
+    };
   }
 
   @PublicRateLimit('member.signInWithFacebook')
@@ -84,13 +118,20 @@ export class MemberAuthResolver {
     @ClientMetaParam() meta: ClientMeta,
   ): Promise<SignInWithFacebookOutput> {
     return {
-      session: await this.auth.signInWithFacebook(input.token, input.kind, input.nonce, { consent: input.consent, device: input.device, meta }),
+      session: await this.auth.signInWithFacebook(input.token, input.kind, input.nonce, {
+        consent: input.consent,
+        device: input.device,
+        meta,
+      }),
     };
   }
 
   @PublicRateLimit('member.signInWithApple')
   @Mutation(() => SignInWithAppleOutput)
-  async signInWithApple(@Args('input') input: SignInWithAppleInput, @ClientMetaParam() meta: ClientMeta): Promise<SignInWithAppleOutput> {
+  async signInWithApple(
+    @Args('input') input: SignInWithAppleInput,
+    @ClientMetaParam() meta: ClientMeta,
+  ): Promise<SignInWithAppleOutput> {
     return {
       session: await this.auth.signInWithApple(
         input.identityToken,
@@ -104,7 +145,10 @@ export class MemberAuthResolver {
 
   @PublicRateLimit('member.refreshSession', PUBLIC_REFRESH_RATE_LIMIT)
   @Mutation(() => RefreshSessionOutput)
-  async refreshSession(@Args('input') input: RefreshSessionInput, @ClientMetaParam() meta: ClientMeta): Promise<RefreshSessionOutput> {
+  async refreshSession(
+    @Args('input') input: RefreshSessionInput,
+    @ClientMetaParam() meta: ClientMeta,
+  ): Promise<RefreshSessionOutput> {
     return { session: await this.auth.refreshSession(input.refreshToken, input.deviceId, meta) };
   }
 
@@ -141,7 +185,10 @@ export class MemberAuthResolver {
 
   @MemberGuard()
   @Mutation(() => RevokeSessionOutput)
-  async revokeSession(@Args('input') input: RevokeSessionInput, @CurrentUser() user: MemberPrincipal): Promise<RevokeSessionOutput> {
+  async revokeSession(
+    @Args('input') input: RevokeSessionInput,
+    @CurrentUser() user: MemberPrincipal,
+  ): Promise<RevokeSessionOutput> {
     return { ok: await this.auth.revokeSession(user.id, input.id) };
   }
 }

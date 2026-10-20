@@ -18,7 +18,13 @@ async function canOpenLinkNow() {
 export async function redirectLink(path: string): Promise<string> {
   const target = linkToRoute(path);
   if (!target) return path;
-  if (await canOpenLinkNow().catch((e) => { reportError(e, 'notifications.link'); return false; })) return hrefToPath(target);
+  if (
+    await canOpenLinkNow().catch((e) => {
+      reportError(e, 'notifications.link');
+      return false;
+    })
+  )
+    return hrefToPath(target);
   setPendingLink(target);
   return '/';
 }

@@ -10,7 +10,9 @@ describe('IncognitoDiscoveryProvider', () => {
   let provider: IncognitoDiscoveryProvider;
   let exclusions: DiscoveryExclusions;
   const entitled = new Set<string>();
-  const entitlements = { has: jest.fn(async (id: string, f: PaidFeature) => f === PaidFeature.INCOGNITO && entitled.has(id)) };
+  const entitlements = {
+    has: jest.fn(async (id: string, f: PaidFeature) => f === PaidFeature.INCOGNITO && entitled.has(id)),
+  };
 
   beforeEach(async () => {
     entitled.clear();
@@ -46,7 +48,7 @@ describe('IncognitoDiscoveryProvider', () => {
     expect(await provider.excludedUserIds('viewer')).toEqual(['paid']);
   });
 
-  it("DIS-91: the query keeps members with a current like on the viewer and never the viewer", async () => {
+  it('DIS-91: the query keeps members with a current like on the viewer and never the viewer', async () => {
     prisma.$queryRaw.mockResolvedValue([] as never);
     await provider.excludedUserIds('viewer');
     // Tagged template call: the first argument is the strings array.
@@ -54,6 +56,8 @@ describe('IncognitoDiscoveryProvider', () => {
     expect(text).toContain('p.incognito');
     expect(text).toContain('NOT EXISTS');
     expect(text).toContain('s.target_id = ?::uuid');
-    expect(prisma.$queryRaw.mock.calls[0]).toEqual(expect.arrayContaining(['viewer', ['LIKE', 'SUPER_LIKE']]));
+    expect(prisma.$queryRaw.mock.calls[0]).toEqual(
+      expect.arrayContaining(['viewer', ['LIKE', 'SUPER_LIKE']]),
+    );
   });
 });

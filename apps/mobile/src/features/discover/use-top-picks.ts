@@ -42,7 +42,11 @@ export function useTopPicks() {
   const swipe = useCallback(
     async (card: DeckCard, direction: Direction): Promise<Result<void, DeckError>> => {
       const drop = (held: TopPicks | null) =>
-        held && { ...held, total: Math.max(0, held.total - 1), cards: held.cards.filter((c) => c.userId !== card.userId) };
+        held && {
+          ...held,
+          total: Math.max(0, held.total - 1),
+          cards: held.cards.filter((c) => c.userId !== card.userId),
+        };
       setData(drop);
       const { data: result, error: failure } = await client
         .mutation(SwipeDocument, { input: { targetId: card.userId, action: ACTION[direction] } })
@@ -62,7 +66,14 @@ export function useTopPicks() {
 
   /** A blocked or reported member (SAF-3) leaves the grid. */
   const remove = useCallback((userId: string) => {
-    setData((held) => held && { ...held, total: Math.max(0, held.total - 1), cards: held.cards.filter((c) => c.userId !== userId) });
+    setData(
+      (held) =>
+        held && {
+          ...held,
+          total: Math.max(0, held.total - 1),
+          cards: held.cards.filter((c) => c.userId !== userId),
+        },
+    );
   }, []);
 
   return { data, status, error, limits, refresh, swipe, remove };

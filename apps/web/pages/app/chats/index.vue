@@ -9,6 +9,11 @@ useHead({ title: () => t('chat.title') });
 
 <template>
   <ChatPanes>
-    <SharedEmptyState :icon="MessagesSquare" :title="$t('chat.pick.title')" :description="$t('chat.pick.body')" class="m-auto" />
+    <SharedEmptyState
+      :icon="MessagesSquare"
+      :title="$t('chat.pick.title')"
+      :description="$t('chat.pick.body')"
+      class="m-auto"
+    />
   </ChatPanes>
 </template>

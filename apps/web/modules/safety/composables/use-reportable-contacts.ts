@@ -7,7 +7,9 @@ export function useReportableContacts() {
   const safety = useSafety();
   const query = useQuery({ query: ReportableContactsDocument });
   const contacts = computed(() =>
-    (query.data.value?.reportableContacts.contacts ?? []).filter((contact) => !safety.blocked.value.includes(contact.userId)),
+    (query.data.value?.reportableContacts.contacts ?? []).filter(
+      (contact) => !safety.blocked.value.includes(contact.userId),
+    ),
   );
   const loading = computed(() => query.isFetching.value && !query.data.value);
 

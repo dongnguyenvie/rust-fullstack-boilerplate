@@ -5,7 +5,6 @@ import { Text } from '@/components/ui/text';
 import { useThemeColors } from '@/lib/use-theme-colors';
 import { cn } from '@/lib/utils';
 
-
 /** A tappable settings line: optional icon, label, optional value on the right, chevron unless `trailing` replaces it. */
 export function SettingsRow({
   icon,
@@ -24,7 +23,12 @@ export function SettingsRow({
 }) {
   const colors = useThemeColors();
   return (
-    <Pressable className="min-h-12 flex-row items-center gap-3 py-2 active:opacity-70" onPress={onPress} disabled={!onPress} role={onPress ? 'button' : undefined}>
+    <Pressable
+      className="min-h-12 flex-row items-center gap-3 py-2 active:opacity-70"
+      onPress={onPress}
+      disabled={!onPress}
+      role={onPress ? 'button' : undefined}
+    >
       {icon}
       <Text className={cn('flex-1 text-base', destructive && 'font-semibold text-pass')}>{label}</Text>
       {value ? (
@@ -40,7 +44,9 @@ export function SettingsRow({
 export function SettingsSection({ title, children }: { title?: string; children: ReactNode }) {
   return (
     <View className="gap-1">
-      {title ? <Text className="px-1 text-xs font-semibold uppercase text-muted-foreground">{title}</Text> : null}
+      {title ? (
+        <Text className="px-1 text-xs font-semibold uppercase text-muted-foreground">{title}</Text>
+      ) : null}
       <View className="rounded-lg border border-border bg-card px-4 py-1">{children}</View>
     </View>
   );

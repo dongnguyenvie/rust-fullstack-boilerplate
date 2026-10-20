@@ -1,11 +1,20 @@
 import { Field, Float, ID, InputType, Int, ObjectType } from '@nestjs/graphql';
 import { IsEnum, IsInt, IsOptional, IsString, Max, MaxLength, Min, MinLength } from 'class-validator';
 import GraphQLJSON from 'graphql-type-json';
+import { BanEntryKind, MODERATION_RULES } from '../moderation.constants';
 import {
-  BanEntryKind,
-  MODERATION_RULES,
-} from '../moderation.constants';
-import { ReportContext, ReportReason, ReportResolution, ReportStatus, ModerationPriority, UserFlagType, ClearableField, ModerationActionType, PhotoReviewKind, PhotoReviewStatus, QueueItemType } from '@repo/core';
+  ReportContext,
+  ReportReason,
+  ReportResolution,
+  ReportStatus,
+  ModerationPriority,
+  UserFlagType,
+  ClearableField,
+  ModerationActionType,
+  PhotoReviewKind,
+  PhotoReviewStatus,
+  QueueItemType,
+} from '@repo/core';
 
 // ---- claims ---------------------------------------------------------------
 

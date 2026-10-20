@@ -52,7 +52,10 @@ function onSent(next: CodeChallenge) {
     <template #footer>
       <AuthLegalNote />
       <!-- ACC-46: no other identity, no self-service recovery. -->
-      <NuxtLink :to="ROUTES.public.support" class="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground">
+      <NuxtLink
+        :to="ROUTES.public.support"
+        class="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
+      >
         {{ $t('auth.troubleSigningIn') }}
       </NuxtLink>
     </template>

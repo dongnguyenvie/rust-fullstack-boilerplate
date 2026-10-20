@@ -18,7 +18,11 @@ export function VoicePlayerHost() {
   }, [audio]);
 
   useEffect(() => {
-    syncVoicePlayer({ playing: status.playing, currentMs: status.currentTime * 1000, durationMs: status.duration * 1000 });
+    syncVoicePlayer({
+      playing: status.playing,
+      currentMs: status.currentTime * 1000,
+      durationMs: status.duration * 1000,
+    });
   }, [status.playing, status.currentTime, status.duration]);
 
   useEffect(() => {

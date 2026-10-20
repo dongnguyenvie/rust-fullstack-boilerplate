@@ -71,7 +71,11 @@ async function submitCode(value: number[] = digits.value) {
           {{ props.hasEmailIdentity ? $t('settings.email.changeTitle') : $t('settings.email.addTitle') }}
         </DialogTitle>
         <DialogDescription>
-          {{ step === 'email' ? $t('settings.email.enterNew') : $t('settings.email.codeSent', { email: email.trim() }) }}
+          {{
+            step === 'email'
+              ? $t('settings.email.enterNew')
+              : $t('settings.email.codeSent', { email: email.trim() })
+          }}
         </DialogDescription>
       </DialogHeader>
 
@@ -118,11 +122,25 @@ async function submitCode(value: number[] = digits.value) {
           <Button type="button" variant="link" class="px-0" @click="step = 'email'">
             {{ $t('settings.email.back') }}
           </Button>
-          <Button type="button" variant="link" class="px-0" :disabled="countdown.running.value || busy" @click="sendCode">
-            {{ !countdown.running.value ? $t('auth.code.resend') : $t('auth.code.resendIn', { time: countdown.label.value }) }}
+          <Button
+            type="button"
+            variant="link"
+            class="px-0"
+            :disabled="countdown.running.value || busy"
+            @click="sendCode"
+          >
+            {{
+              !countdown.running.value
+                ? $t('auth.code.resend')
+                : $t('auth.code.resendIn', { time: countdown.label.value })
+            }}
           </Button>
         </div>
-        <Button type="submit" class="w-full rounded-full" :disabled="busy || digits.join('').length !== CODE_LENGTH">
+        <Button
+          type="submit"
+          class="w-full rounded-full"
+          :disabled="busy || digits.join('').length !== CODE_LENGTH"
+        >
           {{ $t('settings.email.confirm') }}
         </Button>
       </form>

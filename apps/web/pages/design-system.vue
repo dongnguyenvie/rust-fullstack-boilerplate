@@ -38,8 +38,8 @@ onUnmounted(() => {
     <header class="mx-auto mb-6 max-w-[1800px]">
       <h1 class="text-2xl font-bold">Design system</h1>
       <p class="text-sm text-muted-foreground">
-        Tokens · typography · components across both surface scopes and both modes. Dev-only —
-        returns 404 in production builds. Tokens: assets/css/main.css
+        Tokens · typography · components across both surface scopes and both modes. Dev-only — returns 404 in
+        production builds. Tokens: assets/css/main.css
       </p>
     </header>
 

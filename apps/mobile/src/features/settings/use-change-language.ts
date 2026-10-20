@@ -13,7 +13,10 @@ export function useChangeLanguage() {
     track(async () => {
       await setLocale(locale);
       // Best effort: the device choice already applies; the server copy only drives push and email language.
-      await client.mutation(UpdateLocaleDocument, { input: { locale: locale === Locale.VI ? 'VI' : 'EN' } }).toPromise().catch((e) => reportError(e, 'settings.locale'));
+      await client
+        .mutation(UpdateLocaleDocument, { input: { locale: locale === Locale.VI ? 'VI' : 'EN' } })
+        .toPromise()
+        .catch((e) => reportError(e, 'settings.locale'));
     });
   return { changeLanguage, pending };
 }

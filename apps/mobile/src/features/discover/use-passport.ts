@@ -14,7 +14,9 @@ export function usePassport() {
   const { pending, track } = usePending();
 
   const reload = useCallback(async () => {
-    const { data } = await client.query(MyPassportDocument, {}, { requestPolicy: 'network-only' }).toPromise();
+    const { data } = await client
+      .query(MyPassportDocument, {}, { requestPolicy: 'network-only' })
+      .toPromise();
     if (data) setPassport(data.myPassport.passport);
     return data?.myPassport.passport ?? null;
   }, [client]);
@@ -30,7 +32,11 @@ export function usePassport() {
         const result = placeId
           ? await client.mutation(SetPassportLocationDocument, { input: { placeId } }).toPromise()
           : await client.mutation(ClearPassportDocument, {}).toPromise();
-        const next = result.data && ('setPassportLocation' in result.data ? result.data.setPassportLocation.passport : result.data.clearPassport.passport);
+        const next =
+          result.data &&
+          ('setPassportLocation' in result.data
+            ? result.data.setPassportLocation.passport
+            : result.data.clearPassport.passport);
         if (next) setPassport(next);
         return result.error ? fail(readApiError(result.error)) : ok();
       }),

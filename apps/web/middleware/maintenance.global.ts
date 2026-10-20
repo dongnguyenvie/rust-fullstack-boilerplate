@@ -10,5 +10,6 @@ export default defineNuxtRouteMiddleware(async (to) => {
   if (import.meta.server) return;
   if (to.path !== APP_ROUTES_PREFIX && !to.path.startsWith(`${APP_ROUTES_PREFIX}/`)) return;
 
-  if (await fetchMaintenance()) return navigateTo({ path: ROUTES.public.maintenance, query: { from: to.fullPath } });
+  if (await fetchMaintenance())
+    return navigateTo({ path: ROUTES.public.maintenance, query: { from: to.fullPath } });
 });

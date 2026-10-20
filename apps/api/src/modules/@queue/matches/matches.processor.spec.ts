@@ -11,7 +11,10 @@ describe('MatchesProcessor', () => {
   const expiry = { expire: jest.fn(async () => true) };
 
   beforeEach(async () => {
-    const module = await createTestingModule([MatchesProcessor], [{ token: MatchExpiryService, useValue: expiry }]);
+    const module = await createTestingModule(
+      [MatchesProcessor],
+      [{ token: MatchExpiryService, useValue: expiry }],
+    );
     processor = module.get(MatchesProcessor);
   });
 

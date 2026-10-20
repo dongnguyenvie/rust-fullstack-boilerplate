@@ -2,7 +2,16 @@ import { InjectQueue } from '@nestjs/bullmq';
 import { Inject, Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { Queue } from 'bullmq';
-import { PaidFeature, MemberStatus, TOP_PICKS, addCalendarDays, dayjs, todayInTimeZone, DAY_MS, HOUR_MS } from '@repo/core';
+import {
+  PaidFeature,
+  MemberStatus,
+  TOP_PICKS,
+  addCalendarDays,
+  dayjs,
+  todayInTimeZone,
+  DAY_MS,
+  HOUR_MS,
+} from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
 import { type DiscoveryJob, JOB_NAMES, QUEUE_NAMES } from '@queue/core';
@@ -132,7 +141,14 @@ export class TopPicksService implements OnApplicationBootstrap {
     await this.prisma.$transaction([
       this.prisma.topPick.deleteMany({ where: { viewerId } }),
       this.prisma.topPick.createMany({
-        data: rows.map((r, i) => ({ viewerId, candidateId: r.id, rank: i + 1, score: Number(r.score), createdAt: now, expiresAt })),
+        data: rows.map((r, i) => ({
+          viewerId,
+          candidateId: r.id,
+          rank: i + 1,
+          score: Number(r.score),
+          createdAt: now,
+          expiresAt,
+        })),
       }),
     ]);
     if (!rows.length) await this.markEmpty(viewerId);
@@ -152,13 +168,19 @@ export class TopPicksService implements OnApplicationBootstrap {
     }
     const [unlocked, remaining] = await Promise.all([
       this.entitlements.has(viewerId, PaidFeature.TOP_PICKS),
-      this.stillCandidates(viewerId, picks.map((p) => p.candidateId)),
+      this.stillCandidates(
+        viewerId,
+        picks.map((p) => p.candidateId),
+      ),
     ]);
     const left = picks.filter((p) => remaining.has(p.candidateId));
     // DIS-124: without TOP_PICKS only the set's first pick is a card, and only while it remains.
     const open = unlocked ? left : left.filter((p) => p.rank === 1);
     const openIds = new Set(open.map((p) => p.candidateId));
-    const profiles = await this.profiles.publicProfiles(viewerId, open.map((p) => p.candidateId));
+    const profiles = await this.profiles.publicProfiles(
+      viewerId,
+      open.map((p) => p.candidateId),
+    );
     const cards: DeckCard[] = [];
     for (const pick of open) {
       const profile = profiles.get(pick.candidateId);
@@ -169,7 +191,15 @@ export class TopPicksService implements OnApplicationBootstrap {
     const locked = await Promise.all(
       hidden.map(async (id) => {
         const main = photos.get(id)?.[0];
-        return { imageUrl: main ? await this.blur.previewUrl(id, { id: main.id, storageKey: main.storageKey, bucket: main.bucket }) : null };
+        return {
+          imageUrl: main
+            ? await this.blur.previewUrl(id, {
+                id: main.id,
+                storageKey: main.storageKey,
+                bucket: main.bucket,
+              })
+            : null,
+        };
       }),
     );
     return { cards, locked, total: cards.length + locked.length, unlocked, refreshesAt, paused: false };
@@ -179,7 +209,9 @@ export class TopPicksService implements OnApplicationBootstrap {
   @OnEvent(USER_EVENTS.purged)
   async onPurged({ userId }: UserLifecycleEvent): Promise<void> {
     try {
-      await this.prisma.topPick.deleteMany({ where: { OR: [{ viewerId: userId }, { candidateId: userId }] } });
+      await this.prisma.topPick.deleteMany({
+        where: { OR: [{ viewerId: userId }, { candidateId: userId }] },
+      });
     } catch (error) {
       this.logger.error(`Top Picks purge for ${userId} failed: ${(error as Error).message}`);
     }
@@ -209,7 +241,9 @@ export class TopPicksService implements OnApplicationBootstrap {
     ]);
     const gone = new Set(excluded);
     return new Set(
-      users.map((u) => u.id).filter((id) => !gone.has(id) && (photos.get(id)?.length ?? 0) >= MIN_APPROVED_PHOTOS),
+      users
+        .map((u) => u.id)
+        .filter((id) => !gone.has(id) && (photos.get(id)?.length ?? 0) >= MIN_APPROVED_PHOTOS),
     );
   }
 

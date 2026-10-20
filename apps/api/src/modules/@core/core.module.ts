@@ -29,12 +29,7 @@ import { IdempotencyLockGuard } from './decorators/idempotency-guard.decorator';
     EmailModule,
     CacheModule,
   ],
-  providers: [
-    UnifiedAuthGuard,
-    PermissionsGuard,
-    RateLimiterService,
-    IdempotencyLockGuard,
-  ],
+  providers: [UnifiedAuthGuard, PermissionsGuard, RateLimiterService, IdempotencyLockGuard],
   exports: [
     PrismaModule,
     RedisModule,

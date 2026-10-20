@@ -2,7 +2,12 @@ export { ChatEvents } from './chat-events';
 export { Composer, type ComposerDraft } from './composer';
 export { useConfirmSend } from './use-confirm-send';
 export { ConversationRow, ConversationRowSkeleton } from './conversation-row';
-export { closeConversation, findConversation, patchConversation, useConversations } from './conversations-store';
+export {
+  closeConversation,
+  findConversation,
+  patchConversation,
+  useConversations,
+} from './conversations-store';
 export { unreadLabel } from './format';
 export { Icebreakers } from './icebreakers';
 export { ImageViewer } from './image-viewer';

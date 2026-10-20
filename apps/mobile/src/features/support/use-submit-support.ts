@@ -2,7 +2,11 @@ import { SUPPORT_SCREENSHOT_MAX_BYTES, type SupportCategory } from '@repo/core';
 import { useClient } from 'urql';
 import { fail, ok, readApiError, usePending, type Result } from '@/lib/graphql';
 import { getClientInfo } from '@/lib/session';
-import { ConfirmSupportScreenshotUploadDocument, CreateSupportScreenshotUploadDocument, SubmitSupportRequestDocument } from '@/graphql';
+import {
+  ConfirmSupportScreenshotUploadDocument,
+  CreateSupportScreenshotUploadDocument,
+  SubmitSupportRequestDocument,
+} from '@/graphql';
 import { IMAGE_CONTENT_TYPE } from '@/lib/image';
 import { uploadMedia } from '@/lib/upload';
 
@@ -14,15 +18,24 @@ export function useSubmitSupport() {
   /** APP-20b: presign, PUT and confirm a `SUPPORT_SCREENSHOT`; resolves with the file id. */
   function uploadScreenshot(uri: string): Promise<Result<string>> {
     return uploadMedia({
-      file: { uri, contentType: IMAGE_CONTENT_TYPE, maxBytes: SUPPORT_SCREENSHOT_MAX_BYTES, tooLargeCode: 'SCREENSHOT_TOO_LARGE' },
+      file: {
+        uri,
+        contentType: IMAGE_CONTENT_TYPE,
+        maxBytes: SUPPORT_SCREENSHOT_MAX_BYTES,
+        tooLargeCode: 'SCREENSHOT_TOO_LARGE',
+      },
       create: async (fileSize) => {
         const { data, error } = await client
-          .mutation(CreateSupportScreenshotUploadDocument, { input: { filename: 'screenshot.jpg', contentType: IMAGE_CONTENT_TYPE, fileSize } })
+          .mutation(CreateSupportScreenshotUploadDocument, {
+            input: { filename: 'screenshot.jpg', contentType: IMAGE_CONTENT_TYPE, fileSize },
+          })
           .toPromise();
         return data ? ok(data.createSupportScreenshotUpload.upload) : fail(readApiError(error));
       },
       confirm: async ({ file }) => {
-        const { data, error } = await client.mutation(ConfirmSupportScreenshotUploadDocument, { input: { id: file.id } }).toPromise();
+        const { data, error } = await client
+          .mutation(ConfirmSupportScreenshotUploadDocument, { input: { id: file.id } })
+          .toPromise();
         return data ? ok(file.id) : fail(readApiError(error));
       },
     });

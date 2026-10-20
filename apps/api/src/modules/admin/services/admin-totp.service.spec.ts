@@ -14,7 +14,9 @@ describe('AdminTotpService', () => {
   });
 
   it('renders the URI as a PNG data URL', async () => {
-    await expect(service.qrCodeDataUrl('otpauth://totp/x?secret=ABC')).resolves.toMatch(/^data:image\/png;base64,/);
+    await expect(service.qrCodeDataUrl('otpauth://totp/x?secret=ABC')).resolves.toMatch(
+      /^data:image\/png;base64,/,
+    );
   });
 
   it('ACC-82: accepts the current code and rejects a wrong one', () => {

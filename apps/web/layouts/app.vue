@@ -11,7 +11,10 @@ import { ROUTES } from '~/config/routes';
 useHead({ htmlAttrs: { class: 'theme-app' } });
 const route = useRoute();
 const showMatchesSidebar = computed(
-  () => route.path !== ROUTES.app.matches && route.path !== ROUTES.app.chats && !route.path.startsWith(`${ROUTES.app.chats}/`),
+  () =>
+    route.path !== ROUTES.app.matches &&
+    route.path !== ROUTES.app.chats &&
+    !route.path.startsWith(`${ROUTES.app.chats}/`),
 );
 </script>
 

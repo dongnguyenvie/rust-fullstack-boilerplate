@@ -6,7 +6,11 @@ const LONG_EDGE_PX = 1600;
 
 /** One image from the library; null when cancelled. */
 export async function pickChatPhoto(): Promise<LocalImage | null> {
-  const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1, exif: false });
+  const result = await ImagePicker.launchImageLibraryAsync({
+    mediaTypes: ['images'],
+    quality: 1,
+    exif: false,
+  });
   if (result.canceled || !result.assets[0]) return null;
   const { uri, width, height } = result.assets[0];
   return { uri, width, height };

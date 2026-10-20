@@ -1,6 +1,12 @@
 import { useMemo } from 'react';
 import { useClient } from 'urql';
-import { ActiveCallDocument, AnswerCallDocument, DeclineCallDocument, EndCallDocument, KeepCallAliveDocument } from '@/graphql';
+import {
+  ActiveCallDocument,
+  AnswerCallDocument,
+  DeclineCallDocument,
+  EndCallDocument,
+  KeepCallAliveDocument,
+} from '@/graphql';
 import { putCall } from './calls-store';
 
 /**
@@ -17,7 +23,9 @@ export function useCallSession(callId: string) {
       },
       /** Opened from a push or a link: the call may not be known here yet (CHA-118). */
       async loadActive() {
-        const { data } = await client.query(ActiveCallDocument, {}, { requestPolicy: 'network-only' }).toPromise();
+        const { data } = await client
+          .query(ActiveCallDocument, {}, { requestPolicy: 'network-only' })
+          .toPromise();
         if (data?.activeCall.call?.id === callId) putCall(data.activeCall.call);
       },
       /** CHA-113: `false` when the call is already final. */

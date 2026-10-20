@@ -31,16 +31,19 @@ export class LegalDocumentsService {
   /** The current document in `locale`, falling back to English when that locale has none (APP-7). */
   async current(type: LegalDocumentType, locale: Locale): Promise<LegalDocumentModel | null> {
     const row =
-      (await this.latest(type, locale)) ?? (locale === DEFAULT_LEGAL_LOCALE ? null : await this.latest(type, DEFAULT_LEGAL_LOCALE));
+      (await this.latest(type, locale)) ??
+      (locale === DEFAULT_LEGAL_LOCALE ? null : await this.latest(type, DEFAULT_LEGAL_LOCALE));
     return row ? toOutput(row) : null;
   }
 
   /** Current version of each type; the English document decides, both languages being published together. */
   async currentVersions(): Promise<LegalDocumentVersion[]> {
-    const cached = await this.cache.get<Array<{ type: LegalDocumentType; version: string | null; publishedAt: string | null }>>(
-      VERSIONS_CACHE_KEY,
-    );
-    if (cached) return cached.map((v) => ({ ...v, publishedAt: v.publishedAt ? new Date(v.publishedAt) : null }));
+    const cached =
+      await this.cache.get<
+        Array<{ type: LegalDocumentType; version: string | null; publishedAt: string | null }>
+      >(VERSIONS_CACHE_KEY);
+    if (cached)
+      return cached.map((v) => ({ ...v, publishedAt: v.publishedAt ? new Date(v.publishedAt) : null }));
     const versions = await Promise.all(
       Object.values(LegalDocumentType).map(async (type) => {
         const row = await this.latest(type, DEFAULT_LEGAL_LOCALE);
@@ -54,11 +57,16 @@ export class LegalDocumentsService {
   /** Terms and Privacy versions a member must have accepted (ACC-25..27). Before the first publish both are `1`. */
   async consentVersions(): Promise<ConsentVersions> {
     const versions = await this.currentVersions();
-    const find = (type: LegalDocumentType) => versions.find((v) => v.type === type)?.version ?? UNPUBLISHED_LEGAL_VERSION;
+    const find = (type: LegalDocumentType) =>
+      versions.find((v) => v.type === type)?.version ?? UNPUBLISHED_LEGAL_VERSION;
     return { termsVersion: find(LegalDocumentType.TERMS), privacyVersion: find(LegalDocumentType.PRIVACY) };
   }
 
-  async publish(actorId: string, input: AdminPublishLegalDocumentInput, meta: { ip?: string | null; userAgent?: string | null } = {}) {
+  async publish(
+    actorId: string,
+    input: AdminPublishLegalDocumentInput,
+    meta: { ip?: string | null; userAgent?: string | null } = {},
+  ) {
     const exists = await this.prisma.legalDocument.findUnique({
       where: { type_locale_version: { type: input.type, locale: input.locale, version: input.version } },
       select: { id: true },
@@ -66,27 +74,35 @@ export class LegalDocumentsService {
     if (exists) throw new AppConfigError(AppConfigErrorCode.VERSION_EXISTS);
 
     // The check above answers the common case; the unique key answers a concurrent publish of the same version.
-    const row = await this.prisma.$transaction(async (tx) => {
-      const created = await tx.legalDocument.create({
-        data: { type: input.type, locale: input.locale, version: input.version, content: input.content, publishedById: actorId },
+    const row = await this.prisma
+      .$transaction(async (tx) => {
+        const created = await tx.legalDocument.create({
+          data: {
+            type: input.type,
+            locale: input.locale,
+            version: input.version,
+            content: input.content,
+            publishedById: actorId,
+          },
+        });
+        await this.audit.record(
+          {
+            actorId,
+            action: AdminAuditAction.LEGAL_DOCUMENT_PUBLISH,
+            entityType: AdminAuditEntity.LEGAL_DOCUMENT,
+            entityId: created.id,
+            after: { type: input.type, locale: input.locale, version: input.version },
+            actorIp: meta.ip,
+            userAgent: meta.userAgent,
+          },
+          tx,
+        );
+        return created;
+      })
+      .catch((error: unknown) => {
+        if (isUniqueViolation(error)) throw new AppConfigError(AppConfigErrorCode.VERSION_EXISTS);
+        throw error;
       });
-      await this.audit.record(
-        {
-          actorId,
-          action: AdminAuditAction.LEGAL_DOCUMENT_PUBLISH,
-          entityType: AdminAuditEntity.LEGAL_DOCUMENT,
-          entityId: created.id,
-          after: { type: input.type, locale: input.locale, version: input.version },
-          actorIp: meta.ip,
-          userAgent: meta.userAgent,
-        },
-        tx,
-      );
-      return created;
-    }).catch((error: unknown) => {
-      if (isUniqueViolation(error)) throw new AppConfigError(AppConfigErrorCode.VERSION_EXISTS);
-      throw error;
-    });
     await this.cache.invalidateByTags('legal');
     return toOutput(row);
   }
@@ -96,7 +112,14 @@ export class LegalDocumentsService {
   }
 }
 
-function toOutput(row: { id: string; type: string; locale: string; version: string; content: string; publishedAt: Date }): LegalDocumentModel {
+function toOutput(row: {
+  id: string;
+  type: string;
+  locale: string;
+  version: string;
+  content: string;
+  publishedAt: Date;
+}): LegalDocumentModel {
   return {
     id: row.id,
     type: row.type as LegalDocumentType,

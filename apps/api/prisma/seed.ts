@@ -47,7 +47,11 @@ async function seedLegalDocuments() {
 
 /** APP-21: the single `default` row, maintenance off and no forced update. An existing row is never touched. */
 async function seedAppConfig() {
-  await prisma.appConfig.upsert({ where: { id: 'default' }, create: { id: 'default', maintenanceEnabled: false }, update: {} });
+  await prisma.appConfig.upsert({
+    where: { id: 'default' },
+    create: { id: 'default', maintenanceEnabled: false },
+    update: {},
+  });
   console.log('✅ App config: default row present');
 }
 

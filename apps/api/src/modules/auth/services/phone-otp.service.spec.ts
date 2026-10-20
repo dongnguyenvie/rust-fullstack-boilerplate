@@ -8,7 +8,11 @@ describe('PhoneOtpService', () => {
   const sms = { send: jest.fn() };
   const otp = { issue: jest.fn(), verify: jest.fn() };
   const make = (allowed?: string[]) =>
-    new PhoneOtpService(otp as unknown as OtpService, createConfigFake(allowed ? { 'sms.allowedCountries': allowed } : {}), sms);
+    new PhoneOtpService(
+      otp as unknown as OtpService,
+      createConfigFake(allowed ? { 'sms.allowedCountries': allowed } : {}),
+      sms,
+    );
 
   beforeEach(() => {
     otp.issue.mockImplementation(async (_s: string, _l: unknown, send: (c: string) => Promise<unknown>) => {
@@ -37,7 +41,14 @@ describe('PhoneOtpService', () => {
   it('ACC-153: applies ip, number, prefix and country limits, with spike alerts on the shared ones', async () => {
     await make().request('0912345678', 'VN', 'en', '1.1.1.1');
     const limits = otp.issue.mock.calls[0][1] as { key: string; limit: number; alertAt?: number }[];
-    expect(limits.map((l) => l.key.split(':')[1])).toEqual(['sms-ip-h', 'sms-ip-d', 'sms-num', 'sms-pre-h', 'sms-pre-d', 'sms-cc']);
+    expect(limits.map((l) => l.key.split(':')[1])).toEqual([
+      'sms-ip-h',
+      'sms-ip-d',
+      'sms-num',
+      'sms-pre-h',
+      'sms-pre-d',
+      'sms-cc',
+    ]);
     expect(limits.find((l) => l.key.startsWith('rl:sms-num'))!.limit).toBe(5);
     expect(limits.find((l) => l.key.startsWith('rl:sms-pre-h'))).toMatchObject({ limit: 60, alertAt: 30 });
     expect(limits.find((l) => l.key.startsWith('rl:sms-ip-h'))!.alertAt).toBeUndefined();
@@ -49,12 +60,16 @@ describe('PhoneOtpService', () => {
   });
 
   it('ACC-151: a number from a country outside the list is refused', async () => {
-    await expect(make().request('+14155552671', undefined, 'en', '1.1.1.1')).rejects.toThrow(AuthErrorCode.PHONE_COUNTRY_NOT_ALLOWED);
+    await expect(make().request('+14155552671', undefined, 'en', '1.1.1.1')).rejects.toThrow(
+      AuthErrorCode.PHONE_COUNTRY_NOT_ALLOWED,
+    );
   });
 
   it('ACC-155: a gateway failure becomes RATE_LIMITED (retry later) without leaking the code', async () => {
     sms.send.mockRejectedValue(new Error('twilio down'));
-    const err = (await make().request('0912345678', 'VN', 'en', '1.1.1.1').catch((e) => e)) as AuthError;
+    const err = (await make()
+      .request('0912345678', 'VN', 'en', '1.1.1.1')
+      .catch((e) => e)) as AuthError;
     expect(err).toBeInstanceOf(AuthError);
     expect(err.code).toBe(AuthErrorCode.RATE_LIMITED);
     expect(err.getResponse()).toMatchObject({ retryAfterSeconds: 60 });

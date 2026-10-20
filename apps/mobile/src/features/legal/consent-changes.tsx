@@ -24,11 +24,19 @@ export function ConsentChanges() {
         const current = versions.find((v) => v.type === type);
         const detail = current?.version
           ? current.publishedAt
-            ? t('legal.changes.versionDate', { version: current.version, date: formatDate(current.publishedAt) })
+            ? t('legal.changes.versionDate', {
+                version: current.version,
+                date: formatDate(current.publishedAt),
+              })
             : t('legal.changes.version', { version: current.version })
           : null;
         return (
-          <Pressable key={document} className="min-h-14 flex-row items-center gap-3 py-2 active:opacity-70" role="link" onPress={() => openLegal(document)}>
+          <Pressable
+            key={document}
+            className="min-h-14 flex-row items-center gap-3 py-2 active:opacity-70"
+            role="link"
+            onPress={() => openLegal(document)}
+          >
             <View className="flex-1 gap-0.5">
               <Text className="font-semibold">{t(`legal.titles.${document}`)}</Text>
               {detail ? <Text className="text-xs text-muted-foreground">{detail}</Text> : null}

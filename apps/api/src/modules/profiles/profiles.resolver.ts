@@ -28,7 +28,10 @@ export class ProfilesResolver {
   /** PRO-30..37; text fields go through the contact-info rules (PRO-70..74). */
   @MemberGuard()
   @Mutation(() => UpdateProfileOutput)
-  async updateProfile(@CurrentUser() user: MemberPrincipal, @Args('input') input: UpdateProfileInput): Promise<UpdateProfileOutput> {
+  async updateProfile(
+    @CurrentUser() user: MemberPrincipal,
+    @Args('input') input: UpdateProfileInput,
+  ): Promise<UpdateProfileOutput> {
     return { profile: await this.profiles.updateProfile(user.id, input) };
   }
 
@@ -63,7 +66,10 @@ export class ProfilesResolver {
   /** Another member's public view; `NOT_FOUND` when inactive or a blocked pair (P2.1, P3.4). */
   @MemberGuard()
   @Query(() => ProfileOutput)
-  async profile(@CurrentUser() user: MemberPrincipal, @Args('input') input: ProfileInput): Promise<ProfileOutput> {
+  async profile(
+    @CurrentUser() user: MemberPrincipal,
+    @Args('input') input: ProfileInput,
+  ): Promise<ProfileOutput> {
     return { profile: await this.profiles.publicProfile(user.id, input.userId) };
   }
 }

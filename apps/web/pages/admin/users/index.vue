@@ -32,18 +32,29 @@ const tier = computed({
 });
 
 const searchSoon = useDebounceFn(search, 350);
-watch(() => filters.query, () => void searchSoon());
-watch(() => [filters.status, filters.tier, filters.flagged, filters.hasOpenReport], () => void search());
+watch(
+  () => filters.query,
+  () => void searchSoon(),
+);
+watch(
+  () => [filters.status, filters.tier, filters.flagged, filters.hasOpenReport],
+  () => void search(),
+);
 onMounted(search);
 
 const columnDefs = computed<ColDef<AdminUserRow>[]>(() => [
   {
     headerName: t('admin.users.columns.name'),
-    valueGetter: ({ data }) => (data?.deleted ? t('admin.users.deleted') : data?.firstName ?? '—'),
+    valueGetter: ({ data }) => (data?.deleted ? t('admin.users.deleted') : (data?.firstName ?? '—')),
     flex: 1,
     minWidth: 140,
   },
-  { headerName: t('admin.users.columns.email'), valueGetter: ({ data }) => data?.email ?? '—', flex: 1.4, minWidth: 180 },
+  {
+    headerName: t('admin.users.columns.email'),
+    valueGetter: ({ data }) => data?.email ?? '—',
+    flex: 1.4,
+    minWidth: 180,
+  },
   {
     headerName: t('admin.users.columns.status'),
     cellRenderer: badgeCell<AdminUserRow>((row) => ({
@@ -61,8 +72,18 @@ const columnDefs = computed<ColDef<AdminUserRow>[]>(() => [
     flex: 1,
     minWidth: 160,
   },
-  { headerName: t('admin.users.columns.joined'), valueGetter: ({ data }) => formatDate(data?.createdAt), width: 140 },
-  { headerName: t('admin.users.columns.id'), field: 'id', cellClass: 'font-mono text-muted-foreground', flex: 1, minWidth: 200 },
+  {
+    headerName: t('admin.users.columns.joined'),
+    valueGetter: ({ data }) => formatDate(data?.createdAt),
+    width: 140,
+  },
+  {
+    headerName: t('admin.users.columns.id'),
+    field: 'id',
+    cellClass: 'font-mono text-muted-foreground',
+    flex: 1,
+    minWidth: 200,
+  },
 ]);
 
 function open(event: RowClickedEvent<AdminUserRow>) {
@@ -82,7 +103,9 @@ function open(event: RowClickedEvent<AdminUserRow>) {
         :ariaLabel="$t('admin.users.searchPlaceholder')"
       />
       <Select v-model="status">
-        <SelectTrigger class="w-44" :aria-label="$t('admin.users.columns.status')"><SelectValue /></SelectTrigger>
+        <SelectTrigger class="w-44" :aria-label="$t('admin.users.columns.status')"
+          ><SelectValue
+        /></SelectTrigger>
         <SelectContent>
           <SelectItem :value="ALL">{{ $t('admin.users.allStatuses') }}</SelectItem>
           <SelectItem v-for="value in MEMBER_STATUSES" :key="value" :value="value">

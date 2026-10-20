@@ -33,7 +33,9 @@ export class LastActiveInterceptor implements NestInterceptor {
 
   private async touch(userId: string): Promise<void> {
     try {
-      const fresh = await this.redis.getClient().set(lastActiveKey(userId), '1', 'EX', LAST_ACTIVE_THROTTLE_S, 'NX');
+      const fresh = await this.redis
+        .getClient()
+        .set(lastActiveKey(userId), '1', 'EX', LAST_ACTIVE_THROTTLE_S, 'NX');
       if (fresh !== 'OK') return;
       await this.prisma.user.updateMany({ where: { id: userId }, data: { lastActiveAt: new Date() } });
     } catch (error) {

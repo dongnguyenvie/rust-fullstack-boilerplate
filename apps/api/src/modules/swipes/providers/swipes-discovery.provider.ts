@@ -20,7 +20,10 @@ export class SwipesDiscoveryProvider implements DiscoveryExclusionProvider, OnMo
   }
 
   async excludedUserIds(viewerId: string): Promise<string[]> {
-    const rows = await this.prisma.swipe.findMany({ where: { swiperId: viewerId }, select: { targetId: true } });
+    const rows = await this.prisma.swipe.findMany({
+      where: { swiperId: viewerId },
+      select: { targetId: true },
+    });
     return rows.map((r) => r.targetId);
   }
 

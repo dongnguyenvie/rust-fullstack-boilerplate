@@ -3,7 +3,11 @@ import { useClient } from 'urql';
 import { type VerificationPose } from '@repo/core';
 import { fail, internalError, ok, readApiError, usePending, type Result } from '@/lib/graphql';
 import { preparePhoto } from '@/features/photos';
-import { CreateVerificationUploadDocument, StartVerificationDocument, SubmitVerificationDocument } from '@/graphql';
+import {
+  CreateVerificationUploadDocument,
+  StartVerificationDocument,
+  SubmitVerificationDocument,
+} from '@/graphql';
 import { IMAGE_CONTENT_TYPE, type LocalImage } from '@/lib/image';
 import { reportError } from '@/lib/observability';
 import { uploadMedia } from '@/lib/upload';
@@ -40,13 +44,17 @@ export function useVerificationFlow() {
           file: { uri: prepared.uri, contentType: IMAGE_CONTENT_TYPE },
           create: async (sizeBytes) => {
             const { data, error } = await client
-              .mutation(CreateVerificationUploadDocument, { input: { requestId, contentType: IMAGE_CONTENT_TYPE, sizeBytes } })
+              .mutation(CreateVerificationUploadDocument, {
+                input: { requestId, contentType: IMAGE_CONTENT_TYPE, sizeBytes },
+              })
               .toPromise();
             return data ? ok(data.createVerificationUpload.upload) : fail(readApiError(error));
           },
           onProgress: setProgress,
           confirm: async () => {
-            const { data, error } = await client.mutation(SubmitVerificationDocument, { input: { requestId } }).toPromise();
+            const { data, error } = await client
+              .mutation(SubmitVerificationDocument, { input: { requestId } })
+              .toPromise();
             return data ? ok() : fail(readApiError(error));
           },
         });

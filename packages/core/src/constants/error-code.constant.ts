@@ -242,10 +242,21 @@ export const AdminErrorCode = errorCodes(
 );
 export type AdminErrorCode = (typeof AdminErrorCode)[keyof typeof AdminErrorCode];
 
-export const AppConfigErrorCode = errorCodes(E.UPGRADE_REQUIRED, E.MAINTENANCE, E.INVALID_VERSION, E.VERSION_EXISTS);
+export const AppConfigErrorCode = errorCodes(
+  E.UPGRADE_REQUIRED,
+  E.MAINTENANCE,
+  E.INVALID_VERSION,
+  E.VERSION_EXISTS,
+);
 export type AppConfigErrorCode = (typeof AppConfigErrorCode)[keyof typeof AppConfigErrorCode];
 
-export const FileErrorCode = errorCodes(E.FILE_INVALID, E.FILE_MISMATCH, E.FILE_UNAVAILABLE, E.FILE_ATTACHED, E.NOT_FOUND);
+export const FileErrorCode = errorCodes(
+  E.FILE_INVALID,
+  E.FILE_MISMATCH,
+  E.FILE_UNAVAILABLE,
+  E.FILE_ATTACHED,
+  E.NOT_FOUND,
+);
 export type FileErrorCode = (typeof FileErrorCode)[keyof typeof FileErrorCode];
 
 export const ProfileErrorCode = errorCodes(

@@ -1,6 +1,22 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
-import { ageOn, dateOnlyFromDate, DEFAULT_LOCALE, DISCOVERY_LIMITS, PaidFeature, Gender, isInterest, LIFESTYLE_FIELD_KEYS, type LifestyleField, LookingFor, MemberStatus, PROFILE_LIMITS, PROMPT_LIMITS, isActivePrompt, ProfileErrorCode } from '@repo/core';
+import {
+  ageOn,
+  dateOnlyFromDate,
+  DEFAULT_LOCALE,
+  DISCOVERY_LIMITS,
+  PaidFeature,
+  Gender,
+  isInterest,
+  LIFESTYLE_FIELD_KEYS,
+  type LifestyleField,
+  LookingFor,
+  MemberStatus,
+  PROFILE_LIMITS,
+  PROMPT_LIMITS,
+  isActivePrompt,
+  ProfileErrorCode,
+} from '@repo/core';
 import type { DiscoveryPreference, Profile, ProfilePrompt, Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { PhotosService, ProfileVideosService } from '@modules/photos';
@@ -79,7 +95,8 @@ export class ProfilesService {
       if (raw === undefined) continue;
       const value = cleanText(raw);
       if (value !== null) {
-        if ([...value].length > max) throw new ProfileError(ProfileErrorCode.INVALID_PROFILE_FIELD, { field: key, max });
+        if ([...value].length > max)
+          throw new ProfileError(ProfileErrorCode.INVALID_PROFILE_FIELD, { field: key, max });
         assertNoContactInfo(value, key);
       }
       data[key] = value;
@@ -98,10 +115,15 @@ export class ProfilesService {
     if (input.showRecentlyActive !== undefined) data.showRecentlyActive = input.showRecentlyActive;
     // DIS-85: turning a flag on is paid; turning it off, or re-sending a stored value, is always allowed.
     if (input.hideAge || input.hideDistance) {
-      const stored = await this.prisma.profile.findUnique({ where: { userId }, select: { hideAge: true, hideDistance: true } });
+      const stored = await this.prisma.profile.findUnique({
+        where: { userId },
+        select: { hideAge: true, hideDistance: true },
+      });
       const turnsOn = (input.hideAge && !stored?.hideAge) || (input.hideDistance && !stored?.hideDistance);
       if (turnsOn && !(await this.entitlements.has(userId, PaidFeature.HIDE_AGE_DISTANCE))) {
-        throw new ProfileError(ProfileErrorCode.ENTITLEMENT_REQUIRED, { entitlement: PaidFeature.HIDE_AGE_DISTANCE });
+        throw new ProfileError(ProfileErrorCode.ENTITLEMENT_REQUIRED, {
+          entitlement: PaidFeature.HIDE_AGE_DISTANCE,
+        });
       }
     }
     if (input.hideAge !== undefined) data.hideAge = input.hideAge;
@@ -129,7 +151,8 @@ export class ProfilesService {
       data.interests = keys;
     }
 
-    const prompts = input.prompts !== undefined ? await this.checkPrompts(userId, input.prompts ?? []) : undefined;
+    const prompts =
+      input.prompts !== undefined ? await this.checkPrompts(userId, input.prompts ?? []) : undefined;
 
     if (Object.keys(data).length || prompts) {
       await this.prisma.$transaction(async (tx) => {
@@ -158,7 +181,9 @@ export class ProfilesService {
     }
     // A retired prompt may stay on a profile that already answered it (PRO-140).
     const stored = new Set(
-      (await this.prisma.profilePrompt.findMany({ where: { userId }, select: { promptKey: true } })).map((p) => p.promptKey),
+      (await this.prisma.profilePrompt.findMany({ where: { userId }, select: { promptKey: true } })).map(
+        (p) => p.promptKey,
+      ),
     );
     const seen = new Set<string>();
     return input.map((item, index) => {
@@ -170,7 +195,10 @@ export class ProfilesService {
       const field = `prompts.${index}`;
       const answer = cleanText(item.answer)?.replace(/\n{2,}/g, '\n') ?? null;
       if (!answer || [...answer].length > PROMPT_LIMITS.answerMax) {
-        throw new ProfileError(ProfileErrorCode.INVALID_PROFILE_FIELD, { field, max: PROMPT_LIMITS.answerMax });
+        throw new ProfileError(ProfileErrorCode.INVALID_PROFILE_FIELD, {
+          field,
+          max: PROMPT_LIMITS.answerMax,
+        });
       }
       assertNoContactInfo(answer, field);
       return { key, answer };
@@ -184,17 +212,24 @@ export class ProfilesService {
   }
 
   /** PRO-50..52. The genders shown are the member's `interestedIn`, so they are saved on the user row. */
-  async updateDiscoverySettings(userId: string, input: UpdateDiscoverySettingsInput): Promise<DiscoverySettings> {
+  async updateDiscoverySettings(
+    userId: string,
+    input: UpdateDiscoverySettingsInput,
+  ): Promise<DiscoverySettings> {
     const user = await this.member(userId);
     const current =
-      (await this.prisma.discoveryPreference.findUnique({ where: { userId } })) ?? defaultSettings(userId, user.birthday);
+      (await this.prisma.discoveryPreference.findUnique({ where: { userId } })) ??
+      defaultSettings(userId, user.birthday);
 
     const maxDistanceKm = input.maxDistanceKm ?? current.maxDistanceKm;
     const ageMin = input.ageMin ?? current.ageMin;
     const ageMax = input.ageMax ?? current.ageMax;
     const widenWhenEmpty = input.widenWhenEmpty ?? current.widenWhenEmpty;
 
-    if (maxDistanceKm < DISCOVERY_LIMITS.maxDistanceMinKm || maxDistanceKm > DISCOVERY_LIMITS.maxDistanceMaxKm) {
+    if (
+      maxDistanceKm < DISCOVERY_LIMITS.maxDistanceMinKm ||
+      maxDistanceKm > DISCOVERY_LIMITS.maxDistanceMaxKm
+    ) {
       throw new ProfileError(ProfileErrorCode.INVALID_DISTANCE);
     }
     if (ageMin < DISCOVERY_LIMITS.ageMin || ageMax > DISCOVERY_LIMITS.ageMax || ageMin > ageMax) {
@@ -203,9 +238,18 @@ export class ProfilesService {
 
     const values = { maxDistanceKm, ageMin, ageMax, widenWhenEmpty };
     await this.prisma.$transaction([
-      this.prisma.discoveryPreference.upsert({ where: { userId }, create: { userId, ...values }, update: values }),
+      this.prisma.discoveryPreference.upsert({
+        where: { userId },
+        create: { userId, ...values },
+        update: values,
+      }),
       ...(input.showGenders
-        ? [this.prisma.user.update({ where: { id: userId }, data: { interestedIn: [...new Set(input.showGenders)] } })]
+        ? [
+            this.prisma.user.update({
+              where: { id: userId },
+              data: { interestedIn: [...new Set(input.showGenders)] },
+            }),
+          ]
         : []),
     ]);
     return this.myDiscoverySettings(userId);
@@ -224,7 +268,11 @@ export class ProfilesService {
         data: { status: MemberStatus.PAUSED },
       });
       if (!count) throw new ProfileError(ProfileErrorCode.PAUSE_NOT_ALLOWED);
-      await tx.profile.upsert({ where: { userId }, create: { userId, pausedAt: now }, update: { pausedAt: now } });
+      await tx.profile.upsert({
+        where: { userId },
+        create: { userId, pausedAt: now },
+        update: { pausedAt: now },
+      });
     });
     return this.myProfile(userId);
   }
@@ -265,9 +313,18 @@ export class ProfilesService {
     if (!ids.length) return result;
 
     const [viewer, users, blocked] = await Promise.all([
-      this.prisma.user.findUnique({ where: { id: viewerId }, select: { lat: true, lng: true, locale: true } }),
-      this.prisma.user.findMany({ where: { id: { in: ids }, status: { in: VISIBLE_STATUSES } }, select: publicUserSelect }),
-      this.blocks.blockedAmong(viewerId, ids.filter((id) => id !== viewerId)),
+      this.prisma.user.findUnique({
+        where: { id: viewerId },
+        select: { lat: true, lng: true, locale: true },
+      }),
+      this.prisma.user.findMany({
+        where: { id: { in: ids }, status: { in: VISIBLE_STATUSES } },
+        select: publicUserSelect,
+      }),
+      this.blocks.blockedAmong(
+        viewerId,
+        ids.filter((id) => id !== viewerId),
+      ),
     ]);
     const visible = users.filter((u) => !blocked.has(u.id));
     if (!visible.length) return result;
@@ -277,12 +334,16 @@ export class ProfilesService {
       this.prisma.profile.findMany({ where: { userId: { in: [...new Set([...visibleIds, viewerId])] } } }),
       this.photos.visiblePhotos(visibleIds),
       this.passports.applied([...visibleIds, viewerId]),
-      this.prisma.profilePrompt.findMany({ where: { userId: { in: visibleIds } }, orderBy: [{ userId: 'asc' }, { position: 'asc' }] }),
+      this.prisma.profilePrompt.findMany({
+        where: { userId: { in: visibleIds } },
+        orderBy: [{ userId: 'asc' }, { position: 'asc' }],
+      }),
       this.videos.visibleVideos(visibleIds),
       this.spotify.publicSpotify(visibleIds),
     ]);
     const promptsBy = new Map<string, ProfilePromptAnswer[]>();
-    for (const row of prompts) promptsBy.set(row.userId, [...(promptsBy.get(row.userId) ?? []), toPromptAnswer(row)]);
+    for (const row of prompts)
+      promptsBy.set(row.userId, [...(promptsBy.get(row.userId) ?? []), toPromptAnswer(row)]);
     // DIS-113: a passporting viewer measures from the passport city.
     const from = passports.get(viewerId) ?? viewer;
     const profileById = new Map(profiles.map((p) => [p.userId, p]));
@@ -299,7 +360,8 @@ export class ProfilesService {
       result.set(user.id, {
         userId: user.id,
         firstName: user.firstName,
-        age: user.birthday && !(hides && profile?.hideAge) ? ageOn(dateOnlyFromDate(user.birthday), now) : null,
+        age:
+          user.birthday && !(hides && profile?.hideAge) ? ageOn(dateOnlyFromDate(user.birthday), now) : null,
         // DIS-114: a traveller shows their passport city, never a distance.
         distanceKm:
           !away &&
@@ -341,7 +403,11 @@ export class ProfilesService {
       const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { birthday: true } });
       if (!user) return;
       const { userId: _, ...defaults } = defaultSettings(userId, user.birthday);
-      await this.prisma.discoveryPreference.upsert({ where: { userId }, create: { userId, ...defaults }, update: {} });
+      await this.prisma.discoveryPreference.upsert({
+        where: { userId },
+        create: { userId, ...defaults },
+        update: {},
+      });
     } catch (error) {
       this.logger.error(`Default discovery settings for ${userId} failed: ${(error as Error).message}`);
     }
@@ -363,8 +429,12 @@ export class ProfilesService {
 
   /** DIS-86, DIS-87: members with a hide flag stored whose plan still grants it. Filters (DIS-88) never read this. */
   private async hidingAgeDistance(profiles: (Profile | undefined)[]): Promise<Set<string>> {
-    const flagged = profiles.filter((p): p is Profile => !!p && (p.hideAge || p.hideDistance)).map((p) => p.userId);
-    const entitled = await Promise.all(flagged.map((id) => this.entitlements.has(id, PaidFeature.HIDE_AGE_DISTANCE)));
+    const flagged = profiles
+      .filter((p): p is Profile => !!p && (p.hideAge || p.hideDistance))
+      .map((p) => p.userId);
+    const entitled = await Promise.all(
+      flagged.map((id) => this.entitlements.has(id, PaidFeature.HIDE_AGE_DISTANCE)),
+    );
     return new Set(flagged.filter((_, i) => entitled[i]));
   }
 
@@ -396,7 +466,10 @@ function cleanText(raw: string | null): string | null {
 }
 
 /** PRO-51: own age ± 5, clamped to 18–80; the full range when the birthday is unknown. */
-function defaultSettings(userId: string, birthday: Date | null): Omit<DiscoveryPreference, 'createdAt' | 'updatedAt'> {
+function defaultSettings(
+  userId: string,
+  birthday: Date | null,
+): Omit<DiscoveryPreference, 'createdAt' | 'updatedAt'> {
   const { ageMin: lo, ageMax: hi, ageDefaultSpread: spread } = DISCOVERY_LIMITS;
   const age = birthday ? ageOn(dateOnlyFromDate(birthday), new Date()) : null;
   const clamp = (n: number) => Math.min(hi, Math.max(lo, n));

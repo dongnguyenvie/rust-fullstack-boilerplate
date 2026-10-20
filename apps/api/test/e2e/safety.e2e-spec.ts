@@ -34,7 +34,9 @@ describe('e2e: report and block (ENG-456)', () => {
 
     // reporter and `matched` match and have a conversation.
     await reporter.client.ok(SWIPE, { input: { action: 'LIKE', targetId: matched.client.userId } });
-    const made = await matched.client.ok(SWIPE, { input: { action: 'LIKE', targetId: reporter.client.userId } });
+    const made = await matched.client.ok(SWIPE, {
+      input: { action: 'LIKE', targetId: reporter.client.userId },
+    });
     const conversationId = made.swipe.match.conversationId as string;
     await reporter.client.ok(CONVERSATION, { input: { conversationId } });
 
@@ -44,14 +46,27 @@ describe('e2e: report and block (ENG-456)', () => {
     expect(await ids(reporter)).toContain(stranger.client.userId);
 
     // Report + block the stranger from the profile: gone from the deck, and the reporter is gone from theirs.
-    await reporter.client.ok(REPORT, { input: { userId: stranger.client.userId, reason: 'SPAM_SCAM', context: 'PROFILE', details: 'e2e report' } });
+    await reporter.client.ok(REPORT, {
+      input: {
+        userId: stranger.client.userId,
+        reason: 'SPAM_SCAM',
+        context: 'PROFILE',
+        details: 'e2e report',
+      },
+    });
     await reporter.client.ok(BLOCK, { input: { userId: stranger.client.userId } });
     expect(await ids(reporter)).not.toContain(stranger.client.userId);
     expect(await ids(stranger)).not.toContain(reporter.client.userId);
-    expect(await app.prisma.report.count({ where: { reporterId: reporter.client.userId!, reportedId: stranger.client.userId! } })).toBe(1);
+    expect(
+      await app.prisma.report.count({
+        where: { reporterId: reporter.client.userId!, reportedId: stranger.client.userId! },
+      }),
+    ).toBe(1);
 
     // Report + block the matched member from the chat: the conversation is NOT_FOUND for both sides.
-    await reporter.client.ok(REPORT, { input: { userId: matched.client.userId, reason: 'HARASSMENT', context: 'CHAT', conversationId } });
+    await reporter.client.ok(REPORT, {
+      input: { userId: matched.client.userId, reason: 'HARASSMENT', context: 'CHAT', conversationId },
+    });
     await reporter.client.ok(BLOCK, { input: { userId: matched.client.userId } });
     expect(await reporter.client.errorCode(CONVERSATION, { input: { conversationId } })).toBe('NOT_FOUND');
     expect(await matched.client.errorCode(CONVERSATION, { input: { conversationId } })).toBe('NOT_FOUND');

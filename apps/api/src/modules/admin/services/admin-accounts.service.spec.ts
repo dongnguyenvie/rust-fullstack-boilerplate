@@ -4,7 +4,10 @@ import type { StaffPrincipal } from '@core/auth/principals';
 import { AdminAuditAction, AdminAuditEntity } from '../admin-audit-vocabulary';
 import { AdminError } from '../admin.errors';
 
-jest.mock('./admin-auth.service', () => ({ AdminAuthService: class {}, hashPassword: jest.fn(async (p: string) => `hash:${p}`) }));
+jest.mock('./admin-auth.service', () => ({
+  AdminAuthService: class {},
+  hashPassword: jest.fn(async (p: string) => `hash:${p}`),
+}));
 
 import { AdminAccountsService } from './admin-accounts.service';
 
@@ -24,11 +27,18 @@ describe('AdminAccountsService', () => {
     prisma = createPrismaMock();
     config.getOrThrow.mockReturnValue('https://hf.test');
     email.send.mockResolvedValue(undefined);
-    service = new AdminAccountsService(prisma, config as never, email as never, audit as never, auth as never);
+    service = new AdminAccountsService(
+      prisma,
+      config as never,
+      email as never,
+      audit as never,
+      auth as never,
+    );
   });
 
   const errOf = async (p: Promise<unknown>) => (await p.catch((e) => e)) as AdminError;
-  const row = (o = {}) => buildAdminAccount({ id: 't1', role: RoleName.ADMIN, status: AdminStatus.ACTIVE, ...o });
+  const row = (o = {}) =>
+    buildAdminAccount({ id: 't1', role: RoleName.ADMIN, status: AdminStatus.ACTIVE, ...o });
 
   it('ADM-3: list returns accounts oldest first, without secrets', async () => {
     prisma.adminAccount.findMany.mockResolvedValue([row({ totpEnabledAt: new Date() })] as never);
@@ -39,17 +49,38 @@ describe('AdminAccountsService', () => {
   });
 
   describe('create', () => {
-    beforeEach(() => prisma.adminAccount.create.mockImplementation((async ({ data }: { data: { email: string } }) => row({ id: 'n1', email: data.email })) as never));
+    beforeEach(() =>
+      prisma.adminAccount.create.mockImplementation((async ({ data }: { data: { email: string } }) =>
+        row({ id: 'n1', email: data.email })) as never),
+    );
 
     it('ADM-20: creates with a temporary password, mails the invite, audits, and returns the password once', async () => {
       const res = await service.create(actor, ' New@B.co ', RoleName.ADMIN, meta);
       const { data } = prisma.adminAccount.create.mock.calls[0]![0] as { data: Record<string, unknown> };
-      expect(data).toMatchObject({ email: 'new@b.co', role: RoleName.ADMIN, mustChangePassword: true, createdById: 'actor' });
+      expect(data).toMatchObject({
+        email: 'new@b.co',
+        role: RoleName.ADMIN,
+        mustChangePassword: true,
+        createdById: 'actor',
+      });
       expect(data.passwordHash).toBe(`hash:${res.temporaryPassword}`);
       expect(res.inviteEmailQueued).toBe(true);
-      expect(email.send).toHaveBeenCalledWith('admin-invite', 'new@b.co', expect.objectContaining({ temporaryPassword: res.temporaryPassword, signInUrl: 'https://hf.test/admin' }));
+      expect(email.send).toHaveBeenCalledWith(
+        'admin-invite',
+        'new@b.co',
+        expect.objectContaining({
+          temporaryPassword: res.temporaryPassword,
+          signInUrl: 'https://hf.test/admin',
+        }),
+      );
       expect(audit.record).toHaveBeenCalledWith(
-        expect.objectContaining({ actorId: 'actor', action: AdminAuditAction.ADMIN_CREATE, entityType: AdminAuditEntity.ADMIN_ACCOUNT, entityId: 'n1', after: { role: RoleName.ADMIN } }),
+        expect.objectContaining({
+          actorId: 'actor',
+          action: AdminAuditAction.ADMIN_CREATE,
+          entityType: AdminAuditEntity.ADMIN_ACCOUNT,
+          entityId: 'n1',
+          after: { role: RoleName.ADMIN },
+        }),
         prisma,
       );
     });
@@ -63,7 +94,9 @@ describe('AdminAccountsService', () => {
 
     it('EMAIL_IN_USE on a duplicate email, and no mail is sent', async () => {
       prisma.adminAccount.create.mockRejectedValue(Object.assign(new Error('dup'), { code: 'P2002' }));
-      expect((await errOf(service.create(actor, 'n@b.co', RoleName.ADMIN, meta))).code).toBe(AdminErrorCode.EMAIL_IN_USE);
+      expect((await errOf(service.create(actor, 'n@b.co', RoleName.ADMIN, meta))).code).toBe(
+        AdminErrorCode.EMAIL_IN_USE,
+      );
       expect(email.send).not.toHaveBeenCalled();
     });
 
@@ -81,25 +114,35 @@ describe('AdminAccountsService', () => {
       const res = await service.setRole(actor, 't1', RoleName.MODERATOR, meta);
       expect(res.role).toBe(RoleName.MODERATOR);
       expect(audit.record).toHaveBeenCalledWith(
-        expect.objectContaining({ action: AdminAuditAction.ADMIN_ROLE_SET, before: { role: RoleName.ADMIN }, after: { role: RoleName.MODERATOR } }),
+        expect.objectContaining({
+          action: AdminAuditAction.ADMIN_ROLE_SET,
+          before: { role: RoleName.ADMIN },
+          after: { role: RoleName.MODERATOR },
+        }),
         prisma,
       );
     });
 
     it('ADM-5: nobody changes their own role', async () => {
-      expect((await errOf(service.setRole(actor, 'actor', RoleName.MODERATOR, meta))).code).toBe(AdminErrorCode.SELF_CHANGE);
+      expect((await errOf(service.setRole(actor, 'actor', RoleName.MODERATOR, meta))).code).toBe(
+        AdminErrorCode.SELF_CHANGE,
+      );
       expect(prisma.$transaction).not.toHaveBeenCalled();
     });
 
     it('NOT_FOUND for an unknown admin', async () => {
       prisma.adminAccount.findUnique.mockResolvedValue(null);
-      expect((await errOf(service.setRole(actor, 't1', RoleName.MODERATOR, meta))).code).toBe(AdminErrorCode.NOT_FOUND);
+      expect((await errOf(service.setRole(actor, 't1', RoleName.MODERATOR, meta))).code).toBe(
+        AdminErrorCode.NOT_FOUND,
+      );
     });
 
     it('ADM-5: the last active admin cannot be demoted', async () => {
       prisma.adminAccount.findUnique.mockResolvedValue(row() as never);
       prisma.adminAccount.count.mockResolvedValue(0);
-      expect((await errOf(service.setRole(actor, 't1', RoleName.MODERATOR, meta))).code).toBe(AdminErrorCode.LAST_ADMIN);
+      expect((await errOf(service.setRole(actor, 't1', RoleName.MODERATOR, meta))).code).toBe(
+        AdminErrorCode.LAST_ADMIN,
+      );
       expect(prisma.adminAccount.update).not.toHaveBeenCalled();
     });
 
@@ -119,7 +162,13 @@ describe('AdminAccountsService', () => {
       const res = await service.disable(actor, 't1', meta);
       expect(res.status).toBe(AdminStatus.DISABLED);
       expect(auth.revokeAllSessions).toHaveBeenCalledWith('t1', prisma);
-      expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: AdminAuditAction.ADMIN_DISABLE, before: { status: AdminStatus.ACTIVE } }), prisma);
+      expect(audit.record).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: AdminAuditAction.ADMIN_DISABLE,
+          before: { status: AdminStatus.ACTIVE },
+        }),
+        prisma,
+      );
     });
 
     it('SELF_CHANGE, NOT_FOUND and LAST_ADMIN', async () => {
@@ -149,7 +198,13 @@ describe('AdminAccountsService', () => {
         where: { id: 't1' },
         data: { status: AdminStatus.ACTIVE, failedAttempts: 0, failedWindowStart: null, lockedUntil: null },
       });
-      expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: AdminAuditAction.ADMIN_ENABLE, before: { status: AdminStatus.DISABLED } }), prisma);
+      expect(audit.record).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: AdminAuditAction.ADMIN_ENABLE,
+          before: { status: AdminStatus.DISABLED },
+        }),
+        prisma,
+      );
     });
 
     it('NOT_FOUND for an unknown admin', async () => {
@@ -164,10 +219,16 @@ describe('AdminAccountsService', () => {
       prisma.adminAccount.update.mockResolvedValue(row({ totpEnabledAt: null }) as never);
       const res = await service.resetTotp(actor, 't1', meta);
       expect(res.totpEnabled).toBe(false);
-      expect(prisma.adminAccount.update).toHaveBeenCalledWith({ where: { id: 't1' }, data: { totpSecretEnc: null, totpPendingEnc: null, totpEnabledAt: null } });
+      expect(prisma.adminAccount.update).toHaveBeenCalledWith({
+        where: { id: 't1' },
+        data: { totpSecretEnc: null, totpPendingEnc: null, totpEnabledAt: null },
+      });
       expect(prisma.adminRecoveryCode.deleteMany).toHaveBeenCalledWith({ where: { adminId: 't1' } });
       expect(auth.revokeAllSessions).toHaveBeenCalledWith('t1', prisma);
-      expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: AdminAuditAction.ADMIN_TOTP_RESET }), prisma);
+      expect(audit.record).toHaveBeenCalledWith(
+        expect.objectContaining({ action: AdminAuditAction.ADMIN_TOTP_RESET }),
+        prisma,
+      );
     });
 
     it('NOT_FOUND for an unknown admin', async () => {

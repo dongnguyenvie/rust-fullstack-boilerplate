@@ -57,7 +57,9 @@ describe('NotificationsService', () => {
 
   describe('registerPushToken', () => {
     it('NTF-7: refuses a token that is not an Expo push token (INVALID_PUSH_TOKEN)', async () => {
-      await expect(service.registerPushToken('u1', 'not-a-token', 'd1', DevicePlatform.IOS)).rejects.toMatchObject({
+      await expect(
+        service.registerPushToken('u1', 'not-a-token', 'd1', DevicePlatform.IOS),
+      ).rejects.toMatchObject({
         code: NotificationErrorCode.INVALID_PUSH_TOKEN,
       });
       expect(prisma.pushToken.upsert).not.toHaveBeenCalled();
@@ -69,15 +71,30 @@ describe('NotificationsService', () => {
       await expect(service.registerPushToken('u1', TOKEN, 'd1', DevicePlatform.ANDROID)).resolves.toBe(true);
       expect(prisma.pushToken.upsert).toHaveBeenCalledWith({
         where: { userId_deviceId: { userId: 'u1', deviceId: 'd1' } },
-        create: { userId: 'u1', deviceId: 'd1', token: TOKEN, platform: DevicePlatform.ANDROID, locale: 'vi', lastSeenAt: now() },
-        update: { token: TOKEN, platform: DevicePlatform.ANDROID, locale: 'vi', lastSeenAt: now(), disabledAt: null },
+        create: {
+          userId: 'u1',
+          deviceId: 'd1',
+          token: TOKEN,
+          platform: DevicePlatform.ANDROID,
+          locale: 'vi',
+          lastSeenAt: now(),
+        },
+        update: {
+          token: TOKEN,
+          platform: DevicePlatform.ANDROID,
+          locale: 'vi',
+          lastSeenAt: now(),
+          disabledAt: null,
+        },
       });
     });
 
     it('NTF-8: moves a token held by another member or device to this one', async () => {
       prisma.user.findUnique.mockResolvedValue(null);
       await service.registerPushToken('u1', TOKEN, 'd1', DevicePlatform.IOS);
-      expect(prisma.pushToken.deleteMany).toHaveBeenCalledWith({ where: { token: TOKEN, NOT: { userId: 'u1', deviceId: 'd1' } } });
+      expect(prisma.pushToken.deleteMany).toHaveBeenCalledWith({
+        where: { token: TOKEN, NOT: { userId: 'u1', deviceId: 'd1' } },
+      });
       // Unknown language falls back to EN.
       expect(prisma.pushToken.upsert.mock.calls[0]![0].create).toMatchObject({ locale: 'en' });
     });
@@ -91,7 +108,12 @@ describe('NotificationsService', () => {
   describe('preferences', () => {
     it('NTF-13: a member with no row has every toggle on', async () => {
       prisma.notificationPreference.findUnique.mockResolvedValue(null);
-      await expect(service.preferences('u1')).resolves.toEqual({ newMatch: true, newMessage: true, superLike: true, accountUpdates: true });
+      await expect(service.preferences('u1')).resolves.toEqual({
+        newMatch: true,
+        newMessage: true,
+        superLike: true,
+        accountUpdates: true,
+      });
     });
 
     it('NTF-13: returns the stored toggles', async () => {
@@ -102,7 +124,12 @@ describe('NotificationsService', () => {
         superLike: false,
         accountUpdates: true,
       } as never);
-      await expect(service.preferences('u1')).resolves.toEqual({ newMatch: false, newMessage: true, superLike: false, accountUpdates: true });
+      await expect(service.preferences('u1')).resolves.toEqual({
+        newMatch: false,
+        newMessage: true,
+        superLike: false,
+        accountUpdates: true,
+      });
     });
 
     it('NTF-13: an update writes only the toggles that were sent', async () => {
@@ -160,8 +187,14 @@ describe('NotificationsService', () => {
     it('new_match goes to both members, once each by job id (P5.4)', async () => {
       await service.onMatchCreated({ matchId: 'm1', userLowId: 'a', userHighId: 'b' } as never);
       expect(pushes().map((j) => [j.data, j.opts?.jobId])).toEqual([
-        [{ type: NotificationType.NEW_MATCH, recipientId: 'a', actorId: 'b', matchId: 'm1' }, 'notifications:push:match-m1-a'],
-        [{ type: NotificationType.NEW_MATCH, recipientId: 'b', actorId: 'a', matchId: 'm1' }, 'notifications:push:match-m1-b'],
+        [
+          { type: NotificationType.NEW_MATCH, recipientId: 'a', actorId: 'b', matchId: 'm1' },
+          'notifications:push:match-m1-a',
+        ],
+        [
+          { type: NotificationType.NEW_MATCH, recipientId: 'b', actorId: 'a', matchId: 'm1' },
+          'notifications:push:match-m1-b',
+        ],
       ]);
     });
 
@@ -169,11 +202,16 @@ describe('NotificationsService', () => {
       const { now } = useFixedClock();
       const expiresAt = new Date(now().getTime() + 24 * 3600 * 1000);
       await service.onMatchCreated({ matchId: 'm1', userLowId: 'a', userHighId: 'b', expiresAt } as never);
-      const expiring = pushes().filter((j) => (j.data as { type: string }).type === NotificationType.MATCH_EXPIRING);
+      const expiring = pushes().filter(
+        (j) => (j.data as { type: string }).type === NotificationType.MATCH_EXPIRING,
+      );
       expect(expiring).toHaveLength(2);
       expect(expiring[0]).toMatchObject({
         data: { recipientId: 'a', actorId: 'b', matchId: 'm1', expiresAt: expiresAt.getTime() },
-        opts: { jobId: `notifications:push:match-expiring-m1-a-${expiresAt.getTime()}`, delay: 24 * 3600 * 1000 - MATCH_EXPIRY.reminderLeadMs },
+        opts: {
+          jobId: `notifications:push:match-expiring-m1-a-${expiresAt.getTime()}`,
+          delay: 24 * 3600 * 1000 - MATCH_EXPIRY.reminderLeadMs,
+        },
       });
       expect(expiring[1]).toMatchObject({ data: { recipientId: 'b', actorId: 'a' } });
     });
@@ -205,26 +243,54 @@ describe('NotificationsService', () => {
         text: 'x'.repeat(200),
       } as never);
       expect(pushes()[0]).toMatchObject({
-        data: { type: NotificationType.NEW_MESSAGE, recipientId: 'b', actorId: 'a', conversationId: 'c1', text: 'x'.repeat(NOTIFICATION_LIMITS.previewMax) },
+        data: {
+          type: NotificationType.NEW_MESSAGE,
+          recipientId: 'b',
+          actorId: 'a',
+          conversationId: 'c1',
+          text: 'x'.repeat(NOTIFICATION_LIMITS.previewMax),
+        },
         opts: { jobId: 'notifications:push:message-msg1' },
       });
     });
 
     it('new_message without text (photo) carries a null preview', async () => {
-      await service.onMessageSent({ messageId: 'msg1', matchId: 'm1', conversationId: 'c1', senderId: 'a', recipientId: 'b' } as never);
+      await service.onMessageSent({
+        messageId: 'msg1',
+        matchId: 'm1',
+        conversationId: 'c1',
+        senderId: 'a',
+        recipientId: 'b',
+      } as never);
       expect(pushes()[0]!.data).toMatchObject({ text: null });
     });
 
     it('CHA-116: a ringing call queues incoming_call to the callee', async () => {
-      await service.onCallRinging({ callId: 'k1', callerId: 'a', calleeId: 'b', conversationId: 'c1' } as never);
+      await service.onCallRinging({
+        callId: 'k1',
+        callerId: 'a',
+        calleeId: 'b',
+        conversationId: 'c1',
+      } as never);
       expect(pushes()[0]).toMatchObject({
-        data: { type: NotificationType.INCOMING_CALL, recipientId: 'b', actorId: 'a', callId: 'k1', conversationId: 'c1' },
+        data: {
+          type: NotificationType.INCOMING_CALL,
+          recipientId: 'b',
+          actorId: 'a',
+          callId: 'k1',
+          conversationId: 'c1',
+        },
         opts: { jobId: 'notifications:push:call-k1' },
       });
     });
 
     it('CHA-117: a missed call queues missed_call to the callee', async () => {
-      await service.onCallMissed({ callId: 'k1', callerId: 'a', calleeId: 'b', conversationId: 'c1' } as never);
+      await service.onCallMissed({
+        callId: 'k1',
+        callerId: 'a',
+        calleeId: 'b',
+        conversationId: 'c1',
+      } as never);
       expect(pushes()[0]).toMatchObject({
         data: { type: NotificationType.MISSED_CALL, recipientId: 'b', actorId: 'a' },
         opts: { jobId: 'notifications:push:missed-call-k1' },
@@ -234,19 +300,27 @@ describe('NotificationsService', () => {
     it('NTF-27: verification_decided goes to the member, one per request', async () => {
       await service.onVerificationDecided({ userId: 'u1', requestId: 'r1' } as never);
       expect(pushes()[0]).toMatchObject({
-        data: { type: NotificationType.VERIFICATION_DECIDED, recipientId: 'u1', actorId: 'u1', verificationRequestId: 'r1' },
+        data: {
+          type: NotificationType.VERIFICATION_DECIDED,
+          recipientId: 'u1',
+          actorId: 'u1',
+          verificationRequestId: 'r1',
+        },
         opts: { jobId: 'notifications:push:verification-r1' },
       });
     });
 
     it('a queue failure is logged and swallowed', async () => {
       queue.add.mockRejectedValueOnce(new Error('redis down'));
-      await expect(service.onVerificationDecided({ userId: 'u1', requestId: 'r1' } as never)).resolves.toBeUndefined();
+      await expect(
+        service.onVerificationDecided({ userId: 'u1', requestId: 'r1' } as never),
+      ).resolves.toBeUndefined();
     });
   });
 
   describe('super like (NTF-4)', () => {
-    const event = (swipeId: string, swiperId = 's1', targetId = 't1') => ({ swipeId, swiperId, targetId }) as never;
+    const event = (swipeId: string, swiperId = 's1', targetId = 't1') =>
+      ({ swipeId, swiperId, targetId }) as never;
 
     beforeEach(() => {
       prisma.user.findUnique.mockResolvedValue(buildUser({ id: 't1', timeZone: 'Asia/Ho_Chi_Minh' }));

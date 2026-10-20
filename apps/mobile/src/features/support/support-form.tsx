@@ -37,7 +37,10 @@ export function SupportForm({ initialCategory }: { initialCategory?: SupportCate
 
   async function addScreenshot() {
     setError(null);
-    const picked = await pickScreenshot().catch((e) => { reportError(e, 'support.screenshot'); return null; });
+    const picked = await pickScreenshot().catch((e) => {
+      reportError(e, 'support.screenshot');
+      return null;
+    });
     if (picked) setScreenshot(picked.uri);
   }
 
@@ -45,9 +48,16 @@ export function SupportForm({ initialCategory }: { initialCategory?: SupportCate
     setError(null);
     const address = email.trim().toLowerCase();
     if (!category) return setError(t('support.validation.category'));
-    if (message.trim().length < SUPPORT_MESSAGE.min) return setError(t('support.validation.messageShort', { count: SUPPORT_MESSAGE.min }));
+    if (message.trim().length < SUPPORT_MESSAGE.min)
+      return setError(t('support.validation.messageShort', { count: SUPPORT_MESSAGE.min }));
     if (address ? !EMAIL.test(address) : !signedIn) return setError(t('support.validation.email'));
-    const result = await submit({ category, message: message.trim(), email: address || null, locale: i18n.language, screenshotUri: signedIn ? screenshot : null });
+    const result = await submit({
+      category,
+      message: message.trim(),
+      email: address || null,
+      locale: i18n.language,
+      screenshotUri: signedIn ? screenshot : null,
+    });
     if (!result.ok) return setError(errorMessage(t, 'support', result.error));
     setSent(true);
   }
@@ -66,7 +76,12 @@ export function SupportForm({ initialCategory }: { initialCategory?: SupportCate
   }
 
   return (
-    <ScrollView contentInsetAdjustmentBehavior="automatic" className="bg-background" contentContainerClassName="gap-5 p-5 pb-12" keyboardShouldPersistTaps="handled">
+    <ScrollView
+      contentInsetAdjustmentBehavior="automatic"
+      className="bg-background"
+      contentContainerClassName="gap-5 p-5 pb-12"
+      keyboardShouldPersistTaps="handled"
+    >
       <Text className="text-muted-foreground">{t('support.intro')}</Text>
 
       <View className="gap-2">
@@ -78,13 +93,20 @@ export function SupportForm({ initialCategory }: { initialCategory?: SupportCate
               role="radio"
               aria-checked={category === value}
               onPress={() => setCategory(value)}
-              className={cn('rounded-full border px-4 py-2', category === value ? 'border-primary bg-primary' : 'border-border bg-card')}
+              className={cn(
+                'rounded-full border px-4 py-2',
+                category === value ? 'border-primary bg-primary' : 'border-border bg-card',
+              )}
             >
-              <Text className={cn('text-sm', category === value && 'font-semibold text-primary-foreground')}>{t(`support.categories.${value}`)}</Text>
+              <Text className={cn('text-sm', category === value && 'font-semibold text-primary-foreground')}>
+                {t(`support.categories.${value}`)}
+              </Text>
             </Pressable>
           ))}
         </View>
-        {category === SupportCategory.SAFETY ? <Text className="text-sm text-muted-foreground">{t('support.safetyHint')}</Text> : null}
+        {category === SupportCategory.SAFETY ? (
+          <Text className="text-sm text-muted-foreground">{t('support.safetyHint')}</Text>
+        ) : null}
       </View>
 
       <View className="gap-2">
@@ -123,7 +145,11 @@ export function SupportForm({ initialCategory }: { initialCategory?: SupportCate
           <Text className="font-semibold">{t('support.screenshot.label')}</Text>
           {screenshot ? (
             <View className="self-start">
-              <Image source={{ uri: screenshot }} contentFit="cover" style={{ width: 96, height: 160, borderRadius: 8 }} />
+              <Image
+                source={{ uri: screenshot }}
+                contentFit="cover"
+                style={{ width: 96, height: 160, borderRadius: 8 }}
+              />
               <Pressable
                 onPress={() => setScreenshot(null)}
                 aria-label={t('support.screenshot.remove')}

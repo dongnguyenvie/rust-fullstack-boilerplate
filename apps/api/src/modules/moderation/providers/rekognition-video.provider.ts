@@ -50,7 +50,8 @@ export class RekognitionVideoProvider implements VideoScreeningProvider {
         await sleep(VIDEO_SCREENING_RULES.pollIntervalMs);
         continue;
       }
-      if (page.JobStatus !== 'SUCCEEDED') throw new Error(`Video moderation ${page.JobStatus}: ${page.StatusMessage ?? ''}`);
+      if (page.JobStatus !== 'SUCCEEDED')
+        throw new Error(`Video moderation ${page.JobStatus}: ${page.StatusMessage ?? ''}`);
       for (const item of page.ModerationLabels ?? []) {
         const label = item.ModerationLabel;
         if (!label?.Name) continue;

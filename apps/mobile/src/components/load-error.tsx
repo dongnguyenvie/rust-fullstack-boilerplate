@@ -29,7 +29,9 @@ export function LoadError({ error, ns = null, title, onRetry, className, childre
     <View className={cn('items-center justify-center gap-3 px-8 py-6', className)}>
       {title ? <Text className="text-center font-semibold">{title}</Text> : null}
       {error || !title ? (
-        <Text className="text-center text-muted-foreground">{errorMessage(t, ns, error ?? internalError())}</Text>
+        <Text className="text-center text-muted-foreground">
+          {errorMessage(t, ns, error ?? internalError())}
+        </Text>
       ) : null}
       <Button variant="outline" size="sm" onPress={onRetry}>
         <RefreshCw size={16} />

@@ -7,7 +7,10 @@ const SECRET = 'unsubscribe-secret';
 const USER_ID = '0192f6a0-0000-7000-8000-000000000001';
 
 async function serviceWith(values: Record<string, unknown>) {
-  const module = await createTestingModule([UnsubscribeTokenService], [{ token: ConfigService, useValue: createConfigFake(values) }]);
+  const module = await createTestingModule(
+    [UnsubscribeTokenService],
+    [{ token: ConfigService, useValue: createConfigFake(values) }],
+  );
   return module.get(UnsubscribeTokenService);
 }
 

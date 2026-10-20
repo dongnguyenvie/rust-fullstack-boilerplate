@@ -110,7 +110,8 @@ const KEY_HINTS = [
 
 /** WEB-3, WEB-4: shortcuts only when nothing else wants the key. */
 useEventListener(window, 'keydown', (event: KeyboardEvent) => {
-  if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || typingIn(event.target)) return;
+  if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || typingIn(event.target))
+    return;
   if (profileOpen.value) {
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
       event.preventDefault();
@@ -118,7 +119,8 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
     }
     return;
   }
-  if (limitOpen.value || upsellOpen.value || document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
+  if (limitOpen.value || upsellOpen.value || document.querySelector('[role="dialog"], [role="alertdialog"]'))
+    return;
   if (deck.status.value !== 'ready' || deck.paused.value) return;
 
   switch (event.key) {
@@ -159,7 +161,9 @@ const preloadLinks = computed(() =>
   deck.cards.value.slice(1, 3).flatMap((card) => (card.photos[0] ? [card.photos[0].url] : [])),
 );
 useHead({
-  link: computed(() => preloadLinks.value.map((href) => ({ rel: 'preload', as: 'image', href, key: `deck-${href}` }))),
+  link: computed(() =>
+    preloadLinks.value.map((href) => ({ rel: 'preload', as: 'image', href, key: `deck-${href}` })),
+  ),
 });
 const preloaded = new Set<string>();
 watch(
@@ -195,7 +199,8 @@ async function shareLocation() {
     if (failure) locationProblem.value = 'unavailable';
     else await deck.refresh();
   } catch (error) {
-    locationProblem.value = (error as GeolocationPositionError | undefined)?.code === 1 ? 'denied' : 'unavailable';
+    locationProblem.value =
+      (error as GeolocationPositionError | undefined)?.code === 1 ? 'denied' : 'unavailable';
   } finally {
     locating.value = false;
   }
@@ -204,7 +209,10 @@ async function shareLocation() {
 
 <template>
   <div class="flex flex-col items-center gap-4">
-    <Skeleton v-if="deck.status.value === 'loading'" class="aspect-[3/4] w-full max-w-sm rounded-[1.625rem]" />
+    <Skeleton
+      v-if="deck.status.value === 'loading'"
+      class="aspect-[3/4] w-full max-w-sm rounded-[1.625rem]"
+    />
 
     <SharedLoadError v-else-if="deck.status.value === 'error'" @retry="deck.refresh" />
 
@@ -212,7 +220,9 @@ async function shareLocation() {
       v-else-if="deck.status.value === 'locationRequired'"
       :icon="MapPin"
       :title="$t('discover.location.title')"
-      :description="locationProblem ? $t(`discover.location.${locationProblem}`) : $t('discover.location.body')"
+      :description="
+        locationProblem ? $t(`discover.location.${locationProblem}`) : $t('discover.location.body')
+      "
     >
       <Button class="rounded-full" :disabled="locating" @click="shareLocation">
         {{ locating ? $t('discover.location.locating') : $t('discover.location.share') }}
@@ -255,7 +265,11 @@ async function shareLocation() {
           :reduced-motion="reducedMotion"
           :allow="deck.canSwipe"
           :style="{ zIndex: 10 - depth }"
-          @update:photo-index="(index: number) => { if (depth === 0) cardPhoto = index }"
+          @update:photo-index="
+            (index: number) => {
+              if (depth === 0) cardPhoto = index;
+            }
+          "
           @leave="busy = true"
           @drag="lift = $event"
           @swiped="onSwiped"
@@ -280,7 +294,9 @@ async function shareLocation() {
           <Button as-child class="rounded-full">
             <NuxtLink :to="ROUTES.app.explore">{{ $t('discover.explore.empty.back') }}</NuxtLink>
           </Button>
-          <Button variant="outline" class="rounded-full" @click="deck.refresh">{{ $t('discover.empty.refresh') }}</Button>
+          <Button variant="outline" class="rounded-full" @click="deck.refresh">{{
+            $t('discover.empty.refresh')
+          }}</Button>
         </div>
       </SharedEmptyState>
 
@@ -294,7 +310,9 @@ async function shareLocation() {
           <Button as-child class="rounded-full">
             <NuxtLink :to="ROUTES.app.settings">{{ $t('discover.empty.settings') }}</NuxtLink>
           </Button>
-          <Button variant="outline" class="rounded-full" @click="deck.refresh">{{ $t('discover.empty.refresh') }}</Button>
+          <Button variant="outline" class="rounded-full" @click="deck.refresh">{{
+            $t('discover.empty.refresh')
+          }}</Button>
         </div>
       </SharedEmptyState>
 
@@ -307,9 +325,15 @@ async function shareLocation() {
         @rewind="rewind"
       />
 
-      <p class="hidden flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground lg:flex" aria-hidden="true">
+      <p
+        class="hidden flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground lg:flex"
+        aria-hidden="true"
+      >
         <span v-for="hint in KEY_HINTS" :key="hint.labelKey">
-          <kbd class="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-2xs text-foreground">{{ hint.key }}</kbd>
+          <kbd
+            class="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-2xs text-foreground"
+            >{{ hint.key }}</kbd
+          >
           {{ $t(hint.labelKey) }}
         </span>
       </p>

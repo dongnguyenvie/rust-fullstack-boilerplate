@@ -9,7 +9,13 @@ import { storageKeys } from '@core/s3/storage-keys';
 import { FilesService } from '@modules/files/files.service';
 import { PhotoModel } from './dtos/photo.dto';
 import { CreatePhotoUploadInput, ConfirmPhotoUploadInput } from './dtos/photo-upload.dto';
-import { PHOTO_CONTENT_TYPES, PHOTO_MAX_BYTES, PHOTO_MIN_SIDE_PX, PHOTOS_MAX, PHOTOS_MIN } from './photos.constants';
+import {
+  PHOTO_CONTENT_TYPES,
+  PHOTO_MAX_BYTES,
+  PHOTO_MIN_SIDE_PX,
+  PHOTOS_MAX,
+  PHOTOS_MIN,
+} from './photos.constants';
 import { PHOTO_EVENTS, type PhotoUploadedEvent } from './photos.events';
 import { PhotoError } from './photos.errors';
 
@@ -43,7 +49,10 @@ export class PhotosService {
       !(PHOTO_CONTENT_TYPES as readonly string[]).includes(input.contentType) ||
       input.sizeBytes > PHOTO_MAX_BYTES
     ) {
-      throw new PhotoError(PhotoErrorCode.PHOTO_INVALID, { contentTypes: PHOTO_CONTENT_TYPES, maxBytes: PHOTO_MAX_BYTES });
+      throw new PhotoError(PhotoErrorCode.PHOTO_INVALID, {
+        contentTypes: PHOTO_CONTENT_TYPES,
+        maxBytes: PHOTO_MAX_BYTES,
+      });
     }
     if ((await this.countActive(userId)) >= PHOTOS_MAX) {
       throw new PhotoError(PhotoErrorCode.PHOTOS_MAX, { max: PHOTOS_MAX });
@@ -141,7 +150,10 @@ export class PhotosService {
       for (const [position, id] of photoIds.entries()) {
         await tx.photo.update({ where: { id }, data: { position } });
       }
-      const rows = await tx.photo.findMany({ where: { userId, deletedAt: null }, orderBy: { position: 'asc' } });
+      const rows = await tx.photo.findMany({
+        where: { userId, deletedAt: null },
+        orderBy: { position: 'asc' },
+      });
       return rows.map((row) => this.toDto(row));
     });
   }
@@ -153,7 +165,10 @@ export class PhotosService {
       if (!photo) throw new PhotoError(PhotoErrorCode.NOT_FOUND);
 
       // Removing a rejected photo never lowers the usable count (PRO-23).
-      if (photo.moderationStatus !== PhotoModerationStatus.REJECTED && (await this.minimumApplies(userId, tx))) {
+      if (
+        photo.moderationStatus !== PhotoModerationStatus.REJECTED &&
+        (await this.minimumApplies(userId, tx))
+      ) {
         const usable = await tx.photo.count({
           where: { userId, deletedAt: null, moderationStatus: { not: PhotoModerationStatus.REJECTED } },
         });
@@ -185,7 +200,10 @@ export class PhotosService {
       if (!photo) return false;
       ownerId = photo.userId;
       await this.lockMember(tx, photo.userId);
-      const removed = await tx.photo.updateMany({ where: { id: photo.id, deletedAt: null }, data: { deletedAt: new Date() } });
+      const removed = await tx.photo.updateMany({
+        where: { id: photo.id, deletedAt: null },
+        data: { deletedAt: new Date() },
+      });
       if (!removed.count) return false;
       await this.compactPositions(photo.userId, tx);
       await this.files.release(photo.fileId, tx);

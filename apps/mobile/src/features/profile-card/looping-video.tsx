@@ -6,7 +6,17 @@ import { cn } from '@/lib/utils';
  * PRO-154: a profile clip as it always plays: muted, looped, inline, autoplay, no controls
  * and no sound toggle. `width` / `height` give the aspect ratio before the first frame.
  */
-export function LoopingVideo({ url, width, height, className }: { url: string; width?: number | null; height?: number | null; className?: string }) {
+export function LoopingVideo({
+  url,
+  width,
+  height,
+  className,
+}: {
+  url: string;
+  width?: number | null;
+  height?: number | null;
+  className?: string;
+}) {
   const player = useVideoPlayer(url, (p) => {
     p.muted = true;
     p.loop = true;

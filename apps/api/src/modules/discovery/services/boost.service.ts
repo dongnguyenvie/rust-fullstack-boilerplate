@@ -1,6 +1,16 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
-import { BOOST_RULES, BoostSource, ConsumableKind, dayjs, MemberStatus, QuotaKind, safeZone, SwipeAction, DiscoveryErrorCode } from '@repo/core';
+import {
+  BOOST_RULES,
+  BoostSource,
+  ConsumableKind,
+  dayjs,
+  MemberStatus,
+  QuotaKind,
+  safeZone,
+  SwipeAction,
+  DiscoveryErrorCode,
+} from '@repo/core';
 import type { Boost } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { BalanceService } from '@modules/subscriptions/consumables/balance.service';
@@ -33,8 +43,14 @@ export class BoostService {
       this.allowance(userId),
       this.balances.balance(userId, ConsumableKind.BOOSTS),
       this.prisma.boost.count({ where: { userId, source: BoostSource.PLAN, period } }),
-      this.prisma.boost.findFirst({ where: { userId, startsAt: { lte: now }, endsAt: { gt: now } }, orderBy: { startsAt: 'desc' } }),
-      this.prisma.boost.findFirst({ where: { userId, endsAt: { lte: now }, summarySeenAt: null }, orderBy: { endsAt: 'desc' } }),
+      this.prisma.boost.findFirst({
+        where: { userId, startsAt: { lte: now }, endsAt: { gt: now } },
+        orderBy: { startsAt: 'desc' },
+      }),
+      this.prisma.boost.findFirst({
+        where: { userId, endsAt: { lte: now }, summarySeenAt: null },
+        orderBy: { endsAt: 'desc' },
+      }),
     ]);
     return {
       remaining: Math.max(0, allowance - spent),
@@ -56,7 +72,10 @@ export class BoostService {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`boost:${userId}`}))`;
       const now = new Date();
       const period = localMonth(user.timeZone, now);
-      const running = await tx.boost.findFirst({ where: { userId, startsAt: { lte: now }, endsAt: { gt: now } }, select: { id: true } });
+      const running = await tx.boost.findFirst({
+        where: { userId, startsAt: { lte: now }, endsAt: { gt: now } },
+        select: { id: true },
+      });
       if (running) throw new DiscoveryError(DiscoveryErrorCode.BOOST_ACTIVE);
       const spent = await tx.boost.count({ where: { userId, source: BoostSource.PLAN, period } });
       // SUB-44: the plan's monthly allowance first, then the purchased balance.
@@ -112,8 +131,12 @@ export class BoostService {
   }
 
   private async member(userId: string) {
-    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { status: true, timeZone: true } });
-    if (!user || user.status === MemberStatus.ONBOARDING) throw new DiscoveryError(DiscoveryErrorCode.ONBOARDING_REQUIRED);
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { status: true, timeZone: true },
+    });
+    if (!user || user.status === MemberStatus.ONBOARDING)
+      throw new DiscoveryError(DiscoveryErrorCode.ONBOARDING_REQUIRED);
     return user;
   }
 

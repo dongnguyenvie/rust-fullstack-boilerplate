@@ -1,6 +1,17 @@
 import type { ExploreThemeKey } from '@repo/core';
 import {
-  BadgeCheck, Dumbbell, Gamepad2, Heart, Music, Palette, PartyPopper, PawPrint, Plane, Sparkles, Users, UtensilsCrossed,
+  BadgeCheck,
+  Dumbbell,
+  Gamepad2,
+  Heart,
+  Music,
+  Palette,
+  PartyPopper,
+  PawPrint,
+  Plane,
+  Sparkles,
+  Users,
+  UtensilsCrossed,
 } from 'lucide-vue-next';
 import type { Component } from 'vue';
 

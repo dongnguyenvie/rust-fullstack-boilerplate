@@ -7,6 +7,10 @@ import { ConsentInput, DeviceInput } from '../../dtos/member-auth.dto';
 export class VerifyPhoneOtpInput {
   @Field() @IsUUID() challengeId: string;
   @Field() @IsString() @MaxLength(16) code: string;
-  @Field(() => ConsentInput, { nullable: true }) @IsOptional() @ValidateNested() @Type(() => ConsentInput) consent?: ConsentInput;
+  @Field(() => ConsentInput, { nullable: true })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => ConsentInput)
+  consent?: ConsentInput;
   @Field(() => DeviceInput) @ValidateNested() @Type(() => DeviceInput) device: DeviceInput;
 }

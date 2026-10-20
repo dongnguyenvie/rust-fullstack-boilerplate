@@ -84,7 +84,9 @@ export class AppStoreService {
 
   /** Verified transaction. Rejects anything not signed by Apple or made for another app. */
   async verifyTransaction(signedTransaction: string): Promise<JWSTransactionDecodedPayload> {
-    return this.verifyWithAnyEnvironment((verifier) => verifier.verifyAndDecodeTransaction(signedTransaction));
+    return this.verifyWithAnyEnvironment((verifier) =>
+      verifier.verifyAndDecodeTransaction(signedTransaction),
+    );
   }
 
   /** Verified notification v2 payload; throws `SubscriptionError(invalidPurchase)` on a forged one. */
@@ -105,7 +107,8 @@ export class AppStoreService {
     if (!originalTransactionId) throw new SubscriptionError(SubscriptionErrorCode.INVALID_PURCHASE);
     const environment = this.environmentOf(transaction);
     const client = this.clientFor(environment);
-    if (!client) return this.fromSignedData(transaction, renewalHint ? await this.decodeRenewal(renewalHint) : null);
+    if (!client)
+      return this.fromSignedData(transaction, renewalHint ? await this.decodeRenewal(renewalHint) : null);
 
     try {
       const response = await client.getAllSubscriptionStatuses(originalTransactionId);
@@ -154,7 +157,11 @@ export class AppStoreService {
       autoRenew: renewal ? renewal.autoRenewStatus === 1 : status === StoreTransactionStatus.ACTIVE,
       status,
       graceExpiresAt: status === StoreTransactionStatus.GRACE && graceMs ? new Date(graceMs) : null,
-      revokedAt: revokedMs ? new Date(revokedMs) : status === StoreTransactionStatus.REVOKED ? new Date() : null,
+      revokedAt: revokedMs
+        ? new Date(revokedMs)
+        : status === StoreTransactionStatus.REVOKED
+          ? new Date()
+          : null,
       isTrial: transaction.offerType === 1 && transaction.offerDiscountType === 'FREE_TRIAL',
       offerType: APPLE_OFFER_TYPE[transaction.offerType as number] ?? null,
       payload: { transaction, renewal },
@@ -163,9 +170,12 @@ export class AppStoreService {
 
   private async decodeRenewal(signedRenewalInfo: string): Promise<JWSRenewalInfoDecodedPayload | null> {
     try {
-      return await this.verifyWithAnyEnvironment((verifier) => verifier.verifyAndDecodeRenewalInfo(signedRenewalInfo));
+      return await this.verifyWithAnyEnvironment((verifier) =>
+        verifier.verifyAndDecodeRenewalInfo(signedRenewalInfo),
+      );
     } catch (error) {
-      if (error instanceof SubscriptionError && error.code === SubscriptionErrorCode.INVALID_PURCHASE) return null;
+      if (error instanceof SubscriptionError && error.code === SubscriptionErrorCode.INVALID_PURCHASE)
+        return null;
       throw error;
     }
   }
@@ -190,7 +200,11 @@ export class AppStoreService {
       } catch (error) {
         failure = error;
         // Only a wrong environment moves on to the next one; anything else is final.
-        if (!(error instanceof VerificationException) || error.status !== VerificationStatus.INVALID_ENVIRONMENT) break;
+        if (
+          !(error instanceof VerificationException) ||
+          error.status !== VerificationStatus.INVALID_ENVIRONMENT
+        )
+          break;
       }
     }
     if (failure instanceof VerificationException) {

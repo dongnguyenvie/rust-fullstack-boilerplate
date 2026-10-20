@@ -24,13 +24,17 @@ describe('MarketingResolver', () => {
   it('MKT-2: sets the opt-in with the source and client meta', async () => {
     consent.set.mockResolvedValue(state);
     const input = { optIn: true, source: MarketingConsentSource.SETTINGS };
-    await expect(resolver.setMarketingEmailOptIn(member, input as never, meta)).resolves.toEqual({ consent: state });
+    await expect(resolver.setMarketingEmailOptIn(member, input as never, meta)).resolves.toEqual({
+      consent: state,
+    });
     expect(consent.set).toHaveBeenCalledWith('user-1', true, MarketingConsentSource.SETTINGS, meta);
   });
 
   it('MKT-15: the public unsubscribe uses source UNSUBSCRIBE_LINK', async () => {
     consent.unsubscribe.mockResolvedValue(true);
-    await expect(resolver.unsubscribeMarketingEmail({ token: 'tok' } as never, meta)).resolves.toEqual({ ok: true });
+    await expect(resolver.unsubscribeMarketingEmail({ token: 'tok' } as never, meta)).resolves.toEqual({
+      ok: true,
+    });
     expect(consent.unsubscribe).toHaveBeenCalledWith('tok', MarketingConsentSource.UNSUBSCRIBE_LINK, meta);
   });
 });

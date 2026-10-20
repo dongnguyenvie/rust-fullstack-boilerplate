@@ -36,6 +36,8 @@ const runtimeConfigSchema = z.object({ public: publicConfigSchema });
 export function assertRuntimeConfig(config: unknown) {
   const result = runtimeConfigSchema.safeParse(config);
   if (result.success) return result.data;
-  const issues = result.error.issues.map((issue) => `  - ${issue.path.join('.')}: ${issue.message}`).join('\n');
+  const issues = result.error.issues
+    .map((issue) => `  - ${issue.path.join('.')}: ${issue.message}`)
+    .join('\n');
   throw new Error(`[runtime-config] invalid configuration:\n${issues}`);
 }

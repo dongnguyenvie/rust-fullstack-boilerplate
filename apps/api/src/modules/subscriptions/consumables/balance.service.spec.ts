@@ -39,9 +39,13 @@ describe('BalanceService', () => {
     });
 
     it('SUB-43: reports both kinds', async () => {
-      prisma.balanceLedgerEntry.aggregate.mockImplementation((async (args: { where: { kind: ConsumableKind } }) =>
-        sum(args.where.kind === ConsumableKind.SUPER_LIKES ? 15 : 2)) as never);
-      await expect(service.balances(USER)).resolves.toEqual({ [ConsumableKind.SUPER_LIKES]: 15, [ConsumableKind.BOOSTS]: 2 });
+      prisma.balanceLedgerEntry.aggregate.mockImplementation((async (args: {
+        where: { kind: ConsumableKind };
+      }) => sum(args.where.kind === ConsumableKind.SUPER_LIKES ? 15 : 2)) as never);
+      await expect(service.balances(USER)).resolves.toEqual({
+        [ConsumableKind.SUPER_LIKES]: 15,
+        [ConsumableKind.BOOSTS]: 2,
+      });
     });
   });
 
@@ -50,14 +54,29 @@ describe('BalanceService', () => {
     prisma.balanceLedgerEntry.findUnique.mockResolvedValue(entry as never);
     await expect(service.findPurchase(SubscriptionStore.APP_STORE, 'tx-1')).resolves.toBe(entry);
     expect(prisma.balanceLedgerEntry.findUnique).toHaveBeenCalledWith({
-      where: { reason_store_transactionId: { reason: BalanceReason.PURCHASE, store: SubscriptionStore.APP_STORE, transactionId: 'tx-1' } },
+      where: {
+        reason_store_transactionId: {
+          reason: BalanceReason.PURCHASE,
+          store: SubscriptionStore.APP_STORE,
+          transactionId: 'tx-1',
+        },
+      },
       select: { userId: true, kind: true, delta: true, productId: true },
     });
   });
 
   describe('credit and debit', () => {
     it('SUB-43: credits a purchase as a PURCHASE entry', async () => {
-      await expect(service.credit(USER, ConsumableKind.SUPER_LIKES, 15, SubscriptionStore.PLAY_STORE, 'tok', 'hf_super_likes_15')).resolves.toBe(true);
+      await expect(
+        service.credit(
+          USER,
+          ConsumableKind.SUPER_LIKES,
+          15,
+          SubscriptionStore.PLAY_STORE,
+          'tok',
+          'hf_super_likes_15',
+        ),
+      ).resolves.toBe(true);
       expect(prisma.balanceLedgerEntry.create).toHaveBeenCalledWith({
         data: {
           userId: USER,
@@ -73,16 +92,22 @@ describe('BalanceService', () => {
 
     it('SUB-43: a replayed purchase (P2002) is not credited twice', async () => {
       prisma.balanceLedgerEntry.create.mockRejectedValue(p2002());
-      await expect(service.credit(USER, ConsumableKind.BOOSTS, 1, SubscriptionStore.APP_STORE, 'tx', 'hf_boosts_1')).resolves.toBe(false);
+      await expect(
+        service.credit(USER, ConsumableKind.BOOSTS, 1, SubscriptionStore.APP_STORE, 'tx', 'hf_boosts_1'),
+      ).resolves.toBe(false);
     });
 
     it('SUB-43: any other insert failure propagates', async () => {
       prisma.balanceLedgerEntry.create.mockRejectedValue(new Error('db down'));
-      await expect(service.credit(USER, ConsumableKind.BOOSTS, 1, SubscriptionStore.APP_STORE, 'tx', 'hf_boosts_1')).rejects.toThrow('db down');
+      await expect(
+        service.credit(USER, ConsumableKind.BOOSTS, 1, SubscriptionStore.APP_STORE, 'tx', 'hf_boosts_1'),
+      ).rejects.toThrow('db down');
     });
 
     it('SUB-46: a refund writes a REFUND entry of minus the quantity, once', async () => {
-      await expect(service.debit(USER, ConsumableKind.BOOSTS, 5, SubscriptionStore.APP_STORE, 'tx', null)).resolves.toBe(true);
+      await expect(
+        service.debit(USER, ConsumableKind.BOOSTS, 5, SubscriptionStore.APP_STORE, 'tx', null),
+      ).resolves.toBe(true);
       expect(prisma.balanceLedgerEntry.create).toHaveBeenCalledWith({
         data: {
           userId: USER,
@@ -95,7 +120,9 @@ describe('BalanceService', () => {
         },
       });
       prisma.balanceLedgerEntry.create.mockRejectedValue(p2002());
-      await expect(service.debit(USER, ConsumableKind.BOOSTS, 5, SubscriptionStore.APP_STORE, 'tx', null)).resolves.toBe(false);
+      await expect(
+        service.debit(USER, ConsumableKind.BOOSTS, 5, SubscriptionStore.APP_STORE, 'tx', null),
+      ).resolves.toBe(false);
     });
   });
 
@@ -105,10 +132,20 @@ describe('BalanceService', () => {
       await expect(service.spend(USER, ConsumableKind.SUPER_LIKES, 'swipe-1')).resolves.toBe(true);
       expect(prisma.$transaction).toHaveBeenCalledTimes(1);
       expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
-      expect(prisma.$executeRaw.mock.calls[0]!.slice(1)).toEqual([`balance:${USER}:${ConsumableKind.SUPER_LIKES}`]);
-      expect(prisma.$executeRaw.mock.invocationCallOrder[0]!).toBeLessThan(prisma.balanceLedgerEntry.aggregate.mock.invocationCallOrder[0]!);
+      expect(prisma.$executeRaw.mock.calls[0]!.slice(1)).toEqual([
+        `balance:${USER}:${ConsumableKind.SUPER_LIKES}`,
+      ]);
+      expect(prisma.$executeRaw.mock.invocationCallOrder[0]!).toBeLessThan(
+        prisma.balanceLedgerEntry.aggregate.mock.invocationCallOrder[0]!,
+      );
       expect(prisma.balanceLedgerEntry.create).toHaveBeenCalledWith({
-        data: { userId: USER, kind: ConsumableKind.SUPER_LIKES, reason: BalanceReason.SPEND, delta: -1, ref: 'swipe-1' },
+        data: {
+          userId: USER,
+          kind: ConsumableKind.SUPER_LIKES,
+          reason: BalanceReason.SPEND,
+          delta: -1,
+          ref: 'swipe-1',
+        },
       });
     });
 
@@ -131,7 +168,13 @@ describe('BalanceService', () => {
   it('SUB-45: restore gives one credit back as a RESTORE entry', async () => {
     await service.restore(USER, ConsumableKind.SUPER_LIKES, 'swipe-1');
     expect(prisma.balanceLedgerEntry.create).toHaveBeenCalledWith({
-      data: { userId: USER, kind: ConsumableKind.SUPER_LIKES, reason: BalanceReason.RESTORE, delta: 1, ref: 'swipe-1' },
+      data: {
+        userId: USER,
+        kind: ConsumableKind.SUPER_LIKES,
+        reason: BalanceReason.RESTORE,
+        delta: 1,
+        ref: 'swipe-1',
+      },
     });
   });
 

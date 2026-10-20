@@ -35,7 +35,11 @@ export function ModerationNotice() {
       body={current ? t('safety.moderationNotice.body', { date: formatDate(current.createdAt) }) : undefined}
       actions={[
         { label: t('safety.moderationNotice.acknowledge'), onPress: () => void confirm(), disabled: pending },
-        { label: t('safety.moderationNotice.guidelines'), onPress: () => openLegal('community-guidelines'), variant: 'link' },
+        {
+          label: t('safety.moderationNotice.guidelines'),
+          onPress: () => openLegal('community-guidelines'),
+          variant: 'link',
+        },
       ]}
     >
       {failed ? <Text className="text-sm text-destructive">{errorMessage(t, 'safety', failed)}</Text> : null}

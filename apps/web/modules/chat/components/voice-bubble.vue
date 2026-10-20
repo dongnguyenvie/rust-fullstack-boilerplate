@@ -11,7 +11,12 @@ import { claimPlayback, releasePlayback } from '../voice-playback';
  * URL that has expired, or is older than 4 minutes when played, asks for a
  * fresh one (`expired`) and plays once it arrives (NOL-78).
  */
-const props = defineProps<{ url: string | null; durationMs: number | null; waveform: number[]; mine: boolean }>();
+const props = defineProps<{
+  url: string | null;
+  durationMs: number | null;
+  waveform: number[];
+  mine: boolean;
+}>();
 const emit = defineEmits<{ expired: [] }>();
 
 const playing = ref(false);
@@ -24,12 +29,22 @@ let urlAt = Date.now();
 let awaitingFresh = false;
 
 /** WebM often reports no duration, so the length the sender measured wins. */
-const totalMs = computed(() => props.durationMs ?? (audio && Number.isFinite(audio.duration) ? audio.duration * 1000 : 0));
+const totalMs = computed(
+  () => props.durationMs ?? (audio && Number.isFinite(audio.duration) ? audio.duration * 1000 : 0),
+);
 const progress = computed(() => (totalMs.value ? Math.min(1, positionMs.value / totalMs.value) : 0));
-const remaining = computed(() => formatDuration(playing.value || positionMs.value ? totalMs.value - positionMs.value : totalMs.value, { round: 'up' }));
+const remaining = computed(() =>
+  formatDuration(playing.value || positionMs.value ? totalMs.value - positionMs.value : totalMs.value, {
+    round: 'up',
+  }),
+);
 
 /** No samples (scrubbed or not metered): flat bars. */
-const bars = computed(() => (props.waveform.length ? props.waveform : Array.from({ length: MESSAGE_LIMITS.voiceWaveformSamples }, () => 20)));
+const bars = computed(() =>
+  props.waveform.length
+    ? props.waveform
+    : Array.from({ length: MESSAGE_LIMITS.voiceWaveformSamples }, () => 20),
+);
 
 function tick() {
   if (!audio) return;
@@ -79,7 +94,8 @@ function askFresh() {
 
 function toggle() {
   if (!props.url) return;
-  if (!audio && !props.url.startsWith('blob:') && Date.now() - urlAt > SIGNED_URL_FRESH_MS && !awaitingFresh) return askFresh();
+  if (!audio && !props.url.startsWith('blob:') && Date.now() - urlAt > SIGNED_URL_FRESH_MS && !awaitingFresh)
+    return askFresh();
   audio ??= load(props.url);
   if (playing.value) audio.pause();
   else void audio.play().catch(ignoreError('a pause or the next play() interrupts the pending one'));
@@ -102,7 +118,11 @@ onBeforeUnmount(teardown);
 <template>
   <div
     class="flex items-center gap-2.5 rounded-[1.25rem] px-3 py-2"
-    :class="mine ? 'rounded-br-md bg-plum text-white' : 'rounded-bl-md border border-border bg-card text-card-foreground'"
+    :class="
+      mine
+        ? 'rounded-br-md bg-plum text-white'
+        : 'rounded-bl-md border border-border bg-card text-card-foreground'
+    "
   >
     <button
       type="button"

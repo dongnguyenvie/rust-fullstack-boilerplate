@@ -3,7 +3,13 @@ import { ProfileVideosResolver } from './photos-videos.resolver';
 import type { ProfileVideosService } from './services/profile-videos.service';
 
 describe('ProfileVideosResolver', () => {
-  const videos = { myVideo: jest.fn(), createUpload: jest.fn(), confirmUpload: jest.fn(), delete: jest.fn(), url: jest.fn() };
+  const videos = {
+    myVideo: jest.fn(),
+    createUpload: jest.fn(),
+    confirmUpload: jest.fn(),
+    delete: jest.fn(),
+    url: jest.fn(),
+  };
   const member = { id: 'user-1' } as MemberPrincipal;
   let resolver: ProfileVideosResolver;
 

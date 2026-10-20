@@ -35,7 +35,10 @@ export class AdminAuthResolver {
   /** Step 2: authenticator code or recovery code. Returns admin tokens. */
   @PublicRateLimit('admin.verifyTotp')
   @Mutation(() => AdminVerifyTotpOutput)
-  async adminVerifyTotp(@Args('input') input: AdminVerifyTotpInput, @ClientMetaParam() meta: ClientMeta): Promise<AdminVerifyTotpOutput> {
+  async adminVerifyTotp(
+    @Args('input') input: AdminVerifyTotpInput,
+    @ClientMetaParam() meta: ClientMeta,
+  ): Promise<AdminVerifyTotpOutput> {
     return { session: await this.auth.verifyTotp(input.challengeId, input.code, meta) };
   }
 
@@ -49,19 +52,28 @@ export class AdminAuthResolver {
   /** First sign-in: confirms the authenticator; returns the tokens and the recovery codes (shown once). */
   @PublicRateLimit('admin.totpConfirm')
   @Mutation(() => AdminConfirmTotpOutput)
-  async adminConfirmTotp(@Args('input') input: AdminConfirmTotpInput, @ClientMetaParam() meta: ClientMeta): Promise<AdminConfirmTotpOutput> {
+  async adminConfirmTotp(
+    @Args('input') input: AdminConfirmTotpInput,
+    @ClientMetaParam() meta: ClientMeta,
+  ): Promise<AdminConfirmTotpOutput> {
     return { session: await this.auth.totpConfirm(input.challengeId, input.code, meta) };
   }
 
   @PublicRateLimit('admin.refresh', PUBLIC_REFRESH_RATE_LIMIT)
   @Mutation(() => AdminRefreshOutput)
-  async adminRefresh(@Args('input') input: AdminRefreshInput, @ClientMetaParam() meta: ClientMeta): Promise<AdminRefreshOutput> {
+  async adminRefresh(
+    @Args('input') input: AdminRefreshInput,
+    @ClientMetaParam() meta: ClientMeta,
+  ): Promise<AdminRefreshOutput> {
     return { session: await this.auth.refresh(input.refreshToken, meta) };
   }
 
   @PoliciesGuard()
   @Mutation(() => AdminSignOutOutput)
-  async adminSignOut(@CurrentUser() admin: StaffPrincipal, @ClientMetaParam() meta: ClientMeta): Promise<AdminSignOutOutput> {
+  async adminSignOut(
+    @CurrentUser() admin: StaffPrincipal,
+    @ClientMetaParam() meta: ClientMeta,
+  ): Promise<AdminSignOutOutput> {
     await this.auth.signOut(admin, meta);
     return { ok: true };
   }

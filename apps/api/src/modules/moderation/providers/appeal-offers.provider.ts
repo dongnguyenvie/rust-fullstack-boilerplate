@@ -18,7 +18,10 @@ export interface AppealTokenClaim {
 const tokenKey = (token: string) => `sanction-appeal:${createHash('sha256').update(token).digest('hex')}`;
 
 /** Returns the member and action and burns the token, or null when it is unknown, expired or used (MOD-81). */
-export async function redeemAppealToken(redis: RedisService, token: string): Promise<AppealTokenClaim | null> {
+export async function redeemAppealToken(
+  redis: RedisService,
+  token: string,
+): Promise<AppealTokenClaim | null> {
   const raw = await redis.getClient().getdel(tokenKey(token));
   if (!raw) return null;
   try {
@@ -70,14 +73,19 @@ export class ModerationAppealOffers implements SanctionAppeals {
     const entry = await this.banList.findEntry(query);
     // MOD-80: a hand-added entry has no member action to appeal.
     if (!entry?.actionId) return unavailable(entry?.reason ?? null);
-    const action = await this.prisma.moderationAction.findUnique({ where: { id: entry.actionId }, include: { appeal: true } });
+    const action = await this.prisma.moderationAction.findUnique({
+      where: { id: entry.actionId },
+      include: { appeal: true },
+    });
     return this.offerFor(action);
   }
 
   private async offerFor(action: ActionWithAppeal | null): Promise<AppealOffer> {
     if (!action) return unavailable(null);
-    if (action.appeal) return { appealStatus: action.appeal.status, reasonCategory: action.reason, appealToken: null };
-    if (action.type === ModerationActionType.BAN && action.reason === UNAPPEALABLE_REASON) return unavailable(action.reason);
+    if (action.appeal)
+      return { appealStatus: action.appeal.status, reasonCategory: action.reason, appealToken: null };
+    if (action.type === ModerationActionType.BAN && action.reason === UNAPPEALABLE_REASON)
+      return unavailable(action.reason);
     const appealToken = await this.issue({ userId: action.userId, actionId: action.id });
     return { appealStatus: AppealStatus.NONE, reasonCategory: action.reason, appealToken };
   }
@@ -85,7 +93,9 @@ export class ModerationAppealOffers implements SanctionAppeals {
   private async issue(claim: AppealTokenClaim): Promise<string | null> {
     const token = randomBytes(32).toString('base64url');
     try {
-      await this.redis.getClient().set(tokenKey(token), JSON.stringify(claim), 'EX', MODERATION_RULES.appealTokenTtlS);
+      await this.redis
+        .getClient()
+        .set(tokenKey(token), JSON.stringify(claim), 'EX', MODERATION_RULES.appealTokenTtlS);
       return token;
     } catch {
       // Redis down: no form this time; signing in again retries.

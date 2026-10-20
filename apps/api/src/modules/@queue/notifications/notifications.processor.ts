@@ -15,7 +15,8 @@ export class NotificationsProcessor extends WorkerHost {
 
   async process(job: Job<NotificationsJob>): Promise<unknown> {
     if (job.name === JOB_NAMES.notifications.push) return this.delivery.deliver(job.data as PushJob);
-    if (job.name === JOB_NAMES.notifications.receipts) return this.delivery.checkReceipts(job.data as ReceiptsJob);
+    if (job.name === JOB_NAMES.notifications.receipts)
+      return this.delivery.checkReceipts(job.data as ReceiptsJob);
 
     this.logger.warn(`Unknown notifications job ${job.name}`);
     return null;

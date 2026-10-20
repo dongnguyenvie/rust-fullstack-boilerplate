@@ -26,7 +26,9 @@ describe('ConsentGuard', () => {
 
   it('refuses with CONSENT_REQUIRED when the current terms are not accepted (ACC-27)', async () => {
     consents.hasCurrent.mockResolvedValue(false);
-    await expect(guard.canActivate(httpContext({ id: 'u1' }))).rejects.toThrow(AuthErrorCode.CONSENT_REQUIRED);
+    await expect(guard.canActivate(httpContext({ id: 'u1' }))).rejects.toThrow(
+      AuthErrorCode.CONSENT_REQUIRED,
+    );
   });
 
   it('skips the check on @SkipConsent routes', async () => {

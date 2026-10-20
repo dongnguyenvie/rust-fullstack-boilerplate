@@ -1,4 +1,9 @@
-import { AdminDismissFlagDocument, AdminFlagQueueDocument, type AdminFlagQueueQuery, type UserFlagType } from '~/graphql';
+import {
+  AdminDismissFlagDocument,
+  AdminFlagQueueDocument,
+  type AdminFlagQueueQuery,
+  type UserFlagType,
+} from '~/graphql';
 import { adminRequest } from '~/modules/admin/admin-client';
 import { useCursorPages } from '~/modules/admin/composables/use-cursor-pages';
 import type { ApiFailure } from '~/core/graphql/graphql-errors';
@@ -18,7 +23,9 @@ export function useFlagQueue(initialType: UserFlagType | null) {
 
   async function load() {
     busy.value = true;
-    const result = await adminRequest(AdminFlagQueueDocument, { input: { type: type.value, first: PAGE_SIZE, after: pages.after.value } });
+    const result = await adminRequest(AdminFlagQueueDocument, {
+      input: { type: type.value, first: PAGE_SIZE, after: pages.after.value },
+    });
     busy.value = false;
     loading.value = false;
     failure.value = result.failure;

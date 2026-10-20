@@ -6,6 +6,10 @@ import { IcebreakersDocument } from '@/graphql';
 export function useIcebreakers(conversationId: string) {
   const { i18n } = useTranslation();
   const locale = i18n.language === 'vi' ? 'vi' : 'en';
-  const [{ data }] = useQuery({ query: IcebreakersDocument, variables: { input: { conversationId, locale } }, requestPolicy: 'cache-first' });
+  const [{ data }] = useQuery({
+    query: IcebreakersDocument,
+    variables: { input: { conversationId, locale } },
+    requestPolicy: 'cache-first',
+  });
   return data?.icebreakers.icebreakers ?? [];
 }

@@ -47,7 +47,10 @@ const reason = computed(() => {
   return key && REASONS.includes(key) ? key : 'other';
 });
 const canAppeal = computed(
-  () => pendingAppeal.value?.appealStatus === AppealStatus.NONE && !!pendingAppeal.value.appealToken && !sent.value,
+  () =>
+    pendingAppeal.value?.appealStatus === AppealStatus.NONE &&
+    !!pendingAppeal.value.appealToken &&
+    !sent.value,
 );
 const statusKey = computed(() => {
   if (sent.value) return 'auth.appeal.sent';
@@ -76,7 +79,8 @@ async function send() {
   if (!failure.value) {
     sent.value = true;
     // The token is burned either way; drop it so a reload cannot resend.
-    if (pendingAppeal.value) pendingAppeal.value = { ...pendingAppeal.value, appealToken: null, appealStatus: AppealStatus.PENDING };
+    if (pendingAppeal.value)
+      pendingAppeal.value = { ...pendingAppeal.value, appealToken: null, appealStatus: AppealStatus.PENDING };
   }
 }
 </script>
@@ -120,7 +124,9 @@ async function send() {
             :placeholder="$t('auth.appeal.placeholder', { min: APPEAL_MESSAGE.min })"
             :aria-invalid="!!failure"
           />
-          <span class="self-end text-xs text-muted-foreground">{{ message.length }} / {{ APPEAL_MESSAGE.max }}</span>
+          <span class="self-end text-xs text-muted-foreground"
+            >{{ message.length }} / {{ APPEAL_MESSAGE.max }}</span
+          >
           <SharedFormError v-if="failure" :message="errorMessage(failure, { min: APPEAL_MESSAGE.min })" />
           <Button type="submit" variant="primary" size="lg" :disabled="appeal.pending.value">
             {{ appeal.pending.value ? $t('auth.appeal.sending') : $t('auth.appeal.submit') }}
@@ -128,7 +134,9 @@ async function send() {
         </form>
 
         <Button as-child variant="outline">
-          <NuxtLink :to="ROUTES.auth.signIn" @click="pendingAppeal = null">{{ $t('auth.appeal.close') }}</NuxtLink>
+          <NuxtLink :to="ROUTES.auth.signIn" @click="pendingAppeal = null">{{
+            $t('auth.appeal.close')
+          }}</NuxtLink>
         </Button>
       </CardContent>
     </template>
@@ -136,7 +144,9 @@ async function send() {
     <!-- WEB-12h: a signed-in member is in good standing (a ban ends the session). -->
     <template v-else-if="session.status === 'signedIn'">
       <CardHeader class="text-center">
-        <CardTitle class="font-display text-26 leading-tight font-bold">{{ $t('auth.appeal.nothingTitle') }}</CardTitle>
+        <CardTitle class="font-display text-26 leading-tight font-bold">{{
+          $t('auth.appeal.nothingTitle')
+        }}</CardTitle>
         <CardDescription>{{ $t('auth.appeal.nothingBody') }}</CardDescription>
       </CardHeader>
       <CardContent class="flex flex-col">
@@ -148,7 +158,9 @@ async function send() {
 
     <template v-else>
       <CardHeader class="text-center">
-        <CardTitle class="font-display text-26 leading-tight font-bold">{{ $t('auth.appeal.pageTitle') }}</CardTitle>
+        <CardTitle class="font-display text-26 leading-tight font-bold">{{
+          $t('auth.appeal.pageTitle')
+        }}</CardTitle>
         <CardDescription>{{ $t('auth.appeal.signInFirst') }}</CardDescription>
       </CardHeader>
       <CardContent class="flex flex-col">

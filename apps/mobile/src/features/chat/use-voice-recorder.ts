@@ -42,7 +42,10 @@ function downsample(levels: number[]): number[] {
   if (levels.length <= MESSAGE_LIMITS.voiceWaveformSamples) return levels;
   return Array.from({ length: MESSAGE_LIMITS.voiceWaveformSamples }, (_, i) => {
     const from = Math.floor((i * levels.length) / MESSAGE_LIMITS.voiceWaveformSamples);
-    const to = Math.max(from + 1, Math.floor(((i + 1) * levels.length) / MESSAGE_LIMITS.voiceWaveformSamples));
+    const to = Math.max(
+      from + 1,
+      Math.floor(((i + 1) * levels.length) / MESSAGE_LIMITS.voiceWaveformSamples),
+    );
     return Math.max(...levels.slice(from, to));
   });
 }
@@ -54,7 +57,13 @@ type Phase = 'idle' | 'starting' | 'recording' | 'stopping';
  * first time (that press only asks); `finish('send')` on release hands a 1–60 s recording to
  * `onDone`, `finish('cancel')` throws it away. Errors are chat error codes for the toast.
  */
-export function useVoiceRecorder({ onDone, onError }: { onDone: (voice: RecordedVoice) => void; onError: (code: string) => void }) {
+export function useVoiceRecorder({
+  onDone,
+  onError,
+}: {
+  onDone: (voice: RecordedVoice) => void;
+  onError: (code: string) => void;
+}) {
   const recorder = useAudioRecorder(VOICE_OPTIONS);
   const [recording, setRecording] = useState(false);
   const [elapsedMs, setElapsedMs] = useState(0);
@@ -132,7 +141,9 @@ export function useVoiceRecorder({ onDone, onError }: { onDone: (voice: Recorded
       await recorder.prepareToRecordAsync();
       if (releasedEarly.current) {
         phase.current = 'idle';
-        void setAudioModeAsync({ allowsRecording: false }).catch((e) => reportError(e, 'chat.voice.audioMode'));
+        void setAudioModeAsync({ allowsRecording: false }).catch((e) =>
+          reportError(e, 'chat.voice.audioMode'),
+        );
         if (releasedEarly.current === 'send') callbacks.current.onError('VOICE_TOO_SHORT');
         return;
       }
@@ -143,7 +154,9 @@ export function useVoiceRecorder({ onDone, onError }: { onDone: (voice: Recorded
       setRecording(true);
       setElapsedMs(0);
       timer.current = setInterval(tick, TICK_MS);
-      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(ignoreError('no haptics on this device'));
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(
+        ignoreError('no haptics on this device'),
+      );
     } catch (e) {
       reportError(e, 'chat.voice.record');
       phase.current = 'idle';

@@ -78,7 +78,8 @@ export class DataExportService {
     if (row.status === DataExportStatus.EXPIRED || (row.expiresAt && row.expiresAt.getTime() <= Date.now())) {
       throw new UserError(UserErrorCode.EXPORT_EXPIRED);
     }
-    if (row.status !== DataExportStatus.READY || !row.storageKey) throw new UserError(UserErrorCode.EXPORT_NOT_READY);
+    if (row.status !== DataExportStatus.READY || !row.storageKey)
+      throw new UserError(UserErrorCode.EXPORT_NOT_READY);
 
     const { url } = await this.s3.createPresignedDownloadUrl({
       key: row.storageKey,
@@ -107,7 +108,14 @@ export class DataExportService {
       const expiresAt = new Date(readyAt.getTime() + DATA_EXPORT.ttlDays * DAY_MS);
       await this.prisma.dataExport.update({
         where: { id: exportId },
-        data: { status: DataExportStatus.READY, readyAt, expiresAt, storageKey: key, bucket, sizeBytes: size },
+        data: {
+          status: DataExportStatus.READY,
+          readyAt,
+          expiresAt,
+          storageKey: key,
+          bucket,
+          sizeBytes: size,
+        },
       });
       await this.notify(row.userId, expiresAt);
       this.logger.log(`data_export_ready exportId=${exportId} bytes=${size}`);
@@ -150,7 +158,10 @@ export class DataExportService {
   }
 
   private async notify(userId: string, expiresAt: Date): Promise<void> {
-    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { email: true, locale: true } });
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { email: true, locale: true },
+    });
     if (!user) return;
     const base = this.config.getOrThrow<string>('publicWebUrl');
     // The file is already stored: a mail failure must not fail the export, the status screen still shows it.
@@ -160,7 +171,9 @@ export class DataExportService {
         expiresAt: expiresAt.toISOString(),
         locale: user.locale === Locale.VI ? 'vi' : 'en',
       })
-      .catch((error: Error) => this.logger.warn(`data_export_mail_failed userId=${userId}: ${error.message}`));
+      .catch((error: Error) =>
+        this.logger.warn(`data_export_mail_failed userId=${userId}: ${error.message}`),
+      );
   }
 
   private async writeZip(userId: string, zipPath: string): Promise<void> {
@@ -177,9 +190,13 @@ export class DataExportService {
     const data = await this.collect(userId);
     for (const [name, value] of Object.entries(data.files)) json(name, value);
     zip.append(README, { name: 'README.txt' });
-    json('photos/photos.json', data.photos.map(({ storageKey: _k, bucket: _b, ...rest }) => rest));
+    json(
+      'photos/photos.json',
+      data.photos.map(({ storageKey: _k, bucket: _b, ...rest }) => rest),
+    );
     for (const photo of data.photos) {
-      const ext = photo.contentType === 'image/png' ? 'png' : photo.contentType === 'image/webp' ? 'webp' : 'jpg';
+      const ext =
+        photo.contentType === 'image/png' ? 'png' : photo.contentType === 'image/webp' ? 'webp' : 'jpg';
       const body = await this.s3.getObjectStream(photo.storageKey, photo.bucket);
       zip.append(body, { name: `photos/photo-${String(photo.position + 1).padStart(2, '0')}.${ext}` });
     }
@@ -192,29 +209,48 @@ export class DataExportService {
   private async collect(userId: string) {
     const db = this.prisma;
     const user = await db.user.findUniqueOrThrow({ where: { id: userId } });
-    const [identities, profile, discovery, photos, matches, swipes, blocks, reports, consents, transactions, entitlements, messages] =
-      await Promise.all([
-        db.identity.findMany({ where: { userId } }),
-        db.profile.findUnique({ where: { userId } }),
-        db.discoveryPreference.findUnique({ where: { userId } }),
-        db.photo.findMany({ where: { userId, deletedAt: null }, orderBy: { position: 'asc' } }),
-        db.match.findMany({ where: { OR: [{ userLowId: userId }, { userHighId: userId }] }, orderBy: { createdAt: 'asc' } }),
-        db.swipe.findMany({ where: { swiperId: userId }, orderBy: { createdAt: 'asc' } }),
-        db.block.findMany({ where: { blockerId: userId }, orderBy: { createdAt: 'asc' } }),
-        db.report.findMany({ where: { reporterId: userId }, orderBy: { createdAt: 'asc' } }),
-        db.consent.findMany({ where: { userId }, orderBy: { acceptedAt: 'asc' } }),
-        db.storeTransaction.findMany({ where: { userId }, orderBy: { purchasedAt: 'asc' } }),
-        db.entitlement.findMany({ where: { userId }, orderBy: { startsAt: 'asc' } }),
-        db.message.findMany({
-          where: { senderId: userId, deletedAt: null, unsentAt: null },
-          orderBy: { createdAt: 'asc' },
-          include: { conversation: { select: { matchId: true } } },
-        }),
-      ]);
+    const [
+      identities,
+      profile,
+      discovery,
+      photos,
+      matches,
+      swipes,
+      blocks,
+      reports,
+      consents,
+      transactions,
+      entitlements,
+      messages,
+    ] = await Promise.all([
+      db.identity.findMany({ where: { userId } }),
+      db.profile.findUnique({ where: { userId } }),
+      db.discoveryPreference.findUnique({ where: { userId } }),
+      db.photo.findMany({ where: { userId, deletedAt: null }, orderBy: { position: 'asc' } }),
+      db.match.findMany({
+        where: { OR: [{ userLowId: userId }, { userHighId: userId }] },
+        orderBy: { createdAt: 'asc' },
+      }),
+      db.swipe.findMany({ where: { swiperId: userId }, orderBy: { createdAt: 'asc' } }),
+      db.block.findMany({ where: { blockerId: userId }, orderBy: { createdAt: 'asc' } }),
+      db.report.findMany({ where: { reporterId: userId }, orderBy: { createdAt: 'asc' } }),
+      db.consent.findMany({ where: { userId }, orderBy: { acceptedAt: 'asc' } }),
+      db.storeTransaction.findMany({ where: { userId }, orderBy: { purchasedAt: 'asc' } }),
+      db.entitlement.findMany({ where: { userId }, orderBy: { startsAt: 'asc' } }),
+      db.message.findMany({
+        where: { senderId: userId, deletedAt: null, unsentAt: null },
+        orderBy: { createdAt: 'asc' },
+        include: { conversation: { select: { matchId: true } } },
+      }),
+    ]);
 
     // NOL-67: prompts, the video's metadata and the cached Spotify data; never the tokens.
     const [prompts, video, spotify] = await Promise.all([
-      db.profilePrompt.findMany({ where: { userId }, orderBy: { position: 'asc' }, select: { promptKey: true, answer: true } }),
+      db.profilePrompt.findMany({
+        where: { userId },
+        orderBy: { position: 'asc' },
+        select: { promptKey: true, answer: true },
+      }),
       db.profileVideo.findFirst({
         where: { userId, deletedAt: null },
         select: { durationMs: true, contentType: true, moderationStatus: true, createdAt: true },
@@ -225,7 +261,8 @@ export class DataExportService {
       }),
     ]);
 
-    const otherOf = (m: { userLowId: string; userHighId: string }) => (m.userLowId === userId ? m.userHighId : m.userLowId);
+    const otherOf = (m: { userLowId: string; userHighId: string }) =>
+      m.userLowId === userId ? m.userHighId : m.userLowId;
     const otherIds = new Set<string>([
       ...matches.map(otherOf),
       ...swipes.map((s) => s.targetId),
@@ -233,7 +270,12 @@ export class DataExportService {
       ...reports.map((r) => r.reportedId),
     ]);
     const names = new Map(
-      (await db.user.findMany({ where: { id: { in: [...otherIds] } }, select: { id: true, firstName: true } })).map((u) => [u.id, u.firstName]),
+      (
+        await db.user.findMany({
+          where: { id: { in: [...otherIds] } },
+          select: { id: true, firstName: true },
+        })
+      ).map((u) => [u.id, u.firstName]),
     );
     const firstName = (id: string) => names.get(id) ?? null;
     const matchById = new Map(matches.map((m) => [m.id, m]));
@@ -252,10 +294,17 @@ export class DataExportService {
           locale: user.locale,
           timeZone: user.timeZone,
           status: user.status,
-          location: user.lat != null && user.lng != null ? { lat: user.lat, lng: user.lng, updatedAt: user.locationUpdatedAt } : null,
+          location:
+            user.lat != null && user.lng != null
+              ? { lat: user.lat, lng: user.lng, updatedAt: user.locationUpdatedAt }
+              : null,
           createdAt: user.createdAt,
           onboardingCompletedAt: user.onboardingCompletedAt,
-          signInMethods: identities.map((i) => ({ provider: i.provider, email: i.email, linkedAt: i.createdAt })),
+          signInMethods: identities.map((i) => ({
+            provider: i.provider,
+            email: i.email,
+            linkedAt: i.createdAt,
+          })),
         },
         'profile.json': { profile, prompts, video, connectedAccounts: spotify, discoverySettings: discovery },
         'matches.json': matches.map((m) => ({
@@ -277,7 +326,11 @@ export class DataExportService {
             sentAt: m.createdAt,
           };
         }),
-        'swipes.json': swipes.map((s) => ({ action: s.action, onFirstName: firstName(s.targetId), at: s.createdAt })),
+        'swipes.json': swipes.map((s) => ({
+          action: s.action,
+          onFirstName: firstName(s.targetId),
+          at: s.createdAt,
+        })),
         'blocks_reports_made.json': {
           blocks: blocks.map((b) => ({ firstName: firstName(b.blockedId), at: b.createdAt })),
           reports: reports.map((r) => ({
@@ -307,7 +360,12 @@ export class DataExportService {
             status: t.status,
             revokedAt: t.revokedAt,
           })),
-          entitlements: entitlements.map((e) => ({ plan: e.plan, startsAt: e.startsAt, expiresAt: e.expiresAt, status: e.status })),
+          entitlements: entitlements.map((e) => ({
+            plan: e.plan,
+            startsAt: e.startsAt,
+            expiresAt: e.expiresAt,
+            status: e.status,
+          })),
         },
       },
     };

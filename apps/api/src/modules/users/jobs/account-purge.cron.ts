@@ -22,7 +22,10 @@ export class AccountPurgeCron {
         if (requeued) this.logger.warn(`account_purge_requeued count=${requeued}`);
       });
     } catch (error) {
-      this.logger.error(`Account purge sweep failed; will retry on the next run: ${(error as Error).message}`, (error as Error).stack);
+      this.logger.error(
+        `Account purge sweep failed; will retry on the next run: ${(error as Error).message}`,
+        (error as Error).stack,
+      );
     }
   }
 }

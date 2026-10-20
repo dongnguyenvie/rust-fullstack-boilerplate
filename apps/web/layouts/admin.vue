@@ -25,7 +25,10 @@ function toggleSidebar() {
   if (desktop.value) appStore.toggleSidebar();
   else mobileOpen.value = !mobileOpen.value;
 }
-watch(() => route.fullPath, () => (mobileOpen.value = false));
+watch(
+  () => route.fullPath,
+  () => (mobileOpen.value = false),
+);
 watch(desktop, () => (mobileOpen.value = false));
 onKeyStroke('Escape', () => (mobileOpen.value = false));
 </script>
@@ -45,7 +48,10 @@ onKeyStroke('Escape', () => (mobileOpen.value = false));
     />
 
     <div class="flex min-w-0 flex-1 flex-col">
-      <LayoutAdminHeader :sidebar-collapsed="desktop ? appStore.sidebarCollapsed : !mobileOpen" @toggle-sidebar="toggleSidebar" />
+      <LayoutAdminHeader
+        :sidebar-collapsed="desktop ? appStore.sidebarCollapsed : !mobileOpen"
+        @toggle-sidebar="toggleSidebar"
+      />
       <main class="flex-1 overflow-auto bg-background px-4 py-6 md:px-7">
         <slot />
       </main>

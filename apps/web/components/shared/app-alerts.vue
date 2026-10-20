@@ -34,10 +34,7 @@ const TONES: Record<AlertStatus, string> = {
 <template>
   <Teleport to="body">
     <!-- aria-live: pushed alerts are announced without stealing focus. -->
-    <div
-      class="pointer-events-none fixed right-4 top-4 z-[100] flex w-80 flex-col gap-2"
-      aria-live="polite"
-    >
+    <div class="pointer-events-none fixed right-4 top-4 z-[100] flex w-80 flex-col gap-2" aria-live="polite">
       <TransitionGroup
         enter-active-class="transition duration-200 ease-out"
         enter-from-class="translate-x-4 opacity-0"

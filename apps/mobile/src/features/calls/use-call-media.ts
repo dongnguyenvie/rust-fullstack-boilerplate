@@ -23,7 +23,11 @@ const LOST_MS = 20_000;
 const VIDEO = { facingMode: 'user' as const, resolution: VideoPresets.h720.resolution };
 
 /** The other member's camera, for `VideoTrack`; `muted` while they turned it off. */
-export type RemoteVideo = { participant: RemoteParticipant; publication: RemoteTrackPublication; muted: boolean };
+export type RemoteVideo = {
+  participant: RemoteParticipant;
+  publication: RemoteTrackPublication;
+  muted: boolean;
+};
 
 /**
  * Camera, microphone and the provider room for one call (CHA-104..107). Starts once
@@ -31,7 +35,10 @@ export type RemoteVideo = { participant: RemoteParticipant; publication: RemoteT
  * (CHA-106) only opens the local camera. `onLost` fires when the room stays down for
  * 20 s or drops for good, `onFailed` when it never connected or the camera could not open.
  */
-export function useCallMedia(join: CallJoin | null, { onLost, onFailed }: { onLost: () => void; onFailed: () => void }) {
+export function useCallMedia(
+  join: CallJoin | null,
+  { onLost, onFailed }: { onLost: () => void; onFailed: () => void },
+) {
   const [local, setLocal] = useState<LocalVideoTrack | null>(null);
   const [remote, setRemote] = useState<RemoteVideo | null>(null);
   const [connected, setConnected] = useState(false);
@@ -40,7 +47,10 @@ export function useCallMedia(join: CallJoin | null, { onLost, onFailed }: { onLo
   const [front, setFront] = useState(true);
 
   const room = useRef<Room | null>(null);
-  const stubTracks = useRef<{ video: LocalVideoTrack | null; audio: LocalAudioTrack | null }>({ video: null, audio: null });
+  const stubTracks = useRef<{ video: LocalVideoTrack | null; audio: LocalAudioTrack | null }>({
+    video: null,
+    audio: null,
+  });
   const stopped = useRef(false);
   const lostTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const handlers = useRef({ onLost, onFailed });
@@ -80,8 +90,10 @@ export function useCallMedia(join: CallJoin | null, { onLost, onFailed }: { onLo
       createLocalTracks({ audio: true, video: VIDEO }).then(
         (tracks) => {
           if (!live) return tracks.forEach((track) => track.stop());
-          const video = tracks.find((track): track is LocalVideoTrack => track instanceof LocalVideoTrack) ?? null;
-          const audio = tracks.find((track): track is LocalAudioTrack => track instanceof LocalAudioTrack) ?? null;
+          const video =
+            tracks.find((track): track is LocalVideoTrack => track instanceof LocalVideoTrack) ?? null;
+          const audio =
+            tracks.find((track): track is LocalAudioTrack => track instanceof LocalAudioTrack) ?? null;
           stubTracks.current = { video, audio };
           setLocal(video);
           setConnected(true);
@@ -89,14 +101,24 @@ export function useCallMedia(join: CallJoin | null, { onLost, onFailed }: { onLo
         () => live && handlers.current.onFailed(),
       );
     } else {
-      const lk = new Room({ adaptiveStream: true, dynacast: true, videoCaptureDefaults: VIDEO, publishDefaults: { simulcast: true } });
+      const lk = new Room({
+        adaptiveStream: true,
+        dynacast: true,
+        videoCaptureDefaults: VIDEO,
+        publishDefaults: { simulcast: true },
+      });
       room.current = lk;
       const refreshRemote = () => {
         const participant = [...lk.remoteParticipants.values()][0];
         const publication = participant?.getTrackPublication(Track.Source.Camera);
-        setRemote(participant && publication?.videoTrack ? { participant, publication, muted: publication.isMuted } : null);
+        setRemote(
+          participant && publication?.videoTrack
+            ? { participant, publication, muted: publication.isMuted }
+            : null,
+        );
       };
-      const refreshLocal = () => setLocal(lk.localParticipant.getTrackPublication(Track.Source.Camera)?.videoTrack ?? null);
+      const refreshLocal = () =>
+        setLocal(lk.localParticipant.getTrackPublication(Track.Source.Camera)?.videoTrack ?? null);
       lk.on(RoomEvent.TrackSubscribed, refreshRemote)
         .on(RoomEvent.TrackUnsubscribed, refreshRemote)
         .on(RoomEvent.TrackMuted, refreshRemote)
@@ -113,7 +135,8 @@ export function useCallMedia(join: CallJoin | null, { onLost, onFailed }: { onLo
           }
         })
         .on(RoomEvent.Disconnected, (reason) => {
-          if (live && !stopped.current && reason !== DisconnectReason.CLIENT_INITIATED) handlers.current.onLost();
+          if (live && !stopped.current && reason !== DisconnectReason.CLIENT_INITIATED)
+            handlers.current.onLost();
         });
       lk.connect(join.url, join.token)
         .then(() => lk.localParticipant.enableCameraAndMicrophone())
@@ -136,20 +159,32 @@ export function useCallMedia(join: CallJoin | null, { onLost, onFailed }: { onLo
   const toggleMic = useCallback(async () => {
     const next = !micOn;
     setMicOn(next);
-    if (room.current) await room.current.localParticipant.setMicrophoneEnabled(next).catch((e) => reportError(e, 'calls.microphone'));
-    else if (stubTracks.current.audio) await (next ? stubTracks.current.audio.unmute() : stubTracks.current.audio.mute()).catch((e) => reportError(e, 'calls.microphone'));
+    if (room.current)
+      await room.current.localParticipant
+        .setMicrophoneEnabled(next)
+        .catch((e) => reportError(e, 'calls.microphone'));
+    else if (stubTracks.current.audio)
+      await (next ? stubTracks.current.audio.unmute() : stubTracks.current.audio.mute()).catch((e) =>
+        reportError(e, 'calls.microphone'),
+      );
   }, [micOn]);
 
   const toggleCamera = useCallback(async () => {
     const next = !cameraOn;
     setCameraOn(next);
-    if (room.current) await room.current.localParticipant.setCameraEnabled(next).catch((e) => reportError(e, 'calls.camera'));
-    else if (stubTracks.current.video) await (next ? stubTracks.current.video.unmute() : stubTracks.current.video.mute()).catch((e) => reportError(e, 'calls.camera'));
+    if (room.current)
+      await room.current.localParticipant.setCameraEnabled(next).catch((e) => reportError(e, 'calls.camera'));
+    else if (stubTracks.current.video)
+      await (next ? stubTracks.current.video.unmute() : stubTracks.current.video.mute()).catch((e) =>
+        reportError(e, 'calls.camera'),
+      );
   }, [cameraOn]);
 
   /** Front or back camera (CHA-119, mobile only). */
   const flip = useCallback(async () => {
-    const track = room.current?.localParticipant.getTrackPublication(Track.Source.Camera)?.videoTrack ?? stubTracks.current.video;
+    const track =
+      room.current?.localParticipant.getTrackPublication(Track.Source.Camera)?.videoTrack ??
+      stubTracks.current.video;
     if (!track) return;
     const next = !front;
     await track.restartTrack({ ...VIDEO, facingMode: next ? 'user' : 'environment' }).then(

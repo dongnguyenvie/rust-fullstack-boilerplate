@@ -33,22 +33,28 @@ export function useMatchEvents() {
     }
   });
 
-  useSubscription<MatchCreatedSubscription, MatchCreatedSubscription | null>({ query: MatchCreatedDocument }, ({ data }) => {
-    const match = data?.matchCreated.match;
-    if (match) {
-      itsAMatch.show({
-        matchId: match.id,
-        conversationId: match.conversationId ?? null,
-        isSuperLike: match.isSuperLike,
-        other: toCard(match.other),
-      });
-    }
-    return data ?? null;
-  });
+  useSubscription<MatchCreatedSubscription, MatchCreatedSubscription | null>(
+    { query: MatchCreatedDocument },
+    ({ data }) => {
+      const match = data?.matchCreated.match;
+      if (match) {
+        itsAMatch.show({
+          matchId: match.id,
+          conversationId: match.conversationId ?? null,
+          isSuperLike: match.isSuperLike,
+          other: toCard(match.other),
+        });
+      }
+      return data ?? null;
+    },
+  );
 
-  useSubscription<MatchRemovedSubscription, MatchRemovedSubscription | null>({ query: MatchRemovedDocument }, ({ data }) => {
-    const removed = data?.matchRemoved;
-    if (removed) itsAMatch.removed(removed.matchId);
-    return data ?? null;
-  });
+  useSubscription<MatchRemovedSubscription, MatchRemovedSubscription | null>(
+    { query: MatchRemovedDocument },
+    ({ data }) => {
+      const removed = data?.matchRemoved;
+      if (removed) itsAMatch.removed(removed.matchId);
+      return data ?? null;
+    },
+  );
 }

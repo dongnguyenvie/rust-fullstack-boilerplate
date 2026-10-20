@@ -29,7 +29,15 @@ function titleFromName(name: string): string {
 }
 
 function emptyFolder(name: string): SpecNode {
-  return { name, slug: null, title: titleFromName(name), description: '', order: INF, dependsOn: [], children: [] };
+  return {
+    name,
+    slug: null,
+    title: titleFromName(name),
+    description: '',
+    order: INF,
+    dependsOn: [],
+    children: [],
+  };
 }
 
 function findOrCreate(parent: SpecNode, name: string): SpecNode {

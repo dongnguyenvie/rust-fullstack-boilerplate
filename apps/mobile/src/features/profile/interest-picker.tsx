@@ -16,7 +16,9 @@ export function InterestPicker({ value, onChange }: { value: string[]; onChange:
 
   return (
     <View className="gap-2">
-      <Text className="text-sm text-muted-foreground">{t('profile.edit.interestsCount', { count: value.length, max: PROFILE_LIMITS.interestsMax })}</Text>
+      <Text className="text-sm text-muted-foreground">
+        {t('profile.edit.interestsCount', { count: value.length, max: PROFILE_LIMITS.interestsMax })}
+      </Text>
       <View className="flex-row flex-wrap gap-2">
         {INTERESTS.map((key) => {
           const selected = value.includes(key);
@@ -24,13 +26,19 @@ export function InterestPicker({ value, onChange }: { value: string[]; onChange:
           return (
             <Pressable
               key={key}
-              className={cn('rounded-full border px-3 py-1.5', selected ? 'border-primary bg-accent' : 'border-input', disabled && 'opacity-40')}
+              className={cn(
+                'rounded-full border px-3 py-1.5',
+                selected ? 'border-primary bg-accent' : 'border-input',
+                disabled && 'opacity-40',
+              )}
               onPress={() => toggle(key)}
               disabled={disabled}
               role="checkbox"
               aria-checked={selected}
             >
-              <Text className={cn('text-sm', selected && 'font-semibold text-primary')}>{t(`profile.interests.${key}`)}</Text>
+              <Text className={cn('text-sm', selected && 'font-semibold text-primary')}>
+                {t(`profile.interests.${key}`)}
+              </Text>
             </Pressable>
           );
         })}

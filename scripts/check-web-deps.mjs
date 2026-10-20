@@ -15,7 +15,17 @@ import { fileURLToPath } from 'node:url';
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const WEB = join(REPO_ROOT, 'apps/web');
-const SKIP_DIRS = new Set(['node_modules', '.nuxt', '.output', '.data', '.nitro', '.cache', 'dist', 'public', 'locales']);
+const SKIP_DIRS = new Set([
+  'node_modules',
+  '.nuxt',
+  '.output',
+  '.data',
+  '.nitro',
+  '.cache',
+  'dist',
+  'public',
+  'locales',
+]);
 const SOURCE = /\.(ts|vue|js|mjs|css|json)$/;
 /** Used without being named in a file: codegen's `preset: 'client'` and the `vue-tsc` behind `nuxt typecheck`. */
 const TOOLS = new Set(['@graphql-codegen/client-preset', 'vue-tsc', 'typescript']);
@@ -47,7 +57,9 @@ const used = (name) =>
 
 const unused = deps.filter((name) => !used(name));
 if (unused.length) {
-  console.error(`check-web-deps: ${unused.length} unused package(s) in apps/web/package.json (ENG-262)\n${unused.map((n) => `  ${n}`).join('\n')}`);
+  console.error(
+    `check-web-deps: ${unused.length} unused package(s) in apps/web/package.json (ENG-262)\n${unused.map((n) => `  ${n}`).join('\n')}`,
+  );
   process.exit(1);
 }
 console.log(`check-web-deps: ok (${deps.length} packages)`);

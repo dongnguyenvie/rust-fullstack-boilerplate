@@ -6,14 +6,17 @@ import { DiscoveryProcessor } from './discovery.processor';
 describe('DiscoveryProcessor', () => {
   const topPicks = { runDaily: jest.fn(async () => 3), runBatch: jest.fn(async () => 2) };
   const processor = new DiscoveryProcessor(topPicks as unknown as TopPicksService);
-  const job = (name: string, data: Partial<DiscoveryJob> = {}) => ({ name, data, id: '1' }) as unknown as Job<DiscoveryJob>;
+  const job = (name: string, data: Partial<DiscoveryJob> = {}) =>
+    ({ name, data, id: '1' }) as unknown as Job<DiscoveryJob>;
 
   it('DIS-120: the daily job fans out', async () => {
     expect(await processor.process(job(JOB_NAMES.discovery.topPicks))).toBe(3);
   });
 
   it('DIS-120: a batch job computes its viewers', async () => {
-    expect(await processor.process(job(JOB_NAMES.discovery.topPicksBatch, { viewerIds: ['a', 'b'] }))).toBe(2);
+    expect(await processor.process(job(JOB_NAMES.discovery.topPicksBatch, { viewerIds: ['a', 'b'] }))).toBe(
+      2,
+    );
     expect(topPicks.runBatch).toHaveBeenCalledWith(['a', 'b']);
   });
 

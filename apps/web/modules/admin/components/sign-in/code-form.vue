@@ -3,12 +3,19 @@
  * One code field for both TOTP steps: a 6-digit authenticator code, or (when
  * `allowRecovery`) one of the recovery codes (ACC-82).
  */
-const props = defineProps<{ busy: boolean; error: string | null; allowRecovery?: boolean; submitLabel: string }>();
+const props = defineProps<{
+  busy: boolean;
+  error: string | null;
+  allowRecovery?: boolean;
+  submitLabel: string;
+}>();
 const emit = defineEmits<{ submit: [code: string]; back: [] }>();
 
 const code = ref('');
 const normalized = computed(() => code.value.replace(/\s+/g, ''));
-const canSubmit = computed(() => (props.allowRecovery ? normalized.value.length >= 6 : /^\d{6}$/.test(normalized.value)));
+const canSubmit = computed(() =>
+  props.allowRecovery ? normalized.value.length >= 6 : /^\d{6}$/.test(normalized.value),
+);
 
 function submit() {
   if (canSubmit.value) emit('submit', normalized.value);
@@ -33,7 +40,9 @@ function submit() {
     </div>
     <SharedFormError :message="error" />
     <div class="flex gap-2">
-      <Button type="button" variant="outline" :disabled="busy" @click="emit('back')">{{ $t('admin.signIn.back') }}</Button>
+      <Button type="button" variant="outline" :disabled="busy" @click="emit('back')">{{
+        $t('admin.signIn.back')
+      }}</Button>
       <Button type="submit" class="flex-1" :disabled="busy || !canSubmit">{{ submitLabel }}</Button>
     </div>
   </form>

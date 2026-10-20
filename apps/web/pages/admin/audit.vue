@@ -29,7 +29,10 @@ const action = computed({
   set: (value: string) => (filters.action = value === ALL ? null : value),
 });
 
-watch(() => [filters.action, filters.from, filters.to], () => void search());
+watch(
+  () => [filters.action, filters.from, filters.to],
+  () => void search(),
+);
 onMounted(search);
 
 function clear() {
@@ -38,8 +41,16 @@ function clear() {
 }
 
 const columnDefs = computed<ColDef<AuditLogRow>[]>(() => [
-  { headerName: t('admin.audit.columns.date'), valueGetter: ({ data }) => formatDateTime(data?.createdAt), width: 180 },
-  { headerName: t('admin.audit.columns.action'), valueGetter: ({ data }) => (data ? actionLabel(data.action) : ''), width: 220 },
+  {
+    headerName: t('admin.audit.columns.date'),
+    valueGetter: ({ data }) => formatDateTime(data?.createdAt),
+    width: 180,
+  },
+  {
+    headerName: t('admin.audit.columns.action'),
+    valueGetter: ({ data }) => (data ? actionLabel(data.action) : ''),
+    width: 220,
+  },
   {
     headerName: t('admin.audit.columns.actor'),
     valueGetter: ({ data }) => data?.actorEmail ?? data?.actorId ?? t('admin.audit.system'),
@@ -80,20 +91,38 @@ function open(event: RowClickedEvent<AuditLogRow>) {
 
     <form class="flex flex-wrap items-end gap-3" @submit.prevent="search">
       <div class="grid gap-1">
-        <Label for="audit-actor" class="text-xs text-muted-foreground">{{ $t('admin.audit.columns.actor') }}</Label>
-        <Input id="audit-actor" v-model="filters.actorId" class="w-64" :placeholder="$t('admin.audit.idPlaceholder')" />
+        <Label for="audit-actor" class="text-xs text-muted-foreground">{{
+          $t('admin.audit.columns.actor')
+        }}</Label>
+        <Input
+          id="audit-actor"
+          v-model="filters.actorId"
+          class="w-64"
+          :placeholder="$t('admin.audit.idPlaceholder')"
+        />
       </div>
       <div class="grid gap-1">
-        <Label for="audit-target" class="text-xs text-muted-foreground">{{ $t('admin.audit.columns.target') }}</Label>
-        <Input id="audit-target" v-model="filters.targetUserId" class="w-64" :placeholder="$t('admin.audit.idPlaceholder')" />
+        <Label for="audit-target" class="text-xs text-muted-foreground">{{
+          $t('admin.audit.columns.target')
+        }}</Label>
+        <Input
+          id="audit-target"
+          v-model="filters.targetUserId"
+          class="w-64"
+          :placeholder="$t('admin.audit.idPlaceholder')"
+        />
       </div>
       <div class="grid gap-1">
         <Label class="text-xs text-muted-foreground">{{ $t('admin.audit.columns.action') }}</Label>
         <Select v-model="action">
-          <SelectTrigger class="w-56" :aria-label="$t('admin.audit.columns.action')"><SelectValue /></SelectTrigger>
+          <SelectTrigger class="w-56" :aria-label="$t('admin.audit.columns.action')"
+            ><SelectValue
+          /></SelectTrigger>
           <SelectContent>
             <SelectItem :value="ALL">{{ $t('admin.audit.allActions') }}</SelectItem>
-            <SelectItem v-for="key in AUDIT_ACTIONS" :key="key" :value="key">{{ actionLabel(key) }}</SelectItem>
+            <SelectItem v-for="key in AUDIT_ACTIONS" :key="key" :value="key">{{
+              actionLabel(key)
+            }}</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -137,7 +166,8 @@ function open(event: RowClickedEvent<AuditLogRow>) {
         <SheetHeader v-if="selected">
           <SheetTitle>{{ actionLabel(selected.action) }}</SheetTitle>
           <SheetDescription>
-            {{ formatDateTime(selected.createdAt) }} · <span class="font-mono text-xs">{{ selected.action }}</span>
+            {{ formatDateTime(selected.createdAt) }} ·
+            <span class="font-mono text-xs">{{ selected.action }}</span>
           </SheetDescription>
         </SheetHeader>
         <div v-if="selected" class="space-y-4 px-4 pb-6">
@@ -145,11 +175,16 @@ function open(event: RowClickedEvent<AuditLogRow>) {
             <dt class="text-muted-foreground">{{ $t('admin.audit.columns.actor') }}</dt>
             <dd>{{ selected.actorEmail ?? selected.actorId ?? $t('admin.audit.system') }}</dd>
             <dt class="text-muted-foreground">{{ $t('admin.audit.columns.entity') }}</dt>
-            <dd class="font-mono text-xs">{{ [selected.entityType, selected.entityId].filter(Boolean).join(' · ') }}</dd>
+            <dd class="font-mono text-xs">
+              {{ [selected.entityType, selected.entityId].filter(Boolean).join(' · ') }}
+            </dd>
             <template v-if="selected.targetUserId">
               <dt class="text-muted-foreground">{{ $t('admin.audit.columns.target') }}</dt>
               <dd>
-                <NuxtLink :to="ROUTES.admin.userDetail(selected.targetUserId)" class="font-mono text-xs underline underline-offset-2">
+                <NuxtLink
+                  :to="ROUTES.admin.userDetail(selected.targetUserId)"
+                  class="font-mono text-xs underline underline-offset-2"
+                >
                   {{ selected.targetUserId }}
                 </NuxtLink>
               </dd>

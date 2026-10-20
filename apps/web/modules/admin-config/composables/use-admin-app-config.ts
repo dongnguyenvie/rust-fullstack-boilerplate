@@ -1,4 +1,9 @@
-import { AdminAppConfigDocument, AdminUpdateAppConfigDocument, type AdminUpdateAppConfigInput, type AppConfigFieldsFragment } from '~/graphql';
+import {
+  AdminAppConfigDocument,
+  AdminUpdateAppConfigDocument,
+  type AdminUpdateAppConfigInput,
+  type AppConfigFieldsFragment,
+} from '~/graphql';
 import { adminRequest } from '~/modules/admin/admin-client';
 import type { ApiFailure } from '~/core/graphql/graphql-errors';
 

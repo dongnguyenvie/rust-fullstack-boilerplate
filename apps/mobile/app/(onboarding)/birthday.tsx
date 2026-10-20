@@ -95,12 +95,16 @@ export default function BirthdayStep() {
           disabled={!!locked}
           aria-label={t('onboarding.birthday.pick')}
         >
-          <Text className={date ? 'text-lg font-semibold' : 'text-lg text-muted-foreground'}>{formatted ?? t('onboarding.birthday.pick')}</Text>
+          <Text className={date ? 'text-lg font-semibold' : 'text-lg text-muted-foreground'}>
+            {formatted ?? t('onboarding.birthday.pick')}
+          </Text>
         </Pressable>
       )}
       {age !== null ? (
         <View className="items-center">
-          <Text className="text-xl font-bold text-primary">{t('onboarding.birthday.age', { count: age })}</Text>
+          <Text className="text-xl font-bold text-primary">
+            {t('onboarding.birthday.age', { count: age })}
+          </Text>
         </View>
       ) : null}
     </OnboardingLayout>

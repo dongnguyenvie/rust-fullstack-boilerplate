@@ -1,5 +1,11 @@
 import { DevicePlatform } from '@repo/core';
-import { createPrismaMock, createRedisServiceFake, createTestingModule, TEST_NOW, type PrismaMock } from '@test/index';
+import {
+  createPrismaMock,
+  createRedisServiceFake,
+  createTestingModule,
+  TEST_NOW,
+  type PrismaMock,
+} from '@test/index';
 import { CacheService } from '@core/cache/cache.service';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
@@ -99,7 +105,11 @@ describe('AppConfigService', () => {
     it('APP-28: creates the single default row on first read and returns it as a snapshot', async () => {
       upsert().mockResolvedValue(row({ maintenanceEndsAt: new Date('2026-03-16T00:00:00.000Z') }));
       const config = await service.get();
-      expect(upsert()).toHaveBeenCalledWith({ where: { id: APP_CONFIG_ROW_ID }, create: { id: APP_CONFIG_ROW_ID }, update: {} });
+      expect(upsert()).toHaveBeenCalledWith({
+        where: { id: APP_CONFIG_ROW_ID },
+        create: { id: APP_CONFIG_ROW_ID },
+        update: {},
+      });
       expect(config).toEqual(snapshot({ maintenanceEndsAt: '2026-03-16T00:00:00.000Z' }));
     });
 
@@ -166,12 +176,19 @@ describe('AppConfigService', () => {
     it('APP-23: suggests a soft update between the minimum and the latest version', async () => {
       upsert().mockResolvedValue(CONFIGURED);
       const status = await service.appStatus(DevicePlatform.ANDROID, '1.6.0');
-      expect(status).toMatchObject({ forceUpdate: false, softUpdate: true, storeUrl: CONFIGURED.storeUrlAndroid });
+      expect(status).toMatchObject({
+        forceUpdate: false,
+        softUpdate: true,
+        storeUrl: CONFIGURED.storeUrlAndroid,
+      });
     });
 
     it('APP-23: an up-to-date build gets neither update', async () => {
       upsert().mockResolvedValue(CONFIGURED);
-      await expect(service.appStatus(DevicePlatform.IOS, '2.3.0')).resolves.toMatchObject({ forceUpdate: false, softUpdate: false });
+      await expect(service.appStatus(DevicePlatform.IOS, '2.3.0')).resolves.toMatchObject({
+        forceUpdate: false,
+        softUpdate: false,
+      });
     });
 
     it('APP-21: web has no minimum, no latest version and no store link', async () => {
@@ -185,13 +202,27 @@ describe('AppConfigService', () => {
 
     it('APP-25: reports maintenance with its messages and end time while it is active', async () => {
       const endsAt = new Date(Date.now() + 3600_000);
-      upsert().mockResolvedValue(row({ maintenanceEnabled: true, maintenanceMessageEn: 'Back soon', maintenanceMessageVi: 'Sắp trở lại', maintenanceEndsAt: endsAt }));
+      upsert().mockResolvedValue(
+        row({
+          maintenanceEnabled: true,
+          maintenanceMessageEn: 'Back soon',
+          maintenanceMessageVi: 'Sắp trở lại',
+          maintenanceEndsAt: endsAt,
+        }),
+      );
       const status = await service.appStatus(DevicePlatform.IOS, '1.0.0');
-      expect(status.maintenance).toEqual({ enabled: true, messageEn: 'Back soon', messageVi: 'Sắp trở lại', endsAt });
+      expect(status.maintenance).toEqual({
+        enabled: true,
+        messageEn: 'Back soon',
+        messageVi: 'Sắp trở lại',
+        endsAt,
+      });
     });
 
     it('APP-25: maintenance past its end time is reported as off', async () => {
-      upsert().mockResolvedValue(row({ maintenanceEnabled: true, maintenanceEndsAt: new Date(Date.now() - 1000) }));
+      upsert().mockResolvedValue(
+        row({ maintenanceEnabled: true, maintenanceEndsAt: new Date(Date.now() - 1000) }),
+      );
       const status = await service.appStatus(DevicePlatform.IOS, '1.0.0');
       expect(status.maintenance.enabled).toBe(false);
     });
@@ -199,7 +230,13 @@ describe('AppConfigService', () => {
 
   describe('current', () => {
     it('APP-28: gives the admin the stored values, maintenance as switched on', async () => {
-      upsert().mockResolvedValue(row({ ...CONFIGURED, maintenanceEnabled: true, maintenanceEndsAt: new Date('2020-01-01T00:00:00.000Z') }));
+      upsert().mockResolvedValue(
+        row({
+          ...CONFIGURED,
+          maintenanceEnabled: true,
+          maintenanceEndsAt: new Date('2020-01-01T00:00:00.000Z'),
+        }),
+      );
       const config = await service.current();
       expect(config).toEqual({
         minVersionIos: '2.0.0',
@@ -208,7 +245,12 @@ describe('AppConfigService', () => {
         latestVersionAndroid: '1.8.0',
         storeUrlIos: CONFIGURED.storeUrlIos,
         storeUrlAndroid: CONFIGURED.storeUrlAndroid,
-        maintenance: { enabled: true, messageEn: null, messageVi: null, endsAt: new Date('2020-01-01T00:00:00.000Z') },
+        maintenance: {
+          enabled: true,
+          messageEn: null,
+          messageVi: null,
+          endsAt: new Date('2020-01-01T00:00:00.000Z'),
+        },
         updatedAt: TEST_NOW,
       });
     });
@@ -216,19 +258,36 @@ describe('AppConfigService', () => {
 
   describe('update', () => {
     it('APP-28: writes only the given fields, clears explicit nulls and records who changed it', async () => {
-      upsert().mockResolvedValueOnce(CONFIGURED).mockResolvedValueOnce(row({ ...CONFIGURED, minVersionIos: '2.1.0', storeUrlAndroid: null }));
-      const result = await service.update('admin-1', { minVersionIos: '2.1.0', storeUrlAndroid: null }, { ip: '1.2.3.4', userAgent: 'ua' });
+      upsert()
+        .mockResolvedValueOnce(CONFIGURED)
+        .mockResolvedValueOnce(row({ ...CONFIGURED, minVersionIos: '2.1.0', storeUrlAndroid: null }));
+      const result = await service.update(
+        'admin-1',
+        { minVersionIos: '2.1.0', storeUrlAndroid: null },
+        { ip: '1.2.3.4', userAgent: 'ua' },
+      );
 
       expect(upsert()).toHaveBeenLastCalledWith({
         where: { id: APP_CONFIG_ROW_ID },
-        create: { id: APP_CONFIG_ROW_ID, minVersionIos: '2.1.0', storeUrlAndroid: null, updatedById: 'admin-1' },
+        create: {
+          id: APP_CONFIG_ROW_ID,
+          minVersionIos: '2.1.0',
+          storeUrlAndroid: null,
+          updatedById: 'admin-1',
+        },
         update: { minVersionIos: '2.1.0', storeUrlAndroid: null, updatedById: 'admin-1' },
       });
-      expect(result).toMatchObject({ minVersionIos: '2.1.0', storeUrlAndroid: null, minVersionAndroid: '1.5.0' });
+      expect(result).toMatchObject({
+        minVersionIos: '2.1.0',
+        storeUrlAndroid: null,
+        minVersionAndroid: '1.5.0',
+      });
     });
 
     it('APP-28: writes the change and its audit event in one transaction, with before and after', async () => {
-      upsert().mockResolvedValueOnce(CONFIGURED).mockResolvedValueOnce(row({ ...CONFIGURED, maintenanceEnabled: true }));
+      upsert()
+        .mockResolvedValueOnce(CONFIGURED)
+        .mockResolvedValueOnce(row({ ...CONFIGURED, maintenanceEnabled: true }));
       await service.update('admin-1', { maintenanceEnabled: true }, { ip: '1.2.3.4', userAgent: 'ua' });
 
       expect(prisma.$transaction).toHaveBeenCalledTimes(1);
@@ -248,7 +307,9 @@ describe('AppConfigService', () => {
     });
 
     it('APP-28: invalidates the cached row so the next read sees the change', async () => {
-      upsert().mockResolvedValueOnce(CONFIGURED).mockResolvedValueOnce(row({ ...CONFIGURED, minVersionIos: '3.0.0' }));
+      upsert()
+        .mockResolvedValueOnce(CONFIGURED)
+        .mockResolvedValueOnce(row({ ...CONFIGURED, minVersionIos: '3.0.0' }));
       await service.get();
       await service.update('admin-1', { minVersionIos: '3.0.0' });
       upsert().mockResolvedValueOnce(row({ ...CONFIGURED, minVersionIos: '3.0.0' }));
@@ -258,13 +319,23 @@ describe('AppConfigService', () => {
 
     it('APP-25: returns the switch as stored, maintenance included', async () => {
       const endsAt = new Date('2026-03-15T12:00:00.000Z');
-      upsert().mockResolvedValueOnce(row()).mockResolvedValueOnce(row({ maintenanceEnabled: true, maintenanceMessageEn: 'Upgrade', maintenanceEndsAt: endsAt }));
-      const result = await service.update('admin-1', { maintenanceEnabled: true, maintenanceMessageEn: 'Upgrade', maintenanceEndsAt: endsAt });
+      upsert()
+        .mockResolvedValueOnce(row())
+        .mockResolvedValueOnce(
+          row({ maintenanceEnabled: true, maintenanceMessageEn: 'Upgrade', maintenanceEndsAt: endsAt }),
+        );
+      const result = await service.update('admin-1', {
+        maintenanceEnabled: true,
+        maintenanceMessageEn: 'Upgrade',
+        maintenanceEndsAt: endsAt,
+      });
       expect(result.maintenance).toEqual({ enabled: true, messageEn: 'Upgrade', messageVi: null, endsAt });
     });
 
     it('APP-28: a failed audit write fails the update and leaves the cache untouched', async () => {
-      upsert().mockResolvedValueOnce(CONFIGURED).mockResolvedValueOnce(row({ ...CONFIGURED, minVersionIos: '9.0.0' }));
+      upsert()
+        .mockResolvedValueOnce(CONFIGURED)
+        .mockResolvedValueOnce(row({ ...CONFIGURED, minVersionIos: '9.0.0' }));
       audit.record.mockRejectedValueOnce(new Error('db down'));
       await expect(service.update('admin-1', { minVersionIos: '9.0.0' })).rejects.toThrow('db down');
       await expect(service.get()).resolves.toMatchObject({ minVersionIos: '2.0.0' });

@@ -62,7 +62,8 @@ export function DialogProvider({ children }: { children: ReactNode }) {
   );
   const confirm = useCallback(
     async ({ confirmLabel, destructive, ...rest }: ConfirmOptions) =>
-      (await choose({ ...rest, actions: [{ value: 'confirm', label: confirmLabel, destructive }] })) === 'confirm',
+      (await choose({ ...rest, actions: [{ value: 'confirm', label: confirmLabel, destructive }] })) ===
+      'confirm',
     [choose],
   );
   const api = useRef<DialogApi>({ choose, confirm }).current;
@@ -86,7 +87,9 @@ export function DialogProvider({ children }: { children: ReactNode }) {
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle>{pending.options.title}</AlertDialogTitle>
-              {pending.options.body ? <AlertDialogDescription>{pending.options.body}</AlertDialogDescription> : null}
+              {pending.options.body ? (
+                <AlertDialogDescription>{pending.options.body}</AlertDialogDescription>
+              ) : null}
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel>
@@ -147,7 +150,12 @@ export function NoticeDialog({
         </AlertDialogHeader>
         <AlertDialogFooter>
           {[...actions].reverse().map((action) => (
-            <Button key={action.label} variant={action.variant} disabled={action.disabled} onPress={action.onPress}>
+            <Button
+              key={action.label}
+              variant={action.variant}
+              disabled={action.disabled}
+              onPress={action.onPress}
+            >
               <Text>{action.label}</Text>
             </Button>
           ))}

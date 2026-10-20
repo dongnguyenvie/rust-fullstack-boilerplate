@@ -14,7 +14,6 @@ import { useThemeColors } from '@/lib/use-theme-colors';
 import { usePassport, usePlaceSearch, type Place } from '@/features/discover';
 import { COLORS } from '@/lib/colors';
 
-
 /**
  * DIS-116: the Passport picker (modal over Discover). Search a city, or pick a
  * recent one, confirm, and the deck reloads from there; "Back to my location" clears it.
@@ -48,7 +47,12 @@ export default function PassportScreen() {
     <SafeAreaView className="flex-1 bg-background">
       <View className="flex-row items-center justify-between px-5 pb-2 pt-3">
         <Text className="text-2xl font-extrabold">{t('discover.passport.title')}</Text>
-        <Pressable onPress={() => router.back()} hitSlop={12} aria-label={t('common.close')} className="size-9 items-center justify-center">
+        <Pressable
+          onPress={() => router.back()}
+          hitSlop={12}
+          aria-label={t('common.close')}
+          className="size-9 items-center justify-center"
+        >
           <X size={24} color={colors.primary} />
         </Pressable>
       </View>
@@ -79,7 +83,9 @@ export default function PassportScreen() {
           <LocateFixed size={20} color={colors.primary} />
           <View className="flex-1">
             <Text className="font-semibold text-primary">{t('discover.passport.backHome')}</Text>
-            <Text className="text-sm text-muted-foreground">{t('discover.passport.currently', { city: passport.active.name })}</Text>
+            <Text className="text-sm text-muted-foreground">
+              {t('discover.passport.currently', { city: passport.active.name })}
+            </Text>
           </View>
         </Pressable>
       ) : null}
@@ -87,7 +93,9 @@ export default function PassportScreen() {
       {error ? <Text className="px-5 pb-2 text-sm text-pass">{error}</Text> : null}
 
       {!searchingText && rows.length ? (
-        <Text className="px-5 pb-1 text-xs font-semibold uppercase text-muted-foreground">{t('discover.passport.recent')}</Text>
+        <Text className="px-5 pb-1 text-xs font-semibold uppercase text-muted-foreground">
+          {t('discover.passport.recent')}
+        </Text>
       ) : null}
       <FlatList
         data={rows}
@@ -101,12 +109,18 @@ export default function PassportScreen() {
               onPress={() => (current ? router.back() : setPicked(item))}
               className="flex-row items-center gap-3 border-b border-border py-3"
             >
-              {searchingText ? <Plane size={18} color={colors.muted} /> : <Clock size={18} color={colors.muted} />}
+              {searchingText ? (
+                <Plane size={18} color={colors.muted} />
+              ) : (
+                <Clock size={18} color={colors.muted} />
+              )}
               <View className="flex-1">
                 <Text className="font-semibold">{item.name}</Text>
                 <Text className="text-sm text-muted-foreground">{item.countryName}</Text>
               </View>
-              {current ? <Text className="text-sm text-primary">{t('discover.passport.current')}</Text> : null}
+              {current ? (
+                <Text className="text-sm text-primary">{t('discover.passport.current')}</Text>
+              ) : null}
             </Pressable>
           );
         }}
@@ -115,7 +129,9 @@ export default function PassportScreen() {
             searching ? (
               <ActivityIndicator color={colors.primary} className="pt-6" />
             ) : (
-              <Text className="pt-6 text-center text-muted-foreground">{t('discover.passport.noResults')}</Text>
+              <Text className="pt-6 text-center text-muted-foreground">
+                {t('discover.passport.noResults')}
+              </Text>
             )
           ) : (
             <Text className="pt-6 text-center text-muted-foreground">{t('discover.passport.hint')}</Text>
@@ -126,10 +142,18 @@ export default function PassportScreen() {
       <BottomSheet open={!!picked} onClose={() => setPicked(null)}>
         <View className="items-center gap-3 pb-2">
           <Plane size={32} color={colors.primary} />
-          <Text className="text-center text-xl font-extrabold">{t('discover.passport.confirm.title', { city: picked?.name ?? '' })}</Text>
-          <Text className="text-center text-muted-foreground">{t('discover.passport.confirm.body', { city: picked?.name ?? '' })}</Text>
+          <Text className="text-center text-xl font-extrabold">
+            {t('discover.passport.confirm.title', { city: picked?.name ?? '' })}
+          </Text>
+          <Text className="text-center text-muted-foreground">
+            {t('discover.passport.confirm.body', { city: picked?.name ?? '' })}
+          </Text>
           <Button className="w-full" disabled={saving} onPress={() => picked && void apply(picked.id)}>
-            {saving ? <ActivityIndicator color={COLORS.white} /> : <Text>{t('discover.passport.confirm.go')}</Text>}
+            {saving ? (
+              <ActivityIndicator color={COLORS.white} />
+            ) : (
+              <Text>{t('discover.passport.confirm.go')}</Text>
+            )}
           </Button>
           <Button variant="ghost" className="w-full" onPress={() => setPicked(null)}>
             <Text>{t('common.cancel')}</Text>

@@ -34,12 +34,29 @@ export type SwipeCardHandle = {
   fling: (direction: Direction) => void;
 };
 
-const haptic = () => void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(ignoreError('no haptics on this device'));
+const haptic = () =>
+  void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(ignoreError('no haptics on this device'));
 
-function Stamp({ label, className, color, style }: { label: string; className: string; color: string; style: object }) {
+function Stamp({
+  label,
+  className,
+  color,
+  style,
+}: {
+  label: string;
+  className: string;
+  color: string;
+  style: object;
+}) {
   return (
-    <Animated.View pointerEvents="none" className={cn('absolute rounded-[10px] border-[3px] px-3 py-1.5', className)} style={[{ borderColor: color }, style]}>
-      <Text className="text-[28px] font-extrabold leading-8 tracking-widest" style={{ color }}>{label}</Text>
+    <Animated.View
+      pointerEvents="none"
+      className={cn('absolute rounded-[10px] border-[3px] px-3 py-1.5', className)}
+      style={[{ borderColor: color }, style]}
+    >
+      <Text className="text-[28px] font-extrabold leading-8 tracking-widest" style={{ color }}>
+        {label}
+      </Text>
     </Animated.View>
   );
 }
@@ -112,14 +129,21 @@ export function SwipeCard({
           if (leaving.value) return;
           x.value = event.translationX;
           y.value = event.translationY;
-          progress.value = Math.min(1, Math.hypot(event.translationX, event.translationY) / (width * DISTANCE));
+          progress.value = Math.min(
+            1,
+            Math.hypot(event.translationX, event.translationY) / (width * DISTANCE),
+          );
         })
         .onEnd((event) => {
           if (leaving.value) return;
           const up = -event.translationY > Math.abs(event.translationX);
           let direction: Direction | null = null;
-          if (up && (-event.translationY > height * DISTANCE * 0.6 || -event.velocityY > VELOCITY)) direction = 'up';
-          else if (!up && (Math.abs(event.translationX) > width * DISTANCE || Math.abs(event.velocityX) > VELOCITY)) {
+          if (up && (-event.translationY > height * DISTANCE * 0.6 || -event.velocityY > VELOCITY))
+            direction = 'up';
+          else if (
+            !up &&
+            (Math.abs(event.translationX) > width * DISTANCE || Math.abs(event.velocityX) > VELOCITY)
+          ) {
             direction = event.translationX > 0 ? 'right' : 'left';
           }
           if (direction && !blocked.value[direction]) return flyOut(direction);
@@ -135,7 +159,9 @@ export function SwipeCard({
     transform: [
       { translateX: x.value },
       { translateY: y.value },
-      { rotate: `${interpolate(x.value, [-width / 2, 0, width / 2], [-MAX_ROTATION, 0, MAX_ROTATION], Extrapolation.CLAMP)}deg` },
+      {
+        rotate: `${interpolate(x.value, [-width / 2, 0, width / 2], [-MAX_ROTATION, 0, MAX_ROTATION], Extrapolation.CLAMP)}deg`,
+      },
     ],
   }));
   const likeStyle = useAnimatedStyle(() => ({
@@ -147,7 +173,9 @@ export function SwipeCard({
     transform: [{ rotate: '14deg' }],
   }));
   const superStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(-y.value, [0, height * DISTANCE * 0.6], [0, 1], Extrapolation.CLAMP) * (Math.abs(x.value) < -y.value ? 1 : 0),
+    opacity:
+      interpolate(-y.value, [0, height * DISTANCE * 0.6], [0, 1], Extrapolation.CLAMP) *
+      (Math.abs(x.value) < -y.value ? 1 : 0),
     transform: [{ rotate: '-8deg' }],
   }));
 
@@ -156,14 +184,32 @@ export function SwipeCard({
       <Animated.View className="absolute inset-0" style={cardStyle}>
         <ProfileCard profile={card} onOpen={onOpen} className="aspect-auto h-full" />
         {card.superLikedYou ? (
-          <View pointerEvents="none" className="absolute left-3 top-6 flex-row items-center gap-1 rounded-full bg-superlike px-3 py-1">
+          <View
+            pointerEvents="none"
+            className="absolute left-3 top-6 flex-row items-center gap-1 rounded-full bg-superlike px-3 py-1"
+          >
             <Star size={14} color={COLORS.white} fill={COLORS.white} />
             <Text className="text-sm font-bold text-white">{t('discover.superLikedYou')}</Text>
           </View>
         ) : null}
-        <Stamp label={t('discover.stamps.like')} className="left-[18px] top-[46px]" color={COLORS.like} style={likeStyle} />
-        <Stamp label={t('discover.stamps.nope')} className="right-[18px] top-[46px]" color={COLORS.pass} style={nopeStyle} />
-        <Stamp label={t('discover.stamps.superLike')} className="bottom-40 self-center" color={COLORS.superlike} style={superStyle} />
+        <Stamp
+          label={t('discover.stamps.like')}
+          className="left-[18px] top-[46px]"
+          color={COLORS.like}
+          style={likeStyle}
+        />
+        <Stamp
+          label={t('discover.stamps.nope')}
+          className="right-[18px] top-[46px]"
+          color={COLORS.pass}
+          style={nopeStyle}
+        />
+        <Stamp
+          label={t('discover.stamps.superLike')}
+          className="bottom-40 self-center"
+          color={COLORS.superlike}
+          style={superStyle}
+        />
       </Animated.View>
     </GestureDetector>
   );
@@ -178,7 +224,15 @@ function offscreen(direction: Direction | undefined, width: number, height: numb
 }
 
 /** A card behind the top one: smaller and lower, growing as the top card is dragged away. */
-export function BackCard({ card, depth, progress }: { card: DeckCard; depth: number; progress: SharedValue<number> }) {
+export function BackCard({
+  card,
+  depth,
+  progress,
+}: {
+  card: DeckCard;
+  depth: number;
+  progress: SharedValue<number>;
+}) {
   const style = useAnimatedStyle(() => {
     const step = depth - progress.value;
     return { transform: [{ scale: 1 - step * 0.04 }, { translateY: step * 14 }] };

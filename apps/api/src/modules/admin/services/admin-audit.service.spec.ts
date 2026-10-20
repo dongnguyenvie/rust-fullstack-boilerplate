@@ -5,7 +5,9 @@ import { AdminAuditService, redact } from './admin-audit.service';
 
 describe('redact', () => {
   it('MOD-26: replaces secrets and personal data at any depth', () => {
-    expect(redact({ role: 'ADMIN', password: 'x', nested: { token: 't', list: [{ email: 'a@b.co', ok: 1 }] } })).toEqual({
+    expect(
+      redact({ role: 'ADMIN', password: 'x', nested: { token: 't', list: [{ email: 'a@b.co', ok: 1 }] } }),
+    ).toEqual({
       role: 'ADMIN',
       password: '[redacted]',
       nested: { token: '[redacted]', list: [{ email: '[redacted]', ok: 1 }] },
@@ -54,16 +56,34 @@ describe('AdminAuditService', () => {
 
   it('writes through the transaction client when given one, so the audit commits with the change', async () => {
     const tx = { adminAuditEvent: { create: jest.fn() } };
-    await service.record({ action: AdminAuditAction.ADMIN_SIGN_OUT, entityType: AdminAuditEntity.ADMIN_ACCOUNT }, tx as never);
+    await service.record(
+      { action: AdminAuditAction.ADMIN_SIGN_OUT, entityType: AdminAuditEntity.ADMIN_ACCOUNT },
+      tx as never,
+    );
     expect(tx.adminAuditEvent.create).toHaveBeenCalledTimes(1);
     expect(prisma.adminAuditEvent.create).not.toHaveBeenCalled();
   });
 
   it('defaults the target member to the entity id for User events only', async () => {
-    await service.record({ action: AdminAuditAction.ADMIN_SIGN_OUT, entityType: AdminAuditEntity.USER, entityId: 'u1' });
-    await service.record({ action: AdminAuditAction.ADMIN_SIGN_OUT, entityType: AdminAuditEntity.ADMIN_ACCOUNT, entityId: 'a1' });
-    await service.record({ action: AdminAuditAction.ADMIN_SIGN_OUT, entityType: AdminAuditEntity.USER, entityId: 'u1', targetUserId: null });
-    const targets = prisma.adminAuditEvent.create.mock.calls.map((c) => (c[0] as { data: { targetUserId: string | null } }).data.targetUserId);
+    await service.record({
+      action: AdminAuditAction.ADMIN_SIGN_OUT,
+      entityType: AdminAuditEntity.USER,
+      entityId: 'u1',
+    });
+    await service.record({
+      action: AdminAuditAction.ADMIN_SIGN_OUT,
+      entityType: AdminAuditEntity.ADMIN_ACCOUNT,
+      entityId: 'a1',
+    });
+    await service.record({
+      action: AdminAuditAction.ADMIN_SIGN_OUT,
+      entityType: AdminAuditEntity.USER,
+      entityId: 'u1',
+      targetUserId: null,
+    });
+    const targets = prisma.adminAuditEvent.create.mock.calls.map(
+      (c) => (c[0] as { data: { targetUserId: string | null } }).data.targetUserId,
+    );
     expect(targets).toEqual(['u1', null, null]);
   });
 
@@ -71,10 +91,17 @@ describe('AdminAuditService', () => {
     await service.recordMany([]);
     expect(prisma.adminAuditEvent.createMany).not.toHaveBeenCalled();
     await service.recordMany([
-      { action: AdminAuditAction.ADMIN_SIGN_OUT, entityType: AdminAuditEntity.USER, entityId: 'u1', after: { text: 'secret' } },
+      {
+        action: AdminAuditAction.ADMIN_SIGN_OUT,
+        entityType: AdminAuditEntity.USER,
+        entityId: 'u1',
+        after: { text: 'secret' },
+      },
       { action: AdminAuditAction.ADMIN_SIGN_OUT, entityType: AdminAuditEntity.USER, entityId: 'u2' },
     ]);
-    const { data } = prisma.adminAuditEvent.createMany.mock.calls[0]![0] as { data: Record<string, unknown>[] };
+    const { data } = prisma.adminAuditEvent.createMany.mock.calls[0]![0] as {
+      data: Record<string, unknown>[];
+    };
     expect(data).toHaveLength(2);
     expect(data[0]).toMatchObject({ targetUserId: 'u1', afterState: { text: '[redacted]' } });
   });

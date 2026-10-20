@@ -31,7 +31,14 @@ const VIEWER = 'viewer';
 const HOUR = 3_600_000;
 
 const context: ViewerContext = {
-  viewer: { id: VIEWER, lat: 10.7, lng: 106.7, gender: 'WOMAN', interestedIn: ['MAN'], birthday: new Date('1995-01-01') },
+  viewer: {
+    id: VIEWER,
+    lat: 10.7,
+    lng: 106.7,
+    gender: 'WOMAN',
+    interestedIn: ['MAN'],
+    birthday: new Date('1995-01-01'),
+  },
   filters: { maxDistanceKm: 20, ageMin: 20, ageMax: 40 },
   widenWhenEmpty: true,
   interests: ['music'],
@@ -51,13 +58,24 @@ describe('TopPicksService', () => {
   let photoCount: Record<string, number>;
   let queries: TopPicksQueryInput[];
   const discovery = { viewerContext: jest.fn(async (): Promise<ViewerContext | null> => context) };
-  const entitlements = { has: jest.fn(async (_id: string, f: PaidFeature) => f === PaidFeature.TOP_PICKS && unlocked) };
+  const entitlements = {
+    has: jest.fn(async (_id: string, f: PaidFeature) => f === PaidFeature.TOP_PICKS && unlocked),
+  };
   const profiles = {
-    publicProfiles: jest.fn(async (_v: string, ids: string[]) => new Map(ids.map((id) => [id, { userId: id, firstName: id }]))),
+    publicProfiles: jest.fn(
+      async (_v: string, ids: string[]) => new Map(ids.map((id) => [id, { userId: id, firstName: id }])),
+    ),
   };
   const photos = {
-    visiblePhotos: jest.fn(async (ids: string[]) =>
-      new Map(ids.map((id) => [id, Array.from({ length: photoCount[id] ?? 2 }, () => buildPhoto({ userId: id }))]))),
+    visiblePhotos: jest.fn(
+      async (ids: string[]) =>
+        new Map(
+          ids.map((id) => [
+            id,
+            Array.from({ length: photoCount[id] ?? 2 }, () => buildPhoto({ userId: id })),
+          ]),
+        ),
+    ),
   };
   const blur = { previewUrl: jest.fn(async (id: string) => `https://blur/${id}`) };
 
@@ -126,7 +144,9 @@ describe('TopPicksService', () => {
   describe('runDaily (DIS-120)', () => {
     it('fans out batches of 100 recently active members, then drops expired sets', async () => {
       const first = Array.from({ length: 100 }, (_, i) => ({ id: `u${String(i).padStart(3, '0')}` }));
-      prisma.user.findMany.mockResolvedValueOnce(first as never).mockResolvedValueOnce([{ id: 'u100' }] as never);
+      prisma.user.findMany
+        .mockResolvedValueOnce(first as never)
+        .mockResolvedValueOnce([{ id: 'u100' }] as never);
       expect(await service.runDaily()).toBe(101);
       const batches = queue.named(JOB_NAMES.discovery.topPicksBatch);
       expect(batches.map((b) => (b.data as { viewerIds: string[] }).viewerIds.length)).toEqual([100, 1]);
@@ -161,7 +181,10 @@ describe('TopPicksService', () => {
 
   describe('compute (DIS-120..122)', () => {
     it("replaces the viewer's set with ranked picks that expire after 26 h", async () => {
-      prisma.$queryRaw.mockResolvedValue([{ id: 'c1', score: '0.9' }, { id: 'c2', score: 0.4 }] as never);
+      prisma.$queryRaw.mockResolvedValue([
+        { id: 'c1', score: '0.9' },
+        { id: 'c2', score: 0.4 },
+      ] as never);
       expect(await service.compute(VIEWER)).toBe(2);
       expect(prisma.topPick.deleteMany).toHaveBeenCalledWith({ where: { viewerId: VIEWER } });
       const expiresAt = new Date(TEST_NOW.getTime() + 26 * HOUR);
@@ -174,7 +197,10 @@ describe('TopPicksService', () => {
     });
 
     it("DIS-121: rung 0 of the viewer's own filters, minus excluded members and likers, 10 picks", async () => {
-      exclusions.register({ excludedUserIds: async () => ['swiped'], likedViewerIds: async () => ['liker', 'swiped'] });
+      exclusions.register({
+        excludedUserIds: async () => ['swiped'],
+        likedViewerIds: async () => ['liker', 'swiped'],
+      });
       await service.compute(VIEWER);
       expect(queries[0]).toMatchObject({
         viewer: context.viewer,
@@ -231,13 +257,21 @@ describe('TopPicksService', () => {
       unlocked = true;
       stored = set('ok', 'swiped', 'paused', 'onephoto');
       exclusions.register({ excludedUserIds: async () => ['swiped'] });
-      prisma.user.findMany.mockResolvedValueOnce([{ id: 'ok' }, { id: 'swiped' }, { id: 'onephoto' }] as never);
+      prisma.user.findMany.mockResolvedValueOnce([
+        { id: 'ok' },
+        { id: 'swiped' },
+        { id: 'onephoto' },
+      ] as never);
       photoCount.onephoto = 1;
       const out = await service.topPicks(VIEWER);
       expect(out.cards.map((c) => c.userId)).toEqual(['ok']);
       expect(out.total).toBe(1);
       expect(prisma.user.findMany).toHaveBeenCalledWith({
-        where: { id: { in: ['ok', 'swiped', 'paused', 'onephoto'] }, status: MemberStatus.ACTIVE, deletedAt: null },
+        where: {
+          id: { in: ['ok', 'swiped', 'paused', 'onephoto'] },
+          status: MemberStatus.ACTIVE,
+          deletedAt: null,
+        },
         select: { id: true },
       });
     });
@@ -247,7 +281,10 @@ describe('TopPicksService', () => {
       blur.previewUrl.mockResolvedValueOnce(null as never);
       const out = await service.topPicks(VIEWER);
       expect(out.locked).toEqual([{ imageUrl: null }]);
-      expect(blur.previewUrl).toHaveBeenCalledWith('b', expect.objectContaining({ storageKey: 'photos/test.jpg' }));
+      expect(blur.previewUrl).toHaveBeenCalledWith(
+        'b',
+        expect.objectContaining({ storageKey: 'photos/test.jpg' }),
+      );
     });
 
     it('DIS-120: with no live set, one is computed on the spot', async () => {
@@ -268,24 +305,39 @@ describe('TopPicksService', () => {
     it('DIS-120: only live (unexpired) picks are read', async () => {
       stored = set('a');
       await service.topPicks(VIEWER);
-      expect(prisma.topPick.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { viewerId: VIEWER, expiresAt: { gt: TEST_NOW } }, orderBy: { rank: 'asc' } }));
+      expect(prisma.topPick.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { viewerId: VIEWER, expiresAt: { gt: TEST_NOW } },
+          orderBy: { rank: 'asc' },
+        }),
+      );
     });
 
     it('DIS-125: a paused viewer gets an empty result', async () => {
       discovery.viewerContext.mockResolvedValueOnce(null);
-      expect(await service.topPicks(VIEWER)).toMatchObject({ cards: [], locked: [], total: 0, paused: true, refreshesAt: nextRefresh(TEST_NOW) });
+      expect(await service.topPicks(VIEWER)).toMatchObject({
+        cards: [],
+        locked: [],
+        total: 0,
+        paused: true,
+        refreshesAt: nextRefresh(TEST_NOW),
+      });
     });
 
     it('DIS-125: onboarding and no location fail as the deck does', async () => {
       discovery.viewerContext.mockRejectedValueOnce(new DiscoveryError(DiscoveryErrorCode.LOCATION_REQUIRED));
-      await expect(service.topPicks(VIEWER)).rejects.toMatchObject({ code: DiscoveryErrorCode.LOCATION_REQUIRED });
+      await expect(service.topPicks(VIEWER)).rejects.toMatchObject({
+        code: DiscoveryErrorCode.LOCATION_REQUIRED,
+      });
     });
   });
 
   describe('onPurged', () => {
     it("ACC-61: removes the member's picks and every pick of them", async () => {
       await service.onPurged({ userId: 'u1' } as never);
-      expect(prisma.topPick.deleteMany).toHaveBeenCalledWith({ where: { OR: [{ viewerId: 'u1' }, { candidateId: 'u1' }] } });
+      expect(prisma.topPick.deleteMany).toHaveBeenCalledWith({
+        where: { OR: [{ viewerId: 'u1' }, { candidateId: 'u1' }] },
+      });
       prisma.topPick.deleteMany.mockRejectedValueOnce(new Error('x'));
       await expect(service.onPurged({ userId: 'u1' } as never)).resolves.toBeUndefined();
     });
@@ -298,7 +350,7 @@ describe('nextRefresh', () => {
     expect(nextRefresh(new Date('2026-03-14T20:00:00.000Z'))).toEqual(new Date('2026-03-14T21:00:00.000Z'));
   });
 
-  it('DIS-125: tomorrow once today\'s run has passed', () => {
+  it("DIS-125: tomorrow once today's run has passed", () => {
     // 2026-03-15 16:00 in HCM → 04:00 on the 16th.
     expect(nextRefresh(TEST_NOW)).toEqual(new Date('2026-03-15T21:00:00.000Z'));
   });

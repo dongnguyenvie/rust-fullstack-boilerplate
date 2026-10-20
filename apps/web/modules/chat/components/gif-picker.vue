@@ -36,8 +36,16 @@ function pick(gif: ChatGif) {
         <DialogDescription class="sr-only">{{ $t('chat.gif.description') }}</DialogDescription>
       </DialogHeader>
       <div class="relative">
-        <Search class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input v-model="query" class="rounded-full pl-9" maxlength="50" :placeholder="$t('chat.gif.search')" :aria-label="$t('chat.gif.search')" />
+        <Search
+          class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+        />
+        <Input
+          v-model="query"
+          class="rounded-full pl-9"
+          maxlength="50"
+          :placeholder="$t('chat.gif.search')"
+          :aria-label="$t('chat.gif.search')"
+        />
       </div>
 
       <div class="min-h-64 flex-1 overflow-y-auto">
@@ -45,7 +53,12 @@ function pick(gif: ChatGif) {
           <Skeleton v-for="n in 9" :key="n" class="aspect-square rounded-lg" />
         </div>
         <SharedLoadError v-else-if="status === 'error'" @retry="refresh" />
-        <p v-else-if="status === 'ready' && !items.length" class="py-16 text-center text-sm text-muted-foreground">{{ $t('chat.gif.empty') }}</p>
+        <p
+          v-else-if="status === 'ready' && !items.length"
+          class="py-16 text-center text-sm text-muted-foreground"
+        >
+          {{ $t('chat.gif.empty') }}
+        </p>
         <template v-else>
           <div class="columns-3 gap-1.5">
             <button
@@ -61,14 +74,22 @@ function pick(gif: ChatGif) {
             </button>
           </div>
           <div v-if="nextCursor !== null" class="flex justify-center py-2">
-            <Button variant="outline" size="sm" class="rounded-full" :disabled="loadingMore" @click="loadMore">
+            <Button
+              variant="outline"
+              size="sm"
+              class="rounded-full"
+              :disabled="loadingMore"
+              @click="loadMore"
+            >
               {{ $t('chat.loadMore') }}
             </Button>
           </div>
         </template>
       </div>
 
-      <p class="text-center text-xs font-semibold tracking-wide text-muted-foreground">{{ $t('chat.gif.attribution') }}</p>
+      <p class="text-center text-xs font-semibold tracking-wide text-muted-foreground">
+        {{ $t('chat.gif.attribution') }}
+      </p>
     </DialogContent>
   </Dialog>
 </template>

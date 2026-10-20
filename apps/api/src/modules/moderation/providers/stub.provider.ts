@@ -15,7 +15,11 @@ export class StubProvider implements PhotoScreeningProvider {
     const key = storageKey.toLowerCase();
     const faces = detectFaces ? (key.includes('noface') ? 0 : 1) : null;
     if (key.includes('nsfw')) {
-      return { provider: this.name, labels: [{ name: 'Explicit Nudity', parent: '', confidence: 99 }], faces };
+      return {
+        provider: this.name,
+        labels: [{ name: 'Explicit Nudity', parent: '', confidence: 99 }],
+        faces,
+      };
     }
     if (key.includes('review')) {
       return { provider: this.name, labels: [{ name: 'Suggestive', parent: '', confidence: 70 }], faces };

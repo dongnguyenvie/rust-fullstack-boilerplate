@@ -13,7 +13,9 @@ withDefaults(defineProps<{ title: string; subtitle?: string; mark?: 'brand' | 'p
 </script>
 
 <template>
-  <section class="w-full max-w-[26.25rem] rounded-2xl border border-border bg-card px-6 pt-9 pb-7 text-card-foreground shadow-md sm:px-8">
+  <section
+    class="w-full max-w-[26.25rem] rounded-2xl border border-border bg-card px-6 pt-9 pb-7 text-card-foreground shadow-md sm:px-8"
+  >
     <span
       class="mx-auto mb-4.5 flex size-13 items-center justify-center rounded-lg p-3 text-white"
       :class="mark === 'plum' ? 'bg-plum shadow-plum' : 'bg-brand shadow-brand'"

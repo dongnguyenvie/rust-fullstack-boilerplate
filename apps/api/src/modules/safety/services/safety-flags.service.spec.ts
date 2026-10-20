@@ -49,18 +49,30 @@ describe('SafetyFlagsService', () => {
     );
     service = module.get(SafetyFlagsService);
     prisma.userFlag.findFirst.mockResolvedValue(null);
-    prisma.userFlag.create.mockImplementation((async ({ data }: { data: Partial<UserFlag> }) => buildFlag({ ...data, id: 'new' })) as never);
+    prisma.userFlag.create.mockImplementation((async ({ data }: { data: Partial<UserFlag> }) =>
+      buildFlag({ ...data, id: 'new' })) as never);
   });
 
   afterEach(useRealClock);
 
   describe('raise', () => {
     it('creates a flag and emits flagged', async () => {
-      const flag = await service.raise(USER, UserFlagType.RATE_LIMITED, ModerationPriority.NORMAL, { cap: 'x' });
-      expect(prisma.userFlag.create).toHaveBeenCalledWith({
-        data: { userId: USER, type: UserFlagType.RATE_LIMITED, priority: ModerationPriority.NORMAL, details: { cap: 'x' } },
+      const flag = await service.raise(USER, UserFlagType.RATE_LIMITED, ModerationPriority.NORMAL, {
+        cap: 'x',
       });
-      expect(events.named(SAFETY_EVENTS.flagged)[0]!.payload).toEqual({ flagId: flag.id, userId: USER, type: UserFlagType.RATE_LIMITED });
+      expect(prisma.userFlag.create).toHaveBeenCalledWith({
+        data: {
+          userId: USER,
+          type: UserFlagType.RATE_LIMITED,
+          priority: ModerationPriority.NORMAL,
+          details: { cap: 'x' },
+        },
+      });
+      expect(events.named(SAFETY_EVENTS.flagged)[0]!.payload).toEqual({
+        flagId: flag.id,
+        userId: USER,
+        type: UserFlagType.RATE_LIMITED,
+      });
     });
 
     it('returns the open flag of that type instead of a second one', async () => {
@@ -75,14 +87,21 @@ describe('SafetyFlagsService', () => {
       const open = buildFlag();
       prisma.userFlag.findFirst.mockResolvedValue(open);
       await service.raise(USER, UserFlagType.LIKE_EVERYONE, ModerationPriority.URGENT);
-      expect(prisma.userFlag.update).toHaveBeenCalledWith({ where: { id: open.id }, data: { priority: ModerationPriority.URGENT } });
+      expect(prisma.userFlag.update).toHaveBeenCalledWith({
+        where: { id: open.id },
+        data: { priority: ModerationPriority.URGENT },
+      });
     });
   });
 
   it('resolve closes the open flag and says whether there was one (SAF-22, SAF-28)', async () => {
     prisma.userFlag.updateMany.mockResolvedValueOnce({ count: 1 }).mockResolvedValueOnce({ count: 0 });
-    await expect(service.resolve(USER, UserFlagType.AUTO_HIDDEN, UserFlagResolution.DISMISS)).resolves.toBe(true);
-    await expect(service.resolve(USER, UserFlagType.AUTO_HIDDEN, UserFlagResolution.DISMISS)).resolves.toBe(false);
+    await expect(service.resolve(USER, UserFlagType.AUTO_HIDDEN, UserFlagResolution.DISMISS)).resolves.toBe(
+      true,
+    );
+    await expect(service.resolve(USER, UserFlagType.AUTO_HIDDEN, UserFlagResolution.DISMISS)).resolves.toBe(
+      false,
+    );
     expect(prisma.userFlag.updateMany).toHaveBeenCalledWith({
       where: { userId: USER, type: UserFlagType.AUTO_HIDDEN, resolvedAt: null },
       data: { resolvedAt: expect.any(Date), resolution: UserFlagResolution.DISMISS },
@@ -90,13 +109,17 @@ describe('SafetyFlagsService', () => {
   });
 
   describe('checkLikeRatio', () => {
-    const stats = (total: number, likes: number) => prisma.$queryRaw.mockResolvedValue([{ total: BigInt(total), likes: BigInt(likes) }]);
+    const stats = (total: number, likes: number) =>
+      prisma.$queryRaw.mockResolvedValue([{ total: BigInt(total), likes: BigInt(likes) }]);
 
     it('flags 200+ swipes with a like ratio above 95 % (SAF-26)', async () => {
       stats(200, 191);
       await expect(service.checkLikeRatio(USER)).resolves.toBe(true);
       expect(prisma.userFlag.create).toHaveBeenCalledWith({
-        data: expect.objectContaining({ type: UserFlagType.LIKE_EVERYONE, priority: ModerationPriority.NORMAL }),
+        data: expect.objectContaining({
+          type: UserFlagType.LIKE_EVERYONE,
+          priority: ModerationPriority.NORMAL,
+        }),
       });
     });
 
@@ -122,7 +145,10 @@ describe('SafetyFlagsService', () => {
           type: UserFlagType.LIKE_EVERYONE,
           OR: [
             { resolvedAt: null },
-            { resolution: UserFlagResolution.CLEAR, resolvedAt: { gt: new Date(now().getTime() - 30 * 86400_000) } },
+            {
+              resolution: UserFlagResolution.CLEAR,
+              resolvedAt: { gt: new Date(now().getTime() - 30 * 86400_000) },
+            },
           ],
         },
         select: { id: true },
@@ -149,14 +175,22 @@ describe('SafetyFlagsService', () => {
   it('a reached daily cap raises RATE_LIMITED', async () => {
     await service.onCapReached({ userId: USER, cap: 'swipes.perDay' });
     expect(prisma.userFlag.create).toHaveBeenCalledWith({
-      data: { userId: USER, type: UserFlagType.RATE_LIMITED, priority: ModerationPriority.NORMAL, details: { cap: 'swipes.perDay' } },
+      data: {
+        userId: USER,
+        type: UserFlagType.RATE_LIMITED,
+        priority: ModerationPriority.NORMAL,
+        details: { cap: 'swipes.perDay' },
+      },
     });
   });
 
   it('suspected spam raises RATE_LIMITED with the conversation (CHA-32)', async () => {
     await service.onSpamSuspected({ userId: USER, conversationId: 'c1' } as never);
     expect(prisma.userFlag.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({ type: UserFlagType.RATE_LIMITED, details: { cap: 'messages.spam', conversationId: 'c1' } }),
+      data: expect.objectContaining({
+        type: UserFlagType.RATE_LIMITED,
+        details: { cap: 'messages.spam', conversationId: 'c1' },
+      }),
     });
   });
 
@@ -168,7 +202,10 @@ describe('SafetyFlagsService', () => {
       await service.onSentAnyway(event as never);
       expect(prisma.offensiveSendConfirmation.create).toHaveBeenCalledWith({ data: event });
       expect(prisma.userFlag.create).toHaveBeenCalledWith({
-        data: expect.objectContaining({ type: UserFlagType.OFFENSIVE_MESSAGES, details: { count: 5, windowDays: 7 } }),
+        data: expect.objectContaining({
+          type: UserFlagType.OFFENSIVE_MESSAGES,
+          details: { count: 5, windowDays: 7 },
+        }),
       });
     });
 

@@ -34,7 +34,8 @@ export class AdminAppealResolver {
     @Args('input') input: AdminDecideBanAppealInput,
     @ClientMetaParam() meta: ClientMeta,
   ): Promise<AdminDecideBanAppealOutput> {
-    if (input.decision === AppealDecision.OVERTURN) await this.access.require(user, PermissionKey.USER_RESTORE, 'adminDecideBanAppeal');
+    if (input.decision === AppealDecision.OVERTURN)
+      await this.access.require(user, PermissionKey.USER_RESTORE, 'adminDecideBanAppeal');
     return { appeal: await this.appeals.decide(user.id, input, meta) };
   }
 }

@@ -17,7 +17,15 @@ const SIDE_PADDING = 12;
  * CHA-75: trending on open, a debounced search, a grid of GIFs animating in place with
  * paging by the `endCursor`, and the GIPHY attribution. A tap picks the GIF (sent at once).
  */
-export function GifPicker({ open, onClose, onPick }: { open: boolean; onClose: () => void; onPick: (gif: Gif) => void }) {
+export function GifPicker({
+  open,
+  onClose,
+  onPick,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onPick: (gif: Gif) => void;
+}) {
   const colors = useThemeColors();
   const { t } = useTranslation();
   const { width } = useWindowDimensions();
@@ -48,7 +56,12 @@ export function GifPicker({ open, onClose, onPick }: { open: boolean; onClose: (
             autoCorrect={false}
           />
         </View>
-        <Pressable className="size-10 items-center justify-center" onPress={close} hitSlop={8} aria-label={t('common.close')}>
+        <Pressable
+          className="size-10 items-center justify-center"
+          onPress={close}
+          hitSlop={8}
+          aria-label={t('common.close')}
+        >
           <X size={22} color={colors.primary} />
         </Pressable>
       </View>
@@ -66,10 +79,16 @@ export function GifPicker({ open, onClose, onPick }: { open: boolean; onClose: (
           gifs.loading ? (
             <ActivityIndicator className="py-10" color={colors.primary} />
           ) : (
-            <Text className="py-10 text-center text-muted-foreground">{gifs.error ? t('chat.gifs.error') : t('chat.gifs.empty')}</Text>
+            <Text className="py-10 text-center text-muted-foreground">
+              {gifs.error ? t('chat.gifs.error') : t('chat.gifs.empty')}
+            </Text>
           )
         }
-        ListFooterComponent={gifs.loading && gifs.items.length ? <ActivityIndicator className="py-3" color={colors.primary} /> : undefined}
+        ListFooterComponent={
+          gifs.loading && gifs.items.length ? (
+            <ActivityIndicator className="py-3" color={colors.primary} />
+          ) : undefined
+        }
         renderItem={({ item: gif }) => (
           <Pressable
             onPress={() => {
@@ -88,7 +107,9 @@ export function GifPicker({ open, onClose, onPick }: { open: boolean; onClose: (
           </Pressable>
         )}
       />
-      <Text className="py-2 text-center text-xs font-semibold text-muted-foreground">{t('chat.gifs.poweredBy')}</Text>
+      <Text className="py-2 text-center text-xs font-semibold text-muted-foreground">
+        {t('chat.gifs.poweredBy')}
+      </Text>
     </BottomSheet>
   );
 }

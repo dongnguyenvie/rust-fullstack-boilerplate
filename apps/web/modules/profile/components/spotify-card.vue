@@ -34,7 +34,10 @@ async function confirmDisconnect() {
 </script>
 
 <template>
-  <section class="flex flex-col gap-3 rounded-lg border border-border p-4" aria-labelledby="profile-spotify-title">
+  <section
+    class="flex flex-col gap-3 rounded-lg border border-border p-4"
+    aria-labelledby="profile-spotify-title"
+  >
     <div class="flex items-start justify-between gap-3">
       <div>
         <h2 id="profile-spotify-title" class="text-lg font-bold">{{ $t('profile.spotify.title') }}</h2>
@@ -76,13 +79,17 @@ async function confirmDisconnect() {
 
     <template v-else>
       <div v-if="artists.length" class="flex flex-col gap-2">
-        <h3 class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{{ $t('profile.spotify.topArtists') }}</h3>
+        <h3 class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          {{ $t('profile.spotify.topArtists') }}
+        </h3>
         <ProfileCardSpotifyArtists :artists="artists" />
       </div>
       <p v-else class="text-sm text-muted-foreground">{{ $t('profile.spotify.noArtists') }}</p>
 
       <div class="flex flex-col gap-2">
-        <h3 class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{{ $t('profile.spotify.anthem') }}</h3>
+        <h3 class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          {{ $t('profile.spotify.anthem') }}
+        </h3>
         <div v-if="spotify.anthem" class="flex items-center gap-2">
           <ProfileCardSpotifyTrack :track="spotify.anthem" class="min-w-0 flex-1" />
           <Button
@@ -96,7 +103,14 @@ async function confirmDisconnect() {
             <X class="size-4" />
           </Button>
         </div>
-        <Button type="button" variant="outline" size="sm" class="self-start" :disabled="state.busy.value" @click="pickerOpen = true">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          class="self-start"
+          :disabled="state.busy.value"
+          @click="pickerOpen = true"
+        >
           {{ $t(spotify.anthem ? 'profile.spotify.changeAnthem' : 'profile.spotify.chooseAnthem') }}
         </Button>
       </div>
@@ -104,7 +118,12 @@ async function confirmDisconnect() {
 
     <SharedFormError :message="errorMessage" />
 
-    <ProfileAnthemPickerDialog v-if="spotify" v-model:open="pickerOpen" :current-id="spotify.anthem?.id ?? null" @pick="pickAnthem" />
+    <ProfileAnthemPickerDialog
+      v-if="spotify"
+      v-model:open="pickerOpen"
+      :current-id="spotify.anthem?.id ?? null"
+      @pick="pickAnthem"
+    />
 
     <Dialog v-model:open="disconnectOpen">
       <DialogContent class="max-w-sm">
@@ -114,7 +133,9 @@ async function confirmDisconnect() {
         </DialogHeader>
         <DialogFooter>
           <Button variant="ghost" @click="disconnectOpen = false">{{ $t('profile.cancel') }}</Button>
-          <Button variant="destructive" @click="confirmDisconnect">{{ $t('profile.spotify.disconnect') }}</Button>
+          <Button variant="destructive" @click="confirmDisconnect">{{
+            $t('profile.spotify.disconnect')
+          }}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

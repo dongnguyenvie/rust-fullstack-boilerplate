@@ -73,15 +73,26 @@ async function submitCode(value: number[] = digits.value) {
   <Dialog v-model:open="open">
     <DialogContent class="max-w-sm rounded-xl">
       <DialogHeader>
-        <DialogTitle>{{ props.hasPhone ? $t('settings.phone.changeTitle') : $t('settings.phone.addTitle') }}</DialogTitle>
+        <DialogTitle>{{
+          props.hasPhone ? $t('settings.phone.changeTitle') : $t('settings.phone.addTitle')
+        }}</DialogTitle>
         <DialogDescription>
-          {{ step === 'phone' ? $t('settings.phone.enterNew') : $t('settings.phone.codeSent', { phone: cleaned() }) }}
+          {{
+            step === 'phone'
+              ? $t('settings.phone.enterNew')
+              : $t('settings.phone.codeSent', { phone: cleaned() })
+          }}
         </DialogDescription>
       </DialogHeader>
 
       <form v-if="step === 'phone'" class="flex flex-col gap-3" novalidate @submit.prevent="sendCode">
         <Label for="settings-new-phone" class="sr-only">{{ $t('settings.phone.newPhone') }}</Label>
-        <AuthPhoneField id="settings-new-phone" v-model:phone="phone" v-model:country="country" :invalid="!!message" />
+        <AuthPhoneField
+          id="settings-new-phone"
+          v-model:phone="phone"
+          v-model:country="country"
+          :invalid="!!message"
+        />
         <SharedFormError :message="message" />
         <DialogFooter>
           <Button type="submit" class="rounded-full" :disabled="busy || !phone.trim()">
@@ -115,11 +126,25 @@ async function submitCode(value: number[] = digits.value) {
           <Button type="button" variant="link" class="px-0" @click="step = 'phone'">
             {{ $t('settings.phone.back') }}
           </Button>
-          <Button type="button" variant="link" class="px-0" :disabled="countdown.running.value || busy" @click="sendCode">
-            {{ !countdown.running.value ? $t('auth.code.resend') : $t('auth.code.resendIn', { time: countdown.label.value }) }}
+          <Button
+            type="button"
+            variant="link"
+            class="px-0"
+            :disabled="countdown.running.value || busy"
+            @click="sendCode"
+          >
+            {{
+              !countdown.running.value
+                ? $t('auth.code.resend')
+                : $t('auth.code.resendIn', { time: countdown.label.value })
+            }}
           </Button>
         </div>
-        <Button type="submit" class="w-full rounded-full" :disabled="busy || digits.join('').length !== CODE_LENGTH">
+        <Button
+          type="submit"
+          class="w-full rounded-full"
+          :disabled="busy || digits.join('').length !== CODE_LENGTH"
+        >
           {{ $t('settings.phone.confirm') }}
         </Button>
       </form>

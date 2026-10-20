@@ -25,9 +25,11 @@ function isActive(path: string) {
           <NuxtLink
             :to="item.to"
             class="flex items-center gap-3 rounded-full px-4 py-2.5 text-sm font-bold transition-colors"
-            :class="isActive(item.to)
-              ? 'bg-accent text-accent-foreground'
-              : 'text-soft-foreground hover:bg-muted hover:text-foreground'"
+            :class="
+              isActive(item.to)
+                ? 'bg-accent text-accent-foreground'
+                : 'text-soft-foreground hover:bg-muted hover:text-foreground'
+            "
             :aria-current="isActive(item.to) ? 'page' : undefined"
           >
             <component :is="APP_NAV_ICONS[item.icon]" class="size-5" />
@@ -46,9 +48,11 @@ function isActive(path: string) {
               <NuxtLink
                 :to="sub.to"
                 class="flex items-center gap-3 rounded-full py-2 pl-7 pr-3 text-sm font-semibold transition-colors"
-                :class="isActive(sub.to)
-                  ? 'bg-accent text-accent-foreground'
-                  : 'text-muted-foreground hover:bg-muted hover:text-foreground'"
+                :class="
+                  isActive(sub.to)
+                    ? 'bg-accent text-accent-foreground'
+                    : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                "
                 :aria-current="isActive(sub.to) ? 'page' : undefined"
               >
                 <component :is="DISCOVER_NAV_ICONS[sub.icon]" class="size-4" />

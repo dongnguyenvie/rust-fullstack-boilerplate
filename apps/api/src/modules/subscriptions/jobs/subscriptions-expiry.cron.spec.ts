@@ -9,7 +9,10 @@ describe('SubscriptionsExpiryCron (SUB-15)', () => {
 
   beforeEach(async () => {
     subscriptions = { sweepExpired: jest.fn().mockResolvedValue(3) };
-    const module = await createTestingModule([SubscriptionsExpiryCron], [{ token: SubscriptionsService, useValue: subscriptions }]);
+    const module = await createTestingModule(
+      [SubscriptionsExpiryCron],
+      [{ token: SubscriptionsService, useValue: subscriptions }],
+    );
     cron = module.get(SubscriptionsExpiryCron);
   });
 

@@ -16,9 +16,7 @@ const distance = computed(() => distanceLabelKm(props.profile.distanceKm));
 const city = computed(() => passportCity(props.profile));
 /** A peek, not the list: the full profile shows them all. */
 const interests = computed(() => props.profile.interests.slice(0, 3));
-const job = computed(() =>
-  [props.profile.jobTitle, props.profile.company].filter(Boolean).join(' · '),
-);
+const job = computed(() => [props.profile.jobTitle, props.profile.company].filter(Boolean).join(' · '));
 </script>
 
 <template>
@@ -28,14 +26,16 @@ const job = computed(() =>
   >
     <ProfileCardPhotoCarousel v-model:index="photoIndex" :photos="profile.photos" :name="profile.firstName" />
 
-    <div
-      class="pointer-events-none absolute inset-x-0 bottom-0 bg-photo-overlay px-5 pb-5 pt-20 text-white"
-    >
+    <div class="pointer-events-none absolute inset-x-0 bottom-0 bg-photo-overlay px-5 pb-5 pt-20 text-white">
       <div class="flex items-end justify-between gap-3">
         <div class="min-w-0">
           <h2 class="flex min-w-0 items-center gap-2 text-28 font-extrabold leading-tight">
             <span class="truncate">{{ profile.firstName }}</span>
-            <span v-if="profile.age !== null && profile.age !== undefined" class="shrink-0 font-medium opacity-90">{{ profile.age }}</span>
+            <span
+              v-if="profile.age !== null && profile.age !== undefined"
+              class="shrink-0 font-medium opacity-90"
+              >{{ profile.age }}</span
+            >
             <span
               v-if="profile.verified"
               class="flex size-5 shrink-0 items-center justify-center rounded-full bg-super-like"

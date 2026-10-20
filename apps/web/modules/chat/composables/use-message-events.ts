@@ -23,25 +23,31 @@ export function useMessageEvents() {
   const inbox = useChatInbox();
   const itsAMatch = useItsAMatch();
 
-  useSubscription<MessageAddedSubscription, MessageAddedSubscription | null>({ query: MessageAddedDocument, variables: { input: {} } }, ({ data }) => {
-    const message = data?.messageAdded.message;
-    if (message) {
-      // A conversation's first message: it joins the list and its match leaves the new-matches strip (CHA-3).
-      if (!inbox.applyMessage(message).known) itsAMatch.changed();
-      emitChatEvent({ type: 'message', message });
-    }
-    return data ?? null;
-  });
+  useSubscription<MessageAddedSubscription, MessageAddedSubscription | null>(
+    { query: MessageAddedDocument, variables: { input: {} } },
+    ({ data }) => {
+      const message = data?.messageAdded.message;
+      if (message) {
+        // A conversation's first message: it joins the list and its match leaves the new-matches strip (CHA-3).
+        if (!inbox.applyMessage(message).known) itsAMatch.changed();
+        emitChatEvent({ type: 'message', message });
+      }
+      return data ?? null;
+    },
+  );
 
   // CHA-92: the placeholder replaces the message by id, in the list preview and the open conversation.
-  useSubscription<MessageUnsentSubscription, MessageUnsentSubscription | null>({ query: MessageUnsentDocument, variables: { input: {} } }, ({ data }) => {
-    const message = data?.messageUnsent.message;
-    if (message) {
-      inbox.applyUnsent(message);
-      emitChatEvent({ type: 'unsent', message });
-    }
-    return data ?? null;
-  });
+  useSubscription<MessageUnsentSubscription, MessageUnsentSubscription | null>(
+    { query: MessageUnsentDocument, variables: { input: {} } },
+    ({ data }) => {
+      const message = data?.messageUnsent.message;
+      if (message) {
+        inbox.applyUnsent(message);
+        emitChatEvent({ type: 'unsent', message });
+      }
+      return data ?? null;
+    },
+  );
 
   // Focus and visibility often fire together; one refetch is enough.
   const resync = useDebounceFn(() => {

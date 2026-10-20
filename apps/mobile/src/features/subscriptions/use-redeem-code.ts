@@ -18,7 +18,8 @@ export function useRedeemCode(onRedeemed: () => void) {
   const { pending, track } = usePending();
 
   const openStoreSheet = useCallback(async () => {
-    if (Platform.OS === 'ios') await openRedeemOfferCode().catch((e) => reportError(e, 'subscriptions.redeem'));
+    if (Platform.OS === 'ios')
+      await openRedeemOfferCode().catch((e) => reportError(e, 'subscriptions.redeem'));
     else await Linking.openURL(PLAY_REDEEM_URL).catch(ignoreError('no app handles the Play link'));
   }, []);
 
@@ -26,7 +27,9 @@ export function useRedeemCode(onRedeemed: () => void) {
   const redeemPromo = useCallback(
     (code: string): Promise<Result> =>
       track(async () => {
-        const { data, error } = await client.mutation(RedeemPromoCodeDocument, { input: { code } }).toPromise();
+        const { data, error } = await client
+          .mutation(RedeemPromoCodeDocument, { input: { code } })
+          .toPromise();
         if (!data) return fail(readApiError(error));
         onRedeemed();
         return ok();

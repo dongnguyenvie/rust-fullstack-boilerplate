@@ -32,7 +32,12 @@ export function useSupportRequests() {
   async function load() {
     busy.value = true;
     const result = await adminRequest(AdminSupportRequestsDocument, {
-      input: { first: PAGE_SIZE, after: pages.after.value, status: filters.status, category: filters.category },
+      input: {
+        first: PAGE_SIZE,
+        after: pages.after.value,
+        status: filters.status,
+        category: filters.category,
+      },
     });
     busy.value = false;
     loading.value = false;
@@ -58,9 +63,15 @@ export function useSupportRequests() {
   }
 
   /** The closed ticket, or the failure (`NOTE_REQUIRED`, `NO_RECIPIENT`, …), also kept in `failure`. */
-  async function close(id: string, note: string, replyToMember: boolean): Promise<ActionResult<SupportRequestRow>> {
+  async function close(
+    id: string,
+    note: string,
+    replyToMember: boolean,
+  ): Promise<ActionResult<SupportRequestRow>> {
     closing.value = true;
-    const result = await adminRequest(AdminCloseSupportRequestDocument, { input: { id, note: note.trim() || null, replyToMember } });
+    const result = await adminRequest(AdminCloseSupportRequestDocument, {
+      input: { id, note: note.trim() || null, replyToMember },
+    });
     closing.value = false;
     failure.value = result.failure;
     if (result.failure) return result;

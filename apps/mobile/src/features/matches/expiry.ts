@@ -19,7 +19,10 @@ export function expiryOf(match: Expiring, now: number): Expiry | null {
   if (!match.expiresAt) return null;
   const end = new Date(match.expiresAt).getTime();
   // An extended match runs longer than the base window from its creation.
-  const total = end - new Date(match.createdAt).getTime() > MATCH_WINDOW.durationMs ? MATCH_WINDOW.durationMs + MATCH_WINDOW.extendMs : MATCH_WINDOW.durationMs;
+  const total =
+    end - new Date(match.createdAt).getTime() > MATCH_WINDOW.durationMs
+      ? MATCH_WINDOW.durationMs + MATCH_WINDOW.extendMs
+      : MATCH_WINDOW.durationMs;
   const left = Math.max(0, end - now);
   return { left, fraction: Math.min(1, left / total), soon: left < SOON_MS };
 }

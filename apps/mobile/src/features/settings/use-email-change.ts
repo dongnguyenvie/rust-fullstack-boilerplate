@@ -12,14 +12,20 @@ export function useEmailChange() {
   const request = (newEmail: string, locale: Locale): Promise<Result<{ resendAvailableAt: string }>> =>
     track(async () => {
       const { data, error } = await client
-        .mutation(RequestEmailChangeDocument, { input: { newEmail, locale: locale === Locale.VI ? 'VI' : 'EN' } })
+        .mutation(RequestEmailChangeDocument, {
+          input: { newEmail, locale: locale === Locale.VI ? 'VI' : 'EN' },
+        })
         .toPromise();
-      return data ? ok({ resendAvailableAt: data.requestEmailChange.request.resendAvailableAt }) : fail(readApiError(error));
+      return data
+        ? ok({ resendAvailableAt: data.requestEmailChange.request.resendAvailableAt })
+        : fail(readApiError(error));
     });
 
   const confirm = (code: string): Promise<Result> =>
     track(async () => {
-      const { data, error } = await client.mutation(ConfirmEmailChangeDocument, { input: { code } }).toPromise();
+      const { data, error } = await client
+        .mutation(ConfirmEmailChangeDocument, { input: { code } })
+        .toPromise();
       if (!data) return fail(readApiError(error));
       await reloadAccount(client);
       return ok();

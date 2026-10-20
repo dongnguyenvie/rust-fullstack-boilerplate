@@ -2,7 +2,13 @@ import { StoreTransactionStatus, SubscriptionErrorCode, SubscriptionStore } from
 import type { StoreTransaction } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
-import { createPrismaMock, createRedisServiceFake, createTestingModule, uuid, type PrismaMock } from '@test/index';
+import {
+  createPrismaMock,
+  createRedisServiceFake,
+  createTestingModule,
+  uuid,
+  type PrismaMock,
+} from '@test/index';
 import { GooglePlayPurchasesService } from '../google-play/google-play-purchases.service';
 import { RECONCILE_LOCK } from '../subscriptions.constants';
 import { SubscriptionError } from '../subscriptions.errors';
@@ -59,7 +65,11 @@ describe('SubscriptionsReconcileService (SUB-14)', () => {
   it('SUB-14: reads active, grace and on-hold subscriptions in id order', async () => {
     await service.reconcileAll();
     expect(prisma.storeTransaction.findMany).toHaveBeenCalledWith({
-      where: { status: { in: [StoreTransactionStatus.ACTIVE, StoreTransactionStatus.GRACE, StoreTransactionStatus.ON_HOLD] } },
+      where: {
+        status: {
+          in: [StoreTransactionStatus.ACTIVE, StoreTransactionStatus.GRACE, StoreTransactionStatus.ON_HOLD],
+        },
+      },
       orderBy: { id: 'asc' },
       take: 200,
     });
@@ -71,7 +81,10 @@ describe('SubscriptionsReconcileService (SUB-14)', () => {
     const state = { productId: 'hf_plus_1m' };
     appStore.currentState.mockResolvedValue(state);
     await expect(service.reconcileAll()).resolves.toBe(1);
-    expect(appStore.currentState).toHaveBeenCalledWith({ originalTransactionId: tx.originalTransactionId, environment: 'Sandbox' });
+    expect(appStore.currentState).toHaveBeenCalledWith({
+      originalTransactionId: tx.originalTransactionId,
+      environment: 'Sandbox',
+    });
     expect(subscriptions.apply).toHaveBeenCalledWith(tx.userId, SubscriptionStore.APP_STORE, state);
   });
 
@@ -86,10 +99,19 @@ describe('SubscriptionsReconcileService (SUB-14)', () => {
   it('SUB-14: a store outage skips that subscription and the run goes on', async () => {
     const [a, b] = [row({ environment: 'PRODUCTION' }), row()];
     prisma.storeTransaction.findMany.mockResolvedValue([a, b]);
-    appStore.currentState.mockRejectedValueOnce(new SubscriptionError(SubscriptionErrorCode.STORE_UNAVAILABLE));
+    appStore.currentState.mockRejectedValueOnce(
+      new SubscriptionError(SubscriptionErrorCode.STORE_UNAVAILABLE),
+    );
     await expect(service.reconcileAll()).resolves.toBe(1);
-    expect(appStore.currentState).toHaveBeenNthCalledWith(1, { originalTransactionId: a.originalTransactionId, environment: 'Production' });
-    expect(subscriptions.apply).toHaveBeenCalledWith(b.userId, SubscriptionStore.APP_STORE, expect.anything());
+    expect(appStore.currentState).toHaveBeenNthCalledWith(1, {
+      originalTransactionId: a.originalTransactionId,
+      environment: 'Production',
+    });
+    expect(subscriptions.apply).toHaveBeenCalledWith(
+      b.userId,
+      SubscriptionStore.APP_STORE,
+      expect.anything(),
+    );
   });
 
   it('SUB-14: pages through every row with a cursor', async () => {

@@ -33,12 +33,16 @@ describe('AppConfigResolver', () => {
 
   it('APP-7: legalDocument wraps the current document (null when unpublished)', async () => {
     legal.current.mockResolvedValue(null);
-    await expect(resolver.legalDocument({ type: LegalDocumentType.TERMS, locale: Locale.VI })).resolves.toEqual({ document: null });
+    await expect(
+      resolver.legalDocument({ type: LegalDocumentType.TERMS, locale: Locale.VI }),
+    ).resolves.toEqual({ document: null });
     expect(legal.current).toHaveBeenCalledWith(LegalDocumentType.TERMS, Locale.VI);
   });
 
   it('APP-21: legalDocumentVersions wraps the current versions', async () => {
-    legal.currentVersions.mockResolvedValue([{ type: LegalDocumentType.TERMS, version: '1', publishedAt: null }]);
+    legal.currentVersions.mockResolvedValue([
+      { type: LegalDocumentType.TERMS, version: '1', publishedAt: null },
+    ]);
     await expect(resolver.legalDocumentVersions()).resolves.toEqual({
       versions: [{ type: LegalDocumentType.TERMS, version: '1', publishedAt: null }],
     });
@@ -52,14 +56,23 @@ describe('AppConfigResolver', () => {
   it('APP-28: adminUpdateAppConfig passes the admin id, input and client meta', async () => {
     appConfig.update.mockResolvedValue({ minVersionIos: '2.0.0' });
     const input = { minVersionIos: '2.0.0' };
-    await expect(resolver.adminUpdateAppConfig(admin, input, meta)).resolves.toEqual({ appConfig: { minVersionIos: '2.0.0' } });
+    await expect(resolver.adminUpdateAppConfig(admin, input, meta)).resolves.toEqual({
+      appConfig: { minVersionIos: '2.0.0' },
+    });
     expect(appConfig.update).toHaveBeenCalledWith('admin-1', input, meta);
   });
 
   it('APP-11: adminPublishLegalDocument passes the admin id, input and client meta', async () => {
-    const input = { type: LegalDocumentType.PRIVACY, locale: Locale.EN, version: '2026-11-01', content: '# P' };
+    const input = {
+      type: LegalDocumentType.PRIVACY,
+      locale: Locale.EN,
+      version: '2026-11-01',
+      content: '# P',
+    };
     legal.publish.mockResolvedValue({ id: 'd1', ...input });
-    await expect(resolver.adminPublishLegalDocument(admin, input, meta)).resolves.toEqual({ document: { id: 'd1', ...input } });
+    await expect(resolver.adminPublishLegalDocument(admin, input, meta)).resolves.toEqual({
+      document: { id: 'd1', ...input },
+    });
     expect(legal.publish).toHaveBeenCalledWith('admin-1', input, meta);
   });
 });

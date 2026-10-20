@@ -49,7 +49,11 @@ describe('AccountDeletionService', () => {
     events = createEventsSpy();
     sessions = {
       revokeAllForUser: jest.fn(async () => undefined),
-      create: jest.fn(async () => ({ accessToken: 'at', refreshToken: 'rt', accessTokenExpiresAt: clock.now() })),
+      create: jest.fn(async () => ({
+        accessToken: 'at',
+        refreshToken: 'rt',
+        accessTokenExpiresAt: clock.now(),
+      })),
     };
     consents = { hasCurrent: jest.fn(async () => true) };
     underage = { block: jest.fn(async () => undefined) };
@@ -111,13 +115,18 @@ describe('AccountDeletionService', () => {
 
       const [job] = queue.named(JOB_NAMES.users.purgeAccount);
       expect(job?.data).toEqual({ userId: 'u1' });
-      expect(job?.opts).toMatchObject({ jobId: purgeJobId('u1', purgeAt), delay: DELETION_GRACE_DAYS * DAY_MS });
+      expect(job?.opts).toMatchObject({
+        jobId: purgeJobId('u1', purgeAt),
+        delay: DELETION_GRACE_DAYS * DAY_MS,
+      });
     });
 
     it('ACC-60: emits users.deleted so other modules end matches and drop push tokens', async () => {
       prisma.user.findUnique.mockResolvedValue({ status: MemberStatus.ACTIVE } as never);
       await service.deleteAccount('u1');
-      expect(events.named(USER_EVENTS.deleted)).toEqual([{ event: USER_EVENTS.deleted, payload: { userId: 'u1' } }]);
+      expect(events.named(USER_EVENTS.deleted)).toEqual([
+        { event: USER_EVENTS.deleted, payload: { userId: 'u1' } },
+      ]);
     });
 
     it('ACC-63: queues the Apple grant revoke when an Apple identity holds a refresh token', async () => {
@@ -127,7 +136,9 @@ describe('AccountDeletionService', () => {
       await service.deleteAccount('u1');
 
       expect(prisma.identity.findFirst).toHaveBeenCalledWith(
-        expect.objectContaining({ where: expect.objectContaining({ userId: 'u1', provider: AuthProvider.APPLE }) }),
+        expect.objectContaining({
+          where: expect.objectContaining({ userId: 'u1', provider: AuthProvider.APPLE }),
+        }),
       );
       expect(queue.named(JOB_NAMES.users.revokeAppleGrant).map((j) => j.data)).toEqual([
         { refreshTokenEnc: 'enc', clientId: 'com.app' },
@@ -181,7 +192,9 @@ describe('AccountDeletionService', () => {
   });
 
   describe('deleteUnderage', () => {
-    const identities = [{ provider: AuthProvider.GOOGLE, providerUserId: 'sub-1', email: 'kid@example.test' }];
+    const identities = [
+      { provider: AuthProvider.GOOGLE, providerUserId: 'sub-1', email: 'kid@example.test' },
+    ];
 
     it('P1.2: blocks the identities and deletes with purgeAfter now and no restore status, in one transaction', async () => {
       const now = clock.now();
@@ -238,7 +251,10 @@ describe('AccountDeletionService', () => {
       const token = (await issueRestoreToken(redis, 'u1'))!;
       prisma.user.findUnique.mockResolvedValue(user);
       prisma.user.updateMany.mockResolvedValue({ count: 1 });
-      prisma.user.findUniqueOrThrow.mockResolvedValue({ ...(user ?? deletedUser()), status: restoredStatus ?? MemberStatus.ACTIVE } as never);
+      prisma.user.findUniqueOrThrow.mockResolvedValue({
+        ...(user ?? deletedUser()),
+        status: restoredStatus ?? MemberStatus.ACTIVE,
+      } as never);
       return token;
     };
 
@@ -250,7 +266,13 @@ describe('AccountDeletionService', () => {
 
       expect(prisma.user.updateMany).toHaveBeenCalledWith({
         where: { id: 'u1', status: MemberStatus.DELETED, purgedAt: null },
-        data: { status: MemberStatus.ACTIVE, deletedAt: null, purgeAfter: null, deletionReason: null, statusBeforeDeletion: null },
+        data: {
+          status: MemberStatus.ACTIVE,
+          deletedAt: null,
+          purgeAfter: null,
+          deletionReason: null,
+          statusBeforeDeletion: null,
+        },
       });
       expect(sessions.create).toHaveBeenCalledWith('u1', device, meta);
       expect(result).toEqual({
@@ -261,7 +283,9 @@ describe('AccountDeletionService', () => {
         isNewUser: false,
         needsConsent: false,
       });
-      expect(events.named(USER_EVENTS.restored)).toEqual([{ event: USER_EVENTS.restored, payload: { userId: 'u1' } }]);
+      expect(events.named(USER_EVENTS.restored)).toEqual([
+        { event: USER_EVENTS.restored, payload: { userId: 'u1' } },
+      ]);
     });
 
     it('ACC-62: restores to onboarding when onboarding never finished', async () => {
@@ -307,14 +331,18 @@ describe('AccountDeletionService', () => {
 
     it('MOD-32: a ban in force at deletion survives: ACCOUNT_BANNED and the row stays deleted', async () => {
       const token = await arrange(deletedUser({ statusBeforeDeletion: MemberStatus.BANNED }));
-      await expect(service.restoreAccount(token, device, meta)).rejects.toMatchObject({ code: UserErrorCode.ACCOUNT_BANNED });
+      await expect(service.restoreAccount(token, device, meta)).rejects.toMatchObject({
+        code: UserErrorCode.ACCOUNT_BANNED,
+      });
       expect(prisma.user.updateMany).not.toHaveBeenCalled();
       expect(sessions.create).not.toHaveBeenCalled();
     });
 
     it('MOD-32: a suspension in force at deletion comes back and the sign-in is refused with ACCOUNT_SUSPENDED', async () => {
       const until = new Date(clock.now().getTime() + 5 * DAY_MS);
-      const token = await arrange(deletedUser({ statusBeforeDeletion: MemberStatus.SUSPENDED, suspendedUntil: until }));
+      const token = await arrange(
+        deletedUser({ statusBeforeDeletion: MemberStatus.SUSPENDED, suspendedUntil: until }),
+      );
 
       await expect(service.restoreAccount(token, device, meta)).rejects.toMatchObject({
         response: expect.objectContaining({ code: AuthErrorCode.ACCOUNT_SUSPENDED }),
@@ -327,33 +355,60 @@ describe('AccountDeletionService', () => {
 
     it('MOD-32: a suspension that has already ended restores with a session', async () => {
       const token = await arrange(
-        deletedUser({ statusBeforeDeletion: MemberStatus.SUSPENDED, suspendedUntil: new Date(clock.now().getTime() - DAY_MS) }),
+        deletedUser({
+          statusBeforeDeletion: MemberStatus.SUSPENDED,
+          suspendedUntil: new Date(clock.now().getTime() - DAY_MS),
+        }),
         MemberStatus.SUSPENDED,
       );
       await expect(service.restoreAccount(token, device, meta)).resolves.toMatchObject({ accessToken: 'at' });
     });
 
     it('ACC-62: RESTORE_UNAVAILABLE for an unknown token', async () => {
-      await expect(service.restoreAccount('nope', device, meta)).rejects.toMatchObject({ code: UserErrorCode.RESTORE_UNAVAILABLE });
+      await expect(service.restoreAccount('nope', device, meta)).rejects.toMatchObject({
+        code: UserErrorCode.RESTORE_UNAVAILABLE,
+      });
       expect(prisma.user.findUnique).not.toHaveBeenCalled();
     });
 
     it('ACC-62: RESTORE_UNAVAILABLE when the token is reused (single use)', async () => {
       const token = await arrange(deletedUser());
       await service.restoreAccount(token, device, meta);
-      await expect(service.restoreAccount(token, device, meta)).rejects.toMatchObject({ code: UserErrorCode.RESTORE_UNAVAILABLE });
+      await expect(service.restoreAccount(token, device, meta)).rejects.toMatchObject({
+        code: UserErrorCode.RESTORE_UNAVAILABLE,
+      });
     });
 
     it.each([
       ['the user is gone', () => null],
       ['the account is not deleted', () => buildUser({ id: 'u1', status: MemberStatus.ACTIVE })],
-      ['the account was purged', () => buildUser({ id: 'u1', status: MemberStatus.DELETED, purgeAfter: new Date(Date.now() + DAY_MS), purgedAt: new Date() })],
-      ['purgeAfter is missing', () => buildUser({ id: 'u1', status: MemberStatus.DELETED, purgeAfter: null })],
-      ['the 30 days are over', () => buildUser({ id: 'u1', status: MemberStatus.DELETED, purgeAfter: new Date(Date.now() - 1) })],
-      ['the grace ends right now', () => buildUser({ id: 'u1', status: MemberStatus.DELETED, purgeAfter: new Date(Date.now()) })],
+      [
+        'the account was purged',
+        () =>
+          buildUser({
+            id: 'u1',
+            status: MemberStatus.DELETED,
+            purgeAfter: new Date(Date.now() + DAY_MS),
+            purgedAt: new Date(),
+          }),
+      ],
+      [
+        'purgeAfter is missing',
+        () => buildUser({ id: 'u1', status: MemberStatus.DELETED, purgeAfter: null }),
+      ],
+      [
+        'the 30 days are over',
+        () => buildUser({ id: 'u1', status: MemberStatus.DELETED, purgeAfter: new Date(Date.now() - 1) }),
+      ],
+      [
+        'the grace ends right now',
+        () => buildUser({ id: 'u1', status: MemberStatus.DELETED, purgeAfter: new Date(Date.now()) }),
+      ],
     ])('ACC-62: RESTORE_UNAVAILABLE when %s', async (_label, user) => {
       const token = await arrange(user());
-      await expect(service.restoreAccount(token, device, meta)).rejects.toMatchObject({ code: UserErrorCode.RESTORE_UNAVAILABLE });
+      await expect(service.restoreAccount(token, device, meta)).rejects.toMatchObject({
+        code: UserErrorCode.RESTORE_UNAVAILABLE,
+      });
       expect(prisma.user.updateMany).not.toHaveBeenCalled();
       expect(sessions.create).not.toHaveBeenCalled();
     });
@@ -361,7 +416,9 @@ describe('AccountDeletionService', () => {
     it('ACC-62: RESTORE_UNAVAILABLE when the purge won the race (conditional update hits no row)', async () => {
       const token = await arrange(deletedUser());
       prisma.user.updateMany.mockResolvedValue({ count: 0 });
-      await expect(service.restoreAccount(token, device, meta)).rejects.toMatchObject({ code: UserErrorCode.RESTORE_UNAVAILABLE });
+      await expect(service.restoreAccount(token, device, meta)).rejects.toMatchObject({
+        code: UserErrorCode.RESTORE_UNAVAILABLE,
+      });
       expect(events.named(USER_EVENTS.restored)).toHaveLength(0);
       expect(sessions.create).not.toHaveBeenCalled();
     });
@@ -372,7 +429,11 @@ describe('AccountDeletionService', () => {
       prisma.user.findMany.mockResolvedValue([]);
       await service.requeueOverduePurges();
       expect(prisma.user.findMany).toHaveBeenCalledWith({
-        where: { status: MemberStatus.DELETED, purgedAt: null, purgeAfter: { lt: new Date(clock.now().getTime() - 60 * 60_000) } },
+        where: {
+          status: MemberStatus.DELETED,
+          purgedAt: null,
+          purgeAfter: { lt: new Date(clock.now().getTime() - 60 * 60_000) },
+        },
         select: { id: true, purgeAfter: true },
         orderBy: { purgeAfter: 'asc' },
         take: 500,
@@ -390,11 +451,18 @@ describe('AccountDeletionService', () => {
       const failed = jobHandle({ failed: true });
       const waiting = jobHandle();
       queue.getJob.mockImplementation((async (id: string) =>
-        id === purgeJobId('failed', at) ? failed : id === purgeJobId('waiting', at) ? waiting : undefined) as never);
+        id === purgeJobId('failed', at)
+          ? failed
+          : id === purgeJobId('waiting', at)
+            ? waiting
+            : undefined) as never);
 
       expect(await service.requeueOverduePurges()).toBe(2);
       expect(queue.named(JOB_NAMES.users.purgeAccount)).toEqual([
-        expect.objectContaining({ data: { userId: 'missing' }, opts: expect.objectContaining({ jobId: purgeJobId('missing', at), delay: 0 }) }),
+        expect.objectContaining({
+          data: { userId: 'missing' },
+          opts: expect.objectContaining({ jobId: purgeJobId('missing', at), delay: 0 }),
+        }),
       ]);
       expect(failed.retry).toHaveBeenCalledWith('failed');
       expect(waiting.retry).not.toHaveBeenCalled();

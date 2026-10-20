@@ -6,7 +6,12 @@ import { PrismaService } from '@core/prisma/prisma.service';
 import { CHAT_EVENTS, type SentAnywayEvent, type SpamSuspectedEvent } from '@modules/chats/chats.events';
 import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.events';
 import { SAFETY_RULES, UserFlagResolution } from '../safety.constants';
-import { SAFETY_EVENTS, type CapReachedEvent, type FlaggedEvent, type SwipeCheckpointEvent } from '../safety.events';
+import {
+  SAFETY_EVENTS,
+  type CapReachedEvent,
+  type FlaggedEvent,
+  type SwipeCheckpointEvent,
+} from '../safety.events';
 import { DAY_MS, ModerationPriority, UserFlagType } from '@repo/core';
 
 /**
@@ -68,7 +73,8 @@ export class SafetyFlagsService {
       ) recent`;
     const total = Number(stats?.total ?? 0);
     const likes = Number(stats?.likes ?? 0);
-    if (total < SAFETY_RULES.likeRatioMinSwipes || likes / total <= SAFETY_RULES.likeRatioThreshold) return false;
+    if (total < SAFETY_RULES.likeRatioMinSwipes || likes / total <= SAFETY_RULES.likeRatioThreshold)
+      return false;
 
     const recent = await this.prisma.userFlag.findFirst({
       where: {
@@ -85,7 +91,11 @@ export class SafetyFlagsService {
       select: { id: true },
     });
     if (recent) return false;
-    await this.raise(userId, UserFlagType.LIKE_EVERYONE, ModerationPriority.NORMAL, { total, likes, ratio: likes / total });
+    await this.raise(userId, UserFlagType.LIKE_EVERYONE, ModerationPriority.NORMAL, {
+      total,
+      likes,
+      ratio: likes / total,
+    });
     return true;
   }
 
@@ -109,13 +119,18 @@ export class SafetyFlagsService {
 
   @OnEvent(SAFETY_EVENTS.capReached)
   async onCapReached({ userId, cap }: CapReachedEvent): Promise<void> {
-    await this.safely(() => this.raise(userId, UserFlagType.RATE_LIMITED, ModerationPriority.NORMAL, { cap }));
+    await this.safely(() =>
+      this.raise(userId, UserFlagType.RATE_LIMITED, ModerationPriority.NORMAL, { cap }),
+    );
   }
 
   @OnEvent(CHAT_EVENTS.spamSuspected)
   async onSpamSuspected({ userId, conversationId }: SpamSuspectedEvent): Promise<void> {
     await this.safely(() =>
-      this.raise(userId, UserFlagType.RATE_LIMITED, ModerationPriority.NORMAL, { cap: 'messages.spam', conversationId }),
+      this.raise(userId, UserFlagType.RATE_LIMITED, ModerationPriority.NORMAL, {
+        cap: 'messages.spam',
+        conversationId,
+      }),
     );
   }
 
@@ -129,7 +144,10 @@ export class SafetyFlagsService {
         where: { userId, createdAt: { gt: new Date(Date.now() - windowDays * DAY_MS) } },
       });
       if (count >= SAFETY_RULES.sentAnywayFlagCount) {
-        await this.raise(userId, UserFlagType.OFFENSIVE_MESSAGES, ModerationPriority.NORMAL, { count, windowDays });
+        await this.raise(userId, UserFlagType.OFFENSIVE_MESSAGES, ModerationPriority.NORMAL, {
+          count,
+          windowDays,
+        });
       }
     });
   }
@@ -137,7 +155,9 @@ export class SafetyFlagsService {
   /** CHA-65: "Send anyway" rows are kept 90 days. */
   async purgeOldSentAnyway(): Promise<void> {
     const before = new Date(Date.now() - SAFETY_RULES.sentAnywayRetentionDays * DAY_MS);
-    await this.safely(() => this.prisma.offensiveSendConfirmation.deleteMany({ where: { createdAt: { lt: before } } }));
+    await this.safely(() =>
+      this.prisma.offensiveSendConfirmation.deleteMany({ where: { createdAt: { lt: before } } }),
+    );
   }
 
   /** CHA-65: the account purge takes the member's "Send anyway" rows. */

@@ -5,11 +5,27 @@
  * to them, so never rename one. Vietnamese cities keep their Vietnamese spelling
  * and carry the English / unaccented forms as aliases.
  */
-export type CityRow = readonly [id: string, name: string, countryCode: string, lat: number, lng: number, populationK: number, aliases?: readonly string[]];
+export type CityRow = readonly [
+  id: string,
+  name: string,
+  countryCode: string,
+  lat: number,
+  lng: number,
+  populationK: number,
+  aliases?: readonly string[],
+];
 
 export const CITIES: readonly CityRow[] = [
   // Vietnam
-  ['vn-ho-chi-minh', 'TP. Hồ Chí Minh', 'VN', 10.7769, 106.7009, 9000, ['Ho Chi Minh City', 'Saigon', 'Sài Gòn', 'HCMC']],
+  [
+    'vn-ho-chi-minh',
+    'TP. Hồ Chí Minh',
+    'VN',
+    10.7769,
+    106.7009,
+    9000,
+    ['Ho Chi Minh City', 'Saigon', 'Sài Gòn', 'HCMC'],
+  ],
   ['vn-ha-noi', 'Hà Nội', 'VN', 21.0285, 105.8542, 8000, ['Hanoi']],
   ['vn-hai-phong', 'Hải Phòng', 'VN', 20.8449, 106.6881, 2000, ['Haiphong']],
   ['vn-da-nang', 'Đà Nẵng', 'VN', 16.0544, 108.2022, 1200, ['Danang']],
@@ -212,7 +228,15 @@ export const CITIES: readonly CityRow[] = [
   ['us-phoenix', 'Phoenix', 'US', 33.4484, -112.074, 4900],
   ['us-orlando', 'Orlando', 'US', 28.5383, -81.3792, 2700],
   ['us-honolulu', 'Honolulu', 'US', 21.3069, -157.8583, 1000, ['Hawaii']],
-  ['us-garden-grove', 'Garden Grove', 'US', 33.7743, -117.9378, 170, ['Little Saigon', 'Westminster', 'Orange County']],
+  [
+    'us-garden-grove',
+    'Garden Grove',
+    'US',
+    33.7743,
+    -117.9378,
+    170,
+    ['Little Saigon', 'Westminster', 'Orange County'],
+  ],
   ['ca-toronto', 'Toronto', 'CA', 43.6532, -79.3832, 6300],
   ['ca-vancouver', 'Vancouver', 'CA', 49.2827, -123.1207, 2600],
   ['ca-montreal', 'Montréal', 'CA', 45.5017, -73.5673, 4300, ['Montreal']],

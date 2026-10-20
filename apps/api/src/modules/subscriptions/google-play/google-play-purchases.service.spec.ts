@@ -1,7 +1,21 @@
-import { EntitlementStatus, StoreEnvironment, StoreTransactionStatus, SubscriptionErrorCode, SubscriptionStore } from '@repo/core';
+import {
+  EntitlementStatus,
+  StoreEnvironment,
+  StoreTransactionStatus,
+  SubscriptionErrorCode,
+  SubscriptionStore,
+} from '@repo/core';
 import { Prisma, type StoreTransaction } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
-import { createPrismaMock, createTestingModule, TEST_NOW, useFixedClock, useRealClock, uuid, type PrismaMock } from '@test/index';
+import {
+  createPrismaMock,
+  createTestingModule,
+  TEST_NOW,
+  useFixedClock,
+  useRealClock,
+  uuid,
+  type PrismaMock,
+} from '@test/index';
 import { ConsumablesService } from '../consumables/consumables.service';
 import { SubscriptionEntitlementService } from '../entitlements';
 import { SubscriptionError } from '../subscriptions.errors';
@@ -77,7 +91,11 @@ describe('GooglePlayPurchasesService', () => {
   beforeEach(async () => {
     useFixedClock();
     prisma = createPrismaMock();
-    play = { fetchState: jest.fn().mockResolvedValue(playState()), acknowledge: jest.fn(), packageName: PACKAGE };
+    play = {
+      fetchState: jest.fn().mockResolvedValue(playState()),
+      acknowledge: jest.fn(),
+      packageName: PACKAGE,
+    };
     subscriptions = { apply: jest.fn(), mySubscription: jest.fn().mockResolvedValue(MY_SUB) };
     entitlements = { invalidate: jest.fn() };
     consumables = { onPlayVoided: jest.fn() };
@@ -113,17 +131,23 @@ describe('GooglePlayPurchasesService', () => {
       play.fetchState.mockResolvedValue(playState({ acknowledged: false }));
       await service.verifyPlayPurchase(USER, 'hf_gold_1m', 'tok');
       expect(play.acknowledge).toHaveBeenCalledWith('hf_gold_1m', 'tok');
-      expect(subscriptions.apply.mock.invocationCallOrder[0]!).toBeLessThan(play.acknowledge.mock.invocationCallOrder[0]!);
+      expect(subscriptions.apply.mock.invocationCallOrder[0]!).toBeLessThan(
+        play.acknowledge.mock.invocationCallOrder[0]!,
+      );
     });
 
     it('SUB-7: acknowledges a purchase in GRACE too', async () => {
-      play.fetchState.mockResolvedValue(playState({ acknowledged: false, status: StoreTransactionStatus.GRACE }));
+      play.fetchState.mockResolvedValue(
+        playState({ acknowledged: false, status: StoreTransactionStatus.GRACE }),
+      );
       await service.verifyPlayPurchase(USER, 'hf_gold_1m', 'tok');
       expect(play.acknowledge).toHaveBeenCalled();
     });
 
     it('SUB-7: does not acknowledge a purchase that grants nothing', async () => {
-      play.fetchState.mockResolvedValue(playState({ acknowledged: false, status: StoreTransactionStatus.EXPIRED }));
+      play.fetchState.mockResolvedValue(
+        playState({ acknowledged: false, status: StoreTransactionStatus.EXPIRED }),
+      );
       await service.verifyPlayPurchase(USER, 'hf_gold_1m', 'tok');
       expect(subscriptions.apply).toHaveBeenCalled();
       expect(play.acknowledge).not.toHaveBeenCalled();
@@ -177,7 +201,10 @@ describe('GooglePlayPurchasesService', () => {
       beforeEach(() => play.fetchState.mockResolvedValue(playState({ linkedPurchaseToken: 'old' })));
 
       it('SUB-7: ends the replaced purchase and its entitlement so one stays active', async () => {
-        const old = storedTransaction({ originalTransactionId: 'old', status: StoreTransactionStatus.ACTIVE });
+        const old = storedTransaction({
+          originalTransactionId: 'old',
+          status: StoreTransactionStatus.ACTIVE,
+        });
         prisma.storeTransaction.findUnique.mockResolvedValue(old);
         await service.verifyPlayPurchase(USER, 'hf_gold_1m', 'tok');
         expect(prisma.storeTransaction.findUnique).toHaveBeenCalledWith({
@@ -188,20 +215,28 @@ describe('GooglePlayPurchasesService', () => {
           data: { status: StoreTransactionStatus.EXPIRED, autoRenew: false },
         });
         expect(prisma.entitlement.updateMany).toHaveBeenCalledWith({
-          where: { transactionId: old.id, status: { in: [EntitlementStatus.ACTIVE, EntitlementStatus.GRACE] } },
+          where: {
+            transactionId: old.id,
+            status: { in: [EntitlementStatus.ACTIVE, EntitlementStatus.GRACE] },
+          },
           data: { status: EntitlementStatus.EXPIRED, expiresAt: TEST_NOW },
         });
         expect(entitlements.invalidate).toHaveBeenCalledWith(USER);
       });
 
-      it.each([StoreTransactionStatus.GRACE, StoreTransactionStatus.ON_HOLD])('ends a replaced purchase in %s', async (status) => {
-        prisma.storeTransaction.findUnique.mockResolvedValue(storedTransaction({ status }));
-        await service.verifyPlayPurchase(USER, 'hf_gold_1m', 'tok');
-        expect(prisma.storeTransaction.update).toHaveBeenCalled();
-      });
+      it.each([StoreTransactionStatus.GRACE, StoreTransactionStatus.ON_HOLD])(
+        'ends a replaced purchase in %s',
+        async (status) => {
+          prisma.storeTransaction.findUnique.mockResolvedValue(storedTransaction({ status }));
+          await service.verifyPlayPurchase(USER, 'hf_gold_1m', 'tok');
+          expect(prisma.storeTransaction.update).toHaveBeenCalled();
+        },
+      );
 
       it('leaves a replaced purchase that already ended', async () => {
-        prisma.storeTransaction.findUnique.mockResolvedValue(storedTransaction({ status: StoreTransactionStatus.EXPIRED }));
+        prisma.storeTransaction.findUnique.mockResolvedValue(
+          storedTransaction({ status: StoreTransactionStatus.EXPIRED }),
+        );
         await service.verifyPlayPurchase(USER, 'hf_gold_1m', 'tok');
         expect(prisma.storeTransaction.update).not.toHaveBeenCalled();
         expect(entitlements.invalidate).not.toHaveBeenCalled();
@@ -224,7 +259,10 @@ describe('GooglePlayPurchasesService', () => {
     });
 
     it('SUB-10: looks at 20 tokens at most', async () => {
-      await service.restorePurchases(USER, Array.from({ length: 25 }, (_, i) => `t${i}`));
+      await service.restorePurchases(
+        USER,
+        Array.from({ length: 25 }, (_, i) => `t${i}`),
+      );
       expect(play.fetchState).toHaveBeenCalledTimes(20);
     });
 
@@ -289,29 +327,43 @@ describe('GooglePlayPurchasesService', () => {
     });
 
     const expectProcessed = () =>
-      expect(prisma.storeNotification.update).toHaveBeenCalledWith({ where: { id: recordId }, data: { processedAt: TEST_NOW } });
+      expect(prisma.storeNotification.update).toHaveBeenCalledWith({
+        where: { id: recordId },
+        data: { processedAt: TEST_NOW },
+      });
 
     it.each([
       ['no body', undefined],
       ['no message id', { message: { data: 'e30=' } }],
       ['no data', { message: { messageId: 'm' } }],
-      ['data that is not JSON', { message: { messageId: 'm', data: Buffer.from('nope').toString('base64') } }],
+      [
+        'data that is not JSON',
+        { message: { messageId: 'm', data: Buffer.from('nope').toString('base64') } },
+      ],
     ])('SUB-12: a malformed push (%s) is INVALID_PURCHASE', async (_label, body) => {
-      await expect(service.handlePush(body as never)).rejects.toMatchObject({ code: SubscriptionErrorCode.INVALID_PURCHASE });
+      await expect(service.handlePush(body as never)).rejects.toMatchObject({
+        code: SubscriptionErrorCode.INVALID_PURCHASE,
+      });
       expect(prisma.storeNotification.create).not.toHaveBeenCalled();
     });
 
     it('SUB-13: a subscription notification re-reads the state from Play and writes it', async () => {
       prisma.storeTransaction.findUnique.mockResolvedValue(storedTransaction());
       await service.handlePush(
-        push({ packageName: PACKAGE, subscriptionNotification: { notificationType: 2, purchaseToken: 'tok' } }),
+        push({
+          packageName: PACKAGE,
+          subscriptionNotification: { notificationType: 2, purchaseToken: 'tok' },
+        }),
       );
       expect(prisma.storeNotification.create).toHaveBeenCalledWith({
         data: {
           store: STORE,
           notificationId: 'm-1',
           type: 'SUBSCRIPTION_RENEWED',
-          payload: { packageName: PACKAGE, subscriptionNotification: { notificationType: 2, purchaseToken: 'tok' } },
+          payload: {
+            packageName: PACKAGE,
+            subscriptionNotification: { notificationType: 2, purchaseToken: 'tok' },
+          },
         },
       });
       expect(play.fetchState).toHaveBeenCalledWith('tok');
@@ -320,7 +372,9 @@ describe('GooglePlayPurchasesService', () => {
     });
 
     it('SUB-12: stores an unnamed notification type as TYPE_<n>', async () => {
-      await service.handlePush(push({ packageName: PACKAGE, subscriptionNotification: { notificationType: 99 } }));
+      await service.handlePush(
+        push({ packageName: PACKAGE, subscriptionNotification: { notificationType: 99 } }),
+      );
       expect(prisma.storeNotification.create.mock.calls[0]![0].data.type).toBe('TYPE_99');
     });
 
@@ -335,8 +389,16 @@ describe('GooglePlayPurchasesService', () => {
     });
 
     it('SUB-12: is idempotent on the Pub/Sub message id', async () => {
-      prisma.storeNotification.findUnique.mockResolvedValue({ id: recordId, processedAt: new Date() } as never);
-      await service.handlePush(push({ packageName: PACKAGE, subscriptionNotification: { notificationType: 2, purchaseToken: 'tok' } }));
+      prisma.storeNotification.findUnique.mockResolvedValue({
+        id: recordId,
+        processedAt: new Date(),
+      } as never);
+      await service.handlePush(
+        push({
+          packageName: PACKAGE,
+          subscriptionNotification: { notificationType: 2, purchaseToken: 'tok' },
+        }),
+      );
       expect(prisma.storeNotification.findUnique).toHaveBeenCalledWith({
         where: { store_notificationId: { store: STORE, notificationId: 'm-1' } },
       });
@@ -347,7 +409,12 @@ describe('GooglePlayPurchasesService', () => {
     it('SUB-12: retries a stored but unprocessed notification without a second insert', async () => {
       prisma.storeNotification.findUnique.mockResolvedValue({ id: recordId, processedAt: null } as never);
       prisma.storeTransaction.findUnique.mockResolvedValue(storedTransaction());
-      await service.handlePush(push({ packageName: PACKAGE, subscriptionNotification: { notificationType: 2, purchaseToken: 'tok' } }));
+      await service.handlePush(
+        push({
+          packageName: PACKAGE,
+          subscriptionNotification: { notificationType: 2, purchaseToken: 'tok' },
+        }),
+      );
       expect(prisma.storeNotification.create).not.toHaveBeenCalled();
       expect(subscriptions.apply).toHaveBeenCalled();
       expectProcessed();
@@ -355,7 +422,12 @@ describe('GooglePlayPurchasesService', () => {
 
     it('SUB-12: a concurrent delivery that won the insert (P2002) makes this one a no-op', async () => {
       prisma.storeNotification.create.mockRejectedValue(p2002());
-      await service.handlePush(push({ packageName: PACKAGE, subscriptionNotification: { notificationType: 2, purchaseToken: 'tok' } }));
+      await service.handlePush(
+        push({
+          packageName: PACKAGE,
+          subscriptionNotification: { notificationType: 2, purchaseToken: 'tok' },
+        }),
+      );
       expect(play.fetchState).not.toHaveBeenCalled();
       expect(prisma.storeNotification.update).not.toHaveBeenCalled();
     });
@@ -366,18 +438,32 @@ describe('GooglePlayPurchasesService', () => {
     });
 
     it('SUB-12: a notification for another package is recorded and ignored', async () => {
-      await service.handlePush(push({ packageName: 'com.other', subscriptionNotification: { notificationType: 2, purchaseToken: 'tok' } }));
+      await service.handlePush(
+        push({
+          packageName: 'com.other',
+          subscriptionNotification: { notificationType: 2, purchaseToken: 'tok' },
+        }),
+      );
       expect(play.fetchState).not.toHaveBeenCalled();
       expectProcessed();
     });
 
     it('SUB-17: a REVOKED notification removes access at once', async () => {
       prisma.storeTransaction.findUnique.mockResolvedValue(storedTransaction());
-      await service.handlePush(push({ packageName: PACKAGE, subscriptionNotification: { notificationType: 12, purchaseToken: 'tok' } }));
+      await service.handlePush(
+        push({
+          packageName: PACKAGE,
+          subscriptionNotification: { notificationType: 12, purchaseToken: 'tok' },
+        }),
+      );
       expect(subscriptions.apply).toHaveBeenCalledWith(
         USER,
         STORE,
-        expect.objectContaining({ status: StoreTransactionStatus.REVOKED, revokedAt: TEST_NOW, autoRenew: false }),
+        expect.objectContaining({
+          status: StoreTransactionStatus.REVOKED,
+          revokedAt: TEST_NOW,
+          autoRenew: false,
+        }),
       );
     });
 
@@ -385,7 +471,12 @@ describe('GooglePlayPurchasesService', () => {
       prisma.storeTransaction.findUnique.mockResolvedValue(null);
       play.fetchState.mockResolvedValue(playState({ accountToken: USER.toUpperCase() }));
       prisma.user.findUnique.mockResolvedValue({ id: USER } as never);
-      await service.handlePush(push({ packageName: PACKAGE, subscriptionNotification: { notificationType: 4, purchaseToken: 'tok' } }));
+      await service.handlePush(
+        push({
+          packageName: PACKAGE,
+          subscriptionNotification: { notificationType: 4, purchaseToken: 'tok' },
+        }),
+      );
       expect(prisma.user.findUnique).toHaveBeenCalledWith({ where: { id: USER }, select: { id: true } });
       expect(subscriptions.apply).toHaveBeenCalledWith(USER, STORE, expect.anything());
     });
@@ -398,21 +489,33 @@ describe('GooglePlayPurchasesService', () => {
       prisma.storeTransaction.findUnique.mockResolvedValue(null);
       play.fetchState.mockResolvedValue(playState({ accountToken }));
       prisma.user.findUnique.mockResolvedValue(user);
-      await service.handlePush(push({ packageName: PACKAGE, subscriptionNotification: { notificationType: 4, purchaseToken: 'tok' } }));
+      await service.handlePush(
+        push({
+          packageName: PACKAGE,
+          subscriptionNotification: { notificationType: 4, purchaseToken: 'tok' },
+        }),
+      );
       expect(subscriptions.apply).not.toHaveBeenCalled();
       expectProcessed();
     });
 
     it('SUB-12: a pending purchase notification writes nothing', async () => {
       play.fetchState.mockResolvedValue(playState({ pending: true }));
-      await service.handlePush(push({ packageName: PACKAGE, subscriptionNotification: { notificationType: 4, purchaseToken: 'tok' } }));
+      await service.handlePush(
+        push({
+          packageName: PACKAGE,
+          subscriptionNotification: { notificationType: 4, purchaseToken: 'tok' },
+        }),
+      );
       expect(subscriptions.apply).not.toHaveBeenCalled();
     });
 
     it('SUB-17: a voided subscription is revoked from the stored row', async () => {
       const row = storedTransaction();
       prisma.storeTransaction.findUnique.mockResolvedValue(row);
-      await service.handlePush(push({ packageName: PACKAGE, voidedPurchaseNotification: { purchaseToken: 'tok', productType: 1 } }));
+      await service.handlePush(
+        push({ packageName: PACKAGE, voidedPurchaseNotification: { purchaseToken: 'tok', productType: 1 } }),
+      );
       expect(prisma.storeNotification.create.mock.calls[0]![0].data.type).toBe('VOIDED_PURCHASE');
       expect(play.fetchState).not.toHaveBeenCalled();
       expect(subscriptions.apply).toHaveBeenCalledWith(USER, STORE, {
@@ -437,19 +540,25 @@ describe('GooglePlayPurchasesService', () => {
     it('SUB-17: keeps the revocation time of an already revoked row', async () => {
       const revokedAt = new Date('2026-03-10T00:00:00.000Z');
       prisma.storeTransaction.findUnique.mockResolvedValue(storedTransaction({ revokedAt }));
-      await service.handlePush(push({ packageName: PACKAGE, voidedPurchaseNotification: { purchaseToken: 'tok', productType: 1 } }));
+      await service.handlePush(
+        push({ packageName: PACKAGE, voidedPurchaseNotification: { purchaseToken: 'tok', productType: 1 } }),
+      );
       expect(subscriptions.apply.mock.calls[0][2].revokedAt).toEqual(revokedAt);
     });
 
     it('SUB-17: a voided subscription we never stored is ignored', async () => {
       prisma.storeTransaction.findUnique.mockResolvedValue(null);
-      await service.handlePush(push({ packageName: PACKAGE, voidedPurchaseNotification: { purchaseToken: 'tok', productType: 1 } }));
+      await service.handlePush(
+        push({ packageName: PACKAGE, voidedPurchaseNotification: { purchaseToken: 'tok', productType: 1 } }),
+      );
       expect(subscriptions.apply).not.toHaveBeenCalled();
       expectProcessed();
     });
 
     it('SUB-46: a voided one-time product goes to the consumables refund', async () => {
-      await service.handlePush(push({ packageName: PACKAGE, voidedPurchaseNotification: { purchaseToken: 'tok', productType: 2 } }));
+      await service.handlePush(
+        push({ packageName: PACKAGE, voidedPurchaseNotification: { purchaseToken: 'tok', productType: 2 } }),
+      );
       expect(consumables.onPlayVoided).toHaveBeenCalledWith('tok');
       expect(subscriptions.apply).not.toHaveBeenCalled();
       expectProcessed();
@@ -458,7 +567,12 @@ describe('GooglePlayPurchasesService', () => {
     it('SUB-12: a purchase that can never be accepted is dropped and marked processed', async () => {
       play.fetchState.mockRejectedValue(playError(SubscriptionErrorCode.INVALID_PURCHASE));
       await expect(
-        service.handlePush(push({ packageName: PACKAGE, subscriptionNotification: { notificationType: 2, purchaseToken: 'tok' } })),
+        service.handlePush(
+          push({
+            packageName: PACKAGE,
+            subscriptionNotification: { notificationType: 2, purchaseToken: 'tok' },
+          }),
+        ),
       ).resolves.toBeUndefined();
       expectProcessed();
     });
@@ -466,7 +580,12 @@ describe('GooglePlayPurchasesService', () => {
     it('SUB-12: STORE_UNAVAILABLE is rethrown unprocessed so Pub/Sub retries', async () => {
       play.fetchState.mockRejectedValue(playError(SubscriptionErrorCode.STORE_UNAVAILABLE));
       await expect(
-        service.handlePush(push({ packageName: PACKAGE, subscriptionNotification: { notificationType: 2, purchaseToken: 'tok' } })),
+        service.handlePush(
+          push({
+            packageName: PACKAGE,
+            subscriptionNotification: { notificationType: 2, purchaseToken: 'tok' },
+          }),
+        ),
       ).rejects.toMatchObject({ code: SubscriptionErrorCode.STORE_UNAVAILABLE });
       expect(prisma.storeNotification.update).not.toHaveBeenCalled();
     });
@@ -474,7 +593,12 @@ describe('GooglePlayPurchasesService', () => {
     it('SUB-12: an unexpected error is rethrown unprocessed', async () => {
       consumables.onPlayVoided.mockRejectedValue(new Error('db down'));
       await expect(
-        service.handlePush(push({ packageName: PACKAGE, voidedPurchaseNotification: { purchaseToken: 'tok', productType: 2 } })),
+        service.handlePush(
+          push({
+            packageName: PACKAGE,
+            voidedPurchaseNotification: { purchaseToken: 'tok', productType: 2 },
+          }),
+        ),
       ).rejects.toThrow('db down');
       expect(prisma.storeNotification.update).not.toHaveBeenCalled();
     });

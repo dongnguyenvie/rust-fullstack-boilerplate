@@ -22,7 +22,10 @@ describe('AdminCampaignsResolver (ADM-34)', () => {
   let resolver: AdminCampaignsResolver;
 
   beforeEach(async () => {
-    const module = await createTestingModule([AdminCampaignsResolver], [{ token: CampaignsService, useValue: campaigns }]);
+    const module = await createTestingModule(
+      [AdminCampaignsResolver],
+      [{ token: CampaignsService, useValue: campaigns }],
+    );
     resolver = module.get(AdminCampaignsResolver);
   });
 
@@ -36,13 +39,18 @@ describe('AdminCampaignsResolver (ADM-34)', () => {
 
   it('MKT-8: wraps the audience size', async () => {
     campaigns.audienceSize.mockResolvedValue(42);
-    await expect(resolver.adminCampaignAudience({ segment: CampaignSegment.ALL_OPTED_IN } as never)).resolves.toEqual({ count: 42 });
+    await expect(
+      resolver.adminCampaignAudience({ segment: CampaignSegment.ALL_OPTED_IN } as never),
+    ).resolves.toEqual({ count: 42 });
     expect(campaigns.audienceSize).toHaveBeenCalledWith(CampaignSegment.ALL_OPTED_IN);
   });
 
   it('MKT-13: previews in the requested locale', async () => {
     campaigns.preview.mockResolvedValue({ subject: 's', html: 'h' });
-    await expect(resolver.adminCampaignPreview({ id: 'c1', locale: Locale.VI } as never)).resolves.toEqual({ subject: 's', html: 'h' });
+    await expect(resolver.adminCampaignPreview({ id: 'c1', locale: Locale.VI } as never)).resolves.toEqual({
+      subject: 's',
+      html: 'h',
+    });
     expect(campaigns.preview).toHaveBeenCalledWith('c1', Locale.VI);
   });
 
@@ -61,9 +69,15 @@ describe('AdminCampaignsResolver (ADM-34)', () => {
     campaigns.testSend.mockResolvedValue(true);
     campaigns.schedule.mockResolvedValue(campaign);
     campaigns.cancel.mockResolvedValue(campaign);
-    await expect(resolver.adminTestSendCampaign(admin, { id: 'c1', locale: Locale.EN } as never, meta)).resolves.toEqual({ ok: true });
-    await expect(resolver.adminScheduleCampaign(admin, { id: 'c1', scheduledAt: at } as never, meta)).resolves.toEqual({ campaign });
-    await expect(resolver.adminCancelCampaign(admin, { id: 'c1' } as never, meta)).resolves.toEqual({ campaign });
+    await expect(
+      resolver.adminTestSendCampaign(admin, { id: 'c1', locale: Locale.EN } as never, meta),
+    ).resolves.toEqual({ ok: true });
+    await expect(
+      resolver.adminScheduleCampaign(admin, { id: 'c1', scheduledAt: at } as never, meta),
+    ).resolves.toEqual({ campaign });
+    await expect(resolver.adminCancelCampaign(admin, { id: 'c1' } as never, meta)).resolves.toEqual({
+      campaign,
+    });
     expect(campaigns.testSend).toHaveBeenCalledWith('admin-1', 'c1', Locale.EN, meta);
     expect(campaigns.schedule).toHaveBeenCalledWith('admin-1', 'c1', at, meta);
     expect(campaigns.cancel).toHaveBeenCalledWith('admin-1', 'c1', meta);

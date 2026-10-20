@@ -18,10 +18,16 @@ export async function pickPhotos(source: PhotoSource, limit: number): Promise<Pi
     if (!permission.granted) return { permission: 'denied' };
     result = await ImagePicker.launchCameraAsync(options);
   } else {
-    result = await ImagePicker.launchImageLibraryAsync({ ...options, allowsMultipleSelection: limit > 1, selectionLimit: limit });
+    result = await ImagePicker.launchImageLibraryAsync({
+      ...options,
+      allowsMultipleSelection: limit > 1,
+      selectionLimit: limit,
+    });
   }
   if (result.canceled) return { images: [] };
-  return { images: result.assets.slice(0, limit).map((a) => ({ uri: a.uri, width: a.width, height: a.height })) };
+  return {
+    images: result.assets.slice(0, limit).map((a) => ({ uri: a.uri, width: a.width, height: a.height })),
+  };
 }
 
 /**

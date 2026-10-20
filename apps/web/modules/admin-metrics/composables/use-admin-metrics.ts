@@ -1,4 +1,10 @@
-import { addCalendarDays, calendarDaysBetween, PermissionKey, PRODUCT_TIME_ZONE, todayInTimeZone } from '@repo/core';
+import {
+  addCalendarDays,
+  calendarDaysBetween,
+  PermissionKey,
+  PRODUCT_TIME_ZONE,
+  todayInTimeZone,
+} from '@repo/core';
 import { AdminMetric, AdminMetricsDocument, type AdminMetricsQuery, type DevicePlatform } from '~/graphql';
 import { adminRequest } from '~/modules/admin/admin-client';
 import { useAdminPermissions } from '~/modules/admin/composables/use-admin-permissions';
@@ -44,7 +50,9 @@ export function useAdminMetrics() {
   const failure = ref<ApiFailure | null>(null);
 
   // ADM-44: without `revenue:read` revenue is neither asked for nor shown.
-  const metrics = computed(() => METRICS.filter((metric) => metric !== AdminMetric.REVENUE || can(PermissionKey.REVENUE_READ)));
+  const metrics = computed(() =>
+    METRICS.filter((metric) => metric !== AdminMetric.REVENUE || can(PermissionKey.REVENUE_READ)),
+  );
 
   const rangeValid = computed(() => {
     if (!from.value || !to.value) return false;
@@ -71,5 +79,18 @@ export function useAdminMetrics() {
     data.value = result.failure ? null : result.data.adminMetrics;
   }
 
-  return { preset, from, to, platform, data, loading, busy, failure, rangeValid, maxDate: yesterday, applyPreset, refresh };
+  return {
+    preset,
+    from,
+    to,
+    platform,
+    data,
+    loading,
+    busy,
+    failure,
+    rangeValid,
+    maxDate: yesterday,
+    applyPreset,
+    refresh,
+  };
 }

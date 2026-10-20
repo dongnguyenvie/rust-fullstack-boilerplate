@@ -24,7 +24,13 @@ export function LegalDocumentView({ document }: { document: LegalDocument }) {
   }
   if (legal.error) {
     return (
-      <LoadError className="flex-1 bg-background" title={t('legal.error')} error={legal.error} ns="legal" onRetry={legal.reload} />
+      <LoadError
+        className="flex-1 bg-background"
+        title={t('legal.error')}
+        error={legal.error}
+        ns="legal"
+        onRetry={legal.reload}
+      />
     );
   }
   if (!doc) {
@@ -35,7 +41,11 @@ export function LegalDocumentView({ document }: { document: LegalDocument }) {
     );
   }
   return (
-    <ScrollView contentInsetAdjustmentBehavior="automatic" className="bg-background" contentContainerClassName="gap-4 p-5 pb-12">
+    <ScrollView
+      contentInsetAdjustmentBehavior="automatic"
+      className="bg-background"
+      contentContainerClassName="gap-4 p-5 pb-12"
+    >
       <Text className="text-xs text-muted-foreground">
         {t('legal.versionLine', { version: doc.version, date: formatDate(doc.publishedAt) })}
       </Text>

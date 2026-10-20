@@ -29,16 +29,43 @@ const INLINE = [
   { re: /\bgql\s*`/, what: 'inline gql`` document' },
   { re: /\bgraphql\s*\(\s*[`'"]/, what: 'inline graphql(...) document' },
   { re: /from\s+['"][^'"]+\.(graphql|gql)['"]/, what: 'import of a .graphql file' },
-  { re: /from\s+['"][^'"]*graphql\/__generated__[^'"]*['"]/, what: 'import of graphql/__generated__ (use ~/graphql)' },
+  {
+    re: /from\s+['"][^'"]*graphql\/__generated__[^'"]*['"]/,
+    what: 'import of graphql/__generated__ (use ~/graphql)',
+  },
 ];
 
 /** ENG-431..433: `allow` lists the files (or path prefixes) where the pattern belongs. */
 const TRANSPORT = [
-  { re: /\bgetActiveClient\b/, allow: ['core/graphql/composables/use-graphql-client.ts'], what: 'getActiveClient (use useGraphQLClient(), ENG-431)' },
-  { re: /\.execute(Query|Mutation)\s*</, allow: [], what: 'type arguments on executeQuery/executeMutation (the document carries them, ENG-431)' },
-  { re: /\badminRequest\s*\(/, allow: ['modules/admin'], what: 'adminRequest outside modules/admin* (ENG-431)' },
-  { re: /\bprint\s*\(/, allow: ['core/graphql/post-graphql.ts'], what: 'print() of a document outside postGraphQL (ENG-431)' },
-  { re: /\bresolveApiUrls\b/, allow: ['core/graphql/api-url.ts', 'core/graphql/composables/use-api-config.ts', 'core/session/server/session-api.ts'], what: 'resolveApiUrls (browser code uses useApiConfig(), ENG-432)' },
+  {
+    re: /\bgetActiveClient\b/,
+    allow: ['core/graphql/composables/use-graphql-client.ts'],
+    what: 'getActiveClient (use useGraphQLClient(), ENG-431)',
+  },
+  {
+    re: /\.execute(Query|Mutation)\s*</,
+    allow: [],
+    what: 'type arguments on executeQuery/executeMutation (the document carries them, ENG-431)',
+  },
+  {
+    re: /\badminRequest\s*\(/,
+    allow: ['modules/admin'],
+    what: 'adminRequest outside modules/admin* (ENG-431)',
+  },
+  {
+    re: /\bprint\s*\(/,
+    allow: ['core/graphql/post-graphql.ts'],
+    what: 'print() of a document outside postGraphQL (ENG-431)',
+  },
+  {
+    re: /\bresolveApiUrls\b/,
+    allow: [
+      'core/graphql/api-url.ts',
+      'core/graphql/composables/use-api-config.ts',
+      'core/session/server/session-api.ts',
+    ],
+    what: 'resolveApiUrls (browser code uses useApiConfig(), ENG-432)',
+  },
   { re: /\bcachePolicy\b/, allow: [], what: 'cachePolicy (the client has no cache, ENG-433)' },
 ];
 /** ENG-433: refetch verbs a composable's returned object must not carry. */
@@ -58,7 +85,8 @@ for (const file of walk(WEB)) {
   const rel = relative(WEB, file).split(sep).join('/');
   const inGraphql = rel.startsWith('graphql/');
   if (/\.(graphql|gql)$/.test(rel)) {
-    if (!inGraphql || rel.startsWith('graphql/__generated__/')) findings.push(`${rel}: GraphQL document outside apps/web/graphql/<group>/`);
+    if (!inGraphql || rel.startsWith('graphql/__generated__/'))
+      findings.push(`${rel}: GraphQL document outside apps/web/graphql/<group>/`);
     continue;
   }
   if (!CODE.test(rel) || inGraphql || rel === 'codegen.ts') continue;
@@ -69,7 +97,8 @@ for (const file of walk(WEB)) {
   source.split('\n').forEach((line, i) => {
     if (/^\s*(\*|\/\/)/.test(line)) return;
     for (const { re, allow, what } of TRANSPORT) {
-      if (re.test(line) && !allow.some((path) => rel.startsWith(path))) findings.push(`${rel}:${i + 1}: ${what}`);
+      if (re.test(line) && !allow.some((path) => rel.startsWith(path)))
+        findings.push(`${rel}:${i + 1}: ${what}`);
     }
   });
   if (/\/composables\/use-[\w-]+\.ts$/.test(rel)) {
@@ -77,21 +106,29 @@ for (const file of walk(WEB)) {
     if (start >= 0) {
       const body = source.slice(start + '\n  return {'.length, source.indexOf('};', start));
       for (const m of body.matchAll(/(?:^|[{,\s])(\w+)\s*(?=[,:}\n]|$)/g)) {
-        if (REFETCH_VERBS.has(m[1])) findings.push(`${rel}: returns \`${m[1]}\` (ENG-433: refresh() / loadMore() / refresh<What>())`);
+        if (REFETCH_VERBS.has(m[1]))
+          findings.push(`${rel}: returns \`${m[1]}\` (ENG-433: refresh() / loadMore() / refresh<What>())`);
       }
     }
   }
   if (rel.endsWith('.vue')) {
-    if (/from\s+['"]villus['"]/.test(source)) findings.push(`${rel}: imports villus (ENG-431: run it in a module composable)`);
+    if (/from\s+['"]villus['"]/.test(source))
+      findings.push(`${rel}: imports villus (ENG-431: run it in a module composable)`);
     for (const m of source.matchAll(/import\s*\{([^}]*)\}\s*from\s*['"]~\/graphql['"]/g)) {
-      const documents = m[1].split(',').map((part) => part.trim()).filter((name) => /Document$/.test(name));
-      if (documents.length) findings.push(`${rel}: imports ${documents.join(', ')} (ENG-386: run it in a module composable)`);
+      const documents = m[1]
+        .split(',')
+        .map((part) => part.trim())
+        .filter((name) => /Document$/.test(name));
+      if (documents.length)
+        findings.push(`${rel}: imports ${documents.join(', ')} (ENG-386: run it in a module composable)`);
     }
   }
 }
 
 if (findings.length) {
-  console.error(`check-web-graphql: ${findings.length} finding(s) (ENG-131, ENG-386, ENG-431..433)\n${findings.map((f) => `  apps/web/${f}`).join('\n')}`);
+  console.error(
+    `check-web-graphql: ${findings.length} finding(s) (ENG-131, ENG-386, ENG-431..433)\n${findings.map((f) => `  apps/web/${f}`).join('\n')}`,
+  );
   process.exit(1);
 }
 console.log('check-web-graphql: ok');

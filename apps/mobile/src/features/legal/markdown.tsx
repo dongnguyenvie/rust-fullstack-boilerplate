@@ -36,8 +36,10 @@ function parseBlocks(source: string): Block[] {
     if (!line.trim()) open = null;
     else if (RULE.test(line)) push({ kind: 'rule' });
     else if ((m = line.match(HEADING))) push({ kind: 'heading', level: m[1]!.length, text: m[2]! });
-    else if ((m = line.match(BULLET))) push({ kind: 'item', ordered: null, depth: Math.floor(m[1]!.length / 2), text: m[2]! });
-    else if ((m = line.match(NUMBERED))) push({ kind: 'item', ordered: m[2]!, depth: Math.floor(m[1]!.length / 2), text: m[3]! });
+    else if ((m = line.match(BULLET)))
+      push({ kind: 'item', ordered: null, depth: Math.floor(m[1]!.length / 2), text: m[2]! });
+    else if ((m = line.match(NUMBERED)))
+      push({ kind: 'item', ordered: m[2]!, depth: Math.floor(m[1]!.length / 2), text: m[3]! });
     else if ((m = line.match(QUOTE))) {
       const current = open as Block | null;
       if (current?.kind === 'quote') current.text += ` ${m[1]}`;
@@ -56,7 +58,8 @@ const INLINE = /\*\*(.+?)\*\*|__(.+?)__|\*(.+?)\*|`([^`]+)`|\[([^\]]+)\]\(([^)\s
 function openLink(url: string) {
   const slug = legalSlugFromUrl(url);
   if (slug) openLegal(slug);
-  else if (/^(https?|mailto|tel):/i.test(url)) void Linking.openURL(url).catch(ignoreError('no app handles the link'));
+  else if (/^(https?|mailto|tel):/i.test(url))
+    void Linking.openURL(url).catch(ignoreError('no app handles the link'));
 }
 
 function renderInline(text: string, key = 'i'): ReactNode[] {
@@ -67,17 +70,42 @@ function renderInline(text: string, key = 'i'): ReactNode[] {
     if (index > last) nodes.push(text.slice(last, index));
     const k = `${key}-${index}`;
     const [, bold1, bold2, italic, code, label, url] = m;
-    if (bold1 ?? bold2) nodes.push(<Text key={k} className="font-bold">{renderInline((bold1 ?? bold2)!, k)}</Text>);
-    else if (italic) nodes.push(<Text key={k} className="italic">{renderInline(italic, k)}</Text>);
-    else if (code) nodes.push(<Text key={k} className="font-mono text-sm">{code}</Text>);
-    else nodes.push(<Text key={k} className="font-semibold text-primary underline" onPress={() => openLink(url!)}>{renderInline(label!, k)}</Text>);
+    if (bold1 ?? bold2)
+      nodes.push(
+        <Text key={k} className="font-bold">
+          {renderInline((bold1 ?? bold2)!, k)}
+        </Text>,
+      );
+    else if (italic)
+      nodes.push(
+        <Text key={k} className="italic">
+          {renderInline(italic, k)}
+        </Text>,
+      );
+    else if (code)
+      nodes.push(
+        <Text key={k} className="font-mono text-sm">
+          {code}
+        </Text>,
+      );
+    else
+      nodes.push(
+        <Text key={k} className="font-semibold text-primary underline" onPress={() => openLink(url!)}>
+          {renderInline(label!, k)}
+        </Text>,
+      );
     last = index + m[0].length;
   }
   if (last < text.length) nodes.push(text.slice(last));
   return nodes;
 }
 
-const HEADING_CLASS = ['font-display text-2xl', 'text-xl font-bold', 'text-lg font-bold', 'text-base font-bold'];
+const HEADING_CLASS = [
+  'font-display text-2xl',
+  'text-xl font-bold',
+  'text-lg font-bold',
+  'text-base font-bold',
+];
 
 export function Markdown({ source }: { source: string }) {
   return (
@@ -87,7 +115,11 @@ export function Markdown({ source }: { source: string }) {
         switch (block.kind) {
           case 'heading':
             return (
-              <Text key={key} role="heading" className={cn('pt-2', HEADING_CLASS[Math.min(block.level, 4) - 1])}>
+              <Text
+                key={key}
+                role="heading"
+                className={cn('pt-2', HEADING_CLASS[Math.min(block.level, 4) - 1])}
+              >
                 {renderInline(block.text, key)}
               </Text>
             );
@@ -102,7 +134,9 @@ export function Markdown({ source }: { source: string }) {
           case 'item':
             return (
               <View key={key} className="-mt-1 flex-row gap-2" style={{ paddingLeft: block.depth * 16 }}>
-                <Text className="min-w-4 text-muted-foreground">{block.ordered ? `${block.ordered}.` : '•'}</Text>
+                <Text className="min-w-4 text-muted-foreground">
+                  {block.ordered ? `${block.ordered}.` : '•'}
+                </Text>
                 <Text className="flex-1 leading-6">{renderInline(block.text, key)}</Text>
               </View>
             );

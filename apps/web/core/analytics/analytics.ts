@@ -82,7 +82,9 @@ export function trackPageView(path: string) {
 /** Typed against the shared catalog; call sites never pass free text (ENG-10). */
 export function track<E extends AnalyticsEventName & keyof AnalyticsEventProperties>(
   event: E,
-  ...[properties]: AnalyticsEventProperties[E] extends Record<string, never> ? [] : [AnalyticsEventProperties[E]]
+  ...[properties]: AnalyticsEventProperties[E] extends Record<string, never>
+    ? []
+    : [AnalyticsEventProperties[E]]
 ) {
   if (!enabled || !import.meta.client || isAdminPath(window.location.pathname)) return;
   posthog.capture(event, properties);

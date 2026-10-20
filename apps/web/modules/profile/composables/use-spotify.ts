@@ -26,7 +26,9 @@ export function useSpotify() {
   const anthemMutation = useMutation(SetSpotifyAnthemDocument);
 
   const connecting = ref(false);
-  const busy = computed(() => connecting.value || disconnectMutation.isFetching.value || anthemMutation.isFetching.value);
+  const busy = computed(
+    () => connecting.value || disconnectMutation.isFetching.value || anthemMutation.isFetching.value,
+  );
 
   async function refresh(): Promise<ApiFailure | null> {
     loadFailure.value = null;
@@ -77,5 +79,16 @@ export function useSpotify() {
     return null;
   }
 
-  return { spotify, loadFailure, failure, busy, connecting, loading: query.isFetching, refresh, connect, disconnect, setAnthem };
+  return {
+    spotify,
+    loadFailure,
+    failure,
+    busy,
+    connecting,
+    loading: query.isFetching,
+    refresh,
+    connect,
+    disconnect,
+    setAnthem,
+  };
 }

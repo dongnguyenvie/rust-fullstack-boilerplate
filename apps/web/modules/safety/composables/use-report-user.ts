@@ -7,7 +7,11 @@ import type { SafetyTarget } from '../safety-types';
 export function useReportUser() {
   const { execute, isFetching } = useMutation(ReportUserDocument);
 
-  async function report(target: SafetyTarget, reason: ReportReason, details: string | null): Promise<ApiFailure | null> {
+  async function report(
+    target: SafetyTarget,
+    reason: ReportReason,
+    details: string | null,
+  ): Promise<ApiFailure | null> {
     const { error } = await execute({
       input: {
         userId: target.userId,

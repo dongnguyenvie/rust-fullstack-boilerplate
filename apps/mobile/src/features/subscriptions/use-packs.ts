@@ -22,26 +22,37 @@ export type Balances = { superLikes: number; boosts: number };
 /** SUB-42, SUB-46: pack catalog from the API, store prices, balances and the purchase call. */
 export function usePacks() {
   const client = useClient();
-  const [catalog, setCatalog] = useState<{ productId: string; kind: ConsumableKind; quantity: number }[] | null>(null);
+  const [catalog, setCatalog] = useState<
+    { productId: string; kind: ConsumableKind; quantity: number }[] | null
+  >(null);
   const [storeProducts, setStoreProducts] = useState<Product[] | null>(null);
   const [balances, setBalances] = useState<Balances | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [error, setError] = useState<ApiError | null>(null);
 
   const loadBalances = useCallback(async () => {
-    const { data } = await client.query(MyBalancesDocument, {}, { requestPolicy: 'network-only' }).toPromise();
+    const { data } = await client
+      .query(MyBalancesDocument, {}, { requestPolicy: 'network-only' })
+      .toPromise();
     if (data) setBalances(data.myBalances.balances);
   }, [client]);
 
   const load = useCallback(async () => {
     setStatus('loading');
     setError(null);
-    const [{ data, error: failure }] = await Promise.all([client.query(ConsumableProductsDocument, {}, { requestPolicy: 'network-only' }).toPromise(), loadBalances()]);
+    const [{ data, error: failure }] = await Promise.all([
+      client.query(ConsumableProductsDocument, {}, { requestPolicy: 'network-only' }).toPromise(),
+      loadBalances(),
+    ]);
     if (!data) {
       setError(readApiError(failure));
       return setStatus('error');
     }
-    const items = data.consumableProducts.products.map((p) => ({ productId: p.productId, kind: p.kind as ConsumableKind, quantity: p.quantity }));
+    const items = data.consumableProducts.products.map((p) => ({
+      productId: p.productId,
+      kind: p.kind as ConsumableKind,
+      quantity: p.quantity,
+    }));
     setCatalog(items);
     try {
       await initConnection();

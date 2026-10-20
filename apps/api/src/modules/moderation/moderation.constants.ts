@@ -28,7 +28,10 @@ export enum ScreeningProviderName {
   REKOGNITION = 'rekognition',
 }
 
-registerEnumType(BanEntryKind, { name: 'BanEntryKind', description: 'Identity kind behind a ban-list hash (ACC-70)' });
+registerEnumType(BanEntryKind, {
+  name: 'BanEntryKind',
+  description: 'Identity kind behind a ban-list hash (ACC-70)',
+});
 // Safety's queue enums, registered here because only the admin queues expose them.
 
 export const MODERATION_RULES = {

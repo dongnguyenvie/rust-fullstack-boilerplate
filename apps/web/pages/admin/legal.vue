@@ -34,11 +34,15 @@ const draft = reactive<{ type: LegalDocumentType; locale: Locale; version: strin
 });
 
 const versionInvalid = computed(() => !VERSION_PATTERN.test(draft.version.trim()));
-const canPublish = computed(() => !versionInvalid.value && draft.content.trim().length > 0 && !publishing.value);
+const canPublish = computed(
+  () => !versionInvalid.value && draft.content.trim().length > 0 && !publishing.value,
+);
 const triggersReconsent = computed(() => RECONSENT_TYPES.includes(draft.type));
 const existing = computed(() => current(draft.type, draft.locale));
 /** Both languages go out under one version (APP-8): suggest the other locale's newest. */
-const otherLocaleVersion = computed(() => current(draft.type, draft.locale === Locale.EN ? Locale.VI : Locale.EN)?.version);
+const otherLocaleVersion = computed(
+  () => current(draft.type, draft.locale === Locale.EN ? Locale.VI : Locale.EN)?.version,
+);
 
 function edit(type: LegalDocumentType, locale: Locale) {
   draft.type = type;
@@ -54,10 +58,21 @@ function startFromCurrent() {
 const confirmOpen = ref(false);
 
 async function runPublish() {
-  const failed = await publish({ type: draft.type, locale: draft.locale, version: draft.version.trim(), content: draft.content });
+  const failed = await publish({
+    type: draft.type,
+    locale: draft.locale,
+    version: draft.version.trim(),
+    content: draft.content,
+  });
   confirmOpen.value = false;
   if (!failed) {
-    pushAlert(t('admin.legal.published', { type: t(`admin.legal.type.${draft.type}`), version: draft.version.trim() }), { status: 'success' });
+    pushAlert(
+      t('admin.legal.published', {
+        type: t(`admin.legal.type.${draft.type}`),
+        version: draft.version.trim(),
+      }),
+      { status: 'success' },
+    );
   }
 }
 </script>
@@ -76,7 +91,9 @@ async function runPublish() {
         <TableHeader>
           <TableRow>
             <TableHead>{{ $t('admin.legal.columns.document') }}</TableHead>
-            <TableHead v-for="locale in LEGAL_LOCALES" :key="locale">{{ $t(`admin.legal.locale.${locale}`) }}</TableHead>
+            <TableHead v-for="locale in LEGAL_LOCALES" :key="locale">{{
+              $t(`admin.legal.locale.${locale}`)
+            }}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -86,10 +103,17 @@ async function runPublish() {
               <div class="flex items-center justify-between gap-2">
                 <div v-if="current(type, locale)">
                   <div class="font-mono">{{ current(type, locale)!.version }}</div>
-                  <div class="text-xs text-muted-foreground">{{ formatDate(current(type, locale)!.publishedAt) }}</div>
+                  <div class="text-xs text-muted-foreground">
+                    {{ formatDate(current(type, locale)!.publishedAt) }}
+                  </div>
                 </div>
                 <span v-else class="text-muted-foreground">{{ $t('admin.legal.notPublished') }}</span>
-                <Button variant="ghost" size="icon" :aria-label="$t('admin.legal.edit')" @click="edit(type, locale)">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  :aria-label="$t('admin.legal.edit')"
+                  @click="edit(type, locale)"
+                >
                   <Pencil class="size-4" />
                 </Button>
               </div>
@@ -109,18 +133,26 @@ async function runPublish() {
           <div class="space-y-2">
             <Label>{{ $t('admin.legal.columns.document') }}</Label>
             <Select v-model="draft.type">
-              <SelectTrigger class="w-full" :aria-label="$t('admin.legal.columns.document')"><SelectValue /></SelectTrigger>
+              <SelectTrigger class="w-full" :aria-label="$t('admin.legal.columns.document')"
+                ><SelectValue
+              /></SelectTrigger>
               <SelectContent>
-                <SelectItem v-for="type in LEGAL_TYPES" :key="type" :value="type">{{ $t(`admin.legal.type.${type}`) }}</SelectItem>
+                <SelectItem v-for="type in LEGAL_TYPES" :key="type" :value="type">{{
+                  $t(`admin.legal.type.${type}`)
+                }}</SelectItem>
               </SelectContent>
             </Select>
           </div>
           <div class="space-y-2">
             <Label>{{ $t('admin.legal.language') }}</Label>
             <Select v-model="draft.locale">
-              <SelectTrigger class="w-full" :aria-label="$t('admin.legal.language')"><SelectValue /></SelectTrigger>
+              <SelectTrigger class="w-full" :aria-label="$t('admin.legal.language')"
+                ><SelectValue
+              /></SelectTrigger>
               <SelectContent>
-                <SelectItem v-for="locale in LEGAL_LOCALES" :key="locale" :value="locale">{{ $t(`admin.legal.locale.${locale}`) }}</SelectItem>
+                <SelectItem v-for="locale in LEGAL_LOCALES" :key="locale" :value="locale">{{
+                  $t(`admin.legal.locale.${locale}`)
+                }}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -128,16 +160,23 @@ async function runPublish() {
             <Label for="legal-version">{{ $t('admin.legal.version') }}</Label>
             <Input id="legal-version" v-model="draft.version" class="font-mono" maxlength="32" />
             <SharedFormError v-if="versionInvalid" :message="$t('admin.legal.versionFormat')" />
-            <p v-else-if="otherLocaleVersion && otherLocaleVersion !== draft.version.trim()" class="text-sm text-muted-foreground">
+            <p
+              v-else-if="otherLocaleVersion && otherLocaleVersion !== draft.version.trim()"
+              class="text-sm text-muted-foreground"
+            >
               {{ $t('admin.legal.otherLocaleVersion', { version: otherLocaleVersion }) }}
             </p>
           </div>
         </div>
 
         <div class="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
-          <span v-if="existing">{{ $t('admin.legal.currentIs', { version: existing.version, date: formatDate(existing.publishedAt) }) }}</span>
+          <span v-if="existing">{{
+            $t('admin.legal.currentIs', { version: existing.version, date: formatDate(existing.publishedAt) })
+          }}</span>
           <span v-else>{{ $t('admin.legal.notPublished') }}</span>
-          <Button v-if="existing" variant="outline" size="sm" @click="startFromCurrent">{{ $t('admin.legal.startFromCurrent') }}</Button>
+          <Button v-if="existing" variant="outline" size="sm" @click="startFromCurrent">{{
+            $t('admin.legal.startFromCurrent')
+          }}</Button>
         </div>
 
         <AdminLegalMarkdownEditor id="legal-content" v-model="draft.content" />

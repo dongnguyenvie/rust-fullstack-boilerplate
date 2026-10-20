@@ -3,7 +3,11 @@ import { parsePhone } from './phone.util';
 
 describe('parsePhone', () => {
   it('ACC-150: normalises to E.164 with country and prefix', () => {
-    expect(parsePhone('0912 345 678', ['VN'], 'VN')).toEqual({ e164: '+84912345678', country: 'VN', prefix: '849123' });
+    expect(parsePhone('0912 345 678', ['VN'], 'VN')).toEqual({
+      e164: '+84912345678',
+      country: 'VN',
+      prefix: '849123',
+    });
     expect(parsePhone('+84912345678', ['VN']).e164).toBe('+84912345678');
   });
 

@@ -53,7 +53,13 @@ export default function ProfileScreen() {
           <ActivityIndicator color={colors.primary} />
         </View>
       ) : error || !me ? (
-        <LoadError className="flex-1" title={t('profile.loadError')} error={error} ns="profile" onRetry={reload} />
+        <LoadError
+          className="flex-1"
+          title={t('profile.loadError')}
+          error={error}
+          ns="profile"
+          onRetry={reload}
+        />
       ) : (
         <ScrollView contentContainerClassName="gap-4 p-5">
           <View className="items-center gap-3">
@@ -68,10 +74,14 @@ export default function ProfileScreen() {
                 <Pencil size={16} color={COLORS.white} />
               </View>
             </Pressable>
-            <Text className="font-display text-2xl">{nameAge({ firstName: me.firstName ?? null, age: ageFromBirthday(me.birthday) })}</Text>
+            <Text className="font-display text-2xl">
+              {nameAge({ firstName: me.firstName ?? null, age: ageFromBirthday(me.birthday) })}
+            </Text>
             {paused ? (
               <View className="rounded-full bg-muted px-3 py-1">
-                <Text className="text-sm font-semibold text-muted-foreground">{t('profile.pause.badge')}</Text>
+                <Text className="text-sm font-semibold text-muted-foreground">
+                  {t('profile.pause.badge')}
+                </Text>
               </View>
             ) : null}
           </View>
@@ -80,15 +90,22 @@ export default function ProfileScreen() {
             <Card>
               <CardContent className="gap-2">
                 <View className="flex-row items-center justify-between">
-                  <Text className="font-semibold">{t('profile.completion.title', { percent: completion.percent })}</Text>
+                  <Text className="font-semibold">
+                    {t('profile.completion.title', { percent: completion.percent })}
+                  </Text>
                 </View>
                 <View className="h-2 overflow-hidden rounded-full bg-muted">
-                  <View className="h-full overflow-hidden rounded-full" style={{ width: `${completion.percent}%` }}>
+                  <View
+                    className="h-full overflow-hidden rounded-full"
+                    style={{ width: `${completion.percent}%` }}
+                  >
                     <GradientFill />
                   </View>
                 </View>
                 <Pressable onPress={() => router.push(routes.profileEdit)}>
-                  <Text className="text-sm text-primary">{t(`profile.completion.hints.${completion.next}`)}</Text>
+                  <Text className="text-sm text-primary">
+                    {t(`profile.completion.hints.${completion.next}`)}
+                  </Text>
                 </Pressable>
               </CardContent>
             </Card>
@@ -96,9 +113,17 @@ export default function ProfileScreen() {
 
           <Card>
             <CardContent>
-              <SettingsRow icon={<Pencil size={22} color={colors.primary} />} label={t('profile.editProfile')} onPress={() => router.push(routes.profileEdit)} />
+              <SettingsRow
+                icon={<Pencil size={22} color={colors.primary} />}
+                label={t('profile.editProfile')}
+                onPress={() => router.push(routes.profileEdit)}
+              />
               <Separator />
-              <SettingsRow icon={<Eye size={22} color={colors.primary} />} label={t('profile.preview.title')} onPress={() => router.push(routes.profilePreview)} />
+              <SettingsRow
+                icon={<Eye size={22} color={colors.primary} />}
+                label={t('profile.preview.title')}
+                onPress={() => router.push(routes.profilePreview)}
+              />
               <Separator />
               <SettingsRow
                 icon={<BadgeCheck size={22} color={colors.primary} />}
@@ -118,9 +143,16 @@ export default function ProfileScreen() {
             <CardContent className="gap-2">
               <View className="flex-row items-center justify-between gap-4">
                 <Text className="flex-1 text-lg font-semibold">{t('profile.pause.title')}</Text>
-                <Switch checked={paused} onCheckedChange={(next) => void togglePause(next)} disabled={pause.pending} aria-label={t('profile.pause.title')} />
+                <Switch
+                  checked={paused}
+                  onCheckedChange={(next) => void togglePause(next)}
+                  disabled={pause.pending}
+                  aria-label={t('profile.pause.title')}
+                />
               </View>
-              <Text className="text-sm text-muted-foreground">{t(paused ? 'profile.pause.onBody' : 'profile.pause.offBody')}</Text>
+              <Text className="text-sm text-muted-foreground">
+                {t(paused ? 'profile.pause.onBody' : 'profile.pause.offBody')}
+              </Text>
               {pauseError ? <Text className="text-sm text-pass">{pauseError}</Text> : null}
             </CardContent>
           </Card>

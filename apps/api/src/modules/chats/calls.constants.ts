@@ -1,6 +1,5 @@
 import { CallStatus, HOUR_MS } from '@repo/core';
 
-
 export const ACTIVE_CALL_STATUSES: string[] = [CallStatus.RINGING, CallStatus.ONGOING];
 
 export const CALL_LIMITS = {
@@ -16,4 +15,3 @@ export const CALL_LIMITS = {
   startsPerHour: 10,
   startsPerConversationPerHour: 5,
 } as const;
-

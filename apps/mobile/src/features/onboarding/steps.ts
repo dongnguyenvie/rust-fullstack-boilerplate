@@ -27,9 +27,11 @@ export const stepIndex = (step: ProfileStep) => ONBOARDING_STEPS.indexOf(step);
 
 export const stepRoute = (step: ProfileStep) => `/${STEP_SEGMENTS[step]}` as const;
 
-export const nextStepOf = (step: ProfileStep): ProfileStep | null => ONBOARDING_STEPS[stepIndex(step) + 1] ?? null;
+export const nextStepOf = (step: ProfileStep): ProfileStep | null =>
+  ONBOARDING_STEPS[stepIndex(step) + 1] ?? null;
 
-export const previousStepOf = (step: ProfileStep): ProfileStep | null => ONBOARDING_STEPS[stepIndex(step) - 1] ?? null;
+export const previousStepOf = (step: ProfileStep): ProfileStep | null =>
+  ONBOARDING_STEPS[stepIndex(step) - 1] ?? null;
 
 /** The step the API reports as next, as a screen. `DONE` means every step is saved but `completeOnboarding` was not called: the last screen. */
 export function resumeStep(next: `${OnboardingStep}`): ProfileStep {

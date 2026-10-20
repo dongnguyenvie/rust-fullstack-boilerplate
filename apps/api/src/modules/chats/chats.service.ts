@@ -1,21 +1,38 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
-import { FileFeatureType, MemberStatus, ChatErrorCode, DAY_MS, PhotoModerationStatus, MessageKind, MessageStatus, type CallStatus } from '@repo/core';
+import {
+  FileFeatureType,
+  MemberStatus,
+  ChatErrorCode,
+  DAY_MS,
+  PhotoModerationStatus,
+  MessageKind,
+  MessageStatus,
+  type CallStatus,
+} from '@repo/core';
 import type { ConversationMember, Message, Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
 import { isUniqueViolation } from '@shared/utils/unique-violation.util';
 import { FilesService } from '@modules/files/files.service';
-import { MATCH_EVENTS, type MatchCreatedEvent, type MatchUnmatchedEvent } from '@modules/matches/matches.events';
-import { BLOCK_CHECKER, type BlockChecker, ProfilesService } from '@modules/profiles';
 import {
-  CHAT_LIMITS,
-  CHAT_PHOTO_TYPES,
-  CHAT_VOICE_TYPES,
-} from './chats.constants';
-import { CHAT_EVENTS, type ChatPhotoPendingEvent, type MessageSentEvent, type SentAnywayEvent } from './chats.events';
-import { OFFENSIVE_TEXT_CLASSIFIER, type OffensiveTextClassifier } from './classifier/offensive-text.classifier';
+  MATCH_EVENTS,
+  type MatchCreatedEvent,
+  type MatchUnmatchedEvent,
+} from '@modules/matches/matches.events';
+import { BLOCK_CHECKER, type BlockChecker, ProfilesService } from '@modules/profiles';
+import { CHAT_LIMITS, CHAT_PHOTO_TYPES, CHAT_VOICE_TYPES } from './chats.constants';
+import {
+  CHAT_EVENTS,
+  type ChatPhotoPendingEvent,
+  type MessageSentEvent,
+  type SentAnywayEvent,
+} from './chats.events';
+import {
+  OFFENSIVE_TEXT_CLASSIFIER,
+  type OffensiveTextClassifier,
+} from './classifier/offensive-text.classifier';
 import { ChatConversation, ChatMessage, ConversationReadReceipt, Icebreaker } from './dtos/chat.dto';
 import type { ConversationsOutput } from './dtos/conversations.output';
 import type { CreateChatPhotoUploadInput } from './dtos/create-chat-photo-upload.input';
@@ -95,7 +112,11 @@ export class ChatsService {
   ) {}
 
   /** CHA-1: the match's conversation with exactly its two members. Idempotent. */
-  async openForMatch(tx: Prisma.TransactionClient, matchId: string, userIds: [string, string]): Promise<{ id: string }> {
+  async openForMatch(
+    tx: Prisma.TransactionClient,
+    matchId: string,
+    userIds: [string, string],
+  ): Promise<{ id: string }> {
     const conversation = await tx.conversation.upsert({
       where: { matchId },
       create: { matchId },
@@ -119,7 +140,8 @@ export class ChatsService {
     try {
       await this.openForMatch(this.prisma, matchId, [userLowId, userHighId]);
     } catch (error) {
-      if (!isUniqueViolation(error)) this.logger.error(`Opening the conversation of ${matchId} failed: ${(error as Error).message}`);
+      if (!isUniqueViolation(error))
+        this.logger.error(`Opening the conversation of ${matchId} failed: ${(error as Error).message}`);
     }
   }
 
@@ -127,7 +149,10 @@ export class ChatsService {
   @OnEvent(MATCH_EVENTS.unmatched)
   async onMatchUnmatched({ matchId }: MatchUnmatchedEvent): Promise<void> {
     try {
-      await this.prisma.conversation.updateMany({ where: { matchId, closedAt: null }, data: { closedAt: new Date() } });
+      await this.prisma.conversation.updateMany({
+        where: { matchId, closedAt: null },
+        data: { closedAt: new Date() },
+      });
     } catch (error) {
       this.logger.error(`Closing the conversation of ${matchId} failed: ${(error as Error).message}`);
     }
@@ -152,12 +177,17 @@ export class ChatsService {
       return (await this.openForMatch(this.prisma, matchId, [match.userLowId, match.userHighId])).id;
     } catch (error) {
       if (!isUniqueViolation(error)) throw error;
-      return (await this.prisma.conversation.findUnique({ where: { matchId }, select: { id: true } }))?.id ?? null;
+      return (
+        (await this.prisma.conversation.findUnique({ where: { matchId }, select: { id: true } }))?.id ?? null
+      );
     }
   }
 
   /** MAT-21: last message and unread count of a match's conversation, as `userId` sees them. */
-  async matchSummary(userId: string, matchId: string): Promise<{ lastMessage: ChatMessage | null; unreadCount: number }> {
+  async matchSummary(
+    userId: string,
+    matchId: string,
+  ): Promise<{ lastMessage: ChatMessage | null; unreadCount: number }> {
     const conversation = await this.prisma.conversation.findFirst({
       where: { matchId, closedAt: null, members: { some: { userId } } },
       include: { members: true },
@@ -194,7 +224,11 @@ export class ChatsService {
   }
 
   /** CHA-21..23: open conversations with at least one message, latest first. */
-  async conversations(userId: string, first?: number | null, after?: string | null): Promise<ConversationsOutput> {
+  async conversations(
+    userId: string,
+    first?: number | null,
+    after?: string | null,
+  ): Promise<ConversationsOutput> {
     const take = pageSize(first, CHAT_LIMITS.conversationsPageSize);
     const cursor = after ? decodeConversationCursor(after) : null;
     const rows = await this.prisma.conversation.findMany({
@@ -221,7 +255,10 @@ export class ChatsService {
   /** One conversation for the chat screen header. */
   async conversation(userId: string, conversationId: string): Promise<ChatConversation> {
     await this.access(userId, conversationId);
-    const row = await this.prisma.conversation.findUniqueOrThrow({ where: { id: conversationId }, include: { members: true } });
+    const row = await this.prisma.conversation.findUniqueOrThrow({
+      where: { id: conversationId },
+      include: { members: true },
+    });
     const [conversation] = await this.toConversations(userId, [row]);
     if (!conversation) throw new ChatError(ChatErrorCode.NOT_FOUND);
     return conversation;
@@ -269,7 +306,10 @@ export class ChatsService {
   }
 
   /** Step 1 of a photo message: a private presigned PUT (CHA-7). */
-  async createPhotoUpload(userId: string, input: CreateChatPhotoUploadInput): Promise<CreateChatPhotoUploadOutput> {
+  async createPhotoUpload(
+    userId: string,
+    input: CreateChatPhotoUploadInput,
+  ): Promise<CreateChatPhotoUploadOutput> {
     if (!CHAT_PHOTO_TYPES.includes(input.contentType) || input.sizeBytes > CHAT_LIMITS.photoMaxBytes) {
       throw new ChatError(ChatErrorCode.PHOTO_UNSUPPORTED);
     }
@@ -287,7 +327,10 @@ export class ChatsService {
   }
 
   /** CHA-82 step 1: a private presigned PUT for a voice note (CHA-81). */
-  async createVoiceUpload(userId: string, input: CreateChatVoiceUploadInput): Promise<CreateChatVoiceUploadOutput> {
+  async createVoiceUpload(
+    userId: string,
+    input: CreateChatVoiceUploadInput,
+  ): Promise<CreateChatVoiceUploadOutput> {
     if (!CHAT_VOICE_TYPES.includes(input.contentType) || input.sizeBytes > CHAT_LIMITS.voiceMaxBytes) {
       throw new ChatError(ChatErrorCode.VOICE_INVALID);
     }
@@ -325,7 +368,10 @@ export class ChatsService {
       if ([...text].length > CHAT_LIMITS.textMax) throw new ChatError(ChatErrorCode.MESSAGE_TOO_LONG);
     }
     const duration = input.voiceDurationMs ?? 0;
-    if (kind === MessageKind.VOICE && (duration < CHAT_LIMITS.voiceMinMs || duration > CHAT_LIMITS.voiceMaxMs)) {
+    if (
+      kind === MessageKind.VOICE &&
+      (duration < CHAT_LIMITS.voiceMinMs || duration > CHAT_LIMITS.voiceMaxMs)
+    ) {
       throw new ChatError(ChatErrorCode.VOICE_INVALID);
     }
     // CHA-60: before any limit is consumed, so an "Edit" costs nothing.
@@ -347,8 +393,10 @@ export class ChatsService {
     let message: Message;
     try {
       message = await this.prisma.$transaction(async (tx) => {
-        if (photo && !(await this.files.attach(photo.id, userId, tx))) throw new ChatError(ChatErrorCode.PHOTO_UNSUPPORTED);
-        if (voice && !(await this.files.attach(voice.id, userId, tx))) throw new ChatError(ChatErrorCode.VOICE_INVALID);
+        if (photo && !(await this.files.attach(photo.id, userId, tx)))
+          throw new ChatError(ChatErrorCode.PHOTO_UNSUPPORTED);
+        if (voice && !(await this.files.attach(voice.id, userId, tx)))
+          throw new ChatError(ChatErrorCode.VOICE_INVALID);
         const row = await tx.message.create({
           data: {
             conversationId: access.conversationId,
@@ -395,7 +443,11 @@ export class ChatsService {
       this.events.emit(CHAT_EVENTS.photoPending, pending);
     }
     if (risky) {
-      const sentAnyway: SentAnywayEvent = { userId, conversationId: access.conversationId, messageId: message.id };
+      const sentAnyway: SentAnywayEvent = {
+        userId,
+        conversationId: access.conversationId,
+        messageId: message.id,
+      };
       this.events.emit(CHAT_EVENTS.sentAnyway, sentAnyway);
     }
     return toChatMessage(message, userId, access.other.lastReadMessageId);
@@ -426,11 +478,16 @@ export class ChatsService {
       return;
     }
     const updated = await this.prisma.$transaction(async (tx) => {
-      const row = await tx.message.update({ where: { id: messageId }, data: { photoStatus: PhotoModerationStatus.APPROVED } });
+      const row = await tx.message.update({
+        where: { id: messageId },
+        data: { photoStatus: PhotoModerationStatus.APPROVED },
+      });
       await bumpLastMessage(tx, row);
       return row;
     });
-    const members = await this.prisma.conversationMember.findMany({ where: { conversationId: message.conversationId } });
+    const members = await this.prisma.conversationMember.findMany({
+      where: { conversationId: message.conversationId },
+    });
     const conversation = await this.prisma.conversation.findUnique({ where: { id: message.conversationId } });
     const me = members.find((m) => m.userId === message.senderId);
     const other = members.find((m) => m.userId !== message.senderId);
@@ -449,14 +506,20 @@ export class ChatsService {
    * within 15 minutes. The row keeps it for report evidence (CHA-93).
    */
   async unsendMessage(userId: string, messageId: string): Promise<ChatMessage> {
-    const message = await this.prisma.message.findFirst({ where: { id: messageId, senderId: userId, deletedAt: null } });
+    const message = await this.prisma.message.findFirst({
+      where: { id: messageId, senderId: userId, deletedAt: null },
+    });
     // CHA-114: a call log entry is never unsendable.
     if (!message || message.kind === MessageKind.CALL) throw new ChatError(ChatErrorCode.NOT_FOUND);
     const access = await this.access(userId, message.conversationId);
     if (message.unsentAt) return toChatMessage(message, userId, access.other.lastReadMessageId);
-    if (Date.now() - message.createdAt.getTime() > CHAT_LIMITS.unsendWindowMs) throw new ChatError(ChatErrorCode.UNSEND_EXPIRED);
+    if (Date.now() - message.createdAt.getTime() > CHAT_LIMITS.unsendWindowMs)
+      throw new ChatError(ChatErrorCode.UNSEND_EXPIRED);
 
-    const updated = await this.prisma.message.update({ where: { id: messageId }, data: { unsentAt: new Date() } });
+    const updated = await this.prisma.message.update({
+      where: { id: messageId },
+      data: { unsentAt: new Date() },
+    });
     // A photo still in screening was never shown to the recipient; only the sender's devices need the event.
     const recipients =
       message.photoStatus === PhotoModerationStatus.PENDING ? [userId] : [userId, access.other.userId];
@@ -470,7 +533,14 @@ export class ChatsService {
    * CHA-114: the log entry of a final call, sent by the caller. Idempotent on
    * the call id; moves the conversation to the top and reaches both members.
    */
-  async addCallLog(call: { id: string; conversationId: string; callerId: string; calleeId: string; status: string; durationS: number | null }): Promise<void> {
+  async addCallLog(call: {
+    id: string;
+    conversationId: string;
+    callerId: string;
+    calleeId: string;
+    status: string;
+    durationS: number | null;
+  }): Promise<void> {
     let message: Message;
     try {
       message = await this.prisma.$transaction(async (tx) => {
@@ -498,10 +568,19 @@ export class ChatsService {
   }
 
   /** CHA-17: moves the caller's read position forward only. */
-  async markRead(userId: string, conversationId: string, messageId: string): Promise<ConversationReadReceipt> {
+  async markRead(
+    userId: string,
+    conversationId: string,
+    messageId: string,
+  ): Promise<ConversationReadReceipt> {
     const access = await this.access(userId, conversationId);
     const target = await this.prisma.message.findFirst({
-      where: { id: messageId, conversationId, deletedAt: null, OR: [{ senderId: userId }, VISIBLE_TO_RECIPIENT] },
+      where: {
+        id: messageId,
+        conversationId,
+        deletedAt: null,
+        OR: [{ senderId: userId }, VISIBLE_TO_RECIPIENT],
+      },
       select: { id: true },
     });
     if (!target) throw new ChatError(ChatErrorCode.NOT_FOUND);
@@ -517,7 +596,9 @@ export class ChatsService {
     });
     const member = moved.count
       ? { ...access.me, lastReadMessageId: messageId, lastReadAt: now }
-      : await this.prisma.conversationMember.findUniqueOrThrow({ where: { conversationId_userId: { conversationId, userId } } });
+      : await this.prisma.conversationMember.findUniqueOrThrow({
+          where: { conversationId_userId: { conversationId, userId } },
+        });
     const receipt = toReceipt(member);
     if (moved.count) await this.realtime.conversationRead([userId, access.other.userId], receipt);
     return receipt;
@@ -614,7 +695,10 @@ export class ChatsService {
     const ids = closed.map((c) => c.id);
     await this.prisma.$transaction(async (tx) => {
       const files = await tx.message.findMany({
-        where: { conversationId: { in: ids }, OR: [{ photoFileId: { not: null } }, { voiceFileId: { not: null } }] },
+        where: {
+          conversationId: { in: ids },
+          OR: [{ photoFileId: { not: null } }, { voiceFileId: { not: null } }],
+        },
         select: { photoFileId: true, voiceFileId: true },
       });
       for (const { photoFileId, voiceFileId } of files) {
@@ -641,7 +725,9 @@ export class ChatsService {
 
     const [match, users, blocked] = await Promise.all([
       this.prisma.match.findUnique({ where: { id: conversation.matchId }, select: { unmatchedAt: true } }),
-      this.prisma.user.count({ where: { id: { in: [userId, other.userId] }, status: { in: OPEN_STATUSES } } }),
+      this.prisma.user.count({
+        where: { id: { in: [userId, other.userId] }, status: { in: OPEN_STATUSES } },
+      }),
       this.blocks.blockedAmong(userId, [other.userId]),
     ]);
     if (!match || match.unmatchedAt || users !== 2 || blocked.has(other.userId)) {
@@ -657,7 +743,9 @@ export class ChatsService {
   }
 
   private findByClientId(senderId: string, clientMessageId: string) {
-    return this.prisma.message.findUnique({ where: { senderId_clientMessageId: { senderId, clientMessageId } } });
+    return this.prisma.message.findUnique({
+      where: { senderId_clientMessageId: { senderId, clientMessageId } },
+    });
   }
 
   /** CHA-9: the stored message, if it belongs to this conversation; another conversation's id is `NOT_FOUND`. */
@@ -720,8 +808,14 @@ export class ChatsService {
   ): Promise<ChatConversation[]> {
     if (!rows.length) return [];
     const pairs = rows
-      .map((row) => ({ row, me: row.members.find((m) => m.userId === userId), other: row.members.find((m) => m.userId !== userId) }))
-      .filter((p): p is typeof p & { me: ConversationMember; other: ConversationMember } => !!p.me && !!p.other);
+      .map((row) => ({
+        row,
+        me: row.members.find((m) => m.userId === userId),
+        other: row.members.find((m) => m.userId !== userId),
+      }))
+      .filter(
+        (p): p is typeof p & { me: ConversationMember; other: ConversationMember } => !!p.me && !!p.other,
+      );
     const otherIds = pairs.map((p) => p.other.userId);
     const lastIds = pairs.map((p) => p.row.lastMessageId).filter((id): id is string => !!id);
 
@@ -731,10 +825,16 @@ export class ChatsService {
         select: { id: true },
       }),
       this.blocks.blockedAmong(userId, otherIds),
-      this.prisma.user.findMany({ where: { id: { in: otherIds }, status: { in: OPEN_STATUSES } }, select: { id: true } }),
+      this.prisma.user.findMany({
+        where: { id: { in: otherIds }, status: { in: OPEN_STATUSES } },
+        select: { id: true },
+      }),
       this.profiles.publicProfiles(userId, otherIds),
       this.prisma.message.findMany({ where: { id: { in: lastIds }, deletedAt: null } }),
-      this.unreadRows(userId, pairs.map((p) => p.row.id)),
+      this.unreadRows(
+        userId,
+        pairs.map((p) => p.row.id),
+      ),
     ]);
     const endedIds = new Set(ended.map((m) => m.id));
     const reachableIds = new Set(reachable.map((u) => u.id));
@@ -742,7 +842,10 @@ export class ChatsService {
     const unreadById = new Map(unread.map((r) => [r.conversation_id, r.unread]));
 
     return pairs
-      .filter((p) => !endedIds.has(p.row.matchId) && reachableIds.has(p.other.userId) && !blocked.has(p.other.userId))
+      .filter(
+        (p) =>
+          !endedIds.has(p.row.matchId) && reachableIds.has(p.other.userId) && !blocked.has(p.other.userId),
+      )
       .map(({ row, me, other }) => {
         const last = row.lastMessageId ? lastById.get(row.lastMessageId) : undefined;
         return {
@@ -790,7 +893,10 @@ export class ChatsService {
 
   private async visibleUnread(userId: string, rows: UnreadRow[]): Promise<UnreadRow[]> {
     if (!rows.length) return rows;
-    const blocked = await this.blocks.blockedAmong(userId, rows.map((r) => r.sender_id));
+    const blocked = await this.blocks.blockedAmong(
+      userId,
+      rows.map((r) => r.sender_id),
+    );
     return rows.filter((r) => !blocked.has(r.sender_id));
   }
 }
@@ -798,7 +904,10 @@ export class ChatsService {
 /** Moves the conversation's last message forward; never back (an older photo approved late does not jump the list). */
 async function bumpLastMessage(tx: Prisma.TransactionClient, message: Message): Promise<void> {
   await tx.conversation.updateMany({
-    where: { id: message.conversationId, OR: [{ lastMessageId: null }, { lastMessageId: { lt: message.id } }] },
+    where: {
+      id: message.conversationId,
+      OR: [{ lastMessageId: null }, { lastMessageId: { lt: message.id } }],
+    },
     data: { lastMessageId: message.id, lastMessageAt: message.createdAt },
   });
 }
@@ -824,7 +933,11 @@ function waveform(samples: number[] | null | undefined): number[] {
     .map((v) => Math.min(100, Math.max(0, Math.round(v))));
 }
 
-export function toChatMessage(message: Message, viewerId: string, otherLastReadId: string | null): ChatMessage {
+export function toChatMessage(
+  message: Message,
+  viewerId: string,
+  otherLastReadId: string | null,
+): ChatMessage {
   const mine = message.senderId === viewerId;
   let status: MessageStatus | null = null;
   if (mine) {
@@ -875,7 +988,11 @@ export function videoCallSettings(
   me: Pick<ConversationMember, 'videoCallsEnabled'>,
   other: Pick<ConversationMember, 'videoCallsEnabled'>,
 ): VideoCallSettings {
-  return { mine: me.videoCallsEnabled, theirs: other.videoCallsEnabled, unlocked: me.videoCallsEnabled && other.videoCallsEnabled };
+  return {
+    mine: me.videoCallsEnabled,
+    theirs: other.videoCallsEnabled,
+    unlocked: me.videoCallsEnabled && other.videoCallsEnabled,
+  };
 }
 
 function toReceipt(member: ConversationMember): ConversationReadReceipt {
@@ -891,7 +1008,8 @@ function pageSize(first: number | null | undefined, fallback: number): number {
   return Math.min(Math.max(first ?? fallback, 1), CHAT_LIMITS.pageSizeMax);
 }
 
-export const typingKey = (conversationId: string, userId: string) => `chats:typing:${conversationId}:${userId}`;
+export const typingKey = (conversationId: string, userId: string) =>
+  `chats:typing:${conversationId}:${userId}`;
 const viewingKey = (userId: string, conversationId: string) => `chats:viewing:${userId}:${conversationId}`;
 
 function decodeConversationCursor(cursor: string): { at: Date; id: string } {

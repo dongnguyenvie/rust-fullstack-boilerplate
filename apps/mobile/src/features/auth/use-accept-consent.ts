@@ -10,7 +10,9 @@ export function useAcceptConsent() {
   const { pending, track } = usePending();
   const acceptConsent = (): Promise<AuthResult> =>
     track(async () => {
-      const { data, error } = await client.mutation(AcceptConsentDocument, { input: await fetchCurrentConsent(client) }).toPromise();
+      const { data, error } = await client
+        .mutation(AcceptConsentDocument, { input: await fetchCurrentConsent(client) })
+        .toPromise();
       if (!data?.acceptConsent.ok) return fail(readApiError<AuthError>(error));
       await sessionStore.updateMember({ needsConsent: false });
       return ok();

@@ -4,7 +4,15 @@ import { errorMessage } from '@/lib/graphql';
 import type { ProfileError } from './profile-error';
 
 /** Profile fields an API error can point at (`field` on PRO-38a / PRO-74 errors). */
-export type ProfileFieldName = 'bio' | 'jobTitle' | 'company' | 'school' | 'heightCm' | 'interests' | 'prompts' | `prompts.${number}`;
+export type ProfileFieldName =
+  | 'bio'
+  | 'jobTitle'
+  | 'company'
+  | 'school'
+  | 'heightCm'
+  | 'interests'
+  | 'prompts'
+  | `prompts.${number}`;
 
 const CONTACT_RULES = new Set<string>(['PHONE', 'LINK', 'EMAIL', 'SOCIAL_HANDLE']);
 
@@ -20,21 +28,37 @@ export function localContactWarning(t: TFunction, text: string): string | null {
 }
 
 /** Splits a save error into the field it belongs to and its message; `field` null means a form-level error. */
-export function profileErrorMessage(t: TFunction, error: ProfileError): { field: ProfileFieldName | null; message: string } {
+export function profileErrorMessage(
+  t: TFunction,
+  error: ProfileError,
+): { field: ProfileFieldName | null; message: string } {
   const field = (error.field ?? null) as ProfileFieldName | null;
   switch (error.code) {
     case 'TEXT_CONTACT_INFO':
       return { field, message: contactRuleMessage(t, error.rule ?? '') };
     case 'INVALID_PROFILE_FIELD':
       if (field === 'heightCm') {
-        return { field, message: t('profile.fieldErrors.height', { min: PROFILE_LIMITS.heightMinCm, max: PROFILE_LIMITS.heightMaxCm }) };
+        return {
+          field,
+          message: t('profile.fieldErrors.height', {
+            min: PROFILE_LIMITS.heightMinCm,
+            max: PROFILE_LIMITS.heightMaxCm,
+          }),
+        };
       }
-      if (field?.startsWith('prompts.')) return { field, message: t('profile.fieldErrors.promptAnswer', { max: PROMPT_LIMITS.answerMax }) };
+      if (field?.startsWith('prompts.'))
+        return { field, message: t('profile.fieldErrors.promptAnswer', { max: PROMPT_LIMITS.answerMax }) };
       return { field, message: t('profile.fieldErrors.tooLong') };
     case 'INVALID_PROMPT':
-      return { field: 'prompts', message: t('profile.fieldErrors.prompts', { max: PROMPT_LIMITS.answersMax }) };
+      return {
+        field: 'prompts',
+        message: t('profile.fieldErrors.prompts', { max: PROMPT_LIMITS.answersMax }),
+      };
     case 'INVALID_INTEREST':
-      return { field: 'interests', message: t('profile.fieldErrors.interests', { max: PROFILE_LIMITS.interestsMax }) };
+      return {
+        field: 'interests',
+        message: t('profile.fieldErrors.interests', { max: PROFILE_LIMITS.interestsMax }),
+      };
     default:
       return { field: null, message: errorMessage(t, 'profile', error) };
   }

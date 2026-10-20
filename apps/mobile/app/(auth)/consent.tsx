@@ -37,7 +37,12 @@ export default function ConsentScreen() {
         {error ? <Text className="text-pass">{error}</Text> : null}
       </ScrollView>
       <View className="gap-2 px-6 pb-6">
-        <Button variant="primary" size="lg" disabled={!checked.terms || !checked.privacy || pending} onPress={submit}>
+        <Button
+          variant="primary"
+          size="lg"
+          disabled={!checked.terms || !checked.privacy || pending}
+          onPress={submit}
+        >
           {pending ? <ActivityIndicator color={COLORS.white} /> : null}
           <Text>{t('auth.consent.submit')}</Text>
         </Button>

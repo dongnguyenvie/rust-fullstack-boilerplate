@@ -2,7 +2,22 @@ import { isPhoneUserEmail } from '@modules/auth/utils/email.util';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { ageOn, dateOnlyFromDate, dateOnlyToDate, FIRST_NAME_MAX, FIRST_NAME_PATTERN, Gender, Locale, MAX_MEMBER_AGE, isTimeZone, MemberStatus, MIN_MEMBER_AGE, OnboardingStep, UserErrorCode, PhotoModerationStatus } from '@repo/core';
+import {
+  ageOn,
+  dateOnlyFromDate,
+  dateOnlyToDate,
+  FIRST_NAME_MAX,
+  FIRST_NAME_PATTERN,
+  Gender,
+  Locale,
+  MAX_MEMBER_AGE,
+  isTimeZone,
+  MemberStatus,
+  MIN_MEMBER_AGE,
+  OnboardingStep,
+  UserErrorCode,
+  PhotoModerationStatus,
+} from '@repo/core';
 import type { User } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { ConsentService } from '@modules/auth/services/consent.service';

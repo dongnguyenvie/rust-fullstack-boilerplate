@@ -44,7 +44,9 @@ describe('EntitlementGrantsService (SUB-29, SUB-30, SUB-34)', () => {
 
   describe('grant', () => {
     it('SUB-29: creates an active grant from now for the given days and announces it', async () => {
-      await expect(service.grant(userId, SubscriptionTier.GOLD, 30, EntitlementSource.PROMO)).resolves.toBe('grant-1');
+      await expect(service.grant(userId, SubscriptionTier.GOLD, 30, EntitlementSource.PROMO)).resolves.toBe(
+        'grant-1',
+      );
       expect(prisma.entitlement.create).toHaveBeenCalledWith({
         data: {
           userId,
@@ -60,7 +62,9 @@ describe('EntitlementGrantsService (SUB-29, SUB-30, SUB-34)', () => {
 
     it('SUB-29: inside a transaction it writes on the transaction and leaves the announcement to the caller', async () => {
       const tx = { entitlement: { create: jest.fn().mockResolvedValue({ id: 'grant-tx' }) } };
-      await expect(service.grant(userId, SubscriptionTier.PLATINUM, 7, EntitlementSource.PROMO, tx as never)).resolves.toBe('grant-tx');
+      await expect(
+        service.grant(userId, SubscriptionTier.PLATINUM, 7, EntitlementSource.PROMO, tx as never),
+      ).resolves.toBe('grant-tx');
       expect(tx.entitlement.create).toHaveBeenCalled();
       expect(prisma.entitlement.create).not.toHaveBeenCalled();
       expect(subscriptions.afterChange).not.toHaveBeenCalled();
@@ -81,7 +85,13 @@ describe('EntitlementGrantsService (SUB-29, SUB-30, SUB-34)', () => {
       await service.extendOrGrant(userId, SubscriptionTier.PLUS, 7, EntitlementSource.REFERRAL);
 
       expect(prisma.entitlement.findFirst).toHaveBeenCalledWith({
-        where: { userId, source: EntitlementSource.REFERRAL, plan: SubscriptionTier.PLUS, status: EntitlementStatus.ACTIVE, expiresAt: { gt: TEST_NOW } },
+        where: {
+          userId,
+          source: EntitlementSource.REFERRAL,
+          plan: SubscriptionTier.PLUS,
+          status: EntitlementStatus.ACTIVE,
+          expiresAt: { gt: TEST_NOW },
+        },
         orderBy: { expiresAt: 'desc' },
       });
       expect(prisma.entitlement.update).toHaveBeenCalledWith({

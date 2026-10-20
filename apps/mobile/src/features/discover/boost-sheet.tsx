@@ -15,7 +15,6 @@ import { formatDate } from '@/lib/format-date';
 /** Which Boost sheet is up (DIS-106). */
 export type BoostSheetMode = 'confirm' | 'running' | 'summary' | 'none';
 
-
 /**
  * DIS-106: confirm a new Boost, the time left on a running one, the summary once it
  * ended, or "none left" with the next reset and the paywall.
@@ -72,8 +71,13 @@ export function BoostSheet({
             <Text className="text-center text-2xl font-extrabold">{t('discover.boost.running.title')}</Text>
             <Text className="text-center text-muted-foreground">{t('discover.boost.running.body')}</Text>
             <View className="items-center gap-1 py-2">
-              <Text className="text-sm uppercase text-muted-foreground">{t('discover.boost.running.timeLeft')}</Text>
-              <Text className="text-4xl font-extrabold text-primary" style={{ fontVariant: ['tabular-nums'] }}>
+              <Text className="text-sm uppercase text-muted-foreground">
+                {t('discover.boost.running.timeLeft')}
+              </Text>
+              <Text
+                className="text-4xl font-extrabold text-primary"
+                style={{ fontVariant: ['tabular-nums'] }}
+              >
                 {formatCountdown(msLeft)}
               </Text>
             </View>

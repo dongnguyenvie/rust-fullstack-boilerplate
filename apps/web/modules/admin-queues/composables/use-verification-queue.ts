@@ -22,7 +22,9 @@ export function useVerificationQueue() {
 
   async function load() {
     busy.value = true;
-    const result = await adminRequest(AdminVerificationQueueDocument, { input: { first: PAGE_SIZE, after: pages.after.value } });
+    const result = await adminRequest(AdminVerificationQueueDocument, {
+      input: { first: PAGE_SIZE, after: pages.after.value },
+    });
     busy.value = false;
     loading.value = false;
     failure.value = result.failure;
@@ -45,7 +47,11 @@ export function useVerificationQueue() {
   }
 
   /** `reason` is required for a rejection (a VERIFICATION_REJECT_REASONS key). */
-  async function review(id: string, decision: ModerationDecision, reason?: string): Promise<ApiFailure | null> {
+  async function review(
+    id: string,
+    decision: ModerationDecision,
+    reason?: string,
+  ): Promise<ApiFailure | null> {
     const result = await adminRequest(AdminReviewVerificationDocument, {
       input: { requestId: id, decision, reason: decision === ModerationDecision.REJECT ? reason : null },
     });

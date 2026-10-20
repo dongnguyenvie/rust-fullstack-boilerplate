@@ -110,7 +110,9 @@ export class IdempotencyLockGuard implements CanActivate {
     return hashToMd5(`ip:${req?.ip ?? req?.socket?.remoteAddress ?? 'unknown'}`);
   }
 
-  private getRequest(context: ExecutionContext): { ip?: string; socket?: { remoteAddress?: string } } | undefined {
+  private getRequest(
+    context: ExecutionContext,
+  ): { ip?: string; socket?: { remoteAddress?: string } } | undefined {
     return GqlExecutionContext.create(context).getContext()?.req;
   }
 

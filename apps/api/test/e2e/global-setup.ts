@@ -11,11 +11,20 @@ function run(command: string, args: string[], env: NodeJS.ProcessEnv = process.e
 }
 
 export default async function globalSetup() {
-  const env = { ...process.env, ...e2eEnv(), E2E_PG_PORT: String(E2E_PG_PORT), E2E_REDIS_PORT: String(E2E_REDIS_PORT) };
+  const env = {
+    ...process.env,
+    ...e2eEnv(),
+    E2E_PG_PORT: String(E2E_PG_PORT),
+    E2E_REDIS_PORT: String(E2E_REDIS_PORT),
+  };
   // A leftover stack of a crashed run is replaced; this project name is ours alone (never the dev stack).
   run('docker', [...COMPOSE, 'down', '-v', '--remove-orphans'], env);
   run('docker', [...COMPOSE, 'up', '-d', '--wait'], env);
 
   run(join(API_DIR, 'node_modules', '.bin', 'prisma'), ['migrate', 'deploy'], env);
-  run(join(API_DIR, 'node_modules', '.bin', 'ts-node'), ['-r', 'tsconfig-paths/register', 'prisma/seed.ts'], env);
+  run(
+    join(API_DIR, 'node_modules', '.bin', 'ts-node'),
+    ['-r', 'tsconfig-paths/register', 'prisma/seed.ts'],
+    env,
+  );
 }

@@ -33,4 +33,3 @@ export const MATCH_EXPIRY = {
   /** MAT-62: the backstop sweep ends at most this many due matches per run. */
   sweepBatch: 500,
 } as const;
-

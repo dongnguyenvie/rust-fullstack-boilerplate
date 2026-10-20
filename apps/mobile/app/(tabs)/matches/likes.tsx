@@ -41,7 +41,8 @@ export default function LikesYouScreen() {
   async function swipe(card: LikeCard, action: LikeAction) {
     setOpened(null);
     const result = await likes.swipe(card, action);
-    if (!result.ok && result.error.code !== 'ALREADY_SWIPED' && result.error.code !== 'NOT_FOUND') toast.show(errorMessage(t, 'discover', result.error));
+    if (!result.ok && result.error.code !== 'ALREADY_SWIPED' && result.error.code !== 'NOT_FOUND')
+      toast.show(errorMessage(t, 'discover', result.error));
   }
 
   const data = likes.data;
@@ -50,13 +51,23 @@ export default function LikesYouScreen() {
   let body;
   if (likes.status === 'loading') {
     body = (
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerClassName="p-4" scrollEnabled={false}>
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerClassName="p-4"
+        scrollEnabled={false}
+      >
         <LikesGridSkeleton />
       </ScrollView>
     );
   } else if (likes.status === 'error' || !data) {
     body = (
-      <LoadError className="flex-1" title={t('matches.likes.error')} error={likes.error} ns="matches" onRetry={() => void likes.refresh()} />
+      <LoadError
+        className="flex-1"
+        title={t('matches.likes.error')}
+        error={likes.error}
+        ns="matches"
+        onRetry={() => void likes.refresh()}
+      />
     );
   } else if (data.count === 0) {
     body = (
@@ -79,17 +90,39 @@ export default function LikesYouScreen() {
         contentContainerClassName="gap-3 p-4"
         ListHeaderComponent={
           <View>
-            {likes.refreshError ? <InlineError error={likes.refreshError} ns="matches" onRetry={() => void likes.refresh()} className="px-0" /> : null}
-            <Text className="pb-1 text-muted-foreground">{t('matches.likes.countGold', { count: data.count, shown: count })}</Text>
+            {likes.refreshError ? (
+              <InlineError
+                error={likes.refreshError}
+                ns="matches"
+                onRetry={() => void likes.refresh()}
+                className="px-0"
+              />
+            ) : null}
+            <Text className="pb-1 text-muted-foreground">
+              {t('matches.likes.countGold', { count: data.count, shown: count })}
+            </Text>
           </View>
         }
         ListFooterComponent={
-          likes.loadMoreError ? <InlineError error={likes.loadMoreError} ns="matches" onRetry={() => void likes.loadMore()} className="px-0" /> : undefined
+          likes.loadMoreError ? (
+            <InlineError
+              error={likes.loadMoreError}
+              ns="matches"
+              onRetry={() => void likes.loadMore()}
+              className="px-0"
+            />
+          ) : undefined
         }
         renderItem={({ item }) => <LikerTile card={item} onPress={() => setOpened(item)} />}
         onEndReached={() => void likes.loadMore()}
         onEndReachedThreshold={0.5}
-        refreshControl={<RefreshControl refreshing={likes.refreshing} onRefresh={() => void likes.refresh()} tintColor={colors.primary} />}
+        refreshControl={
+          <RefreshControl
+            refreshing={likes.refreshing}
+            onRefresh={() => void likes.refresh()}
+            tintColor={colors.primary}
+          />
+        }
       />
     );
   } else {
@@ -102,8 +135,12 @@ export default function LikesYouScreen() {
         contentContainerClassName="gap-3 p-4"
         ListHeaderComponent={
           <View className="items-center gap-3 pb-2">
-            {likes.refreshError ? <InlineError error={likes.refreshError} ns="matches" onRetry={() => void likes.refresh()} /> : null}
-            <Text className="text-center text-xl font-extrabold">{t('matches.likes.countFree', { count: data.count, shown: count })}</Text>
+            {likes.refreshError ? (
+              <InlineError error={likes.refreshError} ns="matches" onRetry={() => void likes.refresh()} />
+            ) : null}
+            <Text className="text-center text-xl font-extrabold">
+              {t('matches.likes.countFree', { count: data.count, shown: count })}
+            </Text>
             <Text className="text-center text-muted-foreground">{t('matches.likes.upsellBody')}</Text>
             <Button className="w-full bg-gold" onPress={() => setUpsell(true)}>
               <Heart size={18} color={COLORS.white} fill={COLORS.white} />
@@ -112,7 +149,13 @@ export default function LikesYouScreen() {
           </View>
         }
         renderItem={({ item }) => <BlurredTile preview={item.preview} onPress={() => setUpsell(true)} />}
-        refreshControl={<RefreshControl refreshing={likes.refreshing} onRefresh={() => void likes.refresh()} tintColor={COLORS.gold} />}
+        refreshControl={
+          <RefreshControl
+            refreshing={likes.refreshing}
+            onRefresh={() => void likes.refresh()}
+            tintColor={COLORS.gold}
+          />
+        }
       />
     );
   }
@@ -120,7 +163,11 @@ export default function LikesYouScreen() {
   return (
     <View className="flex-1 bg-background">
       {body}
-      <LikeProfileSheet card={opened} onClose={() => setOpened(null)} onSwipe={(card, action) => void swipe(card, action)} />
+      <LikeProfileSheet
+        card={opened}
+        onClose={() => setOpened(null)}
+        onSwipe={(card, action) => void swipe(card, action)}
+      />
       <UpsellSheet open={upsell} count={count} onClose={() => setUpsell(false)} />
     </View>
   );

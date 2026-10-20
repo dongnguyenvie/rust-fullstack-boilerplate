@@ -1,6 +1,5 @@
 import { AdminMetric, MetricAggregation, PRODUCT_TIME_ZONE } from '@repo/core';
 
-
 /** ADM-40: every metric counts business days in this zone (UTC+7, no daylight saving). */
 export const METRICS_TIME_ZONE = PRODUCT_TIME_ZONE;
 
@@ -44,4 +43,3 @@ export function dimensionKeyOf(dimensions: MetricDimensions): string {
     .map((name) => `${name}:${dimensions[name]}`)
     .join('|');
 }
-

@@ -6,7 +6,9 @@ import { operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors
 export function useBoost() {
   const query = useQuery({ query: MyBoostDocument });
   const dismissMutation = useMutation(DismissBoostSummaryDocument);
-  const boost = computed(() => dismissMutation.data.value?.dismissBoostSummary.boost ?? query.data.value?.myBoost.boost ?? null);
+  const boost = computed(
+    () => dismissMutation.data.value?.dismissBoostSummary.boost ?? query.data.value?.myBoost.boost ?? null,
+  );
 
   async function refresh() {
     await query.execute();

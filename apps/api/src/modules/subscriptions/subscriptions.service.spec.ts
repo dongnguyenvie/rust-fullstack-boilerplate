@@ -129,8 +129,17 @@ describe('SubscriptionsService', () => {
   /** Make `write` find no existing row and echo back what it creates. */
   function storeAcceptsWrites() {
     prisma.storeTransaction.findUnique.mockResolvedValue(null);
-    prisma.storeTransaction.create.mockImplementation((async ({ data }: { data: object }) => ({ id: 'row-1', ...data })) as never);
-    prisma.storeTransaction.update.mockImplementation((async ({ where, data }: { where: { id: string }; data: object }) => ({
+    prisma.storeTransaction.create.mockImplementation((async ({ data }: { data: object }) => ({
+      id: 'row-1',
+      ...data,
+    })) as never);
+    prisma.storeTransaction.update.mockImplementation((async ({
+      where,
+      data,
+    }: {
+      where: { id: string };
+      data: object;
+    }) => ({
       id: where.id,
       ...data,
     })) as never);
@@ -139,8 +148,16 @@ describe('SubscriptionsService', () => {
   describe('products (SUB-5)', () => {
     it('SUB-5: lists every plan and period without prices', () => {
       const products = service.products();
-      expect(products).toContainEqual({ productId: 'hf_plus_1m', plan: SubscriptionTier.PLUS, periodMonths: 1 });
-      expect(products).toContainEqual({ productId: 'hf_platinum_12m', plan: SubscriptionTier.PLATINUM, periodMonths: 12 });
+      expect(products).toContainEqual({
+        productId: 'hf_plus_1m',
+        plan: SubscriptionTier.PLUS,
+        periodMonths: 1,
+      });
+      expect(products).toContainEqual({
+        productId: 'hf_platinum_12m',
+        plan: SubscriptionTier.PLATINUM,
+        periodMonths: 12,
+      });
       expect(products).toHaveLength(9);
     });
   });
@@ -163,7 +180,11 @@ describe('SubscriptionsService', () => {
     it('SUB-4: reads the latest running entitlement of the current plan', async () => {
       entitlements.planOf.mockResolvedValue(SubscriptionTier.GOLD);
       prisma.entitlement.findFirst.mockResolvedValue(null);
-      await expect(service.mySubscription(userId)).resolves.toMatchObject({ plan: SubscriptionTier.GOLD, status: null, store: null });
+      await expect(service.mySubscription(userId)).resolves.toMatchObject({
+        plan: SubscriptionTier.GOLD,
+        status: null,
+        store: null,
+      });
       expect(prisma.entitlement.findFirst).toHaveBeenCalledWith({
         where: {
           userId,
@@ -212,7 +233,9 @@ describe('SubscriptionsService', () => {
     it('SUB-16: a subscription in grace does not report that it will renew', async () => {
       entitlements.planOf.mockResolvedValue(SubscriptionTier.GOLD);
       const tx = buildTransaction({ autoRenew: true });
-      prisma.entitlement.findFirst.mockResolvedValue(buildSubscription({ transactionId: tx.id, status: 'GRACE' }));
+      prisma.entitlement.findFirst.mockResolvedValue(
+        buildSubscription({ transactionId: tx.id, status: 'GRACE' }),
+      );
       prisma.storeTransaction.findUnique.mockResolvedValue(tx);
       await expect(service.mySubscription(userId)).resolves.toMatchObject({
         status: EntitlementStatus.GRACE,
@@ -225,30 +248,44 @@ describe('SubscriptionsService', () => {
       entitlements.planOf.mockResolvedValue(SubscriptionTier.GOLD);
       prisma.entitlement.findFirst.mockResolvedValue(buildSubscription({ transactionId: uuid() }));
       prisma.storeTransaction.findUnique.mockResolvedValue(null);
-      await expect(service.mySubscription(userId)).resolves.toMatchObject({ plan: SubscriptionTier.GOLD, store: null });
+      await expect(service.mySubscription(userId)).resolves.toMatchObject({
+        plan: SubscriptionTier.GOLD,
+        store: null,
+      });
     });
   });
 
   describe('verifyAppStorePurchase (SUB-7, SUB-9)', () => {
     it('SUB-7: verifies, binds the purchase to the member and returns the new plan', async () => {
-      appStore.verifyTransaction.mockResolvedValue({ appAccountToken: userId.toUpperCase(), originalTransactionId: 'orig-1' });
+      appStore.verifyTransaction.mockResolvedValue({
+        appAccountToken: userId.toUpperCase(),
+        originalTransactionId: 'orig-1',
+      });
       appStore.currentState.mockResolvedValue(buildState());
       storeAcceptsWrites();
-      entitlements.planFromDatabase.mockResolvedValueOnce(SubscriptionTier.FREE).mockResolvedValue(SubscriptionTier.GOLD);
+      entitlements.planFromDatabase
+        .mockResolvedValueOnce(SubscriptionTier.FREE)
+        .mockResolvedValue(SubscriptionTier.GOLD);
       entitlements.planOf.mockResolvedValue(SubscriptionTier.FREE);
 
       await service.verifyAppStorePurchase(userId, 'signed');
 
       expect(appStore.verifyTransaction).toHaveBeenCalledWith('signed');
       expect(prisma.storeTransaction.create).toHaveBeenCalledWith({
-        data: expect.objectContaining({ userId, store: SubscriptionStore.APP_STORE, originalTransactionId: 'orig-1' }),
+        data: expect.objectContaining({
+          userId,
+          store: SubscriptionStore.APP_STORE,
+          originalTransactionId: 'orig-1',
+        }),
       });
       expect(entitlements.planOf).toHaveBeenCalledWith(userId);
     });
 
     it('SUB-9: INVALID_PURCHASE when the purchase has no account token', async () => {
       appStore.verifyTransaction.mockResolvedValue({ originalTransactionId: 'orig-1' });
-      await expect(service.verifyAppStorePurchase(userId, 'signed')).rejects.toMatchObject({ code: SubscriptionErrorCode.INVALID_PURCHASE });
+      await expect(service.verifyAppStorePurchase(userId, 'signed')).rejects.toMatchObject({
+        code: SubscriptionErrorCode.INVALID_PURCHASE,
+      });
       expect(appStore.currentState).not.toHaveBeenCalled();
     });
 
@@ -260,8 +297,12 @@ describe('SubscriptionsService', () => {
     });
 
     it('SUB-7: passes store errors through (INVALID_PURCHASE from verification)', async () => {
-      appStore.verifyTransaction.mockRejectedValue(new SubscriptionError(SubscriptionErrorCode.INVALID_PURCHASE));
-      await expect(service.verifyAppStorePurchase(userId, 'forged')).rejects.toMatchObject({ code: SubscriptionErrorCode.INVALID_PURCHASE });
+      appStore.verifyTransaction.mockRejectedValue(
+        new SubscriptionError(SubscriptionErrorCode.INVALID_PURCHASE),
+      );
+      await expect(service.verifyAppStorePurchase(userId, 'forged')).rejects.toMatchObject({
+        code: SubscriptionErrorCode.INVALID_PURCHASE,
+      });
     });
   });
 
@@ -281,22 +322,28 @@ describe('SubscriptionsService', () => {
       appStore.verifyTransaction
         .mockResolvedValueOnce({ appAccountToken: uuid() })
         .mockResolvedValueOnce({ appAccountToken: userId });
-      await expect(service.restorePurchases(userId, SubscriptionStore.APP_STORE, ['theirs', 'mine'])).resolves.toBeDefined();
+      await expect(
+        service.restorePurchases(userId, SubscriptionStore.APP_STORE, ['theirs', 'mine']),
+      ).resolves.toBeDefined();
       expect(appStore.currentState).toHaveBeenCalledTimes(1);
     });
 
     it('SUB-10: throws the first failure when nothing restored', async () => {
-      appStore.verifyTransaction
-        .mockResolvedValueOnce({ appAccountToken: uuid() })
-        .mockResolvedValueOnce({});
-      await expect(service.restorePurchases(userId, SubscriptionStore.APP_STORE, ['a', 'b'])).rejects.toMatchObject({
+      appStore.verifyTransaction.mockResolvedValueOnce({ appAccountToken: uuid() }).mockResolvedValueOnce({});
+      await expect(
+        service.restorePurchases(userId, SubscriptionStore.APP_STORE, ['a', 'b']),
+      ).rejects.toMatchObject({
         code: SubscriptionErrorCode.PURCHASE_BELONGS_TO_ANOTHER_ACCOUNT,
       });
     });
 
     it('SUB-10: STORE_UNAVAILABLE stops the restore at once', async () => {
-      appStore.verifyTransaction.mockRejectedValueOnce(new SubscriptionError(SubscriptionErrorCode.STORE_UNAVAILABLE));
-      await expect(service.restorePurchases(userId, SubscriptionStore.APP_STORE, ['a', 'b'])).rejects.toMatchObject({
+      appStore.verifyTransaction.mockRejectedValueOnce(
+        new SubscriptionError(SubscriptionErrorCode.STORE_UNAVAILABLE),
+      );
+      await expect(
+        service.restorePurchases(userId, SubscriptionStore.APP_STORE, ['a', 'b']),
+      ).rejects.toMatchObject({
         code: SubscriptionErrorCode.STORE_UNAVAILABLE,
       });
       expect(appStore.verifyTransaction).toHaveBeenCalledTimes(1);
@@ -304,17 +351,25 @@ describe('SubscriptionsService', () => {
 
     it('SUB-10: an unexpected error is not swallowed', async () => {
       appStore.verifyTransaction.mockRejectedValueOnce(new Error('boom'));
-      await expect(service.restorePurchases(userId, SubscriptionStore.APP_STORE, ['a'])).rejects.toThrow('boom');
+      await expect(service.restorePurchases(userId, SubscriptionStore.APP_STORE, ['a'])).rejects.toThrow(
+        'boom',
+      );
     });
 
     it('SUB-10: looks at no more than 20 transactions', async () => {
       appStore.verifyTransaction.mockResolvedValue({ appAccountToken: userId });
-      await service.restorePurchases(userId, SubscriptionStore.APP_STORE, Array.from({ length: 25 }, (_, i) => `t${i}`));
+      await service.restorePurchases(
+        userId,
+        SubscriptionStore.APP_STORE,
+        Array.from({ length: 25 }, (_, i) => `t${i}`),
+      );
       expect(appStore.verifyTransaction).toHaveBeenCalledTimes(20);
     });
 
     it('SUB-10: an empty list returns the current plan', async () => {
-      await expect(service.restorePurchases(userId, SubscriptionStore.APP_STORE, [])).resolves.toMatchObject({ plan: SubscriptionTier.FREE });
+      await expect(service.restorePurchases(userId, SubscriptionStore.APP_STORE, [])).resolves.toMatchObject({
+        plan: SubscriptionTier.FREE,
+      });
     });
   });
 
@@ -323,7 +378,12 @@ describe('SubscriptionsService', () => {
     const record = { id: 'rec-1', processedAt: null };
 
     function notification(type: string, extra: object = {}) {
-      return { notificationUUID: notificationId, notificationType: type, data: { signedTransactionInfo: 'stx' }, ...extra };
+      return {
+        notificationUUID: notificationId,
+        notificationType: type,
+        data: { signedTransactionInfo: 'stx' },
+        ...extra,
+      };
     }
 
     beforeEach(() => {
@@ -333,14 +393,22 @@ describe('SubscriptionsService', () => {
 
     it('SUB-12: INVALID_PURCHASE when the notification has no id or type', async () => {
       appStore.verifyNotification.mockResolvedValue({ notificationType: NotificationTypeV2.DID_RENEW });
-      await expect(service.handleAppStoreNotification('p')).rejects.toMatchObject({ code: SubscriptionErrorCode.INVALID_PURCHASE });
+      await expect(service.handleAppStoreNotification('p')).rejects.toMatchObject({
+        code: SubscriptionErrorCode.INVALID_PURCHASE,
+      });
       appStore.verifyNotification.mockResolvedValue({ notificationUUID: notificationId });
-      await expect(service.handleAppStoreNotification('p')).rejects.toMatchObject({ code: SubscriptionErrorCode.INVALID_PURCHASE });
+      await expect(service.handleAppStoreNotification('p')).rejects.toMatchObject({
+        code: SubscriptionErrorCode.INVALID_PURCHASE,
+      });
     });
 
     it('SUB-12: a forged payload is rejected by verification', async () => {
-      appStore.verifyNotification.mockRejectedValue(new SubscriptionError(SubscriptionErrorCode.INVALID_PURCHASE));
-      await expect(service.handleAppStoreNotification('forged')).rejects.toMatchObject({ code: SubscriptionErrorCode.INVALID_PURCHASE });
+      appStore.verifyNotification.mockRejectedValue(
+        new SubscriptionError(SubscriptionErrorCode.INVALID_PURCHASE),
+      );
+      await expect(service.handleAppStoreNotification('forged')).rejects.toMatchObject({
+        code: SubscriptionErrorCode.INVALID_PURCHASE,
+      });
     });
 
     it('SUB-12: a notification already processed is ignored', async () => {
@@ -371,10 +439,18 @@ describe('SubscriptionsService', () => {
       appStore.verifyNotification.mockResolvedValue(notification(NotificationTypeV2.TEST));
       await service.handleAppStoreNotification('p');
       expect(prisma.storeNotification.create).toHaveBeenCalledWith({
-        data: expect.objectContaining({ store: SubscriptionStore.APP_STORE, notificationId, type: NotificationTypeV2.TEST, subtype: null }),
+        data: expect.objectContaining({
+          store: SubscriptionStore.APP_STORE,
+          notificationId,
+          type: NotificationTypeV2.TEST,
+          subtype: null,
+        }),
       });
       expect(appStore.verifyTransaction).not.toHaveBeenCalled();
-      expect(prisma.storeNotification.update).toHaveBeenCalledWith({ where: { id: 'rec-1' }, data: { processedAt: TEST_NOW } });
+      expect(prisma.storeNotification.update).toHaveBeenCalledWith({
+        where: { id: 'rec-1' },
+        data: { processedAt: TEST_NOW },
+      });
     });
 
     it('SUB-12: resumes a stored notification that was never processed', async () => {
@@ -382,12 +458,22 @@ describe('SubscriptionsService', () => {
       prisma.storeNotification.findUnique.mockResolvedValue({ id: 'rec-old', processedAt: null } as never);
       await service.handleAppStoreNotification('p');
       expect(prisma.storeNotification.create).not.toHaveBeenCalled();
-      expect(prisma.storeNotification.update).toHaveBeenCalledWith({ where: { id: 'rec-old' }, data: { processedAt: TEST_NOW } });
+      expect(prisma.storeNotification.update).toHaveBeenCalledWith({
+        where: { id: 'rec-old' },
+        data: { processedAt: TEST_NOW },
+      });
     });
 
     it('SUB-13: a renewal re-reads the state and updates the known member', async () => {
-      appStore.verifyNotification.mockResolvedValue(notification(NotificationTypeV2.DID_RENEW, { data: { signedTransactionInfo: 'stx', signedRenewalInfo: 'sri' } }));
-      appStore.verifyTransaction.mockResolvedValue({ originalTransactionId: 'orig-1', productId: 'hf_gold_1m' });
+      appStore.verifyNotification.mockResolvedValue(
+        notification(NotificationTypeV2.DID_RENEW, {
+          data: { signedTransactionInfo: 'stx', signedRenewalInfo: 'sri' },
+        }),
+      );
+      appStore.verifyTransaction.mockResolvedValue({
+        originalTransactionId: 'orig-1',
+        productId: 'hf_gold_1m',
+      });
       const existing = buildTransaction({ userId });
       prisma.storeTransaction.findUnique.mockResolvedValue(existing);
       appStore.currentState.mockResolvedValue(buildState());
@@ -395,7 +481,10 @@ describe('SubscriptionsService', () => {
 
       await service.handleAppStoreNotification('p');
 
-      expect(appStore.currentState).toHaveBeenCalledWith({ originalTransactionId: 'orig-1', productId: 'hf_gold_1m' }, 'sri');
+      expect(appStore.currentState).toHaveBeenCalledWith(
+        { originalTransactionId: 'orig-1', productId: 'hf_gold_1m' },
+        'sri',
+      );
       expect(prisma.entitlement.upsert).toHaveBeenCalledWith(
         expect.objectContaining({ update: expect.objectContaining({ status: EntitlementStatus.ACTIVE }) }),
       );
@@ -404,7 +493,11 @@ describe('SubscriptionsService', () => {
 
     it('SUB-13: a first notification finds the member from the account token', async () => {
       appStore.verifyNotification.mockResolvedValue(notification(NotificationTypeV2.SUBSCRIBED));
-      appStore.verifyTransaction.mockResolvedValue({ transactionId: 'orig-1', productId: 'hf_gold_1m', appAccountToken: userId.toUpperCase() });
+      appStore.verifyTransaction.mockResolvedValue({
+        transactionId: 'orig-1',
+        productId: 'hf_gold_1m',
+        appAccountToken: userId.toUpperCase(),
+      });
       appStore.currentState.mockResolvedValue(buildState());
       storeAcceptsWrites();
       prisma.user.findUnique.mockResolvedValue({ id: userId } as never);
@@ -412,12 +505,18 @@ describe('SubscriptionsService', () => {
       await service.handleAppStoreNotification('p');
 
       expect(prisma.user.findUnique).toHaveBeenCalledWith({ where: { id: userId }, select: { id: true } });
-      expect(prisma.storeTransaction.create).toHaveBeenCalledWith({ data: expect.objectContaining({ userId }) });
+      expect(prisma.storeTransaction.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ userId }),
+      });
     });
 
     it('SUB-13: no member for the purchase: acknowledged, nothing applied', async () => {
       appStore.verifyNotification.mockResolvedValue(notification(NotificationTypeV2.SUBSCRIBED));
-      appStore.verifyTransaction.mockResolvedValue({ originalTransactionId: 'orig-1', productId: 'hf_gold_1m', appAccountToken: 'not-a-uuid' });
+      appStore.verifyTransaction.mockResolvedValue({
+        originalTransactionId: 'orig-1',
+        productId: 'hf_gold_1m',
+        appAccountToken: 'not-a-uuid',
+      });
       prisma.storeTransaction.findUnique.mockResolvedValue(null);
       await service.handleAppStoreNotification('p');
       expect(prisma.user.findUnique).not.toHaveBeenCalled();
@@ -441,27 +540,40 @@ describe('SubscriptionsService', () => {
       expect(prisma.storeTransaction.findUnique).not.toHaveBeenCalled();
     });
 
-    it.each([NotificationTypeV2.REFUND, NotificationTypeV2.REVOKE])('SUB-17: %s removes access as of the notification', async (type) => {
-      appStore.verifyNotification.mockResolvedValue(notification(type));
-      appStore.verifyTransaction.mockResolvedValue({ originalTransactionId: 'orig-1', productId: 'hf_gold_1m' });
-      const existing = buildTransaction({ userId });
-      prisma.storeTransaction.findUnique.mockResolvedValue(existing);
-      prisma.storeTransaction.update.mockResolvedValue(existing);
-      appStore.currentState.mockResolvedValue(buildState());
+    it.each([NotificationTypeV2.REFUND, NotificationTypeV2.REVOKE])(
+      'SUB-17: %s removes access as of the notification',
+      async (type) => {
+        appStore.verifyNotification.mockResolvedValue(notification(type));
+        appStore.verifyTransaction.mockResolvedValue({
+          originalTransactionId: 'orig-1',
+          productId: 'hf_gold_1m',
+        });
+        const existing = buildTransaction({ userId });
+        prisma.storeTransaction.findUnique.mockResolvedValue(existing);
+        prisma.storeTransaction.update.mockResolvedValue(existing);
+        appStore.currentState.mockResolvedValue(buildState());
 
-      await service.handleAppStoreNotification('p');
+        await service.handleAppStoreNotification('p');
 
-      expect(prisma.storeTransaction.update).toHaveBeenCalledWith(
-        expect.objectContaining({ data: expect.objectContaining({ status: StoreTransactionStatus.REVOKED, revokedAt: TEST_NOW }) }),
-      );
-      expect(prisma.entitlement.upsert).toHaveBeenCalledWith(
-        expect.objectContaining({ update: { plan: SubscriptionTier.GOLD, expiresAt: TEST_NOW, status: EntitlementStatus.REVOKED } }),
-      );
-    });
+        expect(prisma.storeTransaction.update).toHaveBeenCalledWith(
+          expect.objectContaining({
+            data: expect.objectContaining({ status: StoreTransactionStatus.REVOKED, revokedAt: TEST_NOW }),
+          }),
+        );
+        expect(prisma.entitlement.upsert).toHaveBeenCalledWith(
+          expect.objectContaining({
+            update: { plan: SubscriptionTier.GOLD, expiresAt: TEST_NOW, status: EntitlementStatus.REVOKED },
+          }),
+        );
+      },
+    );
 
     it('SUB-12: a failed renewal without grace puts a lapsed subscription on hold', async () => {
       appStore.verifyNotification.mockResolvedValue(notification(NotificationTypeV2.DID_FAIL_TO_RENEW));
-      appStore.verifyTransaction.mockResolvedValue({ originalTransactionId: 'orig-1', productId: 'hf_gold_1m' });
+      appStore.verifyTransaction.mockResolvedValue({
+        originalTransactionId: 'orig-1',
+        productId: 'hf_gold_1m',
+      });
       const existing = buildTransaction({ userId });
       prisma.storeTransaction.findUnique.mockResolvedValue(existing);
       prisma.storeTransaction.update.mockResolvedValue(existing);
@@ -475,27 +587,40 @@ describe('SubscriptionsService', () => {
     });
 
     it('SUB-12: a failed renewal in the grace period keeps the store state', async () => {
-      appStore.verifyNotification.mockResolvedValue(notification(NotificationTypeV2.DID_FAIL_TO_RENEW, { subtype: Subtype.GRACE_PERIOD }));
-      appStore.verifyTransaction.mockResolvedValue({ originalTransactionId: 'orig-1', productId: 'hf_gold_1m' });
+      appStore.verifyNotification.mockResolvedValue(
+        notification(NotificationTypeV2.DID_FAIL_TO_RENEW, { subtype: Subtype.GRACE_PERIOD }),
+      );
+      appStore.verifyTransaction.mockResolvedValue({
+        originalTransactionId: 'orig-1',
+        productId: 'hf_gold_1m',
+      });
       const existing = buildTransaction({ userId });
       prisma.storeTransaction.findUnique.mockResolvedValue(existing);
       prisma.storeTransaction.update.mockResolvedValue(existing);
       const graceEnd = new Date(TEST_NOW.getTime() + 6 * DAY_MS);
       appStore.currentState.mockResolvedValue(
-        buildState({ expiresAt: new Date(TEST_NOW.getTime() - 1000), status: StoreTransactionStatus.GRACE, graceExpiresAt: graceEnd }),
+        buildState({
+          expiresAt: new Date(TEST_NOW.getTime() - 1000),
+          status: StoreTransactionStatus.GRACE,
+          graceExpiresAt: graceEnd,
+        }),
       );
 
       await service.handleAppStoreNotification('p');
 
       expect(prisma.entitlement.upsert).toHaveBeenCalledWith(
-        expect.objectContaining({ update: { plan: SubscriptionTier.GOLD, expiresAt: graceEnd, status: EntitlementStatus.GRACE } }),
+        expect.objectContaining({
+          update: { plan: SubscriptionTier.GOLD, expiresAt: graceEnd, status: EntitlementStatus.GRACE },
+        }),
       );
     });
   });
 
   describe('apply (SUB-7, SUB-8, SUB-15)', () => {
     it('SUB-7: UNKNOWN_PRODUCT for a product outside the catalog', async () => {
-      await expect(service.apply(userId, SubscriptionStore.APP_STORE, buildState({ productId: 'hf_unknown' }))).rejects.toMatchObject({
+      await expect(
+        service.apply(userId, SubscriptionStore.APP_STORE, buildState({ productId: 'hf_unknown' })),
+      ).rejects.toMatchObject({
         code: SubscriptionErrorCode.UNKNOWN_PRODUCT,
       });
       expect(prisma.$transaction).not.toHaveBeenCalled();
@@ -515,7 +640,11 @@ describe('SubscriptionsService', () => {
           expiresAt: state.expiresAt,
           status: EntitlementStatus.ACTIVE,
         },
-        update: { plan: SubscriptionTier.PLATINUM, expiresAt: state.expiresAt, status: EntitlementStatus.ACTIVE },
+        update: {
+          plan: SubscriptionTier.PLATINUM,
+          expiresAt: state.expiresAt,
+          status: EntitlementStatus.ACTIVE,
+        },
       });
     });
 
@@ -533,20 +662,30 @@ describe('SubscriptionsService', () => {
       prisma.storeTransaction.create.mockRejectedValueOnce(p2002());
       prisma.storeTransaction.update.mockResolvedValue(existing);
       await service.apply(userId, SubscriptionStore.APP_STORE, buildState());
-      expect(prisma.storeTransaction.update).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'row-2' } }));
-      expect(prisma.entitlement.upsert).toHaveBeenCalledWith(expect.objectContaining({ where: { transactionId: 'row-2' } }));
+      expect(prisma.storeTransaction.update).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: 'row-2' } }),
+      );
+      expect(prisma.entitlement.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { transactionId: 'row-2' } }),
+      );
     });
 
     it('SUB-8: any other write error propagates without a retry', async () => {
       prisma.storeTransaction.findUnique.mockResolvedValue(null);
       prisma.storeTransaction.create.mockRejectedValue(new Error('db down'));
-      await expect(service.apply(userId, SubscriptionStore.APP_STORE, buildState())).rejects.toThrow('db down');
+      await expect(service.apply(userId, SubscriptionStore.APP_STORE, buildState())).rejects.toThrow(
+        'db down',
+      );
       expect(prisma.storeTransaction.create).toHaveBeenCalledTimes(1);
     });
 
     it('SUB-15: ON_HOLD ends access (entitlement EXPIRED)', async () => {
       storeAcceptsWrites();
-      await service.apply(userId, SubscriptionStore.APP_STORE, buildState({ status: StoreTransactionStatus.ON_HOLD }));
+      await service.apply(
+        userId,
+        SubscriptionStore.APP_STORE,
+        buildState({ status: StoreTransactionStatus.ON_HOLD }),
+      );
       expect(prisma.entitlement.upsert).toHaveBeenCalledWith(
         expect.objectContaining({ update: expect.objectContaining({ status: EntitlementStatus.EXPIRED }) }),
       );
@@ -557,16 +696,28 @@ describe('SubscriptionsService', () => {
       const state = buildState({ status: StoreTransactionStatus.GRACE });
       await service.apply(userId, SubscriptionStore.APP_STORE, state);
       expect(prisma.entitlement.upsert).toHaveBeenCalledWith(
-        expect.objectContaining({ update: { plan: SubscriptionTier.GOLD, expiresAt: state.expiresAt, status: EntitlementStatus.GRACE } }),
+        expect.objectContaining({
+          update: {
+            plan: SubscriptionTier.GOLD,
+            expiresAt: state.expiresAt,
+            status: EntitlementStatus.GRACE,
+          },
+        }),
       );
     });
 
     it('SUB-17: REVOKED ends the entitlement at the revocation time', async () => {
       storeAcceptsWrites();
       const revokedAt = new Date(TEST_NOW.getTime() - DAY_MS);
-      await service.apply(userId, SubscriptionStore.APP_STORE, buildState({ status: StoreTransactionStatus.REVOKED, revokedAt }));
+      await service.apply(
+        userId,
+        SubscriptionStore.APP_STORE,
+        buildState({ status: StoreTransactionStatus.REVOKED, revokedAt }),
+      );
       expect(prisma.entitlement.upsert).toHaveBeenCalledWith(
-        expect.objectContaining({ update: { plan: SubscriptionTier.GOLD, expiresAt: revokedAt, status: EntitlementStatus.REVOKED } }),
+        expect.objectContaining({
+          update: { plan: SubscriptionTier.GOLD, expiresAt: revokedAt, status: EntitlementStatus.REVOKED },
+        }),
       );
     });
   });
@@ -577,7 +728,15 @@ describe('SubscriptionsService', () => {
       await service.afterChange(userId, SubscriptionTier.FREE, 'hf_gold_1m', SubscriptionStore.APP_STORE);
       expect(entitlements.invalidate).toHaveBeenCalledWith(userId);
       expect(events.named(SUBSCRIPTION_EVENTS.started)).toEqual([
-        { event: SUBSCRIPTION_EVENTS.started, payload: { userId, plan: SubscriptionTier.GOLD, productId: 'hf_gold_1m', store: SubscriptionStore.APP_STORE } },
+        {
+          event: SUBSCRIPTION_EVENTS.started,
+          payload: {
+            userId,
+            plan: SubscriptionTier.GOLD,
+            productId: 'hf_gold_1m',
+            store: SubscriptionStore.APP_STORE,
+          },
+        },
       ]);
     });
 
@@ -585,7 +744,10 @@ describe('SubscriptionsService', () => {
       entitlements.planFromDatabase.mockResolvedValue(SubscriptionTier.FREE);
       await service.afterChange(userId, SubscriptionTier.PLUS, null, null);
       expect(events.named(SUBSCRIPTION_EVENTS.ended)).toEqual([
-        { event: SUBSCRIPTION_EVENTS.ended, payload: { userId, plan: SubscriptionTier.PLUS, productId: null, store: null } },
+        {
+          event: SUBSCRIPTION_EVENTS.ended,
+          payload: { userId, plan: SubscriptionTier.PLUS, productId: null, store: null },
+        },
       ]);
     });
 
@@ -606,12 +768,17 @@ describe('SubscriptionsService', () => {
     it('SUB-30: a promo grant past its end simply expires', async () => {
       const grant = buildSubscription({ userId, source: 'PROMO', transactionId: null, expiresAt: TEST_NOW });
       prisma.entitlement.findMany.mockResolvedValue([grant]);
-      entitlements.planFromDatabase.mockResolvedValueOnce(SubscriptionTier.GOLD).mockResolvedValue(SubscriptionTier.FREE);
+      entitlements.planFromDatabase
+        .mockResolvedValueOnce(SubscriptionTier.GOLD)
+        .mockResolvedValue(SubscriptionTier.FREE);
 
       await expect(service.sweepExpired()).resolves.toBe(1);
 
       expect(prisma.entitlement.findMany).toHaveBeenCalledWith({
-        where: { status: { in: [EntitlementStatus.ACTIVE, EntitlementStatus.GRACE] }, expiresAt: { lte: TEST_NOW } },
+        where: {
+          status: { in: [EntitlementStatus.ACTIVE, EntitlementStatus.GRACE] },
+          expiresAt: { lte: TEST_NOW },
+        },
         take: 500,
       });
       expect(prisma.entitlement.updateMany).toHaveBeenCalledWith({
@@ -624,19 +791,28 @@ describe('SubscriptionsService', () => {
     it('SUB-15: releases the lock after the sweep', async () => {
       prisma.entitlement.findMany.mockResolvedValue([]);
       await service.sweepExpired();
-      await expect(redis.acquireLock(EXPIRY_SWEEP_LOCK.key, EXPIRY_SWEEP_LOCK.ttlS, 'next')).resolves.toBeTruthy();
+      await expect(
+        redis.acquireLock(EXPIRY_SWEEP_LOCK.key, EXPIRY_SWEEP_LOCK.ttlS, 'next'),
+      ).resolves.toBeTruthy();
     });
 
     it('SUB-15: an App Store row past due is refreshed from the App Store first (late renewal self-heals)', async () => {
       const tx = buildTransaction({ userId, environment: 'SANDBOX' });
-      prisma.entitlement.findMany.mockResolvedValue([buildSubscription({ userId, transactionId: tx.id, expiresAt: TEST_NOW })]);
+      prisma.entitlement.findMany.mockResolvedValue([
+        buildSubscription({ userId, transactionId: tx.id, expiresAt: TEST_NOW }),
+      ]);
       prisma.storeTransaction.findUnique.mockResolvedValue(tx);
       prisma.storeTransaction.update.mockResolvedValue(tx);
-      appStore.currentState.mockResolvedValue(buildState({ expiresAt: new Date(TEST_NOW.getTime() + 30 * DAY_MS) }));
+      appStore.currentState.mockResolvedValue(
+        buildState({ expiresAt: new Date(TEST_NOW.getTime() + 30 * DAY_MS) }),
+      );
 
       await service.sweepExpired();
 
-      expect(appStore.currentState).toHaveBeenCalledWith({ originalTransactionId: 'orig-1', environment: 'Sandbox' });
+      expect(appStore.currentState).toHaveBeenCalledWith({
+        originalTransactionId: 'orig-1',
+        environment: 'Sandbox',
+      });
       expect(prisma.entitlement.upsert).toHaveBeenCalledWith(
         expect.objectContaining({ update: expect.objectContaining({ status: EntitlementStatus.ACTIVE }) }),
       );
@@ -644,8 +820,14 @@ describe('SubscriptionsService', () => {
     });
 
     it('SUB-15: re-reads a past-due Play subscription from Play, not the App Store', async () => {
-      const tx = buildTransaction({ userId, store: SubscriptionStore.PLAY_STORE, originalTransactionId: 'play-token' });
-      prisma.entitlement.findMany.mockResolvedValue([buildSubscription({ userId, transactionId: tx.id, expiresAt: TEST_NOW })]);
+      const tx = buildTransaction({
+        userId,
+        store: SubscriptionStore.PLAY_STORE,
+        originalTransactionId: 'play-token',
+      });
+      prisma.entitlement.findMany.mockResolvedValue([
+        buildSubscription({ userId, transactionId: tx.id, expiresAt: TEST_NOW }),
+      ]);
       prisma.storeTransaction.findUnique.mockResolvedValue(tx);
       prisma.storeTransaction.update.mockResolvedValue(tx);
       play.fetchState.mockResolvedValue({
@@ -667,7 +849,9 @@ describe('SubscriptionsService', () => {
 
     it('SUB-15: a pending Play purchase is left as it is', async () => {
       const tx = buildTransaction({ userId, store: SubscriptionStore.PLAY_STORE });
-      prisma.entitlement.findMany.mockResolvedValue([buildSubscription({ userId, transactionId: tx.id, expiresAt: TEST_NOW })]);
+      prisma.entitlement.findMany.mockResolvedValue([
+        buildSubscription({ userId, transactionId: tx.id, expiresAt: TEST_NOW }),
+      ]);
       prisma.storeTransaction.findUnique.mockResolvedValue(tx);
       play.fetchState.mockResolvedValue({ ...buildState(), pending: true });
       await service.sweepExpired();
@@ -677,25 +861,46 @@ describe('SubscriptionsService', () => {
 
     it('SUB-15: when the store cannot be reached the past-due rows are expired', async () => {
       const tx = buildTransaction({ userId });
-      prisma.entitlement.findMany.mockResolvedValue([buildSubscription({ userId, transactionId: tx.id, expiresAt: TEST_NOW })]);
+      prisma.entitlement.findMany.mockResolvedValue([
+        buildSubscription({ userId, transactionId: tx.id, expiresAt: TEST_NOW }),
+      ]);
       prisma.storeTransaction.findUnique.mockResolvedValue(tx);
       appStore.currentState.mockRejectedValue(new SubscriptionError(SubscriptionErrorCode.STORE_UNAVAILABLE));
-      entitlements.planFromDatabase.mockResolvedValueOnce(SubscriptionTier.GOLD).mockResolvedValue(SubscriptionTier.FREE);
+      entitlements.planFromDatabase
+        .mockResolvedValueOnce(SubscriptionTier.GOLD)
+        .mockResolvedValue(SubscriptionTier.FREE);
 
       await service.sweepExpired();
 
-      expect(prisma.storeTransaction.update).toHaveBeenCalledWith({ where: { id: tx.id }, data: { status: StoreTransactionStatus.EXPIRED } });
+      expect(prisma.storeTransaction.update).toHaveBeenCalledWith({
+        where: { id: tx.id },
+        data: { status: StoreTransactionStatus.EXPIRED },
+      });
       expect(prisma.entitlement.updateMany).toHaveBeenCalledWith({
-        where: { transactionId: tx.id, status: { in: [EntitlementStatus.ACTIVE, EntitlementStatus.GRACE] }, expiresAt: { lte: TEST_NOW } },
+        where: {
+          transactionId: tx.id,
+          status: { in: [EntitlementStatus.ACTIVE, EntitlementStatus.GRACE] },
+          expiresAt: { lte: TEST_NOW },
+        },
         data: { status: EntitlementStatus.EXPIRED },
       });
       expect(events.named(SUBSCRIPTION_EVENTS.ended)).toEqual([
-        { event: SUBSCRIPTION_EVENTS.ended, payload: { userId, plan: SubscriptionTier.GOLD, productId: 'hf_gold_1m', store: SubscriptionStore.APP_STORE } },
+        {
+          event: SUBSCRIPTION_EVENTS.ended,
+          payload: {
+            userId,
+            plan: SubscriptionTier.GOLD,
+            productId: 'hf_gold_1m',
+            store: SubscriptionStore.APP_STORE,
+          },
+        },
       ]);
     });
 
     it('SUB-15: a missing store row is skipped', async () => {
-      prisma.entitlement.findMany.mockResolvedValue([buildSubscription({ transactionId: uuid(), expiresAt: TEST_NOW })]);
+      prisma.entitlement.findMany.mockResolvedValue([
+        buildSubscription({ transactionId: uuid(), expiresAt: TEST_NOW }),
+      ]);
       prisma.storeTransaction.findUnique.mockResolvedValue(null);
       await expect(service.sweepExpired()).resolves.toBe(1);
       expect(prisma.$transaction).not.toHaveBeenCalled();

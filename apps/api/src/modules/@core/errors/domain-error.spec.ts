@@ -22,7 +22,9 @@ describe('DomainError', () => {
   });
 
   it('ENG-51: extras travel in the body next to the code', () => {
-    const error = new DomainError(ErrorCode.RATE_LIMITED, HttpStatus.TOO_MANY_REQUESTS, { retryAfterSeconds: 42 });
+    const error = new DomainError(ErrorCode.RATE_LIMITED, HttpStatus.TOO_MANY_REQUESTS, {
+      retryAfterSeconds: 42,
+    });
     expect(error.getResponse()).toEqual(
       expect.objectContaining({ code: ErrorCode.RATE_LIMITED, statusCode: 429, retryAfterSeconds: 42 }),
     );

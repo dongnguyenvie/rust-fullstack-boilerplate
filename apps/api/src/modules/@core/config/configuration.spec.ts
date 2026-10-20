@@ -29,7 +29,12 @@ describe('configuration', () => {
 
   it('ENG-75: in production an unset secret stays empty (env-validation then refuses boot)', () => {
     const config = load({ NODE_ENV: 'production' });
-    expect(config.secrets).toEqual({ otp: '', banList: '', contactBlockPepper: '', marketingUnsubscribe: '' });
+    expect(config.secrets).toEqual({
+      otp: '',
+      banList: '',
+      contactBlockPepper: '',
+      marketingUnsubscribe: '',
+    });
   });
 
   it('ENG-75: each secret is read from its own var, trimmed, never chained through another', () => {
@@ -39,13 +44,25 @@ describe('configuration', () => {
   });
 
   it('ENG-77: renamed vars read the new name first, then the old one', () => {
-    const legacy = load({ CONTACT_BLOCK_PEPPER_V1: 'v1', SMTP_PASS: 'old', JWT_EXPIRES_IN: '60', VERIFICATION_MODE: 'auto' });
+    const legacy = load({
+      CONTACT_BLOCK_PEPPER_V1: 'v1',
+      SMTP_PASS: 'old',
+      JWT_EXPIRES_IN: '60',
+      VERIFICATION_MODE: 'auto',
+    });
     expect(legacy.secrets.contactBlockPepper).toBe('v1');
     expect(legacy.mail.smtp.password).toBe('old');
     expect(legacy.jwt.expiresIn).toBe(60);
     expect(legacy.moderation.faceVerification.autoApprove).toBe(true);
 
-    const both = load({ CONTACT_BLOCK_PEPPER: 'new', CONTACT_BLOCK_PEPPER_V1: 'v1', SMTP_PASSWORD: 'p', SMTP_PASS: 'old', JWT_EXPIRES_IN_S: '120', JWT_EXPIRES_IN: '60' });
+    const both = load({
+      CONTACT_BLOCK_PEPPER: 'new',
+      CONTACT_BLOCK_PEPPER_V1: 'v1',
+      SMTP_PASSWORD: 'p',
+      SMTP_PASS: 'old',
+      JWT_EXPIRES_IN_S: '120',
+      JWT_EXPIRES_IN: '60',
+    });
     expect(both.secrets.contactBlockPepper).toBe('new');
     expect(both.mail.smtp.password).toBe('p');
     expect(both.jwt.expiresIn).toBe(120);
@@ -55,7 +72,9 @@ describe('configuration', () => {
     const config = load({ PORT: '7100' });
     expect(config.publicWebUrl).toBe('http://localhost:3001');
     expect(config.publicApiUrl).toBe('http://localhost:7100');
-    expect(load({ PUBLIC_API_URL: 'https://api.heartflint.app//' }).publicApiUrl).toBe('https://api.heartflint.app');
+    expect(load({ PUBLIC_API_URL: 'https://api.heartflint.app//' }).publicApiUrl).toBe(
+      'https://api.heartflint.app',
+    );
   });
 
   it('keeps a parsed 0 for integer vars instead of falling back', () => {

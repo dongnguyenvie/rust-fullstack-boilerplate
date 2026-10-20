@@ -30,11 +30,22 @@ export function PhotoPager({ photos, className }: { photos: CardProfile['photos'
         <>
           <View className="absolute inset-x-3 top-2.5 flex-row gap-1">
             {photos.map((photo, i) => (
-              <View key={photo.id} className={cn('h-[3px] flex-1 rounded-sm', i === index ? 'bg-white' : 'bg-white/45')} />
+              <View
+                key={photo.id}
+                className={cn('h-[3px] flex-1 rounded-sm', i === index ? 'bg-white' : 'bg-white/45')}
+              />
             ))}
           </View>
-          <Pressable className="absolute bottom-0 left-0 top-0 w-1/3" onPress={() => step(-1)} aria-label={t('profileCard.previousPhoto')} />
-          <Pressable className="absolute bottom-0 right-0 top-0 w-1/3" onPress={() => step(1)} aria-label={t('profileCard.nextPhoto')} />
+          <Pressable
+            className="absolute bottom-0 left-0 top-0 w-1/3"
+            onPress={() => step(-1)}
+            aria-label={t('profileCard.previousPhoto')}
+          />
+          <Pressable
+            className="absolute bottom-0 right-0 top-0 w-1/3"
+            onPress={() => step(1)}
+            aria-label={t('profileCard.nextPhoto')}
+          />
         </>
       ) : null}
     </View>
@@ -42,7 +53,15 @@ export function PhotoPager({ photos, className }: { photos: CardProfile['photos'
 }
 
 /** DIS-84: green dot plus "Recently active"; nothing when not recently active. */
-export function RecentlyActive({ profile, className, textClassName }: { profile: CardProfile; className?: string; textClassName?: string }) {
+export function RecentlyActive({
+  profile,
+  className,
+  textClassName,
+}: {
+  profile: CardProfile;
+  className?: string;
+  textClassName?: string;
+}) {
   const { t } = useTranslation();
   if (!profile.recentlyActive) return null;
   return (
@@ -63,7 +82,10 @@ const CARD_INTERESTS = 3;
 function VerifiedDot() {
   const { t } = useTranslation();
   return (
-    <View className="size-5 items-center justify-center rounded-full bg-superlike" aria-label={t('verification.badge')}>
+    <View
+      className="size-5 items-center justify-center rounded-full bg-superlike"
+      aria-label={t('verification.badge')}
+    >
       <Check size={12} color={COLORS.white} strokeWidth={3.5} />
     </View>
   );
@@ -74,27 +96,48 @@ function VerifiedDot() {
  * Verified check, a meta line (recently active, work or school, distance) and up to three interests.
  * `onOpen` shows the full profile.
  */
-export function ProfileCard({ profile, onOpen, className }: { profile: CardProfile; onOpen?: () => void; className?: string }) {
+export function ProfileCard({
+  profile,
+  onOpen,
+  className,
+}: {
+  profile: CardProfile;
+  onOpen?: () => void;
+  className?: string;
+}) {
   const { t } = useTranslation();
   const work = workLine(t, profile);
   const location = locationLabel(t, profile);
   const interests = profile.interests.slice(0, CARD_INTERESTS);
 
   return (
-    <View className={cn('aspect-[2/3] w-full overflow-hidden rounded-[26px] bg-muted shadow-lg shadow-black/20', className)}>
+    <View
+      className={cn(
+        'aspect-[2/3] w-full overflow-hidden rounded-[26px] bg-muted shadow-lg shadow-black/20',
+        className,
+      )}
+    >
       <PhotoPager photos={profile.photos} className="flex-1" />
       <Pressable className="absolute inset-x-0 bottom-0" onPress={onOpen} disabled={!onOpen}>
-        <LinearGradient colors={GRADIENTS.scrim} style={{ paddingTop: 70, paddingHorizontal: 18, paddingBottom: 18, gap: 4 }}>
+        <LinearGradient
+          colors={GRADIENTS.scrim}
+          style={{ paddingTop: 70, paddingHorizontal: 18, paddingBottom: 18, gap: 4 }}
+        >
           <View className="flex-row items-end justify-between gap-2">
             <View className="flex-1 flex-row items-center gap-2">
               <Text className="shrink text-[26px] font-bold text-white" numberOfLines={1}>
                 {profile.firstName ?? ''}
               </Text>
-              {profile.age != null ? <Text className="text-[26px] font-medium text-white/90">{profile.age}</Text> : null}
+              {profile.age != null ? (
+                <Text className="text-[26px] font-medium text-white/90">{profile.age}</Text>
+              ) : null}
               {profile.verified ? <VerifiedDot /> : null}
             </View>
             {onOpen ? (
-              <View className="size-8 items-center justify-center rounded-full bg-white/20" aria-label={t('profileCard.open')}>
+              <View
+                className="size-8 items-center justify-center rounded-full bg-white/20"
+                aria-label={t('profileCard.open')}
+              >
                 <ChevronUp size={20} color={COLORS.white} />
               </View>
             ) : null}
@@ -103,13 +146,21 @@ export function ProfileCard({ profile, onOpen, className }: { profile: CardProfi
             <RecentlyActive profile={profile} textClassName="text-[13px] text-white/90" />
             {location ? (
               <View className="flex-row items-center gap-1">
-                {location.away ? <Plane size={13} color={COLORS.white} /> : <MapPin size={13} color={COLORS.white} />}
+                {location.away ? (
+                  <Plane size={13} color={COLORS.white} />
+                ) : (
+                  <MapPin size={13} color={COLORS.white} />
+                )}
                 <Text className="text-[13px] text-white/90">{location.text}</Text>
               </View>
             ) : null}
             {work || profile.school ? (
               <View className="shrink flex-row items-center gap-1">
-                {work ? <Briefcase size={13} color={COLORS.white} /> : <GraduationCap size={13} color={COLORS.white} />}
+                {work ? (
+                  <Briefcase size={13} color={COLORS.white} />
+                ) : (
+                  <GraduationCap size={13} color={COLORS.white} />
+                )}
                 <Text className="shrink text-[13px] text-white/90" numberOfLines={1}>
                   {work ?? profile.school}
                 </Text>
@@ -120,7 +171,9 @@ export function ProfileCard({ profile, onOpen, className }: { profile: CardProfi
             <View className="mt-1.5 flex-row flex-wrap gap-1.5">
               {interests.map((key) => (
                 <View key={key} className="rounded-full bg-white/20 px-2.5 py-1">
-                  <Text className="text-[11px] font-bold text-white">{t(`profile.interests.${key}`, { defaultValue: key })}</Text>
+                  <Text className="text-[11px] font-bold text-white">
+                    {t(`profile.interests.${key}`, { defaultValue: key })}
+                  </Text>
                 </View>
               ))}
             </View>

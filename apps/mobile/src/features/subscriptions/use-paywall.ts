@@ -1,5 +1,11 @@
 import { AnalyticsEvent, type PaidTier } from '@repo/core';
-import { fetchProducts, initConnection, isEligibleForIntroOfferIOS, requestPurchase, type ProductSubscription } from 'expo-iap';
+import {
+  fetchProducts,
+  initConnection,
+  isEligibleForIntroOfferIOS,
+  requestPurchase,
+  type ProductSubscription,
+} from 'expo-iap';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Platform } from 'react-native';
 import { useClient } from 'urql';
@@ -27,11 +33,18 @@ export type PaywallOption = {
 const ISO_UNITS = { D: 'day', W: 'week', M: 'month', Y: 'year' } as const;
 
 /** Play's ISO-8601 billing period of the free phase (P7D, P1W, P1M). */
-function playTrial(offer: { pricingPhasesAndroid?: { pricingPhaseList: { billingPeriod: string; billingCycleCount: number; priceAmountMicros: string }[] } | null }): PaywallOption['trial'] {
+function playTrial(offer: {
+  pricingPhasesAndroid?: {
+    pricingPhaseList: { billingPeriod: string; billingCycleCount: number; priceAmountMicros: string }[];
+  } | null;
+}): PaywallOption['trial'] {
   const phase = offer.pricingPhasesAndroid?.pricingPhaseList.find((p) => Number(p.priceAmountMicros) === 0);
   const match = phase?.billingPeriod.match(/^P(\d+)([DWMY])$/);
   if (!phase || !match) return null;
-  return { count: Number(match[1]) * Math.max(1, phase.billingCycleCount), unit: ISO_UNITS[match[2] as keyof typeof ISO_UNITS] };
+  return {
+    count: Number(match[1]) * Math.max(1, phase.billingCycleCount),
+    unit: ISO_UNITS[match[2] as keyof typeof ISO_UNITS],
+  };
 }
 
 type Catalog = SubscriptionProductsQuery['subscriptionProducts']['products'];
@@ -39,7 +52,9 @@ type Catalog = SubscriptionProductsQuery['subscriptionProducts']['products'];
 function perMonth(product: ProductSubscription, months: number): string | null {
   if (product.price == null || !product.currency || months <= 1) return null;
   try {
-    return new Intl.NumberFormat(undefined, { style: 'currency', currency: product.currency }).format(product.price / months);
+    return new Intl.NumberFormat(undefined, { style: 'currency', currency: product.currency }).format(
+      product.price / months,
+    );
   } catch {
     // Unknown currency code on this device: no per-month price.
     return null;
@@ -59,7 +74,9 @@ export function usePaywall() {
   const load = useCallback(async () => {
     setStatus('loading');
     setError(null);
-    const { data, error: failure } = await client.query(SubscriptionProductsDocument, {}, { requestPolicy: 'network-only' }).toPromise();
+    const { data, error: failure } = await client
+      .query(SubscriptionProductsDocument, {}, { requestPolicy: 'network-only' })
+      .toPromise();
     if (!data) {
       setError(readApiError(failure));
       return setStatus('error');
@@ -67,14 +84,28 @@ export function usePaywall() {
     setCatalog(data.subscriptionProducts.products);
     try {
       await initConnection();
-      const found = await fetchProducts({ skus: data.subscriptionProducts.products.map((p) => p.productId), type: 'subs' });
+      const found = await fetchProducts({
+        skus: data.subscriptionProducts.products.map((p) => p.productId),
+        type: 'subs',
+      });
       const subs = (found ?? []).filter((p): p is ProductSubscription => p.type === 'subs');
       if (Platform.OS === 'ios') {
         const eligible = new Set<string>();
         for (const product of subs) {
-          if (!('introductoryPricePaymentModeIOS' in product) || product.introductoryPricePaymentModeIOS !== 'free-trial') continue;
+          if (
+            !('introductoryPricePaymentModeIOS' in product) ||
+            product.introductoryPricePaymentModeIOS !== 'free-trial'
+          )
+            continue;
           const group = product.subscriptionGroupIdIOS;
-          if (group && (await isEligibleForIntroOfferIOS(group).catch((e) => { reportError(e, 'subscriptions.trialEligibility'); return false; }))) eligible.add(product.id);
+          if (
+            group &&
+            (await isEligibleForIntroOfferIOS(group).catch((e) => {
+              reportError(e, 'subscriptions.trialEligibility');
+              return false;
+            }))
+          )
+            eligible.add(product.id);
         }
         setTrialEligible(eligible);
       }
@@ -98,7 +129,10 @@ export function usePaywall() {
     for (const item of catalog) {
       const product = storeProducts.find((p) => p.id === item.productId);
       if (!product) continue;
-      const offers = 'subscriptionOffers' in product ? (product.subscriptionOffers ?? []).filter((o) => o.offerTokenAndroid) : [];
+      const offers =
+        'subscriptionOffers' in product
+          ? (product.subscriptionOffers ?? []).filter((o) => o.offerTokenAndroid)
+          : [];
       // Play lists only the offers this member can get, so a tagged free-trial offer means eligible.
       const trialOffer = offers.find((o) => o.offerTagsAndroid?.includes('trial'));
       const offer = trialOffer ?? offers[0];
@@ -148,7 +182,9 @@ export function usePaywall() {
                 google: {
                   skus: [option.productId],
                   obfuscatedAccountId: userId,
-                  subscriptionOffers: option.offerToken ? [{ sku: option.productId, offerToken: option.offerToken }] : undefined,
+                  subscriptionOffers: option.offerToken
+                    ? [{ sku: option.productId, offerToken: option.offerToken }]
+                    : undefined,
                 },
               },
       });

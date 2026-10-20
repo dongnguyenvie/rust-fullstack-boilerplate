@@ -47,5 +47,13 @@ export function useDiscoverySettings() {
     return null;
   }
 
-  return { settings, failure, loadFailure, loading: query.isFetching, saving: update.isFetching, refresh, save };
+  return {
+    settings,
+    failure,
+    loadFailure,
+    loading: query.isFetching,
+    saving: update.isFetching,
+    refresh,
+    save,
+  };
 }

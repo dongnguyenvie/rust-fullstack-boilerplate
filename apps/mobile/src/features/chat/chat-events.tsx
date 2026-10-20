@@ -4,16 +4,28 @@ import { useClient } from 'urql';
 import { MatchRemovedDocument, MessageAddedDocument, MessageUnsentDocument } from '@/graphql';
 import { onWsReconnect, useSubscriptionEvent } from '@/lib/graphql';
 import { createEmitter } from '@/lib/store';
-import { applyMessage, applyUnsent, closeConversation, loadUnread, useConversations } from './conversations-store';
+import {
+  applyMessage,
+  applyUnsent,
+  closeConversation,
+  loadUnread,
+  useConversations,
+} from './conversations-store';
 import type { ChatMessage } from './types';
 
-type Listener = { message: (message: ChatMessage) => void; unsent: (message: ChatMessage) => void; resync: () => void };
+type Listener = {
+  message: (message: ChatMessage) => void;
+  unsent: (message: ChatMessage) => void;
+  resync: () => void;
+};
 type ChatEvent = { type: 'message' | 'unsent'; message: ChatMessage } | { type: 'resync' };
 const events = createEmitter<[event: ChatEvent]>();
 
 /** The open chat screen hears new messages and resync requests from the one socket subscription. */
 export function onChatEvents(listener: Listener) {
-  return events.on((event) => (event.type === 'resync' ? listener.resync() : listener[event.type](event.message)));
+  return events.on((event) =>
+    event.type === 'resync' ? listener.resync() : listener[event.type](event.message),
+  );
 }
 
 /**

@@ -25,7 +25,12 @@ describe('UsersResolver', () => {
     jest.resetAllMocks();
     Object.values(users).forEach((fn) => fn.mockResolvedValue(me));
     // Built directly: a testing module would also instantiate the route guards and their dependencies.
-    resolver = new UsersResolver(users as unknown as UsersService, {} as IdentitiesService, {} as AccountDeletionService, {} as DataExportService);
+    resolver = new UsersResolver(
+      users as unknown as UsersService,
+      {} as IdentitiesService,
+      {} as AccountDeletionService,
+      {} as DataExportService,
+    );
   });
 
   it('ENG-270: me returns { me } for the caller', async () => {
@@ -40,7 +45,9 @@ describe('UsersResolver', () => {
   });
 
   it('PRO-4a: confirmBirthday passes the calendar date', async () => {
-    await expect(resolver.confirmBirthday(member, { birthday: '1995-06-01' } as never)).resolves.toEqual({ me });
+    await expect(resolver.confirmBirthday(member, { birthday: '1995-06-01' } as never)).resolves.toEqual({
+      me,
+    });
     expect(users.confirmBirthday).toHaveBeenCalledWith('u1', '1995-06-01');
   });
 

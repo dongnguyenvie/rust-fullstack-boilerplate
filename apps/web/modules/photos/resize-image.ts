@@ -11,7 +11,10 @@ export interface ResizedImage {
 /** A file the browser cannot decode (e.g. HEIC outside Safari) or one too small (PRO-21). */
 export class PhotoFileError extends Error {
   constructor(
-    readonly code: typeof WebErrorCode.PHOTO_UNREADABLE | typeof WebErrorCode.PHOTO_TOO_SMALL | typeof WebErrorCode.PHOTO_TOO_LARGE,
+    readonly code:
+      | typeof WebErrorCode.PHOTO_UNREADABLE
+      | typeof WebErrorCode.PHOTO_TOO_SMALL
+      | typeof WebErrorCode.PHOTO_TOO_LARGE,
   ) {
     super(code);
   }

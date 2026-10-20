@@ -26,9 +26,12 @@ const inFlight = new Set<string>();
 /** Notice key for a failed purchase; null when the member cancelled (silent). */
 function noticeFor(code: string): { kind: 'info' | 'error'; key: string } | null {
   if (code === ErrorCode.UserCancelled) return null;
-  if (code === ErrorCode.Pending || code === ErrorCode.DeferredPayment) return { kind: 'info', key: 'pending' };
-  if (code === 'PURCHASE_BELONGS_TO_ANOTHER_ACCOUNT') return { kind: 'error', key: 'belongsToAnotherAccount' };
-  if (code === ErrorCode.NetworkError || code === 'NETWORK' || code === 'STORE_UNAVAILABLE') return { kind: 'error', key: 'network' };
+  if (code === ErrorCode.Pending || code === ErrorCode.DeferredPayment)
+    return { kind: 'info', key: 'pending' };
+  if (code === 'PURCHASE_BELONGS_TO_ANOTHER_ACCOUNT')
+    return { kind: 'error', key: 'belongsToAnotherAccount' };
+  if (code === ErrorCode.NetworkError || code === 'NETWORK' || code === 'STORE_UNAVAILABLE')
+    return { kind: 'error', key: 'network' };
   return { kind: 'error', key: 'failed' };
 }
 
@@ -58,11 +61,23 @@ export function PurchaseSync() {
         const ios = Platform.OS === 'ios';
         const { data, error } = consumable
           ? ios
-            ? await client.mutation(VerifyAppStoreConsumableDocument, { input: { signedTransaction: token } }).toPromise()
-            : await client.mutation(VerifyPlayConsumableDocument, { input: { productId: purchase.productId, purchaseToken: token } }).toPromise()
+            ? await client
+                .mutation(VerifyAppStoreConsumableDocument, { input: { signedTransaction: token } })
+                .toPromise()
+            : await client
+                .mutation(VerifyPlayConsumableDocument, {
+                  input: { productId: purchase.productId, purchaseToken: token },
+                })
+                .toPromise()
           : ios
-            ? await client.mutation(VerifyAppStorePurchaseDocument, { input: { signedTransaction: token } }).toPromise()
-            : await client.mutation(VerifyPlayPurchaseDocument, { input: { productId: purchase.productId, purchaseToken: token } }).toPromise();
+            ? await client
+                .mutation(VerifyAppStorePurchaseDocument, { input: { signedTransaction: token } })
+                .toPromise()
+            : await client
+                .mutation(VerifyPlayPurchaseDocument, {
+                  input: { productId: purchase.productId, purchaseToken: token },
+                })
+                .toPromise();
         if (!alive) return;
         if (!data) {
           const code = readApiError(error).code;
@@ -99,7 +114,11 @@ export function PurchaseSync() {
         const owned = await getAvailablePurchases();
         for (const purchase of owned) {
           // Unconsumed packs stay owned on Android until finished, so they replay the same way.
-          if (Platform.OS === 'android' && 'isAcknowledgedAndroid' in purchase && purchase.isAcknowledgedAndroid === false) {
+          if (
+            Platform.OS === 'android' &&
+            'isAcknowledgedAndroid' in purchase &&
+            purchase.isAcknowledgedAndroid === false
+          ) {
             await verify(purchase, true);
           } else if (Platform.OS === 'android' && consumableProductById(purchase.productId)) {
             await verify(purchase, true);

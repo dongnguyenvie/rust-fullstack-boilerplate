@@ -237,7 +237,7 @@ module per dating domain. The spec lists every module and what it owns
    matching → M3 Chat → M4 Safety & moderation → M5 Subscriptions → M6 Launch →
    M7 Post-MVP.
 4. **Workers.** Four agents on four machines, coordinated with Orca orchestration,
-   sync through one git origin (see `CLAUDE.md`). MVP phase: no tests, no build,
+   sync through one shared git remote (see `CLAUDE.md`). MVP phase: no tests, no build,
    typecheck only; test tickets come after the feature tickets.
 
 ## Spec

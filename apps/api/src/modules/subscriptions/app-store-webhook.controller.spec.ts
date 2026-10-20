@@ -22,14 +22,21 @@ describe('AppStoreWebhookController (SUB-12)', () => {
     expect(subscriptions.handleAppStoreNotification).toHaveBeenCalledWith('jws');
   });
 
-  it.each([undefined, null, {}, { signedPayload: '' }, { signedPayload: 42 }])('SUB-12: a missing payload (%p) gets 401', async (body) => {
-    await expect(controller.appStore(body as never)).rejects.toBeInstanceOf(UnauthorizedException);
-    expect(subscriptions.handleAppStoreNotification).not.toHaveBeenCalled();
-  });
+  it.each([undefined, null, {}, { signedPayload: '' }, { signedPayload: 42 }])(
+    'SUB-12: a missing payload (%p) gets 401',
+    async (body) => {
+      await expect(controller.appStore(body as never)).rejects.toBeInstanceOf(UnauthorizedException);
+      expect(subscriptions.handleAppStoreNotification).not.toHaveBeenCalled();
+    },
+  );
 
   it('SUB-12: a forged payload (INVALID_PURCHASE) gets 401', async () => {
-    subscriptions.handleAppStoreNotification.mockRejectedValue(new SubscriptionError(SubscriptionErrorCode.INVALID_PURCHASE));
-    await expect(controller.appStore({ signedPayload: 'forged' })).rejects.toBeInstanceOf(UnauthorizedException);
+    subscriptions.handleAppStoreNotification.mockRejectedValue(
+      new SubscriptionError(SubscriptionErrorCode.INVALID_PURCHASE),
+    );
+    await expect(controller.appStore({ signedPayload: 'forged' })).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
   });
 
   it('SUB-12: a processing failure stays a 5xx so Apple retries', async () => {

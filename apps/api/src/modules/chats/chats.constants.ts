@@ -1,7 +1,6 @@
 import { MESSAGE_LIMITS } from '@repo/core';
 import { RATE_LIMITS } from '@modules/safety/safety.constants';
 
-
 /** CHA-6, CHA-7, CHA-23; the CHA-30..32 rate limits live with the other hard caps in safety's `RATE_LIMITS`. */
 export const CHAT_LIMITS = {
   ...RATE_LIMITS.messages,
@@ -46,4 +45,3 @@ export const CHAT_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/heic'];
 
 /** CHA-81: AAC (MP4 container) from mobile and Safari, Opus WebM from other browsers. */
 export const CHAT_VOICE_TYPES = ['audio/mp4', 'audio/aac', 'audio/webm'];
-

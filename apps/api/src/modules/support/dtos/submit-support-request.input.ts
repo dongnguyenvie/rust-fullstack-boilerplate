@@ -14,9 +14,16 @@ export class SubmitSupportRequestInput {
   @MaxLength(SUPPORT_MESSAGE.max)
   message: string;
   /** Required when not signed in. */
-  @Field(() => String, { nullable: true }) @IsOptional() @IsEmail() @MaxLength(EMAIL_MAX_LENGTH) email?: string;
+  @Field(() => String, { nullable: true })
+  @IsOptional()
+  @IsEmail()
+  @MaxLength(EMAIL_MAX_LENGTH)
+  email?: string;
   @Field(() => String, { nullable: true }) @IsOptional() @IsString() @MaxLength(32) appVersion?: string;
-  @Field(() => DevicePlatform, { nullable: true }) @IsOptional() @IsEnum(DevicePlatform) platform?: DevicePlatform;
+  @Field(() => DevicePlatform, { nullable: true })
+  @IsOptional()
+  @IsEnum(DevicePlatform)
+  platform?: DevicePlatform;
   @Field(() => String, { nullable: true }) @IsOptional() @IsIn(['en', 'vi']) locale?: 'en' | 'vi';
   /** APP-20b: a confirmed `SUPPORT_SCREENSHOT` upload of the signed-in member. */
   @Field(() => ID, { nullable: true }) @IsOptional() @IsUUID() attachmentFileId?: string;

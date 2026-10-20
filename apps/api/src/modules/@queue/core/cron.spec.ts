@@ -14,8 +14,11 @@ describe('cron', () => {
     ['minute', 60],
     ['hour', 60 * 60],
     ['day', 24 * 60 * 60],
-  ] as const)('ENG-103: the %s lock TTL is shorter than its interval and longer than half of it', (name, intervalS) => {
-    expect(CRON_LOCK_TTL_S[name]).toBeLessThan(intervalS);
-    expect(CRON_LOCK_TTL_S[name]).toBeGreaterThan(intervalS / 2);
-  });
+  ] as const)(
+    'ENG-103: the %s lock TTL is shorter than its interval and longer than half of it',
+    (name, intervalS) => {
+      expect(CRON_LOCK_TTL_S[name]).toBeLessThan(intervalS);
+      expect(CRON_LOCK_TTL_S[name]).toBeGreaterThan(intervalS / 2);
+    },
+  );
 });

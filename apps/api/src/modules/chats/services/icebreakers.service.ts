@@ -50,13 +50,21 @@ function shuffle<T>(items: T[], random: () => number): T[] {
 export class IcebreakersService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async suggest(conversationId: string, viewerId: string, otherId: string, locale?: string | null): Promise<Icebreaker[]> {
+  async suggest(
+    conversationId: string,
+    viewerId: string,
+    otherId: string,
+    locale?: string | null,
+  ): Promise<Icebreaker[]> {
     const [profiles, users] = await Promise.all([
       this.prisma.profile.findMany({
         where: { userId: { in: [viewerId, otherId] } },
         select: { userId: true, interests: true, jobTitle: true, school: true },
       }),
-      this.prisma.user.findMany({ where: { id: { in: [viewerId, otherId] } }, select: { id: true, firstName: true, locale: true } }),
+      this.prisma.user.findMany({
+        where: { id: { in: [viewerId, otherId] } },
+        select: { id: true, firstName: true, locale: true },
+      }),
     ]);
     const mine = profiles.find((p) => p.userId === viewerId);
     const theirs = profiles.find((p) => p.userId === otherId);
@@ -75,7 +83,9 @@ export class IcebreakersService {
     for (const interest of theirInterests) {
       const entry = ICEBREAKER_INTERESTS[interest];
       const shared = myInterests.has(interest);
-      const template = shared ? `${ICEBREAKER_SHARED_PREFIX[lang]} ${entry.question[lang]}` : entry.question[lang];
+      const template = shared
+        ? `${ICEBREAKER_SHARED_PREFIX[lang]} ${entry.question[lang]}`
+        : entry.question[lang];
       const text = fillIcebreaker(template, { ...values, interest: entry.label[lang] });
       if (text) candidates[shared ? 'shared' : 'interest'].push({ key: `interest.${interest}`, text });
     }

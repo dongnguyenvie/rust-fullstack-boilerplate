@@ -61,7 +61,10 @@ describe('PushDeliveryService', () => {
     queue = createQueueFake();
     redis = createRedisServiceFake();
     // ioredis-mock instances share one store per host:port.
-    chats = { isViewing: jest.fn().mockResolvedValue(false), unreadSummary: jest.fn().mockResolvedValue({ messages: 4 }) };
+    chats = {
+      isViewing: jest.fn().mockResolvedValue(false),
+      unreadSummary: jest.fn().mockResolvedValue({ messages: 4 }),
+    };
     blocks = { blockedAmong: jest.fn().mockResolvedValue(new Set()) };
     const module = await createTestingModule(
       [PushDeliveryService],
@@ -76,7 +79,9 @@ describe('PushDeliveryService', () => {
     );
     service = module.get(PushDeliveryService);
     expo = (service as unknown as { expo: ExpoStub }).expo;
-    expo.sendPushNotificationsAsync.mockImplementation(async (chunk: unknown[]) => chunk.map((_, i) => ({ status: 'ok', id: `ticket-${i}` })));
+    expo.sendPushNotificationsAsync.mockImplementation(async (chunk: unknown[]) =>
+      chunk.map((_, i) => ({ status: 'ok', id: `ticket-${i}` })),
+    );
 
     // Defaults: both members pushable, no preference row, one iOS token, a live match and conversation.
     prisma.user.findMany.mockResolvedValue([
@@ -90,7 +95,10 @@ describe('PushDeliveryService', () => {
     prisma.conversation.findFirst.mockResolvedValue(null);
     prisma.callSession.findUnique.mockResolvedValue({ status: CallStatus.RINGING } as never);
     prisma.swipe.findUnique.mockResolvedValue({ action: SwipeAction.SUPER_LIKE } as never);
-    prisma.verificationRequest.findUnique.mockResolvedValue({ userId: 'r', status: VerificationStatus.APPROVED } as never);
+    prisma.verificationRequest.findUnique.mockResolvedValue({
+      userId: 'r',
+      status: VerificationStatus.APPROVED,
+    } as never);
   });
 
   afterEach(useRealClock);
@@ -100,11 +108,15 @@ describe('PushDeliveryService', () => {
     recipientId: 'r',
     actorId: 'a',
     ...(type === NotificationType.NEW_MATCH && { matchId: 'm1' }),
-    ...((type === NotificationType.NEW_MESSAGE || type === NotificationType.MISSED_CALL) && { matchId: 'm1', conversationId: 'c1' }),
+    ...((type === NotificationType.NEW_MESSAGE || type === NotificationType.MISSED_CALL) && {
+      matchId: 'm1',
+      conversationId: 'c1',
+    }),
     ...(type === NotificationType.INCOMING_CALL && { callId: 'k1', conversationId: 'c1' }),
     ...extra,
   });
-  const sentMessages = () => expo.sendPushNotificationsAsync.mock.calls.flatMap(([chunk]) => chunk as Record<string, unknown>[]);
+  const sentMessages = () =>
+    expo.sendPushNotificationsAsync.mock.calls.flatMap(([chunk]) => chunk as Record<string, unknown>[]);
 
   it('builds the Expo client with the configured access token', () => {
     expect(expo.options).toEqual({ accessToken: 'expo-secret' });
@@ -114,7 +126,10 @@ describe('PushDeliveryService', () => {
     it('rule 1/3: only active, paused or hidden members are looked up', async () => {
       await service.deliver(job(NotificationType.NEW_MATCH));
       expect(prisma.user.findMany).toHaveBeenCalledWith({
-        where: { id: { in: ['r', 'a'] }, status: { in: [MemberStatus.ACTIVE, MemberStatus.PAUSED, MemberStatus.HIDDEN] } },
+        where: {
+          id: { in: ['r', 'a'] },
+          status: { in: [MemberStatus.ACTIVE, MemberStatus.PAUSED, MemberStatus.HIDDEN] },
+        },
         select: { id: true, locale: true, firstName: true },
       });
     });
@@ -147,7 +162,9 @@ describe('PushDeliveryService', () => {
     });
 
     it('rule 5: no push when the member has no usable token', async () => {
-      prisma.pushToken.findMany.mockResolvedValue([{ token: 'garbage', platform: DevicePlatform.IOS }] as never);
+      prisma.pushToken.findMany.mockResolvedValue([
+        { token: 'garbage', platform: DevicePlatform.IOS },
+      ] as never);
       await expect(service.deliver(job(NotificationType.NEW_MATCH))).resolves.toBe(false);
       expect(prisma.pushToken.findMany).toHaveBeenCalledWith({ where: { userId: 'r', disabledAt: null } });
       expect(expo.sendPushNotificationsAsync).not.toHaveBeenCalled();
@@ -176,7 +193,12 @@ describe('PushDeliveryService', () => {
     });
 
     it('a row with the toggle on still sends', async () => {
-      prisma.notificationPreference.findUnique.mockResolvedValue({ newMatch: true, newMessage: false, superLike: false, accountUpdates: false } as never);
+      prisma.notificationPreference.findUnique.mockResolvedValue({
+        newMatch: true,
+        newMessage: false,
+        superLike: false,
+        accountUpdates: false,
+      } as never);
       await expect(service.deliver(job(NotificationType.NEW_MATCH))).resolves.toBe(true);
     });
   });
@@ -216,7 +238,10 @@ describe('PushDeliveryService', () => {
         { id: 'a', locale: 'en', firstName: 'Minh' },
       ] as never);
       await service.deliver(job(NotificationType.NEW_MATCH));
-      expect(sentMessages()[0]).toMatchObject({ title: 'Bạn có một match mới!', body: 'Bạn và Minh đã thích nhau.' });
+      expect(sentMessages()[0]).toMatchObject({
+        title: 'Bạn có một match mới!',
+        body: 'Bạn và Minh đã thích nhau.',
+      });
     });
 
     it('android tokens get the matches channel; iOS gets none', async () => {
@@ -256,7 +281,10 @@ describe('PushDeliveryService', () => {
     });
 
     it('skips a reminder queued for an expiry time that was extended', async () => {
-      prisma.match.findUnique.mockResolvedValue({ unmatchedAt: null, expiresAt: new Date(at.getTime() + 86_400_000) } as never);
+      prisma.match.findUnique.mockResolvedValue({
+        unmatchedAt: null,
+        expiresAt: new Date(at.getTime() + 86_400_000),
+      } as never);
       await expect(service.deliver(expiring())).resolves.toBe(false);
     });
 
@@ -274,8 +302,12 @@ describe('PushDeliveryService', () => {
 
   describe('new_message', () => {
     it('sends the sender name and preview, collapsing on the conversation (NTF-3)', async () => {
-      prisma.pushToken.findMany.mockResolvedValue([{ token: ANDROID, platform: DevicePlatform.ANDROID }] as never);
-      await expect(service.deliver(job(NotificationType.NEW_MESSAGE, { text: 'hi there' }))).resolves.toBe(true);
+      prisma.pushToken.findMany.mockResolvedValue([
+        { token: ANDROID, platform: DevicePlatform.ANDROID },
+      ] as never);
+      await expect(service.deliver(job(NotificationType.NEW_MESSAGE, { text: 'hi there' }))).resolves.toBe(
+        true,
+      );
       expect(sentMessages()[0]).toMatchObject({
         title: 'Minh',
         body: 'hi there',
@@ -332,7 +364,9 @@ describe('PushDeliveryService', () => {
 
   describe('calls', () => {
     it('CHA-116: a ringing call goes out high priority, 30 s ttl, time-sensitive, on the calls channel', async () => {
-      prisma.pushToken.findMany.mockResolvedValue([{ token: ANDROID, platform: DevicePlatform.ANDROID }] as never);
+      prisma.pushToken.findMany.mockResolvedValue([
+        { token: ANDROID, platform: DevicePlatform.ANDROID },
+      ] as never);
       await expect(service.deliver(job(NotificationType.INCOMING_CALL))).resolves.toBe(true);
       expect(sentMessages()[0]).toMatchObject({
         title: 'Minh',
@@ -352,10 +386,16 @@ describe('PushDeliveryService', () => {
     });
 
     it('CHA-117: a missed call opens the chat on the messages channel, not urgent', async () => {
-      prisma.pushToken.findMany.mockResolvedValue([{ token: ANDROID, platform: DevicePlatform.ANDROID }] as never);
+      prisma.pushToken.findMany.mockResolvedValue([
+        { token: ANDROID, platform: DevicePlatform.ANDROID },
+      ] as never);
       await service.deliver(job(NotificationType.MISSED_CALL, { callId: 'k1' }));
       const message = sentMessages()[0]!;
-      expect(message).toMatchObject({ body: 'Missed video call', channelId: 'messages', data: { url: 'heartflint://chats/c1' } });
+      expect(message).toMatchObject({
+        body: 'Missed video call',
+        channelId: 'messages',
+        data: { url: 'heartflint://chats/c1' },
+      });
       expect(message).not.toHaveProperty('priority');
       expect(message).not.toHaveProperty('collapseId');
     });
@@ -369,7 +409,11 @@ describe('PushDeliveryService', () => {
         select: { action: true },
       });
       const message = sentMessages()[0]!;
-      expect(message).toMatchObject({ title: 'Someone super liked you!', body: 'Open Heart Flint to see.', data: { url: 'heartflint://discover' } });
+      expect(message).toMatchObject({
+        title: 'Someone super liked you!',
+        body: 'Open Heart Flint to see.',
+        data: { url: 'heartflint://discover' },
+      });
       expect(JSON.stringify(message)).not.toContain('Minh');
     });
 
@@ -380,7 +424,8 @@ describe('PushDeliveryService', () => {
   });
 
   describe('verification_decided (NTF-27)', () => {
-    const verification = () => job(NotificationType.VERIFICATION_DECIDED, { actorId: 'r', verificationRequestId: 'v1' });
+    const verification = () =>
+      job(NotificationType.VERIFICATION_DECIDED, { actorId: 'r', verificationRequestId: 'v1' });
 
     beforeEach(() => {
       prisma.user.findMany.mockResolvedValue([{ id: 'r', locale: 'en', firstName: 'Lan' }] as never);
@@ -389,22 +434,34 @@ describe('PushDeliveryService', () => {
     it('approved: tells the member, without a block check', async () => {
       await expect(service.deliver(verification())).resolves.toBe(true);
       expect(blocks.blockedAmong).not.toHaveBeenCalled();
-      expect(sentMessages()[0]).toMatchObject({ title: "You're verified!", data: { verificationRequestId: 'v1', url: 'heartflint://verification' } });
+      expect(sentMessages()[0]).toMatchObject({
+        title: "You're verified!",
+        data: { verificationRequestId: 'v1', url: 'heartflint://verification' },
+      });
     });
 
     it('rejected: says so', async () => {
-      prisma.verificationRequest.findUnique.mockResolvedValue({ userId: 'r', status: VerificationStatus.REJECTED } as never);
+      prisma.verificationRequest.findUnique.mockResolvedValue({
+        userId: 'r',
+        status: VerificationStatus.REJECTED,
+      } as never);
       await service.deliver(verification());
       expect(sentMessages()[0]).toMatchObject({ title: "We couldn't verify you" });
     });
 
     it('nothing while the request is still undecided', async () => {
-      prisma.verificationRequest.findUnique.mockResolvedValue({ userId: 'r', status: VerificationStatus.PENDING } as never);
+      prisma.verificationRequest.findUnique.mockResolvedValue({
+        userId: 'r',
+        status: VerificationStatus.PENDING,
+      } as never);
       await expect(service.deliver(verification())).resolves.toBe(false);
     });
 
     it('nothing for a request of another member, or a missing one', async () => {
-      prisma.verificationRequest.findUnique.mockResolvedValueOnce({ userId: 'x', status: VerificationStatus.APPROVED } as never);
+      prisma.verificationRequest.findUnique.mockResolvedValueOnce({
+        userId: 'x',
+        status: VerificationStatus.APPROVED,
+      } as never);
       await expect(service.deliver(verification())).resolves.toBe(false);
       prisma.verificationRequest.findUnique.mockResolvedValueOnce(null);
       await expect(service.deliver(verification())).resolves.toBe(false);
@@ -430,7 +487,9 @@ describe('PushDeliveryService', () => {
         where: { token: { in: [ANDROID] }, disabledAt: null },
         data: { disabledAt: new Date() },
       });
-      expect(queue.named(JOB_NAMES.notifications.receipts)[0]!.data).toEqual({ tickets: [{ id: 't1', token: IOS }] });
+      expect(queue.named(JOB_NAMES.notifications.receipts)[0]!.data).toEqual({
+        tickets: [{ id: 't1', token: IOS }],
+      });
     });
 
     it('other ticket errors are logged, tokens kept, no receipts job when nothing was sent', async () => {
@@ -464,7 +523,10 @@ describe('PushDeliveryService', () => {
       });
       expect(expo.chunkPushNotificationReceiptIds).toHaveBeenCalledWith(['t1', 't2', 't3']);
       expect(prisma.pushToken.updateMany).toHaveBeenCalledTimes(1);
-      expect(prisma.pushToken.updateMany.mock.calls[0]![0].where).toEqual({ token: { in: [ANDROID] }, disabledAt: null });
+      expect(prisma.pushToken.updateMany.mock.calls[0]![0].where).toEqual({
+        token: { in: [ANDROID] },
+        disabledAt: null,
+      });
     });
 
     it('disableTokens with an empty list writes nothing', async () => {

@@ -1,6 +1,19 @@
 import { EXPLORE_THEMES } from '@repo/core';
-import { boundingBox, candidatesQuery, deckQuery, themeCondition, topPicksQuery, type DeckQueryInput } from './deck.query';
-import { ACTIVE_WITHIN_DAYS, AGE_OPEN_ENDED, KM_PER_DEGREE, LIKED_YOU_FRONT_SHARE, MIN_APPROVED_PHOTOS } from './discovery.constants';
+import {
+  boundingBox,
+  candidatesQuery,
+  deckQuery,
+  themeCondition,
+  topPicksQuery,
+  type DeckQueryInput,
+} from './deck.query';
+import {
+  ACTIVE_WITHIN_DAYS,
+  AGE_OPEN_ENDED,
+  KM_PER_DEGREE,
+  LIKED_YOU_FRONT_SHARE,
+  MIN_APPROVED_PHOTOS,
+} from './discovery.constants';
 
 const viewer = {
   id: '00000000-0000-0000-0000-00000000000a',
@@ -92,7 +105,7 @@ describe('candidatesQuery', () => {
     expect(q.values).toContain(25);
   });
 
-  it("DIS-4: age within both ranges, with 80 open-ended on each side", () => {
+  it('DIS-4: age within both ranges, with 80 open-ended on each side', () => {
     expect(sql).toContain(`date_part('year', age(CURRENT_DATE, u.birthday)) >= ?`);
     expect(sql).toContain(`(? >= ? OR date_part('year', age(CURRENT_DATE, u.birthday)) <= ?)`);
     expect(sql).toContain('>= ds.age_min');
@@ -115,7 +128,9 @@ describe('candidatesQuery', () => {
   });
 
   it('uses an OR longitude box when the radius wraps the antimeridian', () => {
-    const wrap = candidatesQuery(input({ viewer: { ...viewer, lng: 179.9 }, filters: { maxDistanceKm: 160, ageMin: 18, ageMax: 80 } }));
+    const wrap = candidatesQuery(
+      input({ viewer: { ...viewer, lng: 179.9 }, filters: { maxDistanceKm: 160, ageMin: 18, ageMax: 80 } }),
+    );
     expect(flat(wrap.sql)).toContain('(x.lng >= ?::float8 OR x.lng <= ?::float8)');
   });
 });
@@ -195,7 +210,16 @@ describe('topPicksQuery', () => {
   const sql = flat(q.sql);
 
   it("DIS-121: scores exactly the deck's candidates", () => {
-    expect(sql).toContain(flat(candidatesQuery({ viewer, filters: { maxDistanceKm: 25, ageMin: 22, ageMax: 35 }, excludeIds: [], passportPlans: ['GOLD'] }).sql));
+    expect(sql).toContain(
+      flat(
+        candidatesQuery({
+          viewer,
+          filters: { maxDistanceKm: 25, ageMin: 22, ageMax: 35 },
+          excludeIds: [],
+          passportPlans: ['GOLD'],
+        }).sql,
+      ),
+    );
   });
 
   it('DIS-122: weighted score of completeness, verified, activity, shared interests and same goal', () => {
@@ -209,7 +233,16 @@ describe('topPicksQuery', () => {
 
   it("DIS-122: shared interests divide by min(3, V's count), never by zero", () => {
     expect(q.values).toContain(2);
-    const none = topPicksQuery({ viewer, filters: { maxDistanceKm: 1, ageMin: 18, ageMax: 80 }, excludeIds: [], passportPlans: [], viewerInterests: [], viewerLookingFor: null, day: 'd', limit: 10 });
+    const none = topPicksQuery({
+      viewer,
+      filters: { maxDistanceKm: 1, ageMin: 18, ageMax: 80 },
+      excludeIds: [],
+      passportPlans: [],
+      viewerInterests: [],
+      viewerLookingFor: null,
+      day: 'd',
+      limit: 10,
+    });
     expect(flat(none.sql)).toContain('))::float8 / ?)');
     expect(none.values).toContain(1);
   });

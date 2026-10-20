@@ -27,7 +27,9 @@ watch(
       </DialogHeader>
       <SubscriptionsUpsellPanel />
       <DialogFooter class="sm:justify-center">
-        <Button variant="outline" class="rounded-full" @click="open = false">{{ $t('subscriptions.upsell.close') }}</Button>
+        <Button variant="outline" class="rounded-full" @click="open = false">{{
+          $t('subscriptions.upsell.close')
+        }}</Button>
       </DialogFooter>
     </DialogContent>
   </Dialog>

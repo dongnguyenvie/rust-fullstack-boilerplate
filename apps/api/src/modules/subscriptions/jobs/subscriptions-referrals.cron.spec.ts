@@ -8,7 +8,10 @@ describe('SubscriptionsReferralsCron', () => {
 
   beforeEach(async () => {
     referrals = { settleDue: jest.fn().mockResolvedValue(2) };
-    const module = await createTestingModule([SubscriptionsReferralsCron], [{ token: ReferralsService, useValue: referrals }]);
+    const module = await createTestingModule(
+      [SubscriptionsReferralsCron],
+      [{ token: ReferralsService, useValue: referrals }],
+    );
     cron = module.get(SubscriptionsReferralsCron);
   });
 

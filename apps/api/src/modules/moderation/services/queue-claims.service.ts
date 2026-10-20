@@ -40,7 +40,8 @@ export class QueueClaimsService {
         WHERE moderation_claims.moderator_id = EXCLUDED.moderator_id OR moderation_claims.expires_at <= now()
       RETURNING item_id`;
     const claim = (await this.claimsFor(type, [itemId])).get(itemId);
-    if (!taken.length || !claim) throw new ModerationError(ModerationErrorCode.CLAIMED, { claim: claim ?? null });
+    if (!taken.length || !claim)
+      throw new ModerationError(ModerationErrorCode.CLAIMED, { claim: claim ?? null });
     return claim;
   }
 
@@ -54,7 +55,12 @@ export class QueueClaimsService {
   async assertFree(moderatorId: string, type: QueueItemType, itemIds: string[]): Promise<void> {
     if (!itemIds.length) return;
     const held = await this.prisma.moderationClaim.findFirst({
-      where: { itemType: type, itemId: { in: itemIds }, moderatorId: { not: moderatorId }, expiresAt: { gt: new Date() } },
+      where: {
+        itemType: type,
+        itemId: { in: itemIds },
+        moderatorId: { not: moderatorId },
+        expiresAt: { gt: new Date() },
+      },
       select: { itemId: true },
     });
     if (held) {
@@ -107,7 +113,10 @@ export class QueueClaimsService {
 
   private async assertOpen(type: QueueItemType, itemId: string): Promise<void> {
     if (type === QueueItemType.PHOTO) {
-      const review = await this.prisma.photoReview.findUnique({ where: { id: itemId }, select: { status: true } });
+      const review = await this.prisma.photoReview.findUnique({
+        where: { id: itemId },
+        select: { status: true },
+      });
       if (!review) throw new ModerationError(ModerationErrorCode.NOT_FOUND);
       if (review.status !== PhotoReviewStatus.NEEDS_REVIEW && review.status !== PhotoReviewStatus.SCREENING) {
         throw new ModerationError(ModerationErrorCode.ALREADY_RESOLVED);
@@ -115,13 +124,18 @@ export class QueueClaimsService {
       return;
     }
     if (type === QueueItemType.VERIFICATION) {
-      const request = await this.prisma.verificationRequest.findUnique({ where: { id: itemId }, select: { status: true } });
+      const request = await this.prisma.verificationRequest.findUnique({
+        where: { id: itemId },
+        select: { status: true },
+      });
       if (!request) throw new ModerationError(ModerationErrorCode.NOT_FOUND);
-      if (request.status !== VerificationStatus.PENDING) throw new ModerationError(ModerationErrorCode.ALREADY_RESOLVED);
+      if (request.status !== VerificationStatus.PENDING)
+        throw new ModerationError(ModerationErrorCode.ALREADY_RESOLVED);
       return;
     }
     const report = await this.prisma.report.findUnique({ where: { id: itemId }, select: { status: true } });
     if (!report) throw new ModerationError(ModerationErrorCode.NOT_FOUND);
-    if (!OPEN_REPORT_STATUSES.includes(report.status)) throw new ModerationError(ModerationErrorCode.ALREADY_RESOLVED);
+    if (!OPEN_REPORT_STATUSES.includes(report.status))
+      throw new ModerationError(ModerationErrorCode.ALREADY_RESOLVED);
   }
 }

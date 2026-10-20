@@ -26,7 +26,17 @@ type State = {
 /** CHA-23: one page of the conversation list. */
 const PAGE_SIZE = 30;
 
-const store = createStore<State>({ items: [], nextCursor: null, status: 'loading', refreshing: false, loadingMore: false, error: null, refreshError: null, loadMoreError: null, unreadMessages: 0 });
+const store = createStore<State>({
+  items: [],
+  nextCursor: null,
+  status: 'loading',
+  refreshing: false,
+  loadingMore: false,
+  error: null,
+  refreshError: null,
+  loadMoreError: null,
+  unreadMessages: 0,
+});
 let generation = 0;
 /** The conversation on screen: its incoming messages are read at once, so they never count as unread. */
 let active: string | null = null;
@@ -34,10 +44,17 @@ let active: string | null = null;
 async function load(client: Client, reset: boolean, silent = false) {
   if (!reset && (store.get().loadingMore || !store.get().nextCursor)) return;
   const gen = reset ? ++generation : generation;
-  if (reset) store.set(store.get().status === 'ready' ? { refreshing: !silent, refreshError: null } : { status: 'loading', error: null });
+  if (reset)
+    store.set(
+      store.get().status === 'ready'
+        ? { refreshing: !silent, refreshError: null }
+        : { status: 'loading', error: null },
+    );
   else store.set({ loadingMore: true, loadMoreError: null });
   const after = reset ? null : store.get().nextCursor;
-  const { data, error } = await client.query(ConversationsDocument, { input: { first: PAGE_SIZE, after } }, { requestPolicy: 'network-only' }).toPromise();
+  const { data, error } = await client
+    .query(ConversationsDocument, { input: { first: PAGE_SIZE, after } }, { requestPolicy: 'network-only' })
+    .toPromise();
   if (gen !== generation) return;
   if (!data) {
     const failure = readApiError(error);
@@ -61,7 +78,9 @@ async function load(client: Client, reset: boolean, silent = false) {
 }
 
 export async function loadUnread(client: Client) {
-  const { data } = await client.query(UnreadSummaryDocument, {}, { requestPolicy: 'network-only' }).toPromise();
+  const { data } = await client
+    .query(UnreadSummaryDocument, {}, { requestPolicy: 'network-only' })
+    .toPromise();
   if (data) store.set({ unreadMessages: data.unreadSummary.messages });
 }
 
@@ -117,7 +136,13 @@ const closed = createEmitter<[conversationId: string | null, matchId: string | n
  * Unmatch, block, ban or deletion (CHA-24..29): the row goes and an open chat screen
  * leaves. Either id is enough; the cause is never known here.
  */
-export function closeConversation({ conversationId = null, matchId = null }: { conversationId?: string | null; matchId?: string | null }) {
+export function closeConversation({
+  conversationId = null,
+  matchId = null,
+}: {
+  conversationId?: string | null;
+  matchId?: string | null;
+}) {
   const gone = store.get().items.find((c) => c.id === conversationId || c.matchId === matchId);
   if (gone) {
     store.set({

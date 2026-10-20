@@ -11,6 +11,10 @@ export class SignInWithFacebookInput {
   @Field(() => FacebookTokenKind) @IsEnum(FacebookTokenKind) kind: FacebookTokenKind;
   /** Limited Login only: the raw nonce the client passed to the login call. */
   @Field({ nullable: true }) @IsOptional() @IsString() @MaxLength(128) nonce?: string;
-  @Field(() => ConsentInput, { nullable: true }) @IsOptional() @ValidateNested() @Type(() => ConsentInput) consent?: ConsentInput;
+  @Field(() => ConsentInput, { nullable: true })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => ConsentInput)
+  consent?: ConsentInput;
   @Field(() => DeviceInput) @ValidateNested() @Type(() => DeviceInput) device: DeviceInput;
 }

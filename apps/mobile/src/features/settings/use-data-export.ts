@@ -11,7 +11,10 @@ const EXPORT_POLL_MS = 3000;
 /** ACC-140..145: the latest personal data export, a request (one per 24 hours) and the download of a ready file. */
 export function useDataExport() {
   const client = useClient();
-  const [{ data, fetching, error }, refetch] = useQuery({ query: MyDataExportDocument, requestPolicy: 'cache-and-network' });
+  const [{ data, fetching, error }, refetch] = useQuery({
+    query: MyDataExportDocument,
+    requestPolicy: 'cache-and-network',
+  });
   const preparing = data?.myDataExport.dataExport?.status === DataExportStatus.PENDING;
 
   useEffect(() => {

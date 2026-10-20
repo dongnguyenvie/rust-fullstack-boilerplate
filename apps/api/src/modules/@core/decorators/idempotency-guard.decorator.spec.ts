@@ -5,7 +5,11 @@ import { ErrorCode } from '@repo/core';
 import { createRedisServiceFake } from '@test/index';
 import { DomainError } from '@core/errors/domain-error';
 import type { RedisService } from '@core/redis/redis.service';
-import { IDEMPOTENCY_OPTIONS_KEY, IdempotencyGuard, IdempotencyLockGuard } from './idempotency-guard.decorator';
+import {
+  IDEMPOTENCY_OPTIONS_KEY,
+  IdempotencyGuard,
+  IdempotencyLockGuard,
+} from './idempotency-guard.decorator';
 
 class Resolver {
   @IdempotencyGuard({ fields: ['offerId'], ttl: 5_000 })
@@ -56,8 +60,14 @@ describe('IdempotencyLockGuard', () => {
 
   it('IdempotencyGuard stores its options with defaults', () => {
     const reflector = new Reflector();
-    expect(reflector.get(IDEMPOTENCY_OPTIONS_KEY, Resolver.prototype.sign)).toEqual({ fields: ['offerId'], ttl: 5_000 });
-    expect(reflector.get(IDEMPOTENCY_OPTIONS_KEY, Resolver.prototype.byIp)).toEqual({ fields: [], ttl: 10_000 });
+    expect(reflector.get(IDEMPOTENCY_OPTIONS_KEY, Resolver.prototype.sign)).toEqual({
+      fields: ['offerId'],
+      ttl: 5_000,
+    });
+    expect(reflector.get(IDEMPOTENCY_OPTIONS_KEY, Resolver.prototype.byIp)).toEqual({
+      fields: [],
+      ttl: 10_000,
+    });
   });
 
   it('lets an undecorated handler through without locking', async () => {
@@ -67,7 +77,9 @@ describe('IdempotencyLockGuard', () => {
   });
 
   it('ENG-55: a concurrent call on the same resource gets OPERATION_IN_PROGRESS (409)', async () => {
-    await expect(guard.canActivate(gqlContext(Resolver.prototype.sign, { input: { offerId: 'o1' } }).context)).resolves.toBe(true);
+    await expect(
+      guard.canActivate(gqlContext(Resolver.prototype.sign, { input: { offerId: 'o1' } }).context),
+    ).resolves.toBe(true);
     const error = await guard
       .canActivate(gqlContext(Resolver.prototype.sign, { input: { offerId: 'o1' } }).context)
       .catch((e: unknown) => e);
@@ -78,7 +90,9 @@ describe('IdempotencyLockGuard', () => {
 
   it('locks per resource: another offerId (root or input arg) is not blocked', async () => {
     await guard.canActivate(gqlContext(Resolver.prototype.sign, { input: { offerId: 'o1' } }).context);
-    await expect(guard.canActivate(gqlContext(Resolver.prototype.sign, { offerId: 'o2' }).context)).resolves.toBe(true);
+    await expect(
+      guard.canActivate(gqlContext(Resolver.prototype.sign, { offerId: 'o2' }).context),
+    ).resolves.toBe(true);
   });
 
   it('releases the lock when the response finishes', async () => {
@@ -86,7 +100,9 @@ describe('IdempotencyLockGuard', () => {
     await guard.canActivate(first.context);
     first.finish();
     await flush();
-    await expect(guard.canActivate(gqlContext(Resolver.prototype.sign, { input: { offerId: 'o1' } }).context)).resolves.toBe(true);
+    await expect(
+      guard.canActivate(gqlContext(Resolver.prototype.sign, { input: { offerId: 'o1' } }).context),
+    ).resolves.toBe(true);
   });
 
   it('uses the ttl option in seconds (rounded up, at least 1)', async () => {
@@ -97,7 +113,11 @@ describe('IdempotencyLockGuard', () => {
 
   it('falls back to the caller IP without configured fields', async () => {
     await guard.canActivate(gqlContext(Resolver.prototype.byIp, {}, '1.1.1.1').context);
-    await expect(guard.canActivate(gqlContext(Resolver.prototype.byIp, {}, '2.2.2.2').context)).resolves.toBe(true);
-    await expect(guard.canActivate(gqlContext(Resolver.prototype.byIp, {}, '1.1.1.1').context)).rejects.toBeInstanceOf(DomainError);
+    await expect(guard.canActivate(gqlContext(Resolver.prototype.byIp, {}, '2.2.2.2').context)).resolves.toBe(
+      true,
+    );
+    await expect(
+      guard.canActivate(gqlContext(Resolver.prototype.byIp, {}, '1.1.1.1').context),
+    ).rejects.toBeInstanceOf(DomainError);
   });
 });

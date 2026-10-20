@@ -56,7 +56,8 @@ async function swipe(card: ProfileCardData, action: SwipeAction) {
   if (!failure) return;
   const resetsAt = typeof failure.extras.resetsAt === 'string' ? failure.extras.resetsAt : null;
   if (failure.code === ErrorCode.LIKE_LIMIT_REACHED) limitReached.value = { kind: 'like', resetsAt };
-  else if (failure.code === ErrorCode.SUPER_LIKE_LIMIT_REACHED) limitReached.value = { kind: 'superLike', resetsAt };
+  else if (failure.code === ErrorCode.SUPER_LIKE_LIMIT_REACHED)
+    limitReached.value = { kind: 'superLike', resetsAt };
   else pushAlert(errorMessage(failure), { status: 'error' });
   // The refused pick comes back with the set.
   void picks.refresh();
@@ -64,7 +65,12 @@ async function swipe(card: ProfileCardData, action: SwipeAction) {
 
 const swipeActions = [
   { action: SwipeAction.PASS, icon: X, labelKey: 'discover.actions.pass', class: 'text-pass' },
-  { action: SwipeAction.SUPER_LIKE, icon: Star, labelKey: 'discover.actions.superLike', class: 'text-super-like' },
+  {
+    action: SwipeAction.SUPER_LIKE,
+    icon: Star,
+    labelKey: 'discover.actions.superLike',
+    class: 'text-super-like',
+  },
   { action: SwipeAction.LIKE, icon: Heart, labelKey: 'discover.actions.like', class: 'text-like' },
 ] as const;
 </script>
@@ -102,7 +108,9 @@ const swipeActions = [
     <template v-else-if="picks.result.value">
       <p class="text-center text-sm text-muted-foreground">
         {{ $t('discover.topPicks.refreshesIn') }}
-        <span class="font-mono font-semibold tabular-nums text-foreground" role="timer">{{ countdown.label.value }}</span>
+        <span class="font-mono font-semibold tabular-nums text-foreground" role="timer">{{
+          countdown.label.value
+        }}</span>
       </p>
 
       <SharedEmptyState
@@ -120,7 +128,13 @@ const swipeActions = [
             :aria-label="$t('profileCard.label', { name: card.firstName ?? '' })"
             @click="openProfile(card)"
           >
-            <img v-if="card.photos[0]" :src="card.photos[0].url" alt="" class="absolute inset-0 size-full object-cover" loading="lazy" />
+            <img
+              v-if="card.photos[0]"
+              :src="card.photos[0].url"
+              alt=""
+              class="absolute inset-0 size-full object-cover"
+              loading="lazy"
+            />
             <span
               v-if="picks.sharedInterest(card.interests)"
               class="absolute left-2 top-2 rounded-full bg-card px-2 py-0.5 text-xs font-semibold"
@@ -128,7 +142,8 @@ const swipeActions = [
               {{ $t(`profile.interests.${picks.sharedInterest(card.interests)}`) }}
             </span>
             <span class="absolute inset-x-0 bottom-0 bg-photo-overlay px-3 pb-12 pt-8 font-bold text-white">
-              {{ card.firstName }}<template v-if="card.age !== null && card.age !== undefined">, {{ card.age }}</template>
+              {{ card.firstName
+              }}<template v-if="card.age !== null && card.age !== undefined">, {{ card.age }}</template>
             </span>
           </button>
           <div class="absolute inset-x-0 bottom-2 flex justify-center gap-2">
@@ -152,8 +167,15 @@ const swipeActions = [
             :aria-label="$t('discover.topPicks.locked')"
             @click="upsellOpen = true"
           >
-            <img v-if="tile.imageUrl" :src="tile.imageUrl" alt="" class="absolute inset-0 size-full scale-110 object-cover blur-lg" />
-            <Lock class="absolute left-1/2 top-1/2 size-6 -translate-x-1/2 -translate-y-1/2 text-white drop-shadow" />
+            <img
+              v-if="tile.imageUrl"
+              :src="tile.imageUrl"
+              alt=""
+              class="absolute inset-0 size-full scale-110 object-cover blur-lg"
+            />
+            <Lock
+              class="absolute left-1/2 top-1/2 size-6 -translate-x-1/2 -translate-y-1/2 text-white drop-shadow"
+            />
           </button>
         </li>
       </ul>
@@ -164,7 +186,9 @@ const swipeActions = [
       >
         <p class="font-extrabold">{{ $t('discover.topPicks.goldTitle') }}</p>
         <p class="text-sm text-muted-foreground">{{ $t('discover.topPicks.goldBody') }}</p>
-        <Button size="sm" class="rounded-full" @click="upsellOpen = true">{{ $t('discover.topPicks.seeAll') }}</Button>
+        <Button size="sm" class="rounded-full" @click="upsellOpen = true">{{
+          $t('discover.topPicks.seeAll')
+        }}</Button>
       </div>
     </template>
 

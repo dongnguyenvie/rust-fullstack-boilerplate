@@ -23,7 +23,10 @@ function create(): Client {
       if (sessionStore.needsRefresh()) await refreshSession();
       const { accessToken } = sessionStore.get();
       return {
-        headers: { ...getClientHeaders(), ...(accessToken ? { authorization: `Bearer ${accessToken}` } : {}) },
+        headers: {
+          ...getClientHeaders(),
+          ...(accessToken ? { authorization: `Bearer ${accessToken}` } : {}),
+        },
       };
     },
     on: {

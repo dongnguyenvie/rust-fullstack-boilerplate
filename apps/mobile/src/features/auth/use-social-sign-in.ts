@@ -24,7 +24,10 @@ export function useSocialSignIn() {
   const complete = useCompleteSignIn();
   const openRestore = useOpenRestore();
 
-  async function attempt(provider: Provider, flow: () => Promise<AuthResult | null>): Promise<AuthResult | null> {
+  async function attempt(
+    provider: Provider,
+    flow: () => Promise<AuthResult | null>,
+  ): Promise<AuthResult | null> {
     track(AnalyticsEvent.SIGN_IN_STARTED, { method: provider });
     setPending(provider);
     try {
@@ -43,7 +46,9 @@ export function useSocialSignIn() {
       const idToken = await getGoogleIdToken();
       if (!idToken) return null;
       const consent = await fetchCurrentConsent(client);
-      const { data, error } = await client.mutation(SignInWithGoogleDocument, { input: { idToken, consent, device: deviceInput() } }).toPromise();
+      const { data, error } = await client
+        .mutation(SignInWithGoogleDocument, { input: { idToken, consent, device: deviceInput() } })
+        .toPromise();
       if (!data) return fail(readApiError<AuthError>(error));
       await complete(data.signInWithGoogle.session);
       return ok();
@@ -61,7 +66,10 @@ export function useSocialSignIn() {
             rawNonce: credential.rawNonce,
             // ACC-17: exchanged for a refresh token so deletion can revoke the Apple grant.
             authorizationCode: credential.authorizationCode,
-            fullName: credential.firstName || credential.lastName ? { givenName: credential.firstName, familyName: credential.lastName } : null,
+            fullName:
+              credential.firstName || credential.lastName
+                ? { givenName: credential.firstName, familyName: credential.lastName }
+                : null,
             consent,
             device: deviceInput(),
           },
@@ -79,7 +87,13 @@ export function useSocialSignIn() {
       const consent = await fetchCurrentConsent(client);
       const { data, error } = await client
         .mutation(SignInWithFacebookDocument, {
-          input: { token: credential.token, kind: credential.kind, nonce: credential.nonce, consent, device: deviceInput() },
+          input: {
+            token: credential.token,
+            kind: credential.kind,
+            nonce: credential.nonce,
+            consent,
+            device: deviceInput(),
+          },
         })
         .toPromise();
       if (!data) return fail(readApiError<AuthError>(error));

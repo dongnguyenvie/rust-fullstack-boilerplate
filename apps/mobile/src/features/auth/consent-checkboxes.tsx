@@ -6,18 +6,40 @@ import { cn } from '@/lib/utils';
 import { openLegal, type LegalDocument } from '@/features/legal';
 import { COLORS } from '@/lib/colors';
 
-function Row({ document, checked, onChange }: { document: Extract<LegalDocument, 'terms' | 'privacy'>; checked: boolean; onChange: (v: boolean) => void }) {
+function Row({
+  document,
+  checked,
+  onChange,
+}: {
+  document: Extract<LegalDocument, 'terms' | 'privacy'>;
+  checked: boolean;
+  onChange: (v: boolean) => void;
+}) {
   const { t } = useTranslation();
   return (
-    <Pressable className="flex-row items-center gap-3" role="checkbox" aria-checked={checked} onPress={() => onChange(!checked)}>
-      <View className={cn('size-6 items-center justify-center rounded-md border-2 border-primary', checked && 'bg-primary')}>
+    <Pressable
+      className="flex-row items-center gap-3"
+      role="checkbox"
+      aria-checked={checked}
+      onPress={() => onChange(!checked)}
+    >
+      <View
+        className={cn(
+          'size-6 items-center justify-center rounded-md border-2 border-primary',
+          checked && 'bg-primary',
+        )}
+      >
         {checked ? <Check size={16} color={COLORS.white} /> : null}
       </View>
       <Text className="flex-1">
         <Trans
           t={t}
           i18nKey={document === 'terms' ? 'auth.consent.acceptTerms' : 'auth.consent.acceptPrivacy'}
-          components={{ link: <Text className="font-semibold text-primary underline" onPress={() => openLegal(document)} /> }}
+          components={{
+            link: (
+              <Text className="font-semibold text-primary underline" onPress={() => openLegal(document)} />
+            ),
+          }}
         />
       </Text>
     </Pressable>

@@ -11,7 +11,9 @@ export function useStartCall() {
   const start = useCallback(
     (conversationId: string): Promise<Result> =>
       track(async () => {
-        const { data, error } = await client.mutation(StartCallDocument, { input: { conversationId } }).toPromise();
+        const { data, error } = await client
+          .mutation(StartCallDocument, { input: { conversationId } })
+          .toPromise();
         if (!data) return fail(readApiError(error));
         const { call } = data.startCall;
         putCall(call, call.join);

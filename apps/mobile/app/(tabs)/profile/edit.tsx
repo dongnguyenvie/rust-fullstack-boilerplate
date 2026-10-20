@@ -30,7 +30,12 @@ import { routes } from '@/lib/routes';
 import { useThemeColors } from '@/lib/use-theme-colors';
 import { COLORS } from '@/lib/colors';
 
-const LOOKING_FOR: LookingFor[] = [LookingFor.LONG_TERM, LookingFor.SHORT_TERM, LookingFor.NEW_FRIENDS, LookingFor.NOT_SURE];
+const LOOKING_FOR: LookingFor[] = [
+  LookingFor.LONG_TERM,
+  LookingFor.SHORT_TERM,
+  LookingFor.NEW_FRIENDS,
+  LookingFor.NOT_SURE,
+];
 
 type Form = {
   bio: string;
@@ -96,7 +101,8 @@ function diff(form: Form, saved: Form): UpdateProfileInput {
     input.prompts = form.prompts.map((p) => ({ key: p.key, answer: p.answer.trim() }));
   }
   if (form.showGender !== saved.showGender) input.showGender = form.showGender;
-  if (form.showRecentlyActive !== saved.showRecentlyActive) input.showRecentlyActive = form.showRecentlyActive;
+  if (form.showRecentlyActive !== saved.showRecentlyActive)
+    input.showRecentlyActive = form.showRecentlyActive;
   if (form.hideAge !== saved.hideAge) input.hideAge = form.hideAge;
   if (form.hideDistance !== saved.hideDistance) input.hideDistance = form.hideDistance;
   if (form.incognito !== saved.incognito) input.incognito = form.incognito;
@@ -151,7 +157,9 @@ export default function EditProfileScreen() {
     setForm((f) => (f ? { ...f, [key]: value } : f));
     setErrors((e) =>
       key === 'prompts'
-        ? Object.fromEntries(Object.entries(e).filter(([field]) => field !== 'prompts' && !field.startsWith('prompts.')))
+        ? Object.fromEntries(
+            Object.entries(e).filter(([field]) => field !== 'prompts' && !field.startsWith('prompts.')),
+          )
         : { ...e, [key === 'height' ? 'heightCm' : key]: undefined },
     );
     setNotice(null);
@@ -175,8 +183,18 @@ export default function EditProfileScreen() {
     setFormError(null);
     setErrors({});
     const height = form.height ? Number(form.height) : null;
-    if (height !== null && (!Number.isInteger(height) || height < PROFILE_LIMITS.heightMinCm || height > PROFILE_LIMITS.heightMaxCm)) {
-      setErrors({ heightCm: t('profile.fieldErrors.height', { min: PROFILE_LIMITS.heightMinCm, max: PROFILE_LIMITS.heightMaxCm }) });
+    if (
+      height !== null &&
+      (!Number.isInteger(height) ||
+        height < PROFILE_LIMITS.heightMinCm ||
+        height > PROFILE_LIMITS.heightMaxCm)
+    ) {
+      setErrors({
+        heightCm: t('profile.fieldErrors.height', {
+          min: PROFILE_LIMITS.heightMinCm,
+          max: PROFILE_LIMITS.heightMaxCm,
+        }),
+      });
       return;
     }
     const emptyPrompt = form.prompts.findIndex((p) => p.answer.trim().length === 0);
@@ -210,7 +228,11 @@ export default function EditProfileScreen() {
 
   return (
     <KeyboardView className="bg-background" keyboardVerticalOffset={100}>
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerClassName="gap-8 p-5 pb-32" keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerClassName="gap-8 p-5 pb-32"
+        keyboardShouldPersistTaps="handled"
+      >
         <FormSection title={t('profile.edit.photos')}>
           <SortablePhotoGrid grid={grid} />
         </FormSection>
@@ -219,7 +241,9 @@ export default function EditProfileScreen() {
           <VideoEditor />
         </FormSection>
 
-        <FormSection title={t('profile.edit.about')}>{textField('bio', PROFILE_LIMITS.bioMax, { multiline: true })}</FormSection>
+        <FormSection title={t('profile.edit.about')}>
+          {textField('bio', PROFILE_LIMITS.bioMax, { multiline: true })}
+        </FormSection>
 
         <FormSection title={t('profile.edit.prompts.title')}>
           <PromptEditor
@@ -242,12 +266,17 @@ export default function EditProfileScreen() {
               return (
                 <Pressable
                   key={value}
-                  className={cn('rounded-full border px-4 py-2', selected ? 'border-primary bg-accent' : 'border-input')}
+                  className={cn(
+                    'rounded-full border px-4 py-2',
+                    selected ? 'border-primary bg-accent' : 'border-input',
+                  )}
                   onPress={() => set('lookingFor', selected ? null : value)}
                   role="radio"
                   aria-checked={selected}
                 >
-                  <Text className={cn(selected && 'font-semibold text-primary')}>{t(`profileCard.lookingFor.${value}`)}</Text>
+                  <Text className={cn(selected && 'font-semibold text-primary')}>
+                    {t(`profileCard.lookingFor.${value}`)}
+                  </Text>
                 </Pressable>
               );
             })}
@@ -268,7 +297,10 @@ export default function EditProfileScreen() {
           {textField('school', PROFILE_LIMITS.schoolMax)}
           <ProfileField
             label={t('profile.edit.fields.height')}
-            placeholder={t('profile.edit.placeholders.height', { min: PROFILE_LIMITS.heightMinCm, max: PROFILE_LIMITS.heightMaxCm })}
+            placeholder={t('profile.edit.placeholders.height', {
+              min: PROFILE_LIMITS.heightMinCm,
+              max: PROFILE_LIMITS.heightMaxCm,
+            })}
             value={form.height}
             onChangeText={(text) => set('height', text.replace(/[^0-9]/g, '').slice(0, 3))}
             keyboardType="number-pad"
@@ -279,12 +311,18 @@ export default function EditProfileScreen() {
               <Text>{t('profile.edit.showGender')}</Text>
               <Text className="text-xs text-muted-foreground">{t('profile.edit.showGenderHint')}</Text>
             </View>
-            <Switch checked={form.showGender} onCheckedChange={(next) => set('showGender', next)} aria-label={t('profile.edit.showGender')} />
+            <Switch
+              checked={form.showGender}
+              onCheckedChange={(next) => set('showGender', next)}
+              aria-label={t('profile.edit.showGender')}
+            />
           </View>
           <View className="flex-row items-center justify-between gap-4">
             <View className="flex-1">
               <Text>{t('profile.edit.showRecentlyActive')}</Text>
-              <Text className="text-xs text-muted-foreground">{t('profile.edit.showRecentlyActiveHint')}</Text>
+              <Text className="text-xs text-muted-foreground">
+                {t('profile.edit.showRecentlyActiveHint')}
+              </Text>
             </View>
             <Switch
               checked={form.showRecentlyActive}
@@ -300,17 +338,27 @@ export default function EditProfileScreen() {
                   {!canHide && form[key] ? t('profile.edit.hidePaused') : t('profile.edit.hideHint')}
                 </Text>
               </View>
-              <Switch checked={form[key]} onCheckedChange={(next) => setHidden(key, next)} aria-label={t(`profile.edit.${key}`)} />
+              <Switch
+                checked={form[key]}
+                onCheckedChange={(next) => setHidden(key, next)}
+                aria-label={t(`profile.edit.${key}`)}
+              />
             </View>
           ))}
           <View className="flex-row items-center justify-between gap-4">
             <View className="flex-1">
               <Text>{t('profile.edit.incognito')}</Text>
               <Text className="text-xs text-muted-foreground">
-                {!canIncognito && form.incognito ? t('profile.edit.hidePaused') : t('profile.edit.incognitoHint')}
+                {!canIncognito && form.incognito
+                  ? t('profile.edit.hidePaused')
+                  : t('profile.edit.incognitoHint')}
               </Text>
             </View>
-            <Switch checked={form.incognito} onCheckedChange={setIncognito} aria-label={t('profile.edit.incognito')} />
+            <Switch
+              checked={form.incognito}
+              onCheckedChange={setIncognito}
+              aria-label={t('profile.edit.incognito')}
+            />
           </View>
         </FormSection>
       </ScrollView>

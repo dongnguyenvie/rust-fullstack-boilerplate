@@ -63,20 +63,29 @@ export class UsersResolver {
 
   @MemberGuard()
   @Mutation(() => UpdateOnboardingOutput)
-  async updateOnboarding(@CurrentUser() user: MemberPrincipal, @Args('input') input: UpdateOnboardingInput): Promise<UpdateOnboardingOutput> {
+  async updateOnboarding(
+    @CurrentUser() user: MemberPrincipal,
+    @Args('input') input: UpdateOnboardingInput,
+  ): Promise<UpdateOnboardingOutput> {
     return { me: await this.users.updateOnboarding(user.id, input) };
   }
 
   /** PRO-4: one-time; under 18 → `UNDERAGE` and the account is deleted. */
   @MemberGuard()
   @Mutation(() => ConfirmBirthdayOutput)
-  async confirmBirthday(@CurrentUser() user: MemberPrincipal, @Args('input') input: ConfirmBirthdayInput): Promise<ConfirmBirthdayOutput> {
+  async confirmBirthday(
+    @CurrentUser() user: MemberPrincipal,
+    @Args('input') input: ConfirmBirthdayInput,
+  ): Promise<ConfirmBirthdayOutput> {
     return { me: await this.users.confirmBirthday(user.id, input.birthday) };
   }
 
   @MemberGuard()
   @Mutation(() => UpdateLocationOutput)
-  async updateLocation(@CurrentUser() user: MemberPrincipal, @Args('input') input: UpdateLocationInput): Promise<UpdateLocationOutput> {
+  async updateLocation(
+    @CurrentUser() user: MemberPrincipal,
+    @Args('input') input: UpdateLocationInput,
+  ): Promise<UpdateLocationOutput> {
     return { me: await this.users.updateLocation(user.id, input) };
   }
 
@@ -88,7 +97,10 @@ export class UsersResolver {
 
   @MemberGuard()
   @Mutation(() => UpdateLocaleOutput)
-  async updateLocale(@CurrentUser() user: MemberPrincipal, @Args('input') input: UpdateLocaleInput): Promise<UpdateLocaleOutput> {
+  async updateLocale(
+    @CurrentUser() user: MemberPrincipal,
+    @Args('input') input: UpdateLocaleInput,
+  ): Promise<UpdateLocaleOutput> {
     return { me: await this.users.updateLocale(user.id, input.locale) };
   }
 
@@ -123,13 +135,23 @@ export class UsersResolver {
     @CurrentUser() user: MemberPrincipal,
     @Args('input') input: LinkAppleIdentityInput,
   ): Promise<LinkAppleIdentityOutput> {
-    return { identity: await this.identities.linkApple(user.id, input.identityToken, input.rawNonce, input.authorizationCode) };
+    return {
+      identity: await this.identities.linkApple(
+        user.id,
+        input.identityToken,
+        input.rawNonce,
+        input.authorizationCode,
+      ),
+    };
   }
 
   /** ACC-22: `LAST_IDENTITY` when it is the only one. */
   @MemberGuard()
   @Mutation(() => UnlinkIdentityOutput)
-  async unlinkIdentity(@CurrentUser() user: MemberPrincipal, @Args('input') input: UnlinkIdentityInput): Promise<UnlinkIdentityOutput> {
+  async unlinkIdentity(
+    @CurrentUser() user: MemberPrincipal,
+    @Args('input') input: UnlinkIdentityInput,
+  ): Promise<UnlinkIdentityOutput> {
     await this.identities.unlinkIdentity(user.id, input.id);
     return { ok: true };
   }
@@ -141,7 +163,14 @@ export class UsersResolver {
     @Args('input') input: RequestEmailChangeInput,
     @ClientMetaParam() meta: ClientMeta,
   ): Promise<RequestEmailChangeOutput> {
-    return { request: await this.identities.requestEmailChange(user.id, input.newEmail, input.locale, meta.ip ?? 'unknown') };
+    return {
+      request: await this.identities.requestEmailChange(
+        user.id,
+        input.newEmail,
+        input.locale,
+        meta.ip ?? 'unknown',
+      ),
+    };
   }
 
   /** Returns the new email. */
@@ -163,7 +192,13 @@ export class UsersResolver {
     @ClientMetaParam() meta: ClientMeta,
   ): Promise<RequestPhoneChangeOutput> {
     return {
-      request: await this.identities.requestPhoneChange(user.id, input.newPhone, input.country, input.locale, meta.ip ?? 'unknown'),
+      request: await this.identities.requestPhoneChange(
+        user.id,
+        input.newPhone,
+        input.country,
+        input.locale,
+        meta.ip ?? 'unknown',
+      ),
     };
   }
 
@@ -204,14 +239,20 @@ export class UsersResolver {
   /** ACC-60. Open before consent (ACC-27). */
   @MemberGuardSkipConsent()
   @Mutation(() => DeleteAccountOutput)
-  async deleteAccount(@CurrentUser() user: MemberPrincipal, @Args('input') input: DeleteAccountInput): Promise<DeleteAccountOutput> {
+  async deleteAccount(
+    @CurrentUser() user: MemberPrincipal,
+    @Args('input') input: DeleteAccountInput,
+  ): Promise<DeleteAccountOutput> {
     return { deletion: await this.deletion.deleteAccount(user.id, input.reason) };
   }
 
   /** ACC-62: no session yet; the restore token from the sign-in error proves the identity. */
   @PublicRateLimit('member.restoreAccount')
   @Mutation(() => RestoreAccountOutput)
-  async restoreAccount(@Args('input') input: RestoreAccountInput, @ClientMetaParam() meta: ClientMeta): Promise<RestoreAccountOutput> {
+  async restoreAccount(
+    @Args('input') input: RestoreAccountInput,
+    @ClientMetaParam() meta: ClientMeta,
+  ): Promise<RestoreAccountOutput> {
     return { session: await this.deletion.restoreAccount(input.restoreToken, input.device, meta) };
   }
 }

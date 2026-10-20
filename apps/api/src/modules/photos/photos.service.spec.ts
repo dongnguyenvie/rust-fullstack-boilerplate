@@ -1,7 +1,15 @@
 import { ConfigService } from '@nestjs/config';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { FileFeatureType, PhotoErrorCode, PhotoModerationStatus } from '@repo/core';
-import { buildPhoto, buildUser, createConfigFake, createEventsSpy, createPrismaMock, createTestingModule, type PrismaMock } from '@test/index';
+import {
+  buildPhoto,
+  buildUser,
+  createConfigFake,
+  createEventsSpy,
+  createPrismaMock,
+  createTestingModule,
+  type PrismaMock,
+} from '@test/index';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { S3Service } from '@core/s3/s3.service';
 import { storageKeys } from '@core/s3/storage-keys';
@@ -57,7 +65,9 @@ describe('PhotosService', () => {
 
   describe('createUpload', () => {
     it('refuses an unsupported type with PHOTO_INVALID (PRO-21)', async () => {
-      await expect(service.createUpload(USER, { contentType: 'image/gif', sizeBytes: 1000 })).rejects.toMatchObject({
+      await expect(
+        service.createUpload(USER, { contentType: 'image/gif', sizeBytes: 1000 }),
+      ).rejects.toMatchObject({
         code: PhotoErrorCode.PHOTO_INVALID,
       });
       expect(files.createPresignedUpload).not.toHaveBeenCalled();
@@ -71,7 +81,9 @@ describe('PhotosService', () => {
 
     it('refuses a 10th photo with PHOTOS_MAX (PRO-20)', async () => {
       prisma.photo.count.mockResolvedValue(9);
-      await expect(service.createUpload(USER, { contentType: 'image/jpeg', sizeBytes: 1000 })).rejects.toMatchObject({
+      await expect(
+        service.createUpload(USER, { contentType: 'image/jpeg', sizeBytes: 1000 }),
+      ).rejects.toMatchObject({
         code: PhotoErrorCode.PHOTOS_MAX,
       });
     });
@@ -79,14 +91,26 @@ describe('PhotosService', () => {
     it('stages a private PROFILE_PHOTO upload and returns the upload id and URL (PRO-28, MOD-1)', async () => {
       prisma.photo.count.mockResolvedValue(2);
       const expiresAt = new Date();
-      files.createPresignedUpload.mockResolvedValue({ file: { id: 'file-1' }, uploadUrl: 'https://s3.test/put', expiresAt });
-      await expect(service.createUpload(USER, { contentType: 'image/heic', sizeBytes: 1000 })).resolves.toEqual({
+      files.createPresignedUpload.mockResolvedValue({
+        file: { id: 'file-1' },
+        uploadUrl: 'https://s3.test/put',
+        expiresAt,
+      });
+      await expect(
+        service.createUpload(USER, { contentType: 'image/heic', sizeBytes: 1000 }),
+      ).resolves.toEqual({
         uploadId: 'file-1',
         uploadUrl: 'https://s3.test/put',
         expiresAt,
       });
       expect(files.createPresignedUpload).toHaveBeenCalledWith(
-        { filename: 'photo.heic', contentType: 'image/heic', fileSize: 1000, featureType: FileFeatureType.PROFILE_PHOTO, isPublic: false },
+        {
+          filename: 'photo.heic',
+          contentType: 'image/heic',
+          fileSize: 1000,
+          featureType: FileFeatureType.PROFILE_PHOTO,
+          isPublic: false,
+        },
         USER,
       );
     });
@@ -112,14 +136,18 @@ describe('PhotosService', () => {
     it('refuses a file staged for another feature with PHOTO_INVALID', async () => {
       prisma.photo.findFirst.mockResolvedValue(null);
       files.confirmUpload.mockResolvedValue(fileRow({ featureType: FileFeatureType.CHAT_PHOTO }));
-      await expect(service.confirmUpload(USER, input)).rejects.toMatchObject({ code: PhotoErrorCode.PHOTO_INVALID });
+      await expect(service.confirmUpload(USER, input)).rejects.toMatchObject({
+        code: PhotoErrorCode.PHOTO_INVALID,
+      });
     });
 
     it('re-checks PHOTOS_MAX under the member lock (PRO-20)', async () => {
       prisma.photo.findFirst.mockResolvedValue(null);
       files.confirmUpload.mockResolvedValue(fileRow());
       prisma.photo.count.mockResolvedValue(9);
-      await expect(service.confirmUpload(USER, input)).rejects.toMatchObject({ code: PhotoErrorCode.PHOTOS_MAX });
+      await expect(service.confirmUpload(USER, input)).rejects.toMatchObject({
+        code: PhotoErrorCode.PHOTOS_MAX,
+      });
       expect(prisma.$executeRaw).toHaveBeenCalled();
       expect(prisma.photo.create).not.toHaveBeenCalled();
     });
@@ -129,7 +157,9 @@ describe('PhotosService', () => {
       files.confirmUpload.mockResolvedValue(fileRow());
       prisma.photo.count.mockResolvedValue(2);
       files.attach.mockResolvedValue(false);
-      await expect(service.confirmUpload(USER, input)).rejects.toMatchObject({ code: PhotoErrorCode.FILE_UNAVAILABLE });
+      await expect(service.confirmUpload(USER, input)).rejects.toMatchObject({
+        code: PhotoErrorCode.FILE_UNAVAILABLE,
+      });
     });
 
     it('creates a PENDING photo at the end and emits photos.photoUploaded once (MOD-1, MOD-3)', async () => {
@@ -137,12 +167,25 @@ describe('PhotosService', () => {
       files.confirmUpload.mockResolvedValue(fileRow());
       prisma.photo.count.mockResolvedValue(3);
       files.attach.mockResolvedValue(true);
-      const created = buildPhoto({ userId: USER, fileId: 'file-1', position: 3, moderationStatus: PhotoModerationStatus.PENDING });
+      const created = buildPhoto({
+        userId: USER,
+        fileId: 'file-1',
+        position: 3,
+        moderationStatus: PhotoModerationStatus.PENDING,
+      });
       prisma.photo.create.mockResolvedValue(created);
 
-      await expect(service.confirmUpload(USER, input)).resolves.toMatchObject({ id: created.id, moderationStatus: 'PENDING' });
+      await expect(service.confirmUpload(USER, input)).resolves.toMatchObject({
+        id: created.id,
+        moderationStatus: 'PENDING',
+      });
       expect(prisma.photo.create).toHaveBeenCalledWith({
-        data: expect.objectContaining({ userId: USER, fileId: 'file-1', position: 3, moderationStatus: PhotoModerationStatus.PENDING }),
+        data: expect.objectContaining({
+          userId: USER,
+          fileId: 'file-1',
+          position: 3,
+          moderationStatus: PhotoModerationStatus.PENDING,
+        }),
       });
       expect(prisma.photo.updateMany).not.toHaveBeenCalled();
       expect(events.named(PHOTO_EVENTS.uploaded)).toEqual([
@@ -207,7 +250,9 @@ describe('PhotosService', () => {
       ['a repeated id', ['p1', 'p1', 'p2']],
       ['a foreign id', ['p1', 'p2', 'other']],
     ])('refuses %s with INVALID_ORDER (PRO-22)', async (_label, order) => {
-      await expect(service.reorder(USER, order)).rejects.toMatchObject({ code: PhotoErrorCode.INVALID_ORDER });
+      await expect(service.reorder(USER, order)).rejects.toMatchObject({
+        code: PhotoErrorCode.INVALID_ORDER,
+      });
       expect(prisma.photo.update).not.toHaveBeenCalled();
     });
 
@@ -225,7 +270,12 @@ describe('PhotosService', () => {
   });
 
   describe('delete', () => {
-    const photo = buildPhoto({ id: 'p1', userId: USER, fileId: 'file-1', moderationStatus: PhotoModerationStatus.APPROVED });
+    const photo = buildPhoto({
+      id: 'p1',
+      userId: USER,
+      fileId: 'file-1',
+      moderationStatus: PhotoModerationStatus.APPROVED,
+    });
 
     it('refuses a photo that is not the member’s with NOT_FOUND', async () => {
       prisma.photo.findFirst.mockResolvedValue(null);
@@ -250,7 +300,10 @@ describe('PhotosService', () => {
     });
 
     it('always allows deleting a rejected photo (PRO-23, PRO-29)', async () => {
-      prisma.photo.findFirst.mockResolvedValue({ ...photo, moderationStatus: PhotoModerationStatus.REJECTED });
+      prisma.photo.findFirst.mockResolvedValue({
+        ...photo,
+        moderationStatus: PhotoModerationStatus.REJECTED,
+      });
       prisma.photo.findMany.mockResolvedValue([]);
       await expect(service.delete(USER, 'p1')).resolves.toBe(true);
       expect(prisma.user.findUnique).not.toHaveBeenCalled();
@@ -266,7 +319,10 @@ describe('PhotosService', () => {
       ] as never);
 
       await expect(service.delete(USER, 'p1')).resolves.toBe(true);
-      expect(prisma.photo.update).toHaveBeenCalledWith({ where: { id: 'p1' }, data: { deletedAt: expect.any(Date) } });
+      expect(prisma.photo.update).toHaveBeenCalledWith({
+        where: { id: 'p1' },
+        data: { deletedAt: expect.any(Date) },
+      });
       expect(prisma.photo.update).toHaveBeenCalledWith({ where: { id: 'p2' }, data: { position: 0 } });
       expect(prisma.photo.update).toHaveBeenCalledWith({ where: { id: 'p3' }, data: { position: 1 } });
       expect(files.release).toHaveBeenCalledWith('file-1', prisma);
@@ -274,7 +330,10 @@ describe('PhotosService', () => {
     });
 
     it('still succeeds when the blur copy cannot be deleted (MAT-27)', async () => {
-      prisma.photo.findFirst.mockResolvedValue({ ...photo, moderationStatus: PhotoModerationStatus.REJECTED });
+      prisma.photo.findFirst.mockResolvedValue({
+        ...photo,
+        moderationStatus: PhotoModerationStatus.REJECTED,
+      });
       prisma.photo.findMany.mockResolvedValue([]);
       s3.deleteObject.mockRejectedValue(new Error('s3 down'));
       await expect(service.delete(USER, 'p1')).resolves.toBe(true);
@@ -283,7 +342,12 @@ describe('PhotosService', () => {
 
   describe('removeRejected', () => {
     it('takes a still-rejected photo off the profile, releases its file and deletes the blur (MOD-7)', async () => {
-      const photo = buildPhoto({ id: 'p1', userId: USER, fileId: 'file-1', moderationStatus: PhotoModerationStatus.REJECTED });
+      const photo = buildPhoto({
+        id: 'p1',
+        userId: USER,
+        fileId: 'file-1',
+        moderationStatus: PhotoModerationStatus.REJECTED,
+      });
       prisma.photo.findFirst.mockResolvedValue(photo);
       prisma.photo.updateMany.mockResolvedValue({ count: 1 });
       prisma.photo.findMany.mockResolvedValue([]);
@@ -304,7 +368,9 @@ describe('PhotosService', () => {
     });
 
     it('returns false when a concurrent delete won the update', async () => {
-      prisma.photo.findFirst.mockResolvedValue(buildPhoto({ moderationStatus: PhotoModerationStatus.REJECTED }));
+      prisma.photo.findFirst.mockResolvedValue(
+        buildPhoto({ moderationStatus: PhotoModerationStatus.REJECTED }),
+      );
       prisma.photo.updateMany.mockResolvedValue({ count: 0 });
       await expect(service.removeRejected('p1')).resolves.toBe(false);
       expect(files.release).not.toHaveBeenCalled();
@@ -314,10 +380,15 @@ describe('PhotosService', () => {
 
   describe('myPhotos / visiblePhotos', () => {
     it('gives the owner every status in position order (PRO-25)', async () => {
-      prisma.photo.findMany.mockResolvedValue([buildPhoto({ moderationStatus: PhotoModerationStatus.PENDING })]);
+      prisma.photo.findMany.mockResolvedValue([
+        buildPhoto({ moderationStatus: PhotoModerationStatus.PENDING }),
+      ]);
       const result = await service.myPhotos(USER);
       expect(result[0]?.moderationStatus).toBe(PhotoModerationStatus.PENDING);
-      expect(prisma.photo.findMany).toHaveBeenCalledWith({ where: { userId: USER, deletedAt: null }, orderBy: { position: 'asc' } });
+      expect(prisma.photo.findMany).toHaveBeenCalledWith({
+        where: { userId: USER, deletedAt: null },
+        orderBy: { position: 'asc' },
+      });
     });
 
     it('shows other members only APPROVED photos, grouped per user (PRO-25, MOD-2)', async () => {
@@ -328,7 +399,11 @@ describe('PhotosService', () => {
       ]);
       const result = await service.visiblePhotos(['a', 'b', 'c']);
       expect(prisma.photo.findMany).toHaveBeenCalledWith({
-        where: { userId: { in: ['a', 'b', 'c'] }, deletedAt: null, moderationStatus: PhotoModerationStatus.APPROVED },
+        where: {
+          userId: { in: ['a', 'b', 'c'] },
+          deletedAt: null,
+          moderationStatus: PhotoModerationStatus.APPROVED,
+        },
         orderBy: [{ userId: 'asc' }, { position: 'asc' }],
       });
       expect(result.get('a')?.map((p) => p.id)).toEqual(['a1', 'a2']);
@@ -345,13 +420,17 @@ describe('PhotosService', () => {
   describe('url', () => {
     it('signs a short-lived GET URL without a CDN (PRO-39)', async () => {
       files.getReadUrl.mockResolvedValue('https://s3.test/signed');
-      await expect(service.url({ storageKey: 'files/u/a.jpg', bucket: 'b' })).resolves.toBe('https://s3.test/signed');
+      await expect(service.url({ storageKey: 'files/u/a.jpg', bucket: 'b' })).resolves.toBe(
+        'https://s3.test/signed',
+      );
       expect(files.getReadUrl).toHaveBeenCalledWith('files/u/a.jpg', 'b');
     });
 
     it('builds the CDN URL with each key segment encoded when PHOTO_CDN_URL is set (PRO-39)', async () => {
       config['storage.photoCdnUrl'] = 'https://cdn.test/';
-      await expect(service.url({ storageKey: 'files/u 1/a.jpg', bucket: 'b' })).resolves.toBe('https://cdn.test/files/u%201/a.jpg');
+      await expect(service.url({ storageKey: 'files/u 1/a.jpg', bucket: 'b' })).resolves.toBe(
+        'https://cdn.test/files/u%201/a.jpg',
+      );
       expect(files.getReadUrl).not.toHaveBeenCalled();
     });
   });

@@ -52,7 +52,8 @@ import { MemberAuthService } from './member-auth.service';
         const name = config.get<string>('sms.provider');
         if (name === 'twilio') return twilio;
         // ACC-155: the stub logs codes, so a production boot with it must fail.
-        if (config.get<string>('nodeEnv') === 'production') throw new Error('SMS_PROVIDER=stub is not allowed in production');
+        if (config.get<string>('nodeEnv') === 'production')
+          throw new Error('SMS_PROVIDER=stub is not allowed in production');
         return stub;
       },
     },
@@ -70,6 +71,17 @@ import { MemberAuthService } from './member-auth.service';
     // MOD-81: the appeal token on a banned / suspended sign-in; same constraint.
     { provide: SANCTION_APPEALS, useClass: ModerationAppealOffers },
   ],
-  exports: [SessionService, ConsentService, OtpService, PhoneOtpService, IdentityTokenService, AppleGrantService, MemberAuthService, MemberAuthGuard, ConsentGuard, BAN_LIST_CHECKER],
+  exports: [
+    SessionService,
+    ConsentService,
+    OtpService,
+    PhoneOtpService,
+    IdentityTokenService,
+    AppleGrantService,
+    MemberAuthService,
+    MemberAuthGuard,
+    ConsentGuard,
+    BAN_LIST_CHECKER,
+  ],
 })
 export class MemberAuthModule {}

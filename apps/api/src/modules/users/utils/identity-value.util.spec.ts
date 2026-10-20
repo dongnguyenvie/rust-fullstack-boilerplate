@@ -22,15 +22,15 @@ describe('identity-value.util', () => {
     });
 
     it('ACC-156 / ACC-74: a phone identity is its bare E.164 number, never `phone:<E.164>`', () => {
-      expect(identityValues([], [{ provider: AuthProvider.PHONE, providerUserId: '+84901234567', email: null }])).toEqual([
-        { kind: 'phone', value: '+84901234567' },
-      ]);
+      expect(
+        identityValues([], [{ provider: AuthProvider.PHONE, providerUserId: '+84901234567', email: null }]),
+      ).toEqual([{ kind: 'phone', value: '+84901234567' }]);
     });
 
     it('ACC-175: facebook ids hash like any provider subject', () => {
-      expect(identityValues([], [{ provider: AuthProvider.FACEBOOK, providerUserId: 'fb-1', email: null }])).toEqual([
-        { kind: 'subject', value: 'facebook:fb-1' },
-      ]);
+      expect(
+        identityValues([], [{ provider: AuthProvider.FACEBOOK, providerUserId: 'fb-1', email: null }]),
+      ).toEqual([{ kind: 'subject', value: 'facebook:fb-1' }]);
     });
 
     it('ACC-152: skips missing values and `*.invalid` tombstone addresses', () => {

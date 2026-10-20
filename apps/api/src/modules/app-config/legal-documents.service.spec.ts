@@ -1,5 +1,11 @@
 import { AppConfigErrorCode, LegalDocumentType, Locale } from '@repo/core';
-import { createPrismaMock, createRedisServiceFake, createTestingModule, TEST_NOW, type PrismaMock } from '@test/index';
+import {
+  createPrismaMock,
+  createRedisServiceFake,
+  createTestingModule,
+  TEST_NOW,
+  type PrismaMock,
+} from '@test/index';
 import { CacheService } from '@core/cache/cache.service';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
@@ -57,7 +63,10 @@ describe('LegalDocumentsService', () => {
     prisma = createPrismaMock();
     latest = new Map();
     audit.record.mockReset().mockResolvedValue(undefined);
-    findFirst().mockImplementation(async ({ where }: { where: { type: string; locale: string } }) => latest.get(`${where.type}:${where.locale}`) ?? null);
+    findFirst().mockImplementation(
+      async ({ where }: { where: { type: string; locale: string } }) =>
+        latest.get(`${where.type}:${where.locale}`) ?? null,
+    );
     findUnique().mockResolvedValue(null);
     create().mockImplementation(async ({ data }: { data: Omit<LegalRow, 'id' | 'publishedAt'> }) => {
       const row = doc({ ...data, id: 'new-doc', publishedAt: new Date(Date.now()) });
@@ -83,7 +92,10 @@ describe('LegalDocumentsService', () => {
       const vi = doc({ locale: Locale.VI, content: '# Điều khoản' });
       publishLatest(doc(), vi);
       await expect(service.current(LegalDocumentType.TERMS, Locale.VI)).resolves.toEqual(output(vi));
-      expect(findFirst()).toHaveBeenCalledWith({ where: { type: LegalDocumentType.TERMS, locale: Locale.VI }, orderBy: { publishedAt: 'desc' } });
+      expect(findFirst()).toHaveBeenCalledWith({
+        where: { type: LegalDocumentType.TERMS, locale: Locale.VI },
+        orderBy: { publishedAt: 'desc' },
+      });
     });
 
     it('APP-7: falls back to English when the locale has no document of its own', async () => {
@@ -100,7 +112,10 @@ describe('LegalDocumentsService', () => {
 
   describe('currentVersions', () => {
     it('APP-21: lists the English version and date of every type, null when unpublished', async () => {
-      publishLatest(doc({ version: '2026-03-01' }), doc({ type: LegalDocumentType.PRIVACY, version: '2026-02-01', locale: Locale.EN }));
+      publishLatest(
+        doc({ version: '2026-03-01' }),
+        doc({ type: LegalDocumentType.PRIVACY, version: '2026-02-01', locale: Locale.EN }),
+      );
       publishLatest(doc({ locale: Locale.VI, version: '2026-09-09' }));
       await expect(service.currentVersions()).resolves.toEqual([
         { type: LegalDocumentType.TERMS, version: '2026-03-01', publishedAt: TEST_NOW },
@@ -124,7 +139,10 @@ describe('LegalDocumentsService', () => {
     it('ACC-27: the Terms and Privacy versions a member must accept come from the English documents', async () => {
       publishLatest(doc({ version: 't-3' }), doc({ type: LegalDocumentType.PRIVACY, version: 'p-2' }));
       publishLatest(doc({ type: LegalDocumentType.COMMUNITY_GUIDELINES, version: 'g-9' }));
-      await expect(service.consentVersions()).resolves.toEqual({ termsVersion: 't-3', privacyVersion: 'p-2' });
+      await expect(service.consentVersions()).resolves.toEqual({
+        termsVersion: 't-3',
+        privacyVersion: 'p-2',
+      });
     });
 
     it('ACC-25: before the first publish both versions are "1"', async () => {
@@ -138,13 +156,23 @@ describe('LegalDocumentsService', () => {
     it('APP-12: Community Guidelines never change the consent versions', async () => {
       publishLatest(doc({ version: 't-1' }), doc({ type: LegalDocumentType.PRIVACY, version: 'p-1' }));
       const before = await service.consentVersions();
-      await service.publish('admin-1', { type: LegalDocumentType.COMMUNITY_GUIDELINES, locale: Locale.EN, version: 'g-2', content: '# G' });
+      await service.publish('admin-1', {
+        type: LegalDocumentType.COMMUNITY_GUIDELINES,
+        locale: Locale.EN,
+        version: 'g-2',
+        content: '# G',
+      });
       await expect(service.consentVersions()).resolves.toEqual(before);
     });
   });
 
   describe('publish', () => {
-    const input = { type: LegalDocumentType.TERMS, locale: Locale.EN, version: '2026-11-01', content: '# New terms' };
+    const input = {
+      type: LegalDocumentType.TERMS,
+      locale: Locale.EN,
+      version: '2026-11-01',
+      content: '# New terms',
+    };
 
     it('APP-8: inserts a new version with its author and returns it', async () => {
       const result = await service.publish('admin-1', input);
@@ -157,11 +185,22 @@ describe('LegalDocumentsService', () => {
     });
 
     it('APP-11: a new Terms version becomes current, so members must accept it again', async () => {
-      publishLatest(doc({ version: '2026-03-01' }), doc({ type: LegalDocumentType.PRIVACY, version: '2026-03-01' }));
-      await expect(service.consentVersions()).resolves.toEqual({ termsVersion: '2026-03-01', privacyVersion: '2026-03-01' });
+      publishLatest(
+        doc({ version: '2026-03-01' }),
+        doc({ type: LegalDocumentType.PRIVACY, version: '2026-03-01' }),
+      );
+      await expect(service.consentVersions()).resolves.toEqual({
+        termsVersion: '2026-03-01',
+        privacyVersion: '2026-03-01',
+      });
       await service.publish('admin-1', input);
-      await expect(service.consentVersions()).resolves.toEqual({ termsVersion: '2026-11-01', privacyVersion: '2026-03-01' });
-      await expect(service.current(LegalDocumentType.TERMS, Locale.EN)).resolves.toMatchObject({ version: '2026-11-01' });
+      await expect(service.consentVersions()).resolves.toEqual({
+        termsVersion: '2026-11-01',
+        privacyVersion: '2026-03-01',
+      });
+      await expect(service.current(LegalDocumentType.TERMS, Locale.EN)).resolves.toMatchObject({
+        version: '2026-11-01',
+      });
     });
 
     it('APP-28: writes the document and its audit event in one transaction', async () => {
@@ -193,7 +232,9 @@ describe('LegalDocumentsService', () => {
 
     it('APP-8: the same version may be published in the other language', async () => {
       await service.publish('admin-1', input);
-      await expect(service.publish('admin-1', { ...input, locale: Locale.VI, content: '# Điều khoản' })).resolves.toMatchObject({
+      await expect(
+        service.publish('admin-1', { ...input, locale: Locale.VI, content: '# Điều khoản' }),
+      ).resolves.toMatchObject({
         locale: Locale.VI,
         version: input.version,
       });
@@ -209,7 +250,9 @@ describe('LegalDocumentsService', () => {
 
     it('ADM-31: a concurrent publish of the same version (unique violation on create) answers VERSION_EXISTS, not a 500', async () => {
       create().mockRejectedValueOnce(Object.assign(new Error('Unique constraint failed'), { code: 'P2002' }));
-      await expect(service.publish('admin-1', input)).rejects.toMatchObject({ code: AppConfigErrorCode.VERSION_EXISTS });
+      await expect(service.publish('admin-1', input)).rejects.toMatchObject({
+        code: AppConfigErrorCode.VERSION_EXISTS,
+      });
     });
 
     it('ADM-31: any other database failure on publish is not reported as VERSION_EXISTS', async () => {

@@ -11,7 +11,16 @@ import { errorMessage } from '@/lib/graphql';
 import { useOpenMatchChat } from '@/features/chat';
 import { useDialog } from '@/components/confirm-dialog';
 import { useToast } from '@/components/toast';
-import { expiryOf, formatExpiry, MatchMenu, useExtendMatch, useMatchDetail, useMinuteClock, useUnmatch, type MatchExpiry } from '@/features/matches';
+import {
+  expiryOf,
+  formatExpiry,
+  MatchMenu,
+  useExtendMatch,
+  useMatchDetail,
+  useMinuteClock,
+  useUnmatch,
+  type MatchExpiry,
+} from '@/features/matches';
 import { nameAge, ProfileDetails } from '@/features/profile-card';
 import { useSafetyFlow } from '@/features/safety';
 import { useThemeColors } from '@/lib/use-theme-colors';
@@ -43,7 +52,13 @@ export default function MatchProfileScreen() {
   const expiry = match ? expiryOf({ createdAt: match.createdAt, expiresAt }, now) : null;
   // SAF-3: once blocked the member is gone from every list; this screen leaves too.
   const target = match
-    ? { userId: match.other.userId, matchId, conversationId: match.conversationId, name: match.other.firstName ?? '', context: ReportContext.MATCH }
+    ? {
+        userId: match.other.userId,
+        matchId,
+        conversationId: match.conversationId,
+        name: match.other.firstName ?? '',
+        context: ReportContext.MATCH,
+      }
     : null;
 
   /** MAT-30: unmatch only after a confirm. MAT-31: nothing tells the other member. */
@@ -74,7 +89,11 @@ export default function MatchProfileScreen() {
       return;
     }
     // It ended meanwhile (expired, or the other side unmatched): it is gone either way.
-    toast.show(result.error.code === 'NOT_FOUND' ? t('matches.profile.gone') : errorMessage(t, 'matches', result.error));
+    toast.show(
+      result.error.code === 'NOT_FOUND'
+        ? t('matches.profile.gone')
+        : errorMessage(t, 'matches', result.error),
+    );
   }
 
   const header = (
@@ -83,8 +102,17 @@ export default function MatchProfileScreen() {
         title: match ? nameAge(match.other) : '',
         headerRight: () =>
           match ? (
-            <Pressable onPress={() => setMenu(true)} hitSlop={10} aria-label={t('matches.profile.menu')} disabled={unmatching || safety.pending}>
-              {unmatching || safety.pending ? <ActivityIndicator color={colors.primary} /> : <EllipsisVertical size={22} color={colors.primary} />}
+            <Pressable
+              onPress={() => setMenu(true)}
+              hitSlop={10}
+              aria-label={t('matches.profile.menu')}
+              disabled={unmatching || safety.pending}
+            >
+              {unmatching || safety.pending ? (
+                <ActivityIndicator color={colors.primary} />
+              ) : (
+                <EllipsisVertical size={22} color={colors.primary} />
+              )}
             </Pressable>
           ) : null,
       }}
@@ -112,7 +140,11 @@ export default function MatchProfileScreen() {
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['bottom']}>
       {header}
-      <ScrollView className="flex-1" contentInsetAdjustmentBehavior="automatic" contentContainerClassName="pb-6">
+      <ScrollView
+        className="flex-1"
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerClassName="pb-6"
+      >
         <ProfileDetails profile={match.other} />
       </ScrollView>
       {/* Docked under the profile, not floating over it, so the name and job lines stay readable. */}
@@ -121,12 +153,19 @@ export default function MatchProfileScreen() {
           // MAT-67: how long the match stays open, and the one free extend.
           <View className="flex-row items-center gap-3 rounded-card bg-muted px-4 py-3">
             <Clock size={18} color={expiry.soon ? COLORS.pass : colors.primary} />
-            <Text className={`flex-1 font-semibold ${expiry.soon ? 'text-pass' : 'text-foreground'}`} numberOfLines={1}>
+            <Text
+              className={`flex-1 font-semibold ${expiry.soon ? 'text-pass' : 'text-foreground'}`}
+              numberOfLines={1}
+            >
               {t('matches.expiry.in', { time: formatExpiry(expiry.left, t) })}
             </Text>
             {canExtend ? (
               <Button variant="outline" size="sm" onPress={() => void extendMatch()} disabled={extending}>
-                {extending ? <ActivityIndicator color={colors.primary} /> : <Text>{t('matches.expiry.extend')}</Text>}
+                {extending ? (
+                  <ActivityIndicator color={colors.primary} />
+                ) : (
+                  <Text>{t('matches.expiry.extend')}</Text>
+                )}
               </Button>
             ) : null}
           </View>

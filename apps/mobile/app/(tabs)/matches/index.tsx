@@ -43,7 +43,12 @@ export default function MatchesScreen() {
   }, [matches.items, conversations.items]);
 
   const likesTile = likes.data
-    ? { count: likes.data.count, imageUrl: likes.data.unlocked ? likes.data.profiles[0]?.profile.photos[0]?.url : likes.data.previews[0]?.imageUrl }
+    ? {
+        count: likes.data.count,
+        imageUrl: likes.data.unlocked
+          ? likes.data.profiles[0]?.profile.photos[0]?.url
+          : likes.data.previews[0]?.imageUrl,
+      }
     : null;
   const empty = matches.status === 'ready' && matches.items.length === 0;
 
@@ -62,9 +67,17 @@ export default function MatchesScreen() {
       </View>
       <ScrollView
         contentContainerClassName="gap-2 pb-8"
-        refreshControl={<RefreshControl refreshing={matches.refreshing || likes.refreshing} onRefresh={onRefresh} tintColor={palette.accent} />}
+        refreshControl={
+          <RefreshControl
+            refreshing={matches.refreshing || likes.refreshing}
+            onRefresh={onRefresh}
+            tintColor={palette.accent}
+          />
+        }
       >
-        <Text className="px-[18px] pt-1.5 text-xs font-extrabold uppercase tracking-wider text-muted-foreground">{t('matches.newMatches')}</Text>
+        <Text className="px-[18px] pt-1.5 text-xs font-extrabold uppercase tracking-wider text-muted-foreground">
+          {t('matches.newMatches')}
+        </Text>
         <NewMatchesRow
           matches={newMatches}
           loading={matches.status === 'loading'}
@@ -74,11 +87,19 @@ export default function MatchesScreen() {
           onEndReached={() => void matches.loadMore()}
         />
         {empty ? <Text className="px-5 text-muted-foreground">{t('matches.empty')}</Text> : null}
-        {matches.status === 'error' ? <LoadError title={t('matches.error')} error={matches.error} ns="matches" onRetry={onRefresh} /> : null}
-        {matches.refreshError ? <InlineError error={matches.refreshError} ns="matches" onRetry={() => void matches.refresh()} /> : null}
-        {matches.loadMoreError ? <InlineError error={matches.loadMoreError} ns="matches" onRetry={() => void matches.loadMore()} /> : null}
+        {matches.status === 'error' ? (
+          <LoadError title={t('matches.error')} error={matches.error} ns="matches" onRetry={onRefresh} />
+        ) : null}
+        {matches.refreshError ? (
+          <InlineError error={matches.refreshError} ns="matches" onRetry={() => void matches.refresh()} />
+        ) : null}
+        {matches.loadMoreError ? (
+          <InlineError error={matches.loadMoreError} ns="matches" onRetry={() => void matches.loadMore()} />
+        ) : null}
 
-        <Text className="px-[18px] pt-3 text-xs font-extrabold uppercase tracking-wider text-muted-foreground">{t('matches.messages')}</Text>
+        <Text className="px-[18px] pt-3 text-xs font-extrabold uppercase tracking-wider text-muted-foreground">
+          {t('matches.messages')}
+        </Text>
         {conversations.items.length > 0 ? (
           <View>
             {conversations.items.map((conversation) => (

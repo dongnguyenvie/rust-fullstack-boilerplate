@@ -23,7 +23,9 @@ const faq = ['account', 'safety', 'delete', 'report'] as const;
       </Card>
 
       <section :aria-labelledby="'faq-title'" class="lg:sticky lg:top-24">
-        <h2 id="faq-title" class="font-display text-2xl font-bold text-foreground">{{ $t('support.faq.title') }}</h2>
+        <h2 id="faq-title" class="font-display text-2xl font-bold text-foreground">
+          {{ $t('support.faq.title') }}
+        </h2>
         <p class="mt-1 text-sm text-muted-foreground">{{ $t('support.faq.placeholder') }}</p>
         <div class="mt-4 divide-y divide-border rounded-xl border border-border bg-card">
           <details v-for="key in faq" :key="key" class="group px-5 py-4">

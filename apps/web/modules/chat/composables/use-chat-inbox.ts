@@ -1,10 +1,12 @@
-import {
-  ConversationsDocument,
-  UnreadSummaryDocument,
-} from '~/graphql';
+import { ConversationsDocument, UnreadSummaryDocument } from '~/graphql';
 import { useGraphQLClient } from '~/core/graphql/composables/use-graphql-client';
 import { operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
-import { CONVERSATIONS_PAGE, countLabel, type ChatConversationItem, type ChatMessageItem } from '../chat-types';
+import {
+  CONVERSATIONS_PAGE,
+  countLabel,
+  type ChatConversationItem,
+  type ChatMessageItem,
+} from '../chat-types';
 import { emitChatEvent } from '../chat-events';
 import { storeToRefs } from 'pinia';
 import { useChatStore } from '../chat-store';
@@ -20,7 +22,8 @@ import { useChatStore } from '../chat-store';
 export function useChatInbox() {
   // The client installed by the graphql plugin; also usable from event callbacks.
   const client = useGraphQLClient();
-  const { items, cursor, status, loadingMore, loadMoreError, refreshError, unread, activeId, opened } = storeToRefs(useChatStore());
+  const { items, cursor, status, loadingMore, loadMoreError, refreshError, unread, activeId, opened } =
+    storeToRefs(useChatStore());
 
   async function refresh() {
     if (!items.value.length) status.value = 'loading';
@@ -37,7 +40,9 @@ export function useChatInbox() {
     refreshError.value = null;
     // A refetch starts over from the first page; older pages load again on demand.
     items.value = data.conversations.data;
-    cursor.value = data.conversations.pageInfo.hasNextPage ? (data.conversations.pageInfo.endCursor ?? null) : null;
+    cursor.value = data.conversations.pageInfo.hasNextPage
+      ? (data.conversations.pageInfo.endCursor ?? null)
+      : null;
     status.value = 'ready';
   }
 
@@ -56,7 +61,9 @@ export function useChatInbox() {
     }
     const held = new Set(items.value.map((item) => item.id));
     items.value = [...items.value, ...data.conversations.data.filter((item) => !held.has(item.id))];
-    cursor.value = data.conversations.pageInfo.hasNextPage ? (data.conversations.pageInfo.endCursor ?? null) : null;
+    cursor.value = data.conversations.pageInfo.hasNextPage
+      ? (data.conversations.pageInfo.endCursor ?? null)
+      : null;
   }
 
   async function refreshUnread() {
@@ -74,7 +81,9 @@ export function useChatInbox() {
     const current = items.value.find((item) => item.id === message.conversationId);
     if (!current) return { known: false };
     const onScreen =
-      activeId.value === message.conversationId && document.visibilityState === 'visible' && document.hasFocus();
+      activeId.value === message.conversationId &&
+      document.visibilityState === 'visible' &&
+      document.hasFocus();
     const counts = !message.mine && !onScreen;
     const sameMessage = current.lastMessage?.id === message.id;
     const updated: ChatConversationItem = {
@@ -101,7 +110,9 @@ export function useChatInbox() {
   function applyUnsent(message: ChatMessageItem) {
     const current = items.value.find((item) => item.id === message.conversationId);
     if (current?.lastMessage?.id === message.id) {
-      items.value = items.value.map((item) => (item.id === message.conversationId ? { ...item, lastMessage: message } : item));
+      items.value = items.value.map((item) =>
+        item.id === message.conversationId ? { ...item, lastMessage: message } : item,
+      );
     }
     if (!message.mine && current?.unreadCount) void refresh();
   }
@@ -121,7 +132,9 @@ export function useChatInbox() {
   function markedRead(conversationId: string) {
     const current = items.value.find((item) => item.id === conversationId);
     if (current?.unreadCount) {
-      items.value = items.value.map((item) => (item.id === conversationId ? { ...item, unreadCount: 0 } : item));
+      items.value = items.value.map((item) =>
+        item.id === conversationId ? { ...item, unreadCount: 0 } : item,
+      );
     }
     void refreshUnread();
   }

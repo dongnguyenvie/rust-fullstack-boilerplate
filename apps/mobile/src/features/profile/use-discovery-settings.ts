@@ -7,7 +7,10 @@ import type { ProfileError, ProfileResult } from './profile-error';
 /** PRO-50..56: read and save the discovery settings; each committed change is saved at once. */
 export function useDiscoverySettings() {
   const client = useClient();
-  const [{ data, fetching, error }, refetch] = useQuery({ query: MyDiscoverySettingsDocument, requestPolicy: 'cache-and-network' });
+  const [{ data, fetching, error }, refetch] = useQuery({
+    query: MyDiscoverySettingsDocument,
+    requestPolicy: 'cache-and-network',
+  });
   const { pending, track } = usePending();
   const save = (input: UpdateDiscoverySettingsInput): Promise<ProfileResult> =>
     track(async () => {

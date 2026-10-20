@@ -21,14 +21,18 @@ const LONG_PRESS_MS = 350;
 function gifSize(width: number, height: number) {
   if (width <= 0 || height <= 0) return { width: PHOTO_SIZE, height: PHOTO_SIZE };
   const scaled = (PHOTO_SIZE * height) / width;
-  return scaled <= GIF_MAX_HEIGHT ? { width: PHOTO_SIZE, height: scaled } : { width: (GIF_MAX_HEIGHT * width) / height, height: GIF_MAX_HEIGHT };
+  return scaled <= GIF_MAX_HEIGHT
+    ? { width: PHOTO_SIZE, height: scaled }
+    : { width: (GIF_MAX_HEIGHT * width) / height, height: GIF_MAX_HEIGHT };
 }
 
 export function DaySeparator({ iso }: { iso: string }) {
   const { t } = useTranslation();
   return (
     <View className="items-center py-3">
-      <Text className="overflow-hidden rounded-full bg-muted px-2.5 py-1 text-[11px] font-bold text-muted-foreground">{dayLabel(iso, t)}</Text>
+      <Text className="overflow-hidden rounded-full bg-muted px-2.5 py-1 text-[11px] font-bold text-muted-foreground">
+        {dayLabel(iso, t)}
+      </Text>
     </View>
   );
 }
@@ -38,7 +42,8 @@ function CallRow({ item }: { item: ChatItem }) {
   const { t } = useTranslation();
   const palette = useThemeColors();
   const status = item.call?.status;
-  const missed = status === CallStatus.MISSED || status === CallStatus.DECLINED || status === CallStatus.CANCELLED;
+  const missed =
+    status === CallStatus.MISSED || status === CallStatus.DECLINED || status === CallStatus.CANCELLED;
   const label =
     status === CallStatus.MISSED
       ? t(item.mine ? 'chat.callLog.noAnswer' : 'chat.callLog.missed')
@@ -53,7 +58,9 @@ function CallRow({ item }: { item: ChatItem }) {
     <View className="items-center px-4 py-2">
       <View className="flex-row items-center gap-2 rounded-full bg-muted px-4 py-2">
         <Video size={16} color={missed && !item.mine ? COLORS.pass : palette.muted} />
-        <Text className={`text-sm font-semibold ${missed && !item.mine ? 'text-pass' : 'text-foreground'}`}>{label}</Text>
+        <Text className={`text-sm font-semibold ${missed && !item.mine ? 'text-pass' : 'text-foreground'}`}>
+          {label}
+        </Text>
         <Text className="text-xs text-muted-foreground">{timeLabel(item.createdAt)}</Text>
       </View>
     </View>
@@ -109,7 +116,12 @@ export function MessageBubble({
       <Image
         source={{ uri: gif.url }}
         placeholder={{ uri: gif.stillUrl }}
-        style={{ ...gifSize(gif.width, gif.height), borderRadius: 18, opacity: waiting ? 0.6 : 1, backgroundColor: palette.surface2 }}
+        style={{
+          ...gifSize(gif.width, gif.height),
+          borderRadius: 18,
+          opacity: waiting ? 0.6 : 1,
+          backgroundColor: palette.surface2,
+        }}
         contentFit="cover"
         accessibilityLabel={gif.title}
       />,
@@ -135,7 +147,10 @@ export function MessageBubble({
           className="absolute inset-x-4 bottom-4 h-1.5 overflow-hidden rounded-full bg-white/40"
           aria-label={t('chat.uploadingPhoto', { percent: Math.round(item.uploadProgress * 100) })}
         >
-          <View className="h-full rounded-full bg-white" style={{ width: `${Math.round(item.uploadProgress * 100)}%` }} />
+          <View
+            className="h-full rounded-full bg-white"
+            style={{ width: `${Math.round(item.uploadProgress * 100)}%` }}
+          />
         </View>
       ) : waiting ? (
         <View className="absolute inset-0 items-center justify-center">
@@ -151,7 +166,9 @@ export function MessageBubble({
       disabled={!onLongPress}
     >
       {item.mine ? <GradientFill kind="plum" style={{ borderRadius: 0 }} /> : null}
-      <Text className={`text-[15px] leading-5 ${item.mine ? 'text-white' : 'text-foreground'}`}>{item.text}</Text>
+      <Text className={`text-[15px] leading-5 ${item.mine ? 'text-white' : 'text-foreground'}`}>
+        {item.text}
+      </Text>
     </Pressable>
   );
 
@@ -169,7 +186,9 @@ export function MessageBubble({
         body
       )}
       {!failed && (seen || item.state === 'sending') ? (
-        <Text className="mt-0.5 text-[11px] text-muted-foreground">{seen ? t('chat.seen') : t('chat.sending')}</Text>
+        <Text className="mt-0.5 text-[11px] text-muted-foreground">
+          {seen ? t('chat.seen') : t('chat.sending')}
+        </Text>
       ) : null}
     </View>
   );

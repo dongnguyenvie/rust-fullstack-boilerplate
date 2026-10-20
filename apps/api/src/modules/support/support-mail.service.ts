@@ -57,7 +57,12 @@ export class SupportMailService {
       jobs.push({
         template: 'support-request-received',
         to: mail.requesterEmail,
-        props: { audience: 'member', category: mail.category, message: mail.message, locale: toLocale(mail.locale) },
+        props: {
+          audience: 'member',
+          category: mail.category,
+          message: mail.message,
+          locale: toLocale(mail.locale),
+        },
       });
     }
     await this.enqueue(jobs);

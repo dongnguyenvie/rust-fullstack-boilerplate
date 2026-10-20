@@ -1,5 +1,14 @@
 import { Injectable } from '@nestjs/common';
-import { DELETABLE_FILE_STATUSES, FileErrorCode, FileFeatureType, FileStatus, PROFILE_VIDEO_LIMITS, DAY_MS, PHOTO_LIMITS, SUPPORT_SCREENSHOT_MAX_BYTES } from '@repo/core';
+import {
+  DELETABLE_FILE_STATUSES,
+  FileErrorCode,
+  FileFeatureType,
+  FileStatus,
+  PROFILE_VIDEO_LIMITS,
+  DAY_MS,
+  PHOTO_LIMITS,
+  SUPPORT_SCREENSHOT_MAX_BYTES,
+} from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { S3Service } from '@core/s3/s3.service';
 import { storageKeys } from '@core/s3/storage-keys';
@@ -23,7 +32,9 @@ const PRIVATE_FEATURES: string[] = [
 ];
 
 /** APP-15: support screenshots are smaller than the 10 MB photo cap. */
-const MAX_BYTES: Partial<Record<string, number>> = { [FileFeatureType.SUPPORT_SCREENSHOT]: SUPPORT_SCREENSHOT_MAX_BYTES };
+const MAX_BYTES: Partial<Record<string, number>> = {
+  [FileFeatureType.SUPPORT_SCREENSHOT]: SUPPORT_SCREENSHOT_MAX_BYTES,
+};
 
 /** CFS pending → client PUT → confirm flow, scoped to the uploading user. */
 @Injectable()
@@ -36,10 +47,7 @@ export class FilesService {
   async createPresignedUpload(input: CreatePresignedUploadInput, userId: string) {
     const isPhoto = PHOTO_FEATURES.includes(input.featureType);
     const maxBytes = MAX_BYTES[input.featureType] ?? PHOTO_LIMITS.maxBytes;
-    if (
-      isPhoto &&
-      (!PHOTO_TYPES.includes(input.contentType) || input.fileSize > maxBytes)
-    ) {
+    if (isPhoto && (!PHOTO_TYPES.includes(input.contentType) || input.fileSize > maxBytes)) {
       throw new FileError(FileErrorCode.FILE_INVALID, { contentTypes: PHOTO_TYPES, maxBytes });
     }
     if (
@@ -86,7 +94,8 @@ export class FilesService {
 
   async confirmUpload(id: string, userId: string): Promise<FileModel> {
     const record = await this.getOwned(id, userId);
-    if (record.status === FileStatus.UPLOADED || record.status === FileStatus.ATTACHED) return this.toDto(record);
+    if (record.status === FileStatus.UPLOADED || record.status === FileStatus.ATTACHED)
+      return this.toDto(record);
     if (record.status !== FileStatus.PENDING) throw new FileError(FileErrorCode.FILE_UNAVAILABLE);
     const meta = await this.s3.getObjectMetadata(record.storageKey, record.bucket);
     if (!meta || meta.contentLength !== record.size || meta.contentType !== record.contentType) {

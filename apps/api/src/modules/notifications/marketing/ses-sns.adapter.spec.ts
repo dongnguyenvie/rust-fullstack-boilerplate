@@ -10,7 +10,15 @@ const PEM = publicKey.export({ type: 'spki', format: 'pem' }).toString();
 
 const SIGNED: Record<string, (keyof SnsEnvelope)[]> = {
   Notification: ['Message', 'MessageId', 'Subject', 'Timestamp', 'TopicArn', 'Type'],
-  SubscriptionConfirmation: ['Message', 'MessageId', 'SubscribeURL', 'Timestamp', 'Token', 'TopicArn', 'Type'],
+  SubscriptionConfirmation: [
+    'Message',
+    'MessageId',
+    'SubscribeURL',
+    'Timestamp',
+    'Token',
+    'TopicArn',
+    'Type',
+  ],
 };
 
 function signed(fields: Partial<SnsEnvelope> = {}, version = '1'): SnsEnvelope {
@@ -29,15 +37,21 @@ function signed(fields: Partial<SnsEnvelope> = {}, version = '1'): SnsEnvelope {
     .filter((k) => envelope[k] != null)
     .map((k) => `${k}\n${envelope[k]}\n`)
     .join('');
-  envelope.Signature = createSign(version === '1' ? 'RSA-SHA1' : 'RSA-SHA256').update(payload, 'utf8').sign(privateKey, 'base64');
+  envelope.Signature = createSign(version === '1' ? 'RSA-SHA1' : 'RSA-SHA256')
+    .update(payload, 'utf8')
+    .sign(privateKey, 'base64');
   return envelope;
 }
 
-const notification = (message: unknown) => ({ Type: 'Notification', Message: JSON.stringify(message) }) as SnsEnvelope;
+const notification = (message: unknown) =>
+  ({ Type: 'Notification', Message: JSON.stringify(message) }) as SnsEnvelope;
 
 async function adapterWith(topics?: string[]) {
   const values = topics ? { 'mail.sesSnsTopicArns': topics } : {};
-  const module = await createTestingModule([SesSnsAdapter], [{ token: ConfigService, useValue: createConfigFake(values) }]);
+  const module = await createTestingModule(
+    [SesSnsAdapter],
+    [{ token: ConfigService, useValue: createConfigFake(values) }],
+  );
   return module.get(SesSnsAdapter);
 }
 
@@ -58,13 +72,20 @@ describe('SesSnsAdapter (MKT-20)', () => {
   });
 
   describe('verify', () => {
-    it.each(['1', '2'])('MKT-20: accepts a valid SignatureVersion %s signature from an allowed topic', async (version) => {
-      expect(await adapter.verify(signed({}, version))).toBe(true);
-      expect(fetchSpy).toHaveBeenCalledWith(CERT_URL, expect.anything());
-    });
+    it.each(['1', '2'])(
+      'MKT-20: accepts a valid SignatureVersion %s signature from an allowed topic',
+      async (version) => {
+        expect(await adapter.verify(signed({}, version))).toBe(true);
+        expect(fetchSpy).toHaveBeenCalledWith(CERT_URL, expect.anything());
+      },
+    );
 
     it('MKT-20: accepts a signed SubscriptionConfirmation', async () => {
-      const envelope = signed({ Type: 'SubscriptionConfirmation', Token: 't', SubscribeURL: 'https://sns.ap-southeast-1.amazonaws.com/?Action=Confirm' });
+      const envelope = signed({
+        Type: 'SubscriptionConfirmation',
+        Token: 't',
+        SubscribeURL: 'https://sns.ap-southeast-1.amazonaws.com/?Action=Confirm',
+      });
       expect(await adapter.verify(envelope)).toBe(true);
     });
 
@@ -82,7 +103,10 @@ describe('SesSnsAdapter (MKT-20)', () => {
       ['a topic not in SES_SNS_TOPIC_ARNS', { TopicArn: 'arn:aws:sns:ap-southeast-1:1:other' }],
       ['an unknown Type', { Type: 'Bogus' }],
       ['a non-SNS cert host', { SigningCertURL: 'https://evil.example.com/cert.pem' }],
-      ['a look-alike cert host', { SigningCertURL: 'https://sns.ap-southeast-1.amazonaws.com.evil.com/cert.pem' }],
+      [
+        'a look-alike cert host',
+        { SigningCertURL: 'https://sns.ap-southeast-1.amazonaws.com.evil.com/cert.pem' },
+      ],
       ['an http cert URL', { SigningCertURL: 'http://sns.ap-southeast-1.amazonaws.com/cert.pem' }],
       ['a cert URL not ending .pem', { SigningCertURL: 'https://sns.ap-southeast-1.amazonaws.com/cert.txt' }],
       ['an unparseable cert URL', { SigningCertURL: 'not a url' }],
@@ -111,10 +135,13 @@ describe('SesSnsAdapter (MKT-20)', () => {
       expect(fetchSpy).toHaveBeenCalledWith(url, expect.anything());
     });
 
-    it.each([undefined, 'https://evil.example.com/confirm'])('MKT-20: never calls a missing or foreign SubscribeURL (%s)', async (url) => {
-      await adapter.confirmSubscription({ ...signed(), SubscribeURL: url });
-      expect(fetchSpy).not.toHaveBeenCalled();
-    });
+    it.each([undefined, 'https://evil.example.com/confirm'])(
+      'MKT-20: never calls a missing or foreign SubscribeURL (%s)',
+      async (url) => {
+        await adapter.confirmSubscription({ ...signed(), SubscribeURL: url });
+        expect(fetchSpy).not.toHaveBeenCalled();
+      },
+    );
   });
 
   describe('toEvents', () => {
@@ -123,7 +150,15 @@ describe('SesSnsAdapter (MKT-20)', () => {
         notification({
           eventType: 'Bounce',
           mail: { commonHeaders: { messageId: ' abc@mail ' } },
-          bounce: { bounceType: 'Permanent', bouncedRecipients: [{ emailAddress: ' a@x.com ' }, { emailAddress: '' }, {}, { emailAddress: 'b@x.com' }] },
+          bounce: {
+            bounceType: 'Permanent',
+            bouncedRecipients: [
+              { emailAddress: ' a@x.com ' },
+              { emailAddress: '' },
+              {},
+              { emailAddress: 'b@x.com' },
+            ],
+          },
         }),
       );
       expect(events).toEqual([
@@ -133,7 +168,9 @@ describe('SesSnsAdapter (MKT-20)', () => {
     });
 
     it('MKT-20: a transient bounce maps to nothing', () => {
-      expect(adapter.toEvents(notification({ notificationType: 'Bounce', bounce: { bounceType: 'Transient' } }))).toEqual([]);
+      expect(
+        adapter.toEvents(notification({ notificationType: 'Bounce', bounce: { bounceType: 'Transient' } })),
+      ).toEqual([]);
     });
 
     it('MKT-20: a complaint (identity notification) gives one complaint per recipient', () => {
@@ -149,9 +186,9 @@ describe('SesSnsAdapter (MKT-20)', () => {
     });
 
     it('MKT-20: an open needs a message id', () => {
-      expect(adapter.toEvents(notification({ eventType: 'Open', mail: { commonHeaders: { messageId: 'abc' } } }))).toEqual([
-        { type: 'open', messageId: '<abc>' },
-      ]);
+      expect(
+        adapter.toEvents(notification({ eventType: 'Open', mail: { commonHeaders: { messageId: 'abc' } } })),
+      ).toEqual([{ type: 'open', messageId: '<abc>' }]);
       expect(adapter.toEvents(notification({ eventType: 'Open' }))).toEqual([]);
     });
 

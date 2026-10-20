@@ -31,8 +31,20 @@ export function OtpInput({
           return (
             <View
               key={i}
-              className={cn('h-[58px] w-12 items-center justify-center rounded-md border-[1.5px] border-input bg-card', current && 'border-primary')}
-              style={current ? { shadowColor: colors.primary, shadowOpacity: 0.25, shadowRadius: 4, shadowOffset: { width: 0, height: 0 } } : undefined}
+              className={cn(
+                'h-[58px] w-12 items-center justify-center rounded-md border-[1.5px] border-input bg-card',
+                current && 'border-primary',
+              )}
+              style={
+                current
+                  ? {
+                      shadowColor: colors.primary,
+                      shadowOpacity: 0.25,
+                      shadowRadius: 4,
+                      shadowOffset: { width: 0, height: 0 },
+                    }
+                  : undefined
+              }
             >
               <Text className="text-2xl font-extrabold">{value[i] ?? ''}</Text>
             </View>

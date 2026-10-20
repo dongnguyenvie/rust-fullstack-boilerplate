@@ -105,7 +105,11 @@ export function ReportSheet({
       <KeyboardView>
         <ScrollView contentContainerClassName="gap-4 px-5 pb-10" keyboardShouldPersistTaps="handled">
           <Text className="text-2xl font-bold">{reason ? t(`safety.reasons.${reason}`) : ''}</Text>
-          <Text className="text-muted-foreground">{t(reason === ReportReason.OTHER ? 'safety.report.detailsRequired' : 'safety.report.detailsPrompt')}</Text>
+          <Text className="text-muted-foreground">
+            {t(
+              reason === ReportReason.OTHER ? 'safety.report.detailsRequired' : 'safety.report.detailsPrompt',
+            )}
+          </Text>
           <Input
             className="h-auto min-h-32 py-3"
             placeholder={t('safety.report.detailsPlaceholder')}
@@ -141,18 +145,35 @@ export function ReportSheet({
   }
 
   return (
-    <Modal visible={target !== null} animationType="slide" presentationStyle="pageSheet" onRequestClose={close}>
+    <Modal
+      visible={target !== null}
+      animationType="slide"
+      presentationStyle="pageSheet"
+      onRequestClose={close}
+    >
       <SafeAreaView className="flex-1 bg-background" edges={['bottom']}>
         <View className="h-14 flex-row items-center justify-between px-3">
           {step === 'details' ? (
-            <Pressable className="size-10 items-center justify-center" onPress={() => setStep('reason')} hitSlop={8} aria-label={t('common.back')} disabled={pending}>
+            <Pressable
+              className="size-10 items-center justify-center"
+              onPress={() => setStep('reason')}
+              hitSlop={8}
+              aria-label={t('common.back')}
+              disabled={pending}
+            >
               <ChevronLeft size={26} color={colors.primary} />
             </Pressable>
           ) : (
             <View className="size-10" />
           )}
           {step !== 'done' ? (
-            <Pressable className="size-10 items-center justify-center" onPress={close} hitSlop={8} aria-label={t('common.close')} disabled={pending}>
+            <Pressable
+              className="size-10 items-center justify-center"
+              onPress={close}
+              hitSlop={8}
+              aria-label={t('common.close')}
+              disabled={pending}
+            >
               <X size={22} color={colors.ink} />
             </Pressable>
           ) : null}

@@ -12,7 +12,10 @@ const auth = authExchange(async (utils) => {
     addAuthToOperation(operation) {
       const { accessToken } = sessionStore.get();
       const headers = getClientHeaders();
-      return utils.appendHeaders(operation, accessToken ? { ...headers, Authorization: `Bearer ${accessToken}` } : headers);
+      return utils.appendHeaders(
+        operation,
+        accessToken ? { ...headers, Authorization: `Bearer ${accessToken}` } : headers,
+      );
     },
     willAuthError: () => sessionStore.needsRefresh(),
     didAuthError: (error) => error.graphQLErrors.some((e) => e.extensions?.code === 'UNAUTHENTICATED'),

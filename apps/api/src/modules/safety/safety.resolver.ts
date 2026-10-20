@@ -24,14 +24,20 @@ export class SafetyResolver {
   /** SAF-1..7: silent and permanent; `ok` also when already blocked. */
   @MemberGuard()
   @Mutation(() => BlockUserOutput)
-  async blockUser(@CurrentUser() user: MemberPrincipal, @Args('input') input: BlockUserInput): Promise<BlockUserOutput> {
+  async blockUser(
+    @CurrentUser() user: MemberPrincipal,
+    @Args('input') input: BlockUserInput,
+  ): Promise<BlockUserOutput> {
     return { ok: await this.safety.block(user.id, input.userId) };
   }
 
   /** SAF-9..17: reports and blocks; `ok` means "Thanks, we'll review this" (SAF-14). */
   @MemberGuard()
   @Mutation(() => ReportUserOutput)
-  async reportUser(@CurrentUser() user: MemberPrincipal, @Args('input') input: ReportUserInput): Promise<ReportUserOutput> {
+  async reportUser(
+    @CurrentUser() user: MemberPrincipal,
+    @Args('input') input: ReportUserInput,
+  ): Promise<ReportUserOutput> {
     return { ok: await this.safety.report(user.id, input) };
   }
 

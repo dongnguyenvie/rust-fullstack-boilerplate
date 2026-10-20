@@ -14,14 +14,19 @@ describe('AdminSubscriptionsResolver (SUB-28)', () => {
 
   beforeEach(async () => {
     jest.clearAllMocks();
-    const module = await createTestingModule([AdminSubscriptionsResolver], [{ token: PromoCodesService, useValue: promoCodes }]);
+    const module = await createTestingModule(
+      [AdminSubscriptionsResolver],
+      [{ token: PromoCodesService, useValue: promoCodes }],
+    );
     resolver = module.get(AdminSubscriptionsResolver);
   });
 
   it.each(['adminPromoCodes', 'adminCreatePromoCode', 'adminSetPromoCodeActive'] as const)(
     'SUB-28: %s needs the app config write permission',
     (method) => {
-      expect(Reflect.getMetadata(PERMISSIONS_KEY, AdminSubscriptionsResolver.prototype[method])).toEqual([PermissionKey.APP_CONFIG_WRITE]);
+      expect(Reflect.getMetadata(PERMISSIONS_KEY, AdminSubscriptionsResolver.prototype[method])).toEqual([
+        PermissionKey.APP_CONFIG_WRITE,
+      ]);
     },
   );
 
@@ -39,7 +44,9 @@ describe('AdminSubscriptionsResolver (SUB-28)', () => {
 
   it('SUB-28: setActive passes id, flag, admin id and meta', async () => {
     promoCodes.setActive.mockResolvedValue(promoCode);
-    await expect(resolver.adminSetPromoCodeActive(admin, { id: 'p1', active: false }, meta)).resolves.toEqual({ promoCode });
+    await expect(resolver.adminSetPromoCodeActive(admin, { id: 'p1', active: false }, meta)).resolves.toEqual(
+      { promoCode },
+    );
     expect(promoCodes.setActive).toHaveBeenCalledWith('admin-1', 'p1', false, meta);
   });
 });

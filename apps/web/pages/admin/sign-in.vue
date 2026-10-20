@@ -2,11 +2,7 @@
 import { ErrorCode } from '@repo/core';
 import { ROUTES } from '~/config/routes';
 import { useAdminErrorMessage } from '~/modules/admin/composables/use-admin-error-message';
-import {
-  adminSignIn,
-  adminTotpSetup,
-  adminVerifyTotp,
-} from '~/modules/admin/session/admin-session';
+import { adminSignIn, adminTotpSetup, adminVerifyTotp } from '~/modules/admin/session/admin-session';
 import type { AdminTotpSetup } from '~/modules/admin/session/admin-session-types';
 import { fetchFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
 
@@ -99,7 +95,9 @@ const finish = () => router.replace(destination());
   <div class="theme-admin flex min-h-[100dvh] items-center justify-center bg-muted/30 px-4 py-10">
     <Card class="w-full max-w-sm">
       <CardHeader class="items-center text-center">
-        <span class="mx-auto flex size-10 items-center justify-center rounded-lg bg-primary p-2 text-primary-foreground">
+        <span
+          class="mx-auto flex size-10 items-center justify-center rounded-lg bg-primary p-2 text-primary-foreground"
+        >
           <SharedBrandMark class="size-full" />
         </span>
         <CardTitle class="text-lg">{{ $t('admin.consoleName') }}</CardTitle>

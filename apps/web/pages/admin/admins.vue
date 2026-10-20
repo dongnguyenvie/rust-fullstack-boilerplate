@@ -3,7 +3,10 @@ import { MoreHorizontal, UserPlus } from 'lucide-vue-next';
 import { RoleName, AdminStatus } from '~/graphql';
 import { useAdminErrorMessage } from '~/modules/admin/composables/use-admin-error-message';
 import { useAdminFormat } from '~/modules/admin/composables/use-admin-format';
-import { useAdminAccounts, type AdminAccountRow } from '~/modules/admin-accounts/composables/use-admin-accounts';
+import {
+  useAdminAccounts,
+  type AdminAccountRow,
+} from '~/modules/admin-accounts/composables/use-admin-accounts';
 import { useAdminSessionStore } from '~/modules/admin/session/admin-session-store';
 
 /**
@@ -17,7 +20,8 @@ const { t } = useI18n();
 const store = useAdminSessionStore();
 const errorMessage = useAdminErrorMessage();
 const { formatDateTime } = useAdminFormat();
-const { accounts, loading, failure, pending, refresh, setRole, disable, enable, resetTotp, invite } = useAdminAccounts();
+const { accounts, loading, failure, pending, refresh, setRole, disable, enable, resetTotp, invite } =
+  useAdminAccounts();
 
 useHead({ title: () => t('admin.accounts.title') });
 onMounted(refresh);
@@ -43,22 +47,27 @@ async function runConfirmed() {
 
 async function changeRole(account: AdminAccountRow, role: RoleName) {
   if (role === account.role) return;
-  if (!(await setRole(account.id, role))) pushAlert(t('admin.accounts.roleChanged', { email: account.email }), { status: 'success' });
+  if (!(await setRole(account.id, role)))
+    pushAlert(t('admin.accounts.roleChanged', { email: account.email }), { status: 'success' });
 }
 
 async function reenable(account: AdminAccountRow) {
-  if (!(await enable(account.id))) pushAlert(t('admin.accounts.enable.done', { email: account.email }), { status: 'success' });
+  if (!(await enable(account.id)))
+    pushAlert(t('admin.accounts.enable.done', { email: account.email }), { status: 'success' });
 }
 
 const isSelf = (account: AdminAccountRow) => account.id === store.admin?.id;
-const isLocked = (account: AdminAccountRow) => !!account.lockedUntil && new Date(account.lockedUntil) > new Date();
+const isLocked = (account: AdminAccountRow) =>
+  !!account.lockedUntil && new Date(account.lockedUntil) > new Date();
 </script>
 
 <template>
   <section class="w-full space-y-4">
     <div class="flex items-center justify-between gap-4">
       <h1 class="text-2xl font-extrabold">{{ $t('admin.accounts.title') }}</h1>
-      <Button @click="inviteOpen = true"><UserPlus class="size-4" /> {{ $t('admin.accounts.invite.button') }}</Button>
+      <Button @click="inviteOpen = true"
+        ><UserPlus class="size-4" /> {{ $t('admin.accounts.invite.button') }}</Button
+      >
     </div>
 
     <Alert v-if="failure" variant="destructive">
@@ -75,24 +84,36 @@ const isLocked = (account: AdminAccountRow) => !!account.lockedUntil && new Date
             <TableHead>{{ $t('admin.accounts.columns.status') }}</TableHead>
             <TableHead>{{ $t('admin.accounts.columns.totp') }}</TableHead>
             <TableHead>{{ $t('admin.accounts.columns.lastSignIn') }}</TableHead>
-            <TableHead class="w-12"><span class="sr-only">{{ $t('admin.accounts.columns.actions') }}</span></TableHead>
+            <TableHead class="w-12"
+              ><span class="sr-only">{{ $t('admin.accounts.columns.actions') }}</span></TableHead
+            >
           </TableRow>
         </TableHeader>
         <TableBody>
-          <TableRow v-for="account in accounts" :key="account.id" :class="{ 'opacity-60': pending === account.id }">
+          <TableRow
+            v-for="account in accounts"
+            :key="account.id"
+            :class="{ 'opacity-60': pending === account.id }"
+          >
             <TableCell>
               {{ account.email }}
-              <span v-if="isSelf(account)" class="text-muted-foreground">({{ $t('admin.accounts.you') }})</span>
+              <span v-if="isSelf(account)" class="text-muted-foreground"
+                >({{ $t('admin.accounts.you') }})</span
+              >
             </TableCell>
             <TableCell>
-              <span v-if="isSelf(account) || account.status !== AdminStatus.ACTIVE">{{ $t(`admin.roles.${account.role.toLowerCase()}`) }}</span>
+              <span v-if="isSelf(account) || account.status !== AdminStatus.ACTIVE">{{
+                $t(`admin.roles.${account.role.toLowerCase()}`)
+              }}</span>
               <Select
                 v-else
                 :model-value="account.role"
                 :disabled="pending === account.id"
                 @update:model-value="(value) => changeRole(account, value as RoleName)"
               >
-                <SelectTrigger class="h-8 w-36" :aria-label="$t('admin.accounts.columns.role')"><SelectValue /></SelectTrigger>
+                <SelectTrigger class="h-8 w-36" :aria-label="$t('admin.accounts.columns.role')"
+                  ><SelectValue
+                /></SelectTrigger>
                 <SelectContent>
                   <SelectItem v-for="value in Object.values(RoleName)" :key="value" :value="value">
                     {{ $t(`admin.roles.${value.toLowerCase()}`) }}
@@ -102,24 +123,38 @@ const isLocked = (account: AdminAccountRow) => !!account.lockedUntil && new Date
             </TableCell>
             <TableCell>
               <div class="flex flex-wrap gap-1">
-                <Badge variant="soft" :tone="account.status === AdminStatus.ACTIVE ? 'success' : 'muted'">{{ $t(`admin.accounts.status.${account.status}`) }}</Badge>
+                <Badge variant="soft" :tone="account.status === AdminStatus.ACTIVE ? 'success' : 'muted'">{{
+                  $t(`admin.accounts.status.${account.status}`)
+                }}</Badge>
                 <Badge v-if="isLocked(account)" variant="soft" tone="warning">
                   {{ $t('admin.accounts.locked') }}
                 </Badge>
-                <Badge v-if="account.mustChangePassword" variant="secondary">{{ $t('admin.accounts.mustChangePassword') }}</Badge>
+                <Badge v-if="account.mustChangePassword" variant="secondary">{{
+                  $t('admin.accounts.mustChangePassword')
+                }}</Badge>
               </div>
             </TableCell>
-            <TableCell>{{ account.totpEnabled ? $t('admin.accounts.totpOn') : $t('admin.accounts.totpOff') }}</TableCell>
+            <TableCell>{{
+              account.totpEnabled ? $t('admin.accounts.totpOn') : $t('admin.accounts.totpOff')
+            }}</TableCell>
             <TableCell>{{ formatDateTime(account.lastSignInAt) }}</TableCell>
             <TableCell>
               <DropdownMenu v-if="!isSelf(account)">
                 <DropdownMenuTrigger as-child>
-                  <Button variant="ghost" size="icon" :disabled="pending === account.id" :aria-label="$t('admin.accounts.columns.actions')">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    :disabled="pending === account.id"
+                    :aria-label="$t('admin.accounts.columns.actions')"
+                  >
                     <MoreHorizontal class="size-4" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem v-if="account.totpEnabled" @select="confirming = { kind: 'resetTotp', account }">
+                  <DropdownMenuItem
+                    v-if="account.totpEnabled"
+                    @select="confirming = { kind: 'resetTotp', account }"
+                  >
                     {{ $t('admin.accounts.resetTotp.button') }}
                   </DropdownMenuItem>
                   <DropdownMenuItem
@@ -129,7 +164,9 @@ const isLocked = (account: AdminAccountRow) => !!account.lockedUntil && new Date
                   >
                     {{ $t('admin.accounts.disable.button') }}
                   </DropdownMenuItem>
-                  <DropdownMenuItem v-else @select="reenable(account)">{{ $t('admin.accounts.enable.button') }}</DropdownMenuItem>
+                  <DropdownMenuItem v-else @select="reenable(account)">{{
+                    $t('admin.accounts.enable.button')
+                  }}</DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             </TableCell>
@@ -142,7 +179,9 @@ const isLocked = (account: AdminAccountRow) => !!account.lockedUntil && new Date
     <AdminConfirmDialog
       v-model:open="confirmOpen"
       :title="confirming ? $t(`admin.accounts.${confirming.kind}.title`) : ''"
-      :body="confirming ? $t(`admin.accounts.${confirming.kind}.body`, { email: confirming.account.email }) : ''"
+      :body="
+        confirming ? $t(`admin.accounts.${confirming.kind}.body`, { email: confirming.account.email }) : ''
+      "
       :confirm-label="confirming ? $t(`admin.accounts.${confirming.kind}.button`) : ''"
       destructive
       :busy="pending !== null"

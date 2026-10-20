@@ -38,7 +38,11 @@ onMounted(refresh);
     <SharedFormError v-if="failure && rows.length" :message="errorMessage(failure)" />
 
     <SharedSpinner v-if="loading" pane />
-    <SharedLoadError v-else-if="failure && !rows.length" :message="errorMessage(failure) ?? undefined" @retry="refresh" />
+    <SharedLoadError
+      v-else-if="failure && !rows.length"
+      :message="errorMessage(failure) ?? undefined"
+      @retry="refresh"
+    />
     <SharedEmptyState v-else-if="!rows.length" :icon="Ticket" :title="$t('admin.promoCodes.empty')" />
 
     <Card v-else class="py-0">
@@ -58,8 +62,12 @@ onMounted(refresh);
           <TableRow v-for="row in rows" :key="row.id">
             <TableCell class="font-mono font-medium">{{ row.code }}</TableCell>
             <TableCell>{{ $t(`admin.promoCodes.plans.${row.plan}`) }}</TableCell>
-            <TableCell class="text-right tabular-nums">{{ $t('admin.promoCodes.days', { count: row.durationDays }) }}</TableCell>
-            <TableCell class="text-right tabular-nums">{{ row.redeemedCount }} / {{ row.maxRedemptions ?? '∞' }}</TableCell>
+            <TableCell class="text-right tabular-nums">{{
+              $t('admin.promoCodes.days', { count: row.durationDays })
+            }}</TableCell>
+            <TableCell class="text-right tabular-nums"
+              >{{ row.redeemedCount }} / {{ row.maxRedemptions ?? '∞' }}</TableCell
+            >
             <TableCell class="whitespace-nowrap">{{ formatDate(row.expiresAt) }}</TableCell>
             <TableCell class="max-w-64 truncate">{{ row.note ?? '—' }}</TableCell>
             <TableCell>
@@ -84,7 +92,16 @@ onMounted(refresh);
         <form class="space-y-4" @submit.prevent="submit">
           <div class="space-y-1.5">
             <Label for="promo-code">{{ $t('admin.promoCodes.columns.code') }}</Label>
-            <Input id="promo-code" v-model="form.code" required minlength="4" maxlength="32" pattern="[A-Za-z0-9]{4,32}" autocapitalize="characters" class="font-mono uppercase" />
+            <Input
+              id="promo-code"
+              v-model="form.code"
+              required
+              minlength="4"
+              maxlength="32"
+              pattern="[A-Za-z0-9]{4,32}"
+              autocapitalize="characters"
+              class="font-mono uppercase"
+            />
           </div>
           <div class="grid grid-cols-2 gap-3">
             <div class="space-y-1.5">
@@ -92,19 +109,34 @@ onMounted(refresh);
               <Select v-model="form.plan">
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem v-for="plan in PROMO_PLANS" :key="plan" :value="plan">{{ $t(`admin.promoCodes.plans.${plan}`) }}</SelectItem>
+                  <SelectItem v-for="plan in PROMO_PLANS" :key="plan" :value="plan">{{
+                    $t(`admin.promoCodes.plans.${plan}`)
+                  }}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div class="space-y-1.5">
               <Label for="promo-days">{{ $t('admin.promoCodes.columns.duration') }}</Label>
-              <Input id="promo-days" v-model.number="form.durationDays" type="number" min="1" max="365" required />
+              <Input
+                id="promo-days"
+                v-model.number="form.durationDays"
+                type="number"
+                min="1"
+                max="365"
+                required
+              />
             </div>
           </div>
           <div class="grid grid-cols-2 gap-3">
             <div class="space-y-1.5">
               <Label for="promo-max">{{ $t('admin.promoCodes.maxRedemptions') }}</Label>
-              <Input id="promo-max" v-model="form.maxRedemptions" type="number" min="1" :placeholder="$t('admin.promoCodes.unlimited')" />
+              <Input
+                id="promo-max"
+                v-model="form.maxRedemptions"
+                type="number"
+                min="1"
+                :placeholder="$t('admin.promoCodes.unlimited')"
+              />
             </div>
             <div class="space-y-1.5">
               <Label for="promo-expires">{{ $t('admin.promoCodes.columns.expires') }}</Label>
@@ -117,7 +149,9 @@ onMounted(refresh);
           </div>
           <SharedFormError v-if="failure" :message="errorMessage(failure)" />
           <DialogFooter>
-            <Button type="button" variant="ghost" @click="open = false">{{ $t('admin.promoCodes.cancel') }}</Button>
+            <Button type="button" variant="ghost" @click="open = false">{{
+              $t('admin.promoCodes.cancel')
+            }}</Button>
             <Button type="submit" :disabled="saving">
               <SharedSpinner v-if="saving" />
               {{ $t('admin.promoCodes.create') }}

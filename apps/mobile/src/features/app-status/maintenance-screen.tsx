@@ -10,7 +10,10 @@ import { formatDateTime } from '@/lib/format-date';
 
 /** The admin's message in the current language, falling back to the other one, then to ours. */
 function pickMessage(maintenance: Maintenance, language: string): string | null {
-  const [first, second] = language === 'vi' ? [maintenance.messageVi, maintenance.messageEn] : [maintenance.messageEn, maintenance.messageVi];
+  const [first, second] =
+    language === 'vi'
+      ? [maintenance.messageVi, maintenance.messageEn]
+      : [maintenance.messageEn, maintenance.messageVi];
   return first?.trim() || second?.trim() || null;
 }
 
@@ -27,10 +30,7 @@ export function MaintenanceScreen({
   const colors = useThemeColors();
   const { t, i18n } = useTranslation();
   const endsAt = maintenance.endsAt ? new Date(maintenance.endsAt) : null;
-  const until =
-    endsAt && endsAt.getTime() > Date.now()
-      ? formatDateTime(endsAt)
-      : null;
+  const until = endsAt && endsAt.getTime() > Date.now() ? formatDateTime(endsAt) : null;
 
   return (
     <SafeAreaView className="flex-1 bg-background">
@@ -39,8 +39,14 @@ export function MaintenanceScreen({
           <Wrench size={36} color={colors.primary} />
         </View>
         <Text className="text-center text-2xl font-extrabold">{t('appStatus.maintenance.title')}</Text>
-        <Text className="text-center text-muted-foreground">{pickMessage(maintenance, i18n.language) ?? t('appStatus.maintenance.body')}</Text>
-        {until ? <Text className="text-center font-semibold">{t('appStatus.maintenance.until', { time: until })}</Text> : null}
+        <Text className="text-center text-muted-foreground">
+          {pickMessage(maintenance, i18n.language) ?? t('appStatus.maintenance.body')}
+        </Text>
+        {until ? (
+          <Text className="text-center font-semibold">
+            {t('appStatus.maintenance.until', { time: until })}
+          </Text>
+        ) : null}
       </View>
       <View className="px-6 pb-6">
         <Button size="lg" variant="outline" disabled={retrying} onPress={onRetry}>

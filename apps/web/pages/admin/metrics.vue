@@ -12,7 +12,20 @@ definePageMeta({ layout: 'admin' });
 
 const { t } = useI18n();
 const errorMessage = useAdminErrorMessage();
-const { preset, from, to, platform, data, loading, busy, failure, rangeValid, maxDate, applyPreset, refresh } = useAdminMetrics();
+const {
+  preset,
+  from,
+  to,
+  platform,
+  data,
+  loading,
+  busy,
+  failure,
+  rangeValid,
+  maxDate,
+  applyPreset,
+  refresh,
+} = useAdminMetrics();
 
 useHead({ title: () => t('admin.metrics.title') });
 

@@ -94,7 +94,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
               {{ $t(`admin.queues.verification.poses.${current.pose}`) }}
             </p>
             <p class="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
-              <NuxtLink :to="ROUTES.admin.userDetail(current.userId)" class="underline-offset-2 hover:underline">
+              <NuxtLink
+                :to="ROUTES.admin.userDetail(current.userId)"
+                class="underline-offset-2 hover:underline"
+              >
                 {{ current.userName }}
               </NuxtLink>
               <span>· {{ age(current.submittedAt) }}</span>
@@ -118,23 +121,46 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
 
         <div class="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
           <div class="space-y-1">
-            <p class="text-xs font-medium uppercase text-muted-foreground">{{ $t('admin.queues.verification.selfie') }}</p>
+            <p class="text-xs font-medium uppercase text-muted-foreground">
+              {{ $t('admin.queues.verification.selfie') }}
+            </p>
             <a v-if="current.selfieUrl" :href="current.selfieUrl" target="_blank" rel="noopener noreferrer">
-              <img :src="current.selfieUrl" alt="" class="aspect-[3/4] w-full rounded-md bg-muted object-cover" />
+              <img
+                :src="current.selfieUrl"
+                alt=""
+                class="aspect-[3/4] w-full rounded-md bg-muted object-cover"
+              />
             </a>
           </div>
           <div class="space-y-1">
-            <p class="text-xs font-medium uppercase text-muted-foreground">{{ $t('admin.queues.verification.photos') }}</p>
+            <p class="text-xs font-medium uppercase text-muted-foreground">
+              {{ $t('admin.queues.verification.photos') }}
+            </p>
             <div class="grid grid-cols-2 gap-2">
-              <a v-for="photo in current.photos" :key="photo.id" :href="photo.url" target="_blank" rel="noopener noreferrer">
-                <img :src="photo.url" alt="" class="aspect-[3/4] w-full rounded-md bg-muted object-cover" loading="lazy" />
+              <a
+                v-for="photo in current.photos"
+                :key="photo.id"
+                :href="photo.url"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <img
+                  :src="photo.url"
+                  alt=""
+                  class="aspect-[3/4] w-full rounded-md bg-muted object-cover"
+                  loading="lazy"
+                />
               </a>
             </div>
           </div>
         </div>
 
         <div class="grid grid-cols-2 gap-2">
-          <Button variant="outline" :disabled="heldByOther || working" @click="decide(ModerationDecision.APPROVE)">
+          <Button
+            variant="outline"
+            :disabled="heldByOther || working"
+            @click="decide(ModerationDecision.APPROVE)"
+          >
             <Check class="mr-1 size-4" /> {{ $t('admin.queues.verification.approve') }}
           </Button>
           <Button variant="destructive" :disabled="heldByOther || working" @click="startReject">
@@ -152,6 +178,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
       />
     </template>
 
-    <AdminQueuesVerificationRejectDialog v-model:open="rejectOpen" @reject="(reason) => decide(ModerationDecision.REJECT, reason)" />
+    <AdminQueuesVerificationRejectDialog
+      v-model:open="rejectOpen"
+      @reject="(reason) => decide(ModerationDecision.REJECT, reason)"
+    />
   </section>
 </template>

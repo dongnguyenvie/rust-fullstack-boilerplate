@@ -16,7 +16,9 @@ const digits = ref<number[]>([]);
 const { run, pending, failure } = useMemberSignIn();
 const message = useAuthFailureMessage(failure);
 const { pending: resending, requestEmail, requestPhone } = useOtpRequest();
-const phoneChallenge = computed<PhoneChallenge | null>(() => ('phone' in props.challenge ? props.challenge : null));
+const phoneChallenge = computed<PhoneChallenge | null>(() =>
+  'phone' in props.challenge ? props.challenge : null,
+);
 const countdown = useCountdown(() => props.challenge.resendAvailableAt);
 const challengeDead = computed(() => !!failure.value && DEAD_CHALLENGE.includes(failure.value.code));
 const form = useTemplateRef<HTMLFormElement>('form');
@@ -30,7 +32,10 @@ onMounted(focusFirstSlot);
 async function submit(value: number[] = digits.value) {
   const code = value.join('');
   if (code.length !== CODE_LENGTH || pending.value || challengeDead.value) return;
-  const failed = await run(phoneChallenge.value ? 'phoneOtp' : 'emailOtp', { challengeId: props.challenge.challengeId, code });
+  const failed = await run(phoneChallenge.value ? 'phoneOtp' : 'emailOtp', {
+    challengeId: props.challenge.challengeId,
+    code,
+  });
   if (failed) {
     digits.value = [];
     focusFirstSlot();
@@ -98,7 +103,9 @@ async function requestNewCode() {
     </Button>
 
     <div class="flex w-full items-center justify-between text-sm">
-      <Button type="button" variant="link" class="h-auto px-0 font-bold" @click="emit('back')">{{ phoneChallenge ? $t('auth.code.changePhone') : $t('auth.code.changeEmail') }}</Button>
+      <Button type="button" variant="link" class="h-auto px-0 font-bold" @click="emit('back')">{{
+        phoneChallenge ? $t('auth.code.changePhone') : $t('auth.code.changeEmail')
+      }}</Button>
       <Button
         type="button"
         variant="link"

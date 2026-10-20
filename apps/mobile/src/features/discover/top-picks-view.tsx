@@ -58,14 +58,19 @@ export function TopPicksView() {
     if (result.ok) return;
     const { error } = result;
     if (error.code === 'LIKE_LIMIT_REACHED') setLimit({ kind: 'likes', resetsAt: error.resetsAt });
-    else if (error.code === 'SUPER_LIKE_LIMIT_REACHED') setLimit({ kind: 'superLikes', resetsAt: error.resetsAt });
-    else if (error.code !== 'ALREADY_SWIPED' && error.code !== 'NOT_FOUND') toast.show(errorMessage(t, 'discover', error));
+    else if (error.code === 'SUPER_LIKE_LIMIT_REACHED')
+      setLimit({ kind: 'superLikes', resetsAt: error.resetsAt });
+    else if (error.code !== 'ALREADY_SWIPED' && error.code !== 'NOT_FOUND')
+      toast.show(errorMessage(t, 'discover', error));
   }
 
   function fromSheet(card: DeckCard, action: 'block' | 'report') {
     setOpened(null);
     const target = { userId: card.userId, name: card.firstName ?? '', context: ReportContext.PROFILE };
-    setTimeout(() => (action === 'block' ? safety.askBlock(target) : safety.askReport(target)), SHEET_CLOSE_MS);
+    setTimeout(
+      () => (action === 'block' ? safety.askBlock(target) : safety.askReport(target)),
+      SHEET_CLOSE_MS,
+    );
   }
 
   async function pullToRefresh() {
@@ -78,9 +83,23 @@ export function TopPicksView() {
   let body;
   if (picks.status === 'loading') body = <PicksSkeleton />;
   else if (picks.status === 'error' || !data) {
-    body = <LoadError className="flex-1" title={t('discover.loadError')} error={picks.error} ns={null} onRetry={() => void picks.refresh()} />;
+    body = (
+      <LoadError
+        className="flex-1"
+        title={t('discover.loadError')}
+        error={picks.error}
+        ns={null}
+        onRetry={() => void picks.refresh()}
+      />
+    );
   } else if (data.paused) {
-    body = <PicksState icon={<PauseCircle size={40} color={colors.primary} />} title={t('discover.paused.title')} body={t('discover.paused.body')} />;
+    body = (
+      <PicksState
+        icon={<PauseCircle size={40} color={colors.primary} />}
+        title={t('discover.paused.title')}
+        body={t('discover.paused.body')}
+      />
+    );
   } else if (data.total === 0) {
     body = (
       <PicksState
@@ -90,26 +109,34 @@ export function TopPicksView() {
       />
     );
   } else {
-    body = <PicksGrid data={data} myInterests={profile?.interests ?? []} onOpen={setOpened} onLocked={toPaywall} />;
+    body = (
+      <PicksGrid data={data} myInterests={profile?.interests ?? []} onOpen={setOpened} onLocked={toPaywall} />
+    );
   }
 
   return (
     <View className="flex-1">
       <ScrollView
         contentContainerClassName="gap-3 px-4 pb-8"
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={pullToRefresh} tintColor={colors.primary} />}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={pullToRefresh} tintColor={colors.primary} />
+        }
       >
         <View className="gap-1 pt-1">
           <Text className="text-muted-foreground">{t('discover.topPicks.subtitle')}</Text>
           {data && !data.paused && left > 0 ? (
-            <Text className="text-sm font-semibold text-primary">{t('discover.topPicks.refreshesIn', { time: formatCountdown(left) })}</Text>
+            <Text className="text-sm font-semibold text-primary">
+              {t('discover.topPicks.refreshesIn', { time: formatCountdown(left) })}
+            </Text>
           ) : null}
         </View>
         {data && !data.unlocked && data.locked.length > 0 ? (
           <Pressable className="flex-row items-center gap-3 rounded-card bg-accent p-4" onPress={toPaywall}>
             <Crown size={24} color={colors.primary} />
             <View className="flex-1">
-              <Text className="font-bold text-primary">{t('discover.topPicks.unlock.title', { count: data.total })}</Text>
+              <Text className="font-bold text-primary">
+                {t('discover.topPicks.unlock.title', { count: data.total })}
+              </Text>
               <Text className="text-sm text-muted-foreground">{t('discover.topPicks.unlock.body')}</Text>
             </View>
           </Pressable>
@@ -123,7 +150,9 @@ export function TopPicksView() {
         onReport={(card) => fromSheet(card, 'report')}
         onBlock={(card) => fromSheet(card, 'block')}
         superLikesRemaining={
-          picks.limits?.superLikesRemaining == null ? null : picks.limits.superLikesRemaining + picks.limits.superLikesBalance
+          picks.limits?.superLikesRemaining == null
+            ? null
+            : picks.limits.superLikesRemaining + picks.limits.superLikesBalance
         }
       />
       {safety.element}
@@ -164,7 +193,15 @@ function PicksGrid({
 }
 
 /** A full pick: main photo, name and age, and an interest (one we share first). */
-function PickTile({ card, myInterests, onPress }: { card: DeckCard; myInterests: string[]; onPress: () => void }) {
+function PickTile({
+  card,
+  myInterests,
+  onPress,
+}: {
+  card: DeckCard;
+  myInterests: string[];
+  onPress: () => void;
+}) {
   const colors = useThemeColors();
   const { t } = useTranslation();
   const photo = card.photos[0]?.url;
@@ -172,7 +209,12 @@ function PickTile({ card, myInterests, onPress }: { card: DeckCard; myInterests:
   return (
     <Pressable className={TILE} onPress={onPress} aria-label={nameAge(card)}>
       {photo ? (
-        <Image source={{ uri: photo }} style={{ width: '100%', height: '100%' }} contentFit="cover" transition={150} />
+        <Image
+          source={{ uri: photo }}
+          style={{ width: '100%', height: '100%' }}
+          contentFit="cover"
+          transition={150}
+        />
       ) : (
         <View className="flex-1 items-center justify-center bg-accent">
           <User size={40} color={colors.primary} />
@@ -213,7 +255,17 @@ function LockedTile({ imageUrl, onPress }: { imageUrl: string | null; onPress: (
   );
 }
 
-function PicksState({ icon, title, body, children }: { icon: React.ReactNode; title: string; body?: string; children?: React.ReactNode }) {
+function PicksState({
+  icon,
+  title,
+  body,
+  children,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  body?: string;
+  children?: React.ReactNode;
+}) {
   return (
     <View className="items-center gap-3 px-6 pt-16">
       <View className="size-20 items-center justify-center rounded-full bg-accent">{icon}</View>

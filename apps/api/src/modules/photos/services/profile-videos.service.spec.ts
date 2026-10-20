@@ -1,7 +1,14 @@
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { FileFeatureType, PhotoErrorCode, PhotoModerationStatus } from '@repo/core';
 import type { ProfileVideo } from '@core/prisma/generated';
-import { createEventsSpy, createPrismaMock, createTestingModule, TEST_NOW, uuid, type PrismaMock } from '@test/index';
+import {
+  createEventsSpy,
+  createPrismaMock,
+  createTestingModule,
+  TEST_NOW,
+  uuid,
+  type PrismaMock,
+} from '@test/index';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { FilesService } from '@modules/files/files.service';
 import { VIDEO_EVENTS } from '../photos.events';
@@ -47,7 +54,12 @@ describe('ProfileVideosService', () => {
   let service: ProfileVideosService;
   let prisma: PrismaMock;
   let events: ReturnType<typeof createEventsSpy>;
-  const files = { createPresignedUpload: jest.fn(), confirmUpload: jest.fn(), attach: jest.fn(), release: jest.fn() };
+  const files = {
+    createPresignedUpload: jest.fn(),
+    confirmUpload: jest.fn(),
+    attach: jest.fn(),
+    release: jest.fn(),
+  };
   const photos = { url: jest.fn() };
 
   beforeEach(async () => {
@@ -71,18 +83,30 @@ describe('ProfileVideosService', () => {
       ['a file over 30 MB', { contentType: 'video/mp4', sizeBytes: 30 * MB + 1, durationMs: 5000 }],
       ['a clip over 15 s', { contentType: 'video/mp4', sizeBytes: MB, durationMs: 15_001 }],
     ])('refuses %s with VIDEO_INVALID (PRO-150)', async (_label, input) => {
-      await expect(service.createUpload(USER, input)).rejects.toMatchObject({ code: PhotoErrorCode.VIDEO_INVALID });
+      await expect(service.createUpload(USER, input)).rejects.toMatchObject({
+        code: PhotoErrorCode.VIDEO_INVALID,
+      });
       expect(files.createPresignedUpload).not.toHaveBeenCalled();
     });
 
     it('stages a private PROFILE_VIDEO upload (PRO-151)', async () => {
       const expiresAt = new Date();
-      files.createPresignedUpload.mockResolvedValue({ file: { id: 'file-1' }, uploadUrl: 'https://s3.test/put', expiresAt });
+      files.createPresignedUpload.mockResolvedValue({
+        file: { id: 'file-1' },
+        uploadUrl: 'https://s3.test/put',
+        expiresAt,
+      });
       await expect(
         service.createUpload(USER, { contentType: 'video/quicktime', sizeBytes: MB, durationMs: 15_000 }),
       ).resolves.toEqual({ uploadId: 'file-1', uploadUrl: 'https://s3.test/put', expiresAt });
       expect(files.createPresignedUpload).toHaveBeenCalledWith(
-        { filename: 'video.mov', contentType: 'video/quicktime', fileSize: MB, featureType: FileFeatureType.PROFILE_VIDEO, isPublic: false },
+        {
+          filename: 'video.mov',
+          contentType: 'video/quicktime',
+          fileSize: MB,
+          featureType: FileFeatureType.PROFILE_VIDEO,
+          isPublic: false,
+        },
         USER,
       );
     });
@@ -101,7 +125,9 @@ describe('ProfileVideosService', () => {
     it('refuses a file staged for another feature with VIDEO_INVALID', async () => {
       prisma.profileVideo.findFirst.mockResolvedValue(null);
       files.confirmUpload.mockResolvedValue(videoFile({ featureType: FileFeatureType.PROFILE_PHOTO }));
-      await expect(service.confirmUpload(USER, input)).rejects.toMatchObject({ code: PhotoErrorCode.VIDEO_INVALID });
+      await expect(service.confirmUpload(USER, input)).rejects.toMatchObject({
+        code: PhotoErrorCode.VIDEO_INVALID,
+      });
     });
 
     it('re-checks the stored type and the duration with VIDEO_INVALID (PRO-150)', async () => {
@@ -116,7 +142,9 @@ describe('ProfileVideosService', () => {
       prisma.profileVideo.findFirst.mockResolvedValue(null);
       files.confirmUpload.mockResolvedValue(videoFile());
       files.attach.mockResolvedValue(false);
-      await expect(service.confirmUpload(USER, input)).rejects.toMatchObject({ code: PhotoErrorCode.FILE_UNAVAILABLE });
+      await expect(service.confirmUpload(USER, input)).rejects.toMatchObject({
+        code: PhotoErrorCode.FILE_UNAVAILABLE,
+      });
       expect(prisma.profileVideo.create).not.toHaveBeenCalled();
     });
 
@@ -129,16 +157,32 @@ describe('ProfileVideosService', () => {
       prisma.profileVideo.findMany.mockResolvedValue([old]);
       prisma.profileVideo.create.mockResolvedValue(created);
 
-      await expect(service.confirmUpload(USER, input)).resolves.toMatchObject({ id: created.id, moderationStatus: 'PENDING' });
-      expect(prisma.profileVideo.update).toHaveBeenCalledWith({ where: { id: 'old' }, data: { deletedAt: expect.any(Date) } });
+      await expect(service.confirmUpload(USER, input)).resolves.toMatchObject({
+        id: created.id,
+        moderationStatus: 'PENDING',
+      });
+      expect(prisma.profileVideo.update).toHaveBeenCalledWith({
+        where: { id: 'old' },
+        data: { deletedAt: expect.any(Date) },
+      });
       expect(files.release).toHaveBeenCalledWith('old-file', prisma);
       expect(prisma.profileVideo.create).toHaveBeenCalledWith({
-        data: expect.objectContaining({ userId: USER, fileId: 'file-1', durationMs: 10_000, moderationStatus: PhotoModerationStatus.PENDING }),
+        data: expect.objectContaining({
+          userId: USER,
+          fileId: 'file-1',
+          durationMs: 10_000,
+          moderationStatus: PhotoModerationStatus.PENDING,
+        }),
       });
       expect(events.named(VIDEO_EVENTS.uploaded)).toEqual([
         {
           event: VIDEO_EVENTS.uploaded,
-          payload: { videoId: created.id, userId: USER, storageKey: created.storageKey, bucket: created.bucket },
+          payload: {
+            videoId: created.id,
+            userId: USER,
+            storageKey: created.storageKey,
+            bucket: created.bucket,
+          },
         },
       ]);
     });
@@ -161,14 +205,19 @@ describe('ProfileVideosService', () => {
     it('soft-deletes the video and releases its file', async () => {
       prisma.profileVideo.findMany.mockResolvedValue([buildVideo({ id: 'v1', fileId: 'f1' })]);
       await expect(service.delete(USER)).resolves.toBe(true);
-      expect(prisma.profileVideo.update).toHaveBeenCalledWith({ where: { id: 'v1' }, data: { deletedAt: expect.any(Date) } });
+      expect(prisma.profileVideo.update).toHaveBeenCalledWith({
+        where: { id: 'v1' },
+        data: { deletedAt: expect.any(Date) },
+      });
       expect(files.release).toHaveBeenCalledWith('f1', prisma);
     });
   });
 
   describe('removeRejected', () => {
     it('takes a still-rejected video off the profile (MOD-71, MOD-7)', async () => {
-      prisma.profileVideo.findFirst.mockResolvedValue(buildVideo({ id: 'v1', fileId: 'f1', moderationStatus: PhotoModerationStatus.REJECTED }));
+      prisma.profileVideo.findFirst.mockResolvedValue(
+        buildVideo({ id: 'v1', fileId: 'f1', moderationStatus: PhotoModerationStatus.REJECTED }),
+      );
       await expect(service.removeRejected('v1')).resolves.toBe(true);
       expect(prisma.profileVideo.findFirst).toHaveBeenCalledWith({
         where: { id: 'v1', deletedAt: null, moderationStatus: PhotoModerationStatus.REJECTED },
@@ -185,7 +234,9 @@ describe('ProfileVideosService', () => {
 
   describe('myVideo / visibleVideos / url', () => {
     it('gives the owner the video in any status, or null (PRO-153)', async () => {
-      prisma.profileVideo.findFirst.mockResolvedValueOnce(buildVideo({ moderationStatus: PhotoModerationStatus.PENDING }));
+      prisma.profileVideo.findFirst.mockResolvedValueOnce(
+        buildVideo({ moderationStatus: PhotoModerationStatus.PENDING }),
+      );
       await expect(service.myVideo(USER)).resolves.toMatchObject({ moderationStatus: 'PENDING' });
       prisma.profileVideo.findFirst.mockResolvedValueOnce(null);
       await expect(service.myVideo(USER)).resolves.toBeNull();
@@ -195,7 +246,11 @@ describe('ProfileVideosService', () => {
       prisma.profileVideo.findMany.mockResolvedValue([buildVideo({ userId: 'a' })]);
       const result = await service.visibleVideos(['a', 'b']);
       expect(prisma.profileVideo.findMany).toHaveBeenCalledWith({
-        where: { userId: { in: ['a', 'b'] }, deletedAt: null, moderationStatus: PhotoModerationStatus.APPROVED },
+        where: {
+          userId: { in: ['a', 'b'] },
+          deletedAt: null,
+          moderationStatus: PhotoModerationStatus.APPROVED,
+        },
       });
       expect(result.has('a')).toBe(true);
       expect(result.has('b')).toBe(false);

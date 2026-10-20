@@ -34,7 +34,9 @@ function choose(reason: string) {
           class="justify-start"
           @click="choose(reason)"
         >
-          <kbd class="mr-2 rounded border px-1.5 font-mono text-xs text-muted-foreground">{{ index + 1 }}</kbd>
+          <kbd class="mr-2 rounded border px-1.5 font-mono text-xs text-muted-foreground">{{
+            index + 1
+          }}</kbd>
           {{ $t(`admin.queues.verification.reasons.${reason}`) }}
         </Button>
       </div>

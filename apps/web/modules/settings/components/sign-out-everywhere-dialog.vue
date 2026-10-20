@@ -16,7 +16,9 @@ const emit = defineEmits<{ confirm: [] }>();
         <DialogDescription>{{ $t('settings.signOutEverywhereConfirm.body') }}</DialogDescription>
       </DialogHeader>
       <DialogFooter class="gap-2">
-        <Button variant="outline" class="rounded-full" @click="open = false">{{ $t('settings.signOutEverywhereConfirm.cancel') }}</Button>
+        <Button variant="outline" class="rounded-full" @click="open = false">{{
+          $t('settings.signOutEverywhereConfirm.cancel')
+        }}</Button>
         <Button variant="destructive" class="rounded-full" :disabled="pending" @click="emit('confirm')">
           {{ $t('settings.signOutEverywhereConfirm.confirm') }}
         </Button>

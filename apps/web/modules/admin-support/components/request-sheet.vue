@@ -36,14 +36,19 @@ watch(
   },
 );
 
-const canClose = computed(() => props.request?.status === SupportRequestStatus.OPEN && can(PermissionKey.SUPPORT_REPLY));
+const canClose = computed(
+  () => props.request?.status === SupportRequestStatus.OPEN && can(PermissionKey.SUPPORT_REPLY),
+);
 /** APP-19: an emailed reply needs the note. */
 const missingNote = computed(() => reply.value && !note.value.trim());
 
 async function submit() {
   if (!props.request || missingNote.value) return;
   const result = await props.close(props.request.id, note.value, reply.value);
-  if (!result.failure) pushAlert(t(reply.value ? 'admin.support.closedAndReplied' : 'admin.support.closed'), { status: 'success' });
+  if (!result.failure)
+    pushAlert(t(reply.value ? 'admin.support.closedAndReplied' : 'admin.support.closed'), {
+      status: 'success',
+    });
 }
 </script>
 
@@ -60,7 +65,11 @@ async function submit() {
           <dl class="grid grid-cols-[8rem_1fr] gap-x-3 gap-y-2">
             <dt class="text-muted-foreground">{{ $t('admin.support.columns.status') }}</dt>
             <dd>
-              <Badge variant="soft" :tone="request.status === SupportRequestStatus.OPEN ? 'plum' : 'success'">{{ $t(`admin.support.status.${request.status}`) }}</Badge>
+              <Badge
+                variant="soft"
+                :tone="request.status === SupportRequestStatus.OPEN ? 'plum' : 'success'"
+                >{{ $t(`admin.support.status.${request.status}`) }}</Badge
+              >
             </dd>
             <dt class="text-muted-foreground">{{ $t('admin.support.member') }}</dt>
             <dd>
@@ -71,13 +80,24 @@ async function submit() {
               >
                 {{ request.memberFirstName ?? $t('admin.detail.noName') }}
               </NuxtLink>
-              <span v-else-if="request.userId">{{ request.memberFirstName ?? $t('admin.detail.noName') }}</span>
+              <span v-else-if="request.userId">{{
+                request.memberFirstName ?? $t('admin.detail.noName')
+              }}</span>
               <span v-else class="text-muted-foreground">{{ $t('admin.support.signedOut') }}</span>
             </dd>
             <dt class="text-muted-foreground">{{ $t('admin.support.columns.email') }}</dt>
             <dd class="break-all">{{ request.email ?? request.accountEmail ?? '—' }}</dd>
             <dt class="text-muted-foreground">{{ $t('admin.support.app') }}</dt>
-            <dd>{{ [request.platform && formatEnum('admin.metrics.platforms', request.platform), request.appVersion].filter(Boolean).join(' · ') || '—' }}</dd>
+            <dd>
+              {{
+                [
+                  request.platform && formatEnum('admin.metrics.platforms', request.platform),
+                  request.appVersion,
+                ]
+                  .filter(Boolean)
+                  .join(' · ') || '—'
+              }}
+            </dd>
             <dt class="text-muted-foreground">{{ $t('admin.support.locale') }}</dt>
             <dd>{{ formatLanguage(request.locale) }}</dd>
             <template v-if="request.closedAt">
@@ -99,7 +119,12 @@ async function submit() {
           <form v-if="canClose" class="space-y-3 border-t border-border pt-4" @submit.prevent="submit">
             <div class="space-y-2">
               <Label for="support-note">{{ $t('admin.support.note') }}</Label>
-              <Textarea id="support-note" v-model="note" rows="5" :placeholder="$t('admin.support.notePlaceholder')" />
+              <Textarea
+                id="support-note"
+                v-model="note"
+                rows="5"
+                :placeholder="$t('admin.support.notePlaceholder')"
+              />
             </div>
             <label class="flex items-start gap-2">
               <Checkbox v-model="reply" class="mt-0.5" />

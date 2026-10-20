@@ -36,7 +36,13 @@ const kpis = computed<Kpi[]>(() => {
   }
   const primary = series.find((s) => s.primary);
   if (!primary) return [];
-  return [{ key: primary.dimensionKey, value: formatValue(primary.value), ratio: changeRatio(primary.value, primary.previousValue) }];
+  return [
+    {
+      key: primary.dimensionKey,
+      value: formatValue(primary.value),
+      ratio: changeRatio(primary.value, primary.previousValue),
+    },
+  ];
 });
 
 const lines = computed(() =>
@@ -80,7 +86,12 @@ const tone = (ratio: number | null) => {
           <span class="font-medium text-muted-foreground">{{ $t('admin.metrics.vsPrevious') }}</span>
         </p>
       </div>
-      <AdminMetricsLineChart :dates="dates" :lines="lines" :format-value="formatValue" :format-day="formatDay" />
+      <AdminMetricsLineChart
+        :dates="dates"
+        :lines="lines"
+        :format-value="formatValue"
+        :format-day="formatDay"
+      />
     </CardContent>
   </Card>
 </template>

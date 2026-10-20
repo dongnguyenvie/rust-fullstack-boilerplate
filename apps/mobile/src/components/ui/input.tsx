@@ -4,7 +4,13 @@ import { useThemeColors } from '@/lib/use-theme-colors';
 import { cn } from '@/lib/utils';
 
 /** 52px field, 14px radius; primary border and soft ring while focused. */
-function Input({ className, placeholderClassName, onFocus, onBlur, ...props }: TextInputProps & { placeholderClassName?: string }) {
+function Input({
+  className,
+  placeholderClassName,
+  onFocus,
+  onBlur,
+  ...props
+}: TextInputProps & { placeholderClassName?: string }) {
   const [focused, setFocused] = useState(false);
   const colors = useThemeColors();
   return (
@@ -16,7 +22,16 @@ function Input({ className, placeholderClassName, onFocus, onBlur, ...props }: T
         className,
       )}
       placeholderClassName={cn('text-muted-foreground', placeholderClassName)}
-      style={focused ? { shadowColor: colors.primary, shadowOpacity: 0.25, shadowRadius: 4, shadowOffset: { width: 0, height: 0 } } : undefined}
+      style={
+        focused
+          ? {
+              shadowColor: colors.primary,
+              shadowOpacity: 0.25,
+              shadowRadius: 4,
+              shadowOffset: { width: 0, height: 0 },
+            }
+          : undefined
+      }
       onFocus={(e) => {
         setFocused(true);
         onFocus?.(e);

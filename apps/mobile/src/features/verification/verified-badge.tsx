@@ -7,5 +7,12 @@ import { COLORS } from '@/lib/colors';
 export function VerifiedBadge({ verified, size = 22 }: { verified?: boolean | null; size?: number }) {
   const { t } = useTranslation();
   if (!verified) return null;
-  return <BadgeCheck size={size} color={COLORS.white} fill={COLORS.superlike} aria-label={t('verification.badge')} />;
+  return (
+    <BadgeCheck
+      size={size}
+      color={COLORS.white}
+      fill={COLORS.superlike}
+      aria-label={t('verification.badge')}
+    />
+  );
 }

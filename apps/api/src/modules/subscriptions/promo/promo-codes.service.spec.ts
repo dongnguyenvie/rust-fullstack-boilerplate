@@ -3,7 +3,14 @@ import { Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { AdminAuditService } from '@modules/admin/services/admin-audit.service';
 import { AdminAuditAction, AdminAuditEntity } from '@modules/admin/admin-audit-vocabulary';
-import { createPrismaMock, createTestingModule, TEST_NOW, useFixedClock, useRealClock, type PrismaMock } from '@test/index';
+import {
+  createPrismaMock,
+  createTestingModule,
+  TEST_NOW,
+  useFixedClock,
+  useRealClock,
+  type PrismaMock,
+} from '@test/index';
 import { SubscriptionEntitlementService } from '../entitlements';
 import { CodeAttemptsService } from '../services/code-attempts.service';
 import { EntitlementGrantsService } from '../services/entitlement-grants.service';
@@ -74,13 +81,23 @@ describe('PromoCodesService', () => {
         where: { id: 'promo-1', isActive: true, redeemedCount: { lt: 100 } },
         data: { redeemedCount: { increment: 1 } },
       });
-      expect(grants.grant).toHaveBeenCalledWith(USER, SubscriptionTier.GOLD, 30, EntitlementSource.PROMO, prisma);
-      expect(prisma.promoRedemption.create).toHaveBeenCalledWith({ data: { promoCodeId: 'promo-1', userId: USER, entitlementId: 'ent-1' } });
+      expect(grants.grant).toHaveBeenCalledWith(
+        USER,
+        SubscriptionTier.GOLD,
+        30,
+        EntitlementSource.PROMO,
+        prisma,
+      );
+      expect(prisma.promoRedemption.create).toHaveBeenCalledWith({
+        data: { promoCodeId: 'promo-1', userId: USER, entitlementId: 'ent-1' },
+      });
       expect(grants.announce).toHaveBeenCalledWith(USER, before);
     });
 
     it('SUB-28: a code without a redemption cap or expiry is redeemable, without the cap condition', async () => {
-      prisma.promoCode.findUnique.mockResolvedValue(promoRow({ maxRedemptions: null, expiresAt: null, redeemedCount: 5000 }) as never);
+      prisma.promoCode.findUnique.mockResolvedValue(
+        promoRow({ maxRedemptions: null, expiresAt: null, redeemedCount: 5000 }) as never,
+      );
       await service.redeem(USER, 'SUMMER26');
       expect(prisma.promoCode.updateMany.mock.calls[0]![0]!.where).toEqual({ id: 'promo-1', isActive: true });
     });
@@ -92,20 +109,26 @@ describe('PromoCodesService', () => {
       ['used up', promoRow({ maxRedemptions: 3, redeemedCount: 3 })],
     ])('SUB-29: an %s code is PROMO_CODE_INVALID', async (_label, row) => {
       prisma.promoCode.findUnique.mockResolvedValue(row as never);
-      await expect(service.redeem(USER, 'SUMMER26')).rejects.toMatchObject({ code: SubscriptionErrorCode.PROMO_CODE_INVALID });
+      await expect(service.redeem(USER, 'SUMMER26')).rejects.toMatchObject({
+        code: SubscriptionErrorCode.PROMO_CODE_INVALID,
+      });
       expect(grants.grant).not.toHaveBeenCalled();
     });
 
     it('SUB-28: the last redemption lost to a concurrent one is PROMO_CODE_INVALID and grants nothing', async () => {
       prisma.promoCode.updateMany.mockResolvedValue({ count: 0 });
-      await expect(service.redeem(USER, 'SUMMER26')).rejects.toMatchObject({ code: SubscriptionErrorCode.PROMO_CODE_INVALID });
+      await expect(service.redeem(USER, 'SUMMER26')).rejects.toMatchObject({
+        code: SubscriptionErrorCode.PROMO_CODE_INVALID,
+      });
       expect(grants.grant).not.toHaveBeenCalled();
       expect(grants.announce).not.toHaveBeenCalled();
     });
 
     it('SUB-29: a member redeeming the same code twice (P2002) is PROMO_CODE_ALREADY_REDEEMED', async () => {
       prisma.promoRedemption.create.mockRejectedValue(p2002());
-      await expect(service.redeem(USER, 'SUMMER26')).rejects.toMatchObject({ code: SubscriptionErrorCode.PROMO_CODE_ALREADY_REDEEMED });
+      await expect(service.redeem(USER, 'SUMMER26')).rejects.toMatchObject({
+        code: SubscriptionErrorCode.PROMO_CODE_ALREADY_REDEEMED,
+      });
       expect(grants.announce).not.toHaveBeenCalled();
     });
 
@@ -115,8 +138,12 @@ describe('PromoCodesService', () => {
     });
 
     it('SUB-29: TOO_MANY_ATTEMPTS from the guard stops the redemption', async () => {
-      attempts.guard.mockRejectedValue(new SubscriptionError(SubscriptionErrorCode.TOO_MANY_ATTEMPTS, { retryAfterSeconds: 60 }));
-      await expect(service.redeem(USER, 'SUMMER26')).rejects.toMatchObject({ code: SubscriptionErrorCode.TOO_MANY_ATTEMPTS });
+      attempts.guard.mockRejectedValue(
+        new SubscriptionError(SubscriptionErrorCode.TOO_MANY_ATTEMPTS, { retryAfterSeconds: 60 }),
+      );
+      await expect(service.redeem(USER, 'SUMMER26')).rejects.toMatchObject({
+        code: SubscriptionErrorCode.TOO_MANY_ATTEMPTS,
+      });
       expect(prisma.promoCode.findUnique).not.toHaveBeenCalled();
     });
   });
@@ -172,7 +199,13 @@ describe('PromoCodesService', () => {
 
     it('SUB-28: a duplicate code is PROMO_CODE_INVALID', async () => {
       prisma.promoCode.create.mockRejectedValue(p2002());
-      await expect(service.create(ADMIN, { code: 'SUMMER26', plan: SubscriptionTier.GOLD, durationDays: 30 } as never, META)).rejects.toMatchObject({
+      await expect(
+        service.create(
+          ADMIN,
+          { code: 'SUMMER26', plan: SubscriptionTier.GOLD, durationDays: 30 } as never,
+          META,
+        ),
+      ).rejects.toMatchObject({
         code: SubscriptionErrorCode.PROMO_CODE_INVALID,
       });
       expect(audit.record).not.toHaveBeenCalled();
@@ -180,15 +213,27 @@ describe('PromoCodesService', () => {
 
     it('SUB-28: any other create failure propagates', async () => {
       prisma.promoCode.create.mockRejectedValue(new Error('db down'));
-      await expect(service.create(ADMIN, { code: 'X', plan: SubscriptionTier.GOLD, durationDays: 1 } as never, META)).rejects.toThrow('db down');
+      await expect(
+        service.create(ADMIN, { code: 'X', plan: SubscriptionTier.GOLD, durationDays: 1 } as never, META),
+      ).rejects.toThrow('db down');
     });
 
     it('SUB-28: activating or deactivating a code is audited', async () => {
       prisma.promoCode.update.mockResolvedValue(promoRow({ isActive: false }) as never);
-      await expect(service.setActive(ADMIN, 'promo-1', false, META)).resolves.toEqual({ ...output, active: false });
-      expect(prisma.promoCode.update).toHaveBeenCalledWith({ where: { id: 'promo-1' }, data: { isActive: false } });
+      await expect(service.setActive(ADMIN, 'promo-1', false, META)).resolves.toEqual({
+        ...output,
+        active: false,
+      });
+      expect(prisma.promoCode.update).toHaveBeenCalledWith({
+        where: { id: 'promo-1' },
+        data: { isActive: false },
+      });
       expect(audit.record).toHaveBeenCalledWith(
-        expect.objectContaining({ action: AdminAuditAction.PROMO_CODE_SET_ACTIVE, entityId: 'promo-1', after: { active: false } }),
+        expect.objectContaining({
+          action: AdminAuditAction.PROMO_CODE_SET_ACTIVE,
+          entityId: 'promo-1',
+          after: { active: false },
+        }),
         prisma,
       );
     });

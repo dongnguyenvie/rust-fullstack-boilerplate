@@ -1,5 +1,11 @@
 import { type Lifestyle, PROFILE_LIMITS } from '@repo/core';
-import type { Gender, LookingFor, MyProfileFieldsFragment, ProfileMeFieldsFragment, UpdateProfileInput } from '~/graphql';
+import type {
+  Gender,
+  LookingFor,
+  MyProfileFieldsFragment,
+  ProfileMeFieldsFragment,
+  UpdateProfileInput,
+} from '~/graphql';
 
 /** The editable profile (PRO-3, PRO-5, PRO-30..36, PRO-80) as the form holds it. */
 export interface ProfileForm {
@@ -95,12 +101,17 @@ export function toProfileInput(form: ProfileForm, saved: MyProfileFieldsFragment
     hideAge: form.hideAge,
     hideDistance: form.hideDistance,
     incognito: form.incognito,
-    ...(promptsChanged(form.prompts, saved.prompts) ? { prompts: form.prompts.map(({ key, answer }) => ({ key, answer })) } : {}),
+    ...(promptsChanged(form.prompts, saved.prompts)
+      ? { prompts: form.prompts.map(({ key, answer }) => ({ key, answer })) }
+      : {}),
   };
 }
 
 function promptsChanged(next: readonly PromptAnswer[], saved: readonly PromptAnswer[]): boolean {
-  return next.length !== saved.length || next.some((item, i) => item.key !== saved[i]!.key || item.answer !== saved[i]!.answer);
+  return (
+    next.length !== saved.length ||
+    next.some((item, i) => item.key !== saved[i]!.key || item.answer !== saved[i]!.answer)
+  );
 }
 
 /** Number of characters as the API counts them (code points). */

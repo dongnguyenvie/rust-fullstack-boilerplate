@@ -55,7 +55,9 @@ describe('PermissionsGuard', () => {
     const missing = notGranted(RoleName.MODERATOR);
     if (!missing) return;
     access.deny.mockRejectedValue(new ForbiddenException(AdminErrorCode.PERMISSION_REQUIRED));
-    await expect(guard.canActivate(ctx(principal(RoleName.MODERATOR), route([missing])))).rejects.toThrow(ForbiddenException);
+    await expect(guard.canActivate(ctx(principal(RoleName.MODERATOR), route([missing])))).rejects.toThrow(
+      ForbiddenException,
+    );
     expect(access.deny).toHaveBeenCalledWith('a1', [missing], 'adminThing');
   });
 
@@ -64,7 +66,9 @@ describe('PermissionsGuard', () => {
     if (!missing) return;
     const granted = ROLE_PERMISSIONS[RoleName.MODERATOR][0]!;
     access.deny.mockRejectedValue(new ForbiddenException());
-    await expect(guard.canActivate(ctx(principal(RoleName.MODERATOR), route([granted, missing])))).rejects.toThrow();
+    await expect(
+      guard.canActivate(ctx(principal(RoleName.MODERATOR), route([granted, missing]))),
+    ).rejects.toThrow();
     expect(access.deny).toHaveBeenCalled();
   });
 

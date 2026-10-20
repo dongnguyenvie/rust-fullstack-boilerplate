@@ -61,7 +61,10 @@ export class AppConfigService {
       update: {},
     });
     const snapshot = toSnapshot(row);
-    await this.cache.set(APP_CONFIG_CACHE_KEY, snapshot, { ttl: APP_CONFIG_CACHE_TTL_S, tags: [APP_CONFIG_CACHE_TAG] });
+    await this.cache.set(APP_CONFIG_CACHE_KEY, snapshot, {
+      ttl: APP_CONFIG_CACHE_TTL_S,
+      tags: [APP_CONFIG_CACHE_TAG],
+    });
     return snapshot;
   }
 
@@ -92,7 +95,11 @@ export class AppConfigService {
       softUpdate: !forceUpdate && isBelow(version, latest),
       maintenance: toMaintenance(config, this.isMaintenanceActive(config)),
       storeUrl:
-        platform === DevicePlatform.IOS ? config.storeUrlIos : platform === DevicePlatform.ANDROID ? config.storeUrlAndroid : null,
+        platform === DevicePlatform.IOS
+          ? config.storeUrlIos
+          : platform === DevicePlatform.ANDROID
+            ? config.storeUrlAndroid
+            : null,
     };
   }
 
@@ -101,7 +108,11 @@ export class AppConfigService {
     return { ...toOutput(config), maintenance: toMaintenance(config, config.maintenanceEnabled) };
   }
 
-  async update(actorId: string, input: AdminUpdateAppConfigInput, meta: { ip?: string | null; userAgent?: string | null } = {}) {
+  async update(
+    actorId: string,
+    input: AdminUpdateAppConfigInput,
+    meta: { ip?: string | null; userAgent?: string | null } = {},
+  ) {
     const data: Record<string, unknown> = {};
     for (const key of UPDATABLE) {
       if (input[key] !== undefined) data[key] = input[key];

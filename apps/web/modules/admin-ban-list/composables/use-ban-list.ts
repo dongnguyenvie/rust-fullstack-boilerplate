@@ -24,7 +24,9 @@ export function useBanList() {
 
   async function load() {
     busy.value = true;
-    const result = await adminRequest(AdminBanEntriesDocument, { input: { first: PAGE_SIZE, after: pages.after.value } });
+    const result = await adminRequest(AdminBanEntriesDocument, {
+      input: { first: PAGE_SIZE, after: pages.after.value },
+    });
     busy.value = false;
     loading.value = false;
     failure.value = result.failure;
@@ -62,7 +64,9 @@ export function useBanList() {
 
   async function remove(row: BanEntryRow, note: string): Promise<ApiFailure | null> {
     saving.value = true;
-    const result = await adminRequest(AdminRemoveBanEntryDocument, { input: { id: row.id, note: note.trim() } });
+    const result = await adminRequest(AdminRemoveBanEntryDocument, {
+      input: { id: row.id, note: note.trim() },
+    });
     saving.value = false;
     failure.value = result.failure;
     if (result.failure) return result.failure;

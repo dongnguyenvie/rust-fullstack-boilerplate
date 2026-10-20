@@ -75,8 +75,14 @@ onBeforeRouteLeave(() => {
 
     <SharedLoadError v-if="editor.loadFailure.value" @retry="loadAll" />
 
-    <div v-else class="grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:grid-rows-[auto_1fr] lg:items-start">
-      <section class="flex flex-col gap-3 lg:col-start-1 lg:row-start-1" :aria-labelledby="'profile-photos-title'">
+    <div
+      v-else
+      class="grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:grid-rows-[auto_1fr] lg:items-start"
+    >
+      <section
+        class="flex flex-col gap-3 lg:col-start-1 lg:row-start-1"
+        :aria-labelledby="'profile-photos-title'"
+      >
         <h2 id="profile-photos-title" class="text-lg font-bold">{{ $t('profile.photos') }}</h2>
         <PhotosPhotoGrid :state="photos" />
         <ProfileVerificationStatus />
@@ -86,11 +92,16 @@ onBeforeRouteLeave(() => {
         />
         <p v-if="editor.profile.value?.paused" class="rounded-lg bg-muted p-3 text-sm">
           {{ $t('profile.pausedNote') }}
-          <NuxtLink :to="ROUTES.app.settings" class="font-medium underline">{{ $t('settings.title') }}</NuxtLink>
+          <NuxtLink :to="ROUTES.app.settings" class="font-medium underline">{{
+            $t('settings.title')
+          }}</NuxtLink>
         </p>
       </section>
 
-      <section class="flex flex-col gap-3 lg:col-start-2 lg:row-span-2 lg:row-start-1" :aria-labelledby="'profile-details-title'">
+      <section
+        class="flex flex-col gap-3 lg:col-start-2 lg:row-span-2 lg:row-start-1"
+        :aria-labelledby="'profile-details-title'"
+      >
         <h2 id="profile-details-title" class="text-lg font-bold">{{ $t('profile.details') }}</h2>
         <div v-if="!editor.form.value" class="flex flex-col gap-3">
           <Skeleton v-for="i in 5" :key="i" class="h-12 w-full" />
@@ -118,10 +129,21 @@ onBeforeRouteLeave(() => {
     >
       <SharedFormError :message="formErrorMessage" />
       <div class="flex items-center justify-end gap-2">
-        <Button type="button" variant="ghost" :disabled="!editor.dirty.value || editor.saving.value" @click="editor.discard()">
+        <Button
+          type="button"
+          variant="ghost"
+          :disabled="!editor.dirty.value || editor.saving.value"
+          @click="editor.discard()"
+        >
           {{ $t('profile.discard') }}
         </Button>
-        <Button type="submit" form="profile-form" variant="primary" class="px-6" :disabled="!editor.canSave.value">
+        <Button
+          type="submit"
+          form="profile-form"
+          variant="primary"
+          class="px-6"
+          :disabled="!editor.canSave.value"
+        >
           {{ editor.saving.value ? $t('profile.saving') : $t('profile.save') }}
         </Button>
       </div>

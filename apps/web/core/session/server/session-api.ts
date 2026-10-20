@@ -58,8 +58,13 @@ export async function callApi<T, V extends Record<string, unknown> = Record<stri
   const error = response.errors[0];
   if (error || !response.data) {
     const code = errorCode(error) ?? HttpErrorCode.INTERNAL_SERVER_ERROR;
-    const { code: _code, statusCode: _statusCode, message: _message, error: _error, ...extras } =
-      error?.extensions?.originalError ?? {};
+    const {
+      code: _code,
+      statusCode: _statusCode,
+      message: _message,
+      error: _error,
+      ...extras
+    } = error?.extensions?.originalError ?? {};
     const status = error?.extensions?.status;
     const statusCode = typeof status === 'number' && status >= 400 && status < 500 ? status : 400;
     throw routeError(statusCode, code, extras);

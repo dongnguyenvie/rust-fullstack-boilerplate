@@ -65,8 +65,10 @@ onMounted(async () => {
 
 const blank = (value: string) => value.trim() || null;
 
-const versionError = (value: string) => (value.trim() && !SEMVER_PATTERN.test(value.trim()) ? t('admin.config.versionFormat') : null);
-const urlError = (value: string) => (value.trim() && !/^https?:\/\/\S+$/i.test(value.trim()) ? t('admin.config.urlFormat') : null);
+const versionError = (value: string) =>
+  value.trim() && !SEMVER_PATTERN.test(value.trim()) ? t('admin.config.versionFormat') : null;
+const urlError = (value: string) =>
+  value.trim() && !/^https?:\/\/\S+$/i.test(value.trim()) ? t('admin.config.urlFormat') : null;
 const latestBelowMin = (platform: Platform) => {
   const min = form[`minVersion${platform}`].trim();
   const latest = form[`latestVersion${platform}`].trim();
@@ -103,11 +105,17 @@ function input(): AdminUpdateAppConfigInput {
 function effects(next: AdminUpdateAppConfigInput): string[] {
   const before = config.value;
   const lines: string[] = [];
-  if (next.maintenanceEnabled && !before?.maintenance.enabled) lines.push(t('admin.config.confirm.maintenance'));
+  if (next.maintenanceEnabled && !before?.maintenance.enabled)
+    lines.push(t('admin.config.confirm.maintenance'));
   for (const platform of PLATFORMS) {
     const after = next[`minVersion${platform}`] ?? null;
     if (raisesMinimum(before?.[`minVersion${platform}`], after)) {
-      lines.push(t('admin.config.confirm.minVersion', { platform: t(`admin.config.platform.${platform}`), version: after }));
+      lines.push(
+        t('admin.config.confirm.minVersion', {
+          platform: t(`admin.config.platform.${platform}`),
+          version: after,
+        }),
+      );
     }
   }
   return lines;
@@ -145,7 +153,9 @@ async function commit() {
   <section class="w-full max-w-4xl space-y-4">
     <div class="flex flex-wrap items-baseline justify-between gap-2">
       <h1 class="text-2xl font-extrabold">{{ $t('admin.config.title') }}</h1>
-      <p v-if="config" class="text-sm text-muted-foreground">{{ $t('admin.config.updatedAt', { date: formatDateTime(config.updatedAt) }) }}</p>
+      <p v-if="config" class="text-sm text-muted-foreground">
+        {{ $t('admin.config.updatedAt', { date: formatDateTime(config.updatedAt) }) }}
+      </p>
     </div>
 
     <Alert v-if="failure" variant="destructive">
@@ -163,17 +173,34 @@ async function commit() {
         <CardContent class="grid gap-4 sm:grid-cols-2">
           <div class="space-y-2">
             <Label :for="`min-${platform}`">{{ $t('admin.config.minVersion') }}</Label>
-            <Input :id="`min-${platform}`" v-model="form[`minVersion${platform}`]" placeholder="1.2.0" inputmode="decimal" />
+            <Input
+              :id="`min-${platform}`"
+              v-model="form[`minVersion${platform}`]"
+              placeholder="1.2.0"
+              inputmode="decimal"
+            />
             <SharedFormError :message="versionError(form[`minVersion${platform}`])" />
           </div>
           <div class="space-y-2">
             <Label :for="`latest-${platform}`">{{ $t('admin.config.latestVersion') }}</Label>
-            <Input :id="`latest-${platform}`" v-model="form[`latestVersion${platform}`]" placeholder="1.3.0" inputmode="decimal" />
-            <SharedFormError :message="versionError(form[`latestVersion${platform}`]) ?? latestBelowMin(platform)" />
+            <Input
+              :id="`latest-${platform}`"
+              v-model="form[`latestVersion${platform}`]"
+              placeholder="1.3.0"
+              inputmode="decimal"
+            />
+            <SharedFormError
+              :message="versionError(form[`latestVersion${platform}`]) ?? latestBelowMin(platform)"
+            />
           </div>
           <div class="space-y-2 sm:col-span-2">
             <Label :for="`store-${platform}`">{{ $t('admin.config.storeUrl') }}</Label>
-            <Input :id="`store-${platform}`" v-model="form[`storeUrl${platform}`]" type="url" :placeholder="$t('common.urlPlaceholder')" />
+            <Input
+              :id="`store-${platform}`"
+              v-model="form[`storeUrl${platform}`]"
+              type="url"
+              :placeholder="$t('common.urlPlaceholder')"
+            />
             <SharedFormError :message="urlError(form[`storeUrl${platform}`])" />
           </div>
         </CardContent>
@@ -187,7 +214,9 @@ async function commit() {
         <CardContent class="space-y-4">
           <label class="flex items-center gap-3 text-sm font-medium">
             <Switch v-model="form.maintenanceEnabled" />
-            {{ form.maintenanceEnabled ? $t('admin.config.maintenance.on') : $t('admin.config.maintenance.off') }}
+            {{
+              form.maintenanceEnabled ? $t('admin.config.maintenance.on') : $t('admin.config.maintenance.off')
+            }}
           </label>
           <div class="grid gap-4 sm:grid-cols-2">
             <div class="space-y-2">
@@ -208,7 +237,9 @@ async function commit() {
       </Card>
 
       <div class="flex justify-end gap-2">
-        <Button type="button" variant="outline" :disabled="saving" @click="fill(config)">{{ $t('admin.config.reset') }}</Button>
+        <Button type="button" variant="outline" :disabled="saving" @click="fill(config)">{{
+          $t('admin.config.reset')
+        }}</Button>
         <Button type="submit" :disabled="saving || invalid">
           <SharedSpinner v-if="saving" /> {{ $t('admin.config.save') }}
         </Button>

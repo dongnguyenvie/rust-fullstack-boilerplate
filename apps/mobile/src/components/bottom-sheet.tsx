@@ -21,8 +21,15 @@ export function BottomSheet({
   return (
     <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
       <View className="flex-1 justify-end">
-        <Pressable className="absolute inset-0 bg-black/40" onPress={onClose} aria-label={t('common.close')} />
-        <SafeAreaView edges={['bottom']} className={cn('rounded-t-card bg-background px-6 pb-4 pt-3', className)}>
+        <Pressable
+          className="absolute inset-0 bg-black/40"
+          onPress={onClose}
+          aria-label={t('common.close')}
+        />
+        <SafeAreaView
+          edges={['bottom']}
+          className={cn('rounded-t-card bg-background px-6 pb-4 pt-3', className)}
+        >
           <View className="mb-3 h-1 w-10 self-center rounded-full bg-muted" />
           {children}
         </SafeAreaView>

@@ -41,7 +41,20 @@ const SOCIAL_WORDS = [
  * `:` / `@` / `-`, when the handle looks like one (contains a digit, `.` or `_`).
  * Excludes everyday words such as `line`, `snap`, `tele`, `sc`, `wa`.
  */
-const STRICT_SOCIAL_WORDS = ['instagram', 'insta', 'ig', 'snapchat', 'tiktok', 'telegram', 'zalo', 'facebook', 'fb', 'whatsapp', 'kakao', 'wechat'];
+const STRICT_SOCIAL_WORDS = [
+  'instagram',
+  'insta',
+  'ig',
+  'snapchat',
+  'tiktok',
+  'telegram',
+  'zalo',
+  'facebook',
+  'fb',
+  'whatsapp',
+  'kakao',
+  'wechat',
+];
 
 const EMAIL = /[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}/;
 const LINK = /https?:\/\/|www\./;
@@ -57,7 +70,9 @@ const AT_HANDLE = /@[a-z0-9._]{3,}/;
  * such as `dinner @ 7pm` or `coffee @ noon` stays clean.
  */
 const SPACED_AT_HANDLE = /(^|\s)@ (?=[a-z0-9._]*([._]|[a-z][a-z0-9._]*\d))[a-z0-9._]{3,}/;
-const SOCIAL_WORD_HANDLE = new RegExp(String.raw`(^|[^a-z0-9])(${SOCIAL_WORDS.join('|')}) ?[:@-] ?[a-z0-9._]+`);
+const SOCIAL_WORD_HANDLE = new RegExp(
+  String.raw`(^|[^a-z0-9])(${SOCIAL_WORDS.join('|')}) ?[:@-] ?[a-z0-9._]+`,
+);
 const STRICT_SOCIAL_WORD_HANDLE = new RegExp(
   String.raw`(^|[^a-z0-9])(${STRICT_SOCIAL_WORDS.join('|')}) (?=[a-z0-9._]*[0-9._])[a-z0-9._]{3,}`,
 );
@@ -93,7 +108,12 @@ export function findContactInfo(text: string | null | undefined): TextRule | nul
   if (EMAIL.test(s.replace(/\s*@\s*/g, '@'))) return TextRule.EMAIL;
   if (LINK.test(s) || BARE_DOMAIN.test(s)) return TextRule.LINK;
   if (PHONE.test(s.replace(PHONE_SEPARATORS, ''))) return TextRule.PHONE;
-  if (AT_HANDLE.test(s) || SPACED_AT_HANDLE.test(s) || SOCIAL_WORD_HANDLE.test(s) || STRICT_SOCIAL_WORD_HANDLE.test(s)) {
+  if (
+    AT_HANDLE.test(s) ||
+    SPACED_AT_HANDLE.test(s) ||
+    SOCIAL_WORD_HANDLE.test(s) ||
+    STRICT_SOCIAL_WORD_HANDLE.test(s)
+  ) {
     return TextRule.SOCIAL_HANDLE;
   }
   return null;

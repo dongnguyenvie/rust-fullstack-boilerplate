@@ -16,7 +16,17 @@ type Props = Omit<TextInputProps, 'value' | 'onChangeText'> & {
 };
 
 /** Labelled input with a counter and the inline error for its field. */
-export function ProfileField({ label, value, onChangeText, max, error, warning, multiline, className, ...props }: Props) {
+export function ProfileField({
+  label,
+  value,
+  onChangeText,
+  max,
+  error,
+  warning,
+  multiline,
+  className,
+  ...props
+}: Props) {
   const length = [...value].length;
   return (
     <View className="gap-1.5">
@@ -33,7 +43,11 @@ export function ProfileField({ label, value, onChangeText, max, error, warning, 
       />
       <View className="flex-row justify-between gap-2">
         <Text className="flex-1 text-xs text-pass">{error ?? warning ?? ''}</Text>
-        {max ? <Text className={cn('text-xs text-muted-foreground', length > max && 'text-pass')}>{`${length} / ${max}`}</Text> : null}
+        {max ? (
+          <Text
+            className={cn('text-xs text-muted-foreground', length > max && 'text-pass')}
+          >{`${length} / ${max}`}</Text>
+        ) : null}
       </View>
     </View>
   );

@@ -28,7 +28,10 @@ export enum AdminAuditEntity {
 
 export type AuditEntity = AdminAuditEntity;
 
-registerEnumType(AdminAuditEntity, { name: 'AdminAuditEntity', description: 'Entity type recorded by the admin audit log' });
+registerEnumType(AdminAuditEntity, {
+  name: 'AdminAuditEntity',
+  description: 'Entity type recorded by the admin audit log',
+});
 
 export enum AdminAuditAction {
   ADMIN_SIGN_IN = 'admin.sign_in',
@@ -86,4 +89,7 @@ export enum AdminAuditAction {
 
 export type AuditAction = AdminAuditAction;
 
-registerEnumType(AdminAuditAction, { name: 'AdminAuditAction', description: 'Action recorded by the admin audit log' });
+registerEnumType(AdminAuditAction, {
+  name: 'AdminAuditAction',
+  description: 'Action recorded by the admin audit log',
+});

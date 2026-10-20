@@ -50,5 +50,7 @@ log('  API:            http://localhost:7001');
 log('  GraphiQL:       http://localhost:7001/graphql-ui');
 log('  Web:            http://localhost:3001');
 log('  Spec hub:       http://localhost:3002');
-log('  Storage:        shared MinIO, set S3_ACCESS_KEY_ID / S3_SECRET_ACCESS_KEY / S3_KEY_PREFIX in apps/api/.env');
+log(
+  '  Storage:        shared MinIO, set S3_ACCESS_KEY_ID / S3_SECRET_ACCESS_KEY / S3_KEY_PREFIX in apps/api/.env',
+);
 log('');

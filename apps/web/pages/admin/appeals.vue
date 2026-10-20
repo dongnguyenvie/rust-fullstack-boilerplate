@@ -35,7 +35,8 @@ const saving = ref(false);
 const decideFailure = ref<ApiFailure | null>(null);
 
 const { formatDateTime } = useAdminFormat();
-const reasonLabel = (reason: string) => (te(`admin.reasons.${reason}`) ? t(`admin.reasons.${reason}`) : reason);
+const reasonLabel = (reason: string) =>
+  te(`admin.reasons.${reason}`) ? t(`admin.reasons.${reason}`) : reason;
 
 function start(id: string, value: AppealDecision) {
   target.value = id;
@@ -51,7 +52,10 @@ async function confirm(note: string) {
   saving.value = false;
   if (decideFailure.value) return;
   dialogOpen.value = false;
-  pushAlert(t(`admin.queues.appeal.${decision.value === AppealDecision.OVERTURN ? 'overturn' : 'uphold'}.done`), { status: 'success' });
+  pushAlert(
+    t(`admin.queues.appeal.${decision.value === AppealDecision.OVERTURN ? 'overturn' : 'uphold'}.done`),
+    { status: 'success' },
+  );
   if (rows.value.length === 0) void refresh();
 }
 
@@ -66,9 +70,15 @@ onMounted(() => void refresh());
         <p class="text-sm text-muted-foreground">{{ $t('admin.queues.appeal.intro') }}</p>
       </div>
       <Select v-model="status">
-        <SelectTrigger class="w-48" :aria-label="$t('admin.queues.appeal.statusFilter')"><SelectValue /></SelectTrigger>
+        <SelectTrigger class="w-48" :aria-label="$t('admin.queues.appeal.statusFilter')"
+          ><SelectValue
+        /></SelectTrigger>
         <SelectContent>
-          <SelectItem v-for="value in [AppealStatus.PENDING, AppealStatus.UPHELD, AppealStatus.OVERTURNED]" :key="value" :value="value">
+          <SelectItem
+            v-for="value in [AppealStatus.PENDING, AppealStatus.UPHELD, AppealStatus.OVERTURNED]"
+            :key="value"
+            :value="value"
+          >
             {{ $t(`admin.queues.appeal.status.${value}`) }}
           </SelectItem>
         </SelectContent>
@@ -90,7 +100,10 @@ onMounted(() => void refresh());
       <Card v-for="row in rows" :key="row.id" class="gap-4 p-4" :class="{ 'opacity-60': busy }">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <p class="flex flex-wrap items-center gap-x-2 text-sm">
-            <NuxtLink :to="ROUTES.admin.userDetail(row.userId)" class="font-semibold underline-offset-2 hover:underline">
+            <NuxtLink
+              :to="ROUTES.admin.userDetail(row.userId)"
+              class="font-semibold underline-offset-2 hover:underline"
+            >
               {{ row.userName ?? row.userId }}
             </NuxtLink>
             <span class="text-muted-foreground">· {{ age(row.createdAt) }}</span>
@@ -99,18 +112,24 @@ onMounted(() => void refresh());
           <div class="flex flex-wrap gap-1">
             <Badge variant="secondary">{{ $t(`admin.queues.appeal.type.${row.action.type}`) }}</Badge>
             <Badge v-if="row.userStatus" variant="outline">{{ row.userStatus }}</Badge>
-            <Badge v-if="row.status !== AppealStatus.PENDING" variant="soft" tone="muted">{{ $t(`admin.queues.appeal.status.${row.status}`) }}</Badge>
+            <Badge v-if="row.status !== AppealStatus.PENDING" variant="soft" tone="muted">{{
+              $t(`admin.queues.appeal.status.${row.status}`)
+            }}</Badge>
           </div>
         </div>
 
         <div class="space-y-1">
-          <p class="text-xs font-medium uppercase text-muted-foreground">{{ $t('admin.queues.appeal.message') }}</p>
+          <p class="text-xs font-medium uppercase text-muted-foreground">
+            {{ $t('admin.queues.appeal.message') }}
+          </p>
           <p class="whitespace-pre-wrap rounded-md bg-muted p-3 text-sm">{{ row.message }}</p>
         </div>
 
         <div class="grid gap-4 md:grid-cols-2">
           <div class="space-y-1 text-sm">
-            <p class="text-xs font-medium uppercase text-muted-foreground">{{ $t('admin.queues.appeal.action') }}</p>
+            <p class="text-xs font-medium uppercase text-muted-foreground">
+              {{ $t('admin.queues.appeal.action') }}
+            </p>
             <p>
               <span class="font-medium">{{ reasonLabel(row.action.reason) }}</span>
               <span class="text-muted-foreground"> · {{ formatDateTime(row.action.createdAt) }}</span>
@@ -121,8 +140,12 @@ onMounted(() => void refresh());
             <p class="text-muted-foreground">
               {{ $t('admin.queues.appeal.by', { name: row.action.actorName ?? $t('admin.audit.system') }) }}
             </p>
-            <p v-if="row.action.note" class="whitespace-pre-wrap rounded-md border p-2">{{ row.action.note }}</p>
-            <p class="text-muted-foreground">{{ $t('admin.queues.appeal.banEntries', { count: row.action.banEntries }) }}</p>
+            <p v-if="row.action.note" class="whitespace-pre-wrap rounded-md border p-2">
+              {{ row.action.note }}
+            </p>
+            <p class="text-muted-foreground">
+              {{ $t('admin.queues.appeal.banEntries', { count: row.action.banEntries }) }}
+            </p>
             <NuxtLink
               v-if="row.action.reportId"
               :to="ROUTES.admin.reportDetail(row.action.reportId)"
@@ -139,12 +162,17 @@ onMounted(() => void refresh());
             <p v-if="row.reports.length === 0" class="text-muted-foreground">{{ $t('admin.detail.none') }}</p>
             <ul class="space-y-1">
               <li v-for="report in row.reports" :key="report.id" class="rounded-md border px-2 py-1">
-                <NuxtLink :to="ROUTES.admin.reportDetail(report.id)" class="font-medium underline-offset-2 hover:underline">
+                <NuxtLink
+                  :to="ROUTES.admin.reportDetail(report.id)"
+                  class="font-medium underline-offset-2 hover:underline"
+                >
                   {{ report.reasons.map((reason) => $t(`safety.reasons.${reason}`)).join(', ') }}
                 </NuxtLink>
                 <span class="text-muted-foreground">
                   · {{ formatDateTime(report.createdAt) }}
-                  <template v-if="report.evidenceCount">· {{ $t('admin.queues.appeal.evidence', { count: report.evidenceCount }) }}</template>
+                  <template v-if="report.evidenceCount"
+                    >· {{ $t('admin.queues.appeal.evidence', { count: report.evidenceCount }) }}</template
+                  >
                 </span>
                 <p v-if="report.details" class="line-clamp-2 text-muted-foreground">{{ report.details }}</p>
               </li>
@@ -153,7 +181,9 @@ onMounted(() => void refresh());
         </div>
 
         <div v-if="row.status !== AppealStatus.PENDING" class="space-y-1 text-sm">
-          <p class="text-xs font-medium uppercase text-muted-foreground">{{ $t('admin.queues.appeal.decisionNote') }}</p>
+          <p class="text-xs font-medium uppercase text-muted-foreground">
+            {{ $t('admin.queues.appeal.decisionNote') }}
+          </p>
           <p class="whitespace-pre-wrap">{{ row.note }}</p>
           <p v-if="row.decidedAt" class="text-muted-foreground">{{ formatDateTime(row.decidedAt) }}</p>
         </div>

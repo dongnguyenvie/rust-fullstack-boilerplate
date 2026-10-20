@@ -41,7 +41,11 @@ export const marketingCampaignCopy: Record<EmailLocale, CampaignCopy> = {
 };
 
 /** `{firstName}` → the member's first name, or the locale's fallback. */
-export function fillCampaignText(text: string, firstName: string | null | undefined, locale: EmailLocale = 'en'): string {
+export function fillCampaignText(
+  text: string,
+  firstName: string | null | undefined,
+  locale: EmailLocale = 'en',
+): string {
   const name = firstName?.trim() || marketingCampaignCopy[locale].fallbackName;
   return text.replace(/\{firstName\}/g, name);
 }

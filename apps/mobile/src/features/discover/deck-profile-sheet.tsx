@@ -28,13 +28,22 @@ export function DeckProfileSheet({
   const colors = useThemeColors();
   const { t } = useTranslation();
   return (
-    <Modal visible={card !== null} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
+    <Modal
+      visible={card !== null}
+      animationType="slide"
+      presentationStyle="pageSheet"
+      onRequestClose={onClose}
+    >
       <SafeAreaView className="flex-1 bg-background" edges={['bottom']}>
         <ScrollView contentContainerClassName="pb-36">
           {card ? (
             <>
               <ProfileDetails profile={card} />
-              <SafetyLinks name={card.firstName ?? ''} onReport={() => onReport(card)} onBlock={() => onBlock(card)} />
+              <SafetyLinks
+                name={card.firstName ?? ''}
+                onReport={() => onReport(card)}
+                onBlock={() => onBlock(card)}
+              />
             </>
           ) : null}
         </ScrollView>

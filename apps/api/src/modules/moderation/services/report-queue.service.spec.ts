@@ -61,10 +61,14 @@ describe('ReportQueueService', () => {
     );
     service = module.get(ReportQueueService);
     claims.claimsFor.mockResolvedValue(new Map());
-    prisma.user.findMany.mockResolvedValue([{ id: target.id, status: target.status, firstName: target.firstName }] as never);
+    prisma.user.findMany.mockResolvedValue([
+      { id: target.id, status: target.status, firstName: target.firstName },
+    ] as never);
     prisma.userFlag.findMany.mockResolvedValue([]);
     prisma.report.groupBy.mockResolvedValue([{ reportedId: target.id, _count: { _all: 2 } }] as never);
-    s3.createPresignedDownloadUrl.mockImplementation(async ({ key }: { key: string }) => ({ url: `https://s3.test/${key}` }));
+    s3.createPresignedDownloadUrl.mockImplementation(async ({ key }: { key: string }) => ({
+      url: `https://s3.test/${key}`,
+    }));
   });
 
   afterEach(useRealClock);
@@ -75,12 +79,19 @@ describe('ReportQueueService', () => {
       prisma.$queryRaw.mockResolvedValue([{ id: 'r2' }, { id: 'r1' }]);
       prisma.report.findMany.mockResolvedValue([report, second]);
       prisma.userFlag.findMany.mockResolvedValue([{ userId: target.id }] as never);
-      claims.claimsFor.mockResolvedValue(new Map([['r1', buildModerationClaim({ itemType: 'REPORT', itemId: 'r1' })]]));
+      claims.claimsFor.mockResolvedValue(
+        new Map([['r1', buildModerationClaim({ itemType: 'REPORT', itemId: 'r1' })]]),
+      );
 
       const page = await service.reportQueue(null);
 
       expect(page.data.map((r) => r.id)).toEqual(['r2', 'r1']);
-      expect(page.data[1]).toMatchObject({ targetAutoHidden: true, targetOpenReports: 2, targetFirstName: 'Minh', claim: expect.objectContaining({ itemId: 'r1' }) });
+      expect(page.data[1]).toMatchObject({
+        targetAutoHidden: true,
+        targetOpenReports: 2,
+        targetFirstName: 'Minh',
+        claim: expect.objectContaining({ itemId: 'r1' }),
+      });
       expect(claims.claimsFor).toHaveBeenCalledWith(QueueItemType.REPORT, ['r2', 'r1']);
       expect(page.pageInfo).toMatchObject({ hasNextPage: false, hasPreviousPage: false });
     });
@@ -92,7 +103,13 @@ describe('ReportQueueService', () => {
       const page = await service.reportQueue(undefined, 1, null, 'harassment' as never);
 
       const values = prisma.$queryRaw.mock.calls[0]!.slice(1);
-      expect(values).toEqual(expect.arrayContaining([[ReportStatus.OPEN, ReportStatus.IN_REVIEW], 'harassment', UserFlagType.AUTO_HIDDEN]));
+      expect(values).toEqual(
+        expect.arrayContaining([
+          [ReportStatus.OPEN, ReportStatus.IN_REVIEW],
+          'harassment',
+          UserFlagType.AUTO_HIDDEN,
+        ]),
+      );
       expect(page.data).toHaveLength(1);
       expect(page.pageInfo.hasNextPage).toBe(true);
     });
@@ -135,7 +152,9 @@ describe('ReportQueueService', () => {
       oldestPendingVerificationAt: TEST_NOW,
       pendingAppeals: 7,
     });
-    expect(prisma.moderationClaim.count).toHaveBeenCalledWith({ where: { moderatorId: moderator.id, expiresAt: { gt: TEST_NOW } } });
+    expect(prisma.moderationClaim.count).toHaveBeenCalledWith({
+      where: { moderatorId: moderator.id, expiresAt: { gt: TEST_NOW } },
+    });
   });
 
   describe('report (MOD-14, MOD-27)', () => {
@@ -162,7 +181,12 @@ describe('ReportQueueService', () => {
     it('with evidence:read shows the chat snapshot with signed photos and voice notes, and logs the view with chat', async () => {
       const detail = await service.report(moderator.id, 'r1', true, meta);
 
-      expect(detail).toMatchObject({ id: 'r1', reporterFirstName: 'Reporter', targetReports: [expect.any(Object)], targetActions: [expect.any(Object)] });
+      expect(detail).toMatchObject({
+        id: 'r1',
+        reporterFirstName: 'Reporter',
+        targetReports: [expect.any(Object)],
+        targetActions: [expect.any(Object)],
+      });
       expect(detail.evidence[0]).toMatchObject({
         photos: [{ photoId: 'p1', url: 'https://s3.test/evidence/p1.jpg' }],
         chatPhotos: [{ photoId: 'm1', url: 'https://s3.test/evidence/m1.jpg' }],
@@ -182,7 +206,9 @@ describe('ReportQueueService', () => {
     it('MOD-34: without evidence:read the chat snapshot is withheld', async () => {
       const detail = await service.report(moderator.id, 'r1', false, meta);
       expect(detail.evidence[0]).toMatchObject({ chatSnapshot: null, chatPhotos: [], chatVoices: [] });
-      expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ after: { reportedId: target.id, chat: false } }));
+      expect(audit.record).toHaveBeenCalledWith(
+        expect.objectContaining({ after: { reportedId: target.id, chat: false } }),
+      );
     });
 
     it('drops an evidence image that cannot be signed', async () => {
@@ -194,7 +220,9 @@ describe('ReportQueueService', () => {
 
     it('NOT_FOUND for an unknown report', async () => {
       prisma.report.findUnique.mockResolvedValue(null);
-      await expect(service.report(moderator.id, 'x', true, meta)).rejects.toMatchObject({ code: ModerationErrorCode.NOT_FOUND });
+      await expect(service.report(moderator.id, 'x', true, meta)).rejects.toMatchObject({
+        code: ModerationErrorCode.NOT_FOUND,
+      });
       expect(audit.record).not.toHaveBeenCalled();
     });
   });
@@ -216,15 +244,19 @@ describe('ReportQueueService', () => {
 
     it('NOT_FOUND, ALREADY_RESOLVED for a closed report, NOTE_REQUIRED under 10 characters', async () => {
       prisma.report.findUnique.mockResolvedValueOnce(null);
-      await expect(service.resolve(moderator.id, dismiss(), meta)).rejects.toMatchObject({ code: ModerationErrorCode.NOT_FOUND });
+      await expect(service.resolve(moderator.id, dismiss(), meta)).rejects.toMatchObject({
+        code: ModerationErrorCode.NOT_FOUND,
+      });
       prisma.report.findUnique.mockResolvedValueOnce({ ...report, status: ReportStatus.DISMISSED });
-      await expect(service.resolve(moderator.id, dismiss(), meta)).rejects.toMatchObject({ code: ModerationErrorCode.ALREADY_RESOLVED });
+      await expect(service.resolve(moderator.id, dismiss(), meta)).rejects.toMatchObject({
+        code: ModerationErrorCode.ALREADY_RESOLVED,
+      });
       await expect(service.resolve(moderator.id, dismiss({ note: ' tiny ' }), meta)).rejects.toMatchObject({
         code: ModerationErrorCode.NOTE_REQUIRED,
       });
     });
 
-    it("MOD-12a: CLAIMED while another moderator holds the report", async () => {
+    it('MOD-12a: CLAIMED while another moderator holds the report', async () => {
       const claimed = Object.assign(new Error('claimed'), { code: ModerationErrorCode.CLAIMED });
       claims.assertFree.mockRejectedValueOnce(claimed);
       await expect(service.resolve(moderator.id, dismiss(), meta)).rejects.toBe(claimed);
@@ -239,11 +271,19 @@ describe('ReportQueueService', () => {
 
       expect(prisma.report.updateMany).toHaveBeenCalledWith({
         where: { id: 'r1', status: { in: [ReportStatus.OPEN, ReportStatus.IN_REVIEW] } },
-        data: { status: ReportStatus.DISMISSED, resolution: 'NO_ACTION', resolvedById: moderator.id, resolvedAt: TEST_NOW },
+        data: {
+          status: ReportStatus.DISMISSED,
+          resolution: 'NO_ACTION',
+          resolvedById: moderator.id,
+          resolvedAt: TEST_NOW,
+        },
       });
       expect(claims.drop).toHaveBeenCalledWith(QueueItemType.REPORT, ['r1'], prisma);
       expect(audit.record).toHaveBeenCalledWith(
-        expect.objectContaining({ action: AdminAuditAction.REPORT_RESOLVE, after: expect.objectContaining({ status: 'DISMISSED', resolution: 'NO_ACTION', note }) }),
+        expect.objectContaining({
+          action: AdminAuditAction.REPORT_RESOLVE,
+          after: expect.objectContaining({ status: 'DISMISSED', resolution: 'NO_ACTION', note }),
+        }),
         prisma,
       );
       expect(safety.liftAutoHide).not.toHaveBeenCalled();
@@ -260,19 +300,30 @@ describe('ReportQueueService', () => {
 
     it('DISMISS is ALREADY_RESOLVED when the report closed meanwhile', async () => {
       prisma.report.updateMany.mockResolvedValue({ count: 0 });
-      await expect(service.resolve(moderator.id, dismiss(), meta)).rejects.toMatchObject({ code: ModerationErrorCode.ALREADY_RESOLVED });
+      await expect(service.resolve(moderator.id, dismiss(), meta)).rejects.toMatchObject({
+        code: ModerationErrorCode.ALREADY_RESOLVED,
+      });
       expect(audit.record).not.toHaveBeenCalled();
     });
 
     it('ACTION without a sanction is ACTION_REQUIRED', async () => {
-      await expect(service.resolve(moderator.id, dismiss({ decision: ReportDecision.ACTION }), meta)).rejects.toMatchObject({
+      await expect(
+        service.resolve(moderator.id, dismiss({ decision: ReportDecision.ACTION }), meta),
+      ).rejects.toMatchObject({
         code: ModerationErrorCode.ACTION_REQUIRED,
       });
     });
 
     describe('ACTION', () => {
-      const taken = buildModerationAction({ id: 'action-1', type: ModerationActionType.SUSPEND, userId: target.id });
-      const act = dismiss({ decision: ReportDecision.ACTION, action: { type: ModerationActionType.SUSPEND, reason: 'harassment', days: 7 } });
+      const taken = buildModerationAction({
+        id: 'action-1',
+        type: ModerationActionType.SUSPEND,
+        userId: target.id,
+      });
+      const act = dismiss({
+        decision: ReportDecision.ACTION,
+        action: { type: ModerationActionType.SUSPEND, reason: 'harassment', days: 7 },
+      });
 
       beforeEach(() => {
         actions.act.mockImplementation(async (_actor, _input, _meta, within) => within(prisma, taken));
@@ -285,24 +336,40 @@ describe('ReportQueueService', () => {
 
         expect(actions.act).toHaveBeenCalledWith(
           moderator.id,
-          { type: ModerationActionType.SUSPEND, reason: 'harassment', days: 7, userId: target.id, note, reportId: 'r1' },
+          {
+            type: ModerationActionType.SUSPEND,
+            reason: 'harassment',
+            days: 7,
+            userId: target.id,
+            note,
+            reportId: 'r1',
+          },
           meta,
           expect.any(Function),
         );
         expect(prisma.report.updateMany).toHaveBeenCalledWith({
           where: { id: { in: ['r1', 'r9'] } },
-          data: { status: ReportStatus.ACTIONED, resolution: 'SUSPEND', resolvedById: moderator.id, resolvedAt: TEST_NOW },
+          data: {
+            status: ReportStatus.ACTIONED,
+            resolution: 'SUSPEND',
+            resolvedById: moderator.id,
+            resolvedAt: TEST_NOW,
+          },
         });
         expect(claims.drop).toHaveBeenCalledWith(QueueItemType.REPORT, ['r1', 'r9'], prisma);
         expect(audit.record).toHaveBeenCalledWith(
-          expect.objectContaining({ after: expect.objectContaining({ actionId: 'action-1', closedReportIds: ['r1', 'r9'] }) }),
+          expect.objectContaining({
+            after: expect.objectContaining({ actionId: 'action-1', closedReportIds: ['r1', 'r9'] }),
+          }),
           prisma,
         );
       });
 
       it('rolls back with ALREADY_RESOLVED when this report closed meanwhile', async () => {
         prisma.report.findMany.mockResolvedValue([{ id: 'r9' }] as never);
-        await expect(service.resolve(moderator.id, act, meta)).rejects.toMatchObject({ code: ModerationErrorCode.ALREADY_RESOLVED });
+        await expect(service.resolve(moderator.id, act, meta)).rejects.toMatchObject({
+          code: ModerationErrorCode.ALREADY_RESOLVED,
+        });
         expect(prisma.report.updateMany).not.toHaveBeenCalled();
       });
     });

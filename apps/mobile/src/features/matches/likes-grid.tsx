@@ -19,7 +19,11 @@ export function BlurredTile({ preview, onPress }: { preview: LikePreview; onPres
   return (
     <Pressable className={TILE} onPress={onPress} aria-label={t('matches.likes.hidden')}>
       {preview.imageUrl ? (
-        <Image source={{ uri: preview.imageUrl }} style={{ width: '100%', height: '100%' }} contentFit="cover" />
+        <Image
+          source={{ uri: preview.imageUrl }}
+          style={{ width: '100%', height: '100%' }}
+          contentFit="cover"
+        />
       ) : (
         <View className="flex-1 items-center justify-center bg-accent">
           <User size={40} color={colors.primary} />
@@ -40,7 +44,12 @@ export function LikerTile({ card, onPress }: { card: LikeCard; onPress: () => vo
   return (
     <Pressable className={TILE} onPress={onPress} aria-label={nameAge(card.profile)}>
       {photo ? (
-        <Image source={{ uri: photo }} style={{ width: '100%', height: '100%' }} contentFit="cover" transition={150} />
+        <Image
+          source={{ uri: photo }}
+          style={{ width: '100%', height: '100%' }}
+          contentFit="cover"
+          transition={150}
+        />
       ) : (
         <View className="flex-1 items-center justify-center bg-accent">
           <User size={40} color={colors.primary} />

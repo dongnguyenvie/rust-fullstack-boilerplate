@@ -21,8 +21,18 @@ const REDIRECT = 'http://127.0.0.1:7001/api/oauth/spotify/callback';
 const WEB = 'https://heartflint.test';
 const HOUR = 3600_000;
 
-const artist = (i: number) => ({ id: `a${i}`, name: `Artist ${i}`, imageUrl: i % 2 ? `https://img.test/a${i}` : null });
-const track = (id = 't1'): SpotifyTrack => ({ id, title: 'Song', artists: ['Artist 1'], imageUrl: null, previewUrl: 'https://p.test/1' });
+const artist = (i: number) => ({
+  id: `a${i}`,
+  name: `Artist ${i}`,
+  imageUrl: i % 2 ? `https://img.test/a${i}` : null,
+});
+const track = (id = 't1'): SpotifyTrack => ({
+  id,
+  title: 'Song',
+  artists: ['Artist 1'],
+  imageUrl: null,
+  previewUrl: 'https://p.test/1',
+});
 const tokens = (o: Partial<{ accessToken: string; refreshToken: string | null; expiresAt: Date }> = {}) => ({
   accessToken: 'access-new',
   refreshToken: 'refresh-new',
@@ -39,7 +49,12 @@ describe('SpotifyService', () => {
 
   /** A stored account whose tokens decrypt like the real ones. */
   const stored = (o: Parameters<typeof buildConnectedAccount>[0] = {}) =>
-    buildConnectedAccount({ userId: 'me', accessToken: encryptString('access-old'), refreshToken: encryptString('refresh-old'), ...o });
+    buildConnectedAccount({
+      userId: 'me',
+      accessToken: encryptString('access-old'),
+      refreshToken: encryptString('refresh-old'),
+      ...o,
+    });
 
   beforeAll(() => setEncryptionKey(randomBytes(32).toString('base64')));
 
@@ -48,7 +63,9 @@ describe('SpotifyService', () => {
     prisma = createPrismaMock();
     redis = createRedisServiceFake();
     api = {
-      authorizeUrl: jest.fn(({ state }: { state: string }) => `https://accounts.spotify.test/authorize?state=${state}`),
+      authorizeUrl: jest.fn(
+        ({ state }: { state: string }) => `https://accounts.spotify.test/authorize?state=${state}`,
+      ),
       exchangeCode: jest.fn().mockResolvedValue(tokens()),
       refresh: jest.fn().mockResolvedValue(tokens()),
       me: jest.fn().mockResolvedValue({ id: 'spotify-me', displayName: 'Me on Spotify' }),
@@ -70,7 +87,11 @@ describe('SpotifyService', () => {
   /** Runs `connect` and returns the state the authorize URL carries. */
   const connect = async (client = OAuthClient.WEB) => {
     await service.connect('me', client);
-    return api.authorizeUrl.mock.calls.at(-1)![0] as { state: string; codeChallenge: string; redirectUri: string };
+    return api.authorizeUrl.mock.calls.at(-1)![0] as {
+      state: string;
+      codeChallenge: string;
+      redirectUri: string;
+    };
   };
 
   describe('connect (PRO-160)', () => {
@@ -78,7 +99,9 @@ describe('SpotifyService', () => {
       const { state, codeChallenge, redirectUri } = await connect(OAuthClient.MOBILE);
       expect(state.startsWith(`${OAuthClient.MOBILE}.`)).toBe(true);
       expect(redirectUri).toBe(REDIRECT);
-      const saved = await redis.getJson<{ userId: string; verifier: string; client: OAuthClient }>(`spotify:oauth:${state}`);
+      const saved = await redis.getJson<{ userId: string; verifier: string; client: OAuthClient }>(
+        `spotify:oauth:${state}`,
+      );
       expect(saved).toMatchObject({ userId: 'me', client: OAuthClient.MOBILE });
       expect(codeChallenge).toBe(createHash('sha256').update(saved!.verifier).digest('base64url'));
       expect(await redis.getClient().ttl(`spotify:oauth:${state}`)).toBe(600);
@@ -97,9 +120,15 @@ describe('SpotifyService', () => {
       const { state } = await connect();
       const saved = await redis.getJson<{ verifier: string }>(`spotify:oauth:${state}`);
 
-      await expect(service.handleCallback({ code: 'c0de', state })).resolves.toBe(`${WEB}/app/profile?spotify=connected`);
+      await expect(service.handleCallback({ code: 'c0de', state })).resolves.toBe(
+        `${WEB}/app/profile?spotify=connected`,
+      );
 
-      expect(api.exchangeCode).toHaveBeenCalledWith({ code: 'c0de', codeVerifier: saved!.verifier, redirectUri: REDIRECT });
+      expect(api.exchangeCode).toHaveBeenCalledWith({
+        code: 'c0de',
+        codeVerifier: saved!.verifier,
+        redirectUri: REDIRECT,
+      });
       expect(api.me).toHaveBeenCalledWith('access-new');
       expect(api.topArtists).toHaveBeenCalledWith('access-new', 10);
       const upsert = prisma.connectedAccount.upsert.mock.calls[0]![0];
@@ -130,29 +159,37 @@ describe('SpotifyService', () => {
 
     it('PRO-160: mobile state redirects back to the app scheme', async () => {
       const { state } = await connect(OAuthClient.MOBILE);
-      await expect(service.handleCallback({ code: 'c', state })).resolves.toBe('heartflint://spotify?result=connected');
+      await expect(service.handleCallback({ code: 'c', state })).resolves.toBe(
+        'heartflint://spotify?result=connected',
+      );
     });
 
     it('PRO-160: the state is single use', async () => {
       const { state } = await connect();
       await service.handleCallback({ code: 'c', state });
-      await expect(service.handleCallback({ code: 'c', state })).resolves.toBe(`${WEB}/app/profile?spotify=failed`);
+      await expect(service.handleCallback({ code: 'c', state })).resolves.toBe(
+        `${WEB}/app/profile?spotify=failed`,
+      );
       expect(api.exchangeCode).toHaveBeenCalledTimes(1);
     });
 
     it('PRO-160: unknown or missing state fails, keeping the client named in the state', async () => {
-      await expect(service.handleCallback({ code: 'c', state: `${OAuthClient.MOBILE}.forged` })).resolves.toBe(
-        'heartflint://spotify?result=failed',
-      );
+      await expect(
+        service.handleCallback({ code: 'c', state: `${OAuthClient.MOBILE}.forged` }),
+      ).resolves.toBe('heartflint://spotify?result=failed');
       await expect(service.handleCallback({ code: 'c' })).resolves.toBe(`${WEB}/app/profile?spotify=failed`);
       expect(api.exchangeCode).not.toHaveBeenCalled();
     });
 
     it('PRO-160: access_denied → denied, other errors or no code → failed', async () => {
       let { state } = await connect();
-      await expect(service.handleCallback({ state, error: 'access_denied' })).resolves.toBe(`${WEB}/app/profile?spotify=denied`);
+      await expect(service.handleCallback({ state, error: 'access_denied' })).resolves.toBe(
+        `${WEB}/app/profile?spotify=denied`,
+      );
       ({ state } = await connect(OAuthClient.MOBILE));
-      await expect(service.handleCallback({ state, error: 'server_error' })).resolves.toBe('heartflint://spotify?result=failed');
+      await expect(service.handleCallback({ state, error: 'server_error' })).resolves.toBe(
+        'heartflint://spotify?result=failed',
+      );
       ({ state } = await connect());
       await expect(service.handleCallback({ state })).resolves.toBe(`${WEB}/app/profile?spotify=failed`);
       expect(api.exchangeCode).not.toHaveBeenCalled();
@@ -161,16 +198,22 @@ describe('SpotifyService', () => {
     it('PRO-160: a failing Spotify exchange or a DB error never throws, it redirects to failed', async () => {
       let { state } = await connect();
       api.exchangeCode.mockRejectedValueOnce(new Error('HTTP 400'));
-      await expect(service.handleCallback({ code: 'c', state })).resolves.toBe(`${WEB}/app/profile?spotify=failed`);
+      await expect(service.handleCallback({ code: 'c', state })).resolves.toBe(
+        `${WEB}/app/profile?spotify=failed`,
+      );
       ({ state } = await connect());
       prisma.$transaction.mockRejectedValueOnce(new Error('db down'));
-      await expect(service.handleCallback({ code: 'c', state })).resolves.toBe(`${WEB}/app/profile?spotify=failed`);
+      await expect(service.handleCallback({ code: 'c', state })).resolves.toBe(
+        `${WEB}/app/profile?spotify=failed`,
+      );
     });
 
     it('PRO-160: a Redis outage while reading the state fails gracefully', async () => {
       jest.spyOn(redis, 'getJson').mockRejectedValueOnce(new Error('redis down'));
       jest.spyOn(redis, 'del').mockRejectedValueOnce(new Error('redis down'));
-      await expect(service.handleCallback({ code: 'c', state: 'WEB.x' })).resolves.toBe(`${WEB}/app/profile?spotify=failed`);
+      await expect(service.handleCallback({ code: 'c', state: 'WEB.x' })).resolves.toBe(
+        `${WEB}/app/profile?spotify=failed`,
+      );
     });
   });
 
@@ -181,17 +224,28 @@ describe('SpotifyService', () => {
     });
 
     it('PRO-165: own view has display name, all stored artists, anthem and server-built Spotify links', async () => {
-      prisma.connectedAccount.findUnique.mockResolvedValue(stored({ topArtists: [artist(1)], anthem: track('t/1') as never }));
+      prisma.connectedAccount.findUnique.mockResolvedValue(
+        stored({ topArtists: [artist(1)], anthem: track('t/1') as never }),
+      );
       await expect(service.mySpotify('me')).resolves.toEqual({
         displayName: 'Listener',
-        topArtists: [{ id: 'a1', name: 'Artist 1', imageUrl: 'https://img.test/a1', spotifyUrl: 'https://open.spotify.com/artist/a1' }],
+        topArtists: [
+          {
+            id: 'a1',
+            name: 'Artist 1',
+            imageUrl: 'https://img.test/a1',
+            spotifyUrl: 'https://open.spotify.com/artist/a1',
+          },
+        ],
         anthem: { ...track('t/1'), spotifyUrl: 'https://open.spotify.com/track/t%2F1' },
         connectedAt: TEST_NOW,
       });
     });
 
     it('PRO-161: malformed cached JSON reads as no artists and no anthem', async () => {
-      prisma.connectedAccount.findUnique.mockResolvedValue(stored({ topArtists: {} as never, anthem: [] as never }));
+      prisma.connectedAccount.findUnique.mockResolvedValue(
+        stored({ topArtists: {} as never, anthem: [] as never }),
+      );
       await expect(service.mySpotify('me')).resolves.toMatchObject({ topArtists: [], anthem: null });
     });
 
@@ -205,7 +259,10 @@ describe('SpotifyService', () => {
       expect(prisma.connectedAccount.findMany).toHaveBeenCalledTimes(1);
       expect(map.get('u1')!.topArtists.map((a) => a.id)).toEqual(['a1', 'a2', 'a3', 'a4', 'a5', 'a6']);
       expect(map.get('u1')!.anthem).toBeNull();
-      expect(map.get('u2')!.anthem).toMatchObject({ id: 't1', spotifyUrl: 'https://open.spotify.com/track/t1' });
+      expect(map.get('u2')!.anthem).toMatchObject({
+        id: 't1',
+        spotifyUrl: 'https://open.spotify.com/track/t1',
+      });
       expect(map.has('u3')).toBe(false);
     });
 
@@ -236,23 +293,33 @@ describe('SpotifyService', () => {
 
     it('PRO-162: SPOTIFY_NOT_CONNECTED without an account', async () => {
       prisma.connectedAccount.findUnique.mockResolvedValue(null);
-      await expect(service.topTracks('me')).rejects.toMatchObject({ code: ProfileErrorCode.SPOTIFY_NOT_CONNECTED });
-      await expect(service.searchTracks('me', 'x')).rejects.toMatchObject({ code: ProfileErrorCode.SPOTIFY_NOT_CONNECTED });
+      await expect(service.topTracks('me')).rejects.toMatchObject({
+        code: ProfileErrorCode.SPOTIFY_NOT_CONNECTED,
+      });
+      await expect(service.searchTracks('me', 'x')).rejects.toMatchObject({
+        code: ProfileErrorCode.SPOTIFY_NOT_CONNECTED,
+      });
       expect(api.topTracks).not.toHaveBeenCalled();
     });
 
     it('PRO-162: a Spotify failure becomes SPOTIFY_UNAVAILABLE', async () => {
       prisma.connectedAccount.findUnique.mockResolvedValue(stored());
       api.topTracks.mockRejectedValueOnce(new Error('HTTP 503'));
-      await expect(service.topTracks('me')).rejects.toMatchObject({ code: ProfileErrorCode.SPOTIFY_UNAVAILABLE });
+      await expect(service.topTracks('me')).rejects.toMatchObject({
+        code: ProfileErrorCode.SPOTIFY_UNAVAILABLE,
+      });
       api.searchTracks.mockRejectedValueOnce(new Error('timeout'));
-      await expect(service.searchTracks('me', 'x')).rejects.toMatchObject({ code: ProfileErrorCode.SPOTIFY_UNAVAILABLE });
+      await expect(service.searchTracks('me', 'x')).rejects.toMatchObject({
+        code: ProfileErrorCode.SPOTIFY_UNAVAILABLE,
+      });
     });
   });
 
   describe('token refresh (PRO-163)', () => {
     it('PRO-163: a token valid past the 60 s skew is used as is', async () => {
-      prisma.connectedAccount.findUnique.mockResolvedValue(stored({ tokenExpiresAt: new Date(TEST_NOW.getTime() + 61_000) }));
+      prisma.connectedAccount.findUnique.mockResolvedValue(
+        stored({ tokenExpiresAt: new Date(TEST_NOW.getTime() + 61_000) }),
+      );
       await service.topTracks('me');
       expect(api.refresh).not.toHaveBeenCalled();
     });
@@ -271,7 +338,9 @@ describe('SpotifyService', () => {
     });
 
     it('PRO-163: a refresh without a new refresh token keeps the stored one', async () => {
-      prisma.connectedAccount.findUnique.mockResolvedValue(stored({ tokenExpiresAt: new Date(TEST_NOW.getTime() - HOUR) }));
+      prisma.connectedAccount.findUnique.mockResolvedValue(
+        stored({ tokenExpiresAt: new Date(TEST_NOW.getTime() - HOUR) }),
+      );
       api.refresh.mockResolvedValueOnce(tokens({ refreshToken: null }));
       await service.topTracks('me');
       expect(prisma.connectedAccount.update.mock.calls[0]![0].data).not.toHaveProperty('refreshToken');
@@ -281,7 +350,9 @@ describe('SpotifyService', () => {
       const row = stored({ tokenExpiresAt: new Date(TEST_NOW.getTime() - HOUR) });
       prisma.connectedAccount.findUnique.mockResolvedValue(row);
       api.refresh.mockRejectedValueOnce(new SpotifyRevokedError('invalid_grant'));
-      await expect(service.topTracks('me')).rejects.toMatchObject({ code: ProfileErrorCode.SPOTIFY_NOT_CONNECTED });
+      await expect(service.topTracks('me')).rejects.toMatchObject({
+        code: ProfileErrorCode.SPOTIFY_NOT_CONNECTED,
+      });
       expect(prisma.connectedAccount.deleteMany).toHaveBeenCalledWith({ where: { id: row.id } });
       expect(api.topTracks).not.toHaveBeenCalled();
     });
@@ -289,15 +360,21 @@ describe('SpotifyService', () => {
     it('PRO-163: an expired token without a refresh token disconnects → SPOTIFY_NOT_CONNECTED', async () => {
       const row = stored({ tokenExpiresAt: new Date(TEST_NOW.getTime() - HOUR), refreshToken: null });
       prisma.connectedAccount.findUnique.mockResolvedValue(row);
-      await expect(service.setAnthem('me', 't1')).rejects.toMatchObject({ code: ProfileErrorCode.SPOTIFY_NOT_CONNECTED });
+      await expect(service.setAnthem('me', 't1')).rejects.toMatchObject({
+        code: ProfileErrorCode.SPOTIFY_NOT_CONNECTED,
+      });
       expect(prisma.connectedAccount.deleteMany).toHaveBeenCalledWith({ where: { id: row.id } });
       expect(api.refresh).not.toHaveBeenCalled();
     });
 
     it('PRO-163: any other refresh failure keeps the account → SPOTIFY_UNAVAILABLE', async () => {
-      prisma.connectedAccount.findUnique.mockResolvedValue(stored({ tokenExpiresAt: new Date(TEST_NOW.getTime() - HOUR) }));
+      prisma.connectedAccount.findUnique.mockResolvedValue(
+        stored({ tokenExpiresAt: new Date(TEST_NOW.getTime() - HOUR) }),
+      );
       api.refresh.mockRejectedValueOnce(new Error('HTTP 500'));
-      await expect(service.topTracks('me')).rejects.toMatchObject({ code: ProfileErrorCode.SPOTIFY_UNAVAILABLE });
+      await expect(service.topTracks('me')).rejects.toMatchObject({
+        code: ProfileErrorCode.SPOTIFY_UNAVAILABLE,
+      });
       expect(prisma.connectedAccount.deleteMany).not.toHaveBeenCalled();
     });
   });
@@ -320,7 +397,9 @@ describe('SpotifyService', () => {
         await expect(service.setAnthem('me', id)).resolves.toMatchObject({ anthem: null });
       }
       expect(api.track).not.toHaveBeenCalled();
-      expect(prisma.connectedAccount.update.mock.calls.every(([a]) => a.data.anthem === Prisma.DbNull)).toBe(true);
+      expect(prisma.connectedAccount.update.mock.calls.every(([a]) => a.data.anthem === Prisma.DbNull)).toBe(
+        true,
+      );
     });
 
     it('PRO-162: an unknown track id → NOT_FOUND on trackId, nothing stored', async () => {
@@ -334,10 +413,14 @@ describe('SpotifyService', () => {
 
     it('PRO-162: SPOTIFY_NOT_CONNECTED without an account, SPOTIFY_UNAVAILABLE when Spotify fails', async () => {
       prisma.connectedAccount.findUnique.mockResolvedValueOnce(null);
-      await expect(service.setAnthem('me', 't1')).rejects.toMatchObject({ code: ProfileErrorCode.SPOTIFY_NOT_CONNECTED });
+      await expect(service.setAnthem('me', 't1')).rejects.toMatchObject({
+        code: ProfileErrorCode.SPOTIFY_NOT_CONNECTED,
+      });
       prisma.connectedAccount.findUnique.mockResolvedValue(stored());
       api.track.mockRejectedValueOnce(new Error('HTTP 502'));
-      await expect(service.setAnthem('me', 't1')).rejects.toMatchObject({ code: ProfileErrorCode.SPOTIFY_UNAVAILABLE });
+      await expect(service.setAnthem('me', 't1')).rejects.toMatchObject({
+        code: ProfileErrorCode.SPOTIFY_UNAVAILABLE,
+      });
     });
   });
 
@@ -346,7 +429,9 @@ describe('SpotifyService', () => {
       prisma.connectedAccount.deleteMany.mockResolvedValue({ count: 0 });
       await expect(service.disconnect('me')).resolves.toBe(true);
       await expect(service.disconnect('me')).resolves.toBe(true);
-      expect(prisma.connectedAccount.deleteMany).toHaveBeenCalledWith({ where: { userId: 'me', provider: 'SPOTIFY' } });
+      expect(prisma.connectedAccount.deleteMany).toHaveBeenCalledWith({
+        where: { userId: 'me', provider: 'SPOTIFY' },
+      });
     });
 
     it('ACC-61: a purged member loses every connected account; a DB error is swallowed', async () => {
@@ -379,7 +464,9 @@ describe('SpotifyService', () => {
       const expired = stored({ id: 'expired', tokenExpiresAt: new Date(TEST_NOW.getTime() - HOUR) });
       const revoked = stored({ id: 'revoked', tokenExpiresAt: new Date(TEST_NOW.getTime() - HOUR) });
       prisma.connectedAccount.findMany.mockResolvedValue([expired, revoked]);
-      api.refresh.mockResolvedValueOnce(tokens()).mockRejectedValueOnce(new SpotifyRevokedError('invalid_grant'));
+      api.refresh
+        .mockResolvedValueOnce(tokens())
+        .mockRejectedValueOnce(new SpotifyRevokedError('invalid_grant'));
       await service.refreshStale();
       expect(api.topArtists).toHaveBeenCalledTimes(1);
       expect(api.topArtists).toHaveBeenCalledWith('access-new', 10);

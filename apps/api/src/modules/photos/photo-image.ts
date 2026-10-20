@@ -32,7 +32,9 @@ export function isHeic(bytes: Buffer): boolean {
 export async function openImage(bytes: Buffer): Promise<Sharp> {
   if (!isHeic(bytes)) return sharp(bytes, { failOn: 'error' });
   const { width, height, data } = await decodeHeic({ buffer: bytes });
-  return sharp(Buffer.from(data.buffer, data.byteOffset, data.byteLength), { raw: { width, height, channels: 4 } });
+  return sharp(Buffer.from(data.buffer, data.byteOffset, data.byteLength), {
+    raw: { width, height, channels: 4 },
+  });
 }
 
 export async function normalizeOriginal(bytes: Buffer): Promise<NormalizedImage> {
@@ -41,7 +43,13 @@ export async function normalizeOriginal(bytes: Buffer): Promise<NormalizedImage>
     const meta = await sharp(bytes).metadata();
     const clean = !meta.exif && !meta.xmp && !meta.iptc && (meta.orientation ?? 1) === 1;
     if (clean && meta.width && meta.height) {
-      return { bytes, contentType: `image/${meta.format}`, width: meta.width, height: meta.height, changed: false };
+      return {
+        bytes,
+        contentType: `image/${meta.format}`,
+        width: meta.width,
+        height: meta.height,
+        changed: false,
+      };
     }
     // sharp writes no metadata unless asked, so a re-encode in the same format strips it.
     const image = sharp(bytes).rotate();
@@ -52,12 +60,24 @@ export async function normalizeOriginal(bytes: Buffer): Promise<NormalizedImage>
           ? await image.webp({ quality: 90 }).toBuffer({ resolveWithObject: true })
           : await image.jpeg({ quality: 90, mozjpeg: true }).toBuffer({ resolveWithObject: true });
     const format = out.info.format === 'jpg' ? 'jpeg' : out.info.format;
-    return { bytes: out.data, contentType: `image/${format}`, width: out.info.width, height: out.info.height, changed: true };
+    return {
+      bytes: out.data,
+      contentType: `image/${format}`,
+      width: out.info.width,
+      height: out.info.height,
+      changed: true,
+    };
   }
   // libheif applies the HEIF rotation itself and returns plain pixels.
   const image = await openImage(bytes);
   const out = await image.jpeg({ quality: 90, mozjpeg: true }).toBuffer({ resolveWithObject: true });
-  return { bytes: out.data, contentType: 'image/jpeg', width: out.info.width, height: out.info.height, changed: true };
+  return {
+    bytes: out.data,
+    contentType: 'image/jpeg',
+    width: out.info.width,
+    height: out.info.height,
+    changed: true,
+  };
 }
 
 /** EXIF-free JPEG of at most `maxSide` px, for a screening provider (MOD-29). */

@@ -59,20 +59,30 @@ export class SubscriptionsResolver {
     @CurrentUser() user: MemberPrincipal,
     @Args('input') input: VerifyAppStorePurchaseInput,
   ): Promise<VerifyAppStorePurchaseOutput> {
-    return { subscription: await this.subscriptions.verifyAppStorePurchase(user.id, input.signedTransaction) };
+    return {
+      subscription: await this.subscriptions.verifyAppStorePurchase(user.id, input.signedTransaction),
+    };
   }
 
   /** SUB-7 (Google): verified, bound and acknowledged on the server; the app finishes the purchase after this returns. */
   @MemberGuard()
   @Mutation(() => VerifyPlayPurchaseOutput)
-  async verifyPlayPurchase(@CurrentUser() user: MemberPrincipal, @Args('input') input: VerifyPlayPurchaseInput): Promise<VerifyPlayPurchaseOutput> {
-    return { subscription: await this.googlePlay.verifyPlayPurchase(user.id, input.productId, input.purchaseToken) };
+  async verifyPlayPurchase(
+    @CurrentUser() user: MemberPrincipal,
+    @Args('input') input: VerifyPlayPurchaseInput,
+  ): Promise<VerifyPlayPurchaseOutput> {
+    return {
+      subscription: await this.googlePlay.verifyPlayPurchase(user.id, input.productId, input.purchaseToken),
+    };
   }
 
   /** SUB-10: Settings > Restore purchases. */
   @MemberGuard()
   @Mutation(() => RestorePurchasesOutput)
-  async restorePurchases(@CurrentUser() user: MemberPrincipal, @Args('input') input: RestorePurchasesInput): Promise<RestorePurchasesOutput> {
+  async restorePurchases(
+    @CurrentUser() user: MemberPrincipal,
+    @Args('input') input: RestorePurchasesInput,
+  ): Promise<RestorePurchasesOutput> {
     const subscription =
       input.store === SubscriptionStore.PLAY_STORE
         ? await this.googlePlay.restorePurchases(user.id, input.purchaseTokens ?? [])
@@ -83,7 +93,10 @@ export class SubscriptionsResolver {
   /** SUB-29: redeem a server promo code; returns the resulting plan. */
   @MemberGuard()
   @Mutation(() => RedeemPromoCodeOutput)
-  async redeemPromoCode(@CurrentUser() user: MemberPrincipal, @Args('input') input: RedeemPromoCodeInput): Promise<RedeemPromoCodeOutput> {
+  async redeemPromoCode(
+    @CurrentUser() user: MemberPrincipal,
+    @Args('input') input: RedeemPromoCodeInput,
+  ): Promise<RedeemPromoCodeOutput> {
     await this.promoCodes.redeem(user.id, input.code);
     return { subscription: await this.subscriptions.mySubscription(user.id) };
   }
@@ -118,7 +131,9 @@ export class SubscriptionsResolver {
     @CurrentUser() user: MemberPrincipal,
     @Args('input') input: VerifyPlayConsumableInput,
   ): Promise<VerifyPlayConsumableOutput> {
-    return { balances: await this.consumables.verifyPlayConsumable(user.id, input.productId, input.purchaseToken) };
+    return {
+      balances: await this.consumables.verifyPlayConsumable(user.id, input.productId, input.purchaseToken),
+    };
   }
 
   /** SUB-31: the member's invite code, link and progress. */
@@ -131,7 +146,10 @@ export class SubscriptionsResolver {
   /** SUB-32: enter the code of the member who invited this one. */
   @MemberGuard()
   @Mutation(() => ApplyInviteCodeOutput)
-  async applyInviteCode(@CurrentUser() user: MemberPrincipal, @Args('input') input: ApplyInviteCodeInput): Promise<ApplyInviteCodeOutput> {
+  async applyInviteCode(
+    @CurrentUser() user: MemberPrincipal,
+    @Args('input') input: ApplyInviteCodeInput,
+  ): Promise<ApplyInviteCodeOutput> {
     return { invite: await this.referrals.applyCode(user.id, input.code) };
   }
 }

@@ -26,7 +26,8 @@ export function useTopPicks() {
     ]);
     if (mine?.data) myInterests.value = mine.data.myProfile.profile.interests;
     if (error || !data) {
-      if (error && operationFailure(error).code === ErrorCode.LOCATION_REQUIRED) status.value = 'locationRequired';
+      if (error && operationFailure(error).code === ErrorCode.LOCATION_REQUIRED)
+        status.value = 'locationRequired';
       else if (!result.value) status.value = 'error';
       return;
     }
@@ -38,7 +39,11 @@ export function useTopPicks() {
     const current = result.value;
     if (!current) return;
     const cards = current.cards.filter((card) => card.userId !== userId);
-    result.value = { ...current, cards, total: Math.max(0, current.total - (current.cards.length - cards.length)) };
+    result.value = {
+      ...current,
+      cards,
+      total: Math.max(0, current.total - (current.cards.length - cards.length)),
+    };
   }
 
   /** First interest the pick shares with the viewer, for the chip. */

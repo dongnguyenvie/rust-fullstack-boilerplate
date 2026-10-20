@@ -8,12 +8,17 @@ describe('MemberJwtStrategy', () => {
 
   it('ACC-36: returns the principal for a live member session', async () => {
     sessions.isActive.mockResolvedValue(true);
-    await expect(strategy.validate({ typ: 'member', sub: 'u1', sid: 's1' })).resolves.toEqual({ id: 'u1', sessionId: 's1' });
+    await expect(strategy.validate({ typ: 'member', sub: 'u1', sid: 's1' })).resolves.toEqual({
+      id: 'u1',
+      sessionId: 's1',
+    });
   });
 
   it('ACC-36: a revoked session is Unauthorized', async () => {
     sessions.isActive.mockResolvedValue(false);
-    await expect(strategy.validate({ typ: 'member', sub: 'u1', sid: 's1' })).rejects.toBeInstanceOf(UnauthorizedException);
+    await expect(strategy.validate({ typ: 'member', sub: 'u1', sid: 's1' })).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
   });
 
   it.each([

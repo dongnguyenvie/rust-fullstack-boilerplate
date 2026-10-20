@@ -28,7 +28,13 @@ const REASONS = new Set([
   'other',
 ]);
 
-type Params = { code: string; until: string; reasonCategory: string; appealStatus: string; appealToken: string };
+type Params = {
+  code: string;
+  until: string;
+  reasonCategory: string;
+  appealStatus: string;
+  appealToken: string;
+};
 
 /**
  * MOD-89: sign-in was refused with `ACCOUNT_BANNED` or `ACCOUNT_SUSPENDED`. Shows the reason,
@@ -46,7 +52,8 @@ export default function BannedScreen() {
 
   const suspended = params.code === 'ACCOUNT_SUSPENDED';
   const until = params.until ? formatDate(params.until) : '';
-  const reason = params.reasonCategory && REASONS.has(params.reasonCategory) ? params.reasonCategory : 'other';
+  const reason =
+    params.reasonCategory && REASONS.has(params.reasonCategory) ? params.reasonCategory : 'other';
   const canAppeal = params.appealStatus === AppealStatus.NONE && !!params.appealToken && !sent;
   const length = message.trim().length;
 
@@ -68,7 +75,8 @@ export default function BannedScreen() {
     if (sent) return t('auth.banned.sent');
     if (params.appealStatus === AppealStatus.PENDING) return t('auth.banned.pending');
     if (params.appealStatus === AppealStatus.UPHELD) return t('auth.banned.upheld');
-    if (params.appealStatus === AppealStatus.NONE || params.appealStatus === AppealStatus.OVERTURNED) return null;
+    if (params.appealStatus === AppealStatus.NONE || params.appealStatus === AppealStatus.OVERTURNED)
+      return null;
     return t('auth.banned.unavailable');
   }
   const statusText = status();
@@ -87,14 +95,20 @@ export default function BannedScreen() {
             <Text className="text-center text-muted-foreground">
               {t('auth.banned.reason', { reason: t(`auth.banned.reasons.${reason}`) })}
             </Text>
-            <Text className="text-center font-semibold text-primary underline" onPress={() => openLegal('community-guidelines')}>
+            <Text
+              className="text-center font-semibold text-primary underline"
+              onPress={() => openLegal('community-guidelines')}
+            >
               {t('auth.banned.guidelines')}
             </Text>
           </View>
 
           {statusText ? <Text className="text-center">{statusText}</Text> : null}
           {params.appealStatus === AppealStatus.UNAVAILABLE && !sent ? (
-            <Text className="text-center font-semibold text-primary underline" onPress={() => router.push(routes.support())}>
+            <Text
+              className="text-center font-semibold text-primary underline"
+              onPress={() => router.push(routes.support())}
+            >
               {t('auth.banned.contactSupport')}
             </Text>
           ) : null}

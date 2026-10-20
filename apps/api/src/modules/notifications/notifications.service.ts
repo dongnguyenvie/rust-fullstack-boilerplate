@@ -17,7 +17,11 @@ import {
   type CallRingingEvent,
 } from '@modules/chats/chats.events';
 import { MATCH_EXPIRY } from '@modules/matches/matches.constants';
-import { MATCH_EVENTS, type MatchCreatedEvent, type MatchExtendedEvent } from '@modules/matches/matches.events';
+import {
+  MATCH_EVENTS,
+  type MatchCreatedEvent,
+  type MatchExtendedEvent,
+} from '@modules/matches/matches.events';
 import { VERIFICATION_EVENTS, type VerificationDecidedEvent } from '@modules/moderation/moderation.events';
 import { SWIPE_EVENTS, type SwipeEvent } from '@modules/swipes/swipes.events';
 import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.events';
@@ -45,7 +49,12 @@ export class NotificationsService {
   ) {}
 
   /** NTF-7, NTF-8: one row per (member, device); a token seen on another member or device is reassigned. */
-  async registerPushToken(userId: string, token: string, deviceId: string, platform: DevicePlatform): Promise<boolean> {
+  async registerPushToken(
+    userId: string,
+    token: string,
+    deviceId: string,
+    platform: DevicePlatform,
+  ): Promise<boolean> {
     if (!Expo.isExpoPushToken(token)) throw new NotificationError(NotificationErrorCode.INVALID_PUSH_TOKEN);
     const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { locale: true } });
     const locale = normalizeLocale(user?.locale);
@@ -70,7 +79,12 @@ export class NotificationsService {
   async preferences(userId: string) {
     const row = await this.prisma.notificationPreference.findUnique({ where: { userId } });
     return row
-      ? { newMatch: row.newMatch, newMessage: row.newMessage, superLike: row.superLike, accountUpdates: row.accountUpdates }
+      ? {
+          newMatch: row.newMatch,
+          newMessage: row.newMessage,
+          superLike: row.superLike,
+          accountUpdates: row.accountUpdates,
+        }
       : { ...DEFAULT_PREFERENCES };
   }
 
@@ -86,7 +100,12 @@ export class NotificationsService {
       create: { userId, ...data },
       update: data,
     });
-    return { newMatch: row.newMatch, newMessage: row.newMessage, superLike: row.superLike, accountUpdates: row.accountUpdates };
+    return {
+      newMatch: row.newMatch,
+      newMessage: row.newMessage,
+      superLike: row.superLike,
+      accountUpdates: row.accountUpdates,
+    };
   }
 
   /** NTF-10: not seen for 90 days, or disabled for as long. Returns how many rows went. */
@@ -142,7 +161,8 @@ export class NotificationsService {
         `match-${event.matchId}-${recipientId}`,
       );
     }
-    if (event.expiresAt) await this.scheduleExpiryReminders(event.matchId, [event.userLowId, event.userHighId], event.expiresAt);
+    if (event.expiresAt)
+      await this.scheduleExpiryReminders(event.matchId, [event.userLowId, event.userHighId], event.expiresAt);
   }
 
   /** MAT-65: a new reminder for the new expiry; the one queued for the old time skips itself. */
@@ -152,7 +172,11 @@ export class NotificationsService {
   }
 
   /** MAT-65: `match_expiring` to both members 3 h before `expiresAt`, once per expiry time. */
-  private async scheduleExpiryReminders(matchId: string, pair: [string, string], expiresAt: Date): Promise<void> {
+  private async scheduleExpiryReminders(
+    matchId: string,
+    pair: [string, string],
+    expiresAt: Date,
+  ): Promise<void> {
     const at = expiresAt.getTime();
     const delay = at - MATCH_EXPIRY.reminderLeadMs - Date.now();
     if (delay <= 0) return;
@@ -218,7 +242,10 @@ export class NotificationsService {
     try {
       const client = this.redis.getClient();
       // ENG-89: the per-day cap follows the receiver's own day.
-      const receiver = await this.prisma.user.findUnique({ where: { id: event.targetId }, select: { timeZone: true } });
+      const receiver = await this.prisma.user.findUnique({
+        where: { id: event.targetId },
+        select: { timeZone: true },
+      });
       const day = todayInTimeZone(safeZone(receiver?.timeZone));
       const dayKey = notificationKeys.superLikeDay(event.targetId, day);
       const pair = await client.set(
@@ -255,7 +282,10 @@ export class NotificationsService {
 
   private async enqueue(job: PushJob, key: string, delay?: number): Promise<void> {
     try {
-      await this.queue.add(JOB_NAMES.notifications.push, job, { jobId: jobId(JOB_NAMES.notifications.push, key), ...(delay && { delay }) });
+      await this.queue.add(JOB_NAMES.notifications.push, job, {
+        jobId: jobId(JOB_NAMES.notifications.push, key),
+        ...(delay && { delay }),
+      });
     } catch (error) {
       this.logger.error(`Enqueueing ${job.type} for ${job.recipientId} failed: ${(error as Error).message}`);
     }

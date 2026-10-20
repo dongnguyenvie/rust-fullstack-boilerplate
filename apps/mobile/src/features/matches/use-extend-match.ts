@@ -18,7 +18,10 @@ export function useExtendMatch() {
     track(async () => {
       const { data, error } = await client.mutation(ExtendMatchDocument, { input: { matchId } }).toPromise();
       if (data?.extendMatch) {
-        const next = { expiresAt: data.extendMatch.match.expiresAt, canExtend: data.extendMatch.match.canExtend };
+        const next = {
+          expiresAt: data.extendMatch.match.expiresAt,
+          canExtend: data.extendMatch.match.canExtend,
+        };
         patchMatch(matchId, next);
         void refresh(true);
         return ok(next);

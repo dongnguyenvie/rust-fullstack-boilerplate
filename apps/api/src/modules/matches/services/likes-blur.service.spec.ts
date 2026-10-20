@@ -24,7 +24,9 @@ describe('LikesBlurService', () => {
   it('MAT-27, MAT-44: makes a small blurred JPEG on first use, under a key that hides the photo id', async () => {
     s3.getObjectMetadata.mockResolvedValue(null);
     s3.getObjectBytes.mockResolvedValue(
-      await sharp({ create: { width: 400, height: 500, channels: 3, background: '#c33' } }).jpeg().toBuffer(),
+      await sharp({ create: { width: 400, height: 500, channels: 3, background: '#c33' } })
+        .jpeg()
+        .toBuffer(),
     );
     const key = storageKeys.blur(userId, photo.id);
 

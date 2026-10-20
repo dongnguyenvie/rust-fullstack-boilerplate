@@ -9,9 +9,17 @@ export class SignInWithAppleInput {
   /** The un-hashed nonce; the identity token carries its SHA-256. */
   @Field() @IsString() rawNonce: string;
   /** Apple sends the name on the first sign-in only. */
-  @Field(() => AppleFullNameInput, { nullable: true }) @IsOptional() @ValidateNested() @Type(() => AppleFullNameInput) fullName?: AppleFullNameInput;
+  @Field(() => AppleFullNameInput, { nullable: true })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => AppleFullNameInput)
+  fullName?: AppleFullNameInput;
   /** Exchanged for a refresh token so the grant can be revoked on deletion (ACC-17). */
   @Field({ nullable: true }) @IsOptional() @IsString() @MaxLength(512) authorizationCode?: string;
-  @Field(() => ConsentInput, { nullable: true }) @IsOptional() @ValidateNested() @Type(() => ConsentInput) consent?: ConsentInput;
+  @Field(() => ConsentInput, { nullable: true })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => ConsentInput)
+  consent?: ConsentInput;
   @Field(() => DeviceInput) @ValidateNested() @Type(() => DeviceInput) device: DeviceInput;
 }

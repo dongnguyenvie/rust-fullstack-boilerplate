@@ -29,7 +29,9 @@ export function useGifSearch() {
     }
     const { data, error } = await client.executeQuery({
       query: SearchGifsDocument,
-      variables: { input: { query: search, first: GIF_PAGE, after, locale: locale.value === 'vi' ? 'vi' : 'en' } },
+      variables: {
+        input: { query: search, first: GIF_PAGE, after, locale: locale.value === 'vi' ? 'vi' : 'en' },
+      },
     });
     return error || !data ? null : data.searchGifs;
   }

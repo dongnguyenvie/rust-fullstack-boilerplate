@@ -14,7 +14,9 @@ jest.mock('@aws-sdk/client-rekognition', () => {
     CompareFacesCommand: command('CompareFaces'),
   };
 });
-jest.mock('@modules/photos/photo-image', () => ({ screeningJpeg: jest.fn(async (raw: Buffer) => Buffer.from(`jpeg:${raw}`)) }));
+jest.mock('@modules/photos/photo-image', () => ({
+  screeningJpeg: jest.fn(async (raw: Buffer) => Buffer.from(`jpeg:${raw}`)),
+}));
 
 type Sent = { type: string; input: Record<string, unknown> };
 const sent = () => send.mock.calls.map(([c]) => c as Sent);
@@ -38,12 +40,22 @@ describe('RekognitionFaceVerificationProvider', () => {
       const target = String((c.input.TargetImage as { Bytes: Buffer }).Bytes);
       return { FaceMatches: similarity[target]!.map((Similarity) => ({ Similarity })) };
     });
-    provider = new RekognitionFaceVerificationProvider(createConfigFake({ 'moderation.rekognition': { region: 'us-east-1' } }), s3 as never);
+    provider = new RekognitionFaceVerificationProvider(
+      createConfigFake({ 'moderation.rekognition': { region: 'us-east-1' } }),
+      s3 as never,
+    );
   });
 
   it('MOD-69: compares the selfie (source) with each reference and keeps the best similarity', async () => {
-    await expect(provider.verify({ selfie, references })).resolves.toEqual({ provider: 'rekognition', faces: 1, similarity: 81.5 });
-    expect(sent()[0]).toEqual({ type: 'DetectFaces', input: { Image: { Bytes: Buffer.from('jpeg:selfie') }, Attributes: ['DEFAULT'] } });
+    await expect(provider.verify({ selfie, references })).resolves.toEqual({
+      provider: 'rekognition',
+      faces: 1,
+      similarity: 81.5,
+    });
+    expect(sent()[0]).toEqual({
+      type: 'DetectFaces',
+      input: { Image: { Bytes: Buffer.from('jpeg:selfie') }, Attributes: ['DEFAULT'] },
+    });
     expect(sent().slice(1)).toEqual([
       {
         type: 'CompareFaces',
@@ -54,27 +66,47 @@ describe('RekognitionFaceVerificationProvider', () => {
           QualityFilter: 'AUTO',
         },
       },
-      expect.objectContaining({ type: 'CompareFaces', input: expect.objectContaining({ TargetImage: { Bytes: Buffer.from('jpeg:p2') } }) }),
+      expect.objectContaining({
+        type: 'CompareFaces',
+        input: expect.objectContaining({ TargetImage: { Bytes: Buffer.from('jpeg:p2') } }),
+      }),
     ]);
   });
 
   it('MOD-69: no face or several faces (at confidence 90+) compare nothing and score 0', async () => {
     faces = [];
-    await expect(provider.verify({ selfie, references })).resolves.toEqual({ provider: 'rekognition', faces: 0, similarity: 0 });
+    await expect(provider.verify({ selfie, references })).resolves.toEqual({
+      provider: 'rekognition',
+      faces: 0,
+      similarity: 0,
+    });
     faces = [{ Confidence: 95 }, { Confidence: 92 }, { Confidence: 50 }];
-    await expect(provider.verify({ selfie, references })).resolves.toEqual({ provider: 'rekognition', faces: 2, similarity: 0 });
+    await expect(provider.verify({ selfie, references })).resolves.toEqual({
+      provider: 'rekognition',
+      faces: 2,
+      similarity: 0,
+    });
     expect(sent().some((c) => c.type === 'CompareFaces')).toBe(false);
   });
 
   it('MOD-69: a low-confidence second face does not count', async () => {
     faces = [{ Confidence: 99 }, { Confidence: 89 }];
-    await expect(provider.verify({ selfie, references: [references[1]!] })).resolves.toEqual({ provider: 'rekognition', faces: 1, similarity: 77 });
+    await expect(provider.verify({ selfie, references: [references[1]!] })).resolves.toEqual({
+      provider: 'rekognition',
+      faces: 1,
+      similarity: 77,
+    });
   });
 
   it('MOD-69: without references or matches the similarity is 0', async () => {
-    await expect(provider.verify({ selfie, references: [] })).resolves.toMatchObject({ faces: 1, similarity: 0 });
+    await expect(provider.verify({ selfie, references: [] })).resolves.toMatchObject({
+      faces: 1,
+      similarity: 0,
+    });
     similarity['jpeg:p1'] = [undefined];
-    await expect(provider.verify({ selfie, references: [references[0]!] })).resolves.toMatchObject({ similarity: 0 });
+    await expect(provider.verify({ selfie, references: [references[0]!] })).resolves.toMatchObject({
+      similarity: 0,
+    });
   });
 
   it('MOD-68: a provider error reaches the caller', async () => {

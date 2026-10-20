@@ -81,8 +81,10 @@ onMounted(async () => {
     return;
   }
   if (disposed || notice.value) return stopMedia();
-  videoTrack = (tracks.find((track) => track.kind === lk!.Track.Kind.Video) as LocalVideoTrack | undefined) ?? null;
-  audioTrack = (tracks.find((track) => track.kind === lk!.Track.Kind.Audio) as LocalAudioTrack | undefined) ?? null;
+  videoTrack =
+    (tracks.find((track) => track.kind === lk!.Track.Kind.Video) as LocalVideoTrack | undefined) ?? null;
+  audioTrack =
+    (tracks.find((track) => track.kind === lk!.Track.Kind.Audio) as LocalAudioTrack | undefined) ?? null;
   media.value = 'ready';
   await nextTick();
   if (videoTrack && localEl.value) videoTrack.attach(localEl.value);
@@ -104,10 +106,12 @@ async function connect(join: CallJoin, retried = false) {
     .on(lk.RoomEvent.TrackSubscribed, (track) => attachRemote(track))
     .on(lk.RoomEvent.TrackUnsubscribed, (track) => detachRemote(track))
     .on(lk.RoomEvent.TrackMuted, (publication, participant) => {
-      if (participant !== next.localParticipant && publication.kind === lk!.Track.Kind.Video) remoteCameraOff.value = true;
+      if (participant !== next.localParticipant && publication.kind === lk!.Track.Kind.Video)
+        remoteCameraOff.value = true;
     })
     .on(lk.RoomEvent.TrackUnmuted, (publication, participant) => {
-      if (participant !== next.localParticipant && publication.kind === lk!.Track.Kind.Video) remoteCameraOff.value = false;
+      if (participant !== next.localParticipant && publication.kind === lk!.Track.Kind.Video)
+        remoteCameraOff.value = false;
     })
     .on(lk.RoomEvent.Reconnecting, () => dropped(true))
     .on(lk.RoomEvent.Reconnected, () => dropped(false))
@@ -256,7 +260,9 @@ watch(
   () => ringing.value && call.value.outgoing && !notice.value,
   (waiting) => {
     if (ringTimer) clearTimeout(ringTimer);
-    ringTimer = waiting ? setTimeout(() => void calls.end('missed'), CALL_RING_MS + CALL_RING_GRACE_MS) : null;
+    ringTimer = waiting
+      ? setTimeout(() => void calls.end('missed'), CALL_RING_MS + CALL_RING_GRACE_MS)
+      : null;
   },
   { immediate: true },
 );
@@ -309,10 +315,19 @@ useHead({ title: () => t('calls.title', { name: name.value }) });
     aria-modal="true"
     :aria-label="$t('calls.title', { name })"
   >
-    <video v-show="showRemote" ref="remoteEl" autoplay playsinline class="absolute inset-0 size-full object-cover" />
+    <video
+      v-show="showRemote"
+      ref="remoteEl"
+      autoplay
+      playsinline
+      class="absolute inset-0 size-full object-cover"
+    />
     <div ref="audioBox" class="hidden" />
 
-    <div v-if="!showRemote" class="absolute inset-0 flex flex-col items-center justify-center gap-4 px-6 text-center">
+    <div
+      v-if="!showRemote"
+      class="absolute inset-0 flex flex-col items-center justify-center gap-4 px-6 text-center"
+    >
       <Avatar class="size-32" :class="{ 'motion-safe:animate-pulse': ringing && !notice }">
         <AvatarImage v-if="photo" :src="photo" :alt="name" />
         <AvatarFallback class="bg-white/10 text-4xl text-white">{{ name[0] }}</AvatarFallback>
@@ -321,12 +336,18 @@ useHead({ title: () => t('calls.title', { name: name.value }) });
       <p class="text-white/70" role="status">{{ statusLine }}</p>
       <template v-if="notice === 'permission'">
         <p class="max-w-sm text-sm text-white/70">{{ $t('calls.permission.body') }}</p>
-        <Button variant="secondary" class="rounded-full" @click="calls.close()">{{ $t('calls.permission.close') }}</Button>
+        <Button variant="secondary" class="rounded-full" @click="calls.close()">{{
+          $t('calls.permission.close')
+        }}</Button>
       </template>
     </div>
 
     <header class="relative flex items-center justify-center p-4 pt-[calc(1rem+env(safe-area-inset-top))]">
-      <span v-if="elapsed && !notice" class="rounded-full bg-black/40 px-3 py-1 text-sm font-medium tabular-nums">{{ elapsed }}</span>
+      <span
+        v-if="elapsed && !notice"
+        class="rounded-full bg-black/40 px-3 py-1 text-sm font-medium tabular-nums"
+        >{{ elapsed }}</span
+      >
     </header>
 
     <video

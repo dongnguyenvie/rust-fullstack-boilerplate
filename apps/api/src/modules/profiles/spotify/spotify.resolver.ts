@@ -25,7 +25,10 @@ export class SpotifyResolver {
   /** Authorize URL to open in a browser; the API's callback finishes the connection (PRO-160). */
   @MemberGuard()
   @Mutation(() => ConnectSpotifyOutput)
-  async connectSpotify(@CurrentUser() user: MemberPrincipal, @Args('input') input: ConnectSpotifyInput): Promise<ConnectSpotifyOutput> {
+  async connectSpotify(
+    @CurrentUser() user: MemberPrincipal,
+    @Args('input') input: ConnectSpotifyInput,
+  ): Promise<ConnectSpotifyOutput> {
     return { url: await this.spotify.connect(user.id, input.client) };
   }
 
@@ -53,7 +56,10 @@ export class SpotifyResolver {
 
   @MemberGuard()
   @Mutation(() => SetSpotifyAnthemOutput)
-  async setSpotifyAnthem(@CurrentUser() user: MemberPrincipal, @Args('input') input: SetSpotifyAnthemInput): Promise<SetSpotifyAnthemOutput> {
+  async setSpotifyAnthem(
+    @CurrentUser() user: MemberPrincipal,
+    @Args('input') input: SetSpotifyAnthemInput,
+  ): Promise<SetSpotifyAnthemOutput> {
     return { spotify: await this.spotify.setAnthem(user.id, input.trackId) };
   }
 }

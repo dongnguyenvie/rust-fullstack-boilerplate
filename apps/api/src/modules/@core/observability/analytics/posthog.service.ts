@@ -26,7 +26,11 @@ export class PosthogService implements OnApplicationShutdown {
     if (!this.client) return;
     try {
       // posthog-node queues and sends in the background, so a provider outage never blocks a request (ENG-16).
-      this.client.capture({ distinctId, event, properties: { ...properties, source: 'api', environment: this.environment } });
+      this.client.capture({
+        distinctId,
+        event,
+        properties: { ...properties, source: 'api', environment: this.environment },
+      });
     } catch (error) {
       this.logger.warn(`PostHog capture of ${event} failed: ${error}`);
     }

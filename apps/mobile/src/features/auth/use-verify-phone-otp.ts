@@ -15,7 +15,9 @@ export function useVerifyPhoneOtp() {
   const verifyPhoneOtp = (challengeId: string, code: string): Promise<AuthResult> =>
     track(async () => {
       const consent = await fetchCurrentConsent(client);
-      const { data, error } = await client.mutation(VerifyPhoneOtpDocument, { input: { challengeId, code, consent, device: deviceInput() } }).toPromise();
+      const { data, error } = await client
+        .mutation(VerifyPhoneOtpDocument, { input: { challengeId, code, consent, device: deviceInput() } })
+        .toPromise();
       if (!data) {
         const authError = readApiError<AuthError>(error);
         openRestore(authError);

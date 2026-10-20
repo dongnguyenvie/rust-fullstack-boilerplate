@@ -42,7 +42,12 @@ import { UnsendMessageInput } from './dtos/unsend-message.input';
 import { UnsendMessageOutput } from './dtos/unsend-message.output';
 import { ChatError } from './chats.errors';
 import { GifsService } from './services/gifs.service';
-import { CHAT_TOPICS, type MessageAddedPayload, type ReadPayload, type TypingEventPayload } from './chats.events';
+import {
+  CHAT_TOPICS,
+  type MessageAddedPayload,
+  type ReadPayload,
+  type TypingEventPayload,
+} from './chats.events';
 
 type SocketContext = { req?: { user?: { id?: string } } };
 
@@ -111,7 +116,10 @@ export class ChatsResolver {
   /** CHA-82 step 1: presigned PUT for a private voice note. */
   @MemberGuard()
   @Mutation(() => CreateChatVoiceUploadOutput)
-  createChatVoiceUpload(@CurrentUser() user: MemberPrincipal, @Args('input') input: CreateChatVoiceUploadInput) {
+  createChatVoiceUpload(
+    @CurrentUser() user: MemberPrincipal,
+    @Args('input') input: CreateChatVoiceUploadInput,
+  ) {
     return this.chats.createVoiceUpload(user.id, input);
   }
 
@@ -125,7 +133,10 @@ export class ChatsResolver {
   /** CHA-7 step 1: presigned PUT for a private chat photo. */
   @MemberGuard()
   @Mutation(() => CreateChatPhotoUploadOutput)
-  createChatPhotoUpload(@CurrentUser() user: MemberPrincipal, @Args('input') input: CreateChatPhotoUploadInput) {
+  createChatPhotoUpload(
+    @CurrentUser() user: MemberPrincipal,
+    @Args('input') input: CreateChatPhotoUploadInput,
+  ) {
     return this.chats.createPhotoUpload(user.id, input);
   }
 
@@ -139,7 +150,10 @@ export class ChatsResolver {
   /** CHA-17: only moves forward. */
   @MemberGuard()
   @Mutation(() => MarkConversationReadOutput)
-  async markConversationRead(@CurrentUser() user: MemberPrincipal, @Args('input') input: MarkConversationReadInput) {
+  async markConversationRead(
+    @CurrentUser() user: MemberPrincipal,
+    @Args('input') input: MarkConversationReadInput,
+  ) {
     return { receipt: await this.chats.markRead(user.id, input.conversationId, input.messageId) };
   }
 
@@ -156,10 +170,16 @@ export class ChatsResolver {
    */
   @MemberGuard()
   @Subscription(() => MessageAddedOutput, {
-    async filter(this: ChatsResolver, payload: MessageAddedPayload, variables: { input?: MessageAddedInput }, context: SocketContext) {
+    async filter(
+      this: ChatsResolver,
+      payload: MessageAddedPayload,
+      variables: { input?: MessageAddedInput },
+      context: SocketContext,
+    ) {
       const userId = recipientOf(payload, context);
       if (!userId) return false;
-      if (variables.input?.conversationId && variables.input.conversationId !== payload.conversationId) return false;
+      if (variables.input?.conversationId && variables.input.conversationId !== payload.conversationId)
+        return false;
       return this.chats.canAccess(userId, payload.conversationId);
     },
     resolve: (payload: MessageAddedPayload) => ({ message: fromPayload(payload) }),
@@ -172,10 +192,16 @@ export class ChatsResolver {
   /** CHA-92: a message was unsent; the placeholder replaces it by id. Same filtering as `messageAdded`. */
   @MemberGuard()
   @Subscription(() => MessageUnsentOutput, {
-    async filter(this: ChatsResolver, payload: MessageAddedPayload, variables: { input?: MessageUnsentInput }, context: SocketContext) {
+    async filter(
+      this: ChatsResolver,
+      payload: MessageAddedPayload,
+      variables: { input?: MessageUnsentInput },
+      context: SocketContext,
+    ) {
       const userId = recipientOf(payload, context);
       if (!userId) return false;
-      if (variables.input?.conversationId && variables.input.conversationId !== payload.conversationId) return false;
+      if (variables.input?.conversationId && variables.input.conversationId !== payload.conversationId)
+        return false;
       return this.chats.canAccess(userId, payload.conversationId);
     },
     resolve: (payload: MessageAddedPayload) => ({ message: fromPayload(payload) }),
@@ -192,7 +218,12 @@ export class ChatsResolver {
    */
   @MemberGuard()
   @Subscription(() => TypingChangedOutput, {
-    async filter(this: ChatsResolver, payload: TypingEventPayload, variables: { input?: TypingChangedInput }, context: SocketContext) {
+    async filter(
+      this: ChatsResolver,
+      payload: TypingEventPayload,
+      variables: { input?: TypingChangedInput },
+      context: SocketContext,
+    ) {
       const userId = recipientOf(payload, context);
       if (!userId || variables.input?.conversationId !== payload.conversationId) return false;
       return this.chats.canAccess(userId, payload.conversationId);
@@ -213,7 +244,12 @@ export class ChatsResolver {
   /** CHA-17: read receipts in one conversation, the member's own included (other devices). */
   @MemberGuard()
   @Subscription(() => ConversationReadOutput, {
-    async filter(this: ChatsResolver, payload: ReadPayload, variables: { input?: ConversationReadInput }, context: SocketContext) {
+    async filter(
+      this: ChatsResolver,
+      payload: ReadPayload,
+      variables: { input?: ConversationReadInput },
+      context: SocketContext,
+    ) {
       const userId = recipientOf(payload, context);
       if (!userId || variables.input?.conversationId !== payload.conversationId) return false;
       return this.chats.canAccess(userId, payload.conversationId);
@@ -252,14 +288,21 @@ export class ChatsResolver {
 function fromPayload(payload: MessageAddedPayload): ChatMessage {
   const { message } = payload;
   return toChatMessage(
-    { ...message, createdAt: new Date(message.createdAt), unsentAt: message.unsentAt ? new Date(message.unsentAt) : null },
+    {
+      ...message,
+      createdAt: new Date(message.createdAt),
+      unsentAt: message.unsentAt ? new Date(message.unsentAt) : null,
+    },
     payload.recipientId,
     null,
   );
 }
 
 /** Keeps a presence marker alive while the subscription iterator is open, and clears it when it closes. */
-function withPresence<T>(iterator: AsyncIterator<T>, mark: (viewing: boolean) => Promise<void>): AsyncIterableIterator<T> {
+function withPresence<T>(
+  iterator: AsyncIterator<T>,
+  mark: (viewing: boolean) => Promise<void>,
+): AsyncIterableIterator<T> {
   void mark(true);
   const timer = setInterval(() => void mark(true), (CHAT_LIMITS.viewingTtlS * 1000) / 2);
   let stopped = false;

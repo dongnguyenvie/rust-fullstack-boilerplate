@@ -49,14 +49,22 @@ describe('SubscriptionEntitlementService (SUB-2, SUB-4, SUB-15, SUB-37)', () => 
     it('SUB-4: no running entitlement is the free plan', async () => {
       await expect(service.planOf(userId)).resolves.toBe(SubscriptionTier.FREE);
       expect(prisma.entitlement.findMany).toHaveBeenCalledWith({
-        where: { userId, status: { in: [EntitlementStatus.ACTIVE, EntitlementStatus.GRACE] }, expiresAt: { gt: TEST_NOW } },
+        where: {
+          userId,
+          status: { in: [EntitlementStatus.ACTIVE, EntitlementStatus.GRACE] },
+          expiresAt: { gt: TEST_NOW },
+        },
         select: { plan: true, expiresAt: true },
       });
     });
 
     it('SUB-4, SUB-37: the highest running plan wins (Platinum > Gold > Plus)', async () => {
       prisma.entitlement.findMany.mockResolvedValue(
-        rows([SubscriptionTier.PLUS, 10], [SubscriptionTier.PLATINUM, 5], [SubscriptionTier.GOLD, 20]) as never,
+        rows(
+          [SubscriptionTier.PLUS, 10],
+          [SubscriptionTier.PLATINUM, 5],
+          [SubscriptionTier.GOLD, 20],
+        ) as never,
       );
       await expect(service.planOf(userId)).resolves.toBe(SubscriptionTier.PLATINUM);
     });
@@ -75,7 +83,9 @@ describe('SubscriptionEntitlementService (SUB-2, SUB-4, SUB-15, SUB-37)', () => 
     });
 
     it('SUB-15: a cached plan never outlives the soonest end of any running row', async () => {
-      prisma.entitlement.findMany.mockResolvedValue(rows([SubscriptionTier.PLUS, 1], [SubscriptionTier.GOLD, 10]) as never);
+      prisma.entitlement.findMany.mockResolvedValue(
+        rows([SubscriptionTier.PLUS, 1], [SubscriptionTier.GOLD, 10]) as never,
+      );
       await expect(service.planOf(userId)).resolves.toBe(SubscriptionTier.GOLD);
       clock.advance(HOUR_MS);
       prisma.entitlement.findMany.mockResolvedValue(rows([SubscriptionTier.GOLD, 9]) as never);
@@ -84,7 +94,10 @@ describe('SubscriptionEntitlementService (SUB-2, SUB-4, SUB-15, SUB-37)', () => 
     });
 
     it('SUB-15: a cached plan past its end is recomputed', async () => {
-      await cache.set(ENTITLEMENT_CACHE.key(userId), { plan: SubscriptionTier.GOLD, until: TEST_NOW.getTime() - 1 });
+      await cache.set(ENTITLEMENT_CACHE.key(userId), {
+        plan: SubscriptionTier.GOLD,
+        until: TEST_NOW.getTime() - 1,
+      });
       await expect(service.planOf(userId)).resolves.toBe(SubscriptionTier.FREE);
     });
 
@@ -120,7 +133,8 @@ describe('SubscriptionEntitlementService (SUB-2, SUB-4, SUB-15, SUB-37)', () => 
       [SubscriptionTier.PLATINUM, PaidFeature.SENT_LIKES, true],
       [SubscriptionTier.PLATINUM, PaidFeature.PASSPORT, true],
     ])('%s has %s: %s', async (plan, feature, expected) => {
-      if (plan !== SubscriptionTier.FREE) prisma.entitlement.findMany.mockResolvedValue(rows([plan, 10]) as never);
+      if (plan !== SubscriptionTier.FREE)
+        prisma.entitlement.findMany.mockResolvedValue(rows([plan, 10]) as never);
       await expect(service.has(userId, feature)).resolves.toBe(expected);
     });
   });
@@ -136,7 +150,8 @@ describe('SubscriptionEntitlementService (SUB-2, SUB-4, SUB-15, SUB-37)', () => 
       [SubscriptionTier.PLATINUM, QuotaKind.SUPER_LIKES, 10],
       [SubscriptionTier.PLATINUM, QuotaKind.BOOSTS, 2],
     ])('%s %s quota is %s', async (plan, kind, expected) => {
-      if (plan !== SubscriptionTier.FREE) prisma.entitlement.findMany.mockResolvedValue(rows([plan, 10]) as never);
+      if (plan !== SubscriptionTier.FREE)
+        prisma.entitlement.findMany.mockResolvedValue(rows([plan, 10]) as never);
       await expect(service.quota(userId, kind)).resolves.toBe(expected);
     });
   });

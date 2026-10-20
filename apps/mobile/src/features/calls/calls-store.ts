@@ -6,7 +6,12 @@ import { createStore } from '@/lib/store';
 import type { Call, CallJoin, VideoCalls } from './types';
 
 /** CHA-108: `ENDED`, `DECLINED`, `CANCELLED` and `MISSED` are final. */
-export const FINAL_STATUSES = new Set<CallStatus>([CallStatus.ENDED, CallStatus.DECLINED, CallStatus.CANCELLED, CallStatus.MISSED]);
+export const FINAL_STATUSES = new Set<CallStatus>([
+  CallStatus.ENDED,
+  CallStatus.DECLINED,
+  CallStatus.CANCELLED,
+  CallStatus.MISSED,
+]);
 
 type State = {
   calls: Record<string, Call>;

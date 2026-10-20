@@ -1,6 +1,26 @@
 import {
-  BadgeCheck, Ban, Compass, Crown, FileText, Flag, Flame, Gavel, Heart, Images, LayoutDashboard, LifeBuoy, LineChart, Mail, MessageCircle, ScrollText, Settings,
-  ShieldAlert, Ticket, User, UserCog, Users,
+  BadgeCheck,
+  Ban,
+  Compass,
+  Crown,
+  FileText,
+  Flag,
+  Flame,
+  Gavel,
+  Heart,
+  Images,
+  LayoutDashboard,
+  LifeBuoy,
+  LineChart,
+  Mail,
+  MessageCircle,
+  ScrollText,
+  Settings,
+  ShieldAlert,
+  Ticket,
+  User,
+  UserCog,
+  Users,
 } from 'lucide-vue-next';
 import type { Component } from 'vue';
 import type { ADMIN_NAV, APP_NAV, DISCOVER_NAV } from '~/config/routes';

@@ -12,7 +12,10 @@ const PERMISSION_OPTIONS: Record<string, Record<string, string>> = {
     microphonePermission: permissions.NSMicrophoneUsageDescription,
   },
   'expo-location': { locationWhenInUsePermission: permissions.NSLocationWhenInUseUsageDescription },
-  'expo-camera': { cameraPermission: permissions.NSCameraUsageDescription, microphonePermission: permissions.NSMicrophoneUsageDescription },
+  'expo-camera': {
+    cameraPermission: permissions.NSCameraUsageDescription,
+    microphonePermission: permissions.NSMicrophoneUsageDescription,
+  },
   'expo-audio': { microphonePermission: permissions.NSMicrophoneUsageDescription },
   '@config-plugins/react-native-webrtc': {
     cameraPermission: permissions.NSCameraUsageDescription,
@@ -21,7 +24,9 @@ const PERMISSION_OPTIONS: Record<string, Record<string, string>> = {
 };
 
 function withPermissionTexts(plugin: PluginEntry): PluginEntry {
-  const [name, options] = Array.isArray(plugin) ? [plugin[0], plugin[1] as object | undefined] : [plugin, undefined];
+  const [name, options] = Array.isArray(plugin)
+    ? [plugin[0], plugin[1] as object | undefined]
+    : [plugin, undefined];
   const texts = name ? PERMISSION_OPTIONS[name] : undefined;
   return name && texts ? [name, { ...options, ...texts }] : plugin;
 }
@@ -39,11 +44,16 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     name: config.name ?? 'Heart Flint',
     slug: config.slug ?? 'heart-flint',
     // getExpoPushTokenAsync needs the EAS project id (NTF-7).
-    extra: { ...config.extra, eas: { ...config.extra?.eas, projectId: process.env.EAS_PROJECT_ID ?? config.extra?.eas?.projectId } },
+    extra: {
+      ...config.extra,
+      eas: { ...config.extra?.eas, projectId: process.env.EAS_PROJECT_ID ?? config.extra?.eas?.projectId },
+    },
     locales: { ...config.locales, en: './src/lib/i18n/native/en.json', vi: './src/lib/i18n/native/vi.json' },
     plugins: [
       ...(config.plugins ?? []).map(withPermissionTexts),
-      ...(iosUrlScheme ? [['@react-native-google-signin/google-signin', { iosUrlScheme }] as [string, unknown]] : []),
+      ...(iosUrlScheme
+        ? [['@react-native-google-signin/google-signin', { iosUrlScheme }] as [string, unknown]]
+        : []),
       // Facebook login (ACC-177): registers `fb<appId>` as a URL scheme and the app id / client token in the native config.
       ...(facebookAppId
         ? [

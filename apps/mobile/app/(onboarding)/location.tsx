@@ -68,7 +68,11 @@ export default function LocationStep() {
       if (!position) return setError(t('onboarding.location.unavailable'));
       // PRO-12: the IANA zone sets the super-like day boundary.
       const timeZone = Localization.getCalendars()[0]?.timeZone ?? 'UTC';
-      const saved = await location.updateLocation({ lat: position.coords.latitude, lng: position.coords.longitude, timeZone });
+      const saved = await location.updateLocation({
+        lat: position.coords.latitude,
+        lng: position.coords.longitude,
+        timeZone,
+      });
       if (!saved.ok) return setError(errorMessage(t, 'onboarding', saved.error));
       // Best effort: a failed opt-in must not block onboarding; Settings can turn it on later.
       if (marketing) await marketingOptIn.toggle(true, MemberConsentSource.ONBOARDING);
@@ -91,7 +95,11 @@ export default function LocationStep() {
   }
 
   const label =
-    permission === 'blocked' ? t('common.openSettings') : permission === 'granted' ? t('onboarding.location.finish') : t('onboarding.location.allow');
+    permission === 'blocked'
+      ? t('common.openSettings')
+      : permission === 'granted'
+        ? t('onboarding.location.finish')
+        : t('onboarding.location.allow');
 
   return (
     <OnboardingLayout
@@ -114,9 +122,15 @@ export default function LocationStep() {
         <Text className="text-center text-muted-foreground">{t('onboarding.location.privacy')}</Text>
         <View className="w-full flex-row items-center gap-4 pt-2">
           <Text className="flex-1 text-sm">{t('onboarding.location.marketingEmail')}</Text>
-          <Switch checked={marketing} onCheckedChange={setMarketing} aria-label={t('onboarding.location.marketingEmail')} />
+          <Switch
+            checked={marketing}
+            onCheckedChange={setMarketing}
+            aria-label={t('onboarding.location.marketingEmail')}
+          />
         </View>
-        {permission === 'blocked' ? <Text className="text-center font-semibold text-pass">{t('onboarding.location.denied')}</Text> : null}
+        {permission === 'blocked' ? (
+          <Text className="text-center font-semibold text-pass">{t('onboarding.location.denied')}</Text>
+        ) : null}
       </View>
     </OnboardingLayout>
   );

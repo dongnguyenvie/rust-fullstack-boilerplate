@@ -22,19 +22,42 @@ const RING_RADIUS = (AVATAR - RING) / 2;
 const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
 
 /** Leads the row (mockup `.likes-tile`): who liked me, the count (MAT-26) on gold over the first blurred preview. */
-function LikesYouTile({ count, imageUrl, onPress }: { count: number | null; imageUrl?: string | null; onPress: () => void }) {
+function LikesYouTile({
+  count,
+  imageUrl,
+  onPress,
+}: {
+  count: number | null;
+  imageUrl?: string | null;
+  onPress: () => void;
+}) {
   const { t } = useTranslation();
   return (
-    <Pressable className="w-[66px] items-center gap-1.5" onPress={onPress} aria-label={t('matches.likes.title')}>
+    <Pressable
+      className="w-[66px] items-center gap-1.5"
+      onPress={onPress}
+      aria-label={t('matches.likes.title')}
+    >
       <View className="size-[66px] items-center justify-center overflow-hidden rounded-full">
-        {imageUrl ? <Image source={{ uri: imageUrl }} style={StyleSheet.absoluteFill} contentFit="cover" blurRadius={12} /> : null}
+        {imageUrl ? (
+          <Image
+            source={{ uri: imageUrl }}
+            style={StyleSheet.absoluteFill}
+            contentFit="cover"
+            blurRadius={12}
+          />
+        ) : null}
         <LinearGradient
           colors={GRADIENTS.gold}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={[StyleSheet.absoluteFill, { opacity: imageUrl ? 0.85 : 1 }]}
         />
-        {count == null ? <Heart size={22} color={COLORS.white} fill={COLORS.white} /> : <Text className="text-lg font-extrabold text-white">{likesCount(count)}</Text>}
+        {count == null ? (
+          <Heart size={22} color={COLORS.white} fill={COLORS.white} />
+        ) : (
+          <Text className="text-lg font-extrabold text-white">{likesCount(count)}</Text>
+        )}
       </View>
       <Text className="text-[11px] font-bold" numberOfLines={1}>
         {t('matches.likes.tile')}
@@ -49,7 +72,12 @@ function CountdownRing({ expiry, superLike }: { expiry: Expiry; superLike: boole
   const color = expiry.soon ? COLORS.pass : superLike ? COLORS.superlike : COLORS.rose;
   const c = AVATAR / 2;
   return (
-    <Svg width={AVATAR} height={AVATAR} style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }} pointerEvents="none">
+    <Svg
+      width={AVATAR}
+      height={AVATAR}
+      style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }}
+      pointerEvents="none"
+    >
       <Circle cx={c} cy={c} r={RING_RADIUS} stroke={palette.line} strokeWidth={RING} fill="none" />
       <Circle
         cx={c}
@@ -74,7 +102,12 @@ function MatchAvatar({ match, now, onPress }: { match: Match; now: number; onPre
   const expiry = expiryOf(match, now);
   const palette = useThemeColors();
   const picture = photo ? (
-    <Image source={{ uri: photo }} style={{ width: '100%', height: '100%' }} contentFit="cover" transition={150} />
+    <Image
+      source={{ uri: photo }}
+      style={{ width: '100%', height: '100%' }}
+      contentFit="cover"
+      transition={150}
+    />
   ) : (
     <View className="flex-1 items-center justify-center">
       <User size={28} color={palette.muted} />
@@ -87,7 +120,9 @@ function MatchAvatar({ match, now, onPress }: { match: Match; now: number; onPre
         if (match.isNew) markSeen(match.id);
         onPress();
       }}
-      aria-label={expiry ? `${name}, ${t('matches.expiry.in', { time: formatExpiry(expiry.left, t) })}` : name}
+      aria-label={
+        expiry ? `${name}, ${t('matches.expiry.in', { time: formatExpiry(expiry.left, t) })}` : name
+      }
     >
       {expiry ? (
         <View className="size-[66px] items-center justify-center">
@@ -95,11 +130,15 @@ function MatchAvatar({ match, now, onPress }: { match: Match; now: number; onPre
           <CountdownRing expiry={expiry} superLike={match.isSuperLike} />
         </View>
       ) : (
-        <View className={`size-[66px] overflow-hidden rounded-full border-[3px] ${match.isSuperLike ? 'border-superlike' : 'border-ember-rose'} bg-muted`}>
+        <View
+          className={`size-[66px] overflow-hidden rounded-full border-[3px] ${match.isSuperLike ? 'border-superlike' : 'border-ember-rose'} bg-muted`}
+        >
           {picture}
         </View>
       )}
-      {match.isNew ? <View className="absolute right-0 top-0 size-4 rounded-full border-2 border-background bg-ember-rose" /> : null}
+      {match.isNew ? (
+        <View className="absolute right-0 top-0 size-4 rounded-full border-2 border-background bg-ember-rose" />
+      ) : null}
       {match.other.recentlyActive ? (
         <View
           className="absolute right-0.5 top-[48px] size-3.5 rounded-full border-2 border-background bg-like"
@@ -141,20 +180,25 @@ export function NewMatchesRow({
   const now = useMinuteClock(matches.some((m) => !!m.expiresAt));
   const items: Item[] = [
     { kind: 'likes' },
-    ...(loading ? [0, 1, 2, 3].map((key) => ({ kind: 'skeleton' as const, key })) : matches.map((match) => ({ kind: 'match' as const, match }))),
+    ...(loading
+      ? [0, 1, 2, 3].map((key) => ({ kind: 'skeleton' as const, key }))
+      : matches.map((match) => ({ kind: 'match' as const, match }))),
   ];
   return (
     <FlatList
       horizontal
       data={items}
       extraData={now}
-      keyExtractor={(item) => (item.kind === 'match' ? item.match.id : item.kind === 'skeleton' ? `s${item.key}` : 'likes')}
+      keyExtractor={(item) =>
+        item.kind === 'match' ? item.match.id : item.kind === 'skeleton' ? `s${item.key}` : 'likes'
+      }
       showsHorizontalScrollIndicator={false}
       contentContainerClassName="gap-3 px-[18px]"
       onEndReached={onEndReached}
       onEndReachedThreshold={0.5}
       renderItem={({ item }) => {
-        if (item.kind === 'likes') return <LikesYouTile count={likes?.count ?? null} imageUrl={likes?.imageUrl} onPress={onLikes} />;
+        if (item.kind === 'likes')
+          return <LikesYouTile count={likes?.count ?? null} imageUrl={likes?.imageUrl} onPress={onLikes} />;
         if (item.kind === 'skeleton')
           return (
             <View className="w-[66px] items-center gap-1.5">
@@ -167,4 +211,3 @@ export function NewMatchesRow({
     />
   );
 }
-

@@ -16,7 +16,10 @@ definePageMeta({ layout: 'default' });
 const { t } = useI18n();
 const route = useRoute();
 const localePath = useLocalePath();
-usePublicSeo(() => ({ title: t('marketing.unsubscribe.title'), description: t('marketing.unsubscribe.intro') }));
+usePublicSeo(() => ({
+  title: t('marketing.unsubscribe.title'),
+  description: t('marketing.unsubscribe.intro'),
+}));
 useHead({ meta: [{ name: 'robots', content: 'noindex' }] });
 
 const token = computed(() => (typeof route.query.token === 'string' ? route.query.token : ''));
@@ -45,7 +48,9 @@ async function confirm() {
           </div>
           <p class="text-sm text-muted-foreground">{{ $t('marketing.unsubscribe.doneHint') }}</p>
         </template>
-        <p v-else-if="state === 'invalid'" class="text-destructive">{{ $t('marketing.unsubscribe.invalid') }}</p>
+        <p v-else-if="state === 'invalid'" class="text-destructive">
+          {{ $t('marketing.unsubscribe.invalid') }}
+        </p>
         <template v-else>
           <p>{{ $t('marketing.unsubscribe.intro') }}</p>
           <p v-if="failure" class="text-sm text-destructive">{{ errorMessage(failure) }}</p>
@@ -54,7 +59,11 @@ async function confirm() {
             {{ $t('marketing.unsubscribe.confirm') }}
           </Button>
         </template>
-        <NuxtLink :to="localePath(ROUTES.public.home)" class="block text-sm text-muted-foreground hover:underline">{{ $t('marketing.unsubscribe.home') }}</NuxtLink>
+        <NuxtLink
+          :to="localePath(ROUTES.public.home)"
+          class="block text-sm text-muted-foreground hover:underline"
+          >{{ $t('marketing.unsubscribe.home') }}</NuxtLink
+        >
       </CardContent>
     </Card>
   </div>

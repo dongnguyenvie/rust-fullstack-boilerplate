@@ -11,10 +11,18 @@ export class StubVideoProvider implements VideoScreeningProvider {
   async screen({ storageKey }: VideoScreeningInput): Promise<ScreeningResult> {
     const key = storageKey.toLowerCase();
     if (key.includes('nsfw')) {
-      return { provider: this.name, labels: [{ name: 'Explicit Nudity', parent: '', confidence: 99 }], faces: null };
+      return {
+        provider: this.name,
+        labels: [{ name: 'Explicit Nudity', parent: '', confidence: 99 }],
+        faces: null,
+      };
     }
     if (key.includes('review')) {
-      return { provider: this.name, labels: [{ name: 'Suggestive', parent: '', confidence: 70 }], faces: null };
+      return {
+        provider: this.name,
+        labels: [{ name: 'Suggestive', parent: '', confidence: 70 }],
+        faces: null,
+      };
     }
     return { provider: this.name, labels: [], faces: null };
   }

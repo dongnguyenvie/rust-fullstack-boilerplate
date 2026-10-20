@@ -9,17 +9,27 @@ export function usePhoneChange() {
   const client = useClient();
   const { pending, track } = usePending();
 
-  const request = (newPhone: string, country: string, locale: Locale): Promise<Result<{ resendAvailableAt: string }>> =>
+  const request = (
+    newPhone: string,
+    country: string,
+    locale: Locale,
+  ): Promise<Result<{ resendAvailableAt: string }>> =>
     track(async () => {
       const { data, error } = await client
-        .mutation(RequestPhoneChangeDocument, { input: { newPhone, country, locale: locale === Locale.VI ? 'VI' : 'EN' } })
+        .mutation(RequestPhoneChangeDocument, {
+          input: { newPhone, country, locale: locale === Locale.VI ? 'VI' : 'EN' },
+        })
         .toPromise();
-      return data ? ok({ resendAvailableAt: data.requestPhoneChange.request.resendAvailableAt }) : fail(readApiError(error));
+      return data
+        ? ok({ resendAvailableAt: data.requestPhoneChange.request.resendAvailableAt })
+        : fail(readApiError(error));
     });
 
   const confirm = (code: string): Promise<Result> =>
     track(async () => {
-      const { data, error } = await client.mutation(ConfirmPhoneChangeDocument, { input: { code } }).toPromise();
+      const { data, error } = await client
+        .mutation(ConfirmPhoneChangeDocument, { input: { code } })
+        .toPromise();
       if (!data) return fail(readApiError(error));
       await reloadAccount(client);
       return ok();

@@ -19,7 +19,15 @@ const BAR_MAX = 22;
  * CHA-83: play / pause, the waveform filling with progress, and the time left. Mine in
  * brand colour like a text bubble, theirs on muted.
  */
-export function VoiceBubble({ item, waiting, voiceUrl }: { item: ChatItem; waiting: boolean; voiceUrl: (key: string) => Promise<string | null> }) {
+export function VoiceBubble({
+  item,
+  waiting,
+  voiceUrl,
+}: {
+  item: ChatItem;
+  waiting: boolean;
+  voiceUrl: (key: string) => Promise<string | null>;
+}) {
   const { t } = useTranslation();
   const player = useVoicePlayer();
   const palette = useThemeColors();
@@ -60,7 +68,11 @@ export function VoiceBubble({ item, waiting, voiceUrl }: { item: ChatItem; waiti
           />
         ))}
       </View>
-      <Text className={`min-w-9 text-xs tabular-nums ${item.mine ? 'text-white/85' : 'text-muted-foreground'}`}>{durationLabel(remaining)}</Text>
+      <Text
+        className={`min-w-9 text-xs tabular-nums ${item.mine ? 'text-white/85' : 'text-muted-foreground'}`}
+      >
+        {durationLabel(remaining)}
+      </Text>
     </View>
   );
 }

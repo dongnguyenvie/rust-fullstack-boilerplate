@@ -1,14 +1,37 @@
 import { useEffect, useMemo } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withTiming,
+  type SharedValue,
+} from 'react-native-reanimated';
 import { COLORS } from '@/lib/colors';
 
 const CONFETTI = [COLORS.like, COLORS.pass, COLORS.superlike, COLORS.gold, COLORS.white];
 const PIECES = 36;
 
-type Piece = { x: number; size: number; color: string; delay: number; duration: number; spin: number; sway: number };
+type Piece = {
+  x: number;
+  size: number;
+  color: string;
+  delay: number;
+  duration: number;
+  spin: number;
+  sway: number;
+};
 
-function ConfettiPiece({ piece, height, progress }: { piece: Piece; height: number; progress: SharedValue<number> }) {
+function ConfettiPiece({
+  piece,
+  height,
+  progress,
+}: {
+  piece: Piece;
+  height: number;
+  progress: SharedValue<number>;
+}) {
   const style = useAnimatedStyle(() => {
     const p = progress.value;
     return {
@@ -22,7 +45,18 @@ function ConfettiPiece({ piece, height, progress }: { piece: Piece; height: numb
   });
   return (
     <Animated.View
-      style={[{ position: 'absolute', top: 0, left: 0, width: piece.size, height: piece.size * 0.45, borderRadius: 2, backgroundColor: piece.color }, style]}
+      style={[
+        {
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          width: piece.size,
+          height: piece.size * 0.45,
+          borderRadius: 2,
+          backgroundColor: piece.color,
+        },
+        style,
+      ]}
     />
   );
 }
@@ -30,7 +64,10 @@ function ConfettiPiece({ piece, height, progress }: { piece: Piece; height: numb
 function Falling({ piece, height }: { piece: Piece; height: number }) {
   const progress = useSharedValue(0);
   useEffect(() => {
-    progress.value = withDelay(piece.delay, withTiming(1, { duration: piece.duration, easing: Easing.in(Easing.quad) }));
+    progress.value = withDelay(
+      piece.delay,
+      withTiming(1, { duration: piece.duration, easing: Easing.in(Easing.quad) }),
+    );
   }, []);
   return <ConfettiPiece piece={piece} height={height} progress={progress} />;
 }

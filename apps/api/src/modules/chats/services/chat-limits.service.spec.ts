@@ -92,7 +92,9 @@ describe('ChatLimitsService', () => {
       await times(4, (i) => service.checkSpam(ME, `c${i}`, 'Hey there'));
       expect(events.named(CHAT_EVENTS.spamSuspected)).toHaveLength(0);
       await service.checkSpam(ME, 'c4', 'Hey there');
-      expect(events.named(CHAT_EVENTS.spamSuspected).map((e) => e.payload)).toEqual([{ userId: ME, conversationId: 'c4' }]);
+      expect(events.named(CHAT_EVENTS.spamSuspected).map((e) => e.payload)).toEqual([
+        { userId: ME, conversationId: 'c4' },
+      ]);
       const { retryAfterSeconds } = await refusal(service.checkSpam(ME, 'c5', 'Hey there'));
       expect(retryAfterSeconds).toBeLessThanOrEqual(600);
     });

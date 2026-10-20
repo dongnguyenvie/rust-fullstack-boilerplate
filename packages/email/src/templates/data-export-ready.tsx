@@ -39,7 +39,8 @@ export const dataExportReadyCopy: Record<EmailLocale, ReadyCopy> = {
     cta: 'Download my data',
     signIn: 'You need to be signed in to Heart Flint to download it.',
     ignore: "If you didn't ask for this, you can ignore this email and change how you sign in from Settings.",
-    footerReason: 'You are receiving this because a data download was requested for your Heart Flint account.',
+    footerReason:
+      'You are receiving this because a data download was requested for your Heart Flint account.',
   },
   vi: {
     subject: 'Dữ liệu Heart Flint của bạn đã sẵn sàng để tải về',
@@ -49,7 +50,8 @@ export const dataExportReadyCopy: Record<EmailLocale, ReadyCopy> = {
     expires: (when) => `Bạn có thể tải về đến hết ngày ${when}.`,
     cta: 'Tải dữ liệu của tôi',
     signIn: 'Bạn cần đăng nhập vào Heart Flint để tải về.',
-    ignore: 'Nếu bạn không yêu cầu việc này, hãy bỏ qua email và kiểm tra cách đăng nhập của bạn trong Cài đặt.',
+    ignore:
+      'Nếu bạn không yêu cầu việc này, hãy bỏ qua email và kiểm tra cách đăng nhập của bạn trong Cài đặt.',
     footerReason: 'Bạn nhận được email này vì có yêu cầu tải dữ liệu cho tài khoản Heart Flint của bạn.',
   },
 };
@@ -78,8 +80,12 @@ export function DataExportReady({ downloadUrl, expiresAt, locale = 'en' }: DataE
       <Paragraph>{copy.expires(`${formatExpiry(expiresAt, locale)} (UTC)`)}</Paragraph>
       <CtaButton href={downloadUrl}>{copy.cta}</CtaButton>
       <Section style={{ margin: '20px 0 0' }}>
-        <Text style={{ margin: '0 0 8px', fontSize: 14, lineHeight: '21px', color: theme.color.inkSoft }}>{copy.signIn}</Text>
-        <Text style={{ margin: 0, fontSize: 14, lineHeight: '21px', color: theme.color.inkSoft }}>{copy.ignore}</Text>
+        <Text style={{ margin: '0 0 8px', fontSize: 14, lineHeight: '21px', color: theme.color.inkSoft }}>
+          {copy.signIn}
+        </Text>
+        <Text style={{ margin: 0, fontSize: 14, lineHeight: '21px', color: theme.color.inkSoft }}>
+          {copy.ignore}
+        </Text>
       </Section>
     </Layout>
   );

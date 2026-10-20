@@ -52,10 +52,14 @@ describe('SpotifyResolver', () => {
     spotify.topTracks.mockResolvedValue([{ id: 't1' }]);
     await expect(resolver.spotifyTopTracks(member)).resolves.toEqual({ tracks: [{ id: 't1' }] });
     spotify.searchTracks.mockResolvedValue([{ id: 't2' }]);
-    await expect(resolver.searchSpotifyTracks(member, { query: 'den' })).resolves.toEqual({ tracks: [{ id: 't2' }] });
+    await expect(resolver.searchSpotifyTracks(member, { query: 'den' })).resolves.toEqual({
+      tracks: [{ id: 't2' }],
+    });
     expect(spotify.searchTracks).toHaveBeenCalledWith('user-1', 'den');
     spotify.setAnthem.mockResolvedValue({ anthem: null });
-    await expect(resolver.setSpotifyAnthem(member, { trackId: null })).resolves.toEqual({ spotify: { anthem: null } });
+    await expect(resolver.setSpotifyAnthem(member, { trackId: null })).resolves.toEqual({
+      spotify: { anthem: null },
+    });
     expect(spotify.setAnthem).toHaveBeenCalledWith('user-1', null);
   });
 

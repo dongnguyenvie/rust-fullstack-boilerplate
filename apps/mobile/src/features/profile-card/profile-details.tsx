@@ -63,13 +63,29 @@ function MediaStream({ items }: { items: MediaItem[] }) {
       {items.map((item, index) => {
         if (item.kind === 'photo') {
           return (
-            <View key={`photo-${item.photo.id}`} className="aspect-[3/4] w-full overflow-hidden rounded-card bg-muted">
-              <Image source={{ uri: item.photo.url }} style={{ flex: 1 }} contentFit="cover" transition={150} />
+            <View
+              key={`photo-${item.photo.id}`}
+              className="aspect-[3/4] w-full overflow-hidden rounded-card bg-muted"
+            >
+              <Image
+                source={{ uri: item.photo.url }}
+                style={{ flex: 1 }}
+                contentFit="cover"
+                transition={150}
+              />
             </View>
           );
         }
         if (item.kind === 'video') {
-          return <LoopingVideo key={`video-${index}`} url={item.video.url} width={item.video.width} height={item.video.height} className="rounded-card" />;
+          return (
+            <LoopingVideo
+              key={`video-${index}`}
+              url={item.video.url}
+              width={item.video.width}
+              height={item.video.height}
+              className="rounded-card"
+            />
+          );
         }
         return <PromptCard key={`prompt-${item.prompt.key}`} prompt={item.prompt} className="mx-5" />;
       })}
@@ -110,16 +126,38 @@ export function ProfileDetails({ profile }: { profile: CardProfile }) {
         {stream ? null : <View className="gap-1">{heading}</View>}
         <View className="gap-2">
           {work ? <InfoRow icon={<Briefcase size={18} color={colors.muted} />}>{work}</InfoRow> : null}
-          {profile.school ? <InfoRow icon={<GraduationCap size={18} color={colors.muted} />}>{profile.school}</InfoRow> : null}
-          {profile.gender ? <InfoRow icon={<User size={18} color={colors.muted} />}>{t(`onboarding.genders.${profile.gender}`)}</InfoRow> : null}
-          {profile.heightCm ? <InfoRow icon={<Ruler size={18} color={colors.muted} />}>{t('profileCard.height', { cm: profile.heightCm })}</InfoRow> : null}
+          {profile.school ? (
+            <InfoRow icon={<GraduationCap size={18} color={colors.muted} />}>{profile.school}</InfoRow>
+          ) : null}
+          {profile.gender ? (
+            <InfoRow icon={<User size={18} color={colors.muted} />}>
+              {t(`onboarding.genders.${profile.gender}`)}
+            </InfoRow>
+          ) : null}
+          {profile.heightCm ? (
+            <InfoRow icon={<Ruler size={18} color={colors.muted} />}>
+              {t('profileCard.height', { cm: profile.heightCm })}
+            </InfoRow>
+          ) : null}
           {location ? (
-            <InfoRow icon={location.away ? <Plane size={18} color={colors.muted} /> : <MapPin size={18} color={colors.muted} />}>{location.text}</InfoRow>
+            <InfoRow
+              icon={
+                location.away ? (
+                  <Plane size={18} color={colors.muted} />
+                ) : (
+                  <MapPin size={18} color={colors.muted} />
+                )
+              }
+            >
+              {location.text}
+            </InfoRow>
           ) : null}
         </View>
         {profile.lookingFor ? (
           <DetailSection title={t('profileCard.lookingForTitle')}>
-            <InfoRow icon={<Search size={18} color={colors.muted} />}>{t(`profileCard.lookingFor.${profile.lookingFor}`)}</InfoRow>
+            <InfoRow icon={<Search size={18} color={colors.muted} />}>
+              {t(`profileCard.lookingFor.${profile.lookingFor}`)}
+            </InfoRow>
           </DetailSection>
         ) : null}
         {profile.bio ? (
@@ -159,7 +197,15 @@ export function ProfileDetails({ profile }: { profile: CardProfile }) {
 }
 
 /** Full profile as a sheet over the deck (or over the preview). */
-export function ProfileSheet({ profile, open, onClose }: { profile: CardProfile; open: boolean; onClose: () => void }) {
+export function ProfileSheet({
+  profile,
+  open,
+  onClose,
+}: {
+  profile: CardProfile;
+  open: boolean;
+  onClose: () => void;
+}) {
   const colors = useThemeColors();
   const { t } = useTranslation();
   return (

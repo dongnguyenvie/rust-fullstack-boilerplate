@@ -11,7 +11,17 @@ import {
 } from '@repo/core';
 import type { PhotoReview } from '@core/prisma/generated';
 import { JOB_NAMES, jobId } from '@queue/core';
-import { buildPhoto, buildPhotoReview, createConfigFake, createEventsSpy, createPrismaMock, createQueueFake, TEST_NOW, uuid, type PrismaMock } from '@test/index';
+import {
+  buildPhoto,
+  buildPhotoReview,
+  createConfigFake,
+  createEventsSpy,
+  createPrismaMock,
+  createQueueFake,
+  TEST_NOW,
+  uuid,
+  type PrismaMock,
+} from '@test/index';
 import { PHOTO_EVENTS, VIDEO_EVENTS } from '@modules/photos/photos.events';
 import { SAFETY_EVENTS } from '@modules/safety/safety.events';
 import { MODERATION_EVENTS } from '../moderation.events';
@@ -27,10 +37,12 @@ jest.mock('@modules/photos/photo-image', () => ({
   dHash: jest.fn(),
   hammingDistance: jest.requireActual('@modules/photos/photo-image').hammingDistance,
 }));
-const image = jest.requireMock('@modules/photos/photo-image') as Record<'normalizeOriginal' | 'screeningJpeg' | 'dHash', jest.Mock>;
+const image = jest.requireMock('@modules/photos/photo-image') as Record<
+  'normalizeOriginal' | 'screeningJpeg' | 'dHash',
+  jest.Mock
+>;
 
 const PHASH = '0f0f0f0f0f0f0f0f';
-
 
 const label = (name: string, confidence: number, parent = '') => ({ name, parent, confidence });
 
@@ -38,7 +50,10 @@ describe('PhotoScreeningService', () => {
   let prisma: PrismaMock;
   let events: ReturnType<typeof createEventsSpy>;
   let queue: ReturnType<typeof createQueueFake>;
-  let s3: Record<'getObjectBytes' | 'putObject' | 'copyObject' | 'deleteObject' | 'createPresignedDownloadUrl', jest.Mock>;
+  let s3: Record<
+    'getObjectBytes' | 'putObject' | 'copyObject' | 'deleteObject' | 'createPresignedDownloadUrl',
+    jest.Mock
+  >;
   let audit: { record: jest.Mock };
   let chats: { resolvePhoto: jest.Mock };
   let flags: { raise: jest.Mock };
@@ -70,12 +85,22 @@ describe('PhotoScreeningService', () => {
     provider = { name: 'rekognition', screen: jest.fn() };
     videoProvider = { name: 'rekognition-video', screen: jest.fn() };
     screening = { rejectLabels: [] };
-    image.normalizeOriginal.mockResolvedValue({ bytes: Buffer.from('clean'), contentType: 'image/jpeg', width: 800, height: 1000, changed: false });
+    image.normalizeOriginal.mockResolvedValue({
+      bytes: Buffer.from('clean'),
+      contentType: 'image/jpeg',
+      width: 800,
+      height: 1000,
+      changed: false,
+    });
     image.screeningJpeg.mockResolvedValue(Buffer.from('jpeg'));
     image.dHash.mockResolvedValue(PHASH);
     prisma.photoReview.findMany.mockResolvedValue([]);
-    prisma.photoReview.update.mockImplementation((async ({ data }: { data: Partial<PhotoReview> }) => ({ ...buildPhotoReview(), ...data })) as never);
-    prisma.photoReview.create.mockImplementation((async ({ data }: { data: Partial<PhotoReview> }) => buildPhotoReview({ ...data, id: 'review-1' })) as never);
+    prisma.photoReview.update.mockImplementation((async ({ data }: { data: Partial<PhotoReview> }) => ({
+      ...buildPhotoReview(),
+      ...data,
+    })) as never);
+    prisma.photoReview.create.mockImplementation((async ({ data }: { data: Partial<PhotoReview> }) =>
+      buildPhotoReview({ ...data, id: 'review-1' })) as never);
 
     service = new PhotoScreeningService(
       prisma,
@@ -96,7 +121,10 @@ describe('PhotoScreeningService', () => {
 
   /** The data of the decision `photoReview.update` (the one that sets a status; MOD-7 writes the held key after it). */
   const decided = () =>
-    prisma.photoReview.update.mock.calls.map(([arg]) => arg.data as Partial<PhotoReview>).filter((d) => 'status' in d).at(-1)!;
+    prisma.photoReview.update.mock.calls
+      .map(([arg]) => arg.data as Partial<PhotoReview>)
+      .filter((d) => 'status' in d)
+      .at(-1)!;
 
   describe('intake', () => {
     it('MOD-3: a pending profile photo gets a screening row and a job keyed by the review id', async () => {
@@ -109,7 +137,13 @@ describe('PhotoScreeningService', () => {
         moderationStatus: PhotoModerationStatus.PENDING,
       });
       expect(prisma.photoReview.create).toHaveBeenCalledWith({
-        data: expect.objectContaining({ kind: PhotoReviewKind.PROFILE, photoId: 'p1', userId: 'u1', provider: 'rekognition', priority: ModerationPriority.NORMAL }),
+        data: expect.objectContaining({
+          kind: PhotoReviewKind.PROFILE,
+          photoId: 'p1',
+          userId: 'u1',
+          provider: 'rekognition',
+          priority: ModerationPriority.NORMAL,
+        }),
       });
       expect(queue.jobs).toEqual([
         {
@@ -136,19 +170,33 @@ describe('PhotoScreeningService', () => {
     it('MOD-71: a profile video is screened by the video provider', async () => {
       await service.onVideoUploaded({ videoId: 'v1', userId: 'u1', storageKey: 'k', bucket: 'b' });
       expect(prisma.photoReview.create).toHaveBeenCalledWith({
-        data: expect.objectContaining({ kind: PhotoReviewKind.VIDEO, videoId: 'v1', provider: 'rekognition-video' }),
+        data: expect.objectContaining({
+          kind: PhotoReviewKind.VIDEO,
+          videoId: 'v1',
+          provider: 'rekognition-video',
+        }),
       });
       expect(queue.jobs).toHaveLength(1);
     });
 
     it('swallows an intake failure (the sweep picks the photo up)', async () => {
       prisma.photoReview.create.mockRejectedValue(new Error('db down'));
-      await expect(service.onVideoUploaded({ videoId: 'v1', userId: 'u1', storageKey: 'k', bucket: 'b' })).resolves.toBeUndefined();
+      await expect(
+        service.onVideoUploaded({ videoId: 'v1', userId: 'u1', storageKey: 'k', bucket: 'b' }),
+      ).resolves.toBeUndefined();
     });
 
     it('MOD-10: an inappropriate_photos report re-screens every approved photo and the video at urgent', async () => {
-      prisma.photo.findMany.mockResolvedValue([buildPhoto({ id: 'p1', userId: 'u2' }), buildPhoto({ id: 'p2', userId: 'u2' })]);
-      prisma.profileVideo.findFirst.mockResolvedValue({ id: 'v1', userId: 'u2', storageKey: 'vk', bucket: 'b' } as never);
+      prisma.photo.findMany.mockResolvedValue([
+        buildPhoto({ id: 'p1', userId: 'u2' }),
+        buildPhoto({ id: 'p2', userId: 'u2' }),
+      ]);
+      prisma.profileVideo.findFirst.mockResolvedValue({
+        id: 'v1',
+        userId: 'u2',
+        storageKey: 'vk',
+        bucket: 'b',
+      } as never);
       await service.onReported({
         reportId: 'r1',
         reporterId: 'u1',
@@ -159,7 +207,8 @@ describe('PhotoScreeningService', () => {
         where: { userId: 'u2', deletedAt: null, moderationStatus: PhotoModerationStatus.APPROVED },
       });
       expect(prisma.photoReview.create).toHaveBeenCalledTimes(3);
-      for (const [{ data }] of prisma.photoReview.create.mock.calls) expect(data.priority).toBe(ModerationPriority.URGENT);
+      for (const [{ data }] of prisma.photoReview.create.mock.calls)
+        expect(data.priority).toBe(ModerationPriority.URGENT);
       expect(queue.jobs.map((j) => j.opts?.priority)).toEqual([1, 1, 1]);
     });
 
@@ -170,7 +219,8 @@ describe('PhotoScreeningService', () => {
 
     it('listens to the photo, video and report events', () => {
       const listened = (method: keyof PhotoScreeningService) =>
-        Reflect.getMetadata('EVENT_LISTENER_METADATA', PhotoScreeningService.prototype[method] as object)?.[0]?.event;
+        Reflect.getMetadata('EVENT_LISTENER_METADATA', PhotoScreeningService.prototype[method] as object)?.[0]
+          ?.event;
       expect(listened('onPhotoUploaded')).toBe(PHOTO_EVENTS.uploaded);
       expect(listened('onVideoUploaded')).toBe(VIDEO_EVENTS.uploaded);
       expect(listened('onReported')).toBe(SAFETY_EVENTS.reported);
@@ -179,7 +229,10 @@ describe('PhotoScreeningService', () => {
 
   describe('classify (MOD-4, MOD-29)', () => {
     it('MOD-4: rejects a reject label at 90 or more', () => {
-      expect(service.classify([label('Explicit Nudity', 90)])).toEqual({ status: PhotoReviewStatus.REJECTED, reason: 'Explicit Nudity' });
+      expect(service.classify([label('Explicit Nudity', 90)])).toEqual({
+        status: PhotoReviewStatus.REJECTED,
+        reason: 'Explicit Nudity',
+      });
       expect(service.classify([label('Violence', 97), label('Explicit Nudity', 92)])).toEqual({
         status: PhotoReviewStatus.REJECTED,
         reason: 'Violence',
@@ -187,21 +240,35 @@ describe('PhotoScreeningService', () => {
     });
 
     it('MOD-4: any label between 50 and 90 waits for a moderator', () => {
-      expect(service.classify([label('Explicit Nudity', 89.9)])).toEqual({ status: PhotoReviewStatus.NEEDS_REVIEW, reason: 'Explicit Nudity' });
-      expect(service.classify([label('Suggestive', 50)])).toEqual({ status: PhotoReviewStatus.NEEDS_REVIEW, reason: 'Suggestive' });
-      expect(service.classify([label('Suggestive', 99)])).toEqual({ status: PhotoReviewStatus.NEEDS_REVIEW, reason: 'Suggestive' });
+      expect(service.classify([label('Explicit Nudity', 89.9)])).toEqual({
+        status: PhotoReviewStatus.NEEDS_REVIEW,
+        reason: 'Explicit Nudity',
+      });
+      expect(service.classify([label('Suggestive', 50)])).toEqual({
+        status: PhotoReviewStatus.NEEDS_REVIEW,
+        reason: 'Suggestive',
+      });
+      expect(service.classify([label('Suggestive', 99)])).toEqual({
+        status: PhotoReviewStatus.NEEDS_REVIEW,
+        reason: 'Suggestive',
+      });
     });
 
     it('MOD-4: below 50 or no labels approves', () => {
       expect(service.classify([])).toEqual({ status: PhotoReviewStatus.APPROVED, reason: null });
-      expect(service.classify([label('Suggestive', 49)])).toEqual({ status: PhotoReviewStatus.APPROVED, reason: null });
+      expect(service.classify([label('Suggestive', 49)])).toEqual({
+        status: PhotoReviewStatus.APPROVED,
+        reason: null,
+      });
     });
 
     it('MOD-4: decides on top-level labels when there are any', () => {
-      expect(service.classify([label('Suggestive', 60), label('Explicit Nudity', 99, 'Suggestive')])).toEqual({
-        status: PhotoReviewStatus.NEEDS_REVIEW,
-        reason: 'Suggestive',
-      });
+      expect(service.classify([label('Suggestive', 60), label('Explicit Nudity', 99, 'Suggestive')])).toEqual(
+        {
+          status: PhotoReviewStatus.NEEDS_REVIEW,
+          reason: 'Suggestive',
+        },
+      );
       // Only child labels: they are considered.
       expect(service.classify([label('Explicit Nudity', 99, 'Explicit')])).toEqual({
         status: PhotoReviewStatus.REJECTED,
@@ -213,20 +280,35 @@ describe('PhotoScreeningService', () => {
       screening.rejectAt = 70;
       screening.reviewAt = 30;
       screening.rejectLabels = ['Suggestive'];
-      expect(service.classify([label('Suggestive', 75)])).toEqual({ status: PhotoReviewStatus.REJECTED, reason: 'Suggestive' });
-      expect(service.classify([label('Explicit Nudity', 95)])).toEqual({ status: PhotoReviewStatus.NEEDS_REVIEW, reason: 'Explicit Nudity' });
-      expect(service.classify([label('Drugs', 35)])).toEqual({ status: PhotoReviewStatus.NEEDS_REVIEW, reason: 'Drugs' });
+      expect(service.classify([label('Suggestive', 75)])).toEqual({
+        status: PhotoReviewStatus.REJECTED,
+        reason: 'Suggestive',
+      });
+      expect(service.classify([label('Explicit Nudity', 95)])).toEqual({
+        status: PhotoReviewStatus.NEEDS_REVIEW,
+        reason: 'Explicit Nudity',
+      });
+      expect(service.classify([label('Drugs', 35)])).toEqual({
+        status: PhotoReviewStatus.NEEDS_REVIEW,
+        reason: 'Drugs',
+      });
     });
   });
 
   describe('run', () => {
     const screen = (review: PhotoReview, position = 3) => {
       prisma.photoReview.findUnique.mockResolvedValue(review);
-      prisma.photo.findUnique.mockResolvedValue({ position, deletedAt: null, moderationStatus: PhotoModerationStatus.PENDING } as never);
+      prisma.photo.findUnique.mockResolvedValue({
+        position,
+        deletedAt: null,
+        moderationStatus: PhotoModerationStatus.PENDING,
+      } as never);
     };
 
     it('does nothing for a review that is gone or already decided', async () => {
-      prisma.photoReview.findUnique.mockResolvedValue(buildPhotoReview({ status: PhotoReviewStatus.APPROVED }));
+      prisma.photoReview.findUnique.mockResolvedValue(
+        buildPhotoReview({ status: PhotoReviewStatus.APPROVED }),
+      );
       await service.run('r1', false);
       prisma.photoReview.findUnique.mockResolvedValue(null);
       await service.run('r1', false);
@@ -237,7 +319,11 @@ describe('PhotoScreeningService', () => {
     it('MOD-3, MOD-4: approves a clean photo, stores labels and hash, and makes the photo visible', async () => {
       const review = buildPhotoReview();
       screen(review);
-      provider.screen.mockResolvedValue({ provider: 'rekognition', labels: [label('Suggestive', 20)], faces: null });
+      provider.screen.mockResolvedValue({
+        provider: 'rekognition',
+        labels: [label('Suggestive', 20)],
+        faces: null,
+      });
       await service.run(review.id, false);
 
       expect(provider.screen).toHaveBeenCalledWith({
@@ -246,10 +332,20 @@ describe('PhotoScreeningService', () => {
         bytes: Buffer.from('jpeg'),
         detectFaces: false,
       });
-      expect(decided()).toMatchObject({ status: PhotoReviewStatus.APPROVED, reason: null, phash: PHASH, topConfidence: 20, faceCount: null });
+      expect(decided()).toMatchObject({
+        status: PhotoReviewStatus.APPROVED,
+        reason: null,
+        phash: PHASH,
+        topConfidence: 20,
+        faceCount: null,
+      });
       expect(prisma.photo.updateMany).toHaveBeenCalledWith({
         where: { id: review.photoId, deletedAt: null },
-        data: { moderationStatus: PhotoModerationStatus.APPROVED, rejectionReason: null, moderatedAt: expect.any(Date) },
+        data: {
+          moderationStatus: PhotoModerationStatus.APPROVED,
+          rejectionReason: null,
+          moderatedAt: expect.any(Date),
+        },
       });
       expect(claims.drop).toHaveBeenCalled();
       expect(audit.record).not.toHaveBeenCalled();
@@ -263,10 +359,21 @@ describe('PhotoScreeningService', () => {
     it('MOD-91: rewrites the original in place when normalizing changed it', async () => {
       const review = buildPhotoReview();
       screen(review);
-      image.normalizeOriginal.mockResolvedValue({ bytes: Buffer.from('rewritten'), contentType: 'image/jpeg', width: 640, height: 800, changed: true });
+      image.normalizeOriginal.mockResolvedValue({
+        bytes: Buffer.from('rewritten'),
+        contentType: 'image/jpeg',
+        width: 640,
+        height: 800,
+        changed: true,
+      });
       provider.screen.mockResolvedValue({ provider: 'rekognition', labels: [], faces: null });
       await service.run(review.id, false);
-      expect(s3.putObject).toHaveBeenCalledWith(review.storageKey, Buffer.from('rewritten'), 'image/jpeg', review.bucket);
+      expect(s3.putObject).toHaveBeenCalledWith(
+        review.storageKey,
+        Buffer.from('rewritten'),
+        'image/jpeg',
+        review.bucket,
+      );
       expect(prisma.photo.updateMany).toHaveBeenCalledWith({
         where: { id: review.photoId, storageKey: review.storageKey },
         data: { contentType: 'image/jpeg', sizeBytes: 'rewritten'.length, width: 640, height: 800 },
@@ -276,23 +383,47 @@ describe('PhotoScreeningService', () => {
     it('MOD-4: a rejected photo is marked rejected with the label as reason', async () => {
       const review = buildPhotoReview();
       screen(review);
-      provider.screen.mockResolvedValue({ provider: 'rekognition', labels: [label('Explicit Nudity', 99)], faces: null });
+      provider.screen.mockResolvedValue({
+        provider: 'rekognition',
+        labels: [label('Explicit Nudity', 99)],
+        faces: null,
+      });
       prisma.photoReview.count.mockResolvedValue(1);
       await service.run(review.id, false);
-      expect(decided()).toMatchObject({ status: PhotoReviewStatus.REJECTED, reason: 'Explicit Nudity', topConfidence: 99 });
+      expect(decided()).toMatchObject({
+        status: PhotoReviewStatus.REJECTED,
+        reason: 'Explicit Nudity',
+        topConfidence: 99,
+      });
       expect(prisma.photo.updateMany).toHaveBeenCalledWith({
         where: { id: review.photoId, deletedAt: null },
-        data: { moderationStatus: PhotoModerationStatus.REJECTED, rejectionReason: 'Explicit Nudity', moderatedAt: expect.any(Date) },
+        data: {
+          moderationStatus: PhotoModerationStatus.REJECTED,
+          rejectionReason: 'Explicit Nudity',
+          moderatedAt: expect.any(Date),
+        },
       });
     });
 
     it('MOD-7: a rejection copies the image under moderation/rejected/<review id>', async () => {
       const review = buildPhotoReview({ id: 'rev-7' });
       screen(review);
-      provider.screen.mockResolvedValue({ provider: 'rekognition', labels: [label('Violence', 95)], faces: null });
-      prisma.photoReview.update.mockImplementation((async ({ data }: { data: Partial<PhotoReview> }) => ({ ...review, ...data })) as never);
+      provider.screen.mockResolvedValue({
+        provider: 'rekognition',
+        labels: [label('Violence', 95)],
+        faces: null,
+      });
+      prisma.photoReview.update.mockImplementation((async ({ data }: { data: Partial<PhotoReview> }) => ({
+        ...review,
+        ...data,
+      })) as never);
       await service.run(review.id, false);
-      expect(s3.copyObject).toHaveBeenCalledWith(review.storageKey, review.bucket, 'moderation/rejected/rev-7', review.bucket);
+      expect(s3.copyObject).toHaveBeenCalledWith(
+        review.storageKey,
+        review.bucket,
+        'moderation/rejected/rev-7',
+        review.bucket,
+      );
       expect(prisma.photoReview.update).toHaveBeenCalledWith({
         where: { id: 'rev-7' },
         data: { heldKey: 'moderation/rejected/rev-7', heldBucket: review.bucket },
@@ -302,19 +433,36 @@ describe('PhotoScreeningService', () => {
     it('MOD-9: three automatic rejections in 24 h flag the member', async () => {
       const review = buildPhotoReview();
       screen(review);
-      provider.screen.mockResolvedValue({ provider: 'rekognition', labels: [label('Violence', 95)], faces: null });
+      provider.screen.mockResolvedValue({
+        provider: 'rekognition',
+        labels: [label('Violence', 95)],
+        faces: null,
+      });
       prisma.photoReview.count.mockResolvedValue(3);
       await service.run(review.id, false);
       expect(prisma.photoReview.count).toHaveBeenCalledWith({
-        where: expect.objectContaining({ userId: review.userId, status: PhotoReviewStatus.REJECTED, reviewedById: null }),
+        where: expect.objectContaining({
+          userId: review.userId,
+          status: PhotoReviewStatus.REJECTED,
+          reviewedById: null,
+        }),
       });
-      expect(flags.raise).toHaveBeenCalledWith(review.userId, UserFlagType.PHOTO_REJECTIONS, ModerationPriority.NORMAL, { rejections: 3 });
+      expect(flags.raise).toHaveBeenCalledWith(
+        review.userId,
+        UserFlagType.PHOTO_REJECTIONS,
+        ModerationPriority.NORMAL,
+        { rejections: 3 },
+      );
     });
 
     it('MOD-9: two automatic rejections do not flag', async () => {
       const review = buildPhotoReview();
       screen(review);
-      provider.screen.mockResolvedValue({ provider: 'rekognition', labels: [label('Violence', 95)], faces: null });
+      provider.screen.mockResolvedValue({
+        provider: 'rekognition',
+        labels: [label('Violence', 95)],
+        faces: null,
+      });
       prisma.photoReview.count.mockResolvedValue(2);
       await service.run(review.id, false);
       expect(flags.raise).not.toHaveBeenCalled();
@@ -327,7 +475,11 @@ describe('PhotoScreeningService', () => {
       prisma.photoReview.findMany.mockResolvedValue([{ phash: '0f0f0f0f0f0f0f00' }] as never);
       await service.run(review.id, false);
       expect(provider.screen).not.toHaveBeenCalled();
-      expect(decided()).toMatchObject({ status: PhotoReviewStatus.REJECTED, reason: SCREENING_REASONS.reupload, phash: PHASH });
+      expect(decided()).toMatchObject({
+        status: PhotoReviewStatus.REJECTED,
+        reason: SCREENING_REASONS.reupload,
+        phash: PHASH,
+      });
     });
 
     it('MOD-9: a hash far from every rejected photo goes to the provider', async () => {
@@ -346,7 +498,11 @@ describe('PhotoScreeningService', () => {
       provider.screen.mockResolvedValue({ provider: 'rekognition', labels: [], faces: 0 });
       await service.run(review.id, false);
       expect(provider.screen).toHaveBeenCalledWith(expect.objectContaining({ detectFaces: true }));
-      expect(decided()).toMatchObject({ status: PhotoReviewStatus.NEEDS_REVIEW, reason: SCREENING_REASONS.noFace, faceCount: 0 });
+      expect(decided()).toMatchObject({
+        status: PhotoReviewStatus.NEEDS_REVIEW,
+        reason: SCREENING_REASONS.noFace,
+        faceCount: 0,
+      });
       // NEEDS_REVIEW leaves the photo itself pending (PRO-24).
       expect(prisma.photo.updateMany).not.toHaveBeenCalled();
       expect(claims.drop).not.toHaveBeenCalled();
@@ -355,7 +511,11 @@ describe('PhotoScreeningService', () => {
     it('MOD-5: a label rejection wins over the missing face', async () => {
       const review = buildPhotoReview();
       screen(review, 0);
-      provider.screen.mockResolvedValue({ provider: 'rekognition', labels: [label('Explicit Nudity', 99)], faces: 0 });
+      provider.screen.mockResolvedValue({
+        provider: 'rekognition',
+        labels: [label('Explicit Nudity', 99)],
+        faces: 0,
+      });
       await service.run(review.id, false);
       expect(decided()).toMatchObject({ status: PhotoReviewStatus.REJECTED, reason: 'Explicit Nudity' });
     });
@@ -382,7 +542,10 @@ describe('PhotoScreeningService', () => {
       screen(review);
       provider.screen.mockRejectedValue(new Error('throttled'));
       await service.run(review.id, true);
-      expect(decided()).toMatchObject({ status: PhotoReviewStatus.NEEDS_REVIEW, reason: SCREENING_REASONS.failed });
+      expect(decided()).toMatchObject({
+        status: PhotoReviewStatus.NEEDS_REVIEW,
+        reason: SCREENING_REASONS.failed,
+      });
       expect(prisma.photo.updateMany).not.toHaveBeenCalled();
     });
 
@@ -401,14 +564,25 @@ describe('PhotoScreeningService', () => {
     it('MOD-71: a video goes to the video provider and updates the video, without the face check or hash', async () => {
       const review = buildPhotoReview({ kind: PhotoReviewKind.VIDEO, photoId: null, videoId: 'v1' });
       prisma.photoReview.findUnique.mockResolvedValue(review);
-      videoProvider.screen.mockResolvedValue({ provider: 'rekognition', labels: [label('Explicit Nudity', 93)], faces: null });
+      videoProvider.screen.mockResolvedValue({
+        provider: 'rekognition',
+        labels: [label('Explicit Nudity', 93)],
+        faces: null,
+      });
       await service.run(review.id, false);
-      expect(videoProvider.screen).toHaveBeenCalledWith({ storageKey: review.storageKey, bucket: review.bucket });
+      expect(videoProvider.screen).toHaveBeenCalledWith({
+        storageKey: review.storageKey,
+        bucket: review.bucket,
+      });
       expect(provider.screen).not.toHaveBeenCalled();
       expect(s3.getObjectBytes).not.toHaveBeenCalled();
       expect(prisma.profileVideo.updateMany).toHaveBeenCalledWith({
         where: { id: 'v1', deletedAt: null },
-        data: { moderationStatus: PhotoModerationStatus.REJECTED, rejectionReason: 'Explicit Nudity', moderatedAt: expect.any(Date) },
+        data: {
+          moderationStatus: PhotoModerationStatus.REJECTED,
+          rejectionReason: 'Explicit Nudity',
+          moderatedAt: expect.any(Date),
+        },
       });
     });
 
@@ -418,12 +592,16 @@ describe('PhotoScreeningService', () => {
       videoProvider.screen.mockRejectedValue(new Error('timed out'));
       await expect(service.run(review.id, false)).rejects.toThrow('timed out');
       await service.run(review.id, true);
-      expect(decided()).toMatchObject({ status: PhotoReviewStatus.NEEDS_REVIEW, reason: SCREENING_REASONS.failed });
+      expect(decided()).toMatchObject({
+        status: PhotoReviewStatus.NEEDS_REVIEW,
+        reason: SCREENING_REASONS.failed,
+      });
     });
   });
 
   describe('photoQueue (MOD-12, MOD-13)', () => {
-    const queued = (o: Partial<PhotoReview> = {}) => buildPhotoReview({ status: PhotoReviewStatus.NEEDS_REVIEW, ...o });
+    const queued = (o: Partial<PhotoReview> = {}) =>
+      buildPhotoReview({ status: PhotoReviewStatus.NEEDS_REVIEW, ...o });
 
     it('MOD-13: lists NEEDS_REVIEW only, urgent first then oldest first, with a stable tie-break', async () => {
       await service.photoQueue();
@@ -464,7 +642,11 @@ describe('PhotoScreeningService', () => {
     });
 
     it("MOD-13: each item carries the owner's rejection count, a short-lived image URL (held copy first) and labels", async () => {
-      const a = queued({ userId: 'owner-a', priority: ModerationPriority.URGENT, labels: [label('Suggestive', 70)] as never });
+      const a = queued({
+        userId: 'owner-a',
+        priority: ModerationPriority.URGENT,
+        labels: [label('Suggestive', 70)] as never,
+      });
       const b = queued({ userId: 'owner-b', heldKey: 'held/b.jpg', heldBucket: 'held-bucket' });
       prisma.photoReview.findMany.mockResolvedValue([a, b]);
       prisma.photoReview.groupBy.mockResolvedValue([{ userId: 'owner-a', _count: { _all: 3 } }] as never);
@@ -480,10 +662,22 @@ describe('PhotoScreeningService', () => {
         [a.id, 3, ModerationPriority.URGENT],
         [b.id, 0, ModerationPriority.NORMAL],
       ]);
-      expect(data[0]).toMatchObject({ labels: [label('Suggestive', 70)], imageUrl: 'https://s3.test/get', claim: null });
+      expect(data[0]).toMatchObject({
+        labels: [label('Suggestive', 70)],
+        imageUrl: 'https://s3.test/get',
+        claim: null,
+      });
       expect(data[1]!.labels).toEqual([]);
-      expect(s3.createPresignedDownloadUrl).toHaveBeenCalledWith({ key: a.storageKey, bucket: a.bucket, expiresIn: 600 });
-      expect(s3.createPresignedDownloadUrl).toHaveBeenCalledWith({ key: 'held/b.jpg', bucket: 'held-bucket', expiresIn: 600 });
+      expect(s3.createPresignedDownloadUrl).toHaveBeenCalledWith({
+        key: a.storageKey,
+        bucket: a.bucket,
+        expiresIn: 600,
+      });
+      expect(s3.createPresignedDownloadUrl).toHaveBeenCalledWith({
+        key: 'held/b.jpg',
+        bucket: 'held-bucket',
+        expiresIn: 600,
+      });
     });
 
     it('MOD-12: an item claimed by another moderator shows the claim', async () => {
@@ -503,29 +697,43 @@ describe('PhotoScreeningService', () => {
 
     it('NOT_FOUND for an unknown review', async () => {
       prisma.photoReview.findUnique.mockResolvedValue(null);
-      await expect(service.reviewPhoto('a1', 'r1', ModerationDecision.APPROVE, null, meta)).rejects.toMatchObject({
+      await expect(
+        service.reviewPhoto('a1', 'r1', ModerationDecision.APPROVE, null, meta),
+      ).rejects.toMatchObject({
         code: ModerationErrorCode.NOT_FOUND,
       });
     });
 
     it('ALREADY_RESOLVED for a decided review', async () => {
-      prisma.photoReview.findUnique.mockResolvedValue(buildPhotoReview({ status: PhotoReviewStatus.REJECTED }));
-      await expect(service.reviewPhoto('a1', 'r1', ModerationDecision.APPROVE, null, meta)).rejects.toMatchObject({
+      prisma.photoReview.findUnique.mockResolvedValue(
+        buildPhotoReview({ status: PhotoReviewStatus.REJECTED }),
+      );
+      await expect(
+        service.reviewPhoto('a1', 'r1', ModerationDecision.APPROVE, null, meta),
+      ).rejects.toMatchObject({
         code: ModerationErrorCode.ALREADY_RESOLVED,
       });
     });
 
     it('REASON_REQUIRED for a rejection without a reason key', async () => {
-      prisma.photoReview.findUnique.mockResolvedValue(buildPhotoReview({ status: PhotoReviewStatus.NEEDS_REVIEW }));
-      await expect(service.reviewPhoto('a1', 'r1', ModerationDecision.REJECT, '  ', meta)).rejects.toMatchObject({
+      prisma.photoReview.findUnique.mockResolvedValue(
+        buildPhotoReview({ status: PhotoReviewStatus.NEEDS_REVIEW }),
+      );
+      await expect(
+        service.reviewPhoto('a1', 'r1', ModerationDecision.REJECT, '  ', meta),
+      ).rejects.toMatchObject({
         code: ModerationErrorCode.REASON_REQUIRED,
       });
     });
 
     it('MOD-12: refused while another moderator holds the item', async () => {
-      prisma.photoReview.findUnique.mockResolvedValue(buildPhotoReview({ id: 'r1', status: PhotoReviewStatus.NEEDS_REVIEW }));
+      prisma.photoReview.findUnique.mockResolvedValue(
+        buildPhotoReview({ id: 'r1', status: PhotoReviewStatus.NEEDS_REVIEW }),
+      );
       claims.assertFree.mockRejectedValue(new Error('CLAIMED'));
-      await expect(service.reviewPhoto('a1', 'r1', ModerationDecision.APPROVE, null, meta)).rejects.toThrow('CLAIMED');
+      await expect(service.reviewPhoto('a1', 'r1', ModerationDecision.APPROVE, null, meta)).rejects.toThrow(
+        'CLAIMED',
+      );
       expect(prisma.$transaction).not.toHaveBeenCalled();
     });
 
@@ -533,10 +741,16 @@ describe('PhotoScreeningService', () => {
       const review = buildPhotoReview({ id: 'r1', status: PhotoReviewStatus.NEEDS_REVIEW });
       prisma.photoReview.findUnique.mockResolvedValue(review);
       prisma.photo.findUnique.mockResolvedValue({ moderationStatus: PhotoModerationStatus.PENDING } as never);
-      prisma.photoReview.update.mockImplementation((async ({ data }: { data: Partial<PhotoReview> }) => ({ ...review, ...data })) as never);
+      prisma.photoReview.update.mockImplementation((async ({ data }: { data: Partial<PhotoReview> }) => ({
+        ...review,
+        ...data,
+      })) as never);
       const item = await service.reviewPhoto('a1', 'r1', ModerationDecision.REJECT, ' nudity ', meta);
 
-      expect(prisma.photoReview.update).toHaveBeenCalledWith({ where: { id: 'r1' }, data: { heldKey: 'moderation/rejected/r1', heldBucket: review.bucket } });
+      expect(prisma.photoReview.update).toHaveBeenCalledWith({
+        where: { id: 'r1' },
+        data: { heldKey: 'moderation/rejected/r1', heldBucket: review.bucket },
+      });
       expect(decided()).toMatchObject({
         status: PhotoReviewStatus.REJECTED,
         reason: 'nudity',
@@ -549,7 +763,11 @@ describe('PhotoScreeningService', () => {
       expect(flags.raise).not.toHaveBeenCalled();
       expect(prisma.photoReview.count).not.toHaveBeenCalled();
       expect(events.named(MODERATION_EVENTS.photoDecided)[0]!.payload).toMatchObject({ automatic: false });
-      expect(item).toMatchObject({ id: 'r1', status: PhotoReviewStatus.REJECTED, imageUrl: 'https://s3.test/get' });
+      expect(item).toMatchObject({
+        id: 'r1',
+        status: PhotoReviewStatus.REJECTED,
+        imageUrl: 'https://s3.test/get',
+      });
     });
   });
 
@@ -557,7 +775,13 @@ describe('PhotoScreeningService', () => {
     it('deletes the held copy and takes a still-rejected photo or video off the profile', async () => {
       prisma.photoReview.findMany.mockResolvedValue([
         buildPhotoReview({ id: 'r1', photoId: 'p1', heldKey: 'moderation/rejected/r1', heldBucket: 'held' }),
-        buildPhotoReview({ id: 'r2', kind: PhotoReviewKind.VIDEO, photoId: null, videoId: 'v1', heldKey: null }),
+        buildPhotoReview({
+          id: 'r2',
+          kind: PhotoReviewKind.VIDEO,
+          photoId: null,
+          videoId: 'v1',
+          heldKey: null,
+        }),
       ]);
       prisma.photoReview.update.mockResolvedValue(buildPhotoReview());
       await service.purgeRejected();
@@ -565,8 +789,14 @@ describe('PhotoScreeningService', () => {
       expect(s3.deleteObject).toHaveBeenCalledWith('moderation/rejected/r1', 'held');
       expect(photos.removeRejected).toHaveBeenCalledWith('p1');
       expect(videos.removeRejected).toHaveBeenCalledWith('v1');
-      expect(prisma.photoReview.update).toHaveBeenCalledWith({ where: { id: 'r1' }, data: { purgedAt: expect.any(Date) } });
-      expect(prisma.photoReview.update).toHaveBeenCalledWith({ where: { id: 'r2' }, data: { purgedAt: expect.any(Date) } });
+      expect(prisma.photoReview.update).toHaveBeenCalledWith({
+        where: { id: 'r1' },
+        data: { purgedAt: expect.any(Date) },
+      });
+      expect(prisma.photoReview.update).toHaveBeenCalledWith({
+        where: { id: 'r2' },
+        data: { purgedAt: expect.any(Date) },
+      });
     });
 
     it('keeps going after one row fails and leaves that row for the next run', async () => {
@@ -577,7 +807,10 @@ describe('PhotoScreeningService', () => {
       s3.deleteObject.mockRejectedValueOnce(new Error('s3 down'));
       await service.purgeRejected();
       expect(prisma.photoReview.update).toHaveBeenCalledTimes(1);
-      expect(prisma.photoReview.update).toHaveBeenCalledWith({ where: { id: 'r2' }, data: { purgedAt: expect.any(Date) } });
+      expect(prisma.photoReview.update).toHaveBeenCalledWith({
+        where: { id: 'r2' },
+        data: { purgedAt: expect.any(Date) },
+      });
     });
   });
 
@@ -611,7 +844,9 @@ describe('PhotoScreeningService', () => {
         { id: 'p1', userId: 'u1', storageKey: 'k1', bucket: 'b' },
         { id: 'p2', userId: 'u1', storageKey: 'k2', bucket: 'b' },
       ] as never);
-      prisma.profileVideo.findMany.mockResolvedValue([{ id: 'v1', userId: 'u1', storageKey: 'vk', bucket: 'b' }] as never);
+      prisma.profileVideo.findMany.mockResolvedValue([
+        { id: 'v1', userId: 'u1', storageKey: 'vk', bucket: 'b' },
+      ] as never);
       await service.sweepStuck();
       const created = prisma.photoReview.create.mock.calls.map(([{ data }]) => data.photoId ?? data.videoId);
       expect(created).toEqual(['p2', 'v1']);

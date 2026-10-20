@@ -81,7 +81,8 @@ export class GooglePlayService {
 
   private toState(purchaseToken: string, purchase: PlaySubscriptionPurchaseV2): PlayState {
     const line = purchase.lineItems?.[0];
-    if (!line?.productId || !line.expiryTime) throw new SubscriptionError(SubscriptionErrorCode.INVALID_PURCHASE);
+    if (!line?.productId || !line.expiryTime)
+      throw new SubscriptionError(SubscriptionErrorCode.INVALID_PURCHASE);
     const now = Date.now();
     const expiresAt = new Date(line.expiryTime);
     const raw = purchase.subscriptionState ?? '';
@@ -108,7 +109,8 @@ export class GooglePlayService {
       default:
         status = StoreTransactionStatus.EXPIRED;
     }
-    if (status === StoreTransactionStatus.ACTIVE && expiresAt.getTime() <= now) status = StoreTransactionStatus.EXPIRED;
+    if (status === StoreTransactionStatus.ACTIVE && expiresAt.getTime() <= now)
+      status = StoreTransactionStatus.EXPIRED;
 
     return {
       productId: line.productId,
@@ -118,15 +120,20 @@ export class GooglePlayService {
       accountToken: purchase.externalAccountIdentifiers?.obfuscatedExternalAccountId ?? null,
       purchasedAt: new Date(purchase.startTime ?? now),
       expiresAt,
-      autoRenew: raw === 'SUBSCRIPTION_STATE_ACTIVE' || raw === 'SUBSCRIPTION_STATE_IN_GRACE_PERIOD'
-        ? line.autoRenewingPlan?.autoRenewEnabled !== false
-        : false,
+      autoRenew:
+        raw === 'SUBSCRIPTION_STATE_ACTIVE' || raw === 'SUBSCRIPTION_STATE_IN_GRACE_PERIOD'
+          ? line.autoRenewingPlan?.autoRenewEnabled !== false
+          : false,
       status,
       graceExpiresAt: status === StoreTransactionStatus.GRACE ? expiresAt : null,
       revokedAt: null,
       // SUB-25: the offer's tags carry the convention `trial` / `promo`.
       isTrial: tags.includes('trial'),
-      offerType: tags.includes('trial') ? StoreOfferType.INTRODUCTORY : tags.includes('promo') ? StoreOfferType.OFFER_CODE : null,
+      offerType: tags.includes('trial')
+        ? StoreOfferType.INTRODUCTORY
+        : tags.includes('promo')
+          ? StoreOfferType.OFFER_CODE
+          : null,
       payload: { purchase },
       linkedPurchaseToken: purchase.linkedPurchaseToken ?? null,
       acknowledged: purchase.acknowledgementState === 'ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED',

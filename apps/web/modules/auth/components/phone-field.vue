@@ -20,11 +20,16 @@ watch(
 <template>
   <div class="flex items-center gap-2">
     <Select v-model="country" :disabled="countries.length < 2">
-      <SelectTrigger :aria-label="$t('auth.phone.country')" class="shrink-0 px-3 data-[size=default]:h-(--control-h-lg)">
+      <SelectTrigger
+        :aria-label="$t('auth.phone.country')"
+        class="shrink-0 px-3 data-[size=default]:h-(--control-h-lg)"
+      >
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem v-for="item in countries" :key="item.code" :value="item.code">{{ item.code }} +{{ item.dialCode }}</SelectItem>
+        <SelectItem v-for="item in countries" :key="item.code" :value="item.code"
+          >{{ item.code }} +{{ item.dialCode }}</SelectItem
+        >
       </SelectContent>
     </Select>
     <Input

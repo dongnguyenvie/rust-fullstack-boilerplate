@@ -26,7 +26,12 @@ import {
   MatchEndedReason,
   UNSEEN_MATCHES_MAX,
 } from './matches.constants';
-import { MATCH_EVENTS, MATCH_TOPICS, type MatchCreatedEvent, type MatchUnmatchedEvent } from './matches.events';
+import {
+  MATCH_EVENTS,
+  MATCH_TOPICS,
+  type MatchCreatedEvent,
+  type MatchUnmatchedEvent,
+} from './matches.events';
 import { MatchError } from './matches.errors';
 
 type Tx = Prisma.TransactionClient;
@@ -149,7 +154,9 @@ export class MatchesService implements OnModuleInit {
         seen_by_low_at AS "seenByLowAt", seen_by_high_at AS "seenByHighAt",
         expires_at AS "expiresAt", extended_at AS "extendedAt", extended_by_id AS "extendedById"`;
     const created = inserted.length > 0;
-    const match = created ? inserted[0]! : await tx.match.findUnique({ where: { userLowId_userHighId: { userLowId: low, userHighId: high } } });
+    const match = created
+      ? inserted[0]!
+      : await tx.match.findUnique({ where: { userLowId_userHighId: { userLowId: low, userHighId: high } } });
     if (!match || match.unmatchedAt) return null;
     return { match, created, secondSwiperId: swiperId, firstSwiperId: targetId };
   }
@@ -174,7 +181,8 @@ export class MatchesService implements OnModuleInit {
     };
     this.events.emit(MATCH_EVENTS.created, event);
     const payload = await this.toOutput(firstSwiperId, match);
-    if (payload) await this.pubsub.publish(MATCH_TOPICS.created, { recipientId: firstSwiperId, match: payload });
+    if (payload)
+      await this.pubsub.publish(MATCH_TOPICS.created, { recipientId: firstSwiperId, match: payload });
   }
 
   // ---- reads -------------------------------------------------------------
@@ -259,7 +267,12 @@ export class MatchesService implements OnModuleInit {
         ...(cursor
           ? {
               AND: [
-                { OR: [{ createdAt: { lt: cursor.createdAt } }, { createdAt: cursor.createdAt, id: { lt: cursor.id } }] },
+                {
+                  OR: [
+                    { createdAt: { lt: cursor.createdAt } },
+                    { createdAt: cursor.createdAt, id: { lt: cursor.id } },
+                  ],
+                },
               ],
             }
           : {}),
@@ -298,10 +311,17 @@ export class MatchesService implements OnModuleInit {
    * MAT-25..28. Free members get the count and up to 10 blurred tiles with no
    * identity; members with `LIKES_YOU` get real public profiles, paged.
    */
-  async likesYou(viewerId: string, first = LIKES_YOU_PAGE_SIZE, after?: string | null): Promise<LikesYouOutput> {
+  async likesYou(
+    viewerId: string,
+    first = LIKES_YOU_PAGE_SIZE,
+    after?: string | null,
+  ): Promise<LikesYouOutput> {
     const unlocked = await this.entitlements.has(viewerId, PaidFeature.LIKES_YOU);
     const all = await this.likers(viewerId);
-    const blocked = await this.blocks.blockedAmong(viewerId, all.map((r) => r.swiper_id));
+    const blocked = await this.blocks.blockedAmong(
+      viewerId,
+      all.map((r) => r.swiper_id),
+    );
     const rows = all.filter((r) => !blocked.has(r.swiper_id));
 
     if (!unlocked) {
@@ -310,7 +330,15 @@ export class MatchesService implements OnModuleInit {
       const previews: LikePreview[] = await Promise.all(
         tiles.map(async (r) => {
           const main = photos.get(r.swiper_id)?.[0];
-          return { imageUrl: main ? await this.blur.previewUrl(r.swiper_id, { id: main.id, storageKey: main.storageKey, bucket: main.bucket }) : null };
+          return {
+            imageUrl: main
+              ? await this.blur.previewUrl(r.swiper_id, {
+                  id: main.id,
+                  storageKey: main.storageKey,
+                  bucket: main.bucket,
+                })
+              : null,
+          };
         }),
       );
       return { count: rows.length, previews, profiles: [], pageInfo: NO_PAGES, unlocked: false };
@@ -323,7 +351,8 @@ export class MatchesService implements OnModuleInit {
           (r) =>
             cursor.rank > likeRank(r) ||
             (cursor.rank === likeRank(r) &&
-              (r.liked_at < cursor.likedAt || (r.liked_at.getTime() === cursor.likedAt.getTime() && r.swiper_id < cursor.id))),
+              (r.liked_at < cursor.likedAt ||
+                (r.liked_at.getTime() === cursor.likedAt.getTime() && r.swiper_id < cursor.id))),
         )
       : 0;
     const { data: slice, pageInfo } = paginate(start < 0 ? [] : rows.slice(start, start + size + 1), {
@@ -331,7 +360,10 @@ export class MatchesService implements OnModuleInit {
       after,
       cursorOf: (r): LikesCursor => ({ s: likeRank(r), t: r.liked_at.toISOString(), id: r.swiper_id }),
     });
-    const profiles = await this.profiles.publicProfiles(viewerId, slice.map((r) => r.swiper_id));
+    const profiles = await this.profiles.publicProfiles(
+      viewerId,
+      slice.map((r) => r.swiper_id),
+    );
     const items: LikesYouProfile[] = [];
     for (const r of slice) {
       const profile = profiles.get(r.swiper_id);
@@ -361,7 +393,9 @@ export class MatchesService implements OnModuleInit {
   /** SAF-4: ends the pair's active match, if any (block, report). Same steps and events as an unmatch. */
   async endBetween(a: string, b: string, reason: MatchEndedReason, endedBy: string | null): Promise<boolean> {
     const { low, high } = orderedPair(a, b);
-    const match = await this.prisma.match.findFirst({ where: { userLowId: low, userHighId: high, unmatchedAt: null } });
+    const match = await this.prisma.match.findFirst({
+      where: { userLowId: low, userHighId: high, unmatchedAt: null },
+    });
     return match ? this.end(match, reason, endedBy) : false;
   }
 
@@ -369,7 +403,12 @@ export class MatchesService implements OnModuleInit {
    * Conditional on still being active, so two racing unmatches emit one event.
    * `guard` narrows it further (the expiry passes "still due", MAT-62).
    */
-  async end(match: Match, reason: MatchEndedReason, endedBy: string | null, guard: Prisma.MatchWhereInput = {}): Promise<boolean> {
+  async end(
+    match: Match,
+    reason: MatchEndedReason,
+    endedBy: string | null,
+    guard: Prisma.MatchWhereInput = {},
+  ): Promise<boolean> {
     const result = await this.prisma.match.updateMany({
       where: { ...guard, id: match.id, unmatchedAt: null },
       data: { unmatchedAt: new Date(), unmatchedById: endedBy, endedReason: reason },

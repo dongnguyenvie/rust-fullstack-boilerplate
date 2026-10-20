@@ -37,7 +37,11 @@ describe('ChatsCallsResolver', () => {
   beforeEach(() => {
     pubsub = createPubSubFake();
     // Built directly: the member guards would pull their own dependencies into a testing module.
-    resolver = new ChatsCallsResolver(calls as unknown as CallsService, profiles as unknown as ProfilesService, pubsub);
+    resolver = new ChatsCallsResolver(
+      calls as unknown as CallsService,
+      profiles as unknown as ProfilesService,
+      pubsub,
+    );
   });
 
   it('CHA-109..113: each mutation calls the service as the signed-in member and wraps the payload', async () => {
@@ -81,7 +85,9 @@ describe('ChatsCallsResolver', () => {
   it('CHA-118: a call event carries the call as the recipient sees it', async () => {
     const resolve = options().resolve.bind(resolver);
     calls.callFor.mockResolvedValue({ id: 'k1', outgoing: false });
-    await expect(resolve({ recipientId: ME, type: CallEventType.ACCEPTED, conversationId: 'c1', callId: 'k1' })).resolves.toEqual({
+    await expect(
+      resolve({ recipientId: ME, type: CallEventType.ACCEPTED, conversationId: 'c1', callId: 'k1' }),
+    ).resolves.toEqual({
       type: CallEventType.ACCEPTED,
       conversationId: 'c1',
       call: { id: 'k1', outgoing: false },
@@ -93,7 +99,9 @@ describe('ChatsCallsResolver', () => {
   it('CHA-102: a settings event carries the switches and no call', async () => {
     const resolve = options().resolve.bind(resolver);
     calls.settings.mockResolvedValue({ mine: false, theirs: true, unlocked: false });
-    await expect(resolve({ recipientId: ME, type: CallEventType.SETTINGS_CHANGED, conversationId: 'c1', callId: null })).resolves.toEqual({
+    await expect(
+      resolve({ recipientId: ME, type: CallEventType.SETTINGS_CHANGED, conversationId: 'c1', callId: null }),
+    ).resolves.toEqual({
       type: CallEventType.SETTINGS_CHANGED,
       conversationId: 'c1',
       call: null,
@@ -108,7 +116,9 @@ describe('ChatsCallsResolver', () => {
     await expect(resolver.other(call)).resolves.toEqual({ id: 'user-2' });
     expect(profiles.publicProfiles).toHaveBeenCalledWith(ME, ['user-2']);
     profiles.publicProfiles.mockResolvedValue(new Map());
-    await expect(resolver.other({ ...call, outgoing: false, callerId: 'user-2', calleeId: ME })).resolves.toBeNull();
+    await expect(
+      resolver.other({ ...call, outgoing: false, callerId: 'user-2', calleeId: ME }),
+    ).resolves.toBeNull();
     expect(profiles.publicProfiles).toHaveBeenLastCalledWith(ME, ['user-2']);
   });
 });

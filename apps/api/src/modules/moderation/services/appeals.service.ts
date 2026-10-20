@@ -1,6 +1,15 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Locale, MemberStatus, ModerationErrorCode, ReportReason, ReportStatus, AppealDecision, AppealStatus, ModerationActionType } from '@repo/core';
+import {
+  Locale,
+  MemberStatus,
+  ModerationErrorCode,
+  ReportReason,
+  ReportStatus,
+  AppealDecision,
+  AppealStatus,
+  ModerationActionType,
+} from '@repo/core';
 import type { BanAppeal as BanAppealRow, Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
@@ -52,7 +61,10 @@ export class AppealsService {
   /** MOD-82: validates, then burns (the resolver's `@PublicRateLimit` limits per IP) the token and files the appeal. */
   async submit(input: SubmitBanAppealInput, meta: ClientMeta): Promise<BanAppeal> {
     const message = input.message.trim();
-    if (message.length < MODERATION_RULES.appealMessageMin || message.length > MODERATION_RULES.appealMessageMax) {
+    if (
+      message.length < MODERATION_RULES.appealMessageMin ||
+      message.length > MODERATION_RULES.appealMessageMax
+    ) {
       throw new ModerationError(ModerationErrorCode.MESSAGE_LENGTH, {
         min: MODERATION_RULES.appealMessageMin,
         max: MODERATION_RULES.appealMessageMax,
@@ -60,8 +72,12 @@ export class AppealsService {
     }
     const claim = await redeemAppealToken(this.redis, input.appealToken.trim());
     if (!claim) throw new ModerationError(ModerationErrorCode.APPEAL_TOKEN_INVALID);
-    const action = await this.prisma.moderationAction.findUnique({ where: { id: claim.actionId }, include: { appeal: true } });
-    if (!action || action.userId !== claim.userId) throw new ModerationError(ModerationErrorCode.APPEAL_TOKEN_INVALID);
+    const action = await this.prisma.moderationAction.findUnique({
+      where: { id: claim.actionId },
+      include: { appeal: true },
+    });
+    if (!action || action.userId !== claim.userId)
+      throw new ModerationError(ModerationErrorCode.APPEAL_TOKEN_INVALID);
     if (action.appeal) throw new ModerationError(ModerationErrorCode.ALREADY_APPEALED);
     if (!(await this.stillApplies(action.userId, action.type as ModerationActionType))) {
       throw new ModerationError(ModerationErrorCode.NOT_ELIGIBLE);
@@ -90,7 +106,11 @@ export class AppealsService {
   }
 
   /** The member is still under this kind of sanction (a suspension that ran out no longer is). */
-  private async stillApplies(userId: string, type: ModerationActionType, tx: Tx = this.prisma): Promise<boolean> {
+  private async stillApplies(
+    userId: string,
+    type: ModerationActionType,
+    tx: Tx = this.prisma,
+  ): Promise<boolean> {
     const status = SANCTION_STATUS[type];
     if (!status) return false;
     const user = await tx.user.findUnique({
@@ -106,7 +126,11 @@ export class AppealsService {
   // ---- admin queue ---------------------------------------------------------
 
   /** MOD-84: pending oldest first; decided ones newest first. */
-  async queue(status: AppealStatus | null, first = 20, after?: string | null): Promise<AdminAppealQueueOutput> {
+  async queue(
+    status: AppealStatus | null,
+    first = 20,
+    after?: string | null,
+  ): Promise<AdminAppealQueueOutput> {
     const wanted = status ?? AppealStatus.PENDING;
     const take = Math.min(Math.max(first, 1), MODERATION_RULES.pageSizeMax);
     const skip = decodeOffset(after);
@@ -136,8 +160,14 @@ export class AppealsService {
     const userIds = [...new Set(rows.map((r) => r.userId))];
     const staffIds = [...new Set(rows.map((r) => r.action.actorId).filter((id): id is string => !!id))];
     const [members, staff, reports] = await Promise.all([
-      this.prisma.user.findMany({ where: { id: { in: userIds } }, select: { id: true, name: true, status: true } }),
-      this.prisma.adminAccount.findMany({ where: { id: { in: staffIds } }, select: { id: true, email: true } }),
+      this.prisma.user.findMany({
+        where: { id: { in: userIds } },
+        select: { id: true, name: true, status: true },
+      }),
+      this.prisma.adminAccount.findMany({
+        where: { id: { in: staffIds } },
+        select: { id: true, email: true },
+      }),
       Promise.all(
         userIds.map((reportedId) =>
           this.prisma.report.findMany({
@@ -207,12 +237,20 @@ export class AppealsService {
   // ---- decision ------------------------------------------------------------
 
   /** MOD-85..88. The caller has checked `report:resolve` (and `user:restore` for an overturn). */
-  async decide(actorId: string, input: AdminDecideBanAppealInput, meta: ClientMeta): Promise<AppealQueueItem> {
+  async decide(
+    actorId: string,
+    input: AdminDecideBanAppealInput,
+    meta: ClientMeta,
+  ): Promise<AppealQueueItem> {
     const note = input.note.trim();
     if (note.length < MODERATION_RULES.noteMin) throw new ModerationError(ModerationErrorCode.NOTE_REQUIRED);
-    const appeal = await this.prisma.banAppeal.findUnique({ where: { id: input.appealId }, include: { action: true } });
+    const appeal = await this.prisma.banAppeal.findUnique({
+      where: { id: input.appealId },
+      include: { action: true },
+    });
     if (!appeal) throw new ModerationError(ModerationErrorCode.NOT_FOUND);
-    if (appeal.status !== AppealStatus.PENDING) throw new ModerationError(ModerationErrorCode.ALREADY_RESOLVED);
+    if (appeal.status !== AppealStatus.PENDING)
+      throw new ModerationError(ModerationErrorCode.ALREADY_RESOLVED);
 
     const status = input.decision === AppealDecision.OVERTURN ? AppealStatus.OVERTURNED : AppealStatus.UPHELD;
     const close = (tx: Tx) => this.close(tx, appeal, status, actorId, note, meta);
@@ -243,7 +281,14 @@ export class AppealsService {
     return (await this.prisma.banEntry.count({ where: { actionId: appeal.actionId } })) > 0;
   }
 
-  private async close(tx: Tx, appeal: BanAppealRow, status: AppealStatus, actorId: string, note: string, meta: ClientMeta) {
+  private async close(
+    tx: Tx,
+    appeal: BanAppealRow,
+    status: AppealStatus,
+    actorId: string,
+    note: string,
+    meta: ClientMeta,
+  ) {
     const updated = await tx.banAppeal.updateMany({
       where: { id: appeal.id, status: AppealStatus.PENDING },
       data: { status, note, decidedById: actorId, decidedAt: new Date() },
@@ -253,11 +298,20 @@ export class AppealsService {
     await this.audit.record(
       {
         actorId,
-        action: status === AppealStatus.OVERTURNED ? AdminAuditAction.APPEAL_OVERTURN : AdminAuditAction.APPEAL_UPHOLD,
+        action:
+          status === AppealStatus.OVERTURNED
+            ? AdminAuditAction.APPEAL_OVERTURN
+            : AdminAuditAction.APPEAL_UPHOLD,
         entityType: AdminAuditEntity.APPEAL,
         entityId: appeal.id,
         before: { status: AppealStatus.PENDING },
-        after: { status, note, userId: appeal.userId, actionId: appeal.actionId, sanctionType: appeal.sanctionType },
+        after: {
+          status,
+          note,
+          userId: appeal.userId,
+          actionId: appeal.actionId,
+          sanctionType: appeal.sanctionType,
+        },
         actorIp: meta.ip,
         userAgent: meta.userAgent,
       },
@@ -267,8 +321,12 @@ export class AppealsService {
 
   /** MOD-88: generic outcome mail; phone-only members have no address and see it on the next sign-in. */
   private async notify(appeal: BanAppealRow, status: AppealStatus): Promise<void> {
-    const user = await this.prisma.user.findUnique({ where: { id: appeal.userId }, select: { email: true, locale: true } });
-    if (!user || isPhoneUserEmail(user.email) || !user.email.includes('@') || user.email.endsWith('.invalid')) return;
+    const user = await this.prisma.user.findUnique({
+      where: { id: appeal.userId },
+      select: { email: true, locale: true },
+    });
+    if (!user || isPhoneUserEmail(user.email) || !user.email.includes('@') || user.email.endsWith('.invalid'))
+      return;
     const base = this.config.getOrThrow<string>('publicWebUrl');
     const overturned = status === AppealStatus.OVERTURNED;
     const locale = (appeal.locale || user.locale) === Locale.VI ? 'vi' : 'en';

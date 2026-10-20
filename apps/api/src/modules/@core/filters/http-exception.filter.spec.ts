@@ -36,7 +36,10 @@ describe('AllExceptionsFilter', () => {
 
   it('ENG-51: an HTTP DomainError answers with its status and the code as message, not reported', () => {
     const { host, status, json } = httpHost();
-    filter.catch(new DomainError(ErrorCode.RATE_LIMITED, HttpStatus.TOO_MANY_REQUESTS, { retryAfterSeconds: 5 }), host);
+    filter.catch(
+      new DomainError(ErrorCode.RATE_LIMITED, HttpStatus.TOO_MANY_REQUESTS, { retryAfterSeconds: 5 }),
+      host,
+    );
     expect(status).toHaveBeenCalledWith(429);
     expect(json).toHaveBeenCalledWith(
       expect.objectContaining({ statusCode: 429, message: ErrorCode.RATE_LIMITED, path: '/api/x' }),
@@ -52,12 +55,19 @@ describe('AllExceptionsFilter', () => {
   });
 
   it('ENG-57: an unknown error is a 500 that does not leak its message, and is reported', () => {
-    const { host, status, json } = httpHost({ method: 'GET', url: '/api/y', user: { id: 'u1' }, id: 'req-1' });
+    const { host, status, json } = httpHost({
+      method: 'GET',
+      url: '/api/y',
+      user: { id: 'u1' },
+      id: 'req-1',
+    });
     const error = new Error('password=hunter2');
     filter.catch(error, host);
     expect(status).toHaveBeenCalledWith(500);
     const body = json.mock.calls[0][0];
-    expect(body).toEqual(expect.objectContaining({ statusCode: 500, message: 'Internal server error', path: '/api/y' }));
+    expect(body).toEqual(
+      expect.objectContaining({ statusCode: 500, message: 'Internal server error', path: '/api/y' }),
+    );
     expect(JSON.stringify(body)).not.toContain('hunter2');
     expect(typeof body.timestamp).toBe('string');
     expect(captureError).toHaveBeenCalledWith(error, { userId: 'u1', requestId: 'req-1' });
@@ -68,7 +78,9 @@ describe('AllExceptionsFilter', () => {
     const tooLarge = Object.assign(new Error('request entity too large'), { status: 413, expose: true });
     filter.catch(tooLarge, host);
     expect(status).toHaveBeenCalledWith(413);
-    expect(json).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 413, message: 'request entity too large' }));
+    expect(json).toHaveBeenCalledWith(
+      expect.objectContaining({ statusCode: 413, message: 'request entity too large' }),
+    );
     expect(captureError).not.toHaveBeenCalled();
   });
 

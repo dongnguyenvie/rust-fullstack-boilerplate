@@ -2,7 +2,13 @@ import { Injectable } from '@nestjs/common';
 import { PubSubService } from '@core/graphql/pubsub.service';
 import type { Message } from '@core/prisma/generated';
 import type { ConversationReadReceipt } from '../dtos/chat.dto';
-import { CHAT_TOPICS, type MessageAddedPayload, type ReadPayload, type TypingEventPayload, type TypingPayload } from '../chats.events';
+import {
+  CHAT_TOPICS,
+  type MessageAddedPayload,
+  type ReadPayload,
+  type TypingEventPayload,
+  type TypingPayload,
+} from '../chats.events';
 
 /**
  * Realtime fan-out for chats (CHA-12..14): one publish per member, filtered by
@@ -40,7 +46,11 @@ export class ChatRealtimeService {
   async conversationRead(userIds: string[], receipt: ConversationReadReceipt): Promise<void> {
     await Promise.all(
       userIds.map((recipientId) =>
-        this.pubsub.publish<ReadPayload>(CHAT_TOPICS.read, { recipientId, conversationId: receipt.conversationId, receipt }),
+        this.pubsub.publish<ReadPayload>(CHAT_TOPICS.read, {
+          recipientId,
+          conversationId: receipt.conversationId,
+          receipt,
+        }),
       ),
     );
   }

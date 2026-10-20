@@ -1,13 +1,11 @@
-import {
-  AdminCampaignsDocument,
-  type AdminCampaignFieldsFragment,
-} from '~/graphql';
+import { AdminCampaignsDocument, type AdminCampaignFieldsFragment } from '~/graphql';
 import { adminRequest } from '~/modules/admin/admin-client';
 import type { ApiFailure } from '~/core/graphql/graphql-errors';
 
 export type AdminCampaignRow = AdminCampaignFieldsFragment;
 
-const endCursorOf = (pageInfo?: { hasNextPage: boolean; endCursor?: string | null }) => (pageInfo?.hasNextPage ? (pageInfo.endCursor ?? null) : null);
+const endCursorOf = (pageInfo?: { hasNextPage: boolean; endCursor?: string | null }) =>
+  pageInfo?.hasNextPage ? (pageInfo.endCursor ?? null) : null;
 
 /** ADM-34: campaigns newest first, 25 at a time with "Load more". */
 export function useAdminCampaigns() {
@@ -29,7 +27,9 @@ export function useAdminCampaigns() {
   async function loadMore() {
     if (!nextCursor.value) return;
     loadingMore.value = true;
-    const result = await adminRequest(AdminCampaignsDocument, { input: { first: 25, after: nextCursor.value } });
+    const result = await adminRequest(AdminCampaignsDocument, {
+      input: { first: 25, after: nextCursor.value },
+    });
     loadingMore.value = false;
     if (result.failure) {
       failure.value = result.failure;

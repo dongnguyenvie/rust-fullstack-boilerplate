@@ -1,5 +1,10 @@
 import * as Sentry from '@sentry/nuxt';
-import { scrubBreadcrumb, scrubEvent, sentryEnvironment, tracesSampleRate } from '~/core/analytics/sentry-scrub';
+import {
+  scrubBreadcrumb,
+  scrubEvent,
+  sentryEnvironment,
+  tracesSampleRate,
+} from '~/core/analytics/sentry-scrub';
 
 // ENG-8: no DSN, no Sentry.
 const config = useRuntimeConfig().public;

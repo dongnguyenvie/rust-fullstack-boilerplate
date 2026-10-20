@@ -12,7 +12,9 @@ export function useSubmitBanAppeal() {
   const submitBanAppeal = (appealToken: string, message: string): Promise<AuthResult> =>
     track(async () => {
       const locale = i18n.language === 'vi' ? 'vi' : 'en';
-      const { data, error } = await client.mutation(SubmitBanAppealDocument, { input: { appealToken, message, locale } }).toPromise();
+      const { data, error } = await client
+        .mutation(SubmitBanAppealDocument, { input: { appealToken, message, locale } })
+        .toPromise();
       if (!data) return fail(readApiError<AuthError>(error));
       return ok();
     });

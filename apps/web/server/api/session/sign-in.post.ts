@@ -16,9 +16,13 @@ import { SIGN_IN_METHODS, type SignInMethod, type SignInRequest } from '~/core/s
 type SignInOperation = (event: H3Event, input: Record<string, unknown>) => Promise<ApiAuthPayload>;
 
 /** `pick` is typed against the document's result, so renaming a mutation or its output in the API breaks the typecheck. */
-function operation<R, V extends { input: unknown }>(document: TypedDocumentNode<R, V>, pick: (result: R) => ApiAuthPayload): SignInOperation {
+function operation<R, V extends { input: unknown }>(
+  document: TypedDocumentNode<R, V>,
+  pick: (result: R) => ApiAuthPayload,
+): SignInOperation {
   // The body's `input` is untrusted JSON; the API validates it against the mutation's input type.
-  return async (event, input) => pick(await callApi(event, useRuntimeConfig(event), document, { input } as V));
+  return async (event, input) =>
+    pick(await callApi(event, useRuntimeConfig(event), document, { input } as V));
 }
 
 /** Sign-in methods and the API mutation each one maps to (ACC-10, ACC-13, ACC-103, ACC-150). */
@@ -39,7 +43,12 @@ const SIGN_IN_OPERATIONS: Record<SignInMethod, SignInOperation> = {
  */
 export default defineEventHandler(async (event) => {
   const body = await readBody<SignInRequest | undefined>(event);
-  if (!body || !SIGN_IN_METHODS.includes(body.method) || typeof body.input !== 'object' || body.input === null) {
+  if (
+    !body ||
+    !SIGN_IN_METHODS.includes(body.method) ||
+    typeof body.input !== 'object' ||
+    body.input === null
+  ) {
     throw routeError(400, WebErrorCode.INVALID_REQUEST);
   }
 

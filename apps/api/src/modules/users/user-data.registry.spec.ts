@@ -34,7 +34,9 @@ describe('USER_DATA_REGISTRY', () => {
   it.each(purged)('ACC-61: %s is deleted by its purge file %s', (model, file) => {
     const path = join(MODULES_DIR, file);
     expect(existsSync(path)).toBe(true);
-    expect(readFileSync(path, 'utf8')).toMatch(new RegExp(`\\.${accessor(model)}\\.(deleteMany|updateMany)\\(`));
+    expect(readFileSync(path, 'utf8')).toMatch(
+      new RegExp(`\\.${accessor(model)}\\.(deleteMany|updateMany)\\(`),
+    );
   });
 
   it('ACC-61: the member tombstone (User) is kept, and the sign-in rows are purged', () => {

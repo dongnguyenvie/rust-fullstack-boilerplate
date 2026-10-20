@@ -49,7 +49,13 @@ export function ImageViewer({ url, onClose }: { url: string | null; onClose: () 
 
     const pinch = Gesture.Pinch()
       .onStart((event) => {
-        start.value = { scale: scale.value, x: x.value, y: y.value, focalX: event.focalX - width / 2, focalY: event.focalY - height / 2 };
+        start.value = {
+          scale: scale.value,
+          x: x.value,
+          y: y.value,
+          focalX: event.focalX - width / 2,
+          focalY: event.focalY - height / 2,
+        };
       })
       .onUpdate((event) => {
         const s = start.value;
@@ -114,7 +120,12 @@ export function ImageViewer({ url, onClose }: { url: string | null; onClose: () 
             </Animated.View>
           </GestureDetector>
           <SafeAreaView className="absolute right-0 top-0" edges={['top']}>
-            <Pressable className="m-4 size-10 items-center justify-center rounded-full bg-white/20" onPress={onClose} hitSlop={8} aria-label={t('chat.closePhoto')}>
+            <Pressable
+              className="m-4 size-10 items-center justify-center rounded-full bg-white/20"
+              onPress={onClose}
+              hitSlop={8}
+              aria-label={t('chat.closePhoto')}
+            >
               <X size={22} color={COLORS.white} />
             </Pressable>
           </SafeAreaView>

@@ -2,7 +2,18 @@ import { randomInt } from 'node:crypto';
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { OnEvent } from '@nestjs/event-emitter';
-import { EntitlementSource, INVITE_APPLY_WINDOW_DAYS, INVITE_MAX_REWARDS, INVITE_QUALIFY_DAYS, INVITE_REWARD_DAYS, MemberStatus, ReferralStatus, SubscriptionTier, SubscriptionErrorCode, DAY_MS } from '@repo/core';
+import {
+  EntitlementSource,
+  INVITE_APPLY_WINDOW_DAYS,
+  INVITE_MAX_REWARDS,
+  INVITE_QUALIFY_DAYS,
+  INVITE_REWARD_DAYS,
+  MemberStatus,
+  ReferralStatus,
+  SubscriptionTier,
+  SubscriptionErrorCode,
+  DAY_MS,
+} from '@repo/core';
 import { Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
@@ -15,7 +26,12 @@ import { MyInvite } from '../dtos/referral.dto';
 
 /** A referral whose invitee never finishes onboarding is dropped after this long. */
 const STALE_AFTER_DAYS = 60;
-const BAD_STATUSES = new Set<string>([MemberStatus.SUSPENDED, MemberStatus.BANNED, MemberStatus.DELETED, MemberStatus.HIDDEN]);
+const BAD_STATUSES = new Set<string>([
+  MemberStatus.SUSPENDED,
+  MemberStatus.BANNED,
+  MemberStatus.DELETED,
+  MemberStatus.HIDDEN,
+]);
 
 /** SUB-31..35: invite codes, applying them and the reward once the invitee has stayed active. */
 @Injectable()
@@ -61,7 +77,10 @@ export class ReferralsService {
   private async applyOnce(userId: string, code: string): Promise<void> {
     const invite = await this.prisma.inviteCode.findUnique({ where: { code } });
     const inviter = invite
-      ? await this.prisma.user.findUnique({ where: { id: invite.userId }, select: { id: true, status: true, isActive: true, deletedAt: true } })
+      ? await this.prisma.user.findUnique({
+          where: { id: invite.userId },
+          select: { id: true, status: true, isActive: true, deletedAt: true },
+        })
       : null;
     if (!invite || !inviter || !inviter.isActive || inviter.deletedAt || BAD_STATUSES.has(inviter.status)) {
       throw new SubscriptionError(SubscriptionErrorCode.INVITE_CODE_INVALID);
@@ -71,10 +90,14 @@ export class ReferralsService {
       throw new SubscriptionError(SubscriptionErrorCode.INVITE_ALREADY_APPLIED);
     }
     const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { createdAt: true } });
-    if (!user || !this.inWindow(user.createdAt)) throw new SubscriptionError(SubscriptionErrorCode.INVITE_WINDOW_CLOSED);
-    if (await this.sharesDevice(inviter.id, userId)) throw new SubscriptionError(SubscriptionErrorCode.INVITE_DEVICE_MATCH);
+    if (!user || !this.inWindow(user.createdAt))
+      throw new SubscriptionError(SubscriptionErrorCode.INVITE_WINDOW_CLOSED);
+    if (await this.sharesDevice(inviter.id, userId))
+      throw new SubscriptionError(SubscriptionErrorCode.INVITE_DEVICE_MATCH);
     try {
-      await this.prisma.referral.create({ data: { inviterId: inviter.id, inviteeId: userId, status: ReferralStatus.PENDING } });
+      await this.prisma.referral.create({
+        data: { inviterId: inviter.id, inviteeId: userId, status: ReferralStatus.PENDING },
+      });
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
         throw new SubscriptionError(SubscriptionErrorCode.INVITE_ALREADY_APPLIED);
@@ -121,7 +144,12 @@ export class ReferralsService {
     }
   }
 
-  private async settle(referral: { id: string; inviterId: string; inviteeId: string; createdAt: Date }): Promise<boolean> {
+  private async settle(referral: {
+    id: string;
+    inviterId: string;
+    inviteeId: string;
+    createdAt: Date;
+  }): Promise<boolean> {
     const now = Date.now();
     const [invitee, inviter] = await Promise.all([
       this.prisma.user.findUnique({
@@ -161,16 +189,27 @@ export class ReferralsService {
     });
     if (!claimed.count) return false;
     try {
-      await this.grants.extendOrGrant(referral.inviterId, SubscriptionTier.PLUS, INVITE_REWARD_DAYS, EntitlementSource.REFERRAL);
+      await this.grants.extendOrGrant(
+        referral.inviterId,
+        SubscriptionTier.PLUS,
+        INVITE_REWARD_DAYS,
+        EntitlementSource.REFERRAL,
+      );
     } catch (error) {
-      await this.prisma.referral.update({ where: { id: referral.id }, data: { status: ReferralStatus.PENDING, settledAt: null } });
+      await this.prisma.referral.update({
+        where: { id: referral.id },
+        data: { status: ReferralStatus.PENDING, settledAt: null },
+      });
       throw error;
     }
     return true;
   }
 
   private async close(id: string, status: ReferralStatus, reason: string | null): Promise<boolean> {
-    await this.prisma.referral.update({ where: { id }, data: { status, rejectReason: reason, settledAt: new Date() } });
+    await this.prisma.referral.update({
+      where: { id },
+      data: { status, rejectReason: reason, settledAt: new Date() },
+    });
     return true;
   }
 
@@ -193,7 +232,10 @@ export class ReferralsService {
     const existing = await this.prisma.inviteCode.findUnique({ where: { userId } });
     if (existing) return existing.code;
     for (let attempt = 0; attempt < 5; attempt += 1) {
-      const code = Array.from({ length: INVITE_CODE_LENGTH }, () => INVITE_ALPHABET[randomInt(INVITE_ALPHABET.length)]).join('');
+      const code = Array.from(
+        { length: INVITE_CODE_LENGTH },
+        () => INVITE_ALPHABET[randomInt(INVITE_ALPHABET.length)],
+      ).join('');
       try {
         return (await this.prisma.inviteCode.create({ data: { userId, code } })).code;
       } catch (error) {

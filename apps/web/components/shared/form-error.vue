@@ -6,5 +6,7 @@ defineProps<{ message?: string | null; id?: string; center?: boolean }>();
 </script>
 
 <template>
-  <p v-if="message" :id="id" class="text-sm text-destructive" :class="{ 'text-center': center }" role="alert">{{ message }}</p>
+  <p v-if="message" :id="id" class="text-sm text-destructive" :class="{ 'text-center': center }" role="alert">
+    {{ message }}
+  </p>
 </template>

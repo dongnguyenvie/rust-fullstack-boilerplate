@@ -17,7 +17,7 @@
     // while `nest-cli.json` still copies the generated Prisma client to
     // `dist/modules/**`. The app then boots to `Cannot find module
     // './generated/client'`.
-    "scripts",
+    "scripts"
   ],
   "compilerOptions": {}
 }

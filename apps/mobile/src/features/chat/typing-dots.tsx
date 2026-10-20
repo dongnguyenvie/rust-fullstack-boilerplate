@@ -1,12 +1,22 @@
 import { useEffect } from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import Animated, { useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withRepeat,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated';
 
 function Dot({ delay }: { delay: number }) {
   const lift = useSharedValue(0);
   useEffect(() => {
-    lift.value = withDelay(delay, withRepeat(withSequence(withTiming(-4, { duration: 300 }), withTiming(0, { duration: 300 })), -1));
+    lift.value = withDelay(
+      delay,
+      withRepeat(withSequence(withTiming(-4, { duration: 300 }), withTiming(0, { duration: 300 })), -1),
+    );
   }, []);
   const style = useAnimatedStyle(() => ({ transform: [{ translateY: lift.value }] }));
   return <Animated.View className="size-[7px] rounded-full bg-muted-foreground" style={style} />;

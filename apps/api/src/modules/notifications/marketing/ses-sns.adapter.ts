@@ -30,7 +30,15 @@ interface SesEvent {
 const SNS_HOST = /^sns\.[a-z0-9-]+\.amazonaws\.com(\.cn)?$/;
 const SIGNED_KEYS: Record<string, (keyof SnsEnvelope)[]> = {
   Notification: ['Message', 'MessageId', 'Subject', 'Timestamp', 'TopicArn', 'Type'],
-  SubscriptionConfirmation: ['Message', 'MessageId', 'SubscribeURL', 'Timestamp', 'Token', 'TopicArn', 'Type'],
+  SubscriptionConfirmation: [
+    'Message',
+    'MessageId',
+    'SubscribeURL',
+    'Timestamp',
+    'Token',
+    'TopicArn',
+    'Type',
+  ],
   UnsubscribeConfirmation: ['Message', 'MessageId', 'SubscribeURL', 'Timestamp', 'Token', 'TopicArn', 'Type'],
 };
 
@@ -59,7 +67,12 @@ export class SesSnsAdapter {
     if (!envelope || typeof envelope !== 'object' || !this.topics.has(envelope.TopicArn)) return false;
     const keys = SIGNED_KEYS[envelope.Type];
     if (!keys || !isSnsUrl(envelope.SigningCertURL, '.pem')) return false;
-    const algorithm = envelope.SignatureVersion === '1' ? 'RSA-SHA1' : envelope.SignatureVersion === '2' ? 'RSA-SHA256' : null;
+    const algorithm =
+      envelope.SignatureVersion === '1'
+        ? 'RSA-SHA1'
+        : envelope.SignatureVersion === '2'
+          ? 'RSA-SHA256'
+          : null;
     if (!algorithm) return false;
     const payload = keys
       .filter((k) => envelope[k] != null)
@@ -96,7 +109,11 @@ export class SesSnsAdapter {
       return recipients(ses.bounce.bouncedRecipients).map((email) => ({ type: 'bounce', email, messageId }));
     }
     if (kind === 'Complaint') {
-      return recipients(ses.complaint?.complainedRecipients).map((email) => ({ type: 'complaint', email, messageId }));
+      return recipients(ses.complaint?.complainedRecipients).map((email) => ({
+        type: 'complaint',
+        email,
+        messageId,
+      }));
     }
     if (kind === 'Open' && messageId) return [{ type: 'open', messageId }];
     return [];

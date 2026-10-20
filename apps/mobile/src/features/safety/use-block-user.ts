@@ -12,7 +12,9 @@ export function useBlockUser() {
   const block = useCallback(
     (target: SafetyTarget): Promise<Result> =>
       track(async () => {
-        const { data, error } = await client.mutation(BlockUserDocument, { input: { userId: target.userId } }).toPromise();
+        const { data, error } = await client
+          .mutation(BlockUserDocument, { input: { userId: target.userId } })
+          .toPromise();
         const err = data?.blockUser.ok ? null : readApiError(error);
         if (err && err.code !== 'NOT_FOUND') return fail(err);
         memberBlocked(target);

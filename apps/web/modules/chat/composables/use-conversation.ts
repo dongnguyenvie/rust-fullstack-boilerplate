@@ -83,7 +83,10 @@ function isClosed(error: CombinedError | null | undefined): boolean {
  * turns out closed calls `onClosed` and leaves the inbox, without a reason
  * (CHA-29).
  */
-export function useConversation(conversationId: string, options: { canRead: Ref<boolean>; onClosed: () => void }) {
+export function useConversation(
+  conversationId: string,
+  options: { canRead: Ref<boolean>; onClosed: () => void },
+) {
   // The client installed by the graphql plugin; also usable from event callbacks.
   const client = useGraphQLClient();
   const inbox = useChatInbox();
@@ -129,12 +132,15 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
     const byId = new Map(messages.value.map((message) => [message.id, message]));
     for (const message of incoming) byId.set(message.id, message);
     messages.value = [...byId.values()].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-    const confirmed = new Set(incoming.filter((message) => message.mine).map((message) => message.clientMessageId));
+    const confirmed = new Set(
+      incoming.filter((message) => message.mine).map((message) => message.clientMessageId),
+    );
     if (confirmed.size) dropLocals((local) => confirmed.has(local.clientMessageId));
   }
 
   function dropLocals(match: (local: LocalMessage) => boolean) {
-    for (const local of locals.value) if (match(local) && local.previewUrl) URL.revokeObjectURL(local.previewUrl);
+    for (const local of locals.value)
+      if (match(local) && local.previewUrl) URL.revokeObjectURL(local.previewUrl);
     locals.value = locals.value.filter((local) => !match(local));
   }
 
@@ -212,7 +218,9 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
   // ── Sending ────────────────────────────────────────────────────────────
 
   function patchLocal(clientMessageId: string, patch: Partial<LocalMessage>) {
-    locals.value = locals.value.map((local) => (local.clientMessageId === clientMessageId ? { ...local, ...patch } : local));
+    locals.value = locals.value.map((local) =>
+      local.clientMessageId === clientMessageId ? { ...local, ...patch } : local,
+    );
   }
 
   function fail(clientMessageId: string, failure: ApiFailure) {
@@ -224,7 +232,9 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
     let uploadId = local.uploadId;
     if (local.kind === MessageKind.PHOTO && !uploadId) {
       const blob = local.blob!;
-      const created = await uploadMutation.execute({ input: { contentType: CHAT_PHOTO_TYPE, sizeBytes: blob.size } });
+      const created = await uploadMutation.execute({
+        input: { contentType: CHAT_PHOTO_TYPE, sizeBytes: blob.size },
+      });
       if (isClosed(created.error)) return close();
       if (created.error || !created.data) return fail(local.clientMessageId, operationFailure(created.error));
       try {
@@ -289,7 +299,8 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
   }
 
   function enqueue(
-    partial: Pick<LocalMessage, 'kind'> & Partial<Pick<LocalMessage, 'text' | 'blob' | 'previewUrl' | 'gif' | 'voice'>>,
+    partial: Pick<LocalMessage, 'kind'> &
+      Partial<Pick<LocalMessage, 'text' | 'blob' | 'previewUrl' | 'gif' | 'voice'>>,
     confirm?: ConfirmRequest,
   ) {
     const message: LocalMessage = {
@@ -439,7 +450,8 @@ export function useConversation(conversationId: string, options: { canRead: Ref<
       const receipt = data?.conversationRead.receipt;
       if (!receipt?.lastReadMessageId) return null;
       if (receipt.userId === conversation.value?.otherUserId) {
-        if (isAfter(receipt.lastReadMessageId, otherLastReadId.value)) otherLastReadId.value = receipt.lastReadMessageId;
+        if (isAfter(receipt.lastReadMessageId, otherLastReadId.value))
+          otherLastReadId.value = receipt.lastReadMessageId;
       } else {
         // Read on another of my devices.
         markedUpTo = isAfter(receipt.lastReadMessageId, markedUpTo) ? receipt.lastReadMessageId : markedUpTo;

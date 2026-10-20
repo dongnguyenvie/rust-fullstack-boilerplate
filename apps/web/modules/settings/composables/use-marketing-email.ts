@@ -1,5 +1,9 @@
 import { useMutation, useQuery } from 'villus';
-import { MarketingEmailConsentDocument, MemberConsentSource, SetMarketingEmailOptInDocument } from '~/graphql';
+import {
+  MarketingEmailConsentDocument,
+  MemberConsentSource,
+  SetMarketingEmailOptInDocument,
+} from '~/graphql';
 import { operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
 
 /**
@@ -19,7 +23,10 @@ export function useMarketingEmail() {
     loaded.value = !result.error;
   }
 
-  async function choose(value: boolean, source: MemberConsentSource = MemberConsentSource.SETTINGS): Promise<ApiFailure | null> {
+  async function choose(
+    value: boolean,
+    source: MemberConsentSource = MemberConsentSource.SETTINGS,
+  ): Promise<ApiFailure | null> {
     const previous = optIn.value;
     optIn.value = value;
     saving.value = true;

@@ -21,7 +21,11 @@ const artists = computed(() => props.profile.spotify?.topArtists.slice(0, 6) ?? 
 const anthem = computed(() => props.profile.spotify?.anthem ?? null);
 
 function photoAlt(index: number) {
-  return t('profileCard.photoAlt', { name: props.profile.firstName ?? '', position: index + 1, total: props.profile.photos.length });
+  return t('profileCard.photoAlt', {
+    name: props.profile.firstName ?? '',
+    position: index + 1,
+    total: props.profile.photos.length,
+  });
 }
 
 function scrollToPhoto(index: number, behavior: ScrollBehavior) {
@@ -55,9 +59,19 @@ const details = computed(() => {
 </script>
 
 <template>
-  <article ref="root" class="flex flex-col overflow-hidden rounded-[1.625rem] border border-border bg-card shadow-md">
+  <article
+    ref="root"
+    class="flex flex-col overflow-hidden rounded-[1.625rem] border border-border bg-card shadow-md"
+  >
     <div class="aspect-[3/4] w-full bg-muted" data-photo-index="0">
-      <img v-if="firstPhoto" :key="firstPhoto.id" :src="firstPhoto.url" :alt="photoAlt(0)" class="size-full object-cover" draggable="false" />
+      <img
+        v-if="firstPhoto"
+        :key="firstPhoto.id"
+        :src="firstPhoto.url"
+        :alt="photoAlt(0)"
+        class="size-full object-cover"
+        draggable="false"
+      />
       <div v-else class="flex size-full items-center justify-center text-sm text-muted-foreground">
         {{ $t('profileCard.noPhotos') }}
       </div>
@@ -80,7 +94,11 @@ const details = computed(() => {
       <div>
         <h2 class="flex items-center gap-2 text-28 font-extrabold leading-tight">
           {{ profile.firstName }}
-          <span v-if="profile.age !== null && profile.age !== undefined" class="font-medium text-soft-foreground">{{ profile.age }}</span>
+          <span
+            v-if="profile.age !== null && profile.age !== undefined"
+            class="font-medium text-soft-foreground"
+            >{{ profile.age }}</span
+          >
           <span
             v-if="profile.verified"
             class="flex size-5 shrink-0 items-center justify-center rounded-full bg-super-like text-white"
@@ -111,16 +129,28 @@ const details = computed(() => {
       </section>
     </div>
 
-    <template v-for="item in stream" :key="item.kind === 'photo' ? `photo-${item.photo.id}` : `prompt-${item.prompt.key}`">
+    <template
+      v-for="item in stream"
+      :key="item.kind === 'photo' ? `photo-${item.photo.id}` : `prompt-${item.prompt.key}`"
+    >
       <div v-if="item.kind === 'photo'" class="aspect-[3/4] w-full bg-muted" :data-photo-index="item.index">
-        <img :src="item.photo.url" :alt="photoAlt(item.index)" class="size-full object-cover" loading="lazy" draggable="false" />
+        <img
+          :src="item.photo.url"
+          :alt="photoAlt(item.index)"
+          class="size-full object-cover"
+          loading="lazy"
+          draggable="false"
+        />
       </div>
       <div v-else class="px-5 py-3">
         <ProfileCardPromptCard :prompt-key="item.prompt.key" :answer="item.prompt.answer" />
       </div>
     </template>
 
-    <div v-if="profile.interests.length || hasLifestyle || artists.length || anthem" class="flex flex-col gap-5 p-5">
+    <div
+      v-if="profile.interests.length || hasLifestyle || artists.length || anthem"
+      class="flex flex-col gap-5 p-5"
+    >
       <section v-if="profile.interests.length">
         <h3 class="mb-2 text-xs font-extrabold uppercase tracking-[0.08em] text-muted-foreground">
           {{ $t('profileCard.interests') }}

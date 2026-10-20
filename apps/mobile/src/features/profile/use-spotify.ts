@@ -3,7 +3,12 @@ import * as WebBrowser from 'expo-web-browser';
 import { useCallback } from 'react';
 import { useClient, useQuery } from 'urql';
 import { fail, ok, readApiError, usePending, type Result } from '@/lib/graphql';
-import { ConnectSpotifyDocument, DisconnectSpotifyDocument, MyConnectedAccountsDocument, SetSpotifyAnthemDocument } from '@/graphql';
+import {
+  ConnectSpotifyDocument,
+  DisconnectSpotifyDocument,
+  MyConnectedAccountsDocument,
+  SetSpotifyAnthemDocument,
+} from '@/graphql';
 import type { MySpotifyFieldsFragment } from '@/graphql';
 import { reportError } from '@/lib/observability';
 
@@ -15,7 +20,10 @@ export type SpotifyConnectOutcome = 'connected' | 'denied' | 'cancelled';
 /** PRO-160..165: the connected Spotify account, connect / disconnect and the anthem. */
 export function useSpotify() {
   const client = useClient();
-  const [{ data, fetching }] = useQuery({ query: MyConnectedAccountsDocument, requestPolicy: 'cache-and-network' });
+  const [{ data, fetching }] = useQuery({
+    query: MyConnectedAccountsDocument,
+    requestPolicy: 'cache-and-network',
+  });
   const { pending, track } = usePending();
 
   const reload = useCallback(
@@ -27,14 +35,21 @@ export function useSpotify() {
   const connect = (): Promise<Result<SpotifyConnectOutcome>> =>
     track(async () => {
       try {
-        const started = await client.mutation(ConnectSpotifyDocument, { input: { client: OAuthClient.MOBILE } }).toPromise();
+        const started = await client
+          .mutation(ConnectSpotifyDocument, { input: { client: OAuthClient.MOBILE } })
+          .toPromise();
         if (!started.data) return fail(readApiError(started.error));
-        const session = await WebBrowser.openAuthSessionAsync(started.data.connectSpotify.url, SPOTIFY_RETURN_URL);
+        const session = await WebBrowser.openAuthSessionAsync(
+          started.data.connectSpotify.url,
+          SPOTIFY_RETURN_URL,
+        );
         if (session.type !== 'success') return ok('cancelled');
         const match = /[?&]result=([a-z]+)/.exec(session.url);
         const result = match?.[1];
         await reload();
-        return result === 'connected' || result === 'denied' ? ok(result) : fail({ code: 'SPOTIFY_CONNECT_FAILED' });
+        return result === 'connected' || result === 'denied'
+          ? ok(result)
+          : fail({ code: 'SPOTIFY_CONNECT_FAILED' });
       } catch (e) {
         reportError(e, 'profile.spotify.connect');
         return fail({ code: 'SPOTIFY_CONNECT_FAILED' });

@@ -15,7 +15,13 @@ defineProps<{ artists: readonly SpotifyArtistFieldsFragment[] }>();
         class="flex flex-col items-center gap-1.5 text-center"
         :aria-label="$t('profileCard.openInSpotify', { name: artist.name })"
       >
-        <img v-if="artist.imageUrl" :src="artist.imageUrl" alt="" class="aspect-square w-full rounded-full object-cover" loading="lazy" />
+        <img
+          v-if="artist.imageUrl"
+          :src="artist.imageUrl"
+          alt=""
+          class="aspect-square w-full rounded-full object-cover"
+          loading="lazy"
+        />
         <span v-else class="aspect-square w-full rounded-full bg-muted" />
         <span class="line-clamp-2 text-xs font-medium">{{ artist.name }}</span>
       </a>

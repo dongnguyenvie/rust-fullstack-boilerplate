@@ -10,7 +10,10 @@ describe('SubscriptionsReconcileCron (SUB-14)', () => {
 
   beforeEach(async () => {
     reconcile = { reconcileAll: jest.fn().mockResolvedValue(2) };
-    const module = await createTestingModule([SubscriptionsReconcileCron], [{ token: SubscriptionsReconcileService, useValue: reconcile }]);
+    const module = await createTestingModule(
+      [SubscriptionsReconcileCron],
+      [{ token: SubscriptionsReconcileService, useValue: reconcile }],
+    );
     cron = module.get(SubscriptionsReconcileCron);
   });
 

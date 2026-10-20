@@ -8,7 +8,10 @@ const DISMISS_KEY = 'hf.softUpdateDismissed';
 /** APP-23: the soft-update banner comes back at most once per 7 days. */
 const DISMISS_MS = 7 * 24 * 60 * 60 * 1000;
 
-export type Maintenance = Pick<NonNullable<AppStatusQuery['appStatus']['maintenance']>, 'messageEn' | 'messageVi' | 'endsAt'>;
+export type Maintenance = Pick<
+  NonNullable<AppStatusQuery['appStatus']['maintenance']>,
+  'messageEn' | 'messageVi' | 'endsAt'
+>;
 
 export type AppStatus = Pick<AppStatusQuery['appStatus'], 'forceUpdate' | 'softUpdate'> & {
   storeUrl: string | null;
@@ -35,12 +38,17 @@ export const appStatusStore = {
   /** Last known values (APP-27: fail-open, a cold start offline keeps them) and the banner dismissal. */
   async restore(version: string) {
     try {
-      const [cached, dismissed] = await Promise.all([AsyncStorage.getItem(CACHE_KEY), AsyncStorage.getItem(DISMISS_KEY)]);
+      const [cached, dismissed] = await Promise.all([
+        AsyncStorage.getItem(CACHE_KEY),
+        AsyncStorage.getItem(DISMISS_KEY),
+      ]);
       const status = cached ? (JSON.parse(cached) as AppStatus) : null;
       const dismissal = dismissed ? (JSON.parse(dismissed) as Dismissal) : null;
       store.set({
         ...(status && store.get().checkedAt === null ? status : {}),
-        softUpdateDismissed: Boolean(dismissal && dismissal.version === version && Date.now() - dismissal.at < DISMISS_MS),
+        softUpdateDismissed: Boolean(
+          dismissal && dismissal.version === version && Date.now() - dismissal.at < DISMISS_MS,
+        ),
       });
     } catch {
       // A broken cache is the same as none.
@@ -50,7 +58,9 @@ export const appStatusStore = {
   /** Fresh values from `appStatus`. */
   apply(status: AppStatus) {
     store.set({ ...status, checkedAt: Date.now() });
-    void AsyncStorage.setItem(CACHE_KEY, JSON.stringify(status)).catch(ignoreError('storage unavailable: the next start checks again'));
+    void AsyncStorage.setItem(CACHE_KEY, JSON.stringify(status)).catch(
+      ignoreError('storage unavailable: the next start checks again'),
+    );
   },
 
   /** `UPGRADE_REQUIRED` from any request: block now, the next check fills in the store URL. */
@@ -65,7 +75,10 @@ export const appStatusStore = {
 
   dismissSoftUpdate(version: string) {
     store.set({ softUpdateDismissed: true });
-    void AsyncStorage.setItem(DISMISS_KEY, JSON.stringify({ version, at: Date.now() } satisfies Dismissal)).catch(ignoreError('storage unavailable: the prompt shows again'));
+    void AsyncStorage.setItem(
+      DISMISS_KEY,
+      JSON.stringify({ version, at: Date.now() } satisfies Dismissal),
+    ).catch(ignoreError('storage unavailable: the prompt shows again'));
   },
 };
 

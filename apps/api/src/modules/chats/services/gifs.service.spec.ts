@@ -7,7 +7,15 @@ import { GIF_PROVIDER, type ProviderGif } from '../providers/gif.provider';
 import { ChatLimitsService } from './chat-limits.service';
 import { GifsService } from './gifs.service';
 
-const gif = (id: string): ProviderGif => ({ provider: 'stub', id, url: `https://g/${id}.gif`, stillUrl: `https://g/${id}.png`, width: 200, height: 100, title: id });
+const gif = (id: string): ProviderGif => ({
+  provider: 'stub',
+  id,
+  url: `https://g/${id}.gif`,
+  stillUrl: `https://g/${id}.png`,
+  width: 200,
+  height: 100,
+  title: id,
+});
 
 describe('GifsService (CHA-72, CHA-73)', () => {
   let service: GifsService;
@@ -75,14 +83,21 @@ describe('GifsService (CHA-72, CHA-73)', () => {
   });
 
   it('CHA-72: over the search limit is RATE_LIMITED', async () => {
-    limits.consumeGifSearch.mockRejectedValue(new ChatError(ChatErrorCode.RATE_LIMITED, { retryAfterSeconds: 30 }));
-    await expect(service.search('user-1', { query: 'cats' })).rejects.toMatchObject({ code: ChatErrorCode.RATE_LIMITED });
+    limits.consumeGifSearch.mockRejectedValue(
+      new ChatError(ChatErrorCode.RATE_LIMITED, { retryAfterSeconds: 30 }),
+    );
+    await expect(service.search('user-1', { query: 'cats' })).rejects.toMatchObject({
+      code: ChatErrorCode.RATE_LIMITED,
+    });
     expect(provider.search).not.toHaveBeenCalled();
   });
 
   it('a failing provider gives an empty page', async () => {
     provider.trending.mockRejectedValue(new Error('down'));
-    await expect(service.trending({})).resolves.toMatchObject({ data: [], pageInfo: { hasNextPage: false, endCursor: null } });
+    await expect(service.trending({})).resolves.toMatchObject({
+      data: [],
+      pageInfo: { hasNextPage: false, endCursor: null },
+    });
   });
 
   it('CHA-73: byId goes to the provider', async () => {

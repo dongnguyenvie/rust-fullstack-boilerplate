@@ -29,8 +29,12 @@ export class RekognitionFaceVerificationProvider implements FaceVerificationProv
 
   async verify({ selfie, references }: FaceVerificationInput): Promise<FaceVerificationResult> {
     const source = await this.bytes(selfie);
-    const detected = await this.getClient().send(new DetectFacesCommand({ Image: { Bytes: source }, Attributes: ['DEFAULT'] }));
-    const faces = (detected.FaceDetails ?? []).filter((f) => (f.Confidence ?? 0) >= MODERATION_RULES.faceMinConfidence).length;
+    const detected = await this.getClient().send(
+      new DetectFacesCommand({ Image: { Bytes: source }, Attributes: ['DEFAULT'] }),
+    );
+    const faces = (detected.FaceDetails ?? []).filter(
+      (f) => (f.Confidence ?? 0) >= MODERATION_RULES.faceMinConfidence,
+    ).length;
     if (faces !== 1) return { provider: this.name, faces, similarity: 0 };
 
     let similarity = 0;

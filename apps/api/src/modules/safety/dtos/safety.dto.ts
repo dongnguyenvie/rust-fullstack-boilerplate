@@ -1,6 +1,15 @@
 import { Field, ID, InputType, Int, ObjectType } from '@nestjs/graphql';
 import { Type } from 'class-transformer';
-import { IsArray, IsEnum, IsOptional, IsString, IsUUID, Matches, MaxLength, ValidateNested } from 'class-validator';
+import {
+  IsArray,
+  IsEnum,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Matches,
+  MaxLength,
+  ValidateNested,
+} from 'class-validator';
 import { ContactKind, ReportContext, ReportReason } from '@repo/core';
 import { PhotoModel } from '@modules/photos/dtos/photo.dto';
 import { SAFETY_RULES } from '../safety.constants';
@@ -10,7 +19,11 @@ export class ReportUserInput {
   @Field(() => ID) @IsUUID() userId: string;
   @Field(() => ReportReason) @IsEnum(ReportReason) reason: ReportReason;
   /** Optional, required for `OTHER`. */
-  @Field(() => String, { nullable: true }) @IsOptional() @IsString() @MaxLength(SAFETY_RULES.detailsMax) details?: string;
+  @Field(() => String, { nullable: true })
+  @IsOptional()
+  @IsString()
+  @MaxLength(SAFETY_RULES.detailsMax)
+  details?: string;
   @Field(() => ReportContext) @IsEnum(ReportContext) context: ReportContext;
   /** From a chat (SAF-12). For `MATCH` and `PAST_CONTACT` the pair's conversation is found when omitted. */
   @Field(() => ID, { nullable: true }) @IsOptional() @IsUUID() conversationId?: string;
@@ -45,5 +58,9 @@ export class ContactHashInput {
 @InputType()
 export class SyncContactBlocksInput {
   @Field() @IsString() pepperVersion: string;
-  @Field(() => [ContactHashInput]) @IsArray() @ValidateNested({ each: true }) @Type(() => ContactHashInput) hashes: ContactHashInput[];
+  @Field(() => [ContactHashInput])
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => ContactHashInput)
+  hashes: ContactHashInput[];
 }

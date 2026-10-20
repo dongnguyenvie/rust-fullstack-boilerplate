@@ -9,8 +9,12 @@ export function workLine(t: TFunction, profile: Pick<CardProfile, 'jobTitle' | '
 }
 
 /** DIS-114: "In Hà Nội" for a passporting member, else the distance (PRO-11). */
-export function locationLabel(t: TFunction, profile: Pick<CardProfile, 'distanceKm' | 'passportPlace'>): { text: string; away: boolean } | null {
-  if (profile.passportPlace) return { text: t('profileCard.passportIn', { city: profile.passportPlace.name }), away: true };
+export function locationLabel(
+  t: TFunction,
+  profile: Pick<CardProfile, 'distanceKm' | 'passportPlace'>,
+): { text: string; away: boolean } | null {
+  if (profile.passportPlace)
+    return { text: t('profileCard.passportIn', { city: profile.passportPlace.name }), away: true };
   const distance = distanceLabel(t, profile.distanceKm);
   return distance ? { text: distance, away: false } : null;
 }

@@ -11,11 +11,20 @@ import { cn } from '@/lib/utils';
 import { localContactWarning } from './field-errors';
 import { ProfileField } from './profile-field';
 
-
 export type PromptAnswer = { key: string; answer: string };
 
 /** PRO-140: the active catalog; prompts already answered are shown disabled. */
-function PromptPicker({ open, used, onPick, onClose }: { open: boolean; used: string[]; onPick: (key: string) => void; onClose: () => void }) {
+function PromptPicker({
+  open,
+  used,
+  onPick,
+  onClose,
+}: {
+  open: boolean;
+  used: string[];
+  onPick: (key: string) => void;
+  onClose: () => void;
+}) {
   const { t, i18n } = useTranslation();
   const colors = useThemeColors();
   return (
@@ -33,7 +42,10 @@ function PromptPicker({ open, used, onPick, onClose }: { open: boolean; used: st
             return (
               <Pressable
                 key={prompt.key}
-                className={cn('flex-row items-center gap-3 rounded-md border border-input px-4 py-4', taken && 'opacity-50')}
+                className={cn(
+                  'flex-row items-center gap-3 rounded-md border border-input px-4 py-4',
+                  taken && 'opacity-50',
+                )}
                 disabled={taken}
                 onPress={() => onPick(prompt.key)}
                 aria-disabled={taken}
@@ -49,7 +61,17 @@ function PromptPicker({ open, used, onPick, onClose }: { open: boolean; used: st
   );
 }
 
-function IconButton({ onPress, disabled, label, children }: { onPress: () => void; disabled?: boolean; label: string; children: React.ReactNode }) {
+function IconButton({
+  onPress,
+  disabled,
+  label,
+  children,
+}: {
+  onPress: () => void;
+  disabled?: boolean;
+  label: string;
+  children: React.ReactNode;
+}) {
   return (
     <Pressable
       className={cn('size-8 items-center justify-center rounded-full bg-muted', disabled && 'opacity-30')}
@@ -94,18 +116,31 @@ export function PromptEditor({
 
   return (
     <View className="gap-4">
-      <Text className="text-sm text-muted-foreground">{t('profile.edit.prompts.hint', { max: PROMPT_LIMITS.answersMax })}</Text>
+      <Text className="text-sm text-muted-foreground">
+        {t('profile.edit.prompts.hint', { max: PROMPT_LIMITS.answersMax })}
+      </Text>
       {value.map((prompt, index) => (
         <View key={prompt.key} className="gap-2 rounded-md border border-input p-3">
           <View className="flex-row items-center gap-2">
             <Text className="flex-1 font-semibold">{promptText(prompt.key, i18n.language)}</Text>
-            <IconButton onPress={() => move(index, -1)} disabled={index === 0} label={t('profile.edit.prompts.moveUp')}>
+            <IconButton
+              onPress={() => move(index, -1)}
+              disabled={index === 0}
+              label={t('profile.edit.prompts.moveUp')}
+            >
               <ArrowUp size={16} color={colors.muted} />
             </IconButton>
-            <IconButton onPress={() => move(index, 1)} disabled={index === value.length - 1} label={t('profile.edit.prompts.moveDown')}>
+            <IconButton
+              onPress={() => move(index, 1)}
+              disabled={index === value.length - 1}
+              label={t('profile.edit.prompts.moveDown')}
+            >
               <ArrowDown size={16} color={colors.muted} />
             </IconButton>
-            <IconButton onPress={() => onChange(value.filter((_, i) => i !== index))} label={t('profile.edit.prompts.remove')}>
+            <IconButton
+              onPress={() => onChange(value.filter((_, i) => i !== index))}
+              label={t('profile.edit.prompts.remove')}
+            >
               <Trash2 size={16} color={colors.muted} />
             </IconButton>
           </View>

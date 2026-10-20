@@ -51,7 +51,9 @@ function tabCount(tab: (typeof STATUS_TABS)[number]) {
 watch(
   () => [filters.status, filters.reason],
   () => {
-    void router.replace({ query: { status: filters.status ?? undefined, reason: filters.reason ?? undefined } });
+    void router.replace({
+      query: { status: filters.status ?? undefined, reason: filters.reason ?? undefined },
+    });
     void search();
   },
 );
@@ -91,14 +93,26 @@ const columnDefs = computed<ColDef<ReportQueueRow>[]>(() => [
     cellRenderer: badgeCell<ReportQueueRow>((row) => ({
       label: t(`admin.queues.reportStatus.${row.status}`),
       variant: 'soft',
-      tone: row.status === ReportStatus.ACTIONED ? 'success' : row.status === ReportStatus.DISMISSED ? 'muted' : row.targetAutoHidden ? 'danger' : 'warning',
+      tone:
+        row.status === ReportStatus.ACTIONED
+          ? 'success'
+          : row.status === ReportStatus.DISMISSED
+            ? 'muted'
+            : row.targetAutoHidden
+              ? 'danger'
+              : 'warning',
     })),
     width: 130,
   },
-  { headerName: t('admin.queues.report.columns.age'), valueGetter: ({ data }) => age(data?.createdAt), width: 140 },
+  {
+    headerName: t('admin.queues.report.columns.age'),
+    valueGetter: ({ data }) => age(data?.createdAt),
+    width: 140,
+  },
   {
     headerName: t('admin.queues.report.columns.claim'),
-    valueGetter: ({ data }) => (data?.claim ? t('admin.queues.claim.heldBy', { name: data.claim.moderatorName }) : ''),
+    valueGetter: ({ data }) =>
+      data?.claim ? t('admin.queues.claim.heldBy', { name: data.claim.moderatorName }) : '',
     flex: 1,
     minWidth: 160,
     cellClass: 'text-muted-foreground',
@@ -106,7 +120,11 @@ const columnDefs = computed<ColDef<ReportQueueRow>[]>(() => [
 ]);
 
 function open(event: RowClickedEvent<ReportQueueRow>) {
-  if (event.data) void router.push({ path: ROUTES.admin.reportDetail(event.data.id), query: { reason: filters.reason ?? undefined } });
+  if (event.data)
+    void router.push({
+      path: ROUTES.admin.reportDetail(event.data.id),
+      query: { reason: filters.reason ?? undefined },
+    });
 }
 </script>
 
@@ -124,7 +142,9 @@ function open(event: RowClickedEvent<ReportQueueRow>) {
         </TabsList>
       </Tabs>
       <Select v-model="reason">
-        <SelectTrigger class="w-64" :aria-label="$t('admin.queues.report.columns.reasons')"><SelectValue /></SelectTrigger>
+        <SelectTrigger class="w-64" :aria-label="$t('admin.queues.report.columns.reasons')"
+          ><SelectValue
+        /></SelectTrigger>
         <SelectContent>
           <SelectItem :value="ALL">{{ $t('admin.queues.report.allReasons') }}</SelectItem>
           <SelectItem v-for="value in Object.values(ReportReason)" :key="value" :value="value">

@@ -13,7 +13,9 @@ export function useSetVideoCalls() {
     (conversationId: string, current: VideoCalls, enabled: boolean): Promise<Result> =>
       track(async () => {
         putVideoCalls(conversationId, { ...current, mine: enabled, unlocked: enabled && current.theirs });
-        const { data, error } = await client.mutation(SetVideoCallsDocument, { input: { conversationId, enabled } }).toPromise();
+        const { data, error } = await client
+          .mutation(SetVideoCallsDocument, { input: { conversationId, enabled } })
+          .toPromise();
         if (data) {
           putVideoCalls(conversationId, data.setVideoCalls.videoCalls);
           return ok();

@@ -44,7 +44,9 @@ export class AdminCampaignsResolver {
 
   @PoliciesGuard({ permissions: [PermissionKey.CAMPAIGN_WRITE] })
   @Query(() => AdminCampaignAudienceOutput)
-  async adminCampaignAudience(@Args('input') input: AdminCampaignAudienceInput): Promise<AdminCampaignAudienceOutput> {
+  async adminCampaignAudience(
+    @Args('input') input: AdminCampaignAudienceInput,
+  ): Promise<AdminCampaignAudienceOutput> {
     return { count: await this.campaigns.audienceSize(input.segment) };
   }
 

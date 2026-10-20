@@ -17,11 +17,15 @@ export function useAdminUser(id: MaybeRefOrGetter<string>) {
     if (!result.failure) user.value = result.data.adminUser.user;
   }
 
-  watch(() => toValue(id), () => {
-    loading.value = true;
-    user.value = null;
-    void refresh();
-  }, { immediate: true });
+  watch(
+    () => toValue(id),
+    () => {
+      loading.value = true;
+      user.value = null;
+      void refresh();
+    },
+    { immediate: true },
+  );
 
   return { user, loading, failure, refresh };
 }

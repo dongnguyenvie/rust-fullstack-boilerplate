@@ -67,7 +67,12 @@ function onTileDrop(index: number, event: DragEvent) {
 
 function onTileKey(index: number, event: KeyboardEvent) {
   if (!event.altKey) return;
-  const step = event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : 0;
+  const step =
+    event.key === 'ArrowLeft' || event.key === 'ArrowUp'
+      ? -1
+      : event.key === 'ArrowRight' || event.key === 'ArrowDown'
+        ? 1
+        : 0;
   if (!step) return;
   event.preventDefault();
   void props.state.movePhoto(index, index + step);
@@ -140,10 +145,16 @@ function onTileKey(index: number, event: KeyboardEvent) {
           <SharedSpinner size="lg" class="text-primary" />
           <span class="text-xs font-semibold">{{ Math.round(upload.progress * 100) }}%</span>
           <div class="absolute inset-x-2 bottom-2 h-1 overflow-hidden rounded-full bg-background/70">
-            <div class="h-full bg-primary transition-[width]" :style="{ width: `${upload.progress * 100}%` }" />
+            <div
+              class="h-full bg-primary transition-[width]"
+              :style="{ width: `${upload.progress * 100}%` }"
+            />
           </div>
         </div>
-        <div v-else class="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-destructive/70 p-2 text-center">
+        <div
+          v-else
+          class="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-destructive/70 p-2 text-center"
+        >
           <span class="text-xs font-semibold text-white">{{ photoError(upload.failure) }}</span>
           <button type="button" class="text-xs text-white underline" @click="state.dismissUpload(upload.key)">
             {{ $t('common.dismiss') }}

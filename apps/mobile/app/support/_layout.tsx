@@ -8,7 +8,10 @@ export default function SupportLayout() {
   const { t } = useTranslation();
   return (
     <Stack screenOptions={screenOptions}>
-      <Stack.Screen name="index" options={{ title: t('support.title'), headerLeft: () => <StackRootBack /> }} />
+      <Stack.Screen
+        name="index"
+        options={{ title: t('support.title'), headerLeft: () => <StackRootBack /> }}
+      />
     </Stack>
   );
 }

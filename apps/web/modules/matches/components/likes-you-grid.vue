@@ -49,7 +49,11 @@ const swipeActions = [
 
 <template>
   <div class="flex flex-col gap-5">
-    <SharedInlineError v-if="likes.refreshError.value" :failure="likes.refreshError.value" @retry="likes.refresh" />
+    <SharedInlineError
+      v-if="likes.refreshError.value"
+      :failure="likes.refreshError.value"
+      @retry="likes.refresh"
+    />
     <div v-if="likes.status.value === 'loading'" class="grid grid-cols-2 gap-3 sm:grid-cols-3">
       <Skeleton v-for="n in 6" :key="n" class="aspect-[3/4] rounded-lg" />
     </div>
@@ -76,14 +80,25 @@ const swipeActions = [
           :aria-label="$t('matches.likesYou.locked')"
           @click="upsellOpen = true"
         >
-          <img v-if="preview.imageUrl" :src="preview.imageUrl" alt="" class="absolute inset-0 size-full scale-110 object-cover blur-lg" />
-          <Lock class="absolute left-1/2 top-1/2 size-6 -translate-x-1/2 -translate-y-1/2 text-white drop-shadow" />
+          <img
+            v-if="preview.imageUrl"
+            :src="preview.imageUrl"
+            alt=""
+            class="absolute inset-0 size-full scale-110 object-cover blur-lg"
+          />
+          <Lock
+            class="absolute left-1/2 top-1/2 size-6 -translate-x-1/2 -translate-y-1/2 text-white drop-shadow"
+          />
         </button>
       </div>
-      <div class="flex flex-col items-center gap-2 rounded-lg border border-gold/45 bg-gold/10 p-5 text-center">
+      <div
+        class="flex flex-col items-center gap-2 rounded-lg border border-gold/45 bg-gold/10 p-5 text-center"
+      >
         <p class="font-extrabold">{{ $t('matches.likesYou.goldTitle') }}</p>
         <p class="text-sm text-muted-foreground">{{ $t('matches.likesYou.goldBody') }}</p>
-        <Button size="sm" class="rounded-full" @click="upsellOpen = true">{{ $t('matches.likesYou.getGold') }}</Button>
+        <Button size="sm" class="rounded-full" @click="upsellOpen = true">{{
+          $t('matches.likesYou.getGold')
+        }}</Button>
       </div>
     </template>
 
@@ -106,12 +121,18 @@ const swipeActions = [
               class="absolute inset-0 size-full object-cover"
               loading="lazy"
             />
-            <span v-if="like.isSuperLike" class="absolute left-2 top-2 flex items-center gap-1 rounded-full bg-card px-2 py-0.5 text-xs font-semibold">
+            <span
+              v-if="like.isSuperLike"
+              class="absolute left-2 top-2 flex items-center gap-1 rounded-full bg-card px-2 py-0.5 text-xs font-semibold"
+            >
               <Star class="size-3 text-super-like" fill="currentColor" />
               {{ $t('matches.likesYou.superLike') }}
             </span>
             <span class="absolute inset-x-0 bottom-0 bg-photo-overlay px-3 pb-12 pt-8 font-bold text-white">
-              {{ like.profile.firstName }}<template v-if="like.profile.age !== null && like.profile.age !== undefined">, {{ like.profile.age }}</template>
+              {{ like.profile.firstName
+              }}<template v-if="like.profile.age !== null && like.profile.age !== undefined"
+                >, {{ like.profile.age }}</template
+              >
             </span>
           </button>
           <div class="absolute inset-x-0 bottom-2 flex justify-center gap-3">
@@ -138,7 +159,11 @@ const swipeActions = [
       >
         {{ $t('matches.loadMore') }}
       </Button>
-      <SharedInlineError v-if="likes.loadMoreError.value" :failure="likes.loadMoreError.value" @retry="likes.loadMore" />
+      <SharedInlineError
+        v-if="likes.loadMoreError.value"
+        :failure="likes.loadMoreError.value"
+        @retry="likes.loadMore"
+      />
     </template>
 
     <DiscoverProfileSheet

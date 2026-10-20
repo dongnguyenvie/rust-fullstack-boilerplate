@@ -14,7 +14,6 @@ export const EMAIL_CHANGE_TTL_S = 10 * 60;
 export const LAST_ACTIVE_THROTTLE_S = 300;
 export const lastActiveKey = (userId: string) => `last-active:${userId}`;
 
-
 export const DATA_EXPORT = {
   /** ACC-140: one request per this many hours. */
   cooldownHours: 24,

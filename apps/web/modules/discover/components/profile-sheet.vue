@@ -17,9 +17,27 @@ const emit = defineEmits<{ swipe: [action: SwipeAction] }>();
 const wide = useMediaQuery('(min-width: 768px)');
 
 const actions = [
-  { action: SwipeAction.PASS, icon: X, labelKey: 'discover.actions.pass', class: 'size-14 text-pass', iconClass: 'size-7' },
-  { action: SwipeAction.SUPER_LIKE, icon: Star, labelKey: 'discover.actions.superLike', class: 'size-11 text-super-like', iconClass: 'size-5' },
-  { action: SwipeAction.LIKE, icon: Heart, labelKey: 'discover.actions.like', class: 'size-14 text-like', iconClass: 'size-7' },
+  {
+    action: SwipeAction.PASS,
+    icon: X,
+    labelKey: 'discover.actions.pass',
+    class: 'size-14 text-pass',
+    iconClass: 'size-7',
+  },
+  {
+    action: SwipeAction.SUPER_LIKE,
+    icon: Star,
+    labelKey: 'discover.actions.superLike',
+    class: 'size-11 text-super-like',
+    iconClass: 'size-5',
+  },
+  {
+    action: SwipeAction.LIKE,
+    icon: Heart,
+    labelKey: 'discover.actions.like',
+    class: 'size-14 text-like',
+    iconClass: 'size-7',
+  },
 ] as const;
 </script>
 
@@ -30,7 +48,9 @@ const actions = [
       class="gap-0 overflow-hidden p-0"
       :class="wide ? 'w-full sm:max-w-md' : 'h-[92dvh] rounded-t-3xl'"
     >
-      <SheetTitle class="sr-only">{{ $t('profileCard.label', { name: profile?.firstName ?? '' }) }}</SheetTitle>
+      <SheetTitle class="sr-only">{{
+        $t('profileCard.label', { name: profile?.firstName ?? '' })
+      }}</SheetTitle>
       <SheetDescription class="sr-only">{{ $t('discover.keys.profileHint') }}</SheetDescription>
       <SafetyActionsMenu
         v-if="profile"
@@ -39,7 +59,11 @@ const actions = [
         @select="open = false"
       />
       <div v-if="profile" class="min-h-0 flex-1 overflow-y-auto">
-        <ProfileCardFullProfile v-model:photo-index="photoIndex" :profile="profile" class="rounded-none shadow-none" />
+        <ProfileCardFullProfile
+          v-model:photo-index="photoIndex"
+          :profile="profile"
+          class="rounded-none shadow-none"
+        />
       </div>
       <div class="flex items-center justify-center gap-5 border-t border-border bg-background p-4">
         <button

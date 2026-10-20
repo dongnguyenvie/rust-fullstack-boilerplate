@@ -1,4 +1,9 @@
-import { AdminModerationQueueCountsDocument, AdminReportQueueDocument, type AdminModerationQueueCountsQuery, type ReportReason } from '~/graphql';
+import {
+  AdminModerationQueueCountsDocument,
+  AdminReportQueueDocument,
+  type AdminModerationQueueCountsQuery,
+  type ReportReason,
+} from '~/graphql';
 import { adminRequest } from '~/modules/admin/admin-client';
 
 /** MOD-31: page size of the report queue. */
@@ -21,7 +26,9 @@ export async function nextOpenReportId(
   reason: ReportReason | null,
   myAdminId: string | null,
 ): Promise<string | null> {
-  const result = await adminRequest(AdminReportQueueDocument, { input: { status: null, reason, first: PAGE_SIZE, after: null } });
+  const result = await adminRequest(AdminReportQueueDocument, {
+    input: { status: null, reason, first: PAGE_SIZE, after: null },
+  });
   if (result.failure) return null;
   const next = result.data.adminReportQueue.data.find(
     (row) => row.id !== currentId && (!row.claim || row.claim.moderatorId === myAdminId),

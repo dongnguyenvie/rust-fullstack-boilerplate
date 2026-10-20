@@ -10,7 +10,11 @@ const open = computed(() => !!props.activeId);
 
 <template>
   <div class="flex h-[calc(100dvh-4rem-env(safe-area-inset-bottom))] min-h-0 md:h-[100dvh]">
-    <ChatInbox :active-id="activeId" class="w-full border-border md:flex md:w-80 md:shrink-0 md:border-r" :class="open ? 'hidden' : 'flex'" />
+    <ChatInbox
+      :active-id="activeId"
+      class="w-full border-border md:flex md:w-80 md:shrink-0 md:border-r"
+      :class="open ? 'hidden' : 'flex'"
+    />
     <div class="min-w-0 flex-1 flex-col" :class="open ? 'flex' : 'hidden md:flex'">
       <slot />
     </div>

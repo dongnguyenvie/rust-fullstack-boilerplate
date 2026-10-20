@@ -34,7 +34,11 @@ export class FakeS3 {
   }
 
   async createPresignedUploadUrl(params: PresignedUrlParams): Promise<PresignedUrlResult> {
-    const key = params.key ?? [params.folder, `${randomUUID()}${params.filename?.match(/\.[^.]+$/)?.[0] ?? ''}`].filter(Boolean).join('/');
+    const key =
+      params.key ??
+      [params.folder, `${randomUUID()}${params.filename?.match(/\.[^.]+$/)?.[0] ?? ''}`]
+        .filter(Boolean)
+        .join('/');
     const bucket = params.bucket ?? this.getBucket();
     const expiresIn = params.expiresIn ?? 900;
     return {
@@ -64,7 +68,13 @@ export class FakeS3 {
   async getObjectMetadata(key: string, bucket = this.getBucket()): Promise<ObjectMetadata | null> {
     const found = this.objects.get(this.id(bucket, key));
     if (!found) return null;
-    return { key, bucket, contentType: found.contentType, contentLength: found.body.length, etag: `e2e-${found.body.length}` };
+    return {
+      key,
+      bucket,
+      contentType: found.contentType,
+      contentLength: found.body.length,
+      etag: `e2e-${found.body.length}`,
+    };
   }
 
   async copyObject(sourceKey: string, sourceBucket: string, destKey: string, destBucket = this.getBucket()) {
@@ -86,7 +96,13 @@ export class FakeS3 {
     this.objects.set(this.id(bucket, key), { body, contentType });
   }
 
-  async putObjectStream(key: string, body: Readable, contentType: string, _contentLength: number, bucket = this.getBucket()) {
+  async putObjectStream(
+    key: string,
+    body: Readable,
+    contentType: string,
+    _contentLength: number,
+    bucket = this.getBucket(),
+  ) {
     const chunks: Buffer[] = [];
     for await (const chunk of body) chunks.push(Buffer.from(chunk));
     this.objects.set(this.id(bucket, key), { body: Buffer.concat(chunks), contentType });

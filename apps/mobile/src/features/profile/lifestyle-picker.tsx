@@ -7,7 +7,10 @@ import { cn } from '@/lib/utils';
 function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
   return (
     <Pressable
-      className={cn('rounded-full border px-3 py-1.5', selected ? 'border-primary bg-accent' : 'border-input')}
+      className={cn(
+        'rounded-full border px-3 py-1.5',
+        selected ? 'border-primary bg-accent' : 'border-input',
+      )}
       onPress={onPress}
       role="radio"
       aria-checked={selected}
@@ -18,7 +21,13 @@ function Chip({ label, selected, onPress }: { label: string; selected: boolean; 
 }
 
 /** PRO-85: one single-choice chip row per lifestyle field; "Prefer not to say" is null (PRO-82). */
-export function LifestylePicker({ value, onChange }: { value: Lifestyle; onChange: (next: Lifestyle) => void }) {
+export function LifestylePicker({
+  value,
+  onChange,
+}: {
+  value: Lifestyle;
+  onChange: (next: Lifestyle) => void;
+}) {
   const { t } = useTranslation();
 
   return (
@@ -28,7 +37,11 @@ export function LifestylePicker({ value, onChange }: { value: Lifestyle; onChang
         <View key={key} className="gap-2" role="radiogroup" aria-label={t(`profile.lifestyle.${key}.title`)}>
           <Text className="font-semibold">{t(`profile.lifestyle.${key}.title`)}</Text>
           <View className="flex-row flex-wrap gap-2">
-            <Chip label={t('profile.lifestyle.preferNotToSay')} selected={value[key] === null} onPress={() => onChange({ ...value, [key]: null })} />
+            <Chip
+              label={t('profile.lifestyle.preferNotToSay')}
+              selected={value[key] === null}
+              onPress={() => onChange({ ...value, [key]: null })}
+            />
             {options.map((option) => (
               <Chip
                 key={option}

@@ -103,7 +103,15 @@ export class SpotifyWebApi implements SpotifyApi {
     return this.config.get<string>('spotify.clientId') ?? '';
   }
 
-  authorizeUrl({ state, codeChallenge, redirectUri }: { state: string; codeChallenge: string; redirectUri: string }) {
+  authorizeUrl({
+    state,
+    codeChallenge,
+    redirectUri,
+  }: {
+    state: string;
+    codeChallenge: string;
+    redirectUri: string;
+  }) {
     const params = new URLSearchParams({
       response_type: 'code',
       client_id: this.clientId,
@@ -116,8 +124,21 @@ export class SpotifyWebApi implements SpotifyApi {
     return `${this.accounts}/authorize?${params}`;
   }
 
-  exchangeCode({ code, codeVerifier, redirectUri }: { code: string; codeVerifier: string; redirectUri: string }) {
-    return this.token({ grant_type: 'authorization_code', code, redirect_uri: redirectUri, code_verifier: codeVerifier });
+  exchangeCode({
+    code,
+    codeVerifier,
+    redirectUri,
+  }: {
+    code: string;
+    codeVerifier: string;
+    redirectUri: string;
+  }) {
+    return this.token({
+      grant_type: 'authorization_code',
+      code,
+      redirect_uri: redirectUri,
+      code_verifier: codeVerifier,
+    });
   }
 
   async refresh(refreshToken: string) {
@@ -130,12 +151,18 @@ export class SpotifyWebApi implements SpotifyApi {
   }
 
   async topArtists(accessToken: string, limit: number) {
-    const body = await this.get<{ items: ApiArtist[] }>(accessToken, `/me/top/artists?limit=${limit}&time_range=medium_term`);
+    const body = await this.get<{ items: ApiArtist[] }>(
+      accessToken,
+      `/me/top/artists?limit=${limit}&time_range=medium_term`,
+    );
     return body.items.map((a) => ({ id: a.id, name: a.name, imageUrl: pickImage(a.images) }));
   }
 
   async topTracks(accessToken: string, limit: number) {
-    const body = await this.get<{ items: ApiTrack[] }>(accessToken, `/me/top/tracks?limit=${limit}&time_range=medium_term`);
+    const body = await this.get<{ items: ApiTrack[] }>(
+      accessToken,
+      `/me/top/tracks?limit=${limit}&time_range=medium_term`,
+    );
     return body.items.map(toTrack);
   }
 
@@ -149,7 +176,8 @@ export class SpotifyWebApi implements SpotifyApi {
     try {
       return toTrack(await this.get<ApiTrack>(accessToken, `/tracks/${encodeURIComponent(id)}`));
     } catch (error) {
-      if ((error as { status?: number }).status === 404 || (error as { status?: number }).status === 400) return null;
+      if ((error as { status?: number }).status === 404 || (error as { status?: number }).status === 400)
+        return null;
       throw error;
     }
   }
@@ -158,7 +186,8 @@ export class SpotifyWebApi implements SpotifyApi {
   private async token(form: Record<string, string>): Promise<SpotifyTokens> {
     const secret = this.config.get<string>('spotify.clientSecret');
     const headers: Record<string, string> = { 'Content-Type': 'application/x-www-form-urlencoded' };
-    if (secret) headers.Authorization = `Basic ${Buffer.from(`${this.clientId}:${secret}`).toString('base64')}`;
+    if (secret)
+      headers.Authorization = `Basic ${Buffer.from(`${this.clientId}:${secret}`).toString('base64')}`;
     const response = await fetch(`${this.accounts}/api/token`, {
       method: 'POST',
       headers,
@@ -167,7 +196,8 @@ export class SpotifyWebApi implements SpotifyApi {
     });
     if (!response.ok) {
       const body = (await response.json().catch(() => ({}))) as { error?: string };
-      if (body.error === 'invalid_grant' && form.grant_type === 'refresh_token') throw new SpotifyRevokedError('invalid_grant');
+      if (body.error === 'invalid_grant' && form.grant_type === 'refresh_token')
+        throw new SpotifyRevokedError('invalid_grant');
       throw new Error(`Spotify token request failed with HTTP ${response.status} ${body.error ?? ''}`);
     }
     const body = (await response.json()) as TokenResponse;
@@ -186,7 +216,9 @@ export class SpotifyWebApi implements SpotifyApi {
     });
     if (!response.ok) {
       this.logger.warn(`Spotify ${path.split('?')[0]} failed with HTTP ${response.status}`);
-      throw Object.assign(new Error(`Spotify request failed with HTTP ${response.status}`), { status: response.status });
+      throw Object.assign(new Error(`Spotify request failed with HTTP ${response.status}`), {
+        status: response.status,
+      });
     }
     return (await response.json()) as T;
   }
@@ -201,7 +233,11 @@ const STUB_ARTISTS: SpotifyArtist[] = [
   'Mỹ Tâm',
   'Billie Eilish',
   'Vũ.',
-].map((name, i) => ({ id: `stub-artist-${i + 1}`, name, imageUrl: `https://picsum.photos/seed/artist${i + 1}/300` }));
+].map((name, i) => ({
+  id: `stub-artist-${i + 1}`,
+  name,
+  imageUrl: `https://picsum.photos/seed/artist${i + 1}/300`,
+}));
 
 const STUB_TRACKS: SpotifyTrack[] = (
   [
@@ -254,7 +290,10 @@ export class StubSpotifyApi implements SpotifyApi {
 
   async searchTracks(_token: string, query: string, limit: number) {
     const q = query.toLowerCase();
-    return STUB_TRACKS.filter((t) => `${t.title} ${t.artists.join(' ')}`.toLowerCase().includes(q)).slice(0, limit);
+    return STUB_TRACKS.filter((t) => `${t.title} ${t.artists.join(' ')}`.toLowerCase().includes(q)).slice(
+      0,
+      limit,
+    );
   }
 
   async track(_token: string, id: string) {
@@ -262,6 +301,11 @@ export class StubSpotifyApi implements SpotifyApi {
   }
 
   private tokens(): SpotifyTokens {
-    return { accessToken: 'stub', refreshToken: 'stub', expiresAt: new Date(Date.now() + 3600_000), scopes: SPOTIFY_SCOPES };
+    return {
+      accessToken: 'stub',
+      refreshToken: 'stub',
+      expiresAt: new Date(Date.now() + 3600_000),
+      scopes: SPOTIFY_SCOPES,
+    };
   }
 }

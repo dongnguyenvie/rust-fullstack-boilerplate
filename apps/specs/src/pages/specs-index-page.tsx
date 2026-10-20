@@ -43,7 +43,9 @@ export function SpecsIndexPage() {
                 <div className="flex items-baseline justify-between gap-4">
                   <h2 className="font-semibold text-slate-900">{spec.title}</h2>
                   {spec.updatedAt ? (
-                    <span className="shrink-0 text-xs text-slate-400">Updated {formatDate(spec.updatedAt)}</span>
+                    <span className="shrink-0 text-xs text-slate-400">
+                      Updated {formatDate(spec.updatedAt)}
+                    </span>
                   ) : null}
                 </div>
                 {spec.description ? <p className="mt-1 text-sm text-slate-500">{spec.description}</p> : null}

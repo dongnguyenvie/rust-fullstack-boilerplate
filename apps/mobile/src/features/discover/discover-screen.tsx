@@ -55,7 +55,11 @@ export function DiscoverScreen({ theme }: { theme?: ExploreThemeKey }) {
   // DIS-28: a like that made a match opens "It's a match" (MAT-11).
   const onMatch = useCallback((match: SwipeMatch) => celebrate(match), []);
   const onLimit = useCallback(
-    (error: DeckErrorInfo) => setLimit({ kind: error.code === 'LIKE_LIMIT_REACHED' ? 'likes' : 'superLikes', resetsAt: error.resetsAt }),
+    (error: DeckErrorInfo) =>
+      setLimit({
+        kind: error.code === 'LIKE_LIMIT_REACHED' ? 'likes' : 'superLikes',
+        resetsAt: error.resetsAt,
+      }),
     [],
   );
   const onFailed = useCallback((error: DeckErrorInfo) => toast.show(errorMessage(t, 'discover', error)), [t]);
@@ -67,7 +71,8 @@ export function DiscoverScreen({ theme }: { theme?: ExploreThemeKey }) {
   const boost = useBoost();
   const [boostSheet, setBoostSheet] = useState<BoostSheetMode | null>(null);
   const boostLeft = useCountdown(boost.boost?.active?.endsAt, () => void boost.reload());
-  const boostMode: BoostSheetMode | null = boostSheet ?? (boost.boost?.summary && !theme && !limit && !opened ? 'summary' : null);
+  const boostMode: BoostSheetMode | null =
+    boostSheet ?? (boost.boost?.summary && !theme && !limit && !opened ? 'summary' : null);
   function onBoostPress() {
     const b = boost.boost;
     if (!b) return;
@@ -108,13 +113,20 @@ export function DiscoverScreen({ theme }: { theme?: ExploreThemeKey }) {
   function fromSheet(card: DeckCard, action: 'block' | 'report') {
     setOpened(null);
     const target = { userId: card.userId, name: card.firstName ?? '', context: ReportContext.PROFILE };
-    setTimeout(() => (action === 'block' ? safety.askBlock(target) : safety.askReport(target)), SHEET_CLOSE_MS);
+    setTimeout(
+      () => (action === 'block' ? safety.askBlock(target) : safety.askReport(target)),
+      SHEET_CLOSE_MS,
+    );
   }
 
   // Refused before the card leaves: no likes or super likes left (DIS-31, DIS-41).
   const blocked = useSharedValue<Record<Direction, boolean>>({ left: false, right: false, up: false });
   useEffect(() => {
-    blocked.value = { left: false, right: limits?.likesRemaining === 0, up: limits?.superLikesRemaining === 0 && limits?.superLikesBalance === 0 };
+    blocked.value = {
+      left: false,
+      right: limits?.likesRemaining === 0,
+      up: limits?.superLikesRemaining === 0 && limits?.superLikesBalance === 0,
+    };
   }, [limits?.likesRemaining, limits?.superLikesRemaining, limits?.superLikesBalance]);
 
   // Back from discovery settings or the profile tab: retry a deck that had nothing to show.
@@ -165,7 +177,16 @@ export function DiscoverScreen({ theme }: { theme?: ExploreThemeKey }) {
   if (status === 'locationRequired') body = <DeckLocationRequired onSaved={deck.reload} />;
   else if (status === 'paused') body = <DeckPaused />;
   else if (status === 'exhausted') body = <DeckExhausted onRetry={deck.reload} />;
-  else if (status === 'error') body = <LoadError className="flex-1" title={t('discover.loadError')} error={deck.error} ns={null} onRetry={deck.reload} />;
+  else if (status === 'error')
+    body = (
+      <LoadError
+        className="flex-1"
+        title={t('discover.loadError')}
+        error={deck.error}
+        ns={null}
+        onRetry={deck.reload}
+      />
+    );
   else if (!showDeck) body = <DeckSkeleton />;
   else {
     body = (
@@ -186,7 +207,12 @@ export function DiscoverScreen({ theme }: { theme?: ExploreThemeKey }) {
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
       {theme ? (
         <View className="flex-row items-center gap-2 px-3 pb-2 pt-3">
-          <Pressable className="size-10 items-center justify-center" onPress={() => router.back()} aria-label={t('common.back')} hitSlop={8}>
+          <Pressable
+            className="size-10 items-center justify-center"
+            onPress={() => router.back()}
+            aria-label={t('common.back')}
+            hitSlop={8}
+          >
             <ChevronLeft size={26} color={palette.ink} />
           </Pressable>
           <Text className="flex-1 font-display text-2xl" numberOfLines={1}>
@@ -215,7 +241,10 @@ export function DiscoverScreen({ theme }: { theme?: ExploreThemeKey }) {
       {segment === 'picks' ? <TopPicksView /> : null}
       {segment === 'explore' ? <ExploreView /> : null}
       {onDeck && !theme && passport.passport?.active ? (
-        <Pressable className="mb-1 flex-row items-center gap-1.5 self-center rounded-full bg-accent px-3 py-1" onPress={onPassportPress}>
+        <Pressable
+          className="mb-1 flex-row items-center gap-1.5 self-center rounded-full bg-accent px-3 py-1"
+          onPress={onPassportPress}
+        >
           <Plane size={13} color={palette.accent} />
           <Text className="text-xs font-bold text-accent-foreground" numberOfLines={1}>
             {passport.passport.active.name}
@@ -234,7 +263,11 @@ export function DiscoverScreen({ theme }: { theme?: ExploreThemeKey }) {
           <ActionBar
             onSwipe={(direction) => topRef.current?.fling(direction)}
             onRewind={rewind}
-            superLikesRemaining={limits?.superLikesRemaining == null ? null : limits.superLikesRemaining + limits.superLikesBalance}
+            superLikesRemaining={
+              limits?.superLikesRemaining == null
+                ? null
+                : limits.superLikesRemaining + limits.superLikesBalance
+            }
             rewinding={deck.rewinding}
             disabled={!showDeck}
             boost={!theme ? <BoostButton msLeft={boostLeft} onPress={onBoostPress} /> : undefined}
@@ -247,7 +280,9 @@ export function DiscoverScreen({ theme }: { theme?: ExploreThemeKey }) {
         onSwipe={swipeFromSheet}
         onReport={(card) => fromSheet(card, 'report')}
         onBlock={(card) => fromSheet(card, 'block')}
-        superLikesRemaining={limits?.superLikesRemaining == null ? null : limits.superLikesRemaining + limits.superLikesBalance}
+        superLikesRemaining={
+          limits?.superLikesRemaining == null ? null : limits.superLikesRemaining + limits.superLikesBalance
+        }
       />
       {safety.element}
       <BoostSheet

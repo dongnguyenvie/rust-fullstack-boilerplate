@@ -8,7 +8,12 @@ export type NotificationPreferenceKey = 'newMatch' | 'newMessage' | 'superLike' 
 export function useNotificationPreferences() {
   const query = useQuery({ query: NotificationPreferencesDocument, fetchOnMount: false });
   const save = useMutation(UpdateNotificationPreferencesDocument);
-  const preferences = ref<Record<NotificationPreferenceKey, boolean>>({ newMatch: true, newMessage: true, superLike: true, accountUpdates: true });
+  const preferences = ref<Record<NotificationPreferenceKey, boolean>>({
+    newMatch: true,
+    newMessage: true,
+    superLike: true,
+    accountUpdates: true,
+  });
   const loaded = ref(false);
   const saving = ref<NotificationPreferenceKey | null>(null);
 

@@ -1,6 +1,13 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
-import { PaidFeature, Locale, MemberStatus, SubscriptionTier, TIER_ENTITLEMENTS, UserErrorCode } from '@repo/core';
+import {
+  PaidFeature,
+  Locale,
+  MemberStatus,
+  SubscriptionTier,
+  TIER_ENTITLEMENTS,
+  UserErrorCode,
+} from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RateLimiterService } from '@core/rate-limit/rate-limiter.service';
 import { ENTITLEMENT_SERVICE, type EntitlementService } from '@modules/subscriptions/entitlements';
@@ -37,7 +44,12 @@ function countryName(code: string, locale: string): string {
 }
 
 export function toPlace(place: GeoPlace, locale: string): Place {
-  return { id: place.id, name: place.name, countryCode: place.countryCode, countryName: countryName(place.countryCode, locale) };
+  return {
+    id: place.id,
+    name: place.name,
+    countryCode: place.countryCode,
+    countryName: countryName(place.countryCode, locale),
+  };
 }
 
 /**
@@ -68,7 +80,11 @@ export class PassportService {
       this.prisma.passport.findUnique({ where: { userId } }),
       this.entitlements.has(userId, PaidFeature.PASSPORT),
       this.localeOf(userId),
-      this.prisma.passportRecent.findMany({ where: { userId }, orderBy: { usedAt: 'desc' }, take: PASSPORT_RECENT_MAX }),
+      this.prisma.passportRecent.findMany({
+        where: { userId },
+        orderBy: { usedAt: 'desc' },
+        take: PASSPORT_RECENT_MAX,
+      }),
     ]);
     let active = row;
     // DIS-115: a passport the member is no longer entitled to is cleared on read.
@@ -77,7 +93,9 @@ export class PassportService {
       active = null;
     }
     const activePlace = active ? await this.geocoding.get(active.placeId) : null;
-    const recent = (await Promise.all(recents.map((r) => this.geocoding.get(r.placeId)))).filter((p): p is GeoPlace => !!p);
+    const recent = (await Promise.all(recents.map((r) => this.geocoding.get(r.placeId)))).filter(
+      (p): p is GeoPlace => !!p,
+    );
     return {
       active: activePlace ? toPlace(activePlace, locale) : null,
       setAt: activePlace ? active!.setAt : null,
@@ -88,8 +106,10 @@ export class PassportService {
 
   async set(userId: string, input: SetPassportLocationInput): Promise<PassportStatus> {
     const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { status: true } });
-    if (!user || !PASSPORT_STATUSES.includes(user.status)) throw new UserError(UserErrorCode.ONBOARDING_REQUIRED);
-    if (!(await this.entitlements.has(userId, PaidFeature.PASSPORT))) throw new UserError(UserErrorCode.ENTITLEMENT_REQUIRED);
+    if (!user || !PASSPORT_STATUSES.includes(user.status))
+      throw new UserError(UserErrorCode.ONBOARDING_REQUIRED);
+    if (!(await this.entitlements.has(userId, PaidFeature.PASSPORT)))
+      throw new UserError(UserErrorCode.ENTITLEMENT_REQUIRED);
     const place = await this.resolve(input);
     if (!place) throw new UserError(UserErrorCode.PLACE_NOT_FOUND);
 
@@ -129,7 +149,9 @@ export class PassportService {
     const result = new Map<string, GeoPlace>();
     if (!userIds.length) return result;
     const rows = await this.prisma.passport.findMany({ where: { userId: { in: [...new Set(userIds)] } } });
-    const entitled = await Promise.all(rows.map((r) => this.entitlements.has(r.userId, PaidFeature.PASSPORT)));
+    const entitled = await Promise.all(
+      rows.map((r) => this.entitlements.has(r.userId, PaidFeature.PASSPORT)),
+    );
     for (const [i, row] of rows.entries()) {
       const place = entitled[i] ? await this.geocoding.get(row.placeId) : null;
       if (place) result.set(row.userId, place);
@@ -175,7 +197,9 @@ export class PassportService {
       take: PASSPORT_RECENT_MAX,
       select: { placeId: true },
     });
-    await this.prisma.passportRecent.deleteMany({ where: { userId, placeId: { notIn: keep.map((k) => k.placeId) } } });
+    await this.prisma.passportRecent.deleteMany({
+      where: { userId, placeId: { notIn: keep.map((k) => k.placeId) } },
+    });
   }
 
   private async localeOf(userId: string): Promise<string> {

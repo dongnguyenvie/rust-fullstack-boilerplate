@@ -15,7 +15,8 @@ export async function seedAdmin(prisma: PrismaClient) {
   const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
   const password = process.env.ADMIN_PASSWORD;
   if (!email || !password) throw new Error('Set ADMIN_EMAIL and ADMIN_PASSWORD.');
-  if (password.length < ADMIN_PASSWORD_MIN_LENGTH) throw new Error(`ADMIN_PASSWORD needs at least ${ADMIN_PASSWORD_MIN_LENGTH} characters.`);
+  if (password.length < ADMIN_PASSWORD_MIN_LENGTH)
+    throw new Error(`ADMIN_PASSWORD needs at least ${ADMIN_PASSWORD_MIN_LENGTH} characters.`);
 
   const existing = await prisma.adminAccount.findUnique({ where: { email } });
   if (existing) {
@@ -23,7 +24,11 @@ export async function seedAdmin(prisma: PrismaClient) {
     return;
   }
   await prisma.adminAccount.create({
-    data: { email, passwordHash: await argon2.hash(password, { type: argon2.argon2id }), role: RoleName.ADMIN },
+    data: {
+      email,
+      passwordHash: await argon2.hash(password, { type: argon2.argon2id }),
+      role: RoleName.ADMIN,
+    },
   });
   console.log(`Created admin ${email}. TOTP enrolment happens at first sign-in.`);
 }

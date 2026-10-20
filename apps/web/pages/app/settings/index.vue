@@ -32,7 +32,9 @@ async function loadAll() {
 onMounted(loadAll);
 
 const failed = computed(() => !!discovery.loadFailure.value || !!account.loadFailure.value);
-const hasEmailIdentity = computed(() => !!account.account.value?.myIdentities.identities.some((i) => i.provider === AuthProvider.EMAIL));
+const hasEmailIdentity = computed(
+  () => !!account.account.value?.myIdentities.identities.some((i) => i.provider === AuthProvider.EMAIL),
+);
 
 async function onEmailChanged() {
   pushAlert(t('settings.email.changed'), { status: 'success' });
@@ -141,7 +143,6 @@ async function signOutEverywhere() {
             </Button>
           </CardContent>
         </Card>
-
       </div>
 
       <!-- QA-20: account plus the device / communication preferences on the right, so the columns end at about the same height -->
@@ -154,7 +155,9 @@ async function signOutEverywhere() {
             <section class="flex items-center justify-between gap-3">
               <div class="min-w-0">
                 <p class="text-sm font-medium">{{ $t('settings.email.title') }}</p>
-                <p class="truncate text-sm text-muted-foreground">{{ account.account.value.me.me.email ?? '—' }}</p>
+                <p class="truncate text-sm text-muted-foreground">
+                  {{ account.account.value.me.me.email ?? '—' }}
+                </p>
               </div>
               <Button variant="outline" size="sm" class="rounded-full" @click="emailOpen = true">
                 {{ hasEmailIdentity ? $t('settings.email.change') : $t('settings.methods.addEmail') }}
@@ -164,16 +167,26 @@ async function signOutEverywhere() {
             <section class="flex items-center justify-between gap-3">
               <div class="min-w-0">
                 <p class="text-sm font-medium">{{ $t('settings.phone.title') }}</p>
-                <p class="truncate text-sm text-muted-foreground">{{ account.account.value.me.me.phone ?? '—' }}</p>
+                <p class="truncate text-sm text-muted-foreground">
+                  {{ account.account.value.me.me.phone ?? '—' }}
+                </p>
               </div>
               <Button variant="outline" size="sm" class="rounded-full" @click="phoneOpen = true">
-                {{ account.account.value.me.me.phone ? $t('settings.phone.change') : $t('settings.methods.addPhone') }}
+                {{
+                  account.account.value.me.me.phone
+                    ? $t('settings.phone.change')
+                    : $t('settings.methods.addPhone')
+                }}
               </Button>
             </section>
 
             <section class="flex flex-col gap-2">
               <h3 class="text-sm font-medium">{{ $t('settings.methods.title') }}</h3>
-              <SettingsSignInMethods :state="account" @add-email="emailOpen = true" @add-phone="phoneOpen = true" />
+              <SettingsSignInMethods
+                :state="account"
+                @add-email="emailOpen = true"
+                @add-phone="phoneOpen = true"
+              />
             </section>
 
             <section class="flex flex-col gap-2">
@@ -236,12 +249,21 @@ async function signOutEverywhere() {
             <Button variant="outline" class="rounded-full" :disabled="signingOut" @click="signOutHere">
               {{ $t('settings.signOut') }}
             </Button>
-            <Button variant="outline" class="rounded-full" :disabled="signingOut" @click="signOutEverywhereOpen = true">
+            <Button
+              variant="outline"
+              class="rounded-full"
+              :disabled="signingOut"
+              @click="signOutEverywhereOpen = true"
+            >
               {{ $t('settings.signOutEverywhere') }}
             </Button>
             <p class="text-xs text-muted-foreground">{{ $t('settings.signOutEverywhereHint') }}</p>
             <Separator class="my-2" />
-            <Button variant="ghost" class="rounded-full text-destructive hover:text-destructive" @click="deleteOpen = true">
+            <Button
+              variant="ghost"
+              class="rounded-full text-destructive hover:text-destructive"
+              @click="deleteOpen = true"
+            >
               {{ $t('settings.delete.button') }}
             </Button>
           </CardContent>
@@ -249,7 +271,11 @@ async function signOutEverywhere() {
       </div>
     </div>
 
-    <SettingsPhoneChangeDialog v-model:open="phoneOpen" :has-phone="!!account.account.value?.me.me.phone" @changed="onPhoneChanged" />
+    <SettingsPhoneChangeDialog
+      v-model:open="phoneOpen"
+      :has-phone="!!account.account.value?.me.me.phone"
+      @changed="onPhoneChanged"
+    />
 
     <SettingsEmailChangeDialog
       v-model:open="emailOpen"
@@ -257,7 +283,11 @@ async function signOutEverywhere() {
       :has-email-identity="hasEmailIdentity"
       @changed="onEmailChanged"
     />
-    <SettingsSignOutEverywhereDialog v-model:open="signOutEverywhereOpen" :pending="signingOut" @confirm="signOutEverywhere" />
+    <SettingsSignOutEverywhereDialog
+      v-model:open="signOutEverywhereOpen"
+      :pending="signingOut"
+      @confirm="signOutEverywhere"
+    />
     <SettingsDeleteAccountDialog v-model:open="deleteOpen" :state="account" />
   </div>
 </template>

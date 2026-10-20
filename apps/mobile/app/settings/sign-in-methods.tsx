@@ -14,7 +14,6 @@ import { errorMessage } from '@/lib/graphql';
 import { routes } from '@/lib/routes';
 import { useThemeColors } from '@/lib/use-theme-colors';
 
-
 /** ACC-20..22: linked methods with unlink (one must remain), plus linking the missing Google / Apple / Facebook. */
 export default function SignInMethodsScreen() {
   const colors = useThemeColors();
@@ -49,10 +48,23 @@ export default function SignInMethodsScreen() {
   }
 
   if (loading) return <ActivityIndicator className="mt-10" color={colors.primary} />;
-  if (loadError) return <LoadError className="flex-1 bg-background" title={t('settings.methods.loadError')} error={loadError} ns={['settings', 'auth']} onRetry={reload} />;
+  if (loadError)
+    return (
+      <LoadError
+        className="flex-1 bg-background"
+        title={t('settings.methods.loadError')}
+        error={loadError}
+        ns={['settings', 'auth']}
+        onRetry={reload}
+      />
+    );
 
   return (
-    <ScrollView contentInsetAdjustmentBehavior="automatic" className="bg-background" contentContainerClassName="gap-6 p-5">
+    <ScrollView
+      contentInsetAdjustmentBehavior="automatic"
+      className="bg-background"
+      contentContainerClassName="gap-6 p-5"
+    >
       <SettingsSection title={t('settings.methods.linked')}>
         {identities.map((identity, index) => (
           <SettingsRowWithSeparator key={identity.id} first={index === 0}>
@@ -63,7 +75,11 @@ export default function SignInMethodsScreen() {
                 pending === identity.id ? (
                   <ActivityIndicator color={colors.primary} />
                 ) : (
-                  <Button variant="ghost" size="sm" onPress={() => confirmUnlink(identity.id, identity.provider)}>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onPress={() => confirmUnlink(identity.id, identity.provider)}
+                  >
                     <Text className="text-pass">{t('settings.methods.unlink')}</Text>
                   </Button>
                 )
@@ -73,10 +89,24 @@ export default function SignInMethodsScreen() {
         ))}
       </SettingsSection>
 
-      {!has(AuthProvider.EMAIL) || !has(AuthProvider.PHONE) || !has(AuthProvider.GOOGLE) || (apple && !has(AuthProvider.APPLE)) || (isFacebookAvailable() && !has(AuthProvider.FACEBOOK)) ? (
+      {!has(AuthProvider.EMAIL) ||
+      !has(AuthProvider.PHONE) ||
+      !has(AuthProvider.GOOGLE) ||
+      (apple && !has(AuthProvider.APPLE)) ||
+      (isFacebookAvailable() && !has(AuthProvider.FACEBOOK)) ? (
         <SettingsSection title={t('settings.methods.add')}>
-          {!has(AuthProvider.EMAIL) ? <SettingsRow label={t('settings.methods.addEmail')} onPress={() => router.push(routes.settingsEmail)} /> : null}
-          {!has(AuthProvider.PHONE) ? <SettingsRow label={t('settings.methods.addPhone')} onPress={() => router.push(routes.settingsPhone)} /> : null}
+          {!has(AuthProvider.EMAIL) ? (
+            <SettingsRow
+              label={t('settings.methods.addEmail')}
+              onPress={() => router.push(routes.settingsEmail)}
+            />
+          ) : null}
+          {!has(AuthProvider.PHONE) ? (
+            <SettingsRow
+              label={t('settings.methods.addPhone')}
+              onPress={() => router.push(routes.settingsPhone)}
+            />
+          ) : null}
           {!has(AuthProvider.GOOGLE) ? (
             <SettingsRow
               label={t('settings.methods.addGoogle')}

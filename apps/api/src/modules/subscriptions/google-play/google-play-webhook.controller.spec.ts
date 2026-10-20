@@ -15,10 +15,14 @@ describe('GooglePlayWebhookController', () => {
   beforeEach(async () => {
     play = { verifyPushToken: jest.fn().mockResolvedValue(true) };
     purchases = { handlePush: jest.fn() };
-    const module = await createTestingModule([], [
-      { token: GooglePlayService, useValue: play },
-      { token: GooglePlayPurchasesService, useValue: purchases },
-    ], { controllers: [GooglePlayWebhookController] });
+    const module = await createTestingModule(
+      [],
+      [
+        { token: GooglePlayService, useValue: play },
+        { token: GooglePlayPurchasesService, useValue: purchases },
+      ],
+      { controllers: [GooglePlayWebhookController] },
+    );
     controller = module.get(GooglePlayWebhookController);
   });
 

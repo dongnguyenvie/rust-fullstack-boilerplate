@@ -47,7 +47,7 @@ const chat = useConversation(props.conversationId, {
 const other = computed(() => chat.conversation.value?.other ?? null);
 const name = computed(() => other.value?.firstName ?? t('chat.someone'));
 
-useHead({ title: () => chat.conversation.value ? name.value : t('chat.conversation.title') });
+useHead({ title: () => (chat.conversation.value ? name.value : t('chat.conversation.title')) });
 
 // ── Video calls (CHA-100, CHA-101, CHA-109) ───────────────────────────
 
@@ -91,7 +91,9 @@ function dismissBanner() {
     // Private mode or storage blocked: dismissed for this visit only.
   }
 }
-const showBanner = computed(() => !!videoCalls.value?.theirs && !videoCalls.value.mine && !bannerDismissed.value);
+const showBanner = computed(
+  () => !!videoCalls.value?.theirs && !videoCalls.value.mine && !bannerDismissed.value,
+);
 
 // ── Scrolling ──────────────────────────────────────────────────────────
 
@@ -159,7 +161,9 @@ const rows = computed<Row[]>(() => {
 });
 
 /** CHA-11: the state of my last message — Sending, Sent or Seen; a failure shows on the bubble. A call log row has none. */
-const lastMine = computed(() => chat.bubbles.value.findLast((bubble) => bubble.mine && bubble.kind !== MessageKind.CALL) ?? null);
+const lastMine = computed(
+  () => chat.bubbles.value.findLast((bubble) => bubble.mine && bubble.kind !== MessageKind.CALL) ?? null,
+);
 const receipt = computed(() => {
   const bubble = lastMine.value;
   if (!bubble || bubble.local === 'failed') return null;
@@ -263,7 +267,10 @@ function onDragOver(event: DragEvent) {
         </NuxtLink>
       </Button>
       <template v-if="chat.conversation.value">
-        <NuxtLink :to="ROUTES.app.matchDetail(chat.conversation.value.matchId)" class="flex min-w-0 items-center gap-2.5 rounded-full pr-3 hover:bg-muted">
+        <NuxtLink
+          :to="ROUTES.app.matchDetail(chat.conversation.value.matchId)"
+          class="flex min-w-0 items-center gap-2.5 rounded-full pr-3 hover:bg-muted"
+        >
           <Avatar class="size-9.5 shrink-0">
             <AvatarImage v-if="mainPhoto(other)" :src="mainPhoto(other)!" :alt="name" />
             <AvatarFallback>{{ name[0] }}</AvatarFallback>
@@ -297,7 +304,12 @@ function onDragOver(event: DragEvent) {
             <DropdownMenuItem :disabled="switching" @select.prevent="setVideoCalls(!videoCalls?.mine)">
               <Video class="size-4" />
               <span class="flex-1">{{ $t('calls.switch') }}</span>
-              <Switch :model-value="!!videoCalls?.mine" class="pointer-events-none" tabindex="-1" aria-hidden="true" />
+              <Switch
+                :model-value="!!videoCalls?.mine"
+                class="pointer-events-none"
+                tabindex="-1"
+                aria-hidden="true"
+              />
             </DropdownMenuItem>
           </SafetyActionsMenu>
         </div>
@@ -305,31 +317,70 @@ function onDragOver(event: DragEvent) {
       <Skeleton v-else class="h-10 w-40 rounded-full" />
     </header>
 
-    <div v-if="showBanner" class="flex items-center gap-3 border-b border-plum-100 bg-plum-50 px-4 py-2.5 text-sm" role="status">
+    <div
+      v-if="showBanner"
+      class="flex items-center gap-3 border-b border-plum-100 bg-plum-50 px-4 py-2.5 text-sm"
+      role="status"
+    >
       <Video class="size-4 shrink-0 text-primary" />
       <span class="min-w-0 flex-1">{{ $t('calls.banner.body', { name }) }}</span>
-      <Button size="sm" variant="plum" :disabled="switching" @click="setVideoCalls(true)">{{ $t('calls.banner.turnOn') }}</Button>
-      <Button variant="ghost" size="icon" class="size-8 rounded-full" :aria-label="$t('calls.banner.dismiss')" @click="dismissBanner">
+      <Button size="sm" variant="plum" :disabled="switching" @click="setVideoCalls(true)">{{
+        $t('calls.banner.turnOn')
+      }}</Button>
+      <Button
+        variant="ghost"
+        size="icon"
+        class="size-8 rounded-full"
+        :aria-label="$t('calls.banner.dismiss')"
+        @click="dismissBanner"
+      >
         <X class="size-4" />
       </Button>
     </div>
 
-    <div ref="scroller" class="min-h-0 flex-1 overflow-y-auto bg-background px-4 py-4" @scroll.passive="onScroll">
+    <div
+      ref="scroller"
+      class="min-h-0 flex-1 overflow-y-auto bg-background px-4 py-4"
+      @scroll.passive="onScroll"
+    >
       <div v-if="chat.status.value === 'loading'" class="flex flex-col gap-3">
-        <Skeleton v-for="n in 6" :key="n" class="h-10 rounded-[1.25rem]" :class="n % 2 ? 'w-1/2' : 'ml-auto w-2/5'" />
+        <Skeleton
+          v-for="n in 6"
+          :key="n"
+          class="h-10 rounded-[1.25rem]"
+          :class="n % 2 ? 'w-1/2' : 'ml-auto w-2/5'"
+        />
       </div>
       <SharedLoadError v-else-if="chat.status.value === 'error'" @retry="chat.refresh" />
       <template v-else-if="chat.status.value === 'ready'">
         <div ref="topSentinel" class="h-px" />
-        <div v-if="chat.loadingOlder.value" class="flex justify-center py-2" role="status" :aria-label="$t('common.loading')"><SharedSpinner size="md" class="text-muted-foreground" /></div>
-        <SharedInlineError v-else-if="chat.loadMoreError.value" :failure="chat.loadMoreError.value" @retry="loadOlder" />
+        <div
+          v-if="chat.loadingOlder.value"
+          class="flex justify-center py-2"
+          role="status"
+          :aria-label="$t('common.loading')"
+        >
+          <SharedSpinner size="md" class="text-muted-foreground" />
+        </div>
+        <SharedInlineError
+          v-else-if="chat.loadMoreError.value"
+          :failure="chat.loadMoreError.value"
+          @retry="loadOlder"
+        />
         <div v-if="!rows.length" class="flex flex-col gap-6 py-16">
-          <p class="text-center text-sm text-muted-foreground">{{ $t('chat.emptyConversation', { name }) }}</p>
+          <p class="text-center text-sm text-muted-foreground">
+            {{ $t('chat.emptyConversation', { name }) }}
+          </p>
           <ChatIcebreakers :conversation-id="conversationId" @pick="pickOpener" />
         </div>
         <ol class="flex flex-col gap-2">
           <li v-for="row in rows" :key="row.bubble.key" class="flex flex-col gap-2">
-            <p v-if="row.day" class="my-2 self-center rounded-full bg-secondary px-2.5 py-1 text-2xs font-bold text-muted-foreground">{{ row.day }}</p>
+            <p
+              v-if="row.day"
+              class="my-2 self-center rounded-full bg-secondary px-2.5 py-1 text-2xs font-bold text-muted-foreground"
+            >
+              {{ row.day }}
+            </p>
             <ChatMessageBubble
               :bubble="row.bubble"
               :unsendable="canUnsend(row.bubble)"
@@ -339,13 +390,33 @@ function onDragOver(event: DragEvent) {
               @retry="chat.retry(row.bubble.clientMessageId)"
               @discard="chat.discard(row.bubble.clientMessageId)"
             />
-            <span v-if="row.bubble === lastMine && receipt" class="-mt-1 text-right text-2xs font-medium text-muted-foreground">{{ receipt }}</span>
+            <span
+              v-if="row.bubble === lastMine && receipt"
+              class="-mt-1 text-right text-2xs font-medium text-muted-foreground"
+              >{{ receipt }}</span
+            >
           </li>
         </ol>
-        <SharedInlineError v-if="chat.refreshError.value" :failure="chat.refreshError.value" @retry="chat.catchUp" />
-        <div v-if="chat.otherTyping.value" class="mt-2 flex" role="status" :aria-label="$t('chat.typing', { name })">
-          <span class="flex items-center gap-1 rounded-[1.25rem] rounded-bl-md border border-border bg-card px-3.5 py-3">
-            <span v-for="n in 3" :key="n" class="typing-dot size-[7px] rounded-full bg-muted-foreground" :style="{ animationDelay: `${(n - 1) * 200}ms` }" />
+        <SharedInlineError
+          v-if="chat.refreshError.value"
+          :failure="chat.refreshError.value"
+          @retry="chat.catchUp"
+        />
+        <div
+          v-if="chat.otherTyping.value"
+          class="mt-2 flex"
+          role="status"
+          :aria-label="$t('chat.typing', { name })"
+        >
+          <span
+            class="flex items-center gap-1 rounded-[1.25rem] rounded-bl-md border border-border bg-card px-3.5 py-3"
+          >
+            <span
+              v-for="n in 3"
+              :key="n"
+              class="typing-dot size-[7px] rounded-full bg-muted-foreground"
+              :style="{ animationDelay: `${(n - 1) * 200}ms` }"
+            />
           </span>
         </div>
       </template>
@@ -379,8 +450,12 @@ function onDragOver(event: DragEvent) {
           <DialogDescription>{{ $t('chat.confirm.body', { name }) }}</DialogDescription>
         </DialogHeader>
         <DialogFooter class="gap-2">
-          <Button variant="outline" class="rounded-full" @click="editMessage">{{ $t('chat.confirm.edit') }}</Button>
-          <Button variant="destructive" class="rounded-full" @click="chat.sendAnyway">{{ $t('chat.confirm.send') }}</Button>
+          <Button variant="outline" class="rounded-full" @click="editMessage">{{
+            $t('chat.confirm.edit')
+          }}</Button>
+          <Button variant="destructive" class="rounded-full" @click="chat.sendAnyway">{{
+            $t('chat.confirm.send')
+          }}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -392,8 +467,12 @@ function onDragOver(event: DragEvent) {
           <DialogDescription>{{ $t('chat.unsend.body') }}</DialogDescription>
         </DialogHeader>
         <DialogFooter class="gap-2">
-          <Button variant="outline" class="rounded-full" :disabled="unsendBusy" @click="unsending = null">{{ $t('chat.unsend.cancel') }}</Button>
-          <Button variant="destructive" class="rounded-full" :disabled="unsendBusy" @click="confirmUnsend">{{ $t('chat.unsend.confirm') }}</Button>
+          <Button variant="outline" class="rounded-full" :disabled="unsendBusy" @click="unsending = null">{{
+            $t('chat.unsend.cancel')
+          }}</Button>
+          <Button variant="destructive" class="rounded-full" :disabled="unsendBusy" @click="confirmUnsend">{{
+            $t('chat.unsend.confirm')
+          }}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -41,9 +41,13 @@ const screenshotInput = ref<HTMLInputElement | null>(null);
 const mounted = useMounted();
 const signedIn = computed(() => mounted.value && session.status === 'signedIn');
 
-const emailInvalid = computed(() => !signedIn.value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim()));
+const emailInvalid = computed(
+  () => !signedIn.value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim()),
+);
 const categoryInvalid = computed(() => category.value === '');
-const messageInvalid = computed(() => message.value.trim().length < SUPPORT_MESSAGE.min || message.value.length > SUPPORT_MESSAGE.max);
+const messageInvalid = computed(
+  () => message.value.trim().length < SUPPORT_MESSAGE.min || message.value.length > SUPPORT_MESSAGE.max,
+);
 const invalid = computed(() => emailInvalid.value || categoryInvalid.value || messageInvalid.value);
 
 /** APP-20b: one image from the file input or a paste; replaces the previous one. */
@@ -134,9 +138,13 @@ function reset() {
     </span>
     <h2 class="mt-4 text-lg font-bold text-foreground">{{ $t('support.success.title') }}</h2>
     <p class="mt-1 max-w-sm text-sm text-muted-foreground">
-      {{ signedIn ? $t('support.success.bodySignedIn') : $t('support.success.body', { email: email.trim() }) }}
+      {{
+        signedIn ? $t('support.success.bodySignedIn') : $t('support.success.body', { email: email.trim() })
+      }}
     </p>
-    <Button variant="outline" class="mt-6 rounded-full" @click="reset">{{ $t('support.success.another') }}</Button>
+    <Button variant="outline" class="mt-6 rounded-full" @click="reset">{{
+      $t('support.success.another')
+    }}</Button>
   </div>
 
   <form v-else class="space-y-5" novalidate @submit.prevent="submit" @paste="onPaste">
@@ -160,11 +168,15 @@ function reset() {
           <SelectValue :placeholder="$t('support.form.categoryPlaceholder')" />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem v-for="c in categories" :key="c" :value="c">{{ $t(`support.categories.${c}`) }}</SelectItem>
+          <SelectItem v-for="c in categories" :key="c" :value="c">{{
+            $t(`support.categories.${c}`)
+          }}</SelectItem>
         </SelectContent>
       </Select>
       <SharedFormError v-if="touched && categoryInvalid" :message="$t('support.form.validation.category')" />
-      <p v-if="category === SupportCategory.SAFETY" class="text-sm text-muted-foreground">{{ $t('support.form.safetyHint') }}</p>
+      <p v-if="category === SupportCategory.SAFETY" class="text-sm text-muted-foreground">
+        {{ $t('support.form.safetyHint') }}
+      </p>
     </div>
 
     <div class="space-y-2">
@@ -178,7 +190,10 @@ function reset() {
         :aria-invalid="touched && messageInvalid"
       />
       <div class="flex justify-between gap-4 text-sm">
-        <SharedFormError v-if="touched && messageInvalid" :message="$t('support.form.validation.message', { min: SUPPORT_MESSAGE.min })" />
+        <SharedFormError
+          v-if="touched && messageInvalid"
+          :message="$t('support.form.validation.message', { min: SUPPORT_MESSAGE.min })"
+        />
         <span v-else />
         <span class="text-muted-foreground">{{ message.length }} / {{ SUPPORT_MESSAGE.max }}</span>
       </div>
@@ -195,7 +210,11 @@ function reset() {
         @change="onScreenshotPicked"
       />
       <div v-if="screenshotPreview" class="relative w-fit">
-        <img :src="screenshotPreview" :alt="$t('support.form.screenshot.label')" class="h-40 rounded-lg border object-cover" />
+        <img
+          :src="screenshotPreview"
+          :alt="$t('support.form.screenshot.label')"
+          class="h-40 rounded-lg border object-cover"
+        />
         <button
           type="button"
           class="absolute -top-2 -right-2 flex size-6 items-center justify-center rounded-full bg-foreground text-background"

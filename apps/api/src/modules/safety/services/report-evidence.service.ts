@@ -112,7 +112,8 @@ export class ReportEvidenceService {
       orderBy: { id: 'desc' },
       take: SAFETY_RULES.evidenceMessages,
     });
-    const exists = rows.length > 0 || (await this.prisma.conversation.count({ where: { id: conversationId } })) > 0;
+    const exists =
+      rows.length > 0 || (await this.prisma.conversation.count({ where: { id: conversationId } })) > 0;
     const messages = await Promise.all(
       rows.reverse().map(async (m) => ({
         id: m.id,
@@ -121,9 +122,15 @@ export class ReportEvidenceService {
         text: m.text,
         createdAt: m.createdAt.toISOString(),
         photoStatus: m.photoStatus,
-        photo: m.photoKey && m.photoBucket ? await this.keep(m.photoKey, m.photoBucket, `${folder}/chat/${m.id}`) : null,
+        photo:
+          m.photoKey && m.photoBucket
+            ? await this.keep(m.photoKey, m.photoBucket, `${folder}/chat/${m.id}`)
+            : null,
         gifUrl: m.gifUrl,
-        voice: m.voiceKey && m.voiceBucket ? await this.keep(m.voiceKey, m.voiceBucket, `${folder}/chat/${m.id}-voice`) : null,
+        voice:
+          m.voiceKey && m.voiceBucket
+            ? await this.keep(m.voiceKey, m.voiceBucket, `${folder}/chat/${m.id}-voice`)
+            : null,
         voiceDurationMs: m.voiceDurationMs,
         unsentAt: m.unsentAt?.toISOString() ?? null,
       })),

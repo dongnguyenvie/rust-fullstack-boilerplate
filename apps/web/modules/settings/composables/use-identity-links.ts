@@ -14,12 +14,21 @@ export function useIdentityLinks() {
   const apple = useMutation(LinkAppleIdentityDocument);
   const facebook = useMutation(LinkFacebookIdentityDocument);
 
-  const failureOf = ({ error }: { error: Parameters<typeof operationFailure>[0] | null }) => (error ? operationFailure(error) : null);
+  const failureOf = ({ error }: { error: Parameters<typeof operationFailure>[0] | null }) =>
+    error ? operationFailure(error) : null;
 
-  const linkGoogle = async (idToken: string): Promise<ApiFailure | null> => failureOf(await google.execute({ input: { idToken } }));
-  const linkApple = async (input: LinkAppleIdentityInput): Promise<ApiFailure | null> => failureOf(await apple.execute({ input }));
+  const linkGoogle = async (idToken: string): Promise<ApiFailure | null> =>
+    failureOf(await google.execute({ input: { idToken } }));
+  const linkApple = async (input: LinkAppleIdentityInput): Promise<ApiFailure | null> =>
+    failureOf(await apple.execute({ input }));
   const linkFacebook = async (token: string): Promise<ApiFailure | null> =>
     failureOf(await facebook.execute({ input: { token, kind: FacebookTokenKind.ACCESS_TOKEN } }));
 
-  return { linkGoogle, linkApple, linkFacebook, appleBusy: apple.isFetching, facebookBusy: facebook.isFetching };
+  return {
+    linkGoogle,
+    linkApple,
+    linkFacebook,
+    appleBusy: apple.isFetching,
+    facebookBusy: facebook.isFetching,
+  };
 }

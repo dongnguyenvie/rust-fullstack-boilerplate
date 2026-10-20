@@ -1,17 +1,22 @@
 <script setup lang="ts">
-import type { PrimitiveProps } from "reka-ui"
-import type { HTMLAttributes } from "vue"
-import { Primitive } from "reka-ui"
-import { cn } from "@/lib/utils"
-import { chipVariants } from "."
+import type { PrimitiveProps } from 'reka-ui';
+import type { HTMLAttributes } from 'vue';
+import { Primitive } from 'reka-ui';
+import { cn } from '@/lib/utils';
+import { chipVariants } from '.';
 
-const props = withDefaults(defineProps<PrimitiveProps & {
-  selected?: boolean
-  class?: HTMLAttributes["class"]
-}>(), {
-  as: "span",
-  selected: false,
-})
+const props = withDefaults(
+  defineProps<
+    PrimitiveProps & {
+      selected?: boolean;
+      class?: HTMLAttributes['class'];
+    }
+  >(),
+  {
+    as: 'span',
+    selected: false,
+  },
+);
 </script>
 
 <template>

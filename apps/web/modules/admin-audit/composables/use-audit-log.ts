@@ -26,7 +26,14 @@ function endOfDay(date: string): string | null {
 
 /** Audit log (admin.md Audit log): newest first, 50 per page. */
 export function useAuditLog(initial: Partial<AuditLogFilters> = {}) {
-  const filters = reactive<AuditLogFilters>({ actorId: '', targetUserId: '', action: null, from: '', to: '', ...initial });
+  const filters = reactive<AuditLogFilters>({
+    actorId: '',
+    targetUserId: '',
+    action: null,
+    from: '',
+    to: '',
+    ...initial,
+  });
   const rows = ref<AuditLogRow[]>([]);
   const loading = ref(true);
   const busy = ref(false);

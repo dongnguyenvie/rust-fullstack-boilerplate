@@ -51,7 +51,13 @@ export class AdminAccountsService {
     try {
       const account = await this.prisma.$transaction(async (tx) => {
         const created = await tx.adminAccount.create({
-          data: { email: email.trim().toLowerCase(), passwordHash, role, mustChangePassword: true, createdById: actor.id },
+          data: {
+            email: email.trim().toLowerCase(),
+            passwordHash,
+            role,
+            mustChangePassword: true,
+            createdById: actor.id,
+          },
         });
         await this.audit.record(
           {
@@ -81,7 +87,8 @@ export class AdminAccountsService {
     return this.prisma.$transaction(async (tx) => {
       const target = await tx.adminAccount.findUnique({ where: { id: adminId } });
       if (!target) throw new AdminError(AdminErrorCode.NOT_FOUND);
-      if (target.role === RoleName.ADMIN && role !== RoleName.ADMIN) await this.assertOtherActiveAdmin(tx, adminId);
+      if (target.role === RoleName.ADMIN && role !== RoleName.ADMIN)
+        await this.assertOtherActiveAdmin(tx, adminId);
 
       const updated = await tx.adminAccount.update({ where: { id: adminId }, data: { role } });
       await this.audit.record(
@@ -107,9 +114,13 @@ export class AdminAccountsService {
     return this.prisma.$transaction(async (tx) => {
       const target = await tx.adminAccount.findUnique({ where: { id: adminId } });
       if (!target) throw new AdminError(AdminErrorCode.NOT_FOUND);
-      if (target.role === RoleName.ADMIN && target.status === AdminStatus.ACTIVE) await this.assertOtherActiveAdmin(tx, adminId);
+      if (target.role === RoleName.ADMIN && target.status === AdminStatus.ACTIVE)
+        await this.assertOtherActiveAdmin(tx, adminId);
 
-      const updated = await tx.adminAccount.update({ where: { id: adminId }, data: { status: AdminStatus.DISABLED } });
+      const updated = await tx.adminAccount.update({
+        where: { id: adminId },
+        data: { status: AdminStatus.DISABLED },
+      });
       await this.auth.revokeAllSessions(adminId, tx);
       await this.audit.record(
         {
@@ -195,8 +206,13 @@ export class AdminAccountsService {
     if (actor.id === adminId) throw new AdminError(AdminErrorCode.SELF_CHANGE);
   }
 
-  private async assertOtherActiveAdmin(tx: Pick<PrismaService, 'adminAccount'>, adminId: string): Promise<void> {
-    const others = await tx.adminAccount.count({ where: { role: RoleName.ADMIN, status: AdminStatus.ACTIVE, id: { not: adminId } } });
+  private async assertOtherActiveAdmin(
+    tx: Pick<PrismaService, 'adminAccount'>,
+    adminId: string,
+  ): Promise<void> {
+    const others = await tx.adminAccount.count({
+      where: { role: RoleName.ADMIN, status: AdminStatus.ACTIVE, id: { not: adminId } },
+    });
     if (others === 0) throw new AdminError(AdminErrorCode.LAST_ADMIN);
   }
 }

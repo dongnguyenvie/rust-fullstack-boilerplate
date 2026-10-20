@@ -1,5 +1,13 @@
 import { Injectable } from '@nestjs/common';
-import { PaidFeature, EntitlementStatus, QuotaKind, SubscriptionTier, TIER_ENTITLEMENTS, TIER_QUOTAS, TIER_RANK } from '@repo/core';
+import {
+  PaidFeature,
+  EntitlementStatus,
+  QuotaKind,
+  SubscriptionTier,
+  TIER_ENTITLEMENTS,
+  TIER_QUOTAS,
+  TIER_RANK,
+} from '@repo/core';
 import { CacheService } from '@core/cache/cache.service';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { ENTITLEMENT_CACHE } from '../subscriptions.constants';
@@ -74,7 +82,10 @@ export class SubscriptionEntitlementService implements EntitlementService {
       if (TIER_RANK[plan] > TIER_RANK[best.plan]) best = { plan, until: row.expiresAt.getTime() };
     }
     // A lower plan may end first, but the cache only needs to be right until the soonest end of any row.
-    const soonest = rows.reduce<number | null>((min, r) => (min === null || r.expiresAt.getTime() < min ? r.expiresAt.getTime() : min), null);
+    const soonest = rows.reduce<number | null>(
+      (min, r) => (min === null || r.expiresAt.getTime() < min ? r.expiresAt.getTime() : min),
+      null,
+    );
     return { plan: best.plan, until: soonest };
   }
 }

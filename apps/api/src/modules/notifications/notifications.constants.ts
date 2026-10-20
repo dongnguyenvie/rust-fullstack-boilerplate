@@ -53,4 +53,3 @@ export const notificationKeys = {
   superLikePair: (senderId: string, receiverId: string) => `ntf:sl:pair:${senderId}:${receiverId}`,
   superLikeDay: (receiverId: string, day: string) => `ntf:sl:day:${receiverId}:${day}`,
 };
-

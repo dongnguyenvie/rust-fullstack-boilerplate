@@ -5,13 +5,24 @@ import type { MetricSeries } from './use-admin-metrics';
 export function useMetricsFormat() {
   const { t, locale } = useI18n();
   const integer = computed(() => new Intl.NumberFormat(locale.value, { maximumFractionDigits: 0 }));
-  const percent = computed(() => new Intl.NumberFormat(locale.value, { style: 'percent', maximumFractionDigits: 1, signDisplay: 'exceptZero' }));
+  const percent = computed(
+    () =>
+      new Intl.NumberFormat(locale.value, {
+        style: 'percent',
+        maximumFractionDigits: 1,
+        signDisplay: 'exceptZero',
+      }),
+  );
   const fmt = useFormat();
 
   const formatValue = (value: number) => integer.value.format(value);
   const formatMoney = (value: number, currency: string) => {
     try {
-      return new Intl.NumberFormat(locale.value, { style: 'currency', currency, maximumFractionDigits: 2 }).format(value);
+      return new Intl.NumberFormat(locale.value, {
+        style: 'currency',
+        currency,
+        maximumFractionDigits: 2,
+      }).format(value);
     } catch {
       // An ISO code Intl does not know: the plain number and the code.
       return `${integer.value.format(value)} ${currency}`;
@@ -19,7 +30,8 @@ export function useMetricsFormat() {
   };
   const formatChange = (ratio: number) => percent.value.format(ratio);
   /** A business day `YYYY-MM-DD` as "3 Oct"; parsed at UTC so the day never shifts. */
-  const formatDay = (date: string) => fmt.calendarDate(`${date}T00:00:00Z`, { day: 'numeric', month: 'short' });
+  const formatDay = (date: string) =>
+    fmt.calendarDate(`${date}T00:00:00Z`, { day: 'numeric', month: 'short' });
 
   /** "iOS", "Like", "Gold", "App Store · VND"; the total reads as the metric's own name. */
   function seriesLabel(metric: AdminMetric, series: MetricSeries): string {

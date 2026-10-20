@@ -47,13 +47,24 @@ describe('notifications.strings', () => {
     });
 
     it('new_message: sender as title, preview as body; a photo has a fixed body', () => {
-      expect(pushText(NotificationType.NEW_MESSAGE, locale, { name: 'Lan', text: 'hello' })).toEqual({ title: 'Lan', body: 'hello' });
-      expect(pushText(NotificationType.NEW_MESSAGE, locale, { name: 'Lan', text: null })).toEqual({ title: 'Lan', body: s.photo });
-      expect(pushText(NotificationType.NEW_MESSAGE, locale, { name: 'Lan', text: '   ' })).toEqual({ title: 'Lan', body: s.photo });
+      expect(pushText(NotificationType.NEW_MESSAGE, locale, { name: 'Lan', text: 'hello' })).toEqual({
+        title: 'Lan',
+        body: 'hello',
+      });
+      expect(pushText(NotificationType.NEW_MESSAGE, locale, { name: 'Lan', text: null })).toEqual({
+        title: 'Lan',
+        body: s.photo,
+      });
+      expect(pushText(NotificationType.NEW_MESSAGE, locale, { name: 'Lan', text: '   ' })).toEqual({
+        title: 'Lan',
+        body: s.photo,
+      });
     });
 
     it('NTF-3: more than one message in the window gives the collapsed form', () => {
-      expect(pushText(NotificationType.NEW_MESSAGE, locale, { name: 'Lan', text: 'hello', count: 3 })).toEqual({ title: 'Lan', body: s.collapsed });
+      expect(
+        pushText(NotificationType.NEW_MESSAGE, locale, { name: 'Lan', text: 'hello', count: 3 }),
+      ).toEqual({ title: 'Lan', body: s.collapsed });
     });
 
     it('DIS-42: the super like text never carries a name', () => {
@@ -67,13 +78,23 @@ describe('notifications.strings', () => {
     });
 
     it('CHA-116 / CHA-117: call pushes carry the caller name', () => {
-      expect(pushText(NotificationType.INCOMING_CALL, locale, { name: 'Lan' })).toEqual({ title: 'Lan', body: s.call });
-      expect(pushText(NotificationType.MISSED_CALL, locale, { name: 'Lan' })).toEqual({ title: 'Lan', body: s.missed });
+      expect(pushText(NotificationType.INCOMING_CALL, locale, { name: 'Lan' })).toEqual({
+        title: 'Lan',
+        body: s.call,
+      });
+      expect(pushText(NotificationType.MISSED_CALL, locale, { name: 'Lan' })).toEqual({
+        title: 'Lan',
+        body: s.missed,
+      });
     });
 
     it('NTF-27: verification approved and rejected', () => {
-      expect(pushText(NotificationType.VERIFICATION_DECIDED, locale, { approved: true }).title).toBe(s.approved);
-      expect(pushText(NotificationType.VERIFICATION_DECIDED, locale, { approved: false }).title).toBe(s.rejected);
+      expect(pushText(NotificationType.VERIFICATION_DECIDED, locale, { approved: true }).title).toBe(
+        s.approved,
+      );
+      expect(pushText(NotificationType.VERIFICATION_DECIDED, locale, { approved: false }).title).toBe(
+        s.rejected,
+      );
       expect(pushText(NotificationType.VERIFICATION_DECIDED, locale, {}).title).toBe(s.rejected);
     });
 

@@ -17,7 +17,8 @@ export function useSocialProviders() {
   const googleClientId = String(config.googleClientId || '');
   const facebookAppId = String(config.facebookAppId || '');
   const appleServicesId = String(config.appleServicesId || '');
-  const appleRedirectUri = String(config.appleRedirectUri || '') || (import.meta.client ? window.location.origin : '');
+  const appleRedirectUri =
+    String(config.appleRedirectUri || '') || (import.meta.client ? window.location.origin : '');
   const { locale } = useI18n();
   const facebookReady = ref(false);
 
@@ -27,7 +28,10 @@ export function useSocialProviders() {
   }
 
   /** Renders Google's own button into `container`; `onIdToken` runs once per completed sign-in. */
-  async function mountGoogle(container: HTMLElement, onIdToken: (idToken: string) => void): Promise<ApiFailure | null> {
+  async function mountGoogle(
+    container: HTMLElement,
+    onIdToken: (idToken: string) => void,
+  ): Promise<ApiFailure | null> {
     try {
       await renderGoogleButton(container, { clientId: googleClientId, locale: locale.value, onIdToken });
       return null;
@@ -64,7 +68,10 @@ export function useSocialProviders() {
   /** Apple's identity token and nonce; `data` is `null` when the member closed the popup. */
   async function appleToken(): Promise<ActionResult<AppleSignInResult | null>> {
     try {
-      return { data: await signInWithAppleJs({ servicesId: appleServicesId, redirectUri: appleRedirectUri }), failure: null };
+      return {
+        data: await signInWithAppleJs({ servicesId: appleServicesId, redirectUri: appleRedirectUri }),
+        failure: null,
+      };
     } catch (error) {
       if (isAppleCancel(error)) return { data: null, failure: null };
       return { data: null, failure: unavailable(error, 'auth.apple') };

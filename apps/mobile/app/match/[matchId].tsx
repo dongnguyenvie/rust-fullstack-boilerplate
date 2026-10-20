@@ -1,7 +1,13 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { useOpenMatchChat } from '@/features/chat';
-import { celebrationClosed, celebrationPayload, findMatch, ItsAMatch, useMarkMatchSeen } from '@/features/matches';
+import {
+  celebrationClosed,
+  celebrationPayload,
+  findMatch,
+  ItsAMatch,
+  useMarkMatchSeen,
+} from '@/features/matches';
 import { routes } from '@/lib/routes';
 
 /** "It's a match" as a full-screen modal (MAT-11); also the push deep link (MAT-13). */
@@ -29,7 +35,10 @@ export default function ItsAMatchScreen() {
       onMessage={() => {
         showNext.current = false;
         leave();
-        void openChat(matchId, celebrationPayload(matchId)?.conversationId ?? findMatch(matchId)?.conversationId);
+        void openChat(
+          matchId,
+          celebrationPayload(matchId)?.conversationId ?? findMatch(matchId)?.conversationId,
+        );
       }}
       onClose={leave}
     />

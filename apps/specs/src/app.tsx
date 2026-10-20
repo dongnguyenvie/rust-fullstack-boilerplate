@@ -9,7 +9,9 @@ export function App() {
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-6xl items-center gap-2 px-6 py-4">
           <Link to="/" className="flex items-center gap-2 font-semibold text-slate-900">
-            <span className="grid h-7 w-7 place-items-center rounded-md bg-slate-900 text-sm text-white">§</span>
+            <span className="grid h-7 w-7 place-items-center rounded-md bg-slate-900 text-sm text-white">
+              §
+            </span>
             Spec Hub
           </Link>
           <span className="ml-auto text-xs text-slate-400">Carousel Marketplace · Spec-First</span>

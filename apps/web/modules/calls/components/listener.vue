@@ -13,5 +13,9 @@ useCallEvents();
 
 <template>
   <CallsIncomingDialog />
-  <CallsCallView v-if="calls.session.value" :key="calls.session.value.call.id" :session="calls.session.value" />
+  <CallsCallView
+    v-if="calls.session.value"
+    :key="calls.session.value.call.id"
+    :session="calls.session.value"
+  />
 </template>

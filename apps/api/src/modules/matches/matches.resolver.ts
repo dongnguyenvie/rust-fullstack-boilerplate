@@ -62,21 +62,30 @@ export class MatchesResolver {
   /** MAT-12: the viewer saw the match screen or the list row; idempotent. */
   @MemberGuard()
   @Mutation(() => MarkMatchSeenOutput)
-  async markMatchSeen(@CurrentUser() user: MemberPrincipal, @Args('input') input: MarkMatchSeenInput): Promise<MarkMatchSeenOutput> {
+  async markMatchSeen(
+    @CurrentUser() user: MemberPrincipal,
+    @Args('input') input: MarkMatchSeenInput,
+  ): Promise<MarkMatchSeenOutput> {
     return { ok: await this.matches.markSeen(user.id, input.matchId) };
   }
 
   /** MAT-30: silent unmatch; `ok` once the match is ended. */
   @MemberGuard()
   @Mutation(() => UnmatchOutput)
-  async unmatch(@CurrentUser() user: MemberPrincipal, @Args('input') input: UnmatchInput): Promise<UnmatchOutput> {
+  async unmatch(
+    @CurrentUser() user: MemberPrincipal,
+    @Args('input') input: UnmatchInput,
+  ): Promise<UnmatchOutput> {
     return { ok: await this.matches.unmatch(user.id, input.matchId) };
   }
 
   /** MAT-64: +24 h on a match without messages, once per match. */
   @MemberGuard()
   @Mutation(() => ExtendMatchOutput)
-  async extendMatch(@CurrentUser() user: MemberPrincipal, @Args('input') input: ExtendMatchInput): Promise<ExtendMatchOutput> {
+  async extendMatch(
+    @CurrentUser() user: MemberPrincipal,
+    @Args('input') input: ExtendMatchInput,
+  ): Promise<ExtendMatchOutput> {
     return { match: await this.expiry.extend(user.id, input.matchId) };
   }
 

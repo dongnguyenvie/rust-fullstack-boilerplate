@@ -1,7 +1,19 @@
 import { BadRequestException, Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
-import { FileFeatureType, MemberStatus, ModerationErrorCode, DAY_MS, HOUR_MS, PhotoModerationStatus, ModerationDecision, QueueItemType, MemberVerificationStatus, VerificationMethod, VerificationPose } from '@repo/core';
+import {
+  FileFeatureType,
+  MemberStatus,
+  ModerationErrorCode,
+  DAY_MS,
+  HOUR_MS,
+  PhotoModerationStatus,
+  ModerationDecision,
+  QueueItemType,
+  MemberVerificationStatus,
+  VerificationMethod,
+  VerificationPose,
+} from '@repo/core';
 import type { VerificationRequest } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { S3Service } from '@core/s3/s3.service';
@@ -27,11 +39,7 @@ import {
   FACE_VERIFICATION_PROVIDER,
   type FaceVerificationProvider,
 } from '../providers/face-verification.provider';
-import {
-  VERIFICATION_RULES,
-  VerificationRejectReason,
-  VerificationStatus,
-} from '../verification.constants';
+import { VERIFICATION_RULES, VerificationRejectReason, VerificationStatus } from '../verification.constants';
 import {
   VERIFICATION_EVENTS,
   type VerificationDecidedEvent,
@@ -70,27 +78,47 @@ export class VerificationService {
     if (user?.status !== MemberStatus.ACTIVE) throw new ModerationError(ModerationErrorCode.NOT_ELIGIBLE);
 
     const [profile, pending, rejected, main] = await Promise.all([
-      this.prisma.profile.findUnique({ where: { userId }, select: { verifiedAt: true, verifiedPhotoIds: true } }),
-      this.prisma.verificationRequest.findFirst({ where: { userId, status: VerificationStatus.PENDING }, select: { id: true } }),
+      this.prisma.profile.findUnique({
+        where: { userId },
+        select: { verifiedAt: true, verifiedPhotoIds: true },
+      }),
+      this.prisma.verificationRequest.findFirst({
+        where: { userId, status: VerificationStatus.PENDING },
+        select: { id: true },
+      }),
       this.rejectedRecently(userId),
       this.mainPhotoId(userId),
     ]);
     if (isBadgeValid(profile, main)) throw new ModerationError(ModerationErrorCode.ALREADY_VERIFIED);
     if (pending) throw new ModerationError(ModerationErrorCode.ALREADY_PENDING);
     if (!main) throw new ModerationError(ModerationErrorCode.NO_APPROVED_PHOTO);
-    if (rejected >= VERIFICATION_RULES.maxRejectedAttempts) throw new ModerationError(ModerationErrorCode.TOO_MANY_ATTEMPTS);
+    if (rejected >= VERIFICATION_RULES.maxRejectedAttempts)
+      throw new ModerationError(ModerationErrorCode.TOO_MANY_ATTEMPTS);
 
     const pose = POSES[Math.floor(Math.random() * POSES.length)] ?? VerificationPose.PEACE_SIGN;
-    await this.prisma.verificationRequest.deleteMany({ where: { userId, status: VerificationStatus.STARTED } });
+    await this.prisma.verificationRequest.deleteMany({
+      where: { userId, status: VerificationStatus.STARTED },
+    });
     const request = await this.prisma.verificationRequest.create({ data: { userId, pose } });
     return { id: request.id, pose };
   }
 
   /** MOD-60: presigned PUT for the selfie of a started request; a retry replaces the earlier upload. */
-  async createUpload(userId: string, requestId: string, contentType: string, sizeBytes: number): Promise<VerificationUpload> {
+  async createUpload(
+    userId: string,
+    requestId: string,
+    contentType: string,
+    sizeBytes: number,
+  ): Promise<VerificationUpload> {
     const request = await this.owned(userId, requestId, VerificationStatus.STARTED);
     const upload = await this.files.createPresignedUpload(
-      { filename: 'selfie.jpg', contentType, fileSize: sizeBytes, featureType: FileFeatureType.VERIFICATION_SELFIE, isPublic: false },
+      {
+        filename: 'selfie.jpg',
+        contentType,
+        fileSize: sizeBytes,
+        featureType: FileFeatureType.VERIFICATION_SELFIE,
+        isPublic: false,
+      },
       userId,
     );
     await this.prisma.verificationRequest.update({
@@ -115,10 +143,16 @@ export class VerificationService {
     if (!photoIds.length) throw new ModerationError(ModerationErrorCode.NO_APPROVED_PHOTO);
 
     await this.prisma.$transaction(async (tx) => {
-      if (await tx.verificationRequest.findFirst({ where: { userId, status: VerificationStatus.PENDING }, select: { id: true } })) {
+      if (
+        await tx.verificationRequest.findFirst({
+          where: { userId, status: VerificationStatus.PENDING },
+          select: { id: true },
+        })
+      ) {
         throw new ModerationError(ModerationErrorCode.ALREADY_PENDING);
       }
-      if (!(await this.files.attach(request.fileId!, userId, tx))) throw new ModerationError(ModerationErrorCode.UPLOAD_MISSING);
+      if (!(await this.files.attach(request.fileId!, userId, tx)))
+        throw new ModerationError(ModerationErrorCode.UPLOAD_MISSING);
       await tx.verificationRequest.update({
         where: { id: request.id },
         data: { status: VerificationStatus.PENDING, photoIds, submittedAt: new Date() },
@@ -132,7 +166,10 @@ export class VerificationService {
   /** MOD-63. */
   async mine(userId: string): Promise<MyVerification> {
     const [profile, main, latest, rejected] = await Promise.all([
-      this.prisma.profile.findUnique({ where: { userId }, select: { verifiedAt: true, verifiedPhotoIds: true } }),
+      this.prisma.profile.findUnique({
+        where: { userId },
+        select: { verifiedAt: true, verifiedPhotoIds: true },
+      }),
       this.mainPhotoId(userId),
       this.prisma.verificationRequest.findFirst({
         where: { userId, status: { not: VerificationStatus.STARTED } },
@@ -162,7 +199,10 @@ export class VerificationService {
       take: take + 1,
     });
     const page = rows.slice(0, take);
-    const claims = await this.claims.claimsFor(QueueItemType.VERIFICATION, page.map((r) => r.id));
+    const claims = await this.claims.claimsFor(
+      QueueItemType.VERIFICATION,
+      page.map((r) => r.id),
+    );
     const data = await this.toItems(page, claims);
     const hasNextPage = rows.length > take;
     return {
@@ -186,16 +226,23 @@ export class VerificationService {
   ): Promise<VerificationQueueItem> {
     const request = await this.prisma.verificationRequest.findUnique({ where: { id: requestId } });
     if (!request) throw new ModerationError(ModerationErrorCode.NOT_FOUND);
-    if (request.status !== VerificationStatus.PENDING) throw new ModerationError(ModerationErrorCode.ALREADY_RESOLVED);
+    if (request.status !== VerificationStatus.PENDING)
+      throw new ModerationError(ModerationErrorCode.ALREADY_RESOLVED);
     const key = reason?.trim() || null;
     if (decision === ModerationDecision.REJECT && (!key || !REJECT_REASONS.includes(key))) {
       throw new ModerationError(ModerationErrorCode.REASON_REQUIRED);
     }
     await this.claims.assertFree(actorId, QueueItemType.VERIFICATION, [request.id]);
-    const updated = await this.decide(request, decision === ModerationDecision.APPROVE, key, VerificationMethod.MANUAL, {
-      actorId,
-      meta,
-    });
+    const updated = await this.decide(
+      request,
+      decision === ModerationDecision.APPROVE,
+      key,
+      VerificationMethod.MANUAL,
+      {
+        actorId,
+        meta,
+      },
+    );
     return (await this.toItems([updated], new Map()))[0]!;
   }
 
@@ -207,9 +254,14 @@ export class VerificationService {
     if (!this.config.get<boolean>('moderation.faceVerification.autoApprove')) return;
     try {
       const request = await this.prisma.verificationRequest.findUnique({ where: { id: requestId } });
-      if (!request || request.status !== VerificationStatus.PENDING || !request.storageKey || !request.bucket) return;
+      if (!request || request.status !== VerificationStatus.PENDING || !request.storageKey || !request.bucket)
+        return;
       const rows = await this.prisma.photo.findMany({
-        where: { id: { in: request.photoIds }, deletedAt: null, moderationStatus: PhotoModerationStatus.APPROVED },
+        where: {
+          id: { in: request.photoIds },
+          deletedAt: null,
+          moderationStatus: PhotoModerationStatus.APPROVED,
+        },
         orderBy: { position: 'asc' },
         take: VERIFICATION_RULES.maxReferences,
       });
@@ -218,7 +270,9 @@ export class VerificationService {
         selfie: { storageKey: request.storageKey, bucket: request.bucket },
         references: rows.map((p) => ({ storageKey: p.storageKey, bucket: p.bucket })),
       });
-      const threshold = this.config.get<number>('moderation.faceVerification.autoApproveAt') ?? VERIFICATION_RULES.autoApproveAt;
+      const threshold =
+        this.config.get<number>('moderation.faceVerification.autoApproveAt') ??
+        VERIFICATION_RULES.autoApproveAt;
       const checked = await this.prisma.verificationRequest.update({
         where: { id: request.id },
         data: { provider: result.provider, similarity: result.similarity, faceCount: result.faces },
@@ -227,7 +281,9 @@ export class VerificationService {
         await this.decide(checked, true, null, VerificationMethod.AUTOMATIC);
       }
     } catch (error) {
-      this.logger.warn(`Automatic verification of ${requestId} failed, left for a moderator: ${(error as Error).message}`);
+      this.logger.warn(
+        `Automatic verification of ${requestId} failed, left for a moderator: ${(error as Error).message}`,
+      );
     }
   }
 
@@ -238,7 +294,10 @@ export class VerificationService {
     try {
       const now = Date.now();
       await this.prisma.verificationRequest.deleteMany({
-        where: { status: VerificationStatus.STARTED, createdAt: { lt: new Date(now - VERIFICATION_RULES.startedTtlH * HOUR_MS) } },
+        where: {
+          status: VerificationStatus.STARTED,
+          createdAt: { lt: new Date(now - VERIFICATION_RULES.startedTtlH * HOUR_MS) },
+        },
       });
       const due = await this.prisma.verificationRequest.findMany({
         where: {
@@ -280,7 +339,13 @@ export class VerificationService {
     const decided = await this.prisma.$transaction(async (tx) => {
       const won = await tx.verificationRequest.updateMany({
         where: { id: request.id, status: VerificationStatus.PENDING },
-        data: { status, method, reason: approve ? null : reason, reviewedById: moderator?.actorId ?? null, decidedAt: now },
+        data: {
+          status,
+          method,
+          reason: approve ? null : reason,
+          reviewedById: moderator?.actorId ?? null,
+          decidedAt: now,
+        },
       });
       if (!won.count) throw new ModerationError(ModerationErrorCode.ALREADY_RESOLVED);
       if (approve) {
@@ -350,11 +415,17 @@ export class VerificationService {
     return photo?.id ?? null;
   }
 
-  private async toItems(rows: VerificationRequest[], claims: Map<string, QueueClaim>): Promise<VerificationQueueItem[]> {
+  private async toItems(
+    rows: VerificationRequest[],
+    claims: Map<string, QueueClaim>,
+  ): Promise<VerificationQueueItem[]> {
     if (!rows.length) return [];
     const userIds = [...new Set(rows.map((r) => r.userId))];
     const [users, photoRows, rejections] = await Promise.all([
-      this.prisma.user.findMany({ where: { id: { in: userIds } }, select: { id: true, firstName: true, name: true } }),
+      this.prisma.user.findMany({
+        where: { id: { in: userIds } },
+        select: { id: true, firstName: true, name: true },
+      }),
       this.prisma.photo.findMany({
         where: { id: { in: [...new Set(rows.flatMap((r) => r.photoIds))] }, deletedAt: null },
         orderBy: { position: 'asc' },
@@ -376,7 +447,13 @@ export class VerificationService {
           .sort((a, b) => a.position - b.position);
         const selfieUrl =
           row.storageKey && row.bucket && !row.selfieDeletedAt
-            ? (await this.s3.createPresignedDownloadUrl({ key: row.storageKey, bucket: row.bucket, expiresIn: MODERATION_RULES.imageUrlTtlS })).url
+            ? (
+                await this.s3.createPresignedDownloadUrl({
+                  key: row.storageKey,
+                  bucket: row.bucket,
+                  expiresIn: MODERATION_RULES.imageUrlTtlS,
+                })
+              ).url
             : null;
         return {
           id: row.id,
@@ -387,10 +464,19 @@ export class VerificationService {
           photos: await Promise.all(
             photos.map(async (p) => ({
               id: p.id,
-              url: (await this.s3.createPresignedDownloadUrl({ key: p.storageKey, bucket: p.bucket, expiresIn: MODERATION_RULES.imageUrlTtlS })).url,
+              url: (
+                await this.s3.createPresignedDownloadUrl({
+                  key: p.storageKey,
+                  bucket: p.bucket,
+                  expiresIn: MODERATION_RULES.imageUrlTtlS,
+                })
+              ).url,
             })),
           ),
-          previousRejections: Math.max((rejectedBy.get(row.userId) ?? 0) - (row.status === VerificationStatus.REJECTED ? 1 : 0), 0),
+          previousRejections: Math.max(
+            (rejectedBy.get(row.userId) ?? 0) - (row.status === VerificationStatus.REJECTED ? 1 : 0),
+            0,
+          ),
           provider: row.provider,
           similarity: row.similarity,
           method: (row.method as VerificationMethod | null) ?? null,

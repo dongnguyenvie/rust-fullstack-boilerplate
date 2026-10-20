@@ -79,7 +79,9 @@ export function SupportRequestReceived(props: SupportRequestReceivedProps) {
       <Heading>{copy.heading}</Heading>
       <Paragraph>{copy.body}</Paragraph>
       <Section style={{ margin: '20px 0 0' }}>
-        <Text style={{ margin: '0 0 6px', fontSize: 13, color: theme.color.inkSoft }}>{copy.yourMessage}</Text>
+        <Text style={{ margin: '0 0 6px', fontSize: 13, color: theme.color.inkSoft }}>
+          {copy.yourMessage}
+        </Text>
         <QuotedText text={props.message} />
       </Section>
     </Layout>
@@ -100,7 +102,9 @@ function InboxMail(p: SupportRequestReceivedProps) {
       lang="en"
       footerReason="You are receiving this because this address is the Heart Flint support inbox."
     >
-      <Heading sub={p.category === 'SAFETY' ? 'Safety request: handle first.' : undefined}>New support request</Heading>
+      <Heading sub={p.category === 'SAFETY' ? 'Safety request: handle first.' : undefined}>
+        New support request
+      </Heading>
       <Section style={{ margin: '16px 0 0' }}>
         {details
           .filter(([, value]) => value)

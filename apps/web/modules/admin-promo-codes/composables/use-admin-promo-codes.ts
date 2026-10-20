@@ -52,7 +52,10 @@ export function useAdminPromoCodes() {
     const result = await adminRequest(AdminSetPromoCodeActiveDocument, { input: { id: row.id, active } });
     pending.value = null;
     failure.value = result.failure;
-    if (result.data) rows.value = rows.value.map((r) => (r.id === row.id ? result.data.adminSetPromoCodeActive.promoCode : r));
+    if (result.data)
+      rows.value = rows.value.map((r) =>
+        r.id === row.id ? result.data.adminSetPromoCodeActive.promoCode : r,
+      );
   }
 
   return { rows, loading, saving, pending, failure, refresh, create, setActive };

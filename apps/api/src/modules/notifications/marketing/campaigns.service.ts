@@ -3,12 +3,26 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Queue } from 'bullmq';
 import { renderEmail } from '@repo/email';
-import { MemberStatus, MarketingErrorCode, DAY_MS, Locale, CampaignSegment, CampaignStatus } from '@repo/core';
+import {
+  MemberStatus,
+  MarketingErrorCode,
+  DAY_MS,
+  Locale,
+  CampaignSegment,
+  CampaignStatus,
+} from '@repo/core';
 import { EMAIL_SERVICE, type IEmailService } from '@core/email/email.service.interface';
 import { MAIL_SENDER, type MailSender } from '@core/email/mail-sender';
 import { Prisma, type Campaign } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
-import { type DispatchCampaignJob, JOB_NAMES, jobId, type MarketingJob, type MarketingSendJob, QUEUE_NAMES } from '@queue/core';
+import {
+  type DispatchCampaignJob,
+  JOB_NAMES,
+  jobId,
+  type MarketingJob,
+  type MarketingSendJob,
+  QUEUE_NAMES,
+} from '@queue/core';
 import { AdminAuditService } from '@modules/admin/services/admin-audit.service';
 import { AdminAuditAction, AdminAuditEntity } from '@modules/admin/admin-audit-vocabulary';
 import type { ClientMeta } from '@modules/auth/services/session.service';
@@ -17,15 +31,17 @@ import { paginate } from '@shared/pagination/paginate';
 import type { AdminCampaignsInput } from './dtos/admin-campaigns.input';
 import type { AdminCreateCampaignInput } from './dtos/admin-create-campaign.input';
 import type { AdminCampaign, CampaignStats } from './dtos/marketing.dto';
-import {
-  CampaignDeliveryStatus,
-  MARKETING_LIMITS,
-} from './marketing.constants';
+import { CampaignDeliveryStatus, MARKETING_LIMITS } from './marketing.constants';
 import { MarketingError } from './marketing.errors';
 import { MarketingConsentService } from './marketing-consent.service';
 import { UnsubscribeTokenService } from './unsubscribe-token.service';
 
-const ELIGIBLE_STATUSES = [MemberStatus.ONBOARDING, MemberStatus.ACTIVE, MemberStatus.PAUSED, MemberStatus.HIDDEN];
+const ELIGIBLE_STATUSES = [
+  MemberStatus.ONBOARDING,
+  MemberStatus.ACTIVE,
+  MemberStatus.PAUSED,
+  MemberStatus.HIDDEN,
+];
 
 const isIdCursor = (value: { id?: string }): value is { id: string } => typeof value.id === 'string';
 
@@ -71,7 +87,11 @@ export class CampaignsService {
       orderBy: { id: 'desc' },
       take: first + 1,
     });
-    const { data: page, pageInfo } = paginate(rows, { first, after: input.after, cursorOf: (row) => ({ id: row.id }) });
+    const { data: page, pageInfo } = paginate(rows, {
+      first,
+      after: input.after,
+      cursorOf: (row) => ({ id: row.id }),
+    });
     const stats = await this.statsFor(page.map((r) => r.id));
     return { data: page.map((row) => this.toDto(row, stats.get(row.id))), pageInfo };
   }
@@ -102,9 +122,15 @@ export class CampaignsService {
     return this.toDto(row);
   }
 
-  async update(actorId: string, id: string, input: AdminCreateCampaignInput, meta: ClientMeta): Promise<AdminCampaign> {
+  async update(
+    actorId: string,
+    id: string,
+    input: AdminCreateCampaignInput,
+    meta: ClientMeta,
+  ): Promise<AdminCampaign> {
     const current = await this.find(id);
-    if (current.status !== CampaignStatus.DRAFT) throw new MarketingError(MarketingErrorCode.CAMPAIGN_NOT_EDITABLE);
+    if (current.status !== CampaignStatus.DRAFT)
+      throw new MarketingError(MarketingErrorCode.CAMPAIGN_NOT_EDITABLE);
     const row = await this.prisma.$transaction(async (tx) => {
       const updated = await tx.campaign.update({ where: { id }, data: this.contentOf(input) });
       await this.audit.record(
@@ -138,7 +164,10 @@ export class CampaignsService {
   /** MKT-13: to the admin's own address, `[TEST]` subject, inert unsubscribe link, no stats. */
   async testSend(actorId: string, id: string, locale: Locale, meta: ClientMeta): Promise<boolean> {
     const campaign = await this.find(id);
-    const admin = await this.prisma.adminAccount.findUnique({ where: { id: actorId }, select: { email: true } });
+    const admin = await this.prisma.adminAccount.findUnique({
+      where: { id: actorId },
+      select: { email: true },
+    });
     if (!admin?.email) throw new MarketingError(MarketingErrorCode.NO_TEST_RECIPIENT);
     const props = this.propsOf(campaign, locale);
     await this.email.send('marketing-campaign', admin.email, {
@@ -161,7 +190,8 @@ export class CampaignsService {
 
   async schedule(actorId: string, id: string, scheduledAt: Date, meta: ClientMeta): Promise<AdminCampaign> {
     const campaign = await this.find(id);
-    if (campaign.status !== CampaignStatus.DRAFT) throw new MarketingError(MarketingErrorCode.CAMPAIGN_NOT_EDITABLE);
+    if (campaign.status !== CampaignStatus.DRAFT)
+      throw new MarketingError(MarketingErrorCode.CAMPAIGN_NOT_EDITABLE);
     const now = Date.now();
     const at = scheduledAt.getTime();
     // A minute of slack so "send now" from a slow form is not refused.
@@ -169,10 +199,14 @@ export class CampaignsService {
       throw new MarketingError(MarketingErrorCode.INVALID_SCHEDULE);
     }
     const dispatchJobId = jobId(JOB_NAMES.marketing.dispatchCampaign, id, at);
-    await this.queue.add(JOB_NAMES.marketing.dispatchCampaign, { campaignId: id } satisfies DispatchCampaignJob, {
-      jobId: dispatchJobId,
-      delay: Math.max(0, at - now),
-    });
+    await this.queue.add(
+      JOB_NAMES.marketing.dispatchCampaign,
+      { campaignId: id } satisfies DispatchCampaignJob,
+      {
+        jobId: dispatchJobId,
+        delay: Math.max(0, at - now),
+      },
+    );
     await this.prisma.$transaction(async (tx) => {
       await tx.campaign.update({
         where: { id },
@@ -212,7 +246,11 @@ export class CampaignsService {
     }
     const updated = await this.prisma.campaign.updateMany({
       where: { id, status: campaign.status },
-      data: { status: next, dispatchJobId: null, ...(next === CampaignStatus.DRAFT && { scheduledAt: null }) },
+      data: {
+        status: next,
+        dispatchJobId: null,
+        ...(next === CampaignStatus.DRAFT && { scheduledAt: null }),
+      },
     });
     if (updated.count === 0) throw new MarketingError(MarketingErrorCode.CAMPAIGN_NOT_EDITABLE);
     await this.audit.record({
@@ -285,12 +323,23 @@ export class CampaignsService {
    * the last attempt marks the delivery FAILED.
    */
   async send({ deliveryId }: MarketingSendJob, lastAttempt: boolean): Promise<void> {
-    const delivery = await this.prisma.campaignDelivery.findUnique({ where: { id: deliveryId }, include: { campaign: true } });
+    const delivery = await this.prisma.campaignDelivery.findUnique({
+      where: { id: deliveryId },
+      include: { campaign: true },
+    });
     if (!delivery || delivery.status !== CampaignDeliveryStatus.QUEUED) return;
 
     const user = await this.prisma.user.findUnique({
       where: { id: delivery.userId },
-      select: { email: true, firstName: true, locale: true, status: true, deletedAt: true, isActive: true, isDemo: true },
+      select: {
+        email: true,
+        firstName: true,
+        locale: true,
+        status: true,
+        deletedAt: true,
+        isActive: true,
+        isDemo: true,
+      },
     });
     const consent = await this.consent.state(delivery.userId);
     const eligible =
@@ -379,11 +428,16 @@ export class CampaignsService {
   }
 
   private async mark(id: string, status: CampaignDeliveryStatus): Promise<void> {
-    await this.prisma.campaignDelivery.updateMany({ where: { id, status: CampaignDeliveryStatus.QUEUED }, data: { status } });
+    await this.prisma.campaignDelivery.updateMany({
+      where: { id, status: CampaignDeliveryStatus.QUEUED },
+      data: { status },
+    });
   }
 
   private async finishIfDone(campaignId: string): Promise<void> {
-    const queued = await this.prisma.campaignDelivery.count({ where: { campaignId, status: CampaignDeliveryStatus.QUEUED } });
+    const queued = await this.prisma.campaignDelivery.count({
+      where: { campaignId, status: CampaignDeliveryStatus.QUEUED },
+    });
     if (queued > 0) return;
     await this.prisma.campaign.updateMany({
       where: { id: campaignId, status: CampaignStatus.SENDING },
@@ -400,7 +454,8 @@ export class CampaignsService {
     const vi = locale === Locale.VI;
     return {
       subject: vi ? campaign.subjectVi : campaign.subjectEn,
-      preview: (vi ? campaign.previewVi : campaign.previewEn) || (vi ? campaign.subjectVi : campaign.subjectEn),
+      preview:
+        (vi ? campaign.previewVi : campaign.previewEn) || (vi ? campaign.subjectVi : campaign.subjectEn),
       body: vi ? campaign.bodyVi : campaign.bodyEn,
       ctaLabel: vi ? campaign.ctaLabelVi : campaign.ctaLabelEn,
       ctaUrl: campaign.ctaUrl,
@@ -435,7 +490,11 @@ export class CampaignsService {
     const map = new Map<string, CampaignStats>();
     if (ids.length === 0) return map;
     const [byStatus, opened] = await Promise.all([
-      this.prisma.campaignDelivery.groupBy({ by: ['campaignId', 'status'], where: { campaignId: { in: ids } }, _count: true }),
+      this.prisma.campaignDelivery.groupBy({
+        by: ['campaignId', 'status'],
+        where: { campaignId: { in: ids } },
+        _count: true,
+      }),
       this.prisma.campaignDelivery.groupBy({
         by: ['campaignId'],
         where: { campaignId: { in: ids }, openedAt: { not: null } },

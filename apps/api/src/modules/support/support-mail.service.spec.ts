@@ -9,7 +9,14 @@ describe('SupportMailService', () => {
   let service: SupportMailService;
   let queue: QueueFake;
   let config: Record<string, unknown>;
-  const request = { category: 'BUG', message: 'It crashes', appVersion: '1.0.0', platform: 'IOS', locale: 'vi', requesterEmail: 'm@example.test' };
+  const request = {
+    category: 'BUG',
+    message: 'It crashes',
+    appVersion: '1.0.0',
+    platform: 'IOS',
+    locale: 'vi',
+    requesterEmail: 'm@example.test',
+  };
 
   beforeEach(async () => {
     queue = createQueueFake();
@@ -33,12 +40,20 @@ describe('SupportMailService', () => {
         data: {
           template: 'support-request-received',
           to: 'support@heartflint.test',
-          props: expect.objectContaining({ audience: 'inbox', requesterEmail: 'm@example.test', adminUrl: 'https://heartflint.test/admin/support' }),
+          props: expect.objectContaining({
+            audience: 'inbox',
+            requesterEmail: 'm@example.test',
+            adminUrl: 'https://heartflint.test/admin/support',
+          }),
         },
       },
       {
         name: JOB_NAMES.support.sendEmail,
-        data: { template: 'support-request-received', to: 'm@example.test', props: { audience: 'member', category: 'BUG', message: 'It crashes', locale: 'vi' } },
+        data: {
+          template: 'support-request-received',
+          to: 'm@example.test',
+          props: { audience: 'member', category: 'BUG', message: 'It crashes', locale: 'vi' },
+        },
       },
     ]);
   });
@@ -53,7 +68,14 @@ describe('SupportMailService', () => {
   it('APP-19: queues the reply with the note and the original message, English by default', async () => {
     await service.reply('m@example.test', 'Fixed', 'It crashes', null);
     expect(queue.jobs).toEqual([
-      { name: JOB_NAMES.support.sendEmail, data: { template: 'support-request-reply', to: 'm@example.test', props: { note: 'Fixed', originalMessage: 'It crashes', locale: 'en' } } },
+      {
+        name: JOB_NAMES.support.sendEmail,
+        data: {
+          template: 'support-request-reply',
+          to: 'm@example.test',
+          props: { note: 'Fixed', originalMessage: 'It crashes', locale: 'en' },
+        },
+      },
     ]);
   });
 

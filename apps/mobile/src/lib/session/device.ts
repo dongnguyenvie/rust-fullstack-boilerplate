@@ -41,5 +41,9 @@ export function getClientInfo(): ClientInfo {
 /** Headers every API call carries (HTTP and WebSocket); M6 force-update reads them. */
 export function getClientHeaders(): Record<string, string> {
   const info = getClientInfo();
-  return { 'x-device-id': info.deviceId, 'x-platform': info.platform.toLowerCase(), 'x-app-version': info.appVersion };
+  return {
+    'x-device-id': info.deviceId,
+    'x-platform': info.platform.toLowerCase(),
+    'x-app-version': info.appVersion,
+  };
 }

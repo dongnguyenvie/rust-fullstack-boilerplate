@@ -16,7 +16,9 @@ export function metricsCsv(data: AdminMetricsData): string {
   for (const result of data.metrics) {
     for (const series of result.series) {
       for (const point of series.points) {
-        lines.push([point.date, result.metric, series.dimensionKey || 'total', String(point.value)].join(','));
+        lines.push(
+          [point.date, result.metric, series.dimensionKey || 'total', String(point.value)].join(','),
+        );
       }
     }
   }

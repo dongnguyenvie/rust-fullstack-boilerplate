@@ -11,7 +11,10 @@ export default function SettingsLayout() {
   const { t } = useTranslation();
   return (
     <Stack screenOptions={screenOptions}>
-      <Stack.Screen name="index" options={{ title: t('settings.title'), headerLeft: () => <StackRootBack /> }} />
+      <Stack.Screen
+        name="index"
+        options={{ title: t('settings.title'), headerLeft: () => <StackRootBack /> }}
+      />
       <Stack.Screen name="notifications" options={{ title: t('notifications.settings.title') }} />
       <Stack.Screen name="email" options={{ title: t('settings.email.title') }} />
       <Stack.Screen name="phone" options={{ title: t('settings.phone.title') }} />

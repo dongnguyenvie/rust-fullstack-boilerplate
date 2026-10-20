@@ -12,7 +12,11 @@ export function usePhoneChange() {
   /** Hands back when "Send a new code" is allowed. */
   async function requestCode(newPhone: string, country: string): Promise<ActionResult<string>> {
     const { data, error } = await request.execute({
-      input: { newPhone, country: country || undefined, locale: locale.value === 'vi' ? Locale.VI : Locale.EN },
+      input: {
+        newPhone,
+        country: country || undefined,
+        locale: locale.value === 'vi' ? Locale.VI : Locale.EN,
+      },
     });
     if (error || !data) return { data: null, failure: operationFailure(error) };
     return { data: data.requestPhoneChange.request.resendAvailableAt, failure: null };

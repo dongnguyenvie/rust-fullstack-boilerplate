@@ -1,15 +1,25 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { ModerationErrorCode, ReportContext, ReportReason, ReportResolution, ReportStatus, ModerationPriority, UserFlagType, AppealStatus, DismissReason, PhotoReviewStatus, QueueItemType, ReportDecision } from '@repo/core';
+import {
+  ModerationErrorCode,
+  ReportContext,
+  ReportReason,
+  ReportResolution,
+  ReportStatus,
+  ModerationPriority,
+  UserFlagType,
+  AppealStatus,
+  DismissReason,
+  PhotoReviewStatus,
+  QueueItemType,
+  ReportDecision,
+} from '@repo/core';
 import type { Report } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { S3Service } from '@core/s3/s3.service';
 import type { ClientMeta } from '@modules/auth/services/session.service';
 import { SafetyService } from '@modules/safety/safety.service';
 import type { ChatSnapshot, ProfileSnapshot } from '@modules/safety/services/report-evidence.service';
-import {
-  OPEN_REPORT_STATUSES,
-  UserFlagResolution,
-} from '@modules/safety/safety.constants';
+import { OPEN_REPORT_STATUSES, UserFlagResolution } from '@modules/safety/safety.constants';
 import { AdminAuditService } from '@modules/admin/services/admin-audit.service';
 import { AdminAuditAction, AdminAuditEntity } from '@modules/admin/admin-audit-vocabulary';
 import {
@@ -87,7 +97,10 @@ export class ReportQueueService {
     const page = ids.map((id) => byId.get(id)).filter((r): r is Report => !!r);
     const [targets, claims] = await Promise.all([
       this.targets(page.map((r) => r.reportedId)),
-      this.claims.claimsFor(QueueItemType.REPORT, page.map((r) => r.id)),
+      this.claims.claimsFor(
+        QueueItemType.REPORT,
+        page.map((r) => r.id),
+      ),
     ]);
     const hasNextPage = ordered.length > take;
     return {
@@ -104,7 +117,18 @@ export class ReportQueueService {
   /** MOD-92: queue counts for the admin home and the report status tabs. */
   async queueCounts(actorId: string): Promise<ModerationQueueCounts> {
     const now = new Date();
-    const [byStatus, autoHidden, pendingPhotos, oldestReport, oldestPhoto, myClaims, openFlags, pendingVerifications, oldestVerification, pendingAppeals] = await Promise.all([
+    const [
+      byStatus,
+      autoHidden,
+      pendingPhotos,
+      oldestReport,
+      oldestPhoto,
+      myClaims,
+      openFlags,
+      pendingVerifications,
+      oldestVerification,
+      pendingAppeals,
+    ] = await Promise.all([
       this.prisma.report.groupBy({ by: ['status'], _count: { _all: true } }),
       this.prisma.userFlag.count({ where: { type: UserFlagType.AUTO_HIDDEN, resolvedAt: null } }),
       this.prisma.photoReview.count({ where: { status: PhotoReviewStatus.NEEDS_REVIEW } }),
@@ -130,7 +154,10 @@ export class ReportQueueService {
     ]);
     const countOf = new Map(byStatus.map((row) => [row.status, row._count._all]));
     return {
-      reportsByStatus: Object.values(ReportStatus).map((status) => ({ status, count: countOf.get(status) ?? 0 })),
+      reportsByStatus: Object.values(ReportStatus).map((status) => ({
+        status,
+        count: countOf.get(status) ?? 0,
+      })),
       autoHidden,
       pendingPhotos,
       oldestOpenReportAt: oldestReport?.createdAt ?? null,
@@ -144,7 +171,12 @@ export class ReportQueueService {
   }
 
   /** MOD-14: reasons, notes, evidence, the target's other reports and sanctions. Reporter identity is for moderators only. */
-  async report(actorId: string, id: string, canReadEvidence: boolean, meta: ClientMeta): Promise<ReportDetail> {
+  async report(
+    actorId: string,
+    id: string,
+    canReadEvidence: boolean,
+    meta: ClientMeta,
+  ): Promise<ReportDetail> {
     const report = await this.prisma.report.findUnique({
       where: { id },
       include: { evidence: { orderBy: { createdAt: 'asc' } } },
@@ -176,7 +208,9 @@ export class ReportQueueService {
           id: row.id,
           profileSnapshot: profile,
           chatSnapshot: chat,
-          photos: await this.signAll((profile?.photos ?? []).map((p) => ({ photoId: p.photoId, key: p.key, bucket: p.bucket }))),
+          photos: await this.signAll(
+            (profile?.photos ?? []).map((p) => ({ photoId: p.photoId, key: p.key, bucket: p.bucket })),
+          ),
           chatPhotos: await this.signAll(
             (chat?.messages ?? [])
               .filter((m) => m.photo)
@@ -198,7 +232,10 @@ export class ReportQueueService {
       action: AdminAuditAction.EVIDENCE_VIEW,
       entityType: AdminAuditEntity.REPORT,
       entityId: report.id,
-      after: { reportedId: report.reportedId, chat: canReadEvidence && report.evidence.some((e) => !!e.chatSnapshot) },
+      after: {
+        reportedId: report.reportedId,
+        chat: canReadEvidence && report.evidence.some((e) => !!e.chatSnapshot),
+      },
       actorIp: meta.ip,
       userAgent: meta.userAgent,
     });
@@ -222,7 +259,8 @@ export class ReportQueueService {
   async resolve(actorId: string, input: AdminResolveReportInput, meta: ClientMeta): Promise<ReportQueueItem> {
     const report = await this.prisma.report.findUnique({ where: { id: input.reportId } });
     if (!report) throw new ModerationError(ModerationErrorCode.NOT_FOUND);
-    if (!OPEN_REPORT_STATUSES.includes(report.status)) throw new ModerationError(ModerationErrorCode.ALREADY_RESOLVED);
+    if (!OPEN_REPORT_STATUSES.includes(report.status))
+      throw new ModerationError(ModerationErrorCode.ALREADY_RESOLVED);
     const note = input.note.trim();
     if (note.length < MODERATION_RULES.noteMin) throw new ModerationError(ModerationErrorCode.NOTE_REQUIRED);
     await this.claims.assertFree(actorId, QueueItemType.REPORT, [report.id]);
@@ -267,7 +305,8 @@ export class ReportQueueService {
             where: { reportedId: report.reportedId, status: { in: OPEN_REPORT_STATUSES } },
             select: { id: true },
           });
-          if (!open.some((r) => r.id === report.id)) throw new ModerationError(ModerationErrorCode.ALREADY_RESOLVED);
+          if (!open.some((r) => r.id === report.id))
+            throw new ModerationError(ModerationErrorCode.ALREADY_RESOLVED);
           await tx.report.updateMany({
             where: { id: { in: open.map((r) => r.id) } },
             data: {
@@ -277,7 +316,11 @@ export class ReportQueueService {
               resolvedAt: now,
             },
           });
-          await this.claims.drop(QueueItemType.REPORT, open.map((r) => r.id), tx);
+          await this.claims.drop(
+            QueueItemType.REPORT,
+            open.map((r) => r.id),
+            tx,
+          );
           await this.audit.record(
             {
               actorId,
@@ -312,7 +355,10 @@ export class ReportQueueService {
     const result = new Map<string, Target>();
     if (!ids.length) return result;
     const [users, flags, counts] = await Promise.all([
-      this.prisma.user.findMany({ where: { id: { in: ids } }, select: { id: true, status: true, firstName: true } }),
+      this.prisma.user.findMany({
+        where: { id: { in: ids } },
+        select: { id: true, status: true, firstName: true },
+      }),
       this.prisma.userFlag.findMany({
         where: { userId: { in: ids }, type: UserFlagType.AUTO_HIDDEN, resolvedAt: null },
         select: { userId: true },
@@ -336,7 +382,9 @@ export class ReportQueueService {
     return result;
   }
 
-  private async signAll(objects: { photoId: string | null; key: string; bucket: string }[]): Promise<EvidencePhoto[]> {
+  private async signAll(
+    objects: { photoId: string | null; key: string; bucket: string }[],
+  ): Promise<EvidencePhoto[]> {
     const signed = await Promise.all(
       objects.map(async (o) => {
         try {
@@ -379,4 +427,3 @@ function toQueueItem(row: Report, target: Target | undefined, claim?: QueueClaim
     claim: claim ?? null,
   };
 }
-

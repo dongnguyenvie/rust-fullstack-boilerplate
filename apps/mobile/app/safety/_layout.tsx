@@ -11,7 +11,10 @@ export default function SafetyLayout() {
   const { t } = useTranslation();
   return (
     <Stack screenOptions={screenOptions}>
-      <Stack.Screen name="index" options={{ title: t('safety.center.title'), headerLeft: () => <StackRootBack /> }} />
+      <Stack.Screen
+        name="index"
+        options={{ title: t('safety.center.title'), headerLeft: () => <StackRootBack /> }}
+      />
       <Stack.Screen name="contacts" options={{ title: t('safety.contacts.title') }} />
     </Stack>
   );

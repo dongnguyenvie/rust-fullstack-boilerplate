@@ -45,7 +45,11 @@ const tiles = computed(() => {
       icon: EyeOff,
       count: value.autoHidden,
       oldest: null,
-      to: can(PermissionKey.FLAG_REVIEW) ? `${ROUTES.admin.flags}?type=AUTO_HIDDEN` : can(PermissionKey.REPORT_READ) ? ROUTES.admin.reports : null,
+      to: can(PermissionKey.FLAG_REVIEW)
+        ? `${ROUTES.admin.flags}?type=AUTO_HIDDEN`
+        : can(PermissionKey.REPORT_READ)
+          ? ROUTES.admin.reports
+          : null,
       hot: value.autoHidden > 0,
     },
     {
@@ -69,7 +73,14 @@ const tiles = computed(() => {
       oldest: null,
       to: can(PermissionKey.REPORT_READ) ? ROUTES.admin.appeals : null,
     },
-    { key: 'openFlags', icon: ShieldAlert, count: value.openFlags, oldest: null, to: can(PermissionKey.FLAG_REVIEW) ? ROUTES.admin.flags : null, hot: value.openFlags > 0 },
+    {
+      key: 'openFlags',
+      icon: ShieldAlert,
+      count: value.openFlags,
+      oldest: null,
+      to: can(PermissionKey.FLAG_REVIEW) ? ROUTES.admin.flags : null,
+      hot: value.openFlags > 0,
+    },
     { key: 'myClaims', icon: Hand, count: value.myClaims, oldest: null, to: null },
   ].map((tile) => ({ hot: false, ...tile }));
 });
@@ -98,10 +109,16 @@ const tiles = computed(() => {
         :class="tile.to ? 'transition-[border-color,box-shadow] hover:border-plum-300 hover:shadow-sm' : ''"
       >
         <span class="flex items-center justify-between gap-2">
-          <span class="text-xs font-bold text-muted-foreground">{{ $t(`admin.queues.dashboard.${tile.key}`) }}</span>
+          <span class="text-xs font-bold text-muted-foreground">{{
+            $t(`admin.queues.dashboard.${tile.key}`)
+          }}</span>
           <span
             class="flex size-7 items-center justify-center rounded-md"
-            :class="tile.hot && tile.count ? 'bg-destructive/12 text-destructive' : 'bg-plum-50 text-accent-foreground'"
+            :class="
+              tile.hot && tile.count
+                ? 'bg-destructive/12 text-destructive'
+                : 'bg-plum-50 text-accent-foreground'
+            "
           >
             <component :is="tile.icon" class="size-4" />
           </span>

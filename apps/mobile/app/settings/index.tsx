@@ -68,21 +68,43 @@ export default function SettingsScreen() {
   const methods = identities.map((i) => t(`settings.methods.providers.${i.provider}`)).join(', ');
 
   return (
-    <ScrollView contentInsetAdjustmentBehavior="automatic" className="bg-background" contentContainerClassName="gap-6 p-5 pb-12">
+    <ScrollView
+      contentInsetAdjustmentBehavior="automatic"
+      className="bg-background"
+      contentContainerClassName="gap-6 p-5 pb-12"
+    >
       <SettingsSection title={t('settings.sections.account')}>
-        <SettingsRow label={t('settings.email.row')} value={email} onPress={() => router.push(routes.settingsEmail)} />
+        <SettingsRow
+          label={t('settings.email.row')}
+          value={email}
+          onPress={() => router.push(routes.settingsEmail)}
+        />
         <Separator />
-        <SettingsRow label={t('settings.phone.row')} value={phone ?? t('settings.phone.add')} onPress={() => router.push(routes.settingsPhone)} />
+        <SettingsRow
+          label={t('settings.phone.row')}
+          value={phone ?? t('settings.phone.add')}
+          onPress={() => router.push(routes.settingsPhone)}
+        />
         <Separator />
-        <SettingsRow label={t('settings.methods.title')} value={methods} onPress={() => router.push(routes.signInMethods)} />
+        <SettingsRow
+          label={t('settings.methods.title')}
+          value={methods}
+          onPress={() => router.push(routes.signInMethods)}
+        />
       </SettingsSection>
 
       <SettingsSection title={t('settings.sections.app')}>
-        <SettingsRow label={t('subscriptions.settings.row')} onPress={() => router.push(routes.subscription)} />
+        <SettingsRow
+          label={t('subscriptions.settings.row')}
+          onPress={() => router.push(routes.subscription)}
+        />
         <Separator />
         <SettingsRow label={t('subscriptions.invite.title')} onPress={() => router.push(routes.invite)} />
         <Separator />
-        <SettingsRow label={t('notifications.settings.title')} onPress={() => router.push(routes.notificationSettings)} />
+        <SettingsRow
+          label={t('notifications.settings.title')}
+          onPress={() => router.push(routes.notificationSettings)}
+        />
         <Separator />
         <SettingsRow label={t('safety.center.title')} onPress={() => router.push(routes.safety)} />
         <Separator />
@@ -105,14 +127,21 @@ export default function SettingsScreen() {
             <Text>{t('settings.analytics.title')}</Text>
             <Text className="text-xs text-muted-foreground">{t('settings.analytics.body')}</Text>
           </View>
-          <Switch checked={analytics} onCheckedChange={toggleAnalytics} aria-label={t('settings.analytics.title')} />
+          <Switch
+            checked={analytics}
+            onCheckedChange={toggleAnalytics}
+            aria-label={t('settings.analytics.title')}
+          />
         </View>
       </SettingsSection>
 
       <SettingsSection title={t('settings.sections.help')}>
         <SettingsRow label={t('support.contactRow')} onPress={() => router.push(routes.support())} />
         <Separator />
-        <SettingsRow label={t('support.feedbackRow')} onPress={() => router.push(routes.support('FEEDBACK'))} />
+        <SettingsRow
+          label={t('support.feedbackRow')}
+          onPress={() => router.push(routes.support('FEEDBACK'))}
+        />
       </SettingsSection>
 
       <SettingsSection title={t('settings.sections.legal')}>
@@ -120,7 +149,10 @@ export default function SettingsScreen() {
         <Separator />
         <SettingsRow label={t('legal.titles.privacy')} onPress={() => openLegal('privacy')} />
         <Separator />
-        <SettingsRow label={t('legal.titles.community-guidelines')} onPress={() => openLegal('community-guidelines')} />
+        <SettingsRow
+          label={t('legal.titles.community-guidelines')}
+          onPress={() => openLegal('community-guidelines')}
+        />
       </SettingsSection>
 
       <SettingsSection>
@@ -132,10 +164,16 @@ export default function SettingsScreen() {
       <SettingsSection>
         <SettingsRow label={t('settings.dataExport.row')} onPress={() => router.push(routes.dataExport)} />
         <Separator />
-        <SettingsRow label={t('settings.delete.row')} destructive onPress={() => router.push(routes.deleteAccount)} />
+        <SettingsRow
+          label={t('settings.delete.row')}
+          destructive
+          onPress={() => router.push(routes.deleteAccount)}
+        />
       </SettingsSection>
 
-      <Text className="text-center text-xs text-muted-foreground">{t('settings.version', { version: appVersionLabel() })}</Text>
+      <Text className="text-center text-xs text-muted-foreground">
+        {t('settings.version', { version: appVersionLabel() })}
+      </Text>
     </ScrollView>
   );
 }

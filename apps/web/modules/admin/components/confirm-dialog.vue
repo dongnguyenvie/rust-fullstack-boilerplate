@@ -13,8 +13,15 @@ const open = defineModel<boolean>('open', { required: true });
         <DialogDescription>{{ body }}</DialogDescription>
       </DialogHeader>
       <DialogFooter class="gap-2">
-        <Button variant="outline" :disabled="busy" @click="open = false">{{ $t('admin.actions.cancel') }}</Button>
-        <Button :variant="destructive ? 'destructive' : 'default'" :disabled="busy" @click="emit('confirm')">{{ confirmLabel }}</Button>
+        <Button variant="outline" :disabled="busy" @click="open = false">{{
+          $t('admin.actions.cancel')
+        }}</Button>
+        <Button
+          :variant="destructive ? 'destructive' : 'default'"
+          :disabled="busy"
+          @click="emit('confirm')"
+          >{{ confirmLabel }}</Button
+        >
       </DialogFooter>
     </DialogContent>
   </Dialog>

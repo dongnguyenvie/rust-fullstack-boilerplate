@@ -1,4 +1,9 @@
-import { GoogleSignin, isCancelledResponse, isErrorWithCode, statusCodes } from '@react-native-google-signin/google-signin';
+import {
+  GoogleSignin,
+  isCancelledResponse,
+  isErrorWithCode,
+  statusCodes,
+} from '@react-native-google-signin/google-signin';
 import { GOOGLE_IOS_CLIENT_ID, GOOGLE_WEB_CLIENT_ID } from '@/lib/config';
 import { ignoreError } from '@/lib/observability';
 
@@ -30,7 +35,11 @@ export async function getGoogleIdToken(): Promise<string | null> {
     await GoogleSignin.signOut().catch(ignoreError('not signed in to Google'));
     return response.data.idToken;
   } catch (error) {
-    if (isErrorWithCode(error) && (error.code === statusCodes.SIGN_IN_CANCELLED || error.code === statusCodes.IN_PROGRESS)) return null;
+    if (
+      isErrorWithCode(error) &&
+      (error.code === statusCodes.SIGN_IN_CANCELLED || error.code === statusCodes.IN_PROGRESS)
+    )
+      return null;
     throw error;
   }
 }

@@ -30,7 +30,13 @@ function choose(kind: 'block' | 'report') {
 <template>
   <DropdownMenu>
     <DropdownMenuTrigger as-child>
-      <Button v-bind="$attrs" variant="ghost" size="icon" class="rounded-full" :aria-label="$t('safety.menu', { name })">
+      <Button
+        v-bind="$attrs"
+        variant="ghost"
+        size="icon"
+        class="rounded-full"
+        :aria-label="$t('safety.menu', { name })"
+      >
         <EllipsisVertical class="size-5" />
       </Button>
     </DropdownMenuTrigger>

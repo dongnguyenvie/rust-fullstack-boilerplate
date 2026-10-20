@@ -47,7 +47,9 @@ export async function adminRequest<TData, TVariables>(
   let reply = await postGraphQL(url, document, variables, { headers: bearer(await getAdminAccessToken()) });
   if (reply.status === 401 || hasErrorCode(reply.errors, HttpErrorCode.UNAUTHENTICATED)) {
     if (await refreshAdminSession()) {
-      reply = await postGraphQL(url, document, variables, { headers: bearer(useAdminSessionStore().accessToken) });
+      reply = await postGraphQL(url, document, variables, {
+        headers: bearer(useAdminSessionStore().accessToken),
+      });
     }
   }
   const result = replyResult(reply);

@@ -74,7 +74,10 @@ export function useMyPhotos() {
 
   /** One file through resize, create, PUT and confirm; the failure of the step that failed, else `null`. */
   async function uploadOne(file: File, key: string): Promise<ApiFailure | null> {
-    if (!(PHOTO_LIMITS.contentTypes as readonly string[]).includes(file.type) && !file.type.startsWith('image/')) {
+    if (
+      !(PHOTO_LIMITS.contentTypes as readonly string[]).includes(file.type) &&
+      !file.type.startsWith('image/')
+    ) {
       return apiFailure(WebErrorCode.PHOTO_UNREADABLE);
     }
     let image: Awaited<ReturnType<typeof resizeImage>>;
@@ -87,7 +90,9 @@ export function useMyPhotos() {
     }
     if (image.blob.size > PHOTO_LIMITS.maxBytes) return apiFailure(WebErrorCode.PHOTO_TOO_LARGE);
 
-    const created = await create.execute({ input: { contentType: PHOTO_UPLOAD_TYPE, sizeBytes: image.blob.size } });
+    const created = await create.execute({
+      input: { contentType: PHOTO_UPLOAD_TYPE, sizeBytes: image.blob.size },
+    });
     if (created.error || !created.data) return operationFailure(created.error);
     const { uploadId, uploadUrl } = created.data.createPhotoUpload.upload;
 
@@ -101,9 +106,13 @@ export function useMyPhotos() {
       return apiFailure(WebErrorCode.UPLOAD_FAILED);
     }
 
-    const confirmed = await confirm.execute({ input: { uploadId, width: image.width, height: image.height } });
+    const confirmed = await confirm.execute({
+      input: { uploadId, width: image.width, height: image.height },
+    });
     if (confirmed.error || !confirmed.data) return operationFailure(confirmed.error);
-    photos.value = [...photos.value, confirmed.data.confirmPhotoUpload.photo].sort((a, b) => a.position - b.position);
+    photos.value = [...photos.value, confirmed.data.confirmPhotoUpload.photo].sort(
+      (a, b) => a.position - b.position,
+    );
     dismissUpload(key);
     return null;
   }
@@ -113,12 +122,17 @@ export function useMyPhotos() {
   /** Takes up to the free slots from `files`; extra files are reported as `PHOTOS_MAX`. */
   function addFiles(files: Iterable<File>) {
     failure.value = null;
-    const picked = [...files].filter((file) => file.type.startsWith('image/') || file.name.toLowerCase().endsWith('.heic'));
+    const picked = [...files].filter(
+      (file) => file.type.startsWith('image/') || file.name.toLowerCase().endsWith('.heic'),
+    );
     const accepted = picked.slice(0, freeSlots.value);
     if (accepted.length < picked.length) failure.value = apiFailure(ErrorCode.PHOTOS_MAX);
     for (const file of accepted) {
       const key = crypto.randomUUID();
-      uploads.value = [...uploads.value, { key, previewUrl: URL.createObjectURL(file), progress: 0, failure: null }];
+      uploads.value = [
+        ...uploads.value,
+        { key, previewUrl: URL.createObjectURL(file), progress: 0, failure: null },
+      ];
       queue = queue.then(async () => {
         const uploadFailure = await uploadOne(file, key);
         if (uploadFailure) patchUpload(key, { failure: uploadFailure });
@@ -139,7 +153,8 @@ export function useMyPhotos() {
 
   /** Moves a photo and sends the full new order (PRO-22). */
   async function movePhoto(from: number, to: number): Promise<ApiFailure | null> {
-    if (from === to || from < 0 || to < 0 || from >= photos.value.length || to >= photos.value.length) return null;
+    if (from === to || from < 0 || to < 0 || from >= photos.value.length || to >= photos.value.length)
+      return null;
     failure.value = null;
     const previous = photos.value;
     const next = [...previous];

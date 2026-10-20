@@ -42,7 +42,10 @@ export class UpdateProfileInput {
   @Field(() => String, { nullable: true }) @IsOptional() @IsString() @MaxLength(500) company?: string | null;
   @Field(() => String, { nullable: true }) @IsOptional() @IsString() @MaxLength(500) school?: string | null;
   @Field(() => Int, { nullable: true }) @IsOptional() @IsInt() heightCm?: number | null;
-  @Field(() => LookingFor, { nullable: true }) @IsOptional() @IsEnum(LookingFor) lookingFor?: LookingFor | null;
+  @Field(() => LookingFor, { nullable: true })
+  @IsOptional()
+  @IsEnum(LookingFor)
+  lookingFor?: LookingFor | null;
   @Field(() => [String], { nullable: true })
   @IsOptional()
   @ArrayMaxSize(PROFILE_LIMITS.interestsMax * 4)

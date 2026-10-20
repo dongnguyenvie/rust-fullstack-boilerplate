@@ -4,7 +4,10 @@ import { readApiError } from '@/lib/graphql';
 
 /** SAF-52: how many contacts are blocked and when they were last synced. */
 export function useContactBlocks() {
-  const [{ data, fetching, error }, refetch] = useQuery({ query: ContactBlocksDocument, requestPolicy: 'cache-and-network' });
+  const [{ data, fetching, error }, refetch] = useQuery({
+    query: ContactBlocksDocument,
+    requestPolicy: 'cache-and-network',
+  });
   return {
     summary: data?.contactBlocks.summary ?? null,
     loading: fetching && !data,

@@ -18,8 +18,13 @@ export function PassportChip({ place, onPress }: { place: Place | null | undefin
     <Pressable
       onPress={onPress}
       hitSlop={6}
-      aria-label={place ? `${t('discover.passport.chipLabel')}: ${place.name}` : t('discover.passport.chipLabel')}
-      className={cn('size-[38px] items-center justify-center rounded-full border', place ? 'border-primary bg-primary' : 'border-border bg-card')}
+      aria-label={
+        place ? `${t('discover.passport.chipLabel')}: ${place.name}` : t('discover.passport.chipLabel')
+      }
+      className={cn(
+        'size-[38px] items-center justify-center rounded-full border',
+        place ? 'border-primary bg-primary' : 'border-border bg-card',
+      )}
     >
       <Plane size={18} color={place ? COLORS.white : palette.ink2} />
     </Pressable>

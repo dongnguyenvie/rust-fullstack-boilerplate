@@ -11,7 +11,10 @@ export type EmailChallenge = RequestEmailOtpMutation['requestEmailOtp']['challen
  * An SMS code waiting to be typed (ACC-150). `phone` is E.164 as sent, or the
  * national number plus `country`; shown back to the member.
  */
-export type PhoneChallenge = RequestPhoneOtpMutation['requestPhoneOtp']['challenge'] & { phone: string; country: string };
+export type PhoneChallenge = RequestPhoneOtpMutation['requestPhoneOtp']['challenge'] & {
+  phone: string;
+  country: string;
+};
 
 export type CodeChallenge = EmailChallenge | PhoneChallenge;
 

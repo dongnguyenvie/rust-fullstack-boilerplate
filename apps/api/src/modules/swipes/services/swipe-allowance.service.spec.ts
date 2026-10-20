@@ -11,7 +11,10 @@ describe('SwipeAllowanceService', () => {
     redis = createRedisServiceFake();
     // ioredis-mock instances share one store.
     await redis.getClient().flushall();
-    const module = await createTestingModule([SwipeAllowanceService], [{ token: RedisService, useValue: redis }]);
+    const module = await createTestingModule(
+      [SwipeAllowanceService],
+      [{ token: RedisService, useValue: redis }],
+    );
     service = module.get(SwipeAllowanceService);
   });
 
@@ -47,7 +50,9 @@ describe('SwipeAllowanceService', () => {
     await service.reserveLike('u1', 'a', 2, first);
     clock.advance(HOUR_MS);
     await service.reserveLike('u1', 'b', 2, clock.now());
-    expect(await service.reserveLike('u1', 'c', 2, clock.now())).toEqual(new Date(first.getTime() + 12 * HOUR_MS));
+    expect(await service.reserveLike('u1', 'c', 2, clock.now())).toEqual(
+      new Date(first.getTime() + 12 * HOUR_MS),
+    );
   });
 
   it('DIS-31: a like older than 12 h leaves the window', async () => {
@@ -74,7 +79,10 @@ describe('SwipeAllowanceService', () => {
   it('DIS-32: likeWindow reports the count and when the oldest like frees up', async () => {
     const { now } = useFixedClock();
     await service.reserveLike('u1', 'a', 50, now());
-    expect(await service.likeWindow('u1', now())).toEqual({ used: 1, oldestExpiresAt: new Date(now().getTime() + 12 * HOUR_MS) });
+    expect(await service.likeWindow('u1', now())).toEqual({
+      used: 1,
+      oldestExpiresAt: new Date(now().getTime() + 12 * HOUR_MS),
+    });
   });
 
   it('DIS-33: the anti-bot cap refuses the 1,001st send in 24 h', async () => {
@@ -121,11 +129,21 @@ describe('SwipeAllowanceService', () => {
     });
 
     it('DIS-38: reservations and reads fail closed with TEMPORARILY_UNAVAILABLE', async () => {
-      await expect(service.reserveLike('u1', 'a', 50)).rejects.toMatchObject({ code: SwipeErrorCode.TEMPORARILY_UNAVAILABLE });
-      await expect(service.reserveSend('u1', 'a')).rejects.toMatchObject({ code: SwipeErrorCode.TEMPORARILY_UNAVAILABLE });
-      await expect(service.reserveSuperLike('u1', 'UTC', 1)).rejects.toMatchObject({ code: SwipeErrorCode.TEMPORARILY_UNAVAILABLE });
-      await expect(service.likeWindow('u1')).rejects.toMatchObject({ code: SwipeErrorCode.TEMPORARILY_UNAVAILABLE });
-      await expect(service.superLikesUsed('u1', 'UTC')).rejects.toMatchObject({ code: SwipeErrorCode.TEMPORARILY_UNAVAILABLE });
+      await expect(service.reserveLike('u1', 'a', 50)).rejects.toMatchObject({
+        code: SwipeErrorCode.TEMPORARILY_UNAVAILABLE,
+      });
+      await expect(service.reserveSend('u1', 'a')).rejects.toMatchObject({
+        code: SwipeErrorCode.TEMPORARILY_UNAVAILABLE,
+      });
+      await expect(service.reserveSuperLike('u1', 'UTC', 1)).rejects.toMatchObject({
+        code: SwipeErrorCode.TEMPORARILY_UNAVAILABLE,
+      });
+      await expect(service.likeWindow('u1')).rejects.toMatchObject({
+        code: SwipeErrorCode.TEMPORARILY_UNAVAILABLE,
+      });
+      await expect(service.superLikesUsed('u1', 'UTC')).rejects.toMatchObject({
+        code: SwipeErrorCode.TEMPORARILY_UNAVAILABLE,
+      });
     });
 
     it('DIS-38: a refund is dropped, never thrown', async () => {

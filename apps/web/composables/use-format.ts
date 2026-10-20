@@ -44,8 +44,12 @@ export function useFormat() {
     relative: (value: DateInput, now: number = Date.now()) => {
       if (value === null || value === undefined || value === '') return '';
       const elapsed = now - new Date(value).getTime();
-      const [unit, size] = RELATIVE_UNITS.find(([, ms]) => elapsed >= ms) ?? RELATIVE_UNITS[RELATIVE_UNITS.length - 1]!;
-      return new Intl.RelativeTimeFormat(locale.value, { numeric: 'auto' }).format(-Math.floor(elapsed / size), unit);
+      const [unit, size] =
+        RELATIVE_UNITS.find(([, ms]) => elapsed >= ms) ?? RELATIVE_UNITS[RELATIVE_UNITS.length - 1]!;
+      return new Intl.RelativeTimeFormat(locale.value, { numeric: 'auto' }).format(
+        -Math.floor(elapsed / size),
+        unit,
+      );
     },
     duration: formatDuration,
   };

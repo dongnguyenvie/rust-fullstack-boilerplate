@@ -11,13 +11,15 @@ import { decryptString, encryptString } from '@core/crypto/aes-gcm.util';
 import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.events';
 import { ProfileError } from '../profiles.errors';
 import { SPOTIFY_RULES } from '../profiles.constants';
-import { SPOTIFY_API, SpotifyRevokedError, type SpotifyApi, type SpotifyArtist, type SpotifyTokens, type SpotifyTrack } from './spotify.api';
 import {
-  MySpotify,
-  PublicSpotify,
-  SpotifyArtistModel,
-  SpotifyTrackModel,
-} from './dtos/spotify.dto';
+  SPOTIFY_API,
+  SpotifyRevokedError,
+  type SpotifyApi,
+  type SpotifyArtist,
+  type SpotifyTokens,
+  type SpotifyTrack,
+} from './spotify.api';
+import { MySpotify, PublicSpotify, SpotifyArtistModel, SpotifyTrackModel } from './dtos/spotify.dto';
 
 const PROVIDER = 'SPOTIFY';
 const MOBILE_RETURN_URL = 'heartflint://spotify';
@@ -53,7 +55,11 @@ export class SpotifyService {
   async connect(userId: string, client: OAuthClient): Promise<string> {
     const verifier = base64url(randomBytes(32));
     const state = `${client}.${base64url(randomBytes(24))}`;
-    await this.redis.setJson<OAuthState>(this.stateKey(state), { userId, verifier, client }, SPOTIFY_RULES.stateTtlS);
+    await this.redis.setJson<OAuthState>(
+      this.stateKey(state),
+      { userId, verifier, client },
+      SPOTIFY_RULES.stateTtlS,
+    );
     return this.api.authorizeUrl({
       state,
       codeChallenge: base64url(createHash('sha256').update(verifier).digest()),
@@ -64,12 +70,19 @@ export class SpotifyService {
   /** The OAuth callback: stores the account and returns where to send the browser. Never throws. */
   async handleCallback(query: { code?: string; state?: string; error?: string }): Promise<string> {
     const client = query.state?.startsWith(`${OAuthClient.MOBILE}.`) ? OAuthClient.MOBILE : OAuthClient.WEB;
-    const saved = query.state ? await this.redis.getJson<OAuthState>(this.stateKey(query.state)).catch(() => null) : null;
+    const saved = query.state
+      ? await this.redis.getJson<OAuthState>(this.stateKey(query.state)).catch(() => null)
+      : null;
     if (query.state) await this.redis.del(this.stateKey(query.state)).catch(() => undefined);
     if (!saved) return this.returnUrl(client, 'failed');
-    if (query.error || !query.code) return this.returnUrl(saved.client, query.error === 'access_denied' ? 'denied' : 'failed');
+    if (query.error || !query.code)
+      return this.returnUrl(saved.client, query.error === 'access_denied' ? 'denied' : 'failed');
     try {
-      const tokens = await this.api.exchangeCode({ code: query.code, codeVerifier: saved.verifier, redirectUri: this.redirectUri() });
+      const tokens = await this.api.exchangeCode({
+        code: query.code,
+        codeVerifier: saved.verifier,
+        redirectUri: this.redirectUri(),
+      });
       const me = await this.api.me(tokens.accessToken);
       const artists = await this.api.topArtists(tokens.accessToken, SPOTIFY_RULES.topArtistsStored);
       await this.store(saved.userId, me, tokens, artists);
@@ -117,7 +130,9 @@ export class SpotifyService {
     const token = await this.accessToken(userId);
     const q = query.trim();
     if (!q) return [];
-    return (await this.call(() => this.api.searchTracks(token, q, SPOTIFY_RULES.searchLimit))).map(toTrackOutput);
+    return (await this.call(() => this.api.searchTracks(token, q, SPOTIFY_RULES.searchLimit))).map(
+      toTrackOutput,
+    );
   }
 
   /** PRO-162: the track is read from Spotify so only real ids are stored; null clears. */
@@ -145,7 +160,11 @@ export class SpotifyService {
   async refreshStale(): Promise<void> {
     const cutoff = new Date(Date.now() - SPOTIFY_RULES.refreshAfterDays * DAY_MS);
     const rows = await this.prisma.connectedAccount
-      .findMany({ where: { provider: PROVIDER, refreshedAt: { lt: cutoff } }, orderBy: { refreshedAt: 'asc' }, take: 500 })
+      .findMany({
+        where: { provider: PROVIDER, refreshedAt: { lt: cutoff } },
+        orderBy: { refreshedAt: 'asc' },
+        take: 500,
+      })
       .catch((error: Error) => {
         this.logger.error(`Spotify refresh query failed: ${error.message}`);
         return [] as ConnectedAccount[];
@@ -176,7 +195,12 @@ export class SpotifyService {
   }
 
   /** PRO-160: one Spotify account belongs to one member; connecting it elsewhere moves it. */
-  private async store(userId: string, me: { id: string; displayName: string | null }, tokens: SpotifyTokens, artists: SpotifyArtist[]) {
+  private async store(
+    userId: string,
+    me: { id: string; displayName: string | null },
+    tokens: SpotifyTokens,
+    artists: SpotifyArtist[],
+  ) {
     const data = {
       externalId: me.id,
       displayName: me.displayName,
@@ -188,7 +212,9 @@ export class SpotifyService {
       refreshedAt: new Date(),
     };
     await this.prisma.$transaction([
-      this.prisma.connectedAccount.deleteMany({ where: { provider: PROVIDER, externalId: me.id, userId: { not: userId } } }),
+      this.prisma.connectedAccount.deleteMany({
+        where: { provider: PROVIDER, externalId: me.id, userId: { not: userId } },
+      }),
       this.prisma.connectedAccount.upsert({
         where: { userId_provider: { userId, provider: PROVIDER } },
         create: { userId, provider: PROVIDER, ...data },
@@ -207,7 +233,8 @@ export class SpotifyService {
 
   /** PRO-163: refreshes an expiring token; a revoked grant disconnects the account and returns null. */
   private async fresh(row: ConnectedAccount): Promise<string | null> {
-    if (row.tokenExpiresAt.getTime() - SPOTIFY_RULES.tokenSkewMs > Date.now()) return decryptString(row.accessToken);
+    if (row.tokenExpiresAt.getTime() - SPOTIFY_RULES.tokenSkewMs > Date.now())
+      return decryptString(row.accessToken);
     if (!row.refreshToken) {
       await this.prisma.connectedAccount.deleteMany({ where: { id: row.id } });
       return null;
@@ -231,7 +258,9 @@ export class SpotifyService {
   }
 
   private account(userId: string) {
-    return this.prisma.connectedAccount.findUnique({ where: { userId_provider: { userId, provider: PROVIDER } } });
+    return this.prisma.connectedAccount.findUnique({
+      where: { userId_provider: { userId, provider: PROVIDER } },
+    });
   }
 
   /** Spotify failures become `SPOTIFY_UNAVAILABLE`; domain errors pass through. */
@@ -265,7 +294,12 @@ const trackUrl = (id: string) => `https://open.spotify.com/track/${encodeURIComp
 
 function toArtists(json: Prisma.JsonValue): SpotifyArtistModel[] {
   const list = Array.isArray(json) ? (json as unknown as SpotifyArtist[]) : [];
-  return list.map((a) => ({ id: a.id, name: a.name, imageUrl: a.imageUrl ?? null, spotifyUrl: artistUrl(a.id) }));
+  return list.map((a) => ({
+    id: a.id,
+    name: a.name,
+    imageUrl: a.imageUrl ?? null,
+    spotifyUrl: artistUrl(a.id),
+  }));
 }
 
 function toTrackOutput(t: SpotifyTrack): SpotifyTrackModel {

@@ -1,5 +1,13 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { addCalendarDays, dayjs, safeZone, SWIPE_LIMITS, todayInTimeZone, SwipeErrorCode, HOUR_MS } from '@repo/core';
+import {
+  addCalendarDays,
+  dayjs,
+  safeZone,
+  SWIPE_LIMITS,
+  todayInTimeZone,
+  SwipeErrorCode,
+  HOUR_MS,
+} from '@repo/core';
 import { RedisService } from '@core/redis/redis.service';
 import { SwipeError } from '../swipes.errors';
 
@@ -60,18 +68,38 @@ export class SwipeAllowanceService {
   constructor(private readonly redis: RedisService) {}
 
   /** DIS-31: reserves one like; returns `resetsAt` when `limit` (null = unlimited) is used up. */
-  async reserveLike(userId: string, targetId: string, limit: number | null, now = new Date()): Promise<Date | null> {
+  async reserveLike(
+    userId: string,
+    targetId: string,
+    limit: number | null,
+    now = new Date(),
+  ): Promise<Date | null> {
     return this.reserveWindow(likesKey(userId), targetId, LIKE_WINDOW_MS, limit, now);
   }
 
   /** DIS-33: anti-bot cap on likes + super likes for every tier. */
   async reserveSend(userId: string, targetId: string, now = new Date()): Promise<Date | null> {
-    return this.reserveWindow(sendsKey(userId), targetId, SENDS_WINDOW_MS, SWIPE_LIMITS.antiBotSendsPerDay, now);
+    return this.reserveWindow(
+      sendsKey(userId),
+      targetId,
+      SENDS_WINDOW_MS,
+      SWIPE_LIMITS.antiBotSendsPerDay,
+      now,
+    );
   }
 
   /** DIS-40..41: reserves one super like for the member's local day; false when the day's allowance is used. */
-  async reserveSuperLike(userId: string, timeZone: string, limit: number, now = new Date()): Promise<boolean> {
-    const used = await this.guard(() => this.redis.getClient().eval(RESERVE_COUNTER, 1, superKey(userId, localDay(timeZone, now)), limit, DAY_KEY_TTL_S));
+  async reserveSuperLike(
+    userId: string,
+    timeZone: string,
+    limit: number,
+    now = new Date(),
+  ): Promise<boolean> {
+    const used = await this.guard(() =>
+      this.redis
+        .getClient()
+        .eval(RESERVE_COUNTER, 1, superKey(userId, localDay(timeZone, now)), limit, DAY_KEY_TTL_S),
+    );
     return Number(used) >= 0;
   }
 
@@ -85,7 +113,9 @@ export class SwipeAllowanceService {
 
   /** DIS-54: gives one super like back for the current local day. */
   refundSuperLike(userId: string, timeZone: string, now = new Date()): Promise<unknown> {
-    return this.refund('super_like', () => this.redis.getClient().eval(REFUND_COUNTER, 1, superKey(userId, localDay(timeZone, now))));
+    return this.refund('super_like', () =>
+      this.redis.getClient().eval(REFUND_COUNTER, 1, superKey(userId, localDay(timeZone, now))),
+    );
   }
 
   async likeWindow(userId: string, now = new Date()): Promise<WindowState> {
@@ -105,7 +135,9 @@ export class SwipeAllowanceService {
   }
 
   async superLikesUsed(userId: string, timeZone: string, now = new Date()): Promise<number> {
-    return Number((await this.guard(() => this.redis.getClient().get(superKey(userId, localDay(timeZone, now))))) ?? 0);
+    return Number(
+      (await this.guard(() => this.redis.getClient().get(superKey(userId, localDay(timeZone, now))))) ?? 0,
+    );
   }
 
   /** DIS-41: the next 00:00 in the member's time zone. */
@@ -114,9 +146,21 @@ export class SwipeAllowanceService {
     return dayjs.tz(`${addCalendarDays(todayInTimeZone(zone, now), 1)}T00:00:00`, zone).toDate();
   }
 
-  private async reserveWindow(key: string, member: string, windowMs: number, limit: number | null, now: Date) {
+  private async reserveWindow(
+    key: string,
+    member: string,
+    windowMs: number,
+    limit: number | null,
+    now: Date,
+  ) {
     const ttl = windowMs + HOUR_MS;
-    const res = Number(await this.guard(() => this.redis.getClient().eval(RESERVE_WINDOW, 1, key, now.getTime(), windowMs, limit ?? -1, member, ttl)));
+    const res = Number(
+      await this.guard(() =>
+        this.redis
+          .getClient()
+          .eval(RESERVE_WINDOW, 1, key, now.getTime(), windowMs, limit ?? -1, member, ttl),
+      ),
+    );
     return res < 0 ? null : new Date(res + windowMs);
   }
 
@@ -127,7 +171,10 @@ export class SwipeAllowanceService {
       return await Promise.race([
         call(),
         new Promise<never>((_, reject) => {
-          timer = setTimeout(() => reject(new Error(`redis timeout after ${REDIS_TIMEOUT_MS} ms`)), REDIS_TIMEOUT_MS);
+          timer = setTimeout(
+            () => reject(new Error(`redis timeout after ${REDIS_TIMEOUT_MS} ms`)),
+            REDIS_TIMEOUT_MS,
+          );
         }),
       ]);
     } catch (error) {

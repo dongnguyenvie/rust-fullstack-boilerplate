@@ -30,7 +30,11 @@ describe('DataExportCron', () => {
 
     await cron.expire();
 
-    expect(runOnce).toHaveBeenCalledWith(cronLockKey('users', 'export-expiry'), CRON_LOCK_TTL_S.hour, expect.any(Function));
+    expect(runOnce).toHaveBeenCalledWith(
+      cronLockKey('users', 'export-expiry'),
+      CRON_LOCK_TTL_S.hour,
+      expect.any(Function),
+    );
     expect(exports.expireDue).toHaveBeenCalledTimes(1);
   });
 

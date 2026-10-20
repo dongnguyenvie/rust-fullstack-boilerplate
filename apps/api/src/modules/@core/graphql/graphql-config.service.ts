@@ -25,7 +25,8 @@ const HTTP_STATUS_TO_GRAPHQL_CODE: Record<number, string> = {
 /** The access token in `connectionParams`: `headers.Authorization`, `Authorization` or `accessToken`. */
 function bearerFrom(params: Record<string, any> | undefined): string | null {
   const headers = params?.headers ?? {};
-  const raw = headers.Authorization ?? headers.authorization ?? params?.Authorization ?? params?.authorization;
+  const raw =
+    headers.Authorization ?? headers.authorization ?? params?.Authorization ?? params?.authorization;
   if (typeof raw === 'string' && raw.trim()) return raw.replace(/^Bearer\s+/i, '').trim();
   return typeof params?.accessToken === 'string' && params.accessToken ? params.accessToken : null;
 }
@@ -111,7 +112,12 @@ export class GraphqlConfigService implements GqlOptionsFactory {
 
         return {
           ...formattedError,
-          extensions: { ...extensions, code, status, ...(originalError === undefined ? {} : { originalError }) },
+          extensions: {
+            ...extensions,
+            code,
+            status,
+            ...(originalError === undefined ? {} : { originalError }),
+          },
         };
       },
 

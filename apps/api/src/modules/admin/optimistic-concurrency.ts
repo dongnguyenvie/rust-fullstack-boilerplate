@@ -69,7 +69,12 @@ export async function withVersionGuard<T>(
 
   const result = await apply();
 
-  if (typeof result === 'object' && result !== null && 'count' in result && (result as { count: number }).count === 0) {
+  if (
+    typeof result === 'object' &&
+    result !== null &&
+    'count' in result &&
+    (result as { count: number }).count === 0
+  ) {
     // The version moved between the read and the write. Rare, and precisely the
     // case an unconditional update would have silently overwritten.
     throw new VersionConflictError(entity, expectedVersion, current.version + 1, Object.keys(attempted));

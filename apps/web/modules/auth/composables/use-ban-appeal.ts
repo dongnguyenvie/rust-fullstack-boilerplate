@@ -8,7 +8,9 @@ export function useBanAppeal() {
   const { execute, isFetching } = useMutation(SubmitBanAppealDocument);
 
   async function submit(appealToken: string, message: string): Promise<ApiFailure | null> {
-    const { error } = await execute({ input: { appealToken, message, locale: locale.value === 'vi' ? 'vi' : 'en' } });
+    const { error } = await execute({
+      input: { appealToken, message, locale: locale.value === 'vi' ? 'vi' : 'en' },
+    });
     return error ? operationFailure(error) : null;
   }
 

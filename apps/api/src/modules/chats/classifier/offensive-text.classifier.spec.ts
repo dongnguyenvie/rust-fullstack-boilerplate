@@ -1,5 +1,9 @@
 import { createConfigFake } from '@test/index';
-import { HttpOffensiveTextClassifier, normalizeForClassifier, WordListClassifier } from './offensive-text.classifier';
+import {
+  HttpOffensiveTextClassifier,
+  normalizeForClassifier,
+  WordListClassifier,
+} from './offensive-text.classifier';
 
 describe('offensive text classifiers (CHA-60..63)', () => {
   const words = new WordListClassifier();
@@ -12,9 +16,12 @@ describe('offensive text classifiers (CHA-60..63)', () => {
     expect(normalizeForClassifier('$h@me')).toBe('shame');
   });
 
-  it.each(['you are a bitch', 'b1tch', 'FUUUCK YOU', 'just kill yourself', 'đồ lồn', 'dcm'])('CHA-62: %j is risky', (text) => {
-    expect(words.isRiskySync(text)).toBe(true);
-  });
+  it.each(['you are a bitch', 'b1tch', 'FUUUCK YOU', 'just kill yourself', 'đồ lồn', 'dcm'])(
+    'CHA-62: %j is risky',
+    (text) => {
+      expect(words.isRiskySync(text)).toBe(true);
+    },
+  );
 
   it.each(['hello there', 'so bitchy', 'trời lớn quá', 'class assignment', 'dm me'])(
     'CHA-62: %j is not',
@@ -28,9 +35,13 @@ describe('offensive text classifiers (CHA-60..63)', () => {
   });
 
   describe('HTTP provider (CHA-63)', () => {
-    const config = createConfigFake({ 'chats.offensiveText.url': 'https://score.test', 'chats.offensiveText.threshold': 0.8 });
+    const config = createConfigFake({
+      'chats.offensiveText.url': 'https://score.test',
+      'chats.offensiveText.threshold': 0.8,
+    });
     const http = new HttpOffensiveTextClassifier(words, config);
-    const answer = (body: unknown, status = 200) => jest.spyOn(global, 'fetch').mockResolvedValue(new Response(JSON.stringify(body), { status }));
+    const answer = (body: unknown, status = 200) =>
+      jest.spyOn(global, 'fetch').mockResolvedValue(new Response(JSON.stringify(body), { status }));
 
     it('a word-list hit is risky without calling the service', async () => {
       const fetch = answer({ score: 0 });

@@ -3,12 +3,25 @@ import { useEffect, useMemo, useState } from 'react';
 import { View, type LayoutChangeEvent } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { useAnimatedReaction, useAnimatedStyle, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
+import Animated, {
+  useAnimatedReaction,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  type SharedValue,
+} from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { Text } from '@/components/ui/text';
 import type { PhotoFieldsFragment } from '@/graphql';
 import type { ApiError } from '@/lib/graphql';
-import { EmptyTile, PhotoTile, photoErrorMessage, UploadTile, usePhotoPicker, type PhotoGridState } from '@/features/photos';
+import {
+  EmptyTile,
+  PhotoTile,
+  photoErrorMessage,
+  UploadTile,
+  usePhotoPicker,
+  type PhotoGridState,
+} from '@/features/photos';
 
 const COLUMNS = 3;
 const GAP = 8;
@@ -113,7 +126,11 @@ function DraggableTile({
     width: size.tileW,
     height: size.tileH,
     zIndex: active.value ? 10 : 1,
-    transform: [{ translateX: x.value }, { translateY: y.value }, { scale: withSpring(active.value ? 1.05 : 1, SPRING) }],
+    transform: [
+      { translateX: x.value },
+      { translateY: y.value },
+      { scale: withSpring(active.value ? 1.05 : 1, SPRING) },
+    ],
     opacity: active.value ? 0.9 : 1,
   }));
 
@@ -185,7 +202,10 @@ export function SortablePhotoGrid({ grid }: { grid: PhotoGridState }) {
 
   return (
     <View className="gap-3">
-      <View onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)} style={{ height: rows * size.tileH + (rows - 1) * GAP }}>
+      <View
+        onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}
+        style={{ height: rows * size.tileH + (rows - 1) * GAP }}
+      >
         {width > 0 ? (
           <>
             {photos.map((photo, index) => (
@@ -199,12 +219,23 @@ export function SortablePhotoGrid({ grid }: { grid: PhotoGridState }) {
                 enabled={photos.length > 1 && !grid.removing}
                 onDrop={onDrop}
               >
-                <PhotoTile photo={photo} main={index === 0} removing={grid.removing === photo.id} onRemove={() => remove(photo)} className="size-full" />
+                <PhotoTile
+                  photo={photo}
+                  main={index === 0}
+                  removing={grid.removing === photo.id}
+                  onRemove={() => remove(photo)}
+                  className="size-full"
+                />
               </DraggableTile>
             ))}
             {grid.uploads.map((upload, i) => (
               <View key={upload.key} style={staticStyle(photos.length + i)}>
-                <UploadTile upload={upload} onRetry={() => grid.retry(upload)} onDiscard={() => grid.discard(upload.key)} className="size-full" />
+                <UploadTile
+                  upload={upload}
+                  onRetry={() => grid.retry(upload)}
+                  onDiscard={() => grid.discard(upload.key)}
+                  className="size-full"
+                />
               </View>
             ))}
             {Array.from({ length: emptyCount }, (_, i) => (

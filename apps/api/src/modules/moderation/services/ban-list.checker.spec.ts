@@ -3,7 +3,14 @@ import { createHmac } from 'crypto';
 import { AuthProvider } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { UnderageBlockService } from '@modules/users/services/underage-block.service';
-import { buildBanEntry, buildUser, createConfigFake, createPrismaMock, createTestingModule, type PrismaMock } from '@test/index';
+import {
+  buildBanEntry,
+  buildUser,
+  createConfigFake,
+  createPrismaMock,
+  createTestingModule,
+  type PrismaMock,
+} from '@test/index';
 import { BanEntryKind } from '../moderation.constants';
 import { ModerationBanListChecker } from './ban-list.checker';
 
@@ -40,7 +47,11 @@ describe('ModerationBanListChecker', () => {
       prisma.identity.findMany.mockResolvedValue([
         { provider: AuthProvider.GOOGLE, providerUserId: 'g-123', email: 'janedoe@gmail.com' },
         { provider: AuthProvider.APPLE, providerUserId: 'a-456', email: null },
-        { provider: AuthProvider.EMAIL, providerUserId: 'jane.doe@googlemail.com', email: 'jane.doe@googlemail.com' },
+        {
+          provider: AuthProvider.EMAIL,
+          providerUserId: 'jane.doe@googlemail.com',
+          email: 'jane.doe@googlemail.com',
+        },
       ] as never);
 
       const values = await checker.valuesOf(user.id);
@@ -54,9 +65,13 @@ describe('ModerationBanListChecker', () => {
 
     it('ACC-156: a phone identity is hashed as its E.164 number with kind PHONE', async () => {
       prisma.user.findUnique.mockResolvedValue(buildUser({ email: 'phone-x@phone.invalid' }));
-      prisma.identity.findMany.mockResolvedValue([{ provider: AuthProvider.PHONE, providerUserId: '+84901234567', email: null }] as never);
+      prisma.identity.findMany.mockResolvedValue([
+        { provider: AuthProvider.PHONE, providerUserId: '+84901234567', email: null },
+      ] as never);
 
-      expect(await checker.valuesOf('u')).toEqual([{ kind: BanEntryKind.PHONE, valueHash: hmac('+84901234567') }]);
+      expect(await checker.valuesOf('u')).toEqual([
+        { kind: BanEntryKind.PHONE, valueHash: hmac('+84901234567') },
+      ]);
     });
 
     it('skips tombstone addresses of deleted and phone-only accounts', async () => {
@@ -95,7 +110,9 @@ describe('ModerationBanListChecker', () => {
       const entry = buildBanEntry({ userId: 'u', actionId: 'a' });
       prisma.banEntry.findFirst.mockResolvedValue(entry);
 
-      await expect(checker.isBanned({ email: 'Jane+x@Example.com', subject: 'google:g-1', phone: '+8490' })).resolves.toBe(true);
+      await expect(
+        checker.isBanned({ email: 'Jane+x@Example.com', subject: 'google:g-1', phone: '+8490' }),
+      ).resolves.toBe(true);
 
       expect(prisma.banEntry.findFirst).toHaveBeenCalledWith({
         where: { valueHash: { in: [hmac('jane@example.com'), hmac('google:g-1'), hmac('+8490')] } },
@@ -115,7 +132,9 @@ describe('ModerationBanListChecker', () => {
 
   describe('matches the underage block (ACC-74)', () => {
     /** The hashes the underage block writes for these identities. */
-    const underageHashes = async (identities: { provider: string; providerUserId: string; email: string | null }[]) => {
+    const underageHashes = async (
+      identities: { provider: string; providerUserId: string; email: string | null }[],
+    ) => {
       const tx = createPrismaMock();
       await underage.block(identities, tx);
       return tx.underageBlock.upsert.mock.calls.map(([args]) => args.where.valueHash);
@@ -146,12 +165,16 @@ describe('ModerationBanListChecker', () => {
     });
 
     it('ACC-74: an underage-blocked phone is found by the sign-in check and an admin-typed entry', async () => {
-      const [blocked] = await underageHashes([{ provider: AuthProvider.PHONE, providerUserId: '+84901234567', email: null }]);
+      const [blocked] = await underageHashes([
+        { provider: AuthProvider.PHONE, providerUserId: '+84901234567', email: null },
+      ]);
       expect(checker.hashRaw(BanEntryKind.PHONE, ' +84 901-234-567 ')).toBe(blocked);
 
       prisma.banEntry.findFirst.mockResolvedValue(buildBanEntry());
       await checker.isBanned({ email: null, subject: null, phone: '+84901234567' });
-      expect(prisma.banEntry.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { valueHash: { in: [blocked] } } }));
+      expect(prisma.banEntry.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { valueHash: { in: [blocked] } } }),
+      );
     });
   });
 });

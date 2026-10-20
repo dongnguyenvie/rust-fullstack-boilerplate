@@ -52,7 +52,9 @@ async function confirmDelete() {
       <div class="flex flex-col gap-2">
         <div class="flex items-baseline justify-between">
           <Label for="settings-delete-reason">{{ $t('settings.delete.reason') }}</Label>
-          <span class="text-xs text-muted-foreground">{{ [...reason].length }} / {{ DELETE_ACCOUNT_REASON_MAX }}</span>
+          <span class="text-xs text-muted-foreground"
+            >{{ [...reason].length }} / {{ DELETE_ACCOUNT_REASON_MAX }}</span
+          >
         </div>
         <Textarea
           id="settings-delete-reason"
@@ -71,7 +73,9 @@ async function confirmDelete() {
       <SharedFormError :message="message" />
 
       <DialogFooter class="gap-2">
-        <Button variant="outline" class="rounded-full" @click="open = false">{{ $t('settings.delete.cancel') }}</Button>
+        <Button variant="outline" class="rounded-full" @click="open = false">{{
+          $t('settings.delete.cancel')
+        }}</Button>
         <Button
           variant="destructive"
           class="rounded-full"

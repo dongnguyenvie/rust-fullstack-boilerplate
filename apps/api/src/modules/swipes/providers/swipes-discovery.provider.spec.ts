@@ -23,7 +23,10 @@ describe('SwipesDiscoveryProvider', () => {
   it('DIS-3: everyone the viewer swiped is excluded from the deck', async () => {
     prisma.swipe.findMany.mockResolvedValue([{ targetId: 'a' }, { targetId: 'b' }] as never);
     expect(await exclusions.excludedUserIds('v')).toEqual(['a', 'b']);
-    expect(prisma.swipe.findMany).toHaveBeenCalledWith({ where: { swiperId: 'v' }, select: { targetId: true } });
+    expect(prisma.swipe.findMany).toHaveBeenCalledWith({
+      where: { swiperId: 'v' },
+      select: { targetId: true },
+    });
   });
 
   it('DIS-10: likedViewerIds are unswiped likers and super likers of the viewer', async () => {
@@ -36,7 +39,10 @@ describe('SwipesDiscoveryProvider', () => {
   it('DIS-42: superLikedViewerIds only asks for super likes, newest first', async () => {
     prisma.$queryRaw.mockResolvedValue([{ swiper_id: 'x' }] as never);
     expect(await provider.superLikedViewerIds('v')).toEqual(['x']);
-    const [strings, ...values] = prisma.$queryRaw.mock.calls[0]! as unknown as [TemplateStringsArray, ...unknown[]];
+    const [strings, ...values] = prisma.$queryRaw.mock.calls[0]! as unknown as [
+      TemplateStringsArray,
+      ...unknown[],
+    ];
     expect(values).toContainEqual([SwipeAction.SUPER_LIKE]);
     expect(strings.join('?')).toMatch(/ORDER BY s\.created_at DESC/);
     expect(strings.join('?')).toMatch(/NOT EXISTS/);

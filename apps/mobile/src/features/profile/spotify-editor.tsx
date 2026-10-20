@@ -15,7 +15,6 @@ import { useSpotifyTracks } from './use-spotify-tracks';
 
 const SEARCH_DEBOUNCE_MS = 350;
 
-
 function useDebounced(value: string, ms: number) {
   const [debounced, setDebounced] = useState(value);
   useEffect(() => {
@@ -55,7 +54,13 @@ function AnthemPicker({
             </Pressable>
           </View>
           <View className="justify-center">
-            <Input value={query} onChangeText={setQuery} placeholder={t('profile.edit.spotify.searchPlaceholder')} className="pl-11" autoCorrect={false} />
+            <Input
+              value={query}
+              onChangeText={setQuery}
+              placeholder={t('profile.edit.spotify.searchPlaceholder')}
+              className="pl-11"
+              autoCorrect={false}
+            />
             <View className="absolute left-4" pointerEvents="none">
               <Search size={18} color={colors.muted} />
             </View>
@@ -66,7 +71,9 @@ function AnthemPicker({
         </View>
         <ScrollView contentContainerClassName="gap-3 px-5 pb-10" keyboardShouldPersistTaps="handled">
           {loading && tracks.length === 0 ? <ActivityIndicator color={colors.primary} /> : null}
-          {error && tracks.length === 0 ? <Text className="text-pass">{t('profile.edit.spotify.errors.SPOTIFY_UNAVAILABLE')}</Text> : null}
+          {error && tracks.length === 0 ? (
+            <Text className="text-pass">{t('profile.edit.spotify.errors.SPOTIFY_UNAVAILABLE')}</Text>
+          ) : null}
           {!loading && !error && tracks.length === 0 ? (
             <Text className="text-muted-foreground">{t('profile.edit.spotify.noTracks')}</Text>
           ) : null}
@@ -105,7 +112,8 @@ export function SpotifyEditor({ onMessage }: { onMessage: (text: string) => void
 
   async function startConnect() {
     const result = await act(connect());
-    if (result.ok && result.value !== 'cancelled') onMessage(t(`profile.edit.spotify.result.${result.value}`));
+    if (result.ok && result.value !== 'cancelled')
+      onMessage(t(`profile.edit.spotify.result.${result.value}`));
   }
 
   const confirmDisconnect = async () => {
@@ -120,14 +128,20 @@ export function SpotifyEditor({ onMessage }: { onMessage: (text: string) => void
 
   if (loading) return <ActivityIndicator color={colors.primary} />;
 
-  const errorText = error ? <Text className="text-sm text-pass">{errorMessage(t, 'profile.edit.spotify', error)}</Text> : null;
+  const errorText = error ? (
+    <Text className="text-sm text-pass">{errorMessage(t, 'profile.edit.spotify', error)}</Text>
+  ) : null;
 
   if (!spotify) {
     return (
       <View className="gap-3">
         <Text className="text-sm text-muted-foreground">{t('profile.edit.spotify.hint')}</Text>
         <Button variant="outline" onPress={() => void startConnect()} disabled={pending}>
-          {pending ? <ActivityIndicator color={colors.primary} /> : <Music size={18} color={colors.primary} />}
+          {pending ? (
+            <ActivityIndicator color={colors.primary} />
+          ) : (
+            <Music size={18} color={colors.primary} />
+          )}
           <Text>{t('profile.edit.spotify.connect')}</Text>
         </Button>
         {errorText}
@@ -138,7 +152,9 @@ export function SpotifyEditor({ onMessage }: { onMessage: (text: string) => void
   return (
     <View className="gap-4">
       {spotify.displayName ? (
-        <Text className="text-sm text-muted-foreground">{t('profile.edit.spotify.connectedAs', { name: spotify.displayName })}</Text>
+        <Text className="text-sm text-muted-foreground">
+          {t('profile.edit.spotify.connectedAs', { name: spotify.displayName })}
+        </Text>
       ) : null}
       <View className="gap-2">
         <Text className="font-semibold">{t('profileCard.topArtistsTitle')}</Text>
@@ -155,14 +171,21 @@ export function SpotifyEditor({ onMessage }: { onMessage: (text: string) => void
             track={spotify.anthem}
             onPress={() => setPicking(true)}
             right={
-              <Pressable onPress={() => void act(setAnthem(null))} disabled={pending} aria-label={t('profile.edit.spotify.clearAnthem')} hitSlop={8}>
+              <Pressable
+                onPress={() => void act(setAnthem(null))}
+                disabled={pending}
+                aria-label={t('profile.edit.spotify.clearAnthem')}
+                hitSlop={8}
+              >
                 <X size={18} color={colors.muted} />
               </Pressable>
             }
           />
         ) : null}
         <Button variant="outline" size="sm" onPress={() => setPicking(true)} disabled={pending}>
-          <Text>{spotify.anthem ? t('profile.edit.spotify.changeAnthem') : t('profile.edit.spotify.chooseAnthem')}</Text>
+          <Text>
+            {spotify.anthem ? t('profile.edit.spotify.changeAnthem') : t('profile.edit.spotify.chooseAnthem')}
+          </Text>
         </Button>
       </View>
       {errorText}

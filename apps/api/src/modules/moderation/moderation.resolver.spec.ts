@@ -1,4 +1,11 @@
-import { AppealDecision, ModerationActionType, ModerationDecision, PermissionKey, QueueItemType, ReportDecision } from '@repo/core';
+import {
+  AppealDecision,
+  ModerationActionType,
+  ModerationDecision,
+  PermissionKey,
+  QueueItemType,
+  ReportDecision,
+} from '@repo/core';
 import type { StaffPrincipal } from '@core/auth/principals';
 import { AdminAccessService } from '@modules/admin/services/admin-access.service';
 import { AdminAppealResolver } from './moderation-admin-appeals.resolver';
@@ -15,12 +22,21 @@ import { QueueClaimsService } from './services/queue-claims.service';
 import { ReportQueueService } from './services/report-queue.service';
 import { VerificationService } from './services/verification.service';
 
-const fns = <K extends string>(...names: K[]) => Object.fromEntries(names.map((n) => [n, jest.fn()])) as Record<K, jest.Mock>;
+const fns = <K extends string>(...names: K[]) =>
+  Object.fromEntries(names.map((n) => [n, jest.fn()])) as Record<K, jest.Mock>;
 
 describe('moderation resolvers', () => {
   const photos = fns('photoQueue', 'reviewPhoto');
   const reports = fns('reportQueue', 'queueCounts', 'report', 'resolve');
-  const actions = fns('act', 'history', 'banEntries', 'addBanEntry', 'removeBanEntry', 'notices', 'acknowledge');
+  const actions = fns(
+    'act',
+    'history',
+    'banEntries',
+    'addBanEntry',
+    'removeBanEntry',
+    'notices',
+    'acknowledge',
+  );
   const claims = fns('claim', 'release');
   const flags = fns('flagQueue', 'dismiss');
   const appeals = fns('submit', 'queue', 'decide');
@@ -48,7 +64,10 @@ describe('moderation resolvers', () => {
     );
     notices = new ModerationNoticesResolver(actions as unknown as ModerationActionsService);
     appealResolver = new AppealResolver(appeals as unknown as AppealsService);
-    adminAppeals = new AdminAppealResolver(appeals as unknown as AppealsService, access as unknown as AdminAccessService);
+    adminAppeals = new AdminAppealResolver(
+      appeals as unknown as AppealsService,
+      access as unknown as AdminAccessService,
+    );
     memberVerification = new VerificationResolver(verification as unknown as VerificationService);
     adminVerification = new AdminVerificationResolver(verification as unknown as VerificationService);
   });
@@ -60,20 +79,26 @@ describe('moderation resolvers', () => {
       [QueueItemType.VERIFICATION, PermissionKey.PHOTO_REVIEW],
     ])('MOD-12a: claiming a %s needs %s', async (type, permission) => {
       claims.claim.mockResolvedValue({ itemId: 'i1' });
-      await expect(moderation.adminClaimQueueItem(staff, { type, id: 'i1' })).resolves.toEqual({ claim: { itemId: 'i1' } });
+      await expect(moderation.adminClaimQueueItem(staff, { type, id: 'i1' })).resolves.toEqual({
+        claim: { itemId: 'i1' },
+      });
       expect(access.require).toHaveBeenCalledWith(staff, permission, 'adminClaimQueueItem');
       expect(claims.claim).toHaveBeenCalledWith('staff-1', type, 'i1');
     });
 
     it('MOD-12a: a refused permission stops the claim', async () => {
       access.require.mockRejectedValueOnce(new Error('FORBIDDEN'));
-      await expect(moderation.adminClaimQueueItem(staff, { type: QueueItemType.PHOTO, id: 'i1' })).rejects.toThrow('FORBIDDEN');
+      await expect(
+        moderation.adminClaimQueueItem(staff, { type: QueueItemType.PHOTO, id: 'i1' }),
+      ).rejects.toThrow('FORBIDDEN');
       expect(claims.claim).not.toHaveBeenCalled();
     });
 
     it('releases the caller’s claim as { ok }', async () => {
       claims.release.mockResolvedValue(true);
-      await expect(moderation.adminReleaseQueueItem(staff, { type: QueueItemType.REPORT, id: 'r1' })).resolves.toEqual({ ok: true });
+      await expect(
+        moderation.adminReleaseQueueItem(staff, { type: QueueItemType.REPORT, id: 'r1' }),
+      ).resolves.toEqual({ ok: true });
       expect(claims.release).toHaveBeenCalledWith('staff-1', QueueItemType.REPORT, 'r1');
     });
 
@@ -86,27 +111,46 @@ describe('moderation resolvers', () => {
     ])('MOD-34: a %s sanction needs %s', async (type, permission) => {
       actions.act.mockResolvedValue({ id: 'a1' });
       const input = { userId: 'u1', type, reason: 'spam', note: 'long enough note' };
-      await expect(moderation.adminModerateUser(staff, input, meta)).resolves.toEqual({ action: { id: 'a1' } });
+      await expect(moderation.adminModerateUser(staff, input, meta)).resolves.toEqual({
+        action: { id: 'a1' },
+      });
       expect(access.require).toHaveBeenCalledWith(staff, permission, 'adminModerateUser');
       expect(actions.act).toHaveBeenCalledWith('staff-1', input, meta);
     });
 
     it('MOD-34: resolving a report with an action also needs that sanction permission; a dismiss does not', async () => {
       reports.resolve.mockResolvedValue({ id: 'r1' });
-      const act = { reportId: 'r1', decision: ReportDecision.ACTION, note: 'long enough note', action: { type: ModerationActionType.BAN, reason: 'spam' } };
-      await expect(moderation.adminResolveReport(staff, act, meta)).resolves.toEqual({ report: { id: 'r1' } });
+      const act = {
+        reportId: 'r1',
+        decision: ReportDecision.ACTION,
+        note: 'long enough note',
+        action: { type: ModerationActionType.BAN, reason: 'spam' },
+      };
+      await expect(moderation.adminResolveReport(staff, act, meta)).resolves.toEqual({
+        report: { id: 'r1' },
+      });
       expect(access.require).toHaveBeenCalledWith(staff, PermissionKey.USER_BAN, 'adminResolveReport');
 
       access.require.mockClear();
-      await moderation.adminResolveReport(staff, { reportId: 'r1', decision: ReportDecision.DISMISS, note: 'long enough note' }, meta);
+      await moderation.adminResolveReport(
+        staff,
+        { reportId: 'r1', decision: ReportDecision.DISMISS, note: 'long enough note' },
+        meta,
+      );
       expect(access.require).not.toHaveBeenCalled();
-      expect(reports.resolve).toHaveBeenLastCalledWith('staff-1', expect.objectContaining({ decision: ReportDecision.DISMISS }), meta);
+      expect(reports.resolve).toHaveBeenLastCalledWith(
+        'staff-1',
+        expect.objectContaining({ decision: ReportDecision.DISMISS }),
+        meta,
+      );
     });
 
     it('MOD-34: the chat snapshot follows evidence:read', async () => {
       access.can.mockReturnValue(false);
       reports.report.mockResolvedValue({ id: 'r1' });
-      await expect(moderation.adminReport(staff, { id: 'r1' }, meta)).resolves.toEqual({ report: { id: 'r1' } });
+      await expect(moderation.adminReport(staff, { id: 'r1' }, meta)).resolves.toEqual({
+        report: { id: 'r1' },
+      });
       expect(access.can).toHaveBeenCalledWith(staff, PermissionKey.EVIDENCE_READ);
       expect(reports.report).toHaveBeenCalledWith('staff-1', 'r1', false, meta);
     });
@@ -117,20 +161,34 @@ describe('moderation resolvers', () => {
       expect(reports.reportQueue).toHaveBeenCalledWith(undefined, 5, 'c', 'spam');
 
       reports.queueCounts.mockResolvedValue({ myClaims: 1 });
-      await expect(moderation.adminModerationQueueCounts(staff)).resolves.toEqual({ counts: { myClaims: 1 } });
+      await expect(moderation.adminModerationQueueCounts(staff)).resolves.toEqual({
+        counts: { myClaims: 1 },
+      });
 
       flags.flagQueue.mockResolvedValue('flags');
       await expect(moderation.adminFlagQueue({ type: undefined, first: 3 } as never)).resolves.toBe('flags');
       flags.dismiss.mockResolvedValue({ id: 'f1' });
-      await expect(moderation.adminDismissFlag(staff, { id: 'f1' }, meta)).resolves.toEqual({ flag: { id: 'f1' } });
+      await expect(moderation.adminDismissFlag(staff, { id: 'f1' }, meta)).resolves.toEqual({
+        flag: { id: 'f1' },
+      });
 
       photos.photoQueue.mockResolvedValue('photos');
       await expect(moderation.adminPhotoQueue({ first: 2 } as never)).resolves.toBe('photos');
       photos.reviewPhoto.mockResolvedValue({ id: 'p1' });
       await expect(
-        moderation.adminReviewPhoto(staff, { reviewId: 'p1', decision: ModerationDecision.REJECT, reason: 'nudity' }, meta),
+        moderation.adminReviewPhoto(
+          staff,
+          { reviewId: 'p1', decision: ModerationDecision.REJECT, reason: 'nudity' },
+          meta,
+        ),
       ).resolves.toEqual({ item: { id: 'p1' } });
-      expect(photos.reviewPhoto).toHaveBeenCalledWith('staff-1', 'p1', ModerationDecision.REJECT, 'nudity', meta);
+      expect(photos.reviewPhoto).toHaveBeenCalledWith(
+        'staff-1',
+        'p1',
+        ModerationDecision.REJECT,
+        'nudity',
+        meta,
+      );
 
       actions.history.mockResolvedValue([]);
       await expect(moderation.adminModerationActions({ userId: 'u1' })).resolves.toEqual({ actions: [] });
@@ -144,7 +202,9 @@ describe('moderation resolvers', () => {
       await expect(moderation.adminAddBanEntry(staff, add, meta)).resolves.toEqual({ entry: { id: 'b1' } });
       expect(actions.addBanEntry).toHaveBeenCalledWith('staff-1', add, meta);
       actions.removeBanEntry.mockResolvedValue(true);
-      await expect(moderation.adminRemoveBanEntry(staff, { id: 'b1', note: 'mistake made' }, meta)).resolves.toEqual({ ok: true });
+      await expect(
+        moderation.adminRemoveBanEntry(staff, { id: 'b1', note: 'mistake made' }, meta),
+      ).resolves.toEqual({ ok: true });
     });
   });
 
@@ -167,16 +227,24 @@ describe('moderation resolvers', () => {
 
     it('MOD-60..63: the verification flow runs for the signed-in member', async () => {
       verification.mine.mockResolvedValue({ status: 'NONE' });
-      await expect(memberVerification.myVerification(member)).resolves.toEqual({ verification: { status: 'NONE' } });
+      await expect(memberVerification.myVerification(member)).resolves.toEqual({
+        verification: { status: 'NONE' },
+      });
       verification.start.mockResolvedValue({ id: 'v1' });
       await expect(memberVerification.startVerification(member)).resolves.toEqual({ request: { id: 'v1' } });
       verification.createUpload.mockResolvedValue({ uploadId: 'f1' });
       await expect(
-        memberVerification.createVerificationUpload(member, { requestId: 'v1', contentType: 'image/jpeg', sizeBytes: 10 }),
+        memberVerification.createVerificationUpload(member, {
+          requestId: 'v1',
+          contentType: 'image/jpeg',
+          sizeBytes: 10,
+        }),
       ).resolves.toEqual({ upload: { uploadId: 'f1' } });
       expect(verification.createUpload).toHaveBeenCalledWith('member-1', 'v1', 'image/jpeg', 10);
       verification.submit.mockResolvedValue({ status: 'PENDING' });
-      await expect(memberVerification.submitVerification(member, { requestId: 'v1' })).resolves.toEqual({ verification: { status: 'PENDING' } });
+      await expect(memberVerification.submitVerification(member, { requestId: 'v1' })).resolves.toEqual({
+        verification: { status: 'PENDING' },
+      });
     });
   });
 
@@ -184,7 +252,9 @@ describe('moderation resolvers', () => {
     it('MOD-85: an overturn also needs user:restore; an uphold does not', async () => {
       appeals.decide.mockResolvedValue({ id: 'ap1' });
       const overturn = { appealId: 'ap1', decision: AppealDecision.OVERTURN, note: 'long enough note' };
-      await expect(adminAppeals.adminDecideBanAppeal(staff, overturn, meta)).resolves.toEqual({ appeal: { id: 'ap1' } });
+      await expect(adminAppeals.adminDecideBanAppeal(staff, overturn, meta)).resolves.toEqual({
+        appeal: { id: 'ap1' },
+      });
       expect(access.require).toHaveBeenCalledWith(staff, PermissionKey.USER_RESTORE, 'adminDecideBanAppeal');
 
       access.require.mockClear();
@@ -203,9 +273,19 @@ describe('moderation resolvers', () => {
       await expect(adminVerification.adminVerificationQueue({ first: 5 } as never)).resolves.toBe('page');
       verification.review.mockResolvedValue({ id: 'v1' });
       await expect(
-        adminVerification.adminReviewVerification(staff, { requestId: 'v1', decision: ModerationDecision.APPROVE }, meta),
+        adminVerification.adminReviewVerification(
+          staff,
+          { requestId: 'v1', decision: ModerationDecision.APPROVE },
+          meta,
+        ),
       ).resolves.toEqual({ item: { id: 'v1' } });
-      expect(verification.review).toHaveBeenCalledWith('staff-1', 'v1', ModerationDecision.APPROVE, undefined, meta);
+      expect(verification.review).toHaveBeenCalledWith(
+        'staff-1',
+        'v1',
+        ModerationDecision.APPROVE,
+        undefined,
+        meta,
+      );
     });
   });
 });

@@ -6,9 +6,16 @@ import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { useThemeColors } from '@/lib/use-theme-colors';
 
-
 /** NTF-11: the soft pre-prompt that explains push before the OS asks. */
-export function PushPrompt({ open, onAllow, onSkip }: { open: boolean; onAllow: () => void; onSkip: () => void }) {
+export function PushPrompt({
+  open,
+  onAllow,
+  onSkip,
+}: {
+  open: boolean;
+  onAllow: () => void;
+  onSkip: () => void;
+}) {
   const colors = useThemeColors();
   const { t } = useTranslation();
   return (

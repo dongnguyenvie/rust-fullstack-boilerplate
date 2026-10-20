@@ -10,7 +10,12 @@ import { Text } from '@/components/ui/text';
 import { useToast } from '@/components/toast';
 import { SettingsSection } from '@/features/settings';
 import { errorMessage } from '@/lib/graphql';
-import { loadContacts, requestContactsAccess, useContactBlocks, useSyncContactBlocks } from '@/features/safety';
+import {
+  loadContacts,
+  requestContactsAccess,
+  useContactBlocks,
+  useSyncContactBlocks,
+} from '@/features/safety';
 import { reportError } from '@/lib/observability';
 import { useThemeColors } from '@/lib/use-theme-colors';
 import { formatDate } from '@/lib/format-date';
@@ -106,23 +111,36 @@ export default function ContactBlocksScreen() {
             <View className="gap-3 pb-2 pt-5">
               <Input value={search} onChangeText={setSearch} placeholder={t('safety.contacts.search')} />
               <View className="flex-row items-center justify-between">
-                <Text className="text-sm text-muted-foreground">{t('safety.contacts.selected', { count: selected.size })}</Text>
+                <Text className="text-sm text-muted-foreground">
+                  {t('safety.contacts.selected', { count: selected.size })}
+                </Text>
                 <Button
                   variant="ghost"
                   size="sm"
-                  onPress={() => setSelected(allSelected ? new Set() : new Set(contacts.flatMap((c) => (c.id ? [c.id] : []))))}
+                  onPress={() =>
+                    setSelected(
+                      allSelected ? new Set() : new Set(contacts.flatMap((c) => (c.id ? [c.id] : []))),
+                    )
+                  }
                 >
                   <Text>{t(allSelected ? 'safety.contacts.clearAll' : 'safety.contacts.selectAll')}</Text>
                 </Button>
               </View>
             </View>
           }
-          ListEmptyComponent={<Text className="py-6 text-center text-muted-foreground">{t('safety.contacts.noContacts')}</Text>}
+          ListEmptyComponent={
+            <Text className="py-6 text-center text-muted-foreground">{t('safety.contacts.noContacts')}</Text>
+          }
           renderItem={({ item }) => {
             const on = !!item.id && selected.has(item.id);
             return (
-              <Pressable className="flex-row items-center gap-3 py-3" onPress={() => item.id && toggle(item.id)}>
-                <View className={`h-6 w-6 items-center justify-center rounded-full border ${on ? 'border-primary bg-primary' : 'border-input'}`}>
+              <Pressable
+                className="flex-row items-center gap-3 py-3"
+                onPress={() => item.id && toggle(item.id)}
+              >
+                <View
+                  className={`h-6 w-6 items-center justify-center rounded-full border ${on ? 'border-primary bg-primary' : 'border-input'}`}
+                >
                   {on ? <Check size={14} color={COLORS.white} /> : null}
                 </View>
                 <Text className="flex-1 text-base" numberOfLines={1}>
@@ -137,7 +155,11 @@ export default function ContactBlocksScreen() {
             <Text>{t('common.cancel')}</Text>
           </Button>
           <Button className="flex-1" onPress={confirm} disabled={pending || selected.size === 0}>
-            {pending ? <ActivityIndicator color={COLORS.white} /> : <Text>{t('safety.contacts.confirm')}</Text>}
+            {pending ? (
+              <ActivityIndicator color={COLORS.white} />
+            ) : (
+              <Text>{t('safety.contacts.confirm')}</Text>
+            )}
           </Button>
         </View>
       </View>
@@ -145,9 +167,7 @@ export default function ContactBlocksScreen() {
   }
 
   const count = info?.count ?? 0;
-  const synced = info?.syncedAt
-    ? formatDate(info.syncedAt)
-    : null;
+  const synced = info?.syncedAt ? formatDate(info.syncedAt) : null;
   return (
     <View className="flex-1 bg-background">
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerClassName="gap-6 p-5 pb-12">
@@ -161,12 +181,20 @@ export default function ContactBlocksScreen() {
           ) : (
             <View className="gap-1 py-3">
               <Text className="text-base font-semibold">{t('safety.contacts.count', { count })}</Text>
-              {synced ? <Text className="text-xs text-muted-foreground">{t('safety.contacts.synced', { date: synced })}</Text> : null}
+              {synced ? (
+                <Text className="text-xs text-muted-foreground">
+                  {t('safety.contacts.synced', { date: synced })}
+                </Text>
+              ) : null}
             </View>
           )}
           <View className="gap-3 pb-3">
             <Button onPress={startPicking} disabled={loading}>
-              {loading ? <ActivityIndicator color={COLORS.white} /> : <Text>{t(count ? 'safety.contacts.resync' : 'safety.contacts.choose')}</Text>}
+              {loading ? (
+                <ActivityIndicator color={COLORS.white} />
+              ) : (
+                <Text>{t(count ? 'safety.contacts.resync' : 'safety.contacts.choose')}</Text>
+              )}
             </Button>
             {count ? (
               <Button variant="outline" onPress={askRemoveAll} disabled={pending}>

@@ -84,13 +84,23 @@ async function submit() {
             :key="key"
             class="flex cursor-pointer items-center gap-3 rounded-lg border border-transparent px-3 py-2.5 text-sm hover:bg-muted has-[:checked]:border-primary has-[:checked]:bg-muted"
           >
-            <input v-model="reason" type="radio" name="safety-report-reason" :value="key" class="size-4 accent-primary" />
+            <input
+              v-model="reason"
+              type="radio"
+              name="safety-report-reason"
+              :value="key"
+              class="size-4 accent-primary"
+            />
             {{ $t(`safety.reasons.${key}`) }}
           </label>
         </fieldset>
         <DialogFooter class="gap-2">
-          <Button variant="outline" class="rounded-full" @click="open = false">{{ $t('safety.cancel') }}</Button>
-          <Button class="rounded-full" :disabled="!reason" @click="step = 'details'">{{ $t('safety.report.next') }}</Button>
+          <Button variant="outline" class="rounded-full" @click="open = false">{{
+            $t('safety.cancel')
+          }}</Button>
+          <Button class="rounded-full" :disabled="!reason" @click="step = 'details'">{{
+            $t('safety.report.next')
+          }}</Button>
         </DialogFooter>
       </template>
 
@@ -102,9 +112,15 @@ async function submit() {
         <div class="flex flex-col gap-2">
           <div class="flex items-baseline justify-between">
             <Label for="safety-report-details">
-              {{ reason === ReportReason.OTHER ? $t('safety.report.detailsRequired') : $t('safety.report.details') }}
+              {{
+                reason === ReportReason.OTHER
+                  ? $t('safety.report.detailsRequired')
+                  : $t('safety.report.details')
+              }}
             </Label>
-            <span class="text-xs text-muted-foreground">{{ [...details].length }} / {{ REPORT_DETAILS_MAX }}</span>
+            <span class="text-xs text-muted-foreground"
+              >{{ [...details].length }} / {{ REPORT_DETAILS_MAX }}</span
+            >
           </div>
           <Textarea
             id="safety-report-details"
@@ -113,11 +129,18 @@ async function submit() {
             :maxlength="REPORT_DETAILS_MAX"
             :placeholder="$t('safety.report.detailsPlaceholder')"
           />
-          <p v-if="target.conversationId" class="text-xs text-muted-foreground">{{ $t('safety.report.evidenceNote') }}</p>
+          <p v-if="target.conversationId" class="text-xs text-muted-foreground">
+            {{ $t('safety.report.evidenceNote') }}
+          </p>
         </div>
         <SharedFormError v-if="failure" :message="errorMessage(failure)" />
         <DialogFooter class="gap-2">
-          <Button variant="outline" class="rounded-full" :disabled="report.pending.value" @click="step = 'reason'">
+          <Button
+            variant="outline"
+            class="rounded-full"
+            :disabled="report.pending.value"
+            @click="step = 'reason'"
+          >
             {{ $t('safety.report.back') }}
           </Button>
           <Button

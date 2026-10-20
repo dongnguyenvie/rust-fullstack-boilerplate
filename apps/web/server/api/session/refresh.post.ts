@@ -24,12 +24,9 @@ export default defineEventHandler(async (event) => {
   }
 
   try {
-    const result = await callApi(
-      event,
-      useRuntimeConfig(event),
-      RefreshSessionDocument,
-      { input: { refreshToken, deviceId } },
-    );
+    const result = await callApi(event, useRuntimeConfig(event), RefreshSessionDocument, {
+      input: { refreshToken, deviceId },
+    });
     return issueSession(event, result.refreshSession.session);
   } catch (error) {
     // Expired, revoked or already rotated (ACC-32): the cookie is dead either way.

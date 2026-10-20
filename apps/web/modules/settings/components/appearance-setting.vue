@@ -16,7 +16,11 @@ const OPTIONS = ['light', 'dark', 'system'] as const;
       type="button"
       role="radio"
       class="rounded-full border px-4 py-1.5 text-sm transition-colors"
-      :class="colorMode.preference === option ? 'border-primary bg-primary text-primary-foreground' : 'border-border hover:border-primary'"
+      :class="
+        colorMode.preference === option
+          ? 'border-primary bg-primary text-primary-foreground'
+          : 'border-border hover:border-primary'
+      "
       :aria-checked="colorMode.preference === option"
       @click="colorMode.preference = option"
     >

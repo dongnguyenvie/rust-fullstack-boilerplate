@@ -32,6 +32,8 @@ async function copy() {
       <Checkbox v-model="saved" />
       {{ $t('admin.signIn.savedCodes') }}
     </label>
-    <Button type="button" class="w-full" :disabled="!saved" @click="emit('done')">{{ $t('admin.signIn.continue') }}</Button>
+    <Button type="button" class="w-full" :disabled="!saved" @click="emit('done')">{{
+      $t('admin.signIn.continue')
+    }}</Button>
   </div>
 </template>

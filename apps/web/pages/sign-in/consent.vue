@@ -28,7 +28,10 @@ async function accept() {
   if (failure.value) return;
   store.$patch({ needsConsent: false });
   await navigateTo(
-    nextMemberRoute({ memberStatus: store.memberStatus ?? '', needsConsent: false }, safeRedirect(route.query.redirect)),
+    nextMemberRoute(
+      { memberStatus: store.memberStatus ?? '', needsConsent: false },
+      safeRedirect(route.query.redirect),
+    ),
     { replace: true },
   );
 }
@@ -46,7 +49,11 @@ async function leave() {
         <Checkbox v-model="terms" class="mt-0.5" />
         <i18n-t keypath="auth.consent.acceptTerms" tag="span">
           <template #link>
-            <NuxtLink :to="ROUTES.public.terms" target="_blank" class="font-bold text-primary underline underline-offset-2">
+            <NuxtLink
+              :to="ROUTES.public.terms"
+              target="_blank"
+              class="font-bold text-primary underline underline-offset-2"
+            >
               {{ $t('nav.public.terms') }}
             </NuxtLink>
           </template>
@@ -56,14 +63,24 @@ async function leave() {
         <Checkbox v-model="privacy" class="mt-0.5" />
         <i18n-t keypath="auth.consent.acceptPrivacy" tag="span">
           <template #link>
-            <NuxtLink :to="ROUTES.public.privacy" target="_blank" class="font-bold text-primary underline underline-offset-2">
+            <NuxtLink
+              :to="ROUTES.public.privacy"
+              target="_blank"
+              class="font-bold text-primary underline underline-offset-2"
+            >
               {{ $t('nav.public.privacy') }}
             </NuxtLink>
           </template>
         </i18n-t>
       </label>
       <SharedFormError :message="message" />
-      <Button variant="primary" size="lg" class="mt-2 w-full" :disabled="!terms || !privacy || consent.pending.value" @click="accept">
+      <Button
+        variant="primary"
+        size="lg"
+        class="mt-2 w-full"
+        :disabled="!terms || !privacy || consent.pending.value"
+        @click="accept"
+      >
         {{ $t('auth.consent.accept') }}
       </Button>
       <Button variant="ghost" class="w-full" @click="leave">{{ $t('auth.signOut') }}</Button>

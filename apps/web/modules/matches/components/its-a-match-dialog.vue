@@ -16,9 +16,13 @@ const match = itsAMatch.current;
 
 const me = useMyMatchCard();
 const myPhoto = computed(() => mainPhoto(me.card.value));
-watch(match, (value) => {
-  if (value) void me.refresh();
-}, { immediate: true });
+watch(
+  match,
+  (value) => {
+    if (value) void me.refresh();
+  },
+  { immediate: true },
+);
 
 const { markSeen } = useMarkMatchSeen();
 
@@ -36,7 +40,9 @@ const open = computed({
 const messageTo = computed(() => {
   const value = match.value;
   if (!value) return ROUTES.app.matches;
-  return value.conversationId ? ROUTES.app.chatDetail(value.conversationId) : ROUTES.app.matchDetail(value.matchId);
+  return value.conversationId
+    ? ROUTES.app.chatDetail(value.conversationId)
+    : ROUTES.app.matchDetail(value.matchId);
 });
 
 const otherPhoto = computed(() => mainPhoto(match.value?.other));
@@ -50,7 +56,9 @@ const otherPhoto = computed(() => mainPhoto(match.value?.other));
     >
       <div v-if="match" class="flex flex-col items-center px-6 pb-7 pt-12 text-center">
         <DialogHeader class="items-center text-center sm:text-center">
-          <DialogTitle class="font-display text-[2.625rem] font-bold italic leading-tight">{{ $t('matches.itsAMatch.title') }}</DialogTitle>
+          <DialogTitle class="font-display text-[2.625rem] font-bold italic leading-tight">{{
+            $t('matches.itsAMatch.title')
+          }}</DialogTitle>
           <DialogDescription class="text-white/85">
             {{ $t('matches.itsAMatch.body', { name: match.other.firstName ?? '' }) }}
           </DialogDescription>
@@ -73,11 +81,15 @@ const otherPhoto = computed(() => mainPhoto(match.value?.other));
           </span>
         </div>
 
-        <p v-if="match.isSuperLike" class="mb-5 text-sm font-semibold text-white/90">{{ $t('matches.itsAMatch.superLike') }}</p>
+        <p v-if="match.isSuperLike" class="mb-5 text-sm font-semibold text-white/90">
+          {{ $t('matches.itsAMatch.superLike') }}
+        </p>
 
         <div class="flex w-full flex-col gap-2.5">
           <Button as-child variant="primary" class="w-full">
-            <NuxtLink :to="messageTo" @click="itsAMatch.dismiss()">{{ $t('matches.itsAMatch.sendMessage') }}</NuxtLink>
+            <NuxtLink :to="messageTo" @click="itsAMatch.dismiss()">{{
+              $t('matches.itsAMatch.sendMessage')
+            }}</NuxtLink>
           </Button>
           <Button
             variant="outline"

@@ -5,7 +5,15 @@ import { SafetyFlagsService } from '@modules/safety/services/safety-flags.servic
 import { UserFlagResolution } from '@modules/safety/safety.constants';
 import { AdminAuditService } from '@modules/admin/services/admin-audit.service';
 import { AdminAuditAction, AdminAuditEntity } from '@modules/admin/admin-audit-vocabulary';
-import { buildAdminAccount, buildUser, buildUserFlag, createPrismaMock, createTestingModule, type PrismaMock, TEST_NOW } from '@test/index';
+import {
+  buildAdminAccount,
+  buildUser,
+  buildUserFlag,
+  createPrismaMock,
+  createTestingModule,
+  type PrismaMock,
+  TEST_NOW,
+} from '@test/index';
 import { encodeOffset } from '../moderation.cursor';
 import { FlagQueueService } from './flag-queue.service';
 
@@ -31,12 +39,18 @@ describe('FlagQueueService', () => {
       ],
     );
     service = module.get(FlagQueueService);
-    prisma.user.findMany.mockResolvedValue([{ id: member.id, firstName: member.firstName, status: member.status }] as never);
+    prisma.user.findMany.mockResolvedValue([
+      { id: member.id, firstName: member.firstName, status: member.status },
+    ] as never);
   });
 
   describe('flagQueue (MOD-39)', () => {
     it('lists unresolved flags urgent first, then oldest, with the member name and status', async () => {
-      const flag = buildUserFlag({ userId: member.id, type: UserFlagType.LIKE_EVERYONE, details: { likes: 300 } });
+      const flag = buildUserFlag({
+        userId: member.id,
+        type: UserFlagType.LIKE_EVERYONE,
+        details: { likes: 300 },
+      });
       prisma.userFlag.findMany.mockResolvedValue([flag]);
 
       const page = await service.flagQueue(UserFlagType.LIKE_EVERYONE);
@@ -48,15 +62,31 @@ describe('FlagQueueService', () => {
         take: 21,
       });
       expect(page.data).toEqual([
-        expect.objectContaining({ id: flag.id, userName: 'Hoa', userStatus: 'HIDDEN', type: 'LIKE_EVERYONE', details: { likes: 300 } }),
+        expect.objectContaining({
+          id: flag.id,
+          userName: 'Hoa',
+          userStatus: 'HIDDEN',
+          type: 'LIKE_EVERYONE',
+          details: { likes: 300 },
+        }),
       ]);
     });
 
     it('pages by offset and clamps the page size', async () => {
-      prisma.userFlag.findMany.mockResolvedValue([buildUserFlag({ userId: member.id }), buildUserFlag({ userId: member.id })]);
+      prisma.userFlag.findMany.mockResolvedValue([
+        buildUserFlag({ userId: member.id }),
+        buildUserFlag({ userId: member.id }),
+      ]);
       const page = await service.flagQueue(null, 1, encodeOffset(5));
-      expect(prisma.userFlag.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { resolvedAt: null }, skip: 5, take: 2 }));
-      expect(page.pageInfo).toEqual({ hasNextPage: true, hasPreviousPage: true, startCursor: encodeOffset(5), endCursor: encodeOffset(6) });
+      expect(prisma.userFlag.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { resolvedAt: null }, skip: 5, take: 2 }),
+      );
+      expect(page.pageInfo).toEqual({
+        hasNextPage: true,
+        hasPreviousPage: true,
+        startCursor: encodeOffset(5),
+        endCursor: encodeOffset(6),
+      });
 
       prisma.userFlag.findMany.mockResolvedValue([]);
       await service.flagQueue(null, 1000);
@@ -68,11 +98,19 @@ describe('FlagQueueService', () => {
     it('closes one open flag with DISMISS, audited as `flag.dismiss`', async () => {
       const flag = buildUserFlag({ id: 'f1', userId: member.id, type: UserFlagType.RATE_LIMITED });
       prisma.userFlag.findUnique.mockResolvedValue(flag);
-      prisma.userFlag.findUniqueOrThrow.mockResolvedValue({ ...flag, resolvedAt: TEST_NOW, resolution: 'DISMISS' });
+      prisma.userFlag.findUniqueOrThrow.mockResolvedValue({
+        ...flag,
+        resolvedAt: TEST_NOW,
+        resolution: 'DISMISS',
+      });
 
       const item = await service.dismiss(moderator.id, 'f1', meta);
 
-      expect(flags.resolve).toHaveBeenCalledWith(member.id, UserFlagType.RATE_LIMITED, UserFlagResolution.DISMISS);
+      expect(flags.resolve).toHaveBeenCalledWith(
+        member.id,
+        UserFlagType.RATE_LIMITED,
+        UserFlagResolution.DISMISS,
+      );
       expect(safety.liftAutoHide).not.toHaveBeenCalled();
       expect(audit.record).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -98,9 +136,13 @@ describe('FlagQueueService', () => {
 
     it('NOT_FOUND for an unknown flag, ALREADY_RESOLVED for a closed one', async () => {
       prisma.userFlag.findUnique.mockResolvedValueOnce(null);
-      await expect(service.dismiss(moderator.id, 'x', meta)).rejects.toMatchObject({ code: ModerationErrorCode.NOT_FOUND });
+      await expect(service.dismiss(moderator.id, 'x', meta)).rejects.toMatchObject({
+        code: ModerationErrorCode.NOT_FOUND,
+      });
       prisma.userFlag.findUnique.mockResolvedValueOnce(buildUserFlag({ resolvedAt: TEST_NOW }));
-      await expect(service.dismiss(moderator.id, 'x', meta)).rejects.toMatchObject({ code: ModerationErrorCode.ALREADY_RESOLVED });
+      await expect(service.dismiss(moderator.id, 'x', meta)).rejects.toMatchObject({
+        code: ModerationErrorCode.ALREADY_RESOLVED,
+      });
       expect(audit.record).not.toHaveBeenCalled();
     });
   });

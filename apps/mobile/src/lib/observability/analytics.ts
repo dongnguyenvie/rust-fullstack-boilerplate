@@ -21,31 +21,44 @@ const client = POSTHOG_KEY
 /** Applies the saved consent choice; call once at app start. */
 export async function restoreAnalyticsConsent() {
   if (!client) return;
-  const saved = await AsyncStorage.getItem(CONSENT_KEY).catch(ignoreError('storage unavailable: consent reads as not given'));
+  const saved = await AsyncStorage.getItem(CONSENT_KEY).catch(
+    ignoreError('storage unavailable: consent reads as not given'),
+  );
   if (saved === 'true') await client.optIn();
   else await client.optOut();
 }
 
 /** The saved choice; false until the member opts in. */
 export async function getAnalyticsConsent(): Promise<boolean> {
-  const saved = await AsyncStorage.getItem(CONSENT_KEY).catch(ignoreError('storage unavailable: consent reads as not given'));
+  const saved = await AsyncStorage.getItem(CONSENT_KEY).catch(
+    ignoreError('storage unavailable: consent reads as not given'),
+  );
   return saved === 'true';
 }
 
 /** Onboarding consent step and the Settings switch both call this. */
 export async function setAnalyticsConsent(granted: boolean) {
-  await AsyncStorage.setItem(CONSENT_KEY, String(granted)).catch(ignoreError('storage unavailable: asked again next start'));
+  await AsyncStorage.setItem(CONSENT_KEY, String(granted)).catch(
+    ignoreError('storage unavailable: asked again next start'),
+  );
   if (!client) return;
   if (granted) await client.optIn();
   else await client.optOut();
 }
 
 /** ENG-12: every event carries platform, app_version and locale. */
-const common = () => ({ platform: platform.toLowerCase(), app_version: appVersion, locale: i18n.language, environment: ENVIRONMENT });
+const common = () => ({
+  platform: platform.toLowerCase(),
+  app_version: appVersion,
+  locale: i18n.language,
+  environment: ENVIRONMENT,
+});
 
 export function track<E extends AnalyticsEventName>(
   event: E,
-  ...[properties]: AnalyticsEventProperties[E] extends Record<string, never> ? [] : [AnalyticsEventProperties[E]]
+  ...[properties]: AnalyticsEventProperties[E] extends Record<string, never>
+    ? []
+    : [AnalyticsEventProperties[E]]
 ) {
   client?.capture(event, { ...common(), ...properties });
 }

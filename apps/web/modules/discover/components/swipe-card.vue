@@ -89,9 +89,10 @@ const style = computed(() => {
   const rotate = (dx.value / size().w) * 15;
   const fade = props.reducedMotion && leaving.value;
   return {
-    transform: props.reducedMotion && !dragging.value && !leaving.value
-      ? undefined
-      : `translate(${dx.value}px, ${dy.value}px) rotate(${rotate}deg)`,
+    transform:
+      props.reducedMotion && !dragging.value && !leaving.value
+        ? undefined
+        : `translate(${dx.value}px, ${dy.value}px) rotate(${rotate}deg)`,
     opacity: fade ? 0 : 1,
     transition: dragging.value
       ? 'none'

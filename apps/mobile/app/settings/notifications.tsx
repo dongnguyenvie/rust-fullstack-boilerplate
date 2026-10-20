@@ -7,7 +7,12 @@ import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Switch } from '@/components/ui/switch';
 import { Text } from '@/components/ui/text';
-import { useMarketingEmailOptIn, useNotificationPreferences, usePushPermission, type PreferenceKey } from '@/features/notifications';
+import {
+  useMarketingEmailOptIn,
+  useNotificationPreferences,
+  usePushPermission,
+  type PreferenceKey,
+} from '@/features/notifications';
 import { SettingsSection } from '@/features/settings';
 import { errorMessage, type ApiError, type Result } from '@/lib/graphql';
 import { useThemeColors } from '@/lib/use-theme-colors';
@@ -29,7 +34,11 @@ export default function NotificationSettingsScreen() {
   };
 
   return (
-    <ScrollView contentInsetAdjustmentBehavior="automatic" className="bg-background" contentContainerClassName="gap-6 p-5 pb-12">
+    <ScrollView
+      contentInsetAdjustmentBehavior="automatic"
+      className="bg-background"
+      contentContainerClassName="gap-6 p-5 pb-12"
+    >
       {permission === 'denied' || permission === 'undetermined' ? (
         <View className="gap-3 rounded-lg border border-border bg-card p-4">
           <View className="flex-row items-center gap-3">
@@ -37,10 +46,17 @@ export default function NotificationSettingsScreen() {
             <Text className="flex-1 font-semibold">{t('notifications.settings.offTitle')}</Text>
           </View>
           <Text className="text-sm text-muted-foreground">
-            {permission === 'denied' ? t('notifications.settings.deniedBody') : t('notifications.settings.askBody')}
+            {permission === 'denied'
+              ? t('notifications.settings.deniedBody')
+              : t('notifications.settings.askBody')}
           </Text>
-          <Button size="sm" onPress={() => (permission === 'denied' ? void Linking.openSettings() : void request())}>
-            <Text>{permission === 'denied' ? t('common.openSettings') : t('notifications.settings.turnOn')}</Text>
+          <Button
+            size="sm"
+            onPress={() => (permission === 'denied' ? void Linking.openSettings() : void request())}
+          >
+            <Text>
+              {permission === 'denied' ? t('common.openSettings') : t('notifications.settings.turnOn')}
+            </Text>
           </Button>
         </View>
       ) : null}
@@ -48,7 +64,12 @@ export default function NotificationSettingsScreen() {
       {loading ? (
         <ActivityIndicator color={colors.primary} />
       ) : loadError ? (
-        <LoadError title={t('notifications.settings.loadError')} error={loadError} ns="notifications" onRetry={reload} />
+        <LoadError
+          title={t('notifications.settings.loadError')}
+          error={loadError}
+          ns="notifications"
+          onRetry={reload}
+        />
       ) : (
         <SettingsSection title={t('notifications.settings.section')}>
           {KEYS.map((key, index) => (
@@ -57,7 +78,9 @@ export default function NotificationSettingsScreen() {
               <View className="flex-row items-center gap-4 py-3">
                 <View className="flex-1 gap-0.5">
                   <Text>{t(`notifications.settings.types.${key}.title`)}</Text>
-                  <Text className="text-xs text-muted-foreground">{t(`notifications.settings.types.${key}.body`)}</Text>
+                  <Text className="text-xs text-muted-foreground">
+                    {t(`notifications.settings.types.${key}.body`)}
+                  </Text>
                 </View>
                 <Switch
                   checked={preferences[key]}
@@ -86,7 +109,9 @@ export default function NotificationSettingsScreen() {
           />
         </View>
       </SettingsSection>
-      {saveError ? <Text className="text-center text-sm text-pass">{errorMessage(t, 'notifications', saveError)}</Text> : null}
+      {saveError ? (
+        <Text className="text-center text-sm text-pass">{errorMessage(t, 'notifications', saveError)}</Text>
+      ) : null}
     </ScrollView>
   );
 }

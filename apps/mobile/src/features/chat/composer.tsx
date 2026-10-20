@@ -74,7 +74,8 @@ export function Composer({
       moveSlide(0);
       void voice.start();
     },
-    onResponderMove: (e: GestureResponderEvent) => moveSlide(Math.min(0, e.nativeEvent.pageX - startX.current)),
+    onResponderMove: (e: GestureResponderEvent) =>
+      moveSlide(Math.min(0, e.nativeEvent.pageX - startX.current)),
     onResponderRelease: () => {
       void voice.finish(slideRef.current <= -CANCEL_DX ? 'cancel' : 'send');
       moveSlide(0);
@@ -133,7 +134,11 @@ export function Composer({
         )}
       </View>
       {trimmed ? (
-        <Pressable className="size-[42px] items-center justify-center overflow-hidden rounded-full" onPress={send} aria-label={t('chat.send')}>
+        <Pressable
+          className="size-[42px] items-center justify-center overflow-hidden rounded-full"
+          onPress={send}
+          aria-label={t('chat.send')}
+        >
           <GradientFill />
           <SendHorizontal size={18} color={COLORS.white} />
         </Pressable>
@@ -141,7 +146,12 @@ export function Composer({
         <View
           {...micHandlers}
           className={`size-[42px] items-center justify-center rounded-full ${voice.recording ? (cancelling ? 'bg-pass' : 'bg-primary') : 'border border-border bg-muted'}`}
-          style={{ transform: [{ translateX: Math.max(slide, -CANCEL_DX * 1.2) }, { scale: voice.recording ? 1.15 : 1 }] }}
+          style={{
+            transform: [
+              { translateX: Math.max(slide, -CANCEL_DX * 1.2) },
+              { scale: voice.recording ? 1.15 : 1 },
+            ],
+          }}
           role="button"
           aria-label={t('chat.holdToRecord')}
         >

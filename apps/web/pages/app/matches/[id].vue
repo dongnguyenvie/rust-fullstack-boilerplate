@@ -57,7 +57,10 @@ function messageTo() {
 <template>
   <section class="flex flex-col gap-4 px-4 py-4 sm:px-6 md:py-8">
     <div class="flex items-center justify-between gap-2">
-      <NuxtLink :to="ROUTES.app.matches" class="flex items-center gap-1 text-sm font-semibold text-muted-foreground hover:text-foreground">
+      <NuxtLink
+        :to="ROUTES.app.matches"
+        class="flex items-center gap-1 text-sm font-semibold text-muted-foreground hover:text-foreground"
+      >
         <ArrowLeft class="size-4" />
         {{ $t('matches.back') }}
       </NuxtLink>
@@ -90,8 +93,14 @@ function messageTo() {
 
     <div v-else class="mx-auto flex w-full max-w-md flex-col gap-4">
       <ProfileCardFullProfile v-model:photo-index="photoIndex" :profile="card" />
-      <div v-if="expiresInLabel" class="flex items-center justify-between gap-3 rounded-lg bg-muted px-4 py-3">
-        <span class="flex items-center gap-2 text-sm font-semibold" :class="expiry?.soon ? 'text-destructive' : ''">
+      <div
+        v-if="expiresInLabel"
+        class="flex items-center justify-between gap-3 rounded-lg bg-muted px-4 py-3"
+      >
+        <span
+          class="flex items-center gap-2 text-sm font-semibold"
+          :class="expiry?.soon ? 'text-destructive' : ''"
+        >
           <Hourglass class="size-4" />
           {{ expiresInLabel }}
         </span>
@@ -112,7 +121,11 @@ function messageTo() {
           {{ $t('matches.itsAMatch.sendMessage') }}
         </NuxtLink>
       </Button>
-      <Button variant="ghost" class="rounded-full text-destructive hover:text-destructive" @click="unmatchOpen = true">
+      <Button
+        variant="ghost"
+        class="rounded-full text-destructive hover:text-destructive"
+        @click="unmatchOpen = true"
+      >
         {{ $t('matches.unmatch.action', { name: card.firstName ?? '' }) }}
       </Button>
       <MatchesUnmatchDialog

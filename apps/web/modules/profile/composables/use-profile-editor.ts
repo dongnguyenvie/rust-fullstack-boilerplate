@@ -22,7 +22,10 @@ import {
 /** API error codes that belong to one field; anything else is a form-level failure. */
 function fieldOf(failure: ApiFailure): ProfileErrorKey | null {
   const field = failure.extras.field;
-  if ((failure.code === ErrorCode.TEXT_CONTACT_INFO || failure.code === ErrorCode.INVALID_PROFILE_FIELD) && typeof field === 'string') {
+  if (
+    (failure.code === ErrorCode.TEXT_CONTACT_INFO || failure.code === ErrorCode.INVALID_PROFILE_FIELD) &&
+    typeof field === 'string'
+  ) {
     return field as ProfileErrorKey;
   }
   if (failure.code === ErrorCode.INVALID_PROMPT) return 'prompts';
@@ -98,13 +101,15 @@ export function useProfileEditor() {
         errors.heightCm = apiFailure(WebErrorCode.INVALID_HEIGHT);
       }
     }
-    if (f.interests.length > PROFILE_LIMITS.interestsMax) errors.interests = apiFailure(ErrorCode.INVALID_INTEREST);
+    if (f.interests.length > PROFILE_LIMITS.interestsMax)
+      errors.interests = apiFailure(ErrorCode.INVALID_INTEREST);
     // PRO-141: 1–150 characters, text rules apply.
     if (f.prompts.length > PROMPT_LIMITS.answersMax) errors.prompts = apiFailure(ErrorCode.INVALID_PROMPT);
     f.prompts.forEach((prompt, i) => {
       const key = `prompts.${i}` as const;
       if (charCount(prompt.answer) === 0) errors[key] = apiFailure(WebErrorCode.PROMPT_EMPTY);
-      else if (charCount(prompt.answer) > PROMPT_LIMITS.answerMax) errors[key] = apiFailure(WebErrorCode.TOO_LONG, { max: PROMPT_LIMITS.answerMax });
+      else if (charCount(prompt.answer) > PROMPT_LIMITS.answerMax)
+        errors[key] = apiFailure(WebErrorCode.TOO_LONG, { max: PROMPT_LIMITS.answerMax });
       else {
         const rule = findContactInfo(prompt.answer);
         if (rule) errors[key] = apiFailure(ErrorCode.TEXT_CONTACT_INFO, { rule });
@@ -170,5 +175,19 @@ export function useProfileEditor() {
     failure.value = null;
   }
 
-  return { me, profile, form, errors, failure, loadFailure, loading: query.isFetching, saving, dirty, canSave, refresh, save, discard };
+  return {
+    me,
+    profile,
+    form,
+    errors,
+    failure,
+    loadFailure,
+    loading: query.isFetching,
+    saving,
+    dirty,
+    canSave,
+    refresh,
+    save,
+    discard,
+  };
 }

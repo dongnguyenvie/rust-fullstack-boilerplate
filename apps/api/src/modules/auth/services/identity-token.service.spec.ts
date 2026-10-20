@@ -4,8 +4,13 @@ import { createConfigFake } from '@test/index';
 
 const verifyIdToken = jest.fn();
 const jwtVerify = jest.fn();
-jest.mock('google-auth-library', () => ({ OAuth2Client: jest.fn().mockImplementation(() => ({ verifyIdToken })) }));
-jest.mock('jose', () => ({ createRemoteJWKSet: jest.fn(() => 'jwks'), jwtVerify: (...a: unknown[]) => jwtVerify(...a) }));
+jest.mock('google-auth-library', () => ({
+  OAuth2Client: jest.fn().mockImplementation(() => ({ verifyIdToken })),
+}));
+jest.mock('jose', () => ({
+  createRemoteJWKSet: jest.fn(() => 'jwks'),
+  jwtVerify: (...a: unknown[]) => jwtVerify(...a),
+}));
 
 import { IdentityTokenService } from './identity-token.service';
 
@@ -23,12 +28,20 @@ describe('IdentityTokenService', () => {
   beforeEach(() => {
     global.fetch = fetchMock as never;
   });
-  const graph = (...bodies: unknown[]) => bodies.forEach((b) => fetchMock.mockResolvedValueOnce({ ok: true, json: async () => b }));
+  const graph = (...bodies: unknown[]) =>
+    bodies.forEach((b) => fetchMock.mockResolvedValueOnce({ ok: true, json: async () => b }));
 
   describe('verifyGoogle (ACC-13)', () => {
     it('maps the payload, lower-casing the email', async () => {
-      verifyIdToken.mockResolvedValue({ getPayload: () => ({ sub: 'g1', email: ' A@B.Co ', email_verified: true, name: 'Ann' }) });
-      await expect(make().verifyGoogle('t')).resolves.toEqual({ subject: 'g1', email: 'a@b.co', emailVerified: true, name: 'Ann' });
+      verifyIdToken.mockResolvedValue({
+        getPayload: () => ({ sub: 'g1', email: ' A@B.Co ', email_verified: true, name: 'Ann' }),
+      });
+      await expect(make().verifyGoogle('t')).resolves.toEqual({
+        subject: 'g1',
+        email: 'a@b.co',
+        emailVerified: true,
+        name: 'Ann',
+      });
       expect(verifyIdToken).toHaveBeenCalledWith({ idToken: 't', audience: ['g-client'] });
     });
 
@@ -51,9 +64,20 @@ describe('IdentityTokenService', () => {
     const hashed = createHash('sha256').update(nonce).digest('hex');
 
     it('accepts a token whose nonce is the SHA-256 of the raw nonce', async () => {
-      jwtVerify.mockResolvedValue({ payload: { sub: 'a1', email: 'X@Y.co', email_verified: 'true', nonce: hashed, aud: 'com.hf.app' } });
-      await expect(make().verifyApple('t', nonce)).resolves.toEqual({ subject: 'a1', email: 'x@y.co', emailVerified: true, name: null, audience: 'com.hf.app' });
-      expect(jwtVerify).toHaveBeenCalledWith('t', 'jwks', { issuer: 'https://appleid.apple.com', audience: ['com.hf.app'] });
+      jwtVerify.mockResolvedValue({
+        payload: { sub: 'a1', email: 'X@Y.co', email_verified: 'true', nonce: hashed, aud: 'com.hf.app' },
+      });
+      await expect(make().verifyApple('t', nonce)).resolves.toEqual({
+        subject: 'a1',
+        email: 'x@y.co',
+        emailVerified: true,
+        name: null,
+        audience: 'com.hf.app',
+      });
+      expect(jwtVerify).toHaveBeenCalledWith('t', 'jwks', {
+        issuer: 'https://appleid.apple.com',
+        audience: ['com.hf.app'],
+      });
     });
 
     it('INVALID_ID_TOKEN on a nonce mismatch, a missing sub, a verify failure or no audience configured', async () => {
@@ -71,13 +95,24 @@ describe('IdentityTokenService', () => {
     const access = FacebookTokenKind.ACCESS_TOKEN;
 
     it('ACC-171: validates a Graph access token with debug_token and /me', async () => {
-      graph({ data: { is_valid: true, app_id: 'fb-app', user_id: '9' } }, { id: '9', email: 'F@B.co', first_name: 'Fay' });
-      await expect(make().verifyFacebook('tok', access)).resolves.toEqual({ subject: '9', email: 'f@b.co', emailVerified: true, name: 'Fay' });
+      graph(
+        { data: { is_valid: true, app_id: 'fb-app', user_id: '9' } },
+        { id: '9', email: 'F@B.co', first_name: 'Fay' },
+      );
+      await expect(make().verifyFacebook('tok', access)).resolves.toEqual({
+        subject: '9',
+        email: 'f@b.co',
+        emailVerified: true,
+        name: 'Fay',
+      });
     });
 
     it('ACC-174: no email from Facebook means unverified, no email', async () => {
       graph({ data: { is_valid: true, app_id: 'fb-app', user_id: '9' } }, { id: '9' });
-      await expect(make().verifyFacebook('tok', access)).resolves.toMatchObject({ email: null, emailVerified: false });
+      await expect(make().verifyFacebook('tok', access)).resolves.toMatchObject({
+        email: null,
+        emailVerified: false,
+      });
     });
 
     it.each([
@@ -98,14 +133,27 @@ describe('IdentityTokenService', () => {
       fetchMock.mockResolvedValueOnce({ ok: false, status: 500 });
       expect(await code(make().verifyFacebook('tok', access))).toBe(AuthErrorCode.INVALID_ID_TOKEN);
       expect(await code(make({}).verifyFacebook('tok', access))).toBe(AuthErrorCode.INVALID_ID_TOKEN);
-      expect(await code(make({ 'memberAuth.facebook.appId': 'x' }).verifyFacebook('tok', access))).toBe(AuthErrorCode.INVALID_ID_TOKEN);
+      expect(await code(make({ 'memberAuth.facebook.appId': 'x' }).verifyFacebook('tok', access))).toBe(
+        AuthErrorCode.INVALID_ID_TOKEN,
+      );
     });
 
     it('ACC-172: Limited Login needs the nonce to match', async () => {
-      jwtVerify.mockResolvedValue({ payload: { sub: 'f1', nonce: 'n1', email: 'L@B.co', given_name: 'Lee' } });
-      await expect(make().verifyFacebook('t', FacebookTokenKind.LIMITED_LOGIN, 'n1')).resolves.toEqual({ subject: 'f1', email: 'l@b.co', emailVerified: true, name: 'Lee' });
-      expect(await code(make().verifyFacebook('t', FacebookTokenKind.LIMITED_LOGIN, 'bad'))).toBe(AuthErrorCode.INVALID_ID_TOKEN);
-      expect(await code(make().verifyFacebook('t', FacebookTokenKind.LIMITED_LOGIN))).toBe(AuthErrorCode.INVALID_ID_TOKEN);
+      jwtVerify.mockResolvedValue({
+        payload: { sub: 'f1', nonce: 'n1', email: 'L@B.co', given_name: 'Lee' },
+      });
+      await expect(make().verifyFacebook('t', FacebookTokenKind.LIMITED_LOGIN, 'n1')).resolves.toEqual({
+        subject: 'f1',
+        email: 'l@b.co',
+        emailVerified: true,
+        name: 'Lee',
+      });
+      expect(await code(make().verifyFacebook('t', FacebookTokenKind.LIMITED_LOGIN, 'bad'))).toBe(
+        AuthErrorCode.INVALID_ID_TOKEN,
+      );
+      expect(await code(make().verifyFacebook('t', FacebookTokenKind.LIMITED_LOGIN))).toBe(
+        AuthErrorCode.INVALID_ID_TOKEN,
+      );
     });
   });
 });

@@ -10,7 +10,15 @@
     "newArchEnabled": true,
     "plugins": [
       "expo-router",
-      ["expo-splash-screen", { "image": "./assets/images/splash-icon.png", "imageWidth": 160, "resizeMode": "contain", "backgroundColor": "#6A35F0" }],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 160,
+          "resizeMode": "contain",
+          "backgroundColor": "#6A35F0"
+        }
+      ],
       "expo-localization",
       "expo-secure-store",
       "expo-web-browser",

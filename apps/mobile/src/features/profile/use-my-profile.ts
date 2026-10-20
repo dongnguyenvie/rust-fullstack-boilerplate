@@ -7,7 +7,10 @@ import type { ProfileError } from './profile-error';
 /** `me` basics and the profile fields (PRO-30..36), plus pause state. */
 export function useMyProfile() {
   const me = useMe();
-  const [{ data, fetching, error }, refetch] = useQuery({ query: MyProfileDocument, requestPolicy: 'cache-and-network' });
+  const [{ data, fetching, error }, refetch] = useQuery({
+    query: MyProfileDocument,
+    requestPolicy: 'cache-and-network',
+  });
   return {
     me: me.me,
     profile: data?.myProfile.profile ?? null,

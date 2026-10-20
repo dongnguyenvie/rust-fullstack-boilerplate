@@ -1,6 +1,15 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
-import { MemberStatus, SafetyErrorCode, DAY_MS, ReportContext, ReportReason, ReportResolution, ModerationPriority, UserFlagType } from '@repo/core';
+import {
+  MemberStatus,
+  SafetyErrorCode,
+  DAY_MS,
+  ReportContext,
+  ReportReason,
+  ReportResolution,
+  ModerationPriority,
+  UserFlagType,
+} from '@repo/core';
 import type { Report } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RateLimiterService } from '@core/rate-limit/rate-limiter.service';
@@ -66,7 +75,10 @@ export class SafetyService {
    */
   async block(blockerId: string, blockedId: string): Promise<boolean> {
     await this.assertTarget(blockerId, blockedId);
-    const created = await this.prisma.block.createMany({ data: [{ blockerId, blockedId }], skipDuplicates: true });
+    const created = await this.prisma.block.createMany({
+      data: [{ blockerId, blockedId }],
+      skipDuplicates: true,
+    });
     await this.afterBlock(blockerId, blockedId, created.count > 0);
     return true;
   }
@@ -95,10 +107,17 @@ export class SafetyService {
     if (!(await this.limiter.consume(key, RATE_LIMITS.reportsPerDay, DAY_S))) {
       const event: CapReachedEvent = { userId: reporterId, cap: 'reports.perDay' };
       this.events.emit(SAFETY_EVENTS.capReached, event);
-      throw new SafetyError(SafetyErrorCode.RATE_LIMITED, { retryAfterSeconds: await this.limiter.retryAfter(key, DAY_S) });
+      throw new SafetyError(SafetyErrorCode.RATE_LIMITED, {
+        retryAfterSeconds: await this.limiter.retryAfter(key, DAY_S),
+      });
     }
 
-    const conversationId = await this.conversationFor(reporterId, reportedId, context, input.conversationId ?? null);
+    const conversationId = await this.conversationFor(
+      reporterId,
+      reportedId,
+      context,
+      input.conversationId ?? null,
+    );
     const [snapshot, lowTrust] = await Promise.all([
       this.evidence.snapshot(reportedId, conversationId),
       this.isLowTrust(reporterId),
@@ -106,7 +125,10 @@ export class SafetyService {
 
     const now = new Date();
     const { report, blockCreated } = await this.prisma.$transaction(async (tx) => {
-      const blocked = await tx.block.createMany({ data: [{ blockerId: reporterId, blockedId: reportedId }], skipDuplicates: true });
+      const blocked = await tx.block.createMany({
+        data: [{ blockerId: reporterId, blockedId: reportedId }],
+        skipDuplicates: true,
+      });
       const open = await tx.report.findFirst({
         where: {
           reporterId,
@@ -240,7 +262,10 @@ export class SafetyService {
   }
 
   /** SAF-22, for moderation: `dismiss` or `restore` lifts the auto-hide. */
-  async liftAutoHide(userId: string, resolution: UserFlagResolution.DISMISS | UserFlagResolution.RESTORE): Promise<boolean> {
+  async liftAutoHide(
+    userId: string,
+    resolution: UserFlagResolution.DISMISS | UserFlagResolution.RESTORE,
+  ): Promise<boolean> {
     const lifted = await this.flags.resolve(userId, UserFlagType.AUTO_HIDDEN, resolution);
     await this.prisma.user.updateMany({
       where: { id: userId, status: MemberStatus.HIDDEN },
@@ -294,7 +319,10 @@ export class SafetyService {
       select: { id: true },
     });
     if (!match) return null;
-    const conversation = await this.prisma.conversation.findUnique({ where: { matchId: match.id }, select: { id: true } });
+    const conversation = await this.prisma.conversation.findUnique({
+      where: { matchId: match.id },
+      select: { id: true },
+    });
     return conversation?.id ?? null;
   }
 
@@ -313,5 +341,7 @@ export class SafetyService {
 
 function priorityOf(reasons: string[], current?: string): ModerationPriority {
   if (current === ModerationPriority.URGENT) return ModerationPriority.URGENT;
-  return reasons.some((r) => URGENT_REASONS.includes(r as ReportReason)) ? ModerationPriority.URGENT : ModerationPriority.NORMAL;
+  return reasons.some((r) => URGENT_REASONS.includes(r as ReportReason))
+    ? ModerationPriority.URGENT
+    : ModerationPriority.NORMAL;
 }

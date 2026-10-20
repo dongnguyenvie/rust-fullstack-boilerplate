@@ -24,7 +24,12 @@ const TIER_LOOK = {
 <template>
   <div class="@container flex flex-col gap-4 text-left">
     <div class="grid gap-3 @2xl:grid-cols-3">
-      <section v-for="tier in ['plus', 'gold', 'platinum'] as const" :key="tier" class="rounded-lg border p-4" :class="TIER_LOOK[tier].card">
+      <section
+        v-for="tier in ['plus', 'gold', 'platinum'] as const"
+        :key="tier"
+        class="rounded-lg border p-4"
+        :class="TIER_LOOK[tier].card"
+      >
         <h3 class="mb-2 font-extrabold">{{ $t(`subscriptions.tiers.${tier}.name`) }}</h3>
         <ul class="flex flex-col gap-1.5 text-sm">
           <li v-for="index in PERK_COUNT[tier]" :key="index" class="flex gap-2">

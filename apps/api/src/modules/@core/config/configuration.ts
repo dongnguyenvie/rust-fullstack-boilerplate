@@ -168,7 +168,10 @@ export const configuration = () => {
       banList: secretFromEnv('BAN_LIST_SECRET', 'ban-list'),
       // SAF-49: pepper of contact-block hashes, shared with devices. Its version is
       // `CONTACT_BLOCK_RULES.pepperVersion`; `CONTACT_BLOCK_PEPPER_V1` is the pre-NOL-107 name.
-      contactBlockPepper: secretFromEnv(['CONTACT_BLOCK_PEPPER', 'CONTACT_BLOCK_PEPPER_V1'], 'contact-pepper'),
+      contactBlockPepper: secretFromEnv(
+        ['CONTACT_BLOCK_PEPPER', 'CONTACT_BLOCK_PEPPER_V1'],
+        'contact-pepper',
+      ),
       // MKT-16: HMAC key of marketing unsubscribe tokens.
       marketingUnsubscribe: secretFromEnv('MARKETING_UNSUBSCRIBE_SECRET', 'marketing-unsubscribe'),
     },
@@ -265,7 +268,8 @@ export const configuration = () => {
       faceVerification: {
         provider: strFromEnv('FACE_VERIFICATION_PROVIDER', appEnv === 'production' ? 'rekognition' : 'stub'),
         // MOD-68: opt-in automatic approval. `VERIFICATION_MODE=auto` is the pre-NOL-107 spelling.
-        autoApprove: process.env.VERIFICATION_AUTO_APPROVE === 'true' || process.env.VERIFICATION_MODE === 'auto',
+        autoApprove:
+          process.env.VERIFICATION_AUTO_APPROVE === 'true' || process.env.VERIFICATION_MODE === 'auto',
         // `undefined` = `VERIFICATION_RULES.autoApproveAt`.
         autoApproveAt: positiveFromEnv('VERIFICATION_AUTO_APPROVE_AT'),
       },

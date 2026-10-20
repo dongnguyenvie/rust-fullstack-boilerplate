@@ -93,7 +93,13 @@ export class AccountDeletionService {
 
     const now = new Date();
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
-    if (!user || user.status !== MemberStatus.DELETED || user.purgedAt || !user.purgeAfter || user.purgeAfter <= now) {
+    if (
+      !user ||
+      user.status !== MemberStatus.DELETED ||
+      user.purgedAt ||
+      !user.purgeAfter ||
+      user.purgeAfter <= now
+    ) {
       throw new UserError(UserErrorCode.RESTORE_UNAVAILABLE);
     }
     // A suspension or ban that was in force when the member deleted comes back with the account.
@@ -122,7 +128,12 @@ export class AccountDeletionService {
       accessToken: session.accessToken,
       refreshToken: session.refreshToken,
       accessTokenExpiresAt: session.accessTokenExpiresAt,
-      user: { id: restored.id, email: restored.email, name: restored.name, status: restored.status as MemberStatus },
+      user: {
+        id: restored.id,
+        email: restored.email,
+        name: restored.name,
+        status: restored.status as MemberStatus,
+      },
       isNewUser: false,
       needsConsent: !(await this.consents.hasCurrent(userId)),
     };
@@ -134,7 +145,12 @@ export class AccountDeletionService {
     await this.queue.add(
       JOB_NAMES.users.purgeAccount,
       { userId },
-      { jobId, delay: Math.max(0, at.getTime() - Date.now()), attempts: 10, backoff: { type: 'exponential', delay: 60_000 } },
+      {
+        jobId,
+        delay: Math.max(0, at.getTime() - Date.now()),
+        attempts: 10,
+        backoff: { type: 'exponential', delay: 60_000 },
+      },
     );
   }
 
@@ -146,7 +162,11 @@ export class AccountDeletionService {
    */
   async requeueOverduePurges(graceMs = 60 * 60_000, batch = 500): Promise<number> {
     const overdue = await this.prisma.user.findMany({
-      where: { status: MemberStatus.DELETED, purgedAt: null, purgeAfter: { lt: new Date(Date.now() - graceMs) } },
+      where: {
+        status: MemberStatus.DELETED,
+        purgedAt: null,
+        purgeAfter: { lt: new Date(Date.now() - graceMs) },
+      },
       select: { id: true, purgeAfter: true },
       orderBy: { purgeAfter: 'asc' },
       take: batch,
@@ -180,7 +200,12 @@ export class AccountDeletionService {
 
   private async revokeAppleGrantOf(userId: string) {
     const apple = await this.prisma.identity.findFirst({
-      where: { userId, provider: AuthProvider.APPLE, refreshTokenEnc: { not: null }, clientId: { not: null } },
+      where: {
+        userId,
+        provider: AuthProvider.APPLE,
+        refreshTokenEnc: { not: null },
+        clientId: { not: null },
+      },
       select: { refreshTokenEnc: true, clientId: true },
     });
     if (apple?.refreshTokenEnc && apple.clientId) {

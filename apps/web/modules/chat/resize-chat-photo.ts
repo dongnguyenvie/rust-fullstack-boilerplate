@@ -39,7 +39,9 @@ export async function resizeChatPhoto(file: File): Promise<Blob> {
     context.fillStyle = '#ffffff';
     context.fillRect(0, 0, width, height);
     context.drawImage(bitmap, 0, 0, width, height);
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, CHAT_PHOTO_TYPE, JPEG_QUALITY));
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, CHAT_PHOTO_TYPE, JPEG_QUALITY),
+    );
     if (!blob) throw new ChatPhotoError(ErrorCode.PHOTO_UNSUPPORTED);
     return blob;
   } finally {

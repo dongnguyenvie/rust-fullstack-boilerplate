@@ -45,7 +45,9 @@ function move(index: number, delta: number) {
 
 <template>
   <div class="flex flex-col gap-3">
-    <p class="text-xs text-muted-foreground">{{ $t('profile.prompts.hint', { max: PROMPT_LIMITS.answersMax }) }}</p>
+    <p class="text-xs text-muted-foreground">
+      {{ $t('profile.prompts.hint', { max: PROMPT_LIMITS.answersMax }) }}
+    </p>
 
     <div
       v-for="(prompt, index) in prompts"
@@ -53,7 +55,9 @@ function move(index: number, delta: number) {
       class="flex flex-col gap-2 rounded-lg border border-border p-3"
     >
       <div class="flex items-start justify-between gap-2">
-        <Label :for="`profile-prompt-${index}`" class="pt-2 font-semibold">{{ promptText(prompt.key, locale) }}</Label>
+        <Label :for="`profile-prompt-${index}`" class="pt-2 font-semibold">{{
+          promptText(prompt.key, locale)
+        }}</Label>
         <div class="flex shrink-0 items-center">
           <Button
             type="button"
@@ -102,7 +106,9 @@ function move(index: number, delta: number) {
         <ProfileFieldError :id="`profile-prompt-${index}-error`" :failure="errorAt(index)" />
         <span
           class="ml-auto shrink-0 text-xs"
-          :class="charCount(prompt.answer) > PROMPT_LIMITS.answerMax ? 'text-destructive' : 'text-muted-foreground'"
+          :class="
+            charCount(prompt.answer) > PROMPT_LIMITS.answerMax ? 'text-destructive' : 'text-muted-foreground'
+          "
           aria-live="polite"
         >
           {{ charCount(prompt.answer) }} / {{ PROMPT_LIMITS.answerMax }}
@@ -112,7 +118,13 @@ function move(index: number, delta: number) {
 
     <ProfileFieldError :failure="errors.prompts" />
 
-    <Button v-if="canAdd" type="button" variant="outline" class="self-start rounded-full" @click="pickerOpen = true">
+    <Button
+      v-if="canAdd"
+      type="button"
+      variant="outline"
+      class="self-start rounded-full"
+      @click="pickerOpen = true"
+    >
       <Plus class="size-4" />
       {{ $t('profile.prompts.add') }}
     </Button>

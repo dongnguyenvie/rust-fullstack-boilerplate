@@ -17,7 +17,11 @@ const marketingEmail = useMarketingEmail();
 
 function position(): Promise<GeolocationPosition> {
   return new Promise((resolve, reject) =>
-    navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: false, timeout: 15_000, maximumAge: 60_000 }),
+    navigator.geolocation.getCurrentPosition(resolve, reject, {
+      enableHighAccuracy: false,
+      timeout: 15_000,
+      maximumAge: 60_000,
+    }),
   );
 }
 
@@ -32,7 +36,11 @@ async function locate() {
     const { coords } = await position();
     // Best effort: a failed opt-in must not block onboarding; Settings can turn it on later.
     if (marketing.value) await marketingEmail.choose(true, MemberConsentSource.ONBOARDING);
-    await props.state.saveLocation({ lat: coords.latitude, lng: coords.longitude, timeZone: deviceTimeZone() });
+    await props.state.saveLocation({
+      lat: coords.latitude,
+      lng: coords.longitude,
+      timeZone: deviceTimeZone(),
+    });
   } catch (error) {
     const code = (error as GeolocationPositionError | undefined)?.code;
     problem.value = code === 1 ? 'denied' : 'unavailable';
@@ -56,8 +64,20 @@ async function locate() {
       <Checkbox v-model="marketing" class="mt-0.5" />
       <span>{{ $t('onboarding.location.marketingEmail') }}</span>
     </label>
-    <Button variant="primary" size="lg" class="w-full" :disabled="locating || state.saving.value" @click="locate">
-      {{ locating ? $t('onboarding.location.locating') : problem ? $t('onboarding.location.retry') : $t('onboarding.location.allow') }}
+    <Button
+      variant="primary"
+      size="lg"
+      class="w-full"
+      :disabled="locating || state.saving.value"
+      @click="locate"
+    >
+      {{
+        locating
+          ? $t('onboarding.location.locating')
+          : problem
+            ? $t('onboarding.location.retry')
+            : $t('onboarding.location.allow')
+      }}
     </Button>
   </div>
 </template>

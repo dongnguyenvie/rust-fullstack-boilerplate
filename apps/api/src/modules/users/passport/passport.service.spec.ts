@@ -3,7 +3,11 @@ import { Locale, MemberStatus, PaidFeature, UserErrorCode } from '@repo/core';
 import { createPrismaMock, useFixedClock, useRealClock, type PrismaMock } from '@test/index';
 import { PLACE_SEARCH_MAX } from './dtos/passport.dto';
 import { BundledCitiesGeocodingProvider } from './geocoding';
-import { PASSPORT_CHANGE_WINDOW_S, PASSPORT_CHANGES_PER_DAY, PASSPORT_RECENT_MAX } from './passport.constants';
+import {
+  PASSPORT_CHANGE_WINDOW_S,
+  PASSPORT_CHANGES_PER_DAY,
+  PASSPORT_RECENT_MAX,
+} from './passport.constants';
 import { PassportService } from './passport.service';
 
 const HANOI = { id: 'vn-ha-noi', name: 'Hà Nội', countryCode: 'VN', countryName: 'Vietnam' };
@@ -37,12 +41,18 @@ describe('PassportService', () => {
       prisma.passport.findUnique
         .mockResolvedValueOnce(null)
         .mockResolvedValue({ userId: 'u1', placeId: 'vn-ha-noi', setAt: clock.now() } as never);
-      prisma.passportRecent.findMany.mockResolvedValue([{ placeId: 'vn-ha-noi', usedAt: clock.now() }] as never);
+      prisma.passportRecent.findMany.mockResolvedValue([
+        { placeId: 'vn-ha-noi', usedAt: clock.now() },
+      ] as never);
 
       const status = await service.set('u1', { placeId: 'vn-ha-noi' });
 
       const location = { placeId: 'vn-ha-noi', lat: 21.0285, lng: 105.8542, setAt: clock.now() };
-      expect(prisma.passport.upsert).toHaveBeenCalledWith({ where: { userId: 'u1' }, create: { userId: 'u1', ...location }, update: location });
+      expect(prisma.passport.upsert).toHaveBeenCalledWith({
+        where: { userId: 'u1' },
+        create: { userId: 'u1', ...location },
+        update: location,
+      });
       expect(prisma.passportRecent.upsert).toHaveBeenCalledWith({
         where: { userId_placeId: { userId: 'u1', placeId: 'vn-ha-noi' } },
         create: { userId: 'u1', placeId: 'vn-ha-noi', usedAt: clock.now() },
@@ -53,10 +63,17 @@ describe('PassportService', () => {
     });
 
     it('DIS-112: keeps only the last 5 distinct places', async () => {
-      prisma.passportRecent.findMany.mockResolvedValue([{ placeId: 'vn-ha-noi' }, { placeId: 'vn-da-nang' }] as never);
+      prisma.passportRecent.findMany.mockResolvedValue([
+        { placeId: 'vn-ha-noi' },
+        { placeId: 'vn-da-nang' },
+      ] as never);
       await service.set('u1', { placeId: 'vn-ha-noi' });
       expect(prisma.passportRecent.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { userId: 'u1' }, orderBy: { usedAt: 'desc' }, take: PASSPORT_RECENT_MAX }),
+        expect.objectContaining({
+          where: { userId: 'u1' },
+          orderBy: { usedAt: 'desc' },
+          take: PASSPORT_RECENT_MAX,
+        }),
       );
       expect(prisma.passportRecent.deleteMany).toHaveBeenCalledWith({
         where: { userId: 'u1', placeId: { notIn: ['vn-ha-noi', 'vn-da-nang'] } },
@@ -66,12 +83,18 @@ describe('PassportService', () => {
     it('DIS-111: a point snaps to the nearest catalog city within 100 km', async () => {
       await service.set('u1', { lat: 21.1, lng: 105.9 });
       expect(prisma.passport.upsert).toHaveBeenCalledWith(
-        expect.objectContaining({ create: expect.objectContaining({ placeId: 'vn-ha-noi', lat: 21.0285, lng: 105.8542 }) }),
+        expect.objectContaining({
+          create: expect.objectContaining({ placeId: 'vn-ha-noi', lat: 21.0285, lng: 105.8542 }),
+        }),
       );
     });
 
     it('DIS-111: setting the place already active is a no-op and does not count against the limit (DIS-118)', async () => {
-      prisma.passport.findUnique.mockResolvedValue({ userId: 'u1', placeId: 'vn-ha-noi', setAt: clock.now() } as never);
+      prisma.passport.findUnique.mockResolvedValue({
+        userId: 'u1',
+        placeId: 'vn-ha-noi',
+        setAt: clock.now(),
+      } as never);
       await service.set('u1', { placeId: 'vn-ha-noi' });
       expect(rateLimiter.consume).not.toHaveBeenCalled();
       expect(prisma.passport.upsert).not.toHaveBeenCalled();
@@ -83,18 +106,25 @@ describe('PassportService', () => {
       expect(prisma.passport.upsert).toHaveBeenCalled();
     });
 
-    it.each([null, MemberStatus.ONBOARDING, MemberStatus.HIDDEN, MemberStatus.SUSPENDED, MemberStatus.DELETED])(
-      'DIS-111: ONBOARDING_REQUIRED when the member is %s',
-      async (status) => {
-        prisma.user.findUnique.mockResolvedValue(status ? ({ status } as never) : null);
-        await expect(service.set('u1', { placeId: 'vn-ha-noi' })).rejects.toMatchObject({ code: UserErrorCode.ONBOARDING_REQUIRED });
-        expect(entitlements.has).not.toHaveBeenCalled();
-      },
-    );
+    it.each([
+      null,
+      MemberStatus.ONBOARDING,
+      MemberStatus.HIDDEN,
+      MemberStatus.SUSPENDED,
+      MemberStatus.DELETED,
+    ])('DIS-111: ONBOARDING_REQUIRED when the member is %s', async (status) => {
+      prisma.user.findUnique.mockResolvedValue(status ? ({ status } as never) : null);
+      await expect(service.set('u1', { placeId: 'vn-ha-noi' })).rejects.toMatchObject({
+        code: UserErrorCode.ONBOARDING_REQUIRED,
+      });
+      expect(entitlements.has).not.toHaveBeenCalled();
+    });
 
     it('DIS-111, DIS-115: ENTITLEMENT_REQUIRED without PASSPORT, checked before the place', async () => {
       entitlements.has.mockResolvedValue(false);
-      await expect(service.set('u1', { placeId: 'nowhere' })).rejects.toMatchObject({ code: UserErrorCode.ENTITLEMENT_REQUIRED });
+      await expect(service.set('u1', { placeId: 'nowhere' })).rejects.toMatchObject({
+        code: UserErrorCode.ENTITLEMENT_REQUIRED,
+      });
       expect(entitlements.has).toHaveBeenCalledWith('u1', PaidFeature.PASSPORT);
       expect(prisma.passport.upsert).not.toHaveBeenCalled();
     });
@@ -115,7 +145,11 @@ describe('PassportService', () => {
 
     it('DIS-118: counts real moves, 10 per 24 h window per member', async () => {
       await service.set('u1', { placeId: 'vn-ha-noi' });
-      expect(rateLimiter.consume).toHaveBeenCalledWith('passport:changes:u1', PASSPORT_CHANGES_PER_DAY, PASSPORT_CHANGE_WINDOW_S);
+      expect(rateLimiter.consume).toHaveBeenCalledWith(
+        'passport:changes:u1',
+        PASSPORT_CHANGES_PER_DAY,
+        PASSPORT_CHANGE_WINDOW_S,
+      );
     });
 
     it('DIS-118: RATE_LIMITED with retryAfterSeconds on the 11th change', async () => {
@@ -148,7 +182,11 @@ describe('PassportService', () => {
   describe('status', () => {
     it('DIS-115: a passport the member is no longer entitled to is cleared on read', async () => {
       entitlements.has.mockResolvedValue(false);
-      prisma.passport.findUnique.mockResolvedValue({ userId: 'u1', placeId: 'vn-ha-noi', setAt: clock.now() } as never);
+      prisma.passport.findUnique.mockResolvedValue({
+        userId: 'u1',
+        placeId: 'vn-ha-noi',
+        setAt: clock.now(),
+      } as never);
       const status = await service.status('u1');
       expect(prisma.passport.deleteMany).toHaveBeenCalledWith({ where: { userId: 'u1' } });
       expect(status).toMatchObject({ active: null, setAt: null, canUsePassport: false });
@@ -156,7 +194,10 @@ describe('PassportService', () => {
 
     it('DIS-112: names countries in the member locale and drops recents no longer in the catalog', async () => {
       prisma.user.findUnique.mockResolvedValue({ locale: Locale.VI } as never);
-      prisma.passportRecent.findMany.mockResolvedValue([{ placeId: 'vn-ha-noi' }, { placeId: 'xx-gone' }] as never);
+      prisma.passportRecent.findMany.mockResolvedValue([
+        { placeId: 'vn-ha-noi' },
+        { placeId: 'xx-gone' },
+      ] as never);
       const status = await service.status('u1');
       expect(status.recent).toEqual([{ ...HANOI, countryName: 'Việt Nam' }]);
     });

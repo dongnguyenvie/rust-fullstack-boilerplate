@@ -12,7 +12,6 @@ import { errorMessage } from '@/lib/graphql';
 import { useThemeColors } from '@/lib/use-theme-colors';
 import { LoadError } from '@/components/load-error';
 
-
 /** PRO-50..56: every committed change is saved at once and applies to the next deck request. */
 export default function DiscoverySettingsScreen() {
   const colors = useThemeColors();
@@ -41,7 +40,13 @@ export default function DiscoverySettingsScreen() {
   }
   if (error || !settings) {
     return (
-      <LoadError className="flex-1 bg-background" title={t('profile.loadError')} error={error} ns="profile" onRetry={reload} />
+      <LoadError
+        className="flex-1 bg-background"
+        title={t('profile.loadError')}
+        error={error}
+        ns="profile"
+        onRetry={reload}
+      />
     );
   }
 
@@ -64,12 +69,18 @@ export default function DiscoverySettingsScreen() {
   const ageMaxLabel = ages[1]! >= DISCOVERY_LIMITS.ageMax ? `${DISCOVERY_LIMITS.ageMax}+` : String(ages[1]);
 
   return (
-    <ScrollView contentInsetAdjustmentBehavior="automatic" className="bg-background" contentContainerClassName="gap-4 p-5">
+    <ScrollView
+      contentInsetAdjustmentBehavior="automatic"
+      className="bg-background"
+      contentContainerClassName="gap-4 p-5"
+    >
       <Card>
         <CardContent className="gap-4">
           <View className="flex-row justify-between">
             <Text className="font-semibold">{t('profile.discovery.distance')}</Text>
-            <Text className="text-muted-foreground">{t('profile.discovery.distanceValue', { km: distance })}</Text>
+            <Text className="text-muted-foreground">
+              {t('profile.discovery.distanceValue', { km: distance })}
+            </Text>
           </View>
           <RangeSlider
             min={DISCOVERY_LIMITS.maxDistanceMinKm}
@@ -103,7 +114,13 @@ export default function DiscoverySettingsScreen() {
         <CardContent className="gap-3">
           <Text className="font-semibold">{t('profile.discovery.showMe')}</Text>
           {GENDERS.map((gender) => (
-            <ChoiceRow key={gender} label={t(`onboarding.interestedIn.${gender}`)} selected={genders.includes(gender)} multi onPress={() => toggleGender(gender)} />
+            <ChoiceRow
+              key={gender}
+              label={t(`onboarding.interestedIn.${gender}`)}
+              selected={genders.includes(gender)}
+              multi
+              onPress={() => toggleGender(gender)}
+            />
           ))}
           <ChoiceRow
             label={t('onboarding.interestedIn.everyone')}

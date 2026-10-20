@@ -39,7 +39,9 @@ const GROUPS: Group[] = ['queues', 'manage', 'setup'];
 const items = computed(() => ADMIN_NAV.filter((item) => can(item.permission)));
 const top = computed(() => items.value.filter((item) => !GROUP_OF[item.to]));
 const groups = computed(() =>
-  GROUPS.map((key) => ({ key, items: items.value.filter((item) => GROUP_OF[item.to] === key) })).filter((group) => group.items.length),
+  GROUPS.map((key) => ({ key, items: items.value.filter((item) => GROUP_OF[item.to] === key) })).filter(
+    (group) => group.items.length,
+  ),
 );
 
 /**
@@ -106,9 +108,11 @@ function isActive(path: string) {
           :key="item.to"
           :to="item.to"
           class="relative mb-0.5 flex items-center gap-3 rounded-[0.625rem] px-3 py-2 text-sm font-semibold transition-colors"
-          :class="isActive(item.to)
-            ? 'bg-card text-foreground shadow-sm'
-            : 'text-soft-foreground hover:bg-card/60 hover:text-foreground'"
+          :class="
+            isActive(item.to)
+              ? 'bg-card text-foreground shadow-sm'
+              : 'text-soft-foreground hover:bg-card/60 hover:text-foreground'
+          "
           :title="collapsed ? $t(item.labelKey) : undefined"
         >
           <component :is="ADMIN_NAV_ICONS[item.icon]" class="size-4 shrink-0" />
@@ -125,7 +129,11 @@ function isActive(path: string) {
             <span
               v-else
               class="rounded-full px-2 py-0.5 text-2xs font-extrabold tabular-nums"
-              :class="pill(item.to)!.hot ? 'bg-destructive/12 text-destructive' : 'bg-plum-50 text-accent-foreground'"
+              :class="
+                pill(item.to)!.hot
+                  ? 'bg-destructive/12 text-destructive'
+                  : 'bg-plum-50 text-accent-foreground'
+              "
             >
               {{ pill(item.to)!.count }}
             </span>

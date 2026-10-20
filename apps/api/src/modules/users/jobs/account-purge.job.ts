@@ -48,7 +48,10 @@ export class AccountPurgeJob {
     await this.dataExport.deleteAllFor(userId);
 
     // Storage first: once the rows are gone nothing points at the objects any more.
-    const files = await this.prisma.file.findMany({ where: { ownerUserId: userId }, select: { id: true, storageKey: true, bucket: true } });
+    const files = await this.prisma.file.findMany({
+      where: { ownerUserId: userId },
+      select: { id: true, storageKey: true, bucket: true },
+    });
     for (const file of files) {
       await this.s3.deleteObject(file.storageKey, file.bucket);
     }

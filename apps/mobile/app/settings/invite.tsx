@@ -19,7 +19,12 @@ export default function InviteScreen() {
   if (status === 'loading') return <ActivityIndicator className="mt-10" />;
   if (!invite) {
     return (
-      <LoadError title={t('subscriptions.invite.error')} error={loadError} ns="subscriptions.invite" onRetry={() => void reload()} />
+      <LoadError
+        title={t('subscriptions.invite.error')}
+        error={loadError}
+        ns="subscriptions.invite"
+        onRetry={() => void reload()}
+      />
     );
   }
 
@@ -31,18 +36,37 @@ export default function InviteScreen() {
   }
 
   return (
-    <ScrollView contentInsetAdjustmentBehavior="automatic" className="bg-background" contentContainerClassName="gap-6 p-5 pb-12">
-      <Text className="text-muted-foreground">{t('subscriptions.invite.hint', { days: invite.rewardDays })}</Text>
+    <ScrollView
+      contentInsetAdjustmentBehavior="automatic"
+      className="bg-background"
+      contentContainerClassName="gap-6 p-5 pb-12"
+    >
+      <Text className="text-muted-foreground">
+        {t('subscriptions.invite.hint', { days: invite.rewardDays })}
+      </Text>
       <View className="gap-1 rounded-card bg-muted p-4">
         <Text className="text-sm text-muted-foreground">{t('subscriptions.invite.yourCode')}</Text>
         <Text className="text-2xl font-bold tracking-widest">{invite.code}</Text>
       </View>
-      <Button onPress={() => void Share.share({ message: t('subscriptions.invite.shareMessage', { link: invite.link }), url: invite.link })}>
+      <Button
+        onPress={() =>
+          void Share.share({
+            message: t('subscriptions.invite.shareMessage', { link: invite.link }),
+            url: invite.link,
+          })
+        }
+      >
         <Text>{t('subscriptions.invite.share')}</Text>
       </Button>
       <View className="gap-1">
-        <Text className="font-semibold">{t('subscriptions.invite.progress', { done: invite.rewardedCount, max: invite.maxRewards })}</Text>
-        {invite.pendingCount > 0 ? <Text className="text-sm text-muted-foreground">{t('subscriptions.invite.pending', { count: invite.pendingCount })}</Text> : null}
+        <Text className="font-semibold">
+          {t('subscriptions.invite.progress', { done: invite.rewardedCount, max: invite.maxRewards })}
+        </Text>
+        {invite.pendingCount > 0 ? (
+          <Text className="text-sm text-muted-foreground">
+            {t('subscriptions.invite.pending', { count: invite.pendingCount })}
+          </Text>
+        ) : null}
       </View>
       {invite.canApplyCode || applied || invite.invited ? (
         <View className="gap-3">
@@ -53,7 +77,14 @@ export default function InviteScreen() {
             <Text className="text-sm text-muted-foreground">{t('subscriptions.invite.invitedNote')}</Text>
           ) : (
             <>
-              <Input value={code} onChangeText={(v) => setCode(v.toUpperCase())} autoCapitalize="characters" autoCorrect={false} maxLength={16} placeholder={t('subscriptions.invite.enterCode')} />
+              <Input
+                value={code}
+                onChangeText={(v) => setCode(v.toUpperCase())}
+                autoCapitalize="characters"
+                autoCorrect={false}
+                maxLength={16}
+                placeholder={t('subscriptions.invite.enterCode')}
+              />
               <Button variant="outline" disabled={busy || !code.trim()} onPress={() => void onApply()}>
                 {busy ? <ActivityIndicator /> : <Text>{t('subscriptions.invite.apply')}</Text>}
               </Button>

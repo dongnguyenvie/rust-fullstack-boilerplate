@@ -42,7 +42,8 @@ function commitDistance(value: number[] | undefined) {
 function commitAges(value: number[] | undefined) {
   const [ageMin, ageMax] = value ?? [];
   if (ageMin === undefined || ageMax === undefined) return;
-  if (ageMin !== settings.value.ageMin || ageMax !== settings.value.ageMax) void props.state.save({ ageMin, ageMax });
+  if (ageMin !== settings.value.ageMin || ageMax !== settings.value.ageMax)
+    void props.state.save({ ageMin, ageMax });
 }
 
 function toggleGender(gender: Gender) {
@@ -59,7 +60,9 @@ const everyone = computed(() => GENDERS.every((g) => settings.value.showGenders.
     <section class="flex flex-col gap-3">
       <div class="flex items-baseline justify-between">
         <Label>{{ $t('profile.discoverySettings.distance') }}</Label>
-        <span class="text-sm font-semibold">{{ $t('profile.discoverySettings.distanceValue', { km: distance[0] }) }}</span>
+        <span class="text-sm font-semibold">{{
+          $t('profile.discoverySettings.distanceValue', { km: distance[0] })
+        }}</span>
       </div>
       <Slider
         v-model="distance"
@@ -95,9 +98,11 @@ const everyone = computed(() => GENDERS.every((g) => settings.value.showGenders.
           :key="gender"
           type="button"
           class="rounded-full border px-3 py-1.5 text-sm transition-colors"
-          :class="settings.showGenders.includes(gender)
-            ? 'border-primary bg-primary text-primary-foreground'
-            : 'border-border hover:border-primary'"
+          :class="
+            settings.showGenders.includes(gender)
+              ? 'border-primary bg-primary text-primary-foreground'
+              : 'border-border hover:border-primary'
+          "
           :aria-pressed="settings.showGenders.includes(gender)"
           @click="toggleGender(gender)"
         >
@@ -106,7 +111,11 @@ const everyone = computed(() => GENDERS.every((g) => settings.value.showGenders.
         <button
           type="button"
           class="rounded-full border px-3 py-1.5 text-sm transition-colors"
-          :class="everyone ? 'border-primary bg-primary text-primary-foreground' : 'border-border hover:border-primary'"
+          :class="
+            everyone
+              ? 'border-primary bg-primary text-primary-foreground'
+              : 'border-border hover:border-primary'
+          "
           :aria-pressed="everyone"
           @click="state.save({ showGenders: [...GENDERS] })"
         >
@@ -119,7 +128,9 @@ const everyone = computed(() => GENDERS.every((g) => settings.value.showGenders.
     <label class="flex items-center justify-between gap-4 text-sm">
       <span>
         <span class="block font-medium">{{ $t('profile.discoverySettings.widen') }}</span>
-        <span class="block text-xs text-muted-foreground">{{ $t('profile.discoverySettings.widenHint') }}</span>
+        <span class="block text-xs text-muted-foreground">{{
+          $t('profile.discoverySettings.widenHint')
+        }}</span>
       </span>
       <Switch
         :model-value="settings.widenWhenEmpty"

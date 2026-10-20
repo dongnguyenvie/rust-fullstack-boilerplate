@@ -47,8 +47,12 @@ export class ConsentService {
       // Falls through to the database.
     }
     const [terms, privacy] = await Promise.all([
-      this.prisma.consent.count({ where: { userId, document: ConsentDocument.TERMS, version: termsVersion } }),
-      this.prisma.consent.count({ where: { userId, document: ConsentDocument.PRIVACY, version: privacyVersion } }),
+      this.prisma.consent.count({
+        where: { userId, document: ConsentDocument.TERMS, version: termsVersion },
+      }),
+      this.prisma.consent.count({
+        where: { userId, document: ConsentDocument.PRIVACY, version: privacyVersion },
+      }),
     ]);
     const ok = terms > 0 && privacy > 0;
     if (ok) {
@@ -68,7 +72,13 @@ export class ConsentService {
     meta: ClientMeta & { platform?: string | null; appVersion?: string | null },
     db: ConsentDb = this.prisma,
   ): Promise<void> {
-    const base = { userId, ip: meta.ip, userAgent: meta.userAgent, platform: meta.platform ?? null, appVersion: meta.appVersion ?? null };
+    const base = {
+      userId,
+      ip: meta.ip,
+      userAgent: meta.userAgent,
+      platform: meta.platform ?? null,
+      appVersion: meta.appVersion ?? null,
+    };
     await db.consent.createMany({
       data: [
         { ...base, document: ConsentDocument.TERMS, version: consent.termsVersion },
@@ -78,7 +88,11 @@ export class ConsentService {
   }
 
   /** `acceptConsent`: only the current versions can be accepted. */
-  async accept(userId: string, consent: ConsentVersions, meta: Parameters<ConsentService['record']>[2]): Promise<void> {
+  async accept(
+    userId: string,
+    consent: ConsentVersions,
+    meta: Parameters<ConsentService['record']>[2],
+  ): Promise<void> {
     await this.assertCurrent(consent);
     await this.record(userId, consent, meta);
   }

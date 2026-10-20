@@ -96,9 +96,11 @@ function go(page: number) {
             v-else
             type="button"
             class="flex size-8 items-center justify-center rounded-md border text-sm tabular-nums disabled:cursor-not-allowed"
-            :class="item === page
-              ? 'border-primary text-primary font-medium'
-              : 'border-transparent hover:border-border hover:bg-muted'"
+            :class="
+              item === page
+                ? 'border-primary text-primary font-medium'
+                : 'border-transparent hover:border-border hover:bg-muted'
+            "
             :disabled="disabled"
             :aria-current="item === page ? 'page' : undefined"
             :aria-label="$t('pagination.page', { page: item })"

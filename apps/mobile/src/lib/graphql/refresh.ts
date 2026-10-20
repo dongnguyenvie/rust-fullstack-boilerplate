@@ -35,7 +35,9 @@ async function run(): Promise<boolean> {
     return false;
   }
 
-  const variables: VariablesOf<typeof RefreshSessionDocument> = { input: { refreshToken, deviceId: getClientInfo().deviceId } };
+  const variables: VariablesOf<typeof RefreshSessionDocument> = {
+    input: { refreshToken, deviceId: getClientInfo().deviceId },
+  };
   let body: RefreshResponse;
   try {
     const res = await fetch(API_URL, {

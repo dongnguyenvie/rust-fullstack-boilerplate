@@ -31,7 +31,11 @@ const tooShort = computed(() => next.value.length > 0 && next.value.length < ADM
 const mismatch = computed(() => confirmation.value.length > 0 && confirmation.value !== next.value);
 const sameAsCurrent = computed(() => next.value.length > 0 && next.value === current.value);
 const valid = computed(
-  () => current.value.length > 0 && next.value.length >= ADMIN_PASSWORD_MIN_LENGTH && next.value === confirmation.value && !sameAsCurrent.value,
+  () =>
+    current.value.length > 0 &&
+    next.value.length >= ADMIN_PASSWORD_MIN_LENGTH &&
+    next.value === confirmation.value &&
+    !sameAsCurrent.value,
 );
 
 async function submit() {
@@ -73,23 +77,46 @@ async function submit() {
     <Card>
       <CardHeader>
         <CardTitle class="text-base">{{ $t('admin.account.changePassword') }}</CardTitle>
-        <CardDescription>{{ $t('admin.account.changePasswordHint', { min: ADMIN_PASSWORD_MIN_LENGTH }) }}</CardDescription>
+        <CardDescription>{{
+          $t('admin.account.changePasswordHint', { min: ADMIN_PASSWORD_MIN_LENGTH })
+        }}</CardDescription>
       </CardHeader>
       <CardContent>
         <form class="space-y-4" @submit.prevent="submit">
           <div class="grid gap-2">
             <Label for="admin-current-password">{{ $t('admin.account.currentPassword') }}</Label>
-            <Input id="admin-current-password" v-model="current" type="password" autocomplete="current-password" required />
+            <Input
+              id="admin-current-password"
+              v-model="current"
+              type="password"
+              autocomplete="current-password"
+              required
+            />
           </div>
           <div class="grid gap-2">
             <Label for="admin-new-password">{{ $t('admin.account.newPassword') }}</Label>
-            <Input id="admin-new-password" v-model="next" type="password" autocomplete="new-password" required />
-            <SharedFormError v-if="tooShort" :message="$t('admin.account.tooShort', { min: ADMIN_PASSWORD_MIN_LENGTH })" />
+            <Input
+              id="admin-new-password"
+              v-model="next"
+              type="password"
+              autocomplete="new-password"
+              required
+            />
+            <SharedFormError
+              v-if="tooShort"
+              :message="$t('admin.account.tooShort', { min: ADMIN_PASSWORD_MIN_LENGTH })"
+            />
             <SharedFormError v-else-if="sameAsCurrent" :message="$t('admin.account.sameAsCurrent')" />
           </div>
           <div class="grid gap-2">
             <Label for="admin-confirm-password">{{ $t('admin.account.confirmPassword') }}</Label>
-            <Input id="admin-confirm-password" v-model="confirmation" type="password" autocomplete="new-password" required />
+            <Input
+              id="admin-confirm-password"
+              v-model="confirmation"
+              type="password"
+              autocomplete="new-password"
+              required
+            />
             <SharedFormError v-if="mismatch" :message="$t('admin.account.mismatch')" />
           </div>
           <SharedFormError v-if="failure" :message="errorMessage(failure)" />

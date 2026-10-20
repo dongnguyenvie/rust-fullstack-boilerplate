@@ -34,7 +34,9 @@ export class AnalyticsListener {
     ]);
     this.posthog.track(userId, AnalyticsEvent.ONBOARDING_COMPLETED, {
       photo_count: photoCount,
-      seconds_since_sign_up: user ? Math.max(0, Math.round((Date.now() - user.createdAt.getTime()) / 1000)) : 0,
+      seconds_since_sign_up: user
+        ? Math.max(0, Math.round((Date.now() - user.createdAt.getTime()) / 1000))
+        : 0,
     });
   }
 

@@ -33,12 +33,22 @@ export class VerificationResolver {
     @CurrentUser() user: MemberPrincipal,
     @Args('input') input: CreateVerificationUploadInput,
   ): Promise<CreateVerificationUploadOutput> {
-    return { upload: await this.verification.createUpload(user.id, input.requestId, input.contentType, input.sizeBytes) };
+    return {
+      upload: await this.verification.createUpload(
+        user.id,
+        input.requestId,
+        input.contentType,
+        input.sizeBytes,
+      ),
+    };
   }
 
   @MemberGuard()
   @Mutation(() => SubmitVerificationOutput)
-  async submitVerification(@CurrentUser() user: MemberPrincipal, @Args('input') input: SubmitVerificationInput): Promise<SubmitVerificationOutput> {
+  async submitVerification(
+    @CurrentUser() user: MemberPrincipal,
+    @Args('input') input: SubmitVerificationInput,
+  ): Promise<SubmitVerificationOutput> {
     return { verification: await this.verification.submit(user.id, input.requestId) };
   }
 }

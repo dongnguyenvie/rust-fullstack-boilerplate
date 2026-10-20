@@ -27,7 +27,11 @@ describe('NotificationsCron', () => {
   it('NTF-10: purges stale tokens under the daily cron lock', async () => {
     const runOnce = jest.spyOn(redis, 'runOnce');
     await cron.purge();
-    expect(runOnce).toHaveBeenCalledWith('cron:notifications:token-purge', CRON_LOCK_TTL_S.day, expect.any(Function));
+    expect(runOnce).toHaveBeenCalledWith(
+      'cron:notifications:token-purge',
+      CRON_LOCK_TTL_S.day,
+      expect.any(Function),
+    );
     expect(notifications.purgeStaleTokens).toHaveBeenCalledTimes(1);
   });
 

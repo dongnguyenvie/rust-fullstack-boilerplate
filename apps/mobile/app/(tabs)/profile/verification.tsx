@@ -89,10 +89,15 @@ export default function VerificationScreen() {
         <CameraView ref={camera} style={{ flex: 1 }} facing="front" />
         <SafeAreaView className="absolute inset-x-0 top-0 items-center px-5" edges={['top']}>
           <View className="mt-3 rounded-2xl bg-black/60 px-4 py-3">
-            <Text className="text-center text-lg font-bold text-white">{t(`verification.poses.${request.pose}`)}</Text>
+            <Text className="text-center text-lg font-bold text-white">
+              {t(`verification.poses.${request.pose}`)}
+            </Text>
           </View>
         </SafeAreaView>
-        <SafeAreaView className="absolute inset-x-0 bottom-0 flex-row items-center justify-center gap-4 px-5 pb-4" edges={['bottom']}>
+        <SafeAreaView
+          className="absolute inset-x-0 bottom-0 flex-row items-center justify-center gap-4 px-5 pb-4"
+          edges={['bottom']}
+        >
           <Button variant="secondary" onPress={() => setPhase('idle')}>
             <Text>{t('common.cancel')}</Text>
           </Button>
@@ -115,7 +120,9 @@ export default function VerificationScreen() {
         {phase === 'sending' ? (
           <View className="items-center gap-2">
             <ActivityIndicator color={colors.primary} />
-            <Text className="text-sm text-muted-foreground">{t('verification.sending', { percent: Math.round(flow.progress * 100) })}</Text>
+            <Text className="text-sm text-muted-foreground">
+              {t('verification.sending', { percent: Math.round(flow.progress * 100) })}
+            </Text>
           </View>
         ) : (
           <View className="gap-3">
@@ -158,10 +165,16 @@ export default function VerificationScreen() {
         <View className="gap-4 py-4">
           <Text className="text-2xl font-extrabold">{t('verification.intro.title')}</Text>
           <Text className="text-muted-foreground">{t('verification.intro.body')}</Text>
-          {verification.status === MemberVerificationStatus.APPROVED ? <Text className="text-muted-foreground">{t('verification.intro.dropped')}</Text> : null}
+          {verification.status === MemberVerificationStatus.APPROVED ? (
+            <Text className="text-muted-foreground">{t('verification.intro.dropped')}</Text>
+          ) : null}
           {verification.status === MemberVerificationStatus.REJECTED ? (
             <Text className="text-pass">
-              {t('verification.rejected', { reason: t(`verification.reasons.${verification.reason ?? 'other'}`, { defaultValue: t('verification.reasons.other') }) })}
+              {t('verification.rejected', {
+                reason: t(`verification.reasons.${verification.reason ?? 'other'}`, {
+                  defaultValue: t('verification.reasons.other'),
+                }),
+              })}
             </Text>
           ) : null}
           {failure === 'CAMERA_DENIED' ? (
@@ -175,7 +188,13 @@ export default function VerificationScreen() {
             <Text className="text-pass">{errorText(failure)}</Text>
           ) : null}
           <Button onPress={() => void begin()} disabled={verification.attemptsLeft === 0}>
-            <Text>{t(verification.status === MemberVerificationStatus.REJECTED ? 'common.retry' : 'verification.start')}</Text>
+            <Text>
+              {t(
+                verification.status === MemberVerificationStatus.REJECTED
+                  ? 'common.retry'
+                  : 'verification.start',
+              )}
+            </Text>
           </Button>
         </View>
       )}

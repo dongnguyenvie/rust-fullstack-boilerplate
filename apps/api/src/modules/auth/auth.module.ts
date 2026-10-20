@@ -22,9 +22,7 @@ import { MemberAuthModule } from './member/member-auth.module';
     }),
     MemberAuthModule,
   ],
-  providers: [
-    JwtStrategy,
-  ],
+  providers: [JwtStrategy],
   exports: [JwtModule],
 })
 export class AuthModule {}

@@ -20,34 +20,58 @@ export default function DataExportScreen() {
     const result = await work;
     if (!result.ok) setActionError(result.error);
   };
-  const date = (value?: string | null) =>
-    value ? formatDateTime(value) : '';
+  const date = (value?: string | null) => (value ? formatDateTime(value) : '');
 
   // The hourly sweep may expire a file while the screen is open.
-  const expired = latest?.status === DataExportStatus.READY && latest.expiresAt != null && new Date(latest.expiresAt) <= new Date();
+  const expired =
+    latest?.status === DataExportStatus.READY &&
+    latest.expiresAt != null &&
+    new Date(latest.expiresAt) <= new Date();
   const status = expired ? DataExportStatus.EXPIRED : latest?.status;
-  
+
   return (
-    <ScrollView contentInsetAdjustmentBehavior="automatic" className="bg-background" contentContainerClassName="gap-4 p-5 pb-12">
+    <ScrollView
+      contentInsetAdjustmentBehavior="automatic"
+      className="bg-background"
+      contentContainerClassName="gap-4 p-5 pb-12"
+    >
       <Text>{t('settings.dataExport.hint')}</Text>
 
       {loading ? <ActivityIndicator /> : null}
 
-      {status === DataExportStatus.PENDING ? <Text>{t('settings.dataExport.pending', { date: date(latest?.requestedAt) })}</Text> : null}
-      {status === DataExportStatus.READY ? <Text>{t('settings.dataExport.ready', { date: date(latest?.expiresAt) })}</Text> : null}
-      {status === DataExportStatus.EXPIRED ? <Text className="text-muted-foreground">{t('settings.dataExport.expired')}</Text> : null}
-      {status === DataExportStatus.FAILED ? <Text className="text-pass">{t('settings.dataExport.failed')}</Text> : null}
-      {actionError ? <Text className="text-sm text-pass">{errorMessage(t, ['settings', 'auth'], actionError)}</Text> : null}
+      {status === DataExportStatus.PENDING ? (
+        <Text>{t('settings.dataExport.pending', { date: date(latest?.requestedAt) })}</Text>
+      ) : null}
+      {status === DataExportStatus.READY ? (
+        <Text>{t('settings.dataExport.ready', { date: date(latest?.expiresAt) })}</Text>
+      ) : null}
+      {status === DataExportStatus.EXPIRED ? (
+        <Text className="text-muted-foreground">{t('settings.dataExport.expired')}</Text>
+      ) : null}
+      {status === DataExportStatus.FAILED ? (
+        <Text className="text-pass">{t('settings.dataExport.failed')}</Text>
+      ) : null}
+      {actionError ? (
+        <Text className="text-sm text-pass">{errorMessage(t, ['settings', 'auth'], actionError)}</Text>
+      ) : null}
 
       {error ? <LoadError error={error} ns={['settings', 'auth']} onRetry={reload} /> : null}
 
       {!loading && !error && status === DataExportStatus.READY && latest ? (
         <Button disabled={pending} onPress={() => void act(download(latest.id))}>
-          {pending ? <ActivityIndicator color={COLORS.white} /> : <Text>{t('settings.dataExport.download')}</Text>}
+          {pending ? (
+            <ActivityIndicator color={COLORS.white} />
+          ) : (
+            <Text>{t('settings.dataExport.download')}</Text>
+          )}
         </Button>
       ) : null}
       {!loading && !error && status !== DataExportStatus.READY ? (
-        <Button variant="outline" disabled={pending || status === DataExportStatus.PENDING} onPress={() => void act(request())}>
+        <Button
+          variant="outline"
+          disabled={pending || status === DataExportStatus.PENDING}
+          onPress={() => void act(request())}
+        >
           {pending ? <ActivityIndicator /> : <Text>{t('settings.dataExport.request')}</Text>}
         </Button>
       ) : null}

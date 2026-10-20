@@ -1,5 +1,12 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { EntitlementStatus, StoreEnvironment, StoreOfferType, StoreTransactionStatus, SubscriptionStore, SubscriptionErrorCode } from '@repo/core';
+import {
+  EntitlementStatus,
+  StoreEnvironment,
+  StoreOfferType,
+  StoreTransactionStatus,
+  SubscriptionStore,
+  SubscriptionErrorCode,
+} from '@repo/core';
 import { Prisma, type StoreTransaction } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { ConsumablesService, VOIDED_ONE_TIME } from '../consumables/consumables.service';
@@ -53,7 +60,11 @@ export class GooglePlayPurchasesService {
   ) {}
 
   /** SUB-7: verify a purchase token, bind it to the member, grant what it buys, then acknowledge it. */
-  async verifyPlayPurchase(userId: string, productId: string, purchaseToken: string): Promise<MySubscription> {
+  async verifyPlayPurchase(
+    userId: string,
+    productId: string,
+    purchaseToken: string,
+  ): Promise<MySubscription> {
     const state = await this.play.fetchState(purchaseToken);
     if (state.pending || state.productId !== productId) {
       throw new SubscriptionError(SubscriptionErrorCode.INVALID_PURCHASE);
@@ -74,14 +85,16 @@ export class GooglePlayPurchasesService {
     for (const token of purchaseTokens.slice(0, 20)) {
       try {
         const state = await this.play.fetchState(token);
-        if (state.pending || !state.accountToken) throw new SubscriptionError(SubscriptionErrorCode.INVALID_PURCHASE);
+        if (state.pending || !state.accountToken)
+          throw new SubscriptionError(SubscriptionErrorCode.INVALID_PURCHASE);
         if (state.accountToken.toLowerCase() !== userId.toLowerCase()) {
           throw new SubscriptionError(SubscriptionErrorCode.PURCHASE_BELONGS_TO_ANOTHER_ACCOUNT);
         }
         await this.sync(userId, state);
         restored += 1;
       } catch (error) {
-        if (!(error instanceof SubscriptionError) || error.code === SubscriptionErrorCode.STORE_UNAVAILABLE) throw error;
+        if (!(error instanceof SubscriptionError) || error.code === SubscriptionErrorCode.STORE_UNAVAILABLE)
+          throw error;
         firstFailure ??= error;
       }
     }
@@ -102,7 +115,8 @@ export class GooglePlayPurchasesService {
    */
   async handlePush(body: PubSubPushBody): Promise<void> {
     const messageId = body?.message?.messageId;
-    if (!messageId || !body.message?.data) throw new SubscriptionError(SubscriptionErrorCode.INVALID_PURCHASE);
+    if (!messageId || !body.message?.data)
+      throw new SubscriptionError(SubscriptionErrorCode.INVALID_PURCHASE);
     let event: DeveloperNotification;
     try {
       event = JSON.parse(Buffer.from(body.message.data, 'base64').toString('utf8')) as DeveloperNotification;
@@ -134,7 +148,8 @@ export class GooglePlayPurchasesService {
 
     if (event.packageName && event.packageName === this.play.packageName) {
       try {
-        if (sub?.purchaseToken) await this.onSubscriptionNotification(sub.purchaseToken, sub.notificationType);
+        if (sub?.purchaseToken)
+          await this.onSubscriptionNotification(sub.purchaseToken, sub.notificationType);
         else if (voided?.purchaseToken && voided.productType === VOIDED_SUBSCRIPTION) {
           await this.onVoided(voided.purchaseToken);
         } else if (voided?.purchaseToken && voided.productType === VOIDED_ONE_TIME) {
@@ -142,13 +157,17 @@ export class GooglePlayPurchasesService {
         }
       } catch (error) {
         // A purchase we can never accept is logged and acknowledged; anything transient is a 5xx so Pub/Sub retries.
-        if (!(error instanceof SubscriptionError) || error.code === SubscriptionErrorCode.STORE_UNAVAILABLE) throw error;
+        if (!(error instanceof SubscriptionError) || error.code === SubscriptionErrorCode.STORE_UNAVAILABLE)
+          throw error;
         this.logger.warn(`Play notification ${messageId} (${type}) dropped: ${error.code}`);
       }
     } else if (event.packageName) {
       this.logger.warn(`Play notification ${messageId} for another package ${event.packageName} ignored`);
     }
-    await this.prisma.storeNotification.update({ where: { id: record.id }, data: { processedAt: new Date() } });
+    await this.prisma.storeNotification.update({
+      where: { id: record.id },
+      data: { processedAt: new Date() },
+    });
   }
 
   private async onSubscriptionNotification(purchaseToken: string, notificationType: number | undefined) {
@@ -194,8 +213,10 @@ export class GooglePlayPurchasesService {
   private async sync(userId: string, state: PlayState): Promise<void> {
     await this.subscriptions.apply(userId, STORE, state);
     if (state.linkedPurchaseToken) await this.endLinked(userId, state.linkedPurchaseToken);
-    const grants = state.status === StoreTransactionStatus.ACTIVE || state.status === StoreTransactionStatus.GRACE;
-    if (grants && !state.acknowledged) await this.play.acknowledge(state.productId, state.originalTransactionId);
+    const grants =
+      state.status === StoreTransactionStatus.ACTIVE || state.status === StoreTransactionStatus.GRACE;
+    if (grants && !state.acknowledged)
+      await this.play.acknowledge(state.productId, state.originalTransactionId);
   }
 
   /** Upgrade, downgrade or resubscribe: the old token ends so one entitlement stays active. */
@@ -203,7 +224,11 @@ export class GooglePlayPurchasesService {
     const old = await this.findTransaction(linkedToken);
     if (!old || old.userId !== userId) return;
     const now = new Date();
-    const ended = [StoreTransactionStatus.ACTIVE, StoreTransactionStatus.GRACE, StoreTransactionStatus.ON_HOLD];
+    const ended = [
+      StoreTransactionStatus.ACTIVE,
+      StoreTransactionStatus.GRACE,
+      StoreTransactionStatus.ON_HOLD,
+    ];
     if (!ended.includes(old.status as StoreTransactionStatus)) return;
     await this.prisma.$transaction([
       this.prisma.storeTransaction.update({
@@ -226,7 +251,10 @@ export class GooglePlayPurchasesService {
 
   private async userFromAccountId(accountId: string | null): Promise<string | null> {
     if (!accountId || !UUID.test(accountId)) return null;
-    const user = await this.prisma.user.findUnique({ where: { id: accountId.toLowerCase() }, select: { id: true } });
+    const user = await this.prisma.user.findUnique({
+      where: { id: accountId.toLowerCase() },
+      select: { id: true },
+    });
     return user?.id ?? null;
   }
 }

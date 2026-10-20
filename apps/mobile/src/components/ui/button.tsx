@@ -60,8 +60,20 @@ const buttonTextVariants = cva('text-[15px] font-bold text-foreground', {
 type ButtonProps = React.ComponentProps<typeof Pressable> & VariantProps<typeof buttonVariants>;
 
 const GRADIENT_SHADOW = {
-  primary: { shadowColor: COLORS.rose, shadowOpacity: 0.45, shadowRadius: 12, shadowOffset: { width: 0, height: 8 }, elevation: 6 },
-  plum: { shadowColor: COLORS.plum, shadowOpacity: 0.4, shadowRadius: 12, shadowOffset: { width: 0, height: 8 }, elevation: 6 },
+  primary: {
+    shadowColor: COLORS.rose,
+    shadowOpacity: 0.45,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 6,
+  },
+  plum: {
+    shadowColor: COLORS.plum,
+    shadowOpacity: 0.4,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 6,
+  },
 } as const;
 
 function Button({ className, variant, size, children, style, ...props }: ButtonProps) {

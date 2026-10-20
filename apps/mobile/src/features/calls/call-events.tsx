@@ -30,7 +30,12 @@ export function CallEvents() {
     if (event.videoCalls) putVideoCalls(event.conversationId, event.videoCalls);
     if (event.call) {
       putCall(event.call);
-      if (event.type === CallEventType.RINGING && !event.call.outgoing && event.call.status === CallStatus.RINGING) openCallScreen(event.call.id);
+      if (
+        event.type === CallEventType.RINGING &&
+        !event.call.outgoing &&
+        event.call.status === CallStatus.RINGING
+      )
+        openCallScreen(event.call.id);
     }
   });
 

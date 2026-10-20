@@ -20,7 +20,8 @@ const PAD = { top: 8, right: 8, bottom: 4, left: 8 };
 
 const max = computed(() => Math.max(1, ...props.lines.flatMap((line) => line.values)));
 const x = (index: number) =>
-  PAD.left + (props.dates.length <= 1 ? 0 : (index / (props.dates.length - 1)) * (WIDTH - PAD.left - PAD.right));
+  PAD.left +
+  (props.dates.length <= 1 ? 0 : (index / (props.dates.length - 1)) * (WIDTH - PAD.left - PAD.right));
 const y = (value: number) => PAD.top + (1 - value / max.value) * (HEIGHT - PAD.top - PAD.bottom);
 
 const paths = computed(() =>
@@ -28,7 +29,9 @@ const paths = computed(() =>
     key: line.key,
     label: line.label,
     color: COLORS[i % COLORS.length],
-    d: line.values.map((value, index) => `${index ? 'L' : 'M'}${x(index).toFixed(1)},${y(value).toFixed(1)}`).join(' '),
+    d: line.values
+      .map((value, index) => `${index ? 'L' : 'M'}${x(index).toFixed(1)},${y(value).toFixed(1)}`)
+      .join(' '),
   })),
 );
 
@@ -52,7 +55,15 @@ function onMove(event: PointerEvent) {
         @pointermove="onMove"
         @pointerleave="hover = null"
       >
-        <line :x1="PAD.left" :x2="WIDTH - PAD.right" :y1="y(0)" :y2="y(0)" class="stroke-border" stroke-width="1" vector-effect="non-scaling-stroke" />
+        <line
+          :x1="PAD.left"
+          :x2="WIDTH - PAD.right"
+          :y1="y(0)"
+          :y2="y(0)"
+          class="stroke-border"
+          stroke-width="1"
+          vector-effect="non-scaling-stroke"
+        />
         <line
           :x1="PAD.left"
           :x2="WIDTH - PAD.right"
@@ -84,7 +95,9 @@ function onMove(event: PointerEvent) {
           vector-effect="non-scaling-stroke"
         />
       </svg>
-      <span class="pointer-events-none absolute top-0 left-1 text-3xs text-muted-foreground tabular-nums">{{ formatValue(max) }}</span>
+      <span class="pointer-events-none absolute top-0 left-1 text-3xs text-muted-foreground tabular-nums">{{
+        formatValue(max)
+      }}</span>
       <div
         v-if="hover !== null"
         class="pointer-events-none absolute top-2 z-10 min-w-32 rounded-md border border-border bg-popover px-2 py-1 text-xs shadow-sm"
@@ -92,8 +105,12 @@ function onMove(event: PointerEvent) {
       >
         <p class="font-medium">{{ formatDay(dates[hover]!) }}</p>
         <p v-for="path in paths" :key="path.key" class="flex items-center justify-between gap-3">
-          <span class="flex items-center gap-1.5"><span class="size-2 rounded-full" :style="{ background: path.color }" />{{ path.label }}</span>
-          <span class="tabular-nums">{{ formatValue(lines.find((line) => line.key === path.key)!.values[hover] ?? 0) }}</span>
+          <span class="flex items-center gap-1.5"
+            ><span class="size-2 rounded-full" :style="{ background: path.color }" />{{ path.label }}</span
+          >
+          <span class="tabular-nums">{{
+            formatValue(lines.find((line) => line.key === path.key)!.values[hover] ?? 0)
+          }}</span>
         </p>
       </div>
     </div>

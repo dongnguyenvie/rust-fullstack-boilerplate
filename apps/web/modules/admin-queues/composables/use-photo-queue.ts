@@ -1,4 +1,9 @@
-import { AdminPhotoQueueDocument, AdminReviewPhotoDocument, ModerationDecision, type AdminPhotoQueueQuery } from '~/graphql';
+import {
+  AdminPhotoQueueDocument,
+  AdminReviewPhotoDocument,
+  ModerationDecision,
+  type AdminPhotoQueueQuery,
+} from '~/graphql';
 import { adminRequest } from '~/modules/admin/admin-client';
 import { useCursorPages } from '~/modules/admin/composables/use-cursor-pages';
 import type { ApiFailure } from '~/core/graphql/graphql-errors';
@@ -17,7 +22,9 @@ export function usePhotoQueue() {
 
   async function load() {
     busy.value = true;
-    const result = await adminRequest(AdminPhotoQueueDocument, { input: { first: PAGE_SIZE, after: pages.after.value } });
+    const result = await adminRequest(AdminPhotoQueueDocument, {
+      input: { first: PAGE_SIZE, after: pages.after.value },
+    });
     busy.value = false;
     loading.value = false;
     failure.value = result.failure;
@@ -40,7 +47,11 @@ export function usePhotoQueue() {
   }
 
   /** `reason` is required for a rejection (a PHOTO_REJECT_REASONS key). */
-  async function review(id: string, decision: ModerationDecision, reason?: string): Promise<ApiFailure | null> {
+  async function review(
+    id: string,
+    decision: ModerationDecision,
+    reason?: string,
+  ): Promise<ApiFailure | null> {
     const result = await adminRequest(AdminReviewPhotoDocument, {
       input: { reviewId: id, decision, reason: decision === ModerationDecision.REJECT ? reason : null },
     });

@@ -28,7 +28,11 @@ export function useLegalDocuments() {
   async function refresh() {
     const results = await Promise.all(
       LEGAL_TYPES.flatMap((type) =>
-        LEGAL_LOCALES.map(async (locale) => ({ type, locale, result: await adminRequest(AdminLegalDocumentDocument, { input: { type, locale } }) })),
+        LEGAL_LOCALES.map(async (locale) => ({
+          type,
+          locale,
+          result: await adminRequest(AdminLegalDocumentDocument, { input: { type, locale } }),
+        })),
       ),
     );
     loading.value = false;
@@ -49,7 +53,10 @@ export function useLegalDocuments() {
     publishing.value = false;
     failure.value = result.failure;
     if (result.failure) return result.failure;
-    documents.value = { ...documents.value, [key(input.type, input.locale)]: result.data.adminPublishLegalDocument.document };
+    documents.value = {
+      ...documents.value,
+      [key(input.type, input.locale)]: result.data.adminPublishLegalDocument.document,
+    };
     return null;
   }
 

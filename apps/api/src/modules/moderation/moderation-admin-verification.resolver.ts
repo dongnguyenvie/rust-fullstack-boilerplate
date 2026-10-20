@@ -18,7 +18,9 @@ export class AdminVerificationResolver {
 
   @PoliciesGuard({ permissions: [PermissionKey.PHOTO_REVIEW] })
   @Query(() => AdminVerificationQueueOutput)
-  adminVerificationQueue(@Args('input') input: AdminVerificationQueueInput): Promise<AdminVerificationQueueOutput> {
+  adminVerificationQueue(
+    @Args('input') input: AdminVerificationQueueInput,
+  ): Promise<AdminVerificationQueueOutput> {
     return this.verification.queue(input.first, input.after);
   }
 
@@ -29,6 +31,8 @@ export class AdminVerificationResolver {
     @Args('input') input: AdminReviewVerificationInput,
     @ClientMetaParam() meta: ClientMeta,
   ): Promise<AdminReviewVerificationOutput> {
-    return { item: await this.verification.review(user.id, input.requestId, input.decision, input.reason, meta) };
+    return {
+      item: await this.verification.review(user.id, input.requestId, input.decision, input.reason, meta),
+    };
   }
 }

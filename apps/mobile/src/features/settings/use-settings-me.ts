@@ -7,7 +7,10 @@ import { MyIdentitiesDocument } from '@/graphql';
 /** Account email and linked sign-in methods (ACC-20..23). */
 export function useSettingsMe() {
   const { me, loading: meLoading, error: meError, reload: reloadMe } = useMe();
-  const [{ data, fetching, error }, refetch] = useQuery({ query: MyIdentitiesDocument, requestPolicy: 'cache-and-network' });
+  const [{ data, fetching, error }, refetch] = useQuery({
+    query: MyIdentitiesDocument,
+    requestPolicy: 'cache-and-network',
+  });
   return {
     email: me?.email ?? null,
     identities: data?.myIdentities.identities ?? [],

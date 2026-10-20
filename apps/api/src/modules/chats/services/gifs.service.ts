@@ -6,7 +6,12 @@ import type { SearchGifsInput } from '../dtos/search-gifs.input';
 import type { TrendingGifsInput } from '../dtos/trending-gifs.input';
 import type { SearchGifsOutput } from '../dtos/search-gifs.output';
 import type { TrendingGifsOutput } from '../dtos/trending-gifs.output';
-import { GIF_PROVIDER, type GifProvider, type ProviderGif, type ProviderGifPage } from '../providers/gif.provider';
+import {
+  GIF_PROVIDER,
+  type GifProvider,
+  type ProviderGif,
+  type ProviderGifPage,
+} from '../providers/gif.provider';
 import { ChatLimitsService } from './chat-limits.service';
 
 /** CHA-72: trending and search through the provider, cached 10 minutes per (query, page). */
@@ -22,7 +27,9 @@ export class GifsService {
 
   async trending({ first, after }: TrendingGifsInput): Promise<TrendingGifsOutput> {
     const [limit, from] = paging(first, after);
-    return this.cached(from, `chats:gifs:trending:${limit}:${from}`, () => this.provider.trending(limit, from));
+    return this.cached(from, `chats:gifs:trending:${limit}:${from}`, () =>
+      this.provider.trending(limit, from),
+    );
   }
 
   async search(userId: string, { query, first, after, locale }: SearchGifsInput): Promise<SearchGifsOutput> {
@@ -41,7 +48,11 @@ export class GifsService {
     return this.provider.byId(id);
   }
 
-  private async cached(from: number, key: string, load: () => Promise<ProviderGifPage>): Promise<TrendingGifsOutput> {
+  private async cached(
+    from: number,
+    key: string,
+    load: () => Promise<ProviderGifPage>,
+  ): Promise<TrendingGifsOutput> {
     try {
       const hit = await this.redis.get(key);
       if (hit) return toPage(from, JSON.parse(hit) as ProviderGifPage);
@@ -68,7 +79,14 @@ function paging(first?: number | null, after?: string | null): [number, number] 
 }
 
 function toPage(from: number, page: ProviderGifPage): TrendingGifsOutput {
-  const data = page.gifs.map(({ id, url, stillUrl, width, height, title }) => ({ id, url, stillUrl, width, height, title }));
+  const data = page.gifs.map(({ id, url, stillUrl, width, height, title }) => ({
+    id,
+    url,
+    stillUrl,
+    width,
+    height,
+    title,
+  }));
   return {
     data,
     pageInfo: {

@@ -1,7 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { useClient, type AnyVariables, type DocumentInput } from 'urql';
 
-type Args<Data, Variables extends AnyVariables> = { query: DocumentInput<Data, Variables>; variables?: Variables; pause?: boolean };
+type Args<Data, Variables extends AnyVariables> = {
+  query: DocumentInput<Data, Variables>;
+  variables?: Variables;
+  pause?: boolean;
+};
 
 /**
  * Calls `onData` for every subscription result, outside render. urql's `useSubscription` runs its handler

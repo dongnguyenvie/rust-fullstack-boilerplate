@@ -26,7 +26,10 @@ describe('ProfilesService', () => {
   let service: ProfilesService;
   const entitled = new Set<string>();
   const blocked = new Set<string>();
-  const passports = new Map<string, { id: string; name: string; countryCode: string; lat: number; lng: number }>();
+  const passports = new Map<
+    string,
+    { id: string; name: string; countryCode: string; lat: number; lng: number }
+  >();
   const photos = { visiblePhotos: jest.fn() };
   const videos = { visibleVideos: jest.fn() };
   const spotify = { publicSpotify: jest.fn() };
@@ -47,8 +50,12 @@ describe('ProfilesService', () => {
     photos.visiblePhotos.mockResolvedValue(new Map());
     videos.visibleVideos.mockResolvedValue(new Map());
     spotify.publicSpotify.mockResolvedValue(new Map());
-    blocks.blockedAmong.mockImplementation(async (_: string, ids: string[]) => new Set(ids.filter((id) => blocked.has(id))));
-    entitlements.has.mockImplementation(async (userId: string, feature: string) => entitled.has(`${userId}:${feature}`));
+    blocks.blockedAmong.mockImplementation(
+      async (_: string, ids: string[]) => new Set(ids.filter((id) => blocked.has(id))),
+    );
+    entitlements.has.mockImplementation(async (userId: string, feature: string) =>
+      entitled.has(`${userId}:${feature}`),
+    );
     passport.applied.mockImplementation(async () => passports);
 
     const module = await createTestingModule(
@@ -119,13 +126,18 @@ describe('ProfilesService', () => {
       ['jobTitle', 51, 50],
       ['company', 51, 50],
       ['school', 81, 80],
-    ] as const)('PRO-30..34: %s longer than the limit is INVALID_PROFILE_FIELD and nothing is stored', async (field, length, max) => {
-      await expect(service.updateProfile('me', { [field]: 'a'.repeat(length), heightCm: 170 })).rejects.toMatchObject({
-        code: ProfileErrorCode.INVALID_PROFILE_FIELD,
-        response: expect.objectContaining({ field, max }),
-      });
-      expect(prisma.$transaction).not.toHaveBeenCalled();
-    });
+    ] as const)(
+      'PRO-30..34: %s longer than the limit is INVALID_PROFILE_FIELD and nothing is stored',
+      async (field, length, max) => {
+        await expect(
+          service.updateProfile('me', { [field]: 'a'.repeat(length), heightCm: 170 }),
+        ).rejects.toMatchObject({
+          code: ProfileErrorCode.INVALID_PROFILE_FIELD,
+          response: expect.objectContaining({ field, max }),
+        });
+        expect(prisma.$transaction).not.toHaveBeenCalled();
+      },
+    );
 
     it('counts characters, not UTF-16 units, against the limit (PRO-30)', async () => {
       await service.updateProfile('me', { bio: '😀'.repeat(500) });
@@ -161,7 +173,9 @@ describe('ProfilesService', () => {
     });
 
     it('PRO-37: an unknown interest key is INVALID_INTEREST', async () => {
-      await expect(service.updateProfile('me', { interests: ['travel', 'skydiving-on-mars'] })).rejects.toMatchObject({
+      await expect(
+        service.updateProfile('me', { interests: ['travel', 'skydiving-on-mars'] }),
+      ).rejects.toMatchObject({
         code: ProfileErrorCode.INVALID_INTEREST,
         response: expect.objectContaining({ keys: ['skydiving-on-mars'] }),
       });
@@ -238,15 +252,27 @@ describe('ProfilesService', () => {
       });
 
       it('PRO-141: more than 3 answers is INVALID_PROMPT', async () => {
-        const prompts = ['green_flag', 'perfect_sunday', 'dealbreaker', 'first_date'].map((key) => ({ key, answer: 'x' }));
-        await expect(service.updateProfile('me', { prompts })).rejects.toMatchObject({ code: ProfileErrorCode.INVALID_PROMPT });
+        const prompts = ['green_flag', 'perfect_sunday', 'dealbreaker', 'first_date'].map((key) => ({
+          key,
+          answer: 'x',
+        }));
+        await expect(service.updateProfile('me', { prompts })).rejects.toMatchObject({
+          code: ProfileErrorCode.INVALID_PROMPT,
+        });
       });
 
       it('PRO-142: a repeated or unknown key is INVALID_PROMPT', async () => {
         await expect(
-          service.updateProfile('me', { prompts: [{ key: 'green_flag', answer: 'a' }, { key: 'green_flag', answer: 'b' }] }),
+          service.updateProfile('me', {
+            prompts: [
+              { key: 'green_flag', answer: 'a' },
+              { key: 'green_flag', answer: 'b' },
+            ],
+          }),
         ).rejects.toMatchObject({ code: ProfileErrorCode.INVALID_PROMPT });
-        await expect(service.updateProfile('me', { prompts: [{ key: 'no_such_prompt', answer: 'a' }] })).rejects.toMatchObject({
+        await expect(
+          service.updateProfile('me', { prompts: [{ key: 'no_such_prompt', answer: 'a' }] }),
+        ).rejects.toMatchObject({
           code: ProfileErrorCode.INVALID_PROMPT,
           response: expect.objectContaining({ keys: ['no_such_prompt'] }),
         });
@@ -265,7 +291,12 @@ describe('ProfilesService', () => {
         ['longer than 150 characters', 'a'.repeat(151)],
       ])('PRO-141: an answer that is %s is INVALID_PROFILE_FIELD on prompts.<index>', async (_, answer) => {
         await expect(
-          service.updateProfile('me', { prompts: [{ key: 'green_flag', answer: 'ok' }, { key: 'dealbreaker', answer }] }),
+          service.updateProfile('me', {
+            prompts: [
+              { key: 'green_flag', answer: 'ok' },
+              { key: 'dealbreaker', answer },
+            ],
+          }),
         ).rejects.toMatchObject({
           code: ProfileErrorCode.INVALID_PROFILE_FIELD,
           response: expect.objectContaining({ field: 'prompts.1', max: 150 }),
@@ -283,7 +314,9 @@ describe('ProfilesService', () => {
   describe('discovery settings', () => {
     it('PRO-50..53: the defaults are 80 km, own age ± 5 and widen on', async () => {
       useFixedClock('2026-03-15T09:00:00.000Z');
-      prisma.user.findUnique.mockResolvedValue(buildUser({ birthday: new Date('1996-01-10T00:00:00.000Z'), interestedIn: ['MAN'] }));
+      prisma.user.findUnique.mockResolvedValue(
+        buildUser({ birthday: new Date('1996-01-10T00:00:00.000Z'), interestedIn: ['MAN'] }),
+      );
       await expect(service.myDiscoverySettings('me')).resolves.toEqual({
         maxDistanceKm: 80,
         ageMin: 25,
@@ -295,7 +328,9 @@ describe('ProfilesService', () => {
 
     it('PRO-51: the default range is clamped to 18–80, and is the full range without a birthday', async () => {
       useFixedClock('2026-03-15T09:00:00.000Z');
-      prisma.user.findUnique.mockResolvedValueOnce(buildUser({ birthday: new Date('2007-01-01T00:00:00.000Z') }));
+      prisma.user.findUnique.mockResolvedValueOnce(
+        buildUser({ birthday: new Date('2007-01-01T00:00:00.000Z') }),
+      );
       await expect(service.myDiscoverySettings('me')).resolves.toMatchObject({ ageMin: 18, ageMax: 24 });
       prisma.user.findUnique.mockResolvedValueOnce(buildUser({ birthday: null }));
       await expect(service.myDiscoverySettings('me')).resolves.toMatchObject({ ageMin: 18, ageMax: 80 });
@@ -319,18 +354,34 @@ describe('ProfilesService', () => {
     });
 
     it('PRO-51: a partial update is checked against the stored values', async () => {
-      prisma.discoveryPreference.findUnique.mockResolvedValue({ userId: 'me', maxDistanceKm: 50, ageMin: 30, ageMax: 40, widenWhenEmpty: false } as never);
+      prisma.discoveryPreference.findUnique.mockResolvedValue({
+        userId: 'me',
+        maxDistanceKm: 50,
+        ageMin: 30,
+        ageMax: 40,
+        widenWhenEmpty: false,
+      } as never);
       await expect(service.updateDiscoverySettings('me', { ageMax: 29 })).rejects.toMatchObject({
         code: ProfileErrorCode.INVALID_AGE_RANGE,
       });
     });
 
     it('PRO-52: saves the settings and the de-duplicated genders on the user row', async () => {
-      await service.updateDiscoverySettings('me', { maxDistanceKm: 2, ageMin: 18, ageMax: 80, showGenders: ['MAN', 'MAN', 'WOMAN'] as never });
+      await service.updateDiscoverySettings('me', {
+        maxDistanceKm: 2,
+        ageMin: 18,
+        ageMax: 80,
+        showGenders: ['MAN', 'MAN', 'WOMAN'] as never,
+      });
       expect(prisma.discoveryPreference.upsert).toHaveBeenCalledWith(
-        expect.objectContaining({ update: { maxDistanceKm: 2, ageMin: 18, ageMax: 80, widenWhenEmpty: true } }),
+        expect.objectContaining({
+          update: { maxDistanceKm: 2, ageMin: 18, ageMax: 80, widenWhenEmpty: true },
+        }),
       );
-      expect(prisma.user.update).toHaveBeenCalledWith({ where: { id: 'me' }, data: { interestedIn: ['MAN', 'WOMAN'] } });
+      expect(prisma.user.update).toHaveBeenCalledWith({
+        where: { id: 'me' },
+        data: { interestedIn: ['MAN', 'WOMAN'] },
+      });
     });
   });
 
@@ -342,7 +393,9 @@ describe('ProfilesService', () => {
         where: { id: 'me', status: MemberStatus.ACTIVE },
         data: { status: MemberStatus.PAUSED },
       });
-      expect(prisma.profile.upsert).toHaveBeenCalledWith(expect.objectContaining({ where: { userId: 'me' } }));
+      expect(prisma.profile.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { userId: 'me' } }),
+      );
     });
 
     it('PRO-60: pausing a paused member is a no-op', async () => {
@@ -353,16 +406,22 @@ describe('ProfilesService', () => {
 
     it('PRO-60: an onboarding member is ONBOARDING_REQUIRED, any other status PAUSE_NOT_ALLOWED', async () => {
       prisma.user.findUnique.mockResolvedValueOnce(buildUser({ status: MemberStatus.ONBOARDING }));
-      await expect(service.pauseProfile('me')).rejects.toMatchObject({ code: ProfileErrorCode.ONBOARDING_REQUIRED });
+      await expect(service.pauseProfile('me')).rejects.toMatchObject({
+        code: ProfileErrorCode.ONBOARDING_REQUIRED,
+      });
       for (const status of [MemberStatus.HIDDEN, MemberStatus.SUSPENDED, MemberStatus.BANNED]) {
         prisma.user.findUnique.mockResolvedValueOnce(buildUser({ status }));
-        await expect(service.pauseProfile('me')).rejects.toMatchObject({ code: ProfileErrorCode.PAUSE_NOT_ALLOWED });
+        await expect(service.pauseProfile('me')).rejects.toMatchObject({
+          code: ProfileErrorCode.PAUSE_NOT_ALLOWED,
+        });
       }
     });
 
     it('PRO-60: a status change racing the pause is PAUSE_NOT_ALLOWED', async () => {
       prisma.user.updateMany.mockResolvedValue({ count: 0 });
-      await expect(service.pauseProfile('me')).rejects.toMatchObject({ code: ProfileErrorCode.PAUSE_NOT_ALLOWED });
+      await expect(service.pauseProfile('me')).rejects.toMatchObject({
+        code: ProfileErrorCode.PAUSE_NOT_ALLOWED,
+      });
       expect(prisma.profile.upsert).not.toHaveBeenCalled();
     });
 
@@ -374,28 +433,42 @@ describe('ProfilesService', () => {
         where: { id: 'me', status: MemberStatus.PAUSED },
         data: { status: MemberStatus.ACTIVE },
       });
-      expect(prisma.profile.updateMany).toHaveBeenCalledWith({ where: { userId: 'me' }, data: { pausedAt: null } });
+      expect(prisma.profile.updateMany).toHaveBeenCalledWith({
+        where: { userId: 'me' },
+        data: { pausedAt: null },
+      });
     });
 
     it('PRO-63: resuming an active member is a no-op; other statuses are refused', async () => {
       await service.resumeProfile('me');
       expect(prisma.user.updateMany).not.toHaveBeenCalled();
       prisma.user.findUnique.mockResolvedValueOnce(buildUser({ status: MemberStatus.SUSPENDED }));
-      await expect(service.resumeProfile('me')).rejects.toMatchObject({ code: ProfileErrorCode.PAUSE_NOT_ALLOWED });
+      await expect(service.resumeProfile('me')).rejects.toMatchObject({
+        code: ProfileErrorCode.PAUSE_NOT_ALLOWED,
+      });
       prisma.user.findUnique.mockResolvedValueOnce(buildUser({ status: MemberStatus.ONBOARDING }));
-      await expect(service.resumeProfile('me')).rejects.toMatchObject({ code: ProfileErrorCode.ONBOARDING_REQUIRED });
+      await expect(service.resumeProfile('me')).rejects.toMatchObject({
+        code: ProfileErrorCode.ONBOARDING_REQUIRED,
+      });
     });
 
     it('PRO-63: a status change racing the resume is PAUSE_NOT_ALLOWED', async () => {
       prisma.user.findUnique.mockResolvedValue(buildUser({ status: MemberStatus.PAUSED }));
       prisma.user.updateMany.mockResolvedValue({ count: 0 });
-      await expect(service.resumeProfile('me')).rejects.toMatchObject({ code: ProfileErrorCode.PAUSE_NOT_ALLOWED });
+      await expect(service.resumeProfile('me')).rejects.toMatchObject({
+        code: ProfileErrorCode.PAUSE_NOT_ALLOWED,
+      });
     });
   });
 
   describe('publicProfiles', () => {
     const viewer = buildUser({ id: 'viewer', ...HCMC });
-    const other = buildUser({ id: 'other', ...HANOI, birthday: new Date('1996-01-10T00:00:00.000Z'), lastActiveAt: TEST_NOW });
+    const other = buildUser({
+      id: 'other',
+      ...HANOI,
+      birthday: new Date('1996-01-10T00:00:00.000Z'),
+      lastActiveAt: TEST_NOW,
+    });
 
     beforeEach(() => {
       useFixedClock(TEST_NOW);
@@ -425,7 +498,10 @@ describe('ProfilesService', () => {
       await card();
       expect(prisma.user.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: { in: ['other'] }, status: { in: [MemberStatus.ACTIVE, MemberStatus.PAUSED, MemberStatus.HIDDEN] } },
+          where: {
+            id: { in: ['other'] },
+            status: { in: [MemberStatus.ACTIVE, MemberStatus.PAUSED, MemberStatus.HIDDEN] },
+          },
         }),
       );
     });
@@ -455,7 +531,9 @@ describe('ProfilesService', () => {
     });
 
     it('DIS-87: a stored flag stops applying once the plan lapses', async () => {
-      prisma.profile.findMany.mockResolvedValue([buildProfile({ userId: 'other', hideAge: true, hideDistance: true })]);
+      prisma.profile.findMany.mockResolvedValue([
+        buildProfile({ userId: 'other', hideAge: true, hideDistance: true }),
+      ]);
       const result = await card();
       expect(result?.age).toBe(30);
       expect(result?.distanceKm).toBeGreaterThan(0);
@@ -497,7 +575,9 @@ describe('ProfilesService', () => {
     });
 
     it('DIS-81: activity older than 24 h is not recent', async () => {
-      prisma.user.findMany.mockResolvedValue([{ ...other, lastActiveAt: new Date(TEST_NOW.getTime() - 25 * 3600 * 1000) }]);
+      prisma.user.findMany.mockResolvedValue([
+        { ...other, lastActiveAt: new Date(TEST_NOW.getTime() - 25 * 3600 * 1000) },
+      ]);
       expect((await card())?.recentlyActive).toBe(false);
     });
 
@@ -509,15 +589,21 @@ describe('ProfilesService', () => {
     it('PRO-131: the badge holds only while the main photo is one of the verified photos', async () => {
       const main = buildPhoto({ id: 'main' });
       photos.visiblePhotos.mockResolvedValue(new Map([['other', [main]]]));
-      prisma.profile.findMany.mockResolvedValue([buildProfile({ userId: 'other', verifiedAt: TEST_NOW, verifiedPhotoIds: ['main'] })]);
+      prisma.profile.findMany.mockResolvedValue([
+        buildProfile({ userId: 'other', verifiedAt: TEST_NOW, verifiedPhotoIds: ['main'] }),
+      ]);
       expect((await card())?.verified).toBe(true);
-      prisma.profile.findMany.mockResolvedValue([buildProfile({ userId: 'other', verifiedAt: TEST_NOW, verifiedPhotoIds: ['older'] })]);
+      prisma.profile.findMany.mockResolvedValue([
+        buildProfile({ userId: 'other', verifiedAt: TEST_NOW, verifiedPhotoIds: ['older'] }),
+      ]);
       expect((await card())?.verified).toBe(false);
     });
 
     it('publicProfile is NOT_FOUND for a member the viewer may not see', async () => {
       prisma.user.findMany.mockResolvedValue([]);
-      await expect(service.publicProfile('viewer', 'other')).rejects.toMatchObject({ code: ProfileErrorCode.NOT_FOUND });
+      await expect(service.publicProfile('viewer', 'other')).rejects.toMatchObject({
+        code: ProfileErrorCode.NOT_FOUND,
+      });
     });
   });
 

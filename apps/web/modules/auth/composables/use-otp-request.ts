@@ -18,7 +18,9 @@ export function useOtpRequest() {
 
   /** `country` (ISO code) reads a national number; an E.164 `number` does without it. */
   async function requestPhone(number: string, country: string): Promise<ActionResult<PhoneChallenge>> {
-    const { data, error } = await phone.execute({ input: { phone: number, country: country || undefined, locale: locale.value } });
+    const { data, error } = await phone.execute({
+      input: { phone: number, country: country || undefined, locale: locale.value },
+    });
     if (error || !data) return { data: null, failure: operationFailure(error) };
     return { data: { phone: number, country, ...data.requestPhoneOtp.challenge }, failure: null };
   }

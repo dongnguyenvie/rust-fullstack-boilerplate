@@ -43,7 +43,9 @@ describe('AdminAccessService', () => {
 
   it('ADM-6: deny() records every required permission', async () => {
     await expect(service.deny('a1', ['x', 'y'], 'op')).rejects.toThrow(AdminErrorCode.PERMISSION_REQUIRED);
-    expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ after: { operation: 'op', required: ['x', 'y'] } }));
+    expect(audit.record).toHaveBeenCalledWith(
+      expect.objectContaining({ after: { operation: 'op', required: ['x', 'y'] } }),
+    );
   });
 
   describe('ADM-20: assertPasswordChanged', () => {
@@ -51,12 +53,17 @@ describe('AdminAccessService', () => {
       expect(() => service.assertPasswordChanged({ mustChangePassword: false }, 'adminUsers')).not.toThrow();
     });
 
-    it.each(['adminChangePassword', 'adminMe', 'adminSignOut'])('lets a temporary-password admin call %s', (op) => {
-      expect(() => service.assertPasswordChanged({ mustChangePassword: true }, op)).not.toThrow();
-    });
+    it.each(['adminChangePassword', 'adminMe', 'adminSignOut'])(
+      'lets a temporary-password admin call %s',
+      (op) => {
+        expect(() => service.assertPasswordChanged({ mustChangePassword: true }, op)).not.toThrow();
+      },
+    );
 
     it('blocks every other operation with PASSWORD_CHANGE_REQUIRED', () => {
-      expect(() => service.assertPasswordChanged({ mustChangePassword: true }, 'adminUsers')).toThrow(AdminErrorCode.PASSWORD_CHANGE_REQUIRED);
+      expect(() => service.assertPasswordChanged({ mustChangePassword: true }, 'adminUsers')).toThrow(
+        AdminErrorCode.PASSWORD_CHANGE_REQUIRED,
+      );
     });
   });
 });

@@ -17,7 +17,10 @@ export type ApiAdminAuthPayload = AdminAuthPayloadFieldsFragment;
 
 /** Stores the refresh token until the session's absolute end (12 h, ACC-84) and returns what the browser may hold. */
 export function issueAdminSession(event: H3Event, payload: ApiAdminAuthPayload): AdminClientSession {
-  const maxAge = Math.max(0, Math.floor((new Date(payload.refreshTokenExpiresAt).getTime() - Date.now()) / 1000));
+  const maxAge = Math.max(
+    0,
+    Math.floor((new Date(payload.refreshTokenExpiresAt).getTime() - Date.now()) / 1000),
+  );
   setCookie(event, REFRESH_COOKIE, payload.refreshToken, {
     httpOnly: true,
     sameSite: 'strict',

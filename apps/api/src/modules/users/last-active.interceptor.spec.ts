@@ -2,7 +2,15 @@ import type { CallHandler, ExecutionContext } from '@nestjs/common';
 import { of } from 'rxjs';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
-import { createPrismaMock, createRedisServiceFake, createTestingModule, TEST_NOW, useFixedClock, useRealClock, type PrismaMock } from '@test/index';
+import {
+  createPrismaMock,
+  createRedisServiceFake,
+  createTestingModule,
+  TEST_NOW,
+  useFixedClock,
+  useRealClock,
+  type PrismaMock,
+} from '@test/index';
 import { LastActiveInterceptor } from './last-active.interceptor';
 import { LAST_ACTIVE_THROTTLE_S, lastActiveKey } from './users.constants';
 
@@ -54,7 +62,10 @@ describe('LastActiveInterceptor', () => {
   it('DIS-80: a member request stamps last_active_at and sets the 5-minute gate', async () => {
     interceptor.intercept(httpContext(member), next);
     await flush();
-    expect(prisma.user.updateMany).toHaveBeenCalledWith({ where: { id: 'u1' }, data: { lastActiveAt: TEST_NOW } });
+    expect(prisma.user.updateMany).toHaveBeenCalledWith({
+      where: { id: 'u1' },
+      data: { lastActiveAt: TEST_NOW },
+    });
     const ttl = await redis.getClient().ttl(lastActiveKey('u1'));
     expect(ttl).toBeGreaterThan(0);
     expect(ttl).toBeLessThanOrEqual(LAST_ACTIVE_THROTTLE_S);

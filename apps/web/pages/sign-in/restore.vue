@@ -61,11 +61,22 @@ async function notNow() {
 <template>
   <AuthCard
     :title="$t('auth.restore.title')"
-    :subtitle="pendingRestore?.restoreToken ? $t('auth.restore.body', { date: purgeDate }) : $t('auth.restore.unavailable')"
+    :subtitle="
+      pendingRestore?.restoreToken
+        ? $t('auth.restore.body', { date: purgeDate })
+        : $t('auth.restore.unavailable')
+    "
   >
     <div class="flex flex-col gap-3">
       <SharedFormError :message="message" />
-      <Button v-if="pendingRestore?.restoreToken" variant="primary" size="lg" class="w-full" :disabled="pending" @click="restore">
+      <Button
+        v-if="pendingRestore?.restoreToken"
+        variant="primary"
+        size="lg"
+        class="w-full"
+        :disabled="pending"
+        @click="restore"
+      >
         {{ pending ? $t('auth.restore.restoring') : $t('auth.restore.restore') }}
       </Button>
       <Button variant="outline" class="w-full" :disabled="pending" @click="notNow">

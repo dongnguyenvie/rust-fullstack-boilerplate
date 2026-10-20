@@ -14,7 +14,8 @@ onMounted(state.refresh);
 const status = computed(() => {
   const row = state.latest.value;
   if (!row) return null;
-  if (row.status === DataExportStatus.READY && row.expiresAt && new Date(row.expiresAt) <= new Date()) return DataExportStatus.EXPIRED;
+  if (row.status === DataExportStatus.READY && row.expiresAt && new Date(row.expiresAt) <= new Date())
+    return DataExportStatus.EXPIRED;
   return row.status;
 });
 const canRequest = computed(() => status.value !== DataExportStatus.PENDING);

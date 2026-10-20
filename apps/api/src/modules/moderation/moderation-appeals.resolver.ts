@@ -18,7 +18,10 @@ export class AppealResolver {
     max: MODERATION_RULES.appealRateMax,
   })
   @Mutation(() => SubmitBanAppealOutput)
-  async submitBanAppeal(@Args('input') input: SubmitBanAppealInput, @ClientMetaParam() meta: ClientMeta): Promise<SubmitBanAppealOutput> {
+  async submitBanAppeal(
+    @Args('input') input: SubmitBanAppealInput,
+    @ClientMetaParam() meta: ClientMeta,
+  ): Promise<SubmitBanAppealOutput> {
     return { appeal: await this.appeals.submit(input, meta) };
   }
 }

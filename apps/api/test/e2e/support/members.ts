@@ -10,9 +10,11 @@ const VERIFY_OTP = `mutation($input: VerifyEmailOtpInput!) {
 
 let nextIp = 1;
 /** A fresh forwarded IP per caller, so the per-IP OTP cap never couples two tests. */
-export const newClient = (app: E2eApp) => new Client(app.url, `10.77.${Math.floor(nextIp / 250)}.${(nextIp++ % 250) + 1}`);
+export const newClient = (app: E2eApp) =>
+  new Client(app.url, `10.77.${Math.floor(nextIp / 250)}.${(nextIp++ % 250) + 1}`);
 
-export const uniqueEmail = (label: string) => `${label}-${randomBytes(4).toString('hex')}@e2e.heartflint.test`;
+export const uniqueEmail = (label: string) =>
+  `${label}-${randomBytes(4).toString('hex')}@e2e.heartflint.test`;
 
 /** Email-OTP sign-in with consent (ACC-1..11); the code is read from the mail sink. */
 export async function signUp(app: E2eApp, client: Client, email: string) {
@@ -37,7 +39,14 @@ export async function signUp(app: E2eApp, client: Client, email: string) {
 /** A distinct, decodable JPEG: the screening job decodes and hashes the stored bytes. */
 export function jpeg(seed: number) {
   const channel = (n: number) => (seed * 53 + n * 97) % 256;
-  return sharp({ create: { width: 640, height: 800, channels: 3, background: { r: channel(1), g: channel(2), b: channel(3) } } })
+  return sharp({
+    create: {
+      width: 640,
+      height: 800,
+      channels: 3,
+      background: { r: channel(1), g: channel(2), b: channel(3) },
+    },
+  })
     .jpeg()
     .toBuffer();
 }
@@ -57,7 +66,9 @@ let photoSeed = 1;
 /** One photo through the presigned flow: create upload, PUT to the fake bucket, confirm. */
 export async function addPhoto(app: E2eApp, client: Client) {
   const bytes = await jpeg(photoSeed++);
-  const created = await client.ok(CREATE_UPLOAD, { input: { contentType: 'image/jpeg', sizeBytes: bytes.length } });
+  const created = await client.ok(CREATE_UPLOAD, {
+    input: { contentType: 'image/jpeg', sizeBytes: bytes.length },
+  });
   const { uploadId, uploadUrl } = created.createPhotoUpload.upload;
   app.s3.upload(uploadUrl, bytes, 'image/jpeg');
   const confirmed = await client.ok(
@@ -70,7 +81,9 @@ export async function addPhoto(app: E2eApp, client: Client) {
 /** Waits for the moderation queue worker to approve the member's photos (MOD-1). */
 export async function waitForApprovedPhotos(app: E2eApp, userId: string, count: number) {
   for (let attempt = 0; attempt < 150; attempt++) {
-    const approved = await app.prisma.photo.count({ where: { userId, deletedAt: null, moderationStatus: 'APPROVED' } });
+    const approved = await app.prisma.photo.count({
+      where: { userId, deletedAt: null, moderationStatus: 'APPROVED' },
+    });
     if (approved >= count) return;
     await new Promise((resolve) => setTimeout(resolve, 200));
   }
@@ -84,17 +97,26 @@ export async function createActiveMember(app: E2eApp, label: string, persona: Pe
   await signUp(app, client, email);
   const me = `onboarding { completed nextStep } status firstName`;
 
-  await client.ok(`mutation($input: UpdateOnboardingInput!) { updateOnboarding(input: $input) { me { ${me} } } }`, {
-    input: { firstName: persona.firstName, gender: persona.gender, interestedIn: persona.interestedIn },
-  });
-  await client.ok(`mutation($input: ConfirmBirthdayInput!) { confirmBirthday(input: $input) { me { ${me} } } }`, {
-    input: { birthday: persona.birthday },
-  });
+  await client.ok(
+    `mutation($input: UpdateOnboardingInput!) { updateOnboarding(input: $input) { me { ${me} } } }`,
+    {
+      input: { firstName: persona.firstName, gender: persona.gender, interestedIn: persona.interestedIn },
+    },
+  );
+  await client.ok(
+    `mutation($input: ConfirmBirthdayInput!) { confirmBirthday(input: $input) { me { ${me} } } }`,
+    {
+      input: { birthday: persona.birthday },
+    },
+  );
   await addPhoto(app, client);
   await addPhoto(app, client);
-  await client.ok(`mutation($input: UpdateLocationInput!) { updateLocation(input: $input) { me { ${me} } } }`, {
-    input: { lat: persona.lat, lng: persona.lng, timeZone: 'Asia/Ho_Chi_Minh' },
-  });
+  await client.ok(
+    `mutation($input: UpdateLocationInput!) { updateLocation(input: $input) { me { ${me} } } }`,
+    {
+      input: { lat: persona.lat, lng: persona.lng, timeZone: 'Asia/Ho_Chi_Minh' },
+    },
+  );
   await waitForApprovedPhotos(app, client.userId!, 2);
   const done = await client.ok(`mutation { completeOnboarding { me { ${me} } } }`);
   return { client, email, me: done.completeOnboarding.me };

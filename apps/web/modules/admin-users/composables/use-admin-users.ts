@@ -1,4 +1,10 @@
-import { AdminUsersDocument, type AdminUsersInput, type AdminUsersQuery, type MemberStatus, type SubscriptionTier } from '~/graphql';
+import {
+  AdminUsersDocument,
+  type AdminUsersInput,
+  type AdminUsersQuery,
+  type MemberStatus,
+  type SubscriptionTier,
+} from '~/graphql';
 import type { ApiFailure } from '~/core/graphql/graphql-errors';
 import { adminRequest } from '../../admin/admin-client';
 import { useCursorPages } from '~/modules/admin/composables/use-cursor-pages';
@@ -21,7 +27,13 @@ export interface AdminUsersFilters {
  * without `user:read_private` answers `FORBIDDEN`, shown as the error.
  */
 export function useAdminUsers() {
-  const filters = reactive<AdminUsersFilters>({ query: '', status: null, tier: null, flagged: false, hasOpenReport: false });
+  const filters = reactive<AdminUsersFilters>({
+    query: '',
+    status: null,
+    tier: null,
+    flagged: false,
+    hasOpenReport: false,
+  });
   const rows = ref<AdminUserRow[]>([]);
   const loading = ref(true);
   const busy = ref(false);

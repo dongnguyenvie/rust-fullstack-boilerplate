@@ -38,9 +38,13 @@ describe('aes-gcm.util', () => {
   it('refuses malformed input', () => {
     expect(() => decryptString('nope')).toThrow(/Invalid ciphertext format/);
     const [, tag, ct] = encryptString('x').split(':');
-    expect(() => decryptString([Buffer.alloc(8).toString('base64'), tag, ct].join(':'))).toThrow(/Invalid IV length/);
+    expect(() => decryptString([Buffer.alloc(8).toString('base64'), tag, ct].join(':'))).toThrow(
+      /Invalid IV length/,
+    );
     const [iv] = encryptString('x').split(':');
-    expect(() => decryptString([iv, Buffer.alloc(4).toString('base64'), ct].join(':'))).toThrow(/Invalid auth tag length/);
+    expect(() => decryptString([iv, Buffer.alloc(4).toString('base64'), ct].join(':'))).toThrow(
+      /Invalid auth tag length/,
+    );
   });
 
   it('ENG-75: refuses to run without a key or with a key that is not 32 bytes', () => {

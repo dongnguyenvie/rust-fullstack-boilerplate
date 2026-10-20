@@ -12,7 +12,9 @@ export function useRestoreAccount() {
   const complete = useCompleteSignIn();
   const restoreAccount = (restoreToken: string): Promise<AuthResult> =>
     track(async () => {
-      const { data, error } = await client.mutation(RestoreAccountDocument, { input: { restoreToken, device: deviceInput() } }).toPromise();
+      const { data, error } = await client
+        .mutation(RestoreAccountDocument, { input: { restoreToken, device: deviceInput() } })
+        .toPromise();
       if (!data) return fail(readApiError<AuthError>(error));
       await complete(data.restoreAccount.session);
       return ok();

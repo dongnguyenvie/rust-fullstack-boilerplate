@@ -1,7 +1,15 @@
 import { getQueueToken } from '@nestjs/bullmq';
 import { ConfigService } from '@nestjs/config';
 import { renderEmail } from '@repo/email';
-import { CampaignSegment, CampaignStatus, DAY_MS, ErrorCode, Locale, MarketingErrorCode, MemberStatus } from '@repo/core';
+import {
+  CampaignSegment,
+  CampaignStatus,
+  DAY_MS,
+  ErrorCode,
+  Locale,
+  MarketingErrorCode,
+  MemberStatus,
+} from '@repo/core';
 import { EMAIL_SERVICE } from '@core/email/email.service.interface';
 import { MAIL_SENDER } from '@core/email/mail-sender';
 import type { Campaign } from '@core/prisma/generated';
@@ -92,7 +100,10 @@ describe('CampaignsService', () => {
         { token: EMAIL_SERVICE, useValue: email },
         { token: MAIL_SENDER, useValue: sender },
         { token: getQueueToken(QUEUE_NAMES.marketing), useValue: queue },
-        { token: ConfigService, useValue: createConfigFake({ publicWebUrl: WEB, publicApiUrl: API, 'mail.marketingFrom': FROM }) },
+        {
+          token: ConfigService,
+          useValue: createConfigFake({ publicWebUrl: WEB, publicApiUrl: API, 'mail.marketingFrom': FROM }),
+        },
       ],
     );
     service = module.get(CampaignsService);
@@ -106,9 +117,17 @@ describe('CampaignsService', () => {
       prisma.campaign.findMany.mockResolvedValue(rows);
       const page = await service.list({ first: 2 } as never);
 
-      expect(prisma.campaign.findMany).toHaveBeenCalledWith({ where: undefined, orderBy: { id: 'desc' }, take: 3 });
+      expect(prisma.campaign.findMany).toHaveBeenCalledWith({
+        where: undefined,
+        orderBy: { id: 'desc' },
+        take: 3,
+      });
       expect(page.data.map((c) => c.id)).toEqual(['c3', 'c2']);
-      expect(page.pageInfo).toMatchObject({ hasNextPage: true, hasPreviousPage: false, endCursor: encodeCursor({ id: 'c2' }) });
+      expect(page.pageInfo).toMatchObject({
+        hasNextPage: true,
+        hasPreviousPage: false,
+        endCursor: encodeCursor({ id: 'c2' }),
+      });
       expect(page.data[0]).not.toHaveProperty('dispatchJobId');
       expect(page.data[0]).not.toHaveProperty('createdById');
       expect(page.data[0]).not.toHaveProperty('recipientCount');
@@ -120,13 +139,20 @@ describe('CampaignsService', () => {
     it('ADM-34: continues after the cursor id', async () => {
       prisma.campaign.findMany.mockResolvedValue([]);
       const page = await service.list({ first: 10, after: encodeCursor({ id: 'c5' }) } as never);
-      expect(prisma.campaign.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { id: { lt: 'c5' } } }));
-      expect(page).toEqual({ data: [], pageInfo: expect.objectContaining({ hasNextPage: false, hasPreviousPage: true }) });
+      expect(prisma.campaign.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: { lt: 'c5' } } }),
+      );
+      expect(page).toEqual({
+        data: [],
+        pageInfo: expect.objectContaining({ hasNextPage: false, hasPreviousPage: true }),
+      });
       expect(prisma.campaignDelivery.groupBy).not.toHaveBeenCalled();
     });
 
     it('ENG-61: a malformed cursor throws INVALID_CURSOR', async () => {
-      await expect(service.list({ first: 10, after: encodeCursor({ nope: 1 }) } as never)).rejects.toMatchObject({
+      await expect(
+        service.list({ first: 10, after: encodeCursor({ nope: 1 }) } as never),
+      ).rejects.toMatchObject({
         code: ErrorCode.INVALID_CURSOR,
       });
     });
@@ -148,7 +174,9 @@ describe('CampaignsService', () => {
 
     it('MKT-7: an unknown campaign throws CAMPAIGN_NOT_FOUND', async () => {
       prisma.campaign.findUnique.mockResolvedValue(null);
-      await expect(service.get('nope')).rejects.toMatchObject({ code: MarketingErrorCode.CAMPAIGN_NOT_FOUND });
+      await expect(service.get('nope')).rejects.toMatchObject({
+        code: MarketingErrorCode.CAMPAIGN_NOT_FOUND,
+      });
     });
   });
 
@@ -179,7 +207,9 @@ describe('CampaignsService', () => {
     };
 
     it('MKT-7: creates a trimmed draft and audits it in the same transaction', async () => {
-      prisma.campaign.create.mockResolvedValue(buildCampaign({ name: 'Spring', segment: CampaignSegment.NO_PHOTOS }));
+      prisma.campaign.create.mockResolvedValue(
+        buildCampaign({ name: 'Spring', segment: CampaignSegment.NO_PHOTOS }),
+      );
       const campaign = await service.create(ADMIN_ID, input as never, META);
 
       expect(prisma.campaign.create).toHaveBeenCalledWith({ data: { ...content, createdById: ADMIN_ID } });
@@ -203,23 +233,32 @@ describe('CampaignsService', () => {
       prisma.campaign.update.mockResolvedValue(buildCampaign({ name: 'Spring' }));
       await service.update(ADMIN_ID, 'c1', { ...input, previewEn: ' P ' } as never, META);
 
-      expect(prisma.campaign.update).toHaveBeenCalledWith({ where: { id: 'c1' }, data: { ...content, previewEn: 'P' } });
+      expect(prisma.campaign.update).toHaveBeenCalledWith({
+        where: { id: 'c1' },
+        data: { ...content, previewEn: 'P' },
+      });
       expect(audit.record).toHaveBeenCalledWith(
-        expect.objectContaining({ action: AdminAuditAction.CAMPAIGN_UPDATE, entityId: 'c1', before: expect.any(Object) }),
+        expect.objectContaining({
+          action: AdminAuditAction.CAMPAIGN_UPDATE,
+          entityId: 'c1',
+          before: expect.any(Object),
+        }),
         prisma,
       );
     });
 
-    it.each([CampaignStatus.SCHEDULED, CampaignStatus.SENDING, CampaignStatus.SENT, CampaignStatus.CANCELLED])(
-      'MKT-11: a %s campaign is not editable (CAMPAIGN_NOT_EDITABLE)',
-      async (status) => {
-        prisma.campaign.findUnique.mockResolvedValue(buildCampaign({ status }));
-        await expect(service.update(ADMIN_ID, 'c1', input as never, META)).rejects.toMatchObject({
-          code: MarketingErrorCode.CAMPAIGN_NOT_EDITABLE,
-        });
-        expect(prisma.campaign.update).not.toHaveBeenCalled();
-      },
-    );
+    it.each([
+      CampaignStatus.SCHEDULED,
+      CampaignStatus.SENDING,
+      CampaignStatus.SENT,
+      CampaignStatus.CANCELLED,
+    ])('MKT-11: a %s campaign is not editable (CAMPAIGN_NOT_EDITABLE)', async (status) => {
+      prisma.campaign.findUnique.mockResolvedValue(buildCampaign({ status }));
+      await expect(service.update(ADMIN_ID, 'c1', input as never, META)).rejects.toMatchObject({
+        code: MarketingErrorCode.CAMPAIGN_NOT_EDITABLE,
+      });
+      expect(prisma.campaign.update).not.toHaveBeenCalled();
+    });
   });
 
   describe('preview / testSend (MKT-13)', () => {
@@ -263,10 +302,18 @@ describe('CampaignsService', () => {
       expect(email.send).toHaveBeenCalledWith(
         'marketing-campaign',
         'admin@heartflint.test',
-        expect.objectContaining({ subject: '[TEST] Hello', firstName: null, unsubscribeUrl: expect.stringContaining('tok%3Atest-c1') }),
+        expect.objectContaining({
+          subject: '[TEST] Hello',
+          firstName: null,
+          unsubscribeUrl: expect.stringContaining('tok%3Atest-c1'),
+        }),
       );
       expect(audit.record).toHaveBeenCalledWith(
-        expect.objectContaining({ action: AdminAuditAction.CAMPAIGN_TEST_SEND, entityId: 'c1', after: { locale: Locale.EN } }),
+        expect.objectContaining({
+          action: AdminAuditAction.CAMPAIGN_TEST_SEND,
+          entityId: 'c1',
+          after: { locale: Locale.EN },
+        }),
       );
       expect(prisma.campaignDelivery.create).not.toHaveBeenCalled();
     });
@@ -297,7 +344,11 @@ describe('CampaignsService', () => {
 
       const jobId = `marketing:dispatch-campaign:c1-${at.getTime()}`;
       expect(queue.named(JOB_NAMES.marketing.dispatchCampaign)).toEqual([
-        { name: JOB_NAMES.marketing.dispatchCampaign, data: { campaignId: 'c1' }, opts: { jobId, delay: 2 * DAY_MS } },
+        {
+          name: JOB_NAMES.marketing.dispatchCampaign,
+          data: { campaignId: 'c1' },
+          opts: { jobId, delay: 2 * DAY_MS },
+        },
       ]);
       expect(prisma.campaign.update).toHaveBeenCalledWith({
         where: { id: 'c1' },
@@ -316,7 +367,9 @@ describe('CampaignsService', () => {
     it('MKT-11: a time up to a minute in the past sends now', async () => {
       await service.schedule(ADMIN_ID, 'c1', new Date(TEST_NOW.getTime() - 59_000), META);
       expect(queue.jobs[0]!.opts).toMatchObject({ delay: 0 });
-      expect(prisma.campaign.update).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ scheduledAt: TEST_NOW }) }));
+      expect(prisma.campaign.update).toHaveBeenCalledWith(
+        expect.objectContaining({ data: expect.objectContaining({ scheduledAt: TEST_NOW }) }),
+      );
     });
 
     it.each([
@@ -324,7 +377,9 @@ describe('CampaignsService', () => {
       ['more than a minute ago', new Date(TEST_NOW.getTime() - 61_000)],
       ['more than 30 days ahead', new Date(TEST_NOW.getTime() + 30 * DAY_MS + 1)],
     ])('MKT-11: refuses %s with INVALID_SCHEDULE', async (_label, at) => {
-      await expect(service.schedule(ADMIN_ID, 'c1', at, META)).rejects.toMatchObject({ code: MarketingErrorCode.INVALID_SCHEDULE });
+      await expect(service.schedule(ADMIN_ID, 'c1', at, META)).rejects.toMatchObject({
+        code: MarketingErrorCode.INVALID_SCHEDULE,
+      });
       expect(queue.add).not.toHaveBeenCalled();
     });
 
@@ -340,7 +395,9 @@ describe('CampaignsService', () => {
     it('MKT-11: a scheduled campaign goes back to draft and its job is removed', async () => {
       const remove = jest.fn();
       queue.getJob.mockResolvedValue({ remove } as never);
-      prisma.campaign.findUnique.mockResolvedValue(buildCampaign({ status: CampaignStatus.SCHEDULED, dispatchJobId: 'job-1' }));
+      prisma.campaign.findUnique.mockResolvedValue(
+        buildCampaign({ status: CampaignStatus.SCHEDULED, dispatchJobId: 'job-1' }),
+      );
       prisma.campaign.updateMany.mockResolvedValue({ count: 1 });
       await service.cancel(ADMIN_ID, 'c1', META);
 
@@ -372,7 +429,9 @@ describe('CampaignsService', () => {
 
     it('MKT-11: a job that cannot be removed does not block the cancel', async () => {
       queue.getJob.mockRejectedValue(new Error('redis down') as never);
-      prisma.campaign.findUnique.mockResolvedValue(buildCampaign({ status: CampaignStatus.SCHEDULED, dispatchJobId: 'job-1' }));
+      prisma.campaign.findUnique.mockResolvedValue(
+        buildCampaign({ status: CampaignStatus.SCHEDULED, dispatchJobId: 'job-1' }),
+      );
       prisma.campaign.updateMany.mockResolvedValue({ count: 1 });
       await expect(service.cancel(ADMIN_ID, 'c1', META)).resolves.toMatchObject({ id: 'c1' });
     });
@@ -381,7 +440,9 @@ describe('CampaignsService', () => {
       'MKT-11: a %s campaign cannot be cancelled (CAMPAIGN_NOT_EDITABLE)',
       async (status) => {
         prisma.campaign.findUnique.mockResolvedValue(buildCampaign({ status }));
-        await expect(service.cancel(ADMIN_ID, 'c1', META)).rejects.toMatchObject({ code: MarketingErrorCode.CAMPAIGN_NOT_EDITABLE });
+        await expect(service.cancel(ADMIN_ID, 'c1', META)).rejects.toMatchObject({
+          code: MarketingErrorCode.CAMPAIGN_NOT_EDITABLE,
+        });
         expect(prisma.campaign.updateMany).not.toHaveBeenCalled();
       },
     );
@@ -389,7 +450,9 @@ describe('CampaignsService', () => {
     it('MKT-11: losing the race to the dispatch gives CAMPAIGN_NOT_EDITABLE and no audit', async () => {
       prisma.campaign.findUnique.mockResolvedValue(buildCampaign({ status: CampaignStatus.SCHEDULED }));
       prisma.campaign.updateMany.mockResolvedValue({ count: 0 });
-      await expect(service.cancel(ADMIN_ID, 'c1', META)).rejects.toMatchObject({ code: MarketingErrorCode.CAMPAIGN_NOT_EDITABLE });
+      await expect(service.cancel(ADMIN_ID, 'c1', META)).rejects.toMatchObject({
+        code: MarketingErrorCode.CAMPAIGN_NOT_EDITABLE,
+      });
       expect(audit.record).not.toHaveBeenCalled();
     });
   });
@@ -419,10 +482,19 @@ describe('CampaignsService', () => {
 
     it('MKT-12: creates deliveries batch by batch and enqueues one send job per queued delivery', async () => {
       prisma.campaign.updateMany.mockResolvedValue({ count: 1 });
-      prisma.campaign.findUnique.mockResolvedValue(buildCampaign({ status: CampaignStatus.SENDING, segment: CampaignSegment.INACTIVE_14_DAYS }));
-      const full = Array.from({ length: 500 }, (_, i) => ({ id: `u${String(i).padStart(3, '0')}`, locale: i === 0 ? Locale.VI : Locale.EN }));
-      prisma.$queryRaw.mockResolvedValueOnce(full as never).mockResolvedValueOnce([{ id: 'u500', locale: Locale.EN }] as never);
-      prisma.campaignDelivery.findMany.mockResolvedValueOnce([{ id: 'd1' }, { id: 'd2' }] as never).mockResolvedValueOnce([{ id: 'd3' }] as never);
+      prisma.campaign.findUnique.mockResolvedValue(
+        buildCampaign({ status: CampaignStatus.SENDING, segment: CampaignSegment.INACTIVE_14_DAYS }),
+      );
+      const full = Array.from({ length: 500 }, (_, i) => ({
+        id: `u${String(i).padStart(3, '0')}`,
+        locale: i === 0 ? Locale.VI : Locale.EN,
+      }));
+      prisma.$queryRaw
+        .mockResolvedValueOnce(full as never)
+        .mockResolvedValueOnce([{ id: 'u500', locale: Locale.EN }] as never);
+      prisma.campaignDelivery.findMany
+        .mockResolvedValueOnce([{ id: 'd1' }, { id: 'd2' }] as never)
+        .mockResolvedValueOnce([{ id: 'd3' }] as never);
       prisma.campaignDelivery.count.mockResolvedValueOnce(501).mockResolvedValueOnce(3);
 
       await service.dispatch({ campaignId: 'c1' });
@@ -440,16 +512,25 @@ describe('CampaignsService', () => {
         select: { id: true },
       });
       expect(queue.named(JOB_NAMES.marketing.send)).toEqual(
-        ['d1', 'd2', 'd3'].map((id) => ({ name: JOB_NAMES.marketing.send, data: { deliveryId: id }, opts: { jobId: `marketing:send:${id}` } })),
+        ['d1', 'd2', 'd3'].map((id) => ({
+          name: JOB_NAMES.marketing.send,
+          data: { deliveryId: id },
+          opts: { jobId: `marketing:send:${id}` },
+        })),
       );
-      expect(prisma.campaign.update).toHaveBeenCalledWith({ where: { id: 'c1' }, data: { recipientCount: 501 } });
+      expect(prisma.campaign.update).toHaveBeenCalledWith({
+        where: { id: 'c1' },
+        data: { recipientCount: 501 },
+      });
       // Deliveries still queued: the campaign stays SENDING.
       expect(prisma.campaign.updateMany).toHaveBeenCalledTimes(1);
     });
 
     it('MKT-12: an empty audience finishes the campaign as SENT', async () => {
       prisma.campaign.updateMany.mockResolvedValue({ count: 1 });
-      prisma.campaign.findUnique.mockResolvedValue(buildCampaign({ status: CampaignStatus.SENDING, segment: CampaignSegment.NO_PHOTOS }));
+      prisma.campaign.findUnique.mockResolvedValue(
+        buildCampaign({ status: CampaignStatus.SENDING, segment: CampaignSegment.NO_PHOTOS }),
+      );
       prisma.$queryRaw.mockResolvedValue([] as never);
       prisma.campaignDelivery.count.mockResolvedValue(0);
 
@@ -466,8 +547,16 @@ describe('CampaignsService', () => {
   describe('send (MKT-9, MKT-10, MKT-14)', () => {
     const USER_ID = '0192f6a0-0000-7000-8000-000000000001';
     const delivery = (o: Record<string, unknown> = {}) =>
-      ({ id: 'd1', campaignId: 'c1', userId: USER_ID, status: CampaignDeliveryStatus.QUEUED, campaign: buildCampaign(), ...o }) as never;
-    const member = (o: Parameters<typeof buildUser>[0] = {}) => buildUser({ id: USER_ID, email: 'ana@example.com', firstName: 'Ana', ...o });
+      ({
+        id: 'd1',
+        campaignId: 'c1',
+        userId: USER_ID,
+        status: CampaignDeliveryStatus.QUEUED,
+        campaign: buildCampaign(),
+        ...o,
+      }) as never;
+    const member = (o: Parameters<typeof buildUser>[0] = {}) =>
+      buildUser({ id: USER_ID, email: 'ana@example.com', firstName: 'Ana', ...o });
 
     beforeEach(() => {
       prisma.campaignDelivery.findUnique.mockResolvedValue(delivery());
@@ -487,19 +576,26 @@ describe('CampaignsService', () => {
       expect(sender.send).not.toHaveBeenCalled();
     };
 
-    it.each([null, delivery({ status: CampaignDeliveryStatus.SENT })])('MKT-12: a missing or handled delivery is left alone', async (row) => {
-      prisma.campaignDelivery.findUnique.mockResolvedValue(row);
-      await service.send({ deliveryId: 'd1' }, false);
-      expect(prisma.user.findUnique).not.toHaveBeenCalled();
-      expect(sender.send).not.toHaveBeenCalled();
-    });
+    it.each([null, delivery({ status: CampaignDeliveryStatus.SENT })])(
+      'MKT-12: a missing or handled delivery is left alone',
+      async (row) => {
+        prisma.campaignDelivery.findUnique.mockResolvedValue(row);
+        await service.send({ deliveryId: 'd1' }, false);
+        expect(prisma.user.findUnique).not.toHaveBeenCalled();
+        expect(sender.send).not.toHaveBeenCalled();
+      },
+    );
 
     it('MKT-14: sends with List-Unsubscribe one-click headers and records the message id', async () => {
       await service.send({ deliveryId: 'd1' }, false);
 
       expect(render).toHaveBeenCalledWith(
         'marketing-campaign',
-        expect.objectContaining({ firstName: 'Ana', locale: 'en', unsubscribeUrl: `${WEB}/unsubscribe?token=${encodeURIComponent(`tok:${USER_ID}`)}` }),
+        expect.objectContaining({
+          firstName: 'Ana',
+          locale: 'en',
+          unsubscribeUrl: `${WEB}/unsubscribe?token=${encodeURIComponent(`tok:${USER_ID}`)}`,
+        }),
       );
       expect(sender.send).toHaveBeenCalledWith({
         to: 'ana@example.com',
@@ -516,24 +612,46 @@ describe('CampaignsService', () => {
         where: { id: 'd1' },
         data: { status: CampaignDeliveryStatus.SENT, sentAt: TEST_NOW, messageId: '<m1>', locale: Locale.EN },
       });
-      expect(prisma.campaign.updateMany).toHaveBeenCalledWith(expect.objectContaining({ data: { status: CampaignStatus.SENT, finishedAt: TEST_NOW } }));
+      expect(prisma.campaign.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({ data: { status: CampaignStatus.SENT, finishedAt: TEST_NOW } }),
+      );
     });
 
     it('MKT-9: renders in Vietnamese for a VI member', async () => {
       prisma.user.findUnique.mockResolvedValue(member({ locale: Locale.VI } as never));
       await service.send({ deliveryId: 'd1' }, false);
-      expect(render).toHaveBeenCalledWith('marketing-campaign', expect.objectContaining({ locale: 'vi', subject: 'Xin chào' }));
-      expect(prisma.campaignDelivery.update).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ locale: Locale.VI }) }));
+      expect(render).toHaveBeenCalledWith(
+        'marketing-campaign',
+        expect.objectContaining({ locale: 'vi', subject: 'Xin chào' }),
+      );
+      expect(prisma.campaignDelivery.update).toHaveBeenCalledWith(
+        expect.objectContaining({ data: expect.objectContaining({ locale: Locale.VI }) }),
+      );
     });
 
     it.each<[string, () => void]>([
       ['the member is gone', () => prisma.user.findUnique.mockResolvedValue(null)],
       ['consent was withdrawn', () => consent.state.mockResolvedValue({ optIn: false })],
-      ['the account is inactive', () => prisma.user.findUnique.mockResolvedValue(member({ isActive: false }))],
-      ['it is a demo account', () => prisma.user.findUnique.mockResolvedValue(member({ isDemo: true } as never))],
-      ['the account is deleted', () => prisma.user.findUnique.mockResolvedValue(member({ deletedAt: TEST_NOW }))],
-      ['the member is banned', () => prisma.user.findUnique.mockResolvedValue(member({ status: MemberStatus.BANNED } as never))],
-      ['the address is a placeholder', () => prisma.user.findUnique.mockResolvedValue(member({ email: 'x@deleted.invalid' }))],
+      [
+        'the account is inactive',
+        () => prisma.user.findUnique.mockResolvedValue(member({ isActive: false })),
+      ],
+      [
+        'it is a demo account',
+        () => prisma.user.findUnique.mockResolvedValue(member({ isDemo: true } as never)),
+      ],
+      [
+        'the account is deleted',
+        () => prisma.user.findUnique.mockResolvedValue(member({ deletedAt: TEST_NOW })),
+      ],
+      [
+        'the member is banned',
+        () => prisma.user.findUnique.mockResolvedValue(member({ status: MemberStatus.BANNED } as never)),
+      ],
+      [
+        'the address is a placeholder',
+        () => prisma.user.findUnique.mockResolvedValue(member({ email: 'x@deleted.invalid' })),
+      ],
       ['the address is suppressed', () => consent.isSuppressed.mockResolvedValue(true)],
     ])('MKT-9: skips the delivery when %s', async (_label, arrange) => {
       arrange();
@@ -545,7 +663,12 @@ describe('CampaignsService', () => {
       prisma.campaignDelivery.findFirst.mockResolvedValue({ id: 'other' } as never);
       await service.send({ deliveryId: 'd1' }, false);
       expect(prisma.campaignDelivery.findFirst).toHaveBeenCalledWith({
-        where: { userId: USER_ID, status: CampaignDeliveryStatus.SENT, sentAt: { gte: new Date(TEST_NOW.getTime() - 7 * DAY_MS) }, NOT: { id: 'd1' } },
+        where: {
+          userId: USER_ID,
+          status: CampaignDeliveryStatus.SENT,
+          sentAt: { gte: new Date(TEST_NOW.getTime() - 7 * DAY_MS) },
+          NOT: { id: 'd1' },
+        },
         select: { id: true },
       });
       expectSkipped();

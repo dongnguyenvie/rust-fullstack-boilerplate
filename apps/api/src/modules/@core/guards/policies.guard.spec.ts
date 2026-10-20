@@ -8,7 +8,11 @@ describe('PoliciesGuard decorator', () => {
     class Resolver {
       op() {}
     }
-    PoliciesGuard(options)(Resolver.prototype, 'op', Object.getOwnPropertyDescriptor(Resolver.prototype, 'op')!);
+    PoliciesGuard(options)(
+      Resolver.prototype,
+      'op',
+      Object.getOwnPropertyDescriptor(Resolver.prototype, 'op')!,
+    );
     return Resolver.prototype.op;
   };
 

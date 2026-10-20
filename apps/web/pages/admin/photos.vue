@@ -33,7 +33,9 @@ const bulkBusy = ref(false);
 const focusedRow = computed(() => rows.value[focused.value] ?? null);
 const heldByOther = (row: PhotoQueueRow) => !!row.claim && row.claim.moderatorId !== store.admin?.id;
 const selectable = computed(() => rows.value.filter((row) => !heldByOther(row)));
-const allSelected = computed(() => selectable.value.length > 0 && selectable.value.every((row) => selected.value.has(row.id)));
+const allSelected = computed(
+  () => selectable.value.length > 0 && selectable.value.every((row) => selected.value.has(row.id)),
+);
 
 /** Top-level labels first, each with its confidence; the label that queued it is highlighted. */
 function labelsOf(row: PhotoQueueRow) {
@@ -154,7 +156,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
       </div>
       <div class="flex items-center gap-3">
         <label class="flex items-center gap-2 text-sm">
-          <Checkbox :model-value="allSelected" :disabled="selectable.length === 0" @update:model-value="toggleAll" />
+          <Checkbox
+            :model-value="allSelected"
+            :disabled="selectable.length === 0"
+            @update:model-value="toggleAll"
+          />
           {{ $t('admin.queues.photo.selectAll') }}
         </label>
         <Button size="sm" :disabled="selected.size === 0 || bulkBusy" @click="approveSelected">
@@ -199,7 +205,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
               @click.stop
             />
             <a v-else :href="row.imageUrl" target="_blank" rel="noopener noreferrer" @click.stop>
-              <img :src="row.imageUrl" alt="" class="aspect-[3/4] w-full bg-muted object-cover" loading="lazy" />
+              <img
+                :src="row.imageUrl"
+                alt=""
+                class="aspect-[3/4] w-full bg-muted object-cover"
+                loading="lazy"
+              />
             </a>
             <div class="absolute left-2 top-2 rounded bg-background/80 p-1" @click.stop>
               <Checkbox
@@ -210,7 +221,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
               />
             </div>
             <div class="absolute right-2 top-2 flex flex-wrap justify-end gap-1">
-              <Badge v-if="row.priority === ModerationPriority.URGENT" variant="soft" tone="danger">{{ $t('admin.queues.report.urgent') }}</Badge>
+              <Badge v-if="row.priority === ModerationPriority.URGENT" variant="soft" tone="danger">{{
+                $t('admin.queues.report.urgent')
+              }}</Badge>
               <Badge variant="secondary">{{ $t(`admin.queues.photo.kind.${row.kind}`) }}</Badge>
             </div>
           </div>
@@ -225,17 +238,27 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
                 {{ label.name }} {{ percent(label.confidence) }}
               </Badge>
               <Badge v-if="row.labels.length === 0 && row.reason" variant="destructive">
-                {{ $te(`admin.queues.photo.screeningReason.${row.reason}`) ? $t(`admin.queues.photo.screeningReason.${row.reason}`) : row.reason }}
+                {{
+                  $te(`admin.queues.photo.screeningReason.${row.reason}`)
+                    ? $t(`admin.queues.photo.screeningReason.${row.reason}`)
+                    : row.reason
+                }}
               </Badge>
             </div>
             <p v-if="row.faceCount !== null" class="text-xs text-muted-foreground">
               {{ $t('admin.queues.photo.faces', { count: row.faceCount }) }}
             </p>
             <p class="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
-              <NuxtLink :to="ROUTES.admin.userDetail(row.userId)" class="underline-offset-2 hover:underline" @click.stop>
+              <NuxtLink
+                :to="ROUTES.admin.userDetail(row.userId)"
+                class="underline-offset-2 hover:underline"
+                @click.stop
+              >
                 {{ $t('admin.queues.photo.owner') }}
               </NuxtLink>
-              <span v-if="row.ownerRejections">· {{ $t('admin.queues.photo.rejections', { count: row.ownerRejections }) }}</span>
+              <span v-if="row.ownerRejections"
+                >· {{ $t('admin.queues.photo.rejections', { count: row.ownerRejections }) }}</span
+              >
               <span>· {{ age(row.createdAt) }}</span>
             </p>
             <p v-if="heldByOther(row)" class="text-xs text-warning">
@@ -244,10 +267,20 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
           </div>
 
           <div class="grid grid-cols-2 gap-2 px-3 pb-3">
-            <Button size="sm" variant="outline" :disabled="heldByOther(row) || working.has(row.id)" @click.stop="approve(row)">
+            <Button
+              size="sm"
+              variant="outline"
+              :disabled="heldByOther(row) || working.has(row.id)"
+              @click.stop="approve(row)"
+            >
               <Check class="mr-1 size-4" /> {{ $t('admin.queues.photo.approve') }}
             </Button>
-            <Button size="sm" variant="destructive" :disabled="heldByOther(row) || working.has(row.id)" @click.stop="startReject(row)">
+            <Button
+              size="sm"
+              variant="destructive"
+              :disabled="heldByOther(row) || working.has(row.id)"
+              @click.stop="startReject(row)"
+            >
               <X class="mr-1 size-4" /> {{ $t('admin.queues.photo.reject') }}
             </Button>
           </div>

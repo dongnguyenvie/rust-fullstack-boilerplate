@@ -10,9 +10,13 @@ const PURGE_JOB_FILE = 'users/jobs/account-purge.job.ts';
 const DATA_EXPORT_FILE = 'users/services/data-export.service.ts';
 
 const accessor = (model: string) => model.charAt(0).toLowerCase() + model.slice(1);
-const purgeEntries = Object.entries(USER_DATA_REGISTRY).flatMap(([model, fate]) => ('purge' in fate ? [[model, fate.purge] as const] : []));
+const purgeEntries = Object.entries(USER_DATA_REGISTRY).flatMap(([model, fate]) =>
+  'purge' in fate ? [[model, fate.purge] as const] : [],
+);
 const byJob = purgeEntries.filter(([, file]) => file === PURGE_JOB_FILE).map(([model]) => model);
-const byListener = purgeEntries.filter(([, file]) => file !== PURGE_JOB_FILE && file !== DATA_EXPORT_FILE).map(([model]) => model);
+const byListener = purgeEntries
+  .filter(([, file]) => file !== PURGE_JOB_FILE && file !== DATA_EXPORT_FILE)
+  .map(([model]) => model);
 
 describe('AccountPurgeJob', () => {
   let prisma: PrismaMock;
@@ -25,7 +29,12 @@ describe('AccountPurgeJob', () => {
 
   const past = () => new Date(clock.now().getTime() - 1);
   const due = (o: Record<string, unknown> = {}) =>
-    prisma.user.findUnique.mockResolvedValue({ status: MemberStatus.DELETED, purgeAfter: past(), purgedAt: null, ...o } as never);
+    prisma.user.findUnique.mockResolvedValue({
+      status: MemberStatus.DELETED,
+      purgeAfter: past(),
+      purgedAt: null,
+      ...o,
+    } as never);
 
   beforeAll(() => Logger.overrideLogger(false));
 
@@ -76,7 +85,9 @@ describe('AccountPurgeJob', () => {
       expect(byListener.length).toBeGreaterThan(0);
       due();
       await job.run('u1');
-      expect(events.named(USER_EVENTS.purged)).toEqual([{ event: USER_EVENTS.purged, payload: { userId: 'u1' } }]);
+      expect(events.named(USER_EVENTS.purged)).toEqual([
+        { event: USER_EVENTS.purged, payload: { userId: 'u1' } },
+      ]);
     });
 
     it('ACC-61: keeps the User row (registry keep) as an anonymised tombstone marked purgedAt', async () => {
@@ -122,7 +133,9 @@ describe('AccountPurgeJob', () => {
 
     await job.run('u1');
 
-    expect(prisma.file.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { ownerUserId: 'u1' } }));
+    expect(prisma.file.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { ownerUserId: 'u1' } }),
+    );
     expect(s3.deleteObject.mock.calls).toEqual([
       ['photos/a.jpg', 'b1'],
       ['videos/b.mp4', 'b2'],
@@ -144,7 +157,10 @@ describe('AccountPurgeJob', () => {
   it.each([
     ['the user is gone', null],
     ['the account was restored', { status: MemberStatus.ACTIVE, purgeAfter: null, purgedAt: null }],
-    ['the account is already purged', { status: MemberStatus.DELETED, purgeAfter: new Date(0), purgedAt: new Date(0) }],
+    [
+      'the account is already purged',
+      { status: MemberStatus.DELETED, purgeAfter: new Date(0), purgedAt: new Date(0) },
+    ],
     ['purgeAfter is missing', { status: MemberStatus.DELETED, purgeAfter: null, purgedAt: null }],
   ])('ACC-61: does nothing when %s', async (_label, row) => {
     prisma.user.findUnique.mockResolvedValue(row as never);

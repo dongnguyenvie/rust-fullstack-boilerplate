@@ -19,15 +19,30 @@ describe('e2e: mutual like, one match, live chat (ENG-455)', () => {
   });
 
   it('creates exactly one match on a mutual like and pushes messageAdded over graphql-ws', async () => {
-    const a = await createActiveMember(app, 'match-a', { firstName: 'An', birthday: '1995-03-10', gender: 'MAN', interestedIn: ['WOMAN'], ...HCMC });
-    const b = await createActiveMember(app, 'match-b', { firstName: 'Binh', birthday: '1996-07-21', gender: 'WOMAN', interestedIn: ['MAN'], ...HCMC });
+    const a = await createActiveMember(app, 'match-a', {
+      firstName: 'An',
+      birthday: '1995-03-10',
+      gender: 'MAN',
+      interestedIn: ['WOMAN'],
+      ...HCMC,
+    });
+    const b = await createActiveMember(app, 'match-b', {
+      firstName: 'Binh',
+      birthday: '1996-07-21',
+      gender: 'WOMAN',
+      interestedIn: ['MAN'],
+      ...HCMC,
+    });
 
     const deck = await a.client.ok(`query { discoveryDeck(input: { first: 10 }) { cards { userId } } }`);
     expect(deck.discoveryDeck.cards.map((c: { userId: string }) => c.userId)).toContain(b.client.userId);
 
     const first = await a.client.ok(SWIPE, { input: { action: 'LIKE', targetId: b.client.userId } });
     expect(first.swipe.match).toBeNull();
-    const pair = { userLowId: { in: [a.client.userId!, b.client.userId!] }, userHighId: { in: [a.client.userId!, b.client.userId!] } };
+    const pair = {
+      userLowId: { in: [a.client.userId!, b.client.userId!] },
+      userHighId: { in: [a.client.userId!, b.client.userId!] },
+    };
     expect(await app.prisma.match.count({ where: pair })).toBe(0);
 
     const second = await b.client.ok(SWIPE, { input: { action: 'LIKE', targetId: a.client.userId } });
@@ -43,7 +58,9 @@ describe('e2e: mutual like, one match, live chat (ENG-455)', () => {
     // graphql-ws acknowledges the socket before the subscription is registered server side; give it a beat.
     await new Promise((resolve) => setTimeout(resolve, 500));
 
-    const sent = await a.client.ok(SEND, { input: { conversationId, clientMessageId: 'e2e-1', text: 'Hello from An' } });
+    const sent = await a.client.ok(SEND, {
+      input: { conversationId, clientMessageId: 'e2e-1', text: 'Hello from An' },
+    });
     expect(sent.sendMessage.message).toMatchObject({ text: 'Hello from An', conversationId, mine: true });
 
     const pushed = await live.next(1);

@@ -131,8 +131,10 @@ export class IdentitiesService {
       const email = contactEmail(identities.filter((i) => i.id !== target.id));
       if (email) await tx.user.update({ where: { id: userId }, data: { email } });
       // No email left (only a phone remains): fall back to the placeholder (ACC-152).
-      else if (target.provider !== AuthProvider.PHONE) await tx.user.update({ where: { id: userId }, data: { email: phoneUserEmail(userId) } });
-      if (target.provider === AuthProvider.PHONE) await tx.user.update({ where: { id: userId }, data: { phone: null } });
+      else if (target.provider !== AuthProvider.PHONE)
+        await tx.user.update({ where: { id: userId }, data: { email: phoneUserEmail(userId) } });
+      if (target.provider === AuthProvider.PHONE)
+        await tx.user.update({ where: { id: userId }, data: { phone: null } });
       if (target.refreshTokenEnc && target.clientId) {
         revoke = { refreshTokenEnc: target.refreshTokenEnc, clientId: target.clientId };
       }
@@ -146,7 +148,10 @@ export class IdentitiesService {
   async requestEmailChange(userId: string, rawEmail: string, locale: Locale | undefined, ip: string) {
     const email = normalizeEmail(rawEmail);
     if (!isValidEmail(email)) throw new UserError(UserErrorCode.INVALID_EMAIL);
-    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { locale: true, status: true } });
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { locale: true, status: true },
+    });
     if (!user || user.status === MemberStatus.DELETED) throw new UserError(UserErrorCode.NOT_FOUND);
     await this.assertAvailable(userId, email);
 
@@ -175,7 +180,10 @@ export class IdentitiesService {
     try {
       await this.prisma.$transaction(async (tx) => {
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`identities:${userId}`}))`;
-        const user = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true, locale: true } });
+        const user = await tx.user.findUniqueOrThrow({
+          where: { id: userId },
+          select: { email: true, locale: true },
+        });
         locale = user.locale;
         const current = await tx.identity.findUnique({
           where: { userId_provider: { userId, provider: AuthProvider.EMAIL } },
@@ -203,15 +211,26 @@ export class IdentitiesService {
     if (previous && previous !== email) {
       await this.email
         .sendEmailChangedNotice(previous, locale === Locale.VI ? 'vi' : 'en')
-        .catch((error: Error) => this.logger.warn(`email change notice failed userId=${userId}: ${error.message}`));
+        .catch((error: Error) =>
+          this.logger.warn(`email change notice failed userId=${userId}: ${error.message}`),
+        );
     }
     this.logger.log(`email_changed userId=${userId}`);
     return email;
   }
 
   /** ACC-157 / ACC-158 step 1: OTP to the new number (links the first phone, or changes it). */
-  async requestPhoneChange(userId: string, rawPhone: string, country: string | undefined, locale: Locale | undefined, ip: string) {
-    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { locale: true, status: true } });
+  async requestPhoneChange(
+    userId: string,
+    rawPhone: string,
+    country: string | undefined,
+    locale: Locale | undefined,
+    ip: string,
+  ) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { locale: true, status: true },
+    });
     if (!user || user.status === MemberStatus.DELETED) throw new UserError(UserErrorCode.NOT_FOUND);
     const phone = this.phoneOtp.parse(rawPhone, country);
     await this.assertPhoneAvailable(userId, phone.e164);
@@ -219,7 +238,9 @@ export class IdentitiesService {
     const otpLocale = (locale ?? user.locale) === Locale.VI ? 'vi' : 'en';
     const challenge = await this.phoneOtp.request(phone.e164, undefined, otpLocale, ip);
     const pending: PendingPhoneChange = { challengeId: challenge.challengeId, phone: phone.e164 };
-    await this.redis.getClient().set(pendingPhoneKey(userId), JSON.stringify(pending), 'EX', EMAIL_CHANGE_TTL_S);
+    await this.redis
+      .getClient()
+      .set(pendingPhoneKey(userId), JSON.stringify(pending), 'EX', EMAIL_CHANGE_TTL_S);
     return {
       resendAvailableAt: challenge.resendAvailableAt,
       expiresAt: new Date(Date.now() + EMAIL_CHANGE_TTL_S * 1000),
@@ -239,14 +260,20 @@ export class IdentitiesService {
     try {
       await this.prisma.$transaction(async (tx) => {
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`identities:${userId}`}))`;
-        const current = await tx.identity.findUnique({ where: { userId_provider: { userId, provider: AuthProvider.PHONE } } });
+        const current = await tx.identity.findUnique({
+          where: { userId_provider: { userId, provider: AuthProvider.PHONE } },
+        });
         if (current) {
           previous = current.providerUserId;
           await tx.identity.update({ where: { id: current.id }, data: { providerUserId: phone } });
         } else {
           await tx.identity.create({ data: { userId, provider: AuthProvider.PHONE, providerUserId: phone } });
         }
-        ({ locale } = await tx.user.update({ where: { id: userId }, data: { phone }, select: { locale: true } }));
+        ({ locale } = await tx.user.update({
+          where: { id: userId },
+          data: { phone },
+          select: { locale: true },
+        }));
       });
     } catch (error) {
       if (isUniqueViolation(error)) throw new UserError(UserErrorCode.IDENTITY_IN_USE);
@@ -255,13 +282,15 @@ export class IdentitiesService {
     await this.redis.getClient().del(pendingPhoneKey(userId));
     this.logger.log(`phone_changed userId=${userId}`);
     // ACC-158: a notice to the old number, not awaited so a slow gateway never delays the change.
-    if (previous && previous !== phone) void this.phoneOtp.sendChangedNotice(previous, phone, locale === Locale.VI ? 'vi' : 'en');
+    if (previous && previous !== phone)
+      void this.phoneOtp.sendChangedNotice(previous, phone, locale === Locale.VI ? 'vi' : 'en');
     return phone;
   }
 
   /** ACC-156 / ACC-157: the number must not be banned or belong to another user. */
   private async assertPhoneAvailable(userId: string, phone: string) {
-    if (await this.banList.isBanned({ email: null, subject: null, phone })) throw new UserError(UserErrorCode.ACCOUNT_BANNED);
+    if (await this.banList.isBanned({ email: null, subject: null, phone }))
+      throw new UserError(UserErrorCode.ACCOUNT_BANNED);
     const owner = await this.prisma.identity.findFirst({
       where: { provider: AuthProvider.PHONE, providerUserId: phone, userId: { not: userId } },
       select: { id: true },
@@ -276,7 +305,10 @@ export class IdentitiesService {
     }
     const [identity, owner] = await Promise.all([
       this.prisma.identity.findFirst({
-        where: { userId: { not: userId }, OR: [{ provider: AuthProvider.EMAIL, providerUserId: email }, { email }] },
+        where: {
+          userId: { not: userId },
+          OR: [{ provider: AuthProvider.EMAIL, providerUserId: email }, { email }],
+        },
         select: { id: true },
       }),
       this.prisma.user.findFirst({ where: { email, id: { not: userId } }, select: { id: true } }),
@@ -287,7 +319,12 @@ export class IdentitiesService {
 
 /** ACC-23: email identity first, then Google, Apple, Facebook. */
 function contactEmail(identities: { provider: string; email: string | null }[]): string | null {
-  for (const provider of [AuthProvider.EMAIL, AuthProvider.GOOGLE, AuthProvider.APPLE, AuthProvider.FACEBOOK]) {
+  for (const provider of [
+    AuthProvider.EMAIL,
+    AuthProvider.GOOGLE,
+    AuthProvider.APPLE,
+    AuthProvider.FACEBOOK,
+  ]) {
     const email = identities.find((i) => i.provider === provider)?.email;
     if (email) return email;
   }

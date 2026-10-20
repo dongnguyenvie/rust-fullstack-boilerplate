@@ -46,7 +46,10 @@ async function toggle(key: string, resolveUrl: () => Promise<string | null>) {
   }
   if (resolving === key) return;
   resolving = key;
-  const url = await resolveUrl().catch((e) => { reportError(e, 'chat.voice.url'); return null; });
+  const url = await resolveUrl().catch((e) => {
+    reportError(e, 'chat.voice.url');
+    return null;
+  });
   if (resolving !== key) return;
   resolving = null;
   if (!url || !player) return;

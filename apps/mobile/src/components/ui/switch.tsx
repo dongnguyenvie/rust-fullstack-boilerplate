@@ -1,7 +1,10 @@
 import * as SwitchPrimitives from '@rn-primitives/switch';
 import { cn } from '@/lib/utils';
 
-function Switch({ className, ...props }: SwitchPrimitives.RootProps & React.RefAttributes<SwitchPrimitives.RootRef>) {
+function Switch({
+  className,
+  ...props
+}: SwitchPrimitives.RootProps & React.RefAttributes<SwitchPrimitives.RootRef>) {
   return (
     <SwitchPrimitives.Root
       className={cn(

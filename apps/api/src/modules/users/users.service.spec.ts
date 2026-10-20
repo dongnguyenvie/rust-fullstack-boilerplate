@@ -1,6 +1,13 @@
 import { ConfigService } from '@nestjs/config';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { ErrorCode, Gender, MemberStatus, OnboardingStep, PhotoModerationStatus, UserErrorCode } from '@repo/core';
+import {
+  ErrorCode,
+  Gender,
+  MemberStatus,
+  OnboardingStep,
+  PhotoModerationStatus,
+  UserErrorCode,
+} from '@repo/core';
 import type { Identity, User } from '@core/prisma';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { ConsentService } from '@modules/auth/services/consent.service';
@@ -41,7 +48,8 @@ const fresh = (o: Partial<User> = {}) =>
   });
 
 /** Every step done, not completed yet. */
-const ready = (o: Partial<User> = {}) => buildUser({ status: MemberStatus.ONBOARDING, onboardingCompletedAt: null, ...o });
+const ready = (o: Partial<User> = {}) =>
+  buildUser({ status: MemberStatus.ONBOARDING, onboardingCompletedAt: null, ...o });
 
 const twoPhotos = () => [buildPhoto(), buildPhoto({ position: 1 })];
 
@@ -131,7 +139,11 @@ describe('UsersService', () => {
     const cases: [string, Partial<User>, OnboardingStep][] = [
       ['nothing filled', {}, OnboardingStep.NAME],
       ['name only', { firstName: 'An' }, OnboardingStep.BIRTHDAY],
-      ['birthday confirmed', { firstName: 'An', birthday: new Date('1995-01-01'), birthdayConfirmedAt: TEST_NOW }, OnboardingStep.GENDER],
+      [
+        'birthday confirmed',
+        { firstName: 'An', birthday: new Date('1995-01-01'), birthdayConfirmedAt: TEST_NOW },
+        OnboardingStep.GENDER,
+      ],
       [
         'gender set',
         { firstName: 'An', birthdayConfirmedAt: TEST_NOW, gender: Gender.WOMAN },
@@ -152,13 +164,19 @@ describe('UsersService', () => {
 
     it('PRO-1: rejected photos do not count towards PHOTOS_MIN', async () => {
       givenUser(ready());
-      photos.myPhotos.mockResolvedValue([buildPhoto(), buildPhoto({ moderationStatus: PhotoModerationStatus.REJECTED })]);
+      photos.myPhotos.mockResolvedValue([
+        buildPhoto(),
+        buildPhoto({ moderationStatus: PhotoModerationStatus.REJECTED }),
+      ]);
       expect((await service.me('u1')).onboarding.nextStep).toBe(OnboardingStep.PHOTOS);
     });
 
     it('PRO-1: pending photos count towards PHOTOS_MIN', async () => {
       givenUser(ready());
-      photos.myPhotos.mockResolvedValue([buildPhoto({ moderationStatus: PhotoModerationStatus.PENDING }), buildPhoto()]);
+      photos.myPhotos.mockResolvedValue([
+        buildPhoto({ moderationStatus: PhotoModerationStatus.PENDING }),
+        buildPhoto(),
+      ]);
       expect((await service.me('u1')).onboarding.nextStep).toBe(OnboardingStep.DONE);
     });
 
@@ -169,7 +187,10 @@ describe('UsersService', () => {
 
     it('PRO-1: every step done → DONE, not completed until completeOnboarding', async () => {
       givenUser(ready());
-      expect((await service.me('u1')).onboarding).toEqual({ completed: false, nextStep: OnboardingStep.DONE });
+      expect((await service.me('u1')).onboarding).toEqual({
+        completed: false,
+        nextStep: OnboardingStep.DONE,
+      });
     });
   });
 
@@ -180,7 +201,14 @@ describe('UsersService', () => {
       expect(prisma.user.findUnique).toHaveBeenCalledWith({ where: { id: 'u1' }, select: { status: true } });
     });
 
-    it.each([MemberStatus.ONBOARDING, MemberStatus.PAUSED, MemberStatus.HIDDEN, MemberStatus.SUSPENDED, MemberStatus.BANNED, MemberStatus.DELETED])('PRO-9: false for %s', async (status) => {
+    it.each([
+      MemberStatus.ONBOARDING,
+      MemberStatus.PAUSED,
+      MemberStatus.HIDDEN,
+      MemberStatus.SUSPENDED,
+      MemberStatus.BANNED,
+      MemberStatus.DELETED,
+    ])('PRO-9: false for %s', async (status) => {
       prisma.user.findUnique.mockResolvedValueOnce({ status } as never);
       await expect(service.isActiveMember('u1')).resolves.toBe(false);
     });
@@ -194,7 +222,11 @@ describe('UsersService', () => {
   describe('updateOnboarding', () => {
     it('PRO-2: saves the given subset; the name is trimmed and spaces collapsed', async () => {
       givenUser(fresh());
-      await service.updateOnboarding('u1', { firstName: '  Anh   Thư ', gender: Gender.WOMAN, interestedIn: [Gender.MAN, Gender.MAN] });
+      await service.updateOnboarding('u1', {
+        firstName: '  Anh   Thư ',
+        gender: Gender.WOMAN,
+        interestedIn: [Gender.MAN, Gender.MAN],
+      });
       expect(prisma.user.update).toHaveBeenCalledWith({
         where: { id: 'u1' },
         data: { firstName: 'Anh Thư', gender: Gender.WOMAN, interestedIn: [Gender.MAN] },
@@ -217,7 +249,10 @@ describe('UsersService', () => {
     it("PRO-3: accepts Vietnamese diacritics, '-' and \"'\"", async () => {
       givenUser(fresh());
       await service.updateOnboarding('u1', { firstName: "Đặng-Nguyễn O'Hara" });
-      expect(prisma.user.update).toHaveBeenCalledWith({ where: { id: 'u1' }, data: { firstName: "Đặng-Nguyễn O'Hara" } });
+      expect(prisma.user.update).toHaveBeenCalledWith({
+        where: { id: 'u1' },
+        data: { firstName: "Đặng-Nguyễn O'Hara" },
+      });
     });
 
     it('PRO-3: 30 characters is the maximum', async () => {
@@ -234,7 +269,9 @@ describe('UsersService', () => {
       ['starting with a dash', '-Anna'],
     ])('PRO-3: INVALID_FIRST_NAME when %s', async (_label, firstName) => {
       givenUser(fresh());
-      await expect(service.updateOnboarding('u1', { firstName })).rejects.toMatchObject({ code: UserErrorCode.INVALID_FIRST_NAME });
+      await expect(service.updateOnboarding('u1', { firstName })).rejects.toMatchObject({
+        code: UserErrorCode.INVALID_FIRST_NAME,
+      });
       expect(prisma.user.update).not.toHaveBeenCalled();
     });
 
@@ -248,7 +285,9 @@ describe('UsersService', () => {
 
     it('ACC-60: NOT_FOUND for a deleted account', async () => {
       givenUser(buildUser({ status: MemberStatus.DELETED }));
-      await expect(service.updateOnboarding('u1', { gender: Gender.MAN })).rejects.toMatchObject({ code: UserErrorCode.NOT_FOUND });
+      await expect(service.updateOnboarding('u1', { gender: Gender.MAN })).rejects.toMatchObject({
+        code: UserErrorCode.NOT_FOUND,
+      });
     });
   });
 
@@ -278,7 +317,9 @@ describe('UsersService', () => {
 
     it('PRO-4 / P1.2: under 18 deletes the account and throws UNDERAGE', async () => {
       givenUser(fresh());
-      await expect(service.confirmBirthday('u1', '2008-03-16')).rejects.toMatchObject({ code: UserErrorCode.UNDERAGE });
+      await expect(service.confirmBirthday('u1', '2008-03-16')).rejects.toMatchObject({
+        code: UserErrorCode.UNDERAGE,
+      });
       expect(deletion.deleteUnderage).toHaveBeenCalledWith('u1', identities);
       expect(prisma.user.updateMany).not.toHaveBeenCalled();
     });
@@ -286,33 +327,43 @@ describe('UsersService', () => {
     it('PRO-4a: a blocked identity gets UNDERAGE whatever date it sends', async () => {
       givenUser(fresh());
       underage.isBlocked.mockResolvedValue(true);
-      await expect(service.confirmBirthday('u1', '1990-01-01')).rejects.toMatchObject({ code: UserErrorCode.UNDERAGE });
+      await expect(service.confirmBirthday('u1', '1990-01-01')).rejects.toMatchObject({
+        code: UserErrorCode.UNDERAGE,
+      });
       expect(underage.isBlocked).toHaveBeenCalledWith(identities);
       expect(deletion.deleteUnderage).toHaveBeenCalledWith('u1', identities);
     });
 
     it('PRO-4: older than 100 → INVALID_BIRTHDAY', async () => {
       givenUser(fresh());
-      await expect(service.confirmBirthday('u1', '1900-01-01')).rejects.toMatchObject({ code: UserErrorCode.INVALID_BIRTHDAY });
+      await expect(service.confirmBirthday('u1', '1900-01-01')).rejects.toMatchObject({
+        code: UserErrorCode.INVALID_BIRTHDAY,
+      });
       expect(deletion.deleteUnderage).not.toHaveBeenCalled();
     });
 
     it('PRO-4a: a future date → INVALID_BIRTHDAY', async () => {
       givenUser(fresh());
-      await expect(service.confirmBirthday('u1', '2026-03-16')).rejects.toMatchObject({ code: UserErrorCode.INVALID_BIRTHDAY });
+      await expect(service.confirmBirthday('u1', '2026-03-16')).rejects.toMatchObject({
+        code: UserErrorCode.INVALID_BIRTHDAY,
+      });
       expect(deletion.deleteUnderage).not.toHaveBeenCalled();
     });
 
     it('PRO-4 / P1.3: an already confirmed birthday → BIRTHDAY_LOCKED', async () => {
       givenUser(buildUser());
-      await expect(service.confirmBirthday('u1', '1995-06-01')).rejects.toMatchObject({ code: UserErrorCode.BIRTHDAY_LOCKED });
+      await expect(service.confirmBirthday('u1', '1995-06-01')).rejects.toMatchObject({
+        code: UserErrorCode.BIRTHDAY_LOCKED,
+      });
       expect(prisma.user.updateMany).not.toHaveBeenCalled();
     });
 
     it('PRO-4 / P1.3: a concurrent confirm that lost the race → BIRTHDAY_LOCKED', async () => {
       givenUser(fresh());
       prisma.user.updateMany.mockResolvedValue({ count: 0 });
-      await expect(service.confirmBirthday('u1', '1995-06-01')).rejects.toMatchObject({ code: UserErrorCode.BIRTHDAY_LOCKED });
+      await expect(service.confirmBirthday('u1', '1995-06-01')).rejects.toMatchObject({
+        code: UserErrorCode.BIRTHDAY_LOCKED,
+      });
     });
 
     it('PRO-4: UNDERAGE and BIRTHDAY_LOCKED are 403, INVALID_BIRTHDAY 400', async () => {
@@ -323,7 +374,9 @@ describe('UsersService', () => {
 
     it('ACC-60: NOT_FOUND for a deleted account', async () => {
       givenUser(fresh({ status: MemberStatus.DELETED }));
-      await expect(service.confirmBirthday('u1', '1995-06-01')).rejects.toMatchObject({ code: UserErrorCode.NOT_FOUND });
+      await expect(service.confirmBirthday('u1', '1995-06-01')).rejects.toMatchObject({
+        code: UserErrorCode.NOT_FOUND,
+      });
     });
   });
 
@@ -346,7 +399,10 @@ describe('UsersService', () => {
     it('PRO-10a: an unknown time zone is ignored, the location still stored', async () => {
       givenUser(fresh());
       await service.updateLocation('u1', { ...HCMC, timeZone: 'Mars/Olympus' });
-      expect(prisma.user.update).toHaveBeenCalledWith({ where: { id: 'u1' }, data: { ...HCMC, locationUpdatedAt: TEST_NOW } });
+      expect(prisma.user.update).toHaveBeenCalledWith({
+        where: { id: 'u1' },
+        data: { ...HCMC, locationUpdatedAt: TEST_NOW },
+      });
     });
 
     it.each([
@@ -358,7 +414,10 @@ describe('UsersService', () => {
       ['Infinity', { lat: 0, lng: Number.POSITIVE_INFINITY }],
     ])('PRO-10a: INVALID_LOCATION when %s', async (_label, input) => {
       givenUser(fresh());
-      await expect(service.updateLocation('u1', input)).rejects.toMatchObject({ code: UserErrorCode.INVALID_LOCATION, status: 400 });
+      await expect(service.updateLocation('u1', input)).rejects.toMatchObject({
+        code: UserErrorCode.INVALID_LOCATION,
+        status: 400,
+      });
       expect(prisma.user.update).not.toHaveBeenCalled();
     });
 
@@ -377,13 +436,19 @@ describe('UsersService', () => {
     it('PRO-10a: within 15 min but moved more than 1 km the update passes', async () => {
       givenUser(buildUser({ ...HCMC, locationUpdatedAt: new Date(TEST_NOW.getTime() - 5 * MIN) }));
       await service.updateLocation('u1', far);
-      expect(prisma.user.update).toHaveBeenCalledWith({ where: { id: 'u1' }, data: { ...far, locationUpdatedAt: TEST_NOW } });
+      expect(prisma.user.update).toHaveBeenCalledWith({
+        where: { id: 'u1' },
+        data: { ...far, locationUpdatedAt: TEST_NOW },
+      });
     });
 
     it('PRO-10a: 15 min after the previous one a small move is stored', async () => {
       givenUser(buildUser({ ...HCMC, locationUpdatedAt: new Date(TEST_NOW.getTime() - 15 * MIN) }));
       await service.updateLocation('u1', near);
-      expect(prisma.user.update).toHaveBeenCalledWith({ where: { id: 'u1' }, data: { ...near, locationUpdatedAt: TEST_NOW } });
+      expect(prisma.user.update).toHaveBeenCalledWith({
+        where: { id: 'u1' },
+        data: { ...near, locationUpdatedAt: TEST_NOW },
+      });
     });
 
     it('PRO-10a: USERS_LOCATION_MIN_INTERVAL_S overrides the 15-min default', async () => {
@@ -394,21 +459,34 @@ describe('UsersService', () => {
     });
 
     it('PRO-10a: a throttled update still saves a changed time zone only', async () => {
-      givenUser(buildUser({ ...HCMC, timeZone: 'UTC', locationUpdatedAt: new Date(TEST_NOW.getTime() - 5 * MIN) }));
+      givenUser(
+        buildUser({ ...HCMC, timeZone: 'UTC', locationUpdatedAt: new Date(TEST_NOW.getTime() - 5 * MIN) }),
+      );
       await service.updateLocation('u1', { ...near, timeZone: 'Asia/Bangkok' });
       expect(prisma.user.update).toHaveBeenCalledTimes(1);
-      expect(prisma.user.update).toHaveBeenCalledWith({ where: { id: 'u1' }, data: { timeZone: 'Asia/Bangkok' } });
+      expect(prisma.user.update).toHaveBeenCalledWith({
+        where: { id: 'u1' },
+        data: { timeZone: 'Asia/Bangkok' },
+      });
     });
 
     it('PRO-10a: a throttled update with the same time zone writes nothing', async () => {
-      givenUser(buildUser({ ...HCMC, timeZone: 'Asia/Ho_Chi_Minh', locationUpdatedAt: new Date(TEST_NOW.getTime() - 5 * MIN) }));
+      givenUser(
+        buildUser({
+          ...HCMC,
+          timeZone: 'Asia/Ho_Chi_Minh',
+          locationUpdatedAt: new Date(TEST_NOW.getTime() - 5 * MIN),
+        }),
+      );
       await service.updateLocation('u1', { ...near, timeZone: 'Asia/Ho_Chi_Minh' });
       expect(prisma.user.update).not.toHaveBeenCalled();
     });
 
     it('ACC-60: NOT_FOUND for a deleted account', async () => {
       givenUser(buildUser({ status: MemberStatus.DELETED }));
-      await expect(service.updateLocation('u1', HCMC)).rejects.toMatchObject({ code: UserErrorCode.NOT_FOUND });
+      await expect(service.updateLocation('u1', HCMC)).rejects.toMatchObject({
+        code: UserErrorCode.NOT_FOUND,
+      });
     });
   });
 
@@ -422,14 +500,18 @@ describe('UsersService', () => {
         where: { id: 'u1', onboardingCompletedAt: null, status: MemberStatus.ONBOARDING },
         data: { status: MemberStatus.ACTIVE, onboardingCompletedAt: TEST_NOW },
       });
-      expect(events.named(USER_EVENTS.onboarded)).toEqual([{ event: USER_EVENTS.onboarded, payload: { userId: 'u1' } }]);
+      expect(events.named(USER_EVENTS.onboarded)).toEqual([
+        { event: USER_EVENTS.onboarded, payload: { userId: 'u1' } },
+      ]);
     });
 
     it('PRO-4b: ONBOARDING_INCOMPLETE carries the next step', async () => {
       givenUser(ready({ lat: null, lng: null }));
       const error = await service.completeOnboarding('u1').catch((e: unknown) => e);
       expect(error).toMatchObject({ code: UserErrorCode.ONBOARDING_INCOMPLETE, status: 400 });
-      expect((error as { getResponse(): object }).getResponse()).toMatchObject({ nextStep: OnboardingStep.LOCATION });
+      expect((error as { getResponse(): object }).getResponse()).toMatchObject({
+        nextStep: OnboardingStep.LOCATION,
+      });
       expect(prisma.user.updateMany).not.toHaveBeenCalled();
       expect(events.emitted).toHaveLength(0);
     });
@@ -474,7 +556,9 @@ describe('UsersService', () => {
 
     it('ACC-60: NOT_FOUND for a deleted account', async () => {
       givenUser(buildUser({ status: MemberStatus.DELETED }));
-      await expect(service.updateLocale('u1', 'vi' as never)).rejects.toMatchObject({ code: UserErrorCode.NOT_FOUND });
+      await expect(service.updateLocale('u1', 'vi' as never)).rejects.toMatchObject({
+        code: UserErrorCode.NOT_FOUND,
+      });
     });
   });
 });

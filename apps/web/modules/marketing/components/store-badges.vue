@@ -13,7 +13,10 @@ const stores = useStoreLinks();
 </script>
 
 <template>
-  <ul class="flex flex-wrap gap-3" :class="align === 'start' ? 'justify-center sm:justify-start' : 'justify-center'">
+  <ul
+    class="flex flex-wrap gap-3"
+    :class="align === 'start' ? 'justify-center sm:justify-start' : 'justify-center'"
+  >
     <li v-for="store in stores" :key="store.key">
       <Button
         :as="store.url ? 'a' : 'div'"
@@ -24,7 +27,13 @@ const stores = useStoreLinks();
         size="store"
         :class="store.url ? '' : 'cursor-default hover:opacity-100 active:scale-100'"
       >
-        <svg v-if="store.key === 'appStore'" viewBox="0 0 24 24" fill="currentColor" class="size-5.5" aria-hidden="true">
+        <svg
+          v-if="store.key === 'appStore'"
+          viewBox="0 0 24 24"
+          fill="currentColor"
+          class="size-5.5"
+          aria-hidden="true"
+        >
           <path
             d="M16.4 12.6c0-2.4 2-3.5 2-3.6-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9s-1.8-.9-3-.8C7 7.3 5.6 8.2 4.8 9.6c-1.7 2.9-.4 7.2 1.2 9.5.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.5 1.3-2.6 0 0-2.6-1-2.6-3.9zM14.1 5.6c.6-.8 1.1-1.9 1-3-.9 0-2.1.6-2.7 1.4-.6.7-1.1 1.8-1 2.9 1 .1 2.1-.5 2.7-1.3z"
           />

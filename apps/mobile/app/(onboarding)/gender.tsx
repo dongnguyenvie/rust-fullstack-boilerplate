@@ -40,7 +40,12 @@ export default function GenderStep() {
     >
       <View className="gap-3">
         {GENDERS.map((g) => (
-          <ChoiceRow key={g} label={t(`onboarding.genders.${g}`)} selected={gender === g} onPress={() => setGender(g)} />
+          <ChoiceRow
+            key={g}
+            label={t(`onboarding.genders.${g}`)}
+            selected={gender === g}
+            onPress={() => setGender(g)}
+          />
         ))}
       </View>
     </OnboardingLayout>

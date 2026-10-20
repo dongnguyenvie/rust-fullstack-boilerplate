@@ -36,29 +36,46 @@ export default function ChatListScreen() {
           ))}
         </View>
       ) : conversations.status === 'error' ? (
-        <LoadError className="flex-1" title={t('chat.loadError')} error={conversations.error} ns="chat" onRetry={() => void conversations.refresh()} />
+        <LoadError
+          className="flex-1"
+          title={t('chat.loadError')}
+          error={conversations.error}
+          ns="chat"
+          onRetry={() => void conversations.refresh()}
+        />
       ) : (
         <FlatList
           data={conversations.items}
           keyExtractor={(c) => c.id}
           renderItem={({ item }) => (
-            <ConversationRow
-              conversation={item}
-              onPress={() => router.push(routes.chat(item.id))}
-            />
+            <ConversationRow conversation={item} onPress={() => router.push(routes.chat(item.id))} />
           )}
           onEndReached={() => void conversations.loadMore()}
           onEndReachedThreshold={0.5}
-          refreshControl={<RefreshControl refreshing={conversations.refreshing} onRefresh={() => void conversations.refresh()} tintColor={palette.accent} />}
+          refreshControl={
+            <RefreshControl
+              refreshing={conversations.refreshing}
+              onRefresh={() => void conversations.refresh()}
+              tintColor={palette.accent}
+            />
+          }
           contentContainerClassName="grow pb-8"
           ListHeaderComponent={
             conversations.refreshError ? (
-              <InlineError error={conversations.refreshError} ns="chat" onRetry={() => void conversations.refresh()} />
+              <InlineError
+                error={conversations.refreshError}
+                ns="chat"
+                onRetry={() => void conversations.refresh()}
+              />
             ) : undefined
           }
           ListFooterComponent={
             conversations.loadMoreError ? (
-              <InlineError error={conversations.loadMoreError} ns="chat" onRetry={() => void conversations.loadMore()} />
+              <InlineError
+                error={conversations.loadMoreError}
+                ns="chat"
+                onRetry={() => void conversations.loadMore()}
+              />
             ) : undefined
           }
           ListEmptyComponent={

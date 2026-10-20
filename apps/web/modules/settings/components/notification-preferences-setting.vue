@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
-import { useNotificationPreferences, type NotificationPreferenceKey as Key } from '../composables/use-notification-preferences';
+import {
+  useNotificationPreferences,
+  type NotificationPreferenceKey as Key,
+} from '../composables/use-notification-preferences';
 
 const KEYS: Key[] = ['newMatch', 'newMessage', 'superLike', 'accountUpdates'];
 
@@ -21,7 +24,9 @@ async function choose(key: Key, value: boolean) {
     <label v-for="key in KEYS" :key="key" class="flex items-center justify-between gap-4">
       <span class="min-w-0">
         <span class="block font-medium">{{ $t(`settings.notifications.types.${key}.title`) }}</span>
-        <span class="block text-sm text-muted-foreground">{{ $t(`settings.notifications.types.${key}.body`) }}</span>
+        <span class="block text-sm text-muted-foreground">{{
+          $t(`settings.notifications.types.${key}.body`)
+        }}</span>
       </span>
       <Switch
         :model-value="preferences[key]"

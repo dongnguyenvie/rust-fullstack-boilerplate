@@ -37,7 +37,10 @@ export function useAdminAccounts() {
     accounts.value = accounts.value.map((row) => (row.id === account.id ? account : row));
   }
 
-  async function change(adminId: string, run: () => Promise<ActionResult<AdminAccountRow>>): Promise<ApiFailure | null> {
+  async function change(
+    adminId: string,
+    run: () => Promise<ActionResult<AdminAccountRow>>,
+  ): Promise<ApiFailure | null> {
     pending.value = adminId;
     const result = await run();
     pending.value = null;

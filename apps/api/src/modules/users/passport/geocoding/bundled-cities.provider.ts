@@ -23,11 +23,13 @@ export function foldText(value: string): string {
 /** DIS-110: the city catalog bundled with the API; no network, no paid geocoding. */
 @Injectable()
 export class BundledCitiesGeocodingProvider implements GeocodingProvider {
-  private readonly cities: IndexedCity[] = CITIES.map(([id, name, countryCode, lat, lng, population, aliases = []]) => ({
-    place: { id, name, countryCode, lat, lng },
-    population,
-    keys: [name, ...aliases].map(foldText),
-  }));
+  private readonly cities: IndexedCity[] = CITIES.map(
+    ([id, name, countryCode, lat, lng, population, aliases = []]) => ({
+      place: { id, name, countryCode, lat, lng },
+      population,
+      keys: [name, ...aliases].map(foldText),
+    }),
+  );
   private readonly byId = new Map(this.cities.map((c) => [c.place.id, c.place]));
 
   async search(query: string, limit: number): Promise<GeoPlace[]> {
@@ -39,7 +41,13 @@ export class BundledCitiesGeocodingProvider implements GeocodingProvider {
       // 0: name prefix, 1: alias or word prefix, 2: substring anywhere (spaces ignored: `hanoi` finds `ha noi`).
       let rank = -1;
       if (city.keys[0]!.startsWith(q) || squash(city.keys[0]!).startsWith(squash(q))) rank = 0;
-      else if (city.keys.some((k) => k.startsWith(q) || squash(k).startsWith(squash(q)) || k.split(' ').some((w) => w.startsWith(q)))) rank = 1;
+      else if (
+        city.keys.some(
+          (k) =>
+            k.startsWith(q) || squash(k).startsWith(squash(q)) || k.split(' ').some((w) => w.startsWith(q)),
+        )
+      )
+        rank = 1;
       else if (city.keys.some((k) => squash(k).includes(squash(q)))) rank = 2;
       if (rank >= 0) scored.push({ city, rank });
     }

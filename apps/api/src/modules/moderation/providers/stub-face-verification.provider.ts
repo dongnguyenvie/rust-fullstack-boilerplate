@@ -1,6 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { ScreeningProviderName } from '../moderation.constants';
-import type { FaceVerificationInput, FaceVerificationProvider, FaceVerificationResult } from './face-verification.provider';
+import type {
+  FaceVerificationInput,
+  FaceVerificationProvider,
+  FaceVerificationResult,
+} from './face-verification.provider';
 
 /**
  * Development face check (MOD-69): one face, similarity 99; a selfie key

@@ -11,13 +11,16 @@ import { USER_DATA_REGISTRY } from '@modules/users/user-data.registry';
 const SCHEMA_DIR = resolve(__dirname, '../prisma/schema');
 const MODULES_DIR = resolve(__dirname, '../src/modules');
 /** uuid columns that point at a member (`userId`, `ownerUserId`, `swiperId`, …). */
-const MEMBER_ID = /^(userId|\w+UserId|ownerId|(swiper|target|blocker|blocked|reporter|reported|viewer|candidate|inviter|invitee|caller|callee|sender|userLow|userHigh)Id)$/;
+const MEMBER_ID =
+  /^(userId|\w+UserId|ownerId|(swiper|target|blocker|blocked|reporter|reported|viewer|candidate|inviter|invitee|caller|callee|sender|userLow|userHigh)Id)$/;
 
 const models = new Map<string, string[]>();
 for (const file of readdirSync(SCHEMA_DIR).filter((f) => f.endsWith('.prisma'))) {
   const source = readFileSync(join(SCHEMA_DIR, file), 'utf8');
   for (const [, name = '', body = ''] of source.matchAll(/^model (\w+) \{([\s\S]*?)^\}/gm)) {
-    const memberColumns = [...body.matchAll(/^\s+(\w+)\s+String\??\s.*@db\.Uuid/gm)].map((m) => m[1] ?? '').filter((f) => MEMBER_ID.test(f));
+    const memberColumns = [...body.matchAll(/^\s+(\w+)\s+String\??\s.*@db\.Uuid/gm)]
+      .map((m) => m[1] ?? '')
+      .filter((f) => MEMBER_ID.test(f));
     models.set(name, memberColumns);
   }
 }

@@ -37,7 +37,9 @@ const origin = computed(() => {
 const paid = computed(() => !!subscription.value && subscription.value.plan !== SubscriptionTier.FREE);
 const planName = computed(() => t(`subscriptions.plan.${subscription.value?.plan ?? 'FREE'}`));
 const storeName = computed(() =>
-  subscription.value?.store === SubscriptionStore.PLAY_STORE ? t('subscriptions.store.PLAY_STORE') : t('subscriptions.store.APP_STORE'),
+  subscription.value?.store === SubscriptionStore.PLAY_STORE
+    ? t('subscriptions.store.PLAY_STORE')
+    : t('subscriptions.store.APP_STORE'),
 );
 const date = computed(() => fmt.date(subscription.value?.expiresAt, 'long'));
 const status = computed(() => {
@@ -94,9 +96,17 @@ const status = computed(() => {
           </dl>
           <p class="mt-2 text-muted-foreground">{{ $t('subscriptions.packs.inApp') }}</p>
         </section>
-        <p v-if="status === 'grace'" class="rounded-lg bg-muted p-3 text-sm">{{ $t('subscriptions.graceNote') }}</p>
+        <p v-if="status === 'grace'" class="rounded-lg bg-muted p-3 text-sm">
+          {{ $t('subscriptions.graceNote') }}
+        </p>
         <p v-if="paid && subscription.store" class="text-sm text-muted-foreground">
-          {{ $t(subscription.store === SubscriptionStore.PLAY_STORE ? 'subscriptions.manage.PLAY_STORE' : 'subscriptions.manage.APP_STORE') }}
+          {{
+            $t(
+              subscription.store === SubscriptionStore.PLAY_STORE
+                ? 'subscriptions.manage.PLAY_STORE'
+                : 'subscriptions.manage.APP_STORE',
+            )
+          }}
         </p>
         <template v-else>
           <p class="text-sm text-muted-foreground">{{ $t('subscriptions.freeNote') }}</p>
@@ -105,8 +115,19 @@ const status = computed(() => {
         <form class="flex flex-col gap-2" @submit.prevent="onRedeem">
           <h3 class="text-sm font-medium">{{ $t('subscriptions.promo.title') }}</h3>
           <div class="flex items-center gap-2">
-            <Input v-model="promoCode" :placeholder="$t('subscriptions.promo.placeholder')" maxlength="32" autocapitalize="characters" class="font-mono" />
-            <Button type="submit" variant="outline" class="rounded-full" :disabled="redeeming || !promoCode.trim()">
+            <Input
+              v-model="promoCode"
+              :placeholder="$t('subscriptions.promo.placeholder')"
+              maxlength="32"
+              autocapitalize="characters"
+              class="font-mono"
+            />
+            <Button
+              type="submit"
+              variant="outline"
+              class="rounded-full"
+              :disabled="redeeming || !promoCode.trim()"
+            >
               {{ $t('subscriptions.promo.redeem') }}
             </Button>
           </div>

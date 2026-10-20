@@ -20,7 +20,10 @@ export const ICEBREAKER_SHARED_PREFIX: IcebreakerText = {
 export const ICEBREAKER_INTERESTS: Record<Interest, { label: IcebreakerText; question: IcebreakerText }> = {
   travel: {
     label: { en: 'travel', vi: 'du lịch' },
-    question: { en: "What's the best trip you've ever taken?", vi: 'Chuyến đi đáng nhớ nhất của bạn là ở đâu?' },
+    question: {
+      en: "What's the best trip you've ever taken?",
+      vi: 'Chuyến đi đáng nhớ nhất của bạn là ở đâu?',
+    },
   },
   hiking: {
     label: { en: 'hiking', vi: 'leo núi' },
@@ -80,7 +83,10 @@ export const ICEBREAKER_INTERESTS: Record<Interest, { label: IcebreakerText; que
   },
   music: {
     label: { en: 'music', vi: 'âm nhạc' },
-    question: { en: 'What song is stuck in your head right now?', vi: 'Bài hát nào đang lởn vởn trong đầu bạn lúc này?' },
+    question: {
+      en: 'What song is stuck in your head right now?',
+      vi: 'Bài hát nào đang lởn vởn trong đầu bạn lúc này?',
+    },
   },
   concerts: {
     label: { en: 'concerts', vi: 'đi concert' },
@@ -92,7 +98,10 @@ export const ICEBREAKER_INTERESTS: Record<Interest, { label: IcebreakerText; que
   },
   movies: {
     label: { en: 'movies', vi: 'xem phim' },
-    question: { en: 'What movie could you watch again and again?', vi: 'Bộ phim nào bạn xem bao nhiêu lần cũng không chán?' },
+    question: {
+      en: 'What movie could you watch again and again?',
+      vi: 'Bộ phim nào bạn xem bao nhiêu lần cũng không chán?',
+    },
   },
   anime: {
     label: { en: 'anime', vi: 'anime' },
@@ -100,7 +109,10 @@ export const ICEBREAKER_INTERESTS: Record<Interest, { label: IcebreakerText; que
   },
   reading: {
     label: { en: 'reading', vi: 'đọc sách' },
-    question: { en: "What's the last book you couldn't put down?", vi: 'Cuốn sách gần nhất khiến bạn đọc không rời tay là gì?' },
+    question: {
+      en: "What's the last book you couldn't put down?",
+      vi: 'Cuốn sách gần nhất khiến bạn đọc không rời tay là gì?',
+    },
   },
   writing: {
     label: { en: 'writing', vi: 'viết lách' },
@@ -164,32 +176,53 @@ export const ICEBREAKER_DETAILS: { key: string; field: 'jobTitle' | 'school'; te
 export const ICEBREAKER_GENERIC: { key: string; text: IcebreakerText }[] = [
   {
     key: 'generic.week',
-    text: { en: "Hi {name}! What's the best thing that happened to you this week?", vi: 'Chào {name}! Tuần này có chuyện gì vui nhất với bạn?' },
+    text: {
+      en: "Hi {name}! What's the best thing that happened to you this week?",
+      vi: 'Chào {name}! Tuần này có chuyện gì vui nhất với bạn?',
+    },
   },
   {
     key: 'generic.weekend',
-    text: { en: 'Hey {name}, what does your perfect weekend look like?', vi: 'Hi {name}, cuối tuần lý tưởng của bạn trông như thế nào?' },
+    text: {
+      en: 'Hey {name}, what does your perfect weekend look like?',
+      vi: 'Hi {name}, cuối tuần lý tưởng của bạn trông như thế nào?',
+    },
   },
   {
     key: 'generic.twoTruths',
-    text: { en: 'Two truths and a lie, {name}: you go first!', vi: 'Chơi "hai thật một xạo" nhé {name}, bạn bắt đầu trước!' },
+    text: {
+      en: 'Two truths and a lie, {name}: you go first!',
+      vi: 'Chơi "hai thật một xạo" nhé {name}, bạn bắt đầu trước!',
+    },
   },
   {
     key: 'generic.food',
-    text: { en: 'Hi {name}! Street food or fancy dinner?', vi: 'Chào {name}! Bạn thích ăn vỉa hè hay nhà hàng sang chảnh?' },
+    text: {
+      en: 'Hi {name}! Street food or fancy dinner?',
+      vi: 'Chào {name}! Bạn thích ăn vỉa hè hay nhà hàng sang chảnh?',
+    },
   },
   {
     key: 'generic.trip',
-    text: { en: 'If you could fly anywhere tomorrow, {name}, where would you go?', vi: 'Nếu mai được bay đi bất cứ đâu, {name} sẽ đi đâu?' },
+    text: {
+      en: 'If you could fly anywhere tomorrow, {name}, where would you go?',
+      vi: 'Nếu mai được bay đi bất cứ đâu, {name} sẽ đi đâu?',
+    },
   },
   {
     key: 'generic.emoji',
-    text: { en: 'Hey {name}! Describe yourself in three emojis.', vi: 'Hi {name}! Tả bản thân bằng ba emoji đi.' },
+    text: {
+      en: 'Hey {name}! Describe yourself in three emojis.',
+      vi: 'Hi {name}! Tả bản thân bằng ba emoji đi.',
+    },
   },
 ];
 
 /** Fills `{placeholder}`s; null when one of them has no value (CHA-52). */
-export function fillIcebreaker(template: string, values: Record<string, string | null | undefined>): string | null {
+export function fillIcebreaker(
+  template: string,
+  values: Record<string, string | null | undefined>,
+): string | null {
   let missing = false;
   const text = template.replace(/\{(\w+)\}/g, (_, key: string) => {
     const value = values[key]?.trim();

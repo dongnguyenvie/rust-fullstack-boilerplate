@@ -59,4 +59,5 @@ export const TOP_PICKS_SCHEDULE_ID = 'discovery-top-picks-daily';
 
 export const topPicksEmptyKey = (viewerId: string) => `discovery:top-picks:empty:${viewerId}`;
 /** DIS-131: served ids are kept per viewer and theme. */
-export const exploreServedKey = (viewerId: string, theme: string) => `discovery:served:${viewerId}:explore:${theme}`;
+export const exploreServedKey = (viewerId: string, theme: string) =>
+  `discovery:served:${viewerId}:explore:${theme}`;

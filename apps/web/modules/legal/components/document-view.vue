@@ -20,7 +20,12 @@ const requestedLocale = computed(() => (locale.value === 'vi' ? Locale.VI : Loca
 // without running JS (WEB-10); the key carries the locale so /vi/ never reuses
 // the English payload.
 // Wrapped so "not published" is a value: useAsyncData must not resolve to null.
-const { data: result, error, refresh, status } = await useAsyncData(
+const {
+  data: result,
+  error,
+  refresh,
+  status,
+} = await useAsyncData(
   () => `legal-${props.type}-${requestedLocale.value}`,
   async () => ({ doc: await fetchLegalDocument(props.type, requestedLocale.value) }),
   { watch: [requestedLocale] },
@@ -50,7 +55,8 @@ usePublicSeo(() => ({
         {{ $t(`legal.${pageKey}.title`) }}
       </h1>
       <p v-if="data" class="mt-3 text-sm text-muted-foreground">
-        {{ $t('legal.version', { version: data.version }) }} · {{ $t('legal.published', { date: publishedOn }) }}
+        {{ $t('legal.version', { version: data.version }) }} ·
+        {{ $t('legal.published', { date: publishedOn }) }}
       </p>
       <p v-if="showsFallback" class="mt-2 text-sm text-muted-foreground">{{ $t('legal.englishOnly') }}</p>
     </header>

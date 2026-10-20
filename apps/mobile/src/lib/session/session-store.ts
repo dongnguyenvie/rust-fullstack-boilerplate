@@ -31,7 +31,13 @@ type State = {
   needsConsent: boolean;
 };
 
-const store = createStore<State>({ status: 'loading', accessToken: null, accessTokenExpiresAt: null, member: null, needsConsent: false });
+const store = createStore<State>({
+  status: 'loading',
+  accessToken: null,
+  accessTokenExpiresAt: null,
+  member: null,
+  needsConsent: false,
+});
 let ready: Promise<void> | null = null;
 
 /** Reads `exp` from the JWT payload; the token is not verified here, the API does that. */
@@ -116,7 +122,16 @@ export const sessionStore = {
   },
 
   async clear() {
-    await Promise.all([SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY), SecureStore.deleteItemAsync(MEMBER_KEY)]);
-    store.set({ status: 'signedOut', accessToken: null, accessTokenExpiresAt: null, member: null, needsConsent: false });
+    await Promise.all([
+      SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY),
+      SecureStore.deleteItemAsync(MEMBER_KEY),
+    ]);
+    store.set({
+      status: 'signedOut',
+      accessToken: null,
+      accessTokenExpiresAt: null,
+      member: null,
+      needsConsent: false,
+    });
   },
 };

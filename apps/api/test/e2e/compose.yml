@@ -11,11 +11,11 @@ services:
       POSTGRES_PASSWORD: e2e
       POSTGRES_DB: heart_flint_e2e
     ports:
-      - "${E2E_PG_PORT:-55432}:5432"
+      - '${E2E_PG_PORT:-55432}:5432'
     tmpfs:
       - /var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U e2e -d heart_flint_e2e"]
+      test: ['CMD-SHELL', 'pg_isready -U e2e -d heart_flint_e2e']
       interval: 1s
       timeout: 3s
       retries: 30
@@ -23,9 +23,9 @@ services:
   redis:
     image: redis:7-alpine
     ports:
-      - "${E2E_REDIS_PORT:-56379}:6379"
+      - '${E2E_REDIS_PORT:-56379}:6379'
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ['CMD', 'redis-cli', 'ping']
       interval: 1s
       timeout: 3s
       retries: 30

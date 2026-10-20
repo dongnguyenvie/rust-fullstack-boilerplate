@@ -5,7 +5,15 @@ import { GradientFill } from '@/components/ui/gradient';
 import { COLORS } from '@/lib/colors';
 
 /** Rounded gradient tile with an icon; the brand mark at the top of auth cards. */
-export function LogoMark({ icon: Icon = Flame, kind = 'brand', size = 52 }: { icon?: LucideIcon; kind?: 'brand' | 'plum'; size?: number }) {
+export function LogoMark({
+  icon: Icon = Flame,
+  kind = 'brand',
+  size = 52,
+}: {
+  icon?: LucideIcon;
+  kind?: 'brand' | 'plum';
+  size?: number;
+}) {
   return (
     <View
       className="items-center justify-center self-center"

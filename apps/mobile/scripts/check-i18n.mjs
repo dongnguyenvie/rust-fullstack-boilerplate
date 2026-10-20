@@ -62,7 +62,10 @@ for (const [key, value] of Object.entries(nativeVi)) {
 }
 
 const leafOrBranch = (key) =>
-  enKeys.has(key) || enKeys.has(`${key}_one`) || enKeys.has(`${key}_other`) || [...enKeys.keys()].some((k) => k.startsWith(`${key}.`));
+  enKeys.has(key) ||
+  enKeys.has(`${key}_one`) ||
+  enKeys.has(`${key}_other`) ||
+  [...enKeys.keys()].some((k) => k.startsWith(`${key}.`));
 const prefixExists = (prefix) => [...enKeys.keys()].some((k) => k.startsWith(prefix));
 
 const lineOf = (text, index) => text.slice(0, index).split('\n').length;
@@ -78,16 +81,19 @@ for (const file of [...sourceFiles(join(ROOT, 'app')), ...sourceFiles(join(ROOT,
     if (!prefixExists(m[1])) findings.push(`${rel}:${lineOf(text, m.index)} unknown key prefix '${m[1]}'`);
   }
   for (const m of text.matchAll(/\berrorMessage\(\s*t,\s*\[?\s*'([^']+)'/g)) {
-    if (!prefixExists(`${m[1]}.`)) findings.push(`${rel}:${lineOf(text, m.index)} unknown error namespace '${m[1]}'`);
+    if (!prefixExists(`${m[1]}.`))
+      findings.push(`${rel}:${lineOf(text, m.index)} unknown error namespace '${m[1]}'`);
   }
   if (!file.endsWith('.tsx') || BARE_TEXT_EXEMPT.test(rel)) continue;
   // A JSX text node: text between a tag's `>` (not an arrow's `=>`) and the next `<` or `{`.
   for (const m of text.matchAll(/(?<![=-])>([^<>{}]*)(?=[<{])/g)) {
     const node = m[1].trim();
-    if (node.length > 1 && /\p{L}/u.test(node) && !/[;=()]|&&|\|\||^,/.test(node)) findings.push(`${rel}:${lineOf(text, m.index)} bare text "${node.slice(0, 40)}"`);
+    if (node.length > 1 && /\p{L}/u.test(node) && !/[;=()]|&&|\|\||^,/.test(node))
+      findings.push(`${rel}:${lineOf(text, m.index)} bare text "${node.slice(0, 40)}"`);
   }
   for (const m of text.matchAll(/\s(placeholder|title|label|aria-label|accessibilityLabel)="([^"]*)"/g)) {
-    if (m[2].length > 1 && /\p{L}/u.test(m[2])) findings.push(`${rel}:${lineOf(text, m.index)} bare ${m[1]} "${m[2].slice(0, 40)}"`);
+    if (m[2].length > 1 && /\p{L}/u.test(m[2]))
+      findings.push(`${rel}:${lineOf(text, m.index)} bare ${m[1]} "${m[2].slice(0, 40)}"`);
   }
 }
 
@@ -96,4 +102,6 @@ if (findings.length) {
   console.error(`\n${findings.length} i18n finding(s).`);
   process.exit(1);
 }
-console.log(`i18n ok: ${enKeys.size} keys and ${Object.keys(nativeEn).length} native permission texts, EN / VI in parity.`);
+console.log(
+  `i18n ok: ${enKeys.size} keys and ${Object.keys(nativeEn).length} native permission texts, EN / VI in parity.`,
+);

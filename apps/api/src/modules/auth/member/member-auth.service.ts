@@ -2,17 +2,33 @@ import { randomUUID } from 'crypto';
 import { getCountryCallingCode, type CountryCode } from 'libphonenumber-js';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { AuthErrorCode, AuthProvider, DAY_MS, DevicePlatform, FacebookTokenKind, MemberStatus } from '@repo/core';
+import {
+  AuthErrorCode,
+  AuthProvider,
+  DAY_MS,
+  DevicePlatform,
+  FacebookTokenKind,
+  MemberStatus,
+} from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
 import { issueRestoreToken } from '@modules/users/services/restore-token';
 import { isUniqueViolation } from '@shared/utils/unique-violation.util';
-import { AUTH_EVENTS, type SignedOutEvent, type SignedOutEverywhereEvent, type SignedUpEvent } from '../auth.events';
+import {
+  AUTH_EVENTS,
+  type SignedOutEvent,
+  type SignedOutEverywhereEvent,
+  type SignedUpEvent,
+} from '../auth.events';
 import { AuthError } from '../auth.errors';
 import { assertSignInAllowed, DELETION_GRACE_DAYS } from '../utils/account-status';
 import { canonicalEmail, isPhoneUserEmail, phoneUserEmail } from '../utils/email.util';
 import { BAN_LIST_CHECKER, BanListChecker, type BanListQuery } from '../services/ban-list.checker';
-import { SANCTION_APPEALS, type AppealOffer, type SanctionAppeals } from '../providers/sanction-appeals.provider';
+import {
+  SANCTION_APPEALS,
+  type AppealOffer,
+  type SanctionAppeals,
+} from '../providers/sanction-appeals.provider';
 import { ConsentService, ConsentVersions } from '../services/consent.service';
 import { AppleGrantService } from '../services/apple-grant.service';
 import { IdentityTokenService } from '../services/identity-token.service';
@@ -60,7 +76,10 @@ export class MemberAuthService {
 
   async verifyEmailOtp(challengeId: string, code: string, ctx: SignInContext) {
     const email = await this.otp.verify(challengeId, code);
-    return this.signIn({ provider: AuthProvider.EMAIL, subject: email, email, emailVerified: true, name: null }, ctx);
+    return this.signIn(
+      { provider: AuthProvider.EMAIL, subject: email, email, emailVerified: true, name: null },
+      ctx,
+    );
   }
 
   /** ACC-152. `country` is the picker's ISO code, used when the number has no `+`. */
@@ -70,12 +89,17 @@ export class MemberAuthService {
   }
 
   phoneCountries() {
-    return this.phoneOtp.allowedCountries().map((code) => ({ code, dialCode: getCountryCallingCode(code as CountryCode) }));
+    return this.phoneOtp
+      .allowedCountries()
+      .map((code) => ({ code, dialCode: getCountryCallingCode(code as CountryCode) }));
   }
 
   async verifyPhoneOtp(challengeId: string, code: string, ctx: SignInContext) {
     const phone = await this.phoneOtp.verify(challengeId, code);
-    return this.signIn({ provider: AuthProvider.PHONE, subject: phone, email: null, emailVerified: false, name: null }, ctx);
+    return this.signIn(
+      { provider: AuthProvider.PHONE, subject: phone, email: null, emailVerified: false, name: null },
+      ctx,
+    );
   }
 
   async signInWithGoogle(idToken: string, ctx: SignInContext) {
@@ -83,7 +107,12 @@ export class MemberAuthService {
     return this.signIn({ provider: AuthProvider.GOOGLE, ...verified }, ctx);
   }
 
-  async signInWithFacebook(token: string, kind: FacebookTokenKind, nonce: string | undefined, ctx: SignInContext) {
+  async signInWithFacebook(
+    token: string,
+    kind: FacebookTokenKind,
+    nonce: string | undefined,
+    ctx: SignInContext,
+  ) {
     const verified = await this.tokens.verifyFacebook(token, kind, nonce);
     return this.signIn({ provider: AuthProvider.FACEBOOK, ...verified }, ctx);
   }
@@ -140,9 +169,16 @@ export class MemberAuthService {
   }
 
   async signOut(sessionId: string) {
-    const session = await this.prisma.session.findUnique({ where: { id: sessionId }, select: { userId: true, deviceId: true } });
+    const session = await this.prisma.session.findUnique({
+      where: { id: sessionId },
+      select: { userId: true, deviceId: true },
+    });
     await this.sessions.revoke(sessionId);
-    if (session) this.events.emit(AUTH_EVENTS.signedOut, { userId: session.userId, deviceId: session.deviceId } satisfies SignedOutEvent);
+    if (session)
+      this.events.emit(AUTH_EVENTS.signedOut, {
+        userId: session.userId,
+        deviceId: session.deviceId,
+      } satisfies SignedOutEvent);
   }
 
   async signOutEverywhere(userId: string) {
@@ -151,9 +187,16 @@ export class MemberAuthService {
   }
 
   async revokeSession(userId: string, sessionId: string) {
-    const session = await this.prisma.session.findFirst({ where: { id: sessionId, userId }, select: { deviceId: true } });
+    const session = await this.prisma.session.findFirst({
+      where: { id: sessionId, userId },
+      select: { deviceId: true },
+    });
     const revoked = await this.sessions.revokeOwn(userId, sessionId);
-    if (revoked && session) this.events.emit(AUTH_EVENTS.signedOut, { userId, deviceId: session.deviceId } satisfies SignedOutEvent);
+    if (revoked && session)
+      this.events.emit(AUTH_EVENTS.signedOut, {
+        userId,
+        deviceId: session.deviceId,
+      } satisfies SignedOutEvent);
     return revoked;
   }
 
@@ -163,7 +206,10 @@ export class MemberAuthService {
   }
 
   private async signIn(verified: VerifiedSignIn, ctx: SignInContext, retried = false) {
-    const subject = verified.provider === AuthProvider.EMAIL || verified.provider === AuthProvider.PHONE ? null : `${verified.provider.toLowerCase()}:${verified.subject}`;
+    const subject =
+      verified.provider === AuthProvider.EMAIL || verified.provider === AuthProvider.PHONE
+        ? null
+        : `${verified.provider.toLowerCase()}:${verified.subject}`;
     const isPhone = verified.provider === AuthProvider.PHONE;
     const banQuery: BanListQuery = {
       email: verified.email ? canonicalEmail(verified.email) : null,
@@ -171,13 +217,20 @@ export class MemberAuthService {
       phone: isPhone ? verified.subject : null,
     };
     const banned = await this.banList.isBanned(banQuery);
-    if (banned) throw new AuthError(AuthErrorCode.ACCOUNT_BANNED, await this.appealOffer(() => this.appeals.forBanList(banQuery)));
+    if (banned)
+      throw new AuthError(
+        AuthErrorCode.ACCOUNT_BANNED,
+        await this.appealOffer(() => this.appeals.forBanList(banQuery)),
+      );
 
     try {
       const { user, isNewUser } = await this.resolveUser(verified, ctx);
       const session = await this.sessions.create(user.id, ctx.device, ctx.meta);
       if (isNewUser) {
-        this.events.emit(AUTH_EVENTS.signedUp, { userId: user.id, method: verified.provider.toLowerCase() as SignedUpEvent['method'] } satisfies SignedUpEvent);
+        this.events.emit(AUTH_EVENTS.signedUp, {
+          userId: user.id,
+          method: verified.provider.toLowerCase() as SignedUpEvent['method'],
+        } satisfies SignedUpEvent);
       }
       const needsConsent = isNewUser ? false : !(await this.consents.hasCurrent(user.id));
       this.logger.log(`member_sign_in userId=${user.id} provider=${verified.provider} new=${isNewUser}`);
@@ -198,7 +251,10 @@ export class MemberAuthService {
   }
 
   /** Finds the user for the identity, links by verified email (ACC-15), or creates one (ACC-10). */
-  private async resolveUser(verified: VerifiedSignIn, ctx: SignInContext): Promise<{ user: MemberRow; isNewUser: boolean }> {
+  private async resolveUser(
+    verified: VerifiedSignIn,
+    ctx: SignInContext,
+  ): Promise<{ user: MemberRow; isNewUser: boolean }> {
     const identity = await this.prisma.identity.findUnique({
       where: { provider_providerUserId: { provider: verified.provider, providerUserId: verified.subject } },
       include: { user: true },
@@ -249,7 +305,12 @@ export class MemberAuthService {
           },
         },
       });
-      await this.consents.record(row.id, consent, { ...ctx.meta, platform: ctx.device.platform, appVersion: ctx.device.appVersion }, tx);
+      await this.consents.record(
+        row.id,
+        consent,
+        { ...ctx.meta, platform: ctx.device.platform, appVersion: ctx.device.appVersion },
+        tx,
+      );
       return row;
     });
     return { user: created, isNewUser: true };
@@ -260,11 +321,23 @@ export class MemberAuthService {
     try {
       assertSignInAllowed(user);
     } catch (error) {
-      if (!(error instanceof AuthError) || (error.code !== AuthErrorCode.ACCOUNT_BANNED && error.code !== AuthErrorCode.ACCOUNT_SUSPENDED)) {
+      if (
+        !(error instanceof AuthError) ||
+        (error.code !== AuthErrorCode.ACCOUNT_BANNED && error.code !== AuthErrorCode.ACCOUNT_SUSPENDED)
+      ) {
         throw error;
       }
-      const { statusCode: _s, code: _c, message: _m, error: _e, ...extra } = error.getResponse() as Record<string, unknown>;
-      throw new AuthError(error.code, { ...extra, ...(await this.appealOffer(() => this.appeals.forUser(user.id))) });
+      const {
+        statusCode: _s,
+        code: _c,
+        message: _m,
+        error: _e,
+        ...extra
+      } = error.getResponse() as Record<string, unknown>;
+      throw new AuthError(error.code, {
+        ...extra,
+        ...(await this.appealOffer(() => this.appeals.forUser(user.id))),
+      });
     }
   }
 
@@ -280,10 +353,14 @@ export class MemberAuthService {
 
   /** ACC-62: pending deletion, with a restore token for `restoreAccount` (users module). */
   private async refuseDeleted(user: MemberRow): Promise<never> {
-    const purgeAt = user.purgeAfter ?? new Date((user.deletedAt ?? new Date()).getTime() + DELETION_GRACE_DAYS * DAY_MS);
+    const purgeAt =
+      user.purgeAfter ?? new Date((user.deletedAt ?? new Date()).getTime() + DELETION_GRACE_DAYS * DAY_MS);
     const restorable = !user.purgedAt && purgeAt > new Date();
     const restoreToken = restorable ? await issueRestoreToken(this.redis, user.id) : null;
-    throw new AuthError(AuthErrorCode.ACCOUNT_PENDING_DELETION, { purgeAt: purgeAt.toISOString(), restoreToken });
+    throw new AuthError(AuthErrorCode.ACCOUNT_PENDING_DELETION, {
+      purgeAt: purgeAt.toISOString(),
+      restoreToken,
+    });
   }
 
   private linkIdentity(userId: string, verified: VerifiedSignIn) {
@@ -299,6 +376,11 @@ export class MemberAuthService {
   }
 
   private toAuthUser(user: MemberRow) {
-    return { id: user.id, email: isPhoneUserEmail(user.email) ? null : user.email, name: user.name, status: user.status as MemberStatus };
+    return {
+      id: user.id,
+      email: isPhoneUserEmail(user.email) ? null : user.email,
+      name: user.name,
+      status: user.status as MemberStatus,
+    };
   }
 }

@@ -13,7 +13,10 @@ const DEBOUNCE_MS = 400;
 
 type GifPageData = { data: Gif[]; pageInfo: { hasNextPage: boolean; endCursor?: string | null } };
 type Page = { data: Gif[]; nextCursor: string | null };
-const toPage = (page: GifPageData): Page => ({ data: page.data, nextCursor: page.pageInfo.hasNextPage ? (page.pageInfo.endCursor ?? null) : null });
+const toPage = (page: GifPageData): Page => ({
+  data: page.data,
+  nextCursor: page.pageInfo.hasNextPage ? (page.pageInfo.endCursor ?? null) : null,
+});
 
 /**
  * CHA-75: trending while `query` is empty, else a debounced search, paged by the `endCursor`.
@@ -39,10 +42,14 @@ export function useGifSearch(open: boolean, query: string) {
   const fetchPage = useCallback(
     async (q: string, after: string | null): Promise<Result<Page>> => {
       if (q) {
-        const { data, error: failed } = await client.query(SearchGifsDocument, { input: { query: q, first: PAGE_SIZE, after, locale } }).toPromise();
+        const { data, error: failed } = await client
+          .query(SearchGifsDocument, { input: { query: q, first: PAGE_SIZE, after, locale } })
+          .toPromise();
         return data ? ok(toPage(data.searchGifs)) : fail(readApiError(failed));
       }
-      const { data, error: failed } = await client.query(TrendingGifsDocument, { input: { first: PAGE_SIZE, after } }).toPromise();
+      const { data, error: failed } = await client
+        .query(TrendingGifsDocument, { input: { first: PAGE_SIZE, after } })
+        .toPromise();
       return data ? ok(toPage(data.trendingGifs)) : fail(readApiError(failed));
     },
     [client, locale],

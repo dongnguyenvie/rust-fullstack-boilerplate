@@ -1,11 +1,25 @@
 import { SwipeAction } from '@repo/core';
 import type { Swipe } from '@core/prisma/generated';
-import { buildMatch, createPrismaMock, createTestingModule, TEST_NOW, uuid, type PrismaMock } from '@test/index';
+import {
+  buildMatch,
+  createPrismaMock,
+  createTestingModule,
+  TEST_NOW,
+  uuid,
+  type PrismaMock,
+} from '@test/index';
 import { MatchesService } from '../matches.service';
 import { MatchesSwipeMatcher, type MatchRef } from './matches-swipe.matcher';
 
 const swipe = (o: Partial<Swipe> = {}): Swipe =>
-  ({ id: uuid(), swiperId: uuid(), targetId: uuid(), action: SwipeAction.LIKE, createdAt: TEST_NOW, ...o }) as Swipe;
+  ({
+    id: uuid(),
+    swiperId: uuid(),
+    targetId: uuid(),
+    action: SwipeAction.LIKE,
+    createdAt: TEST_NOW,
+    ...o,
+  }) as Swipe;
 
 describe('MatchesSwipeMatcher', () => {
   let matcher: MatchesSwipeMatcher;
@@ -14,7 +28,10 @@ describe('MatchesSwipeMatcher', () => {
 
   beforeEach(async () => {
     prisma = createPrismaMock();
-    const module = await createTestingModule([MatchesSwipeMatcher], [{ token: MatchesService, useValue: matches }]);
+    const module = await createTestingModule(
+      [MatchesSwipeMatcher],
+      [{ token: MatchesService, useValue: matches }],
+    );
     matcher = module.get(MatchesSwipeMatcher);
   });
 
@@ -26,7 +43,12 @@ describe('MatchesSwipeMatcher', () => {
   it('MAT-10, MAT-40, MAT-66: a new match carries the swipe-response fields and the creation for afterCommit', async () => {
     const s = swipe({ action: SwipeAction.SUPER_LIKE });
     const [low, high] = [s.swiperId, s.targetId].sort() as [string, string];
-    const match = buildMatch({ userLowId: low, userHighId: high, isSuperLike: true, expiresAt: new Date(TEST_NOW.getTime() + 3_600_000) });
+    const match = buildMatch({
+      userLowId: low,
+      userHighId: high,
+      isSuperLike: true,
+      expiresAt: new Date(TEST_NOW.getTime() + 3_600_000),
+    });
     const creation = { match, created: true, firstSwiperId: s.targetId, secondSwiperId: s.swiperId };
     matches.createIfMutual.mockResolvedValue(creation);
 
@@ -45,7 +67,12 @@ describe('MatchesSwipeMatcher', () => {
 
   it('MAT-3: when another request created the match, this one returns it without a creation (no second announce)', async () => {
     const s = swipe();
-    matches.createIfMutual.mockResolvedValue({ match: buildMatch(), created: false, firstSwiperId: s.targetId, secondSwiperId: s.swiperId });
+    matches.createIfMutual.mockResolvedValue({
+      match: buildMatch(),
+      created: false,
+      firstSwiperId: s.targetId,
+      secondSwiperId: s.swiperId,
+    });
     const ref = (await matcher.onPositiveSwipe(prisma, s)) as MatchRef;
     expect(ref.creation).toBeUndefined();
     await matcher.afterCommit(ref);
@@ -64,7 +91,9 @@ describe('MatchesSwipeMatcher', () => {
     const match = buildMatch({ userLowId: low, userHighId: high, unmatchedAt: TEST_NOW });
     prisma.match.findUnique.mockResolvedValue(match);
     const ref = (await matcher.matchBetween(prisma, b, a)) as MatchRef;
-    expect(prisma.match.findUnique).toHaveBeenCalledWith({ where: { userLowId_userHighId: { userLowId: low, userHighId: high } } });
+    expect(prisma.match.findUnique).toHaveBeenCalledWith({
+      where: { userLowId_userHighId: { userLowId: low, userHighId: high } },
+    });
     expect(ref).toMatchObject({ matchId: match.id, otherUserId: a, canExtend: false });
   });
 

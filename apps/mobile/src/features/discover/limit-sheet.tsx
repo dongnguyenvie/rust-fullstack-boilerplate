@@ -15,7 +15,11 @@ import { COLORS } from '@/lib/colors';
 export type LimitKind = 'likes' | 'superLikes' | 'rewind';
 
 const ICON = { likes: Heart, superLikes: Star, rewind: RotateCcw };
-const ENTRY: Record<LimitKind, PaywallEntry> = { likes: 'like_limit', superLikes: 'super_like_limit', rewind: 'rewind' };
+const ENTRY: Record<LimitKind, PaywallEntry> = {
+  likes: 'like_limit',
+  superLikes: 'super_like_limit',
+  rewind: 'rewind',
+};
 const COLOR = { likes: COLORS.like, superLikes: COLORS.superlike, rewind: COLORS.gold };
 
 /**

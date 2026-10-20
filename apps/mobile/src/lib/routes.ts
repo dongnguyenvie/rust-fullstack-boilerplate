@@ -38,17 +38,24 @@ export const routes = {
   discoverySettings: '/profile/discovery',
 
   // Root modals
-  chat: (conversationId: string): Href => ({ pathname: '/chat/[conversationId]', params: { conversationId } }),
+  chat: (conversationId: string): Href => ({
+    pathname: '/chat/[conversationId]',
+    params: { conversationId },
+  }),
   call: (callId: string): Href => ({ pathname: '/call/[callId]', params: { callId } }),
   matchCelebration: (matchId: string): Href => ({ pathname: '/match/[matchId]', params: { matchId } }),
-  paywall: (entry: PaywallEntry, tier?: PaidTier): Href => ({ pathname: '/paywall', params: tier ? { entry, tier } : { entry } }),
+  paywall: (entry: PaywallEntry, tier?: PaidTier): Href => ({
+    pathname: '/paywall',
+    params: tier ? { entry, tier } : { entry },
+  }),
   store: (kind?: ConsumableKindValue): Href => (kind ? { pathname: '/store', params: { kind } } : '/store'),
 
   // Root stacks
   legal: (document: string): Href => ({ pathname: '/legal/[document]', params: { document } }),
   safety: '/safety',
   safetyContacts: '/safety/contacts',
-  support: (category?: string): Href => (category ? { pathname: '/support', params: { category } } : '/support'),
+  support: (category?: string): Href =>
+    category ? { pathname: '/support', params: { category } } : '/support',
   settings: '/settings',
   settingsEmail: '/settings/email',
   settingsPhone: '/settings/phone',

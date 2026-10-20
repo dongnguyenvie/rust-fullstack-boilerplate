@@ -18,19 +18,29 @@ export class NotificationsResolver {
   /** NTF-7: after sign-in and once the OS permission is granted. */
   @MemberGuard()
   @Mutation(() => RegisterPushTokenOutput)
-  async registerPushToken(@CurrentUser() user: MemberPrincipal, @Args('input') input: RegisterPushTokenInput): Promise<RegisterPushTokenOutput> {
-    return { ok: await this.notifications.registerPushToken(user.id, input.token, input.deviceId, input.platform) };
+  async registerPushToken(
+    @CurrentUser() user: MemberPrincipal,
+    @Args('input') input: RegisterPushTokenInput,
+  ): Promise<RegisterPushTokenOutput> {
+    return {
+      ok: await this.notifications.registerPushToken(user.id, input.token, input.deviceId, input.platform),
+    };
   }
 
   @MemberGuard()
   @Mutation(() => UnregisterPushTokenOutput)
-  async unregisterPushToken(@CurrentUser() user: MemberPrincipal, @Args('input') input: UnregisterPushTokenInput): Promise<UnregisterPushTokenOutput> {
+  async unregisterPushToken(
+    @CurrentUser() user: MemberPrincipal,
+    @Args('input') input: UnregisterPushTokenInput,
+  ): Promise<UnregisterPushTokenOutput> {
     return { ok: await this.notifications.unregisterPushToken(user.id, input.token) };
   }
 
   @MemberGuard()
   @Query(() => NotificationPreferencesOutput)
-  async notificationPreferences(@CurrentUser() user: MemberPrincipal): Promise<NotificationPreferencesOutput> {
+  async notificationPreferences(
+    @CurrentUser() user: MemberPrincipal,
+  ): Promise<NotificationPreferencesOutput> {
     return { preferences: await this.notifications.preferences(user.id) };
   }
 

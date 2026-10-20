@@ -28,30 +28,68 @@ describe('e2e: admin sign-in with TOTP and a moderation decision (ENG-457)', () 
     const admin = newClient(app);
 
     // First sign-in: the seeded admin has no authenticator yet (ACC-82).
-    const first = (await admin.ok(SIGN_IN, { input: { email: E2E_ADMIN_EMAIL, password: E2E_ADMIN_PASSWORD } })).adminSignIn;
+    const first = (
+      await admin.ok(SIGN_IN, { input: { email: E2E_ADMIN_EMAIL, password: E2E_ADMIN_PASSWORD } })
+    ).adminSignIn;
     expect(first).toMatchObject({ totpRequired: true, totpSetupRequired: true });
-    expect(await newClient(app).errorCode(SIGN_IN, { input: { email: E2E_ADMIN_EMAIL, password: 'not-the-password-1' } })).not.toBeNull();
+    expect(
+      await newClient(app).errorCode(SIGN_IN, {
+        input: { email: E2E_ADMIN_EMAIL, password: 'not-the-password-1' },
+      }),
+    ).not.toBeNull();
 
     const { secret } = (await admin.ok(SETUP, { input: { challengeId: first.challengeId } })).adminSetupTotp;
-    const enrolled = (await admin.ok(CONFIRM, { input: { challengeId: first.challengeId, code: authenticator.generate(secret) } })).adminConfirmTotp.session;
+    const enrolled = (
+      await admin.ok(CONFIRM, {
+        input: { challengeId: first.challengeId, code: authenticator.generate(secret) },
+      })
+    ).adminConfirmTotp.session;
     expect(enrolled.admin).toMatchObject({ email: E2E_ADMIN_EMAIL, totpEnabled: true });
     expect(enrolled.recoveryCodes.length).toBeGreaterThan(0);
 
     // Second sign-in goes to the verify step; a wrong code is refused, the right one opens a session.
-    const second = (await admin.ok(SIGN_IN, { input: { email: E2E_ADMIN_EMAIL, password: E2E_ADMIN_PASSWORD } })).adminSignIn;
+    const second = (
+      await admin.ok(SIGN_IN, { input: { email: E2E_ADMIN_EMAIL, password: E2E_ADMIN_PASSWORD } })
+    ).adminSignIn;
     expect(second).toMatchObject({ totpRequired: true, totpSetupRequired: false });
     const wrong = authenticator.generate(secret) === '000000' ? '111111' : '000000';
-    expect(await admin.errorCode(VERIFY, { input: { challengeId: second.challengeId, code: wrong } })).not.toBeNull();
-    const session = (await admin.ok(VERIFY, { input: { challengeId: second.challengeId, code: authenticator.generate(secret) } })).adminVerifyTotp.session;
+    expect(
+      await admin.errorCode(VERIFY, { input: { challengeId: second.challengeId, code: wrong } }),
+    ).not.toBeNull();
+    const session = (
+      await admin.ok(VERIFY, {
+        input: { challengeId: second.challengeId, code: authenticator.generate(secret) },
+      })
+    ).adminVerifyTotp.session;
     admin.accessToken = session.accessToken;
     expect(await admin.errorCode(`query { adminMe { admin { email } } }`)).toBeNull();
 
     // A member reports another; the admin finds the report in the queue and decides it.
-    const reporter = await createActiveMember(app, 'adm-reporter', { firstName: 'Nam', birthday: '1993-02-14', gender: 'MAN', interestedIn: ['WOMAN'], ...HANOI });
-    const reported = await createActiveMember(app, 'adm-reported', { firstName: 'Oanh', birthday: '1994-09-30', gender: 'WOMAN', interestedIn: ['MAN'], ...HANOI });
-    await reporter.client.ok(REPORT, { input: { userId: reported.client.userId, reason: 'INAPPROPRIATE_PHOTOS', context: 'PROFILE', details: 'e2e' } });
+    const reporter = await createActiveMember(app, 'adm-reporter', {
+      firstName: 'Nam',
+      birthday: '1993-02-14',
+      gender: 'MAN',
+      interestedIn: ['WOMAN'],
+      ...HANOI,
+    });
+    const reported = await createActiveMember(app, 'adm-reported', {
+      firstName: 'Oanh',
+      birthday: '1994-09-30',
+      gender: 'WOMAN',
+      interestedIn: ['MAN'],
+      ...HANOI,
+    });
+    await reporter.client.ok(REPORT, {
+      input: {
+        userId: reported.client.userId,
+        reason: 'INAPPROPRIATE_PHOTOS',
+        context: 'PROFILE',
+        details: 'e2e',
+      },
+    });
 
-    const queue = (await admin.ok(QUEUE, { input: { status: 'OPEN', first: 50 } })).adminReportQueue.data as Array<{ id: string; reportedId: string }>;
+    const queue = (await admin.ok(QUEUE, { input: { status: 'OPEN', first: 50 } })).adminReportQueue
+      .data as Array<{ id: string; reportedId: string }>;
     const report = queue.find((r) => r.reportedId === reported.client.userId);
     expect(report).toBeDefined();
 
@@ -68,11 +106,19 @@ describe('e2e: admin sign-in with TOTP and a moderation decision (ENG-457)', () 
     const stored = await app.prisma.report.findUniqueOrThrow({ where: { id: report!.id } });
     expect(stored.status).toBe('ACTIONED');
     expect(stored.resolvedById).not.toBeNull();
-    expect(await app.prisma.moderationAction.count({ where: { userId: reported.client.userId!, type: 'WARN' } })).toBe(1);
+    expect(
+      await app.prisma.moderationAction.count({ where: { userId: reported.client.userId!, type: 'WARN' } }),
+    ).toBe(1);
   });
 
   it('refuses a member token on admin operations', async () => {
-    const member = await createActiveMember(app, 'adm-nobody', { firstName: 'Phuc', birthday: '1990-01-01', gender: 'MAN', interestedIn: ['WOMAN'], ...HANOI });
+    const member = await createActiveMember(app, 'adm-nobody', {
+      firstName: 'Phuc',
+      birthday: '1990-01-01',
+      gender: 'MAN',
+      interestedIn: ['WOMAN'],
+      ...HANOI,
+    });
     expect(await member.client.errorCode(QUEUE, { input: { first: 5 } })).not.toBeNull();
   });
 });

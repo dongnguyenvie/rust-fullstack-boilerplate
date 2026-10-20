@@ -16,13 +16,29 @@ function submit() {
   <form class="space-y-4" @submit.prevent="submit">
     <div class="space-y-1.5">
       <Label for="admin-email">{{ $t('admin.signIn.email') }}</Label>
-      <Input id="admin-email" v-model="email" type="email" autocomplete="username" required :disabled="busy" />
+      <Input
+        id="admin-email"
+        v-model="email"
+        type="email"
+        autocomplete="username"
+        required
+        :disabled="busy"
+      />
     </div>
     <div class="space-y-1.5">
       <Label for="admin-password">{{ $t('admin.signIn.password') }}</Label>
-      <Input id="admin-password" v-model="password" type="password" autocomplete="current-password" required :disabled="busy" />
+      <Input
+        id="admin-password"
+        v-model="password"
+        type="password"
+        autocomplete="current-password"
+        required
+        :disabled="busy"
+      />
     </div>
     <SharedFormError :message="error" />
-    <Button type="submit" class="w-full" :disabled="busy || !canSubmit">{{ $t('admin.signIn.continue') }}</Button>
+    <Button type="submit" class="w-full" :disabled="busy || !canSubmit">{{
+      $t('admin.signIn.continue')
+    }}</Button>
   </form>
 </template>

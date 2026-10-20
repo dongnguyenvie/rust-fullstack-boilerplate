@@ -59,7 +59,9 @@ export async function createTestingModule(
   for (const guard of APP_GUARDS) {
     const fake = custom.get(guard);
     if (fake === undefined && options.realGuards) continue;
-    builder.overrideGuard(guard).useValue(typeof fake === 'boolean' ? { canActivate: () => fake } : (fake ?? passThroughGuard));
+    builder
+      .overrideGuard(guard)
+      .useValue(typeof fake === 'boolean' ? { canActivate: () => fake } : (fake ?? passThroughGuard));
   }
   return builder.compile();
 }

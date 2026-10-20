@@ -37,7 +37,10 @@ export class MatchExpiryService {
   @OnEvent(CHAT_EVENTS.messageSent)
   async onMessageSent({ matchId }: MessageSentEvent): Promise<void> {
     try {
-      await this.prisma.match.updateMany({ where: { id: matchId, expiresAt: { not: null } }, data: { expiresAt: null } });
+      await this.prisma.match.updateMany({
+        where: { id: matchId, expiresAt: { not: null } },
+        data: { expiresAt: null },
+      });
     } catch (error) {
       this.logger.error(`Clearing the expiry of ${matchId} failed: ${(error as Error).message}`);
     }
@@ -96,7 +99,8 @@ export class MatchExpiryService {
       take: MATCH_EXPIRY.sweepBatch,
     });
     let ended = 0;
-    for (const m of due) if (await this.expire({ matchId: m.id, expiresAt: m.expiresAt!.getTime() })) ended += 1;
+    for (const m of due)
+      if (await this.expire({ matchId: m.id, expiresAt: m.expiresAt!.getTime() })) ended += 1;
     return ended;
   }
 

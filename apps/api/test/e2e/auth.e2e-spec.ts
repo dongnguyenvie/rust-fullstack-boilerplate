@@ -30,14 +30,20 @@ describe('e2e: email-OTP sign-in (ENG-453)', () => {
 
     // Refresh rotation: the new pair works, the spent refresh token is rejected.
     const oldRefresh = client.refreshToken!;
-    const rotated = await client.ok(REFRESH, { input: { deviceId: client.deviceId, refreshToken: oldRefresh } });
+    const rotated = await client.ok(REFRESH, {
+      input: { deviceId: client.deviceId, refreshToken: oldRefresh },
+    });
     const next = rotated.refreshSession.session;
     expect(next.refreshToken).not.toBe(oldRefresh);
-    const reuse = await newClient(app).request(REFRESH, { input: { deviceId: client.deviceId, refreshToken: oldRefresh } });
+    const reuse = await newClient(app).request(REFRESH, {
+      input: { deviceId: client.deviceId, refreshToken: oldRefresh },
+    });
     expect(reuse.errors?.length).toBeGreaterThan(0);
 
     // Reusing a spent token is treated as theft (ACC): the session family is revoked, so the new token fails too.
-    const afterTheft = await newClient(app).request(REFRESH, { input: { deviceId: client.deviceId, refreshToken: next.refreshToken } });
+    const afterTheft = await newClient(app).request(REFRESH, {
+      input: { deviceId: client.deviceId, refreshToken: next.refreshToken },
+    });
     expect(afterTheft.errors?.length).toBeGreaterThan(0);
   });
 

@@ -29,7 +29,9 @@ export class WordListClassifier implements OffensiveTextClassifier {
   private readonly pattern: RegExp;
 
   constructor() {
-    const terms = [...new Set([...OFFENSIVE_WORDS_EN, ...OFFENSIVE_WORDS_VI].map(normalizeForClassifier).filter(Boolean))];
+    const terms = [
+      ...new Set([...OFFENSIVE_WORDS_EN, ...OFFENSIVE_WORDS_VI].map(normalizeForClassifier).filter(Boolean)),
+    ];
     // Longest first so a phrase wins over a word inside it; escaping is moot after normalization.
     terms.sort((a, b) => b.length - a.length);
     this.pattern = new RegExp(`(?<![\\p{L}\\p{N}])(?:${terms.join('|')})(?![\\p{L}\\p{N}])`, 'u');

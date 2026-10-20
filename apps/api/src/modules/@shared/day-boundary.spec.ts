@@ -89,7 +89,11 @@ describe('@repo/core day boundaries', () => {
     });
 
     it('ENG-90: calendarDateRange is inclusive and empty when reversed', () => {
-      expect(calendarDateRange('2026-02-27', '2026-03-01')).toEqual(['2026-02-27', '2026-02-28', '2026-03-01']);
+      expect(calendarDateRange('2026-02-27', '2026-03-01')).toEqual([
+        '2026-02-27',
+        '2026-02-28',
+        '2026-03-01',
+      ]);
       expect(calendarDateRange('2026-03-02', '2026-03-01')).toEqual([]);
     });
 

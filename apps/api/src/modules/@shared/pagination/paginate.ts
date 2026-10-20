@@ -14,7 +14,10 @@ export interface PageOptions<T> {
  * Builds `{ data, pageInfo }` (the `<Op>Output` page shape) from rows fetched with `take: first + 1`.
  * The extra row, if any, is dropped and sets `hasNextPage`.
  */
-export function paginate<T>(rows: T[], { first, after, cursorOf }: PageOptions<T>): { data: T[]; pageInfo: PageInfo } {
+export function paginate<T>(
+  rows: T[],
+  { first, after, cursorOf }: PageOptions<T>,
+): { data: T[]; pageInfo: PageInfo } {
   const hasNextPage = rows.length > first;
   const data = hasNextPage ? rows.slice(0, first) : rows;
   const head = data[0];

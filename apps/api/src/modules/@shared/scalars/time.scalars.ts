@@ -1,10 +1,5 @@
 import { GraphQLError, GraphQLScalarType, Kind } from 'graphql';
-import {
-  calendarDate,
-  dateOnlyFromDate,
-  instantIso,
-  parseInstant,
-} from '@repo/core';
+import { calendarDate, dateOnlyFromDate, instantIso, parseInstant } from '@repo/core';
 
 function scalar<Input>(
   name: string,

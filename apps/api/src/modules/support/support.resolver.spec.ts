@@ -6,14 +6,23 @@ import { SupportResolver } from './support.resolver';
 import type { SupportService } from './support.service';
 
 describe('support resolvers', () => {
-  const support = { submit: jest.fn(), createScreenshotUpload: jest.fn(), confirmScreenshotUpload: jest.fn(), list: jest.fn(), close: jest.fn() };
+  const support = {
+    submit: jest.fn(),
+    createScreenshotUpload: jest.fn(),
+    confirmScreenshotUpload: jest.fn(),
+    list: jest.fn(),
+    close: jest.fn(),
+  };
   const limiter = { consume: jest.fn(), retryAfter: jest.fn() };
   const member = { id: 'member-1' } as never;
   const staff = { id: 'staff-1' } as never;
   const meta = { ip: '203.0.113.8', userAgent: 'jest' };
   const input = { category: SupportCategory.BUG, message: 'The app crashes on open' };
   // Constructed directly: compiling them in a module would build their route guards.
-  const resolver = new SupportResolver(support as unknown as SupportService, limiter as unknown as RateLimiterService);
+  const resolver = new SupportResolver(
+    support as unknown as SupportService,
+    limiter as unknown as RateLimiterService,
+  );
   const admin = new AdminSupportResolver(support as unknown as SupportService);
 
   describe('submitSupportRequest (APP-18)', () => {
@@ -21,16 +30,26 @@ describe('support resolvers', () => {
       limiter.consume.mockResolvedValue(true);
       support.submit.mockResolvedValue({ id: 's1' });
 
-      await expect(resolver.submitSupportRequest(member, input, meta)).resolves.toEqual({ request: { id: 's1' } });
+      await expect(resolver.submitSupportRequest(member, input, meta)).resolves.toEqual({
+        request: { id: 's1' },
+      });
 
-      expect(limiter.consume).toHaveBeenCalledWith(`rl:support.submit:${hashToMd5('user:member-1')}`, 5, 24 * 60 * 60);
+      expect(limiter.consume).toHaveBeenCalledWith(
+        `rl:support.submit:${hashToMd5('user:member-1')}`,
+        5,
+        24 * 60 * 60,
+      );
       expect(support.submit).toHaveBeenCalledWith('member-1', input);
     });
 
     it('limits a signed-out visitor by IP and submits without a user', async () => {
       limiter.consume.mockResolvedValue(true);
       await resolver.submitSupportRequest(undefined, input, meta);
-      expect(limiter.consume).toHaveBeenCalledWith(`rl:support.submit:${hashToMd5('ip:203.0.113.8')}`, 5, 86400);
+      expect(limiter.consume).toHaveBeenCalledWith(
+        `rl:support.submit:${hashToMd5('ip:203.0.113.8')}`,
+        5,
+        86400,
+      );
       expect(support.submit).toHaveBeenCalledWith(null, input);
     });
 
@@ -48,11 +67,15 @@ describe('support resolvers', () => {
   it('APP-20b: the screenshot ops run for the signed-in member', async () => {
     support.createScreenshotUpload.mockResolvedValue({ uploadUrl: 'u' });
     const upload = { filename: 'a.png', contentType: 'image/png', fileSize: 10 };
-    await expect(resolver.createSupportScreenshotUpload(member, upload)).resolves.toEqual({ upload: { uploadUrl: 'u' } });
+    await expect(resolver.createSupportScreenshotUpload(member, upload)).resolves.toEqual({
+      upload: { uploadUrl: 'u' },
+    });
     expect(support.createScreenshotUpload).toHaveBeenCalledWith('member-1', upload);
 
     support.confirmScreenshotUpload.mockResolvedValue({ id: 'f1' });
-    await expect(resolver.confirmSupportScreenshotUpload(member, { id: 'f1' })).resolves.toEqual({ file: { id: 'f1' } });
+    await expect(resolver.confirmSupportScreenshotUpload(member, { id: 'f1' })).resolves.toEqual({
+      file: { id: 'f1' },
+    });
     expect(support.confirmScreenshotUpload).toHaveBeenCalledWith('member-1', 'f1');
   });
 
@@ -61,7 +84,9 @@ describe('support resolvers', () => {
     await expect(admin.adminSupportRequests({ first: 25 })).resolves.toBe('page');
     support.close.mockResolvedValue({ id: 's1' });
     const close = { id: 's1', note: 'done' };
-    await expect(admin.adminCloseSupportRequest(staff, close, meta)).resolves.toEqual({ request: { id: 's1' } });
+    await expect(admin.adminCloseSupportRequest(staff, close, meta)).resolves.toEqual({
+      request: { id: 's1' },
+    });
     expect(support.close).toHaveBeenCalledWith('staff-1', close, meta);
   });
 });

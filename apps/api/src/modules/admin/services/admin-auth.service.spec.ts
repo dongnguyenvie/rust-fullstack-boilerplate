@@ -1,8 +1,20 @@
 import { AdminErrorCode, AdminStatus, RoleName } from '@repo/core';
-import { buildAdminAccount, createPrismaMock, TEST_NOW, useFixedClock, useRealClock, type PrismaMock } from '@test/index';
+import {
+  buildAdminAccount,
+  createPrismaMock,
+  TEST_NOW,
+  useFixedClock,
+  useRealClock,
+  type PrismaMock,
+} from '@test/index';
 import type { StaffPrincipal } from '@core/auth/principals';
 import { AdminAuditAction } from '../admin-audit-vocabulary';
-import { ADMIN_LOCK_MS, ADMIN_MAX_FAILURES, ADMIN_RECOVERY_CODE_COUNT, ADMIN_SESSION_TTL_MS } from '../admin.constants';
+import {
+  ADMIN_LOCK_MS,
+  ADMIN_MAX_FAILURES,
+  ADMIN_RECOVERY_CODE_COUNT,
+  ADMIN_SESSION_TTL_MS,
+} from '../admin.constants';
 import { AdminError } from '../admin.errors';
 
 jest.mock('@core/crypto/aes-gcm.util', () => ({
@@ -44,7 +56,15 @@ describe('AdminAuthService', () => {
   });
   afterEach(useRealClock);
 
-  const enrolled = (o = {}) => buildAdminAccount({ id: 'a1', role: RoleName.ADMIN, passwordHash, totpEnabledAt: TEST_NOW, totpSecretEnc: 'enc:SECRET', ...o });
+  const enrolled = (o = {}) =>
+    buildAdminAccount({
+      id: 'a1',
+      role: RoleName.ADMIN,
+      passwordHash,
+      totpEnabledAt: TEST_NOW,
+      totpSecretEnc: 'enc:SECRET',
+      ...o,
+    });
   const fresh = (o = {}) => buildAdminAccount({ id: 'a1', role: RoleName.ADMIN, passwordHash, ...o });
   const challenge = (purpose: 'verify' | 'enrol', sub = 'a1') => `jwt:${JSON.stringify({ sub, purpose })}`;
   const errOf = async (p: Promise<unknown>) => (await p.catch((e) => e)) as AdminError;
@@ -74,19 +94,31 @@ describe('AdminAuthService', () => {
 
     it('ACC-80: an unknown email gives INVALID_CREDENTIALS and an audit entry without an entity', async () => {
       prisma.adminAccount.findUnique.mockResolvedValue(null);
-      expect((await errOf(service.signIn('x@b.co', 'whatever-password', meta))).code).toBe(AdminErrorCode.INVALID_CREDENTIALS);
-      expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: AdminAuditAction.ADMIN_SIGN_IN_FAILED, entityId: null, after: { reason: 'unknown_account' } }));
+      expect((await errOf(service.signIn('x@b.co', 'whatever-password', meta))).code).toBe(
+        AdminErrorCode.INVALID_CREDENTIALS,
+      );
+      expect(audit.record).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: AdminAuditAction.ADMIN_SIGN_IN_FAILED,
+          entityId: null,
+          after: { reason: 'unknown_account' },
+        }),
+      );
     });
 
     it('ACC-80: a disabled admin looks the same as an unknown one to the caller', async () => {
       prisma.adminAccount.findUnique.mockResolvedValue(enrolled({ status: AdminStatus.DISABLED }) as never);
-      expect((await errOf(service.signIn('a@b.co', PASSWORD, meta))).code).toBe(AdminErrorCode.INVALID_CREDENTIALS);
+      expect((await errOf(service.signIn('a@b.co', PASSWORD, meta))).code).toBe(
+        AdminErrorCode.INVALID_CREDENTIALS,
+      );
       expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ after: { reason: 'disabled' } }));
     });
 
     it('ACC-83: a wrong password counts a failure and is audited', async () => {
       prisma.adminAccount.findUnique.mockResolvedValue(enrolled() as never);
-      expect((await errOf(service.signIn('a@b.co', 'wrong-password-123', meta))).code).toBe(AdminErrorCode.INVALID_CREDENTIALS);
+      expect((await errOf(service.signIn('a@b.co', 'wrong-password-123', meta))).code).toBe(
+        AdminErrorCode.INVALID_CREDENTIALS,
+      );
       expect(prisma.adminAccount.update).toHaveBeenCalledWith({
         where: { id: 'a1' },
         data: { failedAttempts: 1, failedWindowStart: TEST_NOW, lockedUntil: null },
@@ -96,22 +128,35 @@ describe('AdminAuthService', () => {
 
     it('ACC-83: the failure that reaches the limit locks the account and resets the counter', async () => {
       prisma.adminAccount.findUnique.mockResolvedValue(
-        enrolled({ failedAttempts: ADMIN_MAX_FAILURES - 1, failedWindowStart: new Date(TEST_NOW.getTime() - 60_000) }) as never,
+        enrolled({
+          failedAttempts: ADMIN_MAX_FAILURES - 1,
+          failedWindowStart: new Date(TEST_NOW.getTime() - 60_000),
+        }) as never,
       );
       const err = await errOf(service.signIn('a@b.co', 'wrong-password-123', meta));
       const until = new Date(TEST_NOW.getTime() + ADMIN_LOCK_MS);
       expect(err.code).toBe(AdminErrorCode.ADMIN_LOCKED);
       expect(err.getResponse()).toMatchObject({ until: until.toISOString() });
-      expect(prisma.adminAccount.update).toHaveBeenCalledWith({ where: { id: 'a1' }, data: { failedAttempts: 0, failedWindowStart: null, lockedUntil: until } });
+      expect(prisma.adminAccount.update).toHaveBeenCalledWith({
+        where: { id: 'a1' },
+        data: { failedAttempts: 0, failedWindowStart: null, lockedUntil: until },
+      });
       expect(auditActions()).toEqual([AdminAuditAction.ADMIN_LOCKED]);
     });
 
     it('ACC-83: failures older than the window start a new count', async () => {
       prisma.adminAccount.findUnique.mockResolvedValue(
-        enrolled({ failedAttempts: ADMIN_MAX_FAILURES - 1, failedWindowStart: new Date(TEST_NOW.getTime() - 16 * 60_000) }) as never,
+        enrolled({
+          failedAttempts: ADMIN_MAX_FAILURES - 1,
+          failedWindowStart: new Date(TEST_NOW.getTime() - 16 * 60_000),
+        }) as never,
       );
-      expect((await errOf(service.signIn('a@b.co', 'wrong-password-123', meta))).code).toBe(AdminErrorCode.INVALID_CREDENTIALS);
-      expect(prisma.adminAccount.update).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ failedAttempts: 1 }) }));
+      expect((await errOf(service.signIn('a@b.co', 'wrong-password-123', meta))).code).toBe(
+        AdminErrorCode.INVALID_CREDENTIALS,
+      );
+      expect(prisma.adminAccount.update).toHaveBeenCalledWith(
+        expect.objectContaining({ data: expect.objectContaining({ failedAttempts: 1 }) }),
+      );
     });
 
     it('ACC-83: a locked account is refused even with the right password', async () => {
@@ -123,7 +168,9 @@ describe('AdminAuthService', () => {
     });
 
     it('ACC-83: an expired lock no longer blocks', async () => {
-      prisma.adminAccount.findUnique.mockResolvedValue(enrolled({ lockedUntil: new Date(TEST_NOW.getTime() - 1) }) as never);
+      prisma.adminAccount.findUnique.mockResolvedValue(
+        enrolled({ lockedUntil: new Date(TEST_NOW.getTime() - 1) }) as never,
+      );
       await expect(service.signIn('a@b.co', PASSWORD, meta)).resolves.toMatchObject({ totpRequired: true });
     });
   });
@@ -131,7 +178,10 @@ describe('AdminAuthService', () => {
   describe('verifyTotp (ACC-82)', () => {
     beforeEach(() => {
       prisma.adminAccount.findUnique.mockResolvedValue(enrolled() as never);
-      prisma.adminSession.create.mockImplementation((async ({ data }: { data: object }) => ({ id: 'sess1', ...data })) as never);
+      prisma.adminSession.create.mockImplementation((async ({ data }: { data: object }) => ({
+        id: 'sess1',
+        ...data,
+      })) as never);
       prisma.adminRecoveryCode.updateMany.mockResolvedValue({ count: 0 });
     });
 
@@ -141,29 +191,39 @@ describe('AdminAuthService', () => {
       expect(res.refreshToken).toEqual(expect.any(String));
       expect(res.refreshTokenExpiresAt).toEqual(new Date(TEST_NOW.getTime() + ADMIN_SESSION_TTL_MS));
       expect(res.admin).toMatchObject({ id: 'a1', totpEnabled: true });
-      const data = (prisma.adminSession.create.mock.calls[0]![0] as { data: { refreshTokenHash: string } }).data;
+      const data = (prisma.adminSession.create.mock.calls[0]![0] as { data: { refreshTokenHash: string } })
+        .data;
       expect(data.refreshTokenHash).toBe(sha(res.refreshToken));
       expect(jwt.sign).toHaveBeenCalledWith({ sub: 'a1', sid: 'sess1', typ: 'admin' }, { expiresIn: 900 });
       expect(auditActions()).toEqual([AdminAuditAction.ADMIN_SIGN_IN]);
-      expect(prisma.adminAccount.update).toHaveBeenCalledWith({ where: { id: 'a1' }, data: { lastSignInAt: TEST_NOW, failedAttempts: 0, failedWindowStart: null, lockedUntil: null } });
+      expect(prisma.adminAccount.update).toHaveBeenCalledWith({
+        where: { id: 'a1' },
+        data: { lastSignInAt: TEST_NOW, failedAttempts: 0, failedWindowStart: null, lockedUntil: null },
+      });
     });
 
     it('ACC-82: a wrong code is INVALID_TOTP and counts a failure', async () => {
       totp.verifyTokenWithWindow.mockReturnValue(false);
-      expect((await errOf(service.verifyTotp(challenge('verify'), '000000', meta))).code).toBe(AdminErrorCode.INVALID_TOTP);
+      expect((await errOf(service.verifyTotp(challenge('verify'), '000000', meta))).code).toBe(
+        AdminErrorCode.INVALID_TOTP,
+      );
       expect(prisma.adminSession.create).not.toHaveBeenCalled();
       expect(auditActions()).toEqual([AdminAuditAction.ADMIN_SIGN_IN_FAILED]);
     });
 
     it('ACC-82: a code that is not 6 digits is never checked against the secret', async () => {
-      expect((await errOf(service.verifyTotp(challenge('verify'), 'abcdef', meta))).code).toBe(AdminErrorCode.INVALID_TOTP);
+      expect((await errOf(service.verifyTotp(challenge('verify'), 'abcdef', meta))).code).toBe(
+        AdminErrorCode.INVALID_TOTP,
+      );
       expect(totp.verifyTokenWithWindow).not.toHaveBeenCalled();
     });
 
     it('ACC-85: an unused recovery code signs in and is burned (single use)', async () => {
       totp.verifyTokenWithWindow.mockReturnValue(false);
       prisma.adminRecoveryCode.updateMany.mockResolvedValue({ count: 1 });
-      await expect(service.verifyTotp(challenge('verify'), 'ABCDE-12345', meta)).resolves.toHaveProperty('accessToken');
+      await expect(service.verifyTotp(challenge('verify'), 'ABCDE-12345', meta)).resolves.toHaveProperty(
+        'accessToken',
+      );
       expect(prisma.adminRecoveryCode.updateMany).toHaveBeenCalledWith({
         where: { adminId: 'a1', codeHash: sha('abcde12345'), usedAt: null },
         data: { usedAt: TEST_NOW },
@@ -172,32 +232,48 @@ describe('AdminAuthService', () => {
 
     it('ACC-85: a used recovery code is rejected', async () => {
       totp.verifyTokenWithWindow.mockReturnValue(false);
-      expect((await errOf(service.verifyTotp(challenge('verify'), 'ABCDE-12345', meta))).code).toBe(AdminErrorCode.INVALID_TOTP);
+      expect((await errOf(service.verifyTotp(challenge('verify'), 'ABCDE-12345', meta))).code).toBe(
+        AdminErrorCode.INVALID_TOTP,
+      );
     });
 
     it('ACC-83: repeated wrong codes lock the account', async () => {
       totp.verifyTokenWithWindow.mockReturnValue(false);
-      prisma.adminAccount.findUnique.mockResolvedValue(enrolled({ failedAttempts: ADMIN_MAX_FAILURES - 1, failedWindowStart: TEST_NOW }) as never);
-      expect((await errOf(service.verifyTotp(challenge('verify'), '000000', meta))).code).toBe(AdminErrorCode.ADMIN_LOCKED);
+      prisma.adminAccount.findUnique.mockResolvedValue(
+        enrolled({ failedAttempts: ADMIN_MAX_FAILURES - 1, failedWindowStart: TEST_NOW }) as never,
+      );
+      expect((await errOf(service.verifyTotp(challenge('verify'), '000000', meta))).code).toBe(
+        AdminErrorCode.ADMIN_LOCKED,
+      );
     });
 
     it('a locked account cannot verify', async () => {
-      prisma.adminAccount.findUnique.mockResolvedValue(enrolled({ lockedUntil: new Date(TEST_NOW.getTime() + 1000) }) as never);
-      expect((await errOf(service.verifyTotp(challenge('verify'), '123456', meta))).code).toBe(AdminErrorCode.ADMIN_LOCKED);
+      prisma.adminAccount.findUnique.mockResolvedValue(
+        enrolled({ lockedUntil: new Date(TEST_NOW.getTime() + 1000) }) as never,
+      );
+      expect((await errOf(service.verifyTotp(challenge('verify'), '123456', meta))).code).toBe(
+        AdminErrorCode.ADMIN_LOCKED,
+      );
     });
 
     it.each([
       ['an invalid or expired challenge', 'garbage'],
       ['an enrol challenge on the verify step', challenge('enrol')],
     ])('ACC-80: %s is CHALLENGE_EXPIRED', async (_n, token) => {
-      expect((await errOf(service.verifyTotp(token, '123456', meta))).code).toBe(AdminErrorCode.CHALLENGE_EXPIRED);
+      expect((await errOf(service.verifyTotp(token, '123456', meta))).code).toBe(
+        AdminErrorCode.CHALLENGE_EXPIRED,
+      );
     });
 
     it('CHALLENGE_EXPIRED when the admin was disabled or deleted after the first step', async () => {
       prisma.adminAccount.findUnique.mockResolvedValue(enrolled({ status: AdminStatus.DISABLED }) as never);
-      expect((await errOf(service.verifyTotp(challenge('verify'), '123456', meta))).code).toBe(AdminErrorCode.CHALLENGE_EXPIRED);
+      expect((await errOf(service.verifyTotp(challenge('verify'), '123456', meta))).code).toBe(
+        AdminErrorCode.CHALLENGE_EXPIRED,
+      );
       prisma.adminAccount.findUnique.mockResolvedValue(null);
-      expect((await errOf(service.verifyTotp(challenge('verify'), '123456', meta))).code).toBe(AdminErrorCode.CHALLENGE_EXPIRED);
+      expect((await errOf(service.verifyTotp(challenge('verify'), '123456', meta))).code).toBe(
+        AdminErrorCode.CHALLENGE_EXPIRED,
+      );
     });
   });
 
@@ -206,14 +282,24 @@ describe('AdminAuthService', () => {
       prisma.adminAccount.findUnique.mockResolvedValue(fresh() as never);
       totp.generateSecret.mockReturnValue('NEWSECRET');
       totp.buildOtpauthUrl.mockReturnValue('otpauth://x');
-      await expect(service.totpSetup(challenge('enrol'))).resolves.toEqual({ otpauthUri: 'otpauth://x', secret: 'NEWSECRET' });
-      expect(prisma.adminAccount.update).toHaveBeenCalledWith({ where: { id: 'a1' }, data: { totpPendingEnc: 'enc:NEWSECRET' } });
+      await expect(service.totpSetup(challenge('enrol'))).resolves.toEqual({
+        otpauthUri: 'otpauth://x',
+        secret: 'NEWSECRET',
+      });
+      expect(prisma.adminAccount.update).toHaveBeenCalledWith({
+        where: { id: 'a1' },
+        data: { totpPendingEnc: 'enc:NEWSECRET' },
+      });
     });
 
     it('setup needs an enrol challenge, and refuses an already enrolled admin', async () => {
-      expect((await errOf(service.totpSetup(challenge('verify')))).code).toBe(AdminErrorCode.CHALLENGE_EXPIRED);
+      expect((await errOf(service.totpSetup(challenge('verify')))).code).toBe(
+        AdminErrorCode.CHALLENGE_EXPIRED,
+      );
       prisma.adminAccount.findUnique.mockResolvedValue(enrolled() as never);
-      expect((await errOf(service.totpSetup(challenge('enrol')))).code).toBe(AdminErrorCode.TOTP_ALREADY_ENROLLED);
+      expect((await errOf(service.totpSetup(challenge('enrol')))).code).toBe(
+        AdminErrorCode.TOTP_ALREADY_ENROLLED,
+      );
     });
 
     describe('confirm', () => {
@@ -228,27 +314,38 @@ describe('AdminAuthService', () => {
         expect(totp.verifyTokenWithWindow).toHaveBeenCalledWith('PENDING', '123456');
         expect(res.recoveryCodes).toHaveLength(ADMIN_RECOVERY_CODE_COUNT);
         expect(new Set(res.recoveryCodes).size).toBe(ADMIN_RECOVERY_CODE_COUNT);
-        const { data } = prisma.adminRecoveryCode.createMany.mock.calls[0]![0] as { data: { codeHash: string }[] };
+        const { data } = prisma.adminRecoveryCode.createMany.mock.calls[0]![0] as {
+          data: { codeHash: string }[];
+        };
         expect(data.map((d) => d.codeHash)).toEqual(res.recoveryCodes.map((c) => sha(c.replace('-', ''))));
         expect(prisma.adminAccount.update).toHaveBeenCalledWith({
           where: { id: 'a1' },
           data: { totpSecretEnc: 'enc:PENDING', totpPendingEnc: null, totpEnabledAt: TEST_NOW },
         });
-        expect(auditActions()).toEqual([AdminAuditAction.ADMIN_TOTP_ENROLLED, AdminAuditAction.ADMIN_SIGN_IN]);
+        expect(auditActions()).toEqual([
+          AdminAuditAction.ADMIN_TOTP_ENROLLED,
+          AdminAuditAction.ADMIN_SIGN_IN,
+        ]);
         expect(res).toHaveProperty('accessToken');
       });
 
       it('a wrong code is INVALID_TOTP and activates nothing', async () => {
         totp.verifyTokenWithWindow.mockReturnValue(false);
-        expect((await errOf(service.totpConfirm(challenge('enrol'), '000000', meta))).code).toBe(AdminErrorCode.INVALID_TOTP);
+        expect((await errOf(service.totpConfirm(challenge('enrol'), '000000', meta))).code).toBe(
+          AdminErrorCode.INVALID_TOTP,
+        );
         expect(prisma.adminRecoveryCode.createMany).not.toHaveBeenCalled();
       });
 
       it('TOTP_ALREADY_ENROLLED for an enrolled admin; CHALLENGE_EXPIRED when setup never ran', async () => {
         prisma.adminAccount.findUnique.mockResolvedValue(enrolled() as never);
-        expect((await errOf(service.totpConfirm(challenge('enrol'), '123456', meta))).code).toBe(AdminErrorCode.TOTP_ALREADY_ENROLLED);
+        expect((await errOf(service.totpConfirm(challenge('enrol'), '123456', meta))).code).toBe(
+          AdminErrorCode.TOTP_ALREADY_ENROLLED,
+        );
         prisma.adminAccount.findUnique.mockResolvedValue(fresh({ totpPendingEnc: null }) as never);
-        expect((await errOf(service.totpConfirm(challenge('enrol'), '123456', meta))).code).toBe(AdminErrorCode.CHALLENGE_EXPIRED);
+        expect((await errOf(service.totpConfirm(challenge('enrol'), '123456', meta))).code).toBe(
+          AdminErrorCode.CHALLENGE_EXPIRED,
+        );
       });
     });
   });
@@ -273,14 +370,22 @@ describe('AdminAuthService', () => {
       expect(res.refreshToken).not.toBe('tok');
       expect(res.refreshTokenExpiresAt).toBe(s.expiresAt);
       const { data } = prisma.adminSession.updateMany.mock.calls[0]![0] as { data: Record<string, unknown> };
-      expect(data).toMatchObject({ previousRefreshTokenHash: sha('tok'), refreshTokenHash: sha(res.refreshToken) });
+      expect(data).toMatchObject({
+        previousRefreshTokenHash: sha('tok'),
+        refreshTokenHash: sha(res.refreshToken),
+      });
       expect(data).not.toHaveProperty('expiresAt');
     });
 
     it('a reused (rotated) token revokes the session', async () => {
-      prisma.adminSession.findFirst.mockResolvedValue(session({ refreshTokenHash: sha('newer'), previousRefreshTokenHash: sha('tok') }) as never);
+      prisma.adminSession.findFirst.mockResolvedValue(
+        session({ refreshTokenHash: sha('newer'), previousRefreshTokenHash: sha('tok') }) as never,
+      );
       expect((await errOf(service.refresh('tok', meta))).code).toBe(AdminErrorCode.SESSION_REVOKED);
-      expect(prisma.adminSession.updateMany).toHaveBeenCalledWith({ where: { id: 'sess1', revokedAt: null }, data: { revokedAt: TEST_NOW } });
+      expect(prisma.adminSession.updateMany).toHaveBeenCalledWith({
+        where: { id: 'sess1', revokedAt: null },
+        data: { revokedAt: TEST_NOW },
+      });
     });
 
     it.each([
@@ -303,22 +408,41 @@ describe('AdminAuthService', () => {
   describe('sessions and principal', () => {
     it('signOut revokes the session and audits it', async () => {
       await service.signOut({ id: 'a1', sessionId: 'sess1' } as StaffPrincipal, meta);
-      expect(prisma.adminSession.updateMany).toHaveBeenCalledWith({ where: { id: 'sess1', revokedAt: null }, data: { revokedAt: TEST_NOW } });
+      expect(prisma.adminSession.updateMany).toHaveBeenCalledWith({
+        where: { id: 'sess1', revokedAt: null },
+        data: { revokedAt: TEST_NOW },
+      });
       expect(auditActions()).toEqual([AdminAuditAction.ADMIN_SIGN_OUT]);
     });
 
     it('revokeAllSessions revokes every live session of the admin', async () => {
       await service.revokeAllSessions('a1');
-      expect(prisma.adminSession.updateMany).toHaveBeenCalledWith({ where: { adminId: 'a1', revokedAt: null }, data: { revokedAt: TEST_NOW } });
+      expect(prisma.adminSession.updateMany).toHaveBeenCalledWith({
+        where: { adminId: 'a1', revokedAt: null },
+        data: { revokedAt: TEST_NOW },
+      });
     });
 
-    it('ADM-2: principal() resolves a live session of an active, enrolled admin with the role\'s permissions', async () => {
-      prisma.adminSession.findFirst.mockResolvedValue({ admin: enrolled({ mustChangePassword: true }) } as never);
+    it("ADM-2: principal() resolves a live session of an active, enrolled admin with the role's permissions", async () => {
+      prisma.adminSession.findFirst.mockResolvedValue({
+        admin: enrolled({ mustChangePassword: true }),
+      } as never);
       const p = await service.principal('a1', 'sess1');
-      expect(p).toMatchObject({ id: 'a1', sessionId: 'sess1', role: RoleName.ADMIN, mustChangePassword: true });
+      expect(p).toMatchObject({
+        id: 'a1',
+        sessionId: 'sess1',
+        role: RoleName.ADMIN,
+        mustChangePassword: true,
+      });
       expect(p!.permissions).toEqual(permissionsOf(RoleName.ADMIN));
       expect(prisma.adminSession.findFirst).toHaveBeenCalledWith({
-        where: { id: 'sess1', adminId: 'a1', revokedAt: null, expiresAt: { gt: TEST_NOW }, admin: { status: AdminStatus.ACTIVE } },
+        where: {
+          id: 'sess1',
+          adminId: 'a1',
+          revokedAt: null,
+          expiresAt: { gt: TEST_NOW },
+          admin: { status: AdminStatus.ACTIVE },
+        },
         include: { admin: true },
       });
     });
@@ -332,17 +456,27 @@ describe('AdminAuthService', () => {
 
     it('me() returns role and permissions for the UI', async () => {
       prisma.adminAccount.findUniqueOrThrow.mockResolvedValue(enrolled() as never);
-      await expect(service.me('a1')).resolves.toMatchObject({ role: RoleName.ADMIN, totpEnabled: true, permissions: permissionsOf(RoleName.ADMIN) });
+      await expect(service.me('a1')).resolves.toMatchObject({
+        role: RoleName.ADMIN,
+        totpEnabled: true,
+        permissions: permissionsOf(RoleName.ADMIN),
+      });
     });
   });
 
   describe('changePassword', () => {
     const principal = { id: 'a1', sessionId: 'sess1' } as StaffPrincipal;
-    beforeEach(() => prisma.adminAccount.findUniqueOrThrow.mockResolvedValue(enrolled({ mustChangePassword: true }) as never));
+    beforeEach(() =>
+      prisma.adminAccount.findUniqueOrThrow.mockResolvedValue(
+        enrolled({ mustChangePassword: true }) as never,
+      ),
+    );
 
     it('ADM-20: sets the new password, clears the temporary flag, ends the other sessions and audits', async () => {
       await service.changePassword(principal, PASSWORD, 'a-brand-new-password', meta);
-      const { data } = prisma.adminAccount.update.mock.calls[0]![0] as { data: { passwordHash: string; mustChangePassword: boolean } };
+      const { data } = prisma.adminAccount.update.mock.calls[0]![0] as {
+        data: { passwordHash: string; mustChangePassword: boolean };
+      };
       expect(data.mustChangePassword).toBe(false);
       expect(data.passwordHash).toMatch(/^\$argon2id\$/);
       expect(prisma.adminSession.updateMany).toHaveBeenCalledWith({
@@ -353,12 +487,19 @@ describe('AdminAuthService', () => {
     });
 
     it('a wrong current password is INVALID_CREDENTIALS and counts a failure', async () => {
-      expect((await errOf(service.changePassword(principal, 'not-the-password!', 'a-brand-new-password', meta))).code).toBe(AdminErrorCode.INVALID_CREDENTIALS);
-      expect(prisma.adminAccount.update).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ failedAttempts: 1 }) }));
+      expect(
+        (await errOf(service.changePassword(principal, 'not-the-password!', 'a-brand-new-password', meta)))
+          .code,
+      ).toBe(AdminErrorCode.INVALID_CREDENTIALS);
+      expect(prisma.adminAccount.update).toHaveBeenCalledWith(
+        expect.objectContaining({ data: expect.objectContaining({ failedAttempts: 1 }) }),
+      );
     });
 
     it('a short new password is WEAK_PASSWORD and nothing changes', async () => {
-      expect((await errOf(service.changePassword(principal, PASSWORD, 'short', meta))).code).toBe(AdminErrorCode.WEAK_PASSWORD);
+      expect((await errOf(service.changePassword(principal, PASSWORD, 'short', meta))).code).toBe(
+        AdminErrorCode.WEAK_PASSWORD,
+      );
       expect(prisma.$transaction).not.toHaveBeenCalled();
     });
   });

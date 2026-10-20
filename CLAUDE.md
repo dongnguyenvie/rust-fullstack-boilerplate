@@ -53,10 +53,12 @@ Full rules: `apps/specs/specs/heart-flint/engineering.md` (ENG-58..66).
   type is `MatchModel` with `@ObjectType('Match')`.
 - Staff-only operations start with `admin`. Paging uses `paginate()` and `encodeCursor` / `decodeCursor` from `@shared/pagination`.
 - Clients never send GraphQL as a string: use a codegen document (`print()` it in server routes).
-- `pnpm check:dto` lists operations that break the convention (not part of `typecheck:all` until the rename tickets land).
+- `pnpm check:dto` lists operations that break the convention; it is part of `typecheck:all` and must stay at 0.
 
 ## Speed rules (MVP phase)
 
+- Format with `pnpm format` before committing (Prettier, config in `packages/eslint-config/prettier-base.js`;
+  markdown is excluded because Prettier breaks spec tables). `pnpm format:check` must pass.
 - No `build`; tests only in test tickets (below). The only gate is typecheck of the apps you touched:
   - api: `pnpm --filter api typecheck`
   - web: `pnpm --filter web check-types`
@@ -78,9 +80,9 @@ Full rules: `apps/specs/specs/heart-flint/engineering.md` (ENG-58..66).
 
 ## Working as a worker (several agents on several machines, one git origin)
 
-There is no hosted remote. `origin` is a bare repo on the coordinator's Mac, served over
-Tailscale at `git://100.98.86.81/heart-flint.git`. `master` is the integration branch.
-Each worker machine has its own clone and its own branch `worker-<n>`.
+`origin` is the shared git remote every worker clones from and pushes to (the self-hosted
+bare repo used during the MVP build is gone; the code now lives on GitHub). `master` is the
+integration branch. Each worker machine has its own clone and its own branch `worker-<n>`.
 
 1. Before starting a ticket: `git fetch origin && git rebase origin/master`, then
    `pnpm install` if `pnpm-lock.yaml` changed, then

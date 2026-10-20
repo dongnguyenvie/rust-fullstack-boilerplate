@@ -4,7 +4,13 @@ import { Text } from '@/components/ui/text';
 import { useIcebreakers } from './use-icebreakers';
 
 /** CHA-50: three suggested openers in an empty conversation; a tap fills the composer. */
-export function Icebreakers({ conversationId, onPick }: { conversationId: string; onPick: (text: string) => void }) {
+export function Icebreakers({
+  conversationId,
+  onPick,
+}: {
+  conversationId: string;
+  onPick: (text: string) => void;
+}) {
   const { t } = useTranslation();
   const items = useIcebreakers(conversationId);
   if (!items.length) return null;

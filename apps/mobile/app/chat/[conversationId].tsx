@@ -9,7 +9,13 @@ import { KeyboardView } from '@/components/keyboard-view';
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
-import { useSetVideoCalls, useStartCall, useVideoCalls, VideoCallBanner, VideoCallsSwitch } from '@/features/calls';
+import {
+  useSetVideoCalls,
+  useStartCall,
+  useVideoCalls,
+  VideoCallBanner,
+  VideoCallsSwitch,
+} from '@/features/calls';
 import {
   closeConversation,
   Composer,
@@ -40,7 +46,14 @@ function sameDay(a: string, b: string) {
 
 /** CHA-94: my own sent message, not unsent yet, still inside its 15 minutes. A call log is never unsendable (CHA-114). */
 function canUnsend(item: ChatItem) {
-  return item.kind !== MessageKind.CALL && item.mine && !!item.id && !item.unsent && !!item.unsendableUntil && Date.now() < Date.parse(item.unsendableUntil);
+  return (
+    item.kind !== MessageKind.CALL &&
+    item.mine &&
+    !!item.id &&
+    !item.unsent &&
+    !!item.unsendableUntil &&
+    Date.now() < Date.parse(item.unsendableUntil)
+  );
 }
 
 /**
@@ -90,7 +103,13 @@ export default function ConversationScreen() {
   const other = chat.conversation?.other;
   const name = other?.firstName ?? '';
   const target = other
-    ? { userId: other.userId, matchId: chat.conversation?.matchId, conversationId, name, context: ReportContext.CHAT }
+    ? {
+        userId: other.userId,
+        matchId: chat.conversation?.matchId,
+        conversationId,
+        name,
+        context: ReportContext.CHAT,
+      }
     : null;
   useConfirmSend({
     confirming: chat.confirming,
@@ -110,7 +129,12 @@ export default function ConversationScreen() {
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top', 'bottom']}>
       <View className="flex-row items-center gap-2.5 border-b border-border px-2 pb-2.5 pt-1.5">
-        <Pressable className="size-9 items-center justify-center" onPress={leave} hitSlop={8} aria-label={t('common.back')}>
+        <Pressable
+          className="size-9 items-center justify-center"
+          onPress={leave}
+          hitSlop={8}
+          aria-label={t('common.back')}
+        >
           <ChevronLeft size={26} color={colors.ink2} />
         </Pressable>
         <Pressable
@@ -139,7 +163,11 @@ export default function ConversationScreen() {
             hitSlop={6}
             aria-label={t('calls.start', { name })}
           >
-            {call.pending ? <ActivityIndicator color={colors.primary} /> : <Video size={18} color={colors.ink2} />}
+            {call.pending ? (
+              <ActivityIndicator color={colors.primary} />
+            ) : (
+              <Video size={18} color={colors.ink2} />
+            )}
           </Pressable>
         ) : null}
         <Pressable
@@ -149,7 +177,11 @@ export default function ConversationScreen() {
           hitSlop={6}
           aria-label={t('safety.menu.open')}
         >
-          {safety.pending ? <ActivityIndicator color={colors.primary} /> : <EllipsisVertical size={20} color={colors.ink2} />}
+          {safety.pending ? (
+            <ActivityIndicator color={colors.primary} />
+          ) : (
+            <EllipsisVertical size={20} color={colors.ink2} />
+          )}
         </Pressable>
       </View>
 
@@ -184,11 +216,15 @@ export default function ConversationScreen() {
             onEndReached={() => void chat.loadOlder()}
             onEndReachedThreshold={0.4}
             ListHeaderComponent={chat.otherTyping ? <TypingDots /> : undefined}
-            ListFooterComponent={chat.loadingOlder ? <ActivityIndicator className="py-3" color={colors.primary} /> : undefined}
+            ListFooterComponent={
+              chat.loadingOlder ? <ActivityIndicator className="py-3" color={colors.primary} /> : undefined
+            }
             ListEmptyComponent={
               <View className="items-center gap-3 px-8 py-16">
                 <Avatar url={other?.photos[0]?.url} size={96} />
-                <Text className="text-center text-muted-foreground">{t('chat.conversationEmpty', { name })}</Text>
+                <Text className="text-center text-muted-foreground">
+                  {t('chat.conversationEmpty', { name })}
+                </Text>
                 <Icebreakers conversationId={conversationId} onPick={fill} />
               </View>
             }
@@ -204,7 +240,9 @@ export default function ConversationScreen() {
                     onRetry={() => void chat.retry(item.key).then(showSendResult)}
                     onOpenPhoto={setPhoto}
                     voiceUrl={chat.voiceUrl}
-                    onLongPress={canUnsend(item) ? () => item.id && canUnsend(item) && setUnsendId(item.id) : undefined}
+                    onLongPress={
+                      canUnsend(item) ? () => item.id && canUnsend(item) && setUnsendId(item.id) : undefined
+                    }
                   />
                 </View>
               );
@@ -222,11 +260,21 @@ export default function ConversationScreen() {
         />
       </KeyboardView>
 
-      <GifPicker open={gifsOpen} onClose={() => setGifsOpen(false)} onPick={(gif) => void chat.sendGif(gif).then(showSendResult)} />
-      <UnsendMenu messageId={unsendId} onClose={() => setUnsendId(null)} onUnsend={(id) => void chat.unsend(id).then(showSendResult)} />
+      <GifPicker
+        open={gifsOpen}
+        onClose={() => setGifsOpen(false)}
+        onPick={(gif) => void chat.sendGif(gif).then(showSendResult)}
+      />
+      <UnsendMenu
+        messageId={unsendId}
+        onClose={() => setUnsendId(null)}
+        onUnsend={(id) => void chat.unsend(id).then(showSendResult)}
+      />
       <VoicePlayerHost />
       <ImageViewer url={photo} onClose={() => setPhoto(null)} />
-      {other ? <ProfileSheet profile={other} open={profileOpen} onClose={() => setProfileOpen(false)} /> : null}
+      {other ? (
+        <ProfileSheet profile={other} open={profileOpen} onClose={() => setProfileOpen(false)} />
+      ) : null}
       <SafetyMenu
         open={menu}
         name={name}
@@ -240,7 +288,10 @@ export default function ConversationScreen() {
           if (target) void safety.askBlock(target);
         }}
       >
-        <VideoCallsSwitch enabled={videoCalls.mine} onChange={(enabled) => void setVideoCalls(conversationId, videoCalls, enabled).then(showCallResult)} />
+        <VideoCallsSwitch
+          enabled={videoCalls.mine}
+          onChange={(enabled) => void setVideoCalls(conversationId, videoCalls, enabled).then(showCallResult)}
+        />
       </SafetyMenu>
       {safety.element}
     </SafeAreaView>

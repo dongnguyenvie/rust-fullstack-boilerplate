@@ -8,5 +8,9 @@ export class AdminAddBanEntryInput {
   @Field(() => BanEntryKind) @IsEnum(BanEntryKind) kind: BanEntryKind;
   @Field(() => String) @IsString() @MinLength(3) @MaxLength(320) value: string;
   @Field(() => String) @IsString() @MinLength(1) @MaxLength(MODERATION_RULES.reasonMax) reason: string;
-  @Field(() => String) @IsString() @MinLength(MODERATION_RULES.noteMin) @MaxLength(MODERATION_RULES.noteMax) note: string;
+  @Field(() => String)
+  @IsString()
+  @MinLength(MODERATION_RULES.noteMin)
+  @MaxLength(MODERATION_RULES.noteMax)
+  note: string;
 }

@@ -35,7 +35,9 @@ async function submit() {
         variant="outline"
         size="lg"
         class="justify-start px-6"
-        :class="{ 'border-primary bg-accent text-accent-foreground hover:border-primary': selected.includes(option) }"
+        :class="{
+          'border-primary bg-accent text-accent-foreground hover:border-primary': selected.includes(option),
+        }"
         @click="toggle(option)"
       >
         {{ $t(`onboarding.interestedIn.options.${option}`) }}

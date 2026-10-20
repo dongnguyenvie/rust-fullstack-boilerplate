@@ -7,6 +7,10 @@ import { SanctionInput } from './moderation.dto';
 export class AdminModerateUserInput extends SanctionInput {
   @Field(() => ID) @IsUUID() userId: string;
   /** MOD-16: at least 10 characters, never shown to the member. */
-  @Field(() => String) @IsString() @MinLength(MODERATION_RULES.noteMin) @MaxLength(MODERATION_RULES.noteMax) note: string;
+  @Field(() => String)
+  @IsString()
+  @MinLength(MODERATION_RULES.noteMin)
+  @MaxLength(MODERATION_RULES.noteMax)
+  note: string;
   @Field(() => ID, { nullable: true }) @IsOptional() @IsUUID() reportId?: string;
 }

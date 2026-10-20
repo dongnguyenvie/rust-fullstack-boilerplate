@@ -11,11 +11,8 @@ export default defineEventHandler(async (event): Promise<AdminTotpSetup> => {
     throw routeError(400, WebErrorCode.INVALID_REQUEST);
   }
 
-  const result = await callApi(
-    event,
-    useRuntimeConfig(event),
-    AdminSetupTotpDocument,
-    { input: { challengeId: body.challengeId } },
-  );
+  const result = await callApi(event, useRuntimeConfig(event), AdminSetupTotpDocument, {
+    input: { challengeId: body.challengeId },
+  });
   return result.adminSetupTotp;
 });

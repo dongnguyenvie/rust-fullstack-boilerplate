@@ -56,14 +56,23 @@ function seedStore(prisma: PrismaMock) {
 
   prisma.user.findUnique.mockImplementation(((args: { where: { id: string } }) =>
     Promise.resolve(users.get(args.where.id) ?? null)) as never);
-  prisma.swipe.findUnique.mockImplementation(((args: { where: { swiperId_targetId: { swiperId: string; targetId: string } } }) => {
+  prisma.swipe.findUnique.mockImplementation(((args: {
+    where: { swiperId_targetId: { swiperId: string; targetId: string } };
+  }) => {
     const { swiperId, targetId } = args.where.swiperId_targetId;
     return Promise.resolve(swipes.find((s) => s.swiperId === swiperId && s.targetId === targetId) ?? null);
   }) as never);
-  prisma.swipe.findFirst.mockImplementation(((args: { where: { swiperId: string; targetId?: string; action?: { in: string[] } } }) => {
+  prisma.swipe.findFirst.mockImplementation(((args: {
+    where: { swiperId: string; targetId?: string; action?: { in: string[] } };
+  }) => {
     const w = args.where;
     const rows = swipes
-      .filter((s) => s.swiperId === w.swiperId && (!w.targetId || s.targetId === w.targetId) && (!w.action || w.action.in.includes(s.action)))
+      .filter(
+        (s) =>
+          s.swiperId === w.swiperId &&
+          (!w.targetId || s.targetId === w.targetId) &&
+          (!w.action || w.action.in.includes(s.action)),
+      )
       .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || (a.id < b.id ? 1 : -1));
     return Promise.resolve(rows[0] ?? null);
   }) as never);
@@ -77,12 +86,18 @@ function seedStore(prisma: PrismaMock) {
     swipes = swipes.filter((s) => s.id !== args.where.id);
     return Promise.resolve(row);
   }) as never);
-  prisma.swipe.findMany.mockImplementation(((args: { where: { swiperId: string; targetId: { in: string[] } } }) =>
+  prisma.swipe.findMany.mockImplementation(((args: {
+    where: { swiperId: string; targetId: { in: string[] } };
+  }) =>
     Promise.resolve(
-      swipes.filter((s) => s.swiperId === args.where.swiperId && args.where.targetId.in.includes(s.targetId)).map((s) => ({ targetId: s.targetId })),
+      swipes
+        .filter((s) => s.swiperId === args.where.swiperId && args.where.targetId.in.includes(s.targetId))
+        .map((s) => ({ targetId: s.targetId })),
     )) as never);
   prisma.swipeRewind.findFirst.mockImplementation(((args: { where: { swiperId: string } }) => {
-    const rows = rewinds.filter((r) => r.swiperId === args.where.swiperId).sort((a, b) => b.undoneAt.getTime() - a.undoneAt.getTime());
+    const rows = rewinds
+      .filter((r) => r.swiperId === args.where.swiperId)
+      .sort((a, b) => b.undoneAt.getTime() - a.undoneAt.getTime());
     return Promise.resolve(rows[0] ? { undoneAt: rows[0].undoneAt } : null);
   }) as never);
   prisma.swipeRewind.create.mockImplementation(((args: { data: Partial<SwipeRewind> }) => {
@@ -90,7 +105,8 @@ function seedStore(prisma: PrismaMock) {
     rewinds.push(row);
     return Promise.resolve(row);
   }) as never);
-  prisma.photo.count.mockImplementation(((args: { where: { userId: string } }) => Promise.resolve(photos.get(args.where.userId) ?? 0)) as never);
+  prisma.photo.count.mockImplementation(((args: { where: { userId: string } }) =>
+    Promise.resolve(photos.get(args.where.userId) ?? 0)) as never);
   prisma.$executeRaw.mockResolvedValue(0 as never);
 
   return {
@@ -106,7 +122,14 @@ function seedStore(prisma: PrismaMock) {
       return user;
     },
     addSwipe(o: Partial<Swipe> & Pick<Swipe, 'swiperId' | 'targetId'>) {
-      const row = { id: uuid(), action: SwipeAction.LIKE, createdAt: new Date(), isPriority: false, superLikeSource: null, ...o } as Swipe;
+      const row = {
+        id: uuid(),
+        action: SwipeAction.LIKE,
+        createdAt: new Date(),
+        isPriority: false,
+        superLikeSource: null,
+        ...o,
+      } as Swipe;
       swipes.push(row);
       return row;
     },
@@ -135,7 +158,11 @@ describe('SwipesService', () => {
     spend: jest.fn(async () => false),
     restore: jest.fn(async () => undefined),
   };
-  const profiles = { publicProfiles: jest.fn(async (_viewerId: string, _ids: string[]): Promise<Map<string, unknown>> => new Map()) };
+  const profiles = {
+    publicProfiles: jest.fn(
+      async (_viewerId: string, _ids: string[]): Promise<Map<string, unknown>> => new Map(),
+    ),
+  };
   let me: User;
   let target: User;
 
@@ -164,7 +191,14 @@ describe('SwipesService', () => {
         { token: PrismaService, useValue: prisma },
         { token: RedisService, useValue: redis },
         { token: EventEmitter2, useValue: events },
-        { token: BLOCK_CHECKER, useValue: { blockedAmong: jest.fn(async (_: string, ids: string[]) => new Set(ids.filter((id) => blocked.has(id)))) } },
+        {
+          token: BLOCK_CHECKER,
+          useValue: {
+            blockedAmong: jest.fn(
+              async (_: string, ids: string[]) => new Set(ids.filter((id) => blocked.has(id))),
+            ),
+          },
+        },
         { token: SWIPE_MATCHER, useValue: matcher },
         { token: SWIPE_GUARD, useValue: guard },
         { token: ENTITLEMENT_SERVICE, useValue: entitlements },
@@ -198,17 +232,23 @@ describe('SwipesService', () => {
 
     it('DIS-24: a swiper without a stored location gets LOCATION_REQUIRED', async () => {
       store.users.set(me.id, { ...me, lat: null, lng: null } as User);
-      expect((await refusal(service.swipe(me.id, target.id, SwipeAction.LIKE))).code).toBe(SwipeErrorCode.LOCATION_REQUIRED);
+      expect((await refusal(service.swipe(me.id, target.id, SwipeAction.LIKE))).code).toBe(
+        SwipeErrorCode.LOCATION_REQUIRED,
+      );
     });
 
     it('an unknown swiper is NOT_FOUND', async () => {
-      expect((await refusal(service.swipe(uuid(), target.id, SwipeAction.LIKE))).code).toBe(SwipeErrorCode.NOT_FOUND);
+      expect((await refusal(service.swipe(uuid(), target.id, SwipeAction.LIKE))).code).toBe(
+        SwipeErrorCode.NOT_FOUND,
+      );
     });
   });
 
   describe('target (DIS-26, P3.4)', () => {
     it('DIS-3: swiping yourself is NOT_FOUND', async () => {
-      expect((await refusal(service.swipe(me.id, me.id, SwipeAction.LIKE))).code).toBe(SwipeErrorCode.NOT_FOUND);
+      expect((await refusal(service.swipe(me.id, me.id, SwipeAction.LIKE))).code).toBe(
+        SwipeErrorCode.NOT_FOUND,
+      );
     });
 
     it.each([
@@ -225,7 +265,9 @@ describe('SwipesService', () => {
 
     it('P2.1: a blocked pair is NOT_FOUND', async () => {
       blocked.add(target.id);
-      expect((await refusal(service.swipe(me.id, target.id, SwipeAction.PASS))).code).toBe(SwipeErrorCode.NOT_FOUND);
+      expect((await refusal(service.swipe(me.id, target.id, SwipeAction.PASS))).code).toBe(
+        SwipeErrorCode.NOT_FOUND,
+      );
     });
 
     it('DIS-26: someone in my likes-you list can be swiped even without deck photos', async () => {
@@ -239,7 +281,12 @@ describe('SwipesService', () => {
   describe('swipe (DIS-25..29)', () => {
     it('DIS-28: stores the swipe and returns { swipe, match: null, limits }', async () => {
       const out = await service.swipe(me.id, target.id, SwipeAction.LIKE);
-      expect(out.swipe).toEqual({ id: expect.any(String), targetId: target.id, action: SwipeAction.LIKE, createdAt: new Date() });
+      expect(out.swipe).toEqual({
+        id: expect.any(String),
+        targetId: target.id,
+        action: SwipeAction.LIKE,
+        createdAt: new Date(),
+      });
       expect(out.match).toBeNull();
       expect(out.limits.likesRemaining).toBe(49);
       expect(store.swipes).toHaveLength(1);
@@ -288,7 +335,11 @@ describe('SwipesService', () => {
       const out = await service.swipe(me.id, target.id, SwipeAction.LIKE);
       expect(out.match).toEqual(match);
       expect(matcher.afterCommit).toHaveBeenCalledWith(match);
-      expect(events.named(SWIPE_EVENTS.liked)[0]!.payload).toMatchObject({ matchId: 'm1', swiperId: me.id, targetId: target.id });
+      expect(events.named(SWIPE_EVENTS.liked)[0]!.payload).toMatchObject({
+        matchId: 'm1',
+        swiperId: me.id,
+        targetId: target.id,
+      });
     });
 
     it('DIS-29: a pass never asks for a match and emits nothing', async () => {
@@ -346,7 +397,10 @@ describe('SwipesService', () => {
       expect(await service.swipeLimits(me.id)).toMatchObject({ likesRemaining: 50, likesResetAt: null });
       const at = new Date();
       await service.swipe(me.id, target.id, SwipeAction.LIKE);
-      expect(await service.swipeLimits(me.id)).toMatchObject({ likesRemaining: 49, likesResetAt: new Date(at.getTime() + 12 * HOUR_MS) });
+      expect(await service.swipeLimits(me.id)).toMatchObject({
+        likesRemaining: 49,
+        likesResetAt: new Date(at.getTime() + 12 * HOUR_MS),
+      });
     });
 
     it('DIS-32: paid tiers have likesRemaining and likesResetAt null', async () => {
@@ -374,7 +428,11 @@ describe('SwipesService', () => {
       const until = new Date(Date.now() + 30_500);
       guard.consume.mockResolvedValueOnce(until);
       const body = await refusal(service.swipe(me.id, target.id, SwipeAction.PASS));
-      expect(body).toMatchObject({ code: SwipeErrorCode.RATE_LIMITED, resetsAt: until, retryAfterSeconds: 31 });
+      expect(body).toMatchObject({
+        code: SwipeErrorCode.RATE_LIMITED,
+        resetsAt: until,
+        retryAfterSeconds: 31,
+      });
       expect(store.swipes).toHaveLength(0);
     });
 
@@ -441,7 +499,9 @@ describe('SwipesService', () => {
     });
 
     it('DIS-38: a like fails closed with TEMPORARILY_UNAVAILABLE and nothing is stored', async () => {
-      expect((await refusal(service.swipe(me.id, target.id, SwipeAction.LIKE))).code).toBe(SwipeErrorCode.TEMPORARILY_UNAVAILABLE);
+      expect((await refusal(service.swipe(me.id, target.id, SwipeAction.LIKE))).code).toBe(
+        SwipeErrorCode.TEMPORARILY_UNAVAILABLE,
+      );
       expect(store.swipes).toHaveLength(0);
     });
 
@@ -471,7 +531,10 @@ describe('SwipesService', () => {
 
     it('DIS-51: a free member gets ENTITLEMENT_REQUIRED', async () => {
       tier = SubscriptionTier.FREE;
-      expect(await refusal(service.rewind(me.id))).toMatchObject({ code: SwipeErrorCode.ENTITLEMENT_REQUIRED, entitlement: PaidFeature.REWIND });
+      expect(await refusal(service.rewind(me.id))).toMatchObject({
+        code: SwipeErrorCode.ENTITLEMENT_REQUIRED,
+        entitlement: PaidFeature.REWIND,
+      });
     });
 
     it('DIS-52: nothing to rewind is REWIND_NOT_ALLOWED', async () => {
@@ -483,7 +546,11 @@ describe('SwipesService', () => {
       const out = await service.rewind(me.id);
       expect(out.swipe).toMatchObject({ targetId: target.id, action: SwipeAction.PASS });
       expect(store.swipes).toHaveLength(0);
-      expect(store.rewinds[0]).toMatchObject({ swiperId: me.id, targetId: target.id, action: SwipeAction.PASS });
+      expect(store.rewinds[0]).toMatchObject({
+        swiperId: me.id,
+        targetId: target.id,
+        action: SwipeAction.PASS,
+      });
       await expect(service.swipe(me.id, target.id, SwipeAction.LIKE)).resolves.toBeDefined();
     });
 
@@ -536,7 +603,12 @@ describe('SwipesService', () => {
     });
 
     it('SUB-45: rewinding a pack super like restores the balance', async () => {
-      store.addSwipe({ swiperId: me.id, targetId: target.id, action: SwipeAction.SUPER_LIKE, superLikeSource: SuperLikeSource.PACK });
+      store.addSwipe({
+        swiperId: me.id,
+        targetId: target.id,
+        action: SwipeAction.SUPER_LIKE,
+        superLikeSource: SuperLikeSource.PACK,
+      });
       await service.rewind(me.id);
       expect(balances.restore).toHaveBeenCalledWith(me.id, ConsumableKind.SUPER_LIKES, target.id);
     });
@@ -573,7 +645,10 @@ describe('SwipesService', () => {
   describe('sentLikes (SUB-40)', () => {
     it('SUB-40: without SENT_LIKES it is ENTITLEMENT_REQUIRED', async () => {
       tier = SubscriptionTier.GOLD;
-      expect(await refusal(service.sentLikes(me.id))).toMatchObject({ code: SwipeErrorCode.ENTITLEMENT_REQUIRED, entitlement: PaidFeature.SENT_LIKES });
+      expect(await refusal(service.sentLikes(me.id))).toMatchObject({
+        code: SwipeErrorCode.ENTITLEMENT_REQUIRED,
+        entitlement: PaidFeature.SENT_LIKES,
+      });
     });
 
     it('SUB-40: lists unanswered likes newest first, drops blocked members, pages by cursor', async () => {
@@ -586,7 +661,9 @@ describe('SwipesService', () => {
         { target_id: c, action: 'LIKE', created_at: t(3) },
       ] as never);
       blocked.add(b);
-      profiles.publicProfiles.mockImplementation(async (_: string, ids: string[]) => new Map(ids.map((id) => [id, { userId: id }])));
+      profiles.publicProfiles.mockImplementation(
+        async (_: string, ids: string[]) => new Map(ids.map((id) => [id, { userId: id }])),
+      );
       const page1 = await service.sentLikes(me.id, 1);
       expect(page1.data).toEqual([{ profile: { userId: a }, isSuperLike: true, likedAt: t(1) }]);
       expect(page1.pageInfo.hasNextPage).toBe(true);
@@ -607,8 +684,12 @@ describe('SwipesService', () => {
   describe('onPurged (ACC-61)', () => {
     it('deletes swipes and rewinds sent and received', async () => {
       await service.onPurged({ userId: me.id } as never);
-      expect(prisma.swipe.deleteMany).toHaveBeenCalledWith({ where: { OR: [{ swiperId: me.id }, { targetId: me.id }] } });
-      expect(prisma.swipeRewind.deleteMany).toHaveBeenCalledWith({ where: { OR: [{ swiperId: me.id }, { targetId: me.id }] } });
+      expect(prisma.swipe.deleteMany).toHaveBeenCalledWith({
+        where: { OR: [{ swiperId: me.id }, { targetId: me.id }] },
+      });
+      expect(prisma.swipeRewind.deleteMany).toHaveBeenCalledWith({
+        where: { OR: [{ swiperId: me.id }, { targetId: me.id }] },
+      });
     });
 
     it('logs and swallows a failure', async () => {

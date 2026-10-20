@@ -2,7 +2,15 @@ import { createHmac } from 'crypto';
 import { ConfigService } from '@nestjs/config';
 import { DAY_MS } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
-import { createConfigFake, createPrismaMock, createTestingModule, TEST_NOW, useFixedClock, useRealClock, type PrismaMock } from '@test/index';
+import {
+  createConfigFake,
+  createPrismaMock,
+  createTestingModule,
+  TEST_NOW,
+  useFixedClock,
+  useRealClock,
+  type PrismaMock,
+} from '@test/index';
 import { UnderageBlockService } from './underage-block.service';
 
 const SECRET = 'ban-list-secret';
@@ -31,7 +39,9 @@ describe('UnderageBlockService', () => {
 
   describe('block', () => {
     it('ACC-74 / PRO-4a: upserts the HMAC of the canonical email and provider:sub with a 365-day expiry', async () => {
-      await service.block([{ provider: 'GOOGLE', providerUserId: 'sub-1', email: 'Jo.Hn+tag@GoogleMail.com' }]);
+      await service.block([
+        { provider: 'GOOGLE', providerUserId: 'sub-1', email: 'Jo.Hn+tag@GoogleMail.com' },
+      ]);
       const expiresAt = new Date(TEST_NOW.getTime() + 365 * DAY_MS);
       expect(prisma.underageBlock.upsert).toHaveBeenCalledWith({
         where: { valueHash: hmac('john@gmail.com') },
@@ -89,7 +99,9 @@ describe('UnderageBlockService', () => {
   describe('isBlocked', () => {
     it('PRO-4a: true when an unexpired hash of any identity value is stored', async () => {
       prisma.underageBlock.findFirst.mockResolvedValue({ valueHash: hmac('google:sub-1') } as never);
-      await expect(service.isBlocked([{ provider: 'GOOGLE', providerUserId: 'sub-1', email: 'a@b.test' }])).resolves.toBe(true);
+      await expect(
+        service.isBlocked([{ provider: 'GOOGLE', providerUserId: 'sub-1', email: 'a@b.test' }]),
+      ).resolves.toBe(true);
       expect(prisma.underageBlock.findFirst).toHaveBeenCalledWith({
         where: { valueHash: { in: [hmac('a@b.test'), hmac('google:sub-1')] }, expiresAt: { gt: TEST_NOW } },
         select: { valueHash: true },
@@ -99,12 +111,18 @@ describe('UnderageBlockService', () => {
     it('ACC-74: looks a phone up by its bare E.164 hash', async () => {
       prisma.underageBlock.findFirst.mockResolvedValue(null);
       await service.isBlocked([{ provider: 'PHONE', providerUserId: '+84901234567', email: null }]);
-      expect(prisma.underageBlock.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { valueHash: { in: [hmac('+84901234567')] }, expiresAt: { gt: TEST_NOW } } }));
+      expect(prisma.underageBlock.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { valueHash: { in: [hmac('+84901234567')] }, expiresAt: { gt: TEST_NOW } },
+        }),
+      );
     });
 
     it('ACC-74: false when nothing (unexpired) matches', async () => {
       prisma.underageBlock.findFirst.mockResolvedValue(null);
-      await expect(service.isBlocked([{ provider: 'EMAIL', providerUserId: 'a', email: 'a@b.test' }])).resolves.toBe(false);
+      await expect(
+        service.isBlocked([{ provider: 'EMAIL', providerUserId: 'a', email: 'a@b.test' }]),
+      ).resolves.toBe(false);
     });
 
     it('ACC-74: false without querying when there is no identity value', async () => {

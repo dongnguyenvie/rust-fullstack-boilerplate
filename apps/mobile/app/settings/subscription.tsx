@@ -28,7 +28,15 @@ export default function SubscriptionScreen() {
   const [note, setNote] = useState<string | null>(null);
 
   if (status === 'loading') return <ActivityIndicator className="mt-10" />;
-  if (!subscription) return <LoadError title={t('subscriptions.settings.error')} error={error} ns="subscriptions" onRetry={() => void reload()} />;
+  if (!subscription)
+    return (
+      <LoadError
+        title={t('subscriptions.settings.error')}
+        error={error}
+        ns="subscriptions"
+        onRetry={() => void reload()}
+      />
+    );
 
   const paid = subscription.plan !== SubscriptionTier.FREE;
   const date = subscription.expiresAt ? formatDate(subscription.expiresAt) : null;
@@ -53,18 +61,27 @@ export default function SubscriptionScreen() {
 
   async function onRestore() {
     const result = await restore();
-    setNote(result.ok ? t(`subscriptions.restore.${result.value}`) : errorMessage(t, 'subscriptions', result.error));
+    setNote(
+      result.ok ? t(`subscriptions.restore.${result.value}`) : errorMessage(t, 'subscriptions', result.error),
+    );
   }
 
   return (
-    <ScrollView contentInsetAdjustmentBehavior="automatic" className="bg-background" contentContainerClassName="gap-6 p-5 pb-12">
+    <ScrollView
+      contentInsetAdjustmentBehavior="automatic"
+      className="bg-background"
+      contentContainerClassName="gap-6 p-5 pb-12"
+    >
       {payment ? (
         <View className="rounded-card bg-muted p-4">
           <Text className="font-semibold">{t('subscriptions.settings.paymentIssue')}</Text>
         </View>
       ) : null}
       <SettingsSection title={t('subscriptions.settings.current')}>
-        <SettingsRow label={t('subscriptions.settings.plan')} value={t(`subscriptions.plans.${subscription.plan}`)} />
+        <SettingsRow
+          label={t('subscriptions.settings.plan')}
+          value={t(`subscriptions.plans.${subscription.plan}`)}
+        />
         {paid ? (
           <>
             <Separator />
@@ -82,7 +99,10 @@ export default function SubscriptionScreen() {
             {subscription.store ? (
               <>
                 <Separator />
-                <SettingsRow label={t('subscriptions.settings.store')} value={t(`subscriptions.stores.${subscription.store}`)} />
+                <SettingsRow
+                  label={t('subscriptions.settings.store')}
+                  value={t(`subscriptions.stores.${subscription.store}`)}
+                />
               </>
             ) : null}
           </>
@@ -105,7 +125,13 @@ export default function SubscriptionScreen() {
         <Button variant="outline" onPress={() => void openStoreSheet()}>
           <Text>{t('subscriptions.redeem.storeSheet')}</Text>
         </Button>
-        <Input value={promo} onChangeText={(v) => setPromo(v.toUpperCase())} autoCapitalize="characters" autoCorrect={false} placeholder={t('subscriptions.redeem.placeholder')} />
+        <Input
+          value={promo}
+          onChangeText={(v) => setPromo(v.toUpperCase())}
+          autoCapitalize="characters"
+          autoCorrect={false}
+          placeholder={t('subscriptions.redeem.placeholder')}
+        />
         <Button variant="outline" disabled={redeeming || !promo.trim()} onPress={() => void onRedeem()}>
           {redeeming ? <ActivityIndicator /> : <Text>{t('subscriptions.redeem.action')}</Text>}
         </Button>

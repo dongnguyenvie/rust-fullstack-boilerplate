@@ -65,7 +65,9 @@ describe('RedisService', () => {
     });
 
     it('propagates an error thrown by the body (lock still held for the tick)', async () => {
-      await expect(redis.runOnce('cron:x:y', 50, async () => Promise.reject(new Error('boom')))).rejects.toThrow('boom');
+      await expect(
+        redis.runOnce('cron:x:y', 50, async () => Promise.reject(new Error('boom'))),
+      ).rejects.toThrow('boom');
       expect(await redis.exists('cron:x:y')).toBe(true);
     });
   });

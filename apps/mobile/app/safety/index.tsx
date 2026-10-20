@@ -36,9 +36,15 @@ export default function SafetyCenterScreen() {
   if (contacts.loading) list = <ActivityIndicator className="py-6" color={colors.primary} />;
   else if (!contacts.contacts) {
     list = (
-      <LoadError title={t('safety.center.error')} error={contacts.error} ns="safety" onRetry={contacts.reload} />
+      <LoadError
+        title={t('safety.center.error')}
+        error={contacts.error}
+        ns="safety"
+        onRetry={contacts.reload}
+      />
     );
-  } else if (rows.length === 0) list = <Text className="py-4 text-muted-foreground">{t('safety.center.empty')}</Text>;
+  } else if (rows.length === 0)
+    list = <Text className="py-4 text-muted-foreground">{t('safety.center.empty')}</Text>;
   else {
     list = rows.map((contact, index) => {
       const name = contact.firstName ?? t('safety.center.someone');
@@ -51,12 +57,21 @@ export default function SafetyCenterScreen() {
               <Text className="text-base font-semibold" numberOfLines={1}>
                 {name}
               </Text>
-              <Text className="text-xs text-muted-foreground">{t('safety.center.ended', { date: date(contact.endedAt) })}</Text>
+              <Text className="text-xs text-muted-foreground">
+                {t('safety.center.ended', { date: date(contact.endedAt) })}
+              </Text>
             </View>
             <Button
               variant="outline"
               size="sm"
-              onPress={() => safety.askReport({ userId: contact.userId, matchId: contact.matchId, name, context: ReportContext.PAST_CONTACT })}
+              onPress={() =>
+                safety.askReport({
+                  userId: contact.userId,
+                  matchId: contact.matchId,
+                  name,
+                  context: ReportContext.PAST_CONTACT,
+                })
+              }
             >
               <Text>{t('safety.center.report')}</Text>
             </Button>
@@ -72,7 +87,11 @@ export default function SafetyCenterScreen() {
         contentInsetAdjustmentBehavior="automatic"
         contentContainerClassName="gap-6 p-5 pb-12"
         refreshControl={
-          <RefreshControl refreshing={contacts.refreshing} onRefresh={contacts.reload} tintColor={colors.primary} />
+          <RefreshControl
+            refreshing={contacts.refreshing}
+            onRefresh={contacts.reload}
+            tintColor={colors.primary}
+          />
         }
       >
         <SettingsSection title={t('safety.center.pastMatches')}>
@@ -80,7 +99,10 @@ export default function SafetyCenterScreen() {
           {list}
         </SettingsSection>
         <SettingsSection>
-          <SettingsRow label={t('safety.contacts.title')} onPress={() => router.push(routes.safetyContacts)} />
+          <SettingsRow
+            label={t('safety.contacts.title')}
+            onPress={() => router.push(routes.safetyContacts)}
+          />
           <SettingsRow label={t('safety.guidelines')} onPress={() => openLegal('community-guidelines')} />
         </SettingsSection>
       </ScrollView>

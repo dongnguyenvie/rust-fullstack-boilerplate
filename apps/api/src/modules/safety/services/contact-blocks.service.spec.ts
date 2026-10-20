@@ -8,7 +8,8 @@ import { ContactBlocksService } from './contact-blocks.service';
 
 const PEPPER = 'test-pepper';
 const OWNER = 'aaaaaaaa-0000-4000-8000-000000000001';
-const sha = (kind: string, value: string) => createHash('sha256').update(`${PEPPER}:${kind}:${value}`).digest('hex');
+const sha = (kind: string, value: string) =>
+  createHash('sha256').update(`${PEPPER}:${kind}:${value}`).digest('hex');
 
 describe('ContactBlocksService', () => {
   let service: ContactBlocksService;
@@ -24,7 +25,10 @@ describe('ContactBlocksService', () => {
       ],
     );
     service = module.get(ContactBlocksService);
-    prisma.contactBlock.aggregate.mockResolvedValue({ _count: { _all: 0 }, _max: { createdAt: null } } as never);
+    prisma.contactBlock.aggregate.mockResolvedValue({
+      _count: { _all: 0 },
+      _max: { createdAt: null },
+    } as never);
     prisma.$queryRaw.mockResolvedValue([]);
   });
 
@@ -51,13 +55,29 @@ describe('ContactBlocksService', () => {
 
     it('replaces the whole set with duplicates collapsed (SAF-50, SAF-52)', async () => {
       const syncedAt = new Date();
-      prisma.contactBlock.aggregate.mockResolvedValue({ _count: { _all: 2 }, _max: { createdAt: syncedAt } } as never);
-      const summary = await service.sync(OWNER, { pepperVersion: CONTACT_BLOCK_RULES.pepperVersion, hashes } as never);
+      prisma.contactBlock.aggregate.mockResolvedValue({
+        _count: { _all: 2 },
+        _max: { createdAt: syncedAt },
+      } as never);
+      const summary = await service.sync(OWNER, {
+        pepperVersion: CONTACT_BLOCK_RULES.pepperVersion,
+        hashes,
+      } as never);
       expect(prisma.contactBlock.deleteMany).toHaveBeenCalledWith({ where: { ownerId: OWNER } });
       expect(prisma.contactBlock.createMany).toHaveBeenCalledWith({
         data: [
-          { ownerId: OWNER, kind: ContactKind.PHONE, hash: 'a'.repeat(64), pepperVersion: CONTACT_BLOCK_RULES.pepperVersion },
-          { ownerId: OWNER, kind: ContactKind.EMAIL, hash: 'a'.repeat(64), pepperVersion: CONTACT_BLOCK_RULES.pepperVersion },
+          {
+            ownerId: OWNER,
+            kind: ContactKind.PHONE,
+            hash: 'a'.repeat(64),
+            pepperVersion: CONTACT_BLOCK_RULES.pepperVersion,
+          },
+          {
+            ownerId: OWNER,
+            kind: ContactKind.EMAIL,
+            hash: 'a'.repeat(64),
+            pepperVersion: CONTACT_BLOCK_RULES.pepperVersion,
+          },
         ],
       });
       expect(summary).toEqual({ count: 2, syncedAt, pepperVersion: CONTACT_BLOCK_RULES.pepperVersion });
@@ -91,7 +111,7 @@ describe('ContactBlocksService', () => {
   });
 
   describe('refreshStale', () => {
-    it("indexes the account email, identity emails and phone identities, skipping .invalid tombstones (SAF-51, SAF-54)", async () => {
+    it('indexes the account email, identity emails and phone identities, skipping .invalid tombstones (SAF-51, SAF-54)', async () => {
       prisma.$queryRaw.mockResolvedValueOnce([{ id: OWNER }]);
       prisma.user.findUnique.mockResolvedValue({ email: ' Lan@Example.com ' } as never);
       prisma.identity.findMany.mockResolvedValue([
@@ -105,8 +125,18 @@ describe('ContactBlocksService', () => {
       expect(prisma.contactIdentityHash.deleteMany).toHaveBeenCalledWith({ where: { userId: OWNER } });
       expect(prisma.contactIdentityHash.createMany).toHaveBeenCalledWith({
         data: [
-          { userId: OWNER, kind: ContactKind.EMAIL, hash: sha(ContactKind.EMAIL, 'lan@example.com'), pepperVersion: '1' },
-          { userId: OWNER, kind: ContactKind.PHONE, hash: sha(ContactKind.PHONE, '+84901234567'), pepperVersion: '1' },
+          {
+            userId: OWNER,
+            kind: ContactKind.EMAIL,
+            hash: sha(ContactKind.EMAIL, 'lan@example.com'),
+            pepperVersion: '1',
+          },
+          {
+            userId: OWNER,
+            kind: ContactKind.PHONE,
+            hash: sha(ContactKind.PHONE, '+84901234567'),
+            pepperVersion: '1',
+          },
         ],
         skipDuplicates: true,
       });

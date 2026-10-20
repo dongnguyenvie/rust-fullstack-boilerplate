@@ -14,7 +14,9 @@ interface DiffRow {
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {
-  return value !== null && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
 }
 
 function show(value: unknown): string | null {
@@ -51,12 +53,23 @@ const rows = computed<DiffRow[]>(() => {
         </TableRow>
       </TableHeader>
       <TableBody>
-        <TableRow v-for="row in rows" :key="row.key" class="align-top hover:bg-transparent" :class="{ 'opacity-50': !row.changed }">
+        <TableRow
+          v-for="row in rows"
+          :key="row.key"
+          class="align-top hover:bg-transparent"
+          :class="{ 'opacity-50': !row.changed }"
+        >
           <TableCell class="align-top font-sans font-medium">{{ row.key || '—' }}</TableCell>
-          <TableCell class="align-top whitespace-normal" :class="{ 'bg-destructive/10 text-destructive': row.changed && row.before !== null }">
+          <TableCell
+            class="align-top whitespace-normal"
+            :class="{ 'bg-destructive/10 text-destructive': row.changed && row.before !== null }"
+          >
             <pre class="whitespace-pre-wrap break-all">{{ row.before ?? '—' }}</pre>
           </TableCell>
-          <TableCell class="align-top whitespace-normal" :class="{ 'bg-success/10 text-success': row.changed && row.after !== null }">
+          <TableCell
+            class="align-top whitespace-normal"
+            :class="{ 'bg-success/10 text-success': row.changed && row.after !== null }"
+          >
             <pre class="whitespace-pre-wrap break-all">{{ row.after ?? '—' }}</pre>
           </TableCell>
         </TableRow>

@@ -39,13 +39,17 @@ describe('ProfilesResolver', () => {
     await expect(resolver.myDiscoverySettings(member)).resolves.toEqual({ settings: { maxDistanceKm: 80 } });
     const input = { maxDistanceKm: 10 };
     profiles.updateDiscoverySettings.mockResolvedValue({ maxDistanceKm: 10 });
-    await expect(resolver.updateDiscoverySettings(member, input)).resolves.toEqual({ settings: { maxDistanceKm: 10 } });
+    await expect(resolver.updateDiscoverySettings(member, input)).resolves.toEqual({
+      settings: { maxDistanceKm: 10 },
+    });
     expect(profiles.updateDiscoverySettings).toHaveBeenCalledWith('user-1', input);
   });
 
   it('asks for the public profile as the signed-in viewer (P2.1)', async () => {
     profiles.publicProfile.mockResolvedValue({ userId: 'other' });
-    await expect(resolver.profile(member, { userId: 'other' })).resolves.toEqual({ profile: { userId: 'other' } });
+    await expect(resolver.profile(member, { userId: 'other' })).resolves.toEqual({
+      profile: { userId: 'other' },
+    });
     expect(profiles.publicProfile).toHaveBeenCalledWith('user-1', 'other');
   });
 

@@ -79,7 +79,9 @@ export function useVoiceRecorder(options: { onAutoStop: (note: VoiceNote | null)
     if (!mimeType || !navigator.mediaDevices?.getUserMedia) return 'unsupported';
     starting = true;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true } });
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: { channelCount: 1, echoCancellation: true },
+      });
     } catch {
       // Refused, or no microphone: the composer says how to allow it.
       return 'permission';
@@ -141,7 +143,11 @@ export function useVoiceRecorder(options: { onAutoStop: (note: VoiceNote | null)
       active.onstop = () => {
         const blob = new Blob(chunks, { type: contentType });
         chunks = [];
-        resolve(durationMs < MESSAGE_LIMITS.voiceMinMs || !blob.size ? null : { blob, contentType, durationMs, waveform });
+        resolve(
+          durationMs < MESSAGE_LIMITS.voiceMinMs || !blob.size
+            ? null
+            : { blob, contentType, durationMs, waveform },
+        );
       };
       active.stop();
       release();

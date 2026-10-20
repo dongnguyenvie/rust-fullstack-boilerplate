@@ -20,12 +20,9 @@ export default defineEventHandler(async (event) => {
   }
 
   try {
-    const result = await callApi(
-      event,
-      useRuntimeConfig(event),
-      AdminRefreshDocument,
-      { input: { refreshToken } },
-    );
+    const result = await callApi(event, useRuntimeConfig(event), AdminRefreshDocument, {
+      input: { refreshToken },
+    });
     return issueAdminSession(event, result.adminRefresh.session);
   } catch (error) {
     if (fetchStatus(error) === 401) clearAdminRefreshCookie(event);

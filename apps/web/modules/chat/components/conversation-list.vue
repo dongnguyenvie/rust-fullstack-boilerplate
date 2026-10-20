@@ -63,11 +63,17 @@ function when(iso: string | null | undefined): string {
         :aria-current="item.id === activeId ? 'page' : undefined"
       >
         <Avatar class="size-13 shrink-0">
-          <AvatarImage v-if="mainPhoto(item.other)" :src="mainPhoto(item.other)!" :alt="item.other?.firstName ?? ''" />
+          <AvatarImage
+            v-if="mainPhoto(item.other)"
+            :src="mainPhoto(item.other)!"
+            :alt="item.other?.firstName ?? ''"
+          />
           <AvatarFallback>{{ item.other?.firstName?.[0] ?? '' }}</AvatarFallback>
         </Avatar>
         <span class="min-w-0 flex-1">
-          <span class="block truncate text-15 font-bold">{{ item.other?.firstName ?? $t('chat.someone') }}</span>
+          <span class="block truncate text-15 font-bold">{{
+            item.other?.firstName ?? $t('chat.someone')
+          }}</span>
           <span
             class="mt-0.5 block truncate text-13"
             :class="[

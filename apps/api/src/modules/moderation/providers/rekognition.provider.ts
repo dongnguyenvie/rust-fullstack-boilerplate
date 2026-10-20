@@ -1,4 +1,9 @@
-import { DetectFacesCommand, DetectModerationLabelsCommand, RekognitionClient, type Image } from '@aws-sdk/client-rekognition';
+import {
+  DetectFacesCommand,
+  DetectModerationLabelsCommand,
+  RekognitionClient,
+  type Image,
+} from '@aws-sdk/client-rekognition';
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { IAppConfig } from '@core/config/configuration';
@@ -31,8 +36,12 @@ export class RekognitionProvider implements PhotoScreeningProvider {
   async screen(input: ScreeningInput): Promise<ScreeningResult> {
     const image = input.bytes ? { Bytes: input.bytes } : await this.image(input);
     const [moderation, faces] = await Promise.all([
-      this.getClient().send(new DetectModerationLabelsCommand({ Image: image, MinConfidence: SCREENING_DEFAULTS.reviewAt })),
-      input.detectFaces ? this.getClient().send(new DetectFacesCommand({ Image: image, Attributes: ['DEFAULT'] })) : null,
+      this.getClient().send(
+        new DetectModerationLabelsCommand({ Image: image, MinConfidence: SCREENING_DEFAULTS.reviewAt }),
+      ),
+      input.detectFaces
+        ? this.getClient().send(new DetectFacesCommand({ Image: image, Attributes: ['DEFAULT'] }))
+        : null,
     ]);
     const labels = (moderation.ModerationLabels ?? []).map((label) => ({
       name: label.Name ?? '',
@@ -40,7 +49,8 @@ export class RekognitionProvider implements PhotoScreeningProvider {
       confidence: label.Confidence ?? 0,
     }));
     const faceCount = faces
-      ? (faces.FaceDetails ?? []).filter((f) => (f.Confidence ?? 0) >= MODERATION_RULES.faceMinConfidence).length
+      ? (faces.FaceDetails ?? []).filter((f) => (f.Confidence ?? 0) >= MODERATION_RULES.faceMinConfidence)
+          .length
       : null;
     return { provider: this.name, labels, faces: faceCount };
   }

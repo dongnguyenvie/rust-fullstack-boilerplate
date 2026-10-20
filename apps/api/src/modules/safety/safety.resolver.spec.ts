@@ -48,7 +48,9 @@ describe('SafetyResolver', () => {
     await expect(resolver.contactBlocks(member)).resolves.toEqual({ summary: { count: 2 } });
     const input = { pepperVersion: '1', hashes: [] };
     contacts.sync.mockResolvedValue({ count: 0 });
-    await expect(resolver.syncContactBlocks(member, input as never)).resolves.toEqual({ summary: { count: 0 } });
+    await expect(resolver.syncContactBlocks(member, input as never)).resolves.toEqual({
+      summary: { count: 0 },
+    });
     expect(contacts.sync).toHaveBeenCalledWith('user-1', input);
     contacts.removeAll.mockResolvedValue(true);
     await expect(resolver.removeAllContactBlocks(member)).resolves.toEqual({ ok: true });
@@ -56,7 +58,16 @@ describe('SafetyResolver', () => {
   });
 
   it('ENG-69: every operation is a member operation', () => {
-    const ops = ['blockUser', 'reportUser', 'reportableContacts', 'contactBlockConfig', 'contactBlocks', 'syncContactBlocks', 'removeAllContactBlocks'] as const;
-    for (const op of ops) expect(Reflect.getMetadata(GUARDS_METADATA, SafetyResolver.prototype[op])).toContain(MemberAuthGuard);
+    const ops = [
+      'blockUser',
+      'reportUser',
+      'reportableContacts',
+      'contactBlockConfig',
+      'contactBlocks',
+      'syncContactBlocks',
+      'removeAllContactBlocks',
+    ] as const;
+    for (const op of ops)
+      expect(Reflect.getMetadata(GUARDS_METADATA, SafetyResolver.prototype[op])).toContain(MemberAuthGuard);
   });
 });

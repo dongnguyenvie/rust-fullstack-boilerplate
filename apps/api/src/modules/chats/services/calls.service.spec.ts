@@ -44,7 +44,8 @@ async function expectCode(promise: Promise<unknown>, code: ChatErrorCode) {
 type Where = { id?: string; status?: string | { in: string[] }; OR?: Record<string, unknown>[] };
 
 const statusMatches = (call: CallSession, status: Where['status']) =>
-  status === undefined || (typeof status === 'string' ? call.status === status : status.in.includes(call.status));
+  status === undefined ||
+  (typeof status === 'string' ? call.status === status : status.in.includes(call.status));
 
 /** Involves one of the users named in an `OR: [{ callerId }, { calleeId }]` filter. */
 function involves(call: CallSession, or: Where['OR']): boolean {
@@ -59,22 +60,37 @@ function involves(call: CallSession, or: Where['OR']): boolean {
 function callTable(prisma: PrismaMock) {
   const rows = new Map<string, CallSession>();
   const matching = (where: Where) =>
-    [...rows.values()].filter((c) => (!where.id || c.id === where.id) && statusMatches(c, where.status) && involves(c, where.OR));
-  prisma.callSession.findUnique.mockImplementation((async ({ where }: { where: { id: string } }) => rows.get(where.id) ?? null) as never);
+    [...rows.values()].filter(
+      (c) => (!where.id || c.id === where.id) && statusMatches(c, where.status) && involves(c, where.OR),
+    );
+  prisma.callSession.findUnique.mockImplementation(
+    (async ({ where }: { where: { id: string } }) => rows.get(where.id) ?? null) as never,
+  );
   prisma.callSession.findUniqueOrThrow.mockImplementation((async ({ where }: { where: { id: string } }) => {
     const row = rows.get(where.id);
     if (!row) throw new Error('not found');
     return row;
   }) as never);
-  prisma.callSession.findMany.mockImplementation((async ({ where }: { where: Where }) => matching(where)) as never);
-  prisma.callSession.findFirst.mockImplementation((async ({ where }: { where: Where }) => matching(where)[0] ?? null) as never);
-  prisma.callSession.count.mockImplementation((async ({ where }: { where: Where }) => matching(where).length) as never);
+  prisma.callSession.findMany.mockImplementation((async ({ where }: { where: Where }) =>
+    matching(where)) as never);
+  prisma.callSession.findFirst.mockImplementation(
+    (async ({ where }: { where: Where }) => matching(where)[0] ?? null) as never,
+  );
+  prisma.callSession.count.mockImplementation(
+    (async ({ where }: { where: Where }) => matching(where).length) as never,
+  );
   prisma.callSession.create.mockImplementation((async ({ data }: { data: Partial<CallSession> }) => {
     const row = buildCallSession({ ...data, createdAt: new Date() });
     rows.set(row.id, row);
     return row;
   }) as never);
-  prisma.callSession.updateMany.mockImplementation((async ({ where, data }: { where: Where; data: Partial<CallSession> }) => {
+  prisma.callSession.updateMany.mockImplementation((async ({
+    where,
+    data,
+  }: {
+    where: Where;
+    data: Partial<CallSession>;
+  }) => {
     const hit = matching(where);
     for (const row of hit) rows.set(row.id, { ...row, ...data });
     return { count: hit.length };
@@ -82,7 +98,12 @@ function callTable(prisma: PrismaMock) {
   return {
     rows,
     put: (o: Partial<CallSession> = {}) => {
-      const row = buildCallSession({ conversationId: CONVERSATION, callerId: CALLER, calleeId: CALLEE, ...o });
+      const row = buildCallSession({
+        conversationId: CONVERSATION,
+        callerId: CALLER,
+        calleeId: CALLEE,
+        ...o,
+      });
       rows.set(row.id, row);
       return row;
     },
@@ -110,7 +131,11 @@ describe('CallsService', () => {
         conversationId: CONVERSATION,
         matchId: 'match-1',
         me: buildConversationMember({ conversationId: CONVERSATION, userId, videoCallsEnabled: on(userId) }),
-        other: buildConversationMember({ conversationId: CONVERSATION, userId: otherId, videoCallsEnabled: on(otherId) }),
+        other: buildConversationMember({
+          conversationId: CONVERSATION,
+          userId: otherId,
+          videoCallsEnabled: on(otherId),
+        }),
         lastMessageId: null,
       };
     });
@@ -156,17 +181,27 @@ describe('CallsService', () => {
   describe('setVideoCalls (CHA-100..103)', () => {
     it('CHA-100, CHA-102: stores my switch, returns the pair settings and tells both members', async () => {
       reachable(false, true);
-      await expect(service.setVideoCalls(CALLER, CONVERSATION, true)).resolves.toEqual({ mine: true, theirs: true, unlocked: true });
+      await expect(service.setVideoCalls(CALLER, CONVERSATION, true)).resolves.toEqual({
+        mine: true,
+        theirs: true,
+        unlocked: true,
+      });
       expect(prisma.conversationMember.update).toHaveBeenCalledWith({
         where: { conversationId_userId: { conversationId: CONVERSATION, userId: CALLER } },
         data: { videoCallsEnabled: true },
       });
-      expect(published()).toEqual([`${CallEventType.SETTINGS_CHANGED}>caller`, `${CallEventType.SETTINGS_CHANGED}>callee`]);
+      expect(published()).toEqual([
+        `${CallEventType.SETTINGS_CHANGED}>caller`,
+        `${CallEventType.SETTINGS_CHANGED}>callee`,
+      ]);
     });
 
     it('CHA-102: turning it off ends a ringing or running call with reason LOCKED', async () => {
       const call = table.put({ status: CallStatus.ONGOING, answeredAt: TEST_NOW });
-      await expect(service.setVideoCalls(CALLEE, CONVERSATION, false)).resolves.toMatchObject({ mine: false, unlocked: false });
+      await expect(service.setVideoCalls(CALLEE, CONVERSATION, false)).resolves.toMatchObject({
+        mine: false,
+        unlocked: false,
+      });
       expect(table.get(call.id)).toMatchObject({ status: CallStatus.ENDED, endReason: CallEndReason.LOCKED });
       expect(video.closeRoom).toHaveBeenCalledWith(call.room);
     });
@@ -182,7 +217,11 @@ describe('CallsService', () => {
         buildConversationMember({ userId: CALLER, videoCallsEnabled: true }),
         buildConversationMember({ userId: CALLEE, videoCallsEnabled: false }),
       ]);
-      expect(await service.settings(CALLEE, CONVERSATION)).toEqual({ mine: false, theirs: true, unlocked: false });
+      expect(await service.settings(CALLEE, CONVERSATION)).toEqual({
+        mine: false,
+        theirs: true,
+        unlocked: false,
+      });
       prisma.conversationMember.findMany.mockResolvedValue([]);
       expect(await service.settings(CALLEE, CONVERSATION)).toBeNull();
     });
@@ -191,14 +230,34 @@ describe('CallsService', () => {
   describe('startCall (CHA-109, CHA-110)', () => {
     it('rings the callee: room created, ring timeout queued, events and the caller’s join', async () => {
       const call = await service.startCall(CALLER, CONVERSATION);
-      expect(call).toMatchObject({ status: CallStatus.RINGING, callerId: CALLER, calleeId: CALLEE, outgoing: true, otherUserId: CALLEE });
-      expect(call.join).toMatchObject({ provider: 'stub', token: 'stub', room: `call_${call.id}`, url: null });
+      expect(call).toMatchObject({
+        status: CallStatus.RINGING,
+        callerId: CALLER,
+        calleeId: CALLEE,
+        outgoing: true,
+        otherUserId: CALLEE,
+      });
+      expect(call.join).toMatchObject({
+        provider: 'stub',
+        token: 'stub',
+        room: `call_${call.id}`,
+        url: null,
+      });
       expect(table.get(call.id)).toMatchObject({ provider: 'stub', room: `call_${call.id}` });
       expect(video.createRoom).toHaveBeenCalledWith(`call_${call.id}`);
       expect(queue.named(JOB_NAMES.chats.callTimeout)).toEqual([
-        { name: JOB_NAMES.chats.callTimeout, data: { callId: call.id, kind: 'ring' }, opts: { jobId: `chats:call-timeout:${call.id}-ring`, delay: 30 * SECOND } },
+        {
+          name: JOB_NAMES.chats.callTimeout,
+          data: { callId: call.id, kind: 'ring' },
+          opts: { jobId: `chats:call-timeout:${call.id}-ring`, delay: 30 * SECOND },
+        },
       ]);
-      expect(events.named(CALL_EVENTS.ringing)[0]?.payload).toEqual({ callId: call.id, conversationId: CONVERSATION, callerId: CALLER, calleeId: CALLEE });
+      expect(events.named(CALL_EVENTS.ringing)[0]?.payload).toEqual({
+        callId: call.id,
+        conversationId: CONVERSATION,
+        callerId: CALLER,
+        calleeId: CALLEE,
+      });
       expect(published()).toEqual([`${CallEventType.RINGING}>caller`, `${CallEventType.RINGING}>callee`]);
       expect(limits.consumeCallStart).toHaveBeenCalledWith(CALLER, CONVERSATION);
     });
@@ -235,7 +294,9 @@ describe('CallsService', () => {
     });
 
     it('RATE_LIMITED from the start limits creates no call', async () => {
-      limits.consumeCallStart.mockRejectedValue(new ChatError(ChatErrorCode.RATE_LIMITED, { retryAfterSeconds: 10 }));
+      limits.consumeCallStart.mockRejectedValue(
+        new ChatError(ChatErrorCode.RATE_LIMITED, { retryAfterSeconds: 10 }),
+      );
       await expectCode(service.startCall(CALLER, CONVERSATION), ChatErrorCode.RATE_LIMITED);
       expect(table.rows.size).toBe(0);
     });
@@ -244,13 +305,17 @@ describe('CallsService', () => {
       const clock = useFixedClock();
       const stale = table.put({ createdAt: clock.now() });
       clock.advance(31 * SECOND);
-      await expect(service.startCall(CALLER, CONVERSATION)).resolves.toMatchObject({ status: CallStatus.RINGING });
+      await expect(service.startCall(CALLER, CONVERSATION)).resolves.toMatchObject({
+        status: CallStatus.RINGING,
+      });
       expect(table.get(stale.id).status).toBe(CallStatus.MISSED);
     });
 
     it('still returns the call when the timeout cannot be queued (the sweep settles it)', async () => {
       queue.add.mockRejectedValue(new Error('redis down'));
-      await expect(service.startCall(CALLER, CONVERSATION)).resolves.toMatchObject({ status: CallStatus.RINGING });
+      await expect(service.startCall(CALLER, CONVERSATION)).resolves.toMatchObject({
+        status: CallStatus.RINGING,
+      });
     });
   });
 
@@ -262,14 +327,20 @@ describe('CallsService', () => {
       expect(call).toMatchObject({ status: CallStatus.ONGOING, answeredAt: clock.now(), outgoing: false });
       expect(call.join).toMatchObject({ room: ringing.room });
       expect(queue.jobs).toEqual([
-        expect.objectContaining({ data: { callId: ringing.id, kind: 'limit' }, opts: expect.objectContaining({ delay: 2 * 3600 * SECOND }) }),
+        expect.objectContaining({
+          data: { callId: ringing.id, kind: 'limit' },
+          opts: expect.objectContaining({ delay: 2 * 3600 * SECOND }),
+        }),
       ]);
       expect(published()).toEqual([`${CallEventType.ACCEPTED}>caller`, `${CallEventType.ACCEPTED}>callee`]);
     });
 
     it('a call no longer ringing comes back unchanged (second device)', async () => {
       const ongoing = table.put({ status: CallStatus.ONGOING, answeredAt: TEST_NOW });
-      await expect(service.answerCall(CALLEE, ongoing.id)).resolves.toMatchObject({ status: CallStatus.ONGOING, join: null });
+      await expect(service.answerCall(CALLEE, ongoing.id)).resolves.toMatchObject({
+        status: CallStatus.ONGOING,
+        join: null,
+      });
       expect(pubsub.published).toHaveLength(0);
     });
 
@@ -279,7 +350,10 @@ describe('CallsService', () => {
         table.rows.set(ringing.id, { ...ringing, status: CallStatus.ONGOING });
         return { count: 0 };
       }) as never);
-      await expect(service.answerCall(CALLEE, ringing.id)).resolves.toMatchObject({ status: CallStatus.ONGOING, join: null });
+      await expect(service.answerCall(CALLEE, ringing.id)).resolves.toMatchObject({
+        status: CallStatus.ONGOING,
+        join: null,
+      });
       expect(queue.jobs).toHaveLength(0);
     });
 
@@ -296,21 +370,31 @@ describe('CallsService', () => {
       const ringing = table.put();
       chats.canAccess.mockResolvedValue(false);
       await expectCode(service.answerCall(CALLEE, ringing.id), ChatErrorCode.NOT_FOUND);
-      expect(table.get(ringing.id)).toMatchObject({ status: CallStatus.ENDED, endReason: CallEndReason.UNAVAILABLE });
+      expect(table.get(ringing.id)).toMatchObject({
+        status: CallStatus.ENDED,
+        endReason: CallEndReason.UNAVAILABLE,
+      });
     });
   });
 
   describe('declineCall (CHA-111)', () => {
     it('the callee declines a ringing call', async () => {
       const ringing = table.put();
-      await expect(service.declineCall(CALLEE, ringing.id)).resolves.toMatchObject({ status: CallStatus.DECLINED, durationS: null });
+      await expect(service.declineCall(CALLEE, ringing.id)).resolves.toMatchObject({
+        status: CallStatus.DECLINED,
+        durationS: null,
+      });
       expect(published()).toEqual([`${CallEventType.DECLINED}>caller`, `${CallEventType.DECLINED}>callee`]);
-      expect(chats.addCallLog).toHaveBeenCalledWith(expect.objectContaining({ id: ringing.id, status: CallStatus.DECLINED, durationS: null }));
+      expect(chats.addCallLog).toHaveBeenCalledWith(
+        expect.objectContaining({ id: ringing.id, status: CallStatus.DECLINED, durationS: null }),
+      );
     });
 
     it('a call that left RINGING comes back unchanged', async () => {
       const missed = table.put({ status: CallStatus.MISSED });
-      await expect(service.declineCall(CALLEE, missed.id)).resolves.toMatchObject({ status: CallStatus.MISSED });
+      await expect(service.declineCall(CALLEE, missed.id)).resolves.toMatchObject({
+        status: CallStatus.MISSED,
+      });
       expect(chats.addCallLog).not.toHaveBeenCalled();
     });
 
@@ -323,13 +407,17 @@ describe('CallsService', () => {
   describe('endCall (CHA-112, CHA-114)', () => {
     it('the caller hanging up while ringing cancels', async () => {
       const ringing = table.put();
-      await expect(service.endCall(CALLER, ringing.id)).resolves.toMatchObject({ status: CallStatus.CANCELLED });
+      await expect(service.endCall(CALLER, ringing.id)).resolves.toMatchObject({
+        status: CallStatus.CANCELLED,
+      });
       expect(published()[0]).toBe(`${CallEventType.CANCELLED}>caller`);
     });
 
     it('the callee hanging up while ringing declines', async () => {
       const ringing = table.put();
-      await expect(service.endCall(CALLEE, ringing.id)).resolves.toMatchObject({ status: CallStatus.DECLINED });
+      await expect(service.endCall(CALLEE, ringing.id)).resolves.toMatchObject({
+        status: CallStatus.DECLINED,
+      });
     });
 
     it('while ongoing it ends with durationS = endedAt - answeredAt, closes the room and writes the call log', async () => {
@@ -339,13 +427,27 @@ describe('CallsService', () => {
       const call = await service.endCall(CALLEE, ongoing.id);
       expect(call).toMatchObject({ status: CallStatus.ENDED, durationS: 754, endReason: null });
       expect(video.closeRoom).toHaveBeenCalledWith(ongoing.room);
-      expect(chats.addCallLog).toHaveBeenCalledWith(expect.objectContaining({ id: ongoing.id, callerId: CALLER, status: CallStatus.ENDED, durationS: 754 }));
+      expect(chats.addCallLog).toHaveBeenCalledWith(
+        expect.objectContaining({
+          id: ongoing.id,
+          callerId: CALLER,
+          status: CallStatus.ENDED,
+          durationS: 754,
+        }),
+      );
       expect(published()).toEqual([`${CallEventType.ENDED}>caller`, `${CallEventType.ENDED}>callee`]);
     });
 
     it('a final call comes back unchanged, with no second log or event', async () => {
-      const ended = table.put({ status: CallStatus.ENDED, answeredAt: TEST_NOW, endedAt: new Date(TEST_NOW.getTime() + 5 * SECOND) });
-      await expect(service.endCall(CALLER, ended.id)).resolves.toMatchObject({ status: CallStatus.ENDED, durationS: 5 });
+      const ended = table.put({
+        status: CallStatus.ENDED,
+        answeredAt: TEST_NOW,
+        endedAt: new Date(TEST_NOW.getTime() + 5 * SECOND),
+      });
+      await expect(service.endCall(CALLER, ended.id)).resolves.toMatchObject({
+        status: CallStatus.ENDED,
+        durationS: 5,
+      });
       expect(chats.addCallLog).not.toHaveBeenCalled();
       expect(pubsub.published).toHaveLength(0);
     });
@@ -361,7 +463,9 @@ describe('CallsService', () => {
     it('a failing call log does not stop the end from being announced', async () => {
       const ringing = table.put();
       chats.addCallLog.mockRejectedValue(new Error('db down'));
-      await expect(service.endCall(CALLER, ringing.id)).resolves.toMatchObject({ status: CallStatus.CANCELLED });
+      await expect(service.endCall(CALLER, ringing.id)).resolves.toMatchObject({
+        status: CallStatus.CANCELLED,
+      });
       expect(published()).toHaveLength(2);
     });
 
@@ -374,11 +478,18 @@ describe('CallsService', () => {
   describe('joinCall (CHA-105)', () => {
     it('the caller may join while ringing, either member while ongoing', async () => {
       const ringing = table.put();
-      await expect(service.joinCall(CALLER, ringing.id)).resolves.toMatchObject({ join: { room: ringing.room } });
+      await expect(service.joinCall(CALLER, ringing.id)).resolves.toMatchObject({
+        join: { room: ringing.room },
+      });
       await expectCode(service.joinCall(CALLEE, ringing.id), ChatErrorCode.NOT_FOUND);
       const ongoing = table.put({ status: CallStatus.ONGOING, answeredAt: TEST_NOW });
-      await expect(service.joinCall(CALLEE, ongoing.id)).resolves.toMatchObject({ join: { room: ongoing.room } });
-      expect(prisma.user.findUnique).toHaveBeenCalledWith({ where: { id: CALLEE }, select: { firstName: true } });
+      await expect(service.joinCall(CALLEE, ongoing.id)).resolves.toMatchObject({
+        join: { room: ongoing.room },
+      });
+      expect(prisma.user.findUnique).toHaveBeenCalledWith({
+        where: { id: CALLEE },
+        select: { firstName: true },
+      });
     });
 
     it('a final call cannot be joined', async () => {
@@ -412,7 +523,10 @@ describe('CallsService', () => {
       const ongoing = table.put({ status: CallStatus.ONGOING, answeredAt: TEST_NOW });
       chats.canAccess.mockResolvedValue(false);
       expect(await service.keepAlive(CALLER, ongoing.id)).toBe(false);
-      expect(table.get(ongoing.id)).toMatchObject({ status: CallStatus.ENDED, endReason: CallEndReason.UNAVAILABLE });
+      expect(table.get(ongoing.id)).toMatchObject({
+        status: CallStatus.ENDED,
+        endReason: CallEndReason.UNAVAILABLE,
+      });
     });
 
     it('NOT_FOUND for someone outside the call', async () => {
@@ -426,15 +540,25 @@ describe('CallsService', () => {
       const ringing = table.put();
       expect(await service.timeout({ callId: ringing.id, kind: 'ring' })).toBe(true);
       expect(table.get(ringing.id).status).toBe(CallStatus.MISSED);
-      expect(events.named(CALL_EVENTS.missed)[0]?.payload).toEqual({ callId: ringing.id, conversationId: CONVERSATION, callerId: CALLER, calleeId: CALLEE });
+      expect(events.named(CALL_EVENTS.missed)[0]?.payload).toEqual({
+        callId: ringing.id,
+        conversationId: CONVERSATION,
+        callerId: CALLER,
+        calleeId: CALLEE,
+      });
       expect(published()).toEqual([`${CallEventType.MISSED}>caller`, `${CallEventType.MISSED}>callee`]);
-      expect(chats.addCallLog).toHaveBeenCalledWith(expect.objectContaining({ status: CallStatus.MISSED, durationS: null }));
+      expect(chats.addCallLog).toHaveBeenCalledWith(
+        expect.objectContaining({ status: CallStatus.MISSED, durationS: null }),
+      );
     });
 
     it('CHA-113: the limit job ends an ongoing call with TIME_LIMIT', async () => {
       const ongoing = table.put({ status: CallStatus.ONGOING, answeredAt: TEST_NOW });
       expect(await service.timeout({ callId: ongoing.id, kind: 'limit' })).toBe(true);
-      expect(table.get(ongoing.id)).toMatchObject({ status: CallStatus.ENDED, endReason: CallEndReason.TIME_LIMIT });
+      expect(table.get(ongoing.id)).toMatchObject({
+        status: CallStatus.ENDED,
+        endReason: CallEndReason.TIME_LIMIT,
+      });
     });
 
     it.each([
@@ -470,10 +594,18 @@ describe('CallsService', () => {
     it('CHA-113: a call without keep-alives for 60 s is DROPPED, endedAt = the last keep-alive', async () => {
       const clock = useFixedClock();
       const lastAlive = new Date(clock.now().getTime() + 10 * SECOND);
-      const ongoing = table.put({ status: CallStatus.ONGOING, answeredAt: clock.now(), lastAliveAt: lastAlive });
+      const ongoing = table.put({
+        status: CallStatus.ONGOING,
+        answeredAt: clock.now(),
+        lastAliveAt: lastAlive,
+      });
       clock.advance(71 * SECOND);
       expect(await service.activeCall(CALLER)).toBeNull();
-      expect(table.get(ongoing.id)).toMatchObject({ status: CallStatus.ENDED, endReason: CallEndReason.DROPPED, endedAt: lastAlive });
+      expect(table.get(ongoing.id)).toMatchObject({
+        status: CallStatus.ENDED,
+        endReason: CallEndReason.DROPPED,
+        endedAt: lastAlive,
+      });
       expect(chats.addCallLog).toHaveBeenCalledWith(expect.objectContaining({ durationS: 10 }));
     });
 
@@ -488,9 +620,16 @@ describe('CallsService', () => {
 
     it('a live call within its limits is left alone', async () => {
       const clock = useFixedClock();
-      const ongoing = table.put({ status: CallStatus.ONGOING, answeredAt: clock.now(), lastAliveAt: clock.now() });
+      const ongoing = table.put({
+        status: CallStatus.ONGOING,
+        answeredAt: clock.now(),
+        lastAliveAt: clock.now(),
+      });
       clock.advance(59 * SECOND);
-      await expect(service.activeCall(CALLER)).resolves.toMatchObject({ id: ongoing.id, status: CallStatus.ONGOING });
+      await expect(service.activeCall(CALLER)).resolves.toMatchObject({
+        id: ongoing.id,
+        status: CallStatus.ONGOING,
+      });
     });
   });
 
@@ -498,7 +637,10 @@ describe('CallsService', () => {
     it('the call as a member sees it, null for anyone else', async () => {
       const call = table.put();
       await expect(service.callFor(CALLER, call.id)).resolves.toMatchObject({ outgoing: true });
-      await expect(service.callFor(CALLEE, call.id)).resolves.toMatchObject({ outgoing: false, otherUserId: CALLER });
+      await expect(service.callFor(CALLEE, call.id)).resolves.toMatchObject({
+        outgoing: false,
+        otherUserId: CALLER,
+      });
       expect(await service.callFor('stranger', call.id)).toBeNull();
       expect(await service.callFor(CALLER, 'gone')).toBeNull();
     });
@@ -508,8 +650,13 @@ describe('CallsService', () => {
     it('ends the active calls of the match with UNAVAILABLE', async () => {
       const ongoing = table.put({ status: CallStatus.ONGOING, answeredAt: TEST_NOW });
       await service.onMatchUnmatched({ matchId: 'match-1' } as never);
-      expect(prisma.callSession.findMany).toHaveBeenCalledWith({ where: { status: { in: ACTIVE }, conversation: { matchId: 'match-1' } } });
-      expect(table.get(ongoing.id)).toMatchObject({ status: CallStatus.ENDED, endReason: CallEndReason.UNAVAILABLE });
+      expect(prisma.callSession.findMany).toHaveBeenCalledWith({
+        where: { status: { in: ACTIVE }, conversation: { matchId: 'match-1' } },
+      });
+      expect(table.get(ongoing.id)).toMatchObject({
+        status: CallStatus.ENDED,
+        endReason: CallEndReason.UNAVAILABLE,
+      });
     });
 
     it('never throws into the event bus', async () => {
@@ -521,7 +668,9 @@ describe('CallsService', () => {
   it('toCall: durationS only for an ended, answered call', () => {
     const answeredAt = TEST_NOW;
     const endedAt = new Date(TEST_NOW.getTime() + 61_400);
-    expect(toCall(buildCallSession({ status: CallStatus.ENDED, answeredAt, endedAt }), CALLER).durationS).toBe(61);
+    expect(
+      toCall(buildCallSession({ status: CallStatus.ENDED, answeredAt, endedAt }), CALLER).durationS,
+    ).toBe(61);
     expect(toCall(buildCallSession({ status: CallStatus.MISSED, endedAt }), CALLER).durationS).toBeNull();
   });
 });

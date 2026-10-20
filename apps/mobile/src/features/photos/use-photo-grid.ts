@@ -43,7 +43,9 @@ export function usePhotoGrid() {
   /** Settles when the last queued upload is done confirming (or failed). */
   const confirmTurn = useRef<Promise<void>>(Promise.resolve());
 
-  const photos: PhotoFieldsFragment[] = [...(data?.myPhotos.photos ?? [])].sort((a, b) => a.position - b.position);
+  const photos: PhotoFieldsFragment[] = [...(data?.myPhotos.photos ?? [])].sort(
+    (a, b) => a.position - b.position,
+  );
   /** PRO-7: rejected photos keep their slot but do not count toward the minimum. */
   const usableCount = photos.filter((p) => p.moderationStatus !== PhotoModerationStatus.REJECTED).length;
   const freeSlots = Math.max(0, PHOTO_LIMITS.max - photos.length - uploads.length);
@@ -52,7 +54,10 @@ export function usePhotoGrid() {
     setUploads((list) => list.map((u) => (u.key === key ? { ...u, ...next } : u)));
   }, []);
 
-  const reload = useCallback(() => client.query(MyPhotosDocument, {}, { requestPolicy: 'network-only' }).toPromise(), [client]);
+  const reload = useCallback(
+    () => client.query(MyPhotosDocument, {}, { requestPolicy: 'network-only' }).toPromise(),
+    [client],
+  );
 
   const run = useCallback(
     async (upload: PhotoUpload) => {
@@ -66,11 +71,16 @@ export function usePhotoGrid() {
         let uploaded = upload.uploaded;
         if (!uploaded) {
           const image = await preparePhoto(upload.original);
-          if (Math.min(image.width, image.height) < PHOTO_LIMITS.minSidePx) return fail({ code: 'PHOTO_INVALID' });
+          if (Math.min(image.width, image.height) < PHOTO_LIMITS.minSidePx)
+            return fail({ code: 'PHOTO_INVALID' });
           const put = await putMedia({
             file: { uri: image.uri, contentType: IMAGE_CONTENT_TYPE },
             create: async (sizeBytes) => {
-              const { data, error } = await client.mutation(CreatePhotoUploadDocument, { input: { contentType: IMAGE_CONTENT_TYPE, sizeBytes } }).toPromise();
+              const { data, error } = await client
+                .mutation(CreatePhotoUploadDocument, {
+                  input: { contentType: IMAGE_CONTENT_TYPE, sizeBytes },
+                })
+                .toPromise();
               return data ? ok(data.createPhotoUpload.upload) : fail(readApiError(error));
             },
             onProgress: (progress) => patch(key, { progress }),
@@ -80,7 +90,9 @@ export function usePhotoGrid() {
           patch(key, { uploaded, progress: 1 });
         }
         await previous;
-        const { data, error } = await client.mutation(ConfirmPhotoUploadDocument, { input: uploaded }).toPromise();
+        const { data, error } = await client
+          .mutation(ConfirmPhotoUploadDocument, { input: uploaded })
+          .toPromise();
         return data ? ok() : fail(readApiError(error));
       };
       try {

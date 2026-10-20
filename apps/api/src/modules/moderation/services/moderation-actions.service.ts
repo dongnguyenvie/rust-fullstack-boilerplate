@@ -3,7 +3,14 @@ import { Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import type { Queue } from 'bullmq';
-import { MemberStatus, ModerationErrorCode, DAY_MS, UserFlagType, ClearableField, ModerationActionType } from '@repo/core';
+import {
+  MemberStatus,
+  ModerationErrorCode,
+  DAY_MS,
+  UserFlagType,
+  ClearableField,
+  ModerationActionType,
+} from '@repo/core';
 import type { BanEntry, ModerationAction, Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { JOB_NAMES, jobId, type ModerationJob, QUEUE_NAMES } from '@queue/core';
@@ -18,11 +25,7 @@ import type { AdminModerateUserInput } from '../dtos/admin-moderate-user.input';
 import type { AdminRemoveBanEntryInput } from '../dtos/admin-remove-ban-entry.input';
 import { BanEntryModel, ModerationActionModel, ModerationNotice } from '../dtos/moderation.dto';
 import { ModerationError } from '../moderation.errors';
-import {
-  BanEntryKind,
-  CLEARABLE_COLUMN,
-  MODERATION_RULES,
-} from '../moderation.constants';
+import { BanEntryKind, CLEARABLE_COLUMN, MODERATION_RULES } from '../moderation.constants';
 import { MODERATION_EVENTS, type ModerationActionEvent } from '../moderation.events';
 import { decodeOffset, encodeOffset } from '../moderation.cursor';
 import { ModerationBanListChecker } from './ban-list.checker';
@@ -81,13 +84,21 @@ export class ModerationActionsService {
       throw new ModerationError(ModerationErrorCode.INVALID_DURATION);
     }
     const field = input.type === ModerationActionType.CLEAR_CONTENT ? (input.field ?? null) : null;
-    if (input.type === ModerationActionType.CLEAR_CONTENT && !field) throw new ModerationError(ModerationErrorCode.FIELD_REQUIRED);
+    if (input.type === ModerationActionType.CLEAR_CONTENT && !field)
+      throw new ModerationError(ModerationErrorCode.FIELD_REQUIRED);
 
     const now = new Date();
     const { action, before, after } = await this.prisma.$transaction(async (tx) => {
       const user = await tx.user.findUnique({
         where: { id: input.userId },
-        select: { status: true, suspendedUntil: true, deletedAt: true, purgedAt: true, statusBeforeDeletion: true, onboardingCompletedAt: true },
+        select: {
+          status: true,
+          suspendedUntil: true,
+          deletedAt: true,
+          purgedAt: true,
+          statusBeforeDeletion: true,
+          onboardingCompletedAt: true,
+        },
       });
       if (!user || user.purgedAt) throw new ModerationError(ModerationErrorCode.NOT_FOUND);
       // A pending deletion keeps its status in `statusBeforeDeletion` (ACC-62); a sanction lands there.
@@ -124,13 +135,17 @@ export class ModerationActionsService {
           break;
         case ModerationActionType.RESTORE:
           if (SANCTIONED.includes(current)) {
-            next = { status: user.onboardingCompletedAt ? MemberStatus.ACTIVE : MemberStatus.ONBOARDING, suspendedUntil: null };
+            next = {
+              status: user.onboardingCompletedAt ? MemberStatus.ACTIVE : MemberStatus.ONBOARDING,
+              suspendedUntil: null,
+            };
           }
           banEntries.removed = await this.removeBanEntriesOf(tx, input.userId);
           break;
         case ModerationActionType.WARN:
           // A moderator looked and only warned: an auto-hide ends with it.
-          if (current === MemberStatus.HIDDEN) next = { status: MemberStatus.ACTIVE, suspendedUntil: user.suspendedUntil };
+          if (current === MemberStatus.HIDDEN)
+            next = { status: MemberStatus.ACTIVE, suspendedUntil: user.suspendedUntil };
           break;
         case ModerationActionType.CLEAR_CONTENT:
           cleared = await this.clearField(tx, input.userId, field!);
@@ -161,7 +176,15 @@ export class ModerationActionsService {
           entityType: AdminAuditEntity.USER,
           entityId: input.userId,
           before: cleared ? { ...before, [cleared.field]: cleared.value } : before,
-          after: { ...after, actionId: action.id, reason, note, reportId: action.reportId, banEntries, field },
+          after: {
+            ...after,
+            actionId: action.id,
+            reason,
+            note,
+            reportId: action.reportId,
+            banEntries,
+            field,
+          },
           actorIp: meta.ip,
           userAgent: meta.userAgent,
         },
@@ -192,13 +215,17 @@ export class ModerationActionsService {
         this.queue.add(
           JOB_NAMES.moderation.endSuspension,
           { userId: action.userId, actionId: action.id },
-          { jobId: jobId(JOB_NAMES.moderation.endSuspension, action.id), delay: Math.max(0, action.expiresAt.getTime() - Date.now()) },
+          {
+            jobId: jobId(JOB_NAMES.moderation.endSuspension, action.id),
+            delay: Math.max(0, action.expiresAt.getTime() - Date.now()),
+          },
         ),
       );
     }
     const results = await Promise.allSettled(steps);
     for (const result of results) {
-      if (result.status === 'rejected') this.logger.error(`Post-action step failed: ${(result.reason as Error)?.message}`);
+      if (result.status === 'rejected')
+        this.logger.error(`Post-action step failed: ${(result.reason as Error)?.message}`);
     }
     const event: ModerationActionEvent = {
       actionId: action.id,
@@ -211,12 +238,19 @@ export class ModerationActionsService {
   }
 
   /** `clear_content`: blanks one profile text field (or removes every prompt answer); the old value goes to the audit entry only. */
-  private async clearField(tx: Tx, userId: string, field: ClearableField): Promise<{ field: ClearableField; value: string | null }> {
+  private async clearField(
+    tx: Tx,
+    userId: string,
+    field: ClearableField,
+  ): Promise<{ field: ClearableField; value: string | null }> {
     if (field === ClearableField.PROMPTS) {
       // PRO-145: all answers go; the audit entry keeps them as `key: answer` lines.
       const prompts = await tx.profilePrompt.findMany({ where: { userId }, orderBy: { position: 'asc' } });
       await tx.profilePrompt.deleteMany({ where: { userId } });
-      return { field, value: prompts.length ? prompts.map((p) => `${p.promptKey}: ${p.answer}`).join('\n') : null };
+      return {
+        field,
+        value: prompts.length ? prompts.map((p) => `${p.promptKey}: ${p.answer}`).join('\n') : null,
+      };
     }
     const column = CLEARABLE_COLUMN[field];
     const profile = await tx.profile.findUnique({ where: { userId }, select: { [column]: true } });
@@ -237,7 +271,8 @@ export class ModerationActionsService {
       });
       if (!user) return false;
       const status = user.deletedAt ? user.statusBeforeDeletion : user.status;
-      if (status !== MemberStatus.SUSPENDED || !user.suspendedUntil || user.suspendedUntil > now) return false;
+      if (status !== MemberStatus.SUSPENDED || !user.suspendedUntil || user.suspendedUntil > now)
+        return false;
       if (actionId) {
         const latest = await tx.moderationAction.findFirst({
           where: { userId, type: ModerationActionType.SUSPEND },
@@ -259,7 +294,12 @@ export class ModerationActionsService {
           entityType: AdminAuditEntity.USER,
           entityId: userId,
           before: { status: MemberStatus.SUSPENDED, suspendedUntil: user.suspendedUntil },
-          after: { status: MemberStatus.ACTIVE, suspendedUntil: null, reason: 'suspension_expired', actionId: actionId ?? null },
+          after: {
+            status: MemberStatus.ACTIVE,
+            suspendedUntil: null,
+            reason: 'suspension_expired',
+            actionId: actionId ?? null,
+          },
         },
         tx,
       );
@@ -287,7 +327,11 @@ export class ModerationActionsService {
   // ---- history and notices -----------------------------------------------
 
   async history(userId: string): Promise<ModerationActionModel[]> {
-    const rows = await this.prisma.moderationAction.findMany({ where: { userId }, orderBy: { createdAt: 'desc' }, take: 100 });
+    const rows = await this.prisma.moderationAction.findMany({
+      where: { userId },
+      orderBy: { createdAt: 'desc' },
+      take: 100,
+    });
     return rows.map(toActionOutput);
   }
 
@@ -317,11 +361,23 @@ export class ModerationActionsService {
   // ---- ban list ----------------------------------------------------------
 
   /** MOD-20: every identity value of the member; values already listed keep their original row. */
-  private async writeBanEntries(tx: Tx, userId: string, action: ModerationAction, actorId: string | null): Promise<number> {
+  private async writeBanEntries(
+    tx: Tx,
+    userId: string,
+    action: ModerationAction,
+    actorId: string | null,
+  ): Promise<number> {
     const values = await this.banList.valuesOf(userId, tx);
     if (!values.length) return 0;
     const result = await tx.banEntry.createMany({
-      data: values.map((v) => ({ kind: v.kind, valueHash: v.valueHash, reason: action.reason, userId, actionId: action.id, actorId })),
+      data: values.map((v) => ({
+        kind: v.kind,
+        valueHash: v.valueHash,
+        reason: action.reason,
+        userId,
+        actionId: action.id,
+        actorId,
+      })),
       skipDuplicates: true,
     });
     return result.count;
@@ -330,7 +386,12 @@ export class ModerationActionsService {
   /** MOD-22: `restore` removes the entries its bans wrote; hand-added and `underage` entries stay (MOD-18). */
   private async removeBanEntriesOf(tx: Tx, userId: string): Promise<number> {
     const result = await tx.banEntry.deleteMany({
-      where: { userId, actionId: { not: null }, reason: { not: 'underage' }, action: { type: ModerationActionType.BAN } },
+      where: {
+        userId,
+        actionId: { not: null },
+        reason: { not: 'underage' },
+        action: { type: ModerationActionType.BAN },
+      },
     });
     return result.count;
   }
@@ -338,12 +399,19 @@ export class ModerationActionsService {
   async banEntries(first = 20, after?: string | null): Promise<AdminBanEntriesOutput> {
     const take = Math.min(Math.max(first, 1), MODERATION_RULES.pageSizeMax);
     const skip = decodeOffset(after);
-    const rows = await this.prisma.banEntry.findMany({ orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], skip, take: take + 1 });
+    const rows = await this.prisma.banEntry.findMany({
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      skip,
+      take: take + 1,
+    });
     const page = rows.slice(0, take);
     const hasNextPage = rows.length > take;
     const actorIds = [...new Set(page.map((r) => r.actorId).filter((id): id is string => !!id))];
     const staff = actorIds.length
-      ? await this.prisma.adminAccount.findMany({ where: { id: { in: actorIds } }, select: { id: true, email: true } })
+      ? await this.prisma.adminAccount.findMany({
+          where: { id: { in: actorIds } },
+          select: { id: true, email: true },
+        })
       : [];
     const emailOf = new Map(staff.map((s) => [s.id, s.email]));
     return {
@@ -372,7 +440,12 @@ export class ModerationActionsService {
           action: AdminAuditAction.BAN_LIST_ADD,
           entityType: AdminAuditEntity.BAN_ENTRY,
           entityId: created.id,
-          after: { kind: created.kind, hashPrefix: prefix(valueHash), reason: created.reason, note: created.note },
+          after: {
+            kind: created.kind,
+            hashPrefix: prefix(valueHash),
+            reason: created.reason,
+            note: created.note,
+          },
           actorIp: meta.ip,
           userAgent: meta.userAgent,
         },
@@ -398,7 +471,13 @@ export class ModerationActionsService {
           action: AdminAuditAction.BAN_LIST_REMOVE,
           entityType: AdminAuditEntity.BAN_ENTRY,
           entityId: row.id,
-          before: { kind: row.kind, hashPrefix: prefix(row.valueHash), reason: row.reason, userId: row.userId, actionId: row.actionId },
+          before: {
+            kind: row.kind,
+            hashPrefix: prefix(row.valueHash),
+            reason: row.reason,
+            userId: row.userId,
+            actionId: row.actionId,
+          },
           after: { note: input.note.trim() },
           actorIp: meta.ip,
           userAgent: meta.userAgent,

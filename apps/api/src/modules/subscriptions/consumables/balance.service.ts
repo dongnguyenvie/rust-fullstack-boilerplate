@@ -43,28 +43,67 @@ export class BalanceService {
   }
 
   /** SUB-43: credits a purchase once. Returns false when it was already credited. */
-  credit(userId: string, kind: ConsumableKind, quantity: number, store: SubscriptionStore, transactionId: string, productId: string) {
-    return this.insertOnce({ userId, kind, reason: BalanceReason.PURCHASE, delta: quantity, store, transactionId, productId });
+  credit(
+    userId: string,
+    kind: ConsumableKind,
+    quantity: number,
+    store: SubscriptionStore,
+    transactionId: string,
+    productId: string,
+  ) {
+    return this.insertOnce({
+      userId,
+      kind,
+      reason: BalanceReason.PURCHASE,
+      delta: quantity,
+      store,
+      transactionId,
+      productId,
+    });
   }
 
   /** SUB-46: takes a refunded purchase off once; the balance may go below zero. */
-  debit(userId: string, kind: ConsumableKind, quantity: number, store: SubscriptionStore, transactionId: string, productId: string | null) {
-    return this.insertOnce({ userId, kind, reason: BalanceReason.REFUND, delta: -quantity, store, transactionId, productId });
+  debit(
+    userId: string,
+    kind: ConsumableKind,
+    quantity: number,
+    store: SubscriptionStore,
+    transactionId: string,
+    productId: string | null,
+  ) {
+    return this.insertOnce({
+      userId,
+      kind,
+      reason: BalanceReason.REFUND,
+      delta: -quantity,
+      store,
+      transactionId,
+      productId,
+    });
   }
 
   /** SUB-44: spends one purchased credit. False when none is left. Pass `tx` to spend inside a caller's transaction. */
-  async spend(userId: string, kind: ConsumableKind, ref: string, tx?: Prisma.TransactionClient): Promise<boolean> {
+  async spend(
+    userId: string,
+    kind: ConsumableKind,
+    ref: string,
+    tx?: Prisma.TransactionClient,
+  ): Promise<boolean> {
     if (!tx) return this.prisma.$transaction((inner) => this.spend(userId, kind, ref, inner));
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`balance:${userId}:${kind}`}))`;
     const sum = await tx.balanceLedgerEntry.aggregate({ where: { userId, kind }, _sum: { delta: true } });
     if ((sum._sum.delta ?? 0) <= 0) return false;
-    await tx.balanceLedgerEntry.create({ data: { userId, kind, reason: BalanceReason.SPEND, delta: -1, ref } });
+    await tx.balanceLedgerEntry.create({
+      data: { userId, kind, reason: BalanceReason.SPEND, delta: -1, ref },
+    });
     return true;
   }
 
   /** SUB-45: gives a spent credit back (rewind, failed insert). */
   async restore(userId: string, kind: ConsumableKind, ref: string): Promise<void> {
-    await this.prisma.balanceLedgerEntry.create({ data: { userId, kind, reason: BalanceReason.RESTORE, delta: 1, ref } });
+    await this.prisma.balanceLedgerEntry.create({
+      data: { userId, kind, reason: BalanceReason.RESTORE, delta: 1, ref },
+    });
   }
 
   /** ACC-61 */

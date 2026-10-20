@@ -1,6 +1,12 @@
 import { ConfigService } from '@nestjs/config';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { ChatErrorCode, FileFeatureType, MessageKind, MessageStatus, PhotoModerationStatus } from '@repo/core';
+import {
+  ChatErrorCode,
+  FileFeatureType,
+  MessageKind,
+  MessageStatus,
+  PhotoModerationStatus,
+} from '@repo/core';
 import {
   buildConversation,
   buildConversationMember,
@@ -88,7 +94,12 @@ describe('ChatsService', () => {
   }
 
   const send = (o: Partial<SendMessageInput> = {}) =>
-    service.sendMessage(ME, { conversationId: conversation.id, clientMessageId: 'c-1', text: 'hello', ...o } as SendMessageInput);
+    service.sendMessage(ME, {
+      conversationId: conversation.id,
+      clientMessageId: 'c-1',
+      text: 'hello',
+      ...o,
+    } as SendMessageInput);
 
   beforeEach(async () => {
     prisma = createPrismaMock();
@@ -139,10 +150,28 @@ describe('ChatsService', () => {
 
     it.each([
       ['does not exist', () => prisma.conversation.findUnique.mockResolvedValue(null)],
-      ['is closed', () => prisma.conversation.findUnique.mockResolvedValue({ ...conversation, closedAt: TEST_NOW, members: [me, other] } as never)],
-      ['is not the caller’s', () => prisma.conversation.findUnique.mockResolvedValue({ ...conversation, members: [other, { ...other, userId: 'x' }] } as never)],
+      [
+        'is closed',
+        () =>
+          prisma.conversation.findUnique.mockResolvedValue({
+            ...conversation,
+            closedAt: TEST_NOW,
+            members: [me, other],
+          } as never),
+      ],
+      [
+        'is not the caller’s',
+        () =>
+          prisma.conversation.findUnique.mockResolvedValue({
+            ...conversation,
+            members: [other, { ...other, userId: 'x' }],
+          } as never),
+      ],
       ['has a missing match', () => prisma.match.findUnique.mockResolvedValue(null)],
-      ['has an unmatched match (CHA-24)', () => prisma.match.findUnique.mockResolvedValue({ unmatchedAt: TEST_NOW } as never)],
+      [
+        'has an unmatched match (CHA-24)',
+        () => prisma.match.findUnique.mockResolvedValue({ unmatchedAt: TEST_NOW } as never),
+      ],
       ['has a suspended or deleted member (CHA-28)', () => prisma.user.count.mockResolvedValue(1)],
       ['is a blocked pair (CHA-25)', () => blocks.blockedAmong.mockResolvedValue(new Set([OTHER]))],
     ])('NOT_FOUND when the conversation %s', async (_label, arrange) => {
@@ -175,16 +204,33 @@ describe('ChatsService', () => {
 
     it('CHA-6: stores the trimmed text and delivers it to both members', async () => {
       const message = await send({ text: '  hi there  ' });
-      expect(message).toMatchObject({ text: 'hi there', kind: MessageKind.TEXT, mine: true, status: MessageStatus.SENT });
+      expect(message).toMatchObject({
+        text: 'hi there',
+        kind: MessageKind.TEXT,
+        mine: true,
+        status: MessageStatus.SENT,
+      });
       expect(prisma.message.create).toHaveBeenCalledWith({
-        data: expect.objectContaining({ text: 'hi there', senderId: ME, conversationId: conversation.id, clientMessageId: 'c-1' }),
+        data: expect.objectContaining({
+          text: 'hi there',
+          senderId: ME,
+          conversationId: conversation.id,
+          clientMessageId: 'c-1',
+        }),
       });
       expect(prisma.conversation.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({ data: expect.objectContaining({ lastMessageId: message.id }) }),
       );
-      expect(pubsub.on(CHAT_TOPICS.messageAdded).map((p) => (p.payload as { recipientId: string }).recipientId)).toEqual([ME, OTHER]);
+      expect(
+        pubsub.on(CHAT_TOPICS.messageAdded).map((p) => (p.payload as { recipientId: string }).recipientId),
+      ).toEqual([ME, OTHER]);
       const [sent] = events.named(CHAT_EVENTS.messageSent);
-      expect(sent?.payload).toMatchObject({ senderId: ME, recipientId: OTHER, first: true, text: 'hi there' });
+      expect(sent?.payload).toMatchObject({
+        senderId: ME,
+        recipientId: OTHER,
+        first: true,
+        text: 'hi there',
+      });
     });
 
     it('MAT-21 / NTF-2: the push preview is cut to 80 characters and `first` is false after the first message', async () => {
@@ -210,12 +256,20 @@ describe('ChatsService', () => {
 
     it('CHA-5: two content fields in one message are refused', async () => {
       await expectCode(send({ text: 'hi', gifId: 'g1' }), ChatErrorCode.PHOTO_UNSUPPORTED);
-      await expectCode(send({ text: 'hi', voiceUploadId: 'v1', voiceDurationMs: 2000 }), ChatErrorCode.VOICE_INVALID);
+      await expectCode(
+        send({ text: 'hi', voiceUploadId: 'v1', voiceDurationMs: 2000 }),
+        ChatErrorCode.VOICE_INVALID,
+      );
     });
 
     describe('idempotency (CHA-9)', () => {
       it('returns the stored message for a repeated clientMessageId without storing or counting again', async () => {
-        const stored = buildMessage({ conversationId: conversation.id, senderId: ME, clientMessageId: 'c-1', text: 'first' });
+        const stored = buildMessage({
+          conversationId: conversation.id,
+          senderId: ME,
+          clientMessageId: 'c-1',
+          text: 'first',
+        });
         prisma.message.findUnique.mockResolvedValue(stored);
         await expect(send({ text: 'different' })).resolves.toMatchObject({ id: stored.id, text: 'first' });
         expect(prisma.message.findUnique).toHaveBeenCalledWith({
@@ -232,7 +286,11 @@ describe('ChatsService', () => {
       });
 
       it('a concurrent retry that lost the insert returns the winner', async () => {
-        const winner = buildMessage({ conversationId: conversation.id, senderId: ME, clientMessageId: 'c-1' });
+        const winner = buildMessage({
+          conversationId: conversation.id,
+          senderId: ME,
+          clientMessageId: 'c-1',
+        });
         prisma.message.findUnique.mockResolvedValueOnce(null).mockResolvedValueOnce(winner);
         prisma.message.create.mockRejectedValue(Object.assign(new Error('unique'), { code: 'P2002' }));
         await expect(send()).resolves.toMatchObject({ id: winner.id });
@@ -257,11 +315,15 @@ describe('ChatsService', () => {
       it('CHA-30: consumes one slot per message before storing it', async () => {
         await send();
         expect(limits.consumeMessage).toHaveBeenCalledWith(ME, conversation.id, MessageKind.TEXT);
-        expect(limits.consumeMessage.mock.invocationCallOrder[0]).toBeLessThan(prisma.message.create.mock.invocationCallOrder[0]!);
+        expect(limits.consumeMessage.mock.invocationCallOrder[0]).toBeLessThan(
+          prisma.message.create.mock.invocationCallOrder[0]!,
+        );
       });
 
       it('CHA-30: RATE_LIMITED stores nothing', async () => {
-        limits.consumeMessage.mockRejectedValue(new ChatError(ChatErrorCode.RATE_LIMITED, { retryAfterSeconds: 42 }));
+        limits.consumeMessage.mockRejectedValue(
+          new ChatError(ChatErrorCode.RATE_LIMITED, { retryAfterSeconds: 42 }),
+        );
         const error = await expectCode(send(), ChatErrorCode.RATE_LIMITED);
         expect(error.getResponse()).toMatchObject({ retryAfterSeconds: 42 });
         expect(prisma.message.create).not.toHaveBeenCalled();
@@ -273,13 +335,22 @@ describe('ChatsService', () => {
       });
 
       it('CHA-32: a held spam send stores nothing', async () => {
-        limits.checkSpam.mockRejectedValue(new ChatError(ChatErrorCode.RATE_LIMITED, { retryAfterSeconds: 600 }));
+        limits.checkSpam.mockRejectedValue(
+          new ChatError(ChatErrorCode.RATE_LIMITED, { retryAfterSeconds: 600 }),
+        );
         await expectCode(send(), ChatErrorCode.RATE_LIMITED);
         expect(prisma.message.create).not.toHaveBeenCalled();
       });
 
       it('CHA-32: non-text messages skip the spam check', async () => {
-        gifs.byId.mockResolvedValue({ provider: 'stub', id: 'g1', url: 'u', stillUrl: 's', width: 10, height: 20 });
+        gifs.byId.mockResolvedValue({
+          provider: 'stub',
+          id: 'g1',
+          url: 'u',
+          stillUrl: 's',
+          width: 10,
+          height: 20,
+        });
         await send({ text: undefined, gifId: 'g1' });
         expect(limits.checkSpam).not.toHaveBeenCalled();
       });
@@ -296,7 +367,11 @@ describe('ChatsService', () => {
       it('CHA-64, CHA-65: a confirmed risky text is delivered and announced as sentAnyway (ids only)', async () => {
         classifier.isRisky.mockResolvedValue(true);
         const message = await send({ text: 'risky', confirmed: true });
-        expect(events.named(CHAT_EVENTS.sentAnyway)[0]?.payload).toEqual({ userId: ME, conversationId: conversation.id, messageId: message.id });
+        expect(events.named(CHAT_EVENTS.sentAnyway)[0]?.payload).toEqual({
+          userId: ME,
+          conversationId: conversation.id,
+          messageId: message.id,
+        });
         expect(events.named(CHAT_EVENTS.messageSent)).toHaveLength(1);
       });
 
@@ -308,10 +383,23 @@ describe('ChatsService', () => {
 
     describe('GIF (CHA-73)', () => {
       it('stores the provider data looked up again by id', async () => {
-        gifs.byId.mockResolvedValue({ provider: 'giphy', id: 'g1', url: 'https://g/a.gif', stillUrl: 'https://g/s.gif', width: 100, height: 50 });
+        gifs.byId.mockResolvedValue({
+          provider: 'giphy',
+          id: 'g1',
+          url: 'https://g/a.gif',
+          stillUrl: 'https://g/s.gif',
+          width: 100,
+          height: 50,
+        });
         const message = await send({ text: undefined, gifId: 'g1' });
         expect(prisma.message.create).toHaveBeenCalledWith({
-          data: expect.objectContaining({ kind: MessageKind.GIF, gifProvider: 'giphy', gifId: 'g1', gifUrl: 'https://g/a.gif', text: null }),
+          data: expect.objectContaining({
+            kind: MessageKind.GIF,
+            gifProvider: 'giphy',
+            gifId: 'g1',
+            gifUrl: 'https://g/a.gif',
+            text: null,
+          }),
         });
         expect(message.gif).toMatchObject({ id: 'g1', width: 100, height: 50 });
       });
@@ -324,7 +412,13 @@ describe('ChatsService', () => {
     });
 
     describe('photo (CHA-7, CHA-8)', () => {
-      const photoFile = { id: 'f-1', key: 'chat/p.jpg', bucket: 'private', featureType: FileFeatureType.CHAT_PHOTO, contentType: 'image/jpeg' };
+      const photoFile = {
+        id: 'f-1',
+        key: 'chat/p.jpg',
+        bucket: 'private',
+        featureType: FileFeatureType.CHAT_PHOTO,
+        contentType: 'image/jpeg',
+      };
 
       it('CHA-8: stores the photo pending, shows it to the sender as sending and asks moderation to screen it', async () => {
         files.confirmUpload.mockResolvedValue(photoFile);
@@ -346,10 +440,23 @@ describe('ChatsService', () => {
       });
 
       it.each([
-        ['an upload that cannot be confirmed', () => files.confirmUpload.mockRejectedValue(new Error('missing'))],
-        ['an upload of another feature', () => files.confirmUpload.mockResolvedValue({ ...photoFile, featureType: FileFeatureType.CHAT_VOICE })],
-        ['an upload of another type', () => files.confirmUpload.mockResolvedValue({ ...photoFile, contentType: 'image/gif' })],
-        ['an upload already attached', () => (files.confirmUpload.mockResolvedValue(photoFile), files.attach.mockResolvedValue(false))],
+        [
+          'an upload that cannot be confirmed',
+          () => files.confirmUpload.mockRejectedValue(new Error('missing')),
+        ],
+        [
+          'an upload of another feature',
+          () =>
+            files.confirmUpload.mockResolvedValue({ ...photoFile, featureType: FileFeatureType.CHAT_VOICE }),
+        ],
+        [
+          'an upload of another type',
+          () => files.confirmUpload.mockResolvedValue({ ...photoFile, contentType: 'image/gif' }),
+        ],
+        [
+          'an upload already attached',
+          () => (files.confirmUpload.mockResolvedValue(photoFile), files.attach.mockResolvedValue(false)),
+        ],
       ])('PHOTO_UNSUPPORTED for %s', async (_label, arrange) => {
         arrange();
         await expectCode(send({ text: undefined, photoUploadId: 'f-1' }), ChatErrorCode.PHOTO_UNSUPPORTED);
@@ -358,8 +465,15 @@ describe('ChatsService', () => {
     });
 
     describe('voice note (CHA-80..84)', () => {
-      const voiceFile = { id: 'v-1', key: 'chat/v.m4a', bucket: 'private', featureType: FileFeatureType.CHAT_VOICE, contentType: 'audio/mp4' };
-      const voice = (o: Partial<SendMessageInput> = {}) => send({ text: undefined, voiceUploadId: 'v-1', voiceDurationMs: 3000, ...o });
+      const voiceFile = {
+        id: 'v-1',
+        key: 'chat/v.m4a',
+        bucket: 'private',
+        featureType: FileFeatureType.CHAT_VOICE,
+        contentType: 'audio/mp4',
+      };
+      const voice = (o: Partial<SendMessageInput> = {}) =>
+        send({ text: undefined, voiceUploadId: 'v-1', voiceDurationMs: 3000, ...o });
 
       it('CHA-82, CHA-83: stores the note with a clamped 48-sample waveform and delivers it at once (CHA-84)', async () => {
         files.confirmUpload.mockResolvedValue(voiceFile);
@@ -368,7 +482,11 @@ describe('ChatsService', () => {
         const data = (prisma.message.create.mock.calls[0]![0] as { data: { voiceWaveform: number[] } }).data;
         expect(data.voiceWaveform).toHaveLength(48);
         expect(data.voiceWaveform.slice(0, 3)).toEqual([0, 50, 100]);
-        expect(message).toMatchObject({ kind: MessageKind.VOICE, voiceDurationMs: 3000, status: MessageStatus.SENT });
+        expect(message).toMatchObject({
+          kind: MessageKind.VOICE,
+          voiceDurationMs: 3000,
+          status: MessageStatus.SENT,
+        });
         expect(limits.consumeMessage).toHaveBeenCalledWith(ME, conversation.id, MessageKind.VOICE);
         expect(pubsub.on(CHAT_TOPICS.messageAdded)).toHaveLength(2);
       });
@@ -384,10 +502,23 @@ describe('ChatsService', () => {
       });
 
       it.each([
-        ['an upload that cannot be confirmed', () => files.confirmUpload.mockRejectedValue(new Error('missing'))],
-        ['a photo upload', () => files.confirmUpload.mockResolvedValue({ ...voiceFile, featureType: FileFeatureType.CHAT_PHOTO })],
-        ['an unaccepted type', () => files.confirmUpload.mockResolvedValue({ ...voiceFile, contentType: 'audio/ogg' })],
-        ['an upload already attached', () => (files.confirmUpload.mockResolvedValue(voiceFile), files.attach.mockResolvedValue(false))],
+        [
+          'an upload that cannot be confirmed',
+          () => files.confirmUpload.mockRejectedValue(new Error('missing')),
+        ],
+        [
+          'a photo upload',
+          () =>
+            files.confirmUpload.mockResolvedValue({ ...voiceFile, featureType: FileFeatureType.CHAT_PHOTO }),
+        ],
+        [
+          'an unaccepted type',
+          () => files.confirmUpload.mockResolvedValue({ ...voiceFile, contentType: 'audio/ogg' }),
+        ],
+        [
+          'an upload already attached',
+          () => (files.confirmUpload.mockResolvedValue(voiceFile), files.attach.mockResolvedValue(false)),
+        ],
       ])('CHA-82: VOICE_INVALID for %s', async (_label, arrange) => {
         arrange();
         await expectCode(voice(), ChatErrorCode.VOICE_INVALID);
@@ -400,13 +531,21 @@ describe('ChatsService', () => {
 
     it('CHA-7: a private presigned PUT for a chat photo', async () => {
       files.createPresignedUpload.mockResolvedValue(upload);
-      await expect(service.createPhotoUpload(ME, { contentType: 'image/heic', sizeBytes: 1000 })).resolves.toEqual({
+      await expect(
+        service.createPhotoUpload(ME, { contentType: 'image/heic', sizeBytes: 1000 }),
+      ).resolves.toEqual({
         uploadId: 'f-1',
         uploadUrl: 'https://s3/put',
         expiresAt: TEST_NOW,
       });
       expect(files.createPresignedUpload).toHaveBeenCalledWith(
-        { filename: 'chat.heic', contentType: 'image/heic', fileSize: 1000, featureType: FileFeatureType.CHAT_PHOTO, isPublic: false },
+        {
+          filename: 'chat.heic',
+          contentType: 'image/heic',
+          fileSize: 1000,
+          featureType: FileFeatureType.CHAT_PHOTO,
+          isPublic: false,
+        },
         ME,
       );
     });
@@ -415,7 +554,10 @@ describe('ChatsService', () => {
       ['image/gif', 1000],
       ['image/jpeg', 10 * 1024 * 1024 + 1],
     ])('CHA-7: %s of %i bytes is PHOTO_UNSUPPORTED', async (contentType, sizeBytes) => {
-      await expectCode(service.createPhotoUpload(ME, { contentType, sizeBytes }), ChatErrorCode.PHOTO_UNSUPPORTED);
+      await expectCode(
+        service.createPhotoUpload(ME, { contentType, sizeBytes }),
+        ChatErrorCode.PHOTO_UNSUPPORTED,
+      );
       expect(files.createPresignedUpload).not.toHaveBeenCalled();
     });
 
@@ -423,7 +565,11 @@ describe('ChatsService', () => {
       files.createPresignedUpload.mockResolvedValue(upload);
       await service.createVoiceUpload(ME, { contentType: 'audio/webm', sizeBytes: 1000 });
       expect(files.createPresignedUpload).toHaveBeenCalledWith(
-        expect.objectContaining({ filename: 'voice.webm', featureType: FileFeatureType.CHAT_VOICE, isPublic: false }),
+        expect.objectContaining({
+          filename: 'voice.webm',
+          featureType: FileFeatureType.CHAT_VOICE,
+          isPublic: false,
+        }),
         ME,
       );
     });
@@ -432,7 +578,10 @@ describe('ChatsService', () => {
       ['audio/ogg', 1000],
       ['audio/mp4', 2 * 1024 * 1024 + 1],
     ])('CHA-81: %s of %i bytes is VOICE_INVALID', async (contentType, sizeBytes) => {
-      await expectCode(service.createVoiceUpload(ME, { contentType, sizeBytes }), ChatErrorCode.VOICE_INVALID);
+      await expectCode(
+        service.createVoiceUpload(ME, { contentType, sizeBytes }),
+        ChatErrorCode.VOICE_INVALID,
+      );
     });
 
     it('CHA-82: signed read URLs only for messages that carry a file', async () => {
@@ -459,14 +608,20 @@ describe('ChatsService', () => {
 
     beforeEach(() => {
       prisma.message.findUnique.mockResolvedValue(pending);
-      prisma.message.update.mockImplementation((async ({ data }: { data: object }) => ({ ...pending, ...data })) as never);
+      prisma.message.update.mockImplementation((async ({ data }: { data: object }) => ({
+        ...pending,
+        ...data,
+      })) as never);
     });
 
     it('an approved photo is delivered and moves the conversation up', async () => {
       prisma.conversationMember.findMany.mockResolvedValue([me, other]);
       prisma.conversation.findUnique.mockResolvedValue(conversation);
       await service.resolvePhoto(pending.id, true);
-      expect(prisma.message.update).toHaveBeenCalledWith({ where: { id: pending.id }, data: { photoStatus: PhotoModerationStatus.APPROVED } });
+      expect(prisma.message.update).toHaveBeenCalledWith({
+        where: { id: pending.id },
+        data: { photoStatus: PhotoModerationStatus.APPROVED },
+      });
       expect(prisma.conversation.updateMany).toHaveBeenCalled();
       expect(pubsub.on(CHAT_TOPICS.messageAdded)).toHaveLength(2);
       expect(events.named(CHAT_EVENTS.messageSent)[0]?.payload).toMatchObject({ recipientId: OTHER });
@@ -492,13 +647,19 @@ describe('ChatsService', () => {
     it('CHA-91: a photo unsent while pending keeps its file and is never delivered', async () => {
       prisma.message.findUnique.mockResolvedValue({ ...pending, unsentAt: TEST_NOW });
       await service.resolvePhoto(pending.id, true);
-      expect(prisma.message.update).toHaveBeenCalledWith({ where: { id: pending.id }, data: { photoStatus: PhotoModerationStatus.APPROVED } });
+      expect(prisma.message.update).toHaveBeenCalledWith({
+        where: { id: pending.id },
+        data: { photoStatus: PhotoModerationStatus.APPROVED },
+      });
       expect(files.release).not.toHaveBeenCalled();
       expect(pubsub.published).toHaveLength(0);
     });
 
     it('ignores a message that is not pending', async () => {
-      prisma.message.findUnique.mockResolvedValue({ ...pending, photoStatus: PhotoModerationStatus.APPROVED });
+      prisma.message.findUnique.mockResolvedValue({
+        ...pending,
+        photoStatus: PhotoModerationStatus.APPROVED,
+      });
       await service.resolvePhoto(pending.id, false);
       expect(prisma.message.update).not.toHaveBeenCalled();
     });
@@ -506,22 +667,34 @@ describe('ChatsService', () => {
 
   describe('unsendMessage (CHA-90..93)', () => {
     let clock: ReturnType<typeof useFixedClock>;
-    const own = buildMessage({ conversationId: conversation.id, senderId: ME, text: 'oops', createdAt: TEST_NOW });
+    const own = buildMessage({
+      conversationId: conversation.id,
+      senderId: ME,
+      text: 'oops',
+      createdAt: TEST_NOW,
+    });
 
     beforeEach(() => {
       clock = useFixedClock();
       reachable();
       prisma.message.findFirst.mockResolvedValue(own);
-      prisma.message.update.mockImplementation((async ({ data }: { data: object }) => ({ ...own, ...data })) as never);
+      prisma.message.update.mockImplementation((async ({ data }: { data: object }) => ({
+        ...own,
+        ...data,
+      })) as never);
     });
 
     it('CHA-90, CHA-91: within 15 minutes the message becomes a placeholder for both members (CHA-92)', async () => {
       clock.advance(15 * MINUTE);
       const message = await service.unsendMessage(ME, own.id);
-      expect(prisma.message.findFirst).toHaveBeenCalledWith({ where: { id: own.id, senderId: ME, deletedAt: null } });
+      expect(prisma.message.findFirst).toHaveBeenCalledWith({
+        where: { id: own.id, senderId: ME, deletedAt: null },
+      });
       expect(message).toMatchObject({ text: null, kind: MessageKind.TEXT, unsendableUntil: null });
       expect(message.unsentAt).toBeInstanceOf(Date);
-      expect(pubsub.on(CHAT_TOPICS.messageUnsent).map((p) => (p.payload as { recipientId: string }).recipientId)).toEqual([ME, OTHER]);
+      expect(
+        pubsub.on(CHAT_TOPICS.messageUnsent).map((p) => (p.payload as { recipientId: string }).recipientId),
+      ).toEqual([ME, OTHER]);
     });
 
     it('CHA-90: after 15 minutes it is UNSEND_EXPIRED', async () => {
@@ -548,15 +721,24 @@ describe('ChatsService', () => {
     it('CHA-90: unsending twice returns the same result without a second update or event', async () => {
       prisma.message.findFirst.mockResolvedValue({ ...own, unsentAt: TEST_NOW });
       clock.advance(60 * MINUTE);
-      await expect(service.unsendMessage(ME, own.id)).resolves.toMatchObject({ text: null, unsentAt: TEST_NOW });
+      await expect(service.unsendMessage(ME, own.id)).resolves.toMatchObject({
+        text: null,
+        unsentAt: TEST_NOW,
+      });
       expect(prisma.message.update).not.toHaveBeenCalled();
       expect(pubsub.published).toHaveLength(0);
     });
 
     it('CHA-91: a photo still in screening only reaches the sender’s devices', async () => {
-      prisma.message.findFirst.mockResolvedValue({ ...own, kind: MessageKind.PHOTO, photoStatus: PhotoModerationStatus.PENDING });
+      prisma.message.findFirst.mockResolvedValue({
+        ...own,
+        kind: MessageKind.PHOTO,
+        photoStatus: PhotoModerationStatus.PENDING,
+      });
       await service.unsendMessage(ME, own.id);
-      expect(pubsub.on(CHAT_TOPICS.messageUnsent).map((p) => (p.payload as { recipientId: string }).recipientId)).toEqual([ME]);
+      expect(
+        pubsub.on(CHAT_TOPICS.messageUnsent).map((p) => (p.payload as { recipientId: string }).recipientId),
+      ).toEqual([ME]);
     });
   });
 
@@ -570,17 +752,31 @@ describe('ChatsService', () => {
       prisma.conversationMember.updateMany.mockResolvedValue({ count: 1 });
       const receipt = await service.markRead(ME, conversation.id, 'm-5');
       expect(prisma.conversationMember.updateMany).toHaveBeenCalledWith({
-        where: { conversationId: conversation.id, userId: ME, OR: [{ lastReadMessageId: null }, { lastReadMessageId: { lt: 'm-5' } }] },
+        where: {
+          conversationId: conversation.id,
+          userId: ME,
+          OR: [{ lastReadMessageId: null }, { lastReadMessageId: { lt: 'm-5' } }],
+        },
         data: { lastReadMessageId: 'm-5', lastReadAt: expect.any(Date) },
       });
-      expect(receipt).toMatchObject({ conversationId: conversation.id, userId: ME, lastReadMessageId: 'm-5' });
+      expect(receipt).toMatchObject({
+        conversationId: conversation.id,
+        userId: ME,
+        lastReadMessageId: 'm-5',
+      });
       expect(pubsub.on(CHAT_TOPICS.read)).toHaveLength(2);
     });
 
     it('never moves back: an older id returns the stored position and publishes nothing', async () => {
       prisma.conversationMember.updateMany.mockResolvedValue({ count: 0 });
-      prisma.conversationMember.findUniqueOrThrow.mockResolvedValue({ ...me, lastReadMessageId: 'm-9', lastReadAt: TEST_NOW });
-      await expect(service.markRead(ME, conversation.id, 'm-5')).resolves.toMatchObject({ lastReadMessageId: 'm-9' });
+      prisma.conversationMember.findUniqueOrThrow.mockResolvedValue({
+        ...me,
+        lastReadMessageId: 'm-9',
+        lastReadAt: TEST_NOW,
+      });
+      await expect(service.markRead(ME, conversation.id, 'm-5')).resolves.toMatchObject({
+        lastReadMessageId: 'm-9',
+      });
       expect(pubsub.published).toHaveLength(0);
     });
 
@@ -640,7 +836,14 @@ describe('ChatsService', () => {
   });
 
   describe('addCallLog (CHA-114)', () => {
-    const call = { id: 'call-1', conversationId: conversation.id, callerId: ME, calleeId: OTHER, status: 'ENDED', durationS: 754 };
+    const call = {
+      id: 'call-1',
+      conversationId: conversation.id,
+      callerId: ME,
+      calleeId: OTHER,
+      status: 'ENDED',
+      durationS: 754,
+    };
 
     it('adds one CALL message from the caller, moves the conversation up and reaches both members', async () => {
       storesMessages();
@@ -678,7 +881,9 @@ describe('ChatsService', () => {
     it('CHA-1: opens one conversation per match with both members, idempotently', async () => {
       prisma.conversation.upsert.mockResolvedValue({ id: 'conv-1' } as never);
       await service.onMatchCreated({ matchId: 'match-1', userLowId: ME, userHighId: OTHER } as never);
-      expect(prisma.conversation.upsert).toHaveBeenCalledWith(expect.objectContaining({ where: { matchId: 'match-1' }, update: {} }));
+      expect(prisma.conversation.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { matchId: 'match-1' }, update: {} }),
+      );
       expect(prisma.conversationMember.createMany).toHaveBeenCalledWith({
         data: [
           { conversationId: 'conv-1', userId: ME },
@@ -690,7 +895,10 @@ describe('ChatsService', () => {
 
     it('CHA-24: an unmatch closes the conversation', async () => {
       await service.onMatchUnmatched({ matchId: 'match-1' } as never);
-      expect(prisma.conversation.updateMany).toHaveBeenCalledWith({ where: { matchId: 'match-1', closedAt: null }, data: { closedAt: expect.any(Date) } });
+      expect(prisma.conversation.updateMany).toHaveBeenCalledWith({
+        where: { matchId: 'match-1', closedAt: null },
+        data: { closedAt: expect.any(Date) },
+      });
     });
 
     it('MAT-21: conversationForMatch is null for a closed conversation and opens one on demand', async () => {
@@ -717,7 +925,11 @@ describe('ChatsService', () => {
       ]);
       const page = await service.messages(ME, conversation.id, 1);
       expect(prisma.message.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: expect.objectContaining({ deletedAt: null }), orderBy: { id: 'desc' }, take: 2 }),
+        expect.objectContaining({
+          where: expect.objectContaining({ deletedAt: null }),
+          orderBy: { id: 'desc' },
+          take: 2,
+        }),
       );
       expect(page.data.map((m) => m.id)).toEqual(['m-3']);
       expect(page.pageInfo).toMatchObject({ hasNextPage: true, hasPreviousPage: false });
@@ -727,7 +939,9 @@ describe('ChatsService', () => {
       reachable();
       prisma.message.findMany.mockResolvedValue([buildMessage({ id: 'm-4' }), buildMessage({ id: 'm-5' })]);
       const page = await service.messages(ME, conversation.id, 5, null, 'm-3');
-      expect(prisma.message.findMany).toHaveBeenCalledWith(expect.objectContaining({ orderBy: { id: 'asc' } }));
+      expect(prisma.message.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ orderBy: { id: 'asc' } }),
+      );
       expect(page.data.map((m) => m.id)).toEqual(['m-5', 'm-4']);
       expect(page.pageInfo).toMatchObject({ hasNextPage: false, hasPreviousPage: false });
     });
@@ -735,9 +949,17 @@ describe('ChatsService', () => {
     it('CHA-21: the list drops ended, blocked and unreachable conversations', async () => {
       const row = (id: string, otherId: string, matchId = `match-${id}`) => ({
         ...buildConversation({ id, matchId, lastMessageAt: TEST_NOW }),
-        members: [buildConversationMember({ conversationId: id, userId: ME }), buildConversationMember({ conversationId: id, userId: otherId })],
+        members: [
+          buildConversationMember({ conversationId: id, userId: ME }),
+          buildConversationMember({ conversationId: id, userId: otherId }),
+        ],
       });
-      prisma.conversation.findMany.mockResolvedValue([row('c1', 'u1'), row('c2', 'u2'), row('c3', 'u3'), row('c4', 'u4')] as never);
+      prisma.conversation.findMany.mockResolvedValue([
+        row('c1', 'u1'),
+        row('c2', 'u2'),
+        row('c3', 'u3'),
+        row('c4', 'u4'),
+      ] as never);
       prisma.match.findMany.mockResolvedValue([{ id: 'match-c2' }] as never);
       blocks.blockedAmong.mockResolvedValue(new Set(['u3']));
       prisma.user.findMany.mockResolvedValue([{ id: 'u1' }, { id: 'u2' }, { id: 'u3' }] as never);
@@ -758,10 +980,19 @@ describe('ChatsService', () => {
 
     it('MAT-21: the match summary carries the last message and its unread count', async () => {
       const last = buildMessage({ id: 'm-1', senderId: OTHER });
-      prisma.conversation.findFirst.mockResolvedValue({ ...conversation, lastMessageId: 'm-1', members: [me, other] } as never);
+      prisma.conversation.findFirst.mockResolvedValue({
+        ...conversation,
+        lastMessageId: 'm-1',
+        members: [me, other],
+      } as never);
       prisma.message.findFirst.mockResolvedValue(last);
-      prisma.$queryRawUnsafe.mockResolvedValue([{ conversation_id: conversation.id, sender_id: OTHER, unread: 2 }]);
-      await expect(service.matchSummary(ME, 'match-1')).resolves.toMatchObject({ lastMessage: { id: 'm-1', mine: false }, unreadCount: 2 });
+      prisma.$queryRawUnsafe.mockResolvedValue([
+        { conversation_id: conversation.id, sender_id: OTHER, unread: 2 },
+      ]);
+      await expect(service.matchSummary(ME, 'match-1')).resolves.toMatchObject({
+        lastMessage: { id: 'm-1', mine: false },
+        unreadCount: 2,
+      });
     });
 
     it('a malformed list cursor is NOT_FOUND', async () => {
@@ -771,14 +1002,19 @@ describe('ChatsService', () => {
 
   describe('retention (CHA-27, CHA-93)', () => {
     it('CHA-93: scrubs unsent content older than 180 days and releases its files', async () => {
-      prisma.message.findMany.mockResolvedValue([{ id: 'm-1', photoFileId: 'f-1', voiceFileId: 'v-1' }] as never);
+      prisma.message.findMany.mockResolvedValue([
+        { id: 'm-1', photoFileId: 'f-1', voiceFileId: 'v-1' },
+      ] as never);
       expect(await service.scrubUnsent(TEST_NOW)).toBe(1);
-      const cutoff = (prisma.message.findMany.mock.calls[0]![0] as { where: { unsentAt: { lt: Date } } }).where.unsentAt.lt;
+      const cutoff = (prisma.message.findMany.mock.calls[0]![0] as { where: { unsentAt: { lt: Date } } })
+        .where.unsentAt.lt;
       expect(TEST_NOW.getTime() - cutoff.getTime()).toBe(180 * 24 * 3600 * 1000);
       expect(files.release).toHaveBeenCalledWith('f-1', prisma);
       expect(files.release).toHaveBeenCalledWith('v-1', prisma);
       expect(prisma.message.updateMany).toHaveBeenCalledWith(
-        expect.objectContaining({ data: expect.objectContaining({ text: null, scrubbedAt: TEST_NOW, voiceWaveform: [] }) }),
+        expect.objectContaining({
+          data: expect.objectContaining({ text: null, scrubbedAt: TEST_NOW, voiceWaveform: [] }),
+        }),
       );
     });
 
@@ -810,7 +1046,9 @@ describe('ChatsService', () => {
 
     it('CHA-90: unsendable for 15 minutes, only by the sender', () => {
       const message = buildMessage({ senderId: ME, createdAt: TEST_NOW });
-      expect(toChatMessage(message, ME, null).unsendableUntil).toEqual(new Date(TEST_NOW.getTime() + 15 * MINUTE));
+      expect(toChatMessage(message, ME, null).unsendableUntil).toEqual(
+        new Date(TEST_NOW.getTime() + 15 * MINUTE),
+      );
       expect(toChatMessage(message, OTHER, null).unsendableUntil).toBeNull();
     });
 
@@ -835,8 +1073,18 @@ describe('ChatsService', () => {
     });
 
     it('CHA-114: a call log entry carries its call', () => {
-      const message = buildMessage({ kind: MessageKind.CALL, text: null, callId: 'call-1', callStatus: 'MISSED', callDurationS: null, senderId: ME });
-      expect(toChatMessage(message, ME, null)).toMatchObject({ call: { id: 'call-1', status: 'MISSED', durationS: null }, unsendableUntil: null });
+      const message = buildMessage({
+        kind: MessageKind.CALL,
+        text: null,
+        callId: 'call-1',
+        callStatus: 'MISSED',
+        callDurationS: null,
+        senderId: ME,
+      });
+      expect(toChatMessage(message, ME, null)).toMatchObject({
+        call: { id: 'call-1', status: 'MISSED', durationS: null },
+        unsendableUntil: null,
+      });
     });
   });
 });

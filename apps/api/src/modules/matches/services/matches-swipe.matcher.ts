@@ -34,7 +34,9 @@ export class MatchesSwipeMatcher implements SwipeMatcher {
 
   async matchBetween(tx: Prisma.TransactionClient, userA: string, userB: string): Promise<MatchRef | null> {
     const { low, high } = orderedPair(userA, userB);
-    const match = await tx.match.findUnique({ where: { userLowId_userHighId: { userLowId: low, userHighId: high } } });
+    const match = await tx.match.findUnique({
+      where: { userLowId_userHighId: { userLowId: low, userHighId: high } },
+    });
     return match ? refOf(match, userA) : null;
   }
 

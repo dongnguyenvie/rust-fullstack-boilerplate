@@ -56,7 +56,11 @@ export function useDeck(options: { onMatch?: (match: DeckMatch) => void; theme?:
   const pageLoading = ref(false);
   let generation = 0;
 
-  const deckQuery = useQuery({ query: DiscoveryDeckDocument, variables: { input: { first: PAGE_SIZE, after: null as string | null } }, fetchOnMount: false });
+  const deckQuery = useQuery({
+    query: DiscoveryDeckDocument,
+    variables: { input: { first: PAGE_SIZE, after: null as string | null } },
+    fetchOnMount: false,
+  });
   const exploreQuery = useQuery({
     query: ExploreDeckDocument,
     variables: { input: { theme: options.theme ?? '', first: PAGE_SIZE, after: null as string | null } },
@@ -98,7 +102,10 @@ export function useDeck(options: { onMatch?: (match: DeckMatch) => void; theme?:
     return null;
   }
 
-  async function requestPage(after: string | null): Promise<{ page: DiscoveryDeckFieldsFragment | ExploreDeckFieldsFragment | null; error: CombinedError | null }> {
+  async function requestPage(after: string | null): Promise<{
+    page: DiscoveryDeckFieldsFragment | ExploreDeckFieldsFragment | null;
+    error: CombinedError | null;
+  }> {
     if (options.theme) {
       const { data, error } = await exploreQuery.execute({
         variables: { input: { theme: options.theme, first: PAGE_SIZE, after } },
@@ -170,7 +177,12 @@ export function useDeck(options: { onMatch?: (match: DeckMatch) => void; theme?:
       remember(card);
       const match = data.swipe.match;
       if (match) {
-        options.onMatch?.({ matchId: match.matchId, conversationId: match.conversationId ?? null, isSuperLike: match.isSuperLike, card });
+        options.onMatch?.({
+          matchId: match.matchId,
+          conversationId: match.conversationId ?? null,
+          isSuperLike: match.isSuperLike,
+          card,
+        });
       }
       return;
     }
@@ -188,7 +200,11 @@ export function useDeck(options: { onMatch?: (match: DeckMatch) => void; theme?:
         break;
       case ErrorCode.SUPER_LIKE_LIMIT_REACHED:
         if (limits.value) {
-          limits.value = { ...limits.value, superLikesRemaining: 0, superLikesResetAt: resetsAt ?? limits.value.superLikesResetAt };
+          limits.value = {
+            ...limits.value,
+            superLikesRemaining: 0,
+            superLikesResetAt: resetsAt ?? limits.value.superLikesResetAt,
+          };
         }
         limitReached.value = { kind: 'superLike', resetsAt };
         break;
