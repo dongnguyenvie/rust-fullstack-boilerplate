@@ -134,8 +134,24 @@ describe('ModerationBanListChecker', () => {
       expect(new Set(await underageHashes(identities))).toEqual(new Set(banHashes));
     });
 
-    // The underage block (users module) hashes a phone identity as `phone:<E.164>`; the ban list
-    // (ACC-156) hashes the bare E.164. Not fixed here: the code is outside moderation.
-    it.todo('ACC-74: a phone identity hashes the same in the underage block as in the ban list');
+    it('ACC-74 / ACC-156: a phone identity hashes the same in the underage block as in the ban list', async () => {
+      const identities = [{ provider: AuthProvider.PHONE, providerUserId: '+84901234567', email: null }];
+      prisma.user.findUnique.mockResolvedValue(buildUser({ email: 'phone-u@phone.invalid' }));
+      prisma.identity.findMany.mockResolvedValue(identities as never);
+
+      const banValues = await checker.valuesOf('u');
+
+      expect(banValues).toEqual([{ kind: BanEntryKind.PHONE, valueHash: hmac('+84901234567') }]);
+      expect(await underageHashes(identities)).toEqual(banValues.map((v) => v.valueHash));
+    });
+
+    it('ACC-74: an underage-blocked phone is found by the sign-in check and an admin-typed entry', async () => {
+      const [blocked] = await underageHashes([{ provider: AuthProvider.PHONE, providerUserId: '+84901234567', email: null }]);
+      expect(checker.hashRaw(BanEntryKind.PHONE, ' +84 901-234-567 ')).toBe(blocked);
+
+      prisma.banEntry.findFirst.mockResolvedValue(buildBanEntry());
+      await checker.isBanned({ email: null, subject: null, phone: '+84901234567' });
+      expect(prisma.banEntry.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { valueHash: { in: [blocked] } } }));
+    });
   });
 });

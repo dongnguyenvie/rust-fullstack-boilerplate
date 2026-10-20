@@ -139,7 +139,7 @@ Phase: 🔵 Post-MVP (NOL-64).
 | ACC-71 | OTP verification or Google / Apple sign-in whose value is on the ban list returns `ACCOUNT_BANNED` and creates no user. The refusal carries the appeal fields of [MOD-81](/specs/heart-flint/moderation#appeals). |
 | ACC-72 | Linking or changing to a banned identity returns `ACCOUNT_BANNED` and does not change the account. |
 | ACC-73 | Canonical email for ban checks: trim, lower-case, drop everything from `+` to `@` in the local part; for `gmail.com` and `googlemail.com` also remove dots in the local part and use `gmail.com`. Identity uniqueness (ACC-20) uses the plain lower-cased email, not the canonical one. |
-| ACC-74 | The under-18 block (P1.2) uses the same hash list with an expiry of 365 days. |
+| ACC-74 | The under-18 block (P1.2) uses the same hash list with an expiry of 365 days: the same secret and the same value forms as the ban list (canonical email, bare E.164 phone, `<provider>:<sub>`), built by one helper, so a value blocked by one list hashes equal in the other. |
 
 ## Phone sign-in
 

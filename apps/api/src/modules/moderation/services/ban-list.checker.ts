@@ -1,12 +1,17 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { createHmac } from 'crypto';
-import { AuthProvider } from '@repo/core';
 import type { BanEntry, Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import type { BanListChecker, BanListQuery } from '@modules/auth/services/ban-list.checker';
 import { canonicalEmail } from '@modules/auth/utils/email.util';
+import { canonicalPhone, hashIdentityValue, identityValues, providerSubject, type IdentityValueKind } from '@modules/users/utils/identity-value.util';
 import { BanEntryKind } from '../moderation.constants';
+
+const KIND: Record<IdentityValueKind, BanEntryKind> = {
+  email: BanEntryKind.EMAIL,
+  phone: BanEntryKind.PHONE,
+  subject: BanEntryKind.PROVIDER_SUBJECT,
+};
 
 export interface BanValue {
   kind: BanEntryKind;
@@ -17,7 +22,8 @@ export interface BanValue {
  * The ban list (ACC-70..73, MOD-20..24): `HMAC-SHA256(secret, value)` of the
  * canonical email, E.164 phone and `google:<sub>` / `apple:<sub>`. Auth binds
  * `BAN_LIST_CHECKER` to this class with `useClass`; it needs only global
- * providers, so auth never imports the moderation module.
+ * providers, so auth never imports the moderation module. The value forms come
+ * from `identityValues` (users), the same ones the under-18 block hashes (ACC-74).
  */
 @Injectable()
 export class ModerationBanListChecker implements BanListChecker {
@@ -35,7 +41,7 @@ export class ModerationBanListChecker implements BanListChecker {
     const hashes: string[] = [];
     if (email) hashes.push(this.hash(canonicalEmail(email)));
     if (subject) hashes.push(this.hash(subject));
-    if (phone) hashes.push(this.hash(phone));
+    if (phone) hashes.push(this.hash(canonicalPhone(phone)));
     if (!hashes.length) return null;
     return this.prisma.banEntry.findFirst({
       where: { valueHash: { in: hashes } },
@@ -44,27 +50,13 @@ export class ModerationBanListChecker implements BanListChecker {
     });
   }
 
-  /** Every identity value of a member (ACC-70): the account email, each identity email and each provider subject. */
+  /** Every identity value of a member (ACC-70, ACC-156): the account email, each identity email, phone and provider subject. */
   async valuesOf(userId: string, tx: Prisma.TransactionClient = this.prisma): Promise<BanValue[]> {
     const [user, identities] = await Promise.all([
       tx.user.findUnique({ where: { id: userId }, select: { email: true } }),
       tx.identity.findMany({ where: { userId }, select: { provider: true, providerUserId: true, email: true } }),
     ]);
-    const values = new Map<string, BanEntryKind>();
-    const addEmail = (raw: string | null | undefined) => {
-      // Purged and deleted accounts carry a tombstone address, not a real one.
-      if (raw && raw.includes('@') && !raw.endsWith('.invalid')) values.set(canonicalEmail(raw), BanEntryKind.EMAIL);
-    };
-    addEmail(user?.email);
-    for (const identity of identities) {
-      addEmail(identity.email);
-      if (identity.provider === AuthProvider.PHONE) {
-        values.set(identity.providerUserId, BanEntryKind.PHONE);
-      } else if (identity.provider !== AuthProvider.EMAIL) {
-        values.set(`${identity.provider.toLowerCase()}:${identity.providerUserId}`, BanEntryKind.PROVIDER_SUBJECT);
-      }
-    }
-    return [...values].map(([value, kind]) => ({ kind, valueHash: this.hash(value) }));
+    return identityValues([user?.email], identities).map(({ kind, value }) => ({ kind: KIND[kind], valueHash: this.hash(value) }));
   }
 
   /** MOD-23: a raw value typed by an admin, hashed in the same form as a sign-in check. Never stored raw. */
@@ -72,15 +64,14 @@ export class ModerationBanListChecker implements BanListChecker {
     const value = raw.trim();
     if (kind === BanEntryKind.EMAIL) return this.hash(canonicalEmail(value));
     if (kind === BanEntryKind.PROVIDER_SUBJECT) {
-      // `google:<sub>` / `apple:<sub>`: the provider prefix is lower-case, the subject kept as given.
       const at = value.indexOf(':');
-      return this.hash(at > 0 ? `${value.slice(0, at).toLowerCase()}:${value.slice(at + 1)}` : value);
+      return this.hash(at > 0 ? providerSubject(value.slice(0, at), value.slice(at + 1)) : value);
     }
-    return this.hash(value.replace(/[^\d+]/g, ''));
+    return this.hash(canonicalPhone(value));
   }
 
   hash(value: string): string {
-    return createHmac('sha256', this.secret()).update(value).digest('hex');
+    return hashIdentityValue(this.secret(), value);
   }
 
   /** `secrets.banList`, the same key the underage block uses, so both lists hash alike. */

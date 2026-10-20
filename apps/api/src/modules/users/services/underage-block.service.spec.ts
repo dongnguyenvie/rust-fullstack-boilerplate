@@ -54,6 +54,17 @@ describe('UnderageBlockService', () => {
       expect(upsertedHashes()).toEqual([hmac('apple:apple-sub'), hmac('facebook:fb-id')]);
     });
 
+    it('ACC-74 / ACC-156: a phone identity hashes as its bare E.164 number, the ban-list form', async () => {
+      await service.block([{ provider: 'PHONE', providerUserId: '+84901234567', email: null }]);
+      expect(upsertedHashes()).toEqual([hmac('+84901234567')]);
+      expect(upsertedHashes()).not.toContain(hmac('phone:+84901234567'));
+    });
+
+    it('ACC-74: tombstone addresses of deleted and phone-only accounts are not identity values', async () => {
+      await service.block([{ provider: 'EMAIL', providerUserId: 'x', email: 'phone-u@phone.invalid' }]);
+      expect(prisma.underageBlock.upsert).not.toHaveBeenCalled();
+    });
+
     it('ACC-74: the same canonical email on two identities is written once', async () => {
       await service.block([
         { provider: 'EMAIL', providerUserId: 'a', email: 'ann@example.test' },
@@ -83,6 +94,12 @@ describe('UnderageBlockService', () => {
         where: { valueHash: { in: [hmac('a@b.test'), hmac('google:sub-1')] }, expiresAt: { gt: TEST_NOW } },
         select: { valueHash: true },
       });
+    });
+
+    it('ACC-74: looks a phone up by its bare E.164 hash', async () => {
+      prisma.underageBlock.findFirst.mockResolvedValue(null);
+      await service.isBlocked([{ provider: 'PHONE', providerUserId: '+84901234567', email: null }]);
+      expect(prisma.underageBlock.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { valueHash: { in: [hmac('+84901234567')] }, expiresAt: { gt: TEST_NOW } } }));
     });
 
     it('ACC-74: false when nothing (unexpired) matches', async () => {
