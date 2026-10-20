@@ -5,12 +5,29 @@ node_modules
 .pnp
 .pnp.js
 
-# Local env files
+# Local env files (only *.example templates are committed)
 .env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
+.env.*
+!.env.example
+!.env.*.example
+
+# Secrets: never commit keys, certificates or credential files
+secret/
+secrets/
+.secret/
+.secrets/
+*.secret
+*.key
+*.pem
+*.p8
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.mobileprovision
+google-services.json
+GoogleService-Info.plist
+*service-account*.json
 
 # Testing
 .nyc_output
@@ -69,8 +86,6 @@ plans/
 
 # Misc
 .DS_Store
-*.pem
-.env.deploy
 .gitnexus
 
 dump/

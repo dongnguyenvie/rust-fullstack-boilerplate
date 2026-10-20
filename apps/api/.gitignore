@@ -7,3 +7,4 @@ src/modules/@core/prisma/generated/
 # Per-environment secrets used by operational scripts
 .env.*
 !.env.*.example
+!.env.example
