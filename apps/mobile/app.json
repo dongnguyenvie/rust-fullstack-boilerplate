@@ -2,6 +2,7 @@
   "expo": {
     "name": "Heart Flint",
     "slug": "heart-flint",
+    "owner": "dongnguyenvie",
     "scheme": "heartflint",
     "version": "0.1.0",
     "orientation": "portrait",
@@ -45,6 +46,7 @@
         "monochromeImage": "./assets/images/adaptive-icon-monochrome.png",
         "backgroundColor": "#6A35F0"
       }
-    }
+    },
+    "extra": { "eas": { "projectId": "2ba3f5c0-36f5-4f63-abfb-958996d08eaf" } }
   }
 }
