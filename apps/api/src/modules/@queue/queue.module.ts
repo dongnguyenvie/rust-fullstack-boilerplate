@@ -32,6 +32,8 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
           maxRetriesPerRequest: null,
           enableReadyCheck: false,
         },
+        // BullMQ rejects ioredis `keyPrefix`; it namespaces queues with its own `prefix` (default `bull`).
+        prefix: `${config.get<string>('redis.keyPrefix') || ''}bull`,
         defaultJobOptions: {
           removeOnComplete: true,
           removeOnFail: 100,

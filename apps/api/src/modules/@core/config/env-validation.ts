@@ -48,6 +48,10 @@ class EnvironmentVariables {
   REDIS_PORT: number;
 
   @IsString()
+  @IsOptional()
+  REDIS_KEY_PREFIX?: string;
+
+  @IsString()
   JWT_PRIVATE_KEY: string;
 
   @IsString()

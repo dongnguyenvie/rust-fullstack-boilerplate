@@ -21,8 +21,11 @@ export class PubSubService implements OnModuleDestroy {
   private readonly publisher: Redis;
   private readonly subscriber: Redis;
   private readonly pubsub: RedisPubSub;
+  // Pub/sub channels ignore the DB number, so apps sharing a Redis would hear each other without it.
+  private readonly channelPrefix: string;
 
   constructor(config: ConfigService) {
+    this.channelPrefix = config.get<string>('redis.keyPrefix') || '';
     const options = {
       host: config.get<string>('redis.host'),
       port: config.get<number>('redis.port'),
@@ -41,14 +44,15 @@ export class PubSubService implements OnModuleDestroy {
   /** Fire and forget: a realtime miss must never fail the request that caused it. */
   async publish<T extends RecipientPayload>(topic: string, payload: T): Promise<void> {
     try {
-      await this.pubsub.publish(topic, payload);
+      await this.pubsub.publish(this.channelPrefix + topic, payload);
     } catch (error) {
       this.logger.warn(`Publish to ${topic} failed: ${(error as Error).message}`);
     }
   }
 
   asyncIterator<T>(topic: string | string[]): AsyncIterator<T> {
-    return this.pubsub.asyncIterableIterator<T>(topic) as AsyncIterator<T>;
+    const topics = (Array.isArray(topic) ? topic : [topic]).map((t) => this.channelPrefix + t);
+    return this.pubsub.asyncIterableIterator<T>(topics) as AsyncIterator<T>;
   }
 
   async onModuleDestroy() {

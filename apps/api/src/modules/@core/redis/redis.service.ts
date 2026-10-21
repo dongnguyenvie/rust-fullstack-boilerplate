@@ -15,6 +15,7 @@ export class RedisService implements OnModuleInit, OnModuleDestroy, OnApplicatio
       port: this.configService.get<number>('redis.port'),
       password: this.configService.get<string>('redis.password') || undefined,
       db: this.configService.get<number>('redis.db'),
+      keyPrefix: this.configService.get<string>('redis.keyPrefix') || undefined,
       lazyConnect: true,
     });
 

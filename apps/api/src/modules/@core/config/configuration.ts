@@ -79,6 +79,9 @@ export const configuration = () => {
       password: process.env.REDIS_PASSWORD || undefined,
       db: parseInt(process.env.REDIS_DB || '0', 10) || 0,
       queueDb: parseInt(process.env.REDIS_QUEUE_DB || '2', 10) || 2,
+      // Namespace for every key, queue and pub/sub channel, so several apps can share one Redis
+      // (and one DB). Empty keeps the unprefixed names. Example: `hf:`.
+      keyPrefix: process.env.REDIS_KEY_PREFIX || '',
     },
     jwt: {
       // RS256: private key for signing, public key for verification (base64-encoded PEM)
