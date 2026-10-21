@@ -46,7 +46,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     // getExpoPushTokenAsync needs the EAS project id (NTF-7).
     extra: {
       ...config.extra,
-      eas: { ...config.extra?.eas, projectId: process.env.EAS_PROJECT_ID ?? config.extra?.eas?.projectId },
+      eas: { ...config.extra?.eas, projectId: process.env.EAS_PROJECT_ID || config.extra?.eas?.projectId },
     },
     locales: { ...config.locales, en: './src/lib/i18n/native/en.json', vi: './src/lib/i18n/native/vi.json' },
     plugins: [
