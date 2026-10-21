@@ -15,8 +15,11 @@ COPY packages/core/package.json ./packages/core/
 COPY packages/email/package.json ./packages/email/
 COPY packages/typescript-config/package.json ./packages/typescript-config/
 
-# Prisma schema must exist before install so postinstall (prisma generate) works
+# Prisma schema must exist before install so postinstall (prisma generate) works.
+# prisma.config.ts points generate at prisma/schema/; postinstall also runs scripts/format-generated.mjs.
 COPY apps/api/prisma ./apps/api/prisma
+COPY apps/api/prisma.config.ts ./apps/api/
+COPY apps/api/scripts ./apps/api/scripts
 
 # Full install — runs postinstall scripts: prisma generate, @prisma/engines, etc.
 RUN pnpm install --frozen-lockfile
