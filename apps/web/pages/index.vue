@@ -39,6 +39,7 @@ const proofDots = [
         class="relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 sm:px-6 md:py-20 lg:grid-cols-[1.05fr_0.95fr]"
       >
         <div class="text-center sm:text-left">
+          <MarketingDemoNotice class="mb-6" />
           <Chip selected>
             <Sparkles aria-hidden="true" />
             {{ $t('marketing.hero.badge') }}

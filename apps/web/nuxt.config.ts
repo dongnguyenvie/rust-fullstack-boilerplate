@@ -212,6 +212,10 @@ export default defineNuxtConfig({
       // Store listings for the landing badges; a badge without a URL shows "coming soon".
       appStoreUrl: '', // NUXT_PUBLIC_APP_STORE_URL
       playStoreUrl: '', // NUXT_PUBLIC_PLAY_STORE_URL
+      // Demo deployments only: a notice on the landing page that this is not a live service and who hands out
+      // sign-in codes. Both empty (the default) hides it.
+      demoContactName: '', // NUXT_PUBLIC_DEMO_CONTACT_NAME
+      demoContactEmail: '', // NUXT_PUBLIC_DEMO_CONTACT_EMAIL
       // Member sign-in (ACC-13): the web OAuth client id and the Apple services
       // id + redirect URI registered for this origin. Empty hides the button.
       googleClientId: '', // NUXT_PUBLIC_GOOGLE_CLIENT_ID

@@ -2481,6 +2481,10 @@
         "name": "Google Play"
       }
     },
+    "demo": {
+      "label": "Bản demo.",
+      "body": "Đây không phải dịch vụ đang chạy thật: không có email nào được gửi đi. Để lấy mã đăng nhập (OTP), hãy liên hệ {contact}."
+    },
     "hero": {
       "badge": "Mới · Gọi video an toàn",
       "title": "Gặp những người {highlight} quẹt phải.",
