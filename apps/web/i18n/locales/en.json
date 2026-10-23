@@ -2483,7 +2483,9 @@
     },
     "demo": {
       "label": "Demo only.",
-      "body": "This is not a live service: no real emails are sent. To get your sign-in code (OTP), contact {contact}."
+      "notLive": "This is not a live service: no real emails are sent.",
+      "inbox": "Read your sign-in code (OTP) at {inbox}.",
+      "contact": "For work, contact {contact}."
     },
     "hero": {
       "badge": "New · Safe video calls",

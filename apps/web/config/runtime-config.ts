@@ -16,6 +16,7 @@ const publicConfigSchema = z.object({
   siteEnv: z.string().min(1),
   appStoreUrl: optionalUrl,
   playStoreUrl: optionalUrl,
+  demoInboxUrl: optionalUrl,
   demoContactName: text,
   demoContactEmail: z.union([z.literal(''), z.string().email()]),
   googleClientId: text,

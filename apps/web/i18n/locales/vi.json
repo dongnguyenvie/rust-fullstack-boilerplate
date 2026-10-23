@@ -2483,7 +2483,9 @@
     },
     "demo": {
       "label": "Bản demo.",
-      "body": "Đây không phải dịch vụ đang chạy thật: không có email nào được gửi đi. Để lấy mã đăng nhập (OTP), hãy liên hệ {contact}."
+      "notLive": "Đây không phải dịch vụ đang chạy thật: không có email nào được gửi đi.",
+      "inbox": "Xem mã đăng nhập (OTP) tại {inbox}.",
+      "contact": "Liên hệ công việc: {contact}."
     },
     "hero": {
       "badge": "Mới · Gọi video an toàn",
