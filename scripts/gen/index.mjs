@@ -11,7 +11,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Plan } from './lib/plan.mjs';
 import { GenError } from './lib/names.mjs';
-import { apiEvent, apiJob, apiModule, apiOperation, apiPort } from './targets/api.mjs';
+import { apiEvent, apiJob, apiModule, apiOperation, apiPort, apiService } from './targets/api.mjs';
 import { coreEnum } from './targets/core.mjs';
 import { mobileFeature, mobileGraphql, mobileScreen } from './targets/mobile.mjs';
 import { webAdminPage, webFeature, webGraphql, webPage } from './targets/web.mjs';
@@ -28,6 +28,7 @@ const BOOLEAN = new Set([
   'admin',
   'paged',
   'no-model',
+  'export',
   'no-format',
 ]);
 
@@ -48,7 +49,7 @@ export const TARGETS = {
   'api:operation': {
     run: apiOperation,
     usage:
-      'api:operation <module> <fooBar> [--mutation | --query] [--admin] [--paged] [--entity <Class>] [--permission <KEY>] [--resolver <stem>]',
+      'api:operation <module> <fooBar> [--mutation | --query] [--admin] [--paged] [--service <use-case>] [--entity <Class>] [--permission <KEY>] [--resolver <stem>]',
     example: 'pnpm gen api:operation badges adminBadges --admin --paged --permission SUPPORT_READ',
     what: [
       'A root operation (ENG-58..66): dtos/<foo-bar>.input.ts + .output.ts, the resolver method and the service',
@@ -56,17 +57,30 @@ export const TARGETS = {
       '@shared/pagination, ENG-61), { <entity> } for a query when the module has an entity DTO, else { ok }.',
       'Member operations get @MemberGuard() in <module>.resolver.ts; --admin (name must start with `admin`,',
       'ENG-62) gets @PoliciesGuard in <module>-admin.resolver.ts (created and registered when missing, ENG-355).',
+      'The service method goes to <Module>Service, or with --service <use-case> to services/<use-case>.service.ts',
+      '(created when missing, ENG-481); the resolver injects that service directly.',
+    ],
+  },
+  'api:service': {
+    run: apiService,
+    usage: 'api:service <module> <use-case> [--export]',
+    example: 'pnpm gen api:service badges badge-awards',
+    what: [
+      'A use-case service (ENG-481): services/<use-case>.service.ts (`<UseCase>Service`), provided by the module;',
+      '--export also exports it from the module and the barrel for other modules. Split a service past ~300 lines',
+      'this way; resolvers, processors and listeners inject the use-case service, shared pure helpers go in',
+      'utils/<name>.util.ts. Fill it with api:operation / api:job --service <use-case>.',
     ],
   },
   'api:job': {
     run: apiJob,
-    usage: 'api:job <module> <job-name> [--queue <queue>]',
+    usage: 'api:job <module> <job-name> [--queue <queue>] [--service <use-case>]',
     example: 'pnpm gen api:job badges recount',
     what: [
       'A BullMQ job on the queue the module owns (ENG-102, ENG-476): jobs/<queue>.jobs.ts (<QUEUE>_QUEUE,',
       '<QUEUE>_JOBS.<jobCamel> = "<queue>.<job-name>", payload <JobName>Job and the <Queue>Job union), the worker',
-      'jobs/<queue>.processor.ts dispatching to <Module>Service.<jobCamel>(), registerQueue() in the module.',
-      'A second job extends the existing files.',
+      'jobs/<queue>.processor.ts dispatching to <Module>Service.<jobCamel>() (or the --service use-case service,',
+      'ENG-481), registerQueue() in the module. A second job extends the existing files and injects the service.',
     ],
   },
   'api:event': {

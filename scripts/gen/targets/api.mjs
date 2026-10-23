@@ -4,7 +4,14 @@
  * events ENG-91 / ENG-474, ports ENG-473, Prisma ENG-120..129, layers ENG-471.
  */
 import { readdirSync } from 'node:fs';
-import { addImport, addToModuleArray, appendLine, insertInBlock, matching } from '../lib/edit.mjs';
+import {
+  addConstructorParam,
+  addImport,
+  addToModuleArray,
+  appendLine,
+  insertInBlock,
+  matching,
+} from '../lib/edit.mjs';
 import {
   CAMEL,
   GenError,
@@ -202,6 +209,74 @@ model ${model} {
   plan.next(`pnpm gen api:operation ${m} <fooBar> [--mutation] [--admin] [--paged]`);
 }
 
+// ---------------------------------------------------------------- service
+
+/**
+ * The service a generated method goes to: the module's main `<Module>Service`, or with
+ * `--service <use-case>` the use-case service `services/<use-case>.service.ts` (ENG-481), created
+ * and registered when missing. `from(dir)` is its import path from a file in `dir` of the module.
+ */
+function serviceTarget(plan, m, useCase) {
+  if (!useCase) {
+    return {
+      rel: `${dirOf(m)}/${m}.service.ts`,
+      cls: `${pascal(m)}Service`,
+      field: camel(m),
+      from: (sub) => `${sub ? '..' : '.'}/${m}.service`,
+    };
+  }
+  assertName('--service', useCase, KEBAB, 'badge-awards');
+  if (useCase === m) throw new GenError(`--service ${m} is the main service: leave --service out`);
+  const target = {
+    rel: `${dirOf(m)}/services/${useCase}.service.ts`,
+    cls: `${pascal(useCase)}Service`,
+    field: camel(useCase),
+    from: (sub) => `${sub ? '..' : '.'}/services/${useCase}.service`,
+  };
+  if (!plan.exists(target.rel)) createUseCaseService(plan, m, useCase, target);
+  return target;
+}
+
+function createUseCaseService(plan, m, useCase, { rel, cls }) {
+  plan.create(
+    rel,
+    `import { Injectable } from '@nestjs/common';
+import { PrismaService } from '@core/prisma/prisma.service';
+
+/**
+ * ${sentence(useCase)} (TODO: spec reference): one use case of ${m} (ENG-481). Resolvers, processors and
+ * listeners inject it directly; it may inject a lower reader of the module, never a service that injects it.
+ */
+@Injectable()
+export class ${cls} {
+  constructor(private readonly prisma: PrismaService) {}
+}
+`,
+  );
+  plan.edit(`${dirOf(m)}/${m}.module.ts`, (text) =>
+    addToModuleArray(addImport(text, `./services/${useCase}.service`, cls), 'providers', cls),
+  );
+}
+
+/** `api:service <module> <use-case>`: a use-case service (ENG-481), exported with `--export`. */
+export function apiService(plan, [m, useCase], flags) {
+  requireModule(plan, m);
+  assertName('use case', useCase, KEBAB, 'badge-awards');
+  const rel = `${dirOf(m)}/services/${useCase}.service.ts`;
+  if (plan.exists(rel)) throw new GenError(`${rel} already exists; nothing written`);
+  const { cls } = serviceTarget(plan, m, useCase);
+  if (flags.export) {
+    plan.edit(`${dirOf(m)}/${m}.module.ts`, (text) => addToModuleArray(text, 'exports', cls));
+    plan.edit(`${dirOf(m)}/index.ts`, (text) =>
+      appendLine(text, `export { ${cls} } from './services/${useCase}.service';`),
+    );
+  }
+  plan.next(
+    `put methods in it with --service ${useCase}: pnpm gen api:operation ${m} <fooBar> --service ${useCase} / api:job ${m} <job> --service ${useCase}`,
+  );
+  plan.next('shared pure helpers of the split services go in utils/<name>.util.ts (ENG-481)');
+}
+
 // -------------------------------------------------------------- operation
 
 const resolverClassOf = (m, stem) =>
@@ -225,14 +300,14 @@ export function apiOperation(plan, [m, op], flags) {
   const Op = pascal(op);
   const file = kebab(op);
   const dir = dirOf(m);
-  const svcClass = `${P}Service`;
-  const svc = camel(m);
+  const target = serviceTarget(plan, m, flags.service);
+  const svcClass = target.cls;
   const entity = findEntity(plan, m, flags.entity);
   if (paged && !entity)
     throw new GenError(
       `a paged operation lists an entity: add dtos/${singular(m)}.dto.ts or pass --entity <Class>`,
     );
-  const servicePath = `${dir}/${m}.service.ts`;
+  const servicePath = target.rel;
   const serviceText = plan.read(servicePath);
   const prisma =
     entity &&
@@ -301,13 +376,10 @@ export class ${Op}Output {
     plan.create(
       resolverRel,
       `import { Resolver } from '@nestjs/graphql';
-import { ${svcClass} } from './${m}.service';
 
 /** ${admin ? `Staff operations of ${m} in the admin console (ENG-62, ENG-356)` : `Operations of ${m}`}. */
 @Resolver()
-export class ${cls} {
-  constructor(private readonly ${svc}: ${svcClass}) {}
-}
+export class ${cls} {}
 `,
     );
     plan.edit(`${dir}/${m}.module.ts`, (text) =>
@@ -330,8 +402,21 @@ export class ${cls} {
     } else t = addImport(t, '@core/guards/member-auth.guard', 'MemberGuard');
     t = addImport(t, `./dtos/${file}.input`, `${Op}Input`);
     t = addImport(t, `./dtos/${file}.output`, `${Op}Output`);
-    const svcField = t.match(new RegExp(`private readonly (\\w+): ${svcClass}`))?.[1];
-    if (!svcField) throw new GenError(`${resolverRel} does not inject ${svcClass}`);
+    // Resolvers inject the service that owns the use case directly (ENG-481).
+    if (!new RegExp(`private readonly \\w+: ${svcClass}\\b`).test(t)) {
+      t = addImport(t, target.from(false), svcClass);
+      t = addConstructorParam(
+        t,
+        cls,
+        target.field === op ? `${target.field}Service` : target.field,
+        svcClass,
+      );
+    }
+    const svcField = t.match(new RegExp(`private readonly (\\w+): ${svcClass}\\b`))[1];
+    if (svcField === op)
+      throw new GenError(
+        `${resolverRel}: the field ${svcField} has the operation's name; rename the field first`,
+      );
     const method = `  /** TODO: what ${op} does (spec reference). */
 ${guard}
   @${kind}(() => ${Op}Output)
@@ -342,9 +427,10 @@ ${guard}
   });
 
   // Service method.
+  const dtos = flags.service ? '../dtos' : './dtos';
   plan.edit(servicePath, (text) => {
-    let t = addImport(text, `./dtos/${file}.input`, `type ${Op}Input`);
-    t = addImport(t, `./dtos/${file}.output`, `type ${Op}Output`);
+    let t = addImport(text, `${dtos}/${file}.input`, `type ${Op}Input`);
+    t = addImport(t, `${dtos}/${file}.output`, `type ${Op}Output`);
     let body;
     if (shape === 'page' && prisma) {
       t = addImport(t, '@shared/pagination/cursor', 'decodeCursor');
@@ -366,7 +452,7 @@ ${guard}
     // TODO: fetch \`first + 1\` rows after the cursor (decodeCursor from @shared/pagination/cursor).
     const rows: ${entity.cls}[] = [];
     return paginate(rows, { first, after: input.after, cursorOf: (row) => ({ id: row.id }) });`;
-      t = addImport(t, `./dtos/${entity.file}`, `type ${entity.cls}`);
+      t = addImport(t, `${dtos}/${entity.file}`, `type ${entity.cls}`);
     } else if (shape === 'entity' && prisma) {
       body = `    const ${field} = await this.prisma.${prisma}.findUnique({ where: { id: input.id } });
     return { ${field} };`;
@@ -406,8 +492,9 @@ export function apiJob(plan, [m, name], flags) {
   const value = `${queue}.${name}`;
   const Payload = `${pascal(name)}Job`;
   const Union = `${P}Job`;
-  const svcClass = `${pascal(m)}Service`;
-  const svc = camel(m);
+  const target = serviceTarget(plan, m, flags.service);
+  const svcClass = target.cls;
+  const svc = target.field;
   const payload = `/** Payload of a \`${value}\` job (TODO: spec reference). */
 export interface ${Payload} {
   id: string;
@@ -434,7 +521,7 @@ export type ${Union} = ${Payload};
 import { Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
 import { ${Q}_JOBS, ${Q}_QUEUE, type ${Payload}, type ${Union} } from './${queue}.jobs';
-import { ${svcClass} } from '../${m}.service';
+import { ${svcClass} } from '${target.from(true)}';
 
 /** Worker for the \`${queue}\` queue (ENG-102). Retries come from the queue defaults; handlers are idempotent. */
 @Processor(${Q}_QUEUE)
@@ -488,27 +575,35 @@ export class ${P}Processor extends WorkerHost {
       return t;
     });
     plan.edit(procRel, (text) => {
-      const svcField = text.match(new RegExp(`private readonly (\\w+): ${svcClass}`))?.[1];
       const unknown = text.indexOf('this.logger.warn(`Unknown');
-      if (!svcField || unknown < 0) {
+      const cls = text.match(/export class (\w+Processor)\b/)?.[1];
+      if (unknown < 0 || !cls) {
         plan.warn(
           `${procRel}: dispatch ${Q}_JOBS.${key} to ${svcClass}.${key}(job.data as ${Payload}) yourself`,
         );
         return text;
       }
-      let lineStart = text.lastIndexOf('\n', unknown) + 1;
+      // Processors inject the service that owns the job directly (ENG-481).
+      let t = text;
+      if (!new RegExp(`private readonly \\w+: ${svcClass}\\b`).test(t)) {
+        t = addImport(t, target.from(true), svcClass);
+        t = addConstructorParam(t, cls, svc, svcClass);
+      }
+      const svcField = t.match(new RegExp(`private readonly (\\w+): ${svcClass}\\b`))[1];
+      const at = t.indexOf('this.logger.warn(`Unknown');
+      let lineStart = t.lastIndexOf('\n', at) + 1;
       // Before the blank line that separates the dispatch from the unknown-job warning.
-      const prev = text.lastIndexOf('\n', lineStart - 2) + 1;
-      if (!text.slice(prev, lineStart).trim()) lineStart = prev;
+      const prev = t.lastIndexOf('\n', lineStart - 2) + 1;
+      if (!t.slice(prev, lineStart).trim()) lineStart = prev;
       const line = `    if (job.name === ${Q}_JOBS.${key}) return this.${svcField}.${key}(job.data as ${Payload});\n`;
-      let t = text.slice(0, lineStart) + line + text.slice(lineStart);
+      t = t.slice(0, lineStart) + line + t.slice(lineStart);
       t = addImport(t, `./${queue}.jobs`, `type ${Payload}`);
       return t;
     });
   }
 
-  plan.edit(`${dir}/${m}.service.ts`, (text) => {
-    const t = addImport(text, `./jobs/${queue}.jobs`, `type ${Payload}`);
+  plan.edit(target.rel, (text) => {
+    const t = addImport(text, `${flags.service ? '..' : '.'}/jobs/${queue}.jobs`, `type ${Payload}`);
     const method = `  /** Runs a \`${value}\` job (TODO: spec reference). Idempotent: BullMQ retries a failed attempt. */
   async ${key}(job: ${Payload}): Promise<void> {
     // TODO: do the work for job.id.

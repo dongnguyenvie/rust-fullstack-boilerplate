@@ -166,3 +166,30 @@ export function addJsonKeys(plan, rel, entries) {
 
 /** VI placeholder next to an EN default, so the parity gates pass and a translator can find it. */
 export const viPlaceholder = (en) => `${en} (cần dịch)`;
+
+/**
+ * Adds `private readonly <field>: <type>` to the constructor of `export class <cls>`, creating the
+ * constructor (with `super()` for a subclass) when there is none. Kept when `<type>` is injected.
+ */
+export function addConstructorParam(text, cls, field, type) {
+  const m = text.match(new RegExp(`export class ${cls}\\b([^{]*)\\{`));
+  if (!m) throw new GenError(`class ${cls} not found`);
+  const open = m.index + m[0].length - 1;
+  const close = matching(text, open);
+  const body = text.slice(open, close);
+  const param = `private readonly ${field}: ${type}`;
+  const at = body.search(/\bconstructor\s*\(/);
+  if (at < 0) {
+    const ctor = /\bextends\b/.test(m[1])
+      ? `\n  constructor(${param}) {\n    super();\n  }\n`
+      : `\n  constructor(${param}) {}\n`;
+    return text.slice(0, open + 1) + ctor + text.slice(open + 1);
+  }
+  const pOpen = open + body.indexOf('(', at);
+  const pClose = matching(text, pOpen);
+  const inner = text.slice(pOpen + 1, pClose);
+  if (new RegExp(`:\\s*${esc(type)}\\b`).test(inner)) return text;
+  const trimmed = inner.replace(/\s+$/, '');
+  const sep = !trimmed.trim() ? '' : trimmed.endsWith(',') ? ' ' : ', ';
+  return text.slice(0, pOpen + 1) + trimmed + sep + param + text.slice(pClose);
+}
