@@ -34,8 +34,8 @@ app stores (SUMMARY.md principle 7), so there is no payment-processor code.
   No cross-module foreign keys: a new model is listed in `users/user-data.registry.ts`
   (`pnpm --filter api check:user-data`).
 - Web: feature code under `apps/web/app/features/<feature>/`; routes in `apps/web/app/pages/`.
-  GraphQL documents only in `apps/web/app/graphql/<group>/*.graphql`, one group per API module (ENG-131);
-  codegen writes `graphql/__generated__/`, app code imports `~/graphql`. No inline `graphql(`/`gql`
+  GraphQL documents only in `apps/web/app/features/<feature>/graphql/*.graphql` (app-wide ones in
+  `app/core/graphql/documents/`, ENG-131); codegen writes `app/graphql/__generated__/`, app code imports `~/graphql`. No inline `graphql(`/`gql`
   documents and no hand-written payload types (`pnpm check:graphql`, part of `typecheck:all`).
   Only public pages get a `/vi/` prefix: every new `/app/**` or `/admin/**` page needs an
   entry set to `false` under `i18n.pages` in `apps/web/nuxt.config.ts`.

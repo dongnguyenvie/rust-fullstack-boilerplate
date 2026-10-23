@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * Web GraphQL layout gate (ENG-131): every document lives in a `.graphql` file
- * under `apps/web/app/graphql/<group>/`. Fails on a `.graphql` / `.gql` file
- * anywhere else in `apps/web`, an inline `graphql(...)` / `gql` document in a
+ * in `apps/web/app/features/<feature>/graphql/` or `apps/web/app/core/graphql/documents/`.
+ * Fails on a `.graphql` / `.gql` file anywhere else in `apps/web`, an inline `graphql(...)` / `gql` document in a
  * `.ts` / `.vue` / `.js` / `.mjs` file, or an import of a `.graphql` file or of
  * `graphql/__generated__` from outside `apps/web/app/graphql/` (app code imports `~/graphql`).
  * ENG-386: a `.vue` file (page, layout, component) never imports a `*Document`;
@@ -85,8 +85,10 @@ for (const file of walk(WEB)) {
   const rel = relative(WEB, file).split(sep).join('/');
   const inGraphql = rel.startsWith('app/graphql/');
   if (/\.(graphql|gql)$/.test(rel)) {
-    if (!inGraphql || rel.startsWith('app/graphql/__generated__/'))
-      findings.push(`${rel}: GraphQL document outside apps/web/app/graphql/<group>/`);
+    if (!/^app\/(features\/[\w-]+\/graphql|core\/graphql\/documents)\/[\w-]+\.graphql$/.test(rel))
+      findings.push(
+        `${rel}: GraphQL document outside features/<feature>/graphql/ or core/graphql/documents/`,
+      );
     continue;
   }
   if (!CODE.test(rel) || inGraphql || rel === 'codegen.ts') continue;
