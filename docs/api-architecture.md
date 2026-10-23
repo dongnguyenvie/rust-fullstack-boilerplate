@@ -14,7 +14,7 @@ apps/api/
   src/
     main.ts                 bootstrap (helmet, cors, pipes, swagger, global prefix `api`)
     app.module.ts           composition root: CoreModule, QueueModule, GraphqlModule, every domain module
-    @generated-dto/         Prisma output (prisma-nestjs-graphql): entity classes, never hand-edited
+    @generated-dto/         Prisma output (prisma-nestjs-graphql), never hand-edited, not imported today
     modules/
       @core/                infrastructure, global: config, prisma, redis, cache, s3, email (+ `mail` queue),
                             crypto, logger, observability, errors, filters, guards, decorators,
@@ -92,7 +92,7 @@ reactions keep the dependency one-way while letting data flow both ways.
 | Another domain module | its barrel only: `import { MatchesService } from '@modules/matches'` (ENG-475) |
 | A file of the same module | a relative path, never `@modules/<own module>` (ENG-475) |
 | Shared vocabularies | `@repo/core` (enums a client needs, `ErrorCode`, limits; ENG-104, ENG-128) |
-| Prisma entity classes | `@generated-dto/...` (generated, free to import) |
+| Prisma-generated GraphQL classes | `@generated-dto/...`: allowed but unused; entity types are `dtos/<entity>.dto.ts` (ENG-59, ENG-352) |
 | Test toolkit | `@test/index` (specs only, ENG-442) |
 
 A barrel exports what other modules use: the Nest module, services, port tokens with their

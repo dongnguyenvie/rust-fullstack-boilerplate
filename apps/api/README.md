@@ -19,7 +19,7 @@ pnpm --filter api prisma:generate  # Prisma client + @generated-dto
 pnpm --filter api db:migrate       # apply prisma/migrations to the local database
 pnpm --filter api seed             # legal v1, app config, first admin; SEED_DEMO=true adds demo members
 pnpm --filter api dev              # start dev server (port 7001)
-pnpm --filter api typecheck        # the only gate in the MVP phase
+pnpm --filter api typecheck        # the gate, with check:structure and check:dto (docs/workflow.md)
 ```
 
 ### Database
@@ -63,58 +63,51 @@ documents and the app config row; `SEED_DEMO=true` (or `seed:demo`) adds demo me
 
 ## Folder Structure
 
+Where code goes, the module layers and what may import what: [`docs/api-architecture.md`](../../docs/api-architecture.md)
+(rules ENG-350..356 and ENG-470..481). Agent rules for this app: [`CLAUDE.md`](CLAUDE.md).
+
 ```
 prisma/
 ├── migrations/                # baseline + every later change (ENG-400)
 ├── schema/                    # multi-file Prisma schema: base.prisma + one file per module
-├── seed.ts                    # `pnpm seed` — legal v1, app config, first admin, optional demo members
+├── seed.ts                    # `pnpm --filter api seed` — legal v1, app config, first admin, optional demo members
 └── seed/                      # admin.ts, demo-members.ts
 src/
-├── app.module.ts              # root module — imports @core, @queue + domain modules
+├── app.module.ts              # composition root — CoreModule, QueueModule, GraphqlModule + domain modules
 ├── app.controller.ts          # GET /api/health
 ├── main.ts                    # bootstrap (helmet, cors, pipes, swagger, global prefix `api`)
-├── @generated-dto/            # GraphQL models generated from the Prisma schema (prisma-nestjs-graphql)
+├── @generated-dto/            # Prisma output (prisma-nestjs-graphql); not imported by the modules
 └── modules/
-    ├── @core/                 # infra (@Global): config, prisma, redis, cache, logger, crypto, s3,
-    │                          # rate-limit, auth, guards, decorators, interceptors, filters, errors,
-    │                          # email (SMTP transport), graphql, observability
-    ├── @queue/                # BullMQ: queue + job registry (core/) and one processor folder per module
+    ├── @core/                 # infra (CoreModule is @Global): config, prisma, redis, cache, logger, crypto,
+    │                          # s3, rate-limit, auth (member sessions), audit, guards, decorators,
+    │                          # interceptors, filters, errors, email (+ `mail` queue), graphql, observability
+    ├── @queue/                # BullMQ connection and helpers only (registerQueue, jobId, cron); queues
+    │                          # are declared by their owning module in <module>/jobs/ (ENG-476)
     ├── @shared/               # dtos, enums, pagination (paginate, cursors), scalars, validators, utils
-    └── <domain>/              # auth, users, profiles, photos, discovery, swipes, matches, chats,
-                               # safety, moderation, notifications, subscriptions, app-config,
-                               # support, files, admin
+    └── <domain>/              # files, app-config, auth, photos, support, users, subscriptions, profiles,
+                               # discovery, swipes, matches, safety, chats, moderation, notifications, admin
 ```
 
-### Layer Rules
-
-| Prefix      | Role                                                  |
-| ----------- | ----------------------------------------------------- |
-| `@core/`    | Cross-cutting infra (auth guards, DB, cache, logging) |
-| `@queue/`   | Queue infrastructure (BullMQ)                         |
-| `@shared/`  | Shared DTOs, enums, utilities                         |
-| `{domain}/` | Feature modules (no `@` prefix)                       |
-
-- `@core` is `@Global()` — never import `PrismaModule`/`RedisModule` directly in feature modules.
-- Feature modules inject what they need via constructor.
+New building blocks start from `pnpm gen api:<target>` (`pnpm gen --help`, ENG-510).
 
 ---
 
 ## DTO Conventions
 
-- **Generated** (`@generated-dto/`): Prisma models auto-generated as GraphQL `@ObjectType()`. Use directly for responses.
-- **Manual** (`modules/{domain}/dtos/`): `foo-bar.input.ts` / `foo-bar.output.ts` per root operation.
-
+Root operations have `dtos/foo-bar.input.ts` / `foo-bar.output.ts`; entity and payload types are
+`dtos/<entity>.dto.ts` (`MatchModel` with `@ObjectType('Match')` when the name clashes with Prisma).
 Payloads use named fields (`{ message }`, `{ ok }`); lists are cursor pages `{ data, pageInfo }`
-built with `paginate()` and `encodeCursor` / `decodeCursor` from `@shared/pagination` (ENG-58..66).
+built with `paginate()` and `encodeCursor` / `decodeCursor` from `@shared/pagination` (ENG-58..66,
+ENG-352).
 
 | Concern       | Type                         | Rule                                                    |
 | ------------- | ---------------------------- | ------------------------------------------------------- |
-| Calendar days | `Date` scalar (`YYYY-MM-DD`) | Birthdays and other date-only values. Parse in UTC.     |
-| Instants      | `DateTime`                   | Audit columns and anything with a real clock time.      |
-| Closed sets   | GraphQL `enum`               | Registered in `@shared/enums/register-graphql-enums.ts`. Never a bare `String`. |
+| Calendar days | `CalendarDate` scalar (`YYYY-MM-DD`) | Birthdays and other date-only values (`@db.Date`, ENG-120). Parse in UTC. |
+| Instants      | `DateTime`                   | Audit columns and anything with a real clock time (`Timestamptz(6)`, ENG-120). |
+| Closed sets   | GraphQL `enum`               | Registered in `@shared/enums/register-graphql-enums.ts` or next to an API-only enum (ENG-104). Never a bare `String`. |
 
-Date handling uses `dayjs` with the `utc` plugin — see
-`modules/@shared/utils/date.util.ts`. Never use `new Date(str)` on a calendar day.
+Time helpers (`DAY_MS`, `addDays`, `addCalendarDays`, …) come from `@repo/core` `lib/time.ts` only
+(ENG-90). Never use `new Date(str)` on a calendar day.
 
 ---
 
@@ -150,6 +143,6 @@ See `.env.example` for all variables. Key groups:
 | Server     | `PORT`, `NODE_ENV`, `APP_ENV`, `CORS_ALLOWED_ORIGINS`, `PUBLIC_WEB_URL`, `TRUST_PROXY_HOPS` |
 | Database   | `DATABASE_URL` |
 | Redis      | `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD`, `REDIS_DB`, `REDIS_QUEUE_DB` |
-| JWT        | `JWT_PRIVATE_KEY`, `JWT_PUBLIC_KEY`, `JWT_EXPIRES_IN` (RS256) |
+| JWT        | `JWT_PRIVATE_KEY`, `JWT_PUBLIC_KEY`, `JWT_EXPIRES_IN_S` (RS256) |
 | Encryption | `APP_ENCRYPTION_KEY` — 2FA secrets |
 | Storage    | `S3_*` |
