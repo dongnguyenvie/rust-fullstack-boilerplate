@@ -10,7 +10,6 @@ import { AdminAccessService } from './services/admin-access.service';
 import { AdminAccountsResolver } from './admin-accounts.resolver';
 import { AdminAccountsService } from './services/admin-accounts.service';
 import { AdminAuditLogService } from './services/admin-audit-log.service';
-import { AdminAuditService } from './services/admin-audit.service';
 import { AdminAuthResolver } from './admin-auth.resolver';
 import { AdminAuthService } from './services/admin-auth.service';
 import { AdminMetricsAggregationService } from './services/admin-metrics-aggregation.service';
@@ -18,12 +17,14 @@ import { AdminMetricsResolver } from './admin-metrics.resolver';
 import { AdminMetricsService } from './services/admin-metrics.service';
 import { AdminUsersResolver } from './admin-users.resolver';
 import { AdminUsersService } from './services/admin-users.service';
+import { JwtStrategy } from './strategies/jwt.strategy';
+import { STAFF_ACCESS } from '@core/auth/staff-access.port';
 
 /**
  * The admin console API: sign-in with TOTP, sessions apart from members', RBAC, member search and
- * detail, audit log, admin management, metrics dashboard. Global so `PermissionsGuard` (audits denials) and
- * `JwtStrategy` (resolves admin tokens) reach it, and so staff mutations anywhere record an audit
- * event through AdminAuditService.
+ * detail, audit log, admin management, metrics dashboard. Global so `PermissionsGuard` and the
+ * resolvers that check an argument-dependent permission get `STAFF_ACCESS` (ADM-6, ADM-8).
+ * `JwtStrategy` resolves admin tokens; the audit log is `@core/audit`.
  */
 @Global()
 @Module({
@@ -41,8 +42,9 @@ import { AdminUsersService } from './services/admin-users.service';
     }),
   ],
   providers: [
-    AdminAuditService,
     AdminAccessService,
+    { provide: STAFF_ACCESS, useExisting: AdminAccessService },
+    JwtStrategy,
     AdminAuthService,
     AdminTotpService,
     AdminAuthResolver,
@@ -56,6 +58,6 @@ import { AdminUsersService } from './services/admin-users.service';
     AdminMetricsAggregationService,
     MetricsProcessor,
   ],
-  exports: [AdminAuditService, AdminAccessService, AdminAuthService],
+  exports: [STAFF_ACCESS],
 })
 export class AdminModule {}

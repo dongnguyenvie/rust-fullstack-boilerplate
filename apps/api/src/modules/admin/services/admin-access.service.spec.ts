@@ -1,6 +1,6 @@
 import { AdminErrorCode, PermissionKey, RoleName } from '@repo/core';
 import type { StaffPrincipal } from '@core/auth/principals';
-import { AdminAuditAction, AdminAuditEntity } from '../admin-audit-vocabulary';
+import { AdminAuditAction, AdminAuditEntity } from '@core/audit/admin-audit-vocabulary';
 import { AdminError } from '../admin.errors';
 import { AdminAccessService } from './admin-access.service';
 

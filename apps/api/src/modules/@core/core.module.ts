@@ -13,6 +13,7 @@ import { RateLimiterService } from './rate-limit/rate-limiter.service';
 import { CacheModule } from './cache/cache.module';
 import { IdempotencyLockGuard } from './decorators/idempotency-guard.decorator';
 import { SessionModule } from './auth/session.module';
+import { AuditModule } from './audit/audit.module';
 
 @Global()
 @Module({
@@ -30,6 +31,7 @@ import { SessionModule } from './auth/session.module';
     EmailModule,
     CacheModule,
     SessionModule,
+    AuditModule,
   ],
   providers: [UnifiedAuthGuard, PermissionsGuard, RateLimiterService, IdempotencyLockGuard],
   exports: [

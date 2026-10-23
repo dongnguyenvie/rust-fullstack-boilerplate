@@ -2,7 +2,7 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
-import { AdminAuthService } from '@modules/admin/services/admin-auth.service';
+import { AdminAuthService } from '../services/admin-auth.service';
 
 export interface JwtPayload {
   sub: string;

@@ -1,9 +1,9 @@
-import { AdminAuditEntity } from '../admin-audit-vocabulary';
-import type { AuditAction, AuditEntity } from '../admin-audit-vocabulary';
+import { AdminAuditEntity } from './admin-audit-vocabulary';
+import type { AuditAction, AuditEntity } from './admin-audit-vocabulary';
 import { Injectable } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { Prisma } from '@core/prisma/generated';
-import { PrismaService } from '@core/prisma/prisma.service';
+import { PrismaService } from '../prisma/prisma.service';
 
 /**
  * Field names never written to an audit payload, at any nesting depth.

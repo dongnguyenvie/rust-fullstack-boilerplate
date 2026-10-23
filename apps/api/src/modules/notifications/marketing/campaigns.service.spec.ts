@@ -15,8 +15,8 @@ import { MAIL_SENDER } from '@core/email/mail-sender';
 import type { Campaign } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { JOB_NAMES, QUEUE_NAMES } from '@queue/core';
-import { AdminAuditAction, AdminAuditEntity } from '@modules/admin/admin-audit-vocabulary';
-import { AdminAuditService } from '@modules/admin/services/admin-audit.service';
+import { AdminAuditAction, AdminAuditEntity } from '@core/audit/admin-audit-vocabulary';
+import { AdminAuditService } from '@core/audit/admin-audit.service';
 import { encodeCursor } from '@shared/pagination/cursor';
 import {
   buildUser,

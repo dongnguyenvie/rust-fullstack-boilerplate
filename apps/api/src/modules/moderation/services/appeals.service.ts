@@ -17,8 +17,8 @@ import { EMAIL_SERVICE, type IEmailService } from '@core/email/email.service.int
 import { isUniqueViolation } from '@shared/utils/unique-violation.util';
 import type { ClientMeta } from '@core/auth/session.service';
 import { isPhoneUserEmail } from '@shared/utils/email.util';
-import { AdminAuditService } from '@modules/admin/services/admin-audit.service';
-import { AdminAuditAction, AdminAuditEntity } from '@modules/admin/admin-audit-vocabulary';
+import { AdminAuditService } from '@core/audit/admin-audit.service';
+import { AdminAuditAction, AdminAuditEntity } from '@core/audit/admin-audit-vocabulary';
 import type { AdminAppealQueueOutput } from '../dtos/admin-appeal-queue.output';
 import type { AdminDecideBanAppealInput } from '../dtos/admin-decide-ban-appeal.input';
 import type { AdminModerateUserInput } from '../dtos/admin-moderate-user.input';

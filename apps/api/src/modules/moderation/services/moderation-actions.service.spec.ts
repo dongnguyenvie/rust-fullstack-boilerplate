@@ -13,8 +13,8 @@ import { PrismaService } from '@core/prisma/prisma.service';
 import { JOB_NAMES, QUEUE_NAMES } from '@queue/core';
 import { SessionService } from '@core/auth/session.service';
 import { MatchEndedReason, MatchesService } from '@modules/matches';
-import { AdminAuditService } from '@modules/admin/services/admin-audit.service';
-import { AdminAuditAction, AdminAuditEntity } from '@modules/admin/admin-audit-vocabulary';
+import { AdminAuditService } from '@core/audit/admin-audit.service';
+import { AdminAuditAction, AdminAuditEntity } from '@core/audit/admin-audit-vocabulary';
 import {
   buildAdminAccount,
   buildBanEntry,

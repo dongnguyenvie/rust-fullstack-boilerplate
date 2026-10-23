@@ -1,9 +1,10 @@
+import { Inject } from '@nestjs/common';
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { PermissionKey, AppealDecision } from '@repo/core';
 import type { StaffPrincipal } from '@core/auth/principals';
 import { CurrentUser } from '@core/decorators/current-user.decorator';
 import { PoliciesGuard } from '@core/guards/policies.guard';
-import { AdminAccessService } from '@modules/admin/services/admin-access.service';
+import { STAFF_ACCESS, type StaffAccess } from '@core/auth/staff-access.port';
 import { ClientMetaParam } from '@core/auth/client-meta.decorator';
 import type { ClientMeta } from '@core/auth/session.service';
 import { AdminAppealQueueInput } from './dtos/admin-appeal-queue.input';
@@ -17,7 +18,7 @@ import { AppealsService } from './services/appeals.service';
 export class AdminAppealResolver {
   constructor(
     private readonly appeals: AppealsService,
-    private readonly access: AdminAccessService,
+    @Inject(STAFF_ACCESS) private readonly access: StaffAccess,
   ) {}
 
   @PoliciesGuard({ permissions: [PermissionKey.REPORT_READ] })

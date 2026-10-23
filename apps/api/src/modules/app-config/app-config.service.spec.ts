@@ -9,8 +9,8 @@ import {
 import { CacheService } from '@core/cache/cache.service';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
-import { AdminAuditAction, AdminAuditEntity } from '@modules/admin/admin-audit-vocabulary';
-import { AdminAuditService } from '@modules/admin/services/admin-audit.service';
+import { AdminAuditAction, AdminAuditEntity } from '@core/audit/admin-audit-vocabulary';
+import { AdminAuditService } from '@core/audit/admin-audit.service';
 import { APP_CONFIG_CACHE_KEY, APP_CONFIG_ROW_ID } from './app-config.constants';
 import { AppConfigService, type AppConfigSnapshot } from './app-config.service';
 

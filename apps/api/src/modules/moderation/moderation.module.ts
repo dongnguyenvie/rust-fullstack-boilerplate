@@ -4,7 +4,6 @@ import { ConfigService } from '@nestjs/config';
 import { S3Module } from '@core/s3/s3.module';
 import { ModerationProcessor } from '@queue/moderation/moderation.processor';
 import { QUEUE_NAMES } from '@queue/core';
-import { AdminModule } from '@modules/admin/admin.module';
 import { FilesModule } from '@modules/files/files.module';
 import { ChatsModule } from '@modules/chats/chats.module';
 import { MatchesModule } from '@modules/matches/matches.module';
@@ -44,7 +43,6 @@ import { ModerationCron } from './jobs/moderation.cron';
 @Module({
   imports: [
     BullModule.registerQueue({ name: QUEUE_NAMES.moderation }),
-    AdminModule,
     FilesModule,
     ChatsModule,
     MatchesModule,

@@ -3,8 +3,8 @@ import { PrismaService } from '@core/prisma/prisma.service';
 import { SafetyService } from '@modules/safety/safety.service';
 import { SafetyFlagsService } from '@modules/safety/services/safety-flags.service';
 import { UserFlagResolution } from '@modules/safety/safety.constants';
-import { AdminAuditService } from '@modules/admin/services/admin-audit.service';
-import { AdminAuditAction, AdminAuditEntity } from '@modules/admin/admin-audit-vocabulary';
+import { AdminAuditService } from '@core/audit/admin-audit.service';
+import { AdminAuditAction, AdminAuditEntity } from '@core/audit/admin-audit-vocabulary';
 import {
   buildAdminAccount,
   buildUser,

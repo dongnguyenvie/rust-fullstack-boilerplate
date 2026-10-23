@@ -1,6 +1,6 @@
 import { createHash } from 'crypto';
 import { createPrismaMock, type PrismaMock } from '@test/index';
-import { AdminAuditAction, AdminAuditEntity } from '../admin-audit-vocabulary';
+import { AdminAuditAction, AdminAuditEntity } from './admin-audit-vocabulary';
 import { AdminAuditService, redact } from './admin-audit.service';
 
 describe('redact', () => {

@@ -1,10 +1,11 @@
+import { Inject } from '@nestjs/common';
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { PermissionKey, ModerationActionType, QueueItemType, ReportDecision } from '@repo/core';
 import type { StaffPrincipal } from '@core/auth/principals';
 import { CurrentUser } from '@core/decorators/current-user.decorator';
 import { PoliciesGuard } from '@core/guards/policies.guard';
 import { ClientMetaParam } from '@core/auth/client-meta.decorator';
-import { AdminAccessService } from '@modules/admin/services/admin-access.service';
+import { STAFF_ACCESS, type StaffAccess } from '@core/auth/staff-access.port';
 import type { ClientMeta } from '@core/auth/session.service';
 import { AdminAddBanEntryInput } from './dtos/admin-add-ban-entry.input';
 import { AdminAddBanEntryOutput } from './dtos/admin-add-ban-entry.output';
@@ -67,7 +68,7 @@ export class ModerationResolver {
     private readonly actions: ModerationActionsService,
     private readonly claims: QueueClaimsService,
     private readonly flags: FlagQueueService,
-    private readonly access: AdminAccessService,
+    @Inject(STAFF_ACCESS) private readonly access: StaffAccess,
   ) {}
 
   // ---- claims ------------------------------------------------------------
