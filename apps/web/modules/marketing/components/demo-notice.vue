@@ -35,10 +35,13 @@ const demo = useDemoNotice();
       <i18n-t v-if="demo.name || demo.email" keypath="marketing.demo.contact" tag="p">
         <template #contact>
           <span class="font-semibold">{{ demo.name }}</span>
-          <template v-if="demo.email">
-            (<a :href="`mailto:${demo.email}`" class="font-semibold text-brand underline">{{ demo.email }}</a
-            >)
-          </template>
+          <!-- Wrapped so the closing ")" is not followed by template whitespace before the sentence's full stop. -->
+          <span v-if="demo.email"
+            >{{ ' ' }}(<a :href="`mailto:${demo.email}`" class="font-semibold text-brand underline">{{
+              demo.email
+            }}</a
+            >)</span
+          >
         </template>
       </i18n-t>
     </div>
