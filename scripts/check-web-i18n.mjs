@@ -30,7 +30,7 @@ const WEB = join(REPO_ROOT, 'apps/web');
 const LOCALES = join(WEB, 'i18n/locales');
 const SKIP_DIRS = new Set(['node_modules', '.nuxt', '.output', 'graphql', 'i18n', 'public']);
 /** Bare-string scan only: shadcn primitives and the dev-only `/design-system` gallery (fixture copy). */
-const BARE_TEXT_EXEMPT = /(^|\/)(shared\/ui|shared\/design-system)\/|(^|\/)pages\/design-system\.vue$/;
+const BARE_TEXT_EXEMPT = /(^|\/)(shared\/ui|views\/design-system)\/|(^|\/)pages\/design-system\.vue$/;
 
 /** vue-i18n's own compiler, reached through the web app's dependency chain (no extra dependency). */
 function messageCompiler() {
