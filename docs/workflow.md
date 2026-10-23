@@ -81,7 +81,8 @@ And when the change:
 | edits a generator or gate | `pnpm gen:check` |
 
 No `build`, no dev server and no tests in feature work; tests run only in test tickets
-(`pnpm --filter api test`, `pnpm verify`; ENG-440, ENG-441).
+(`pnpm --filter api test`, `pnpm verify`; ENG-440, ENG-441). A web smoke of every page
+(member OTP and admin TOTP sign-in) is `pnpm e2e:web`; prerequisites in `scripts/e2e-web/README.md`.
 
 ## 5. Commit (ENG-533)
 
