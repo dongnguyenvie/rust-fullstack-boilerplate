@@ -7,7 +7,6 @@ import {
   SwipeAction,
   SwipeDocument,
   SwipeLimitsDocument,
-  type DeckWidened,
   type DiscoveryDeckFieldsFragment,
   type ExploreDeckFieldsFragment,
   type SwipeLimitsFieldsFragment,
@@ -23,6 +22,8 @@ const PREFETCH_AT = 3;
 /** Swiped cards kept so a rewind can put the card back without a refetch (DIS-50). */
 const SWIPED_KEPT = 10;
 
+/** Which filters the API loosened to fill the deck. */
+type DeckWidened = NonNullable<DiscoveryDeckFieldsFragment['widened']>;
 export type DeckStatus = 'loading' | 'ready' | 'error' | 'locationRequired';
 export type LimitKind = 'like' | 'superLike';
 

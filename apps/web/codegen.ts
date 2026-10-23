@@ -101,9 +101,9 @@ const config: CodegenConfig = {
       presetConfig: { fragmentMasking: false },
       config: {
         useTypeImports: true,
-        scalars: { DateTime: 'string', JSON: 'unknown' },
+        scalars: { CalendarDate: 'string', DateTime: 'string', JSON: 'unknown' },
         skipTypename: true,
-        enumsAsTypes: false,
+        enumType: 'native',
         enumValues: Object.fromEntries(CORE_ENUMS.map((name) => [name, `@repo/core#${name}`])),
         namingConvention: {
           enumValues: 'keep',

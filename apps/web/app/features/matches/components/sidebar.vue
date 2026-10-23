@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useMatches } from '../composables/use-matches';
 import { useLikesYou } from '../composables/use-likes-you';
-import { useNow } from '@vueuse/core';
+import { useIntervalFn, useNow } from '@vueuse/core';
 import { mainPhoto, matchExpiry, matchTileTo } from '../matches-types';
 import { computed, ref } from 'vue';
 import { NuxtLink } from '#components';
@@ -24,7 +24,7 @@ const likes = useLikesYou();
 const tab = ref<'matches' | 'messages'>('matches');
 // MAT-67: countdown ring and "Expires soon" on new matches.
 // MAT-67: match countdowns move once a minute.
-const now = useNow({ interval: 60_000 });
+const now = useNow({ scheduler: (cb) => useIntervalFn(cb, 60_000) });
 const expiries = computed(
   () => new Map(matches.newMatches.value.map((item) => [item.id, matchExpiry(item, now.value.getTime())])),
 );

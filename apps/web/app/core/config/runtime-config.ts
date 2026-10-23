@@ -7,7 +7,7 @@ import { z } from 'zod';
  * accept both and come out as strings. An optional URL is `''` when unset.
  */
 const text = z.union([z.string(), z.number()]).transform(String);
-const optionalUrl = z.union([z.literal(''), z.string().url()]);
+const optionalUrl = z.union([z.literal(''), z.url()]);
 
 const publicConfigSchema = z.object({
   apiEndpoint: text.pipe(z.string().min(1, 'NUXT_PUBLIC_API_ENDPOINT is required')),
@@ -18,7 +18,7 @@ const publicConfigSchema = z.object({
   playStoreUrl: optionalUrl,
   demoInboxUrl: optionalUrl,
   demoContactName: text,
-  demoContactEmail: z.union([z.literal(''), z.string().email()]),
+  demoContactEmail: z.union([z.literal(''), z.email()]),
   googleClientId: text,
   facebookAppId: text,
   appleServicesId: text,
@@ -26,7 +26,7 @@ const publicConfigSchema = z.object({
   sentryDsn: optionalUrl,
   sentryRelease: text,
   posthogKey: text,
-  posthogHost: z.string().url(),
+  posthogHost: z.url(),
 });
 
 const runtimeConfigSchema = z.object({ public: publicConfigSchema });

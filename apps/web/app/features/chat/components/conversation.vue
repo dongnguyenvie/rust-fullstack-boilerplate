@@ -1,7 +1,13 @@
 <script setup lang="ts">
 import { useCalls } from '~/features/calls';
 import { useConversation } from '../composables/use-conversation';
-import { useDocumentVisibility, useIntersectionObserver, useNow, useWindowFocus } from '@vueuse/core';
+import {
+  useDocumentVisibility,
+  useIntersectionObserver,
+  useIntervalFn,
+  useNow,
+  useWindowFocus,
+} from '@vueuse/core';
 import { ArrowLeft, Video, X } from 'lucide-vue-next';
 import { ROUTES } from '~/core/navigation/routes';
 import { MessageKind, MessageStatus, ReportContext } from '~/graphql';
@@ -234,7 +240,7 @@ async function sendPhotos(files: File[]) {
 // ── Unsend (CHA-90, CHA-94) ────────────────────────────────────────────
 
 /** One clock for every bubble: Unsend disappears once `unsendableUntil` passes. */
-const now = useNow({ interval: 15_000 });
+const now = useNow({ scheduler: (cb) => useIntervalFn(cb, 15_000) });
 const unsending = ref<string | null>(null);
 const unsendBusy = ref(false);
 

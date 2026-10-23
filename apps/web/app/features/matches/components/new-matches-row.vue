@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useNow } from '@vueuse/core';
+import { useIntervalFn, useNow } from '@vueuse/core';
 import { mainPhoto, matchExpiry, matchTileTo, type MatchItem } from '../matches-types';
 import { computed } from 'vue';
 import { NuxtLink } from '#components';
@@ -22,7 +22,7 @@ const props = defineProps<{
 const emit = defineEmits<{ more: [] }>();
 
 // MAT-67: match countdowns move once a minute.
-const now = useNow({ interval: 60_000 });
+const now = useNow({ scheduler: (cb) => useIntervalFn(cb, 60_000) });
 const expiries = computed(
   () => new Map(props.items.map((item) => [item.id, matchExpiry(item, now.value.getTime())])),
 );

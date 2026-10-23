@@ -71,7 +71,7 @@ export function AppStatusGate() {
           appStatusStore.requireUpdate();
           void check();
         } else if (error.code === 'MAINTENANCE') {
-          appStatusStore.enterMaintenance(error as Maintenance);
+          appStatusStore.enterMaintenance(error as Partial<Maintenance> as Maintenance);
         } else if (sessionStore.get().status === 'signedIn') {
           void sessionStore.updateMember({ needsConsent: true });
         }

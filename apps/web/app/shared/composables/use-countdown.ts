@@ -1,4 +1,4 @@
-import { useNow } from '@vueuse/core';
+import { useIntervalFn, useNow } from '@vueuse/core';
 import { computed } from 'vue';
 import { formatDuration } from '~/shared/utils/format-duration';
 
@@ -16,7 +16,7 @@ import { formatDuration } from '~/shared/utils/format-duration';
  * passed (not while there is none), so a caller can refetch on it.
  */
 export function useCountdown(getTarget: () => string | null | undefined) {
-  const now = useNow({ interval: 1000 });
+  const now = useNow({ scheduler: (cb) => useIntervalFn(cb, 1000) });
 
   const remainingMs = computed(() => {
     const target = getTarget();
