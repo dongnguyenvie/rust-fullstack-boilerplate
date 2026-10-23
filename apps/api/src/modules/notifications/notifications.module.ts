@@ -28,11 +28,7 @@ import { registerQueue } from '@queue/core';
  * unsubscribe and provider events, worker `jobs/marketing.processor.ts`.
  */
 @Module({
-  imports: [
-    registerQueue(NOTIFICATIONS_QUEUE, MARKETING_QUEUE),
-    ChatsModule,
-    ProfilesModule,
-  ],
+  imports: [registerQueue(NOTIFICATIONS_QUEUE, MARKETING_QUEUE), ChatsModule, ProfilesModule],
   controllers: [EmailEventsController],
   providers: [
     NotificationsService,

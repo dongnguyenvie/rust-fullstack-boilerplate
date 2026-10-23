@@ -78,7 +78,7 @@ suppressed (principle 3).
 
 ## API
 
-GraphQL, member-guarded. Code: `apps/api/src/modules/notifications`, worker in `@queue/notifications`.
+GraphQL, member-guarded. Code: `apps/api/src/modules/notifications`, worker in `jobs/notifications.processor.ts`.
 
 | Operation | Behaviour |
 |---|---|
@@ -169,7 +169,7 @@ sends the whole content again), `adminCampaignPreview(input: { id, locale })` â†
 and `adminCancelCampaign(input: { id })` â†’ `{ campaign }`. `locale` is the shared `Locale` enum. Errors:
 `CAMPAIGN_NOT_FOUND`, `CAMPAIGN_NOT_EDITABLE`, `INVALID_SCHEDULE`.
 
-Code: `apps/api/src/modules/notifications/marketing/`, worker `@queue/marketing`, template
+Code: `apps/api/src/modules/notifications/marketing/`, worker `../jobs/marketing.processor.ts`, template
 `marketing-campaign` in `packages/email`.
 
 ## Acceptance

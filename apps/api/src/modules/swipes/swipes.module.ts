@@ -15,12 +15,7 @@ import { SwipesService } from './swipes.service';
  */
 @Module({
   imports: [ProfilesModule, DiscoveryModule, SubscriptionsModule],
-  providers: [
-    SwipesService,
-    SwipesResolver,
-    SwipeAllowanceService,
-    SwipesDiscoveryProvider,
-  ],
+  providers: [SwipesService, SwipesResolver, SwipeAllowanceService, SwipesDiscoveryProvider],
   exports: [SwipesService],
 })
 export class SwipesModule {}

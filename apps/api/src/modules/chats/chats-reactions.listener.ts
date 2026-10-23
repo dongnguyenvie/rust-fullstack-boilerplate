@@ -2,7 +2,12 @@ import { Injectable } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { MatchExpiryService } from '@modules/matches';
 import { SafetyFlagsService } from '@modules/safety';
-import { CHAT_EVENTS, type MessageSentEvent, type SentAnywayEvent, type SpamSuspectedEvent } from './chats.events';
+import {
+  CHAT_EVENTS,
+  type MessageSentEvent,
+  type SentAnywayEvent,
+  type SpamSuspectedEvent,
+} from './chats.events';
 
 /**
  * Lower modules' reactions to chat events (ENG-473): matches and safety sit below chats, so chats

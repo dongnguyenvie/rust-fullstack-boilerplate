@@ -14,9 +14,7 @@ describe('DiscoveryProcessor', () => {
   });
 
   it('DIS-120: a batch job computes its viewers', async () => {
-    expect(await processor.process(job(DISCOVERY_JOBS.topPicksBatch, { viewerIds: ['a', 'b'] }))).toBe(
-      2,
-    );
+    expect(await processor.process(job(DISCOVERY_JOBS.topPicksBatch, { viewerIds: ['a', 'b'] }))).toBe(2);
     expect(topPicks.runBatch).toHaveBeenCalledWith(['a', 'b']);
   });
 

@@ -124,7 +124,13 @@ export class SafetyFlagsService {
   }
 
   /** CHA-32: chats calls it on `chats.spamSuspected` (ENG-473). */
-  async onSpamSuspected({ userId, conversationId }: { userId: string; conversationId: string }): Promise<void> {
+  async onSpamSuspected({
+    userId,
+    conversationId,
+  }: {
+    userId: string;
+    conversationId: string;
+  }): Promise<void> {
     await this.safely(() =>
       this.raise(userId, UserFlagType.RATE_LIMITED, ModerationPriority.NORMAL, {
         cap: 'messages.spam',

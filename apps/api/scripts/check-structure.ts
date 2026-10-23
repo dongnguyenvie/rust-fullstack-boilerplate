@@ -85,7 +85,8 @@ const edgeExample = new Map<string, string>();
 
 for (const name of readdirSync(MODULES)) {
   if (INFRA.has(name) || !statSync(join(MODULES, name)).isDirectory()) continue;
-  if (!layerOf.has(name)) violations.push(`unlisted: module '${name}' is not in LAYERS (scripts/check-structure.ts)`);
+  if (!layerOf.has(name))
+    violations.push(`unlisted: module '${name}' is not in LAYERS (scripts/check-structure.ts)`);
 }
 
 for (const file of walk(SRC)) {
@@ -109,7 +110,9 @@ for (const file of walk(SRC)) {
       continue;
     }
     if (specifier !== `@modules/${targetOwner}`) {
-      violations.push(`deep: ${where} imports '${specifier}'; import '@modules/${targetOwner}' (its index.ts)`);
+      violations.push(
+        `deep: ${where} imports '${specifier}'; import '@modules/${targetOwner}' (its index.ts)`,
+      );
     } else if (!existsSync(join(MODULES, targetOwner, 'index.ts'))) {
       violations.push(`deep: ${where} imports '${specifier}' but ${targetOwner}/index.ts does not exist`);
     }

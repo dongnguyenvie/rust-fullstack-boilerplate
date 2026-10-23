@@ -1,7 +1,7 @@
 import { UnauthorizedException, type ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { AuthErrorCode } from '@repo/core';
-import type { ConsentService } from '@modules/auth/services/consent.service';
+import type { ConsentChecker } from '../auth/consent.port';
 import { ConsentGuard, MemberAuthGuard, SKIP_CONSENT_KEY } from './member-auth.guard';
 
 function httpContext(user?: { id: string }, handler: () => void = () => undefined): ExecutionContext {
@@ -16,7 +16,7 @@ function httpContext(user?: { id: string }, handler: () => void = () => undefine
 describe('ConsentGuard', () => {
   const consents = { hasCurrent: jest.fn() };
   const reflector = new Reflector();
-  const guard = new ConsentGuard(reflector, consents as unknown as ConsentService);
+  const guard = new ConsentGuard(reflector, consents as unknown as ConsentChecker);
 
   it('lets a member with current consent through', async () => {
     consents.hasCurrent.mockResolvedValue(true);

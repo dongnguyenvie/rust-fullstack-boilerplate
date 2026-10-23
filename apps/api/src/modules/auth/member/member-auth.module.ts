@@ -21,9 +21,7 @@ import { AuthAnalyticsListener } from '../auth-analytics.listener';
  */
 @Global()
 @Module({
-  imports: [
-    AppConfigModule,
-  ],
+  imports: [AppConfigModule],
   providers: [
     AuthAnalyticsListener,
     OtpService,

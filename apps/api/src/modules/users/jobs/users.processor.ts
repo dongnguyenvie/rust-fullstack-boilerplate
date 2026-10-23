@@ -1,7 +1,14 @@
 import { OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
-import { type BuildDataExportJob, type PurgeAccountJob, type RevokeAppleGrantJob, USERS_JOBS, USERS_QUEUE, type UsersJob } from './users.jobs';
+import {
+  type BuildDataExportJob,
+  type PurgeAccountJob,
+  type RevokeAppleGrantJob,
+  USERS_JOBS,
+  USERS_QUEUE,
+  type UsersJob,
+} from './users.jobs';
 import { AppleGrantService } from '@modules/auth';
 import { DataExportService } from '../services/data-export.service';
 import { AccountPurgeJob } from './account-purge.job';
@@ -20,8 +27,7 @@ export class UsersProcessor extends WorkerHost {
   }
 
   async process(job: Job<UsersJob>): Promise<unknown> {
-    if (job.name === USERS_JOBS.purgeAccount)
-      return this.purge.run((job.data as PurgeAccountJob).userId);
+    if (job.name === USERS_JOBS.purgeAccount) return this.purge.run((job.data as PurgeAccountJob).userId);
     if (job.name === USERS_JOBS.revokeAppleGrant) {
       const data = job.data as RevokeAppleGrantJob;
       return this.appleGrant.revoke(data.refreshTokenEnc, data.clientId);

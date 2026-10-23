@@ -15,8 +15,7 @@ export class DiscoveryProcessor extends WorkerHost {
 
   async process(job: Job<DiscoveryJob>): Promise<unknown> {
     if (job.name === DISCOVERY_JOBS.topPicks) return this.topPicks.runDaily();
-    if (job.name === DISCOVERY_JOBS.topPicksBatch)
-      return this.topPicks.runBatch(job.data.viewerIds ?? []);
+    if (job.name === DISCOVERY_JOBS.topPicksBatch) return this.topPicks.runBatch(job.data.viewerIds ?? []);
 
     this.logger.warn(`Unknown discovery job ${job.name}`);
     return null;

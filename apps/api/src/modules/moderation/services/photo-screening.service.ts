@@ -26,7 +26,18 @@ import { jobId } from '@queue/core';
 import { MODERATION_JOBS, MODERATION_QUEUE, type ModerationJob } from '../jobs/moderation.jobs';
 import type { ClientMeta } from '@core/auth/session.service';
 import { CHAT_EVENTS, type ChatPhotoPendingEvent, ChatsService } from '@modules/chats';
-import { dHash, hammingDistance, normalizeOriginal, PHOTO_EVENTS, PhotosService, type PhotoUploadedEvent, ProfileVideosService, screeningJpeg, VIDEO_EVENTS, type VideoUploadedEvent } from '@modules/photos';
+import {
+  dHash,
+  hammingDistance,
+  normalizeOriginal,
+  PHOTO_EVENTS,
+  PhotosService,
+  type PhotoUploadedEvent,
+  ProfileVideosService,
+  screeningJpeg,
+  VIDEO_EVENTS,
+  type VideoUploadedEvent,
+} from '@modules/photos';
 import { type ReportedEvent, SAFETY_EVENTS, SafetyFlagsService } from '@modules/safety';
 import { AdminAuditService } from '@core/audit/admin-audit.service';
 import { AdminAuditAction, AdminAuditEntity } from '@core/audit/admin-audit-vocabulary';

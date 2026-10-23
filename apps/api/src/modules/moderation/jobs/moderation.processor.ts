@@ -1,7 +1,13 @@
 import { OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
-import { type EndSuspensionJob, MODERATION_JOBS, MODERATION_QUEUE, type ModerationJob, type ScreenPhotoJob } from './moderation.jobs';
+import {
+  type EndSuspensionJob,
+  MODERATION_JOBS,
+  MODERATION_QUEUE,
+  type ModerationJob,
+  type ScreenPhotoJob,
+} from './moderation.jobs';
 import { ModerationActionsService } from '../services/moderation-actions.service';
 import { PhotoScreeningService } from '../services/photo-screening.service';
 

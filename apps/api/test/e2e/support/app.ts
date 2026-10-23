@@ -76,9 +76,7 @@ export async function bootApp(): Promise<E2eApp> {
 
 /** Lets running BullMQ jobs finish so closing the app never cuts one off mid-transaction (delayed jobs are left). */
 async function drainQueues(app: INestApplication) {
-  const queues = registeredQueueNames().map((name) =>
-    app.get<Queue>(getQueueToken(name), { strict: false }),
-  );
+  const queues = registeredQueueNames().map((name) => app.get<Queue>(getQueueToken(name), { strict: false }));
   for (let attempt = 0; attempt < 50; attempt++) {
     const counts = await Promise.all(queues.map((queue) => queue.getJobCounts('active', 'waiting')));
     if (counts.every((c) => !c.active && !c.waiting)) return;

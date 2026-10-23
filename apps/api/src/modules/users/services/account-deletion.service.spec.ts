@@ -17,7 +17,7 @@ import { USERS_JOBS } from '../jobs/users.jobs';
 import { DELETION_GRACE_DAYS } from '@core/auth/account-status';
 import { USER_EVENTS } from '../users.events';
 import { AccountDeletionService } from './account-deletion.service';
-import { issueRestoreToken } from '@modules/auth/services/restore-token';
+import { issueRestoreToken } from '@modules/auth';
 
 const purgeJobId = (userId: string, at: Date) => jobId(USERS_JOBS.purgeAccount, userId, at.getTime());
 

@@ -16,7 +16,13 @@ import { MAIL_SENDER, type MailSender } from '@core/email/mail-sender';
 import { Prisma, type Campaign } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { jobId } from '@queue/core';
-import { type DispatchCampaignJob, MARKETING_JOBS, MARKETING_QUEUE, type MarketingJob, type MarketingSendJob } from '../jobs/marketing.jobs';
+import {
+  type DispatchCampaignJob,
+  MARKETING_JOBS,
+  MARKETING_QUEUE,
+  type MarketingJob,
+  type MarketingSendJob,
+} from '../jobs/marketing.jobs';
 import { AdminAuditService } from '@core/audit/admin-audit.service';
 import { AdminAuditAction, AdminAuditEntity } from '@core/audit/admin-audit-vocabulary';
 import type { ClientMeta } from '@core/auth/session.service';
@@ -193,14 +199,10 @@ export class CampaignsService {
       throw new MarketingError(MarketingErrorCode.INVALID_SCHEDULE);
     }
     const dispatchJobId = jobId(MARKETING_JOBS.dispatchCampaign, id, at);
-    await this.queue.add(
-      MARKETING_JOBS.dispatchCampaign,
-      { campaignId: id } satisfies DispatchCampaignJob,
-      {
-        jobId: dispatchJobId,
-        delay: Math.max(0, at - now),
-      },
-    );
+    await this.queue.add(MARKETING_JOBS.dispatchCampaign, { campaignId: id } satisfies DispatchCampaignJob, {
+      jobId: dispatchJobId,
+      delay: Math.max(0, at - now),
+    });
     await this.prisma.$transaction(async (tx) => {
       await tx.campaign.update({
         where: { id },
