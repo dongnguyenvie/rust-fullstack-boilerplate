@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import archiver from 'archiver';
+import { ZipArchive } from 'archiver';
 import { Queue } from 'bullmq';
 import { dateOnlyFromDate, DAY_MS, HOUR_MS, Locale, UserErrorCode, DataExportStatus } from '@repo/core';
 import { EMAIL_SERVICE, IEmailService } from '@core/email/email.service.interface';
@@ -178,7 +178,7 @@ export class DataExportService {
 
   private async writeZip(userId: string, zipPath: string): Promise<void> {
     const out = createWriteStream(zipPath);
-    const zip = archiver('zip', { zlib: { level: 6 } });
+    const zip = new ZipArchive({ zlib: { level: 6 } });
     const done = new Promise<void>((resolve, reject) => {
       out.on('close', resolve);
       out.on('error', reject);
