@@ -32,9 +32,8 @@ jest.mock('expo-server-sdk', () => ({
     constructor(readonly options: unknown) {}
   },
 }));
-// Keep the chats and profiles module graphs out of this unit.
+// Keep chats.service's own dependencies out of this unit (the profiles barrel loads fine as is).
 jest.mock('@modules/chats/chats.service', () => ({ ChatsService: class {} }));
-jest.mock('@modules/profiles', () => ({ BLOCK_CHECKER: Symbol('BLOCK_CHECKER') }));
 
 const IOS = 'ExponentPushToken[ios]';
 const ANDROID = 'ExponentPushToken[android]';
