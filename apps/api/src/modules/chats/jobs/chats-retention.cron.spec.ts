@@ -1,5 +1,5 @@
 import { createRedisServiceFake } from '@test/index';
-import type { ChatsService } from '../chats.service';
+import type { ChatRetentionService } from '../services/chat-retention.service';
 import { ChatsRetentionCron } from './chats-retention.cron';
 
 describe('ChatsRetentionCron (CHA-27, CHA-93)', () => {
@@ -8,7 +8,7 @@ describe('ChatsRetentionCron (CHA-27, CHA-93)', () => {
   async function cron() {
     const redis = createRedisServiceFake();
     await redis.getClient().flushall();
-    return { redis, cron: new ChatsRetentionCron(chats as unknown as ChatsService, redis) };
+    return { redis, cron: new ChatsRetentionCron(chats as unknown as ChatRetentionService, redis) };
   }
 
   it('purges closed conversations and scrubs unsent content once per run', async () => {
